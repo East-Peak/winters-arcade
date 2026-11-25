@@ -11,6 +11,8 @@ export interface HudState {
   matches: number;
   matchesAtStart: number;
   attacking: boolean;
+  /** Sitting in a wake right now: the bar says so. */
+  drafting: boolean;
   action: ContextAction | 'argue';
 }
 
@@ -42,6 +44,7 @@ export function createHud(): Hud {
   const clock = el('span');
   const penalty = el('small');
   const fill = el('i');
+  const draftTag = el('span', '', 'LEGS');
   const bar = el('div', 'hud-bar', fill);
   const matches = el('div', 'hud-matches');
   const hintKey = el('kbd', '', 'SPACE');
@@ -60,7 +63,7 @@ export function createHud(): Hud {
       el(
         'div',
         'hud-legs',
-        el('div', 'hud-legs-label', el('span', '', 'LEGS'), el('span', '', 'MATCHES')),
+        el('div', 'hud-legs-label', draftTag, el('span', '', 'MATCHES')),
         bar,
         matches,
       ),
@@ -72,6 +75,7 @@ export function createHud(): Hud {
 
   // Only touch the DOM when a displayed value actually changes.
   const last = {
+    draft: '',
     place: '',
     of: '',
     clock: '',
@@ -108,6 +112,10 @@ export function createHud(): Hud {
         state.attacking ? 'surge' : state.legs < 0.25 ? 'low' : '',
         (v) => (bar.className = `hud-bar ${v}`),
       );
+      set('draft', state.drafting ? 'LEGS · IN THE DRAFT' : 'LEGS', (v) => {
+        draftTag.textContent = v;
+        draftTag.classList.toggle('drafting', state.drafting);
+      });
       set('matches', `${state.matches}/${state.matchesAtStart}`, () => {
         matches.replaceChildren(
           ...Array.from({ length: state.matchesAtStart }, (_, i) =>

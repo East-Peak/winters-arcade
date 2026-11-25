@@ -219,6 +219,7 @@ function paintHud(): void {
     matches: player.effort.matches,
     matchesAtStart: TUNING.effort.startMatches,
     attacking: player.effort.attackTimeLeft > 0,
+    drafting: player.draft > 0,
     action,
   });
   touch.setAction(race.action === 'grab' ? 'GRAB' : race.action === 'attack' ? 'ATTACK' : null);
@@ -241,12 +242,12 @@ async function boot(): Promise<void> {
   window.visualViewport?.addEventListener('resize', () => scene.resize());
 
   // Dev aids: ?s=1300 fast-forwards the demo bunch; ?freeze holds it there; ?play skips the title.
+  if (params.has('play')) startRace();
   const seek = Number(params.get('s') ?? 0);
   while (seek > 0 && race.phase === 'racing' && (race.riders[0]?.s ?? Infinity) < seek) {
     race = stepRace(race, autopilot(race), track);
   }
   const frozen = params.has('freeze');
-  if (params.has('play')) startRace();
 
   let last = performance.now();
   let bank = 0;

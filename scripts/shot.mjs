@@ -19,7 +19,7 @@ for (const target of targets) {
   page.on('console', (m) => m.type() === 'error' && console.error(target.name, m.text()));
   page.on('pageerror', (e) => console.error(target.name, e.message));
   for (const s of list.split(',')) {
-    await page.goto(`${base}?s=${s}&freeze`);
+    await page.goto(`${base}?play&s=${s}&freeze`);
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${outDir}/${target.name}-${s}.png` });
   }
