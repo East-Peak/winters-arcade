@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   effortKey,
   formatDistance,
-  formatGapAhead,
-  formatGapInline,
   formatGradient,
   formatRiderGap,
-  formatTag,
+  formatSeconds,
   gradientTone,
 } from './format';
 
@@ -51,11 +49,6 @@ describe('formatDistance', () => {
 });
 
 describe('gaps', () => {
-  it('formats the gap ahead, or LEADING', () => {
-    expect(formatGapAhead(1.2)).toBe('GAP +1.2 s');
-    expect(formatGapAhead(null)).toBe('LEADING');
-    expect(formatGapAhead(0.04)).toBe('GAP 0.0 s');
-  });
   it('formats rider gaps with a sign, one decimal, and a real minus', () => {
     expect(formatRiderGap(1.2)).toBe('+1.2');
     expect(formatRiderGap(-0.44)).toBe('−0.4');
@@ -63,16 +56,6 @@ describe('gaps', () => {
     expect(formatRiderGap(-0.04)).toBe('0.0');
     expect(formatRiderGap(0)).toBe('0.0');
     expect(formatRiderGap(-0)).toBe('0.0');
-  });
-});
-
-describe('formatTag', () => {
-  it('floors whole seconds with a minimum of 2', () => {
-    expect(formatTag(4.9, false)).toBe('+4 s OFF THE FRONT');
-    expect(formatTag(1.4, false)).toBe('+2 s OFF THE FRONT');
-  });
-  it('speaks to the player in the second person', () => {
-    expect(formatTag(4.2, true)).toBe("YOU'RE AWAY +4 s");
   });
 });
 
@@ -100,23 +83,20 @@ describe('non-finite input', () => {
     for (const bad of [NaN, Infinity, -Infinity]) {
       expect(formatGradient(bad)).toBe('\u2014');
       expect(formatRiderGap(bad)).toBe('\u2014');
-      expect(formatGapAhead(bad)).toBe('GAP \u2014');
       expect(formatDistance(bad, 5)).toBe('KOM \u2014');
       expect(formatDistance(null, bad)).toBe('FINISH \u2014');
-      expect(formatTag(bad, false)).toBe('\u2014 OFF THE FRONT');
-      expect(formatTag(bad, true)).toBe("YOU'RE AWAY \u2014");
     }
     expect(gradientTone(NaN)).toBe('');
   });
 });
 
-describe('formatGapInline', () => {
-  it('is the gap to the rider ahead when one is within 9.9 s, else nothing', () => {
-    expect(formatGapInline(1.2)).toBe('\u00b7 +1.2 s');
-    expect(formatGapInline(9.9)).toBe('\u00b7 +9.9 s');
-    expect(formatGapInline(9.96)).toBe('');
-    expect(formatGapInline(12)).toBe('');
-    expect(formatGapInline(null)).toBe('');
-    expect(formatGapInline(NaN)).toBe('');
+describe('formatSeconds', () => {
+  it('is unsigned, one decimal, never -0.0, and a dash for junk', () => {
+    expect(formatSeconds(2.14)).toBe('2.1');
+    expect(formatSeconds(-0)).toBe('0.0');
+    expect(formatSeconds(-0.04)).toBe('0.0');
+    expect(formatSeconds(0.05)).toBe('0.1');
+    expect(formatSeconds(-0.05)).toBe('0.1');
+    expect(formatSeconds(NaN)).toBe('\u2014');
   });
 });

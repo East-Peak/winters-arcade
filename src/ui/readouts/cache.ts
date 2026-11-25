@@ -68,12 +68,26 @@ export function hiddenSetter(node: HTMLElement): (hidden: boolean) => void {
  * pixel size is ever needed. Positions are quantised to 0.1% so sub-pixel jitter writes nothing.
  */
 export function pinSetter(node: HTMLElement): (xPct: number, yPct: number) => void {
-  let last = '';
+  let lastX = Number.NaN;
+  let lastY = Number.NaN;
   return (x, y) => {
-    const next = `translate(${Math.round(x * 10) / 10}%, ${Math.round(y * 10) / 10}%)`;
-    if (next === last) return;
-    last = next;
-    node.style.transform = next;
+    // Compare the quantised numbers first; only a real move builds a string.
+    const qx = Math.round(x * 10) / 10;
+    const qy = Math.round(y * 10) / 10;
+    if (qx === lastX && qy === lastY) return;
+    lastX = qx;
+    lastY = qy;
+    node.style.transform = `translate(${qx}%, ${qy}%)`;
+  };
+}
+
+/** A CSS custom property holding a number, written only when it changes. */
+export function numVarSetter(node: HTMLElement, name: string): (value: number) => void {
+  let last = Number.NaN;
+  return (value) => {
+    if (value === last) return;
+    last = value;
+    node.style.setProperty(name, String(value));
   };
 }
 
