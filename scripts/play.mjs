@@ -3,9 +3,12 @@
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
-const [outDir = 'shots', base = 'http://localhost:5199/', device = 'desktop'] = process.argv.slice(2);
+const [outDir = 'shots', base = 'http://localhost:5199/', device = 'desktop'] =
+  process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
 const context = await browser.newContext(
   device === 'phone' ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 810 } },
 );
