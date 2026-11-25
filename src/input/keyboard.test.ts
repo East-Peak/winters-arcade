@@ -102,4 +102,70 @@ describe('keyboard input', () => {
     expect(e.defaultPrevented).toBe(false);
     expect(i.poll(0.1).steer).toBe(0);
   });
+  it('ignores keys aimed at buttons, links, inputs and editable content', () => {
+    input = createKeyboardInput(window);
+    const mk = (tag: string, attrs: Record<string, string> = {}) => {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      document.body.append(e);
+      return e;
+    };
+    const targets = [
+      mk('button'),
+      mk('a', { href: '#' }),
+      mk('input'),
+      mk('textarea'),
+      mk('select'),
+      mk('div', { contenteditable: 'true' }),
+    ];
+    for (const t of targets) {
+      for (const k of ['Enter', ' ', 'a', 'ArrowLeft']) {
+        const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+        t.dispatchEvent(e);
+        expect(e.defaultPrevented, `${t.tagName} ${k}`).toBe(false);
+      }
+      t.remove();
+    }
+    const s = input.poll(0.1);
+    expect(s.steer).toBe(0);
+    expect(s.actionPressed).toBe(false);
+  });
+  it('still handles keys aimed at a plain element inside the page', () => {
+    input = createKeyboardInput(window);
+    const div = document.createElement('div');
+    document.body.append(div);
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    div.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    expect(input.poll(0.1).actionPressed).toBe(true);
+    div.remove();
+  });
+  it('does not throw on events without a key', () => {
+    input = createKeyboardInput(window);
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent) => {
+      e.preventDefault();
+      errors.push(e.error);
+    };
+    window.addEventListener('error', onError);
+    window.dispatchEvent(new Event('keydown'));
+    window.dispatchEvent(new Event('keyup'));
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
+    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false });
+  });
+  it('a Meta keydown clears held keys (macOS drops keyups under Cmd)', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'ArrowLeft');
+    input.poll(0.1);
+    key('keydown', 'Meta', { metaKey: true });
+    for (let i = 0; i < 40; i++) input.poll(0.05);
+    expect(input.poll(0.05).steer).toBe(0);
+  });
+  it('keyup without keydown is inert', () => {
+    input = createKeyboardInput(window);
+    const e = key('keyup', 'Enter');
+    expect(e.defaultPrevented).toBe(false);
+    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false });
+  });
 });

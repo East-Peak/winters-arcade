@@ -8,7 +8,24 @@ import {
 
 const LEFT = new Set(['arrowleft', 'a']);
 const RIGHT = new Set(['arrowright', 'd']);
+/** Keys aimed at these keep their native behaviour (menus, forms, links). */
+const UI_TARGETS =
+  'input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"])';
 const ACTION = new Set([' ', 'spacebar', 'enter', 'arrowup', 'w']);
+
+/** Typed add/remove across the Window | HTMLElement union (their overloads don't unify). */
+function listen(
+  target: Window | HTMLElement,
+  type: 'keydown' | 'keyup',
+  fn: (e: KeyboardEvent) => void,
+): () => void {
+  if ('document' in target) {
+    target.addEventListener(type, fn);
+    return () => target.removeEventListener(type, fn);
+  }
+  target.addEventListener(type, fn);
+  return () => target.removeEventListener(type, fn);
+}
 
 /** Matches by `event.key` (layout-aware), case-insensitively. */
 export function createKeyboardInput(target: Window | HTMLElement): InputSource {
@@ -19,20 +36,25 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
   const anyDown = (keys: Set<string>) => [...down].some((k) => keys.has(k));
   const refreshAction = () => action.set(anyDown(ACTION));
 
-  const onKeyDown = (e: Event) => {
-    const ev = e as KeyboardEvent;
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const onKeyDown = (ev: KeyboardEvent) => {
+    if (typeof ev.key !== 'string') return;
     const key = ev.key.toLowerCase();
+    if (key === 'meta') {
+      // macOS swallows keyups while Cmd is held; drop everything rather than stick.
+      onBlur();
+      return;
+    }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (!LEFT.has(key) && !RIGHT.has(key) && !ACTION.has(key)) return;
+    if (ev.target instanceof Element && ev.target.closest(UI_TARGETS)) return;
     ev.preventDefault();
     if (ev.repeat) return;
     down.add(key);
     refreshAction();
   };
-  const onKeyUp = (e: Event) => {
-    const key = (e as KeyboardEvent).key.toLowerCase();
-    if (!down.delete(key)) return;
-    (e as KeyboardEvent).preventDefault();
+  const onKeyUp = (ev: KeyboardEvent) => {
+    if (typeof ev.key !== 'string' || !down.delete(ev.key.toLowerCase())) return;
+    ev.preventDefault();
     refreshAction();
   };
   const onBlur = () => {
@@ -40,8 +62,7 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
     refreshAction();
   };
 
-  target.addEventListener('keydown', onKeyDown);
-  target.addEventListener('keyup', onKeyUp);
+  const unlisten = [listen(target, 'keydown', onKeyDown), listen(target, 'keyup', onKeyUp)];
   // blur is a window event; for an element target it still fires on focus loss.
   target.addEventListener('blur', onBlur);
   if (target !== window) window.addEventListener('blur', onBlur);
@@ -52,8 +73,7 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
       return { steer, actionPressed: action.consume() };
     },
     dispose() {
-      target.removeEventListener('keydown', onKeyDown);
-      target.removeEventListener('keyup', onKeyUp);
+      for (const off of unlisten) off();
       target.removeEventListener('blur', onBlur);
       window.removeEventListener('blur', onBlur);
       down.clear();
