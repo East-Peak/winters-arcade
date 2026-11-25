@@ -15,18 +15,21 @@ export interface CameraRig {
 
 /** Landscape: wide, lower, more road ahead. */
 export const LANDSCAPE_RIG: CameraRig = {
-  back: 13,
-  height: 9.5,
-  lookAhead: 15,
+  back: 12,
+  height: 10.5,
+  lookAhead: 12,
   yawLead: 16,
   lateralFollow: 0.5,
   fov: 50,
 };
-/** Portrait: the screen is tall, so sit higher and let the road run up the frame. */
+/**
+ * Portrait: the screen is tall, so sit higher and look steeper. That lifts the rider to
+ * the middle of the frame, clear of the thumbs and the action button below.
+ */
 export const PORTRAIT_RIG: CameraRig = {
-  back: 12,
-  height: 12.5,
-  lookAhead: 17,
+  back: 9,
+  height: 15,
+  lookAhead: 11,
   yawLead: 16,
   lateralFollow: 0.7,
   fov: 62,
