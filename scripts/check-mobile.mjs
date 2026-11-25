@@ -1,4 +1,4 @@
-/* global document, window, performance, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
+/* global document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts]
@@ -7,6 +7,13 @@
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
+import {
+  reportReadouts,
+  reportWords,
+  sampleReadouts,
+  sampleWords,
+  SUMMIT,
+} from './lib/readouts.mjs';
 
 const OUT = 'check-output';
 const RUN_TIMEOUT_MS = 8 * 60_000;
@@ -22,7 +29,7 @@ const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 const PROFILES = [
   { name: 'iPhone 13', options: devices['iPhone 13'], insets: NOTCH_PORTRAIT, mustPlace: true },
   { name: 'iPhone 13 landscape', options: devices['iPhone 13 landscape'], insets: NOTCH_LANDSCAPE },
-  { name: 'Pixel 7', options: devices['Pixel 7'] },
+  { name: 'Pixel 7', options: devices['Pixel 7'], playOutPodium: true },
   { name: 'iPhone SE', options: devices['iPhone SE'] },
   {
     // The in-app browser has a top bar and a bottom toolbar: a shorter viewport, no safe-area inset left.
@@ -59,6 +66,22 @@ function installProbes() {
       },
     });
   }
+  window.__podiumAt = null;
+  window.__clicks = [];
+  document.addEventListener(
+    'click',
+    (e) =>
+      window.__clicks.push({
+        at: performance.now() - (window.__podiumAt ?? performance.now()),
+        on: e.target?.className,
+      }),
+    true,
+  );
+  new MutationObserver(() => {
+    if (window.__podiumAt === null && document.querySelector('.wp-root:not(.wp-none)')) {
+      window.__podiumAt = performance.now();
+    }
+  }).observe(document, { childList: true, subtree: true });
   window.__frames = null;
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) =>
@@ -477,6 +500,143 @@ async function fontsReady(page, scope) {
   return ' [fallback fonts]';
 }
 
+/**
+ * The podium cutscene after the finish. `playOut` lets it run to the results by itself; otherwise SKIP is tapped.
+ * `overAt` is when the probe first said the race was over.
+ */
+async function runPodium({ page, scope, insets, vp, playOut, overAt, shot, results }) {
+  const sinceAppear = () => page.evaluate(() => performance.now() - window.__podiumAt);
+  const appearedAt = Date.now() - (await sinceAppear());
+  ledger.check(
+    overAt === null || appearedAt - overAt <= 3000,
+    scope,
+    'podium appears within 3 s of the finish',
+    overAt === null
+      ? 'race end not observed'
+      : `${appearedAt - overAt} ms after the probe went to "over"`,
+  );
+  // Input grace: a tap 200 ms in must not skip it (keyboard/tap skipping arms at 600 ms).
+  const e0 = await sinceAppear();
+  if (e0 <= 450) {
+    await sleep(Math.max(0, 200 - e0));
+    const tapAt = await sinceAppear();
+    const target = await page.evaluate(
+      ([x, y]) => {
+        const e = document.elementFromPoint(x, y);
+        return e
+          ? `${e.tagName.toLowerCase()}.${String(e.className).trim().split(/\s+/).join('.')}`
+          : 'nothing';
+      },
+      [vp.w / 2, vp.h * 0.12],
+    );
+    // A real touch tap can take ~0.5 s to reach a busy software-GL page, so the click itself is dispatched in-page.
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.click(),
+      [vp.w / 2, vp.h * 0.12],
+    );
+    await sleep(400);
+    const clicks = await page.evaluate(() => window.__clicks.slice(-2));
+    const still = await page.evaluate(
+      () => !!document.querySelector('.wp-root') && !document.querySelector('.board'),
+    );
+    // Software rendering can delay a tap's click past the 600 ms grace; judge by when the click really landed.
+    const landed = clicks
+      .map((c) => c.at)
+      .filter((t) => t > 0)
+      .pop();
+    const late = landed !== undefined && landed >= 600;
+    const detail = `tapped ${target} at ${round(tapAt, 0)} ms; click landed ${landed === undefined ? 'never' : `${round(landed, 0)} ms`} after mount; podium still up 400 ms later=${still}`;
+    if (late && !still)
+      ledger.info(
+        scope,
+        'podium ignores an early tap',
+        `not testable, the click was delivered after the 600 ms grace (renderer latency): ${detail}`,
+      );
+    else ledger.check(still, scope, 'podium ignores an early tap (<=200 ms)', detail);
+  } else {
+    ledger.info(
+      scope,
+      'podium ignores an early tap',
+      `not testable: poll latency ${round(e0, 0)} ms`,
+    );
+  }
+  if (!(await page.evaluate(() => !!document.querySelector('.wp-root')))) {
+    return ledger.info(
+      scope,
+      'podium beats',
+      'skipped: the podium was already gone (see the early-tap line above)',
+    );
+  }
+  for (const beat of ['1', '2', '3']) {
+    await page
+      .waitForFunction((b) => document.querySelector('.wp-root')?.dataset.beat === b, beat, {
+        timeout: 5000,
+        polling: 30,
+      })
+      .catch(() => undefined);
+    await sleep(beat === '1' ? 150 : 900);
+    const d = await sampleWords(page, insets);
+    reportWords(ledger, scope, beat, d, insets);
+    await shot(`podium-${beat}`);
+    if (beat === '1') {
+      const k = d.skip;
+      ledger.check(
+        !!k && k.h >= 44 && k.over <= 0.5 && k.hit,
+        scope,
+        'podium SKIP button',
+        k
+          ? `${round(k.w)}x${round(k.h)}px (h>=44), overshoot ${round(k.over)}px, hit-test ok=${k.hit}`
+          : 'no .wp-skip',
+      );
+      ledger.check(
+        !d.muteVisible,
+        scope,
+        'sound toggle hidden during podium',
+        `.mute visible=${d.muteVisible}`,
+      );
+    }
+    if (beat === '2') ledger.info(scope, 'prize caption', JSON.stringify(d.prize));
+  }
+  const t0 = Date.now();
+  if (playOut) {
+    const ok = await results
+      .waitFor({ state: 'visible', timeout: Math.max(1000, 8000 - (Date.now() - appearedAt)) })
+      .then(
+        () => true,
+        () => false,
+      );
+    ledger.check(
+      ok && Date.now() - appearedAt <= 8000,
+      scope,
+      'results follow the podium unaided',
+      `${Date.now() - appearedAt} ms after it appeared (limit 8000)`,
+    );
+  } else {
+    const sb = await page.locator('.wp-skip').boundingBox();
+    if (!sb)
+      return ledger.fail(
+        scope,
+        'SKIP ends the podium',
+        'podium already gone before SKIP could be tapped',
+      );
+    const tapped = Date.now();
+    await page.touchscreen.tap(sb.x + sb.width / 2, sb.y + sb.height / 2);
+    const ok = await results.waitFor({ state: 'visible', timeout: 1000 }).then(
+      () => true,
+      () => false,
+    );
+    ledger.check(
+      ok,
+      scope,
+      'SKIP ends the podium',
+      ok
+        ? `results shown ${Date.now() - tapped} ms after the tap (limit 1000)`
+        : 'no results within 1 s of tapping SKIP',
+    );
+  }
+  void t0;
+}
+
 async function runProfile(browser, url, profile) {
   const scope = profile.name;
   const slug = scope.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -565,6 +725,10 @@ async function runProfile(browser, url, profile) {
     await checkNoOverflow(page, scope, 'play');
     await checkControls(page, scope, insets);
     await checkHud(page, scope, insets);
+    reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
+      s: (await winters(page))?.s ?? 0,
+      insets,
+    });
     await sampleFps(page, scope);
 
     // Drags that must not scroll, zoom or pan the page: one over the canvas, one over a steering zone.
@@ -627,8 +791,46 @@ async function runProfile(browser, url, profile) {
     let attackTapped = false;
     let bubbleChecked = false;
     let maxBusts = 0;
+    let overAt = null;
+    let podiumDone = false;
+    const sampled = { card: false, climb: false, descent: false };
+    const sampleNow = async (label) => {
+      const d = await sampleReadouts(page, insets);
+      reportReadouts(ledger, scope, label, d, { s: (await winters(page))?.s ?? 0, insets });
+    };
     while (Date.now() < deadline && !(await results.isVisible())) {
       const w = await winters(page);
+      if (w?.mode === 'over' && overAt === null) overAt = Date.now();
+      if (!podiumDone && (await page.evaluate(() => window.__podiumAt)) !== null) {
+        podiumDone = true;
+        await runPodium({
+          page,
+          scope,
+          insets,
+          vp,
+          playOut: !!profile.playOutPodium,
+          overAt,
+          shot,
+          results,
+        });
+        continue;
+      }
+      if (w?.mode === 'racing') {
+        if (
+          !sampled.card &&
+          (await page.evaluate(() => !!document.querySelector('.wr-card.wr-show')))
+        ) {
+          sampled.card = true;
+          await sleep(500);
+          await sampleNow('climb card');
+        } else if (!sampled.climb && w.s >= 500 && w.s < SUMMIT - 100) {
+          sampled.climb = true;
+          await sampleNow('climb');
+        } else if (!sampled.descent && w.s >= SUMMIT + 200) {
+          sampled.descent = true;
+          await sampleNow('descent');
+        }
+      }
       if (w) {
         maxBusts = Math.max(maxBusts, w.busts);
         if (w.mode === 'racing' && w.d < 1.0) await hold(cdp, vp.w * 0.75, hy, 200);
@@ -668,6 +870,7 @@ async function runProfile(browser, url, profile) {
         );
         if (popup) {
           await sleep(400);
+          await sampleNow('attack popup');
           reportInside(
             scope,
             'popups',
@@ -678,7 +881,7 @@ async function runProfile(browser, url, profile) {
         }
         await shot('3-attack');
       }
-      await sleep(100);
+      await sleep(50);
     }
     if (!attackTapped) {
       ledger.fail(
@@ -686,6 +889,10 @@ async function runProfile(browser, url, profile) {
         'attack popup within 1 s',
         'button never offered ATTACK before the run ended',
       );
+    }
+    for (const [k, done] of Object.entries(sampled)) {
+      if (!done)
+        ledger.fail(scope, `readouts sampled [${k}]`, 'the moment never occurred during the run');
     }
     if (!bubbleChecked)
       ledger.info(scope, 'ref bubble', 'never shown (no bust), so its placement was not measured');
@@ -708,6 +915,14 @@ async function runProfile(browser, url, profile) {
     );
     const dq = /disqualified/i.test(place ?? '');
     const placed = /^[1-6](ST|ND|RD|TH)$/i.test(place ?? '');
+    if (dq) ledger.info(scope, 'podium', 'none expected: the rider was disqualified');
+    else
+      ledger.check(
+        podiumDone,
+        scope,
+        'podium shown after a finish',
+        podiumDone ? 'seen' : 'no .wp-root appeared before the results',
+      );
     ledger.info(
       scope,
       'end screen',

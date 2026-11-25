@@ -23,7 +23,7 @@ WebGL), prints one PASS/FAIL/WARN line per check and exits non-zero on any FAIL.
   bubble, Register link (size, hit test, href from `src/ui/copy.ts`), control geometry and hit tests, steering
   proven by the probe's lateral position, a probe-steered play-through (a placing is required on iPhone 13),
   restart proven by the probe, audio gate (a context must be `running` after the first tap and after Race
-  again, under `--autoplay-policy=user-gesture-required`), console errors and a software-GL frame rate
+  again, under `--autoplay-policy=user-gesture-required`), the race readouts (`wr-*`: inside the viewport and safe area, no overlap with HUD, controls or each other, centre region clear, text size and clipping, structure) sampled at the start, on the climb card, on the climb and on the descent, and the podium (`wp-*`: appears, ignores an early tap, text fits at each beat, SKIP is a 44 px hit-testable target, sound toggle hidden, results follow by skipping or on their own), console errors and a software-GL frame rate
   (informational). Bungee must load or the run fails. Options: `--only <profile substring>`,
   `--no-playthrough`, `--allow-fallback-fonts` (explicit offline run).
 - `npm run check:load` — gzipped `dist/` under 1.5 MB (plus the initial-load subset and the single-file
