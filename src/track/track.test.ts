@@ -43,7 +43,7 @@ describe('buildTrack structure', () => {
   });
 
   it('is deterministic', () => {
-    expect(buildTrack(profile.points as never)).toEqual(buildTrack(profile.points as never));
+    expect(buildTrack(profile.points)).toEqual(buildTrack(profile.points));
   });
 
   it('is built from the default config', () => {

@@ -1,18 +1,27 @@
 import { DEFAULT_TRACK_CONFIG } from './config';
 import { bearing, movingAverage, projectPoints, wrapAngle } from './geometry';
+import { findSector } from './sectors';
 import type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';
 
 const SMOOTH_WINDOW = 5;
 
 interface RealProfile {
-  m: number[];
+  /** Real distance of each segment midpoint; heading and grade are sampled here. */
+  segM: number[];
   heading: number[];
-  turnRate: number[];
   grade: number[];
+  /** Real distance of each interior vertex; turn rate is sampled here. */
+  vertexM: number[];
+  turnRate: number[];
+  /** Smoothed elevation at each real point (at `pointM`). */
+  pointM: number[];
   ele: number[];
 }
 
-/** Steps 1-3: project, smooth, and derive heading / turn rate / grade per real point. */
+/**
+ * Steps 1-3: project, smooth, derive. A segment's heading and grade belong at its midpoint;
+ * a turn is the heading change at the vertex shared by two segments.
+ */
 function deriveRealProfile(points: readonly CoursePoint[]): RealProfile {
   const local = projectPoints(points);
   const x = movingAverage(
@@ -27,28 +36,35 @@ function deriveRealProfile(points: readonly CoursePoint[]): RealProfile {
     points.map((p) => p.ele),
     SMOOTH_WINDOW,
   );
-  const m = points.map((p) => p.m);
-  const last = points.length - 1;
+  const pointM = points.map((p) => p.m);
 
+  const segM: number[] = [];
   const heading: number[] = [];
-  const turnRate: number[] = [];
   const grade: number[] = [];
-  for (let i = 0; i < last; i++) {
+  for (let i = 0; i < points.length - 1; i++) {
+    segM.push((pointM[i]! + pointM[i + 1]!) / 2);
     heading.push(bearing(x[i]!, n[i]!, x[i + 1]!, n[i + 1]!));
-    grade.push((ele[i + 1]! - ele[i]!) / (m[i + 1]! - m[i]!));
+    grade.push((ele[i + 1]! - ele[i]!) / (pointM[i + 1]! - pointM[i]!));
   }
-  // The final point has no outgoing segment: inherit the previous one.
-  heading.push(heading[last - 1]!);
-  grade.push(grade[last - 1]!);
-  for (let i = 0; i < last; i++) {
-    turnRate.push(wrapAngle(heading[i + 1]! - heading[i]!) / (m[i + 1]! - m[i]!));
+  const vertexM: number[] = [];
+  const turnRate: number[] = [];
+  for (let i = 1; i < heading.length; i++) {
+    vertexM.push(pointM[i]!);
+    turnRate.push(wrapAngle(heading[i]! - heading[i - 1]!) / (segM[i]! - segM[i - 1]!));
   }
-  turnRate.push(0);
-  return { m, heading, turnRate, grade, ele };
+  return { segM, heading, grade, vertexM, turnRate, pointM, ele };
 }
 
-/** Linear interpolation of a per-real-point series at real distance `realM`. */
-function interpAtReal(m: readonly number[], values: readonly number[], realM: number): number {
+/**
+ * Linear interpolation of a series sampled at ascending `m`, clamped at the ends.
+ * With `circular`, values are compass angles and interpolate along the shorter arc.
+ */
+function interpAtReal(
+  m: readonly number[],
+  values: readonly number[],
+  realM: number,
+  circular = false,
+): number {
   const last = m.length - 1;
   if (realM <= m[0]!) return values[0]!;
   if (realM >= m[last]!) return values[last]!;
@@ -60,24 +76,46 @@ function interpAtReal(m: readonly number[], values: readonly number[], realM: nu
     else hi = mid;
   }
   const t = (realM - m[lo]!) / (m[hi]! - m[lo]!);
-  return values[lo]! + (values[hi]! - values[lo]!) * t;
-}
-
-function sectorFor(sectors: readonly SectorConfig[], s: number): SectorConfig {
-  for (let i = sectors.length - 1; i > 0; i--) {
-    if (s >= sectors[i]!.gameStart) return sectors[i]!;
-  }
-  return sectors[0]!;
+  const delta = circular ? wrapAngle(values[hi]! - values[lo]!) : values[hi]! - values[lo]!;
+  const v = values[lo]! + delta * t;
+  return circular ? ((v % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) : v;
 }
 
 const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
+
+function validate(points: readonly CoursePoint[], config: TrackConfig): void {
+  if (points.length < 2) throw new RangeError('buildTrack: need at least 2 course points');
+  for (let i = 1; i < points.length; i++) {
+    if (!(points[i]!.m > points[i - 1]!.m)) {
+      throw new RangeError(`buildTrack: point m must be strictly increasing (index ${i})`);
+    }
+  }
+  const { step, sectors } = config;
+  if (!(step > 0)) throw new RangeError('buildTrack: step must be positive');
+  if (sectors.length === 0) throw new RangeError('buildTrack: at least one sector is required');
+  sectors.forEach((sec, i) => {
+    const expectedStart = i === 0 ? 0 : sectors[i - 1]!.gameEnd;
+    if (sec.gameStart !== expectedStart) {
+      throw new RangeError(`buildTrack: sectors must be contiguous from 0 (sector "${sec.name}")`);
+    }
+    if (!(sec.gameEnd > sec.gameStart) || !(sec.realEndM > sec.realStartM)) {
+      throw new RangeError(`buildTrack: sector "${sec.name}" must have a positive span`);
+    }
+  });
+  const ratio = sectors[sectors.length - 1]!.gameEnd / step;
+  if (Math.abs(ratio - Math.round(ratio)) > 1e-9) {
+    throw new RangeError('buildTrack: track length must be a multiple of step');
+  }
+}
 
 export function buildTrack(
   points: readonly CoursePoint[],
   config: TrackConfig = DEFAULT_TRACK_CONFIG,
 ): Track {
+  validate(points, config);
   const real = deriveRealProfile(points);
-  const { step, sectors } = config;
+  const { step } = config;
+  const sectors = Object.freeze(config.sectors.map((s) => Object.freeze({ ...s })));
   const first = sectors[0]!;
   const length = sectors[sectors.length - 1]!.gameEnd;
   const count = Math.round(length / step) + 1;
@@ -88,14 +126,14 @@ export function buildTrack(
   let grade: number[] = [];
   for (let i = 0; i < count; i++) {
     const s = i * step;
-    const sec = sectorFor(sectors, s);
+    const sec = findSector(sectors, s);
     const c = (sec.realEndM - sec.realStartM) / (sec.gameEnd - sec.gameStart);
     const realM = sec.realStartM + (s - sec.gameStart) * c;
     sectorOf.push(sec);
     kappa.push(
-      clamp(interpAtReal(real.m, real.turnRate, realM) * c * sec.turnScale, sec.maxCurvature),
+      clamp(interpAtReal(real.vertexM, real.turnRate, realM) * c * sec.turnScale, sec.maxCurvature),
     );
-    grade.push(clamp(interpAtReal(real.m, real.grade, realM) * sec.gradeScale, sec.maxGrade));
+    grade.push(clamp(interpAtReal(real.segM, real.grade, realM) * sec.gradeScale, sec.maxGrade));
   }
 
   // Blur sector seams, then re-apply each sample's own caps so limits stay hard guarantees.
@@ -103,23 +141,15 @@ export function buildTrack(
   grade = movingAverage(grade, SMOOTH_WINDOW).map((g, i) => clamp(g, sectorOf[i]!.maxGrade));
 
   // Step 5: integrate. Trapezoid for heading/elevation, midpoint heading for position.
-  const startHeading = interpAtReal(real.m, real.heading, first.realStartM);
-  const startEle = interpAtReal(real.m, real.ele, first.realStartM);
+  const startHeading = interpAtReal(real.segM, real.heading, first.realStartM, true);
+  const startEle = interpAtReal(real.pointM, real.ele, first.realStartM);
   const samples: TrackSample[] = [];
   let heading = startHeading;
   let x = 0;
   let y = startEle;
   let z = 0;
   for (let i = 0; i < count; i++) {
-    samples.push({
-      s: i * step,
-      x,
-      y,
-      z,
-      heading,
-      curvature: kappa[i]!,
-      grade: grade[i]!,
-    });
+    samples.push({ s: i * step, x, y, z, heading, curvature: kappa[i]!, grade: grade[i]! });
     if (i === count - 1) break;
     const nextHeading = heading + ((kappa[i]! + kappa[i + 1]!) / 2) * step;
     const mid = (heading + nextHeading) / 2;
@@ -134,7 +164,7 @@ export function buildTrack(
     step,
     roadWidth: config.roadWidth,
     samples,
-    landmarks: config.landmarks,
+    landmarks: Object.freeze({ ...config.landmarks }),
     sectors,
   };
 }

@@ -1,6 +1,6 @@
 import type { TrackConfig } from './types';
 
-export const DEFAULT_TRACK_CONFIG: TrackConfig = {
+const config: TrackConfig = {
   step: 5,
   roadWidth: 7,
   sectors: [
@@ -23,8 +23,8 @@ export const DEFAULT_TRACK_CONFIG: TrackConfig = {
       realEndM: 22531,
       turnScale: 0.5,
       maxCurvature: 1 / 35,
-      gradeScale: 2.2,
-      maxGrade: 0.14,
+      gradeScale: 3.2,
+      maxGrade: 0.16,
     },
     {
       name: 'descent',
@@ -40,3 +40,10 @@ export const DEFAULT_TRACK_CONFIG: TrackConfig = {
   ],
   landmarks: { feedStart: 0, feedHandUp: 150, feedEnd: 300, summit: 1100, finish: 1985 },
 };
+
+/** Frozen so no consumer can mutate the shared defaults; buildTrack copies what it keeps. */
+export const DEFAULT_TRACK_CONFIG: TrackConfig = Object.freeze({
+  ...config,
+  sectors: Object.freeze(config.sectors.map((s) => Object.freeze({ ...s }))),
+  landmarks: Object.freeze({ ...config.landmarks }),
+});

@@ -1,41 +1,41 @@
 export interface CoursePoint {
-  lat: number;
-  lon: number;
+  readonly lat: number;
+  readonly lon: number;
   /** Real distance along the loop, metres. */
-  m: number;
+  readonly m: number;
   /** Elevation, metres. */
-  ele: number;
+  readonly ele: number;
 }
 
 export interface SectorConfig {
-  name: 'feed' | 'climb' | 'descent';
-  gameStart: number;
-  gameEnd: number;
-  realStartM: number;
-  realEndM: number;
-  turnScale: number;
+  readonly name: 'feed' | 'climb' | 'descent';
+  readonly gameStart: number;
+  readonly gameEnd: number;
+  readonly realStartM: number;
+  readonly realEndM: number;
+  readonly turnScale: number;
   /** Curvature cap, 1/m. */
-  maxCurvature: number;
-  gradeScale: number;
+  readonly maxCurvature: number;
+  readonly gradeScale: number;
   /** Grade cap, rise over run (0.14 = 14%). */
-  maxGrade: number;
+  readonly maxGrade: number;
 }
 
 export interface Landmarks {
-  feedStart: number;
-  feedHandUp: number;
-  feedEnd: number;
+  readonly feedStart: number;
+  readonly feedHandUp: number;
+  readonly feedEnd: number;
   /** KOM banner. */
-  summit: number;
+  readonly summit: number;
   /** Finish banner, just before the end. */
-  finish: number;
+  readonly finish: number;
 }
 
 export interface TrackConfig {
-  step: number;
-  roadWidth: number;
-  sectors: readonly SectorConfig[];
-  landmarks: Landmarks;
+  readonly step: number;
+  readonly roadWidth: number;
+  readonly sectors: readonly SectorConfig[];
+  readonly landmarks: Landmarks;
 }
 
 /**
@@ -44,22 +44,22 @@ export interface TrackConfig {
  * along the track. Forward = (sin h, 0, -cos h); right = (cos h, 0, sin h).
  */
 export interface TrackSample {
-  s: number;
-  x: number;
-  y: number;
-  z: number;
-  heading: number;
+  readonly s: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly heading: number;
   /** 1/m, positive = turning right. */
-  curvature: number;
+  readonly curvature: number;
   /** Rise over run. */
-  grade: number;
+  readonly grade: number;
 }
 
 export interface Track {
-  length: number;
-  step: number;
-  roadWidth: number;
-  samples: readonly TrackSample[];
-  landmarks: Landmarks;
-  sectors: readonly SectorConfig[];
+  readonly length: number;
+  readonly step: number;
+  readonly roadWidth: number;
+  readonly samples: readonly TrackSample[];
+  readonly landmarks: Landmarks;
+  readonly sectors: readonly SectorConfig[];
 }

@@ -1,7 +1,9 @@
+import { findSector } from './sectors';
 import type { SectorConfig, Track, TrackSample } from './types';
 
 /** Sample at game distance `s` (clamped to the track), linearly interpolated. */
 export function sampleAt(track: Track, s: number): TrackSample {
+  if (Number.isNaN(s)) throw new RangeError('sampleAt: s must be a number, got NaN');
   const last = track.samples.length - 1;
   const c = Math.min(Math.max(s, 0), track.length);
   const f = c / track.step;
@@ -40,9 +42,5 @@ export function toWorld(
 
 /** Sector containing `s`; boundaries belong to the later sector, the end to the last. */
 export function sectorAt(track: Track, s: number): SectorConfig {
-  const sectors = track.sectors;
-  for (let i = sectors.length - 1; i > 0; i--) {
-    if (s >= (sectors[i] as SectorConfig).gameStart) return sectors[i] as SectorConfig;
-  }
-  return sectors[0] as SectorConfig;
+  return findSector(track.sectors, s);
 }
