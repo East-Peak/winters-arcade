@@ -25,6 +25,7 @@ import { GAME } from './config';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { newMoto, noteCloseCall, stepMoto } from './moto';
 import { ROSTER, type RiderProfile } from './roster';
+import { chaseBoost } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
 
 /** While held, the moto shepherds the rider back to this side of the line. */
@@ -145,6 +146,12 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
     const full = TUNING.effort.attackPower;
     power = (power / full) * (1 + (full - 1) * GAME.aiAttackShare);
   }
+  // Catch-up help for a rider who has lost the wheel ahead (the same for everyone).
+  let wheelAhead = Infinity;
+  for (const other of race.riders) {
+    if (other.s > r.s) wheelAhead = Math.min(wheelAhead, other.s - r.s);
+  }
+  power *= chaseBoost(Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null);
   const push = acceleration(r.v, grade, easing ? 0 : r.profile.strength * power, reduction);
   let v = clamp(r.v + push * dt, 0, GAME.dynamics.maxSpeed);
   // Coasting plus a touch of brake, down to a rolling floor: easing never parks you.

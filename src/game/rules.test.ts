@@ -571,3 +571,57 @@ describe('the KOM bonus', () => {
     expect(next.riders[0]!.effort.matches).toBe(before + 1);
   });
 });
+
+describe('catch-up help', () => {
+  it('gives a rider off the back more go than the same rider leading alone', () => {
+    const flat = 150;
+    let chasing = staged([
+      { s: flat, d: 1.5, v: 20 },
+      { s: flat + 100, d: 1.5, v: 20 },
+    ]);
+    let leading = staged([{ s: flat, d: 1.5, v: 20 }]);
+    for (let i = 0; i < 60; i++) {
+      chasing = stepRace(chasing, IDLE, track);
+      leading = stepRace(leading, IDLE, track);
+    }
+    expect(chasing.riders[0]!.draft).toBe(0);
+    // A few tenths of a metre per second gained every second: enough to get back, not a tow.
+    expect(chasing.riders[0]!.v).toBeGreaterThan(leading.riders[0]!.v + 0.05);
+    expect(chasing.riders[0]!.v).toBeLessThan(leading.riders[0]!.v + 0.6);
+  });
+
+  it('gives none to a rider who is in the bunch', () => {
+    const flat = 150;
+    // A rider just up the road in another lane: no draft from them, and no chase bonus either.
+    const near = stepRace(
+      staged([
+        { s: flat, d: 0.8, v: 20 },
+        { s: flat + 12, d: 2.9, v: 20 },
+      ]),
+      IDLE,
+      track,
+    );
+    const alone = stepRace(staged([{ s: flat, d: 0.8, v: 20 }]), IDLE, track);
+    expect(near.riders[0]!.draft).toBe(0);
+    expect(near.riders[0]!.v).toBeCloseTo(alone.riders[0]!.v, 9);
+  });
+
+  it('lets a dropped rider get back toward the bunch on the climb', () => {
+    let race = createRace();
+    // Ease off for five seconds in the feed zone to get dropped, then ride normally.
+    for (let i = 0; i < 300; i++) {
+      race = stepRace(
+        race,
+        { steer: (3.05 - race.riders[0]!.d) * 1.5, action: false, ease: true },
+        track,
+      );
+    }
+    const tail = (r: Race): number =>
+      Math.min(...r.riders.slice(1).map((x) => x.s)) - r.riders[0]!.s;
+    const gapWhenDropped = tail(race);
+    expect(gapWhenDropped).toBeGreaterThan(20);
+    while (race.phase === 'racing' && race.riders[0]!.s < SUMMIT)
+      race = stepRace(race, holdLane(3.05)(race), track);
+    expect(tail(race)).toBeLessThan(gapWhenDropped * 0.5);
+  });
+});
