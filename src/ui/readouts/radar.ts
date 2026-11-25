@@ -43,7 +43,7 @@ const TREND_HOLD_MS = 500;
 
 /** Until the lane has been measured (once, by a ResizeObserver) assume these CSS sizes. */
 const DEFAULT_LANE_PX = 300;
-const DEFAULT_SIZES = { pitch: 12, chip: 56, moto: 44, tick: 14, you: 28 } as const;
+const DEFAULT_SIZES = { pitch: 12, chip: 58, moto: 46, box: 16, tick: 14, you: 28 } as const;
 
 function createChip(side: 'ahead' | 'behind') {
   const text = el('b', 'wr-chip-text');
@@ -166,6 +166,7 @@ export function createRadar(kits: readonly string[]): Radar {
   const hideYou = hiddenSetter(youLabel);
   const pinMoto = pinSetter(moto);
   const setWatching = flagSetter(moto, 'wr-watching');
+  const setFlip = flagSetter(moto, 'wr-flip');
   const seen = new Uint8Array(dots.length);
 
   // Sizes in percent of the lane. They change only when the lane is measured, which is a
@@ -174,6 +175,7 @@ export function createRadar(kits: readonly string[]): Radar {
     pitch: 0,
     chipW: 0,
     motoW: 0,
+    motoBox: 0,
     tickW: 0,
     youW: 0,
     motoBelow: false,
@@ -188,6 +190,7 @@ export function createRadar(kits: readonly string[]): Radar {
       pitch: pct(px.pitch),
       chipW: pct(px.chip),
       motoW: pct(px.moto),
+      motoBox: pct(px.box),
       tickW: pct(px.tick),
       youW: pct(px.you),
       motoBelow: below,
@@ -211,6 +214,7 @@ export function createRadar(kits: readonly string[]): Radar {
           pitch: num('--wr-pitch', DEFAULT_SIZES.pitch),
           chip: num('--wr-chip-w', DEFAULT_SIZES.chip),
           moto: num('--wr-moto-w', DEFAULT_SIZES.moto),
+          box: num('--wr-moto-box', DEFAULT_SIZES.box),
           tick: DEFAULT_SIZES.tick,
           you: DEFAULT_SIZES.you,
         },
@@ -276,6 +280,8 @@ export function createRadar(kits: readonly string[]): Radar {
       chips.behind.set(situation.behind, layout.chipBehind, nowMs);
 
       pinMoto(layout.motoX, 0);
+      // Near the far end the REF label goes on the other side of the box.
+      setFlip(layout.motoX > 65);
       setWatching(situation.moto.watching);
       ticks.forEach((tick, i) => tick.hide(layout.tickHidden[i] === true));
       hideYou(layout.youHidden);

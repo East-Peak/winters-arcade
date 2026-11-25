@@ -59,6 +59,8 @@ export interface LayoutOptions {
   readonly pitch: number;
   readonly chipW: number;
   readonly motoW: number;
+  /** Just the ref's striped box, which must stay inside the lane. */
+  readonly motoBox: number;
   readonly tickW: number;
   readonly youW: number;
   /** The ref's gap, and every rider's gap, to place the ref among the dots. */
@@ -81,7 +83,6 @@ export interface RadarLayout {
   readonly youHidden: boolean;
 }
 
-const clampX = (x: number): number => Math.min(100 - EDGE, Math.max(EDGE, x));
 const overlap = (a: number, aw: number, b: number, bw: number): boolean =>
   Math.abs(a - b) < (aw + bw) / 2;
 
@@ -135,12 +136,15 @@ export function placeChip(
       if (free(mid + d)) return { x: mid + d, above: false };
     }
   }
-  return { x: fallbackX, above: true };
+  // Over the far group, but never hanging off either end of the lane.
+  const half = width / 2;
+  return { x: Math.min(100 - half, Math.max(half, fallbackX)), above: true };
 }
 
 /** Find the ref among the drawn riders, interpolating its gap between the ones either side. */
 function motoPosition(
   gap: number,
+  box: number,
   riders: LayoutOptions['riders'],
   dots: readonly DotPlacement[],
   pitch: number,
@@ -150,6 +154,7 @@ function motoPosition(
     const d = dots.find((dot) => dot.kit === r.kit);
     if (d && Number.isFinite(r.gap)) knots.push({ t: r.gap, x: d.x + d.k * pitch });
   }
+  const clampX = (x: number): number => Math.min(100 - box / 2, Math.max(box / 2, x));
   if (knots.length === 0 || !Number.isFinite(gap)) return clampX(gapToX(gap));
   knots.sort((a, b) => a.t - b.t || a.x - b.x);
   const first = knots[0] as { t: number; x: number };
@@ -266,7 +271,7 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
         )
       : null;
 
-  const motoX = motoPosition(opts.motoGap ?? 0, opts.riders, dots, pitch);
+  const motoX = motoPosition(opts.motoGap ?? 0, opts.motoBox, opts.riders, dots, pitch);
   const tickHidden = TICKS.map((t) => {
     const x = gapToX(t);
     return (

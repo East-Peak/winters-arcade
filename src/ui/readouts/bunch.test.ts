@@ -63,6 +63,7 @@ const px = (pitchPx: number, lanePx: number) => ({
   pitch: (pitchPx / lanePx) * 100,
   chipW: (56 / lanePx) * 100,
   motoW: (44 / lanePx) * 100,
+  motoBox: (16 / lanePx) * 100,
   tickW: (14 / lanePx) * 100,
   youW: (28 / lanePx) * 100,
 });
@@ -238,9 +239,11 @@ describe('layoutRadar: the ref', () => {
     const riders = [...gaps([0], 0), ...gaps([1], -3)];
     const behind = layoutRadar(groups, { ...DESK, motoGap: -8, riders });
     expect(behind.motoX).toBeLessThan(xOf(behind, 1, DESK.pitch));
-    expect(behind.motoX).toBeGreaterThanOrEqual(EDGE);
+    expect(behind.motoX).toBeGreaterThanOrEqual(DESK.motoBox / 2);
     const far = layoutRadar(groups, { ...DESK, motoGap: 1e6, riders });
-    expect(far.motoX).toBeLessThanOrEqual(100 - EDGE);
+    expect(far.motoX).toBeLessThanOrEqual(100 - DESK.motoBox / 2);
+    const farLand = layoutRadar(groups, { ...LAND, motoGap: 1e6, riders });
+    expect(farLand.motoX + LAND.motoBox / 2).toBeLessThanOrEqual(100 + 1e-9);
   });
 
   it('keeps the ref on the right side of every dot across a sweep', () => {
@@ -336,6 +339,10 @@ describe('placeChip', () => {
     expect(spot.x - 5).toBeGreaterThanOrEqual(10);
     expect(spot.x + 5).toBeLessThanOrEqual(60);
     expect(spot.x + 5 <= 20 || spot.x - 5 >= 30).toBe(true);
+  });
+  it('keeps a chip anchored over a group near an end of the lane inside the lane', () => {
+    expect(placeChip(0, 3, 10, [], 1).x).toBe(5);
+    expect(placeChip(0, 3, 10, [], 99).x).toBe(95);
   });
   it('falls back above the far group when nothing fits', () => {
     expect(placeChip(10, 14, 10, [], 77)).toEqual({ x: 77, above: true });
