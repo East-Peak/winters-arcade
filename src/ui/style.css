@@ -380,6 +380,14 @@ body {
   text-shadow: 0 1px 0 var(--ink);
 }
 
+.fine a {
+  color: var(--gold);
+  font-weight: 700;
+  /* A text link in small print still needs a finger-sized target. */
+  display: inline-block;
+  padding: 6px 2px;
+}
+
 .btn {
   font-family: var(--display);
   font-size: clamp(18px, 4.2vmin, 30px);

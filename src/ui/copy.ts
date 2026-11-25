@@ -5,6 +5,10 @@
 export const LINKS = {
   /** The real race: course information and registration. */
   register: 'https://dolcevitacycling.org/winters',
+  /** The real course: map, profile and race-day information. Not this game. */
+  course: 'https://dolcevitacycling.org/winters',
+  /** Where this game lives, for "Copy link" when it runs inside a host frame. */
+  play: 'https://claude.ai/artifact/Kygy26pKv72MUtUdznr6Js',
 } as const;
 
 export const COPY = {
@@ -12,6 +16,7 @@ export const COPY = {
   stage: 'Stage 1 · Cantelow',
   blurb: 'Feed zone to the foot of the descent. Ninety seconds. Six riders. One referee.',
   disclaimer: 'An arcade interpretation of the Winters Road Race course — not course guidance.',
+  courseLink: 'See the real course',
   registerCta: 'Register for the real race',
   start: 'Tap to race',
   howTo: [

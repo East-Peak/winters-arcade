@@ -42,3 +42,30 @@ viewport, a phone GPU's frame rate): those still need a real phone.
 - `src/render/` three.js rendering
 - `src/audio/`, `src/ui/`, `src/data/`
 - `scripts/` build helpers (size check, artifact page)
+
+## Third-party code and assets
+
+| What                                    | License                   | Where                                      |
+| --------------------------------------- | ------------------------- | ------------------------------------------ |
+| [three.js](https://threejs.org)         | MIT                       | bundled                                    |
+| [Tone.js](https://tonejs.github.io)     | MIT                       | bundled (lazy chunk)                       |
+| Bungee, Barlow Condensed (Google Fonts) | SIL Open Font License 1.1 | fetched at run time, with system fallbacks |
+
+There is no third-party art, music or sample data. Every model, texture and banner is
+generated in code (`src/render`), and the soundtrack is original and synthesized
+(`src/audio/score.ts`), so there is no asset license manifest to keep. The design spec
+allows CC0 packs (Kenney, Quaternius); if one is ever added, list it in this table with
+its license and source URL before it ships.
+
+## Where the build departs from the spec's default numbers
+
+The spec calls its numbers tunable defaults. These were changed in play, each with a
+comment at the value:
+
+- **Attack:** +40% power for 4 s (default +25%). `src/sim/tuning.ts`.
+- **Starting Legs:** 60%, because the slice starts ten miles into the race and a bottle
+  on full Legs did nothing. `src/game/config.ts`.
+- **Corner cut:** boosted ×3 so it tempts, and capped by a rule at 1.8 s saved per cut so
+  a busted cut can never beat the clean line. `src/sim/tuning.ts`, `src/sim/progress.ts`.
+- **Third bust:** disqualification (the spec's "joke ending for repeat offenders").
+- **Analytics:** a local tally only (`src/ui/tally.ts`); the private host blocks network calls.

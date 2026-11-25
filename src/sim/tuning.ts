@@ -10,6 +10,8 @@ export const TUNING = {
     startMatches: 3,
     attackMatchCost: 0.15,
     attackDuration: 4,
+    // Spec default is 1.25. At that a match was worth about 5 m and did not read as an
+    // attack; 1.4 opens a gap the bunch has to answer. Tuned in play, 2026-11-25.
     attackPower: 1.4,
     bottleLegs: 0.35,
     fatigueThreshold: 0.25,

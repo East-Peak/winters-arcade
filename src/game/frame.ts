@@ -1,0 +1,44 @@
+import type { FrameView } from '../render/view';
+import { TUNING } from '../sim';
+import { GAME } from './config';
+import type { Race } from './types';
+
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/**
+ * What to draw between two simulation steps. The race advances in fixed 60 Hz steps but
+ * screens refresh at 60, 90, 120 or 144 Hz: drawing only whole steps makes the camera
+ * stutter on the faster ones, so positions are blended by how far the frame sits between
+ * `prev` (alpha 0) and `curr` (alpha 1). A restart or a fast-forward is never blended.
+ */
+export function frameView(prev: Race, curr: Race, alpha: number, time: number): FrameView {
+  const gap = curr.time - prev.time;
+  const blend =
+    prev.riders.length === curr.riders.length && gap > 0 && gap <= GAME.dt * 1.5
+      ? Math.min(1, Math.max(0, alpha))
+      : 1;
+  const player = curr.riders[0];
+  const leader = player?.leader ?? null;
+  const heat = player ? player.draft / TUNING.draft.maxReduction : 0;
+  const nearLine = player !== undefined && player.d < 0.5;
+  return {
+    riders: curr.riders.map((r, i) => {
+      const was = prev.riders[i] ?? r;
+      return {
+        s: mix(was.s, r.s, blend),
+        d: mix(was.d, r.d, blend),
+        lean: mix(was.lean, r.lean, blend),
+        pedal: mix(was.pedal, r.pedal, blend),
+        wakeHeat: i === leader ? heat : 0,
+      };
+    }),
+    moto: {
+      s: mix(prev.moto.s, curr.moto.s, blend),
+      d: mix(prev.moto.d, curr.moto.d, blend),
+      watching: curr.moto.watching,
+      glare: curr.moto.glareLeft > 0 ? 1 : curr.moto.watching && nearLine ? 0.6 : 0,
+    },
+    speed: player?.v ?? 0,
+    time,
+  };
+}

@@ -30,8 +30,12 @@ import type { Control, Race, RaceEvent, Rider } from './types';
 const ESCORT_LANE = 0.9;
 /** Unfinished riders' results are projected at no less than this speed. */
 const PROJECTION_MIN_SPEED = 8;
-/** How long the rest of the bunch is given to reach the line after the player's race ends. */
-const SETTLE_SECONDS = 60;
+/**
+ * How long the rest of the bunch is given to reach the line after the player's race
+ * ends: more than a whole run, so even a player thrown out in the feed zone gets a real
+ * classification.
+ */
+const SETTLE_SECONDS = 240;
 
 function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
   const { start } = GAME;
@@ -238,7 +242,8 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
       events.push({ type: 'closeCall' });
     } else if (line.event === 'offense' && !isHeld(player.penalty)) {
       const penalty = bust(player.penalty);
-      const holdCap = player.v * TUNING.penalty.heldSpeedFactor;
+      // Half the speed you were caught at, but never so slow the rider is parked.
+      const holdCap = Math.max(GAME.minHoldSpeed, player.v * TUNING.penalty.heldSpeedFactor);
       player = { ...player, penalty, holdCap, v: Math.min(player.v, holdCap) };
       events.push({ type: 'bust', busts: penalty.busts });
       if (penalty.disqualified) {
@@ -362,9 +367,14 @@ export function results(race: Race, track: Track): Result[] {
   });
 }
 
-/** The player's live position in the bunch, 1-based, by distance covered. */
+/**
+ * The player's place on the road right now, 1-based, as the results will count it:
+ * penalty seconds are time already lost, so a rider within that many seconds behind
+ * is effectively ahead.
+ */
 export function livePlace(race: Race): number {
   const player = race.riders[0];
   if (!player) return 1;
-  return 1 + race.riders.filter((r) => r.s > player.s).length;
+  const owed = player.penalty.penaltySeconds;
+  return 1 + race.riders.filter((r, i) => i > 0 && r.s + r.v * owed > player.s).length;
 }

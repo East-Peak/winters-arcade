@@ -18,6 +18,26 @@ function registerLink(handlers: ScreenHandlers): HTMLAnchorElement {
   return link;
 }
 
+/** Inside a host frame the page's own address is a sandbox URL nobody can open: share the public one. */
+function shareUrl(): string {
+  let framed = true;
+  try {
+    framed = window.top !== window.self;
+  } catch {
+    // A cross-origin parent: definitely framed.
+  }
+  return framed ? LINKS.play : location.href;
+}
+
+/** The label and the way out to the real thing, together: this is a game, the course is over there. */
+function disclaimer(): HTMLElement {
+  const link = el('a', '', COPY.courseLink);
+  link.href = LINKS.course;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return el('p', 'fine', COPY.disclaimer, ' ', link, '.');
+}
+
 function copyLinkButton(): HTMLButtonElement {
   const button = el('button', 'btn ghost', COPY.copyLink);
   button.type = 'button';
@@ -27,7 +47,7 @@ function copyLinkButton(): HTMLButtonElement {
       setTimeout(() => (button.textContent = COPY.copyLink), 2200);
     };
     // The clipboard can be missing or refused (older apps, some in-app browsers).
-    const write = navigator.clipboard?.writeText(location.href);
+    const write = navigator.clipboard?.writeText(shareUrl());
     if (!write) return done(COPY.copyFailed);
     write.then(
       () => done(COPY.copied),
@@ -60,7 +80,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       button(COPY.start, handlers.onStart),
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),
-      el('p', 'fine', COPY.disclaimer),
+      disclaimer(),
     ),
   );
 }
@@ -70,11 +90,13 @@ function board(results: readonly Result[]): HTMLTableElement {
   const table = el('table', 'board');
   for (const r of results) {
     const time =
-      r.totalTime === null
+      r.status === 'dq'
         ? 'DQ'
-        : r.place === 1 || winner === null
-          ? formatTime(r.totalTime)
-          : formatGap(r.totalTime - winner);
+        : r.totalTime === null
+          ? 'DNF'
+          : r.place === 1 || winner === null
+            ? formatTime(r.totalTime)
+            : formatGap(r.totalTime - winner);
     const name = el('td', '', r.name);
     if (r.penaltySeconds > 0) name.append(el('span', 'pen', `+${r.penaltySeconds}s`));
     const row = el(
@@ -115,7 +137,7 @@ export function resultsScreen(results: readonly Result[], handlers: ScreenHandle
       board(results),
       replay,
       el('div', 'row', registerLink(handlers), copyLinkButton()),
-      el('p', 'fine', COPY.disclaimer),
+      disclaimer(),
     ),
   );
   queueMicrotask(() => replay.focus({ preventScroll: true }));

@@ -62,6 +62,8 @@ export const GAME = {
     /** How long the ref keeps glaring after a close call, seconds. */
     glareTime: 1.6,
   },
+  /** A busted rider is never held slower than this, m/s. */
+  minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */
   draftPopupAfter: 2.5,
 } as const;

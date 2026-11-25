@@ -38,7 +38,7 @@ for (const [name, [width, height]] of Object.entries(sizes)) {
   const inset = landscape ? 21 : 0;
   for (const [screen, url] of [
     ['title', base],
-    ['results', `${base}?play&s=1983`],
+    ['results', `${base}?probe&play&s=1983`],
   ]) {
     await page.goto(url);
     await page

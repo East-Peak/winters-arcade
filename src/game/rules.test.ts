@@ -3,7 +3,7 @@ import { isHeld, TUNING } from '../sim';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
 import { holdLaneSteer } from './dynamics';
-import { createRace, results, settleRace, stepRace } from './race';
+import { createRace, livePlace, results, settleRace, stepRace } from './race';
 import type { Control, Race, RaceEvent, Rider } from './types';
 import { sampleAt } from '../track';
 
@@ -364,5 +364,45 @@ describe('rules the bunch depends on, pinned at race level', () => {
       expect(r.attacksUsed).toBe(r.profile.attacksAt.filter((at) => at <= r.s).length);
     });
     expect(attacks.slice(1).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+  });
+});
+
+describe('edges of the classification and the hold', () => {
+  it('still races everyone to the line when the player is thrown out early', () => {
+    let race = createRace();
+    while (race.phase === 'racing') race = stepRace(race, { steer: -1, action: false }, track);
+    expect(race.phase).toBe('disqualified');
+    expect(race.riders[0]!.s).toBeLessThan(400);
+    const settled = settleRace(race, track);
+    expect(settled.riders.slice(1).every((r) => r.finishTime !== null)).toBe(true);
+    const table = results(race, track);
+    expect(table.at(-1)!.status).toBe('dq');
+    expect(table.slice(0, 5).every((r) => r.status === 'finished')).toBe(true);
+  });
+
+  it('shows the place the results will show: a penalty counts against you on the road', () => {
+    const race = staged([
+      { s: 1000, d: 1.5, v: 20 },
+      { s: 990, d: 2.5, v: 20 },
+    ]);
+    expect(livePlace(race)).toBe(1);
+    const penalised = {
+      ...race,
+      riders: race.riders.map((r, i) =>
+        i === 0 ? { ...r, penalty: { ...r.penalty, penaltySeconds: 5 } } : r,
+      ),
+    };
+    // Five seconds at 20 m/s is 100 m: the rider 10 m behind is effectively ahead.
+    expect(livePlace(penalised)).toBe(2);
+  });
+
+  it('never parks a busted rider: the hold has a floor', () => {
+    let race = staged([{ s: 600, d: -2, v: 1 }]);
+    race = { ...race, moto: { ...race.moto, offset: 10 } };
+    for (let i = 0; i < 90 && !race.events.some((e) => e.type === 'bust'); i++) {
+      race = stepRace(race, { steer: -1, action: false }, track);
+    }
+    expect(race.events.some((e) => e.type === 'bust')).toBe(true);
+    expect(race.riders[0]!.holdCap).toBeGreaterThanOrEqual(GAME.minHoldSpeed);
   });
 });
