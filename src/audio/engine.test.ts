@@ -1,0 +1,546 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createEngine, type Backend, type EngineDeps } from './engine';
+import { expandLoop } from './score';
+import { oneShot } from './oneshots';
+
+function fakeBackend() {
+  const calls: string[] = [];
+  const bars: (() => void)[] = [];
+  let bpm = 0;
+  const b = {
+    calls,
+    get bpm() {
+      return bpm;
+    },
+    fireBar() {
+      bars.splice(0).forEach((cb) => cb());
+    },
+    pendingBars: () => bars.length,
+    shots: [] as ReturnType<typeof oneShot>[],
+    layers: [] as unknown[],
+    throwOnTrigger: false,
+    loop: [] as unknown[],
+    scheduleLoop(events) {
+      calls.push('scheduleLoop');
+      b.loop = [...events];
+    },
+    stopLoop() {
+      calls.push('stopLoop');
+      bars.length = 0;
+    },
+    setBpm(v) {
+      bpm = v;
+      calls.push(`bpm:${v}`);
+    },
+    setLayers(l) {
+      b.layers.push(l);
+      calls.push('layers');
+    },
+    setTranspose: (s) => void calls.push(`transpose:${s}`),
+    muteMusic: (m) => void calls.push(`music:${m ? 'mute' : 'unmute'}`),
+    setMuted: (m) => void calls.push(`master:${m ? 'mute' : 'unmute'}`),
+    trigger(shot) {
+      if (b.throwOnTrigger) throw new Error('boom');
+      b.shots.push(shot);
+      calls.push(`trigger:${shot.name}`);
+    },
+    nextBar: (cb) => void bars.push(cb),
+    setPaused: (p) => void calls.push(`paused:${p}`),
+    resume: () => void calls.push('resume'),
+    dispose: () => void calls.push('dispose'),
+  } satisfies Backend & Record<string, unknown>;
+  return b;
+}
+
+afterEach(() => vi.useRealTimers());
+
+function setup(extra: Partial<EngineDeps> = {}) {
+  const backend = fakeBackend();
+  let t = 0;
+  const vis = { hidden: false, cb: () => {}, unsubscribed: false };
+  const loads = { n: 0 };
+  const engine = createEngine({
+    loadBackend: async () => {
+      loads.n++;
+      return backend;
+    },
+    now: () => t,
+    nudge: () => void backend.calls.push('nudge'),
+    visibility: {
+      hidden: () => vis.hidden,
+      subscribe: (cb) => {
+        vis.cb = cb;
+        return () => void (vis.unsubscribed = true);
+      },
+    },
+    ...extra,
+  });
+  return { engine, backend, vis, loads, advance: (s: number) => void (t += s) };
+}
+
+async function started(extra: Partial<EngineDeps> = {}) {
+  const s = setup(extra);
+  await s.engine.start();
+  s.backend.calls.length = 0;
+  return s;
+}
+
+const count = (calls: string[], what: string) => calls.filter((c) => c === what).length;
+
+describe('before start()', () => {
+  it('is a silent no-op and never loads the backend', () => {
+    const { engine, loads, backend } = setup();
+    engine.startMusic();
+    engine.setTerrain(5);
+    engine.setSection('descent');
+    engine.event('bust');
+    engine.stopMusic();
+    engine.setMuted(true);
+    expect(engine.muted).toBe(true);
+    expect(loads.n).toBe(0);
+    expect(backend.calls).toEqual([]);
+  });
+});
+
+describe('start()', () => {
+  it('resolves true, loads once and is safe to call twice (even concurrently)', async () => {
+    const { engine, loads } = setup();
+    const [a, b] = await Promise.all([engine.start(), engine.start()]);
+    expect([a, b]).toEqual([true, true]);
+    expect(await engine.start()).toBe(true);
+    expect(loads.n).toBe(1);
+  });
+
+  it('loads the backend synchronously, inside the caller gesture', () => {
+    const { engine, loads } = setup();
+    void engine.start();
+    expect(loads.n).toBe(1);
+  });
+
+  it('resolves false and stays silent if the backend cannot load', async () => {
+    const { engine, backend } = setup({
+      loadBackend: async () => {
+        throw new Error('no audio');
+      },
+    });
+    expect(await engine.start()).toBe(false);
+    engine.startMusic();
+    engine.event('grab');
+    expect(backend.calls.filter((c) => c !== 'nudge')).toEqual([]);
+  });
+
+  it('resolves false if the loader throws synchronously', async () => {
+    const { engine } = setup({
+      loadBackend: () => {
+        throw new Error('sync');
+      },
+    });
+    expect(await engine.start()).toBe(false);
+  });
+
+  it('can be retried after a failure', async () => {
+    let fail = true;
+    const backend = fakeBackend();
+    const engine = createEngine({
+      loadBackend: async () => {
+        if (fail) throw new Error('x');
+        return backend;
+      },
+    });
+    expect(await engine.start()).toBe(false);
+    fail = false;
+    expect(await engine.start()).toBe(true);
+  });
+
+  it('applies a mute requested before start', async () => {
+    const { engine, backend } = setup();
+    engine.setMuted(true);
+    await engine.start();
+    expect(backend.calls).toContain('master:mute');
+  });
+});
+
+describe('start() robustness', () => {
+  const never = () => new Promise<never>(() => {});
+
+  it('gives up after the timeout, then a later tap retries', async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const engine = createEngine({
+      loadBackend: () => {
+        n++;
+        return never();
+      },
+      startTimeoutMs: 1500,
+    });
+    const first = engine.start();
+    await vi.advanceTimersByTimeAsync(1499);
+    let settled = false;
+    void first.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await first).toBe(false);
+    void engine.start();
+    expect(n).toBe(2);
+  });
+
+  it('shares one pending attempt but re-nudges the context on every tap', async () => {
+    vi.useFakeTimers();
+    const { engine, backend } = setup({ loadBackend: never });
+    void engine.start();
+    void engine.start();
+    expect(count(backend.calls, 'nudge')).toBe(2);
+  });
+
+  it('re-nudges after a failure and when already started', async () => {
+    const { engine, backend } = setup();
+    await engine.start();
+    backend.calls.length = 0;
+    expect(await engine.start()).toBe(true);
+    expect(backend.calls).toContain('resume');
+  });
+
+  it('disposes a backend that finally loads after the engine gave up', async () => {
+    vi.useFakeTimers();
+    const backend = fakeBackend();
+    let release: (b: Backend) => void = () => {};
+    const engine = createEngine({
+      loadBackend: () => new Promise<Backend>((r) => (release = r)),
+      startTimeoutMs: 1500,
+    });
+    const p = engine.start();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await p).toBe(false);
+    release(backend);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(backend.calls).toContain('dispose');
+    engine.startMusic();
+    expect(backend.calls).not.toContain('scheduleLoop');
+  });
+});
+
+describe('restart hygiene', () => {
+  it('a descent lift queued before a restart never fires into the new run', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setSection('descent');
+    engine.stopMusic();
+    engine.startMusic();
+    backend.calls.length = 0;
+    backend.fireBar();
+    expect(backend.calls).not.toContain('transpose:2');
+  });
+
+  it('after a bust then finish, a new run unmutes before scheduling the loop', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('bust');
+    engine.event('finish');
+    backend.calls.length = 0;
+    engine.startMusic();
+    expect(backend.calls.indexOf('music:unmute')).toBeGreaterThanOrEqual(0);
+    expect(backend.calls.indexOf('music:unmute')).toBeLessThan(
+      backend.calls.indexOf('scheduleLoop'),
+    );
+  });
+
+  it('a resume queued before a restart cannot unmute a later bust', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('bust');
+    engine.event('released');
+    engine.stopMusic();
+    engine.startMusic();
+    engine.event('bust');
+    backend.calls.length = 0;
+    backend.fireBar();
+    expect(backend.calls).not.toContain('music:unmute');
+  });
+});
+
+describe('music', () => {
+  it('schedules the 16-bar loop at the current terrain tempo', async () => {
+    const { engine, backend } = await started();
+    engine.setTerrain(-8);
+    engine.startMusic();
+    expect(backend.bpm).toBe(156);
+    expect(backend.loop).toEqual(expandLoop());
+    expect(backend.calls.at(-1)).toBe('scheduleLoop');
+  });
+
+  it('never stacks loops: stop/start and double start each clear first', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.startMusic();
+    engine.stopMusic();
+    engine.startMusic();
+    const seq = backend.calls.filter((c) => c === 'scheduleLoop' || c === 'stopLoop');
+    expect(seq).toEqual([
+      'stopLoop',
+      'scheduleLoop',
+      'stopLoop',
+      'scheduleLoop',
+      'stopLoop',
+      'stopLoop',
+      'scheduleLoop',
+    ]);
+  });
+
+  it('starts from the climb-side key even after a descent', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setSection('descent');
+    backend.fireBar();
+    engine.stopMusic();
+    backend.calls.length = 0;
+    engine.startMusic();
+    expect(backend.calls).toContain('transpose:0');
+    engine.setSection('climb');
+    expect(backend.pendingBars()).toBe(0);
+  });
+
+  it('drops stale bar callbacks after stop', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setSection('descent');
+    engine.stopMusic();
+    backend.calls.length = 0;
+    backend.fireBar();
+    expect(backend.calls).toEqual([]);
+  });
+});
+
+describe('terrain', () => {
+  it('eases tempo at 12 BPM per second without jumping', async () => {
+    const { engine, backend, advance } = await started();
+    engine.startMusic();
+    engine.setTerrain(0);
+    expect(backend.bpm).toBe(132);
+    engine.setTerrain(-8);
+    for (let i = 0; i < 30; i++) {
+      advance(1 / 30);
+      engine.setTerrain(-8);
+    }
+    expect(backend.bpm).toBeCloseTo(144, 5);
+    for (let i = 0; i < 120; i++) {
+      advance(1 / 30);
+      engine.setTerrain(-8);
+    }
+    expect(backend.bpm).toBe(156);
+  });
+
+  it('does not jump after a long gap between frames', async () => {
+    const { engine, backend, advance } = await started();
+    engine.startMusic();
+    engine.setTerrain(0);
+    advance(60);
+    engine.setTerrain(-8);
+    expect(backend.bpm).toBeLessThan(140);
+  });
+
+  it('swaps layers by terrain: no hats on the climb, doubled arp on the descent', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setTerrain(6);
+    expect(backend.layers.at(-1)).toEqual({ hats: false, arpDouble: false });
+    engine.setTerrain(-6);
+    expect(backend.layers.at(-1)).toEqual({ hats: true, arpDouble: true });
+    const n = backend.layers.length;
+    engine.setTerrain(-7);
+    expect(backend.layers).toHaveLength(n);
+  });
+});
+
+describe('key lift', () => {
+  it('waits for the next bar line, then lifts a whole tone', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setSection('descent');
+    expect(backend.calls).not.toContain('transpose:2');
+    backend.fireBar();
+    expect(backend.calls).toContain('transpose:2');
+  });
+
+  it('queues a single bar callback however often the section is repeated', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setSection('descent');
+    engine.setSection('descent');
+    expect(backend.pendingBars()).toBe(1);
+  });
+
+  it('voices fanfares in the lifted key', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('kom');
+    engine.setSection('descent');
+    backend.fireBar();
+    engine.event('kom');
+    expect(backend.shots[0]).toEqual(oneShot('kom', 0));
+    expect(backend.shots[1]).toEqual(oneShot('kom', 2));
+  });
+});
+
+describe('events', () => {
+  it('bust whistles and hard-cuts the music', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    backend.calls.length = 0;
+    engine.event('bust');
+    expect(backend.calls).toContain('music:mute');
+    expect(backend.calls).toContain('trigger:bust');
+    expect(backend.calls).not.toContain('stopLoop');
+  });
+
+  it('released resumes only at the next bar line', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('bust');
+    backend.calls.length = 0;
+    engine.event('released');
+    expect(backend.calls).not.toContain('music:unmute');
+    backend.fireBar();
+    expect(backend.calls).toContain('music:unmute');
+  });
+
+  it('a second bust before the bar line cancels the pending resume', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('bust');
+    engine.event('released');
+    engine.event('bust');
+    backend.calls.length = 0;
+    backend.fireBar();
+    expect(backend.calls).not.toContain('music:unmute');
+  });
+
+  it('released without a bust, or with music stopped, does nothing', async () => {
+    const { engine, backend } = await started();
+    engine.event('released');
+    engine.startMusic();
+    engine.event('released');
+    engine.stopMusic();
+    engine.event('bust');
+    engine.event('released');
+    backend.calls.length = 0;
+    backend.fireBar();
+    expect(backend.calls).toEqual([]);
+  });
+
+  it('finish plays the fanfare then stops the music', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    backend.calls.length = 0;
+    engine.event('finish');
+    expect(backend.calls).toEqual(expect.arrayContaining(['trigger:finish', 'stopLoop']));
+    expect(backend.calls.indexOf('trigger:finish')).toBeLessThan(backend.calls.indexOf('stopLoop'));
+  });
+
+  it('disqualified stops the music once its slide has finished', async () => {
+    vi.useFakeTimers();
+    const { engine, backend } = await started();
+    engine.startMusic();
+    backend.calls.length = 0;
+    engine.event('disqualified');
+    expect(backend.calls).not.toContain('stopLoop');
+    await vi.advanceTimersByTimeAsync(oneShot('disqualified', 0).duration * 1000 + 10);
+    expect(backend.calls).toContain('stopLoop');
+  });
+
+  it('a restart during the disqualified slide keeps the new music', async () => {
+    vi.useFakeTimers();
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('disqualified');
+    engine.startMusic();
+    backend.calls.length = 0;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(backend.calls).not.toContain('stopLoop');
+  });
+
+  it('plays the other one-shots without touching the music', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    backend.calls.length = 0;
+    for (const n of ['grab', 'attack', 'closeCall', 'sittingIn', 'uiTap'] as const) {
+      engine.event(n);
+    }
+    expect(backend.shots.map((s) => s.name)).toEqual([
+      'grab',
+      'attack',
+      'closeCall',
+      'sittingIn',
+      'uiTap',
+    ]);
+    expect(backend.calls.some((c) => c.startsWith('music:') || c === 'stopLoop')).toBe(false);
+  });
+
+  it('never throws when the backend does', async () => {
+    const { engine, backend } = await started();
+    backend.throwOnTrigger = true;
+    expect(() => engine.event('grab')).not.toThrow();
+  });
+});
+
+describe('mute', () => {
+  it('suppresses one-shots but keeps state', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setMuted(true);
+    expect(engine.muted).toBe(true);
+    expect(backend.calls).toContain('master:mute');
+    backend.calls.length = 0;
+    engine.event('grab');
+    engine.event('bust');
+    expect(backend.shots).toHaveLength(0);
+    expect(backend.calls).toContain('music:mute');
+    engine.setMuted(false);
+    engine.event('released');
+    backend.fireBar();
+    expect(backend.calls).toContain('music:unmute');
+    expect(backend.calls).toContain('master:unmute');
+  });
+});
+
+describe('page lifecycle', () => {
+  it('pauses when hidden and resumes the context when visible again', async () => {
+    const { engine, backend, vis } = await started();
+    engine.startMusic();
+    vis.hidden = true;
+    vis.cb();
+    expect(backend.calls).toContain('paused:true');
+    vis.hidden = false;
+    backend.calls.length = 0;
+    vis.cb();
+    expect(backend.calls).toEqual(expect.arrayContaining(['resume', 'paused:false']));
+  });
+
+  it('nudges a suspended context awake on events and startMusic', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('uiTap');
+    expect(count(backend.calls, 'resume')).toBe(2);
+  });
+
+  it('dispose tears down, unsubscribes and silences everything after', async () => {
+    const { engine, backend, vis } = await started();
+    engine.startMusic();
+    engine.dispose();
+    expect(backend.calls).toContain('dispose');
+    expect(vis.unsubscribed).toBe(true);
+    backend.calls.length = 0;
+    engine.event('grab');
+    engine.startMusic();
+    expect(backend.calls).toEqual([]);
+    expect(await engine.start()).toBe(false);
+  });
+
+  it('disposing while start() is pending cleans up the late backend', async () => {
+    const { engine, backend } = setup();
+    const p = engine.start();
+    engine.dispose();
+    expect(await p).toBe(false);
+    expect(backend.calls).toContain('dispose');
+  });
+});

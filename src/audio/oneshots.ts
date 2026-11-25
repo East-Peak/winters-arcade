@@ -1,0 +1,90 @@
+/**
+ * One-shot sound effects as pure data. The backend only has to voice them.
+ * Fanfares and the "ooh" follow the music's key; whistles and effects do not.
+ */
+import { degreeToMidi, midiToFreq } from './score';
+
+export type AudioEventName =
+  | 'grab'
+  | 'attack'
+  | 'closeCall'
+  | 'bust'
+  | 'released'
+  | 'kom'
+  | 'finish'
+  | 'disqualified'
+  | 'sittingIn'
+  | 'uiTap';
+
+export type VoiceName = 'whistle' | 'peep' | 'chirp' | 'glug' | 'brass' | 'pad' | 'click' | 'thump';
+
+export interface OneShotNote {
+  voice: VoiceName;
+  /** Seconds after the trigger. */
+  at: number;
+  freq: number;
+  duration: number;
+  /** If set, the pitch glides from `freq` to here over the note. */
+  glideTo?: number;
+}
+
+export interface OneShot {
+  name: AudioEventName;
+  notes: OneShotNote[];
+  /** Seconds until the last note has finished. */
+  duration: number;
+}
+
+const A4 = 69;
+
+export const ONE_SHOT_NAMES: readonly AudioEventName[] = [
+  'grab',
+  'attack',
+  'closeCall',
+  'bust',
+  'released',
+  'kom',
+  'finish',
+  'disqualified',
+  'sittingIn',
+  'uiTap',
+];
+
+/** A fixed-pitch effect note. */
+const fx = (voice: VoiceName, at: number, freq: number, duration: number, glideTo?: number) =>
+  glideTo === undefined ? { voice, at, freq, duration } : { voice, at, freq, duration, glideTo };
+
+type Build = (key: number) => OneShotNote[];
+
+/** A note on the A mixolydian scale (degree from A4), lifted by the current key. */
+const keyed = (voice: VoiceName, at: number, degree: number, duration: number, key: number) =>
+  fx(voice, at, midiToFreq(degreeToMidi(degree, A4) + key), duration);
+
+const RUN = [0, 2, 4, 7];
+
+const BUILDERS: Record<AudioEventName, Build> = {
+  grab: () => [fx('chirp', 0, 600, 0.09, 1500), fx('glug', 0.1, 180, 0.09, 110)],
+  attack: () => [fx('thump', 0, 110, 0.12), fx('brass', 0, 220, 0.28, 1100)],
+  closeCall: () => [fx('peep', 0, 3100, 0.12)],
+  bust: () => [fx('whistle', 0, 2900, 0.2), fx('whistle', 0.27, 3300, 0.23)],
+  released: () => [],
+  kom: (key) => RUN.map((d, i) => keyed('brass', i * 0.11, d, i === 3 ? 0.3 : 0.1, key)),
+  finish: (key) => [
+    ...RUN.map((d, i) => keyed('brass', i * 0.12, d, 0.1, key)),
+    keyed('brass', 0.48, 7, 0.1, key),
+    keyed('brass', 0.6, 6, 0.1, key),
+    ...[7, 9, 11, 0].map((d) => keyed('brass', 0.9, d, 0.9, key)),
+  ],
+  disqualified: () => [
+    fx('brass', 0, 440, 0.3, 415),
+    fx('brass', 0.32, 392, 0.3, 370),
+    fx('brass', 0.64, 330, 0.7, 180),
+  ],
+  sittingIn: (key) => [keyed('pad', 0, 2, 0.16, key), keyed('pad', 0.14, 4, 0.22, key)],
+  uiTap: () => [fx('click', 0, 1800, 0.02)],
+};
+
+export function oneShot(name: AudioEventName, key: number): OneShot {
+  const notes = BUILDERS[name](key);
+  return { name, notes, duration: Math.max(0, ...notes.map((n) => n.at + n.duration)) };
+}

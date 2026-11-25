@@ -1,0 +1,499 @@
+/**
+ * The only file that touches Tone. Synth patches, the signal chain and the
+ * scheduling plumbing live here; every decision about *what* to play is made
+ * by the pure score / oneshots modules and the engine. Not unit-testable in
+ * node (no AudioContext), so it is deliberately all configuration.
+ */
+import type * as ToneModule from 'tone';
+import type { Backend } from './engine';
+import type { OneShot, OneShotNote, VoiceName } from './oneshots';
+import { LOOP_STEPS, noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
+
+type Tone = typeof ToneModule;
+type Voice = ToneModule.FMSynth | ToneModule.MembraneSynth;
+
+const MASTER_DB = -10;
+const LIMITER_DB = -1;
+/** Music sits about 4 dB under a one-shot while it rings. */
+const DUCK_GAIN = 10 ** (-4 / 20);
+const DUCK_RECOVER = 0.25;
+/** Gain changes ramp over this long: still reads as a hard cut, without the click. */
+const RAMP = 0.004;
+/** One-shots start this long after the call (their own start, not Tone's 0.1 s lookAhead). */
+const SHOT_DELAY = 0.005;
+const BAR_STEPS = 16;
+
+interface FmPatch {
+  harmonicity: number;
+  modulationIndex: number;
+  attack: number;
+  decay: number;
+  sustain: number;
+  release: number;
+  /** How long the FM brightness takes to settle, in seconds. */
+  modDecay: number;
+  db: number;
+}
+
+const patch = (p: FmPatch) => p;
+
+const FM_PATCHES = {
+  bass: patch({
+    harmonicity: 1,
+    modulationIndex: 3.5,
+    attack: 0.004,
+    decay: 0.12,
+    sustain: 0.35,
+    release: 0.06,
+    modDecay: 0.09,
+    db: -6,
+  }),
+  lead: patch({
+    harmonicity: 2,
+    modulationIndex: 6,
+    attack: 0.01,
+    decay: 0.22,
+    sustain: 0.35,
+    release: 0.18,
+    modDecay: 0.35,
+    db: -12,
+  }),
+  arp: patch({
+    harmonicity: 1,
+    modulationIndex: 2,
+    attack: 0.003,
+    decay: 0.07,
+    sustain: 0,
+    release: 0.05,
+    modDecay: 0.06,
+    db: -19,
+  }),
+  whistle: patch({
+    harmonicity: 1,
+    modulationIndex: 1.4,
+    attack: 0.01,
+    decay: 0.05,
+    sustain: 0.9,
+    release: 0.03,
+    modDecay: 0.1,
+    db: -9,
+  }),
+  chirp: patch({
+    harmonicity: 2,
+    modulationIndex: 6,
+    attack: 0.002,
+    decay: 0.08,
+    sustain: 0.2,
+    release: 0.05,
+    modDecay: 0.08,
+    db: -10,
+  }),
+  glug: patch({
+    harmonicity: 1,
+    modulationIndex: 3,
+    attack: 0.003,
+    decay: 0.08,
+    sustain: 0.1,
+    release: 0.04,
+    modDecay: 0.06,
+    db: -8,
+  }),
+  brass: patch({
+    harmonicity: 1,
+    modulationIndex: 8,
+    attack: 0.02,
+    decay: 0.1,
+    sustain: 0.7,
+    release: 0.15,
+    modDecay: 0.25,
+    db: -9,
+  }),
+  pad: patch({
+    harmonicity: 1,
+    modulationIndex: 0.8,
+    attack: 0.05,
+    decay: 0.1,
+    sustain: 0.6,
+    release: 0.2,
+    modDecay: 0.2,
+    db: -12,
+  }),
+  click: patch({
+    harmonicity: 3,
+    modulationIndex: 4,
+    attack: 0.001,
+    decay: 0.015,
+    sustain: 0,
+    release: 0.005,
+    modDecay: 0.01,
+    db: -14,
+  }),
+} satisfies Record<string, FmPatch>;
+
+/** One-shot voice -> FM patch (peep is a whistle without the vibrato) and polyphony. */
+const VOICES: Record<
+  Exclude<VoiceName, 'thump'>,
+  { patch: keyof typeof FM_PATCHES; count: number; vibrato?: boolean }
+> = {
+  whistle: { patch: 'whistle', count: 1, vibrato: true },
+  peep: { patch: 'whistle', count: 1 },
+  chirp: { patch: 'chirp', count: 2 },
+  glug: { patch: 'glug', count: 1 },
+  brass: { patch: 'brass', count: 4 },
+  pad: { patch: 'pad', count: 2 },
+  click: { patch: 'click', count: 1 },
+};
+
+class ToneBackend implements Backend {
+  private readonly t: Tone;
+  private readonly ctx: AudioContext;
+  private readonly nodes: ToneModule.ToneAudioNode[] = [];
+
+  private readonly muteGain: ToneModule.Gain;
+  private readonly duck: ToneModule.Gain;
+  private readonly musicCut: ToneModule.Gain;
+  private readonly shots: ToneModule.Gain;
+
+  private readonly bass: Voice;
+  private readonly lead: Voice;
+  private readonly arp: Voice;
+  private readonly arpDouble: Voice;
+  private readonly kick: ToneModule.MembraneSynth;
+  private readonly snare: ToneModule.NoiseSynth;
+  private readonly hat: ToneModule.NoiseSynth;
+
+  private readonly pools = new Map<VoiceName, { voices: Voice[]; next: number }>();
+
+  private part: ToneModule.Part<ScoreEvent> | null = null;
+  private readonly barQueue: (() => void)[] = [];
+  private layers: Layers = { hats: true, arpDouble: false };
+  private semitones = 0;
+  private musicMuted = false;
+  private paused = false;
+
+  constructor(t: Tone, ctx: AudioContext) {
+    this.t = t;
+    this.ctx = ctx;
+
+    const out = this.own(new t.Gain(t.dbToGain(MASTER_DB)));
+    const limiter = this.own(new t.Limiter(LIMITER_DB));
+    out.chain(limiter, t.getDestination());
+    this.muteGain = this.own(new t.Gain(1)).connect(out);
+    this.duck = this.own(new t.Gain(1)).connect(this.muteGain);
+    this.musicCut = this.own(new t.Gain(1)).connect(this.duck);
+    this.shots = this.own(new t.Gain(1)).connect(this.muteGain);
+
+    this.bass = this.fm(FM_PATCHES.bass, this.musicCut);
+    this.lead = this.fm(FM_PATCHES.lead, this.musicCut);
+    this.arp = this.fm(FM_PATCHES.arp, this.musicCut);
+    this.arpDouble = this.fm(FM_PATCHES.arp, this.musicCut);
+
+    this.kick = this.own(
+      new t.MembraneSynth({
+        pitchDecay: 0.04,
+        octaves: 5,
+        envelope: { attack: 0.001, decay: 0.22, sustain: 0, release: 0.05 },
+        volume: -4,
+      }),
+    ).connect(this.musicCut);
+    this.snare = this.noise(0.13, 1500, -14);
+    this.hat = this.noise(0.03, 8000, -26);
+  }
+
+  // --- construction helpers ------------------------------------------------
+
+  private own<N extends ToneModule.ToneAudioNode>(node: N): N {
+    this.nodes.push(node);
+    return node;
+  }
+
+  private fm(p: FmPatch, dest: ToneModule.ToneAudioNode): ToneModule.FMSynth {
+    const synth = this.own(
+      new this.t.FMSynth({
+        harmonicity: p.harmonicity,
+        modulationIndex: p.modulationIndex,
+        oscillator: { type: 'sine' },
+        modulation: { type: 'square' },
+        envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+        modulationEnvelope: {
+          attack: p.attack,
+          decay: p.modDecay,
+          sustain: 0.2,
+          release: p.release,
+        },
+        volume: p.db,
+      }),
+    );
+    synth.connect(dest);
+    return synth;
+  }
+
+  private noise(decay: number, highpass: number, db: number): ToneModule.NoiseSynth {
+    const synth = this.own(
+      new this.t.NoiseSynth({
+        noise: { type: 'white' },
+        envelope: { attack: 0.001, decay, sustain: 0, release: 0.02 },
+        volume: db,
+      }),
+    );
+    synth.chain(this.own(new this.t.Filter(highpass, 'highpass')), this.musicCut);
+    return synth;
+  }
+
+  // --- music ---------------------------------------------------------------
+
+  /** Click-free gain change from `now` (not Tone's lookAhead), keeping any ramp already in flight. */
+  private ramp(param: ToneModule.Param<'gain'>, value: number): void {
+    const at = this.t.immediate();
+    param.cancelAndHoldAtTime(at);
+    param.linearRampToValueAtTime(value, at + RAMP);
+  }
+
+  private get transport() {
+    return this.t.getTransport();
+  }
+
+  private get sixteenth() {
+    return this.transport.PPQ / 4;
+  }
+
+  scheduleLoop(events: readonly ScoreEvent[]): void {
+    this.stopLoop();
+    const st = this.sixteenth;
+    const part = new this.t.Part<ScoreEvent>((time, e) => this.play(e, time));
+    for (const e of events) part.add(`${e.time * st}i`, e);
+    part.loop = true;
+    part.loopStart = 0;
+    part.loopEnd = `${LOOP_STEPS * st}i`;
+    part.start(0);
+    this.part = part;
+
+    // One repeating event just before every bar line drains the queued callbacks.
+    const bar = BAR_STEPS * st;
+    this.transport.scheduleRepeat(() => this.drainBar(), `${bar}i`, `${bar - 1}i`);
+    if (!this.paused) this.transport.start('+0.05');
+    // Open the music bus as the loop starts, so the old loop's release tails stay shut out.
+    const open = this.t.immediate() + 0.05;
+    this.musicCut.gain.cancelAndHoldAtTime(open);
+    this.musicCut.gain.linearRampToValueAtTime(this.musicMuted ? 0 : 1, open + RAMP);
+  }
+
+  stopLoop(): void {
+    this.part?.dispose();
+    this.part = null;
+    this.transport.stop();
+    this.transport.cancel(0);
+    this.barQueue.length = 0;
+    this.ramp(this.musicCut.gain, 0);
+  }
+
+  private drainBar(): void {
+    for (const cb of this.barQueue.splice(0)) {
+      try {
+        cb();
+      } catch {
+        /* a failed callback must not stop the transport */
+      }
+    }
+  }
+
+  private play(e: ScoreEvent, time: number): void {
+    if (this.musicMuted) return;
+    const dur = `${e.duration * this.sixteenth}i`;
+    const freq = () => midiToFreq(noteToMidi(e.note) + this.semitones);
+    switch (e.part) {
+      case 'bass':
+        this.bass.triggerAttackRelease(freq(), dur, time);
+        break;
+      case 'lead':
+        this.lead.triggerAttackRelease(freq(), dur, time);
+        break;
+      case 'arp':
+        this.arp.triggerAttackRelease(freq(), dur, time);
+        break;
+      case 'arpDouble':
+        if (this.layers.arpDouble) this.arpDouble.triggerAttackRelease(freq(), dur, time);
+        break;
+      case 'kick':
+        this.kick.triggerAttackRelease(50, dur, time);
+        break;
+      case 'snare':
+        this.snare.triggerAttackRelease(dur, time);
+        break;
+      case 'hat':
+        if (this.layers.hats) this.hat.triggerAttackRelease(dur, time);
+        break;
+    }
+  }
+
+  setBpm(bpm: number): void {
+    this.transport.bpm.value = bpm;
+  }
+
+  setLayers(layers: Layers): void {
+    this.layers = layers;
+  }
+
+  setTranspose(semitones: number): void {
+    this.semitones = semitones;
+  }
+
+  muteMusic(muted: boolean): void {
+    this.musicMuted = muted;
+    this.ramp(this.musicCut.gain, muted ? 0 : 1);
+  }
+
+  setMuted(muted: boolean): void {
+    this.ramp(this.muteGain.gain, muted ? 0 : 1);
+  }
+
+  nextBar(cb: () => void): void {
+    this.barQueue.push(cb);
+  }
+
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (!this.part) return;
+    if (paused) this.transport.pause();
+    else this.transport.start();
+  }
+
+  // --- one-shots -----------------------------------------------------------
+
+  trigger(shot: OneShot): void {
+    const t0 = this.t.immediate() + SHOT_DELAY;
+    for (const note of shot.notes) this.voice(note, t0 + note.at);
+    if (shot.duration > 0) {
+      const end = t0 + shot.duration;
+      const g = this.duck.gain;
+      g.cancelAndHoldAtTime(t0);
+      g.linearRampToValueAtTime(DUCK_GAIN, t0 + RAMP);
+      g.setValueAtTime(DUCK_GAIN, end);
+      g.linearRampToValueAtTime(1, end + DUCK_RECOVER);
+    }
+  }
+
+  private voice(note: OneShotNote, at: number): void {
+    const v = this.pick(note.voice);
+    v.frequency.cancelScheduledValues(at); // a pooled voice may still be mid-glide
+    v.triggerAttack(note.freq, at);
+    if (note.glideTo !== undefined)
+      v.frequency.exponentialRampToValueAtTime(note.glideTo, at + note.duration);
+    v.triggerRelease(at + note.duration);
+  }
+
+  private pick(name: VoiceName): Voice {
+    let pool = this.pools.get(name);
+    if (!pool) {
+      pool = { voices: this.build(name), next: 0 };
+      this.pools.set(name, pool);
+    }
+    const v = pool.voices[pool.next]!;
+    pool.next = (pool.next + 1) % pool.voices.length;
+    return v;
+  }
+
+  private build(name: VoiceName): Voice[] {
+    if (name === 'thump') {
+      const thump = this.own(
+        new this.t.MembraneSynth({
+          pitchDecay: 0.05,
+          octaves: 3,
+          envelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.05 },
+          volume: -6,
+        }),
+      );
+      thump.connect(this.shots);
+      return [thump];
+    }
+    const spec = VOICES[name];
+    let dest: ToneModule.ToneAudioNode = this.shots;
+    if (spec.vibrato) {
+      // A quick wobble on the pitch is what makes it a whistle and not a sine beep.
+      dest = this.own(new this.t.Vibrato({ frequency: 14, depth: 0.35 })).connect(this.shots);
+    }
+    return Array.from({ length: spec.count }, () => this.fm(FM_PATCHES[spec.patch], dest));
+  }
+
+  // --- lifecycle -----------------------------------------------------------
+
+  resume(): void {
+    // 'interrupted' is iOS-only and missing from lib.dom's union.
+    if ((this.ctx.state as string) === 'running') return;
+    this.ctx.resume().catch(() => {});
+  }
+
+  dispose(): void {
+    try {
+      this.stopLoop();
+    } catch {
+      /* already stopped */
+    }
+    for (const n of this.nodes) {
+      try {
+        n.dispose();
+      } catch {
+        /* already disposed */
+      }
+    }
+    // Disposing Tone's context closes the raw one too; nothing may be left running.
+    try {
+      if (this.t.getContext().rawContext === this.ctx) {
+        this.t.getContext().dispose();
+      }
+    } catch {
+      /* fall through to the raw close */
+    }
+    if (this.ctx.state !== 'closed') this.ctx.close().catch(() => {});
+  }
+}
+
+let attempt = 0;
+let pending: AudioContext | null = null;
+
+/** Re-wake the context of an attempt still in flight; called on every tap. */
+export function nudgeContext(): void {
+  pending?.resume().catch(() => {});
+}
+
+/**
+ * Build the Tone backend. Everything before the first `await` runs inside the
+ * caller's user gesture: the AudioContext is created and nudged awake there,
+ * because iOS will not unlock one created or resumed after an await.
+ */
+export async function loadToneBackend(): Promise<Backend> {
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) throw new Error('Web Audio is not available');
+  try {
+    // Respect the iOS ringer switch: a muted phone stays quiet.
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'ambient';
+  } catch {
+    /* not supported */
+  }
+  const mine = ++attempt;
+  const ctx = new Ctor({ latencyHint: 'interactive' });
+  pending = ctx;
+  ctx.resume().catch(() => {});
+  const unlock = ctx.createBufferSource();
+  unlock.buffer = ctx.createBuffer(1, 1, 22050);
+  unlock.connect(ctx.destination);
+  unlock.start(0);
+
+  try {
+    const Tone = await import('tone');
+    if (mine !== attempt) throw new Error('superseded');
+    // `true` disposes the default context Tone made on import, which would otherwise run forever.
+    Tone.setContext(ctx, true);
+    await Tone.start();
+    if (mine !== attempt) throw new Error('superseded');
+    return new ToneBackend(Tone, ctx);
+  } catch (err) {
+    ctx.close().catch(() => {});
+    throw err;
+  } finally {
+    if (pending === ctx) pending = null;
+  }
+}
