@@ -57,6 +57,7 @@ function frameView(race: Race, time: number): FrameView {
       watching: race.moto.watching,
       glare: race.moto.glareLeft > 0 ? 1 : race.moto.watching && nearLine ? 0.6 : 0,
     },
+    speed: player?.v ?? 0,
     time,
   };
 }
