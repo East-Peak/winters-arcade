@@ -27,6 +27,8 @@ export interface Rider {
   readonly holdCap: number | null;
   /** How many of this rider's scripted attacks have been spent (AI only). */
   readonly attacksUsed: number;
+  /** Seconds left of an AI rider's wind-up before their attack lands; 0 when not winding up. */
+  readonly windUp: number;
   /** For drawing: crank angle and roll. */
   readonly pedal: number;
   readonly lean: number;
@@ -48,6 +50,7 @@ export interface Moto {
 export type RaceEvent =
   | { readonly type: 'grab'; readonly rider: number }
   | { readonly type: 'attack'; readonly rider: number }
+  | { readonly type: 'windUp'; readonly rider: number }
   | { readonly type: 'closeCall' }
   | { readonly type: 'bust'; readonly busts: number }
   | { readonly type: 'disqualified' }

@@ -62,6 +62,11 @@ export const GAME = {
     /** How long the ref keeps glaring after a close call, seconds. */
     glareTime: 1.6,
   },
+  /**
+   * Every AI attack is telegraphed: the rider winds up for this long first, so the player
+   * can always see it coming and answer it.
+   */
+  windUpSeconds: 1,
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */

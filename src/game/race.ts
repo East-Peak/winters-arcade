@@ -56,6 +56,7 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
     draftTime: 0,
     holdCap: null,
     attacksUsed: 0,
+    windUp: 0,
     pedal: profile.slot,
     lean: 0,
   };
@@ -78,7 +79,7 @@ export function createRace(roster: readonly RiderProfile[] = ROSTER): Race {
 
 interface Moved {
   rider: Rider;
-  action: 'grab' | 'attack' | null;
+  action: 'grab' | 'attack' | 'windUp' | null;
 }
 
 function moveRider(race: Race, index: number, control: Control, track: Track): Moved {
@@ -91,6 +92,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   let effort = r.effort;
   let bottleTaken = r.bottleTaken;
   let attacksUsed = r.attacksUsed;
+  let windUp = r.windUp;
   let action: Moved['action'] = null;
   if (control.action) {
     const available = contextAction({
@@ -103,12 +105,24 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       effort = drinkBottle(effort);
       bottleTaken = true;
       action = 'grab';
-    } else if (available === 'attack') {
+    } else if (available === 'attack' && r.isPlayer) {
       effort = attack(effort);
       action = 'attack';
+    } else if (available === 'attack' && windUp === 0) {
+      // An AI rider shows their hand first: out of the saddle for a second, then they go.
+      windUp = GAME.windUpSeconds;
+      action = 'windUp';
     }
     // A scripted AI attack is spent whether or not a match was left to burn.
     if (!r.isPlayer && available !== 'grab') attacksUsed += 1;
+  }
+  if (windUp > 0 && action !== 'windUp') {
+    windUp = windUp - dt < 1e-9 ? 0 : windUp - dt;
+    if (windUp === 0 && !held) {
+      const launched = attack(effort);
+      if (launched !== effort) action = 'attack';
+      effort = launched;
+    }
   }
   effort = tickEffort(effort, dt, { grade, draftReduction: reduction });
   const penalty = tickPenalty(r.penalty, dt);
@@ -137,6 +151,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       cut,
       bottleTaken,
       attacksUsed,
+      windUp,
       draft: reduction,
       leader: leaderIndex,
       draftTime: reduction > 0 ? r.draftTime + dt : 0,
