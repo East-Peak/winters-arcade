@@ -16,6 +16,7 @@ import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
 import { POPUPS } from './ui/copy';
 import { createHud } from './ui/hud';
+import { createPodium, type Podium } from './ui/podium';
 import { createReadouts } from './ui/readouts';
 import { resultsScreen, titleScreen, type ScreenHandlers } from './ui/screens';
 import { browserStore, createTracker } from './ui/tally';
@@ -103,6 +104,7 @@ let shown = race;
 let runs = 0;
 let audioReady = false;
 let climbCardShown = false;
+let podium: Podium | null = null;
 let sweepClean = true;
 let sweepJudged = false;
 let lineWarnedAt = -Infinity;
@@ -122,6 +124,8 @@ function startRace(): void {
   sweepClean = true;
   sweepJudged = false;
   wasOverLine = false;
+  podium?.dispose();
+  podium = null;
   screens.replaceChildren();
   bubble.hide();
   hud.setVisible(true);
@@ -157,11 +161,38 @@ function endRace(): void {
     () => {
       if (mode !== 'over' || race !== final) return;
       hud.setVisible(false);
+      readouts.setVisible(false);
       bubble.hide();
-      screens.replaceChildren(resultsScreen(results(final, track), handlers));
+      const table = results(final, track);
+      const showResults = (): void => {
+        if (mode !== 'over' || race !== final) return;
+        podium?.dispose();
+        podium = null;
+        screens.replaceChildren(resultsScreen(table, handlers));
+      };
+      // The podium is instant, then the numbers. A rider who didn't finish gets no
+      // ceremony: the podium calls straight through to the results.
+      podium = createPodium({ results: table, kits: podiumKits(final), onDone: showResults });
+      screens.replaceChildren(podium.root);
     },
     final.phase === 'disqualified' ? DQ_DELAY_MS : RESULTS_DELAY_MS,
   );
+}
+
+/** Kit colours by rider id, as CSS, for the figures on the podium. */
+function podiumKits(of: Race): Record<string, { jersey: string; shorts: string; helmet: string }> {
+  const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
+  const kits: Record<string, { jersey: string; shorts: string; helmet: string }> = {};
+  of.riders.forEach((rider, i) => {
+    const kit = KITS[i % KITS.length];
+    if (!kit) return;
+    kits[rider.profile.id] = {
+      jersey: css(kit.jersey),
+      shorts: css(kit.shorts),
+      helmet: css(kit.helmet),
+    };
+  });
+  return kits;
 }
 
 function react(event: RaceEvent): void {

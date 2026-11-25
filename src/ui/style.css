@@ -608,3 +608,8 @@ body {
   bottom: auto;
   top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(52px, 12vmin, 92px));
 }
+
+/* The ceremony gets the whole screen: no sound toggle sitting on the podium's sky. */
+#stage:has(.wp-root) .mute {
+  display: none;
+}
