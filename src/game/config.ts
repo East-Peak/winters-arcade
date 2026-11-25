@@ -34,7 +34,7 @@ export const GAME = {
     driftFullSpeed: 27,
   },
   /** Riders can't pass through each other: closer than this, the one behind is held up. */
-  bump: { length: 1.75, width: 0.5 },
+  bump: { length: 2.3, width: 0.5 },
   /**
    * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
    * That is what makes the bottle worth steering for.
