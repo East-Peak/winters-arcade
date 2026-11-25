@@ -1,6 +1,7 @@
 // Dev aid: does every menu fit every viewport? Prints card height vs viewport and saves screenshots.
 // usage: node scripts/fit.mjs <outDir> [baseUrl]
 import { chromium } from 'playwright';
+/* global document, innerHeight, innerWidth -- used inside page.evaluate, which runs in the browser */
 import { mkdirSync } from 'node:fs';
 
 const [outDir = 'shots', base = 'http://localhost:5199/'] = process.argv.slice(2);
