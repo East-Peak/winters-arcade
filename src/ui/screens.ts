@@ -1,0 +1,123 @@
+import type { Result } from '../game/race';
+import { COPY, DQ, LINKS } from './copy';
+import { el } from './dom';
+import { formatGap, formatTime, ordinal } from './format';
+
+export interface ScreenHandlers {
+  onStart(): void;
+  onReplay(): void;
+  onRegister(): void;
+}
+
+function registerLink(handlers: ScreenHandlers): HTMLAnchorElement {
+  const link = el('a', 'btn link', COPY.registerCta);
+  link.href = LINKS.register;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.addEventListener('click', () => handlers.onRegister());
+  return link;
+}
+
+function copyLinkButton(): HTMLButtonElement {
+  const button = el('button', 'btn ghost', COPY.copyLink);
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    const done = (text: string): void => {
+      button.textContent = text;
+      setTimeout(() => (button.textContent = COPY.copyLink), 2200);
+    };
+    // The clipboard can be missing or refused (older apps, some in-app browsers).
+    const write = navigator.clipboard?.writeText(location.href);
+    if (!write) return done(COPY.copyFailed);
+    write.then(
+      () => done(COPY.copied),
+      () => done(COPY.copyFailed),
+    );
+  });
+  return button;
+}
+
+function button(label: string, onClick: () => void): HTMLButtonElement {
+  const node = el('button', 'btn', label);
+  node.type = 'button';
+  node.addEventListener('click', onClick);
+  return node;
+}
+
+/** Before play: what this is, how to play, and the link to the real race. */
+export function titleScreen(handlers: ScreenHandlers): HTMLElement {
+  const [winters = '', arcade = ''] = COPY.title.split(' ');
+  return el(
+    'section',
+    'screen',
+    el(
+      'div',
+      'card',
+      el('h1', 'logo', winters, el('span', '', arcade)),
+      el('p', 'stage-name', COPY.stage),
+      el('p', 'blurb', COPY.blurb),
+      el('ul', 'howto', ...COPY.howTo.map(([name, text]) => el('li', '', el('b', '', name), text))),
+      button(COPY.start, handlers.onStart),
+      el('p', 'keys', COPY.keys),
+      el('div', 'row', registerLink(handlers)),
+      el('p', 'fine', COPY.disclaimer),
+    ),
+  );
+}
+
+function board(results: readonly Result[]): HTMLTableElement {
+  const winner = results[0]?.totalTime ?? null;
+  const table = el('table', 'board');
+  for (const r of results) {
+    const time =
+      r.totalTime === null
+        ? 'DQ'
+        : r.place === 1 || winner === null
+          ? formatTime(r.totalTime)
+          : formatGap(r.totalTime - winner);
+    const name = el('td', '', r.name);
+    if (r.penaltySeconds > 0) name.append(el('span', 'pen', `+${r.penaltySeconds}s`));
+    const row = el(
+      'tr',
+      r.isPlayer ? 'you' : '',
+      el('td', '', r.totalTime === null ? '—' : String(r.place)),
+      name,
+      el('td', '', time),
+    );
+    table.append(row);
+  }
+  return table;
+}
+
+/** After the line: placing, time, penalties, an instant replay and the real race. */
+export function resultsScreen(results: readonly Result[], handlers: ScreenHandlers): HTMLElement {
+  const you = results.find((r) => r.isPlayer);
+  const dq = !you || you.totalTime === null;
+  const headline = dq ? DQ.headline : ordinal(you.place);
+  const time = el('p', 'result-time');
+  if (dq) {
+    time.className = 'blurb';
+    time.textContent = DQ.body;
+  } else {
+    time.append(formatTime(you.totalTime ?? 0));
+    if (you.penaltySeconds > 0)
+      time.append(el('small', '', `includes +${you.penaltySeconds} s from the ref`));
+  }
+  const replay = button(COPY.replay, handlers.onReplay);
+  const screen = el(
+    'section',
+    'screen',
+    el(
+      'div',
+      'card',
+      el('h1', dq ? 'logo' : 'place-big', headline),
+      time,
+      board(results),
+      replay,
+      el('div', 'row', registerLink(handlers), copyLinkButton()),
+      el('p', 'fine', COPY.disclaimer),
+    ),
+  );
+  queueMicrotask(() => replay.focus({ preventScroll: true }));
+  return screen;
+}

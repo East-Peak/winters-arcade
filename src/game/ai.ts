@@ -1,7 +1,6 @@
 import { inFeedWindow, TUNING } from '../sim';
 import { sampleAt, type Track } from '../track';
-import { GAME } from './config';
-import { clamp } from './dynamics';
+import { clamp, holdLaneSteer } from './dynamics';
 import type { Control, Race } from './types';
 
 /** AI riders keep to the legal lane: they never give the ref a reason. */
@@ -53,7 +52,7 @@ export function aiControl(index: number, race: Race, track: Track): Control {
 
   // Feed-forward against the corner so the lane holds through the sweeps.
   const { curvature } = sampleAt(track, me.s);
-  const hold = (curvature * me.v * me.v * GAME.steering.cornerDrift) / GAME.steering.speed;
+  const hold = holdLaneSteer(me.v, curvature);
   const steer = clamp((target - me.d) * STEER_GAIN + hold, -1, 1);
 
   const grab = wantsBottle && inFeedWindow(me, { handUpS: handUp });

@@ -1,3 +1,4 @@
+import { TUNING } from './tuning';
 import { describe, expect, it } from 'vitest';
 import {
   attack,
@@ -10,6 +11,8 @@ import {
 } from './effort';
 
 const flat = { grade: 0, draftReduction: 0 };
+
+const T = TUNING.effort;
 
 describe('newEffort / canAttack / attack', () => {
   it('starts full with 3 matches', () => {
@@ -54,17 +57,21 @@ describe('powerMultiplier', () => {
   it('is 1 when fresh and not attacking', () => {
     expect(powerMultiplier(newEffort())).toBe(1);
   });
-  it('is 1.25 while attacking', () => {
-    expect(powerMultiplier({ legs: 1, matches: 0, attackTimeLeft: 1 })).toBe(1.25);
+  it('is the attack power while attacking', () => {
+    expect(powerMultiplier({ legs: 1, matches: 0, attackTimeLeft: 1 })).toBe(T.attackPower);
+    expect(T.attackPower).toBeGreaterThan(1);
   });
-  it('fatigue factor: 1 at legs 0.25, 0.7 at legs 0, linear between', () => {
+  it('fatigue factor: 1 at the threshold, the floor at legs 0, linear between', () => {
     const at = (legs: number): Effort => ({ legs, matches: 0, attackTimeLeft: 0 });
-    expect(powerMultiplier(at(0.25))).toBe(1);
-    expect(powerMultiplier(at(0))).toBeCloseTo(0.7, 12);
-    expect(powerMultiplier(at(0.125))).toBeCloseTo(0.85, 12);
+    expect(powerMultiplier(at(T.fatigueThreshold))).toBe(1);
+    expect(powerMultiplier(at(0))).toBeCloseTo(T.fatigueFloor, 12);
+    expect(powerMultiplier(at(T.fatigueThreshold / 2))).toBeCloseTo((1 + T.fatigueFloor) / 2, 12);
   });
   it('multiplies attack and fatigue', () => {
-    expect(powerMultiplier({ legs: 0, matches: 0, attackTimeLeft: 1 })).toBeCloseTo(0.875, 12);
+    expect(powerMultiplier({ legs: 0, matches: 0, attackTimeLeft: 1 })).toBeCloseTo(
+      T.attackPower * T.fatigueFloor,
+      12,
+    );
   });
 });
 
@@ -72,9 +79,9 @@ describe('tickEffort', () => {
   it('drains base 0.004/s on the flat', () => {
     expect(tickEffort(newEffort(), 10, flat).legs).toBeCloseTo(0.96, 12);
   });
-  it('adds 0.12 x grade climb drain', () => {
+  it('adds climb drain in proportion to the grade', () => {
     expect(tickEffort(newEffort(), 1, { grade: 0.08, draftReduction: 0 }).legs).toBeCloseTo(
-      1 - 0.004 - 0.0096,
+      1 - T.baseDrain - T.climbDrain * 0.08,
       12,
     );
   });
@@ -83,10 +90,16 @@ describe('tickEffort', () => {
     const b = tickEffort(newEffort(), 10, { grade: 0.05, draftReduction: 0 });
     expect(1 - a.legs).toBeCloseTo((1 - b.legs) * 0.4, 12);
   });
-  it('recovers 0.01/s on descents steeper than -3%, not at exactly -3%', () => {
+  it('recovers on descents steeper than -3%, not at exactly -3%', () => {
     const e: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
-    expect(tickEffort(e, 10, { grade: -0.0301, draftReduction: 0 }).legs).toBeCloseTo(0.6, 12);
-    expect(tickEffort(e, 10, { grade: -0.03, draftReduction: 0 }).legs).toBeCloseTo(0.46, 12);
+    expect(tickEffort(e, 10, { grade: -0.0301, draftReduction: 0 }).legs).toBeCloseTo(
+      0.5 + T.recoveryRate * 10,
+      12,
+    );
+    expect(tickEffort(e, 10, { grade: -0.03, draftReduction: 0 }).legs).toBeCloseTo(
+      0.5 - T.baseDrain * 10,
+      12,
+    );
   });
   it('counts attackTimeLeft down and floors at 0', () => {
     const a = attack(newEffort());

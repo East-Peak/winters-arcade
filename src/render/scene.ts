@@ -152,8 +152,10 @@ export class GameScene {
       const pose = cameraPose(track, player.s, player.d, rigForAspect(this.camera.aspect));
       this.camera.position.set(pose.position.x, pose.position.y, pose.position.z);
       this.camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
-      if (this.camera.fov !== pose.fov) {
-        this.camera.fov = pose.fov;
+      // Speed opens the lens a little: the descent should feel faster than the climb.
+      const fov = pose.fov + Math.min(9, Math.max(0, (view.speed - 18) * 0.6));
+      if (Math.abs(this.camera.fov - fov) > 0.05) {
+        this.camera.fov = fov;
         this.camera.updateProjectionMatrix();
       }
       this.sky.position.copy(this.camera.position);
