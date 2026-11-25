@@ -1,0 +1,581 @@
+/*
+ * The podium cutscene. Everything is DOM boxes and CSS: hard edges, ink outlines, flat colour.
+ * The scene is sized in em from its own container, so it scales to any stage without scrolling.
+ */
+.wp-root {
+  --wp-o: max(3px, 0.16em);
+  --wp-skin: #f2b98c;
+  --wp-crate: #3f8fdc;
+  --wp-kraft: #c58b4e;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) clamp(176px, 36vh, 290px) auto;
+  gap: 4px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px))
+    max(10px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(29, 27, 34, 0.35), rgba(29, 27, 34, 0.78));
+  color: var(--paper);
+  font-family: var(--text);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wp-root.wp-none {
+  display: none;
+}
+.wp-root *,
+.wp-root *::before,
+.wp-root *::after {
+  box-sizing: border-box;
+}
+.wp-root i,
+.wp-root b {
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* ---------- The podium ---------- */
+.wp-stage {
+  container-type: size;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  background: rgba(47, 111, 181, 0.9);
+  border: var(--wp-o) solid var(--ink);
+  box-shadow: 0 0.2em 0 var(--ink);
+}
+.wp-slots {
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 0.5em;
+  font-size: min(calc(100cqw / 20), calc(100cqh / 11.4));
+  width: 20em;
+  height: 11.4em;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4em;
+  align-items: stretch;
+}
+/* The floor the boxes stand on, running out past the scene to the edges of the stage. */
+.wp-slots::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -100vw;
+  right: -100vw;
+  bottom: -0.5em;
+  height: 3em;
+  background: var(--leaf);
+  border-top: var(--wp-o) solid var(--ink);
+}
+.wp-slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wp-rise {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.wp-name {
+  margin: 0.25em 0 0;
+  height: 2.1em;
+  font-family: var(--display);
+  font-size: 0.78em;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+  width: 100%;
+  text-shadow: 0 0.12em 0 var(--ink);
+}
+
+.wp-box {
+  position: relative;
+  width: 6.2em;
+  display: flex;
+  flex-direction: column;
+}
+.wp-crate,
+.wp-cooler {
+  display: block;
+  border: var(--wp-o) solid var(--ink);
+}
+.wp-crate {
+  height: 2em;
+  margin-top: calc(var(--wp-o) * -1);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 0.5em, rgba(29, 27, 34, 0.55) 0.5em 0.8em) 0
+      0.2em / 100% 0.4em no-repeat,
+    var(--wp-crate);
+}
+.wp-crate:first-child {
+  margin-top: 0;
+}
+.wp-box-stack .wp-crate:first-child {
+  background-color: #2f6fb5;
+}
+.wp-cooler {
+  height: 1.7em;
+  background:
+    linear-gradient(
+        var(--hot) 0 0.45em,
+        var(--ink) 0.45em calc(0.45em + var(--wp-o)),
+        transparent 0
+      )
+      0 0 / 100% 100% no-repeat,
+    var(--paper);
+}
+.wp-number {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1.3em;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 1.15em;
+  line-height: 1;
+  color: var(--paper);
+  text-shadow:
+    0 0.08em 0 var(--ink),
+    0.08em 0 0 var(--ink),
+    -0.08em 0 0 var(--ink),
+    0 -0.08em 0 var(--ink);
+}
+.wp-cooler + .wp-number {
+  color: var(--hot);
+  text-shadow: none;
+}
+
+/* A rider, built from boxes. */
+.wp-figure {
+  width: 2.3em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.wp-figure i {
+  display: block;
+  border: var(--wp-o) solid var(--ink);
+  margin-top: calc(var(--wp-o) * -1);
+}
+.wp-figure > :first-child {
+  margin-top: 0;
+}
+.wp-helmet {
+  width: 1.5em;
+  height: 0.7em;
+}
+.wp-head {
+  width: 1.1em;
+  height: 0.7em;
+  background: var(--wp-skin);
+}
+.wp-jersey {
+  width: 2.3em;
+  height: 1.2em;
+}
+.wp-shorts {
+  width: 1.9em;
+  height: 0.6em;
+}
+.wp-legs {
+  width: 1.9em;
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(var(--wp-o) * -1);
+}
+.wp-legs i {
+  width: 0.8em;
+  height: 0.7em;
+  background: var(--wp-skin);
+}
+.wp-marker {
+  display: block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-bottom: 0.3em;
+  background: var(--gold);
+  border: var(--wp-o) solid var(--ink);
+  transform: rotate(45deg);
+}
+
+/* ---------- The prize and the receipt ---------- */
+.wp-panel {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  --wp-u: clamp(9px, min(3vh, 4vw), 19px);
+}
+.wp-prize,
+.wp-ledger {
+  display: none;
+  width: 100%;
+  min-width: 0;
+}
+.wp-root[data-beat='2'] .wp-prize {
+  display: flex;
+}
+.wp-root[data-beat='3'] .wp-ledger {
+  display: block;
+}
+
+.wp-prize {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  font-size: var(--wp-u);
+  text-align: center;
+}
+.wp-prize-caption,
+.wp-prize-name {
+  margin: 0;
+  font-family: var(--display);
+  line-height: 1.1;
+  text-shadow: 0 0.12em 0 var(--ink);
+}
+.wp-prize-caption {
+  font-size: 1.1em;
+  color: var(--gold);
+}
+.wp-prize-name {
+  font-size: 1.25em;
+}
+.wp-prize-none {
+  justify-content: center;
+  font-family: var(--display);
+  font-size: calc(var(--wp-u) * 1.4);
+  line-height: 1.2;
+  color: var(--gold);
+  text-shadow: 0 0.1em 0 var(--ink);
+  padding-inline: 0.5em;
+}
+
+.wp-prize-art {
+  position: relative;
+  width: 21em;
+  max-width: 100%;
+  height: 7em;
+  flex: none;
+}
+.wp-prize-art i,
+.wp-prize-art b {
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* the novelty cheque */
+.wp-art-cheque {
+  background: var(--paper);
+  border: var(--wp-o) solid var(--ink);
+  box-shadow: 0 0.3em 0 var(--ink);
+  color: var(--ink);
+  padding: 0.5em 0.8em;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  background-image: linear-gradient(90deg, var(--hot) 0 0.7em, transparent 0);
+  padding-left: 1.6em;
+}
+.wp-cheque-line {
+  font-weight: 700;
+  font-size: 0.8em;
+  letter-spacing: 0.08em;
+}
+.wp-cheque-payee {
+  font-family: var(--display);
+  font-size: 1.6em;
+  line-height: 1;
+  border-bottom: 0.1em solid var(--ink);
+  padding-bottom: 0.08em;
+}
+.wp-cheque-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.wp-cheque-words {
+  font-weight: 700;
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+.wp-cheque-sum {
+  font-family: var(--display);
+  font-size: 1.3em;
+  line-height: 1;
+  padding: 0.12em 0.3em;
+  border: var(--wp-o) solid var(--ink);
+  background: var(--gold);
+}
+
+/* socks, raised overhead */
+.wp-sock {
+  position: absolute;
+  left: 8.6em;
+  bottom: 2em;
+  width: 2.4em;
+  height: 4em;
+  background:
+    repeating-linear-gradient(var(--hot) 0 0.35em, var(--paper) 0.35em 0.7em) 0 0 / 100% 1.4em
+      no-repeat,
+    var(--paper);
+  border: var(--wp-o) solid var(--ink);
+}
+.wp-sock::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--wp-o) * -1);
+  bottom: calc(var(--wp-o) * -1);
+  width: 3.8em;
+  height: 1.5em;
+  background: var(--paper);
+  border: var(--wp-o) solid var(--ink);
+  border-radius: 0 0.8em 0 0;
+}
+.wp-art-socks .wp-sock {
+  left: 5em;
+  transform: rotate(-10deg);
+}
+.wp-art-socks .wp-sock-b {
+  left: 10.8em;
+  transform: rotate(9deg);
+}
+.wp-fist {
+  position: absolute;
+  left: 9.2em;
+  bottom: 1.1em;
+  width: 1.9em;
+  height: 1.5em;
+  background: var(--wp-skin);
+  border: var(--wp-o) solid var(--ink);
+}
+.wp-fist::after {
+  content: '';
+  position: absolute;
+  left: 0.45em;
+  top: 100%;
+  width: 0.85em;
+  height: 1.2em;
+  margin-top: calc(var(--wp-o) * -1);
+  background: var(--wp-skin);
+  border: var(--wp-o) solid var(--ink);
+  border-top: 0;
+}
+.wp-art-socks .wp-fist {
+  left: 6.4em;
+}
+.wp-art-socks .wp-fist-b {
+  left: 12.2em;
+}
+
+/* a bag of walnuts */
+.wp-bag {
+  position: absolute;
+  left: 8em;
+  bottom: 0.2em;
+  width: 5em;
+  height: 5.6em;
+  display: grid;
+  place-items: center;
+  background: var(--wp-kraft);
+  border: var(--wp-o) solid var(--ink);
+  box-shadow: inset 0 0.9em 0 #a8723b;
+}
+.wp-bag b {
+  display: block;
+  padding: 0.15em 0.3em;
+  margin-top: 0.8em;
+  background: var(--paper);
+  border: calc(var(--wp-o) * 0.75) solid var(--ink);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 0.55em;
+  line-height: 1;
+}
+.wp-nut {
+  position: absolute;
+  left: 5.2em;
+  bottom: 0.3em;
+  width: 1.9em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: #8b5a2b;
+  border: var(--wp-o) solid var(--ink);
+}
+.wp-nut-b {
+  left: 14em;
+  bottom: 0.2em;
+  width: 1.5em;
+  height: 1.3em;
+}
+
+/* ---------- The ledger ---------- */
+.wp-receipt {
+  width: min(100%, 22em);
+  margin-inline: auto;
+  font-size: clamp(12px, min(3.2vh, 4.6vw), 21px);
+  line-height: 1.2;
+  padding: 0.55em 0.9em 0.7em;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--wp-o) solid var(--ink);
+  box-shadow: 0 0.3em 0 var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+.wp-line,
+.wp-net {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+}
+.wp-line span:last-child {
+  text-align: right;
+}
+.wp-rule {
+  display: block;
+  margin: 0.35em 0;
+  border-top: 0.14em dashed var(--ink);
+}
+.wp-net {
+  font-family: var(--display);
+  font-size: 1.2em;
+  letter-spacing: 0;
+  color: var(--hot);
+}
+
+.wp-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 4px;
+}
+.wp-skip {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* ---------- Short screens: podium left, prize and receipt right ---------- */
+@media (max-height: 480px) {
+  .wp-root {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding-block: max(6px, env(safe-area-inset-top, 0px))
+      max(6px, env(safe-area-inset-bottom, 0px));
+  }
+  .wp-panel {
+    --wp-u: clamp(9px, min(4.6vh, 1.9vw), 18px);
+  }
+  .wp-receipt {
+    font-size: clamp(11px, min(4.6vh, 1.9vw), 19px);
+  }
+  .wp-foot {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Motion ---------- */
+@keyframes wp-rise {
+  from {
+    transform: translateY(120%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes wp-drop {
+  from {
+    transform: translateY(-300%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes wp-pop {
+  from {
+    transform: scale(0.2);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes wp-print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wp-bob {
+  50% {
+    transform: translateY(-0.2em) rotate(45deg);
+  }
+}
+@keyframes wp-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.wp-box {
+  animation: wp-rise 0.45s steps(5) both;
+}
+.wp-slot[data-place='3'] .wp-box {
+  animation-delay: 0.05s;
+}
+.wp-slot[data-place='2'] .wp-box {
+  animation-delay: 0.2s;
+}
+.wp-slot[data-place='1'] .wp-box {
+  animation-delay: 0.35s;
+}
+.wp-figure,
+.wp-marker {
+  animation: wp-drop 0.4s steps(4) 0.9s both;
+}
+.wp-marker {
+  animation:
+    wp-drop 0.4s steps(4) 1.2s both,
+    wp-bob 0.8s steps(2) 1.6s infinite;
+}
+.wp-prize-art {
+  animation: wp-pop 0.5s steps(5) both;
+}
+.wp-prize-caption {
+  animation: wp-blink 0.3s steps(1) 3;
+}
+.wp-line,
+.wp-net {
+  animation: wp-print 0.24s steps(4) both;
+  animation-delay: calc(var(--i) * 0.25s);
+}
+
+.wp-reduced *,
+.wp-reduced *::before,
+.wp-reduced *::after {
+  animation: none !important;
+  transition: none !important;
+}
