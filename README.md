@@ -38,6 +38,7 @@ viewport, a phone GPU's frame rate): those still need a real phone.
 
 - `src/track/` GPX to track pipeline (pure)
 - `src/sim/` pure simulation modules
+- `src/game/` the race: rider dynamics, the AI bunch, the ref's moto, the race loop, HUD readout (pure)
 - `src/input/` keyboard and touch
 - `src/render/` three.js rendering
 - `src/audio/`, `src/ui/`, `src/data/`

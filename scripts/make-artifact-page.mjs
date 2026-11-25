@@ -1,20 +1,67 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+// Turns the single-file build into the page the artifact host wants: bare content with no
+// doctype/html/head/body (the host supplies those), and proves it is self-contained.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const html = readFileSync('dist-artifact/index.html', 'utf8');
-const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? '';
-const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? '';
-if (!body) throw new Error('No <body> found in dist-artifact/index.html');
+const DIR = 'dist-artifact';
+const html = readFileSync(`${DIR}/index.html`, 'utf8');
+
+// Lift every <script> out first: inlined JavaScript can contain strings that look like
+// markup ("</head>", "<style>"), and must never be scanned as HTML.
+const scripts = [];
+const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (tag) => {
+  scripts.push(tag);
+  return `<!--script:${scripts.length - 1}-->`;
+});
+const restore = (text) => text.replace(/<!--script:(\d+)-->/g, (_, i) => scripts[Number(i)]);
+
+const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(markup)?.[1];
+const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(markup)?.[1];
+if (head === undefined || !body) throw new Error(`No <head>/<body> found in ${DIR}/index.html`);
 
 const pick = (re, src) => [...src.matchAll(re)].map((m) => m[0]);
 const parts = [
   ...pick(/<title[\s\S]*?<\/title>/gi, head),
-  ...pick(/<meta\s+name=[^>]*>/gi, head),
+  ...pick(/<meta\b[^>]*\bname=[^>]*>/gi, head),
   ...pick(/<link\b[^>]*>/gi, head),
   ...pick(/<style[\s\S]*?<\/style>/gi, head),
 ];
-// Scripts the singlefile plugin leaves in head (module scripts) go after the body content.
-const headScripts = pick(/<script[\s\S]*?<\/script>/gi, head);
+// Scripts the bundler leaves in the head go after the body content (module scripts defer anyway).
+const headScripts = pick(/<!--script:\d+-->/g, head);
+const out = restore([...parts, body.trim(), ...headScripts].join('\n')) + '\n';
 
-const out = [...parts, body.trim(), ...headScripts].join('\n') + '\n';
-writeFileSync('dist-artifact/page.html', out);
-console.log(`wrote dist-artifact/page.html (${out.length} bytes)`);
+/** The page must stand alone: the host blocks every external request except Google Fonts. */
+function problems(page) {
+  const found = [];
+  const stray = readdirSync(DIR).filter((f) => f !== 'index.html' && f !== 'page.html');
+  if (stray.length) found.push(`extra files beside the page: ${stray.join(', ')}`);
+  if (
+    /<!doctype|<html[\s>]|<head[\s>]|<body[\s>]/i.test(
+      page.replace(/<script\b[\s\S]*?<\/script>/gi, ''),
+    )
+  ) {
+    found.push('document wrapper tags (doctype/html/head/body) in the page');
+  }
+  const tags = page.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (tag) =>
+    tag.slice(0, tag.indexOf('>') + 1),
+  );
+  for (const tag of pick(/<script\b[^>]*>/gi, tags)) {
+    if (/\bsrc=/i.test(tag)) found.push(`external script: ${tag}`);
+  }
+  for (const tag of pick(/<link\b[^>]*>/gi, tags)) {
+    if (!/href="https:\/\/fonts\.googleapis\.com\//i.test(tag)) found.push(`external link: ${tag}`);
+  }
+  const moduleScripts = pick(/<script\b[^>]*type="module"[^>]*>/gi, tags).length;
+  if (moduleScripts < 1) found.push('no inline module script');
+  if (!/<meta\b[^>]*viewport-fit=cover/i.test(tags))
+    found.push('no viewport meta with viewport-fit=cover');
+  if (!/<title>[^<]+<\/title>/i.test(tags)) found.push('no <title>');
+  return found;
+}
+
+const found = problems(out);
+if (found.length) {
+  console.error(`${DIR}/page.html is not a self-contained artifact page:\n- ${found.join('\n- ')}`);
+  process.exit(1);
+}
+writeFileSync(`${DIR}/page.html`, out);
+console.log(`wrote ${DIR}/page.html (${Buffer.byteLength(out)} bytes)`);

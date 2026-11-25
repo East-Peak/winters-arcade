@@ -81,6 +81,10 @@ describe('pitch helpers', () => {
   it('converts note names to midi and frequency', () => {
     expect(noteToMidi('A4')).toBe(69);
     expect(noteToMidi('C#5')).toBe(73);
+    // Spellings the table doesn't have must fail loudly, not land an octave-step out.
+    expect(() => noteToMidi('E#4')).toThrow(/bad note name/);
+    expect(() => noteToMidi('B#3')).toThrow(/bad note name/);
+    expect(() => noteToMidi('H2')).toThrow(/bad note name/);
     expect(noteToMidi('A2')).toBe(45);
     expect(midiToFreq(69)).toBeCloseTo(440);
     expect(midiToFreq(81)).toBeCloseTo(880);

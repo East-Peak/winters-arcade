@@ -85,7 +85,10 @@ export function midiToName(midi: number): string {
 export function noteToMidi(note: string): number {
   const m = /^([A-G]#?)(-?\d+)$/.exec(note);
   if (!m) throw new Error(`bad note name: ${note}`);
-  return NAMES.indexOf(m[1] as (typeof NAMES)[number]) + (Number(m[2]) + 1) * 12;
+  const pitch = NAMES.indexOf(m[1] as (typeof NAMES)[number]);
+  // E# and B# match the pattern but are not names this table spells.
+  if (pitch < 0) throw new Error(`bad note name: ${note}`);
+  return pitch + (Number(m[2]) + 1) * 12;
 }
 
 export function midiToFreq(midi: number): number {
