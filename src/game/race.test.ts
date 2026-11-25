@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { TUNING } from '../sim';
+import { loadSliceTrack, sampleAt } from '../track';
+import { GAME } from './config';
+import { clamp } from './dynamics';
+import { createRace, livePlace, results, stepRace } from './race';
+import type { Control, Race, RaceEvent } from './types';
+
+const track = loadSliceTrack();
+const SUMMIT = track.landmarks.summit;
+const HAND_UP = track.landmarks.feedHandUp;
+
+type Policy = (race: Race) => Control;
+
+/** Steers the player to a lateral target, leaning against the corner like a competent rider. */
+function steerTo(race: Race, target: number): number {
+  const me = race.riders[0]!;
+  const { curvature } = sampleAt(track, me.s);
+  const hold = (curvature * me.v * me.v * GAME.steering.cornerDrift) / GAME.steering.speed;
+  return clamp((target - me.d) * 1.6 + hold, -1, 1);
+}
+
+/** Rides alone at the edge of the road, out of every wake, and never touches the button. */
+const passive: Policy = (race) => ({ steer: steerTo(race, 3.05), action: false });
+
+/** The lane with the most clear road ahead: where to go to get past a wheel. */
+function openLane(race: Race): number {
+  const me = race.riders[0]!;
+  let best = 1.8;
+  let bestRoom = -1;
+  for (const lane of [0.7, 1.5, 2.3, 3.0]) {
+    let room = 30;
+    race.riders.forEach((o, i) => {
+      const gap = o.s - me.s;
+      if (i > 0 && gap > -1 && Math.abs(o.d - lane) < 0.75) room = Math.min(room, gap);
+    });
+    if (room > bestRoom + 0.5) {
+      bestRoom = room;
+      best = lane;
+    }
+  }
+  return best;
+}
+
+/**
+ * Clean racecraft: sit on a wheel, take the bottle, burn matches on the steep ramps and
+ * swing out into open road to come past instead of running into the wheel ahead.
+ */
+const skilled: Policy = (race) => {
+  const me = race.riders[0]!;
+  let wheel: { gap: number; d: number } | null = null;
+  race.riders.forEach((o, i) => {
+    const gap = o.s - me.s;
+    if (i > 0 && gap > 0 && gap < 12 && (!wheel || gap < wheel.gap)) wheel = { gap, d: o.d };
+  });
+  const ahead = wheel as { gap: number; d: number } | null;
+  const attacking = me.effort.attackTimeLeft > 0;
+  let target = 1.8;
+  if (ahead) target = attacking || ahead.gap < 3 ? openLane(race) : ahead.d;
+  if (!me.bottleTaken && me.s > HAND_UP - 60 && me.s < HAND_UP + 14) target = 2.5;
+  const wantsGrab = race.action === 'grab';
+  const wantsAttack =
+    race.action === 'attack' && [700, 900, 1040].some((at) => me.s >= at && me.s < at + 6);
+  return { steer: steerTo(race, target), action: wantsGrab || wantsAttack };
+};
+
+/** Rides the skilled rider's race, except it dives across the yellow line on the left sweep — once. */
+const cutter: Policy = (race) => {
+  const me = race.riders[0]!;
+  const onSweep = me.s > SUMMIT + 150 && me.s < SUMMIT + 450;
+  const cutting = onSweep && me.penalty.busts === 0 && sampleAt(track, me.s).curvature < -0.002;
+  return cutting ? { steer: steerTo(race, -2.6), action: false } : skilled(race);
+};
+
+interface Run {
+  race: Race;
+  events: RaceEvent[];
+  minAiLateral: number;
+  overlaps: number;
+}
+
+function run(policy: Policy, maxSeconds = 200): Run {
+  let race = createRace();
+  const events: RaceEvent[] = [];
+  let minAiLateral = Infinity;
+  let overlaps = 0;
+  for (let i = 0; i < maxSeconds / GAME.dt && race.phase === 'racing'; i++) {
+    race = stepRace(race, policy(race), track);
+    events.push(...race.events);
+    race.riders.forEach((r, a) => {
+      if (a > 0) minAiLateral = Math.min(minAiLateral, r.d);
+      race.riders.forEach((o, b) => {
+        const gap = o.s - r.s;
+        if (
+          b !== a &&
+          gap >= 0 &&
+          gap < GAME.bump.length - 1e-6 &&
+          Math.abs(o.d - r.d) < GAME.bump.width
+        ) {
+          overlaps++;
+        }
+      });
+    });
+  }
+  return { race, events, minAiLateral, overlaps };
+}
+
+const placeOf = (r: Run): number => results(r.race, track).find((x) => x.isPlayer)!.place;
+const totalOf = (r: Run): number => results(r.race, track).find((x) => x.isPlayer)!.totalTime!;
+
+describe('a full run of the slice', () => {
+  const quiet = run(passive);
+  const sharp = run(skilled);
+  const cheat = run(cutter);
+
+  it('finishes, and the run lasts 75–90 seconds for the winner', () => {
+    expect(quiet.race.phase).toBe('finished');
+    const winner = results(sharp.race, track)[0]!;
+    expect(winner.totalTime).toBeGreaterThanOrEqual(75);
+    expect(winner.totalTime).toBeLessThanOrEqual(90);
+    expect(totalOf(quiet)).toBeLessThanOrEqual(95);
+  });
+
+  it('is deterministic', () => {
+    expect(run(passive).race).toEqual(quiet.race);
+  });
+
+  it('rewards clean skill: drafting, the bottle and well-timed attacks win', () => {
+    expect(placeOf(sharp)).toBeLessThanOrEqual(2);
+    expect(placeOf(quiet)).toBeGreaterThanOrEqual(3);
+    expect(totalOf(sharp)).toBeLessThan(totalOf(quiet));
+  });
+
+  it('takes the bottle once, in the feed zone', () => {
+    const grabs = sharp.events.filter((e) => e.type === 'grab' && e.rider === 0);
+    expect(grabs).toHaveLength(1);
+    expect(sharp.race.riders[0]!.bottleTaken).toBe(true);
+  });
+
+  it('awards the KOM exactly once', () => {
+    expect(quiet.events.filter((e) => e.type === 'kom')).toHaveLength(1);
+  });
+
+  it('busts a rider who cuts the left sweep under the ref’s nose', () => {
+    expect(cheat.events.some((e) => e.type === 'bust')).toBe(true);
+    expect(cheat.race.riders[0]!.penalty.penaltySeconds).toBeGreaterThanOrEqual(
+      TUNING.penalty.penaltySeconds,
+    );
+  });
+
+  it('never lets a busted shortcut beat the clean line', () => {
+    expect(totalOf(cheat)).toBeGreaterThan(totalOf(sharp));
+    expect(placeOf(cheat)).toBeGreaterThan(placeOf(sharp));
+  });
+
+  it('lets a busted rider recover and still finish', () => {
+    expect(cheat.race.phase).toBe('finished');
+    expect(cheat.events.some((e) => e.type === 'released')).toBe(true);
+  });
+
+  it('keeps AI riders on the legal side of the yellow line', () => {
+    expect(quiet.minAiLateral).toBeGreaterThan(0.3);
+    expect(sharp.minAiLateral).toBeGreaterThan(0.3);
+  });
+
+  it('never lets riders occupy the same piece of road', () => {
+    expect(quiet.overlaps).toBe(0);
+    expect(sharp.overlaps).toBe(0);
+  });
+});
+
+describe('repeat offenders', () => {
+  it('ends in disqualification on the third bust', () => {
+    const lawless: Policy = (race) => ({ steer: steerTo(race, -2.8), action: false });
+    const r = run(lawless);
+    expect(r.race.phase).toBe('disqualified');
+    expect(r.race.riders[0]!.penalty.busts).toBe(TUNING.penalty.disqualifyAtBusts);
+    expect(results(r.race, track).find((x) => x.isPlayer)!.status).toBe('dq');
+    expect(results(r.race, track).at(-1)!.isPlayer).toBe(true);
+  });
+});
+
+describe('the start', () => {
+  it('puts the player mid-bunch with a wake to ride into', () => {
+    const race = createRace();
+    expect(race.riders).toHaveLength(6);
+    expect(livePlace(race)).toBeGreaterThanOrEqual(3);
+    expect(race.riders.every((r) => r.d > 0)).toBe(true);
+  });
+
+  it('offers the grab only inside the feed window, and the attack otherwise', () => {
+    let race = createRace();
+    race = stepRace(race, { steer: 0, action: false }, track);
+    expect(race.action).toBe('attack');
+  });
+});

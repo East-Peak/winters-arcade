@@ -1,0 +1,60 @@
+/**
+ * Feel numbers for the race layer (everything the pure rule modules in src/sim don't own).
+ * Speeds are arcade speeds in game metres per second — the course is compressed, so
+ * riders move faster than real ones to keep the run at 75–90 seconds.
+ */
+export const GAME = {
+  /** Fixed simulation step. The loop accumulates real time and steps in these. */
+  dt: 1 / 60,
+  dynamics: {
+    /** Specific power, W/kg-ish: sets cruising speed everywhere. */
+    power: 23.5,
+    /** Aerodynamic drag coefficient on v². */
+    drag: 0.00195,
+    gravity: 9.81,
+    rolling: 0.05,
+    /** Below this speed, power is applied as if at this speed (no infinite launch force). */
+    powerFloorSpeed: 6,
+    maxSpeed: 42,
+    /** How fast the moto drags a busted rider down to the speed cap, m/s². */
+    holdBraking: 16,
+  },
+  steering: {
+    /** Lateral speed at full steer, m/s. */
+    speed: 5.4,
+    /** Riders stay this far inside the road edge (road half-width is 3.5 m). */
+    limit: 3.15,
+    /**
+     * Corners push you outward: lateral drift per unit of centripetal acceleration.
+     * On the fast right-hander this carries you toward the yellow line — the centerline trap.
+     */
+    cornerDrift: 0.14,
+  },
+  /** Riders can't pass through each other: closer than this, the one behind is held up. */
+  bump: { length: 1.75, width: 0.5 },
+  start: { speed: 17, leaderS: 26, rowGap: 3.4 },
+  moto: {
+    /** The moto's own lane: left of the yellow line, where a ref can see the whole bunch. */
+    lane: -1.9,
+    /** Normal patrol: this far ahead of the player, swinging ± `swing` over `period` metres. */
+    cruiseAhead: 74,
+    swing: 36,
+    period: 640,
+    /** Patrol phase, chosen so the moto is in range through the descent's left sweep. */
+    phase: -1.4,
+    /** Each close call brings the patrol this much closer… */
+    suspicionStep: 14,
+    /** …down to this. */
+    minAhead: 24,
+    /** How fast the moto changes its gap to the player, m/s. */
+    closeSpeed: 16,
+    /** While busting: just ahead of the rider's shoulder, one bike-width to the left. */
+    alongsideAhead: 1.4,
+    alongsideGap: 1.6,
+    lateralSpeed: 4,
+    /** How long the ref keeps glaring after a close call, seconds. */
+    glareTime: 1.6,
+  },
+  /** Seconds of continuous drafting before the "sitting in" popup fires. */
+  draftPopupAfter: 2.5,
+} as const;

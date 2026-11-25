@@ -1,0 +1,78 @@
+import type { CenterlineState, CutState, Effort, Penalty } from '../sim';
+import type { RiderProfile } from './roster';
+
+export interface Rider {
+  readonly profile: RiderProfile;
+  readonly isPlayer: boolean;
+  /** Distance along the road, metres. */
+  readonly s: number;
+  /** Lateral offset, metres; positive is right of the yellow line. */
+  readonly d: number;
+  /** Speed, m/s. */
+  readonly v: number;
+  readonly effort: Effort;
+  readonly penalty: Penalty;
+  readonly centerline: CenterlineState;
+  readonly cut: CutState;
+  readonly bottleTaken: boolean;
+  /** Race clock when this rider crossed the finish, or null while still riding. */
+  readonly finishTime: number | null;
+  /** Current drag reduction from the wheel ahead, 0…0.3. */
+  readonly draft: number;
+  /** Index of the rider whose wake this rider is in, if any. */
+  readonly leader: number | null;
+  /** Seconds of unbroken drafting. */
+  readonly draftTime: number;
+  /** Speed cap while held by the moto, or null. */
+  readonly holdCap: number | null;
+  /** How many of this rider's scripted attacks have been spent (AI only). */
+  readonly attacksUsed: number;
+  /** For drawing: crank angle and roll. */
+  readonly pedal: number;
+  readonly lean: number;
+}
+
+export interface Moto {
+  /** Gap ahead of the player, metres (negative = behind). */
+  readonly offset: number;
+  readonly s: number;
+  readonly d: number;
+  /** Close calls so far: the patrol tightens with each. */
+  readonly suspicion: number;
+  /** Within range to bust. */
+  readonly watching: boolean;
+  /** Seconds of glare left after a close call. */
+  readonly glareLeft: number;
+}
+
+export type RaceEvent =
+  | { readonly type: 'grab'; readonly rider: number }
+  | { readonly type: 'attack'; readonly rider: number }
+  | { readonly type: 'closeCall' }
+  | { readonly type: 'bust'; readonly busts: number }
+  | { readonly type: 'disqualified' }
+  | { readonly type: 'released' }
+  | { readonly type: 'kom'; readonly rider: number }
+  | { readonly type: 'sittingIn' }
+  | { readonly type: 'finish'; readonly rider: number };
+
+export type ContextAction = 'grab' | 'attack' | 'none';
+
+export interface Race {
+  readonly time: number;
+  readonly riders: readonly Rider[];
+  readonly moto: Moto;
+  readonly phase: 'racing' | 'finished' | 'disqualified';
+  /** What the player's one button does right now. */
+  readonly action: ContextAction;
+  readonly komTaken: boolean;
+  /** What happened during the last step. */
+  readonly events: readonly RaceEvent[];
+}
+
+export interface Control {
+  /** −1 (left) … +1 (right). */
+  readonly steer: number;
+  /** The contextual button was pressed this step. */
+  readonly action: boolean;
+}
