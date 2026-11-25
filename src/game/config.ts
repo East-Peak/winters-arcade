@@ -16,8 +16,6 @@ export const GAME = {
     /** Below this speed, power is applied as if at this speed (no infinite launch force). */
     powerFloorSpeed: 6,
     maxSpeed: 42,
-    /** How fast the moto drags a busted rider down to the speed cap, m/s². */
-    holdBraking: 16,
   },
   steering: {
     /** Lateral speed at full steer, m/s. */
@@ -55,6 +53,8 @@ export const GAME = {
     minAhead: 24,
     /** How fast the moto changes its gap to the player, m/s. */
     closeSpeed: 16,
+    /** …and how fast it drops back to a rider it has just busted. */
+    bustCloseSpeed: 48,
     /** While busting: just ahead of the rider's shoulder, one bike-width to the left. */
     alongsideAhead: 1.4,
     alongsideGap: 1.6,

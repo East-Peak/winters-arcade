@@ -120,7 +120,9 @@ describe('a full run of the slice', () => {
     const winner = results(sharp.race, track)[0]!;
     expect(winner.totalTime).toBeGreaterThanOrEqual(75);
     expect(winner.totalTime).toBeLessThanOrEqual(90);
-    expect(totalOf(quiet)).toBeLessThanOrEqual(95);
+    expect(totalOf(sharp)).toBeGreaterThanOrEqual(75);
+    expect(totalOf(sharp)).toBeLessThanOrEqual(90);
+    expect(totalOf(quiet)).toBeLessThanOrEqual(92);
   });
 
   it('is deterministic', () => {
@@ -128,7 +130,7 @@ describe('a full run of the slice', () => {
   });
 
   it('rewards clean skill: drafting, the bottle and well-timed attacks win', () => {
-    expect(placeOf(sharp)).toBeLessThanOrEqual(2);
+    expect(placeOf(sharp)).toBe(1);
     expect(placeOf(quiet)).toBeGreaterThanOrEqual(3);
     expect(totalOf(sharp)).toBeLessThan(totalOf(quiet));
   });
@@ -168,6 +170,86 @@ describe('a full run of the slice', () => {
   it('never lets riders occupy the same piece of road', () => {
     expect(quiet.overlaps).toBe(0);
     expect(sharp.overlaps).toBe(0);
+  });
+});
+
+describe('cheating never pays, whenever and however the line is cut', () => {
+  const clean = run(skilled);
+  const cleanTime = totalOf(clean);
+
+  /** The skilled rider's race, plus one dive across the line starting `from` metres past the summit. */
+  const cutAt =
+    (from: number, length: number, depth: number, giveUp: boolean): Policy =>
+    (race) => {
+      const me = race.riders[0]!;
+      const past = me.s - SUMMIT;
+      const cutting = past > from && past < from + length && !(giveUp && me.penalty.busts > 0);
+      return cutting ? { steer: steerTo(race, depth), action: false } : skilled(race);
+    };
+
+  const cases: [from: number, length: number, depth: number, giveUp: boolean][] = [];
+  for (const from of [120, 190, 260, 330, 400, 600, 720]) {
+    for (const length of [30, 90, 250]) {
+      cases.push([from, length, -2.6, true], [from, length, -0.9, true]);
+    }
+  }
+  cases.push([150, 400, -2.6, false], [-700, 300, -2.0, true], [-1000, 150, -2.6, true]);
+
+  it.each(cases)(
+    'cut from summit%+d m for %d m at d=%d (gives up: %s)',
+    (from, length, depth, giveUp) => {
+      const r = run(cutAt(from, length, depth, giveUp));
+      const busts = r.race.riders[0]!.penalty.busts;
+      if (r.race.phase === 'disqualified') return expect(placeOf(r)).toBe(6);
+      if (busts > 0) {
+        // Busted: strictly worse than racing clean, in time and in place.
+        expect(totalOf(r)).toBeGreaterThan(cleanTime);
+        expect(placeOf(r)).toBeGreaterThan(placeOf(clean));
+      } else {
+        // Got away with it: the rule-level budget bounds what any cut can be worth.
+        expect(totalOf(r)).toBeGreaterThan(cleanTime - TUNING.progress.maxCutSaving);
+      }
+    },
+  );
+
+  it('busts at least some of those cuts and lets some go as close calls', () => {
+    const outcomes = cases.map(([from, length, depth, giveUp]) => {
+      const r = run(cutAt(from, length, depth, giveUp));
+      return r.race.riders[0]!.penalty.busts > 0
+        ? 'bust'
+        : r.events.some((e) => e.type === 'closeCall')
+          ? 'close'
+          : 'none';
+    });
+    expect(outcomes).toContain('bust');
+    expect(outcomes).toContain('close');
+  });
+});
+
+describe('degenerate inputs', () => {
+  it('never steering does not win, and does not soft-lock the run', () => {
+    const r = run(() => ({ steer: 0, action: false }));
+    expect(r.race.phase).not.toBe('racing');
+    expect(placeOf(r)).toBeGreaterThan(1);
+  });
+
+  it('mashing the button from the middle of the lane does not beat racing well', () => {
+    const masher = run((race) => ({ steer: steerTo(race, 1.8), action: true }));
+    expect(masher.race.phase).toBe('finished');
+    expect(totalOf(masher)).toBeGreaterThan(totalOf(run(skilled)));
+  });
+
+  it('holding one direction ends at the edge of the road or with the ref, never on the podium', () => {
+    const right = run(() => ({ steer: 1, action: false }));
+    expect(right.race.phase).toBe('finished');
+    expect(placeOf(right)).toBeGreaterThan(2);
+    const left = run(() => ({ steer: -1, action: false }));
+    expect(left.race.phase).toBe('disqualified');
+  });
+
+  it('always ends: every policy above finishes inside the time limit', () => {
+    for (const policy of [passive, skilled, cutter])
+      expect(run(policy).race.time).toBeLessThan(120);
   });
 });
 

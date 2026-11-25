@@ -21,7 +21,7 @@ import {
 import { sampleAt, type Track } from '../track';
 import { aiControl } from './ai';
 import { GAME } from './config';
-import { acceleration, clamp, cornerDrift } from './dynamics';
+import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { newMoto, noteCloseCall, stepMoto } from './moto';
 import { ROSTER, type RiderProfile } from './roster';
 import type { Control, Race, RaceEvent, Rider } from './types';
@@ -30,6 +30,8 @@ import type { Control, Race, RaceEvent, Rider } from './types';
 const ESCORT_LANE = 0.9;
 /** Unfinished riders' results are projected at no less than this speed. */
 const PROJECTION_MIN_SPEED = 8;
+/** How long the rest of the bunch is given to reach the line after the player's race ends. */
+const SETTLE_SECONDS = 60;
 
 function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
   const { start } = GAME;
@@ -109,8 +111,8 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
 
   const push = acceleration(r.v, grade, r.profile.strength * powerMultiplier(effort), reduction);
   let v = clamp(r.v + push * dt, 0, GAME.dynamics.maxSpeed);
-  if (held && r.holdCap !== null)
-    v = Math.min(v, Math.max(r.holdCap, r.v - GAME.dynamics.holdBraking * dt));
+  // Held by the moto: the cap applies from the first step, for the whole hold.
+  if (held && r.holdCap !== null) v = Math.min(v, r.holdCap);
 
   const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
   const { speed, limit } = GAME.steering;
@@ -118,9 +120,6 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
 
   const { ds, cut } = stepProgress(r.cut, { speed: v, dt, curvature, d });
   const s = r.s + ds;
-  const finish = track.landmarks.finish;
-  const finishTime =
-    r.finishTime ?? (s >= finish && ds > 0 ? race.time + (dt * (finish - r.s)) / ds : null);
 
   return {
     action,
@@ -134,7 +133,6 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       cut,
       bottleTaken,
       attacksUsed,
-      finishTime,
       draft: reduction,
       leader: leaderIndex,
       draftTime: reduction > 0 ? r.draftTime + dt : 0,
@@ -163,12 +161,25 @@ function resolveBumps(riders: Rider[]): void {
   }
 }
 
-/** Advances the race by one fixed step (`GAME.dt`). Pure: same race + control → same result. */
-export function stepRace(race: Race, control: Control, track: Track): Race {
-  if (race.phase !== 'racing') return { ...race, events: [] };
+/**
+ * When within this step a rider crossed `mark`, as a fraction of the step (0…1), or null
+ * if they didn't. Uses positions after collisions are resolved: a rider bumped back
+ * behind the mark has not crossed it.
+ */
+function crossing(before: number, after: number, mark: number): number | null {
+  if (before >= mark || after < mark || after <= before) return null;
+  return (mark - before) / (after - before);
+}
+
+/**
+ * One fixed step of the race. With `judged` off the ref no longer watches the player:
+ * that is how the rest of the bunch is ridden to the line once the player's race is over.
+ */
+function advance(race: Race, control: Control, track: Track, judged: boolean): Race {
   const dt = GAME.dt;
   const events: RaceEvent[] = [];
   const before = race.riders;
+  const { summit, finish } = track.landmarks;
 
   const riders = before.map((_, i) => {
     const moved = moveRider(race, i, i === 0 ? control : aiControl(i, race, track), track);
@@ -177,62 +188,70 @@ export function stepRace(race: Race, control: Control, track: Track): Race {
   });
   resolveBumps(riders);
 
-  let { moto, komTaken } = race;
+  let { komTaken } = race;
   let phase: Race['phase'] = race.phase;
   let player = riders[0] as Rider;
   const wasHeld = isHeld((before[0] as Rider).penalty);
 
-  // The yellow line. Only the player ever tests the ref.
-  const line = stepCenterline(player.centerline, {
-    d: player.d,
-    motoDistance: moto.s - player.s,
-    dt,
-  });
-  player = { ...player, centerline: line.state };
-  if (line.event === 'closeCall') {
-    moto = noteCloseCall(moto);
-    events.push({ type: 'closeCall' });
-  } else if (line.event === 'offense' && !isHeld(player.penalty)) {
-    const penalty = bust(player.penalty);
-    player = { ...player, penalty, holdCap: player.v * TUNING.penalty.heldSpeedFactor };
-    events.push({ type: 'bust', busts: penalty.busts });
-    if (penalty.disqualified) {
-      phase = 'disqualified';
-      events.push({ type: 'disqualified' });
-    }
-  }
-  if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
-  if (player.draftTime >= GAME.draftPopupAfter && player.draftTime - dt < GAME.draftPopupAfter) {
-    events.push({ type: 'sittingIn' });
-  }
-  riders[0] = player;
-
-  if (!komTaken) {
-    // First over the top takes the KOM; the bunch is sorted by who got there soonest.
-    const over = riders
-      .map((r, i) => ({ i, s: r.s }))
-      .filter(
-        ({ s, i }) =>
-          s >= track.landmarks.summit && (before[i] as Rider).s < track.landmarks.summit,
-      )
-      .sort((a, b) => b.s - a.s)[0];
-    if (over) {
-      komTaken = true;
-      events.push({ type: 'kom', rider: over.i });
-    }
-  }
-  riders.forEach((r, i) => {
-    if (r.finishTime !== null && (before[i] as Rider).finishTime === null)
-      events.push({ type: 'finish', rider: i });
-  });
-  if (player.finishTime !== null && phase === 'racing') phase = 'finished';
-
-  moto = stepMoto(moto, {
+  // The moto moves first, so the gap the ref judges is the gap the beacon shows.
+  let moto = stepMoto(race.moto, {
     playerS: player.s,
     playerD: player.d,
     busting: isHeld(player.penalty),
     dt,
   });
+
+  if (judged) {
+    // The yellow line. Only the player ever tests the ref.
+    const line = stepCenterline(player.centerline, {
+      d: player.d,
+      motoDistance: moto.s - player.s,
+      dt,
+    });
+    player = { ...player, centerline: line.state };
+    if (line.event === 'closeCall') {
+      moto = noteCloseCall(moto);
+      events.push({ type: 'closeCall' });
+    } else if (line.event === 'offense' && !isHeld(player.penalty)) {
+      const penalty = bust(player.penalty);
+      const holdCap = player.v * TUNING.penalty.heldSpeedFactor;
+      player = { ...player, penalty, holdCap, v: Math.min(player.v, holdCap) };
+      events.push({ type: 'bust', busts: penalty.busts });
+      if (penalty.disqualified) {
+        phase = 'disqualified';
+        events.push({ type: 'disqualified' });
+      }
+    }
+    if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
+    if (player.draftTime >= GAME.draftPopupAfter && player.draftTime - dt < GAME.draftPopupAfter) {
+      events.push({ type: 'sittingIn' });
+    }
+    riders[0] = player;
+  }
+
+  if (!komTaken) {
+    // First over the top takes the KOM: the earliest crossing within the step, not the furthest past.
+    let first: { rider: number; at: number } | null = null;
+    riders.forEach((r, i) => {
+      const at = crossing((before[i] as Rider).s, r.s, summit);
+      if (at !== null && (first === null || at < first.at)) first = { rider: i, at };
+    });
+    const kom = first as { rider: number; at: number } | null;
+    if (kom) {
+      komTaken = true;
+      events.push({ type: 'kom', rider: kom.rider });
+    }
+  }
+
+  riders.forEach((r, i) => {
+    if (r.finishTime !== null) return;
+    const at = crossing((before[i] as Rider).s, r.s, finish);
+    if (at === null) return;
+    riders[i] = { ...r, finishTime: race.time + at * dt };
+    events.push({ type: 'finish', rider: i });
+  });
+  player = riders[0] as Rider;
+  if (player.finishTime !== null && phase === 'racing') phase = 'finished';
 
   const action = contextAction({
     inFeedWindow: inFeedWindow(player, { handUpS: track.landmarks.feedHandUp }),
@@ -241,6 +260,39 @@ export function stepRace(race: Race, control: Control, track: Track): Race {
     held: isHeld(player.penalty),
   });
   return { time: race.time + dt, riders, moto, phase, action, komTaken, events };
+}
+
+/** Advances the race by one fixed step (`GAME.dt`). Pure: same race + control → same result. */
+export function stepRace(race: Race, control: Control, track: Track): Race {
+  if (race.phase !== 'racing') return { ...race, events: [] };
+  return advance(race, control, track, true);
+}
+
+/**
+ * Rides everyone still on the road to the finish under the real rules, so the
+ * classification is what actually happens rather than a guess from current speeds.
+ * The player's own time and penalties are already final and are not touched; their
+ * rider simply rolls on in the lane, out of the ref's interest.
+ */
+export function settleRace(race: Race, track: Track, maxSeconds: number = SETTLE_SECONDS): Race {
+  let current = race;
+  for (let i = 0; i < maxSeconds / GAME.dt; i++) {
+    if (current.riders.every((r) => r.finishTime !== null)) break;
+    const me = current.riders[0];
+    const steer = me
+      ? clamp(
+          (ESCORT_LANE - me.d) * 2 + holdLaneSteer(me.v, sampleAt(track, me.s).curvature),
+          -1,
+          1,
+        )
+      : 0;
+    current = advance(current, { steer, action: false }, track, false);
+  }
+  const player = race.riders[0];
+  const riders = current.riders.map((r, i) =>
+    i === 0 && player ? { ...r, finishTime: player.finishTime, penalty: player.penalty } : r,
+  );
+  return { ...current, riders, phase: race.phase, events: [] };
 }
 
 export interface Result {
@@ -255,17 +307,19 @@ export interface Result {
 }
 
 /**
- * The classification at the moment the player's race ends. Riders still on the road
- * are placed by where they would finish at their current speed, so the results screen
- * can appear the instant the player crosses the line.
+ * The classification once the player's race is over. Everyone else is raced to the line
+ * first (see `settleRace`); a rider who still hasn't finished after that — which the
+ * course doesn't allow in practice — is placed from their speed as a last resort.
  */
 export function results(race: Race, track: Track): Result[] {
   const finish = track.landmarks.finish;
+  const settled = race.phase === 'racing' ? race : settleRace(race, track);
   const placings = rankFinishers(
-    race.riders.map((r) => ({
+    settled.riders.map((r) => ({
       id: r.profile.id,
       finishTime:
-        r.finishTime ?? race.time + Math.max(0, finish - r.s) / Math.max(r.v, PROJECTION_MIN_SPEED),
+        r.finishTime ??
+        settled.time + Math.max(0, finish - r.s) / Math.max(r.v, PROJECTION_MIN_SPEED),
       penaltySeconds: r.penalty.penaltySeconds,
       disqualified: r.penalty.disqualified,
     })),
