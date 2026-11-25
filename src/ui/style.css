@@ -192,7 +192,7 @@ body {
   display: none;
 }
 
-/* Pop-ups sit just below the race readouts (strip and tag) in each layout: see readouts.css --wr-below. */
+/* Pop-ups sit just below the race readouts (radar and road ahead) in each layout. */
 .popups {
   position: absolute;
   left: 0;
@@ -245,13 +245,17 @@ body {
 }
 
 .touch .popups {
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 196px);
-  /* The minimap and rider list hang down the sides here. */
-  padding-inline: 96px;
+  /* Tracks the readouts' own top offset, so phones and tablets both clear the road bar. */
+  top: calc(
+    max(10px, env(safe-area-inset-top, 0px)) + max(88px, clamp(52px, 12vmin, 92px) + 38px) + 104px
+  );
+  /* The minimap hangs down the left side here. */
+  padding-inline: 84px 12px;
 }
 @media (orientation: landscape) {
   .touch .popups {
-    top: 160px;
+    top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 52px);
+    padding-inline: 12px;
   }
 }
 

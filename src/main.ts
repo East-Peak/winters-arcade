@@ -6,6 +6,7 @@ import { holdLaneSteer } from './game/dynamics';
 import { frameView } from './game/frame';
 import { createRace, livePlace, results, stepRace } from './game/race';
 import { raceReadout } from './game/readout';
+import { raceSituation } from './game/situation';
 import type { Control, Race, RaceEvent } from './game/types';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
@@ -310,7 +311,7 @@ function paintHud(): void {
           ? 'ATTACK'
           : null,
   );
-  readouts.update(raceReadout(race, track));
+  readouts.update({ readout: raceReadout(race, track), situation: raceSituation(race, track) });
   if (!climbCardShown && mode === 'racing' && player.s >= track.landmarks.feedEnd) {
     climbCardShown = true;
     readouts.showClimbCard();
