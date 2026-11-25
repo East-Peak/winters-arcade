@@ -219,6 +219,49 @@ describe('riders holding each other up', () => {
   });
 });
 
+describe('a shut door opens', () => {
+  it('lets the player through within a couple of seconds: the rider alongside gives way', () => {
+    // Side by side at the same speed, the player leaning on the door the whole time.
+    let race = staged([
+      { s: 600, d: 1.6, v: 16 },
+      { s: 599.4, d: 0.9, v: 16 },
+    ]);
+    let through = -1;
+    for (let i = 0; i < 4 / GAME.dt; i++) {
+      race = stepRace(race, { steer: -1, action: false }, track);
+      if (through < 0 && race.riders[0]!.d < race.riders[1]!.d - GAME.bump.width)
+        through = race.time;
+    }
+    expect(through).toBeGreaterThan(0);
+    expect(through).toBeLessThan(2.5);
+  });
+
+  it('never deadlocks two AI riders alongside each other', () => {
+    let race = createRace();
+    let stuck = 0;
+    let worst = 0;
+    while (race.phase === 'racing' && race.time < 110) {
+      const before = race;
+      race = stepRace(race, holdLane(3.05)(race), track);
+      // "Stuck" = two AI riders alongside, both wanting to move across, neither moving.
+      let locked = false;
+      for (let a = 1; a < race.riders.length; a++) {
+        for (let b = a + 1; b < race.riders.length; b++) {
+          const x = race.riders[a]!;
+          const y = race.riders[b]!;
+          const alongside =
+            Math.abs(x.s - y.s) < GAME.bump.length && Math.abs(x.d - y.d) < GAME.bump.width + 0.05;
+          const frozen = x.d === before.riders[a]!.d && y.d === before.riders[b]!.d;
+          if (alongside && frozen) locked = true;
+        }
+      }
+      stuck = locked ? stuck + GAME.dt : 0;
+      worst = Math.max(worst, stuck);
+    }
+    expect(worst).toBeLessThan(5);
+  });
+});
+
 describe('the AI bunch', () => {
   it('rides smoothly: no rider chatters left-right behind a wheel', () => {
     let race = createRace();

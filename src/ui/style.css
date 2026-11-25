@@ -192,11 +192,12 @@ body {
   display: none;
 }
 
+/* Pop-ups sit just below the race readouts (strip and tag) in each layout: see readouts.css --wr-below. */
 .popups {
   position: absolute;
   left: 0;
   right: 0;
-  top: 24%;
+  top: 214px;
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -240,6 +241,17 @@ body {
   100% {
     opacity: 0;
     transform: rotate(-2deg) translateY(-18px);
+  }
+}
+
+.touch .popups {
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 196px);
+  /* The minimap and rider list hang down the sides here. */
+  padding-inline: 96px;
+}
+@media (orientation: landscape) {
+  .touch .popups {
+    top: 160px;
   }
 }
 

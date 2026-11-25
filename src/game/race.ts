@@ -171,6 +171,7 @@ function resolveBumps(riders: Rider[], before: readonly Rider[]): void {
   // Side by side: two riders who were clear of each other across the road cannot merge
   // into the same piece of it. Both keep the line they had. Putting one rider back can
   // close the door on a third, so repeat until the bunch is settled.
+  const eased = new Set<number>();
   for (let pass = 0, moved = true; moved && pass < riders.length; pass++) {
     moved = false;
     for (let i = 0; i < riders.length; i++) {
@@ -184,6 +185,15 @@ function resolveBumps(riders: Rider[], before: readonly Rider[]): void {
           riders[i] = { ...a, d: wasA };
           riders[j] = { ...b, d: wasB };
           moved = true;
+          // …and one of them eases off so the door opens: an AI rider always gives way
+          // to the player, and between AI riders the one further back does.
+          const yielder = i === 0 ? j : a.s < b.s ? i : j;
+          if (!eased.has(yielder)) {
+            eased.add(yielder);
+            const easing = riders[yielder] as Rider;
+            const rate = i === 0 ? GAME.bump.yield : GAME.bump.yieldAmongAi;
+            riders[yielder] = { ...easing, v: Math.max(0, easing.v - rate * GAME.dt) };
+          }
         }
       }
     }

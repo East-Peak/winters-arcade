@@ -32,7 +32,11 @@ export const GAME = {
     driftFullSpeed: 27,
   },
   /** Riders can't pass through each other: closer than this, the one behind is held up. */
-  bump: { length: 2.3, width: 0.62 },
+  /**
+   * …and a rider shut out alongside another gives way until the door opens: firmly for
+   * the player (`yield`, m/s²), gently between AI riders so the bunch keeps its speed.
+   */
+  bump: { length: 2.3, width: 0.5, yield: 4, yieldAmongAi: 1 },
   /**
    * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
    * That is what makes the bottle worth steering for.

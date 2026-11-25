@@ -112,7 +112,7 @@ export function createHud(): Hud {
         state.attacking ? 'surge' : state.legs < 0.25 ? 'low' : '',
         (v) => (bar.className = `hud-bar ${v}`),
       );
-      set('draft', state.drafting ? 'LEGS · IN THE DRAFT' : 'LEGS', (v) => {
+      set('draft', state.drafting ? 'LEGS · DRAFT' : 'LEGS', (v) => {
         draftTag.textContent = v;
         draftTag.classList.toggle('drafting', state.drafting);
       });

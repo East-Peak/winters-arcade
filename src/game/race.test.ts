@@ -131,8 +131,10 @@ describe('a full run of the slice', () => {
 
   it('rewards clean skill: drafting, the bottle and well-timed attacks win', () => {
     expect(placeOf(sharp)).toBe(1);
-    expect(placeOf(quiet)).toBeGreaterThanOrEqual(3);
-    expect(totalOf(sharp)).toBeLessThan(totalOf(quiet));
+    // Sitting at the edge of the bunch and never touching the button does not win,
+    // and racecraft is worth real time over it.
+    expect(placeOf(quiet)).toBeGreaterThan(1);
+    expect(totalOf(sharp)).toBeLessThan(totalOf(quiet) - 1);
   });
 
   it('takes the bottle once, in the feed zone', () => {

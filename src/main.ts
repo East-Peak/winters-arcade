@@ -5,14 +5,18 @@ import { GAME } from './game/config';
 import { holdLaneSteer } from './game/dynamics';
 import { frameView } from './game/frame';
 import { createRace, livePlace, results, stepRace } from './game/race';
+import { raceReadout } from './game/readout';
 import type { Control, Race, RaceEvent } from './game/types';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
 import { isHeld, TUNING } from './sim';
 import { loadSliceTrack, sampleAt, sectorAt } from './track';
+import courseProfile from './data/course-profile.json';
+import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
 import { POPUPS } from './ui/copy';
 import { createHud } from './ui/hud';
+import { createReadouts } from './ui/readouts';
 import { resultsScreen, titleScreen, type ScreenHandlers } from './ui/screens';
 import { browserStore, createTracker } from './ui/tally';
 
@@ -58,6 +62,15 @@ stage.classList.toggle('touch', touchDevice);
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 const audio: AudioPort = DEV_AIDS && params.has('silent') ? SILENT : createAudioEngine();
 const hud = createHud();
+const firstSector = track.sectors[0];
+const lastSector = track.sectors[track.sectors.length - 1];
+/** Reading the race: where everyone is on the climb, who is suffering, where the ref is. */
+const readouts = createReadouts({
+  track,
+  loop: courseProfile.points,
+  sliceRealMetres: [firstSector?.realStartM ?? 0, lastSector?.realEndM ?? 0],
+  kits: KITS.map((kit) => `#${kit.jersey.toString(16).padStart(6, '0')}`),
+});
 const touch = createTouchControls(must<HTMLElement>('#touch'));
 const input = combineInputs(createKeyboardInput(window), touch);
 const bubble = createRefBubble(() => audio.event('uiTap'));
@@ -76,8 +89,10 @@ muteButton.addEventListener('click', () => {
   muteButton.blur();
 });
 paintMute();
-stage.append(hud.root, bubble.root, screens, muteButton);
+// Readouts go under the HUD layer so pop-ups always paint over them.
+stage.append(readouts.root, hud.root, bubble.root, screens, muteButton);
 hud.setVisible(false);
+readouts.setVisible(false);
 touch.setVisible(false);
 
 type Mode = 'title' | 'racing' | 'over';
@@ -87,6 +102,7 @@ let race = createRace();
 let shown = race;
 let runs = 0;
 let audioReady = false;
+let climbCardShown = false;
 let sweepClean = true;
 let sweepJudged = false;
 let lineWarnedAt = -Infinity;
@@ -109,6 +125,9 @@ function startRace(): void {
   screens.replaceChildren();
   bubble.hide();
   hud.setVisible(true);
+  readouts.reset();
+  readouts.setVisible(true);
+  climbCardShown = false;
   touch.setVisible(touchDevice);
   audio.stopMusic();
   audioReady = false;
@@ -257,6 +276,11 @@ function paintHud(): void {
           ? 'ATTACK'
           : null,
   );
+  readouts.update(raceReadout(race, track));
+  if (!climbCardShown && mode === 'racing' && player.s >= track.landmarks.feedEnd) {
+    climbCardShown = true;
+    readouts.showClimbCard();
+  }
   audio.setTerrain(sampleAt(track, player.s).grade);
   audio.setSection(sectorAt(track, Math.min(player.s, track.length)).name);
 }
