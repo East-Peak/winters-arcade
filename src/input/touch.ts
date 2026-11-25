@@ -57,7 +57,8 @@ const STYLE = `
   width: max(92px, var(--wa-button-size, 112px)); height: max(92px, var(--wa-button-size, 112px)); box-sizing: border-box;
   border-radius: 50%; padding: 0; margin: 0; appearance: none; -webkit-appearance: none;
   border: 5px solid var(--wa-ink, #fff); background: rgba(16, 18, 26, 0.62);
-  color: var(--wa-ink, #fff); font: inherit; font-weight: 900; font-size: 20px;
+  color: var(--wa-ink, #fff); font: inherit; font-weight: 900;
+  font-size: calc(max(92px, var(--wa-button-size, 112px)) * 0.18);
   letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   touch-action: none; user-select: none; -webkit-user-select: none;
@@ -68,39 +69,70 @@ const STYLE = `
 .wa-action.wa-disabled { opacity: 0.4; }
 `;
 
+type Off = () => void;
+
+/** Typed listener on an element; returns its remover. */
+function on<K extends keyof HTMLElementEventMap>(
+  target: HTMLElement,
+  type: K,
+  fn: (e: HTMLElementEventMap[K]) => void,
+  options?: AddEventListenerOptions,
+): Off {
+  target.addEventListener(type, fn, options);
+  return () => target.removeEventListener(type, fn, options);
+}
+
+/** Untyped listener for non-standard or non-element events (gestures, window, document). */
+function onEvent(
+  target: EventTarget,
+  type: string,
+  fn: (e: Event) => void,
+  options?: AddEventListenerOptions,
+): Off {
+  target.addEventListener(type, fn, options);
+  return () => target.removeEventListener(type, fn, options);
+}
+
+/** A steering finger changes side only after crossing the midpoint by this share of the width. */
+const DEAD_BAND = 0.06;
+
 interface Held {
   kind: 'steer' | 'action';
-  x: number;
+  side: -1 | 1;
 }
 
 export function createTouchControls(root: HTMLElement): TouchControls {
   const doc = root.ownerDocument;
-  const el = (tag: string, cls: string) => {
-    const e = doc.createElement(tag);
-    e.className = cls;
-    return e;
-  };
+  const win = doc.defaultView ?? window;
 
-  const controls = el('div', 'wa-controls');
+  const controls = doc.createElement('div');
+  controls.className = 'wa-controls';
   const style = doc.createElement('style');
   style.textContent = STYLE;
-  const zoneLeft = el('div', 'wa-zone wa-zone-left');
-  const zoneRight = el('div', 'wa-zone wa-zone-right');
-  for (const [zone, glyph] of [
-    [zoneLeft, '‹'],
-    [zoneRight, '›'],
-  ] as const) {
-    const chevron = el('span', 'wa-chevron');
+  const makeZone = (side: 'left' | 'right', glyph: string) => {
+    const zone = doc.createElement('div');
+    zone.className = `wa-zone wa-zone-${side}`;
+    const chevron = doc.createElement('span');
+    chevron.className = 'wa-chevron';
     chevron.textContent = glyph;
     chevron.setAttribute('aria-hidden', 'true');
     zone.append(chevron);
-  }
-  const button = el('button', 'wa-action wa-disabled') as HTMLButtonElement;
+    return zone;
+  };
+  const zoneLeft = makeZone('left', '‹');
+  const zoneRight = makeZone('right', '›');
+  const button = doc.createElement('button');
+  button.className = 'wa-action wa-disabled';
   button.type = 'button';
   button.tabIndex = -1;
   button.textContent = '—';
   button.setAttribute('aria-disabled', 'true');
   controls.append(style, zoneLeft, zoneRight, button);
+
+  // The overlay is absolutely positioned, so root must be a containing block.
+  const restorePosition = win.getComputedStyle(root).position;
+  const madeRelative = restorePosition === 'static' || restorePosition === '';
+  if (madeRelative) root.style.position = 'relative';
   root.append(controls);
 
   const held = new Map<number, Held>();
@@ -108,60 +140,15 @@ export function createTouchControls(root: HTMLElement): TouchControls {
   let label: ActionLabel | null = null;
   let steer = 0;
 
-  const midX = () => {
-    const r = root.getBoundingClientRect();
-    return r.left + r.width / 2;
-  };
-  const steerers = () => [...held.values()].filter((h) => h.kind === 'steer');
-  const leftDown = () => steerers().some((h) => h.x < midX());
-  const rightDown = () => steerers().some((h) => h.x >= midX());
+  const steeringSide = (side: -1 | 1) =>
+    [...held.values()].some((h) => h.kind === 'steer' && h.side === side);
   const actionHeld = () => [...held.values()].some((h) => h.kind === 'action');
 
   const refresh = () => {
-    const l = leftDown();
-    const r = rightDown();
-    zoneLeft.classList.toggle('wa-down', l);
-    zoneRight.classList.toggle('wa-down', r);
+    zoneLeft.classList.toggle('wa-down', steeringSide(-1));
+    zoneRight.classList.toggle('wa-down', steeringSide(1));
     button.classList.toggle('wa-down', actionHeld());
   };
-
-  const onPointerDown = (e: Event) => {
-    const ev = e as PointerEvent;
-    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    const t = ev.target as Element | null;
-    const onButton = !!t?.closest('.wa-action');
-    const inZone = !!t?.closest('.wa-zone');
-    if (!onButton && !inZone) return;
-    ev.preventDefault();
-    try {
-      controls.setPointerCapture?.(ev.pointerId);
-    } catch {
-      /* pointer already gone; the up/cancel path still cleans up */
-    }
-    if (onButton) {
-      held.set(ev.pointerId, { kind: 'action', x: ev.clientX });
-      if (label !== null) action.set(true);
-    } else {
-      held.set(ev.pointerId, { kind: 'steer', x: ev.clientX });
-    }
-    refresh();
-  };
-  const onPointerMove = (e: Event) => {
-    const ev = e as PointerEvent;
-    const h = held.get(ev.pointerId);
-    if (!h) return;
-    h.x = ev.clientX;
-    refresh();
-  };
-  const onPointerEnd = (e: Event) => {
-    const ev = e as PointerEvent;
-    const h = held.get(ev.pointerId);
-    if (!h) return;
-    held.delete(ev.pointerId);
-    if (h.kind === 'action' && !actionHeld()) action.set(false);
-    refresh();
-  };
-  const swallow = (e: Event) => e.preventDefault();
 
   const releaseAll = () => {
     held.clear();
@@ -169,29 +156,78 @@ export function createTouchControls(root: HTMLElement): TouchControls {
     refresh();
   };
 
-  const controlsEvents: Array<[string, EventListener]> = [
-    ['pointerdown', onPointerDown],
-    ['pointermove', onPointerMove],
-    ['pointerup', onPointerEnd],
-    ['pointercancel', onPointerEnd],
-    ['lostpointercapture', onPointerEnd],
-  ];
-  for (const [type, fn] of controlsEvents) controls.addEventListener(type, fn);
+  const offs: Off[] = [];
 
-  // Block scroll, zoom, rubber-banding and the long-press menu across the whole root.
-  const rootEvents: Array<[string, EventListener, AddEventListenerOptions]> = [
-    ['touchstart', swallow, { passive: false }],
-    ['touchmove', swallow, { passive: false }],
-    ['contextmenu', swallow, { passive: false }],
-    ['gesturestart', swallow, { passive: false }],
-    ['gesturechange', swallow, { passive: false }],
-    ['dblclick', swallow, { passive: false }],
-  ];
-  for (const [type, fn, opts] of rootEvents) root.addEventListener(type, fn, opts);
+  offs.push(
+    on(controls, 'pointerdown', (ev) => {
+      if (controls.hidden) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (!(ev.target instanceof Element)) return;
+      const pressed = ev.target.closest<HTMLElement>('.wa-action, .wa-zone');
+      if (!pressed) return;
+      ev.preventDefault();
+      try {
+        pressed.setPointerCapture?.(ev.pointerId);
+      } catch {
+        /* pointer already gone; up/cancel/blur still clean up */
+      }
+      if (pressed === button) {
+        held.set(ev.pointerId, { kind: 'action', side: 1 });
+        if (label !== null) action.set(true);
+      } else {
+        const mid = root.getBoundingClientRect();
+        const side = ev.clientX < mid.left + mid.width / 2 ? -1 : 1;
+        held.set(ev.pointerId, { kind: 'steer', side });
+      }
+      refresh();
+    }),
+    on(controls, 'pointermove', (ev) => {
+      const h = held.get(ev.pointerId);
+      if (h?.kind !== 'steer') return;
+      const r = root.getBoundingClientRect();
+      const offset = ev.clientX - (r.left + r.width / 2);
+      const band = r.width * DEAD_BAND;
+      if (h.side < 0 && offset > band) h.side = 1;
+      else if (h.side > 0 && offset < -band) h.side = -1;
+      refresh();
+    }),
+  );
+  // Release on pointerup/pointercancel only: lostpointercapture also fires on benign
+  // capture hand-offs and must not drop a finger that is still down.
+  const onEnd = (ev: PointerEvent) => {
+    const h = held.get(ev.pointerId);
+    if (!h) return;
+    held.delete(ev.pointerId);
+    if (h.kind === 'action' && !actionHeld()) action.set(false);
+    refresh();
+  };
+  offs.push(on(controls, 'pointerup', onEnd), on(controls, 'pointercancel', onEnd));
+
+  // Block scroll, zoom, rubber-banding and the long-press menu over the controls only,
+  // so other UI in root (Replay, links, audio gate) keeps working.
+  const swallow = (e: Event) => {
+    if (!controls.hidden) e.preventDefault();
+  };
+  const nonPassive = { passive: false };
+  for (const type of ['touchstart', 'touchmove', 'contextmenu', 'dblclick'] as const) {
+    offs.push(on(controls, type, swallow, nonPassive));
+  }
+  for (const type of ['gesturestart', 'gesturechange']) {
+    offs.push(onEvent(controls, type, swallow, nonPassive));
+  }
+
+  // A finger can vanish without pointerup (app switch, in-app browser chrome).
+  offs.push(
+    onEvent(win, 'blur', releaseAll),
+    onEvent(doc, 'visibilitychange', () => {
+      if (doc.visibilityState === 'hidden') releaseAll();
+    }),
+  );
 
   return {
     poll(dt): InputState {
-      steer = approachSteer(steer, steerTarget(leftDown(), rightDown()), dt);
+      const target = steerTarget(steeringSide(-1), steeringSide(1));
+      steer = approachSteer(steer, target, dt);
       return { steer, actionPressed: action.consume() };
     },
     setAction(next) {
@@ -199,15 +235,18 @@ export function createTouchControls(root: HTMLElement): TouchControls {
       button.textContent = next ?? '—';
       button.classList.toggle('wa-disabled', next === null);
       button.setAttribute('aria-disabled', String(next === null));
+      // A finger already on the button counts as a press once it becomes actionable.
+      action.set(next !== null && actionHeld());
     },
     setVisible(visible) {
       controls.hidden = !visible;
       if (!visible) releaseAll();
     },
     dispose() {
-      for (const [type, fn] of controlsEvents) controls.removeEventListener(type, fn);
-      for (const [type, fn, opts] of rootEvents) root.removeEventListener(type, fn, opts);
+      for (const off of offs) off();
+      offs.length = 0;
       controls.remove();
+      if (madeRelative) root.style.position = '';
       held.clear();
       action.reset();
       steer = 0;

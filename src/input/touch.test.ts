@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTouchControls, isTouchDevice, type TouchControls } from './touch';
 
 const W = 400;
@@ -25,10 +25,23 @@ function make(): TouchControls {
 }
 const q = (sel: string) => root.querySelector<HTMLElement>(sel)!;
 
-function ptr(type: string, target: Element, id: number, x: number, y = H - 100): Event {
-  const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+function ptr(
+  type: string,
+  target: Element,
+  id: number,
+  x: number,
+  y = H - 100,
+  init: { pointerType?: string; button?: number } = {},
+): Event {
+  const e = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: init.button ?? 0,
+  });
   Object.defineProperty(e, 'pointerId', { value: id });
-  Object.defineProperty(e, 'pointerType', { value: 'touch' });
+  Object.defineProperty(e, 'pointerType', { value: init.pointerType ?? 'touch' });
   target.dispatchEvent(e);
   return e;
 }
@@ -71,6 +84,9 @@ describe('structure', () => {
     expect(css).toMatch(/--wa-accent/);
     expect(css).toMatch(/--wa-font/);
     expect(css).toMatch(/\.wa-action\s*{[^}]*z-index:\s*2/);
+    expect(css).toMatch(/\.wa-action\s*{[^}]*width:\s*max\(92px/);
+    expect(css).toMatch(/\.wa-action\s*{[^}]*height:\s*max\(92px/);
+    expect(css).toMatch(/\.wa-action\s*{[^}]*font-size:\s*calc\(/);
     expect(css).toMatch(/\.wa-zone\s*{[^}]*height:\s*55%/);
   });
 });
@@ -120,11 +136,79 @@ describe('steering', () => {
     ptr('pointercancel', left(), 1, 50);
     expect(settle(c).steer).toBe(0);
   });
-  it('lost pointer capture releases', () => {
+  it('a bubbling lostpointercapture does not drop an active pointer', () => {
+    const c = make();
+    const captured: number[] = [];
+    left().setPointerCapture = (id: number) => void captured.push(id);
+    ptr('pointerdown', left(), 1, 50);
+    expect(captured).toEqual([1]);
+    ptr('lostpointercapture', left(), 1, 50);
+    expect(settle(c).steer).toBe(-1);
+  });
+  it('captures on the element that was pressed', () => {
+    make();
+    const calls: string[] = [];
+    left().setPointerCapture = () => void calls.push('left');
+    button().setPointerCapture = () => void calls.push('button');
+    ptr('pointerdown', left(), 1, 50);
+    ptr('pointerdown', button(), 2, 200);
+    expect(calls).toEqual(['left', 'button']);
+  });
+  it('window blur releases all pointers', () => {
     const c = make();
     ptr('pointerdown', left(), 1, 50);
-    ptr('lostpointercapture', left(), 1, 50);
+    window.dispatchEvent(new Event('blur'));
     expect(settle(c).steer).toBe(0);
+  });
+  it('document visibilitychange to hidden releases all pointers', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    expect(settle(c).steer).toBe(0);
+  });
+  it('visibilitychange to visible does not release', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(settle(c).steer).toBe(-1);
+  });
+  it('has a dead band around the midpoint', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    ptr('pointermove', left(), 1, W / 2 + 2);
+    expect(settle(c).steer).toBe(-1);
+    ptr('pointermove', left(), 1, W / 2 + 0.1 * W);
+    expect(settle(c).steer).toBe(1);
+    ptr('pointermove', left(), 1, W / 2 - 2);
+    expect(settle(c).steer).toBe(1);
+    ptr('pointermove', left(), 1, W / 2 - 0.1 * W);
+    expect(settle(c).steer).toBe(-1);
+  });
+  it('a finger sliding from a zone onto the button keeps steering', () => {
+    const c = make();
+    c.setAction('ATTACK');
+    ptr('pointerdown', left(), 1, 50);
+    ptr('pointermove', button(), 1, 190);
+    const s = settle(c);
+    expect(s.steer).toBe(-1);
+    expect(s.actionPressed).toBe(false);
+  });
+  it('a stale pointer moving after re-show is ignored', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    c.setVisible(false);
+    c.setVisible(true);
+    ptr('pointermove', left(), 1, 350);
+    expect(settle(c).steer).toBe(0);
+  });
+  it('ignores a non-primary mouse button', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50, H - 100, { pointerType: 'mouse', button: 2 });
+    expect(c.poll(0.1).steer).toBe(0);
+    ptr('pointerdown', left(), 2, 50, H - 100, { pointerType: 'mouse', button: 0 });
+    expect(c.poll(0.1).steer).toBeLessThan(0);
   });
   it('ignores moves from unknown pointers', () => {
     const c = make();
@@ -175,6 +259,33 @@ describe('action button', () => {
   });
 });
 
+describe('action label changes', () => {
+  it('null to label while the button is already held counts as one press', () => {
+    const c = make();
+    c.setAction(null);
+    ptr('pointerdown', button(), 1, 200);
+    expect(c.poll(0.05).actionPressed).toBe(false);
+    c.setAction('GRAB');
+    expect(c.poll(0.05).actionPressed).toBe(true);
+    expect(c.poll(0.05).actionPressed).toBe(false);
+  });
+  it('label to null to label while held re-arms once', () => {
+    const c = make();
+    c.setAction('ATTACK');
+    ptr('pointerdown', button(), 1, 200);
+    c.poll(0.05);
+    c.setAction(null);
+    c.setAction('GRAB');
+    expect(c.poll(0.05).actionPressed).toBe(true);
+  });
+  it('left and right held together stay at 0', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    ptr('pointerdown', right(), 2, 350);
+    expect(settle(c).steer).toBe(0);
+  });
+});
+
 describe('visibility and disposal', () => {
   it('setVisible(false) hides and releases held pointers', () => {
     const c = make();
@@ -193,6 +304,37 @@ describe('visibility and disposal', () => {
     ptr('pointerdown', button(), 1, 200);
     c.setVisible(false);
     expect(c.poll(0.1).actionPressed).toBe(false);
+  });
+  it('dispose mid-press is clean and later pointer events are inert', () => {
+    const c = make();
+    c.setAction('ATTACK');
+    const z = left();
+    ptr('pointerdown', z, 1, 50);
+    ptr('pointerdown', button(), 2, 200);
+    c.dispose();
+    ptr('pointerup', z, 1, 50);
+    ptr('pointercancel', z, 2, 50);
+    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false });
+    tc = undefined;
+  });
+  it('dispose removes window and document listeners', () => {
+    const winRemoved: string[] = [];
+    const docRemoved: string[] = [];
+    const w = vi
+      .spyOn(window, 'removeEventListener')
+      .mockImplementation((t) => void winRemoved.push(t));
+    const d = vi
+      .spyOn(document, 'removeEventListener')
+      .mockImplementation((t) => void docRemoved.push(t));
+    try {
+      const c2 = createTouchControls(root);
+      c2.dispose();
+    } finally {
+      w.mockRestore();
+      d.mockRestore();
+    }
+    expect(winRemoved).toContain('blur');
+    expect(docRemoved).toContain('visibilitychange');
   });
   it('dispose removes the DOM and all listeners', () => {
     const c = make();
@@ -214,25 +356,75 @@ describe('mobile hygiene', () => {
       expect(e.defaultPrevented, type).toBe(true);
     }
   });
-  it('registers touch listeners as non-passive', () => {
-    const seen: Array<[string, unknown]> = [];
-    const orig = root.addEventListener.bind(root);
-    root.addEventListener = ((t: string, l: unknown, o?: unknown) => {
-      seen.push([t, o]);
-      orig(t, l as EventListener, o as AddEventListenerOptions);
-    }) as typeof root.addEventListener;
-    make();
-    for (const t of ['touchstart', 'touchmove']) {
-      const hit = seen.find(([n]) => n === t);
-      expect(hit?.[1]).toMatchObject({ passive: false });
+  it('registers touch listeners as non-passive, on the controls only', () => {
+    const seen: Array<[string, unknown, EventTarget]> = [];
+    const orig = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (
+      this: EventTarget,
+      t: string,
+      l: EventListenerOrEventListenerObject | null,
+      o?: boolean | AddEventListenerOptions,
+    ) {
+      seen.push([t, o, this]);
+      orig.call(this, t, l, o);
+    };
+    try {
+      make();
+    } finally {
+      EventTarget.prototype.addEventListener = orig;
+    }
+    for (const t of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) {
+      const hits = seen.filter(([n]) => n === t);
+      expect(hits.length, t).toBeGreaterThan(0);
+      for (const [, o, target] of hits) {
+        expect(o).toMatchObject({ passive: false });
+        expect(target).toBe(q('.wa-controls'));
+      }
     }
   });
   it('stops reacting to touch hygiene events after dispose', () => {
     const c = make();
+    const z = left();
     c.dispose();
     const e = new Event('touchstart', { bubbles: true, cancelable: true });
+    z.dispatchEvent(e);
     root.dispatchEvent(e);
     expect(e.defaultPrevented).toBe(false);
+    tc = undefined;
+  });
+  it('never blocks touches on other UI inside root, visible or hidden', () => {
+    const c = make();
+    const other = document.createElement('button');
+    root.append(other);
+    const touch = (t: Element) => {
+      const e = new Event('touchstart', { bubbles: true, cancelable: true });
+      t.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(touch(other)).toBe(false);
+    c.setVisible(false);
+    expect(touch(other)).toBe(false);
+    expect(touch(q('.wa-controls'))).toBe(false);
+    expect(touch(left())).toBe(false);
+    c.setVisible(true);
+    expect(touch(left())).toBe(true);
+  });
+});
+
+describe('root positioning', () => {
+  it('makes a static root relative and restores it on dispose', () => {
+    const c = make();
+    expect(root.style.position).toBe('relative');
+    c.dispose();
+    expect(root.style.position).toBe('');
+    tc = undefined;
+  });
+  it('leaves an already positioned root alone', () => {
+    root.style.position = 'fixed';
+    const c = make();
+    expect(root.style.position).toBe('fixed');
+    c.dispose();
+    expect(root.style.position).toBe('fixed');
     tc = undefined;
   });
 });
