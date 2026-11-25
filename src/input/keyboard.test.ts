@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { createKeyboardInput } from './keyboard';
+import type { InputSource } from './core';
+
+let input: InputSource | undefined;
+afterEach(() => {
+  input?.dispose();
+  input = undefined;
+});
+
+function key(type: 'keydown' | 'keyup', k: string, init: KeyboardEventInit = {}) {
+  const e = new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, ...init });
+  window.dispatchEvent(e);
+  return e;
+}
+
+describe('keyboard input', () => {
+  it('steers left and right, smoothed', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'ArrowLeft');
+    expect(input.poll(0.1).steer).toBeCloseTo(-0.6, 6);
+    key('keyup', 'ArrowLeft');
+    key('keydown', 'd');
+    expect(input.poll(0.05).steer).toBeGreaterThan(-0.6);
+    for (let i = 0; i < 60; i++) input.poll(0.05);
+    expect(input.poll(0.05).steer).toBe(1);
+  });
+  it('matches keys case-insensitively', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'A');
+    expect(input.poll(0.1).steer).toBeLessThan(0);
+  });
+  it('both directions cancel and release returns to 0', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'ArrowLeft');
+    key('keydown', 'ArrowRight');
+    expect(input.poll(0.1).steer).toBe(0);
+    key('keyup', 'ArrowLeft');
+    key('keyup', 'ArrowRight');
+    expect(input.poll(0.1).steer).toBe(0);
+  });
+  it('a held direction survives releasing its alias key only when another still down', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'a');
+    key('keydown', 'ArrowLeft');
+    key('keyup', 'a');
+    expect(input.poll(0.1).steer).toBeLessThan(0);
+  });
+  it.each([' ', 'Enter', 'ArrowUp', 'w', 'W'])('action key %j fires once', (k) => {
+    input = createKeyboardInput(window);
+    key('keydown', k);
+    expect(input.poll(0.016).actionPressed).toBe(true);
+    expect(input.poll(0.016).actionPressed).toBe(false);
+    key('keyup', k);
+  });
+  it('ignores auto-repeat and holding', () => {
+    input = createKeyboardInput(window);
+    key('keydown', ' ');
+    input.poll(0.016);
+    key('keydown', ' ', { repeat: true });
+    expect(input.poll(0.016).actionPressed).toBe(false);
+  });
+  it('reports a tap released before the poll', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'Enter');
+    key('keyup', 'Enter');
+    expect(input.poll(0.016).actionPressed).toBe(true);
+  });
+  it('prevents default on handled keys only', () => {
+    input = createKeyboardInput(window);
+    for (const k of [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'Enter', 'a', 'd', 'w']) {
+      expect(key('keydown', k).defaultPrevented).toBe(true);
+    }
+    expect(key('keydown', 'ArrowDown').defaultPrevented).toBe(false);
+    expect(key('keydown', 'x').defaultPrevented).toBe(false);
+  });
+  it('does not hijack browser shortcuts', () => {
+    input = createKeyboardInput(window);
+    const e = key('keydown', 'a', { ctrlKey: true });
+    expect(e.defaultPrevented).toBe(false);
+    expect(input.poll(0.1).steer).toBe(0);
+  });
+  it('blur releases everything', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'ArrowLeft');
+    input.poll(0.1);
+    window.dispatchEvent(new Event('blur'));
+    for (let i = 0; i < 40; i++) input.poll(0.05);
+    expect(input.poll(0.05).steer).toBe(0);
+  });
+  it('works on an element target', () => {
+    const el = document.createElement('div');
+    input = createKeyboardInput(el);
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(input.poll(0.1).steer).toBeGreaterThan(0);
+  });
+  it('dispose removes listeners', () => {
+    const i = createKeyboardInput(window);
+    i.dispose();
+    const e = key('keydown', 'ArrowLeft');
+    expect(e.defaultPrevented).toBe(false);
+    expect(i.poll(0.1).steer).toBe(0);
+  });
+});
