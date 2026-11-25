@@ -3,6 +3,7 @@ import {
   effortKey,
   formatDistance,
   formatGapAhead,
+  formatGapInline,
   formatGradient,
   formatRiderGap,
   formatTag,
@@ -79,5 +80,43 @@ describe('effortKey', () => {
   it('a rider winding up shows the flame whatever their effort', () => {
     expect(effortKey('cruising', true)).toBe('rivet');
     expect(effortKey('working', false)).toBe('working');
+  });
+});
+
+describe('symmetric rounding', () => {
+  it('rounds half away from zero on both sides, so a gap never reads differently by sign', () => {
+    expect(formatRiderGap(0.05)).toBe('+0.1');
+    expect(formatRiderGap(-0.05)).toBe('\u22120.1');
+    expect(formatGradient(0.005)).toBe('+1%');
+    expect(formatGradient(-0.005)).toBe('\u22121%');
+    expect(formatGradient(0.0049)).toBe('0%');
+    expect(formatGradient(-0.0049)).toBe('0%');
+    expect(formatDistance(null, 5)).toBe('FINISH 10 m');
+  });
+});
+
+describe('non-finite input', () => {
+  it('renders an em dash, never NaN', () => {
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      expect(formatGradient(bad)).toBe('\u2014');
+      expect(formatRiderGap(bad)).toBe('\u2014');
+      expect(formatGapAhead(bad)).toBe('GAP \u2014');
+      expect(formatDistance(bad, 5)).toBe('KOM \u2014');
+      expect(formatDistance(null, bad)).toBe('FINISH \u2014');
+      expect(formatTag(bad, false)).toBe('\u2014 OFF THE FRONT');
+      expect(formatTag(bad, true)).toBe("YOU'RE AWAY \u2014");
+    }
+    expect(gradientTone(NaN)).toBe('');
+  });
+});
+
+describe('formatGapInline', () => {
+  it('is the gap to the rider ahead when one is within 9.9 s, else nothing', () => {
+    expect(formatGapInline(1.2)).toBe('\u00b7 +1.2 s');
+    expect(formatGapInline(9.9)).toBe('\u00b7 +9.9 s');
+    expect(formatGapInline(9.96)).toBe('');
+    expect(formatGapInline(12)).toBe('');
+    expect(formatGapInline(null)).toBe('');
+    expect(formatGapInline(NaN)).toBe('');
   });
 });

@@ -1,6 +1,5 @@
 /** Minimap maths: the real loop as an outline, and where a game distance sits on it. */
 import { projectPoints, type LatLon, type LocalPoint } from '../../track/geometry';
-import { findSector } from '../../track/sectors';
 import type { SectorConfig } from '../../track/types';
 
 export type LoopPoint = LatLon & { readonly m: number };
@@ -10,13 +9,22 @@ export interface ScreenPoint {
   y: number;
 }
 
+/** Sector containing `s`; seams belong to the later sector. */
+function sectorFor(sectors: readonly SectorSpan[], s: number): SectorSpan {
+  for (let i = sectors.length - 1; i > 0; i--) {
+    const sector = sectors[i] as SectorSpan;
+    if (s >= sector.gameStart) return sector;
+  }
+  return sectors[0] as SectorSpan;
+}
+
 /** Game distance → real metres along the loop: linear within a sector, clamped to the track. */
 export function gameToRealMetres(sectors: readonly SectorSpan[], s: number): number {
   const first = sectors[0];
   const last = sectors[sectors.length - 1];
   if (!first || !last) return 0;
   const at = Math.min(Math.max(s, first.gameStart), last.gameEnd);
-  const sector = findSector(sectors as readonly SectorConfig[], at);
+  const sector = sectorFor(sectors, at);
   const f = (at - sector.gameStart) / (sector.gameEnd - sector.gameStart);
   return sector.realStartM + f * (sector.realEndM - sector.realStartM);
 }

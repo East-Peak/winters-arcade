@@ -15,8 +15,9 @@ import {
 import { attrSetter } from './cache';
 import { svg } from './svg';
 
-const SIZE = 100;
-const PAD = 9;
+/** The minimap's square, in its own viewBox units. */
+export const MAP_BOX = { size: 100, pad: 9 } as const;
+const SIZE = MAP_BOX.size;
 
 export interface Minimap {
   readonly root: HTMLElement;
@@ -33,7 +34,7 @@ export function createMinimap(
 ): Minimap {
   const pts = toPoints(loop);
   const length = loopLength(loop);
-  const fit = fitOutline(pts, { size: SIZE, pad: PAD });
+  const fit = fitOutline(pts, MAP_BOX);
   // The loop is closed back to its first point so the seam is not left open.
   const outline = pts.length > 0 ? [...fit.points, fit.points[0] as ScreenPoint] : [];
   const sliced = sliceSegment(loop, pts, slice[0], slice[1], length).map(fit.map);

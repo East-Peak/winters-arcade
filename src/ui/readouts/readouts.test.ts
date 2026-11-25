@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import profile from '../../data/course-profile.json';
 import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import { loadSliceTrack } from '../../track';
+import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
+import { MAP_BOX } from './minimap';
 import { createReadouts, type Readouts } from './index';
 
 const KITS = ['#ff3d6e', '#1fa6a0', '#f08a1c', '#6b4fd8', '#9bd13a', '#2b4fa8'];
@@ -152,7 +154,7 @@ describe('rider list', () => {
     expect(rows.map((row) => row.querySelector('.wr-name')?.textContent)).toEqual([
       'Ana',
       'Bea',
-      'You',
+      'YOU',
       'Cy',
       'Dov',
       'Eli',
@@ -188,13 +190,13 @@ describe('rider list', () => {
   it('marks the rows around the player for the short landscape list', () => {
     r.update(readout());
     const near = qa('.wr-row.wr-near').map((x) => x.querySelector('.wr-name')?.textContent);
-    expect(near.sort()).toEqual(['Bea', 'Cy', 'You']);
+    expect(near.sort()).toEqual(['Bea', 'Cy', 'YOU']);
     r.update(readout([0, 1, 2, 3, 4, 5]));
     expect(
       qa('.wr-row.wr-near')
         .map((x) => x.querySelector('.wr-name')?.textContent)
         .sort(),
-    ).toEqual(['Ana', 'You']);
+    ).toEqual(['Ana', 'YOU']);
   });
 });
 
@@ -299,7 +301,10 @@ describe('performance', () => {
     const watcher = new MutationObserver(() => {});
     watcher.observe(r.root, { subtree: true, attributes: true, childList: true });
     r.update(readout(undefined, { grade: -0.02 }), 16);
-    const touched = watcher.takeRecords().map((rec) => (rec.target as HTMLElement).className);
+    const touched = watcher.takeRecords().map((rec) => {
+      const node = rec.target.nodeType === 3 ? rec.target.parentElement : rec.target;
+      return (node as HTMLElement).className;
+    });
     expect(touched.length).toBeGreaterThan(0);
     expect(touched.every((c) => c.includes('wr-grade'))).toBe(true);
     watcher.disconnect();
@@ -310,5 +315,149 @@ describe('performance', () => {
     const count = r.root.querySelectorAll('*').length;
     r.update(readout([0, 1, 2, 3, 4, 5], { offFront: front }), 16);
     expect(r.root.querySelectorAll('*').length).toBe(count);
+  });
+});
+
+const rgb = (css: string): string => {
+  const probe = document.createElement('i');
+  probe.style.backgroundColor = css;
+  return probe.style.backgroundColor;
+};
+const rowOf = (name: string): HTMLElement =>
+  qa('.wr-row').find((x) => x.querySelector('.wr-name')?.textContent === name)!;
+
+describe('colours come from kits[rider.kit]', () => {
+  it('colours swatches and strip dots by kit, not by position', () => {
+    r.update(readout());
+    expect(rowOf('Ana').querySelector<HTMLElement>('.wr-swatch')!.style.backgroundColor).toBe(
+      rgb(KITS[1]!),
+    );
+    expect(rowOf('Eli').querySelector<HTMLElement>('.wr-swatch')!.style.backgroundColor).toBe(
+      rgb(KITS[5]!),
+    );
+    expect(rowOf('YOU').querySelector<HTMLElement>('.wr-swatch')!.style.backgroundColor).toBe(
+      rgb(KITS[0]!),
+    );
+    // dots are built kit 1..5 then the player (kit 0) last
+    const dots = qa('.wr-strip .wr-dot .wr-dot-body').map((d) => d.style.backgroundColor);
+    expect(dots).toEqual([1, 2, 3, 4, 5, 0].map((k) => rgb(KITS[k]!)));
+  });
+
+  it("colours the tag swatch with the leader's kit", () => {
+    r.update(readout(undefined, { offFront: { ...front, kit: 4 } }), 0);
+    expect(q('.wr-tag .wr-swatch').style.backgroundColor).toBe(rgb(KITS[4]!));
+  });
+});
+
+describe('landmarks and absent riders', () => {
+  it('pins each marker at its own landmark along the strip', () => {
+    const track = loadSliceTrack();
+    const { feedHandUp, summit, finish } = track.landmarks;
+    const left = (name: string): number => parseFloat(q(`.wr-mark-${name}`).style.left);
+    expect(left('feed')).toBeCloseTo((feedHandUp / track.length) * 100, 3);
+    expect(left('kom')).toBeCloseTo((summit / track.length) * 100, 3);
+    expect(left('finish')).toBeCloseTo((finish / track.length) * 100, 3);
+    // the KOM is the high point of the profile: its flag sits above the other two
+    const top = (name: string): number => parseFloat(q(`.wr-mark-${name}`).style.top);
+    expect(top('kom')).toBeLessThan(top('feed'));
+    expect(top('kom')).toBeLessThan(top('finish'));
+  });
+
+  it('hides the row and the dot of a rider who is not in the readout', () => {
+    r.update(readout());
+    const eli = rowOf('Eli');
+    r.update(readout([1, 2, 0, 3, 4]));
+    expect(eli.hidden).toBe(true);
+    const dots = qa('.wr-strip .wr-dot');
+    expect(dots.filter((d) => d.hidden)).toHaveLength(1);
+    expect(dots.filter((d) => d.hidden)[0]).toBe(dots[4]);
+    r.update(readout());
+    expect(eli.hidden).toBe(false);
+    expect(qa('.wr-strip .wr-dot').every((d) => !d.hidden)).toBe(true);
+  });
+
+  it('paints the moto above the riders and labels it REF', () => {
+    expect(q('.wr-moto .wr-moto-label').textContent).toBe('REF');
+    const kids = [...q('.wr-plot').children];
+    expect(kids.indexOf(q('.wr-moto'))).toBeGreaterThan(kids.indexOf(q('.wr-dot.wr-you')));
+  });
+
+  it('shows the gap to the rider ahead beside the distance, within 9.9 s', () => {
+    r.update(readout());
+    expect(q('.wr-gap-inline').textContent).toBe('\u00b7 +1.2 s');
+    r.update(readout(undefined, { gapAhead: 14 }));
+    expect(q('.wr-gap-inline').textContent).toBe('');
+    r.update(readout(undefined, { gapAhead: null }));
+    expect(q('.wr-gap-inline').textContent).toBe('');
+  });
+
+  it('shows a dash for a non-finite gap or grade', () => {
+    r.update(readout(undefined, { grade: NaN, gapAhead: NaN }));
+    expect(q('.wr-grade').textContent).toBe('\u2014');
+    expect(q('.wr-gap').textContent).toBe('GAP \u2014');
+    expect(r.root.textContent).not.toContain('NaN');
+  });
+});
+
+describe('reset really clears', () => {
+  it('drops the watching cap and the tag without another update', () => {
+    r.update(readout(undefined, { offFront: front, moto: { s: 5, watching: true } }), 0);
+    expect(q('.wr-moto').classList.contains('wr-watching')).toBe(true);
+    expect(q('.wr-tag').classList.contains('wr-on')).toBe(true);
+    r.reset();
+    expect(q('.wr-moto').classList.contains('wr-watching')).toBe(false);
+    expect(q('.wr-tag').classList.contains('wr-on')).toBe(false);
+  });
+
+  it('stops a wind-up flash', () => {
+    const wind = readout();
+    (wind.riders as RiderReadout[])[1] = { ...wind.riders[1]!, windUp: true };
+    r.update(wind);
+    r.reset();
+    expect(qa('.wr-windup')).toHaveLength(0);
+  });
+});
+
+describe('text nodes', () => {
+  it('reuses one Text node per cell: no nodes added or removed across 100 changing frames', () => {
+    r.update(readout(), 0);
+    const watcher = new MutationObserver(() => {});
+    watcher.observe(r.root, { subtree: true, childList: true });
+    for (let i = 1; i <= 100; i++) {
+      const state = readout(i % 2 ? [1, 2, 0, 3, 4, 5] : [0, 1, 2, 3, 4, 5], {
+        grade: (i % 25) / 100,
+        toKom: 400 - i * 3,
+        gapAhead: i / 7,
+        offFront: i % 3 ? { ...front, seconds: 2 + i / 10 } : null,
+      });
+      r.update(state, i * 16);
+    }
+    expect(watcher.takeRecords()).toHaveLength(0);
+    watcher.disconnect();
+  });
+});
+
+describe('minimap dot on the real loop', () => {
+  it('sits where the sector mapping says, at the foot (s=300) and the summit (s=1100)', () => {
+    const pts = toPoints(profile.points);
+    const fit = fitOutline(pts, MAP_BOX);
+    const track = loadSliceTrack();
+    for (const s of [300, 1100]) {
+      r.update(readout(undefined, { s }));
+      const at = fit.map(
+        pointAtRealMetres(profile.points, pts, gameToRealMetres(track.sectors, s)),
+      );
+      expect(Number(q('.wr-map-you').getAttribute('cx'))).toBeCloseTo(at.x, 1);
+      expect(Number(q('.wr-map-you').getAttribute('cy'))).toBeCloseTo(at.y, 1);
+    }
+    // a linear map would put s=300 at 16890 m: well away from the foot of the climb
+    const linear = fit.map(pointAtRealMetres(profile.points, pts, 15611 + (300 / 2000) * 8529));
+    r.update(readout(undefined, { s: 300 }));
+    expect(
+      Math.hypot(
+        Number(q('.wr-map-you').getAttribute('cx')) - linear.x,
+        Number(q('.wr-map-you').getAttribute('cy')) - linear.y,
+      ),
+    ).toBeGreaterThan(1);
   });
 });

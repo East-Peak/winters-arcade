@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import profile from '../../data/course-profile.json';
+import { loadSliceTrack } from '../../track';
 import {
   fitOutline,
   gameToRealMetres,
@@ -118,5 +120,43 @@ describe('sliceSegment', () => {
   it('a span of a whole loop or more returns the full loop', () => {
     const seg = sliceSegment(square, pts, 0, L + 10);
     expect(seg.length).toBeGreaterThanOrEqual(square.length + 1);
+  });
+});
+
+describe('the real loop', () => {
+  const loop = profile.points;
+  const pts = toPoints(loop);
+  const fit = fitOutline(pts, { size: 100, pad: 9 });
+  const slice = sliceSegment(loop, pts, 15611, 24140).map(fit.map);
+  const centroid = {
+    x: slice.reduce((a, p) => a + p.x, 0) / slice.length,
+    y: slice.reduce((a, p) => a + p.y, 0) / slice.length,
+  };
+
+  it('is not mirrored: Winters (the start) plots east of the slice, which sits lower left', () => {
+    expect(fit.points[0]!.x).toBeGreaterThan(centroid.x);
+    expect(centroid.x).toBeLessThan(50);
+    expect(centroid.y).toBeGreaterThan(50);
+  });
+
+  it('highlights from the point at 15611 m to the point at 24140 m, in that order', () => {
+    const near = (i: number, f: number): { x: number; y: number } =>
+      fit.map({
+        x: pts[i]!.x + (pts[i + 1]!.x - pts[i]!.x) * f,
+        n: pts[i]!.n + (pts[i + 1]!.n - pts[i]!.n) * f,
+      });
+    const start = near(156, 0.11);
+    const end = near(241, 0.4);
+    expect(slice[0]!.x).toBeCloseTo(start.x, 1);
+    expect(slice[0]!.y).toBeCloseTo(start.y, 1);
+    expect(slice[slice.length - 1]!.x).toBeCloseTo(end.x, 1);
+    expect(slice[slice.length - 1]!.y).toBeCloseTo(end.y, 1);
+  });
+
+  it('maps game distance through the sectors, not linearly', () => {
+    const { sectors } = loadSliceTrack();
+    expect(gameToRealMetres(sectors, 300)).toBe(15933);
+    expect(gameToRealMetres(sectors, 1100)).toBe(22531);
+    expect(gameToRealMetres(sectors, 2000)).toBe(24140);
   });
 });

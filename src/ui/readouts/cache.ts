@@ -3,12 +3,36 @@
  * wrote and touches the DOM only when the value differs (the first call always writes).
  */
 
+/** One Text node per cell, made here at build time; updates only ever set its `data`. */
 export function textSetter(node: Node): (value: string) => void {
+  const text = document.createTextNode('');
+  node.appendChild(text);
   let last: string | null = null;
   return (value) => {
     if (value === last) return;
     last = value;
-    node.textContent = value;
+    text.data = value;
+  };
+}
+
+/**
+ * Text driven by a number: compare a quantised key first and only format when it moves, so a
+ * steady frame builds no strings. NaN keys compare equal to themselves.
+ */
+export function keyedText<T>(
+  node: Node,
+  key: (value: T) => number,
+  format: (value: T) => string,
+): (value: T) => void {
+  const set = textSetter(node);
+  let last = Number.NaN;
+  let primed = false;
+  return (value) => {
+    const k = key(value);
+    if (primed && Object.is(k, last)) return;
+    primed = true;
+    last = k;
+    set(format(value));
   };
 }
 

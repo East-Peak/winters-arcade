@@ -2,8 +2,17 @@
 import type { Readout } from '../../game/readout';
 import type { Track } from '../../track';
 import { el } from '../dom';
-import { attrSetter, flagSetter, hiddenSetter, pinSetter, textSetter } from './cache';
-import { formatDistance, formatGapAhead, formatGradient, gradientTone } from './format';
+import { flagSetter, hiddenSetter, keyedText, pinSetter } from './cache';
+import {
+  distanceKey,
+  formatDistance,
+  formatGapAhead,
+  formatGapInline,
+  formatGradient,
+  gapAheadKey,
+  gradeKey,
+  gradientTone,
+} from './format';
 import { bottleIcon, finishIcon, komIcon, motoIcon } from './icons';
 import { createProfile } from './profile';
 import { svg } from './svg';
@@ -23,6 +32,7 @@ export function createStrip(track: Track, kits: readonly string[]): Strip {
   const grade = el('span', 'wr-grade');
   const gap = el('span', 'wr-gap');
   const dist = el('span', 'wr-dist');
+  const gapInline = el('span', 'wr-gap-inline');
 
   const mark = (name: string, icon: SVGSVGElement, s: number): HTMLElement => {
     const node = el('span', `wr-mark wr-mark-${name}`, icon);
@@ -34,7 +44,11 @@ export function createStrip(track: Track, kits: readonly string[]): Strip {
 
   // Pin layers fill the lane and are moved by percentage transforms; their children sit at the origin.
   const motoCap = el('i', 'wr-cap');
-  const moto = el('span', 'wr-pin wr-moto', el('span', 'wr-moto-box', motoCap, motoIcon()));
+  const moto = el(
+    'span',
+    'wr-pin wr-moto',
+    el('span', 'wr-moto-box', motoCap, motoIcon(), el('b', 'wr-moto-label', 'REF')),
+  );
   const dots = kits.map((colour, kit) => {
     const body = el('i', 'wr-dot-body');
     body.style.backgroundColor = colour;
@@ -57,10 +71,10 @@ export function createStrip(track: Track, kits: readonly string[]): Strip {
     mark('feed', bottleIcon(), feedHandUp),
     mark('kom', komIcon(), summit),
     mark('finish', finishIcon(), finish),
-    moto,
-    // The player is drawn last so they are never hidden under a rival.
+    // The player is drawn after the rivals, and the moto after everyone: it is the thing to find.
     ...dots.slice(1),
     ...dots.slice(0, 1),
+    moto,
   );
 
   const root = el(
@@ -68,15 +82,19 @@ export function createStrip(track: Track, kits: readonly string[]): Strip {
     'wr-strip',
     el('div', 'wr-cell wr-cell-l', grade, gap),
     el('div', 'wr-lane', plot),
-    el('div', 'wr-cell wr-cell-r', dist),
+    el('div', 'wr-cell wr-cell-r', dist, gapInline),
   );
 
-  const setGrade = textSetter(grade);
-  const setTone = attrSetter(grade, 'data-tone');
+  const setGrade = keyedText(grade, gradeKey, formatGradient);
   const setHot = flagSetter(grade, 'wr-hot');
   const setSky = flagSetter(grade, 'wr-sky');
-  const setGap = textSetter(gap);
-  const setDist = textSetter(dist);
+  const setGap = keyedText(gap, gapAheadKey, formatGapAhead);
+  const setInline = keyedText(gapInline, gapAheadKey, formatGapInline);
+  const setDist = keyedText(
+    dist,
+    (r: Readout) => distanceKey(r.toKom, r.toFinish),
+    (r) => formatDistance(r.toKom, r.toFinish),
+  );
   const pins = dots.map(pinSetter);
   const hides = dots.map(hiddenSetter);
   const pinMoto = pinSetter(moto);
@@ -86,13 +104,13 @@ export function createStrip(track: Track, kits: readonly string[]): Strip {
   return {
     root,
     update(readout) {
-      setGrade(formatGradient(readout.grade));
+      setGrade(readout.grade);
       const tone = gradientTone(readout.grade);
-      setTone(tone);
       setHot(tone === 'hot');
       setSky(tone === 'sky');
-      setDist(formatDistance(readout.toKom, readout.toFinish));
-      setGap(formatGapAhead(readout.gapAhead));
+      setDist(readout);
+      setGap(readout.gapAhead);
+      setInline(readout.gapAhead);
 
       seen.fill(0);
       for (const rider of readout.riders) {
