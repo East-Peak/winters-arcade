@@ -1,6 +1,7 @@
 import { GAME } from './config';
 
 type Dynamics = { readonly [K in keyof typeof GAME.dynamics]: number };
+type Steering = { readonly [K in keyof typeof GAME.steering]: number };
 
 /**
  * Longitudinal acceleration of a rider, m/s². Power pushes, drag (cut by the draft),
@@ -22,14 +23,18 @@ export function acceleration(
 
 /**
  * Lateral drift from cornering, m/s (positive = toward the right edge). Curvature is
- * positive on right-hand bends, and a bend throws you to its outside.
+ * positive on right-hand bends, and a bend throws you to its outside. It only bites at
+ * descending speed: on the climb the bike goes where it is pointed, on the fast
+ * right-hander it carries you toward the yellow line unless you hold your lane.
  */
-export function cornerDrift(
-  v: number,
-  curvature: number,
-  gain: number = GAME.steering.cornerDrift,
-): number {
-  return -curvature * v * v * gain;
+export function cornerDrift(v: number, curvature: number, t: Steering = GAME.steering): number {
+  const fade = clamp((v - t.driftFromSpeed) / (t.driftFullSpeed - t.driftFromSpeed), 0, 1);
+  return -curvature * v * v * t.cornerDrift * fade * fade * (3 - 2 * fade);
+}
+
+/** The steer input (−1…1) that exactly cancels the corner's drift: what a rider holding a lane applies. */
+export function holdLaneSteer(v: number, curvature: number, t: Steering = GAME.steering): number {
+  return -cornerDrift(v, curvature, t) / t.speed;
 }
 
 export const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));

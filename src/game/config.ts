@@ -8,7 +8,7 @@ export const GAME = {
   dt: 1 / 60,
   dynamics: {
     /** Specific power, W/kg-ish: sets cruising speed everywhere. */
-    power: 23.5,
+    power: 24,
     /** Aerodynamic drag coefficient on v². */
     drag: 0.00195,
     gravity: 9.81,
@@ -28,11 +28,18 @@ export const GAME = {
      * Corners push you outward: lateral drift per unit of centripetal acceleration.
      * On the fast right-hander this carries you toward the yellow line — the centerline trap.
      */
-    cornerDrift: 0.14,
+    cornerDrift: 0.1,
+    /** Drift fades in between these speeds, m/s. */
+    driftFromSpeed: 19,
+    driftFullSpeed: 27,
   },
   /** Riders can't pass through each other: closer than this, the one behind is held up. */
   bump: { length: 1.75, width: 0.5 },
-  start: { speed: 17, leaderS: 26, rowGap: 3.4 },
+  /**
+   * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
+   * That is what makes the bottle worth steering for.
+   */
+  start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.6 },
   moto: {
     /** The moto's own lane: left of the yellow line, where a ref can see the whole bunch. */
     lane: -1.9,

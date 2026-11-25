@@ -39,7 +39,7 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
     s: start.leaderS - profile.slot * start.rowGap,
     d: profile.slot % 2 === 0 ? 1.3 : 2.3,
     v: start.speed,
-    effort: newEffort(),
+    effort: { ...newEffort(), legs: start.legs },
     penalty: newPenalty(),
     centerline: newCenterline(),
     cut: newCutState(),

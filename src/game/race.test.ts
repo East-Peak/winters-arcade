@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TUNING } from '../sim';
 import { loadSliceTrack, sampleAt } from '../track';
 import { GAME } from './config';
-import { clamp } from './dynamics';
+import { clamp, holdLaneSteer } from './dynamics';
 import { createRace, livePlace, results, stepRace } from './race';
 import type { Control, Race, RaceEvent } from './types';
 
@@ -16,7 +16,7 @@ type Policy = (race: Race) => Control;
 function steerTo(race: Race, target: number): number {
   const me = race.riders[0]!;
   const { curvature } = sampleAt(track, me.s);
-  const hold = (curvature * me.v * me.v * GAME.steering.cornerDrift) / GAME.steering.speed;
+  const hold = holdLaneSteer(me.v, curvature);
   return clamp((target - me.d) * 1.6 + hold, -1, 1);
 }
 
@@ -59,8 +59,10 @@ const skilled: Policy = (race) => {
   if (ahead) target = attacking || ahead.gap < 3 ? openLane(race) : ahead.d;
   if (!me.bottleTaken && me.s > HAND_UP - 60 && me.s < HAND_UP + 14) target = 2.5;
   const wantsGrab = race.action === 'grab';
-  const wantsAttack =
-    race.action === 'attack' && [700, 900, 1040].some((at) => me.s >= at && me.s < at + 6);
+  // Two matches on the steep ramps while the legs can pay for them, one kept for the sprint.
+  const ramps = me.effort.legs > 0.3 && [720, 1000].some((at) => me.s >= at && me.s < at + 6);
+  const sprint = me.s > track.landmarks.finish - 110;
+  const wantsAttack = race.action === 'attack' && (ramps || sprint);
   return { steer: steerTo(race, target), action: wantsGrab || wantsAttack };
 };
 
