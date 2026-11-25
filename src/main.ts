@@ -1,60 +1,268 @@
-import { combineInputs, createKeyboardInput } from './input';
+import './ui/style.css';
+import { SILENT, type AudioPort } from './audioPort';
 import { GAME } from './game/config';
-import { createRace, stepRace } from './game/race';
-import type { Race } from './game/types';
+import { holdLaneSteer } from './game/dynamics';
+import { createRace, livePlace, results, stepRace } from './game/race';
+import type { Control, Race, RaceEvent } from './game/types';
+import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
 import type { FrameView } from './render/view';
-import { loadSliceTrack } from './track';
+import { isHeld, TUNING } from './sim';
+import { loadSliceTrack, sampleAt, sectorAt } from './track';
+import { createRefBubble } from './ui/bubble';
+import { POPUPS } from './ui/copy';
+import { createHud } from './ui/hud';
+import { resultsScreen, titleScreen, type ScreenHandlers } from './ui/screens';
+import { browserStore, createTracker } from './ui/tally';
 
-const canvas = document.querySelector<HTMLCanvasElement>('#view');
-if (!canvas) throw new Error('missing #view canvas');
+const BANNER_FONT = "'Bungee', Impact, 'Arial Black', sans-serif";
+/** How long to wait for the banner typeface before drawing the course with the fallback. */
+const FONT_WAIT_MS = 1200;
+/** The results appear this long after the line (or the third whistle). */
+const RESULTS_DELAY_MS = 900;
+/** The sweep where the yellow line tempts: metres past the summit. */
+const SWEEP = { from: 150, to: 520 } as const;
 
-const track = loadSliceTrack();
-const scene = new GameScene(canvas, track, { riderCount: 6, font: 'Impact, sans-serif' });
-const input = combineInputs(createKeyboardInput(window));
-let race: Race = createRace();
-
-// Dev aid: ?s=1300 fast-forwards the bunch (on autopilot) so a spot can be inspected.
-const seek = Number(new URLSearchParams(location.search).get('s') ?? 0);
-while (seek > 0 && race.phase === 'racing' && (race.riders[0]?.s ?? Infinity) < seek) {
-  const me = race.riders[0];
-  race = stepRace(race, { steer: me ? (1.8 - me.d) * 1.5 : 0, action: false }, track);
+function must<T extends Element>(selector: string): T {
+  const node = document.querySelector<T>(selector);
+  if (!node) throw new Error(`missing ${selector}`);
+  return node;
 }
-const frozen = new URLSearchParams(location.search).has('freeze');
 
-function view(r: Race, time: number): FrameView {
-  const leader = r.riders[0]?.leader ?? null;
+/** The demo rider behind the title screen: holds the lane, leans against the corners. */
+function autopilot(race: Race, lane = 1.8): Control {
+  const me = race.riders[0];
+  if (!me) return { steer: 0, action: false };
+  const { curvature } = sampleAt(track, me.s);
+  const hold = holdLaneSteer(me.v, curvature);
+  return { steer: Math.max(-1, Math.min(1, (lane - me.d) * 1.6 + hold)), action: false };
+}
+
+function frameView(race: Race, time: number): FrameView {
+  const player = race.riders[0];
+  const leader = player?.leader ?? null;
+  const heat = player ? player.draft / TUNING.draft.maxReduction : 0;
+  const nearLine = player !== undefined && player.d < 0.5;
   return {
-    riders: r.riders.map((rider, i) => ({
-      s: rider.s,
-      d: rider.d,
-      lean: rider.lean,
-      pedal: rider.pedal,
-      wakeHeat: i === leader ? (r.riders[0]?.draft ?? 0) / 0.3 : 0,
+    riders: race.riders.map((r, i) => ({
+      s: r.s,
+      d: r.d,
+      lean: r.lean,
+      pedal: r.pedal,
+      wakeHeat: i === leader ? heat : 0,
     })),
     moto: {
-      s: r.moto.s,
-      d: r.moto.d,
-      watching: r.moto.watching,
-      glare: r.moto.glareLeft > 0 ? 1 : 0,
+      s: race.moto.s,
+      d: race.moto.d,
+      watching: race.moto.watching,
+      glare: race.moto.glareLeft > 0 ? 1 : race.moto.watching && nearLine ? 0.6 : 0,
     },
     time,
   };
 }
 
-window.addEventListener('resize', () => scene.resize());
-let last = performance.now();
-let bank = 0;
-function frame(now: number): void {
-  bank = Math.min(0.25, bank + (now - last) / 1000);
-  last = now;
-  while (bank >= GAME.dt) {
-    const control = input.poll(GAME.dt);
-    if (!frozen)
-      race = stepRace(race, { steer: control.steer, action: control.actionPressed }, track);
-    bank -= GAME.dt;
+const params = new URLSearchParams(location.search);
+const track = loadSliceTrack();
+const stage = must<HTMLElement>('#stage');
+const touchDevice = isTouchDevice(window);
+stage.classList.toggle('touch', touchDevice);
+
+const tracker = createTracker(browserStore('winters-arcade.tally'));
+const audio: AudioPort = SILENT;
+const hud = createHud();
+const touch = createTouchControls(must<HTMLElement>('#touch'));
+const input = combineInputs(createKeyboardInput(window), touch);
+const bubble = createRefBubble(() => audio.event('uiTap'));
+const screens = document.createElement('div');
+stage.append(hud.root, bubble.root, screens);
+hud.setVisible(false);
+touch.setVisible(false);
+
+type Mode = 'title' | 'racing' | 'over';
+let mode: Mode = 'title';
+let race = createRace();
+let runs = 0;
+let sweepClean = true;
+let sweepJudged = false;
+let lineWarnedAt = -Infinity;
+let wasOverLine = false;
+
+const handlers: ScreenHandlers = {
+  onStart: () => startRace(),
+  onReplay: () => startRace(),
+  onRegister: () => tracker.track('register'),
+};
+
+function startRace(): void {
+  tracker.track(runs === 0 ? 'start' : 'replay');
+  runs += 1;
+  race = createRace();
+  mode = 'racing';
+  sweepClean = true;
+  sweepJudged = false;
+  wasOverLine = false;
+  screens.replaceChildren();
+  bubble.hide();
+  hud.setVisible(true);
+  touch.setVisible(touchDevice);
+  audio.stopMusic();
+  // Audio may only begin inside this tap; the race does not wait for it.
+  void audio.start().then(() => {
+    if (mode === 'racing') audio.startMusic();
+  });
+}
+
+function endRace(): void {
+  mode = 'over';
+  touch.setVisible(false);
+  const final = race;
+  tracker.track(final.phase === 'disqualified' ? 'disqualified' : 'finish');
+  setTimeout(() => {
+    if (mode !== 'over' || race !== final) return;
+    hud.setVisible(false);
+    bubble.hide();
+    screens.replaceChildren(resultsScreen(results(final, track), handlers));
+  }, RESULTS_DELAY_MS);
+}
+
+function react(event: RaceEvent): void {
+  switch (event.type) {
+    case 'grab':
+      if (event.rider !== 0) return;
+      hud.popup(POPUPS.grab);
+      return audio.event('grab');
+    case 'attack':
+      if (event.rider !== 0) return;
+      hud.popup(POPUPS.attack);
+      return audio.event('attack');
+    case 'sittingIn':
+      hud.popup(POPUPS.sittingIn, 'cool');
+      return audio.event('sittingIn');
+    case 'closeCall':
+      sweepClean = false;
+      hud.popup(POPUPS.closeCall, 'warn');
+      return audio.event('closeCall');
+    case 'bust':
+      sweepClean = false;
+      tracker.track('bust');
+      bubble.yell(event.busts);
+      return audio.event('bust');
+    case 'released':
+      bubble.hide();
+      hud.popup(POPUPS.released, 'warn');
+      return audio.event('released');
+    case 'kom': {
+      const name = race.riders[event.rider]?.profile.name ?? '';
+      hud.popup(
+        event.rider === 0 ? POPUPS.kom : `KOM: ${name}`,
+        event.rider === 0 ? 'good' : 'cool',
+      );
+      if (event.rider === 0) audio.event('kom');
+      return;
+    }
+    case 'disqualified':
+      return audio.event('disqualified');
+    case 'finish':
+      if (event.rider === 0) audio.event('finish');
+      return;
   }
-  scene.render(view(race, now / 1000));
+}
+
+/** Things worth telling the player that the race rules themselves don't announce. */
+function coach(): void {
+  const player = race.riders[0];
+  if (!player) return;
+  const overLine = player.d < TUNING.centerline.overLineD;
+  if (overLine && !wasOverLine && race.time - lineWarnedAt > 3 && !isHeld(player.penalty)) {
+    lineWarnedAt = race.time;
+    hud.popup(POPUPS.yellowLine, 'warn');
+  }
+  wasOverLine = overLine;
+
+  const past = player.s - track.landmarks.summit;
+  if (past > SWEEP.from && past < SWEEP.to && overLine) sweepClean = false;
+  if (past >= SWEEP.to && !sweepJudged) {
+    sweepJudged = true;
+    if (sweepClean) hud.popup(POPUPS.cleanLine);
+  }
+}
+
+function step(control: Control): void {
+  if (mode === 'racing') {
+    let action = control.action;
+    // While the ref has you, the button argues instead.
+    if (action && bubble.canArgue && bubble.argue()) {
+      audio.event('uiTap');
+      action = false;
+    }
+    race = stepRace(race, { steer: control.steer, action }, track);
+    race.events.forEach(react);
+    coach();
+    if (race.phase !== 'racing') endRace();
+  } else if (mode === 'title') {
+    race = stepRace(race, autopilot(race), track);
+    if (race.phase !== 'racing') race = createRace();
+  }
+}
+
+function paintHud(): void {
+  const player = race.riders[0];
+  if (!player || mode === 'title') return;
+  const action = bubble.canArgue ? 'argue' : race.action;
+  hud.update({
+    place: livePlace(race),
+    riders: race.riders.length,
+    time: player.finishTime ?? race.time,
+    penaltySeconds: player.penalty.penaltySeconds,
+    legs: player.effort.legs,
+    matches: player.effort.matches,
+    matchesAtStart: TUNING.effort.startMatches,
+    attacking: player.effort.attackTimeLeft > 0,
+    action,
+  });
+  touch.setAction(race.action === 'grab' ? 'GRAB' : race.action === 'attack' ? 'ATTACK' : null);
+  audio.setTerrain(sampleAt(track, player.s).grade);
+  audio.setSection(sectorAt(track, Math.min(player.s, track.length)).name);
+}
+
+async function boot(): Promise<void> {
+  screens.replaceChildren(titleScreen(handlers));
+  // Give the banner typeface a moment; draw with the fallback rather than hold the first frame.
+  await Promise.race([
+    document.fonts?.load(`32px ${BANNER_FONT}`).catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
+  ]);
+  const scene = new GameScene(must<HTMLCanvasElement>('#view'), track, {
+    riderCount: race.riders.length,
+    font: BANNER_FONT,
+  });
+  window.addEventListener('resize', () => scene.resize());
+  window.visualViewport?.addEventListener('resize', () => scene.resize());
+
+  // Dev aids: ?s=1300 fast-forwards the demo bunch; ?freeze holds it there; ?play skips the title.
+  const seek = Number(params.get('s') ?? 0);
+  while (seek > 0 && race.phase === 'racing' && (race.riders[0]?.s ?? Infinity) < seek) {
+    race = stepRace(race, autopilot(race), track);
+  }
+  const frozen = params.has('freeze');
+  if (params.has('play')) startRace();
+
+  let last = performance.now();
+  let bank = 0;
+  const frame = (now: number): void => {
+    // A backgrounded tab returns with a huge gap: never simulate more than a quarter second of it.
+    bank = Math.min(0.25, bank + (now - last) / 1000);
+    last = now;
+    while (bank >= GAME.dt) {
+      const polled = input.poll(GAME.dt);
+      if (!frozen) step({ steer: polled.steer, action: polled.actionPressed });
+      bank -= GAME.dt;
+    }
+    paintHud();
+    scene.render(frameView(race, now / 1000));
+    requestAnimationFrame(frame);
+  };
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+
+void boot();
