@@ -1,6 +1,8 @@
 import type { FrameView } from '../render/view';
 import { TUNING } from '../sim';
+import { sampleAt, type Track } from '../track';
 import { GAME } from './config';
+import { effortState } from './readout';
 import type { Race } from './types';
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -11,7 +13,13 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
  * stutter on the faster ones, so positions are blended by how far the frame sits between
  * `prev` (alpha 0) and `curr` (alpha 1). A restart or a fast-forward is never blended.
  */
-export function frameView(prev: Race, curr: Race, alpha: number, time: number): FrameView {
+export function frameView(
+  prev: Race,
+  curr: Race,
+  alpha: number,
+  time: number,
+  track: Track,
+): FrameView {
   const gap = curr.time - prev.time;
   const blend =
     prev.riders.length === curr.riders.length && gap > 0 && gap <= GAME.dt * 1.5
@@ -29,6 +37,8 @@ export function frameView(prev: Race, curr: Race, alpha: number, time: number): 
         d: mix(was.d, r.d, blend),
         lean: mix(was.lean, r.lean, blend),
         pedal: mix(was.pedal, r.pedal, blend),
+        effort: effortState(r, sampleAt(track, Math.min(r.s, track.length)).grade),
+        windUp: r.windUp > 0,
         wakeHeat: i === leader ? heat : 0,
       };
     }),
