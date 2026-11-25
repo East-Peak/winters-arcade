@@ -19,7 +19,7 @@ export const COPY = {
     ['Attack', 'One button. In the feed zone it grabs a bottle; anywhere else it burns a match.'],
     ['The yellow line', 'Cross it while the ref’s beacon is flashing and it’s five seconds.'],
   ],
-  keys: 'Arrow keys or A / D to steer · Space to act',
+  keys: 'Arrow keys or A / D to steer · Space to act · M mutes',
   replay: 'Race again',
   copyLink: 'Copy link',
   copied: 'Link copied',

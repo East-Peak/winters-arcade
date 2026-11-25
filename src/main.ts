@@ -1,4 +1,5 @@
 import './ui/style.css';
+import { createAudioEngine } from './audio';
 import { SILENT, type AudioPort } from './audioPort';
 import { GAME } from './game/config';
 import { holdLaneSteer } from './game/dynamics';
@@ -69,13 +70,25 @@ const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
 
 const tracker = createTracker(browserStore('winters-arcade.tally'));
-const audio: AudioPort = SILENT;
+const audio: AudioPort = params.has('silent') ? SILENT : createAudioEngine();
 const hud = createHud();
 const touch = createTouchControls(must<HTMLElement>('#touch'));
 const input = combineInputs(createKeyboardInput(window), touch);
 const bubble = createRefBubble(() => audio.event('uiTap'));
 const screens = document.createElement('div');
-stage.append(hud.root, bubble.root, screens);
+const muteButton = document.createElement('button');
+muteButton.type = 'button';
+muteButton.className = 'mute';
+const paintMute = (): void => {
+  muteButton.textContent = audio.muted ? 'Sound off' : 'Sound on';
+  muteButton.setAttribute('aria-pressed', String(audio.muted));
+};
+muteButton.addEventListener('click', () => {
+  audio.setMuted(!audio.muted);
+  paintMute();
+});
+paintMute();
+stage.append(hud.root, bubble.root, screens, muteButton);
 hud.setVisible(false);
 touch.setVisible(false);
 
@@ -83,6 +96,7 @@ type Mode = 'title' | 'racing' | 'over';
 let mode: Mode = 'title';
 let race = createRace();
 let runs = 0;
+let audioReady = false;
 let sweepClean = true;
 let sweepJudged = false;
 let lineWarnedAt = -Infinity;
@@ -107,9 +121,21 @@ function startRace(): void {
   hud.setVisible(true);
   touch.setVisible(touchDevice);
   audio.stopMusic();
-  // Audio may only begin inside this tap; the race does not wait for it.
-  void audio.start().then(() => {
-    if (mode === 'racing') audio.startMusic();
+  audioReady = false;
+  wakeAudio();
+}
+
+/**
+ * Sound may only begin inside a tap or key press, and the first attempt can fail (the
+ * synth code is still downloading, or an in-app browser refuses). The race never waits
+ * for it: every later tap or key press while racing simply tries again.
+ */
+function wakeAudio(): void {
+  if (audioReady || mode !== 'racing') return;
+  void audio.start().then((ok) => {
+    if (!ok || audioReady || mode !== 'racing') return;
+    audioReady = true;
+    audio.startMusic();
   });
 }
 
@@ -229,6 +255,11 @@ function paintHud(): void {
 
 async function boot(): Promise<void> {
   screens.replaceChildren(titleScreen(handlers));
+  stage.addEventListener('pointerup', wakeAudio);
+  window.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() === 'm') muteButton.click();
+    else wakeAudio();
+  });
   // Give the banner typeface a moment; draw with the fallback rather than hold the first frame.
   await Promise.race([
     document.fonts?.load(`32px ${BANNER_FONT}`).catch(() => undefined),

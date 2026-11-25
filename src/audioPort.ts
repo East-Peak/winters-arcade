@@ -1,4 +1,4 @@
-/** What the game asks of sound. The real engine lives in src/audio; this keeps the game runnable without it. */
+/** What the game asks of sound: the narrow face of the engine in src/audio, and a silent stand-in. */
 export type SoundName =
   | 'grab'
   | 'attack'
@@ -18,6 +18,8 @@ export interface AudioPort {
   setTerrain(grade: number): void;
   setSection(section: 'feed' | 'climb' | 'descent'): void;
   event(name: SoundName): void;
+  setMuted(muted: boolean): void;
+  readonly muted: boolean;
 }
 
 export const SILENT: AudioPort = {
@@ -27,4 +29,6 @@ export const SILENT: AudioPort = {
   setTerrain: () => undefined,
   setSection: () => undefined,
   event: () => undefined,
+  setMuted: () => undefined,
+  muted: true,
 };

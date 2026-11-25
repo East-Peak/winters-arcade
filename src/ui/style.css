@@ -486,3 +486,31 @@ body {
 #touch .wa-action.wa-down {
   transform: scale(0.94);
 }
+
+/* ---------- Sound toggle ---------- */
+.mute {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  font-family: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--shade);
+  border: 2px solid var(--paper);
+  padding: 6px 10px;
+  min-height: 32px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mute[aria-pressed='true'] {
+  opacity: 0.6;
+}
+/* While racing on a phone the bottom corners are steering zones: park it under the place. */
+.touch .mute {
+  bottom: auto;
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(52px, 12vmin, 92px));
+}
