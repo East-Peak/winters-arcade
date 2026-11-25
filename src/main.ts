@@ -274,6 +274,22 @@ function loadFonts(): void {
   document.head.append(link);
 }
 
+/**
+ * Check aid (?probe): publishes the player's state each frame so automated checks can
+ * assert that input really moves the rider and that a restart really starts a new race.
+ */
+const probing = params.has('probe');
+function publishProbe(): void {
+  const player = race.riders[0];
+  (window as unknown as { __winters?: object }).__winters = {
+    mode,
+    time: race.time,
+    s: player?.s ?? 0,
+    d: player?.d ?? 0,
+    busts: player?.penalty.busts ?? 0,
+  };
+}
+
 async function boot(): Promise<void> {
   screens.replaceChildren(titleScreen(handlers));
   loadFonts();
@@ -316,6 +332,7 @@ async function boot(): Promise<void> {
       bank -= GAME.dt;
     }
     paintHud();
+    if (probing) publishProbe();
     scene.render(frameView(race, now / 1000));
     requestAnimationFrame(frame);
   };
