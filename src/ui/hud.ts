@@ -13,6 +13,8 @@ export interface HudState {
   attacking: boolean;
   /** Sitting in a wake right now: the bar says so. */
   drafting: boolean;
+  /** Easing off the pedals: Legs are coming back. */
+  easing: boolean;
   action: ContextAction | 'argue';
 }
 
@@ -112,10 +114,14 @@ export function createHud(): Hud {
         state.attacking ? 'surge' : state.legs < 0.25 ? 'low' : '',
         (v) => (bar.className = `hud-bar ${v}`),
       );
-      set('draft', state.drafting ? 'LEGS · DRAFT' : 'LEGS', (v) => {
-        draftTag.textContent = v;
-        draftTag.classList.toggle('drafting', state.drafting);
-      });
+      set(
+        'draft',
+        state.easing ? 'LEGS · EASING' : state.drafting ? 'LEGS · DRAFT' : 'LEGS',
+        (v) => {
+          draftTag.textContent = v;
+          draftTag.classList.toggle('drafting', state.drafting || state.easing);
+        },
+      );
       set('matches', `${state.matches}/${state.matchesAtStart}`, () => {
         matches.replaceChildren(
           ...Array.from({ length: state.matchesAtStart }, (_, i) =>

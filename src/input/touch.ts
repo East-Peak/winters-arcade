@@ -231,7 +231,10 @@ export function createTouchControls(root: HTMLElement): TouchControls {
     poll(dt): InputState {
       const target = steerTarget(steeringSide(-1), steeringSide(1));
       steer = approachSteer(steer, target, dt);
-      return { steer, actionPressed: action.consume() };
+      // Both thumbs down is the phone's way to ease off: squeeze both brakes.
+      const ease = steeringSide(-1) && steeringSide(1);
+      controls.classList.toggle('wa-easing', ease);
+      return { steer, actionPressed: action.consume(), ease };
     },
     setAction(next) {
       label = next;

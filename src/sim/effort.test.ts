@@ -19,11 +19,11 @@ describe('newEffort / canAttack / attack', () => {
     expect(newEffort()).toEqual({ legs: 1, matches: 3, attackTimeLeft: 0 });
     expect(newEffort(5).matches).toBe(5);
   });
-  it('attack spends one match and 0.15 legs and starts a 4 s attack', () => {
+  it('attack spends one match and its Legs cost and starts a 4 s attack', () => {
     const e = Object.freeze(newEffort());
     const a = attack(e);
     expect(a.matches).toBe(2);
-    expect(a.legs).toBeCloseTo(0.85, 12);
+    expect(a.legs).toBeCloseTo(1 - T.attackMatchCost, 12);
     expect(a.attackTimeLeft).toBe(4);
     expect(e).toEqual({ legs: 1, matches: 3, attackTimeLeft: 0 });
   });
@@ -76,8 +76,8 @@ describe('powerMultiplier', () => {
 });
 
 describe('tickEffort', () => {
-  it('drains base 0.004/s on the flat', () => {
-    expect(tickEffort(newEffort(), 10, flat).legs).toBeCloseTo(0.96, 12);
+  it('drains at the base rate on the flat', () => {
+    expect(tickEffort(newEffort(), 10, flat).legs).toBeCloseTo(1 - T.baseDrain * 10, 12);
   });
   it('adds climb drain in proportion to the grade', () => {
     expect(tickEffort(newEffort(), 1, { grade: 0.08, draftReduction: 0 }).legs).toBeCloseTo(
@@ -85,10 +85,11 @@ describe('tickEffort', () => {
       12,
     );
   });
-  it('a full draft cuts drain by 60%', () => {
-    const a = tickEffort(newEffort(), 10, { grade: 0.05, draftReduction: 0.3 });
-    const b = tickEffort(newEffort(), 10, { grade: 0.05, draftReduction: 0 });
-    expect(1 - a.legs).toBeCloseTo((1 - b.legs) * 0.4, 12);
+  it('a full draft cuts drain by the draft saving on a ramp too steep to recover on', () => {
+    const steep = T.draftRecoveryMaxGrade + 0.02;
+    const a = tickEffort(newEffort(), 10, { grade: steep, draftReduction: 0.3 });
+    const b = tickEffort(newEffort(), 10, { grade: steep, draftReduction: 0 });
+    expect(1 - a.legs).toBeCloseTo((1 - b.legs) * (1 - T.draftSaving), 12);
   });
   it('recovers on descents steeper than -3%, not at exactly -3%', () => {
     const e: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
@@ -158,5 +159,43 @@ describe('steady 8% climb for 50 s', () => {
     const wind = run(0);
     expect(drafting).toBeGreaterThan(wind);
     expect(wind).toBeGreaterThan(0);
+  });
+});
+
+describe('recovery in the wheels', () => {
+  it('refills Legs slowly in a full draft on the flat, and never in the wind', () => {
+    const tired: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
+    const sheltered = tickEffort(tired, 10, {
+      grade: 0,
+      draftReduction: TUNING.draft.maxReduction,
+    });
+    const exposed = tickEffort(tired, 10, { grade: 0, draftReduction: 0 });
+    expect(sheltered.legs).toBeGreaterThan(0.5);
+    expect(exposed.legs).toBeLessThan(0.5);
+  });
+
+  it('scales with how deep in the draft you are', () => {
+    const tired: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
+    const full = tickEffort(tired, 10, {
+      grade: 0,
+      draftReduction: TUNING.draft.maxReduction,
+    }).legs;
+    const half = tickEffort(tired, 10, {
+      grade: 0,
+      draftReduction: TUNING.draft.maxReduction / 2,
+    }).legs;
+    expect(full).toBeGreaterThan(half);
+  });
+
+  it('still costs Legs to sit in on a steep ramp: shelter helps, it is not free', () => {
+    const tired: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
+    const steep = tickEffort(tired, 10, { grade: 0.14, draftReduction: TUNING.draft.maxReduction });
+    expect(steep.legs).toBeLessThan(0.5);
+  });
+
+  it('recovers quickly while easing off, wherever you are', () => {
+    const tired: Effort = { legs: 0.3, matches: 0, attackTimeLeft: 0 };
+    const eased = tickEffort(tired, 5, { grade: 0.08, draftReduction: 0, easing: true });
+    expect(eased.legs).toBeCloseTo(0.3 + TUNING.effort.easeRecovery * 5, 12);
   });
 });

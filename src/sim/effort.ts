@@ -38,28 +38,34 @@ export function powerMultiplier(e: Effort, t: EffortTuning = TUNING.effort): num
 }
 
 /**
- * Advances effort by dt. On descents steeper than recoveryGrade legs recover at
- * recoveryRate and no drain applies (recovery is the net rate); otherwise legs
- * drain, reduced by draft in proportion to draftReduction / TUNING.draft.maxReduction
- * (clamped to [0, 1], so drain never goes negative). Callers must use a fixed
- * timestep; non-finite or non-positive dt is ignored.
+ * Advances effort by dt. Easing off recovers at easeRecovery whatever the road does.
+ * Otherwise: on descents steeper than recoveryGrade legs recover at recoveryRate;
+ * elsewhere they drain (less in a draft, by draftSaving) and a draft also gives a
+ * little back (draftRecovery) — so sitting in on the flat slowly refills Legs, while a
+ * steep ramp still costs you even in the wheels. Callers must use a fixed timestep;
+ * non-finite or non-positive dt is ignored.
  */
 export function tickEffort(
   e: Effort,
   dt: number,
-  load: { readonly grade: number; readonly draftReduction: number },
+  load: { readonly grade: number; readonly draftReduction: number; readonly easing?: boolean },
   t: EffortTuning = TUNING.effort,
 ): Effort {
   if (!Number.isFinite(dt) || dt <= 0) return e;
   const left = e.attackTimeLeft - dt;
   const attackTimeLeft = left <= 1e-9 ? 0 : left; // snap float residue
   let rate: number;
-  if (load.grade < t.recoveryGrade) {
+  if (load.easing) {
+    rate = t.easeRecovery;
+  } else if (load.grade < t.recoveryGrade) {
     rate = t.recoveryRate;
   } else {
     const draftRatio = Math.min(1, Math.max(0, load.draftReduction / TUNING.draft.maxReduction));
     const raw = t.baseDrain + t.climbDrain * Math.max(0, load.grade);
-    rate = -raw * (1 - t.draftSaving * draftRatio);
+    // Shelter gives Legs back on the flat and on gentle slopes, fading to nothing by
+    // draftRecoveryMaxGrade: on a real ramp the wheels only make it hurt less.
+    const gentle = Math.max(0, 1 - Math.max(0, load.grade) / t.draftRecoveryMaxGrade);
+    rate = -raw * (1 - t.draftSaving * draftRatio) + t.draftRecovery * draftRatio * gentle;
   }
   const legs = Math.min(1, Math.max(0, e.legs + rate * dt));
   return { ...e, legs, attackTimeLeft };

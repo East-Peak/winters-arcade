@@ -3,6 +3,8 @@ export interface InputState {
   steer: number;
   /** True exactly once per press, on the first poll after the press. */
   actionPressed: boolean;
+  /** Held: ease off the pedals — coast, brake, drift back and get your breath. */
+  ease: boolean;
 }
 
 export interface InputSource {

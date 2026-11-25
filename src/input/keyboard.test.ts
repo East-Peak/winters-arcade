@@ -69,10 +69,21 @@ describe('keyboard input', () => {
   });
   it('prevents default on handled keys only', () => {
     input = createKeyboardInput(window);
-    for (const k of [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'Enter', 'a', 'd', 'w']) {
+    for (const k of [
+      ' ',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Enter',
+      'a',
+      'd',
+      'w',
+      's',
+    ]) {
       expect(key('keydown', k).defaultPrevented).toBe(true);
     }
-    expect(key('keydown', 'ArrowDown').defaultPrevented).toBe(false);
+    expect(key('keydown', 'PageDown').defaultPrevented).toBe(false);
     expect(key('keydown', 'x').defaultPrevented).toBe(false);
   });
   it('does not hijack browser shortcuts', () => {
@@ -152,7 +163,7 @@ describe('keyboard input', () => {
     window.dispatchEvent(new Event('keyup'));
     window.removeEventListener('error', onError);
     expect(errors).toEqual([]);
-    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false });
+    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
   });
   it('a Meta keydown clears held keys (macOS drops keyups under Cmd)', () => {
     input = createKeyboardInput(window);
@@ -166,6 +177,41 @@ describe('keyboard input', () => {
     input = createKeyboardInput(window);
     const e = key('keyup', 'Enter');
     expect(e.defaultPrevented).toBe(false);
-    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false });
+    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
+  });
+});
+
+describe('easing off', () => {
+  it('holds ease while S or the down arrow is held, and releases with the key', () => {
+    const input = createKeyboardInput(window);
+    expect(input.poll(0.016).ease).toBe(false);
+    key('keydown', 's');
+    expect(input.poll(0.016).ease).toBe(true);
+    expect(input.poll(0.016).ease).toBe(true);
+    key('keyup', 's');
+    expect(input.poll(0.016).ease).toBe(false);
+    key('keydown', 'ArrowDown');
+    expect(input.poll(0.016).ease).toBe(true);
+    key('keyup', 'ArrowDown');
+    input.dispose();
+  });
+
+  it('never scrolls the page with the down arrow, and lets go on blur', () => {
+    const input = createKeyboardInput(window);
+    const e = key('keydown', 'ArrowDown');
+    expect(e.defaultPrevented).toBe(true);
+    window.dispatchEvent(new Event('blur'));
+    expect(input.poll(0.016).ease).toBe(false);
+    input.dispose();
+  });
+
+  it('eases and steers at the same time', () => {
+    const input = createKeyboardInput(window);
+    key('keydown', 's');
+    key('keydown', 'a');
+    const state = input.poll(0.1);
+    expect(state.ease).toBe(true);
+    expect(state.steer).toBeLessThan(0);
+    input.dispose();
   });
 });

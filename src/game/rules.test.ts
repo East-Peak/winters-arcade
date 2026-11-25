@@ -10,7 +10,7 @@ import { sampleAt } from '../track';
 const track = loadSliceTrack();
 const FINISH = track.landmarks.finish;
 const SUMMIT = track.landmarks.summit;
-const IDLE: Control = { steer: 0, action: false };
+const IDLE: Control = { steer: 0, action: false, ease: false };
 
 /** A race with the first riders placed by hand and everyone else parked far behind. */
 function staged(patches: readonly Partial<Rider>[]): Race {
@@ -522,5 +522,52 @@ describe('final-audit pins', () => {
       race = stepRace(race, holdLane(1.8)(race), track);
     expect(race.phase).toBe('finished');
     expect(results(race, track).find((r) => r.isPlayer)!.place).toBeGreaterThan(1);
+  });
+});
+
+describe('easing off', () => {
+  it('slows you down and brings your Legs back', () => {
+    const start = staged([{ s: 500, d: 1.5, v: 18 }]);
+    let eased: Race = {
+      ...start,
+      riders: start.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, legs: 0.3 } } : r,
+      ),
+    };
+    let pushed = eased;
+    for (let i = 0; i < 180; i++) {
+      eased = stepRace(eased, { steer: 0, action: false, ease: true }, track);
+      pushed = stepRace(pushed, { steer: 0, action: false, ease: false }, track);
+    }
+    expect(eased.riders[0]!.v).toBeLessThan(pushed.riders[0]!.v - 3);
+    expect(eased.riders[0]!.s).toBeLessThan(pushed.riders[0]!.s - 5);
+    expect(eased.riders[0]!.effort.legs).toBeGreaterThan(pushed.riders[0]!.effort.legs + 0.1);
+  });
+
+  it('never stops you dead: there is a rolling floor', () => {
+    let race = staged([{ s: 500, d: 1.5, v: 18 }]);
+    for (let i = 0; i < 1200; i++)
+      race = stepRace(race, { steer: 0, action: false, ease: true }, track);
+    expect(race.riders[0]!.v).toBeGreaterThanOrEqual(GAME.ease.minSpeed - 1e-9);
+  });
+
+  it('lets a rider drop off a wheel they are stuck behind', () => {
+    let race = staged([
+      { s: 500, d: 1.5, v: 18 },
+      { s: 500 + GAME.bump.length + 0.1, d: 1.5, v: 18 },
+    ]);
+    for (let i = 0; i < 120; i++)
+      race = stepRace(race, { steer: 0, action: false, ease: true }, track);
+    expect(race.riders[1]!.s - race.riders[0]!.s).toBeGreaterThan(GAME.bump.length + 4);
+  });
+});
+
+describe('the KOM bonus', () => {
+  it('hands the first rider over the top one extra match', () => {
+    const race = staged([{ s: SUMMIT - 0.2, d: 1.5, v: 16 }]);
+    const before = race.riders[0]!.effort.matches;
+    const next = stepRace(race, IDLE, track);
+    expect(next.events).toContainEqual({ type: 'kom', rider: 0 });
+    expect(next.riders[0]!.effort.matches).toBe(before + 1);
   });
 });

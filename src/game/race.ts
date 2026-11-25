@@ -133,7 +133,9 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       effort = launched;
     }
   }
-  effort = tickEffort(effort, dt, { grade, draftReduction: reduction });
+  // Easing off is the player's to choose; a rider held by the ref is not resting.
+  const easing = control.ease === true && !held;
+  effort = tickEffort(effort, dt, { grade, draftReduction: reduction, easing });
   const penalty = tickPenalty(r.penalty, dt);
 
   let power = powerMultiplier(effort);
@@ -143,8 +145,10 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
     const full = TUNING.effort.attackPower;
     power = (power / full) * (1 + (full - 1) * GAME.aiAttackShare);
   }
-  const push = acceleration(r.v, grade, r.profile.strength * power, reduction);
+  const push = acceleration(r.v, grade, easing ? 0 : r.profile.strength * power, reduction);
   let v = clamp(r.v + push * dt, 0, GAME.dynamics.maxSpeed);
+  // Coasting plus a touch of brake, down to a rolling floor: easing never parks you.
+  if (easing) v = Math.max(GAME.ease.minSpeed, v - GAME.ease.brake * dt);
   // Held by the moto: the cap applies from the first step, for the whole hold.
   if (held && r.holdCap !== null) v = Math.min(v, r.holdCap);
 
@@ -312,6 +316,12 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     if (kom) {
       komTaken = true;
       events.push({ type: 'kom', rider: kom.rider });
+      // First over the top earns a match: the one way to get one back.
+      const winner = riders[kom.rider] as Rider;
+      riders[kom.rider] = {
+        ...winner,
+        effort: { ...winner.effort, matches: winner.effort.matches + 1 },
+      };
     }
   }
 

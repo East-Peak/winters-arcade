@@ -78,4 +78,6 @@ export interface Control {
   readonly steer: number;
   /** The contextual button was pressed this step. */
   readonly action: boolean;
+  /** Held: ease off — no pedalling, a touch of brake, Legs come back fast. */
+  readonly ease?: boolean;
 }

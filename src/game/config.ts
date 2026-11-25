@@ -41,7 +41,9 @@ export const GAME = {
    * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
    * That is what makes the bottle worth steering for.
    */
-  start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.6 },
+  start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
+  /** Easing off: braking in m/s² on top of coasting, down to a rolling floor. */
+  ease: { brake: 3, minSpeed: 5 },
   moto: {
     /** The moto's own lane: left of the yellow line, where a ref can see the whole bunch. */
     lane: -1.9,

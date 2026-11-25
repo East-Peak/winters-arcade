@@ -104,6 +104,8 @@ let shown = race;
 let runs = 0;
 let audioReady = false;
 let climbCardShown = false;
+/** The player is easing off right now (for the HUD). */
+let easing = false;
 let podium: Podium | null = null;
 let sweepClean = true;
 let sweepJudged = false;
@@ -271,7 +273,7 @@ function step(control: Control): void {
       audio.event('uiTap');
       action = false;
     }
-    race = stepRace(race, { steer: control.steer, action }, track);
+    race = stepRace(race, { steer: control.steer, action, ease: control.ease === true }, track);
     race.events.forEach(react);
     coach();
     if (race.phase !== 'racing') endRace();
@@ -295,6 +297,7 @@ function paintHud(): void {
     matchesAtStart: TUNING.effort.startMatches,
     attacking: player.effort.attackTimeLeft > 0,
     drafting: player.draft > 0,
+    easing: easing && mode === 'racing',
     action,
   });
   // While the ref has you, the one button argues — on the phone's button too.
@@ -386,7 +389,8 @@ async function boot(): Promise<void> {
     if (scene.contextLost) bank = 0;
     while (bank >= GAME.dt) {
       const polled = input.poll(GAME.dt);
-      if (!frozen) step({ steer: polled.steer, action: polled.actionPressed });
+      easing = polled.ease;
+      if (!frozen) step({ steer: polled.steer, action: polled.actionPressed, ease: polled.ease });
       bank -= GAME.dt;
     }
     paintHud();

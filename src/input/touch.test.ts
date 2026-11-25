@@ -222,7 +222,7 @@ describe('action button', () => {
     const c = make();
     c.setAction('ATTACK');
     ptr('pointerdown', button(), 1, 200);
-    expect(c.poll(0.05)).toEqual({ steer: 0, actionPressed: true });
+    expect(c.poll(0.05)).toEqual({ steer: 0, actionPressed: true, ease: false });
     expect(c.poll(0.05).actionPressed).toBe(false);
     ptr('pointerup', button(), 1, 200);
     expect(c.poll(0.05).actionPressed).toBe(false);
@@ -248,7 +248,7 @@ describe('action button', () => {
     const c = make();
     c.setAction(null);
     ptr('pointerdown', button(), 1, 200);
-    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false });
+    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
   });
   it('a button finger sliding sideways never steers', () => {
     const c = make();
@@ -338,7 +338,7 @@ describe('visibility and disposal', () => {
     c.dispose();
     ptr('pointerup', z, 1, 50);
     ptr('pointercancel', z, 2, 50);
-    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false });
+    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
     tc = undefined;
   });
   it('dispose removes window and document listeners', () => {
@@ -465,4 +465,29 @@ describe('isTouchDevice', () => {
     expect(isTouchDevice(win(undefined, 2))).toBe(true);
   });
   it('is false for a plain desktop', () => expect(isTouchDevice(win(false, 0))).toBe(false));
+});
+
+describe('easing off on a phone', () => {
+  it('both thumbs down means ease off: no steer, ease held', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    expect(c.poll(0.05).ease).toBe(false);
+    ptr('pointerdown', right(), 2, 350);
+    const both = settle(c);
+    expect(both.ease).toBe(true);
+    expect(both.steer).toBe(0);
+    ptr('pointerup', right(), 2, 350);
+    expect(c.poll(0.05).ease).toBe(false);
+  });
+
+  it('marks the controls while easing, so the chevrons can show it', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    ptr('pointerdown', right(), 2, 350);
+    c.poll(0.05);
+    expect(q('.wa-controls').classList.contains('wa-easing')).toBe(true);
+    ptr('pointerup', left(), 1, 50);
+    c.poll(0.05);
+    expect(q('.wa-controls').classList.contains('wa-easing')).toBe(false);
+  });
 });
