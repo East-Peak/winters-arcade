@@ -1,0 +1,167 @@
+import {
+  BackSide,
+  Color,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+  SphereGeometry,
+  Float32BufferAttribute,
+  WebGLRenderer,
+  type Object3D,
+} from 'three';
+import { sampleAt, toWorld, type Track } from '../track';
+import { createMoto, createRider, type MotoActor, type RiderActor } from './actors';
+import { cameraPose, rigForAspect } from './camera';
+import { PALETTE } from './palette';
+import { buildProps } from './props';
+import { buildRoad } from './roadMesh';
+import { createTerrainField } from './terrainField';
+import { buildTerrainMesh } from './terrainMesh';
+import type { FrameView } from './view';
+
+/** The frame is rendered this many pixels tall and scaled up: the late-90s console look, and cheap on phones. */
+const INTERNAL_HEIGHT_LANDSCAPE = 360;
+const INTERNAL_HEIGHT_PORTRAIT = 480;
+
+export interface SceneOptions {
+  riderCount: number;
+  /** CSS font-family for banner lettering. */
+  font: string;
+}
+
+function skyDome(): Mesh {
+  const geometry = new SphereGeometry(900, 16, 8);
+  const top = new Color(PALETTE.skyTop);
+  const horizon = new Color(PALETTE.skyHorizon);
+  const wash = new Color(PALETTE.skyWash);
+  const position = geometry.getAttribute('position');
+  const colors: number[] = [];
+  const c = new Color();
+  for (let i = 0; i < position.count; i++) {
+    const height = Math.max(0, position.getY(i) / 900);
+    // Cream haze at the horizon, through a pale wash, to hot blue overhead.
+    if (height < 0.1) c.copy(horizon).lerp(wash, height / 0.1);
+    else c.copy(wash).lerp(top, Math.min(1, (height - 0.1) / 0.3));
+    colors.push(c.r, c.g, c.b);
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  const mesh = new Mesh(
+    geometry,
+    new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }),
+  );
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+/** Places an actor on the road: position, yaw with the road, pitch with the grade. */
+function seat(object: Object3D, track: Track, s: number, d: number): void {
+  const p = toWorld(track, s, d);
+  object.position.set(p.x, p.y, p.z);
+  object.rotation.order = 'YXZ';
+  object.rotation.y = -p.heading;
+  object.rotation.x = Math.atan(sampleAt(track, s).grade);
+}
+
+export class GameScene {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(52, 1, 0.5, 1200);
+  private readonly sky = skyDome();
+  private readonly riders: RiderActor[] = [];
+  private readonly moto: MotoActor;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly track: Track,
+    options: SceneOptions,
+  ) {
+    this.renderer = new WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: 'high-performance',
+    });
+    this.scene.background = new Color(PALETTE.skyHorizon);
+    this.scene.fog = new Fog(PALETTE.fog, 90, 560);
+    this.scene.add(this.sky);
+
+    this.scene.add(new HemisphereLight(0xfff4d6, 0xa67c3c, 1.5));
+    const sun = new DirectionalLight(PALETTE.sun, 2.1);
+    sun.position.set(0.45, 1, 0.35);
+    this.scene.add(sun);
+
+    const field = createTerrainField(track);
+    this.scene.add(
+      buildTerrainMesh(field),
+      buildRoad(track),
+      buildProps(track, field, { font: options.font }),
+    );
+
+    for (let i = 0; i < options.riderCount; i++) {
+      const rider = createRider(i, i === 0);
+      this.riders.push(rider);
+      this.scene.add(rider.root);
+    }
+    this.moto = createMoto();
+    this.scene.add(this.moto.root);
+    this.resize();
+  }
+
+  /** Call when the canvas's CSS size changes. */
+  resize(): void {
+    const width = Math.max(1, this.canvas.clientWidth);
+    const height = Math.max(1, this.canvas.clientHeight);
+    const aspect = width / height;
+    const internalHeight = Math.min(
+      height,
+      aspect < 1 ? INTERNAL_HEIGHT_PORTRAIT : INTERNAL_HEIGHT_LANDSCAPE,
+    );
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+  }
+
+  render(view: FrameView): void {
+    const { track } = this;
+    view.riders.forEach((r, i) => {
+      const actor = this.riders[i];
+      if (!actor) return;
+      seat(actor.root, track, r.s, r.d);
+      actor.lean.rotation.z = -r.lean;
+      actor.legs[0].parent?.rotation.set(Math.sin(r.pedal) * 0.75, 0, 0);
+      actor.legs[1].parent?.rotation.set(Math.sin(r.pedal + Math.PI) * 0.75, 0, 0);
+      actor.wakeMaterial.opacity = 0.5 + r.wakeHeat * (0.35 + 0.15 * Math.sin(view.time * 14));
+      actor.wakeMaterial.color.setHex(r.wakeHeat > 0.02 ? PALETTE.wakeHot : PALETTE.wake);
+      const marker = actor.lean.getObjectByName('marker');
+      if (marker) marker.position.y = 2.5 + Math.sin(view.time * 5) * 0.08;
+    });
+
+    seat(this.moto.root, track, view.moto.s, view.moto.d);
+    this.moto.ref.rotation.y = view.moto.glare * 1.9;
+    const flash = view.moto.watching && Math.floor(view.time * 6) % 2 === 0;
+    this.moto.beacon.color.setHex(
+      flash ? 0xffffff : view.moto.watching ? PALETTE.beacon : 0x6b5a2a,
+    );
+
+    const player = view.riders[0];
+    if (player) {
+      const pose = cameraPose(track, player.s, player.d, rigForAspect(this.camera.aspect));
+      this.camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+      this.camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+      if (this.camera.fov !== pose.fov) {
+        this.camera.fov = pose.fov;
+        this.camera.updateProjectionMatrix();
+      }
+      this.sky.position.copy(this.camera.position);
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose(): void {
+    this.renderer.dispose();
+  }
+}

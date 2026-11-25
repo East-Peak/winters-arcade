@@ -1,0 +1,64 @@
+import { sampleAt, toWorld, type Track } from '../track';
+
+export interface CameraRig {
+  /** How far behind the rider the camera sits, along the road. */
+  back: number;
+  height: number;
+  /** How far up the road the camera looks. */
+  lookAhead: number;
+  /** The camera's yaw follows the road's heading this far ahead of the rider. */
+  yawLead: number;
+  /** Fraction of the rider's lateral offset the camera follows (1 = locked on). */
+  lateralFollow: number;
+  fov: number;
+}
+
+/** Landscape: wide, lower, more road ahead. */
+export const LANDSCAPE_RIG: CameraRig = {
+  back: 13,
+  height: 9.5,
+  lookAhead: 15,
+  yawLead: 16,
+  lateralFollow: 0.5,
+  fov: 50,
+};
+/** Portrait: the screen is tall, so sit higher and let the road run up the frame. */
+export const PORTRAIT_RIG: CameraRig = {
+  back: 12,
+  height: 12.5,
+  lookAhead: 17,
+  yawLead: 16,
+  lateralFollow: 0.7,
+  fov: 62,
+};
+
+export function rigForAspect(aspect: number): CameraRig {
+  return aspect < 1 ? PORTRAIT_RIG : LANDSCAPE_RIG;
+}
+
+export interface CameraPose {
+  position: { x: number; y: number; z: number };
+  target: { x: number; y: number; z: number };
+  fov: number;
+}
+
+/**
+ * The elevated three-quarter chase camera. It is a pure function of where the rider is:
+ * the yaw comes from the road's heading a little way ahead, so the view swings gently
+ * into each corner before the rider gets there and the next bend is always on screen.
+ * No temporal smoothing means no lag, no drift and nothing to go wrong on a slow phone.
+ */
+export function cameraPose(track: Track, s: number, lateral: number, rig: CameraRig): CameraPose {
+  const yaw = sampleAt(track, s + rig.yawLead).heading;
+  const rider = toWorld(track, s, lateral * rig.lateralFollow);
+  const ahead = toWorld(track, s + rig.lookAhead, lateral * rig.lateralFollow * 0.5);
+  return {
+    position: {
+      x: rider.x - Math.sin(yaw) * rig.back,
+      y: rider.y + rig.height,
+      z: rider.z + Math.cos(yaw) * rig.back,
+    },
+    target: { x: ahead.x, y: ahead.y + 1, z: ahead.z },
+    fov: rig.fov,
+  };
+}
