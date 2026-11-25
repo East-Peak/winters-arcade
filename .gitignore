@@ -3,3 +3,4 @@ dist
 dist-artifact
 coverage
 .DS_Store
+check-output
