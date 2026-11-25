@@ -38,6 +38,12 @@ export const TUNING = {
   progress: {
     minDenominator: 0.8,
     maxDenominator: 1.25,
+    /** Curvature multiplier for the over-the-line cut (makes the shortcut tempting). */
+    shortcutGain: 3,
+    /** Rule: most time (s) a cut can save before the budget is spent. */
+    maxCutSaving: 1.8,
+    /** Seconds of legal riding that refill the cut budget. */
+    cutRearmTime: 3,
   },
 } as const;
 
