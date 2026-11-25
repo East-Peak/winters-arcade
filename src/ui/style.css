@@ -494,10 +494,11 @@ body {
 /* Short screens (a phone on its side): tighten the menus so nothing needs scrolling. */
 @media (max-height: 480px) {
   .screen {
-    padding-block: 8px;
+    padding-block: max(6px, env(safe-area-inset-top, 0px))
+      max(6px, env(safe-area-inset-bottom, 0px));
   }
   .card {
-    gap: 5px;
+    gap: 3px;
     width: min(100%, 640px);
   }
   .title-card .blurb,
@@ -512,14 +513,29 @@ body {
     padding: 6px 12px;
     gap: 2px;
   }
+  .board {
+    font-size: 14px;
+  }
   .board td {
-    padding-block: 1px;
+    padding-block: 0;
   }
   .place-big {
-    font-size: clamp(40px, 15vmin, 64px);
+    font-size: clamp(34px, 12vmin, 56px);
+  }
+  .result-time {
+    font-size: 18px;
+  }
+  .result-time small {
+    display: inline;
+    margin-left: 8px;
   }
   .btn {
-    padding-block: 5px;
+    padding-block: 4px;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+  .btn.link,
+  .btn.ghost {
+    min-height: 44px;
   }
   .fine {
     font-size: 11px;

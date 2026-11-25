@@ -28,6 +28,14 @@ for (const [name, [width, height]] of Object.entries(sizes)) {
     deviceScaleFactor: 2,
   });
   const page = await context.newPage();
+  const landscape = width > height && name !== 'desktop';
+  if (landscape) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+      insets: { left: 47, right: 47, bottom: 21 },
+    });
+  }
+  const inset = landscape ? 21 : 0;
   for (const [screen, url] of [
     ['title', base],
     ['results', `${base}?play&s=1983`],
@@ -37,6 +45,17 @@ for (const [name, [width, height]] of Object.entries(sizes)) {
       .locator(screen === 'title' ? '.screen .logo' : '.screen .board')
       .waitFor({ timeout: 60000 });
     await page.waitForTimeout(700);
+    if (screen === 'results') {
+      // Worst case: a penalty note under the time, and a home-indicator inset on phones on their side.
+      await page.evaluate(() => {
+        const time = document.querySelector('.result-time');
+        if (time && !time.querySelector('small')) {
+          const note = document.createElement('small');
+          note.textContent = 'includes +15 s from the ref';
+          time.append(note);
+        }
+      });
+    }
     const fit = await page.evaluate(() => {
       const card = document.querySelector('.screen .card').getBoundingClientRect();
       return {
@@ -47,10 +66,10 @@ for (const [name, [width, height]] of Object.entries(sizes)) {
         right: Math.round(card.right),
       };
     });
-    const ok = fit.top >= 0 && fit.bottom <= fit.vh && fit.right <= fit.vw;
+    const ok = fit.top >= 0 && fit.bottom <= fit.vh - inset && fit.right <= fit.vw;
     failed ||= !ok;
     console.log(
-      `${ok ? 'PASS' : 'FAIL'} ${name} ${screen}: card ${fit.top}…${fit.bottom} of ${fit.vh}`,
+      `${ok ? 'PASS' : 'FAIL'} ${name} ${screen}: card ${fit.top}…${fit.bottom} of ${fit.vh - inset}`,
     );
     await page.screenshot({ path: `${outDir}/${name}-${screen}.png` });
   }
