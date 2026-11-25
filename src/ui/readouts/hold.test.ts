@@ -37,4 +37,13 @@ describe('holdKey', () => {
     st = holdKey(st, 'c', 900 + HOLD_MS);
     expect(st.shown).toBe('c');
   });
+
+  it('takes a custom hold time', () => {
+    let st = holdKey(empty, 'a', 0, 500);
+    st = holdKey(st, 'b', 100, 500);
+    st = holdKey(st, 'b', 599, 500);
+    expect(st.shown).toBe('a');
+    st = holdKey(st, 'b', 600, 500);
+    expect(st.shown).toBe('b');
+  });
 });

@@ -3,13 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import profile from '../../data/course-profile.json';
 import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
-import { roadAhead, type RoadAhead } from '../../game/situation';
 import { loadSliceTrack } from '../../track';
 import { gapToX, YOU_AT } from './bunch';
 import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
 import { createReadouts, type Frame, type Readouts } from './index';
 import { MAP_BOX } from './minimap';
-import { SLICES } from './terrain';
 
 const KITS = ['#ff3d6e', '#1fa6a0', '#f08a1c', '#6b4fd8', '#9bd13a', '#2b4fa8'];
 const NAMES = ['You', 'Ana', 'Bea', 'Cy', 'Dov', 'Eli'];
@@ -76,13 +74,9 @@ const BUNCH: Situation = {
   chase: 1,
 };
 const sit = (over: Partial<Situation> = {}): Situation => ({ ...BUNCH, ...over });
-const ROAD = roadAhead(track, 960, 400, SLICES);
-const frame = (
-  over: { readout?: Readout; situation?: Situation; road?: RoadAhead } = {},
-): Frame => ({
+const frame = (over: { readout?: Readout; situation?: Situation } = {}): Frame => ({
   readout: over.readout ?? readout(),
   situation: over.situation ?? BUNCH,
-  road: over.road ?? ROAD,
 });
 
 let r: Readouts;
@@ -178,6 +172,15 @@ describe('bunch radar: dots', () => {
     expect(qa('.wr-radar .wr-rdot').filter((d) => d.hidden)).toHaveLength(0);
   });
 
+  it('shows ×2 for a foreign group of exactly two, and nothing for one', () => {
+    r.update(frame({ situation: sit({ groups: [grp([1, 2], 5), grp([0], 0), grp([3], -4)] }) }));
+    expect(
+      qa('.wr-count')
+        .filter((c) => !c.hidden)
+        .map((c) => c.textContent),
+    ).toEqual(['×2']);
+  });
+
   it('shows a count only for rival groups of two or more', () => {
     r.update(
       frame({ situation: sit({ groups: [grp([1, 2, 3], 5), grp([0, 4], 0), grp([5], -3)] }) }),
@@ -198,49 +201,88 @@ describe('bunch radar: dots', () => {
 
 describe('bunch radar: chips', () => {
   const split = sit({
-    groups: [grp([1], 2.1), grp([0, 2], 0), grp([3], -4)],
+    groups: [grp([1], 5), grp([0, 2], 0), grp([3], -6)],
     ahead: near(2.1, 'closing'),
     behind: near(4, 'opening'),
   });
 
-  it('shows a chip each way with seconds, arrow and trend', () => {
+  it('shows a chip each way with seconds, a side-independent glyph and the trend', () => {
     r.update(frame({ situation: split }));
     const a = q('.wr-chip-ahead');
     expect(a.hidden).toBe(false);
     expect(a.textContent).toContain('2.1 s');
     expect(a.getAttribute('data-trend')).toBe('closing');
-    expect(a.textContent).toContain('◀');
+    expect(a.textContent).toContain('▶◀');
     const b = q('.wr-chip-behind');
     expect(b.textContent).toContain('4.0 s');
     expect(b.getAttribute('data-trend')).toBe('opening');
-    expect(b.textContent).toContain('◀');
+    expect(b.textContent).toContain('◀▶');
   });
 
-  it('puts a chip halfway across the empty stretch', () => {
+  it('uses the same glyph and trend for the same meaning on both sides', () => {
+    for (const [trend, glyph] of [
+      ['closing', '▶◀'],
+      ['opening', '◀▶'],
+      ['steady', '='],
+    ] as const) {
+      r.reset();
+      r.update(
+        frame({
+          situation: sit({
+            groups: [grp([1], 5), grp([0], 0), grp([3], -5)],
+            ahead: near(5, trend),
+            behind: near(5, trend),
+          }),
+        }),
+        0,
+      );
+      for (const side of ['ahead', 'behind']) {
+        expect(q(`.wr-chip-${side}`).getAttribute('data-trend')).toBe(trend);
+        expect(q(`.wr-chip-${side} .wr-chip-arrow`).textContent).toBe(glyph);
+      }
+    }
+  });
+
+  it('puts a chip between your cluster and the next one', () => {
     r.update(frame({ situation: split }));
     const x = parseFloat(tr('.wr-chip-ahead').slice(10));
     expect(x).toBeGreaterThan(YOU_AT);
-    expect(x).toBeLessThan(gapToX(2.1));
+    expect(x).toBeLessThan(gapToX(5));
   });
 
-  it('drops a chip when its neighbour is null', () => {
+  it('hides a chip when its neighbour is null, and when no group is placed there', () => {
     r.update(frame({ situation: split }));
     r.update(
       frame({
-        situation: sit({ groups: [grp([1], 2.1), grp([0, 2], 0)], ahead: near(2.1, 'steady') }),
+        situation: sit({ groups: [grp([1], 5), grp([0, 2], 0)], ahead: near(2.1, 'steady') }),
       }),
     );
     expect(q('.wr-chip-ahead').hidden).toBe(false);
     expect(q('.wr-chip-behind').hidden).toBe(true);
     r.update(frame());
     expect(q('.wr-chip-ahead').hidden).toBe(true);
+    // a neighbour with no group drawn there has nowhere to put its chip
+    r.update(frame({ situation: sit({ ahead: near(2.1, 'steady') }) }));
+    expect(q('.wr-chip-ahead').hidden).toBe(true);
   });
 
-  it('never prints NaN', () => {
+  it('hides the chip for a gap that is not a number and never prints NaN', () => {
     r.update(
       frame({ situation: sit({ groups: [grp([1], 3), grp([0], 0)], ahead: near(NaN, 'steady') }) }),
     );
+    expect(q('.wr-chip-ahead').hidden).toBe(true);
     expect(r.root.textContent).not.toContain('NaN');
+  });
+
+  it('holds a change of trend for 500 ms so the chip cannot flicker', () => {
+    const at = (trend: NeighbourGap['trend']): Frame =>
+      frame({ situation: sit({ groups: [grp([1], 5), grp([0], 0)], ahead: near(5, trend) }) });
+    r.update(at('closing'), 0);
+    r.update(at('opening'), 100);
+    r.update(at('opening'), 599);
+    expect(q('.wr-chip-ahead').getAttribute('data-trend')).toBe('closing');
+    r.update(at('opening'), 600);
+    expect(q('.wr-chip-ahead').getAttribute('data-trend')).toBe('opening');
   });
 });
 
@@ -278,6 +320,11 @@ describe('bunch radar: state tag', () => {
     expect(q('.wr-chase').hidden).toBe(true);
   });
 
+  it('shows the chase bonus only while off the back', () => {
+    r.update(frame({ situation: sit({ chase: 1.3 }) }), 0);
+    expect(q('.wr-chase').hidden).toBe(true);
+  });
+
   it('holds a change for a second so it cannot flicker', () => {
     r.update(frame(), 0);
     const solo = sit({ groups: [grp([0], 0)] });
@@ -290,9 +337,9 @@ describe('bunch radar: state tag', () => {
 });
 
 describe('bunch radar: the ref', () => {
-  it('sits at moto.gap on the radar scale, above the dots, with a REF label', () => {
+  it('is drawn up the road from you when its gap says so, with a REF label', () => {
     r.update(frame({ situation: sit({ moto: { gap: 4, watching: false } }) }));
-    expect(parseFloat(tr('.wr-moto').slice(10))).toBeCloseTo(gapToX(4), 1);
+    expect(parseFloat(tr('.wr-moto').slice(10))).toBeGreaterThan(YOU_AT);
     expect(q('.wr-moto .wr-moto-label').textContent).toBe('REF');
     const kids = [...q('.wr-rlane').children];
     expect(kids.indexOf(q('.wr-moto'))).toBeGreaterThan(kids.indexOf(q('.wr-rdot.wr-you')));
@@ -325,8 +372,7 @@ describe('road ahead', () => {
   });
 
   it('shows a steep ramp coming into the window', () => {
-    const steep = roadAhead(track, 280, 400, SLICES);
-    r.update(frame({ road: steep }));
+    r.update(frame({ readout: readout(undefined, { s: 280 }) }));
     const bands = qa('.wr-slice').map((s) => s.getAttribute('data-band'));
     expect(bands.some((b) => b === 'climb' || b === 'steep')).toBe(true);
   });
@@ -342,15 +388,13 @@ describe('road ahead', () => {
   });
 
   it('flags the marks that are in the window, with a distance, and hides the rest', () => {
-    const climb = roadAhead(track, 900, 400, SLICES); // KOM at 1100 is 200 m ahead
-    r.update(frame({ road: climb }));
+    r.update(frame({ readout: readout(undefined, { s: 900 }) })); // KOM at 1100 is 200 m ahead
     expect(q('.wr-road .wr-mark-kom').hidden).toBe(false);
     expect(parseFloat(q('.wr-road .wr-mark-kom').style.left)).toBeCloseTo(50, 1);
     expect(q('.wr-road .wr-mark-kom .wr-mark-dist').textContent).toBe('200 m');
     expect(q('.wr-road .wr-mark-feed').hidden).toBe(true);
     expect(q('.wr-road .wr-mark-finish').hidden).toBe(true);
-    const start = roadAhead(track, 0, 400, SLICES);
-    r.update(frame({ readout: readout(undefined, { s: 0 }), road: start }));
+    r.update(frame({ readout: readout(undefined, { s: 0 }) }));
     expect(q('.wr-road .wr-mark-feed').hidden).toBe(false);
     expect(q('.wr-road .wr-mark-kom').hidden).toBe(true);
   });
@@ -365,18 +409,12 @@ describe('road ahead', () => {
   });
 
   it('redraws the terrain only after the rider has moved 5 m', () => {
-    r.update(
-      frame({ readout: readout(undefined, { s: 600 }), road: roadAhead(track, 600, 400, SLICES) }),
-    );
+    r.update(frame({ readout: readout(undefined, { s: 600 }) }));
     const watcher = new MutationObserver(() => {});
     watcher.observe(q('.wr-chart'), { subtree: true, attributes: true });
-    r.update(
-      frame({ readout: readout(undefined, { s: 603 }), road: roadAhead(track, 603, 400, SLICES) }),
-    );
+    r.update(frame({ readout: readout(undefined, { s: 603 }) }));
     expect(watcher.takeRecords()).toHaveLength(0);
-    r.update(
-      frame({ readout: readout(undefined, { s: 606 }), road: roadAhead(track, 606, 400, SLICES) }),
-    );
+    r.update(frame({ readout: readout(undefined, { s: 606 }) }));
     expect(watcher.takeRecords().length).toBeGreaterThan(0);
     watcher.disconnect();
   });
@@ -413,17 +451,12 @@ describe('rider list', () => {
     );
   });
 
-  it('flashes a wind-up row and marks the rows near the player', () => {
+  it('flashes a wind-up row', () => {
     const wind = readout();
     (wind.riders as RiderReadout[])[1] = { ...wind.riders[1]!, windUp: true };
     r.update(frame({ readout: wind }));
     expect(rowOf('Bea').classList.contains('wr-windup')).toBe(true);
     expect(rowOf('Bea').getAttribute('data-effort')).toBe('rivet');
-    expect(
-      qa('.wr-row.wr-near')
-        .map((x) => x.querySelector('.wr-name')?.textContent)
-        .sort(),
-    ).toEqual(['Bea', 'Cy', 'YOU']);
     r.update(frame());
     expect(rowOf('Bea').classList.contains('wr-windup')).toBe(false);
   });
@@ -495,7 +528,7 @@ describe('reset and visibility', () => {
     r.reset();
     const watcher = new MutationObserver(() => {});
     watcher.observe(q('.wr-chart'), { subtree: true, attributes: true });
-    r.update(frame({ road: roadAhead(track, 100, 400, SLICES) })); // same s, new road
+    r.update(frame({ readout: readout(undefined, { s: 964 }) })); // 4 m on: only a reset redraws
     expect(watcher.takeRecords().length).toBeGreaterThan(0);
   });
 
@@ -525,7 +558,6 @@ describe('performance', () => {
         offTheBack: i % 7 === 0,
         moto: { gap: gap - 4, watching: i % 2 === 0 },
       }),
-      road: roadAhead(track, s, 400, SLICES),
     };
   };
 
@@ -540,7 +572,7 @@ describe('performance', () => {
       characterData: true,
     });
     r.update(f, 16);
-    r.update({ readout: f.readout, situation: f.situation, road: f.road }, 32);
+    r.update({ readout: f.readout, situation: f.situation }, 32);
     expect(watcher.takeRecords()).toHaveLength(0);
     watcher.disconnect();
   });
@@ -555,5 +587,52 @@ describe('performance', () => {
     expect(r.root.querySelectorAll('*').length).toBe(count);
     expect(qa('.wr-slice')).toHaveLength(40);
     watcher.disconnect();
+  });
+});
+
+describe('road: course end, flags, ticks', () => {
+  it('draws no fill for slices that start at or past the end of the course', () => {
+    r.update(frame({ readout: readout(undefined, { s: 1900 }) }));
+    const slices = qa('.wr-slice');
+    expect(Number(slices[9]!.getAttribute('height'))).toBeGreaterThan(0); // starts at 1990 m
+    expect(Number(slices[10]!.getAttribute('height'))).toBe(0); // starts at 2000 m
+    expect(Number(slices[39]!.getAttribute('height'))).toBe(0);
+  });
+
+  it('flips a flag label to the left of the flag only past 60% of the window', () => {
+    r.update(frame({ readout: readout(undefined, { s: 900 }) })); // KOM 200 m ahead: 50%
+    expect(q('.wr-mark-kom').classList.contains('wr-flip')).toBe(false);
+    r.update(frame({ readout: readout(undefined, { s: 780 }) })); // KOM 320 m ahead: 80%
+    expect(q('.wr-mark-kom').classList.contains('wr-flip')).toBe(true);
+  });
+
+  it('keeps your dot inside the chart', () => {
+    r.update(frame());
+    const y = parseFloat(tr('.wr-me-dot').split(', ')[1]!);
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThanOrEqual(85);
+  });
+});
+
+describe('radar: tick labels', () => {
+  it('hides the label of a tick the ref sits on', () => {
+    const alone = (gap: number): Frame => ({
+      readout: readout([0]),
+      situation: sit({ groups: [grp([0], 0)], moto: { gap, watching: false } }),
+    });
+    r.update(alone(1));
+    const labels = qa('.wr-tick-label');
+    expect(labels.filter((l) => l.hidden)).toHaveLength(1);
+    expect(labels[2]!.hidden).toBe(true);
+    r.update(alone(2.5));
+    expect(qa('.wr-tick-label').every((l) => !l.hidden)).toBe(true);
+  });
+});
+
+describe('dispose', () => {
+  it('can be torn down without error and leaves the layer in place', () => {
+    r.update(frame());
+    expect(() => r.dispose()).not.toThrow();
+    expect(r.root.isConnected).toBe(true);
   });
 });

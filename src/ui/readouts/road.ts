@@ -1,6 +1,6 @@
 /** Road ahead: the next 400 m as a banded area chart, plus the course progress line. */
 import type { Readout } from '../../game/readout';
-import type { RoadAhead } from '../../game/situation';
+import { roadAhead, type RoadAhead } from '../../game/situation';
 import type { Track } from '../../track';
 import { el } from '../dom';
 import { flagSetter, hiddenSetter, keyedText, pinSetter } from './cache';
@@ -16,16 +16,18 @@ import {
   ROAD_SPAN,
   shouldRedraw,
   SLICES,
+  sliceBand,
+  sliceLive,
   sliceRect,
   yAtAhead,
 } from './terrain';
 
 /** Where the highest and lowest terrain sit in the chart, percent from the top. */
-const FRAME = { top: 24, bottom: 92 } as const;
+const FRAME = { top: 22, bottom: 80 } as const;
 
 export interface Road {
   readonly root: HTMLElement;
-  update(readout: Readout, road: RoadAhead): void;
+  update(readout: Readout): void;
   reset(): void;
 }
 
@@ -119,7 +121,8 @@ export function createRoad(track: Track): Road {
   const lastH = slices.map(() => Number.NaN);
   const lastBand = slices.map(() => '');
 
-  const redraw = (road: RoadAhead): void => {
+  const redraw = (readout: Readout): void => {
+    const road: RoadAhead = roadAhead(track, readout.s, ROAD_SPAN, SLICES);
     const ys = roadYs(road, FRAME);
     const ridgeNow = ridgePoints(road, ys);
     if (ridgeNow !== lastRidge) {
@@ -127,7 +130,10 @@ export function createRoad(track: Track): Road {
       ridge.setAttribute('points', ridgeNow);
     }
     slices.forEach((slice, i) => {
-      const { y, height } = sliceRect(ys, i);
+      // Past the end of the course there is no road, so no fill.
+      const { y, height } = sliceLive(readout.s, i, track.length)
+        ? sliceRect(ys, i)
+        : { y: 100, height: 0 };
       if (lastY[i] !== y) {
         lastY[i] = y;
         slice.setAttribute('y', String(y));
@@ -136,7 +142,7 @@ export function createRoad(track: Track): Road {
         lastH[i] = height;
         slice.setAttribute('height', String(height));
       }
-      const band = road.points[i]?.band ?? 'flat';
+      const band = sliceBand(road.points, i);
       if (lastBand[i] !== band) {
         lastBand[i] = band;
         slice.setAttribute('data-band', band);
@@ -164,7 +170,7 @@ export function createRoad(track: Track): Road {
 
   return {
     root,
-    update(readout, road) {
+    update(readout) {
       setGrade(readout.grade);
       const tone = gradientTone(readout.grade);
       setHot(tone === 'hot');
@@ -179,7 +185,7 @@ export function createRoad(track: Track): Road {
 
       if (shouldRedraw(lastS, readout.s)) {
         lastS = readout.s;
-        redraw(road);
+        redraw(readout);
       }
     },
     reset() {

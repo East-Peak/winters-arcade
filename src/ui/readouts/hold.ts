@@ -9,9 +9,14 @@ export interface Held<K> {
   readonly since: number;
 }
 
-export function holdKey<K>(state: Held<K>, wanted: K, nowMs: number): Held<K> {
+export function holdKey<K>(
+  state: Held<K>,
+  wanted: K,
+  nowMs: number,
+  holdMs: number = HOLD_MS,
+): Held<K> {
   if (state.shown === null) return { shown: wanted, pending: null, since: nowMs };
   if (wanted === state.shown) return state.pending === null ? state : { ...state, pending: null };
   if (state.pending !== wanted) return { shown: state.shown, pending: wanted, since: nowMs };
-  return nowMs - state.since >= HOLD_MS ? { shown: wanted, pending: null, since: nowMs } : state;
+  return nowMs - state.since >= holdMs ? { shown: wanted, pending: null, since: nowMs } : state;
 }

@@ -1,5 +1,5 @@
 import type { Readout } from '../../game/readout';
-import type { RoadAhead, Situation } from '../../game/situation';
+import type { Situation } from '../../game/situation';
 import type { Track } from '../../track';
 import { el } from '../dom';
 import { createCard } from './card';
@@ -25,7 +25,6 @@ export interface ReadoutsOptions {
 export interface Frame {
   readonly readout: Readout;
   readonly situation: Situation;
-  readonly road: RoadAhead;
 }
 
 export interface Readouts {
@@ -36,6 +35,8 @@ export interface Readouts {
   /** Slide the climb card in for about three seconds. */
   showClimbCard(): void;
   setVisible(visible: boolean): void;
+  /** Stops the radar watching its lane. Optional: the layer is meant to live as long as the page. */
+  dispose(): void;
   /** New race: clear the climb card, the tag and any transient state. */
   reset(): void;
 }
@@ -53,9 +54,9 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
 
   return {
     root,
-    update({ readout, situation, road: ahead }, nowMs = performance.now()) {
-      radar.update(situation, nowMs);
-      road.update(readout, ahead);
+    update({ readout, situation }, nowMs = performance.now()) {
+      radar.update(situation, readout.riders, nowMs);
+      road.update(readout);
       map.update(readout);
       list.update(readout);
     },
@@ -63,6 +64,7 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
     setVisible(visible) {
       root.hidden = !visible;
     },
+    dispose: radar.dispose,
     reset() {
       card.hide();
       radar.reset();

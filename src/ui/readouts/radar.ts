@@ -1,23 +1,49 @@
 /** Bunch radar: the race read from above. You are fixed; everyone else sits at their time gap. */
 import type { NeighbourGap, Situation } from '../../game/situation';
 import { el } from '../dom';
-import { chaseText, chipView, gapToX, layoutRadar, stateKey, stateView, YOU_AT } from './bunch';
-import { flagSetter, hiddenSetter, keyedText, pinSetter, attrSetter, textSetter } from './cache';
+import {
+  chaseText,
+  chipView,
+  gapToX,
+  layoutRadar,
+  stateKey,
+  stateView,
+  TICKS,
+  YOU_AT,
+  type ChipSpot,
+  type LayoutOptions,
+} from './bunch';
+import {
+  attrSetter,
+  flagSetter,
+  hiddenSetter,
+  keyedText,
+  numVarSetter,
+  pinSetter,
+  textSetter,
+} from './cache';
 import { gapKey } from './format';
 import { holdKey, type Held } from './hold';
 import { motoIcon } from './icons';
 
 export interface Radar {
   readonly root: HTMLElement;
-  update(situation: Situation, nowMs: number): void;
+  update(situation: Situation, riders: NonNullable<LayoutOptions['riders']>, nowMs: number): void;
   reset(): void;
+  /** Stops watching the lane's size. The layer is otherwise meant to live as long as the page. */
+  dispose(): void;
 }
 
-const TREND_INDEX = { closing: 0, opening: 1, steady: 2 } as const;
+type Trend = NeighbourGap['trend'];
+const TREND_INDEX: Readonly<Record<Trend, number>> = { closing: 0, opening: 1, steady: 2 };
 const NOTHING: Held<string> = { shown: null, pending: null, since: 0 };
+const NO_TREND: Held<Trend> = { shown: null, pending: null, since: 0 };
+/** A chip's trend must hold this long before it changes, so it cannot flicker. */
+const TREND_HOLD_MS = 500;
 
-/** Ticks at ±1 s and ±5 s, labelled tiny. */
-const TICKS = [-5, -1, 1, 5] as const;
+/** Until the lane has been measured (once, by a ResizeObserver) assume these CSS sizes. */
+const DEFAULT_LANE_PX = 300;
+const DEFAULT_SIZES = { pitch: 12, chip: 56, moto: 44, tick: 14, you: 28 } as const;
 
 function createChip(side: 'ahead' | 'behind') {
   const text = el('b', 'wr-chip-text');
@@ -27,26 +53,70 @@ function createChip(side: 'ahead' | 'behind') {
   const setText = textSetter(text);
   const setArrow = textSetter(arrow);
   const setTrend = attrSetter(root, 'data-trend');
+  const setAbove = flagSetter(root, 'wr-above');
   const pin = pinSetter(root);
   const hide = hiddenSetter(root);
+  let held = NO_TREND;
   let lastKey = Number.NaN;
   let primed = false;
+  const clear = (): void => {
+    held = NO_TREND;
+    primed = false;
+    hide(true);
+  };
   return {
     root,
-    set(n: NeighbourGap | null, mid: number | null) {
-      hide(n === null || mid === null);
-      if (n === null || mid === null) return;
-      pin(mid, 0);
-      const key = gapKey(n.seconds) * 4 + TREND_INDEX[n.trend];
+    set(n: NeighbourGap | null, spot: ChipSpot | null, nowMs: number): void {
+      if (n === null || spot === null || !Number.isFinite(n.seconds)) {
+        clear();
+        return;
+      }
+      held = holdKey(held, n.trend, nowMs, TREND_HOLD_MS);
+      const shown = held.shown ?? n.trend;
+      hide(false);
+      setAbove(spot.above);
+      pin(spot.x, 0);
+      const key = gapKey(n.seconds) * 4 + TREND_INDEX[shown];
       if (primed && Object.is(key, lastKey)) return;
       primed = true;
       lastKey = key;
-      const view = chipView(n, side);
+      const view = chipView({ ...n, trend: shown });
       if (!view) return;
       setText(view.text);
       setArrow(view.arrow);
       setTrend(view.trend);
     },
+    clear,
+  };
+}
+
+function createDot(colour: string, isYou: boolean) {
+  const body = el('i', 'wr-rdot-body');
+  body.style.backgroundColor = colour;
+  const root = el('span', isYou ? 'wr-pin wr-rdot wr-you' : 'wr-pin wr-rdot', body);
+  return {
+    root,
+    pin: pinSetter(root),
+    hide: hiddenSetter(root),
+    k: numVarSetter(root, '--k'),
+    rivet: flagSetter(root, 'wr-rivet'),
+    windUp: flagSetter(root, 'wr-windup'),
+  };
+}
+
+function createCount() {
+  const text = el('b', 'wr-count-text');
+  const root = el('span', 'wr-pin wr-count', text);
+  return {
+    root,
+    pin: pinSetter(root),
+    hide: hiddenSetter(root),
+    k: numVarSetter(root, '--k'),
+    size: keyedText(
+      text,
+      (n: number) => n,
+      (n) => `×${n}`,
+    ),
   };
 }
 
@@ -57,27 +127,14 @@ export function createRadar(kits: readonly string[]): Radar {
   youLabel.style.left = `${YOU_AT}%`;
 
   const ticks = TICKS.map((t) => {
-    const tick = el(
-      'span',
-      'wr-tick',
-      el('i', 'wr-tick-line'),
-      el('b', 'wr-tick-label', `${Math.abs(t)}s`),
-    );
+    const label = el('b', 'wr-tick-label', `${Math.abs(t)}s`);
+    const tick = el('span', 'wr-tick', el('i', 'wr-tick-line'), label);
     tick.style.left = `${gapToX(t)}%`;
-    return tick;
+    return { root: tick, hide: hiddenSetter(label) };
   });
-
-  const counts = kits.map(() => {
-    const text = el('b', 'wr-count-text');
-    return { root: el('span', 'wr-pin wr-count', text), text };
-  });
+  const counts = kits.map(createCount);
   const chips = { ahead: createChip('ahead'), behind: createChip('behind') };
-
-  const dots = kits.map((colour, kit) => {
-    const body = el('i', 'wr-rdot-body');
-    body.style.backgroundColor = colour;
-    return el('span', kit === 0 ? 'wr-pin wr-rdot wr-you' : 'wr-pin wr-rdot', body);
-  });
+  const dots = kits.map((colour, kit) => createDot(colour, kit === 0));
 
   const motoCap = el('i', 'wr-cap');
   const moto = el(
@@ -89,110 +146,150 @@ export function createRadar(kits: readonly string[]): Radar {
   const lane = el(
     'div',
     'wr-rlane',
-    ...ticks,
+    ...ticks.map((t) => t.root),
     youLabel,
     ...counts.map((c) => c.root),
     chips.ahead.root,
     chips.behind.root,
     // You are drawn after the rivals, and the ref after everyone.
-    ...dots.slice(1),
-    ...dots.slice(0, 1),
+    ...dots.slice(1).map((d) => d.root),
+    ...dots.slice(0, 1).map((d) => d.root),
     moto,
   );
   const root = el('div', 'wr-radar', el('div', 'wr-cell wr-cell-l', state, chase), lane);
 
-  // Per-element write-on-change setters.
   const setState = textSetter(state);
   const setHot = flagSetter(state, 'wr-hot');
   const setGold = flagSetter(state, 'wr-gold');
   const hideChase = hiddenSetter(chase);
   const setChase = keyedText(chase, (c: number) => Math.round((c - 1) * 100), chaseText);
-  const pins = dots.map(pinSetter);
-  const hides = dots.map(hiddenSetter);
-  const dotK = dots.map(() => '');
-  const dotRivet = dots.map((d) => flagSetter(d, 'wr-rivet'));
-  const dotWind = dots.map((d) => flagSetter(d, 'wr-windup'));
-  const countPins = counts.map((c) => pinSetter(c.root));
-  const countHides = counts.map((c) => hiddenSetter(c.root));
-  const countText = counts.map((c) =>
-    keyedText(
-      c.text,
-      (n: number) => n,
-      (n) => `×${n}`,
-    ),
-  );
-  const countK = counts.map(() => '');
+  const hideYou = hiddenSetter(youLabel);
   const pinMoto = pinSetter(moto);
   const setWatching = flagSetter(moto, 'wr-watching');
   const seen = new Uint8Array(dots.length);
 
+  // Sizes in percent of the lane. They change only when the lane is measured, which is a
+  // ResizeObserver callback, never `update`.
+  let sizes = {
+    pitch: 0,
+    chipW: 0,
+    motoW: 0,
+    tickW: 0,
+    youW: 0,
+    motoBelow: false,
+  };
+  const setSizes = (
+    lanePx: number,
+    px: Record<keyof typeof DEFAULT_SIZES, number>,
+    below: boolean,
+  ): void => {
+    const pct = (n: number): number => (n / lanePx) * 100;
+    sizes = {
+      pitch: pct(px.pitch),
+      chipW: pct(px.chip),
+      motoW: pct(px.moto),
+      tickW: pct(px.tick),
+      youW: pct(px.you),
+      motoBelow: below,
+    };
+  };
+  setSizes(DEFAULT_LANE_PX, DEFAULT_SIZES, false);
+
+  let observer: ResizeObserver | undefined;
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      if (!(width > 0)) return;
+      const css = getComputedStyle(root);
+      const num = (name: string, fallback: number): number => {
+        const v = parseFloat(css.getPropertyValue(name));
+        return v > 0 ? v : fallback;
+      };
+      setSizes(
+        width,
+        {
+          pitch: num('--wr-pitch', DEFAULT_SIZES.pitch),
+          chip: num('--wr-chip-w', DEFAULT_SIZES.chip),
+          moto: num('--wr-moto-w', DEFAULT_SIZES.moto),
+          tick: DEFAULT_SIZES.tick,
+          you: DEFAULT_SIZES.you,
+        },
+        css.getPropertyValue('--wr-moto-below').trim() === '1',
+      );
+    });
+    observer.observe(lane);
+  }
+
   let held = NOTHING;
   let shownKey: string | null = null;
 
-  const setK = (node: HTMLElement, cache: string[], i: number, k: number): void => {
-    const next = String(k);
-    if (cache[i] === next) return;
-    cache[i] = next;
-    node.style.setProperty('--k', next);
-  };
-
   return {
     root,
-    update(situation, nowMs) {
+    update(situation, riders, nowMs) {
       held = holdKey(held, stateKey(situation), nowMs);
-      if (held.shown !== shownKey && held.shown !== null) {
+      if (held.shown !== null && held.shown !== shownKey) {
         shownKey = held.shown;
         const view = stateView(held.shown);
         setState(view.text);
         setHot(view.tone === 'hot');
         setGold(view.tone === 'gold');
       }
-      const back = shownKey === 'back';
       setChase(situation.chase);
-      hideChase(!back || !(situation.chase > 1));
+      hideChase(shownKey !== 'back' || !(situation.chase > 1));
 
-      const layout = layoutRadar(situation.groups);
+      const layout = layoutRadar(situation.groups, {
+        ...sizes,
+        motoGap: situation.moto.gap,
+        riders,
+        chips: {
+          ahead: situation.ahead !== null,
+          behind: situation.behind !== null,
+        },
+      });
+
       seen.fill(0);
       for (const d of layout.dots) {
-        const pin = pins[d.kit];
-        const hide = hides[d.kit];
-        if (!pin || !hide) continue;
+        const dot = dots[d.kit];
+        if (!dot) continue;
         seen[d.kit] = 1;
-        hide(false);
-        pin(d.x, 0);
-        setK(dots[d.kit] as HTMLElement, dotK, d.kit, d.k);
-        (dotRivet[d.kit] as (on: boolean) => void)(d.rivet);
-        (dotWind[d.kit] as (on: boolean) => void)(d.windUp);
+        dot.hide(false);
+        dot.pin(d.x, 0);
+        dot.k(d.k);
+        dot.rivet(d.rivet);
+        dot.windUp(d.windUp);
       }
-      hides.forEach((hide, kit) => {
-        if (!seen[kit]) hide(true);
+      dots.forEach((dot, kit) => {
+        if (!seen[kit]) dot.hide(true);
       });
 
-      layout.groups.forEach((g, i) => {
-        const show = !g.own && g.size >= 2 && i < counts.length;
-        (countHides[i] as (h: boolean) => void)(!show);
-        if (!show) return;
-        (countPins[i] as (x: number, y: number) => void)(g.x, 0);
-        setK(counts[i]!.root, countK, i, g.k);
-        (countText[i] as (n: number) => void)(g.size);
+      counts.forEach((count, i) => {
+        const g = layout.groups[i];
+        const show = g !== undefined && !g.own && g.size >= 2;
+        count.hide(!show);
+        if (!g || !show) return;
+        count.pin(g.x, 0);
+        count.k(g.k);
+        count.size(g.size);
       });
-      // Groups beyond what was placed this frame stay hidden.
-      for (let i = layout.groups.length; i < counts.length; i++)
-        (countHides[i] as (h: boolean) => void)(true);
 
-      chips.ahead.set(situation.ahead, layout.aheadMid);
-      chips.behind.set(situation.behind, layout.behindMid);
+      chips.ahead.set(situation.ahead, layout.chipAhead, nowMs);
+      chips.behind.set(situation.behind, layout.chipBehind, nowMs);
 
-      pinMoto(gapToX(situation.moto.gap), 0);
+      pinMoto(layout.motoX, 0);
       setWatching(situation.moto.watching);
+      ticks.forEach((tick, i) => tick.hide(layout.tickHidden[i] === true));
+      hideYou(layout.youHidden);
     },
     reset() {
       held = NOTHING;
       shownKey = null;
       setWatching(false);
-      chips.ahead.set(null, null);
-      chips.behind.set(null, null);
-      dotWind.forEach((set) => set(false));
+      chips.ahead.clear();
+      chips.behind.clear();
+      for (const dot of dots) dot.windUp(false);
+    },
+    dispose() {
+      observer?.disconnect();
     },
   };
 }

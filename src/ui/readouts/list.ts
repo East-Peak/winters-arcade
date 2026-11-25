@@ -48,7 +48,6 @@ function createRow(colour: string) {
     effort: attrSetter(root, 'data-effort'),
     windUp: flagSetter(root, 'wr-windup'),
     me: flagSetter(root, 'wr-me'),
-    near: flagSetter(root, 'wr-near'),
     hidden: hiddenSetter(root),
   };
 }
@@ -61,10 +60,6 @@ export function createList(kits: readonly string[]): RiderList {
   return {
     root,
     update(readout) {
-      // The short list (touch landscape) keeps the rider ahead, the player and the rider behind.
-      let mine = -1;
-      for (const rider of readout.riders) if (rider.isPlayer) mine = rider.place;
-
       seen.fill(0);
       for (const rider of readout.riders) {
         const row = rows[rider.kit];
@@ -78,7 +73,6 @@ export function createList(kits: readonly string[]): RiderList {
         row.effort(effortKey(rider.effort, rider.windUp));
         row.windUp(rider.windUp);
         row.me(rider.isPlayer);
-        row.near(mine > 0 && Math.abs(rider.place - mine) <= 1);
       }
       rows.forEach((row, kit) => {
         if (!seen[kit]) row.hidden(true);

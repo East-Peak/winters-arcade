@@ -9,6 +9,8 @@ import {
   roadYs,
   scaleRoad,
   shouldRedraw,
+  sliceBand,
+  sliceLive,
   sliceRect,
   yAtAhead,
 } from './terrain';
@@ -107,5 +109,44 @@ describe('progressFraction', () => {
     expect(progressFraction(-5, 2000)).toBe(0);
     expect(progressFraction(NaN, 2000)).toBe(0);
     expect(progressFraction(5, 0)).toBe(0);
+  });
+});
+
+describe('sliceLive', () => {
+  it('is false for a slice that starts at or past the end of the course', () => {
+    expect(sliceLive(0, 0, 2000)).toBe(true);
+    expect(sliceLive(1900, 9, 2000)).toBe(true); // starts at 1990 m
+    expect(sliceLive(1900, 10, 2000)).toBe(false); // starts at exactly 2000 m
+    expect(sliceLive(1990, 5, 2000)).toBe(false);
+    expect(sliceLive(1999, 0, 2000)).toBe(true);
+  });
+});
+
+describe('sliceBand', () => {
+  const pts = (rises: number[]): RoadAhead['points'] =>
+    rises.map((rise, i) => ({ ahead: i * 10, rise, band: 'flat' as const }));
+  it('bands a slice by the gradient across it, not the gradient at its start', () => {
+    // flat at the start of the slice, then a 9% ramp: the point band says flat, the slice is steep
+    const points: RoadAhead['points'] = [
+      { ahead: 0, rise: 0, band: 'flat' },
+      { ahead: 10, rise: 0.9, band: 'steep' },
+    ];
+    expect(sliceBand(points, 0)).toBe('steep');
+    expect(sliceBand(pts([0, -0.5]), 0)).toBe('down');
+    expect(sliceBand(pts([0, 0.05]), 0)).toBe('flat');
+    expect(sliceBand(pts([0, 0.3]), 0)).toBe('rolling');
+    expect(sliceBand(pts([0, 0.6]), 0)).toBe('climb');
+  });
+  it('falls back to the point band for a degenerate slice', () => {
+    expect(
+      sliceBand(
+        [
+          { ahead: 5, rise: 1, band: 'climb' },
+          { ahead: 5, rise: 2, band: 'steep' },
+        ],
+        0,
+      ),
+    ).toBe('climb');
+    expect(sliceBand([{ ahead: 0, rise: 0, band: 'down' }], 0)).toBe('down');
   });
 });

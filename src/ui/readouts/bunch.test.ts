@@ -3,11 +3,12 @@ import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../g
 import {
   chaseText,
   chipView,
+  CLEAR,
+  placeChip,
   EDGE,
   gapOffset,
   gapToX,
   layoutRadar,
-  PITCH_PCT,
   stateKey,
   stateView,
   YOU_AT,
@@ -58,86 +59,287 @@ describe('gapToX', () => {
   });
 });
 
-describe('layoutRadar', () => {
+const px = (pitchPx: number, lanePx: number) => ({
+  pitch: (pitchPx / lanePx) * 100,
+  chipW: (56 / lanePx) * 100,
+  motoW: (44 / lanePx) * 100,
+  tickW: (14 / lanePx) * 100,
+  youW: (28 / lanePx) * 100,
+});
+const DESK = px(12, 1012);
+const LAND = px(8, 188);
+const dotXs = (l: ReturnType<typeof layoutRadar>, pitch: number): number[] =>
+  l.dots.map((d) => d.x + d.k * pitch);
+const xOf = (l: ReturnType<typeof layoutRadar>, kit: number, pitch: number): number => {
+  const d = l.dots.find((x) => x.kit === kit)!;
+  return d.x + d.k * pitch;
+};
+
+describe('layoutRadar: true positions', () => {
   it('anchors your group on the fixed YOU dot, riders ahead of you to the right', () => {
-    const l = layoutRadar([group([3, 0, 4], 0)]);
+    const l = layoutRadar([group([3, 0, 4], 0)], DESK);
     const byKit = new Map(l.dots.map((d) => [d.kit, d]));
     expect(byKit.get(0)).toMatchObject({ x: YOU_AT, k: 0, isPlayer: true });
     expect(byKit.get(3)).toMatchObject({ x: YOU_AT, k: 1 });
     expect(byKit.get(4)).toMatchObject({ x: YOU_AT, k: -1 });
   });
 
-  it('lays a group ahead out front-to-right from its nearest (rear) rider', () => {
-    const l = layoutRadar([group([1, 2, 5], 4), group([0], 0)]);
-    const d = new Map(l.dots.map((x) => [x.kit, x]));
-    expect(d.get(5)).toMatchObject({ x: gapToX(4), k: 0 });
-    expect(d.get(2)!.k).toBe(1);
-    expect(d.get(1)!.k).toBe(2);
-    expect(l.groups[0]).toMatchObject({ size: 3, own: false, k: 1 });
+  it('draws a group 7.6 s up the road at its true place on a wide lane', () => {
+    const l = layoutRadar([group([1], 7.6), group([0], 0)], DESK);
+    expect(xOf(l, 1, DESK.pitch)).toBeCloseTo(gapToX(7.6), 0);
+    expect(Math.abs(xOf(l, 1, DESK.pitch) - gapToX(7.6))).toBeLessThan(1);
   });
 
-  it('lays a group behind out from its front rider, backwards', () => {
-    const l = layoutRadar([group([0], 0), group([3, 4], -3)]);
-    const d = new Map(l.dots.map((x) => [x.kit, x]));
-    expect(d.get(3)!.x).toBeCloseTo(gapToX(-3), 6);
-    expect(d.get(3)!.k + 0).toBe(0);
-    expect(d.get(4)!.k).toBe(-1);
-    expect(l.groups[1]).toMatchObject({ size: 2, own: false, k: -0.5 });
-  });
-
-  it('keeps every dot at least one pitch from every other, even when groups crowd', () => {
-    const cases = [
-      [group([1, 2], 3), group([3], 3.4), group([0, 4], 0), group([5], -1.2)],
-      [
-        group([1], 9),
-        group([2], 9.5),
-        group([3], 10),
-        group([0], 0),
-        group([4], -9),
-        group([5], -9.2),
-      ],
-      [group([1, 2, 3, 4, 5], 6), group([0], 0)],
-    ];
-    for (const groups of cases) {
-      const xs = layoutRadar(groups).dots.map((d) => d.x + d.k * PITCH_PCT);
-      xs.sort((a, b) => a - b);
-      for (let i = 1; i < xs.length; i++)
-        expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(PITCH_PCT - 1e-9);
+  it('moves a closing group monotonically toward you at every step, 7.6 s to 2.8 s', () => {
+    let last = Infinity;
+    for (let gap = 7.6; gap >= 2.8 - 1e-9; gap -= 0.2) {
+      const l = layoutRadar([group([1, 2, 3, 4], gap), group([0, 5], 0)], DESK);
+      const x = xOf(l, 4, DESK.pitch); // the rear (nearest) rider of the group ahead
+      expect(x).toBeLessThan(last);
+      last = x;
     }
   });
 
-  it('keeps the running order: groups further up the road sit further right', () => {
-    const l = layoutRadar([group([1], 9), group([2], 9.1), group([0], 0)]);
-    const d = new Map(l.dots.map((x) => [x.kit, x.x]));
-    expect(d.get(1)!).toBeGreaterThan(d.get(2)!);
-    expect(d.get(2)!).toBeGreaterThan(YOU_AT);
+  it('lays a group ahead out from its rear rider forward, and one behind from its front rider back', () => {
+    const l = layoutRadar([group([1, 2, 5], 4), group([0], 0), group([3, 4], -3)], DESK);
+    const d = new Map(l.dots.map((x) => [x.kit, x]));
+    expect(d.get(5)).toMatchObject({ k: 0 });
+    expect(d.get(2)!.k).toBe(1);
+    expect(d.get(1)!.k).toBe(2);
+    expect(d.get(3)!.x).toBeCloseTo(gapToX(-3), 6);
+    expect(d.get(3)!.k + 0).toBe(0);
+    expect(d.get(4)!.k).toBe(-1);
+    expect(l.groups[0]).toMatchObject({ size: 3, own: false, k: 1 });
+    expect(l.groups[2]).toMatchObject({ size: 2, own: false, k: -0.5 });
   });
 
-  it('puts the gap-chip midpoints between your group and its neighbours, or null', () => {
-    const l = layoutRadar([group([1], 4), group([0], 0), group([2], -3)]);
-    expect(l.aheadMid).toBeCloseTo((YOU_AT + gapToX(4)) / 2, 6);
-    expect(l.behindMid).toBeCloseTo((YOU_AT + gapToX(-3)) / 2, 6);
-    const solo = layoutRadar([group([0, 1], 0)]);
-    expect(solo.aheadMid).toBeNull();
-    expect(solo.behindMid).toBeNull();
+  it('draws a group 3 s behind an away player at its true place', () => {
+    const l = layoutRadar([group([0], 0), group([1, 2], -3)], DESK);
+    expect(Math.abs(l.dots.find((d) => d.kit === 1)!.x - gapToX(-3))).toBeLessThan(1);
   });
 
-  it('carries effort flags onto the dots', () => {
+  it('pins a group far beyond the edge at the edge, right of the 5 s tick', () => {
+    const l = layoutRadar([group([1], 60), group([0], 0)], DESK);
+    const x = xOf(l, 1, DESK.pitch);
+    expect(x).toBeGreaterThan(gapToX(5));
+    expect(x).toBeLessThanOrEqual(100 - EDGE + 1e-9);
+    expect(x).toBeGreaterThan(100 - EDGE - 1);
+  });
+
+  it('carries effort flags onto the dots, and survives having no player group', () => {
     const g: RaceGroup = {
       riders: [rider(1, { effort: 'rivet' }), rider(0), rider(2, { windUp: true })],
       size: 3,
       hasPlayer: true,
       gap: 0,
     };
-    const d = new Map(layoutRadar([g]).dots.map((x) => [x.kit, x]));
+    const d = new Map(layoutRadar([g], DESK).dots.map((x) => [x.kit, x]));
     expect(d.get(1)!.rivet).toBe(true);
-    expect(d.get(1)!.windUp).toBe(false);
     expect(d.get(2)!.windUp).toBe(true);
     expect(d.get(0)!.rivet).toBe(false);
+    expect(layoutRadar([group([1], 3)], DESK).dots).toEqual([]);
   });
 
-  it('survives having no player group', () => {
-    expect(layoutRadar([group([1], 3)]).dots).toEqual([]);
+  it('never merges or moves clusters because of a non-finite gap', () => {
+    const l = layoutRadar([group([1], 6), group([2], NaN), group([0], 0), group([3], -3)], LAND);
+    for (const d of l.dots) expect(Number.isFinite(d.x)).toBe(true);
+    const x1 = xOf(l, 1, LAND.pitch);
+    const x2 = xOf(l, 2, LAND.pitch);
+    expect(x1).toBeGreaterThan(x2);
+    expect(x2).toBeGreaterThan(YOU_AT);
+  });
+});
+
+describe('layoutRadar: nudging apart only when clusters would collide', () => {
+  it('draws two groups 0.3 s apart as two clusters with 1.5 pitches between them on a 188 px lane', () => {
+    const l = layoutRadar([group([1, 2], 5.3), group([3, 4], 5), group([0], 0)], LAND);
+    const near = Math.max(xOf(l, 3, LAND.pitch), xOf(l, 4, LAND.pitch));
+    const far = Math.min(xOf(l, 1, LAND.pitch), xOf(l, 2, LAND.pitch));
+    expect(far - near).toBeGreaterThanOrEqual(CLEAR * LAND.pitch - 1e-9);
+  });
+
+  it('nudges the farther group outward, never the nearer one toward you', () => {
+    const l = layoutRadar([group([1], 5.3), group([3], 5), group([0], 0)], LAND);
+    expect(xOf(l, 3, LAND.pitch)).toBeCloseTo(gapToX(5), 6);
+    expect(xOf(l, 1, LAND.pitch)).toBeGreaterThan(gapToX(5.3));
+  });
+
+  it('keeps groups at their true place when they are clear of each other', () => {
+    const l = layoutRadar([group([1], 9), group([2], 4), group([0], 0), group([3], -5)], DESK);
+    expect(xOf(l, 2, DESK.pitch)).toBeCloseTo(gapToX(4), 6);
+    expect(xOf(l, 1, DESK.pitch)).toBeCloseTo(gapToX(9), 6);
+    expect(xOf(l, 3, DESK.pitch)).toBeCloseTo(gapToX(-5), 6);
+  });
+
+  it('never overlaps dots of different groups across a sweep of gaps', () => {
+    for (const lane of [DESK, LAND]) {
+      for (let a = 1.2; a < 14; a += 0.7) {
+        for (let b = 0.2; b < 3; b += 0.4) {
+          const groups = [
+            group([1, 2], a + b + 1),
+            group([3], a),
+            group([0], 0),
+            group([4], -a),
+            group([5], -a - b),
+          ];
+          const l = layoutRadar(groups, lane);
+          const owner = new Map<number, number>();
+          groups.forEach((g, gi) => g.riders.forEach((r) => owner.set(r.kit, gi)));
+          for (const p of l.dots)
+            for (const q2 of l.dots) {
+              if (p.kit >= q2.kit || owner.get(p.kit) === owner.get(q2.kit)) continue;
+              const dist = Math.abs(p.x + p.k * lane.pitch - (q2.x + q2.k * lane.pitch));
+              expect(dist).toBeGreaterThanOrEqual(lane.pitch - 1e-9);
+            }
+        }
+      }
+    }
+  });
+
+  it('keeps the running order: groups further up the road sit further right', () => {
+    const l = layoutRadar([group([1], 9), group([2], 9.1), group([0], 0)], LAND);
+    expect(xOf(l, 1, LAND.pitch)).toBeGreaterThan(xOf(l, 2, LAND.pitch));
+    expect(xOf(l, 2, LAND.pitch)).toBeGreaterThan(YOU_AT);
+  });
+});
+
+describe('layoutRadar: the ref', () => {
+  const gaps = (kits: number[], gap: number): { kit: number; gap: number }[] =>
+    kits.map((kit) => ({ kit, gap }));
+
+  it('draws a ref 0.5 s ahead of a six-rider bunch right of its front dot', () => {
+    const bunch = group([1, 2, 3, 0, 4, 5], 0);
+    const riders = [
+      { kit: 1, gap: 0.4 },
+      { kit: 2, gap: 0.3 },
+      { kit: 3, gap: 0.1 },
+      { kit: 0, gap: 0 },
+      { kit: 4, gap: -0.2 },
+      { kit: 5, gap: -0.4 },
+    ];
+    const l = layoutRadar([bunch], { ...DESK, motoGap: 0.5, riders });
+    const front = Math.max(...dotXs(l, DESK.pitch));
+    expect(l.motoX).toBeGreaterThan(front);
+  });
+
+  it('draws a ref between two groups between their dots', () => {
+    const groups = [group([1], 4), group([0], 0)];
+    const l = layoutRadar(groups, {
+      ...DESK,
+      motoGap: 2,
+      riders: [...gaps([1], 4), ...gaps([0], 0)],
+    });
+    expect(l.motoX).toBeGreaterThan(YOU_AT);
+    expect(l.motoX).toBeLessThan(xOf(l, 1, DESK.pitch));
+  });
+
+  it('draws a ref behind everyone left of the last rider, and clamps to the lane', () => {
+    const groups = [group([0], 0), group([1], -3)];
+    const riders = [...gaps([0], 0), ...gaps([1], -3)];
+    const behind = layoutRadar(groups, { ...DESK, motoGap: -8, riders });
+    expect(behind.motoX).toBeLessThan(xOf(behind, 1, DESK.pitch));
+    expect(behind.motoX).toBeGreaterThanOrEqual(EDGE);
+    const far = layoutRadar(groups, { ...DESK, motoGap: 1e6, riders });
+    expect(far.motoX).toBeLessThanOrEqual(100 - EDGE);
+  });
+
+  it('keeps the ref on the right side of every dot across a sweep', () => {
+    const riders = [
+      { kit: 1, gap: 6 },
+      { kit: 2, gap: 5.6 },
+      { kit: 0, gap: 0 },
+      { kit: 3, gap: -0.5 },
+      { kit: 4, gap: -4 },
+    ];
+    const groups = [group([1, 2], 5.6), group([3, 0], 0), group([4], -4)];
+    // `group([3, 0])` puts 3 ahead of you in the bunch, as its gap says.
+    riders[3] = { kit: 3, gap: 0.5 };
+    for (let m = -8; m <= 9; m += 0.25) {
+      const l = layoutRadar(groups, { ...LAND, motoGap: m, riders });
+      for (const r of riders) {
+        const x = xOf(l, r.kit, LAND.pitch);
+        if (m > r.gap + 1e-9) expect(l.motoX).toBeGreaterThanOrEqual(x - 1e-9);
+        if (m < r.gap - 1e-9) expect(l.motoX).toBeLessThanOrEqual(x + 1e-9);
+      }
+    }
+  });
+});
+
+describe('layoutRadar: gap chips and tick labels', () => {
+  it('puts a chip at the middle of the empty stretch', () => {
+    const l = layoutRadar([group([1], 6), group([0], 0), group([2], -5)], {
+      ...DESK,
+      chips: { ahead: true, behind: true },
+    });
+    expect(l.chipAhead!.above).toBe(false);
+    expect(l.chipAhead!.x).toBeGreaterThan(YOU_AT);
+    expect(l.chipAhead!.x).toBeLessThan(xOf(l, 1, DESK.pitch));
+    expect(l.chipBehind!.x).toBeLessThan(YOU_AT);
+    expect(l.chipBehind!.x).toBeGreaterThan(xOf(l, 2, DESK.pitch));
+  });
+
+  it('has no chip when it is not asked for, or there is no group', () => {
+    const l = layoutRadar([group([1], 6), group([0], 0)], {
+      ...DESK,
+      chips: { ahead: false, behind: true },
+    });
+    expect(l.chipAhead).toBeNull();
+    expect(l.chipBehind).toBeNull();
+    expect(
+      layoutRadar([group([0, 1], 0)], { ...DESK, chips: { ahead: true, behind: true } }).chipAhead,
+    ).toBeNull();
+  });
+
+  it('anchors the chip above the far group when the stretch is narrower than the chip', () => {
+    const l = layoutRadar([group([1, 2, 3], 1.2), group([0], 0)], {
+      ...LAND,
+      chips: { ahead: true, behind: false },
+    });
+    const centre = Math.min(...[1, 2, 3].map((k) => xOf(l, k, LAND.pitch))) + LAND.pitch;
+    expect(l.chipAhead!.above).toBe(true);
+    expect(l.chipAhead!.x).toBeCloseTo(centre, 6);
+  });
+
+  it('hides a tick label that a chip or the ref would sit on', () => {
+    const base = layoutRadar([group([0], 0)], { ...DESK });
+    expect(base.tickHidden).toEqual([false, false, false, false]);
+    const withRef = layoutRadar([group([0], 0)], {
+      ...DESK,
+      motoGap: 1,
+      riders: [{ kit: 0, gap: 0 }],
+    });
+    expect(withRef.tickHidden[2]).toBe(true); // the +1 s tick
+    expect(withRef.tickHidden[0]).toBe(false);
+  });
+
+  it('hides YOU when the ref is drawn right on it below the dots', () => {
+    const l = layoutRadar([group([0], 0)], {
+      ...DESK,
+      motoGap: 0,
+      riders: [{ kit: 0, gap: 0 }],
+      motoBelow: true,
+    });
+    expect(l.youHidden).toBe(true);
+    expect(
+      layoutRadar([group([0], 0)], { ...DESK, motoGap: 0, riders: [{ kit: 0, gap: 0 }] }).youHidden,
+    ).toBe(false);
+  });
+});
+
+describe('placeChip', () => {
+  it('takes the middle of a stretch that fits the chip', () => {
+    expect(placeChip(10, 40, 10, [], 99)).toEqual({ x: 25, above: false });
+  });
+  it('slides along the stretch past an obstacle in the middle', () => {
+    const spot = placeChip(10, 60, 10, [[20, 30]], 99);
+    expect(spot.above).toBe(false);
+    expect(spot.x - 5).toBeGreaterThanOrEqual(10);
+    expect(spot.x + 5).toBeLessThanOrEqual(60);
+    expect(spot.x + 5 <= 20 || spot.x - 5 >= 30).toBe(true);
+  });
+  it('falls back above the far group when nothing fits', () => {
+    expect(placeChip(10, 14, 10, [], 77)).toEqual({ x: 77, above: true });
+    expect(placeChip(10, 40, 10, [[0, 100]], 77)).toEqual({ x: 77, above: true });
   });
 });
 
@@ -148,32 +350,32 @@ const neighbour = (seconds: number, trend: NeighbourGap['trend']): NeighbourGap 
 });
 
 describe('chipView', () => {
-  it('is null without a neighbour', () => {
-    expect(chipView(null, 'ahead')).toBeNull();
-    expect(chipView(null, 'behind')).toBeNull();
+  it('is null without a neighbour or with a non-finite gap', () => {
+    expect(chipView(null)).toBeNull();
+    expect(chipView(neighbour(NaN, 'steady'))).toBeNull();
+    expect(chipView(neighbour(Infinity, 'steady'))).toBeNull();
   });
-  it('shows seconds to one decimal with a direction arrow and a trend tone', () => {
-    expect(chipView(neighbour(2.1, 'closing'), 'ahead')).toEqual({
+  it('closing is filled with ▶◀, opening is outlined with ◀▶, steady is plain with =', () => {
+    expect(chipView(neighbour(2.1, 'closing'))).toEqual({
       text: '2.1 s',
-      arrow: '◀',
+      arrow: '\u25b6\u25c0',
       trend: 'closing',
     });
-    expect(chipView(neighbour(2.1, 'opening'), 'ahead')).toEqual({
+    expect(chipView(neighbour(2.1, 'opening'))).toEqual({
       text: '2.1 s',
-      arrow: '▶',
+      arrow: '\u25c0\u25b6',
       trend: 'opening',
     });
-    expect(chipView(neighbour(2.1, 'steady'), 'ahead')!.arrow).toBe('=');
+    expect(chipView(neighbour(2.1, 'steady'))).toEqual({
+      text: '2.1 s',
+      arrow: '=',
+      trend: 'steady',
+    });
   });
-  it('points the arrow toward you when the group behind closes', () => {
-    expect(chipView(neighbour(4, 'closing'), 'behind')!.arrow).toBe('▶');
-    expect(chipView(neighbour(4, 'opening'), 'behind')!.arrow).toBe('◀');
-  });
-  it('never shows NaN or a negative zero', () => {
-    expect(chipView(neighbour(NaN, 'steady'), 'ahead')!.text).toBe('— s');
-    expect(chipView(neighbour(-0, 'steady'), 'ahead')!.text).toBe('0.0 s');
-    expect(chipView(neighbour(-0.04, 'steady'), 'ahead')!.text).toBe('0.0 s');
-    expect(chipView(neighbour(0.05, 'steady'), 'ahead')!.text).toBe('0.1 s');
+  it('never shows a negative zero', () => {
+    expect(chipView(neighbour(-0, 'steady'))!.text).toBe('0.0 s');
+    expect(chipView(neighbour(-0.04, 'steady'))!.text).toBe('0.0 s');
+    expect(chipView(neighbour(0.05, 'steady'))!.text).toBe('0.1 s');
   });
 });
 
@@ -189,7 +391,9 @@ const sit = (over: Partial<Situation>): Situation => ({
 });
 
 describe('stateKey / stateView', () => {
-  it('names the bunch with its size, or SOLO for one rider', () => {
+  it('names the bunch with its size (two is a bunch, not SOLO), or SOLO for one rider', () => {
+    expect(stateKey(sit({ groups: [group([0, 1], 0)] }))).toBe('bunch:2');
+    expect(stateView('bunch:2').text).toBe('IN THE BUNCH \u00d72');
     expect(stateKey(sit({}))).toBe('bunch:3');
     expect(stateView('bunch:3')).toEqual({ text: 'IN THE BUNCH ×3', tone: '' });
     expect(stateKey(sit({ groups: [group([0], 0)] }))).toBe('solo');

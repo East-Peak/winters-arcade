@@ -14,6 +14,10 @@
   --wr-good: #6fe06f;
   --wr-lane: #26232d;
   --wr-pitch: 12px;
+  /* Sizes the radar reads once (ResizeObserver) to keep clusters from colliding. */
+  --wr-chip-w: 58px;
+  --wr-moto-w: 46px;
+  --wr-moto-below: 0;
   /* Bar geometry. Desktop: from the left gutter to just left of the rider list. */
   --wr-radar-top: calc(var(--wr-safe-t) + 74px);
   --wr-radar-h: 56px;
@@ -125,8 +129,8 @@
 .wr-tick-line {
   position: absolute;
   left: 0;
-  top: 32%;
-  height: 28%;
+  top: 28%;
+  height: 40%;
   width: 1px;
   background: var(--paper);
   opacity: 0.45;
@@ -134,11 +138,11 @@
 .wr-tick-label {
   position: absolute;
   left: 0;
-  bottom: 1px;
+  top: 1px;
   transform: translateX(-50%);
   font-size: 11px;
   line-height: 1;
-  opacity: 0.6;
+  opacity: 0.45;
 }
 .wr-youlabel {
   position: absolute;
@@ -202,12 +206,7 @@
 }
 /* The attack tell: a rider winding up blinks at 2.5 Hz. */
 .wr-windup .wr-rdot-body {
-  animation: wr-dot-flash 0.4s steps(1, end) infinite;
-}
-@keyframes wr-dot-flash {
-  50% {
-    opacity: 0.15;
-  }
+  animation: wr-flash 0.4s steps(1, end) infinite;
 }
 
 .wr-chip {
@@ -223,20 +222,26 @@
   gap: 3px;
   padding: 1px 4px;
   background: var(--ink);
-  border: 2px solid var(--paper);
+  border: 2px solid transparent;
   color: var(--paper);
   font-size: 12px;
   line-height: 1.1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.wr-chip.wr-above .wr-chip-box {
+  top: 12px;
+}
 .wr-chip-arrow {
   font-style: normal;
   font-size: 11px;
 }
+/* The trend does not rely on colour or side: closing is FILLED with ▶◀, opening is OUTLINED
+   with ◀▶, steady is plain with =. */
 .wr-chip[data-trend='closing'] .wr-chip-box {
+  background: var(--wr-good);
   border-color: var(--wr-good);
-  color: var(--wr-good);
+  color: var(--ink);
 }
 .wr-chip[data-trend='opening'] .wr-chip-box {
   border-color: var(--hot);
@@ -288,7 +293,7 @@
 }
 @keyframes wr-flash {
   50% {
-    opacity: 0;
+    opacity: 0.1;
   }
 }
 
@@ -551,11 +556,6 @@
     border-color: var(--ink);
   }
 }
-@keyframes wr-flash {
-  50% {
-    opacity: 0;
-  }
-}
 
 /* ---------- Climb card ---------- */
 .wr-card {
@@ -602,6 +602,9 @@
   --wr-pitch: 10px;
   --wr-cell-l: 84px;
   --wr-cell-r: 84px;
+  --wr-chip-w: 46px;
+  --wr-moto-w: 18px;
+  --wr-moto-below: 1;
   --wr-radar-h: 46px;
   --wr-road-h: 42px;
   --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
@@ -643,12 +646,21 @@
   display: none;
 }
 .touch .wr-chip-box {
-  /* Text-only and up in the top row, so a chip never sits on the dots in a short lane. */
-  top: 8px;
+  /* Rows on touch, top to bottom: chips; dots; counts and YOU, with the ref below the dots. */
+  top: 9px;
   font-size: 11px;
-  padding: 0 2px;
-  border: 0;
-  background: var(--wr-lane);
+  padding: 0 3px;
+  border-width: 1.5px;
+}
+.touch .wr-chip.wr-above .wr-chip-box {
+  top: 9px;
+}
+.touch .wr-moto-box {
+  top: auto;
+  bottom: 2px;
+}
+.touch .wr-cap {
+  top: -6px;
 }
 .touch .wr-mark {
   height: 40%;

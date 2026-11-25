@@ -1,5 +1,5 @@
 /** Road-ahead maths: the next stretch of road as a banded area chart, and the course progress line. */
-import type { GradeBand, RoadAhead } from '../../game/situation';
+import { gradeBand, type GradeBand, type RoadAhead } from '../../game/situation';
 
 /** How far ahead the chart looks, metres, and how many band slices it is cut into. */
 export const ROAD_SPAN = 400;
@@ -75,4 +75,18 @@ export function shouldRedraw(lastS: number | null, s: number): boolean {
 export function progressFraction(s: number, length: number): number {
   if (!Number.isFinite(s) || !(length > 0)) return 0;
   return Math.min(1, Math.max(0, s / length));
+}
+
+/** A slice that starts at or beyond the end of the course has no road under it. */
+export function sliceLive(s: number, i: number, length: number): boolean {
+  return s + (i * ROAD_SPAN) / SLICES < length;
+}
+
+/** The band of a slice, from the gradient across it (its midpoint), not the one at its start. */
+export function sliceBand(points: RoadAhead['points'], i: number): GradeBand {
+  const a = points[i];
+  const b = points[i + 1];
+  if (!a) return 'flat';
+  if (!b || b.ahead <= a.ahead) return a.band;
+  return gradeBand((b.rise - a.rise) / (b.ahead - a.ahead));
 }
