@@ -17,6 +17,10 @@ const LIMITER_DB = -1;
 /** Music sits about 4 dB under a one-shot while it rings. */
 const DUCK_GAIN = 10 ** (-4 / 20);
 const DUCK_RECOVER = 0.25;
+/** Gain changes ramp over this long: still reads as a hard cut, without the click. */
+const RAMP = 0.004;
+/** One-shots start this long after the call (their own start, not Tone's 0.1 s lookAhead). */
+const SHOT_DELAY = 0.005;
 const BAR_STEPS = 16;
 
 interface FmPatch {
@@ -238,6 +242,13 @@ class ToneBackend implements Backend {
 
   // --- music ---------------------------------------------------------------
 
+  /** Click-free gain change from `now` (not Tone's lookAhead), keeping any ramp already in flight. */
+  private ramp(param: ToneModule.Param<'gain'>, value: number): void {
+    const at = this.t.immediate();
+    param.cancelAndHoldAtTime(at);
+    param.linearRampToValueAtTime(value, at + RAMP);
+  }
+
   private get transport() {
     return this.t.getTransport();
   }
@@ -248,7 +259,6 @@ class ToneBackend implements Backend {
 
   scheduleLoop(events: readonly ScoreEvent[]): void {
     this.stopLoop();
-    this.musicCut.gain.value = this.musicMuted ? 0 : 1;
     const st = this.sixteenth;
     const part = new this.t.Part<ScoreEvent>((time, e) => this.play(e, time));
     for (const e of events) part.add(`${e.time * st}i`, e);
@@ -262,6 +272,10 @@ class ToneBackend implements Backend {
     const bar = BAR_STEPS * st;
     this.transport.scheduleRepeat(() => this.drainBar(), `${bar}i`, `${bar - 1}i`);
     if (!this.paused) this.transport.start('+0.05');
+    // Open the music bus as the loop starts, so the old loop's release tails stay shut out.
+    const open = this.t.immediate() + 0.05;
+    this.musicCut.gain.cancelAndHoldAtTime(open);
+    this.musicCut.gain.linearRampToValueAtTime(this.musicMuted ? 0 : 1, open + RAMP);
   }
 
   stopLoop(): void {
@@ -270,7 +284,7 @@ class ToneBackend implements Backend {
     this.transport.stop();
     this.transport.cancel(0);
     this.barQueue.length = 0;
-    this.musicCut.gain.value = 0;
+    this.ramp(this.musicCut.gain, 0);
   }
 
   private drainBar(): void {
@@ -326,11 +340,11 @@ class ToneBackend implements Backend {
 
   muteMusic(muted: boolean): void {
     this.musicMuted = muted;
-    this.musicCut.gain.value = muted ? 0 : 1;
+    this.ramp(this.musicCut.gain, muted ? 0 : 1);
   }
 
   setMuted(muted: boolean): void {
-    this.muteGain.gain.value = muted ? 0 : 1;
+    this.ramp(this.muteGain.gain, muted ? 0 : 1);
   }
 
   nextBar(cb: () => void): void {
@@ -347,13 +361,13 @@ class ToneBackend implements Backend {
   // --- one-shots -----------------------------------------------------------
 
   trigger(shot: OneShot): void {
-    const t0 = this.t.now() + 0.01;
+    const t0 = this.t.immediate() + SHOT_DELAY;
     for (const note of shot.notes) this.voice(note, t0 + note.at);
     if (shot.duration > 0) {
       const end = t0 + shot.duration;
       const g = this.duck.gain;
-      g.cancelScheduledValues(t0);
-      g.setValueAtTime(DUCK_GAIN, t0);
+      g.cancelAndHoldAtTime(t0);
+      g.linearRampToValueAtTime(DUCK_GAIN, t0 + RAMP);
       g.setValueAtTime(DUCK_GAIN, end);
       g.linearRampToValueAtTime(1, end + DUCK_RECOVER);
     }
@@ -361,6 +375,7 @@ class ToneBackend implements Backend {
 
   private voice(note: OneShotNote, at: number): void {
     const v = this.pick(note.voice);
+    v.frequency.cancelScheduledValues(at); // a pooled voice may still be mid-glide
     v.triggerAttack(note.freq, at);
     if (note.glideTo !== undefined)
       v.frequency.exponentialRampToValueAtTime(note.glideTo, at + note.duration);
@@ -421,8 +436,24 @@ class ToneBackend implements Backend {
         /* already disposed */
       }
     }
-    this.ctx.close().catch(() => {});
+    // Disposing Tone's context closes the raw one too; nothing may be left running.
+    try {
+      if (this.t.getContext().rawContext === this.ctx) {
+        this.t.getContext().dispose();
+      }
+    } catch {
+      /* fall through to the raw close */
+    }
+    if (this.ctx.state !== 'closed') this.ctx.close().catch(() => {});
   }
+}
+
+let attempt = 0;
+let pending: AudioContext | null = null;
+
+/** Re-wake the context of an attempt still in flight; called on every tap. */
+export function nudgeContext(): void {
+  pending?.resume().catch(() => {});
 }
 
 /**
@@ -435,7 +466,16 @@ export async function loadToneBackend(): Promise<Backend> {
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) throw new Error('Web Audio is not available');
+  try {
+    // Respect the iOS ringer switch: a muted phone stays quiet.
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'ambient';
+  } catch {
+    /* not supported */
+  }
+  const mine = ++attempt;
   const ctx = new Ctor({ latencyHint: 'interactive' });
+  pending = ctx;
   ctx.resume().catch(() => {});
   const unlock = ctx.createBufferSource();
   unlock.buffer = ctx.createBuffer(1, 1, 22050);
@@ -444,11 +484,16 @@ export async function loadToneBackend(): Promise<Backend> {
 
   try {
     const Tone = await import('tone');
-    Tone.setContext(ctx);
+    if (mine !== attempt) throw new Error('superseded');
+    // `true` disposes the default context Tone made on import, which would otherwise run forever.
+    Tone.setContext(ctx, true);
     await Tone.start();
+    if (mine !== attempt) throw new Error('superseded');
     return new ToneBackend(Tone, ctx);
   } catch (err) {
     ctx.close().catch(() => {});
     throw err;
+  } finally {
+    if (pending === ctx) pending = null;
   }
 }

@@ -47,6 +47,10 @@ export interface Visibility {
 export interface EngineDeps {
   /** Called synchronously from `start()`, i.e. still inside the user gesture. */
   loadBackend: () => Promise<Backend>;
+  /** Re-wake the context while a load is pending or failed; called on every start(), in the gesture. */
+  nudge?: () => void;
+  /** Give up on a load that never settles (a stuck resume) after this long. Default 1500. */
+  startTimeoutMs?: number;
   /** Seconds. */
   now?: () => number;
   visibility?: Visibility;
@@ -133,6 +137,48 @@ export function createEngine(deps: EngineDeps): AudioEngine {
     if (!muted) b.trigger(oneShot(name, key));
   };
 
+  /** One bounded try at loading the backend; a stuck load resolves false and frees the next tap to retry. */
+  const attempt = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        starting = null;
+        resolve(ok);
+      };
+      const timer = setTimeout(() => finish(false), deps.startTimeoutMs ?? 1500);
+      const abandon = (late: Backend) => {
+        try {
+          late.dispose();
+        } catch {
+          /* already gone */
+        }
+      };
+      let loading: Promise<Backend>;
+      try {
+        // Runs synchronously here, still inside the tap that called start().
+        loading = deps.loadBackend();
+      } catch {
+        finish(false);
+        return;
+      }
+      loading.then(
+        (loaded) => {
+          if (settled || disposed || backend) return abandon(loaded);
+          backend = loaded;
+          guarded((b) => {
+            if (muted) b.setMuted(true);
+            if (deps.visibility?.hidden()) b.setPaused(true);
+          });
+          unsubscribe = deps.visibility?.subscribe(onVisibility) ?? null;
+          finish(true);
+        },
+        () => finish(false),
+      );
+    });
+
   const engine: AudioEngine = {
     get muted() {
       return muted;
@@ -140,32 +186,15 @@ export function createEngine(deps: EngineDeps): AudioEngine {
 
     start() {
       if (disposed) return Promise.resolve(false);
+      // Every tap re-wakes the context inside the gesture, whatever state the attempt is in.
+      try {
+        if (backend) backend.resume();
+        else deps.nudge?.();
+      } catch {
+        /* best effort */
+      }
       if (backend) return Promise.resolve(true);
-      starting ??= (async () => {
-        try {
-          // loadBackend runs synchronously here, still inside the tap that called start().
-          const loaded = await deps.loadBackend();
-          if (disposed) {
-            try {
-              loaded.dispose();
-            } catch {
-              /* already gone */
-            }
-            return false;
-          }
-          backend = loaded;
-          guarded((b) => {
-            if (muted) b.setMuted(true);
-            if (deps.visibility?.hidden()) b.setPaused(true);
-          });
-          unsubscribe = deps.visibility?.subscribe(onVisibility) ?? null;
-          return true;
-        } catch {
-          return false;
-        } finally {
-          starting = null;
-        }
-      })();
+      starting ??= attempt();
       return starting;
     },
 
@@ -252,6 +281,14 @@ export function createEngine(deps: EngineDeps): AudioEngine {
         }
         play(b, name);
         if (name === 'finish') haltMusic(b);
+        if (name === 'disqualified') {
+          // The slide plays over the music, then the music stops.
+          const gen = loopGen;
+          setTimeout(
+            () => guarded((live) => gen === loopGen && haltMusic(live)),
+            oneShot(name, key).duration * 1000,
+          );
+        }
       });
     },
 

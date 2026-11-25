@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, type Backend, type EngineDeps } from './engine';
 import { expandLoop } from './score';
 import { oneShot } from './oneshots';
@@ -24,7 +24,10 @@ function fakeBackend() {
       calls.push('scheduleLoop');
       b.loop = [...events];
     },
-    stopLoop: () => void calls.push('stopLoop'),
+    stopLoop() {
+      calls.push('stopLoop');
+      bars.length = 0;
+    },
     setBpm(v) {
       bpm = v;
       calls.push(`bpm:${v}`);
@@ -49,6 +52,8 @@ function fakeBackend() {
   return b;
 }
 
+afterEach(() => vi.useRealTimers());
+
 function setup(extra: Partial<EngineDeps> = {}) {
   const backend = fakeBackend();
   let t = 0;
@@ -60,6 +65,7 @@ function setup(extra: Partial<EngineDeps> = {}) {
       return backend;
     },
     now: () => t,
+    nudge: () => void backend.calls.push('nudge'),
     visibility: {
       hidden: () => vis.hidden,
       subscribe: (cb) => {
@@ -120,7 +126,7 @@ describe('start()', () => {
     expect(await engine.start()).toBe(false);
     engine.startMusic();
     engine.event('grab');
-    expect(backend.calls).toEqual([]);
+    expect(backend.calls.filter((c) => c !== 'nudge')).toEqual([]);
   });
 
   it('resolves false if the loader throws synchronously', async () => {
@@ -151,6 +157,105 @@ describe('start()', () => {
     engine.setMuted(true);
     await engine.start();
     expect(backend.calls).toContain('master:mute');
+  });
+});
+
+describe('start() robustness', () => {
+  const never = () => new Promise<never>(() => {});
+
+  it('gives up after the timeout, then a later tap retries', async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const engine = createEngine({
+      loadBackend: () => {
+        n++;
+        return never();
+      },
+      startTimeoutMs: 1500,
+    });
+    const first = engine.start();
+    await vi.advanceTimersByTimeAsync(1499);
+    let settled = false;
+    void first.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await first).toBe(false);
+    void engine.start();
+    expect(n).toBe(2);
+  });
+
+  it('shares one pending attempt but re-nudges the context on every tap', async () => {
+    vi.useFakeTimers();
+    const { engine, backend } = setup({ loadBackend: never });
+    void engine.start();
+    void engine.start();
+    expect(count(backend.calls, 'nudge')).toBe(2);
+  });
+
+  it('re-nudges after a failure and when already started', async () => {
+    const { engine, backend } = setup();
+    await engine.start();
+    backend.calls.length = 0;
+    expect(await engine.start()).toBe(true);
+    expect(backend.calls).toContain('resume');
+  });
+
+  it('disposes a backend that finally loads after the engine gave up', async () => {
+    vi.useFakeTimers();
+    const backend = fakeBackend();
+    let release: (b: Backend) => void = () => {};
+    const engine = createEngine({
+      loadBackend: () => new Promise<Backend>((r) => (release = r)),
+      startTimeoutMs: 1500,
+    });
+    const p = engine.start();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await p).toBe(false);
+    release(backend);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(backend.calls).toContain('dispose');
+    engine.startMusic();
+    expect(backend.calls).not.toContain('scheduleLoop');
+  });
+});
+
+describe('restart hygiene', () => {
+  it('a descent lift queued before a restart never fires into the new run', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.setSection('descent');
+    engine.stopMusic();
+    engine.startMusic();
+    backend.calls.length = 0;
+    backend.fireBar();
+    expect(backend.calls).not.toContain('transpose:2');
+  });
+
+  it('after a bust then finish, a new run unmutes before scheduling the loop', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('bust');
+    engine.event('finish');
+    backend.calls.length = 0;
+    engine.startMusic();
+    expect(backend.calls.indexOf('music:unmute')).toBeGreaterThanOrEqual(0);
+    expect(backend.calls.indexOf('music:unmute')).toBeLessThan(
+      backend.calls.indexOf('scheduleLoop'),
+    );
+  });
+
+  it('a resume queued before a restart cannot unmute a later bust', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('bust');
+    engine.event('released');
+    engine.stopMusic();
+    engine.startMusic();
+    engine.event('bust');
+    backend.calls.length = 0;
+    backend.fireBar();
+    expect(backend.calls).not.toContain('music:unmute');
   });
 });
 
@@ -332,25 +437,39 @@ describe('events', () => {
     expect(backend.calls.indexOf('trigger:finish')).toBeLessThan(backend.calls.indexOf('stopLoop'));
   });
 
+  it('disqualified stops the music once its slide has finished', async () => {
+    vi.useFakeTimers();
+    const { engine, backend } = await started();
+    engine.startMusic();
+    backend.calls.length = 0;
+    engine.event('disqualified');
+    expect(backend.calls).not.toContain('stopLoop');
+    await vi.advanceTimersByTimeAsync(oneShot('disqualified', 0).duration * 1000 + 10);
+    expect(backend.calls).toContain('stopLoop');
+  });
+
+  it('a restart during the disqualified slide keeps the new music', async () => {
+    vi.useFakeTimers();
+    const { engine, backend } = await started();
+    engine.startMusic();
+    engine.event('disqualified');
+    engine.startMusic();
+    backend.calls.length = 0;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(backend.calls).not.toContain('stopLoop');
+  });
+
   it('plays the other one-shots without touching the music', async () => {
     const { engine, backend } = await started();
     engine.startMusic();
     backend.calls.length = 0;
-    for (const n of [
-      'grab',
-      'attack',
-      'closeCall',
-      'disqualified',
-      'sittingIn',
-      'uiTap',
-    ] as const) {
+    for (const n of ['grab', 'attack', 'closeCall', 'sittingIn', 'uiTap'] as const) {
       engine.event(n);
     }
     expect(backend.shots.map((s) => s.name)).toEqual([
       'grab',
       'attack',
       'closeCall',
-      'disqualified',
       'sittingIn',
       'uiTap',
     ]);

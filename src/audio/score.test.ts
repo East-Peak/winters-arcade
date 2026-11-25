@@ -141,23 +141,38 @@ describe('expandLoop', () => {
     }
   });
 
-  it('puts kick on 1 and 3, snare on 2 and 4, hats on every sixteenth', () => {
-    const steps = (p: Part) =>
-      events
-        .filter((e) => e.part === p && e.time < BAR)
-        .map((e) => e.time)
-        .sort((a, b) => a - b);
-    expect(steps('kick')).toEqual([0, 8]);
-    expect(steps('snare')).toEqual([4, 12]);
-    expect(steps('hat')).toEqual(Array.from({ length: 16 }, (_, i) => i));
-    expect(events.filter((e) => e.part === 'hat')).toHaveLength(LOOP_STEPS);
+  it('sums to exactly 16 bars of real event time for the gapless parts', () => {
+    const total = (p: Part) =>
+      events.filter((e) => e.part === p).reduce((n, e) => n + e.duration, 0);
+    expect(total('bass')).toBe(LOOP_STEPS);
+    expect(total('hat')).toBe(LOOP_STEPS);
+    expect(total('arp')).toBe(LOOP_BARS * 4);
+    expect(total('arpDouble')).toBe(LOOP_BARS * 4);
+    expect(total('kick')).toBe(LOOP_BARS * 4);
+    expect(total('snare')).toBe(LOOP_BARS * 4);
+    const lead = events.filter((e) => e.part === 'lead');
+    for (let bar = 0; bar < LOOP_BARS; bar++) {
+      const sum = lead
+        .filter((e) => Math.floor(e.time / BAR) === bar)
+        .reduce((n, e) => n + e.duration, 0);
+      expect(sum).toBeLessThanOrEqual(BAR);
+      expect(sum).toBeGreaterThan(8);
+    }
   });
 
-  it('puts the arpeggio on the off-beats and its double between them', () => {
-    const arp = events.filter((e) => e.part === 'arp' && e.time < BAR).map((e) => e.time);
-    expect(arp).toEqual([2, 6, 10, 14]);
-    const dbl = events.filter((e) => e.part === 'arpDouble' && e.time < BAR).map((e) => e.time);
-    expect(dbl).toEqual([3, 7, 11, 15]);
+  it('keeps the rhythm section on the grid in every bar', () => {
+    const steps = (p: Part, bar: number) =>
+      events
+        .filter((e) => e.part === p && Math.floor(e.time / BAR) === bar)
+        .map((e) => e.time - bar * BAR)
+        .sort((a, b) => a - b);
+    for (let bar = 0; bar < LOOP_BARS; bar++) {
+      expect(steps('kick', bar)).toEqual([0, 8]);
+      expect(steps('snare', bar)).toEqual([4, 12]);
+      expect(steps('hat', bar)).toEqual(Array.from({ length: 16 }, (_, i) => i));
+      expect(steps('arp', bar)).toEqual([2, 6, 10, 14]);
+      expect(steps('arpDouble', bar)).toEqual([3, 7, 11, 15]);
+    }
   });
 
   it('repeats the 4-bar hook with exactly one variation', () => {

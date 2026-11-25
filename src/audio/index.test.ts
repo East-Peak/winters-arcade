@@ -21,7 +21,9 @@ describe('createAudioEngine', () => {
     );
     for (const f of files) {
       const src = readFileSync(`${__dirname}/${f}`, 'utf8');
-      expect(src, f).not.toMatch(/^import(?!\s+type)[^;]*from\s+'tone'/m);
+      expect(src, f).not.toMatch(
+        /^(?:import|export)(?!\s+type)[^;]*?from\s+['"]tone['"]|^import\s+['"]tone['"]/m,
+      );
     }
     expect(readFileSync(`${__dirname}/toneBackend.ts`, 'utf8')).toContain("import('tone')");
   });
