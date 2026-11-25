@@ -17,6 +17,7 @@
   /* Sizes the radar reads once (ResizeObserver) to keep clusters from colliding. */
   --wr-chip-w: 58px;
   --wr-moto-w: 46px;
+  --wr-moto-box: 16px;
   --wr-moto-below: 0;
   /* Bar geometry. Desktop: from the left gutter to just left of the rider list. */
   --wr-radar-top: calc(var(--wr-safe-t) + 74px);
@@ -276,6 +277,10 @@
   font-size: 11px;
   line-height: 1;
   letter-spacing: 0.08em;
+}
+.wr-moto.wr-flip .wr-moto-label {
+  left: auto;
+  right: calc(100% + 3px);
 }
 .wr-cap {
   position: absolute;
@@ -604,6 +609,7 @@
   --wr-cell-r: 84px;
   --wr-chip-w: 46px;
   --wr-moto-w: 18px;
+  --wr-moto-box: 13px;
   --wr-moto-below: 1;
   --wr-radar-h: 46px;
   --wr-road-h: 42px;
@@ -647,13 +653,16 @@
 }
 .touch .wr-chip-box {
   /* Rows on touch, top to bottom: chips; dots; counts and YOU, with the ref below the dots. */
-  top: 9px;
+  top: 8px;
   font-size: 11px;
   padding: 0 3px;
   border-width: 1.5px;
 }
 .touch .wr-chip.wr-above .wr-chip-box {
-  top: 9px;
+  top: 8px;
+}
+.touch .wr-rdot-body {
+  top: 56%;
 }
 .touch .wr-moto-box {
   top: auto;
