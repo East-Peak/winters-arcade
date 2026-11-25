@@ -40,22 +40,26 @@ export function powerMultiplier(e: Effort, t: EffortTuning = TUNING.effort): num
 /**
  * Advances effort by dt. On descents steeper than recoveryGrade legs recover at
  * recoveryRate and no drain applies (recovery is the net rate); otherwise legs
- * drain, reduced by draft in proportion to draftReduction / maxDraft (0.30).
+ * drain, reduced by draft in proportion to draftReduction / TUNING.draft.maxReduction
+ * (clamped to [0, 1], so drain never goes negative). Callers must use a fixed
+ * timestep; non-finite or non-positive dt is ignored.
  */
 export function tickEffort(
   e: Effort,
   dt: number,
   load: { readonly grade: number; readonly draftReduction: number },
   t: EffortTuning = TUNING.effort,
-  maxDraftReduction: number = TUNING.draft.maxReduction,
 ): Effort {
-  const attackTimeLeft = Math.max(0, e.attackTimeLeft - dt);
+  if (!Number.isFinite(dt) || dt <= 0) return e;
+  const left = e.attackTimeLeft - dt;
+  const attackTimeLeft = left <= 1e-9 ? 0 : left; // snap float residue
   let rate: number;
   if (load.grade < t.recoveryGrade) {
     rate = t.recoveryRate;
   } else {
+    const draftRatio = Math.min(1, Math.max(0, load.draftReduction / TUNING.draft.maxReduction));
     const raw = t.baseDrain + t.climbDrain * Math.max(0, load.grade);
-    rate = -raw * (1 - t.draftSaving * (load.draftReduction / maxDraftReduction));
+    rate = -raw * (1 - t.draftSaving * draftRatio);
   }
   const legs = Math.min(1, Math.max(0, e.legs + rate * dt));
   return { ...e, legs, attackTimeLeft };

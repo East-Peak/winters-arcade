@@ -50,4 +50,17 @@ describe('rankFinishers', () => {
     expect(rankFinishers(list)[0]?.id).toBe('b');
     expect(list[0]?.id).toBe('a');
   });
+  it('non-finite finish time or penalty ranks as DNF, never finished', () => {
+    const r = rankFinishers([f('nan', NaN), f('inf', Infinity), f('pen', 90, NaN), f('ok', 100)]);
+    expect(r.map((x) => [x.id, x.status, x.totalTime])).toEqual([
+      ['ok', 'finished', 100],
+      ['nan', 'dnf', null],
+      ['inf', 'dnf', null],
+      ['pen', 'dnf', null],
+    ]);
+  });
+  it('on equal total time, fewer penalty seconds places first, then input order', () => {
+    const r = rankFinishers([f('busted', 95, 5), f('clean', 100, 0), f('clean2', 100, 0)]);
+    expect(r.map((x) => x.id)).toEqual(['clean', 'clean2', 'busted']);
+  });
 });

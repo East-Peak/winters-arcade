@@ -54,4 +54,16 @@ describe('penalty', () => {
     }
     expect(lost).toBeCloseTo(1, 12);
   });
+  it('at dt = 1/60 the hold ends after exactly 120 ticks', () => {
+    let p = bust(newPenalty());
+    for (let i = 1; i <= 120; i++) {
+      p = tickPenalty(p, 1 / 60);
+      expect(isHeld(p)).toBe(i < 120);
+    }
+    expect(p.holdTimeLeft).toBe(0);
+  });
+  it('ignores non-finite or non-positive dt', () => {
+    const p = bust(newPenalty());
+    for (const dt of [0, -1, NaN, Infinity]) expect(tickPenalty(p, dt)).toBe(p);
+  });
 });

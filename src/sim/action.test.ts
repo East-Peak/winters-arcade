@@ -14,8 +14,11 @@ describe('inFeedWindow', () => {
     expect(inFeedWindow({ s: 514.01, d: 2 }, feed)).toBe(false);
     expect(inFeedWindow({ s: 500, d: 1.19 }, feed)).toBe(false);
   });
-  it('uses the default tuning when no feed halfLength is overridden', () => {
-    expect(inFeedWindow({ s: 500, d: 2 }, feed)).toBe(true);
+  it('falls back to tuning defaults (14 m, 1.2 m) when the feed omits them', () => {
+    const bare = { handUpS: 500 };
+    expect(inFeedWindow({ s: 514, d: 1.2 }, bare)).toBe(true);
+    expect(inFeedWindow({ s: 514.01, d: 1.2 }, bare)).toBe(false);
+    expect(inFeedWindow({ s: 500, d: 1.19 }, bare)).toBe(false);
   });
 });
 

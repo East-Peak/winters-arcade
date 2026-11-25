@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bust, isHeld, newPenalty, tickPenalty } from './penalty';
 import { stepCenterline, type CenterlineState } from './centerline';
 
 const fresh: CenterlineState = Object.freeze({ timeOver: 0, reported: 'none' });
@@ -35,10 +36,54 @@ describe('stepCenterline', () => {
     expect(half.event).toBeNull();
     const more = stepCenterline(half.state, { d: -1, motoDistance: 10, dt: 0.001 });
     expect(more.event).toBe('offense');
-    expect(more.state.reported).toBe('offense');
+    expect(more.state).toEqual({ timeOver: 0, reported: 'none' }); // re-armed
   });
-  it('offense is reported once per excursion', () => {
-    expect(run(fresh, 50, over()).events).toEqual(['offense']);
+  it('re-arms after an offense: staying over the line offends again every > 0.5 s', () => {
+    const { events } = run(fresh, 50, over()); // 5 s at dt 0.1
+    expect(events.length).toBeGreaterThanOrEqual(7);
+    expect(new Set(events)).toEqual(new Set(['offense']));
+  });
+  it('20 s over the line with the moto close ends disqualified', () => {
+    let c: CenterlineState = fresh;
+    let p = newPenalty();
+    const dt = 1 / 60;
+    for (let i = 0; i < 1200; i++) {
+      const r = stepCenterline(c, { d: -3.5, motoDistance: 10, dt });
+      c = r.state;
+      if (r.event === 'offense') p = bust(p);
+      p = tickPenalty(p, dt);
+    }
+    expect(p.busts).toBeGreaterThanOrEqual(3);
+    expect(p.disqualified).toBe(true);
+    expect(isHeld(p) || p.busts >= 3).toBe(true);
+  });
+  it('dithering (30 frames over, 1 frame back in lane) is still punished', () => {
+    let c: CenterlineState = fresh;
+    const offenses: string[] = [];
+    for (let k = 0; k < 10; k++) {
+      for (let i = 0; i < 31; i++) {
+        const d = i < 30 ? -3.5 : 0;
+        const r = stepCenterline(c, { d, motoDistance: 10, dt: 1 / 60 });
+        c = r.state;
+        if (r.event) offenses.push(r.event);
+      }
+    }
+    expect(offenses.length).toBeGreaterThanOrEqual(1);
+  });
+  it('time in lane decays the clock at 1 s/s and only then clears the report', () => {
+    const far = run(fresh, 6, { d: -1, motoDistance: 100, dt: 0.1 }).state; // closeCall, 0.6 s
+    expect(far.reported).toBe('closeCall');
+    const part = stepCenterline(far, { d: 0, motoDistance: 100, dt: 0.2 });
+    expect(part.state.timeOver).toBeCloseTo(0.4, 12);
+    expect(part.state.reported).toBe('closeCall');
+    const full = stepCenterline(part.state, { d: 0, motoDistance: 100, dt: 0.4 });
+    expect(full.state).toEqual({ timeOver: 0, reported: 'none' });
+  });
+  it('ignores non-finite or non-positive dt', () => {
+    const s: CenterlineState = { timeOver: 0.4, reported: 'none' };
+    for (const dt of [0, -1, NaN, Infinity]) {
+      expect(stepCenterline(s, { d: -1, motoDistance: 10, dt })).toEqual({ state: s, event: null });
+    }
   });
   it('moto at exactly 60 m counts as in range; 60.01 m is a closeCall', () => {
     expect(run(fresh, 8, { d: -1, motoDistance: 60, dt: 0.1 }).events).toEqual(['offense']);
@@ -53,11 +98,13 @@ describe('stepCenterline', () => {
     expect(far.state.reported).toBe('closeCall');
     const near = run(far.state, 5, over());
     expect(near.events).toEqual(['offense']);
-    expect(run(near.state, 5, { d: -1, motoDistance: 100, dt: 0.1 }).events).toEqual([]);
+    expect(run(near.state, 5, { d: -1, motoDistance: 100, dt: 0.1 }).events).not.toContain(
+      'offense',
+    );
   });
-  it('coming back to d >= -0.3 resets, so a new excursion can report again', () => {
+  it('a full clear of the line resets, so a new excursion can report again', () => {
     const first = run(fresh, 8, over());
-    const back = stepCenterline(first.state, { d: 0.5, motoDistance: 10, dt: 0.1 });
+    const back = stepCenterline(first.state, { d: 0.5, motoDistance: 10, dt: 1 });
     expect(back.state).toEqual({ timeOver: 0, reported: 'none' });
     expect(run(back.state, 8, over()).events).toEqual(['offense']);
   });

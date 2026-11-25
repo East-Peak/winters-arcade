@@ -26,8 +26,11 @@ export function bust(p: Penalty, t: PenaltyTuning = TUNING.penalty): Penalty {
   };
 }
 
+/** Callers must use a fixed timestep; non-finite or non-positive dt is ignored. */
 export function tickPenalty(p: Penalty, dt: number): Penalty {
-  return { ...p, holdTimeLeft: Math.max(0, p.holdTimeLeft - dt) };
+  if (!Number.isFinite(dt) || dt <= 0) return p;
+  const left = p.holdTimeLeft - dt;
+  return { ...p, holdTimeLeft: left <= 1e-9 ? 0 : left };
 }
 
 export const isHeld = (p: Penalty): boolean => p.holdTimeLeft > 0;

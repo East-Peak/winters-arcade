@@ -107,6 +107,33 @@ describe('tickEffort', () => {
   });
 });
 
+describe('tickEffort robustness', () => {
+  it('an attack ends after exactly 240 ticks at dt = 1/60', () => {
+    let e = attack(newEffort());
+    for (let i = 1; i <= 240; i++) {
+      e = tickEffort(e, 1 / 60, flat);
+      expect(e.attackTimeLeft > 0).toBe(i < 240);
+    }
+    expect(canAttack({ ...e, matches: 1 })).toBe(true);
+  });
+  it('an over-range draft ratio cannot make legs rise', () => {
+    const e: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
+    expect(tickEffort(e, 10, { grade: 0.1, draftReduction: 0.6 }).legs).toBeLessThanOrEqual(0.5);
+    expect(tickEffort(e, 10, { grade: 0.1, draftReduction: 0.6 }).legs).toBeCloseTo(
+      tickEffort(e, 10, { grade: 0.1, draftReduction: 0.3 }).legs,
+      12,
+    );
+    expect(tickEffort(e, 10, { grade: 0.1, draftReduction: -1 }).legs).toBeCloseTo(
+      tickEffort(e, 10, { grade: 0.1, draftReduction: 0 }).legs,
+      12,
+    );
+  });
+  it('ignores non-finite or non-positive dt', () => {
+    const e = attack(newEffort());
+    for (const dt of [0, -1, NaN, Infinity]) expect(tickEffort(e, dt, flat)).toBe(e);
+  });
+});
+
 describe('steady 8% climb for 50 s', () => {
   const run = (draftReduction: number): number => {
     let e = newEffort();
