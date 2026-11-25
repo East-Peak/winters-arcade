@@ -1,0 +1,648 @@
+/*
+ * Race-reading graphics. Chunky, flat, hard-edged: 3px ink borders, no gradients, no blur.
+ * Layout switches by media query on the `.touch` class the stage carries; JS never measures.
+ * Desktop owns the bottom 64px for the strip; touch keeps everything in the top third so
+ * thumbs own the bottom.
+ */
+.wr-root {
+  --wr-safe-t: max(10px, env(safe-area-inset-top, 0px));
+  --wr-safe-l: max(16px, env(safe-area-inset-left, 0px));
+  --wr-safe-r: max(16px, env(safe-area-inset-right, 0px));
+  --wr-list-w: 250px;
+  /* Strip geometry. Desktop: top, under the HUD row, from the left gutter to just left of
+     the rider list. */
+  --wr-strip-top: calc(var(--wr-safe-t) + 74px);
+  --wr-strip-h: 56px;
+  --wr-strip-l: var(--wr-safe-l);
+  --wr-strip-r: calc(var(--wr-safe-r) + var(--wr-list-w) + 16px);
+  /* The tag is centred in this span (here, the strip's own). */
+  --wr-tag-l: var(--wr-strip-l);
+  --wr-tag-r: var(--wr-strip-r);
+  --wr-tag-h: 54px;
+  /* Just under the strip: the minimap and compact list start here on touch. */
+  --wr-under-strip: calc(var(--wr-strip-top) + var(--wr-strip-h) + 8px);
+  /*
+   * PUBLIC: a length from the top of the stage where free space begins, below the strip and
+   * the off-the-front tag's slot. Pop-ups and anything else centred should use
+   * `top: var(--wr-below)`. (Desktop 210px, touch portrait about 192px + safe-top and touch
+   * landscape about 150px + safe-top; the minimap and list hang lower at the sides.)
+   */
+  --wr-below: calc(var(--wr-under-strip) + var(--wr-tag-h) + 8px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  font-family: var(--text);
+  font-weight: 700;
+  color: var(--paper);
+}
+.wr-root *,
+.wr-root *::before,
+.wr-root *::after {
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+/* ---------- Elevation strip ---------- */
+.wr-strip {
+  position: absolute;
+  top: var(--wr-strip-top);
+  left: var(--wr-strip-l);
+  right: var(--wr-strip-r);
+  height: var(--wr-strip-h);
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 118px;
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
+}
+.wr-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wr-grade {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 22px;
+}
+.wr-grade.wr-hot {
+  color: var(--hot);
+}
+.wr-grade.wr-sky {
+  /* --sky is only 3.3:1 on ink; this lighter blue clears 4.5:1 for text. */
+  color: #7db8f5;
+}
+.wr-gap {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.wr-dist {
+  font-size: 17px;
+  letter-spacing: 0.05em;
+}
+/* "· +1.2 s" after the distance: only the short landscape strip shows it. */
+.wr-gap-inline {
+  display: none;
+}
+
+.wr-lane {
+  position: relative;
+  background: var(--paper);
+  border-left: 3px solid var(--ink);
+  border-right: 3px solid var(--ink);
+  overflow: clip;
+}
+.wr-plot {
+  position: absolute;
+  inset: 0 11px;
+}
+.wr-profile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.wr-fill {
+  fill: var(--ink);
+}
+.wr-ridge {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linejoin: miter;
+}
+
+.wr-mark {
+  position: absolute;
+  height: 34%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -100%);
+}
+.wr-glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Pin layers fill the plot; JS moves them with percentage transforms of their own box. */
+.wr-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.wr-dot-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.wr-dot.wr-you .wr-dot-body {
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+  border: 3px solid var(--paper);
+  outline: 2px solid var(--ink);
+}
+.wr-dot.wr-you {
+  z-index: 2;
+}
+.wr-moto {
+  z-index: 3;
+}
+.wr-moto-label {
+  position: absolute;
+  left: calc(100% + 3px);
+  top: -1px;
+  padding: 1px 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+.wr-moto-box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 9px;
+  margin: -12px 0 0 -8px;
+}
+.wr-moto-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* The cap is only there while the ref is looking. */
+.wr-cap {
+  position: absolute;
+  left: 3px;
+  top: -6px;
+  width: 10px;
+  height: 5px;
+  background: #ffb300;
+  border: 2px solid var(--ink);
+  display: none;
+}
+.wr-watching .wr-cap {
+  display: block;
+  animation: wr-flash 0.5s steps(1, end) infinite;
+}
+
+/* ---------- Minimap ---------- */
+.wr-map {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  right: var(--wr-safe-r);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
+}
+.wr-map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wr-map-loop,
+.wr-map-case,
+.wr-map-slice {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wr-map-loop {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  opacity: 0.55;
+}
+.wr-map-case {
+  stroke: var(--ink);
+  stroke-width: 8;
+}
+.wr-map-slice {
+  stroke: var(--gold);
+  stroke-width: 4.5;
+}
+.wr-map-you {
+  fill: var(--hot);
+  stroke: var(--paper);
+  stroke-width: 2.5;
+  paint-order: stroke;
+}
+
+/* ---------- Rider list ---------- */
+.wr-list {
+  position: absolute;
+  top: 76px;
+  right: var(--wr-safe-r);
+  width: var(--wr-list-w);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.wr-row {
+  display: grid;
+  grid-template-columns: 22px 14px minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 6px;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 rgba(29, 27, 34, 0.5);
+  font-size: 16px;
+  line-height: 1;
+}
+.wr-row[hidden] {
+  display: none;
+}
+.wr-place {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 14px;
+  text-align: center;
+}
+.wr-swatch {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--paper);
+}
+.wr-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wr-rgap {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 42px;
+  padding: 2px 3px 1px;
+}
+.wr-me {
+  border-color: var(--gold);
+}
+.wr-me .wr-name {
+  justify-self: start;
+  max-width: 100%;
+  padding: 2px 4px 1px;
+  background: var(--gold);
+  color: var(--ink);
+}
+/* YOU appears once: in the name cell here, in the gap cell where names are hidden (touch). */
+.wr-me .wr-rgap {
+  display: none;
+}
+.wr-effort {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.wr-ico {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  overflow: visible;
+}
+.wr-row[data-effort='cruising'] .wr-ico-cruising,
+.wr-row[data-effort='working'] .wr-ico-working,
+.wr-row[data-effort='rivet'] .wr-ico-rivet {
+  display: block;
+}
+/* The attack tell: the row blinks at 2.5 Hz while a rider winds up. */
+.wr-windup {
+  animation: wr-wind 0.4s steps(1, end) infinite;
+}
+@keyframes wr-wind {
+  0% {
+    background: var(--hot);
+    border-color: var(--hot);
+  }
+  50% {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+}
+@keyframes wr-flash {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Off the front ---------- */
+.wr-tag {
+  position: absolute;
+  top: var(--wr-under-strip);
+  left: calc((var(--wr-tag-l) + 100% - var(--wr-tag-r)) / 2);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - var(--wr-tag-l) - var(--wr-tag-r));
+  overflow: hidden;
+  padding: 6px 12px 6px 8px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border: 3px solid var(--gold);
+  box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
+  white-space: nowrap;
+}
+.wr-tag.wr-on {
+  display: flex;
+}
+.wr-tag .wr-swatch {
+  width: 20px;
+  height: 20px;
+}
+.wr-tag-copy {
+  display: grid;
+  gap: 2px;
+  line-height: 1;
+}
+.wr-tag-text {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--gold);
+}
+.wr-tag-name {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Climb card ---------- */
+.wr-card {
+  position: absolute;
+  left: 0;
+  top: 30%;
+  padding: 8px 22px 8px max(18px, env(safe-area-inset-left, 0px));
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  border-left: 0;
+  border-bottom: 6px solid var(--gold);
+  box-shadow: 0 4px 0 rgba(29, 27, 34, 0.5);
+  line-height: 1;
+  transform: translateX(-110%);
+  visibility: hidden;
+  transition:
+    transform 0.3s steps(6, end),
+    visibility 0s linear 0.3s;
+}
+.wr-card.wr-show {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.3s steps(6, end);
+}
+.wr-card-big {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 34px;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+.wr-card-sub {
+  margin-top: 6px;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+}
+
+/* ---------- Touch: compact, top third ---------- */
+.touch .wr-root {
+  --wr-safe-l: max(10px, env(safe-area-inset-left, 0px));
+  --wr-safe-r: max(10px, env(safe-area-inset-right, 0px));
+  --wr-strip-l: var(--wr-safe-l);
+  --wr-strip-r: var(--wr-safe-r);
+  --wr-tag-h: 44px;
+  --wr-under-strip: calc(var(--wr-strip-top) + var(--wr-strip-h) + 6px);
+  --wr-below: calc(var(--wr-under-strip) + var(--wr-tag-h) + 6px);
+}
+.touch .wr-strip {
+  grid-template-columns: 56px minmax(0, 1fr) 84px;
+}
+.touch .wr-cell {
+  padding: 0 3px;
+  gap: 2px;
+}
+.touch .wr-grade {
+  font-size: 16px;
+}
+.touch .wr-gap {
+  font-size: 11px;
+}
+.touch .wr-dist {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.touch .wr-moto-label {
+  display: none;
+}
+.touch .wr-dot-body {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+}
+.touch .wr-dot.wr-you .wr-dot-body {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-width: 2px;
+}
+.touch .wr-moto-box {
+  width: 13px;
+  height: 7px;
+  margin: -10px 0 0 -6.5px;
+}
+.touch .wr-cap {
+  left: 2px;
+  top: -5px;
+  width: 9px;
+  height: 4px;
+}
+
+.touch .wr-list {
+  top: var(--wr-under-strip);
+  width: 92px;
+  gap: 2px;
+}
+.touch .wr-row {
+  grid-template-columns: 14px 10px minmax(0, 1fr) 16px;
+  gap: 3px;
+  height: 20px;
+  padding: 0 2px 0 3px;
+  font-size: 14px;
+}
+.touch .wr-name {
+  display: none;
+}
+.touch .wr-me .wr-rgap {
+  display: block;
+  background: var(--gold);
+  color: var(--ink);
+}
+.touch .wr-place {
+  font-size: 11px;
+}
+.touch .wr-swatch {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+}
+.touch .wr-rgap {
+  min-width: 0;
+  padding: 1px 2px 0;
+  font-size: 13px;
+  grid-column: 3;
+}
+.touch .wr-effort {
+  width: 16px;
+  height: 16px;
+}
+
+.touch .wr-map {
+  left: var(--wr-safe-l);
+  right: auto;
+  top: var(--wr-under-strip);
+  bottom: auto;
+  width: 64px;
+  height: 64px;
+}
+
+.touch .wr-tag {
+  padding: 4px 8px 4px 6px;
+  gap: 6px;
+  border-width: 2px;
+}
+.touch .wr-tag .wr-swatch {
+  width: 14px;
+  height: 14px;
+}
+/* The condensed face, so "+12 s OFF THE FRONT" fits the span between minimap and list at 375px. */
+.touch .wr-tag-text {
+  font-family: var(--text);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.touch .wr-tag-name {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.touch .wr-card {
+  top: 38%;
+}
+.touch .wr-card-big {
+  font-size: 24px;
+}
+.touch .wr-card-sub {
+  font-size: 15px;
+  margin-top: 4px;
+}
+
+/* Portrait: strip right under the HUD row and the sound toggle (which sits at
+   safe-top + clamp(52px, 12vmin, 92px) and is about 36px tall). The tag is centred between
+   the minimap column (64px, left) and the list (92px, right). */
+@media (orientation: portrait) {
+  .touch .wr-root {
+    --wr-strip-h: 40px;
+    --wr-strip-top: calc(var(--wr-safe-t) + max(88px, clamp(52px, 12vmin, 92px) + 38px));
+    --wr-tag-l: calc(var(--wr-safe-l) + 72px);
+    --wr-tag-r: calc(var(--wr-safe-r) + 100px);
+  }
+}
+
+/*
+ * Landscape (as short as 342px tall).
+ * - The strip is inset on the left to clear the sound toggle (under the place number) and on
+ *   the right to end left of the action button column (104px button + 16px edge + 8px).
+ * - The gap line goes; the strip's right cell carries "KOM 320 m · +1.2 s" instead.
+ * - The list sits under the strip's right end, also left of the button column.
+ * - The minimap is hidden. This trades off the spec line "a corner minimap of the real loop
+ *   outline" on short landscape phones: the left edge is the place number, sound toggle and
+ *   steering zone, and the right edge is the action button, so there is no clear corner.
+ */
+@media (orientation: landscape) {
+  .touch .wr-root {
+    --wr-strip-h: 34px;
+    --wr-strip-top: calc(var(--wr-safe-t) + clamp(56px, 9vmin, 76px));
+    --wr-btn: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px);
+    --wr-strip-l: calc(max(12px, env(safe-area-inset-left, 0px)) + 90px);
+    --wr-strip-r: var(--wr-btn);
+    --wr-tag-l: var(--wr-strip-l);
+    --wr-tag-r: calc(var(--wr-btn) + 100px);
+  }
+  .touch .wr-strip {
+    grid-template-columns: 52px minmax(0, 1fr) 158px;
+  }
+  .touch .wr-gap {
+    display: none;
+  }
+  .touch .wr-cell-r {
+    flex-direction: row;
+    gap: 5px;
+  }
+  .touch .wr-gap-inline {
+    display: inline;
+    font-size: 13px;
+  }
+  .touch .wr-list {
+    right: var(--wr-btn);
+  }
+  .touch .wr-map {
+    display: none;
+  }
+}
+/* Short screens keep the rider ahead, the player and the rider behind; a rider winding up is
+   always shown too, since that is the attack tell. Six rows fit from 520px tall. */
+@media (orientation: landscape) and (max-height: 519px) {
+  .touch .wr-row:not(.wr-near):not(.wr-windup) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-card,
+  .wr-card.wr-show {
+    transition: none;
+  }
+  .wr-windup {
+    animation: none;
+    background: var(--hot);
+    border-color: var(--hot);
+  }
+  .wr-watching .wr-cap {
+    animation: none;
+  }
+}
