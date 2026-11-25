@@ -9,6 +9,7 @@ mkdirSync(outDir, { recursive: true });
 const sizes = {
   'iphone13-portrait': [390, 844],
   'iphone13-landscape': [844, 390],
+  'iphone13-landscape-toolbars': [750, 342],
   'iphone-se': [375, 667],
   'se-landscape': [667, 375],
   'instagram-inapp': [390, 664],

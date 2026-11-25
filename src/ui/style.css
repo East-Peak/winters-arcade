@@ -408,6 +408,14 @@ body {
   padding: 8px 16px;
   box-shadow: 0 4px 0 var(--ink);
 }
+.btn.link,
+.btn.ghost {
+  /* Comfortable tap targets, whatever the type size works out to. */
+  min-height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+}
 .btn.link {
   background: var(--hot);
   color: var(--paper);
@@ -511,7 +519,10 @@ body {
     font-size: clamp(40px, 15vmin, 64px);
   }
   .btn {
-    padding-block: 6px;
+    padding-block: 5px;
+  }
+  .fine {
+    font-size: 11px;
   }
 }
 
