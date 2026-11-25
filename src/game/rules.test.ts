@@ -173,3 +173,196 @@ describe('getting busted', () => {
     expect(race.riders[0]!.d).toBeGreaterThan(0);
   });
 });
+
+describe('riders holding each other up', () => {
+  it('never throws a rider backward, even in a chain', () => {
+    const race = staged([
+      { s: 500, d: 1.5, v: 20 },
+      { s: 499.6, d: 1.5, v: 20 },
+      { s: 499.0, d: 1.5, v: 20 },
+    ]);
+    const next = stepRace(race, IDLE, track);
+    next.riders.slice(0, 3).forEach((r, i) => {
+      expect(r.s).toBeGreaterThanOrEqual(race.riders[i]!.s - 1e-9);
+    });
+  });
+
+  it('never moves any rider backward over a whole race, and keeps the order of riders in the same lane', () => {
+    let race = createRace();
+    let worst = 0;
+    for (let i = 0; i < 100 / GAME.dt && race.phase === 'racing'; i++) {
+      const before = race.riders;
+      race = stepRace(race, { steer: Math.sin(i / 40), action: i % 300 === 0 }, track);
+      race.riders.forEach((r, k) => (worst = Math.min(worst, r.s - before[k]!.s)));
+    }
+    expect(worst).toBeGreaterThanOrEqual(-1e-9);
+  });
+
+  it('holds a faster rider at the wheel ahead, at the wheel’s speed', () => {
+    const race = staged([
+      { s: 500, d: 1.5, v: 30 },
+      { s: 500 + GAME.bump.length + 0.2, d: 1.5, v: 12 },
+    ]);
+    const next = stepRace(race, IDLE, track);
+    expect(next.riders[1]!.s - next.riders[0]!.s).toBeGreaterThanOrEqual(GAME.bump.length - 1e-9);
+    expect(next.riders[0]!.v).toBeLessThanOrEqual(next.riders[1]!.v + 1e-9);
+  });
+
+  it('lets a rider past when there is a clear lane beside the wheel', () => {
+    const race = staged([
+      { s: 500, d: 2.6, v: 30 },
+      { s: 500 + GAME.bump.length + 0.2, d: 1.0, v: 12 },
+    ]);
+    let next = race;
+    for (let i = 0; i < 60; i++) next = stepRace(next, { steer: 0.2, action: false }, track);
+    expect(next.riders[0]!.s).toBeGreaterThan(next.riders[1]!.s);
+  });
+});
+
+describe('the AI bunch', () => {
+  it('rides smoothly: no rider chatters left-right behind a wheel', () => {
+    let race = createRace();
+    const reversals = race.riders.map(() => 0);
+    const lastSign = race.riders.map(() => 0);
+    const lastD = race.riders.map((r) => r.d);
+    while (race.phase === 'racing' && race.time < 120) {
+      race = stepRace(race, holdLane(3.05)(race), track);
+      race.riders.forEach((r, i) => {
+        const move = r.d - lastD[i]!;
+        lastD[i] = r.d;
+        const sign = Math.abs(move) < 1e-4 ? 0 : Math.sign(move);
+        if (sign !== 0 && lastSign[i] !== 0 && sign !== lastSign[i]) reversals[i]!++;
+        if (sign !== 0) lastSign[i] = sign;
+      });
+    }
+    // A rider changes direction a few dozen times in a race (bottle, passes, corners), not thousands.
+    reversals.slice(1).forEach((n) => expect(n).toBeLessThan(80));
+  });
+
+  it('stays in the legal lane even behind a wheel that is hugging the yellow line', () => {
+    let race = staged([
+      { s: 520, d: 0.05, v: 16 },
+      { s: 514, d: 1.4, v: 16 },
+      { s: 508, d: 2.0, v: 16 },
+    ]);
+    let min = Infinity;
+    for (let i = 0; i < 600; i++) {
+      race = stepRace(race, holdLane(0.05)(race), track);
+      race.riders.slice(1, 3).forEach((r) => (min = Math.min(min, r.d)));
+    }
+    expect(min).toBeGreaterThan(0.5);
+  });
+});
+
+describe('rules the bunch depends on, pinned at race level', () => {
+  it('the draft makes you faster: a rider on a wheel out-accelerates the same rider alone', () => {
+    const flat = 150;
+    const onWheel = staged([
+      { s: flat, d: 1.5, v: 20 },
+      { s: flat + 4, d: 1.5, v: 20 },
+    ]);
+    const alone = staged([{ s: flat, d: 1.5, v: 20 }]);
+    let a = onWheel;
+    let b = alone;
+    for (let i = 0; i < 30; i++) {
+      a = stepRace(a, IDLE, track);
+      b = stepRace(b, IDLE, track);
+    }
+    expect(a.riders[0]!.draft).toBeGreaterThan(0.1);
+    expect(a.riders[0]!.v).toBeGreaterThan(b.riders[0]!.v + 0.05);
+    expect(a.riders[0]!.effort.legs).toBeGreaterThan(b.riders[0]!.effort.legs);
+  });
+
+  it('the hold is exactly half the speed you were busted at, from the bust step on', () => {
+    const lawless = holdLane(-2.6);
+    let race = createRace();
+    let speedBefore = 0;
+    for (let i = 0; i < 60 / GAME.dt; i++) {
+      speedBefore = race.riders[0]!.v;
+      race = stepRace(race, lawless(race), track);
+      if (race.events.some((e) => e.type === 'bust')) break;
+    }
+    const me = race.riders[0]!;
+    expect(me.holdCap).toBeGreaterThan(speedBefore * TUNING.penalty.heldSpeedFactor * 0.97);
+    expect(me.holdCap).toBeLessThan(speedBefore * TUNING.penalty.heldSpeedFactor * 1.03);
+    expect(me.v).toBeLessThanOrEqual(me.holdCap! + 1e-9);
+  });
+
+  it('positions the moto from where the player is now, not where they were', () => {
+    let race = createRace();
+    for (let i = 0; i < 600; i++) {
+      race = stepRace(race, holdLane(1.8)(race), track);
+      expect(race.moto.s - race.riders[0]!.s).toBeCloseTo(race.moto.offset, 9);
+      expect(race.moto.watching).toBe(Math.abs(race.moto.offset) <= TUNING.centerline.motoRange);
+    }
+  });
+
+  it('a close call makes the ref suspicious, and a suspicious ref patrols closer', () => {
+    // Far from the ref at the start of the climb: over the line is a close call.
+    let race = createRace();
+    let before = 0;
+    for (let i = 0; i < 120 / GAME.dt && race.phase === 'racing'; i++) {
+      before = race.moto.suspicion;
+      const far = Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
+      race = stepRace(race, holdLane(far ? -2.4 : 1.8)(race), track);
+      if (race.events.some((e) => e.type === 'closeCall')) break;
+    }
+    expect(race.events.some((e) => e.type === 'closeCall')).toBe(true);
+    expect(race.moto.suspicion).toBe(before + 1);
+    expect(race.moto.glareLeft).toBeGreaterThan(0);
+  });
+
+  it('spends the corner-cut budget when you cut the sweep, and never past its limit', () => {
+    // Alone on the left sweep, with nobody alongside to shut the door.
+    let race = staged([{ s: SUMMIT + 240, d: 1.8, v: 30 }]);
+    let most = 0;
+    for (let i = 0; i < 6 / GAME.dt && race.phase === 'racing'; i++) {
+      race = stepRace(race, holdLane(-2.6)(race), track);
+      most = Math.max(most, race.riders[0]!.cut.saved);
+    }
+    expect(most).toBeGreaterThan(0.02);
+    expect(most).toBeLessThanOrEqual(TUNING.progress.maxCutSaving + 1e-9);
+  });
+
+  it('cannot squeeze into a rider riding alongside: the door stays shut', () => {
+    let race = staged([
+      { s: 600, d: 1.8, v: 16 },
+      { s: 600.3, d: 1.0, v: 16 },
+    ]);
+    for (let i = 0; i < 120; i++) race = stepRace(race, { steer: -1, action: false }, track);
+    const [me, other] = race.riders;
+    if (Math.abs(me!.s - other!.s) < GAME.bump.length) {
+      expect(Math.abs(me!.d - other!.d)).toBeGreaterThanOrEqual(GAME.bump.width - 1e-9);
+    }
+  });
+
+  it('announces sitting in once per spell in the wheels, not every step', () => {
+    let race = createRace();
+    let last = -Infinity;
+    let count = 0;
+    while (race.phase === 'racing' && race.time < 60) {
+      race = stepRace(race, holdLane(1.3)(race), track);
+      if (race.events.some((e) => e.type === 'sittingIn')) {
+        expect(race.time - last).toBeGreaterThan(GAME.draftPopupAfter);
+        last = race.time;
+        count++;
+      }
+    }
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it('gives AI riders only the attacks their script and their matches allow', () => {
+    let race = createRace();
+    const attacks = race.riders.map(() => 0);
+    while (race.phase === 'racing' && race.time < 120) {
+      race = stepRace(race, holdLane(3.05)(race), track);
+      for (const e of race.events) if (e.type === 'attack') attacks[e.rider]!++;
+    }
+    race.riders.forEach((r, i) => {
+      if (i === 0) return;
+      expect(attacks[i]).toBeLessThanOrEqual(r.profile.attacksAt.length);
+      expect(r.attacksUsed).toBe(r.profile.attacksAt.filter((at) => at <= r.s).length);
+    });
+    expect(attacks.slice(1).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+  });
+});

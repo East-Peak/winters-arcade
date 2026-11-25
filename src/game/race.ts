@@ -143,18 +143,42 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   };
 }
 
-/** Nobody rides through anybody: a rider who runs up a wheel is held behind it. */
-function resolveBumps(riders: Rider[]): void {
+/**
+ * Nobody rides through anybody: a rider who runs up a wheel is held behind it, at its
+ * speed. Being held never moves a rider backward — at worst they make no ground this step.
+ */
+function resolveBumps(riders: Rider[], before: readonly Rider[]): void {
   const { length, width } = GAME.bump;
+  // Side by side: two riders who were clear of each other across the road cannot merge
+  // into the same piece of it. Both keep the line they had. Putting one rider back can
+  // close the door on a third, so repeat until the bunch is settled.
+  for (let pass = 0, moved = true; moved && pass < riders.length; pass++) {
+    moved = false;
+    for (let i = 0; i < riders.length; i++) {
+      for (let j = i + 1; j < riders.length; j++) {
+        const a = riders[i] as Rider;
+        const b = riders[j] as Rider;
+        const wasA = (before[i] as Rider).d;
+        const wasB = (before[j] as Rider).d;
+        if (Math.abs(wasA - wasB) < width || (a.d === wasA && b.d === wasB)) continue;
+        if (Math.abs(a.s - b.s) < length && Math.abs(a.d - b.d) < width) {
+          riders[i] = { ...a, d: wasA };
+          riders[j] = { ...b, d: wasB };
+          moved = true;
+        }
+      }
+    }
+  }
   const order = riders.map((_, i) => i).sort((a, b) => (riders[b]?.s ?? 0) - (riders[a]?.s ?? 0));
   for (let k = 1; k < order.length; k++) {
     const i = order[k] as number;
     let me = riders[i] as Rider;
+    const floor = (before[i] as Rider).s;
     for (let j = 0; j < k; j++) {
       const other = riders[order[j] as number] as Rider;
       const gap = other.s - me.s;
-      if (gap < length && Math.abs(other.d - me.d) < width) {
-        me = { ...me, s: other.s - length, v: Math.min(me.v, other.v) };
+      if (gap >= 0 && gap < length && Math.abs(other.d - me.d) < width) {
+        me = { ...me, s: Math.max(floor, other.s - length), v: Math.min(me.v, other.v) };
       }
     }
     riders[i] = me;
@@ -186,7 +210,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     if (moved.action) events.push({ type: moved.action, rider: i });
     return moved.rider;
   });
-  resolveBumps(riders);
+  resolveBumps(riders, before);
 
   let { komTaken } = race;
   let phase: Race['phase'] = race.phase;

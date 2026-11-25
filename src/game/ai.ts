@@ -1,4 +1,4 @@
-import { inFeedWindow, TUNING } from '../sim';
+import { inFeedWindow, isHeld, TUNING } from '../sim';
 import { sampleAt, type Track } from '../track';
 import { clamp, holdLaneSteer } from './dynamics';
 import type { Control, Race } from './types';
@@ -11,10 +11,33 @@ const WHEEL_RANGE = 10;
 /** Starts moving across for a bottle this far before the hand-up. */
 const BOTTLE_APPROACH = 70;
 const BOTTLE_LANE = 2.5;
-/** Pulls out to pass when this close to a slower wheel dead ahead. */
-const PASS_GAP = 2.6;
-const PASS_WIDTH = 0.7;
+/** Decides whether to come past a wheel when this close behind it… */
+const PASS_RANGE = 3.6;
+/** …and rides this far to one side of it to do so. */
+const PASS_ROOM = 1.1;
+/** Wheel-followers take a turn coming through for this long in every rotation. */
+const ROTATION = { period: 12, turn: 3.5, stagger: 2.3 } as const;
 const STEER_GAIN = 1.4;
+
+interface Wheel {
+  gap: number;
+  d: number;
+  /** The rider ahead is being held by the moto: go round. */
+  held: boolean;
+}
+
+/**
+ * Does this rider come past the wheel ahead, or sit on it? Riders who don't draft always
+ * come through; wheel-followers do when they are attacking, when the wheel is stuck with
+ * the ref, or when it is their turn in the rotation. Decided from the clock and the
+ * rider's own state — never from the wheel's exact position — so it cannot flicker.
+ */
+function comesThrough(index: number, race: Race, wheelHeld: boolean): boolean {
+  const me = race.riders[index];
+  if (!me) return false;
+  if (!me.profile.drafts || wheelHeld || me.effort.attackTimeLeft > 0) return true;
+  return (race.time + index * ROTATION.stagger) % ROTATION.period < ROTATION.turn;
+}
 
 /**
  * One AI rider's decision for this step: a small, stateless policy. Follow a wheel if
@@ -27,26 +50,27 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   const { profile } = me;
   const handUp = track.landmarks.feedHandUp;
 
-  let ahead: { gap: number; d: number; v: number } | null = null;
+  let ahead: Wheel | null = null;
   race.riders.forEach((other, i) => {
     const gap = other.s - me.s;
     if (i === index || gap <= 0 || gap > WHEEL_RANGE) return;
-    if (!ahead || gap < ahead.gap) ahead = { gap, d: other.d, v: other.v };
+    if (!ahead || gap < ahead.gap) ahead = { gap, d: other.d, held: isHeld(other.penalty) };
   });
-  const wheel = ahead as { gap: number; d: number; v: number } | null;
+  const wheel = ahead as Wheel | null;
 
   let target = profile.lane;
   if (profile.drafts && wheel) target = wheel.d;
   const wantsBottle = profile.takesBottle && !me.bottleTaken;
-  if (wantsBottle && me.s > handUp - BOTTLE_APPROACH && me.s < handUp + TUNING.feed.halfLength)
+  if (wantsBottle && me.s > handUp - BOTTLE_APPROACH && me.s < handUp + TUNING.feed.halfLength) {
     target = BOTTLE_LANE;
-  if (
-    wheel &&
-    wheel.gap < PASS_GAP &&
-    Math.abs(wheel.d - me.d) < PASS_WIDTH &&
-    me.v >= wheel.v - 0.2
-  ) {
-    target = wheel.d + (wheel.d > 1.8 ? -1 : 1);
+  }
+  if (wheel && wheel.gap < PASS_RANGE && comesThrough(index, race, wheel.held)) {
+    // Commit to the side already taken; pick one only when sitting dead behind the wheel.
+    const offset = me.d - wheel.d;
+    let side = Math.abs(offset) > 0.15 ? Math.sign(offset) : wheel.d > 1.8 ? -1 : 1;
+    if (wheel.d + side * PASS_ROOM > LANE_MAX || wheel.d + side * PASS_ROOM < LANE_MIN)
+      side = -side;
+    target = wheel.d + side * PASS_ROOM;
   }
   target = clamp(target, LANE_MIN, LANE_MAX);
 
