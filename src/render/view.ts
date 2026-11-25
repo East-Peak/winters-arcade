@@ -1,3 +1,5 @@
+import type { EffortState } from '../game/readout';
+
 /** What the renderer needs to draw one frame. The game fills this in; the renderer never reads sim state. */
 export interface RiderView {
   s: number;
@@ -6,6 +8,10 @@ export interface RiderView {
   lean: number;
   /** Crank angle, radians. */
   pedal: number;
+  /** How hard the rider is going: drives their body language. */
+  effort: EffortState;
+  /** Winding up to attack: out of the saddle, bike rocking. */
+  windUp: boolean;
   /** 0…1: how strongly the player is sitting in this rider's wake. */
   wakeHeat: number;
 }
