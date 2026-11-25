@@ -41,8 +41,8 @@ export function pointAtRealMetres(
   loop: readonly LoopPoint[],
   pts: readonly LocalPoint[],
   m: number,
+  L: number = loopLength(loop),
 ): LocalPoint {
-  const L = loopLength(loop);
   const first = pts[0];
   if (!first || L <= 0) return { x: 0, n: 0 };
   const at = mod(m, L);
@@ -70,8 +70,8 @@ export function sliceSegment(
   pts: readonly LocalPoint[],
   fromM: number,
   toM: number,
+  L: number = loopLength(loop),
 ): LocalPoint[] {
-  const L = loopLength(loop);
   if (L <= 0) return [];
   const start = mod(fromM, L);
   const span = toM - fromM >= L ? L : mod(toM - fromM, L);
@@ -81,9 +81,9 @@ export function sliceSegment(
     .sort((x, y) => x.d - y.d)
     .map(({ pt }) => pt);
   return [
-    pointAtRealMetres(loop, pts, start),
+    pointAtRealMetres(loop, pts, start, L),
     ...inside,
-    pointAtRealMetres(loop, pts, start + span),
+    pointAtRealMetres(loop, pts, start + span, L),
   ];
 }
 
