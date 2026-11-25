@@ -36,24 +36,6 @@ export function formatRiderGap(seconds: number): string {
   return tenths > 0 ? `+${text}` : `${MINUS}${text}`;
 }
 
-export function formatGapAhead(gapAhead: number | null): string {
-  if (gapAhead === null) return 'LEADING';
-  return Number.isFinite(gapAhead) ? `GAP ${formatRiderGap(gapAhead)} s` : `GAP ${DASH}`;
-}
-
-/** Short-landscape strip suffix: "· +1.2 s" while a rider is up the road within 9.9 s, else empty. */
-export function formatGapInline(gapAhead: number | null): string {
-  if (gapAhead === null || !Number.isFinite(gapAhead) || round(gapAhead * 10) > 99) return '';
-  return `\u00b7 ${formatRiderGap(gapAhead)} s`;
-}
-
-/** The off-the-front headline: whole seconds rounded down, never under 2. */
-export function formatTag(seconds: number, isPlayer: boolean): string {
-  if (!Number.isFinite(seconds)) return isPlayer ? `YOU'RE AWAY ${DASH}` : `${DASH} OFF THE FRONT`;
-  const s = Math.max(2, Math.floor(seconds));
-  return isPlayer ? `YOU'RE AWAY +${s} s` : `+${s} s OFF THE FRONT`;
-}
-
 /** A rider winding up shows the flame early: that is the attack tell. */
 export function effortKey(effort: EffortState, windUp: boolean): EffortState {
   return windUp ? 'rivet' : effort;
@@ -68,5 +50,8 @@ export const distanceKey = (toKom: number | null, toFinish: number): number => {
   const tens = Number.isFinite(m) ? Math.round(Math.max(0, m) / 10) : Number.NaN;
   return toKom === null ? -1 - tens : tens;
 };
-export const gapAheadKey = (seconds: number | null): number =>
-  seconds === null ? Number.NEGATIVE_INFINITY : gapKey(seconds);
+/** Unsigned seconds to one decimal ("2.1"); never "-0.0", an em dash when not a number. */
+export function formatSeconds(seconds: number): string {
+  if (!Number.isFinite(seconds)) return DASH;
+  return (Math.abs(round(seconds * 10)) / 10).toFixed(1);
+}

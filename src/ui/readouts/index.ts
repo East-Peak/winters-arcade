@@ -1,13 +1,13 @@
 import type { Readout } from '../../game/readout';
+import type { RoadAhead, Situation } from '../../game/situation';
 import type { Track } from '../../track';
 import { el } from '../dom';
 import { createCard } from './card';
 import type { LoopPoint } from './course';
-import { holdOffFront, type HeldOffFront } from './offFront';
 import { createList } from './list';
 import { createMinimap } from './minimap';
-import { createStrip } from './strip';
-import { createTag } from './tag';
+import { createRadar } from './radar';
+import { createRoad } from './road';
 import './readouts.css';
 
 export interface ReadoutsOptions {
@@ -21,11 +21,18 @@ export interface ReadoutsOptions {
   kits: readonly string[];
 }
 
+/** Everything the graphics read in one animation frame. */
+export interface Frame {
+  readonly readout: Readout;
+  readonly situation: Situation;
+  readonly road: RoadAhead;
+}
+
 export interface Readouts {
   /** One absolutely-positioned, pointer-events:none layer; append it to the stage. */
   readonly root: HTMLElement;
   /** Every animation frame. `nowMs` is for tests; it defaults to `performance.now()`. */
-  update(readout: Readout, nowMs?: number): void;
+  update(frame: Frame, nowMs?: number): void;
   /** Slide the climb card in for about three seconds. */
   showClimbCard(): void;
   setVisible(visible: boolean): void;
@@ -33,31 +40,24 @@ export interface Readouts {
   reset(): void;
 }
 
-const NO_TAG: HeldOffFront = { shown: null, absentSince: null };
-
 export function createReadouts(options: ReadoutsOptions): Readouts {
   const { track, loop, sliceRealMetres, kits } = options;
-  const strip = createStrip(track, kits);
+  const radar = createRadar(kits);
+  const road = createRoad(track);
   const map = createMinimap(track, loop, sliceRealMetres);
   const list = createList(kits);
-  const tag = createTag();
   const card = createCard();
 
-  const root = el('div', 'wr-root', strip.root, map.root, list.root, card.root, tag.root);
+  const root = el('div', 'wr-root', radar.root, road.root, map.root, list.root, card.root);
   root.setAttribute('aria-hidden', 'true');
 
-  let held = NO_TAG;
   return {
     root,
-    update(readout, nowMs = performance.now()) {
-      strip.update(readout);
+    update({ readout, situation, road: ahead }, nowMs = performance.now()) {
+      radar.update(situation, nowMs);
+      road.update(readout, ahead);
       map.update(readout);
       list.update(readout);
-      held = holdOffFront(held, readout.offFront, nowMs);
-      const away = held.shown;
-      let isPlayer = false;
-      if (away) for (const r of readout.riders) if (r.isPlayer && r.id === away.id) isPlayer = true;
-      tag.update(away, isPlayer, kits);
     },
     showClimbCard: card.show,
     setVisible(visible) {
@@ -65,9 +65,8 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
     },
     reset() {
       card.hide();
-      held = NO_TAG;
-      tag.update(null, false, kits);
-      strip.reset();
+      radar.reset();
+      road.reset();
       list.reset();
     },
   };
