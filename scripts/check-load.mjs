@@ -1,6 +1,9 @@
 /* global document, window, performance, setInterval, URL */
 // Load-budget checks: gzipped size of dist/ and time to first frame on throttled "Fast 4G".
 // usage: npm run check:load   (builds first; serves dist/ with `vite preview`)
+import { devices } from 'playwright';
+import { existsSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 import { initialLoadFiles, LIMIT, measureDist } from './lib/size.mjs';
 
@@ -10,7 +13,14 @@ const NET = {
   downloadThroughput: (9 * 1024 * 1024) / 8,
   uploadThroughput: (1.5 * 1024 * 1024) / 8,
 };
+// Informational second pass: the commonly cited "Slow 4G" preset.
+const SLOW_NET = {
+  latency: 150,
+  downloadThroughput: (1.6 * 1024 * 1024) / 8,
+  uploadThroughput: (750 * 1024) / 8,
+};
 const CPU_RATE = 4;
+const DEVICE = devices['iPhone 13']; // viewport, DPR, UA, touch: what a phone actually loads
 const FIRST_FRAME_BUDGET_MS = 3000;
 const RUNS = 3;
 
@@ -20,13 +30,21 @@ const ledger = createLedger();
 const { rows, total } = measureDist('dist');
 const initial = new Set(initialLoadFiles('dist'));
 const initialGz = rows.filter((r) => initial.has(r.file)).reduce((n, r) => n + r.gz, 0);
-ledger.check(total < LIMIT, 'size', 'dist gzipped total', `${total} B (< ${LIMIT})`);
+ledger.check(total < LIMIT, 'size', 'dist gzipped total', `${total} B (must be < ${LIMIT})`);
 ledger.info(
   'size',
   'initial load gzipped',
   `${initialGz} B in ${initial.size} files: ${[...initial].join(', ')}`,
 );
 ledger.info('size', 'lazy chunks gzipped', `${total - initialGz} B`);
+if (existsSync('dist-artifact/page.html')) {
+  const artifact = gzipSync(readFileSync('dist-artifact/page.html')).length;
+  ledger.info(
+    'size',
+    'single-file artifact (page.html) gzipped',
+    `${artifact} B (limit ${LIMIT}; from the last build:artifact, may be stale)`,
+  );
+}
 
 /** Runs in the page at document start: stamps the first moment the start button and a non-flat canvas frame exist. */
 function installFrameProbe() {
@@ -67,15 +85,15 @@ function installFrameProbe() {
   }, 10);
 }
 
-async function measure(browser, url, { blockFonts }) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 810 } }); // fresh context: cold cache
+async function measure(browser, url, { blockFonts, net = NET }) {
+  const context = await browser.newContext(DEVICE); // fresh context: cold cache
   try {
     const page = await context.newPage();
     if (blockFonts) await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await page.addInitScript(installFrameProbe);
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, ...NET });
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, ...net });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
     await page.goto(url, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__t?.frame !== null, null, {
@@ -84,6 +102,15 @@ async function measure(browser, url, { blockFonts }) {
     });
     const t = await page.evaluate(() => ({
       ...window.__t,
+      js: performance
+        .getEntriesByType('resource')
+        .filter((e) => /\.js(\?|$)/.test(e.name))
+        .map((e) => ({
+          name: e.name,
+          duration: e.duration,
+          bytes: e.transferSize || e.encodedBodySize,
+        }))
+        .sort((a, b) => b.bytes - a.bytes)[0],
       fonts: performance
         .getEntriesByType('resource')
         .filter((e) => /fonts\.(googleapis|gstatic)\.com/.test(e.name))
@@ -107,12 +134,12 @@ await withBrowserAndServer(async ({ browser, url }) => {
     for (let i = 0; i < RUNS; i++) runs.push(await measure(browser, url, { blockFonts }));
     const buttons = runs.map((r) => Math.round(r.button));
     const frames = runs.map((r) => Math.round(r.frame));
-    table.push({ label, buttons, frames, fonts: runs[0].fonts });
+    table.push({ label, buttons, frames, fonts: runs[0].fonts, js: runs.map((r) => r.js) });
   }
   const live = table[0];
   const blocked = table[1];
   console.log(
-    `\nThrottle: ${NET.latency} ms latency, ${(NET.downloadThroughput * 8) / 1048576} Mbit/s down, ${(NET.uploadThroughput * 8) / 1048576} Mbit/s up, CPU ${CPU_RATE}x slower, cold cache, ${RUNS} runs each (ms from navigation start)`,
+    `\nDevice: iPhone 13 profile. Throttle: ${NET.latency} ms latency, ${(NET.downloadThroughput * 8) / 1048576} Mbit/s down, ${(NET.uploadThroughput * 8) / 1048576} Mbit/s up, CPU ${CPU_RATE}x slower, cold cache, ${RUNS} runs each (ms from navigation start)`,
   );
   console.log(
     'variant'.padEnd(15),
@@ -129,23 +156,41 @@ await withBrowserAndServer(async ({ browser, url }) => {
     );
   }
   console.log('');
-  const frame = median(live.frames);
+  const worst = Math.max(...live.frames);
   ledger.info(
     'first-frame',
     'start button visible',
     `median ${median(live.buttons)} ms (live fonts), ${median(blocked.buttons)} ms (fonts blocked)`,
   );
   ledger.check(
-    frame <= FIRST_FRAME_BUDGET_MS,
+    worst <= FIRST_FRAME_BUDGET_MS,
     'first-frame',
-    'canvas non-blank frame',
-    `median ${frame} ms of ${FIRST_FRAME_BUDGET_MS} ms budget (runs ${live.frames.join(', ')})`,
+    `canvas non-blank frame (${DEVICE.viewport.width}x${DEVICE.viewport.height} iPhone 13)`,
+    `WORST of ${RUNS} ${worst} ms, median ${median(live.frames)} ms, budget ${FIRST_FRAME_BUDGET_MS} ms (runs ${live.frames.join(', ')})`,
+  );
+  // Did the throttle really apply? The main JS chunk cannot arrive faster than latency + size / bandwidth.
+  const slowest = live.js.filter(Boolean);
+  const expected = NET.latency + ((slowest[0]?.bytes ?? 0) * 1000) / NET.downloadThroughput;
+  const fastest = Math.min(...slowest.map((j) => j.duration));
+  ledger.check(
+    slowest.length === RUNS && fastest >= 0.9 * expected,
+    'first-frame',
+    'throttle took effect',
+    slowest.length
+      ? `main chunk ${slowest[0].name.split('/').pop()} ${slowest[0].bytes} B took >= ${Math.round(fastest)} ms; floor at ${NET.latency} ms RTT + 9 Mbit/s is ${Math.round(expected)} ms${fastest >= 0.9 * expected ? '' : ' -- THROTTLE NOT APPLIED'}`
+      : 'no JS resource timing found -- THROTTLE NOT APPLIED',
   );
   const delta = median(live.frames) - median(blocked.frames);
   ledger.info(
     'first-frame',
     'waits on Google Fonts?',
-    `${delta > 100 ? 'YES' : 'no'}: first frame ${delta >= 0 ? '+' : ''}${delta} ms with live fonts vs blocked; font requests ended at ${JSON.stringify(live.fonts)} (app waits at most 1200 ms for the banner face)`,
+    `${delta > 100 ? 'YES' : 'no'}: first frame ${delta >= 0 ? '+' : ''}${delta} ms with live fonts vs blocked; font requests ended at ${JSON.stringify(live.fonts)} (fonts are injected by JS and never block the first frame if this is ~0)`,
+  );
+  const slow = await measure(browser, url, { blockFonts: false, net: SLOW_NET });
+  ledger.info(
+    'first-frame',
+    'Slow 4G (informational)',
+    `${Math.round(slow.frame)} ms to first frame, start button ${Math.round(slow.button)} ms (${SLOW_NET.latency} ms RTT, 1.6 Mbit/s down, 750 kbit/s up, CPU ${CPU_RATE}x, 1 run)`,
   );
 });
 

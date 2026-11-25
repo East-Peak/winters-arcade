@@ -27,8 +27,8 @@ export async function startPreview() {
   return { server, url: `http://127.0.0.1:${port}/` };
 }
 
-export function launchChromium() {
-  return chromium.launch({ args: CHROMIUM_ARGS });
+export function launchChromium(extraArgs = []) {
+  return chromium.launch({ args: [...CHROMIUM_ARGS, ...extraArgs] });
 }
 
 /** Collects PASS/FAIL/WARN/INFO lines, printing each as it lands. */
@@ -52,11 +52,11 @@ export function createLedger() {
 }
 
 /** Run `main(ctx)`, then always close the browser and preview server, whatever happened. */
-export async function withBrowserAndServer(main) {
+export async function withBrowserAndServer(main, { chromiumArgs = [] } = {}) {
   const { server, url } = await startPreview();
   let browser;
   try {
-    browser = await launchChromium();
+    browser = await launchChromium(chromiumArgs);
     return await main({ browser, url });
   } finally {
     await browser?.close().catch(() => undefined);

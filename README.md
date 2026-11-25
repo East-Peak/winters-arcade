@@ -18,14 +18,20 @@ WebGL), prints one PASS/FAIL/WARN line per check and exits non-zero on any FAIL.
 `check-output/` (gitignored).
 
 - `npm run check:mobile` — five emulated profiles (iPhone 13 portrait and landscape, Pixel 7, iPhone SE,
-  Instagram in-app at 390x664): no page scroll, title/results fit and the Register link is at least 44 px
-  tall, steering zones and action button geometry, HUD readability, a full touch play-through (about 100 s per
-  profile) with restart, console errors, the audio gate, and a software-GL frame rate (informational).
-  Options: `--only <profile substring>`, `--no-playthrough`.
-- `npm run check:load` — gzipped `dist/` under 1.5 MB (plus the initial-load subset), and first frame under 3 s
-  on Fast 4G (170 ms latency, 9 Mbit/s down, 1.5 Mbit/s up, 4x CPU slowdown, cold cache).
+  Instagram in-app at 390x664), loaded with `?probe`: no page or `.screen` scroll (touch drags on title,
+  canvas, steering zone and results), fit and safe-area checks for menus, HUD, sound toggle, popups and ref
+  bubble, Register link (size, hit test, href from `src/ui/copy.ts`), control geometry and hit tests, steering
+  proven by the probe's lateral position, a probe-steered play-through (a placing is required on iPhone 13),
+  restart proven by the probe, audio gate (a context must be `running` after the first tap and after Race
+  again, under `--autoplay-policy=user-gesture-required`), console errors and a software-GL frame rate
+  (informational). Bungee must load or the run fails. Options: `--only <profile substring>`,
+  `--no-playthrough`, `--allow-fallback-fonts` (explicit offline run).
+- `npm run check:load` — gzipped `dist/` under 1.5 MB (plus the initial-load subset and the single-file
+  artifact if built), and first frame under 3 s on Fast 4G with an iPhone 13 profile (170 ms latency, 9 Mbit/s
+  down, 1.5 Mbit/s up, 4x CPU slowdown, cold cache): the worst of 3 runs is enforced, resource timing proves
+  the throttle applied, and a Slow 4G pass is printed for information.
 
-Emulation cannot prove real-device behaviour (WKWebView audio unlock, Instagram's toolbars resizing the
+Emulation cannot prove real-device behaviour (real WKWebView / Instagram audio unlock, Instagram's toolbars resizing the
 viewport, a phone GPU's frame rate): those still need a real phone.
 
 ## Layout

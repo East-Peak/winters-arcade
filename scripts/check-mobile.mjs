@@ -1,10 +1,11 @@
-/* global document, window, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout */
+/* global document, window, performance, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
-//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough]
+//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts]
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
+// The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts } is refreshed every frame.
 import { devices } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 
 const OUT = 'check-output';
@@ -16,9 +17,10 @@ const IG_UA_SUFFIX =
 // Chromium cannot reproduce the notch itself, so safe-area insets are injected over CDP.
 const NOTCH_PORTRAIT = { top: 47, bottom: 34, left: 0, right: 0 };
 const NOTCH_LANDSCAPE = { top: 0, bottom: 21, left: 47, right: 47 };
+const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 const PROFILES = [
-  { name: 'iPhone 13', options: devices['iPhone 13'], insets: NOTCH_PORTRAIT },
+  { name: 'iPhone 13', options: devices['iPhone 13'], insets: NOTCH_PORTRAIT, mustPlace: true },
   { name: 'iPhone 13 landscape', options: devices['iPhone 13 landscape'], insets: NOTCH_LANDSCAPE },
   { name: 'Pixel 7', options: devices['Pixel 7'] },
   { name: 'iPhone SE', options: devices['iPhone SE'] },
@@ -36,10 +38,14 @@ const PROFILES = [
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : '';
 const playthrough = !args.includes('--no-playthrough');
+const allowFallbackFonts = args.includes('--allow-fallback-fonts');
 mkdirSync(OUT, { recursive: true });
 const ledger = createLedger();
 
-/** Runs in the page before any app code: counts AudioContexts and samples frame times. */
+/** The Register URL the app is supposed to link to, read from the source of truth. */
+const EXPECTED_REGISTER = /register:\s*'([^']+)'/.exec(readFileSync('src/ui/copy.ts', 'utf8'))?.[1];
+
+/** Runs in the page before any app code: records AudioContexts and frame times. */
 function installProbes() {
   window.__audio = [];
   for (const key of ['AudioContext', 'webkitAudioContext']) {
@@ -63,12 +69,8 @@ function installProbes() {
 }
 
 const round = (n, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
-
-/** Bounding boxes and ancestry are read in-page; this is the shared snippet. */
-const PAGE_HELPERS = `
-  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-  const label = (e) => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/).join('.') : '') + (e.textContent ? '[' + e.textContent.trim().slice(0, 18) + ']' : '');
-`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hasInsets = (i) => Object.values(i).some((v) => v > 0);
 
 async function insetsOf(page) {
   return page.evaluate(() => {
@@ -88,122 +90,204 @@ async function insetsOf(page) {
   });
 }
 
+const winters = (page) => page.evaluate(() => window.__winters ?? null);
+
 async function scrollMetrics(page) {
   return page.evaluate(() => ({
     sh: document.documentElement.scrollHeight,
     ih: innerHeight,
     sw: document.documentElement.scrollWidth,
     iw: innerWidth,
-    sy: window.scrollY,
-    bsh: document.body.scrollHeight,
   }));
 }
 
-/** Descendants of `rootSel` that are rendered but poke outside the viewport (or the safe rect). */
-async function outsideViewport(page, rootSel, insets) {
+/**
+ * Rendered elements matched by `selectors` (and, with `descend`, everything inside them) that poke outside
+ * the viewport shrunk by `insets`, plus (with `descend`) elements whose text spills out of their own box.
+ */
+async function measureInside(page, selectors, insets, descend = false) {
   return page.evaluate(
-    ({ rootSel, insets, helpers }) => {
-      const run = new Function(
-        'rootSel',
-        'insets',
-        `${helpers}
-        const root = document.querySelector(rootSel);
-        if (!root) return { missing: true, bad: [], n: 0 };
-        const vw = innerWidth, vh = innerHeight;
-        const nodes = [root, ...root.querySelectorAll('*')].filter((e) => {
-          const r = e.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
-        });
-        const bad = [];
-        for (const e of nodes) {
-          const b = box(e);
-          const over = Math.max(-b.l + insets.left, -b.t + insets.top, b.r - (vw - insets.right), b.b - (vh - insets.bottom), 0);
-          if (over > 0.5) bad.push({ el: label(e), over: Math.round(over * 10) / 10, box: [b.l, b.t, b.r, b.b].map(Math.round) });
+    ({ selectors, insets, descend }) => {
+      const vw = innerWidth;
+      const vh = innerHeight;
+      const describe = (e) =>
+        e.tagName.toLowerCase() +
+        (typeof e.className === 'string' && e.className.trim()
+          ? '.' + e.className.trim().split(/\s+/).join('.')
+          : '') +
+        '[' +
+        (e.textContent ?? '').trim().slice(0, 18) +
+        ']';
+      const nodes = [];
+      for (const sel of selectors) {
+        for (const root of document.querySelectorAll(sel)) {
+          nodes.push(root, ...(descend ? root.querySelectorAll('*') : []));
         }
-        return { bad, n: nodes.length };`,
-      );
-      return run(rootSel, insets);
+      }
+      const rendered = [...new Set(nodes)].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+      });
+      const bad = [];
+      const spill = [];
+      for (const e of rendered) {
+        const b = e.getBoundingClientRect();
+        const over = Math.max(
+          insets.left - b.left,
+          insets.top - b.top,
+          b.right - (vw - insets.right),
+          b.bottom - (vh - insets.bottom),
+          0,
+        );
+        if (over > 0.5)
+          bad.push({
+            el: describe(e),
+            over: Math.round(over * 10) / 10,
+            box: [b.left, b.top, b.right, b.bottom].map(Math.round),
+          });
+        if (descend && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) {
+          spill.push({ el: describe(e), scrollWidth: e.scrollWidth, clientWidth: e.clientWidth });
+        }
+      }
+      bad.sort((a, b) => b.over - a.over);
+      return { bad, spill, n: rendered.length };
     },
-    { rootSel, insets, helpers: PAGE_HELPERS },
+    { selectors, insets, descend },
   );
 }
 
-async function registerLink(page) {
-  return page.evaluate(() => {
+function reportInside(scope, name, m, insets, what) {
+  const label = hasInsets(insets) ? 'inside safe area' : 'inside viewport';
+  ledger.check(
+    m.n > 0 && m.bad.length === 0,
+    scope,
+    `${name} ${label}`,
+    m.n === 0
+      ? `nothing rendered for ${what}`
+      : m.bad.length
+        ? `${m.bad.length}/${m.n} outside, worst ${JSON.stringify(m.bad[0])}`
+        : `${m.n} elements inside${hasInsets(insets) ? ' ' + JSON.stringify(insets) : ''}`,
+  );
+}
+
+/** A full-screen menu (title or results): card contents fit the viewport and the safe area, nothing spills, nothing scrolls. */
+async function checkScreenFit(page, scope, screenName, insets, fontNote) {
+  const sel = ['.screen .card', '.mute'];
+  const plain = await measureInside(page, sel, NO_INSETS, true);
+  ledger.check(
+    plain.n > 0 && plain.bad.length === 0,
+    scope,
+    `${screenName} fits viewport${fontNote}`,
+    plain.bad.length
+      ? `${plain.bad.length}/${plain.n} clipped, worst ${JSON.stringify(plain.bad[0])}`
+      : `${plain.n} elements inside`,
+  );
+  if (hasInsets(insets))
+    reportInside(
+      scope,
+      `${screenName}${fontNote}`,
+      await measureInside(page, sel, insets, true),
+      insets,
+      sel.join(','),
+    );
+  ledger.check(
+    plain.spill.length === 0,
+    scope,
+    `${screenName} no spilled text${fontNote}`,
+    plain.spill.length
+      ? JSON.stringify(plain.spill.slice(0, 2))
+      : 'every element holds its content',
+  );
+  const sc = await page.evaluate(() => {
+    const s = document.querySelector('.screen');
+    return s && { sh: s.scrollHeight, ch: s.clientHeight };
+  });
+  ledger.check(
+    !!sc && sc.sh <= sc.ch + 1,
+    scope,
+    `${screenName} .screen needs no scrolling`,
+    sc ? `scrollHeight ${sc.sh} vs clientHeight ${sc.ch}` : 'no .screen',
+  );
+}
+
+async function checkRegister(page, scope, screenName) {
+  const link = await page.evaluate(() => {
     const a = [...document.querySelectorAll('a')].find(
       (x) => /^https?:\/\//.test(x.getAttribute('href') ?? '') && x.target === '_blank',
     );
     if (!a) return null;
     const r = a.getBoundingClientRect();
-    const s = getComputedStyle(a);
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return {
       href: a.href,
       w: r.width,
       h: r.height,
-      visible: r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none',
+      visible: r.width > 0 && r.height > 0 && getComputedStyle(a).visibility !== 'hidden',
       inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+      hitOk: !!hit && (hit === a || a.contains(hit)),
     };
   });
-}
-
-function overlapArea(a, b) {
-  const w = Math.min(a.r, b.r) - Math.max(a.l, b.l);
-  const h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
-  return w > 0 && h > 0 ? w * h : 0;
-}
-
-const touchPoint = (x, y) => [{ x, y, id: 1 }];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function checkScreenFit(page, scope, screenName, insets) {
-  const fit = await outsideViewport(page, '.screen .card', {
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  });
+  const hrefOk = !!link && !!EXPECTED_REGISTER && link.href === new URL(EXPECTED_REGISTER).href;
   ledger.check(
-    !fit.missing && fit.bad.length === 0,
-    scope,
-    `${screenName} fits viewport`,
-    fit.missing
-      ? 'no .card'
-      : fit.bad.length
-        ? `${fit.bad.length}/${fit.n} clipped, worst ${JSON.stringify(fit.bad.sort((a, b) => b.over - a.over)[0])}`
-        : `${fit.n} elements inside`,
-  );
-  if (Object.values(insets).some((v) => v > 0)) {
-    const safe = await outsideViewport(page, '.screen .card', insets);
-    ledger.check(
-      !safe.missing && safe.bad.length === 0,
-      scope,
-      `${screenName} inside safe area`,
-      safe.bad.length ? JSON.stringify(safe.bad[0]) : `insets ${JSON.stringify(insets)}`,
-    );
-  }
-}
-
-async function checkRegister(page, scope, screenName) {
-  const link = await registerLink(page);
-  const ok = !!link && link.visible && link.h >= 44;
-  ledger.check(
-    ok,
+    !!link && link.visible && link.h >= 44 && link.inView && link.hitOk && hrefOk,
     scope,
     `${screenName} register link`,
     link
-      ? `${link.visible ? 'visible' : 'hidden'}, h=${round(link.h)}px, w=${round(link.w)}px, in view=${link.inView}`
+      ? `h=${round(link.h)}px (>=44), in view=${link.inView}, hit-test ok=${link.hitOk}, href ${hrefOk ? 'matches copy.ts' : `MISMATCH ${link.href} vs ${EXPECTED_REGISTER}`}`
       : 'no http(s) target=_blank anchor',
   );
 }
 
-async function checkNoScroll(page, scope, where) {
+async function checkNoOverflow(page, scope, where) {
   const m = await scrollMetrics(page);
   ledger.check(
     m.sh <= m.ih && m.sw <= m.iw,
     scope,
-    `no overflow (${where})`,
+    `no page overflow (${where})`,
     `scrollH ${m.sh}/${m.ih}, scrollW ${m.sw}/${m.iw}`,
   );
+}
+
+const touchPoint = (x, y) => [{ x, y, id: 1 }];
+
+/** A one-finger drag by CDP touch events, then: nothing scrolled, zoomed or panned. */
+async function drag(page, cdp, scope, label, [x0, y0], [x1, y1], extra) {
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: touchPoint(x0, y0),
+  });
+  for (let i = 1; i <= 8; i++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: touchPoint(x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8),
+    });
+    await sleep(30);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(150);
+  const s = await page.evaluate(() => ({
+    scale: window.visualViewport.scale,
+    offsetTop: window.visualViewport.offsetTop,
+    scrollY: window.scrollY,
+    screenTop: document.querySelector('.screen')?.scrollTop ?? null,
+  }));
+  const ok =
+    s.scale === 1 &&
+    s.offsetTop === 0 &&
+    s.scrollY === 0 &&
+    (extra !== 'screen' || s.screenTop === 0);
+  ledger.check(
+    ok,
+    scope,
+    `drag on ${label} does not scroll`,
+    `scrollY=${s.scrollY}, visualViewport scale=${s.scale} offsetTop=${s.offsetTop}${extra === 'screen' ? `, .screen scrollTop=${s.screenTop}` : ''}`,
+  );
+}
+
+async function hold(cdp, x, y, ms) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPoint(x, y) });
+  await sleep(ms);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
 async function checkControls(page, scope, insets) {
@@ -213,13 +297,30 @@ async function checkControls(page, scope, insets) {
       const b = e?.getBoundingClientRect();
       return b && { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height };
     };
+    const vw = innerWidth;
+    const vh = innerHeight;
+    const hits = {};
+    // Steering zones are probed in their upper part: the action button sits on top of the right zone's centre.
+    for (const [name, sel, x, y] of [
+      ['left zone', '.wa-zone-left', vw * 0.25, vh * 0.52],
+      ['right zone', '.wa-zone-right', vw * 0.75, vh * 0.52],
+    ]) {
+      hits[name] = !!document.elementFromPoint(x, y)?.closest(sel);
+    }
+    const ab = q('.wa-action')?.getBoundingClientRect();
+    hits['action button'] =
+      !!ab &&
+      !!document
+        .elementFromPoint(ab.left + ab.width / 2, ab.top + ab.height / 2)
+        ?.closest('.wa-action');
     return {
-      vw: innerWidth,
-      vh: innerHeight,
+      vw,
+      vh,
       left: box(q('.wa-zone-left')),
       right: box(q('.wa-zone-right')),
       action: box(q('.wa-action')),
       text: q('.wa-action')?.textContent.trim(),
+      hits,
     };
   });
   const { vw, vh } = r;
@@ -234,6 +335,13 @@ async function checkControls(page, scope, insets) {
       `${round(wf * 100)}% w x ${round(hf * 100)}% h of viewport`,
     );
   }
+  for (const [name, ok] of Object.entries(r.hits))
+    ledger.check(
+      ok,
+      scope,
+      `hit-test ${name}`,
+      ok ? 'elementFromPoint resolves to the control' : 'something else covers it',
+    );
   const a = r.action;
   if (!a) return ledger.fail(scope, 'action button', 'missing .wa-action');
   const edge = Math.min(a.l, a.t, vw - a.r, vh - a.b);
@@ -242,7 +350,7 @@ async function checkControls(page, scope, insets) {
   ledger.check(a.w >= 92 && a.h >= 92, scope, 'action size', `${round(a.w)}x${round(a.h)}px`);
   ledger.check(edge >= 8, scope, 'action edge margin', `${round(edge)}px to nearest edge`);
   ledger.check(
-    /^(ATTACK|GRAB|—)$/i.test(r.text ?? ''),
+    /^(ATTACK|GRAB|ARGUE|—)$/i.test(r.text ?? ''),
     scope,
     'action label',
     JSON.stringify(r.text),
@@ -253,7 +361,7 @@ async function checkControls(page, scope, insets) {
     'action vs rider area',
     `${round(ov * 100)}% overlap with centre-bottom rect`,
   );
-  if (Object.values(insets).some((v) => v > 0)) {
+  if (hasInsets(insets)) {
     const over = Math.max(
       insets.left - a.l,
       insets.top - a.t,
@@ -262,6 +370,12 @@ async function checkControls(page, scope, insets) {
     );
     ledger.check(over <= 0.5, scope, 'action inside safe area', `${round(over)}px overshoot`);
   }
+}
+
+function overlapArea(a, b) {
+  const w = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+  const h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+  return w > 0 && h > 0 ? w * h : 0;
 }
 
 async function checkHud(page, scope, insets) {
@@ -275,8 +389,6 @@ async function checkHud(page, scope, insets) {
     const blocks = { place: q('.hud-place'), clock: q('.hud-clock'), legs: q('.hud-legs') };
     if (!blocks.place || !blocks.clock || !blocks.legs) return null;
     return {
-      vw: innerWidth,
-      vh: innerHeight,
       boxes: Object.fromEntries(Object.entries(blocks).map(([k, e]) => [k, box(e)])),
       fonts: {
         place: fs(q('.hud-place b')),
@@ -288,20 +400,12 @@ async function checkHud(page, scope, insets) {
     };
   });
   if (!r) return ledger.fail(scope, 'HUD present', 'missing .hud-place/.hud-clock/.hud-legs');
-  const out = Object.entries(r.boxes).filter(
-    ([, b]) =>
-      b.l < insets.left - 0.5 ||
-      b.t < insets.top - 0.5 ||
-      b.r > r.vw - insets.right + 0.5 ||
-      b.b > r.vh,
-  );
-  ledger.check(
-    out.length === 0,
+  reportInside(
     scope,
-    'HUD inside viewport',
-    out.length
-      ? out.map(([k, b]) => `${k} [${Object.values(b).map(Math.round)}]`).join('; ')
-      : 'place, clock, legs inside' + (insets.top || insets.left ? ' and safe area' : ''),
+    'HUD + sound toggle',
+    await measureInside(page, ['.hud-place', '.hud-clock', '.hud-legs', '.mute'], insets),
+    insets,
+    'HUD',
   );
   const small = Object.entries(r.fonts).filter(([, v]) => v < 12);
   ledger.check(
@@ -339,13 +443,38 @@ async function sampleFps(page, scope) {
     .sort((a, b) => a - b);
   const median = deltas[Math.floor(deltas.length / 2)] ?? Infinity;
   const fps = 1000 / median;
-  const text = `median ${round(fps)} fps over ${frames.length} frames (SwiftShader software GL; triangle count not exposed by the app)`;
+  const text = `median ${round(fps)} fps over ${frames.length} frames (SwiftShader software GL; not a phone GPU)`;
   if (fps < 30) ledger.warn(scope, 'frame rate', text);
   else ledger.pass(scope, 'frame rate', text);
 }
 
-async function audioState(page) {
-  return page.evaluate(() => (window.__audio ?? []).map((c) => c.state));
+const audioStates = (page) => page.evaluate(() => (window.__audio ?? []).map((c) => c.state));
+
+/** Bungee must really be loaded before layout is measured, or the fit checks measure the fallback face. */
+async function fontsReady(page, scope) {
+  const bungee = await page.evaluate(async () => {
+    const isLoaded = () =>
+      [...document.fonts].some((f) => /bungee/i.test(f.family) && f.status === 'loaded');
+    const deadline = performance.now() + 10_000;
+    while (!isLoaded() && performance.now() < deadline) {
+      await Promise.race([
+        document.fonts.load('32px Bungee').catch(() => []),
+        new Promise((r) => setTimeout(r, 250)),
+      ]);
+    }
+    await document.fonts.ready;
+    return { loaded: isLoaded(), check: document.fonts.check('32px Bungee') };
+  });
+  if (bungee.loaded) {
+    ledger.pass(scope, 'Bungee font loaded', `document.fonts.check=${bungee.check}`);
+    return '';
+  }
+  const msg = `Bungee NOT loaded (document.fonts.check=${bungee.check}); fit measured with FALLBACK fonts`;
+  if (allowFallbackFonts)
+    ledger.warn(scope, 'Bungee font loaded', `${msg} (--allow-fallback-fonts)`);
+  else
+    ledger.fail(scope, 'Bungee font loaded', `${msg}; pass --allow-fallback-fonts to run offline`);
+  return ' [fallback fonts]';
 }
 
 async function runProfile(browser, url, profile) {
@@ -359,35 +488,35 @@ async function runProfile(browser, url, profile) {
   page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('requestfailed', (r) => {
-    // The Google Fonts stylesheet is an external request; the sandbox may be offline. Not an app error.
+    // Google Fonts is an external request; an offline sandbox is handled by the Bungee check, not here.
     if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url()))
       problems.push(`requestfailed: ${r.url()}`);
   });
   await page.addInitScript(installProbes);
   const cdp = await context.newCDPSession(page);
-  const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let insets;
   try {
     if (profile.insets)
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
   } catch (e) {
-    ledger.warn(scope, 'safe-area emulation', `CDP override unavailable: ${e.message}`);
+    ledger.fail(scope, 'safe-area emulation', `CDP override failed: ${e.message}`);
   }
 
   try {
     // ---- Title ----
-    await page.goto(url, { waitUntil: 'load' });
+    await page.goto(`${url}?probe`, { waitUntil: 'load' });
     const start = page.getByRole('button', { name: /tap to race/i });
     await start.waitFor({ state: 'visible', timeout: 30_000 });
-    await page.waitForTimeout(800);
-    Object.assign(insets, await insetsOf(page));
-    if (profile.insets && !Object.values(insets).some((v) => v > 0)) {
-      ledger.warn(
+    const fontNote = await fontsReady(page, scope);
+    await page.waitForTimeout(500);
+    insets = await insetsOf(page);
+    if (profile.insets) {
+      ledger.check(
+        hasInsets(insets),
         scope,
-        'safe-area emulation',
-        'override accepted but env(safe-area-inset-*) is still 0; safe-area checks skipped',
+        'safe-area insets emulated',
+        `declared ${JSON.stringify(profile.insets)}, measured env() ${JSON.stringify(insets)}`,
       );
-    } else if (profile.insets) {
-      ledger.info(scope, 'safe-area insets', JSON.stringify(insets));
     }
     const vp = await page.evaluate(() => ({
       w: innerWidth,
@@ -396,15 +525,24 @@ async function runProfile(browser, url, profile) {
       touch: matchMedia('(pointer: coarse)').matches,
     }));
     ledger.info(scope, 'viewport', `${vp.w}x${vp.h} @${vp.dpr}x, coarse pointer=${vp.touch}`);
-    await checkNoScroll(page, scope, 'title');
-    await checkScreenFit(page, scope, 'title', insets);
+    await checkNoOverflow(page, scope, 'title');
+    await checkScreenFit(page, scope, 'title', insets, fontNote);
     await checkRegister(page, scope, 'title');
-    const audioBefore = await audioState(page);
-    ledger.check(
-      audioBefore.length === 0,
+    await drag(
+      page,
+      cdp,
       scope,
-      'no AudioContext before tap',
-      `${audioBefore.length} created`,
+      'title .screen',
+      [vp.w / 2, vp.h * 0.25],
+      [vp.w / 2, vp.h * 0.75],
+      'screen',
+    );
+    const before = await audioStates(page);
+    ledger.check(
+      !before.includes('running'),
+      scope,
+      'no running AudioContext before tap',
+      `${before.length} created before tap: [${before.join(', ')}] (a closed one is the synth library's import-time probe)`,
     );
     await shot('1-title');
     if (!playthrough) return;
@@ -414,61 +552,63 @@ async function runProfile(browser, url, profile) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await page.locator('.hud').waitFor({ state: 'visible', timeout: 10_000 });
     await page.waitForTimeout(2000);
-    const audioAfter = await audioState(page);
-    if (audioAfter.length === 0) {
-      ledger.warn(
-        scope,
-        'audio after tap',
-        'audio not wired: 0 AudioContexts 2 s after tapping "Tap to race"',
-      );
-    } else {
-      ledger.check(
-        audioAfter.includes('running'),
-        scope,
-        'audio after tap',
-        `${audioAfter.length} context(s): ${audioAfter.join(', ')}`,
-      );
-    }
+    const after = await audioStates(page);
+    ledger.check(
+      after.includes('running'),
+      scope,
+      'audio running 2 s after first tap',
+      after.length
+        ? `${after.length} context(s): [${after.join(', ')}] (autoplay policy: user-gesture-required)`
+        : 'NO AudioContext was created',
+    );
     await shot('2-play');
-    await checkNoScroll(page, scope, 'play');
+    await checkNoOverflow(page, scope, 'play');
     await checkControls(page, scope, insets);
     await checkHud(page, scope, insets);
     await sampleFps(page, scope);
 
-    // Drag a finger down the middle of the screen: the page must not scroll.
-    const { vw, vh } = { vw: vp.w, vh: vp.h };
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: touchPoint(vw / 2, vh * 0.3),
-    });
-    for (let i = 1; i <= 8; i++) {
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: touchPoint(vw / 2, vh * (0.3 + 0.05 * i)),
-      });
-      await sleep(30);
-    }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const after = await scrollMetrics(page);
-    ledger.check(
-      after.sy === 0 && after.sh <= after.ih,
+    // Drags that must not scroll, zoom or pan the page: one over the canvas, one over a steering zone.
+    await drag(page, cdp, scope, 'canvas', [vp.w / 2, vp.h * 0.1], [vp.w / 2, vp.h * 0.4]);
+    await drag(
+      page,
+      cdp,
       scope,
-      'drag does not scroll',
-      `scrollY=${after.sy}`,
+      'steering zone',
+      [vp.w * 0.25, vp.h * 0.6],
+      [vp.w * 0.25, vp.h * 0.9],
     );
 
-    // Hold the right steering zone for 400 ms.
-    const hx = vw * 0.7;
-    const hy = vh * 0.52;
+    // Steering end to end: a held zone must move the rider laterally.
+    const hy = vp.h * 0.52;
+    const lateral = async (side) => {
+      const d0 = (await winters(page))?.d;
+      await hold(cdp, vp.w * (side === 'right' ? 0.75 : 0.25), hy, 600);
+      await sleep(150);
+      const d1 = (await winters(page))?.d;
+      return { d0, d1 };
+    };
+    const right = await lateral('right');
+    ledger.check(
+      right.d0 !== undefined && right.d1 - right.d0 >= 0.5,
+      scope,
+      'right zone moves rider right',
+      `d ${round(right.d0, 2)} -> ${round(right.d1, 2)} m (need +0.5)`,
+    );
+    const left = await lateral('left');
+    ledger.check(
+      left.d0 !== undefined && left.d0 - left.d1 >= 0.5,
+      scope,
+      'left zone moves rider left',
+      `d ${round(left.d0, 2)} -> ${round(left.d1, 2)} m (need -0.5)`,
+    );
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: touchPoint(hx, hy),
+      touchPoints: touchPoint(vp.w * 0.75, hy),
     });
-    await sleep(200);
+    await sleep(150);
     const downWhileHeld = await page.evaluate(() =>
       document.querySelector('.wa-zone-right')?.classList.contains('wa-down'),
     );
-    await sleep(200);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(100);
     const downAfter = await page.evaluate(() =>
@@ -477,73 +617,122 @@ async function runProfile(browser, url, profile) {
     ledger.check(
       downWhileHeld === true && downAfter === false,
       scope,
-      'right zone press',
-      `wa-down while held=${downWhileHeld}, after release=${downAfter}`,
+      'right zone wa-down class',
+      `while held=${downWhileHeld}, after release=${downAfter}`,
     );
 
-    // The context button: grab in the feed zone, attack after it. Wait for ATTACK, then tap once.
+    // ---- Race: keep the rider in the lane, tap ATTACK once, wait for the end screen ----
     const deadline = Date.now() + RUN_TIMEOUT_MS;
     const results = page.getByRole('button', { name: /race again/i });
-    let attackSeen = false;
-    while (Date.now() < deadline) {
+    let attackTapped = false;
+    let bubbleChecked = false;
+    let maxBusts = 0;
+    while (Date.now() < deadline && !(await results.isVisible())) {
+      const w = await winters(page);
+      if (w) {
+        maxBusts = Math.max(maxBusts, w.busts);
+        if (w.mode === 'racing' && w.d < 1.0) await hold(cdp, vp.w * 0.75, hy, 200);
+        else if (w.mode === 'racing' && w.d > 2.6) await hold(cdp, vp.w * 0.25, hy, 200);
+      }
+      if (!bubbleChecked && (await page.locator('.bubble').isVisible())) {
+        bubbleChecked = true;
+        await sleep(400);
+        reportInside(
+          scope,
+          'ref bubble',
+          await measureInside(page, ['.bubble'], insets, true),
+          insets,
+          '.bubble',
+        );
+      }
       const label = await page.evaluate(() =>
         document.querySelector('.wa-action')?.textContent.trim(),
       );
-      if (label === 'ATTACK') {
-        attackSeen = true;
-        break;
-      }
-      if (await results.isVisible()) break;
-      await sleep(250);
-    }
-    if (!attackSeen) {
-      ledger.fail(scope, 'attack popup', 'button never offered ATTACK before the run ended');
-    } else {
-      const ab = await page.locator('.wa-action').boundingBox();
-      await page.touchscreen.tap(ab.x + ab.width / 2, ab.y + ab.height / 2);
-      const popup = await page
-        .locator('.popup', { hasText: /attack/i })
-        .first()
-        .waitFor({ state: 'visible', timeout: 1000 })
-        .then(
-          () => true,
-          () => false,
+      if (!attackTapped && label === 'ATTACK') {
+        attackTapped = true;
+        const ab = await page.locator('.wa-action').boundingBox();
+        await page.touchscreen.tap(ab.x + ab.width / 2, ab.y + ab.height / 2);
+        const popup = await page
+          .locator('.popup', { hasText: /attack/i })
+          .first()
+          .waitFor({ state: 'visible', timeout: 1000 })
+          .then(
+            () => true,
+            () => false,
+          );
+        ledger.check(
+          popup,
+          scope,
+          'attack popup within 1 s',
+          popup ? 'popup "Attack!" shown' : 'no popup',
         );
-      ledger.check(
-        popup,
+        if (popup) {
+          await sleep(400);
+          reportInside(
+            scope,
+            'popups',
+            await measureInside(page, ['.popup'], insets),
+            insets,
+            '.popup',
+          );
+        }
+        await shot('3-attack');
+      }
+      await sleep(100);
+    }
+    if (!attackTapped) {
+      ledger.fail(
         scope,
         'attack popup within 1 s',
-        popup ? 'popup "Attack!" shown' : 'no popup',
+        'button never offered ATTACK before the run ended',
       );
-      await shot('3-attack');
     }
+    if (!bubbleChecked)
+      ledger.info(scope, 'ref bubble', 'never shown (no bust), so its placement was not measured');
 
-    // ---- Let the run finish ----
-    const finished = await results
-      .waitFor({ state: 'visible', timeout: Math.max(1000, deadline - Date.now()) })
-      .then(
-        () => true,
-        () => false,
-      );
+    // ---- Results ----
+    const finished = await results.waitFor({ state: 'visible', timeout: 5000 }).then(
+      () => true,
+      () => false,
+    );
     if (!finished) {
       ledger.fail(scope, 'run finishes', `no "Race again" within ${RUN_TIMEOUT_MS / 60000} min`);
       await shot('x-timeout');
       return;
     }
+    await fontsReady(page, scope).catch(() => undefined);
     await page.waitForTimeout(600);
     await shot('4-results');
     const place = await page.evaluate(() =>
       document.querySelector('.screen .card h1')?.textContent.trim(),
     );
+    const dq = /disqualified/i.test(place ?? '');
+    const placed = /^[1-6](ST|ND|RD|TH)$/i.test(place ?? '');
+    ledger.info(
+      scope,
+      'end screen',
+      `${dq ? 'Disqualified' : placed ? `place ${place}` : `unrecognised ${JSON.stringify(place)}`}, busts seen=${maxBusts}`,
+    );
     ledger.check(
-      /^(\d+(ST|ND|RD|TH)|Disqualified)$/i.test(place ?? '') && !/^7/.test(place ?? ''),
+      placed || (dq && !profile.mustPlace),
       scope,
       'results show a place',
-      JSON.stringify(place),
+      `${JSON.stringify(place)}${profile.mustPlace ? ' (steered by probe: a placing is required here)' : ''}`,
     );
-    await checkNoScroll(page, scope, 'results');
-    await checkScreenFit(page, scope, 'results', insets);
+    if (profile.mustPlace)
+      ledger.check(maxBusts === 0, scope, 'probe-steered run has no busts', `busts=${maxBusts}`);
+    await checkNoOverflow(page, scope, 'results');
+    await checkScreenFit(page, scope, 'results', insets, fontNote);
     await checkRegister(page, scope, 'results');
+    await drag(
+      page,
+      cdp,
+      scope,
+      'results .screen',
+      [vp.w / 2, vp.h * 0.25],
+      [vp.w / 2, vp.h * 0.75],
+      'screen',
+    );
     const copyBtn = await page.getByRole('button', { name: /copy link/i }).boundingBox();
     ledger.info(
       scope,
@@ -554,23 +743,42 @@ async function runProfile(browser, url, profile) {
     // ---- Restart ----
     const rb = await results.boundingBox();
     await page.touchscreen.tap(rb.x + rb.width / 2, rb.y + rb.height / 2);
-    const t0 = Date.now();
-    let clock = null;
-    while (Date.now() - t0 < 3000) {
-      clock = await page.evaluate(() => {
-        const m = /(\d+):(\d\d)\.(\d)/.exec(
-          document.querySelector('.hud-layer:not([hidden]) .hud-clock')?.textContent ?? '',
-        );
-        return m ? Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / 10 : null;
-      });
-      if (clock !== null && clock < 3) break;
-      await sleep(100);
-    }
+    await page.waitForTimeout(300);
+    const w1 = await winters(page);
+    await sleep(500);
+    const w2 = await winters(page);
+    const zoneOk = await page.evaluate(() => {
+      const z = document.querySelector('.wa-zone-left');
+      const r = z?.getBoundingClientRect();
+      return (
+        !!r &&
+        r.width > 0 &&
+        r.height > 0 &&
+        !!document.elementFromPoint(innerWidth * 0.25, innerHeight * 0.52)?.closest('.wa-zone-left')
+      );
+    });
     ledger.check(
-      clock !== null && clock < 3,
+      !!w1 &&
+        !!w2 &&
+        w1.mode === 'racing' &&
+        w2.mode === 'racing' &&
+        w2.time > w1.time &&
+        w2.time < 3 &&
+        w2.s > w1.s &&
+        zoneOk,
       scope,
       'restart works',
-      `HUD clock ${clock === null ? 'not visible' : clock + ' s'} after ${Date.now() - t0} ms`,
+      w1 && w2
+        ? `mode ${w1.mode}/${w2.mode}, time ${round(w1.time, 2)} -> ${round(w2.time, 2)} s (<3), s ${round(w1.s)} -> ${round(w2.s)} m, left zone usable=${zoneOk}`
+        : 'no probe state',
+    );
+    await page.waitForTimeout(1700);
+    const again = await audioStates(page);
+    ledger.check(
+      again.includes('running'),
+      scope,
+      'audio running 2 s after Race again',
+      `${again.length} context(s): [${again.join(', ')}]`,
     );
     await shot('5-restarted');
   } catch (e) {
@@ -589,14 +797,20 @@ async function runProfile(browser, url, profile) {
   }
 }
 
-await withBrowserAndServer(async ({ browser, url }) => {
-  const profiles = PROFILES.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
-  for (const profile of profiles) {
-    console.log(`\n== ${profile.name} ==`);
-    await runProfile(browser, url, profile);
-  }
-});
+await withBrowserAndServer(
+  async ({ browser, url }) => {
+    const profiles = PROFILES.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
+    for (const profile of profiles) {
+      console.log(`\n== ${profile.name} ==`);
+      await runProfile(browser, url, profile);
+    }
+  },
+  { chromiumArgs: ['--autoplay-policy=user-gesture-required'] },
+);
 
 const [pass, fail, warn] = ['PASS', 'FAIL', 'WARN'].map((s) => ledger.count(s));
 console.log(`\n${pass} pass, ${fail} fail, ${warn} warn. Screenshots in ${OUT}/`);
+console.log(
+  'NOTE: "audio running" proves the tap-gesture path under Chromium autoplay policy only. It does NOT cover real WKWebView / Instagram in-app audio: verify that on a device by hand.',
+);
 process.exit(fail > 0 ? 1 : 0);
