@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { sampleAt, toWorld, type Track } from '../track';
 import { createMoto, createRider, type MotoActor, type RiderActor } from './actors';
+import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
 import { buildProps } from './props';
@@ -26,6 +27,10 @@ import type { FrameView } from './view';
 /** The frame is rendered this many pixels tall and scaled up: the late-90s console look, and cheap on phones. */
 const INTERNAL_HEIGHT_LANDSCAPE = 360;
 const INTERNAL_HEIGHT_PORTRAIT = 480;
+
+/** The torso's seated position and forward lean, matching the rider model in actors.ts. */
+const TORSO_Y = 1.04;
+const TORSO_PITCH = -0.95;
 
 export interface SceneOptions {
   riderCount: number;
@@ -147,7 +152,10 @@ export class GameScene {
       const actor = this.riders[i];
       if (!actor) return;
       seat(actor.root, track, r.s, r.d);
-      actor.lean.rotation.z = -r.lean;
+      const pose = bodyLanguage(r.effort, r.windUp, view.time, i * 1.7);
+      actor.lean.rotation.z = -r.lean + pose.rock;
+      actor.torso.position.y = TORSO_Y + pose.rise;
+      actor.torso.rotation.x = TORSO_PITCH - pose.rise * 2.2 + pose.nod;
       actor.legs[0].parent?.rotation.set(Math.sin(r.pedal) * 0.75, 0, 0);
       actor.legs[1].parent?.rotation.set(Math.sin(r.pedal + Math.PI) * 0.75, 0, 0);
       actor.wakeMaterial.opacity = 0.5 + r.wakeHeat * (0.35 + 0.15 * Math.sin(view.time * 14));

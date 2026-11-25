@@ -108,6 +108,8 @@ function wakeStrip(): Mesh {
 
 export interface RiderActor {
   root: Group;
+  /** Head and shoulders: lifts and nods with effort. */
+  torso: Group;
   /** Rolls with the bike into corners. */
   lean: Group;
   legs: readonly [Mesh, Mesh];
@@ -172,7 +174,7 @@ export function createRider(kitIndex: number, isPlayer: boolean): RiderActor {
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
-  return { root, lean, legs, wake, wakeMaterial: wake.material as MeshBasicMaterial };
+  return { root, torso, lean, legs, wake, wakeMaterial: wake.material as MeshBasicMaterial };
 }
 
 export interface MotoActor {

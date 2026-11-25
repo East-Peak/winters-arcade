@@ -155,6 +155,11 @@ function react(event: RaceEvent): void {
       if (event.rider !== 0) return;
       hud.popup(POPUPS.attack);
       return audio.event('attack');
+    case 'windUp': {
+      // The tell: called out so a newcomer learns what the rocking bike means.
+      const name = race.riders[event.rider]?.profile.name ?? 'Someone';
+      return hud.popup(`${name} is winding it up!`, 'cool');
+    }
     case 'sittingIn':
       hud.popup(POPUPS.sittingIn, 'cool');
       return audio.event('sittingIn');
@@ -331,7 +336,7 @@ async function boot(): Promise<void> {
     }
     paintHud();
     if (probing) publishProbe();
-    scene.render(frameView(shown, race, bank / GAME.dt, now / 1000));
+    scene.render(frameView(shown, race, bank / GAME.dt, now / 1000, track));
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
