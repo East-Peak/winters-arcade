@@ -1,6 +1,13 @@
 import type { Result } from '../../game/race';
 import { el } from '../dom';
-import { ledgerFor, podiumSlots, prizeFor, type PodiumSlot, type Prize } from './model';
+import {
+  formatMoney,
+  ledgerFor,
+  podiumSlots,
+  prizeFor,
+  type PodiumSlot,
+  type Prize,
+} from './model';
 import './podium.css';
 
 export interface Kit {
@@ -27,6 +34,12 @@ export interface Podium {
   /** Stop everything and take the overlay out of the page. onDone is not called. */
   dispose(): void;
 }
+
+/**
+ * Space and Enter are also the game's attack keys, and players mash them through the finish
+ * line. Key and tap skipping only arms this long after mount; the SKIP button always works.
+ */
+export const INPUT_GRACE = 600;
 
 /** How long each beat holds, in milliseconds. Together: 5.8 s. */
 export const DURATIONS = { podium: 1600, prize: 1800, ledger: 2400 } as const;
@@ -82,15 +95,15 @@ function slot({ place, rider }: PodiumSlot, kits: PodiumOptions['kits']): HTMLEl
 function prizeArt(prize: Prize): HTMLElement {
   const art = el('div', `wp-prize-art wp-art-${prize.kind}`);
   switch (prize.kind) {
-    case 'cheque':
+    case 'check':
       art.append(
-        el('span', 'wp-cheque-line', 'PAY TO THE ORDER OF:'),
-        el('b', 'wp-cheque-payee', 'YOU'),
+        el('span', 'wp-check-line', 'PAY TO THE ORDER OF:'),
+        el('b', 'wp-check-payee', 'YOU'),
         el(
           'div',
-          'wp-cheque-row',
-          el('span', 'wp-cheque-words', 'TWENTY DOLLARS AND 00/100'),
-          el('b', 'wp-cheque-sum', '$20.00'),
+          'wp-check-row',
+          el('span', 'wp-check-words', 'TWENTY DOLLARS AND 00/100'),
+          el('b', 'wp-check-sum', `${formatMoney(prize.cash)}.00`),
         ),
       );
       break;
@@ -132,9 +145,13 @@ function ledgerPanel(place: number): HTMLElement {
     row.style.setProperty('--i', String(i));
     return row;
   });
+  const rule = el('i', 'wp-rule');
+  rule.style.setProperty('--i', String(lines.length));
   const net = el('p', 'wp-net', el('span', '', 'NET'), el('span', '', ledger.netText));
   net.style.setProperty('--i', String(lines.length + 1));
-  return el('div', 'wp-ledger', el('div', 'wp-receipt', ...lines, el('i', 'wp-rule'), net));
+  const receipt = el('div', 'wp-receipt', ...lines, rule, net);
+  receipt.style.setProperty('--step', '0.12s');
+  return el('div', 'wp-ledger', receipt);
 }
 
 function prefersReducedMotion(): boolean {
@@ -160,11 +177,14 @@ export function createPodium(options: PodiumOptions): Podium {
 
   let finished = false;
   let disposed = false;
+  let armed = false;
   let timer: number | null = null;
+  let armTimer: number | null = null;
 
   const stop = (): void => {
     if (timer !== null) timers.clear(timer);
-    timer = null;
+    if (armTimer !== null) timers.clear(armTimer);
+    timer = armTimer = null;
     window.removeEventListener('keydown', onKey);
   };
   const finish = (): void => {
@@ -174,13 +194,13 @@ export function createPodium(options: PodiumOptions): Podium {
     onDone();
   };
   function onKey(event: KeyboardEvent): void {
-    if (event.repeat || !SKIP_KEYS.has(event.key)) return;
+    if (!armed || event.repeat || !SKIP_KEYS.has(event.key)) return;
     event.preventDefault();
     finish();
   }
 
-  // No player, or a disqualified one: no ceremony. The game still hears about it, just not synchronously.
-  if (!player || player.status === 'dq') {
+  // No player, or one who did not finish (DNF, DQ): no ceremony. The game still hears about it, just not synchronously.
+  if (player?.status !== 'finished') {
     root.classList.add('wp-none');
     queueMicrotask(finish);
     return { root, skip: finish, dispose };
@@ -197,9 +217,14 @@ export function createPodium(options: PodiumOptions): Podium {
     el('div', 'wp-panel', prizePanel(prize), ledgerPanel(player.place)),
     el('div', 'wp-foot', skip),
   );
-  // A tap anywhere, the button included, ends it.
-  root.addEventListener('click', finish);
+  // The button always works; a tap anywhere else, or a key, only once armed.
+  skip.addEventListener('click', finish);
+  root.addEventListener('click', () => armed && finish());
   window.addEventListener('keydown', onKey);
+  armTimer = timers.set(() => {
+    armTimer = null;
+    armed = true;
+  }, INPUT_GRACE);
 
   const steps: [beat: string | null, wait: number][] = [
     ['2', DURATIONS.podium],

@@ -10,7 +10,7 @@ export const EXPENSES: readonly { label: string; amount: number }[] = [
   { label: 'Coffee', amount: 14 },
 ];
 
-export type PrizeKind = 'cheque' | 'socks' | 'walnuts' | 'sock' | 'nothing';
+export type PrizeKind = 'check' | 'socks' | 'walnuts' | 'sock' | 'nothing';
 
 export interface Prize {
   readonly kind: PrizeKind;
@@ -28,25 +28,28 @@ function prize(place: number, kind: PrizeKind, name: string, ledger: string, cas
   return { kind, cash, caption: `${ordinal(place)} PLACE WINS…`, name, ledger };
 }
 
+/** Nothing is handed over, and it is written straight. */
+const LAST_PLACE: Prize = {
+  kind: 'nothing',
+  cash: 0,
+  caption: '6TH: the satisfaction of finishing.',
+  name: '',
+  ledger: 'Satisfaction',
+};
+
 const PRIZES: readonly Prize[] = [
-  prize(1, 'cheque', 'A novelty cheque', '+$20', 20),
+  prize(1, 'check', 'A novelty check', '+$20', 20),
   prize(2, 'socks', 'A pair of socks', 'Pair of socks'),
   prize(3, 'walnuts', 'A bag of Winters walnuts', 'Walnuts'),
   prize(4, 'sock', 'One sock', 'One sock'),
   prize(5, 'sock', 'One sock', 'One sock'),
-  {
-    kind: 'nothing',
-    cash: 0,
-    caption: '6TH: the satisfaction of finishing.',
-    name: '',
-    ledger: 'Satisfaction',
-  },
+  LAST_PLACE,
 ];
 
 /** The prize for a finishing place; beyond the table, the last rule applies. */
 export function prizeFor(place: number): Prize {
   const i = Math.min(Math.max(Math.trunc(place), 1), PRIZES.length) - 1;
-  return PRIZES[i] as Prize;
+  return PRIZES[i] ?? LAST_PLACE;
 }
 
 /** 9400 → "$9,400". */

@@ -17,7 +17,8 @@ function result(place: number, over: Partial<Result> = {}): Result {
 
 describe('prizeFor', () => {
   it('maps places 1 to 6 to their prizes', () => {
-    expect(prizeFor(1)).toMatchObject({ kind: 'cheque', cash: 20 });
+    expect(prizeFor(1)).toMatchObject({ kind: 'check', cash: 20 });
+    expect(prizeFor(1).name).toBe('A novelty check');
     expect(prizeFor(2)).toMatchObject({ kind: 'socks', cash: 0 });
     expect(prizeFor(3)).toMatchObject({ kind: 'walnuts', cash: 0 });
     expect(prizeFor(4).kind).toBe('sock');

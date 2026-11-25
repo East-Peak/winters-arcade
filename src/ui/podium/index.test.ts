@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../../game/race';
-import { createPodium, DURATIONS, type Podium, type PodiumOptions } from './index';
+import { createPodium, DURATIONS, INPUT_GRACE, type Podium, type PodiumOptions } from './index';
 
 /** A manual clock injected through `timers`, so the sequence can be walked millisecond by millisecond. */
 function clock() {
@@ -191,13 +191,14 @@ describe('the prize beat', () => {
     return podium.root.querySelector('.wp-prize')?.textContent ?? '';
   };
 
-  it('writes the novelty cheque out in full for 1st', () => {
+  it('writes the novelty check out in full for 1st', () => {
     const t = prizeText(1);
     expect(t).toContain('1ST PLACE WINS…');
     expect(t).toContain('PAY TO THE ORDER OF');
     expect(t).toContain('YOU');
     expect(t).toContain('TWENTY DOLLARS AND 00/100');
     expect(t).toContain('$20.00');
+    expect(t).toContain('A novelty check');
   });
 
   it('raises a pair of socks for 2nd', () => {
@@ -243,6 +244,26 @@ describe('the ledger beat', () => {
   });
 });
 
+describe('the receipt prints in a stagger', () => {
+  it('gives every line, the rule and NET their own place, 0.12 s apart', () => {
+    const { podium } = rig(field(2));
+    const rows = [...podium.root.querySelectorAll<HTMLElement>('.wp-line, .wp-rule, .wp-net')];
+    expect(rows.map((r) => r.style.getPropertyValue('--i'))).toEqual([
+      '0',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+    ]);
+    expect(podium.root.querySelector('.wp-receipt')?.getAttribute('style')).toContain(
+      '--step: 0.12s',
+    );
+  });
+});
+
 describe('skipping', () => {
   it('has a SKIP button that is a ghost button', () => {
     const { podium } = rig(field(1));
@@ -258,22 +279,68 @@ describe('skipping', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it.each([' ', 'Enter', 'Escape'])('jumps to onDone on %j', (key) => {
-    const { onDone } = rig(field(1));
+  it.each([' ', 'Enter', 'Escape'])('jumps to onDone on %j once armed', (key) => {
+    const { clk, onDone } = rig(field(1));
+    clk.advance(INPUT_GRACE + 100);
     window.dispatchEvent(new KeyboardEvent('keydown', { key }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores other keys and held-down repeats', () => {
-    const { onDone } = rig(field(1));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+  it('ignores keys while the finish-line mashing is still going, then arms at 600 ms', () => {
+    expect(INPUT_GRACE).toBe(600);
+    const { clk, onDone } = rig(field(1));
+    const press = (): void => {
+      const e = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+      window.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(false);
+    };
+    press();
+    clk.advance(100);
+    press();
+    clk.advance(400);
+    press();
+    expect(onDone).not.toHaveBeenCalled();
+    clk.advance(200);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('works from the SKIP button and skip() at 0 ms', () => {
+    const a = rig(field(1));
+    a.podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
+    expect(a.onDone).toHaveBeenCalledTimes(1);
+    const b = rig(field(1));
+    b.podium.skip();
+    expect(b.onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('prevents default on a skipping key while running and armed, not before and not after', () => {
+    const { clk } = rig(field(1));
+    clk.advance(INPUT_GRACE);
+    const during = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    window.dispatchEvent(during);
+    expect(during.defaultPrevented).toBe(true);
+    const after = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
+  it('ignores other keys (arrows, WASD) and held-down repeats', () => {
+    const { clk, onDone } = rig(field(1));
+    clk.advance(INPUT_GRACE + 100);
+    for (const key of ['a', 'w', 'ArrowUp', 'ArrowLeft', 'd'])
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true }));
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('jumps to onDone on a tap anywhere outside the button', () => {
-    const { podium, onDone } = rig(field(1));
-    podium.root.querySelector<HTMLElement>('.wp-name')?.click();
+  it('ignores a tap outside the button until armed, then jumps to onDone', () => {
+    const { podium, clk, onDone } = rig(field(1));
+    const name = podium.root.querySelector<HTMLElement>('.wp-name');
+    name?.click();
+    expect(onDone).not.toHaveBeenCalled();
+    clk.advance(INPUT_GRACE + 100);
+    name?.click();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -289,6 +356,7 @@ describe('skipping', () => {
     podium.skip();
     podium.skip();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
     clk.advance(10_000);
     clk.fireAll();
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -343,6 +411,22 @@ describe('a disqualified player', () => {
     podium.dispose();
     await Promise.resolve();
     expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe('only a finisher gets a ceremony', () => {
+  it('bypasses a player who did not finish', async () => {
+    const { podium, onDone } = rig(field(5, { 5: { status: 'dnf', totalTime: null } }));
+    await Promise.resolve();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(podium.root.childElementCount).toBe(0);
+  });
+
+  it('bypasses when there is no player at all', async () => {
+    const { podium, onDone } = rig(field(1).map((r) => ({ ...r, isPlayer: false })));
+    await Promise.resolve();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(podium.root.childElementCount).toBe(0);
   });
 });
 
