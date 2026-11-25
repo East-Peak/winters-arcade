@@ -73,6 +73,7 @@ export class GameScene {
   private readonly sky = skyDome();
   private readonly riders: RiderActor[] = [];
   private readonly moto: MotoActor;
+  private lost = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -83,6 +84,15 @@ export class GameScene {
       canvas,
       antialias: false,
       powerPreference: 'high-performance',
+    });
+    // Phones reclaim the GPU from background tabs. Ask for it back and say so meanwhile.
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.lost = true;
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.lost = false;
+      this.resize();
     });
     this.scene.background = new Color(PALETTE.skyHorizon);
     this.scene.fog = new Fog(PALETTE.fog, 90, 560);
@@ -110,6 +120,11 @@ export class GameScene {
     this.resize();
   }
 
+  /** True while the browser has taken the WebGL context away. */
+  get contextLost(): boolean {
+    return this.lost;
+  }
+
   /** Call when the canvas's CSS size changes. */
   resize(): void {
     const width = Math.max(1, this.canvas.clientWidth);
@@ -126,6 +141,7 @@ export class GameScene {
   }
 
   render(view: FrameView): void {
+    if (this.lost) return;
     const { track } = this;
     view.riders.forEach((r, i) => {
       const actor = this.riders[i];

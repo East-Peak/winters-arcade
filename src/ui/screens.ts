@@ -52,7 +52,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     'screen',
     el(
       'div',
-      'card',
+      'card title-card',
       el('h1', 'logo', winters, el('span', '', arcade)),
       el('p', 'stage-name', COPY.stage),
       el('p', 'blurb', COPY.blurb),

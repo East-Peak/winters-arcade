@@ -6,7 +6,7 @@ import {
   type InputState,
 } from './core';
 
-export type ActionLabel = 'ATTACK' | 'GRAB';
+export type ActionLabel = 'ATTACK' | 'GRAB' | 'ARGUE';
 
 export interface TouchControls extends InputSource {
   /** `null` dims the button and shows a dash: nothing actionable right now. */
@@ -137,6 +137,8 @@ export function createTouchControls(root: HTMLElement): TouchControls {
 
   const held = new Map<number, Held>();
   const action = createEdgeLatch();
+  // One press per touch: once a finger on the button has fired, it must lift before firing again.
+  let spent = false;
   let label: ActionLabel | null = null;
   let steer = 0;
 
@@ -173,7 +175,8 @@ export function createTouchControls(root: HTMLElement): TouchControls {
       }
       if (pressed === button) {
         held.set(ev.pointerId, { kind: 'action', side: 1 });
-        if (label !== null) action.set(true);
+        spent = label !== null;
+        if (spent) action.set(true);
       } else {
         const mid = root.getBoundingClientRect();
         const side = ev.clientX < mid.left + mid.width / 2 ? -1 : 1;
@@ -235,8 +238,11 @@ export function createTouchControls(root: HTMLElement): TouchControls {
       button.textContent = next ?? '—';
       button.classList.toggle('wa-disabled', next === null);
       button.setAttribute('aria-disabled', String(next === null));
-      // A finger already on the button counts as a press once it becomes actionable.
-      action.set(next !== null && actionHeld());
+      // A finger that landed on the dark button fires once when it lights up — and only once.
+      if (next !== null && actionHeld() && !spent) {
+        spent = true;
+        action.set(true);
+      }
     },
     setVisible(visible) {
       controls.hidden = !visible;

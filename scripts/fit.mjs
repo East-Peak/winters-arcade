@@ -1,0 +1,58 @@
+// Dev aid: does every menu fit every viewport? Prints card height vs viewport and saves screenshots.
+// usage: node scripts/fit.mjs <outDir> [baseUrl]
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const [outDir = 'shots', base = 'http://localhost:5199/'] = process.argv.slice(2);
+mkdirSync(outDir, { recursive: true });
+const sizes = {
+  'iphone13-portrait': [390, 844],
+  'iphone13-landscape': [844, 390],
+  'iphone-se': [375, 667],
+  'se-landscape': [667, 375],
+  'instagram-inapp': [390, 664],
+  pixel7: [412, 915],
+  desktop: [1440, 810],
+};
+const browser = await chromium.launch({
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+let failed = false;
+for (const [name, [width, height]] of Object.entries(sizes)) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    hasTouch: name !== 'desktop',
+    isMobile: name !== 'desktop',
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  for (const [screen, url] of [
+    ['title', base],
+    ['results', `${base}?play&s=1983`],
+  ]) {
+    await page.goto(url);
+    await page
+      .locator(screen === 'title' ? '.screen .logo' : '.screen .board')
+      .waitFor({ timeout: 60000 });
+    await page.waitForTimeout(700);
+    const fit = await page.evaluate(() => {
+      const card = document.querySelector('.screen .card').getBoundingClientRect();
+      return {
+        top: Math.round(card.top),
+        bottom: Math.round(card.bottom),
+        vh: innerHeight,
+        vw: innerWidth,
+        right: Math.round(card.right),
+      };
+    });
+    const ok = fit.top >= 0 && fit.bottom <= fit.vh && fit.right <= fit.vw;
+    failed ||= !ok;
+    console.log(
+      `${ok ? 'PASS' : 'FAIL'} ${name} ${screen}: card ${fit.top}…${fit.bottom} of ${fit.vh}`,
+    );
+    await page.screenshot({ path: `${outDir}/${name}-${screen}.png` });
+  }
+  await context.close();
+}
+await browser.close();
+process.exit(failed ? 1 : 0);

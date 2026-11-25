@@ -16,6 +16,8 @@ import { createHud } from './ui/hud';
 import { resultsScreen, titleScreen, type ScreenHandlers } from './ui/screens';
 import { browserStore, createTracker } from './ui/tally';
 
+const FONT_CSS =
+  'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bungee&display=swap';
 const BANNER_FONT = "'Bungee', Impact, 'Arial Black', sans-serif";
 /** How long to wait for the banner typeface before drawing the course with the fallback. */
 const FONT_WAIT_MS = 1200;
@@ -86,6 +88,8 @@ const paintMute = (): void => {
 muteButton.addEventListener('click', () => {
   audio.setMuted(!audio.muted);
   paintMute();
+  // Don't leave focus on the toggle: a focused button would swallow the steering keys.
+  muteButton.blur();
 });
 paintMute();
 stage.append(hud.root, bubble.root, screens, muteButton);
@@ -248,13 +252,31 @@ function paintHud(): void {
     drafting: player.draft > 0,
     action,
   });
-  touch.setAction(race.action === 'grab' ? 'GRAB' : race.action === 'attack' ? 'ATTACK' : null);
+  // While the ref has you, the one button argues — on the phone's button too.
+  touch.setAction(
+    action === 'argue'
+      ? 'ARGUE'
+      : action === 'grab'
+        ? 'GRAB'
+        : action === 'attack'
+          ? 'ATTACK'
+          : null,
+  );
   audio.setTerrain(sampleAt(track, player.s).grade);
   audio.setSection(sectorAt(track, Math.min(player.s, track.length)).name);
 }
 
+/** The display faces are a nicety: fetched without blocking first paint, with fallbacks in the CSS. */
+function loadFonts(): void {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = FONT_CSS;
+  document.head.append(link);
+}
+
 async function boot(): Promise<void> {
   screens.replaceChildren(titleScreen(handlers));
+  loadFonts();
   stage.addEventListener('pointerup', wakeAudio);
   window.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() === 'm') muteButton.click();
@@ -286,6 +308,8 @@ async function boot(): Promise<void> {
     // A backgrounded tab returns with a huge gap: never simulate more than a quarter second of it.
     bank = Math.min(0.25, bank + (now - last) / 1000);
     last = now;
+    // No picture, no race: if the browser takes the GPU away, hold everything until it is back.
+    if (scene.contextLost) bank = 0;
     while (bank >= GAME.dt) {
       const polled = input.poll(GAME.dt);
       if (!frozen) step({ steer: polled.steer, action: polled.actionPressed });

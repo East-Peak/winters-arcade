@@ -269,13 +269,37 @@ describe('action label changes', () => {
     expect(c.poll(0.05).actionPressed).toBe(true);
     expect(c.poll(0.05).actionPressed).toBe(false);
   });
-  it('label to null to label while held re-arms once', () => {
+  it('one press per touch: a finger left on the button never fires a second action', () => {
     const c = make();
     c.setAction('ATTACK');
     ptr('pointerdown', button(), 1, 200);
-    c.poll(0.05);
+    expect(c.poll(0.05).actionPressed).toBe(true);
+    // The attack is spent, the button goes dark, then lights up again four seconds later.
     c.setAction(null);
+    c.setAction('ATTACK');
+    expect(c.poll(0.05).actionPressed).toBe(false);
     c.setAction('GRAB');
+    expect(c.poll(0.05).actionPressed).toBe(false);
+    // A fresh press works as usual.
+    ptr('pointerup', button(), 1, 200);
+    ptr('pointerdown', button(), 2, 200);
+    expect(c.poll(0.05).actionPressed).toBe(true);
+  });
+  it('repeating the same label every frame while held does not repeat the press', () => {
+    const c = make();
+    c.setAction('ATTACK');
+    ptr('pointerdown', button(), 1, 200);
+    expect(c.poll(0.05).actionPressed).toBe(true);
+    for (let i = 0; i < 5; i++) {
+      c.setAction('ATTACK');
+      expect(c.poll(0.05).actionPressed).toBe(false);
+    }
+  });
+  it('shows ARGUE as a label', () => {
+    const c = make();
+    c.setAction('ARGUE');
+    expect(button().textContent).toBe('ARGUE');
+    ptr('pointerdown', button(), 1, 200);
     expect(c.poll(0.05).actionPressed).toBe(true);
   });
   it('left and right held together stay at 0', () => {

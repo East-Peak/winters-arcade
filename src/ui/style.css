@@ -31,7 +31,7 @@ body {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  touch-action: none;
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -43,12 +43,22 @@ body {
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
+  touch-action: none;
 }
 
+/* Stacking, bottom to top: view, touch controls, HUD, the ref's bubble, screens, sound toggle. */
 #touch {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  touch-action: none;
+  z-index: 1;
+}
+.hud-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
 }
 
 /* ---------- HUD ---------- */
@@ -251,6 +261,7 @@ body {
   line-height: 1.12;
   text-align: center;
   pointer-events: auto;
+  z-index: 3;
 }
 .bubble small {
   display: block;
@@ -280,16 +291,20 @@ body {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-items: safe center;
   box-sizing: border-box;
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
     max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   background: linear-gradient(rgba(29, 27, 34, 0.35), rgba(29, 27, 34, 0.78));
-  overflow: hidden;
+  /* Menus fit every screen we know of; if one ever doesn't, it scrolls rather than clips. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  z-index: 4;
 }
 .card {
   width: min(100%, 520px);
-  max-height: 100%;
   display: grid;
   gap: clamp(8px, 2vmin, 16px);
   justify-items: center;
@@ -466,6 +481,38 @@ body {
 }
 .board tr.you .pen {
   color: #a3123a;
+}
+
+/* Short screens (a phone on its side): tighten the menus so nothing needs scrolling. */
+@media (max-height: 480px) {
+  .screen {
+    padding-block: 8px;
+  }
+  .card {
+    gap: 5px;
+    width: min(100%, 640px);
+  }
+  .title-card .blurb,
+  .keys {
+    display: none;
+  }
+  .logo span {
+    display: inline;
+    margin-left: 0.25em;
+  }
+  .howto {
+    padding: 6px 12px;
+    gap: 2px;
+  }
+  .board td {
+    padding-block: 1px;
+  }
+  .place-big {
+    font-size: clamp(40px, 15vmin, 64px);
+  }
+  .btn {
+    padding-block: 6px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
