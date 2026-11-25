@@ -45,11 +45,13 @@ viewport, a phone GPU's frame rate): those still need a real phone.
 
 ## Third-party code and assets
 
-| What                                    | License                   | Where                                      |
-| --------------------------------------- | ------------------------- | ------------------------------------------ |
-| [three.js](https://threejs.org)         | MIT                       | bundled                                    |
-| [Tone.js](https://tonejs.github.io)     | MIT                       | bundled (lazy chunk)                       |
-| Bungee, Barlow Condensed (Google Fonts) | SIL Open Font License 1.1 | fetched at run time, with system fallbacks |
+| What                                                                                 | License                   | Where                                      |
+| ------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------ |
+| [three.js](https://threejs.org)                                                      | MIT                       | bundled                                    |
+| [Tone.js](https://tonejs.github.io)                                                  | MIT                       | bundled (lazy chunk)                       |
+| standardized-audio-context, automation-events, @babel/runtime (pulled in by Tone.js) | MIT                       | bundled (lazy chunk)                       |
+| tslib (pulled in by Tone.js)                                                         | 0BSD                      | bundled (lazy chunk)                       |
+| Bungee, Barlow Condensed (Google Fonts)                                              | SIL Open Font License 1.1 | fetched at run time, with system fallbacks |
 
 There is no third-party art, music or sample data. Every model, texture and banner is
 generated in code (`src/render`), and the soundtrack is original and synthesized
@@ -63,6 +65,11 @@ The spec calls its numbers tunable defaults. These were changed in play, each wi
 comment at the value:
 
 - **Attack:** +40% power for 4 s (default +25%). `src/sim/tuning.ts`.
+- **Climb gradient:** the climb sector's grade is scaled ×3.2 (the spec starts at ×1.5,
+  "tunable per sector"); at ×1.5 over the 1:8 compression the climb gained 43 m and read
+  as a false flat. `src/track/config.ts`.
+- **AI attacks:** carry 60% of the player's attack bonus on the climb, full in the sprint,
+  so answering an attack tows a rival without handing them the race. `src/game/config.ts`.
 - **Starting Legs:** 60%, because the slice starts ten miles into the race and a bottle
   on full Legs did nothing. `src/game/config.ts`.
 - **Corner cut:** boosted ×3 so it tempts, and capped by a rule at 1.8 s saved per cut so

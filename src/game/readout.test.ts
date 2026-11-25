@@ -141,3 +141,23 @@ describe('raceReadout', () => {
     expect(out.moto.watching).toBe(race.moto.watching);
   });
 });
+
+describe('place agrees everywhere', () => {
+  it('ranks a penalised player the same in the rider list as in the HUD place', async () => {
+    const { livePlace } = await import('./race');
+    const base = staged([
+      { s: 1000, v: 20 },
+      { s: 990, v: 20 },
+      { s: 800, v: 20 },
+    ]);
+    const penalised = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === 0 ? { ...r, penalty: { ...r.penalty, penaltySeconds: 5 } } : r,
+      ),
+    };
+    const me = raceReadout(penalised, track).riders.find((r) => r.isPlayer)!;
+    expect(me.place).toBe(livePlace(penalised));
+    expect(me.place).toBe(2);
+  });
+});

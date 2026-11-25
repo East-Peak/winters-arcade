@@ -36,7 +36,7 @@ export const GAME = {
    * …and a rider shut out alongside another gives way until the door opens: firmly for
    * the player (`yield`, m/s²), gently between AI riders so the bunch keeps its speed.
    */
-  bump: { length: 2.3, width: 0.5, yield: 4, yieldAmongAi: 1 },
+  bump: { length: 2.3, width: 0.5, yield: 2.5, yieldAmongAi: 1 },
   /**
    * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
    * That is what makes the bottle worth steering for.
@@ -71,6 +71,8 @@ export const GAME = {
    * can always see it coming and answer it.
    */
   windUpSeconds: 1,
+  /** How much of the player's attack bonus an AI rider's attack carries (1 = the same). */
+  aiAttackShare: 0.6,
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */

@@ -449,3 +449,78 @@ describe('edges of the classification and the hold', () => {
     expect(race.riders[0]!.holdCap).toBeGreaterThanOrEqual(GAME.minHoldSpeed);
   });
 });
+
+describe('final-audit pins', () => {
+  it('tells an AI attack about one second ahead (a literal second, not just the constant)', () => {
+    expect(GAME.windUpSeconds).toBeGreaterThanOrEqual(0.9);
+    expect(GAME.windUpSeconds).toBeLessThanOrEqual(1.1);
+  });
+
+  it('slows a shut-out rider once per step, however many doors it is leaning on', () => {
+    // The middle rider is squeezed from both sides in the same step.
+    const race = staged([
+      { s: 600, d: 3.1, v: 16 },
+      { s: 640, d: 1.5, v: 16 },
+      { s: 640.2, d: 2.05, v: 16 },
+      { s: 640.4, d: 0.95, v: 16 },
+    ]);
+    const next = stepRace(race, IDLE, track);
+    for (const i of [1, 2, 3]) {
+      const lost = race.riders[i]!.v - next.riders[i]!.v;
+      expect(lost).toBeLessThan(GAME.bump.yieldAmongAi * GAME.dt + 0.2);
+    }
+  });
+
+  it('keeps a whole row of riders apart when one move shuts several doors', () => {
+    let race = staged([
+      { s: 600, d: 3.1, v: 0.1 },
+      { s: 700, d: 0.75, v: 16 },
+      { s: 700.3, d: 1.3, v: 16 },
+      { s: 700.1, d: 1.85, v: 16 },
+      { s: 700.4, d: 2.4, v: 16 },
+      { s: 700.2, d: 2.95, v: 16 },
+    ]);
+    for (let i = 0; i < 240; i++) {
+      race = stepRace(race, IDLE, track);
+      for (let a = 1; a < 6; a++) {
+        for (let b = a + 1; b < 6; b++) {
+          const x = race.riders[a]!;
+          const y = race.riders[b]!;
+          const overlap =
+            Math.abs(x.s - y.s) < GAME.bump.length - 1e-6 &&
+            Math.abs(x.d - y.d) < GAME.bump.width - 1e-9;
+          expect(overlap).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('never has an AI rider take a bottle it does not want, even with an attack scripted in the feed zone', () => {
+    const base = createRace();
+    const eager = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === 2
+          ? { ...r, profile: { ...r.profile, takesBottle: false, attacksAt: [150, 152] } }
+          : r,
+      ),
+    };
+    let race: Race = eager;
+    let attacks = 0;
+    while (race.phase === 'racing' && race.time < 20) {
+      race = stepRace(race, holdLane(3.05)(race), track);
+      attacks += race.events.filter((e) => e.type === 'attack' && e.rider === 2).length;
+    }
+    expect(race.riders[2]!.bottleTaken).toBe(false);
+    // Both scripted attacks land: one is not swallowed by the other's wind-up.
+    expect(attacks).toBe(2);
+  });
+
+  it('does not hand the win to a rider who sits in the bunch and never presses the button', () => {
+    let race = createRace();
+    while (race.phase === 'racing' && race.time < 150)
+      race = stepRace(race, holdLane(1.8)(race), track);
+    expect(race.phase).toBe('finished');
+    expect(results(race, track).find((r) => r.isPlayer)!.place).toBeGreaterThan(1);
+  });
+});

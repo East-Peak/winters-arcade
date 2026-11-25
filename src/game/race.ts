@@ -1,5 +1,6 @@
 import {
   attack,
+  canAttack,
   bust,
   contextAction,
   drinkBottle,
@@ -95,12 +96,17 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   let windUp = r.windUp;
   let action: Moved['action'] = null;
   if (control.action) {
-    const available = contextAction({
+    let available = contextAction({
       inFeedWindow: inFeedWindow(r, { handUpS: track.landmarks.feedHandUp }),
       bottleTaken,
       effort,
       held,
     });
+    // An AI rider who isn't feeding never takes a bottle by accident: in the feed window
+    // their button still means attack.
+    if (available === 'grab' && !r.isPlayer && !r.profile.takesBottle) {
+      available = canAttack(effort) && !held ? 'attack' : 'none';
+    }
     if (available === 'grab') {
       effort = drinkBottle(effort);
       bottleTaken = true;
@@ -112,9 +118,12 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       // An AI rider shows their hand first: out of the saddle for a second, then they go.
       windUp = GAME.windUpSeconds;
       action = 'windUp';
+      attacksUsed += 1;
+    } else if (!r.isPlayer && effort.matches === 0) {
+      // Out of matches: the scripted attack is spent without one. (While winding up or
+      // mid-attack it simply waits its turn.)
+      attacksUsed += 1;
     }
-    // A scripted AI attack is spent whether or not a match was left to burn.
-    if (!r.isPlayer && available !== 'grab') attacksUsed += 1;
   }
   if (windUp > 0 && action !== 'windUp') {
     windUp = windUp - dt < 1e-9 ? 0 : windUp - dt;
@@ -127,7 +136,14 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   effort = tickEffort(effort, dt, { grade, draftReduction: reduction });
   const penalty = tickPenalty(r.penalty, dt);
 
-  const push = acceleration(r.v, grade, r.profile.strength * powerMultiplier(effort), reduction);
+  let power = powerMultiplier(effort);
+  if (!r.isPlayer && effort.attackTimeLeft > 0 && r.s < track.landmarks.summit) {
+    // On the climb the bunch's attacks are a notch softer than the player's: an answered
+    // attack should tow a rival, not hand them the race. The sprint for the line is full gas.
+    const full = TUNING.effort.attackPower;
+    power = (power / full) * (1 + (full - 1) * GAME.aiAttackShare);
+  }
+  const push = acceleration(r.v, grade, r.profile.strength * power, reduction);
   let v = clamp(r.v + push * dt, 0, GAME.dynamics.maxSpeed);
   // Held by the moto: the cap applies from the first step, for the whole hold.
   if (held && r.holdCap !== null) v = Math.min(v, r.holdCap);
@@ -166,7 +182,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
  * Nobody rides through anybody: a rider who runs up a wheel is held behind it, at its
  * speed. Being held never moves a rider backward — at worst they make no ground this step.
  */
-function resolveBumps(riders: Rider[], before: readonly Rider[]): void {
+function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: boolean): void {
   const { length, width } = GAME.bump;
   // Side by side: two riders who were clear of each other across the road cannot merge
   // into the same piece of it. Both keep the line they had. Putting one rider back can
@@ -187,11 +203,12 @@ function resolveBumps(riders: Rider[], before: readonly Rider[]): void {
           moved = true;
           // …and one of them eases off so the door opens: an AI rider always gives way
           // to the player, and between AI riders the one further back does.
-          const yielder = i === 0 ? j : a.s < b.s ? i : j;
+          const forPlayer = playerRacing && i === 0;
+          const yielder = forPlayer ? j : a.s < b.s ? i : j;
           if (!eased.has(yielder)) {
             eased.add(yielder);
             const easing = riders[yielder] as Rider;
-            const rate = i === 0 ? GAME.bump.yield : GAME.bump.yieldAmongAi;
+            const rate = forPlayer ? GAME.bump.yield : GAME.bump.yieldAmongAi;
             riders[yielder] = { ...easing, v: Math.max(0, easing.v - rate * GAME.dt) };
           }
         }
@@ -239,7 +256,8 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     if (moved.action) events.push({ type: moved.action, rider: i });
     return moved.rider;
   });
-  resolveBumps(riders, before);
+  // Once the player's race is over they are just another rider on the road.
+  resolveBumps(riders, before, judged);
 
   let { komTaken } = race;
   let phase: Race['phase'] = race.phase;

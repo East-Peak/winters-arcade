@@ -71,9 +71,13 @@ export function raceReadout(race: Race, track: Track): Readout {
   const player = race.riders[0];
   const pace = Math.max(player?.v ?? 0, GAP_MIN_SPEED);
   const here = player?.s ?? 0;
+  // Road order as the results will count it: the player's penalty seconds are time
+  // already lost, so riders within that many seconds behind rank ahead (as livePlace does).
+  const owed = player?.penalty.penaltySeconds ?? 0;
+  const standing = (rider: Rider): number => (rider.isPlayer ? rider.s : rider.s + rider.v * owed);
   const order = race.riders
     .map((rider, kit) => ({ rider, kit }))
-    .sort((a, b) => b.rider.s - a.rider.s);
+    .sort((a, b) => standing(b.rider) - standing(a.rider));
   const riders = order.map(({ rider, kit }, i) => ({
     id: rider.profile.id,
     name: rider.profile.name,

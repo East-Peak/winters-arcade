@@ -3,6 +3,9 @@ import { COPY, DQ, LINKS } from './copy';
 import { el } from './dom';
 import { formatGap, formatTime, ordinal } from './format';
 
+/** How long the results must be on screen before Replay responds. */
+export const REPLAY_GRACE_MS = 500;
+
 export interface ScreenHandlers {
   onStart(): void;
   onReplay(): void;
@@ -125,7 +128,12 @@ export function resultsScreen(results: readonly Result[], handlers: ScreenHandle
     if (you.penaltySeconds > 0)
       time.append(el('small', '', `includes +${you.penaltySeconds} s from the ref`));
   }
-  const replay = button(COPY.replay, handlers.onReplay);
+  // A key still held from the race (or from skipping the podium) must not restart the
+  // run before the results have been seen: Replay ignores input for its first moments.
+  const shownAt = performance.now();
+  const replay = button(COPY.replay, () => {
+    if (performance.now() - shownAt >= REPLAY_GRACE_MS) handlers.onReplay();
+  });
   const screen = el(
     'section',
     'screen',
