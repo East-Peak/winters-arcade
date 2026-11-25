@@ -32,12 +32,13 @@ describe('approachSteer', () => {
     expect(approachSteer(0, 1, 0.1, { attack: 1, release: 1 })).toBeCloseTo(0.1, 9);
   });
   it('is dt-independent', () => {
-    for (const [from, to] of [
+    const cases: Array<[number, number]> = [
       [0, 1],
       [1, 0],
       [-0.5, 1],
       [0.3, -1],
-    ] as const) {
+    ];
+    for (const [from, to] of cases) {
       let stepped = from;
       for (let i = 0; i < 10; i++) stepped = approachSteer(stepped, to, 0.01);
       expect(Math.abs(stepped - approachSteer(from, to, 0.1))).toBeLessThan(1e-6);
