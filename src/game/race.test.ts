@@ -206,10 +206,11 @@ describe('cheating never pays, whenever and however the line is cut', () => {
       const busts = r.race.riders[0]!.penalty.busts;
       if (r.race.phase === 'disqualified') return expect(placeOf(r)).toBe(6);
       if (busts > 0) {
-        // Busted: strictly worse than racing clean in time, and never a better place. (A bust is
-        // a setback of about 3 s, not a ruin, so a rider with a cushion may keep the place.)
+        // Busted: strictly worse than racing clean in time. The clean run wins, so no place can
+        // be better; a bust is a 1 s penalty, so a busted rider can still win. The time assertion
+        // is the real guard.
         expect(totalOf(r)).toBeGreaterThan(cleanTime);
-        expect(placeOf(r)).toBeGreaterThanOrEqual(placeOf(clean));
+        expect(placeOf(clean)).toBe(1);
       } else {
         // Got away with it: the rule-level budget bounds what any cut can be worth.
         expect(totalOf(r)).toBeGreaterThan(cleanTime - TUNING.progress.maxCutSaving);
