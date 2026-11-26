@@ -433,9 +433,10 @@ export async function checkPauseDesktop({ browser, url, ledger }) {
     );
 
     // Held keys are flushed on resume: ArrowRight held through the pause does not steer.
-    await sleep(1500);
+    await sleep(1000);
+    // Held only briefly, so the rider is mid-lane (not against the edge) when the menu opens.
     await page.keyboard.down('ArrowRight');
-    await sleep(500);
+    await sleep(150);
     await page.keyboard.press('Escape');
     await until(page, (w) => w.paused === true, 2000);
     await sleep(MENU_SETTLE_MS);
