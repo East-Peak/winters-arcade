@@ -512,7 +512,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
       // A rider already carrying the most they can leaves the cup where it lies.
       if (r.effort.matches >= TUNING.effort.maxMatches) return;
       // The cup is one thing on the road, met once a lap: it is the lap whose showing is nearest.
-      const nearest = nearestLap(course, pickup.s, r.s);
+      const nearest = course.laps === 1 ? 0 : nearestLap(course, pickup.s, r.s);
       const near =
         Math.abs(pickup.s + nearest * lapLength - r.s) <= along &&
         Math.abs(pickup.d - r.d) <= across;

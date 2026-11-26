@@ -181,13 +181,22 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     return true;
   };
 
+  // Where the line and the kite are on the course being ridden: asked once, not every step.
+  let line: { track: Track; finish: number; kiteAt: number } | null = null;
+
   const act = ({ now, seen, track }: BotView): Control => {
     const me = now.riders[0] as Rider;
     const eye = seen.riders[0] as Rider;
     const t = now.time;
     const { course } = track;
-    const finish = finishLine(course).at;
-    const kiteAt = occurrences(course, 'kite')[0]?.at ?? Infinity;
+    if (line?.track !== track) {
+      line = {
+        track,
+        finish: finishLine(course).at,
+        kiteAt: occurrences(course, 'kite')[0]?.at ?? Infinity,
+      };
+    }
+    const { finish, kiteAt } = line;
 
     wander += (-wander / skill.wanderTau) * dt;
     wander += skill.wanderSd * Math.sqrt((2 / skill.wanderTau) * dt) * wanderRng.normal();
@@ -300,13 +309,9 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       let cupAt = Infinity;
       let cupD: number | null = null;
       for (const p of seen.pickups) {
+        if (p.taken || !(Math.abs(p.d - me.d) < skill.cups.across)) continue;
         const at = nextShowingAhead(course, p.s, eye.s);
-        if (
-          !p.taken &&
-          at - eye.s < skill.cups.ahead &&
-          Math.abs(p.d - me.d) < skill.cups.across &&
-          at < cupAt
-        ) {
+        if (at - eye.s < skill.cups.ahead && at < cupAt) {
           cupAt = at;
           cupD = p.d;
         }

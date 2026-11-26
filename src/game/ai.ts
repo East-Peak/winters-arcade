@@ -110,8 +110,8 @@ export function aiControl(index: number, race: Race, track: Track): Control {
     const cup = race.pickups.find(
       (p) =>
         !p.taken &&
-        nextShowingAhead(track.course, p.s, me.s) - me.s < AI.cupRange &&
-        Math.abs(p.d - me.d) < AI.cupReach,
+        Math.abs(p.d - me.d) < AI.cupReach &&
+        nextShowingAhead(track.course, p.s, me.s) - me.s < AI.cupRange,
     );
     if (cup) target = cup.d;
   }
