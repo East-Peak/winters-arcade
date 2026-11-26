@@ -1,10 +1,17 @@
+/**
+ * The race-reading graphics: a vertical bunch radar down the right edge, the road ahead under
+ * the HUD row, a corner minimap and the climb card.
+ *
+ * Trade-off: the spec's "a rider list with gaps and effort icons" is not built. The owner
+ * asked for the dots view instead, and the radar carries who is where, how far, and how hard
+ * each rider is going on every layout.
+ */
 import type { Readout } from '../../game/readout';
 import type { Situation } from '../../game/situation';
 import type { Track } from '../../track';
 import { el } from '../dom';
 import { createCard } from './card';
 import type { LoopPoint } from './course';
-import { createList } from './list';
 import { createMinimap } from './minimap';
 import { createRadar } from './radar';
 import { createRoad } from './road';
@@ -46,10 +53,9 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
   const radar = createRadar(kits);
   const road = createRoad(track);
   const map = createMinimap(track, loop, sliceRealMetres);
-  const list = createList(kits);
   const card = createCard();
 
-  const root = el('div', 'wr-root', radar.root, road.root, map.root, list.root, card.root);
+  const root = el('div', 'wr-root', radar.root, road.root, map.root, card.root);
   root.setAttribute('aria-hidden', 'true');
 
   return {
@@ -58,7 +64,6 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
       radar.update(situation, readout.riders, nowMs);
       road.update(readout);
       map.update(readout);
-      list.update(readout);
     },
     showClimbCard: card.show,
     setVisible(visible) {
@@ -69,7 +74,6 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
       card.hide();
       radar.reset();
       road.reset();
-      list.reset();
     },
   };
 }

@@ -1,41 +1,53 @@
 /*
  * Race-reading graphics. Chunky, flat, hard-edged: 3px ink borders, no gradients, no blur.
- * Layout switches by media query on the `.touch` class the stage carries; JS never measures.
+ * Layout switches by media query on the `.touch` class the stage carries; JS never measures
+ * (the radar's lane is measured once by a ResizeObserver, outside `update`).
  *
- * Two bars sit under the HUD row: the bunch RADAR (who is with you, who is off the back,
- * gaps ahead and behind) and the ROAD AHEAD (the next 400 m, banded by gradient, with the
- * whole-course progress line under it).
+ * Two pieces: the ROAD AHEAD bar under the HUD row (the next 400 m banded by gradient, with
+ * the whole-course progress line under it) and the bunch RADAR, a vertical lane down the right
+ * edge with the front of the race up. The right column is shared with the boosts module and the
+ * action button, which the orchestrator places; the zones below are kept clear of them.
  */
 .wr-root {
   --wr-safe-t: max(10px, env(safe-area-inset-top, 0px));
   --wr-safe-l: max(16px, env(safe-area-inset-left, 0px));
   --wr-safe-r: max(16px, env(safe-area-inset-right, 0px));
-  --wr-list-w: 250px;
   --wr-good: #6fe06f;
   --wr-lane: #26232d;
+  /* Radar sizes. The pitch, chip and ref sizes are read once by the radar to keep dots apart. */
+  --wr-lane-w: 72px;
+  --wr-col: 96px;
   --wr-pitch: 12px;
-  /* Sizes the radar reads once (ResizeObserver) to keep clusters from colliding. */
-  --wr-chip-w: 58px;
-  --wr-moto-w: 46px;
-  --wr-moto-box: 16px;
-  --wr-moto-below: 0;
-  /* Bar geometry. Desktop: from the left gutter to just left of the rider list. */
-  --wr-radar-top: calc(var(--wr-safe-t) + 74px);
-  --wr-radar-h: 56px;
+  --wr-zz: 11px;
+  --wr-dot: 10px;
+  --wr-you: 14px;
+  --wr-chip-h: 18px;
+  --wr-chip-reach: 64px;
+  --wr-moto-box: 9px;
+  --wr-head-h: 64px;
+  /* Road ahead: from the left gutter to 16px left of the right column. */
+  --wr-road-top: calc(var(--wr-safe-t) + 74px);
   --wr-road-h: 53px;
-  --wr-road-top: calc(var(--wr-radar-top) + var(--wr-radar-h) + 4px);
   --wr-l: var(--wr-safe-l);
-  --wr-r: calc(var(--wr-safe-r) + var(--wr-list-w) + 16px);
+  --wr-r: calc(var(--wr-safe-r) + var(--wr-col) + 16px);
   --wr-cell-l: 124px;
   --wr-cell-r: 118px;
-  /* Just under the road-ahead bar: the minimap starts here on touch. */
-  --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 8px);
+  /* Radar: right column from 180px down to 24px above the bottom edge, lane centred in it. */
+  --wr-radar-top: calc(var(--wr-safe-t) + 170px);
+  --wr-radar-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  --wr-radar-r: calc(var(--wr-safe-r) + (var(--wr-col) - var(--wr-lane-w)) / 2);
+  /* The minimap hangs under the road bar (desktop and phones: down the left side). */
+  --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 13px);
   /*
-   * PUBLIC: a length from the top of the stage where free space begins, below both bars.
-   * Pop-ups and anything else centred should use `top: var(--wr-below)`. Desktop 205px;
-   * touch portrait 235px with a 47px safe-top; touch landscape 112px.
+   * PUBLIC. `--wr-below`: a length from the top of the stage where free space begins, under
+   * the road-ahead bar (pop-ups use `top: var(--wr-below)`). Desktop 145px; touch portrait
+   * about 188px with a 47px safe-top; touch landscape 112px.
+   * `--wr-right-col`: how far in from the right edge pop-ups and the ref bubble must stay clear:
+   * the radar plus the furthest left a gap chip reaches. Desktop 164px; touch portrait
+   * safe-right + 118px; touch landscape 112px + safe-right + 114px.
    */
-  --wr-below: var(--wr-under-strip);
+  --wr-below: calc(var(--wr-road-top) + var(--wr-road-h) + 8px);
+  --wr-right-col: calc(var(--wr-radar-r) + var(--wr-lane-w) + var(--wr-chip-reach));
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -54,8 +66,7 @@
   display: none;
 }
 
-/* ---------- Shared bar chrome ---------- */
-.wr-radar,
+/* ---------- Shared chrome ---------- */
 .wr-road {
   position: absolute;
   left: var(--wr-l);
@@ -95,15 +106,36 @@
   white-space: nowrap;
 }
 
-/* ---------- Bunch radar ---------- */
+/* ---------- Bunch radar: a vertical lane, front of the race up ---------- */
 .wr-radar {
+  position: absolute;
+  right: var(--wr-radar-r);
+  width: var(--wr-lane-w);
   top: var(--wr-radar-top);
-  height: var(--wr-radar-h);
-  grid-template-columns: var(--wr-cell-l) minmax(0, 1fr);
+  bottom: var(--wr-radar-bottom);
+  display: flex;
+  flex-direction: column;
+}
+.wr-head {
+  flex: none;
+  height: var(--wr-head-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 3px;
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
 }
 .wr-state {
+  display: flex;
+  flex-direction: column;
   font-size: 15px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 .wr-state.wr-hot {
   color: var(--hot);
@@ -112,43 +144,48 @@
   color: var(--gold);
 }
 .wr-chase {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--wr-good);
 }
 .wr-rlane {
   position: relative;
+  flex: 1;
+  min-height: 0;
   background: var(--wr-lane);
-  overflow: clip;
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
 }
 .wr-tick {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
 }
 .wr-tick-line {
   position: absolute;
   left: 0;
-  top: 28%;
-  height: 40%;
-  width: 1px;
+  top: 0;
+  width: 6px;
+  height: 1px;
   background: var(--paper);
-  opacity: 0.45;
+  opacity: 0.55;
 }
 .wr-tick-label {
   position: absolute;
-  left: 0;
-  top: 1px;
-  transform: translateX(-50%);
+  left: 8px;
+  top: -6px;
   font-size: 11px;
   line-height: 1;
   opacity: 0.45;
 }
 .wr-youlabel {
   position: absolute;
-  bottom: 1px;
-  transform: translateX(-50%);
+  right: calc(50% + var(--wr-you) / 2 + 4px);
+  transform: translateY(-50%);
   font-size: 11px;
   line-height: 1;
   letter-spacing: 0.06em;
@@ -156,14 +193,13 @@
 }
 .wr-count-text {
   position: absolute;
-  left: 0;
-  bottom: 1px;
-  margin-left: calc(var(--k, 0) * var(--wr-pitch));
-  transform: translateX(-50%);
+  top: 0;
+  right: calc(50% + var(--wr-zz) / 2 + var(--wr-dot) / 2 + 3px);
+  margin-top: calc(var(--k, 0) * var(--wr-pitch) - 6px);
   padding: 0 1px;
   background: var(--wr-lane);
   font-size: 11px;
-  line-height: 1;
+  line-height: 12px;
 }
 
 /* Pin layers fill the lane; JS moves them with percentage transforms of their own box. */
@@ -176,11 +212,12 @@
 }
 .wr-rdot-body {
   position: absolute;
-  left: 0;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 calc(var(--k, 0) * var(--wr-pitch) - 5px);
+  left: 50%;
+  top: 0;
+  width: var(--wr-dot);
+  height: var(--wr-dot);
+  margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-dot) / 2) 0 0
+    calc(var(--c, 0) * var(--wr-zz) - var(--wr-dot) / 2);
   border: 1.5px solid var(--paper);
   border-radius: 50%;
 }
@@ -188,9 +225,10 @@
   z-index: 2;
 }
 .wr-rdot.wr-you .wr-rdot-body {
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
+  width: var(--wr-you);
+  height: var(--wr-you);
+  margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-you) / 2) 0 0
+    calc(var(--c, 0) * var(--wr-zz) - var(--wr-you) / 2);
   border-width: 3px;
 }
 /* On the rivet: a small hot spark above the dot. */
@@ -209,36 +247,40 @@
 .wr-windup .wr-rdot-body {
   animation: wr-flash 0.4s steps(1, end) infinite;
 }
+@keyframes wr-flash {
+  50% {
+    opacity: 0.1;
+  }
+}
 
+/* Gap chips sit beside the lane, to its left, level with the middle of the empty stretch. */
 .wr-chip {
   z-index: 2;
 }
 .wr-chip-box {
   position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  right: calc(100% + 6px);
+  top: 0;
+  margin-top: calc(var(--wr-chip-h) / -2);
+  height: var(--wr-chip-h);
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 4px;
+  padding: 0 4px;
   background: var(--ink);
   border: 2px solid transparent;
   color: var(--paper);
   font-size: 12px;
-  line-height: 1.1;
+  line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.wr-chip.wr-above .wr-chip-box {
-  top: 12px;
 }
 .wr-chip-arrow {
   font-style: normal;
   font-size: 11px;
 }
-/* The trend does not rely on colour or side: closing is FILLED with ▶◀, opening is OUTLINED
-   with ◀▶, steady is plain with =. */
+/* The trend does not rely on colour: closing is FILLED with ▶◀, opening is OUTLINED with ◀▶,
+   steady is plain with =. */
 .wr-chip[data-trend='closing'] .wr-chip-box {
   background: var(--wr-good);
   border-color: var(--wr-good);
@@ -249,17 +291,17 @@
   color: var(--hot);
 }
 
-/* The ref: above everything else on the lane. */
+/* The ref sits on the lane's right edge at its gap, above everything else. */
 .wr-moto {
   z-index: 3;
 }
 .wr-moto-box {
   position: absolute;
-  left: 0;
-  top: 9px;
+  right: 2px;
+  top: 0;
   width: 16px;
-  height: 9px;
-  margin-left: -8px;
+  height: var(--wr-moto-box);
+  margin-top: calc(var(--wr-moto-box) / -2);
 }
 .wr-moto-body {
   display: block;
@@ -269,18 +311,14 @@
 }
 .wr-moto-label {
   position: absolute;
-  left: calc(100% + 3px);
-  top: -1px;
+  left: calc(100% + 5px);
+  top: -2px;
   padding: 1px 3px;
   background: var(--paper);
   color: var(--ink);
   font-size: 11px;
   line-height: 1;
   letter-spacing: 0.08em;
-}
-.wr-moto.wr-flip .wr-moto-label {
-  left: auto;
-  right: calc(100% + 3px);
 }
 .wr-cap {
   position: absolute;
@@ -295,11 +333,6 @@
 .wr-watching .wr-cap {
   display: block;
   animation: wr-flash 0.5s steps(1, end) infinite;
-}
-@keyframes wr-flash {
-  50% {
-    opacity: 0.1;
-  }
 }
 
 /* ---------- Road ahead ---------- */
@@ -420,8 +453,8 @@
   position: absolute;
   width: 96px;
   height: 96px;
-  right: var(--wr-safe-r);
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: var(--wr-safe-l);
+  top: var(--wr-under-strip);
   background: var(--paper);
   border: 3px solid var(--ink);
   box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
@@ -458,115 +491,11 @@
   paint-order: stroke;
 }
 
-/* ---------- Rider list ---------- */
-.wr-list {
-  position: absolute;
-  top: 76px;
-  right: var(--wr-safe-r);
-  width: var(--wr-list-w);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.wr-row {
-  display: grid;
-  grid-template-columns: 22px 14px minmax(0, 1fr) auto 22px;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 4px 0 6px;
-  background: var(--ink);
-  border: 2px solid var(--ink);
-  box-shadow: 0 2px 0 rgba(29, 27, 34, 0.5);
-  font-size: 16px;
-  line-height: 1;
-}
-.wr-row[hidden] {
-  display: none;
-}
-.wr-place {
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: 14px;
-  text-align: center;
-}
-.wr-swatch {
-  display: block;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--paper);
-}
-.wr-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.wr-rgap {
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  min-width: 42px;
-  padding: 2px 3px 1px;
-}
-.wr-me {
-  border-color: var(--gold);
-}
-.wr-me .wr-name {
-  justify-self: start;
-  max-width: 100%;
-  padding: 2px 4px 1px;
-  background: var(--gold);
-  color: var(--ink);
-}
-/* YOU appears once: in the name cell here, in the gap cell where names are hidden (touch). */
-.wr-me .wr-rgap {
-  display: none;
-}
-.wr-effort {
-  position: relative;
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-.wr-ico {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: none;
-  overflow: visible;
-}
-.wr-row[data-effort='cruising'] .wr-ico-cruising,
-.wr-row[data-effort='working'] .wr-ico-working,
-.wr-row[data-effort='rivet'] .wr-ico-rivet {
-  display: block;
-}
-/* The attack tell: the row blinks at 2.5 Hz while a rider winds up. */
-.wr-windup {
-  animation: wr-wind 0.4s steps(1, end) infinite;
-}
-@keyframes wr-wind {
-  0% {
-    background: var(--hot);
-    border-color: var(--hot);
-  }
-  50% {
-    background: var(--ink);
-    border-color: var(--ink);
-  }
-}
-
 /* ---------- Climb card ---------- */
 .wr-card {
   position: absolute;
   left: 0;
-  top: max(30%, calc(var(--wr-under-strip) + 8px));
+  top: 42%;
   padding: 8px 22px 8px max(18px, env(safe-area-inset-left, 0px));
   background: var(--ink);
   border: 3px solid var(--ink);
@@ -598,24 +527,28 @@
   letter-spacing: 0.12em;
 }
 
-/* ---------- Touch: compact, top third ---------- */
+/* ---------- Touch: compact ---------- */
 .touch .wr-root {
   --wr-safe-l: max(10px, env(safe-area-inset-left, 0px));
   --wr-safe-r: max(10px, env(safe-area-inset-right, 0px));
   --wr-l: var(--wr-safe-l);
   --wr-r: var(--wr-safe-r);
-  --wr-pitch: 10px;
+  --wr-lane-w: 56px;
+  --wr-col: 64px;
+  --wr-pitch: 11px;
+  --wr-zz: 10px;
+  --wr-dot: 9px;
+  --wr-you: 12px;
+  --wr-chip-h: 16px;
+  --wr-chip-reach: 58px;
+  --wr-moto-box: 7px;
+  --wr-head-h: 52px;
   --wr-cell-l: 84px;
   --wr-cell-r: 84px;
-  --wr-chip-w: 46px;
-  --wr-moto-w: 18px;
-  --wr-moto-box: 13px;
-  --wr-moto-below: 1;
-  --wr-radar-h: 46px;
-  --wr-road-h: 42px;
+  --wr-road-h: 45px;
   --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
+  --wr-below: var(--wr-under-strip);
 }
-.touch .wr-radar,
 .touch .wr-road {
   box-shadow: 0 2px 0 rgba(29, 27, 34, 0.5);
 }
@@ -637,39 +570,23 @@
   font-size: 13px;
   letter-spacing: 0.02em;
 }
-.touch .wr-rdot-body {
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 calc(var(--k, 0) * var(--wr-pitch) - 4.5px);
-}
-.touch .wr-rdot.wr-you .wr-rdot-body {
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border-width: 2.5px;
-}
-.touch .wr-moto-label {
-  display: none;
-}
 .touch .wr-chip-box {
-  /* Rows on touch, top to bottom: chips; dots; counts and YOU, with the ref below the dots. */
-  top: 8px;
   font-size: 11px;
   padding: 0 3px;
   border-width: 1.5px;
 }
-.touch .wr-chip.wr-above .wr-chip-box {
-  top: 8px;
-}
-.touch .wr-rdot-body {
-  top: 56%;
+.touch .wr-moto-label {
+  display: none;
 }
 .touch .wr-moto-box {
-  top: auto;
-  bottom: 2px;
+  width: 12px;
+  right: 1px;
 }
 .touch .wr-cap {
+  left: 2px;
   top: -6px;
+  width: 8px;
+  height: 4px;
 }
 .touch .wr-mark {
   height: 40%;
@@ -680,29 +597,13 @@
   margin: -5px 0 0 2px;
   border-width: 2.5px;
 }
-
-/*
- * The rider list is hidden on touch. This trades off the spec line "a rider list with gaps
- * and effort icons" on phones: the radar carries who is where and how hard they are going
- * (dot per rider, kit colours, spark on the rivet, flash on a wind-up), and a list would
- * not fit beside it in the top third.
- */
-.touch .wr-list {
-  display: none;
-}
-
 .touch .wr-map {
-  left: var(--wr-safe-l);
-  right: auto;
-  top: var(--wr-under-strip);
-  bottom: auto;
   width: 64px;
   height: 64px;
 }
-
 .touch .wr-card {
-  /* Below the minimap column on short phones, 38% down on tall ones. */
-  top: max(38%, calc(var(--wr-under-strip) + 72px));
+  /* Below the minimap column on short phones, 40% down on tall ones. */
+  top: max(40%, calc(var(--wr-under-strip) + 72px));
 }
 .touch .wr-card-big {
   font-size: 24px;
@@ -712,49 +613,45 @@
   margin-top: 4px;
 }
 
-/* Portrait: both bars full width under the HUD row and the sound toggle (which sits at
-   safe-top + clamp(52px, 12vmin, 92px) and is about 36px tall). */
+/*
+ * Portrait: the road bar spans the full width under the HUD row and the sound toggle (which
+ * sits at safe-top + clamp(52px, 12vmin, 92px) and is about 36px tall). The radar is a 56px
+ * lane in a 64px column down the right edge, from under the road bar to 44px above the
+ * action button (the boost pips take the 28px directly above the button).
+ */
 @media (orientation: portrait) {
   .touch .wr-root {
-    --wr-radar-top: calc(var(--wr-safe-t) + max(88px, clamp(52px, 12vmin, 92px) + 38px));
-    --wr-road-top: calc(var(--wr-radar-top) + var(--wr-radar-h) + 4px);
+    --wr-road-top: calc(var(--wr-safe-t) + max(88px, clamp(52px, 12vmin, 92px) + 38px));
+    --wr-radar-top: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
+    --wr-radar-bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 44px);
+    --wr-radar-r: calc(var(--wr-safe-r) + (var(--wr-col) - var(--wr-lane-w)) / 2);
   }
 }
 
 /*
- * Landscape (as short as 342px tall): the bars share one row under the HUD, radar about 60%
- * and road ahead about 40%, inset on the left to clear the sound toggle and ending left of
- * the action button column (104px button + 16px edge + 8px). The minimap is hidden. This
- * trades off the spec line "a corner minimap of the real loop outline" on short landscape
- * phones: the left edge is the place number, sound toggle and steering zone and the right
- * edge is the action button, so there is no clear corner. The road bar's text overlays its
- * chart corners to save width.
+ * Landscape (as short as 342px tall): the radar is a 56px lane immediately left of the action
+ * button column (104px button + 16px edge + 8px), from under the HUD row to 12px above the
+ * bottom. The road bar shares the top row, inset on the left to clear the sound toggle and
+ * ending 12px left of the radar. The minimap is hidden. This trades off the spec line "a
+ * corner minimap of the real loop outline" on short landscape phones: the left edge is the
+ * place number, sound toggle and steering zone and the right edge is the action button, so
+ * there is no clear corner. The road bar's text overlays its chart corners to save width.
  */
 @media (orientation: landscape) {
   .touch .wr-root {
-    --wr-radar-h: 40px;
-    --wr-road-h: 40px;
-    --wr-radar-top: calc(var(--wr-safe-t) + clamp(56px, 9vmin, 76px));
-    --wr-road-top: var(--wr-radar-top);
     --wr-btn: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px);
+    --wr-road-h: 40px;
+    --wr-road-top: calc(var(--wr-safe-t) + clamp(56px, 9vmin, 76px));
     --wr-l: calc(max(12px, env(safe-area-inset-left, 0px)) + 90px);
-    --wr-r: var(--wr-btn);
-    --wr-avail: calc(100% - var(--wr-l) - var(--wr-r));
+    --wr-r: calc(var(--wr-btn) + var(--wr-lane-w) + 12px);
+    --wr-radar-top: calc(var(--wr-safe-t) + 52px);
+    --wr-radar-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    --wr-radar-r: var(--wr-btn);
     --wr-cell-l: 76px;
-    --wr-under-strip: calc(var(--wr-radar-top) + var(--wr-radar-h) + 6px);
-  }
-  .touch .wr-radar {
-    right: auto;
-    width: calc(var(--wr-avail) * 0.6 - 2px);
+    --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
   }
   .touch .wr-road {
-    left: auto;
-    right: var(--wr-r);
-    width: calc(var(--wr-avail) * 0.4 - 2px);
     grid-template-columns: 0 minmax(0, 1fr) 0;
-  }
-  .touch .wr-state {
-    white-space: normal;
   }
   .touch .wr-road .wr-cell {
     position: absolute;
@@ -787,11 +684,6 @@
   .wr-card,
   .wr-card.wr-show {
     transition: none;
-  }
-  .wr-windup {
-    animation: none;
-    background: var(--hot);
-    border-color: var(--hot);
   }
   .wr-windup .wr-rdot-body {
     animation: none;

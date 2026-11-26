@@ -1,15 +1,18 @@
-/** Bunch radar: the race read from above. You are fixed; everyone else sits at their time gap. */
+/**
+ * Bunch radar: the race read from above, as a vertical lane at the right edge with the front
+ * of the race up. You are fixed; everyone else sits at their time gap.
+ */
 import type { NeighbourGap, Situation } from '../../game/situation';
 import { el } from '../dom';
 import {
-  chaseText,
+  chaseLines,
   chipView,
-  gapToX,
+  gapToY,
   layoutRadar,
   stateKey,
   stateView,
   TICKS,
-  YOU_AT,
+  YOU_Y,
   type ChipSpot,
   type LayoutOptions,
 } from './bunch';
@@ -42,8 +45,8 @@ const NO_TREND: Held<Trend> = { shown: null, pending: null, since: 0 };
 const TREND_HOLD_MS = 500;
 
 /** Until the lane has been measured (once, by a ResizeObserver) assume these CSS sizes. */
-const DEFAULT_LANE_PX = 300;
-const DEFAULT_SIZES = { pitch: 12, chip: 58, moto: 46, box: 16, tick: 14, you: 28 } as const;
+const DEFAULT_LANE_PX = 400;
+const DEFAULT_SIZES = { pitch: 12, chip: 18, box: 9, tick: 12, count: 12 } as const;
 
 function createChip(side: 'ahead' | 'behind') {
   const text = el('b', 'wr-chip-text');
@@ -53,7 +56,6 @@ function createChip(side: 'ahead' | 'behind') {
   const setText = textSetter(text);
   const setArrow = textSetter(arrow);
   const setTrend = attrSetter(root, 'data-trend');
-  const setAbove = flagSetter(root, 'wr-above');
   const pin = pinSetter(root);
   const hide = hiddenSetter(root);
   let held = NO_TREND;
@@ -74,8 +76,7 @@ function createChip(side: 'ahead' | 'behind') {
       held = holdKey(held, n.trend, nowMs, TREND_HOLD_MS);
       const shown = held.shown ?? n.trend;
       hide(false);
-      setAbove(spot.above);
-      pin(spot.x, 0);
+      pin(0, spot.y);
       const key = gapKey(n.seconds) * 4 + TREND_INDEX[shown];
       if (primed && Object.is(key, lastKey)) return;
       primed = true;
@@ -99,6 +100,7 @@ function createDot(colour: string, isYou: boolean) {
     pin: pinSetter(root),
     hide: hiddenSetter(root),
     k: numVarSetter(root, '--k'),
+    c: numVarSetter(root, '--c'),
     rivet: flagSetter(root, 'wr-rivet'),
     windUp: flagSetter(root, 'wr-windup'),
   };
@@ -120,16 +122,33 @@ function createCount() {
   };
 }
 
+/** A header of up to two short lines, set once per change and never truncated. */
+function createLines(className: string) {
+  const lines = [el('span', 'wr-line'), el('span', 'wr-line')] as const;
+  const root = el('div', className, ...lines);
+  const text = lines.map((line) => textSetter(line));
+  const hide = lines.map((line) => hiddenSetter(line));
+  return {
+    root,
+    set(next: readonly string[]): void {
+      lines.forEach((_, i) => {
+        text[i]?.(next[i] ?? '');
+        hide[i]?.(next[i] === undefined);
+      });
+    },
+  };
+}
+
 export function createRadar(kits: readonly string[]): Radar {
-  const state = el('span', 'wr-state');
-  const chase = el('span', 'wr-chase');
+  const state = createLines('wr-state');
+  const chase = createLines('wr-chase');
   const youLabel = el('span', 'wr-youlabel', 'YOU');
-  youLabel.style.left = `${YOU_AT}%`;
+  youLabel.style.top = `${YOU_Y}%`;
 
   const ticks = TICKS.map((t) => {
     const label = el('b', 'wr-tick-label', `${Math.abs(t)}s`);
     const tick = el('span', 'wr-tick', el('i', 'wr-tick-line'), label);
-    tick.style.left = `${gapToX(t)}%`;
+    tick.style.top = `${gapToY(t)}%`;
     return { root: tick, hide: hiddenSetter(label) };
   });
   const counts = kits.map(createCount);
@@ -156,76 +175,55 @@ export function createRadar(kits: readonly string[]): Radar {
     ...dots.slice(0, 1).map((d) => d.root),
     moto,
   );
-  const root = el('div', 'wr-radar', el('div', 'wr-cell wr-cell-l', state, chase), lane);
+  const root = el('div', 'wr-radar', el('div', 'wr-head', state.root, chase.root), lane);
 
-  const setState = textSetter(state);
-  const setHot = flagSetter(state, 'wr-hot');
-  const setGold = flagSetter(state, 'wr-gold');
-  const hideChase = hiddenSetter(chase);
-  const setChase = keyedText(chase, (c: number) => Math.round((c - 1) * 100), chaseText);
-  const hideYou = hiddenSetter(youLabel);
+  const setHot = flagSetter(state.root, 'wr-hot');
+  const setGold = flagSetter(state.root, 'wr-gold');
+  const hideChase = hiddenSetter(chase.root);
   const pinMoto = pinSetter(moto);
   const setWatching = flagSetter(moto, 'wr-watching');
-  const setFlip = flagSetter(moto, 'wr-flip');
   const seen = new Uint8Array(dots.length);
 
-  // Sizes in percent of the lane. They change only when the lane is measured, which is a
-  // ResizeObserver callback, never `update`.
-  let sizes = {
-    pitch: 0,
-    chipW: 0,
-    motoW: 0,
-    motoBox: 0,
-    tickW: 0,
-    youW: 0,
-    motoBelow: false,
-  };
-  const setSizes = (
-    lanePx: number,
-    px: Record<keyof typeof DEFAULT_SIZES, number>,
-    below: boolean,
-  ): void => {
-    const pct = (n: number): number => (n / lanePx) * 100;
+  // Sizes along the lane in percent of its height. They change only when the lane is
+  // measured, which is a ResizeObserver callback, never `update`.
+  let sizes = { pitch: 0, chipH: 0, motoBox: 0, tickH: 0, countH: 0 };
+  const setSizes = (heightPx: number, px: Record<keyof typeof DEFAULT_SIZES, number>): void => {
+    const pct = (n: number): number => (n / heightPx) * 100;
     sizes = {
       pitch: pct(px.pitch),
-      chipW: pct(px.chip),
-      motoW: pct(px.moto),
+      chipH: pct(px.chip),
       motoBox: pct(px.box),
-      tickW: pct(px.tick),
-      youW: pct(px.you),
-      motoBelow: below,
+      tickH: pct(px.tick),
+      countH: pct(px.count),
     };
   };
-  setSizes(DEFAULT_LANE_PX, DEFAULT_SIZES, false);
+  setSizes(DEFAULT_LANE_PX, DEFAULT_SIZES);
 
   let observer: ResizeObserver | undefined;
   if (typeof ResizeObserver !== 'undefined') {
     observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? 0;
-      if (!(width > 0)) return;
+      const height = entries[0]?.contentRect.height ?? 0;
+      if (!(height > 0)) return;
       const css = getComputedStyle(root);
       const num = (name: string, fallback: number): number => {
         const v = parseFloat(css.getPropertyValue(name));
         return v > 0 ? v : fallback;
       };
-      setSizes(
-        width,
-        {
-          pitch: num('--wr-pitch', DEFAULT_SIZES.pitch),
-          chip: num('--wr-chip-w', DEFAULT_SIZES.chip),
-          moto: num('--wr-moto-w', DEFAULT_SIZES.moto),
-          box: num('--wr-moto-box', DEFAULT_SIZES.box),
-          tick: DEFAULT_SIZES.tick,
-          you: DEFAULT_SIZES.you,
-        },
-        css.getPropertyValue('--wr-moto-below').trim() === '1',
-      );
+      setSizes(height, {
+        pitch: num('--wr-pitch', DEFAULT_SIZES.pitch),
+        chip: num('--wr-chip-h', DEFAULT_SIZES.chip),
+        box: num('--wr-moto-box', DEFAULT_SIZES.box),
+        tick: DEFAULT_SIZES.tick,
+        count: DEFAULT_SIZES.count,
+      });
     });
     observer.observe(lane);
   }
 
   let held = NOTHING;
   let shownKey: string | null = null;
+  const chaseKey = (c: number): number => Math.round((c - 1) * 100);
+  let lastChase = Number.NaN;
 
   return {
     root,
@@ -234,11 +232,15 @@ export function createRadar(kits: readonly string[]): Radar {
       if (held.shown !== null && held.shown !== shownKey) {
         shownKey = held.shown;
         const view = stateView(held.shown);
-        setState(view.text);
+        state.set(view.lines);
         setHot(view.tone === 'hot');
         setGold(view.tone === 'gold');
       }
-      setChase(situation.chase);
+      const key = chaseKey(situation.chase);
+      if (!Object.is(key, lastChase)) {
+        lastChase = key;
+        chase.set(chaseLines(situation.chase));
+      }
       hideChase(shownKey !== 'back' || !(situation.chase > 1));
 
       const layout = layoutRadar(situation.groups, {
@@ -257,8 +259,9 @@ export function createRadar(kits: readonly string[]): Radar {
         if (!dot) continue;
         seen[d.kit] = 1;
         dot.hide(false);
-        dot.pin(d.x, 0);
+        dot.pin(0, d.y);
         dot.k(d.k);
+        dot.c(d.c);
         dot.rivet(d.rivet);
         dot.windUp(d.windUp);
       }
@@ -271,7 +274,7 @@ export function createRadar(kits: readonly string[]): Radar {
         const show = g !== undefined && !g.own && g.size >= 2;
         count.hide(!show);
         if (!g || !show) return;
-        count.pin(g.x, 0);
+        count.pin(0, g.y);
         count.k(g.k);
         count.size(g.size);
       });
@@ -279,16 +282,14 @@ export function createRadar(kits: readonly string[]): Radar {
       chips.ahead.set(situation.ahead, layout.chipAhead, nowMs);
       chips.behind.set(situation.behind, layout.chipBehind, nowMs);
 
-      pinMoto(layout.motoX, 0);
-      // Near the far end the REF label goes on the other side of the box.
-      setFlip(layout.motoX > 65);
+      pinMoto(0, layout.motoY);
       setWatching(situation.moto.watching);
       ticks.forEach((tick, i) => tick.hide(layout.tickHidden[i] === true));
-      hideYou(layout.youHidden);
     },
     reset() {
       held = NOTHING;
       shownKey = null;
+      lastChase = Number.NaN;
       setWatching(false);
       chips.ahead.clear();
       chips.behind.clear();
