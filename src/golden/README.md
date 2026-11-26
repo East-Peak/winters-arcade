@@ -34,7 +34,7 @@ push`). The AI's controls come from `aiControl`, as `advance` calls it. `intents
 Any change to these is a behaviour change.
 
 1. Riders are in roster order. Index 0 is the player, always.
-2. Pick-ups are in `GAME.pickups.at` order.
+2. Pick-ups are in the course's cup order (`pieces(course, 'cup')`).
 3. Events in one step come in this order (read from `advance()` in `src/game/race.ts`):
    1. per rider, in roster order: `grab`, then `attack` or `windUp`, then `crash`;
    2. the player's, only while the ref is judging: `closeCall` or `bust`, `disqualified`,
@@ -85,7 +85,7 @@ Neither is automatic.
 
 - **`npm run golden:repin`** is for a change to `GAME`, `TUNING`, `AI` or `ROSTER` that moves
   numbers without changing behaviour (track 1 moving landmarks, bales and pick-ups into course
-  data). It re-rides every fixture and compares it exactly with the stored golden, with only the
+  data, which is what track 1 did). It re-rides every fixture and compares it exactly with the stored golden, with only the
   config fingerprint check skipped (Node and Vitest stay pinned). If every fixture matches it
   rewrites the manifest's fingerprint and nothing else; if any diverges it changes nothing and
   fails, naming the first difference. Goldens are never re-recorded by it.
@@ -108,4 +108,8 @@ each dedicated fixture contains the event or state it is named for.
   course-scaled, that test is the check that the slice still gets exactly 240 s.
 - Changing `src/lab/metrics.ts` or `analysis.ts` is allowed only with the balance metrics JSON
   unchanged against the saved baseline; see the note in `src/lab/frozen.test.ts`.
-- `bottleTaken`, `komTaken` and event fields: see "Using it from another track" above.
+- `bottleTaken`, `komTaken` and event fields: see "Using it from another track" above. Track 1 did
+  exactly that: a rider now holds `bottlesTaken` (occurrence ids) and the race `komsTaken`, and
+  events carry an `occurrence`. `record.ts` projects them to the v1 flags (`length > 0`) and never
+  copies the occurrence, so a one-lap race records the same numbers as before.
+- The config fingerprint now covers the course (`SLICE_COURSE`) as well as GAME, TUNING, AI and ROSTER.
