@@ -101,3 +101,11 @@ Every lab persona as the player, on a varied field and on the shipped roster; a 
 the four human personas; and the dedicated `collision-chain`, `bale-crash-player`,
 `bale-crash-ai`, `bust`, `disqualified` and `dropped-at-summit`. `golden.test.ts` asserts that
 each dedicated fixture contains the event or state it is named for.
+
+## For track 1
+
+- The settle limit is 240 s on the slice, pinned by `src/game/settle.test.ts`. When it becomes
+  course-scaled, that test is the check that the slice still gets exactly 240 s.
+- Changing `src/lab/metrics.ts` or `analysis.ts` is allowed only with the balance metrics JSON
+  unchanged against the saved baseline; see the note in `src/lab/frozen.test.ts`.
+- `bottleTaken`, `komTaken` and event fields: see "Using it from another track" above.
