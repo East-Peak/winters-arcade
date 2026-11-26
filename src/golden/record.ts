@@ -24,6 +24,8 @@ export const CHECKPOINT_FIELDS = [
   'action',
   'ease',
   'push',
+  // The speed ceiling an AI rider asked for (null: none), the braking channel.
+  'cap',
 ] as const;
 
 export interface Checkpoint {
@@ -32,8 +34,8 @@ export interface Checkpoint {
   readonly time: number;
   /** Roster order; each row is CHECKPOINT_FIELDS. */
   readonly riders: readonly (readonly (number | null)[])[];
-  /** One rider-intent name per rider, once the rider brains have intents (absent until then). */
-  readonly intents?: readonly string[];
+  /** Each rider's intent name, in roster order. */
+  readonly intents: readonly string[];
   /** The running digest of every step so far: state, controls, moto and pick-ups. */
   readonly digest: string;
 }
@@ -46,6 +48,8 @@ export interface EventRecord {
   readonly boost?: boolean;
   readonly index?: number;
   readonly busts?: number;
+  /** Which showing of a set piece (`kom`, `grab`, `pickup`, `finish`…), from v2 on. */
+  readonly occurrence?: string;
 }
 
 export interface Terminal {
@@ -56,7 +60,8 @@ export interface Terminal {
   readonly riders: readonly RiderState[];
   readonly moto: MotoState;
   readonly pickups: readonly PickupState[];
-  readonly komTaken: boolean;
+  /** The KOM showings (occurrence ids) won. */
+  readonly komsTaken: readonly string[];
 }
 
 /** One row of the classification, with the fields it has always had (no more). */
@@ -108,8 +113,8 @@ function riderState(r: Rider) {
     centerlineReported: r.centerline.reported,
     cutSaved: r.cut.saved,
     cutLegalTime: r.cut.legalTime,
-    // v1 holds the one feed zone's bottle as a flag; with one lap that is whether any was taken.
-    bottleTaken: r.bottlesTaken.length > 0,
+    // The feed showings whose bottle this rider was handed, by occurrence (v2; v1 held a flag).
+    bottlesTaken: r.bottlesTaken,
     finishTime: r.finishTime,
     draft: r.draft,
     leader: r.leader,
@@ -167,6 +172,13 @@ function bits(value: number | boolean | string | null): number {
   return value;
 }
 
+/** An occurrence id as a number, for the digest: FNV-1a over its characters. */
+function textBits(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h;
+}
+
 const flag = (on: boolean | undefined): number => (on === true ? 1 : 0);
 
 /** The numbers a step is digested as. The order is part of the contract. */
@@ -175,10 +187,19 @@ function stepNumbers(race: Race, controls: readonly Control[]): number[] {
     race.time,
     PHASES.indexOf(race.phase),
     ACTIONS.indexOf(race.action),
-    flag(race.komsTaken.length > 0),
+    race.komsTaken.length,
+    ...race.komsTaken.map(textBits),
   ];
-  for (const r of race.riders) out.push(...Object.values(riderState(r)).map(bits));
-  for (const c of controls) out.push(c.steer, flag(c.action), flag(c.ease), flag(c.push));
+  for (const r of race.riders) {
+    for (const value of Object.values(riderState(r))) {
+      // A list (the bottles taken) goes in as its length, then each id.
+      if (typeof value === 'object' && value !== null)
+        out.push(value.length, ...value.map(textBits));
+      else out.push(bits(value));
+    }
+  }
+  for (const c of controls)
+    out.push(c.steer, flag(c.action), flag(c.ease), flag(c.push), c.cap ?? -1);
   out.push(...Object.values(motoState(race.moto)).map(bits));
   for (const p of race.pickups) out.push(...Object.values(pickupState(p)).map(bits));
   return out;
@@ -199,6 +220,7 @@ function checkpointRow(r: Rider, c: Control): (number | null)[] {
     flag(c.action),
     flag(c.ease),
     flag(c.push),
+    c.cap ?? null,
   ];
 }
 
@@ -210,6 +232,7 @@ function eventRecord(step: number, e: RaceEvent): EventRecord {
     ...('boost' in e && { boost: e.boost }),
     ...('index' in e && { index: e.index }),
     ...('busts' in e && { busts: e.busts }),
+    ...('occurrence' in e && { occurrence: e.occurrence }),
   };
 }
 
@@ -231,6 +254,7 @@ export function createRecorder(fixture: Fixture) {
           step,
           time: after.time,
           riders: after.riders.map((r, i) => checkpointRow(r, controls[i] as Control)),
+          intents: after.riders.map((r) => r.brain.intent),
           // Last, so a difference is first reported as the rider and field it shows in.
           digest: digest.hex(),
         });
@@ -256,7 +280,7 @@ export function createRecorder(fixture: Fixture) {
           riders: end.riders.map(riderState),
           moto: motoState(end.moto),
           pickups: end.pickups.map(pickupState),
-          komTaken: end.komsTaken.length > 0,
+          komsTaken: end.komsTaken,
         },
         results: results(end, track).map(resultRow),
         settledDigest: settledDigest.hex(),

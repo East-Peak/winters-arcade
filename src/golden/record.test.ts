@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { aiControl } from '../game/brain';
 import type { Race } from '../game/types';
 import type { Fixture } from './fixtures';
-import { GOLDEN_VERSION } from './store';
 import { CHECKPOINT_EVERY, CHECKPOINT_FIELDS, createRecorder, recordFixture } from './record';
 import { runFixture, type StepInfo } from './run';
 
@@ -59,10 +58,6 @@ describe('the recorder', () => {
       for (const rider of c.riders) expect(rider).toHaveLength(CHECKPOINT_FIELDS.length);
     });
     expect(golden.checkpointFields).toEqual(CHECKPOINT_FIELDS);
-  });
-
-  it('has no intent yet: the slot is there for the rider brains', () => {
-    expect(golden.checkpoints.every((c) => !('intents' in c))).toBe(true);
   });
 
   describe('digests every step, not only the checkpoints', () => {
@@ -165,33 +160,48 @@ describe('the recorder', () => {
   });
 });
 
-describe('what a v1 golden does not see', () => {
-  // Only the brain's own fields are exempt: a rider's intent and memory are new state, and the
-  // v1 digest is of the game as it was before they existed.
-  it.skipIf(GOLDEN_VERSION !== 'v1')(
-    "ignores every rider's intent and memory, and nothing else of the rider",
-    () => {
-      const [first] = steps(SMALL);
-      const info = first as StepInfo;
-      const digestOf = (after: Race): string => {
-        const recorder = createRecorder(SMALL);
-        recorder.onStep({ ...info, step: CHECKPOINT_EVERY, after });
-        return recorder.checkpoints[0]?.digest ?? '';
-      };
-      const withBrain = (after: Race, brain: Race['riders'][number]['brain']): Race => ({
-        ...after,
-        riders: after.riders.map((r) => ({ ...r, brain })),
-      });
-      const plain = digestOf(info.after);
-      expect(digestOf(withBrain(info.after, { intent: 'elsewhere', memory: { n: 3 } }))).toBe(
-        plain,
-      );
-      // …but a number of the old state still moves it.
-      const nudged = {
-        ...info.after,
-        riders: info.after.riders.map((r) => ({ ...r, v: r.v + 1e-9 })),
-      };
-      expect(digestOf(nudged)).not.toBe(plain);
-    },
-  );
+describe('what the digest and the checkpoints hold of the brains', () => {
+  const [first] = steps(SMALL);
+  const info = first as StepInfo;
+  const digestOf = (after: Race, controls = info.controls): string => {
+    const recorder = createRecorder(SMALL);
+    recorder.onStep({ ...info, controls, step: CHECKPOINT_EVERY, after });
+    return recorder.checkpoints[0]?.digest ?? '';
+  };
+
+  it('names every rider’s intent at each checkpoint, in roster order', () => {
+    const riders = info.after.riders.map((r, i) =>
+      i === 2 ? { ...r, brain: { intent: 'elsewhere', memory: {} } } : r,
+    );
+    const recorder = createRecorder(SMALL);
+    recorder.onStep({ ...info, step: CHECKPOINT_EVERY, after: { ...info.after, riders } });
+    const names = recorder.checkpoints[0]?.intents;
+    expect(names).toHaveLength(riders.length);
+    expect(names?.[2]).toBe('elsewhere');
+    expect(names?.filter((n) => n === 'ride')).toHaveLength(riders.length - 1);
+  });
+
+  it('digests the speed ceiling a control asked for, so a change of braking shows', () => {
+    const braking = info.controls.map((c, i) => (i === 1 ? { ...c, cap: 9 } : c));
+    expect(digestOf(info.after, braking)).not.toBe(digestOf(info.after));
+  });
+
+  it('digests which showing of a feed zone or KOM was taken, not only whether one was', () => {
+    const took = (ids: string[]): Race => ({
+      ...info.after,
+      riders: info.after.riders.map((r, i) => (i === 1 ? { ...r, bottlesTaken: ids } : r)),
+    });
+    expect(digestOf(took(['feed#0']))).not.toBe(digestOf(took(['feed#1'])));
+    expect(digestOf(took([]))).not.toBe(digestOf(took(['feed#0'])));
+    const koms = (ids: string[]): Race => ({ ...info.after, komsTaken: ids });
+    expect(digestOf(koms(['kom#0']))).not.toBe(digestOf(koms(['kom#1'])));
+  });
+
+  it('does not digest a rider’s memory (it is not state the rules read)', () => {
+    const remembering = {
+      ...info.after,
+      riders: info.after.riders.map((r) => ({ ...r, brain: { ...r.brain, memory: { n: 3 } } })),
+    };
+    expect(digestOf(remembering)).toBe(digestOf(info.after));
+  });
 });

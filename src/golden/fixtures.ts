@@ -1,5 +1,7 @@
 import { HUMAN_PERSONAS, PERSONAS, type PersonaId } from '../lab/personas';
 import type { IncidentKind } from '../lab/incidents';
+import { occurrences } from '../track/course';
+import { SLICE_COURSE } from '../track/courses/slice';
 
 /** Who the field is: the shipped ROSTER, or the lab's seeded variation of it. */
 export type RosterSpec = 'default' | { readonly varied: number };
@@ -79,11 +81,14 @@ const humanFixtures = HUMAN_PERSONAS.map((persona, i): Fixture => ({
   player: { persona, seed: 200 + i },
 }));
 
+/** Where the slice's first KOM is, read off the course. */
+const TOP = (occurrences(SLICE_COURSE, 'kom')[0] as { at: number }).at;
+
 const dedicated: Fixture[] = [
   {
     id: 'collision-chain',
     about:
-      'four riders in one line, nose to tail, with the front one slowed: the three behind are held up in one step',
+      'four riders in one line, nose to tail, with the front one slowed: the three behind are held up in turn, front to back',
     roster: 'default',
     player: { persona: 'sit-in', seed: 1 },
     placements: [
@@ -138,6 +143,15 @@ const dedicated: Fixture[] = [
       { index: 0, s: 40, d: 1.9 },
       { index: 1, s: 45, d: 1.5 },
     ],
+  },
+  {
+    id: 'kom-and-pickup',
+    about:
+      'an AI rider crosses the summit and rides through a cup in the same step: the kom, then the pickup, in one step',
+    roster: 'default',
+    player: { persona: 'sit-in', seed: 1 },
+    placements: [{ rider: 2, s: TOP - 0.05, d: 2.0, v: 14, matches: 0 }],
+    pickups: [{ index: 0, s: TOP + 0.5, d: 2.0 }],
   },
   {
     id: 'grab-and-windup',

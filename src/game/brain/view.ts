@@ -29,14 +29,17 @@ export interface BrainView {
 export function viewOf(index: number, race: Race, track: Track): BrainView | null {
   const me = race.riders[index];
   if (!me) return null;
-  let ahead: Wheel | null = null;
-  race.riders.forEach((other, i) => {
+  let wheel: Wheel | null = null;
+  let nearest: number = AI.wheelRange;
+  for (let i = 0; i < race.riders.length; i++) {
+    const other = race.riders[i] as Rider;
     const gap = other.s - me.s;
-    if (i === index || gap <= 0 || gap > AI.wheelRange) return;
-    if (!ahead || gap < ahead.gap)
-      ahead = { gap, d: other.d, held: isHeld(other.penalty), isPlayer: other.isPlayer };
-  });
-  return { index, me, race, track, wheel: ahead as Wheel | null };
+    // The first of equals wins, as the rider up the road in roster order always has.
+    if (i === index || gap <= 0 || gap > nearest || (wheel !== null && gap >= wheel.gap)) continue;
+    wheel = { gap, d: other.d, held: isHeld(other.penalty), isPlayer: other.isPlayer };
+    nearest = gap;
+  }
+  return { index, me, race, track, wheel };
 }
 
 /**

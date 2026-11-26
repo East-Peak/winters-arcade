@@ -4,6 +4,7 @@ import { createRace } from '../game/race';
 import { ROSTER } from '../game/roster';
 import type { RaceEvent } from '../game/types';
 import { PERSONAS } from '../lab/personas';
+import { TUNING } from '../sim';
 import { loadSliceTrack, pieces, SLICE_COURSE } from '../track';
 import { applyOverrides, realRoots } from '../lab/overrides';
 import { variedRoster } from '../lab/variation';
@@ -138,26 +139,93 @@ describe('the fixtures', () => {
   });
 
   describe('collision-chain', () => {
-    it('holds up the riders behind the slowed wheel in the same step', () => {
-      const { length } = GAME.bump;
-      let held = 0;
-      let frontV = 0;
+    // Four riders nose to tail at 17 m/s with the front one down at 6: the chain rule of the
+    // README ("Contact and braking"), held for the first three seconds, step by step.
+    const CHAIN = [1, 2, 3, 0] as const;
+    const SECONDS = 3;
+    const { length, width } = GAME.bump;
+    const { minDenominator, maxDenominator } = TUNING.progress;
+
+    interface Chain {
+      inLine: string[];
+      backward: string[];
+      inconsistent: string[];
+      finalSpeeds: number[];
+      closing: number;
+      worstLoss: number;
+    }
+    const ridden = (): Chain => {
+      const found: Chain = {
+        inLine: [],
+        backward: [],
+        inconsistent: [],
+        finalSpeeds: [],
+        closing: 0,
+        worstLoss: 0,
+      };
       runFixture(fixtureById('collision-chain'), {
         onStep: ({ step, before, after }) => {
-          if (step !== 1) return;
-          const [front] = after.riders.slice(1, 2);
-          frontV = front?.v ?? 0;
-          // A rider was held if it sits exactly a bump length behind another and, having been
-          // faster, now rides that rider's speed.
-          held = after.riders.filter(
-            (r, i) =>
-              r.v === after.riders.find((o) => Math.abs(o.s - r.s - length) < 1e-9)?.v &&
-              (before.riders[i]?.v ?? 0) > r.v + 1,
-          ).length;
+          if (step > SECONDS / GAME.dt) return;
+          if (step === 1) {
+            const [front, ...behind] = CHAIN.map((i) => before.riders[i]?.v ?? 0);
+            found.closing = Math.max(...behind) - (front ?? 0);
+          }
+          after.riders.forEach((r, i) => {
+            const was = before.riders[i];
+            if (!was) return;
+            const moved = r.s - was.s;
+            if (moved < 0) found.backward.push(`step ${step} rider ${i}`);
+            // Speed is the ground covered: within the road's own stretch or squeeze of a step.
+            const low = (r.v * GAME.dt) / maxDenominator - 2e-3;
+            const high = (r.v * GAME.dt) / minDenominator + 2e-3;
+            if (moved < low || moved > high) found.inconsistent.push(`step ${step} rider ${i}`);
+            if (i !== 1) found.worstLoss = Math.max(found.worstLoss, was.v - r.v);
+          });
+          // Each rider held a bump length behind the one ahead of it in the chain, while in its line.
+          for (let k = 1; k < CHAIN.length; k++) {
+            const ahead = after.riders[CHAIN[k - 1] as number];
+            const behind = after.riders[CHAIN[k] as number];
+            if (
+              ahead &&
+              behind &&
+              Math.abs(ahead.d - behind.d) < width &&
+              ahead.s - behind.s < length - 1e-9
+            ) {
+              found.inLine.push(
+                `step ${step}: ${CHAIN[k]} is ${(ahead.s - behind.s).toFixed(4)} m behind ${CHAIN[k - 1]}`,
+              );
+            }
+          }
+          if (step === Math.round(SECONDS / GAME.dt)) {
+            found.finalSpeeds.push(...CHAIN.map((i) => after.riders[i]?.v ?? 0));
+          }
         },
       });
-      expect(held).toBeGreaterThanOrEqual(3);
-      expect(frontV).toBeLessThan(8);
+      return found;
+    };
+    const chain = ridden();
+
+    it('puts nobody inside the bump length of the wheel ahead in its line, and nobody backward', () => {
+      expect(chain.inLine).toEqual([]);
+      expect(chain.backward).toEqual([]);
+    });
+
+    it('leaves every rider a speed that is the ground it covered', () => {
+      expect(chain.inconsistent).toEqual([]);
+    });
+
+    it('spreads the slowing: no rider behind the front one loses the whole closing speed in a step', () => {
+      // The old rule gave each of the three the whole 11 m/s in the first step.
+      expect(chain.closing).toBeGreaterThan(10);
+      expect(chain.worstLoss).toBeLessThan(0.6 * chain.closing);
+    });
+
+    it('brings the three behind down to the front rider, and not below it', () => {
+      const [front, ...behind] = chain.finalSpeeds;
+      for (const v of behind) {
+        expect(v).toBeGreaterThanOrEqual((front ?? 0) - 0.5);
+        expect(v).toBeLessThan((front ?? 0) + 1);
+      }
     });
   });
 
@@ -193,6 +261,12 @@ describe('the fixtures', () => {
       expect(golden.events.at(-1)?.type).toBe('disqualified');
       expect(golden.terminal.phase).toBe('disqualified');
       expect(golden.results.find((r) => r.isPlayer)?.status).toBe('dq');
+    });
+
+    it('kom-and-pickup: the summit and a cup, one rider, one step: the kom comes first', () => {
+      const [kom, pickup] = events('kom-and-pickup').filter((e) => e.rider === 2);
+      expect(kom).toMatchObject({ type: 'kom' });
+      expect(pickup).toMatchObject({ type: 'pickup', step: kom?.step });
     });
 
     it('grab-and-windup: one rider is handed a bottle and starts winding up in the same step', () => {

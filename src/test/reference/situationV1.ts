@@ -5,8 +5,8 @@
  */
 import { sampleAt } from '../../track/query';
 import { type Track } from '../../track/types';
+import { GAME } from '../../game/config';
 import { effortState, type EffortState } from '../../game/readout';
-import { chaseBoost } from '../../game/situation';
 import type { Race } from '../../game/types';
 
 /** Riders within this many seconds of the wheel ahead are in the same group. */
@@ -152,4 +152,13 @@ export function referenceSituation(race: Race, track: Track): Situation {
     moto: { gap: (race.moto.s - here) / pace, watching: race.moto.watching },
     chase: chaseBoost(wheelAhead ? (wheelAhead.s - here) / pace : null),
   };
+}
+
+type ChaseTuning = { readonly [K in keyof typeof GAME.chase]: number };
+
+/** A frozen copy of `chaseBoost` as it was, so the reference does not move with the live one. */
+function chaseBoost(gapSeconds: number | null, t: ChaseTuning = GAME.chase): number {
+  if (gapSeconds === null || !(gapSeconds > t.from)) return 1;
+  const share = Math.min(1, (gapSeconds - t.from) / (t.full - t.from));
+  return 1 + t.bonus * share;
 }

@@ -80,6 +80,9 @@ describe("two riders level and in each other's way", () => {
     const [, a, b] = after.riders;
     expect((a?.s ?? 0) - 300).toBeGreaterThan(0.1);
     expect(b?.s).toBe(300);
+    // …and it is not stopped dead: it keeps the lesser of its speed and the wheel's.
+    expect(b?.v).toBeCloseTo(Math.min(b?.v ?? 0, a?.v ?? 0), 9);
+    expect(b?.v).toBeGreaterThan(11);
   });
 
   it('make the higher roster index give way when both steer into the same gap', () => {

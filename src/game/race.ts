@@ -32,8 +32,10 @@ import {
 } from '../track/course';
 import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
-import { newBrain, think, type Decision } from './brain';
+import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
+import { AI } from './ai';
+import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { ROSTER, type RiderProfile } from './roster';
@@ -138,6 +140,23 @@ function komAhead(marks: OccurrenceIndex, s: number): boolean {
   return false;
 }
 
+/**
+ * (AI.contactDecel, 30 m/s², is collision smoothing, not braking physics: no rider stops that
+ * hard on the brakes. It spreads a bump over the last few metres instead of one frame.)
+ *
+ * The road slows a rider for a wheel only once the rider has no way out by steering: while a
+ * full steer would still clear the wheel before contact (to within one step, ROAD_SPARE) the rider is
+ * free, so a pass that was clean before braking stays clean. The cost is that a rider who
+ * rides straight at a wheel is smoothed over the last stretch only.
+ */
+const ROAD_SPARE = -GAME.dt;
+const ROAD_LOOK: Look = { spare: ROAD_SPARE };
+
+/** The speed `r` can be down to next step when it wants `ceiling` but can shed only `decel` m/s². */
+function slowTo(r: Rider, ceiling: number, decel: number): number {
+  return Math.max(ceiling, r.v - decel * GAME.dt);
+}
+
 function moveRider(
   race: Race,
   index: number,
@@ -230,6 +249,13 @@ function moveRider(
   if (easing) v = Math.max(GAME.ease.minSpeed, v - GAME.ease.brake * dt);
   // Held by the moto: the cap applies from the first step, for the whole hold.
   if (held && r.holdCap !== null) v = Math.min(v, r.holdCap);
+  // Braking, never faster than a rider can: an AI rider's own ceiling (the player has none), for a
+  // wheel it means to sit behind, at its braking limit; and the road's, for everyone, once a rider
+  // can no longer steer clear of a slower wheel in its line, at the contact limit.
+  if (!r.isPlayer && control.cap !== undefined)
+    v = Math.min(v, slowTo(r, control.cap, AI.brakeDecel));
+  const road = ceilingBehind(r, race.riders, AI.contactDecel, ROAD_LOOK);
+  v = Math.min(v, slowTo(r, road, AI.contactDecel));
 
   const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
   const { speed, shoulder, roadEdge, shoulderDrag, shoulderMinSpeed } = GAME.steering;
@@ -284,8 +310,32 @@ function moveRider(
 }
 
 /**
- * Nobody rides through anybody: a rider who runs up a wheel is held behind it, at its
- * speed. Being held never moves a rider backward — at worst they make no ground this step.
+ * Held a bump length behind the wheel ahead, as `me` ended this step: never moved backward, and
+ * never closer than the bump length unless it began the step already inside it (a constructed
+ * race: a start, a placement), in which case it makes no ground until the wheel pulls away. Its
+ * speed is the ground it was left with, the share of its step it got to ride: held to half the
+ * step, it is going at half the speed. A rider who ran up to a slower wheel is therefore not left
+ * with a speed its position says it cannot have, and one following at the wheel's pace loses
+ * nothing. It is never left below the lesser of its own speed and the wheel's, so a rider freed
+ * for little or none of its step is not stopped dead.
+ */
+function holdBehind(me: Rider, was: Rider, ahead: Rider): Rider {
+  const s = Math.max(was.s, ahead.s - GAME.bump.length);
+  const wanted = me.s - was.s;
+  const ridden = me.v * (wanted > 0 ? (s - was.s) / wanted : 1);
+  return { ...me, s, v: Math.max(ridden, Math.min(me.v, ahead.v)) };
+}
+
+/**
+ * Nobody rides through anybody. Two passes, each in a stated order.
+ *
+ * Across the road: riders who were clear of each other cannot merge into one piece of it
+ * (roster order: the one further back gives way, or whoever is not the player).
+ *
+ * Along it: front to back by where they ended the step (level riders in roster order), each
+ * rider is held a bump length behind every rider ahead of it in its line, as THAT rider was left
+ * (a chain unwinds from the front: the third rider is held behind the second's resolved
+ * position, not its free one). See `holdBehind`.
  */
 function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: boolean): void {
   const { length, width } = GAME.bump;
@@ -328,12 +378,11 @@ function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: b
   for (let k = 1; k < order.length; k++) {
     const i = order[k] as number;
     let me = riders[i] as Rider;
-    const floor = (before[i] as Rider).s;
     for (let j = 0; j < k; j++) {
       const other = riders[order[j] as number] as Rider;
       const gap = other.s - me.s;
       if (gap >= 0 && gap < length && Math.abs(other.d - me.d) < width) {
-        me = { ...me, s: Math.max(floor, other.s - length), v: Math.min(me.v, other.v) };
+        me = holdBehind(me, before[i] as Rider, other);
       }
     }
     riders[i] = me;
@@ -354,9 +403,14 @@ function crossing(before: number, after: number, mark: number): number | null {
  * What every rider does this step, in roster order: the player's own control, and for everyone
  * else their brain's, with the brain they carry on. The one place a step's controls come from.
  */
-function fieldDecisions(race: Race, player: Control, track: Track): Decision[] {
+function fieldDecisions(
+  race: Race,
+  player: Control,
+  track: Track,
+  intents: IntentTable,
+): Decision[] {
   return race.riders.map((r, i) =>
-    i === 0 ? { control: player, brain: r.brain } : think(i, race, track),
+    i === 0 ? { control: player, brain: r.brain } : think(i, race, track, intents),
   );
 }
 
@@ -364,15 +418,26 @@ function fieldDecisions(race: Race, player: Control, track: Track): Decision[] {
  * What every rider is given for this step, in roster order: the player's own control, and for
  * everyone else their brain's. A recorder or a test sees exactly what the step rode on.
  */
-export function fieldControls(race: Race, player: Control, track: Track): Control[] {
-  return fieldDecisions(race, player, track).map((d) => d.control);
+export function fieldControls(
+  race: Race,
+  player: Control,
+  track: Track,
+  intents: IntentTable = INTENTS,
+): Control[] {
+  return fieldDecisions(race, player, track, intents).map((d) => d.control);
 }
 
 /**
  * One fixed step of the race. With `judged` off the ref no longer watches the player:
  * that is how the rest of the bunch is ridden to the line once the player's race is over.
  */
-function advance(race: Race, control: Control, track: Track, judged: boolean): Race {
+function advance(
+  race: Race,
+  control: Control,
+  track: Track,
+  judged: boolean,
+  intents: IntentTable = INTENTS,
+): Race {
   const dt = GAME.dt;
   const events: RaceEvent[] = [];
   const before = race.riders;
@@ -380,7 +445,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const marks = occurrenceIndex(course);
   const feeds = marks.feed;
 
-  const decisions = fieldDecisions(race, control, track);
+  const decisions = fieldDecisions(race, control, track, intents);
   const riders = before.map((_, i) => {
     const decision = decisions[i] as Decision;
     const moved = moveRider(race, i, decision.control, track, marks);
@@ -554,9 +619,14 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
 }
 
 /** Advances the race by one fixed step (`GAME.dt`). Pure: same race + control → same result. */
-export function stepRace(race: Race, control: Control, track: Track): Race {
+export function stepRace(
+  race: Race,
+  control: Control,
+  track: Track,
+  intents: IntentTable = INTENTS,
+): Race {
   if (race.phase !== 'racing') return { ...race, events: [] };
-  return advance(race, control, track, true);
+  return advance(race, control, track, true, intents);
 }
 
 /**

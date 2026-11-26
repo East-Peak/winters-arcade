@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { AI } from '../game/ai';
+import { aiControl } from '../game/brain';
+import { stepRace } from '../game/race';
+import { scene } from '../game/testScene';
+import { loadSliceTrack } from '../track';
 import { applyOverrides, parseOverride, realRoots } from './overrides';
 
 const roots = () => ({
@@ -76,5 +80,71 @@ describe('the AI policy constants', () => {
       (AI as { passRoom: number }).passRoom = was.room;
       (AI.rotation as { period: number }).period = was.period;
     }
+  });
+});
+
+describe('the braking numbers', () => {
+  const track = loadSliceTrack();
+  const straight = { ...track, samples: track.samples.map((s) => ({ ...s, curvature: 0 })) };
+  const setting = (specs: string[], run: () => void): void => {
+    const was = { decel: AI.brakeDecel, range: AI.brakeRange, contact: AI.contactDecel };
+    try {
+      applyOverrides(specs, realRoots());
+      run();
+    } finally {
+      const ai = AI as { brakeDecel: number; brakeRange: number; contactDecel: number };
+      ai.brakeDecel = was.decel;
+      ai.brakeRange = was.range;
+      ai.contactDecel = was.contact;
+    }
+  };
+
+  // An AI rider sitting on a wheel 20 m up the road that is doing 6 m/s, at 20 (time 5 s: not its turn).
+  const scenario = () => {
+    const race = scene([
+      { s: 0, d: 1.8 },
+      {
+        s: 100,
+        d: 2,
+        v: 20,
+        profile: { drafts: true, takesBottle: false, attacksAt: [], lane: 2 },
+      },
+      { s: 120, d: 2, v: 6, profile: { drafts: false } },
+    ]);
+    return { ...race, time: 5 };
+  };
+
+  it('can be set from the lab, and are the numbers the sim reads', () => {
+    expect(AI.brakeDecel).toBeGreaterThan(0);
+    const normal = aiControl(1, scenario(), track).cap as number;
+    setting(['AI.brakeDecel=4'], () => {
+      expect(AI.brakeDecel).toBe(4);
+      expect(aiControl(1, scenario(), track).cap as number).toBeLessThan(normal);
+    });
+    setting(['AI.brakeRange=10'], () => {
+      expect(aiControl(1, scenario(), track).cap).toBeUndefined();
+    });
+    expect(aiControl(1, scenario(), track).cap).toBe(normal);
+  });
+
+  it('puts the road’s own limit within the lab’s reach too', () => {
+    // The player 12 m behind a wheel at 6 m/s, doing 20.
+    const start = scene([
+      { s: 100, d: 2, v: 20 },
+      {
+        s: 112,
+        d: 2,
+        v: 6,
+        profile: { drafts: false, takesBottle: false, attacksAt: [], strength: 0.45, lane: 2 },
+      },
+    ]);
+    // Where the rider is a few steps into the contact: the softer the limit, the more speed it keeps.
+    const lost = (): number => {
+      let race = start;
+      for (let i = 0; i < 45; i++) race = stepRace(race, { steer: 0, action: false }, straight);
+      return race.riders[0]?.v ?? 0;
+    };
+    const normal = lost();
+    setting(['AI.contactDecel=8'], () => expect(lost()).not.toBe(normal));
   });
 });

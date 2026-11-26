@@ -141,4 +141,9 @@ export interface Control {
   readonly ease?: boolean;
   /** Held: push on — more speed, paid for in Legs. Never spends a boost. */
   readonly push?: boolean;
+  /**
+   * A speed ceiling, m/s (AI riders): don't be going faster than this. The speed comes down to
+   * it no faster than AI.brakeDecel allows, so asking for a slow ceiling is braking, not a wall.
+   */
+  readonly cap?: number;
 }

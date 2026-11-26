@@ -18,3 +18,6 @@ export interface Thought {
 export interface Intent {
   think(view: BrainView, memory: Memory): Thought;
 }
+
+/** Intents by name. The real one (`INTENTS`) is frozen; a test passes its own to `think`. */
+export type IntentTable = Readonly<Record<string, Intent>>;

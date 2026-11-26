@@ -8,10 +8,11 @@ import { type CourseDefinition } from '../track/course';
 import { CHECKPOINT_EVERY, type Golden } from './record';
 
 /**
- * Which set of goldens the tests hold the game to. v1 is the game before the brake change;
- * v2 is recorded once, by the one commit that makes it, into src/golden/v2.
+ * Which set of goldens the tests hold the game to. v1 was the game before the brake change
+ * (it is in the history, no longer in the tree); v2 is the game with braking, recorded once by
+ * the commit that made it, into src/golden/v2.
  */
-export const GOLDEN_VERSION = 'v1';
+export const GOLDEN_VERSION = 'v2';
 
 export interface Manifest {
   readonly goldenVersion: string;

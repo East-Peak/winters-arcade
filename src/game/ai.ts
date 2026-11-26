@@ -40,4 +40,19 @@ export const AI = {
   /** AI riders go for a pick-up this far ahead (m) if it is no further than this to one side (m). */
   cupRange: 30,
   cupReach: 1.1,
+  /**
+   * Braking for a slower wheel in the rider's line: the hardest an AI rider brakes (m/s²; a road
+   * bike on dry tarmac stops at 6 to 8) and how far up the road it looks (m). 40 m is what it takes
+   * to come down from 20 m/s to a 4 m/s wheel at that rate (16²/16 = 16 m, and room to spare).
+   */
+  brakeDecel: 8,
+  brakeRange: 40,
+  /**
+   * The road's own limit, for every rider, the player included: a rider who is about to run into a
+   * slower wheel in its line is slowed at no more than this (m/s²) from as far back as it takes,
+   * instead of losing the speed in one step at the bump length. Harder than any rider brakes:
+   * it is collision smoothing (3 g), not braking physics: no rider stops that hard on the brakes. Only a wheel that slows inside that
+   * distance is still met at speed, and then the bump rule holds the rider at its back.
+   */
+  contactDecel: 30,
 } as const;

@@ -18,8 +18,10 @@ race, recorded step by step; the test re-rides it and requires exact equality.
 
 - **Checkpoints** every 60 steps (`CHECKPOINT_EVERY`): per rider `s d v legs matches
 attackTimeLeft stack busts finishTime` and the control given that step (`steer action ease
-push`). The AI's controls come from `aiControl`, as `advance` calls it. `intents` is an
-  optional slot: it is recorded only when `GOLDEN_VERSION` is not `v1`, so v1 never holds intents and stays comparable with a game that has none.
+push cap`; `cap` is the speed ceiling an AI rider asked for, or null). The AI's controls come from
+  `aiControl`, as `advance` calls it. Each checkpoint also names every rider's intent (`intents`,
+  roster order). Events carry their `occurrence` (which showing of a set piece) when they have one.
+  A rider's intent memory is not digested: no rule reads it.
 - A **running digest over every step** (SHA-256 of the exact bits of all riders' state, all
   controls, the moto and the pick-ups). A one-step divergence anywhere changes the next
   checkpoint's digest; `finalDigest` covers the steps after the last checkpoint.
@@ -51,12 +53,54 @@ constructed race:
 - a tie for the KOM goes to the lower roster index;
 - a tie for a pick-up goes to the lower roster index;
 - two level riders in one another's way: the lower index is ridden through, the higher is held
-  (it makes no ground that step and takes the other's speed);
+  (it makes no ground that step, and keeps the lesser of its speed and the wheel's, see
+  "Contact and braking" below);
 - two level riders who steer into one another's gap: the higher index gives way;
 - within one rider's step: `grab`, then `attack` or `windUp`, then `crash`.
 
 The AI's lane layers (own lane, follow a wheel, bottle, cup, pass, each overriding the one
 before) and its separate attack channel are pinned by `src/game/ai.test.ts`.
+
+## Contact and braking
+
+Introduced with v2 (the one allowed behaviour change of the refactor). Pinned by
+`src/game/braking.test.ts`, `src/game/brain/anticipate.test.ts` and the `collision-chain` golden.
+The numbers are in the `AI` object, so the lab can vary them (`--set AI.brakeDecel=…`).
+
+1. **Anticipation (AI riders only; a channel over every intent, applied in `think`).** A rider
+   sitting on a wheel asks for a speed ceiling (the `cap` of its control) that brings it down to a
+   slower wheel in its line by the bump length, braking at `AI.brakeDecel`, from as far as
+   `AI.brakeRange`. A wheel it will have steered clear of by contact (a bottle, a cup, a pass) is not
+   in its line. A rider who is coming through (attacking, not drafting, in its turn at the front)
+   brakes for none, and nobody brakes for a wheel the ref holds or the player rides. The sim lets
+   the speed come down to the ceiling at no more than `AI.brakeDecel`. The player's `cap` is ignored.
+2. **The road (every rider, the player too).** The same ceiling at `AI.contactDecel` (collision
+   smoothing, not braking physics). It applies only once a rider can no longer steer clear: while a
+   full steer would still open the bump width before contact (to within one step), the rider is free.
+   What that guarantees: no new contact, and the same numbers as before braking when the wheel holds its
+   line. It assumes the wheel does not move sideways: a wheel drifting away can cost a clean pass up to
+   about 1.5 m/s (68 of 2561 constructed passes). A rider's sideways speed is not in the race state, so
+   the rule cannot see it (logged for Goal B). The cost: a player who rides straight at a wheel is
+   smoothed over the last stretch, not from far back.
+3. **Contact (the last resort).** A rider still within the bump length of a wheel in its line after
+   moving is held at the bump length behind it and never moved backward. Its speed is then the
+   ground it was left with: its speed times the share of its step it got to ride, and never below the
+   lesser of its own speed and the wheel's. A rider that began the step already inside the bump length
+   (a constructed race: a start, a placement) can make no ground until the wheel pulls away; it is not
+   stopped dead, so for those steps its speed is more than the ground it covered. Otherwise, on a
+   straight road, displacement equals speed times dt after resolution (tests hold it to 2 mm).
+
+**Order of resolution.** Along the road: front to back by where riders ended the step, level riders in
+roster order; each rider is held against every rider ahead of it as _that_ rider was left, so a
+chain unwinds from its front. Across the road, as before: riders who were clear of each other cannot
+merge; the rider further back gives way, or whoever is not the player.
+
+**What is still instant.** A rider cannot ride through another, so a wheel that slows inside the
+distance the road's limit needs (bales, a rider held by the ref) or a player who rides straight at a
+wheel is met at speed, and the loss that cannot be spread is taken at the bump length: at most the
+closing speed, usually over two steps (the collision-chain golden: about 6 then 6 m/s of 11, not 11
+at once). Boxing in is untouched: the bump length, width and lateral rules, and the wake, are as
+they were.
 
 ## Using it from another track
 
@@ -69,15 +113,16 @@ runFixture(fixture, {
 });
 ```
 
-Track 2 compares old and new AI controls this way, on every fixture in `FIXTURES`.
+Track 2 compared old and new AI steering this way, on every fixture in `FIXTURES`
+(`brain.parity.test.ts`, against a frozen copy of the old `aiControl`).
 
 `fieldControls` in `src/game/race.ts` is the single place a step's controls come from: `advance` rides
 on it and `runFixture` records from it. The recorder never recomputes a policy itself, so when the
 rider brains move into the sim the net sees the controls the step really used.
 
-If a refactor changes how `bottleTaken` or `komTaken` are stored, or adds fields to events or
+If a refactor changes how `bottlesTaken` or `komsTaken` are stored, or adds fields to events or
 riders, adapt `riderState`, `stepNumbers` and `eventRecord` in `record.ts` so they still
-produce the same numbers: the goldens stay v1 until the one commit that changes behaviour.
+produce the same numbers: the goldens stay as they are until a commit that changes behaviour.
 
 ## Regenerating, and re-pinning
 
@@ -91,16 +136,18 @@ Neither is automatic.
   fails, naming the first difference. Goldens are never re-recorded by it.
 - **`npm run golden:update`** records every fixture afresh into `src/golden/<GOLDEN_VERSION>/`
   (it refuses a race that was not ridden). Use it only in the one commit that makes an allowed
-  behaviour change: v1 is the game before the brake change, and v2 is recorded once, by that
-  commit (bump `GOLDEN_VERSION` in `store.ts`, then run it). Re-recording from refactored code
-  defeats the net.
+  behaviour change: bump `GOLDEN_VERSION` in `store.ts`, run it, and remove the superseded
+  directory (history keeps it). v1 was the game before the brake change; v2, recorded by the commit
+  that made it, is the game with braking. Re-recording from refactored code defeats the net.
 
 ## Fixtures
 
 Every lab persona as the player, on a varied field and on the shipped roster; a third race for
 the four human personas; and the dedicated `collision-chain`, `bale-crash-player`,
 `bale-crash-ai`, `bust`, `disqualified` and `dropped-at-summit`. `golden.test.ts` asserts that
-each dedicated fixture contains the event or state it is named for.
+each dedicated fixture contains the event or state it is named for; `collision-chain` is held to
+the chain rule above (nobody inside the bump length in its line, nobody moved backward, speeds
+that are the ground covered, and the loss spread over the chain instead of taken whole).
 
 ## For track 1
 
@@ -108,7 +155,7 @@ each dedicated fixture contains the event or state it is named for.
   course-scaled, that test is the check that the slice still gets exactly 240 s.
 - Changing `src/lab/metrics.ts` or `analysis.ts` is allowed only with the balance metrics JSON
   unchanged against the saved baseline; see the note in `src/lab/frozen.test.ts`.
-- `bottleTaken`, `komTaken` and event fields: see "Using it from another track" above. Track 1 did
+- `bottleTaken`, `komTaken` (v2 digests the occurrence lists `bottlesTaken` and `komsTaken`) and event fields: see "Using it from another track" above. Track 1 did
   exactly that: a rider now holds `bottlesTaken` (occurrence ids) and the race `komsTaken`, and
   events carry an `occurrence`. `record.ts` projects them to the v1 flags (`length > 0`) and never
   copies the occurrence, so a one-lap race records the same numbers as before.

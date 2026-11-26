@@ -1,10 +1,12 @@
 import type { Track } from '../../track/types';
 import type { Brain, Control, Race } from '../types';
+import { anticipate } from './anticipate';
+import type { IntentTable } from './intent';
 import { DEFAULT_INTENT, INTENTS } from './intents';
 import { viewOf } from './view';
 
 export { INTENTS } from './intents';
-export type { Intent, Thought } from './intent';
+export type { Intent, IntentTable, Thought } from './intent';
 
 /** A fresh brain: riding, with nothing remembered. */
 export function newBrain(): Brain {
@@ -17,8 +19,8 @@ export interface Decision {
   readonly brain: Brain;
 }
 
-function intentNamed(name: string) {
-  const intent = INTENTS[name];
+function intentNamed(table: IntentTable, name: string) {
+  const intent = table[name];
   if (!intent) throw new Error(`no intent "${name}" in the INTENTS table`);
   return intent;
 }
@@ -27,26 +29,36 @@ function intentNamed(name: string) {
  * What the rider at `index` does this step: its intent reads the race and the rider's memory,
  * and says what to do and what to carry on. A rider with no seat in the race gets a still hand.
  */
-export function think(index: number, race: Race, track: Track): Decision {
+export function think(
+  index: number,
+  race: Race,
+  track: Track,
+  intents: IntentTable = INTENTS,
+): Decision {
   const view = viewOf(index, race, track);
   if (!view) return { control: { steer: 0, action: false }, brain: newBrain() };
   const { brain } = view.me;
-  const thought = intentNamed(brain.intent).think(view, brain.memory);
+  const thought = intentNamed(intents, brain.intent).think(view, brain.memory);
   let next = brain.intent;
   if (thought.intent !== undefined) {
-    intentNamed(thought.intent);
+    intentNamed(intents, thought.intent);
     next = thought.intent;
   }
-  if (next === brain.intent && thought.memory === undefined) {
-    return { control: thought.control, brain };
-  }
-  return {
-    control: thought.control,
-    brain: { intent: next, memory: thought.memory ?? brain.memory },
-  };
+  // Braking is a channel of its own over whatever the intent chose, as attacking is: an intent
+  // that sets its own ceiling keeps it.
+  const cap =
+    thought.control.cap === undefined ? anticipate(view, thought.control.steer) : undefined;
+  const control = cap === undefined ? thought.control : { ...thought.control, cap };
+  if (next === brain.intent && thought.memory === undefined) return { control, brain };
+  return { control, brain: { intent: next, memory: thought.memory ?? brain.memory } };
 }
 
 /** One AI rider's control for this step. */
-export function aiControl(index: number, race: Race, track: Track): Control {
-  return think(index, race, track).control;
+export function aiControl(
+  index: number,
+  race: Race,
+  track: Track,
+  intents: IntentTable = INTENTS,
+): Control {
+  return think(index, race, track, intents).control;
 }

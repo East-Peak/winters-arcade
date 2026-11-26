@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../../track';
 import { stepRace } from '../race';
 import { scene } from '../testScene';
 import type { Brain, Race } from '../types';
-import { aiControl, INTENTS, newBrain, think, type Intent } from '.';
+import { aiControl, INTENTS, newBrain, think, type Intent, type IntentTable } from '.';
 
 /*
  * A rider holds an intent, and the intent can keep a memory. Both live in the race, so the sim
@@ -39,16 +39,12 @@ const withBrain = (race: Race, brain: Brain): Race => ({
 });
 
 describe('the intent table', () => {
-  beforeEach(() => {
-    INTENTS['hug-rail'] = hugRail;
-  });
-  afterEach(() => {
-    delete INTENTS['hug-rail'];
-  });
+  // A table of this test's own: the real one is frozen and never touched.
+  const table: IntentTable = { ...INTENTS, 'hug-rail': hugRail };
 
   it('runs a new intent with no change to the brain: one module, one table entry', () => {
     const race = withBrain(field(), { intent: 'hug-rail', memory: {} });
-    const control = aiControl(ME, race, track);
+    const control = aiControl(ME, race, track, table);
     expect(control.steer).toBe(-1);
     // The same rider, riding as before, steers differently (it is at its own lane).
     expect(aiControl(ME, field(), track).steer).not.toBe(-1);
@@ -59,7 +55,7 @@ describe('the intent table', () => {
     const seen: (number | undefined)[] = [];
     const intents: string[] = [];
     for (let i = 0; i < HUG_STEPS + 2; i++) {
-      race = stepRace(race, still, track);
+      race = stepRace(race, still, track, table);
       seen.push(race.riders[ME]?.brain.memory.steps);
       intents.push(race.riders[ME]?.brain.intent ?? '');
     }
@@ -79,26 +75,57 @@ describe('the intent table', () => {
 
   it('is pure: the same race and the same control give the same next race', () => {
     const race = withBrain(field(), { intent: 'hug-rail', memory: { steps: 2 } });
-    expect(stepRace(race, still, track)).toEqual(stepRace(race, still, track));
+    expect(stepRace(race, still, track, table)).toEqual(stepRace(race, still, track, table));
     expect(race.riders[ME]?.brain.memory).toEqual({ steps: 2 });
   });
 
   it("leaves every other rider's brain alone", () => {
-    const race = stepRace(withBrain(field(), { intent: 'hug-rail', memory: {} }), still, track);
+    const race = stepRace(
+      withBrain(field(), { intent: 'hug-rail', memory: {} }),
+      still,
+      track,
+      table,
+    );
     expect(race.riders[2]?.brain).toEqual(newBrain());
     expect(race.riders[0]?.brain).toEqual(newBrain());
   });
 
   it('fails loudly on an intent the table does not have', () => {
     const lost = withBrain(field(), { intent: 'no-such-intent', memory: {} });
-    expect(() => aiControl(ME, lost, track)).toThrow(/no-such-intent/);
-    INTENTS['bad-hand-off'] = { think: () => ({ control: still, intent: 'nowhere' }) };
-    try {
-      const race = withBrain(field(), { intent: 'bad-hand-off', memory: {} });
-      expect(() => think(ME, race, track)).toThrow(/nowhere/);
-    } finally {
-      delete INTENTS['bad-hand-off'];
-    }
+    expect(() => aiControl(ME, lost, track, table)).toThrow(/no-such-intent/);
+    const bad: IntentTable = {
+      ...INTENTS,
+      'bad-hand-off': { think: () => ({ control: still, intent: 'nowhere' }) },
+    };
+    const race = withBrain(field(), { intent: 'bad-hand-off', memory: {} });
+    expect(() => think(ME, race, track, bad)).toThrow(/nowhere/);
+  });
+
+  it('gives a new intent the braking channel too: it is not part of riding', () => {
+    // The intent hugs the rail and asks for no ceiling; a slower wheel sits ahead in its line.
+    const sit = (intent: string): Race => {
+      const race = scene([
+        { s: 0, d: 1.8 },
+        {
+          s: 100,
+          d: 0.9,
+          v: 20,
+          profile: { drafts: true, takesBottle: false, attacksAt: [], lane: 0.9 },
+        },
+        { s: 120, d: 0.9, v: 6, profile: { drafts: false } },
+      ]);
+      return withBrain({ ...race, time: 5 }, { intent, memory: {} });
+    };
+    const steady: IntentTable = {
+      ...INTENTS,
+      steady: { think: () => ({ control: { steer: 0, action: false } }) },
+    };
+    expect(aiControl(ME, sit('steady'), track, steady).cap).toBeDefined();
+    const own: IntentTable = {
+      ...INTENTS,
+      own: { think: () => ({ control: { steer: 0, action: false, cap: 15 } }) },
+    };
+    expect(aiControl(ME, sit('own'), track, own).cap).toBe(15);
   });
 });
 
