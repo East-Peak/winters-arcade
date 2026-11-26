@@ -732,7 +732,10 @@ async function effortAB(browser, url, profile, insets, plan) {
       return { time: w.time, s: me.s, v: me.v, gap: gaps.length ? Math.min(...gaps) : Infinity };
     });
   const FROM = 14; // race seconds: past the start's shuffling
-  const TO = 42;
+  // The tuned bunch (85% draft, strong catch-up help) stays packed well past the climb's start: a
+  // push there is held up by wheels and a rider closing on a wheel loses catch-up help, so it
+  // can measure ~0 m or even negative. Look as far as the descent for a stretch of open road.
+  const TO = 62;
   const LONGEST = Math.max(...plan.map((p) => p.seconds));
 
   // The reference: nothing pressed, a trace of the whole stretch.

@@ -41,6 +41,12 @@ for (const [name, [width, height]] of Object.entries(sizes)) {
     ['results', `${base}?probe&play&s=1983`],
   ]) {
     await page.goto(url);
+    if (screen === 'results') {
+      // The podium comes first. Wait out its early-tap guard, then skip to the results.
+      await page.locator('.wp-skip').waitFor({ timeout: 60000 });
+      await page.waitForTimeout(700);
+      await page.locator('.wp-skip').click();
+    }
     await page
       .locator(screen === 'title' ? '.screen .logo' : '.screen .board')
       .waitFor({ timeout: 60000 });
