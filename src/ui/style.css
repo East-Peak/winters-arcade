@@ -324,6 +324,13 @@ body {
 }
 .touch .popup {
   max-width: 100%;
+  /* Narrow column between the minimap and the radar: smaller type so two pop-ups stay short. */
+  font-size: clamp(14px, 4vmin, 28px);
+  line-height: 1.05;
+  padding: 2px 8px;
+}
+.touch .popups {
+  gap: 4px;
 }
 @media (orientation: landscape) {
   .touch .popups {
