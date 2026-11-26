@@ -69,10 +69,24 @@ describe('the whole probe', () => {
       'moto',
       'pickups',
       'riders',
+      'screen',
+      'paused',
     ]);
     expect(Object.keys(state.riders[0] as object)).toContain('bottleTaken');
     expect(Object.keys(state.riders[0] as object)).toContain('bottlesTaken');
     // Pickups are on the lap (a lap position); riders are in race distance.
     expect(state.pickups[0]).toEqual({ s: 430, d: 2.6, taken: false });
+  });
+
+  it('says which screen it is on and whether the race is held; mode keeps its three words', () => {
+    const track = loadSliceTrack();
+    const race: Race = createRace(track);
+    const course = probeCourse(track);
+    const held = probeState('racing', race, track, course, 'paused');
+    expect([held.mode, held.screen, held.paused]).toEqual(['racing', 'paused', true]);
+    const going = probeState('racing', race, track, course, 'racing');
+    expect([going.screen, going.paused]).toEqual(['racing', false]);
+    // Called the old way, the screen is the mode.
+    expect(probeState('title', race, track, course).screen).toBe('title');
   });
 });

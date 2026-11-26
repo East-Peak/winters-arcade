@@ -48,6 +48,8 @@ export function probeState(
   race: Race,
   track: Track,
   course: ReturnType<typeof probeCourse>,
+  /** Which screen the game is on: finer than `mode`, which stays title, racing or over. */
+  screen: string = mode,
 ) {
   const player = race.riders[0];
   return {
@@ -80,5 +82,8 @@ export function probeState(
       bottlesTaken: r.bottlesTaken,
       finishTime: r.finishTime,
     })),
+    screen,
+    /** The pause menu is up: `mode` still says racing, and `time` stands still. */
+    paused: screen === 'paused',
   };
 }
