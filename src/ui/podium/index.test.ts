@@ -100,11 +100,13 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+const press = (key = ' '): void => void window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+
 const text = (root: HTMLElement, sel: string): string => root.querySelector(sel)?.textContent ?? '';
 
 describe('sequence', () => {
-  it('totals no more than 6.5 seconds', () => {
-    expect(DURATIONS.podium + DURATIONS.prize + DURATIONS.ledger).toBeLessThanOrEqual(6500);
+  it('shows the podium for under two seconds before the prize', () => {
+    expect(DURATIONS.podium).toBeLessThanOrEqual(2000);
   });
 
   it('is a full-stage overlay with the wp- prefix', () => {
@@ -113,26 +115,57 @@ describe('sequence', () => {
     expect(podium.root.dataset['beat']).toBe('1');
   });
 
-  it('advances the beats at the documented times', () => {
-    const { podium, clk, onDone } = rig(field(1));
+  it('moves from the podium to the prize by itself', () => {
+    const { podium, clk } = rig(field(1));
     clk.advance(DURATIONS.podium - 1);
     expect(podium.root.dataset['beat']).toBe('1');
     clk.advance(1);
     expect(podium.root.dataset['beat']).toBe('2');
-    clk.advance(DURATIONS.prize - 1);
+  });
+
+  it('then waits: the prize and the receipt each stay until the player asks for more', () => {
+    const { podium, clk, onDone } = rig(field(1));
+    clk.advance(DURATIONS.podium);
+    clk.advance(60_000);
     expect(podium.root.dataset['beat']).toBe('2');
-    clk.advance(1);
+    press();
     expect(podium.root.dataset['beat']).toBe('3');
-    clk.advance(DURATIONS.ledger - 1);
+    clk.advance(60_000);
     expect(onDone).not.toHaveBeenCalled();
-    clk.advance(1);
+    press();
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('has a NEXT button that steps one beat at a time and says CONTINUE on the receipt', () => {
+    const { podium, onDone } = rig(field(1));
+    const next = podium.root.querySelector<HTMLButtonElement>('.wp-next');
+    expect(next?.textContent).toContain('NEXT');
+    next?.click();
+    expect(podium.root.dataset['beat']).toBe('2');
+    next?.click();
+    expect(podium.root.dataset['beat']).toBe('3');
+    expect(next?.textContent).toContain('CONTINUE');
+    expect(onDone).not.toHaveBeenCalled();
+    next?.click();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let one mashed key run through two beats: each beat re-arms', () => {
+    const { podium, clk } = rig(field(1));
+    clk.advance(DURATIONS.podium + INPUT_GRACE);
+    press();
+    press();
+    press();
+    expect(podium.root.dataset['beat']).toBe('3');
+    clk.advance(INPUT_GRACE - 1);
+    press();
+    expect(podium.root.dataset['beat']).toBe('3');
   });
 
   it('removes its window listeners when the sequence ends', () => {
     const remove = vi.spyOn(window, 'removeEventListener');
-    const { clk } = rig(field(1));
-    clk.advance(10_000);
+    const { podium } = rig(field(1));
+    podium.skip();
     expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
     remove.mockRestore();
   });
@@ -279,30 +312,38 @@ describe('skipping', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it.each([' ', 'Enter', 'Escape'])('jumps to onDone on %j once armed', (key) => {
+  it('jumps to onDone on Escape once armed', () => {
     const { clk, onDone } = rig(field(1));
     clk.advance(INPUT_GRACE + 100);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    press('Escape');
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([' ', 'Enter'])('steps one beat on %j once armed, never straight to the end', (key) => {
+    const { podium, clk, onDone } = rig(field(1));
+    clk.advance(INPUT_GRACE + 100);
+    press(key);
+    expect(podium.root.dataset['beat']).toBe('2');
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('ignores keys while the finish-line mashing is still going, then arms at 600 ms', () => {
     expect(INPUT_GRACE).toBe(600);
-    const { clk, onDone } = rig(field(1));
-    const press = (): void => {
+    const { podium, clk } = rig(field(1));
+    const mash = (): void => {
       const e = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
       window.dispatchEvent(e);
       expect(e.defaultPrevented).toBe(false);
     };
-    press();
+    mash();
     clk.advance(100);
-    press();
+    mash();
     clk.advance(400);
-    press();
-    expect(onDone).not.toHaveBeenCalled();
+    mash();
+    expect(podium.root.dataset['beat']).toBe('1');
     clk.advance(200);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
-    expect(onDone).toHaveBeenCalledTimes(1);
+    press();
+    expect(podium.root.dataset['beat']).toBe('2');
   });
 
   it('works from the SKIP button and skip() at 0 ms', () => {
@@ -314,10 +355,10 @@ describe('skipping', () => {
     expect(b.onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('prevents default on a skipping key while running and armed, not before and not after', () => {
+  it('prevents default on a key it acts on while running and armed, not before and not after', () => {
     const { clk } = rig(field(1));
     clk.advance(INPUT_GRACE);
-    const during = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    const during = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     window.dispatchEvent(during);
     expect(during.defaultPrevented).toBe(true);
     const after = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
@@ -326,22 +367,22 @@ describe('skipping', () => {
   });
 
   it('ignores other keys (arrows, WASD) and held-down repeats', () => {
-    const { clk, onDone } = rig(field(1));
+    const { podium, clk } = rig(field(1));
     clk.advance(INPUT_GRACE + 100);
-    for (const key of ['a', 'w', 'ArrowUp', 'ArrowLeft', 'd'])
-      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    for (const key of ['a', 'w', 'ArrowUp', 'ArrowLeft', 'd']) press(key);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true }));
-    expect(onDone).not.toHaveBeenCalled();
+    expect(podium.root.dataset['beat']).toBe('1');
   });
 
-  it('ignores a tap outside the button until armed, then jumps to onDone', () => {
+  it('ignores a tap outside the buttons until armed, then steps one beat', () => {
     const { podium, clk, onDone } = rig(field(1));
     const name = podium.root.querySelector<HTMLElement>('.wp-name');
     name?.click();
-    expect(onDone).not.toHaveBeenCalled();
+    expect(podium.root.dataset['beat']).toBe('1');
     clk.advance(INPUT_GRACE + 100);
     name?.click();
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(podium.root.dataset['beat']).toBe('2');
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('cancels every pending timer when skipped', () => {
@@ -352,7 +393,7 @@ describe('skipping', () => {
 
   it('never fires onDone twice', () => {
     const { podium, clk, onDone } = rig(field(1));
-    clk.advance(DURATIONS.podium + DURATIONS.prize + DURATIONS.ledger - 1);
+    clk.advance(10_000);
     podium.skip();
     podium.skip();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
@@ -431,13 +472,13 @@ describe('only a finisher gets a ceremony', () => {
 });
 
 describe('reduced motion', () => {
-  it('is a class on the root, keeping the same timings', () => {
+  it('is a class on the root, keeping the same sequence', () => {
     const { podium, clk, onDone } = rig(field(1), { reducedMotion: true });
     expect(podium.root.classList.contains('wp-reduced')).toBe(true);
     clk.advance(DURATIONS.podium);
     expect(podium.root.dataset['beat']).toBe('2');
-    clk.advance(DURATIONS.prize + DURATIONS.ledger);
-    expect(onDone).toHaveBeenCalledTimes(1);
+    clk.advance(60_000);
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('is absent by default when matchMedia is unavailable or says no', () => {

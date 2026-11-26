@@ -41,11 +41,16 @@ export interface Podium {
  */
 export const INPUT_GRACE = 600;
 
-/** How long each beat holds, in milliseconds. Together: 5.8 s. */
-export const DURATIONS = { podium: 1600, prize: 1800, ledger: 2400 } as const;
+/**
+ * The podium shows itself for this long (ms), then the prize appears. After that nothing
+ * moves on by itself: the prize and the receipt are the joke, and each waits to be read.
+ */
+export const DURATIONS = { podium: 1600 } as const;
 
 const FALLBACK_KIT: Kit = { jersey: '#fff6dd', shorts: '#1d1b22', helmet: '#f7c81e' };
-const SKIP_KEYS = new Set([' ', 'Enter', 'Escape']);
+const NEXT_KEYS = new Set([' ', 'Enter']);
+const SKIP_KEY = 'Escape';
+const LAST_BEAT = 3;
 
 function part(name: string, background?: string): HTMLElement {
   const node = el('i', `wp-${name}`);
@@ -194,9 +199,35 @@ export function createPodium(options: PodiumOptions): Podium {
     onDone();
   };
   function onKey(event: KeyboardEvent): void {
-    if (!armed || event.repeat || !SKIP_KEYS.has(event.key)) return;
+    const steps = NEXT_KEYS.has(event.key);
+    if (!armed || event.repeat || finished || !(steps || event.key === SKIP_KEY)) return;
     event.preventDefault();
-    finish();
+    if (steps) advance();
+    else finish();
+  }
+
+  const next = el('button', 'btn wp-next', 'NEXT ▸');
+  next.type = 'button';
+  let beat = 1;
+  /** Keys and taps only count once the beat has been on screen a moment. */
+  const arm = (): void => {
+    armed = false;
+    if (armTimer !== null) timers.clear(armTimer);
+    armTimer = timers.set(() => {
+      armTimer = null;
+      armed = true;
+    }, INPUT_GRACE);
+  };
+  /** One beat on: podium → prize → receipt → done. */
+  function advance(): void {
+    if (finished || disposed) return;
+    if (beat >= LAST_BEAT) return finish();
+    if (timer !== null) timers.clear(timer);
+    timer = null;
+    beat += 1;
+    root.dataset['beat'] = String(beat);
+    if (beat === LAST_BEAT) next.textContent = 'CONTINUE ▸';
+    arm();
   }
 
   // No player, or one who did not finish (DNF, DQ): no ceremony. The game still hears about it, just not synchronously.
@@ -215,33 +246,25 @@ export function createPodium(options: PodiumOptions): Podium {
   root.append(
     el('div', 'wp-stage', el('div', 'wp-slots', ...podiumSlots(results).map((s) => slot(s, kits)))),
     el('div', 'wp-panel', prizePanel(prize), ledgerPanel(player.place)),
-    el('div', 'wp-foot', skip),
+    el('div', 'wp-foot', skip, next),
   );
-  // The button always works; a tap anywhere else, or a key, only once armed.
-  skip.addEventListener('click', finish);
-  root.addEventListener('click', () => armed && finish());
+  // The buttons always work; a tap anywhere else, or a key, only once armed.
+  skip.addEventListener('click', (event) => {
+    event.stopPropagation();
+    finish();
+  });
+  next.addEventListener('click', (event) => {
+    event.stopPropagation();
+    advance();
+  });
+  root.addEventListener('click', () => armed && advance());
   window.addEventListener('keydown', onKey);
-  armTimer = timers.set(() => {
-    armTimer = null;
-    armed = true;
-  }, INPUT_GRACE);
-
-  const steps: [beat: string | null, wait: number][] = [
-    ['2', DURATIONS.podium],
-    ['3', DURATIONS.prize],
-    [null, DURATIONS.ledger],
-  ];
-  const next = (i: number): void => {
-    const step = steps[i];
-    if (!step) return;
-    timer = timers.set(() => {
-      timer = null;
-      if (step[0] === null) return finish();
-      root.dataset['beat'] = step[0];
-      next(i + 1);
-    }, step[1]);
-  };
-  next(0);
+  arm();
+  // The podium gives way to the prize by itself; from there the player sets the pace.
+  timer = timers.set(() => {
+    timer = null;
+    advance();
+  }, DURATIONS.podium);
 
   function dispose(): void {
     disposed = true;

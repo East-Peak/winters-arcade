@@ -513,7 +513,7 @@ async function fontsReady(page, scope) {
 }
 
 /**
- * The podium cutscene after the finish. `playOut` lets it run to the results by itself; otherwise SKIP is tapped.
+ * The podium cutscene after the finish. `playOut` steps through it with NEXT / CONTINUE; otherwise SKIP is tapped from the receipt.
  * `overAt` is when the probe first said the race was over.
  */
 async function runPodium({ page, scope, insets, vp, playOut, overAt, shot, results }) {
@@ -608,20 +608,52 @@ async function runPodium({ page, scope, insets, vp, playOut, overAt, shot, resul
       );
     }
     if (beat === '2') ledger.info(scope, 'prize caption', JSON.stringify(d.prize));
+    if (beat === '2' || beat === '3') {
+      // The prize and the receipt are the joke: each waits to be read, then NEXT moves on.
+      await sleep(2500);
+      const state = await page.evaluate(() => ({
+        beat: document.querySelector('.wp-root')?.dataset.beat ?? null,
+        board: !!document.querySelector('.board'),
+        label: document.querySelector('.wp-next')?.textContent.trim() ?? null,
+      }));
+      ledger.check(
+        state.beat === beat && !state.board,
+        scope,
+        `podium beat ${beat} waits for the player`,
+        `3.4 s on: beat ${JSON.stringify(state.beat)}, results shown=${state.board}`,
+      );
+      ledger.check(
+        beat === '3' ? /CONTINUE/.test(state.label ?? '') : /NEXT/.test(state.label ?? ''),
+        scope,
+        `podium beat ${beat} button label`,
+        JSON.stringify(state.label),
+      );
+    }
+    if (beat === '2') {
+      const nb = await page.locator('.wp-next').boundingBox();
+      ledger.check(
+        !!nb && nb.width >= 44 && nb.height >= 44,
+        scope,
+        'podium NEXT button',
+        nb ? `${round(nb.width, 0)}x${round(nb.height, 0)} px` : 'no .wp-next',
+      );
+      if (nb) await page.touchscreen.tap(nb.x + nb.width / 2, nb.y + nb.height / 2);
+    }
   }
   const t0 = Date.now();
   if (playOut) {
-    const ok = await results
-      .waitFor({ state: 'visible', timeout: Math.max(1000, 8000 - (Date.now() - appearedAt)) })
-      .then(
-        () => true,
-        () => false,
-      );
+    const nb = await page.locator('.wp-next').boundingBox();
+    const tapped = Date.now();
+    if (nb) await page.touchscreen.tap(nb.x + nb.width / 2, nb.y + nb.height / 2);
+    const ok = await results.waitFor({ state: 'visible', timeout: 1000 }).then(
+      () => true,
+      () => false,
+    );
     ledger.check(
-      ok && Date.now() - appearedAt <= 8000,
+      !!nb && ok,
       scope,
-      'results follow the podium unaided',
-      `${Date.now() - appearedAt} ms after it appeared (limit 8000)`,
+      'CONTINUE on the receipt opens the results',
+      ok ? `results shown ${Date.now() - tapped} ms after the tap` : 'no results within 1 s',
     );
   } else {
     const sb = await page.locator('.wp-skip').boundingBox();
