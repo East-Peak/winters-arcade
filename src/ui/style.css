@@ -731,6 +731,13 @@ body {
   top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(52px, 12vmin, 92px));
 }
 
+/* On a menu or the results the card fills a short phone: the toggle goes back to the
+   bottom corner, under the card's own text, instead of sitting on the table. */
+#stage.touch:has(.screen) .mute {
+  top: auto;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
 /* The ceremony gets the whole screen: no sound toggle sitting on the podium's sky. */
 #stage:has(.wp-root) .mute {
   display: none;
