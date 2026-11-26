@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
 import { REPLAY_GRACE_MS, resultsScreen, titleScreen } from './screens';
 import { LINKS } from './copy';
-import { PRESS_QUIET_MS, trackKeys } from './pressGate';
+import { PRESS_SETTLE_MS, trackKeys } from './pressGate';
 
 const row = (place: number, isPlayer: boolean, extra: Partial<Result> = {}): Result => ({
   id: `r${place}`,
@@ -148,7 +148,7 @@ describe('results screen', () => {
     replay.click();
     expect(h.onReplay).not.toHaveBeenCalled();
     press('keyup', ' ');
-    vi.advanceTimersByTime(PRESS_QUIET_MS);
+    vi.advanceTimersByTime(PRESS_SETTLE_MS);
     tap(' ');
     replay.click();
     expect(h.onReplay).toHaveBeenCalledOnce();
@@ -168,7 +168,7 @@ describe('results screen', () => {
       replay.click();
     }
     expect(h.onReplay).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(PRESS_QUIET_MS);
+    vi.advanceTimersByTime(PRESS_SETTLE_MS);
     tap(' ');
     replay.click();
     expect(h.onReplay).toHaveBeenCalledOnce();
@@ -189,4 +189,31 @@ describe('results screen', () => {
     expect(cells).toEqual(['1:29.0', 'DNF', 'DQ']);
     expect(dq.querySelector('h1')!.textContent).toBe('Disqualified');
   });
+});
+
+describe('results screen against a steady 1.7 Hz tapper', () => {
+  it.each(['keyboard', 'touch'])(
+    'never restarts for a %s rhythm begun before it appeared',
+    (mode) => {
+      const h = handlers();
+      const tapOnce = (): void => {
+        if (mode === 'keyboard') tap(' ');
+        else window.dispatchEvent(new Event('pointerdown'));
+      };
+      tapOnce();
+      vi.advanceTimersByTime(290);
+      const replay = [...resultsScreen(table, h).querySelectorAll('button')].find(
+        (b) => b.textContent === 'Race again',
+      )!;
+      for (let i = 0; i < 40; i++) {
+        tapOnce();
+        replay.click();
+        vi.advanceTimersByTime(590);
+      }
+      expect(h.onReplay).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(PRESS_SETTLE_MS);
+      replay.click();
+      expect(h.onReplay).toHaveBeenCalledOnce();
+    },
+  );
 });

@@ -2,10 +2,10 @@ import type { Result } from '../game/race';
 import { COPY, DQ, LINKS } from './copy';
 import { el } from './dom';
 import { formatGap, formatTime, ordinal } from './format';
-import { createPressGate, PRESS_GRACE_MS } from './pressGate';
+import { createPressGate, PRESS_SETTLE_MS } from './pressGate';
 
 /** How long the results must be on screen before Replay responds. */
-export const REPLAY_GRACE_MS = PRESS_GRACE_MS;
+export const REPLAY_GRACE_MS = PRESS_SETTLE_MS;
 
 export interface ScreenHandlers {
   onStart(): void;

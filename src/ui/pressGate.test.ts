@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPressGate, PRESS_GRACE_MS, PRESS_QUIET_MS, trackKeys } from './pressGate';
+import {
+  createPressGate,
+  PRESS_GRACE_MS,
+  PRESS_QUIET_MS,
+  PRESS_SETTLE_MS,
+  trackKeys,
+} from './pressGate';
 
 let untrack: () => void;
 const key = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}) =>
@@ -17,12 +23,12 @@ afterEach(() => {
 });
 
 describe('a screen that must not answer a stray press', () => {
-  it('ignores presses for the grace period, then answers', () => {
+  it('ignores presses for the grace period and the settle period, then answers', () => {
     const gate = createPressGate();
     expect(gate.open()).toBe(false);
     vi.advanceTimersByTime(PRESS_GRACE_MS - 1);
     expect(gate.open()).toBe(false);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(PRESS_SETTLE_MS - PRESS_GRACE_MS + 1);
     expect(gate.open()).toBe(true);
   });
 
@@ -101,7 +107,7 @@ describe('a screen that must not answer a stray press', () => {
     key('keydown', 'Space');
     const gate = createPressGate();
     window.dispatchEvent(new Event('blur'));
-    vi.advanceTimersByTime(PRESS_GRACE_MS + PRESS_QUIET_MS);
+    vi.advanceTimersByTime(PRESS_SETTLE_MS);
     expect(gate.open()).toBe(true);
   });
 
@@ -121,5 +127,60 @@ describe('a screen that must not answer a stray press', () => {
     vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
     key('keydown', 'Space', { repeat: true });
     expect(gate.open()).toBe(false);
+  });
+
+  describe('a rhythm begun before the screen appeared', () => {
+    /** Taps every `period` ms from before the screen; the first lands `lead` ms before it appears. */
+    const tapper = (period: number, firstAfter: number, taps: number): boolean[] => {
+      const gate = createPressGate();
+      const answered: boolean[] = [];
+      vi.advanceTimersByTime(firstAfter);
+      for (let i = 0; i < taps; i++) {
+        key('keydown', 'Space');
+        answered.push(gate.open());
+        key('keyup', 'Space');
+        vi.advanceTimersByTime(period);
+      }
+      return answered;
+    };
+
+    it('never restarts for a 1.7 Hz tapper (every 590 ms), however long they keep going', () => {
+      // The last pre-screen tap was 300 ms before the screen, so the next is 290 ms after it.
+      expect(tapper(590, 290, 40).every((open) => !open)).toBe(true);
+    });
+
+    it('holds a 1 Hz tapper through the first beat, then takes the 1 s of quiet as a pause', () => {
+      // The last pre-screen tap was 600 ms before the screen: the next lands at +400 ms (inside
+      // the grace), and the one after has had 1 s of quiet before it, which is a choice.
+      expect(tapper(1000, 400, 3)).toEqual([false, true, true]);
+    });
+
+    it('answers a deliberate press after a pause, first time', () => {
+      const gate = createPressGate();
+      key('keydown', 'Space');
+      key('keyup', 'Space');
+      vi.advanceTimersByTime(PRESS_GRACE_MS + PRESS_SETTLE_MS);
+      key('keydown', 'Space');
+      expect(gate.open()).toBe(true);
+    });
+
+    it('lets a keyboard user tab to the button and press Enter once the screen has settled', () => {
+      const gate = createPressGate();
+      vi.advanceTimersByTime(PRESS_SETTLE_MS - 200);
+      key('keydown', 'Tab');
+      key('keyup', 'Tab');
+      vi.advanceTimersByTime(200);
+      key('keydown', 'Enter');
+      expect(gate.open()).toBe(true);
+    });
+
+    it('counts taps as well as keys', () => {
+      const gate = createPressGate();
+      for (let i = 0; i < 6; i++) {
+        vi.advanceTimersByTime(590);
+        window.dispatchEvent(new Event('pointerdown'));
+      }
+      expect(gate.open()).toBe(false);
+    });
   });
 });
