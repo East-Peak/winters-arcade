@@ -19,6 +19,7 @@ import { createContactLatch } from './ui/contact';
 import { POPUPS } from './ui/copy';
 import { createHud } from './ui/hud';
 import { createPodium, type Podium } from './ui/podium';
+import { trackKeys } from './ui/pressGate';
 import { createReadouts } from './ui/readouts';
 import { resultsScreen, titleScreen, type ScreenHandlers } from './ui/screens';
 import { browserStore, createTracker } from './ui/tally';
@@ -409,6 +410,8 @@ function publishProbe(): void {
 }
 
 async function boot(): Promise<void> {
+  // Before any screen: they ask which keys were already down when they appeared.
+  trackKeys(window);
   screens.replaceChildren(titleScreen(handlers));
   stage.addEventListener('pointerup', wakeAudio);
   window.addEventListener('keydown', (event) => {

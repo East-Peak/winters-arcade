@@ -37,7 +37,8 @@ export interface Podium {
 
 /**
  * Space and Enter are also the game's attack keys, and players mash them through the finish
- * line. Key and tap skipping only arms this long after mount; the SKIP button always works.
+ * line (on a phone the boost thumb sits where NEXT is). Keys, taps and the buttons only
+ * arm this long after each beat appears; `skip()` itself always works.
  */
 export const INPUT_GRACE = 600;
 
@@ -248,14 +249,14 @@ export function createPodium(options: PodiumOptions): Podium {
     el('div', 'wp-panel', prizePanel(prize), ledgerPanel(player.place)),
     el('div', 'wp-foot', skip, next),
   );
-  // The buttons always work; a tap anywhere else, or a key, only once armed.
+  // Buttons, taps and keys all wait for the beat to have been on screen a moment.
   skip.addEventListener('click', (event) => {
     event.stopPropagation();
-    finish();
+    if (armed) finish();
   });
   next.addEventListener('click', (event) => {
     event.stopPropagation();
-    advance();
+    if (armed) advance();
   });
   root.addEventListener('click', () => armed && advance());
   window.addEventListener('keydown', onKey);

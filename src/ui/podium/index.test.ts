@@ -137,15 +137,18 @@ describe('sequence', () => {
   });
 
   it('has a NEXT button that steps one beat at a time and says CONTINUE on the receipt', () => {
-    const { podium, onDone } = rig(field(1));
+    const { podium, clk, onDone } = rig(field(1));
     const next = podium.root.querySelector<HTMLButtonElement>('.wp-next');
     expect(next?.textContent).toContain('NEXT');
+    clk.advance(INPUT_GRACE);
     next?.click();
     expect(podium.root.dataset['beat']).toBe('2');
+    clk.advance(INPUT_GRACE);
     next?.click();
     expect(podium.root.dataset['beat']).toBe('3');
     expect(next?.textContent).toContain('CONTINUE');
     expect(onDone).not.toHaveBeenCalled();
+    clk.advance(INPUT_GRACE);
     next?.click();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -307,7 +310,8 @@ describe('skipping', () => {
   });
 
   it('jumps to onDone from the button', () => {
-    const { podium, onDone } = rig(field(1));
+    const { podium, clk, onDone } = rig(field(1));
+    clk.advance(INPUT_GRACE);
     podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -346,8 +350,13 @@ describe('skipping', () => {
     expect(podium.root.dataset['beat']).toBe('2');
   });
 
-  it('works from the SKIP button and skip() at 0 ms', () => {
+  it('works from skip() at 0 ms, but its buttons wait out the mashing like the keys do', () => {
     const a = rig(field(1));
+    a.podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
+    a.podium.root.querySelector<HTMLElement>('.wp-next')?.click();
+    expect(a.onDone).not.toHaveBeenCalled();
+    expect(a.podium.root.dataset['beat']).toBe('1');
+    a.clk.advance(INPUT_GRACE);
     a.podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
     expect(a.onDone).toHaveBeenCalledTimes(1);
     const b = rig(field(1));
@@ -398,6 +407,7 @@ describe('skipping', () => {
     podium.skip();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
+    podium.root.querySelector<HTMLElement>('.wp-next')?.click();
     clk.advance(10_000);
     clk.fireAll();
     expect(onDone).toHaveBeenCalledTimes(1);

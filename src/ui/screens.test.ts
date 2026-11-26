@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
 import { REPLAY_GRACE_MS, resultsScreen, titleScreen } from './screens';
 import { LINKS } from './copy';
+import { PRESS_QUIET_MS, trackKeys } from './pressGate';
 
 const row = (place: number, isPlayer: boolean, extra: Partial<Result> = {}): Result => ({
   id: `r${place}`,
@@ -17,8 +18,24 @@ const row = (place: number, isPlayer: boolean, extra: Partial<Result> = {}): Res
 const table = [row(1, false), row(2, true, { penaltySeconds: 5 }), row(3, false)];
 const handlers = () => ({ onStart: vi.fn(), onReplay: vi.fn(), onRegister: vi.fn() });
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+let untrack: () => void;
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(0);
+  untrack = trackKeys(window);
+});
+afterEach(() => {
+  untrack();
+  vi.useRealTimers();
+});
+const press = (type: 'keydown' | 'keyup', key: string, init: KeyboardEventInit = {}) =>
+  window.dispatchEvent(
+    new KeyboardEvent(type, { key, code: key === ' ' ? 'Space' : key, ...init }),
+  );
+const tap = (key: string): void => {
+  press('keydown', key);
+  press('keyup', key);
+};
 
 describe('title screen', () => {
   it('shows the Register link and the arcade-interpretation label with a link to the real course before play', () => {
@@ -40,6 +57,56 @@ describe('title screen', () => {
     const screen = titleScreen(h);
     [...screen.querySelectorAll('button')].find((b) => /race/i.test(b.textContent ?? ''))!.click();
     expect(h.onStart).toHaveBeenCalledOnce();
+  });
+});
+
+describe('title screen keys', () => {
+  it.each([' ', 'Enter'])('starts the race on %j, once', (key) => {
+    const h = handlers();
+    const screen = titleScreen(h);
+    document.body.append(screen);
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    tap(key);
+    tap(key);
+    expect(h.onStart).toHaveBeenCalledOnce();
+    screen.remove();
+  });
+
+  it('is not skipped by a key held over from the previous screen, or one pressed at once', () => {
+    const h = handlers();
+    press('keydown', ' ');
+    const screen = titleScreen(h);
+    document.body.append(screen);
+    vi.advanceTimersByTime(REPLAY_GRACE_MS + 1000);
+    press('keydown', ' ', { repeat: true });
+    expect(h.onStart).not.toHaveBeenCalled();
+    press('keyup', ' ');
+    vi.advanceTimersByTime(600);
+    tap(' ');
+    expect(h.onStart).toHaveBeenCalledOnce();
+    screen.remove();
+  });
+
+  it('ignores other keys and a press inside the grace period', () => {
+    const h = handlers();
+    const screen = titleScreen(h);
+    document.body.append(screen);
+    tap(' ');
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    tap('a');
+    tap('m');
+    expect(h.onStart).not.toHaveBeenCalled();
+    screen.remove();
+  });
+
+  it('stops listening once it is off the page', () => {
+    const h = handlers();
+    const screen = titleScreen(h);
+    document.body.append(screen);
+    screen.remove();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    tap(' ');
+    expect(h.onStart).not.toHaveBeenCalled();
   });
 });
 
@@ -66,6 +133,43 @@ describe('results screen', () => {
     replay.click();
     expect(h.onReplay).not.toHaveBeenCalled();
     vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    replay.click();
+    expect(h.onReplay).toHaveBeenCalledOnce();
+  });
+
+  const replayOf = (screen: HTMLElement) =>
+    [...screen.querySelectorAll('button')].find((b) => b.textContent === 'Race again')!;
+
+  it('holds against a key held over from the race until it is let go', () => {
+    const h = handlers();
+    press('keydown', ' ');
+    const replay = replayOf(resultsScreen(table, h));
+    vi.advanceTimersByTime(REPLAY_GRACE_MS + 2000);
+    replay.click();
+    expect(h.onReplay).not.toHaveBeenCalled();
+    press('keyup', ' ');
+    vi.advanceTimersByTime(PRESS_QUIET_MS);
+    tap(' ');
+    replay.click();
+    expect(h.onReplay).toHaveBeenCalledOnce();
+  });
+
+  it('holds against a player still mashing Space, then answers a deliberate press', () => {
+    const h = handlers();
+    // Mashing through the line and the podium: a press every 150 ms.
+    for (let i = 0; i < 5; i++) {
+      tap(' ');
+      vi.advanceTimersByTime(150);
+    }
+    const replay = replayOf(resultsScreen(table, h));
+    for (let i = 0; i < 20; i++) {
+      vi.advanceTimersByTime(150);
+      tap(' ');
+      replay.click();
+    }
+    expect(h.onReplay).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(PRESS_QUIET_MS);
+    tap(' ');
     replay.click();
     expect(h.onReplay).toHaveBeenCalledOnce();
   });

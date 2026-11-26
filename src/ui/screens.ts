@@ -2,9 +2,10 @@ import type { Result } from '../game/race';
 import { COPY, DQ, LINKS } from './copy';
 import { el } from './dom';
 import { formatGap, formatTime, ordinal } from './format';
+import { createPressGate, PRESS_GRACE_MS } from './pressGate';
 
 /** How long the results must be on screen before Replay responds. */
-export const REPLAY_GRACE_MS = 500;
+export const REPLAY_GRACE_MS = PRESS_GRACE_MS;
 
 export interface ScreenHandlers {
   onStart(): void;
@@ -72,7 +73,7 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
 /** Before play: what this is, how to play, and the link to the real race. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   const [winters = '', arcade = ''] = COPY.title.split(' ');
-  return el(
+  const screen = el(
     'section',
     'screen',
     el(
@@ -94,6 +95,25 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       disclaimer(),
     ),
   );
+  // Space and Enter start the race too (the screen lists "Space boost"), but never from a
+  // key that was already down on the way in, and never while the player is still mashing.
+  const gate = createPressGate();
+  let wasShown = false;
+  const onKey = (event: KeyboardEvent): void => {
+    if (!screen.isConnected) {
+      if (wasShown) window.removeEventListener('keydown', onKey);
+      return;
+    }
+    wasShown = true;
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !gate.open()) return;
+    // Also stops a focused button turning the same key into a second start.
+    event.preventDefault();
+    window.removeEventListener('keydown', onKey);
+    handlers.onStart();
+  };
+  window.addEventListener('keydown', onKey);
+  return screen;
 }
 
 function board(results: readonly Result[]): HTMLTableElement {
@@ -136,11 +156,11 @@ export function resultsScreen(results: readonly Result[], handlers: ScreenHandle
     if (you.penaltySeconds > 0)
       time.append(el('small', '', `includes +${you.penaltySeconds} s from the ref`));
   }
-  // A key still held from the race (or from skipping the podium) must not restart the
-  // run before the results have been seen: Replay ignores input for its first moments.
-  const shownAt = performance.now();
+  // A key still held from the race (or from skipping the podium), or a sprinter still
+  // mashing Space, must not restart the run before the results have been seen.
+  const gate = createPressGate();
   const replay = button(COPY.replay, () => {
-    if (performance.now() - shownAt >= REPLAY_GRACE_MS) handlers.onReplay();
+    if (gate.open()) handlers.onReplay();
   });
   const screen = el(
     'section',
