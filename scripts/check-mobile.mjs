@@ -819,9 +819,15 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, sideste
   // less than the terrain changes speed from one stretch of road to the next, and an early-race
   // rider is still speeding up on his own: the old +3 m/s margins were mostly that. So the push is
   // judged against the field riding the same metres, on the climb, once the rider has settled.
-  await page.waitForFunction((s) => (window.__winters?.s ?? 0) >= s, FEED_END + 50, {
-    timeout: 120_000,
-  });
+  // Ride there steering: left alone, the feed zone's bends drift the rider onto the dirt.
+  for (const t0 = Date.now(); ;) {
+    const w = await winters(page);
+    if ((w?.s ?? 0) >= FEED_END + 50) break;
+    if (Date.now() - t0 > 120_000) throw new Error(`never reached the climb (s=${w?.s})`);
+    if (w && w.d < 1.5) await nudge(1);
+    else if (w && w.d > 2.3) await nudge(-1);
+    else await sleep(100);
+  }
   await clearRoad();
   await settleSpeed();
   let legsA = 0;
