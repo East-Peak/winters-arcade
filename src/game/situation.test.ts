@@ -109,8 +109,9 @@ describe('chaseBoost: fair catch-up help', () => {
     expect(chaseBoost(1.5)).toBeGreaterThan(1);
     expect(chaseBoost(2.5)).toBeGreaterThan(chaseBoost(1.5));
     expect(chaseBoost(60)).toBe(chaseBoost(12));
-    // Strong enough to get a dropped rider back in a 90-second race, never a free ride.
-    expect(chaseBoost(60)).toBeLessThanOrEqual(1.5);
+    // Strong enough to get a dropped rider back in a 90-second race (the descent is all drag,
+    // so it has to be generous), and capped: never a free ride.
+    expect(chaseBoost(60)).toBeLessThanOrEqual(1 + GAME.chase.bonus);
   });
 
   it('gives no help to a rider with nobody ahead', () => {

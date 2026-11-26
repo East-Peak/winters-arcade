@@ -593,9 +593,9 @@ describe('catch-up help', () => {
       leading = stepRace(leading, IDLE, track);
     }
     expect(chasing.riders[0]!.draft).toBe(0);
-    // A few tenths of a metre per second gained every second: enough to get back, not a tow.
+    // A metre per second or so gained: enough to get back, not a tow.
     expect(chasing.riders[0]!.v).toBeGreaterThan(leading.riders[0]!.v + 0.05);
-    expect(chasing.riders[0]!.v).toBeLessThan(leading.riders[0]!.v + 0.6);
+    expect(chasing.riders[0]!.v).toBeLessThan(leading.riders[0]!.v + 2);
   });
 
   it('gives none to a rider who is in the bunch', () => {
@@ -640,11 +640,11 @@ describe('catch-up help', () => {
     };
     const passive = dropThenRide(false);
     expect(passive.dropped).toBeGreaterThan(20);
-    // Catch-up help alone brings most of it back; pushing never makes it worse.
-    expect(passive.atSummit).toBeLessThan(passive.dropped * 0.6);
+    // Catch-up help alone brings a good part of it back, even against the stronger bunch; pushing never makes it worse.
+    expect(passive.atSummit).toBeLessThan(passive.dropped * 0.7);
     const pushing = dropThenRide(true);
     expect(pushing.atSummit).toBeLessThanOrEqual(passive.atSummit + 1);
-    expect(pushing.atSummit).toBeLessThan(20);
+    expect(pushing.atSummit).toBeLessThan(passive.dropped * 0.7);
   });
 });
 
@@ -720,7 +720,8 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
       single = stepRace(single, { steer: 0, action: i === 0 }, track);
     }
     expect(burst.riders[0]!.s).toBeGreaterThan(single.riders[0]!.s + 2);
-    expect(spaced.riders[0]!.s).toBeGreaterThan(stacked.riders[0]!.s - 20);
+    // …and over the same twelve seconds the stack is the better use of three boosts, not a worse one.
+    expect(stacked.riders[0]!.s).toBeGreaterThan(spaced.riders[0]!.s);
   });
 
   it('never come back on their own', () => {

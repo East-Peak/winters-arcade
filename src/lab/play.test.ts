@@ -100,7 +100,7 @@ describe('incidents', () => {
   it('costs time against the same seed without it', () => {
     const base = playRace({ seed: 2, persona: 'competent' });
     const bust = playRace({ seed: 2, persona: 'competent', incident: 'bust' });
-    expect(bust.totalTime!).toBeGreaterThan(base.totalTime! + 3);
+    expect(bust.totalTime!).toBeGreaterThan(base.totalTime! + 1.5);
   });
 });
 

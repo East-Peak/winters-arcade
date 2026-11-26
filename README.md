@@ -65,12 +65,15 @@ its license and source URL before it ships.
 The spec calls its numbers tunable defaults. These were changed in play, each with a
 comment at the value:
 
-- **Attack:** +40% power for 4 s (default +25%). `src/sim/tuning.ts`.
+- **Attack:** +60% power for 4 s (default +25%; +40% until balance round 1), each boost stacked on a burning one adds +60% (stackPower 0.6). `src/sim/tuning.ts`.
 - **Climb gradient:** the climb sector's grade is scaled ×3.2 (the spec starts at ×1.5,
   "tunable per sector"); at ×1.5 over the 1:8 compression the climb gained 43 m and read
   as a false flat. `src/track/config.ts`.
-- **AI attacks:** carry 60% of the player's attack bonus on the climb, full in the sprint,
-  so answering an attack tows a rival without handing them the race. `src/game/config.ts`.
+- **AI attacks:** carry the player's full attack bonus (aiAttackShare 1; it was 0.6 while the bunch was weak). `src/game/config.ts`.
+- **Draft:** up to 80% less drag at 1.5 m, fading to nothing at 10 m (spec default 30% over 8 m): the wake is worth sitting in. `src/sim/tuning.ts`.
+- **Catch-up help:** from 0.8 s behind the wheel ahead, rising to +120% power at 2.5 s (was +45% at 3 s). The descent is nearly all drag, so help has to be generous to get a dropped rider back. `src/game/config.ts`.
+- **Bust:** held 1 s, +0.5 s penalty (spec default 2 s and 5 s): a mistake is a setback, not the end. `src/sim/tuning.ts`.
+- **The bunch:** strengths 1.15–1.23 (was 0.98–1.08), the Limpet stacks three boosts in the sprint, the Rookie attacks early. `src/game/roster.ts`.
 - **Starting Legs:** 60%, because the slice starts ten miles into the race and a bottle
   on full Legs did nothing. `src/game/config.ts`.
 - **Corner cut:** boosted ×3 so it tempts, and capped by a rule at 1.8 s saved per cut so

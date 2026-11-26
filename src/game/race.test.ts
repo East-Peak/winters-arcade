@@ -232,7 +232,9 @@ describe('how you ride decides where you finish', () => {
   const holdPush: Policy = (race) => ({ steer: steerTo(race, 1.8), action: false, push: true });
   const racecraftAndPush: Policy = (race) => ({
     ...skilled(race),
-    push: race.riders[0]!.effort.legs > 0.35,
+    // Well paced: on the ramps, while the Legs last (what the lab's competent bot does). Pushing
+    // everywhere, out in front of the bunch, now loses the wheel for a deeper wake's worth of time.
+    push: race.riders[0]!.effort.legs > 0.35 && sampleAt(track, race.riders[0]!.s).grade > 0.05,
   });
 
   it('sitting in the bunch and touching nothing does not win', () => {

@@ -19,6 +19,16 @@ export interface RiderProfile {
 
 export const PLAYER_ID = 'you';
 
+/*
+ * Balance round 1: the bunch was too weak for anyone who rode properly (a competent rider won
+ * 93 %, feather took half the AI wins, rookie and limpet none). Strengths are now 1.15–1.23
+ * and each rider has a way to win:
+ *  - Diesel never drafts, so the deep wake costs him; the extra strength is what keeps him in it.
+ *  - Featherweight is the climber (attacks at 640 and 1010).
+ *  - Metronome is steady, two attacks.
+ *  - The Limpet sits in all day and stacks three boosts in the sprint (1820, 1850, 1875).
+ *  - The Rookie goes early (420, 700): sometimes it sticks.
+ */
 export const ROSTER: readonly RiderProfile[] = [
   {
     id: PLAYER_ID,
@@ -33,7 +43,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'diesel',
     name: 'The Diesel',
-    strength: 1.08,
+    strength: 1.23,
     lane: 1.3,
     drafts: false,
     attacksAt: [1850],
@@ -43,7 +53,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'feather',
     name: 'Featherweight',
-    strength: 1.07,
+    strength: 1.15,
     lane: 2.2,
     drafts: true,
     attacksAt: [640, 1010, 1855],
@@ -53,7 +63,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'metronome',
     name: 'Metronome',
-    strength: 1.06,
+    strength: 1.16,
     lane: 1.6,
     drafts: true,
     attacksAt: [830, 1845],
@@ -63,20 +73,20 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'limpet',
     name: 'The Limpet',
-    strength: 1.03,
+    strength: 1.16,
     lane: 1.8,
     drafts: true,
-    attacksAt: [1060, 1860],
+    attacksAt: [1060, 1820, 1850, 1875],
     takesBottle: true,
     slot: 3,
   },
   {
     id: 'rookie',
     name: 'Rookie',
-    strength: 0.98,
+    strength: 1.18,
     lane: 2.4,
     drafts: true,
-    attacksAt: [420],
+    attacksAt: [420, 700, 1860],
     takesBottle: false,
     slot: 5,
   },

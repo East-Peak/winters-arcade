@@ -125,13 +125,16 @@ export const GAME = {
    * can always see it coming and answer it.
    */
   windUpSeconds: 1,
-  /** How much of the player's attack bonus an AI rider's attack carries (1 = the same). */
-  aiAttackShare: 0.6,
+  /**
+   * How much of the player's attack bonus an AI rider's attack carries (1 = the same). It was
+   * 0.6 while the bunch was weak; balance round 1 made it the same as the player's.
+   */
+  aiAttackShare: 1,
   /**
    * Catch-up help for any rider who has lost the wheel ahead: no bonus within `from`
    * seconds of it, rising to `bonus` extra power at `full` seconds and beyond.
    */
-  chase: { from: 0.8, full: 3, bonus: 0.45 },
+  chase: { from: 0.8, full: 2.5, bonus: 1.2 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */

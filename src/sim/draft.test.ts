@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { draftReduction, strongestDraft } from './draft';
+import { TUNING } from './tuning';
+
+const { minGap, maxGap, maxReduction } = TUNING.draft;
 
 describe('draftReduction', () => {
-  it('is 0.30 at exactly 1.5 m and 0 at exactly 8 m', () => {
-    expect(draftReduction(1.5, 0)).toBeCloseTo(0.3, 12);
-    expect(draftReduction(8, 0)).toBeCloseTo(0, 12);
+  it('is the full reduction at the minimum gap and 0 at the maximum', () => {
+    expect(draftReduction(minGap, 0)).toBeCloseTo(maxReduction, 12);
+    expect(draftReduction(maxGap, 0)).toBeCloseTo(0, 12);
   });
-  it('is 0 just inside 1.5 m and just beyond 8 m', () => {
-    expect(draftReduction(1.4999, 0)).toBe(0);
-    expect(draftReduction(8.0001, 0)).toBe(0);
+  it('is 0 just inside the minimum gap and just beyond the maximum', () => {
+    expect(draftReduction(minGap - 0.0001, 0)).toBe(0);
+    expect(draftReduction(maxGap + 0.0001, 0)).toBe(0);
   });
   it('is linear between the bounds', () => {
-    expect(draftReduction(4.75, 0)).toBeCloseTo(0.15, 12);
+    expect(draftReduction((minGap + maxGap) / 2, 0)).toBeCloseTo(maxReduction / 2, 12);
   });
   it('requires |lateral| < 0.8 (strict, either side)', () => {
     expect(draftReduction(3, 0.8)).toBe(0);
@@ -19,12 +22,12 @@ describe('draftReduction', () => {
     expect(draftReduction(3, 0.7999)).toBeGreaterThan(0);
     expect(draftReduction(3, -0.7999)).toBeGreaterThan(0);
   });
-  it('is monotonic non-increasing in gap and never above 0.30', () => {
+  it('is monotonic non-increasing in gap and never above the maximum', () => {
     let prev = Infinity;
-    for (let g = 1.5; g <= 8; g += 0.01) {
+    for (let g = minGap; g <= maxGap; g += 0.01) {
       const r = draftReduction(g, 0);
       expect(r).toBeLessThanOrEqual(prev + 1e-12);
-      expect(r).toBeLessThanOrEqual(0.3 + 1e-12);
+      expect(r).toBeLessThanOrEqual(maxReduction + 1e-12);
       prev = r;
     }
   });

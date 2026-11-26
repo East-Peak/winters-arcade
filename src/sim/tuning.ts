@@ -2,9 +2,13 @@
 export const TUNING = {
   draft: {
     minGap: 1.5,
-    maxGap: 8,
+    // Balance round 1: the wake used to be worth 0.27 s over a race to a rider who sat in it.
+    // A deeper (0.8) and slightly longer (10 m) slipstream makes sitting on a wheel a real
+    // saving, a dropped rider's way back on, and a slingshot at the line. maxGap stays at 10 m
+    // so a rider steering clear of every wake (the lab's no-draft ablation) really is clear.
+    maxGap: 10,
     maxLateral: 0.8,
-    maxReduction: 0.3,
+    maxReduction: 0.8,
   },
   effort: {
     startMatches: 3,
@@ -17,10 +21,15 @@ export const TUNING = {
     attackMatchCost: 0,
     attackDuration: 4,
     // Spec default is 1.25. At that a match was worth about 5 m and did not read as an
-    // attack; 1.4 opens a gap the bunch has to answer. Tuned in play, 2026-11-25.
-    attackPower: 1.4,
-    /** Extra power for each boost stacked on the first. */
-    stackPower: 0.3,
+    // attack; 1.4 opens a gap the bunch has to answer. Tuned in play, 2026-11-25. Balance
+    // round 1: 1.6, so a boost is worth having now the field is strong enough to need one.
+    attackPower: 1.6,
+    /**
+     * Extra power for each boost stacked on the first. At 0.3 a stack was worth less than
+     * burning the same boosts one after another; 0.6 makes a well-timed three-stack the better
+     * sprint (the owner asked for stackable boosts).
+     */
+    stackPower: 0.6,
     bottleLegs: 0.35,
     fatigueThreshold: 0.25,
     // 1 = empty Legs cost no cruising power: running dry just means you cannot push.
@@ -57,8 +66,10 @@ export const TUNING = {
     motoRange: 60,
   },
   penalty: {
-    holdTime: 2,
-    penaltySeconds: 5,
+    // Balance round 1: a bust cost 8.5 s and never podiumed. 1 s held + 0.5 s penalty leaves a
+    // setback of about 2.5 s: it hurts, and a podium is still on.
+    holdTime: 1,
+    penaltySeconds: 0.5,
     disqualifyAtBusts: 3,
     heldSpeedFactor: 0.5,
   },

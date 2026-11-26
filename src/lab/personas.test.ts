@@ -109,19 +109,13 @@ describe('skill is rewarded', () => {
     expect(w['masher']!).toBeLessThan(w['competent']!);
   }, 60000);
 
-  // KNOWN INVERSION, left visible on purpose: the expert now plays the game as it is (answers
-  // attacks on the climb while it holds more than two boosts, keeps the rest for a stacked
-  // sprint). What is left is a ceiling: with a weak field the competent already wins ~93 %, so
-  // the expert cannot beat it by 5 points. It will once the field is strong enough that skill
-  // shows in the win rate: replace `it.fails` with `it`. (The stacking rule is not the cause.)
-  it.fails(
-    'expert > competent on win rate',
-    () => {
-      const w = rates();
-      expect(w['expert']!).toBeGreaterThan(w['competent']! + 0.05);
-    },
-    60000,
-  );
+  // The expert plays the game as it is: it answers attacks on the climb while it holds more than
+  // two boosts and stacks the rest in the sprint. Against a field strong enough that skill shows
+  // in the win rate, that beats the competent rider's sequential sprint.
+  it('expert > competent on win rate', () => {
+    const w = rates();
+    expect(w['expert']!).toBeGreaterThan(w['competent']! + 0.05);
+  }, 60000);
 });
 
 describe('riding a wheel properly', () => {
