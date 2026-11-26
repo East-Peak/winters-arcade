@@ -1,5 +1,4 @@
-import { GAME } from '../game/config';
-import { loadSliceTrack } from '../track';
+import { finishLine, loadSliceTrack, occurrences } from '../track';
 import type { RaceRecord } from './play';
 
 /** Linear-interpolated quantile of an unsorted list; NaN for an empty one. */
@@ -83,8 +82,10 @@ export interface LeadZones {
 
 /** Lead changes per race in the feed zone, on the climb, on the descent, in the last 400 m. */
 function leadZones(records: readonly RaceRecord[]): LeadZones {
-  const { feedEnd, summit, finish } = loadSliceTrack().landmarks;
-  const kite = finish - GAME.lastKilometre.before;
+  const { course } = loadSliceTrack();
+  const feedEnd = occurrences(course, 'feed')[0]?.end ?? 0;
+  const summit = occurrences(course, 'kom')[0]?.at ?? 0;
+  const kite = occurrences(course, 'kite')[0]?.at ?? finishLine(course).at;
   const zones = { feed: 0, climb: 0, descent: 0, last400: 0 };
   for (const at of records.flatMap((r) => r.leadChangeS)) {
     if (at < feedEnd) zones.feed++;

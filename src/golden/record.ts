@@ -108,7 +108,8 @@ function riderState(r: Rider) {
     centerlineReported: r.centerline.reported,
     cutSaved: r.cut.saved,
     cutLegalTime: r.cut.legalTime,
-    bottleTaken: r.bottleTaken,
+    // v1 holds the one feed zone's bottle as a flag; with one lap that is whether any was taken.
+    bottleTaken: r.bottlesTaken.length > 0,
     finishTime: r.finishTime,
     draft: r.draft,
     leader: r.leader,
@@ -174,7 +175,7 @@ function stepNumbers(race: Race, controls: readonly Control[]): number[] {
     race.time,
     PHASES.indexOf(race.phase),
     ACTIONS.indexOf(race.action),
-    flag(race.komTaken),
+    flag(race.komsTaken.length > 0),
   ];
   for (const r of race.riders) out.push(...Object.values(riderState(r)).map(bits));
   for (const c of controls) out.push(c.steer, flag(c.action), flag(c.ease), flag(c.push));
@@ -255,7 +256,7 @@ export function createRecorder(fixture: Fixture) {
           riders: end.riders.map(riderState),
           moto: motoState(end.moto),
           pickups: end.pickups.map(pickupState),
-          komTaken: end.komTaken,
+          komTaken: end.komsTaken.length > 0,
         },
         results: results(end, track).map(resultRow),
         settledDigest: settledDigest.hex(),

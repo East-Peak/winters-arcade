@@ -20,7 +20,17 @@ import {
   tickPenalty,
   TUNING,
 } from '../sim';
-import { sampleAt, type Track } from '../track';
+import {
+  finishLine,
+  nextAhead,
+  occurrences,
+  pieces,
+  raceDistance,
+  sampleAt,
+  SLICE_COURSE,
+  type CourseDefinition,
+  type Track,
+} from '../track';
 import { aiControl } from './ai';
 import { GAME } from './config';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
@@ -36,9 +46,13 @@ const PROJECTION_MIN_SPEED = 8;
 /**
  * How long the rest of the bunch is given to reach the line after the player's race
  * ends: more than a whole run, so even a player thrown out early on the climb gets a real
- * classification.
+ * classification. Scaled to the course: 240 s for the 2000 m of the slice.
  */
-const SETTLE_SECONDS = 240;
+const SETTLE = { seconds: 240, perMetres: 2000 } as const;
+
+export function settleSeconds(course: CourseDefinition): number {
+  return (SETTLE.seconds * raceDistance(course)) / SETTLE.perMetres;
+}
 
 function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
   const { start } = GAME;
@@ -52,7 +66,7 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
     penalty: newPenalty(),
     centerline: newCenterline(),
     cut: newCutState(),
-    bottleTaken: false,
+    bottlesTaken: [],
     finishTime: null,
     draft: 0,
     leader: null,
@@ -69,7 +83,10 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
 }
 
 /** A rolling start: six riders already moving through the feed zone, the player mid-bunch. */
-export function createRace(roster: readonly RiderProfile[] = ROSTER): Race {
+export function createRace(
+  roster: readonly RiderProfile[] = ROSTER,
+  course: CourseDefinition = SLICE_COURSE,
+): Race {
   const riders = roster.map((profile, i) => startRider(profile, i === 0));
   const player = riders[0];
   return {
@@ -78,8 +95,13 @@ export function createRace(roster: readonly RiderProfile[] = ROSTER): Race {
     moto: newMoto(player ? player.s : 0),
     phase: 'racing',
     action: 'none',
-    komTaken: false,
-    pickups: GAME.pickups.at.map((p) => ({ ...p, taken: false, readyAt: 0 })),
+    komsTaken: [],
+    pickups: pieces(course, 'cup').map((cup) => ({
+      s: cup.at,
+      d: cup.d,
+      taken: false,
+      readyAt: 0,
+    })),
     events: [],
   };
 }
@@ -88,7 +110,7 @@ interface Moved {
   rider: Rider;
   action: 'attack' | 'windUp' | null;
   /** Was handed a bottle this step; `boost` is whether it brought a boost (not at the carry limit). */
-  bottle: { boost: boolean } | null;
+  bottle: { boost: boolean; occurrence: string } | null;
   /** Rode into the hay bales this step. */
   crashed: boolean;
 }
@@ -105,22 +127,23 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   const held = isHeld(r.penalty);
 
   let effort = r.effort;
-  let bottleTaken = r.bottleTaken;
+  let bottlesTaken = r.bottlesTaken;
   let attacksUsed = r.attacksUsed;
   let windUp = r.windUp;
   let action: Moved['action'] = null;
   // The hand-up is automatic: ride through the window on the soigneurs' side and they
   // reach you (a rider the ref is holding included). An AI rider only if they want one.
   let bottle: Moved['bottle'] = null;
-  if (
-    !bottleTaken &&
-    (r.isPlayer || r.profile.takesBottle) &&
-    inFeedWindow(r, { handUpS: track.landmarks.feedHandUp })
-  ) {
+  const feed = !(r.isPlayer || r.profile.takesBottle)
+    ? undefined
+    : occurrences(track.course, 'feed').find(
+        (f) => !bottlesTaken.includes(f.occurrence) && inFeedWindow(r, { handUpS: f.handUp }),
+      );
+  if (feed) {
     const topped = drinkBottle(effort);
     effort = gainMatch(topped);
-    bottleTaken = true;
-    bottle = { boost: effort.matches > topped.matches };
+    bottlesTaken = [...bottlesTaken, feed.occurrence];
+    bottle = { boost: effort.matches > topped.matches, occurrence: feed.occurrence };
   }
   if (control.action) {
     const available = contextAction({ effort, held });
@@ -154,7 +177,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   const penalty = tickPenalty(r.penalty, dt);
 
   let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
-  if (!r.isPlayer && effort.attackTimeLeft > 0 && r.s < track.landmarks.summit) {
+  if (!r.isPlayer && effort.attackTimeLeft > 0 && nextAhead(track.course, 'kom', r.s)) {
     // On the climb the bunch's attacks can be a notch softer than the player's (aiAttackShare
     // below 1): an answered attack should tow a rival, not hand them the race. The sprint for
     // the line is full gas. At the shipped aiAttackShare of 1 this branch changes nothing; note
@@ -180,7 +203,9 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   let d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -shoulder, shoulder);
   // Hay bales are solid: hit the row and you thump to a crawl and bounce back.
   const bales = GAME.bales;
-  const row = bales.rows.find((b) => r.s >= b.from && r.s <= b.to && d * b.side >= bales.wall);
+  const row = occurrences(track.course, 'bales').find(
+    (b) => r.s >= b.from && r.s <= b.to && d * b.side >= bales.wall,
+  );
   const crashed = row !== undefined;
   if (row) {
     d = row.side * (bales.wall - bales.bounce);
@@ -205,7 +230,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       effort,
       penalty,
       cut,
-      bottleTaken,
+      bottlesTaken,
       attacksUsed,
       windUp,
       pushing,
@@ -305,12 +330,20 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const dt = GAME.dt;
   const events: RaceEvent[] = [];
   const before = race.riders;
-  const { summit, finish, feedHandUp, feedEnd } = track.landmarks;
+  const { course } = track;
+  const feeds = occurrences(course, 'feed');
 
   const controls = fieldControls(race, control, track);
   const riders = before.map((_, i) => {
     const moved = moveRider(race, i, controls[i] as Control, track);
-    if (moved.bottle) events.push({ type: 'grab', rider: i, boost: moved.bottle.boost });
+    if (moved.bottle) {
+      events.push({
+        type: 'grab',
+        rider: i,
+        boost: moved.bottle.boost,
+        occurrence: moved.bottle.occurrence,
+      });
+    }
     if (moved.action) events.push({ type: moved.action, rider: i });
     if (moved.crashed) events.push({ type: 'crash', rider: i });
     return moved.rider;
@@ -318,7 +351,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   // Once the player's race is over they are just another rider on the road.
   resolveBumps(riders, before, judged);
 
-  let { komTaken } = race;
+  let { komsTaken } = race;
   let phase: Race['phase'] = race.phase;
   let player = riders[0] as Rider;
   const wasHeld = isHeld((before[0] as Rider).penalty);
@@ -333,11 +366,13 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
 
   if (judged) {
     // The yellow line. Only the player ever tests the ref.
-    // The feed zone is a free lesson: before its end the ref is out of range for the rules
+    // The first feed zone is a free lesson: before its end the ref is out of range for the rules
     // (the line earns the glare, never a bust), and the clock restarts as the zone ends so
-    // a rider already over the line is not busted the instant they leave it.
-    const lesson = player.s < feedEnd;
-    const leftLesson = (before[0] as Rider).s < feedEnd && !lesson;
+    // a rider already over the line is not busted the instant they leave it. A course with a
+    // later feed zone does not repeat the lesson: it is for the race's first minutes.
+    const lessonEnd = feeds[0]?.end ?? -Infinity;
+    const lesson = player.s < lessonEnd;
+    const leftLesson = (before[0] as Rider).s < lessonEnd && !lesson;
     const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
       d: player.d,
       motoDistance: lesson ? Infinity : moto.s - player.s,
@@ -360,51 +395,71 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
       }
     }
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
-    const kite = track.landmarks.finish - GAME.lastKilometre.before;
-    if ((before[0] as Rider).s < kite && player.s >= kite) events.push({ type: 'lastKilometre' });
-    // The feed zone: announced on the way in, and owned up to if you ride out without a bottle.
     const was = (before[0] as Rider).s;
-    const clearOfFeed = feedHandUp + TUNING.feed.halfLength;
-    if (crossing(was, player.s, feedHandUp - GAME.feedAheadDistance) !== null) {
-      events.push({ type: 'feedAhead' });
+    for (const kite of occurrences(course, 'kite')) {
+      if (was < kite.at && player.s >= kite.at) {
+        events.push({ type: 'lastKilometre', occurrence: kite.occurrence });
+      }
     }
-    if (!player.bottleTaken && crossing(was, player.s, clearOfFeed) !== null) {
-      events.push({ type: 'missedBottle' });
+    // Each feed zone: announced on the way in, and owned up to if you ride out without a bottle.
+    const clearOf = (f: (typeof feeds)[number]): number => f.handUp + TUNING.feed.halfLength;
+    for (const feed of feeds) {
+      const { occurrence } = feed;
+      if (crossing(was, player.s, feed.handUp - GAME.feedAheadDistance) !== null) {
+        events.push({ type: 'feedAhead', occurrence });
+      }
+      if (
+        !player.bottlesTaken.includes(occurrence) &&
+        crossing(was, player.s, clearOf(feed)) !== null
+      ) {
+        events.push({ type: 'missedBottle', occurrence });
+      }
     }
-    // "Sitting in" waits until the feed window is behind the player, so it never lands on the
-    // feed messages; a draft that held through the window says so the moment it is over.
+    // "Sitting in" waits until the feed messages are over, so it never lands on them: from the
+    // start of the race through the first zone, and from each later zone's announcement through
+    // its window. A draft that held through says so the moment it is over.
+    const inFeedSpan = (at: number): boolean =>
+      feeds.some((f, i) => at <= clearOf(f) && (i === 0 || at > f.handUp - GAME.feedAheadDistance));
     const drafted = player.draftTime >= GAME.draftPopupAfter;
     const justDrafted = player.draftTime - dt < GAME.draftPopupAfter;
-    if (player.s > clearOfFeed && drafted && (justDrafted || was <= clearOfFeed)) {
+    if (!inFeedSpan(player.s) && drafted && (justDrafted || inFeedSpan(was))) {
       events.push({ type: 'sittingIn' });
     }
     riders[0] = player;
   }
 
-  if (!komTaken) {
+  for (const top of occurrences(course, 'kom')) {
+    if (komsTaken.includes(top.occurrence)) continue;
     // First over the top takes the KOM: the earliest crossing within the step, not the furthest past.
     let first: { rider: number; at: number } | null = null;
     riders.forEach((r, i) => {
-      const at = crossing((before[i] as Rider).s, r.s, summit);
+      const at = crossing((before[i] as Rider).s, r.s, top.at);
       if (at !== null && (first === null || at < first.at)) first = { rider: i, at };
     });
     const kom = first as { rider: number; at: number } | null;
     if (kom) {
-      komTaken = true;
+      komsTaken = [...komsTaken, top.occurrence];
       // First over the top earns a match: the one way to get one back.
       const winner = riders[kom.rider] as Rider;
       const effort = gainMatch(winner.effort);
       riders[kom.rider] = { ...winner, effort };
-      events.push({ type: 'kom', rider: kom.rider, boost: effort.matches > winner.effort.matches });
+      events.push({
+        type: 'kom',
+        rider: kom.rider,
+        boost: effort.matches > winner.effort.matches,
+        occurrence: top.occurrence,
+      });
     }
   }
 
+  // The finish counts on the last lap only (the course shows it nowhere else).
+  const line = finishLine(course);
   riders.forEach((r, i) => {
     if (r.finishTime !== null) return;
-    const at = crossing((before[i] as Rider).s, r.s, finish);
+    const at = crossing((before[i] as Rider).s, r.s, line.at);
     if (at === null) return;
     riders[i] = { ...r, finishTime: race.time + at * dt };
-    events.push({ type: 'finish', rider: i });
+    events.push({ type: 'finish', rider: i, occurrence: line.occurrence });
   });
   player = riders[0] as Rider;
   if (player.finishTime !== null && phase === 'racing') phase = 'finished';
@@ -413,15 +468,31 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   // back a few seconds later. An AI rider who gets one uses it — with the usual tell.
   const { along, across } = GAME.pickups.reach;
   const now = race.time + dt;
+  const lapLength = track.length;
+  const cups = pieces(course, 'cup');
   const pickups = race.pickups.map((pickup, index) => {
     if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;
     let taker = -1;
+    let lap = 0;
     riders.forEach((r, i) => {
       if (i === 0 && !judged) return;
       // A rider already carrying the most they can leaves the cup where it lies.
       if (r.effort.matches >= TUNING.effort.maxMatches) return;
-      const near = Math.abs(pickup.s - r.s) <= along && Math.abs(pickup.d - r.d) <= across;
-      if (near && (taker < 0 || r.s > (riders[taker] as Rider).s)) taker = i;
+      // The cup is one thing on the road, met once a lap: it is the lap whose showing is nearest.
+      let nearest = 0;
+      for (let k = 1; k < course.laps; k++) {
+        if (
+          Math.abs(pickup.s + k * lapLength - r.s) < Math.abs(pickup.s + nearest * lapLength - r.s)
+        )
+          nearest = k;
+      }
+      const near =
+        Math.abs(pickup.s + nearest * lapLength - r.s) <= along &&
+        Math.abs(pickup.d - r.d) <= across;
+      if (near && (taker < 0 || r.s > (riders[taker] as Rider).s)) {
+        taker = i;
+        lap = nearest;
+      }
     });
     if (taker < 0) return pickup;
     const rider = riders[taker] as Rider;
@@ -429,7 +500,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     const idle = rider.windUp === 0 && effort.attackTimeLeft <= 0;
     const windsUp = !rider.isPlayer && idle && !isHeld(rider.penalty);
     riders[taker] = { ...rider, effort, windUp: windsUp ? GAME.windUpSeconds : rider.windUp };
-    events.push({ type: 'pickup', index, rider: taker });
+    events.push({ type: 'pickup', index, rider: taker, occurrence: `${cups[index]?.id}#${lap}` });
     if (windsUp) events.push({ type: 'windUp', rider: taker });
     return { ...pickup, taken: true, readyAt: now + GAME.pickups.respawn };
   });
@@ -439,7 +510,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     effort: player.effort,
     held: isHeld(player.penalty),
   });
-  return { time: race.time + dt, riders, moto, phase, action, komTaken, pickups, events };
+  return { time: race.time + dt, riders, moto, phase, action, komsTaken, pickups, events };
 }
 
 /** Advances the race by one fixed step (`GAME.dt`). Pure: same race + control → same result. */
@@ -454,7 +525,11 @@ export function stepRace(race: Race, control: Control, track: Track): Race {
  * The player's own time and penalties are already final and are not touched; their
  * rider simply rolls on in the lane, out of the ref's interest.
  */
-export function settleRace(race: Race, track: Track, maxSeconds: number = SETTLE_SECONDS): Race {
+export function settleRace(
+  race: Race,
+  track: Track,
+  maxSeconds: number = settleSeconds(track.course),
+): Race {
   let current = race;
   for (let i = 0; i < maxSeconds / GAME.dt; i++) {
     if (current.riders.every((r) => r.finishTime !== null)) break;
@@ -492,7 +567,7 @@ export interface Result {
  * course doesn't allow in practice — is placed from their speed as a last resort.
  */
 export function results(race: Race, track: Track): Result[] {
-  const finish = track.landmarks.finish;
+  const finish = finishLine(track.course).at;
   const settled = race.phase === 'racing' ? race : settleRace(race, track);
   const placings = rankFinishers(
     settled.riders.map((r) => ({

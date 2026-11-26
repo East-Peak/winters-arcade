@@ -13,13 +13,14 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
-import { sampleAt, toWorld, type Track } from '../track';
+import { catchWindow } from '../sim';
+import { pieces, sampleAt, toWorld, type Track } from '../track';
 import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
 import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
-import { buildProps, type BaleRows } from './props';
-import { buildRoad, type CatchWindow } from './roadMesh';
+import { buildProps, type BaleLook } from './props';
+import { buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { buildTerrainMesh } from './terrainMesh';
 import type { FrameView } from './view';
@@ -34,12 +35,7 @@ const TORSO_PITCH = -0.95;
 
 export interface SceneOptions {
   riderCount: number;
-  /** Where the boost pick-ups sit on the road. */
-  pickups: readonly { s: number; d: number }[];
-  bales: BaleRows;
-  /** Where the feed zone's hand-up reaches a rider. */
-  catchWindow: CatchWindow;
-  kiteBefore: number;
+  bales: BaleLook;
   /** CSS font-family for banner lettering. */
   font: string;
 }
@@ -120,12 +116,11 @@ export class GameScene {
     const field = createTerrainField(track);
     this.scene.add(
       buildTerrainMesh(field),
-      buildRoad(track, options.catchWindow),
-      buildProps(track, field, {
-        font: options.font,
-        bales: options.bales,
-        kiteBefore: options.kiteBefore,
-      }),
+      buildRoad(
+        track,
+        pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
+      ),
+      buildProps(track, field, { font: options.font, bales: options.bales }),
     );
 
     for (let i = 0; i < options.riderCount; i++) {
@@ -133,9 +128,9 @@ export class GameScene {
       this.riders.push(rider);
       this.scene.add(rider.root);
     }
-    for (const at of options.pickups) {
+    for (const cup of pieces(track.course, 'cup')) {
       const pickup = createPickup();
-      const p = toWorld(track, at.s, at.d);
+      const p = toWorld(track, cup.at, cup.d);
       pickup.position.set(p.x, p.y, p.z);
       this.pickups.push(pickup);
       this.scene.add(pickup);

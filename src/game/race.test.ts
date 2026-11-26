@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../sim';
 import { loadSliceTrack, sampleAt } from '../track';
@@ -7,8 +8,8 @@ import { createRace, livePlace, results, stepRace } from './race';
 import type { Control, Race, RaceEvent } from './types';
 
 const track = loadSliceTrack();
-const SUMMIT = track.landmarks.summit;
-const HAND_UP = track.landmarks.feedHandUp;
+const SUMMIT = SLICE_MARKS.summit;
+const HAND_UP = SLICE_MARKS.feedHandUp;
 
 type Policy = (race: Race) => Control;
 
@@ -57,10 +58,10 @@ const skilled: Policy = (race) => {
   const attacking = me.effort.attackTimeLeft > 0;
   let target = 1.8;
   if (ahead) target = attacking || ahead.gap < 3 ? openLane(race) : ahead.d;
-  if (!me.bottleTaken && me.s > HAND_UP - 60 && me.s < HAND_UP + 14) target = 2.5;
+  if (me.bottlesTaken.length === 0 && me.s > HAND_UP - 60 && me.s < HAND_UP + 14) target = 2.5;
   // Two matches on the steep ramps while the legs can pay for them, one kept for the sprint.
   const ramps = me.effort.legs > 0.3 && [720, 1000].some((at) => me.s >= at && me.s < at + 6);
-  const sprint = me.s > track.landmarks.finish - 110;
+  const sprint = me.s > SLICE_MARKS.finish - 110;
   const wantsAttack = race.action === 'attack' && (ramps || sprint);
   return { steer: steerTo(race, target), action: wantsAttack };
 };
@@ -142,7 +143,7 @@ describe('a full run of the slice', () => {
   it('takes the bottle once, in the feed zone', () => {
     const grabs = sharp.events.filter((e) => e.type === 'grab' && e.rider === 0);
     expect(grabs).toHaveLength(1);
-    expect(sharp.race.riders[0]!.bottleTaken).toBe(true);
+    expect(sharp.race.riders[0]!.bottlesTaken).toEqual(['feed#0']);
   });
 
   it('awards the KOM exactly once', () => {

@@ -1,6 +1,7 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { isHeld, TUNING } from '../sim';
-import { loadSliceTrack } from '../track';
+import { loadSliceTrack, pieces, SLICE_COURSE } from '../track';
 import { GAME } from './config';
 import { holdLaneSteer } from './dynamics';
 import { newMoto } from './moto';
@@ -9,8 +10,8 @@ import type { Control, Race, RaceEvent, Rider } from './types';
 import { sampleAt } from '../track';
 
 const track = loadSliceTrack();
-const FINISH = track.landmarks.finish;
-const SUMMIT = track.landmarks.summit;
+const FINISH = SLICE_MARKS.finish;
+const SUMMIT = SLICE_MARKS.summit;
 const IDLE: Control = { steer: 0, action: false, ease: false };
 
 /** A race with the first riders placed by hand and everyone else parked far behind. */
@@ -116,7 +117,12 @@ describe('the KOM', () => {
     ]);
     const next = stepRace(race, IDLE, track);
     expect(next.riders[1]!.s).toBeGreaterThan(next.riders[0]!.s);
-    expect(next.events).toContainEqual({ type: 'kom', rider: 0, boost: true });
+    expect(next.events).toContainEqual({
+      type: 'kom',
+      rider: 0,
+      boost: true,
+      occurrence: 'summit#0',
+    });
   });
 });
 
@@ -176,7 +182,7 @@ describe('getting busted', () => {
 });
 
 describe('the feed zone is a free lesson', () => {
-  const FEED_END = track.landmarks.feedEnd;
+  const FEED_END = SLICE_MARKS.feedEnd;
   /** The player at `s`, over the line, with the ref close behind the lesson. */
   const lawlessAt = (s: number): Race => {
     const race = createRace();
@@ -422,7 +428,7 @@ describe('rules the bunch depends on, pinned at race level', () => {
     for (let i = 0; i < 120 / GAME.dt && race.phase === 'racing'; i++) {
       before = race.moto.suspicion;
       const far =
-        race.riders[0]!.s > track.landmarks.feedEnd + 5 &&
+        race.riders[0]!.s > SLICE_MARKS.feedEnd + 5 &&
         Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
       race = stepRace(race, holdLane(far ? -2.4 : 1.8)(race), track);
       if (race.events.some((e) => e.type === 'closeCall')) break;
@@ -504,7 +510,7 @@ describe('edges of the classification and the hold', () => {
     while (race.phase === 'racing') race = stepRace(race, { steer: -1, action: false }, track);
     expect(race.phase).toBe('disqualified');
     // Thrown out as early as the rules now allow: the feed zone itself is a free lesson.
-    expect(race.riders[0]!.s).toBeLessThan(track.landmarks.feedEnd + 200);
+    expect(race.riders[0]!.s).toBeLessThan(SLICE_MARKS.feedEnd + 200);
     const settled = settleRace(race, track);
     expect(settled.riders.slice(1).every((r) => r.finishTime !== null)).toBe(true);
     const table = results(race, track);
@@ -602,7 +608,7 @@ describe('final-audit pins', () => {
       attacks += race.events.filter((e) => e.type === 'attack' && e.rider === 2).length;
       cups += race.events.filter((e) => e.type === 'pickup' && e.rider === 2).length;
     }
-    expect(race.riders[2]!.bottleTaken).toBe(false);
+    expect(race.riders[2]!.bottlesTaken).toEqual([]);
     // Both scripted attacks land: one is not swallowed by the other's wind-up.
     // (An espresso ridden through on the way adds its own.)
     expect(attacks).toBe(2 + cups);
@@ -659,7 +665,12 @@ describe('the KOM bonus', () => {
     const race = staged([{ s: SUMMIT - 0.2, d: 1.5, v: 16 }]);
     const before = race.riders[0]!.effort.matches;
     const next = stepRace(race, IDLE, track);
-    expect(next.events).toContainEqual({ type: 'kom', rider: 0, boost: true });
+    expect(next.events).toContainEqual({
+      type: 'kom',
+      rider: 0,
+      boost: true,
+      occurrence: 'summit#0',
+    });
     expect(next.riders[0]!.effort.matches).toBe(before + 1);
   });
 
@@ -674,8 +685,13 @@ describe('the KOM bonus', () => {
       };
       return stepRace(race, IDLE, track).events.find((e) => e.type === 'kom');
     };
-    expect(komAt(2)).toEqual({ type: 'kom', rider: 0, boost: true });
-    expect(komAt(TUNING.effort.maxMatches)).toEqual({ type: 'kom', rider: 0, boost: false });
+    expect(komAt(2)).toEqual({ type: 'kom', rider: 0, boost: true, occurrence: 'summit#0' });
+    expect(komAt(TUNING.effort.maxMatches)).toEqual({
+      type: 'kom',
+      rider: 0,
+      boost: false,
+      occurrence: 'summit#0',
+    });
   });
 });
 
@@ -849,8 +865,8 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('are picked up by riding over one on the road, once', () => {
-    const first = GAME.pickups.at[0]!;
-    let race = staged([{ s: first.s - 6, d: first.d, v: 16 }]);
+    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    let race = staged([{ s: first.at - 6, d: first.d, v: 16 }]);
     const before = race.riders[0]!.effort.matches;
     let picked = 0;
     for (let i = 0; i < 90; i++) {
@@ -864,27 +880,27 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('are missed if you ride past in another lane', () => {
-    const first = GAME.pickups.at[0]!;
-    let race = staged([{ s: first.s - 6, d: first.d - 1.6, v: 16 }]);
+    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    let race = staged([{ s: first.at - 6, d: first.d - 1.6, v: 16 }]);
     for (let i = 0; i < 90; i++) race = stepRace(race, IDLE, track);
     expect(race.pickups[0]!.taken).toBe(false);
   });
 
   it('are all back on the road for a new race, in the legal lane, clear of the feed and the finish', () => {
     const race = createRace();
-    expect(race.pickups).toHaveLength(GAME.pickups.at.length);
+    expect(race.pickups).toHaveLength(pieces(SLICE_COURSE, 'cup').length);
     for (const p of race.pickups) {
       expect(p.taken).toBe(false);
       expect(p.d).toBeGreaterThan(0.5);
       expect(p.d).toBeLessThan(3.1);
-      expect(p.s).toBeGreaterThan(track.landmarks.feedEnd);
-      expect(p.s).toBeLessThan(track.landmarks.finish - 100);
+      expect(p.s).toBeGreaterThan(SLICE_MARKS.feedEnd);
+      expect(p.s).toBeLessThan(SLICE_MARKS.finish - 100);
     }
   });
 
   it('cannot be carried past the limit', () => {
-    const first = GAME.pickups.at[0]!;
-    const base = staged([{ s: first.s - 6, d: first.d, v: 16 }]);
+    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    const base = staged([{ s: first.at - 6, d: first.d, v: 16 }]);
     let race: Race = {
       ...base,
       riders: base.riders.map((r, i) =>
@@ -896,8 +912,8 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('are left on the road for a rider at the limit: no event, no cup consumed', () => {
-    const first = GAME.pickups.at[0]!;
-    const base = staged([{ s: first.s - 6, d: first.d, v: 16 }]);
+    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    const base = staged([{ s: first.at - 6, d: first.d, v: 16 }]);
     let race: Race = {
       ...base,
       riders: base.riders.map((r, i) =>
@@ -914,10 +930,10 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('go to the next rider through when the first is at the limit', () => {
-    const first = GAME.pickups.at[0]!;
+    const first = pieces(SLICE_COURSE, 'cup')[0]!;
     const base = staged([
-      { s: first.s - 9, d: first.d, v: 16 },
-      { s: first.s - 6, d: first.d, v: 16 },
+      { s: first.at - 9, d: first.d, v: 16 },
+      { s: first.at - 6, d: first.d, v: 16 },
     ]);
     let race: Race = {
       ...base,
@@ -997,13 +1013,13 @@ describe('running wide', () => {
 });
 
 describe('espresso for everyone, Mario Kart rules', () => {
-  const cup = GAME.pickups.at[0]!;
+  const cup = pieces(SLICE_COURSE, 'cup')[0]!;
 
   it('goes to whoever rides through it first — an AI rider included', () => {
     // An AI rider leads the player through the cup, both on its line.
     let race = staged([
-      { s: cup.s - 14, d: cup.d, v: 16 },
-      { s: cup.s - 6, d: cup.d, v: 16 },
+      { s: cup.at - 14, d: cup.d, v: 16 },
+      { s: cup.at - 6, d: cup.d, v: 16 },
     ]);
     const mine = race.riders[0]!.effort.matches;
     const takers: number[] = [];
@@ -1016,7 +1032,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
   });
 
   it('comes back a few seconds later, for the next rider through', () => {
-    let race = staged([{ s: cup.s - 6, d: cup.d, v: 16 }]);
+    let race = staged([{ s: cup.at - 6, d: cup.d, v: 16 }]);
     for (let i = 0; i < 60; i++) race = stepRace(race, IDLE, track);
     expect(race.pickups[0]!.taken).toBe(true);
     const gone = race.time;
@@ -1029,7 +1045,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
   it('is used by an AI rider who takes it: a wind-up you can see, then a boost', () => {
     let race = staged([
       { s: 1, d: 3, v: 0.1 },
-      { s: cup.s - 6, d: cup.d, v: 16 },
+      { s: cup.at - 6, d: cup.d, v: 16 },
     ]);
     const log: string[] = [];
     for (let i = 0; i < 240; i++) {
@@ -1045,7 +1061,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
   it('is not taken by a rider in another lane, AI or not', () => {
     let race = staged([
       { s: 1, d: 3, v: 0.1 },
-      { s: cup.s - 6, d: cup.d - 1.7, v: 16 },
+      { s: cup.at - 6, d: cup.d - 1.7, v: 16 },
     ]);
     let taken = 0;
     for (let i = 0; i < 20; i++) {
@@ -1057,7 +1073,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
 });
 
 describe('hay bales', () => {
-  const row = GAME.bales.rows[0]!;
+  const row = pieces(SLICE_COURSE, 'bales')[0]!;
   const mid = (row.from + row.to) / 2;
   const into = (side: number): Control => ({ steer: side, action: false });
 
@@ -1109,7 +1125,7 @@ describe('hay bales', () => {
 
 describe('the red kite', () => {
   it('is called once, as the player passes it', () => {
-    const kite = track.landmarks.finish - GAME.lastKilometre.before;
+    const kite = SLICE_MARKS.kite;
     let race = staged([{ s: kite - 40, d: 2, v: 25 }]);
     const at: number[] = [];
     for (let i = 0; i < 300 && race.phase === 'racing'; i++) {

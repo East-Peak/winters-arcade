@@ -56,44 +56,28 @@ export const GAME = {
   /** Pushing on: this much extra power while held, for as long as the Legs last. */
   push: { bonus: 0.35 },
   /**
-   * Boosts lying on the road (espresso shots): the first rider within `reach` takes it —
-   * the player or anyone in the bunch — and it comes back after `respawn` seconds.
+   * Boosts lying on the road (espresso shots; the course says where): the first rider within
+   * `reach` takes it — the player or anyone in the bunch — and it comes back after `respawn` seconds.
    * Boosts never recharge by themselves; these and the KOM are how you get them back.
    */
   pickups: {
     reach: { along: 3, across: 0.85 },
     /** A cup someone took is back on the road this many seconds later. */
     respawn: 4,
-    at: [
-      { s: 430, d: 2.6 },
-      { s: 760, d: 0.9 },
-      { s: 985, d: 2.2 },
-      { s: 1560, d: 1.0 },
-      { s: 1770, d: 2.7 },
-    ],
   },
   /**
-   * Hay bales line the outside of the two big descent sweeps (`rows`: stretch of road and
-   * which side). They are solid: run into the row (`wall`, m from the centre line) and
+   * Hay bales line the outside of sweeps (the course says which rows, and on which side).
+   * They are solid: run into the row (`wall`, m from the centre line) and
    * you thump to `speed` m/s and bounce `bounce` m back toward the road. The bales are
    * drawn at `lateral`, one every `spacing` m, so the row reads as a wall.
    */
   bales: {
-    rows: [
-      { from: 1220, to: 1450, side: 1 },
-      { from: 1660, to: 1900, side: -1 },
-    ],
     lateral: 4.95,
     spacing: 3,
     wall: 4.2,
     bounce: 0.7,
     speed: 7,
   },
-  /**
-   * The red kite stands this far before the line: about fifteen seconds out on this
-   * compressed course, which is what "1 km to go" feels like. The music hurries from here.
-   */
-  lastKilometre: { before: 400 },
   /** Easing off: braking in m/s² on top of coasting, down to a rolling floor. */
   ease: { brake: 3, minSpeed: 5 },
   moto: {

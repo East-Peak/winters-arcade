@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { createRace, stepRace } from '../game/race';
 import { TUNING } from '../sim';
@@ -11,7 +12,7 @@ const track = sliceTrack();
 
 /** Rides varied-roster races from the start until the whole bunch is out of the feed window. */
 function bottleTakers(persona: PersonaId, seeds: number): { takers: number; missed: number } {
-  const clear = track.landmarks.feedHandUp + TUNING.feed.halfLength + 20;
+  const clear = SLICE_MARKS.feedHandUp + TUNING.feed.halfLength + 20;
   let takers = 0;
   let missed = 0;
   for (let i = 0; i < seeds; i++) {
@@ -28,7 +29,7 @@ function bottleTakers(persona: PersonaId, seeds: number): { takers: number; miss
     for (const r of race.riders.slice(1)) {
       if (!r.profile.takesBottle) continue;
       takers++;
-      if (!r.bottleTaken) missed++;
+      if (r.bottlesTaken.length === 0) missed++;
     }
   }
   return { takers, missed };

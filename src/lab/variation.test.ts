@@ -1,9 +1,9 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../game/roster';
-import { loadSliceTrack } from '../track';
 import { variedRoster } from './variation';
 
-const FINISH = loadSliceTrack().landmarks.finish;
+const FINISH = SLICE_MARKS.finish;
 
 describe('variedRoster', () => {
   it('is the same for the same seed and different for another', () => {

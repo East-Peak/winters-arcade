@@ -14,7 +14,8 @@ export interface Rider {
   readonly penalty: Penalty;
   readonly centerline: CenterlineState;
   readonly cut: CutState;
-  readonly bottleTaken: boolean;
+  /** The feed-zone showings (occurrence ids) whose bottle this rider has been handed. */
+  readonly bottlesTaken: readonly string[];
   /** Race clock when this rider crossed the finish, or null while still riding. */
   readonly finishTime: number | null;
   /** Current drag reduction from the wheel ahead, 0…0.3. */
@@ -55,22 +56,38 @@ export interface Moto {
 
 export type RaceEvent =
   /** A bottle was handed up; `boost` is false when the rider was already at the carry limit. */
-  | { readonly type: 'grab'; readonly rider: number; readonly boost: boolean }
-  | { readonly type: 'feedAhead' }
-  | { readonly type: 'missedBottle' }
+  | {
+      readonly type: 'grab';
+      readonly rider: number;
+      readonly boost: boolean;
+      readonly occurrence: string;
+    }
+  | { readonly type: 'feedAhead'; readonly occurrence: string }
+  | { readonly type: 'missedBottle'; readonly occurrence: string }
   | { readonly type: 'attack'; readonly rider: number }
   | { readonly type: 'windUp'; readonly rider: number }
   | { readonly type: 'closeCall' }
-  | { readonly type: 'lastKilometre' }
+  | { readonly type: 'lastKilometre'; readonly occurrence: string }
   | { readonly type: 'crash'; readonly rider: number }
   | { readonly type: 'bust'; readonly busts: number }
   | { readonly type: 'disqualified' }
   | { readonly type: 'released' }
   /** First over the summit; `boost` is false when the winner was already at the carry limit. */
-  | { readonly type: 'kom'; readonly rider: number; readonly boost: boolean }
-  | { readonly type: 'pickup'; readonly index: number; readonly rider: number }
+  | {
+      readonly type: 'kom';
+      readonly rider: number;
+      readonly boost: boolean;
+      readonly occurrence: string;
+    }
+  /** `index` is the cup (its place in the course's list); `occurrence` is that cup on this lap. */
+  | {
+      readonly type: 'pickup';
+      readonly index: number;
+      readonly rider: number;
+      readonly occurrence: string;
+    }
   | { readonly type: 'sittingIn' }
-  | { readonly type: 'finish'; readonly rider: number };
+  | { readonly type: 'finish'; readonly rider: number; readonly occurrence: string };
 
 /** A boost waiting on the road: ride over it to pick it up. */
 export interface Pickup {
@@ -91,7 +108,8 @@ export interface Race {
   readonly phase: 'racing' | 'finished' | 'disqualified';
   /** What the player's one button does right now. */
   readonly action: ContextAction;
-  readonly komTaken: boolean;
+  /** The KOM showings (occurrence ids) already won. */
+  readonly komsTaken: readonly string[];
   readonly pickups: readonly Pickup[];
   /** What happened during the last step. */
   readonly events: readonly RaceEvent[];

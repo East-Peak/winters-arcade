@@ -1,5 +1,5 @@
 import { isHeld, TUNING } from '../sim';
-import { sampleAt, type Track } from '../track';
+import { occurrences, sampleAt, type Track } from '../track';
 import { clamp, holdLaneSteer } from './dynamics';
 import type { Control, Race } from './types';
 
@@ -78,7 +78,6 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   const me = race.riders[index];
   if (!me) return { steer: 0, action: false };
   const { profile } = me;
-  const handUp = track.landmarks.feedHandUp;
 
   let ahead: Wheel | null = null;
   race.riders.forEach((other, i) => {
@@ -91,10 +90,16 @@ export function aiControl(index: number, race: Race, track: Track): Control {
 
   let target = profile.lane;
   if (profile.drafts && wheel) target = wheel.d;
-  const wantsBottle = profile.takesBottle && !me.bottleTaken;
-  if (wantsBottle && me.s > handUp - AI.bottleApproach && me.s < handUp + TUNING.feed.halfLength) {
-    target = AI.bottleLane;
-  }
+  // The feed zone this rider is heading for: one whose bottle they have not been handed yet.
+  const feed = !profile.takesBottle
+    ? undefined
+    : occurrences(track.course, 'feed').find(
+        (f) =>
+          !me.bottlesTaken.includes(f.occurrence) &&
+          me.s > f.handUp - AI.bottleApproach &&
+          me.s < f.handUp + TUNING.feed.halfLength,
+      );
+  if (feed) target = AI.bottleLane;
   // An espresso just ahead and nearly in line: swing over for it, like anyone would.
   if (me.effort.matches < TUNING.effort.maxMatches) {
     const cup = race.pickups.find(

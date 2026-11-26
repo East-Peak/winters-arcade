@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyOverrides, realRoots } from '../lab/overrides';
+import { SLICE_COURSE, type CourseDefinition } from '../track';
 import { configFingerprint, pinProblems, vitestVersion, type Manifest } from './store';
 
 const manifest: Manifest = {
@@ -29,6 +30,31 @@ describe('the config fingerprint', () => {
     const roster = base();
     (roster.ROSTER[0] as { x: number }).x = 2;
     expect(configFingerprint(roster)).not.toBe(plain);
+  });
+
+  it('sees any change to the course: a mark moved, a piece added, a lap more', () => {
+    const roots = realRoots();
+    const plain = configFingerprint(roots, SLICE_COURSE);
+    expect(configFingerprint(roots, SLICE_COURSE)).toBe(plain);
+    const moved = (edit: (c: CourseDefinition) => CourseDefinition) =>
+      configFingerprint(roots, edit(SLICE_COURSE));
+    const kom = SLICE_COURSE.pieces.findIndex((p) => p.kind === 'kom');
+    expect(
+      moved((c) => ({
+        ...c,
+        pieces: c.pieces.map((p, i) => (i === kom ? { ...p, at: 1101 } : p)),
+      })),
+    ).not.toBe(plain);
+    expect(moved((c) => ({ ...c, laps: 2 }))).not.toBe(plain);
+    expect(
+      moved((c) => ({ ...c, pieces: [...c.pieces, { kind: 'cup', id: 'x', at: 1, d: 1 }] })),
+    ).not.toBe(plain);
+    expect(
+      moved((c) => ({
+        ...c,
+        sectors: c.sectors.map((s, i) => (i === 0 ? { ...s, musicLift: 1 } : s)),
+      })),
+    ).not.toBe(plain);
   });
 
   it('is moved by a lab --set on the real config', () => {
@@ -66,7 +92,7 @@ describe('what a golden is pinned to', () => {
 
   it('says the config moved, and that no number may have been overridden', () => {
     const text = pinProblems(manifest, { ...now, configFingerprint: 'xyz' }).join();
-    expect(text).toContain('GAME, TUNING, AI or ROSTER');
+    expect(text).toContain('GAME, TUNING, AI, ROSTER or the course');
     expect(text).toContain('golden:repin');
     expect(text).toContain('golden:update only in the one commit');
   });

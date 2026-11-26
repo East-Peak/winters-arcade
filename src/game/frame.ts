@@ -37,7 +37,7 @@ export function frameView(
         d: mix(was.d, r.d, blend),
         lean: mix(was.lean, r.lean, blend),
         pedal: mix(was.pedal, r.pedal, blend),
-        effort: effortState(r, sampleAt(track, Math.min(r.s, track.length)).grade),
+        effort: effortState(r, sampleAt(track, r.s).grade),
         windUp: r.windUp > 0,
         wakeHeat: i === leader ? heat : 0,
       };

@@ -45,7 +45,7 @@ export function loopTrack(laps: number): Track {
   const course = loopCourse(laps);
   const turn = (2 * Math.PI) / LAP;
   const radius = LAP / (2 * Math.PI);
-  const rise = 6;
+  const rise = 3;
   const samples: TrackSample[] = [];
   for (let s = 0; s <= LAP; s += STEP) {
     const heading = turn * s;
@@ -66,7 +66,5 @@ export function loopTrack(laps: number): Track {
     roadWidth: 7,
     samples,
     course,
-    sectors: course.sectors,
-    landmarks: { feedStart: 10, feedHandUp: 40, feedEnd: 70, summit: 120, finish: 390 },
   };
 }

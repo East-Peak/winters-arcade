@@ -3,7 +3,7 @@
   "node": "v26.4.0",
   "vitest": "5.1.2",
   "checkpointEvery": 60,
-  "configFingerprint": "37796fad70788075233515ee250e460cb3941a1eb63925af5483da2ac29598ea",
+  "configFingerprint": "7d4a24e79812573126a0dea3007e85e4c362862089192047bb37faf74a69c411",
   "fixtures": [
     "first-timer-varied",
     "first-timer-default",

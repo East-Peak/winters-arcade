@@ -1,6 +1,6 @@
 /** Corner minimap: the real loop, the slice in gold, and the player on it. */
 import type { Readout } from '../../game/readout';
-import type { Track } from '../../track';
+import { lapPosition, type Track } from '../../track';
 import { el } from '../dom';
 import {
   fitOutline,
@@ -60,7 +60,7 @@ export function createMinimap(
     root,
     update(readout) {
       if (pts.length === 0) return;
-      const metres = gameToRealMetres(track.sectors, readout.s);
+      const metres = gameToRealMetres(track.course.sectors, lapPosition(track, readout.s));
       const at = fit.map(pointAtRealMetres(loop, pts, metres, length));
       setX(round(at.x));
       setY(round(at.y));

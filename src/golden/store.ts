@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { realRoots, type OverrideRoots } from '../lab/overrides';
+import { SLICE_COURSE, type CourseDefinition } from '../track';
 import { CHECKPOINT_EVERY, type Golden } from './record';
 
 /**
@@ -17,7 +18,7 @@ export interface Manifest {
   readonly node: string;
   readonly vitest: string;
   readonly checkpointEvery: number;
-  /** A digest of GAME, TUNING, AI and ROSTER as they were when recorded. */
+  /** A digest of GAME, TUNING, AI, ROSTER and the course as they were when recorded. */
   readonly configFingerprint: string;
   /** Fixture ids, in the order recorded. */
   readonly fixtures: readonly string[];
@@ -36,10 +37,18 @@ function canonical(value: unknown): string {
   );
 }
 
-/** What the lab's `--set` can reach, as one digest: any override anywhere changes it. */
-export function configFingerprint(roots: OverrideRoots = realRoots()): string {
+/**
+ * What the lab's `--set` can reach, and the course the fixtures ride, as one digest: any
+ * override anywhere, or any edit to the course's sectors and set pieces, changes it.
+ */
+export function configFingerprint(
+  roots: OverrideRoots = realRoots(),
+  course: CourseDefinition = SLICE_COURSE,
+): string {
   const { GAME, TUNING, AI, ROSTER } = roots;
-  return createHash('sha256').update(canonical({ GAME, TUNING, AI, ROSTER })).digest('hex');
+  return createHash('sha256')
+    .update(canonical({ GAME, TUNING, AI, ROSTER, COURSE: course }))
+    .digest('hex');
 }
 
 export function vitestVersion(): string {
@@ -76,7 +85,7 @@ export function pinProblems(
   }
   if (now.configFingerprint !== stored.configFingerprint) {
     problems.push(
-      "GAME, TUNING, AI or ROSTER is not what the goldens were recorded with: a number was changed in the source or overridden at run time (the lab's --set), so no race can be compared. After a config move that changes no behaviour, use npm run golden:repin (it first checks every golden still matches exactly); use npm run golden:update only in the one commit that makes an allowed behaviour change",
+      "GAME, TUNING, AI, ROSTER or the course is not what the goldens were recorded with: a number was changed in the source or overridden at run time (the lab's --set), so no race can be compared. After a config move that changes no behaviour, use npm run golden:repin (it first checks every golden still matches exactly); use npm run golden:update only in the one commit that makes an allowed behaviour change",
     );
   }
   return problems;

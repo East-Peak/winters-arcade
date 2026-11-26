@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
@@ -105,8 +106,8 @@ describe('raceReadout', () => {
     ]);
     const out = raceReadout(race, track);
     expect(out.gapAhead).toBeCloseTo(1.5, 6);
-    expect(out.toKom).toBeCloseTo(track.landmarks.summit - 700, 6);
-    expect(out.toFinish).toBeCloseTo(track.landmarks.finish - 700, 6);
+    expect(out.toKom).toBeCloseTo(SLICE_MARKS.summit - 700, 6);
+    expect(out.toFinish).toBeCloseTo(SLICE_MARKS.finish - 700, 6);
     expect(Math.abs(out.grade)).toBeLessThan(0.2);
     expect(out.sector).toBe('climb');
   });

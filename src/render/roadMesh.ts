@@ -50,7 +50,7 @@ const EDGE_LINE = [3.16, 3.3] as const;
  * the line the whole game is about — white edge lines, and dirt shoulders that fall
  * away to meet the terrain.
  */
-export function buildRoad(track: Track, catchWindow: CatchWindow): Group {
+export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): Group {
   const asphalt = new MeshBuilder();
   const paint = new MeshBuilder();
   const { step, length } = track;
@@ -79,11 +79,13 @@ export function buildRoad(track: Track, catchWindow: CatchWindow): Group {
     strip(paint, track, s0, s1, EDGE_LINE[0], EDGE_LINE[1], PALETTE.edgeLine);
   }
 
-  // The feed zone's catch window, tinted onto the tarmac so you can see where to ride.
-  for (let s0 = catchWindow.from; s0 < catchWindow.to; s0 += step) {
-    const s1 = Math.min(catchWindow.to, s0 + step);
-    strip(paint, track, s0, s1, catchWindow.lateral, EDGE_LINE[0], PALETTE.catchWindow);
-    strip(paint, track, s0, s1, EDGE_LINE[1], HALF_WIDTH, PALETTE.catchWindow);
+  // Each feed zone's catch window, tinted onto the tarmac so you can see where to ride.
+  for (const catchWindow of catchWindows) {
+    for (let s0 = catchWindow.from; s0 < catchWindow.to; s0 += step) {
+      const s1 = Math.min(catchWindow.to, s0 + step);
+      strip(paint, track, s0, s1, catchWindow.lateral, EDGE_LINE[0], PALETTE.catchWindow);
+      strip(paint, track, s0, s1, EDGE_LINE[1], HALF_WIDTH, PALETTE.catchWindow);
+    }
   }
 
   const group = new Group();

@@ -1,10 +1,7 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { GAME } from '../game/config';
 import { TUNING } from '../sim';
-import { loadSliceTrack } from '../track';
 import { playRace } from './play';
-
-const track = loadSliceTrack();
 
 describe('playRace', () => {
   it('is deterministic: the same seed gives the identical record', () => {
@@ -52,8 +49,8 @@ describe('dropping the player', () => {
   it('sets them the stated seconds behind the tail of their group at the stated place', () => {
     const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 4, at: 'summit' } });
     expect(r.drop).toBeDefined();
-    expect(r.drop!.from).toBeGreaterThanOrEqual(track.landmarks.summit);
-    expect(r.drop!.from).toBeLessThan(track.landmarks.summit + 3);
+    expect(r.drop!.from).toBeGreaterThanOrEqual(SLICE_MARKS.summit);
+    expect(r.drop!.from).toBeLessThan(SLICE_MARKS.summit + 3);
     expect(r.drop!.playerS).toBeLessThan(r.drop!.from);
     expect(r.drop!.gapSeconds).toBeCloseTo(4, 3);
   });
@@ -69,7 +66,7 @@ describe('dropping the player', () => {
 
   it('puts the red kite 400 m before the line', () => {
     const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 2, at: 'kite' } });
-    expect(r.drop!.from).toBeGreaterThanOrEqual(track.landmarks.finish - GAME.lastKilometre.before);
+    expect(r.drop!.from).toBeGreaterThanOrEqual(SLICE_MARKS.kite);
   });
 
   it('does not change a race that is not dropped: a drop that never triggers is the same race', () => {

@@ -1,4 +1,4 @@
-import { sampleAt, type Track } from '../track';
+import { anchor, occurrences, raceDistance, sampleAt, type Track } from '../track';
 import { GAME } from './config';
 import { effortState, type EffortState } from './readout';
 import type { Race } from './types';
@@ -92,7 +92,7 @@ export function raceSituation(race: Race, track: Track): Situation {
       riders: cluster.map(({ rider, kit }) => ({
         kit,
         isPlayer: rider.isPlayer,
-        effort: effortState(rider, sampleAt(track, Math.min(rider.s, track.length)).grade),
+        effort: effortState(rider, sampleAt(track, rider.s).grade),
         windUp: rider.windUp > 0,
       })),
       size: cluster.length,
@@ -191,8 +191,9 @@ export interface RoadAhead {
  * scrolls toward them, so a ramp is on screen before it is under the wheels.
  */
 export function roadAhead(track: Track, s: number, span: number, steps: number): RoadAhead {
-  const from = Math.min(Math.max(0, s), track.length);
-  const reach = Math.min(span, track.length - from);
+  const total = raceDistance(track.course);
+  const from = Math.min(Math.max(0, s), total);
+  const reach = Math.min(span, total - from);
   const base = sampleAt(track, from).y;
   let min = 0;
   let max = 0;
@@ -204,14 +205,10 @@ export function roadAhead(track: Track, s: number, span: number, steps: number):
     max = Math.max(max, rise);
     return { ahead, rise, band: gradeBand(sample.grade) };
   });
-  const { feedHandUp, summit, finish } = track.landmarks;
-  const candidates = [
-    { kind: 'feed', at: feedHandUp },
-    { kind: 'kom', at: summit },
-    { kind: 'finish', at: finish },
-  ] as const;
-  const marks = candidates
+  const marks = (['feed', 'kom', 'finish'] as const)
+    .flatMap((kind) => occurrences(track.course, kind).map((o) => ({ kind, at: anchor(o) })))
     .filter((m) => m.at > from && m.at - from <= span)
-    .map((m) => ({ kind: m.kind, ahead: m.at - from }));
+    .map((m) => ({ kind: m.kind, ahead: m.at - from }))
+    .sort((a, b) => a.ahead - b.ahead);
   return { points, min, max, marks };
 }

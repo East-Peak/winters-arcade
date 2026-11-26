@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from './sliceMarks';
 import { describe, expect, it } from 'vitest';
 import profile from '../data/course-profile.json';
 import {
@@ -93,17 +94,17 @@ describe('limits and continuity', () => {
 
 describe('landmarks and elevation', () => {
   it('keeps landmark order and exact values', () => {
-    const l = track.landmarks;
+    const l = SLICE_MARKS;
     expect([l.feedStart, l.feedHandUp, l.feedEnd, l.summit, l.finish]).toEqual([
       0, 150, 300, 1100, 1985,
     ]);
-    expect(track.sectors.map((s) => s.name)).toEqual(['feed', 'climb', 'descent']);
+    expect(track.course.sectors.map((s) => s.name)).toEqual(['feed', 'climb', 'descent']);
   });
 
   it('puts the highest point within 60 m of the summit', () => {
     let best = track.samples[0]!;
     for (const smp of track.samples) if (smp.y > best.y) best = smp;
-    expect(Math.abs(best.s - track.landmarks.summit)).toBeLessThanOrEqual(60);
+    expect(Math.abs(best.s - SLICE_MARKS.summit)).toBeLessThanOrEqual(60);
   });
 
   it('gains on the climb and loses at least 60 m on the descent', () => {

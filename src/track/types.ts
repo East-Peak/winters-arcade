@@ -56,15 +56,4 @@ export interface Track {
   readonly roadWidth: number;
   readonly samples: readonly TrackSample[];
   readonly course: CourseDefinition;
-  /** Transitional: read these off `course`; removed once every consumer has moved. */
-  readonly landmarks: Landmarks;
-  readonly sectors: readonly SectorConfig[];
-}
-
-export interface Landmarks {
-  readonly feedStart: number;
-  readonly feedHandUp: number;
-  readonly feedEnd: number;
-  readonly summit: number;
-  readonly finish: number;
 }

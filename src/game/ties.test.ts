@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
@@ -16,7 +17,7 @@ const slice = loadSliceTrack();
 // A straight road: with no bend, where a rider rides across it makes no difference to how far
 // the rider gets, so riders set level stay exactly level.
 const track = { ...slice, samples: slice.samples.map((s) => ({ ...s, curvature: 0 })) };
-const SUMMIT = track.landmarks.summit;
+const SUMMIT = SLICE_MARKS.summit;
 const PLAYER_FAR_BACK = { s: 5, d: 1.8 };
 // Two riders with nothing to tell them apart but where they are.
 const twin = { strength: 1, drafts: false, takesBottle: false, attacksAt: [] };
@@ -39,7 +40,7 @@ describe('a tie for the KOM', () => {
     expect(a?.s).toBe(b?.s);
     expect(a?.s).toBeGreaterThan(SUMMIT);
     expect(after.events.filter((e) => e.type === 'kom')).toEqual([
-      { type: 'kom', rider: 1, boost: true },
+      { type: 'kom', rider: 1, boost: true, occurrence: 'summit#0' },
     ]);
   });
 });
@@ -63,7 +64,7 @@ describe('a tie for a pick-up', () => {
       expect(Math.abs(2.35 - (r?.d ?? 0))).toBeLessThanOrEqual(GAME.pickups.reach.across);
     }
     expect(after.events.filter((e) => e.type === 'pickup')).toEqual([
-      { type: 'pickup', index: 0, rider: 1 },
+      { type: 'pickup', index: 0, rider: 1, occurrence: 'cup-1#0' },
     ]);
   });
 });

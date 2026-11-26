@@ -9,7 +9,7 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from 'three';
-import { toWorld, type Track } from '../track';
+import { pieces, toWorld, type Track } from '../track';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { hash2, valueNoise } from './noise';
 import { PALETTE } from './palette';
@@ -200,8 +200,8 @@ function arch(
   group.add(placeBoard(makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font), track, s, 0, 5.2));
 }
 
-function hayBales(b: MeshBuilder, track: Track, bales: BaleRows): void {
-  for (const row of bales.rows) {
+function hayBales(b: MeshBuilder, track: Track, bales: BaleLook): void {
+  for (const row of pieces(track.course, 'bales')) {
     for (let s = row.from; s <= row.to; s += bales.spacing) {
       const p = toWorld(track, s, row.side * bales.lateral);
       b.box([p.x, p.y + 0.1, p.z], [1.5, 1.0, 1.0], PALETTE.hay, -p.heading + Math.PI / 2);
@@ -245,9 +245,8 @@ function tractor(
   }
 }
 
-/** Where the hay bales stand: the rules own this, the scenery draws it. */
-export interface BaleRows {
-  readonly rows: readonly { readonly from: number; readonly to: number; readonly side: number }[];
+/** How the hay bales stand: the rules own this, the scenery draws it (the course says where). */
+export interface BaleLook {
   readonly lateral: number;
   readonly spacing: number;
 }
@@ -255,9 +254,7 @@ export interface BaleRows {
 export interface PropOptions {
   /** CSS font-family used for banner lettering. */
   font: string;
-  bales: BaleRows;
-  /** The red kite stands this far before the finish, m. */
-  kiteBefore: number;
+  bales: BaleLook;
 }
 
 /**
@@ -265,73 +262,82 @@ export interface PropOptions {
  * boards, so the scenery costs a couple of draw calls.
  */
 export function buildProps(track: Track, field: TerrainField, options: PropOptions): Group {
-  const { landmarks } = track;
+  const { course } = track;
+  const feeds = pieces(course, 'feed');
   const b = new MeshBuilder();
   const group = new Group();
   group.name = 'props';
 
   scatterOaks(b, field);
-  plantOrchard(b, track, field, -40, landmarks.feedEnd + 150);
+  // The orchard and the tractor dress the first feed zone.
+  const firstFeedEnd = feeds[0]?.end ?? 0;
+  plantOrchard(b, track, field, -40, firstFeedEnd + 150);
 
-  // Feed zone: tents and soigneurs on the right, where the hand-up happens.
-  const handUp = landmarks.feedHandUp;
-  tent(b, track, handUp - 34, 7.2, PALETTE.tentRed);
-  tent(b, track, handUp - 6, 7.2, PALETTE.tentWhite);
-  tent(b, track, handUp + 24, 7.2, PALETTE.tentBlue);
-  figure(b, track, handUp, 4.3, PALETTE.tentRed, true);
-  figure(b, track, handUp - 18, 4.4, PALETTE.tentBlue, true);
-  figure(b, track, handUp + 16, 4.4, PALETTE.tentWhite, true);
-  group.add(
-    placeBoard(
-      makeBoard('FEED ZONE', 5, 1.2, PALETTE.tentBlue, PALETTE.tentWhite, options.font),
-      track,
-      handUp - 90,
-      5.6,
-      2.6,
-    ),
-  );
-  group.add(
-    placeBoard(
-      makeBoard('LITTER ZONE', 5, 1.2, 0x2f7d3a, PALETTE.tentWhite, options.font),
-      track,
-      handUp + 70,
-      5.6,
-      2.6,
-    ),
-  );
-  for (const s of [handUp - 90, handUp + 70]) {
-    const p = toWorld(track, s, 5.6);
-    b.box([p.x, p.y + 1.0, p.z], [0.16, 2.0, 0.16], PALETTE.post);
+  // Feed zones: tents and soigneurs on the right, where the hand-up happens.
+  for (const { handUp } of feeds) {
+    tent(b, track, handUp - 34, 7.2, PALETTE.tentRed);
+    tent(b, track, handUp - 6, 7.2, PALETTE.tentWhite);
+    tent(b, track, handUp + 24, 7.2, PALETTE.tentBlue);
+    figure(b, track, handUp, 4.3, PALETTE.tentRed, true);
+    figure(b, track, handUp - 18, 4.4, PALETTE.tentBlue, true);
+    figure(b, track, handUp + 16, 4.4, PALETTE.tentWhite, true);
+    group.add(
+      placeBoard(
+        makeBoard('FEED ZONE', 5, 1.2, PALETTE.tentBlue, PALETTE.tentWhite, options.font),
+        track,
+        handUp - 90,
+        5.6,
+        2.6,
+      ),
+    );
+    group.add(
+      placeBoard(
+        makeBoard('LITTER ZONE', 5, 1.2, 0x2f7d3a, PALETTE.tentWhite, options.font),
+        track,
+        handUp + 70,
+        5.6,
+        2.6,
+      ),
+    );
+    for (const s of [handUp - 90, handUp + 70]) {
+      const p = toWorld(track, s, 5.6);
+      b.box([p.x, p.y + 1.0, p.z], [0.16, 2.0, 0.16], PALETTE.post);
+    }
   }
 
-  arch(group, b, track, landmarks.summit, 'KOM · CANTELOW', PALETTE.bannerKom, options.font);
-  for (let i = 0; i < 6; i++) {
-    const side = i % 2 === 0 ? 1 : -1;
-    figure(
-      b,
-      track,
-      landmarks.summit - 14 + i * 5,
-      side * (5.4 + (i % 3) * 0.5),
-      [0xf7c81e, 0x1fa6a0, 0xf4efe4][i % 3] ?? 0xf4efe4,
-      false,
+  for (const { at } of pieces(course, 'kom')) {
+    arch(group, b, track, at, 'KOM · CANTELOW', PALETTE.bannerKom, options.font);
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      figure(
+        b,
+        track,
+        at - 14 + i * 5,
+        side * (5.4 + (i % 3) * 0.5),
+        [0xf7c81e, 0x1fa6a0, 0xf4efe4][i % 3] ?? 0xf4efe4,
+        false,
+      );
+    }
+  }
+  for (const { at } of pieces(course, 'finish')) {
+    arch(group, b, track, at, 'FINISH', PALETTE.bannerFinish, options.font);
+  }
+  // The flamme rouge: a red arch with the kite hanging under it.
+  for (const { at } of pieces(course, 'kite')) {
+    arch(group, b, track, at, '1 KM TO GO', PALETTE.redKite, options.font);
+    const kite = toWorld(track, at, 0);
+    b.box(
+      [kite.x, kite.y + 3.6, kite.z],
+      [0.12, 1.3, 1.3],
+      PALETTE.redKite,
+      -kite.heading + Math.PI / 2,
     );
   }
-  arch(group, b, track, landmarks.finish, 'FINISH', PALETTE.bannerFinish, options.font);
-  // The flamme rouge: a red arch with the kite hanging under it.
-  const kiteS = landmarks.finish - options.kiteBefore;
-  arch(group, b, track, kiteS, '1 KM TO GO', PALETTE.redKite, options.font);
-  const kite = toWorld(track, kiteS, 0);
-  b.box(
-    [kite.x, kite.y + 3.6, kite.z],
-    [0.12, 1.3, 1.3],
-    PALETTE.redKite,
-    -kite.heading + Math.PI / 2,
-  );
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.
   hayBales(b, track, options.bales);
 
-  tractor(b, track, field, landmarks.feedEnd + 130, -26);
+  tractor(b, track, field, firstFeedEnd + 130, -26);
 
   // Marker posts every 20 m: the cheapest speed cue there is.
   for (let s = 0; s <= track.length; s += 20) {

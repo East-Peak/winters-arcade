@@ -1,8 +1,8 @@
-import { clamp, holdLaneSteer } from '../game/dynamics';
 import { GAME } from '../game/config';
+import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Control, Race, Rider } from '../game/types';
 import { TUNING } from '../sim';
-import { sampleAt, type Track } from '../track';
+import { finishLine, nextAhead, occurrences, sampleAt, type Track } from '../track';
 import { createRng } from './rng';
 
 /**
@@ -96,8 +96,6 @@ const DRAFT_EASE_GAP = 3;
 const WHEEL_RANGE = 12;
 /** An attack answered no more than this far ahead of the rider, m. */
 const ATTACK_RANGE = 25;
-/** The red kite, metres before the line (from GAME). */
-const kiteAt = (finish: number): number => finish - GAME.lastKilometre.before;
 
 interface Seen {
   readonly gap: number;
@@ -185,7 +183,9 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     const me = now.riders[0] as Rider;
     const eye = seen.riders[0] as Rider;
     const t = now.time;
-    const { feedHandUp, summit, finish } = track.landmarks;
+    const { course } = track;
+    const finish = finishLine(course).at;
+    const kiteAt = occurrences(course, 'kite')[0]?.at ?? Infinity;
 
     wander += (-wander / skill.wanderTau) * dt;
     wander += skill.wanderSd * Math.sqrt((2 / skill.wanderTau) * dt) * wanderRng.normal();
@@ -305,12 +305,13 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
         .sort((a, b) => a.s - b.s)[0];
       if (cup) target = cup.d;
     }
-    if (
-      wantsBottle &&
-      !me.bottleTaken &&
-      me.s > feedHandUp - 70 &&
-      me.s < feedHandUp + TUNING.feed.halfLength
-    ) {
+    const feed = occurrences(course, 'feed').find(
+      (f) =>
+        !me.bottlesTaken.includes(f.occurrence) &&
+        me.s > f.handUp - 70 &&
+        me.s < f.handUp + TUNING.feed.halfLength,
+    );
+    if (wantsBottle && feed) {
       target = Math.max(target, 2.5);
     }
     if (flags.noDraft) {
@@ -359,7 +360,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
           attackPending = pressRng.chance(0.7);
         }
         if (!attacker) attackLatch = false;
-        const kite = self.s >= kiteAt(finish);
+        const kite = self.s >= kiteAt;
         if ((attackPending && !boosting) || (kite && !boosting)) {
           if (tryPress(clock)) {
             attackPending = false;
@@ -386,11 +387,13 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
           return toLine > 0 && self.effort.attackTimeLeft === 0 ? tryPress(clock) : false;
         }
       }
+      // The KOM still to be won ahead of the rider, if it has not been won already.
+      const top = nextAhead(course, 'kom', view.s);
       if (
         skill.kom &&
-        !world.komTaken &&
-        view.s > summit - 110 &&
-        view.s < summit &&
+        top &&
+        !world.komsTaken.includes(top.occurrence) &&
+        view.s > top.at - 110 &&
         self.effort.matches > 0 &&
         !boosting
       ) {

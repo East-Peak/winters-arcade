@@ -1,4 +1,4 @@
-import { sampleAt, sectorAt, type Track } from '../track';
+import { finishLine, nextAhead, sampleAt, sectorAt, type Track } from '../track';
 import type { Race, Rider } from './types';
 
 /** How hard a rider is going, as the rider list and the 3D rider show it. */
@@ -29,7 +29,7 @@ export interface Readout {
   /** Road gradient under the player, rise over run. */
   readonly grade: number;
   readonly sector: string;
-  /** Metres to the KOM banner, or null once over the top. */
+  /** Metres to the next KOM banner, or null once over the last. */
   readonly toKom: number | null;
   readonly toFinish: number;
   /** Seconds to the next rider up the road, or null when leading. */
@@ -86,7 +86,7 @@ export function raceReadout(race: Race, track: Track): Readout {
     place: i + 1,
     s: rider.s,
     gap: rider.isPlayer ? 0 : (rider.s - here) / pace,
-    effort: effortState(rider, sampleAt(track, Math.min(rider.s, track.length)).grade),
+    effort: effortState(rider, sampleAt(track, rider.s).grade),
     windUp: rider.windUp > 0,
   }));
 
@@ -97,16 +97,15 @@ export function raceReadout(race: Race, track: Track): Readout {
     first && second
       ? (first.rider.s - second.rider.s) / Math.max(second.rider.v, GAP_MIN_SPEED)
       : 0;
-  const { summit, finish } = track.landmarks;
-  const at = Math.min(here, track.length);
+  const top = nextAhead(track.course, 'kom', here);
   return {
     riders,
     moto: { s: race.moto.s, watching: race.moto.watching },
     s: here,
-    grade: sampleAt(track, at).grade,
-    sector: sectorAt(track, at).name,
-    toKom: here < summit ? summit - here : null,
-    toFinish: Math.max(0, finish - here),
+    grade: sampleAt(track, here).grade,
+    sector: sectorAt(track, here).name,
+    toKom: top ? top.at - here : null,
+    toFinish: Math.max(0, finishLine(track.course).at - here),
     gapAhead: next ? next.gap : null,
     offFront:
       first && lead >= OFF_FRONT_SECONDS

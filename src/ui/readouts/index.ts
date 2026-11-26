@@ -18,7 +18,7 @@ import { createRoad } from './road';
 import './readouts.css';
 
 export interface ReadoutsOptions {
-  /** Game track: samples have s (0…2000) and y (elevation); landmarks feedHandUp, summit, finish. */
+  /** Game track: samples have s (0…2000) and y (elevation); its course says where the feed zones, KOMs and finish are. */
   track: Track;
   /** The real course loop for the minimap (course-profile.json points). */
   loop: readonly LoopPoint[];

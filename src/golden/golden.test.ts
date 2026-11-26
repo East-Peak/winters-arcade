@@ -4,6 +4,7 @@ import { createRace } from '../game/race';
 import { ROSTER } from '../game/roster';
 import type { RaceEvent } from '../game/types';
 import { PERSONAS } from '../lab/personas';
+import { pieces, SLICE_COURSE } from '../track';
 import { applyOverrides, realRoots } from '../lab/overrides';
 import { variedRoster } from '../lab/variation';
 import { divergences, unexpectedEnds } from './compare';
@@ -79,7 +80,7 @@ describe('the net can fail', () => {
     const saved = draft.draft.maxGap;
     try {
       applyOverrides(['TUNING.draft.maxGap=11'], realRoots());
-      expect(pinned().join('\n')).toContain('GAME, TUNING, AI or ROSTER');
+      expect(pinned().join('\n')).toContain('GAME, TUNING, AI, ROSTER or the course');
     } finally {
       draft.draft.maxGap = saved;
     }
@@ -235,16 +236,16 @@ describe('the order rules', () => {
     }
   });
 
-  it('keep the pick-ups in GAME.pickups.at order', () => {
+  it("keep the pick-ups in the course's cup order", () => {
     expect(createRace(ROSTER).pickups.map((p) => [p.s, p.d])).toEqual(
-      GAME.pickups.at.map((p) => [p.s, p.d]),
+      pieces(SLICE_COURSE, 'cup').map((p) => [p.at, p.d]),
     );
     for (const fixture of FIXTURES) {
       const { pickups } = stored(fixture.id).terminal;
       // A fixture may lay some out elsewhere, but by index: the order is the array's.
-      const expected = GAME.pickups.at.map((p, index) => {
+      const expected = pieces(SLICE_COURSE, 'cup').map((p, index) => {
         const moved = fixture.pickups?.find((m) => m.index === index);
-        return [moved?.s ?? p.s, moved?.d ?? p.d];
+        return [moved?.s ?? p.at, moved?.d ?? p.d];
       });
       expect(
         pickups.map((p) => [p.s, p.d]),

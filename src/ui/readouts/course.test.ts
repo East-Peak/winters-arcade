@@ -154,7 +154,7 @@ describe('the real loop', () => {
   });
 
   it('maps game distance through the sectors, not linearly', () => {
-    const { sectors } = loadSliceTrack();
+    const { sectors } = loadSliceTrack().course;
     expect(gameToRealMetres(sectors, 300)).toBe(15933);
     expect(gameToRealMetres(sectors, 1100)).toBe(22531);
     expect(gameToRealMetres(sectors, 2000)).toBe(24140);

@@ -2,7 +2,7 @@ import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Control, Race, Rider } from '../game/types';
 import { bust, TUNING } from '../sim';
-import { sampleAt, type Track } from '../track';
+import { occurrences, sampleAt, type Track } from '../track';
 import type { BotView } from './bots';
 
 export type IncidentKind = 'bust' | 'bale';
@@ -38,8 +38,8 @@ const OVER_THE_LINE = -1;
  * Either way it happens exactly once.
  */
 export function createIncident(kind: IncidentKind, track: Track): Incident {
-  const summit = track.landmarks.summit;
-  const row = GAME.bales.rows[0];
+  const summit = (occurrences(track.course, 'kom')[0] as { at: number }).at;
+  const row = occurrences(track.course, 'bales')[0];
   let phase: 'waiting' | 'crossing' | 'done' = 'waiting';
   let how: IncidentHow = 'none';
 

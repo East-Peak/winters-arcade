@@ -1,7 +1,7 @@
 /** Road ahead: the next 400 m as a banded area chart, plus the course progress line. */
 import type { Readout } from '../../game/readout';
 import { roadAhead, type RoadAhead } from '../../game/situation';
-import type { Track } from '../../track';
+import { anchor, occurrences, raceDistance, type Track } from '../../track';
 import { el } from '../dom';
 import { flagSetter, hiddenSetter, keyedText, pinSetter } from './cache';
 import { distanceKey, formatDistance, formatGradient, gradeKey, gradientTone } from './format';
@@ -86,13 +86,14 @@ export function createRoad(track: Track): Road {
     chart.style.setProperty(`--wr-band-${band}`, colour);
 
   const fill = el('i', 'wr-progress-fill');
-  const ticks = [track.landmarks.feedHandUp, track.landmarks.summit, track.landmarks.finish].map(
-    (s) => {
+  const total = raceDistance(track.course);
+  const ticks = (['feed', 'kom', 'finish'] as const)
+    .flatMap((kind) => occurrences(track.course, kind).map(anchor))
+    .map((s) => {
       const tick = el('i', 'wr-progress-tick');
-      tick.style.left = `${progressFraction(s, track.length) * 100}%`;
+      tick.style.left = `${progressFraction(s, total) * 100}%`;
       return tick;
-    },
-  );
+    });
   const progress = el('div', 'wr-progress', fill, ...ticks);
 
   const root = el(
@@ -131,7 +132,7 @@ export function createRoad(track: Track): Road {
     }
     slices.forEach((slice, i) => {
       // Past the end of the course there is no road, so no fill.
-      const { y, height } = sliceLive(readout.s, i, track.length)
+      const { y, height } = sliceLive(readout.s, i, total)
         ? sliceRect(ys, i)
         : { y: 100, height: 0 };
       if (lastY[i] !== y) {
@@ -177,7 +178,7 @@ export function createRoad(track: Track): Road {
       setSky(tone === 'sky');
       setDist(readout);
 
-      const width = `${Math.round(progressFraction(readout.s, track.length) * 1000) / 10}%`;
+      const width = `${Math.round(progressFraction(readout.s, total) * 1000) / 10}%`;
       if (width !== lastFill) {
         lastFill = width;
         fill.style.width = width;

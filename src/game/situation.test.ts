@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
@@ -182,10 +183,10 @@ describe('roadAhead: the next stretch, coloured by how steep it is', () => {
 
   it('marks the landmarks that fall inside the window', () => {
     const road = roadAhead(track, 900, 400, 40);
-    expect(road.marks).toContainEqual({ kind: 'kom', ahead: track.landmarks.summit - 900 });
+    expect(road.marks).toContainEqual({ kind: 'kom', ahead: SLICE_MARKS.summit - 900 });
     expect(roadAhead(track, 1700, 400, 40).marks).toContainEqual({
       kind: 'finish',
-      ahead: track.landmarks.finish - 1700,
+      ahead: SLICE_MARKS.finish - 1700,
     });
     expect(roadAhead(track, 1200, 400, 40).marks).toEqual([]);
   });

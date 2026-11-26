@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../../track/sliceMarks';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import profile from '../../data/course-profile.json';
@@ -425,9 +426,9 @@ describe('road ahead', () => {
     r.update(frame({ readout: readout(undefined, { s: 500 }) }));
     expect(q('.wr-progress-fill').style.width).toBe('25%');
     const ticks = qa('.wr-progress-tick').map((t) => parseFloat(t.style.left));
-    expect(ticks[0]).toBeCloseTo((track.landmarks.feedHandUp / track.length) * 100, 3);
-    expect(ticks[1]).toBeCloseTo((track.landmarks.summit / track.length) * 100, 3);
-    expect(ticks[2]).toBeCloseTo((track.landmarks.finish / track.length) * 100, 3);
+    expect(ticks[0]).toBeCloseTo((SLICE_MARKS.feedHandUp / track.length) * 100, 3);
+    expect(ticks[1]).toBeCloseTo((SLICE_MARKS.summit / track.length) * 100, 3);
+    expect(ticks[2]).toBeCloseTo((SLICE_MARKS.finish / track.length) * 100, 3);
   });
 
   it('redraws the terrain only after the rider has moved 5 m', () => {
@@ -449,7 +450,7 @@ describe('minimap', () => {
     for (const s of [300, 1100]) {
       r.update(frame({ readout: readout(undefined, { s }) }));
       const at = fit.map(
-        pointAtRealMetres(profile.points, pts, gameToRealMetres(track.sectors, s)),
+        pointAtRealMetres(profile.points, pts, gameToRealMetres(track.course.sectors, s)),
       );
       expect(Number(q('.wr-map-you').getAttribute('cx'))).toBeCloseTo(at.x, 1);
       expect(Number(q('.wr-map-you').getAttribute('cy'))).toBeCloseTo(at.y, 1);

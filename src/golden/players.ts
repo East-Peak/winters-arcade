@@ -1,8 +1,8 @@
-import { GAME } from '../game/config';
 import type { Control, Race, Rider } from '../game/types';
 import type { Track } from '../track';
 import type { BotView } from '../lab/bots';
 import { dropPlayer } from '../lab/drop';
+import { dropDistance } from '../lab/play';
 import { createIncident, withIncident } from '../lab/incidents';
 import { makeBot } from '../lab/personas';
 import { deriveSeed } from '../lab/rng';
@@ -19,12 +19,6 @@ export interface Player {
   control(race: Race): Control;
 }
 
-function dropAt(at: 'summit' | 'kite', track: Track): number {
-  return at === 'summit'
-    ? track.landmarks.summit
-    : track.landmarks.finish - GAME.lastKilometre.before;
-}
-
 export function makePlayer(fixture: Fixture, track: Track): Player {
   const { player } = fixture;
   if ('script' in player) {
@@ -34,7 +28,7 @@ export function makePlayer(fixture: Fixture, track: Track): Player {
 
   const bot = makeBot(player.persona, deriveSeed(player.seed, 'bot', player.persona));
   const incident = fixture.incident ? createIncident(fixture.incident, track) : null;
-  const at = fixture.drop ? dropAt(fixture.drop.at, track) : null;
+  const at = fixture.drop ? dropDistance(fixture.drop.at, track) : null;
   let dropped = false;
   // The race as the bot last saw it, for personas that react late.
   const history: Race[] = [];

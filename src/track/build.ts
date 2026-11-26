@@ -1,6 +1,6 @@
 import { DEFAULT_TRACK_CONFIG } from './config';
 import { bearing, movingAverage, projectPoints, wrapAngle } from './geometry';
-import { finishLine, occurrences, validateCourse } from './course';
+import { validateCourse } from './course';
 import { findSector } from './sectors';
 import type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';
 
@@ -111,17 +111,6 @@ function validate(points: readonly CoursePoint[], config: TrackConfig): void {
   }
 }
 
-function legacyLandmarks({ course }: TrackConfig) {
-  const feed = occurrences(course, 'feed')[0];
-  return Object.freeze({
-    feedStart: feed?.start ?? 0,
-    feedHandUp: feed?.handUp ?? 0,
-    feedEnd: feed?.end ?? 0,
-    summit: occurrences(course, 'kom')[0]?.at ?? 0,
-    finish: finishLine(course).at,
-  });
-}
-
 export function buildTrack(
   points: readonly CoursePoint[],
   config: TrackConfig = DEFAULT_TRACK_CONFIG,
@@ -179,7 +168,5 @@ export function buildTrack(
     roadWidth: config.roadWidth,
     samples,
     course: config.course,
-    sectors,
-    landmarks: legacyLandmarks(config),
   };
 }

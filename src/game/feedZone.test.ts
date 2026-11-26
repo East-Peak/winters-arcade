@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { isHeld, newPenalty, TUNING } from '../sim';
 import { loadSliceTrack, sampleAt } from '../track';
@@ -7,7 +8,7 @@ import { createRace, stepRace } from './race';
 import type { Control, Race, RaceEvent } from './types';
 
 const track = loadSliceTrack();
-const HAND_UP = track.landmarks.feedHandUp;
+const HAND_UP = SLICE_MARKS.feedHandUp;
 const { halfLength } = TUNING.feed;
 
 const holdLane =
@@ -41,7 +42,7 @@ describe('the hand-up', () => {
     const start = createRace();
     const { race, events } = ride(2.8, past, start);
     const me = race.riders[0]!;
-    expect(me.bottleTaken).toBe(true);
+    expect(me.bottlesTaken).toEqual(['feed#0']);
     expect(count(events, 'grab', 0)).toBe(1);
     expect(count(events, 'missedBottle')).toBe(0);
   });
@@ -73,7 +74,7 @@ describe('the hand-up', () => {
       ),
     };
     race = stepRace(race, { steer: 0, action: false }, track);
-    expect(race.riders[0]!.bottleTaken).toBe(true);
+    expect(race.riders[0]!.bottlesTaken).toEqual(['feed#0']);
     expect(race.riders[0]!.effort.matches).toBe(full);
   });
 
@@ -88,7 +89,7 @@ describe('the hand-up', () => {
     };
     expect(isHeld(race.riders[0]!.penalty)).toBe(true);
     race = stepRace(race, { steer: 0, action: false }, track);
-    expect(race.riders[0]!.bottleTaken).toBe(true);
+    expect(race.riders[0]!.bottlesTaken).toEqual(['feed#0']);
   });
 
   it('says whether the bottle brought a boost: not at the carry limit', () => {
@@ -104,8 +105,13 @@ describe('the hand-up', () => {
         (e) => e.type === 'grab' && e.rider === 0,
       );
     };
-    expect(grabAt(3)).toEqual({ type: 'grab', rider: 0, boost: true });
-    expect(grabAt(TUNING.effort.maxMatches)).toEqual({ type: 'grab', rider: 0, boost: false });
+    expect(grabAt(3)).toEqual({ type: 'grab', rider: 0, boost: true, occurrence: 'feed#0' });
+    expect(grabAt(TUNING.effort.maxMatches)).toEqual({
+      type: 'grab',
+      rider: 0,
+      boost: false,
+      occurrence: 'feed#0',
+    });
   });
 
   it('is once only', () => {
@@ -118,7 +124,7 @@ describe('the hand-up', () => {
     race = {
       ...race,
       riders: race.riders.map((r, i) =>
-        i === 0 ? { ...r, s: HAND_UP - 1, d: 2.8, bottleTaken: true } : r,
+        i === 0 ? { ...r, s: HAND_UP - 1, d: 2.8, bottlesTaken: ['feed#0'] } : r,
       ),
     };
     race = stepRace(race, { steer: 0, action: true }, track);
@@ -128,7 +134,8 @@ describe('the hand-up', () => {
 
   it('every bottle-taking rider in a default race gets one, and the others do not', () => {
     const { race } = ride(2.8, past + 20);
-    for (const r of race.riders.slice(1)) expect(r.bottleTaken).toBe(r.profile.takesBottle);
+    for (const r of race.riders.slice(1))
+      expect(r.bottlesTaken.length > 0).toBe(r.profile.takesBottle);
     expect(race.riders.slice(1).some((r) => r.profile.takesBottle)).toBe(true);
     expect(race.riders.slice(1).some((r) => !r.profile.takesBottle)).toBe(true);
   });
@@ -142,7 +149,7 @@ describe('the hand-up', () => {
           i === 0 ? { ...r, s: HAND_UP + halfLength - 0.5, d, v: 0.1 } : r,
         ),
       };
-      return stepRace(race, { steer: 0, action: false }, track).riders[0]!.bottleTaken;
+      return stepRace(race, { steer: 0, action: false }, track).riders[0]!.bottlesTaken.length > 0;
     };
     expect(near(TUNING.feed.minLateral + 0.2)).toBe(true);
     expect(near(TUNING.feed.minLateral - 0.3)).toBe(false);
@@ -170,7 +177,7 @@ describe('announcing the feed zone', () => {
 
   it('says you missed it, once, as you leave the back of the window without a bottle', () => {
     const { race, events } = ride(0.8, past);
-    expect(race.riders[0]!.bottleTaken).toBe(false);
+    expect(race.riders[0]!.bottlesTaken).toEqual([]);
     expect(count(events, 'missedBottle')).toBe(1);
   });
 

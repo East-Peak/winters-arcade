@@ -5,7 +5,7 @@ import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer } from './drop';
 import { createLeadTracker } from './leadChanges';
 import type { Race, Rider } from '../game/types';
 import { TUNING } from '../sim';
-import { loadSliceTrack, type Track } from '../track';
+import { loadSliceTrack, occurrences, type Track } from '../track';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { makeBot, type PersonaId } from './personas';
@@ -116,11 +116,11 @@ export function sliceTrack(): Track {
   return cachedTrack;
 }
 
-function dropDistance(at: DropPlace, track: Track): number {
+/** Where a drop place is on this course: the (first) KOM, the kite, or a plain distance. */
+export function dropDistance(at: DropPlace, track: Track): number {
   if (typeof at === 'number') return at;
-  return at === 'summit'
-    ? track.landmarks.summit
-    : track.landmarks.finish - GAME.lastKilometre.before;
+  const piece = at === 'summit' ? 'kom' : 'kite';
+  return (occurrences(track.course, piece)[0] as { at: number }).at;
 }
 
 /** One race: a persona (and optionally a drop, an incident, an ablation) against a seeded field. */
@@ -158,7 +158,8 @@ function ride(options: PlayOptions): RaceRecord {
   let legsSummit = 0;
   let placeSummit = 0;
   let placeKite = 0;
-  const kiteS = track.landmarks.finish - GAME.lastKilometre.before;
+  const kiteS = dropDistance('kite', track);
+  const summitS = dropDistance('summit', track);
   const rank = (r: Race): number => {
     const p = r.riders[0] as Rider;
     return 1 + r.riders.filter((o) => o.s > p.s).length;
@@ -217,7 +218,7 @@ function ride(options: PlayOptions): RaceRecord {
     if (me.pushing) pushSteps++;
     if (me.effort.attackTimeLeft > 0) boostSteps++;
     const wasS = (history[history.length - 2] ?? race).riders[0]?.s ?? 0;
-    if (placeSummit === 0 && me.s >= track.landmarks.summit && wasS < track.landmarks.summit) {
+    if (placeSummit === 0 && me.s >= summitS && wasS < summitS) {
       placeSummit = rank(race);
       legsSummit = me.effort.legs;
     }
@@ -302,7 +303,7 @@ function ride(options: PlayOptions): RaceRecord {
     placeSummit,
     placeKite,
     leadChangeS: [...lead.where],
-    bottle: final.bottleTaken,
+    bottle: final.bottlesTaken.length > 0,
     komBy,
   };
   if (drop) {

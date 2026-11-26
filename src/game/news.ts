@@ -1,3 +1,4 @@
+import { occurrences, type CourseDefinition } from '../track';
 import type { Race, RaceEvent } from './types';
 
 /**
@@ -24,10 +25,11 @@ export function isNewsFromRider(race: Race, rider: number): boolean {
 }
 
 /** A KOM event for someone else, worth a pop-up for a player this close to the summit. */
-export function isNewsKom(race: Race, event: RaceEvent, summit: number): boolean {
+export function isNewsKom(race: Race, event: RaceEvent, course: CourseDefinition): boolean {
   const player = race.riders[0];
   if (event.type !== 'kom' || event.rider === 0 || !player) return false;
-  return Math.abs(summit - player.s) <= KOM_NEWS_RANGE;
+  const top = occurrences(course, 'kom').find((o) => o.occurrence === event.occurrence);
+  return top !== undefined && Math.abs(top.at - player.s) <= KOM_NEWS_RANGE;
 }
 
 /** The sweep where the yellow line tempts: metres past the summit. */
@@ -46,9 +48,9 @@ export interface SweepJudge {
 }
 
 /** "Clean line" praises a section: it must have been ridden, all of it, to be praised. */
-export function createSweepJudge(summit: number): SweepJudge {
-  const from = summit + SWEEP.from;
-  const to = summit + SWEEP.to;
+export function createSweepJudge(komAt: number): SweepJudge {
+  const from = komAt + SWEEP.from;
+  const to = komAt + SWEEP.to;
   let clean = true;
   let previous: number | null = null;
   let judged = false;

@@ -1,3 +1,4 @@
+import { pieces } from '../track';
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { catchWindow } from '../sim';
@@ -6,11 +7,11 @@ import { PALETTE } from './palette';
 import { buildRoad } from './roadMesh';
 
 const track = loadSliceTrack();
-const window = catchWindow(track.landmarks.feedHandUp);
+const window = catchWindow(pieces(track.course, 'feed')[0]!.handUp);
 
 /** Where on the road (s, signed lateral) each vertex of the catch-window tint sits. */
 function tintedVertices(): { s: number; lateral: number }[] {
-  const paint = buildRoad(track, window).children[1] as unknown as {
+  const paint = buildRoad(track, [window]).children[1] as unknown as {
     geometry: {
       getAttribute(n: string): {
         count: number;

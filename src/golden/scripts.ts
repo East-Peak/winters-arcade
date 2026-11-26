@@ -1,6 +1,6 @@
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Control, Race, Rider } from '../game/types';
-import { sampleAt, type Track } from '../track';
+import { occurrences, sampleAt, type Track } from '../track';
 import type { ScriptId } from './fixtures';
 
 /** A scripted player: a pure function of the race and the road, with nothing remembered. */
@@ -15,7 +15,7 @@ export const SCRIPTS: Readonly<Record<ScriptId, Script>> = {
   'line-hog': (race, track) => {
     const me = race.riders[0] as Rider;
     const { curvature } = sampleAt(track, me.s);
-    const target = me.s < track.landmarks.feedEnd ? 1.8 : OVER_THE_LINE;
+    const target = me.s < (occurrences(track.course, 'feed')[0]?.end ?? 0) ? 1.8 : OVER_THE_LINE;
     return {
       steer: clamp((target - me.d) * 3 + holdLaneSteer(me.v, curvature), -1, 1),
       action: false,

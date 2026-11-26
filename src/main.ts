@@ -11,8 +11,8 @@ import { raceSituation } from './game/situation';
 import type { Control, Race, RaceEvent } from './game/types';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
-import { canPush, catchWindow, isHeld, TUNING } from './sim';
-import { loadSliceTrack, sampleAt, sectorAt } from './track';
+import { canPush, isHeld, TUNING } from './sim';
+import { finishLine, loadSliceTrack, occurrences, raceDistance, sampleAt, sectorAt } from './track';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
@@ -60,6 +60,9 @@ const params = new URLSearchParams(location.search);
  */
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
 const track = loadSliceTrack();
+/** The sweep judge and the climb card follow the first KOM and the end of the first feed zone. */
+const firstKomAt = occurrences(track.course, 'kom')[0]?.at ?? 0;
+const firstFeedEnd = occurrences(track.course, 'feed')[0]?.end ?? 0;
 const stage = must<HTMLElement>('#stage');
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
@@ -67,8 +70,9 @@ stage.classList.toggle('touch', touchDevice);
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 const audio: AudioPort = DEV_AIDS && params.has('silent') ? SILENT : createAudioEngine();
 const hud = createHud();
-const firstSector = track.sectors[0];
-const lastSector = track.sectors[track.sectors.length - 1];
+const { sectors } = track.course;
+const firstSector = sectors[0];
+const lastSector = sectors[sectors.length - 1];
 /** Reading the race: where everyone is on the climb, who is suffering, where the ref is. */
 const readouts = createReadouts({
   track,
@@ -111,7 +115,7 @@ let climbCardShown = false;
 /** The player is easing off right now (for the HUD). */
 let easing = false;
 let podium: Podium | null = null;
-let sweep = createSweepJudge(track.landmarks.summit);
+let sweep = createSweepJudge(firstKomAt);
 let lineWarnedAt = -Infinity;
 let wasOverLine = false;
 /** Each kind of contact says its piece once, until the player has been clear a while. */
@@ -133,7 +137,7 @@ function startRace(): void {
   // The start gesture is consumed: a Space start must not also fire the first boost.
   input.flush();
   mode = 'racing';
-  sweep = createSweepJudge(track.landmarks.summit);
+  sweep = createSweepJudge(firstKomAt);
   wasOverLine = false;
   baleContact.reset();
   offRoadContact.reset();
@@ -272,9 +276,7 @@ function react(event: RaceEvent): void {
       const name = race.riders[event.rider]?.profile.name ?? '';
       // Race news, but only from the summit's neighbourhood: further back it is noise.
       if (event.rider !== 0) {
-        return isNewsKom(race, event, track.landmarks.summit)
-          ? hud.popup(`KOM: ${name}`, 'cool')
-          : undefined;
+        return isNewsKom(race, event, track.course) ? hud.popup(`KOM: ${name}`, 'cool') : undefined;
       }
       hud.popup(komPopup(event.boost), 'good');
       return audio.event('kom');
@@ -376,7 +378,7 @@ function paintHud(): void {
   // While the ref has you, the one button argues — on the phone's button too.
   touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
   readouts.update({ readout: raceReadout(race, track), situation: raceSituation(race, track) });
-  if (!climbCardShown && mode === 'racing' && player.s >= track.landmarks.feedEnd) {
+  if (!climbCardShown && mode === 'racing' && player.s >= firstFeedEnd) {
     climbCardShown = true;
     readouts.showClimbCard();
   }
@@ -405,6 +407,30 @@ function loadFonts(): Promise<void> {
  * assert that input really moves the rider and that a restart really starts a new race.
  */
 const probing = DEV_AIDS && params.has('probe');
+/** The course as the checks need it: set pieces at race distance, so no check carries a number of its own. */
+const probeCourse = {
+  laps: track.course.laps,
+  lapLength: track.length,
+  raceDistance: raceDistance(track.course),
+  feeds: occurrences(track.course, 'feed').map((f) => ({
+    id: f.occurrence,
+    start: f.start,
+    handUp: f.handUp,
+    end: f.end,
+  })),
+  koms: occurrences(track.course, 'kom').map((k) => ({ id: k.occurrence, at: k.at })),
+  kites: occurrences(track.course, 'kite').map((k) => ({ id: k.occurrence, at: k.at })),
+  finish: { id: finishLine(track.course).occurrence, at: finishLine(track.course).at },
+};
+/**
+ * Has this rider been handed the bottle of the feed zone they are at (or last passed)? With a
+ * zone to come and none behind, the first one's.
+ */
+function bottleNow(r: Race['riders'][number]): boolean {
+  const feeds = occurrences(track.course, 'feed');
+  const at = feeds.filter((f) => f.start <= r.s).pop() ?? feeds[0];
+  return at !== undefined && r.bottlesTaken.includes(at.occurrence);
+}
 function publishProbe(): void {
   const player = race.riders[0];
   (window as unknown as { __winters?: object }).__winters = {
@@ -416,6 +442,7 @@ function publishProbe(): void {
     // The whole field, for play-test drivers that ride like a person would.
     phase: race.phase,
     action: race.action,
+    course: probeCourse,
     moto: { s: race.moto.s, d: race.moto.d, watching: race.moto.watching },
     pickups: race.pickups.map((p) => ({ s: p.s, d: p.d, taken: p.taken })),
     riders: race.riders.map((r) => ({
@@ -433,7 +460,8 @@ function publishProbe(): void {
       draft: r.draft,
       offRoad: r.offRoad,
       held: r.holdCap !== null,
-      bottleTaken: r.bottleTaken,
+      bottleTaken: bottleNow(r),
+      bottlesTaken: r.bottlesTaken,
       finishTime: r.finishTime,
     })),
   };
@@ -456,10 +484,7 @@ async function boot(): Promise<void> {
   ]);
   const scene = new GameScene(must<HTMLCanvasElement>('#view'), track, {
     riderCount: race.riders.length,
-    pickups: GAME.pickups.at,
     bales: GAME.bales,
-    catchWindow: catchWindow(track.landmarks.feedHandUp),
-    kiteBefore: GAME.lastKilometre.before,
     font: BANNER_FONT,
   });
   window.addEventListener('resize', () => scene.resize());

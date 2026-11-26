@@ -1,3 +1,4 @@
+import { SLICE_MARKS } from '../track/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { createRace } from '../game/race';
 import type { Race, Rider } from '../game/types';
@@ -23,7 +24,7 @@ const steerOf = (bot: ReturnType<typeof humanBot>, race: Race): number =>
 
 describe('the no-draft rider still overtakes', () => {
   const skill = SKILLS.competent;
-  const sprint = track.landmarks.finish - 200;
+  const sprint = SLICE_MARKS.finish - 200;
 
   it('pulls out and holds the pass lane past a slower wheel, as the drafting rider does', () => {
     // Sprint distance: this rider wants to go, so they pull out, and stay out while alongside.
