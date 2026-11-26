@@ -83,18 +83,47 @@ export interface PauseHandlers {
     /** Is the sound off? */
     off(): boolean;
     toggle(): void;
+    /** Told whenever the sound changes, by any route (this menu, the M key, the corner button). */
+    subscribe(onChange: () => void): () => void;
   };
+}
+
+/**
+ * Listens on the window or document for as long as `screen` is on the page, and lets go the
+ * first time it finds it gone (screens are made before they are attached).
+ */
+function listenWhileShown(
+  screen: HTMLElement,
+  listeners: readonly [EventTarget, string, (event: Event) => void][],
+): void {
+  let wasShown = false;
+  const stop = (): void => {
+    for (const [target, type, fn] of listeners) target.removeEventListener(type, fn);
+  };
+  for (const [target, type, fn] of listeners) {
+    target.addEventListener(type, (event: Event) => {
+      if (!screen.isConnected) {
+        if (wasShown) stop();
+        return;
+      }
+      wasShown = true;
+      fn(event);
+    });
+  }
 }
 
 /**
  * The pause menu: Resume, Restart, Sound, Quit to title. Arrows move the cursor (the bike
  * must not steer from under it), Enter or Space presses the one it is on, and a tap works as
  * on every other screen. Like them it ignores a key still down from the race or a sprinter
- * mashing Space: the menu can appear in the middle of either.
+ * mashing Space: the menu can appear in the middle of either. The gate is re-armed when the
+ * window gets its focus back, so the click or key press that returns to the page (an iframe
+ * game, an auto-pause) is not also a choice from the menu.
  */
 export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   // The arrows move the cursor here, so Enter right after one is not a mash; Space still is.
-  const gate = createPressGate({ mashKey: /^(Space| )$/ });
+  const arm = () => createPressGate({ mashKey: /^(Space| )$/ });
+  let gate = arm();
   const gated = (action: () => void) => (): void => {
     if (gate.open()) action();
   };
@@ -106,24 +135,55 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
     sound.textContent = handlers.sound.label();
     sound.setAttribute('aria-pressed', String(handlers.sound.off()));
   };
-  sound.addEventListener(
-    'click',
-    gated(() => {
-      handlers.sound.toggle();
-      paintSound();
-    }),
-  );
+  sound.addEventListener('click', gated(handlers.sound.toggle));
   paintSound();
   const buttons = [resume, restart, sound, quit];
   const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
-  screen.addEventListener('keydown', (event) => {
-    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0) return;
-    event.preventDefault();
+  const unsubscribe = handlers.sound.subscribe(() => {
+    if (screen.isConnected) paintSound();
+    else unsubscribe();
+  });
+
+  const moveCursor = (step: number): void => {
     const at = buttons.findIndex((b) => b === document.activeElement);
     const last = buttons.length - 1;
     const next = at < 0 ? (step > 0 ? 0 : last) : (at + step + buttons.length) % buttons.length;
     buttons[next]?.focus();
+  };
+  // At the window, not the menu: a click on the backdrop moves focus off the items.
+  listenWhileShown(screen, [
+    [
+      window,
+      'keydown',
+      (event) => {
+        const key = (event as KeyboardEvent).key;
+        const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+        if (step === 0) return;
+        event.preventDefault();
+        moveCursor(step);
+      },
+    ],
+    [window, 'focus', () => (gate = arm())],
+    [
+      document,
+      'visibilitychange',
+      () => {
+        if (document.visibilityState === 'visible') gate = arm();
+      },
+    ],
+  ]);
+  // A click on the backdrop must not strand the keyboard: focus goes back to the last item.
+  let cursor: HTMLElement = resume;
+  screen.addEventListener('focusin', (event) => {
+    if (event.target instanceof HTMLElement && buttons.includes(event.target as HTMLButtonElement))
+      cursor = event.target;
+  });
+  screen.addEventListener('focusout', (event) => {
+    if (event.relatedTarget instanceof Node && screen.contains(event.relatedTarget)) return;
+    queueMicrotask(() => {
+      if (screen.isConnected && !screen.contains(document.activeElement))
+        cursor.focus({ preventScroll: true });
+    });
   });
   queueMicrotask(() => resume.focus({ preventScroll: true }));
   return screen;

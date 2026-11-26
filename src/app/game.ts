@@ -60,6 +60,8 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio'> {
   /** A one-shot timer; returns its cancel. */
   after(fn: () => void, ms: number): () => void;
   toggleSound(): void;
+  /** Told whenever the sound changes, by any route. */
+  onSoundChange(listener: () => void): () => void;
 }
 
 export interface Game {
@@ -112,6 +114,7 @@ export function createGame(deps: GameDeps): Game {
       label: () => (audio.muted ? COPY.soundOff : COPY.soundOn),
       off: () => audio.muted,
       toggle: deps.toggleSound,
+      subscribe: deps.onSoundChange,
     },
   };
   const effects: EffectPorts = { ...deps };

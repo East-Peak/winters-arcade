@@ -123,6 +123,7 @@ const game = createGame({
     return () => clearTimeout(handle);
   },
   toggleSound: mute.toggle,
+  onSoundChange: mute.onChange,
 });
 pauseGame = () => game.pause();
 

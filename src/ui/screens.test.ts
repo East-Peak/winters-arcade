@@ -265,6 +265,7 @@ describe('results screen keys', () => {
 describe('pause menu', () => {
   const menu = () => {
     let muted = false;
+    const changed: (() => void)[] = [];
     const h = {
       onResume: vi.fn(),
       onRestart: vi.fn(),
@@ -272,13 +273,25 @@ describe('pause menu', () => {
       sound: {
         label: () => (muted ? 'Sound off' : 'Sound on'),
         off: () => muted,
-        toggle: vi.fn(() => void (muted = !muted)),
+        toggle: vi.fn(() => {
+          muted = !muted;
+          changed.forEach((cb) => cb());
+        }),
+        subscribe: (cb: () => void) => {
+          changed.push(cb);
+          return () => void changed.splice(changed.indexOf(cb), 1);
+        },
       },
+    };
+    /** Sound changed by some other route (the M key, the corner button). */
+    const soundChangedElsewhere = (): void => {
+      muted = !muted;
+      changed.forEach((cb) => cb());
     };
     const screen = pauseScreen(h);
     document.body.append(screen);
     const buttons = [...screen.querySelectorAll('button')];
-    return { h, screen, buttons };
+    return { h, screen, buttons, soundChangedElsewhere };
   };
   afterEach(() => document.body.replaceChildren());
 
@@ -371,5 +384,92 @@ describe('pause menu', () => {
     expect(document.activeElement).toBe(sound);
     sound.click();
     expect(sound.textContent).toBe('Sound on');
+  });
+
+  it('repaints the Sound item when the sound is changed some other way (M, the corner button)', () => {
+    const { buttons, soundChangedElsewhere } = menu();
+    soundChangedElsewhere();
+    expect(buttons[2]?.textContent).toBe('Sound off');
+    expect(buttons[2]?.getAttribute('aria-pressed')).toBe('true');
+    soundChangedElsewhere();
+    expect(buttons[2]?.textContent).toBe('Sound on');
+  });
+
+  it('stops listening for sound changes once it is off the page', () => {
+    const { buttons, screen, soundChangedElsewhere } = menu();
+    screen.remove();
+    soundChangedElsewhere();
+    expect(buttons[2]?.textContent).toBe('Sound on');
+  });
+
+  it('keeps the arrows once focus has left the menu (a click on the backdrop)', () => {
+    const { buttons } = menu();
+    buttons[0]?.focus();
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+    );
+    expect(document.activeElement).toBe(buttons[0]);
+  });
+
+  it('takes the focus back when it is moved off the items by a click on the backdrop', async () => {
+    const { buttons, screen } = menu();
+    await Promise.resolve(); // the cursor lands on Resume first
+    buttons[1]?.focus();
+    buttons[1]?.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    (document.activeElement as HTMLElement).blur();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(buttons[1]);
+    screen.remove();
+  });
+
+  it('swallows the click that brings the window back: the gate is re-armed on focus', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS * 2); // settled, as a menu that has been up a while
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+    buttons[1]?.click(); // the returning click lands on Restart
+    expect(h.onRestart).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    buttons[1]?.click();
+    expect(h.onRestart).toHaveBeenCalledOnce();
+  });
+
+  it('re-arms on the page becoming visible again too', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS * 2);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    buttons[0]?.click();
+    expect(h.onResume).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it('does not re-arm for a hidden page', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS * 2);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    buttons[0]?.click();
+    expect(h.onResume).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
+
+  it('takes Enter right after an arrow (navigating is not mashing) but not right after Space', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS * 2);
+    tap('ArrowDown');
+    vi.advanceTimersByTime(100);
+    press('keydown', 'Enter');
+    buttons[1]?.click();
+    expect(h.onRestart).toHaveBeenCalledOnce();
+    press('keyup', 'Enter');
+    vi.advanceTimersByTime(1000);
+    tap(' ');
+    vi.advanceTimersByTime(100);
+    press('keydown', 'Enter');
+    buttons[3]?.click();
+    expect(h.onQuit).not.toHaveBeenCalled();
   });
 });

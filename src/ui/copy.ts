@@ -82,6 +82,8 @@ export const COPY = {
   soundOn: 'Sound on',
   soundOff: 'Sound off',
   /** The pause menu: these four are all of it. */
+  /** Not on screen: the name a screen reader gives the two-bar pause button. */
+  pause: 'Pause',
   resume: 'Resume',
   restart: 'Restart',
   quit: 'Quit to title',

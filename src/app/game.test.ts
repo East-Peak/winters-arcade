@@ -96,6 +96,7 @@ function rig(opts: { canArgue?: boolean } = {}) {
       return () => void (t.live = false);
     },
     toggleSound: () => audio.setMuted(!audio.muted),
+    onSoundChange: () => () => undefined,
   };
   const game = createGame(deps);
   const fire = (ms: number): void => {

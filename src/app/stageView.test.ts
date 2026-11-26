@@ -31,7 +31,12 @@ function rig(touchDevice: boolean) {
     onResume: vi.fn(),
     onRestart: vi.fn(),
     onQuit: vi.fn(),
-    sound: { label: () => 'Sound on', off: () => false, toggle: vi.fn() },
+    sound: {
+      label: () => 'Sound on',
+      off: () => false,
+      toggle: vi.fn(),
+      subscribe: () => () => undefined,
+    },
   };
   return { view, screens, calls, handlers, pause };
 }

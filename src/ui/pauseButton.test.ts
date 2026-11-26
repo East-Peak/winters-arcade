@@ -3,12 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { createPauseButton } from './pauseButton';
 
 describe('on-screen pause button', () => {
-  it('is a plain button with a pause glyph and no words', () => {
+  it('is a plain button with a pause glyph, no words on screen, and a name for screen readers', () => {
     const { root } = createPauseButton(() => undefined);
     expect(root.tagName).toBe('BUTTON');
     expect(root.type).toBe('button');
     expect(root.textContent).toBe('');
     expect(root.querySelectorAll('i')).toHaveLength(2);
+    expect(root.getAttribute('aria-label')).toBe('Pause');
   });
 
   it('pauses on a tap, and is out of the way (and untappable) until shown', () => {

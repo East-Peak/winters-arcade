@@ -6,6 +6,8 @@ export interface MuteButton {
   readonly root: HTMLButtonElement;
   /** What a click, or the pause menu's Sound, does. */
   toggle(): void;
+  /** Told whenever the sound is toggled, by any route; returns the unsubscribe. */
+  onChange(listener: () => void): () => void;
 }
 
 /** The sound toggle in the corner of the stage (the M key clicks it). */
@@ -16,9 +18,11 @@ export function createMuteButton(audio: Pick<AudioPort, 'muted' | 'setMuted'>): 
     root.textContent = audio.muted ? COPY.soundOff : COPY.soundOn;
     root.setAttribute('aria-pressed', String(audio.muted));
   };
+  const listeners = new Set<() => void>();
   const toggle = (): void => {
     audio.setMuted(!audio.muted);
     paint();
+    for (const listener of [...listeners]) listener();
   };
   root.addEventListener('click', () => {
     toggle();
@@ -26,5 +30,12 @@ export function createMuteButton(audio: Pick<AudioPort, 'muted' | 'setMuted'>): 
     root.blur();
   });
   paint();
-  return { root, toggle };
+  return {
+    root,
+    toggle,
+    onChange(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
 }
