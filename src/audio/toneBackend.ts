@@ -7,7 +7,7 @@
 import type * as ToneModule from 'tone';
 import type { Backend } from './engine';
 import type { OneShot, OneShotNote, VoiceName } from './oneshots';
-import { claimVoice } from './voicePool';
+import { claimVoice, startTracker } from './voicePool';
 import { LOOP_STEPS, noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
 
 type Tone = typeof ToneModule;
@@ -165,6 +165,9 @@ class ToneBackend implements Backend {
 
   private readonly pools = new Map<VoiceName, { voices: Voice[]; starts: number[] }>();
 
+  /** When each music voice was last booked: a loop restart must not ask for an earlier start. */
+  private readonly musicStarts = startTracker();
+
   private part: ToneModule.Part<ScoreEvent> | null = null;
   private readonly barQueue: (() => void)[] = [];
   private layers: Layers = { hats: true, arpDouble: false };
@@ -298,8 +301,11 @@ class ToneBackend implements Backend {
     }
   }
 
-  private play(e: ScoreEvent, time: number): void {
+  private play(e: ScoreEvent, wanted: number): void {
     if (this.musicMuted) return;
+    // Tone throws if a source starts at or before its last start; the Part's lookahead can
+    // book the old loop's last note after the new loop's first (restart, resume, tempo change).
+    const time = this.musicStarts.next(e.part, wanted);
     const dur = `${e.duration * this.sixteenth}i`;
     const freq = () => midiToFreq(noteToMidi(e.note) + this.semitones);
     switch (e.part) {

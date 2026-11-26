@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimVoice, START_GAP } from './voicePool';
+import { claimVoice, startTracker, START_GAP } from './voicePool';
 
 describe('claiming a voice from a pool', () => {
   it('takes the voice that has been idle longest, at the time asked', () => {
@@ -27,5 +27,26 @@ describe('claiming a voice from a pool', () => {
 
   it('copes with a pool that has never been used', () => {
     expect(claimVoice([-Infinity, -Infinity], 0.5)).toEqual({ index: 0, at: 0.5 });
+  });
+});
+
+describe("a start tracker for single synths (the music Part's voices)", () => {
+  it('passes a later time through untouched', () => {
+    const t = startTracker();
+    expect(t.next('bass', 1)).toBe(1);
+    expect(t.next('bass', 2)).toBe(2);
+  });
+
+  it('pushes a time at or before the last start to just after it (a restarted loop meets a booked note)', () => {
+    const t = startTracker();
+    t.next('bass', 2);
+    expect(t.next('bass', 1.95)).toBeCloseTo(2 + START_GAP, 9);
+    expect(t.next('bass', 2.0005)).toBeCloseTo(2 + 2 * START_GAP, 9);
+  });
+
+  it("keeps each voice's history to itself", () => {
+    const t = startTracker();
+    t.next('kick', 5);
+    expect(t.next('hat', 1)).toBe(1);
   });
 });

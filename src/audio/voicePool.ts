@@ -25,3 +25,20 @@ export function claimVoice(
   const last = lastStarts[index] as number;
   return { index, at: at > last ? at : last + START_GAP };
 }
+
+/**
+ * The same rule for single synths driven by the music Part. A restarted loop, a transport
+ * pause/resume or a tempo change can hand a synth a time at or before a note already booked
+ * on it; `next` says when it may really start, and remembers it.
+ */
+export function startTracker() {
+  const last = new Map<string, number>();
+  return {
+    next(voice: string, at: number): number {
+      const prev = last.get(voice) ?? -Infinity;
+      const start = at > prev ? at : prev + START_GAP;
+      last.set(voice, start);
+      return start;
+    },
+  };
+}
