@@ -23,6 +23,7 @@ import { bottlePopup, komPopup, POPUPS } from '../ui/copy';
 import { createEmptyBoostNag } from '../ui/emptyBoost';
 import type { PopupTone } from '../ui/hud';
 import type { TallyEvent } from '../ui/tally';
+import type { PopupKey } from './calloutPolicy';
 
 export type Effect =
   | { readonly kind: 'sound'; readonly name: SoundName }
@@ -34,8 +35,8 @@ export type Effect =
   | { readonly kind: 'clearPopups' };
 
 export interface Popup {
-  /** Stable, the event or check that made it (`grab`, `yellowLine`): what a director keys on. */
-  readonly key: string;
+  /** Stable, the event or check that made it (`grab`, `yellowLine`): the row of the director's policy. */
+  readonly key: PopupKey;
   /** From the race's own events, or from the coaching checks that sit outside them. */
   readonly source: 'race' | 'coach';
   /** Who it is about, by rider index (0 is the player); left out when it is about nobody in particular. */
@@ -55,7 +56,7 @@ export interface Reaction {
 const NOTHING: Reaction = { effects: [], popups: [] };
 const sound = (name: SoundName): Effect => ({ kind: 'sound', name });
 const say = (
-  key: string,
+  key: PopupKey,
   source: Popup['source'],
   rider: number | undefined,
   text: string,

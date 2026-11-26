@@ -36,8 +36,8 @@ describe('applying a reaction', () => {
           { kind: 'clearPopups' },
         ],
         popups: [
-          { key: 'a', source: 'race', text: 'a' },
-          { key: 'b', source: 'coach', rider: 0, text: 'b', tone: 'warn' },
+          { key: 'grab', source: 'race', text: 'a' },
+          { key: 'yellowLine', source: 'coach', rider: 0, text: 'b', tone: 'warn' },
         ],
       },
       p,
@@ -69,7 +69,7 @@ describe('applying a reaction', () => {
       applyReaction(
         {
           effects: [{ kind: 'sound', name: 'grab' }],
-          popups: [{ key: 'x', source: 'race', text: 'x' }],
+          popups: [{ key: 'grab', source: 'race', text: 'x' }],
         },
         failing,
       ),
