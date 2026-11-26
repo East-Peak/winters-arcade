@@ -254,6 +254,12 @@ body {
 .touch .hud-stack:empty {
   display: none;
 }
+/* Sideways, the button is up by the clock: the pips go under it instead of above. */
+@media (orientation: landscape) {
+  .touch .hud-boosts {
+    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px - 36px);
+  }
+}
 .touch .hud-pips u {
   height: 9px;
 }
@@ -263,7 +269,7 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  top: 152px;
+  top: 162px;
   padding-inline: 16px 180px;
   display: grid;
   justify-items: center;
@@ -312,7 +318,7 @@ body {
 }
 
 .touch .popups {
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 148px);
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 160px);
   /* The minimap hangs down the left side here, the radar the right. */
   padding-inline: 84px 84px;
 }
@@ -321,7 +327,7 @@ body {
 }
 @media (orientation: landscape) {
   .touch .popups {
-    top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 52px);
+    top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 64px);
     padding-inline: 12px max(210px, calc(env(safe-area-inset-right, 0px) + 200px));
   }
 }
@@ -582,6 +588,21 @@ body {
   color: #a3123a;
 }
 
+/* Small phones: the how-to is five lines, so the title gives up its blurb and some air. */
+@media (max-height: 620px) {
+  .title-card .blurb {
+    display: none;
+  }
+  .title-card {
+    gap: 6px;
+  }
+  .howto {
+    font-size: 14px;
+    padding: 6px 10px;
+    gap: 3px;
+  }
+}
+
 /* Short screens (a phone on its side): tighten the menus so nothing needs scrolling. */
 @media (max-height: 480px) {
   .screen {
@@ -601,8 +622,17 @@ body {
     margin-left: 0.25em;
   }
   .howto {
-    padding: 6px 12px;
-    gap: 2px;
+    padding: 4px 10px;
+    gap: 1px;
+    font-size: 13px;
+    line-height: 1.1;
+  }
+  .stage-name {
+    display: none;
+  }
+  .logo {
+    font-size: clamp(26px, 8vmin, 44px);
+    margin-top: 6px;
   }
   .board {
     font-size: 14px;

@@ -44,7 +44,7 @@ export const GAME = {
    */
   start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
   /** Pushing on: this much extra power while held, for as long as the Legs last. */
-  push: { bonus: 0.22 },
+  push: { bonus: 0.35 },
   /**
    * Boosts lying on the road (espresso shots): ride within `reach` to pick one up. Boosts
    * never recharge by themselves; these and the KOM are how you get them back.
