@@ -771,3 +771,65 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
     expect(race.riders[0]!.effort.matches).toBe(TUNING.effort.maxMatches);
   });
 });
+
+describe('running wide', () => {
+  const RIGHT: Control = { steer: 1, action: false };
+  const ROAD_EDGE = track.roadWidth / 2;
+
+  it('has no wall: steer off the tarmac and you are on the shoulder', () => {
+    let race = staged([{ s: 600, d: 2.8, v: 16 }]);
+    for (let i = 0; i < 60; i++) race = stepRace(race, RIGHT, track);
+    expect(race.riders[0]!.d).toBeGreaterThan(ROAD_EDGE + 0.3);
+    expect(race.riders[0]!.d).toBeLessThanOrEqual(GAME.steering.shoulder + 1e-9);
+    expect(race.riders[0]!.offRoad).toBe(true);
+  });
+
+  it('costs speed on the dirt, and you get it back on the road', () => {
+    let wide = staged([{ s: 600, d: 2.8, v: 16 }]);
+    let tidy = wide;
+    for (let i = 0; i < 120; i++) {
+      wide = stepRace(wide, RIGHT, track);
+      tidy = stepRace(tidy, holdLane(2.8)(tidy), track);
+    }
+    expect(wide.riders[0]!.v).toBeLessThan(tidy.riders[0]!.v - 2);
+    expect(wide.riders[0]!.v).toBeGreaterThanOrEqual(GAME.steering.shoulderMinSpeed - 1e-9);
+    for (let i = 0; i < 240; i++) wide = stepRace(wide, holdLane(2.5)(wide), track);
+    expect(wide.riders[0]!.offRoad).toBe(false);
+    // Back on the tarmac the speed builds again (this is a climb, so not all at once).
+    expect(wide.riders[0]!.v).toBeGreaterThan(GAME.steering.shoulderMinSpeed + 1);
+  });
+
+  it('gives no draft off the road', () => {
+    let race = staged([
+      { s: 600, d: 4.2, v: 16 },
+      { s: 604, d: 4.2, v: 16 },
+    ]);
+    race = stepRace(race, RIGHT, track);
+    expect(race.riders[0]!.offRoad).toBe(true);
+    expect(race.riders[0]!.draft).toBe(0);
+  });
+
+  it('a corner carries a rider who does not steer outward, but never off the road on the climb', () => {
+    let race = createRace();
+    let widest = 0;
+    let leftmost = Infinity;
+    while (race.phase === 'racing' && race.riders[0]!.s < SUMMIT) {
+      race = stepRace(race, IDLE, track);
+      widest = Math.max(widest, race.riders[0]!.d);
+      leftmost = Math.min(leftmost, race.riders[0]!.d);
+    }
+    // It moves you about — more than a hands-off rider used to — without throwing you off the climb.
+    expect(widest - leftmost).toBeGreaterThan(0.5);
+    expect(widest).toBeLessThan(ROAD_EDGE + 0.5);
+  });
+
+  it('keeps the AI bunch on the tarmac all race', () => {
+    let race = createRace();
+    let off = 0;
+    while (race.phase === 'racing' && race.time < 120) {
+      race = stepRace(race, holdLane(1.8)(race), track);
+      off += race.riders.slice(1).filter((r) => r.offRoad).length;
+    }
+    expect(off).toBe(0);
+  });
+});

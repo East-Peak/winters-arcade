@@ -20,16 +20,26 @@ export const GAME = {
   steering: {
     /** Lateral speed at full steer, m/s. */
     speed: 5.4,
-    /** Riders stay this far inside the road edge (road half-width is 3.5 m). */
-    limit: 3.15,
+    /** Half the width of the tarmac, m. Beyond it is the dirt shoulder. */
+    roadEdge: 3.5,
     /**
-     * Corners push you outward: lateral drift per unit of centripetal acceleration.
-     * On the fast right-hander this carries you toward the yellow line — the centerline trap.
+     * How far out the shoulder can be ridden, m. There are no walls: run wide and you
+     * are on the dirt, which costs speed (`shoulderDrag`, m/s², down to
+     * `shoulderMinSpeed`) and the draft until you steer back.
      */
-    cornerDrift: 0.1,
+    shoulder: 4.6,
+    shoulderDrag: 6,
+    shoulderMinSpeed: 11,
+    /**
+     * Corners carry you outward: lateral drift per unit of centripetal acceleration.
+     * It is there on every bend — a nudge on the climb, a real shove on the descent —
+     * so holding a line takes a lean on the stick, and on the fast right-hander it
+     * carries you toward the yellow line: the centerline trap. Nothing pulls you back.
+     */
+    cornerDrift: 0.11,
     /** Drift fades in between these speeds, m/s. */
-    driftFromSpeed: 19,
-    driftFullSpeed: 27,
+    driftFromSpeed: 8,
+    driftFullSpeed: 24,
   },
   /** Riders can't pass through each other: closer than this, the one behind is held up. */
   /**

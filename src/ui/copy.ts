@@ -74,5 +74,6 @@ export const POPUPS = {
   kom: 'KOM! +1 boost',
   cleanLine: 'Clean line',
   yellowLine: 'Yellow line!',
+  offRoad: 'Off the road!',
   empty: 'Legs empty — ease off',
 } as const;

@@ -37,9 +37,16 @@ describe('cornerDrift', () => {
     expect(cornerDrift(32, right)).toBeLessThan(0);
     expect(cornerDrift(32, -right)).toBeGreaterThan(0);
   });
-  it('leaves a climbing rider alone and bites at descending speed', () => {
-    expect(cornerDrift(16, right)).toBeCloseTo(0, 12);
+  it('nudges a climbing rider and really carries a descending one', () => {
+    const climbBend = 1 / 73;
+    // On the climb: enough to need a lean on the stick, nowhere near enough to fight.
+    expect(Math.abs(cornerDrift(16, climbBend))).toBeGreaterThan(0.08);
+    expect(Math.abs(cornerDrift(16, climbBend))).toBeLessThan(0.4);
     expect(Math.abs(cornerDrift(32, right))).toBeGreaterThan(0.8);
+    expect(Math.abs(cornerDrift(32, right))).toBeGreaterThan(Math.abs(cornerDrift(16, right)) * 3);
+  });
+  it('does nothing at walking pace', () => {
+    expect(cornerDrift(6, 1 / 40)).toBeCloseTo(0, 12);
   });
   it('can always be held with less than full steering lock on this course', () => {
     const tightest = 1 / 70;

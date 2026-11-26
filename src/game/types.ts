@@ -29,6 +29,8 @@ export interface Rider {
   readonly attacksUsed: number;
   /** Seconds left of an AI rider's wind-up before their attack lands; 0 when not winding up. */
   readonly windUp: number;
+  /** Off the tarmac, on the dirt shoulder: slower, and no draft. */
+  readonly offRoad: boolean;
   /** Pushing on right now (for the HUD and the rider's body language). */
   readonly pushing: boolean;
   /** For drawing: crank angle and roll. */

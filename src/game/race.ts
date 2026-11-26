@@ -62,6 +62,7 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
     attacksUsed: 0,
     windUp: 0,
     pushing: false,
+    offRoad: false,
     pedal: profile.slot,
     lean: 0,
   };
@@ -92,7 +93,11 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   const r = race.riders[index] as Rider;
   const dt = GAME.dt;
   const { curvature, grade } = sampleAt(track, r.s);
-  const { reduction, leaderIndex } = strongestDraft(r, race.riders);
+  // No shelter on the dirt: the draft is a thing of the road.
+  const wake = strongestDraft(r, race.riders);
+  const onDirt = Math.abs(r.d) > GAME.steering.roadEdge;
+  const reduction = onDirt ? 0 : wake.reduction;
+  const leaderIndex = onDirt ? null : wake.leaderIndex;
   const held = isHeld(r.penalty);
 
   let effort = r.effort;
@@ -166,8 +171,11 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   if (held && r.holdCap !== null) v = Math.min(v, r.holdCap);
 
   const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
-  const { speed, limit } = GAME.steering;
-  const d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -limit, limit);
+  const { speed, shoulder, roadEdge, shoulderDrag, shoulderMinSpeed } = GAME.steering;
+  const d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -shoulder, shoulder);
+  // Run wide and you are on the dirt: it scrubs speed until you steer back.
+  const offRoad = Math.abs(d) > roadEdge;
+  if (offRoad && v > shoulderMinSpeed) v = Math.max(shoulderMinSpeed, v - shoulderDrag * dt);
 
   const { ds, cut } = stepProgress(r.cut, { speed: v, dt, curvature, d });
   const s = r.s + ds;
@@ -186,6 +194,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       attacksUsed,
       windUp,
       pushing,
+      offRoad,
       draft: reduction,
       leader: leaderIndex,
       draftTime: reduction > 0 ? r.draftTime + dt : 0,

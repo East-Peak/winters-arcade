@@ -112,6 +112,7 @@ let sweepClean = true;
 let sweepJudged = false;
 let lineWarnedAt = -Infinity;
 let wasOverLine = false;
+let wasOffRoad = false;
 
 const handlers: ScreenHandlers = {
   touch: touchDevice,
@@ -260,6 +261,8 @@ function coach(): void {
     hud.popup(POPUPS.yellowLine, 'warn');
   }
   wasOverLine = overLine;
+  if (player.offRoad && !wasOffRoad) hud.popup(POPUPS.offRoad, 'warn');
+  wasOffRoad = player.offRoad;
 
   const past = player.s - track.landmarks.summit;
   if (past > SWEEP.from && past < SWEEP.to && overLine) sweepClean = false;

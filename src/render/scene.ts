@@ -67,7 +67,9 @@ function skyDome(): Mesh {
 /** Places an actor on the road: position, yaw with the road, pitch with the grade. */
 function seat(object: Object3D, track: Track, s: number, d: number): void {
   const p = toWorld(track, s, d);
-  object.position.set(p.x, p.y, p.z);
+  // The shoulder falls away from the tarmac: riders on the dirt sit a little lower.
+  const drop = Math.max(0, Math.abs(d) - track.roadWidth / 2) * 0.18;
+  object.position.set(p.x, p.y - drop, p.z);
   object.rotation.order = 'YXZ';
   object.rotation.y = -p.heading;
   object.rotation.x = Math.atan(sampleAt(track, s).grade);
