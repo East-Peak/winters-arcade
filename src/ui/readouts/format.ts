@@ -1,5 +1,4 @@
 /** Text for the race-reading graphics. Pure, so every rounding rule is tested. */
-import type { EffortState } from '../../game/readout';
 
 const MINUS = '\u2212';
 const DASH = '\u2014';
@@ -25,20 +24,6 @@ export function formatDistance(toKom: number | null, toFinish: number): string {
   const ten = (m: number): string =>
     Number.isFinite(m) ? `${Math.round(Math.max(0, m) / 10) * 10} m` : DASH;
   return toKom !== null ? `KOM ${ten(toKom)}` : `FINISH ${ten(toFinish)}`;
-}
-
-/** Signed seconds, one decimal; a gap that rounds to nothing carries no sign. */
-export function formatRiderGap(seconds: number): string {
-  if (!Number.isFinite(seconds)) return DASH;
-  const tenths = round(seconds * 10);
-  if (tenths === 0) return '0.0';
-  const text = (Math.abs(tenths) / 10).toFixed(1);
-  return tenths > 0 ? `+${text}` : `${MINUS}${text}`;
-}
-
-/** A rider winding up shows the flame early: that is the attack tell. */
-export function effortKey(effort: EffortState, windUp: boolean): EffortState {
-  return windUp ? 'rivet' : effort;
 }
 
 /** Quantised keys: compare these first, and only format when one moves. */

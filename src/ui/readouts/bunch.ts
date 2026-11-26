@@ -1,9 +1,14 @@
-/** Bunch-radar maths: gaps in seconds → positions on a lane, dot layout inside groups, labels. */
+/**
+ * Bunch-radar maths. The radar is a vertical lane at the right edge, front of the race UP.
+ * Positions are percent down the lane (`y`); inside the layout everything is worked in `at`,
+ * percent up from the bottom, so "further ahead" is simply "larger".
+ */
 import type { NeighbourGap, RaceGroup, Situation } from '../../game/situation';
 import { formatSeconds } from './format';
 
-/** The player sits here, in percent from the left of the lane: more room ahead than behind. */
-export const YOU_AT = 36;
+/** The player sits here, in percent down the lane: more room ahead than behind. */
+export const YOU_Y = 62;
+const YOU_AT = 100 - YOU_Y;
 /** Dots keep this far (percent) from either end of the lane. */
 export const EDGE = 3;
 /** Gap time over which the lane's scale bends: offset = half × (1 − exp(−|t| / SCALE_S)). */
@@ -17,34 +22,41 @@ export function gapOffset(t: number, half: number): number {
   return Math.sign(t) * (1 - Math.exp(-Math.abs(t) / SCALE_S)) * half;
 }
 
-/** Time gap (+ ahead, − behind) → percent across the lane. */
-export function gapToX(t: number): number {
+/** Time gap (+ ahead, − behind) → percent up from the bottom of the lane. */
+function gapToAt(t: number): number {
   return t >= 0 ? YOU_AT + gapOffset(t, AHEAD_HALF) : YOU_AT + gapOffset(t, BEHIND_HALF);
+}
+
+/** Time gap (+ ahead, − behind) → percent down the lane: ahead is toward the top. */
+export function gapToY(t: number): number {
+  return 100 - gapToAt(t);
 }
 
 export interface DotPlacement {
   readonly kit: number;
   readonly isPlayer: boolean;
-  /** Group anchor, percent across the lane. */
-  readonly x: number;
-  /** Offset from the anchor in dot pitches (a pixel pitch set in CSS). */
+  /** Group anchor, percent down the lane. */
+  readonly y: number;
+  /** Offset from the anchor along the lane in dot pitches (a pixel pitch set in CSS), + down. */
   readonly k: number;
+  /** Column across the lane in zig-zag widths (a pixel width set in CSS): 0 is the centre. */
+  readonly c: number;
   readonly rivet: boolean;
   readonly windUp: boolean;
 }
 
 export interface GroupPlacement {
-  readonly x: number;
-  /** Offset of the group's centre from its anchor, in pitches. */
+  readonly y: number;
+  /** Offset of the group's centre from its anchor, in pitches, + down. */
   readonly k: number;
   readonly size: number;
   readonly own: boolean;
 }
 
 export interface ChipSpot {
-  /** Centre of the chip, percent across the lane. */
-  readonly x: number;
-  /** Anchored over the far group because the stretch is too narrow for the chip. */
+  /** Centre of the chip, percent down the lane. */
+  readonly y: number;
+  /** Anchored beside the far group because the stretch is too short for the chip. */
   readonly above: boolean;
 }
 
@@ -52,24 +64,23 @@ export interface ChipSpot {
 export const TICKS = [-5, -1, 1, 5] as const;
 /** Clear space between two clusters, centre to centre, in dot pitches. */
 export const CLEAR = 1.5;
+/** A group this size or bigger is drawn two-abreast, zig-zag, at half the height. */
+export const ZIGZAG_FROM = 3;
 
-/** Sizes in percent of the lane (pixel size / lane width), plus what to draw. */
+/** Sizes along the lane in percent of its height (pixel size / lane height). */
 export interface LayoutOptions {
   /** One dot pitch. */
   readonly pitch: number;
-  readonly chipW: number;
-  readonly motoW: number;
+  readonly chipH: number;
   /** Just the ref's striped box, which must stay inside the lane. */
   readonly motoBox: number;
-  readonly tickW: number;
-  readonly youW: number;
+  readonly tickH: number;
+  readonly countH: number;
   /** The ref's gap, and every rider's gap, to place the ref among the dots. */
   readonly motoGap?: number;
   readonly riders?: readonly { readonly kit: number; readonly gap: number }[];
   /** Which neighbours have a chip to place. */
   readonly chips?: { readonly ahead: boolean; readonly behind: boolean };
-  /** Touch layouts draw the ref below the dot row, where it can sit on the YOU label. */
-  readonly motoBelow?: boolean;
 }
 
 export interface RadarLayout {
@@ -77,10 +88,9 @@ export interface RadarLayout {
   readonly groups: readonly GroupPlacement[];
   readonly chipAhead: ChipSpot | null;
   readonly chipBehind: ChipSpot | null;
-  readonly motoX: number;
-  /** Per TICKS entry: its label would sit under a chip or the ref. */
+  readonly motoY: number;
+  /** Per TICKS entry: its label would sit under a group's count. */
   readonly tickHidden: readonly boolean[];
-  readonly youHidden: boolean;
 }
 
 const overlap = (a: number, aw: number, b: number, bw: number): boolean =>
@@ -96,7 +106,8 @@ interface Slot {
 /**
  * Groups keep their true position. Going outward from you, a group is nudged FURTHER out
  * only if its cluster would come closer than CLEAR pitches to the one before it, and it is
- * pulled in only as far as keeps its last dot on the lane. Nobody is ever pulled toward you to make room.
+ * pulled in only as far as keeps its last dot on the lane. Nobody is ever pulled toward you
+ * to make room.
  */
 function spreadOut(slots: readonly Slot[], start: number, pitch: number): number[] {
   // The outermost dot's centre stays a half dot inside the lane edge.
@@ -113,32 +124,33 @@ function spreadOut(slots: readonly Slot[], start: number, pitch: number): number
 }
 
 /**
- * Where a gap chip goes: the middle of the empty stretch [lo, hi] if it fits, slid along it
- * clear of any obstacle, and otherwise anchored over the far group.
+ * Where a gap chip goes along the lane: the middle of the empty stretch [lo, hi] (in `at`
+ * units) if it fits, slid along it clear of any obstacle, and otherwise beside the far group.
+ * The result is a `y`, percent down the lane.
  */
 export function placeChip(
   lo: number,
   hi: number,
-  width: number,
+  size: number,
   obstacles: readonly (readonly [number, number])[],
-  fallbackX: number,
+  fallbackAt: number,
 ): ChipSpot {
-  if (hi - lo >= width) {
+  if (hi - lo >= size) {
     const mid = (lo + hi) / 2;
-    const free = (x: number): boolean =>
-      x - width / 2 >= lo - 1e-9 &&
-      x + width / 2 <= hi + 1e-9 &&
-      obstacles.every(([a, b]) => x + width / 2 <= a || x - width / 2 >= b);
-    if (free(mid)) return { x: mid, above: false };
-    const step = width / 4;
+    const free = (a: number): boolean =>
+      a - size / 2 >= lo - 1e-9 &&
+      a + size / 2 <= hi + 1e-9 &&
+      obstacles.every(([from, to]) => a + size / 2 <= from || a - size / 2 >= to);
+    if (free(mid)) return { y: 100 - mid, above: false };
+    const step = size / 4;
     for (let d = step; d <= hi - lo; d += step) {
-      if (free(mid - d)) return { x: mid - d, above: false };
-      if (free(mid + d)) return { x: mid + d, above: false };
+      if (free(mid - d)) return { y: 100 - (mid - d), above: false };
+      if (free(mid + d)) return { y: 100 - (mid + d), above: false };
     }
   }
-  // Over the far group, but never hanging off either end of the lane.
-  const half = width / 2;
-  return { x: Math.min(100 - half, Math.max(half, fallbackX)), above: true };
+  // Beside the far group, but never hanging off either end of the lane.
+  const half = size / 2;
+  return { y: 100 - Math.min(100 - half, Math.max(half, fallbackAt)), above: true };
 }
 
 /** Find the ref among the drawn riders, interpolating its gap between the ones either side. */
@@ -149,23 +161,23 @@ function motoPosition(
   dots: readonly DotPlacement[],
   pitch: number,
 ): number {
-  const knots: { t: number; x: number }[] = [];
+  const knots: { t: number; at: number }[] = [];
   for (const r of riders ?? []) {
     const d = dots.find((dot) => dot.kit === r.kit);
-    if (d && Number.isFinite(r.gap)) knots.push({ t: r.gap, x: d.x + d.k * pitch });
+    if (d && Number.isFinite(r.gap)) knots.push({ t: r.gap, at: 100 - (d.y + d.k * pitch) });
   }
-  const clampX = (x: number): number => Math.min(100 - box / 2, Math.max(box / 2, x));
-  if (knots.length === 0 || !Number.isFinite(gap)) return clampX(gapToX(gap));
-  knots.sort((a, b) => a.t - b.t || a.x - b.x);
-  const first = knots[0] as { t: number; x: number };
-  const last = knots[knots.length - 1] as { t: number; x: number };
-  if (gap <= first.t) return clampX(first.x + gapToX(gap) - gapToX(first.t));
-  if (gap >= last.t) return clampX(last.x + gapToX(gap) - gapToX(last.t));
+  const clamp = (a: number): number => Math.min(100 - box / 2, Math.max(box / 2, a));
+  if (knots.length === 0 || !Number.isFinite(gap)) return 100 - clamp(gapToAt(gap));
+  knots.sort((a, b) => a.t - b.t || a.at - b.at);
+  const first = knots[0] as { t: number; at: number };
+  const last = knots[knots.length - 1] as { t: number; at: number };
+  if (gap <= first.t) return 100 - clamp(first.at + gapToAt(gap) - gapToAt(first.t));
+  if (gap >= last.t) return 100 - clamp(last.at + gapToAt(gap) - gapToAt(last.t));
   let i = 0;
   while (i + 1 < knots.length && (knots[i + 1] as { t: number }).t <= gap) i++;
-  const a = knots[i] as { t: number; x: number };
-  const b = knots[i + 1] as { t: number; x: number };
-  return clampX(a.x + ((b.x - a.x) * (gap - a.t)) / (b.t - a.t));
+  const a = knots[i] as { t: number; at: number };
+  const b = knots[i + 1] as { t: number; at: number };
+  return 100 - clamp(a.at + ((b.at - a.at) * (gap - a.t)) / (b.t - a.t));
 }
 
 export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): RadarLayout {
@@ -174,65 +186,81 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
     groups: [],
     chipAhead: null,
     chipBehind: null,
-    motoX: gapToX(opts.motoGap ?? 0),
+    motoY: gapToY(opts.motoGap ?? 0),
     tickHidden: TICKS.map(() => false),
-    youHidden: false,
   };
   const mine = groups.findIndex((g) => g.hasPlayer);
   const own = groups[mine];
   if (!own) return none;
   const pitch = opts.pitch;
+  /** Spacing between neighbours inside a cluster, as a share of a pitch: zig-zag halves it. */
+  const share = (g: RaceGroup): number => (g.size >= ZIGZAG_FROM ? 0.5 : 1);
 
   const dots: DotPlacement[] = [];
   const placed: GroupPlacement[] = [];
-  const push = (g: RaceGroup, x: number, kOf: (i: number) => number): void => {
-    g.riders.forEach((r, i) =>
+  const push = (g: RaceGroup, y: number, place: (i: number) => { k: number; c: number }): void => {
+    g.riders.forEach((r, i) => {
+      const { k, c } = place(i);
       dots.push({
         kit: r.kit,
         isPlayer: r.isPlayer,
-        x,
-        k: kOf(i),
+        y,
+        k,
+        c,
         rivet: r.effort === 'rivet',
         windUp: r.windUp,
-      }),
-    );
+      });
+    });
   };
 
-  // Your group: you are fixed; riders ahead of you (earlier in the list) sit to the right.
+  // Your group: you are fixed; riders ahead of you (earlier in the list) sit above.
   const p = Math.max(
     0,
     own.riders.findIndex((r) => r.isPlayer),
   );
-  push(own, YOU_AT, (i) => p - i);
-  placed[mine] = { x: YOU_AT, k: p - (own.size - 1) / 2, size: own.size, own: true };
-  const ownFront = YOU_AT + p * pitch;
-  const ownBack = YOU_AT - (own.size - 1 - p) * pitch;
+  const ownShare = share(own);
+  push(own, YOU_Y, (i) => {
+    const d = Math.abs(i - p);
+    // Zig-zag: you stay in the middle, neighbours alternate right, left, right...
+    const c = own.size >= ZIGZAG_FROM && d > 0 ? (d % 2 === 1 ? 1 : -1) : 0;
+    return { k: (i - p) * ownShare, c };
+  });
+  placed[mine] = { y: YOU_Y, k: ((own.size - 1) / 2 - p) * ownShare, size: own.size, own: true };
+  const ownFront = YOU_AT + p * ownShare * pitch;
+  const ownBack = YOU_AT - (own.size - 1 - p) * ownShare * pitch;
 
   const ahead: number[] = [];
   for (let j = mine - 1; j >= 0; j--) ahead.push(j);
   const behind: number[] = [];
   for (let j = mine + 1; j < groups.length; j++) behind.push(j);
-  const reach = (j: number): number => ((groups[j] as RaceGroup).size - 1) * pitch;
+  const reach = (j: number): number => {
+    const g = groups[j] as RaceGroup;
+    return (g.size - 1) * share(g) * pitch;
+  };
   // A non-finite gap has no true place: it just takes the next free one.
   const wantAhead = (j: number): number => {
     const g = (groups[j] as RaceGroup).gap;
-    return Number.isFinite(g) ? gapToX(g) : -Infinity;
+    return Number.isFinite(g) ? gapToAt(g) : -Infinity;
   };
   const wantBehind = (j: number): number => {
     const g = (groups[j] as RaceGroup).gap;
-    return Number.isFinite(g) ? 100 - gapToX(g) : -Infinity;
+    return Number.isFinite(g) ? 100 - gapToAt(g) : -Infinity;
   };
+  const side = (g: RaceGroup, d: number): number =>
+    g.size >= ZIGZAG_FROM ? (d % 2 === 0 ? -0.5 : 0.5) : 0;
 
-  const aheadX = spreadOut(
+  const aheadAt = spreadOut(
     ahead.map((j) => ({ at: wantAhead(j), extent: reach(j) })),
     ownFront,
     pitch,
   );
   ahead.forEach((j, n) => {
     const g = groups[j] as RaceGroup;
-    const x = aheadX[n] as number;
-    push(g, x, (i) => g.size - 1 - i);
-    placed[j] = { x, k: (g.size - 1) / 2, size: g.size, own: false };
+    const at = aheadAt[n] as number;
+    const s = share(g);
+    // Anchored on the rider nearest you (the rear); the rest stand further up the lane.
+    push(g, 100 - at, (i) => ({ k: -(g.size - 1 - i) * s, c: side(g, g.size - 1 - i) }));
+    placed[j] = { y: 100 - at, k: (-(g.size - 1) / 2) * s, size: g.size, own: false };
   });
 
   const behindU = spreadOut(
@@ -242,22 +270,24 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
   );
   behind.forEach((j, n) => {
     const g = groups[j] as RaceGroup;
-    const x = 100 - (behindU[n] as number);
-    push(g, x, (i) => -i);
-    placed[j] = { x, k: -(g.size - 1) / 2, size: g.size, own: false };
+    const at = 100 - (behindU[n] as number);
+    const s = share(g);
+    // Anchored on the front rider; the rest trail below.
+    push(g, 100 - at, (i) => ({ k: i * s, c: side(g, i) }));
+    placed[j] = { y: 100 - at, k: ((g.size - 1) / 2) * s, size: g.size, own: false };
   });
 
-  // Gap chips sit in the empty stretch between your cluster and the next one each way.
+  // Gap chips sit beside the empty stretch between your cluster and the next one each way.
   const firstAhead = ahead[0];
   const firstBehind = behind[0];
   const chipAhead =
     opts.chips?.ahead && firstAhead !== undefined
       ? placeChip(
           ownFront + pitch / 2,
-          (aheadX[0] as number) - pitch / 2,
-          opts.chipW,
+          (aheadAt[0] as number) - pitch / 2,
+          opts.chipH,
           [],
-          (aheadX[0] as number) + reach(firstAhead) / 2,
+          (aheadAt[0] as number) + reach(firstAhead) / 2,
         )
       : null;
   const chipBehind =
@@ -265,27 +295,23 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
       ? placeChip(
           100 - (behindU[0] as number) + pitch / 2,
           ownBack - pitch / 2,
-          opts.chipW,
+          opts.chipH,
           [],
           100 - (behindU[0] as number) - reach(firstBehind) / 2,
         )
       : null;
 
-  const motoX = motoPosition(opts.motoGap ?? 0, opts.motoBox, opts.riders, dots, pitch);
-  const tickHidden = TICKS.map((t) => {
-    const x = gapToX(t);
-    return (
-      overlap(x, opts.tickW, motoX, opts.motoW) ||
-      (chipAhead !== null && overlap(x, opts.tickW, chipAhead.x, opts.chipW)) ||
-      (chipBehind !== null && overlap(x, opts.tickW, chipBehind.x, opts.chipW))
-    );
-  });
-  const youHidden = opts.motoBelow === true && overlap(YOU_AT, opts.youW, motoX, opts.motoW);
+  const motoY = motoPosition(opts.motoGap ?? 0, opts.motoBox, opts.riders, dots, pitch);
+  // A tick's label sits at the lane's left edge, where a foreign group's count also goes.
+  const countYs = placed.filter((g) => !g.own && g.size >= 2).map((g) => g.y + g.k * pitch);
+  const tickHidden = TICKS.map((t) =>
+    countYs.some((cy) => overlap(gapToY(t), opts.tickH, cy, opts.countH)),
+  );
 
-  return { dots, groups: placed, chipAhead, chipBehind, motoX, tickHidden, youHidden };
+  return { dots, groups: placed, chipAhead, chipBehind, motoY, tickHidden };
 }
 
-const ARROW = { closing: '\u25b6\u25c0', opening: '\u25c0\u25b6', steady: '=' } as const;
+const ARROW = { closing: '▶◀', opening: '◀▶', steady: '=' } as const;
 
 export interface ChipView {
   readonly text: string;
@@ -295,8 +321,8 @@ export interface ChipView {
 
 /**
  * The gap chip for the group ahead or behind: seconds and a trend cue that does not rely on
- * colour or on which side the chip is on (closing ▶◀ filled, opening ◀▶ outlined, steady =).
- * No chip at all for a gap that is not a number.
+ * colour (closing ▶◀ filled, opening ◀▶ outlined, steady =). No chip at all for a gap that
+ * is not a number.
  */
 export function chipView(n: NeighbourGap | null): ChipView | null {
   if (!n || !Number.isFinite(n.seconds)) return null;
@@ -313,15 +339,16 @@ export function stateKey(s: Situation): StateKey {
   return size > 1 ? `bunch:${size}` : 'solo';
 }
 
-export function stateView(key: StateKey): { text: string; tone: '' | 'hot' | 'gold' } {
-  if (key === 'away') return { text: 'AWAY', tone: 'gold' };
-  if (key === 'back') return { text: 'OFF THE BACK', tone: 'hot' };
-  if (key.startsWith('bunch:')) return { text: `IN THE BUNCH ×${key.slice(6)}`, tone: '' };
-  return { text: 'SOLO', tone: '' };
+/** The header, as the lines it is wrapped into for a narrow column (never truncated). */
+export function stateView(key: StateKey): { lines: readonly string[]; tone: '' | 'hot' | 'gold' } {
+  if (key === 'away') return { lines: ['AWAY'], tone: 'gold' };
+  if (key === 'back') return { lines: ['OFF THE', 'BACK'], tone: 'hot' };
+  if (key.startsWith('bunch:')) return { lines: ['IN THE', `BUNCH ×${key.slice(6)}`], tone: '' };
+  return { lines: ['SOLO'], tone: '' };
 }
 
-/** "CHASE +18%" while the catch-up help is on. */
-export function chaseText(chase: number): string {
+/** "CHASE" over "+18%" while the catch-up help is on; no lines when there is none. */
+export function chaseLines(chase: number): readonly string[] {
   const pct = Math.round((chase - 1) * 100);
-  return Number.isFinite(pct) && pct >= 1 ? `CHASE +${pct}%` : '';
+  return Number.isFinite(pct) && pct >= 1 ? ['CHASE', `+${pct}%`] : [];
 }

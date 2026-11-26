@@ -90,21 +90,3 @@ export function numVarSetter(node: HTMLElement, name: string): (value: number) =
     node.style.setProperty(name, String(value));
   };
 }
-
-export function colorSetter(node: HTMLElement): (color: string) => void {
-  let last: string | null = null;
-  return (color) => {
-    if (color === last) return;
-    last = color;
-    node.style.backgroundColor = color;
-  };
-}
-
-export function orderSetter(node: HTMLElement): (order: number) => void {
-  let last: number | null = null;
-  return (order) => {
-    if (order === last) return;
-    last = order;
-    node.style.order = String(order);
-  };
-}
