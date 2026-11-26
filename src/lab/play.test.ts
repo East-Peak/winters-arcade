@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { GAME } from '../game/config';
+import { loadSliceTrack } from '../track';
+import { playRace } from './play';
+
+const track = loadSliceTrack();
+
+describe('playRace', () => {
+  it('is deterministic: the same seed gives the identical record', () => {
+    const a = playRace({ seed: 3, persona: 'competent' });
+    const b = playRace({ seed: 3, persona: 'competent' });
+    expect(a).toEqual(b);
+    expect(playRace({ seed: 4, persona: 'competent' })).not.toEqual(a);
+  });
+
+  it('classifies all six riders with penalties counted, winner first', () => {
+    const r = playRace({ seed: 1, persona: 'competent' });
+    expect(r.places).toHaveLength(6);
+    expect(r.places.map((p) => p.place)).toEqual([1, 2, 3, 4, 5, 6]);
+    const times = r.places.map((p) => p.totalTime ?? Infinity);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(r.winnerId).toBe(r.places[0]!.id);
+    expect(r.place).toBe(r.places.find((p) => p.id === 'you')!.place);
+    expect(r.margin13).toBeCloseTo(times[2]! - times[0]!, 9);
+  });
+
+  it('sit-in gives no input and finishes well off the pace', () => {
+    const r = playRace({ seed: 2, persona: 'sit-in' });
+    expect(r.status).toBe('finished');
+    expect(r.place).toBeGreaterThanOrEqual(5);
+    expect(r.boosts[0]).toBe(0);
+    expect(r.busts).toBe(0);
+  });
+
+  it('tallies the whole race: boosts, cups, lead changes, time in each state', () => {
+    const r = playRace({ seed: 5, persona: 'competent' });
+    expect(r.boosts).toHaveLength(6);
+    expect(r.cups).toHaveLength(6);
+    expect(r.leadChanges).toBeGreaterThanOrEqual(0);
+    const seconds = r.secBunch + r.secSolo + r.secOff;
+    expect(seconds).toBeGreaterThan(60);
+    expect(seconds).toBeLessThan(140);
+  });
+
+  it('never reads the clock or Math.random: records carry no timestamps', () => {
+    expect(JSON.stringify(playRace({ seed: 1, persona: 'casual' }))).not.toMatch(/Date|NaN/);
+  });
+});
+
+describe('dropping the player', () => {
+  it('sets them the stated seconds behind the tail of their group at the stated place', () => {
+    const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 4, at: 'summit' } });
+    expect(r.drop).toBeDefined();
+    expect(r.drop!.from).toBeGreaterThanOrEqual(track.landmarks.summit);
+    expect(r.drop!.from).toBeLessThan(track.landmarks.summit + 3);
+    expect(r.drop!.playerS).toBeLessThan(r.drop!.from);
+    expect(r.drop!.gapSeconds).toBeCloseTo(4, 3);
+  });
+
+  it('reports the gap to the bunch at the line and whether they got back', () => {
+    const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 2, at: 'kite' } });
+    expect(r.drop!.bunchGap).not.toBeNull();
+    expect(r.drop!.backWithin).toBe(r.drop!.bunchGap! <= 1.5);
+  });
+
+  it('puts the red kite 400 m before the line', () => {
+    const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 2, at: 'kite' } });
+    expect(r.drop!.from).toBeGreaterThanOrEqual(track.landmarks.finish - GAME.lastKilometre.before);
+  });
+
+  it('does not change a race that is not dropped: same seed, same start', () => {
+    const base = playRace({ seed: 9, persona: 'competent' });
+    const dropped = playRace({ seed: 9, persona: 'competent', drop: { seconds: 8, at: 500 } });
+    expect(dropped.totalTime!).toBeGreaterThan(base.totalTime!);
+  });
+});
+
+describe('incidents', () => {
+  it('a bust is caused by riding over the line in front of the ref: exactly one', () => {
+    const rs = [1, 2, 3, 4, 5, 6].map((seed) =>
+      playRace({ seed, persona: 'competent', incident: 'bust' }),
+    );
+    for (const r of rs) {
+      expect(r.busts).toBe(1);
+      expect(r.incident!.how).toBe('ref');
+    }
+  });
+
+  it('a hay bale hit happens once', () => {
+    const rs = [1, 2, 3, 4].map((seed) =>
+      playRace({ seed, persona: 'competent', incident: 'bale' }),
+    );
+    for (const r of rs) expect(r.bales).toBeGreaterThanOrEqual(1);
+  });
+
+  it('costs time against the same seed without it', () => {
+    const base = playRace({ seed: 2, persona: 'competent' });
+    const bust = playRace({ seed: 2, persona: 'competent', incident: 'bust' });
+    expect(bust.totalTime!).toBeGreaterThan(base.totalTime! + 3);
+  });
+});

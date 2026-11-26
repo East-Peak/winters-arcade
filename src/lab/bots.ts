@@ -1,0 +1,333 @@
+import { clamp, holdLaneSteer } from '../game/dynamics';
+import { GAME } from '../game/config';
+import type { Control, Race, Rider } from '../game/types';
+import { TUNING } from '../sim';
+import { sampleAt, type Track } from '../track';
+import { createRng } from './rng';
+
+/**
+ * What a player at the controls can use. `seen` is the race as it was `delaySteps` ago:
+ * the world (the field, the cups, the moto, the prompt on the button) arrives that late.
+ * `now` is only for what the rider feels in the legs: where they are, how fast, their
+ * Legs and boosts. A bot acts on nothing else and only through `Control`.
+ */
+export interface BotView {
+  readonly now: Race;
+  readonly seen: Race;
+  readonly track: Track;
+}
+
+export interface BotInstance {
+  /** How stale `seen` is, in fixed steps (the persona's reaction time). */
+  readonly delaySteps: number;
+  act(view: BotView): Control;
+}
+
+export type PushStyle = 'random' | 'someClimb' | 'ramps';
+export type BoostStyle = 'random' | 'prompted' | 'sprint' | 'stack';
+
+/** Everything that makes one rider a first-timer and another an expert. */
+export interface Skill {
+  /** Mean reaction time, ms; each race jitters it by ±20%. */
+  readonly reactionMs: number;
+  /** Steer per metre of lane error. */
+  readonly steerGain: number;
+  /** Share of the corner's push the rider leans against in advance (1 = all of it). */
+  readonly feedForward: number;
+  /** Per-step steering noise, sd in stick units. */
+  readonly steerNoise: number;
+  /** Lane wander: an Ornstein–Uhlenbeck walk, sd in metres and time constant in seconds. */
+  readonly wanderSd: number;
+  readonly wanderTau: number;
+  readonly laneCentre: number;
+  /** Chance that a press the rider means to make is dropped (they retry shortly). */
+  readonly missPress: number;
+  /** Shortest gap between two of the rider's presses, s. */
+  readonly pressGap: number;
+  /** Chance the rider goes for the bottle at all. */
+  readonly bottleChance: number;
+  /** Follows the wheel ahead: null = never, otherwise how tightly the lane may stray from it. */
+  readonly wheel: null | { readonly slack: number };
+  /** Cups worth steering for: nearer than `ahead` metres and no more than `across` m to one side. */
+  readonly cups: null | { readonly ahead: number; readonly across: number };
+  /** Lane on the inside of a right-hand and of a left-hand bend; null = ignores bends. */
+  readonly corner: null | { readonly right: number; readonly left: number };
+  /** The least lateral position the rider will aim for (keeps them off the yellow line). */
+  readonly minLane: number;
+  readonly push: PushStyle;
+  readonly boost: BoostStyle;
+  /** Boosts held back for the sprint when answering attacks. */
+  readonly reserve: number;
+  /** Goes for the KOM boost. */
+  readonly kom: boolean;
+}
+
+/** Lab-only: the rider simply doesn't use a mechanic. Everything is done through the controls. */
+export interface AblationFlags {
+  readonly noDraft?: boolean;
+  readonly noPush?: boolean;
+  readonly noBoost?: boolean;
+  readonly noCups?: boolean;
+  readonly noCut?: boolean;
+}
+
+const LANE_MAX = 3.3;
+/** How far to one side of a wake a rider keeps when they refuse to sit in it, m. */
+const WAKE_CLEAR = 1.1;
+/** How far to one side of a cup a rider keeps when they refuse to take it, m. */
+const CUP_CLEAR = 1.3;
+/** The wheel ahead is worth following up to this far, m. */
+const WHEEL_RANGE = 12;
+/** An attack answered no more than this far ahead of the rider, m. */
+const ATTACK_RANGE = 25;
+/** The red kite, metres before the line (from GAME). */
+const kiteAt = (finish: number): number => finish - GAME.lastKilometre.before;
+
+interface Seen {
+  readonly gap: number;
+  readonly rider: Rider;
+}
+
+/** Riders up the road from `me`, nearest first. */
+function ridersAhead(race: Race, me: Rider): Seen[] {
+  return race.riders
+    .filter((r) => r !== me && r.s > me.s)
+    .map((rider) => ({ gap: rider.s - me.s, rider }))
+    .sort((a, b) => a.gap - b.gap);
+}
+
+function attacking(r: Rider): boolean {
+  return r.windUp > 0 || r.effort.attackTimeLeft > 0;
+}
+
+/** Steps the lane target to the nearest side of `d`, `clear` m away, if it is in the way. */
+function stepAside(target: number, d: number, clear: number, lo: number): number {
+  if (Math.abs(target - d) >= clear) return target;
+  const left = d - clear;
+  const right = d + clear;
+  const canLeft = left >= lo;
+  const canRight = right <= LANE_MAX;
+  if (canLeft && canRight) return Math.abs(left - target) < Math.abs(right - target) ? left : right;
+  if (canLeft) return left;
+  if (canRight) return right;
+  return target;
+}
+
+/**
+ * The human-shaped policy all four personas share. What differs is `Skill`: how stale the
+ * bot's picture of the road is, how well it holds a line, whether it thinks to follow a
+ * wheel, grab a cup, cut a corner, save its boosts. Each source of randomness has its
+ * own seeded stream, drawn at a fixed rate, so two variants of one race (an ablation, an
+ * incident) wobble the same way until their behaviour really differs.
+ */
+export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}): BotInstance {
+  const dt = GAME.dt;
+  const root = createRng(seed);
+  const reaction = (skill.reactionMs / 1000) * root.range(0.8, 1.2);
+  const delaySteps = Math.max(0, Math.round(reaction / dt));
+  const wanderRng = createRng(root.int(0, 2 ** 31));
+  const steerRng = createRng(root.int(0, 2 ** 31));
+  const pressRng = createRng(root.int(0, 2 ** 31));
+  const pushRng = createRng(root.int(0, 2 ** 31));
+  const wantsBottle = root.chance(skill.bottleChance);
+  // A first-timer's boosts go off at moments of their own: 0, 1 or 2 of them, anywhere.
+  const randomBoosts = ((): number[] => {
+    if (skill.boost !== 'random') return [];
+    const roll = root.next();
+    const n = roll < 0.3 ? 0 : roll < 0.7 ? 1 : 2;
+    return Array.from({ length: n }, () => root.range(8, 85)).sort((a, b) => a - b);
+  })();
+
+  let wander = wanderRng.normal(0, skill.wanderSd);
+  let lastPress = -Infinity;
+  let retryAt = -Infinity;
+  let pushing = false;
+  let pushNextAt = pushRng.range(3, 10);
+  let pushUntil = -Infinity;
+  let climbOn = true;
+  let climbSwitchAt = pushRng.range(3, 8);
+  let randomUsed = 0;
+  let attackLatch = false;
+  let attackPending = false;
+  let lastAnswer = -Infinity;
+
+  /** A press the rider means to make: paced, and now and then dropped. */
+  const tryPress = (t: number, gap: number = skill.pressGap): boolean => {
+    if (t - lastPress < gap || t < retryAt) return false;
+    if (pressRng.chance(skill.missPress)) {
+      retryAt = t + 0.25;
+      return false;
+    }
+    lastPress = t;
+    return true;
+  };
+
+  const act = ({ now, seen, track }: BotView): Control => {
+    const me = now.riders[0] as Rider;
+    const eye = seen.riders[0] as Rider;
+    const t = now.time;
+    const { feedHandUp, summit, finish } = track.landmarks;
+
+    wander += (-wander / skill.wanderTau) * dt;
+    wander += skill.wanderSd * Math.sqrt((2 / skill.wanderTau) * dt) * wanderRng.normal();
+    const noise = steerRng.normal(0, skill.steerNoise);
+
+    // ---- where to ride -------------------------------------------------------------
+    const here = sampleAt(track, me.s + me.v * 0.15);
+    let target = skill.laneCentre;
+    if (skill.corner && !flags.noCut) {
+      const ahead = sampleAt(track, me.s + 12 + me.v * 0.4).curvature;
+      const weight = clamp(Math.abs(ahead) / 0.005, 0, 1);
+      const inside = ahead > 0 ? skill.corner.right : skill.corner.left;
+      target += weight * (inside - skill.laneCentre);
+    } else if (skill.corner) {
+      target = (TUNING.centerline.overLineD + GAME.steering.roadEdge) / 2;
+    }
+
+    const field = ridersAhead(seen, eye);
+    if (skill.wheel && !flags.noDraft) {
+      const wheel = field.find((f) => f.gap < WHEEL_RANGE && f.gap > 0.5);
+      if (wheel) {
+        target =
+          skill.wheel.slack === 0
+            ? wheel.rider.d
+            : clamp(target, wheel.rider.d - skill.wheel.slack, wheel.rider.d + skill.wheel.slack);
+      }
+    }
+    if (skill.cups && !flags.noCups && eye.effort.matches < TUNING.effort.maxMatches) {
+      const cup = seen.pickups
+        .filter(
+          (p) =>
+            !p.taken &&
+            p.s > eye.s &&
+            p.s - eye.s < skill.cups!.ahead &&
+            Math.abs(p.d - me.d) < skill.cups!.across,
+        )
+        .sort((a, b) => a.s - b.s)[0];
+      if (cup) target = cup.d;
+    }
+    if (wantsBottle && !me.bottleTaken && me.s > feedHandUp - 70 && me.s < feedHandUp + 14) {
+      target = Math.max(target, 2.5);
+    }
+    if (flags.noDraft) {
+      for (const f of field) {
+        if (f.gap > 0.5 && f.gap < 10) target = stepAside(target, f.rider.d, WAKE_CLEAR, 0.5);
+      }
+    }
+    if (flags.noCups) {
+      for (const p of seen.pickups) {
+        if (!p.taken && p.s > eye.s && p.s - eye.s < 30) {
+          target = stepAside(target, p.d, CUP_CLEAR, 0.5);
+        }
+      }
+    }
+    target = clamp(target, skill.minLane, LANE_MAX) + wander;
+
+    const lean = skill.feedForward * holdLaneSteer(me.v, here.curvature);
+    const steer = clamp((target - me.d) * skill.steerGain + lean + noise, -1, 1);
+
+    // ---- pushing on ----------------------------------------------------------------
+    let push = false;
+    const grade = sampleAt(track, me.s).grade;
+    const legs = me.effort.legs;
+    if (!flags.noPush) {
+      if (skill.push === 'random') {
+        if (t >= pushNextAt) {
+          if (pushRng.chance(0.7)) pushUntil = t + pushRng.range(0.8, 2.5);
+          pushNextAt = t + pushRng.range(6, 16);
+        }
+        push = t < pushUntil;
+      } else if (skill.push === 'someClimb') {
+        if (t >= climbSwitchAt) {
+          climbOn = !climbOn;
+          climbSwitchAt = t + (climbOn ? pushRng.range(5, 9) : pushRng.range(4, 8));
+        }
+        push = climbOn && grade > 0.04 && legs > 0.15;
+      } else {
+        const sprinting = finish - me.s < 350;
+        if (sprinting) pushing = legs > TUNING.effort.pushFloor;
+        else if (grade > 0.05) pushing = pushing ? legs > 0.08 : legs > 0.35;
+        else pushing = false;
+        push = pushing;
+      }
+    }
+
+    const boostPress = (
+      clock: number,
+      self: Rider,
+      view: Rider,
+      world: Race,
+      fieldAhead: Seen[],
+    ): boolean => {
+      const toLine = finish - self.s;
+      const boosting = self.effort.attackTimeLeft > 0;
+      const others = world.riders.filter((r) => r !== view);
+      if (skill.boost === 'random') {
+        const due = randomBoosts[randomUsed];
+        if (due !== undefined && clock >= due && tryPress(clock)) {
+          randomUsed++;
+          return true;
+        }
+        return false;
+      }
+      const attacker = others.find(
+        (r) => attacking(r) && r.s - view.s < ATTACK_RANGE && r.s - view.s > -8,
+      );
+      if (skill.boost === 'prompted') {
+        // A casual rider answers what they see: an attack nearby, then the red kite.
+        if (attacker && !attackLatch) {
+          attackLatch = true;
+          attackPending = pressRng.chance(0.7);
+        }
+        if (!attacker) attackLatch = false;
+        const kite = self.s >= kiteAt(finish);
+        if ((attackPending && !boosting) || (kite && !boosting)) {
+          if (tryPress(clock)) {
+            attackPending = false;
+            return true;
+          }
+        }
+        return false;
+      }
+      // sprint / stack: held for the line, spent early only on an attack that must be answered.
+      const sprintDist = skill.boost === 'stack' ? self.v * 4 * 1.05 + 5 : 165;
+      if (toLine > 0 && toLine <= sprintDist) return tryPress(clock);
+      if (
+        skill.kom &&
+        !world.komTaken &&
+        view.s > summit - 110 &&
+        view.s < summit &&
+        self.effort.matches > 0 &&
+        !boosting
+      ) {
+        const near = fieldAhead.find((f) => f.gap < 12);
+        const behind = others.find((r) => r.s < view.s && view.s - r.s < 8);
+        if ((near || behind) && tryPress(clock)) return true;
+      }
+      if (
+        attacker &&
+        !boosting &&
+        self.effort.matches > skill.reserve &&
+        clock - lastAnswer > 6 &&
+        tryPress(clock)
+      ) {
+        lastAnswer = clock;
+        return true;
+      }
+      return false;
+    };
+
+    // ---- the one button ------------------------------------------------------------
+    let action = false;
+    if (wantsBottle && seen.action === 'grab' && !me.bottleTaken) {
+      // A bottle press: paced by the rider's own reaction so the stale prompt can't repeat it.
+      action = tryPress(t, Math.max(skill.pressGap, reaction + 0.15));
+    } else if (!flags.noBoost && me.effort.matches > 0 && seen.action !== 'grab') {
+      action = boostPress(t, me, eye, seen, field);
+    }
+
+    return { steer, action, push };
+  };
+
+  return { delaySteps, act };
+}
