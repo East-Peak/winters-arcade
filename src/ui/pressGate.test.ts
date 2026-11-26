@@ -184,3 +184,41 @@ describe('a screen that must not answer a stray press', () => {
     });
   });
 });
+
+describe('a menu the arrows move around in', () => {
+  const MENU = { mashKey: /^(Space| )$/ };
+
+  it('lets Enter follow an arrow at once: that is navigating, not mashing', () => {
+    const gate = createPressGate(MENU);
+    vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
+    key('keydown', 'ArrowDown');
+    key('keyup', 'ArrowDown');
+    vi.advanceTimersByTime(100);
+    key('keydown', 'Enter');
+    expect(gate.open()).toBe(true);
+  });
+
+  it('while the same gate without the option still takes that for mashing', () => {
+    const gate = createPressGate();
+    vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
+    key('keydown', 'ArrowDown');
+    key('keyup', 'ArrowDown');
+    vi.advanceTimersByTime(100);
+    key('keydown', 'Enter');
+    expect(gate.open()).toBe(false);
+  });
+
+  it('still ignores a press that follows Space closely, and Enter after Enter', () => {
+    const gate = createPressGate(MENU);
+    vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
+    key('keydown', 'Space');
+    key('keyup', 'Space');
+    vi.advanceTimersByTime(100);
+    key('keydown', 'Enter');
+    expect(gate.open()).toBe(false);
+    key('keyup', 'Enter');
+    vi.advanceTimersByTime(100);
+    key('keydown', 'Enter');
+    expect(gate.open()).toBe(false);
+  });
+});

@@ -61,15 +61,14 @@ export function trackKeys(target: Window): () => void {
  * Is the press being judged (the latest key-down) one of a mash? Only an earlier press of the
  * same key, or of a gameplay key, counts: Tab then Enter is a keyboard user finding the button.
  */
-function mashing(now: number): boolean {
+function mashing(now: number, mashKey: RegExp): boolean {
   const latest = recent.at(-1);
   if (!latest) return false;
   return recent
     .slice(0, -1)
     .some(
       (earlier) =>
-        now - earlier.at < PRESS_QUIET_MS &&
-        (earlier.id === latest.id || GAMEPLAY_KEY.test(earlier.id)),
+        now - earlier.at < PRESS_QUIET_MS && (earlier.id === latest.id || mashKey.test(earlier.id)),
     );
 }
 
@@ -86,6 +85,14 @@ function settled(shownAt: number, now: number): boolean {
   return false;
 }
 
+export interface PressGateOptions {
+  /**
+   * Which keys, pressed just before, make a press a mash. The default is every gameplay key;
+   * a menu that the arrows move around in lets arrow-then-Enter through and keeps Space.
+   */
+  mashKey?: RegExp;
+}
+
 export interface PressGate {
   /** Should a key or tap on this screen count right now? */
   open(): boolean;
@@ -95,7 +102,7 @@ export interface PressGate {
  * Made when a screen appears. A press counts only once the grace period is over, any key
  * that was already down has been let go, and the player is not still mashing.
  */
-export function createPressGate(): PressGate {
+export function createPressGate({ mashKey = GAMEPLAY_KEY }: PressGateOptions = {}): PressGate {
   const shownAt = performance.now();
   const heldOver = new Map(down);
   return {
@@ -105,7 +112,7 @@ export function createPressGate(): PressGate {
       if (!settled(shownAt, now)) return false;
       for (const [code, press] of heldOver) if (down.get(code) !== press) heldOver.delete(code);
       if (heldOver.size > 0) return false;
-      return !mashing(now);
+      return !mashing(now, mashKey);
     },
   };
 }

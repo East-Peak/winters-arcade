@@ -116,7 +116,10 @@ export function createGame(deps: GameDeps): Game {
   };
   const effects: EffectPorts = { ...deps };
 
-  /** Everything still pending from the last race: the results timer, the sound waiting to start. */
+  /**
+   * Everything still pending from the last race: the results timer, the music. Done before the
+   * pause is released, so the audio engine never wakes a loop only to stop it.
+   */
   function cancelPending(): void {
     cancelDelay?.();
     cancelDelay = null;
@@ -148,14 +151,15 @@ export function createGame(deps: GameDeps): Game {
 
   function restart(): void {
     if (!move('restart')) return;
+    cancelPending();
     release();
     begin();
   }
 
   function quit(): void {
     if (!move('quit')) return;
-    release();
     cancelPending();
+    release();
     reactions.reset();
     race = deps.newRace();
     shown = race;

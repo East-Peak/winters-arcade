@@ -93,7 +93,8 @@ export interface PauseHandlers {
  * mashing Space: the menu can appear in the middle of either.
  */
 export function pauseScreen(handlers: PauseHandlers): HTMLElement {
-  const gate = createPressGate();
+  // The arrows move the cursor here, so Enter right after one is not a mash; Space still is.
+  const gate = createPressGate({ mashKey: /^(Space| )$/ });
   const gated = (action: () => void) => (): void => {
     if (gate.open()) action();
   };

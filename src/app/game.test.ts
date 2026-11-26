@@ -379,6 +379,17 @@ describe('pause', () => {
     );
   });
 
+  it('stops the music before the hold is released, so a loop about to end is not woken first', () => {
+    for (const leave of ['onRestart', 'onQuit'] as const) {
+      const { game, log, handlers, clear } = racing();
+      game.pause();
+      clear();
+      handlers.pause?.[leave]();
+      expect(log.indexOf('music:stop'), leave).toBeGreaterThanOrEqual(0);
+      expect(log.indexOf('music:stop'), leave).toBeLessThan(log.indexOf('audio:paused:false'));
+    }
+  });
+
   it('Quit to title: back to the demo, music stopped, the hold released', () => {
     const { game, log, handlers, clear } = racing();
     game.step(steady);
