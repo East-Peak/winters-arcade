@@ -1,0 +1,127 @@
+# Balance lab
+
+Measures the game; never changes it. Nothing here edits a rule or a tuning number, and
+nothing in `src/lab` is imported by `src/main.ts` (a test pins that, so the bundle is
+unchanged). No game code was touched.
+
+```
+npm run balance                                   # everything, 500 races each, ~2 min on 8 threads
+npm run balance -- --only targets                 # just what the targets table reads
+npm run balance -- --races 100 --seed 7           # quicker / another seed
+npm run balance -- --persona casual,expert --only personas
+npm run balance -- --set GAME.chase.bonus=0.6 --set TUNING.draft.maxReduction=0.35 \
+                   --set ROSTER.diesel.strength=1.05 --set ROSTER.feather.attacksAt=640,1010,1855
+npm run balance -- --json out.json [--raw]        # machine-readable; --raw adds every race record
+npm run balance -- --check                        # exit 1 if an ENFORCED target misses
+npm run balance -- --workers 1                    # in-process; the result is identical on any count
+```
+
+Code: `rng` (seeded streams) · `variation` (per-race field) · `bots` + `personas` (the
+riders) · `incidents` · `play` (one race → one `RaceRecord`) · `scenarios` · `metrics` ·
+`targets` (the table; **`ENFORCED_TARGETS` is the list `--check` enforces**) · `report` ·
+`plan` (jobs, seeds) · `cli`; `scripts/balance.mjs` loads it through Vite SSR and runs the
+jobs on worker threads.
+
+## Seeds and variation
+
+- Race `i` has seed `deriveSeed(masterSeed, 'race', i)`. Roster, every bot's sloppiness and
+  each incident derive from it, so a race depends on nothing else: same `--seed` ⇒ identical
+  results on any worker count (checked byte-for-byte on the JSON). No `Math.random` in the lab.
+- A scenario race `i` uses the _same seed_ as the undisturbed competent race `i` ("paired").
+  Each source of bot randomness is its own stream drawn at a fixed rate, so a variant wobbles
+  the same way as its baseline until its behaviour really differs.
+- `variedRoster(seed)`: AI strengths × (1 ± 1.5 %) uniform; each attack point ± 40 m
+  uniform, kept in order, the last (sprint) at least 50 m before the line; start slots:
+  starting from ROSTER's order, each neighbouring pair swaps with p = 0.35, then with p = 0.1
+  one extra swap of any two riders (the player's slot included). Built from `ROSTER` at run
+  time, so `--set ROSTER…` carries through.
+
+## What a bot sees
+
+A bot returns a `Control` (`steer`, `action`, `push`; never `ease`) from a `BotView`:
+`seen` = the whole race as it was _reaction-time_ ago (the field, cups, moto, the prompt on
+the button, the player's own Legs shown on the HUD) and `now`, used only for what a rider
+feels: own lateral position, speed, Legs, boosts, bottle. Reaction time per race = persona
+mean × U(0.8, 1.2).
+
+## Personas (`SKILLS` in `personas.ts` is the single source of numbers)
+
+|                                           | first-timer                              | casual                                                                 | competent                                                                         | expert                                                                                                                                                          |
+| ----------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| reaction (mean)                           | 750 ms                                   | 350 ms                                                                 | 250 ms                                                                            | 150 ms                                                                                                                                                          |
+| steer gain / lean against corner push     | 0.45 / 15 %                              | 0.9 / 70 %                                                             | 1.4 / 100 %                                                                       | 1.6 / 100 %                                                                                                                                                     |
+| stick noise (sd) / lane wander (OU sd, τ) | 0.15 / 0.8 m, 2.5 s                      | 0.08 / 0.3 m, 3 s                                                      | 0.04 / 0.1 m, 2 s                                                                 | 0.02 / 0.04 m, 2 s                                                                                                                                              |
+| lane                                      | 1.8 m                                    | 1.8                                                                    | 1.8                                                                               | 1.8                                                                                                                                                             |
+| dropped presses (retry after 0.25 s)      | 35 %                                     | 15 %                                                                   | 5 %                                                                               | 1 %                                                                                                                                                             |
+| bottle (chance it goes for it)            | 10 %                                     | 50 %                                                                   | 100 %                                                                             | 100 %                                                                                                                                                           |
+| wheels                                    | none                                     | none                                                                   | follows the nearest wheel < 12 m ahead, lane = its lane                           | same, lane kept within ±0.55 m of it                                                                                                                            |
+| cups                                      | none                                     | ≤ 20 m ahead and ≤ 0.5 m aside                                         | ≤ 25 m, ≤ 1.5 m                                                                   | ≤ 45 m, ≤ 3 m                                                                                                                                                   |
+| inside lines (right bend / left bend)     | none                                     | none                                                                   | 2.9 m / 0.8 m                                                                     | 3.25 m / 0.2 m                                                                                                                                                  |
+| push                                      | random bursts 0.8–2.5 s every 6–16 s     | alternating 5–9 s on / 4–8 s off while climbing                        | ramps (grade > 5 %): start at Legs > 0.35, stop < 0.08; all-out in the last 350 m | same                                                                                                                                                            |
+| boosts                                    | 0–2 at random race times (p 0.3/0.4/0.3) | answers a nearby attack (70 %), and one at a time from the red kite on | answers an attack when > 2 boosts held; presses for the last 165 m                | answers when > 3 held; takes the KOM (boost if a rider is within 12 m ahead or 8 m behind in the 110 m before the summit); stacks all in the last `4.2 v + 5` m |
+| min press gap                             | 0.5 s                                    | 0.45                                                                   | 0.3                                                                               | 0.12                                                                                                                                                            |
+
+The bottle press is made only on the visible "grab" prompt, paced so the stale prompt can't
+repeat it. A bend's inside line is blended in over curvature 0–0.005 /m, looking `12 + 0.4 v` m ahead.
+
+Degenerates: **sit-in** zero input. **masher** holds push and presses every step; lane 1.8,
+gain 1, no lean. **shoulder-cutter** rides d = +4 m on the inside of right bends and −4 m on
+left bends (|curvature| > 0.002), 1.8 m otherwise. **cup-hunter** steers for the next cup
+ahead whatever its lane, presses whenever it holds a boost, no push. **line-crosser** rides
+d = −1 m through left bends, 1.8 m otherwise, ignores the ref.
+
+## Metrics (`metrics.ts`)
+
+- Classification is `results()`: penalty seconds count; a DQ ranks last. **Finish rate** =
+  status `finished` (not DQ/DNF). **Last place** = place 6 (so a DQ is last). **Gap to
+  winner** = player's total time − winner's, finishers only for median/p90; **within 8 s** is
+  a share of _all_ races (a DQ is outside).
+- **Lead changes**: leader = rider furthest along; a new leader counts once they have held
+  the front for 0.5 s; counted from the start until the first rider crosses the line.
+- **Bunch / solo / off the back**: `raceSituation` sampled every 0.1 s while the player
+  races: off the back = `offTheBack` (≥ 1.5 s behind the group ahead); else bunch = the
+  player's group has ≥ 2 riders (groups: ≤ 1 s between wheels); else solo.
+- **1st-to-3rd margin**: third place's total time − first's (needs 3 finishers).
+- **Boosts / cups** per rider: `attack` events (a boost that lands, AI after their wind-up)
+  and `pickup` events. **Shoulder seconds**: time with `offRoad`. Bale hits: `crash` events.
+- "Races the player doesn't win → who wins": share per AI rider among races where the
+  player is not first; pooled over first-timer, casual, competent, expert.
+
+## Scenarios (all the competent bot)
+
+- **Dropped X s at P** (X ∈ 2, 4, 8; P = 500 m, the summit 1100 m, the red kite 1585 m). The
+  first step the player's `s ≥ P`, `raceSituation` gives the player's group; the _tail_ is the
+  rearmost rider of that group, **the player included** (a player already at the back drops X s
+  further). The player is placed at `tail.s − X × tail.v` (X seconds at the tail's speed), given
+  speed `tail.v`, keeps lane, Legs, boosts, bottle; if that is on top of another rider (within
+  1.3 bump lengths and 1 m aside) they slide back 2.5 m at a time (hence a gap set of 2.04 s
+  at times). Their perception history is reset (the jump is seen at once). The moto keeps its
+  offset, as the sim moves it with the player.
+- **The bunch** (after the player's race ends, the field is ridden on in 0.1 s steps with
+  `settleRace`, which does not judge the player): at each tick `raceSituation` groups are
+  read; the bunch is the largest group, the front one on ties; the first tick its tail rider
+  has crossed the line, **gap to the bunch** = player's total time (penalties included) −
+  that tail's finish time, floored at 0. **Back with the bunch** = gap ≤ 1.5 s. A DQ is never
+  back. Cost, top-three rate, final place are over all races.
+- **Bust once**: on the descent (≥ 120 m past the summit), the first time the moto is watching
+  and within 45 m, the bot steers to d = −1 m (over the line) until the ref busts it: the real
+  rules, hold and penalty. Fallback (the sim's own `bust()` at 1900 m) exists and is counted
+  as "forced"; it never fired in the baseline. **Bale**: inside the first bale row (right
+  side, from 20 m in) the bot steers hard right until `crash`. Cost = paired finish-time
+  difference (penalty seconds included), over pairs where both finished.
+- **Ablations**, all by policy (the control, not the rules), cost = paired mean/median
+  finish-time difference vs the same seed undisturbed. The targets use the **mean**; the
+  median is printed. **No draft**: wheel-following off and the bot steers 1.1 m clear of
+  every wake (riders 0.5–10 m ahead); residual wake time is printed. **No push**: never holds
+  push. **No boosts**: never presses for a boost (still takes the bottle). **No cups**: no
+  cup-seeking and steers 1.3 m clear of cups ahead. **No corner-cutting**: rides the middle of
+  the legal lane, 1.6 m, instead of the inside lines.
+  Extra row, not a target: **no draft (rule off for everyone)**, a lab-only override
+  (`TUNING.draft.maxLateral = 0` for that race, restored after). It exists because the policy
+  version also changes where the bot rides (see the report).
+
+## Targets
+
+One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`); `PASS`/`MISS`,
+`SKIP` when what it reads was not run (never a failure) and `INFO` (cup-hunter only).
+`--check` exits 1 if any enforced id misses; edit `ENFORCED_TARGETS` in `targets.ts`.

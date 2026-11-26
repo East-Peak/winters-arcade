@@ -2,6 +2,7 @@ import { GAME } from '../game/config';
 import { createRace, results, settleRace, stepRace, type Result } from '../game/race';
 import { raceSituation } from '../game/situation';
 import type { Race, Rider } from '../game/types';
+import { TUNING } from '../sim';
 import { loadSliceTrack, type Track } from '../track';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
@@ -19,6 +20,12 @@ export interface PlayOptions {
   /** Set the player back this many seconds behind the tail of their group when they reach `at`. */
   readonly drop?: { readonly seconds: number; readonly at: DropPlace };
   readonly incident?: IncidentKind;
+  /**
+   * Lab-only rule overrides, in force for the whole field for this one race and put back
+   * afterwards: `noDraft` sets the draft's lateral window to 0 (nobody is ever in a wake; setting
+   * maxReduction to 0 instead would divide by zero in the effort model).
+   */
+  readonly rules?: { readonly noDraft?: boolean };
 }
 
 export interface PlaceRow {
@@ -168,6 +175,18 @@ function bunchAtTheLine(
 
 /** One race: a persona (and optionally a drop, an incident, an ablation) against a seeded field. */
 export function playRace(options: PlayOptions): RaceRecord {
+  if (!options.rules?.noDraft) return ride(options);
+  const draft = TUNING.draft as { maxLateral: number };
+  const saved = draft.maxLateral;
+  draft.maxLateral = 0;
+  try {
+    return ride(options);
+  } finally {
+    draft.maxLateral = saved;
+  }
+}
+
+function ride(options: PlayOptions): RaceRecord {
   const track = sliceTrack();
   const { seed, persona } = options;
   const roster = variedRoster(seed);

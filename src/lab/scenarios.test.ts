@@ -8,7 +8,7 @@ describe('the scenario catalogue', () => {
     expect(SCENARIOS.every((s) => s.persona === 'competent')).toBe(true);
   });
 
-  it('covers 3 drop sizes at 3 places, two incidents and five ablations', () => {
+  it('covers 3 drop sizes at 3 places, two incidents, five ablations and the draft rule override', () => {
     expect(SCENARIOS.filter((s) => s.group === 'drop')).toHaveLength(9);
     expect(SCENARIOS.filter((s) => s.group === 'incident').map((s) => s.id)).toEqual([
       'bust',
@@ -20,6 +20,7 @@ describe('the scenario catalogue', () => {
       'ablate-boost',
       'ablate-cups',
       'ablate-cut',
+      'ablate-draft-rule',
     ]);
   });
 

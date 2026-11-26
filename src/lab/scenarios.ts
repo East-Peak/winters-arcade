@@ -51,6 +51,19 @@ const ablation = (id: string, flags: AblationFlags, label: string): Scenario => 
   options: (seed) => ({ seed, persona: 'competent', flags }),
 });
 
+/** The same bot, but the rule itself is switched off for the whole field (lab-only override). */
+const ruleOverride = (
+  id: string,
+  rules: NonNullable<PlayOptions['rules']>,
+  label: string,
+): Scenario => ({
+  id,
+  group: 'ablation',
+  label,
+  persona: 'competent',
+  options: (seed) => ({ seed, persona: 'competent', rules }),
+});
+
 export const SCENARIOS: readonly Scenario[] = [
   ...drops,
   incident('bust', 'bust', 'one bust on the descent'),
@@ -60,6 +73,7 @@ export const SCENARIOS: readonly Scenario[] = [
   ablation('ablate-boost', { noBoost: true }, 'no boosts'),
   ablation('ablate-cups', { noCups: true }, 'no cups'),
   ablation('ablate-cut', { noCut: true }, 'no corner-cutting'),
+  ruleOverride('ablate-draft-rule', { noDraft: true }, 'no draft (rule off for everyone)'),
 ];
 
 export function scenarioById(id: string): Scenario {

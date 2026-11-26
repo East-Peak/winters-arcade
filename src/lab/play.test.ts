@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
+import { TUNING } from '../sim';
 import { loadSliceTrack } from '../track';
 import { playRace } from './play';
 
@@ -97,5 +98,18 @@ describe('incidents', () => {
     const base = playRace({ seed: 2, persona: 'competent' });
     const bust = playRace({ seed: 2, persona: 'competent', incident: 'bust' });
     expect(bust.totalTime!).toBeGreaterThan(base.totalTime! + 3);
+  });
+});
+
+describe('lab-only rule overrides', () => {
+  it('no draft for anyone: nobody gets a wake, and the setting is put back afterwards', () => {
+    const before = TUNING.draft.maxLateral;
+    const r = playRace({ seed: 3, persona: 'competent', rules: { noDraft: true } });
+    expect(r.draftSec).toBe(0);
+    expect(TUNING.draft.maxLateral).toBe(before);
+    const base = playRace({ seed: 3, persona: 'competent' });
+    expect(base.draftSec).toBeGreaterThan(5);
+    // The rule is gone for the field too, so the race really is different.
+    expect(r.places.map((p) => p.totalTime)).not.toEqual(base.places.map((p) => p.totalTime));
   });
 });
