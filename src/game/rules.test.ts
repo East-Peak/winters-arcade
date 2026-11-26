@@ -772,6 +772,15 @@ describe('pushing on', () => {
     const both = stepRace(start, { steer: 0, action: false, push: true, ease: true }, track);
     expect(both.riders[0]!.pushing).toBe(false);
   });
+
+  it('says whether the rider is easing, for the probe and the body language', () => {
+    const start = staged([{ s: 150, d: 1.5, v: 18 }]);
+    expect(stepRace(start, { steer: 0, action: false, ease: true }, track).riders[0]!.easing).toBe(
+      true,
+    );
+    expect(stepRace(start, PUSH, track).riders[0]!.easing).toBe(false);
+    expect(stepRace(start, IDLE, track).riders[0]!.easing).toBe(false);
+  });
 });
 
 describe('boosts: only on purpose, stackable, earned back on the road', () => {

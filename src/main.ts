@@ -425,6 +425,8 @@ function publishProbe(): void {
       boosts: r.effort.matches,
       boosting: r.effort.attackTimeLeft > 0,
       stack: r.effort.stack,
+      pushing: r.pushing,
+      easing: r.easing,
       windUp: r.windUp,
       draft: r.draft,
       offRoad: r.offRoad,

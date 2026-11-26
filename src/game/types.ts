@@ -33,6 +33,8 @@ export interface Rider {
   readonly offRoad: boolean;
   /** Pushing on right now (for the HUD and the rider's body language). */
   readonly pushing: boolean;
+  /** Easing off right now (held ease, and not held by the ref). */
+  readonly easing: boolean;
   /** For drawing: crank angle and roll. */
   readonly pedal: number;
   readonly lean: number;
