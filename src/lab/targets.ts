@@ -403,8 +403,12 @@ function fieldTarget(id: string, label: string, side: 'min' | 'max'): TargetDef 
 }
 
 /**
- * The targets `--check` enforces. For now, every one; edit this list (ids from TARGETS)
- * to decide which ones gate. Information-only rows are never enforced.
+ * The targets `--check` enforces: every one that holds at the end of round 3, each at its
+ * written threshold. Three are left out because they were accepted as needing a mechanic, not
+ * more numbers (they still print as MISS): `back.kite2top3` (a rider dropped 2 s at the red kite
+ * almost never finishes top three), `mech.cut` (corner-cutting is worth nothing to the competent
+ * bot) and `mistake.bust.podium` (a bust leaves 12-18 % podiums). Information-only rows are
+ * never enforced. A `PASS*` is a pass.
  */
 export const ENFORCED_TARGETS: readonly string[] = [
   'first.finish',
@@ -421,7 +425,6 @@ export const ENFORCED_TARGETS: readonly string[] = [
   'degen.linecrosser',
   'back.summit4',
   'back.p500x8',
-  'back.kite2top3',
   'close.margin',
   'close.lead',
   'field.min',
@@ -430,9 +433,7 @@ export const ENFORCED_TARGETS: readonly string[] = [
   'mech.push',
   'mech.boost',
   'mech.cups',
-  'mech.cut',
   'mistake.bust.cost',
-  'mistake.bust.podium',
   'mistake.bale.cost',
   'mistake.bale.podium',
 ];

@@ -7,6 +7,7 @@ Low-poly, N64-style browser cycling game (TypeScript + three.js).
 
 - `npm run dev` — Vite dev server
 - `npm run verify` — typecheck, lint, format check, tests, build, size budget (1.5 MB gzipped)
+- `npm run balance -- --check` — the balance lab as a regression test: 500 seeded races of every persona and scenario against the targets in `src/lab/targets.ts`; exits 1 if an enforced target misses. About 90 s on 8 threads, so it is not part of `verify`: run it after any change to the tuning numbers (`src/sim/tuning.ts`, `src/game/config.ts`, `roster.ts`, the `AI` object in `ai.ts`). See `src/lab/README.md`.
 - `npm run build` — normal `dist/`
 - `npm run build:artifact` — single-file `dist-artifact/index.html` plus bare `dist-artifact/page.html`
 

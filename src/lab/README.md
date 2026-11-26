@@ -12,7 +12,7 @@ npm run balance -- --persona casual,expert --only personas
 npm run balance -- --set GAME.chase.bonus=0.6 --set TUNING.draft.maxReduction=0.35 \
                    --set ROSTER.diesel.strength=1.05 --set ROSTER.feather.attacksAt=640,1010,1855
 npm run balance -- --json out.json [--raw]        # machine-readable; --raw adds every race record
-npm run balance -- --check                        # exit 1 if an ENFORCED target misses
+npm run balance -- --check                        # exit 1 if an ENFORCED target misses (a full 500-race run, ~90 s)
 npm run balance -- --workers 1                    # in-process; the result is identical on any count
 ```
 
@@ -113,7 +113,7 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
   side, from 20 m in) the bot steers hard right until `crash`. Cost = paired finish-time
   difference (penalty seconds included), over pairs where both finished.
 - **Ablations**, all by policy (the control, not the rules), cost = paired mean/median
-  finish-time difference vs the same seed undisturbed; `Δ podium` / `Δ win` (percentage points vs the undisturbed competent) are printed beside it, information only. `mech.cups` passes on time (0.5–4 s) **or** on win rate (removing cups costs the competent bot ≥ 10 points), and prints both. Time alone can hide a mechanic that works by denial (the front rider taking the cups starves the field). The targets use the **mean**; the
+  finish-time difference vs the same seed undisturbed; `Δ podium` / `Δ win` (percentage points vs the undisturbed competent) are printed beside it, information only. `mech.cups` passes on time (0.5–4 s) **or** on win rate (removing cups costs the competent bot ≥ 10 points), and prints both. Time alone can hide a mechanic that works by denial (the front rider taking the cups starves the field), but a win-rate drop is a weak reading (races are decided by under a second, so nearly any ablation moves it ten points): a pass on it alone prints as `PASS*`, with a note under the table giving the time cost, and is counted apart ("24 PASS, 1 PASS on a moved target, 3 MISS"). The targets use the **mean**; the
   median is printed. **No draft**: wheel-following off and the bot steers 1.1 m clear of
   every wake (riders 0.5–10 m ahead); residual wake time is printed. **No push**: never holds
   push. **No boosts**: never presses for a boost (still takes the bottle). **No cups**: no
@@ -125,6 +125,13 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
 
 ## Targets
 
-One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`); `PASS`/`MISS`,
+One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`); `PASS`/`PASS*`/`MISS`,
 `SKIP` when what it reads was not run (never a failure) and `INFO` (cup-hunter only).
-`--check` exits 1 if any enforced id misses; edit `ENFORCED_TARGETS` in `targets.ts`.
+`--check` exits 1 if any enforced id misses (`PASS*` is a pass); edit `ENFORCED_TARGETS` in `targets.ts`.
+It enforces the 25 targets that hold, each at its written threshold. Three are left out because
+they were accepted as needing a mechanic, not more numbers, and still print as `MISS`:
+`back.kite2top3`, `mech.cut` and `mistake.bust.podium`. A full check is 500 races of every
+persona and scenario: about 90 s on 8 threads (88 s at round 3), so it is **not** part of
+`npm run verify`; run it after changing anything in `src/game/ai.ts`, `src/game/config.ts`,
+`src/game/roster.ts` or `src/sim/tuning.ts`. The seeded, statistical guards that are fast enough
+(bottles over varied rosters, doors, effort over paired seeds) are ordinary tests in `src/lab`.

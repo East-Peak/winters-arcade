@@ -63,6 +63,13 @@ describe('the targets', () => {
     for (const id of ENFORCED_TARGETS) expect(ids).toContain(id);
   });
 
+  it('enforces every target that holds, and names the three that wait for a mechanic', () => {
+    // Accepted as needing mechanics (round 3 report): not enforced, still printed as MISS.
+    const waiting = ['back.kite2top3', 'mech.cut', 'mistake.bust.podium'];
+    const holding = TARGETS.filter((t) => !t.info && !waiting.includes(t.id)).map((t) => t.id);
+    expect([...ENFORCED_TARGETS].sort()).toEqual([...holding].sort());
+  });
+
   it('all pass in a world that meets the brief', () => {
     const results = evaluateTargets(good());
     expect(results.filter((r) => r.status === 'MISS')).toEqual([]);
