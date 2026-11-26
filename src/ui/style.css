@@ -694,12 +694,13 @@ body {
 #touch .wa-action.wa-down {
   transform: scale(0.94);
 }
-/* Sideways the button sits beside the right thumb's push band and covers its hint:
-   lift that hint to just above the button. (Upright, the button is clear of it.) */
+/* Sideways the button sits in the right thumb's push band, so a hint above it reads as the
+   button's label, and on short phones it runs into the clock. Park that hint level with the
+   left one instead, just left of the radar lane (56px) that sits left of the button column
+   (104px button + 16px edge + 8px). */
 @media (orientation: landscape) {
   #touch .wa-zone-right .wa-push-hint {
-    top: auto;
-    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 10px);
+    right: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px + 56px + 8px + 12px);
   }
 }
 

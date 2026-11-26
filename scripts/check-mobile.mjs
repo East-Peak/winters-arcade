@@ -407,6 +407,39 @@ async function checkControls(page, scope, insets) {
   }
 }
 
+/** The two "PUSH" hints in landscape: clear of the BOOST button and of every HUD block (no label that reads as the button's). */
+async function checkPushHints(page, scope) {
+  const r = await page.evaluate(() => {
+    const box = (e) => {
+      const b = e.getBoundingClientRect();
+      return { l: b.left, t: b.top, r: b.right, b: b.bottom };
+    };
+    const blockers = ['.wa-action', '.hud-place', '.hud-clock', '.hud-legs', '.mute', '.wr-radar'];
+    return {
+      landscape: innerWidth > innerHeight,
+      hints: [...document.querySelectorAll('.wa-push-hint')].map(box),
+      blockers: Object.fromEntries(
+        blockers.flatMap((sel) => {
+          const e = document.querySelector(sel);
+          return e && e.getBoundingClientRect().width > 0 ? [[sel, box(e)]] : [];
+        }),
+      ),
+    };
+  });
+  if (!r.landscape) return;
+  const clashes = [];
+  r.hints.forEach((h, i) => {
+    for (const [sel, b] of Object.entries(r.blockers))
+      if (overlapArea(h, b) > 0) clashes.push(`hint ${i} / ${sel}`);
+  });
+  ledger.check(
+    r.hints.length === 2 && clashes.length === 0,
+    scope,
+    'PUSH hints clear of BOOST and the HUD',
+    clashes.join('; ') || `${r.hints.length} hints, no overlaps`,
+  );
+}
+
 function overlapArea(a, b) {
   const w = Math.min(a.r, b.r) - Math.max(a.l, b.l);
   const h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
@@ -1182,6 +1215,7 @@ async function runProfile(browser, url, profile) {
     await shot('2-play');
     await checkNoOverflow(page, scope, 'play');
     await checkControls(page, scope, insets);
+    await checkPushHints(page, scope);
     await checkHud(page, scope, insets);
     reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
       s: (await winters(page))?.s ?? 0,
