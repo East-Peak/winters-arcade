@@ -385,7 +385,7 @@ async function checkControls(page, scope, insets) {
   ledger.check(a.w >= 92 && a.h >= 92, scope, 'action size', `${round(a.w)}x${round(a.h)}px`);
   ledger.check(edge >= 8, scope, 'action edge margin', `${round(edge)}px to nearest edge`);
   ledger.check(
-    /^(BOOST|GRAB|ARGUE|—)$/i.test(r.text ?? ''),
+    /^(BOOST|ARGUE|—)$/i.test(r.text ?? ''),
     scope,
     'action label',
     JSON.stringify(r.text),
@@ -909,7 +909,7 @@ async function runDesktop(browser, url) {
       },
       touch: false,
     });
-    // Boost is only offered after the feed zone (before it the button is GRAB).
+    // The button has been the boost since the first metre; wait for the label to say so.
     await page.waitForFunction(
       () => /BOOST/.test(document.querySelector('.hud-hint')?.textContent ?? ''),
       null,

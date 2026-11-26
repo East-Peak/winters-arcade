@@ -21,6 +21,8 @@ export const PALETTE = {
   asphaltAlt: 0x524e54,
   yellowLine: 0xf7c81e,
   edgeLine: 0xf2ead8,
+  /** The tarmac where the soigneurs can reach you: a cool tint, felt more than read. */
+  catchWindow: 0x4f7f86,
 
   oak: 0x41602c,
   oakDark: 0x30491f,

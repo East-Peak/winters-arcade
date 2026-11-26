@@ -19,7 +19,7 @@ import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
 import { buildProps, type BaleRows } from './props';
-import { buildRoad } from './roadMesh';
+import { buildRoad, type CatchWindow } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { buildTerrainMesh } from './terrainMesh';
 import type { FrameView } from './view';
@@ -37,6 +37,8 @@ export interface SceneOptions {
   /** Where the boost pick-ups sit on the road. */
   pickups: readonly { s: number; d: number }[];
   bales: BaleRows;
+  /** Where the feed zone's hand-up reaches a rider. */
+  catchWindow: CatchWindow;
   kiteBefore: number;
   /** CSS font-family for banner lettering. */
   font: string;
@@ -118,7 +120,7 @@ export class GameScene {
     const field = createTerrainField(track);
     this.scene.add(
       buildTerrainMesh(field),
-      buildRoad(track),
+      buildRoad(track, options.catchWindow),
       buildProps(track, field, {
         font: options.font,
         bales: options.bales,

@@ -8,7 +8,7 @@ export interface Feed {
   readonly minLateral: number;
 }
 
-/** Inclusive on both bounds: within halfLength of the hand-up and on the soigneur's side. */
+/** Inclusive on both bounds: within halfLength of the hand-up and on the soigneurs' side. */
 export function inFeedWindow(
   rider: TrackPoint,
   feed: Partial<Feed> & Pick<Feed, 'handUpS'>,
@@ -20,16 +20,13 @@ export function inFeedWindow(
 }
 
 export interface ActionContext {
-  readonly inFeedWindow: boolean;
-  readonly bottleTaken: boolean;
   readonly effort: Effort;
   /** Being held by the moto. */
   readonly held: boolean;
 }
 
-/** The single contextual button. Priority: grab > attack; nothing while held. */
-export function contextAction(ctx: ActionContext): 'grab' | 'attack' | 'none' {
+/** The single contextual button: the boost, unless there is none to burn or the ref has you. */
+export function contextAction(ctx: ActionContext): 'attack' | 'none' {
   if (ctx.held) return 'none';
-  if (ctx.inFeedWindow && !ctx.bottleTaken) return 'grab';
   return canAttack(ctx.effort) ? 'attack' : 'none';
 }

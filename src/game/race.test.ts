@@ -58,12 +58,11 @@ const skilled: Policy = (race) => {
   let target = 1.8;
   if (ahead) target = attacking || ahead.gap < 3 ? openLane(race) : ahead.d;
   if (!me.bottleTaken && me.s > HAND_UP - 60 && me.s < HAND_UP + 14) target = 2.5;
-  const wantsGrab = race.action === 'grab';
-  // Two matches on the steep ramps while the legs can pay for them, one kept for the sprint.
-  const ramps = me.effort.legs > 0.3 && [720, 1000].some((at) => me.s >= at && me.s < at + 6);
+  // Three matches on the steep ramps while the legs can pay for them (the bottle bought the extra one), one kept for the sprint.
+  const ramps = me.effort.legs > 0.3 && [640, 720, 1000].some((at) => me.s >= at && me.s < at + 6);
   const sprint = me.s > track.landmarks.finish - 110;
   const wantsAttack = race.action === 'attack' && (ramps || sprint);
-  return { steer: steerTo(race, target), action: wantsGrab || wantsAttack };
+  return { steer: steerTo(race, target), action: wantsAttack };
 };
 
 /** Rides the skilled rider's race, except it dives across the yellow line on the left sweep — once. */

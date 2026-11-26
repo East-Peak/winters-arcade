@@ -1,6 +1,5 @@
 import {
   attack,
-  canAttack,
   canPush,
   gainMatch,
   bust,
@@ -86,7 +85,9 @@ export function createRace(roster: readonly RiderProfile[] = ROSTER): Race {
 
 interface Moved {
   rider: Rider;
-  action: 'grab' | 'attack' | 'windUp' | null;
+  action: 'attack' | 'windUp' | null;
+  /** Was handed a bottle this step. */
+  bottled: boolean;
   /** Rode into the hay bales this step. */
   crashed: boolean;
 }
@@ -107,23 +108,19 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   let attacksUsed = r.attacksUsed;
   let windUp = r.windUp;
   let action: Moved['action'] = null;
+  // The hand-up is automatic: ride through the window on the soigneurs' side and they
+  // reach you (a rider the ref is holding included). An AI rider only if they want one.
+  const bottled =
+    !bottleTaken &&
+    (r.isPlayer || r.profile.takesBottle) &&
+    inFeedWindow(r, { handUpS: track.landmarks.feedHandUp });
+  if (bottled) {
+    effort = gainMatch(drinkBottle(effort));
+    bottleTaken = true;
+  }
   if (control.action) {
-    let available = contextAction({
-      inFeedWindow: inFeedWindow(r, { handUpS: track.landmarks.feedHandUp }),
-      bottleTaken,
-      effort,
-      held,
-    });
-    // An AI rider who isn't feeding never takes a bottle by accident: in the feed window
-    // their button still means attack.
-    if (available === 'grab' && !r.isPlayer && !r.profile.takesBottle) {
-      available = canAttack(effort) && !held ? 'attack' : 'none';
-    }
-    if (available === 'grab') {
-      effort = drinkBottle(effort);
-      bottleTaken = true;
-      action = 'grab';
-    } else if (available === 'attack' && r.isPlayer) {
+    const available = contextAction({ effort, held });
+    if (available === 'attack' && r.isPlayer) {
       effort = attack(effort);
       action = 'attack';
     } else if (available === 'attack' && windUp === 0) {
@@ -192,6 +189,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
 
   return {
     action,
+    bottled,
     crashed,
     rider: {
       ...r,
@@ -291,10 +289,11 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const dt = GAME.dt;
   const events: RaceEvent[] = [];
   const before = race.riders;
-  const { summit, finish } = track.landmarks;
+  const { summit, finish, feedHandUp } = track.landmarks;
 
   const riders = before.map((_, i) => {
     const moved = moveRider(race, i, i === 0 ? control : aiControl(i, race, track), track);
+    if (moved.bottled) events.push({ type: 'grab', rider: i });
     if (moved.action) events.push({ type: moved.action, rider: i });
     if (moved.crashed) events.push({ type: 'crash', rider: i });
     return moved.rider;
@@ -340,6 +339,17 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
     const kite = track.landmarks.finish - GAME.lastKilometre.before;
     if ((before[0] as Rider).s < kite && player.s >= kite) events.push({ type: 'lastKilometre' });
+    // The feed zone: announced on the way in, and owned up to if you ride out without a bottle.
+    const was = (before[0] as Rider).s;
+    if (crossing(was, player.s, feedHandUp - GAME.feedAheadDistance) !== null) {
+      events.push({ type: 'feedAhead' });
+    }
+    if (
+      !player.bottleTaken &&
+      crossing(was, player.s, feedHandUp + TUNING.feed.halfLength) !== null
+    ) {
+      events.push({ type: 'missedBottle' });
+    }
     if (player.draftTime >= GAME.draftPopupAfter && player.draftTime - dt < GAME.draftPopupAfter) {
       events.push({ type: 'sittingIn' });
     }
@@ -398,8 +408,6 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   player = riders[0] as Rider;
 
   const action = contextAction({
-    inFeedWindow: inFeedWindow(player, { handUpS: track.landmarks.feedHandUp }),
-    bottleTaken: player.bottleTaken,
     effort: player.effort,
     held: isHeld(player.penalty),
   });

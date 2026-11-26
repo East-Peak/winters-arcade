@@ -28,7 +28,6 @@ export interface Hud {
 }
 
 const ACTION_LABEL: Record<HudState['action'], string> = {
-  grab: 'GRAB',
   attack: 'BOOST',
   argue: 'ARGUE',
   none: '—',

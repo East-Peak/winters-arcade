@@ -67,8 +67,8 @@ describe('structure', () => {
     const c = make();
     c.setAction('ATTACK');
     expect(button().textContent).toBe('ATTACK');
-    c.setAction('GRAB');
-    expect(button().textContent).toBe('GRAB');
+    c.setAction('ARGUE');
+    expect(button().textContent).toBe('ARGUE');
     c.setAction(null);
     expect(button().textContent).toBe('—');
     expect(button().classList.contains('wa-disabled')).toBe(true);
@@ -230,7 +230,7 @@ describe('action button', () => {
   });
   it('a tap released before the poll is still reported', () => {
     const c = make();
-    c.setAction('GRAB');
+    c.setAction('ARGUE');
     ptr('pointerdown', button(), 1, 200);
     ptr('pointerup', button(), 1, 200);
     expect(c.poll(0.016).actionPressed).toBe(true);
@@ -265,7 +265,7 @@ describe('action label changes', () => {
     c.setAction(null);
     ptr('pointerdown', button(), 1, 200);
     expect(c.poll(0.05).actionPressed).toBe(false);
-    c.setAction('GRAB');
+    c.setAction('ARGUE');
     expect(c.poll(0.05).actionPressed).toBe(true);
     expect(c.poll(0.05).actionPressed).toBe(false);
   });
@@ -278,7 +278,7 @@ describe('action label changes', () => {
     c.setAction(null);
     c.setAction('ATTACK');
     expect(c.poll(0.05).actionPressed).toBe(false);
-    c.setAction('GRAB');
+    c.setAction('ARGUE');
     expect(c.poll(0.05).actionPressed).toBe(false);
     // A fresh press works as usual.
     ptr('pointerup', button(), 1, 200);

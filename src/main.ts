@@ -206,6 +206,10 @@ function react(event: RaceEvent): void {
       if (event.rider !== 0) return;
       hud.popup(POPUPS.grab);
       return audio.event('grab');
+    case 'feedAhead':
+      return hud.popup(POPUPS.feedAhead, 'cool');
+    case 'missedBottle':
+      return hud.popup(POPUPS.missedBottle, 'warn');
     case 'attack':
       if (event.rider !== 0) return;
       hud.popup(POPUPS.boost[Math.max(1, race.riders[0]?.effort.stack ?? 1) - 1] ?? 'Boost!');
@@ -335,15 +339,7 @@ function paintHud(): void {
     action,
   });
   // While the ref has you, the one button argues — on the phone's button too.
-  touch.setAction(
-    action === 'argue'
-      ? 'ARGUE'
-      : action === 'grab'
-        ? 'GRAB'
-        : action === 'attack'
-          ? 'BOOST'
-          : null,
-  );
+  touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
   readouts.update({ readout: raceReadout(race, track), situation: raceSituation(race, track) });
   if (!climbCardShown && mode === 'racing' && player.s >= track.landmarks.feedEnd) {
     climbCardShown = true;
@@ -423,6 +419,11 @@ async function boot(): Promise<void> {
     riderCount: race.riders.length,
     pickups: GAME.pickups.at,
     bales: GAME.bales,
+    catchWindow: {
+      from: track.landmarks.feedHandUp - TUNING.feed.halfLength,
+      to: track.landmarks.feedHandUp + TUNING.feed.halfLength,
+      lateral: TUNING.feed.minLateral,
+    },
     kiteBefore: GAME.lastKilometre.before,
     font: BANNER_FONT,
   });

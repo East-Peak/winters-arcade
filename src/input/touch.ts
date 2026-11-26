@@ -6,7 +6,7 @@ import {
   type InputState,
 } from './core';
 
-export type ActionLabel = 'BOOST' | 'ATTACK' | 'GRAB' | 'ARGUE';
+export type ActionLabel = 'BOOST' | 'ATTACK' | 'ARGUE';
 
 export interface TouchControls extends InputSource {
   /** `null` dims the button and shows a dash: nothing actionable right now. */

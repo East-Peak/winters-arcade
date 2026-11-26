@@ -136,4 +136,6 @@ export const GAME = {
   minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */
   draftPopupAfter: 2.5,
+  /** The player is told the feed zone is coming this far (m) before the hand-up. */
+  feedAheadDistance: 100,
 } as const;
