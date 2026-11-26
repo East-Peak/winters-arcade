@@ -7,6 +7,11 @@ export const SUMMIT = Number(
   /summit:\s*(\d+)/.exec(readFileSync('src/track/config.ts', 'utf8'))?.[1] ?? NaN,
 );
 
+/** End of the feed zone in metres, from the same place. */
+export const FEED_END = Number(
+  /feedEnd:\s*(\d+)/.exec(readFileSync('src/track/config.ts', 'utf8'))?.[1] ?? NaN,
+);
+
 const round = (n, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 /** One in-page pass over the readouts and the boosts module: everything the report needs, as plain data. */

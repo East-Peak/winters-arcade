@@ -12,6 +12,7 @@ import {
   reportWords,
   sampleReadouts,
   sampleWords,
+  FEED_END,
   SUMMIT,
 } from './lib/readouts.mjs';
 
@@ -699,44 +700,170 @@ const hasClass = (page, cls) =>
  * (W, or a thumb high in a zone), then 1.5 s easing (S, or both thumbs low). Push must cover more metres
  * and drain Legs; ease must cover fewer metres and refill Legs.
  */
-async function measureEffort(page, scope, { pushDown, easeDown, release, sidestep, touch }) {
+async function measureEffort(page, scope, { pushDown, easeDown, release, sidestep, nudge, touch }) {
   const how = touch ? 'thumbs in the zones' : 'W / S keys';
-  // The rider is not on an empty road: a wheel ahead can hold them at its speed for a while, which
-  // makes a push (or an ease) look like nothing. So each comparison gets up to three tries, and is
-  // made in metres per second of race time rather than per wall-clock second, which software
-  // rendering stretches.
+  const MARGIN = 1; // m/s: an ease must be worth this much, not just beat noise
+  // A push is worth ~1.4 m/s alone over 7 s in the sim, ~1.0-1.1 measured against the field in a
+  // real bunch (it is judged against riders with their own strength and draft). A push that does
+  // nothing scores ~0 +-0.3 there, so half the expected gain separates them with room both sides.
+  const PUSH_MARGIN = 0.5;
+  const MAX_TRIES = 4;
+  // The rider is not on an empty road: a wheel just ahead holds them at its speed, which makes a
+  // push look like nothing. A try is repeated only when the probe saw such a wheel (within ~3 m
+  // ahead, in the same lane); speeds are metres per second of race time, which software rendering
+  // does not stretch.
+  const WHEEL_GAP = 3;
+  const wheelAhead = (w) => {
+    const me = w?.riders?.[0];
+    return (
+      !!me &&
+      w.riders
+        .slice(1)
+        .some((o) => o.s > me.s && o.s - me.s < WHEEL_GAP && Math.abs(o.d - me.d) < 0.9)
+    );
+  };
   const speedOver = async (during) => {
     const a = await winters(page);
+    let blocked = wheelAhead(a);
+    let samples = 1;
+    let drafted = (a?.riders?.[0]?.draft ?? 0) > 0 ? 1 : 0;
+    let running = true;
+    const watch = (async () => {
+      while (running) {
+        const w = await winters(page);
+        blocked ||= wheelAhead(w);
+        samples += 1;
+        if ((w?.riders?.[0]?.draft ?? 0) > 0) drafted += 1;
+        await sleep(100);
+      }
+    })();
     await during();
+    running = false;
+    await watch;
     const z = await winters(page);
-    return (z.s - a.s) / Math.max(1e-6, z.time - a.time);
+    const dt = Math.max(1e-6, z.time - a.time);
+    // The rest of the field rode the same stretch of road: the median of their speeds is what the
+    // terrain alone did to a rider, so the rider's speed minus it is what the rider did.
+    const others = z.riders
+      .slice(1)
+      .map((o, i) => (o.s - a.riders[i + 1].s) / dt)
+      .sort((x, y) => x - y);
+    return {
+      v: (z.s - a.s) / dt,
+      field: others[Math.floor(others.length / 2)] ?? 0,
+      blocked,
+      drafted: drafted / samples,
+    };
   };
-  let baseline = 0;
-  let pushed = 0;
+  /**
+   * The same comparison, retried only when the road got in the way: a wheel just ahead in the lane,
+   * or one window in a wheel's draft and the other not (a draft is worth more than a push).
+   */
+  const compare = async (measure, better) => {
+    let result;
+    for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+      result = { attempt, ...(await measure()) };
+      if (better(result) || !(result.blocked || result.mixedDraft)) break;
+      await sidestep(attempt - 1);
+      await clearRoad();
+    }
+    return result;
+  };
+  // Out in the open before measuring: in a wheel's wake (or boxed in behind one) a push is capped
+  // by the bunch and the result says nothing about the push. Steer out to the open side of the lane
+  // (not the edge: the corners drift an unsteered rider onto the dirt) until there is no draft and nobody just ahead in the lane.
+  let settled = '';
+  const clearRoad = async () => {
+    const t0 = Date.now();
+    for (;;) {
+      const w = await winters(page);
+      const me = w?.riders?.[0];
+      const near =
+        !!me &&
+        w.riders.slice(1).some((o) => o.s > me.s && o.s - me.s < 10 && Math.abs(o.d - me.d) < 1.4);
+      const clear = !!me && me.draft <= 0 && !near && me.d > 1.9 && me.d < 2.5;
+      if (clear || Date.now() - t0 > 8000) {
+        settled = `${clear ? 'clear' : 'NOT clear'} at d=${round(me?.d ?? NaN, 2)} after ${Date.now() - t0} ms`;
+        break;
+      }
+      if (me && me.d < 2.0) await nudge(1);
+      else if (me && me.d > 2.4) await nudge(-1);
+      else await sleep(150);
+    }
+    await sleep(300);
+  };
+  /** Until two consecutive seconds of race time cover the same ground: no more trend to mistake for a push. */
+  const settleSpeed = async () => {
+    let prev = (await speedOver(() => sleep(1000))).v;
+    for (let i = 0; i < 8; i++) {
+      const now = (await speedOver(() => sleep(1000))).v;
+      if (Math.abs(now - prev) < 0.3) return;
+      prev = now;
+    }
+  };
+  /** The riders just ahead, as the probe sees them: gap, lateral offset, speed (for the failure message). */
+  const aheadNow = async () => {
+    const w = await winters(page);
+    const me = w?.riders?.[0];
+    if (!me) return 'no probe';
+    const near = w.riders
+      .slice(1)
+      .filter((o) => o.s > me.s && o.s - me.s < 15)
+      .map((o) => `${round(o.s - me.s, 1)}m d${round(o.d - me.d, 1)} v${round(o.v, 1)}`);
+    return `me v${round(me.v, 1)} draft ${round(me.draft, 2)} held=${me.held}; ahead [${near.join(', ')}]`;
+  };
+  const probeFlag = async (flag) => (await winters(page))?.riders?.[0]?.[flag] === true;
+
+  // ---- push ----
+  // A steady push is worth ~0.4 m/s over 1.5 s and ~1.4 m/s over 7 s (measured in the sim), far
+  // less than the terrain changes speed from one stretch of road to the next, and an early-race
+  // rider is still speeding up on his own: the old +3 m/s margins were mostly that. So the push is
+  // judged against the field riding the same metres, on the climb, once the rider has settled.
+  await page.waitForFunction((s) => (window.__winters?.s ?? 0) >= s, FEED_END + 50, {
+    timeout: 120_000,
+  });
+  await clearRoad();
+  await settleSpeed();
   let legsA = 0;
   let legsB = 0;
   let pushLabel = '';
   let pushClass = false;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    baseline = await speedOver(() => sleep(1500));
-    legsA = await legsPercent(page);
-    pushed = await speedOver(async () => {
-      await pushDown();
-      await sleep(700);
-      pushLabel = await legsLabel(page);
-      pushClass = await hasClass(page, 'wa-pushing');
-      await sleep(800);
-      legsB = await legsPercent(page);
-    });
-    await release();
-    if (pushed > baseline) break;
-    await sidestep(attempt);
-  }
+  let pushFlag = false;
+  let pushScene = '';
+  const push = await compare(
+    async () => {
+      // The same length as the push: a short baseline against a long push would compare different things.
+      const baseline = await speedOver(() => sleep(7000));
+      legsA = await legsPercent(page);
+      // 7 s: a 1 m/s push takes that long to build.
+      const pushed = await speedOver(async () => {
+        await pushDown();
+        await sleep(700);
+        pushLabel = await legsLabel(page);
+        pushClass = await hasClass(page, 'wa-pushing');
+        pushFlag = await probeFlag('pushing');
+        await sleep(2500);
+        pushScene = await aheadNow();
+        await sleep(3800);
+        legsB = await legsPercent(page);
+      });
+      await release();
+      return {
+        baseline: baseline.v - baseline.field,
+        v: pushed.v - pushed.field,
+        raw: `${round(baseline.v, 1)} -> ${round(pushed.v, 1)} m/s, field ${round(baseline.field, 1)} -> ${round(pushed.field, 1)}`,
+        blocked: baseline.blocked || pushed.blocked,
+        mixedDraft: Math.abs(baseline.drafted - pushed.drafted) > 0.4,
+        drafted: `${round(baseline.drafted * 100, 0)}% -> ${round(pushed.drafted * 100, 0)}%`,
+      };
+    },
+    (r) => r.v >= r.baseline + PUSH_MARGIN,
+  );
   ledger.check(
-    pushed > baseline,
+    push.v >= push.baseline + PUSH_MARGIN,
     scope,
     `push covers more ground (${how})`,
-    `${round(baseline, 1)} m/s before, ${round(pushed, 1)} m/s pushing`,
+    `${round(push.v - push.baseline, 1)} m/s better than the field's own change (need +${PUSH_MARGIN}; ${push.raw}); attempt ${push.attempt}/${MAX_TRIES}, wheel ahead=${push.blocked}, in a draft ${push.drafted} of the samples; ${settled}; mid-push: ${pushScene}`,
   );
   ledger.check(
     legsB < legsA,
@@ -745,15 +872,17 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, sideste
     `Legs bar ${legsA}% -> ${legsB}%`,
   );
   ledger.check(
-    /PUSHING/.test(pushLabel) && (!touch || pushClass),
+    /PUSHING/.test(pushLabel) && (!touch || pushClass) && pushFlag,
     scope,
     `push shows while held (${how})`,
-    `Legs label ${JSON.stringify(pushLabel)}${touch ? `, .wa-controls.wa-pushing=${pushClass}` : ''}`,
+    `Legs label ${JSON.stringify(pushLabel)}${touch ? `, .wa-controls.wa-pushing=${pushClass}` : ''}, probe pushing=${pushFlag}`,
   );
   await sleep(300);
   const afterPush = await legsLabel(page);
   ledger.check(
-    !/PUSHING/.test(afterPush) && !(await hasClass(page, 'wa-pushing')),
+    !/PUSHING/.test(afterPush) &&
+      !(await hasClass(page, 'wa-pushing')) &&
+      !(await probeFlag('pushing')),
     scope,
     `push clears on release (${how})`,
     `Legs label ${JSON.stringify(afterPush)}`,
@@ -761,32 +890,41 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, sideste
 
   // ---- ease ----
   await sleep(500);
-  let calm = 0;
-  let eased = 0;
+  await clearRoad();
   let legsC = 0;
   let legsD = 0;
   let easeLabel = '';
   let easeClass = false;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    calm = await speedOver(() => sleep(1500));
-    legsC = await legsPercent(page);
-    eased = await speedOver(async () => {
-      await easeDown();
-      await sleep(700);
-      easeLabel = await legsLabel(page);
-      easeClass = await hasClass(page, 'wa-easing');
-      await sleep(800);
-      legsD = await legsPercent(page);
-    });
-    await release();
-    if (eased < calm) break;
-    await sidestep(attempt);
-  }
+  let easeFlag = false;
+  const ease = await compare(
+    async () => {
+      const calm = await speedOver(() => sleep(1500));
+      legsC = await legsPercent(page);
+      const eased = await speedOver(async () => {
+        await easeDown();
+        await sleep(700);
+        easeLabel = await legsLabel(page);
+        easeClass = await hasClass(page, 'wa-easing');
+        easeFlag = await probeFlag('easing');
+        await sleep(800);
+        legsD = await legsPercent(page);
+      });
+      await release();
+      return {
+        calm: calm.v,
+        v: eased.v,
+        blocked: calm.blocked || eased.blocked,
+        mixedDraft: Math.abs(calm.drafted - eased.drafted) > 0.4,
+        drafted: `${round(calm.drafted * 100, 0)}% -> ${round(eased.drafted * 100, 0)}%`,
+      };
+    },
+    (r) => r.v <= r.calm - MARGIN,
+  );
   ledger.check(
-    eased < calm,
+    ease.v <= ease.calm - MARGIN,
     scope,
     `ease off slows the rider (${how})`,
-    `${round(calm, 1)} m/s before, ${round(eased, 1)} m/s easing`,
+    `${round(ease.calm, 1)} m/s before, ${round(ease.v, 1)} m/s easing (need -${MARGIN}); attempt ${ease.attempt}/${MAX_TRIES}, wheel ahead=${ease.blocked}, in a draft ${ease.drafted}`,
   );
   ledger.check(
     legsD > legsC,
@@ -795,15 +933,17 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, sideste
     `Legs bar ${legsC}% -> ${legsD}%`,
   );
   ledger.check(
-    /EASING/.test(easeLabel) && (!touch || easeClass),
+    /EASING/.test(easeLabel) && (!touch || easeClass) && easeFlag,
     scope,
     `ease off shows while held (${how})`,
-    `Legs label ${JSON.stringify(easeLabel)}${touch ? `, .wa-controls.wa-easing=${easeClass}` : ''}`,
+    `Legs label ${JSON.stringify(easeLabel)}${touch ? `, .wa-controls.wa-easing=${easeClass}` : ''}, probe easing=${easeFlag}`,
   );
   await sleep(300);
   const afterEase = await legsLabel(page);
   ledger.check(
-    !/EASING/.test(afterEase) && !(await hasClass(page, 'wa-easing')),
+    !/EASING/.test(afterEase) &&
+      !(await hasClass(page, 'wa-easing')) &&
+      !(await probeFlag('easing')),
     scope,
     `ease off clears on release (${how})`,
     `Legs label ${JSON.stringify(afterEase)}`,
@@ -942,6 +1082,12 @@ async function runDesktop(browser, url) {
         await page.keyboard.up(key);
         await sleep(300);
       },
+      nudge: async (dir) => {
+        const key = dir > 0 ? 'd' : 'a';
+        await page.keyboard.down(key);
+        await sleep(150);
+        await page.keyboard.up(key);
+      },
       touch: false,
     });
     // The button has been the boost since the first metre; wait for the label to say so.
@@ -987,7 +1133,7 @@ async function runProfile(browser, url, profile) {
   page.on('requestfailed', (r) => {
     // Google Fonts is an external request; an offline sandbox is handled by the Bungee check, not here.
     if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url()))
-      problems.push(`requestfailed: ${r.url()}`);
+      problems.push(`requestfailed: ${r.url()} (${r.failure()?.errorText})`);
   });
   await page.addInitScript(installProbes);
   const cdp = await context.newCDPSession(page);
@@ -1110,6 +1256,7 @@ async function runProfile(browser, url, profile) {
           await hold(cdp, attempt % 2 === 0 ? xr : xl, hy, 450);
           await sleep(300);
         },
+        nudge: (dir) => hold(cdp, dir > 0 ? xr : xl, hy, 150),
         touch: true,
       });
     }
