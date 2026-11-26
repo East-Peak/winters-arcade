@@ -301,7 +301,16 @@ class ToneBackend implements Backend {
     }
   }
 
+  /** Runs from the transport's clock, outside the engine's guard: a refused note is dropped, not thrown. */
   private play(e: ScoreEvent, wanted: number): void {
+    try {
+      this.playNote(e, wanted);
+    } catch {
+      /* Tone refused the start time (a pause, resume or restart racing the lookahead) */
+    }
+  }
+
+  private playNote(e: ScoreEvent, wanted: number): void {
     if (this.musicMuted) return;
     // Tone throws if a source starts at or before its last start; the Part's lookahead can
     // book the old loop's last note after the new loop's first (restart, resume, tempo change).
