@@ -333,9 +333,10 @@ body {
   80% {
     opacity: 1;
   }
+  /* Fades where it stands: a drift upward would carry a BIG into the road bar above it. */
   100% {
     opacity: 0;
-    transform: rotate(var(--tilt)) translateY(-18px);
+    transform: rotate(var(--tilt));
   }
 }
 
@@ -374,10 +375,11 @@ body {
   /* The top third is all HUD here: the column left of the road, under the bar, is what is free. */
   .touch .popups {
     top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 50px);
-    left: max(12px, env(safe-area-inset-left, 0px));
+    /* A few px in from the notch: a tilted banner's corner must stay inside the safe area. */
+    left: calc(max(12px, env(safe-area-inset-left, 0px)) + 6px);
     right: auto;
     /* Ends by 29vw, left of the road centre, whatever the notch takes from the left. */
-    width: calc(29vw - max(12px, env(safe-area-inset-left, 0px)));
+    width: calc(29vw - max(12px, env(safe-area-inset-left, 0px)) - 6px);
     padding-inline: 0;
     justify-items: start;
   }
