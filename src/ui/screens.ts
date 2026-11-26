@@ -63,6 +63,9 @@ function copyLinkButton(): HTMLButtonElement {
   return button;
 }
 
+/** Anything a key press means something to when it has focus. */
+const INTERACTIVE = 'a, button, input, select, textarea, [tabindex]';
+
 function button(label: string, onClick: () => void): HTMLButtonElement {
   const node = el('button', 'btn', label);
   node.type = 'button';
@@ -72,6 +75,7 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
 
 /** Before play: what this is, how to play, and the link to the real race. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
+  const startButton = button(COPY.start, handlers.onStart);
   const [winters = '', arcade = ''] = COPY.title.split(' ');
   const screen = el(
     'section',
@@ -89,7 +93,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
           el('li', '', el('b', '', name), text),
         ),
       ),
-      button(COPY.start, handlers.onStart),
+      startButton,
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),
       disclaimer(),
@@ -106,8 +110,13 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     }
     wasShown = true;
     if (event.key !== ' ' && event.key !== 'Enter') return;
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !gate.open()) return;
-    // Also stops a focused button turning the same key into a second start.
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    // A link, button or field that has focus keeps its own key: only the start button (and
+    // the page itself) start the race from the keyboard.
+    const focused = event.target instanceof Element ? event.target.closest(INTERACTIVE) : null;
+    if (focused && focused !== startButton) return;
+    if (!gate.open()) return;
+    // Also stops the focused start button turning the same key into a second start.
     event.preventDefault();
     window.removeEventListener('keydown', onKey);
     handlers.onStart();

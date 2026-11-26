@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
 import { REPLAY_GRACE_MS, resultsScreen, titleScreen } from './screens';
-import { LINKS } from './copy';
+import { COPY, LINKS } from './copy';
 import { PRESS_SETTLE_MS, trackKeys } from './pressGate';
 
 const row = (place: number, isPlayer: boolean, extra: Partial<Result> = {}): Result => ({
@@ -71,6 +71,34 @@ describe('title screen keys', () => {
     expect(h.onStart).toHaveBeenCalledOnce();
     screen.remove();
   });
+
+  it.each([' ', 'Enter'])(
+    'leaves %j to the link, button or control that has focus, and lets it activate',
+    (key) => {
+      const h = handlers();
+      const screen = titleScreen(h);
+      document.body.append(screen);
+      const extra = document.createElement('div');
+      extra.tabIndex = 0;
+      screen.append(extra);
+      vi.advanceTimersByTime(REPLAY_GRACE_MS);
+      const others = [
+        ...screen.querySelectorAll<HTMLElement>('a'),
+        ...[...screen.querySelectorAll<HTMLElement>('button')].filter(
+          (b) => b.textContent !== COPY.start,
+        ),
+        extra,
+      ];
+      expect(screen.querySelectorAll('a').length).toBeGreaterThan(0);
+      for (const target of others) {
+        const e = new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true });
+        target.dispatchEvent(e);
+        expect(e.defaultPrevented, target.outerHTML.slice(0, 40)).toBe(false);
+      }
+      expect(h.onStart).not.toHaveBeenCalled();
+      screen.remove();
+    },
+  );
 
   it('is not skipped by a key held over from the previous screen, or one pressed at once', () => {
     const h = handlers();
@@ -216,4 +244,20 @@ describe('results screen against a steady 1.7 Hz tapper', () => {
       expect(h.onReplay).toHaveBeenCalledOnce();
     },
   );
+});
+
+describe('results screen keys', () => {
+  it.each([' ', 'Enter'])('does not touch %j on its links and buttons', (key) => {
+    const h = handlers();
+    const screen = resultsScreen(table, h);
+    document.body.append(screen);
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    for (const target of screen.querySelectorAll<HTMLElement>('a, button')) {
+      const e = new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true });
+      target.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(false);
+    }
+    expect(h.onReplay).not.toHaveBeenCalled();
+    screen.remove();
+  });
 });
