@@ -45,6 +45,11 @@ export const TRANSITIONS: Readonly<
   results: { start: 'racing' },
 };
 
+/** Does `event` mean anything on this screen? */
+export function isLegal(state: ScreenState, event: ScreenEvent): boolean {
+  return TRANSITIONS[state][event] !== undefined;
+}
+
 export function nextScreen(state: ScreenState, event: ScreenEvent): ScreenState {
   return TRANSITIONS[state][event] ?? state;
 }
@@ -52,4 +57,10 @@ export function nextScreen(state: ScreenState, event: ScreenEvent): ScreenState 
 /** Is a race on screen (running, or held under the pause menu)? */
 export function isRaceScreen(state: ScreenState): boolean {
   return state === 'racing' || state === 'paused';
+}
+
+/** The three-word mode the HUD's button and the checks' probe have always used. */
+export function legacyMode(state: ScreenState): 'title' | 'racing' | 'over' {
+  if (state === 'title') return 'title';
+  return isRaceScreen(state) ? 'racing' : 'over';
 }

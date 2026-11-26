@@ -1,0 +1,91 @@
+import type { AudioPort } from '../audioPort';
+import { raceReadout } from '../game/readout';
+import { livePlace } from '../game/race';
+import { raceSituation } from '../game/situation';
+import type { Race } from '../game/types';
+import type { TouchControls } from '../input';
+import { canPush, TUNING } from '../sim';
+import { firstOccurrence, sampleAt, sectorAt } from '../track';
+import type { Track } from '../track/types';
+import { buttonAction } from '../ui/buttonAction';
+import type { Hud } from '../ui/hud';
+import type { Readouts } from '../ui/readouts';
+import { legacyMode, type ScreenState } from './screenFlow';
+
+export interface HudPaintDeps {
+  track: Track;
+  hud: Pick<Hud, 'update'>;
+  touch: Pick<TouchControls, 'setAction'>;
+  readouts: Pick<Readouts, 'update' | 'showClimbCard'>;
+  audio: Pick<AudioPort, 'setTerrain' | 'setSection'>;
+  /** Play time, ms: the radar's hold times count in it, so a pause does not use them up. */
+  now(): number;
+}
+
+export interface HudPainter {
+  /** Every frame the race is not held. */
+  paint(view: {
+    race: Race;
+    screen: ScreenState;
+    /** The player is easing off right now. */
+    easing: boolean;
+    /** The ref has the player: the one button argues. */
+    canArgue: boolean;
+  }): void;
+  /** A new race: the climb card may show again. */
+  reset(): void;
+}
+
+/** Puts the race's state on the HUD, the thumb button, the radar and the sound. */
+export function createHudPainter(deps: HudPaintDeps): HudPainter {
+  const { track } = deps;
+  /** The climb card follows the end of the first feed zone. */
+  const firstFeedEnd = firstOccurrence(track.course, 'feed').end;
+  let climbCardShown = false;
+
+  return {
+    reset() {
+      climbCardShown = false;
+    },
+    paint({ race, screen, easing, canArgue }) {
+      const player = race.riders[0];
+      const mode = legacyMode(screen);
+      if (!player || mode === 'title') return;
+      const action = buttonAction(mode, canArgue, race.action);
+      const { effort } = player;
+      const legsState = easing
+        ? 'easing'
+        : player.pushing
+          ? 'pushing'
+          : !canPush(effort)
+            ? 'empty'
+            : player.draft > 0
+              ? 'drafting'
+              : 'cruising';
+      deps.hud.update({
+        place: livePlace(race),
+        riders: race.riders.length,
+        time: player.finishTime ?? race.time,
+        penaltySeconds: player.penalty.penaltySeconds,
+        legs: effort.legs,
+        legsState: mode === 'racing' ? legsState : 'cruising',
+        boosts: effort.matches,
+        boostSlots: TUNING.effort.maxMatches,
+        stack: effort.stack,
+        action,
+      });
+      // While the ref has you, the one button argues — on the phone's button too.
+      deps.touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
+      deps.readouts.update(
+        { readout: raceReadout(race, track), situation: raceSituation(race, track) },
+        deps.now(),
+      );
+      if (!climbCardShown && mode === 'racing' && player.s >= firstFeedEnd) {
+        climbCardShown = true;
+        deps.readouts.showClimbCard();
+      }
+      deps.audio.setTerrain(sampleAt(track, player.s).grade);
+      deps.audio.setSection(sectorAt(track, player.s).musicLift);
+    },
+  };
+}

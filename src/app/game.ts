@@ -1,0 +1,269 @@
+/**
+ * The game's flow: which screen it is on, what each arrival sets going, and what one step
+ * of the race does. No DOM and no browser clock in here. The things it reaches (the view,
+ * the sound, the tally, the timers) come in through `GameDeps`, so a test runs a whole
+ * game, pauses and all, on fakes.
+ */
+import type { AudioPort } from '../audioPort';
+import type { Result } from '../game/race';
+import type { Control, Race } from '../game/types';
+import type { RefBubble } from '../ui/bubble';
+import { COPY } from '../ui/copy';
+import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
+import { applyReaction, type EffectPorts } from './applyReaction';
+import type { RaceReactions } from './raceEffects';
+import { isLegal, nextScreen, type ScreenEvent, type ScreenState } from './screenFlow';
+
+/** The results appear this long after the line (or the third whistle). */
+export const RESULTS_DELAY_MS = 900;
+/** A disqualification lingers longer, so the ref's last line can be read. */
+export const DQ_DELAY_MS = 2600;
+
+/** Everything that changes on the page when the game changes screen. */
+export interface GameView {
+  /** The title screen, with no race chrome (HUD, radar, thumb controls). */
+  title(handlers: ScreenHandlers): void;
+  /** A new race: screens away, race chrome on, the ref and old pop-ups gone. */
+  race(): void;
+  /** The pause menu over the race, which stays on screen under it. */
+  pauseMenu(handlers: PauseHandlers): void;
+  /** Back from the menu. */
+  racing(): void;
+  /** The player's race is over; the ref's last line stays up after a disqualification. */
+  finished(disqualified: boolean): void;
+  podium(table: readonly Result[], race: Race, onDone: () => void): void;
+  results(table: readonly Result[], handlers: ScreenHandlers): void;
+}
+
+/** Something with a clock of its own that must stand still under the pause menu. */
+export interface Pausable {
+  pause(): void;
+  resume(): void;
+}
+
+export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio'> {
+  /** A touch device: the title's how-to shows thumb controls. */
+  touch: boolean;
+  newRace(): Race;
+  advance(race: Race, control: Control): Race;
+  /** The demo rider behind the title screen. */
+  autopilot(race: Race): Control;
+  finalTable(race: Race): readonly Result[];
+  reactions: RaceReactions;
+  audio: AudioPort;
+  bubble: Pick<RefBubble, 'canArgue' | 'argue' | 'yell' | 'hide'>;
+  /** The start gesture, or a pause, is consumed: held keys and fingers are dropped. */
+  input: { flush(): void };
+  /** The frame loop, the HUD, the clocks. */
+  pausables: readonly Pausable[];
+  view: GameView;
+  /** A one-shot timer; returns its cancel. */
+  after(fn: () => void, ms: number): () => void;
+  toggleSound(): void;
+}
+
+export interface Game {
+  readonly screen: ScreenState;
+  /** The race now, and the step before it: frames are drawn between the two. */
+  readonly race: Race;
+  readonly shown: Race;
+  showTitle(): void;
+  start(): void;
+  /** One fixed simulation step. */
+  step(control: Control): void;
+  pause(): void;
+  /** The page was hidden or the window lost focus: the same pause, from the browser. */
+  autoPause(): void;
+  togglePause(): void;
+  resume(): void;
+  /** Sound may only begin inside a tap or key press; every one while racing tries again. */
+  wakeAudio(): void;
+  /** Dev aid: ride the demo bunch forward to `s` metres. */
+  seek(s: number): void;
+}
+
+export function createGame(deps: GameDeps): Game {
+  const { audio, view, reactions } = deps;
+  let screen: ScreenState = 'title';
+  let race = deps.newRace();
+  let shown = race;
+  let runs = 0;
+  let audioReady = false;
+  let cancelDelay: (() => void) | null = null;
+
+  /** Take `event` if this screen has a use for it. */
+  const move = (event: ScreenEvent): boolean => {
+    if (!isLegal(screen, event)) return false;
+    screen = nextScreen(screen, event);
+    return true;
+  };
+
+  const handlers: ScreenHandlers = {
+    touch: deps.touch,
+    onStart: () => game.start(),
+    onReplay: () => game.start(),
+    onRegister: () => deps.tracker.track('register'),
+  };
+  const pauseHandlers: PauseHandlers = {
+    onResume: () => game.resume(),
+    onRestart: restart,
+    onQuit: quit,
+    sound: {
+      label: () => (audio.muted ? COPY.soundOff : COPY.soundOn),
+      off: () => audio.muted,
+      toggle: deps.toggleSound,
+    },
+  };
+  const effects: EffectPorts = { ...deps };
+
+  /** Everything still pending from the last race: the results timer, the sound waiting to start. */
+  function cancelPending(): void {
+    cancelDelay?.();
+    cancelDelay = null;
+    audio.stopMusic();
+    audioReady = false;
+  }
+
+  /** The pause menu is going away, whichever way: clocks and sound go again, held input is dropped. */
+  function release(): void {
+    for (const part of deps.pausables) part.resume();
+    audio.setPaused(false);
+    deps.input.flush();
+    shown = race;
+  }
+
+  /** A race begins: the first, a replay, or a restart from the pause menu. */
+  function begin(): void {
+    cancelPending();
+    deps.tracker.track(runs === 0 ? 'start' : 'replay');
+    runs += 1;
+    race = deps.newRace();
+    shown = race;
+    // The start gesture is consumed: a Space start must not also fire the first boost.
+    deps.input.flush();
+    reactions.reset();
+    view.race();
+    game.wakeAudio();
+  }
+
+  function restart(): void {
+    if (!move('restart')) return;
+    release();
+    begin();
+  }
+
+  function quit(): void {
+    if (!move('quit')) return;
+    release();
+    cancelPending();
+    reactions.reset();
+    race = deps.newRace();
+    shown = race;
+    view.title(handlers);
+  }
+
+  function endRace(): void {
+    const disqualified = race.phase === 'disqualified';
+    move(disqualified ? 'disqualified' : 'finished');
+    view.finished(disqualified);
+    deps.tracker.track(disqualified ? 'disqualified' : 'finish');
+    const final = race;
+    cancelDelay = deps.after(
+      () => {
+        cancelDelay = null;
+        if (!move('delayElapsed')) return;
+        const table = deps.finalTable(final);
+        // The podium is instant, then the numbers. A rider who didn't finish gets no
+        // ceremony: the podium calls straight through to the results.
+        view.podium(table, final, () => {
+          if (move('podiumDone')) view.results(table, handlers);
+        });
+      },
+      disqualified ? DQ_DELAY_MS : RESULTS_DELAY_MS,
+    );
+  }
+
+  const game: Game = {
+    get screen() {
+      return screen;
+    },
+    get race() {
+      return race;
+    },
+    get shown() {
+      return shown;
+    },
+
+    showTitle() {
+      view.title(handlers);
+    },
+
+    start() {
+      if (!move('start')) return;
+      begin();
+    },
+
+    step(control) {
+      shown = race;
+      if (screen === 'racing') {
+        let action = control.action;
+        // While the ref has you, the button argues instead.
+        if (action && deps.bubble.canArgue && deps.bubble.argue()) {
+          audio.event('uiTap');
+          action = false;
+        }
+        applyReaction(reactions.coachPress(race, action), effects);
+        race = deps.advance(race, {
+          steer: control.steer,
+          action,
+          ease: control.ease === true,
+          push: control.push === true,
+        });
+        for (const event of race.events) applyReaction(reactions.react(event, race), effects);
+        applyReaction(reactions.coach(race), effects);
+        if (race.phase !== 'racing') endRace();
+      } else if (screen === 'title') {
+        race = deps.advance(race, deps.autopilot(race));
+        if (race.phase !== 'racing') race = deps.newRace();
+      }
+    },
+
+    pause() {
+      if (!move('pause')) return;
+      // Freeze the picture where it is, not a step behind.
+      shown = race;
+      audio.setPaused(true);
+      for (const part of deps.pausables) part.pause();
+      view.pauseMenu(pauseHandlers);
+    },
+    autoPause() {
+      game.pause();
+    },
+    togglePause() {
+      if (screen === 'racing') game.pause();
+      else if (screen === 'paused') game.resume();
+    },
+    resume() {
+      if (!move('resume')) return;
+      release();
+      view.racing();
+      game.wakeAudio();
+    },
+
+    wakeAudio() {
+      if (audioReady || screen !== 'racing') return;
+      void audio.start().then((ok) => {
+        if (!ok || audioReady || screen !== 'racing') return;
+        audioReady = true;
+        audio.startMusic();
+      });
+    },
+
+    seek(s) {
+      while (s > 0 && race.phase === 'racing' && (race.riders[0]?.s ?? Infinity) < s) {
+        race = deps.advance(race, deps.autopilot(race));
+      }
+    },
+  };
+  return game;
+}

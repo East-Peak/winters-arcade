@@ -3,7 +3,9 @@ import {
   SCREEN_EVENTS,
   SCREEN_STATES,
   TRANSITIONS,
+  isLegal,
   isRaceScreen,
+  legacyMode,
   nextScreen,
   type ScreenEvent,
   type ScreenState,
@@ -68,5 +70,22 @@ describe('screen flow', () => {
 
   it('a race is on screen while racing and paused, and not otherwise', () => {
     expect(SCREEN_STATES.filter(isRaceScreen)).toEqual(['racing', 'paused']);
+  });
+
+  it('says which events a screen can take', () => {
+    for (const [from, event] of LEGAL) expect(isLegal(from, event)).toBe(true);
+    expect(isLegal('title', 'pause')).toBe(false);
+  });
+
+  it('keeps the old three-word mode: a paused race is still racing', () => {
+    expect(SCREEN_STATES.map(legacyMode)).toEqual([
+      'title',
+      'racing',
+      'racing',
+      'over',
+      'over',
+      'over',
+      'over',
+    ]);
   });
 });

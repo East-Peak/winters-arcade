@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from 'vitest';
+import { applyReaction, type EffectPorts } from './applyReaction';
+
+function ports() {
+  const log: string[] = [];
+  const p: EffectPorts = {
+    audio: {
+      event: (name) => void log.push(`sound:${name}`),
+      setHurry: (on) => void log.push(`hurry:${on}`),
+    },
+    tracker: { track: (name) => void log.push(`track:${name}`) },
+    bubble: {
+      yell: (n) => void log.push(`yell:${n}`),
+      hide: () => void log.push('bubble:hide'),
+    },
+    clearPopups: () => void log.push('clearPopups'),
+    present: (popup) => void log.push(`popup:${popup.text}:${popup.tone ?? 'good'}`),
+  };
+  return { p, log };
+}
+
+describe('applying a reaction', () => {
+  it('does every effect, in order, then shows the pop-ups', () => {
+    const { p, log } = ports();
+    applyReaction(
+      {
+        effects: [
+          { kind: 'track', name: 'bust' },
+          { kind: 'refYell', busts: 2 },
+          { kind: 'refHide' },
+          { kind: 'sound', name: 'bust' },
+          { kind: 'music', change: 'hurry' },
+          { kind: 'clearPopups' },
+        ],
+        popups: [{ text: 'a' }, { text: 'b', tone: 'warn' }],
+      },
+      p,
+    );
+    expect(log).toEqual([
+      'track:bust',
+      'yell:2',
+      'bubble:hide',
+      'sound:bust',
+      'hurry:true',
+      'clearPopups',
+      'popup:a:good',
+      'popup:b:warn',
+    ]);
+  });
+
+  it('effects never wait on the presentation: a pop-up that throws still lets them all happen', () => {
+    const { p, log } = ports();
+    const failing: EffectPorts = {
+      ...p,
+      present: vi.fn(() => {
+        throw new Error('director down');
+      }),
+    };
+    expect(() =>
+      applyReaction(
+        { effects: [{ kind: 'sound', name: 'grab' }], popups: [{ text: 'x' }] },
+        failing,
+      ),
+    ).toThrow();
+    expect(log).toEqual(['sound:grab']);
+  });
+});

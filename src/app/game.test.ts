@@ -1,0 +1,429 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { AudioPort } from '../audioPort';
+import { createRace, type Result } from '../game/race';
+import type { Control, Race, RaceEvent } from '../game/types';
+import { loadSliceTrack } from '../track';
+import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
+import { createGame, DQ_DELAY_MS, RESULTS_DELAY_MS, type GameDeps, type GameView } from './game';
+import { createRaceReactions } from './raceEffects';
+
+const track = loadSliceTrack();
+const steady: Control = { steer: 0, action: false };
+
+/** A game on fakes: the log is every outward effect, in order. */
+function rig(opts: { canArgue?: boolean } = {}) {
+  const log: string[] = [];
+  const timers: { fn: () => void; ms: number; live: boolean }[] = [];
+  let races = 0;
+  let script: { events?: RaceEvent[]; phase?: Race['phase'] } = {};
+  const handlers: { screen?: ScreenHandlers; pause?: PauseHandlers; podiumDone?: () => void } = {};
+  let muted = false;
+  const audio: AudioPort = {
+    start: vi.fn(() => Promise.resolve(true)),
+    startMusic: () => void log.push('music:start'),
+    stopMusic: () => void log.push('music:stop'),
+    setTerrain: () => undefined,
+    setHurry: () => undefined,
+    setSection: () => undefined,
+    event: (name) => void log.push(`sound:${name}`),
+    setMuted: (m) => void (muted = m),
+    setPaused: (p) => void log.push(`audio:paused:${p}`),
+    get muted() {
+      return muted;
+    },
+  };
+  const view: GameView = {
+    title: (h) => {
+      handlers.screen = h;
+      log.push('view:title');
+    },
+    race: () => void log.push('view:race'),
+    pauseMenu: (h) => {
+      handlers.pause = h;
+      log.push('view:pauseMenu');
+    },
+    racing: () => void log.push('view:racing'),
+    finished: (dq) => void log.push(`view:finished:${dq}`),
+    podium: (_table, _race, onDone) => {
+      handlers.podiumDone = onDone;
+      log.push('view:podium');
+    },
+    results: (_table, h) => {
+      handlers.screen = h;
+      log.push('view:results');
+    },
+  };
+  /** The boost press each race step was handed. */
+  const passed: boolean[] = [];
+  const deps: GameDeps = {
+    touch: false,
+    newRace: () => {
+      races += 1;
+      log.push(`race:new:${races}`);
+      return { ...createRace(track), time: 0 };
+    },
+    advance: (race, control) => {
+      passed.push(control.action);
+      return {
+        ...race,
+        time: race.time + 1 / 60,
+        events: script.events ?? [],
+        phase: script.phase ?? 'racing',
+      };
+    },
+    autopilot: () => steady,
+    finalTable: () => [] as Result[],
+    reactions: createRaceReactions(track),
+    audio,
+    tracker: { track: (e) => void log.push(`track:${e}`) },
+    bubble: {
+      canArgue: opts.canArgue ?? false,
+      argue: () => true,
+      yell: () => undefined,
+      hide: () => void log.push('bubble:hide'),
+    },
+    clearPopups: () => void log.push('popups:clear'),
+    present: (p) => void log.push(`popup:${p.text}`),
+    input: { flush: () => void log.push('input:flush') },
+    pausables: [
+      { pause: () => void log.push('pause:p1'), resume: () => void log.push('resume:p1') },
+      { pause: () => void log.push('pause:p2'), resume: () => void log.push('resume:p2') },
+    ],
+    view,
+    after: (fn, ms) => {
+      const t = { fn, ms, live: true };
+      timers.push(t);
+      return () => void (t.live = false);
+    },
+    toggleSound: () => audio.setMuted(!audio.muted),
+  };
+  const game = createGame(deps);
+  const fire = (ms: number): void => {
+    const t = timers.find((x) => x.live && x.ms === ms);
+    if (!t) throw new Error(`no live ${ms} ms timer`);
+    t.live = false;
+    t.fn();
+  };
+  return {
+    game,
+    log,
+    handlers,
+    audio,
+    fire,
+    passed: () => passed,
+    live: () => timers.filter((t) => t.live).length,
+    script: (s: typeof script) => void (script = s),
+    clear: () => void (log.length = 0),
+  };
+}
+
+describe('the game on its title screen', () => {
+  it('shows the title and runs the demo rider behind it', () => {
+    const { game, log } = rig();
+    game.showTitle();
+    expect(game.screen).toBe('title');
+    expect(log).toContain('view:title');
+    const before = game.race.time;
+    game.step(steady);
+    expect(game.race.time).toBeGreaterThan(before);
+  });
+
+  it('does not pause on the title', () => {
+    const { game } = rig();
+    game.showTitle();
+    game.pause();
+    game.togglePause();
+    expect(game.screen).toBe('title');
+  });
+});
+
+describe('starting a race', () => {
+  it('begins a fresh race: tally, input flushed, music stopped, screens cleared', () => {
+    const { game, log, clear, handlers } = rig();
+    game.showTitle();
+    clear();
+    handlers.screen?.onStart();
+    expect(game.screen).toBe('racing');
+    expect(log).toEqual(
+      expect.arrayContaining([
+        'track:start',
+        'input:flush',
+        'music:stop',
+        'view:race',
+        'race:new:2',
+      ]),
+    );
+  });
+
+  it('counts the second race as a replay', () => {
+    const { game, log, handlers } = rig();
+    game.showTitle();
+    handlers.screen?.onStart();
+    game.pause();
+    handlers.pause?.onRestart();
+    expect(log.filter((l) => l.startsWith('track:'))).toEqual(['track:start', 'track:replay']);
+  });
+
+  it('wakes the sound, and starts the music once it is up', async () => {
+    const { game, audio, log } = rig();
+    game.showTitle();
+    game.start();
+    expect(audio.start).toHaveBeenCalledOnce();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(log.filter((l) => l === 'music:start')).toHaveLength(1);
+    game.wakeAudio();
+    expect(audio.start).toHaveBeenCalledOnce();
+  });
+});
+
+describe('racing', () => {
+  it('steps the race and does what its events say', () => {
+    const { game, log, script, clear } = rig();
+    game.showTitle();
+    game.start();
+    clear();
+    script({ events: [{ type: 'sittingIn' }] });
+    const before = game.race.time;
+    game.step(steady);
+    expect(game.race.time).toBeGreaterThan(before);
+    expect(game.shown.time).toBe(before);
+    expect(log).toEqual(['sound:sittingIn', 'popup:Sitting in · legs coming back']);
+  });
+
+  it('while the ref has the player, the boost press argues instead and is not passed on', () => {
+    const r = rig({ canArgue: true });
+    r.game.showTitle();
+    r.game.start();
+    r.clear();
+    r.game.step({ steer: 0, action: true });
+    expect(r.log).toEqual(['sound:uiTap']);
+    expect(r.passed()).toEqual([false]);
+  });
+});
+
+describe('the end of a race', () => {
+  it('a finish waits 900 ms, then the podium, then the results', () => {
+    const { game, log, script, fire, handlers } = rig();
+    game.showTitle();
+    game.start();
+    script({ phase: 'finished' });
+    game.step(steady);
+    expect(game.screen).toBe('finishing');
+    expect(log).toEqual(expect.arrayContaining(['track:finish', 'view:finished:false']));
+    fire(RESULTS_DELAY_MS);
+    expect(game.screen).toBe('podium');
+    expect(log).toContain('view:podium');
+    handlers.podiumDone?.();
+    expect(game.screen).toBe('results');
+    expect(log).toContain('view:results');
+  });
+
+  it('a disqualification lingers 2.6 s and is tallied as one', () => {
+    const { game, log, script, fire } = rig();
+    game.showTitle();
+    game.start();
+    script({ phase: 'disqualified' });
+    game.step(steady);
+    expect(game.screen).toBe('disqualified');
+    expect(log).toEqual(expect.arrayContaining(['track:disqualified', 'view:finished:true']));
+    fire(DQ_DELAY_MS);
+    expect(game.screen).toBe('podium');
+  });
+
+  it('the podium finishing twice shows the results once', () => {
+    const { game, log, script, fire, handlers } = rig();
+    game.showTitle();
+    game.start();
+    script({ phase: 'finished' });
+    game.step(steady);
+    fire(RESULTS_DELAY_MS);
+    handlers.podiumDone?.();
+    handlers.podiumDone?.();
+    expect(log.filter((l) => l === 'view:results')).toHaveLength(1);
+  });
+
+  it('cannot be paused once the race is over, and the race is not stepped further', () => {
+    const { game, script } = rig();
+    game.showTitle();
+    game.start();
+    script({ phase: 'finished' });
+    game.step(steady);
+    game.pause();
+    expect(game.screen).toBe('finishing');
+    const t = game.race.time;
+    game.step(steady);
+    expect(game.race.time).toBe(t);
+  });
+
+  it('Race again from the results starts a new race', () => {
+    const { game, script, fire, handlers, log } = rig();
+    game.showTitle();
+    game.start();
+    script({ phase: 'finished' });
+    game.step(steady);
+    fire(RESULTS_DELAY_MS);
+    handlers.podiumDone?.();
+    script({});
+    handlers.screen?.onReplay();
+    expect(game.screen).toBe('racing');
+    expect(log.filter((l) => l === 'view:race')).toHaveLength(2);
+  });
+});
+
+describe('pause', () => {
+  const racing = () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start();
+    r.clear();
+    return r;
+  };
+
+  it('holds everything: the loop and clocks, the music, the picture; and shows the menu', () => {
+    const { game, log } = racing();
+    game.pause();
+    expect(game.screen).toBe('paused');
+    expect(log).toEqual(
+      expect.arrayContaining(['audio:paused:true', 'pause:p1', 'pause:p2', 'view:pauseMenu']),
+    );
+    expect(game.shown).toBe(game.race);
+  });
+
+  it('does not step the race while paused, whatever it is asked', () => {
+    const { game } = racing();
+    game.step(steady);
+    game.pause();
+    const t = game.race.time;
+    for (let i = 0; i < 10; i++) game.step({ steer: 1, action: true });
+    expect(game.race.time).toBe(t);
+  });
+
+  it('Esc or P toggles: pause, then resume', () => {
+    const { game } = racing();
+    game.togglePause();
+    expect(game.screen).toBe('paused');
+    game.togglePause();
+    expect(game.screen).toBe('racing');
+  });
+
+  it('pausing twice (a blur and a hidden tab together) is one pause', () => {
+    const { game, log } = racing();
+    game.autoPause();
+    game.autoPause();
+    game.pause();
+    expect(log.filter((l) => l === 'view:pauseMenu')).toHaveLength(1);
+    expect(log.filter((l) => l === 'audio:paused:true')).toHaveLength(1);
+  });
+
+  it('resume: held inputs are flushed, clocks and sound go again, the menu is gone', () => {
+    const { game, log, clear } = racing();
+    game.pause();
+    clear();
+    game.resume();
+    expect(game.screen).toBe('racing');
+    expect(log).toEqual(
+      expect.arrayContaining([
+        'resume:p1',
+        'resume:p2',
+        'audio:paused:false',
+        'input:flush',
+        'view:racing',
+      ]),
+    );
+    expect(game.shown).toBe(game.race);
+  });
+
+  it('resume with nothing paused does nothing', () => {
+    const { game, log, clear } = racing();
+    clear();
+    game.resume();
+    expect(log).toEqual([]);
+  });
+
+  it("the menu's Resume is the same resume", () => {
+    const { game, handlers } = racing();
+    game.pause();
+    handlers.pause?.onResume();
+    expect(game.screen).toBe('racing');
+  });
+
+  it("the menu's Sound toggles the sound and says how it stands", () => {
+    const { game, handlers, audio } = racing();
+    game.pause();
+    expect(handlers.pause?.sound.label()).toBe('Sound on');
+    handlers.pause?.sound.toggle();
+    expect(audio.muted).toBe(true);
+    expect(handlers.pause?.sound.label()).toBe('Sound off');
+    expect(handlers.pause?.sound.off()).toBe(true);
+  });
+
+  it('Restart: a new race, everything old cancelled, the hold released', () => {
+    const { game, log, handlers, clear } = racing();
+    game.step(steady);
+    game.pause();
+    clear();
+    handlers.pause?.onRestart();
+    expect(game.screen).toBe('racing');
+    expect(game.race.time).toBe(0);
+    expect(log).toEqual(
+      expect.arrayContaining([
+        'resume:p1',
+        'resume:p2',
+        'audio:paused:false',
+        'music:stop',
+        'view:race',
+        'race:new:3',
+        'input:flush',
+      ]),
+    );
+  });
+
+  it('Quit to title: back to the demo, music stopped, the hold released', () => {
+    const { game, log, handlers, clear } = racing();
+    game.step(steady);
+    game.pause();
+    clear();
+    handlers.pause?.onQuit();
+    expect(game.screen).toBe('title');
+    expect(game.race.time).toBe(0);
+    expect(log).toEqual(
+      expect.arrayContaining([
+        'resume:p1',
+        'audio:paused:false',
+        'music:stop',
+        'view:title',
+        'race:new:3',
+      ]),
+    );
+    // And the title is a title again: the demo rider runs.
+    game.step(steady);
+    expect(game.race.time).toBeGreaterThan(0);
+  });
+
+  it('after Quit a new race starts clean from the title', () => {
+    const { game, handlers } = racing();
+    game.pause();
+    handlers.pause?.onQuit();
+    handlers.screen?.onStart();
+    expect(game.screen).toBe('racing');
+  });
+
+  it('a pause asked for while the sound is still starting does not start the music under the menu', async () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start();
+    r.game.pause();
+    await Promise.resolve();
+    await Promise.resolve();
+    // The engine holds the music itself (setPaused(true) is on); the game need only not forget.
+    expect(r.log).toContain('audio:paused:true');
+  });
+
+  it('leaves no timer behind', () => {
+    const { game, handlers, live } = racing();
+    game.pause();
+    handlers.pause?.onQuit();
+    expect(live()).toBe(0);
+  });
+});
