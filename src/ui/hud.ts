@@ -24,6 +24,8 @@ export interface Hud {
   readonly root: HTMLElement;
   update(state: HudState): void;
   popup(text: string, tone?: PopupTone): void;
+  /** Take every pop-up down at once (a disqualification says nothing else). */
+  clearPopups(): void;
   setVisible(visible: boolean): void;
 }
 
@@ -144,6 +146,9 @@ export function createHud(): Hud {
       popups.append(node);
       while (popups.children.length > MAX_POPUPS) popups.firstElementChild?.remove();
       setTimeout(() => node.remove(), POPUP_MS);
+    },
+    clearPopups() {
+      popups.replaceChildren();
     },
     setVisible(visible) {
       root.hidden = !visible;

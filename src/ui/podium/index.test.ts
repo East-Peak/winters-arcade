@@ -79,6 +79,12 @@ interface Rig {
 
 const live: Podium[] = [];
 
+/** A press gate whose answer the test decides. */
+function gateStub(open = true) {
+  const gate = { isOpen: open, open: () => gate.isOpen };
+  return gate;
+}
+
 function rig(results: Result[], extra: Partial<PodiumOptions> = {}): Rig {
   const clk = clock();
   const onDone = vi.fn();
@@ -88,6 +94,7 @@ function rig(results: Result[], extra: Partial<PodiumOptions> = {}): Rig {
     onDone,
     reducedMotion: false,
     timers: clk.timers,
+    gate: gateStub(),
     ...extra,
   });
   live.push(podium);
@@ -137,15 +144,18 @@ describe('sequence', () => {
   });
 
   it('has a NEXT button that steps one beat at a time and says CONTINUE on the receipt', () => {
-    const { podium, onDone } = rig(field(1));
+    const { podium, clk, onDone } = rig(field(1));
     const next = podium.root.querySelector<HTMLButtonElement>('.wp-next');
     expect(next?.textContent).toContain('NEXT');
+    clk.advance(INPUT_GRACE);
     next?.click();
     expect(podium.root.dataset['beat']).toBe('2');
+    clk.advance(INPUT_GRACE);
     next?.click();
     expect(podium.root.dataset['beat']).toBe('3');
     expect(next?.textContent).toContain('CONTINUE');
     expect(onDone).not.toHaveBeenCalled();
+    clk.advance(INPUT_GRACE);
     next?.click();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -307,7 +317,8 @@ describe('skipping', () => {
   });
 
   it('jumps to onDone from the button', () => {
-    const { podium, onDone } = rig(field(1));
+    const { podium, clk, onDone } = rig(field(1));
+    clk.advance(INPUT_GRACE);
     podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -346,8 +357,40 @@ describe('skipping', () => {
     expect(podium.root.dataset['beat']).toBe('2');
   });
 
-  it('works from the SKIP button and skip() at 0 ms', () => {
+  it('holds the first beat to the same gate as the results screen: grace, keys let go, no mashing', () => {
+    const gate = gateStub(false);
+    const { podium, clk, onDone } = rig(field(1), { gate });
+    clk.advance(INPUT_GRACE + 100);
+    press();
+    podium.root.querySelector<HTMLElement>('.wp-next')?.click();
+    podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
+    podium.root.click();
+    expect(podium.root.dataset['beat']).toBe('1');
+    expect(onDone).not.toHaveBeenCalled();
+    gate.isOpen = true;
+    press();
+    expect(podium.root.dataset['beat']).toBe('2');
+  });
+
+  it('asks nothing of the gate on later beats: they keep their own grace', () => {
+    const gate = gateStub(true);
+    const { podium, clk } = rig(field(1), { gate });
+    clk.advance(INPUT_GRACE);
+    press();
+    expect(podium.root.dataset['beat']).toBe('2');
+    gate.isOpen = false;
+    clk.advance(INPUT_GRACE);
+    press();
+    expect(podium.root.dataset['beat']).toBe('3');
+  });
+
+  it('works from skip() at 0 ms, but its buttons wait out the mashing like the keys do', () => {
     const a = rig(field(1));
+    a.podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
+    a.podium.root.querySelector<HTMLElement>('.wp-next')?.click();
+    expect(a.onDone).not.toHaveBeenCalled();
+    expect(a.podium.root.dataset['beat']).toBe('1');
+    a.clk.advance(INPUT_GRACE);
     a.podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
     expect(a.onDone).toHaveBeenCalledTimes(1);
     const b = rig(field(1));
@@ -398,6 +441,7 @@ describe('skipping', () => {
     podium.skip();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     podium.root.querySelector<HTMLElement>('.wp-skip')?.click();
+    podium.root.querySelector<HTMLElement>('.wp-next')?.click();
     clk.advance(10_000);
     clk.fireAll();
     expect(onDone).toHaveBeenCalledTimes(1);

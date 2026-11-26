@@ -687,6 +687,9 @@ const countPips = (pips) => ({
   lit: pips.filter((c) => c === 'lit').length,
   hand: pips.filter((c) => c === '').length,
 });
+/** Race metres a push must add (8 s: ~8 m in the sim, so 4 is 0.5 m/s) and an ease must lose (3 s: ~16 m) against the same race with no input. */
+const PUSH_MIN_METRES = 4;
+const EASE_MIN_METRES = 6;
 const legsPercent = (page) =>
   page.evaluate(() => parseFloat(document.querySelector('.hud-bar i')?.style.width ?? 'NaN'));
 const legsLabel = (page) =>
@@ -695,32 +698,134 @@ const hasClass = (page, cls) =>
   page.evaluate((c) => !!document.querySelector(`.wa-controls.${c}`), cls);
 
 /**
- * Push and ease, proven by the probe's distance and the Legs bar: a baseline 1.5 s, then 1.5 s pushing
- * (W, or a thumb high in a zone), then 1.5 s easing (S, or both thumbs low). Push must cover more metres
- * and drain Legs; ease must cover fewer metres and refill Legs.
+ * Run the probe's race with nobody at the controls, then again with a push (or an ease) held for a
+ * stretch, and compare the metres covered at the same race time. The sim is deterministic, so the
+ * two runs are identical until the input starts and the difference is the input and nothing else:
+ * no terrain, no wheel, no early-race acceleration to mistake for a push (comparing windows within
+ * one race did, which is how the old check passed on noise). `kind` is 'push' or 'ease'.
+ * Returns { gain } in metres, with `where` the race time it started, `crowded` when the road ahead
+ * never cleared for the whole stretch (a wheel in the lane would cap the push).
  */
-async function measureEffort(page, scope, { pushDown, easeDown, release, touch }) {
+async function effortAB(browser, url, profile, insets, plan) {
+  const open = async () => {
+    const context = await browser.newContext(
+      profile.options ?? { viewport: { width: 1440, height: 810 } },
+    );
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    if (insets) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+    await page.goto(`${url}?probe&play&silent`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
+      timeout: 30_000,
+    });
+    return { context, page, cdp };
+  };
+  const sample = (page) =>
+    page.evaluate(() => {
+      const w = window.__winters;
+      const me = w?.riders?.[0];
+      if (!me) return null;
+      const gaps = w.riders
+        .slice(1)
+        .filter((o) => o.s > me.s && Math.abs(o.d - me.d) < 1.2)
+        .map((o) => o.s - me.s);
+      return { time: w.time, s: me.s, v: me.v, gap: gaps.length ? Math.min(...gaps) : Infinity };
+    });
+  const FROM = 14; // race seconds: past the start's shuffling
+  const TO = 42;
+  const LONGEST = Math.max(...plan.map((p) => p.seconds));
+
+  // The reference: nothing pressed, a trace of the whole stretch.
+  const ref = await open();
+  const trace = [];
+  while (trace.length === 0 || trace.at(-1).time < TO) {
+    const w = await sample(ref.page);
+    if (w && (trace.length === 0 || w.time > trace.at(-1).time)) trace.push(w);
+    await sleep(30);
+  }
+  await ref.context.close();
+  const at = (t) => {
+    const i = trace.findIndex((w) => w.time >= t);
+    if (i <= 0) return trace[Math.max(0, i)];
+    const [a, b] = [trace[i - 1], trace[i]];
+    const f = (t - a.time) / Math.max(1e-9, b.time - a.time);
+    return { time: t, s: a.s + (b.s - a.s) * f, v: a.v + (b.v - a.v) * f };
+  };
+  // A start whose whole stretch has open road ahead: the widest clear gap wins.
+  let start = FROM;
+  let best = -1;
+  for (const w of trace) {
+    if (w.time < FROM || w.time + LONGEST > TO) continue;
+    const room = Math.min(
+      ...trace.filter((x) => x.time >= w.time && x.time <= w.time + LONGEST).map((x) => x.gap),
+    );
+    if (room > best + 0.5) {
+      best = room;
+      start = w.time;
+    }
+  }
+
+  const out = {};
+  for (const { kind, seconds, press, release } of plan) {
+    const run = await open();
+    let flagSeen = false;
+    for (;;) {
+      const w = await sample(run.page);
+      if (w && w.time >= start) break;
+      await sleep(20);
+    }
+    await press(run);
+    const end = start + seconds;
+    let last = null;
+    while (!last || last.time < end) {
+      last = await sample(run.page);
+      if (
+        last &&
+        (await run.page.evaluate(
+          (k) => window.__winters?.riders?.[0]?.[k] === true,
+          kind === 'push' ? 'pushing' : 'easing',
+        ))
+      )
+        flagSeen = true;
+    }
+    await release(run);
+    await run.context.close();
+    const reference = at(last.time);
+    out[kind] = {
+      gain: last.s - reference.s,
+      seconds: last.time - start,
+      start,
+      room: best,
+      flagSeen,
+    };
+  }
+  return out;
+}
+
+async function measureEffort(page, scope, { pushDown, easeDown, release, touch, ab }) {
   const how = touch ? 'thumbs in the zones' : 'W / S keys';
-  const s0 = (await winters(page))?.s;
-  await sleep(1500);
-  const s1 = (await winters(page))?.s;
-  const baseline = s1 - s0;
+  const probeFlag = async (flag) => (await winters(page))?.riders?.[0]?.[flag] === true;
+  const abDetail = (r) =>
+    `${round(Math.abs(r.gain), 1)} m ${r.gain >= 0 ? 'further on' : 'behind'} the same race with no input after ${round(r.seconds, 1)} s (from race second ${round(r.start, 1)}; nearest wheel ahead in the lane stayed >= ${round(r.room, 0)} m)`;
 
   // ---- push ----
+  // Held first for the readouts: Legs, label, class, and the probe's own flag.
   const legsA = await legsPercent(page);
   await pushDown();
   await sleep(700);
   const pushLabel = await legsLabel(page);
   const pushClass = await hasClass(page, 'wa-pushing');
-  await sleep(800);
-  const s2 = (await winters(page))?.s;
+  const pushFlag = await probeFlag('pushing');
+  await sleep(1300);
   const legsB = await legsPercent(page);
   await release();
+  // A push is worth ~0.8 m/s on average over 8 s in the sim (1.4 m/s by the end): ~6 m. A push that
+  // does nothing is worth 0 m exactly, and a rider held by a wheel little more.
   ledger.check(
-    s2 - s1 > baseline,
+    ab.push.gain >= PUSH_MIN_METRES && ab.push.flagSeen,
     scope,
     `push covers more ground (${how})`,
-    `${round(baseline, 1)} m in the 1.5 s before, ${round(s2 - s1, 1)} m in the 1.5 s pushing`,
+    `${abDetail(ab.push)} (need >= ${PUSH_MIN_METRES} m, probe pushing seen=${ab.push.flagSeen})`,
   );
   ledger.check(
     legsB < legsA,
@@ -729,15 +834,17 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch }
     `Legs bar ${legsA}% -> ${legsB}%`,
   );
   ledger.check(
-    /PUSHING/.test(pushLabel) && (!touch || pushClass),
+    /PUSHING/.test(pushLabel) && (!touch || pushClass) && pushFlag,
     scope,
     `push shows while held (${how})`,
-    `Legs label ${JSON.stringify(pushLabel)}${touch ? `, .wa-controls.wa-pushing=${pushClass}` : ''}`,
+    `Legs label ${JSON.stringify(pushLabel)}${touch ? `, .wa-controls.wa-pushing=${pushClass}` : ''}, probe pushing=${pushFlag}`,
   );
   await sleep(300);
   const afterPush = await legsLabel(page);
   ledger.check(
-    !/PUSHING/.test(afterPush) && !(await hasClass(page, 'wa-pushing')),
+    !/PUSHING/.test(afterPush) &&
+      !(await hasClass(page, 'wa-pushing')) &&
+      !(await probeFlag('pushing')),
     scope,
     `push clears on release (${how})`,
     `Legs label ${JSON.stringify(afterPush)}`,
@@ -745,21 +852,20 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch }
 
   // ---- ease ----
   await sleep(500);
-  const s3 = (await winters(page))?.s;
   const legsC = await legsPercent(page);
   await easeDown();
   await sleep(700);
   const easeLabel = await legsLabel(page);
   const easeClass = await hasClass(page, 'wa-easing');
-  await sleep(800);
-  const s4 = (await winters(page))?.s;
+  const easeFlag = await probeFlag('easing');
+  await sleep(1300);
   const legsD = await legsPercent(page);
   await release();
   ledger.check(
-    s4 - s3 < baseline,
+    ab.ease.gain <= -EASE_MIN_METRES && ab.ease.flagSeen,
     scope,
     `ease off slows the rider (${how})`,
-    `${round(baseline, 1)} m in the 1.5 s baseline, ${round(s4 - s3, 1)} m in the 1.5 s easing`,
+    `${abDetail(ab.ease)} (need <= -${EASE_MIN_METRES} m, probe easing seen=${ab.ease.flagSeen})`,
   );
   ledger.check(
     legsD > legsC,
@@ -768,15 +874,17 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch }
     `Legs bar ${legsC}% -> ${legsD}%`,
   );
   ledger.check(
-    /EASING/.test(easeLabel) && (!touch || easeClass),
+    /EASING/.test(easeLabel) && (!touch || easeClass) && easeFlag,
     scope,
     `ease off shows while held (${how})`,
-    `Legs label ${JSON.stringify(easeLabel)}${touch ? `, .wa-controls.wa-easing=${easeClass}` : ''}`,
+    `Legs label ${JSON.stringify(easeLabel)}${touch ? `, .wa-controls.wa-easing=${easeClass}` : ''}, probe easing=${easeFlag}`,
   );
   await sleep(300);
   const afterEase = await legsLabel(page);
   ledger.check(
-    !/EASING/.test(afterEase) && !(await hasClass(page, 'wa-easing')),
+    !/EASING/.test(afterEase) &&
+      !(await hasClass(page, 'wa-easing')) &&
+      !(await probeFlag('easing')),
     scope,
     `ease off clears on release (${how})`,
     `Legs label ${JSON.stringify(afterEase)}`,
@@ -818,7 +926,7 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch }
  * One boost, then a second within a second: pop-up, pip lit, in-hand count down, stack read-out.
  * Returns the time of the first press so the caller can check the boost burns out.
  */
-async function boostSequence(page, scope, press) {
+async function boostSequence(page, scope, press, nap = sleep) {
   const before = countPips(await readPips(page));
   const t0 = Date.now();
   await press();
@@ -830,7 +938,7 @@ async function boostSequence(page, scope, press) {
       () => true,
       () => false,
     );
-  await sleep(150);
+  await nap(150);
   const one = countPips(await readPips(page));
   ledger.check(popup, scope, 'boost popup within 1 s', popup ? 'popup "Boost!" shown' : 'no popup');
   ledger.check(
@@ -839,7 +947,7 @@ async function boostSequence(page, scope, press) {
     'boost lights a pip and spends one in hand',
     `lit ${before.lit} -> ${one.lit}, in hand ${before.hand} -> ${one.hand}`,
   );
-  await sleep(250);
+  await nap(250);
   await press();
   const dbl = await page
     .locator('.popup', { hasText: /double boost/i })
@@ -849,7 +957,7 @@ async function boostSequence(page, scope, press) {
       () => true,
       () => false,
     );
-  await sleep(150);
+  await nap(150);
   const stack = await page.evaluate(
     () => document.querySelector('.hud-stack')?.textContent.trim() ?? '',
   );
@@ -885,6 +993,15 @@ async function boostBurnsOut(page, scope, from) {
 /** Desktop context: keyboard push/ease, Space boost, and that W / ArrowUp / Enter do NOT boost. */
 async function runDesktop(browser, url) {
   const scope = 'desktop (keyboard)';
+  // Before the page under test exists: two more races are about to run, and this one must not.
+  const key = (k) => ({
+    press: ({ page }) => page.keyboard.down(k),
+    release: ({ page }) => page.keyboard.up(k),
+  });
+  const ab = await effortAB(browser, url, {}, null, [
+    { kind: 'push', seconds: 8, ...key('w') },
+    { kind: 'ease', seconds: 3, ...key('s') },
+  ]);
   const context = await browser.newContext({ viewport: { width: 1440, height: 810 } });
   const page = await context.newPage();
   try {
@@ -908,6 +1025,7 @@ async function runDesktop(browser, url) {
         await page.keyboard.up('s');
       },
       touch: false,
+      ab,
     });
     // The button has been the boost since the first metre; wait for the label to say so.
     await page.waitForFunction(
@@ -941,6 +1059,41 @@ async function runDesktop(browser, url) {
 
 async function runProfile(browser, url, profile) {
   const scope = profile.name;
+  // Before the page under test exists: two more races are about to run, and this one must not.
+  let ab = null;
+  if (profile.easeTest && playthrough) {
+    const { width: w, height: h } = profile.options.viewport;
+    const thumbs =
+      (points) =>
+      async ({ cdp }) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: points.map(([x, y], i) => ({ x, y, id: i + 1 })),
+        });
+    const lift = async ({ cdp }) =>
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const highY = h * (0.45 + 0.55 * 0.2);
+    ab = await effortAB(browser, url, profile, profile.insets, [
+      {
+        kind: 'push',
+        seconds: 8,
+        press: thumbs([
+          [w * 0.3, highY],
+          [w * 0.7, highY],
+        ]),
+        release: lift,
+      },
+      {
+        kind: 'ease',
+        seconds: 3,
+        press: thumbs([
+          [w * 0.38, h * 0.85],
+          [w * 0.62, h * 0.85],
+        ]),
+        release: lift,
+      },
+    ]);
+  }
   const slug = scope.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const shot = (name) =>
     page.screenshot({ path: `${OUT}/${slug}-${name}.png` }).catch(() => undefined);
@@ -952,7 +1105,7 @@ async function runProfile(browser, url, profile) {
   page.on('requestfailed', (r) => {
     // Google Fonts is an external request; an offline sandbox is handled by the Bungee check, not here.
     if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url()))
-      problems.push(`requestfailed: ${r.url()}`);
+      problems.push(`requestfailed: ${r.url()} (${r.failure()?.errorText})`);
   });
   await page.addInitScript(installProbes);
   const cdp = await context.newCDPSession(page);
@@ -1071,6 +1224,7 @@ async function runProfile(browser, url, profile) {
           ]),
         release: up,
         touch: true,
+        ab,
       });
     }
     {
@@ -1136,8 +1290,30 @@ async function runProfile(browser, url, profile) {
     let maxBusts = 0;
     let overAt = null;
     let podiumDone = false;
-    const sampled = { card: false, climb: false, descent: false };
+    const sampled = { climb: false, descent: false };
     const fills = {};
+    // Keep the rider in the lane: a nudge from whichever side is near the edge.
+    const steerStep = async (w) => {
+      if (w?.mode === 'racing' && w.d < 1.0) await hold(cdp, xr, hy, 200);
+      else if (w?.mode === 'racing' && w.d > 2.6) await hold(cdp, xl, hy, 200);
+    };
+    // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
+    const steeredNap = async (ms) => {
+      for (const end = Date.now() + ms; Date.now() < end;) {
+        await steerStep(await winters(page));
+        await sleep(50);
+      }
+    };
+    // Page work that needs no touch (readouts, screenshots) runs while the loop above steers.
+    const steeredWhile = async (work) => {
+      let done = false;
+      const running = work().finally(() => (done = true));
+      while (!done) {
+        await steerStep(await winters(page));
+        await sleep(50);
+      }
+      return running;
+    };
     const sampleNow = async (label) => {
       const d = await sampleReadouts(page, insets);
       const s = (await winters(page))?.s ?? 0;
@@ -1162,14 +1338,7 @@ async function runProfile(browser, url, profile) {
         continue;
       }
       if (w?.mode === 'racing') {
-        if (
-          !sampled.card &&
-          (await page.evaluate(() => !!document.querySelector('.wr-card.wr-show')))
-        ) {
-          sampled.card = true;
-          await sleep(500);
-          await sampleNow('climb card');
-        } else if (!sampled.climb && w.s >= 500 && w.s < SUMMIT - 100) {
+        if (!sampled.climb && w.s >= 500 && w.s < SUMMIT - 100) {
           sampled.climb = true;
           await sampleNow('climb');
         } else if (!sampled.descent && w.s >= SUMMIT + 200) {
@@ -1178,9 +1347,10 @@ async function runProfile(browser, url, profile) {
         }
       }
       if (w) {
+        if (w.busts > maxBusts)
+          ledger.info(scope, 'bust', `s=${round(w.s)} d=${round(w.d, 2)} t=${round(w.time, 1)} s`);
         maxBusts = Math.max(maxBusts, w.busts);
-        if (w.mode === 'racing' && w.d < 1.0) await hold(cdp, xr, hy, 200);
-        else if (w.mode === 'racing' && w.d > 2.6) await hold(cdp, xl, hy, 200);
+        await steerStep(w);
       }
       if (!bubbleChecked && (await page.locator('.bubble').isVisible())) {
         bubbleChecked = true;
@@ -1196,22 +1366,24 @@ async function runProfile(browser, url, profile) {
       const label = await page.evaluate(() =>
         document.querySelector('.wa-action')?.textContent.trim(),
       );
-      if (!attackTapped && label === 'BOOST') {
+      // Press BOOST only once settled mid-lane, so the seconds that follow start from a safe place.
+      if (!attackTapped && label === 'BOOST' && w?.mode === 'racing' && w.d > 1.3 && w.d < 2.3) {
         attackTapped = true;
         const ab = await page.locator('.wa-action').boundingBox();
         const tapButton = () => hold(cdp, ab.x + ab.width / 2, ab.y + ab.height / 2, 60);
-        const startBoost = boostSequence(page, scope, tapButton);
-        boostFrom = await startBoost;
-        await sleep(400);
-        await sampleNow('boost popup');
-        reportInside(
-          scope,
-          'popups',
-          await measureInside(page, ['.popup'], insets),
-          insets,
-          '.popup',
-        );
-        await shot('3-boost');
+        boostFrom = await boostSequence(page, scope, tapButton, steeredNap);
+        await steeredWhile(async () => {
+          await sleep(400);
+          await sampleNow('boost popup');
+          reportInside(
+            scope,
+            'popups',
+            await measureInside(page, ['.popup'], insets),
+            insets,
+            '.popup',
+          );
+          await shot('3-boost');
+        });
       }
       // The boost must burn out: no pip lit from 4.5 s after the first press (checked without pausing the steering).
       if (boostFrom !== null && !burnChecked && Date.now() > boostFrom + 4500) {
@@ -1352,6 +1524,43 @@ async function runProfile(browser, url, profile) {
       `${again.length} context(s): [${again.join(', ')}]`,
     );
     await shot('5-restarted');
+
+    // The climb card, measured where nothing else is going on. It shows for 3 s as the rider
+    // passes the end of the feed zone (~15 s in), exactly when the thumb tests above are
+    // still running, so sampling it from the main run is a race against its expiry. A fresh
+    // race 12 m short of that point (?s= is a probe aid) shows it on cue, thumbs lifted.
+    const problemsBefore = problems.length;
+    // Leaving a running race aborts its audio blob fetch: that is the navigation, not a fault. Only
+    // an aborted blob fetch logged before the new page committed is forgiven; anything the new
+    // page itself fails to load still counts.
+    let committedAt = Infinity;
+    const onNavigated = (frame) => {
+      if (frame === page.mainFrame() && committedAt === Infinity) committedAt = problems.length;
+    };
+    page.on('framenavigated', onNavigated);
+    await page.goto(`${url}?probe&play&s=288`, { waitUntil: 'load' });
+    page.off('framenavigated', onNavigated);
+    const leftover = (m) => /^requestfailed: blob:.* \(net::ERR_ABORTED\)$/.test(m);
+    problems.splice(
+      problemsBefore,
+      problems.length,
+      ...problems
+        .slice(problemsBefore)
+        .filter((m, i) => !(problemsBefore + i < committedAt && leftover(m))),
+    );
+    const cardShown = await page
+      .locator('.wr-card.wr-show')
+      .waitFor({ state: 'visible', timeout: 15_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (cardShown) {
+      await sleep(600); // the card slides in: let it settle
+      await sampleNow('climb card');
+    } else {
+      ledger.fail(scope, 'readouts sampled [card]', 'the climb card never appeared');
+    }
   } catch (e) {
     ledger.fail(scope, 'check run aborted', String(e?.message ?? e).split('\n')[0]);
     await shot('x-error');

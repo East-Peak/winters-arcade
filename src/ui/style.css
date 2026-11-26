@@ -381,6 +381,11 @@ body {
   display: block;
   margin: 10px auto 0;
 }
+/* `display: block` above beats the browser's [hidden]: say it again, or the argued-out
+   (and, after the race, the settled) button stays on the page. */
+.bubble button[hidden] {
+  display: none;
+}
 
 /* ---------- Screens ---------- */
 .screen {
@@ -689,6 +694,14 @@ body {
 #touch .wa-action.wa-down {
   transform: scale(0.94);
 }
+/* Sideways the button sits beside the right thumb's push band and covers its hint:
+   lift that hint to just above the button. (Upright, the button is clear of it.) */
+@media (orientation: landscape) {
+  #touch .wa-zone-right .wa-push-hint {
+    top: auto;
+    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 10px);
+  }
+}
 
 /* ---------- Sound toggle ---------- */
 .mute {
@@ -716,6 +729,13 @@ body {
 .touch .mute {
   bottom: auto;
   top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(52px, 12vmin, 92px));
+}
+
+/* On a menu or the results the card fills a short phone: the toggle goes back to the
+   bottom corner, under the card's own text, instead of sitting on the table. */
+#stage.touch:has(.screen) .mute {
+  top: auto;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
 
 /* The ceremony gets the whole screen: no sound toggle sitting on the podium's sky. */

@@ -3,6 +3,7 @@ import { isHeld, TUNING } from '../sim';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
 import { holdLaneSteer } from './dynamics';
+import { newMoto } from './moto';
 import { createRace, livePlace, results, settleRace, stepRace } from './race';
 import type { Control, Race, RaceEvent, Rider } from './types';
 import { sampleAt } from '../track';
@@ -115,7 +116,7 @@ describe('the KOM', () => {
     ]);
     const next = stepRace(race, IDLE, track);
     expect(next.riders[1]!.s).toBeGreaterThan(next.riders[0]!.s);
-    expect(next.events).toContainEqual({ type: 'kom', rider: 0 });
+    expect(next.events).toContainEqual({ type: 'kom', rider: 0, boost: true });
   });
 });
 
@@ -171,6 +172,75 @@ describe('getting busted', () => {
     );
     race = runUntil(race, lawless, (_, events) => events.some((e) => e.type === 'released'));
     expect(race.riders[0]!.d).toBeGreaterThan(0);
+  });
+});
+
+describe('the feed zone is a free lesson', () => {
+  const FEED_END = track.landmarks.feedEnd;
+  /** The player at `s`, over the line, with the ref close behind the lesson. */
+  const lawlessAt = (s: number): Race => {
+    const race = createRace();
+    return {
+      ...race,
+      riders: race.riders.map((r, i) => (i === 0 ? { ...r, s, d: -1.2, v: 12 } : r)),
+      // The ref is right there: this is a bust anywhere the rules allow one.
+      moto: { ...newMoto(s), offset: 15, s: s + 15 },
+    };
+  };
+  const ride = (race: Race, seconds: number) => {
+    const events: RaceEvent[] = [];
+    let current = race;
+    for (let i = 0; i < seconds / GAME.dt && current.phase === 'racing'; i++) {
+      current = stepRace(current, holdLane(-1.2)(current), track);
+      events.push(...current.events);
+    }
+    return { race: current, events };
+  };
+
+  it('glares instead of busting over the line before the end of the feed zone', () => {
+    const { race, events } = ride(lawlessAt(30), 2);
+    expect(race.riders[0]!.s).toBeLessThan(FEED_END);
+    expect(events.some((e) => e.type === 'closeCall')).toBe(true);
+    expect(events.some((e) => e.type === 'bust')).toBe(false);
+    expect(race.riders[0]!.penalty.busts).toBe(0);
+    expect(race.riders[0]!.penalty.penaltySeconds).toBe(0);
+  });
+
+  it('a lesson costs nothing later: the ref glares but does not patrol any closer', () => {
+    const { race, events } = ride(lawlessAt(30), 2);
+    expect(events.some((e) => e.type === 'closeCall')).toBe(true);
+    expect(race.moto.glareLeft).toBeGreaterThan(0);
+    expect(race.moto.suspicion).toBe(0);
+  });
+
+  it('a close call after the feed zone still raises suspicion', () => {
+    const start = lawlessAt(FEED_END + 30);
+    // The ref is far up the road: over the line is a close call, not a bust.
+    const far = { ...start, moto: { ...newMoto(FEED_END + 30), offset: 120, s: FEED_END + 150 } };
+    const { race, events } = ride(far, 2);
+    expect(events.some((e) => e.type === 'closeCall')).toBe(true);
+    expect(race.moto.suspicion).toBeGreaterThan(0);
+  });
+
+  it('busts the same riding once the feed zone is behind', () => {
+    const { events } = ride(lawlessAt(FEED_END + 30), 2);
+    expect(events.some((e) => e.type === 'bust')).toBe(true);
+  });
+
+  it('does not bust the instant the line-crosser leaves the zone: the clock starts again', () => {
+    let race = lawlessAt(FEED_END - 8);
+    let crossedAt: number | null = null;
+    let bustAt: number | null = null;
+    for (let i = 0; i < 10 / GAME.dt && bustAt === null; i++) {
+      race = stepRace(race, holdLane(-1.2)(race), track);
+      if (crossedAt === null && race.riders[0]!.s >= FEED_END) crossedAt = race.time;
+      if (race.events.some((e) => e.type === 'bust')) bustAt = race.time;
+    }
+    expect(crossedAt).not.toBeNull();
+    expect(bustAt).not.toBeNull();
+    expect(bustAt! - crossedAt!).toBeGreaterThanOrEqual(
+      TUNING.centerline.offenseTime - 2 * GAME.dt,
+    );
   });
 });
 
@@ -346,12 +416,14 @@ describe('rules the bunch depends on, pinned at race level', () => {
   });
 
   it('a close call makes the ref suspicious, and a suspicious ref patrols closer', () => {
-    // Far from the ref at the start of the climb: over the line is a close call.
+    // Far from the ref on the climb (the feed zone is a free lesson): over the line is a close call.
     let race = createRace();
     let before = 0;
     for (let i = 0; i < 120 / GAME.dt && race.phase === 'racing'; i++) {
       before = race.moto.suspicion;
-      const far = Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
+      const far =
+        race.riders[0]!.s > track.landmarks.feedEnd + 5 &&
+        Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
       race = stepRace(race, holdLane(far ? -2.4 : 1.8)(race), track);
       if (race.events.some((e) => e.type === 'closeCall')) break;
     }
@@ -431,7 +503,8 @@ describe('edges of the classification and the hold', () => {
     let race = createRace();
     while (race.phase === 'racing') race = stepRace(race, { steer: -1, action: false }, track);
     expect(race.phase).toBe('disqualified');
-    expect(race.riders[0]!.s).toBeLessThan(400);
+    // Thrown out as early as the rules now allow: the feed zone itself is a free lesson.
+    expect(race.riders[0]!.s).toBeLessThan(track.landmarks.feedEnd + 200);
     const settled = settleRace(race, track);
     expect(settled.riders.slice(1).every((r) => r.finishTime !== null)).toBe(true);
     const table = results(race, track);
@@ -586,8 +659,23 @@ describe('the KOM bonus', () => {
     const race = staged([{ s: SUMMIT - 0.2, d: 1.5, v: 16 }]);
     const before = race.riders[0]!.effort.matches;
     const next = stepRace(race, IDLE, track);
-    expect(next.events).toContainEqual({ type: 'kom', rider: 0 });
+    expect(next.events).toContainEqual({ type: 'kom', rider: 0, boost: true });
     expect(next.riders[0]!.effort.matches).toBe(before + 1);
+  });
+
+  it('says whether the KOM brought a boost: not at the carry limit', () => {
+    const komAt = (matches: number) => {
+      const base = staged([{ s: SUMMIT - 0.2, d: 1.5, v: 16 }]);
+      const race: Race = {
+        ...base,
+        riders: base.riders.map((r, i) =>
+          i === 0 ? { ...r, effort: { ...r.effort, matches } } : r,
+        ),
+      };
+      return stepRace(race, IDLE, track).events.find((e) => e.type === 'kom');
+    };
+    expect(komAt(2)).toEqual({ type: 'kom', rider: 0, boost: true });
+    expect(komAt(TUNING.effort.maxMatches)).toEqual({ type: 'kom', rider: 0, boost: false });
   });
 });
 
@@ -701,6 +789,15 @@ describe('pushing on', () => {
     const both = stepRace(start, { steer: 0, action: false, push: true, ease: true }, track);
     expect(both.riders[0]!.pushing).toBe(false);
   });
+
+  it('says whether the rider is easing, for the probe and the body language', () => {
+    const start = staged([{ s: 150, d: 1.5, v: 18 }]);
+    expect(stepRace(start, { steer: 0, action: false, ease: true }, track).riders[0]!.easing).toBe(
+      true,
+    );
+    expect(stepRace(start, PUSH, track).riders[0]!.easing).toBe(false);
+    expect(stepRace(start, IDLE, track).riders[0]!.easing).toBe(false);
+  });
 });
 
 describe('boosts: only on purpose, stackable, earned back on the road', () => {
@@ -795,6 +892,44 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
     };
     for (let i = 0; i < 90; i++) race = stepRace(race, IDLE, track);
     expect(race.riders[0]!.effort.matches).toBe(TUNING.effort.maxMatches);
+  });
+
+  it('are left on the road for a rider at the limit: no event, no cup consumed', () => {
+    const first = GAME.pickups.at[0]!;
+    const base = staged([{ s: first.s - 6, d: first.d, v: 16 }]);
+    let race: Race = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, matches: TUNING.effort.maxMatches } } : r,
+      ),
+    };
+    let picked = 0;
+    for (let i = 0; i < 90; i++) {
+      race = stepRace(race, IDLE, track);
+      picked += race.events.filter((e) => e.type === 'pickup').length;
+    }
+    expect(picked).toBe(0);
+    expect(race.pickups[0]!.taken).toBe(false);
+  });
+
+  it('go to the next rider through when the first is at the limit', () => {
+    const first = GAME.pickups.at[0]!;
+    const base = staged([
+      { s: first.s - 9, d: first.d, v: 16 },
+      { s: first.s - 6, d: first.d, v: 16 },
+    ]);
+    let race: Race = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, matches: TUNING.effort.maxMatches } } : r,
+      ),
+    };
+    const takers: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      race = stepRace(race, IDLE, track);
+      for (const e of race.events) if (e.type === 'pickup') takers.push(e.rider);
+    }
+    expect(takers).toEqual([1]);
   });
 });
 

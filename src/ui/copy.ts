@@ -109,13 +109,17 @@ export const POPUPS = {
   boost: ['Boost!', 'Double boost!', 'Triple boost!'],
   pickup: 'Espresso! +1 boost',
   sittingIn: 'Sitting in · legs coming back',
-  closeCall: 'Close call — the ref saw that',
+  closeCall: 'Over the yellow line · close call',
   released: `${PENALTY.plus} · back in the race`,
   kom: 'KOM! +1 boost',
+  /** Already carrying as many boosts as you can. */
+  komFull: 'KOM!',
   cleanLine: 'Clean line',
   yellowLine: 'Yellow line!',
   offRoad: 'Off the road!',
   hayBale: 'Hay bale! Oof.',
   lastKilometre: '1 km to go!',
   empty: 'Legs empty — ease off',
+  /** Space with nothing left to burn. */
+  noBoosts: 'No boosts left',
 } as const;

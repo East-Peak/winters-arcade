@@ -7,6 +7,8 @@ export interface RefBubble {
   yell(bust: number): void;
   /** Tap-to-argue: your excuse, and the ref's answer. Does nothing if already argued. */
   argue(): boolean;
+  /** The player's race is over: the ref's last line stays, the argument goes. */
+  settle(): void;
   hide(): void;
   readonly canArgue: boolean;
 }
@@ -41,6 +43,10 @@ export function createRefBubble(onArgue: () => void): RefBubble {
       line.textContent = gag?.ref ?? '';
       argueButton.hidden = true;
       return true;
+    },
+    settle() {
+      argued = true;
+      argueButton.hidden = true;
     },
     hide() {
       root.hidden = true;

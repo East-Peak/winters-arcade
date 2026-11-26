@@ -5,6 +5,7 @@ import { GAME } from './game/config';
 import { holdLaneSteer } from './game/dynamics';
 import { frameView } from './game/frame';
 import { createRace, livePlace, results, stepRace } from './game/race';
+import { createSweepJudge, isNewsFromRider, isNewsKom } from './game/news';
 import { raceReadout } from './game/readout';
 import { raceSituation } from './game/situation';
 import type { Control, Race, RaceEvent } from './game/types';
@@ -15,9 +16,13 @@ import { loadSliceTrack, sampleAt, sectorAt } from './track';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
+import { buttonAction } from './ui/buttonAction';
+import { createContactLatch } from './ui/contact';
 import { POPUPS } from './ui/copy';
+import { createEmptyBoostNag } from './ui/emptyBoost';
 import { createHud } from './ui/hud';
 import { createPodium, type Podium } from './ui/podium';
+import { trackKeys } from './ui/pressGate';
 import { createReadouts } from './ui/readouts';
 import { resultsScreen, titleScreen, type ScreenHandlers } from './ui/screens';
 import { browserStore, createTracker } from './ui/tally';
@@ -31,8 +36,6 @@ const FONT_WAIT_MS = 1200;
 const RESULTS_DELAY_MS = 900;
 /** A disqualification lingers longer, so the ref's last line can be read. */
 const DQ_DELAY_MS = 2600;
-/** The sweep where the yellow line tempts: metres past the summit. */
-const SWEEP = { from: 150, to: 520 } as const;
 
 function must<T extends Element>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -108,11 +111,13 @@ let climbCardShown = false;
 /** The player is easing off right now (for the HUD). */
 let easing = false;
 let podium: Podium | null = null;
-let sweepClean = true;
-let sweepJudged = false;
+let sweep = createSweepJudge(track.landmarks.summit);
 let lineWarnedAt = -Infinity;
 let wasOverLine = false;
-let wasOffRoad = false;
+/** Each kind of contact says its piece once, until the player has been clear a while. */
+const baleContact = createContactLatch();
+const offRoadContact = createContactLatch();
+const emptyNag = createEmptyBoostNag();
 
 const handlers: ScreenHandlers = {
   touch: touchDevice,
@@ -126,9 +131,11 @@ function startRace(): void {
   runs += 1;
   race = createRace();
   mode = 'racing';
-  sweepClean = true;
-  sweepJudged = false;
+  sweep = createSweepJudge(track.landmarks.summit);
   wasOverLine = false;
+  baleContact.reset();
+  offRoadContact.reset();
+  emptyNag.reset();
   podium?.dispose();
   podium = null;
   screens.replaceChildren();
@@ -160,6 +167,10 @@ function wakeAudio(): void {
 function endRace(): void {
   mode = 'over';
   touch.setVisible(false);
+  // Nothing left to argue about: Space does nothing now. After a disqualification the ref's
+  // last line stays up to be read, without the button.
+  if (race.phase === 'disqualified') bubble.settle();
+  else bubble.hide();
   const final = race;
   tracker.track(final.phase === 'disqualified' ? 'disqualified' : 'finish');
   setTimeout(
@@ -215,7 +226,9 @@ function react(event: RaceEvent): void {
       hud.popup(POPUPS.boost[Math.max(1, race.riders[0]?.effort.stack ?? 1) - 1] ?? 'Boost!');
       return audio.event('attack');
     case 'windUp': {
-      // The tell: called out so a newcomer learns what the rocking bike means.
+      // The tell: called out so a newcomer learns what the rocking bike means — for a rider
+      // close enough to be seen rocking.
+      if (!isNewsFromRider(race, event.rider)) return;
       const name = race.riders[event.rider]?.profile.name ?? 'Someone';
       return hud.popup(`${name} is winding it up!`, 'cool');
     }
@@ -223,12 +236,14 @@ function react(event: RaceEvent): void {
       audio.setHurry(true);
       return hud.popup(POPUPS.lastKilometre, 'warn');
     case 'crash':
-      if (event.rider !== 0) return;
+      // The rules say so every step the rider is in the bales; the player hears it once.
+      if (event.rider !== 0 || !baleContact.step(true, race.time)) return;
       hud.popup(POPUPS.hayBale, 'warn');
       return audio.event('closeCall');
     case 'pickup': {
       // Someone else got there first: say who, so the missing cup makes sense.
       if (event.rider !== 0) {
+        if (!isNewsFromRider(race, event.rider)) return;
         const name = race.riders[event.rider]?.profile.name ?? 'Someone';
         return hud.popup(`${name} took the espresso!`, 'cool');
       }
@@ -239,11 +254,11 @@ function react(event: RaceEvent): void {
       hud.popup(POPUPS.sittingIn, 'cool');
       return audio.event('sittingIn');
     case 'closeCall':
-      sweepClean = false;
+      sweep.spoil(race.riders[0]?.s ?? 0);
       hud.popup(POPUPS.closeCall, 'warn');
       return audio.event('closeCall');
     case 'bust':
-      sweepClean = false;
+      sweep.spoil(race.riders[0]?.s ?? 0);
       tracker.track('bust');
       bubble.yell(event.busts);
       return audio.event('bust');
@@ -253,14 +268,18 @@ function react(event: RaceEvent): void {
       return audio.event('released');
     case 'kom': {
       const name = race.riders[event.rider]?.profile.name ?? '';
-      hud.popup(
-        event.rider === 0 ? POPUPS.kom : `KOM: ${name}`,
-        event.rider === 0 ? 'good' : 'cool',
-      );
-      if (event.rider === 0) audio.event('kom');
-      return;
+      // Race news, but only from the summit's neighbourhood: further back it is noise.
+      if (event.rider !== 0) {
+        return isNewsKom(race, event, track.landmarks.summit)
+          ? hud.popup(`KOM: ${name}`, 'cool')
+          : undefined;
+      }
+      hud.popup(event.boost ? POPUPS.kom : POPUPS.komFull, 'good');
+      return audio.event('kom');
     }
     case 'disqualified':
+      // Nothing may say "back in the race" above the ref's last word.
+      hud.clearPopups();
       return audio.event('disqualified');
     case 'finish':
       if (event.rider === 0) audio.event('finish');
@@ -278,14 +297,12 @@ function coach(): void {
     hud.popup(POPUPS.yellowLine, 'warn');
   }
   wasOverLine = overLine;
-  if (player.offRoad && !wasOffRoad) hud.popup(POPUPS.offRoad, 'warn');
-  wasOffRoad = player.offRoad;
+  // Said on leaving the tarmac, and not again until the player has been back on it a while.
+  if (offRoadContact.step(player.offRoad, race.time)) hud.popup(POPUPS.offRoad, 'warn');
 
-  const past = player.s - track.landmarks.summit;
-  if (past > SWEEP.from && past < SWEEP.to && overLine) sweepClean = false;
-  if (past >= SWEEP.to && !sweepJudged) {
-    sweepJudged = true;
-    if (sweepClean) hud.popup(POPUPS.cleanLine);
+  // "Clean line" only for a player who rode the whole sweep on the legal side of the line.
+  if (sweep.step(player.s, { overLine, offRoad: player.offRoad }) === true) {
+    hud.popup(POPUPS.cleanLine);
   }
 }
 
@@ -297,6 +314,22 @@ function step(control: Control): void {
     if (action && bubble.canArgue && bubble.argue()) {
       audio.event('uiTap');
       action = false;
+    }
+    const me = race.riders[0];
+    if (
+      me &&
+      emptyNag.step(
+        {
+          pressed: action,
+          matches: me.effort.matches,
+          burning: me.effort.attackTimeLeft > 0,
+          held: isHeld(me.penalty),
+          racing: race.phase === 'racing',
+        },
+        race.time,
+      )
+    ) {
+      hud.popup(POPUPS.noBoosts, 'warn');
     }
     race = stepRace(
       race,
@@ -315,7 +348,7 @@ function step(control: Control): void {
 function paintHud(): void {
   const player = race.riders[0];
   if (!player || mode === 'title') return;
-  const action = bubble.canArgue ? 'argue' : race.action;
+  const action = buttonAction(mode, bubble.canArgue, race.action);
   const { effort } = player;
   const legsState = easing
     ? 'easing'
@@ -392,6 +425,8 @@ function publishProbe(): void {
       boosts: r.effort.matches,
       boosting: r.effort.attackTimeLeft > 0,
       stack: r.effort.stack,
+      pushing: r.pushing,
+      easing: r.easing,
       windUp: r.windUp,
       draft: r.draft,
       offRoad: r.offRoad,
@@ -403,6 +438,8 @@ function publishProbe(): void {
 }
 
 async function boot(): Promise<void> {
+  // Before any screen: they ask which keys were already down when they appeared.
+  trackKeys(window);
   screens.replaceChildren(titleScreen(handlers));
   stage.addEventListener('pointerup', wakeAudio);
   window.addEventListener('keydown', (event) => {

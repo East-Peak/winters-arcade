@@ -33,6 +33,8 @@ export interface Rider {
   readonly offRoad: boolean;
   /** Pushing on right now (for the HUD and the rider's body language). */
   readonly pushing: boolean;
+  /** Easing off right now (held ease, and not held by the ref). */
+  readonly easing: boolean;
   /** For drawing: crank angle and roll. */
   readonly pedal: number;
   readonly lean: number;
@@ -64,7 +66,8 @@ export type RaceEvent =
   | { readonly type: 'bust'; readonly busts: number }
   | { readonly type: 'disqualified' }
   | { readonly type: 'released' }
-  | { readonly type: 'kom'; readonly rider: number }
+  /** First over the summit; `boost` is false when the winner was already at the carry limit. */
+  | { readonly type: 'kom'; readonly rider: number; readonly boost: boolean }
   | { readonly type: 'pickup'; readonly index: number; readonly rider: number }
   | { readonly type: 'sittingIn' }
   | { readonly type: 'finish'; readonly rider: number };

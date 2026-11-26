@@ -24,7 +24,7 @@ import { sampleAt, type Track } from '../track';
 import { aiControl } from './ai';
 import { GAME } from './config';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
-import { newMoto, noteCloseCall, stepMoto } from './moto';
+import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { ROSTER, type RiderProfile } from './roster';
 import { chaseBoost } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
@@ -35,7 +35,7 @@ const ESCORT_LANE = 0.9;
 const PROJECTION_MIN_SPEED = 8;
 /**
  * How long the rest of the bunch is given to reach the line after the player's race
- * ends: more than a whole run, so even a player thrown out in the feed zone gets a real
+ * ends: more than a whole run, so even a player thrown out early on the climb gets a real
  * classification.
  */
 const SETTLE_SECONDS = 240;
@@ -61,6 +61,7 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
     attacksUsed: 0,
     windUp: 0,
     pushing: false,
+    easing: false,
     offRoad: false,
     pedal: profile.slot,
     lean: 0,
@@ -208,6 +209,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       attacksUsed,
       windUp,
       pushing,
+      easing,
       offRoad,
       draft: reduction,
       leader: leaderIndex,
@@ -294,7 +296,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const dt = GAME.dt;
   const events: RaceEvent[] = [];
   const before = race.riders;
-  const { summit, finish, feedHandUp } = track.landmarks;
+  const { summit, finish, feedHandUp, feedEnd } = track.landmarks;
 
   const riders = before.map((_, i) => {
     const moved = moveRider(race, i, i === 0 ? control : aiControl(i, race, track), track);
@@ -321,14 +323,20 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
 
   if (judged) {
     // The yellow line. Only the player ever tests the ref.
-    const line = stepCenterline(player.centerline, {
+    // The feed zone is a free lesson: before its end the ref is out of range for the rules
+    // (the line earns the glare, never a bust), and the clock restarts as the zone ends so
+    // a rider already over the line is not busted the instant they leave it.
+    const lesson = player.s < feedEnd;
+    const leftLesson = (before[0] as Rider).s < feedEnd && !lesson;
+    const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
       d: player.d,
-      motoDistance: moto.s - player.s,
+      motoDistance: lesson ? Infinity : moto.s - player.s,
       dt,
     });
     player = { ...player, centerline: line.state };
     if (line.event === 'closeCall') {
-      moto = noteCloseCall(moto);
+      // A lesson is free: the glare and the pop-up, but no tighter patrol for the rest of the race.
+      moto = lesson ? glare(moto) : noteCloseCall(moto);
       events.push({ type: 'closeCall' });
     } else if (line.event === 'offense' && !isHeld(player.penalty)) {
       const penalty = bust(player.penalty);
@@ -373,10 +381,11 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     const kom = first as { rider: number; at: number } | null;
     if (kom) {
       komTaken = true;
-      events.push({ type: 'kom', rider: kom.rider });
       // First over the top earns a match: the one way to get one back.
       const winner = riders[kom.rider] as Rider;
-      riders[kom.rider] = { ...winner, effort: gainMatch(winner.effort) };
+      const effort = gainMatch(winner.effort);
+      riders[kom.rider] = { ...winner, effort };
+      events.push({ type: 'kom', rider: kom.rider, boost: effort.matches > winner.effort.matches });
     }
   }
 
@@ -399,6 +408,8 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     let taker = -1;
     riders.forEach((r, i) => {
       if (i === 0 && !judged) return;
+      // A rider already carrying the most they can leaves the cup where it lies.
+      if (r.effort.matches >= TUNING.effort.maxMatches) return;
       const near = Math.abs(pickup.s - r.s) <= along && Math.abs(pickup.d - r.d) <= across;
       if (near && (taker < 0 || r.s > (riders[taker] as Rider).s)) taker = i;
     });

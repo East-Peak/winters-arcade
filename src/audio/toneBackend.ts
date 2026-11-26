@@ -7,6 +7,7 @@
 import type * as ToneModule from 'tone';
 import type { Backend } from './engine';
 import type { OneShot, OneShotNote, VoiceName } from './oneshots';
+import { claimVoice, startTracker } from './voicePool';
 import { LOOP_STEPS, noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
 
 type Tone = typeof ToneModule;
@@ -162,7 +163,10 @@ class ToneBackend implements Backend {
   private readonly snare: ToneModule.NoiseSynth;
   private readonly hat: ToneModule.NoiseSynth;
 
-  private readonly pools = new Map<VoiceName, { voices: Voice[]; next: number }>();
+  private readonly pools = new Map<VoiceName, { voices: Voice[]; starts: number[] }>();
+
+  /** When each music voice was last booked: a loop restart must not ask for an earlier start. */
+  private readonly musicStarts = startTracker();
 
   private part: ToneModule.Part<ScoreEvent> | null = null;
   private readonly barQueue: (() => void)[] = [];
@@ -297,8 +301,11 @@ class ToneBackend implements Backend {
     }
   }
 
-  private play(e: ScoreEvent, time: number): void {
+  private play(e: ScoreEvent, wanted: number): void {
     if (this.musicMuted) return;
+    // Tone throws if a source starts at or before its last start; the Part's lookahead can
+    // book the old loop's last note after the new loop's first (restart, resume, tempo change).
+    const time = this.musicStarts.next(e.part, wanted);
     const dur = `${e.duration * this.sixteenth}i`;
     const freq = () => midiToFreq(noteToMidi(e.note) + this.semitones);
     switch (e.part) {
@@ -373,8 +380,9 @@ class ToneBackend implements Backend {
     }
   }
 
-  private voice(note: OneShotNote, at: number): void {
-    const v = this.pick(note.voice);
+  private voice(note: OneShotNote, wanted: number): void {
+    // Tone throws if a source is started at or before its last start: the pool says where.
+    const { voice: v, at } = this.pick(note.voice, wanted);
     v.frequency.cancelScheduledValues(at); // a pooled voice may still be mid-glide
     v.triggerAttack(note.freq, at);
     if (note.glideTo !== undefined)
@@ -382,15 +390,16 @@ class ToneBackend implements Backend {
     v.triggerRelease(at + note.duration);
   }
 
-  private pick(name: VoiceName): Voice {
+  private pick(name: VoiceName, wanted: number): { voice: Voice; at: number } {
     let pool = this.pools.get(name);
     if (!pool) {
-      pool = { voices: this.build(name), next: 0 };
+      const voices = this.build(name);
+      pool = { voices, starts: voices.map(() => -Infinity) };
       this.pools.set(name, pool);
     }
-    const v = pool.voices[pool.next]!;
-    pool.next = (pool.next + 1) % pool.voices.length;
-    return v;
+    const { index, at } = claimVoice(pool.starts, wanted);
+    pool.starts[index] = at;
+    return { voice: pool.voices[index]!, at };
   }
 
   private build(name: VoiceName): Voice[] {
