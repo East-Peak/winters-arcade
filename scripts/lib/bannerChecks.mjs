@@ -241,7 +241,7 @@ export async function checkBanners({ browser, url, profile, ledger }) {
     const parts = await page.evaluate(keepOffBoxes);
     for (const b of bigs) {
       const third = b.vp.h / 3;
-      const landscape = b.vp.w > b.vp.h;
+      const landscape = profile.landscape === true;
       ledger.check(
         landscape ? b.box.t <= third : b.box.b <= third + 1,
         scope,
