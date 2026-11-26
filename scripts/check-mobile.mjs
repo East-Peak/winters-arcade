@@ -1136,7 +1136,7 @@ async function runProfile(browser, url, profile) {
     let maxBusts = 0;
     let overAt = null;
     let podiumDone = false;
-    const sampled = { card: false, climb: false, descent: false };
+    const sampled = { climb: false, descent: false };
     const fills = {};
     const sampleNow = async (label) => {
       const d = await sampleReadouts(page, insets);
@@ -1162,14 +1162,7 @@ async function runProfile(browser, url, profile) {
         continue;
       }
       if (w?.mode === 'racing') {
-        if (
-          !sampled.card &&
-          (await page.evaluate(() => !!document.querySelector('.wr-card.wr-show')))
-        ) {
-          sampled.card = true;
-          await sleep(500);
-          await sampleNow('climb card');
-        } else if (!sampled.climb && w.s >= 500 && w.s < SUMMIT - 100) {
+        if (!sampled.climb && w.s >= 500 && w.s < SUMMIT - 100) {
           sampled.climb = true;
           await sampleNow('climb');
         } else if (!sampled.descent && w.s >= SUMMIT + 200) {
@@ -1352,6 +1345,32 @@ async function runProfile(browser, url, profile) {
       `${again.length} context(s): [${again.join(', ')}]`,
     );
     await shot('5-restarted');
+
+    // The climb card, measured where nothing else is going on. It shows for 3 s as the rider
+    // passes the end of the feed zone (~15 s in), exactly when the thumb tests above are
+    // still running, so sampling it from the main run is a race against its expiry. A fresh
+    // race 12 m short of that point (?s= is a probe aid) shows it on cue, thumbs lifted.
+    const problemsBefore = problems.length;
+    await page.goto(`${url}?probe&play&s=288`, { waitUntil: 'load' });
+    // Leaving a running race aborts its audio blob fetch: that is the navigation, not a fault.
+    problems.splice(
+      problemsBefore,
+      problems.length,
+      ...problems.slice(problemsBefore).filter((m) => !/^requestfailed: blob:/.test(m)),
+    );
+    const cardShown = await page
+      .locator('.wr-card.wr-show')
+      .waitFor({ state: 'visible', timeout: 15_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (cardShown) {
+      await sleep(600); // the card slides in: let it settle
+      await sampleNow('climb card');
+    } else {
+      ledger.fail(scope, 'readouts sampled [card]', 'the climb card never appeared');
+    }
   } catch (e) {
     ledger.fail(scope, 'check run aborted', String(e?.message ?? e).split('\n')[0]);
     await shot('x-error');
