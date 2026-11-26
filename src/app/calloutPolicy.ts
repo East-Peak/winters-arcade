@@ -20,6 +20,9 @@ export interface CalloutRow {
   readonly paced: boolean;
 }
 
+/** Longest a banner or toast stays up, ms: under the 1.2 s the design allows. */
+export const BANNER_MS = 1100;
+
 /** Waiting for a slot up to this long is fine for a warning: the banner ahead of it is under 1.2 s. */
 const WARNING_EXPIRY = 2500;
 
@@ -31,9 +34,9 @@ export const POLICY = {
   crash: { size: 'big', priority: 80, expiryMs: WARNING_EXPIRY, paced: false },
   offRoad: { size: 'big', priority: 75, expiryMs: WARNING_EXPIRY, paced: false },
   released: { size: 'big', priority: 70, expiryMs: 3000, paced: false },
-  // The player's own button: stale as soon as it is late.
-  attack: { size: 'big', priority: 30, expiryMs: 800, paced: false },
-  noBoosts: { size: 'big', priority: 40, expiryMs: 800, paced: false },
+  // The player's own button: it waits out the banner that is up (never dropped for one), no longer.
+  attack: { size: 'big', priority: 30, expiryMs: BANNER_MS + 100, paced: false },
+  noBoosts: { size: 'big', priority: 40, expiryMs: BANNER_MS + 100, paced: false },
   // Rewards and news about the player: rare, spaced.
   kom: { size: 'big', priority: 60, expiryMs: 3000, paced: true },
   grab: { size: 'big', priority: 55, expiryMs: 3000, paced: true },
@@ -48,8 +51,6 @@ export const POLICY = {
 
 export type PopupKey = keyof typeof POLICY;
 
-/** Longest a banner or toast stays up, ms: under the 1.2 s the design allows. */
-export const BANNER_MS = 1100;
 /** Fewest ms between two paced BIGs. */
 export const PACING_MS = 10_000;
 /**

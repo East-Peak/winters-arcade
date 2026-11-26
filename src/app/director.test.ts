@@ -77,6 +77,13 @@ describe('the callout director', () => {
     }
   });
 
+  it('a boost pressed while another BIG is up still gets its banner when that comes down', () => {
+    const chatter = run(idle, 0, say('sittingIn', 0));
+    const pressed = run(chatter.state, 100, say('attack', 0));
+    expect(pressed.shown).toEqual([]);
+    expect(run(pressed.state, BANNER_MS).shown).toEqual(['attack']);
+  });
+
   it('an unpaced banner neither waits on the spacing nor starts it', () => {
     const boost = run(idle, 0, say('attack', 0));
     const bottle = run(boost.state, BANNER_MS + 10, say('grab', 0));
