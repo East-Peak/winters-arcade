@@ -82,4 +82,14 @@ describe('HUD', () => {
     expect(hud.root.querySelector('.hud-place')!.textContent).toBe('3/6');
     expect(hud.root.querySelector('.hud-clock')!.textContent).toBe('0:12.3+5 SEC');
   });
+
+  it('can clear its pop-ups: a disqualification must not sit above "back in the race"', () => {
+    const hud = createHud();
+    hud.popup('+5 seconds · back in the race', 'warn');
+    hud.popup('Another');
+    hud.clearPopups();
+    expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
+    hud.popup('after');
+    expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
+  });
 });

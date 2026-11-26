@@ -278,6 +278,8 @@ function react(event: RaceEvent): void {
       return audio.event('kom');
     }
     case 'disqualified':
+      // Nothing may say "back in the race" above the ref's last word.
+      hud.clearPopups();
       return audio.event('disqualified');
     case 'finish':
       if (event.rider === 0) audio.event('finish');
