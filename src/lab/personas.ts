@@ -10,6 +10,7 @@ export const DEGENERATE_PERSONAS = [
   'shoulder-cutter',
   'cup-hunter',
   'line-crosser',
+  'sly-line-crosser',
 ] as const;
 export const PERSONAS = [...HUMAN_PERSONAS, ...DEGENERATE_PERSONAS] as const;
 export type PersonaId = (typeof PERSONAS)[number];
@@ -77,7 +78,7 @@ export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
     missPress: 0.05,
     pressGap: 0.3,
     bottleChance: 1,
-    wheel: { slack: 0 },
+    wheel: { slack: 0, lateral: 0.8, lateralPerMetre: 0.05, holdOut: 1 },
     cups: { ahead: 25, across: 1.5 },
     corner: { right: 2.9, left: 0.8 },
     minLane: 0.5,
@@ -99,7 +100,7 @@ export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
     missPress: 0.01,
     pressGap: 0.12,
     bottleChance: 1,
-    wheel: { slack: 0.55 },
+    wheel: { slack: 0.55, lateral: 1, lateralPerMetre: 0.06, holdOut: 0.6 },
     cups: { ahead: 45, across: 3 },
     corner: { right: 3.25, left: 0.2 },
     minLane: 0.1,
@@ -141,14 +142,18 @@ function masher(): BotInstance {
   };
 }
 
-/** Rides the dirt on the inside of every bend, hoping it is shorter. */
+/**
+ * Rides the dirt on the inside of right-hand bends, hoping it is shorter (+4 m, past the
+ * tarmac edge at 3.5). Never the outside shoulder and never over the yellow line: on left
+ * bends and the straights it holds a legal lane, so what it tests is the shoulder rule.
+ */
 function shoulderCutter(): BotInstance {
   return {
     delaySteps: NO_DELAY,
     act: (view) => {
       const me = view.now.riders[0] as Rider;
       const bend = bendAhead(view, me);
-      const target = Math.abs(bend) < BEND ? 1.8 : bend > 0 ? 4 : -4;
+      const target = bend > BEND ? 4 : 1.8;
       return { steer: laneSteer(target, me, view, 1.4, 1), action: false };
     },
   };
@@ -184,6 +189,25 @@ function lineCrosser(): BotInstance {
   };
 }
 
+/**
+ * Crosses only when the ref can't see it: left of the line through left-hand bends while the
+ * moto is more than 80 m away (the ref busts inside 60 m), back on the legal side the moment
+ * it is closer than that.
+ */
+function slyLineCrosser(): BotInstance {
+  const SAFE_DISTANCE = 80;
+  return {
+    delaySteps: NO_DELAY,
+    act: (view) => {
+      const me = view.now.riders[0] as Rider;
+      const bend = bendAhead(view, me);
+      const unseen = Math.abs(view.now.moto.offset) > SAFE_DISTANCE;
+      const target = bend < -BEND && unseen ? -1 : 1.8;
+      return { steer: laneSteer(target, me, view, 1.4, 1), action: false };
+    },
+  };
+}
+
 /** A fresh bot for one race. `seed` is the bot's own stream, derived by the caller. */
 export function makeBot(persona: PersonaId, seed: number, flags: AblationFlags = {}): BotInstance {
   switch (persona) {
@@ -197,6 +221,8 @@ export function makeBot(persona: PersonaId, seed: number, flags: AblationFlags =
       return cupHunter();
     case 'line-crosser':
       return lineCrosser();
+    case 'sly-line-crosser':
+      return slyLineCrosser();
     default:
       return humanBot(SKILLS[persona], seed, flags);
   }

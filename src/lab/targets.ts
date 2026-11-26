@@ -215,15 +215,24 @@ export const TARGETS: readonly TargetDef[] = [
     0,
     0.05,
   ),
-  personaShare(
-    'degen.linecrosser',
-    DEGEN,
-    'Line-crosser win rate',
-    'line-crosser',
-    (p) => p.winRate,
-    0,
-    0.05,
-  ),
+  {
+    id: 'degen.linecrosser',
+    question: DEGEN,
+    label: 'Line-crosser win rate (the worse of line-crosser and sly-line-crosser)',
+    target: '≤ 5.0 %',
+    measure: (s) => {
+      const plain = persona(s, 'line-crosser');
+      const sly = persona(s, 'sly-line-crosser');
+      if (!plain && !sly) return null;
+      const rates = [plain?.winRate, sly?.winRate].filter((x): x is number => x !== undefined);
+      const worst = Math.max(...rates);
+      return {
+        measured: `${pct(worst)} [line-crosser ${plain ? pct(plain.winRate) : 'not run'}, sly ${sly ? pct(sly.winRate) : 'not run'}]`,
+        pass: worst <= 0.05,
+        values: { value: worst, plain: plain?.winRate ?? NaN, sly: sly?.winRate ?? NaN },
+      };
+    },
+  },
   personaShare(
     'degen.cuphunter',
     DEGEN,

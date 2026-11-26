@@ -164,12 +164,13 @@ function personaTables(analysis: Analysis): string {
       num(s.pushMean, 1),
       num(s.boostSecMean, 1),
       num(s.draftMean, 1),
+      num(s.heldMean, 1),
       num(s.legsSummitMean, 2),
       num(s.legsLineMean, 2),
       num(s.placeSummitMean, 2),
       num(s.placeKiteMean, 2),
     ]),
-    ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
+    ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
   );
   const lz = analysis.summaries.personas.competent?.leadZones;
   const leadLine = lz
@@ -232,7 +233,7 @@ function scenarioTables(analysis: Analysis): string {
   const drops = of('drop');
   if (drops.length) {
     parts.push(
-      'Dropped (competent bot; set back X s behind the tail of its group when it first reaches the place)',
+      'Dropped (competent bot; set back X s behind the tail of its group when it first reaches the place; gap = finish behind the MEDIAN of the group it was dropped from)',
       renderTable(
         [
           'scenario',
@@ -251,10 +252,11 @@ function scenarioTables(analysis: Analysis): string {
           scenario.label,
           String(sum.n),
           num(sum.drop?.setGapMean, 2),
+          num(sum.drop?.groupSizeMean, 1),
+          pc(sum.drop?.aloneRate),
           num(sum.drop?.gapMedian, 2),
           num(sum.drop?.gapP90, 2),
           pc(sum.drop?.backWithinRate),
-          num(sum.drop?.bunchSizeMean, 1),
           pc(sum.podiumRate),
           pc(sum.winRate),
           num(sum.placeMean, 2),

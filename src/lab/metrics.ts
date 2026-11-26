@@ -52,6 +52,8 @@ export interface PersonaSummary {
   readonly shoulderMean: number;
   readonly draftMean: number;
   readonly pushMean: number;
+  /** Seconds per race held up behind a rider (within 2.3 m ahead, 0.5 m across). */
+  readonly heldMean: number;
   /** Mean finish time (finishers), seconds with a boost alight, Legs at the summit and the line. */
   readonly timeMean: number;
   readonly boostSecMean: number;
@@ -204,6 +206,7 @@ export function summarizePersona(records: readonly RaceRecord[]): PersonaSummary
     shoulderMean: mean(records.map((r) => r.shoulderSec)),
     draftMean: mean(records.map((r) => r.draftSec)),
     pushMean: mean(records.map((r) => r.pushSec)),
+    heldMean: mean(records.map((r) => r.heldSec)),
     timeMean: mean(records.flatMap((r) => (r.totalTime === null ? [] : [r.totalTime]))),
     boostSecMean: mean(records.map((r) => r.boostSec)),
     legsSummitMean: mean(records.map((r) => r.legsSummit)),
@@ -225,7 +228,11 @@ export interface DropSummary {
   readonly gapP90: number;
   /** Share finishing within 1.5 s of the bunch's tail. */
   readonly backWithinRate: number;
-  readonly bunchSizeMean: number;
+  /** Riders in the group the player was dropped from (player included), and in the reference group. */
+  readonly groupSizeMean: number;
+  readonly refSizeMean: number;
+  /** Share of drops where the player was already alone, so the nearest other group was the reference. */
+  readonly aloneRate: number;
   /** The gap actually set at the drop, mean seconds (a check on the placement). */
   readonly setGapMean: number;
 }
@@ -313,7 +320,9 @@ export function summarizeScenario(
       ),
       // A race where the bunch could not be measured (a DQ) did not get back.
       backWithinRate: rate(drops.filter((d) => d.backWithin).length, drops.length),
-      bunchSizeMean: mean(measured.map((d) => d.bunchSize as number)),
+      groupSizeMean: mean(drops.map((d) => d.groupSize)),
+      refSizeMean: mean(drops.map((d) => d.refSize)),
+      aloneRate: rate(drops.filter((d) => d.refKind !== 'own').length, drops.length),
       setGapMean: mean(drops.map((d) => d.gapSeconds)),
     },
   };

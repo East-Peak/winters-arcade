@@ -58,10 +58,13 @@ describe('dropping the player', () => {
     expect(r.drop!.gapSeconds).toBeCloseTo(4, 3);
   });
 
-  it('reports the gap to the bunch at the line and whether they got back', () => {
+  it('measures the gap against the group they were dropped from, and says how big it was', () => {
     const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 2, at: 'kite' } });
     expect(r.drop!.bunchGap).not.toBeNull();
     expect(r.drop!.backWithin).toBe(r.drop!.bunchGap! <= 1.5);
+    expect(r.drop!.groupSize).toBeGreaterThanOrEqual(1);
+    expect(['own', 'ahead', 'behind']).toContain(r.drop!.refKind);
+    expect(r.drop!.refSize).toBeGreaterThanOrEqual(1);
   });
 
   it('puts the red kite 400 m before the line', () => {

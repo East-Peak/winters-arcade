@@ -1,6 +1,8 @@
 import { GAME } from '../game/config';
-import { createRace, results, settleRace, stepRace, type Result } from '../game/race';
+import { createRace, results, stepRace, type Result } from '../game/race';
 import { raceSituation } from '../game/situation';
+import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer } from './drop';
+import { createLeadTracker } from './leadChanges';
 import type { Race, Rider } from '../game/types';
 import { TUNING } from '../sim';
 import { loadSliceTrack, type Track } from '../track';
@@ -42,11 +44,13 @@ export interface DropRecord {
   readonly playerS: number;
   /** The gap actually set, seconds at the reference rider's speed (check value). */
   readonly gapSeconds: number;
-  /** Riders in the group the player was riding with (player included). */
+  /** Riders in the group the player was riding with when it triggered (player included). */
   readonly groupSize: number;
-  /** Seconds the player finished behind the tail of the bunch (0 if not behind); null if never measured. */
+  /** What the gap is measured against: that group (`own`), or, if they were alone, the nearest group. */
+  readonly refKind: 'own' | 'ahead' | 'behind';
+  readonly refSize: number;
+  /** Seconds behind the median finish of the reference group (0 if ahead of it); null for a DQ. */
   readonly bunchGap: number | null;
-  readonly bunchSize: number | null;
   readonly backWithin: boolean;
 }
 
@@ -78,6 +82,12 @@ export interface RaceRecord {
   readonly shoulderSec: number;
   readonly draftSec: number;
   readonly pushSec: number;
+  /** Seconds held up behind a rider: within the bump length ahead and 0.5 m across. */
+  readonly heldSec: number;
+  /** The most boosts the player had burning at once. */
+  readonly stackMax: number;
+  /** Seconds before the line that the player's last boost ran out (0 if one was burning at the line). */
+  readonly lastBoostOff: number;
   /** Seconds with a boost alight. */
   readonly boostSec: number;
   /** The player's Legs at the summit and at the line (0…1). */
@@ -99,13 +109,6 @@ export interface RaceRecord {
 const MAX_SECONDS = 400;
 /** The bunch radar is sampled this often (steps), to keep a race cheap. */
 const SITUATION_EVERY = 6;
-/** A new leader must hold the front this long to count as a lead change, s. */
-const LEAD_HOLD = 0.5;
-/** "Back with the bunch" means finishing within this many seconds of its tail. */
-export const BACK_WITH_BUNCH = 1.5;
-/** The post-finish ride that finds the bunch is cut off after this many seconds. */
-const BUNCH_LOOKAHEAD = 60;
-const BUNCH_TICK = 0.1;
 
 let cachedTrack: Track | null = null;
 export function sliceTrack(): Track {
@@ -118,69 +121,6 @@ function dropDistance(at: DropPlace, track: Track): number {
   return at === 'summit'
     ? track.landmarks.summit
     : track.landmarks.finish - GAME.lastKilometre.before;
-}
-
-/**
- * Sets the player back so they are `seconds` behind the tail of the group they were
- * riding in. The tail is the rearmost rider of that group (the player included — a player
- * already at the back of their group drops `seconds` further). "Seconds" is metres over
- * the tail's own speed. The player keeps their lane, Legs and boosts and is given the
- * tail's speed. If that spot is on top of someone they slide back 2.5 m at a time.
- */
-export function dropPlayer(
-  race: Race,
-  track: Track,
-  seconds: number,
-): { race: Race; groupSize: number; gapSeconds: number } {
-  const player = race.riders[0] as Rider;
-  const situation = raceSituation(race, track);
-  const group = situation.groups.find((g) => g.hasPlayer);
-  const members = (group?.riders ?? []).map((m) => race.riders[m.kit] as Rider);
-  const tail = members.reduce((back, r) => (r.s < back.s ? r : back), player);
-  const speed = Math.max(tail.v, 1);
-  let s = tail.s - seconds * speed;
-  const blocked = (): boolean =>
-    race.riders.some(
-      (r) =>
-        r !== player &&
-        Math.abs(r.s - s) < GAME.bump.length * 1.3 &&
-        Math.abs(r.d - player.d) < GAME.bump.width * 2,
-    );
-  while (blocked() && s > 0) s -= 2.5;
-  const riders = race.riders.map((r, i) => (i === 0 ? { ...r, s, v: speed } : r));
-  return {
-    race: { ...race, riders },
-    groupSize: members.length,
-    gapSeconds: (tail.s - s) / speed,
-  };
-}
-
-/**
- * Rides the field home after the player's race to find the bunch: at each tenth of a
- * second the groups are read with `raceSituation`; the bunch is the largest group (the
- * front one on ties); the first moment its tail has crossed the line, the player's gap is
- * their total time minus that tail's finish time (0 if they were ahead of it).
- */
-function bunchAtTheLine(
-  race: Race,
-  track: Track,
-  playerTotal: number | null,
-): { gap: number | null; size: number | null } {
-  if (playerTotal === null) return { gap: null, size: null };
-  let current = race;
-  for (let i = 0; i < BUNCH_LOOKAHEAD / BUNCH_TICK; i++) {
-    const { groups } = raceSituation(current, track);
-    let bunch = groups[0];
-    for (const g of groups) if (bunch && g.size > bunch.size) bunch = g;
-    const tail = bunch ? bunch.riders[bunch.riders.length - 1] : undefined;
-    const rider = tail ? (current.riders[tail.kit] as Rider) : undefined;
-    if (bunch && rider && rider.finishTime !== null) {
-      const tailTotal = rider.finishTime + (rider.isPlayer ? rider.penalty.penaltySeconds : 0);
-      return { gap: Math.max(0, playerTotal - tailTotal), size: bunch.size };
-    }
-    current = settleRace(current, track, BUNCH_TICK);
-  }
-  return { gap: null, size: null };
 }
 
 /** One race: a persona (and optionally a drop, an incident, an ablation) against a seeded field. */
@@ -218,22 +158,27 @@ function ride(options: PlayOptions): RaceRecord {
   let legsSummit = 0;
   let placeSummit = 0;
   let placeKite = 0;
-  const leadChangeS: number[] = [];
   const kiteS = track.landmarks.finish - GAME.lastKilometre.before;
   const rank = (r: Race): number => {
     const p = r.riders[0] as Rider;
     return 1 + r.riders.filter((o) => o.s > p.s).length;
   };
   let komBy: number | null = null;
-  let leader: number | null = null;
-  let candidate = -1;
-  let candidateSince = 0;
-  let leadChanges = 0;
-  let leadOpen = true;
+  const lead = createLeadTracker();
+  let heldSteps = 0;
+  let stackMax = 0;
+  let lastBurn = 0;
   let secBunch = 0;
   let secSolo = 0;
   let secOff = 0;
-  let drop: Omit<DropRecord, 'bunchGap' | 'bunchSize' | 'backWithin'> | null = null;
+  let drop: {
+    time: number;
+    from: number;
+    playerS: number;
+    gapSeconds: number;
+    groupSize: number;
+    reference: { kind: DropRecord['refKind']; riders: number[] };
+  } | null = null;
 
   for (let step = 0; step < MAX_SECONDS / GAME.dt && race.phase === 'racing'; step++) {
     const player = race.riders[0] as Rider;
@@ -248,6 +193,7 @@ function ride(options: PlayOptions): RaceRecord {
         playerS: (race.riders[0] as Rider).s,
         gapSeconds: moved.gapSeconds,
         groupSize: moved.groupSize,
+        reference: moved.reference,
       };
     }
     if (incident) race = incident.patch(race);
@@ -277,27 +223,24 @@ function ride(options: PlayOptions): RaceRecord {
     }
     if (placeKite === 0 && me.s >= kiteS && wasS < kiteS) placeKite = rank(race);
 
-    if (leadOpen) {
-      if (race.riders.some((r) => r.finishTime !== null)) leadOpen = false;
-      else {
-        let front = 0;
-        race.riders.forEach((r, i) => {
-          if (r.s > (race.riders[front] as Rider).s) front = i;
-        });
-        if (leader === null) {
-          leader = front;
-          candidate = front;
-        } else if (front === leader) candidate = front;
-        else if (front !== candidate) {
-          candidate = front;
-          candidateSince = race.time;
-        } else if (race.time - candidateSince >= LEAD_HOLD) {
-          leader = front;
-          leadChanges++;
-          leadChangeS.push((race.riders[front] as Rider).s);
-        }
-      }
+    if (race.riders.some((r) => r.finishTime !== null)) lead.close();
+    lead.update(
+      race.time,
+      race.riders.map((r) => r.s),
+    );
+    if (
+      race.riders.some(
+        (o) =>
+          o !== me &&
+          o.s > me.s &&
+          o.s - me.s <= GAME.bump.length + 0.01 &&
+          Math.abs(o.d - me.d) <= 0.5,
+      )
+    ) {
+      heldSteps++;
     }
+    stackMax = Math.max(stackMax, me.effort.stack);
+    if (me.effort.attackTimeLeft > 0) lastBurn = race.time;
 
     if (step % SITUATION_EVERY === 0) {
       const sit = raceSituation(race, track);
@@ -339,7 +282,7 @@ function ride(options: PlayOptions): RaceRecord {
     margin13,
     gapToWinner:
       mine.totalTime !== null && first.totalTime !== null ? mine.totalTime - first.totalTime : null,
-    leadChanges,
+    leadChanges: lead.changes,
     secBunch,
     secSolo,
     secOff,
@@ -350,24 +293,36 @@ function ride(options: PlayOptions): RaceRecord {
     shoulderSec: shoulderSteps * GAME.dt,
     draftSec: draftSteps * GAME.dt,
     pushSec: pushSteps * GAME.dt,
+    heldSec: heldSteps * GAME.dt,
+    stackMax,
+    lastBoostOff: final.finishTime === null ? 0 : Math.max(0, final.finishTime - lastBurn),
     boostSec: boostSteps * GAME.dt,
     legsSummit,
     legsLine: final.effort.legs,
     placeSummit,
     placeKite,
-    leadChangeS,
+    leadChangeS: [...lead.where],
     bottle: final.bottleTaken,
     komBy,
   };
   if (drop) {
-    const bunch = bunchAtTheLine(race, track, mine.totalTime);
+    const totals = drop.reference.riders.flatMap((i) => {
+      const row = table.find((r) => r.id === ids[i]);
+      return row && row.totalTime !== null ? [row.totalTime] : [];
+    });
+    const gap = droppedGroupGap(mine.totalTime, totals);
     record = {
       ...record,
       drop: {
-        ...drop,
-        bunchGap: bunch.gap,
-        bunchSize: bunch.size,
-        backWithin: bunch.gap !== null && bunch.gap <= BACK_WITH_BUNCH,
+        time: drop.time,
+        from: drop.from,
+        playerS: drop.playerS,
+        gapSeconds: drop.gapSeconds,
+        groupSize: drop.groupSize,
+        refKind: drop.reference.kind,
+        refSize: drop.reference.riders.length,
+        bunchGap: gap,
+        backWithin: gap !== null && gap <= BACK_WITH_GROUP,
       },
     };
   }

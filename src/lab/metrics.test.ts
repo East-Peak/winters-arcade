@@ -118,12 +118,16 @@ describe('summarizeScenario', () => {
           gapSeconds: 4,
           groupSize: 5,
           bunchGap: gap,
-          bunchSize: 5,
+          refKind: 'own' as const,
+          refSize: 4,
           backWithin: gap !== null && gap <= 1.5,
         },
       });
     const s = summarizeScenario(base, [drop(0.5), drop(3)]);
     expect(s.drop!.backWithinRate).toBe(0.5);
     expect(s.drop!.gapMedian).toBe(1.75);
+    expect(s.drop!.refSizeMean).toBe(4);
+    expect(s.drop!.groupSizeMean).toBe(5);
+    expect(s.drop!.aloneRate).toBe(0);
   });
 });

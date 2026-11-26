@@ -46,8 +46,18 @@ export interface Skill {
   readonly pressGap: number;
   /** Chance the rider goes for the bottle at all. */
   readonly bottleChance: number;
-  /** Follows the wheel ahead: null = never, otherwise how tightly the lane may stray from it. */
-  readonly wheel: null | { readonly slack: number };
+  /**
+   * Rides in the draft of the wheel ahead: null = never. `slack` is how far the lane may
+   * stray from the wheel's (0 = its exact lane); a wheel is worth taking if it is no more than
+   * `lateral + lateralPerMetre × gap` to one side; `holdOut` is how long, in seconds, the rider
+   * sits within 3 m of the wheel (closing on it, held at its speed) before pulling out to pass.
+   */
+  readonly wheel: null | {
+    readonly slack: number;
+    readonly lateral: number;
+    readonly lateralPerMetre: number;
+    readonly holdOut: number;
+  };
   /** Cups worth steering for: nearer than `ahead` metres and no more than `across` m to one side. */
   readonly cups: null | { readonly ahead: number; readonly across: number };
   /** Lane on the inside of a right-hand and of a left-hand bend; null = ignores bends. */
@@ -76,6 +86,12 @@ const LANE_MAX = 3.3;
 const WAKE_CLEAR = 1.1;
 /** How far to one side of a cup a rider keeps when they refuse to take it, m. */
 const CUP_CLEAR = 1.3;
+/** A rider pulling out to pass rides this far to one side of the wheel, m (outside its 0.8 m wake). */
+const PASS_OFFSET = 1.3;
+/** A pass that has not been completed after this long is given up, s. */
+const PASS_TIMEOUT = 8;
+/** Closer than this behind a wheel the rider stops pushing: the middle of the draft is further back. */
+const DRAFT_EASE_GAP = 3;
 /** The wheel ahead is worth following up to this far, m. */
 const WHEEL_RANGE = 12;
 /** An attack answered no more than this far ahead of the rider, m. */
@@ -150,6 +166,9 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
   let attackLatch = false;
   let attackPending = false;
   let lastAnswer = -Infinity;
+  let passing: { id: string; side: number; until: number } | null = null;
+  let closeTime = 0;
+  let sprintStarted = false;
 
   /** A press the rider means to make: paced, and now and then dropped. */
   const tryPress = (t: number, gap: number = skill.pressGap): boolean => {
@@ -172,6 +191,32 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     wander += skill.wanderSd * Math.sqrt((2 / skill.wanderTau) * dt) * wanderRng.normal();
     const noise = steerRng.normal(0, skill.steerNoise);
 
+    // ---- pushing on ----------------------------------------------------------------
+    let push = false;
+    const grade = sampleAt(track, me.s).grade;
+    const legs = me.effort.legs;
+    if (!flags.noPush) {
+      if (skill.push === 'random') {
+        if (t >= pushNextAt) {
+          if (pushRng.chance(0.7)) pushUntil = t + pushRng.range(0.8, 2.5);
+          pushNextAt = t + pushRng.range(6, 16);
+        }
+        push = t < pushUntil;
+      } else if (skill.push === 'someClimb') {
+        if (t >= climbSwitchAt) {
+          climbOn = !climbOn;
+          climbSwitchAt = t + (climbOn ? pushRng.range(5, 9) : pushRng.range(4, 8));
+        }
+        push = climbOn && grade > 0.04 && legs > 0.15;
+      } else {
+        const sprinting = finish - me.s < 350;
+        if (sprinting) pushing = legs > TUNING.effort.pushFloor;
+        else if (grade > 0.05) pushing = pushing ? legs > 0.08 : legs > 0.35;
+        else pushing = false;
+        push = pushing;
+      }
+    }
+
     // ---- where to ride -------------------------------------------------------------
     const here = sampleAt(track, me.s + me.v * 0.15);
     let target = skill.laneCentre;
@@ -185,15 +230,68 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     }
 
     const field = ridersAhead(seen, eye);
+    // Riding a wheel the way a rider does: sit in the draft at a gap, ease the push as the gap
+    // closes, and when the wheel is slower than we are (held on it for a while) or we want to
+    // go (pushing a ramp, boosting, the sprint) pull out to the freer side, pass, look for the next.
+    let followGap: number | null = null;
+    const wantsGo = push || me.effort.attackTimeLeft > 0 || finish - me.s < 350;
     if (skill.wheel && !flags.noDraft) {
-      const wheel = field.find((f) => f.gap < WHEEL_RANGE && f.gap > 0.5);
-      if (wheel) {
-        target =
-          skill.wheel.slack === 0
-            ? wheel.rider.d
-            : clamp(target, wheel.rider.d - skill.wheel.slack, wheel.rider.d + skill.wheel.slack);
+      const w = skill.wheel;
+      if (passing) {
+        const rival = seen.riders.find((r) => r.profile.id === passing?.id);
+        if (!rival || eye.s > rival.s + 2.5 || t > passing.until) passing = null;
+      }
+      const passLane = (rivalD: number, side: number): number =>
+        clamp(rivalD + side * PASS_OFFSET, skill.minLane, LANE_MAX);
+      if (passing) {
+        const rival = seen.riders.find((r) => r.profile.id === passing?.id) as Rider;
+        target = passLane(rival.d, passing.side);
+      } else {
+        const wheel = field.find(
+          (f) =>
+            f.gap >= 2 &&
+            f.gap <= WHEEL_RANGE &&
+            Math.abs(f.rider.d - me.d) <= w.lateral + w.lateralPerMetre * f.gap,
+        );
+        closeTime = wheel && wheel.gap < 3 ? closeTime + dt : 0;
+        if (wheel) {
+          if (wantsGo || closeTime > w.holdOut) {
+            // Pull out to whichever side is free (nobody alongside), nearer the lane's middle.
+            const options = [-1, 1]
+              .map((side) => ({ side, lane: wheel.rider.d + side * PASS_OFFSET }))
+              .filter((o) => o.lane >= skill.minLane && o.lane <= LANE_MAX)
+              .map((o) => ({
+                ...o,
+                blocked: seen.riders.some(
+                  (r) =>
+                    r !== eye &&
+                    r !== wheel.rider &&
+                    Math.abs(r.s - eye.s) < 6 &&
+                    Math.abs(r.d - o.lane) < 0.9,
+                ),
+              }))
+              .sort(
+                (a, b) =>
+                  Number(a.blocked) - Number(b.blocked) ||
+                  Math.abs(a.lane - skill.laneCentre) - Math.abs(b.lane - skill.laneCentre),
+              );
+            const pick = options[0];
+            if (pick) {
+              passing = { id: wheel.rider.profile.id, side: pick.side, until: t + PASS_TIMEOUT };
+              target = passLane(wheel.rider.d, pick.side);
+            }
+          }
+          if (!passing) {
+            followGap = wheel.gap;
+            target =
+              w.slack === 0
+                ? wheel.rider.d
+                : clamp(target, wheel.rider.d - w.slack, wheel.rider.d + w.slack);
+          }
+        }
       }
     }
+    if (followGap !== null && followGap < DRAFT_EASE_GAP) push = false;
     if (skill.cups && !flags.noCups && eye.effort.matches < TUNING.effort.maxMatches) {
       const cup = seen.pickups
         .filter(
@@ -230,32 +328,6 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
 
     const lean = skill.feedForward * holdLaneSteer(me.v, here.curvature);
     const steer = clamp((target - me.d) * skill.steerGain + lean + noise, -1, 1);
-
-    // ---- pushing on ----------------------------------------------------------------
-    let push = false;
-    const grade = sampleAt(track, me.s).grade;
-    const legs = me.effort.legs;
-    if (!flags.noPush) {
-      if (skill.push === 'random') {
-        if (t >= pushNextAt) {
-          if (pushRng.chance(0.7)) pushUntil = t + pushRng.range(0.8, 2.5);
-          pushNextAt = t + pushRng.range(6, 16);
-        }
-        push = t < pushUntil;
-      } else if (skill.push === 'someClimb') {
-        if (t >= climbSwitchAt) {
-          climbOn = !climbOn;
-          climbSwitchAt = t + (climbOn ? pushRng.range(5, 9) : pushRng.range(4, 8));
-        }
-        push = climbOn && grade > 0.04 && legs > 0.15;
-      } else {
-        const sprinting = finish - me.s < 350;
-        if (sprinting) pushing = legs > TUNING.effort.pushFloor;
-        else if (grade > 0.05) pushing = pushing ? legs > 0.08 : legs > 0.35;
-        else pushing = false;
-        push = pushing;
-      }
-    }
 
     const boostPress = (
       clock: number,
@@ -295,8 +367,23 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
         return false;
       }
       // sprint / stack: held for the line, spent early only on an attack that must be answered.
-      const sprintDist = skill.boost === 'stack' ? self.v * 4 * 1.05 + 5 : 165;
-      if (toLine > 0 && toLine <= sprintDist) return tryPress(clock);
+      if (skill.boost === 'stack') {
+        // Deliberately stacked: all at once, timed so the stack burns out at the line.
+        if (toLine > 0 && toLine <= self.v * TUNING.effort.attackDuration * 1.05 + 5) {
+          return tryPress(clock);
+        }
+      } else {
+        // One after another: each fires as the last burns out, started so the last one ends at
+        // the line (distance = speed × the boost-seconds still to burn).
+        if (!sprintStarted) {
+          const plan = Math.min(self.effort.matches, TUNING.effort.maxStack);
+          const reach = self.v * TUNING.effort.attackDuration * plan * 1.05;
+          if (toLine > 0 && toLine <= reach) sprintStarted = true;
+        }
+        if (sprintStarted) {
+          return toLine > 0 && self.effort.attackTimeLeft === 0 ? tryPress(clock) : false;
+        }
+      }
       if (
         skill.kom &&
         !world.komTaken &&
