@@ -57,10 +57,13 @@ export function createSweepJudge(summit: number): SweepJudge {
       if (judged) return null;
       const inside = s >= from && s < to;
       if (inside && (overLine || offRoad)) clean = false;
-      const before = previous ?? s;
-      const reaches = s >= from && before < to;
-      // A first look inside the sweep, or a leap across part of it: not ridden.
-      if (reaches && (previous === null ? s > from + MAX_LOOK_GAP : s - before > MAX_LOOK_GAP))
+      // The first look must be at the start of the section, or before it; after that, no
+      // leaping across any part of it.
+      if (
+        previous === null
+          ? s > from + MAX_LOOK_GAP
+          : s >= from && previous < to && s - previous > MAX_LOOK_GAP
+      )
         clean = false;
       previous = s;
       if (s < to) return null;

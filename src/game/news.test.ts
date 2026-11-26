@@ -109,6 +109,14 @@ describe('the clean line', () => {
     expect(jumped.step(SUMMIT + SWEEP.to + 50, { overLine: false, offRoad: false })).toBe(false);
   });
 
+  it('is never praised to a rider who starts past the section (or in its last metres)', () => {
+    const past = createSweepJudge(SUMMIT);
+    expect(past.step(SUMMIT + SWEEP.to + 50, { overLine: false, offRoad: false })).toBe(false);
+    const late = createSweepJudge(SUMMIT);
+    late.step(SUMMIT + SWEEP.to - 5, { overLine: false, offRoad: false });
+    expect(late.step(SUMMIT + SWEEP.to + 5, { overLine: false, offRoad: false })).toBe(false);
+  });
+
   it('does not wait for the very edge: a step over the end counts as having ridden it', () => {
     expect(ride(createSweepJudge(SUMMIT), SWEEP.from - 20, SWEEP.to + 10, 9.7)).toBe(true);
   });
