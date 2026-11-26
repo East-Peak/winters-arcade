@@ -106,18 +106,18 @@ describe('chaseBoost: fair catch-up help', () => {
   it('is nothing in the bunch and grows with the gap to the wheel ahead, up to a cap', () => {
     expect(chaseBoost(0)).toBe(1);
     expect(chaseBoost(GAME.chase.from)).toBe(1);
-    expect(chaseBoost(1.5)).toBeGreaterThan(1);
-    expect(chaseBoost(2.5)).toBeGreaterThan(chaseBoost(1.5));
+    expect(chaseBoost(GAME.chase.from + 0.2)).toBeGreaterThan(1);
+    expect(chaseBoost(GAME.chase.from + 0.4)).toBeGreaterThan(chaseBoost(GAME.chase.from + 0.2));
     expect(chaseBoost(60)).toBe(chaseBoost(12));
     // Strong enough to get a dropped rider back in a 90-second race (the descent is all drag,
     // so it has to be generous), and capped: never a free ride. The curve is a straight ramp
-    // from nothing at `from` to the full bonus at `full`, and the bonus never more than doubles
-    // a rider's power.
+    // from nothing at `from` to the full bonus at `full`, and the bonus never adds more than
+    // 120% to a rider's power.
     const { from, full, bonus } = GAME.chase;
     expect(chaseBoost(from - 0.01)).toBe(1);
     expect(chaseBoost((from + full) / 2)).toBeCloseTo(1 + bonus / 2, 12);
     expect(chaseBoost(full)).toBeCloseTo(1 + bonus, 12);
-    expect(chaseBoost(60)).toBeLessThanOrEqual(2);
+    expect(chaseBoost(60)).toBeLessThanOrEqual(2.2);
   });
 
   it('gives no help to a rider with nobody ahead', () => {

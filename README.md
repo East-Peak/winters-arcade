@@ -71,9 +71,9 @@ comment at the value:
   as a false flat. `src/track/config.ts`.
 - **AI attacks:** carry the player's full attack bonus (aiAttackShare 1; it was 0.6 while the bunch was weak). `src/game/config.ts`.
 - **Draft:** up to 85% less drag at 1.5 m, fading to nothing at 10 m, within 0.9 m of the wheel (spec default 30% over 8 m, 0.8 m): the wake is worth sitting in. `src/sim/tuning.ts`.
-- **Catch-up help:** from 0.8 s behind the wheel ahead, rising to +100% power at 1.6 s (was +45% at 3 s). The descent is nearly all drag, so help has to be generous to get a dropped rider back. `src/game/config.ts`.
+- **Catch-up help:** from 0.8 s behind the wheel ahead, rising to +110% power at 1.4 s (was +45% at 3 s). The descent is nearly all drag, so help has to be generous to get a dropped rider back. `src/game/config.ts`.
 - **Bust:** held 1.5 s, +1 s penalty (spec default 2 s and 5 s); the ref's copy reads the number. `src/sim/tuning.ts`.
-- **The bunch:** strengths 1.045–1.125 (was 0.98–1.08), the Limpet stacks three boosts in the sprint, the Rookie attacks early. `src/game/roster.ts`.
+- **The bunch:** strengths 1.02–1.10 (was 0.98–1.08), the Limpet stacks three boosts in the sprint, the Rookie attacks early. `src/game/roster.ts`.
 - **Starting Legs:** 60%, because the slice starts ten miles into the race and a bottle
   on full Legs did nothing. `src/game/config.ts`.
 - **Corner cut:** boosted ×3 so it tempts, and capped by a rule at 1.8 s saved per cut so

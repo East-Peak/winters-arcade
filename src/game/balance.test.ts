@@ -15,11 +15,11 @@ describe('the balance numbers as shipped (balance round 2)', () => {
     const strengths = Object.fromEntries(ROSTER.map((r) => [r.id, r.strength]));
     expect(strengths).toEqual({
       you: 1,
-      diesel: 1.125,
-      feather: 1.08,
-      metronome: 1.09,
-      limpet: 1.09,
-      rookie: 1.045,
+      diesel: 1.097,
+      feather: 1.053,
+      metronome: 1.063,
+      limpet: 1.063,
+      rookie: 1.019,
     });
     expect(ROSTER.find((r) => r.id === 'limpet')!.attacksAt).toEqual([1060, 1820, 1850, 1875]);
     expect(ROSTER.find((r) => r.id === 'rookie')!.attacksAt).toEqual([420, 700, 1860]);
@@ -29,7 +29,7 @@ describe('the balance numbers as shipped (balance round 2)', () => {
     expect(TUNING.draft).toEqual({ minGap: 1.5, maxGap: 10, maxLateral: 0.9, maxReduction: 0.85 });
   });
   it('the catch-up help', () => {
-    expect(GAME.chase).toEqual({ from: 0.8, full: 1.6, bonus: 1.0 });
+    expect(GAME.chase).toEqual({ from: 0.8, full: 1.4, bonus: 1.1 });
   });
   it('boosts', () => {
     expect(TUNING.effort.attackPower).toBe(1.6);

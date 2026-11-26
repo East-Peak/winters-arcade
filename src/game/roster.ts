@@ -22,7 +22,7 @@ export const PLAYER_ID = 'you';
 /*
  * Balance rounds 1–2: the bunch was too weak for anyone who rode properly (a competent rider won
  * 93 %, feather took half the AI wins, rookie and limpet none). Round 1 went to 1.15–1.23; round 2
- * trimmed it to 1.045–1.125 once the catch-up help was reshaped, because a field that strong
+ * trimmed it to 1.02–1.10 once the catch-up help was reshaped, because a field that strong
  * left the first-timer last two races in three. Each rider has a way to win:
  *  - Diesel never drafts, so the deep wake costs him; the extra strength is what keeps him in it.
  *  - Featherweight is the climber (attacks at 640 and 1010).
@@ -44,7 +44,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'diesel',
     name: 'The Diesel',
-    strength: 1.125,
+    strength: 1.097,
     lane: 1.3,
     drafts: false,
     attacksAt: [1850],
@@ -54,7 +54,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'feather',
     name: 'Featherweight',
-    strength: 1.08,
+    strength: 1.053,
     lane: 2.2,
     drafts: true,
     attacksAt: [640, 1010, 1855],
@@ -64,7 +64,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'metronome',
     name: 'Metronome',
-    strength: 1.09,
+    strength: 1.063,
     lane: 1.6,
     drafts: true,
     attacksAt: [830, 1845],
@@ -74,7 +74,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'limpet',
     name: 'The Limpet',
-    strength: 1.09,
+    strength: 1.063,
     lane: 1.8,
     drafts: true,
     attacksAt: [1060, 1820, 1850, 1875],
@@ -84,7 +84,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'rookie',
     name: 'Rookie',
-    strength: 1.045,
+    strength: 1.019,
     lane: 2.4,
     drafts: true,
     attacksAt: [420, 700, 1860],

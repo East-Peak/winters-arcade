@@ -138,11 +138,11 @@ export const GAME = {
    * Catch-up help for any rider who has lost the wheel ahead: no bonus within `from`
    * seconds of it, rising to `bonus` extra power at `full` seconds and beyond.
    * Balance rounds 1–2: it was 0.45 at 3 s, too little to get back on at all (the descent is
-   * nearly all drag). A dropped rider now gets up to double power from 1.6 s back: help that
+   * nearly all drag). A dropped rider now gets up to double power (+110%) from 1.4 s back: help that
    * brings you back into range of the wheel, where the draft and your own effort take over.
    * (Pushing while dropped adds little on the climb: the help does the closing there.)
    */
-  chase: { from: 0.8, full: 1.6, bonus: 1.0 },
+  chase: { from: 0.8, full: 1.4, bonus: 1.1 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */
