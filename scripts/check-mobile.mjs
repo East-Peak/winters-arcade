@@ -695,32 +695,48 @@ const hasClass = (page, cls) =>
   page.evaluate((c) => !!document.querySelector(`.wa-controls.${c}`), cls);
 
 /**
- * Push and ease, proven by the probe's distance and the Legs bar: a baseline 1.5 s, then 1.5 s pushing
+ * Push and ease, proven by the probe's speed and the Legs bar: a baseline 1.5 s, then 1.5 s pushing
  * (W, or a thumb high in a zone), then 1.5 s easing (S, or both thumbs low). Push must cover more metres
  * and drain Legs; ease must cover fewer metres and refill Legs.
  */
-async function measureEffort(page, scope, { pushDown, easeDown, release, touch }) {
+async function measureEffort(page, scope, { pushDown, easeDown, release, sidestep, touch }) {
   const how = touch ? 'thumbs in the zones' : 'W / S keys';
-  const s0 = (await winters(page))?.s;
-  await sleep(1500);
-  const s1 = (await winters(page))?.s;
-  const baseline = s1 - s0;
-
-  // ---- push ----
-  const legsA = await legsPercent(page);
-  await pushDown();
-  await sleep(700);
-  const pushLabel = await legsLabel(page);
-  const pushClass = await hasClass(page, 'wa-pushing');
-  await sleep(800);
-  const s2 = (await winters(page))?.s;
-  const legsB = await legsPercent(page);
-  await release();
+  // The rider is not on an empty road: a wheel ahead can hold them at its speed for a while, which
+  // makes a push (or an ease) look like nothing. So each comparison gets up to three tries, and is
+  // made in metres per second of race time rather than per wall-clock second, which software
+  // rendering stretches.
+  const speedOver = async (during) => {
+    const a = await winters(page);
+    await during();
+    const z = await winters(page);
+    return (z.s - a.s) / Math.max(1e-6, z.time - a.time);
+  };
+  let baseline = 0;
+  let pushed = 0;
+  let legsA = 0;
+  let legsB = 0;
+  let pushLabel = '';
+  let pushClass = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    baseline = await speedOver(() => sleep(1500));
+    legsA = await legsPercent(page);
+    pushed = await speedOver(async () => {
+      await pushDown();
+      await sleep(700);
+      pushLabel = await legsLabel(page);
+      pushClass = await hasClass(page, 'wa-pushing');
+      await sleep(800);
+      legsB = await legsPercent(page);
+    });
+    await release();
+    if (pushed > baseline) break;
+    await sidestep(attempt);
+  }
   ledger.check(
-    s2 - s1 > baseline,
+    pushed > baseline,
     scope,
     `push covers more ground (${how})`,
-    `${round(baseline, 1)} m in the 1.5 s before, ${round(s2 - s1, 1)} m in the 1.5 s pushing`,
+    `${round(baseline, 1)} m/s before, ${round(pushed, 1)} m/s pushing`,
   );
   ledger.check(
     legsB < legsA,
@@ -745,21 +761,32 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch }
 
   // ---- ease ----
   await sleep(500);
-  const s3 = (await winters(page))?.s;
-  const legsC = await legsPercent(page);
-  await easeDown();
-  await sleep(700);
-  const easeLabel = await legsLabel(page);
-  const easeClass = await hasClass(page, 'wa-easing');
-  await sleep(800);
-  const s4 = (await winters(page))?.s;
-  const legsD = await legsPercent(page);
-  await release();
+  let calm = 0;
+  let eased = 0;
+  let legsC = 0;
+  let legsD = 0;
+  let easeLabel = '';
+  let easeClass = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    calm = await speedOver(() => sleep(1500));
+    legsC = await legsPercent(page);
+    eased = await speedOver(async () => {
+      await easeDown();
+      await sleep(700);
+      easeLabel = await legsLabel(page);
+      easeClass = await hasClass(page, 'wa-easing');
+      await sleep(800);
+      legsD = await legsPercent(page);
+    });
+    await release();
+    if (eased < calm) break;
+    await sidestep(attempt);
+  }
   ledger.check(
-    s4 - s3 < baseline,
+    eased < calm,
     scope,
     `ease off slows the rider (${how})`,
-    `${round(baseline, 1)} m in the 1.5 s baseline, ${round(s4 - s3, 1)} m in the 1.5 s easing`,
+    `${round(calm, 1)} m/s before, ${round(eased, 1)} m/s easing`,
   );
   ledger.check(
     legsD > legsC,
@@ -906,6 +933,14 @@ async function runDesktop(browser, url) {
       release: async () => {
         await page.keyboard.up('w');
         await page.keyboard.up('s');
+      },
+      // Step out from behind a slow wheel: right, then back left.
+      sidestep: async (attempt) => {
+        const key = attempt % 2 === 0 ? 'd' : 'a';
+        await page.keyboard.down(key);
+        await sleep(450);
+        await page.keyboard.up(key);
+        await sleep(300);
       },
       touch: false,
     });
@@ -1070,6 +1105,11 @@ async function runProfile(browser, url, profile) {
             [xr, hy],
           ]),
         release: up,
+        // Step out from behind a slow wheel: right, then back left.
+        sidestep: async (attempt) => {
+          await hold(cdp, attempt % 2 === 0 ? xr : xl, hy, 450);
+          await sleep(300);
+        },
         touch: true,
       });
     }
@@ -1171,6 +1211,8 @@ async function runProfile(browser, url, profile) {
         }
       }
       if (w) {
+        if (w.busts > maxBusts)
+          ledger.info(scope, 'bust', `s=${round(w.s)} d=${round(w.d, 2)} t=${round(w.time, 1)} s`);
         maxBusts = Math.max(maxBusts, w.busts);
         if (w.mode === 'racing' && w.d < 1.0) await hold(cdp, xr, hy, 200);
         else if (w.mode === 'racing' && w.d > 2.6) await hold(cdp, xl, hy, 200);
