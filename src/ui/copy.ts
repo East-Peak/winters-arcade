@@ -84,4 +84,6 @@ export const POPUPS = {
   hayBale: 'Hay bale! Oof.',
   lastKilometre: '1 km to go!',
   empty: 'Legs empty — ease off',
+  /** Space with nothing left to burn. */
+  noBoosts: 'No boosts left',
 } as const;

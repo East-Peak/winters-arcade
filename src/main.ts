@@ -19,6 +19,7 @@ import { createRefBubble } from './ui/bubble';
 import { buttonAction } from './ui/buttonAction';
 import { createContactLatch } from './ui/contact';
 import { POPUPS } from './ui/copy';
+import { createEmptyBoostNag } from './ui/emptyBoost';
 import { createHud } from './ui/hud';
 import { createPodium, type Podium } from './ui/podium';
 import { trackKeys } from './ui/pressGate';
@@ -116,6 +117,7 @@ let wasOverLine = false;
 /** Each kind of contact says its piece once, until the player has been clear a while. */
 const baleContact = createContactLatch();
 const offRoadContact = createContactLatch();
+const emptyNag = createEmptyBoostNag();
 
 const handlers: ScreenHandlers = {
   touch: touchDevice,
@@ -133,6 +135,7 @@ function startRace(): void {
   wasOverLine = false;
   baleContact.reset();
   offRoadContact.reset();
+  emptyNag.reset();
   podium?.dispose();
   podium = null;
   screens.replaceChildren();
@@ -309,6 +312,22 @@ function step(control: Control): void {
     if (action && bubble.canArgue && bubble.argue()) {
       audio.event('uiTap');
       action = false;
+    }
+    const me = race.riders[0];
+    if (
+      me &&
+      emptyNag.step(
+        {
+          pressed: action,
+          matches: me.effort.matches,
+          burning: me.effort.attackTimeLeft > 0,
+          held: isHeld(me.penalty),
+          racing: race.phase === 'racing',
+        },
+        race.time,
+      )
+    ) {
+      hud.popup(POPUPS.noBoosts, 'warn');
     }
     race = stepRace(
       race,
