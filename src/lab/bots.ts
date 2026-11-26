@@ -235,7 +235,8 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     // go (pushing a ramp, boosting, the sprint) pull out to the freer side, pass, look for the next.
     let followGap: number | null = null;
     const wantsGo = push || me.effort.attackTimeLeft > 0 || finish - me.s < 350;
-    if (skill.wheel && !flags.noDraft) {
+    // The no-draft rider keeps the whole overtaking policy; what it gives up is sitting in a wake.
+    if (skill.wheel) {
       const w = skill.wheel;
       if (passing) {
         const rival = seen.riders.find((r) => r.profile.id === passing?.id);
@@ -281,7 +282,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
               target = passLane(wheel.rider.d, pick.side);
             }
           }
-          if (!passing) {
+          if (!passing && !flags.noDraft) {
             followGap = wheel.gap;
             target =
               w.slack === 0
@@ -313,6 +314,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       target = Math.max(target, 2.5);
     }
     if (flags.noDraft) {
+      // Never in a wake: ride clear of every rider just ahead (a pass lane is already further out).
       for (const f of field) {
         if (f.gap > 0.5 && f.gap < 10) target = stepAside(target, f.rider.d, WAKE_CLEAR, 0.5);
       }
