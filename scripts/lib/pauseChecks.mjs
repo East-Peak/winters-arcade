@@ -345,6 +345,67 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
       'a race starts cleanly after Quit',
       again ? `time ${round(again.time, 2)} s` : 'did not start',
     );
+
+    // ---- This race was started by a tap, so the sound is really up: it must stay held ----
+    await sleep(2000);
+    await tapAt('.pause-btn');
+    await until(page, (w) => w.paused === true, 2000);
+    const held = await probe(page);
+    ledger.check(
+      held?.audioPaused === true,
+      scope,
+      'pausing holds the music',
+      `audioPaused=${held?.audioPaused}`,
+    );
+    await setHidden(page, true);
+    await sleep(300);
+    await setHidden(page, false);
+    await sleep(500);
+    const quiet = await probe(page);
+    ledger.check(
+      quiet?.paused === true && quiet.audioPaused === true,
+      scope,
+      'a paused race stays silent when the page returns',
+      `paused=${quiet?.paused}, audioPaused=${quiet?.audioPaused}`,
+    );
+    // The corner toggle works under the menu, and the menu's Sound item follows it.
+    await sleep(MENU_SETTLE_MS);
+    await tapAt('.mute');
+    await sleep(200);
+    const follows = await page.evaluate(
+      () => document.querySelector('.screen.pause button[aria-pressed]')?.textContent,
+    );
+    ledger.check(
+      follows === 'Sound off',
+      scope,
+      'menu Sound follows the corner toggle',
+      `menu says "${follows}"`,
+    );
+    await tapAt('.mute');
+    // The click that brings the window back must not press a menu item.
+    await sleep(MENU_SETTLE_MS);
+    const timeBefore = (await probe(page)).time;
+    await loseFocus(page);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await tapMenu('Restart');
+    await sleep(500);
+    const returned = await probe(page);
+    ledger.check(
+      returned.paused === true && returned.time >= timeBefore,
+      scope,
+      'the click that returns the window does not press a menu item',
+      `paused=${returned.paused}, time ${round(timeBefore, 2)} -> ${round(returned.time, 2)} s (a restart would reset it)`,
+    );
+    await sleep(MENU_SETTLE_MS);
+    await tapMenu('Resume');
+    const going = await until(page, (w) => w.paused === false, 2000);
+    await sleep(300);
+    ledger.check(
+      !!going && (await probe(page)).audioPaused === false,
+      scope,
+      'Resume lets the music go again',
+      `audioPaused=${(await probe(page)).audioPaused}`,
+    );
   } catch (e) {
     ledger.fail(scope, 'pause checks aborted', String(e?.message ?? e).split('\n')[0]);
   } finally {
@@ -497,9 +558,54 @@ export async function checkPauseDesktop({ browser, url, ledger }) {
       'still paused',
     );
 
+    // The menu keeps the keyboard when a click on the backdrop takes the focus away.
+    await sleep(MENU_SETTLE_MS);
+    await page.mouse.click(8, 8);
+    await sleep(200);
+    await page.keyboard.press('ArrowDown');
+    const afterBackdrop = await focused();
+    ledger.check(
+      afterBackdrop === 'Resume' || afterBackdrop === 'Restart',
+      scope,
+      'arrows still move the cursor after a click on the backdrop',
+      `focus on "${afterBackdrop}"`,
+    );
+    ledger.check(
+      (await probe(page)).paused === true && (await menuShown(page)),
+      scope,
+      'a click on the backdrop does not unpause',
+      'still paused',
+    );
+    // The menu's Sound item follows the M key.
+    await page.keyboard.press('m');
+    await sleep(200);
+    const label = await page.evaluate(
+      () => document.querySelector('.screen.pause button[aria-pressed]')?.textContent,
+    );
+    ledger.check(
+      label === 'Sound off',
+      scope,
+      'menu Sound follows the M key',
+      `menu says "${label}"`,
+    );
+    await page.keyboard.press('m');
+    // The key that returns the window is not a menu choice: refocus, then Enter at once.
+    await sleep(MENU_SETTLE_MS);
+    const keyBefore = (await probe(page)).time;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.keyboard.press('Enter');
+    await sleep(400);
+    ledger.check(
+      (await probe(page)).paused === true && (await probe(page)).time >= keyBefore,
+      scope,
+      'the key that returns the window does not press a menu item',
+      'still paused, time not reset',
+    );
+
     // Quit to title from the keyboard.
     await sleep(MENU_SETTLE_MS);
-    await page.keyboard.press('ArrowUp'); // Resume -> Quit to title (wraps)
+    for (let i = 0; i < 4 && (await focused()) !== 'Quit to title'; i++)
+      await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Enter');
     const title = await until(page, (w) => w.mode === 'title', 2000);
     ledger.check(
