@@ -371,10 +371,11 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     const kom = first as { rider: number; at: number } | null;
     if (kom) {
       komTaken = true;
-      events.push({ type: 'kom', rider: kom.rider });
       // First over the top earns a match: the one way to get one back.
       const winner = riders[kom.rider] as Rider;
-      riders[kom.rider] = { ...winner, effort: gainMatch(winner.effort) };
+      const effort = gainMatch(winner.effort);
+      riders[kom.rider] = { ...winner, effort };
+      events.push({ type: 'kom', rider: kom.rider, boost: effort.matches > winner.effort.matches });
     }
   }
 
@@ -397,6 +398,8 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     let taker = -1;
     riders.forEach((r, i) => {
       if (i === 0 && !judged) return;
+      // A rider already carrying the most they can leaves the cup where it lies.
+      if (r.effort.matches >= TUNING.effort.maxMatches) return;
       const near = Math.abs(pickup.s - r.s) <= along && Math.abs(pickup.d - r.d) <= across;
       if (near && (taker < 0 || r.s > (riders[taker] as Rider).s)) taker = i;
     });

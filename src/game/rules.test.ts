@@ -115,7 +115,7 @@ describe('the KOM', () => {
     ]);
     const next = stepRace(race, IDLE, track);
     expect(next.riders[1]!.s).toBeGreaterThan(next.riders[0]!.s);
-    expect(next.events).toContainEqual({ type: 'kom', rider: 0 });
+    expect(next.events).toContainEqual({ type: 'kom', rider: 0, boost: true });
   });
 });
 
@@ -575,8 +575,23 @@ describe('the KOM bonus', () => {
     const race = staged([{ s: SUMMIT - 0.2, d: 1.5, v: 16 }]);
     const before = race.riders[0]!.effort.matches;
     const next = stepRace(race, IDLE, track);
-    expect(next.events).toContainEqual({ type: 'kom', rider: 0 });
+    expect(next.events).toContainEqual({ type: 'kom', rider: 0, boost: true });
     expect(next.riders[0]!.effort.matches).toBe(before + 1);
+  });
+
+  it('says whether the KOM brought a boost: not at the carry limit', () => {
+    const komAt = (matches: number) => {
+      const base = staged([{ s: SUMMIT - 0.2, d: 1.5, v: 16 }]);
+      const race: Race = {
+        ...base,
+        riders: base.riders.map((r, i) =>
+          i === 0 ? { ...r, effort: { ...r.effort, matches } } : r,
+        ),
+      };
+      return stepRace(race, IDLE, track).events.find((e) => e.type === 'kom');
+    };
+    expect(komAt(2)).toEqual({ type: 'kom', rider: 0, boost: true });
+    expect(komAt(TUNING.effort.maxMatches)).toEqual({ type: 'kom', rider: 0, boost: false });
   });
 });
 
@@ -777,6 +792,44 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
     };
     for (let i = 0; i < 90; i++) race = stepRace(race, IDLE, track);
     expect(race.riders[0]!.effort.matches).toBe(TUNING.effort.maxMatches);
+  });
+
+  it('are left on the road for a rider at the limit: no event, no cup consumed', () => {
+    const first = GAME.pickups.at[0]!;
+    const base = staged([{ s: first.s - 6, d: first.d, v: 16 }]);
+    let race: Race = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, matches: TUNING.effort.maxMatches } } : r,
+      ),
+    };
+    let picked = 0;
+    for (let i = 0; i < 90; i++) {
+      race = stepRace(race, IDLE, track);
+      picked += race.events.filter((e) => e.type === 'pickup').length;
+    }
+    expect(picked).toBe(0);
+    expect(race.pickups[0]!.taken).toBe(false);
+  });
+
+  it('go to the next rider through when the first is at the limit', () => {
+    const first = GAME.pickups.at[0]!;
+    const base = staged([
+      { s: first.s - 9, d: first.d, v: 16 },
+      { s: first.s - 6, d: first.d, v: 16 },
+    ]);
+    let race: Race = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, matches: TUNING.effort.maxMatches } } : r,
+      ),
+    };
+    const takers: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      race = stepRace(race, IDLE, track);
+      for (const e of race.events) if (e.type === 'pickup') takers.push(e.rider);
+    }
+    expect(takers).toEqual([1]);
   });
 });
 

@@ -76,6 +76,8 @@ export const POPUPS = {
   closeCall: 'Close call — the ref saw that',
   released: '+5 seconds · back in the race',
   kom: 'KOM! +1 boost',
+  /** Already carrying as many boosts as you can. */
+  komFull: 'KOM!',
   cleanLine: 'Clean line',
   yellowLine: 'Yellow line!',
   offRoad: 'Off the road!',

@@ -260,12 +260,9 @@ function react(event: RaceEvent): void {
       return audio.event('released');
     case 'kom': {
       const name = race.riders[event.rider]?.profile.name ?? '';
-      hud.popup(
-        event.rider === 0 ? POPUPS.kom : `KOM: ${name}`,
-        event.rider === 0 ? 'good' : 'cool',
-      );
-      if (event.rider === 0) audio.event('kom');
-      return;
+      if (event.rider !== 0) return hud.popup(`KOM: ${name}`, 'cool');
+      hud.popup(event.boost ? POPUPS.kom : POPUPS.komFull, 'good');
+      return audio.event('kom');
     }
     case 'disqualified':
       return audio.event('disqualified');

@@ -64,7 +64,8 @@ export type RaceEvent =
   | { readonly type: 'bust'; readonly busts: number }
   | { readonly type: 'disqualified' }
   | { readonly type: 'released' }
-  | { readonly type: 'kom'; readonly rider: number }
+  /** First over the summit; `boost` is false when the winner was already at the carry limit. */
+  | { readonly type: 'kom'; readonly rider: number; readonly boost: boolean }
   | { readonly type: 'pickup'; readonly index: number; readonly rider: number }
   | { readonly type: 'sittingIn' }
   | { readonly type: 'finish'; readonly rider: number };
