@@ -158,6 +158,9 @@
   background: var(--wr-lane);
   border: 3px solid var(--ink);
   box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
+  /* A pile of riders at the far end spreads past the lane: cut it at the top so no dot is
+     ever drawn over the header. Sideways (the gap chips) and the shadow stay free. */
+  clip-path: inset(0 -100vw -4px -100vw);
 }
 .wr-tick {
   position: absolute;

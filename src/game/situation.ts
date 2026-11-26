@@ -68,9 +68,12 @@ export function raceSituation(race: Race, track: Track): Situation {
   const player = race.riders[0];
   const here = player?.s ?? 0;
   const pace = Math.max(player?.v ?? 0, GAP_MIN_SPEED);
-  const order = race.riders
+  const everyone = race.riders
     .map((rider, kit) => ({ rider, kit }))
     .sort((a, b) => b.rider.s - a.rider.s);
+  // A rider who has crossed the line is no longer in the race the radar reads: no dot, no
+  // group, no gap that keeps growing to someone who is not riding any more.
+  const order = everyone.filter((e) => e.rider.isPlayer || e.rider.finishTime === null);
 
   const clusters: (typeof order)[] = [];
   for (const entry of order) {
@@ -132,7 +135,8 @@ export function raceSituation(race: Race, track: Track): Situation {
         }
       : null;
 
-  const wheelAhead = order.filter((e) => e.rider.s > here).pop()?.rider;
+  // The catch-up help the rules give goes by the nearest wheel, finished or not.
+  const wheelAhead = everyone.filter((e) => e.rider.s > here).pop()?.rider;
   return {
     groups,
     ahead,

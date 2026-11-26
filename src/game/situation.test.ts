@@ -20,6 +20,33 @@ function at(positions: readonly (Partial<Rider> | number)[]): Race {
   };
 }
 
+describe('raceSituation: riders who have finished are off the road', () => {
+  const finished = (s: number): Partial<Rider> => ({ s, finishTime: 80 });
+
+  it('leaves them out of the groups, the gaps and the "off the back" call', () => {
+    const s = raceSituation(
+      at([1000, finished(1990), finished(1995), finished(2000), 995, 900]),
+      track,
+    );
+    expect(s.groups.reduce((n, g) => n + g.size, 0)).toBe(3);
+    expect(s.ahead).toBeNull();
+    expect(s.offTheBack).toBe(false);
+  });
+
+  it('still gives the gap to a rider who is still racing, and counts it in the right group', () => {
+    const s = raceSituation(at([1000, finished(1990), 1100, 996, 990, 900]), track);
+    expect(s.ahead?.size).toBe(1);
+    expect(s.ahead?.seconds).toBeGreaterThan(0);
+    expect(s.groups.flatMap((g) => g.riders.map((r) => r.kit))).not.toContain(1);
+  });
+
+  it('keeps the catch-up readout honest: the rider ahead is still a wheel to the rules', () => {
+    // The rules (race.ts) chase the nearest wheel whoever it is, finished or not.
+    const s = raceSituation(at([1000, finished(1200), 1000, 990, 980, 970]), track);
+    expect(s.chase).toBeGreaterThan(1);
+  });
+});
+
 describe('raceSituation: who is together, who is away, who is off the back', () => {
   it('clusters riders into groups by the gaps between consecutive wheels', () => {
     // Two up the road, three together (the player among them), one off the back.
