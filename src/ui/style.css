@@ -381,6 +381,11 @@ body {
   display: block;
   margin: 10px auto 0;
 }
+/* `display: block` above beats the browser's [hidden]: say it again, or the argued-out
+   (and, after the race, the settled) button stays on the page. */
+.bubble button[hidden] {
+  display: none;
+}
 
 /* ---------- Screens ---------- */
 .screen {
