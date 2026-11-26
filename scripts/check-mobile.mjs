@@ -1,13 +1,14 @@
 /* global document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
-//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts]
+//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] (--only desktop runs just the keyboard run)
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
 // The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { climbSampleFrom, courseFromProbe, firstKomAt } from './lib/course.mjs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
+import { checkPauseDesktop, checkPauseTouch } from './lib/pauseChecks.mjs';
 import { reportReadouts, reportWords, sampleReadouts, sampleWords } from './lib/readouts.mjs';
 
 const OUT = 'check-output';
@@ -53,6 +54,8 @@ const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : '';
 const playthrough = !args.includes('--no-playthrough');
 const allowFallbackFonts = args.includes('--allow-fallback-fonts');
+/** Only the pause checks (fast): the played race on each profile is skipped. */
+const pauseOnly = args.includes('--pause-only');
 mkdirSync(OUT, { recursive: true });
 const ledger = createLedger();
 
@@ -1636,11 +1639,13 @@ await withBrowserAndServer(
     const profiles = PROFILES.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
     for (const profile of profiles) {
       console.log(`\n== ${profile.name} ==`);
-      await runProfile(browser, url, profile);
+      if (!pauseOnly) await runProfile(browser, url, profile);
+      if (playthrough || pauseOnly) await checkPauseTouch({ browser, url, profile, ledger });
     }
-    if (!only && playthrough) {
+    if ((!only || only.toLowerCase() === 'desktop') && (playthrough || pauseOnly)) {
       console.log('\n== desktop ==');
-      await runDesktop(browser, url);
+      if (!pauseOnly) await runDesktop(browser, url);
+      await checkPauseDesktop({ browser, url, ledger });
     }
   },
   { chromiumArgs: ['--autoplay-policy=user-gesture-required'] },
