@@ -11,6 +11,12 @@ const track = loadSliceTrack();
 const seeds = Array.from({ length: 16 }, (_, i) => i);
 const mean = (xs: number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
 
+/**
+ * These tests ride dozens of whole races. Alone they take about two seconds; in the full suite,
+ * beside the goldens and the builds, they have run past the 5 s default.
+ */
+const RACES_TIMEOUT = 30_000;
+
 describe('the bots', () => {
   it('act only through Control: steer in range, action and push booleans, never ease', () => {
     const race = createRace(track);
@@ -50,38 +56,46 @@ describe('the bots', () => {
     }
   });
 
-  it('differ in skill the way their descriptions say', () => {
-    const run = (persona: (typeof HUMAN_PERSONAS)[number]) =>
-      seeds.map((seed) => playRace({ seed, persona }));
-    const [first, casual, competent, expert] = HUMAN_PERSONAS.map(run) as [
-      ReturnType<typeof run>,
-      ReturnType<typeof run>,
-      ReturnType<typeof run>,
-      ReturnType<typeof run>,
-    ];
-    const time = (rs: typeof first) => mean(rs.map((r) => r.totalTime ?? 200));
-    expect(time(first)).toBeGreaterThan(time(casual));
-    expect(time(casual)).toBeGreaterThan(time(expert));
-    // Bottle (a hand-up, no press): a first-timer doesn't steer for it and only gets it by luck.
-    expect(mean(first.map((r) => (r.bottle ? 1 : 0)))).toBeLessThan(0.9);
-    expect(mean(competent.map((r) => (r.bottle ? 1 : 0)))).toBeGreaterThan(0.9);
-    expect(mean(casual.map((r) => (r.bottle ? 1 : 0)))).toBeGreaterThan(0.2);
-    // A first-timer boosts rarely; the competent rider arrives at the sprint with boosts to burn.
-    expect(mean(first.map((r) => r.boosts[0] as number))).toBeLessThan(2);
-    expect(mean(competent.map((r) => r.boosts[0] as number))).toBeGreaterThan(2);
-    // Sensible riders do not give the ref a reason.
-    expect(mean(competent.map((r) => r.busts))).toBeLessThan(0.2);
-    expect(mean(expert.map((r) => r.busts))).toBeLessThan(0.2);
-  });
+  it(
+    'differ in skill the way their descriptions say',
+    () => {
+      const run = (persona: (typeof HUMAN_PERSONAS)[number]) =>
+        seeds.map((seed) => playRace({ seed, persona }));
+      const [first, casual, competent, expert] = HUMAN_PERSONAS.map(run) as [
+        ReturnType<typeof run>,
+        ReturnType<typeof run>,
+        ReturnType<typeof run>,
+        ReturnType<typeof run>,
+      ];
+      const time = (rs: typeof first) => mean(rs.map((r) => r.totalTime ?? 200));
+      expect(time(first)).toBeGreaterThan(time(casual));
+      expect(time(casual)).toBeGreaterThan(time(expert));
+      // Bottle (a hand-up, no press): a first-timer doesn't steer for it and only gets it by luck.
+      expect(mean(first.map((r) => (r.bottle ? 1 : 0)))).toBeLessThan(0.9);
+      expect(mean(competent.map((r) => (r.bottle ? 1 : 0)))).toBeGreaterThan(0.9);
+      expect(mean(casual.map((r) => (r.bottle ? 1 : 0)))).toBeGreaterThan(0.2);
+      // A first-timer boosts rarely; the competent rider arrives at the sprint with boosts to burn.
+      expect(mean(first.map((r) => r.boosts[0] as number))).toBeLessThan(2);
+      expect(mean(competent.map((r) => r.boosts[0] as number))).toBeGreaterThan(2);
+      // Sensible riders do not give the ref a reason.
+      expect(mean(competent.map((r) => r.busts))).toBeLessThan(0.2);
+      expect(mean(expert.map((r) => r.busts))).toBeLessThan(0.2);
+    },
+    RACES_TIMEOUT,
+  );
 
-  it('degenerate riders are as bad as they sound', () => {
-    for (const persona of ['shoulder-cutter', 'line-crosser'] as const) {
-      const rs = seeds.map((seed) => playRace({ seed, persona }));
-      expect(rs.every((r) => r.place >= 5)).toBe(true);
-    }
-    const sit = seeds.map((seed) => playRace({ seed, persona: 'sit-in' }));
-    expect(sit.every((r) => r.place === 6)).toBe(true);
-  });
+  it(
+    'degenerate riders are as bad as they sound',
+    () => {
+      for (const persona of ['shoulder-cutter', 'line-crosser'] as const) {
+        const rs = seeds.map((seed) => playRace({ seed, persona }));
+        expect(rs.every((r) => r.place >= 5)).toBe(true);
+      }
+      const sit = seeds.map((seed) => playRace({ seed, persona: 'sit-in' }));
+      expect(sit.every((r) => r.place === 6)).toBe(true);
+    },
+    RACES_TIMEOUT,
+  );
 });
 
 describe('skill is rewarded', () => {
