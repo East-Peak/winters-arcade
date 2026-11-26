@@ -2,6 +2,7 @@ import { TUNING } from '../../sim';
 import { nextShowingAhead, occurrences } from '../../track/course';
 import { AI } from '../ai';
 import type { Control, Race } from '../types';
+import type { Intent } from './intent';
 import { steerToward, type BrainView } from './view';
 
 /**
@@ -89,3 +90,8 @@ export function attackNow({ me }: BrainView): boolean {
 export function ride(view: BrainView): Control {
   return { steer: steerToward(view, rideLane(view)), action: attackNow(view) };
 }
+
+/** `ride` as an intent: no memory, never hands over to another intent. */
+export const rideIntent: Intent = {
+  think: (view) => ({ control: ride(view) }),
+};

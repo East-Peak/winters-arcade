@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aiControl } from '../game/brain';
 import type { Race } from '../game/types';
 import type { Fixture } from './fixtures';
+import { GOLDEN_VERSION } from './store';
 import { CHECKPOINT_EVERY, CHECKPOINT_FIELDS, createRecorder, recordFixture } from './record';
 import { runFixture, type StepInfo } from './run';
 
@@ -162,4 +163,35 @@ describe('the recorder', () => {
     expect(golden.projected).toEqual([]);
     expect(golden.timedOut).toBe(false);
   });
+});
+
+describe('what a v1 golden does not see', () => {
+  // Only the brain's own fields are exempt: a rider's intent and memory are new state, and the
+  // v1 digest is of the game as it was before they existed.
+  it.skipIf(GOLDEN_VERSION !== 'v1')(
+    "ignores every rider's intent and memory, and nothing else of the rider",
+    () => {
+      const [first] = steps(SMALL);
+      const info = first as StepInfo;
+      const digestOf = (after: Race): string => {
+        const recorder = createRecorder(SMALL);
+        recorder.onStep({ ...info, step: CHECKPOINT_EVERY, after });
+        return recorder.checkpoints[0]?.digest ?? '';
+      };
+      const withBrain = (after: Race, brain: Race['riders'][number]['brain']): Race => ({
+        ...after,
+        riders: after.riders.map((r) => ({ ...r, brain })),
+      });
+      const plain = digestOf(info.after);
+      expect(digestOf(withBrain(info.after, { intent: 'elsewhere', memory: { n: 3 } }))).toBe(
+        plain,
+      );
+      // …but a number of the old state still moves it.
+      const nudged = {
+        ...info.after,
+        riders: info.after.riders.map((r) => ({ ...r, v: r.v + 1e-9 })),
+      };
+      expect(digestOf(nudged)).not.toBe(plain);
+    },
+  );
 });

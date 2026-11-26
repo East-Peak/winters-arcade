@@ -1,6 +1,15 @@
 import type { CenterlineState, CutState, Effort, Penalty } from '../sim';
 import type { RiderProfile } from './roster';
 
+/** What an intent remembers from one step to the next: plain numbers, kept in the race. */
+export type Memory = Readonly<Record<string, number>>;
+
+/** What an AI rider is up to: the name of its intent (a key of the brain's INTENTS) and what that intent remembers. */
+export interface Brain {
+  readonly intent: string;
+  readonly memory: Memory;
+}
+
 export interface Rider {
   readonly profile: RiderProfile;
   readonly isPlayer: boolean;
@@ -36,6 +45,8 @@ export interface Rider {
   readonly pushing: boolean;
   /** Easing off right now (held ease, and not held by the ref). */
   readonly easing: boolean;
+  /** The rider's intent and its memory (AI riders; the player's stays at its start). */
+  readonly brain: Brain;
   /** For drawing: crank angle and roll. */
   readonly pedal: number;
   readonly lean: number;

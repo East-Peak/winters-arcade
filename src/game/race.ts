@@ -32,7 +32,7 @@ import {
 } from '../track/course';
 import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
-import { aiControl } from './brain';
+import { newBrain, think, type Decision } from './brain';
 import { GAME } from './config';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
@@ -80,6 +80,7 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
     offRoad: false,
     pedal: profile.slot,
     lean: 0,
+    brain: newBrain(),
   };
 }
 
@@ -350,12 +351,21 @@ function crossing(before: number, after: number, mark: number): number | null {
 }
 
 /**
+ * What every rider does this step, in roster order: the player's own control, and for everyone
+ * else their brain's, with the brain they carry on. The one place a step's controls come from.
+ */
+function fieldDecisions(race: Race, player: Control, track: Track): Decision[] {
+  return race.riders.map((r, i) =>
+    i === 0 ? { control: player, brain: r.brain } : think(i, race, track),
+  );
+}
+
+/**
  * What every rider is given for this step, in roster order: the player's own control, and for
- * everyone else their policy's. The one place a step's controls come from, so a recorder or a
- * test sees exactly what the step rode on.
+ * everyone else their brain's. A recorder or a test sees exactly what the step rode on.
  */
 export function fieldControls(race: Race, player: Control, track: Track): Control[] {
-  return race.riders.map((_, i) => (i === 0 ? player : aiControl(i, race, track)));
+  return fieldDecisions(race, player, track).map((d) => d.control);
 }
 
 /**
@@ -370,9 +380,10 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const marks = occurrenceIndex(course);
   const feeds = marks.feed;
 
-  const controls = fieldControls(race, control, track);
+  const decisions = fieldDecisions(race, control, track);
   const riders = before.map((_, i) => {
-    const moved = moveRider(race, i, controls[i] as Control, track, marks);
+    const decision = decisions[i] as Decision;
+    const moved = moveRider(race, i, decision.control, track, marks);
     if (moved.bottle) {
       events.push({
         type: 'grab',
@@ -383,7 +394,9 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     }
     if (moved.action) events.push({ type: moved.action, rider: i });
     if (moved.crashed) events.push({ type: 'crash', rider: i });
-    return moved.rider;
+    return decision.brain === moved.rider.brain
+      ? moved.rider
+      : { ...moved.rider, brain: decision.brain };
   });
   // Once the player's race is over they are just another rider on the road.
   resolveBumps(riders, before, judged);
