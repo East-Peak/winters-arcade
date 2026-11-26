@@ -1,5 +1,6 @@
 import { DEFAULT_TRACK_CONFIG } from './config';
 import { bearing, movingAverage, projectPoints, wrapAngle } from './geometry';
+import { finishLine, occurrences, validateCourse } from './course';
 import { findSector } from './sectors';
 import type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';
 
@@ -90,7 +91,9 @@ function validate(points: readonly CoursePoint[], config: TrackConfig): void {
       throw new RangeError(`buildTrack: point m must be strictly increasing (index ${i})`);
     }
   }
-  const { step, sectors } = config;
+  const { step } = config;
+  const { sectors } = config.course;
+  validateCourse(config.course);
   if (!(step > 0)) throw new RangeError('buildTrack: step must be positive');
   if (sectors.length === 0) throw new RangeError('buildTrack: at least one sector is required');
   sectors.forEach((sec, i) => {
@@ -108,6 +111,17 @@ function validate(points: readonly CoursePoint[], config: TrackConfig): void {
   }
 }
 
+function legacyLandmarks({ course }: TrackConfig) {
+  const feed = occurrences(course, 'feed')[0];
+  return Object.freeze({
+    feedStart: feed?.start ?? 0,
+    feedHandUp: feed?.handUp ?? 0,
+    feedEnd: feed?.end ?? 0,
+    summit: occurrences(course, 'kom')[0]?.at ?? 0,
+    finish: finishLine(course).at,
+  });
+}
+
 export function buildTrack(
   points: readonly CoursePoint[],
   config: TrackConfig = DEFAULT_TRACK_CONFIG,
@@ -115,7 +129,7 @@ export function buildTrack(
   validate(points, config);
   const real = deriveRealProfile(points);
   const { step } = config;
-  const sectors = Object.freeze(config.sectors.map((s) => Object.freeze({ ...s })));
+  const { sectors } = config.course;
   const first = sectors[0]!;
   const length = sectors[sectors.length - 1]!.gameEnd;
   const count = Math.round(length / step) + 1;
@@ -164,7 +178,8 @@ export function buildTrack(
     step,
     roadWidth: config.roadWidth,
     samples,
-    landmarks: Object.freeze({ ...config.landmarks }),
+    course: config.course,
     sectors,
+    landmarks: legacyLandmarks(config),
   };
 }

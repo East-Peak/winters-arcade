@@ -28,7 +28,7 @@ export interface Readout {
   readonly s: number;
   /** Road gradient under the player, rise over run. */
   readonly grade: number;
-  readonly sector: 'feed' | 'climb' | 'descent';
+  readonly sector: string;
   /** Metres to the KOM banner, or null once over the top. */
   readonly toKom: number | null;
   readonly toFinish: number;

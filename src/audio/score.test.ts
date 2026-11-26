@@ -14,7 +14,6 @@ import {
   noteToMidi,
   targetBpm,
   terrainMode,
-  transpose,
   type Part,
 } from './score';
 
@@ -66,14 +65,6 @@ describe('easeBpm', () => {
   it('ignores zero or negative dt', () => {
     expect(easeBpm(132, 156, 0)).toBe(132);
     expect(easeBpm(132, 156, -1)).toBe(132);
-  });
-});
-
-describe('transpose', () => {
-  it('lifts the descent a whole tone', () => {
-    expect(transpose('feed')).toBe(0);
-    expect(transpose('climb')).toBe(0);
-    expect(transpose('descent')).toBe(2);
   });
 });
 

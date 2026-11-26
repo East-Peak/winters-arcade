@@ -10,7 +10,7 @@ describe('createAudioEngine', () => {
     engine.event('grab');
     expect(await engine.start()).toBe(false);
     engine.setTerrain(4);
-    engine.setSection('descent');
+    engine.setSection(2);
     engine.stopMusic();
     engine.dispose();
   });

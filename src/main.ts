@@ -381,7 +381,7 @@ function paintHud(): void {
     readouts.showClimbCard();
   }
   audio.setTerrain(sampleAt(track, player.s).grade);
-  audio.setSection(sectorAt(track, Math.min(player.s, track.length)).name);
+  audio.setSection(sectorAt(track, player.s).musicLift);
 }
 
 /**

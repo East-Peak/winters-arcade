@@ -17,7 +17,8 @@ export interface AudioPort {
   stopMusic(): void;
   setTerrain(grade: number): void;
   setHurry(on: boolean): void;
-  setSection(section: 'feed' | 'climb' | 'descent'): void;
+  /** Semitones to lift the music for the sector the rider is in (the course says how many). */
+  setSection(lift: number): void;
   event(name: SoundName): void;
   setMuted(muted: boolean): void;
   readonly muted: boolean;

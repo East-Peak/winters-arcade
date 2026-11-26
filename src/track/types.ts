@@ -1,3 +1,5 @@
+import type { CourseDefinition } from './course';
+
 export interface CoursePoint {
   readonly lat: number;
   readonly lon: number;
@@ -8,7 +10,8 @@ export interface CoursePoint {
 }
 
 export interface SectorConfig {
-  readonly name: 'feed' | 'climb' | 'descent';
+  /** What the course calls this stretch; consumers read data off the sector, never the name. */
+  readonly name: string;
   readonly gameStart: number;
   readonly gameEnd: number;
   readonly realStartM: number;
@@ -19,23 +22,14 @@ export interface SectorConfig {
   readonly gradeScale: number;
   /** Grade cap, rise over run (0.14 = 14%). */
   readonly maxGrade: number;
-}
-
-export interface Landmarks {
-  readonly feedStart: number;
-  readonly feedHandUp: number;
-  readonly feedEnd: number;
-  /** KOM banner. */
-  readonly summit: number;
-  /** Finish banner, just before the end. */
-  readonly finish: number;
+  /** Semitones the music is lifted for while the rider is in this sector. */
+  readonly musicLift: number;
 }
 
 export interface TrackConfig {
   readonly step: number;
   readonly roadWidth: number;
-  readonly sectors: readonly SectorConfig[];
-  readonly landmarks: Landmarks;
+  readonly course: CourseDefinition;
 }
 
 /**
@@ -56,10 +50,21 @@ export interface TrackSample {
 }
 
 export interface Track {
+  /** Length of one lap, metres. A race is `course.laps` of them. */
   readonly length: number;
   readonly step: number;
   readonly roadWidth: number;
   readonly samples: readonly TrackSample[];
+  readonly course: CourseDefinition;
+  /** Transitional: read these off `course`; removed once every consumer has moved. */
   readonly landmarks: Landmarks;
   readonly sectors: readonly SectorConfig[];
+}
+
+export interface Landmarks {
+  readonly feedStart: number;
+  readonly feedHandUp: number;
+  readonly feedEnd: number;
+  readonly summit: number;
+  readonly finish: number;
 }

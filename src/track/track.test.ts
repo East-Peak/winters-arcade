@@ -47,7 +47,7 @@ describe('buildTrack structure', () => {
   });
 
   it('is built from the default config', () => {
-    expect(track.sectors).toEqual(DEFAULT_TRACK_CONFIG.sectors);
+    expect(track.course).toEqual(DEFAULT_TRACK_CONFIG.course);
   });
 });
 

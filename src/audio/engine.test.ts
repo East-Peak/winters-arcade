@@ -92,7 +92,7 @@ describe('before start()', () => {
     const { engine, loads, backend } = setup();
     engine.startMusic();
     engine.setTerrain(5);
-    engine.setSection('descent');
+    engine.setSection(2);
     engine.event('bust');
     engine.stopMusic();
     engine.setMuted(true);
@@ -224,7 +224,7 @@ describe('restart hygiene', () => {
   it('a descent lift queued before a restart never fires into the new run', async () => {
     const { engine, backend } = await started();
     engine.startMusic();
-    engine.setSection('descent');
+    engine.setSection(2);
     engine.stopMusic();
     engine.startMusic();
     backend.calls.length = 0;
@@ -290,20 +290,20 @@ describe('music', () => {
   it('starts from the climb-side key even after a descent', async () => {
     const { engine, backend } = await started();
     engine.startMusic();
-    engine.setSection('descent');
+    engine.setSection(2);
     backend.fireBar();
     engine.stopMusic();
     backend.calls.length = 0;
     engine.startMusic();
     expect(backend.calls).toContain('transpose:0');
-    engine.setSection('climb');
+    engine.setSection(0);
     expect(backend.pendingBars()).toBe(0);
   });
 
   it('drops stale bar callbacks after stop', async () => {
     const { engine, backend } = await started();
     engine.startMusic();
-    engine.setSection('descent');
+    engine.setSection(2);
     engine.stopMusic();
     backend.calls.length = 0;
     backend.fireBar();
@@ -356,7 +356,7 @@ describe('key lift', () => {
   it('waits for the next bar line, then lifts a whole tone', async () => {
     const { engine, backend } = await started();
     engine.startMusic();
-    engine.setSection('descent');
+    engine.setSection(2);
     expect(backend.calls).not.toContain('transpose:2');
     backend.fireBar();
     expect(backend.calls).toContain('transpose:2');
@@ -365,8 +365,8 @@ describe('key lift', () => {
   it('queues a single bar callback however often the section is repeated', async () => {
     const { engine, backend } = await started();
     engine.startMusic();
-    engine.setSection('descent');
-    engine.setSection('descent');
+    engine.setSection(2);
+    engine.setSection(2);
     expect(backend.pendingBars()).toBe(1);
   });
 
@@ -374,7 +374,7 @@ describe('key lift', () => {
     const { engine, backend } = await started();
     engine.startMusic();
     engine.event('kom');
-    engine.setSection('descent');
+    engine.setSection(2);
     backend.fireBar();
     engine.event('kom');
     expect(backend.shots[0]).toEqual(oneShot('kom', 0));

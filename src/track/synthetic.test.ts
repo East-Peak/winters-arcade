@@ -112,7 +112,7 @@ describe('start heading', () => {
       local.map((p) => p.n),
       5,
     );
-    const k = Math.floor(DEFAULT_TRACK_CONFIG.sectors[0]!.realStartM / 100);
+    const k = Math.floor(DEFAULT_TRACK_CONFIG.course.sectors[0]!.realStartM / 100);
     const expected = bearing(x[k]!, n[k]!, x[k + 1]!, n[k + 1]!);
     const t = loadSliceTrack();
     expect(Math.abs(wrapAngle(t.samples[0]!.heading - expected))).toBeLessThan(DEG);
@@ -129,14 +129,18 @@ describe('start heading', () => {
       );
       const cfg: TrackConfig = {
         ...DEFAULT_TRACK_CONFIG,
-        sectors: [
-          {
-            ...DEFAULT_TRACK_CONFIG.sectors[0]!,
-            gameEnd: 400,
-            realStartM: start,
-            realEndM: start + 1000,
-          },
-        ],
+        course: {
+          laps: 1,
+          pieces: [{ kind: 'finish', id: 'finish', at: 390 }],
+          sectors: [
+            {
+              ...DEFAULT_TRACK_CONFIG.course.sectors[0]!,
+              gameEnd: 400,
+              realStartM: start,
+              realEndM: start + 1000,
+            },
+          ],
+        },
       };
       const t = buildTrack(pts, cfg);
       expect(Math.abs(wrapAngle(t.samples[0]!.heading))).toBeLessThan(10 * DEG);
@@ -164,21 +168,25 @@ describe('scales and caps', () => {
   const sector = (over: Partial<SectorConfig>): TrackConfig => ({
     step: 5,
     roadWidth: 7,
-    sectors: [
-      {
-        name: 'feed',
-        gameStart: 0,
-        gameEnd: 400,
-        realStartM: 500,
-        realEndM: 2500,
-        turnScale: 1,
-        maxCurvature: 1 / 60,
-        gradeScale: 1.5,
-        maxGrade: 0.06,
-        ...over,
-      },
-    ],
-    landmarks: DEFAULT_TRACK_CONFIG.landmarks,
+    course: {
+      laps: 1,
+      pieces: [{ kind: 'finish', id: 'finish', at: 390 }],
+      sectors: [
+        {
+          name: 'feed',
+          gameStart: 0,
+          gameEnd: 400,
+          realStartM: 500,
+          realEndM: 2500,
+          turnScale: 1,
+          maxCurvature: 1 / 60,
+          gradeScale: 1.5,
+          maxGrade: 0.06,
+          musicLift: 0,
+          ...over,
+        },
+      ],
+    },
   });
 
   it('applies gradeScale to a constant real grade', () => {
@@ -223,12 +231,11 @@ describe('scales and caps', () => {
 describe('immutability and validation', () => {
   it('does not expose the default config for mutation', () => {
     const t = loadSliceTrack();
-    expect(Object.isFrozen(DEFAULT_TRACK_CONFIG.sectors[0])).toBe(true);
-    expect(Object.isFrozen(DEFAULT_TRACK_CONFIG.landmarks)).toBe(true);
-    expect(t.landmarks).not.toBe(DEFAULT_TRACK_CONFIG.landmarks);
-    expect(t.sectors[0]).not.toBe(DEFAULT_TRACK_CONFIG.sectors[0]);
-    expect(Object.isFrozen(t.sectors[0])).toBe(true);
-    expect(Object.isFrozen(t.landmarks)).toBe(true);
+    const { course } = DEFAULT_TRACK_CONFIG;
+    expect(Object.isFrozen(course)).toBe(true);
+    expect(Object.isFrozen(course.sectors[0])).toBe(true);
+    expect(Object.isFrozen(course.pieces[0])).toBe(true);
+    expect(t.course).toBe(course);
   });
   it('sectorAt is the single lookup used by the builder', () => {
     expect(sectorAt(loadSliceTrack(), 1100).name).toBe('descent');
@@ -240,9 +247,13 @@ describe('immutability and validation', () => {
   );
   const withSectors = (sectors: SectorConfig[]): TrackConfig => ({
     ...DEFAULT_TRACK_CONFIG,
-    sectors,
+    course: { ...DEFAULT_TRACK_CONFIG.course, sectors },
   });
-  const [f, c, d] = DEFAULT_TRACK_CONFIG.sectors as [SectorConfig, SectorConfig, SectorConfig];
+  const [f, c, d] = DEFAULT_TRACK_CONFIG.course.sectors as [
+    SectorConfig,
+    SectorConfig,
+    SectorConfig,
+  ];
   it('rejects too few points', () => {
     expect(() => buildTrack(pts.slice(0, 1))).toThrow(/at least 2/);
   });

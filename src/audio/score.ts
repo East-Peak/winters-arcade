@@ -7,7 +7,6 @@
  */
 
 export type Part = 'bass' | 'lead' | 'arp' | 'arpDouble' | 'kick' | 'snare' | 'hat';
-export type Section = 'feed' | 'climb' | 'descent';
 export type TerrainMode = 'climb' | 'flat' | 'descent';
 
 export interface ScoreEvent {
@@ -69,11 +68,6 @@ export function easeBpm(current: number, target: number, dt: number): number {
 
 export function layersFor(mode: TerrainMode): Layers {
   return { hats: mode !== 'climb', arpDouble: mode === 'descent' };
-}
-
-/** Semitones the whole tune is lifted for a section: the descent is a whole tone up. */
-export function transpose(section: Section): number {
-  return section === 'descent' ? 2 : 0;
 }
 
 // --- pitch ---------------------------------------------------------------

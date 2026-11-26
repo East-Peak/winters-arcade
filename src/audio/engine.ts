@@ -12,10 +12,8 @@ import {
   layersFor,
   targetBpm,
   terrainMode,
-  transpose,
   type Layers,
   type ScoreEvent,
-  type Section,
   type TerrainMode,
 } from './score';
 
@@ -64,7 +62,7 @@ export interface AudioEngine {
   setTerrain(grade: number): void;
   /** The last kilometre: push the tempo to its hurry-up pace until the next start. */
   setHurry(on: boolean): void;
-  setSection(section: 'feed' | 'climb' | 'descent'): void;
+  setSection(lift: number): void;
   event(name: AudioEventName): void;
   setMuted(muted: boolean): void;
   readonly muted: boolean;
@@ -92,7 +90,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   let cutGen = 0;
   let resumeQueued = false;
 
-  let section: Section = 'feed';
+  let lift = 0;
   let key = 0;
   let liftQueued = false;
 
@@ -206,7 +204,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       guarded((b) => {
         b.resume();
         haltMusic(b);
-        section = 'feed';
+        lift = 0;
         key = 0;
         hurry = false;
         bpm = targetBpm(grade);
@@ -245,17 +243,17 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       });
     },
 
-    setSection(s) {
-      section = s;
+    setSection(semitones) {
+      lift = semitones;
       guarded((b) => {
-        if (music === 'stopped' || liftQueued || transpose(s) === key) return;
+        if (music === 'stopped' || liftQueued || semitones === key) return;
         liftQueued = true;
         const gen = loopGen;
         b.nextBar(() =>
           guarded((live) => {
             if (gen !== loopGen) return;
             liftQueued = false;
-            key = transpose(section);
+            key = lift;
             live.setTranspose(key);
           }),
         );
