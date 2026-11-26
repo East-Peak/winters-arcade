@@ -13,7 +13,7 @@ import frozen from './frozen.json';
  *
  * What is caught: any change to the enforced ids or their order, to a target's id, label or
  * threshold text, to the arguments `npm run balance -- --check` runs with, to the scenarios
- * and chunk size it plans, and to a single byte of src/lab/targets.ts.
+ * and chunk size it plans, and to a single byte of src/lab/targets.ts, metrics.ts or analysis.ts.
  * What is not: a threshold lives inside each `measure` closure as code, so it is only caught
  * through the source digest, which also trips on harmless edits (a comment, a reformat).
  * A digest failure is a prompt to look, not proof of a moved target.
@@ -52,8 +52,27 @@ describe('the frozen balance targets', () => {
     expect(sha256Json(planJobs(options)), MOVED).toBe(frozen.check.jobsDigest);
   });
 
-  it('keeps targets.ts byte for byte (where the thresholds live)', () => {
-    const source = readFileSync(join(__dirname, 'targets.ts'), 'utf8');
-    expect(sha256(source), `${MOVED}: src/lab/targets.ts changed`).toBe(frozen.targetsSourceSha256);
+  const BASELINE =
+    '/Users/tammypais/.openclaw/workspace/projects/winters-road-race/game/goal-a/baselines/balance-metrics.json';
+  // targets.ts holds the thresholds. metrics.ts and analysis.ts compute what they read, so a
+  // change to either can move a metric without touching a threshold. A track may have to edit
+  // them (metrics.ts reads the course's landmarks by name), so the rule for them is not "never":
+  // the edit must leave `balance -- --check --json` identical to the saved baseline, and only
+  // then is the digest in frozen.json re-pinned, in the same commit.
+  const sources = [
+    { file: 'targets.ts', why: `${MOVED}: its thresholds must not change` },
+    {
+      file: 'metrics.ts',
+      why: `it computes what the thresholds read: a change is allowed only if \`npm run balance -- --check --json out.json\` still matches ${BASELINE} exactly; then re-pin this digest`,
+    },
+    {
+      file: 'analysis.ts',
+      why: `it computes what the thresholds read: a change is allowed only if \`npm run balance -- --check --json out.json\` still matches ${BASELINE} exactly; then re-pin this digest`,
+    },
+  ] as const;
+
+  it.each(sources)('keeps src/lab/$file byte for byte', ({ file, why }) => {
+    const source = readFileSync(join(__dirname, file), 'utf8');
+    expect(sha256(source), `src/lab/${file} changed: ${why}`).toBe(frozen.sourceSha256[file]);
   });
 });

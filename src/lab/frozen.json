@@ -30,43 +30,43 @@
     {
       "id": "first.finish",
       "label": "First-timer finishes",
-      "target": "≥ 98.0 %",
+      "target": "\u2265 98.0 %",
       "info": false
     },
     {
       "id": "first.within8",
       "label": "First-timer within 8 s of the winner",
-      "target": "≥ 70.0 %",
+      "target": "\u2265 70.0 %",
       "info": false
     },
     {
       "id": "first.notLast",
       "label": "First-timer finishes last",
-      "target": "≤ 50.0 %",
+      "target": "\u2264 50.0 %",
       "info": false
     },
     {
       "id": "casual.podium",
       "label": "Casual podium rate",
-      "target": "35.0 % – 60.0 %",
+      "target": "35.0 % \u2013 60.0 %",
       "info": false
     },
     {
       "id": "casual.wins",
       "label": "Casual win rate",
-      "target": "5.0 % – 20.0 %",
+      "target": "5.0 % \u2013 20.0 %",
       "info": false
     },
     {
       "id": "skill.competentWins",
       "label": "Competent win rate",
-      "target": "35.0 % – 60.0 %",
+      "target": "35.0 % \u2013 60.0 %",
       "info": false
     },
     {
       "id": "skill.expertWins",
       "label": "Expert win rate",
-      "target": "65.0 % – 90.0 %",
+      "target": "65.0 % \u2013 90.0 %",
       "info": false
     },
     {
@@ -78,25 +78,25 @@
     {
       "id": "degen.sitin",
       "label": "Sit-in win rate",
-      "target": "≤ 5.0 %",
+      "target": "\u2264 5.0 %",
       "info": false
     },
     {
       "id": "degen.masher",
       "label": "Masher win rate",
-      "target": "≤ 5.0 %",
+      "target": "\u2264 5.0 %",
       "info": false
     },
     {
       "id": "degen.shoulder",
       "label": "Shoulder-cutter win rate",
-      "target": "≤ 5.0 %",
+      "target": "\u2264 5.0 %",
       "info": false
     },
     {
       "id": "degen.linecrosser",
       "label": "Line-crosser win rate (the worse of line-crosser and sly-line-crosser)",
-      "target": "≤ 5.0 %",
+      "target": "\u2264 5.0 %",
       "info": false
     },
     {
@@ -108,103 +108,103 @@
     {
       "id": "degen.cuphunter",
       "label": "Cup-hunter win rate (printed only)",
-      "target": "≤ 5.0 %",
+      "target": "\u2264 5.0 %",
       "info": true
     },
     {
       "id": "back.summit4",
       "label": "Dropped 4 s at the summit: back within 1.5 s of the bunch",
-      "target": "≥ 50.0 %",
+      "target": "\u2265 50.0 %",
       "info": false
     },
     {
       "id": "back.p500x8",
       "label": "Dropped 8 s at 500 m: back within 1.5 s of the bunch",
-      "target": "≥ 30.0 %",
+      "target": "\u2265 30.0 %",
       "info": false
     },
     {
       "id": "back.kite2top3",
       "label": "Dropped 2 s at the red kite: still top three",
-      "target": "≥ 25.0 %",
+      "target": "\u2265 25.0 %",
       "info": false
     },
     {
       "id": "close.margin",
       "label": "Median 1st-to-3rd margin (competent races)",
-      "target": "≤ 1.50 s",
+      "target": "\u2264 1.50 s",
       "info": false
     },
     {
       "id": "close.lead",
       "label": "Median lead changes per race (competent races)",
-      "target": "≥ 2",
+      "target": "\u2265 2",
       "info": false
     },
     {
       "id": "field.min",
       "label": "Least successful AI rider wins at least 5 % of the races the player doesn't",
-      "target": "≥ 5 % each",
+      "target": "\u2265 5 % each",
       "info": false
     },
     {
       "id": "field.max",
       "label": "Most successful AI rider wins no more than 45 % of them",
-      "target": "≤ 45 % each",
+      "target": "\u2264 45 % each",
       "info": false
     },
     {
       "id": "mech.draft",
       "label": "No draft costs the competent bot",
-      "target": "0.5 s – 4 s (mean)",
+      "target": "0.5 s \u2013 4 s (mean)",
       "info": false
     },
     {
       "id": "mech.push",
       "label": "No push costs the competent bot",
-      "target": "0.5 s – 4 s (mean)",
+      "target": "0.5 s \u2013 4 s (mean)",
       "info": false
     },
     {
       "id": "mech.boost",
       "label": "No boosts costs the competent bot",
-      "target": "0.5 s – 4 s (mean)",
+      "target": "0.5 s \u2013 4 s (mean)",
       "info": false
     },
     {
       "id": "mech.cups",
       "label": "No cups costs the competent bot",
-      "target": "0.5 s – 4 s (mean) or ≥ 10 points of win rate",
+      "target": "0.5 s \u2013 4 s (mean) or \u2265 10 points of win rate",
       "info": false
     },
     {
       "id": "mech.cut",
       "label": "No corner-cutting costs the competent bot",
-      "target": "0.5 s – 4 s (mean)",
+      "target": "0.5 s \u2013 4 s (mean)",
       "info": false
     },
     {
       "id": "mistake.bust.cost",
       "label": "One bust on the descent: time cost",
-      "target": "1.5 s – 5 s (mean)",
+      "target": "1.5 s \u2013 5 s (mean)",
       "info": false
     },
     {
       "id": "mistake.bust.podium",
       "label": "One bust on the descent: still podiums",
-      "target": "≥ 25.0 %",
+      "target": "\u2265 25.0 %",
       "info": false
     },
     {
       "id": "mistake.bale.cost",
       "label": "One hay bale hit: time cost",
-      "target": "1.5 s – 5 s (mean)",
+      "target": "1.5 s \u2013 5 s (mean)",
       "info": false
     },
     {
       "id": "mistake.bale.podium",
       "label": "One hay bale hit: still podiums",
-      "target": "≥ 25.0 %",
+      "target": "\u2265 25.0 %",
       "info": false
     }
   ],
@@ -269,5 +269,9 @@
     "chunk": 20,
     "jobsDigest": "fc0cc9a03ed669069395f100552f85cdc41fb8218338528abedbf4245559d9b6"
   },
-  "targetsSourceSha256": "8d1cf9266755c791cd9fac87c87b35a7fe2251593f342d534e83175680e0ac53"
+  "sourceSha256": {
+    "targets.ts": "8d1cf9266755c791cd9fac87c87b35a7fe2251593f342d534e83175680e0ac53",
+    "metrics.ts": "e8e204d28c29ff175fe6edad1f6730110853a72af897337faa48a7a29ecc07b4",
+    "analysis.ts": "92ac70c1bc4bc18dd0f6df7d2fda0e1799ae464a0155eb68c2daa4e2d096d077"
+  }
 }
