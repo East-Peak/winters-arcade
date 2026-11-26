@@ -264,30 +264,48 @@ body {
   height: 9px;
 }
 
-/* Pop-ups sit just below the road-ahead bar and clear of the radar column on the right. */
+/*
+ * Banners (the callout director's BIGs and toasts) sit just below the road-ahead bar, in the
+ * top third and clear of the radar column on the right, never down over the road. The
+ * director keeps one BIG up at a time and puts it first; its toasts, in the riders' kit
+ * colours, stack under it. A banner is gone in 1.1 s: the director takes it down, this only
+ * animates the way in and out, so the two lengths match.
+ */
 .popups {
   position: absolute;
   left: 0;
   right: 0;
-  top: 162px;
+  top: 148px;
   padding-inline: 16px 180px;
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 4px;
   pointer-events: none;
   font-family: var(--display);
 }
 .popup {
-  font-size: clamp(18px, 4.6vmin, 40px);
+  --tilt: -2deg;
+  font-size: clamp(18px, 4vmin, 36px);
   padding: 2px 14px;
   color: var(--ink);
   background: var(--gold);
   border: 3px solid var(--ink);
   box-shadow: 0 4px 0 rgba(29, 27, 34, 0.55);
-  transform: rotate(-2deg);
+  transform: rotate(var(--tilt));
   text-align: center;
   max-width: 90vw;
-  animation: pop 1.9s both;
+  animation: pop 1.1s both;
+}
+.popup.big {
+  order: -1;
+}
+/* Other riders' news: smaller, level, with the rider's jersey colour as a flag down its left edge. */
+.popup.toast {
+  --tilt: 0deg;
+  font-size: clamp(12px, 2.2vmin, 20px);
+  padding: 1px 10px;
+  border-left: 9px solid var(--kit, var(--ink));
+  box-shadow: 0 3px 0 rgba(29, 27, 34, 0.55);
 }
 .popup.warn {
   background: var(--hot);
@@ -296,50 +314,69 @@ body {
 .popup.cool {
   background: #39d5ff;
 }
-/* Under the pause menu the pop-ups hold still (their lifetime stops with them). */
+/* Under the pause menu the banners hold still (the director holds their clock). */
 .hud-layer.paused * {
   animation-play-state: paused;
 }
 @keyframes pop {
   0% {
-    transform: rotate(-2deg) scale(0.4);
+    transform: rotate(var(--tilt)) scale(0.4);
     opacity: 0;
   }
   10% {
-    transform: rotate(-2deg) scale(1.12);
+    transform: rotate(var(--tilt)) scale(1.12);
     opacity: 1;
   }
   18% {
-    transform: rotate(-2deg) scale(1);
+    transform: rotate(var(--tilt)) scale(1);
   }
   80% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotate(-2deg) translateY(-18px);
+    transform: rotate(var(--tilt)) translateY(-18px);
   }
 }
 
 .touch .popups {
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 160px);
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 142px);
   /* The minimap hangs down the left side here, the radar the right. */
   padding-inline: 84px 84px;
 }
 .touch .popup {
   max-width: 100%;
-  /* Narrow column between the minimap and the radar: smaller type so two pop-ups stay short. */
-  font-size: clamp(14px, 4vmin, 28px);
+  /* Narrow column between the minimap and the radar: compact type so a BIG fits in the top third. */
   line-height: 1.05;
   padding: 2px 8px;
 }
-.touch .popups {
-  gap: 4px;
+.touch .popup.big {
+  font-size: clamp(12px, 4.2vmin, 28px);
+}
+.touch .popup.toast {
+  font-size: clamp(11px, 3vmin, 18px);
+  padding: 1px 6px;
+}
+/* A short screen has room for the BIG or a toast under it, not both: the toast waits its turn out. */
+@media (max-height: 700px) {
+  .popups:has(.popup.big) .popup.toast {
+    display: none;
+  }
+}
+/* The shortest phones: two short lines is all the band between the road bar and the top third holds. */
+@media (max-height: 600px) {
+  .touch .popup.big {
+    font-size: 12px;
+  }
 }
 @media (orientation: landscape) {
+  /* The top third is all HUD here: the column left of the road, under the bar, is what is free. */
   .touch .popups {
-    top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 64px);
-    padding-inline: 12px max(210px, calc(env(safe-area-inset-right, 0px) + 200px));
+    top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 50px);
+    right: auto;
+    width: 27vw;
+    padding-inline: max(12px, env(safe-area-inset-left, 0px)) 0;
+    justify-items: start;
   }
 }
 

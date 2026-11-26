@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createHud, type HudState } from './hud';
 
 const base: HudState = {
@@ -83,52 +83,57 @@ describe('HUD', () => {
     expect(hud.root.querySelector('.hud-clock')!.textContent).toBe('0:12.3+5 SEC');
   });
 
-  it('can clear its pop-ups: a disqualification must not sit above "back in the race"', () => {
+  it('draws the banners it is told to, in the size and tone it is told', () => {
     const hud = createHud();
-    hud.popup('+5 seconds · back in the race', 'warn');
-    hud.popup('Another');
-    hud.clearPopups();
-    expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
-    hud.popup('after');
+    hud.show({ id: 1, text: 'Bottle!', size: 'big' });
+    hud.show({ id: 2, text: 'Close call', size: 'big', tone: 'warn' });
+    const [good, warn] = [...hud.root.querySelectorAll('.popup')];
+    expect(good?.className).toBe('popup big');
+    expect(good?.textContent).toBe('Bottle!');
+    expect(warn?.className).toBe('popup big warn');
+  });
+
+  it('a toast carries the rider kit colour it is given, and a BIG none', () => {
+    const hud = createHud();
+    hud.show({
+      id: 1,
+      text: 'Ana is winding it up!',
+      size: 'toast',
+      tone: 'cool',
+      accent: '#1fa6a0',
+    });
+    hud.show({ id: 2, text: 'Boost!', size: 'big' });
+    const [toast, big] = [...hud.root.querySelectorAll<HTMLElement>('.popup')];
+    expect(toast?.classList.contains('toast')).toBe(true);
+    expect(toast?.style.getPropertyValue('--kit')).toBe('#1fa6a0');
+    expect(big?.style.getPropertyValue('--kit')).toBe('');
+  });
+
+  it('takes one banner down by id, and leaves the rest', () => {
+    const hud = createHud();
+    hud.show({ id: 1, text: 'one', size: 'big' });
+    hud.show({ id: 2, text: 'two', size: 'toast' });
+    hud.hide(1);
+    expect([...hud.root.querySelectorAll('.popup')].map((n) => n.textContent)).toEqual(['two']);
+    hud.hide(1);
     expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
   });
 
-  describe('while the game is paused', () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
+  it('can clear its banners: a disqualification must not sit above "back in the race"', () => {
+    const hud = createHud();
+    hud.show({ id: 1, text: '+5 seconds · back in the race', size: 'big', tone: 'warn' });
+    hud.show({ id: 2, text: 'Another', size: 'toast' });
+    hud.clear();
+    expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
+    hud.show({ id: 3, text: 'after', size: 'big' });
+    expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
+  });
 
-    it('a pop-up keeps the time it had left, and does not use it up under the pause menu', () => {
-      const hud = createHud();
-      hud.popup('Bottle!');
-      vi.advanceTimersByTime(1000);
-      hud.pause();
-      vi.advanceTimersByTime(30_000);
-      expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
-      hud.resume();
-      vi.advanceTimersByTime(800);
-      expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
-      vi.advanceTimersByTime(200);
-      expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
-    });
-
-    it('freezes the pop-up animation too, and lets it run again on resume', () => {
-      const hud = createHud();
-      hud.pause();
-      expect(hud.root.classList.contains('paused')).toBe(true);
-      hud.resume();
-      expect(hud.root.classList.contains('paused')).toBe(false);
-    });
-
-    it('clearing takes the pop-ups down and cancels their timers', () => {
-      const hud = createHud();
-      hud.popup('one');
-      hud.clearPopups();
-      hud.popup('two');
-      vi.advanceTimersByTime(1500);
-      // The first pop-up's timer must not take "two" down early.
-      expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
-      vi.advanceTimersByTime(500);
-      expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
-    });
+  it('freezes the banner animation under the pause menu, and lets it run again on resume', () => {
+    const hud = createHud();
+    hud.pause();
+    expect(hud.root.classList.contains('paused')).toBe(true);
+    hud.resume();
+    expect(hud.root.classList.contains('paused')).toBe(false);
   });
 });

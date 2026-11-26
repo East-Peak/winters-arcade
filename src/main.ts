@@ -8,7 +8,7 @@ import { createFrameLoop } from './app/frameLoop';
 import { createGame } from './app/game';
 import { createHudPainter } from './app/hudPaint';
 import { isPauseKey, watchPageLeave } from './app/pageEvents';
-import { createHudPresenter } from './app/presenter';
+import { createPresenter, kitAccent } from './app/presenter';
 import { createRaceReactions } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
@@ -26,7 +26,7 @@ import { createMuteButton } from './ui/muteButton';
 import { createPauseButton } from './ui/pauseButton';
 import { trackKeys } from './ui/pressGate';
 import { createReadouts } from './ui/readouts';
-import { createPauseClock } from './ui/timers';
+import { createPauseClock, createTimers } from './ui/timers';
 import { browserStore, createTracker } from './ui/tally';
 
 function must<T extends Element>(selector: string): T {
@@ -94,7 +94,13 @@ const loop = createFrameLoop({
   contextLost: () => scene?.contextLost ?? false,
 });
 
-const presenter = createHudPresenter(hud);
+/** The callout director: banners and toasts go through it, on the play clock. Nothing voices a line yet. */
+const presenter = createPresenter({
+  view: hud,
+  now: () => clock.now(),
+  timers: createTimers(),
+  accent: kitAccent,
+});
 const game = createGame({
   touch: touchDevice,
   newRace: () => createRace(track),
@@ -105,7 +111,6 @@ const game = createGame({
   audio,
   tracker,
   bubble,
-  // Today the presenter passes pop-ups straight to the HUD; a callout director takes this slot.
   presenter,
   now: () => clock.now(),
   input,

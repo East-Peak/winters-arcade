@@ -1,28 +1,172 @@
-// @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
-import { createHudPresenter } from './presenter';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KITS } from '../render/palette';
+import { createPauseClock, createTimers } from '../ui/timers';
+import { BANNER_MS, PACING_MS, POLICY, type PopupKey } from './calloutPolicy';
+import { createPresenter, kitAccent, type BannerView } from './presenter';
+import type { Popup } from './raceEffects';
 
-const popup = { key: 'grab', source: 'race', rider: 0, text: 'Bottle!', tone: 'warn' } as const;
+const say = (key: PopupKey, rider?: number, extra: Partial<Popup> = {}): Popup => ({
+  key,
+  source: 'race',
+  text: `text of ${key}`,
+  ...(rider === undefined ? {} : { rider }),
+  ...extra,
+});
 
-describe('the HUD presenter', () => {
-  it('shows a pop-up as the HUD always has: text and tone', () => {
-    const hud = { popup: vi.fn(), clearPopups: vi.fn(), pause: vi.fn(), resume: vi.fn() };
-    createHudPresenter(hud).present(popup, 1234);
-    expect(hud.popup).toHaveBeenCalledWith('Bottle!', 'warn');
+/** A presenter on the real pausable timers and the real pause clock, over a view that keeps score. */
+function setup() {
+  const clock = createPauseClock(() => performance.now());
+  const timers = createTimers();
+  const up = new Map<number, { text: string; size: string; accent?: string; tone?: string }>();
+  const log: string[] = [];
+  const view: BannerView = {
+    show: (b) => {
+      up.set(b.id, b);
+      log.push(`show:${b.text}`);
+    },
+    hide: (id) => {
+      up.delete(id);
+    },
+    clear: () => {
+      up.clear();
+      log.push('clear');
+    },
+    pause: () => undefined,
+    resume: () => undefined,
+  };
+  const voiced: string[] = [];
+  const presenter = createPresenter({
+    view,
+    now: () => clock.now(),
+    timers,
+    accent: kitAccent,
+    voice: (line) => voiced.push(line),
+  });
+  const present = (popup: Popup) => presenter.present(popup, clock.now());
+  const texts = () => [...up.values()].map((b) => b.text);
+  const bigs = () => [...up.values()].filter((b) => b.size === 'big');
+  return { presenter, present, clock, timers, up, texts, bigs, log, voiced };
+}
+
+describe('the presenter in front of the director', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('puts the words up unchanged, and one BIG when two land in the same step', () => {
+    const t = setup();
+    t.present(say('grab', 0));
+    t.present(say('kom', 0));
+    vi.advanceTimersByTime(5);
+    expect(t.texts()).toEqual(['text of kom']);
+    expect(t.bigs()).toHaveLength(1);
   });
 
-  it.each(['restart', 'quit', 'dq', 'newRace'] as const)('cancel(%s) clears the HUD', (reason) => {
-    const hud = { popup: vi.fn(), clearPopups: vi.fn(), pause: vi.fn(), resume: vi.fn() };
-    createHudPresenter(hud).cancel(reason);
-    expect(hud.clearPopups).toHaveBeenCalledOnce();
+  it('never shows zero: the BIG that lost the beat is either shown later or expired, not lost silently', () => {
+    const t = setup();
+    t.present(say('closeCall', 0));
+    t.present(say('grab', 0));
+    vi.advanceTimersByTime(5);
+    expect(t.texts()).toEqual(['text of closeCall']);
+    vi.advanceTimersByTime(BANNER_MS);
+    expect(t.texts()).toEqual(['text of grab']);
+    vi.advanceTimersByTime(BANNER_MS);
+    expect(t.up.size).toBe(0);
   });
 
-  it('pauses and resumes the HUD', () => {
-    const hud = { popup: vi.fn(), clearPopups: vi.fn(), pause: vi.fn(), resume: vi.fn() };
-    const presenter = createHudPresenter(hud);
-    presenter.pause();
-    presenter.resume();
-    expect(hud.pause).toHaveBeenCalledOnce();
-    expect(hud.resume).toHaveBeenCalledOnce();
+  it('takes a BIG down after BANNER_MS, and a waiting one is dropped at its expiry', () => {
+    const t = setup();
+    t.present(say('kom', 0));
+    t.present(say('grab', 0));
+    vi.advanceTimersByTime(BANNER_MS + 5);
+    expect(t.up.size).toBe(0);
+    vi.advanceTimersByTime(POLICY.grab.expiryMs);
+    expect(t.up.size).toBe(0);
+    expect(t.log).toEqual(['show:text of kom']);
+  });
+
+  it('a toast wears the kit of the rider it is about', () => {
+    const t = setup();
+    t.present(say('windUp', 3, { tone: 'cool' }));
+    vi.advanceTimersByTime(5);
+    const toast = [...t.up.values()][0];
+    expect(toast?.size).toBe('toast');
+    expect(toast?.accent).toBe(`#${KITS[3]!.jersey.toString(16).padStart(6, '0')}`);
+  });
+
+  it('a BIG, and a toast about nobody, carry no kit colour', () => {
+    const t = setup();
+    t.present(say('grab', 0));
+    t.present(say('feedAhead'));
+    vi.advanceTimersByTime(5);
+    expect([...t.up.values()].map((b) => b.accent)).toEqual([undefined, undefined]);
+  });
+
+  it('hands over the voice line on the same beat as the banner, and not before', () => {
+    const t = setup();
+    t.present(say('kom', 0, { voice: 'And he goes!' }));
+    t.present(say('grab', 0, { voice: 'Bottle!' }));
+    expect(t.voiced).toEqual([]);
+    vi.advanceTimersByTime(5);
+    expect(t.voiced).toEqual(['And he goes!']);
+  });
+
+  it.each(['restart', 'quit', 'dq', 'newRace'] as const)(
+    'cancel(%s) takes down what is up and what is waiting',
+    (reason) => {
+      const t = setup();
+      t.present(say('kom', 0));
+      t.present(say('closeCall', 0));
+      t.present(say('windUp', 2));
+      vi.advanceTimersByTime(5);
+      t.presenter.cancel(reason);
+      expect(t.up.size).toBe(0);
+      vi.advanceTimersByTime(PACING_MS);
+      expect(t.up.size).toBe(0);
+      expect(t.log.filter((l) => l.startsWith('show:'))).toHaveLength(2);
+    },
+  );
+
+  it('after a cancel the next race starts clean: no spacing carried over', () => {
+    const t = setup();
+    t.present(say('kom', 0));
+    vi.advanceTimersByTime(5);
+    t.presenter.cancel('restart');
+    t.present(say('kom', 0));
+    vi.advanceTimersByTime(5);
+    expect(t.texts()).toEqual(['text of kom']);
+  });
+
+  it('holds still under the pause menu: queue timing, spacing and expiry stop, then carry on', () => {
+    const t = setup();
+    t.present(say('kom', 0));
+    t.present(say('grab', 0));
+    vi.advanceTimersByTime(600);
+    t.presenter.pause();
+    t.clock.pause();
+    vi.advanceTimersByTime(60_000);
+    expect(t.texts()).toEqual(['text of kom']);
+    t.clock.resume();
+    t.presenter.resume();
+    vi.advanceTimersByTime(BANNER_MS - 600 - 5);
+    expect(t.texts()).toEqual(['text of kom']);
+    vi.advanceTimersByTime(10);
+    // The kom has come down; grab was held for spacing and has used up none of its life under the menu.
+    expect(t.up.size).toBe(0);
+    vi.advanceTimersByTime(POLICY.grab.expiryMs);
+    expect(t.up.size).toBe(0);
+  });
+
+  it('a waiting message does not expire while paused', () => {
+    const t = setup();
+    t.present(say('closeCall', 0));
+    t.present(say('yellowLine', 0));
+    vi.advanceTimersByTime(900);
+    t.presenter.pause();
+    t.clock.pause();
+    vi.advanceTimersByTime(60_000);
+    t.clock.resume();
+    t.presenter.resume();
+    vi.advanceTimersByTime(BANNER_MS);
+    expect(t.texts()).toEqual(['text of yellowLine']);
   });
 });
