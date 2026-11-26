@@ -8,6 +8,7 @@ import {
   type PodiumSlot,
   type Prize,
 } from './model';
+import { createPressGate, type PressGate } from '../pressGate';
 import './podium.css';
 
 export interface Kit {
@@ -25,6 +26,8 @@ export interface PodiumOptions {
   reducedMotion?: boolean | undefined;
   /** Injected for tests; defaults to window.setTimeout / clearTimeout. */
   timers?: { set(fn: () => void, ms: number): number; clear(id: number): void };
+  /** Injected for tests; defaults to a gate made as the podium appears. */
+  gate?: PressGate | undefined;
 }
 
 export interface Podium {
@@ -177,6 +180,9 @@ export function createPodium(options: PodiumOptions): Podium {
     set: (fn, ms) => window.setTimeout(fn, ms),
     clear: (id) => window.clearTimeout(id),
   };
+  // The first beat arrives while the sprinter is still mashing Space: it gets the same protection
+  // as the results screen. Later beats are the player's own pace and keep the short grace.
+  const gate = options.gate ?? createPressGate();
   const reduced = options.reducedMotion ?? prefersReducedMotion();
   const root = el('div', 'wp-root');
   const player = results.find((r) => r.isPlayer);
@@ -186,6 +192,8 @@ export function createPodium(options: PodiumOptions): Podium {
   let armed = false;
   let timer: number | null = null;
   let armTimer: number | null = null;
+  /** Armed, and (on the first beat) past the finish-line mashing too. */
+  const ready = (): boolean => armed && (beat > 1 || gate.open());
 
   const stop = (): void => {
     if (timer !== null) timers.clear(timer);
@@ -201,7 +209,7 @@ export function createPodium(options: PodiumOptions): Podium {
   };
   function onKey(event: KeyboardEvent): void {
     const steps = NEXT_KEYS.has(event.key);
-    if (!armed || event.repeat || finished || !(steps || event.key === SKIP_KEY)) return;
+    if (!ready() || event.repeat || finished || !(steps || event.key === SKIP_KEY)) return;
     event.preventDefault();
     if (steps) advance();
     else finish();
@@ -252,13 +260,13 @@ export function createPodium(options: PodiumOptions): Podium {
   // Buttons, taps and keys all wait for the beat to have been on screen a moment.
   skip.addEventListener('click', (event) => {
     event.stopPropagation();
-    if (armed) finish();
+    if (ready()) finish();
   });
   next.addEventListener('click', (event) => {
     event.stopPropagation();
-    if (armed) advance();
+    if (ready()) advance();
   });
-  root.addEventListener('click', () => armed && advance());
+  root.addEventListener('click', () => ready() && advance());
   window.addEventListener('keydown', onKey);
   arm();
   // The podium gives way to the prize by itself; from there the player sets the pace.
