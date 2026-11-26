@@ -75,14 +75,19 @@ comment at the value:
 - **Catch-up help:** from 0.8 s behind the wheel ahead, rising to +110% power at 1.4 s (was +45% at 3 s). The descent is nearly all drag, so help has to be generous to get a dropped rider back. `src/game/config.ts`.
 - **Bust:** held 1.5 s, +1 s penalty (spec default 2 s and 5 s); the ref's copy reads the number. `src/sim/tuning.ts`.
 - **The bunch:** strengths 1.02–1.10 (was 0.98–1.08), the Limpet stacks three boosts in the sprint, the Rookie attacks early. `src/game/roster.ts`.
-- **Starting Legs:** 60%, because the slice starts ten miles into the race and a bottle
+- **Starting Legs:** 75%, because the slice starts ten miles into the race and a bottle
   on full Legs did nothing. `src/game/config.ts`.
 - **Corner cut:** boosted ×3 so it tempts, and capped by a rule at 1.8 s saved per cut so
   a busted cut can never beat the clean line. `src/sim/tuning.ts`, `src/sim/progress.ts`.
 - **Bottles:** a bottle always refills Legs; it adds a boost only below the carry limit
-  (three), and says so in its pop-up. Cups work the same way: a rider at the limit rides
+  (five), and says so in its pop-up. Cups work the same way: a rider at the limit rides
   through them untouched. `src/game/race.ts`.
 - **The feed zone is a free lesson:** the ref never busts before `feedEnd`, so a rider can
   learn the yellow line and the bottle hand-up without paying for it. `src/game/race.ts`.
+- **The feed-zone hand-up:** automatic, and it gives a boost. Ride through the window on
+  the soigneurs' side and the bottle is handed up (the GRAB button is gone). The window
+  reaches 25 m either side of the hand-up (spec default 14 m) and the soigneurs' side
+  starts 1.8 m from the centre line (was 1.2 m): a long window, but you have to keep right.
+  `src/sim/tuning.ts` (`feed`), `src/sim/action.ts`.
 - **Third bust:** disqualification (the spec's "joke ending for repeat offenders").
 - **Analytics:** a local tally only (`src/ui/tally.ts`); the private host blocks network calls.
