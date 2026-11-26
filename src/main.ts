@@ -5,6 +5,7 @@ import { GAME } from './game/config';
 import { holdLaneSteer } from './game/dynamics';
 import { frameView } from './game/frame';
 import { createRace, livePlace, results, stepRace } from './game/race';
+import { createSweepJudge, isNewsFromRider, isNewsKom } from './game/news';
 import { raceReadout } from './game/readout';
 import { raceSituation } from './game/situation';
 import type { Control, Race, RaceEvent } from './game/types';
@@ -33,8 +34,6 @@ const FONT_WAIT_MS = 1200;
 const RESULTS_DELAY_MS = 900;
 /** A disqualification lingers longer, so the ref's last line can be read. */
 const DQ_DELAY_MS = 2600;
-/** The sweep where the yellow line tempts: metres past the summit. */
-const SWEEP = { from: 150, to: 520 } as const;
 
 function must<T extends Element>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -110,8 +109,7 @@ let climbCardShown = false;
 /** The player is easing off right now (for the HUD). */
 let easing = false;
 let podium: Podium | null = null;
-let sweepClean = true;
-let sweepJudged = false;
+let sweep = createSweepJudge(track.landmarks.summit);
 let lineWarnedAt = -Infinity;
 let wasOverLine = false;
 /** Each kind of contact says its piece once, until the player has been clear a while. */
@@ -130,8 +128,7 @@ function startRace(): void {
   runs += 1;
   race = createRace();
   mode = 'racing';
-  sweepClean = true;
-  sweepJudged = false;
+  sweep = createSweepJudge(track.landmarks.summit);
   wasOverLine = false;
   baleContact.reset();
   offRoadContact.reset();
@@ -221,7 +218,9 @@ function react(event: RaceEvent): void {
       hud.popup(POPUPS.boost[Math.max(1, race.riders[0]?.effort.stack ?? 1) - 1] ?? 'Boost!');
       return audio.event('attack');
     case 'windUp': {
-      // The tell: called out so a newcomer learns what the rocking bike means.
+      // The tell: called out so a newcomer learns what the rocking bike means — for a rider
+      // close enough to be seen rocking.
+      if (!isNewsFromRider(race, event.rider)) return;
       const name = race.riders[event.rider]?.profile.name ?? 'Someone';
       return hud.popup(`${name} is winding it up!`, 'cool');
     }
@@ -236,6 +235,7 @@ function react(event: RaceEvent): void {
     case 'pickup': {
       // Someone else got there first: say who, so the missing cup makes sense.
       if (event.rider !== 0) {
+        if (!isNewsFromRider(race, event.rider)) return;
         const name = race.riders[event.rider]?.profile.name ?? 'Someone';
         return hud.popup(`${name} took the espresso!`, 'cool');
       }
@@ -246,11 +246,11 @@ function react(event: RaceEvent): void {
       hud.popup(POPUPS.sittingIn, 'cool');
       return audio.event('sittingIn');
     case 'closeCall':
-      sweepClean = false;
+      sweep.spoil();
       hud.popup(POPUPS.closeCall, 'warn');
       return audio.event('closeCall');
     case 'bust':
-      sweepClean = false;
+      sweep.spoil();
       tracker.track('bust');
       bubble.yell(event.busts);
       return audio.event('bust');
@@ -260,7 +260,12 @@ function react(event: RaceEvent): void {
       return audio.event('released');
     case 'kom': {
       const name = race.riders[event.rider]?.profile.name ?? '';
-      if (event.rider !== 0) return hud.popup(`KOM: ${name}`, 'cool');
+      // Race news, but only from the summit's neighbourhood: further back it is noise.
+      if (event.rider !== 0) {
+        return isNewsKom(race, event, track.landmarks.summit)
+          ? hud.popup(`KOM: ${name}`, 'cool')
+          : undefined;
+      }
       hud.popup(event.boost ? POPUPS.kom : POPUPS.komFull, 'good');
       return audio.event('kom');
     }
@@ -285,11 +290,9 @@ function coach(): void {
   // Said on leaving the tarmac, and not again until the player has been back on it a while.
   if (offRoadContact.step(player.offRoad, race.time)) hud.popup(POPUPS.offRoad, 'warn');
 
-  const past = player.s - track.landmarks.summit;
-  if (past > SWEEP.from && past < SWEEP.to && overLine) sweepClean = false;
-  if (past >= SWEEP.to && !sweepJudged) {
-    sweepJudged = true;
-    if (sweepClean) hud.popup(POPUPS.cleanLine);
+  // "Clean line" only for a player who rode the whole sweep on the legal side of the line.
+  if (sweep.step(player.s, { overLine, offRoad: player.offRoad }) === true) {
+    hud.popup(POPUPS.cleanLine);
   }
 }
 
