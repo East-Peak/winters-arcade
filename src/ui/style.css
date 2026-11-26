@@ -747,3 +747,47 @@ body {
 #stage:has(.wp-root) .mute {
   display: none;
 }
+
+/* ---------- Pause ---------- */
+/* Touch only: two bars in the right-hand column, under the clock and clear of the radar. */
+.pause-btn {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 56px);
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 7px;
+  place-content: center;
+  background: var(--shade);
+  border: 3px solid var(--paper);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.pause-btn[hidden] {
+  display: none;
+}
+.pause-btn i {
+  display: block;
+  width: 8px;
+  height: 22px;
+  background: var(--paper);
+}
+.pause-btn:active {
+  background: var(--gold);
+}
+.pause-btn:active i {
+  background: var(--ink);
+}
+.pause-card {
+  gap: clamp(10px, 2.4vmin, 18px);
+}
+.pause-card .btn {
+  width: min(100%, 320px);
+  text-align: center;
+  justify-content: center;
+}

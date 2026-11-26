@@ -73,6 +73,61 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
   return node;
 }
 
+export interface PauseHandlers {
+  onResume(): void;
+  onRestart(): void;
+  onQuit(): void;
+  sound: {
+    /** The toggle's words for the state it is in now. */
+    label(): string;
+    /** Is the sound off? */
+    off(): boolean;
+    toggle(): void;
+  };
+}
+
+/**
+ * The pause menu: Resume, Restart, Sound, Quit to title. Arrows move the cursor (the bike
+ * must not steer from under it), Enter or Space presses the one it is on, and a tap works as
+ * on every other screen. Like them it ignores a key still down from the race or a sprinter
+ * mashing Space: the menu can appear in the middle of either.
+ */
+export function pauseScreen(handlers: PauseHandlers): HTMLElement {
+  const gate = createPressGate();
+  const gated = (action: () => void) => (): void => {
+    if (gate.open()) action();
+  };
+  const resume = button(COPY.resume, gated(handlers.onResume));
+  const restart = button(COPY.restart, gated(handlers.onRestart));
+  const quit = button(COPY.quit, gated(handlers.onQuit));
+  const sound = button(handlers.sound.label(), () => undefined);
+  const paintSound = (): void => {
+    sound.textContent = handlers.sound.label();
+    sound.setAttribute('aria-pressed', String(handlers.sound.off()));
+  };
+  sound.addEventListener(
+    'click',
+    gated(() => {
+      handlers.sound.toggle();
+      paintSound();
+    }),
+  );
+  paintSound();
+  const buttons = [resume, restart, sound, quit];
+  const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
+  screen.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const at = buttons.findIndex((b) => b === document.activeElement);
+    const last = buttons.length - 1;
+    const next = at < 0 ? (step > 0 ? 0 : last) : (at + step + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  });
+  queueMicrotask(() => resume.focus({ preventScroll: true }));
+  return screen;
+}
+
 /** Before play: what this is, how to play, and the link to the real race. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   const startButton = button(COPY.start, handlers.onStart);

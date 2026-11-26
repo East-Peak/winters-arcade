@@ -78,6 +78,13 @@ export const COPY = {
   copied: 'Link copied',
   copyFailed: 'Copy the address from your browser',
   argue: 'ARGUE',
+  /** The sound toggle, on the page and in the pause menu. */
+  soundOn: 'Sound on',
+  soundOff: 'Sound off',
+  /** The pause menu: these four are all of it. */
+  resume: 'Resume',
+  restart: 'Restart',
+  quit: 'Quit to title',
 } as const;
 
 /** What the ref yells, by bust number. */

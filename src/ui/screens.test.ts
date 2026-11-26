@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
-import { REPLAY_GRACE_MS, resultsScreen, titleScreen } from './screens';
+import { pauseScreen, REPLAY_GRACE_MS, resultsScreen, titleScreen } from './screens';
 import { COPY, LINKS } from './copy';
 import { PRESS_SETTLE_MS, trackKeys } from './pressGate';
 
@@ -259,5 +259,117 @@ describe('results screen keys', () => {
     }
     expect(h.onReplay).not.toHaveBeenCalled();
     screen.remove();
+  });
+});
+
+describe('pause menu', () => {
+  const menu = () => {
+    let muted = false;
+    const h = {
+      onResume: vi.fn(),
+      onRestart: vi.fn(),
+      onQuit: vi.fn(),
+      sound: {
+        label: () => (muted ? 'Sound off' : 'Sound on'),
+        off: () => muted,
+        toggle: vi.fn(() => void (muted = !muted)),
+      },
+    };
+    const screen = pauseScreen(h);
+    document.body.append(screen);
+    const buttons = [...screen.querySelectorAll('button')];
+    return { h, screen, buttons };
+  };
+  afterEach(() => document.body.replaceChildren());
+
+  it('has Resume, Restart, Sound and Quit to title, in that order, and no other words', () => {
+    const { screen, buttons } = menu();
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      'Resume',
+      'Restart',
+      'Sound on',
+      'Quit to title',
+    ]);
+    expect(screen.textContent).toBe('ResumeRestartSound onQuit to title');
+    expect(screen.classList.contains('screen')).toBe(true);
+    expect(buttons.every((b) => b.classList.contains('btn'))).toBe(true);
+  });
+
+  it('puts the cursor on Resume when it appears', async () => {
+    const { buttons } = menu();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(buttons[0]);
+  });
+
+  it('moves the cursor with the arrows, round the ends', () => {
+    const { buttons } = menu();
+    const arrow = (key: string) =>
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    buttons[0]?.focus();
+    arrow('ArrowDown');
+    expect(document.activeElement).toBe(buttons[1]);
+    arrow('ArrowDown');
+    arrow('ArrowDown');
+    expect(document.activeElement).toBe(buttons[3]);
+    arrow('ArrowDown');
+    expect(document.activeElement).toBe(buttons[0]);
+    arrow('ArrowUp');
+    expect(document.activeElement).toBe(buttons[3]);
+  });
+
+  it('does not let the arrows steer the bike from under the menu', () => {
+    const { buttons } = menu();
+    buttons[0]?.focus();
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    buttons[0]?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('answers each button once the menu has settled, and not before', () => {
+    const { h, buttons } = menu();
+    buttons.forEach((b) => b.click());
+    expect(h.onResume).not.toHaveBeenCalled();
+    expect(h.onRestart).not.toHaveBeenCalled();
+    expect(h.onQuit).not.toHaveBeenCalled();
+    expect(h.sound.toggle).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    buttons[0]?.click();
+    buttons[1]?.click();
+    buttons[3]?.click();
+    expect(h.onResume).toHaveBeenCalledOnce();
+    expect(h.onRestart).toHaveBeenCalledOnce();
+    expect(h.onQuit).toHaveBeenCalledOnce();
+  });
+
+  it('holds against a key still down from the race (a pause in the middle of a sprint)', () => {
+    press('keydown', ' ');
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS * 3);
+    buttons[0]?.click();
+    expect(h.onResume).not.toHaveBeenCalled();
+    press('keyup', ' ');
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    buttons[0]?.click();
+    expect(h.onResume).toHaveBeenCalledOnce();
+  });
+
+  it('toggles the sound and says how it is now, and keeps the cursor on it', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    const sound = buttons[2] as HTMLButtonElement;
+    sound.focus();
+    sound.click();
+    expect(h.sound.toggle).toHaveBeenCalledOnce();
+    expect(sound.textContent).toBe('Sound off');
+    expect(sound.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(sound);
+    sound.click();
+    expect(sound.textContent).toBe('Sound on');
   });
 });
