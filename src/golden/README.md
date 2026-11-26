@@ -58,6 +58,10 @@ runFixture(fixture, {
 
 Track 2 compares old and new AI controls this way, on every fixture in `FIXTURES`.
 
+`fieldControls` in `src/game/race.ts` is the single place a step's controls come from: `advance` rides
+on it and `runFixture` records from it. The recorder never recomputes a policy itself, so when the
+rider brains move into the sim the net sees the controls the step really used.
+
 If a refactor changes how `bottleTaken` or `komTaken` are stored, or adds fields to events or
 riders, adapt `riderState`, `stepNumbers` and `eventRecord` in `record.ts` so they still
 produce the same numbers: the goldens stay v1 until the one commit that changes behaviour.

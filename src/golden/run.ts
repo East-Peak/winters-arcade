@@ -1,6 +1,5 @@
-import { aiControl } from '../game/ai';
 import { GAME } from '../game/config';
-import { createRace, stepRace } from '../game/race';
+import { createRace, fieldControls, stepRace } from '../game/race';
 import { newMoto } from '../game/moto';
 import { ROSTER } from '../game/roster';
 import type { Control, Race, Rider } from '../game/types';
@@ -77,7 +76,7 @@ export function runFixture(fixture: Fixture, hooks: Hooks = {}): Run {
   while (race.phase === 'racing' && step < MAX_SECONDS / GAME.dt) {
     race = player.prepare(race);
     const mine = player.control(race);
-    const controls = race.riders.map((_, i) => (i === 0 ? mine : aiControl(i, race, track)));
+    const controls = fieldControls(race, mine, track);
     const after = stepRace(race, mine, track);
     step++;
     hooks.onStep?.({ step, before: race, controls, after });

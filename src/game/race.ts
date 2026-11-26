@@ -289,6 +289,15 @@ function crossing(before: number, after: number, mark: number): number | null {
 }
 
 /**
+ * What every rider is given for this step, in roster order: the player's own control, and for
+ * everyone else their policy's. The one place a step's controls come from, so a recorder or a
+ * test sees exactly what the step rode on.
+ */
+export function fieldControls(race: Race, player: Control, track: Track): Control[] {
+  return race.riders.map((_, i) => (i === 0 ? player : aiControl(i, race, track)));
+}
+
+/**
  * One fixed step of the race. With `judged` off the ref no longer watches the player:
  * that is how the rest of the bunch is ridden to the line once the player's race is over.
  */
@@ -298,8 +307,9 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const before = race.riders;
   const { summit, finish, feedHandUp, feedEnd } = track.landmarks;
 
+  const controls = fieldControls(race, control, track);
   const riders = before.map((_, i) => {
-    const moved = moveRider(race, i, i === 0 ? control : aiControl(i, race, track), track);
+    const moved = moveRider(race, i, controls[i] as Control, track);
     if (moved.bottle) events.push({ type: 'grab', rider: i, boost: moved.bottle.boost });
     if (moved.action) events.push({ type: moved.action, rider: i });
     if (moved.crashed) events.push({ type: 'crash', rider: i });
