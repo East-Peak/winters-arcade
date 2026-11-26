@@ -3,7 +3,7 @@
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts]
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
-// The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts } is refreshed every frame.
+// The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';

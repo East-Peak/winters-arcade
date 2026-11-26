@@ -382,6 +382,27 @@ function publishProbe(): void {
     s: player?.s ?? 0,
     d: player?.d ?? 0,
     busts: player?.penalty.busts ?? 0,
+    // The whole field, for play-test drivers that ride like a person would.
+    phase: race.phase,
+    action: race.action,
+    moto: { s: race.moto.s, d: race.moto.d, watching: race.moto.watching },
+    pickups: race.pickups.map((p) => ({ s: p.s, d: p.d, taken: p.taken })),
+    riders: race.riders.map((r) => ({
+      id: r.profile.id,
+      s: r.s,
+      d: r.d,
+      v: r.v,
+      legs: r.effort.legs,
+      boosts: r.effort.matches,
+      boosting: r.effort.attackTimeLeft > 0,
+      stack: r.effort.stack,
+      windUp: r.windUp,
+      draft: r.draft,
+      offRoad: r.offRoad,
+      held: r.holdCap !== null,
+      bottleTaken: r.bottleTaken,
+      finishTime: r.finishTime,
+    })),
   };
 }
 
