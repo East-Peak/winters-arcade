@@ -64,7 +64,11 @@ export const DQ = {
 } as const;
 
 export const POPUPS = {
-  grab: 'Bottle! Legs topped up',
+  feedAhead: 'Feed zone · keep right for a bottle',
+  grab: 'Bottle! Legs up · +1 boost',
+  /** Already carrying as many boosts as you can. */
+  grabFull: 'Bottle! Legs up',
+  missedBottle: 'Missed the bottle',
   /** By how many boosts are alight. */
   boost: ['Boost!', 'Double boost!', 'Triple boost!'],
   pickup: 'Espresso! +1 boost',

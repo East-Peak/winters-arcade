@@ -52,7 +52,10 @@ export interface Moto {
 }
 
 export type RaceEvent =
-  | { readonly type: 'grab'; readonly rider: number }
+  /** A bottle was handed up; `boost` is false when the rider was already at the carry limit. */
+  | { readonly type: 'grab'; readonly rider: number; readonly boost: boolean }
+  | { readonly type: 'feedAhead' }
+  | { readonly type: 'missedBottle' }
   | { readonly type: 'attack'; readonly rider: number }
   | { readonly type: 'windUp'; readonly rider: number }
   | { readonly type: 'closeCall' }
@@ -76,7 +79,7 @@ export interface Pickup {
   readonly readyAt: number;
 }
 
-export type ContextAction = 'grab' | 'attack' | 'none';
+export type ContextAction = 'attack' | 'none';
 
 export interface Race {
   readonly time: number;

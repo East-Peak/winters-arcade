@@ -10,7 +10,7 @@ import { raceSituation } from './game/situation';
 import type { Control, Race, RaceEvent } from './game/types';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
-import { canPush, isHeld, TUNING } from './sim';
+import { canPush, catchWindow, isHeld, TUNING } from './sim';
 import { loadSliceTrack, sampleAt, sectorAt } from './track';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
@@ -204,8 +204,12 @@ function react(event: RaceEvent): void {
   switch (event.type) {
     case 'grab':
       if (event.rider !== 0) return;
-      hud.popup(POPUPS.grab);
+      hud.popup(event.boost ? POPUPS.grab : POPUPS.grabFull);
       return audio.event('grab');
+    case 'feedAhead':
+      return hud.popup(POPUPS.feedAhead, 'cool');
+    case 'missedBottle':
+      return hud.popup(POPUPS.missedBottle, 'warn');
     case 'attack':
       if (event.rider !== 0) return;
       hud.popup(POPUPS.boost[Math.max(1, race.riders[0]?.effort.stack ?? 1) - 1] ?? 'Boost!');
@@ -335,15 +339,7 @@ function paintHud(): void {
     action,
   });
   // While the ref has you, the one button argues — on the phone's button too.
-  touch.setAction(
-    action === 'argue'
-      ? 'ARGUE'
-      : action === 'grab'
-        ? 'GRAB'
-        : action === 'attack'
-          ? 'BOOST'
-          : null,
-  );
+  touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
   readouts.update({ readout: raceReadout(race, track), situation: raceSituation(race, track) });
   if (!climbCardShown && mode === 'racing' && player.s >= track.landmarks.feedEnd) {
     climbCardShown = true;
@@ -382,6 +378,27 @@ function publishProbe(): void {
     s: player?.s ?? 0,
     d: player?.d ?? 0,
     busts: player?.penalty.busts ?? 0,
+    // The whole field, for play-test drivers that ride like a person would.
+    phase: race.phase,
+    action: race.action,
+    moto: { s: race.moto.s, d: race.moto.d, watching: race.moto.watching },
+    pickups: race.pickups.map((p) => ({ s: p.s, d: p.d, taken: p.taken })),
+    riders: race.riders.map((r) => ({
+      id: r.profile.id,
+      s: r.s,
+      d: r.d,
+      v: r.v,
+      legs: r.effort.legs,
+      boosts: r.effort.matches,
+      boosting: r.effort.attackTimeLeft > 0,
+      stack: r.effort.stack,
+      windUp: r.windUp,
+      draft: r.draft,
+      offRoad: r.offRoad,
+      held: r.holdCap !== null,
+      bottleTaken: r.bottleTaken,
+      finishTime: r.finishTime,
+    })),
   };
 }
 
@@ -402,6 +419,7 @@ async function boot(): Promise<void> {
     riderCount: race.riders.length,
     pickups: GAME.pickups.at,
     bales: GAME.bales,
+    catchWindow: catchWindow(track.landmarks.feedHandUp),
     kiteBefore: GAME.lastKilometre.before,
     font: BANNER_FONT,
   });

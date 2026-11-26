@@ -57,13 +57,11 @@ describe('HUD', () => {
     expect(label()).toBe('LEGS · EMPTY');
   });
 
-  it('names what Space does right now: boost, grab or argue', () => {
+  it('names what Space does right now: boost or argue', () => {
     const hud = createHud();
     const hint = (): string => hud.root.querySelector('.hud-hint')!.textContent ?? '';
     hud.update(base);
     expect(hint()).toBe('SPACEBOOST');
-    hud.update({ ...base, action: 'grab' });
-    expect(hint()).toBe('SPACEGRAB');
     hud.update({ ...base, action: 'argue' });
     expect(hint()).toBe('SPACEARGUE');
     hud.update({ ...base, action: 'none' });

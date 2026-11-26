@@ -3,7 +3,7 @@
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts]
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
-// The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts } is refreshed every frame.
+// The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
@@ -385,7 +385,7 @@ async function checkControls(page, scope, insets) {
   ledger.check(a.w >= 92 && a.h >= 92, scope, 'action size', `${round(a.w)}x${round(a.h)}px`);
   ledger.check(edge >= 8, scope, 'action edge margin', `${round(edge)}px to nearest edge`);
   ledger.check(
-    /^(BOOST|GRAB|ARGUE|—)$/i.test(r.text ?? ''),
+    /^(BOOST|ARGUE|—)$/i.test(r.text ?? ''),
     scope,
     'action label',
     JSON.stringify(r.text),
@@ -909,7 +909,7 @@ async function runDesktop(browser, url) {
       },
       touch: false,
     });
-    // Boost is only offered after the feed zone (before it the button is GRAB).
+    // The button has been the boost since the first metre; wait for the label to say so.
     await page.waitForFunction(
       () => /BOOST/.test(document.querySelector('.hud-hint')?.textContent ?? ''),
       null,

@@ -1,4 +1,4 @@
-import { inFeedWindow, isHeld, TUNING } from '../sim';
+import { isHeld, TUNING } from '../sim';
 import { sampleAt, type Track } from '../track';
 import { clamp, holdLaneSteer } from './dynamics';
 import type { Control, Race } from './types';
@@ -49,7 +49,7 @@ const CUP_REACH = 1.1;
 
 /**
  * One AI rider's decision for this step: a small, stateless policy. Follow a wheel if
- * you're that sort of rider, swing right for a bottle if you want one, pull out when
+ * you're that sort of rider, swing right for the hand-up if you want a bottle, pull out when
  * you'd otherwise run into someone, and burn a match where your script says so.
  */
 export function aiControl(index: number, race: Race, track: Track): Control {
@@ -97,8 +97,7 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   const hold = holdLaneSteer(me.v, curvature);
   const steer = clamp((target - me.d) * STEER_GAIN + hold, -1, 1);
 
-  const grab = wantsBottle && inFeedWindow(me, { handUpS: handUp });
   const nextAttack = profile.attacksAt[me.attacksUsed];
   const attack = nextAttack !== undefined && me.s >= nextAttack;
-  return { steer, action: grab || attack };
+  return { steer, action: attack };
 }

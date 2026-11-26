@@ -46,8 +46,10 @@ export const TUNING = {
     easeRecovery: 0.06,
   },
   feed: {
-    halfLength: 14,
-    minLateral: 1.2,
+    /** Ride through this far either side of the hand-up and the soigneurs reach you. */
+    halfLength: 25,
+    /** …but only on their side: the right half of the lane. */
+    minLateral: 1.8,
   },
   centerline: {
     overLineD: -0.3,
