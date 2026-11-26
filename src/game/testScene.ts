@@ -1,0 +1,39 @@
+import { createRace } from './race';
+import { ROSTER, type RiderProfile } from './roster';
+import type { Race } from './types';
+
+/** Where a rider is in a constructed race, and how it differs from its roster profile. */
+export interface Spot {
+  readonly s: number;
+  readonly d: number;
+  readonly v?: number;
+  readonly matches?: number;
+  readonly profile?: Partial<RiderProfile>;
+}
+
+/**
+ * A race built by hand for a rule test: riders in roster order (the first spot is the player)
+ * at exactly these places, with only these pick-ups on the road. Everything else is as at the
+ * start of the real race.
+ */
+export function scene(
+  spots: readonly Spot[],
+  pickups: readonly { s: number; d: number }[] = [],
+): Race {
+  const roster = spots.map((spot, i) => ({ ...(ROSTER[i] as RiderProfile), ...spot.profile }));
+  const race = createRace(roster);
+  return {
+    ...race,
+    riders: race.riders.map((r, i) => {
+      const spot = spots[i] as Spot;
+      return {
+        ...r,
+        s: spot.s,
+        d: spot.d,
+        v: spot.v ?? r.v,
+        effort: { ...r.effort, matches: spot.matches ?? r.effort.matches },
+      };
+    }),
+    pickups: pickups.map((p) => ({ ...p, taken: false, readyAt: 0 })),
+  };
+}

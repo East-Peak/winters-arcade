@@ -45,6 +45,19 @@ Any change to these is a behaviour change.
 
 `golden.test.ts` pins these against every stored golden.
 
+Ties (riders exactly level) are decided like this, and `src/game/ties.test.ts` pins each with a
+constructed race:
+
+- a tie for the KOM goes to the lower roster index;
+- a tie for a pick-up goes to the lower roster index;
+- two level riders in one another's way: the lower index is ridden through, the higher is held
+  (it makes no ground that step and takes the other's speed);
+- two level riders who steer into one another's gap: the higher index gives way;
+- within one rider's step: `grab`, then `attack` or `windUp`, then `crash`.
+
+The AI's lane layers (own lane, follow a wheel, bottle, cup, pass, each overriding the one
+before) and its separate attack channel are pinned by `src/game/ai.test.ts`.
+
 ## Using it from another track
 
 ```ts
