@@ -146,3 +146,25 @@ describe('the sly line-crosser information row', () => {
     expect(byId(good())['degen.slygain']!.status).toBe('SKIP');
   });
 });
+
+describe('mech.cups: cups matter by time or by denial', () => {
+  const withCups = (cost: number, win: number) => {
+    const w = good();
+    w.personas.competent = persona({ ...w.personas.competent, winRate: 0.5 });
+    w.scenarios['ablate-cups'] = scen({ costMean: cost, winRate: win });
+    return byId(w)['mech.cups']!;
+  };
+
+  it('passes on time alone', () => {
+    expect(withCups(0.5, 0.5).status).toBe('PASS');
+  });
+  it('passes on win rate alone: removing cups costs ten points', () => {
+    expect(withCups(-0.1, 0.4).status).toBe('PASS');
+  });
+  it('misses when neither is enough, and prints both numbers', () => {
+    const r = withCups(0.2, 0.45);
+    expect(r.status).toBe('MISS');
+    expect(r.measured).toContain('+0.20 s');
+    expect(r.measured).toContain('-5.0 points');
+  });
+});

@@ -19,7 +19,9 @@ export type HumanPersonaId = (typeof HUMAN_PERSONAS)[number];
 
 /**
  * The four people the game is for, written down as who they are — not as the numbers the
- * balance targets would like. Nothing here was adjusted to make a target pass.
+ * balance targets would like. Nothing here was adjusted to make a target pass, with one honest
+ * exception: the expert's `reserve` was changed 3 → 2 on review (balance round 1), because
+ * hoarding three boosts and answering nothing on the climb is not how an expert plays.
  */
 export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
   // Wanders across the lane, leans too little against the bends, reacts in ~0.75 s, boosts

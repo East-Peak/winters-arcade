@@ -113,6 +113,36 @@ function ablation(id: string, scenario: string, label: string): TargetDef {
   };
 }
 
+/**
+ * Cups work by denial as much as by time: a rider who hoovers them up starves the field. So
+ * removing them must cost the competent bot 0.5-4 s OR at least 10 points of win rate.
+ */
+function cupsTarget(): TargetDef {
+  return {
+    id: 'mech.cups',
+    question: 'Does each mechanic matter?',
+    label: 'No cups costs the competent bot',
+    target: '0.5 s – 4 s (mean) or ≥ 10 points of win rate',
+    measure: (s) => {
+      const sc = s.scenarios['ablate-cups'];
+      if (!sc) return null;
+      const base = persona(s, 'competent');
+      const drop = base ? base.winRate - sc.winRate : undefined;
+      const byTime = sc.costMean >= 0.5 && sc.costMean <= 4;
+      const byWins = drop !== undefined && drop >= 0.1 - 1e-9;
+      const winText =
+        drop === undefined
+          ? ''
+          : `, win rate ${drop > 0 ? '-' : '+'}${Math.abs(drop * 100).toFixed(1)} points`;
+      return {
+        measured: `${sec(sc.costMean)} mean, ${sec(sc.costMedian)} median${winText}`,
+        pass: byTime || byWins,
+        values: { mean: sc.costMean, median: sc.costMedian, winDrop: drop ?? NaN },
+      };
+    },
+  };
+}
+
 function mistake(id: string, scenario: string, label: string, what: 'cost' | 'podium'): TargetDef {
   const q = 'Is a mistake a setback, not the end?';
   if (what === 'podium') {
@@ -328,7 +358,7 @@ export const TARGETS: readonly TargetDef[] = [
   ablation('mech.draft', 'ablate-draft', 'No draft'),
   ablation('mech.push', 'ablate-push', 'No push'),
   ablation('mech.boost', 'ablate-boost', 'No boosts'),
-  ablation('mech.cups', 'ablate-cups', 'No cups'),
+  cupsTarget(),
   ablation('mech.cut', 'ablate-cut', 'No corner-cutting'),
   mistake('mistake.bust.cost', 'bust', 'One bust on the descent', 'cost'),
   mistake('mistake.bust.podium', 'bust', 'One bust on the descent', 'podium'),

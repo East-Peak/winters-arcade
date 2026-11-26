@@ -113,7 +113,7 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
   side, from 20 m in) the bot steers hard right until `crash`. Cost = paired finish-time
   difference (penalty seconds included), over pairs where both finished.
 - **Ablations**, all by policy (the control, not the rules), cost = paired mean/median
-  finish-time difference vs the same seed undisturbed; `Δ podium` / `Δ win` (percentage points vs the undisturbed competent) are printed beside it, information only. Time alone can hide a mechanic that works by denial (the front rider taking the cups starves the field). The targets use the **mean**; the
+  finish-time difference vs the same seed undisturbed; `Δ podium` / `Δ win` (percentage points vs the undisturbed competent) are printed beside it, information only. `mech.cups` passes on time (0.5–4 s) **or** on win rate (removing cups costs the competent bot ≥ 10 points), and prints both. Time alone can hide a mechanic that works by denial (the front rider taking the cups starves the field). The targets use the **mean**; the
   median is printed. **No draft**: wheel-following off and the bot steers 1.1 m clear of
   every wake (riders 0.5–10 m ahead); residual wake time is printed. **No push**: never holds
   push. **No boosts**: never presses for a boost (still takes the bottle). **No cups**: no
