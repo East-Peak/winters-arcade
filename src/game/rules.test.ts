@@ -3,6 +3,7 @@ import { isHeld, TUNING } from '../sim';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
 import { holdLaneSteer } from './dynamics';
+import { newMoto } from './moto';
 import { createRace, livePlace, results, settleRace, stepRace } from './race';
 import type { Control, Race, RaceEvent, Rider } from './types';
 import { sampleAt } from '../track';
@@ -171,6 +172,59 @@ describe('getting busted', () => {
     );
     race = runUntil(race, lawless, (_, events) => events.some((e) => e.type === 'released'));
     expect(race.riders[0]!.d).toBeGreaterThan(0);
+  });
+});
+
+describe('the feed zone is a free lesson', () => {
+  const FEED_END = track.landmarks.feedEnd;
+  /** The player at `s`, over the line, with the ref close behind the lesson. */
+  const lawlessAt = (s: number): Race => {
+    const race = createRace();
+    return {
+      ...race,
+      riders: race.riders.map((r, i) => (i === 0 ? { ...r, s, d: -1.2, v: 12 } : r)),
+      // The ref is right there: this is a bust anywhere the rules allow one.
+      moto: { ...newMoto(s), offset: 15, s: s + 15 },
+    };
+  };
+  const ride = (race: Race, seconds: number) => {
+    const events: RaceEvent[] = [];
+    let current = race;
+    for (let i = 0; i < seconds / GAME.dt && current.phase === 'racing'; i++) {
+      current = stepRace(current, holdLane(-1.2)(current), track);
+      events.push(...current.events);
+    }
+    return { race: current, events };
+  };
+
+  it('glares instead of busting over the line before the end of the feed zone', () => {
+    const { race, events } = ride(lawlessAt(30), 2);
+    expect(race.riders[0]!.s).toBeLessThan(FEED_END);
+    expect(events.some((e) => e.type === 'closeCall')).toBe(true);
+    expect(events.some((e) => e.type === 'bust')).toBe(false);
+    expect(race.riders[0]!.penalty.busts).toBe(0);
+    expect(race.riders[0]!.penalty.penaltySeconds).toBe(0);
+  });
+
+  it('busts the same riding once the feed zone is behind', () => {
+    const { events } = ride(lawlessAt(FEED_END + 30), 2);
+    expect(events.some((e) => e.type === 'bust')).toBe(true);
+  });
+
+  it('does not bust the instant the line-crosser leaves the zone: the clock starts again', () => {
+    let race = lawlessAt(FEED_END - 8);
+    let crossedAt: number | null = null;
+    let bustAt: number | null = null;
+    for (let i = 0; i < 10 / GAME.dt && bustAt === null; i++) {
+      race = stepRace(race, holdLane(-1.2)(race), track);
+      if (crossedAt === null && race.riders[0]!.s >= FEED_END) crossedAt = race.time;
+      if (race.events.some((e) => e.type === 'bust')) bustAt = race.time;
+    }
+    expect(crossedAt).not.toBeNull();
+    expect(bustAt).not.toBeNull();
+    expect(bustAt! - crossedAt!).toBeGreaterThanOrEqual(
+      TUNING.centerline.offenseTime - 2 * GAME.dt,
+    );
   });
 });
 
@@ -420,7 +474,8 @@ describe('edges of the classification and the hold', () => {
     let race = createRace();
     while (race.phase === 'racing') race = stepRace(race, { steer: -1, action: false }, track);
     expect(race.phase).toBe('disqualified');
-    expect(race.riders[0]!.s).toBeLessThan(400);
+    // Thrown out as early as the rules now allow: the feed zone itself is a free lesson.
+    expect(race.riders[0]!.s).toBeLessThan(600);
     const settled = settleRace(race, track);
     expect(settled.riders.slice(1).every((r) => r.finishTime !== null)).toBe(true);
     const table = results(race, track);

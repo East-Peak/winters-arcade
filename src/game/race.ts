@@ -35,7 +35,7 @@ const ESCORT_LANE = 0.9;
 const PROJECTION_MIN_SPEED = 8;
 /**
  * How long the rest of the bunch is given to reach the line after the player's race
- * ends: more than a whole run, so even a player thrown out in the feed zone gets a real
+ * ends: more than a whole run, so even a player thrown out early on the climb gets a real
  * classification.
  */
 const SETTLE_SECONDS = 240;
@@ -292,7 +292,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const dt = GAME.dt;
   const events: RaceEvent[] = [];
   const before = race.riders;
-  const { summit, finish, feedHandUp } = track.landmarks;
+  const { summit, finish, feedHandUp, feedEnd } = track.landmarks;
 
   const riders = before.map((_, i) => {
     const moved = moveRider(race, i, i === 0 ? control : aiControl(i, race, track), track);
@@ -319,9 +319,14 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
 
   if (judged) {
     // The yellow line. Only the player ever tests the ref.
-    const line = stepCenterline(player.centerline, {
+    // The feed zone is a free lesson: before its end the ref is out of range for the rules
+    // (the line earns the glare, never a bust), and the clock restarts as the zone ends so
+    // a rider already over the line is not busted the instant they leave it.
+    const lesson = player.s < feedEnd;
+    const leftLesson = (before[0] as Rider).s < feedEnd && !lesson;
+    const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
       d: player.d,
-      motoDistance: moto.s - player.s,
+      motoDistance: lesson ? Infinity : moto.s - player.s,
       dt,
     });
     player = { ...player, centerline: line.state };

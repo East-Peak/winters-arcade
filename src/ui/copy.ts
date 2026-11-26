@@ -73,7 +73,7 @@ export const POPUPS = {
   boost: ['Boost!', 'Double boost!', 'Triple boost!'],
   pickup: 'Espresso! +1 boost',
   sittingIn: 'Sitting in · legs coming back',
-  closeCall: 'Close call — the ref saw that',
+  closeCall: 'Over the yellow line · close call',
   released: '+5 seconds · back in the race',
   kom: 'KOM! +1 boost',
   /** Already carrying as many boosts as you can. */
