@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
-import { aiControl } from './ai';
+import { aiControl } from './brain';
 import { createRace, fieldControls } from './race';
 import type { Control } from './types';
 

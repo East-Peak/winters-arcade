@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiControl } from '../game/ai';
+import { aiControl } from '../game/brain';
 import type { Race } from '../game/types';
 import type { Fixture } from './fixtures';
 import { CHECKPOINT_EVERY, CHECKPOINT_FIELDS, createRecorder, recordFixture } from './record';

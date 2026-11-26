@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack, sampleAt } from '../track';
-import { AI, aiControl } from './ai';
+import { AI } from './ai';
+import { aiControl } from './brain';
 import { clamp, holdLaneSteer } from './dynamics';
 import { scene, type Spot } from './testScene';
 import type { Race } from './types';

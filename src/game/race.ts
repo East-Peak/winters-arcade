@@ -32,7 +32,7 @@ import {
 } from '../track/course';
 import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
-import { aiControl } from './ai';
+import { aiControl } from './brain';
 import { GAME } from './config';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
