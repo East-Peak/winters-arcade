@@ -43,6 +43,10 @@ function comesThrough(index: number, race: Race, wheelHeld: boolean): boolean {
   return (race.time + index * ROTATION.stagger) % ROTATION.period < ROTATION.turn;
 }
 
+/** AI riders go for a pick-up this far ahead (m) if it is no further than this to one side (m). */
+const CUP_RANGE = 30;
+const CUP_REACH = 1.1;
+
 /**
  * One AI rider's decision for this step: a small, stateless policy. Follow a wheel if
  * you're that sort of rider, swing right for a bottle if you want one, pull out when
@@ -68,6 +72,13 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   const wantsBottle = profile.takesBottle && !me.bottleTaken;
   if (wantsBottle && me.s > handUp - BOTTLE_APPROACH && me.s < handUp + TUNING.feed.halfLength) {
     target = BOTTLE_LANE;
+  }
+  // An espresso just ahead and nearly in line: swing over for it, like anyone would.
+  if (me.effort.matches < TUNING.effort.maxMatches) {
+    const cup = race.pickups.find(
+      (p) => !p.taken && p.s > me.s && p.s - me.s < CUP_RANGE && Math.abs(p.d - me.d) < CUP_REACH,
+    );
+    if (cup) target = cup.d;
   }
   // Go round the player early, before running up their wheel: nobody waits behind them.
   const range = wheel?.isPlayer ? PLAYER_PASS_RANGE : PASS_RANGE;

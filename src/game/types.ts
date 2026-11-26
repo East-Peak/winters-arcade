@@ -60,7 +60,7 @@ export type RaceEvent =
   | { readonly type: 'disqualified' }
   | { readonly type: 'released' }
   | { readonly type: 'kom'; readonly rider: number }
-  | { readonly type: 'pickup'; readonly index: number }
+  | { readonly type: 'pickup'; readonly index: number; readonly rider: number }
   | { readonly type: 'sittingIn' }
   | { readonly type: 'finish'; readonly rider: number };
 
@@ -68,7 +68,10 @@ export type RaceEvent =
 export interface Pickup {
   readonly s: number;
   readonly d: number;
+  /** Gone for now: someone rode through it. It comes back at `readyAt`. */
   readonly taken: boolean;
+  /** Race clock at which a taken pick-up is back on the road. */
+  readonly readyAt: number;
 }
 
 export type ContextAction = 'grab' | 'attack' | 'none';

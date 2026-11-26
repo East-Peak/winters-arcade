@@ -397,13 +397,18 @@ describe('rules the bunch depends on, pinned at race level', () => {
   it('gives AI riders only the attacks their script and their matches allow', () => {
     let race = createRace();
     const attacks = race.riders.map(() => 0);
+    const cups = race.riders.map(() => 0);
     while (race.phase === 'racing' && race.time < 120) {
       race = stepRace(race, holdLane(3.05)(race), track);
-      for (const e of race.events) if (e.type === 'attack') attacks[e.rider]!++;
+      for (const e of race.events) {
+        if (e.type === 'attack') attacks[e.rider]!++;
+        if (e.type === 'pickup') cups[e.rider]!++;
+      }
     }
     race.riders.forEach((r, i) => {
       if (i === 0) return;
-      expect(attacks[i]).toBeLessThanOrEqual(r.profile.attacksAt.length);
+      // Scripted attacks, plus one for every espresso they rode through.
+      expect(attacks[i]).toBeLessThanOrEqual(r.profile.attacksAt.length + cups[i]!);
       expect(r.attacksUsed).toBe(r.profile.attacksAt.filter((at) => at <= r.s).length);
     });
     expect(attacks.slice(1).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
@@ -507,13 +512,16 @@ describe('final-audit pins', () => {
     };
     let race: Race = eager;
     let attacks = 0;
+    let cups = 0;
     while (race.phase === 'racing' && race.time < 20) {
       race = stepRace(race, holdLane(3.05)(race), track);
       attacks += race.events.filter((e) => e.type === 'attack' && e.rider === 2).length;
+      cups += race.events.filter((e) => e.type === 'pickup' && e.rider === 2).length;
     }
     expect(race.riders[2]!.bottleTaken).toBe(false);
     // Both scripted attacks land: one is not swallowed by the other's wind-up.
-    expect(attacks).toBe(2);
+    // (An espresso ridden through on the way adds its own.)
+    expect(attacks).toBe(2 + cups);
   });
 
   it('does not hand the win to a rider who sits in the bunch and never presses the button', () => {
@@ -831,5 +839,65 @@ describe('running wide', () => {
       off += race.riders.slice(1).filter((r) => r.offRoad).length;
     }
     expect(off).toBe(0);
+  });
+});
+
+describe('espresso for everyone, Mario Kart rules', () => {
+  const cup = GAME.pickups.at[0]!;
+
+  it('goes to whoever rides through it first — an AI rider included', () => {
+    // An AI rider leads the player through the cup, both on its line.
+    let race = staged([
+      { s: cup.s - 14, d: cup.d, v: 16 },
+      { s: cup.s - 6, d: cup.d, v: 16 },
+    ]);
+    const mine = race.riders[0]!.effort.matches;
+    const takers: number[] = [];
+    for (let i = 0; i < 150; i++) {
+      race = stepRace(race, holdLane(cup.d)(race), track);
+      for (const e of race.events) if (e.type === 'pickup') takers.push(e.rider);
+    }
+    expect(takers).toEqual([1]);
+    expect(race.riders[0]!.effort.matches).toBe(mine);
+  });
+
+  it('comes back a few seconds later, for the next rider through', () => {
+    let race = staged([{ s: cup.s - 6, d: cup.d, v: 16 }]);
+    for (let i = 0; i < 60; i++) race = stepRace(race, IDLE, track);
+    expect(race.pickups[0]!.taken).toBe(true);
+    const gone = race.time;
+    while (race.pickups[0]!.taken && race.time < gone + 30) race = stepRace(race, IDLE, track);
+    expect(race.pickups[0]!.taken).toBe(false);
+    expect(race.time - gone).toBeGreaterThan(GAME.pickups.respawn - 1.5);
+    expect(race.time - gone).toBeLessThan(GAME.pickups.respawn + 0.5);
+  });
+
+  it('is used by an AI rider who takes it: a wind-up you can see, then a boost', () => {
+    let race = staged([
+      { s: 1, d: 3, v: 0.1 },
+      { s: cup.s - 6, d: cup.d, v: 16 },
+    ]);
+    const log: string[] = [];
+    for (let i = 0; i < 240; i++) {
+      race = stepRace(race, IDLE, track);
+      for (const e of race.events) {
+        if ((e.type === 'pickup' || e.type === 'windUp' || e.type === 'attack') && e.rider === 1)
+          log.push(e.type);
+      }
+    }
+    expect(log.slice(0, 3)).toEqual(['pickup', 'windUp', 'attack']);
+  });
+
+  it('is not taken by a rider in another lane, AI or not', () => {
+    let race = staged([
+      { s: 1, d: 3, v: 0.1 },
+      { s: cup.s - 6, d: cup.d - 1.7, v: 16 },
+    ]);
+    let taken = 0;
+    for (let i = 0; i < 20; i++) {
+      race = stepRace(race, IDLE, track);
+      taken += race.events.filter((e) => e.type === 'pickup').length;
+    }
+    expect(taken).toBe(0);
   });
 });

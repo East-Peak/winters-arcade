@@ -56,11 +56,14 @@ export const GAME = {
   /** Pushing on: this much extra power while held, for as long as the Legs last. */
   push: { bonus: 0.35 },
   /**
-   * Boosts lying on the road (espresso shots): ride within `reach` to pick one up. Boosts
-   * never recharge by themselves; these and the KOM are how you get them back.
+   * Boosts lying on the road (espresso shots): the first rider within `reach` takes it —
+   * the player or anyone in the bunch — and it comes back after `respawn` seconds.
+   * Boosts never recharge by themselves; these and the KOM are how you get them back.
    */
   pickups: {
     reach: { along: 3, across: 0.85 },
+    /** A cup someone took is back on the road this many seconds later. */
+    respawn: 4,
     at: [
       { s: 430, d: 2.6 },
       { s: 760, d: 0.9 },

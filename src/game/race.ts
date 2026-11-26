@@ -79,7 +79,7 @@ export function createRace(roster: readonly RiderProfile[] = ROSTER): Race {
     phase: 'racing',
     action: 'none',
     komTaken: false,
-    pickups: GAME.pickups.at.map((p) => ({ ...p, taken: false })),
+    pickups: GAME.pickups.at.map((p) => ({ ...p, taken: false, readyAt: 0 })),
     events: [],
   };
 }
@@ -359,16 +359,29 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   player = riders[0] as Rider;
   if (player.finishTime !== null && phase === 'racing') phase = 'finished';
 
-  // Boosts on the road: the player rides over one to pick it up.
+  // Boosts on the road. The first rider through takes it, whoever they are, and it comes
+  // back a few seconds later. An AI rider who gets one uses it — with the usual tell.
   const { along, across } = GAME.pickups.reach;
+  const now = race.time + dt;
   const pickups = race.pickups.map((pickup, index) => {
-    const near = Math.abs(pickup.s - player.s) <= along && Math.abs(pickup.d - player.d) <= across;
-    if (pickup.taken || !judged || !near) return pickup;
-    player = { ...player, effort: gainMatch(player.effort) };
-    riders[0] = player;
-    events.push({ type: 'pickup', index });
-    return { ...pickup, taken: true };
+    if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;
+    let taker = -1;
+    riders.forEach((r, i) => {
+      if (i === 0 && !judged) return;
+      const near = Math.abs(pickup.s - r.s) <= along && Math.abs(pickup.d - r.d) <= across;
+      if (near && (taker < 0 || r.s > (riders[taker] as Rider).s)) taker = i;
+    });
+    if (taker < 0) return pickup;
+    const rider = riders[taker] as Rider;
+    const effort = gainMatch(rider.effort);
+    const idle = rider.windUp === 0 && effort.attackTimeLeft <= 0;
+    const windsUp = !rider.isPlayer && idle && !isHeld(rider.penalty);
+    riders[taker] = { ...rider, effort, windUp: windsUp ? GAME.windUpSeconds : rider.windUp };
+    events.push({ type: 'pickup', index, rider: taker });
+    if (windsUp) events.push({ type: 'windUp', rider: taker });
+    return { ...pickup, taken: true, readyAt: now + GAME.pickups.respawn };
   });
+  player = riders[0] as Rider;
 
   const action = contextAction({
     inFeedWindow: inFeedWindow(player, { handUpS: track.landmarks.feedHandUp }),

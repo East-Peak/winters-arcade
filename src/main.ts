@@ -215,9 +215,15 @@ function react(event: RaceEvent): void {
       const name = race.riders[event.rider]?.profile.name ?? 'Someone';
       return hud.popup(`${name} is winding it up!`, 'cool');
     }
-    case 'pickup':
+    case 'pickup': {
+      // Someone else got there first: say who, so the missing cup makes sense.
+      if (event.rider !== 0) {
+        const name = race.riders[event.rider]?.profile.name ?? 'Someone';
+        return hud.popup(`${name} took the espresso!`, 'cool');
+      }
       hud.popup(POPUPS.pickup);
       return audio.event('grab');
+    }
     case 'sittingIn':
       hud.popup(POPUPS.sittingIn, 'cool');
       return audio.event('sittingIn');
