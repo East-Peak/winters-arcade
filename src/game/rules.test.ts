@@ -493,7 +493,7 @@ describe('edges of the classification and the hold', () => {
     while (race.phase === 'racing') race = stepRace(race, { steer: -1, action: false }, track);
     expect(race.phase).toBe('disqualified');
     // Thrown out as early as the rules now allow: the feed zone itself is a free lesson.
-    expect(race.riders[0]!.s).toBeLessThan(600);
+    expect(race.riders[0]!.s).toBeLessThan(track.landmarks.feedEnd + 200);
     const settled = settleRace(race, track);
     expect(settled.riders.slice(1).every((r) => r.finishTime !== null)).toBe(true);
     const table = results(race, track);
