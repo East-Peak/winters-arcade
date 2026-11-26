@@ -1563,12 +1563,23 @@ async function runProfile(browser, url, profile) {
     // still running, so sampling it from the main run is a race against its expiry. A fresh
     // race 12 m short of that point (?s= is a probe aid) shows it on cue, thumbs lifted.
     const problemsBefore = problems.length;
+    // Leaving a running race aborts its audio blob fetch: that is the navigation, not a fault. Only
+    // an aborted blob fetch logged before the new page committed is forgiven; anything the new
+    // page itself fails to load still counts.
+    let committedAt = Infinity;
+    const onNavigated = (frame) => {
+      if (frame === page.mainFrame() && committedAt === Infinity) committedAt = problems.length;
+    };
+    page.on('framenavigated', onNavigated);
     await page.goto(`${url}?probe&play&s=288`, { waitUntil: 'load' });
-    // Leaving a running race aborts its audio blob fetch: that is the navigation, not a fault.
+    page.off('framenavigated', onNavigated);
+    const leftover = (m) => /^requestfailed: blob:.* \(net::ERR_ABORTED\)$/.test(m);
     problems.splice(
       problemsBefore,
       problems.length,
-      ...problems.slice(problemsBefore).filter((m) => !/^requestfailed: blob:/.test(m)),
+      ...problems
+        .slice(problemsBefore)
+        .filter((m, i) => !(problemsBefore + i < committedAt && leftover(m))),
     );
     const cardShown = await page
       .locator('.wr-card.wr-show')
