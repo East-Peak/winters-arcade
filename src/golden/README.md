@@ -1,0 +1,75 @@
+# Golden races
+
+A safety net for refactors that must not change how the game plays. Each fixture is a whole
+race, recorded step by step; the test re-rides it and requires exact equality.
+
+## The contract
+
+- "Identical" means exact equality (every double, bit for bit) on **this machine's pinned Node
+  and Vitest**, with fixed fixtures, config, RNG streams and seeds. It does not mean identical
+  across engines. `manifest.json` records the Node, the Vitest and a fingerprint of `GAME`,
+  `TUNING`, `AI` and `ROSTER`.
+- The test checks the pins **before** it runs any race. A different Node or Vitest, or any
+  changed or overridden number (the lab's `--set` included), is one clear failure, not 32 diffs.
+- A golden must be ridden to the line. A projected finish or a recorder timeout fails the test
+  unless the fixture declares it in `allows`, with a reason. No fixture does.
+
+## What a golden holds
+
+- **Checkpoints** every 60 steps (`CHECKPOINT_EVERY`): per rider `s d v legs matches
+attackTimeLeft stack busts finishTime` and the control given that step (`steer action ease
+push`). The AI's controls come from `aiControl`, as `advance` calls it. `intents` is an
+  optional slot, absent until the rider brains have intents.
+- A **running digest over every step** (SHA-256 of the exact bits of all riders' state, all
+  controls, the moto and the pick-ups). A one-step divergence anywhere changes the next
+  checkpoint's digest; `finalDigest` covers the steps after the last checkpoint.
+- The **ordered event list**, each with its step (1 is the first `stepRace` call).
+- The **terminal snapshot** when `stepRace` stops, the **settled results** from `results()`, and
+  `projected`: ids of riders whose finish `settleRace` still could not ride out (a disqualified
+  player is not a projection).
+
+## Order rules
+
+Any change to these is a behaviour change.
+
+1. Riders are in roster order. Index 0 is the player, always.
+2. Pick-ups are in `GAME.pickups.at` order.
+3. Events in one step come in this order (read from `advance()` in `src/game/race.ts`):
+   1. per rider, in roster order: `grab`, then `attack` or `windUp`, then `crash`;
+   2. the player's, only while the ref is judging: `closeCall` or `bust`, `disqualified`,
+      `released`, `lastKilometre`, `feedAhead`, `missedBottle`, `sittingIn`;
+   3. `kom`;
+   4. `finish`, in roster order;
+   5. per pick-up, in pick-up order: `pickup`, then the taker's `windUp` if they wind up.
+
+`golden.test.ts` pins these against every stored golden.
+
+## Using it from another track
+
+```ts
+import { runFixture } from './run';
+runFixture(fixture, {
+  onStep: ({ step, before, controls, after }) => {
+    /* before: the race this step started from; controls: every rider's control, roster order */
+  },
+});
+```
+
+Track 2 compares old and new AI controls this way, on every fixture in `FIXTURES`.
+
+If a refactor changes how `bottleTaken` or `komTaken` are stored, or adds fields to events or
+riders, adapt `riderState`, `stepNumbers` and `eventRecord` in `record.ts` so they still
+produce the same numbers: the goldens stay v1 until the one commit that changes behaviour.
+
+## Regenerating
+
+Never automatic. `npm run golden:update` records every fixture into `src/golden/<GOLDEN_VERSION>/`
+(it refuses a race that was not ridden). v1 is the game before the brake change. v2 is recorded
+once, by the commit that makes the brake change: bump `GOLDEN_VERSION` in `store.ts` and run it.
+
+## Fixtures
+
+Every lab persona as the player, on a varied field and on the shipped roster; a third race for
+the four human personas; and the dedicated `collision-chain`, `bale-crash-player`,
+`bale-crash-ai`, `bust`, `disqualified` and `dropped-at-summit`. `golden.test.ts` asserts that
+each dedicated fixture contains the event or state it is named for.
