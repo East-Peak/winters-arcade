@@ -29,6 +29,8 @@ export interface Rider {
   readonly attacksUsed: number;
   /** Seconds left of an AI rider's wind-up before their attack lands; 0 when not winding up. */
   readonly windUp: number;
+  /** Pushing on right now (for the HUD and the rider's body language). */
+  readonly pushing: boolean;
   /** For drawing: crank angle and roll. */
   readonly pedal: number;
   readonly lean: number;
@@ -56,8 +58,16 @@ export type RaceEvent =
   | { readonly type: 'disqualified' }
   | { readonly type: 'released' }
   | { readonly type: 'kom'; readonly rider: number }
+  | { readonly type: 'pickup'; readonly index: number }
   | { readonly type: 'sittingIn' }
   | { readonly type: 'finish'; readonly rider: number };
+
+/** A boost waiting on the road: ride over it to pick it up. */
+export interface Pickup {
+  readonly s: number;
+  readonly d: number;
+  readonly taken: boolean;
+}
 
 export type ContextAction = 'grab' | 'attack' | 'none';
 
@@ -69,6 +79,7 @@ export interface Race {
   /** What the player's one button does right now. */
   readonly action: ContextAction;
   readonly komTaken: boolean;
+  readonly pickups: readonly Pickup[];
   /** What happened during the last step. */
   readonly events: readonly RaceEvent[];
 }
@@ -80,4 +91,6 @@ export interface Control {
   readonly action: boolean;
   /** Held: ease off — no pedalling, a touch of brake, Legs come back fast. */
   readonly ease?: boolean;
+  /** Held: push on — more speed, paid for in Legs. Never spends a boost. */
+  readonly push?: boolean;
 }

@@ -8,17 +8,32 @@ export const TUNING = {
   },
   effort: {
     startMatches: 3,
-    // Spec default 0.15. Stuart, 2026-11-25: "more like Mario Kart than Gran Turismo" —
-    // energy is generous, attacks are boosts you use, not rations you hoard.
-    attackMatchCost: 0.1,
+    /** The most boosts a rider can carry. */
+    maxMatches: 5,
+    /** How many boosts can burn at once. */
+    maxStack: 3,
+    // Stuart, 2026-11-25: boosts are their own thing — pushing on spends Legs, never
+    // boosts, and a boost costs no Legs. (Spec default: one match plus 15% Legs.)
+    attackMatchCost: 0,
     attackDuration: 4,
     // Spec default is 1.25. At that a match was worth about 5 m and did not read as an
     // attack; 1.4 opens a gap the bunch has to answer. Tuned in play, 2026-11-25.
     attackPower: 1.4,
+    /** Extra power for each boost stacked on the first. */
+    stackPower: 0.3,
     bottleLegs: 0.35,
     fatigueThreshold: 0.25,
-    fatigueFloor: 0.8,
-    baseDrain: 0.002,
+    // 1 = empty Legs cost no cruising power: running dry just means you cannot push.
+    // (Below 1, an empty rider would be slower than one who never pushed at all.)
+    fatigueFloor: 1,
+    /** Legs per second spent pushing on, in the wind… */
+    pushDrain: 0.075,
+    /** …cut by this fraction in a full draft. */
+    pushDraftSaving: 0.4,
+    /** Below this, there is nothing left to push with. */
+    pushFloor: 0.03,
+    /** Legs per second that come back just riding along. */
+    cruiseRecovery: 0.008,
     climbDrain: 0.07,
     draftSaving: 0.6,
     recoveryGrade: -0.03,

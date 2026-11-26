@@ -1,6 +1,8 @@
 import {
   attack,
   canAttack,
+  canPush,
+  gainMatch,
   bust,
   contextAction,
   drinkBottle,
@@ -59,6 +61,7 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
     holdCap: null,
     attacksUsed: 0,
     windUp: 0,
+    pushing: false,
     pedal: profile.slot,
     lean: 0,
   };
@@ -75,6 +78,7 @@ export function createRace(roster: readonly RiderProfile[] = ROSTER): Race {
     phase: 'racing',
     action: 'none',
     komTaken: false,
+    pickups: GAME.pickups.at.map((p) => ({ ...p, taken: false })),
     events: [],
   };
 }
@@ -136,10 +140,12 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
   }
   // Easing off is the player's to choose; a rider held by the ref is not resting.
   const easing = control.ease === true && !held;
-  effort = tickEffort(effort, dt, { grade, draftReduction: reduction, easing });
+  // Pushing on is a choice too, and only for as long as there is something to push with.
+  const pushing = control.push === true && !easing && !held && canPush(effort);
+  effort = tickEffort(effort, dt, { grade, draftReduction: reduction, easing, pushing });
   const penalty = tickPenalty(r.penalty, dt);
 
-  let power = powerMultiplier(effort);
+  let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
   if (!r.isPlayer && effort.attackTimeLeft > 0 && r.s < track.landmarks.summit) {
     // On the climb the bunch's attacks are a notch softer than the player's: an answered
     // attack should tow a rival, not hand them the race. The sprint for the line is full gas.
@@ -179,6 +185,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
       bottleTaken,
       attacksUsed,
       windUp,
+      pushing,
       draft: reduction,
       leader: leaderIndex,
       draftTime: reduction > 0 ? r.draftTime + dt : 0,
@@ -214,7 +221,11 @@ function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: b
           moved = true;
           // …and one of them eases off so the door opens: an AI rider always gives way
           // to the player, and between AI riders the one further back does.
-          const forPlayer = playerRacing && i === 0;
+          // An AI rider gives way when the player steers into them — not when they are the
+          // one moving across onto a player holding their line.
+          // ("Steers into" = moving toward them at a real rate, not a lane-holding twitch.)
+          const toward = (a.d - wasA) * Math.sign(wasB - wasA);
+          const forPlayer = playerRacing && i === 0 && toward > GAME.bump.barge * GAME.dt;
           const yielder = forPlayer ? j : a.s < b.s ? i : j;
           if (!eased.has(yielder)) {
             eased.add(yielder);
@@ -325,10 +336,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
       events.push({ type: 'kom', rider: kom.rider });
       // First over the top earns a match: the one way to get one back.
       const winner = riders[kom.rider] as Rider;
-      riders[kom.rider] = {
-        ...winner,
-        effort: { ...winner.effort, matches: winner.effort.matches + 1 },
-      };
+      riders[kom.rider] = { ...winner, effort: gainMatch(winner.effort) };
     }
   }
 
@@ -342,13 +350,24 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   player = riders[0] as Rider;
   if (player.finishTime !== null && phase === 'racing') phase = 'finished';
 
+  // Boosts on the road: the player rides over one to pick it up.
+  const { along, across } = GAME.pickups.reach;
+  const pickups = race.pickups.map((pickup, index) => {
+    const near = Math.abs(pickup.s - player.s) <= along && Math.abs(pickup.d - player.d) <= across;
+    if (pickup.taken || !judged || !near) return pickup;
+    player = { ...player, effort: gainMatch(player.effort) };
+    riders[0] = player;
+    events.push({ type: 'pickup', index });
+    return { ...pickup, taken: true };
+  });
+
   const action = contextAction({
     inFeedWindow: inFeedWindow(player, { handUpS: track.landmarks.feedHandUp }),
     bottleTaken: player.bottleTaken,
     effort: player.effort,
     held: isHeld(player.penalty),
   });
-  return { time: race.time + dt, riders, moto, phase, action, komTaken, events };
+  return { time: race.time + dt, riders, moto, phase, action, komTaken, pickups, events };
 }
 
 /** Advances the race by one fixed step (`GAME.dt`). Pure: same race + control → same result. */

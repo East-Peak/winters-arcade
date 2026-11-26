@@ -1,201 +1,219 @@
-import { TUNING } from './tuning';
 import { describe, expect, it } from 'vitest';
 import {
   attack,
   canAttack,
+  canPush,
   drinkBottle,
+  gainMatch,
   newEffort,
   powerMultiplier,
   tickEffort,
   type Effort,
 } from './effort';
-
-const flat = { grade: 0, draftReduction: 0 };
+import { TUNING } from './tuning';
 
 const T = TUNING.effort;
+const flat = { grade: 0, draftReduction: 0 } as const;
+const rider = (patch: Partial<Effort> = {}): Effort => ({ ...newEffort(), ...patch });
 
-describe('newEffort / canAttack / attack', () => {
-  it('starts full with 3 matches', () => {
-    expect(newEffort()).toEqual({ legs: 1, matches: 3, attackTimeLeft: 0 });
-    expect(newEffort(5).matches).toBe(5);
+describe('boosts (matches)', () => {
+  it('start with a handful and full Legs', () => {
+    expect(newEffort()).toEqual({ legs: 1, matches: T.startMatches, attackTimeLeft: 0, stack: 0 });
   });
-  it('attack spends one match and its Legs cost and starts a 4 s attack', () => {
-    const e = Object.freeze(newEffort());
-    const a = attack(e);
-    expect(a.matches).toBe(2);
-    expect(a.legs).toBeCloseTo(1 - T.attackMatchCost, 12);
-    expect(a.attackTimeLeft).toBe(4);
-    expect(e).toEqual({ legs: 1, matches: 3, attackTimeLeft: 0 });
+
+  it('burning one spends a match, costs no Legs and lights a boost', () => {
+    const before = Object.freeze(rider({ legs: 0.6 }));
+    const after = attack(before);
+    expect(after.matches).toBe(T.startMatches - 1);
+    expect(after.legs).toBe(0.6);
+    expect(after.attackTimeLeft).toBe(T.attackDuration);
+    expect(after.stack).toBe(1);
+    expect(before.matches).toBe(T.startMatches);
   });
-  it('attack with 0 matches returns the same state', () => {
-    const e = newEffort(0);
+
+  it('cannot be burnt with none in hand', () => {
+    const empty = rider({ matches: 0 });
+    expect(canAttack(empty)).toBe(false);
+    expect(attack(empty)).toBe(empty);
+  });
+
+  it('stack when burnt while one is alight, restarting the clock, up to the limit', () => {
+    let e = rider({ matches: 5 });
+    e = attack(e);
+    e = tickEffort(e, 2, flat);
+    expect(e.attackTimeLeft).toBeCloseTo(T.attackDuration - 2, 12);
+    e = attack(e);
+    expect(e.stack).toBe(2);
+    expect(e.attackTimeLeft).toBe(T.attackDuration);
+    e = attack(e);
+    expect(e.stack).toBe(3);
     expect(canAttack(e)).toBe(false);
     expect(attack(e)).toBe(e);
+    expect(e.matches).toBe(2);
   });
-  it('attack while attacking returns the same state', () => {
-    const a = attack(newEffort());
-    expect(canAttack(a)).toBe(false);
-    expect(attack(a)).toBe(a);
+
+  it('give more power the more are stacked', () => {
+    const one = attack(rider({ matches: 5 }));
+    const two = attack(one);
+    const three = attack(two);
+    expect(powerMultiplier(one)).toBeCloseTo(T.attackPower, 12);
+    expect(powerMultiplier(two)).toBeCloseTo(T.attackPower + T.stackPower, 12);
+    expect(powerMultiplier(three)).toBeCloseTo(T.attackPower + 2 * T.stackPower, 12);
   });
-  it('attack with legs < 0.15 floors legs at 0 but still spends the match', () => {
-    const a = attack({ legs: 0.1, matches: 1, attackTimeLeft: 0 });
-    expect(a.legs).toBe(0);
-    expect(a.matches).toBe(0);
+
+  it('burn out together: the stack clears when the clock runs down', () => {
+    let e = attack(attack(rider({ matches: 5 })));
+    e = tickEffort(e, T.attackDuration, flat);
+    expect(e.attackTimeLeft).toBe(0);
+    expect(e.stack).toBe(0);
+    expect(powerMultiplier(e)).toBe(1);
+    expect(attack(e).stack).toBe(1);
+  });
+
+  it('never come back by themselves', () => {
+    let e = rider({ matches: 1, legs: 0.5 });
+    for (let i = 0; i < 600; i++)
+      e = tickEffort(e, 0.1, { grade: -0.1, draftReduction: 0.3, easing: true });
+    expect(e.matches).toBe(1);
+  });
+
+  it('are handed back one at a time, up to the most a rider can carry', () => {
+    expect(gainMatch(rider({ matches: 0 })).matches).toBe(1);
+    const full = rider({ matches: T.maxMatches });
+    expect(gainMatch(full)).toBe(full);
+  });
+
+  it('end after exactly 240 ticks at dt = 1/60', () => {
+    let e = attack(newEffort());
+    let ticks = 0;
+    while (e.attackTimeLeft > 0) {
+      e = tickEffort(e, 1 / 60, flat);
+      ticks++;
+    }
+    expect(ticks).toBe(Math.round(T.attackDuration * 60));
   });
 });
 
-describe('drinkBottle', () => {
-  it('adds 0.35 legs', () => {
-    expect(drinkBottle({ legs: 0.5, matches: 1, attackTimeLeft: 0 }).legs).toBeCloseTo(0.85, 12);
+describe('Legs', () => {
+  it('are spent by pushing on, and by nothing else on the flat', () => {
+    const start = rider({ legs: 0.6 });
+    expect(tickEffort(start, 5, { ...flat, pushing: true }).legs).toBeCloseTo(
+      0.6 - T.pushDrain * 5,
+      12,
+    );
+    expect(tickEffort(start, 5, flat).legs).toBeGreaterThan(0.6);
   });
-  it('caps at 1 (bottle at legs 0.9)', () => {
-    expect(drinkBottle({ legs: 0.9, matches: 1, attackTimeLeft: 0 }).legs).toBe(1);
-  });
-});
 
-describe('powerMultiplier', () => {
-  it('is 1 when fresh and not attacking', () => {
-    expect(powerMultiplier(newEffort())).toBe(1);
+  it('cost less to push with in the wheels', () => {
+    const start = rider({ legs: 0.6 });
+    const wind = tickEffort(start, 5, { ...flat, pushing: true }).legs;
+    const wheels = tickEffort(start, 5, {
+      grade: 0,
+      draftReduction: TUNING.draft.maxReduction,
+      pushing: true,
+    }).legs;
+    expect(0.6 - wheels).toBeCloseTo((0.6 - wind) * (1 - T.pushDraftSaving), 12);
   });
-  it('is the attack power while attacking', () => {
-    expect(powerMultiplier({ legs: 1, matches: 0, attackTimeLeft: 1 })).toBe(T.attackPower);
-    expect(T.attackPower).toBeGreaterThan(1);
+
+  it('come back by themselves when riding along, faster in a draft', () => {
+    const tired = rider({ legs: 0.4 });
+    const alone = tickEffort(tired, 10, flat).legs;
+    const sheltered = tickEffort(tired, 10, {
+      grade: 0,
+      draftReduction: TUNING.draft.maxReduction,
+    }).legs;
+    expect(alone).toBeCloseTo(0.4 + T.cruiseRecovery * 10, 12);
+    expect(sheltered).toBeGreaterThan(alone);
   });
-  it('fatigue factor: 1 at the threshold, the floor at legs 0, linear between', () => {
-    const at = (legs: number): Effort => ({ legs, matches: 0, attackTimeLeft: 0 });
-    expect(powerMultiplier(at(T.fatigueThreshold))).toBe(1);
-    expect(powerMultiplier(at(0))).toBeCloseTo(T.fatigueFloor, 12);
-    expect(powerMultiplier(at(T.fatigueThreshold / 2))).toBeCloseTo((1 + T.fatigueFloor) / 2, 12);
+
+  it('come back faster on a descent, and fastest when easing off', () => {
+    const tired = rider({ legs: 0.4 });
+    const cruising = tickEffort(tired, 5, flat).legs;
+    const descending = tickEffort(tired, 5, { grade: -0.08, draftReduction: 0 }).legs;
+    const easing = tickEffort(tired, 5, { grade: 0.08, draftReduction: 0, easing: true }).legs;
+    expect(descending).toBeCloseTo(0.4 + T.recoveryRate * 5, 12);
+    expect(easing).toBeCloseTo(0.4 + T.easeRecovery * 5, 12);
+    expect(easing).toBeGreaterThan(descending);
+    expect(descending).toBeGreaterThan(cruising);
   });
-  it('multiplies attack and fatigue', () => {
-    expect(powerMultiplier({ legs: 0, matches: 0, attackTimeLeft: 1 })).toBeCloseTo(
+
+  it('recover on descents steeper than -3%, not at exactly -3%', () => {
+    const tired = rider({ legs: 0.4 });
+    expect(tickEffort(tired, 10, { grade: -0.0301, draftReduction: 0 }).legs).toBeCloseTo(
+      0.4 + T.recoveryRate * 10,
+      12,
+    );
+    expect(tickEffort(tired, 10, { grade: -0.03, draftReduction: 0 }).legs).toBeCloseTo(
+      0.4 + T.cruiseRecovery * 10,
+      12,
+    );
+  });
+
+  it('still cost a little on a steep ramp in the wind, and shelter eases it', () => {
+    const start = rider({ legs: 0.5 });
+    const steep = 0.14;
+    const wind = tickEffort(start, 10, { grade: steep, draftReduction: 0 }).legs;
+    const wheels = tickEffort(start, 10, {
+      grade: steep,
+      draftReduction: TUNING.draft.maxReduction,
+    }).legs;
+    expect(wind).toBeLessThan(0.5);
+    expect(wheels).toBeGreaterThan(wind);
+  });
+
+  it('cost more to push with uphill', () => {
+    const start = rider({ legs: 0.6 });
+    const up = tickEffort(start, 5, { grade: 0.1, draftReduction: 0, pushing: true }).legs;
+    const level = tickEffort(start, 5, { ...flat, pushing: true }).legs;
+    expect(up).toBeLessThan(level);
+  });
+
+  it('run out: nothing left to push with near empty', () => {
+    expect(canPush(rider({ legs: 0.5 }))).toBe(true);
+    expect(canPush(rider({ legs: T.pushFloor }))).toBe(false);
+    expect(canPush(rider({ legs: 0 }))).toBe(false);
+  });
+
+  it('stay within 0 and 1', () => {
+    expect(tickEffort(rider({ legs: 0.01 }), 10, { ...flat, pushing: true }).legs).toBe(0);
+    expect(tickEffort(rider({ legs: 0.99 }), 10, { ...flat, easing: true }).legs).toBe(1);
+  });
+
+  it('are topped up by a bottle, capped at full', () => {
+    expect(drinkBottle(rider({ legs: 0.4 })).legs).toBeCloseTo(0.4 + T.bottleLegs, 12);
+    expect(drinkBottle(rider({ legs: 0.9 })).legs).toBe(1);
+  });
+
+  it('sap power only when nearly empty: full above the threshold, the floor at zero', () => {
+    expect(powerMultiplier(rider({ legs: T.fatigueThreshold }))).toBe(1);
+    expect(powerMultiplier(rider({ legs: 0 }))).toBeCloseTo(T.fatigueFloor, 12);
+    expect(powerMultiplier(rider({ legs: T.fatigueThreshold / 2 }))).toBeCloseTo(
+      (1 + T.fatigueFloor) / 2,
+      12,
+    );
+    expect(powerMultiplier(attack(rider({ legs: 0 })))).toBeCloseTo(
       T.attackPower * T.fatigueFloor,
       12,
     );
   });
 });
 
-describe('tickEffort', () => {
-  it('drains at the base rate on the flat', () => {
-    expect(tickEffort(newEffort(), 10, flat).legs).toBeCloseTo(1 - T.baseDrain * 10, 12);
-  });
-  it('adds climb drain in proportion to the grade', () => {
-    expect(tickEffort(newEffort(), 1, { grade: 0.08, draftReduction: 0 }).legs).toBeCloseTo(
-      1 - T.baseDrain - T.climbDrain * 0.08,
-      12,
-    );
-  });
-  it('a full draft cuts drain by the draft saving on a ramp too steep to recover on', () => {
-    const steep = T.draftRecoveryMaxGrade + 0.02;
-    const a = tickEffort(newEffort(), 10, { grade: steep, draftReduction: 0.3 });
-    const b = tickEffort(newEffort(), 10, { grade: steep, draftReduction: 0 });
-    expect(1 - a.legs).toBeCloseTo((1 - b.legs) * (1 - T.draftSaving), 12);
-  });
-  it('recovers on descents steeper than -3%, not at exactly -3%', () => {
-    const e: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
-    expect(tickEffort(e, 10, { grade: -0.0301, draftReduction: 0 }).legs).toBeCloseTo(
-      0.5 + T.recoveryRate * 10,
-      12,
-    );
-    expect(tickEffort(e, 10, { grade: -0.03, draftReduction: 0 }).legs).toBeCloseTo(
-      0.5 - T.baseDrain * 10,
-      12,
-    );
-  });
-  it('counts attackTimeLeft down and floors at 0', () => {
-    const a = attack(newEffort());
-    expect(tickEffort(a, 1.5, flat).attackTimeLeft).toBeCloseTo(2.5, 12);
-    expect(tickEffort(a, 9, flat).attackTimeLeft).toBe(0);
-  });
-  it('clamps legs to [0, 1]', () => {
-    expect(tickEffort({ legs: 0.001, matches: 0, attackTimeLeft: 0 }, 10, flat).legs).toBe(0);
-    expect(
-      tickEffort({ legs: 1, matches: 0, attackTimeLeft: 0 }, 10, { grade: -0.1, draftReduction: 0 })
-        .legs,
-    ).toBe(1);
-  });
+describe('robustness', () => {
   it('does not mutate its input', () => {
-    const e = Object.freeze(newEffort());
-    tickEffort(e, 1, flat);
-    expect(e.legs).toBe(1);
+    const e = Object.freeze(attack(newEffort()));
+    tickEffort(e, 1, { ...flat, pushing: true });
+    expect(e.attackTimeLeft).toBe(T.attackDuration);
   });
-});
 
-describe('tickEffort robustness', () => {
-  it('an attack ends after exactly 240 ticks at dt = 1/60', () => {
-    let e = attack(newEffort());
-    for (let i = 1; i <= 240; i++) {
-      e = tickEffort(e, 1 / 60, flat);
-      expect(e.attackTimeLeft > 0).toBe(i < 240);
-    }
-    expect(canAttack({ ...e, matches: 1 })).toBe(true);
-  });
-  it('an over-range draft ratio cannot make legs rise', () => {
-    const e: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
-    expect(tickEffort(e, 10, { grade: 0.1, draftReduction: 0.6 }).legs).toBeLessThanOrEqual(0.5);
-    expect(tickEffort(e, 10, { grade: 0.1, draftReduction: 0.6 }).legs).toBeCloseTo(
-      tickEffort(e, 10, { grade: 0.1, draftReduction: 0.3 }).legs,
-      12,
-    );
-    expect(tickEffort(e, 10, { grade: 0.1, draftReduction: -1 }).legs).toBeCloseTo(
-      tickEffort(e, 10, { grade: 0.1, draftReduction: 0 }).legs,
-      12,
-    );
-  });
   it('ignores non-finite or non-positive dt', () => {
     const e = attack(newEffort());
     for (const dt of [0, -1, NaN, Infinity]) expect(tickEffort(e, dt, flat)).toBe(e);
   });
-});
 
-describe('steady 8% climb for 50 s', () => {
-  const run = (draftReduction: number): number => {
-    let e = newEffort();
-    for (let i = 0; i < 500; i++) e = tickEffort(e, 0.1, { grade: 0.08, draftReduction });
-    return e.legs;
-  };
-  it('a full draft ends with strictly more legs; the wind rider is still above 0', () => {
-    const drafting = run(0.3);
-    const wind = run(0);
-    expect(drafting).toBeGreaterThan(wind);
-    expect(wind).toBeGreaterThan(0);
-  });
-});
-
-describe('recovery in the wheels', () => {
-  it('refills Legs slowly in a full draft on the flat, and never in the wind', () => {
-    const tired: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
-    const sheltered = tickEffort(tired, 10, {
-      grade: 0,
-      draftReduction: TUNING.draft.maxReduction,
-    });
-    const exposed = tickEffort(tired, 10, { grade: 0, draftReduction: 0 });
-    expect(sheltered.legs).toBeGreaterThan(0.5);
-    expect(exposed.legs).toBeLessThan(0.5);
-  });
-
-  it('scales with how deep in the draft you are', () => {
-    const tired: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
-    const full = tickEffort(tired, 10, {
-      grade: 0,
-      draftReduction: TUNING.draft.maxReduction,
-    }).legs;
-    const half = tickEffort(tired, 10, {
-      grade: 0,
-      draftReduction: TUNING.draft.maxReduction / 2,
-    }).legs;
-    expect(full).toBeGreaterThan(half);
-  });
-
-  it('still costs Legs to sit in on a steep ramp: shelter helps, it is not free', () => {
-    const tired: Effort = { legs: 0.5, matches: 0, attackTimeLeft: 0 };
-    const steep = tickEffort(tired, 10, { grade: 0.14, draftReduction: TUNING.draft.maxReduction });
-    expect(steep.legs).toBeLessThan(0.5);
-  });
-
-  it('recovers quickly while easing off, wherever you are', () => {
-    const tired: Effort = { legs: 0.3, matches: 0, attackTimeLeft: 0 };
-    const eased = tickEffort(tired, 5, { grade: 0.08, draftReduction: 0, easing: true });
-    expect(eased.legs).toBeCloseTo(0.3 + TUNING.effort.easeRecovery * 5, 12);
+  it('an over-range draft cannot turn pushing into a gain', () => {
+    const start = rider({ legs: 0.5 });
+    expect(tickEffort(start, 1, { grade: 0, draftReduction: 5, pushing: true }).legs).toBeLessThan(
+      0.5,
+    );
   });
 });

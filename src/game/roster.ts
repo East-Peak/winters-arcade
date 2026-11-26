@@ -33,7 +33,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'diesel',
     name: 'The Diesel',
-    strength: 1.03,
+    strength: 1.08,
     lane: 1.3,
     drafts: false,
     attacksAt: [1850],
@@ -43,7 +43,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'feather',
     name: 'Featherweight',
-    strength: 1.02,
+    strength: 1.07,
     lane: 2.2,
     drafts: true,
     attacksAt: [640, 1010, 1855],
@@ -53,7 +53,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'metronome',
     name: 'Metronome',
-    strength: 1.02,
+    strength: 1.06,
     lane: 1.6,
     drafts: true,
     attacksAt: [830, 1845],
@@ -63,7 +63,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'limpet',
     name: 'The Limpet',
-    strength: 0.995,
+    strength: 1.03,
     lane: 1.8,
     drafts: true,
     attacksAt: [1060, 1860],
@@ -73,7 +73,7 @@ export const ROSTER: readonly RiderProfile[] = [
   {
     id: 'rookie',
     name: 'Rookie',
-    strength: 0.96,
+    strength: 0.98,
     lane: 2.4,
     drafts: true,
     attacksAt: [420],

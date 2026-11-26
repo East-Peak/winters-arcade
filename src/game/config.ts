@@ -34,14 +34,31 @@ export const GAME = {
   /** Riders can't pass through each other: closer than this, the one behind is held up. */
   /**
    * …and a rider shut out alongside another gives way until the door opens: firmly for
-   * the player (`yield`, m/s²), gently between AI riders so the bunch keeps its speed.
+   * the player (`yield`, m/s²) when the player is really steering into them (faster than
+   * `barge` m/s sideways), gently between AI riders so the bunch keeps its speed.
    */
-  bump: { length: 2.3, width: 0.5, yield: 2.5, yieldAmongAi: 1 },
+  bump: { length: 2.3, width: 0.5, yield: 2.5, yieldAmongAi: 1, barge: 1.2 },
   /**
    * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
    * That is what makes the bottle worth steering for.
    */
   start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
+  /** Pushing on: this much extra power while held, for as long as the Legs last. */
+  push: { bonus: 0.22 },
+  /**
+   * Boosts lying on the road (espresso shots): ride within `reach` to pick one up. Boosts
+   * never recharge by themselves; these and the KOM are how you get them back.
+   */
+  pickups: {
+    reach: { along: 3, across: 0.85 },
+    at: [
+      { s: 430, d: 2.6 },
+      { s: 760, d: 0.9 },
+      { s: 985, d: 2.2 },
+      { s: 1560, d: 1.0 },
+      { s: 1770, d: 2.7 },
+    ],
+  },
   /** Easing off: braking in m/s² on top of coasting, down to a rolling floor. */
   ease: { brake: 3, minSpeed: 5 },
   moto: {
@@ -79,7 +96,7 @@ export const GAME = {
    * Catch-up help for any rider who has lost the wheel ahead: no bonus within `from`
    * seconds of it, rising to `bonus` extra power at `full` seconds and beyond.
    */
-  chase: { from: 1, full: 4, bonus: 0.3 },
+  chase: { from: 0.8, full: 3, bonus: 0.45 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */

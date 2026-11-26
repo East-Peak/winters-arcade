@@ -606,22 +606,168 @@ describe('catch-up help', () => {
     expect(near.riders[0]!.v).toBeCloseTo(alone.riders[0]!.v, 9);
   });
 
-  it('lets a dropped rider get back toward the bunch on the climb', () => {
-    let race = createRace();
-    // Ease off for five seconds in the feed zone to get dropped, then ride normally.
-    for (let i = 0; i < 300; i++) {
-      race = stepRace(
-        race,
-        { steer: (3.05 - race.riders[0]!.d) * 1.5, action: false, ease: true },
-        track,
-      );
-    }
+  it('lets a dropped rider get back toward the bunch on the climb, and back on if they push', () => {
     const tail = (r: Race): number =>
       Math.min(...r.riders.slice(1).map((x) => x.s)) - r.riders[0]!.s;
-    const gapWhenDropped = tail(race);
-    expect(gapWhenDropped).toBeGreaterThan(20);
-    while (race.phase === 'racing' && race.riders[0]!.s < SUMMIT)
-      race = stepRace(race, holdLane(3.05)(race), track);
-    expect(tail(race)).toBeLessThan(gapWhenDropped * 0.5);
+    const dropThenRide = (push: boolean): { dropped: number; atSummit: number } => {
+      let race = createRace();
+      // Ease off for five seconds in the feed zone to get dropped, then ride.
+      for (let i = 0; i < 300; i++) {
+        race = stepRace(
+          race,
+          { steer: (3.05 - race.riders[0]!.d) * 1.5, action: false, ease: true },
+          track,
+        );
+      }
+      const dropped = tail(race);
+      while (race.phase === 'racing' && race.riders[0]!.s < SUMMIT) {
+        const control = holdLane(3.05)(race);
+        race = stepRace(
+          race,
+          { ...control, push: push && race.riders[0]!.effort.legs > 0.2 },
+          track,
+        );
+      }
+      return { dropped, atSummit: tail(race) };
+    };
+    const passive = dropThenRide(false);
+    expect(passive.dropped).toBeGreaterThan(20);
+    // Catch-up help alone brings most of it back; pushing never makes it worse.
+    expect(passive.atSummit).toBeLessThan(passive.dropped * 0.6);
+    const pushing = dropThenRide(true);
+    expect(pushing.atSummit).toBeLessThanOrEqual(passive.atSummit + 1);
+    expect(pushing.atSummit).toBeLessThan(20);
+  });
+});
+
+describe('pushing on', () => {
+  const PUSH: Control = { steer: 0, action: false, push: true };
+
+  it('is faster than cruising and spends Legs, never boosts', () => {
+    let pushed = staged([{ s: 150, d: 1.5, v: 18 }]);
+    let cruised = pushed;
+    for (let i = 0; i < 180; i++) {
+      pushed = stepRace(pushed, PUSH, track);
+      cruised = stepRace(cruised, IDLE, track);
+    }
+    expect(pushed.riders[0]!.s).toBeGreaterThan(cruised.riders[0]!.s + 1);
+    expect(pushed.riders[0]!.effort.legs).toBeLessThan(cruised.riders[0]!.effort.legs - 0.1);
+    expect(pushed.riders[0]!.effort.matches).toBe(cruised.riders[0]!.effort.matches);
+    expect(pushed.riders[0]!.pushing).toBe(true);
+  });
+
+  it('stops working when the Legs are gone, and they come back if you let them', () => {
+    let race = staged([{ s: 150, d: 1.5, v: 18 }]);
+    for (let i = 0; i < 60 * 40 && race.riders[0]!.effort.legs > TUNING.effort.pushFloor; i++) {
+      race = stepRace(race, PUSH, track);
+    }
+    race = stepRace(race, PUSH, track);
+    expect(race.riders[0]!.pushing).toBe(false);
+    const empty = race.riders[0]!.effort.legs;
+    expect(empty).toBeLessThanOrEqual(TUNING.effort.pushFloor + 0.01);
+    // Ten seconds of just riding along (on a climb, in the wind) and there is something back.
+    for (let i = 0; i < 600; i++) race = stepRace(race, IDLE, track);
+    expect(race.riders[0]!.effort.legs).toBeGreaterThan(empty + 0.02);
+    expect(stepRace(race, PUSH, track).riders[0]!.pushing).toBe(true);
+  });
+
+  it('does nothing while easing off or held by the ref', () => {
+    const start = staged([{ s: 150, d: 1.5, v: 18 }]);
+    const both = stepRace(start, { steer: 0, action: false, push: true, ease: true }, track);
+    expect(both.riders[0]!.pushing).toBe(false);
+  });
+});
+
+describe('boosts: only on purpose, stackable, earned back on the road', () => {
+  const PRESS: Control = { steer: 0, action: true };
+
+  /** A rider on the climb, clear of the feed zone, alone. */
+  const climbing = (): Race => staged([{ s: 600, d: 1.5, v: 16 }]);
+
+  it('stack up to three when the button is pressed again while one burns', () => {
+    let race = climbing();
+    race = stepRace(race, PRESS, track);
+    expect(race.riders[0]!.effort.stack).toBe(1);
+    race = stepRace(race, IDLE, track);
+    race = stepRace(race, PRESS, track);
+    race = stepRace(race, IDLE, track);
+    race = stepRace(race, PRESS, track);
+    expect(race.riders[0]!.effort.stack).toBe(3);
+    expect(race.riders[0]!.effort.matches).toBe(0);
+    expect(race.action).toBe('none');
+  });
+
+  it('a triple stack is faster than three used one after another over the same stretch', () => {
+    let stacked = climbing();
+    let spaced = climbing();
+    for (let i = 0; i < 12 * 60; i++) {
+      stacked = stepRace(stacked, { steer: 0, action: i === 0 || i === 2 || i === 4 }, track);
+      spaced = stepRace(spaced, { steer: 0, action: i % 300 === 0 }, track);
+    }
+    // Stacking is a burst: further up the road after four seconds, not after twelve.
+    let burst = climbing();
+    let single = climbing();
+    for (let i = 0; i < 4 * 60; i++) {
+      burst = stepRace(burst, { steer: 0, action: i === 0 || i === 2 || i === 4 }, track);
+      single = stepRace(single, { steer: 0, action: i === 0 }, track);
+    }
+    expect(burst.riders[0]!.s).toBeGreaterThan(single.riders[0]!.s + 2);
+    expect(spaced.riders[0]!.s).toBeGreaterThan(stacked.riders[0]!.s - 20);
+  });
+
+  it('never come back on their own', () => {
+    let race = climbing();
+    race = stepRace(race, PRESS, track);
+    const left = race.riders[0]!.effort.matches;
+    for (let i = 0; i < 600; i++)
+      race = stepRace(race, { steer: 0, action: false, ease: true }, track);
+    expect(race.riders[0]!.effort.matches).toBe(left);
+  });
+
+  it('are picked up by riding over one on the road, once', () => {
+    const first = GAME.pickups.at[0]!;
+    let race = staged([{ s: first.s - 6, d: first.d, v: 16 }]);
+    const before = race.riders[0]!.effort.matches;
+    let picked = 0;
+    for (let i = 0; i < 90; i++) {
+      race = stepRace(race, IDLE, track);
+      picked += race.events.filter((e) => e.type === 'pickup').length;
+    }
+    expect(picked).toBe(1);
+    expect(race.riders[0]!.effort.matches).toBe(before + 1);
+    expect(race.pickups[0]!.taken).toBe(true);
+    expect(race.pickups.slice(1).every((p) => !p.taken)).toBe(true);
+  });
+
+  it('are missed if you ride past in another lane', () => {
+    const first = GAME.pickups.at[0]!;
+    let race = staged([{ s: first.s - 6, d: first.d - 1.6, v: 16 }]);
+    for (let i = 0; i < 90; i++) race = stepRace(race, IDLE, track);
+    expect(race.pickups[0]!.taken).toBe(false);
+  });
+
+  it('are all back on the road for a new race, in the legal lane, clear of the feed and the finish', () => {
+    const race = createRace();
+    expect(race.pickups).toHaveLength(GAME.pickups.at.length);
+    for (const p of race.pickups) {
+      expect(p.taken).toBe(false);
+      expect(p.d).toBeGreaterThan(0.5);
+      expect(p.d).toBeLessThan(3.1);
+      expect(p.s).toBeGreaterThan(track.landmarks.feedEnd);
+      expect(p.s).toBeLessThan(track.landmarks.finish - 100);
+    }
+  });
+
+  it('cannot be carried past the limit', () => {
+    const first = GAME.pickups.at[0]!;
+    const base = staged([{ s: first.s - 6, d: first.d, v: 16 }]);
+    let race: Race = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, matches: TUNING.effort.maxMatches } } : r,
+      ),
+    };
+    for (let i = 0; i < 90; i++) race = stepRace(race, IDLE, track);
+    expect(race.riders[0]!.effort.matches).toBe(TUNING.effort.maxMatches);
   });
 });

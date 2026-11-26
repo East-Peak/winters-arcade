@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
+import { GAME } from './config';
 import { createRace } from './race';
 import { chaseBoost, raceSituation, roadAhead } from './situation';
 import type { Race, Rider } from './types';
@@ -104,12 +105,12 @@ describe('raceSituation: who is together, who is away, who is off the back', () 
 describe('chaseBoost: fair catch-up help', () => {
   it('is nothing in the bunch and grows with the gap to the wheel ahead, up to a cap', () => {
     expect(chaseBoost(0)).toBe(1);
-    expect(chaseBoost(1)).toBe(1);
-    expect(chaseBoost(3)).toBeGreaterThan(1);
-    expect(chaseBoost(5)).toBeGreaterThan(chaseBoost(3));
+    expect(chaseBoost(GAME.chase.from)).toBe(1);
+    expect(chaseBoost(1.5)).toBeGreaterThan(1);
+    expect(chaseBoost(2.5)).toBeGreaterThan(chaseBoost(1.5));
     expect(chaseBoost(60)).toBe(chaseBoost(12));
     // Strong enough to get a dropped rider back in a 90-second race, never a free ride.
-    expect(chaseBoost(60)).toBeLessThanOrEqual(1.35);
+    expect(chaseBoost(60)).toBeLessThanOrEqual(1.5);
   });
 
   it('gives no help to a rider with nobody ahead', () => {

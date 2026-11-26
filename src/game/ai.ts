@@ -13,6 +13,8 @@ const BOTTLE_APPROACH = 70;
 const BOTTLE_LANE = 2.5;
 /** Decides whether to come past a wheel when this close behind it… */
 const PASS_RANGE = 3.6;
+/** …from further back when the wheel is the player's… */
+const PLAYER_PASS_RANGE = 9;
 /** …and rides this far to one side of it to do so. */
 const PASS_ROOM = 1.1;
 /** Wheel-followers take a turn coming through for this long in every rotation. */
@@ -24,6 +26,8 @@ interface Wheel {
   d: number;
   /** The rider ahead is being held by the moto: go round. */
   held: boolean;
+  /** The rider ahead is the player: never sit behind them as a rolling roadblock. */
+  isPlayer: boolean;
 }
 
 /**
@@ -54,7 +58,8 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   race.riders.forEach((other, i) => {
     const gap = other.s - me.s;
     if (i === index || gap <= 0 || gap > WHEEL_RANGE) return;
-    if (!ahead || gap < ahead.gap) ahead = { gap, d: other.d, held: isHeld(other.penalty) };
+    if (!ahead || gap < ahead.gap)
+      ahead = { gap, d: other.d, held: isHeld(other.penalty), isPlayer: other.isPlayer };
   });
   const wheel = ahead as Wheel | null;
 
@@ -64,7 +69,9 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   if (wantsBottle && me.s > handUp - BOTTLE_APPROACH && me.s < handUp + TUNING.feed.halfLength) {
     target = BOTTLE_LANE;
   }
-  if (wheel && wheel.gap < PASS_RANGE && comesThrough(index, race, wheel.held)) {
+  // Go round the player early, before running up their wheel: nobody waits behind them.
+  const range = wheel?.isPlayer ? PLAYER_PASS_RANGE : PASS_RANGE;
+  if (wheel && wheel.gap < range && comesThrough(index, race, wheel.held || wheel.isPlayer)) {
     // Commit to the side already taken; pick one only when sitting dead behind the wheel.
     const offset = me.d - wheel.d;
     let side = Math.abs(offset) > 0.15 ? Math.sign(offset) : wheel.d > 1.8 ? -1 : 1;

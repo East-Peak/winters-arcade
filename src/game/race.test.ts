@@ -228,6 +228,33 @@ describe('cheating never pays, whenever and however the line is cut', () => {
   });
 });
 
+describe('how you ride decides where you finish', () => {
+  const sitIn: Policy = (race) => ({ steer: steerTo(race, 1.8), action: false });
+  const holdPush: Policy = (race) => ({ steer: steerTo(race, 1.8), action: false, push: true });
+  const racecraftAndPush: Policy = (race) => ({
+    ...skilled(race),
+    push: race.riders[0]!.effort.legs > 0.35,
+  });
+
+  it('sitting in the bunch and touching nothing does not win', () => {
+    expect(placeOf(run(sitIn))).toBeGreaterThan(2);
+  });
+
+  it('just holding push does not win either: Legs run out', () => {
+    const r = run(holdPush);
+    expect(r.race.phase).toBe('finished');
+    expect(placeOf(r)).toBeGreaterThan(1);
+  });
+
+  it('racecraft with well-paced pushing wins, and beats racecraft alone', () => {
+    const both = run(racecraftAndPush);
+    expect(placeOf(both)).toBe(1);
+    expect(totalOf(both)).toBeLessThan(totalOf(run(skilled)));
+    expect(totalOf(both)).toBeGreaterThanOrEqual(75);
+    expect(totalOf(both)).toBeLessThanOrEqual(90);
+  });
+});
+
 describe('degenerate inputs', () => {
   it('never steering does not win, and does not soft-lock the run', () => {
     const r = run(() => ({ steer: 0, action: false }));
