@@ -15,6 +15,7 @@ import { loadSliceTrack, sampleAt, sectorAt } from './track';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
+import { createContactLatch } from './ui/contact';
 import { POPUPS } from './ui/copy';
 import { createHud } from './ui/hud';
 import { createPodium, type Podium } from './ui/podium';
@@ -112,7 +113,9 @@ let sweepClean = true;
 let sweepJudged = false;
 let lineWarnedAt = -Infinity;
 let wasOverLine = false;
-let wasOffRoad = false;
+/** Each kind of contact says its piece once, until the player has been clear a while. */
+const baleContact = createContactLatch();
+const offRoadContact = createContactLatch();
 
 const handlers: ScreenHandlers = {
   touch: touchDevice,
@@ -129,6 +132,8 @@ function startRace(): void {
   sweepClean = true;
   sweepJudged = false;
   wasOverLine = false;
+  baleContact.reset();
+  offRoadContact.reset();
   podium?.dispose();
   podium = null;
   screens.replaceChildren();
@@ -223,7 +228,8 @@ function react(event: RaceEvent): void {
       audio.setHurry(true);
       return hud.popup(POPUPS.lastKilometre, 'warn');
     case 'crash':
-      if (event.rider !== 0) return;
+      // The rules say so every step the rider is in the bales; the player hears it once.
+      if (event.rider !== 0 || !baleContact.step(true, race.time)) return;
       hud.popup(POPUPS.hayBale, 'warn');
       return audio.event('closeCall');
     case 'pickup': {
@@ -278,8 +284,8 @@ function coach(): void {
     hud.popup(POPUPS.yellowLine, 'warn');
   }
   wasOverLine = overLine;
-  if (player.offRoad && !wasOffRoad) hud.popup(POPUPS.offRoad, 'warn');
-  wasOffRoad = player.offRoad;
+  // Said on leaving the tarmac, and not again until the player has been back on it a while.
+  if (offRoadContact.step(player.offRoad, race.time)) hud.popup(POPUPS.offRoad, 'warn');
 
   const past = player.s - track.landmarks.summit;
   if (past > SWEEP.from && past < SWEEP.to && overLine) sweepClean = false;
