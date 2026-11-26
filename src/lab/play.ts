@@ -5,7 +5,9 @@ import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer } from './drop';
 import { createLeadTracker } from './leadChanges';
 import type { Race, Rider } from '../game/types';
 import { TUNING } from '../sim';
-import { loadSliceTrack, occurrences, type Track } from '../track';
+import { loadSliceTrack } from '../track/slice';
+import { firstOccurrence } from '../track/course';
+import { type Track } from '../track/types';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { makeBot, type PersonaId } from './personas';
@@ -120,7 +122,7 @@ export function sliceTrack(): Track {
 export function dropDistance(at: DropPlace, track: Track): number {
   if (typeof at === 'number') return at;
   const piece = at === 'summit' ? 'kom' : 'kite';
-  return (occurrences(track.course, piece)[0] as { at: number }).at;
+  return firstOccurrence(track.course, piece).at;
 }
 
 /** One race: a persona (and optionally a drop, an incident, an ablation) against a seeded field. */
@@ -141,7 +143,7 @@ function ride(options: PlayOptions): RaceRecord {
   const { seed, persona } = options;
   const roster = variedRoster(seed);
   const ids = roster.map((r) => r.id);
-  let race = createRace(roster);
+  let race = createRace(track, roster);
   const bot = makeBot(persona, deriveSeed(seed, 'bot', persona), options.flags ?? {});
   const incident = options.incident ? createIncident(options.incident, track) : null;
   const dropAt = options.drop ? dropDistance(options.drop.at, track) : null;

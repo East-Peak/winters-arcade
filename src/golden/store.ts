@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { realRoots, type OverrideRoots } from '../lab/overrides';
-import { SLICE_COURSE, type CourseDefinition } from '../track';
+import { SLICE_COURSE } from '../track/courses/slice';
+import { type CourseDefinition } from '../track/course';
 import { CHECKPOINT_EVERY, type Golden } from './record';
 
 /**

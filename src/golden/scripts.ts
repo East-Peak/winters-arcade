@@ -1,6 +1,8 @@
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Control, Race, Rider } from '../game/types';
-import { occurrences, sampleAt, type Track } from '../track';
+import { occurrences } from '../track/course';
+import { sampleAt } from '../track/query';
+import { type Track } from '../track/types';
 import type { ScriptId } from './fixtures';
 
 /** A scripted player: a pure function of the race and the road, with nothing remembered. */

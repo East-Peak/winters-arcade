@@ -1,6 +1,7 @@
 import { DEFAULT_TRACK_CONFIG } from './config';
 import { bearing, movingAverage, projectPoints, wrapAngle } from './geometry';
 import { validateCourse } from './course';
+import { assertClosedLoop } from './loop';
 import { findSector } from './sectors';
 import type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';
 
@@ -162,11 +163,13 @@ export function buildTrack(
     heading = nextHeading;
   }
 
-  return {
+  const track: Track = {
     length,
     step,
     roadWidth: config.roadWidth,
     samples,
     course: config.course,
   };
+  assertClosedLoop(track);
+  return track;
 }

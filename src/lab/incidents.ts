@@ -2,7 +2,9 @@ import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Control, Race, Rider } from '../game/types';
 import { bust, TUNING } from '../sim';
-import { occurrences, sampleAt, type Track } from '../track';
+import { finishLine, firstOccurrence } from '../track/course';
+import { sampleAt } from '../track/query';
+import { type Track } from '../track/types';
 import type { BotView } from './bots';
 
 export type IncidentKind = 'bust' | 'bale';
@@ -23,8 +25,8 @@ export interface Incident {
 const START_AFTER_SUMMIT = 120;
 /** The moto must be at least this close for the bust to be certain (the range is 60 m). */
 const SAFE_MOTO_RANGE = 45;
-/** Where the bust attempt gives up and the sim's own bust() is applied instead, m. */
-const GIVE_UP_AT = 1900;
+/** Where the bust attempt gives up and the sim's own bust() is applied instead: this far before the line, m. */
+const GIVE_UP_BEFORE_FINISH = 85;
 const OVER_THE_LINE = -1;
 
 /**
@@ -38,8 +40,9 @@ const OVER_THE_LINE = -1;
  * Either way it happens exactly once.
  */
 export function createIncident(kind: IncidentKind, track: Track): Incident {
-  const summit = (occurrences(track.course, 'kom')[0] as { at: number }).at;
-  const row = occurrences(track.course, 'bales')[0];
+  const summit = firstOccurrence(track.course, 'kom').at;
+  const giveUpAt = finishLine(track.course).at - GIVE_UP_BEFORE_FINISH;
+  const row = firstOccurrence(track.course, 'bales');
   let phase: 'waiting' | 'crossing' | 'done' = 'waiting';
   let how: IncidentHow = 'none';
 
@@ -69,15 +72,15 @@ export function createIncident(kind: IncidentKind, track: Track): Incident {
       return null;
     }
     if (phase === 'waiting') {
-      if (!row || me.s < row.from + 20 || me.s > row.to) return null;
+      if (me.s < row.from + 20 || me.s > row.to) return null;
       phase = 'crossing';
     }
-    return row ? row.side : null;
+    return row.side;
   };
 
   const patch = (race: Race): Race => {
     const me = race.riders[0] as Rider;
-    if (kind !== 'bust' || phase === 'done' || me.s < GIVE_UP_AT || me.penalty.busts > 0) {
+    if (kind !== 'bust' || phase === 'done' || me.s < giveUpAt || me.penalty.busts > 0) {
       return race;
     }
     const penalty = bust(me.penalty);

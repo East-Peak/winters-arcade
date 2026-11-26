@@ -2,7 +2,9 @@ import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Control, Race, Rider } from '../game/types';
 import { TUNING } from '../sim';
-import { finishLine, nextAhead, occurrences, sampleAt, type Track } from '../track';
+import { finishLine, nextAhead, nextShowingAhead, occurrences } from '../track/course';
+import { sampleAt } from '../track/query';
+import { type Track } from '../track/types';
 import { createRng } from './rng';
 
 /**
@@ -294,25 +296,34 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     }
     if (followGap !== null && followGap < DRAFT_EASE_GAP) push = false;
     if (skill.cups && !flags.noCups && eye.effort.matches < TUNING.effort.maxMatches) {
-      const cup = seen.pickups
-        .filter(
-          (p) =>
-            !p.taken &&
-            p.s > eye.s &&
-            p.s - eye.s < skill.cups!.ahead &&
-            Math.abs(p.d - me.d) < skill.cups!.across,
-        )
-        .sort((a, b) => a.s - b.s)[0];
-      if (cup) target = cup.d;
+      // The nearest cup up the road that is on offer and nearly in line.
+      let cupAt = Infinity;
+      let cupD: number | null = null;
+      for (const p of seen.pickups) {
+        const at = nextShowingAhead(course, p.s, eye.s);
+        if (
+          !p.taken &&
+          at - eye.s < skill.cups.ahead &&
+          Math.abs(p.d - me.d) < skill.cups.across &&
+          at < cupAt
+        ) {
+          cupAt = at;
+          cupD = p.d;
+        }
+      }
+      if (cupD !== null) target = cupD;
     }
-    const feed = occurrences(course, 'feed').find(
-      (f) =>
-        !me.bottlesTaken.includes(f.occurrence) &&
-        me.s > f.handUp - 70 &&
-        me.s < f.handUp + TUNING.feed.halfLength,
-    );
-    if (wantsBottle && feed) {
-      target = Math.max(target, 2.5);
+    if (wantsBottle) {
+      for (const f of occurrences(course, 'feed')) {
+        if (
+          !me.bottlesTaken.includes(f.occurrence) &&
+          me.s > f.handUp - 70 &&
+          me.s < f.handUp + TUNING.feed.halfLength
+        ) {
+          target = Math.max(target, 2.5);
+          break;
+        }
+      }
     }
     if (flags.noDraft) {
       // Never in a wake: ride clear of every rider just ahead (a pass lane is already further out).
@@ -322,7 +333,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     }
     if (flags.noCups) {
       for (const p of seen.pickups) {
-        if (!p.taken && p.s > eye.s && p.s - eye.s < 30) {
+        if (!p.taken && nextShowingAhead(course, p.s, eye.s) - eye.s < 30) {
           target = stepAside(target, p.d, CUP_CLEAR, 0.5);
         }
       }

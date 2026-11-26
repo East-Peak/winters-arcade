@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loopTrack } from './loopCourse';
+import { loopTrack } from '../test/loopCourse';
 import { sampleAt, sectorAt } from './query';
 import { loadSliceTrack } from './slice';
 

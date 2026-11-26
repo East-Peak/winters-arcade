@@ -1,4 +1,6 @@
-import { finishLine, nextAhead, sampleAt, sectorAt, type Track } from '../track';
+import { finishLine, nextAhead } from '../track/course';
+import { sampleAt, sectorAt } from '../track/query';
+import { type Track } from '../track/types';
 import type { Race, Rider } from './types';
 
 /** How hard a rider is going, as the rider list and the 3D rider show it. */

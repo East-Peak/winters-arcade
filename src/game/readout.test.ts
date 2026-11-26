@@ -1,4 +1,4 @@
-import { SLICE_MARKS } from '../track/sliceMarks';
+import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
@@ -10,7 +10,7 @@ const track = loadSliceTrack();
 const IDLE = { steer: 0, action: false };
 
 function staged(patches: readonly Partial<Rider>[]): Race {
-  const race = createRace();
+  const race = createRace(track);
   return {
     ...race,
     riders: race.riders.map((r, i) => ({
@@ -22,7 +22,7 @@ function staged(patches: readonly Partial<Rider>[]): Race {
 
 describe('telegraphed attacks', () => {
   it('winds up for about a second before an AI attack lands, every time', () => {
-    let race = createRace();
+    let race = createRace(track);
     const windUpStarted = new Map<number, number>();
     const leads: number[] = [];
     while (race.phase === 'racing' && race.time < 120) {
@@ -48,7 +48,7 @@ describe('telegraphed attacks', () => {
   });
 
   it('announces the wind-up as an event, so the game can call it', () => {
-    let race = createRace();
+    let race = createRace(track);
     let seen = 0;
     while (race.phase === 'racing' && race.time < 120) {
       race = stepRace(race, { steer: (3.05 - race.riders[0]!.d) * 1.5, action: false }, track);
@@ -58,7 +58,7 @@ describe('telegraphed attacks', () => {
   });
 
   it('never delays the player: their attack is instant', () => {
-    let race = createRace();
+    let race = createRace(track);
     // Well past the feed zone, where the button means attack.
     for (let i = 0; i < 900; i++)
       race = stepRace(race, { steer: (1.8 - race.riders[0]!.d) * 1.5, action: false }, track);
@@ -70,7 +70,7 @@ describe('telegraphed attacks', () => {
 });
 
 describe('effortState', () => {
-  const base = createRace().riders[1]!;
+  const base = createRace(track).riders[1]!;
   it('reads cruising in the wheels, working in the wind on a climb, on the rivet when attacking or empty', () => {
     expect(effortState({ ...base, draft: 0.25 }, 0.02)).toBe('cruising');
     expect(effortState({ ...base, draft: 0 }, 0.08)).toBe('working');
@@ -136,7 +136,7 @@ describe('raceReadout', () => {
   });
 
   it('carries the moto, so the strip can show where the ref is', () => {
-    const race = stepRace(createRace(), IDLE, track);
+    const race = stepRace(createRace(track), IDLE, track);
     const out = raceReadout(race, track);
     expect(out.moto.s).toBe(race.moto.s);
     expect(out.moto.watching).toBe(race.moto.watching);

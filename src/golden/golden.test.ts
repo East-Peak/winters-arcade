@@ -4,7 +4,7 @@ import { createRace } from '../game/race';
 import { ROSTER } from '../game/roster';
 import type { RaceEvent } from '../game/types';
 import { PERSONAS } from '../lab/personas';
-import { pieces, SLICE_COURSE } from '../track';
+import { loadSliceTrack, pieces, SLICE_COURSE } from '../track';
 import { applyOverrides, realRoots } from '../lab/overrides';
 import { variedRoster } from '../lab/variation';
 import { divergences, unexpectedEnds } from './compare';
@@ -228,8 +228,12 @@ describe('the fixtures', () => {
 
 describe('the order rules', () => {
   it('seat the riders in roster order, the player first', () => {
-    expect(createRace(ROSTER).riders.map((r) => r.profile.id)).toEqual(ROSTER.map((r) => r.id));
-    expect(createRace(ROSTER).riders.map((r) => r.isPlayer)).toEqual(ROSTER.map((_, i) => i === 0));
+    expect(createRace(loadSliceTrack(), ROSTER).riders.map((r) => r.profile.id)).toEqual(
+      ROSTER.map((r) => r.id),
+    );
+    expect(createRace(loadSliceTrack(), ROSTER).riders.map((r) => r.isPlayer)).toEqual(
+      ROSTER.map((_, i) => i === 0),
+    );
     for (const fixture of FIXTURES) {
       const roster = fixture.roster === 'default' ? ROSTER : variedRoster(fixture.roster.varied);
       expect(stored(fixture.id).ids, fixture.id).toEqual(roster.map((r) => r.id));
@@ -237,7 +241,7 @@ describe('the order rules', () => {
   });
 
   it("keep the pick-ups in the course's cup order", () => {
-    expect(createRace(ROSTER).pickups.map((p) => [p.s, p.d])).toEqual(
+    expect(createRace(loadSliceTrack(), ROSTER).pickups.map((p) => [p.s, p.d])).toEqual(
       pieces(SLICE_COURSE, 'cup').map((p) => [p.at, p.d]),
     );
     for (const fixture of FIXTURES) {

@@ -91,6 +91,12 @@ export type RaceEvent =
 
 /** A boost waiting on the road: ride over it to pick it up. */
 export interface Pickup {
+  /** Which cup of the course this is; an event names it with the lap, `${id}#${lap}`. */
+  readonly id: string;
+  /**
+   * Where the cup stands along ONE LAP (a lap position). A rider's `s` is race distance, so on
+   * the second lap compare through `nextShowingAhead` / `nearestLap`, never with `-` or `<`.
+   */
   readonly s: number;
   readonly d: number;
   /** Gone for now: someone rode through it. It comes back at `readyAt`. */

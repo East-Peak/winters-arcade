@@ -1,4 +1,5 @@
-import { SLICE_MARKS } from '../../track/sliceMarks';
+import { loopTrack } from '../../test/loopCourse';
+import { SLICE_MARKS } from '../../test/sliceMarks';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import profile from '../../data/course-profile.json';
@@ -602,5 +603,38 @@ describe('dispose', () => {
     r.update(frame());
     expect(() => r.dispose()).not.toThrow();
     expect(r.root.isConnected).toBe(true);
+  });
+});
+
+describe('on a course of two laps', () => {
+  const two = loopTrack(2);
+  beforeEach(() => {
+    document.body.replaceChildren();
+    r = createReadouts({
+      track: two,
+      loop: profile.points,
+      sliceRealMetres: [0, 4000],
+      kits: KITS,
+    });
+    document.body.append(r.root);
+  });
+
+  it('puts the player dot at the same place on the loop on each lap', () => {
+    const dot = (s: number): [string, string] => {
+      r.update(frame({ readout: readout(undefined, { s }) }));
+      return [q('.wr-map-you').getAttribute('cx') ?? '', q('.wr-map-you').getAttribute('cy') ?? ''];
+    };
+    expect(dot(700)).toEqual(dot(300));
+    expect(dot(300)).not.toEqual(dot(100));
+  });
+
+  it('fills the progress line over the whole race, and ticks every zone, KOM and the finish', () => {
+    r.update(frame({ readout: readout(undefined, { s: 400 }) }));
+    expect(q('.wr-progress-fill').style.width).toBe('50%');
+    const ticks = qa('.wr-progress-tick').map((t) => parseFloat(t.style.left));
+    // four feed zones, four KOMs, one finish
+    expect(ticks).toHaveLength(9);
+    expect(ticks[0]).toBeCloseTo((40 / 800) * 100, 3);
+    expect(ticks[ticks.length - 1]).toBeCloseTo((790 / 800) * 100, 3);
   });
 });

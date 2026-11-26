@@ -5,7 +5,7 @@ import { ROSTER } from '../game/roster';
 import type { Control, Race, Rider } from '../game/types';
 import { variedRoster } from '../lab/variation';
 import { sliceTrack } from '../lab/play';
-import type { Track } from '../track';
+import { Track } from '../track/types';
 import type { Fixture } from './fixtures';
 import { makePlayer } from './players';
 
@@ -36,13 +36,13 @@ export interface Run {
   readonly timedOut: boolean;
 }
 
-function startingRace(fixture: Fixture): Race {
+function startingRace(fixture: Fixture, track: Track): Race {
   const base = fixture.roster === 'default' ? ROSTER : variedRoster(fixture.roster.varied);
   const roster = base.map((profile, i) => {
     const edit = fixture.attackPoints?.find((a) => a.rider === i);
     return edit ? { ...profile, attacksAt: edit.at } : profile;
   });
-  const race = createRace(roster);
+  const race = createRace(track, roster);
   const { placements, pickups } = fixture;
   if (!placements && !pickups) return race;
   const riders = race.riders.map((r, i) => {
@@ -70,7 +70,7 @@ function startingRace(fixture: Fixture): Race {
 export function runFixture(fixture: Fixture, hooks: Hooks = {}): Run {
   const track = sliceTrack();
   const player = makePlayer(fixture, track);
-  const start = startingRace(fixture);
+  const start = startingRace(fixture, track);
   let race = start;
   let step = 0;
   while (race.phase === 'racing' && step < MAX_SECONDS / GAME.dt) {

@@ -15,7 +15,7 @@ function stuckEpisodes(seeds: number, longerThan: number): { perRace: number; lo
   let longest = 0;
   for (let i = 0; i < seeds; i++) {
     const seed = raceSeed(1, i);
-    let race = createRace(variedRoster(seed));
+    let race = createRace(track, variedRoster(seed));
     const bot = makeBot('competent', deriveSeed(seed, 'bot', 'competent'));
     const history = [race];
     const stuck = new Map<number, number>();

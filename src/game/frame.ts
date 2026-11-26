@@ -1,6 +1,7 @@
 import type { FrameView } from '../render/view';
 import { TUNING } from '../sim';
-import { sampleAt, type Track } from '../track';
+import { sampleAt } from '../track/query';
+import { type Track } from '../track/types';
 import { GAME } from './config';
 import { effortState } from './readout';
 import type { Race } from './types';

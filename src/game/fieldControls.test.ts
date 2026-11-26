@@ -7,7 +7,7 @@ import type { Control } from './types';
 const track = loadSliceTrack();
 
 describe('fieldControls', () => {
-  const race = createRace();
+  const race = createRace(track);
   const mine: Control = { steer: 0.25, action: true, push: true };
 
   it('gives the player their own control and every other rider their own policy', () => {

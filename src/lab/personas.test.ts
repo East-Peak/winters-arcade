@@ -13,7 +13,7 @@ const mean = (xs: number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length
 
 describe('the bots', () => {
   it('act only through Control: steer in range, action and push booleans, never ease', () => {
-    const race = createRace();
+    const race = createRace(track);
     for (const persona of PERSONAS) {
       const bot = makeBot(persona, 1);
       const c = bot.act({ now: race, seen: race, track });
@@ -39,7 +39,7 @@ describe('the bots', () => {
   });
 
   it('sit-in never touches anything; the masher always pushes and presses', () => {
-    const race = createRace();
+    const race = createRace(track);
     const sit = makeBot('sit-in', 1);
     const masher = makeBot('masher', 1);
     for (let i = 0; i < 50; i++) {

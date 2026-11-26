@@ -1,15 +1,21 @@
 export { buildTrack } from './build';
+export { assertClosedLoop, SEAM_TOLERANCE } from './loop';
 export { DEFAULT_TRACK_CONFIG } from './config';
 export { lapPosition, sampleAt, sectorAt, toWorld } from './query';
 export {
   anchor,
   finishLine,
+  firstOccurrence,
   freezeCourse,
   lapLength,
+  nearestLap,
   nextAhead,
+  nextShowingAhead,
+  occurrenceIndex,
   occurrences,
   pieces,
   raceDistance,
+  realSpan,
   validateCourse,
 } from './course';
 export type {
@@ -21,6 +27,7 @@ export type {
   Kite,
   Kom,
   Occurrence,
+  OccurrenceIndex,
   PieceKind,
   PieceOf,
   SetPiece,

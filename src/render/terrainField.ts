@@ -1,4 +1,4 @@
-import type { Track } from '../track';
+import { Track } from '../track/types';
 import { hillNoise, smoothstep } from './noise';
 
 export interface RoadProbe {

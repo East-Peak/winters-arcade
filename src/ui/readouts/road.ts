@@ -1,7 +1,8 @@
 /** Road ahead: the next 400 m as a banded area chart, plus the course progress line. */
 import type { Readout } from '../../game/readout';
 import { roadAhead, type RoadAhead } from '../../game/situation';
-import { anchor, occurrences, raceDistance, type Track } from '../../track';
+import { anchor, occurrences, raceDistance } from '../../track/course';
+import { type Track } from '../../track/types';
 import { el } from '../dom';
 import { flagSetter, hiddenSetter, keyedText, pinSetter } from './cache';
 import { distanceKey, formatDistance, formatGradient, gradeKey, gradientTone } from './format';

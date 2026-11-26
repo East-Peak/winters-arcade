@@ -1,4 +1,4 @@
-import { SLICE_MARKS } from '../track/sliceMarks';
+import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { isHeld, newPenalty, TUNING } from '../sim';
 import { loadSliceTrack, sampleAt } from '../track';
@@ -21,7 +21,7 @@ const holdLane =
   };
 
 /** Rides the whole race start with the player holding one lane; collects every event. */
-function ride(lane: number, until: number, from: Race = createRace()) {
+function ride(lane: number, until: number, from: Race = createRace(track)) {
   let race = from;
   const events: RaceEvent[] = [];
   while (race.phase === 'racing' && race.riders[0]!.s < until) {
@@ -39,7 +39,7 @@ const count = (events: readonly RaceEvent[], type: RaceEvent['type'], rider?: nu
 
 describe('the hand-up', () => {
   it('comes without a button: ride through on the soigneurs’ side and you have a bottle', () => {
-    const start = createRace();
+    const start = createRace(track);
     const { race, events } = ride(2.8, past, start);
     const me = race.riders[0]!;
     expect(me.bottlesTaken).toEqual(['feed#0']);
@@ -48,7 +48,7 @@ describe('the hand-up', () => {
   });
 
   it('tops up the Legs and gives a boost on top', () => {
-    let race = createRace();
+    let race = createRace(track);
     race = {
       ...race,
       riders: race.riders.map((r, i) =>
@@ -65,7 +65,7 @@ describe('the hand-up', () => {
   });
 
   it('respects the carry limit: a full hand of boosts takes no more', () => {
-    let race = createRace();
+    let race = createRace(track);
     const full = TUNING.effort.maxMatches;
     race = {
       ...race,
@@ -79,7 +79,7 @@ describe('the hand-up', () => {
   });
 
   it('is handed to a rider the ref is holding, too', () => {
-    let race = createRace();
+    let race = createRace(track);
     const held = { ...newPenalty(), holdTimeLeft: 1, busts: 1 };
     race = {
       ...race,
@@ -94,7 +94,7 @@ describe('the hand-up', () => {
 
   it('says whether the bottle brought a boost: not at the carry limit', () => {
     const grabAt = (matches: number) => {
-      let race = createRace();
+      let race = createRace(track);
       race = {
         ...race,
         riders: race.riders.map((r, i) =>
@@ -120,7 +120,7 @@ describe('the hand-up', () => {
   });
 
   it('never makes the button a grab: Space in the window is a boost', () => {
-    let race = createRace();
+    let race = createRace(track);
     race = {
       ...race,
       riders: race.riders.map((r, i) =>
@@ -142,7 +142,7 @@ describe('the hand-up', () => {
 
   it('takes a bottle on the dot of the window edges only when far enough right', () => {
     const near = (d: number) => {
-      let race = createRace();
+      let race = createRace(track);
       race = {
         ...race,
         riders: race.riders.map((r, i) =>
@@ -163,7 +163,7 @@ describe('announcing the feed zone', () => {
   });
 
   it('says it before the window opens, a couple of seconds into the race', () => {
-    let race = createRace();
+    let race = createRace(track);
     let at = -1;
     while (at < 0 && race.time < 10) {
       race = stepRace(race, holdLane(2.8)(race), track);
@@ -201,7 +201,7 @@ describe('announcing the feed zone', () => {
 describe('the “sitting in” pop-up', () => {
   it('waits until the feed window is behind the player, and is not lost if the draft held', () => {
     const end = HAND_UP + halfLength;
-    let race = createRace();
+    let race = createRace(track);
     let sat = 0;
     let wasSettled = false;
     while (race.phase === 'racing' && race.riders[0]!.s < end + 150) {

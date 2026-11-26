@@ -8,7 +8,7 @@
  */
 import type { Readout } from '../../game/readout';
 import type { Situation } from '../../game/situation';
-import type { Track } from '../../track';
+import { Track } from '../../track/types';
 import { el } from '../dom';
 import { createCard } from './card';
 import type { LoopPoint } from './course';

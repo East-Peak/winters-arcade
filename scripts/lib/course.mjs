@@ -2,6 +2,11 @@
 // (window.__winters.course), and nothing read out of the source. A check that finds the
 // course missing or any number in it not finite throws, so it fails instead of passing
 // against NaN.
+//
+// What this cannot catch: the page builds that course from the same occurrences() the HUD and
+// the rules read (src/game/probe.ts), so a wrong mark in the course data, or in how occurrences
+// are laid out over laps, is wrong in the page and in the check alike. The checks prove the page
+// agrees with itself and that no number is missing; src/track and src/game tests prove the course.
 
 /** How close to a KOM the HUD's KOM/FINISH flip is too close to call, metres. */
 const FLIP_MARGIN = 30;
@@ -42,6 +47,14 @@ export function courseFromProbe(probe) {
 /** Race distance of the first KOM. */
 export function firstKomAt(course) {
   return course.koms[0].at;
+}
+
+/** How far past the end of the first feed zone the climb sample is taken, metres. */
+const CLIMB_SAMPLE_AFTER_FEED = 200;
+
+/** Race distance at which to sample the HUD on the climb: a stretch past the first feed zone. */
+export function climbSampleFrom(course) {
+  return course.feeds[0].end + CLIMB_SAMPLE_AFTER_FEED;
 }
 
 /**

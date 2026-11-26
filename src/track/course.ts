@@ -103,28 +103,75 @@ function shifted<K extends PieceKind>(piece: PieceOf<K>, by: number): PieceOf<K>
   }
 }
 
-const cache = new WeakMap<CourseDefinition, Map<PieceKind, readonly Occurrence[]>>();
+/** Every showing of every kind, lap by lap, in race distance. */
+export type OccurrenceIndex = { readonly [K in PieceKind]: readonly Occurrence<K>[] };
+
+const cache = new WeakMap<CourseDefinition, OccurrenceIndex>();
+let lastCourse: CourseDefinition | null = null;
+let lastIndex: OccurrenceIndex | null = null;
+
+function build(course: CourseDefinition): OccurrenceIndex {
+  const length = lapLength(course);
+  const list = <K extends PieceKind>(kind: K): readonly Occurrence<K>[] => {
+    const first = FINAL_LAP_ONLY.has(kind) ? course.laps - 1 : 0;
+    const out: Occurrence<K>[] = [];
+    for (let lap = first; lap < course.laps; lap++) {
+      for (const piece of pieces(course, kind)) {
+        out.push({ ...shifted(piece, lap * length), occurrence: `${piece.id}#${lap}`, lap });
+      }
+    }
+    return out;
+  };
+  const index: OccurrenceIndex = {
+    feed: list('feed'),
+    kom: list('kom'),
+    kite: list('kite'),
+    bales: list('bales'),
+    cup: list('cup'),
+    finish: list('finish'),
+  };
+  cache.set(course, index);
+  return index;
+}
+
+/** All of a course's showings at once: take it once per step, not once per question. */
+export function occurrenceIndex(course: CourseDefinition): OccurrenceIndex {
+  // Nearly every question in a race is about the same course: remember the last one asked.
+  if (course === lastCourse && lastIndex) return lastIndex;
+  lastIndex = cache.get(course) ?? build(course);
+  lastCourse = course;
+  return lastIndex;
+}
 
 /** Every showing of a kind over the whole race, lap by lap, in race distance. */
 export function occurrences<K extends PieceKind>(
   course: CourseDefinition,
   kind: K,
 ): readonly Occurrence<K>[] {
-  let byKind = cache.get(course);
-  if (!byKind) cache.set(course, (byKind = new Map()));
-  let found = byKind.get(kind);
-  if (!found) {
-    const length = lapLength(course);
-    const first = FINAL_LAP_ONLY.has(kind) ? course.laps - 1 : 0;
-    const out: Occurrence[] = [];
-    for (let lap = first; lap < course.laps; lap++) {
-      for (const piece of pieces(course, kind)) {
-        out.push({ ...shifted(piece, lap * length), occurrence: `${piece.id}#${lap}`, lap });
-      }
-    }
-    byKind.set(kind, (found = out));
-  }
-  return found as readonly Occurrence<K>[];
+  return occurrenceIndex(course)[kind];
+}
+
+/**
+ * The lap whose showing of a lap-position `mark` is nearest race distance `s` (a thing that
+ * stands on the road once a lap: a cup). Before the first lap and past the last it is the
+ * first and last.
+ */
+export function nearestLap(course: CourseDefinition, mark: number, s: number): number {
+  if (course.laps === 1) return 0;
+  const lap = Math.round((s - mark) / lapLength(course));
+  return lap < 0 ? 0 : lap > course.laps - 1 ? course.laps - 1 : lap;
+}
+
+/**
+ * Race distance of the first showing of a lap-position `mark` that is still ahead of `s`, or
+ * Infinity when none is: the frame to compare a cup's `s` in, with a rider's.
+ */
+export function nextShowingAhead(course: CourseDefinition, mark: number, s: number): number {
+  if (mark > s) return mark;
+  if (course.laps === 1) return Infinity;
+  const length = lapLength(course);
+  const lap = Math.floor((s - mark) / length) + 1;
+  return lap < course.laps ? mark + lap * length : Infinity;
 }
 
 /** Where a showing is met on the road: a feed zone at its hand-up, bales where they begin. */
@@ -139,6 +186,24 @@ export function nextAhead<K extends PieceKind>(
   s: number,
 ): Occurrence<K> | undefined {
   return occurrences(course, kind).find((o) => anchor(o) > s);
+}
+
+/** The first showing of a kind; a course without one is an error here, not a zero. */
+export function firstOccurrence<K extends PieceKind>(
+  course: CourseDefinition,
+  kind: K,
+): Occurrence<K> {
+  const first = occurrences(course, kind)[0];
+  if (!first) throw new RangeError(`course has no ${kind}`);
+  return first;
+}
+
+/** The stretch of the real loop a lap covers, real metres: the first sector's start to the last's end. */
+export function realSpan(course: CourseDefinition): readonly [number, number] {
+  const first = course.sectors[0];
+  const last = course.sectors[course.sectors.length - 1];
+  if (!first || !last) throw new RangeError('course has no sectors');
+  return [first.realStartM, last.realEndM];
 }
 
 /** The line a race is won at: the finish of the final lap. */
@@ -172,5 +237,11 @@ export function validateCourse(course: CourseDefinition): void {
   }
   if (pieces(course, 'finish').length !== 1) {
     throw new RangeError('course: exactly one finish is required');
+  }
+  const finish = pieces(course, 'finish')[0] as Finish;
+  for (const kite of pieces(course, 'kite')) {
+    if (!(kite.at < finish.at)) {
+      throw new RangeError(`course: kite "${kite.id}" must stand before the finish`);
+    }
   }
 }

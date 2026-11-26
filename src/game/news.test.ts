@@ -1,6 +1,6 @@
-import { SLICE_MARKS } from '../track/sliceMarks';
+import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { SLICE_COURSE } from '../track';
+import { loadSliceTrack, SLICE_COURSE } from '../track';
 import { createRace } from './race';
 import type { Race, RaceEvent, Rider } from './types';
 import {
@@ -12,10 +12,11 @@ import {
   SWEEP,
 } from './news';
 
+const track = loadSliceTrack();
 const SUMMIT = SLICE_MARKS.summit;
 
 function withRiders(player: Partial<Rider>, other: Partial<Rider>): Race {
-  const race = createRace();
+  const race = createRace(track);
   return {
     ...race,
     riders: race.riders.map((r, i) =>
@@ -45,7 +46,7 @@ describe('news about another rider', () => {
   });
 
   it('is false for a rider who does not exist', () => {
-    expect(isNewsFromRider(createRace(), 99)).toBe(false);
+    expect(isNewsFromRider(createRace(track), 99)).toBe(false);
   });
 
   it('keeps the window within what the camera shows: a long way ahead, only a little behind', () => {

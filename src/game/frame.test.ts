@@ -7,7 +7,7 @@ const track = loadSliceTrack();
 const idle = { steer: 0.5, action: false };
 
 describe('frameView', () => {
-  const a = stepRace(createRace(), idle, track);
+  const a = stepRace(createRace(track), idle, track);
   const b = stepRace(a, idle, track);
 
   it('draws the latest state at alpha 1 and the previous one at alpha 0', () => {
@@ -25,7 +25,7 @@ describe('frameView', () => {
   });
 
   it('does not blend across a restart or a jump', () => {
-    const fresh = createRace();
+    const fresh = createRace(track);
     expect(frameView(b, fresh, 0.5, 0, track).riders[0]!.s).toBe(fresh.riders[0]!.s);
     let far = b;
     for (let i = 0; i < 30; i++) far = stepRace(far, idle, track);
@@ -33,7 +33,7 @@ describe('frameView', () => {
   });
 
   it('lights only the wake the player is sitting in', () => {
-    let race = createRace();
+    let race = createRace(track);
     for (let i = 0; i < 120; i++) race = stepRace(race, { steer: 0, action: false }, track);
     const view = frameView(race, race, 1, 0, track);
     const leader = race.riders[0]!.leader;
@@ -44,7 +44,7 @@ describe('frameView', () => {
   });
 
   it('has the ref glare after a close call and watch a rider near the line', () => {
-    const race = createRace();
+    const race = createRace(track);
     const glaring = { ...race, moto: { ...race.moto, glareLeft: 1 } };
     expect(frameView(glaring, glaring, 1, 0, track).moto.glare).toBe(1);
     expect(frameView(race, race, 1, 0, track).moto.glare).toBe(0);

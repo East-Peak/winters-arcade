@@ -2,22 +2,23 @@ import { findSector } from './sectors';
 import type { SectorConfig, Track, TrackSample } from './types';
 
 /**
- * Where race distance `s` falls: which lap, and how far along it. The seam between two laps
- * wraps to the start of the next; the end of the last lap does not, and nothing wraps before
- * the start. Riders roll on past the line, so everything beyond the last lap's end sits at
- * that end (on the last lap).
+ * Position along the lap that race distance `s` is at. The seam between two laps wraps to the
+ * start of the next; the end of the last lap does not, and nothing wraps before the start.
+ * Riders roll on past the line, so everything beyond the last lap's end sits at that end.
  */
-function locate(track: Track, s: number): { lap: number; at: number } {
+export function lapPosition(track: Track, s: number): number {
+  if (!(s > 0)) return 0;
   const { laps } = track.course;
-  if (!(s > 0)) return { lap: 0, at: 0 };
-  if (s >= laps * track.length) return { lap: laps - 1, at: track.length };
-  const lap = Math.floor(s / track.length);
-  return { lap, at: Math.max(0, s - lap * track.length) };
+  if (laps === 1) return s < track.length ? s : track.length;
+  if (s >= laps * track.length) return track.length;
+  return Math.max(0, s - Math.floor(s / track.length) * track.length);
 }
 
-/** Position along the lap that race distance `s` is at (see `locate` for the ends). */
-export function lapPosition(track: Track, s: number): number {
-  return locate(track, s).at;
+/** Which lap race distance `s` is on (the last lap holds everything past its end). */
+function lapOf(track: Track, s: number): number {
+  const { laps } = track.course;
+  if (laps === 1 || !(s > 0)) return 0;
+  return Math.min(laps - 1, Math.floor(s / track.length));
 }
 
 /**
@@ -27,26 +28,29 @@ export function lapPosition(track: Track, s: number): number {
  */
 export function sampleAt(track: Track, s: number): TrackSample {
   if (Number.isNaN(s)) throw new RangeError('sampleAt: s must be a number, got NaN');
-  const { lap, at: c } = locate(track, s);
-  const last = track.samples.length - 1;
-  const first = track.samples[0] as TrackSample;
-  const turned = lap * ((track.samples[last] as TrackSample).heading - first.heading);
+  const c = lapPosition(track, s);
+  const lap = lapOf(track, s);
+  const samples = track.samples;
+  const last = samples.length - 1;
+  const turned =
+    lap === 0
+      ? 0
+      : lap * ((samples[last] as TrackSample).heading - (samples[0] as TrackSample).heading);
   const f = c / track.step;
   const i = Math.min(Math.floor(f), last);
-  const a = track.samples[i] as TrackSample;
+  const a = samples[i] as TrackSample;
   if (i === last || f === i) return lap === 0 ? a : { ...a, heading: a.heading + turned };
-  const b = track.samples[i + 1] as TrackSample;
+  const b = samples[i + 1] as TrackSample;
   const t = f - i;
-  const lerp = (p: number, q: number) => p + (q - p) * t;
   return {
     s: c,
-    x: lerp(a.x, b.x),
-    y: lerp(a.y, b.y),
-    z: lerp(a.z, b.z),
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+    z: a.z + (b.z - a.z) * t,
     // Headings are stored unwrapped, so plain interpolation has no seam.
-    heading: lerp(a.heading, b.heading) + turned,
-    curvature: lerp(a.curvature, b.curvature),
-    grade: lerp(a.grade, b.grade),
+    heading: a.heading + (b.heading - a.heading) * t + turned,
+    curvature: a.curvature + (b.curvature - a.curvature) * t,
+    grade: a.grade + (b.grade - a.grade) * t,
   };
 }
 

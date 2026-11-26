@@ -1,5 +1,5 @@
 import type { Control, Race, Rider } from '../game/types';
-import type { Track } from '../track';
+import { Track } from '../track/types';
 import type { BotView } from '../lab/bots';
 import { dropPlayer } from '../lab/drop';
 import { dropDistance } from '../lab/play';

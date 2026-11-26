@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { courseFromProbe, expectedDistanceLabel, firstKomAt } from '../scripts/lib/course.mjs';
+import {
+  climbSampleFrom,
+  courseFromProbe,
+  expectedDistanceLabel,
+  firstKomAt,
+} from '../scripts/lib/course.mjs';
 
 const published = {
   course: {
@@ -17,6 +22,7 @@ describe('the course a check reads off the page', () => {
   it('is what the probe publishes, once it is whole', () => {
     const course = courseFromProbe(published);
     expect(firstKomAt(course)).toBe(1100);
+    expect(climbSampleFrom(course)).toBe(500);
   });
 
   it('fails when the probe publishes no course at all', () => {

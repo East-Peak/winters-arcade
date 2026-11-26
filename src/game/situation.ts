@@ -1,4 +1,6 @@
-import { anchor, occurrences, raceDistance, sampleAt, type Track } from '../track';
+import { anchor, occurrences, raceDistance } from '../track/course';
+import { sampleAt } from '../track/query';
+import { type Track } from '../track/types';
 import { GAME } from './config';
 import { effortState, type EffortState } from './readout';
 import type { Race } from './types';

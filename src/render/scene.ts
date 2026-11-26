@@ -14,7 +14,9 @@ import {
   type Object3D,
 } from 'three';
 import { catchWindow } from '../sim';
-import { pieces, sampleAt, toWorld, type Track } from '../track';
+import { pieces } from '../track/course';
+import { sampleAt, toWorld } from '../track/query';
+import { type Track } from '../track/types';
 import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
 import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';

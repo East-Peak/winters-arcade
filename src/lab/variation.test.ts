@@ -1,4 +1,4 @@
-import { SLICE_MARKS } from '../track/sliceMarks';
+import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../game/roster';
 import { variedRoster } from './variation';

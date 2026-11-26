@@ -1,4 +1,5 @@
-import { sampleAt, toWorld, type Track } from '../track';
+import { sampleAt, toWorld } from '../track/query';
+import { type Track } from '../track/types';
 
 export interface CameraRig {
   /** How far behind the rider the camera sits, along the road. */

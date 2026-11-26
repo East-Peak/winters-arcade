@@ -9,7 +9,9 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from 'three';
-import { pieces, toWorld, type Track } from '../track';
+import { pieces } from '../track/course';
+import { toWorld } from '../track/query';
+import { type Track } from '../track/types';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { hash2, valueNoise } from './noise';
 import { PALETTE } from './palette';

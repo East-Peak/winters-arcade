@@ -9,7 +9,7 @@ const track = loadSliceTrack();
 
 /** A race with every rider placed by hand: `at[i]` = [s, d, v]. */
 function placed(at: readonly (readonly [number, number, number])[]): Race {
-  const race = createRace();
+  const race = createRace(track);
   return {
     ...race,
     riders: race.riders.map((r, i) => {

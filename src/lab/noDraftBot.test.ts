@@ -1,4 +1,4 @@
-import { SLICE_MARKS } from '../track/sliceMarks';
+import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { createRace } from '../game/race';
 import type { Race, Rider } from '../game/types';
@@ -10,7 +10,7 @@ const track = sliceTrack();
 
 /** The player at (s, d) and one rider (index 1) at (s + gap, d + across); here `s` is the rival's, `gap` is how far ahead of the player the rival is, everyone else far away. */
 function scene(s: number, gap: number, across: number, d: number): Race {
-  const race = createRace();
+  const race = createRace(track);
   const riders = race.riders.map((r, i): Rider => {
     if (i === 0) return { ...r, s, d, v: 20 };
     if (i === 1) return { ...r, s: s + gap, d: d + across, v: 19 };

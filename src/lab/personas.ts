@@ -1,6 +1,7 @@
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Rider } from '../game/types';
-import { sampleAt } from '../track';
+import { nextShowingAhead } from '../track/course';
+import { sampleAt } from '../track/query';
 import { humanBot, type AblationFlags, type BotInstance, type BotView, type Skill } from './bots';
 
 export const HUMAN_PERSONAS = ['first-timer', 'casual', 'competent', 'expert'] as const;
@@ -168,9 +169,11 @@ function cupHunter(): BotInstance {
     delaySteps: NO_DELAY,
     act: (view) => {
       const me = view.now.riders[0] as Rider;
+      const { course } = view.track;
       const cup = view.now.pickups
-        .filter((p) => !p.taken && p.s > me.s)
-        .sort((a, b) => a.s - b.s)[0];
+        .map((p) => ({ d: p.d, taken: p.taken, at: nextShowingAhead(course, p.s, me.s) }))
+        .filter((p) => !p.taken && p.at < Infinity)
+        .sort((a, b) => a.at - b.at)[0];
       return {
         steer: laneSteer(cup ? cup.d : 1.8, me, view, 1.4, 1),
         action: me.effort.matches > 0,

@@ -1,5 +1,6 @@
 import { ROSTER, type RiderProfile } from '../game/roster';
-import { finishLine, loadSliceTrack } from '../track';
+import { finishLine } from '../track/course';
+import { loadSliceTrack } from '../track/slice';
 import { createRng, deriveSeed } from './rng';
 
 /** Strength jitter, as a fraction of each AI rider's strength (uniform ±). */

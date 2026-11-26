@@ -1,7 +1,7 @@
 import { GAME } from '../game/config';
 import { raceSituation } from '../game/situation';
 import type { Race, Rider } from '../game/types';
-import type { Track } from '../track';
+import { Track } from '../track/types';
 import { quantile } from './metrics';
 
 /** "Back with the group" means finishing within this many seconds of its median. */

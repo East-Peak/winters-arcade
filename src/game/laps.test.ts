@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loopCourse, loopTrack } from '../track/loopCourse';
+import { TUNING } from '../sim';
+import { GAME } from './config';
+import { newMoto } from './moto';
+import { loopCourse, loopTrack } from '../test/loopCourse';
 import { sampleAt, type Track } from '../track';
 import { clamp, holdLaneSteer } from './dynamics';
 import { createRace, results, settleRace, settleSeconds, stepRace } from './race';
@@ -36,7 +39,7 @@ interface Ride {
 }
 
 function ride(policy: (race: Race) => Control, t: Track = track): Ride {
-  let race = createRace(ROSTER, t.course);
+  let race = createRace(t, ROSTER);
   const frames: Ride['frames'] = [];
   const events: Ride['events'] = [];
   for (let step = 1; race.phase === 'racing' && step < 400 * 60; step++) {
@@ -154,7 +157,7 @@ describe('a two-lap race on the loop', () => {
 
   it('counts down to the next KOM and to the finish across laps', () => {
     const at = (s: number) => {
-      const race = createRace(ROSTER, track.course);
+      const race = createRace(track, ROSTER);
       return raceReadout(
         { ...race, riders: race.riders.map((r, i) => (i === 0 ? { ...r, s } : r)) },
         track,
@@ -212,7 +215,7 @@ describe('a rider who stays off the feed side', () => {
 
 describe('the cups on the loop', () => {
   const staged = (s: number, d: number): Race => {
-    const race = createRace(ROSTER, track.course);
+    const race = createRace(track, ROSTER);
     return {
       ...race,
       riders: race.riders.map((r, i) =>
@@ -256,5 +259,201 @@ describe('how long the field is given to finish', () => {
   it('scales with the course: 240 s for 2000 m, so 96 s for the 800 m of two laps', () => {
     expect(settleSeconds(loopCourse(2))).toBe(96);
     expect(settleSeconds(loopCourse(1))).toBe(48);
+  });
+});
+
+describe('the AI on the second lap', () => {
+  const alone = (rider: Partial<Rider>): Race => {
+    const race = createRace(track, ROSTER);
+    return {
+      ...race,
+      riders: race.riders.map((r, i) =>
+        i === 1
+          ? { ...r, effort: { ...r.effort, matches: 0 }, v: 16, ...rider }
+          : { ...r, s: 20 + i * 4, d: 0.8 },
+      ),
+    };
+  };
+  const run = (race: Race, until: (r: Race) => boolean): Race => {
+    let now = race;
+    for (let i = 0; i < 600 && !until(now); i++) {
+      now = stepRace(now, { steer: 0, action: false }, track);
+    }
+    return now;
+  };
+
+  it('swings for a cup and takes it, on lap two as on lap one', () => {
+    for (const [s, name] of [
+      [650, 'cup-b#1'],
+      [250, 'cup-b#0'],
+    ] as const) {
+      const race = run(alone({ s, d: 1.5 }), (r) => r.events.some((e) => e.type === 'pickup'));
+      const pickup = race.events.find((e) => e.type === 'pickup');
+      expect(pickup, name).toMatchObject({ rider: 1, occurrence: name });
+    }
+  });
+
+  it('takes a bottle at every feed zone, as the whole bunch of bottle-takers does', () => {
+    const taken = ride(lane(2.5))
+      .race.riders.filter((r) => r.profile.takesBottle && !r.isPlayer)
+      .map((r) => r.bottlesTaken);
+    expect(taken.length).toBeGreaterThan(0);
+    for (const bottles of taken) {
+      expect(bottles).toEqual(['feed-a#0', 'feed-b#0', 'feed-a#1', 'feed-b#1']);
+    }
+  });
+});
+
+/** The race as it stands with the player (and everyone) put where the test says. */
+function placed(spots: readonly Partial<Rider>[], rest: Partial<Rider> = { s: 5, d: 0.8 }): Race {
+  const race = createRace(track, ROSTER);
+  const riders = race.riders.map((r, i) => ({
+    ...r,
+    ...(spots[i] ?? { ...rest, s: (rest.s ?? 5) + i * 4 }),
+  }));
+  return { ...race, riders, moto: newMoto((riders[0] as Rider).s) };
+}
+const still: Control = { steer: 0, action: false };
+const stepsOf = (race: Race, n: number, control: Control = still): Race => {
+  let now = race;
+  for (let i = 0; i < n; i++) now = stepRace(now, control, track);
+  return now;
+};
+const eventsOver = (race: Race, n: number, control: Control = still): RaceEvent[] => {
+  const out: RaceEvent[] = [];
+  let now = race;
+  for (let i = 0; i < n; i++) {
+    now = stepRace(now, control, track);
+    out.push(...now.events);
+  }
+  return out;
+};
+
+describe('a race made from a track names its own cups', () => {
+  it('lays the course’s cups, and an event names the cup it was about', () => {
+    const race = createRace(track, ROSTER);
+    expect(race.pickups.map((p) => [p.id, p.s, p.d])).toEqual([
+      ['cup-a', 90, 1.5],
+      ['cup-b', 280, 2.5],
+    ]);
+    // Cups laid out by hand keep their own names: no lookup that could come back undefined.
+    const laid = { ...race, pickups: race.pickups.map((p, i) => ({ ...p, id: `mine-${i}` })) };
+    const staged = placed([
+      { s: 676, d: 2.5, v: 16, effort: { ...race.riders[0]!.effort, matches: 0 } },
+    ]);
+    const events = eventsOver({ ...staged, pickups: laid.pickups }, 60);
+    expect(events.find((e) => e.type === 'pickup')).toMatchObject({ occurrence: 'mine-1#1' });
+  });
+});
+
+describe('hay bales on the second lap', () => {
+  it('are as solid on lap two as on lap one', () => {
+    const wall = GAME.bales.wall;
+    for (const [lap, s] of [
+      ['one', 160],
+      ['two', 560],
+    ] as const) {
+      const start = placed([{ s, d: wall - 0.2, v: 12 }]);
+      const events = eventsOver(start, 40, { steer: 1, action: false });
+      expect(
+        events.some((e) => e.type === 'crash' && e.rider === 0),
+        lap,
+      ).toBe(true);
+    }
+  });
+});
+
+describe('the bottle, zone by zone', () => {
+  const bottles = (race: Ride['race']) => race.riders[0]?.bottlesTaken;
+
+  it('is missed at one zone and taken at the others, and the miss names its zone', () => {
+    // On the soigneurs' side except through the second zone.
+    const near = lane(2.5);
+    const away = lane(1.0);
+    const ridden = ride((race) => {
+      const s = (race.riders[0] as Rider).s;
+      return s > 150 && s < 380 ? away(race) : near(race);
+    });
+    expect(of(ridden.events, 'missedBottle').map((e) => e.occurrence)).toEqual(['feed-b#0']);
+    expect(bottles(ridden.race)).toEqual(['feed-a#0', 'feed-a#1', 'feed-b#1']);
+  });
+});
+
+describe('the feed messages and the free lesson, zone by zone', () => {
+  const wake = (s: number, draftTime: number): Race =>
+    placed(
+      [
+        { s, d: 2.0, v: 17, draftTime },
+        { s: s + 5, d: 2.0, v: 17 },
+      ],
+      { s: s - 200, d: 0.8 },
+    );
+
+  it('hold back "sitting in" inside every zone, and say it once the zone is behind', () => {
+    const half = 0.5 / 60;
+    // 440 is the second lap's first zone: its window is at the hand-up, so inside it nothing is said.
+    const inside = eventsOver(wake(440, 2.5 - half), 2);
+    expect(inside.map((e) => e.type)).not.toContain('sittingIn');
+    // Held through the window, it is said as the rider leaves it.
+    const leaving = eventsOver(wake(440 + TUNING.feed.halfLength - 0.1, 2.7), 6);
+    expect(leaving.map((e) => e.type)).toContain('sittingIn');
+    // Well clear of any zone, it is said the moment the draft is long enough.
+    const clearRoad = eventsOver(wake(330, 2.5 - half), 2);
+    expect(clearRoad.map((e) => e.type)).toContain('sittingIn');
+  });
+
+  const lawless = (s: number): Race => {
+    const race = placed([{ s, d: -2.5, v: 16 }]);
+    return { ...race, moto: { ...race.moto, s: s + 20, offset: 20, watching: true } };
+  };
+
+  it('gives the free lesson at the first zone only: a later zone busts the line', () => {
+    const lesson = eventsOver(lawless(30), 150, { steer: -1, action: false });
+    expect(lesson.map((e) => e.type)).not.toContain('bust');
+    const later = eventsOver(lawless(430), 150, { steer: -1, action: false });
+    expect(later.map((e) => e.type)).toContain('bust');
+  });
+});
+
+describe('the road ahead and the climb softening, over the seam', () => {
+  it('carries the profile on through the lap seam as it runs on the lap before', () => {
+    const ahead = roadAhead(track, 380, 100, 20);
+    const base = sampleAt(track, 380).y;
+    ahead.points.forEach((p) => {
+      const lapOne = sampleAt(track, (380 + p.ahead) % 400).y;
+      expect(p.rise).toBeCloseTo(lapOne - base, 9);
+    });
+    expect(new Set(ahead.points.map((p) => p.rise)).size).toBeGreaterThan(10);
+  });
+
+  it('softens an AI rider’s attack while a KOM is still ahead, and not after the last', () => {
+    const attacker = (s: number): Race => {
+      const race = placed(
+        [
+          { s: 5, d: 3 },
+          { s, d: 2, v: 16 },
+        ],
+        { s: 5, d: 0.8 },
+      );
+      return {
+        ...race,
+        riders: race.riders.map((r, i) =>
+          i === 1 ? { ...r, effort: { ...r.effort, attackTimeLeft: 5, stack: 1, matches: 1 } } : r,
+        ),
+      };
+    };
+    const speed = (s: number, share: number): number => {
+      const game = GAME as unknown as { aiAttackShare: number };
+      const saved = game.aiAttackShare;
+      game.aiAttackShare = share;
+      try {
+        return stepsOf(attacker(s), 60).riders[1]!.v;
+      } finally {
+        game.aiAttackShare = saved;
+      }
+    };
+    // 130 is before the second KOM of the first lap; 740 is past the last of the race.
+    expect(speed(130, 0.5)).toBeLessThan(speed(130, 1) - 0.01);
+    expect(speed(740, 0.5)).toBeCloseTo(speed(740, 1), 9);
   });
 });

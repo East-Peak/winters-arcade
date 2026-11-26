@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
-import { toWorld, type Track } from '../track';
+import { toWorld } from '../track/query';
+import { type Track } from '../track/types';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { PALETTE } from './palette';
 

@@ -6,7 +6,7 @@
 // The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { courseFromProbe, firstKomAt } from './lib/course.mjs';
+import { climbSampleFrom, courseFromProbe, firstKomAt } from './lib/course.mjs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 import { reportReadouts, reportWords, sampleReadouts, sampleWords } from './lib/readouts.mjs';
 
@@ -1326,6 +1326,7 @@ async function runProfile(browser, url, profile) {
     let podiumDone = false;
     const sampled = { climb: false, descent: false };
     let komAt = null;
+    let climbFrom = null;
     let courseFailed = false;
     const fills = {};
     // Keep the rider in the lane: a nudge from whichever side is near the edge.
@@ -1381,7 +1382,9 @@ async function runProfile(browser, url, profile) {
       if (w?.mode === 'racing') {
         if (komAt === null && !courseFailed) {
           try {
-            komAt = firstKomAt(courseFromProbe(w));
+            const course = courseFromProbe(w);
+            komAt = firstKomAt(course);
+            climbFrom = climbSampleFrom(course);
           } catch (error) {
             courseFailed = true;
             ledger.fail(scope, 'course published for the checks', error.message);
@@ -1389,7 +1392,7 @@ async function runProfile(browser, url, profile) {
         }
         if (komAt === null) {
           // No KOM to sample around: the failure above is the result.
-        } else if (!sampled.climb && w.s >= 500 && w.s < komAt - 100) {
+        } else if (!sampled.climb && w.s >= climbFrom && w.s < komAt - 100) {
           sampled.climb = true;
           await sampleNow('climb');
         } else if (!sampled.descent && w.s >= komAt + 200) {

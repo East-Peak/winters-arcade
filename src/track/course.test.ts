@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertClosedLoop,
+  buildTrack,
+  DEFAULT_TRACK_CONFIG,
+  loadSliceTrack,
+  type Track,
+  type TrackSample,
   finishLine,
+  firstOccurrence,
   lapLength,
   nextAhead,
   occurrences,
@@ -10,7 +17,8 @@ import {
   validateCourse,
   type CourseDefinition,
 } from './index';
-import { loopCourse } from './loopCourse';
+import profile from '../data/course-profile.json';
+import { loopCourse, loopTrack } from '../test/loopCourse';
 
 describe('the slice course', () => {
   it('is one lap of 2000 m with the numbers the game has always had', () => {
@@ -100,5 +108,56 @@ describe('validateCourse', () => {
     const backwards = { kind: 'feed', id: 'x', start: 50, handUp: 20, end: 60 } as const;
     expect(() => validateCourse(bad({ pieces: [...base.pieces, backwards] }))).toThrow(/order/);
     expect(() => validateCourse(bad({ pieces: [] }))).toThrow(/finish/);
+  });
+});
+
+describe('validateCourse: the kite and the laps', () => {
+  const base = loopCourse(1);
+  it('wants the kite before the finish', () => {
+    const kite = base.pieces.find((p) => p.kind === 'kite')!;
+    const late = {
+      ...base,
+      pieces: base.pieces.map((p) => (p === kite ? { ...kite, at: 391 } : p)),
+    };
+    expect(() => validateCourse(late)).toThrow(/kite/);
+    expect(() => validateCourse(base)).not.toThrow();
+  });
+});
+
+describe('a course of several laps wants a closed loop', () => {
+  it('accepts a track whose end meets its start', () => {
+    expect(() => assertClosedLoop(loopTrack(2))).not.toThrow();
+  });
+  it('rejects one whose end is far from its start, or points another way', () => {
+    const t = loopTrack(2);
+    const last = t.samples.length - 1;
+    const moved = (edit: Partial<TrackSample>): Track => ({
+      ...t,
+      samples: t.samples.map((s, i) => (i === last ? { ...s, ...edit } : s)),
+    });
+    expect(() => assertClosedLoop(moved({ x: 5 }))).toThrow(/closed/);
+    expect(() => assertClosedLoop(moved({ y: 5 }))).toThrow(/closed/);
+    expect(() => assertClosedLoop(moved({ heading: t.samples[last]!.heading + 0.5 }))).toThrow(
+      /closed/,
+    );
+  });
+  it('is not asked of a one-lap course', () => {
+    const slice = loadSliceTrack();
+    expect(() => assertClosedLoop(slice)).not.toThrow();
+  });
+  it('is asked when a track is built', () => {
+    const twoLaps = {
+      ...DEFAULT_TRACK_CONFIG,
+      course: { ...DEFAULT_TRACK_CONFIG.course, laps: 2 },
+    };
+    expect(() => buildTrack(profile.points, twoLaps)).toThrow(/closed/);
+  });
+});
+
+describe('asking for the first showing of a kind', () => {
+  it('gives it, or says which kind the course lacks', () => {
+    expect(firstOccurrence(SLICE_COURSE, 'kom').at).toBe(1100);
+    const noKom = { ...SLICE_COURSE, pieces: SLICE_COURSE.pieces.filter((p) => p.kind !== 'kom') };
+    expect(() => firstOccurrence(noKom, 'kom')).toThrow(/no kom/);
   });
 });

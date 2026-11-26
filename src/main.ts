@@ -12,7 +12,8 @@ import type { Control, Race, RaceEvent } from './game/types';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
 import { canPush, isHeld, TUNING } from './sim';
-import { finishLine, loadSliceTrack, occurrences, raceDistance, sampleAt, sectorAt } from './track';
+import { firstOccurrence, loadSliceTrack, realSpan, sampleAt, sectorAt } from './track';
+import { probeCourse, probeState } from './game/probe';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
@@ -61,8 +62,8 @@ const params = new URLSearchParams(location.search);
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
 const track = loadSliceTrack();
 /** The sweep judge and the climb card follow the first KOM and the end of the first feed zone. */
-const firstKomAt = occurrences(track.course, 'kom')[0]?.at ?? 0;
-const firstFeedEnd = occurrences(track.course, 'feed')[0]?.end ?? 0;
+const firstKomAt = firstOccurrence(track.course, 'kom').at;
+const firstFeedEnd = firstOccurrence(track.course, 'feed').end;
 const stage = must<HTMLElement>('#stage');
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
@@ -70,14 +71,11 @@ stage.classList.toggle('touch', touchDevice);
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 const audio: AudioPort = DEV_AIDS && params.has('silent') ? SILENT : createAudioEngine();
 const hud = createHud();
-const { sectors } = track.course;
-const firstSector = sectors[0];
-const lastSector = sectors[sectors.length - 1];
 /** Reading the race: where everyone is on the climb, who is suffering, where the ref is. */
 const readouts = createReadouts({
   track,
   loop: courseProfile.points,
-  sliceRealMetres: [firstSector?.realStartM ?? 0, lastSector?.realEndM ?? 0],
+  sliceRealMetres: realSpan(track.course),
   kits: KITS.map((kit) => `#${kit.jersey.toString(16).padStart(6, '0')}`),
 });
 const touch = createTouchControls(must<HTMLElement>('#touch'));
@@ -106,7 +104,7 @@ touch.setVisible(false);
 
 type Mode = 'title' | 'racing' | 'over';
 let mode: Mode = 'title';
-let race = createRace();
+let race = createRace(track);
 /** The step before `race`: frames are drawn between the two. */
 let shown = race;
 let runs = 0;
@@ -133,7 +131,7 @@ const handlers: ScreenHandlers = {
 function startRace(): void {
   tracker.track(runs === 0 ? 'start' : 'replay');
   runs += 1;
-  race = createRace();
+  race = createRace(track);
   // The start gesture is consumed: a Space start must not also fire the first boost.
   input.flush();
   mode = 'racing';
@@ -345,7 +343,7 @@ function step(control: Control): void {
     if (race.phase !== 'racing') endRace();
   } else if (mode === 'title') {
     race = stepRace(race, autopilot(race), track);
-    if (race.phase !== 'racing') race = createRace();
+    if (race.phase !== 'racing') race = createRace(track);
   }
 }
 
@@ -407,64 +405,14 @@ function loadFonts(): Promise<void> {
  * assert that input really moves the rider and that a restart really starts a new race.
  */
 const probing = DEV_AIDS && params.has('probe');
-/** The course as the checks need it: set pieces at race distance, so no check carries a number of its own. */
-const probeCourse = {
-  laps: track.course.laps,
-  lapLength: track.length,
-  raceDistance: raceDistance(track.course),
-  feeds: occurrences(track.course, 'feed').map((f) => ({
-    id: f.occurrence,
-    start: f.start,
-    handUp: f.handUp,
-    end: f.end,
-  })),
-  koms: occurrences(track.course, 'kom').map((k) => ({ id: k.occurrence, at: k.at })),
-  kites: occurrences(track.course, 'kite').map((k) => ({ id: k.occurrence, at: k.at })),
-  finish: { id: finishLine(track.course).occurrence, at: finishLine(track.course).at },
-};
-/**
- * Has this rider been handed the bottle of the feed zone they are at (or last passed)? With a
- * zone to come and none behind, the first one's.
- */
-function bottleNow(r: Race['riders'][number]): boolean {
-  const feeds = occurrences(track.course, 'feed');
-  const at = feeds.filter((f) => f.start <= r.s).pop() ?? feeds[0];
-  return at !== undefined && r.bottlesTaken.includes(at.occurrence);
-}
+const probedCourse = probeCourse(track);
 function publishProbe(): void {
-  const player = race.riders[0];
-  (window as unknown as { __winters?: object }).__winters = {
+  (window as unknown as { __winters?: object }).__winters = probeState(
     mode,
-    time: race.time,
-    s: player?.s ?? 0,
-    d: player?.d ?? 0,
-    busts: player?.penalty.busts ?? 0,
-    // The whole field, for play-test drivers that ride like a person would.
-    phase: race.phase,
-    action: race.action,
-    course: probeCourse,
-    moto: { s: race.moto.s, d: race.moto.d, watching: race.moto.watching },
-    pickups: race.pickups.map((p) => ({ s: p.s, d: p.d, taken: p.taken })),
-    riders: race.riders.map((r) => ({
-      id: r.profile.id,
-      s: r.s,
-      d: r.d,
-      v: r.v,
-      legs: r.effort.legs,
-      boosts: r.effort.matches,
-      boosting: r.effort.attackTimeLeft > 0,
-      stack: r.effort.stack,
-      pushing: r.pushing,
-      easing: r.easing,
-      windUp: r.windUp,
-      draft: r.draft,
-      offRoad: r.offRoad,
-      held: r.holdCap !== null,
-      bottleTaken: bottleNow(r),
-      bottlesTaken: r.bottlesTaken,
-      finishTime: r.finishTime,
-    })),
-  };
+    race,
+    track,
+    probedCourse,
+  );
 }
 
 async function boot(): Promise<void> {

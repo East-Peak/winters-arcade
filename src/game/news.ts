@@ -1,4 +1,4 @@
-import { occurrences, type CourseDefinition } from '../track';
+import { occurrences, type CourseDefinition } from '../track/course';
 import type { Race, RaceEvent } from './types';
 
 /**

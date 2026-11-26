@@ -1,4 +1,4 @@
-import { SLICE_MARKS } from './sliceMarks';
+import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import profile from '../data/course-profile.json';
 import {

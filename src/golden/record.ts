@@ -1,6 +1,6 @@
 import { results, settleRace, type Result } from '../game/race';
 import type { Control, Race, RaceEvent, Rider } from '../game/types';
-import type { Track } from '../track';
+import { Track } from '../track/types';
 import { createDigest } from './digest';
 import type { Fixture } from './fixtures';
 import { runFixture, type StepInfo } from './run';

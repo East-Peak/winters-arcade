@@ -1,6 +1,7 @@
 /** Corner minimap: the real loop, the slice in gold, and the player on it. */
 import type { Readout } from '../../game/readout';
-import { lapPosition, type Track } from '../../track';
+import { lapPosition } from '../../track/query';
+import { type Track } from '../../track/types';
 import { el } from '../dom';
 import {
   fitOutline,

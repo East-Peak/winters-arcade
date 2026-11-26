@@ -1,5 +1,5 @@
-import { freezeCourse, type CourseDefinition, type SetPiece } from './course';
-import type { SectorConfig, Track, TrackSample } from './types';
+import { freezeCourse, type CourseDefinition, type SetPiece } from '../track/course';
+import type { SectorConfig, Track, TrackSample } from '../track/types';
 
 /**
  * A synthetic closed loop for tests of anything that crosses a lap seam: a circle with a

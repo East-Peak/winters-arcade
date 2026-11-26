@@ -1,4 +1,4 @@
-import { SLICE_MARKS } from '../track/sliceMarks';
+import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
@@ -10,7 +10,7 @@ const track = loadSliceTrack();
 
 /** Riders placed by hand at speed 20 m/s unless stated; index 0 is the player. */
 function at(positions: readonly (Partial<Rider> | number)[]): Race {
-  const race = createRace();
+  const race = createRace(track);
   return {
     ...race,
     riders: race.riders.map((r, i) => {
