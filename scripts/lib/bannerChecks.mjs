@@ -324,10 +324,10 @@ export async function checkBanners({ browser, url, profile, ledger }) {
     const gone = await clear(page, 2500);
     const left = Date.now() - resumedAt;
     ledger.check(
-      heldUp === 1 && gone && left < 1100,
+      heldUp === 1 && gone && left >= 500 && left < 1100,
       scope,
       'banner: a pause holds it, then it finishes its time',
-      `up after 2.5 s paused: ${heldUp === 1}; down ${left} ms after resume (about 800 ms left of 1100)`,
+      `up after 2.5 s paused: ${heldUp === 1}; down ${left} ms after resume (it had about 800 ms of its 1100 left; 500 to 1100 is held where it stopped)`,
     );
 
     ledger.check(
