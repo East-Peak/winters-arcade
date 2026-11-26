@@ -67,6 +67,8 @@ describe('what a golden is pinned to', () => {
   it('says the config moved, and that no number may have been overridden', () => {
     const text = pinProblems(manifest, { ...now, configFingerprint: 'xyz' }).join();
     expect(text).toContain('GAME, TUNING, AI or ROSTER');
+    expect(text).toContain('golden:repin');
+    expect(text).toContain('golden:update only in the one commit');
   });
 
   it('reads the Vitest that is running', () => {

@@ -79,11 +79,21 @@ If a refactor changes how `bottleTaken` or `komTaken` are stored, or adds fields
 riders, adapt `riderState`, `stepNumbers` and `eventRecord` in `record.ts` so they still
 produce the same numbers: the goldens stay v1 until the one commit that changes behaviour.
 
-## Regenerating
+## Regenerating, and re-pinning
 
-Never automatic. `npm run golden:update` records every fixture into `src/golden/<GOLDEN_VERSION>/`
-(it refuses a race that was not ridden). v1 is the game before the brake change. v2 is recorded
-once, by the commit that makes the brake change: bump `GOLDEN_VERSION` in `store.ts` and run it.
+Neither is automatic.
+
+- **`npm run golden:repin`** is for a change to `GAME`, `TUNING`, `AI` or `ROSTER` that moves
+  numbers without changing behaviour (track 1 moving landmarks, bales and pick-ups into course
+  data). It re-rides every fixture and compares it exactly with the stored golden, with only the
+  config fingerprint check skipped (Node and Vitest stay pinned). If every fixture matches it
+  rewrites the manifest's fingerprint and nothing else; if any diverges it changes nothing and
+  fails, naming the first difference. Goldens are never re-recorded by it.
+- **`npm run golden:update`** records every fixture afresh into `src/golden/<GOLDEN_VERSION>/`
+  (it refuses a race that was not ridden). Use it only in the one commit that makes an allowed
+  behaviour change: v1 is the game before the brake change, and v2 is recorded once, by that
+  commit (bump `GOLDEN_VERSION` in `store.ts`, then run it). Re-recording from refactored code
+  defeats the net.
 
 ## Fixtures
 

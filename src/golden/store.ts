@@ -66,7 +66,7 @@ export function pinProblems(
   const problems: string[] = [];
   if (now.node !== stored.node) {
     problems.push(
-      `goldens were recorded on Node ${stored.node}, this is Node ${now.node}: they are exact only on the pinned Node (re-record on purpose with npm run golden:update)`,
+      `goldens were recorded on Node ${stored.node}, this is Node ${now.node}: they are exact only on the pinned Node`,
     );
   }
   if (now.vitest !== stored.vitest) {
@@ -76,7 +76,7 @@ export function pinProblems(
   }
   if (now.configFingerprint !== stored.configFingerprint) {
     problems.push(
-      "GAME, TUNING, AI or ROSTER is not what the goldens were recorded with: a number was changed in the source or overridden at run time (the lab's --set), so no race can be compared",
+      "GAME, TUNING, AI or ROSTER is not what the goldens were recorded with: a number was changed in the source or overridden at run time (the lab's --set), so no race can be compared. After a config move that changes no behaviour, use npm run golden:repin (it first checks every golden still matches exactly); use npm run golden:update only in the one commit that makes an allowed behaviour change",
     );
   }
   return problems;
@@ -88,6 +88,11 @@ export function readManifest(): Manifest {
 
 export function readGolden(id: string): Golden {
   return JSON.parse(readFileSync(goldenPath(id), 'utf8')) as Golden;
+}
+
+/** Rewrites the manifest alone (re-pinning): the goldens are not touched. */
+export function writeManifest(manifest: Manifest): void {
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 /** Writes the whole version: one file per golden, and the manifest. Compact JSON, exact doubles. */
