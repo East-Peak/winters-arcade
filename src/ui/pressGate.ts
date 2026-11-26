@@ -7,6 +7,8 @@ export const PRESS_GRACE_MS = 500;
 export const PRESS_QUIET_MS = 450;
 
 /** Keys held now, by `code`, each stamped with which press it is (so a re-press is a new one). */
+/** Synthetic events (some test drivers, some assistive tech) may carry no `code`. */
+const keyId = (event: KeyboardEvent): string => event.code || event.key;
 const down = new Map<string, number>();
 let presses = 0;
 let lastDownAt = -Infinity;
@@ -20,11 +22,11 @@ let previousDownAt = -Infinity;
 export function trackKeys(target: Window): () => void {
   const onDown = (event: KeyboardEvent): void => {
     if (event.repeat) return;
-    down.set(event.code, ++presses);
+    down.set(keyId(event), ++presses);
     previousDownAt = lastDownAt;
     lastDownAt = performance.now();
   };
-  const onUp = (event: KeyboardEvent): void => void down.delete(event.code);
+  const onUp = (event: KeyboardEvent): void => void down.delete(keyId(event));
   const onBlur = (): void => down.clear();
   target.addEventListener('keydown', onDown, true);
   target.addEventListener('keyup', onUp, true);

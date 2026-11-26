@@ -71,6 +71,16 @@ describe('a screen that must not answer a stray press', () => {
     expect(gate.open()).toBe(true);
   });
 
+  it('still tells keys apart when the events carry no code', () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    const gate = createPressGate();
+    vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
+    expect(gate.open()).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+    vi.advanceTimersByTime(PRESS_QUIET_MS);
+    expect(gate.open()).toBe(true);
+  });
+
   it('is not fooled by key auto-repeat of a held key', () => {
     key('keydown', 'Space');
     const gate = createPressGate();
