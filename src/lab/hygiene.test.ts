@@ -31,7 +31,10 @@ describe('the lab stays a lab', () => {
   });
 
   it('is imported by nothing outside src/lab, so it cannot reach the browser bundle', () => {
-    const outside = sourceFiles(SRC).filter((f) => !f.startsWith(__dirname));
+    // src/golden is the lab's other half (test-only goldens built on it); src/golden/bundle.test.ts
+    // proves the bundle's real import graph reaches neither.
+    const labSide = [__dirname, join(SRC, 'golden')];
+    const outside = sourceFiles(SRC).filter((f) => !labSide.some((dir) => f.startsWith(dir)));
     for (const file of outside) {
       expect(readFileSync(file, 'utf8'), relative(SRC, file)).not.toMatch(
         /from\s+['"][^'"]*\/lab(\/|['"])/,

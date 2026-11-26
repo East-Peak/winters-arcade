@@ -9,6 +9,7 @@
     "build:artifact": "tsc --noEmit && vite build --config vite.artifact.config.ts && node scripts/make-artifact-page.mjs",
     "preview": "vite preview",
     "test": "vitest run",
+    "golden:update": "GOLDEN_UPDATE=1 vitest run src/golden/update.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
