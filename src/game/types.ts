@@ -52,7 +52,8 @@ export interface Moto {
 }
 
 export type RaceEvent =
-  | { readonly type: 'grab'; readonly rider: number }
+  /** A bottle was handed up; `boost` is false when the rider was already at the carry limit. */
+  | { readonly type: 'grab'; readonly rider: number; readonly boost: boolean }
   | { readonly type: 'feedAhead' }
   | { readonly type: 'missedBottle' }
   | { readonly type: 'attack'; readonly rider: number }

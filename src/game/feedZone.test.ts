@@ -91,6 +91,23 @@ describe('the hand-up', () => {
     expect(race.riders[0]!.bottleTaken).toBe(true);
   });
 
+  it('says whether the bottle brought a boost: not at the carry limit', () => {
+    const grabAt = (matches: number) => {
+      let race = createRace();
+      race = {
+        ...race,
+        riders: race.riders.map((r, i) =>
+          i === 0 ? { ...r, s: HAND_UP, d: 2.8, effort: { ...r.effort, matches } } : r,
+        ),
+      };
+      return stepRace(race, { steer: 0, action: false }, track).events.find(
+        (e) => e.type === 'grab' && e.rider === 0,
+      );
+    };
+    expect(grabAt(3)).toEqual({ type: 'grab', rider: 0, boost: true });
+    expect(grabAt(TUNING.effort.maxMatches)).toEqual({ type: 'grab', rider: 0, boost: false });
+  });
+
   it('is once only', () => {
     const { events } = ride(2.8, past + 100);
     expect(count(events, 'grab', 0)).toBe(1);
@@ -155,8 +172,6 @@ describe('announcing the feed zone', () => {
     const { race, events } = ride(0.8, past);
     expect(race.riders[0]!.bottleTaken).toBe(false);
     expect(count(events, 'missedBottle')).toBe(1);
-    const missedAt = events.findIndex((e) => e.type === 'missedBottle');
-    expect(missedAt).toBeGreaterThan(-1);
   });
 
   it('does not say it before the window is behind you', () => {
@@ -164,7 +179,7 @@ describe('announcing the feed zone', () => {
     expect(count(events, 'missedBottle')).toBe(0);
   });
 
-  it('never says it after a catch, though the AI riders who skip the bottle ride out without one', () => {
+  it('is silent after a catch (the AI riders who skip the bottle never trigger it), and sounds once after a miss', () => {
     const caught = ride(2.8, past + 50);
     expect(count(caught.events, 'missedBottle')).toBe(0);
     const missed = ride(0.8, past + 50);
@@ -173,5 +188,30 @@ describe('announcing the feed zone', () => {
 
   it('GAME start leaves room for the approach message', () => {
     expect(GAME.start.leaderS).toBeLessThan(HAND_UP - 100);
+  });
+});
+
+describe('the “sitting in” pop-up', () => {
+  it('waits until the feed window is behind the player, and is not lost if the draft held', () => {
+    const end = HAND_UP + halfLength;
+    let race = createRace();
+    let sat = 0;
+    let wasSettled = false;
+    while (race.phase === 'racing' && race.riders[0]!.s < end + 150) {
+      const before = race.riders[0]!;
+      race = stepRace(race, holdLane(1.8)(race), track);
+      const me = race.riders[0]!;
+      const sits = count(race.events, 'sittingIn');
+      sat += sits;
+      // Never inside the window: that is where the feed messages are.
+      if (me.s <= end) expect(sits).toBe(0);
+      // A draft that held through the window says so the moment it is over.
+      if (before.s <= end && me.s > end && me.draftTime >= GAME.draftPopupAfter) {
+        expect(sits).toBe(1);
+        wasSettled = true;
+      }
+    }
+    expect(sat).toBeGreaterThan(0);
+    expect(wasSettled).toBe(true);
   });
 });

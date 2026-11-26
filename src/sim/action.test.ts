@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contextAction, inFeedWindow } from './action';
+import { catchWindow, contextAction, inFeedWindow } from './action';
 import { newEffort } from './effort';
 
 const feed = { handUpS: 500, halfLength: 25, minLateral: 1.8 };
@@ -19,6 +19,16 @@ describe('inFeedWindow', () => {
     expect(inFeedWindow({ s: 525, d: 1.8 }, bare)).toBe(true);
     expect(inFeedWindow({ s: 525.01, d: 1.8 }, bare)).toBe(false);
     expect(inFeedWindow({ s: 500, d: 1.79 }, bare)).toBe(false);
+  });
+});
+
+describe('catchWindow', () => {
+  it('is the stretch and the lateral limit that inFeedWindow accepts', () => {
+    const w = catchWindow(500);
+    expect(w).toEqual({ from: 475, to: 525, lateral: 1.8 });
+    expect(inFeedWindow({ s: w.from, d: w.lateral }, { handUpS: 500 })).toBe(true);
+    expect(inFeedWindow({ s: w.to, d: w.lateral }, { handUpS: 500 })).toBe(true);
+    expect(inFeedWindow({ s: w.from - 0.01, d: w.lateral }, { handUpS: 500 })).toBe(false);
   });
 });
 

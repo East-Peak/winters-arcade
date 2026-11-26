@@ -10,7 +10,7 @@ import { raceSituation } from './game/situation';
 import type { Control, Race, RaceEvent } from './game/types';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
-import { canPush, isHeld, TUNING } from './sim';
+import { canPush, catchWindow, isHeld, TUNING } from './sim';
 import { loadSliceTrack, sampleAt, sectorAt } from './track';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
@@ -204,7 +204,7 @@ function react(event: RaceEvent): void {
   switch (event.type) {
     case 'grab':
       if (event.rider !== 0) return;
-      hud.popup(POPUPS.grab);
+      hud.popup(event.boost ? POPUPS.grab : POPUPS.grabFull);
       return audio.event('grab');
     case 'feedAhead':
       return hud.popup(POPUPS.feedAhead, 'cool');
@@ -419,11 +419,7 @@ async function boot(): Promise<void> {
     riderCount: race.riders.length,
     pickups: GAME.pickups.at,
     bales: GAME.bales,
-    catchWindow: {
-      from: track.landmarks.feedHandUp - TUNING.feed.halfLength,
-      to: track.landmarks.feedHandUp + TUNING.feed.halfLength,
-      lateral: TUNING.feed.minLateral,
-    },
+    catchWindow: catchWindow(track.landmarks.feedHandUp),
     kiteBefore: GAME.lastKilometre.before,
     font: BANNER_FONT,
   });

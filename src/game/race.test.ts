@@ -58,8 +58,8 @@ const skilled: Policy = (race) => {
   let target = 1.8;
   if (ahead) target = attacking || ahead.gap < 3 ? openLane(race) : ahead.d;
   if (!me.bottleTaken && me.s > HAND_UP - 60 && me.s < HAND_UP + 14) target = 2.5;
-  // Three matches on the steep ramps while the legs can pay for them (the bottle bought the extra one), one kept for the sprint.
-  const ramps = me.effort.legs > 0.3 && [640, 720, 1000].some((at) => me.s >= at && me.s < at + 6);
+  // Two matches on the steep ramps while the legs can pay for them, one kept for the sprint.
+  const ramps = me.effort.legs > 0.3 && [720, 1000].some((at) => me.s >= at && me.s < at + 6);
   const sprint = me.s > track.landmarks.finish - 110;
   const wantsAttack = race.action === 'attack' && (ramps || sprint);
   return { steer: steerTo(race, target), action: wantsAttack };
@@ -300,7 +300,7 @@ describe('the start', () => {
     expect(race.riders.every((r) => r.d > 0)).toBe(true);
   });
 
-  it('offers the grab only inside the feed window, and the attack otherwise', () => {
+  it('makes the button the boost from the first step, feed zone or not', () => {
     let race = createRace();
     race = stepRace(race, { steer: 0, action: false }, track);
     expect(race.action).toBe('attack');

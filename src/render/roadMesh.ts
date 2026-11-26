@@ -32,7 +32,10 @@ function strip(
   );
 }
 
-/** Where the hand-up reaches a rider: a stretch of road, from `lateral` out to the right edge. */
+/**
+ * Where the hand-up reaches a rider: a stretch of road, from `lateral` out to the right edge
+ * of the tarmac. (The rule has no outer limit: a rider on the dirt is nearer the soigneurs.)
+ */
 export interface CatchWindow {
   readonly from: number;
   readonly to: number;
@@ -72,8 +75,8 @@ export function buildRoad(track: Track, catchWindow: CatchWindow): Group {
 
     strip(paint, track, s0, s1, -0.22, -0.08, PALETTE.yellowLine);
     strip(paint, track, s0, s1, 0.08, 0.22, PALETTE.yellowLine);
-    strip(paint, track, s0, s1, -3.3, -3.16, PALETTE.edgeLine);
-    strip(paint, track, s0, s1, 3.16, 3.3, PALETTE.edgeLine);
+    strip(paint, track, s0, s1, -EDGE_LINE[1], -EDGE_LINE[0], PALETTE.edgeLine);
+    strip(paint, track, s0, s1, EDGE_LINE[0], EDGE_LINE[1], PALETTE.edgeLine);
   }
 
   // The feed zone's catch window, tinted onto the tarmac so you can see where to ride.
