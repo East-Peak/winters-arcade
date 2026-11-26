@@ -1,0 +1,155 @@
+/*
+ * A frozen copy of `raceSituation` as it was before the neutral race read (Goal A, track 2,
+ * step 1). It is only here so a test can hold the HUD's view to exact equality with the old one
+ * on every golden fixture. Do not change it, and do not import it from the game.
+ */
+import { sampleAt } from '../../track/query';
+import { type Track } from '../../track/types';
+import { effortState, type EffortState } from '../../game/readout';
+import { chaseBoost } from '../../game/situation';
+import type { Race } from '../../game/types';
+
+/** Riders within this many seconds of the wheel ahead are in the same group. */
+const GROUP_GAP = 1;
+/** Gaps are quoted at no less than this speed, so a near-stop doesn't read as minutes. */
+const GAP_MIN_SPEED = 5;
+/** A closing speed below this, m/s, reads as "steady". */
+const TREND_DEADBAND = 0.3;
+/** Losing the group ahead by this many seconds is "off the back". */
+const OFF_BACK_SECONDS = 1.5;
+/** Leading with this many seconds on the next group is "away". */
+const AWAY_SECONDS = 2;
+
+export interface SituationRider {
+  /** Index into the kit palette (the rider's index in the race). */
+  readonly kit: number;
+  readonly isPlayer: boolean;
+  readonly effort: EffortState;
+  readonly windUp: boolean;
+}
+
+export interface RaceGroup {
+  /** Front of the group first. */
+  readonly riders: readonly SituationRider[];
+  readonly size: number;
+  readonly hasPlayer: boolean;
+  /**
+   * Seconds from the player to the nearest rider of this group at the player's pace:
+   * positive up the road, negative behind, 0 for the player's own group.
+   */
+  readonly gap: number;
+}
+
+export interface NeighbourGap {
+  /** Seconds between the player's group and that group, edge to edge. Always positive. */
+  readonly seconds: number;
+  /** How many riders are in that group. */
+  readonly size: number;
+  readonly trend: 'closing' | 'opening' | 'steady';
+}
+
+export interface Situation {
+  /** Front of the race first. */
+  readonly groups: readonly RaceGroup[];
+  /** The next group up the road, or null when the player's group leads. */
+  readonly ahead: NeighbourGap | null;
+  /** The next group behind, or null when the player's group is last. */
+  readonly behind: NeighbourGap | null;
+  /** Dropped: there is a group up the road and it has gone. */
+  readonly offTheBack: boolean;
+  /** Clear at the front. */
+  readonly away: boolean;
+  /** The ref, on the same scale as the groups. */
+  readonly moto: { readonly gap: number; readonly watching: boolean };
+  /** The catch-up help the player is getting right now (1 = none). */
+  readonly chase: number;
+}
+
+/**
+ * The race read from above: who is together, who has gone, who is off the back, and
+ * the gaps in front of and behind the player's group. Times are real — distance over
+ * the player's own speed — not an estimate at a nominal pace.
+ */
+export function referenceSituation(race: Race, track: Track): Situation {
+  const player = race.riders[0];
+  const here = player?.s ?? 0;
+  const pace = Math.max(player?.v ?? 0, GAP_MIN_SPEED);
+  const everyone = race.riders
+    .map((rider, kit) => ({ rider, kit }))
+    .sort((a, b) => b.rider.s - a.rider.s);
+  // A rider who has crossed the line is no longer in the race the radar reads: no dot, no
+  // group, no gap that keeps growing to someone who is not riding any more.
+  const order = everyone.filter((e) => e.rider.isPlayer || e.rider.finishTime === null);
+
+  const clusters: (typeof order)[] = [];
+  for (const entry of order) {
+    const current = clusters[clusters.length - 1];
+    const last = current?.[current.length - 1];
+    if (current && last && (last.rider.s - entry.rider.s) / pace <= GROUP_GAP) current.push(entry);
+    else clusters.push([entry]);
+  }
+
+  const groups: RaceGroup[] = clusters.map((cluster) => {
+    const hasPlayer = cluster.some((e) => e.rider.isPlayer);
+    const nearest = cluster.reduce((best, e) =>
+      Math.abs(e.rider.s - here) < Math.abs(best.rider.s - here) ? e : best,
+    );
+    return {
+      riders: cluster.map(({ rider, kit }) => ({
+        kit,
+        isPlayer: rider.isPlayer,
+        effort: effortState(rider, sampleAt(track, rider.s).grade),
+        windUp: rider.windUp > 0,
+      })),
+      size: cluster.length,
+      hasPlayer,
+      gap: hasPlayer ? 0 : (nearest.rider.s - here) / pace,
+    };
+  });
+
+  const mine = clusters.findIndex((cluster) => cluster.some((e) => e.rider.isPlayer));
+  const myCluster = clusters[mine] ?? [];
+  const myFront = myCluster[0]?.rider;
+  const myBack = myCluster[myCluster.length - 1]?.rider;
+
+  const trendOf = (closingSpeed: number): NeighbourGap['trend'] =>
+    closingSpeed > TREND_DEADBAND
+      ? 'closing'
+      : closingSpeed < -TREND_DEADBAND
+        ? 'opening'
+        : 'steady';
+
+  const upCluster = mine > 0 ? clusters[mine - 1] : undefined;
+  const upBack = upCluster?.[upCluster.length - 1]?.rider;
+  const ahead: NeighbourGap | null =
+    upCluster && upBack && myFront
+      ? {
+          seconds: (upBack.s - myFront.s) / pace,
+          size: upCluster.length,
+          trend: trendOf(myFront.v - upBack.v),
+        }
+      : null;
+
+  const downCluster = mine >= 0 ? clusters[mine + 1] : undefined;
+  const downFront = downCluster?.[0]?.rider;
+  const behind: NeighbourGap | null =
+    downCluster && downFront && myBack
+      ? {
+          seconds: (myBack.s - downFront.s) / pace,
+          size: downCluster.length,
+          trend: trendOf(downFront.v - myBack.v),
+        }
+      : null;
+
+  // The catch-up help the rules give goes by the nearest wheel, finished or not.
+  const wheelAhead = everyone.filter((e) => e.rider.s > here).pop()?.rider;
+  return {
+    groups,
+    ahead,
+    behind,
+    offTheBack: ahead !== null && ahead.seconds >= OFF_BACK_SECONDS,
+    away: ahead === null && behind !== null && behind.seconds >= AWAY_SECONDS,
+    moto: { gap: (race.moto.s - here) / pace, watching: race.moto.watching },
+    chase: chaseBoost(wheelAhead ? (wheelAhead.s - here) / pace : null),
+  };
+}
