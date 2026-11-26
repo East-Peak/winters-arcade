@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { defaultOptions, parseArgs } from './cli';
+
+describe('parseArgs', () => {
+  it('has the defaults of the brief: 500 races', () => {
+    const o = defaultOptions();
+    expect(o.races).toBe(500);
+    expect(o.only).toBe('all');
+    expect(o.check).toBe(false);
+  });
+
+  it('reads every flag', () => {
+    const o = parseArgs([
+      '--races',
+      '40',
+      '--seed',
+      '7',
+      '--persona',
+      'casual,expert',
+      '--only',
+      'targets',
+      '--set',
+      'GAME.chase.bonus=0.6',
+      '--set',
+      'TUNING.draft.maxReduction=0.35',
+      '--json',
+      'out.json',
+      '--check',
+      '--workers',
+      '3',
+    ]);
+    expect(o).toMatchObject({
+      races: 40,
+      seed: 7,
+      personas: ['casual', 'expert'],
+      only: 'targets',
+      set: ['GAME.chase.bonus=0.6', 'TUNING.draft.maxReduction=0.35'],
+      json: 'out.json',
+      check: true,
+      workers: 3,
+    });
+  });
+
+  it('fails loudly on anything it does not know', () => {
+    expect(() => parseArgs(['--bogus'])).toThrow(/unknown option/i);
+    expect(() => parseArgs(['--races'])).toThrow(/needs a value/i);
+    expect(() => parseArgs(['--races', 'x'])).toThrow(/positive integer/i);
+    expect(() => parseArgs(['--persona', 'nobody'])).toThrow(/unknown persona/i);
+    expect(() => parseArgs(['--only', 'nothing'])).toThrow(/--only/);
+  });
+});

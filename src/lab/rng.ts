@@ -1,7 +1,8 @@
 /**
- * Seeded randomness for the balance lab. There is deliberately no Math.random anywhere
- * in src/lab: every draw comes from a generator built from a seed, so the same seed
- * gives the same race on any machine and on any number of worker threads.
+ * Seeded randomness for the balance lab. There is deliberately no unseeded generator
+ * anywhere in src/lab (hygiene.test.ts enforces it): every draw comes from a generator
+ * built from a seed, so the same seed gives the same race on any machine and on any
+ * number of worker threads.
  */
 
 export interface Rng {

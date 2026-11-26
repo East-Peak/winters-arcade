@@ -42,7 +42,7 @@ describe('playRace', () => {
     expect(seconds).toBeLessThan(140);
   });
 
-  it('never reads the clock or Math.random: records carry no timestamps', () => {
+  it('records are plain data: no timestamps, no NaN', () => {
     expect(JSON.stringify(playRace({ seed: 1, persona: 'casual' }))).not.toMatch(/Date|NaN/);
   });
 });

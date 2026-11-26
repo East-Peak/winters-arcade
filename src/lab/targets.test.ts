@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import { summarizePersona, summarizeScenario, type PersonaSummary } from './metrics';
+import {
+  ENFORCED_TARGETS,
+  TARGETS,
+  evaluateTargets,
+  failingEnforced,
+  type Summaries,
+} from './targets';
+import { fakeRecord } from './testRecords';
+
+const basePersona = summarizePersona([fakeRecord()]);
+const persona = (over: Partial<PersonaSummary>): PersonaSummary => ({ ...basePersona, ...over });
+const scen = (over: object) => ({ ...summarizeScenario([fakeRecord()], [fakeRecord()]), ...over });
+
+/** A world where every target passes. */
+function good(): Summaries {
+  const shares = { diesel: 0.2, feather: 0.2, metronome: 0.2, limpet: 0.2, rookie: 0.2 };
+  return {
+    personas: {
+      'first-timer': persona({
+        finishRate: 1,
+        within8Rate: 0.8,
+        lastRate: 0.3,
+        aiWinShare: shares,
+      }),
+      casual: persona({ podiumRate: 0.45, winRate: 0.1, aiWinShare: shares }),
+      competent: persona({
+        winRate: 0.5,
+        marginMedian: 1,
+        leadChangesMedian: 3,
+        aiWinShare: shares,
+      }),
+      expert: persona({ winRate: 0.8 }),
+      'sit-in': persona({ winRate: 0 }),
+      masher: persona({ winRate: 0.02 }),
+      'shoulder-cutter': persona({ winRate: 0 }),
+      'line-crosser': persona({ winRate: 0 }),
+      'cup-hunter': persona({ winRate: 0.01 }),
+    },
+    scenarios: {
+      'drop-4-summit': scen({ drop: { backWithinRate: 0.6 } }),
+      'drop-8-500': scen({ drop: { backWithinRate: 0.4 } }),
+      'drop-2-kite': scen({ podiumRate: 0.4 }),
+      'ablate-draft': scen({ costMean: 2 }),
+      'ablate-push': scen({ costMean: 2 }),
+      'ablate-boost': scen({ costMean: 2 }),
+      'ablate-cups': scen({ costMean: 1 }),
+      'ablate-cut': scen({ costMean: 1 }),
+      bust: scen({ costMean: 3, podiumRate: 0.3 }),
+      bale: scen({ costMean: 3, podiumRate: 0.3 }),
+    },
+    pooledField: shares,
+  };
+}
+
+const byId = (s: Summaries) => Object.fromEntries(evaluateTargets(s).map((r) => [r.id, r]));
+
+describe('the targets', () => {
+  it('has unique ids and the enforced list names only real ones', () => {
+    const ids = TARGETS.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ENFORCED_TARGETS) expect(ids).toContain(id);
+  });
+
+  it('all pass in a world that meets the brief', () => {
+    const results = evaluateTargets(good());
+    expect(results.filter((r) => r.status === 'MISS')).toEqual([]);
+    expect(failingEnforced(results)).toEqual([]);
+  });
+
+  it('judges the boundaries as written', () => {
+    const w = good();
+    w.personas['first-timer'] = persona({ finishRate: 0.979, within8Rate: 0.7, lastRate: 0.5 });
+    const r = byId(w);
+    expect(r['first.finish']!.status).toBe('MISS');
+    expect(r['first.within8']!.status).toBe('PASS');
+    expect(r['first.notLast']!.status).toBe('PASS');
+  });
+
+  it('range targets miss on both sides', () => {
+    for (const [cost, ok] of [
+      [0.49, false],
+      [0.5, true],
+      [4, true],
+      [4.01, false],
+    ] as const) {
+      const w = good();
+      w.scenarios['ablate-draft'] = scen({ costMean: cost });
+      expect(byId(w)['mech.draft']!.status).toBe(ok ? 'PASS' : 'MISS');
+    }
+  });
+
+  it('the expert must win often but never every time', () => {
+    const w = good();
+    w.personas.expert = persona({ winRate: 1 });
+    const r = byId(w);
+    expect(r['skill.expertWins']!.status).toBe('MISS');
+    expect(r['skill.expertNever100']!.status).toBe('MISS');
+  });
+
+  it('flags a rider who wins too little or too much of what the player leaves', () => {
+    const w = good();
+    w.pooledField = { diesel: 0.5, feather: 0.2, metronome: 0.2, limpet: 0.1, rookie: 0.0 };
+    const r = byId(w);
+    expect(r['field.min']!.status).toBe('MISS');
+    expect(r['field.max']!.status).toBe('MISS');
+    expect(r['field.min']!.measured).toContain('rookie');
+    expect(r['field.max']!.measured).toContain('diesel');
+  });
+
+  it('skips what was not run, and prints cup-hunter as information only', () => {
+    const w = good();
+    delete w.scenarios['bust'];
+    delete w.personas.masher;
+    const r = byId(w);
+    expect(r['mistake.bust.cost']!.status).toBe('SKIP');
+    expect(r['degen.masher']!.status).toBe('SKIP');
+    expect(r['degen.cuphunter']!.status).toBe('INFO');
+    expect(failingEnforced(evaluateTargets(w))).toEqual([]);
+  });
+
+  it('check fails only on enforced misses', () => {
+    const w = good();
+    w.personas.casual = persona({ podiumRate: 0.9, winRate: 0.1 });
+    const results = evaluateTargets(w);
+    expect(failingEnforced(results).map((r) => r.id)).toContain('casual.podium');
+    expect(failingEnforced(results, [])).toEqual([]);
+  });
+});

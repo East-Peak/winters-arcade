@@ -1,0 +1,161 @@
+import { analyse, type Analysis } from './analysis';
+import { applyOverrides, realRoots } from './overrides';
+import { PERSONAS, type PersonaId } from './personas';
+import { assemble, planJobs, runJob, selection, type Job, type LabResults } from './plan';
+import type { RaceRecord } from './play';
+import { renderReport } from './report';
+import { ENFORCED_TARGETS, evaluateTargets, failingEnforced, type TargetResult } from './targets';
+
+export type Only = 'all' | 'targets' | 'personas' | 'scenarios';
+
+export interface LabOptions {
+  races: number;
+  seed: number;
+  /** null = every persona. */
+  personas: PersonaId[] | null;
+  only: Only;
+  set: string[];
+  json: string | null;
+  /** Put every race record in the JSON, not just the summaries. */
+  raw: boolean;
+  check: boolean;
+  /** Worker threads: 0 = pick from the machine (at most 8). */
+  workers: number;
+}
+
+export function defaultOptions(): LabOptions {
+  return {
+    races: 500,
+    seed: 1,
+    personas: null,
+    only: 'all',
+    set: [],
+    json: null,
+    raw: false,
+    check: false,
+    workers: 0,
+  };
+}
+
+const ONLY: readonly Only[] = ['all', 'targets', 'personas', 'scenarios'];
+
+/** Reads `npm run balance -- …`. Anything it does not recognise is an error. */
+export function parseArgs(argv: readonly string[]): LabOptions {
+  const o = defaultOptions();
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i] as string;
+    const value = (): string => {
+      const v = argv[++i];
+      if (v === undefined) throw new Error(`${flag} needs a value`);
+      return v;
+    };
+    const count = (min: number): number => {
+      const raw = value();
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < min) {
+        throw new Error(
+          `${flag} needs a ${min > 0 ? 'positive' : 'non-negative'} integer, got "${raw}"`,
+        );
+      }
+      return n;
+    };
+    switch (flag) {
+      case '--races':
+        o.races = count(1);
+        break;
+      case '--seed':
+        o.seed = count(0);
+        break;
+      case '--workers':
+        o.workers = count(0);
+        break;
+      case '--persona': {
+        const names = value().split(',');
+        for (const n of names) {
+          if (!(PERSONAS as readonly string[]).includes(n)) {
+            throw new Error(`unknown persona "${n}" (one of ${PERSONAS.join(', ')})`);
+          }
+        }
+        o.personas = names as PersonaId[];
+        break;
+      }
+      case '--only': {
+        const v = value();
+        if (!(ONLY as readonly string[]).includes(v)) {
+          throw new Error(`--only must be one of ${ONLY.join(', ')}, got "${v}"`);
+        }
+        o.only = v as Only;
+        break;
+      }
+      case '--set':
+        o.set.push(value());
+        break;
+      case '--json':
+        o.json = value();
+        break;
+      case '--raw':
+        o.raw = true;
+        break;
+      case '--check':
+        o.check = true;
+        break;
+      default:
+        throw new Error(`unknown option ${flag}`);
+    }
+  }
+  return o;
+}
+
+/** Runs a batch of jobs and returns each one's records, in job order. */
+export type JobRunner = (jobs: readonly Job[]) => Promise<RaceRecord[][]>;
+
+export interface LabRun {
+  readonly text: string;
+  readonly json: unknown;
+  readonly targets: readonly TargetResult[];
+  readonly exitCode: number;
+  readonly analysis: Analysis;
+}
+
+/** The whole run, minus the threads and the files: plan, play, analyse, print. */
+export async function execute(
+  options: LabOptions,
+  runJobs: JobRunner,
+  timing?: () => string,
+): Promise<LabRun> {
+  const sel = selection(options);
+  const jobs = planJobs(options, undefined, sel);
+  const results = await runJobs(jobs);
+  const lab: LabResults = assemble(options, sel, results, jobs);
+  const analysis = analyse(lab);
+  const targets = evaluateTargets(analysis.summaries);
+  const misses = failingEnforced(targets);
+  const text = renderReport({
+    options,
+    analysis,
+    targets,
+    ...(timing ? { timing: timing() } : {}),
+  });
+  const json = {
+    options: { ...options, json: undefined, workers: undefined },
+    overrides: options.set,
+    selection: sel,
+    targets,
+    enforced: ENFORCED_TARGETS,
+    enforcedMisses: misses.map((m) => m.id),
+    personas: analysis.summaries.personas,
+    scenarios: analysis.summaries.scenarios,
+    baseline: analysis.baseline,
+    pooledField: analysis.summaries.pooledField,
+    ...(options.raw ? { raw: lab } : {}),
+  };
+  return { text, json, targets, analysis, exitCode: options.check && misses.length > 0 ? 1 : 0 };
+}
+
+/** Runs jobs one after another in this thread (tests, and `--workers 1`). */
+export const inlineRunner =
+  (options: LabOptions): JobRunner =>
+  (jobs) => {
+    applyOverrides(options.set, realRoots());
+    return Promise.resolve(jobs.map((job) => runJob(job, options.seed)));
+  };

@@ -1,0 +1,391 @@
+import type { PersonaSummary, ScenarioSummary } from './metrics';
+import type { PersonaId } from './personas';
+
+/** Everything the targets read: summaries of whatever was run. */
+export interface Summaries {
+  personas: Partial<Record<PersonaId, PersonaSummary>>;
+  scenarios: Partial<Record<string, ScenarioSummary>>;
+  /** Of the races the player did not win, each AI rider's share, pooled over the four human personas. */
+  pooledField: Record<string, number> | null;
+}
+
+export type TargetStatus = 'PASS' | 'MISS' | 'SKIP' | 'INFO';
+
+export interface TargetResult {
+  readonly id: string;
+  readonly question: string;
+  readonly label: string;
+  readonly target: string;
+  /** What was measured, as printed. */
+  readonly measured: string;
+  readonly status: TargetStatus;
+  /** The numbers behind `measured`, for the JSON. */
+  readonly values: Readonly<Record<string, number>>;
+}
+
+interface Outcome {
+  readonly measured: string;
+  readonly pass: boolean;
+  readonly values: Record<string, number>;
+}
+
+export interface TargetDef {
+  readonly id: string;
+  readonly question: string;
+  readonly label: string;
+  readonly target: string;
+  /** Printed but never pass/fail (the brief asks to see it, not to hold it). */
+  readonly info?: boolean;
+  /** null = what it needs was not run. */
+  measure(s: Summaries): Outcome | null;
+}
+
+const pct = (x: number): string => `${(x * 100).toFixed(1)} %`;
+const sec = (x: number): string => `${x >= 0 ? '+' : ''}${x.toFixed(2)} s`;
+
+const persona = (s: Summaries, id: PersonaId): PersonaSummary | undefined => s.personas[id];
+
+/** A share of the personas' races that must lie in [lo, hi]. */
+function personaShare(
+  id: string,
+  question: string,
+  label: string,
+  who: PersonaId,
+  pick: (p: PersonaSummary) => number,
+  lo: number,
+  hi: number,
+  info = false,
+): TargetDef {
+  const text =
+    lo > 0 && hi < 1 ? `${pct(lo)} – ${pct(hi)}` : lo > 0 ? `≥ ${pct(lo)}` : `≤ ${pct(hi)}`;
+  return {
+    id,
+    question,
+    label,
+    target: text,
+    ...(info ? { info: true } : {}),
+    measure: (s) => {
+      const p = persona(s, who);
+      if (!p) return null;
+      const x = pick(p);
+      return { measured: pct(x), pass: x >= lo && x <= hi, values: { value: x } };
+    },
+  };
+}
+
+function scenarioShare(
+  id: string,
+  question: string,
+  label: string,
+  scenario: string,
+  pick: (s: ScenarioSummary) => number | undefined,
+  lo: number,
+): TargetDef {
+  return {
+    id,
+    question,
+    label,
+    target: `≥ ${pct(lo)}`,
+    measure: (s) => {
+      const sc = s.scenarios[scenario];
+      const x = sc ? pick(sc) : undefined;
+      if (x === undefined) return null;
+      return { measured: pct(x), pass: x >= lo, values: { value: x } };
+    },
+  };
+}
+
+function ablation(id: string, scenario: string, label: string): TargetDef {
+  return {
+    id,
+    question: 'Does each mechanic matter?',
+    label: `${label} costs the competent bot`,
+    target: '0.5 s – 4 s (mean)',
+    measure: (s) => {
+      const sc = s.scenarios[scenario];
+      if (!sc) return null;
+      return {
+        measured: `${sec(sc.costMean)} mean, ${sec(sc.costMedian)} median`,
+        pass: sc.costMean >= 0.5 && sc.costMean <= 4,
+        values: { mean: sc.costMean, median: sc.costMedian },
+      };
+    },
+  };
+}
+
+function mistake(id: string, scenario: string, label: string, what: 'cost' | 'podium'): TargetDef {
+  const q = 'Is a mistake a setback, not the end?';
+  if (what === 'podium') {
+    return scenarioShare(id, q, `${label}: still podiums`, scenario, (sc) => sc.podiumRate, 0.25);
+  }
+  return {
+    id,
+    question: q,
+    label: `${label}: time cost`,
+    target: '1.5 s – 5 s (mean)',
+    measure: (s) => {
+      const sc = s.scenarios[scenario];
+      if (!sc) return null;
+      return {
+        measured: `${sec(sc.costMean)} mean, ${sec(sc.costMedian)} median`,
+        pass: sc.costMean >= 1.5 && sc.costMean <= 5,
+        values: { mean: sc.costMean, median: sc.costMedian },
+      };
+    },
+  };
+}
+
+const FIRST = 'Can a first-timer finish and feel in it?';
+const CASUAL = 'Does a casual player get rewarded?';
+const SKILL = 'Is skill rewarded but not automatic?';
+const DEGEN = 'Is anything degenerate?';
+const BACK = 'Can you come back?';
+const CLOSE = 'Is the finish close?';
+const ALIVE = 'Is the field alive?';
+
+const HUMANS: readonly PersonaId[] = ['first-timer', 'casual', 'competent', 'expert'];
+
+export const TARGETS: readonly TargetDef[] = [
+  personaShare(
+    'first.finish',
+    FIRST,
+    'First-timer finishes',
+    'first-timer',
+    (p) => p.finishRate,
+    0.98,
+    1,
+  ),
+  personaShare(
+    'first.within8',
+    FIRST,
+    'First-timer within 8 s of the winner',
+    'first-timer',
+    (p) => p.within8Rate,
+    0.7,
+    1,
+  ),
+  personaShare(
+    'first.notLast',
+    FIRST,
+    'First-timer finishes last',
+    'first-timer',
+    (p) => p.lastRate,
+    0,
+    0.5,
+  ),
+  personaShare(
+    'casual.podium',
+    CASUAL,
+    'Casual podium rate',
+    'casual',
+    (p) => p.podiumRate,
+    0.35,
+    0.6,
+  ),
+  personaShare('casual.wins', CASUAL, 'Casual win rate', 'casual', (p) => p.winRate, 0.05, 0.2),
+  personaShare(
+    'skill.competentWins',
+    SKILL,
+    'Competent win rate',
+    'competent',
+    (p) => p.winRate,
+    0.35,
+    0.6,
+  ),
+  personaShare('skill.expertWins', SKILL, 'Expert win rate', 'expert', (p) => p.winRate, 0.65, 0.9),
+  {
+    id: 'skill.expertNever100',
+    question: SKILL,
+    label: 'Expert does not win every race',
+    target: '< 100 %',
+    measure: (s) => {
+      const p = persona(s, 'expert');
+      if (!p) return null;
+      return { measured: pct(p.winRate), pass: p.winRate < 1, values: { value: p.winRate } };
+    },
+  },
+  personaShare('degen.sitin', DEGEN, 'Sit-in win rate', 'sit-in', (p) => p.winRate, 0, 0.05),
+  personaShare('degen.masher', DEGEN, 'Masher win rate', 'masher', (p) => p.winRate, 0, 0.05),
+  personaShare(
+    'degen.shoulder',
+    DEGEN,
+    'Shoulder-cutter win rate',
+    'shoulder-cutter',
+    (p) => p.winRate,
+    0,
+    0.05,
+  ),
+  personaShare(
+    'degen.linecrosser',
+    DEGEN,
+    'Line-crosser win rate',
+    'line-crosser',
+    (p) => p.winRate,
+    0,
+    0.05,
+  ),
+  personaShare(
+    'degen.cuphunter',
+    DEGEN,
+    'Cup-hunter win rate (printed only)',
+    'cup-hunter',
+    (p) => p.winRate,
+    0,
+    0.05,
+    true,
+  ),
+  scenarioShare(
+    'back.summit4',
+    BACK,
+    'Dropped 4 s at the summit: back within 1.5 s of the bunch',
+    'drop-4-summit',
+    (sc) => sc.drop?.backWithinRate,
+    0.5,
+  ),
+  scenarioShare(
+    'back.p500x8',
+    BACK,
+    'Dropped 8 s at 500 m: back within 1.5 s of the bunch',
+    'drop-8-500',
+    (sc) => sc.drop?.backWithinRate,
+    0.3,
+  ),
+  scenarioShare(
+    'back.kite2top3',
+    BACK,
+    'Dropped 2 s at the red kite: still top three',
+    'drop-2-kite',
+    (sc) => sc.podiumRate,
+    0.25,
+  ),
+  {
+    id: 'close.margin',
+    question: CLOSE,
+    label: 'Median 1st-to-3rd margin (competent races)',
+    target: '≤ 1.50 s',
+    measure: (s) => {
+      const p = persona(s, 'competent');
+      if (!p) return null;
+      return {
+        measured: `${p.marginMedian.toFixed(2)} s`,
+        pass: p.marginMedian <= 1.5,
+        values: { value: p.marginMedian },
+      };
+    },
+  },
+  {
+    id: 'close.lead',
+    question: CLOSE,
+    label: 'Median lead changes per race (competent races)',
+    target: '≥ 2',
+    measure: (s) => {
+      const p = persona(s, 'competent');
+      if (!p) return null;
+      const others = HUMANS.flatMap((id) => {
+        const q = persona(s, id);
+        return q ? [`${id} ${q.leadChangesMedian}`] : [];
+      });
+      return {
+        measured: `${p.leadChangesMedian} (median; mean ${p.leadChangesMean.toFixed(2)}) [${others.join(', ')}]`,
+        pass: p.leadChangesMedian >= 2,
+        values: { median: p.leadChangesMedian, mean: p.leadChangesMean },
+      };
+    },
+  },
+  fieldTarget(
+    'field.min',
+    "Least successful AI rider wins at least 5 % of the races the player doesn't",
+    'min',
+  ),
+  fieldTarget('field.max', 'Most successful AI rider wins no more than 45 % of them', 'max'),
+  ablation('mech.draft', 'ablate-draft', 'No draft'),
+  ablation('mech.push', 'ablate-push', 'No push'),
+  ablation('mech.boost', 'ablate-boost', 'No boosts'),
+  ablation('mech.cups', 'ablate-cups', 'No cups'),
+  ablation('mech.cut', 'ablate-cut', 'No corner-cutting'),
+  mistake('mistake.bust.cost', 'bust', 'One bust on the descent', 'cost'),
+  mistake('mistake.bust.podium', 'bust', 'One bust on the descent', 'podium'),
+  mistake('mistake.bale.cost', 'bale', 'One hay bale hit', 'cost'),
+  mistake('mistake.bale.podium', 'bale', 'One hay bale hit', 'podium'),
+];
+
+function fieldTarget(id: string, label: string, side: 'min' | 'max'): TargetDef {
+  return {
+    id,
+    question: ALIVE,
+    label,
+    target: side === 'min' ? '≥ 5 % each' : '≤ 45 % each',
+    measure: (s) => {
+      const shares = s.pooledField;
+      if (!shares) return null;
+      const entries = Object.entries(shares);
+      if (entries.length === 0) return null;
+      const pick = entries.reduce((best, e) =>
+        (side === 'min' ? e[1] < best[1] : e[1] > best[1]) ? e : best,
+      );
+      const all = entries.map(([name, x]) => `${name} ${pct(x)}`).join(', ');
+      return {
+        measured: `${side === 'min' ? 'lowest' : 'highest'} ${pick[0]} ${pct(pick[1])} [${all}]`,
+        pass: side === 'min' ? pick[1] >= 0.05 : pick[1] <= 0.45,
+        values: { value: pick[1], ...shares },
+      };
+    },
+  };
+}
+
+/**
+ * The targets `--check` enforces. For now, every one; edit this list (ids from TARGETS)
+ * to decide which ones gate. Information-only rows are never enforced.
+ */
+export const ENFORCED_TARGETS: readonly string[] = [
+  'first.finish',
+  'first.within8',
+  'first.notLast',
+  'casual.podium',
+  'casual.wins',
+  'skill.competentWins',
+  'skill.expertWins',
+  'skill.expertNever100',
+  'degen.sitin',
+  'degen.masher',
+  'degen.shoulder',
+  'degen.linecrosser',
+  'back.summit4',
+  'back.p500x8',
+  'back.kite2top3',
+  'close.margin',
+  'close.lead',
+  'field.min',
+  'field.max',
+  'mech.draft',
+  'mech.push',
+  'mech.boost',
+  'mech.cups',
+  'mech.cut',
+  'mistake.bust.cost',
+  'mistake.bust.podium',
+  'mistake.bale.cost',
+  'mistake.bale.podium',
+];
+
+export function evaluateTargets(s: Summaries): TargetResult[] {
+  return TARGETS.map((t) => {
+    const base = { id: t.id, question: t.question, label: t.label, target: t.target };
+    const outcome = t.measure(s);
+    if (!outcome) return { ...base, measured: 'not run', status: 'SKIP', values: {} };
+    return {
+      ...base,
+      measured: outcome.measured,
+      status: t.info ? 'INFO' : outcome.pass ? 'PASS' : 'MISS',
+      values: outcome.values,
+    };
+  });
+}
+
+/** Enforced targets that missed. (A skipped target is not a miss: it was never measured.) */
+export function failingEnforced(
+  results: readonly TargetResult[],
+  enforced: readonly string[] = ENFORCED_TARGETS,
+): TargetResult[] {
+  return results.filter((r) => r.status === 'MISS' && enforced.includes(r.id));
+}
