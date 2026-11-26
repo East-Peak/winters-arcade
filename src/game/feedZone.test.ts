@@ -128,12 +128,7 @@ describe('the hand-up', () => {
 
   it('every bottle-taking rider in a default race gets one, and the others do not', () => {
     const { race } = ride(2.8, past + 20);
-    const ai = race.riders.slice(1);
-    // Nobody takes one who does not want one; of those who do, nearly all are given one (a rider
-    // swinging round a wheel can be a shade off the soigneurs' side as they pass).
-    for (const r of ai) if (!r.profile.takesBottle) expect(r.bottleTaken).toBe(false);
-    const wanting = ai.filter((r) => r.profile.takesBottle);
-    expect(wanting.filter((r) => r.bottleTaken).length).toBeGreaterThanOrEqual(wanting.length - 1);
+    for (const r of race.riders.slice(1)) expect(r.bottleTaken).toBe(r.profile.takesBottle);
     expect(race.riders.slice(1).some((r) => r.profile.takesBottle)).toBe(true);
     expect(race.riders.slice(1).some((r) => !r.profile.takesBottle)).toBe(true);
   });

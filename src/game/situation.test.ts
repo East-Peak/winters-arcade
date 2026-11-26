@@ -110,8 +110,14 @@ describe('chaseBoost: fair catch-up help', () => {
     expect(chaseBoost(2.5)).toBeGreaterThan(chaseBoost(1.5));
     expect(chaseBoost(60)).toBe(chaseBoost(12));
     // Strong enough to get a dropped rider back in a 90-second race (the descent is all drag,
-    // so it has to be generous), and capped: never a free ride.
-    expect(chaseBoost(60)).toBeLessThanOrEqual(1 + GAME.chase.bonus);
+    // so it has to be generous), and capped: never a free ride. The curve is a straight ramp
+    // from nothing at `from` to the full bonus at `full`, and the bonus never more than doubles
+    // a rider's power.
+    const { from, full, bonus } = GAME.chase;
+    expect(chaseBoost(from - 0.01)).toBe(1);
+    expect(chaseBoost((from + full) / 2)).toBeCloseTo(1 + bonus / 2, 12);
+    expect(chaseBoost(full)).toBeCloseTo(1 + bonus, 12);
+    expect(chaseBoost(60)).toBeLessThanOrEqual(2);
   });
 
   it('gives no help to a rider with nobody ahead', () => {

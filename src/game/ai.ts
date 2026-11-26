@@ -14,14 +14,20 @@ export const AI = {
   /** Looks for a wheel to follow this far up the road. */
   wheelRange: 10,
   /** Starts moving across for a bottle this far before the hand-up. */
-  bottleApproach: 70,
-  bottleLane: 2.5,
+  bottleApproach: 100,
+  bottleLane: 2.8,
   /** Decides whether to come past a wheel when this close behind it… */
   passRange: 3.6,
   /** …from further back when the wheel is the player's… */
   playerPassRange: 9,
-  /** …and rides this far to one side of it to do so. */
-  passRoom: 1.1,
+  /**
+   * …and rides this far to one side of it to do so. Round 2: 0.8 m (was 1.1), and bottle-takers
+   * start across 100 m before the hand-up (was 70) to 2.8 m (was 2.5): passing the player's
+   * feed-side wheel then leaves them inside the hand-up's 1.8 m edge, so every bottle-taker
+   * gets one in a default race (feedZone.test). The values are a deterministic fit, not a law:
+   * 1.0 or 1.1 m can leave one rider just short, and 0.6 can lock two riders alongside.
+   */
+  passRoom: 0.8,
   /** Wheel-followers take a turn coming through for this long in every rotation. */
   rotation: { period: 12, turn: 3.5, stagger: 2.3 },
   steerGain: 1.4,

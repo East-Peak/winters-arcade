@@ -111,8 +111,12 @@ export const GAME = {
     minAhead: 24,
     /** How fast the moto changes its gap to the player, m/s. */
     closeSpeed: 16,
-    /** …and how fast it drops back to a rider it has just busted. */
-    bustCloseSpeed: 48,
+    /**
+     * …and how fast it drops back to a rider it has just busted. 80 m/s (was 48): from the
+     * furthest range a bust can happen (60 m) the ref is alongside in under a second, well inside
+     * the 1.5 s hold, so the bubble and the ref's scene always have time to play.
+     */
+    bustCloseSpeed: 80,
     /** While busting: just ahead of the rider's shoulder, one bike-width to the left. */
     alongsideAhead: 1.4,
     alongsideGap: 1.6,
@@ -133,8 +137,12 @@ export const GAME = {
   /**
    * Catch-up help for any rider who has lost the wheel ahead: no bonus within `from`
    * seconds of it, rising to `bonus` extra power at `full` seconds and beyond.
+   * Balance rounds 1–2: it was 0.45 at 3 s, too little to get back on at all (the descent is
+   * nearly all drag). A dropped rider now gets up to double power from 1.6 s back: help that
+   * brings you back into range of the wheel, where the draft and your own effort take over.
+   * (Pushing while dropped adds little on the climb: the help does the closing there.)
    */
-  chase: { from: 0.8, full: 2.5, bonus: 1.2 },
+  chase: { from: 0.8, full: 1.6, bonus: 1.0 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Seconds of continuous drafting before the "sitting in" popup fires. */

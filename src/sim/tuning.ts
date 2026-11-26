@@ -4,11 +4,11 @@ export const TUNING = {
     minGap: 1.5,
     // Balance round 1: the wake used to be worth 0.27 s over a race to a rider who sat in it.
     // A deeper (0.8) and slightly longer (10 m) slipstream makes sitting on a wheel a real
-    // saving, a dropped rider's way back on, and a slingshot at the line. maxGap stays at 10 m
-    // so a rider steering clear of every wake (the lab's no-draft ablation) really is clear.
+    // saving, a dropped rider's way back on, and a slingshot at the line. maxGap went from 8 to 10 m, no further:
+    // beyond it a rider steering clear of every wake (the lab's no-draft ablation) is still in one.
     maxGap: 10,
-    maxLateral: 0.8,
-    maxReduction: 0.8,
+    maxLateral: 0.9,
+    maxReduction: 0.85,
   },
   effort: {
     startMatches: 3,
@@ -66,10 +66,11 @@ export const TUNING = {
     motoRange: 60,
   },
   penalty: {
-    // Balance round 1: a bust cost 8.5 s and never podiumed. 1 s held + 0.5 s penalty leaves a
-    // setback of about 2.5 s: it hurts, and a podium is still on.
-    holdTime: 1,
-    penaltySeconds: 0.5,
+    // Balance round 1: a bust cost 8.5 s and never podiumed. Held 1.5 s (the ref has to arrive
+    // and be seen to) plus a 1 s penalty leaves a setback of about 3 s: it hurts, a podium is
+    // still on the cards. The ref's copy reads penaltySeconds from here.
+    holdTime: 1.5,
+    penaltySeconds: 1,
     disqualifyAtBusts: 3,
     heldSpeedFactor: 0.5,
   },

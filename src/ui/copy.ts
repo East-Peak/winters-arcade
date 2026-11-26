@@ -1,3 +1,39 @@
+import { TUNING } from '../sim';
+
+/** The ref's penalty, worded so the copy always says what the rules do. */
+export function penaltyWords(seconds: number): {
+  amount: string;
+  count: string;
+  number: string;
+  plus: string;
+} {
+  const names = [
+    'no',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+  ];
+  const whole = Number.isInteger(seconds) && seconds >= 0 && seconds < names.length;
+  const number = whole ? (names[seconds] as string) : String(seconds);
+  const unit = seconds === 1 ? 'second' : 'seconds';
+  return {
+    amount: seconds === 1 ? 'a second' : `${number} ${unit}`,
+    count: `${number} ${unit}`,
+    number,
+    plus: `+${seconds} ${unit}`,
+  };
+}
+
+const PENALTY = penaltyWords(TUNING.penalty.penaltySeconds);
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 /**
  * Every word the game says. The joke is always on the cheater — never on entrants,
  * volunteers or officials — and nothing here is course guidance.
@@ -27,14 +63,14 @@ export const COPY = {
       'Space burns a boost. Stack up to three. They never recharge: find more on the road.',
     ],
     ['Ease off', 'Hold S to drop back and recover faster.'],
-    ['The yellow line', 'Cross it while the ref’s beacon is flashing and it’s five seconds.'],
+    ['The yellow line', `Cross it while the ref’s beacon is flashing and it’s ${PENALTY.amount}.`],
   ],
   howToTouch: [
     ['Steer', 'Thumbs low on each side. Sit in a rider’s wake and your legs come back.'],
     ['Push', 'Slide a thumb up to go harder. It spends Legs, and Legs recover.'],
     ['Boost', 'The big button. Stack up to three. They never recharge: find more on the road.'],
     ['Ease off', 'Both thumbs down low to drop back and recover faster.'],
-    ['The yellow line', 'Cross it while the ref’s beacon is flashing and it’s five seconds.'],
+    ['The yellow line', `Cross it while the ref’s beacon is flashing and it’s ${PENALTY.amount}.`],
   ],
   keys: 'A / D steer · W push · S ease off · Space boost · M mute',
   replay: 'Race again',
@@ -46,15 +82,15 @@ export const COPY = {
 
 /** What the ref yells, by bust number. */
 export const REF_YELLS: readonly string[] = [
-  'YELLOW LINE! That’s five seconds, hotshot.',
-  'The line is not a suggestion! Five more.',
+  `YELLOW LINE! That’s ${PENALTY.amount}, hotshot.`,
+  `The line is not a suggestion! ${capital(PENALTY.number)} more.`,
   'Three?! Hand over the number. And the snacks.',
 ];
 
 /** Tap-to-argue: your excuse, and how well it goes. */
 export const ARGUMENTS: readonly { you: string; ref: string }[] = [
-  { you: '“The line moved!”', ref: 'Lines don’t move. You moved. Five seconds.' },
-  { you: '“I was dodging a walnut!”', ref: 'Then the walnut gets five seconds too.' },
+  { you: '“The line moved!”', ref: `Lines don’t move. You moved. ${capital(PENALTY.count)}.` },
+  { you: '“I was dodging a walnut!”', ref: `Then the walnut gets ${PENALTY.amount} too.` },
   { you: '“Everyone was doing it!”', ref: 'Everyone else is in their lane.' },
 ];
 
@@ -74,7 +110,7 @@ export const POPUPS = {
   pickup: 'Espresso! +1 boost',
   sittingIn: 'Sitting in · legs coming back',
   closeCall: 'Close call — the ref saw that',
-  released: '+5 seconds · back in the race',
+  released: `${PENALTY.plus} · back in the race`,
   kom: 'KOM! +1 boost',
   cleanLine: 'Clean line',
   yellowLine: 'Yellow line!',

@@ -16,11 +16,12 @@ describe('draftReduction', () => {
   it('is linear between the bounds', () => {
     expect(draftReduction((minGap + maxGap) / 2, 0)).toBeCloseTo(maxReduction / 2, 12);
   });
-  it('requires |lateral| < 0.8 (strict, either side)', () => {
-    expect(draftReduction(3, 0.8)).toBe(0);
-    expect(draftReduction(3, -0.8)).toBe(0);
-    expect(draftReduction(3, 0.7999)).toBeGreaterThan(0);
-    expect(draftReduction(3, -0.7999)).toBeGreaterThan(0);
+  it('requires |lateral| < maxLateral (strict, either side)', () => {
+    const { maxLateral } = TUNING.draft;
+    expect(draftReduction(3, maxLateral)).toBe(0);
+    expect(draftReduction(3, -maxLateral)).toBe(0);
+    expect(draftReduction(3, maxLateral - 0.0001)).toBeGreaterThan(0);
+    expect(draftReduction(3, -(maxLateral - 0.0001))).toBeGreaterThan(0);
   });
   it('is monotonic non-increasing in gap and never above the maximum', () => {
     let prev = Infinity;

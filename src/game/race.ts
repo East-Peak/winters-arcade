@@ -154,8 +154,10 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
 
   let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
   if (!r.isPlayer && effort.attackTimeLeft > 0 && r.s < track.landmarks.summit) {
-    // On the climb the bunch's attacks are a notch softer than the player's: an answered
-    // attack should tow a rival, not hand them the race. The sprint for the line is full gas.
+    // On the climb the bunch's attacks can be a notch softer than the player's (aiAttackShare
+    // below 1): an answered attack should tow a rival, not hand them the race. The sprint for
+    // the line is full gas. At the shipped aiAttackShare of 1 this branch changes nothing; note
+    // that an AI attack is strength × attackPower, so a stronger rider's attack is stronger.
     const full = TUNING.effort.attackPower;
     power = (power / full) * (1 + (full - 1) * GAME.aiAttackShare);
   }

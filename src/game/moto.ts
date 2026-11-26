@@ -38,7 +38,7 @@ export function stepMoto(moto: Moto, input: MotoInput, t: MotoTuning = GAME.moto
   const { playerS, playerD, busting, dt } = input;
   const wantOffset = busting ? t.alongsideAhead : patrolOffset(playerS, moto.suspicion, t);
   const wantD = busting ? playerD - t.alongsideGap : t.lane;
-  // A bust is a sprint: the ref has to be at your shoulder well inside the two-second hold.
+  // A bust is a sprint: the ref has to be at your shoulder well inside the hold (TUNING.penalty.holdTime).
   const pace = (busting ? t.bustCloseSpeed : t.closeSpeed) * dt;
   const offset = moto.offset + clamp(wantOffset - moto.offset, -pace, pace);
   const d = moto.d + clamp(wantD - moto.d, -t.lateralSpeed * dt, t.lateralSpeed * dt);
