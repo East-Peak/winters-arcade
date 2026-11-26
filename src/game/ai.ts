@@ -10,24 +10,29 @@ import type { Control, Race } from './types';
 export const AI = {
   /** AI riders keep to the legal lane: they never give the ref a reason. */
   laneMin: 0.7,
-  laneMax: 2.9,
+  /** Round 3: 3.3 (was 2.9), still on the tarmac (the edge is 3.5): room to pass a wheel on the feed side. */
+  laneMax: 3.3,
   /** Looks for a wheel to follow this far up the road. */
   wheelRange: 10,
-  /** Starts moving across for a bottle this far before the hand-up. */
-  bottleApproach: 100,
-  bottleLane: 2.8,
+  /** Starts moving across for a bottle this far before the hand-up (round 3: 130, was 100). */
+  bottleApproach: 130,
+  /** Round 3: 3.2 (was 2.8), well inside the soigneurs' side (the window opens at 1.8 m). */
+  bottleLane: 3.2,
   /** Decides whether to come past a wheel when this close behind it… */
   passRange: 3.6,
   /** …from further back when the wheel is the player's… */
   playerPassRange: 9,
   /**
-   * …and rides this far to one side of it to do so. Round 2: 0.8 m (was 1.1), and bottle-takers
-   * start across 100 m before the hand-up (was 70) to 2.8 m (was 2.5): passing the player's
-   * feed-side wheel then leaves them inside the hand-up's 1.8 m edge, so every bottle-taker
-   * gets one in a default race (feedZone.test). The values are a deterministic fit, not a law:
-   * 1.0 or 1.1 m can leave one rider just short, and 0.6 can lock two riders alongside.
+   * …and rides this far to one side of it to do so. Round 3: 0.65 m (round 2: 0.8, round 1:
+   * 1.1). Over 150 varied rosters at 0.8 one bottle-taker in twenty ended inside the hand-up's
+   * 1.8 m edge (at 0.9 one in eight, at 1.0 one in three): passing a wheel that is already on
+   * the feed side leaves too little lane. Round 2's fit was a cliff edge that only the default
+   * roster could not see (src/lab/feed.test.ts now rides varied ones). With 0.65, a lane up to
+   * 3.3 m and the bottle lane at 3.2 m, 0.6 to 0.7 m, lanes 3.1 to 3.5 m and approaches of 110 m
+   * and more all give at least 98 % a bottle. The cost of a narrower pass is a closer one: more
+   * slow overtakes at 0.5 to 0.55 m (see the round 3 sweeps), no more riders truly stuck.
    */
-  passRoom: 0.8,
+  passRoom: 0.65,
   /** Wheel-followers take a turn coming through for this long in every rotation. */
   rotation: { period: 12, turn: 3.5, stagger: 2.3 },
   steerGain: 1.4,

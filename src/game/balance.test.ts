@@ -10,7 +10,7 @@ import { ROSTER } from './roster';
  * same commit. (The shape tests elsewhere read their bounds from TUNING, so a typo in a tuning
  * value would pass them; this file is what notices.)
  */
-describe('the balance numbers as shipped (balance round 2)', () => {
+describe('the balance numbers as shipped (balance round 3)', () => {
   it('the bunch', () => {
     const strengths = Object.fromEntries(ROSTER.map((r) => [r.id, r.strength]));
     expect(strengths).toEqual({
@@ -44,6 +44,8 @@ describe('the balance numbers as shipped (balance round 2)', () => {
     expect(GAME.moto.bustCloseSpeed).toBe(80);
   });
   it('the AI’s lanes at the hand-up', () => {
-    expect([AI.passRoom, AI.bottleApproach, AI.bottleLane]).toEqual([0.8, 100, 2.8]);
+    expect([AI.passRoom, AI.bottleApproach, AI.bottleLane, AI.laneMax]).toEqual([
+      0.65, 130, 3.2, 3.3,
+    ]);
   });
 });

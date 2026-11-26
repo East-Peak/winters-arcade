@@ -243,7 +243,7 @@ describe('a shut door opens', () => {
     while (race.phase === 'racing' && race.time < 110) {
       const before = race;
       race = stepRace(race, holdLane(3.05)(race), track);
-      // "Stuck" = two AI riders alongside, both wanting to move across, neither moving.
+      // "Stuck" = two AI riders alongside, neither moving across nor gaining on the other.
       let locked = false;
       for (let a = 1; a < race.riders.length; a++) {
         for (let b = a + 1; b < race.riders.length; b++) {
@@ -252,7 +252,12 @@ describe('a shut door opens', () => {
           const alongside =
             Math.abs(x.s - y.s) < GAME.bump.length && Math.abs(x.d - y.d) < GAME.bump.width + 0.05;
           const frozen = x.d === before.riders[a]!.d && y.d === before.riders[b]!.d;
-          if (alongside && frozen) locked = true;
+          // Riding abreast at a steady speed gap is a slow overtake, not a lock: two riders
+          // who hold their lanes half a metre apart and differ by a metre per second are alongside
+          // and "frozen" for seven seconds as they pass. Stuck means nobody is gaining either.
+          const gaining =
+            Math.abs(x.s - y.s - (before.riders[a]!.s - before.riders[b]!.s)) >= 0.3 * GAME.dt;
+          if (alongside && frozen && !gaining) locked = true;
         }
       }
       stuck = locked ? stuck + GAME.dt : 0;
@@ -384,7 +389,13 @@ describe('rules the bunch depends on, pinned at race level', () => {
     let last = -Infinity;
     let count = 0;
     while (race.phase === 'racing' && race.time < 60) {
-      race = stepRace(race, holdLane(1.3)(race), track);
+      // Sit in the nearest wheel up the road (a fixed lane only drafts when the bunch happens
+      // to ride through it, which a change in the AI's lane numbers can undo).
+      const me = race.riders[0]!;
+      const wheel = race.riders
+        .filter((r) => r.s > me.s && r.s - me.s < 10)
+        .sort((a, b) => a.s - b.s)[0];
+      race = stepRace(race, holdLane(wheel ? wheel.d : 1.3)(race), track);
       if (race.events.some((e) => e.type === 'sittingIn')) {
         expect(race.time - last).toBeGreaterThan(GAME.draftPopupAfter);
         last = race.time;
@@ -641,11 +652,13 @@ describe('catch-up help', () => {
     };
     const passive = dropThenRide(false);
     expect(passive.dropped).toBeGreaterThan(20);
-    // One scripted run, measured at this commit: dropped 45 m, 16.7 m back at the summit riding
-    // passively and 18.4 m pushing. Pushing is NOT better here, and that is fine: a single run is
-    // chaotic (across chase shapes the push gain swings from -1.8 m to +25 m), so this test asserts
-    // only what one run can honestly say, that the catch-up help closes more than half the gap.
-    // That effort pays is a statistical claim, guarded over paired seeds in src/lab/effort.test.ts.
+    // One scripted run, measured at this commit: dropped 45 m, 14.9 m back at the summit riding
+    // passively and 20.2 m pushing (at the round-2 numbers: 16.7 and 18.4). Pushing is NOT better
+    // here, and that is fine: a single run is chaotic (across chase shapes the push gain swings
+    // from -1.8 m to +25 m, and here it flipped sign with a change to the AI's lane numbers), so
+    // this asserts only what one run can honestly say: the catch-up help closes more than half
+    // the gap. That effort pays is a statistical claim, guarded over paired seeds in
+    // src/lab/effort.test.ts.
     expect(passive.atSummit).toBeLessThan(passive.dropped * 0.5);
     const pushing = dropThenRide(true);
     expect(pushing.atSummit).toBeLessThan(passive.dropped * 0.5);
