@@ -71,6 +71,7 @@ describe('the whole probe', () => {
       'riders',
       'screen',
       'paused',
+      'audioPaused',
     ]);
     expect(Object.keys(state.riders[0] as object)).toContain('bottleTaken');
     expect(Object.keys(state.riders[0] as object)).toContain('bottlesTaken');
@@ -88,5 +89,7 @@ describe('the whole probe', () => {
     expect([going.screen, going.paused]).toEqual(['racing', false]);
     // Called the old way, the screen is the mode.
     expect(probeState('title', race, track, course).screen).toBe('title');
+    expect(probeState('racing', race, track, course, 'racing', true).audioPaused).toBe(true);
+    expect(probeState('racing', race, track, course).audioPaused).toBe(false);
   });
 });

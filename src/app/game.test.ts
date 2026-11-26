@@ -11,15 +11,21 @@ const track = loadSliceTrack();
 const steady: Control = { steer: 0, action: false };
 
 /** A game on fakes: the log is every outward effect, in order. */
-function rig(opts: { canArgue?: boolean } = {}) {
+function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } = {}) {
   const log: string[] = [];
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
   let races = 0;
-  let script: { events?: RaceEvent[]; phase?: Race['phase'] } = {};
+  let script: { events?: RaceEvent[]; phase?: Race['phase']; over?: boolean } = {};
+  /** Pending audio.start() calls, when the test wants to settle them itself. */
+  const startCalls: ((ok: boolean) => void)[] = [];
   const handlers: { screen?: ScreenHandlers; pause?: PauseHandlers; podiumDone?: () => void } = {};
   let muted = false;
   const audio: AudioPort = {
-    start: vi.fn(() => Promise.resolve(true)),
+    start: vi.fn(() =>
+      opts.holdAudio
+        ? new Promise<boolean>((resolve) => startCalls.push(resolve))
+        : Promise.resolve(true),
+    ),
     startMusic: () => void log.push('music:start'),
     stopMusic: () => void log.push('music:stop'),
     setTerrain: () => undefined,
@@ -28,6 +34,7 @@ function rig(opts: { canArgue?: boolean } = {}) {
     event: (name) => void log.push(`sound:${name}`),
     setMuted: (m) => void (muted = m),
     setPaused: (p) => void log.push(`audio:paused:${p}`),
+    silenced: false,
     get muted() {
       return muted;
     },
@@ -60,12 +67,21 @@ function rig(opts: { canArgue?: boolean } = {}) {
     newRace: () => {
       races += 1;
       log.push(`race:new:${races}`);
-      return { ...createRace(track), time: 0 };
+      const fresh = createRace(track);
+      if (!opts.empty) return { ...fresh, time: 0 };
+      // A rider with no boosts in hand, for the "No boosts left" reminder.
+      const [me, ...rest] = fresh.riders;
+      if (!me) return fresh;
+      return { ...fresh, riders: [{ ...me, effort: { ...me.effort, matches: 0 } }, ...rest] };
     },
     advance: (race, control) => {
       passed.push(control.action);
+      const riders = script.over
+        ? race.riders.map((r, i) => (i === 0 ? { ...r, d: -2 } : r))
+        : race.riders;
       return {
         ...race,
+        riders,
         time: race.time + 1 / 60,
         events: script.events ?? [],
         phase: script.phase ?? 'racing',
@@ -82,8 +98,13 @@ function rig(opts: { canArgue?: boolean } = {}) {
       yell: () => undefined,
       hide: () => void log.push('bubble:hide'),
     },
-    clearPopups: () => void log.push('popups:clear'),
-    present: (p) => void log.push(`popup:${p.text}`),
+    presenter: {
+      present: (p, at) => void log.push(`popup:${p.text}@${at}`),
+      cancel: (reason) => void log.push(`cancel:${reason}`),
+      pause: () => void log.push('pause:presenter'),
+      resume: () => void log.push('resume:presenter'),
+    },
+    now: () => 777,
     input: { flush: () => void log.push('input:flush') },
     pausables: [
       { pause: () => void log.push('pause:p1'), resume: () => void log.push('resume:p1') },
@@ -112,6 +133,7 @@ function rig(opts: { canArgue?: boolean } = {}) {
     audio,
     fire,
     passed: () => passed,
+    settleAudio: (ok = true) => startCalls.splice(0).forEach((resolve) => resolve(ok)),
     live: () => timers.filter((t) => t.live).length,
     script: (s: typeof script) => void (script = s),
     clear: () => void (log.length = 0),
@@ -189,7 +211,7 @@ describe('racing', () => {
     game.step(steady);
     expect(game.race.time).toBeGreaterThan(before);
     expect(game.shown.time).toBe(before);
-    expect(log).toEqual(['sound:sittingIn', 'popup:Sitting in · legs coming back']);
+    expect(log).toEqual(['sound:sittingIn', 'popup:Sitting in · legs coming back@777']);
   });
 
   it('while the ref has the player, the boost press argues instead and is not passed on', () => {
@@ -421,15 +443,31 @@ describe('pause', () => {
     expect(game.screen).toBe('racing');
   });
 
-  it('a pause asked for while the sound is still starting does not start the music under the menu', async () => {
-    const r = rig();
+  it('a sound that finishes starting under the pause menu does not play music until Resume', async () => {
+    const r = rig({ holdAudio: true });
     r.game.showTitle();
     r.game.start();
     r.game.pause();
+    r.settleAudio();
     await Promise.resolve();
     await Promise.resolve();
-    // The engine holds the music itself (setPaused(true) is on); the game need only not forget.
-    expect(r.log).toContain('audio:paused:true');
+    expect(r.log).not.toContain('music:start');
+    r.game.resume(); // wakes the sound again, inside the click
+    r.settleAudio();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(r.log.filter((l) => l === 'music:start')).toHaveLength(1);
+  });
+
+  it('freezes the picture where it is, not a step behind, whether it was stepped before or not', () => {
+    const { game } = racing();
+    game.step(steady);
+    game.step(steady);
+    expect(game.shown).not.toBe(game.race);
+    game.pause();
+    expect(game.shown).toBe(game.race);
+    game.resume();
+    expect(game.shown).toBe(game.race);
   });
 
   it('leaves no timer behind', () => {
@@ -437,5 +475,82 @@ describe('pause', () => {
     game.pause();
     handlers.pause?.onQuit();
     expect(live()).toBe(0);
+  });
+});
+
+describe('how the controller drives the effects and the words', () => {
+  it('reminds "No boosts left" on a press with nothing to burn (the check runs before the step)', () => {
+    const r = rig({ empty: true });
+    r.game.showTitle();
+    r.game.start();
+    r.clear();
+    r.game.step({ steer: 0, action: true });
+    expect(r.log).toEqual(['popup:No boosts left@777']);
+  });
+
+  it('does the events of a step before the coaching checks: the pop-ups come in that order', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start();
+    // Cross the yellow line (a coaching check) in the same step as sitting in (an event).
+    r.game.step(steady); // one clear step first, so crossing is an edge
+    r.script({ events: [{ type: 'sittingIn' }], over: true });
+    r.clear();
+    r.game.step(steady);
+    expect(r.log).toEqual([
+      'sound:sittingIn',
+      'popup:Sitting in · legs coming back@777',
+      'popup:Yellow line!@777',
+    ]);
+  });
+
+  it('the title demo starts a new race when its rider finishes, and stays on the title', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.script({ phase: 'finished' });
+    r.clear();
+    r.game.step(steady);
+    expect(r.game.screen).toBe('title');
+    expect(r.log).toEqual(['race:new:2']);
+    expect(r.game.race.time).toBe(0);
+  });
+
+  it('every pop-up goes to the presenter, with the play clock', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start();
+    r.script({ events: [{ type: 'feedAhead', occurrence: 'x' }, { type: 'sittingIn' }] });
+    r.clear();
+    r.game.step(steady);
+    expect(r.log.filter((l) => l.startsWith('popup:'))).toEqual([
+      'popup:Feed zone · keep right for a bottle@777',
+      'popup:Sitting in · legs coming back@777',
+    ]);
+  });
+
+  it('every clear goes through the presenter, with its reason', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.clear();
+    r.game.start();
+    expect(r.log.filter((l) => l.startsWith('cancel:'))).toEqual(['cancel:newRace']);
+    r.game.pause();
+    r.clear();
+    r.handlers.pause?.onRestart();
+    expect(r.log.filter((l) => l.startsWith('cancel:'))).toEqual(['cancel:restart']);
+    r.game.pause();
+    r.clear();
+    r.handlers.pause?.onQuit();
+    expect(r.log.filter((l) => l.startsWith('cancel:'))).toEqual(['cancel:quit']);
+  });
+
+  it('a disqualification cancels the presenter, with its reason', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start();
+    r.script({ events: [{ type: 'disqualified' }], phase: 'disqualified' });
+    r.clear();
+    r.game.step(steady);
+    expect(r.log).toContain('cancel:dq');
   });
 });

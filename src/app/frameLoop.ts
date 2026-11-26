@@ -59,7 +59,6 @@ export function createFrameLoop<Polled>(deps: FrameLoopDeps<Polled>): FrameLoop 
     },
     pause() {
       paused = true;
-      bank = 0;
     },
     resume() {
       paused = false;

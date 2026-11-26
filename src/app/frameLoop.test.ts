@@ -137,21 +137,21 @@ describe('frame loop: one action press, one action', () => {
     expect(seen[0]?.action).toBe(true);
   });
 
-  it('fires once per press across a run of mixed frames', () => {
+  it('delivers one press to every frame that takes a step, and none twice', () => {
     const { loop, press, seen } = rig();
     let t = 0;
-    const gaps = [7, 7, 40, 7, 16, 90, 7, 7, 7, 33];
-    let presses = 0;
-    for (const gap of gaps) {
+    const frames: number[] = [];
+    for (const gap of [7, 7, 40, 7, 16, 90, 7, 7, 7, 33]) {
       press.set(true);
-      presses += 1;
       t += gap;
+      frames.push(t);
       loop.frame(t);
       press.set(false);
     }
-    expect(seen.filter((s) => s.action).length).toBeLessThanOrEqual(presses);
-    // Every press landed on a step except those whose frame had none and were overtaken by the next press.
-    expect(seen.filter((s) => s.action).length).toBeGreaterThan(0);
+    // A press made on a frame with no step waits and merges with the next frame's.
+    const stepFrames = legacy(frames).steps.filter((n) => n > 0).length;
+    expect(seen.filter((s) => s.action)).toHaveLength(stepFrames);
+    expect(seen.filter((s) => s.action).length).toBeGreaterThan(3);
   });
 });
 

@@ -5,7 +5,7 @@ import {
   TRANSITIONS,
   isLegal,
   isRaceScreen,
-  legacyMode,
+  raceMode,
   nextScreen,
   type ScreenEvent,
   type ScreenState,
@@ -78,7 +78,7 @@ describe('screen flow', () => {
   });
 
   it('keeps the old three-word mode: a paused race is still racing', () => {
-    expect(SCREEN_STATES.map(legacyMode)).toEqual([
+    expect(SCREEN_STATES.map(raceMode)).toEqual([
       'title',
       'racing',
       'racing',

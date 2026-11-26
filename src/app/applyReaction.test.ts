@@ -13,8 +13,11 @@ function ports() {
       yell: (n) => void log.push(`yell:${n}`),
       hide: () => void log.push('bubble:hide'),
     },
-    clearPopups: () => void log.push('clearPopups'),
-    present: (popup) => void log.push(`popup:${popup.text}:${popup.tone ?? 'good'}`),
+    presenter: {
+      cancel: (reason) => void log.push(`cancel:${reason}`),
+      present: (popup, at) => void log.push(`popup:${popup.text}:${popup.tone ?? 'good'}@${at}`),
+    },
+    now: () => 4200,
   };
   return { p, log };
 }
@@ -32,7 +35,10 @@ describe('applying a reaction', () => {
           { kind: 'music', change: 'hurry' },
           { kind: 'clearPopups' },
         ],
-        popups: [{ text: 'a' }, { text: 'b', tone: 'warn' }],
+        popups: [
+          { key: 'a', source: 'race', text: 'a' },
+          { key: 'b', source: 'coach', rider: 0, text: 'b', tone: 'warn' },
+        ],
       },
       p,
     );
@@ -42,9 +48,9 @@ describe('applying a reaction', () => {
       'bubble:hide',
       'sound:bust',
       'hurry:true',
-      'clearPopups',
-      'popup:a:good',
-      'popup:b:warn',
+      'cancel:dq',
+      'popup:a:good@4200',
+      'popup:b:warn@4200',
     ]);
   });
 
@@ -52,13 +58,19 @@ describe('applying a reaction', () => {
     const { p, log } = ports();
     const failing: EffectPorts = {
       ...p,
-      present: vi.fn(() => {
-        throw new Error('director down');
-      }),
+      presenter: {
+        ...p.presenter,
+        present: vi.fn(() => {
+          throw new Error('director down');
+        }),
+      },
     };
     expect(() =>
       applyReaction(
-        { effects: [{ kind: 'sound', name: 'grab' }], popups: [{ text: 'x' }] },
+        {
+          effects: [{ kind: 'sound', name: 'grab' }],
+          popups: [{ key: 'x', source: 'race', text: 'x' }],
+        },
         failing,
       ),
     ).toThrow();

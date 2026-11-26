@@ -8,8 +8,9 @@ import { createFrameLoop } from './app/frameLoop';
 import { createGame } from './app/game';
 import { createHudPainter } from './app/hudPaint';
 import { isPauseKey, watchPageLeave } from './app/pageEvents';
+import { createHudPresenter } from './app/presenter';
 import { createRaceReactions } from './app/raceEffects';
-import { legacyMode } from './app/screenFlow';
+import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
 import { GAME } from './game/config';
 import { frameView } from './game/frame';
@@ -93,6 +94,7 @@ const loop = createFrameLoop({
   contextLost: () => scene?.contextLost ?? false,
 });
 
+const presenter = createHudPresenter(hud);
 const game = createGame({
   touch: touchDevice,
   newRace: () => createRace(track),
@@ -103,11 +105,11 @@ const game = createGame({
   audio,
   tracker,
   bubble,
-  clearPopups: () => hud.clearPopups(),
-  // Today pop-ups go straight to the HUD; a callout director takes this slot.
-  present: (popup) => hud.popup(popup.text, popup.tone),
+  // Today the presenter passes pop-ups straight to the HUD; a callout director takes this slot.
+  presenter,
+  now: () => clock.now(),
   input,
-  pausables: [loop, clock, hud, readouts],
+  pausables: [loop, clock, presenter, readouts],
   view: createStageView({
     screens,
     hud,
@@ -167,11 +169,12 @@ async function boot(): Promise<void> {
     }
     if (probing) {
       const state = probeState(
-        legacyMode(game.screen),
+        raceMode(game.screen),
         game.race,
         track,
         probedCourse,
         game.screen,
+        audio.silenced,
       );
       (window as unknown as { __winters?: object }).__winters = state;
     }

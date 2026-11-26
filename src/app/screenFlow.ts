@@ -59,8 +59,8 @@ export function isRaceScreen(state: ScreenState): boolean {
   return state === 'racing' || state === 'paused';
 }
 
-/** The three-word mode the HUD's button and the checks' probe have always used. */
-export function legacyMode(state: ScreenState): 'title' | 'racing' | 'over' {
+/** The three-word mode the HUD's button and the checks' probe have always used: its real contract. */
+export function raceMode(state: ScreenState): 'title' | 'racing' | 'over' {
   if (state === 'title') return 'title';
   return isRaceScreen(state) ? 'racing' : 'over';
 }

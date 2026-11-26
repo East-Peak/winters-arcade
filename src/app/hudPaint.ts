@@ -10,7 +10,7 @@ import type { Track } from '../track/types';
 import { buttonAction } from '../ui/buttonAction';
 import type { Hud } from '../ui/hud';
 import type { Readouts } from '../ui/readouts';
-import { legacyMode, type ScreenState } from './screenFlow';
+import { raceMode, type ScreenState } from './screenFlow';
 
 export interface HudPaintDeps {
   track: Track;
@@ -49,7 +49,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
     },
     paint({ race, screen, easing, canArgue }) {
       const player = race.riders[0];
-      const mode = legacyMode(screen);
+      const mode = raceMode(screen);
       if (!player || mode === 'title') return;
       const action = buttonAction(mode, canArgue, race.action);
       const { effort } = player;

@@ -11,6 +11,7 @@ import type { RefBubble } from '../ui/bubble';
 import { COPY } from '../ui/copy';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { applyReaction, type EffectPorts } from './applyReaction';
+import type { Presenter } from './presenter';
 import type { RaceReactions } from './raceEffects';
 import { isLegal, nextScreen, type ScreenEvent, type ScreenState } from './screenFlow';
 
@@ -41,7 +42,9 @@ export interface Pausable {
   resume(): void;
 }
 
-export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio'> {
+export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presenter'> {
+  /** Where the words go, and how they are all taken back. Also on `pausables`, so it holds still. */
+  presenter: Presenter;
   /** A touch device: the title's how-to shows thumb controls. */
   touch: boolean;
   newRace(): Race;
@@ -135,12 +138,11 @@ export function createGame(deps: GameDeps): Game {
     for (const part of deps.pausables) part.resume();
     audio.setPaused(false);
     deps.input.flush();
-    shown = race;
   }
 
-  /** A race begins: the first, a replay, or a restart from the pause menu. */
-  function begin(): void {
-    cancelPending();
+  /** A race begins (the caller has cancelled what was pending): the first, a replay, or a restart. */
+  function begin(reason: 'newRace' | 'restart'): void {
+    deps.presenter.cancel(reason);
     deps.tracker.track(runs === 0 ? 'start' : 'replay');
     runs += 1;
     race = deps.newRace();
@@ -156,14 +158,14 @@ export function createGame(deps: GameDeps): Game {
     if (!move('restart')) return;
     cancelPending();
     release();
-    begin();
+    begin('restart');
   }
 
   function quit(): void {
     if (!move('quit')) return;
     cancelPending();
+    deps.presenter.cancel('quit');
     release();
-    reactions.reset();
     race = deps.newRace();
     shown = race;
     view.title(handlers);
@@ -207,7 +209,8 @@ export function createGame(deps: GameDeps): Game {
 
     start() {
       if (!move('start')) return;
-      begin();
+      cancelPending();
+      begin('newRace');
     },
 
     step(control) {

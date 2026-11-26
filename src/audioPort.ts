@@ -23,6 +23,8 @@ export interface AudioPort {
   setMuted(muted: boolean): void;
   /** The pause menu is up: hold the music, whatever the page's visibility does. */
   setPaused(paused: boolean): void;
+  /** Is the music held back right now (the pause menu, or a hidden page)? */
+  readonly silenced: boolean;
   readonly muted: boolean;
 }
 
@@ -36,5 +38,6 @@ export const SILENT: AudioPort = {
   event: () => undefined,
   setMuted: () => undefined,
   setPaused: () => undefined,
+  silenced: false,
   muted: true,
 };

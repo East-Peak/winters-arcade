@@ -32,26 +32,28 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
 
   it('the player taking a bottle: a sound, and the bottle pop-up', () => {
     const r = fx().react({ type: 'grab', rider: 0, boost: true, occurrence: occ }, race(1));
-    expect(r.effects).toEqual([{ kind: 'sound', name: 'grab' }]);
-    expect(r.popups).toEqual([{ text: bottlePopup(true) }]);
+    expect(r.effects).toMatchObject([{ kind: 'sound', name: 'grab' }]);
+    expect(r.popups).toMatchObject([{ text: bottlePopup(true) }]);
     expect(
       fx().react({ type: 'grab', rider: 0, boost: false, occurrence: occ }, race(1)).popups,
-    ).toEqual([{ text: bottlePopup(false) }]);
+    ).toMatchObject([{ text: bottlePopup(false) }]);
   });
 
   it('somebody else taking a bottle says nothing', () => {
-    expect(fx().react({ type: 'grab', rider: 2, boost: true, occurrence: occ }, race(1))).toEqual({
+    expect(
+      fx().react({ type: 'grab', rider: 2, boost: true, occurrence: occ }, race(1)),
+    ).toMatchObject({
       effects: [],
       popups: [],
     });
   });
 
   it('the feed zone ahead and a missed bottle are pop-ups only', () => {
-    expect(fx().react({ type: 'feedAhead', occurrence: occ }, race(1))).toEqual({
+    expect(fx().react({ type: 'feedAhead', occurrence: occ }, race(1))).toMatchObject({
       effects: [],
       popups: [{ text: POPUPS.feedAhead, tone: 'cool' }],
     });
-    expect(fx().react({ type: 'missedBottle', occurrence: occ }, race(1))).toEqual({
+    expect(fx().react({ type: 'missedBottle', occurrence: occ }, race(1))).toMatchObject({
       effects: [],
       popups: [{ text: POPUPS.missedBottle, tone: 'warn' }],
     });
@@ -61,14 +63,14 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
     const stacked = (stack: number) =>
       race(1, { effort: { ...(base.riders[0] as Rider).effort, stack } });
     const e: RaceEvent = { type: 'attack', rider: 0 };
-    expect(fx().react(e, stacked(1))).toEqual({
+    expect(fx().react(e, stacked(1))).toMatchObject({
       effects: [{ kind: 'sound', name: 'attack' }],
       popups: [{ text: 'Boost!' }],
     });
-    expect(fx().react(e, stacked(3)).popups).toEqual([{ text: 'Triple boost!' }]);
+    expect(fx().react(e, stacked(3)).popups).toMatchObject([{ text: 'Triple boost!' }]);
     // Zero alight is read as one, as the pop-up always has.
-    expect(fx().react(e, stacked(0)).popups).toEqual([{ text: 'Boost!' }]);
-    expect(fx().react({ type: 'attack', rider: 3 }, stacked(1))).toEqual({
+    expect(fx().react(e, stacked(0)).popups).toMatchObject([{ text: 'Boost!' }]);
+    expect(fx().react({ type: 'attack', rider: 3 }, stacked(1))).toMatchObject({
       effects: [],
       popups: [],
     });
@@ -79,15 +81,18 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
     const near = race(1, {}, { index: 2, patch: { s: player.s + 20 } });
     const far = race(1, {}, { index: 2, patch: { s: player.s + 400 } });
     const name = (base.riders[2] as Rider).profile.name;
-    expect(fx().react({ type: 'windUp', rider: 2 }, near)).toEqual({
+    expect(fx().react({ type: 'windUp', rider: 2 }, near)).toMatchObject({
       effects: [],
       popups: [{ text: `${name} is winding it up!`, tone: 'cool' }],
     });
-    expect(fx().react({ type: 'windUp', rider: 2 }, far)).toEqual({ effects: [], popups: [] });
+    expect(fx().react({ type: 'windUp', rider: 2 }, far)).toMatchObject({
+      effects: [],
+      popups: [],
+    });
   });
 
   it('the last kilometre speeds the music up and says so', () => {
-    expect(fx().react({ type: 'lastKilometre', occurrence: occ }, race(1))).toEqual({
+    expect(fx().react({ type: 'lastKilometre', occurrence: occ }, race(1))).toMatchObject({
       effects: [{ kind: 'music', change: 'hurry' }],
       popups: [{ text: POPUPS.lastKilometre, tone: 'warn' }],
     });
@@ -97,52 +102,59 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
     const reactions = fx();
     const crash: RaceEvent = { type: 'crash', rider: 0 };
     const first = reactions.react(crash, race(10));
-    expect(first).toEqual({
+    expect(first).toMatchObject({
       effects: [{ kind: 'sound', name: 'closeCall' }],
       popups: [{ text: POPUPS.hayBale, tone: 'warn' }],
     });
     // The rules repeat the event every step in the bales; the latch keeps it to one.
-    expect(reactions.react(crash, race(10.02))).toEqual({ effects: [], popups: [] });
-    expect(reactions.react(crash, race(10 + 2))).toEqual(first);
-    expect(fx().react({ type: 'crash', rider: 4 }, race(10))).toEqual({ effects: [], popups: [] });
+    expect(reactions.react(crash, race(10.02))).toMatchObject({ effects: [], popups: [] });
+    expect(reactions.react(crash, race(10 + 2))).toMatchObject(first);
+    expect(fx().react({ type: 'crash', rider: 4 }, race(10))).toMatchObject({
+      effects: [],
+      popups: [],
+    });
   });
 
   it('an espresso: the player gets a sound and a pop-up; a rider in view gets named', () => {
-    expect(fx().react({ type: 'pickup', index: 0, rider: 0, occurrence: occ }, race(1))).toEqual({
+    expect(
+      fx().react({ type: 'pickup', index: 0, rider: 0, occurrence: occ }, race(1)),
+    ).toMatchObject({
       effects: [{ kind: 'sound', name: 'grab' }],
       popups: [{ text: POPUPS.pickup }],
     });
     const player = base.riders[0] as Rider;
     const near = race(1, {}, { index: 1, patch: { s: player.s + 10 } });
     const name = (base.riders[1] as Rider).profile.name;
-    expect(fx().react({ type: 'pickup', index: 0, rider: 1, occurrence: occ }, near)).toEqual({
-      effects: [],
-      popups: [{ text: `${name} took the espresso!`, tone: 'cool' }],
-    });
+    expect(fx().react({ type: 'pickup', index: 0, rider: 1, occurrence: occ }, near)).toMatchObject(
+      {
+        effects: [],
+        popups: [{ text: `${name} took the espresso!`, tone: 'cool' }],
+      },
+    );
     const far = race(1, {}, { index: 1, patch: { s: player.s + 900 } });
-    expect(fx().react({ type: 'pickup', index: 0, rider: 1, occurrence: occ }, far)).toEqual({
+    expect(fx().react({ type: 'pickup', index: 0, rider: 1, occurrence: occ }, far)).toMatchObject({
       effects: [],
       popups: [],
     });
   });
 
   it('sitting in, a close call, a release', () => {
-    expect(fx().react({ type: 'sittingIn' }, race(1))).toEqual({
+    expect(fx().react({ type: 'sittingIn' }, race(1))).toMatchObject({
       effects: [{ kind: 'sound', name: 'sittingIn' }],
       popups: [{ text: POPUPS.sittingIn, tone: 'cool' }],
     });
-    expect(fx().react({ type: 'closeCall' }, race(1))).toEqual({
+    expect(fx().react({ type: 'closeCall' }, race(1))).toMatchObject({
       effects: [{ kind: 'sound', name: 'closeCall' }],
       popups: [{ text: POPUPS.closeCall, tone: 'warn' }],
     });
-    expect(fx().react({ type: 'released' }, race(1))).toEqual({
+    expect(fx().react({ type: 'released' }, race(1))).toMatchObject({
       effects: [{ kind: 'refHide' }, { kind: 'sound', name: 'released' }],
       popups: [{ text: POPUPS.released, tone: 'warn' }],
     });
   });
 
   it('a bust: tallied, the ref yells, the sound plays, no pop-up', () => {
-    expect(fx().react({ type: 'bust', busts: 2 }, race(1))).toEqual({
+    expect(fx().react({ type: 'bust', busts: 2 }, race(1))).toMatchObject({
       effects: [
         { kind: 'track', name: 'bust' },
         { kind: 'refYell', busts: 2 },
@@ -160,37 +172,37 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
       boost: true,
       occurrence: top.occurrence,
     });
-    expect(fx().react(komOf(0), race(1))).toEqual({
+    expect(fx().react(komOf(0), race(1))).toMatchObject({
       effects: [{ kind: 'sound', name: 'kom' }],
       popups: [{ text: komPopup(true), tone: 'good' }],
     });
-    expect(fx().react({ ...komOf(0), boost: false }, race(1)).popups).toEqual([
+    expect(fx().react({ ...komOf(0), boost: false }, race(1)).popups).toMatchObject([
       { text: komPopup(false), tone: 'good' },
     ]);
     const name = (base.riders[3] as Rider).profile.name;
-    expect(fx().react(komOf(3), race(1, { s: top.at - 20 }))).toEqual({
+    expect(fx().react(komOf(3), race(1, { s: top.at - 20 }))).toMatchObject({
       effects: [],
       popups: [{ text: `KOM: ${name}`, tone: 'cool' }],
     });
-    expect(fx().react(komOf(3), race(1, { s: top.at - 900 }))).toEqual({
+    expect(fx().react(komOf(3), race(1, { s: top.at - 900 }))).toMatchObject({
       effects: [],
       popups: [],
     });
   });
 
   it('a disqualification clears the pop-ups and plays its sound; nothing may sit above the ref', () => {
-    expect(fx().react({ type: 'disqualified' }, race(1))).toEqual({
+    expect(fx().react({ type: 'disqualified' }, race(1))).toMatchObject({
       effects: [{ kind: 'clearPopups' }, { kind: 'sound', name: 'disqualified' }],
       popups: [],
     });
   });
 
   it('only the player finishing has a sound', () => {
-    expect(fx().react({ type: 'finish', rider: 0, occurrence: occ }, race(1))).toEqual({
+    expect(fx().react({ type: 'finish', rider: 0, occurrence: occ }, race(1))).toMatchObject({
       effects: [{ kind: 'sound', name: 'finish' }],
       popups: [],
     });
-    expect(fx().react({ type: 'finish', rider: 2, occurrence: occ }, race(1))).toEqual({
+    expect(fx().react({ type: 'finish', rider: 2, occurrence: occ }, race(1))).toMatchObject({
       effects: [],
       popups: [],
     });
@@ -203,15 +215,15 @@ describe('the coaching checks', () => {
 
   it('says "Yellow line!" on crossing, then not again for three race seconds', () => {
     const reactions = createRaceReactions(track);
-    expect(reactions.coach(race(10, { d: clear }))).toEqual({ effects: [], popups: [] });
-    expect(reactions.coach(race(10.1, { d: over })).popups).toEqual([
+    expect(reactions.coach(race(10, { d: clear }))).toMatchObject({ effects: [], popups: [] });
+    expect(reactions.coach(race(10.1, { d: over })).popups).toMatchObject([
       { text: POPUPS.yellowLine, tone: 'warn' },
     ]);
-    expect(reactions.coach(race(10.2, { d: over })).popups).toEqual([]);
+    expect(reactions.coach(race(10.2, { d: over })).popups).toMatchObject([]);
     reactions.coach(race(10.5, { d: clear }));
-    expect(reactions.coach(race(11, { d: over })).popups).toEqual([]);
+    expect(reactions.coach(race(11, { d: over })).popups).toMatchObject([]);
     reactions.coach(race(11.5, { d: clear }));
-    expect(reactions.coach(race(13.2, { d: over })).popups).toEqual([
+    expect(reactions.coach(race(13.2, { d: over })).popups).toMatchObject([
       { text: POPUPS.yellowLine, tone: 'warn' },
     ]);
   });
@@ -221,17 +233,17 @@ describe('the coaching checks', () => {
     const held = { ...player.penalty, holdTimeLeft: 3 };
     const reactions = createRaceReactions(track);
     reactions.coach(race(10, { d: clear }));
-    expect(reactions.coach(race(10.1, { d: over, penalty: held })).popups).toEqual([]);
+    expect(reactions.coach(race(10.1, { d: over, penalty: held })).popups).toMatchObject([]);
   });
 
   it('says "Off the road!" on leaving the tarmac, once until back on it a while', () => {
     const reactions = createRaceReactions(track);
-    expect(reactions.coach(race(5, { offRoad: true })).popups).toEqual([
+    expect(reactions.coach(race(5, { offRoad: true })).popups).toMatchObject([
       { text: POPUPS.offRoad, tone: 'warn' },
     ]);
-    expect(reactions.coach(race(5.02, { offRoad: true })).popups).toEqual([]);
-    expect(reactions.coach(race(5.04, { offRoad: false })).popups).toEqual([]);
-    expect(reactions.coach(race(9, { offRoad: true })).popups).toEqual([
+    expect(reactions.coach(race(5.02, { offRoad: true })).popups).toMatchObject([]);
+    expect(reactions.coach(race(5.04, { offRoad: false })).popups).toMatchObject([]);
+    expect(reactions.coach(race(9, { offRoad: true })).popups).toMatchObject([
       { text: POPUPS.offRoad, tone: 'warn' },
     ]);
   });
@@ -242,7 +254,7 @@ describe('the coaching checks', () => {
     const said: string[] = [];
     for (let s = top + 100; s <= top + 530; s += 20)
       reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
-    expect(said).toEqual([POPUPS.cleanLine]);
+    expect(said).toMatchObject([POPUPS.cleanLine]);
   });
 
   it('a close call inside the sweep spoils the praise; one outside does not', () => {
@@ -256,8 +268,8 @@ describe('the coaching checks', () => {
       }
       return said;
     };
-    expect(ride(top + 200)).toEqual([]);
-    expect(ride(top - 300)).toEqual([POPUPS.cleanLine]);
+    expect(ride(top + 200)).toMatchObject([]);
+    expect(ride(top - 300)).toMatchObject([POPUPS.cleanLine]);
   });
 
   it('a bust in the sweep spoils the praise too', () => {
@@ -267,7 +279,7 @@ describe('the coaching checks', () => {
     const said: string[] = [];
     for (let s = top + 100; s <= top + 530; s += 20)
       reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
-    expect(said).toEqual([]);
+    expect(said).toMatchObject([]);
   });
 
   it('reminds "No boosts left" on a press with nothing to burn, at most every four seconds', () => {
@@ -276,14 +288,14 @@ describe('the coaching checks', () => {
       effort: { ...player.effort, matches: 0, attackTimeLeft: 0 },
     };
     const reactions = createRaceReactions(track);
-    expect(reactions.coachPress(race(10, empty), true).popups).toEqual([
+    expect(reactions.coachPress(race(10, empty), true).popups).toMatchObject([
       { text: POPUPS.noBoosts, tone: 'warn' },
     ]);
-    expect(reactions.coachPress(race(11, empty), true).popups).toEqual([]);
-    expect(reactions.coachPress(race(15, empty), false).popups).toEqual([]);
+    expect(reactions.coachPress(race(11, empty), true).popups).toMatchObject([]);
+    expect(reactions.coachPress(race(15, empty), false).popups).toMatchObject([]);
     expect(reactions.coachPress(race(15, empty), true).popups).toHaveLength(1);
     const stocked = { effort: { ...player.effort, matches: 2, attackTimeLeft: 0 } };
-    expect(createRaceReactions(track).coachPress(race(10, stocked), true).popups).toEqual([]);
+    expect(createRaceReactions(track).coachPress(race(10, stocked), true).popups).toMatchObject([]);
   });
 
   it('pinned, as it is today: a replay stays quiet about the line until the old warning time passes', () => {
@@ -292,7 +304,24 @@ describe('the coaching checks', () => {
     expect(reactions.coach(race(71, { d: over })).popups).toHaveLength(1);
     reactions.reset();
     reactions.coach(race(1, { d: clear }));
-    expect(reactions.coach(race(2, { d: over })).popups).toEqual([]);
+    expect(reactions.coach(race(2, { d: over })).popups).toMatchObject([]);
+  });
+
+  it('reset forgets that the rider was over the line, so the first crossing of a new race is said', () => {
+    const reactions = createRaceReactions(track);
+    reactions.coach(race(70, { d: clear }));
+    expect(reactions.coach(race(71, { d: over })).popups).toHaveLength(1);
+    reactions.reset();
+    expect(reactions.coach(race(80, { d: over })).popups).toHaveLength(1);
+  });
+
+  it('reset forgets the "No boosts left" reminder', () => {
+    const player = base.riders[0] as Rider;
+    const empty = { effort: { ...player.effort, matches: 0, attackTimeLeft: 0 } };
+    const reactions = createRaceReactions(track);
+    expect(reactions.coachPress(race(10, empty), true).popups).toHaveLength(1);
+    reactions.reset();
+    expect(reactions.coachPress(race(11, empty), true).popups).toHaveLength(1);
   });
 
   it('reset forgets every latch: a new race gets its own warnings', () => {
@@ -302,5 +331,89 @@ describe('the coaching checks', () => {
     reactions.reset();
     expect(reactions.react({ type: 'crash', rider: 0 }, race(10.02)).popups).toHaveLength(1);
     expect(reactions.coach(race(10.02, { offRoad: true })).popups).toHaveLength(1);
+  });
+});
+
+describe('what a pop-up says about itself, for a director', () => {
+  const fx = () => createRaceReactions(track);
+  const player = base.riders[0] as Rider;
+  const near = (i: number) => race(1, {}, { index: i, patch: { s: player.s + 10 } });
+  const first = (r: { popups: readonly unknown[] }) => r.popups[0];
+
+  it('carries a stable key, a source and, when it is about a rider, who', () => {
+    expect(
+      first(fx().react({ type: 'grab', rider: 0, boost: true, occurrence: 'x' }, race(1))),
+    ).toMatchObject({ key: 'grab', source: 'race', rider: 0 });
+    expect(first(fx().react({ type: 'windUp', rider: 2 }, near(2)))).toMatchObject({
+      key: 'windUp',
+      source: 'race',
+      rider: 2,
+    });
+    expect(
+      first(fx().react({ type: 'pickup', index: 0, rider: 1, occurrence: 'x' }, near(1))),
+    ).toMatchObject({ key: 'pickup', rider: 1 });
+    expect(first(fx().react({ type: 'closeCall' }, race(1)))).toMatchObject({
+      key: 'closeCall',
+      rider: 0,
+    });
+  });
+
+  it('leaves the rider out of a message about nobody in particular', () => {
+    const p = first(fx().react({ type: 'lastKilometre', occurrence: 'x' }, race(1))) as object;
+    expect(p).toMatchObject({ key: 'lastKilometre', source: 'race' });
+    expect('rider' in p).toBe(false);
+    expect('voice' in p).toBe(false);
+  });
+
+  it('the coaching checks are their own source, about the player', () => {
+    const over = TUNING.centerline.overLineD - 0.5;
+    expect(first(fx().coach(race(10, { d: over })))).toMatchObject({
+      key: 'yellowLine',
+      source: 'coach',
+      rider: 0,
+    });
+    expect(first(fx().coach(race(10, { offRoad: true })))).toMatchObject({
+      key: 'offRoad',
+      source: 'coach',
+    });
+    const empty = { effort: { ...player.effort, matches: 0, attackTimeLeft: 0 } };
+    expect(first(fx().coachPress(race(10, empty), true))).toMatchObject({
+      key: 'noBoosts',
+      source: 'coach',
+      rider: 0,
+    });
+  });
+
+  it('every key a message can have is one of a known few', () => {
+    const keys = new Set<string>();
+    const events: RaceEvent[] = [
+      { type: 'grab', rider: 0, boost: true, occurrence: 'x' },
+      { type: 'feedAhead', occurrence: 'x' },
+      { type: 'missedBottle', occurrence: 'x' },
+      { type: 'attack', rider: 0 },
+      { type: 'lastKilometre', occurrence: 'x' },
+      { type: 'crash', rider: 0 },
+      { type: 'pickup', index: 0, rider: 0, occurrence: 'x' },
+      { type: 'sittingIn' },
+      { type: 'closeCall' },
+      { type: 'released' },
+      { type: 'kom', rider: 0, boost: true, occurrence: 'x' },
+    ];
+    for (const e of events) for (const p of fx().react(e, race(1)).popups) keys.add(p.key);
+    expect([...keys].sort()).toEqual(
+      [
+        'attack',
+        'closeCall',
+        'crash',
+        'feedAhead',
+        'grab',
+        'kom',
+        'lastKilometre',
+        'missedBottle',
+        'pickup',
+        'released',
+        'sittingIn',
+      ].sort(),
+    );
   });
 });

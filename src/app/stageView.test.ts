@@ -7,7 +7,6 @@ function rig(touchDevice: boolean) {
   document.body.append(screens);
   const calls = {
     hud: vi.fn(),
-    clear: vi.fn(),
     readouts: vi.fn(),
     reset: vi.fn(),
     touch: vi.fn(),
@@ -18,7 +17,7 @@ function rig(touchDevice: boolean) {
   };
   const view = createStageView({
     screens,
-    hud: { setVisible: calls.hud, clearPopups: calls.clear },
+    hud: { setVisible: calls.hud },
     readouts: { setVisible: calls.readouts, reset: calls.reset },
     touch: { setVisible: calls.touch },
     pauseButton: { setVisible: calls.pause },
@@ -53,7 +52,7 @@ describe('the stage as the game changes screen', () => {
     expect(screens.textContent).toContain('Winters');
   });
 
-  it('a new race on a phone: chrome, thumbs and the pause button on; screens clear; old pop-ups gone', () => {
+  it('a new race on a phone: chrome, thumbs and the pause button on; screens clear', () => {
     const { view, screens, calls, handlers } = rig(true);
     view.title(handlers);
     view.race();
@@ -62,7 +61,6 @@ describe('the stage as the game changes screen', () => {
     expect(calls.touch).toHaveBeenLastCalledWith(true);
     expect(calls.pause).toHaveBeenLastCalledWith(true);
     expect(calls.fresh).toHaveBeenCalledOnce();
-    expect(calls.clear).toHaveBeenCalled();
   });
 
   it('on a desktop there are no thumbs and no pause button', () => {

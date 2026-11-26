@@ -34,9 +34,17 @@ export type Effect =
   | { readonly kind: 'clearPopups' };
 
 export interface Popup {
+  /** Stable, the event or check that made it (`grab`, `yellowLine`): what a director keys on. */
+  readonly key: string;
+  /** From the race's own events, or from the coaching checks that sit outside them. */
+  readonly source: 'race' | 'coach';
+  /** Who it is about, by rider index (0 is the player); left out when it is about nobody in particular. */
+  readonly rider?: number;
   readonly text: string;
   /** Left out for the default (gold, "good news"). */
   readonly tone?: PopupTone;
+  /** A voice line to play on the same beat. Nothing sets it yet. */
+  readonly voice?: string;
 }
 
 export interface Reaction {
@@ -46,7 +54,19 @@ export interface Reaction {
 
 const NOTHING: Reaction = { effects: [], popups: [] };
 const sound = (name: SoundName): Effect => ({ kind: 'sound', name });
-const say = (text: string, tone?: PopupTone): Popup => (tone ? { text, tone } : { text });
+const say = (
+  key: string,
+  source: Popup['source'],
+  rider: number | undefined,
+  text: string,
+  tone?: PopupTone,
+): Popup => ({
+  key,
+  source,
+  ...(rider === undefined ? {} : { rider }),
+  text,
+  ...(tone ? { tone } : {}),
+});
 
 export interface RaceReactions {
   /** An event the race reported this step; `race` is the race after the step. */
@@ -77,17 +97,26 @@ export function createRaceReactions(track: Track): RaceReactions {
     switch (event.type) {
       case 'grab':
         if (event.rider !== 0) return NOTHING;
-        return { effects: [sound('grab')], popups: [say(bottlePopup(event.boost))] };
+        return {
+          effects: [sound('grab')],
+          popups: [say('grab', 'race', 0, bottlePopup(event.boost))],
+        };
       case 'feedAhead':
-        return { effects: [], popups: [say(POPUPS.feedAhead, 'cool')] };
+        return {
+          effects: [],
+          popups: [say('feedAhead', 'race', undefined, POPUPS.feedAhead, 'cool')],
+        };
       case 'missedBottle':
-        return { effects: [], popups: [say(POPUPS.missedBottle, 'warn')] };
+        return {
+          effects: [],
+          popups: [say('missedBottle', 'race', 0, POPUPS.missedBottle, 'warn')],
+        };
       case 'attack': {
         if (event.rider !== 0) return NOTHING;
         const alight = Math.max(1, race.riders[0]?.effort.stack ?? 1);
         return {
           effects: [sound('attack')],
-          popups: [say(POPUPS.boost[alight - 1] ?? 'Boost!')],
+          popups: [say('attack', 'race', 0, POPUPS.boost[alight - 1] ?? 'Boost!')],
         };
       }
       case 'windUp':
@@ -96,32 +125,57 @@ export function createRaceReactions(track: Track): RaceReactions {
         if (!isNewsFromRider(race, event.rider)) return NOTHING;
         return {
           effects: [],
-          popups: [say(`${nameOf(race, event.rider, 'Someone')} is winding it up!`, 'cool')],
+          popups: [
+            say(
+              'windUp',
+              'race',
+              event.rider,
+              `${nameOf(race, event.rider, 'Someone')} is winding it up!`,
+              'cool',
+            ),
+          ],
         };
       case 'lastKilometre':
         return {
           effects: [{ kind: 'music', change: 'hurry' }],
-          popups: [say(POPUPS.lastKilometre, 'warn')],
+          popups: [say('lastKilometre', 'race', undefined, POPUPS.lastKilometre, 'warn')],
         };
       case 'crash':
         // The rules say so every step the rider is in the bales; the player hears it once.
         if (event.rider !== 0 || !baleContact.step(true, race.time)) return NOTHING;
-        return { effects: [sound('closeCall')], popups: [say(POPUPS.hayBale, 'warn')] };
+        return {
+          effects: [sound('closeCall')],
+          popups: [say('crash', 'race', 0, POPUPS.hayBale, 'warn')],
+        };
       case 'pickup':
         // Someone else got there first: say who, so the missing cup makes sense.
         if (event.rider !== 0) {
           if (!isNewsFromRider(race, event.rider)) return NOTHING;
           return {
             effects: [],
-            popups: [say(`${nameOf(race, event.rider, 'Someone')} took the espresso!`, 'cool')],
+            popups: [
+              say(
+                'pickup',
+                'race',
+                event.rider,
+                `${nameOf(race, event.rider, 'Someone')} took the espresso!`,
+                'cool',
+              ),
+            ],
           };
         }
-        return { effects: [sound('grab')], popups: [say(POPUPS.pickup)] };
+        return { effects: [sound('grab')], popups: [say('pickup', 'race', 0, POPUPS.pickup)] };
       case 'sittingIn':
-        return { effects: [sound('sittingIn')], popups: [say(POPUPS.sittingIn, 'cool')] };
+        return {
+          effects: [sound('sittingIn')],
+          popups: [say('sittingIn', 'race', 0, POPUPS.sittingIn, 'cool')],
+        };
       case 'closeCall':
         sweep.spoil(race.riders[0]?.s ?? 0);
-        return { effects: [sound('closeCall')], popups: [say(POPUPS.closeCall, 'warn')] };
+        return {
+          effects: [sound('closeCall')],
+          popups: [say('closeCall', 'race', 0, POPUPS.closeCall, 'warn')],
+        };
       case 'bust':
         sweep.spoil(race.riders[0]?.s ?? 0);
         return {
@@ -135,16 +189,24 @@ export function createRaceReactions(track: Track): RaceReactions {
       case 'released':
         return {
           effects: [{ kind: 'refHide' }, sound('released')],
-          popups: [say(POPUPS.released, 'warn')],
+          popups: [say('released', 'race', 0, POPUPS.released, 'warn')],
         };
       case 'kom':
         if (event.rider !== 0) {
           // Race news, but only from the summit's neighbourhood: further back it is noise.
           return isNewsKom(race, event, track.course)
-            ? { effects: [], popups: [say(`KOM: ${nameOf(race, event.rider, '')}`, 'cool')] }
+            ? {
+                effects: [],
+                popups: [
+                  say('kom', 'race', event.rider, `KOM: ${nameOf(race, event.rider, '')}`, 'cool'),
+                ],
+              }
             : NOTHING;
         }
-        return { effects: [sound('kom')], popups: [say(komPopup(event.boost), 'good')] };
+        return {
+          effects: [sound('kom')],
+          popups: [say('kom', 'race', 0, komPopup(event.boost), 'good')],
+        };
       case 'disqualified':
         // Nothing may say "back in the race" above the ref's last word.
         return { effects: [{ kind: 'clearPopups' }, sound('disqualified')], popups: [] };
@@ -160,14 +222,15 @@ export function createRaceReactions(track: Track): RaceReactions {
     const overLine = player.d < TUNING.centerline.overLineD;
     if (overLine && !wasOverLine && race.time - lineWarnedAt > 3 && !isHeld(player.penalty)) {
       lineWarnedAt = race.time;
-      popups.push(say(POPUPS.yellowLine, 'warn'));
+      popups.push(say('yellowLine', 'coach', 0, POPUPS.yellowLine, 'warn'));
     }
     wasOverLine = overLine;
     // Said on leaving the tarmac, and not again until the player has been back on it a while.
-    if (offRoadContact.step(player.offRoad, race.time)) popups.push(say(POPUPS.offRoad, 'warn'));
+    if (offRoadContact.step(player.offRoad, race.time))
+      popups.push(say('offRoad', 'coach', 0, POPUPS.offRoad, 'warn'));
     // "Clean line" only for a player who rode the whole sweep on the legal side of the line.
     if (sweep.step(player.s, { overLine, offRoad: player.offRoad }) === true)
-      popups.push(say(POPUPS.cleanLine));
+      popups.push(say('cleanLine', 'coach', 0, POPUPS.cleanLine));
     return popups.length > 0 ? { effects: [], popups } : NOTHING;
   }
 
@@ -184,7 +247,9 @@ export function createRaceReactions(track: Track): RaceReactions {
       },
       race.time,
     );
-    return nag ? { effects: [], popups: [say(POPUPS.noBoosts, 'warn')] } : NOTHING;
+    return nag
+      ? { effects: [], popups: [say('noBoosts', 'coach', 0, POPUPS.noBoosts, 'warn')] }
+      : NOTHING;
   }
 
   return {

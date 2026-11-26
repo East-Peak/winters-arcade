@@ -70,6 +70,8 @@ export interface AudioEngine {
    * does not wake the music while the game says it is paused.
    */
   setPaused(paused: boolean): void;
+  /** Is the music held back right now (the game's pause, or a hidden page)? For the probe. */
+  readonly silenced: boolean;
   readonly muted: boolean;
   dispose(): void;
 }
@@ -90,6 +92,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   let muted = false;
   /** The game's own pause; the page being hidden is a second, separate reason to be quiet. */
   let held = false;
+  let silenced = false;
   let music: MusicState = 'stopped';
   /** Bumped whenever the loop is (re)started or stopped; stale bar callbacks check it. */
   let loopGen = 0;
@@ -133,15 +136,17 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   };
 
   /** Quiet while the game is held or the page is hidden; awake only when neither is so. */
-  const syncPaused = () =>
+  const syncPaused = () => {
+    silenced = held || (deps.visibility?.hidden() ?? false);
     guarded((b) => {
-      if (held || deps.visibility?.hidden()) {
+      if (silenced) {
         b.setPaused(true);
       } else {
         b.resume();
         b.setPaused(false);
       }
     });
+  };
 
   const play = (b: Backend, name: AudioEventName) => {
     if (!muted) b.trigger(oneShot(name, key));
@@ -192,6 +197,9 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   const engine: AudioEngine = {
     get muted() {
       return muted;
+    },
+    get silenced() {
+      return silenced;
     },
 
     start() {

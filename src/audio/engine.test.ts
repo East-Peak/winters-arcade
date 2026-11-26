@@ -558,6 +558,23 @@ describe('page lifecycle', () => {
       expect(backend.calls).toContain('paused:true');
     });
 
+    it('says whether the music is held back: by the game, by a hidden page, or neither', async () => {
+      const { engine, vis } = await started();
+      expect(engine.silenced).toBe(false);
+      engine.setPaused(true);
+      expect(engine.silenced).toBe(true);
+      vis.hidden = true;
+      vis.cb();
+      vis.hidden = false;
+      vis.cb();
+      expect(engine.silenced).toBe(true); // the tab came back, the game still holds it
+      engine.setPaused(false);
+      expect(engine.silenced).toBe(false);
+      vis.hidden = true;
+      vis.cb();
+      expect(engine.silenced).toBe(true);
+    });
+
     it('is a quiet no-op before start() and after dispose()', () => {
       const { engine, backend } = setup();
       engine.setPaused(true);

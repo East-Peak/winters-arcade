@@ -50,6 +50,8 @@ export function probeState(
   course: ReturnType<typeof probeCourse>,
   /** Which screen the game is on: finer than `mode`, which stays title, racing or over. */
   screen: string = mode,
+  /** The audio engine is holding the music back (the pause menu, or a hidden page). */
+  audioPaused = false,
 ) {
   const player = race.riders[0];
   return {
@@ -85,5 +87,6 @@ export function probeState(
     screen,
     /** The pause menu is up: `mode` still says racing, and `time` stands still. */
     paused: screen === 'paused',
+    audioPaused,
   };
 }
