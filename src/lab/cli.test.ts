@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultOptions, parseArgs } from './cli';
+import { defaultOptions, execute, inlineRunner, parseArgs } from './cli';
 
 describe('parseArgs', () => {
   it('has the defaults of the brief: 500 races', () => {
@@ -47,5 +47,20 @@ describe('parseArgs', () => {
     expect(() => parseArgs(['--races', 'x'])).toThrow(/positive integer/i);
     expect(() => parseArgs(['--persona', 'nobody'])).toThrow(/unknown persona/i);
     expect(() => parseArgs(['--only', 'nothing'])).toThrow(/--only/);
+  });
+});
+
+describe('execute --check', () => {
+  it('fails, and names them, when enforced targets never ran', async () => {
+    const options = { ...defaultOptions(), races: 1, only: 'personas' as const, check: true };
+    const run = await execute(options, inlineRunner(options));
+    expect(run.exitCode).toBe(1);
+    expect(run.text).toContain('not measured');
+    expect(run.text).toContain('mistake.bust.cost');
+  });
+
+  it('without --check the same run exits 0', async () => {
+    const options = { ...defaultOptions(), races: 1, only: 'personas' as const };
+    expect((await execute(options, inlineRunner(options))).exitCode).toBe(0);
   });
 });

@@ -5,6 +5,7 @@ import {
   TARGETS,
   evaluateTargets,
   failingEnforced,
+  unmeasuredEnforced,
   type Summaries,
 } from './targets';
 import { fakeRecord } from './testRecords';
@@ -125,6 +126,18 @@ describe('the targets', () => {
     expect(r['degen.masher']!.status).toBe('SKIP');
     expect(r['degen.cuphunter']!.status).toBe('INFO');
     expect(failingEnforced(evaluateTargets(w))).toEqual([]);
+  });
+
+  it('names the enforced targets that never ran, and only those', () => {
+    const w = good();
+    delete w.scenarios['bust'];
+    delete w.personas.masher;
+    const ids = unmeasuredEnforced(evaluateTargets(w)).map((r) => r.id);
+    expect(ids).toContain('mistake.bust.cost');
+    expect(ids).toContain('degen.masher');
+    expect(ids).not.toContain('degen.cuphunter');
+    expect(unmeasuredEnforced(evaluateTargets(w), [])).toEqual([]);
+    expect(unmeasuredEnforced(evaluateTargets(good()))).toEqual([]);
   });
 
   it('check fails only on enforced misses', () => {

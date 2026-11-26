@@ -460,3 +460,11 @@ export function failingEnforced(
 ): TargetResult[] {
   return results.filter((r) => r.status === 'MISS' && enforced.includes(r.id));
 }
+
+/** Enforced targets that never ran (a SKIP). Under --check an unmeasured target is a failure. */
+export function unmeasuredEnforced(
+  results: readonly TargetResult[],
+  enforced: readonly string[] = ENFORCED_TARGETS,
+): TargetResult[] {
+  return results.filter((r) => r.status === 'SKIP' && enforced.includes(r.id));
+}

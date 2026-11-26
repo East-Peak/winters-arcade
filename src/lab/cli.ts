@@ -4,7 +4,13 @@ import { PERSONAS, type PersonaId } from './personas';
 import { assemble, planJobs, runJob, selection, type Job, type LabResults } from './plan';
 import type { RaceRecord } from './play';
 import { renderReport } from './report';
-import { ENFORCED_TARGETS, evaluateTargets, failingEnforced, type TargetResult } from './targets';
+import {
+  ENFORCED_TARGETS,
+  evaluateTargets,
+  failingEnforced,
+  unmeasuredEnforced,
+  type TargetResult,
+} from './targets';
 
 export type Only = 'all' | 'targets' | 'personas' | 'scenarios';
 
@@ -130,6 +136,7 @@ export async function execute(
   const analysis = analyse(lab);
   const targets = evaluateTargets(analysis.summaries);
   const misses = failingEnforced(targets);
+  const unmeasured = unmeasuredEnforced(targets);
   const text = renderReport({
     options,
     analysis,
@@ -143,13 +150,20 @@ export async function execute(
     targets,
     enforced: ENFORCED_TARGETS,
     enforcedMisses: misses.map((m) => m.id),
+    enforcedUnmeasured: unmeasured.map((m) => m.id),
     personas: analysis.summaries.personas,
     scenarios: analysis.summaries.scenarios,
     baseline: analysis.baseline,
     pooledField: analysis.summaries.pooledField,
     ...(options.raw ? { raw: lab } : {}),
   };
-  return { text, json, targets, analysis, exitCode: options.check && misses.length > 0 ? 1 : 0 };
+  return {
+    text,
+    json,
+    targets,
+    analysis,
+    exitCode: options.check && (misses.length > 0 || unmeasured.length > 0) ? 1 : 0,
+  };
 }
 
 /** Runs jobs one after another in this thread (tests, and `--workers 1`). */
