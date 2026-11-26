@@ -16,8 +16,12 @@ export const AI = {
   wheelRange: 10,
   /** Starts moving across for a bottle this far before the hand-up (round 3: 130, was 100). */
   bottleApproach: 130,
-  /** Round 3: 3.2 (was 2.8), well inside the soigneurs' side (the window opens at 1.8 m). */
-  bottleLane: 3.2,
+  /**
+   * Round 3: 3.0 (was 2.8), well inside the soigneurs' side (the window opens at 1.8 m). Not
+   * further out: at 3.2 the bunch leaves the middle lane so clear that the lab's masher and
+   * cup-hunter win four times as often (info rows), a step between 2.9 and 3.0 of the same kind.
+   */
+  bottleLane: 3.0,
   /** Decides whether to come past a wheel when this close behind it… */
   passRange: 3.6,
   /** …from further back when the wheel is the player's… */
@@ -28,9 +32,11 @@ export const AI = {
    * 1.8 m edge (at 0.9 one in eight, at 1.0 one in three): passing a wheel that is already on
    * the feed side leaves too little lane. Round 2's fit was a cliff edge that only the default
    * roster could not see (src/lab/feed.test.ts now rides varied ones). With 0.65, a lane up to
-   * 3.3 m and the bottle lane at 3.2 m, 0.6 to 0.7 m, lanes 3.1 to 3.5 m and approaches of 110 m
-   * and more all give at least 98 % a bottle. The cost of a narrower pass is a closer one: more
-   * slow overtakes at 0.5 to 0.55 m (see the round 3 sweeps), no more riders truly stuck.
+   * 3.3 m, the bottle lane at 3.0 m and 130 m of approach, the neighbours (passRoom 0.6 to 0.7,
+   * laneMax 3.1 to 3.5, bottle lane 2.9 to 3.2, approach 110 m and more) stay near or above
+   * 98 % (a casual player, a rolling roadblock, is the hardest case at about 98 %). What no
+   * number fixes: a wheel between 1.8 and 2.45 m is passed on the inside, off the feed side.
+   * A narrower pass is a closer one, but the lab finds no more riders truly stuck.
    */
   passRoom: 0.65,
   /** Wheel-followers take a turn coming through for this long in every rotation. */

@@ -45,7 +45,7 @@ describe('the balance numbers as shipped (balance round 3)', () => {
   });
   it('the AI’s lanes at the hand-up', () => {
     expect([AI.passRoom, AI.bottleApproach, AI.bottleLane, AI.laneMax]).toEqual([
-      0.65, 130, 3.2, 3.3,
+      0.65, 130, 3.0, 3.3,
     ]);
   });
 });

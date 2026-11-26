@@ -72,10 +72,23 @@ describe('dropping the player', () => {
     expect(r.drop!.from).toBeGreaterThanOrEqual(track.landmarks.finish - GAME.lastKilometre.before);
   });
 
-  it('does not change a race that is not dropped: same seed, same start', () => {
+  it('does not change a race that is not dropped: a drop that never triggers is the same race', () => {
     const base = playRace({ seed: 9, persona: 'competent' });
-    const dropped = playRace({ seed: 9, persona: 'competent', drop: { seconds: 8, at: 500 } });
-    expect(dropped.totalTime!).toBeGreaterThan(base.totalTime!);
+    const never = playRace({ seed: 9, persona: 'competent', drop: { seconds: 8, at: 99_999 } });
+    expect({ ...never, drop: undefined }).toEqual({ ...base, drop: undefined });
+    expect(never.drop).toBeUndefined();
+  });
+
+  it('costs time on average (one seed can come out ahead: the catch-up help tows a dropped rider)', () => {
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const total = (drop?: { seconds: number; at: number }): number =>
+      seeds.reduce(
+        (sum, seed) =>
+          sum +
+          (playRace({ seed, persona: 'competent', ...(drop ? { drop } : {}) }).totalTime ?? 0),
+        0,
+      );
+    expect(total({ seconds: 8, at: 500 })).toBeGreaterThan(total());
   });
 });
 

@@ -652,8 +652,8 @@ describe('catch-up help', () => {
     };
     const passive = dropThenRide(false);
     expect(passive.dropped).toBeGreaterThan(20);
-    // One scripted run, measured at this commit: dropped 45 m, 14.9 m back at the summit riding
-    // passively and 20.2 m pushing (at the round-2 numbers: 16.7 and 18.4). Pushing is NOT better
+    // One scripted run, measured at this commit: dropped 45 m, 13.3 m back at the summit riding
+    // passively and 18.1 m pushing (at the round-2 numbers: 16.7 and 18.4). Pushing is NOT better
     // here, and that is fine: a single run is chaotic (across chase shapes the push gain swings
     // from -1.8 m to +25 m, and here it flipped sign with a change to the AI's lane numbers), so
     // this asserts only what one run can honestly say: the catch-up help closes more than half
