@@ -65,6 +65,11 @@ export interface AudioEngine {
   setSection(lift: number): void;
   event(name: AudioEventName): void;
   setMuted(muted: boolean): void;
+  /**
+   * The game is held (the pause menu). This outranks the page: a hidden tab coming back
+   * does not wake the music while the game says it is paused.
+   */
+  setPaused(paused: boolean): void;
   readonly muted: boolean;
   dispose(): void;
 }
@@ -83,6 +88,8 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   let unsubscribe: (() => void) | null = null;
 
   let muted = false;
+  /** The game's own pause; the page being hidden is a second, separate reason to be quiet. */
+  let held = false;
   let music: MusicState = 'stopped';
   /** Bumped whenever the loop is (re)started or stopped; stale bar callbacks check it. */
   let loopGen = 0;
@@ -125,9 +132,10 @@ export function createEngine(deps: EngineDeps): AudioEngine {
     b.stopLoop();
   };
 
-  const onVisibility = () =>
+  /** Quiet while the game is held or the page is hidden; awake only when neither is so. */
+  const syncPaused = () =>
     guarded((b) => {
-      if (deps.visibility?.hidden()) {
+      if (held || deps.visibility?.hidden()) {
         b.setPaused(true);
       } else {
         b.resume();
@@ -172,9 +180,9 @@ export function createEngine(deps: EngineDeps): AudioEngine {
           backend = loaded;
           guarded((b) => {
             if (muted) b.setMuted(true);
-            if (deps.visibility?.hidden()) b.setPaused(true);
+            if (held || deps.visibility?.hidden()) b.setPaused(true);
           });
-          unsubscribe = deps.visibility?.subscribe(onVisibility) ?? null;
+          unsubscribe = deps.visibility?.subscribe(syncPaused) ?? null;
           finish(true);
         },
         () => finish(false),
@@ -302,6 +310,11 @@ export function createEngine(deps: EngineDeps): AudioEngine {
     setMuted(m) {
       muted = m;
       guarded((b) => b.setMuted(m));
+    },
+
+    setPaused(paused) {
+      held = paused;
+      syncPaused();
     },
 
     dispose() {

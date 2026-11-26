@@ -516,6 +516,58 @@ describe('page lifecycle', () => {
     expect(backend.calls).toEqual(expect.arrayContaining(['resume', 'paused:false']));
   });
 
+  describe('the game holding the sound (the pause menu)', () => {
+    it('pauses the music, and a hidden tab coming back does not wake it', async () => {
+      const { engine, backend, vis } = await started();
+      engine.startMusic();
+      engine.setPaused(true);
+      expect(backend.calls).toContain('paused:true');
+      vis.hidden = true;
+      vis.cb();
+      vis.hidden = false;
+      backend.calls.length = 0;
+      vis.cb();
+      expect(backend.calls).not.toContain('paused:false');
+      expect(backend.calls).toContain('paused:true');
+    });
+
+    it('resumes when the game lets go, if the tab is showing', async () => {
+      const { engine, backend } = await started();
+      engine.setPaused(true);
+      backend.calls.length = 0;
+      engine.setPaused(false);
+      expect(backend.calls).toEqual(expect.arrayContaining(['resume', 'paused:false']));
+    });
+
+    it('stays paused when the game lets go while the tab is still hidden', async () => {
+      const { engine, backend, vis } = await started();
+      engine.setPaused(true);
+      vis.hidden = true;
+      backend.calls.length = 0;
+      engine.setPaused(false);
+      expect(backend.calls).not.toContain('paused:false');
+      vis.hidden = false;
+      vis.cb();
+      expect(backend.calls).toContain('paused:false');
+    });
+
+    it('a pause asked for before the backend has loaded still holds once it has', async () => {
+      const { engine, backend } = setup();
+      engine.setPaused(true);
+      await engine.start();
+      expect(backend.calls).toContain('paused:true');
+    });
+
+    it('is a quiet no-op before start() and after dispose()', () => {
+      const { engine, backend } = setup();
+      engine.setPaused(true);
+      engine.setPaused(false);
+      expect(backend.calls).toEqual([]);
+      engine.dispose();
+      engine.setPaused(true);
+    });
+  });
+
   it('nudges a suspended context awake on events and startMusic', async () => {
     const { engine, backend } = await started();
     engine.startMusic();

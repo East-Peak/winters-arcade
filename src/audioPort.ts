@@ -21,6 +21,8 @@ export interface AudioPort {
   setSection(lift: number): void;
   event(name: SoundName): void;
   setMuted(muted: boolean): void;
+  /** The pause menu is up: hold the music, whatever the page's visibility does. */
+  setPaused(paused: boolean): void;
   readonly muted: boolean;
 }
 
@@ -33,5 +35,6 @@ export const SILENT: AudioPort = {
   setSection: () => undefined,
   event: () => undefined,
   setMuted: () => undefined,
+  setPaused: () => undefined,
   muted: true,
 };
