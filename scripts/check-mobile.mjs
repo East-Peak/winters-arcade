@@ -3,17 +3,12 @@
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts]
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
-// The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, moto, pickups, riders } is refreshed every frame.
+// The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { courseFromProbe, firstKomAt } from './lib/course.mjs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
-import {
-  reportReadouts,
-  reportWords,
-  sampleReadouts,
-  sampleWords,
-  SUMMIT,
-} from './lib/readouts.mjs';
+import { reportReadouts, reportWords, sampleReadouts, sampleWords } from './lib/readouts.mjs';
 
 const OUT = 'check-output';
 const RUN_TIMEOUT_MS = 8 * 60_000;
@@ -1217,8 +1212,10 @@ async function runProfile(browser, url, profile) {
     await checkControls(page, scope, insets);
     await checkPushHints(page, scope);
     await checkHud(page, scope, insets);
+    const started = await winters(page);
     reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
-      s: (await winters(page))?.s ?? 0,
+      s: started?.s ?? 0,
+      probe: started,
       insets,
       touchLandscape: !!profile.landscape,
     });
@@ -1328,6 +1325,8 @@ async function runProfile(browser, url, profile) {
     let overAt = null;
     let podiumDone = false;
     const sampled = { climb: false, descent: false };
+    let komAt = null;
+    let courseFailed = false;
     const fills = {};
     // Keep the rider in the lane: a nudge from whichever side is near the edge.
     const steerStep = async (w) => {
@@ -1353,8 +1352,13 @@ async function runProfile(browser, url, profile) {
     };
     const sampleNow = async (label) => {
       const d = await sampleReadouts(page, insets);
-      const s = (await winters(page))?.s ?? 0;
-      reportReadouts(ledger, scope, label, d, { s, insets, touchLandscape: !!profile.landscape });
+      const probe = await winters(page);
+      reportReadouts(ledger, scope, label, d, {
+        s: probe?.s ?? 0,
+        probe,
+        insets,
+        touchLandscape: !!profile.landscape,
+      });
       if (label === 'climb' || label === 'descent') fills[label] = d.fill;
     };
     while (Date.now() < deadline && !(await results.isVisible())) {
@@ -1375,10 +1379,20 @@ async function runProfile(browser, url, profile) {
         continue;
       }
       if (w?.mode === 'racing') {
-        if (!sampled.climb && w.s >= 500 && w.s < SUMMIT - 100) {
+        if (komAt === null && !courseFailed) {
+          try {
+            komAt = firstKomAt(courseFromProbe(w));
+          } catch (error) {
+            courseFailed = true;
+            ledger.fail(scope, 'course published for the checks', error.message);
+          }
+        }
+        if (komAt === null) {
+          // No KOM to sample around: the failure above is the result.
+        } else if (!sampled.climb && w.s >= 500 && w.s < komAt - 100) {
           sampled.climb = true;
           await sampleNow('climb');
-        } else if (!sampled.descent && w.s >= SUMMIT + 200) {
+        } else if (!sampled.descent && w.s >= komAt + 200) {
           sampled.descent = true;
           await sampleNow('descent');
         }

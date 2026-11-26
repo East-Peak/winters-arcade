@@ -1,11 +1,6 @@
 /* global document, innerWidth, innerHeight, getComputedStyle */
 // Page-side measurements and reporting for the race readouts (.wr-*) and the podium (.wp-*).
-import { readFileSync } from 'node:fs';
-
-/** Summit distance in metres, read from the track config so the KOM/FINISH flip is tied to the real course. */
-export const SUMMIT = Number(
-  /summit:\s*(\d+)/.exec(readFileSync('src/track/config.ts', 'utf8'))?.[1] ?? NaN,
-);
+import { courseFromProbe, expectedDistanceLabel } from './course.mjs';
 
 const round = (n, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
@@ -225,8 +220,17 @@ export function sampleReadouts(page, insets) {
   }, insets);
 }
 
-/** Turn one sample into ledger lines. `s` is the probe's metres along the course at sample time. */
-export function reportReadouts(ledger, scope, label, d, { s, insets, touchLandscape = false }) {
+/**
+ * Turn one sample into ledger lines. `s` is the probe's metres along the course at sample time;
+ * `probe` is the whole probe object, whose published course says where the KOM is.
+ */
+export function reportReadouts(
+  ledger,
+  scope,
+  label,
+  d,
+  { s, insets, probe, touchLandscape = false },
+) {
   const at = `[${label}]`;
   if (d.missing) return ledger.fail(scope, `readouts present ${at}`, 'no .wr-root in the page');
   const safe = Object.values(insets).some((v) => v > 0) ? 'safe area' : 'viewport';
@@ -261,8 +265,21 @@ export function reportReadouts(ledger, scope, label, d, { s, insets, touchLandsc
       (d.chipCover.length ? `; chips (exempt) ${d.chipCover.join('%, ')}%` : '') +
       ' (limit 5%)',
   );
-  const flipped = Math.abs(s - SUMMIT) > 30 ? (s < SUMMIT ? 'KOM' : 'FINISH') : null;
+  let flipped = null;
+  let courseProblem = null;
+  try {
+    flipped = expectedDistanceLabel(courseFromProbe(probe), s);
+  } catch (error) {
+    courseProblem = error.message;
+  }
+  ledger.check(
+    courseProblem === null,
+    scope,
+    `course published for the checks ${at}`,
+    courseProblem ?? 'the probe carries a whole course, every mark finite',
+  );
   const distOk =
+    courseProblem === null &&
     !!d.dist &&
     /^(KOM|FINISH) \d+ m/.test(d.dist) &&
     (flipped === null || d.dist.startsWith(flipped));

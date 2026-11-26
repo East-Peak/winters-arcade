@@ -1,0 +1,54 @@
+// The course as the checks know it: whatever the page publishes on its ?probe object
+// (window.__winters.course), and nothing read out of the source. A check that finds the
+// course missing or any number in it not finite throws, so it fails instead of passing
+// against NaN.
+
+/** How close to a KOM the HUD's KOM/FINISH flip is too close to call, metres. */
+const FLIP_MARGIN = 30;
+
+const finite = (n) => typeof n === 'number' && Number.isFinite(n);
+
+function need(ok, what) {
+  if (!ok) throw new Error(`probe course: ${what}`);
+}
+
+/** The published course, validated; throws an Error saying what is missing or not finite. */
+export function courseFromProbe(probe) {
+  const course = probe?.course;
+  need(course && typeof course === 'object', 'the probe publishes no course');
+  need(Number.isInteger(course.laps) && course.laps >= 1, 'laps is not a whole number >= 1');
+  need(finite(course.lapLength) && course.lapLength > 0, 'lapLength is not finite');
+  need(finite(course.raceDistance) && course.raceDistance > 0, 'raceDistance is not finite');
+  const list = (name, keys) => {
+    const rows = course[name];
+    need(
+      Array.isArray(rows) &&
+        rows.length > 0 &&
+        rows.every((r) => keys.every((k) => finite(r?.[k]))),
+      `${name} is missing, empty, or has a mark that is not finite`,
+    );
+  };
+  list('feeds', ['start', 'handUp', 'end']);
+  list('koms', ['at']);
+  need(finite(course.finish?.at), 'finish is missing or not finite');
+  need(Array.isArray(course.kites), 'kites is missing');
+  need(
+    course.kites.every((k) => finite(k?.at)),
+    'kites has a mark that is not finite',
+  );
+  return course;
+}
+
+/** Race distance of the first KOM. */
+export function firstKomAt(course) {
+  return course.koms[0].at;
+}
+
+/**
+ * What the road-ahead distance should read at race distance `s`: KOM while a KOM is still
+ * ahead, FINISH after the last; null within a few metres of a KOM, where it may be either.
+ */
+export function expectedDistanceLabel(course, s) {
+  if (course.koms.some((k) => Math.abs(s - k.at) <= FLIP_MARGIN)) return null;
+  return course.koms.some((k) => k.at > s) ? 'KOM' : 'FINISH';
+}
