@@ -3,12 +3,15 @@ import { combineInputs } from './combine';
 import type { InputSource, InputState } from './core';
 
 function fake(state: InputState) {
-  const log = { polled: 0, disposed: false, dt: -1 };
+  const log = { polled: 0, disposed: false, flushed: false, dt: -1 };
   const src: InputSource = {
     poll(dt) {
       log.polled++;
       log.dt = dt;
       return state;
+    },
+    flush() {
+      log.flushed = true;
     },
     dispose() {
       log.disposed = true;
@@ -51,13 +54,21 @@ describe('combining ease', () => {
   it('eases if any source is easing', () => {
     const a = {
       poll: () => ({ steer: 0, actionPressed: false, ease: false, push: false }),
+      flush: () => undefined,
       dispose: () => undefined,
     };
     const b = {
       poll: () => ({ steer: 0, actionPressed: false, ease: true, push: false }),
+      flush: () => undefined,
       dispose: () => undefined,
     };
     expect(combineInputs(a, b).poll(0.016).ease).toBe(true);
     expect(combineInputs(a, a).poll(0.016).ease).toBe(false);
+  });
+  it('flushes every source', () => {
+    const a = fake({ steer: 0, actionPressed: false, ease: false, push: false });
+    const b = fake({ steer: 0, actionPressed: false, ease: false, push: false });
+    combineInputs(a.src, b.src).flush();
+    expect([a.log.flushed, b.log.flushed]).toEqual([true, true]);
   });
 });

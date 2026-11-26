@@ -33,6 +33,8 @@ function listen(
 /** Matches by `event.key` (layout-aware), case-insensitively. */
 export function createKeyboardInput(target: Window | HTMLElement): InputSource {
   const down = new Set<string>();
+  /** Held when a race began: ignored until let go, so the start press is not also a boost. */
+  const stale = new Set<string>();
   const action = createEdgeLatch();
   let steer = 0;
 
@@ -51,17 +53,20 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
     if (![LEFT, RIGHT, ACTION, EASE, PUSH].some((keys) => keys.has(key))) return;
     if (ev.target instanceof Element && ev.target.closest(UI_TARGETS)) return;
     ev.preventDefault();
-    if (ev.repeat) return;
+    if (ev.repeat || stale.has(key)) return;
     down.add(key);
     refreshAction();
   };
   const onKeyUp = (ev: KeyboardEvent) => {
-    if (typeof ev.key !== 'string' || !down.delete(ev.key.toLowerCase())) return;
+    if (typeof ev.key !== 'string') return;
+    stale.delete(ev.key.toLowerCase());
+    if (!down.delete(ev.key.toLowerCase())) return;
     ev.preventDefault();
     refreshAction();
   };
   const onBlur = () => {
     down.clear();
+    stale.clear();
     refreshAction();
   };
 
@@ -77,11 +82,17 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
       // Easing off wins if both are held: you cannot push and coast at once.
       return { steer, actionPressed: action.consume(), ease, push: anyDown(PUSH) && !ease };
     },
+    flush() {
+      for (const key of down) stale.add(key);
+      down.clear();
+      action.reset();
+    },
     dispose() {
       for (const off of unlisten) off();
       target.removeEventListener('blur', onBlur);
       window.removeEventListener('blur', onBlur);
       down.clear();
+      stale.clear();
       action.reset();
       steer = 0;
     },

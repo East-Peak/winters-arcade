@@ -537,4 +537,11 @@ describe('pushing on, on a phone', () => {
     make();
     expect(root.querySelectorAll('.wa-push-hint')).toHaveLength(2);
   });
+
+  it('flush drops a boost tap still waiting to be polled', () => {
+    const c = make();
+    ptr('pointerdown', button(), 1, 350);
+    c.flush();
+    expect(c.poll(0.05).actionPressed).toBe(false);
+  });
 });

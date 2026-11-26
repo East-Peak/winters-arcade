@@ -240,4 +240,33 @@ describe('boost only on Space; W and the up arrow push', () => {
     expect(state.actionPressed).toBe(true);
     input.dispose();
   });
+
+  describe('flush: the start gesture is consumed', () => {
+    it('drops a Space press that is waiting to be polled', () => {
+      input = createKeyboardInput(window);
+      key('keydown', ' ');
+      input.flush();
+      expect(input.poll(0.05).actionPressed).toBe(false);
+    });
+    it('ignores a key still held from the start until it is let go, then answers it again', () => {
+      input = createKeyboardInput(window);
+      key('keydown', 'ArrowUp');
+      key('keydown', ' ');
+      input.flush();
+      expect(input.poll(0.05)).toMatchObject({ actionPressed: false, push: false });
+      key('keydown', ' ', { repeat: true });
+      expect(input.poll(0.05).actionPressed).toBe(false);
+      key('keyup', ' ');
+      key('keyup', 'ArrowUp');
+      key('keydown', ' ');
+      expect(input.poll(0.05).actionPressed).toBe(true);
+    });
+    it('does not eat a different key pressed after the flush', () => {
+      input = createKeyboardInput(window);
+      key('keydown', ' ');
+      input.flush();
+      key('keydown', 'ArrowLeft');
+      expect(input.poll(0.1).steer).toBeLessThan(0);
+    });
+  });
 });

@@ -15,6 +15,9 @@ export function combineInputs(...sources: InputSource[]): InputSource {
       if (out.ease) out.push = false;
       return out;
     },
+    flush() {
+      for (const source of sources) source.flush();
+    },
     dispose() {
       for (const source of sources) source.dispose();
     },

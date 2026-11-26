@@ -11,6 +11,11 @@ export interface InputState {
 
 export interface InputSource {
   poll(dt: number): InputState;
+  /**
+   * A new race begins: the start gesture is consumed. Drops any press still waiting to be
+   * polled, and ignores keys held right now until they are let go.
+   */
+  flush(): void;
   dispose(): void;
 }
 

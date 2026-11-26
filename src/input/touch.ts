@@ -283,6 +283,9 @@ export function createTouchControls(root: HTMLElement): TouchControls {
       controls.hidden = !visible;
       if (!visible) releaseAll();
     },
+    flush() {
+      action.reset();
+    },
     dispose() {
       for (const off of offs) off();
       offs.length = 0;

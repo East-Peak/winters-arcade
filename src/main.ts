@@ -130,6 +130,8 @@ function startRace(): void {
   tracker.track(runs === 0 ? 'start' : 'replay');
   runs += 1;
   race = createRace();
+  // The start gesture is consumed: a Space start must not also fire the first boost.
+  input.flush();
   mode = 'racing';
   sweep = createSweepJudge(track.landmarks.summit);
   wasOverLine = false;
