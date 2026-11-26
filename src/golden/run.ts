@@ -3,7 +3,7 @@ import { GAME } from '../game/config';
 import { createRace, stepRace } from '../game/race';
 import { newMoto } from '../game/moto';
 import { ROSTER } from '../game/roster';
-import type { Control, Race } from '../game/types';
+import type { Control, Race, Rider } from '../game/types';
 import { variedRoster } from '../lab/variation';
 import { sliceTrack } from '../lab/play';
 import type { Track } from '../track';
@@ -38,22 +38,30 @@ export interface Run {
 }
 
 function startingRace(fixture: Fixture): Race {
-  const roster = fixture.roster === 'default' ? ROSTER : variedRoster(fixture.roster.varied);
-  const race = createRace(roster);
-  const placements = fixture.placements;
-  if (!placements) return race;
-  const riders = race.riders.map((r, i) => {
-    const p = placements.find((placement) => placement.rider === i);
-    return p
-      ? {
-          ...r,
-          ...(p.s !== undefined && { s: p.s }),
-          ...(p.d !== undefined && { d: p.d }),
-          ...(p.v !== undefined && { v: p.v }),
-        }
-      : r;
+  const base = fixture.roster === 'default' ? ROSTER : variedRoster(fixture.roster.varied);
+  const roster = base.map((profile, i) => {
+    const edit = fixture.attackPoints?.find((a) => a.rider === i);
+    return edit ? { ...profile, attacksAt: edit.at } : profile;
   });
-  return { ...race, riders, moto: newMoto((riders[0] as Race['riders'][number]).s) };
+  const race = createRace(roster);
+  const { placements, pickups } = fixture;
+  if (!placements && !pickups) return race;
+  const riders = race.riders.map((r, i) => {
+    const p = placements?.find((placement) => placement.rider === i);
+    if (!p) return r;
+    return {
+      ...r,
+      ...(p.s !== undefined && { s: p.s }),
+      ...(p.d !== undefined && { d: p.d }),
+      ...(p.v !== undefined && { v: p.v }),
+      ...(p.matches !== undefined && { effort: { ...r.effort, matches: p.matches } }),
+    };
+  });
+  const laid = race.pickups.map((pickup, i) => {
+    const p = pickups?.find((placement) => placement.index === i);
+    return p ? { ...pickup, s: p.s, d: p.d } : pickup;
+  });
+  return { ...race, riders, pickups: laid, moto: newMoto((riders[0] as Rider).s) };
 }
 
 /**

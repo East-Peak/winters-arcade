@@ -194,6 +194,22 @@ describe('the fixtures', () => {
       expect(golden.results.find((r) => r.isPlayer)?.status).toBe('dq');
     });
 
+    it('grab-and-windup: one rider is handed a bottle and starts winding up in the same step', () => {
+      const [grab, windUp] = events('grab-and-windup').filter((e) => e.rider === 1);
+      expect(grab).toMatchObject({ type: 'grab', boost: true });
+      expect(windUp).toMatchObject({ type: 'windUp', step: grab?.step });
+    });
+
+    it('grab-at-carry-limit: a bottle that brings no boost', () => {
+      const grabs = events('grab-at-carry-limit').filter((e) => e.type === 'grab' && e.rider === 2);
+      expect(grabs).toEqual([expect.objectContaining({ boost: false })]);
+    });
+
+    it('bottle-or-cup: the bottle-taker goes for the first cup in reach, not the bottle lane', () => {
+      const cups = events('bottle-or-cup').filter((e) => e.type === 'pickup' && e.rider === 1);
+      expect(cups[0]).toMatchObject({ index: 0 });
+    });
+
     it('dropped-at-summit: the player is put back on the road mid-race', () => {
       let jump = 0;
       let lastS = 0;
@@ -225,10 +241,15 @@ describe('the order rules', () => {
     );
     for (const fixture of FIXTURES) {
       const { pickups } = stored(fixture.id).terminal;
+      // A fixture may lay some out elsewhere, but by index: the order is the array's.
+      const expected = GAME.pickups.at.map((p, index) => {
+        const moved = fixture.pickups?.find((m) => m.index === index);
+        return [moved?.s ?? p.s, moved?.d ?? p.d];
+      });
       expect(
         pickups.map((p) => [p.s, p.d]),
         fixture.id,
-      ).toEqual(GAME.pickups.at.map((p) => [p.s, p.d]));
+      ).toEqual(expected);
     }
   });
 

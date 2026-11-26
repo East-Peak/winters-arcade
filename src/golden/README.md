@@ -19,12 +19,13 @@ race, recorded step by step; the test re-rides it and requires exact equality.
 - **Checkpoints** every 60 steps (`CHECKPOINT_EVERY`): per rider `s d v legs matches
 attackTimeLeft stack busts finishTime` and the control given that step (`steer action ease
 push`). The AI's controls come from `aiControl`, as `advance` calls it. `intents` is an
-  optional slot, absent until the rider brains have intents.
+  optional slot: it is recorded only when `GOLDEN_VERSION` is not `v1`, so v1 never holds intents and stays comparable with a game that has none.
 - A **running digest over every step** (SHA-256 of the exact bits of all riders' state, all
   controls, the moto and the pick-ups). A one-step divergence anywhere changes the next
   checkpoint's digest; `finalDigest` covers the steps after the last checkpoint.
 - The **ordered event list**, each with its step (1 is the first `stepRace` call).
 - The **terminal snapshot** when `stepRace` stops, the **settled results** from `results()`, and
+  `settledDigest` (a digest of the race after `settleRace`, so a change only the settling sees shows), and
   `projected`: ids of riders whose finish `settleRace` still could not ride out (a disqualified
   player is not a projection).
 

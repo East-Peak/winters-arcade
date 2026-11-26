@@ -51,10 +51,23 @@ export interface EventRecord {
 export interface Terminal {
   readonly phase: Race['phase'];
   readonly time: number;
+  /** What the player's one button does. */
+  readonly action: Race['action'];
   readonly riders: readonly RiderState[];
-  readonly moto: Race['moto'];
-  readonly pickups: Race['pickups'];
+  readonly moto: MotoState;
+  readonly pickups: readonly PickupState[];
   readonly komTaken: boolean;
+}
+
+/** One row of the classification, with the fields it has always had (no more). */
+export interface ResultRow {
+  readonly id: string;
+  readonly name: string;
+  readonly isPlayer: boolean;
+  readonly place: number;
+  readonly totalTime: number | null;
+  readonly penaltySeconds: number;
+  readonly status: Result['status'];
 }
 
 export interface Golden {
@@ -70,7 +83,9 @@ export interface Golden {
   /** The digest over every step, to the end. */
   readonly finalDigest: string;
   readonly terminal: Terminal;
-  readonly results: readonly Result[];
+  readonly results: readonly ResultRow[];
+  /** The digest of the race after `settleRace` rode the rest of the field in, so a change that only settling sees shows. */
+  readonly settledDigest: string;
   /** Riders whose finish in `results` was projected, not ridden. */
   readonly projected: readonly string[];
 }
@@ -110,8 +125,38 @@ function riderState(r: Rider) {
 }
 export type RiderState = ReturnType<typeof riderState>;
 
+function motoState(m: Race['moto']) {
+  return {
+    offset: m.offset,
+    s: m.s,
+    d: m.d,
+    suspicion: m.suspicion,
+    watching: m.watching,
+    glareLeft: m.glareLeft,
+  };
+}
+type MotoState = ReturnType<typeof motoState>;
+
+function pickupState(p: Race['pickups'][number]) {
+  return { s: p.s, d: p.d, taken: p.taken, readyAt: p.readyAt };
+}
+type PickupState = ReturnType<typeof pickupState>;
+
+function resultRow(r: Result): ResultRow {
+  return {
+    id: r.id,
+    name: r.name,
+    isPlayer: r.isPlayer,
+    place: r.place,
+    totalTime: r.totalTime,
+    penaltySeconds: r.penaltySeconds,
+    status: r.status,
+  };
+}
+
 const REPORTED = ['none', 'closeCall', 'offense'] as const;
 const PHASES = ['racing', 'finished', 'disqualified'] as const;
+const ACTIONS = ['none', 'attack'] as const;
 
 /** A flag, a missing value or a name as a number, for the digest. Nothing else is rounded. */
 function bits(value: number | boolean | string | null): number {
@@ -125,12 +170,16 @@ const flag = (on: boolean | undefined): number => (on === true ? 1 : 0);
 
 /** The numbers a step is digested as. The order is part of the contract. */
 function stepNumbers(race: Race, controls: readonly Control[]): number[] {
-  const out: number[] = [race.time, PHASES.indexOf(race.phase), flag(race.komTaken)];
+  const out: number[] = [
+    race.time,
+    PHASES.indexOf(race.phase),
+    ACTIONS.indexOf(race.action),
+    flag(race.komTaken),
+  ];
   for (const r of race.riders) out.push(...Object.values(riderState(r)).map(bits));
   for (const c of controls) out.push(c.steer, flag(c.action), flag(c.ease), flag(c.push));
-  const { moto } = race;
-  out.push(moto.offset, moto.s, moto.d, moto.suspicion, flag(moto.watching), moto.glareLeft);
-  for (const p of race.pickups) out.push(p.s, p.d, flag(p.taken), p.readyAt);
+  out.push(...Object.values(motoState(race.moto)).map(bits));
+  for (const p of race.pickups) out.push(...Object.values(pickupState(p)).map(bits));
   return out;
 }
 
@@ -188,6 +237,8 @@ export function createRecorder(fixture: Fixture) {
     },
     finish(end: Race, timedOut: boolean, track: Track): Golden {
       const settled = settleRace(end, track);
+      const settledDigest = createDigest();
+      settledDigest.add(stepNumbers(settled, []));
       return {
         fixture: fixture.id,
         ids: end.riders.map((r) => r.profile.id),
@@ -200,12 +251,14 @@ export function createRecorder(fixture: Fixture) {
         terminal: {
           phase: end.phase,
           time: end.time,
+          action: end.action,
           riders: end.riders.map(riderState),
-          moto: end.moto,
-          pickups: end.pickups,
+          moto: motoState(end.moto),
+          pickups: end.pickups.map(pickupState),
           komTaken: end.komTaken,
         },
-        results: results(end, track),
+        results: results(end, track).map(resultRow),
+        settledDigest: settledDigest.hex(),
         // A rider thrown out of the race is not a projection; one nobody saw cross the line is.
         projected: settled.riders
           .filter((r, i) => r.finishTime === null && !(i === 0 && r.penalty.disqualified))

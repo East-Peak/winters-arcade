@@ -36,6 +36,9 @@
     "bale-crash-ai",
     "bust",
     "disqualified",
-    "dropped-at-summit"
+    "dropped-at-summit",
+    "bottle-or-cup",
+    "grab-and-windup",
+    "grab-at-carry-limit"
   ]
 }

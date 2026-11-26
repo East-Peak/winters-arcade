@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aiControl } from '../game/ai';
+import type { Race } from '../game/types';
 import type { Fixture } from './fixtures';
 import { CHECKPOINT_EVERY, CHECKPOINT_FIELDS, createRecorder, recordFixture } from './record';
 import { runFixture, type StepInfo } from './run';
@@ -63,26 +64,88 @@ describe('the recorder', () => {
     expect(golden.checkpoints.every((c) => !('intents' in c))).toBe(true);
   });
 
-  it('digests every step, not only the checkpoints', () => {
+  describe('digests every step, not only the checkpoints', () => {
     const all = steps(SMALL);
-    const feed = (tamper: boolean): string => {
+    // Step 7 is nowhere near a checkpoint, and none of these fields is a checkpoint field.
+    const first = (tamper: (info: StepInfo) => StepInfo) => {
       const recorder = createRecorder(SMALL);
-      all.forEach((info, i) => {
-        // Step 7 is nowhere near a checkpoint, and `lean` is not a checkpoint field.
-        if (tamper && i === 6) {
-          const riders = info.after.riders.map((r, k) =>
-            k === 1 ? { ...r, lean: r.lean + 1e-12 } : r,
-          );
-          recorder.onStep({ ...info, after: { ...info.after, riders } });
-        } else recorder.onStep(info);
-      });
-      const first = recorder.checkpoints[0];
-      return JSON.stringify({ riders: first?.riders, digest: first?.digest });
+      all.forEach((info, i) => recorder.onStep(i === 6 ? tamper(info) : info));
+      const [checkpoint] = recorder.checkpoints;
+      return { riders: checkpoint?.riders, digest: checkpoint?.digest };
     };
-    const plain = JSON.parse(feed(false)) as { riders: unknown; digest: string };
-    const tampered = JSON.parse(feed(true)) as { riders: unknown; digest: string };
-    expect(tampered.riders).toEqual(plain.riders);
-    expect(tampered.digest).not.toBe(plain.digest);
+    const plain = first((info) => info);
+
+    const seen = (name: string, tamper: (info: StepInfo) => StepInfo) =>
+      it(`sees ${name}`, () => {
+        const changed = first(tamper);
+        expect(changed.riders).toEqual(plain.riders);
+        expect(changed.digest).not.toBe(plain.digest);
+      });
+
+    seen('a rider field', (info) => ({
+      ...info,
+      after: {
+        ...info.after,
+        riders: info.after.riders.map((r, k) => (k === 1 ? { ...r, lean: r.lean + 1e-12 } : r)),
+      },
+    }));
+    seen("what the player's button does", (info) => ({
+      ...info,
+      after: { ...info.after, action: info.after.action === 'none' ? 'attack' : 'none' },
+    }));
+    seen('the moto', (info) => ({
+      ...info,
+      after: { ...info.after, moto: { ...info.after.moto, glareLeft: 1 } },
+    }));
+    seen('a pick-up', (info) => ({
+      ...info,
+      after: {
+        ...info.after,
+        pickups: info.after.pickups.map((p, k) => (k === 0 ? { ...p, readyAt: 9 } : p)),
+      },
+    }));
+  });
+
+  it('records the moto, the pick-ups and the results with fixed fields, not whole objects', () => {
+    expect(Object.keys(golden.terminal.moto)).toEqual([
+      'offset',
+      's',
+      'd',
+      'suspicion',
+      'watching',
+      'glareLeft',
+    ]);
+    expect(Object.keys(golden.terminal.pickups[0] as object)).toEqual([
+      's',
+      'd',
+      'taken',
+      'readyAt',
+    ]);
+    expect(Object.keys(golden.results[0] as object)).toEqual([
+      'id',
+      'name',
+      'isPlayer',
+      'place',
+      'totalTime',
+      'penaltySeconds',
+      'status',
+    ]);
+    expect(golden.terminal.action).toBe(runFixture(SMALL).end.action);
+  });
+
+  it('digests the settled race too, so a change only the settling sees still shows', () => {
+    const run = runFixture(SMALL);
+    const recorder = (end: Race) => {
+      const r = createRecorder(SMALL);
+      return r.finish(end, false, run.track).settledDigest;
+    };
+    expect(golden.settledDigest).toMatch(/^[0-9a-f]{64}$/);
+    expect(recorder(run.end)).toBe(golden.settledDigest);
+    // `lean` is no checkpoint field, and settling never reads it: only the digest of the whole race sees it.
+    const riders = run.end.riders.map((r, i) => (i === 2 ? { ...r, lean: r.lean + 1 } : r));
+    expect(recorder({ ...run.end, riders })).not.toBe(golden.settledDigest);
+    const slower = run.end.riders.map((r, i) => (i === 2 ? { ...r, v: r.v - 3 } : r));
+    expect(recorder({ ...run.end, riders: slower })).not.toBe(golden.settledDigest);
   });
 
   it('lists events in emission order with the step they came in', () => {

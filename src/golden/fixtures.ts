@@ -15,6 +15,16 @@ export interface Placement {
   readonly s?: number;
   readonly d?: number;
   readonly v?: number;
+  /** Boosts in hand (the carry limit is 5). */
+  readonly matches?: number;
+}
+
+/** A pick-up put somewhere else: the race carries its own, so a fixture can lay them out. */
+export interface PickupPlacement {
+  /** Index into `GAME.pickups.at`. */
+  readonly index: number;
+  readonly s: number;
+  readonly d: number;
 }
 
 export type ScriptId = 'line-hog';
@@ -27,6 +37,9 @@ export interface Fixture {
   readonly player: PlayerSpec;
   /** Riders moved from their rolling-start place before the first step. */
   readonly placements?: readonly Placement[];
+  readonly pickups?: readonly PickupPlacement[];
+  /** An AI rider's scripted attack points, instead of the roster's. */
+  readonly attackPoints?: readonly { readonly rider: number; readonly at: readonly number[] }[];
   /** The lab's drop: the player is set back this many seconds at the summit or the red kite. */
   readonly drop?: { readonly seconds: number; readonly at: 'summit' | 'kite' };
   /** The lab's planned mistake, by the real rules (the competent bot's). */
@@ -114,6 +127,32 @@ const dedicated: Fixture[] = [
     roster: { varied: 304 },
     player: { persona: 'competent', seed: 304 },
     drop: { seconds: 4, at: 'summit' },
+  },
+  {
+    id: 'bottle-or-cup',
+    about:
+      'a bottle-taker in its bottle approach with two cups in reach: the first cup wins the lane over the bottle',
+    roster: 'default',
+    player: { persona: 'sit-in', seed: 1 },
+    pickups: [
+      { index: 0, s: 40, d: 1.9 },
+      { index: 1, s: 45, d: 1.5 },
+    ],
+  },
+  {
+    id: 'grab-and-windup',
+    about: 'an AI rider is handed a bottle and starts its wind-up in the same step',
+    roster: 'default',
+    player: { persona: 'sit-in', seed: 1 },
+    placements: [{ rider: 1, s: 125, d: 2.5, v: 17 }],
+    attackPoints: [{ rider: 1, at: [125] }],
+  },
+  {
+    id: 'grab-at-carry-limit',
+    about: 'a bottle handed to a rider already carrying five boosts brings none',
+    roster: 'default',
+    player: { persona: 'sit-in', seed: 1 },
+    placements: [{ rider: 2, s: 130, d: 2.5, v: 17, matches: 5 }],
   },
 ];
 
