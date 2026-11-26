@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TUNING } from '../sim';
 import * as copy from './copy';
-import { penaltyWords } from './copy';
+import { POPUPS, bottlePopup, komPopup, penaltyWords } from './copy';
 
 describe('penaltyWords: the penalty, worded', () => {
   it('says one second as a second, and whole numbers in words', () => {
@@ -94,4 +94,15 @@ describe('the ref speaks the shipped penalty', () => {
       }
     });
   }
+});
+
+describe('the reward pop-ups say what the rider really got', () => {
+  it('promises a boost only when one came with the bottle or the KOM', () => {
+    expect(bottlePopup(true)).toBe(POPUPS.grab);
+    expect(bottlePopup(false)).toBe(POPUPS.grabFull);
+    expect(komPopup(true)).toBe(POPUPS.kom);
+    expect(komPopup(false)).toBe(POPUPS.komFull);
+    expect(bottlePopup(false)).not.toContain('boost');
+    expect(komPopup(false)).not.toContain('boost');
+  });
 });

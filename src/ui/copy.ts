@@ -123,3 +123,9 @@ export const POPUPS = {
   /** Space with nothing left to burn. */
   noBoosts: 'No boosts left',
 } as const;
+
+/** The bottle's pop-up: it only promises a boost when one came with it. */
+export const bottlePopup = (boost: boolean): string => (boost ? POPUPS.grab : POPUPS.grabFull);
+
+/** The KOM's pop-up: it only promises a boost when one came with it. */
+export const komPopup = (boost: boolean): string => (boost ? POPUPS.kom : POPUPS.komFull);

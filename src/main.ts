@@ -18,7 +18,7 @@ import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
 import { buttonAction } from './ui/buttonAction';
 import { createContactLatch } from './ui/contact';
-import { POPUPS } from './ui/copy';
+import { POPUPS, bottlePopup, komPopup } from './ui/copy';
 import { createEmptyBoostNag } from './ui/emptyBoost';
 import { createHud } from './ui/hud';
 import { createPodium, type Podium } from './ui/podium';
@@ -215,7 +215,7 @@ function react(event: RaceEvent): void {
   switch (event.type) {
     case 'grab':
       if (event.rider !== 0) return;
-      hud.popup(event.boost ? POPUPS.grab : POPUPS.grabFull);
+      hud.popup(bottlePopup(event.boost));
       return audio.event('grab');
     case 'feedAhead':
       return hud.popup(POPUPS.feedAhead, 'cool');
@@ -274,7 +274,7 @@ function react(event: RaceEvent): void {
           ? hud.popup(`KOM: ${name}`, 'cool')
           : undefined;
       }
-      hud.popup(event.boost ? POPUPS.kom : POPUPS.komFull, 'good');
+      hud.popup(komPopup(event.boost), 'good');
       return audio.event('kom');
     }
     case 'disqualified':
