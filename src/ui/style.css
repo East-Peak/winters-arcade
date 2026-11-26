@@ -239,19 +239,32 @@ body {
   padding: 4px 6px 5px;
   gap: 3px;
 }
-.touch .hud-hint {
+.touch .hud-hint,
+.touch .hud-boosts-title span {
+  display: none;
+}
+/* One slim row above the button: the pips, and the stack count when boosts are stacked. */
+.touch .hud-boosts {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.touch .hud-boosts-title {
+  order: 2;
+}
+.touch .hud-stack:empty {
   display: none;
 }
 .touch .hud-pips u {
   height: 9px;
 }
 
-/* Pop-ups sit just below the race readouts (radar and road ahead) in each layout. */
+/* Pop-ups sit just below the road-ahead bar and clear of the radar column on the right. */
 .popups {
   position: absolute;
   left: 0;
   right: 0;
-  top: 214px;
+  top: 152px;
+  padding-inline: 16px 180px;
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -299,17 +312,17 @@ body {
 }
 
 .touch .popups {
-  /* Tracks the readouts' own top offset, so phones and tablets both clear the road bar. */
-  top: calc(
-    max(10px, env(safe-area-inset-top, 0px)) + max(88px, clamp(52px, 12vmin, 92px) + 38px) + 104px
-  );
-  /* The minimap hangs down the left side here. */
-  padding-inline: 84px 12px;
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 148px);
+  /* The minimap hangs down the left side here, the radar the right. */
+  padding-inline: 84px 84px;
+}
+.touch .popup {
+  max-width: 100%;
 }
 @media (orientation: landscape) {
   .touch .popups {
     top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 52px);
-    padding-inline: 12px;
+    padding-inline: 12px max(210px, calc(env(safe-area-inset-right, 0px) + 200px));
   }
 }
 

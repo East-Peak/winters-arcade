@@ -325,7 +325,7 @@ function paintHud(): void {
       : action === 'grab'
         ? 'GRAB'
         : action === 'attack'
-          ? 'ATTACK'
+          ? 'BOOST'
           : null,
   );
   readouts.update({ readout: raceReadout(race, track), situation: raceSituation(race, track) });
