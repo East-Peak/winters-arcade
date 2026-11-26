@@ -694,14 +694,6 @@ body {
 #touch .wa-action.wa-down {
   transform: scale(0.94);
 }
-/* Sideways the button sits beside the right thumb's push band and covers its hint:
-   lift that hint to just above the button. (Upright, the button is clear of it.) */
-@media (orientation: landscape) {
-  #touch .wa-zone-right .wa-push-hint {
-    top: auto;
-    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 10px);
-  }
-}
 
 /* ---------- Sound toggle ---------- */
 .mute {
