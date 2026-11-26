@@ -1,0 +1,206 @@
+/**
+ * What the race's news does the moment it happens, kept apart from how it is shown.
+ *
+ * `react` (a `RaceEvent`) and the two `coach` checks (the things worth telling the player
+ * that the rules themselves don't announce) each return a `Reaction`:
+ * - `effects`: the immediate consequences (a sound, the music, the tally, the ref's bubble,
+ *   clearing the screen of pop-ups). They are never delayed, whatever happens to the pop-ups.
+ * - `popups`: the words to put up, as data. Today they go straight to the HUD; this is the
+ *   seam a callout director routes them through.
+ *
+ * Nothing here touches the DOM, the audio engine or the clock; the controller applies what
+ * comes back. The state kept is the rules' own: how often each kind of contact is worth
+ * saying (the latches) and the sweep judge's verdict on the "clean line".
+ */
+import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '../game/news';
+import type { Race, RaceEvent } from '../game/types';
+import type { SoundName } from '../audioPort';
+import { isHeld, TUNING } from '../sim';
+import { firstOccurrence } from '../track';
+import type { Track } from '../track/types';
+import { createContactLatch } from '../ui/contact';
+import { bottlePopup, komPopup, POPUPS } from '../ui/copy';
+import { createEmptyBoostNag } from '../ui/emptyBoost';
+import type { PopupTone } from '../ui/hud';
+import type { TallyEvent } from '../ui/tally';
+
+export type Effect =
+  | { readonly kind: 'sound'; readonly name: SoundName }
+  | { readonly kind: 'music'; readonly change: 'hurry' }
+  | { readonly kind: 'track'; readonly name: TallyEvent }
+  | { readonly kind: 'refYell'; readonly busts: number }
+  | { readonly kind: 'refHide' }
+  /** Every pop-up off the screen at once: a disqualification says nothing else. */
+  | { readonly kind: 'clearPopups' };
+
+export interface Popup {
+  readonly text: string;
+  /** Left out for the default (gold, "good news"). */
+  readonly tone?: PopupTone;
+}
+
+export interface Reaction {
+  readonly effects: readonly Effect[];
+  readonly popups: readonly Popup[];
+}
+
+const NOTHING: Reaction = { effects: [], popups: [] };
+const sound = (name: SoundName): Effect => ({ kind: 'sound', name });
+const say = (text: string, tone?: PopupTone): Popup => (tone ? { text, tone } : { text });
+
+export interface RaceReactions {
+  /** An event the race reported this step; `race` is the race after the step. */
+  react(event: RaceEvent, race: Race): Reaction;
+  /** Every step, after the events: the line, the verge and the sweep. */
+  coach(race: Race): Reaction;
+  /** Every step, before it: was the boost button pressed with nothing to burn? */
+  coachPress(race: Race, pressed: boolean): Reaction;
+  /** A new race: every latch and the sweep judge start over. */
+  reset(): void;
+}
+
+export function createRaceReactions(track: Track): RaceReactions {
+  /** The sweep judge and the climb follow the first KOM. */
+  const komAt = firstOccurrence(track.course, 'kom').at;
+  let sweep: SweepJudge = createSweepJudge(komAt);
+  let lineWarnedAt = -Infinity;
+  let wasOverLine = false;
+  /** Each kind of contact says its piece once, until the player has been clear a while. */
+  const baleContact = createContactLatch();
+  const offRoadContact = createContactLatch();
+  const emptyNag = createEmptyBoostNag();
+
+  const nameOf = (race: Race, rider: number, fallback: string): string =>
+    race.riders[rider]?.profile.name ?? fallback;
+
+  function react(event: RaceEvent, race: Race): Reaction {
+    switch (event.type) {
+      case 'grab':
+        if (event.rider !== 0) return NOTHING;
+        return { effects: [sound('grab')], popups: [say(bottlePopup(event.boost))] };
+      case 'feedAhead':
+        return { effects: [], popups: [say(POPUPS.feedAhead, 'cool')] };
+      case 'missedBottle':
+        return { effects: [], popups: [say(POPUPS.missedBottle, 'warn')] };
+      case 'attack': {
+        if (event.rider !== 0) return NOTHING;
+        const alight = Math.max(1, race.riders[0]?.effort.stack ?? 1);
+        return {
+          effects: [sound('attack')],
+          popups: [say(POPUPS.boost[alight - 1] ?? 'Boost!')],
+        };
+      }
+      case 'windUp':
+        // The tell: called out so a newcomer learns what the rocking bike means — for a rider
+        // close enough to be seen rocking.
+        if (!isNewsFromRider(race, event.rider)) return NOTHING;
+        return {
+          effects: [],
+          popups: [say(`${nameOf(race, event.rider, 'Someone')} is winding it up!`, 'cool')],
+        };
+      case 'lastKilometre':
+        return {
+          effects: [{ kind: 'music', change: 'hurry' }],
+          popups: [say(POPUPS.lastKilometre, 'warn')],
+        };
+      case 'crash':
+        // The rules say so every step the rider is in the bales; the player hears it once.
+        if (event.rider !== 0 || !baleContact.step(true, race.time)) return NOTHING;
+        return { effects: [sound('closeCall')], popups: [say(POPUPS.hayBale, 'warn')] };
+      case 'pickup':
+        // Someone else got there first: say who, so the missing cup makes sense.
+        if (event.rider !== 0) {
+          if (!isNewsFromRider(race, event.rider)) return NOTHING;
+          return {
+            effects: [],
+            popups: [say(`${nameOf(race, event.rider, 'Someone')} took the espresso!`, 'cool')],
+          };
+        }
+        return { effects: [sound('grab')], popups: [say(POPUPS.pickup)] };
+      case 'sittingIn':
+        return { effects: [sound('sittingIn')], popups: [say(POPUPS.sittingIn, 'cool')] };
+      case 'closeCall':
+        sweep.spoil(race.riders[0]?.s ?? 0);
+        return { effects: [sound('closeCall')], popups: [say(POPUPS.closeCall, 'warn')] };
+      case 'bust':
+        sweep.spoil(race.riders[0]?.s ?? 0);
+        return {
+          effects: [
+            { kind: 'track', name: 'bust' },
+            { kind: 'refYell', busts: event.busts },
+            sound('bust'),
+          ],
+          popups: [],
+        };
+      case 'released':
+        return {
+          effects: [{ kind: 'refHide' }, sound('released')],
+          popups: [say(POPUPS.released, 'warn')],
+        };
+      case 'kom':
+        if (event.rider !== 0) {
+          // Race news, but only from the summit's neighbourhood: further back it is noise.
+          return isNewsKom(race, event, track.course)
+            ? { effects: [], popups: [say(`KOM: ${nameOf(race, event.rider, '')}`, 'cool')] }
+            : NOTHING;
+        }
+        return { effects: [sound('kom')], popups: [say(komPopup(event.boost), 'good')] };
+      case 'disqualified':
+        // Nothing may say "back in the race" above the ref's last word.
+        return { effects: [{ kind: 'clearPopups' }, sound('disqualified')], popups: [] };
+      case 'finish':
+        return event.rider === 0 ? { effects: [sound('finish')], popups: [] } : NOTHING;
+    }
+  }
+
+  function coach(race: Race): Reaction {
+    const player = race.riders[0];
+    if (!player) return NOTHING;
+    const popups: Popup[] = [];
+    const overLine = player.d < TUNING.centerline.overLineD;
+    if (overLine && !wasOverLine && race.time - lineWarnedAt > 3 && !isHeld(player.penalty)) {
+      lineWarnedAt = race.time;
+      popups.push(say(POPUPS.yellowLine, 'warn'));
+    }
+    wasOverLine = overLine;
+    // Said on leaving the tarmac, and not again until the player has been back on it a while.
+    if (offRoadContact.step(player.offRoad, race.time)) popups.push(say(POPUPS.offRoad, 'warn'));
+    // "Clean line" only for a player who rode the whole sweep on the legal side of the line.
+    if (sweep.step(player.s, { overLine, offRoad: player.offRoad }) === true)
+      popups.push(say(POPUPS.cleanLine));
+    return popups.length > 0 ? { effects: [], popups } : NOTHING;
+  }
+
+  function coachPress(race: Race, pressed: boolean): Reaction {
+    const me = race.riders[0];
+    if (!me) return NOTHING;
+    const nag = emptyNag.step(
+      {
+        pressed,
+        matches: me.effort.matches,
+        burning: me.effort.attackTimeLeft > 0,
+        held: isHeld(me.penalty),
+        racing: race.phase === 'racing',
+      },
+      race.time,
+    );
+    return nag ? { effects: [], popups: [say(POPUPS.noBoosts, 'warn')] } : NOTHING;
+  }
+
+  return {
+    react,
+    coach,
+    coachPress,
+    reset() {
+      sweep = createSweepJudge(komAt);
+      wasOverLine = false;
+      // `lineWarnedAt` is deliberately left alone, as in the code this was lifted from: it is
+      // a race clock that restarts at zero, so a replay stays quiet about the line until it
+      // passes the previous race's last warning. That reads as a bug; fixing it is a behavior
+      // change this refactor doesn't make.
+      baleContact.reset();
+      offRoadContact.reset();
+      emptyNag.reset();
+    },
+  };
+}
