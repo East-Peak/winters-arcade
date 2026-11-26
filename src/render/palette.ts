@@ -51,6 +51,9 @@ export const PALETTE = {
   shadow: 0x2a2018,
 } as const;
 
+/** A colour as CSS: `0xff3d6e` is `#ff3d6e`. */
+export const cssColor = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
+
 /** Kit colors: index 0 is always the player. */
 export const KITS: readonly { jersey: number; shorts: number; helmet: number }[] = [
   { jersey: 0xff3d6e, shorts: 0x1d1b22, helmet: 0xffffff },

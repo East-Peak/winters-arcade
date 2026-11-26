@@ -5,7 +5,8 @@
  *
  * In three sentences. One BIG on screen at a time, the most important waiting one next, and
  * nothing already up is pushed off by a newer arrival (a message about the same thing is the
- * one exception: it takes the showing one's place, so boost reads "Double boost!" in place).
+ * one exception: it takes the showing one's place, so boost reads "Double boost!" in place;
+ * and the player's own button takes the place of a paced BIG that matters less).
  * A paced BIG is held until `PACING_MS` after the last paced BIG, unless it outranks that one.
  * A message that has waited past its expiry is dropped, never shown stale.
  */
@@ -27,6 +28,7 @@ interface Waiting {
   readonly size: Size;
   readonly priority: number;
   readonly paced: boolean;
+  readonly answer: boolean;
   readonly expiresAt: number;
   /** Arrival order, to break ties between equals. */
   readonly seq: number;
@@ -61,15 +63,23 @@ function mayStart(
   shown: readonly Shown[],
   lastPaced: DirectorState['lastPaced'],
   now: number,
+  toastsBesideBig: boolean,
 ): boolean {
-  if (w.size === 'toast') return shown.filter((s) => s.size === 'toast').length < MAX_TOASTS;
+  if (w.size === 'toast') {
+    if (!toastsBesideBig && shown.some((s) => s.size === 'big')) return false;
+    return shown.filter((s) => s.size === 'toast').length < MAX_TOASTS;
+  }
   if (shown.some((s) => s.size === 'big')) return false;
   if (!w.paced || lastPaced === null) return true;
   return now - lastPaced.at >= PACING_MS || w.priority > lastPaced.priority;
 }
 
-/** Take down what has had its time, drop what has gone stale, put up what may go up. */
-export function advance(state: DirectorState, now: number): Step {
+/**
+ * Take down what has had its time, drop what has gone stale, put up what may go up.
+ * `toastsBesideBig` is whether the screen has room for a toast under a BIG: on a short one a
+ * toast waits for the BIG to clear, and a BIG that comes up takes a toast down.
+ */
+export function advance(state: DirectorState, now: number, toastsBesideBig = true): Step {
   const hide = state.shown.filter((s) => s.until <= now).map((s) => s.id);
   let shown = state.shown.filter((s) => s.until > now);
   let lastPaced = state.lastPaced;
@@ -80,9 +90,27 @@ export function advance(state: DirectorState, now: number): Step {
     .filter((w) => w.expiresAt > now)
     .sort((a, b) => b.priority - a.priority || a.seq - b.seq);
   for (const w of queue) {
-    if (!mayStart(w, shown, lastPaced, now)) {
+    // The player's own button is not made to wait behind chatter: it takes the place of a
+    // paced BIG that matters less than it. A warning or a more important BIG stays up.
+    if (w.answer && w.size === 'big') {
+      const chatter = shown.find(
+        (s) =>
+          s.size === 'big' &&
+          POLICY[s.popup.key].paced &&
+          POLICY[s.popup.key].priority < w.priority,
+      );
+      if (chatter) {
+        hide.push(chatter.id);
+        shown = shown.filter((s) => s !== chatter);
+      }
+    }
+    if (!mayStart(w, shown, lastPaced, now, toastsBesideBig)) {
       waiting.push(w);
       continue;
+    }
+    if (w.size === 'big' && !toastsBesideBig) {
+      for (const toast of shown.filter((s) => s.size === 'toast')) hide.push(toast.id);
+      shown = shown.filter((s) => s.size !== 'toast');
     }
     const up: Shown = { id: next++, popup: w.popup, size: w.size, until: now + BANNER_MS };
     shown = [...shown, up];
@@ -101,9 +129,13 @@ export function advance(state: DirectorState, now: number): Step {
 export function offer(state: DirectorState, popup: Popup, now: number): Step {
   const row = POLICY[popup.key];
   const size = sizeOf(popup);
-  const showing = state.shown.find((s) => sameThing(s.popup, popup));
+  const showing = state.shown.find((s) => s.until > now && sameThing(s.popup, popup));
   if (showing) {
-    const up: Shown = { id: state.next, popup, size, until: now + BANNER_MS };
+    // A replacement may run its full time only if nothing waiting outranks it: a chain of
+    // boost, double, triple must not keep a close call off the screen.
+    const outranked = state.waiting.some((w) => w.size === size && w.priority > row.priority);
+    const until = outranked ? showing.until : now + BANNER_MS;
+    const up: Shown = { id: state.next, popup, size, until };
     const shown = state.shown.map((s) => (s === showing ? up : s));
     return { state: { ...state, shown, next: state.next + 1 }, show: [up], hide: [showing.id] };
   }
@@ -114,6 +146,7 @@ export function offer(state: DirectorState, popup: Popup, now: number): Step {
       size,
       priority: row.priority,
       paced: row.paced,
+      answer: 'answer' in row,
       expiresAt: now + row.expiryMs,
       seq: state.next,
     },

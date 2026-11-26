@@ -359,12 +359,6 @@ body {
   font-size: clamp(11px, 3vmin, 18px);
   padding: 1px 6px;
 }
-/* A short screen has room for the BIG or a toast under it, not both: the toast waits its turn out. */
-@media (max-height: 700px) {
-  .popups:has(.popup.big) .popup.toast {
-    display: none;
-  }
-}
 /* The shortest phones: two short lines is all the band between the road bar and the top third holds. */
 @media (max-height: 600px) {
   .touch .popup.big {

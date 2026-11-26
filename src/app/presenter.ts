@@ -1,4 +1,4 @@
-import { KITS } from '../render/palette';
+import { cssColor, KITS } from '../render/palette';
 import type { Hud, BannerSpec } from '../ui/hud';
 import type { Timers } from '../ui/timers';
 import { advance, idle, nextDue, offer, type DirectorState, type Step } from './director';
@@ -32,14 +32,16 @@ export interface PresenterDeps {
   timers: Pick<Timers, 'after' | 'pause' | 'resume'>;
   /** A rider's colour as CSS, for the toast that is about them. */
   accent(rider: number): string | undefined;
+  /** Is there room for a toast under a BIG? On a short screen there is not, and a toast waits. */
+  toastsBesideBig?(): boolean;
   /** A voice line, handed over on the same beat as its banner. Nothing plays one yet. */
   voice?(line: string): void;
 }
 
 /** A rider's jersey as CSS: index 0 is the player. */
 export function kitAccent(rider: number): string | undefined {
-  const kit = KITS[rider];
-  return kit && `#${kit.jersey.toString(16).padStart(6, '0')}`;
+  const kit = KITS[rider % KITS.length];
+  return kit && cssColor(kit.jersey);
 }
 
 /**
@@ -76,7 +78,7 @@ export function createPresenter(deps: PresenterDeps): Presenter {
     cancelWake?.();
     cancelWake = timers.after(() => {
       cancelWake = null;
-      apply(advance(state, deps.now()));
+      apply(advance(state, deps.now(), deps.toastsBesideBig?.() ?? true));
       const due = nextDue(state);
       if (due !== null) wake(Math.max(0, due - deps.now()));
     }, delay);

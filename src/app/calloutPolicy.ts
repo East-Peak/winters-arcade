@@ -12,12 +12,16 @@
  * - `paced`: counts toward the spacing between BIGs. Warnings and answers to the player's own
  *   button are not paced: they never wait on it and never start it, so a boost banner cannot
  *   starve a bottle, and a bottle cannot hold back a yellow-line warning.
+ * - `answer`: the answer to the player's own button (boost, no boosts): it replaces a showing
+ *   paced BIG that ranks below it, at once, so a press is not lost behind "Sitting in".
  */
 export interface CalloutRow {
   readonly size: 'big' | 'toast';
   readonly priority: number;
   readonly expiryMs: number;
   readonly paced: boolean;
+  /** The answer to the player's own button: it replaces a paced BIG of lower priority. */
+  readonly answer?: true;
 }
 
 /** Longest a banner or toast stays up, ms: under the 1.2 s the design allows. */
@@ -34,9 +38,10 @@ export const POLICY = {
   crash: { size: 'big', priority: 80, expiryMs: WARNING_EXPIRY, paced: false },
   offRoad: { size: 'big', priority: 75, expiryMs: WARNING_EXPIRY, paced: false },
   released: { size: 'big', priority: 70, expiryMs: 3000, paced: false },
-  // The player's own button: it waits out the banner that is up (never dropped for one), no longer.
-  attack: { size: 'big', priority: 30, expiryMs: BANNER_MS + 100, paced: false },
-  noBoosts: { size: 'big', priority: 40, expiryMs: BANNER_MS + 100, paced: false },
+  // The player's own button: it takes the place of a paced BIG that matters less (chatter,
+  // a reward); behind a warning or a bigger BIG it waits out one banner, no longer.
+  attack: { size: 'big', priority: 30, expiryMs: BANNER_MS + 100, paced: false, answer: true },
+  noBoosts: { size: 'big', priority: 40, expiryMs: BANNER_MS + 100, paced: false, answer: true },
   // Rewards and news about the player: rare, spaced.
   kom: { size: 'big', priority: 60, expiryMs: 3000, paced: true },
   grab: { size: 'big', priority: 55, expiryMs: 3000, paced: true },

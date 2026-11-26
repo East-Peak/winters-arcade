@@ -20,4 +20,10 @@ describe('the callout policy', () => {
       expect(row.expiryMs).toBeLessThan(PACING_MS);
     }
   });
+
+  it("animates in and out over the banner's time: style.css `pop` lasts BANNER_MS", () => {
+    const css = readFileSync(new URL('../ui/style.css', import.meta.url), 'utf8');
+    const seconds = [...css.matchAll(/animation:\s*pop\s+([\d.]+)s/g)].map((m) => Number(m[1]));
+    expect(seconds).toEqual([BANNER_MS / 1000]);
+  });
 });

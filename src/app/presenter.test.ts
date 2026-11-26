@@ -14,7 +14,7 @@ const say = (key: PopupKey, rider?: number, extra: Partial<Popup> = {}): Popup =
 });
 
 /** A presenter on the real pausable timers and the real pause clock, over a view that keeps score. */
-function setup() {
+function setup(toastsBesideBig = true) {
   const clock = createPauseClock(() => performance.now());
   const timers = createTimers();
   const up = new Map<number, { text: string; size: string; accent?: string; tone?: string }>();
@@ -40,6 +40,7 @@ function setup() {
     now: () => clock.now(),
     timers,
     accent: kitAccent,
+    toastsBesideBig: () => toastsBesideBig,
     voice: (line) => voiced.push(line),
   });
   const present = (popup: Popup) => presenter.present(popup, clock.now());
@@ -168,5 +169,40 @@ describe('the presenter in front of the director', () => {
     t.presenter.resume();
     vi.advanceTimersByTime(BANNER_MS);
     expect(t.texts()).toEqual(['text of yellowLine']);
+  });
+
+  it('after a cancel, a different lower-priority paced message is up at once: no spacing carried over', () => {
+    const t = setup();
+    t.present(say('kom', 0));
+    vi.advanceTimersByTime(5);
+    t.presenter.cancel('restart');
+    t.present(say('sittingIn', 0));
+    vi.advanceTimersByTime(5);
+    expect(t.texts()).toEqual(['text of sittingIn']);
+  });
+
+  it('a paced message held for the spacing goes up the moment the spacing ends', () => {
+    const t = setup();
+    t.present(say('grab', 0));
+    vi.advanceTimersByTime(9000);
+    t.present(say('pickup', 0));
+    vi.advanceTimersByTime(PACING_MS - 9000 - 5);
+    expect(t.up.size).toBe(0);
+    vi.advanceTimersByTime(10);
+    expect(t.texts()).toEqual(['text of pickup']);
+  });
+
+  it('on a short screen a toast waits for the BIG to clear, then shows', () => {
+    const t = setup(false);
+    t.present(say('kom', 0));
+    t.present(say('windUp', 2));
+    vi.advanceTimersByTime(5);
+    expect(t.texts()).toEqual(['text of kom']);
+    vi.advanceTimersByTime(BANNER_MS);
+    expect(t.texts()).toEqual(['text of windUp']);
+  });
+
+  it('a toast for a rider past the last kit still wears a kit', () => {
+    expect(kitAccent(KITS.length + 1)).toBe(kitAccent(1));
   });
 });

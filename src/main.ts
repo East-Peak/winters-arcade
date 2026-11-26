@@ -17,7 +17,7 @@ import { frameView } from './game/frame';
 import { probeCourse, probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
-import { KITS } from './render/palette';
+import { cssColor, KITS } from './render/palette';
 import { GameScene } from './render/scene';
 import { loadSliceTrack, realSpan } from './track';
 import { createRefBubble } from './ui/bubble';
@@ -56,7 +56,7 @@ const readouts = createReadouts({
   track,
   loop: courseProfile.points,
   sliceRealMetres: realSpan(track.course),
-  kits: KITS.map((kit) => `#${kit.jersey.toString(16).padStart(6, '0')}`),
+  kits: KITS.map((kit) => cssColor(kit.jersey)),
 });
 const touch = createTouchControls(must<HTMLElement>('#touch'));
 const input = combineInputs(createKeyboardInput(window), touch);
@@ -100,6 +100,8 @@ const presenter = createPresenter({
   now: () => clock.now(),
   timers: createTimers(),
   accent: kitAccent,
+  // A short screen holds a BIG or a toast under the road bar, not both.
+  toastsBesideBig: () => window.matchMedia('(min-height: 701px)').matches,
 });
 const game = createGame({
   touch: touchDevice,

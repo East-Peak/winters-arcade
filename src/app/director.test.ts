@@ -12,6 +12,10 @@ const say = (key: PopupKey, rider?: number): Popup => ({
 
 /** Offer `popups` at `now`; the state after, and every banner shown or hidden on the way. */
 function run(from: DirectorState, now: number, ...popups: Popup[]) {
+  return runOn(true, from, now, ...popups);
+}
+/** The same, on a screen with (`beside`) or without room for a toast beside a BIG. */
+function runOn(beside: boolean, from: DirectorState, now: number, ...popups: Popup[]) {
   let state = from;
   const shown: string[] = [];
   const hidden: number[] = [];
@@ -21,7 +25,7 @@ function run(from: DirectorState, now: number, ...popups: Popup[]) {
     hidden.push(...step.hide);
   };
   for (const popup of popups) take(offer(state, popup, now));
-  take(advance(state, now));
+  take(advance(state, now, beside));
   return { state, shown, hidden };
 }
 const bigs = (state: DirectorState) => state.shown.filter((b) => b.size === 'big');
@@ -77,8 +81,8 @@ describe('the callout director', () => {
     }
   });
 
-  it('a boost pressed while another BIG is up still gets its banner when that comes down', () => {
-    const chatter = run(idle, 0, say('sittingIn', 0));
+  it('a boost pressed under a warning still gets its banner when that comes down', () => {
+    const chatter = run(idle, 0, say('closeCall', 0));
     const pressed = run(chatter.state, 100, say('attack', 0));
     expect(pressed.shown).toEqual([]);
     expect(run(pressed.state, BANNER_MS).shown).toEqual(['attack']);
@@ -140,5 +144,76 @@ describe('the callout director', () => {
     expect(nextDue(idle)).toBeNull();
     const held = run(idle, 0, say('kom', 0), say('grab', 0));
     expect(nextDue(held.state)).toBe(BANNER_MS);
+  });
+
+  describe('a message about what is up takes its place', () => {
+    it('Boost, a close call waiting, Double, Triple: the close call is up by 1100 ms', () => {
+      let r = run(idle, 0, say('attack', 0));
+      r = run(r.state, 100, say('closeCall', 0));
+      r = run(r.state, 800, say('attack', 0));
+      // The replacement swapped the text but kept the old end: the warning outranks it.
+      expect(r.state.shown[0]?.until).toBe(BANNER_MS);
+      r = run(r.state, 1000, say('attack', 0));
+      expect(r.state.shown[0]?.until).toBe(BANNER_MS);
+      r = run(r.state, BANNER_MS);
+      expect(r.shown).toEqual(['closeCall']);
+    });
+
+    it('with nothing waiting that outranks it, a replacement runs its full time', () => {
+      const first = run(idle, 0, say('attack', 0));
+      const second = run(first.state, 800, say('attack', 0));
+      expect(second.state.shown[0]?.until).toBe(800 + BANNER_MS);
+    });
+  });
+
+  describe("the player's own button", () => {
+    it('replaces a showing paced BIG of lower priority at once', () => {
+      const chatter = run(idle, 0, say('sittingIn', 0));
+      const pressed = run(chatter.state, 100, say('attack', 0), say('grab', 0));
+      expect(pressed.shown).toEqual(['attack']);
+      expect(pressed.hidden).toEqual([chatter.state.shown[0]?.id]);
+      expect(bigs(pressed.state)).toHaveLength(1);
+      // The bottle follows once the boost banner is down.
+      expect(run(pressed.state, 100 + BANNER_MS).shown).toEqual(['grab']);
+    });
+
+    it('does not pre-empt a warning, nor a BIG that outranks it', () => {
+      for (const up of ['closeCall', 'kom'] as const) {
+        const showing = run(idle, 0, say(up, 0));
+        const pressed = run(showing.state, 100, say('attack', 0));
+        expect(pressed.shown).toEqual([]);
+        expect(pressed.hidden).toEqual([]);
+      }
+    });
+  });
+
+  describe('a short screen with no room for a toast beside a BIG', () => {
+    it('a toast waits for the BIG to clear, and is dropped at its own expiry', () => {
+      const big = runOn(false, idle, 0, say('kom', 0), say('windUp', 2));
+      expect(big.shown).toEqual(['kom']);
+      expect(runOn(false, big.state, BANNER_MS).shown).toEqual(['windUp']);
+      const stale = runOn(false, big.state, POLICY.windUp.expiryMs + 1);
+      expect(stale.shown).toEqual([]);
+    });
+
+    it('a BIG that arrives under a toast takes it down', () => {
+      const toast = runOn(false, idle, 0, say('windUp', 2));
+      const big = runOn(false, toast.state, 200, say('closeCall', 0));
+      expect(big.shown).toEqual(['closeCall']);
+      expect(big.hidden).toEqual([toast.state.shown[0]?.id]);
+    });
+
+    it('with room, the toast shows beside the BIG', () => {
+      expect(runOn(true, idle, 0, say('kom', 0), say('windUp', 2)).shown).toEqual([
+        'kom',
+        'windUp',
+      ]);
+    });
+  });
+
+  it('an equal-priority paced message does not outrank the last one: sitting in twice inside 10 s', () => {
+    const first = run(idle, 0, say('sittingIn', 0));
+    const second = run(first.state, BANNER_MS + 100, say('sittingIn', 0));
+    expect(second.shown).toEqual([]);
   });
 });

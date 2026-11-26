@@ -1,7 +1,7 @@
 import type { Result } from '../game/race';
 import type { Race } from '../game/types';
 import type { TouchControls } from '../input';
-import { KITS } from '../render/palette';
+import { cssColor as css, KITS } from '../render/palette';
 import type { RefBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { PauseButton } from '../ui/pauseButton';
@@ -26,7 +26,6 @@ export interface StageViewParts {
 
 /** Kit colours by rider id, as CSS, for the figures on the podium. */
 function podiumKits(of: Race): Record<string, { jersey: string; shorts: string; helmet: string }> {
-  const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
   const kits: Record<string, { jersey: string; shorts: string; helmet: string }> = {};
   of.riders.forEach((rider, i) => {
     const kit = KITS[i % KITS.length];
