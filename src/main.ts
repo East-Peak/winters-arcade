@@ -16,6 +16,7 @@ import { loadSliceTrack, sampleAt, sectorAt } from './track';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
 import { createRefBubble } from './ui/bubble';
+import { buttonAction } from './ui/buttonAction';
 import { createContactLatch } from './ui/contact';
 import { POPUPS } from './ui/copy';
 import { createHud } from './ui/hud';
@@ -163,6 +164,10 @@ function wakeAudio(): void {
 function endRace(): void {
   mode = 'over';
   touch.setVisible(false);
+  // Nothing left to argue about: Space does nothing now. After a disqualification the ref's
+  // last line stays up to be read, without the button.
+  if (race.phase === 'disqualified') bubble.settle();
+  else bubble.hide();
   const final = race;
   tracker.track(final.phase === 'disqualified' ? 'disqualified' : 'finish');
   setTimeout(
@@ -322,7 +327,7 @@ function step(control: Control): void {
 function paintHud(): void {
   const player = race.riders[0];
   if (!player || mode === 'title') return;
-  const action = bubble.canArgue ? 'argue' : race.action;
+  const action = buttonAction(mode, bubble.canArgue, race.action);
   const { effort } = player;
   const legsState = easing
     ? 'easing'
