@@ -615,7 +615,7 @@ describe('catch-up help', () => {
     expect(near.riders[0]!.v).toBeCloseTo(alone.riders[0]!.v, 9);
   });
 
-  it('lets a dropped rider get back toward the bunch on the climb, pushing or not', () => {
+  it('lets a dropped rider close most of the gap to the bunch by the summit, pushing or not', () => {
     const tail = (r: Race): number =>
       Math.min(...r.riders.slice(1).map((x) => x.s)) - r.riders[0]!.s;
     const dropThenRide = (push: boolean): { dropped: number; atSummit: number } => {
@@ -641,14 +641,14 @@ describe('catch-up help', () => {
     };
     const passive = dropThenRide(false);
     expect(passive.dropped).toBeGreaterThan(20);
-    // Measured at the shipped numbers: dropped 46 m, 15.3 m back at the summit riding passively,
-    // 14.4 m pushing. The help brings a rider about two thirds of the way back (bound: half),
-    // and pushing is never worse. (Pushing barely adds here: the help does the closing and fades
-    // as the gap does; the reviewer's wish that effort pays more is on the round-2 list.)
+    // One scripted run, measured at this commit: dropped 45 m, 16.7 m back at the summit riding
+    // passively and 18.4 m pushing. Pushing is NOT better here, and that is fine: a single run is
+    // chaotic (across chase shapes the push gain swings from -1.8 m to +25 m), so this test asserts
+    // only what one run can honestly say, that the catch-up help closes more than half the gap.
+    // That effort pays is a statistical claim, guarded over paired seeds in src/lab/effort.test.ts.
     expect(passive.atSummit).toBeLessThan(passive.dropped * 0.5);
     const pushing = dropThenRide(true);
     expect(pushing.atSummit).toBeLessThan(passive.dropped * 0.5);
-    expect(pushing.atSummit).toBeLessThanOrEqual(passive.atSummit + 3);
   });
 });
 

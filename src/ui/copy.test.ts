@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TUNING } from '../sim';
-import { ARGUMENTS, COPY, POPUPS, REF_YELLS, penaltyWords } from './copy';
+import * as copy from './copy';
+import { penaltyWords } from './copy';
 
 describe('penaltyWords: the penalty, worded', () => {
   it('says one second as a second, and whole numbers in words', () => {
@@ -18,24 +19,79 @@ describe('penaltyWords: the penalty, worded', () => {
   });
 });
 
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Every line of copy that states the penalty, with the worded form of the number it must carry. */
+function penaltyLines(
+  copy: typeof import('./copy'),
+  w: ReturnType<typeof penaltyWords>,
+): [string, string][] {
+  const { ARGUMENTS, COPY, POPUPS, REF_YELLS } = copy;
+  return [
+    [REF_YELLS[0] as string, w.amount],
+    [REF_YELLS[1] as string, `${capital(w.number)} more`],
+    [ARGUMENTS[0]?.ref as string, capital(w.count)],
+    [ARGUMENTS[1]?.ref as string, w.amount],
+    [POPUPS.released, w.plus],
+    ...COPY.howTo
+      .filter((h) => h[0] === 'The yellow line')
+      .map((h): [string, string] => [h[1], w.amount]),
+    ...COPY.howToTouch
+      .filter((h) => h[0] === 'The yellow line')
+      .map((h): [string, string] => [h[1], w.amount]),
+  ];
+}
+
+/** The seconds-phrases a piece of copy uses ("five seconds", "+1 second", "a second"). */
+const SECONDS =
+  /\+?\d+(?:\.\d+)? seconds?|\b(?:no|one|two|three|four|five|six|seven|eight|nine|ten) seconds?\b|\ba second\b/gi;
+
 describe('the ref speaks the shipped penalty', () => {
   const w = penaltyWords(TUNING.penalty.penaltySeconds);
-  const everything = [
-    ...REF_YELLS,
-    ...ARGUMENTS.map((a) => a.ref),
-    POPUPS.released,
-    ...COPY.howTo.map((h) => h[1]),
-    ...COPY.howToTouch.map((h) => h[1]),
-  ].join('\n');
 
-  it('names the penalty from TUNING', () => {
-    expect(REF_YELLS[0]).toContain(w.amount);
-    expect(POPUPS.released).toContain(w.plus);
+  it('every line that states the penalty carries the worded number from TUNING', () => {
+    const lines = penaltyLines(copy, w);
+    expect(lines.length).toBeGreaterThanOrEqual(7);
+    for (const [line, wording] of lines) expect(line, line).toContain(wording);
   });
-  it('never states a number of seconds that is not the penalty', () => {
-    const spelled = ['five seconds', 'Five seconds', '+5 seconds', 'Five more'];
-    if ((TUNING.penalty.penaltySeconds as number) !== 5) {
-      for (const s of spelled) expect(everything).not.toContain(s);
-    }
+
+  it('states no number of seconds that is not the penalty, anywhere in the ref’s copy', () => {
+    const allowed = new Set([w.amount, w.count, w.plus].map((x) => x.toLowerCase()));
+    const everything = [
+      ...copy.REF_YELLS,
+      ...copy.ARGUMENTS.map((a) => a.ref),
+      copy.POPUPS.released,
+      ...copy.COPY.howTo.map((h) => h[1]),
+      ...copy.COPY.howToTouch.map((h) => h[1]),
+    ].join('\n');
+    const found = (everything.match(SECONDS) ?? []).map((x) => x.toLowerCase());
+    expect(found.length).toBeGreaterThan(0);
+    for (const phrase of found) expect(allowed, phrase).toContain(phrase);
   });
+
+  // The copy reads TUNING when it loads, so prove the wording follows by loading it again with
+  // another penalty injected: nothing in it may still say what the shipped number says.
+  for (const seconds of [3, 1.5, 10]) {
+    it(`follows the tuning: with a ${seconds} s penalty every penalty line says so`, async () => {
+      vi.resetModules();
+      const { TUNING: fresh } = await import('../sim');
+      const penalty = fresh.penalty as { penaltySeconds: number };
+      const shipped = penalty.penaltySeconds;
+      penalty.penaltySeconds = seconds;
+      try {
+        const reloaded = await import('./copy');
+        const words = reloaded.penaltyWords(seconds);
+        for (const [line, wording] of penaltyLines(reloaded, words)) {
+          expect(line, line).toContain(wording);
+        }
+        const shippedWords = penaltyWords(shipped);
+        for (const [line] of penaltyLines(reloaded, words)) {
+          expect(line, line).not.toContain(shippedWords.plus);
+        }
+      } finally {
+        penalty.penaltySeconds = shipped;
+        vi.resetModules();
+      }
+    });
+  }
 });
