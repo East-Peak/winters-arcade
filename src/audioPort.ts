@@ -16,6 +16,7 @@ export interface AudioPort {
   startMusic(): void;
   stopMusic(): void;
   setTerrain(grade: number): void;
+  setHurry(on: boolean): void;
   setSection(section: 'feed' | 'climb' | 'descent'): void;
   event(name: SoundName): void;
   setMuted(muted: boolean): void;
@@ -27,6 +28,7 @@ export const SILENT: AudioPort = {
   startMusic: () => undefined,
   stopMusic: () => undefined,
   setTerrain: () => undefined,
+  setHurry: () => undefined,
   setSection: () => undefined,
   event: () => undefined,
   setMuted: () => undefined,

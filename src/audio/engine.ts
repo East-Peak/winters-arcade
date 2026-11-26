@@ -7,6 +7,7 @@
 import { oneShot, type AudioEventName, type OneShot } from './oneshots';
 import {
   easeBpm,
+  HURRY_BPM,
   expandLoop,
   layersFor,
   targetBpm,
@@ -61,6 +62,8 @@ export interface AudioEngine {
   startMusic(): void;
   stopMusic(): void;
   setTerrain(grade: number): void;
+  /** The last kilometre: push the tempo to its hurry-up pace until the next start. */
+  setHurry(on: boolean): void;
   setSection(section: 'feed' | 'climb' | 'descent'): void;
   event(name: AudioEventName): void;
   setMuted(muted: boolean): void;
@@ -94,6 +97,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   let liftQueued = false;
 
   let grade = 0;
+  let hurry = false;
   let mode: TerrainMode = 'flat';
   let bpm = targetBpm(0);
   let sentBpm = NaN;
@@ -204,6 +208,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
         haltMusic(b);
         section = 'feed';
         key = 0;
+        hurry = false;
         bpm = targetBpm(grade);
         mode = terrainMode(grade);
         music = 'playing';
@@ -219,13 +224,17 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       guarded((b) => haltMusic(b));
     },
 
+    setHurry(on) {
+      hurry = on;
+    },
+
     setTerrain(g) {
       grade = g;
       const t = now();
       const dt = lastTime === null ? 0 : Math.min(Math.max(t - lastTime, 0), MAX_DT);
       lastTime = t;
       guarded((b) => {
-        const target = targetBpm(g);
+        const target = hurry ? HURRY_BPM : targetBpm(g);
         bpm = music === 'stopped' ? target : easeBpm(bpm, target, dt);
         sendBpm(b);
         const next = terrainMode(g);

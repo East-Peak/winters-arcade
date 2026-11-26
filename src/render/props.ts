@@ -200,10 +200,12 @@ function arch(
   group.add(placeBoard(makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font), track, s, 0, 5.2));
 }
 
-function hayBales(b: MeshBuilder, track: Track, fromS: number, toS: number, lateral: number): void {
-  for (let s = fromS; s <= toS; s += 9) {
-    const p = toWorld(track, s, lateral);
-    b.box([p.x, p.y + 0.1, p.z], [1.5, 1.0, 1.0], PALETTE.hay, -p.heading + Math.PI / 2);
+function hayBales(b: MeshBuilder, track: Track, bales: BaleRows): void {
+  for (const row of bales.rows) {
+    for (let s = row.from; s <= row.to; s += bales.spacing) {
+      const p = toWorld(track, s, row.side * bales.lateral);
+      b.box([p.x, p.y + 0.1, p.z], [1.5, 1.0, 1.0], PALETTE.hay, -p.heading + Math.PI / 2);
+    }
   }
 }
 
@@ -243,9 +245,19 @@ function tractor(
   }
 }
 
+/** Where the hay bales stand: the rules own this, the scenery draws it. */
+export interface BaleRows {
+  readonly rows: readonly { readonly from: number; readonly to: number; readonly side: number }[];
+  readonly lateral: number;
+  readonly spacing: number;
+}
+
 export interface PropOptions {
   /** CSS font-family used for banner lettering. */
   font: string;
+  bales: BaleRows;
+  /** The red kite stands this far before the finish, m. */
+  kiteBefore: number;
 }
 
 /**
@@ -305,10 +317,19 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     );
   }
   arch(group, b, track, landmarks.finish, 'FINISH', PALETTE.bannerFinish, options.font);
+  // The flamme rouge: a red arch with the kite hanging under it.
+  const kiteS = landmarks.finish - options.kiteBefore;
+  arch(group, b, track, kiteS, '1 KM TO GO', PALETTE.redKite, options.font);
+  const kite = toWorld(track, kiteS, 0);
+  b.box(
+    [kite.x, kite.y + 3.6, kite.z],
+    [0.12, 1.3, 1.3],
+    PALETTE.redKite,
+    -kite.heading + Math.PI / 2,
+  );
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.
-  hayBales(b, track, landmarks.summit + 120, landmarks.summit + 350, 5.2);
-  hayBales(b, track, landmarks.summit + 560, landmarks.summit + 800, -5.2);
+  hayBales(b, track, options.bales);
 
   tractor(b, track, field, landmarks.feedEnd + 130, -26);
 

@@ -72,6 +72,28 @@ export const GAME = {
       { s: 1770, d: 2.7 },
     ],
   },
+  /**
+   * Hay bales line the outside of the two big descent sweeps (`rows`: stretch of road and
+   * which side). They are solid: run into the row (`wall`, m from the centre line) and
+   * you thump to `speed` m/s and bounce `bounce` m back toward the road. The bales are
+   * drawn at `lateral`, one every `spacing` m, so the row reads as a wall.
+   */
+  bales: {
+    rows: [
+      { from: 1220, to: 1450, side: 1 },
+      { from: 1660, to: 1900, side: -1 },
+    ],
+    lateral: 4.95,
+    spacing: 3,
+    wall: 4.2,
+    bounce: 0.7,
+    speed: 7,
+  },
+  /**
+   * The red kite stands this far before the line: about fifteen seconds out on this
+   * compressed course, which is what "1 km to go" feels like. The music hurries from here.
+   */
+  lastKilometre: { before: 400 },
   /** Easing off: braking in m/s² on top of coasting, down to a rolling floor. */
   ease: { brake: 3, minSpeed: 5 },
   moto: {

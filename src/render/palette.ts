@@ -33,6 +33,7 @@ export const PALETTE = {
   tentBlue: 0x2f6fb5,
   bannerKom: 0xd8432e,
   bannerFinish: 0x1d1b22,
+  redKite: 0xd3202a,
   post: 0xe9e4d8,
   fence: 0x8a6a44,
   hay: 0xe2bb55,

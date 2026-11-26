@@ -75,5 +75,7 @@ export const POPUPS = {
   cleanLine: 'Clean line',
   yellowLine: 'Yellow line!',
   offRoad: 'Off the road!',
+  hayBale: 'Hay bale! Oof.',
+  lastKilometre: '1 km to go!',
   empty: 'Legs empty — ease off',
 } as const;

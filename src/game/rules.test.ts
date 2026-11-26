@@ -901,3 +901,69 @@ describe('espresso for everyone, Mario Kart rules', () => {
     expect(taken).toBe(0);
   });
 });
+
+describe('hay bales', () => {
+  const row = GAME.bales.rows[0]!;
+  const mid = (row.from + row.to) / 2;
+  const into = (side: number): Control => ({ steer: side, action: false });
+
+  it('stop you with a thump: speed gone, bounced back toward the road', () => {
+    let race = staged([{ s: mid, d: row.side * 3.2, v: 28 }]);
+    const crashes: number[] = [];
+    let slowest = Infinity;
+    for (let i = 0; i < 40 && crashes.length === 0; i++) {
+      race = stepRace(race, into(row.side), track);
+      for (const e of race.events) if (e.type === 'crash') crashes.push(e.rider);
+      slowest = Math.min(slowest, race.riders[0]!.v);
+    }
+    expect(crashes).toEqual([0]);
+    expect(slowest).toBeLessThanOrEqual(GAME.bales.speed + 1e-9);
+    expect(Math.abs(race.riders[0]!.d)).toBeLessThan(GAME.bales.wall);
+  });
+
+  it('can never be ridden through', () => {
+    let race = staged([{ s: row.from + 10, d: row.side * 3.2, v: 20 }]);
+    let widest = 0;
+    while (race.riders[0]!.s < row.to - 5 && race.time < 60) {
+      race = stepRace(race, into(row.side), track);
+      widest = Math.max(widest, race.riders[0]!.d * row.side);
+    }
+    expect(widest).toBeLessThanOrEqual(GAME.bales.wall + 1e-9);
+  });
+
+  it('are only where the bales stand: the same shoulder elsewhere is just dirt', () => {
+    let race = staged([{ s: 600, d: 3.2, v: 16 }]);
+    let crashes = 0;
+    for (let i = 0; i < 90; i++) {
+      race = stepRace(race, into(1), track);
+      crashes += race.events.filter((e) => e.type === 'crash').length;
+    }
+    expect(crashes).toBe(0);
+    expect(race.riders[0]!.d).toBeGreaterThan(GAME.bales.wall);
+  });
+
+  it('leave a rider on the tarmac alone', () => {
+    let race = staged([{ s: mid, d: row.side * 2.8, v: 28 }]);
+    let crashes = 0;
+    for (let i = 0; i < 120; i++) {
+      race = stepRace(race, holdLane(row.side * 2.8)(race), track);
+      crashes += race.events.filter((e) => e.type === 'crash').length;
+    }
+    expect(crashes).toBe(0);
+  });
+});
+
+describe('the red kite', () => {
+  it('is called once, as the player passes it', () => {
+    const kite = track.landmarks.finish - GAME.lastKilometre.before;
+    let race = staged([{ s: kite - 40, d: 2, v: 25 }]);
+    const at: number[] = [];
+    for (let i = 0; i < 300 && race.phase === 'racing'; i++) {
+      race = stepRace(race, holdLane(2)(race), track);
+      if (race.events.some((e) => e.type === 'lastKilometre')) at.push(race.riders[0]!.s);
+    }
+    expect(at).toHaveLength(1);
+    expect(at[0]).toBeGreaterThanOrEqual(kite);
+    expect(at[0]).toBeLessThan(kite + 1);
+  });
+});

@@ -215,6 +215,13 @@ function react(event: RaceEvent): void {
       const name = race.riders[event.rider]?.profile.name ?? 'Someone';
       return hud.popup(`${name} is winding it up!`, 'cool');
     }
+    case 'lastKilometre':
+      audio.setHurry(true);
+      return hud.popup(POPUPS.lastKilometre, 'warn');
+    case 'crash':
+      if (event.rider !== 0) return;
+      hud.popup(POPUPS.hayBale, 'warn');
+      return audio.event('closeCall');
     case 'pickup': {
       // Someone else got there first: say who, so the missing cup makes sense.
       if (event.rider !== 0) {
@@ -394,6 +401,8 @@ async function boot(): Promise<void> {
   const scene = new GameScene(must<HTMLCanvasElement>('#view'), track, {
     riderCount: race.riders.length,
     pickups: GAME.pickups.at,
+    bales: GAME.bales,
+    kiteBefore: GAME.lastKilometre.before,
     font: BANNER_FONT,
   });
   window.addEventListener('resize', () => scene.resize());

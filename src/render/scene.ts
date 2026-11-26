@@ -18,7 +18,7 @@ import { createMoto, createPickup, createRider, type MotoActor, type RiderActor 
 import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
-import { buildProps } from './props';
+import { buildProps, type BaleRows } from './props';
 import { buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { buildTerrainMesh } from './terrainMesh';
@@ -36,6 +36,8 @@ export interface SceneOptions {
   riderCount: number;
   /** Where the boost pick-ups sit on the road. */
   pickups: readonly { s: number; d: number }[];
+  bales: BaleRows;
+  kiteBefore: number;
   /** CSS font-family for banner lettering. */
   font: string;
 }
@@ -117,7 +119,11 @@ export class GameScene {
     this.scene.add(
       buildTerrainMesh(field),
       buildRoad(track),
-      buildProps(track, field, { font: options.font }),
+      buildProps(track, field, {
+        font: options.font,
+        bales: options.bales,
+        kiteBefore: options.kiteBefore,
+      }),
     );
 
     for (let i = 0; i < options.riderCount; i++) {

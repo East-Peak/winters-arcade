@@ -56,6 +56,8 @@ export type RaceEvent =
   | { readonly type: 'attack'; readonly rider: number }
   | { readonly type: 'windUp'; readonly rider: number }
   | { readonly type: 'closeCall' }
+  | { readonly type: 'lastKilometre' }
+  | { readonly type: 'crash'; readonly rider: number }
   | { readonly type: 'bust'; readonly busts: number }
   | { readonly type: 'disqualified' }
   | { readonly type: 'released' }

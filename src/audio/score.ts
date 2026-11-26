@@ -42,6 +42,8 @@ const BPM_CLIMB = 112;
 const BPM_FLAT = 132;
 const BPM_DESCENT = 156;
 const BPM_PER_SECOND = 12;
+/** Under the red kite the music hurries, whatever the road is doing. */
+export const HURRY_BPM = 186;
 const GRADE_BAND = 3;
 
 // --- terrain -------------------------------------------------------------

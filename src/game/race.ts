@@ -87,6 +87,8 @@ export function createRace(roster: readonly RiderProfile[] = ROSTER): Race {
 interface Moved {
   rider: Rider;
   action: 'grab' | 'attack' | 'windUp' | null;
+  /** Rode into the hay bales this step. */
+  crashed: boolean;
 }
 
 function moveRider(race: Race, index: number, control: Control, track: Track): Moved {
@@ -172,7 +174,15 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
 
   const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
   const { speed, shoulder, roadEdge, shoulderDrag, shoulderMinSpeed } = GAME.steering;
-  const d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -shoulder, shoulder);
+  let d = clamp(r.d + (steer * speed + cornerDrift(v, curvature)) * dt, -shoulder, shoulder);
+  // Hay bales are solid: hit the row and you thump to a crawl and bounce back.
+  const bales = GAME.bales;
+  const row = bales.rows.find((b) => r.s >= b.from && r.s <= b.to && d * b.side >= bales.wall);
+  const crashed = row !== undefined;
+  if (row) {
+    d = row.side * (bales.wall - bales.bounce);
+    v = Math.min(v, bales.speed);
+  }
   // Run wide and you are on the dirt: it scrubs speed until you steer back.
   const offRoad = Math.abs(d) > roadEdge;
   if (offRoad && v > shoulderMinSpeed) v = Math.max(shoulderMinSpeed, v - shoulderDrag * dt);
@@ -182,6 +192,7 @@ function moveRider(race: Race, index: number, control: Control, track: Track): M
 
   return {
     action,
+    crashed,
     rider: {
       ...r,
       s,
@@ -285,6 +296,7 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
   const riders = before.map((_, i) => {
     const moved = moveRider(race, i, i === 0 ? control : aiControl(i, race, track), track);
     if (moved.action) events.push({ type: moved.action, rider: i });
+    if (moved.crashed) events.push({ type: 'crash', rider: i });
     return moved.rider;
   });
   // Once the player's race is over they are just another rider on the road.
@@ -326,6 +338,8 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
       }
     }
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
+    const kite = track.landmarks.finish - GAME.lastKilometre.before;
+    if ((before[0] as Rider).s < kite && player.s >= kite) events.push({ type: 'lastKilometre' });
     if (player.draftTime >= GAME.draftPopupAfter && player.draftTime - dt < GAME.draftPopupAfter) {
       events.push({ type: 'sittingIn' });
     }

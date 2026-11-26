@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, type Backend, type EngineDeps } from './engine';
-import { expandLoop } from './score';
+import { expandLoop, HURRY_BPM, targetBpm } from './score';
 import { oneShot } from './oneshots';
 
 function fakeBackend() {
@@ -542,5 +542,32 @@ describe('page lifecycle', () => {
     engine.dispose();
     expect(await p).toBe(false);
     expect(backend.calls).toContain('dispose');
+  });
+});
+
+describe('the last kilometre', () => {
+  it('hurries the music past any terrain tempo, and a new race starts unhurried', async () => {
+    const { engine, backend, advance } = await started();
+    engine.startMusic();
+    engine.setTerrain(-8);
+    engine.setHurry(true);
+    for (let i = 0; i < 300; i++) {
+      advance(1 / 30);
+      engine.setTerrain(-8);
+    }
+    expect(backend.bpm).toBe(HURRY_BPM);
+    expect(HURRY_BPM).toBeGreaterThan(targetBpm(-8) + 20);
+    // It holds on any gradient…
+    for (let i = 0; i < 60; i++) {
+      advance(1 / 30);
+      engine.setTerrain(6);
+    }
+    expect(backend.bpm).toBe(HURRY_BPM);
+    // …and is gone at the next start.
+    engine.startMusic();
+    expect(backend.bpm).toBe(targetBpm(6));
+    advance(1);
+    engine.setTerrain(6);
+    expect(backend.bpm).toBe(targetBpm(6));
   });
 });
