@@ -131,7 +131,7 @@ One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`);
 It enforces the 25 targets that hold, each at its written threshold. Three are left out because
 they were accepted as needing a mechanic, not more numbers, and still print as `MISS`:
 `back.kite2top3`, `mech.cut` and `mistake.bust.podium`. A full check is 500 races of every
-persona and scenario: about 90 s on 8 threads (88 s at round 3), so it is **not** part of
+persona and scenario: about 90 s on 8 threads (87 s at round 3), so it is **not** part of
 `npm run verify`; run it after changing anything in `src/game/ai.ts`, `src/game/config.ts`,
 `src/game/roster.ts` or `src/sim/tuning.ts`. The seeded, statistical guards that are fast enough
 (bottles over varied rosters, doors, effort over paired seeds) are ordinary tests in `src/lab`.
