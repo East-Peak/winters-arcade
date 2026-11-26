@@ -8,6 +8,7 @@ import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { climbSampleFrom, courseFromProbe, firstKomAt } from './lib/course.mjs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
+import { checkBanners, reportBannerLog, watchBanners } from './lib/bannerChecks.mjs';
 import { checkPauseDesktop, checkPauseTouch } from './lib/pauseChecks.mjs';
 import { reportReadouts, reportWords, sampleReadouts, sampleWords } from './lib/readouts.mjs';
 
@@ -1142,6 +1143,7 @@ async function runProfile(browser, url, profile) {
       problems.push(`requestfailed: ${r.url()} (${r.failure()?.errorText})`);
   });
   await page.addInitScript(installProbes);
+  await page.addInitScript(watchBanners);
   const cdp = await context.newCDPSession(page);
   let insets;
   try {
@@ -1492,6 +1494,7 @@ async function runProfile(browser, url, profile) {
       await shot('x-timeout');
       return;
     }
+    await reportBannerLog({ page, scope, ledger });
     await fontsReady(page, scope).catch(() => undefined);
     await page.waitForTimeout(600);
     await shot('4-results');
@@ -1641,11 +1644,17 @@ await withBrowserAndServer(
       console.log(`\n== ${profile.name} ==`);
       if (!pauseOnly) await runProfile(browser, url, profile);
       if (playthrough || pauseOnly) await checkPauseTouch({ browser, url, profile, ledger });
+      if (playthrough || pauseOnly) await checkBanners({ browser, url, profile, ledger });
     }
     if ((!only || only.toLowerCase() === 'desktop') && (playthrough || pauseOnly)) {
       console.log('\n== desktop ==');
       if (!pauseOnly) await runDesktop(browser, url);
       await checkPauseDesktop({ browser, url, ledger });
+      const desktop = {
+        name: 'desktop (banners)',
+        options: { viewport: { width: 1440, height: 810 } },
+      };
+      await checkBanners({ browser, url, profile: desktop, ledger });
     }
   },
   { chromiumArgs: ['--autoplay-policy=user-gesture-required'] },

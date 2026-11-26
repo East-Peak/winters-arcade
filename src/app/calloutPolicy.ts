@@ -52,5 +52,8 @@ export type PopupKey = keyof typeof POLICY;
 export const BANNER_MS = 1100;
 /** Fewest ms between two paced BIGs. */
 export const PACING_MS = 10_000;
-/** Toasts up at once. */
-export const MAX_TOASTS = 2;
+/**
+ * Toasts up at once. One: on a phone the band under the road bar and above the road centre
+ * holds a BIG, or a BIG and one toast, or one toast, and nothing more.
+ */
+export const MAX_TOASTS = 1;

@@ -100,7 +100,7 @@ describe('the callout director', () => {
     expect(second.state.waiting[0]?.expiresAt).toBe(300 + POLICY.attack.expiryMs);
   });
 
-  it('other riders are toasts: two at a time, beside a BIG, never in its way', () => {
+  it('other riders are toasts: one at a time, beside a BIG, never in its way', () => {
     const { state, shown } = run(
       idle,
       0,
@@ -109,10 +109,10 @@ describe('the callout director', () => {
       say('windUp', 3),
       say('windUp', 4),
     );
-    expect(shown).toEqual(['grab', 'windUp', 'windUp']);
+    expect(shown).toEqual(['grab', 'windUp']);
     expect(bigs(state)).toHaveLength(1);
     expect(state.shown.filter((b) => b.size === 'toast')).toHaveLength(MAX_TOASTS);
-    expect(state.waiting).toHaveLength(1);
+    expect(state.waiting).toHaveLength(2);
   });
 
   it('the same event is a BIG for the player and a toast for another rider', () => {

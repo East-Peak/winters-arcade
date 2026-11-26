@@ -9,7 +9,7 @@ import { createGame } from './app/game';
 import { createHudPainter } from './app/hudPaint';
 import { isPauseKey, watchPageLeave } from './app/pageEvents';
 import { createPresenter, kitAccent } from './app/presenter';
-import { createRaceReactions } from './app/raceEffects';
+import { createRaceReactions, type Popup } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
 import { GAME } from './game/config';
@@ -140,6 +140,11 @@ pauseGame = () => game.pause();
  */
 const probing = DEV_AIDS && params.has('probe');
 const probedCourse = probeCourse(track);
+// Check aid: lets a check hand the director two pop-ups in one instant, as a race can.
+if (probing) {
+  (window as unknown as { __wintersPresent?: (popup: Popup) => void }).__wintersPresent = (popup) =>
+    presenter.present(popup, clock.now());
+}
 
 async function boot(): Promise<void> {
   // Before any screen: they ask which keys were already down when they appeared.

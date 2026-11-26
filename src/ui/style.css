@@ -351,7 +351,8 @@ body {
   padding: 2px 8px;
 }
 .touch .popup.big {
-  font-size: clamp(12px, 4.2vmin, 28px);
+  font-size: clamp(12px, 3.6vmin, 28px);
+  padding: 1px 8px;
 }
 .touch .popup.toast {
   font-size: clamp(11px, 3vmin, 18px);
@@ -373,9 +374,11 @@ body {
   /* The top third is all HUD here: the column left of the road, under the bar, is what is free. */
   .touch .popups {
     top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 50px);
+    left: max(12px, env(safe-area-inset-left, 0px));
     right: auto;
-    width: 27vw;
-    padding-inline: max(12px, env(safe-area-inset-left, 0px)) 0;
+    /* Ends by 29vw, left of the road centre, whatever the notch takes from the left. */
+    width: calc(29vw - max(12px, env(safe-area-inset-left, 0px)));
+    padding-inline: 0;
     justify-items: start;
   }
 }
