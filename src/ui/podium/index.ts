@@ -26,8 +26,8 @@ export interface PodiumOptions {
   reducedMotion?: boolean | undefined;
   /** Injected for tests; defaults to window.setTimeout / clearTimeout. */
   timers?: { set(fn: () => void, ms: number): number; clear(id: number): void };
-  /** Injected for tests; defaults to a gate made as the podium appears. */
-  gate?: PressGate | undefined;
+  /** Injected for tests; defaults to createPressGate. Every beat gets a fresh gate as it appears. */
+  makeGate?: (() => PressGate) | undefined;
 }
 
 export interface Podium {
@@ -180,9 +180,11 @@ export function createPodium(options: PodiumOptions): Podium {
     set: (fn, ms) => window.setTimeout(fn, ms),
     clear: (id) => window.clearTimeout(id),
   };
-  // The first beat arrives while the sprinter is still mashing Space: it gets the same protection
-  // as the results screen. Later beats are the player's own pace and keep the short grace.
-  const gate = options.gate ?? createPressGate();
+  // Every beat gets the results screen's protection: a sprinter still mashing or tapping a rhythm
+  // must not be carried through the prize and the receipt (the joke does not land if it moves on).
+  // A new gate is made as each beat appears, so each needs its own quiet spell and deliberate press.
+  const makeGate = options.makeGate ?? createPressGate;
+  let gate: PressGate | null = null;
   const reduced = options.reducedMotion ?? prefersReducedMotion();
   const root = el('div', 'wp-root');
   const player = results.find((r) => r.isPlayer);
@@ -192,8 +194,8 @@ export function createPodium(options: PodiumOptions): Podium {
   let armed = false;
   let timer: number | null = null;
   let armTimer: number | null = null;
-  /** Armed, and (on the first beat) past the finish-line mashing too. */
-  const ready = (): boolean => armed && (beat > 1 || gate.open());
+  /** Armed, and past any mashing or tapping that began before this beat appeared. */
+  const ready = (): boolean => armed && (gate?.open() ?? false);
 
   const stop = (): void => {
     if (timer !== null) timers.clear(timer);
@@ -208,11 +210,15 @@ export function createPodium(options: PodiumOptions): Podium {
     onDone();
   };
   function onKey(event: KeyboardEvent): void {
-    const steps = NEXT_KEYS.has(event.key);
-    if (!ready() || event.repeat || finished || !(steps || event.key === SKIP_KEY)) return;
+    if (event.repeat || finished) return;
+    // Escape is its own deliberate key, never part of a rhythm: always immediate.
+    if (event.key === SKIP_KEY) {
+      event.preventDefault();
+      return finish();
+    }
+    if (!ready() || !NEXT_KEYS.has(event.key)) return;
     event.preventDefault();
-    if (steps) advance();
-    else finish();
+    advance();
   }
 
   const next = el('button', 'btn wp-next', 'NEXT ▸');
@@ -221,6 +227,7 @@ export function createPodium(options: PodiumOptions): Podium {
   /** Keys and taps only count once the beat has been on screen a moment. */
   const arm = (): void => {
     armed = false;
+    gate = makeGate();
     if (armTimer !== null) timers.clear(armTimer);
     armTimer = timers.set(() => {
       armTimer = null;

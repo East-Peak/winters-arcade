@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../../game/race';
+import { trackKeys } from '../pressGate';
 import { createPodium, DURATIONS, INPUT_GRACE, type Podium, type PodiumOptions } from './index';
 
 /** A manual clock injected through `timers`, so the sequence can be walked millisecond by millisecond. */
@@ -94,7 +95,7 @@ function rig(results: Result[], extra: Partial<PodiumOptions> = {}): Rig {
     onDone,
     reducedMotion: false,
     timers: clk.timers,
-    gate: gateStub(),
+    makeGate: () => gateStub(),
     ...extra,
   });
   live.push(podium);
@@ -359,7 +360,7 @@ describe('skipping', () => {
 
   it('holds the first beat to the same gate as the results screen: grace, keys let go, no mashing', () => {
     const gate = gateStub(false);
-    const { podium, clk, onDone } = rig(field(1), { gate });
+    const { podium, clk, onDone } = rig(field(1), { makeGate: () => gate });
     clk.advance(INPUT_GRACE + 100);
     press();
     podium.root.querySelector<HTMLElement>('.wp-next')?.click();
@@ -372,16 +373,41 @@ describe('skipping', () => {
     expect(podium.root.dataset['beat']).toBe('2');
   });
 
-  it('asks nothing of the gate on later beats: they keep their own grace', () => {
-    const gate = gateStub(true);
-    const { podium, clk } = rig(field(1), { gate });
+  it('asks a fresh gate on every beat: a rhythm cannot carry through prize and receipt', () => {
+    const gates: ReturnType<typeof gateStub>[] = [];
+    const makeGate = () => {
+      const g = gateStub(true);
+      gates.push(g);
+      return g;
+    };
+    const { podium, clk, onDone } = rig(field(1), { makeGate });
     clk.advance(INPUT_GRACE);
     press();
     expect(podium.root.dataset['beat']).toBe('2');
-    gate.isOpen = false;
+    expect(gates).toHaveLength(2);
+    gates[1]!.isOpen = false;
     clk.advance(INPUT_GRACE);
     press();
+    podium.root.querySelector<HTMLElement>('.wp-next')?.click();
+    podium.root.click();
+    expect(podium.root.dataset['beat']).toBe('2');
+    gates[1]!.isOpen = true;
+    press();
     expect(podium.root.dataset['beat']).toBe('3');
+    gates[2]!.isOpen = false;
+    clk.advance(INPUT_GRACE);
+    press();
+    expect(onDone).not.toHaveBeenCalled();
+    gates[2]!.isOpen = true;
+    press();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape is always immediate, even through a closed gate', () => {
+    const { clk, onDone } = rig(field(1), { makeGate: () => gateStub(false) });
+    clk.advance(INPUT_GRACE);
+    press('Escape');
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('works from skip() at 0 ms, but its buttons wait out the mashing like the keys do', () => {
@@ -540,4 +566,56 @@ describe('reduced motion', () => {
     window.matchMedia = original;
     expect(podium.root.classList.contains('wp-reduced')).toBe(true);
   });
+});
+
+describe('a steady tapper (about 1.7 Hz) through every beat', () => {
+  const PERIOD = 590;
+  const tapOf: Record<string, (podium: Podium) => void> = {
+    keyboard: () => {
+      press();
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+    },
+    touch: (podium) => {
+      window.dispatchEvent(new Event('pointerdown'));
+      podium.root.click();
+    },
+  };
+  let untrack: () => void;
+  afterEach(() => {
+    untrack();
+    vi.useRealTimers();
+  });
+
+  it.each(Object.keys(tapOf))(
+    'is not carried past the prize by %s taps, and one deliberate press after a pause moves on',
+    (mode) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(0);
+      untrack = trackKeys(window);
+      const { podium, clk, onDone } = rig(field(1), { makeGate: undefined });
+      const elapse = (ms: number): void => {
+        clk.advance(ms);
+        vi.advanceTimersByTime(ms);
+      };
+      // The rhythm began before the podium and runs on well past its automatic first step.
+      for (let i = 0; i < 40; i++) {
+        tapOf[mode]!(podium);
+        elapse(PERIOD);
+      }
+      expect(podium.root.dataset['beat']).toBe('2');
+      expect(onDone).not.toHaveBeenCalled();
+      // The thumb lifts; after a quiet spell one press steps one beat, and so on to the end.
+      for (const beat of ['3']) {
+        elapse(1500);
+        tapOf[mode]!(podium);
+        expect(podium.root.dataset['beat']).toBe(beat);
+      }
+      elapse(PERIOD);
+      tapOf[mode]!(podium);
+      expect(onDone).not.toHaveBeenCalled();
+      elapse(1500);
+      tapOf[mode]!(podium);
+      expect(onDone).toHaveBeenCalledTimes(1);
+    },
+  );
 });
