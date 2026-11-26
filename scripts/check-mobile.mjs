@@ -845,7 +845,7 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, sideste
  * One boost, then a second within a second: pop-up, pip lit, in-hand count down, stack read-out.
  * Returns the time of the first press so the caller can check the boost burns out.
  */
-async function boostSequence(page, scope, press) {
+async function boostSequence(page, scope, press, nap = sleep) {
   const before = countPips(await readPips(page));
   const t0 = Date.now();
   await press();
@@ -857,7 +857,7 @@ async function boostSequence(page, scope, press) {
       () => true,
       () => false,
     );
-  await sleep(150);
+  await nap(150);
   const one = countPips(await readPips(page));
   ledger.check(popup, scope, 'boost popup within 1 s', popup ? 'popup "Boost!" shown' : 'no popup');
   ledger.check(
@@ -866,7 +866,7 @@ async function boostSequence(page, scope, press) {
     'boost lights a pip and spends one in hand',
     `lit ${before.lit} -> ${one.lit}, in hand ${before.hand} -> ${one.hand}`,
   );
-  await sleep(250);
+  await nap(250);
   await press();
   const dbl = await page
     .locator('.popup', { hasText: /double boost/i })
@@ -876,7 +876,7 @@ async function boostSequence(page, scope, press) {
       () => true,
       () => false,
     );
-  await sleep(150);
+  await nap(150);
   const stack = await page.evaluate(
     () => document.querySelector('.hud-stack')?.textContent.trim() ?? '',
   );
@@ -1178,6 +1178,28 @@ async function runProfile(browser, url, profile) {
     let podiumDone = false;
     const sampled = { climb: false, descent: false };
     const fills = {};
+    // Keep the rider in the lane: a nudge from whichever side is near the edge.
+    const steerStep = async (w) => {
+      if (w?.mode === 'racing' && w.d < 1.0) await hold(cdp, xr, hy, 200);
+      else if (w?.mode === 'racing' && w.d > 2.6) await hold(cdp, xl, hy, 200);
+    };
+    // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
+    const steeredNap = async (ms) => {
+      for (const end = Date.now() + ms; Date.now() < end;) {
+        await steerStep(await winters(page));
+        await sleep(50);
+      }
+    };
+    // Page work that needs no touch (readouts, screenshots) runs while the loop above steers.
+    const steeredWhile = async (work) => {
+      let done = false;
+      const running = work().finally(() => (done = true));
+      while (!done) {
+        await steerStep(await winters(page));
+        await sleep(50);
+      }
+      return running;
+    };
     const sampleNow = async (label) => {
       const d = await sampleReadouts(page, insets);
       const s = (await winters(page))?.s ?? 0;
@@ -1214,8 +1236,7 @@ async function runProfile(browser, url, profile) {
         if (w.busts > maxBusts)
           ledger.info(scope, 'bust', `s=${round(w.s)} d=${round(w.d, 2)} t=${round(w.time, 1)} s`);
         maxBusts = Math.max(maxBusts, w.busts);
-        if (w.mode === 'racing' && w.d < 1.0) await hold(cdp, xr, hy, 200);
-        else if (w.mode === 'racing' && w.d > 2.6) await hold(cdp, xl, hy, 200);
+        await steerStep(w);
       }
       if (!bubbleChecked && (await page.locator('.bubble').isVisible())) {
         bubbleChecked = true;
@@ -1231,22 +1252,24 @@ async function runProfile(browser, url, profile) {
       const label = await page.evaluate(() =>
         document.querySelector('.wa-action')?.textContent.trim(),
       );
-      if (!attackTapped && label === 'BOOST') {
+      // Press BOOST only once settled mid-lane, so the seconds that follow start from a safe place.
+      if (!attackTapped && label === 'BOOST' && w?.mode === 'racing' && w.d > 1.3 && w.d < 2.3) {
         attackTapped = true;
         const ab = await page.locator('.wa-action').boundingBox();
         const tapButton = () => hold(cdp, ab.x + ab.width / 2, ab.y + ab.height / 2, 60);
-        const startBoost = boostSequence(page, scope, tapButton);
-        boostFrom = await startBoost;
-        await sleep(400);
-        await sampleNow('boost popup');
-        reportInside(
-          scope,
-          'popups',
-          await measureInside(page, ['.popup'], insets),
-          insets,
-          '.popup',
-        );
-        await shot('3-boost');
+        boostFrom = await boostSequence(page, scope, tapButton, steeredNap);
+        await steeredWhile(async () => {
+          await sleep(400);
+          await sampleNow('boost popup');
+          reportInside(
+            scope,
+            'popups',
+            await measureInside(page, ['.popup'], insets),
+            insets,
+            '.popup',
+          );
+          await shot('3-boost');
+        });
       }
       // The boost must burn out: no pip lit from 4.5 s after the first press (checked without pausing the steering).
       if (boostFrom !== null && !burnChecked && Date.now() > boostFrom + 4500) {
