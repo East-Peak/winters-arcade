@@ -206,6 +206,22 @@ describe('the feed zone is a free lesson', () => {
     expect(race.riders[0]!.penalty.penaltySeconds).toBe(0);
   });
 
+  it('a lesson costs nothing later: the ref glares but does not patrol any closer', () => {
+    const { race, events } = ride(lawlessAt(30), 2);
+    expect(events.some((e) => e.type === 'closeCall')).toBe(true);
+    expect(race.moto.glareLeft).toBeGreaterThan(0);
+    expect(race.moto.suspicion).toBe(0);
+  });
+
+  it('a close call after the feed zone still raises suspicion', () => {
+    const start = lawlessAt(FEED_END + 30);
+    // The ref is far up the road: over the line is a close call, not a bust.
+    const far = { ...start, moto: { ...newMoto(FEED_END + 30), offset: 120, s: FEED_END + 150 } };
+    const { race, events } = ride(far, 2);
+    expect(events.some((e) => e.type === 'closeCall')).toBe(true);
+    expect(race.moto.suspicion).toBeGreaterThan(0);
+  });
+
   it('busts the same riding once the feed zone is behind', () => {
     const { events } = ride(lawlessAt(FEED_END + 30), 2);
     expect(events.some((e) => e.type === 'bust')).toBe(true);
@@ -395,12 +411,14 @@ describe('rules the bunch depends on, pinned at race level', () => {
   });
 
   it('a close call makes the ref suspicious, and a suspicious ref patrols closer', () => {
-    // Far from the ref at the start of the climb: over the line is a close call.
+    // Far from the ref on the climb (the feed zone is a free lesson): over the line is a close call.
     let race = createRace();
     let before = 0;
     for (let i = 0; i < 120 / GAME.dt && race.phase === 'racing'; i++) {
       before = race.moto.suspicion;
-      const far = Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
+      const far =
+        race.riders[0]!.s > track.landmarks.feedEnd + 5 &&
+        Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
       race = stepRace(race, holdLane(far ? -2.4 : 1.8)(race), track);
       if (race.events.some((e) => e.type === 'closeCall')) break;
     }

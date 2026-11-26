@@ -254,11 +254,11 @@ function react(event: RaceEvent): void {
       hud.popup(POPUPS.sittingIn, 'cool');
       return audio.event('sittingIn');
     case 'closeCall':
-      sweep.spoil();
+      sweep.spoil(race.riders[0]?.s ?? 0);
       hud.popup(POPUPS.closeCall, 'warn');
       return audio.event('closeCall');
     case 'bust':
-      sweep.spoil();
+      sweep.spoil(race.riders[0]?.s ?? 0);
       tracker.track('bust');
       bubble.yell(event.busts);
       return audio.event('bust');

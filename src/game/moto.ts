@@ -52,7 +52,12 @@ export function stepMoto(moto: Moto, input: MotoInput, t: MotoTuning = GAME.moto
   };
 }
 
+/** The ref clocks it and glares; nothing is held against the rider. */
+export function glare(moto: Moto, t: MotoTuning = GAME.moto): Moto {
+  return { ...moto, glareLeft: t.glareTime };
+}
+
 /** A close call: the ref clocks it, glares, and patrols closer from now on. */
 export function noteCloseCall(moto: Moto, t: MotoTuning = GAME.moto): Moto {
-  return { ...moto, suspicion: moto.suspicion + 1, glareLeft: t.glareTime };
+  return { ...glare(moto, t), suspicion: moto.suspicion + 1 };
 }

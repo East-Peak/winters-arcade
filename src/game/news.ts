@@ -41,8 +41,8 @@ export interface SweepJudge {
    * the player rode the whole of it on the tarmac, on the legal side of the line.
    */
   step(s: number, state: { overLine: boolean; offRoad: boolean }): boolean | null;
-  /** Something else (a close call, a bust) already spoiled it. */
-  spoil(): void;
+  /** A close call or bust at `s`: it spoils the praise only if it happened in the sweep itself. */
+  spoil(s: number): void;
 }
 
 /** "Clean line" praises a section: it must have been ridden, all of it, to be praised. */
@@ -70,8 +70,8 @@ export function createSweepJudge(summit: number): SweepJudge {
       judged = true;
       return clean;
     },
-    spoil() {
-      clean = false;
+    spoil(s) {
+      if (s >= from && s < to) clean = false;
     },
   };
 }

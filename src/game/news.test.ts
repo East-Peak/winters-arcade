@@ -117,6 +117,19 @@ describe('the clean line', () => {
     expect(late.step(SUMMIT + SWEEP.to + 5, { overLine: false, offRoad: false })).toBe(false);
   });
 
+  it('is not spoiled by a close call or bust elsewhere (the feed-zone lesson)', () => {
+    const judge = createSweepJudge(SUMMIT);
+    judge.spoil(SUMMIT - 900);
+    judge.spoil(SUMMIT + SWEEP.to + 30);
+    expect(ride(judge, SWEEP.from - 20, SWEEP.to + 10)).toBe(true);
+  });
+
+  it('is spoiled by a close call or bust in the sweep itself', () => {
+    const judge = createSweepJudge(SUMMIT);
+    judge.spoil(SUMMIT + SWEEP.from + 40);
+    expect(ride(judge, SWEEP.from - 20, SWEEP.to + 10)).toBe(false);
+  });
+
   it('does not wait for the very edge: a step over the end counts as having ridden it', () => {
     expect(ride(createSweepJudge(SUMMIT), SWEEP.from - 20, SWEEP.to + 10, 9.7)).toBe(true);
   });

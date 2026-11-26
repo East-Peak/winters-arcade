@@ -24,7 +24,7 @@ import { sampleAt, type Track } from '../track';
 import { aiControl } from './ai';
 import { GAME } from './config';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
-import { newMoto, noteCloseCall, stepMoto } from './moto';
+import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { ROSTER, type RiderProfile } from './roster';
 import { chaseBoost } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
@@ -331,7 +331,8 @@ function advance(race: Race, control: Control, track: Track, judged: boolean): R
     });
     player = { ...player, centerline: line.state };
     if (line.event === 'closeCall') {
-      moto = noteCloseCall(moto);
+      // A lesson is free: the glare and the pop-up, but no tighter patrol for the rest of the race.
+      moto = lesson ? glare(moto) : noteCloseCall(moto);
       events.push({ type: 'closeCall' });
     } else if (line.event === 'offense' && !isHeld(player.penalty)) {
       const penalty = bust(player.penalty);
