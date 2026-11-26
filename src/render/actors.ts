@@ -213,3 +213,34 @@ export function createMoto(): MotoActor {
   root.add(blobShadow(0.7, 1.5));
   return { root, lean, ref, beacon };
 }
+
+/**
+ * A boost waiting on the road: an espresso cup the size of a helmet, floating at chest
+ * height over a gold ring on the tarmac. Ride through it.
+ */
+export function createPickup(): Group {
+  const root = new Group();
+  const cup = new Group();
+  const body = new Mesh(new CylinderGeometry(0.42, 0.3, 0.6, 8), lambert(PALETTE.tentWhite));
+  const coffee = new Mesh(new CylinderGeometry(0.36, 0.36, 0.06, 8), lambert(PALETTE.trunk));
+  coffee.position.y = 0.3;
+  const handle = part(0.12, 0.3, 0.26, lambert(PALETTE.tentWhite), 0.5, 0, 0);
+  const saucer = new Mesh(new CylinderGeometry(0.62, 0.62, 0.06, 8), lambert(PALETTE.yellowLine));
+  saucer.position.y = -0.36;
+  cup.add(body, coffee, handle, saucer);
+  cup.position.y = 1.15;
+  cup.scale.setScalar(ACTOR_SCALE);
+  const ring = new Mesh(
+    new CircleGeometry(0.85, 12),
+    new MeshBasicMaterial({
+      color: PALETTE.yellowLine,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  root.add(cup, ring);
+  return root;
+}

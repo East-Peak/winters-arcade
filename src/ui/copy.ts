@@ -20,12 +20,23 @@ export const COPY = {
   registerCta: 'Register for the real race',
   start: 'Tap to race',
   howTo: [
-    ['Steer', 'Sit in a rider’s wake — the blue chevrons — to save your legs.'],
-    ['Attack', 'One button. In the feed zone it grabs a bottle; anywhere else it burns a match.'],
+    ['Steer', 'Sit in a rider’s wake — the blue chevrons — and your legs come back.'],
+    ['Push', 'Hold W to go harder. It spends Legs, and Legs recover.'],
+    [
+      'Boost',
+      'Space burns a boost. Stack up to three. They never recharge: find more on the road.',
+    ],
+    ['Ease off', 'Hold S to drop back and recover faster.'],
     ['The yellow line', 'Cross it while the ref’s beacon is flashing and it’s five seconds.'],
-    ['Ease off', 'Hold S (or both thumbs) to drop back off a wheel and get your legs back.'],
   ],
-  keys: 'Arrows or A / D steer · Space acts · S eases off · M mutes',
+  howToTouch: [
+    ['Steer', 'Thumbs low on each side. Sit in a rider’s wake and your legs come back.'],
+    ['Push', 'Slide a thumb up to go harder. It spends Legs, and Legs recover.'],
+    ['Boost', 'The big button. Stack up to three. They never recharge: find more on the road.'],
+    ['Ease off', 'Both thumbs down low to drop back and recover faster.'],
+    ['The yellow line', 'Cross it while the ref’s beacon is flashing and it’s five seconds.'],
+  ],
+  keys: 'A / D steer · W push · S ease off · Space boost · M mute',
   replay: 'Race again',
   copyLink: 'Copy link',
   copied: 'Link copied',
@@ -54,12 +65,14 @@ export const DQ = {
 
 export const POPUPS = {
   grab: 'Bottle! Legs topped up',
-  attack: 'Attack!',
-  sittingIn: 'Sitting in · saving legs',
+  /** By how many boosts are alight. */
+  boost: ['Boost!', 'Double boost!', 'Triple boost!'],
+  pickup: 'Espresso! +1 boost',
+  sittingIn: 'Sitting in · legs coming back',
   closeCall: 'Close call — the ref saw that',
   released: '+5 seconds · back in the race',
-  kom: 'KOM! +1 match',
+  kom: 'KOM! +1 boost',
   cleanLine: 'Clean line',
-  noMatches: 'No matches left',
   yellowLine: 'Yellow line!',
+  empty: 'Legs empty — ease off',
 } as const;

@@ -19,24 +19,29 @@ function fake(state: InputState) {
 
 describe('combineInputs', () => {
   it('takes the steer with the largest magnitude and ORs actions', () => {
-    const a = fake({ steer: -0.8, actionPressed: false, ease: false });
-    const b = fake({ steer: 0.3, actionPressed: true, ease: false });
+    const a = fake({ steer: -0.8, actionPressed: false, ease: false, push: false });
+    const b = fake({ steer: 0.3, actionPressed: true, ease: false, push: false });
     const c = combineInputs(a.src, b.src);
-    expect(c.poll(0.016)).toEqual({ steer: -0.8, actionPressed: true, ease: false });
+    expect(c.poll(0.016)).toEqual({ steer: -0.8, actionPressed: true, ease: false, push: false });
     expect(a.log.dt).toBe(0.016);
   });
   it('polls every source even when an earlier one already pressed', () => {
-    const a = fake({ steer: 0, actionPressed: true, ease: false });
-    const b = fake({ steer: 0, actionPressed: true, ease: false });
+    const a = fake({ steer: 0, actionPressed: true, ease: false, push: false });
+    const b = fake({ steer: 0, actionPressed: true, ease: false, push: false });
     combineInputs(a.src, b.src).poll(0.01);
     expect(b.log.polled).toBe(1);
   });
   it('is neutral with no sources', () => {
-    expect(combineInputs().poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
+    expect(combineInputs().poll(0.1)).toEqual({
+      steer: 0,
+      actionPressed: false,
+      ease: false,
+      push: false,
+    });
   });
   it('disposes all sources', () => {
-    const a = fake({ steer: 0, actionPressed: false, ease: false });
-    const b = fake({ steer: 0, actionPressed: false, ease: false });
+    const a = fake({ steer: 0, actionPressed: false, ease: false, push: false });
+    const b = fake({ steer: 0, actionPressed: false, ease: false, push: false });
     combineInputs(a.src, b.src).dispose();
     expect(a.log.disposed && b.log.disposed).toBe(true);
   });
@@ -45,11 +50,11 @@ describe('combineInputs', () => {
 describe('combining ease', () => {
   it('eases if any source is easing', () => {
     const a = {
-      poll: () => ({ steer: 0, actionPressed: false, ease: false }),
+      poll: () => ({ steer: 0, actionPressed: false, ease: false, push: false }),
       dispose: () => undefined,
     };
     const b = {
-      poll: () => ({ steer: 0, actionPressed: false, ease: true }),
+      poll: () => ({ steer: 0, actionPressed: false, ease: true, push: false }),
       dispose: () => undefined,
     };
     expect(combineInputs(a, b).poll(0.016).ease).toBe(true);

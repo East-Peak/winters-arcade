@@ -29,6 +29,8 @@ export interface FrameView {
   /** Index 0 is the player. */
   riders: readonly RiderView[];
   moto: MotoView;
+  /** For each boost pick-up on the road, in order: has it been taken? */
+  pickupsTaken: readonly boolean[];
   /** The player's speed, m/s: widens the view as the road gets fast. */
   speed: number;
   /** Seconds since the scene started; drives idle animation only. */

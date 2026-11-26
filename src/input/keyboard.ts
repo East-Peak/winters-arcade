@@ -11,7 +11,9 @@ const RIGHT = new Set(['arrowright', 'd']);
 /** Keys aimed at these keep their native behaviour (menus, forms, links). */
 const UI_TARGETS =
   'input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"])';
-const ACTION = new Set([' ', 'spacebar', 'enter', 'arrowup', 'w']);
+/** The boost is on Space and nothing else: it must never fire by accident. */
+const ACTION = new Set([' ', 'spacebar']);
+const PUSH = new Set(['arrowup', 'w']);
 const EASE = new Set(['arrowdown', 's']);
 
 /** Typed add/remove across the Window | HTMLElement union (their overloads don't unify). */
@@ -46,7 +48,7 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
       return;
     }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (!LEFT.has(key) && !RIGHT.has(key) && !ACTION.has(key) && !EASE.has(key)) return;
+    if (![LEFT, RIGHT, ACTION, EASE, PUSH].some((keys) => keys.has(key))) return;
     if (ev.target instanceof Element && ev.target.closest(UI_TARGETS)) return;
     ev.preventDefault();
     if (ev.repeat) return;
@@ -71,7 +73,9 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
   return {
     poll(dt): InputState {
       steer = approachSteer(steer, steerTarget(anyDown(LEFT), anyDown(RIGHT)), dt);
-      return { steer, actionPressed: action.consume(), ease: anyDown(EASE) };
+      const ease = anyDown(EASE);
+      // Easing off wins if both are held: you cannot push and coast at once.
+      return { steer, actionPressed: action.consume(), ease, push: anyDown(PUSH) && !ease };
     },
     dispose() {
       for (const off of unlisten) off();

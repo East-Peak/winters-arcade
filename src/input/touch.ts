@@ -6,7 +6,7 @@ import {
   type InputState,
 } from './core';
 
-export type ActionLabel = 'ATTACK' | 'GRAB' | 'ARGUE';
+export type ActionLabel = 'BOOST' | 'ATTACK' | 'GRAB' | 'ARGUE';
 
 export interface TouchControls extends InputSource {
   /** `null` dims the button and shows a dash: nothing actionable right now. */
@@ -27,6 +27,9 @@ const SAFE = {
   right: 'env(safe-area-inset-right, 0px)',
 };
 
+/** The steering zones are this fraction of the root's height, from the bottom. */
+const ZONE_HEIGHT = 0.55;
+
 const STYLE = `
 .wa-controls {
   position: absolute; inset: 0; pointer-events: none;
@@ -36,7 +39,7 @@ const STYLE = `
 }
 .wa-controls[hidden] { display: none; }
 .wa-zone {
-  position: absolute; bottom: 0; width: 50%; height: 55%; z-index: 1;
+  position: absolute; bottom: 0; width: 50%; height: ${Math.round(ZONE_HEIGHT * 100)}%; z-index: 1;
   pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
@@ -50,6 +53,14 @@ const STYLE = `
 }
 .wa-zone-left .wa-chevron { left: max(20px, calc(${SAFE.left} + 12px)); }
 .wa-zone-right .wa-chevron { right: max(20px, calc(${SAFE.right} + 12px)); }
+.wa-push-hint {
+  position: absolute; top: 14%; font-size: 15px; font-weight: 900; letter-spacing: 0.08em;
+  color: var(--wa-ink, #fff); opacity: 0.4; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  transition: opacity 80ms, color 80ms;
+}
+.wa-zone-left .wa-push-hint { left: max(20px, calc(${SAFE.left} + 12px)); }
+.wa-zone-right .wa-push-hint { right: max(20px, calc(${SAFE.right} + 12px)); }
+.wa-pushing .wa-push-hint { opacity: 1; color: var(--wa-accent, #ffd21f); }
 .wa-zone.wa-down .wa-chevron { opacity: 0.9; color: var(--wa-accent, #ffd21f); transform: scale(1.12); }
 .wa-action {
   position: absolute; z-index: 2; pointer-events: auto;
@@ -99,7 +110,12 @@ const DEAD_BAND = 0.06;
 interface Held {
   kind: 'steer' | 'action';
   side: -1 | 1;
+  /** A steering thumb high in its zone is also pushing on. */
+  push: boolean;
 }
+
+/** The top part of each steering zone, as a fraction of the zone's height, is the push band. */
+const PUSH_BAND = 0.45;
 
 export function createTouchControls(root: HTMLElement): TouchControls {
   const doc = root.ownerDocument;
@@ -114,6 +130,11 @@ export function createTouchControls(root: HTMLElement): TouchControls {
     zone.className = `wa-zone wa-zone-${side}`;
     const chevron = doc.createElement('span');
     chevron.className = 'wa-chevron';
+    // The top of each zone is the push band: say so where the thumb goes.
+    const hint = doc.createElement('span');
+    hint.className = 'wa-push-hint';
+    hint.textContent = '▲ PUSH';
+    zone.append(hint);
     chevron.textContent = glyph;
     chevron.setAttribute('aria-hidden', 'true');
     zone.append(chevron);
@@ -142,6 +163,13 @@ export function createTouchControls(root: HTMLElement): TouchControls {
   let label: ActionLabel | null = null;
   let steer = 0;
 
+  /** Is this height inside the push band at the top of the steering zones? */
+  const inPushBand = (clientY: number): boolean => {
+    const box = root.getBoundingClientRect();
+    const zoneHeight = box.height * ZONE_HEIGHT;
+    const zoneTop = box.top + box.height - zoneHeight;
+    return zoneHeight > 0 && clientY < zoneTop + zoneHeight * PUSH_BAND;
+  };
   const steeringSide = (side: -1 | 1) =>
     [...held.values()].some((h) => h.kind === 'steer' && h.side === side);
   const actionHeld = () => [...held.values()].some((h) => h.kind === 'action');
@@ -174,19 +202,20 @@ export function createTouchControls(root: HTMLElement): TouchControls {
         /* pointer already gone; up/cancel/blur still clean up */
       }
       if (pressed === button) {
-        held.set(ev.pointerId, { kind: 'action', side: 1 });
+        held.set(ev.pointerId, { kind: 'action', side: 1, push: false });
         spent = label !== null;
         if (spent) action.set(true);
       } else {
         const mid = root.getBoundingClientRect();
         const side = ev.clientX < mid.left + mid.width / 2 ? -1 : 1;
-        held.set(ev.pointerId, { kind: 'steer', side });
+        held.set(ev.pointerId, { kind: 'steer', side, push: inPushBand(ev.clientY) });
       }
       refresh();
     }),
     on(controls, 'pointermove', (ev) => {
       const h = held.get(ev.pointerId);
       if (h?.kind !== 'steer') return;
+      h.push = inPushBand(ev.clientY);
       const r = root.getBoundingClientRect();
       const offset = ev.clientX - (r.left + r.width / 2);
       const band = r.width * DEAD_BAND;
@@ -232,9 +261,12 @@ export function createTouchControls(root: HTMLElement): TouchControls {
       const target = steerTarget(steeringSide(-1), steeringSide(1));
       steer = approachSteer(steer, target, dt);
       // Both thumbs down is the phone's way to ease off: squeeze both brakes.
-      const ease = steeringSide(-1) && steeringSide(1);
+      const push = [...held.values()].some((h) => h.kind === 'steer' && h.push);
+      // …unless a thumb is up in the push band: then it is a push, not a squeeze.
+      const ease = steeringSide(-1) && steeringSide(1) && !push;
       controls.classList.toggle('wa-easing', ease);
-      return { steer, actionPressed: action.consume(), ease };
+      controls.classList.toggle('wa-pushing', push);
+      return { steer, actionPressed: action.consume(), ease, push };
     },
     setAction(next) {
       label = next;

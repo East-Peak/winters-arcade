@@ -10,6 +10,8 @@ export interface ScreenHandlers {
   onStart(): void;
   onReplay(): void;
   onRegister(): void;
+  /** A touch device: show the thumb controls in the how-to instead of the keys. */
+  touch?: boolean;
 }
 
 function registerLink(handlers: ScreenHandlers): HTMLAnchorElement {
@@ -79,7 +81,13 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       el('h1', 'logo', winters, el('span', '', arcade)),
       el('p', 'stage-name', COPY.stage),
       el('p', 'blurb', COPY.blurb),
-      el('ul', 'howto', ...COPY.howTo.map(([name, text]) => el('li', '', el('b', '', name), text))),
+      el(
+        'ul',
+        'howto',
+        ...(handlers.touch ? COPY.howToTouch : COPY.howTo).map(([name, text]) =>
+          el('li', '', el('b', '', name), text),
+        ),
+      ),
       button(COPY.start, handlers.onStart),
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),

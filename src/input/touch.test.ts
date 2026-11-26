@@ -222,7 +222,7 @@ describe('action button', () => {
     const c = make();
     c.setAction('ATTACK');
     ptr('pointerdown', button(), 1, 200);
-    expect(c.poll(0.05)).toEqual({ steer: 0, actionPressed: true, ease: false });
+    expect(c.poll(0.05)).toEqual({ steer: 0, actionPressed: true, ease: false, push: false });
     expect(c.poll(0.05).actionPressed).toBe(false);
     ptr('pointerup', button(), 1, 200);
     expect(c.poll(0.05).actionPressed).toBe(false);
@@ -248,7 +248,7 @@ describe('action button', () => {
     const c = make();
     c.setAction(null);
     ptr('pointerdown', button(), 1, 200);
-    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
+    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
   });
   it('a button finger sliding sideways never steers', () => {
     const c = make();
@@ -338,7 +338,7 @@ describe('visibility and disposal', () => {
     c.dispose();
     ptr('pointerup', z, 1, 50);
     ptr('pointercancel', z, 2, 50);
-    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
+    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
     tc = undefined;
   });
   it('dispose removes window and document listeners', () => {
@@ -489,5 +489,52 @@ describe('easing off on a phone', () => {
     ptr('pointerup', left(), 1, 50);
     c.poll(0.05);
     expect(q('.wa-controls').classList.contains('wa-easing')).toBe(false);
+  });
+});
+
+describe('pushing on, on a phone', () => {
+  // The root is 800 px tall; the steering zones are its lower 55% (y 360…800).
+  const HIGH = 420;
+  const LOW = H - 100;
+
+  it('a thumb high in a steering zone steers and pushes; low in the zone only steers', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50, LOW);
+    expect(c.poll(0.05).push).toBe(false);
+    ptr('pointermove', left(), 1, 50, HIGH);
+    const state = c.poll(0.05);
+    expect(state.push).toBe(true);
+    expect(state.steer).toBeLessThan(0);
+    ptr('pointermove', left(), 1, 50, LOW);
+    expect(c.poll(0.05).push).toBe(false);
+  });
+
+  it('starts pushing straight away when the thumb lands high', () => {
+    const c = make();
+    ptr('pointerdown', right(), 1, 350, HIGH);
+    expect(c.poll(0.05).push).toBe(true);
+    ptr('pointerup', right(), 1, 350, HIGH);
+    expect(c.poll(0.05).push).toBe(false);
+  });
+
+  it('marks the controls while pushing, and never pushes while easing off', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50, HIGH);
+    c.poll(0.05);
+    expect(q('.wa-controls').classList.contains('wa-pushing')).toBe(true);
+    // Both thumbs down low is ease; one high and one low is still a push with no steer.
+    ptr('pointerdown', right(), 2, 350, LOW);
+    const mixed = c.poll(0.05);
+    expect(mixed.push).toBe(true);
+    expect(mixed.ease).toBe(false);
+    ptr('pointermove', left(), 1, 50, LOW);
+    const both = c.poll(0.05);
+    expect(both.ease).toBe(true);
+    expect(both.push).toBe(false);
+  });
+
+  it('shows where to push', () => {
+    make();
+    expect(root.querySelectorAll('.wa-push-hint')).toHaveLength(2);
   });
 });

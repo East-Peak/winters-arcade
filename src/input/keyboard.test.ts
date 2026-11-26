@@ -47,7 +47,7 @@ describe('keyboard input', () => {
     key('keyup', 'a');
     expect(input.poll(0.1).steer).toBeLessThan(0);
   });
-  it.each([' ', 'Enter', 'ArrowUp', 'w', 'W'])('action key %j fires once', (k) => {
+  it.each([' '])('action key %j fires once', (k) => {
     input = createKeyboardInput(window);
     key('keydown', k);
     expect(input.poll(0.016).actionPressed).toBe(true);
@@ -63,24 +63,13 @@ describe('keyboard input', () => {
   });
   it('reports a tap released before the poll', () => {
     input = createKeyboardInput(window);
-    key('keydown', 'Enter');
-    key('keyup', 'Enter');
+    key('keydown', ' ');
+    key('keyup', ' ');
     expect(input.poll(0.016).actionPressed).toBe(true);
   });
   it('prevents default on handled keys only', () => {
     input = createKeyboardInput(window);
-    for (const k of [
-      ' ',
-      'ArrowLeft',
-      'ArrowRight',
-      'ArrowUp',
-      'ArrowDown',
-      'Enter',
-      'a',
-      'd',
-      'w',
-      's',
-    ]) {
+    for (const k of [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's']) {
       expect(key('keydown', k).defaultPrevented).toBe(true);
     }
     expect(key('keydown', 'PageDown').defaultPrevented).toBe(false);
@@ -130,7 +119,7 @@ describe('keyboard input', () => {
       mk('div', { contenteditable: 'true' }),
     ];
     for (const t of targets) {
-      for (const k of ['Enter', ' ', 'a', 'ArrowLeft']) {
+      for (const k of [' ', 'a', 'ArrowLeft']) {
         const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
         t.dispatchEvent(e);
         expect(e.defaultPrevented, `${t.tagName} ${k}`).toBe(false);
@@ -145,7 +134,7 @@ describe('keyboard input', () => {
     input = createKeyboardInput(window);
     const div = document.createElement('div');
     document.body.append(div);
-    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    const e = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
     div.dispatchEvent(e);
     expect(e.defaultPrevented).toBe(true);
     expect(input.poll(0.1).actionPressed).toBe(true);
@@ -163,7 +152,7 @@ describe('keyboard input', () => {
     window.dispatchEvent(new Event('keyup'));
     window.removeEventListener('error', onError);
     expect(errors).toEqual([]);
-    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
+    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
   });
   it('a Meta keydown clears held keys (macOS drops keyups under Cmd)', () => {
     input = createKeyboardInput(window);
@@ -175,9 +164,9 @@ describe('keyboard input', () => {
   });
   it('keyup without keydown is inert', () => {
     input = createKeyboardInput(window);
-    const e = key('keyup', 'Enter');
+    const e = key('keyup', ' ');
     expect(e.defaultPrevented).toBe(false);
-    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false });
+    expect(input.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
   });
 });
 
@@ -212,6 +201,43 @@ describe('easing off', () => {
     const state = input.poll(0.1);
     expect(state.ease).toBe(true);
     expect(state.steer).toBeLessThan(0);
+    input.dispose();
+  });
+});
+
+describe('boost only on Space; W and the up arrow push', () => {
+  it.each(['Enter', 'ArrowUp', 'w', 'W'])('%j never fires the boost', (k) => {
+    const input = createKeyboardInput(window);
+    key('keydown', k);
+    expect(input.poll(0.016).actionPressed).toBe(false);
+    key('keyup', k);
+    input.dispose();
+  });
+
+  it('holds push while W or the up arrow is held', () => {
+    const input = createKeyboardInput(window);
+    expect(input.poll(0.016).push).toBe(false);
+    key('keydown', 'w');
+    expect(input.poll(0.016).push).toBe(true);
+    expect(input.poll(0.016).push).toBe(true);
+    key('keyup', 'w');
+    expect(input.poll(0.016).push).toBe(false);
+    const e = key('keydown', 'ArrowUp');
+    expect(e.defaultPrevented).toBe(true);
+    expect(input.poll(0.016).push).toBe(true);
+    key('keyup', 'ArrowUp');
+    input.dispose();
+  });
+
+  it('can push, steer and boost together', () => {
+    const input = createKeyboardInput(window);
+    key('keydown', 'w');
+    key('keydown', 'd');
+    key('keydown', ' ');
+    const state = input.poll(0.1);
+    expect(state.push).toBe(true);
+    expect(state.steer).toBeGreaterThan(0);
+    expect(state.actionPressed).toBe(true);
     input.dispose();
   });
 });

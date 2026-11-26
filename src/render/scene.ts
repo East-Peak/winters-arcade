@@ -14,7 +14,7 @@ import {
   type Object3D,
 } from 'three';
 import { sampleAt, toWorld, type Track } from '../track';
-import { createMoto, createRider, type MotoActor, type RiderActor } from './actors';
+import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
 import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
@@ -34,6 +34,8 @@ const TORSO_PITCH = -0.95;
 
 export interface SceneOptions {
   riderCount: number;
+  /** Where the boost pick-ups sit on the road. */
+  pickups: readonly { s: number; d: number }[];
   /** CSS font-family for banner lettering. */
   font: string;
 }
@@ -79,6 +81,7 @@ export class GameScene {
   private readonly riders: RiderActor[] = [];
   private readonly moto: MotoActor;
   private lost = false;
+  private readonly pickups: Object3D[] = [];
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -119,6 +122,13 @@ export class GameScene {
       const rider = createRider(i, i === 0);
       this.riders.push(rider);
       this.scene.add(rider.root);
+    }
+    for (const at of options.pickups) {
+      const pickup = createPickup();
+      const p = toWorld(track, at.s, at.d);
+      pickup.position.set(p.x, p.y, p.z);
+      this.pickups.push(pickup);
+      this.scene.add(pickup);
     }
     this.moto = createMoto();
     this.scene.add(this.moto.root);
@@ -162,6 +172,14 @@ export class GameScene {
       actor.wakeMaterial.color.setHex(r.wakeHeat > 0.02 ? PALETTE.wakeHot : PALETTE.wake);
       const marker = actor.lean.getObjectByName('marker');
       if (marker) marker.position.y = 2.5 + Math.sin(view.time * 5) * 0.08;
+    });
+
+    this.pickups.forEach((pickup, i) => {
+      pickup.visible = view.pickupsTaken[i] !== true;
+      // A slow spin and a bob, so it reads as something to ride through.
+      pickup.rotation.y = view.time * 2.4 + i;
+      const cup = pickup.children[0];
+      if (cup) cup.position.y = 1.15 + Math.sin(view.time * 3 + i) * 0.12;
     });
 
     seat(this.moto.root, track, view.moto.s, view.moto.d);

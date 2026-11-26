@@ -10,7 +10,7 @@ import { raceSituation } from './game/situation';
 import type { Control, Race, RaceEvent } from './game/types';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { GameScene } from './render/scene';
-import { isHeld, TUNING } from './sim';
+import { canPush, isHeld, TUNING } from './sim';
 import { loadSliceTrack, sampleAt, sectorAt } from './track';
 import courseProfile from './data/course-profile.json';
 import { KITS } from './render/palette';
@@ -114,6 +114,7 @@ let lineWarnedAt = -Infinity;
 let wasOverLine = false;
 
 const handlers: ScreenHandlers = {
+  touch: touchDevice,
   onStart: () => startRace(),
   onReplay: () => startRace(),
   onRegister: () => tracker.track('register'),
@@ -206,13 +207,16 @@ function react(event: RaceEvent): void {
       return audio.event('grab');
     case 'attack':
       if (event.rider !== 0) return;
-      hud.popup(POPUPS.attack);
+      hud.popup(POPUPS.boost[Math.max(1, race.riders[0]?.effort.stack ?? 1) - 1] ?? 'Boost!');
       return audio.event('attack');
     case 'windUp': {
       // The tell: called out so a newcomer learns what the rocking bike means.
       const name = race.riders[event.rider]?.profile.name ?? 'Someone';
       return hud.popup(`${name} is winding it up!`, 'cool');
     }
+    case 'pickup':
+      hud.popup(POPUPS.pickup);
+      return audio.event('grab');
     case 'sittingIn':
       hud.popup(POPUPS.sittingIn, 'cool');
       return audio.event('sittingIn');
@@ -274,7 +278,11 @@ function step(control: Control): void {
       audio.event('uiTap');
       action = false;
     }
-    race = stepRace(race, { steer: control.steer, action, ease: control.ease === true }, track);
+    race = stepRace(
+      race,
+      { steer: control.steer, action, ease: control.ease === true, push: control.push === true },
+      track,
+    );
     race.events.forEach(react);
     coach();
     if (race.phase !== 'racing') endRace();
@@ -288,17 +296,26 @@ function paintHud(): void {
   const player = race.riders[0];
   if (!player || mode === 'title') return;
   const action = bubble.canArgue ? 'argue' : race.action;
+  const { effort } = player;
+  const legsState = easing
+    ? 'easing'
+    : player.pushing
+      ? 'pushing'
+      : !canPush(effort)
+        ? 'empty'
+        : player.draft > 0
+          ? 'drafting'
+          : 'cruising';
   hud.update({
     place: livePlace(race),
     riders: race.riders.length,
     time: player.finishTime ?? race.time,
     penaltySeconds: player.penalty.penaltySeconds,
-    legs: player.effort.legs,
-    matches: player.effort.matches,
-    matchesAtStart: TUNING.effort.startMatches,
-    attacking: player.effort.attackTimeLeft > 0,
-    drafting: player.draft > 0,
-    easing: easing && mode === 'racing',
+    legs: effort.legs,
+    legsState: mode === 'racing' ? legsState : 'cruising',
+    boosts: effort.matches,
+    boostSlots: TUNING.effort.maxMatches,
+    stack: effort.stack,
     action,
   });
   // While the ref has you, the one button argues — on the phone's button too.
@@ -367,6 +384,7 @@ async function boot(): Promise<void> {
   ]);
   const scene = new GameScene(must<HTMLCanvasElement>('#view'), track, {
     riderCount: race.riders.length,
+    pickups: GAME.pickups.at,
     font: BANNER_FONT,
   });
   window.addEventListener('resize', () => scene.resize());
@@ -391,7 +409,14 @@ async function boot(): Promise<void> {
     while (bank >= GAME.dt) {
       const polled = input.poll(GAME.dt);
       easing = polled.ease;
-      if (!frozen) step({ steer: polled.steer, action: polled.actionPressed, ease: polled.ease });
+      if (!frozen) {
+        step({
+          steer: polled.steer,
+          action: polled.actionPressed,
+          ease: polled.ease,
+          push: polled.push,
+        });
+      }
       bank -= GAME.dt;
     }
     paintHud();

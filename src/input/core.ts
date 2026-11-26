@@ -5,6 +5,8 @@ export interface InputState {
   actionPressed: boolean;
   /** Held: ease off the pedals — coast, brake, drift back and get your breath. */
   ease: boolean;
+  /** Held: push on — more speed, paid for in Legs. */
+  push: boolean;
 }
 
 export interface InputSource {

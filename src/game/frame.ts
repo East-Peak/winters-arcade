@@ -48,6 +48,7 @@ export function frameView(
       watching: curr.moto.watching,
       glare: curr.moto.glareLeft > 0 ? 1 : curr.moto.watching && nearLine ? 0.6 : 0,
     },
+    pickupsTaken: curr.pickups.map((p) => p.taken),
     speed: player?.v ?? 0,
     time,
   };
