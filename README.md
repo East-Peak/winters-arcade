@@ -7,7 +7,7 @@ Low-poly, N64-style browser cycling game (TypeScript + three.js).
 
 - `npm run dev` — Vite dev server
 - `npm run verify` — typecheck, lint, format check, tests, build, size budget (1.5 MB gzipped)
-- `npm run balance -- --check` — the balance lab as a regression test: 500 seeded races of every persona and scenario against the targets in `src/lab/targets.ts`; exits 1 if an enforced target misses. About 90 s on 8 threads, so it is not part of `verify`: run it after any change to the tuning numbers (`src/sim/tuning.ts`, `src/game/config.ts`, `roster.ts`, the `AI` object in `ai.ts`). See `src/lab/README.md`.
+- `npm run balance -- --check` — the balance lab as a regression test: 500 seeded races of every persona and scenario against the targets in `src/lab/targets.ts`; exits 1 if an enforced target misses (25 of the 28 hold; the lab README says which three do not and why). About 80 s on 8 threads, so it is not part of `verify`: run it after any change to the tuning numbers (`src/sim/tuning.ts`, `src/game/config.ts`, `roster.ts`, the `AI` object in `ai.ts`). See `src/lab/README.md`.
 - `npm run build` — normal `dist/`
 - `npm run build:artifact` — single-file `dist-artifact/index.html` plus bare `dist-artifact/page.html`
 
@@ -79,5 +79,10 @@ comment at the value:
   on full Legs did nothing. `src/game/config.ts`.
 - **Corner cut:** boosted ×3 so it tempts, and capped by a rule at 1.8 s saved per cut so
   a busted cut can never beat the clean line. `src/sim/tuning.ts`, `src/sim/progress.ts`.
+- **Bottles:** a bottle always refills Legs; it adds a boost only below the carry limit
+  (three), and says so in its pop-up. Cups work the same way: a rider at the limit rides
+  through them untouched. `src/game/race.ts`.
+- **The feed zone is a free lesson:** the ref never busts before `feedEnd`, so a rider can
+  learn the yellow line and the bottle hand-up without paying for it. `src/game/race.ts`.
 - **Third bust:** disqualification (the spec's "joke ending for repeat offenders").
 - **Analytics:** a local tally only (`src/ui/tally.ts`); the private host blocks network calls.

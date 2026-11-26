@@ -12,7 +12,7 @@ npm run balance -- --persona casual,expert --only personas
 npm run balance -- --set GAME.chase.bonus=0.6 --set TUNING.draft.maxReduction=0.35 \
                    --set ROSTER.diesel.strength=1.05 --set ROSTER.feather.attacksAt=640,1010,1855
 npm run balance -- --json out.json [--raw]        # machine-readable; --raw adds every race record
-npm run balance -- --check                        # exit 1 if an ENFORCED target misses (a full 500-race run, ~90 s)
+npm run balance -- --check                        # exit 1 if an ENFORCED target misses (a full 500-race run, ~80 s)
 npm run balance -- --workers 1                    # in-process; the result is identical on any count
 ```
 
@@ -131,7 +131,7 @@ One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`);
 It enforces the 25 targets that hold, each at its written threshold. Three are left out because
 they were accepted as needing a mechanic, not more numbers, and still print as `MISS`:
 `back.kite2top3`, `mech.cut` and `mistake.bust.podium`. A full check is 500 races of every
-persona and scenario: about 90 s on 8 threads (87 s at round 3), so it is **not** part of
+persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge), so it is **not** part of
 `npm run verify`; run it after changing anything in `src/game/ai.ts`, `src/game/config.ts`,
 `src/game/roster.ts` or `src/sim/tuning.ts`. The seeded, statistical guards that are fast enough
 (bottles over varied rosters, doors, effort over paired seeds) are ordinary tests in `src/lab`.
