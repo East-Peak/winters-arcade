@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyOverrides, parseOverride } from './overrides';
+import { AI } from '../game/ai';
+import { applyOverrides, parseOverride, realRoots } from './overrides';
 
 const roots = () => ({
   GAME: { chase: { bonus: 0.45 }, pickups: { at: [{ s: 1, d: 2 }] } },
@@ -60,5 +61,20 @@ describe('applyOverrides', () => {
 
   it('returns what it applied for the header', () => {
     expect(applyOverrides(['GAME.chase.bonus=0.6'], roots())).toEqual(['GAME.chase.bonus=0.6']);
+  });
+});
+
+describe('the AI policy constants', () => {
+  it('can be set from the lab, nested numbers included, and are on the real roots', () => {
+    const was = { room: AI.passRoom, period: AI.rotation.period };
+    try {
+      applyOverrides(['AI.passRoom=1.3', 'AI.rotation.period=9'], realRoots());
+      expect(AI.passRoom).toBe(1.3);
+      expect(AI.rotation.period).toBe(9);
+      expect(() => applyOverrides(['AI.nonsense=1'], realRoots())).toThrow(/unknown/i);
+    } finally {
+      (AI as { passRoom: number }).passRoom = was.room;
+      (AI.rotation as { period: number }).period = was.period;
+    }
   });
 });

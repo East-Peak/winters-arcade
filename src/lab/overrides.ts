@@ -1,3 +1,4 @@
+import { AI } from '../game/ai';
 import { GAME } from '../game/config';
 import { ROSTER } from '../game/roster';
 import { TUNING } from '../sim';
@@ -7,10 +8,12 @@ export interface OverrideRoots {
   GAME: object;
   TUNING: object;
   ROSTER: object[];
+  /** The AI policy's constants (src/game/ai.ts). */
+  AI?: object;
 }
 
 export function realRoots(): OverrideRoots {
-  return { GAME, TUNING, ROSTER: ROSTER as unknown as object[] };
+  return { GAME, TUNING, AI, ROSTER: ROSTER as unknown as object[] };
 }
 
 export interface ParsedOverride {
@@ -54,7 +57,7 @@ export function applyOverrides(specs: readonly string[], roots: OverrideRoots): 
     const { path, value } = parseOverride(spec);
     const [rootName, ...rest] = path as [string, ...string[]];
     if (!(rootName in roots) || rest.length === 0) {
-      throw new Error(`--set ${spec}: unknown root "${rootName}" (use GAME, TUNING or ROSTER)`);
+      throw new Error(`--set ${spec}: unknown root "${rootName}" (use GAME, TUNING, AI or ROSTER)`);
     }
     let node: unknown = roots[rootName as keyof OverrideRoots];
     for (const key of rest.slice(0, -1)) node = step(node, key, spec);

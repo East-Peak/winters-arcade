@@ -78,6 +78,16 @@ export interface RaceRecord {
   readonly shoulderSec: number;
   readonly draftSec: number;
   readonly pushSec: number;
+  /** Seconds with a boost alight. */
+  readonly boostSec: number;
+  /** The player's Legs at the summit and at the line (0…1). */
+  readonly legsSummit: number;
+  readonly legsLine: number;
+  /** The player's place on the road (1 = in front) when they reach the summit and the red kite. */
+  readonly placeSummit: number;
+  readonly placeKite: number;
+  /** Where on the road (leader's distance, m) each lead change happened. */
+  readonly leadChangeS: readonly number[];
   readonly bottle: boolean;
   /** Roster index of whoever took the KOM boost, or null. */
   readonly komBy: number | null;
@@ -204,6 +214,16 @@ function ride(options: PlayOptions): RaceRecord {
   let shoulderSteps = 0;
   let draftSteps = 0;
   let pushSteps = 0;
+  let boostSteps = 0;
+  let legsSummit = 0;
+  let placeSummit = 0;
+  let placeKite = 0;
+  const leadChangeS: number[] = [];
+  const kiteS = track.landmarks.finish - GAME.lastKilometre.before;
+  const rank = (r: Race): number => {
+    const p = r.riders[0] as Rider;
+    return 1 + r.riders.filter((o) => o.s > p.s).length;
+  };
   let komBy: number | null = null;
   let leader: number | null = null;
   let candidate = -1;
@@ -249,6 +269,13 @@ function ride(options: PlayOptions): RaceRecord {
     if (me.offRoad) shoulderSteps++;
     if (me.draft > 0) draftSteps++;
     if (me.pushing) pushSteps++;
+    if (me.effort.attackTimeLeft > 0) boostSteps++;
+    const wasS = (history[history.length - 2] ?? race).riders[0]?.s ?? 0;
+    if (placeSummit === 0 && me.s >= track.landmarks.summit && wasS < track.landmarks.summit) {
+      placeSummit = rank(race);
+      legsSummit = me.effort.legs;
+    }
+    if (placeKite === 0 && me.s >= kiteS && wasS < kiteS) placeKite = rank(race);
 
     if (leadOpen) {
       if (race.riders.some((r) => r.finishTime !== null)) leadOpen = false;
@@ -267,6 +294,7 @@ function ride(options: PlayOptions): RaceRecord {
         } else if (race.time - candidateSince >= LEAD_HOLD) {
           leader = front;
           leadChanges++;
+          leadChangeS.push((race.riders[front] as Rider).s);
         }
       }
     }
@@ -322,6 +350,12 @@ function ride(options: PlayOptions): RaceRecord {
     shoulderSec: shoulderSteps * GAME.dt,
     draftSec: draftSteps * GAME.dt,
     pushSec: pushSteps * GAME.dt,
+    boostSec: boostSteps * GAME.dt,
+    legsSummit,
+    legsLine: final.effort.legs,
+    placeSummit,
+    placeKite,
+    leadChangeS,
     bottle: final.bottleTaken,
     komBy,
   };

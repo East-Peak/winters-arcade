@@ -124,7 +124,7 @@ function personaTables(analysis: Analysis): string {
       'persona',
       'boosts',
       'cups',
-      'bottle %',
+      'bottles taken %',
       'busts',
       'DQ %',
       'bale hits',
@@ -146,6 +146,35 @@ function personaTables(analysis: Analysis): string {
     ]),
     ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
   );
+  const diag = renderTable(
+    [
+      'persona',
+      'finish time s',
+      'push s',
+      'boost s',
+      'draft s',
+      'Legs summit',
+      'Legs line',
+      'place summit',
+      'place kite',
+    ],
+    rows.map(([id, s]) => [
+      id,
+      num(s.timeMean, 2),
+      num(s.pushMean, 1),
+      num(s.boostSecMean, 1),
+      num(s.draftMean, 1),
+      num(s.legsSummitMean, 2),
+      num(s.legsLineMean, 2),
+      num(s.placeSummitMean, 2),
+      num(s.placeKiteMean, 2),
+    ]),
+    ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
+  );
+  const lz = analysis.summaries.personas.competent?.leadZones;
+  const leadLine = lz
+    ? `Competent lead changes per race by place: feed ${num(lz.feed, 2)}, climb ${num(lz.climb, 2)}, descent ${num(lz.descent, 2)}, last 400 m ${num(lz.last400, 2)}`
+    : '';
   const ai = analysis.ids.filter((id) => id !== 'you');
   const aiUse = renderTable(
     ['persona run (boosts / cups per AI rider)', ...ai],
@@ -179,6 +208,10 @@ function personaTables(analysis: Analysis): string {
     '',
     "The player's actions and mishaps (per race, means)",
     actions,
+    '',
+    'Diagnostics (means; place = rank on the road, 1 = in front)',
+    diag,
+    leadLine,
     '',
     'AI riders: boosts burnt / cups taken per race, in each persona run',
     aiUse,

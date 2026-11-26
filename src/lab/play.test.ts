@@ -113,3 +113,21 @@ describe('lab-only rule overrides', () => {
     expect(r.places.map((p) => p.totalTime)).not.toEqual(base.places.map((p) => p.totalTime));
   });
 });
+
+describe('diagnostics', () => {
+  it('records Legs and place at the landmarks, boosting time and where the lead changes', () => {
+    const r = playRace({ seed: 5, persona: 'competent' });
+    expect(r.legsSummit).toBeGreaterThan(0);
+    expect(r.legsSummit).toBeLessThanOrEqual(1);
+    expect(r.legsLine).toBeGreaterThanOrEqual(0);
+    expect(r.placeSummit).toBeGreaterThanOrEqual(1);
+    expect(r.placeKite).toBeLessThanOrEqual(6);
+    expect(r.boostSec).toBeGreaterThan(3);
+    expect(r.leadChangeS).toHaveLength(r.leadChanges);
+  });
+
+  it('takes the bottle without a press: steering to the soigneurs side is enough', () => {
+    const r = playRace({ seed: 5, persona: 'competent' });
+    expect(r.bottle).toBe(true);
+  });
+});

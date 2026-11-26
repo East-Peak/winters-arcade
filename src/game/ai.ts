@@ -3,23 +3,32 @@ import { sampleAt, type Track } from '../track';
 import { clamp, holdLaneSteer } from './dynamics';
 import type { Control, Race } from './types';
 
-/** AI riders keep to the legal lane: they never give the ref a reason. */
-const LANE_MIN = 0.7;
-const LANE_MAX = 2.9;
-/** Looks for a wheel to follow this far up the road. */
-const WHEEL_RANGE = 10;
-/** Starts moving across for a bottle this far before the hand-up. */
-const BOTTLE_APPROACH = 70;
-const BOTTLE_LANE = 2.5;
-/** Decides whether to come past a wheel when this close behind it… */
-const PASS_RANGE = 3.6;
-/** …from further back when the wheel is the player's… */
-const PLAYER_PASS_RANGE = 9;
-/** …and rides this far to one side of it to do so. */
-const PASS_ROOM = 1.1;
-/** Wheel-followers take a turn coming through for this long in every rotation. */
-const ROTATION = { period: 12, turn: 3.5, stagger: 2.3 } as const;
-const STEER_GAIN = 1.4;
+/**
+ * The AI policy's numbers, in one place so the balance lab can vary them (`--set AI.…`).
+ * Metres, seconds and steer-per-metre as noted.
+ */
+export const AI = {
+  /** AI riders keep to the legal lane: they never give the ref a reason. */
+  laneMin: 0.7,
+  laneMax: 2.9,
+  /** Looks for a wheel to follow this far up the road. */
+  wheelRange: 10,
+  /** Starts moving across for a bottle this far before the hand-up. */
+  bottleApproach: 70,
+  bottleLane: 2.5,
+  /** Decides whether to come past a wheel when this close behind it… */
+  passRange: 3.6,
+  /** …from further back when the wheel is the player's… */
+  playerPassRange: 9,
+  /** …and rides this far to one side of it to do so. */
+  passRoom: 1.1,
+  /** Wheel-followers take a turn coming through for this long in every rotation. */
+  rotation: { period: 12, turn: 3.5, stagger: 2.3 },
+  steerGain: 1.4,
+  /** AI riders go for a pick-up this far ahead (m) if it is no further than this to one side (m). */
+  cupRange: 30,
+  cupReach: 1.1,
+} as const;
 
 interface Wheel {
   gap: number;
@@ -40,12 +49,8 @@ function comesThrough(index: number, race: Race, wheelHeld: boolean): boolean {
   const me = race.riders[index];
   if (!me) return false;
   if (!me.profile.drafts || wheelHeld || me.effort.attackTimeLeft > 0) return true;
-  return (race.time + index * ROTATION.stagger) % ROTATION.period < ROTATION.turn;
+  return (race.time + index * AI.rotation.stagger) % AI.rotation.period < AI.rotation.turn;
 }
-
-/** AI riders go for a pick-up this far ahead (m) if it is no further than this to one side (m). */
-const CUP_RANGE = 30;
-const CUP_REACH = 1.1;
 
 /**
  * One AI rider's decision for this step: a small, stateless policy. Follow a wheel if
@@ -61,7 +66,7 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   let ahead: Wheel | null = null;
   race.riders.forEach((other, i) => {
     const gap = other.s - me.s;
-    if (i === index || gap <= 0 || gap > WHEEL_RANGE) return;
+    if (i === index || gap <= 0 || gap > AI.wheelRange) return;
     if (!ahead || gap < ahead.gap)
       ahead = { gap, d: other.d, held: isHeld(other.penalty), isPlayer: other.isPlayer };
   });
@@ -70,32 +75,33 @@ export function aiControl(index: number, race: Race, track: Track): Control {
   let target = profile.lane;
   if (profile.drafts && wheel) target = wheel.d;
   const wantsBottle = profile.takesBottle && !me.bottleTaken;
-  if (wantsBottle && me.s > handUp - BOTTLE_APPROACH && me.s < handUp + TUNING.feed.halfLength) {
-    target = BOTTLE_LANE;
+  if (wantsBottle && me.s > handUp - AI.bottleApproach && me.s < handUp + TUNING.feed.halfLength) {
+    target = AI.bottleLane;
   }
   // An espresso just ahead and nearly in line: swing over for it, like anyone would.
   if (me.effort.matches < TUNING.effort.maxMatches) {
     const cup = race.pickups.find(
-      (p) => !p.taken && p.s > me.s && p.s - me.s < CUP_RANGE && Math.abs(p.d - me.d) < CUP_REACH,
+      (p) =>
+        !p.taken && p.s > me.s && p.s - me.s < AI.cupRange && Math.abs(p.d - me.d) < AI.cupReach,
     );
     if (cup) target = cup.d;
   }
   // Go round the player early, before running up their wheel: nobody waits behind them.
-  const range = wheel?.isPlayer ? PLAYER_PASS_RANGE : PASS_RANGE;
+  const range = wheel?.isPlayer ? AI.playerPassRange : AI.passRange;
   if (wheel && wheel.gap < range && comesThrough(index, race, wheel.held || wheel.isPlayer)) {
     // Commit to the side already taken; pick one only when sitting dead behind the wheel.
     const offset = me.d - wheel.d;
     let side = Math.abs(offset) > 0.15 ? Math.sign(offset) : wheel.d > 1.8 ? -1 : 1;
-    if (wheel.d + side * PASS_ROOM > LANE_MAX || wheel.d + side * PASS_ROOM < LANE_MIN)
+    if (wheel.d + side * AI.passRoom > AI.laneMax || wheel.d + side * AI.passRoom < AI.laneMin)
       side = -side;
-    target = wheel.d + side * PASS_ROOM;
+    target = wheel.d + side * AI.passRoom;
   }
-  target = clamp(target, LANE_MIN, LANE_MAX);
+  target = clamp(target, AI.laneMin, AI.laneMax);
 
   // Feed-forward against the corner so the lane holds through the sweeps.
   const { curvature } = sampleAt(track, me.s);
   const hold = holdLaneSteer(me.v, curvature);
-  const steer = clamp((target - me.d) * STEER_GAIN + hold, -1, 1);
+  const steer = clamp((target - me.d) * AI.steerGain + hold, -1, 1);
 
   const nextAttack = profile.attacksAt[me.attacksUsed];
   const attack = nextAttack !== undefined && me.s >= nextAttack;

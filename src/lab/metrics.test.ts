@@ -60,6 +60,22 @@ describe('summarizePersona', () => {
   });
 });
 
+describe('diagnostics', () => {
+  it('averages time, effort seconds, Legs and places, and zones the lead changes', () => {
+    const rs = [
+      fakeRecord(2, { totalTime: 80, leadChangeS: [100, 500, 1200, 1700], legsSummit: 0.4 }),
+      fakeRecord(4, { totalTime: 90, leadChangeS: [], legsSummit: 0.6, placeSummit: 5 }),
+    ];
+    const s = summarizePersona(rs);
+    expect(s.timeMean).toBe(85);
+    expect(s.boostSecMean).toBe(8);
+    expect(s.legsSummitMean).toBeCloseTo(0.5);
+    expect(s.legsLineMean).toBeCloseTo(0.3);
+    expect(s.placeSummitMean).toBe(4);
+    expect(s.leadZones).toEqual({ feed: 0.5, climb: 0.5, descent: 0.5, last400: 0.5 });
+  });
+});
+
 describe('pooledFieldShares', () => {
   it('pools several personas before dividing', () => {
     const a = [fakeRecord(2, {}, 0.5, 'diesel')];

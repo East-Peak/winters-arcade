@@ -206,7 +206,12 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
         .sort((a, b) => a.s - b.s)[0];
       if (cup) target = cup.d;
     }
-    if (wantsBottle && !me.bottleTaken && me.s > feedHandUp - 70 && me.s < feedHandUp + 14) {
+    if (
+      wantsBottle &&
+      !me.bottleTaken &&
+      me.s > feedHandUp - 70 &&
+      me.s < feedHandUp + TUNING.feed.halfLength
+    ) {
       target = Math.max(target, 2.5);
     }
     if (flags.noDraft) {
@@ -319,10 +324,9 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
 
     // ---- the one button ------------------------------------------------------------
     let action = false;
-    if (wantsBottle && seen.action === 'grab' && !me.bottleTaken) {
-      // A bottle press: paced by the rider's own reaction so the stale prompt can't repeat it.
-      action = tryPress(t, Math.max(skill.pressGap, reaction + 0.15));
-    } else if (!flags.noBoost && me.effort.matches > 0 && seen.action !== 'grab') {
+    // The hand-up is automatic (no press): wanting the bottle only means steering to the
+    // soigneurs' side above, so every press here is a boost.
+    if (!flags.noBoost && me.effort.matches > 0) {
       action = boostPress(t, me, eye, seen, field);
     }
 

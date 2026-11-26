@@ -1,3 +1,5 @@
+import { GAME } from '../game/config';
+import { loadSliceTrack } from '../track';
 import type { RaceRecord } from './play';
 
 /** Linear-interpolated quantile of an unsorted list; NaN for an empty one. */
@@ -50,6 +52,16 @@ export interface PersonaSummary {
   readonly shoulderMean: number;
   readonly draftMean: number;
   readonly pushMean: number;
+  /** Mean finish time (finishers), seconds with a boost alight, Legs at the summit and the line. */
+  readonly timeMean: number;
+  readonly boostSecMean: number;
+  readonly legsSummitMean: number;
+  readonly legsLineMean: number;
+  /** Mean place on the road at the summit and at the red kite. */
+  readonly placeSummitMean: number;
+  readonly placeKiteMean: number;
+  /** Lead changes per race, by where they happen. */
+  readonly leadZones: LeadZones;
   /** Mean boosts burnt and cups taken per rider, keyed by rider id (player included). */
   readonly boostsByRider: Readonly<Record<string, number>>;
   readonly cupsByRider: Readonly<Record<string, number>>;
@@ -58,6 +70,33 @@ export interface PersonaSummary {
   /** Races the player did not win, and wins per AI rider among them. */
   readonly aiWins: Readonly<Record<string, number>>;
   readonly nonPlayerWinRaces: number;
+}
+
+export interface LeadZones {
+  readonly feed: number;
+  readonly climb: number;
+  readonly descent: number;
+  readonly last400: number;
+}
+
+/** Lead changes per race in the feed zone, on the climb, on the descent, in the last 400 m. */
+function leadZones(records: readonly RaceRecord[]): LeadZones {
+  const { feedEnd, summit, finish } = loadSliceTrack().landmarks;
+  const kite = finish - GAME.lastKilometre.before;
+  const zones = { feed: 0, climb: 0, descent: 0, last400: 0 };
+  for (const at of records.flatMap((r) => r.leadChangeS)) {
+    if (at < feedEnd) zones.feed++;
+    else if (at < summit) zones.climb++;
+    else if (at < kite) zones.descent++;
+    else zones.last400++;
+  }
+  const n = Math.max(1, records.length);
+  return {
+    feed: zones.feed / n,
+    climb: zones.climb / n,
+    descent: zones.descent / n,
+    last400: zones.last400 / n,
+  };
 }
 
 function perRider(records: readonly RaceRecord[], pick: (r: RaceRecord) => readonly number[]) {
@@ -165,6 +204,13 @@ export function summarizePersona(records: readonly RaceRecord[]): PersonaSummary
     shoulderMean: mean(records.map((r) => r.shoulderSec)),
     draftMean: mean(records.map((r) => r.draftSec)),
     pushMean: mean(records.map((r) => r.pushSec)),
+    timeMean: mean(records.flatMap((r) => (r.totalTime === null ? [] : [r.totalTime]))),
+    boostSecMean: mean(records.map((r) => r.boostSec)),
+    legsSummitMean: mean(records.map((r) => r.legsSummit)),
+    legsLineMean: mean(records.map((r) => r.legsLine)),
+    placeSummitMean: mean(records.filter((r) => r.placeSummit > 0).map((r) => r.placeSummit)),
+    placeKiteMean: mean(records.filter((r) => r.placeKite > 0).map((r) => r.placeKite)),
+    leadZones: leadZones(records),
     boostsByRider: perRider(records, (r) => r.boosts),
     cupsByRider: perRider(records, (r) => r.cups),
     aiWinShare: shares(wins, races),

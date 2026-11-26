@@ -49,6 +49,12 @@ export function fakeRecord(
     draftSec: 20,
     pushSec: 8,
     bottle: true,
+    boostSec: 8,
+    legsSummit: 0.5,
+    legsLine: 0.3,
+    placeSummit: 3,
+    placeKite: 3,
+    leadChangeS: [200, 900],
     komBy: null,
     ...over,
   };

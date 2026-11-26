@@ -62,11 +62,10 @@ describe('the bots', () => {
     expect(time(first)).toBeGreaterThan(time(casual));
     expect(time(casual)).toBeGreaterThan(time(expert));
     expect(time(competent)).toBeGreaterThan(time(expert));
-    // Bottle: a first-timer forgets it, the others (mostly) don't.
-    expect(mean(first.map((r) => (r.bottle ? 1 : 0)))).toBeLessThan(0.35);
+    // Bottle (a hand-up, no press): a first-timer doesn't steer for it and only gets it by luck.
+    expect(mean(first.map((r) => (r.bottle ? 1 : 0)))).toBeLessThan(0.9);
     expect(mean(competent.map((r) => (r.bottle ? 1 : 0)))).toBeGreaterThan(0.9);
     expect(mean(casual.map((r) => (r.bottle ? 1 : 0)))).toBeGreaterThan(0.2);
-    expect(mean(casual.map((r) => (r.bottle ? 1 : 0)))).toBeLessThan(0.85);
     // A first-timer boosts rarely; the competent rider arrives at the sprint with boosts to burn.
     expect(mean(first.map((r) => r.boosts[0] as number))).toBeLessThan(2);
     expect(mean(competent.map((r) => r.boosts[0] as number))).toBeGreaterThan(2);
