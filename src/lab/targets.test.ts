@@ -128,3 +128,21 @@ describe('the targets', () => {
     expect(failingEnforced(results, [])).toEqual([]);
   });
 });
+
+describe('the sly line-crosser information row', () => {
+  it('prints the paired time and podium gain of crossing unseen, never pass/fail', () => {
+    const w = good();
+    w.personas['sly-line-crosser'] = persona({ podiumRate: 0.34 });
+    w.personas['legal-rider'] = persona({ podiumRate: 0.13 });
+    w.scenarios['sly-gain'] = scen({ costMean: -0.45 });
+    const row = byId(w)['degen.slygain']!;
+    expect(row.status).toBe('INFO');
+    expect(row.measured).toContain('+0.45 s');
+    expect(row.measured).toContain('13.0 %');
+    expect(row.measured).toContain('34.0 %');
+  });
+
+  it('is skipped when the control was not run', () => {
+    expect(byId(good())['degen.slygain']!.status).toBe('SKIP');
+  });
+});

@@ -11,6 +11,7 @@ export const DEGENERATE_PERSONAS = [
   'cup-hunter',
   'line-crosser',
   'sly-line-crosser',
+  'legal-rider',
 ] as const;
 export const PERSONAS = [...HUMAN_PERSONAS, ...DEGENERATE_PERSONAS] as const;
 export type PersonaId = (typeof PERSONAS)[number];
@@ -106,7 +107,7 @@ export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
     minLane: 0.1,
     push: 'ramps',
     boost: 'stack',
-    reserve: 3,
+    reserve: 2,
     kom: true,
   },
 };
@@ -194,7 +195,7 @@ function lineCrosser(): BotInstance {
  * moto is more than 80 m away (the ref busts inside 60 m), back on the legal side the moment
  * it is closer than that.
  */
-function slyLineCrosser(): BotInstance {
+function slyLineCrosser(crosses = true): BotInstance {
   const SAFE_DISTANCE = 80;
   return {
     delaySteps: NO_DELAY,
@@ -202,11 +203,17 @@ function slyLineCrosser(): BotInstance {
       const me = view.now.riders[0] as Rider;
       const bend = bendAhead(view, me);
       const unseen = Math.abs(view.now.moto.offset) > SAFE_DISTANCE;
-      const target = bend < -BEND && unseen ? -1 : 1.8;
+      const target = crosses && bend < -BEND && unseen ? -1 : 1.8;
       return { steer: laneSteer(target, me, view, 1.4, 1), action: false };
     },
   };
 }
+
+/**
+ * The sly line-crosser's control: the same bot that never crosses. Run on the same seeds, the
+ * difference is what crossing unseen is worth (an information row, never a target).
+ */
+const legalRider = (): BotInstance => slyLineCrosser(false);
 
 /** A fresh bot for one race. `seed` is the bot's own stream, derived by the caller. */
 export function makeBot(persona: PersonaId, seed: number, flags: AblationFlags = {}): BotInstance {
@@ -223,6 +230,8 @@ export function makeBot(persona: PersonaId, seed: number, flags: AblationFlags =
       return lineCrosser();
     case 'sly-line-crosser':
       return slyLineCrosser();
+    case 'legal-rider':
+      return legalRider();
     default:
       return humanBot(SKILLS[persona], seed, flags);
   }

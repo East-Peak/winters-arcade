@@ -28,6 +28,8 @@ const num = (x: number | undefined, digits = 1): string =>
   x === undefined || !Number.isFinite(x) ? '–' : x.toFixed(digits);
 const pc = (x: number | undefined): string =>
   x === undefined || !Number.isFinite(x) ? '–' : (x * 100).toFixed(1);
+/** A change in a rate, in percentage points. */
+const points = (x: number): string => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}`;
 const signed = (x: number | undefined): string =>
   x === undefined || !Number.isFinite(x) ? '–' : `${x >= 0 ? '+' : ''}${x.toFixed(2)}`;
 
@@ -317,6 +319,8 @@ function scenarioTables(analysis: Analysis): string {
           'p90',
           'podium %',
           'win %',
+          'Δ podium',
+          'Δ win',
           'draft s',
           'push s',
           'boosts',
@@ -333,6 +337,8 @@ function scenarioTables(analysis: Analysis): string {
                   '',
                   pc(base.podiumRate),
                   pc(base.winRate),
+                  '',
+                  '',
                   num(base.draftMean, 1),
                   num(base.pushMean, 1),
                   num(base.boostsPlayer, 2),
@@ -348,13 +354,15 @@ function scenarioTables(analysis: Analysis): string {
             signed(sum.costP90),
             pc(sum.podiumRate),
             pc(sum.winRate),
+            base ? points(sum.podiumRate - base.podiumRate) : '',
+            base ? points(sum.winRate - base.winRate) : '',
             num(sum.draftMean, 1),
             num(sum.pushMean, 1),
             num(sum.boostsMean, 2),
             num(sum.cupsMean, 2),
           ]),
         ],
-        ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
+        ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
       ),
     );
   }

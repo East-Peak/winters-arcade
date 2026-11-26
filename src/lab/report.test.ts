@@ -49,6 +49,11 @@ describe('renderReport', () => {
     expect(text).toContain('one bust on the descent');
   });
 
+  it("prints each ablation's change in win and podium rate beside its time cost", () => {
+    expect(text).toMatch(/Δ win/);
+    expect(text).toMatch(/Δ podium/);
+  });
+
   it('says "none" when nothing is overridden', () => {
     const plain = renderReport({
       options: defaultOptions(),

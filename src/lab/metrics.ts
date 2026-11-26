@@ -223,10 +223,10 @@ export function summarizePersona(records: readonly RaceRecord[]): PersonaSummary
 }
 
 export interface DropSummary {
-  /** Median seconds behind the bunch's tail at the line (races where it was measured). */
+  /** Median seconds behind the median of the group it was dropped from, at the line (races where it was measured). */
   readonly gapMedian: number;
   readonly gapP90: number;
-  /** Share finishing within 1.5 s of the bunch's tail. */
+  /** Share finishing within 1.5 s of that group's median. */
   readonly backWithinRate: number;
   /** Riders in the group the player was dropped from (player included), and in the reference group. */
   readonly groupSizeMean: number;

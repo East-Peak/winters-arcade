@@ -27,6 +27,12 @@ export function analyse(results: LabResults): Analysis {
   for (const [id, records] of Object.entries(results.scenarios)) {
     if (records.length > 0) scenarios[id] = summarizeScenario(results.baseline, records);
   }
+  // What crossing the line unseen is worth: the sly line-crosser against the same bot that never crosses.
+  const sly = results.personas['sly-line-crosser'];
+  const legal = results.personas['legal-rider'];
+  if (sly && legal && sly.length > 0 && legal.length > 0) {
+    scenarios['sly-gain'] = summarizeScenario(legal, sly);
+  }
   const humans = HUMAN_PERSONAS.map((id) => results.personas[id]);
   const pooled = humans.every((r) => r && r.length > 0)
     ? pooledFieldShares(humans as RaceRecordList[])

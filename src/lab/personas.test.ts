@@ -109,12 +109,11 @@ describe('skill is rewarded', () => {
     expect(w['masher']!).toBeLessThan(w['competent']!);
   }, 60000);
 
-  // KNOWN INVERSION, left visible on purpose: the expert stacks three boosts as specified, and
-  // in these rules stacking (+0.3 power each) is worth less than burning them one after another
-  // (+0.4 each), so a competent rider who fires them in sequence out-sprints the expert. With the
-  // expert on sequential boosts it wins ~95 % against ~79 % stacked (80 races, same seeds). When
-  // the rules (or the expert's spec) change and this ordering holds, this test will start to
-  // fail: replace `it.fails` with `it`.
+  // KNOWN INVERSION, left visible on purpose: the expert now plays the game as it is (answers
+  // attacks on the climb while it holds more than two boosts, keeps the rest for a stacked
+  // sprint). What is left is a ceiling: with a weak field the competent already wins ~93 %, so
+  // the expert cannot beat it by 5 points. It will once the field is strong enough that skill
+  // shows in the win rate: replace `it.fails` with `it`. (The stacking rule is not the cause.)
   it.fails(
     'expert > competent on win rate',
     () => {
@@ -165,6 +164,15 @@ describe('degenerates are honest', () => {
     expect(mean(run('sly-line-crosser').map((r) => r.busts))).toBeLessThan(
       mean(run('line-crosser').map((r) => r.busts)) / 2,
     );
+  });
+});
+
+describe("the legal rider (the sly line-crosser's control)", () => {
+  it('never crosses, so never busts', () => {
+    const rs = Array.from({ length: 12 }, (_, i) =>
+      playRace({ seed: raceSeed(1, i), persona: 'legal-rider' }),
+    );
+    expect(mean(rs.map((r) => r.busts))).toBe(0);
   });
 });
 

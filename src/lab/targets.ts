@@ -233,6 +233,24 @@ export const TARGETS: readonly TargetDef[] = [
       };
     },
   },
+  {
+    id: 'degen.slygain',
+    question: DEGEN,
+    label: 'What crossing the line unseen is worth the sly line-crosser (printed only)',
+    target: 'information',
+    info: true,
+    measure: (s) => {
+      const gain = s.scenarios['sly-gain'];
+      const sly = persona(s, 'sly-line-crosser');
+      const legal = persona(s, 'legal-rider');
+      if (!gain || !sly || !legal) return null;
+      return {
+        measured: `${sec(-gain.costMean)} faster, podium ${pct(legal.podiumRate)} → ${pct(sly.podiumRate)} (paired with the same bot never crossing)`,
+        pass: true,
+        values: { gain: -gain.costMean, podiumLegal: legal.podiumRate, podiumSly: sly.podiumRate },
+      };
+    },
+  },
   personaShare(
     'degen.cuphunter',
     DEGEN,
