@@ -9,7 +9,7 @@ export const SUMMIT = Number(
 
 const round = (n, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
-/** One in-page pass over the readouts: everything the report needs, as plain data. */
+/** One in-page pass over the readouts and the boosts module: everything the report needs, as plain data. */
 export function sampleReadouts(page, insets) {
   return page.evaluate((insets) => {
     const vw = innerWidth;
@@ -50,11 +50,22 @@ export function sampleReadouts(page, insets) {
     };
     const root = q('.wr-root');
     if (!root) return { missing: true };
+    // The card slides in and out: measure it only once its transform has settled.
+    const cardEl = q('.wr-card.wr-show');
+    const cardT = cardEl ? getComputedStyle(cardEl).transform : 'none';
+    const cardShown = !!cardEl && (cardT === 'none' || cardT === 'matrix(1, 0, 0, 1, 0, 0)');
 
-    // Every rendered readout element; the climb card's backdrop may bleed by design, so only its text counts.
-    const all = [...root.querySelectorAll('*')]
-      .filter((e) => !e.closest('.wr-card') || e.matches('.wr-card-big, .wr-card-sub'))
-      .filter((e) => rendered(e) && visibleRect(e));
+    // Every rendered readout element (and the boosts module); the climb card's backdrop may bleed by design, so only its text counts.
+    const boostsEl = q('.hud-boosts');
+    const all = [
+      ...root.querySelectorAll('*'),
+      ...(boostsEl ? [boostsEl, ...boostsEl.querySelectorAll('*')] : []),
+    ]
+      .filter(
+        (e) => !e.closest('.wr-card') || (cardShown && e.matches('.wr-card-big, .wr-card-sub')),
+      )
+      // .wr-pin is the positioning wrapper of a dot, chip or count; its visible child is what gets measured.
+      .filter((e) => !e.matches('.wr-pin') && rendered(e) && visibleRect(e));
     const outside = [];
     for (const e of all) {
       const b = visibleRect(e);
@@ -73,17 +84,15 @@ export function sampleReadouts(page, insets) {
         });
     }
     outside.sort((a, b) => b.over - a.over);
-
     const hasText = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     const clipped = all
       .filter((e) => hasText(e) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
       .map((e) => ({ el: describe(e), scrollWidth: e.scrollWidth, clientWidth: e.clientWidth }));
     const small = all
-      .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+      .filter(hasText)
       .map((e) => ({ el: describe(e), px: parseFloat(getComputedStyle(e).fontSize) }))
       .filter((x) => x.px < 11);
 
-    // Top-level pieces, as boxes.
     const box = (e) => (e && rendered(e) ? rect(e) : null);
     const union = (els) => {
       const rs = els.filter((e) => e && rendered(e)).map(rect);
@@ -95,13 +104,12 @@ export function sampleReadouts(page, insets) {
         b: Math.max(...rs.map((r) => r.b)),
       };
     };
-    const cardShown = !!q('.wr-card.wr-show');
     const wr = {
-      strip: box(q('.wr-strip')),
+      radar: box(q('.wr-radar')),
+      road: box(q('.wr-road')),
       map: box(q('.wr-map')),
-      list: box(q('.wr-list')),
+      boosts: box(boostsEl),
       card: cardShown ? union([q('.wr-card-big'), q('.wr-card-sub')]) : null,
-      tag: q('.wr-tag.wr-on') ? box(q('.wr-tag')) : null,
     };
     const other = {
       'hud-place': box(q('.hud-place')),
@@ -112,7 +120,28 @@ export function sampleReadouts(page, insets) {
       'chevron-left': box(q('.wa-zone-left .wa-chevron')),
       'chevron-right': box(q('.wa-zone-right .wa-chevron')),
     };
-    const popups = [...document.querySelectorAll('.popup')].filter(rendered).map(rect);
+    // Pop-ups overshoot in and drift away: only a settled one counts, not its pop-in or fade-out.
+    const popups = [...document.querySelectorAll('.popup')]
+      .filter((e) => {
+        const t = e.getAnimations()[0]?.currentTime;
+        return (
+          rendered(e) &&
+          parseFloat(getComputedStyle(e).opacity) >= 0.95 &&
+          (t === undefined || Number(t) >= 400)
+        );
+      })
+      .map((e) => {
+        // Layout box: the pop-up's -2deg tilt is decoration and would add a few px to its bounding box.
+        const r = rect(e);
+        const cx = (r.l + r.r) / 2;
+        const cy = (r.t + r.b) / 2;
+        return {
+          l: cx - e.offsetWidth / 2,
+          r: cx + e.offsetWidth / 2,
+          t: cy - e.offsetHeight / 2,
+          b: cy + e.offsetHeight / 2,
+        };
+      });
     const area = (a, b) => {
       const w = Math.min(a.r, b.r) - Math.max(a.l, b.l);
       const h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
@@ -123,17 +152,20 @@ export function sampleReadouts(page, insets) {
     for (let i = 0; i < wrNames.length; i++) {
       for (let j = i + 1; j < wrNames.length; j++) {
         const a = area(wr[wrNames[i]], wr[wrNames[j]]);
-        if (a > 4) clashes.push(`wr-${wrNames[i]}/wr-${wrNames[j]} ${Math.round(a)}px2`);
+        if (a > 4) clashes.push(`${wrNames[i]}/${wrNames[j]} ${Math.round(a)}px2`);
       }
       for (const [name, b] of Object.entries(other)) {
         const a = b ? area(wr[wrNames[i]], b) : 0;
-        if (a > 4) clashes.push(`wr-${wrNames[i]}/${name} ${Math.round(a)}px2`);
+        if (a > 4) clashes.push(`${wrNames[i]}/${name} ${Math.round(a)}px2`);
       }
     }
     for (const p of popups) {
-      for (const k of ['strip', 'tag']) {
+      for (const k of ['road', 'radar', 'boosts']) {
         const a = wr[k] ? area(p, wr[k]) : 0;
-        if (a > 4) clashes.push(`popup/wr-${k} ${Math.round(a)}px2`);
+        if (a > 4)
+          clashes.push(
+            `popup/${k} ${Math.round(a)}px2 (popup y ${Math.round(p.t)}-${Math.round(p.b)}, ${k} y ${Math.round(wr[k].t)}-${Math.round(wr[k].b)})`,
+          );
       }
     }
 
@@ -141,12 +173,26 @@ export function sampleReadouts(page, insets) {
     const central = { l: vw * 0.3, r: vw * 0.7, t: vh * 0.35, b: vh };
     const centralArea = (central.r - central.l) * (central.b - central.t);
     const occlusion = {};
-    for (const k of ['strip', 'map', 'list'])
+    for (const k of ['radar', 'road', 'boosts', 'map'])
       occlusion[k] = wr[k] ? area(wr[k], central) / centralArea : 0;
+    const chipCover = [...document.querySelectorAll('.wr-chip')]
+      .filter(rendered)
+      .map((e) => Math.round((area(rect(e), central) / centralArea) * 1000) / 10);
 
-    const dots = document.querySelectorAll('.wr-dot').length;
-    const youDots = document.querySelectorAll('.wr-dot.wr-you').length;
-    const meRow = q('.wr-row.wr-me');
+    const rdots = [...document.querySelectorAll('.wr-rdot')];
+    const bodyW = (e) => e.querySelector('.wr-rdot-body')?.getBoundingClientRect().width ?? 0;
+    const you = q('.wr-rdot.wr-you');
+    const lane = q('.wr-rlane');
+    const yb = you?.querySelector('.wr-rdot-body')?.getBoundingClientRect();
+    const lb = lane?.getBoundingClientRect();
+    const chip = q('.wr-chip-ahead');
+    const chipShown = !!chip && rendered(chip);
+    const fill = q('.wr-progress-fill');
+    const slices = [...document.querySelectorAll('.wr-slice')];
+    const lines = [...document.querySelectorAll('.wr-state .wr-line')]
+      .map((e) => e.textContent.trim())
+      .filter(Boolean);
+    const pips = [...document.querySelectorAll('.hud-pips u')].map((e) => e.className.trim());
     return {
       missing: false,
       n: all.length,
@@ -155,25 +201,39 @@ export function sampleReadouts(page, insets) {
       small,
       clashes,
       occlusion,
-      dots,
-      youDots,
+      chipCover,
+      rdots: rdots.length,
+      youDots: document.querySelectorAll('.wr-rdot.wr-you').length,
+      rivalMin: Math.min(...rdots.filter((e) => e !== you && rendered(e)).map(bodyW)),
+      youSize: yb ? yb.width : 0,
+      youAt:
+        yb && lb && lb.height > 0 ? ((yb.top + yb.height / 2 - lb.top) / lb.height) * 100 : null,
+      state: lines.length ? lines.join(' ') : (q('.wr-state')?.textContent.trim() ?? null),
+      chipShown,
+      chipText: chipShown ? chip.textContent.trim() : null,
+      chipTrend: chipShown ? (chip.getAttribute('data-trend') ?? null) : null,
       moto: !!q('.wr-moto'),
+      slices: slices.length,
+      bands: slices.map((e) => e.getAttribute('data-band')),
       dist: q('.wr-dist')?.textContent.trim() ?? null,
-      meRow: !!meRow && rendered(meRow),
+      fill: fill ? fill.getBoundingClientRect().width : null,
+      listPresent: !!q('.wr-list'),
+      mapVisible: !!q('.wr-map') && rendered(q('.wr-map')),
+      pips,
       pieces: Object.keys(wr).filter((k) => wr[k]),
     };
   }, insets);
 }
 
 /** Turn one sample into ledger lines. `s` is the probe's metres along the course at sample time. */
-export function reportReadouts(ledger, scope, label, d, { s, insets }) {
+export function reportReadouts(ledger, scope, label, d, { s, insets, touchLandscape = false }) {
   const at = `[${label}]`;
   if (d.missing) return ledger.fail(scope, `readouts present ${at}`, 'no .wr-root in the page');
   const safe = Object.values(insets).some((v) => v > 0) ? 'safe area' : 'viewport';
   ledger.check(
     d.n > 0 && d.outside.length === 0,
     scope,
-    `readouts inside ${safe} ${at}`,
+    `readouts + boosts inside ${safe} ${at}`,
     d.outside.length
       ? `${d.outside.length}/${d.n} outside, worst ${JSON.stringify(d.outside[0])}`
       : `${d.n} elements inside (pieces: ${d.pieces.join(', ')})`,
@@ -197,7 +257,9 @@ export function reportReadouts(ledger, scope, label, d, { s, insets }) {
     occ.every(([, f]) => f <= 0.05),
     scope,
     `centre region stays clear ${at}`,
-    occ.map(([k, f]) => `${k} ${round(f * 100)}%`).join(', ') + ' (limit 5%)',
+    occ.map(([k, f]) => `${k} ${round(f * 100)}%`).join(', ') +
+      (d.chipCover.length ? `; chips (exempt) ${d.chipCover.join('%, ')}%` : '') +
+      ' (limit 5%)',
   );
   const flipped = Math.abs(s - SUMMIT) > 30 ? (s < SUMMIT ? 'KOM' : 'FINISH') : null;
   const distOk =
@@ -205,10 +267,51 @@ export function reportReadouts(ledger, scope, label, d, { s, insets }) {
     /^(KOM|FINISH) \d+ m/.test(d.dist) &&
     (flipped === null || d.dist.startsWith(flipped));
   ledger.check(
-    d.dots === 6 && d.youDots === 1 && d.moto && d.meRow && distOk,
+    d.rdots === 6 &&
+      d.youDots === 1 &&
+      d.moto &&
+      Math.abs((d.youAt ?? -99) - 62) <= 2 &&
+      /^(IN THE BUNCH ×\d+|SOLO|OFF THE BACK|AWAY)$/.test(d.state ?? '') &&
+      !d.listPresent,
     scope,
-    `readout structure ${at}`,
-    `dots=${d.dots} (6), you-dot=${d.youDots}, moto=${d.moto}, own row shown=${d.meRow}, dist ${JSON.stringify(d.dist)} at s=${round(s, 0)} m${flipped ? ` (expect ${flipped})` : ''}`,
+    `radar truth ${at}`,
+    `rider dots=${d.rdots} (6), you=${d.youDots}, you at ${round(d.youAt ?? NaN)}% down the lane (62 +-2), state ${JSON.stringify(d.state)}, moto=${d.moto}, .wr-list present=${d.listPresent} (must be false)`,
+  );
+  ledger.check(
+    !d.chipShown || (/^\d+\.\d s/.test(d.chipText ?? '') && !!d.chipTrend),
+    scope,
+    `radar ahead chip ${at}`,
+    d.chipShown
+      ? `${JSON.stringify(d.chipText)} trend=${d.chipTrend}`
+      : 'not shown (nobody ahead in range)',
+  );
+  ledger.check(
+    d.rivalMin >= 8 && d.youSize >= 12,
+    scope,
+    `radar dot sizes ${at}`,
+    `smallest rival ${round(d.rivalMin)}px (>=8), you ${round(d.youSize)}px (>=12)`,
+  );
+  const bandsOk = d.bands.every((b) => ['down', 'flat', 'rolling', 'climb', 'steep'].includes(b));
+  const wantBand = label === 'climb' ? ['climb', 'steep'] : label === 'descent' ? ['down'] : null;
+  const bandSeen = wantBand ? d.bands.some((b) => wantBand.includes(b)) : true;
+  ledger.check(
+    d.slices === 40 && bandsOk && distOk && bandSeen,
+    scope,
+    `road ahead ${at}`,
+    `${d.slices} slices (40), bands valid=${bandsOk}${wantBand ? `, has ${wantBand.join('/')}=${bandSeen}` : ''}, dist ${JSON.stringify(d.dist)} at s=${round(s, 0)} m${flipped ? ` (expect ${flipped})` : ''}, progress fill ${round(d.fill ?? NaN)}px`,
+  );
+  ledger.check(
+    !d.listPresent && (!touchLandscape || !d.mapVisible),
+    scope,
+    `rider list gone, minimap hidden on touch landscape ${at}`,
+    `.wr-list present=${d.listPresent} (must be false), .wr-map visible=${d.mapVisible}${touchLandscape ? ' (must be false in landscape)' : ''}`,
+  );
+  const inHand = d.pips.filter((c) => c === '').length;
+  ledger.check(
+    d.pips.length === 5,
+    scope,
+    `boost pips ${at}`,
+    `${d.pips.length} pips (5): ${d.pips.map((c) => c || 'ready').join(',')}; in hand ${inHand}`,
   );
 }
 

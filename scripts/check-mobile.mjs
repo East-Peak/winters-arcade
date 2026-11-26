@@ -27,8 +27,20 @@ const NOTCH_LANDSCAPE = { top: 0, bottom: 21, left: 47, right: 47 };
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 const PROFILES = [
-  { name: 'iPhone 13', options: devices['iPhone 13'], insets: NOTCH_PORTRAIT, mustPlace: true },
-  { name: 'iPhone 13 landscape', options: devices['iPhone 13 landscape'], insets: NOTCH_LANDSCAPE },
+  {
+    name: 'iPhone 13',
+    options: devices['iPhone 13'],
+    insets: NOTCH_PORTRAIT,
+    mustPlace: true,
+    easeTest: true,
+  },
+  {
+    name: 'iPhone 13 landscape',
+    options: devices['iPhone 13 landscape'],
+    insets: NOTCH_LANDSCAPE,
+    landscape: true,
+    easeTest: true,
+  },
   { name: 'Pixel 7', options: devices['Pixel 7'], playOutPodium: true },
   { name: 'iPhone SE', options: devices['iPhone SE'] },
   {
@@ -373,7 +385,7 @@ async function checkControls(page, scope, insets) {
   ledger.check(a.w >= 92 && a.h >= 92, scope, 'action size', `${round(a.w)}x${round(a.h)}px`);
   ledger.check(edge >= 8, scope, 'action edge margin', `${round(edge)}px to nearest edge`);
   ledger.check(
-    /^(ATTACK|GRAB|ARGUE|—)$/i.test(r.text ?? ''),
+    /^(BOOST|GRAB|ARGUE|—)$/i.test(r.text ?? ''),
     scope,
     'action label',
     JSON.stringify(r.text),
@@ -637,6 +649,263 @@ async function runPodium({ page, scope, insets, vp, playOut, overAt, shot, resul
   void t0;
 }
 
+const readPips = (page) =>
+  page.evaluate(() => [...document.querySelectorAll('.hud-pips u')].map((e) => e.className.trim()));
+const countPips = (pips) => ({
+  lit: pips.filter((c) => c === 'lit').length,
+  hand: pips.filter((c) => c === '').length,
+});
+const legsPercent = (page) =>
+  page.evaluate(() => parseFloat(document.querySelector('.hud-bar i')?.style.width ?? 'NaN'));
+const legsLabel = (page) =>
+  page.evaluate(() => document.querySelector('.hud-legs-label span')?.textContent.trim() ?? '');
+const hasClass = (page, cls) =>
+  page.evaluate((c) => !!document.querySelector(`.wa-controls.${c}`), cls);
+
+/**
+ * Push and ease, proven by the probe's distance and the Legs bar: a baseline 1.5 s, then 1.5 s pushing
+ * (W, or a thumb high in a zone), then 1.5 s easing (S, or both thumbs low). Push must cover more metres
+ * and drain Legs; ease must cover fewer metres and refill Legs.
+ */
+async function measureEffort(page, scope, { pushDown, easeDown, release, touch }) {
+  const how = touch ? 'thumbs in the zones' : 'W / S keys';
+  const s0 = (await winters(page))?.s;
+  await sleep(1500);
+  const s1 = (await winters(page))?.s;
+  const baseline = s1 - s0;
+
+  // ---- push ----
+  const legsA = await legsPercent(page);
+  await pushDown();
+  await sleep(700);
+  const pushLabel = await legsLabel(page);
+  const pushClass = await hasClass(page, 'wa-pushing');
+  await sleep(800);
+  const s2 = (await winters(page))?.s;
+  const legsB = await legsPercent(page);
+  await release();
+  ledger.check(
+    s2 - s1 > baseline,
+    scope,
+    `push covers more ground (${how})`,
+    `${round(baseline, 1)} m in the 1.5 s before, ${round(s2 - s1, 1)} m in the 1.5 s pushing`,
+  );
+  ledger.check(
+    legsB < legsA,
+    scope,
+    `push drains Legs (${how})`,
+    `Legs bar ${legsA}% -> ${legsB}%`,
+  );
+  ledger.check(
+    /PUSHING/.test(pushLabel) && (!touch || pushClass),
+    scope,
+    `push shows while held (${how})`,
+    `Legs label ${JSON.stringify(pushLabel)}${touch ? `, .wa-controls.wa-pushing=${pushClass}` : ''}`,
+  );
+  await sleep(300);
+  const afterPush = await legsLabel(page);
+  ledger.check(
+    !/PUSHING/.test(afterPush) && !(await hasClass(page, 'wa-pushing')),
+    scope,
+    `push clears on release (${how})`,
+    `Legs label ${JSON.stringify(afterPush)}`,
+  );
+
+  // ---- ease ----
+  await sleep(500);
+  const s3 = (await winters(page))?.s;
+  const legsC = await legsPercent(page);
+  await easeDown();
+  await sleep(700);
+  const easeLabel = await legsLabel(page);
+  const easeClass = await hasClass(page, 'wa-easing');
+  await sleep(800);
+  const s4 = (await winters(page))?.s;
+  const legsD = await legsPercent(page);
+  await release();
+  ledger.check(
+    s4 - s3 < baseline,
+    scope,
+    `ease off slows the rider (${how})`,
+    `${round(baseline, 1)} m in the 1.5 s baseline, ${round(s4 - s3, 1)} m in the 1.5 s easing`,
+  );
+  ledger.check(
+    legsD > legsC,
+    scope,
+    `ease refills Legs (${how})`,
+    `Legs bar ${legsC}% -> ${legsD}%`,
+  );
+  ledger.check(
+    /EASING/.test(easeLabel) && (!touch || easeClass),
+    scope,
+    `ease off shows while held (${how})`,
+    `Legs label ${JSON.stringify(easeLabel)}${touch ? `, .wa-controls.wa-easing=${easeClass}` : ''}`,
+  );
+  await sleep(300);
+  const afterEase = await legsLabel(page);
+  ledger.check(
+    !/EASING/.test(afterEase) && !(await hasClass(page, 'wa-easing')),
+    scope,
+    `ease off clears on release (${how})`,
+    `Legs label ${JSON.stringify(afterEase)}`,
+  );
+  // Within 3 s of releasing, the radar should show the cost: dropped off the back, or a gap to the riders ahead.
+  const t0 = Date.now();
+  let seen = null;
+  let last = null;
+  while (Date.now() - t0 < 3000 && !seen) {
+    const r = await page.evaluate(() => {
+      const chip = document.querySelector('.wr-chip-ahead');
+      const shown =
+        !!chip &&
+        chip.getBoundingClientRect().width > 0 &&
+        getComputedStyle(chip).visibility !== 'hidden';
+      const state = [...document.querySelectorAll('.wr-state .wr-line')]
+        .map((e) => e.textContent.trim())
+        .join(' ');
+      return { state, chip: shown ? chip.textContent.trim() : null };
+    });
+    last = r;
+    if (r.state === 'OFF THE BACK') seen = 'state "OFF THE BACK"';
+    else if (r.chip)
+      seen = `ahead chip ${JSON.stringify(r.chip)} (state ${JSON.stringify(r.state)})`;
+    else await sleep(100);
+  }
+  ledger.check(
+    !!seen,
+    scope,
+    `radar shows the gap after easing (${how})`,
+    seen
+      ? `${seen} after ${Date.now() - t0} ms`
+      : `no OFF THE BACK and no ahead chip within 3 s (last state ${JSON.stringify(last?.state)}, chip ${JSON.stringify(last?.chip)})`,
+  );
+}
+
+/**
+ * One boost, then a second within a second: pop-up, pip lit, in-hand count down, stack read-out.
+ * Returns the time of the first press so the caller can check the boost burns out.
+ */
+async function boostSequence(page, scope, press) {
+  const before = countPips(await readPips(page));
+  const t0 = Date.now();
+  await press();
+  const popup = await page
+    .locator('.popup', { hasText: /boost/i })
+    .first()
+    .waitFor({ state: 'visible', timeout: 1000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await sleep(150);
+  const one = countPips(await readPips(page));
+  ledger.check(popup, scope, 'boost popup within 1 s', popup ? 'popup "Boost!" shown' : 'no popup');
+  ledger.check(
+    one.lit === before.lit + 1 && one.hand === before.hand - 1,
+    scope,
+    'boost lights a pip and spends one in hand',
+    `lit ${before.lit} -> ${one.lit}, in hand ${before.hand} -> ${one.hand}`,
+  );
+  await sleep(250);
+  await press();
+  const dbl = await page
+    .locator('.popup', { hasText: /double boost/i })
+    .first()
+    .waitFor({ state: 'visible', timeout: 1000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await sleep(150);
+  const stack = await page.evaluate(
+    () => document.querySelector('.hud-stack')?.textContent.trim() ?? '',
+  );
+  ledger.check(
+    dbl && stack === '×2',
+    scope,
+    'second press stacks a double boost',
+    `popup "Double boost!" shown=${dbl}, .hud-stack=${JSON.stringify(stack)}`,
+  );
+  return t0;
+}
+
+/** After a boost: no pip stays lit. `from` is when the first press happened. */
+async function boostBurnsOut(page, scope, from) {
+  const wait = from + 4500 - Date.now();
+  if (wait > 0) await sleep(wait);
+  const deadline = Date.now() + 10_000;
+  let lit = countPips(await readPips(page)).lit;
+  while (lit > 0 && Date.now() < deadline) {
+    await sleep(200);
+    lit = countPips(await readPips(page)).lit;
+  }
+  ledger.check(
+    lit === 0,
+    scope,
+    'boost burns out',
+    lit === 0
+      ? `no pip lit ${Math.round((Date.now() - from) / 100) / 10} s after the first press`
+      : `${lit} pip(s) still lit after ${Math.round((Date.now() - from) / 1000)} s`,
+  );
+}
+
+/** Desktop context: keyboard push/ease, Space boost, and that W / ArrowUp / Enter do NOT boost. */
+async function runDesktop(browser, url) {
+  const scope = 'desktop (keyboard)';
+  const context = await browser.newContext({ viewport: { width: 1440, height: 810 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${url}?probe&play`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
+      timeout: 30_000,
+    });
+    await sleep(2500);
+    const start = countPips(await readPips(page));
+    ledger.check(
+      (await readPips(page)).length === 5 && start.hand === 3 && start.lit === 0,
+      scope,
+      'five pips, three in hand at the start',
+      `pips ${JSON.stringify(await readPips(page))}`,
+    );
+    await measureEffort(page, scope, {
+      pushDown: () => page.keyboard.down('w'),
+      easeDown: () => page.keyboard.down('s'),
+      release: async () => {
+        await page.keyboard.up('w');
+        await page.keyboard.up('s');
+      },
+      touch: false,
+    });
+    // Boost is only offered after the feed zone (before it the button is GRAB).
+    await page.waitForFunction(
+      () => /BOOST/.test(document.querySelector('.hud-hint')?.textContent ?? ''),
+      null,
+      { timeout: 180_000, polling: 200 },
+    );
+    const pipsBefore = JSON.stringify(await readPips(page));
+    for (const key of ['w', 'ArrowUp', 'Enter']) {
+      await page.keyboard.down(key);
+      await sleep(150);
+      await page.keyboard.up(key);
+    }
+    await sleep(500);
+    const boostPopup = await page.locator('.popup', { hasText: /boost/i }).count();
+    const pipsAfter = JSON.stringify(await readPips(page));
+    ledger.check(
+      boostPopup === 0 && pipsBefore === pipsAfter,
+      scope,
+      'W / ArrowUp / Enter do not boost',
+      `boost pop-ups=${boostPopup}, pips ${pipsBefore} -> ${pipsAfter}`,
+    );
+    const t0 = await boostSequence(page, scope, () => page.keyboard.press('Space'));
+    await boostBurnsOut(page, scope, t0);
+  } catch (e) {
+    ledger.fail(scope, 'check run aborted', String(e?.message ?? e).split('\n')[0]);
+  } finally {
+    await context.close().catch(() => undefined);
+  }
+}
+
 async function runProfile(browser, url, profile) {
   const scope = profile.name;
   const slug = scope.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -728,6 +997,7 @@ async function runProfile(browser, url, profile) {
     reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
       s: (await winters(page))?.s ?? 0,
       insets,
+      touchLandscape: !!profile.landscape,
     });
     await sampleFps(page, scope);
 
@@ -742,11 +1012,49 @@ async function runProfile(browser, url, profile) {
       [vp.w * 0.25, vp.h * 0.9],
     );
 
+    // Steering thumbs sit low in the zones (below the push band) and clear of the action button.
+    const hy = vp.h * 0.85;
+    const xl = vp.w * 0.38;
+    const xr = vp.w * 0.62;
+    // Push band: the top 45% of the zone, which itself is the bottom 55% of the screen.
+    const highY = vp.h * (0.45 + 0.55 * 0.2);
+    const down = (points) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: points.map(([x, y], i) => ({ x, y, id: i + 1 })),
+      });
+    const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    if (profile.easeTest) {
+      await measureEffort(page, scope, {
+        pushDown: () =>
+          down([
+            [vp.w * 0.3, highY],
+            [vp.w * 0.7, highY],
+          ]),
+        easeDown: () =>
+          down([
+            [xl, hy],
+            [xr, hy],
+          ]),
+        release: up,
+        touch: true,
+      });
+    }
+    {
+      const pips = await readPips(page);
+      const c = countPips(pips);
+      ledger.check(
+        pips.length === 5,
+        scope,
+        'boost pips: five slots',
+        `pips ${JSON.stringify(pips)}; in hand ${c.hand}, lit ${c.lit}`,
+      );
+    }
+
     // Steering end to end: a held zone must move the rider laterally.
-    const hy = vp.h * 0.52;
     const lateral = async (side) => {
       const d0 = (await winters(page))?.d;
-      await hold(cdp, vp.w * (side === 'right' ? 0.75 : 0.25), hy, 600);
+      await hold(cdp, side === 'right' ? xr : xl, hy, 600);
       await sleep(150);
       const d1 = (await winters(page))?.d;
       return { d0, d1 };
@@ -767,7 +1075,7 @@ async function runProfile(browser, url, profile) {
     );
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: touchPoint(vp.w * 0.75, hy),
+      touchPoints: touchPoint(xr, hy),
     });
     await sleep(150);
     const downWhileHeld = await page.evaluate(() =>
@@ -785,18 +1093,23 @@ async function runProfile(browser, url, profile) {
       `while held=${downWhileHeld}, after release=${downAfter}`,
     );
 
-    // ---- Race: keep the rider in the lane, tap ATTACK once, wait for the end screen ----
+    // ---- Race: keep the rider in the lane, tap BOOST twice, wait for the end screen ----
     const deadline = Date.now() + RUN_TIMEOUT_MS;
     const results = page.getByRole('button', { name: /race again/i });
     let attackTapped = false;
+    let boostFrom = null;
+    let burnChecked = false;
     let bubbleChecked = false;
     let maxBusts = 0;
     let overAt = null;
     let podiumDone = false;
     const sampled = { card: false, climb: false, descent: false };
+    const fills = {};
     const sampleNow = async (label) => {
       const d = await sampleReadouts(page, insets);
-      reportReadouts(ledger, scope, label, d, { s: (await winters(page))?.s ?? 0, insets });
+      const s = (await winters(page))?.s ?? 0;
+      reportReadouts(ledger, scope, label, d, { s, insets, touchLandscape: !!profile.landscape });
+      if (label === 'climb' || label === 'descent') fills[label] = d.fill;
     };
     while (Date.now() < deadline && !(await results.isVisible())) {
       const w = await winters(page);
@@ -833,8 +1146,8 @@ async function runProfile(browser, url, profile) {
       }
       if (w) {
         maxBusts = Math.max(maxBusts, w.busts);
-        if (w.mode === 'racing' && w.d < 1.0) await hold(cdp, vp.w * 0.75, hy, 200);
-        else if (w.mode === 'racing' && w.d > 2.6) await hold(cdp, vp.w * 0.25, hy, 200);
+        if (w.mode === 'racing' && w.d < 1.0) await hold(cdp, xr, hy, 200);
+        else if (w.mode === 'racing' && w.d > 2.6) await hold(cdp, xl, hy, 200);
       }
       if (!bubbleChecked && (await page.locator('.bubble').isVisible())) {
         bubbleChecked = true;
@@ -850,44 +1163,54 @@ async function runProfile(browser, url, profile) {
       const label = await page.evaluate(() =>
         document.querySelector('.wa-action')?.textContent.trim(),
       );
-      if (!attackTapped && label === 'ATTACK') {
+      if (!attackTapped && label === 'BOOST') {
         attackTapped = true;
         const ab = await page.locator('.wa-action').boundingBox();
-        await page.touchscreen.tap(ab.x + ab.width / 2, ab.y + ab.height / 2);
-        const popup = await page
-          .locator('.popup', { hasText: /attack/i })
-          .first()
-          .waitFor({ state: 'visible', timeout: 1000 })
-          .then(
-            () => true,
-            () => false,
-          );
-        ledger.check(
-          popup,
+        const tapButton = () => hold(cdp, ab.x + ab.width / 2, ab.y + ab.height / 2, 60);
+        const startBoost = boostSequence(page, scope, tapButton);
+        boostFrom = await startBoost;
+        await sleep(400);
+        await sampleNow('boost popup');
+        reportInside(
           scope,
-          'attack popup within 1 s',
-          popup ? 'popup "Attack!" shown' : 'no popup',
+          'popups',
+          await measureInside(page, ['.popup'], insets),
+          insets,
+          '.popup',
         );
-        if (popup) {
-          await sleep(400);
-          await sampleNow('attack popup');
-          reportInside(
+        await shot('3-boost');
+      }
+      // The boost must burn out: no pip lit from 4.5 s after the first press (checked without pausing the steering).
+      if (boostFrom !== null && !burnChecked && Date.now() > boostFrom + 4500) {
+        const lit = countPips(await readPips(page)).lit;
+        const elapsed = Date.now() - boostFrom;
+        if (lit === 0 || elapsed > 15_000) {
+          burnChecked = true;
+          ledger.check(
+            lit === 0,
             scope,
-            'popups',
-            await measureInside(page, ['.popup'], insets),
-            insets,
-            '.popup',
+            'boost burns out',
+            lit === 0
+              ? `no pip lit ${round(elapsed / 1000)} s after the first press`
+              : `${lit} pip(s) still lit ${round(elapsed / 1000)} s after the first press`,
           );
         }
-        await shot('3-attack');
       }
       await sleep(50);
     }
     if (!attackTapped) {
       ledger.fail(
         scope,
-        'attack popup within 1 s',
-        'button never offered ATTACK before the run ended',
+        'boost popup within 1 s',
+        'button never offered BOOST before the run ended',
+      );
+    }
+    if (fills.climb !== undefined && fills.descent !== undefined) {
+      ledger.check(
+        fills.descent > fills.climb,
+        scope,
+        'road progress fill grows',
+        `.wr-progress-fill ${round(fills.climb)}px on the climb -> ${round(fills.descent)}px on the descent`,
       );
     }
     for (const [k, done] of Object.entries(sampled)) {
@@ -1018,6 +1341,10 @@ await withBrowserAndServer(
     for (const profile of profiles) {
       console.log(`\n== ${profile.name} ==`);
       await runProfile(browser, url, profile);
+    }
+    if (!only && playthrough) {
+      console.log('\n== desktop ==');
+      await runDesktop(browser, url);
     }
   },
   { chromiumArgs: ['--autoplay-policy=user-gesture-required'] },
