@@ -475,6 +475,23 @@ describe('climb card', () => {
   });
 });
 
+describe('climb card under the pause menu', () => {
+  it('keeps the card up for the time it had left, not the time the pause took', () => {
+    vi.useFakeTimers();
+    const card = q('.wr-card');
+    r.showClimbCard();
+    vi.advanceTimersByTime(1000);
+    r.pause();
+    vi.advanceTimersByTime(60_000);
+    expect(card.classList.contains('wr-show')).toBe(true);
+    r.resume();
+    vi.advanceTimersByTime(1900);
+    expect(card.classList.contains('wr-show')).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(card.classList.contains('wr-show')).toBe(false);
+  });
+});
+
 describe('reset and visibility', () => {
   it('reset clears the card, the cap, the flashes, the held state and the chips', () => {
     vi.useFakeTimers();

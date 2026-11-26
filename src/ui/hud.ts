@@ -1,6 +1,7 @@
 import type { ContextAction } from '../game/types';
 import { el } from './dom';
 import { formatTime } from './format';
+import { createTimers } from './timers';
 
 export interface HudState {
   place: number;
@@ -26,6 +27,9 @@ export interface Hud {
   popup(text: string, tone?: PopupTone): void;
   /** Take every pop-up down at once (a disqualification says nothing else). */
   clearPopups(): void;
+  /** The pause menu is up: pop-ups hold still, and their lifetimes stop running down. */
+  pause(): void;
+  resume(): void;
   setVisible(visible: boolean): void;
 }
 
@@ -70,6 +74,7 @@ export function createHud(): Hud {
     pips,
     hint,
   );
+  const timers = createTimers();
   const popups = el('div', 'popups');
   popups.setAttribute('aria-live', 'polite');
 
@@ -145,10 +150,19 @@ export function createHud(): Hud {
       const node = el('div', `popup ${tone === 'good' ? '' : tone}`, text);
       popups.append(node);
       while (popups.children.length > MAX_POPUPS) popups.firstElementChild?.remove();
-      setTimeout(() => node.remove(), POPUP_MS);
+      timers.after(() => node.remove(), POPUP_MS);
     },
     clearPopups() {
+      timers.clear();
       popups.replaceChildren();
+    },
+    pause() {
+      timers.pause();
+      root.classList.add('paused');
+    },
+    resume() {
+      timers.resume();
+      root.classList.remove('paused');
     },
     setVisible(visible) {
       root.hidden = !visible;

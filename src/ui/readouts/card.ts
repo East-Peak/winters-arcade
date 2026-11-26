@@ -1,5 +1,6 @@
 /** Climb card: a TV-style lower third that slides in, holds, and leaves. */
 import { el } from '../dom';
+import { createTimers } from '../timers';
 import { flagSetter } from './cache';
 
 export const CARD_MS = 3000;
@@ -8,6 +9,9 @@ export interface ClimbCard {
   readonly root: HTMLElement;
   show(): void;
   hide(): void;
+  /** The pause menu is up: the hold stops running down. */
+  pause(): void;
+  resume(): void;
 }
 
 export function createCard(): ClimbCard {
@@ -18,19 +22,20 @@ export function createCard(): ClimbCard {
     el('div', 'wr-card-sub', '5 MI · KOM'),
   );
   const shown = flagSetter(root, 'wr-show');
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timers = createTimers();
   const hide = (): void => {
-    clearTimeout(timer);
-    timer = undefined;
+    timers.clear();
     shown(false);
   };
   return {
     root,
     show() {
-      clearTimeout(timer);
+      timers.clear();
       shown(true);
-      timer = setTimeout(hide, CARD_MS);
+      timers.after(hide, CARD_MS);
     },
     hide,
+    pause: timers.pause,
+    resume: timers.resume,
   };
 }

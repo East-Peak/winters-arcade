@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHud, type HudState } from './hud';
 
 const base: HudState = {
@@ -91,5 +91,44 @@ describe('HUD', () => {
     expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
     hud.popup('after');
     expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
+  });
+
+  describe('while the game is paused', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('a pop-up keeps the time it had left, and does not use it up under the pause menu', () => {
+      const hud = createHud();
+      hud.popup('Bottle!');
+      vi.advanceTimersByTime(1000);
+      hud.pause();
+      vi.advanceTimersByTime(30_000);
+      expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
+      hud.resume();
+      vi.advanceTimersByTime(800);
+      expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
+      vi.advanceTimersByTime(200);
+      expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
+    });
+
+    it('freezes the pop-up animation too, and lets it run again on resume', () => {
+      const hud = createHud();
+      hud.pause();
+      expect(hud.root.classList.contains('paused')).toBe(true);
+      hud.resume();
+      expect(hud.root.classList.contains('paused')).toBe(false);
+    });
+
+    it('clearing takes the pop-ups down and cancels their timers', () => {
+      const hud = createHud();
+      hud.popup('one');
+      hud.clearPopups();
+      hud.popup('two');
+      vi.advanceTimersByTime(1500);
+      // The first pop-up's timer must not take "two" down early.
+      expect(hud.root.querySelectorAll('.popup')).toHaveLength(1);
+      vi.advanceTimersByTime(500);
+      expect(hud.root.querySelectorAll('.popup')).toHaveLength(0);
+    });
   });
 });

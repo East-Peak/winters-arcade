@@ -41,6 +41,9 @@ export interface Readouts {
   update(frame: Frame, nowMs?: number): void;
   /** Slide the climb card in for about three seconds. */
   showClimbCard(): void;
+  /** The pause menu is up: the climb card's hold stops running down. */
+  pause(): void;
+  resume(): void;
   setVisible(visible: boolean): void;
   /** Stops the radar watching its lane. Optional: the layer is meant to live as long as the page. */
   dispose(): void;
@@ -66,6 +69,8 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
       map.update(readout);
     },
     showClimbCard: card.show,
+    pause: card.pause,
+    resume: card.resume,
     setVisible(visible) {
       root.hidden = !visible;
     },

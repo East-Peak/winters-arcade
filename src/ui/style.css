@@ -296,6 +296,10 @@ body {
 .popup.cool {
   background: #39d5ff;
 }
+/* Under the pause menu the pop-ups hold still (their lifetime stops with them). */
+.hud-layer.paused * {
+  animation-play-state: paused;
+}
 @keyframes pop {
   0% {
     transform: rotate(-2deg) scale(0.4);
