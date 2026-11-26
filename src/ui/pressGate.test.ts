@@ -53,6 +53,40 @@ describe('a screen that must not answer a stray press', () => {
     expect(gate.open()).toBe(false);
   });
 
+  it('is not put off by navigation keys: Tab then Enter is one deliberate press', () => {
+    const gate = createPressGate();
+    vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
+    key('keydown', 'Tab');
+    key('keyup', 'Tab');
+    vi.advanceTimersByTime(100);
+    key('keydown', 'Enter');
+    expect(gate.open()).toBe(true);
+  });
+
+  it('is put off by the gameplay keys (Space, arrows, WASD) just before a press', () => {
+    for (const code of ['Space', 'ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW', 'KeyD', 'KeyS']) {
+      untrack();
+      untrack = trackKeys(window);
+      const gate = createPressGate();
+      vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
+      key('keydown', code);
+      key('keyup', code);
+      vi.advanceTimersByTime(100);
+      key('keydown', 'Enter');
+      expect(gate.open(), code).toBe(false);
+    }
+  });
+
+  it('is put off by the same key pressed twice quickly, whatever it is', () => {
+    const gate = createPressGate();
+    vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
+    key('keydown', 'Enter');
+    key('keyup', 'Enter');
+    vi.advanceTimersByTime(100);
+    key('keydown', 'Enter');
+    expect(gate.open()).toBe(false);
+  });
+
   it('answers a deliberate press after a pause', () => {
     const gate = createPressGate();
     vi.advanceTimersByTime(PRESS_GRACE_MS + 1000);
