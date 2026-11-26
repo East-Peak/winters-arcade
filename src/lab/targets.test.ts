@@ -158,8 +158,20 @@ describe('mech.cups: cups matter by time or by denial', () => {
   it('passes on time alone', () => {
     expect(withCups(0.5, 0.5).status).toBe('PASS');
   });
-  it('passes on win rate alone: removing cups costs ten points', () => {
-    expect(withCups(-0.1, 0.4).status).toBe('PASS');
+  it('passes on win rate alone, but says so: PASS* and a note with the time cost', () => {
+    const r = withCups(-0.1, 0.4);
+    expect(r.status).toBe('PASS*');
+    expect(r.note).toBe('passes on win rate only; time cost is -0.10 s — target moved, see report');
+  });
+  it('a pass on time carries no asterisk, even when the win rate also moved', () => {
+    const r = withCups(0.8, 0.4);
+    expect(r.status).toBe('PASS');
+    expect(r.note).toBeUndefined();
+  });
+  it('a moved-target pass never fails --check', () => {
+    const w = good();
+    w.scenarios['ablate-cups'] = scen({ costMean: -0.1, winRate: 0.4 });
+    expect(failingEnforced(evaluateTargets(w))).toEqual([]);
   });
   it('misses when neither is enough, and prints both numbers', () => {
     const r = withCups(0.2, 0.45);

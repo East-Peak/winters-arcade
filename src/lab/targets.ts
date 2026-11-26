@@ -9,7 +9,8 @@ export interface Summaries {
   pooledField: Record<string, number> | null;
 }
 
-export type TargetStatus = 'PASS' | 'MISS' | 'SKIP' | 'INFO';
+/** `PASS*`: passes, but only on a reading that replaced the original target (see `note`). */
+export type TargetStatus = 'PASS' | 'PASS*' | 'MISS' | 'SKIP' | 'INFO';
 
 export interface TargetResult {
   readonly id: string;
@@ -21,12 +22,16 @@ export interface TargetResult {
   readonly status: TargetStatus;
   /** The numbers behind `measured`, for the JSON. */
   readonly values: Readonly<Record<string, number>>;
+  /** Printed under the table: why a `PASS*` is not an ordinary pass. */
+  readonly note?: string;
 }
 
 interface Outcome {
   readonly measured: string;
   readonly pass: boolean;
   readonly values: Record<string, number>;
+  /** Set when the pass rests on a moved target: the row is shown as `PASS*` with this note. */
+  readonly moved?: string;
 }
 
 export interface TargetDef {
@@ -116,6 +121,8 @@ function ablation(id: string, scenario: string, label: string): TargetDef {
 /**
  * Cups work by denial as much as by time: a rider who hoovers them up starves the field. So
  * removing them must cost the competent bot 0.5-4 s OR at least 10 points of win rate.
+ * The win-rate reading is the weaker one (races are decided by under a second, so nearly any
+ * ablation moves the win rate by ten points): a pass on it alone is `PASS*`, never a plain PASS.
  */
 function cupsTarget(): TargetDef {
   return {
@@ -137,6 +144,11 @@ function cupsTarget(): TargetDef {
       return {
         measured: `${sec(sc.costMean)} mean, ${sec(sc.costMedian)} median${winText}`,
         pass: byTime || byWins,
+        ...(!byTime && byWins
+          ? {
+              moved: `passes on win rate only; time cost is ${sec(sc.costMean)} — target moved, see report`,
+            }
+          : {}),
         values: { mean: sc.costMean, median: sc.costMedian, winDrop: drop ?? NaN },
       };
     },
@@ -433,8 +445,9 @@ export function evaluateTargets(s: Summaries): TargetResult[] {
     return {
       ...base,
       measured: outcome.measured,
-      status: t.info ? 'INFO' : outcome.pass ? 'PASS' : 'MISS',
+      status: t.info ? 'INFO' : outcome.pass ? (outcome.moved ? 'PASS*' : 'PASS') : 'MISS',
       values: outcome.values,
+      ...(outcome.moved ? { note: outcome.moved } : {}),
     };
   });
 }

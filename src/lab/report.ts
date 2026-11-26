@@ -50,10 +50,13 @@ function targetsTable(targets: readonly TargetResult[]): string {
   const table = renderTable(['result', 'id', 'measure', 'measured', 'target'], rows);
   const count = (s: string) => targets.filter((t) => t.status === s).length;
   const missing = failingEnforced(targets);
+  const moved = count('PASS*');
+  const notes = targets.flatMap((t) => (t.note ? [`${t.id}: ${t.note}`] : []));
   return [
     table,
+    ...(notes.length ? ['', ...notes] : []),
     '',
-    `${count('PASS')} PASS, ${count('MISS')} MISS, ${count('SKIP')} not run, ${count('INFO')} info-only.`,
+    `${count('PASS')} PASS, ${moved ? `${moved} PASS on a moved target, ` : ''}${count('MISS')} MISS, ${count('SKIP')} not run, ${count('INFO')} info-only.`,
     `--check enforces ${ENFORCED_TARGETS.length} ids (ENFORCED_TARGETS in src/lab/targets.ts); enforced misses now: ${missing.length}${missing.length ? ` (${missing.map((m) => m.id).join(', ')})` : ''}.`,
   ].join('\n');
 }
@@ -155,6 +158,7 @@ function personaTables(analysis: Analysis): string {
       'push s',
       'boost s',
       'draft s',
+      'held s',
       'Legs summit',
       'Legs line',
       'place summit',
