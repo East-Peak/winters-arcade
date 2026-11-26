@@ -17,26 +17,33 @@ export const START_GAP = 0.001;
 export function claimVoice(
   lastStarts: readonly number[],
   at: number,
+  /** The context's clock: Tone clamps a past start up to it, which must not make two starts equal. */
+  now = -Infinity,
 ): { index: number; at: number } {
   let index = 0;
   for (let i = 1; i < lastStarts.length; i++) {
     if ((lastStarts[i] as number) < (lastStarts[index] as number)) index = i;
   }
   const last = lastStarts[index] as number;
-  return { index, at: at > last ? at : last + START_GAP };
+  const wanted = Math.max(at, now);
+  return { index, at: wanted > last ? wanted : last + START_GAP };
 }
 
 /**
  * The same rule for single synths driven by the music Part. A restarted loop, a transport
  * pause/resume or a tempo change can hand a synth a time at or before a note already booked
- * on it; `next` says when it may really start, and remembers it.
+ * on it, or (after a stall) several times already past; `next` says when it may really start,
+ * and remembers it.
  */
 export function startTracker() {
   const last = new Map<string, number>();
   return {
-    next(voice: string, at: number): number {
+    next(voice: string, at: number, now = -Infinity): number {
       const prev = last.get(voice) ?? -Infinity;
-      const start = at > prev ? at : prev + START_GAP;
+      // Tone clamps a start in the past up to the context clock and then refuses an equal one,
+      // so a stalled thread's stale notes are lifted to the clock here, one gap apart.
+      const wanted = Math.max(at, now);
+      const start = wanted > prev ? wanted : prev + START_GAP;
       last.set(voice, start);
       return start;
     },

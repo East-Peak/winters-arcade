@@ -301,20 +301,12 @@ class ToneBackend implements Backend {
     }
   }
 
-  /** Runs from the transport's clock, outside the engine's guard: a refused note is dropped, not thrown. */
   private play(e: ScoreEvent, wanted: number): void {
-    try {
-      this.playNote(e, wanted);
-    } catch {
-      /* Tone refused the start time (a pause, resume or restart racing the lookahead) */
-    }
-  }
-
-  private playNote(e: ScoreEvent, wanted: number): void {
     if (this.musicMuted) return;
-    // Tone throws if a source starts at or before its last start; the Part's lookahead can
-    // book the old loop's last note after the new loop's first (restart, resume, tempo change).
-    const time = this.musicStarts.next(e.part, wanted);
+    // Tone throws if a source starts at or before its last start (after clamping to the clock);
+    // the Part's lookahead can book the old loop's last note after the new loop's first
+    // (restart, resume, tempo change), and a stalled thread delivers notes already past.
+    const time = this.musicStarts.next(e.part, wanted, this.ctx.currentTime);
     const dur = `${e.duration * this.sixteenth}i`;
     const freq = () => midiToFreq(noteToMidi(e.note) + this.semitones);
     switch (e.part) {
@@ -406,7 +398,7 @@ class ToneBackend implements Backend {
       pool = { voices, starts: voices.map(() => -Infinity) };
       this.pools.set(name, pool);
     }
-    const { index, at } = claimVoice(pool.starts, wanted);
+    const { index, at } = claimVoice(pool.starts, wanted, this.ctx.currentTime);
     pool.starts[index] = at;
     return { voice: pool.voices[index]!, at };
   }

@@ -50,3 +50,55 @@ describe("a start tracker for single synths (the music Part's voices)", () => {
     expect(t.next('hat', 1)).toBe(1);
   });
 });
+
+/**
+ * What Tone does with a start time: it clamps it up to the context's clock, then refuses it
+ * unless it is strictly later than the source's last start ("Start time must be strictly
+ * greater than previous start time"). A stalled main thread hands over several notes whose
+ * times are all already past: clamped, they collapse onto one instant.
+ */
+function toneAccepts(starts: readonly number[], clock: number): boolean {
+  let last = -Infinity;
+  for (const wanted of starts) {
+    const clamped = Math.max(wanted, clock);
+    if (!(clamped > last)) return false;
+    last = clamped;
+  }
+  return true;
+}
+
+describe("Tone's clamp to the context clock", () => {
+  const stale = [4.0, 4.01, 4.02, 4.03]; // a stalled thread: all before the clock at 5
+  const clock = 5;
+
+  it('is the failure: guarding only against earlier starts lets stale notes collapse', () => {
+    const t = startTracker();
+    expect(
+      toneAccepts(
+        stale.map((at) => t.next('lead', at)),
+        clock,
+      ),
+    ).toBe(false);
+  });
+
+  it('is met by flooring at the clock: stale notes come out strictly increasing, never behind it', () => {
+    const t = startTracker();
+    const out = stale.map((at) => t.next('lead', at, clock));
+    expect(toneAccepts(out, clock)).toBe(true);
+    expect(out[0]).toBe(clock);
+    expect(Math.min(...out)).toBeGreaterThanOrEqual(clock);
+  });
+
+  it('leaves a time that is still ahead of the clock alone', () => {
+    const t = startTracker();
+    expect(t.next('lead', 6, clock)).toBe(6);
+  });
+
+  it('holds for one-shot voices too', () => {
+    const lastStarts = [5];
+    const first = claimVoice(lastStarts, 4, clock);
+    expect(first.at).toBeGreaterThan(clock);
+    expect(toneAccepts([5, first.at], clock)).toBe(true);
+    expect(claimVoice([-Infinity], 4, clock)).toEqual({ index: 0, at: clock });
+  });
+});
