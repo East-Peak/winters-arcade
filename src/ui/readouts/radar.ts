@@ -2,7 +2,7 @@
  * Bunch radar: the race read from above, as a vertical lane at the right edge with the front
  * of the race up. You are fixed; everyone else sits at their time gap.
  */
-import type { NeighbourGap, Situation } from '../../game/situation';
+import type { NeighbourGap, PlayerGaps, Situation } from '../../game/situation';
 import { el } from '../dom';
 import {
   chaseLines,
@@ -31,7 +31,12 @@ import { motoIcon } from './icons';
 
 export interface Radar {
   readonly root: HTMLElement;
-  update(situation: Situation, riders: NonNullable<LayoutOptions['riders']>, nowMs: number): void;
+  update(
+    situation: Situation,
+    riders: NonNullable<LayoutOptions['riders']>,
+    nowMs: number,
+    you?: PlayerGaps,
+  ): void;
   reset(): void;
   /** Stops watching the lane's size. The layer is otherwise meant to live as long as the page. */
   dispose(): void;
@@ -227,7 +232,9 @@ export function createRadar(kits: readonly string[]): Radar {
 
   return {
     root,
-    update(situation, riders, nowMs) {
+    update(situation, riders, nowMs, you) {
+      const ahead = you ? you.ahead : situation.ahead;
+      const behind = you ? you.behind : situation.behind;
       held = holdKey(held, stateKey(situation), nowMs);
       if (held.shown !== null && held.shown !== shownKey) {
         shownKey = held.shown;
@@ -248,8 +255,8 @@ export function createRadar(kits: readonly string[]): Radar {
         motoGap: situation.moto.gap,
         riders,
         chips: {
-          ahead: situation.ahead !== null,
-          behind: situation.behind !== null,
+          ahead: ahead !== null,
+          behind: behind !== null,
         },
       });
 
@@ -279,8 +286,8 @@ export function createRadar(kits: readonly string[]): Radar {
         count.size(g.size);
       });
 
-      chips.ahead.set(situation.ahead, layout.chipAhead, nowMs);
-      chips.behind.set(situation.behind, layout.chipBehind, nowMs);
+      chips.ahead.set(ahead, layout.chipAhead, nowMs);
+      chips.behind.set(behind, layout.chipBehind, nowMs);
 
       pinMoto(0, layout.motoY);
       setWatching(situation.moto.watching);

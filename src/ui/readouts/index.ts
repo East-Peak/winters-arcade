@@ -7,7 +7,7 @@
  * each rider is going on every layout.
  */
 import type { Readout } from '../../game/readout';
-import type { Situation } from '../../game/situation';
+import type { PlayerGaps, Situation } from '../../game/situation';
 import { Track } from '../../track/types';
 import { el } from '../dom';
 import { createCard } from './card';
@@ -32,6 +32,8 @@ export interface ReadoutsOptions {
 export interface Frame {
   readonly readout: Readout;
   readonly situation: Situation;
+  /** The radar's gap chips measured from the player; without it, the group edges' gaps. */
+  readonly you?: PlayerGaps;
 }
 
 export interface Readouts {
@@ -63,8 +65,8 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
 
   return {
     root,
-    update({ readout, situation }, nowMs = performance.now()) {
-      radar.update(situation, readout.riders, nowMs);
+    update({ readout, situation, you }, nowMs = performance.now()) {
+      radar.update(situation, readout.riders, nowMs, you);
       road.update(readout);
       map.update(readout);
     },

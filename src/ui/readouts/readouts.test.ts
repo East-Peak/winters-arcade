@@ -76,9 +76,12 @@ const BUNCH: Situation = {
   chase: 1,
 };
 const sit = (over: Partial<Situation> = {}): Situation => ({ ...BUNCH, ...over });
-const frame = (over: { readout?: Readout; situation?: Situation } = {}): Frame => ({
+const frame = (
+  over: { readout?: Readout; situation?: Situation; you?: Frame['you'] } = {},
+): Frame => ({
   readout: over.readout ?? readout(),
   situation: over.situation ?? BUNCH,
+  ...(over.you ? { you: over.you } : {}),
 });
 
 let r: Readouts;
@@ -228,6 +231,14 @@ describe('bunch radar: chips', () => {
     groups: [grp([1], 5), grp([0, 2], 0), grp([3], -6)],
     ahead: near(2.1, 'closing'),
     behind: near(4, 'opening'),
+  });
+
+  it('measures the chips from you when the frame carries player gaps', () => {
+    r.update(
+      frame({ situation: split, you: { ahead: near(1.7, 'steady'), behind: near(2.2, 'steady') } }),
+    );
+    expect(q('.wr-chip-ahead').textContent).toContain('1.7 s');
+    expect(q('.wr-chip-behind').textContent).toContain('2.2 s');
   });
 
   it('shows a chip each way with seconds, a side-independent glyph and the trend', () => {

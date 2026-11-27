@@ -3,7 +3,8 @@
  * Positions are percent down the lane (`y`); inside the layout everything is worked in `at`,
  * percent up from the bottom, so "further ahead" is simply "larger".
  */
-import type { NeighbourGap, RaceGroup, Situation } from '../../game/situation';
+import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
+import { TUNING } from '../../sim';
 import { formatSeconds } from './format';
 
 /** The player sits here, in percent down the lane: more room ahead than behind. */
@@ -78,7 +79,12 @@ export interface LayoutOptions {
   readonly countH: number;
   /** The ref's gap, and every rider's gap, to place the ref among the dots. */
   readonly motoGap?: number;
-  readonly riders?: readonly { readonly kit: number; readonly gap: number }[];
+  readonly riders?: readonly {
+    readonly kit: number;
+    readonly gap: number;
+    /** Metres along the road: with it, a rider inside the draft range is drawn on your wheel. */
+    readonly s?: number;
+  }[];
   /** Which neighbours have a chip to place. */
   readonly chips?: { readonly ahead: boolean; readonly behind: boolean };
 }
@@ -213,22 +219,6 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
     });
   };
 
-  // Your group: you are fixed; riders ahead of you (earlier in the list) sit above.
-  const p = Math.max(
-    0,
-    own.riders.findIndex((r) => r.isPlayer),
-  );
-  const ownShare = share(own);
-  push(own, YOU_Y, (i) => {
-    const d = Math.abs(i - p);
-    // Zig-zag: you stay in the middle, neighbours alternate right, left, right...
-    const c = own.size >= ZIGZAG_FROM && d > 0 ? (d % 2 === 1 ? 1 : -1) : 0;
-    return { k: (i - p) * ownShare, c };
-  });
-  placed[mine] = { y: YOU_Y, k: ((own.size - 1) / 2 - p) * ownShare, size: own.size, own: true };
-  const ownFront = YOU_AT + p * ownShare * pitch;
-  const ownBack = YOU_AT - (own.size - 1 - p) * ownShare * pitch;
-
   const ahead: number[] = [];
   for (let j = mine - 1; j >= 0; j--) ahead.push(j);
   const behind: number[] = [];
@@ -237,6 +227,59 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
     const g = groups[j] as RaceGroup;
     return (g.size - 1) * share(g) * pitch;
   };
+  /** Lane the groups on one side need past your own group, so they are never pushed off it. */
+  const reserve = (side: readonly number[]): number =>
+    side.reduce((sum, j) => sum + CLEAR * pitch + reach(j), 0);
+
+  // Your group: you are fixed. Every rider stands at their real gap on the lane's scale, but
+  // never closer than one step (a dot pitch, half of one in a zig-zag) to the one before, and
+  // only a rider inside the draft range is drawn on a wheel; the rest keep CLEAR pitches off.
+  const p = Math.max(
+    0,
+    own.riders.findIndex((r) => r.isPlayer),
+  );
+  const ownShare = share(own);
+  const known = new Map((opts.riders ?? []).map((r) => [r.kit, r]));
+  const youS = known.get((own.riders[p] as SituationRider).kit)?.s;
+  /** Distance outward from you, in `at` units, of the rider at index `i`, after `prev`. */
+  const outward = (i: number, prev: number, room: number): number => {
+    const r = known.get((own.riders[i] as SituationRider).kit);
+    const floor = prev + ownShare * pitch;
+    if (!r || !Number.isFinite(r.gap)) return floor;
+    const onWheel =
+      youS !== undefined && r.s !== undefined && Math.abs(r.s - youS) <= TUNING.draft.maxGap;
+    if (onWheel) return floor;
+    const real = Math.abs(gapToAt(r.gap) - YOU_AT);
+    return Math.max(floor, Math.min(Math.max(real, CLEAR * pitch), room));
+  };
+  // Offsets along the lane in `at` units, + down, so ahead of you is negative.
+  const offset: number[] = own.riders.map(() => 0);
+  const lay = (dir: 1 | -1, room: number): void => {
+    let prev = 0;
+    for (let i = p - dir; i >= 0 && i < own.size; i -= dir) {
+      prev = outward(i, prev, room);
+      offset[i] = -dir * prev;
+    }
+  };
+  lay(1, 100 - pitch / 2 - YOU_AT - reserve(ahead));
+  lay(-1, YOU_AT - pitch / 2 - reserve(behind));
+  push(own, YOU_Y, (i) => {
+    const d = Math.abs(i - p);
+    // Zig-zag: you stay in the middle, neighbours alternate right, left, right...
+    const c = own.size >= ZIGZAG_FROM && d > 0 ? (d % 2 === 1 ? 1 : -1) : 0;
+    return { k: (offset[i] as number) / pitch, c };
+  });
+  const ownReachAhead = -Math.min(...offset);
+  const ownReachBehind = Math.max(...offset);
+  placed[mine] = {
+    y: YOU_Y,
+    k: (ownReachBehind - ownReachAhead) / 2 / pitch,
+    size: own.size,
+    own: true,
+  };
+  const ownFront = YOU_AT + ownReachAhead;
+  const ownBack = YOU_AT - ownReachBehind;
+
   // A non-finite gap has no true place: it just takes the next free one.
   const wantAhead = (j: number): number => {
     const g = (groups[j] as RaceGroup).gap;

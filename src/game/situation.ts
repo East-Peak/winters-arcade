@@ -142,6 +142,51 @@ export function raceSituation(race: Race, track: Track): Situation {
   };
 }
 
+export interface PlayerGaps {
+  readonly ahead: NeighbourGap | null;
+  readonly behind: NeighbourGap | null;
+}
+
+/**
+ * The gap chips for the radar, measured from the player rather than from the edges of the
+ * player's group: the time to the back of the group up the road, and to the front of the group
+ * behind. Display only. `raceSituation`'s own `ahead` and `behind` stay edge to edge, which
+ * is what the banners and barks read.
+ */
+export function playerGaps(race: Race): PlayerGaps {
+  const player = race.riders[0];
+  const pace = Math.max(player?.v ?? 0, GAP_MIN_SPEED);
+  const order = readRace(race).riders.filter((e) => e.isPlayer || !e.finished);
+  const clusters = cluster(order, () => pace);
+  const mine = clusters.findIndex((members) => members.some((e) => e.isPlayer));
+  const me = clusters[mine]?.find((e) => e.isPlayer);
+  if (!me) return { ahead: null, behind: null };
+  const trend = (closingSpeed: number): NeighbourGap['trend'] =>
+    closingSpeed > TREND_DEADBAND
+      ? 'closing'
+      : closingSpeed < -TREND_DEADBAND
+        ? 'opening'
+        : 'steady';
+  const up = clusters[mine - 1];
+  const upBack = up?.[up.length - 1];
+  const down = clusters[mine + 1];
+  const downFront = down?.[0];
+  return {
+    ahead:
+      up && upBack
+        ? { seconds: (upBack.s - me.s) / pace, size: up.length, trend: trend(me.v - upBack.v) }
+        : null,
+    behind:
+      down && downFront
+        ? {
+            seconds: (me.s - downFront.s) / pace,
+            size: down.length,
+            trend: trend(downFront.v - me.v),
+          }
+        : null,
+  };
+}
+
 type ChaseTuning = { readonly [K in keyof typeof GAME.chase]: number };
 
 /**

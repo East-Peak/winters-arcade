@@ -1,7 +1,7 @@
 import type { AudioPort } from '../audioPort';
 import { raceReadout } from '../game/readout';
 import { livePlace } from '../game/race';
-import { raceSituation } from '../game/situation';
+import { playerGaps, raceSituation } from '../game/situation';
 import type { Race } from '../game/types';
 import type { TouchControls } from '../input';
 import { canPush, TUNING } from '../sim';
@@ -77,7 +77,11 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
       // While the ref has you, the one button argues — on the phone's button too.
       deps.touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
       deps.readouts.update(
-        { readout: raceReadout(race, track), situation: raceSituation(race, track) },
+        {
+          readout: raceReadout(race, track),
+          situation: raceSituation(race, track),
+          you: playerGaps(race),
+        },
         deps.now(),
       );
       if (!climbCardShown && mode === 'racing' && player.s >= firstFeedEnd) {

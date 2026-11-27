@@ -14,6 +14,7 @@ import {
   YOU_Y,
   type RadarLayout,
 } from './bunch';
+import { TUNING } from '../../sim';
 
 const rider = (kit: number, over: Partial<SituationRider> = {}): SituationRider => ({
   kit,
@@ -186,6 +187,66 @@ const overlaps = (l: RadarLayout, lanePx: ReturnType<typeof lane>): string[] => 
         bad.push(`${a.kit}/${b.kit}`);
   return bad;
 };
+
+describe('layoutRadar: your own group at real gaps', () => {
+  const at = (kit: number, gap: number, metres: number) => ({ kit, gap, s: 1000 + metres });
+
+  it('draws a lone chaser 0.9 s back at its real gap, clear of YOU, not tucked', () => {
+    const riders = [at(0, 0, 0), at(1, -0.9, -18), at(2, -2.2, -44)];
+    const l = layoutRadar([group([0, 1], 0), group([2], -2.2)], { ...DESK, riders });
+    const chaser = yOf(l, 1, DESK.pitch);
+    expect(chaser).toBeCloseTo(gapToY(-0.9), 6);
+    expect(chaser - YOU_Y).toBeGreaterThanOrEqual(CLEAR * DESK.pitch - 1e-9);
+  });
+
+  it('tucks a rider within the draft range directly against YOU', () => {
+    const { maxGap } = TUNING.draft;
+    const riders = [at(0, 0, 0), at(1, -0.4, -(maxGap - 0.5))];
+    const l = layoutRadar([group([0, 1], 0)], { ...DESK, riders });
+    expect(l.dots.find((d) => d.kit === 1)).toMatchObject({ y: YOU_Y, k: 1, c: 0 });
+  });
+
+  it('does not tuck a rider just beyond the draft range', () => {
+    const { maxGap } = TUNING.draft;
+    const riders = [at(0, 0, 0), at(1, -0.6, -(maxGap + 0.5))];
+    const l = layoutRadar([group([0, 1], 0)], { ...DESK, riders });
+    expect(yOf(l, 1, DESK.pitch) - YOU_Y).toBeGreaterThanOrEqual(CLEAR * DESK.pitch - 1e-9);
+  });
+
+  it('tucks a wheel you are sitting on, above you', () => {
+    const riders = [at(1, 0.3, 6), at(0, 0, 0)];
+    const l = layoutRadar([group([1, 0], 0)], { ...DESK, riders });
+    expect(l.dots.find((d) => d.kit === 1)).toMatchObject({ y: YOU_Y, k: -1 });
+  });
+
+  it('keeps a tight bunch at near-zero gaps from overlapping, on both lanes', () => {
+    for (const ln of [DESK, LAND]) {
+      const kits = [1, 2, 3, 0, 4, 5];
+      const riders = kits.map((k, i) => at(k, (3 - i) * 0.01, (3 - i) * 0.2));
+      const l = layoutRadar([group(kits, 0)], { ...ln, riders });
+      expect(overlaps(l, ln)).toEqual([]);
+    }
+  });
+
+  it('keeps a stretched own group from pushing the groups behind it off the lane', () => {
+    const kits = [0, 1, 2, 3];
+    const riders = [at(0, 0, 0), at(1, -1, -20), at(2, -2, -40), at(3, -3, -60)].concat([
+      at(4, -4.1, -82),
+      at(5, -4.2, -84),
+    ]);
+    const l = layoutRadar([group(kits, 0), group([4, 5], -4.1)], { ...LAND, riders });
+    const last = Math.max(...l.dots.map((d) => d.y + d.k * LAND.pitch));
+    expect(last).toBeLessThanOrEqual(100 - LAND.pitch / 2 + 1e-9);
+  });
+
+  it('pushes the next group out past a stretched own group, never into it', () => {
+    const riders = [at(0, 0, 0), at(1, -0.9, -18), at(2, -2.2, -44)];
+    const l = layoutRadar([group([0, 1], 0), group([2], -2.2)], { ...DESK, riders });
+    expect(yOf(l, 2, DESK.pitch) - yOf(l, 1, DESK.pitch)).toBeGreaterThanOrEqual(
+      CLEAR * DESK.pitch - 1e-9,
+    );
+  });
+});
 
 describe('layoutRadar: nudging apart only when clusters would collide', () => {
   it('keeps two groups 0.3 s apart as two clusters with 1.5 pitches between them', () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadSliceTrack } from '../track';
 import { GAME } from './config';
 import { createRace } from './race';
-import { chaseBoost, raceSituation, roadAhead } from './situation';
+import { chaseBoost, playerGaps, raceSituation, roadAhead } from './situation';
 import type { Race, Rider } from './types';
 
 const track = loadSliceTrack();
@@ -194,5 +194,37 @@ describe('roadAhead: the next stretch, coloured by how steep it is', () => {
   it('stops at the end of the course', () => {
     const road = roadAhead(track, 1900, 400, 40);
     expect(road.points.at(-1)!.ahead).toBeLessThanOrEqual(track.length - 1900 + 1e-9);
+  });
+});
+
+describe('playerGaps: the chips, measured from the player', () => {
+  // Player 1000, a lone chaser 0.9 s back (18 m at 20 m/s), then a bunch of four 1.3 s behind him.
+  const race = at([1000, 982, 956, 955, 954, 953]);
+
+  it('measures the behind chip from the player to the front of the group behind', () => {
+    const { behind, ahead } = playerGaps(race);
+    expect(ahead).toBeNull();
+    expect(behind?.seconds).toBeCloseTo(2.2, 6);
+    expect(behind?.size).toBe(4);
+  });
+
+  it('leaves the group-edge situation untouched, for banners and barks', () => {
+    const s = raceSituation(race, track);
+    expect(s.behind?.seconds).toBeCloseTo(1.3, 6);
+    expect(s.groups.map((g) => g.size)).toEqual([2, 4]);
+  });
+
+  it('measures the ahead chip from the player to the back of the group ahead', () => {
+    const { ahead, behind } = playerGaps(at([1000, 1030, 1032, 1034, 1036, 1038]));
+    expect(behind).toBeNull();
+    expect(ahead?.seconds).toBeCloseTo(1.5, 6);
+    expect(ahead?.size).toBe(5);
+  });
+
+  it('has nothing when the player is alone in the race', () => {
+    const solo = at([1000, 2000, 2001, 2002, 2003, 2004]);
+    const g = playerGaps(solo);
+    expect(g.behind).toBeNull();
+    expect(g.ahead?.size).toBe(5);
   });
 });
