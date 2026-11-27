@@ -60,9 +60,10 @@ export function watchBanners() {
           };
           window.__banners.push(entry);
           live.set(e, entry);
-          // The CSS animation's own length, not a wall-clock window that a slow frame could stretch.
-          e.addEventListener('animationend', (ev) => {
-            entry.animMs = ev.elapsedTime * 1000;
+          // The CSS animation's own length, read when the banner goes up: not a wall-clock
+          // window that a slow frame could stretch. `endedAt` is when it finished playing.
+          entry.animMs = Number(e.getAnimations()[0]?.effect?.getComputedTiming().duration ?? NaN);
+          e.addEventListener('animationend', () => {
             entry.endedAt = performance.now();
           });
           // Once it has popped in: where it sits, and the colour it wears.
@@ -99,10 +100,10 @@ export function mostBigsAtOnce(log) {
 }
 
 /**
- * How long a finished BIG was up, ms: its animation's own length (animationend). A BIG taken
- * down before its animation ended was up for less than that, so the wall time is its bound.
+ * How long a finished BIG was up, ms: its animation's own length, and so how long it can be
+ * seen. If the page gave no animation (reduced motion), the wall time between up and down.
  */
-const timeUp = (b) => b.animMs ?? b.removeAt - b.addAt;
+const timeUp = (b) => (Number.isFinite(b.animMs) ? b.animMs : b.removeAt - b.addAt);
 export const longestBig = (log) =>
   Math.max(0, ...log.filter((b) => b.size === 'big' && b.removeAt !== null).map(timeUp));
 
