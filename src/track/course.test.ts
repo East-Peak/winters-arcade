@@ -111,6 +111,27 @@ describe('validateCourse', () => {
   });
 });
 
+describe('a course owns its start and its free lesson', () => {
+  const slice = courseDefinition('slice');
+  it('holds the slice start values and lesson windows', () => {
+    expect(slice.start).toEqual({ speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 });
+    // The feed zone's end, and the end of its first announcement window (hand-up plus half length).
+    expect(slice.lesson).toEqual({ freeUntil: 300, quietUntil: 175 });
+  });
+  it('refuses a start with no legs, or a lesson that runs off the lap', () => {
+    expect(() => validateCourse({ ...slice, start: { ...slice.start, legs: 0 } })).toThrow(/legs/);
+    expect(() => validateCourse({ ...slice, start: { ...slice.start, legs: 1.2 } })).toThrow(
+      /legs/,
+    );
+    expect(() => validateCourse({ ...slice, lesson: { freeUntil: 2500, quietUntil: 0 } })).toThrow(
+      /lesson/,
+    );
+    expect(() => validateCourse({ ...slice, lesson: { freeUntil: 100, quietUntil: -1 } })).toThrow(
+      /lesson/,
+    );
+  });
+});
+
 describe('validateCourse: the kite and the laps', () => {
   const base = loopCourse(1);
   it('wants the kite before the finish', () => {

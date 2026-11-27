@@ -52,8 +52,33 @@ export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K 
 /** The courses the game ships. Add one here, and in `courses/index.ts`. */
 export type CourseId = 'slice';
 
+/** How a race on the course begins: a rolling start, the riders already moving. */
+export interface StartConfig {
+  /** Speed everyone starts at, m/s. */
+  readonly speed: number;
+  /** Where the front rider starts, metres from the line. */
+  readonly leaderS: number;
+  /** The gap between start rows, metres. */
+  readonly rowGap: number;
+  /** Legs at the start, 0 to 1: a course that starts ten miles in starts tired. */
+  readonly legs: number;
+}
+
+/**
+ * The free lesson: the first stretch of a race where the rules teach before they punish.
+ * Both are race distances on the first lap.
+ */
+export interface LessonConfig {
+  /** Before this the ref is out of range: the line earns a glare, never a bust. */
+  readonly freeUntil: number;
+  /** Before this the "sitting in" message is held back (a feed zone's messages own the road). */
+  readonly quietUntil: number;
+}
+
 export interface CourseDefinition {
   readonly id: CourseId;
+  readonly start: StartConfig;
+  readonly lesson: LessonConfig;
   readonly laps: number;
   /** Contiguous from 0; the last one ends where a lap ends. */
   readonly sectors: readonly SectorConfig[];
@@ -76,6 +101,8 @@ const FINAL_LAP_ONLY: ReadonlySet<PieceKind> = new Set(['kite', 'finish']);
 export function freezeCourse(course: CourseDefinition): CourseDefinition {
   return Object.freeze({
     ...course,
+    start: Object.freeze({ ...course.start }),
+    lesson: Object.freeze({ ...course.lesson }),
     sectors: Object.freeze(course.sectors.map((s) => Object.freeze({ ...s }))),
     pieces: Object.freeze(course.pieces.map((p) => Object.freeze({ ...p }))),
   });
@@ -222,6 +249,20 @@ export function validateCourse(course: CourseDefinition): void {
   }
   if (course.sectors.length === 0) throw new RangeError('course: at least one sector is required');
   const length = lapLength(course);
+  const { start, lesson } = course;
+  if (!(start.legs > 0 && start.legs <= 1)) {
+    throw new RangeError('course: start legs must be above 0 and at most 1');
+  }
+  if (![start.speed, start.leaderS, start.rowGap].every((v) => Number.isFinite(v) && v >= 0)) {
+    throw new RangeError(
+      'course: the start speed, leader place and row gap must be numbers, not below 0',
+    );
+  }
+  for (const mark of [lesson.freeUntil, lesson.quietUntil]) {
+    if (!Number.isFinite(mark) || mark < 0 || mark > length) {
+      throw new RangeError(`course: the lesson must lie within one lap (0 to ${length})`);
+    }
+  }
   const ids = new Set<string>();
   for (const piece of course.pieces) {
     if (ids.has(piece.id)) throw new RangeError(`course: piece id "${piece.id}" is used twice`);

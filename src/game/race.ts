@@ -27,6 +27,7 @@ import {
   pieces,
   raceDistance,
   type CourseDefinition,
+  type StartConfig,
   type Occurrence,
   type OccurrenceIndex,
 } from '../track/course';
@@ -57,8 +58,7 @@ export function settleSeconds(course: CourseDefinition): number {
   return (SETTLE.seconds * raceDistance(course)) / SETTLE.perMetres;
 }
 
-function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
-  const { start } = GAME;
+function startRider(profile: RiderProfile, isPlayer: boolean, start: StartConfig): Rider {
   return {
     profile,
     isPlayer,
@@ -91,7 +91,7 @@ export function createRace(
   track: Track,
   roster: readonly RiderProfile[] = rosterFor(track.course),
 ): Race {
-  const riders = roster.map((profile, i) => startRider(profile, i === 0));
+  const riders = roster.map((profile, i) => startRider(profile, i === 0, track.course.start));
   const player = riders[0];
   return {
     time: 0,
@@ -126,14 +126,13 @@ function clearOfFeed(f: Occurrence<'feed'>): number {
 }
 
 /**
- * Are the feed messages still going at `at`? From the start of the race through the first zone's
- * window, and from each later zone's announcement through its window.
+ * Are the feed messages (or the course's opening quiet) still going at `at`? From the start of the
+ * race to `quietUntil`, and from each zone's announcement through its window.
  */
-function inFeedSpan(feeds: readonly Occurrence<'feed'>[], at: number): boolean {
-  for (let i = 0; i < feeds.length; i++) {
-    const f = feeds[i] as Occurrence<'feed'>;
-    if (at <= clearOfFeed(f) && (i === 0 || at > f.handUp - GAME.feedAheadDistance)) return true;
-  }
+function inFeedSpan(feeds: readonly Occurrence<'feed'>[], quietUntil: number, at: number): boolean {
+  if (at <= quietUntil) return true;
+  for (const f of feeds)
+    if (at <= clearOfFeed(f) && at > f.handUp - GAME.feedAheadDistance) return true;
   return false;
 }
 
@@ -487,11 +486,11 @@ function advance(
 
   if (judged) {
     // The yellow line. Only the player ever tests the ref.
-    // The first feed zone is a free lesson: before its end the ref is out of range for the rules
-    // (the line earns the glare, never a bust), and the clock restarts as the zone ends so
-    // a rider already over the line is not busted the instant they leave it. A course with a
-    // later feed zone does not repeat the lesson: it is for the race's first minutes.
-    const lessonEnd = feeds[0]?.end ?? -Infinity;
+    // The course's opening is a free lesson: before `lesson.freeUntil` the ref is out of range for
+    // the rules (the line earns the glare, never a bust), and the clock restarts as it ends so
+    // a rider already over the line is not busted the instant they leave it. A later feed zone
+    // does not repeat the lesson: it is for the race's first minutes.
+    const { freeUntil: lessonEnd, quietUntil } = course.lesson;
     const lesson = player.s < lessonEnd;
     const leftLesson = (before[0] as Rider).s < lessonEnd && !lesson;
     const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
@@ -540,7 +539,11 @@ function advance(
     // its window. A draft that held through says so the moment it is over.
     const drafted = player.draftTime >= GAME.draftPopupAfter;
     const justDrafted = player.draftTime - dt < GAME.draftPopupAfter;
-    if (!inFeedSpan(feeds, player.s) && drafted && (justDrafted || inFeedSpan(feeds, was))) {
+    if (
+      !inFeedSpan(feeds, quietUntil, player.s) &&
+      drafted &&
+      (justDrafted || inFeedSpan(feeds, quietUntil, was))
+    ) {
       events.push({ type: 'sittingIn' });
     }
     riders[0] = player;

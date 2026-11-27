@@ -193,8 +193,8 @@ describe('announcing the feed zone', () => {
     expect(count(missed.events, 'missedBottle')).toBe(1);
   });
 
-  it('GAME start leaves room for the approach message', () => {
-    expect(GAME.start.leaderS).toBeLessThan(HAND_UP - 100);
+  it('the course start leaves room for the approach message', () => {
+    expect(track.course.start.leaderS).toBeLessThan(HAND_UP - 100);
   });
 });
 

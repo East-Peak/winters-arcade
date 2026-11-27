@@ -60,11 +60,6 @@ export const GAME = {
      */
     maxLoss: 19,
   },
-  /**
-   * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
-   * That is what makes the bottle worth steering for.
-   */
-  start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
   /** Pushing on: this much extra power while held, for as long as the Legs last. */
   push: { bonus: 0.35 },
   /**

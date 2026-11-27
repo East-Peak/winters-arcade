@@ -6,6 +6,12 @@ import { freezeCourse, type CourseDefinition } from '../course';
  */
 const slice: CourseDefinition = {
   id: 'slice',
+  // The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
+  // That is what makes the bottle worth steering for.
+  start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
+  // The feed zone is a free lesson: no bust before its end (300); "sitting in" waits for the
+  // hand-up window to pass (hand-up 150 plus the window's half length, 25).
+  lesson: { freeUntil: 300, quietUntil: 175 },
   laps: 1,
   sectors: [
     {

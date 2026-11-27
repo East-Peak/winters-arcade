@@ -36,6 +36,8 @@ export function loopCourse(laps: number): CourseDefinition {
   ];
   return freezeCourse({
     id: 'slice',
+    start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
+    lesson: { freeUntil: 70, quietUntil: 65 },
     laps,
     sectors: [sector('flat', 0, 200, 0), sector('rolling', 200, LAP, 2)],
     pieces,

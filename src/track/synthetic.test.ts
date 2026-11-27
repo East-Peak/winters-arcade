@@ -130,7 +130,7 @@ describe('start heading', () => {
       const cfg: TrackConfig = {
         ...DEFAULT_TRACK_CONFIG,
         course: {
-          id: 'slice',
+          ...DEFAULT_TRACK_CONFIG.course,
           laps: 1,
           pieces: [{ kind: 'finish', id: 'finish', at: 390 }],
           sectors: [
@@ -170,7 +170,7 @@ describe('scales and caps', () => {
     step: 5,
     roadWidth: 7,
     course: {
-      id: 'slice',
+      ...DEFAULT_TRACK_CONFIG.course,
       laps: 1,
       pieces: [{ kind: 'finish', id: 'finish', at: 390 }],
       sectors: [
