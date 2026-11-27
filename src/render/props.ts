@@ -12,6 +12,7 @@ import {
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
+import { addBrokenBike } from './brokenBike';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { hash2, valueNoise } from './noise';
 import { PALETTE } from './palette';
@@ -352,6 +353,9 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.
   hayBales(b, track, options.bales);
+
+  // And, behind the bales on the outside of the descent's hardest left bend, a rider with a broken bike.
+  addBrokenBike(b, track, field);
 
   tractor(b, track, field, firstFeedEnd + 130, -26);
 
