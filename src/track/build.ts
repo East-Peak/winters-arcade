@@ -128,12 +128,14 @@ export function buildTrack(
   const sectorOf: SectorConfig[] = [];
   let kappa: number[] = [];
   let grade: number[] = [];
+  const realHeadings: number[] = [];
   for (let i = 0; i < count; i++) {
     const s = i * step;
     const sec = findSector(sectors, s);
     const c = (sec.realEndM - sec.realStartM) / (sec.gameEnd - sec.gameStart);
     const realM = sec.realStartM + (s - sec.gameStart) * c;
     sectorOf.push(sec);
+    realHeadings.push(interpAtReal(real.segM, real.heading, realM, true));
     kappa.push(
       clamp(interpAtReal(real.vertexM, real.turnRate, realM) * c * sec.turnScale, sec.maxCurvature),
     );
@@ -168,6 +170,7 @@ export function buildTrack(
     step,
     roadWidth: config.roadWidth,
     samples,
+    realHeadings,
     course: config.course,
   };
   assertClosedLoop(track);

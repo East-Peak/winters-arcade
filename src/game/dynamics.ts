@@ -7,6 +7,9 @@ type Steering = { readonly [K in keyof typeof GAME.steering]: number };
  * Longitudinal acceleration of a rider, m/s². Power pushes, drag (cut by the draft),
  * gravity along the slope and rolling resistance pull. One equation gives the whole
  * speed profile: slow on the climb, quick on the flat, flying on the descent.
+ *
+ * Drag is on the speed through the air: road speed plus `headwind` (negative: a tailwind), never
+ * below nothing. With no headwind the numbers are exactly what they always were.
  */
 export function acceleration(
   v: number,
@@ -14,9 +17,11 @@ export function acceleration(
   powerScale: number,
   draft: number,
   t: Dynamics = GAME.dynamics,
+  headwind = 0,
 ): number {
+  const air = Math.max(v + headwind, 0);
   const drive = (t.power * powerScale) / Math.max(v, t.powerFloorSpeed);
-  const aero = t.drag * (1 - draft) * v * v;
+  const aero = t.drag * (1 - draft) * air * air;
   const slope = (t.gravity * grade) / Math.hypot(1, grade);
   return drive - aero - slope - t.rolling;
 }

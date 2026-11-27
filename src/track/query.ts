@@ -54,6 +54,17 @@ export function sampleAt(track: Track, s: number): TrackSample {
   };
 }
 
+/**
+ * The compass bearing (radians) of the real road at race distance `s`: the nearest sample's, which
+ * is within half a step (2.5 m) of the truth, and constant within it. Weather reads this, not
+ * the game road's heading, because the game flattens corners and the real course does not.
+ */
+export function realHeadingAt(track: Track, s: number): number {
+  const i = Math.round(lapPosition(track, s) / track.step);
+  const last = track.realHeadings.length - 1;
+  return track.realHeadings[i < 0 ? 0 : i > last ? last : i] as number;
+}
+
 /** World position `lateral` metres right of the centerline at `s` (negative = left). */
 export function toWorld(
   track: Track,

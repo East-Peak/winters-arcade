@@ -1,6 +1,6 @@
 export { buildTrack } from './build';
 export { assertClosedLoop, SEAM_TOLERANCE } from './loop';
-export { lapPosition, sampleAt, sectorAt, toWorld } from './query';
+export { lapPosition, realHeadingAt, sampleAt, sectorAt, toWorld } from './query';
 export {
   anchor,
   finishLine,

@@ -17,6 +17,7 @@ import {
   stepProgress,
   strongestDraft,
   CALM,
+  onRoad,
   type Wind,
   tickEffort,
   tickPenalty,
@@ -33,7 +34,7 @@ import {
   type Occurrence,
   type OccurrenceIndex,
 } from '../track/course';
-import { sampleAt } from '../track/query';
+import { realHeadingAt, sampleAt } from '../track/query';
 import type { Track } from '../track/types';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
@@ -181,6 +182,7 @@ function moveRider(
   const r = race.riders[index] as Rider;
   const dt = GAME.dt;
   const { curvature, grade } = sampleAt(track, r.s);
+  const { head: headwind } = onRoad(race.wind, realHeadingAt(track, r.s));
   // No shelter on the dirt: the draft is a thing of the road.
   const wake = strongestDraft(r, race.riders);
   const onDirt = Math.abs(r.d) > GAME.steering.roadEdge;
@@ -257,7 +259,14 @@ function moveRider(
     if (other.s > r.s) wheelAhead = Math.min(wheelAhead, other.s - r.s);
   }
   power *= chaseBoost(Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null);
-  const push = acceleration(r.v, grade, easing ? 0 : r.profile.strength * power, reduction);
+  const push = acceleration(
+    r.v,
+    grade,
+    easing ? 0 : r.profile.strength * power,
+    reduction,
+    GAME.dynamics,
+    headwind,
+  );
   let v = clamp(r.v + push * dt, 0, GAME.dynamics.maxSpeed);
   // Coasting plus a touch of brake, down to a rolling floor: easing never parks you.
   if (easing) v = Math.max(GAME.ease.minSpeed, v - GAME.ease.brake * dt);

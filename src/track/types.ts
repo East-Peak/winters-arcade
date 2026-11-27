@@ -55,5 +55,10 @@ export interface Track {
   readonly step: number;
   readonly roadWidth: number;
   readonly samples: readonly TrackSample[];
+  /**
+   * The compass bearing (radians, 0 to 2 pi) of the REAL road at each sample, in sample order.
+   * The game road flattens corners; the real one does not, and the wind reads this one.
+   */
+  readonly realHeadings: readonly number[];
   readonly course: CourseDefinition;
 }

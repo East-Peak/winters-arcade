@@ -76,6 +76,7 @@ export function loopTrack(laps: number): Track {
     step: STEP,
     roadWidth: 7,
     samples,
+    realHeadings: samples.map((sample) => sample.heading % (2 * Math.PI)),
     course,
   };
 }
