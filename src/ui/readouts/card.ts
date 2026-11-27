@@ -17,7 +17,7 @@ export interface ClimbCard {
 export function createCard(): ClimbCard {
   const root = el(
     'div',
-    'wr-card',
+    'plate wr-card',
     el('div', 'wr-card-big', 'CANTELOW'),
     el('div', 'wr-card-sub', '5 MI · KOM'),
   );

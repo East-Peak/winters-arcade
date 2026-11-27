@@ -8,7 +8,7 @@ export interface PauseButton {
 
 /** The touch screen's way to pause: two bars in a corner, named for screen readers only. */
 export function createPauseButton(onPress: () => void): PauseButton {
-  const root = el('button', 'pause-btn', el('i'), el('i'));
+  const root = el('button', 'plate pause-btn', el('i'), el('i'));
   root.type = 'button';
   root.setAttribute('aria-label', COPY.pause);
   root.hidden = true;

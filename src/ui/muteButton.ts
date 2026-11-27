@@ -12,7 +12,7 @@ export interface MuteButton {
 
 /** The sound toggle in the corner of the stage (the M key clicks it). */
 export function createMuteButton(audio: Pick<AudioPort, 'muted' | 'setMuted'>): MuteButton {
-  const root = el('button', 'mute');
+  const root = el('button', 'plate mute');
   root.type = 'button';
   const paint = (): void => {
     root.textContent = audio.muted ? COPY.soundOff : COPY.soundOn;

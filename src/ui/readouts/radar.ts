@@ -169,7 +169,7 @@ export function createRadar(kits: readonly string[]): Radar {
 
   const lane = el(
     'div',
-    'wr-rlane',
+    'plate wr-rlane',
     ...ticks.map((t) => t.root),
     youLabel,
     ...counts.map((c) => c.root),

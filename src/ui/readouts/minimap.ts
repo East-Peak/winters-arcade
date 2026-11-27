@@ -43,7 +43,7 @@ export function createMinimap(
   const you = svg('circle', { class: 'wr-map-you', r: 5, cx: 0, cy: 0 });
   const root = el(
     'div',
-    'wr-map',
+    'plate wr-map',
     svg(
       'svg',
       { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'wr-map-svg' },

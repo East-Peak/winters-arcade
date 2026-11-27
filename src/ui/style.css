@@ -7,6 +7,10 @@
   --sky: #2f6fb5;
   --leaf: #2f7d3a;
   --shade: rgba(29, 27, 34, 0.72);
+  /* The plate: every HUD piece sits on this one box (see .plate below). */
+  --plate-bg: rgba(29, 27, 34, 0.86);
+  --plate-border: 3px solid var(--ink);
+  --plate-shadow: 0 4px 0 var(--ink);
   --display: 'Bungee', 'Impact', 'Arial Black', sans-serif;
   --text: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
   --wa-ink: #fff6dd;
@@ -59,6 +63,19 @@ body {
   inset: 0;
   pointer-events: none;
   z-index: 2;
+}
+
+/*
+ * The plate. Dark ink at ~86%, a 3px ink border, a 4px drop shadow, square corners. Nobody
+ * styles their own box: a panel takes the class and leaves background, border and shadow
+ * alone (src/ui/plate.test.ts compares each panel's computed look with a bare plate).
+ */
+.plate {
+  box-sizing: border-box;
+  background: var(--plate-bg);
+  border: var(--plate-border);
+  box-shadow: var(--plate-shadow);
+  border-radius: 0;
 }
 
 /* ---------- HUD ---------- */
@@ -171,9 +188,6 @@ body {
   padding: 6px 8px 8px;
   display: grid;
   gap: 5px;
-  background: var(--shade);
-  border: 3px solid var(--ink);
-  box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
   font-family: var(--text);
   font-weight: 700;
 }
@@ -756,8 +770,6 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--paper);
-  background: var(--shade);
-  border: 2px solid var(--paper);
   padding: 6px 10px;
   min-height: 32px;
   cursor: pointer;
@@ -802,8 +814,6 @@ body {
   grid-auto-flow: column;
   gap: 7px;
   place-content: center;
-  background: var(--shade);
-  border: 3px solid var(--paper);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;

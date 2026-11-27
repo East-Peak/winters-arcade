@@ -99,7 +99,7 @@ export function createRoad(track: Track): Road {
 
   const root = el(
     'div',
-    'wr-road',
+    'plate wr-road',
     el('div', 'wr-cell wr-cell-l', grade),
     chart,
     el('div', 'wr-cell wr-cell-r', dist),

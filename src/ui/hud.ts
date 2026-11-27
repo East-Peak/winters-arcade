@@ -77,7 +77,7 @@ export function createHud(): Hud {
   const hint = el('div', 'hud-hint', hintKey, hintLabel);
   const boosts = el(
     'div',
-    'hud-boosts',
+    'plate hud-boosts',
     el('div', 'hud-boosts-title', el('span', '', 'BOOSTS'), stack),
     pips,
     hint,
