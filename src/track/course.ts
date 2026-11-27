@@ -1,3 +1,4 @@
+import type { WindOption } from '../sim/wind';
 import type { SectorConfig } from './types';
 
 /**
@@ -95,6 +96,8 @@ export interface CourseDefinition {
   readonly start: StartConfig;
   readonly lesson: LessonConfig;
   readonly laps: number;
+  /** The winds a race on this course can have; the race seed picks one. Calm only: no wind. */
+  readonly winds: readonly WindOption[];
   /** Contiguous from 0; the last one ends where a lap ends. */
   readonly sectors: readonly SectorConfig[];
   readonly pieces: readonly SetPiece[];
@@ -123,6 +126,9 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
     }),
     start: Object.freeze({ ...course.start }),
     lesson: Object.freeze({ ...course.lesson }),
+    winds: Object.freeze(
+      course.winds.map((o) => Object.freeze({ ...o, wind: Object.freeze({ ...o.wind }) })),
+    ),
     sectors: Object.freeze(course.sectors.map((s) => Object.freeze({ ...s }))),
     pieces: Object.freeze(course.pieces.map((p) => Object.freeze({ ...p }))),
   });
@@ -282,6 +288,12 @@ export function validateCourse(course: CourseDefinition): void {
     if (!Number.isFinite(mark) || mark < 0 || mark > length) {
       throw new RangeError(`course: the lesson must lie within one lap (0 to ${length})`);
     }
+  }
+  if (
+    course.winds.length === 0 ||
+    course.winds.some((o) => !(o.weight > 0) || !(o.wind.speed >= 0))
+  ) {
+    throw new RangeError('course: list at least one wind, each with a weight above 0 and a speed');
   }
   const ids = new Set<string>();
   for (const piece of course.pieces) {

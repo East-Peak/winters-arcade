@@ -1,4 +1,5 @@
 import { freezeCourse, type CourseDefinition } from '../course';
+import type { WindOption } from '../../sim/wind';
 import type { SectorConfig } from '../types';
 
 /**
@@ -25,6 +26,18 @@ const flat = (over: Partial<SectorConfig> & Pick<SectorConfig, 'name'>): SectorC
   ...over,
 });
 
+/**
+ * The winds a race on the full lap can have (compass degrees it blows from, metres per second).
+ * The prevailing summer wind is the southwesterly; the strong one is the same wind on a bad day;
+ * the northerly is the other common Central Valley wind. To be confirmed with a local: this table
+ * is the one place to change it.
+ */
+const WINTERS_WINDS: readonly WindOption[] = [
+  { wind: { from: 225, speed: 4 }, weight: 6 },
+  { wind: { from: 225, speed: 7 }, weight: 2 },
+  { wind: { from: 0, speed: 4 }, weight: 2 },
+];
+
 const winters: CourseDefinition = {
   id: 'winters',
   labels: {
@@ -40,6 +53,7 @@ const winters: CourseDefinition = {
   // down the road (two thirds of the way round) and does not hold the lesson open.
   lesson: { freeUntil: 300, quietUntil: 300 },
   laps: 1,
+  winds: WINTERS_WINDS,
   sectors: [
     // Winters Rd south: the long flat, parallel to the interstate.
     flat({

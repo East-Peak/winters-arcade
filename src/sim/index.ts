@@ -6,3 +6,4 @@ export * from './penalty';
 export * from './placing';
 export * from './progress';
 export * from './tuning';
+export * from './wind';

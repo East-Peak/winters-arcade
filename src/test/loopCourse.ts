@@ -1,3 +1,4 @@
+import { CALM } from '../sim/wind';
 import { freezeCourse, type CourseDefinition, type SetPiece } from '../track/course';
 import type { SectorConfig, Track, TrackSample } from '../track/types';
 
@@ -45,6 +46,7 @@ export function loopCourse(laps: number): CourseDefinition {
     start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
     lesson: { freeUntil: 70, quietUntil: 65 },
     laps,
+    winds: [{ wind: CALM, weight: 1 }],
     sectors: [sector('flat', 0, 200, 0), sector('rolling', 200, LAP, 2)],
     pieces,
   });

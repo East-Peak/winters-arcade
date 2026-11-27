@@ -1,3 +1,4 @@
+import { CALM } from '../../sim/wind';
 import { freezeCourse, type CourseDefinition } from '../course';
 
 /**
@@ -19,6 +20,8 @@ const slice: CourseDefinition = {
   // hand-up window to pass (hand-up 150 plus the window's half length, 25).
   lesson: { freeUntil: 300, quietUntil: 175 },
   laps: 1,
+  // No wind on the slice: its races must never change.
+  winds: [{ wind: CALM, weight: 1 }],
   sectors: [
     {
       name: 'feed',

@@ -1,4 +1,4 @@
-import type { CenterlineState, CutState, Effort, Penalty } from '../sim';
+import type { CenterlineState, CutState, Effort, Penalty, Wind } from '../sim';
 import type { RiderProfile } from './roster';
 
 /** What an intent remembers from one step to the next: plain numbers, kept in the race. */
@@ -119,6 +119,8 @@ export interface Pickup {
 export type ContextAction = 'attack' | 'none';
 
 export interface Race {
+  /** The wind this race is ridden in: one wind for the whole race. */
+  readonly wind: Wind;
   readonly time: number;
   readonly riders: readonly Rider[];
   readonly moto: Moto;

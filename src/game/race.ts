@@ -16,6 +16,8 @@ import {
   stepCenterline,
   stepProgress,
   strongestDraft,
+  CALM,
+  type Wind,
   tickEffort,
   tickPenalty,
   TUNING,
@@ -98,10 +100,12 @@ function startRider(profile: RiderProfile, isPlayer: boolean, start: StartConfig
 export function createRace(
   track: Track,
   roster: readonly RiderProfile[] = rosterFor(track.course),
+  wind: Wind = CALM,
 ): Race {
   const riders = roster.map((profile, i) => startRider(profile, i === 0, track.course.start));
   const player = riders[0];
   return {
+    wind,
     time: 0,
     riders,
     moto: newMoto(player ? player.s : 0),
@@ -632,7 +636,17 @@ function advance(
     effort: player.effort,
     held: isHeld(player.penalty),
   });
-  return { time: race.time + dt, riders, moto, phase, action, komsTaken, pickups, events };
+  return {
+    wind: race.wind,
+    time: race.time + dt,
+    riders,
+    moto,
+    phase,
+    action,
+    komsTaken,
+    pickups,
+    events,
+  };
 }
 
 /** Advances the race by one fixed step (`GAME.dt`). Pure: same race + control → same result. */
