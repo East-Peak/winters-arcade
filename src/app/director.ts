@@ -109,7 +109,12 @@ export function advance(state: DirectorState, now: number, toastsBesideBig = tru
       continue;
     }
     if (w.size === 'big' && !toastsBesideBig) {
-      for (const toast of shown.filter((s) => s.size === 'toast')) hide.push(toast.id);
+      // A toast put up earlier in this same step was never on the view: it is dropped, not hidden.
+      for (const toast of shown.filter((s) => s.size === 'toast')) {
+        const at = show.findIndex((s) => s.id === toast.id);
+        if (at >= 0) show.splice(at, 1);
+        else hide.push(toast.id);
+      }
       shown = shown.filter((s) => s.size !== 'toast');
     }
     const up: Shown = { id: next++, popup: w.popup, size: w.size, until: now + BANNER_MS };
