@@ -12,7 +12,7 @@ import { COPY } from '../ui/copy';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { applyReaction, type EffectPorts } from './applyReaction';
 import type { Presenter } from './presenter';
-import type { RaceReactions } from './raceEffects';
+import type { RaceReactions, Reaction } from './raceEffects';
 import { isLegal, nextScreen, type ScreenEvent, type ScreenState } from './screenFlow';
 
 /** The results appear this long after the line (or the third whistle). */
@@ -229,8 +229,15 @@ export function createGame(deps: GameDeps): Game {
           ease: control.ease === true,
           push: control.push === true,
         });
-        for (const event of race.events) applyReaction(reactions.react(event, race), effects);
-        applyReaction(reactions.coach(race), effects);
+        // A disqualification takes every banner down, and holds for the rest of the step: what
+        // follows it still sounds and counts, but puts nothing up on the DQ screen.
+        let disqualified = false;
+        const react = (reaction: Reaction): void => {
+          applyReaction(disqualified ? { ...reaction, popups: [] } : reaction, effects);
+          disqualified ||= reaction.effects.some((e) => e.kind === 'clearPopups');
+        };
+        for (const event of race.events) react(reactions.react(event, race));
+        react(reactions.coach(race));
         if (race.phase !== 'racing') endRace();
       } else if (screen === 'title') {
         race = deps.advance(race, deps.autopilot(race));

@@ -553,4 +553,24 @@ describe('how the controller drives the effects and the words', () => {
     r.game.step(steady);
     expect(r.log).toContain('cancel:dq');
   });
+
+  it('after a disqualification nothing more is presented that step, though its effects still happen', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start();
+    r.script({
+      events: [
+        { type: 'bust', busts: 3 },
+        { type: 'disqualified' },
+        { type: 'lastKilometre', occurrence: 'x' },
+      ],
+      phase: 'disqualified',
+    });
+    r.clear();
+    r.game.step(steady);
+    const log = r.log.filter((l) => l.startsWith('popup:') || l.startsWith('cancel:'));
+    const dq = log.indexOf('cancel:dq');
+    expect(dq).toBeGreaterThanOrEqual(0);
+    expect(log.slice(dq + 1)).toEqual([]);
+  });
 });
