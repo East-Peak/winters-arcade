@@ -381,4 +381,21 @@ describe('an AI riderâ€™s own ceiling is limited by AI.brakeDecel, not the roadâ
     expect(loss).toBeGreaterThan(AI.brakeDecel * STEP - 0.05);
     expect(loss).toBeLessThan(AI.brakeDecel * STEP + 0.03);
   });
+
+  // Not a promise of the spec ("no instant 20 m/s loss") but what the sim does today, pinned so a
+  // change to it is seen. On the shipped course, bales (rows from 1220 m, right side, wall at
+  // 4.2 m) stop a rider at once to GAME.bales.speed: that stop is the lead rider's own, and was
+  // there before braking. The follower is held a bump length behind where the lead is left, and
+  // its speed is the ground that leaves it: 35 m/s becomes about 13 m/s in one step.
+  it('known limit: behind a rider who stops dead on the bales, the follower is left at the speed its position allows', () => {
+    const start = scene([
+      { s: 1220, d: 3.9, v: 35 },
+      { s: 1222.4, d: 4.3, v: 35 },
+    ]);
+    const next = stepRace(start, still, slice);
+    const [follower, lead] = next.riders as [Rider, Rider];
+    expect(lead.v).toBe(GAME.bales.speed);
+    expect(follower.v).toBeCloseTo(13.02, 2);
+    expect(35 - follower.v).toBeGreaterThan(20);
+  });
 });
