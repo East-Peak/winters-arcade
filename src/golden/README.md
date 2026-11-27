@@ -90,13 +90,13 @@ The numbers are in the `AI` object, so the lab can vary them (`--set AI.brakeDec
    stopped dead, so for those steps its speed is more than the ground it covered. Otherwise, on a
    straight road, displacement equals speed times dt after resolution (tests hold it to 2 mm).
 
-**Known limit.** Contact does not bound how much speed one step can take from a rider. When the
-wheel ahead stops dead (the hay bales set a rider's speed to `GAME.bales.speed` at once, as they did
-before braking), the follower is held a bump length behind where that rider is left and takes the
-speed that position allows: on the slice course, a follower at 35 m/s at s=1220 behind a rider at
-s=1222.4 that hits the bales goes to about 13 m/s in one step. That is more than the 20 m/s the
-refactor spec says an emergency should never cost; it is pinned in `src/game/braking.test.ts` and
-awaits a ruling, not a fix.
+**The bound on one step.** Contact never takes more than `GAME.bump.maxLoss` (19 m/s) from a rider
+in one step, measured from the speed it began the step with. It only bites behind a wheel that stops
+dead: the hay bales set a rider's speed to `GAME.bales.speed` at once (as they did before braking),
+and a follower on that wheel is held a bump length behind it while its speed comes down over the next
+step or two (35 m/s to 16, then to the wheel's pace). No golden race reaches the bound. The bale stop
+itself is not contact and is not bounded: a rider who hits the bales still loses whatever it was
+carrying above `GAME.bales.speed`.
 
 **Order of resolution.** Along the road: front to back by where riders ended the step, level riders in
 roster order; each rider is held against every rider ahead of it as _that_ rider was left, so a

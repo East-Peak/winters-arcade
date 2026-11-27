@@ -387,15 +387,22 @@ describe('an AI riderâ€™s own ceiling is limited by AI.brakeDecel, not the roadâ
   // 4.2 m) stop a rider at once to GAME.bales.speed: that stop is the lead rider's own, and was
   // there before braking. The follower is held a bump length behind where the lead is left, and
   // its speed is the ground that leaves it: 35 m/s becomes about 13 m/s in one step.
-  it('known limit: behind a rider who stops dead on the bales, the follower is left at the speed its position allows', () => {
+  it('contact never takes 20 m/s in one step: behind a rider who stops dead on the bales, the loss is spread over two', () => {
     const start = scene([
       { s: 1220, d: 3.9, v: 35 },
       { s: 1222.4, d: 4.3, v: 35 },
     ]);
-    const next = stepRace(start, still, slice);
-    const [follower, lead] = next.riders as [Rider, Rider];
+    const one = stepRace(start, still, slice);
+    const [follower, lead] = one.riders as [Rider, Rider];
     expect(lead.v).toBe(GAME.bales.speed);
-    expect(follower.v).toBeCloseTo(13.02, 2);
-    expect(35 - follower.v).toBeGreaterThan(20);
+    expect(35 - follower.v).toBeLessThan(20);
+    expect(follower.v).toBeCloseTo(35 - GAME.bump.maxLoss, 6);
+    // Still not through the wheel, and not pushed back.
+    expect(follower.s).toBeLessThanOrEqual(lead.s - GAME.bump.length + 1e-9);
+    expect(follower.s).toBeGreaterThanOrEqual(1220);
+    const two = stepRace(one, still, slice);
+    const [next] = two.riders as [Rider, Rider];
+    expect(follower.v - next.v).toBeLessThan(20);
+    expect(next.v).toBeLessThan(follower.v);
   });
 });

@@ -317,13 +317,16 @@ function moveRider(
  * step, it is going at half the speed. A rider who ran up to a slower wheel is therefore not left
  * with a speed its position says it cannot have, and one following at the wheel's pace loses
  * nothing. It is never left below the lesser of its own speed and the wheel's, so a rider freed
- * for little or none of its step is not stopped dead.
+ * for little or none of its step is not stopped dead; and one step of contact never takes more
+ * than `GAME.bump.maxLoss` from the speed it began with, so behind a wheel that stops dead (the
+ * bales) the loss is spread over the next step or two while its position is held.
  */
 function holdBehind(me: Rider, was: Rider, ahead: Rider): Rider {
   const s = Math.max(was.s, ahead.s - GAME.bump.length);
   const wanted = me.s - was.s;
   const ridden = me.v * (wanted > 0 ? (s - was.s) / wanted : 1);
-  return { ...me, s, v: Math.max(ridden, Math.min(me.v, ahead.v)) };
+  const floor = Math.max(Math.min(me.v, ahead.v), Math.min(me.v, was.v - GAME.bump.maxLoss));
+  return { ...me, s, v: Math.max(ridden, floor) };
 }
 
 /**

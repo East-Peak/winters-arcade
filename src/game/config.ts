@@ -47,7 +47,19 @@ export const GAME = {
    * the player (`yield`, m/s²) when the player is really steering into them (faster than
    * `barge` m/s sideways), gently between AI riders so the bunch keeps its speed.
    */
-  bump: { length: 2.3, width: 0.5, yield: 2.5, yieldAmongAi: 1, barge: 1.2 },
+  bump: {
+    length: 2.3,
+    width: 0.5,
+    yield: 2.5,
+    yieldAmongAi: 1,
+    barge: 1.2,
+    /**
+     * The most speed (m/s) contact may take from a rider in one step. The rule is "never 20 in an
+     * instant"; this is that bound with a margin. It only bites behind a rider who stops dead (the
+     * bales): every other contact costs far less.
+     */
+    maxLoss: 19,
+  },
   /**
    * The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
    * That is what makes the bottle worth steering for.
