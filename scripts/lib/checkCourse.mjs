@@ -10,4 +10,10 @@ const named = args.includes('--course') ? args[args.indexOf('--course') + 1] : u
 export const CHECK_COURSE = named ?? process.env.CHECK_COURSE ?? 'winters';
 
 /** `?probe&play` -> `?probe&play&course=winters` */
-export const forCourse = (query) => `${query}&course=${CHECK_COURSE}`;
+/**
+ * `CHECK_WIND=225:7` (from degrees : metres per second) pins the wind of every page load, so a
+ * played run can be made in the prevailing wind or the strong one; without it the page draws its own.
+ */
+const CHECK_WIND = process.env.CHECK_WIND;
+export const forCourse = (query) =>
+  `${query}&course=${CHECK_COURSE}${CHECK_WIND ? `&wind=${CHECK_WIND}` : ''}`;

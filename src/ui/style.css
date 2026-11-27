@@ -895,6 +895,16 @@ body {
   .title-card .blurb {
     display: none;
   }
+  /* The day's wind takes the blurb's place: tighter air between the card's parts keeps it all in view. */
+  .title-card {
+    gap: 6px;
+  }
+  .wind-line {
+    font-size: 15px;
+  }
+  .howto {
+    padding-block: 3px;
+  }
   .choices {
     gap: 8px;
   }

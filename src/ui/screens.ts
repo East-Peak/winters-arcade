@@ -256,6 +256,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       el('h1', 'logo', winters, el('span', '', arcade)),
       stage,
       blurb,
+      wind,
       el(
         'ul',
         'howto',
@@ -264,7 +265,6 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
         ),
       ),
       el('div', 'choices', ...buttons),
-      wind,
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),
       disclaimer(),
