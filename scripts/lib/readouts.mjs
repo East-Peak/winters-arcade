@@ -50,11 +50,11 @@ export function sampleReadouts(page, insets) {
     const cardT = cardEl ? getComputedStyle(cardEl).transform : 'none';
     const cardShown = !!cardEl && (cardT === 'none' || cardT === 'matrix(1, 0, 0, 1, 0, 0)');
 
-    // Every rendered readout element (and the boosts module); the climb card's backdrop may bleed by design, so only its text counts.
-    const boostsEl = q('.hud-boosts');
+    // Every rendered readout element and the you panel / boost pips of the HUD root; the climb card is only measured once it has settled.
+    const hudPieces = [...document.querySelectorAll('.hud-you, .hud-pad')];
     const all = [
       ...root.querySelectorAll('*'),
-      ...(boostsEl ? [boostsEl, ...boostsEl.querySelectorAll('*')] : []),
+      ...hudPieces.flatMap((p) => [p, ...p.querySelectorAll('*')]),
     ]
       .filter(
         (e) => !e.closest('.wr-card') || (cardShown && e.matches('.wr-card-big, .wr-card-sub')),
@@ -83,10 +83,13 @@ export function sampleReadouts(page, insets) {
     const clipped = all
       .filter((e) => hasText(e) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
       .map((e) => ({ el: describe(e), scrollWidth: e.scrollWidth, clientWidth: e.clientWidth }));
-    const small = all
-      .filter(hasText)
+    // No text under 12 px on a desktop, 11 px on a phone, anywhere in either HUD root (banners included).
+    const touch = !!q('#stage.touch');
+    const minPx = touch ? 11 : 12;
+    const small = [...root.querySelectorAll('*'), ...document.querySelectorAll('.hud-layer *')]
+      .filter((e) => hasText(e) && rendered(e) && !e.closest('.wr-card:not(.wr-show)'))
       .map((e) => ({ el: describe(e), px: parseFloat(getComputedStyle(e).fontSize) }))
-      .filter((x) => x.px < 11);
+      .filter((x) => x.px < minPx);
 
     const box = (e) => (e && rendered(e) ? rect(e) : null);
     const union = (els) => {
@@ -103,14 +106,13 @@ export function sampleReadouts(page, insets) {
       radar: box(q('.wr-radar')),
       road: box(q('.wr-road')),
       map: box(q('.wr-map')),
-      boosts: box(boostsEl),
+      you: box(q('.hud-you')),
+      pips: box(q('.hud-pad')),
       card: cardShown ? union([q('.wr-card-big'), q('.wr-card-sub')]) : null,
     };
     const other = {
-      'hud-place': box(q('.hud-place')),
-      'hud-legs': box(q('.hud-legs')),
-      'hud-clock': box(q('.hud-clock')),
       mute: box(q('.mute')),
+      pause: box(q('.pause-btn')),
       action: box(q('.wa-action')),
       'chevron-left': box(q('.wa-zone-left .wa-chevron')),
       'chevron-right': box(q('.wa-zone-right .wa-chevron')),
@@ -155,7 +157,7 @@ export function sampleReadouts(page, insets) {
       }
     }
     for (const p of popups) {
-      for (const k of ['road', 'radar', 'boosts']) {
+      for (const k of ['road', 'radar', 'you', 'pips', 'map', 'card']) {
         const a = wr[k] ? area(p, wr[k]) : 0;
         if (a > 4)
           clashes.push(
@@ -168,11 +170,49 @@ export function sampleReadouts(page, insets) {
     const central = { l: vw * 0.3, r: vw * 0.7, t: vh * 0.35, b: vh };
     const centralArea = (central.r - central.l) * (central.b - central.t);
     const occlusion = {};
-    for (const k of ['radar', 'road', 'boosts', 'map'])
+    for (const k of ['radar', 'road', 'you', 'pips', 'map'])
       occlusion[k] = wr[k] ? area(wr[k], central) / centralArea : 0;
-    const chipCover = [...document.querySelectorAll('.wr-chip')]
-      .filter(rendered)
-      .map((e) => Math.round((area(rect(e), central) / centralArea) * 1000) / 10);
+    // The ladder's labels: what is on screen, and whether any two of them touch.
+    const labels = [...document.querySelectorAll('.wr-label')].filter(rendered);
+    const labelBoxes = labels.map(rect);
+    const labelClash = [];
+    for (let i = 0; i < labelBoxes.length; i++)
+      for (let j = i + 1; j < labelBoxes.length; j++)
+        if (area(labelBoxes[i], labelBoxes[j]) > 1)
+          labelClash.push(`${labels[i].textContent.trim()} / ${labels[j].textContent.trim()}`);
+    const labelText = labels.map((e) => e.textContent.replace(/\s+/g, ' ').trim());
+
+    // Every panel sits on the one plate: the class is there, and what is on screen looks like a bare plate.
+    const bare = document.createElement('div');
+    bare.className = 'plate';
+    document.body.append(bare);
+    const look = (e) => {
+      const c = getComputedStyle(e);
+      return [
+        c.backgroundColor,
+        c.boxShadow,
+        c.borderTopWidth,
+        c.borderTopStyle,
+        c.borderTopColor,
+      ].join('|');
+    };
+    const plateLook = look(bare);
+    bare.remove();
+    const plateBad = [
+      '.hud-you',
+      '.hud-pad',
+      '.wr-road',
+      '.wr-radar',
+      '.wr-map',
+      '.wr-card',
+      '.mute',
+      '.pause-btn',
+    ]
+      .map((sel) => [sel, q(sel)])
+      .filter(
+        ([, e]) => e && (!e.classList.contains('plate') || (rendered(e) && look(e) !== plateLook)),
+      )
+      .map(([sel]) => sel);
 
     const rdots = [...document.querySelectorAll('.wr-rdot')];
     const bodyW = (e) => e.querySelector('.wr-rdot-body')?.getBoundingClientRect().width ?? 0;
@@ -180,14 +220,11 @@ export function sampleReadouts(page, insets) {
     const lane = q('.wr-rlane');
     const yb = you?.querySelector('.wr-rdot-body')?.getBoundingClientRect();
     const lb = lane?.getBoundingClientRect();
-    const chip = q('.wr-chip-ahead');
-    const chipShown = !!chip && rendered(chip);
     const fill = q('.wr-progress-fill');
     const slices = [...document.querySelectorAll('.wr-slice')];
-    const lines = [...document.querySelectorAll('.wr-state .wr-line')]
-      .map((e) => e.textContent.trim())
-      .filter(Boolean);
-    const pips = [...document.querySelectorAll('.hud-pips u')].map((e) => e.className.trim());
+    // The pips that are on screen: the you panel's row on a desktop, the plate by the button on a phone.
+    const pipRow = [...document.querySelectorAll('.hud-pips')].find(rendered);
+    const pips = [...(pipRow?.querySelectorAll('u') ?? [])].map((e) => e.className.trim());
     return {
       missing: false,
       n: all.length,
@@ -196,17 +233,17 @@ export function sampleReadouts(page, insets) {
       small,
       clashes,
       occlusion,
-      chipCover,
+      labelText,
+      plateBad,
+      labelClash,
+      minPx,
       rdots: rdots.length,
       youDots: document.querySelectorAll('.wr-rdot.wr-you').length,
       rivalMin: Math.min(...rdots.filter((e) => e !== you && rendered(e)).map(bodyW)),
       youSize: yb ? yb.width : 0,
       youAt:
         yb && lb && lb.height > 0 ? ((yb.top + yb.height / 2 - lb.top) / lb.height) * 100 : null,
-      state: lines.length ? lines.join(' ') : (q('.wr-state')?.textContent.trim() ?? null),
-      chipShown,
-      chipText: chipShown ? chip.textContent.trim() : null,
-      chipTrend: chipShown ? (chip.getAttribute('data-trend') ?? null) : null,
+      state: q('.hud-tag')?.textContent.trim() ?? null,
       moto: !!q('.wr-moto'),
       slices: slices.length,
       bands: slices.map((e) => e.getAttribute('data-band')),
@@ -253,17 +290,15 @@ export function reportReadouts(
     scope,
     `readout text clipped/small ${at}`,
     d.clipped.length || d.small.length
-      ? `clipped ${JSON.stringify(d.clipped.slice(0, 2))} small(<11px) ${JSON.stringify(d.small.slice(0, 2))}`
-      : 'no clipped text, none under 11px',
+      ? `clipped ${JSON.stringify(d.clipped.slice(0, 2))} small(<${d.minPx}px) ${JSON.stringify(d.small.slice(0, 2))}`
+      : `no clipped text, none under ${d.minPx}px`,
   );
   const occ = Object.entries(d.occlusion);
   ledger.check(
     occ.every(([, f]) => f <= 0.05),
     scope,
     `centre region stays clear ${at}`,
-    occ.map(([k, f]) => `${k} ${round(f * 100)}%`).join(', ') +
-      (d.chipCover.length ? `; chips (exempt) ${d.chipCover.join('%, ')}%` : '') +
-      ' (limit 5%)',
+    occ.map(([k, f]) => `${k} ${round(f * 100)}%`).join(', ') + ' (limit 5%)',
   );
   let flipped = null;
   let courseProblem = null;
@@ -281,26 +316,36 @@ export function reportReadouts(
   const distOk =
     courseProblem === null &&
     !!d.dist &&
-    /^(KOM|FINISH) \d+ m/.test(d.dist) &&
+    /^(KOM|FINISH) IN \d+ m/.test(d.dist) &&
     (flipped === null || d.dist.startsWith(flipped));
   ledger.check(
     d.rdots === 6 &&
       d.youDots === 1 &&
       d.moto &&
       Math.abs((d.youAt ?? -99) - 62) <= 2 &&
-      /^(IN THE BUNCH ×\d+|SOLO|OFF THE BACK|AWAY)$/.test(d.state ?? '') &&
+      /^(IN THE BUNCH|SOLO|OFF THE BACK|OFF THE FRONT|AWAY)$/.test(d.state ?? '') &&
       !d.listPresent,
     scope,
     `radar truth ${at}`,
     `rider dots=${d.rdots} (6), you=${d.youDots}, you at ${round(d.youAt ?? NaN)}% down the lane (62 +-2), state ${JSON.stringify(d.state)}, moto=${d.moto}, .wr-list present=${d.listPresent} (must be false)`,
   );
   ledger.check(
-    !d.chipShown || (/^\d+\.\d s/.test(d.chipText ?? '') && !!d.chipTrend),
+    d.plateBad.length === 0,
     scope,
-    `radar ahead chip ${at}`,
-    d.chipShown
-      ? `${JSON.stringify(d.chipText)} trend=${d.chipTrend}`
-      : 'not shown (nobody ahead in range)',
+    `every panel is a plate ${at}`,
+    d.plateBad.length
+      ? `not on the plate: ${d.plateBad.join(', ')}`
+      : 'class and computed look match a bare plate',
+  );
+  ledger.check(
+    d.labelClash.length === 0 &&
+      d.labelText.some((t) => /^You\b/.test(t)) &&
+      d.labelText.every((t) => !/NaN/.test(t)),
+    scope,
+    `ladder labels ${at}`,
+    d.labelClash.length
+      ? `touching: ${d.labelClash.join('; ')}`
+      : `${d.labelText.length} labels, none touching: ${JSON.stringify(d.labelText)}`,
   );
   ledger.check(
     d.rivalMin >= 8 && d.youSize >= 12,

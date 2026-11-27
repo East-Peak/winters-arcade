@@ -413,7 +413,7 @@ async function checkPushHints(page, scope) {
       const b = e.getBoundingClientRect();
       return { l: b.left, t: b.top, r: b.right, b: b.bottom };
     };
-    const blockers = ['.wa-action', '.hud-place', '.hud-clock', '.hud-legs', '.mute', '.wr-radar'];
+    const blockers = ['.wa-action', '.hud-you', '.wr-road', '.mute', '.wr-radar'];
     return {
       landscape: innerWidth > innerHeight,
       hints: [...document.querySelectorAll('.wa-push-hint')].map(box),
@@ -452,34 +452,49 @@ async function checkHud(page, scope, insets) {
       const b = e.getBoundingClientRect();
       return { l: b.left, t: b.top, r: b.right, b: b.bottom };
     };
+    const shown = (e) => !!e && e.getBoundingClientRect().width > 0;
     const fs = (e) => parseFloat(getComputedStyle(e).fontSize);
-    const blocks = { place: q('.hud-place'), clock: q('.hud-clock'), legs: q('.hud-legs') };
-    if (!blocks.place || !blocks.clock || !blocks.legs) return null;
+    // The pieces of the top of the screen: none may overlap another.
+    const blocks = {
+      you: q('.hud-you'),
+      strip: q('.wr-road'),
+      ladder: q('.wr-radar'),
+      pause: q('.pause-btn'),
+      sound: q('.mute'),
+      map: q('.wr-map'),
+      pips: q('.hud-pad'),
+    };
+    if (!blocks.you || !blocks.strip) return null;
     return {
-      boxes: Object.fromEntries(Object.entries(blocks).map(([k, e]) => [k, box(e)])),
+      boxes: Object.fromEntries(
+        Object.entries(blocks)
+          .filter(([, e]) => shown(e))
+          .map(([k, e]) => [k, box(e)]),
+      ),
       fonts: {
         place: fs(q('.hud-place b')),
         placeOf: fs(q('.hud-place span')),
-        clock: fs(q('.hud-clock span')),
+        tag: fs(q('.hud-tag')),
+        clock: fs(q('.wr-clock')),
         legsLabel: fs(q('.hud-legs-label span')),
       },
       barH: q('.hud-bar').getBoundingClientRect().height,
     };
   });
-  if (!r) return ledger.fail(scope, 'HUD present', 'missing .hud-place/.hud-clock/.hud-legs');
+  if (!r) return ledger.fail(scope, 'HUD present', 'missing .hud-you/.wr-road');
   reportInside(
     scope,
     'HUD + sound toggle',
-    await measureInside(page, ['.hud-place', '.hud-clock', '.hud-legs', '.mute'], insets),
+    await measureInside(page, ['.hud-you', '.wr-road', '.mute'], insets),
     insets,
     'HUD',
   );
-  const small = Object.entries(r.fonts).filter(([, v]) => v < 12);
+  const small = Object.entries(r.fonts).filter(([, v]) => v < 11);
   ledger.check(
     small.length === 0 && r.barH >= 12,
     scope,
     'HUD readable size',
-    `fonts ${JSON.stringify(Object.fromEntries(Object.entries(r.fonts).map(([k, v]) => [k, round(v)])))}, bar ${round(r.barH)}px`,
+    `fonts ${JSON.stringify(Object.fromEntries(Object.entries(r.fonts).map(([k, v]) => [k, round(v)])))} (>=11), bar ${round(r.barH)}px`,
   );
   const names = Object.keys(r.boxes);
   const clashes = [];
@@ -492,7 +507,7 @@ async function checkHud(page, scope, insets) {
     clashes.length === 0,
     scope,
     'HUD blocks do not overlap',
-    clashes.join('; ') || 'no overlaps',
+    clashes.join('; ') || `no overlaps among ${names.join(', ')}`,
   );
 }
 
@@ -713,8 +728,14 @@ async function runPodium({ page, scope, insets, vp, playOut, overAt, shot, resul
   void t0;
 }
 
+/** The pips that are on screen: the you panel's row on a desktop, the plate by the button on a phone. */
 const readPips = (page) =>
-  page.evaluate(() => [...document.querySelectorAll('.hud-pips u')].map((e) => e.className.trim()));
+  page.evaluate(() => {
+    const row = [...document.querySelectorAll('.hud-pips')].find(
+      (e) => e.getBoundingClientRect().width > 0,
+    );
+    return [...(row?.querySelectorAll('u') ?? [])].map((e) => e.className.trim());
+  });
 const countPips = (pips) => ({
   lit: pips.filter((c) => c === 'lit').length,
   hand: pips.filter((c) => c === '').length,
@@ -725,7 +746,7 @@ const EASE_MIN_METRES = 6;
 const legsPercent = (page) =>
   page.evaluate(() => parseFloat(document.querySelector('.hud-bar i')?.style.width ?? 'NaN'));
 const legsLabel = (page) =>
-  page.evaluate(() => document.querySelector('.hud-legs-label span')?.textContent.trim() ?? '');
+  page.evaluate(() => document.querySelector('.hud-legs-state')?.textContent.trim() ?? '');
 const hasClass = (page, cls) =>
   page.evaluate((c) => !!document.querySelector(`.wa-controls.${c}`), cls);
 
@@ -930,20 +951,17 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
   let last = null;
   while (Date.now() - t0 < 3000 && !seen) {
     const r = await page.evaluate(() => {
-      const chip = document.querySelector('.wr-chip-ahead');
-      const shown =
-        !!chip &&
-        chip.getBoundingClientRect().width > 0 &&
-        getComputedStyle(chip).visibility !== 'hidden';
-      const state = [...document.querySelectorAll('.wr-state .wr-line')]
-        .map((e) => e.textContent.trim())
-        .join(' ');
-      return { state, chip: shown ? chip.textContent.trim() : null };
+      // A label up the road: its gap starts with a plus.
+      const chip = [...document.querySelectorAll('.wr-label')].find(
+        (e) => e.getBoundingClientRect().width > 0 && /\+\d/.test(e.textContent ?? ''),
+      );
+      const state = document.querySelector('.hud-tag')?.textContent.trim() ?? '';
+      return { state, chip: chip ? chip.textContent.trim().replace(/\s+/g, ' ') : null };
     });
     last = r;
     if (r.state === 'OFF THE BACK') seen = 'state "OFF THE BACK"';
     else if (r.chip)
-      seen = `ahead chip ${JSON.stringify(r.chip)} (state ${JSON.stringify(r.state)})`;
+      seen = `ahead label ${JSON.stringify(r.chip)} (state ${JSON.stringify(r.state)})`;
     else await sleep(100);
   }
   // A 1.5 s ease only costs a couple of metres: often not enough to leave the bunch (groups
@@ -953,7 +971,7 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
     `radar after easing (${how})`,
     seen
       ? `${seen} after ${Date.now() - t0} ms`
-      : `still in the bunch within 3 s (state ${JSON.stringify(last?.state)}, chip ${JSON.stringify(last?.chip)})`,
+      : `still in the bunch within 3 s (state ${JSON.stringify(last?.state)}, label ${JSON.stringify(last?.chip)})`,
   );
 }
 
@@ -1213,7 +1231,7 @@ async function runProfile(browser, url, profile) {
     // ---- Play ----
     const box = await start.boundingBox();
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    await page.locator('.hud').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.locator('.hud-you').waitFor({ state: 'visible', timeout: 10_000 });
     await page.waitForTimeout(2000);
     const after = await audioStates(page);
     ledger.check(

@@ -599,6 +599,63 @@ describe('road: course end, flags, ticks', () => {
   });
 });
 
+describe('ladder: on a phone', () => {
+  /** Measures the lane the way the browser does, with the phone's one-line labels. */
+  const measure = (heightPx: number, lines: number): void => {
+    let measured: ((entries: { contentRect: { height: number } }[]) => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: typeof measured) {
+          measured = callback;
+        }
+        observe(): void {
+          measured?.([{ contentRect: { height: heightPx } }]);
+        }
+        disconnect(): void {}
+      },
+    );
+    r = createReadouts({
+      track,
+      loop: profile.points,
+      sliceRealMetres: [15611, 24140],
+      kits: KITS,
+    });
+    document.body.replaceChildren(r.root);
+    q('.wr-radar').style.setProperty('--wr-label-lines', String(lines));
+    // The observer fired at construction, before the property was set: fire it again.
+    measured?.([{ contentRect: { height: heightPx } }]);
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  const split = sit({ groups: [grp([1], 5), grp([0], 0), grp([2, 3], -4)] });
+  const riders = [1, 0, 2, 3].map((kit) =>
+    rider(kit, kit + 1, { gap: kit === 1 ? 5 : kit === 0 ? 0 : -4, v: kit === 0 ? 15 : 16 }),
+  );
+  const labels = (): HTMLElement[] =>
+    qa('.wr-label').filter((l) => !l.hidden && l.getAttribute('data-kind') !== 'ref');
+
+  it('draws one-line labels (gap and arrow) and no ref chip when the CSS says so', () => {
+    measure(300, 1);
+    r.update(frame({ readout: { ...readout(), riders }, situation: split }), 0);
+    expect(qa('.wr-label[data-kind="ref"]').filter((l) => !l.hidden)).toHaveLength(0);
+    const tops = labels().map((l) =>
+      parseFloat(/translateY\((.*)px\)/.exec(l.style.transform)![1]!),
+    );
+    // One line each: 20 px boxes level with their dots, not 38 px boxes.
+    const you = labels().find((l) => l.getAttribute('data-kind') === 'you')!;
+    expect(tops[labels().indexOf(you)]! + 10).toBeCloseTo((YOU_Y / 100) * 300, 0);
+  });
+
+  it('splits the trend into its arrow and its word, so a phone can drop the word', () => {
+    r.update(frame({ readout: { ...readout(), riders }, situation: split }), 0);
+    const trend = qa('.wr-label[data-kind="lone"] .wr-label-trend')[0]!;
+    expect(trend.querySelector('.wr-arrow')!.textContent).toBe('▼');
+    expect(trend.querySelector('.wr-word')!.textContent).toBe('pulling away');
+    expect(trend.textContent).toBe('▼ pulling away');
+  });
+});
+
 describe('dispose', () => {
   it('can be torn down without error and leaves the layer in place', () => {
     r.update(frame());

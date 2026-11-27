@@ -194,6 +194,7 @@ type Mode = LabelOut['mode'];
 /** Labels shown in full: you and four more. The next shows its gap alone, the rest nothing. */
 const FULL_LABELS = 5;
 const MOVED = 0.5;
+const EPS = 1e-6;
 
 /**
  * Where each label goes. `inputs` are in priority order (you first). Everyone starts level
@@ -257,6 +258,30 @@ export function layoutLabels(inputs: readonly LabelInput[], size: LabelSize): La
       }
     });
     if (!shortened) break;
+    placed = place();
+  }
+
+  // A lane too short for the stack: labels may not touch, so the lowest priority goes first.
+  const touching = (): boolean => {
+    const shown = inputs
+      .map((_, i) => i)
+      .filter((i) => modes[i] !== 'none')
+      .sort((a, b) => (placed.tops[a] as number) - (placed.tops[b] as number));
+    return shown.some((i, n) => {
+      const prev = shown[n - 1];
+      return (
+        prev !== undefined &&
+        (placed.tops[i] as number) <
+          (placed.tops[prev] as number) + (placed.h[prev] as number) - EPS
+      );
+    });
+  };
+  while (touching()) {
+    const drop = modes
+      .map((m, i) => (m !== 'none' && i !== youAt ? i : -1))
+      .reduce((a, b) => Math.max(a, b), -1);
+    if (drop < 0) break;
+    modes[drop] = 'none';
     placed = place();
   }
 

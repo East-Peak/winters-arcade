@@ -3,10 +3,11 @@
  * Layout switches by media query on the `.touch` class the stage carries; JS never measures
  * (the radar's lane is measured once by a ResizeObserver, outside `update`).
  *
- * Two pieces: the ROAD AHEAD bar under the HUD row (the next 400 m banded by gradient, with
- * the whole-course progress line under it) and the bunch RADAR, a vertical lane down the right
- * edge with the front of the race up. The right column is shared with the boosts module and the
- * action button, which the orchestrator places; the zones below are kept clear of them.
+ * Every piece is a plate (style.css): the COURSE STRIP at the top centre (clock, next landmark,
+ * gradient, the next 400 m banded by gradient, the whole-course progress line), the race
+ * LADDER down the right edge with the front of the race up, the MINIMAP in the bottom-left
+ * corner and the CLIMB CARD under the strip. The you panel and the boost pips belong to the
+ * HUD root (hud.ts); on a phone the zones below are kept clear of the thumb controls.
  */
 .wr-root {
   --wr-safe-t: max(10px, env(safe-area-inset-top, 0px));
@@ -164,6 +165,11 @@
   font-size: 12px;
   line-height: 1;
   color: #b7b0c0;
+}
+
+/* The 10 s behind sits close under the 5 s: its label goes under its line, not over it. */
+.wr-tick:first-child .wr-tick-label {
+  top: 3px;
 }
 
 /* Pin layers fill the lane; JS moves them with percentage transforms of their own box. */
@@ -548,25 +554,38 @@
 }
 
 /* ---------- Touch: compact ---------- */
+/*
+ * Phones keep the same pieces at a smaller scale; style.css defines where the top row sits
+ * (--hud-*) and this layer lays its own pieces out from those. The ladder narrows to dots and
+ * gap numbers with an arrow: names, trend words and the ref chip go first. The minimap is
+ * shown in portrait only, down the left side, and never on a landscape phone.
+ */
 .touch .wr-root {
-  --wr-safe-l: max(10px, env(safe-area-inset-left, 0px));
-  --wr-safe-r: max(10px, env(safe-area-inset-right, 0px));
-  --wr-lane-w: 56px;
+  --wr-safe-l: var(--hud-l);
+  --wr-safe-r: var(--hud-r);
+  --wr-lane-w: 40px;
   --wr-pitch: 11px;
   --wr-zz: 10px;
   --wr-dot: 9px;
-  --wr-you: 12px;
+  --wr-lone: 13px;
+  --wr-you: 16px;
   --wr-moto-box: 7px;
-  --wr-road-h: 45px;
-  --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
-  --wr-below: var(--wr-under-strip);
+  --wr-label-line: 16px;
+  --wr-label-pad: 2px;
+  --wr-label-lines: 1;
+  --wr-road-top: var(--hud-strip-top);
+  --wr-road-h: var(--hud-strip-h);
 }
 .touch .wr-road {
-  left: var(--wr-safe-l);
-  right: var(--wr-safe-r);
+  left: var(--hud-l);
+  right: var(--hud-r);
   max-width: none;
-  padding: 4px 8px 6px;
-  gap: 3px;
+  height: var(--hud-strip-h);
+  padding: 3px 8px 4px;
+  gap: 2px;
+}
+.touch .wr-strip-head {
+  gap: 6px;
 }
 .touch .wr-clock {
   font-size: 18px;
@@ -579,17 +598,10 @@
   letter-spacing: 0.02em;
 }
 .touch .wr-chart {
-  height: 24px;
+  height: 18px;
 }
-.touch .wr-moto-box {
-  width: 12px;
-  right: 1px;
-}
-.touch .wr-cap {
-  left: 2px;
-  top: -6px;
-  width: 8px;
-  height: 4px;
+.touch .wr-mark-dist {
+  font-size: 11px;
 }
 .touch .wr-mark {
   height: 40%;
@@ -600,61 +612,167 @@
   margin: -5px 0 0 2px;
   border-width: 2.5px;
 }
+
+/* The ladder: a narrow column down the right edge. */
+.touch .wr-radar {
+  right: var(--hud-r);
+  width: var(--hud-lad-w);
+  padding: 6px 8px 8px;
+  gap: 6px;
+}
+.touch .wr-radar-head {
+  font-size: 11px;
+}
+.touch .wr-up {
+  display: none;
+}
+.touch .wr-tick-label {
+  font-size: 11px;
+  top: -12px;
+}
+.touch .wr-moto-box {
+  width: 12px;
+}
+.touch .wr-cap {
+  left: 2px;
+  top: -6px;
+  width: 8px;
+  height: 4px;
+}
+.touch .wr-labels {
+  inset: 0 0 0 calc(var(--wr-lane-w) + 6px);
+}
+.touch .wr-label {
+  font-size: 13px;
+}
+.touch .wr-label-title {
+  display: none;
+}
+.touch .wr-label[data-kind='you'] .wr-label-title {
+  display: block;
+  font-size: 11px;
+}
+.touch .wr-label[data-kind='you'] .wr-label-trend,
+.touch .wr-word {
+  display: none;
+}
+.touch .wr-label-trend,
+.touch .wr-label[data-kind='group'] .wr-label-trend {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 11px;
+}
+.touch .wr-label[data-kind='group'] .wr-label-gap {
+  grid-column: 1;
+  grid-row: 1;
+}
+.touch .wr-label[data-tone='bad'] .wr-label-trend {
+  color: #ffb3c6;
+}
 .touch .wr-map {
-  width: 64px;
-  height: 64px;
+  width: var(--hud-map-w);
+  height: var(--hud-map-w);
+  left: var(--hud-l);
+  bottom: auto;
+  top: var(--hud-below);
 }
 .touch .wr-card {
-  /* Below the minimap column on short phones, 40% down on tall ones. */
-  top: max(40%, calc(var(--wr-under-strip) + 72px));
+  left: calc(var(--hud-l) + var(--hud-map-w) + 6px);
+  right: calc(var(--hud-r) + var(--hud-lad-w) + 6px);
+  width: auto;
+  margin-inline: 0;
+  display: block;
+  text-align: center;
+  padding: 4px 8px;
+  /* Under the banner slot (a BIG is about 36px), still under the strip. */
+  top: calc(var(--hud-below) + 72px);
 }
 .touch .wr-card-big {
-  font-size: 24px;
+  font-size: 18px;
 }
 .touch .wr-card-sub {
-  font-size: 15px;
-  margin-top: 4px;
+  font-size: 13px;
+  margin-top: 3px;
 }
 
 /*
- * Portrait: the road bar spans the full width under the HUD row and the sound toggle (which
- * sits at safe-top + clamp(52px, 12vmin, 92px) and is about 36px tall). The radar is a 56px
- * lane in a 64px column down the right edge, from under the road bar to 44px above the
- * action button (the boost pips take the 28px directly above the button).
+ * Portrait: the ladder runs from under the strip to 44px above the thumb button (the boost
+ * pips take the strip of space directly above the button).
  */
-@media (orientation: portrait) {
+@media (orientation: portrait) and (max-width: 340px) {
   .touch .wr-root {
-    --wr-road-top: calc(var(--wr-safe-t) + max(88px, clamp(52px, 12vmin, 92px) + 38px));
+    --wr-lane-w: 36px;
+  }
+  /* No room for the minimap beside the banners here. */
+  .touch .wr-map {
+    display: none;
+  }
+  .touch .wr-label-trend {
+    display: none;
+  }
+  .touch .wr-label {
+    font-size: 12px;
+  }
+  .touch .wr-card-big {
+    font-size: 15px;
+  }
+}
+@media (orientation: portrait) {
+  .touch .wr-radar {
+    top: var(--hud-below);
+    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 44px);
+    height: auto;
   }
 }
 
 /*
- * Landscape (as short as 342px tall): the radar is a 56px lane immediately left of the action
- * button column (104px button + 16px edge + 8px), from under the HUD row to 12px above the
- * bottom. The road bar shares the top row, inset on the left to clear the sound toggle and
- * ending 12px left of the radar. The minimap is hidden. This trades off the spec line "a
- * corner minimap of the real loop outline" on short landscape phones: the left edge is the
- * place number, sound toggle and steering zone and the right edge is the action button, so
- * there is no clear corner. The road bar's text overlays its chart corners to save width.
+ * Landscape (as short as 342px tall): the strip shares the top row with the you panel, the
+ * sound toggle and the pause button. The ladder sits immediately left of the action button
+ * column (104px button + 16px edge + 8px), from under that row to 12px above the bottom. The
+ * minimap is hidden. This trades off the spec line "a corner minimap of the real loop outline"
+ * on short landscape phones: the left edge is the you panel and the steering zone, the right
+ * edge is the action button, so there is no clear corner.
  */
 @media (orientation: landscape) {
   .touch .wr-root {
     --wr-btn: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px);
-    --wr-road-h: 40px;
-    --wr-road-top: calc(var(--wr-safe-t) + clamp(56px, 9vmin, 76px));
-    --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
+    --wr-road-h: var(--hud-strip-h);
+    --wr-lane-w: 28px;
+    --wr-zz: 8px;
+    --wr-dot: 8px;
+    --wr-lone: 12px;
+    --wr-you: 15px;
   }
-  .touch .wr-grade {
-    font-size: 13px;
+  .touch .wr-road {
+    left: calc(var(--hud-l) + var(--hud-you-w) + 10px);
+    /* Ends 10px left of the ladder. */
+    right: calc(var(--wr-btn) + var(--hud-lad-w) + 10px);
   }
-  .touch .wr-dist {
+  .touch .wr-radar {
+    right: var(--wr-btn);
+    padding-inline: 4px;
+    top: calc(var(--hud-top) + 54px);
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    height: auto;
+  }
+  /* Dots and gap numbers only: 78px keeps the ladder out of the middle of the screen. */
+  .touch .wr-label {
     font-size: 12px;
+  }
+  .touch .wr-labels {
+    inset-inline-start: calc(var(--wr-lane-w) + 4px);
+  }
+  .touch .wr-label-trend {
+    display: none;
   }
   .touch .wr-map {
     display: none;
   }
   .touch .wr-card {
-    top: max(38%, calc(var(--wr-under-strip) + 8px));
+    left: calc(var(--hud-l) + var(--hud-you-w) + 10px);
+    right: auto;
+    width: max-content;
+    top: calc(var(--hud-strip-top) + var(--hud-strip-h) + 8px);
   }
 }
 

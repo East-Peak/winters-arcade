@@ -37,7 +37,7 @@ const LEADER_PX = 8;
 
 /** Until the lane has been measured (once, by a ResizeObserver) assume these CSS sizes. */
 const DEFAULT_LANE_PX = 400;
-const DEFAULT_SIZES = { pitch: 12, box: 9, line: 18, pad: 2 } as const;
+const DEFAULT_SIZES = { pitch: 12, box: 9, line: 18, pad: 2, lines: 2 } as const;
 
 function createDot(colour: string, isYou: boolean) {
   const body = el('i', 'wr-rdot-body');
@@ -71,11 +71,15 @@ function createLabel() {
   const leader = el('i', 'wr-leader');
   const title = el('b', 'wr-label-title');
   const gap = el('span', 'wr-label-gap');
-  const trend = el('small', 'wr-label-trend');
+  // The trend is an arrow and a word, so a phone can keep the arrow and drop the word.
+  const arrow = el('i', 'wr-arrow');
+  const word = el('span', 'wr-word');
+  const trend = el('small', 'wr-label-trend', arrow, ' ', word);
   const root = el('span', 'wr-label', leader, title, ' ', gap, ' ', trend);
   const setTitle = textSetter(title);
   const setGap = textSetter(gap);
-  const setTrend = textSetter(trend);
+  const setArrow = textSetter(arrow);
+  const setWord = textSetter(word);
   const setKind = attrSetter(root, 'data-kind');
   const setMode = attrSetter(root, 'data-mode');
   const setTone = attrSetter(root, 'data-tone');
@@ -93,7 +97,9 @@ function createLabel() {
       setTone(trendTone(entry.trend));
       setTitle(entry.title);
       setGap(entry.gap);
-      setTrend(entry.kind === 'you' ? entry.sub : entry.trend);
+      const said = entry.kind === 'you' ? ` ${entry.sub}` : entry.trend;
+      setArrow(said.slice(0, 1) === ' ' ? '' : said.slice(0, 1));
+      setWord(said.slice(0, 1) === ' ' ? said.slice(1) : said.slice(2));
       const top = Math.round(out.top * 2) / 2;
       if (top !== lastTop) {
         lastTop = top;
@@ -159,6 +165,8 @@ export function createRadar(kits: readonly string[]): Radar {
   // `update`. Along the lane they are kept in percent of its height; label sizes are px.
   let laneH = DEFAULT_LANE_PX;
   let sizes = { pitch: 0, motoBox: 0, line: 0, pad: 0 };
+  /** A phone draws every label on one line, and no chip for the ref. */
+  let compact = false;
   const setSizes = (heightPx: number, px: Record<keyof typeof DEFAULT_SIZES, number>): void => {
     laneH = heightPx;
     sizes = {
@@ -167,6 +175,7 @@ export function createRadar(kits: readonly string[]): Radar {
       line: px.line,
       pad: px.pad,
     };
+    compact = px.lines <= 1;
   };
   setSizes(DEFAULT_LANE_PX, DEFAULT_SIZES);
 
@@ -185,6 +194,7 @@ export function createRadar(kits: readonly string[]): Radar {
         box: num('--wr-moto-box', DEFAULT_SIZES.box),
         line: num('--wr-label-line', DEFAULT_SIZES.line),
         pad: num('--wr-label-pad', DEFAULT_SIZES.pad),
+        lines: num('--wr-label-lines', DEFAULT_SIZES.lines),
       });
     });
     observer.observe(lane);
@@ -259,7 +269,10 @@ export function createRadar(kits: readonly string[]): Radar {
         const g = layout.groups[e.groupIndex];
         return g ? (g.y / 100) * laneH + g.k * pitchPx : (YOU_Y / 100) * laneH;
       };
-      const entries = heldTrends(ladderEntries(situation.groups, riders), nowMs);
+      const held = heldTrends(ladderEntries(situation.groups, riders), nowMs);
+      const entries = compact
+        ? held.filter((e) => e.kind !== 'ref').map((e) => ({ ...e, lines: 1 as const }))
+        : held;
       const inputs: LabelInput[] = entries.map((e) => ({
         key: e.key,
         kind: e.kind,

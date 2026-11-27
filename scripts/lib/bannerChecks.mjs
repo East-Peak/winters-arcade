@@ -124,10 +124,9 @@ function keepOffBoxes() {
     return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height };
   };
   const sels = [
-    '.hud-place',
-    '.hud-clock',
-    '.hud-legs',
-    '.hud-boosts',
+    '.hud-you',
+    '.hud-pad',
+    '.wr-card',
     '.mute',
     '.pause-btn',
     '.wr-road',

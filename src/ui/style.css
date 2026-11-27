@@ -281,28 +281,82 @@ body {
   line-height: 1;
 }
 
-/* On a phone the you panel shrinks and the pips move to the thumb button. */
+/*
+ * Phones. The pieces keep their roles at a smaller scale, and the pieces that share an edge
+ * share these lengths (the readouts layer reads them too): where the top row sits, how big the
+ * you panel and the course strip are, and where the free space under them starts.
+ *   portrait:  [you panel] [sound] [pause]   then the strip across, then the free column
+ *   landscape: [you panel] [strip] [sound] [pause]; the free column is under the you panel
+ */
+#stage.touch {
+  --hud-top: max(10px, env(safe-area-inset-top, 0px));
+  --hud-l: max(10px, env(safe-area-inset-left, 0px));
+  --hud-r: max(10px, env(safe-area-inset-right, 0px));
+  --hud-you-w: clamp(190px, 56vw, 230px);
+  --hud-you-h: 70px;
+  --hud-strip-h: 58px;
+  /* The columns either side of the free space: the minimap (left) and the ladder (right). */
+  --hud-map-w: 72px;
+  --hud-lad-w: 120px;
+  --hud-strip-top: calc(var(--hud-top) + var(--hud-you-h) + 4px);
+  --hud-below: calc(var(--hud-strip-top) + var(--hud-strip-h) + 2px);
+}
+@media (orientation: landscape) {
+  #stage.touch {
+    --hud-l: max(12px, env(safe-area-inset-left, 0px));
+    --hud-r: max(16px, env(safe-area-inset-right, 0px));
+    --hud-you-w: 230px;
+    --hud-strip-top: var(--hud-top);
+    --hud-lad-w: 78px;
+    --hud-below: calc(var(--hud-top) + var(--hud-you-h) + 6px);
+  }
+}
+/* On a phone the place sits left of the tag and the Legs bar, to keep the panel short. */
 .touch .hud-you {
-  left: max(10px, env(safe-area-inset-left, 0px));
-  top: max(10px, env(safe-area-inset-top, 0px));
-  width: clamp(168px, 46vw, 220px);
-  padding: 6px 10px 8px;
-  gap: 5px;
+  left: var(--hud-l);
+  top: var(--hud-top);
+  width: var(--hud-you-w);
+  height: var(--hud-you-h);
+  padding: 5px 10px 6px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: center;
+}
+.touch .hud-top {
+  display: contents;
+}
+.touch .hud-place {
+  grid-column: 1;
+  grid-row: 1 / span 2;
 }
 .touch .hud-place b {
-  font-size: 34px;
+  font-size: 28px;
 }
 .touch .hud-place span {
   font-size: 14px;
+  margin-left: 3px;
+}
+.touch .hud-flags {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
 }
 .touch .hud-tag {
   font-size: 11px;
-  padding: 2px 5px;
+  padding: 2px 4px;
 }
 .touch .hud-penalty {
   font-size: 11px;
 }
 .touch .hud-legs {
+  grid-column: 2;
+  grid-row: 2;
   gap: 3px;
 }
 .touch .hud-legs-label {
@@ -312,7 +366,7 @@ body {
   font-size: 11px;
 }
 .touch .hud-bar {
-  height: 10px;
+  height: 12px;
 }
 .touch .hud-boosts {
   display: none;
@@ -334,6 +388,25 @@ body {
 @media (orientation: landscape) {
   .touch .hud-pad {
     bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px - 36px);
+  }
+}
+
+/*
+ * A 320px-wide phone has no room for the sound toggle beside the pause button: it drops under
+ * it (so the strip starts a little lower), the minimap goes, and the ladder slims down.
+ */
+@media (orientation: portrait) and (max-width: 340px) {
+  #stage.touch {
+    --hud-strip-top: calc(var(--hud-top) + 80px);
+    --hud-map-w: 0px;
+    --hud-lad-w: 92px;
+  }
+  #stage.touch .mute {
+    left: auto;
+    right: var(--hud-r);
+    top: calc(var(--hud-top) + 52px);
+    min-height: 28px;
+    padding-block: 2px;
   }
 }
 
@@ -415,9 +488,10 @@ body {
 }
 
 .touch .popups {
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 137px);
-  /* The minimap hangs down the left side here, the radar the right. */
-  padding-inline: 84px 84px;
+  top: var(--hud-below);
+  /* The minimap hangs down the left side here, the ladder the right. */
+  padding-inline: calc(var(--hud-l) + var(--hud-map-w) + 8px)
+    calc(var(--hud-r) + var(--hud-lad-w) + 8px);
 }
 .touch .popup {
   max-width: 100%;
@@ -440,14 +514,14 @@ body {
   }
 }
 @media (orientation: landscape) {
-  /* The top third is all HUD here: the column left of the road, under the bar, is what is free. */
+  /* The top third is all HUD here: the column left of the road, under the you panel, is what is free. */
   .touch .popups {
-    top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(56px, 9vmin, 76px) + 46px);
+    top: var(--hud-below);
     /* A few px in from the notch: a tilted banner's corner must stay inside the safe area. */
-    left: calc(max(12px, env(safe-area-inset-left, 0px)) + 6px);
+    left: calc(var(--hud-l) + 6px);
     right: auto;
     /* Ends by 29vw, left of the road centre, whatever the notch takes from the left. */
-    width: calc(29vw - max(12px, env(safe-area-inset-left, 0px)) - 6px);
+    width: calc(29vw - var(--hud-l) - 6px);
     padding-inline: 0;
     justify-items: start;
   }
@@ -814,7 +888,7 @@ body {
    (104px button + 16px edge + 8px). */
 @media (orientation: landscape) {
   #touch .wa-zone-right .wa-push-hint {
-    right: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px + 56px + 8px + 12px);
+    right: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px + var(--hud-lad-w) + 8px + 12px);
   }
 }
 
@@ -838,10 +912,22 @@ body {
 .mute[aria-pressed='true'] {
   opacity: 0.6;
 }
-/* While racing on a phone the bottom corners are steering zones: park it under the place. */
+/* While racing on a phone the bottom corners are steering zones: park it in the top row,
+   beside the you panel (portrait) or the pause button (landscape). */
 .touch .mute {
   bottom: auto;
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(52px, 12vmin, 92px));
+  top: var(--hud-top);
+  left: calc(var(--hud-l) + var(--hud-you-w) + 8px);
+  min-height: 32px;
+  padding: 4px 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+@media (orientation: landscape) {
+  .touch .mute {
+    left: auto;
+    right: calc(var(--hud-r) + 48px + 8px);
+  }
 }
 
 /*
@@ -856,6 +942,8 @@ body {
    bottom corner, under the card's own text, instead of sitting on the table. */
 #stage.touch:has(.screen) .mute {
   top: auto;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: auto;
   bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
 
@@ -865,15 +953,11 @@ body {
 }
 
 /* ---------- Pause ---------- */
-/*
- * Touch only. Portrait: right under the clock (its box is 1.5 em tall), above the road-ahead
- * bar. Landscape: that corner is the boost button's, so it sits left of the clock instead,
- * between the Legs bar and the radar column.
- */
+/* Touch only: the top right corner, level with the you panel. */
 .pause-btn {
   position: absolute;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(22px, 5vmin, 40px) * 1.5 + 4px);
+  right: var(--hud-r, max(16px, env(safe-area-inset-right, 0px)));
+  top: var(--hud-top, max(10px, env(safe-area-inset-top, 0px)));
   z-index: 3;
   width: 48px;
   height: 48px;
@@ -888,13 +972,6 @@ body {
 }
 .pause-btn[hidden] {
   display: none;
-}
-@media (orientation: landscape) {
-  .pause-btn {
-    /* Left of the clock (about 3.5 em wide), in the gap before the radar column starts. */
-    right: calc(max(14px, env(safe-area-inset-right, 0px)) + clamp(22px, 5vmin, 40px) * 3.5 + 12px);
-    top: max(10px, env(safe-area-inset-top, 0px));
-  }
 }
 .pause-btn i {
   display: block;

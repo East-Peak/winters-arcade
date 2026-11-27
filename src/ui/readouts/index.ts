@@ -1,9 +1,9 @@
 /**
- * The race-reading graphics: a vertical bunch radar down the right edge, the road ahead under
- * the HUD row, a corner minimap and the climb card.
+ * The race-reading graphics: the race ladder down the right edge, the course strip across the
+ * top, a corner minimap and the climb card.
  *
  * Trade-off: the spec's "a rider list with gaps and effort icons" is not built. The owner
- * asked for the dots view instead, and the radar carries who is where, how far, and how hard
+ * asked for the dots view instead, and the ladder carries who is where, how far, and how hard
  * each rider is going on every layout.
  */
 import type { Readout } from '../../game/readout';

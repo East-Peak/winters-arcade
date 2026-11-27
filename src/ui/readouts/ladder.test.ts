@@ -279,6 +279,26 @@ describe('layoutLabels', () => {
     expect(apart(out, 'd', 'e')).toBeGreaterThanOrEqual(-1e-9);
   });
 
+  it('on a lane too short for them all, drops the lowest priority first so none ever touch', () => {
+    const small: LabelSize = { line: 16, pad: 2, laneH: 90, leader: 8 };
+    const out = layoutLabels(
+      [
+        input('you', 'you', 56, { lines: 1 }),
+        ...[10, 25, 40, 70, 85].map((y, i) => input(`r${i}`, 'group', y, { lines: 1 })),
+      ],
+      small,
+    );
+    const shown = out.filter((o) => o.mode !== 'none').sort((a, b) => a.top - b.top);
+    expect(shown.length).toBeLessThan(6);
+    expect(by(out, 'you').mode).toBe('full');
+    for (let i = 1; i < shown.length; i++)
+      expect(shown[i]!.top).toBeGreaterThanOrEqual(shown[i - 1]!.top + shown[i - 1]!.height - 1e-9);
+    // What went is what ranked last: every label after the first dropped one is dropped too.
+    const firstDropped = out.findIndex((o) => o.mode === 'none');
+    expect(firstDropped).toBeGreaterThan(0);
+    expect(out.slice(firstDropped).every((o) => o.mode === 'none')).toBe(true);
+  });
+
   it('returns nothing for no labels, and keeps you fixed even when alone', () => {
     expect(layoutLabels([], SIZE)).toEqual([]);
     const alone = layoutLabels([input('you', 'you', 248)], SIZE);
