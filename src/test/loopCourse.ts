@@ -26,8 +26,8 @@ export function loopCourse(laps: number): CourseDefinition {
   const pieces: SetPiece[] = [
     { kind: 'feed', id: 'feed-a', start: 10, handUp: 40, end: 70 },
     { kind: 'feed', id: 'feed-b', start: 200, handUp: 230, end: 260 },
-    { kind: 'kom', id: 'kom-a', at: 120 },
-    { kind: 'kom', id: 'kom-b', at: 330 },
+    { kind: 'kom', id: 'kom-a', at: 120, label: 'KOM A' },
+    { kind: 'kom', id: 'kom-b', at: 330, label: 'KOM B' },
     { kind: 'kite', id: 'kite', at: 300 },
     { kind: 'finish', id: 'finish', at: 390 },
     { kind: 'cup', id: 'cup-a', at: 90, d: 1.5 },
@@ -36,6 +36,12 @@ export function loopCourse(laps: number): CourseDefinition {
   ];
   return freezeCourse({
     id: 'slice',
+    labels: {
+      stage: 'Test loop',
+      blurb: 'A circle.',
+      choice: { name: 'LOOP', length: 'a moment' },
+      climb: { name: 'ROLLING', facts: '1 MI · KOM' },
+    },
     start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
     lesson: { freeUntil: 70, quietUntil: 65 },
     laps,

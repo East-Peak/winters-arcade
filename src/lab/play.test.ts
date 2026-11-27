@@ -13,6 +13,20 @@ describe('drop places', () => {
   });
 });
 
+describe('a race that is not ridden to the line says so', () => {
+  it('is ridden to the line on the slice, nothing projected, nothing timed out', () => {
+    const r = playRace({ seed: 1, persona: 'competent' });
+    expect(r.timedOut).toBe(false);
+    expect(r.projected).toEqual([]);
+  });
+
+  it('flags the time cap, and every finish it left unridden', () => {
+    const r = playRace({ seed: 1, persona: 'competent', capSeconds: 20 });
+    expect(r.timedOut).toBe(true);
+    expect([...r.projected].sort()).toEqual([...r.ids].sort());
+  });
+});
+
 describe('playRace', () => {
   it('is deterministic: the same seed gives the identical record', () => {
     const a = playRace({ seed: 3, persona: 'competent' });

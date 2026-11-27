@@ -98,10 +98,14 @@ describe('validateCourse', () => {
     const feed = base.pieces[0]!;
     expect(() => validateCourse(bad({ pieces: [...base.pieces, feed] }))).toThrow(/twice/);
     expect(() =>
-      validateCourse(bad({ pieces: [...base.pieces, { kind: 'kom', id: 'far', at: 401 }] })),
+      validateCourse(
+        bad({ pieces: [...base.pieces, { kind: 'kom', id: 'far', at: 401, label: 'far' }] }),
+      ),
     ).toThrow(/within one lap/);
     expect(() =>
-      validateCourse(bad({ pieces: [...base.pieces, { kind: 'kom', id: 'nan', at: NaN }] })),
+      validateCourse(
+        bad({ pieces: [...base.pieces, { kind: 'kom', id: 'nan', at: NaN, label: 'nan' }] }),
+      ),
     ).toThrow(/within one lap/);
   });
   it('wants a feed zone in order, and exactly one finish', () => {

@@ -1,5 +1,5 @@
 import { GAME } from '../game/config';
-import { createRace, fieldControls, stepRace } from '../game/race';
+import { createRace, fieldControls, raceCapSeconds, stepRace } from '../game/race';
 import { newMoto } from '../game/moto';
 import { rosterFor } from '../game/roster';
 import type { Control, Race, Rider } from '../game/types';
@@ -8,9 +8,6 @@ import { courseTrack } from '../lab/play';
 import { Track } from '../track/types';
 import type { Fixture } from './fixtures';
 import { makePlayer } from './players';
-
-/** The player's race is called off at this many race seconds if it has not ended. */
-export const MAX_SECONDS = 400;
 
 export interface StepInfo {
   /** Steps completed once this one is done: 1 for the first. */
@@ -76,7 +73,8 @@ export function runFixture(fixture: Fixture, hooks: Hooks = {}): Run {
   const start = startingRace(fixture, track);
   let race = start;
   let step = 0;
-  while (race.phase === 'racing' && step < MAX_SECONDS / GAME.dt) {
+  const maxSteps = raceCapSeconds(track.course) / GAME.dt;
+  while (race.phase === 'racing' && step < maxSteps) {
     race = player.prepare(race);
     const mine = player.control(race);
     const controls = fieldControls(race, mine, track);

@@ -15,7 +15,10 @@ import { CHECKPOINT_EVERY, type Golden } from './record';
 export const GOLDEN_VERSION = 'v2';
 
 /** Each course's goldens live in their own folder, with their own manifest. */
-const GOLDEN_FOLDERS: Readonly<Record<CourseId, string>> = { slice: GOLDEN_VERSION };
+const GOLDEN_FOLDERS: Readonly<Record<CourseId, string>> = {
+  slice: GOLDEN_VERSION,
+  winters: 'winters-v1',
+};
 
 export interface Manifest {
   /** The course these goldens were ridden on. */

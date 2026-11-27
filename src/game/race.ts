@@ -54,6 +54,14 @@ const PROJECTION_MIN_SPEED = 8;
  */
 const SETTLE = { seconds: 240, perMetres: 2000 } as const;
 
+/**
+ * Race seconds before a played race is called off if it has not ended (it never gets near this):
+ * 400 on the 2000 m slice, scaled to the course.
+ */
+export function raceCapSeconds(course: CourseDefinition): number {
+  return (400 * raceDistance(course)) / 2000;
+}
+
 export function settleSeconds(course: CourseDefinition): number {
   return (SETTLE.seconds * raceDistance(course)) / SETTLE.perMetres;
 }

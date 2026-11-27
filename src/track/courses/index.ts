@@ -3,12 +3,16 @@ import { buildTrack } from '../build';
 import type { CourseDefinition, CourseId } from '../course';
 import type { CoursePoint, Track, TrackConfig } from '../types';
 import { SLICE_COURSE } from './slice';
+import { WINTERS_COURSE } from './winters';
 
 /**
  * Every course the game ships, by id. This folder is the only place a course is named:
  * the game, the lab, the goldens and the scripts ask for a course by id.
  */
-const COURSES: Readonly<Record<CourseId, CourseDefinition>> = { slice: SLICE_COURSE };
+const COURSES: Readonly<Record<CourseId, CourseDefinition>> = {
+  slice: SLICE_COURSE,
+  winters: WINTERS_COURSE,
+};
 
 export const COURSE_IDS: readonly CourseId[] = Object.keys(COURSES) as CourseId[];
 

@@ -16,6 +16,8 @@ export interface Kom {
   readonly kind: 'kom';
   readonly id: string;
   readonly at: number;
+  /** The lettering on the banner over the road at the top. */
+  readonly label: string;
 }
 /** The red kilometre kite. Stands on the final lap only. */
 export interface Kite {
@@ -50,7 +52,7 @@ export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
 /** The courses the game ships. Add one here, and in `courses/index.ts`. */
-export type CourseId = 'slice';
+export type CourseId = 'slice' | 'winters';
 
 /** How a race on the course begins: a rolling start, the riders already moving. */
 export interface StartConfig {
@@ -75,8 +77,21 @@ export interface LessonConfig {
   readonly quietUntil: number;
 }
 
+/** What the screens say about a course. Every word of it comes from here. */
+export interface CourseLabels {
+  /** The title screen's line under the logo. */
+  readonly stage: string;
+  /** One sentence under it. */
+  readonly blurb: string;
+  /** The course picker's choice: a big name, and how long it takes. */
+  readonly choice: { readonly name: string; readonly length: string };
+  /** The climb card as the rider reaches the climb: its name, and the small print. */
+  readonly climb: { readonly name: string; readonly facts: string };
+}
+
 export interface CourseDefinition {
   readonly id: CourseId;
+  readonly labels: CourseLabels;
   readonly start: StartConfig;
   readonly lesson: LessonConfig;
   readonly laps: number;
@@ -101,6 +116,11 @@ const FINAL_LAP_ONLY: ReadonlySet<PieceKind> = new Set(['kite', 'finish']);
 export function freezeCourse(course: CourseDefinition): CourseDefinition {
   return Object.freeze({
     ...course,
+    labels: Object.freeze({
+      ...course.labels,
+      choice: Object.freeze({ ...course.labels.choice }),
+      climb: Object.freeze({ ...course.labels.climb }),
+    }),
     start: Object.freeze({ ...course.start }),
     lesson: Object.freeze({ ...course.lesson }),
     sectors: Object.freeze(course.sectors.map((s) => Object.freeze({ ...s }))),

@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
-import { settleRace } from './race';
+import { raceCapSeconds, settleRace } from './race';
 import { scene } from './testScene';
 import type { Race } from './types';
 
 const track = loadTrack('slice');
+
+describe('the time cap on a played race', () => {
+  it('is 400 seconds on the slice and scales with the length of the course', () => {
+    expect(raceCapSeconds(loadTrack('slice').course)).toBe(400);
+    expect(raceCapSeconds(loadTrack('winters').course)).toBe(1200);
+  });
+});
 
 describe('settling the field after the race is over', () => {
   it('gives the rest of the bunch 240 seconds on the slice, and not a step more', () => {

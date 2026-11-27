@@ -1,5 +1,12 @@
 import { GAME } from '../game/config';
-import { createRace, results, stepRace, type Result } from '../game/race';
+import {
+  createRace,
+  raceCapSeconds,
+  results,
+  settleRace,
+  stepRace,
+  type Result,
+} from '../game/race';
 import { raceSituation } from '../game/situation';
 import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer } from './drop';
 import { createLeadTracker } from './leadChanges';
@@ -28,6 +35,8 @@ export interface PlayOptions {
   /** Set the player back this many seconds behind the tail of their group when they reach `at`. */
   readonly drop?: { readonly seconds: number; readonly at: DropPlace };
   readonly incident?: IncidentKind;
+  /** Race seconds before the race is called off; the course's own cap when absent (tests lower it). */
+  readonly capSeconds?: number;
   /**
    * Lab-only rule overrides, in force for the whole field for this one race and put back
    * afterwards: `noDraft` sets the draft's lateral window to 0 (nobody is ever in a wake; setting
@@ -106,6 +115,10 @@ export interface RaceRecord {
   readonly placeKite: number;
   /** Where on the road (leader's distance, m) each lead change happened. */
   readonly leadChangeS: readonly number[];
+  /** The race was called off at the time cap with the player still racing. */
+  readonly timedOut: boolean;
+  /** Riders whose finish was projected, not ridden to the line (a disqualified player is not one). */
+  readonly projected: readonly string[];
   readonly bottle: boolean;
   /** Roster index of whoever took the KOM boost, or null. */
   readonly komBy: number | null;
@@ -113,8 +126,6 @@ export interface RaceRecord {
   readonly incident?: { readonly how: IncidentHow; readonly fired: boolean };
 }
 
-/** Race seconds of the player's race before it is called off (it never gets near this). */
-const MAX_SECONDS = 400;
 /** The bunch radar is sampled this often (steps), to keep a race cheap. */
 const SITUATION_EVERY = 6;
 
@@ -194,7 +205,8 @@ function ride(options: PlayOptions): RaceRecord {
     reference: { kind: DropRecord['refKind']; riders: number[] };
   } | null = null;
 
-  for (let step = 0; step < MAX_SECONDS / GAME.dt && race.phase === 'racing'; step++) {
+  const maxSteps = (options.capSeconds ?? raceCapSeconds(track.course)) / GAME.dt;
+  for (let step = 0; step < maxSteps && race.phase === 'racing'; step++) {
     const player = race.riders[0] as Rider;
     if (options.drop && dropAt !== null && drop === null && player.s >= dropAt) {
       const moved = dropPlayer(race, track, options.drop.seconds);
@@ -266,7 +278,13 @@ function ride(options: PlayOptions): RaceRecord {
     }
   }
 
-  const table = results(race, track);
+  const timedOut = race.phase === 'racing';
+  // Ride the rest of the field to the line first, so a finish is a real crossing wherever it can be.
+  const settled = timedOut ? race : settleRace(race, track);
+  const projected = settled.riders
+    .filter((r, i) => r.finishTime === null && !(i === 0 && r.penalty.disqualified))
+    .map((r) => r.profile.id);
+  const table = results(settled, track);
   const rows: PlaceRow[] = table.map((r) => ({
     id: r.id,
     place: r.place,
@@ -317,6 +335,8 @@ function ride(options: PlayOptions): RaceRecord {
     placeSummit,
     placeKite,
     leadChangeS: [...lead.where],
+    timedOut,
+    projected,
     bottle: final.bottlesTaken.length > 0,
     komBy,
   };

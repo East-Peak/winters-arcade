@@ -6,6 +6,12 @@ import { freezeCourse, type CourseDefinition } from '../course';
  */
 const slice: CourseDefinition = {
   id: 'slice',
+  labels: {
+    stage: 'Stage 1 · Cantelow',
+    blurb: 'Feed zone to the foot of the descent. Ninety seconds. Six riders. One referee.',
+    choice: { name: 'CANTELOW', length: 'ninety seconds' },
+    climb: { name: 'CANTELOW', facts: '5 MI · KOM' },
+  },
   // The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
   // That is what makes the bottle worth steering for.
   start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
@@ -54,7 +60,7 @@ const slice: CourseDefinition = {
   ],
   pieces: [
     { kind: 'feed', id: 'feed', start: 0, handUp: 150, end: 300 },
-    { kind: 'kom', id: 'summit', at: 1100 },
+    { kind: 'kom', id: 'summit', at: 1100, label: 'KOM · CANTELOW' },
     // Fifteen seconds out on this compressed course, which is what "1 km to go" feels like.
     { kind: 'kite', id: 'kite', at: 1585 },
     { kind: 'finish', id: 'finish', at: 1985 },
