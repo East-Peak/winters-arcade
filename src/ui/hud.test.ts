@@ -50,16 +50,41 @@ const pips = (hud: ReturnType<typeof createHud>): string[] =>
   [...hud.root.querySelectorAll('.hud-boosts .hud-pips u')].map((u) => u.className || 'ready');
 
 describe('HUD', () => {
-  it('is one plate: place, situation tag, Legs and boosts together', () => {
+  it('keeps place and the situation tag on the you plate, top left', () => {
     const hud = createHud();
     hud.update(base);
     const you = hud.root.querySelector('.hud-you')!;
     expect(you.classList.contains('plate')).toBe(true);
-    for (const part of ['.hud-place', '.hud-tag', '.hud-legs', '.hud-boosts'])
+    for (const part of ['.hud-place', '.hud-tag'])
       expect(you.querySelector(part), part).not.toBeNull();
-    expect(you.querySelector('.hud-legs .hud-pips')).toBeNull();
-    expect(you.querySelector('.hud-boosts')!.textContent).toContain('BOOSTS');
-    expect(hud.root.querySelector<HTMLElement>('.hud-bar i')!.style.width).toBe('60%');
+    expect(you.querySelector('.hud-boosts')).toBeNull();
+  });
+
+  it('puts Legs and boosts on one effort plate (under the course strip, by the road)', () => {
+    const hud = createHud();
+    hud.update(base);
+    const effort = hud.root.querySelector('.hud-effort')!;
+    expect(effort.classList.contains('plate')).toBe(true);
+    expect(effort.parentElement).toBe(hud.root);
+    for (const part of ['.hud-legs', '.hud-boosts', '.hud-hint'])
+      expect(effort.querySelector(part), part).not.toBeNull();
+    expect(effort.querySelector('.hud-boosts')!.textContent).toBe('SPACEBOOST');
+    expect(effort.querySelector<HTMLElement>('.hud-bar i')!.style.width).toBe('60%');
+  });
+
+  it('keeps a Legs bar in the you panel for phones, saying the same as the effort plate', () => {
+    const hud = createHud();
+    hud.update({ ...base, legs: 0.25, legsState: 'pushing' });
+    const views = [...hud.root.querySelectorAll('.hud-legs')];
+    expect(views.map((v) => v.parentElement!.className)).toEqual([
+      'plate hud-you',
+      'plate hud-effort',
+    ]);
+    for (const view of views) {
+      expect(view.querySelector<HTMLElement>('.hud-bar i')!.style.width).toBe('25%');
+      expect(view.querySelector('.hud-bar')!.classList.contains('pushing')).toBe(true);
+      expect(view.querySelector('.hud-legs-state')!.textContent).toBe('PUSHING');
+    }
   });
 
   it('keeps the boost pips by the thumb button on a phone, as a plate of their own', () => {
@@ -217,6 +242,11 @@ describe('HUD', () => {
       expect(chase(hud).hidden).toBe(false);
       expect(chase(hud).textContent).toBe('CHASE +18%');
       expect(chase(hud).parentElement!.classList.contains('hud-legs-label')).toBe(true);
+      const all = [...hud.root.querySelectorAll<HTMLElement>('.hud-chase')];
+      expect(all.map((c) => [c.hidden, c.textContent])).toEqual([
+        [false, 'CHASE +18%'],
+        [false, 'CHASE +18%'],
+      ]);
       hud.update({ ...base, situation: { ...BUNCH, chase: 1.3 } }, 5000);
       hud.update({ ...base, situation: { ...BUNCH, chase: 1.3 } }, 6000);
       expect(chase(hud).hidden).toBe(true);

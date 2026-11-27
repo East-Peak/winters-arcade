@@ -125,6 +125,7 @@ function keepOffBoxes() {
   };
   const sels = [
     '.hud-you',
+    '.hud-effort',
     '.hud-pad',
     '.wr-card',
     '.mute',

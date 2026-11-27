@@ -84,35 +84,43 @@ function createPips() {
   };
 }
 
+/** One Legs readout: the label, the chase word, what the Legs are doing, and the bar. */
+function createLegs() {
+  const fill = el('i');
+  const state = el('span', 'hud-legs-state');
+  const chase = el('span', 'hud-chase');
+  chase.hidden = true;
+  const bar = el('div', 'hud-bar', fill);
+  const root = el(
+    'div',
+    'hud-legs',
+    el('div', 'hud-legs-label', el('span', '', 'LEGS'), chase, state),
+    bar,
+  );
+  return { root, fill, state, chase, bar };
+}
+
 /**
- * The in-race display. Top left, one plate for you: place, where you are in the race, the Legs
- * bar (stamina: pushing spends it, it comes back by itself) and the boosts with the key that
- * fires them. On a phone the boosts sit above the thumb button instead, as a plate of their
- * own. Feedback arrives as banners, which the callout director puts up and takes down.
+ * The in-race display. Top left, the you plate: place and where you are in the race. Under the
+ * course strip, on the line from your eyes to the road, the effort plate: the Legs bar (stamina:
+ * pushing spends it, it comes back by itself) and the boosts with the key that fires them. A
+ * phone has no room under the strip: there the you plate keeps a Legs bar of its own and the
+ * boosts sit above the thumb button, as a plate of their own. Feedback arrives as banners,
+ * which the callout director puts up and takes down.
  */
 export function createHud(): Hud {
   const place = el('b');
   const of = el('span');
   const penalty = el('small', 'hud-penalty');
   const tag = el('span', 'hud-tag');
-  const fill = el('i');
-  const legsState = el('span', 'hud-legs-state');
-  const chase = el('span', 'hud-chase');
-  chase.hidden = true;
-  const bar = el('div', 'hud-bar', fill);
+  // Two views of the same Legs: in the you plate (phones) and on the effort plate (desktop).
+  const legs = [createLegs(), createLegs()] as const;
   const row = createPips();
   const padRow = createPips();
   const hintKey = el('kbd', '', 'SPACE');
   const hintLabel = el('span');
   const hint = el('div', 'hud-hint', hintKey, hintLabel);
-  const boosts = el(
-    'div',
-    'hud-boosts',
-    el('span', 'hud-boosts-title', 'BOOSTS'),
-    row.pips,
-    row.stack,
-    hint,
-  );
+  const boosts = el('div', 'hud-boosts', row.pips, row.stack, hint);
   const pad = el('div', 'plate hud-pad', padRow.pips, padRow.stack);
   const banners = new Map<number, HTMLElement>();
   const popups = el('div', 'popups');
@@ -122,15 +130,10 @@ export function createHud(): Hud {
     'div',
     'plate hud-you',
     el('div', 'hud-top', el('div', 'hud-place', place, of), el('div', 'hud-flags', tag, penalty)),
-    el(
-      'div',
-      'hud-legs',
-      el('div', 'hud-legs-label', el('span', '', 'LEGS'), chase, legsState),
-      bar,
-    ),
-    boosts,
+    legs[0].root,
   );
-  const root = el('div', 'hud-layer', you, pad, popups);
+  const effort = el('div', 'plate hud-effort', legs[1].root, boosts);
+  const root = el('div', 'hud-layer', you, effort, pad, popups);
 
   // Only touch the DOM when a displayed value actually changes.
   const last = {
@@ -162,16 +165,16 @@ export function createHud(): Hud {
         state.penaltySeconds > 0 ? `+${state.penaltySeconds} SEC` : '',
         (v) => (penalty.textContent = v),
       );
-      set(
-        'fill',
-        `${Math.round(Math.min(1, Math.max(0, state.legs)) * 100)}%`,
-        (v) => (fill.style.width = v),
+      set('fill', `${Math.round(Math.min(1, Math.max(0, state.legs)) * 100)}%`, (v) =>
+        legs.forEach((l) => (l.fill.style.width = v)),
       );
-      set('bar', state.legsState, (v) => (bar.className = `hud-bar ${v}`));
-      set('legs', state.legsState, (v) => {
-        legsState.textContent = LEGS_WORD[state.legsState];
-        legsState.className = `hud-legs-state ${v}`;
-      });
+      set('bar', state.legsState, (v) => legs.forEach((l) => (l.bar.className = `hud-bar ${v}`)));
+      set('legs', state.legsState, (v) =>
+        legs.forEach((l) => {
+          l.state.textContent = LEGS_WORD[state.legsState];
+          l.state.className = `hud-legs-state ${v}`;
+        }),
+      );
       held = holdKey(held, stateKey(state.situation), nowMs);
       const shown = held.shown ?? 'solo';
       set('tag', shown, (v) => {
@@ -181,10 +184,12 @@ export function createHud(): Hud {
       });
       // The catch-up help only reads as a help to a rider who is off the back.
       const chased = shown === 'back' ? chaseText(state.situation.chase) : '';
-      set('chase', chased, (v) => {
-        chase.textContent = v;
-        chase.hidden = v === '';
-      });
+      set('chase', chased, (v) =>
+        legs.forEach((l) => {
+          l.chase.textContent = v;
+          l.chase.hidden = v === '';
+        }),
+      );
       set('pips', `${state.boosts}/${state.boostSlots}/${state.stack}`, () => {
         row.set(state.boosts, state.boostSlots, state.stack);
         padRow.set(state.boosts, state.boostSlots, state.stack);

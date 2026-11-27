@@ -51,7 +51,7 @@ export function sampleReadouts(page, insets) {
     const cardShown = !!cardEl && (cardT === 'none' || cardT === 'matrix(1, 0, 0, 1, 0, 0)');
 
     // Every rendered readout element and the you panel / boost pips of the HUD root; the climb card is only measured once it has settled.
-    const hudPieces = [...document.querySelectorAll('.hud-you, .hud-pad')];
+    const hudPieces = [...document.querySelectorAll('.hud-you, .hud-effort, .hud-pad')];
     const all = [
       ...root.querySelectorAll('*'),
       ...hudPieces.flatMap((p) => [p, ...p.querySelectorAll('*')]),
@@ -200,6 +200,7 @@ export function sampleReadouts(page, insets) {
     bare.remove();
     const plateBad = [
       '.hud-you',
+      '.hud-effort',
       '.hud-pad',
       '.wr-road',
       '.wr-radar',

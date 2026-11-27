@@ -79,7 +79,7 @@ body {
 }
 
 /* ---------- HUD: the you panel ---------- */
-/* Top left, one plate: place, where you are in the race, the Legs bar, the boosts. */
+/* Top left, one plate: place and where you are in the race (and, on a phone, the Legs bar). */
 .hud-you {
   position: absolute;
   left: max(24px, env(safe-area-inset-left, 0px));
@@ -92,6 +92,68 @@ body {
   font-family: var(--text);
   font-weight: 700;
   pointer-events: none;
+}
+/* Desktop reads the Legs on the effort plate; the you plate keeps its own bar for phones. */
+.hud-you .hud-legs {
+  display: none;
+}
+
+/*
+ * The effort plate: Legs and boosts in one row, hung on the bottom edge of the course strip
+ * (same width, borders shared) so they sit on the line from your eyes to the road.
+ */
+.hud-effort {
+  --strip-inset: 340px;
+  position: absolute;
+  /* The strip is 102px tall (--wr-road-h in readouts.css); the two share a 3px border. */
+  top: calc(max(24px, env(safe-area-inset-top, 0px)) + 102px - 3px);
+  left: var(--strip-inset);
+  right: var(--strip-inset);
+  max-width: 600px;
+  margin-inline: auto;
+  height: 32px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-family: var(--text);
+  font-weight: 700;
+  pointer-events: none;
+}
+.hud-effort .hud-legs {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hud-effort .hud-legs-label {
+  flex: none;
+  /* Wide enough for the longest word, so the bar does not jump as the word changes. */
+  min-width: 132px;
+}
+.hud-effort .hud-bar {
+  flex: 1;
+}
+.hud-effort .hud-boosts {
+  flex: none;
+  gap: 10px;
+}
+.hud-effort .hud-pips {
+  flex: none;
+}
+.hud-effort .hud-pips u {
+  flex: none;
+  width: 20px;
+  height: 14px;
+}
+.hud-effort .hud-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.touch .hud-effort {
+  display: none;
 }
 .hud-top {
   display: flex;
@@ -202,16 +264,11 @@ body {
   border-color: var(--hot);
 }
 
-/* Boosts: BOOSTS, one pip per boost you can carry, and the key with what it does right now. */
+/* Boosts: one pip per boost you can carry, and the key with what it does right now. */
 .hud-boosts {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.hud-boosts-title {
-  width: 64px;
-  font-size: 15px;
-  letter-spacing: 0.08em;
 }
 .hud-pips {
   flex: 1;
@@ -342,7 +399,8 @@ body {
 .touch .hud-penalty {
   font-size: 11px;
 }
-.touch .hud-legs {
+.touch .hud-you .hud-legs {
+  display: grid;
   grid-column: 2;
   grid-row: 2;
   gap: 3px;
@@ -355,9 +413,6 @@ body {
 }
 .touch .hud-bar {
   height: 12px;
-}
-.touch .hud-boosts {
-  display: none;
 }
 .touch .hud-pad {
   position: absolute;
@@ -409,8 +464,8 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  /* Under the course strip and its climb card, between the you panel and the ladder. */
-  top: 186px;
+  /* Under the course strip, the effort plate and the climb card, between the you panel and the ladder. */
+  top: 206px;
   padding-inline: 340px 276px;
   display: grid;
   justify-items: center;

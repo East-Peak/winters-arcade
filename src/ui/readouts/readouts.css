@@ -26,7 +26,7 @@
   /* The course strip: top centre, between the you panel and the ladder. */
   --wr-edge-t: max(24px, env(safe-area-inset-top, 0px));
   --wr-road-top: var(--wr-edge-t);
-  --wr-road-h: 94px;
+  --wr-road-h: 102px;
   --wr-road-inset: 340px;
   --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 13px);
   position: absolute;
@@ -53,12 +53,13 @@
   top: var(--wr-road-top);
   left: var(--wr-road-inset);
   right: var(--wr-road-inset);
-  max-width: 520px;
+  max-width: 600px;
+  height: var(--wr-road-h);
   margin-inline: auto;
-  padding: 10px 16px 12px;
+  padding: 8px 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
 }
 .wr-strip-head {
@@ -520,7 +521,8 @@
 /* ---------- Climb card: drops in under the course strip ---------- */
 .wr-card {
   position: absolute;
-  top: calc(var(--wr-road-top) + var(--wr-road-h) + 14px);
+  /* Under the effort plate (hud.ts), which hangs 29px below the strip, plus its shadow. */
+  top: calc(var(--wr-road-top) + var(--wr-road-h) + 29px + 7px);
   left: 0;
   right: 0;
   width: max-content;

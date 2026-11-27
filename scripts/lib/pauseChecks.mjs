@@ -58,6 +58,7 @@ function measureButton() {
   const mine = box(button);
   const others = [
     '.hud-you',
+    '.hud-effort',
     '.hud-pad',
     '.wr-card',
     '.mute',

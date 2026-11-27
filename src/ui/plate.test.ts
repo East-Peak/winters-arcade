@@ -18,6 +18,7 @@ const css = (path: string): string => readFileSync(new URL(path, import.meta.url
 /** The panels, by selector, across both HUD roots and the corner buttons. */
 const PANELS = [
   '.hud-you',
+  '.hud-effort',
   '.hud-pad',
   '.wr-road',
   '.wr-radar',
