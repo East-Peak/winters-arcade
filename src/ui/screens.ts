@@ -97,19 +97,22 @@ function listenWhileShown(
   listeners: readonly [EventTarget, string, (event: Event) => void][],
 ): void {
   let wasShown = false;
-  const stop = (): void => {
-    for (const [target, type, fn] of listeners) target.removeEventListener(type, fn);
-  };
-  for (const [target, type, fn] of listeners) {
-    target.addEventListener(type, (event: Event) => {
+  // The functions actually registered, kept so the very same ones are let go.
+  const registered = listeners.map(([target, type, fn]) => {
+    const heard = (event: Event): void => {
       if (!screen.isConnected) {
         if (wasShown) stop();
         return;
       }
       wasShown = true;
       fn(event);
-    });
-  }
+    };
+    return [target, type, heard] as const;
+  });
+  const stop = (): void => {
+    for (const [target, type, heard] of registered) target.removeEventListener(type, heard);
+  };
+  for (const [target, type, heard] of registered) target.addEventListener(type, heard);
 }
 
 /**

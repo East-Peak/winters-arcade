@@ -472,4 +472,32 @@ describe('pause menu', () => {
     buttons[3]?.click();
     expect(h.onQuit).not.toHaveBeenCalled();
   });
+
+  it('lets go of every listener it added once its menu is gone: each is removed by the exact function registered', () => {
+    const added: [EventTarget, string, unknown][] = [];
+    const removed: [EventTarget, string, unknown][] = [];
+    for (const target of [window, document]) {
+      const add = target.addEventListener.bind(target);
+      const remove = target.removeEventListener.bind(target);
+      vi.spyOn(target, 'addEventListener').mockImplementation((type, fn, opts) => {
+        added.push([target, type, fn]);
+        add(type, fn, opts);
+      });
+      vi.spyOn(target, 'removeEventListener').mockImplementation((type, fn, opts) => {
+        removed.push([target, type, fn]);
+        remove(type, fn, opts);
+      });
+    }
+    const { screen } = menu();
+    const mine = added.filter(([, type]) =>
+      ['keydown', 'focus', 'visibilitychange'].includes(type),
+    );
+    expect(mine.length).toBeGreaterThanOrEqual(3);
+    // The menu is shown, then closed; the next event it hears finds it gone.
+    window.dispatchEvent(new Event('focus'));
+    screen.remove();
+    window.dispatchEvent(new Event('focus'));
+    for (const entry of mine) expect(removed).toContainEqual(entry);
+    vi.restoreAllMocks();
+  });
 });
