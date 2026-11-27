@@ -480,10 +480,12 @@
 }
 
 /* ---------- Minimap: bottom left ---------- */
+/* Bottom left, as wide as the ladder: the diagonal counterweight to the race column top right. */
 .wr-map {
   position: absolute;
-  width: 132px;
-  height: 112px;
+  width: 260px;
+  height: 220px;
+  padding: 8px;
   left: max(24px, env(safe-area-inset-left, 0px));
   bottom: max(24px, env(safe-area-inset-bottom, 0px));
 }
@@ -677,6 +679,7 @@
 .touch .wr-map {
   width: var(--hud-map-w);
   height: var(--hud-map-w);
+  padding: 0;
   left: var(--hud-l);
   bottom: auto;
   top: var(--hud-below);
