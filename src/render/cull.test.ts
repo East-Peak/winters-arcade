@@ -1,0 +1,73 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { cameraPose, rigForAspect } from './camera';
+import { FOG_FAR, fogHides } from './cull';
+import { loadTrack } from '../track';
+import { createTerrainField } from './terrainField';
+import { buildTerrainMesh } from './terrainMesh';
+
+/** A deterministic spread of numbers in [0, 1). */
+function stream(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+describe('what the fog lets us leave out', () => {
+  const eye = new Vector3(0, 10, 0);
+  const forward = new Vector3(1, -0.1, 0).normalize();
+  const depthOf = (p: Vector3): number => p.clone().sub(eye).dot(forward);
+
+  it('hides a sphere only if all of it is deeper than the fog is thick', () => {
+    expect(fogHides(eye, forward, new Vector3(FOG_FAR + 100, 10, 0), 50)).toBe(true);
+    expect(fogHides(eye, forward, new Vector3(FOG_FAR + 40, 10, 0), 50)).toBe(false);
+    // Far to the side, but not deep: the fog is depth, so this is not hidden.
+    expect(fogHides(eye, forward, new Vector3(300, 10, 800), 50)).toBe(false);
+  });
+
+  it('never hides a sphere that holds a point the fog has not yet swallowed', () => {
+    const next = stream(7);
+    for (let i = 0; i < 5000; i++) {
+      const centre = new Vector3(next() * 3000 - 1000, next() * 200, next() * 3000 - 1500);
+      const radius = 10 + next() * 200;
+      // A point inside the sphere.
+      const p = centre
+        .clone()
+        .add(new Vector3(next() - 0.5, next() - 0.5, next() - 0.5).multiplyScalar(radius));
+      if (p.distanceTo(centre) > radius) continue;
+      if (fogHides(eye, forward, centre, radius))
+        expect(depthOf(p)).toBeGreaterThan(FOG_FAR - 1e-6);
+    }
+  });
+});
+
+describe('on the slice, at the place a review found terrain culled', () => {
+  const track = loadTrack('slice');
+  const field = createTerrainField(track);
+  const tiles = buildTerrainMesh(field).children.map((tile) => {
+    const mesh = tile as import('three').Mesh;
+    mesh.geometry.computeBoundingSphere();
+    return mesh.geometry.boundingSphere!;
+  });
+
+  it.each([1610, 300, 900, 1300, 1900])(
+    'hides no tile with ground nearer than the fog, at s=%i',
+    (s) => {
+      for (const aspect of [0.5, 1.78, 2.4]) {
+        const pose = cameraPose(track, s, 1.8, rigForAspect(aspect));
+        const eye = new Vector3(pose.position.x, pose.position.y, pose.position.z);
+        const forward = new Vector3(pose.target.x, pose.target.y, pose.target.z)
+          .sub(eye)
+          .normalize();
+        for (const sphere of tiles) {
+          if (!fogHides(eye, forward, sphere.center, sphere.radius)) continue;
+          // Everything in a hidden tile is deeper than the fog: its nearest possible point is too.
+          const depth = sphere.center.clone().sub(eye).dot(forward);
+          expect(depth - sphere.radius).toBeGreaterThan(FOG_FAR - 1e-6);
+        }
+      }
+    },
+  );
+});

@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshLambertMaterial } from 'three';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
+import { FOG_FAR } from './cull';
 import { hash2, valueNoise } from './noise';
 import { PALETTE } from './palette';
 import type { TerrainField } from './terrainField';
@@ -7,10 +8,12 @@ import type { TerrainField } from './terrainField';
 export const TERRAIN_CELL = 12;
 const CELL = TERRAIN_CELL;
 /**
- * Ground is built where the camera can see it. The fog is solid at 560 m, so a cell more than
- * this far from the road (a little beyond the fog, for the cell's own size) is never in view.
+ * Ground is built where the camera can see it. The fog is solid at FOG_FAR of depth, and the
+ * widest view (a very wide window, the lens opened at speed) is about 60 degrees to a side, so
+ * ground can show up to FOG_FAR / cos(60 degrees) away on the flat; the camera is a few metres
+ * off the road. A cell farther than this from the road is never in view.
  */
-export const TERRAIN_REACH = 600;
+export const TERRAIN_REACH = Math.ceil(FOG_FAR / Math.cos((60 * Math.PI) / 180)) + 20;
 
 /** The cells (column, row) of the terrain box that are near enough to the road to be built. */
 export function visibleCells(field: TerrainField): [number, number][] {

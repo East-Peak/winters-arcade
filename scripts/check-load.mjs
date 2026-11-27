@@ -129,14 +129,19 @@ async function measure(browser, url, { blockFonts, net = NET }) {
 /** Loads `?probe` on a course and waits until its scene is built and the frame is being drawn. */
 async function loadCourse(page, url, course, extra = '') {
   await page.goto(`${url}?probe&silent&course=${course}${extra}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__winters?.scene, null, { timeout: 60_000, polling: 50 });
+  await page.waitForFunction(() => window.__winters?.scene && window.__wintersRendered >= 1, null, {
+    timeout: 60_000,
+    polling: 50,
+  });
   return page.evaluate(() => window.__winters);
 }
 
 /** Median time between frames over `frames` frames, after the page has had a moment to settle. */
 async function medianFrameMs(page, frames = 90) {
   await page.waitForTimeout(500);
-  return page.evaluate(
+  // The page's own count of frames drawn without error must keep rising while we time it.
+  const before = await page.evaluate(() => window.__wintersRendered);
+  const median = await page.evaluate(
     (n) =>
       new Promise((resolve) => {
         const stamps = [];
@@ -151,6 +156,11 @@ async function medianFrameMs(page, frames = 90) {
       }),
     frames,
   );
+  const after = await page.evaluate(() => window.__wintersRendered);
+  if (!(after - before >= frames / 2)) {
+    throw new Error(`rendering stopped: ${after - before} frames drawn while ${frames} were timed`);
+  }
+  return median;
 }
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -255,6 +265,9 @@ await withBrowserAndServer(async ({ browser, url }) => {
     const context = await browser.newContext(DEVICE);
     try {
       const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', (e) => pageErrors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && pageErrors.push(m.text()));
       const lengths = {};
       for (const course of ['slice', 'winters']) {
         lengths[course] = (await loadCourse(page, url, course, '&freeze')).course.raceDistance;
@@ -274,12 +287,20 @@ await withBrowserAndServer(async ({ browser, url }) => {
           `${times[course].map((t) => t.toFixed(1)).join(', ')} ms, mean ${mean(times[course]).toFixed(1)} ms`,
         );
       }
-      const ratio = mean(times.winters) / mean(times.slice);
+      // Each of the five places must hold the budget: a bad place is not averaged away.
+      const ratios = times.winters.map((t, i) => t / times.slice[i]);
+      const worst = Math.max(...ratios);
       ledger.check(
-        ratio <= FRAME_RATIO_BUDGET,
+        worst <= FRAME_RATIO_BUDGET,
         'full-lap',
-        'frame time, winters vs slice',
-        `${ratio.toFixed(2)}x (budget ${FRAME_RATIO_BUDGET}x); winters ${mean(times.winters).toFixed(1)} ms, slice ${mean(times.slice).toFixed(1)} ms`,
+        'frame time, winters vs slice, at every place',
+        `worst ${worst.toFixed(2)}x (budget ${FRAME_RATIO_BUDGET}x each); per place ${ratios.map((r) => r.toFixed(2)).join(', ')}`,
+      );
+      ledger.check(
+        pageErrors.length === 0,
+        'full-lap',
+        'no page errors while sampling',
+        pageErrors.length ? pageErrors.slice(0, 2).join(' | ') : '0 errors',
       );
     } finally {
       await context.close();

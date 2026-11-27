@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Mesh } from 'three';
 import { COURSE_IDS, loadTrack } from '../track';
+import { FOG_FAR } from './cull';
 import { createTerrainField } from './terrainField';
 import { buildTerrainMesh, TERRAIN_CELL, TERRAIN_REACH, visibleCells } from './terrainMesh';
 
@@ -35,7 +36,8 @@ describe.each(COURSE_IDS)('the terrain corridor on %s', (id) => {
   });
 
   it('reaches as far as the fog does', () => {
-    expect(TERRAIN_REACH).toBeGreaterThanOrEqual(560);
+    // Depth 560 at 60 degrees to the side is 1,120 m along the ground.
+    expect(TERRAIN_REACH).toBeGreaterThanOrEqual(FOG_FAR / Math.cos((60 * Math.PI) / 180));
   });
 
   it('builds one mesh of two faces a cell, with no cell built twice', () => {

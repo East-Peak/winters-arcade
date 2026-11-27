@@ -1,40 +1,30 @@
 import './ui/style.css';
-import courseProfile from './data/course-profile.json';
 import { createAudioEngine } from './audio';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot } from './app/autopilot';
-import { createCourseSwitch, type CourseBound } from './app/courseWorld';
 import { BANNER_FONT, waitForBannerFont } from './app/fonts';
 import { createFrameLoop } from './app/frameLoop';
 import { createGame } from './app/game';
-import { createHudPainter, type HudPainter } from './app/hudPaint';
 import { isPauseKey, watchPageLeave } from './app/pageEvents';
 import { createPresenter, kitAccent } from './app/presenter';
-import { createRaceReactions, type Popup, type RaceReactions } from './app/raceEffects';
+import { type Popup } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
+import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
 import { frameView } from './game/frame';
-import { probeCourse, probeState } from './game/probe';
+import { probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { cssColor, KITS } from './render/palette';
 import { GameScene } from './render/scene';
-import {
-  COURSE_IDS,
-  courseDefinition,
-  loadTrack,
-  PICKER_ORDER,
-  type CourseId,
-  type Track,
-} from './track';
+import { COURSE_IDS, courseDefinition, PICKER_ORDER, type CourseId } from './track';
 import { createRefBubble } from './ui/bubble';
 import { createBests, createCoursePick } from './ui/courseMemory';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
 import { createPauseButton } from './ui/pauseButton';
 import { trackKeys } from './ui/pressGate';
-import { createReadouts, type Readouts } from './ui/readouts';
 import { createPauseClock, createTimers } from './ui/timers';
 import { browserStore, createTracker } from './ui/tally';
 
@@ -80,65 +70,17 @@ const frozen = DEV_AIDS && params.has('freeze');
 const asked = DEV_AIDS ? params.get('course') : null;
 if (asked && (COURSE_IDS as readonly string[]).includes(asked)) coursePick.set(asked as CourseId);
 
-/**
- * Everything bound to a course, built together and replaced together: the track, the readouts
- * (the minimap, the climb card), the HUD painter, the reactions and the probe's course.
- */
-interface World extends CourseBound {
-  readonly track: Track;
-  readonly readouts: Readouts;
-  readonly painter: HudPainter;
-  readonly reactions: RaceReactions;
-  readonly probed: ReturnType<typeof probeCourse>;
-}
-
-function buildWorld(courseId: CourseId): World {
-  const track = loadTrack(courseId);
-  /** Reading the race: where everyone is on the climb, who is suffering, where the ref is. */
-  const readouts = createReadouts({
-    track,
-    loop: courseProfile.points,
-    kits: KITS.map((kit) => cssColor(kit.jersey)),
-  });
-  readouts.setVisible(false);
-  return {
-    courseId,
-    track,
-    readouts,
-    painter: createHudPainter({ track, hud, touch, readouts, audio, now: () => clock.now() }),
-    reactions: createRaceReactions(track),
-    probed: probeCourse(track),
-  };
-}
-
-const world = createCourseSwitch<World>(
+const { world, readoutsPort, reactions } = createWorlds(
   {
-    build: buildWorld,
-    mount(next, previous) {
-      if (!previous) return;
-      // The new readouts take the old one's place on the page, shown or hidden as it was.
-      next.readouts.setVisible(!previous.readouts.root.hidden);
-      previous.readouts.root.replaceWith(next.readouts.root);
-      scene?.loadCourse(next.track);
-    },
-    dispose: (old) => old.readouts.dispose(),
+    kits: KITS.map((kit) => cssColor(kit.jersey)),
+    hud,
+    touch,
+    audio,
+    now: () => clock.now(),
+    scene: () => scene,
   },
   coursePick.get(),
 );
-
-/** What the stage, the pause menu and the game hold: always the current course's readouts. */
-const readoutsPort: Pick<Readouts, 'setVisible' | 'reset' | 'pause' | 'resume'> = {
-  setVisible: (visible) => world.current.readouts.setVisible(visible),
-  reset: () => world.current.readouts.reset(),
-  pause: () => world.current.readouts.pause(),
-  resume: () => world.current.readouts.resume(),
-};
-const reactions: RaceReactions = {
-  react: (event, race) => world.current.reactions.react(event, race),
-  coach: (race) => world.current.reactions.coach(race),
-  coachPress: (race, pressed) => world.current.reactions.coachPress(race, pressed),
-  reset: () => world.current.reactions.reset(),
-};
 
 // Readouts go under the HUD layer so pop-ups always paint over them.
 stage.append(
@@ -254,6 +196,7 @@ async function boot(): Promise<void> {
   if (DEV_AIDS && params.has('play')) game.start();
   if (DEV_AIDS) game.seek(Number(params.get('s') ?? 0));
 
+  let drawnFrames = 0;
   const frame = (now: number): void => {
     const alpha = loop.frame(now);
     const held = game.screen === 'paused';
@@ -278,6 +221,10 @@ async function boot(): Promise<void> {
       };
     }
     drawn.render(frameView(game.shown, game.race, alpha, clock.now() / 1000, track));
+    // Counted only after a frame was drawn without throwing: a check that sees it stop knows
+    // rendering has stopped, whatever else the page still publishes.
+    if (probing)
+      (window as unknown as { __wintersRendered?: number }).__wintersRendered = ++drawnFrames;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

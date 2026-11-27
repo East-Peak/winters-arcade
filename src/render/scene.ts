@@ -13,6 +13,7 @@ import {
   WebGLRenderer,
   Group,
   Material,
+  Vector3,
   Texture,
   type Object3D,
 } from 'three';
@@ -27,7 +28,8 @@ import { PALETTE } from './palette';
 import { buildProps, type BaleLook } from './props';
 import { buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
-import { buildTerrainMesh, TERRAIN_REACH } from './terrainMesh';
+import { buildTerrainMesh } from './terrainMesh';
+import { FOG_FAR, fogHides } from './cull';
 import type { FrameView } from './view';
 
 /** The frame is rendered this many pixels tall and scaled up: the late-90s console look, and cheap on phones. */
@@ -111,7 +113,8 @@ export class GameScene {
   private track: Track;
   private built: { course: string; ms: number } | null = null;
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
-  private tiles: { mesh: Object3D; x: number; z: number; r: number }[] = [];
+  private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
+  private readonly forward = new Vector3();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -134,7 +137,7 @@ export class GameScene {
       this.resize();
     });
     this.scene.background = new Color(PALETTE.skyHorizon);
-    this.scene.fog = new Fog(PALETTE.fog, 90, 560);
+    this.scene.fog = new Fog(PALETTE.fog, 90, FOG_FAR);
     this.scene.add(this.sky);
 
     this.scene.add(new HemisphereLight(0xfff4d6, 0xa67c3c, 1.5));
@@ -189,8 +192,7 @@ export class GameScene {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
       node.geometry.computeBoundingSphere();
       const sphere = node.geometry.boundingSphere;
-      if (sphere)
-        tiles.push({ mesh: node, x: sphere.center.x, z: sphere.center.z, r: sphere.radius });
+      if (sphere) tiles.push({ mesh: node, centre: sphere.center.clone(), r: sphere.radius });
     });
     this.tiles = tiles;
     this.scene.add(root);
@@ -278,10 +280,10 @@ export class GameScene {
       }
       this.sky.position.copy(this.camera.position);
     }
-    // The fog is solid at TERRAIN_REACH from the camera: a tile wholly beyond it is not drawn.
-    const { x, z } = this.camera.position;
+    // The fog is solid at FOG_FAR of depth: a tile wholly deeper than that is not drawn.
+    this.camera.getWorldDirection(this.forward);
     for (const tile of this.tiles) {
-      tile.mesh.visible = Math.hypot(tile.x - x, tile.z - z) <= TERRAIN_REACH + tile.r;
+      tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
     }
     this.renderer.render(this.scene, this.camera);
   }
