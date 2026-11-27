@@ -5,3 +5,5 @@ node_modules
 package-lock.json
 src/data/course-profile.json
 src/golden/v*/
+.claude
+check-output

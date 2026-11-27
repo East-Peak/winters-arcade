@@ -1,7 +1,19 @@
 # Winters Arcade
 
-- Strict red/green TDD: write the failing test first.
+- Strict red/green TDD for logic: write the failing test first. A change that is only CSS layout is checked on screen instead (`npm run check:screen` and a screenshot).
 - `src/sim` and `src/track` are pure and Vitest-tested. Rendering stays separate and is never imported by sim/track.
-- Run `npm run verify` before every commit.
 - Git author must be stuart@eastpeak.cc.
 - Never `git add -A`; stage explicit paths.
+
+## Checks: run what the change touches (Stuart, 2026-11-27: the waiting was the problem)
+
+| When                                                                              | Run                                                            | About   |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------- |
+| Every commit                                                                      | `npm run check` (typecheck, lint, format, the fast tests)      | 20 s    |
+| The change touches what is on screen (`src/ui`, `src/render`, `src/app`, CSS)     | `npm run check:screen` (desktop run plus one phone's layout)   | 3.5 min |
+| The change touches racing (`src/sim`, `src/track`, `src/game`, `src/lab`, tuning) | `npm run test:race`, then `npm run balance -- --check`         | 6 min   |
+| Before publishing a racing change, or a phone layout change                       | `npm run verify`, `npm run check:mobile`, `npm run check:load` | 15 min  |
+
+- Say in the commit message which checks ran and which were skipped.
+- A display-only change does not run the balance check or the golden races: they cannot move.
+- Do not run two browser checks at once (they collide), and do not run checks while another build is using the machine: the timings and one load-sensitive test go wrong.
