@@ -17,7 +17,6 @@ import {
   stepProgress,
   strongestDraft,
   CALM,
-  onRoad,
   type Wind,
   tickEffort,
   tickPenalty,
@@ -34,7 +33,7 @@ import {
   type Occurrence,
   type OccurrenceIndex,
 } from '../track/course';
-import { realHeadingAt, sampleAt } from '../track/query';
+import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
@@ -43,6 +42,7 @@ import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
+import { sheltersOf, windAt } from './shelters';
 import { chaseBoost } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
 
@@ -182,9 +182,9 @@ function moveRider(
   const r = race.riders[index] as Rider;
   const dt = GAME.dt;
   const { curvature, grade } = sampleAt(track, r.s);
-  const { head: headwind } = onRoad(race.wind, realHeadingAt(track, r.s));
+  const { head: headwind } = windAt(race, track, r.s);
   // No shelter on the dirt: the draft is a thing of the road.
-  const wake = strongestDraft(r, race.riders);
+  const wake = strongestDraft(r, race.riders, TUNING.draft, sheltersOf(race, track));
   const onDirt = Math.abs(r.d) > GAME.steering.roadEdge;
   const reduction = onDirt ? 0 : wake.reduction;
   const leaderIndex = onDirt ? null : wake.leaderIndex;

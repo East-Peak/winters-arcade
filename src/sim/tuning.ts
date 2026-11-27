@@ -10,6 +10,19 @@ export const TUNING = {
     maxLateral: 0.9,
     maxReduction: 0.85,
   },
+  /**
+   * What the wind does to the draft box (see shelter.ts). Calm air leaves the box exactly as it
+   * always was.
+   */
+  wind: {
+    /** Air speed along the road is never taken below this, m/s: it keeps the shear and length finite. */
+    minAirSpeed: 3,
+    /** The shelter's length is scaled by air speed over road speed, within these bounds. */
+    lengthMin: 0.6,
+    lengthMax: 1.4,
+    /** How much narrower the shelter gets at full shear: half the width is 1 - 0.5. */
+    narrowAtFullShear: 0.5,
+  },
   effort: {
     startMatches: 3,
     /** The most boosts a rider can carry. */
@@ -89,6 +102,7 @@ export const TUNING = {
 /** Widened (non-literal) tuning slice types, so overrides can use any numbers. */
 type Widen<T> = { -readonly [K in keyof T]: number };
 export type DraftTuning = Widen<typeof TUNING.draft>;
+export type WindTuning = Widen<typeof TUNING.wind>;
 export type EffortTuning = Widen<typeof TUNING.effort>;
 export type FeedTuning = Widen<typeof TUNING.feed>;
 export type CenterlineTuning = Widen<typeof TUNING.centerline>;

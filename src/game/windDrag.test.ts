@@ -55,10 +55,13 @@ describe('a whole race in the wind', () => {
     expect(head).toBeLessThan(calm - 0.3);
     expect(tail).toBeGreaterThan(calm + 0.3);
   });
-  it('a wind straight across the road does not slow the rider', () => {
-    const calm = ride(CALM, 300).riders[0]?.v ?? 0;
-    const across = ride({ from: heading + 90, speed: 6 }, 300).riders[0]?.v ?? 0;
-    expect(Math.abs(across - calm)).toBeLessThan(0.05);
+  it('a wind straight across the road does not slow a rider alone on it', () => {
+    const solo = (wind: Wind): number => {
+      let race = createRace(track, rosterFor(track.course).slice(0, 1), wind);
+      for (let i = 0; i < 300; i++) race = stepRace(race, { steer: 0, action: false }, track);
+      return race.riders[0]?.v ?? 0;
+    };
+    expect(Math.abs(solo({ from: heading + 90, speed: 6 }) - solo(CALM))).toBeLessThan(0.05);
   });
   it('calm is the same as no wind at all', () => {
     const a = ride(CALM, 200);

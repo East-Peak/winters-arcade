@@ -5,5 +5,6 @@ export * from './effort';
 export * from './penalty';
 export * from './placing';
 export * from './progress';
+export * from './shelter';
 export * from './tuning';
 export * from './wind';
