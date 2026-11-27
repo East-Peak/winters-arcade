@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { createRace, stepRace } from '../game/race';
 import { TUNING } from '../sim';
 import { makeBot, type PersonaId } from './personas';
-import { sliceTrack } from './play';
+import { courseTrack } from './play';
 import { raceSeed } from './plan';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
 
-const track = sliceTrack();
+const track = courseTrack('slice');
 
 /** Rides varied-roster races from the start until the whole bunch is out of the feed window. */
 function bottleTakers(persona: PersonaId, seeds: number): { takers: number; missed: number } {

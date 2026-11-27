@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { createRace } from '../game/race';
 import type { Race, Rider } from '../game/types';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { dropPlayer, droppedGroupGap } from './drop';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 
 /** A race with every rider placed by hand: `at[i]` = [s, d, v]. */
 function placed(at: readonly (readonly [number, number, number])[]): Race {

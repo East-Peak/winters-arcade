@@ -1,3 +1,4 @@
+import type { CourseId } from '../track/course';
 import type { LabOptions } from './cli';
 import { PERSONAS, type PersonaId } from './personas';
 import { playRace, type RaceRecord } from './play';
@@ -41,6 +42,7 @@ export function selection(options: LabOptions): Selection {
 
 /** A run of races `from` (inclusive) to `to` (exclusive) of one persona or scenario. */
 export interface Job {
+  readonly course: CourseId;
   readonly persona: PersonaId;
   readonly scenario?: string;
   readonly from: number;
@@ -72,7 +74,9 @@ export function planJobs(
     for (let from = 0; from < options.races; from += chunk) {
       const to = Math.min(options.races, from + chunk);
       jobs.push(
-        t.scenario ? { ...t, scenario: t.scenario, from, to } : { persona: t.persona, from, to },
+        t.scenario
+          ? { ...t, scenario: t.scenario, course: options.course, from, to }
+          : { persona: t.persona, course: options.course, from, to },
       );
     }
     return jobs;
@@ -85,7 +89,8 @@ export function runJob(job: Job, masterSeed: number): RaceRecord[] {
   const out: RaceRecord[] = [];
   for (let i = job.from; i < job.to; i++) {
     const seed = raceSeed(masterSeed, i);
-    out.push(playRace(scenario ? scenario.options(seed) : { seed, persona: job.persona }));
+    const options = scenario ? scenario.options(seed) : { seed, persona: job.persona };
+    out.push(playRace({ ...options, course: job.course }));
   }
   return out;
 }

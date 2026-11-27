@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { AI } from './ai';
 import { INTENTS } from './brain';
 import { GAME } from './config';
@@ -17,7 +17,7 @@ import type { Control, Race, Rider } from './types';
  * a bump length behind the wheel, never moved backward, and its speed is what its position says.
  */
 
-const slice = loadSliceTrack();
+const slice = loadTrack('slice');
 const track = { ...slice, samples: slice.samples.map((s) => ({ ...s, curvature: 0 })) };
 const still: Control = { steer: 0, action: false };
 const STEP = GAME.dt;

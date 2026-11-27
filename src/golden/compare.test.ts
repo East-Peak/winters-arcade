@@ -5,6 +5,7 @@ import { recordFixture, type Golden } from './record';
 
 const SMALL: Fixture = {
   id: 'unit-sit-in',
+  course: 'slice',
   about: 'a short, quiet race for the comparison tests',
   roster: 'default',
   player: { persona: 'sit-in', seed: 1 },

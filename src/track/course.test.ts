@@ -3,7 +3,7 @@ import {
   assertClosedLoop,
   buildTrack,
   DEFAULT_TRACK_CONFIG,
-  loadSliceTrack,
+  loadTrack,
   type Track,
   type TrackSample,
   finishLine,
@@ -13,7 +13,7 @@ import {
   occurrences,
   pieces,
   raceDistance,
-  SLICE_COURSE,
+  courseDefinition,
   validateCourse,
   type CourseDefinition,
 } from './index';
@@ -22,30 +22,30 @@ import { loopCourse, loopTrack } from '../test/loopCourse';
 
 describe('the slice course', () => {
   it('is one lap of 2000 m with the numbers the game has always had', () => {
-    expect(SLICE_COURSE.laps).toBe(1);
-    expect(lapLength(SLICE_COURSE)).toBe(2000);
-    expect(raceDistance(SLICE_COURSE)).toBe(2000);
-    expect(occurrences(SLICE_COURSE, 'feed').map((f) => [f.start, f.handUp, f.end])).toEqual([
-      [0, 150, 300],
-    ]);
-    expect(occurrences(SLICE_COURSE, 'kom').map((k) => k.at)).toEqual([1100]);
-    expect(occurrences(SLICE_COURSE, 'kite').map((k) => k.at)).toEqual([1585]);
-    expect(finishLine(SLICE_COURSE).at).toBe(1985);
-    expect(pieces(SLICE_COURSE, 'cup').map((c) => [c.at, c.d])).toEqual([
+    expect(courseDefinition('slice').laps).toBe(1);
+    expect(lapLength(courseDefinition('slice'))).toBe(2000);
+    expect(raceDistance(courseDefinition('slice'))).toBe(2000);
+    expect(
+      occurrences(courseDefinition('slice'), 'feed').map((f) => [f.start, f.handUp, f.end]),
+    ).toEqual([[0, 150, 300]]);
+    expect(occurrences(courseDefinition('slice'), 'kom').map((k) => k.at)).toEqual([1100]);
+    expect(occurrences(courseDefinition('slice'), 'kite').map((k) => k.at)).toEqual([1585]);
+    expect(finishLine(courseDefinition('slice')).at).toBe(1985);
+    expect(pieces(courseDefinition('slice'), 'cup').map((c) => [c.at, c.d])).toEqual([
       [430, 2.6],
       [760, 0.9],
       [985, 2.2],
       [1560, 1.0],
       [1770, 2.7],
     ]);
-    expect(pieces(SLICE_COURSE, 'bales').map((b) => [b.from, b.to, b.side])).toEqual([
+    expect(pieces(courseDefinition('slice'), 'bales').map((b) => [b.from, b.to, b.side])).toEqual([
       [1220, 1450, 1],
       [1660, 1900, -1],
     ]);
   });
 
   it('is a valid course', () => {
-    expect(() => validateCourse(SLICE_COURSE)).not.toThrow();
+    expect(() => validateCourse(courseDefinition('slice'))).not.toThrow();
   });
 });
 
@@ -142,7 +142,7 @@ describe('a course of several laps wants a closed loop', () => {
     );
   });
   it('is not asked of a one-lap course', () => {
-    const slice = loadSliceTrack();
+    const slice = loadTrack('slice');
     expect(() => assertClosedLoop(slice)).not.toThrow();
   });
   it('is asked when a track is built', () => {
@@ -156,8 +156,11 @@ describe('a course of several laps wants a closed loop', () => {
 
 describe('asking for the first showing of a kind', () => {
   it('gives it, or says which kind the course lacks', () => {
-    expect(firstOccurrence(SLICE_COURSE, 'kom').at).toBe(1100);
-    const noKom = { ...SLICE_COURSE, pieces: SLICE_COURSE.pieces.filter((p) => p.kind !== 'kom') };
+    expect(firstOccurrence(courseDefinition('slice'), 'kom').at).toBe(1100);
+    const noKom = {
+      ...courseDefinition('slice'),
+      pieces: courseDefinition('slice').pieces.filter((p) => p.kind !== 'kom'),
+    };
     expect(() => firstOccurrence(noKom, 'kom')).toThrow(/no kom/);
   });
 });

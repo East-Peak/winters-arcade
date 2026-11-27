@@ -4,7 +4,7 @@ import profile from '../data/course-profile.json';
 import {
   DEFAULT_TRACK_CONFIG,
   buildTrack,
-  loadSliceTrack,
+  loadTrack,
   sampleAt,
   sectorAt,
   type CoursePoint,
@@ -88,7 +88,7 @@ describe('world geometry follows heading', () => {
       expect(b.z - a.z).toBeCloseTo(-5 * Math.cos(h), 6);
     }
   };
-  it('holds on the slice track', () => check(loadSliceTrack()));
+  it('holds on the slice track', () => check(loadTrack('slice')));
   it('holds on a synthetic bend', () =>
     check(
       buildTrack(
@@ -114,7 +114,7 @@ describe('start heading', () => {
     );
     const k = Math.floor(DEFAULT_TRACK_CONFIG.course.sectors[0]!.realStartM / 100);
     const expected = bearing(x[k]!, n[k]!, x[k + 1]!, n[k + 1]!);
-    const t = loadSliceTrack();
+    const t = loadTrack('slice');
     expect(Math.abs(wrapAngle(t.samples[0]!.heading - expected))).toBeLessThan(DEG);
     expect(Math.abs(wrapAngle(t.samples[0]!.heading - 270.6 * DEG))).toBeLessThan(DEG);
   });
@@ -130,6 +130,7 @@ describe('start heading', () => {
       const cfg: TrackConfig = {
         ...DEFAULT_TRACK_CONFIG,
         course: {
+          id: 'slice',
           laps: 1,
           pieces: [{ kind: 'finish', id: 'finish', at: 390 }],
           sectors: [
@@ -150,7 +151,7 @@ describe('start heading', () => {
 
 describe('sampleAt', () => {
   it('interpolates off the midpoint with t measured from the lower sample', () => {
-    const t = loadSliceTrack();
+    const t = loadTrack('slice');
     const a = t.samples[10]!;
     const b = t.samples[11]!;
     const m = sampleAt(t, 51);
@@ -159,8 +160,8 @@ describe('sampleAt', () => {
     expect(m.heading).toBeCloseTo(a.heading + 0.2 * (b.heading - a.heading), 9);
   });
   it('rejects NaN with a RangeError', () => {
-    expect(() => sampleAt(loadSliceTrack(), NaN)).toThrow(RangeError);
-    expect(() => sampleAt(loadSliceTrack(), NaN)).toThrow(/finite|NaN/);
+    expect(() => sampleAt(loadTrack('slice'), NaN)).toThrow(RangeError);
+    expect(() => sampleAt(loadTrack('slice'), NaN)).toThrow(/finite|NaN/);
   });
 });
 
@@ -169,6 +170,7 @@ describe('scales and caps', () => {
     step: 5,
     roadWidth: 7,
     course: {
+      id: 'slice',
       laps: 1,
       pieces: [{ kind: 'finish', id: 'finish', at: 390 }],
       sectors: [
@@ -230,7 +232,7 @@ describe('scales and caps', () => {
 
 describe('immutability and validation', () => {
   it('does not expose the default config for mutation', () => {
-    const t = loadSliceTrack();
+    const t = loadTrack('slice');
     const { course } = DEFAULT_TRACK_CONFIG;
     expect(Object.isFrozen(course)).toBe(true);
     expect(Object.isFrozen(course.sectors[0])).toBe(true);
@@ -238,7 +240,7 @@ describe('immutability and validation', () => {
     expect(t.course).toBe(course);
   });
   it('sectorAt is the single lookup used by the builder', () => {
-    expect(sectorAt(loadSliceTrack(), 1100).name).toBe('descent');
+    expect(sectorAt(loadTrack('slice'), 1100).name).toBe('descent');
   });
 
   const pts = course(

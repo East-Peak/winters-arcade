@@ -1,12 +1,12 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { GAME } from './config';
 import { createRace } from './race';
 import { chaseBoost, raceSituation, roadAhead } from './situation';
 import type { Race, Rider } from './types';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 
 /** Riders placed by hand at speed 20 m/s unless stated; index 0 is the player. */
 function at(positions: readonly (Partial<Rider> | number)[]): Race {

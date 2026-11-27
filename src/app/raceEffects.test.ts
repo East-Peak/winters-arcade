@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createRace } from '../game/race';
 import type { Race, RaceEvent, Rider } from '../game/types';
 import { TUNING } from '../sim';
-import { firstOccurrence, loadSliceTrack } from '../track';
+import { firstOccurrence, loadTrack } from '../track';
 import { bottlePopup, komPopup, POPUPS } from '../ui/copy';
 import { createRaceReactions } from './raceEffects';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const base = createRace(track);
 
 /** The first race with changes to the player (rider 0) and, optionally, rider `other`. */

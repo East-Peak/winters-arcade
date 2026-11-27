@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { frameView } from './frame';
 import { createRace, stepRace } from './race';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const idle = { steer: 0.5, action: false };
 
 describe('frameView', () => {

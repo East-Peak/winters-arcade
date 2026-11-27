@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { loopTrack } from '../test/loopCourse';
-import { loadSliceTrack } from '../track/slice';
+import { loadTrack } from '../track/courses';
 import { bottleNow, probeCourse, probeState } from './probe';
 import { createRace } from './race';
 import type { Race, Rider } from './types';
 
 describe('the course on the probe', () => {
   it('is the slice’s set pieces, in race distance, each under its occurrence name', () => {
-    const slice = probeCourse(loadSliceTrack());
+    const slice = probeCourse(loadTrack('slice'));
     expect(slice).toEqual({
       laps: 1,
       lapLength: 2000,
@@ -54,7 +54,7 @@ describe('the bottle flag on the probe', () => {
 
 describe('the whole probe', () => {
   it('keeps the fields the checks have always read, and adds the course and the bottles', () => {
-    const track = loadSliceTrack();
+    const track = loadTrack('slice');
     const race: Race = createRace(track);
     const state = probeState('racing', race, track, probeCourse(track));
     expect(Object.keys(state)).toEqual([
@@ -80,7 +80,7 @@ describe('the whole probe', () => {
   });
 
   it('says which screen it is on and whether the race is held; mode keeps its three words', () => {
-    const track = loadSliceTrack();
+    const track = loadTrack('slice');
     const race: Race = createRace(track);
     const course = probeCourse(track);
     const held = probeState('racing', race, track, course, 'paused');

@@ -4,9 +4,9 @@ import { createRace } from '../game/race';
 import type { Race, Rider } from '../game/types';
 import { humanBot } from './bots';
 import { SKILLS } from './personas';
-import { sliceTrack } from './play';
+import { courseTrack } from './play';
 
-const track = sliceTrack();
+const track = courseTrack('slice');
 
 /** The player at (s, d) and one rider (index 1) at (s + gap, d + across); here `s` is the rival's, `gap` is how far ahead of the player the rival is, everyone else far away. */
 function scene(s: number, gap: number, across: number, d: number): Race {

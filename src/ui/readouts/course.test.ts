@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import profile from '../../data/course-profile.json';
-import { loadSliceTrack } from '../../track';
+import { loadTrack } from '../../track';
 import {
   fitOutline,
   gameToRealMetres,
@@ -154,7 +154,7 @@ describe('the real loop', () => {
   });
 
   it('maps game distance through the sectors, not linearly', () => {
-    const { sectors } = loadSliceTrack().course;
+    const { sectors } = loadTrack('slice').course;
     expect(gameToRealMetres(sectors, 300)).toBe(15933);
     expect(gameToRealMetres(sectors, 1100)).toBe(22531);
     expect(gameToRealMetres(sectors, 2000)).toBe(24140);

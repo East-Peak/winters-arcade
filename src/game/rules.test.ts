@@ -1,7 +1,7 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { isHeld, TUNING } from '../sim';
-import { loadSliceTrack, pieces, SLICE_COURSE } from '../track';
+import { loadTrack, pieces, courseDefinition } from '../track';
 import { GAME } from './config';
 import { holdLaneSteer } from './dynamics';
 import { newMoto } from './moto';
@@ -9,7 +9,7 @@ import { createRace, livePlace, results, settleRace, stepRace } from './race';
 import type { Control, Race, RaceEvent, Rider } from './types';
 import { sampleAt } from '../track';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const FINISH = SLICE_MARKS.finish;
 const SUMMIT = SLICE_MARKS.summit;
 const IDLE: Control = { steer: 0, action: false, ease: false };
@@ -868,7 +868,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('are picked up by riding over one on the road, once', () => {
-    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    const first = pieces(courseDefinition('slice'), 'cup')[0]!;
     let race = staged([{ s: first.at - 6, d: first.d, v: 16 }]);
     const before = race.riders[0]!.effort.matches;
     let picked = 0;
@@ -883,7 +883,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('are missed if you ride past in another lane', () => {
-    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    const first = pieces(courseDefinition('slice'), 'cup')[0]!;
     let race = staged([{ s: first.at - 6, d: first.d - 1.6, v: 16 }]);
     for (let i = 0; i < 90; i++) race = stepRace(race, IDLE, track);
     expect(race.pickups[0]!.taken).toBe(false);
@@ -891,7 +891,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
 
   it('are all back on the road for a new race, in the legal lane, clear of the feed and the finish', () => {
     const race = createRace(track);
-    expect(race.pickups).toHaveLength(pieces(SLICE_COURSE, 'cup').length);
+    expect(race.pickups).toHaveLength(pieces(courseDefinition('slice'), 'cup').length);
     for (const p of race.pickups) {
       expect(p.taken).toBe(false);
       expect(p.d).toBeGreaterThan(0.5);
@@ -902,7 +902,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('cannot be carried past the limit', () => {
-    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    const first = pieces(courseDefinition('slice'), 'cup')[0]!;
     const base = staged([{ s: first.at - 6, d: first.d, v: 16 }]);
     let race: Race = {
       ...base,
@@ -915,7 +915,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('are left on the road for a rider at the limit: no event, no cup consumed', () => {
-    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    const first = pieces(courseDefinition('slice'), 'cup')[0]!;
     const base = staged([{ s: first.at - 6, d: first.d, v: 16 }]);
     let race: Race = {
       ...base,
@@ -933,7 +933,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('go to the next rider through when the first is at the limit', () => {
-    const first = pieces(SLICE_COURSE, 'cup')[0]!;
+    const first = pieces(courseDefinition('slice'), 'cup')[0]!;
     const base = staged([
       { s: first.at - 9, d: first.d, v: 16 },
       { s: first.at - 6, d: first.d, v: 16 },
@@ -1016,7 +1016,7 @@ describe('running wide', () => {
 });
 
 describe('espresso for everyone, Mario Kart rules', () => {
-  const cup = pieces(SLICE_COURSE, 'cup')[0]!;
+  const cup = pieces(courseDefinition('slice'), 'cup')[0]!;
 
   it('goes to whoever rides through it first — an AI rider included', () => {
     // An AI rider leads the player through the cup, both on its line.
@@ -1076,7 +1076,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
 });
 
 describe('hay bales', () => {
-  const row = pieces(SLICE_COURSE, 'bales')[0]!;
+  const row = pieces(courseDefinition('slice'), 'bales')[0]!;
   const mid = (row.from + row.to) / 2;
   const into = (side: number): Control => ({ steer: side, action: false });
 

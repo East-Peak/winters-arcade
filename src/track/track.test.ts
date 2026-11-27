@@ -4,14 +4,14 @@ import profile from '../data/course-profile.json';
 import {
   DEFAULT_TRACK_CONFIG,
   buildTrack,
-  loadSliceTrack,
+  loadTrack,
   sampleAt,
   sectorAt,
   toWorld,
   type Track,
 } from './index';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const DEG = 180 / Math.PI;
 
 function sectorOfSample(t: Track, s: number) {

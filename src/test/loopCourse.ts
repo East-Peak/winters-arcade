@@ -35,6 +35,7 @@ export function loopCourse(laps: number): CourseDefinition {
     { kind: 'bales', id: 'bales-a', from: 150, to: 190, side: 1 },
   ];
   return freezeCourse({
+    id: 'slice',
     laps,
     sectors: [sector('flat', 0, 200, 0), sector('rolling', 200, LAP, 2)],
     pieces,

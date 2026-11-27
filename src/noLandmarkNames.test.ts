@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SLICE_COURSE } from './track';
+import { courseDefinition } from './track';
 
 /*
  * The course is data: the game, the screens, the scenery, the sound, the lab and the check
@@ -18,8 +18,8 @@ const NAMES = ['summit', 'feedHandUp', 'feedEnd', 'feedStart', 'landmarks'];
 /** What a course calls its set pieces and sectors: comparing an id or a name to one is a lookup. */
 const COURSE_STRINGS = [
   ...NAMES,
-  ...SLICE_COURSE.pieces.map((p) => p.id),
-  ...SLICE_COURSE.sectors.map((s) => s.name),
+  ...courseDefinition('slice').pieces.map((p) => p.id),
+  ...courseDefinition('slice').sectors.map((s) => s.name),
 ];
 const ROOT = join(__dirname, '..');
 const SCANNED = [

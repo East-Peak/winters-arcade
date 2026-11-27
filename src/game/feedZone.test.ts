@@ -1,13 +1,13 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { isHeld, newPenalty, TUNING } from '../sim';
-import { loadSliceTrack, sampleAt } from '../track';
+import { loadTrack, sampleAt } from '../track';
 import { GAME } from './config';
 import { holdLaneSteer } from './dynamics';
 import { createRace, stepRace } from './race';
 import type { Control, Race, RaceEvent } from './types';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const HAND_UP = SLICE_MARKS.feedHandUp;
 const { halfLength } = TUNING.feed;
 

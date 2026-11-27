@@ -4,7 +4,7 @@ import { newMoto } from '../game/moto';
 import { ROSTER } from '../game/roster';
 import type { Control, Race, Rider } from '../game/types';
 import { variedRoster } from '../lab/variation';
-import { sliceTrack } from '../lab/play';
+import { courseTrack } from '../lab/play';
 import { Track } from '../track/types';
 import type { Fixture } from './fixtures';
 import { makePlayer } from './players';
@@ -68,7 +68,7 @@ function startingRace(fixture: Fixture, track: Track): Race {
  * exactly as `advance` does (it is pure), so a hook sees every rider's control for the step.
  */
 export function runFixture(fixture: Fixture, hooks: Hooks = {}): Run {
-  const track = sliceTrack();
+  const track = courseTrack(fixture.course);
   const player = makePlayer(fixture, track);
   const start = startingRace(fixture, track);
   let race = start;

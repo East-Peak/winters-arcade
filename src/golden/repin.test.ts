@@ -14,6 +14,7 @@ import {
 
 const SMALL: Fixture = {
   id: 'unit-sit-in',
+  course: 'slice',
   about: 'a short, quiet race for the repin tests',
   roster: 'default',
   player: { persona: 'sit-in', seed: 1 },
@@ -22,6 +23,7 @@ const SMALL: Fixture = {
 const golden = recordFixture(SMALL);
 const stored = JSON.parse(JSON.stringify(golden)) as Golden;
 const manifest: Manifest = {
+  course: 'slice',
   goldenVersion: 'v1',
   node: 'v26.4.0',
   vitest: '5.1.2',

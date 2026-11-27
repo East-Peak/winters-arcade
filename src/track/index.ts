@@ -1,6 +1,5 @@
 export { buildTrack } from './build';
 export { assertClosedLoop, SEAM_TOLERANCE } from './loop';
-export { DEFAULT_TRACK_CONFIG } from './config';
 export { lapPosition, sampleAt, sectorAt, toWorld } from './query';
 export {
   anchor,
@@ -21,6 +20,7 @@ export {
 export type {
   BaleRow,
   CourseDefinition,
+  CourseId,
   Cup,
   FeedZone,
   Finish,
@@ -32,6 +32,12 @@ export type {
   PieceOf,
   SetPiece,
 } from './course';
-export { SLICE_COURSE } from './courses/slice';
-export { loadSliceTrack } from './slice';
+export {
+  COURSE_IDS,
+  courseDefinition,
+  DEFAULT_COURSE_ID,
+  DEFAULT_TRACK_CONFIG,
+  loadTrack,
+  trackConfig,
+} from './courses';
 export type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';

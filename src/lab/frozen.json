@@ -210,6 +210,7 @@
   ],
   "check": {
     "options": {
+      "course": "slice",
       "races": 500,
       "seed": 1,
       "personas": null,
@@ -267,11 +268,11 @@
       "ablate-cut"
     ],
     "chunk": 20,
-    "jobsDigest": "fc0cc9a03ed669069395f100552f85cdc41fb8218338528abedbf4245559d9b6"
+    "jobsDigest": "c915c1f0c2b6b5bf03182a6ca10b9868760674f0d7bfd589963b6f87fef08175"
   },
   "sourceSha256": {
     "targets.ts": "8d1cf9266755c791cd9fac87c87b35a7fe2251593f342d534e83175680e0ac53",
-    "metrics.ts": "6b3f9685b62818acb56a46d93b19ec323531d7a5a8d4a5ed114027240e1206e2",
+    "metrics.ts": "65e1cf84f773addddc103290f7bd194245ebc0052cf2228745555d3535cea33a",
     "analysis.ts": "92ac70c1bc4bc18dd0f6df7d2fda0e1799ae464a0155eb68c2daa4e2d096d077"
   }
 }

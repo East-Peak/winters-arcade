@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { aiControl } from './brain';
 import { createRace, fieldControls } from './race';
 import type { Control } from './types';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 
 describe('fieldControls', () => {
   const race = createRace(track);

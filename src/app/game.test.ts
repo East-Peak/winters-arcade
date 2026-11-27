@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AudioPort } from '../audioPort';
 import { createRace, type Result } from '../game/race';
 import type { Control, Race, RaceEvent } from '../game/types';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { createGame, DQ_DELAY_MS, RESULTS_DELAY_MS, type GameDeps, type GameView } from './game';
 import { createRaceReactions } from './raceEffects';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const steady: Control = { steer: 0, action: false };
 
 /** A game on fakes: the log is every outward effect, in order. */

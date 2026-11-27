@@ -1,7 +1,7 @@
 import { HUMAN_PERSONAS, PERSONAS, type PersonaId } from '../lab/personas';
 import type { IncidentKind } from '../lab/incidents';
-import { occurrences } from '../track/course';
-import { SLICE_COURSE } from '../track/courses/slice';
+import { occurrences, type CourseId } from '../track/course';
+import { courseDefinition } from '../track/courses';
 
 /** Who the field is: the shipped ROSTER, or the lab's seeded variation of it. */
 export type RosterSpec = 'default' | { readonly varied: number };
@@ -33,6 +33,8 @@ export type ScriptId = 'line-hog';
 
 export interface Fixture {
   readonly id: string;
+  /** Which course the race is ridden on. */
+  readonly course: CourseId;
   /** What the fixture is for, in a line. */
   readonly about: string;
   readonly roster: RosterSpec;
@@ -61,12 +63,14 @@ export interface Fixture {
 const personaFixtures = PERSONAS.flatMap((persona, i): Fixture[] => [
   {
     id: `${persona}-varied`,
+    course: 'slice',
     about: `${persona} on a varied field`,
     roster: { varied: 100 + i },
     player: { persona, seed: 100 + i },
   },
   {
     id: `${persona}-default`,
+    course: 'slice',
     about: `${persona} on the shipped roster`,
     roster: 'default',
     player: { persona, seed: 7 },
@@ -76,17 +80,19 @@ const personaFixtures = PERSONAS.flatMap((persona, i): Fixture[] => [
 /** The four people the game is for get a third race, on another varied field. */
 const humanFixtures = HUMAN_PERSONAS.map((persona, i): Fixture => ({
   id: `${persona}-varied-b`,
+  course: 'slice',
   about: `${persona} on a second varied field`,
   roster: { varied: 200 + i },
   player: { persona, seed: 200 + i },
 }));
 
 /** Where the slice's first KOM is, read off the course. */
-const TOP = (occurrences(SLICE_COURSE, 'kom')[0] as { at: number }).at;
+const TOP = (occurrences(courseDefinition('slice'), 'kom')[0] as { at: number }).at;
 
 const dedicated: Fixture[] = [
   {
     id: 'collision-chain',
+    course: 'slice',
     about:
       'four riders in one line, nose to tail, with the front one slowed: the three behind are held up in turn, front to back',
     roster: 'default',
@@ -100,6 +106,7 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'bale-crash-player',
+    course: 'slice',
     about: 'the player rides into the first row of hay bales',
     roster: { varied: 301 },
     player: { persona: 'competent', seed: 301 },
@@ -107,6 +114,7 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'bale-crash-ai',
+    course: 'slice',
     about:
       'an AI rider starts the descent already past the bale wall (no AI rider rides that wide by itself) and hits it',
     roster: 'default',
@@ -115,6 +123,7 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'bust',
+    course: 'slice',
     about: 'the player crosses the yellow line under the ref once, is held, released and finishes',
     roster: { varied: 303 },
     player: { persona: 'competent', seed: 303 },
@@ -122,12 +131,14 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'disqualified',
+    course: 'slice',
     about: 'the player stays over the line: three busts, and out of the race',
     roster: 'default',
     player: { script: 'line-hog' },
   },
   {
     id: 'dropped-at-summit',
+    course: 'slice',
     about: 'the competent bot is set back four seconds at the summit',
     roster: { varied: 304 },
     player: { persona: 'competent', seed: 304 },
@@ -135,6 +146,7 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'bottle-or-cup',
+    course: 'slice',
     about:
       'a bottle-taker in its bottle approach with two cups in reach: the first cup wins the lane over the bottle',
     roster: 'default',
@@ -146,6 +158,7 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'kom-and-pickup',
+    course: 'slice',
     about:
       'an AI rider crosses the summit and rides through a cup in the same step: the kom, then the pickup, in one step',
     roster: 'default',
@@ -155,6 +168,7 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'grab-and-windup',
+    course: 'slice',
     about: 'an AI rider is handed a bottle and starts its wind-up in the same step',
     roster: 'default',
     player: { persona: 'sit-in', seed: 1 },
@@ -163,6 +177,7 @@ const dedicated: Fixture[] = [
   },
   {
     id: 'grab-at-carry-limit',
+    course: 'slice',
     about: 'a bottle handed to a rider already carrying five boosts brings none',
     roster: 'default',
     player: { persona: 'sit-in', seed: 1 },

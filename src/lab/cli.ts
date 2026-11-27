@@ -1,3 +1,5 @@
+import { COURSE_IDS, DEFAULT_COURSE_ID } from '../track/courses';
+import type { CourseId } from '../track/course';
 import { analyse, type Analysis } from './analysis';
 import { applyOverrides, realRoots } from './overrides';
 import { PERSONAS, type PersonaId } from './personas';
@@ -15,6 +17,8 @@ import {
 export type Only = 'all' | 'targets' | 'personas' | 'scenarios';
 
 export interface LabOptions {
+  /** The course every race is ridden on. */
+  course: CourseId;
   races: number;
   seed: number;
   /** null = every persona. */
@@ -31,6 +35,7 @@ export interface LabOptions {
 
 export function defaultOptions(): LabOptions {
   return {
+    course: DEFAULT_COURSE_ID,
     races: 500,
     seed: 1,
     personas: null,
@@ -93,6 +98,14 @@ export function parseArgs(argv: readonly string[]): LabOptions {
         o.only = v as Only;
         break;
       }
+      case '--course': {
+        const v = value();
+        if (!(COURSE_IDS as readonly string[]).includes(v)) {
+          throw new Error(`unknown course "${v}" (one of ${COURSE_IDS.join(', ')})`);
+        }
+        o.course = v as CourseId;
+        break;
+      }
       case '--set':
         o.set.push(value());
         break;
@@ -108,6 +121,9 @@ export function parseArgs(argv: readonly string[]): LabOptions {
       default:
         throw new Error(`unknown option ${flag}`);
     }
+  }
+  if (o.check && o.course !== 'slice') {
+    throw new Error('--check holds the targets of the slice; other courses have none yet');
   }
   return o;
 }

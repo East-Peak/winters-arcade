@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import profile from '../../data/course-profile.json';
 import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
-import { loadSliceTrack } from '../../track';
+import { loadTrack } from '../../track';
 import { gapToY, YOU_Y } from './bunch';
 import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
 import { createReadouts, type Frame, type Readouts } from './index';
@@ -13,7 +13,7 @@ import { MAP_BOX } from './minimap';
 
 const KITS = ['#ff3d6e', '#1fa6a0', '#f08a1c', '#6b4fd8', '#9bd13a', '#2b4fa8'];
 const NAMES = ['You', 'Ana', 'Bea', 'Cy', 'Dov', 'Eli'];
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 
 function rider(kit: number, place: number, over: Partial<RiderReadout> = {}): RiderReadout {
   return {

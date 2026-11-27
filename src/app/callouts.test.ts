@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRace } from '../game/race';
 import type { Race, RaceEvent } from '../game/types';
-import { firstOccurrence, loadSliceTrack } from '../track';
+import { firstOccurrence, loadTrack } from '../track';
 import { createPauseClock, createTimers } from '../ui/timers';
 import { applyReaction, type EffectPorts } from './applyReaction';
 import { BANNER_MS } from './calloutPolicy';
 import { createPresenter, kitAccent } from './presenter';
 import { createRaceReactions } from './raceEffects';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const base = createRace(track);
 const occ = firstOccurrence(track.course, 'kom').occurrence;
 

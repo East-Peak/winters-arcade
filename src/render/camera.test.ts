@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack, sampleAt, toWorld } from '../track';
+import { loadTrack, sampleAt, toWorld } from '../track';
 import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG, rigForAspect } from './camera';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 
 describe('chase camera', () => {
   it('uses the portrait rig on tall screens and the landscape rig otherwise', () => {

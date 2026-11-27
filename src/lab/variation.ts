@@ -1,6 +1,6 @@
 import { ROSTER, type RiderProfile } from '../game/roster';
 import { finishLine } from '../track/course';
-import { loadSliceTrack } from '../track/slice';
+import { loadTrack } from '../track/courses';
 import { createRng, deriveSeed } from './rng';
 
 /** Strength jitter, as a fraction of each AI rider's strength (uniform ±). */
@@ -52,6 +52,6 @@ export function variedRoster(seed: number): RiderProfile[] {
 
 let finishCache: number | null = null;
 function loadFinish(): number {
-  finishCache ??= finishLine(loadSliceTrack().course).at;
+  finishCache ??= finishLine(loadTrack('slice').course).at;
   return finishCache;
 }

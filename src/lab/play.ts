@@ -5,8 +5,8 @@ import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer } from './drop';
 import { createLeadTracker } from './leadChanges';
 import type { Race, Rider } from '../game/types';
 import { TUNING } from '../sim';
-import { loadSliceTrack } from '../track/slice';
-import { firstOccurrence } from '../track/course';
+import { DEFAULT_COURSE_ID, loadTrack } from '../track/courses';
+import { firstOccurrence, type CourseId } from '../track/course';
 import { type Track } from '../track/types';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
@@ -19,6 +19,8 @@ export type DropPlace = 'summit' | 'kite' | number;
 export interface PlayOptions {
   /** The race seed: roster, bot sloppiness and everything else derive from it. */
   readonly seed: number;
+  /** Which course the race is ridden on; the default course when absent. */
+  readonly course?: CourseId;
   readonly persona: PersonaId;
   readonly flags?: AblationFlags;
   /** Set the player back this many seconds behind the tail of their group when they reach `at`. */
@@ -112,10 +114,15 @@ const MAX_SECONDS = 400;
 /** The bunch radar is sampled this often (steps), to keep a race cheap. */
 const SITUATION_EVERY = 6;
 
-let cachedTrack: Track | null = null;
-export function sliceTrack(): Track {
-  cachedTrack ??= loadSliceTrack();
-  return cachedTrack;
+const tracks = new Map<CourseId, Track>();
+/** The (cached) track for a course: the lab rides the same one all day. */
+export function courseTrack(id: CourseId = DEFAULT_COURSE_ID): Track {
+  let track = tracks.get(id);
+  if (!track) {
+    track = loadTrack(id);
+    tracks.set(id, track);
+  }
+  return track;
 }
 
 /** Where a drop place is on this course: the (first) KOM, the kite, or a plain distance. */
@@ -139,7 +146,7 @@ export function playRace(options: PlayOptions): RaceRecord {
 }
 
 function ride(options: PlayOptions): RaceRecord {
-  const track = sliceTrack();
+  const track = courseTrack(options.course);
   const { seed, persona } = options;
   const roster = variedRoster(seed);
   const ids = roster.map((r) => r.id);

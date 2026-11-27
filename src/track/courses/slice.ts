@@ -5,6 +5,7 @@ import { freezeCourse, type CourseDefinition } from '../course';
  * Sector bounds are game metres; the real metres are where each stretch sits on the loop.
  */
 const slice: CourseDefinition = {
+  id: 'slice',
   laps: 1,
   sectors: [
     {

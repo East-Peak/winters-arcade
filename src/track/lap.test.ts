@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loopTrack } from '../test/loopCourse';
 import { sampleAt, sectorAt } from './query';
-import { loadSliceTrack } from './slice';
+import { loadTrack } from './courses';
 
 describe('sampleAt over laps', () => {
   const two = loopTrack(2);
@@ -39,7 +39,7 @@ describe('sampleAt over laps', () => {
   });
 
   it('clamps a one-lap track at both ends, as it always has', () => {
-    const slice = loadSliceTrack();
+    const slice = loadTrack('slice');
     expect(sampleAt(slice, 2000)).toEqual(sampleAt(slice, 2500));
     expect(sampleAt(slice, 1999.5).s).toBe(1999.5);
     expect(sampleAt(slice, -1).s).toBe(0);

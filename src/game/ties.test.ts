@@ -1,6 +1,6 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { GAME } from './config';
 import { stepRace } from './race';
 import { scene } from './testScene';
@@ -13,7 +13,7 @@ import type { Race, RaceEvent } from './types';
  * way. A refactor that changes any of these changes how a race is decided.
  */
 
-const slice = loadSliceTrack();
+const slice = loadTrack('slice');
 // A straight road: with no bend, where a rider rides across it makes no difference to how far
 // the rider gets, so riders set level stay exactly level.
 const track = { ...slice, samples: slice.samples.map((s) => ({ ...s, curvature: 0 })) };

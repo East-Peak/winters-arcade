@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import profile from '../data/course-profile.json';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { createHud } from './hud';
 import { createMuteButton } from './muteButton';
 import { createPauseButton } from './pauseButton';
@@ -48,7 +48,7 @@ beforeAll(() => {
   document.head.append(style);
   const hud = createHud();
   const readouts = createReadouts({
-    track: loadSliceTrack(),
+    track: loadTrack('slice'),
     loop: profile.points,
     sliceRealMetres: [15611, 24140],
     kits: ['#ff3d6e', '#1fa6a0'],

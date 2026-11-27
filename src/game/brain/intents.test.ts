@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../../track';
+import { loadTrack } from '../../track';
 import { stepRace } from '../race';
 import { scene } from '../testScene';
 import type { Brain, Race } from '../types';
@@ -11,7 +11,7 @@ import { aiControl, INTENTS, newBrain, think, type Intent, type IntentTable } fr
  * this file does exactly that with an intent that exists only here.
  */
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const still = { steer: 0, action: false };
 const ME = 1;
 

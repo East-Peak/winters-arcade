@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRace } from '../game/race';
 import type { Race, Rider } from '../game/types';
-import { firstOccurrence, loadSliceTrack } from '../track';
+import { firstOccurrence, loadTrack } from '../track';
 import { createHudPainter } from './hudPaint';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const base = createRace(track);
 const at = (s: number): Race => ({
   ...base,

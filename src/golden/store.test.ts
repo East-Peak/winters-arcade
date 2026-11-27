@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { applyOverrides, realRoots } from '../lab/overrides';
-import { SLICE_COURSE, type CourseDefinition } from '../track';
+import { courseDefinition, type CourseDefinition } from '../track';
 import { configFingerprint, pinProblems, vitestVersion, type Manifest } from './store';
 
 const manifest: Manifest = {
+  course: 'slice',
   goldenVersion: 'v1',
   node: 'v26.4.0',
   vitest: '5.1.2',
@@ -34,11 +35,11 @@ describe('the config fingerprint', () => {
 
   it('sees any change to the course: a mark moved, a piece added, a lap more', () => {
     const roots = realRoots();
-    const plain = configFingerprint(roots, SLICE_COURSE);
-    expect(configFingerprint(roots, SLICE_COURSE)).toBe(plain);
+    const plain = configFingerprint(roots, courseDefinition('slice'));
+    expect(configFingerprint(roots, courseDefinition('slice'))).toBe(plain);
     const moved = (edit: (c: CourseDefinition) => CourseDefinition) =>
-      configFingerprint(roots, edit(SLICE_COURSE));
-    const kom = SLICE_COURSE.pieces.findIndex((p) => p.kind === 'kom');
+      configFingerprint(roots, edit(courseDefinition('slice')));
+    const kom = courseDefinition('slice').pieces.findIndex((p) => p.kind === 'kom');
     expect(
       moved((c) => ({
         ...c,

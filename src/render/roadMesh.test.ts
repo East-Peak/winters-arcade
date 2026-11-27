@@ -2,11 +2,11 @@ import { pieces } from '../track';
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { catchWindow } from '../sim';
-import { loadSliceTrack, toWorld } from '../track';
+import { loadTrack, toWorld } from '../track';
 import { PALETTE } from './palette';
 import { buildRoad } from './roadMesh';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const window = catchWindow(pieces(track.course, 'feed')[0]!.handUp);
 
 /** Where on the road (s, signed lateral) each vertex of the catch-window tint sits. */

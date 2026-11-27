@@ -49,7 +49,11 @@ export type SetPiece = FeedZone | Kom | Kite | BaleRow | Cup | Finish;
 export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
+/** The courses the game ships. Add one here, and in `courses/index.ts`. */
+export type CourseId = 'slice';
+
 export interface CourseDefinition {
+  readonly id: CourseId;
   readonly laps: number;
   /** Contiguous from 0; the last one ends where a lap ends. */
   readonly sectors: readonly SectorConfig[];

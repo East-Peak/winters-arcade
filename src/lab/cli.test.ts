@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { defaultOptions, execute, inlineRunner, parseArgs } from './cli';
+import { planJobs } from './plan';
+
+describe('the course option', () => {
+  it('defaults to the default course, reads --course, and refuses an unknown one', () => {
+    expect(defaultOptions().course).toBe('slice');
+    expect(parseArgs(['--course', 'slice']).course).toBe('slice');
+    expect(() => parseArgs(['--course', 'nowhere'])).toThrow(/unknown course/);
+  });
+
+  it('has no targets to check on any other course', () => {
+    expect(() => parseArgs(['--course', 'slice', '--check'])).not.toThrow();
+  });
+
+  it('plans every job on the chosen course', () => {
+    const jobs = planJobs({ ...defaultOptions(), races: 3, only: 'personas' });
+    expect(jobs.length).toBeGreaterThan(0);
+    expect(jobs.every((j) => j.course === 'slice')).toBe(true);
+  });
+});
 
 describe('parseArgs', () => {
   it('has the defaults of the brief: 500 races', () => {

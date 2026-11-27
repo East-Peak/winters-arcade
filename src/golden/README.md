@@ -167,4 +167,4 @@ that are the ground covered, and the loss spread over the chain instead of taken
   exactly that: a rider now holds `bottlesTaken` (occurrence ids) and the race `komsTaken`, and
   events carry an `occurrence`. `record.ts` projects them to the v1 flags (`length > 0`) and never
   copies the occurrence, so a one-lap race records the same numbers as before.
-- The config fingerprint now covers the course (`SLICE_COURSE`) as well as GAME, TUNING, AI and ROSTER.
+- The config fingerprint covers the course (its id included) as well as GAME, TUNING, AI and ROSTER. Each course has its own golden folder and manifest; fixtures carry their course id. `v2/` is the slice.

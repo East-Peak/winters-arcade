@@ -4,7 +4,7 @@ import type { Control } from '../game/types';
 import { referenceAiControl } from '../test/reference/aiControlV1';
 import { FIXTURES } from './fixtures';
 import { runFixture } from './run';
-import { sliceTrack } from '../lab/play';
+import { courseTrack } from '../lab/play';
 
 /*
  * What this proves: the steer and the attack of every AI rider are still the v1 policy's. It
@@ -16,7 +16,7 @@ import { sliceTrack } from '../lab/play';
  * old control, and the braking tests hold it.
  */
 
-const track = sliceTrack();
+const track = courseTrack('slice');
 
 describe('the AI steer and attack against the v1 policy, on every golden fixture', () => {
   it.each(FIXTURES)('$id: every rider, every step, as the frozen aiControl gives it', (fixture) => {

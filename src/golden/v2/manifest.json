@@ -1,9 +1,10 @@
 {
+  "course": "slice",
   "goldenVersion": "v2",
   "node": "v26.4.0",
   "vitest": "5.1.2",
   "checkpointEvery": 60,
-  "configFingerprint": "f3124486b09fe1d140fc23499874f1cedfea4e8ce27a28c69f9ab1276963b9ca",
+  "configFingerprint": "c8849cead5ffe03b3c2ba927ea18accafef919974573d815d91039f7e3ea7f0f",
   "fixtures": [
     "first-timer-varied",
     "first-timer-default",

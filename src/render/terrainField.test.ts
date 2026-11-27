@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack, toWorld } from '../track';
+import { loadTrack, toWorld } from '../track';
 import { createTerrainField, DEFAULT_TERRAIN } from './terrainField';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const field = createTerrainField(track);
 
 describe('terrain field', () => {

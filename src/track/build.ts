@@ -1,4 +1,4 @@
-import { DEFAULT_TRACK_CONFIG } from './config';
+import { DEFAULT_TRACK_CONFIG } from './courses';
 import { bearing, movingAverage, projectPoints, wrapAngle } from './geometry';
 import { validateCourse } from './course';
 import { assertClosedLoop } from './loop';

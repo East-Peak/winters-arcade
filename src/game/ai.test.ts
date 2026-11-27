@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack, sampleAt } from '../track';
+import { loadTrack, sampleAt } from '../track';
 import { AI } from './ai';
 import { aiControl } from './brain';
 import { clamp, holdLaneSteer } from './dynamics';
@@ -12,7 +12,7 @@ import type { Race } from './types';
  * channel. Every test reads the lane the rider is steering for, and only that.
  */
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const ME = 1;
 // Inside the bottle approach (the hand-up is at 150), far from every attack point.
 const S = 100;

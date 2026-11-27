@@ -1,4 +1,4 @@
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { createRace } from './race';
 import { ROSTER, type RiderProfile } from './roster';
 import type { Race } from './types';
@@ -22,7 +22,7 @@ export function scene(
   pickups: readonly { s: number; d: number }[] = [],
 ): Race {
   const roster = spots.map((spot, i) => ({ ...(ROSTER[i] as RiderProfile), ...spot.profile }));
-  const race = createRace(loadSliceTrack(), roster);
+  const race = createRace(loadTrack('slice'), roster);
   return {
     ...race,
     riders: race.riders.map((r, i) => {

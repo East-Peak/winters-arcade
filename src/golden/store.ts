@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { realRoots, type OverrideRoots } from '../lab/overrides';
-import { SLICE_COURSE } from '../track/courses/slice';
-import { type CourseDefinition } from '../track/course';
+import { courseDefinition, DEFAULT_COURSE_ID } from '../track/courses';
+import type { CourseDefinition, CourseId } from '../track/course';
 import { CHECKPOINT_EVERY, type Golden } from './record';
 
 /**
@@ -14,7 +14,12 @@ import { CHECKPOINT_EVERY, type Golden } from './record';
  */
 export const GOLDEN_VERSION = 'v2';
 
+/** Each course's goldens live in their own folder, with their own manifest. */
+const GOLDEN_FOLDERS: Readonly<Record<CourseId, string>> = { slice: GOLDEN_VERSION };
+
 export interface Manifest {
+  /** The course these goldens were ridden on. */
+  readonly course: CourseId;
   readonly goldenVersion: string;
   /** Goldens are exact on this Node and Vitest, on this machine; not across engines. */
   readonly node: string;
@@ -26,9 +31,10 @@ export interface Manifest {
   readonly fixtures: readonly string[];
 }
 
-const directory = join(__dirname, GOLDEN_VERSION);
-const goldenPath = (id: string): string => join(directory, `${id}.json`);
-const manifestPath = join(directory, 'manifest.json');
+const directoryOf = (course: CourseId): string => join(__dirname, GOLDEN_FOLDERS[course]);
+const goldenPath = (id: string, course: CourseId): string =>
+  join(directoryOf(course), `${id}.json`);
+const manifestPath = (course: CourseId): string => join(directoryOf(course), 'manifest.json');
 
 /** Sorts keys so the text depends on the values and not on how an object was built. */
 function canonical(value: unknown): string {
@@ -45,7 +51,7 @@ function canonical(value: unknown): string {
  */
 export function configFingerprint(
   roots: OverrideRoots = realRoots(),
-  course: CourseDefinition = SLICE_COURSE,
+  course: CourseDefinition = courseDefinition(DEFAULT_COURSE_ID),
 ): string {
   const { GAME, TUNING, AI, ROSTER } = roots;
   return createHash('sha256')
@@ -58,13 +64,17 @@ export function vitestVersion(): string {
   return version;
 }
 
-export function currentManifest(fixtures: readonly string[]): Manifest {
+export function currentManifest(
+  fixtures: readonly string[],
+  course: CourseId = DEFAULT_COURSE_ID,
+): Manifest {
   return {
-    goldenVersion: GOLDEN_VERSION,
+    course,
+    goldenVersion: GOLDEN_FOLDERS[course],
     node: process.version,
     vitest: vitestVersion(),
     checkpointEvery: CHECKPOINT_EVERY,
-    configFingerprint: configFingerprint(),
+    configFingerprint: configFingerprint(realRoots(), courseDefinition(course)),
     fixtures,
   };
 }
@@ -93,24 +103,32 @@ export function pinProblems(
   return problems;
 }
 
-export function readManifest(): Manifest {
-  return JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
+export function readManifest(course: CourseId = DEFAULT_COURSE_ID): Manifest {
+  // A manifest recorded before courses had ids is the default course's.
+  const stored = JSON.parse(readFileSync(manifestPath(course), 'utf8')) as Partial<Manifest>;
+  return { course, ...stored } as Manifest;
 }
 
-export function readGolden(id: string): Golden {
-  return JSON.parse(readFileSync(goldenPath(id), 'utf8')) as Golden;
+export function readGolden(id: string, course: CourseId = DEFAULT_COURSE_ID): Golden {
+  return JSON.parse(readFileSync(goldenPath(id, course), 'utf8')) as Golden;
 }
 
 /** Rewrites the manifest alone (re-pinning): the goldens are not touched. */
 export function writeManifest(manifest: Manifest): void {
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(manifestPath(manifest.course), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 /** Writes the whole version: one file per golden, and the manifest. Compact JSON, exact doubles. */
-export function writeGoldens(goldens: readonly Golden[]): void {
-  mkdirSync(directory, { recursive: true });
+export function writeGoldens(
+  goldens: readonly Golden[],
+  course: CourseId = DEFAULT_COURSE_ID,
+): void {
+  mkdirSync(directoryOf(course), { recursive: true });
   for (const golden of goldens)
-    writeFileSync(goldenPath(golden.fixture), `${JSON.stringify(golden)}\n`);
-  const manifest = currentManifest(goldens.map((g) => g.fixture));
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileSync(goldenPath(golden.fixture, course), `${JSON.stringify(golden)}\n`);
+  const manifest = currentManifest(
+    goldens.map((g) => g.fixture),
+    course,
+  );
+  writeFileSync(manifestPath(course), `${JSON.stringify(manifest, null, 2)}\n`);
 }

@@ -19,7 +19,7 @@ import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { cssColor, KITS } from './render/palette';
 import { GameScene } from './render/scene';
-import { loadSliceTrack, realSpan } from './track';
+import { DEFAULT_COURSE_ID, loadTrack, realSpan } from './track';
 import { createRefBubble } from './ui/bubble';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
@@ -42,7 +42,7 @@ const params = new URLSearchParams(location.search);
  * screen with its Register link and its "arcade interpretation" label.
  */
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
-const track = loadSliceTrack();
+const track = loadTrack(DEFAULT_COURSE_ID);
 const stage = must<HTMLElement>('#stage');
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);

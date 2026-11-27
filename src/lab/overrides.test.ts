@@ -3,7 +3,7 @@ import { AI } from '../game/ai';
 import { aiControl } from '../game/brain';
 import { stepRace } from '../game/race';
 import { scene } from '../game/testScene';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { applyOverrides, parseOverride, realRoots } from './overrides';
 
 const roots = () => ({
@@ -84,7 +84,7 @@ describe('the AI policy constants', () => {
 });
 
 describe('the braking numbers', () => {
-  const track = loadSliceTrack();
+  const track = loadTrack('slice');
   const straight = { ...track, samples: track.samples.map((s) => ({ ...s, curvature: 0 })) };
   const setting = (specs: string[], run: () => void): void => {
     const was = { decel: AI.brakeDecel, range: AI.brakeRange, contact: AI.contactDecel };

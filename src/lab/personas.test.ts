@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { createRace } from '../game/race';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import type { AblationFlags } from './bots';
 import { HUMAN_PERSONAS, PERSONAS, makeBot } from './personas';
 import { playRace } from './play';
 import { raceSeed } from './plan';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const seeds = Array.from({ length: 16 }, (_, i) => i);
 const mean = (xs: number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
 

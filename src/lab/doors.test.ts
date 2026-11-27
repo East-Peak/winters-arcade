@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { createRace, stepRace } from '../game/race';
 import { makeBot } from './personas';
-import { sliceTrack } from './play';
+import { courseTrack } from './play';
 import { raceSeed } from './plan';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
 
-const track = sliceTrack();
+const track = courseTrack('slice');
 
 /** Episodes, over `seeds` varied-roster races, in which two riders sat stuck for over `longerThan` s. */
 function stuckEpisodes(seeds: number, longerThan: number): { perRace: number; longest: number } {

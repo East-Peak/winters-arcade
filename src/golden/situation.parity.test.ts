@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { FIXTURES } from './fixtures';
 import { runFixture } from './run';
-import { sliceTrack } from '../lab/play';
+import { courseTrack } from '../lab/play';
 import { referenceSituation } from '../test/reference/situationV1';
 import { raceSituation } from '../game/situation';
 
@@ -13,7 +13,7 @@ import { raceSituation } from '../game/situation';
  */
 
 const SAMPLE_EVERY = 10;
-const track = sliceTrack();
+const track = courseTrack('slice');
 
 describe('the HUD situation, on every golden fixture', () => {
   it.each(FIXTURES)('$id reads exactly as the frozen reference does', (fixture) => {

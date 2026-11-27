@@ -1,6 +1,6 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack, SLICE_COURSE } from '../track';
+import { loadTrack, courseDefinition } from '../track';
 import { createRace } from './race';
 import type { Race, RaceEvent, Rider } from './types';
 import {
@@ -12,7 +12,7 @@ import {
   SWEEP,
 } from './news';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const SUMMIT = SLICE_MARKS.summit;
 
 function withRiders(player: Partial<Rider>, other: Partial<Rider>): Race {
@@ -66,13 +66,17 @@ describe('the KOM going to someone else', () => {
   it('is race news only when the player is close to the summit', () => {
     const near = withRiders({ s: SUMMIT - KOM_NEWS_RANGE + 1 }, { s: SUMMIT + 1 });
     const far = withRiders({ s: SUMMIT - KOM_NEWS_RANGE - 20 }, { s: SUMMIT + 1 });
-    expect(isNewsKom(near, kom(1), SLICE_COURSE)).toBe(true);
-    expect(isNewsKom(far, kom(1), SLICE_COURSE)).toBe(false);
+    expect(isNewsKom(near, kom(1), courseDefinition('slice'))).toBe(true);
+    expect(isNewsKom(far, kom(1), courseDefinition('slice'))).toBe(false);
   });
 
   it('counts the player coming over just after the summit as close, too', () => {
     expect(
-      isNewsKom(withRiders({ s: SUMMIT + 100 }, { s: SUMMIT + 1 }), kom(1), SLICE_COURSE),
+      isNewsKom(
+        withRiders({ s: SUMMIT + 100 }, { s: SUMMIT + 1 }),
+        kom(1),
+        courseDefinition('slice'),
+      ),
     ).toBe(true);
   });
 });

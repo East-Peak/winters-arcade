@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../../track';
+import { loadTrack } from '../../track';
 import { AI } from '../ai';
 import { ceilingBehind } from '../brake';
 import { scene, type Spot } from '../testScene';
@@ -12,7 +12,7 @@ import { aiControl } from '.';
  * speed ceiling (Control.cap) and the sim lets the speed come down to it no faster than the limit.
  */
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const ME = 1;
 const player = { s: 0, d: 1.8 };
 // Time 5 s: the rider at index 1 is well outside its turn at the front of the rotation.

@@ -5,7 +5,7 @@ import { ROSTER } from '../game/roster';
 import type { RaceEvent } from '../game/types';
 import { PERSONAS } from '../lab/personas';
 import { TUNING } from '../sim';
-import { loadSliceTrack, pieces, SLICE_COURSE } from '../track';
+import { loadTrack, pieces, courseDefinition } from '../track';
 import { applyOverrides, realRoots } from '../lab/overrides';
 import { variedRoster } from '../lab/variation';
 import { divergences, unexpectedEnds } from './compare';
@@ -36,6 +36,8 @@ describe(`golden races ${GOLDEN_VERSION}`, () => {
   it('are recorded for exactly the fixtures there are, at this version and interval', () => {
     const manifest = readManifest();
     expect(manifest.goldenVersion).toBe(GOLDEN_VERSION);
+    expect(manifest.course).toBe('slice');
+    expect(FIXTURES.every((f) => f.course === manifest.course)).toBe(true);
     expect(manifest.checkpointEvery).toBe(CHECKPOINT_EVERY);
     expect(manifest.fixtures).toEqual(FIXTURES.map((f) => f.id));
   });
@@ -302,10 +304,10 @@ describe('the fixtures', () => {
 
 describe('the order rules', () => {
   it('seat the riders in roster order, the player first', () => {
-    expect(createRace(loadSliceTrack(), ROSTER).riders.map((r) => r.profile.id)).toEqual(
+    expect(createRace(loadTrack('slice'), ROSTER).riders.map((r) => r.profile.id)).toEqual(
       ROSTER.map((r) => r.id),
     );
-    expect(createRace(loadSliceTrack(), ROSTER).riders.map((r) => r.isPlayer)).toEqual(
+    expect(createRace(loadTrack('slice'), ROSTER).riders.map((r) => r.isPlayer)).toEqual(
       ROSTER.map((_, i) => i === 0),
     );
     for (const fixture of FIXTURES) {
@@ -315,13 +317,13 @@ describe('the order rules', () => {
   });
 
   it("keep the pick-ups in the course's cup order", () => {
-    expect(createRace(loadSliceTrack(), ROSTER).pickups.map((p) => [p.s, p.d])).toEqual(
-      pieces(SLICE_COURSE, 'cup').map((p) => [p.at, p.d]),
+    expect(createRace(loadTrack('slice'), ROSTER).pickups.map((p) => [p.s, p.d])).toEqual(
+      pieces(courseDefinition('slice'), 'cup').map((p) => [p.at, p.d]),
     );
     for (const fixture of FIXTURES) {
       const { pickups } = stored(fixture.id).terminal;
       // A fixture may lay some out elsewhere, but by index: the order is the array's.
-      const expected = pieces(SLICE_COURSE, 'cup').map((p, index) => {
+      const expected = pieces(courseDefinition('slice'), 'cup').map((p, index) => {
         const moved = fixture.pickups?.find((m) => m.index === index);
         return [moved?.s ?? p.at, moved?.d ?? p.d];
       });

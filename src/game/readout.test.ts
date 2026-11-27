@@ -1,12 +1,12 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { loadSliceTrack } from '../track';
+import { loadTrack } from '../track';
 import { GAME } from './config';
 import { createRace, stepRace } from './race';
 import { effortState, raceReadout } from './readout';
 import type { Race, Rider } from './types';
 
-const track = loadSliceTrack();
+const track = loadTrack('slice');
 const IDLE = { steer: 0, action: false };
 
 function staged(patches: readonly Partial<Rider>[]): Race {
