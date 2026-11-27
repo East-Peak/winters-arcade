@@ -12,39 +12,22 @@
   --wr-safe-t: max(10px, env(safe-area-inset-top, 0px));
   --wr-safe-l: max(16px, env(safe-area-inset-left, 0px));
   --wr-safe-r: max(16px, env(safe-area-inset-right, 0px));
-  --wr-good: #6fe06f;
-  --wr-lane: #26232d;
-  /* Radar sizes. The pitch, chip and ref sizes are read once by the radar to keep dots apart. */
-  --wr-lane-w: 72px;
-  --wr-col: 96px;
+  /* Ladder sizes. The pitch, ref box and label line are read once by the radar to keep things apart. */
+  --wr-lane-w: 60px;
   --wr-pitch: 12px;
   --wr-zz: 11px;
   --wr-dot: 10px;
-  --wr-you: 14px;
-  --wr-chip-h: 18px;
-  --wr-chip-reach: 64px;
+  --wr-lone: 16px;
+  --wr-you: 22px;
   --wr-moto-box: 9px;
-  --wr-head-h: 64px;
+  --wr-label-line: 18px;
+  --wr-label-pad: 2px;
   /* The course strip: top centre, between the you panel and the ladder. */
   --wr-edge-t: max(24px, env(safe-area-inset-top, 0px));
   --wr-road-top: var(--wr-edge-t);
   --wr-road-h: 94px;
   --wr-road-inset: 340px;
-  /* Radar: right column from 180px down to 24px above the bottom edge, lane centred in it. */
-  --wr-radar-top: calc(var(--wr-safe-t) + 170px);
-  --wr-radar-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  --wr-radar-r: calc(var(--wr-safe-r) + (var(--wr-col) - var(--wr-lane-w)) / 2);
   --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 13px);
-  /*
-   * PUBLIC. `--wr-below`: a length from the top of the stage where free space begins, under
-   * the road-ahead bar (pop-ups use `top: var(--wr-below)`). Desktop 145px; touch portrait
-   * about 188px with a 47px safe-top; touch landscape 112px.
-   * `--wr-right-col`: how far in from the right edge pop-ups and the ref bubble must stay clear:
-   * the radar plus the furthest left a gap chip reaches. Desktop 164px; touch portrait
-   * safe-right + 118px; touch landscape 112px + safe-right + 114px.
-   */
-  --wr-below: calc(var(--wr-road-top) + var(--wr-road-h) + 8px);
-  --wr-right-col: calc(var(--wr-radar-r) + var(--wr-lane-w) + var(--wr-chip-reach));
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -112,23 +95,53 @@
   color: #7db8f5;
 }
 
-/* ---------- Bunch radar: a vertical lane, front of the race up ---------- */
+/* ---------- The race ladder: a vertical road, front of the race up ---------- */
 .wr-radar {
   position: absolute;
-  right: var(--wr-radar-r);
-  width: var(--wr-lane-w);
-  top: calc(var(--wr-radar-top) + var(--wr-head-h));
-  bottom: var(--wr-radar-bottom);
+  right: var(--wr-safe-r);
+  top: var(--wr-edge-t);
+  width: 236px;
+  height: min(560px, calc(100% - var(--wr-edge-t) - 24px));
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
-.wr-rlane {
+.wr-radar-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.wr-up {
+  color: var(--gold);
+}
+.wr-rbody {
   position: relative;
   flex: 1;
   min-height: 0;
-  /* A pile of riders at the far end spreads past the lane: cut it at the top so no dot is
-     ever drawn over the header. Sideways (the gap chips) and the shadow stay free. */
-  clip-path: inset(0 -100vw -4px -100vw);
+}
+/* The road: dots are pinned inside it by percentage, labels sit beside it in pixels. */
+.wr-rlane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--wr-lane-w);
+}
+.wr-rlane::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: #4a4652;
 }
 .wr-tick {
   position: absolute;
@@ -140,37 +153,17 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 6px;
+  width: 100%;
   height: 1px;
-  background: var(--paper);
-  opacity: 0.55;
+  background: #6b6674;
 }
 .wr-tick-label {
   position: absolute;
-  left: 8px;
-  top: -6px;
-  font-size: 11px;
+  left: 0;
+  top: -14px;
+  font-size: 12px;
   line-height: 1;
-  opacity: 0.45;
-}
-.wr-youlabel {
-  position: absolute;
-  right: calc(50% + var(--wr-you) / 2 + 4px);
-  transform: translateY(-50%);
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  color: var(--gold);
-}
-.wr-count-text {
-  position: absolute;
-  top: 0;
-  right: calc(50% + var(--wr-zz) / 2 + var(--wr-dot) / 2 + 3px);
-  margin-top: calc(var(--k, 0) * var(--wr-pitch) - 6px);
-  padding: 0 1px;
-  background: var(--wr-lane);
-  font-size: 11px;
-  line-height: 12px;
+  color: #b7b0c0;
 }
 
 /* Pin layers fill the lane; JS moves them with percentage transforms of their own box. */
@@ -181,6 +174,20 @@
   width: 100%;
   height: 100%;
 }
+/* A group of two or more is one pill; its dots sit inside it. */
+.wr-pill-body {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  --pill-w: calc(var(--wr-zz) + var(--wr-dot) + 12px);
+  --pill-h: calc(var(--span, 0) * var(--wr-pitch) + var(--wr-dot) + 10px);
+  width: var(--pill-w);
+  height: var(--pill-h);
+  margin: calc(var(--k, 0) * var(--wr-pitch) - var(--pill-h) / 2) 0 0 calc(var(--pill-w) / -2);
+  background: #3a3742;
+  border: 2px solid #6b6674;
+  border-radius: 999px;
+}
 .wr-rdot-body {
   position: absolute;
   left: 50%;
@@ -189,9 +196,16 @@
   height: var(--wr-dot);
   margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-dot) / 2) 0 0
     calc(var(--c, 0) * var(--wr-zz) - var(--wr-dot) / 2);
-  border: 1.5px solid var(--paper);
+  border: 2px solid var(--ink);
   border-radius: 50%;
 }
+.wr-rdot.wr-lone .wr-rdot-body {
+  width: var(--wr-lone);
+  height: var(--wr-lone);
+  margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-lone) / 2) 0 0
+    calc(var(--c, 0) * var(--wr-zz) - var(--wr-lone) / 2);
+}
+/* You: the largest dot, in the paper border and a ring. */
 .wr-rdot.wr-you {
   z-index: 2;
 }
@@ -200,7 +214,9 @@
   height: var(--wr-you);
   margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-you) / 2) 0 0
     calc(var(--c, 0) * var(--wr-zz) - var(--wr-you) / 2);
-  border-width: 3px;
+  border: 3px solid var(--paper);
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
 }
 /* On the rivet: a small hot spark above the dot. */
 .wr-rivet .wr-rdot-body::after {
@@ -224,51 +240,13 @@
   }
 }
 
-/* Gap chips sit beside the lane, to its left, level with the middle of the empty stretch. */
-.wr-chip {
-  z-index: 2;
-}
-.wr-chip-box {
-  position: absolute;
-  right: calc(100% + 6px);
-  top: 0;
-  margin-top: calc(var(--wr-chip-h) / -2);
-  height: var(--wr-chip-h);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 0 4px;
-  background: var(--ink);
-  border: 2px solid transparent;
-  color: var(--paper);
-  font-size: 12px;
-  line-height: 1;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.wr-chip-arrow {
-  font-style: normal;
-  font-size: 11px;
-}
-/* The trend does not rely on colour: closing is FILLED with ▶◀, opening is OUTLINED with ◀▶,
-   steady is plain with =. */
-.wr-chip[data-trend='closing'] .wr-chip-box {
-  background: var(--wr-good);
-  border-color: var(--wr-good);
-  color: var(--ink);
-}
-.wr-chip[data-trend='opening'] .wr-chip-box {
-  border-color: var(--hot);
-  color: var(--hot);
-}
-
 /* The ref sits on the lane's right edge at its gap, above everything else. */
 .wr-moto {
   z-index: 3;
 }
 .wr-moto-box {
   position: absolute;
-  right: 2px;
+  right: 0;
   top: 0;
   width: 16px;
   height: var(--wr-moto-box);
@@ -279,17 +257,6 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-.wr-moto-label {
-  position: absolute;
-  left: calc(100% + 5px);
-  top: -2px;
-  padding: 1px 3px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 0.08em;
 }
 .wr-cap {
   position: absolute;
@@ -304,6 +271,106 @@
 .wr-watching .wr-cap {
   display: block;
   animation: wr-flash 0.5s steps(1, end) infinite;
+}
+
+/*
+ * Labels: beside the road, level with their dot when there is room (JS slides them along the
+ * lane, away from you, when there is not). One line is `--wr-label-line` tall, so the layout
+ * can count in lines. A lone rider is name + gap over a trend word; a group is BUNCH ×n over
+ * gap + trend; you are YOU over where you are; the ref is a chip.
+ */
+.wr-labels {
+  position: absolute;
+  inset: 0 0 0 calc(var(--wr-lane-w) + 10px);
+}
+.wr-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-auto-rows: var(--wr-label-line);
+  column-gap: 6px;
+  align-items: center;
+  padding-block: calc(var(--wr-label-pad) / 2);
+  line-height: var(--wr-label-line);
+  white-space: nowrap;
+  font-size: 16px;
+}
+.wr-label > :empty:not(.wr-leader) {
+  display: none;
+}
+.wr-label-title {
+  grid-column: 1;
+  grid-row: 1;
+}
+.wr-label-gap {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--gold);
+}
+.wr-label-trend {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wr-label[data-tone='bad'] .wr-label-trend {
+  color: #ffb3c6;
+}
+.wr-label[data-tone='good'] .wr-label-trend {
+  color: #b7f0c0;
+}
+.wr-label[data-kind='group'] .wr-label-title {
+  grid-column: 1 / -1;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+}
+.wr-label[data-kind='group'] .wr-label-gap {
+  grid-column: 1;
+  grid-row: 2;
+}
+.wr-label[data-kind='group'] .wr-label-trend {
+  grid-column: 2;
+  grid-row: 2;
+}
+.wr-label[data-kind='you'] .wr-label-title {
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--hot);
+}
+.wr-label[data-kind='you'] .wr-label-trend {
+  font-size: 14px;
+  color: var(--paper);
+}
+.wr-label[data-kind='ref'] .wr-label-title {
+  justify-self: start;
+  padding: 0 6px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+/* A label shortened to its gap: just the number. */
+.wr-label[data-mode='gap'] .wr-label-title,
+.wr-label[data-mode='gap'] .wr-label-trend {
+  display: none;
+}
+.wr-label[data-mode='gap'] .wr-label-gap {
+  grid-column: 1;
+  grid-row: 1;
+}
+/* A label that has slid away from its dot: a thin bracket back to the dot's height. */
+.wr-leader {
+  position: absolute;
+  left: -8px;
+  width: 6px;
+  border: 1px solid rgba(255, 246, 221, 0.6);
+  border-right: 0;
 }
 
 .wr-chart {
@@ -485,15 +552,11 @@
   --wr-safe-l: max(10px, env(safe-area-inset-left, 0px));
   --wr-safe-r: max(10px, env(safe-area-inset-right, 0px));
   --wr-lane-w: 56px;
-  --wr-col: 64px;
   --wr-pitch: 11px;
   --wr-zz: 10px;
   --wr-dot: 9px;
   --wr-you: 12px;
-  --wr-chip-h: 16px;
-  --wr-chip-reach: 58px;
   --wr-moto-box: 7px;
-  --wr-head-h: 52px;
   --wr-road-h: 45px;
   --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
   --wr-below: var(--wr-under-strip);
@@ -517,14 +580,6 @@
 }
 .touch .wr-chart {
   height: 24px;
-}
-.touch .wr-chip-box {
-  font-size: 11px;
-  padding: 0 3px;
-  border-width: 1.5px;
-}
-.touch .wr-moto-label {
-  display: none;
 }
 .touch .wr-moto-box {
   width: 12px;
@@ -570,9 +625,6 @@
 @media (orientation: portrait) {
   .touch .wr-root {
     --wr-road-top: calc(var(--wr-safe-t) + max(88px, clamp(52px, 12vmin, 92px) + 38px));
-    --wr-radar-top: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
-    --wr-radar-bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 44px);
-    --wr-radar-r: calc(var(--wr-safe-r) + (var(--wr-col) - var(--wr-lane-w)) / 2);
   }
 }
 
@@ -590,9 +642,6 @@
     --wr-btn: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px);
     --wr-road-h: 40px;
     --wr-road-top: calc(var(--wr-safe-t) + clamp(56px, 9vmin, 76px));
-    --wr-radar-top: calc(var(--wr-safe-t) + 52px);
-    --wr-radar-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    --wr-radar-r: var(--wr-btn);
     --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
   }
   .touch .wr-grade {

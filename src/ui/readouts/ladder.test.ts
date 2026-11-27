@@ -1,0 +1,287 @@
+import { describe, expect, it } from 'vitest';
+import type { RiderReadout } from '../../game/readout';
+import type { RaceGroup } from '../../game/situation';
+import {
+  ladderEntries,
+  layoutLabels,
+  trendTone,
+  trendWord,
+  type LabelInput,
+  type LabelSize,
+} from './ladder';
+
+const NAMES = ['You', 'The Diesel', 'Featherweight', 'Metronome', 'The Limpet', 'Rookie'];
+const rider = (kit: number, gap: number, v = 15, s = 1000 + gap * 15): RiderReadout => ({
+  id: `r${kit}`,
+  name: NAMES[kit] as string,
+  kit,
+  isPlayer: kit === 0,
+  place: kit + 1,
+  s,
+  v,
+  gap,
+  effort: 'cruising',
+  windUp: false,
+});
+const group = (kits: number[], gap: number): RaceGroup => ({
+  riders: kits.map((kit) => ({
+    kit,
+    isPlayer: kit === 0,
+    effort: 'cruising' as const,
+    windUp: false,
+  })),
+  size: kits.length,
+  hasPlayer: kits.includes(0),
+  gap,
+});
+
+describe('trendWord', () => {
+  it('behind you: closing if they are faster than you, dropping if slower', () => {
+    expect(trendWord(-1, 16, 15)).toBe('▲ closing');
+    expect(trendWord(-1, 14, 15)).toBe('▼ dropping');
+  });
+
+  it('ahead of you: you are gaining if you are faster, they are pulling away if not', () => {
+    expect(trendWord(1, 14, 15)).toBe("▲ you're gaining");
+    expect(trendWord(1, 16, 15)).toBe('▼ pulling away');
+  });
+
+  it('says nothing inside the 0.3 m/s deadband, on either side', () => {
+    for (const gap of [-1, 1]) {
+      expect(trendWord(gap, 15.29, 15)).toBe('');
+      expect(trendWord(gap, 14.71, 15)).toBe('');
+    }
+    expect(trendWord(-1, 15.31, 15)).toBe('▲ closing');
+    expect(trendWord(1, 14.69, 15)).toBe("▲ you're gaining");
+  });
+
+  it('says nothing for a gap or speed that is not a number', () => {
+    expect(trendWord(Number.NaN, 16, 15)).toBe('');
+    expect(trendWord(-1, Number.NaN, 15)).toBe('');
+  });
+});
+
+describe('trendTone', () => {
+  it('is bad when the gap is going against you, good when it is going your way', () => {
+    expect(trendTone('▲ closing')).toBe('bad');
+    expect(trendTone('▼ pulling away')).toBe('bad');
+    expect(trendTone('▼ dropping')).toBe('good');
+    expect(trendTone("▲ you're gaining")).toBe('good');
+    expect(trendTone('')).toBe('');
+  });
+});
+
+describe('ladderEntries', () => {
+  // The approved mockup: you lead alone, a chaser 0.9 s back, a bunch of four at 2.2 s.
+  const groups = [group([0], 0), group([4], -0.9), group([1, 2, 3, 5], -2.2)];
+  const riders = [
+    rider(0, 0, 15),
+    rider(4, -0.9, 16),
+    rider(1, -2.2, 14),
+    rider(2, -2.5, 14),
+    rider(3, -2.9, 14),
+    rider(5, -3.2, 14),
+  ];
+  const entries = ladderEntries(groups, riders);
+
+  it('is you, then the groups, then the lone riders, then the ref, nearest first', () => {
+    expect(entries.map((e) => e.kind)).toEqual(['you', 'group', 'lone', 'ref']);
+  });
+
+  it('names you, with where you are', () => {
+    expect(entries[0]).toMatchObject({ title: 'You', sub: 'leading · alone', lines: 2 });
+  });
+
+  it('gives a lone rider their name, signed gap and a trend word', () => {
+    const limpet = entries.find((e) => e.kind === 'lone');
+    expect(limpet).toMatchObject({
+      title: 'The Limpet',
+      gap: '−0.9s',
+      trend: '▲ closing',
+      lines: 2,
+      groupIndex: 1,
+      kit: 4,
+    });
+  });
+
+  it('gives a group one label: BUNCH ×n, the gap to its nearest rider, the kit pips', () => {
+    const bunch = entries.find((e) => e.kind === 'group');
+    expect(bunch).toMatchObject({
+      title: 'BUNCH ×4',
+      gap: '−2.2s',
+      trend: '▼ dropping',
+      groupIndex: 2,
+    });
+  });
+
+  it('puts the ref last, as a chip', () => {
+    expect(entries[3]).toMatchObject({ kind: 'ref', title: 'REF MOTO', hasGap: false, lines: 1 });
+  });
+
+  it('signs a gap up the road with a plus, and leaves the trend out when steady', () => {
+    const up = ladderEntries([group([2], 3), group([0], 0)], [rider(0, 0, 15), rider(2, 3, 15)]);
+    expect(up.find((e) => e.kind === 'lone')).toMatchObject({
+      gap: '+3.0s',
+      trend: '',
+      lines: 1,
+    });
+    expect(up[0]).toMatchObject({ sub: 'alone' });
+  });
+
+  it('labels a rider of your own group who is not on your wheel, and not one who is', () => {
+    // Your group chains out to a rider 0.9 s back (13.5 m: beyond the draft range) and one on your wheel.
+    const own = group([0, 1, 4], 0);
+    const e = ladderEntries(
+      [own],
+      [rider(0, 0, 15, 1000), rider(1, -0.1, 15, 998.5), rider(4, -0.9, 16, 986.5)],
+    );
+    expect(e.filter((x) => x.kind === 'lone').map((x) => [x.title, x.gap, x.trend])).toEqual([
+      ['The Limpet', '−0.9s', '▲ closing'],
+    ]);
+    expect(e[0]).toMatchObject({ title: 'You', sub: 'with 2' });
+  });
+
+  it('says who is with you when your group is more than you', () => {
+    const e = ladderEntries([group([1, 0, 2], 0)], [rider(0, 0), rider(1, 0.2), rider(2, -0.2)]);
+    expect(e[0]).toMatchObject({ title: 'You', sub: 'with 2' });
+  });
+
+  it('never prints NaN: a rider with no real gap has a name and no gap', () => {
+    const e = ladderEntries(
+      [group([0], 0), group([1], Number.NaN)],
+      [rider(0, 0), rider(1, Number.NaN)],
+    );
+    expect(e.find((x) => x.kind === 'lone')).toMatchObject({ gap: '', hasGap: false });
+  });
+});
+
+const SIZE: LabelSize = { line: 18, pad: 2, laneH: 400, leader: 8 };
+const input = (key: string, kind: LabelInput['kind'], y: number, over = {}): LabelInput => ({
+  key,
+  kind,
+  y,
+  lines: 2,
+  hasGap: true,
+  ...over,
+});
+const heightOf = (lines: number): number => lines * SIZE.line + SIZE.pad;
+const by = (out: ReturnType<typeof layoutLabels>, key: string) => out.find((o) => o.key === key)!;
+const apart = (out: ReturnType<typeof layoutLabels>, a: string, b: string): number => {
+  const [x, y] = [by(out, a), by(out, b)];
+  return Math.abs(x.top - y.top) - (x.top < y.top ? x.height : y.height);
+};
+
+describe('layoutLabels', () => {
+  it('puts every label level with its dot when there is room, with no leader', () => {
+    const out = layoutLabels(
+      [input('you', 'you', 248), input('a', 'lone', 150), input('b', 'group', 340)],
+      SIZE,
+    );
+    expect(by(out, 'a').centre).toBeCloseTo(150, 5);
+    expect(by(out, 'b').centre).toBeCloseTo(340, 5);
+    expect(by(out, 'you').centre).toBeCloseTo(248, 5);
+    expect(out.every((o) => !o.leader && o.mode === 'full')).toBe(true);
+  });
+
+  it('keeps two groups 0.2 s apart at least a label height apart, pushed away from you', () => {
+    const out = layoutLabels(
+      [input('you', 'you', 248), input('g1', 'group', 120), input('g2', 'group', 112)],
+      SIZE,
+    );
+    expect(apart(out, 'g1', 'g2')).toBeGreaterThanOrEqual(-1e-9);
+    // g1 is nearer you: it stays on its dot; g2 is moved up the lane, away from you.
+    expect(by(out, 'g1').centre).toBeCloseTo(120, 5);
+    expect(by(out, 'g2').centre).toBeLessThan(112);
+    // Moved by more than 8 px: a leader line to its dot.
+    expect(by(out, 'g2').leader).toBe(true);
+    expect(by(out, 'g1').leader).toBe(false);
+  });
+
+  it('pushes labels below you downward, never toward you', () => {
+    const out = layoutLabels(
+      [input('you', 'you', 248), input('a', 'group', 300), input('b', 'group', 306)],
+      SIZE,
+    );
+    expect(by(out, 'a').centre).toBeCloseTo(300, 5);
+    expect(by(out, 'b').centre).toBeGreaterThan(306);
+    expect(by(out, 'b').top).toBeGreaterThanOrEqual(by(out, 'a').top + by(out, 'a').height);
+  });
+
+  it('a chaser and the ref at the same height: both shown, apart, the ref moved away from you', () => {
+    const out = layoutLabels(
+      [
+        input('you', 'you', 248),
+        input('chaser', 'lone', 300),
+        input('ref', 'ref', 300, { lines: 1, hasGap: false }),
+      ],
+      SIZE,
+    );
+    expect(by(out, 'chaser').mode).not.toBe('none');
+    expect(by(out, 'ref').mode).toBe('full');
+    expect(by(out, 'chaser').centre).toBeCloseTo(300, 5);
+    expect(by(out, 'ref').top).toBeGreaterThanOrEqual(
+      by(out, 'chaser').top + by(out, 'chaser').height,
+    );
+  });
+
+  it('a lone rider whose label would collide shortens to the gap alone; the group label stays whole', () => {
+    const out = layoutLabels(
+      [input('you', 'you', 248), input('g', 'group', 300), input('l', 'lone', 306)],
+      SIZE,
+    );
+    expect(by(out, 'g').mode).toBe('full');
+    expect(by(out, 'l').mode).toBe('gap');
+    expect(by(out, 'l').height).toBe(heightOf(1));
+  });
+
+  it('with six lone riders: five full labels, the sixth the gap alone, the rest nothing', () => {
+    const lone = [30, 80, 130, 290, 335, 380].map((y, i) => input(`r${i}`, 'lone', y));
+    const out = layoutLabels([input('you', 'you', 248), ...lone], SIZE);
+    expect(out.map((o) => o.mode)).toEqual(['full', 'full', 'full', 'full', 'full', 'gap', 'none']);
+  });
+
+  it('a label with no gap number (the ref) is shown whole or not at all, never as a gap alone', () => {
+    const ref = input('ref', 'ref', 200, { lines: 1, hasGap: false });
+    const lone = (ys: number[]): LabelInput[] => ys.map((y, i) => input(`r${i}`, 'lone', y));
+    const room = layoutLabels([input('you', 'you', 248), ...lone([60, 90, 330]), ref], SIZE);
+    expect(by(room, 'ref').mode).toBe('full');
+    const crowded = layoutLabels(
+      [input('you', 'you', 248), ...lone([60, 90, 330, 380]), ref],
+      SIZE,
+    );
+    expect(by(crowded, 'ref').mode).toBe('none');
+    const beyond = layoutLabels(
+      [input('you', 'you', 248), ...lone([60, 90, 120, 330, 380]), ref],
+      SIZE,
+    );
+    expect(by(beyond, 'r4').mode).toBe('gap');
+    expect(by(beyond, 'ref').mode).toBe('none');
+  });
+
+  it('keeps every shown label inside the lane, however far the stack is pushed', () => {
+    const out = layoutLabels(
+      [
+        input('you', 'you', 248),
+        input('a', 'group', 10),
+        input('b', 'group', 8),
+        input('c', 'group', 6),
+        input('d', 'group', 395),
+        input('e', 'group', 398),
+      ],
+      SIZE,
+    );
+    for (const o of out.filter((x) => x.mode !== 'none')) {
+      expect(o.top).toBeGreaterThanOrEqual(-1e-9);
+      expect(o.top + o.height).toBeLessThanOrEqual(SIZE.laneH + 1e-9);
+    }
+    expect(apart(out, 'a', 'b')).toBeGreaterThanOrEqual(-1e-9);
+    expect(apart(out, 'b', 'c')).toBeGreaterThanOrEqual(-1e-9);
+    expect(apart(out, 'd', 'e')).toBeGreaterThanOrEqual(-1e-9);
+  });
+
+  it('returns nothing for no labels, and keeps you fixed even when alone', () => {
+    expect(layoutLabels([], SIZE)).toEqual([]);
+    const alone = layoutLabels([input('you', 'you', 248)], SIZE);
+    expect(alone[0]?.centre).toBeCloseTo(248, 5);
+  });
+});

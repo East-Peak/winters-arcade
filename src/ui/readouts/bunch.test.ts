@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { NeighbourGap, RaceGroup, SituationRider } from '../../game/situation';
+import type { RaceGroup, SituationRider } from '../../game/situation';
 import {
   CLEAR,
-  chipView,
   EDGE,
   gapOffset,
   gapToY,
+  TICKS,
   layoutRadar,
-  placeChip,
   YOU_Y,
   type RadarLayout,
 } from './bunch';
@@ -75,10 +74,7 @@ const lane = (height: number, pitch: number, zz: number, dot: number, you: numbe
   dot,
   you,
   pitch: (pitch / height) * 100,
-  chipH: (18 / height) * 100,
   motoBox: (9 / height) * 100,
-  tickH: (12 / height) * 100,
-  countH: (12 / height) * 100,
 });
 const DESK = lane(520, 12, 11, 10, 14);
 const LAND = lane(217, 11, 10, 9, 12);
@@ -361,101 +357,37 @@ describe('layoutRadar: the ref', () => {
   });
 });
 
-describe('layoutRadar: gap chips and tick labels', () => {
-  const both = { chips: { ahead: true, behind: true } };
-
-  it('puts a chip in the middle of the empty stretch each way', () => {
-    const l = layoutRadar([group([1], 6), group([0], 0), group([2], -5)], { ...DESK, ...both });
-    expect(l.chipAhead!.above).toBe(false);
-    expect(l.chipAhead!.y).toBeLessThan(YOU_Y);
-    expect(l.chipAhead!.y).toBeGreaterThan(yOf(l, 1, DESK.pitch));
-    expect(l.chipBehind!.y).toBeGreaterThan(YOU_Y);
-    expect(l.chipBehind!.y).toBeLessThan(yOf(l, 2, DESK.pitch));
+describe('layoutRadar: what the ladder labels need', () => {
+  it('marks a rival alone in their group as lone, and nobody else', () => {
+    const l = layoutRadar([group([1], 3), group([0, 2], 0), group([3, 4], -4)], DESK);
+    const lone = (kit: number): boolean => l.dots.find((d) => d.kit === kit)!.lone;
+    expect(lone(1)).toBe(true);
+    expect([0, 2, 3, 4].map(lone)).toEqual([false, false, false, false]);
+    expect(layoutRadar([group([0], 0)], DESK).dots[0]!.lone).toBe(false);
   });
 
-  it('has no chip when it is not asked for, or there is no group', () => {
-    const l = layoutRadar([group([1], 6), group([0], 0)], {
+  it('gives each group its span in pitches: a pair is one apart, a zig-zag bunch half a pitch a rider', () => {
+    const l = layoutRadar([group([1, 2], 3), group([0], 0), group([3, 4, 5, 6], -4)], DESK);
+    expect(l.groups.map((g) => g.span)).toEqual([1, 0, 1.5]);
+  });
+
+  it('puts a pill round a foreign group of two or more, and round yours only if all are on your wheel', () => {
+    const near = [
+      { kit: 0, gap: 0, s: 1000 },
+      { kit: 1, gap: 0.05, s: 1001 },
+    ];
+    const tucked = layoutRadar([group([1, 0], 0)], { ...DESK, riders: near });
+    expect(tucked.groups[0]!.pill).toBe(true);
+    const spread = layoutRadar([group([1, 0], 0)], {
       ...DESK,
-      chips: { ahead: false, behind: true },
+      riders: [near[0]!, { kit: 1, gap: 0.9, s: 1018 }],
     });
-    expect(l.chipAhead).toBeNull();
-    expect(l.chipBehind).toBeNull();
-    expect(layoutRadar([group([0, 1], 0)], { ...DESK, ...both }).chipAhead).toBeNull();
+    expect(spread.groups[0]!.pill).toBe(false);
+    const apart = layoutRadar([group([2, 3], 3), group([0], 0), group([4], -3)], DESK);
+    expect(apart.groups.map((g) => g.pill)).toEqual([true, false, false]);
   });
 
-  it('sits beside the far group when the stretch is shorter than the chip', () => {
-    const l = layoutRadar([group([1, 2, 3], 0.4), group([0], 0)], {
-      ...LAND,
-      chips: { ahead: true, behind: false },
-    });
-    expect(l.chipAhead!.above).toBe(true);
-    expect(l.chipAhead!.y).toBeGreaterThan(0);
-    expect(l.chipAhead!.y).toBeLessThan(100);
-  });
-
-  it('hides the label of a tick that a foreign group count sits on', () => {
-    const none = layoutRadar([group([0], 0)], DESK);
-    expect(none.tickHidden).toEqual([false, false, false, false]);
-    const l = layoutRadar([group([1, 2], 1), group([0], 0)], DESK);
-    expect(l.tickHidden[2]).toBe(true); // the +1 s tick
-    expect(l.tickHidden[0]).toBe(false);
-  });
-});
-
-describe('placeChip', () => {
-  it('takes the middle of a stretch that fits the chip', () => {
-    expect(placeChip(10, 40, 10, [], 99)).toEqual({ y: 75, above: false });
-  });
-  it('slides along the stretch past an obstacle in the middle', () => {
-    const spot = placeChip(10, 60, 10, [[20, 30]], 99);
-    const at = 100 - spot.y;
-    expect(spot.above).toBe(false);
-    expect(at - 5).toBeGreaterThanOrEqual(10);
-    expect(at + 5).toBeLessThanOrEqual(60);
-    expect(at + 5 <= 20 || at - 5 >= 30).toBe(true);
-  });
-  it('keeps a chip beside a group near an end of the lane inside the lane', () => {
-    expect(placeChip(0, 3, 10, [], 1).y).toBe(95);
-    expect(placeChip(0, 3, 10, [], 99).y).toBe(5);
-  });
-  it('falls back beside the far group when nothing fits', () => {
-    expect(placeChip(10, 14, 10, [], 77)).toEqual({ y: 23, above: true });
-    expect(placeChip(10, 40, 10, [[0, 100]], 77)).toEqual({ y: 23, above: true });
-  });
-});
-
-const neighbour = (seconds: number, trend: NeighbourGap['trend']): NeighbourGap => ({
-  seconds,
-  size: 1,
-  trend,
-});
-
-describe('chipView', () => {
-  it('is null without a neighbour or with a non-finite gap', () => {
-    expect(chipView(null)).toBeNull();
-    expect(chipView(neighbour(NaN, 'steady'))).toBeNull();
-    expect(chipView(neighbour(Infinity, 'steady'))).toBeNull();
-  });
-  it('closing is filled with ▶◀, opening is outlined with ◀▶, steady is plain with =', () => {
-    expect(chipView(neighbour(2.1, 'closing'))).toEqual({
-      text: '2.1 s',
-      arrow: '▶◀',
-      trend: 'closing',
-    });
-    expect(chipView(neighbour(2.1, 'opening'))).toEqual({
-      text: '2.1 s',
-      arrow: '◀▶',
-      trend: 'opening',
-    });
-    expect(chipView(neighbour(2.1, 'steady'))).toEqual({
-      text: '2.1 s',
-      arrow: '=',
-      trend: 'steady',
-    });
-  });
-  it('never shows a negative zero', () => {
-    expect(chipView(neighbour(-0, 'steady'))!.text).toBe('0.0 s');
-    expect(chipView(neighbour(-0.04, 'steady'))!.text).toBe('0.0 s');
-    expect(chipView(neighbour(0.05, 'steady'))!.text).toBe('0.1 s');
+  it('ticks at 5 s and 10 s, each way', () => {
+    expect(TICKS).toEqual([-10, -5, 5, 10]);
   });
 });

@@ -1,7 +1,7 @@
 import type { AudioPort } from '../audioPort';
 import { raceReadout } from '../game/readout';
 import { livePlace } from '../game/race';
-import { playerGaps, raceSituation } from '../game/situation';
+import { raceSituation } from '../game/situation';
 import type { Race } from '../game/types';
 import type { TouchControls } from '../input';
 import { canPush, TUNING } from '../sim';
@@ -85,7 +85,6 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
           readout: raceReadout(race, track),
           situation,
           time: player.finishTime ?? race.time,
-          you: playerGaps(race),
         },
         deps.now(),
       );

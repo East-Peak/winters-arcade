@@ -99,6 +99,17 @@ describe('raceReadout', () => {
     expect(out.riders[2]!.gap).toBeCloseTo(-1, 6);
   });
 
+  it('carries each rider speed, for the ladder to say who is closing on whom', () => {
+    const race = staged([
+      { s: 500, v: 20 },
+      { s: 540, v: 21.5 },
+      { s: 480, v: 18 },
+    ]);
+    const out = raceReadout(race, track);
+    for (const r of out.riders) expect(r.v).toBe(race.riders[r.kit]!.v);
+    expect(out.riders.find((r) => r.kit === 1)!.v).toBe(21.5);
+  });
+
   it('gives the gap to the rider ahead, the gradient and the distances to go', () => {
     const race = staged([
       { s: 700, v: 16 },

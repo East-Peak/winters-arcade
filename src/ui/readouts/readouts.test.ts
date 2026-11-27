@@ -23,6 +23,7 @@ function rider(kit: number, place: number, over: Partial<RiderReadout> = {}): Ri
     isPlayer: kit === 0,
     place,
     s: 1000 - place * 20,
+    v: 20,
     gap: kit === 0 ? 0 : (3 - place) * 1.2,
     effort: 'cruising' as EffortState,
     windUp: false,
@@ -76,13 +77,10 @@ const BUNCH: Situation = {
   chase: 1,
 };
 const sit = (over: Partial<Situation> = {}): Situation => ({ ...BUNCH, ...over });
-const frame = (
-  over: { readout?: Readout; situation?: Situation; you?: Frame['you']; time?: number } = {},
-): Frame => ({
+const frame = (over: { readout?: Readout; situation?: Situation; time?: number } = {}): Frame => ({
   time: over.time ?? 222.1,
   readout: over.readout ?? readout(),
   situation: over.situation ?? BUNCH,
-  ...(over.you ? { you: over.you } : {}),
 });
 
 let r: Readouts;
@@ -114,14 +112,13 @@ const rgb = (css: string): string => {
 /** The y of a pin layer, percent down its lane. */
 const ty = (sel: string): number => parseFloat(tr(sel).split(', ')[1]!);
 describe('structure', () => {
-  it('is one inert layer: radar, road ahead, minimap and card; no strip, tag or rider list', () => {
+  it('is one inert layer: ladder, course strip, minimap and card; no list, tag or chips', () => {
     expect(r.root.classList.contains('wr-root')).toBe(true);
     for (const piece of ['.wr-radar', '.wr-road', '.wr-map', '.wr-card'])
       expect(q(piece).parentElement).toBe(r.root);
-    expect(r.root.querySelector('.wr-strip')).toBeNull();
-    expect(r.root.querySelector('.wr-list')).toBeNull();
-    expect(r.root.querySelector('.wr-row')).toBeNull();
-    expect(r.root.querySelector('.wr-tag')).toBeNull();
+    expect(q('.wr-radar').classList.contains('plate')).toBe(true);
+    for (const gone of ['.wr-strip', '.wr-list', '.wr-row', '.wr-tag', '.wr-chip', '.wr-state'])
+      expect(r.root.querySelector(gone), gone).toBeNull();
     expect(r.root.getAttribute('aria-hidden')).toBe('true');
   });
 
@@ -132,7 +129,7 @@ describe('structure', () => {
   });
 });
 
-describe('bunch radar: dots', () => {
+describe('ladder: dots', () => {
   it('colours dots by kit, not position', () => {
     const colours = qa('.wr-radar .wr-rdot .wr-rdot-body').map((d) => d.style.backgroundColor);
     expect(colours).toEqual([1, 2, 3, 4, 5, 0].map((k) => rgb(KITS[k]!)));
@@ -193,133 +190,167 @@ describe('bunch radar: dots', () => {
     expect(qa('.wr-radar .wr-rdot').filter((d) => d.hidden)).toHaveLength(0);
   });
 
-  it('shows ×2 for a foreign group of exactly two, and nothing for one', () => {
+  it('draws a lone rival bigger than a rider in a group', () => {
     r.update(frame({ situation: sit({ groups: [grp([1, 2], 5), grp([0], 0), grp([3], -4)] }) }));
-    expect(
-      qa('.wr-count')
-        .filter((c) => !c.hidden)
-        .map((c) => c.textContent),
-    ).toEqual(['×2']);
+    const dot = (kit: number): HTMLElement =>
+      qa('.wr-radar .wr-rdot')[[1, 2, 3, 4, 5, 0].indexOf(kit)]!;
+    expect(dot(3).classList.contains('wr-lone')).toBe(true);
+    expect(dot(1).classList.contains('wr-lone')).toBe(false);
+    expect(dot(0).classList.contains('wr-lone')).toBe(false);
   });
 
-  it('shows a count only for rival groups of two or more', () => {
-    r.update(
-      frame({ situation: sit({ groups: [grp([1, 2, 3], 5), grp([0, 4], 0), grp([5], -3)] }) }),
-    );
-    const shown = qa('.wr-count').filter((c) => !c.hidden);
-    expect(shown.map((c) => c.textContent)).toEqual(['×3']);
+  it('puts one pill round each rival group of two or more, and none round a lone rider', () => {
+    r.update(frame({ situation: sit({ groups: [grp([1, 2, 3], 5), grp([0], 0), grp([4], -3)] }) }));
+    const shown = qa('.wr-pill').filter((p) => !p.hidden);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.style.getPropertyValue('--span')).toBe('1');
   });
 
-  it('has the YOU label and the 1 s / 5 s ticks on the lane', () => {
-    expect(q('.wr-youlabel').textContent).toBe('YOU');
+  it('has the 5 s and 10 s ticks on the lane, and no others', () => {
     expect(
       qa('.wr-tick-label')
         .map((t) => t.textContent)
         .sort(),
-    ).toEqual(['1s', '1s', '5s', '5s']);
+    ).toEqual(['10s', '10s', '5s', '5s']);
   });
 });
 
-describe('bunch radar: chips', () => {
-  const split = sit({
-    groups: [grp([1], 5), grp([0, 2], 0), grp([3], -6)],
-    ahead: near(2.1, 'closing'),
-    behind: near(4, 'opening'),
-  });
-
-  it('measures the chips from you when the frame carries player gaps', () => {
-    r.update(
-      frame({ situation: split, you: { ahead: near(1.7, 'steady'), behind: near(2.2, 'steady') } }),
-    );
-    expect(q('.wr-chip-ahead').textContent).toContain('1.7 s');
-    expect(q('.wr-chip-behind').textContent).toContain('2.2 s');
-  });
-
-  it('shows a chip each way with seconds, a side-independent glyph and the trend', () => {
-    r.update(frame({ situation: split }));
-    const a = q('.wr-chip-ahead');
-    expect(a.hidden).toBe(false);
-    expect(a.textContent).toContain('2.1 s');
-    expect(a.getAttribute('data-trend')).toBe('closing');
-    expect(a.textContent).toContain('▶◀');
-    const b = q('.wr-chip-behind');
-    expect(b.textContent).toContain('4.0 s');
-    expect(b.getAttribute('data-trend')).toBe('opening');
-    expect(b.textContent).toContain('◀▶');
-  });
-
-  it('uses the same glyph and trend for the same meaning on both sides', () => {
-    for (const [trend, glyph] of [
-      ['closing', '▶◀'],
-      ['opening', '◀▶'],
-      ['steady', '='],
-    ] as const) {
-      r.reset();
-      r.update(
-        frame({
-          situation: sit({
-            groups: [grp([1], 5), grp([0], 0), grp([3], -5)],
-            ahead: near(5, trend),
-            behind: near(5, trend),
-          }),
-        }),
-        0,
-      );
-      for (const side of ['ahead', 'behind']) {
-        expect(q(`.wr-chip-${side}`).getAttribute('data-trend')).toBe(trend);
-        expect(q(`.wr-chip-${side} .wr-chip-arrow`).textContent).toBe(glyph);
-      }
-    }
-  });
-
-  it('puts a chip between your cluster and the next one', () => {
-    r.update(frame({ situation: split }));
-    const y = ty('.wr-chip-ahead');
-    expect(y).toBeLessThan(YOU_Y);
-    expect(y).toBeGreaterThan(gapToY(5));
-  });
-
-  it('hides a chip when its neighbour is null, and when no group is placed there', () => {
-    r.update(frame({ situation: split }));
-    r.update(
-      frame({
-        situation: sit({ groups: [grp([1], 5), grp([0, 2], 0)], ahead: near(2.1, 'steady') }),
+describe('ladder: labels', () => {
+  /** The approved mockup: you lead alone, a chaser 0.9 s back, a bunch of four at 2.2 s. */
+  const mock = (over: { chaserV?: number; bunchV?: number } = {}): Frame => {
+    const gaps: Record<number, number> = { 0: 0, 4: -0.9, 1: -2.2, 2: -2.5, 3: -2.9, 5: -3.2 };
+    const speeds: Record<number, number> = {
+      0: 15,
+      4: over.chaserV ?? 16,
+      1: over.bunchV ?? 14,
+      2: 14,
+      3: 14,
+      5: 14,
+    };
+    const riders = [0, 4, 1, 2, 3, 5].map((kit, i) =>
+      rider(kit, i + 1, {
+        name: kit === 4 ? 'The Limpet' : (NAMES[kit] as string),
+        gap: gaps[kit]!,
+        v: speeds[kit]!,
+        s: 1000 + gaps[kit]! * 15,
       }),
     );
-    expect(q('.wr-chip-ahead').hidden).toBe(false);
-    expect(q('.wr-chip-behind').hidden).toBe(true);
-    r.update(frame());
-    expect(q('.wr-chip-ahead').hidden).toBe(true);
-    // a neighbour with no group drawn there has nowhere to put its chip
-    r.update(frame({ situation: sit({ ahead: near(2.1, 'steady') }) }));
-    expect(q('.wr-chip-ahead').hidden).toBe(true);
-  });
-
-  it('hides the chip for a gap that is not a number and never prints NaN', () => {
-    r.update(
-      frame({ situation: sit({ groups: [grp([1], 3), grp([0], 0)], ahead: near(NaN, 'steady') }) }),
+    return frame({
+      readout: { ...readout(), riders },
+      situation: sit({
+        groups: [grp([0], 0), grp([4], -0.9), grp([1, 2, 3, 5], -2.2)],
+        behind: near(0.9, 'steady'),
+      }),
+    });
+  };
+  const shown = (): HTMLElement[] => qa('.wr-label').filter((l) => !l.hidden);
+  const words = (l: HTMLElement): string => (l.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const top = (l: HTMLElement): number =>
+    parseFloat(/translateY\((.*)px\)/.exec(l.style.transform)![1]!);
+  const dotY = (kit: number): number =>
+    parseFloat(
+      qa('.wr-radar .wr-rdot')[[1, 2, 3, 4, 5, 0].indexOf(kit)]!.style.transform.split(', ')[1]!,
     );
-    expect(q('.wr-chip-ahead').hidden).toBe(true);
-    expect(r.root.textContent).not.toContain('NaN');
+
+  it("renders the mockup's labels: You, The Limpet −0.9s ▲ and BUNCH ×4 −2.2s", () => {
+    r.update(mock(), 0);
+    expect(shown().map(words)).toEqual([
+      'You leading · alone',
+      'BUNCH ×4 −2.2s ▼ dropping',
+      'The Limpet −0.9s ▲ closing',
+      'REF MOTO',
+    ]);
   });
 
-  it('holds a change of trend for 500 ms so the chip cannot flicker', () => {
-    const at = (trend: NeighbourGap['trend']): Frame =>
-      frame({ situation: sit({ groups: [grp([1], 5), grp([0], 0)], ahead: near(5, trend) }) });
-    r.update(at('closing'), 0);
-    r.update(at('opening'), 100);
-    r.update(at('opening'), 599);
-    expect(q('.wr-chip-ahead').getAttribute('data-trend')).toBe('closing');
-    r.update(at('opening'), 600);
-    expect(q('.wr-chip-ahead').getAttribute('data-trend')).toBe('opening');
+  it('puts each label level with its dot: the lane is 400 px tall with no measuring', () => {
+    r.update(mock(), 0);
+    const [you, , limpet] = shown();
+    // Two lines of 18 px and 2 px of padding: 38 px tall, centred on the dot.
+    expect(top(you!) + 19).toBeCloseTo((YOU_Y / 100) * 400, 0);
+    expect(top(limpet!) + 19).toBeCloseTo((dotY(4) / 100) * 400, 0);
+  });
+
+  it('colours the trend by what it means to you: closing is bad news, dropping is good', () => {
+    r.update(mock(), 0);
+    const [, bunch, limpet] = shown();
+    expect(limpet!.getAttribute('data-tone')).toBe('bad');
+    expect(bunch!.getAttribute('data-tone')).toBe('good');
+    expect(limpet!.getAttribute('data-kind')).toBe('lone');
+    expect(bunch!.getAttribute('data-kind')).toBe('group');
+  });
+
+  it('says nothing about a steady rider: no arrow, no word, a one-line label', () => {
+    r.update(mock({ chaserV: 15.1 }), 0);
+    const limpet = shown().find((l) => words(l).startsWith('The Limpet'))!;
+    expect(words(limpet)).toBe('The Limpet −0.9s');
+  });
+
+  it('holds a change of trend for 500 ms so the word cannot flicker', () => {
+    r.update(mock({ chaserV: 16 }), 0);
+    r.update(mock({ chaserV: 14 }), 100);
+    r.update(mock({ chaserV: 14 }), 599);
+    const limpet = (): string => words(shown().find((l) => words(l).startsWith('The Limpet'))!);
+    expect(limpet()).toBe('The Limpet −0.9s ▲ closing');
+    r.update(mock({ chaserV: 14 }), 600);
+    expect(limpet()).toBe('The Limpet −0.9s ▼ dropping');
+  });
+
+  it('keeps crowded labels apart, the one nearer you where its dot is and the other eased away', () => {
+    // Two groups 0.2 s apart, both getting closer to you: two-line labels 38 px tall.
+    const groups = [grp([1, 2], 3.2), grp([3, 4], 3), grp([0], 0)];
+    const riders = [3, 4, 1, 2, 0, 5].map((kit, i) =>
+      rider(kit, i + 1, { gap: kit === 0 ? 0 : kit < 3 ? 3.2 : 3, v: kit === 0 ? 15 : 14 }),
+    );
+    r.update(
+      frame({ readout: { ...readout(), riders }, situation: sit({ groups, behind: null }) }),
+      0,
+    );
+    const [, near, far] = shown();
+    expect(words(near!)).toContain("BUNCH ×2 +3.0s ▲ you're gaining");
+    expect(words(far!)).toContain('BUNCH ×2 +3.2s');
+    expect(top(near!) - top(far!)).toBeGreaterThanOrEqual(38 - 1e-9);
+    expect(near!.querySelector<HTMLElement>('.wr-leader')!.hidden).toBe(true);
+  });
+
+  it('labels a rider of your own group who is not on your wheel, at their real gap', () => {
+    const riders = [0, 4, 1, 2, 3, 5].map((kit, i) =>
+      rider(kit, i + 1, {
+        name: kit === 4 ? 'The Limpet' : (NAMES[kit] as string),
+        gap: kit === 0 ? 0 : kit === 4 ? -0.9 : -0.05,
+        s: kit === 0 ? 1000 : kit === 4 ? 986.5 : 999.5,
+        v: 15,
+      }),
+    );
+    r.update(
+      frame({
+        readout: { ...readout(), riders },
+        situation: sit({ groups: [grp([0, 4, 1, 2, 3, 5], 0)] }),
+      }),
+      0,
+    );
+    expect(shown().map(words)).toEqual(['You with 5', 'The Limpet −0.9s', 'REF MOTO']);
+  });
+
+  it('never prints NaN, and hides every label that has no home', () => {
+    r.update(mock(), 0);
+    expect(r.root.textContent).not.toContain('NaN');
+    r.update(frame({ situation: sit({ groups: [] }) }), 0);
+    expect(
+      qa('.wr-label')
+        .filter((l) => !l.hidden)
+        .map(words),
+    ).toEqual(['REF MOTO']);
   });
 });
 
-describe('bunch radar: the ref', () => {
-  it('is drawn up the road from you when its gap says so, with a REF label', () => {
-    r.update(frame({ situation: sit({ moto: { gap: 4, watching: false } }) }));
+describe('ladder: the ref', () => {
+  it('is drawn up the road from you when its gap says so, labelled REF MOTO', () => {
+    r.update(
+      frame({ situation: sit({ groups: [grp([0], 0)], moto: { gap: 4, watching: false } }) }),
+    );
     expect(ty('.wr-moto')).toBeLessThan(YOU_Y);
-    expect(q('.wr-moto .wr-moto-label').textContent).toBe('REF');
+    expect(qa('.wr-label[data-kind="ref"]')[0]!.textContent!.trim()).toBe('REF MOTO');
+    expect(r.root.querySelector('.wr-moto-label')).toBeNull();
     const kids = [...q('.wr-rlane').children];
     expect(kids.indexOf(q('.wr-moto'))).toBeGreaterThan(kids.indexOf(q('.wr-rdot.wr-you')));
   });
@@ -460,7 +491,7 @@ describe('climb card under the pause menu', () => {
 });
 
 describe('reset and visibility', () => {
-  it('reset clears the card, the cap, the flashes and the chips', () => {
+  it('reset clears the card, the cap and the flashes', () => {
     vi.useFakeTimers();
     r.showClimbCard();
     const away = sit({
@@ -473,7 +504,6 @@ describe('reset and visibility', () => {
     r.reset();
     expect(q('.wr-card').classList.contains('wr-show')).toBe(false);
     expect(q('.wr-moto').classList.contains('wr-watching')).toBe(false);
-    expect(q('.wr-chip-behind').hidden).toBe(true);
     vi.advanceTimersByTime(5000);
   });
 
@@ -566,17 +596,6 @@ describe('road: course end, flags, ticks', () => {
     const y = parseFloat(tr('.wr-me-dot').split(', ')[1]!);
     expect(y).toBeGreaterThan(0);
     expect(y).toBeLessThanOrEqual(85);
-  });
-});
-
-describe('radar: tick labels', () => {
-  it('hides the label of a tick that a foreign group count sits on', () => {
-    r.update(frame({ situation: sit({ groups: [grp([1, 2], 1), grp([0], 0)] }) }));
-    const labels = qa('.wr-tick-label');
-    expect(labels[2]!.hidden).toBe(true); // the +1 s tick
-    expect(labels[0]!.hidden).toBe(false);
-    r.update(frame({ situation: sit({ groups: [grp([0], 0)] }) }));
-    expect(qa('.wr-tick-label').every((l) => !l.hidden)).toBe(true);
   });
 });
 

@@ -1,96 +1,43 @@
 /**
- * Bunch radar: the race read from above, as a vertical lane at the right edge with the front
- * of the race up. You are fixed; everyone else sits at their time gap.
+ * The race ladder: the race read from above, as a vertical road down the right edge with the
+ * front of the race up. You are fixed; everyone else sits at their time gap. Dots always sit at
+ * the truthful height. The labels beside them say who and how far, and may slide along the
+ * lane to stay readable (see ladder.ts), with a leader line back to the dot when they do.
  */
-import type { NeighbourGap, PlayerGaps, Situation } from '../../game/situation';
+import type { RiderReadout } from '../../game/readout';
+import type { Situation } from '../../game/situation';
 import { el } from '../dom';
-import {
-  chipView,
-  gapToY,
-  layoutRadar,
-  TICKS,
-  YOU_Y,
-  type ChipSpot,
-  type LayoutOptions,
-} from './bunch';
-import {
-  attrSetter,
-  flagSetter,
-  hiddenSetter,
-  keyedText,
-  numVarSetter,
-  pinSetter,
-  textSetter,
-} from './cache';
-import { gapKey } from './format';
+import { gapToY, layoutRadar, TICKS, YOU_Y } from './bunch';
+import { attrSetter, flagSetter, hiddenSetter, numVarSetter, pinSetter, textSetter } from './cache';
 import { holdKey, type Held } from './hold';
 import { motoIcon } from './icons';
+import {
+  ladderEntries,
+  layoutLabels,
+  trendTone,
+  type LabelInput,
+  type LabelOut,
+  type LadderEntry,
+  type TrendWord,
+} from './ladder';
 
 export interface Radar {
   readonly root: HTMLElement;
-  update(
-    situation: Situation,
-    riders: NonNullable<LayoutOptions['riders']>,
-    nowMs: number,
-    you?: PlayerGaps,
-  ): void;
+  update(situation: Situation, riders: readonly RiderReadout[], nowMs: number): void;
   reset(): void;
   /** Stops watching the lane's size. The layer is otherwise meant to live as long as the page. */
   dispose(): void;
 }
 
-type Trend = NeighbourGap['trend'];
-const TREND_INDEX: Readonly<Record<Trend, number>> = { closing: 0, opening: 1, steady: 2 };
-const NO_TREND: Held<Trend> = { shown: null, pending: null, since: 0 };
-/** A chip's trend must hold this long before it changes, so it cannot flicker. */
+const NO_TREND: Held<TrendWord> = { shown: null, pending: null, since: 0 };
+/** A label's trend must hold this long before it changes, so it cannot flicker. */
 const TREND_HOLD_MS = 500;
+/** A label moved this far from its dot gets a leader line. */
+const LEADER_PX = 8;
 
 /** Until the lane has been measured (once, by a ResizeObserver) assume these CSS sizes. */
 const DEFAULT_LANE_PX = 400;
-const DEFAULT_SIZES = { pitch: 12, chip: 18, box: 9, tick: 12, count: 12 } as const;
-
-function createChip(side: 'ahead' | 'behind') {
-  const text = el('b', 'wr-chip-text');
-  const arrow = el('i', 'wr-chip-arrow');
-  const box = el('span', 'wr-chip-box', text, arrow);
-  const root = el('span', `wr-pin wr-chip wr-chip-${side}`, box);
-  const setText = textSetter(text);
-  const setArrow = textSetter(arrow);
-  const setTrend = attrSetter(root, 'data-trend');
-  const pin = pinSetter(root);
-  const hide = hiddenSetter(root);
-  let held = NO_TREND;
-  let lastKey = Number.NaN;
-  let primed = false;
-  const clear = (): void => {
-    held = NO_TREND;
-    primed = false;
-    hide(true);
-  };
-  return {
-    root,
-    set(n: NeighbourGap | null, spot: ChipSpot | null, nowMs: number): void {
-      if (n === null || spot === null || !Number.isFinite(n.seconds)) {
-        clear();
-        return;
-      }
-      held = holdKey(held, n.trend, nowMs, TREND_HOLD_MS);
-      const shown = held.shown ?? n.trend;
-      hide(false);
-      pin(0, spot.y);
-      const key = gapKey(n.seconds) * 4 + TREND_INDEX[shown];
-      if (primed && Object.is(key, lastKey)) return;
-      primed = true;
-      lastKey = key;
-      const view = chipView({ ...n, trend: shown });
-      if (!view) return;
-      setText(view.text);
-      setArrow(view.arrow);
-      setTrend(view.trend);
-    },
-    clear,
-  };
-}
+const DEFAULT_SIZES = { pitch: 12, box: 9, line: 18, pad: 2 } as const;
 
 function createDot(colour: string, isYou: boolean) {
   const body = el('i', 'wr-rdot-body');
@@ -104,76 +51,121 @@ function createDot(colour: string, isYou: boolean) {
     c: numVarSetter(root, '--c'),
     rivet: flagSetter(root, 'wr-rivet'),
     windUp: flagSetter(root, 'wr-windup'),
+    lone: flagSetter(root, 'wr-lone'),
   };
 }
 
-function createCount() {
-  const text = el('b', 'wr-count-text');
-  const root = el('span', 'wr-pin wr-count', text);
+/** The pill drawn around a group of two or more: its dots sit inside it. */
+function createPill() {
+  const root = el('span', 'wr-pin wr-pill', el('i', 'wr-pill-body'));
   return {
     root,
     pin: pinSetter(root),
     hide: hiddenSetter(root),
     k: numVarSetter(root, '--k'),
-    size: keyedText(
-      text,
-      (n: number) => n,
-      (n) => `×${n}`,
-    ),
+    span: numVarSetter(root, '--span'),
+  };
+}
+
+function createLabel() {
+  const leader = el('i', 'wr-leader');
+  const title = el('b', 'wr-label-title');
+  const gap = el('span', 'wr-label-gap');
+  const trend = el('small', 'wr-label-trend');
+  const root = el('span', 'wr-label', leader, title, ' ', gap, ' ', trend);
+  const setTitle = textSetter(title);
+  const setGap = textSetter(gap);
+  const setTrend = textSetter(trend);
+  const setKind = attrSetter(root, 'data-kind');
+  const setMode = attrSetter(root, 'data-mode');
+  const setTone = attrSetter(root, 'data-tone');
+  const hide = hiddenSetter(root);
+  const hideLeader = hiddenSetter(leader);
+  let lastTop = Number.NaN;
+  let lastLeader = '';
+  return {
+    root,
+    set(entry: LadderEntry, out: LabelOut, anchor: number): void {
+      if (out.mode === 'none') return hide(true);
+      hide(false);
+      setKind(entry.kind);
+      setMode(out.mode);
+      setTone(trendTone(entry.trend));
+      setTitle(entry.title);
+      setGap(entry.gap);
+      setTrend(entry.kind === 'you' ? entry.sub : entry.trend);
+      const top = Math.round(out.top * 2) / 2;
+      if (top !== lastTop) {
+        lastTop = top;
+        root.style.transform = `translateY(${top}px)`;
+      }
+      hideLeader(!out.leader);
+      if (out.leader) {
+        const middle = out.height / 2;
+        const dot = anchor - out.top;
+        const style = `${Math.round(Math.min(middle, dot))}px ${Math.max(1, Math.round(Math.abs(dot - middle)))}px`;
+        if (style !== lastLeader) {
+          lastLeader = style;
+          const [from, length] = style.split(' ');
+          leader.style.top = from as string;
+          leader.style.height = length as string;
+        }
+      }
+    },
+    clear: () => hide(true),
   };
 }
 
 export function createRadar(kits: readonly string[]): Radar {
-  const youLabel = el('span', 'wr-youlabel', 'YOU');
-  youLabel.style.top = `${YOU_Y}%`;
-
   const ticks = TICKS.map((t) => {
-    const label = el('b', 'wr-tick-label', `${Math.abs(t)}s`);
-    const tick = el('span', 'wr-tick', el('i', 'wr-tick-line'), label);
+    const tick = el(
+      'span',
+      'wr-tick',
+      el('i', 'wr-tick-line'),
+      el('b', 'wr-tick-label', `${Math.abs(t)}s`),
+    );
     tick.style.top = `${gapToY(t)}%`;
-    return { root: tick, hide: hiddenSetter(label) };
+    return tick;
   });
-  const counts = kits.map(createCount);
-  const chips = { ahead: createChip('ahead'), behind: createChip('behind') };
+  const pills = kits.map(createPill);
   const dots = kits.map((colour, kit) => createDot(colour, kit === 0));
 
   const motoCap = el('i', 'wr-cap');
-  const moto = el(
-    'span',
-    'wr-pin wr-moto',
-    el('span', 'wr-moto-box', motoCap, motoIcon(), el('b', 'wr-moto-label', 'REF')),
-  );
-
+  const moto = el('span', 'wr-pin wr-moto', el('span', 'wr-moto-box', motoCap, motoIcon()));
   const lane = el(
     'div',
-    'plate wr-rlane',
-    ...ticks.map((t) => t.root),
-    youLabel,
-    ...counts.map((c) => c.root),
-    chips.ahead.root,
-    chips.behind.root,
+    'wr-rlane',
+    ...ticks,
+    ...pills.map((p) => p.root),
     // You are drawn after the rivals, and the ref after everyone.
     ...dots.slice(1).map((d) => d.root),
     ...dots.slice(0, 1).map((d) => d.root),
     moto,
   );
-  const root = el('div', 'wr-radar', lane);
+  // At most you, every other group, and the ref.
+  const labels = Array.from({ length: kits.length + 1 }, createLabel);
+  const root = el(
+    'div',
+    'plate wr-radar',
+    el('div', 'wr-radar-head', el('span', '', 'THE RACE'), el('span', 'wr-up', '▲ UP THE ROAD')),
+    el('div', 'wr-rbody', lane, el('div', 'wr-labels', ...labels.map((l) => l.root))),
+  );
 
   const pinMoto = pinSetter(moto);
   const setWatching = flagSetter(moto, 'wr-watching');
   const seen = new Uint8Array(dots.length);
 
-  // Sizes along the lane in percent of its height. They change only when the lane is
-  // measured, which is a ResizeObserver callback, never `update`.
-  let sizes = { pitch: 0, chipH: 0, motoBox: 0, tickH: 0, countH: 0 };
+  // Sizes change only when the lane is measured, which is a ResizeObserver callback, never
+  // `update`. Along the lane they are kept in percent of its height; label sizes are px.
+  let laneH = DEFAULT_LANE_PX;
+  let sizes = { pitch: 0, motoBox: 0, line: 0, pad: 0 };
   const setSizes = (heightPx: number, px: Record<keyof typeof DEFAULT_SIZES, number>): void => {
-    const pct = (n: number): number => (n / heightPx) * 100;
+    laneH = heightPx;
     sizes = {
-      pitch: pct(px.pitch),
-      chipH: pct(px.chip),
-      motoBox: pct(px.box),
-      tickH: pct(px.tick),
-      countH: pct(px.count),
+      pitch: (px.pitch / heightPx) * 100,
+      motoBox: (px.box / heightPx) * 100,
+      line: px.line,
+      pad: px.pad,
     };
   };
   setSizes(DEFAULT_LANE_PX, DEFAULT_SIZES);
@@ -190,28 +182,39 @@ export function createRadar(kits: readonly string[]): Radar {
       };
       setSizes(height, {
         pitch: num('--wr-pitch', DEFAULT_SIZES.pitch),
-        chip: num('--wr-chip-h', DEFAULT_SIZES.chip),
         box: num('--wr-moto-box', DEFAULT_SIZES.box),
-        tick: DEFAULT_SIZES.tick,
-        count: DEFAULT_SIZES.count,
+        line: num('--wr-label-line', DEFAULT_SIZES.line),
+        pad: num('--wr-label-pad', DEFAULT_SIZES.pad),
       });
     });
     observer.observe(lane);
   }
 
+  /** Trend words, held per label so a rider hovering at the deadband cannot flicker. */
+  let trends = new Map<string, Held<TrendWord>>();
+  const heldTrends = (entries: readonly LadderEntry[], nowMs: number): LadderEntry[] => {
+    const next = new Map<string, Held<TrendWord>>();
+    const out = entries.map((e) => {
+      if (e.kind !== 'lone' && e.kind !== 'group') return e;
+      const held = holdKey(trends.get(e.key) ?? NO_TREND, e.trend, nowMs, TREND_HOLD_MS);
+      next.set(e.key, held);
+      const trend = held.shown ?? e.trend;
+      return trend === e.trend
+        ? e
+        : { ...e, trend, lines: trend === '' ? (1 as const) : (2 as const) };
+    });
+    trends = next;
+    return out;
+  };
+
   return {
     root,
-    update(situation, riders, nowMs, you) {
-      const ahead = you ? you.ahead : situation.ahead;
-      const behind = you ? you.behind : situation.behind;
+    update(situation, riders, nowMs) {
       const layout = layoutRadar(situation.groups, {
-        ...sizes,
+        pitch: sizes.pitch,
+        motoBox: sizes.motoBox,
         motoGap: situation.moto.gap,
         riders,
-        chips: {
-          ahead: ahead !== null,
-          behind: behind !== null,
-        },
       });
 
       seen.fill(0);
@@ -225,32 +228,61 @@ export function createRadar(kits: readonly string[]): Radar {
         dot.c(d.c);
         dot.rivet(d.rivet);
         dot.windUp(d.windUp);
+        dot.lone(d.lone);
       }
       dots.forEach((dot, kit) => {
         if (!seen[kit]) dot.hide(true);
       });
 
-      counts.forEach((count, i) => {
+      pills.forEach((pill, i) => {
         const g = layout.groups[i];
-        const show = g !== undefined && !g.own && g.size >= 2;
-        count.hide(!show);
+        const show = g?.pill === true;
+        pill.hide(!show);
         if (!g || !show) return;
-        count.pin(0, g.y);
-        count.k(g.k);
-        count.size(g.size);
+        pill.pin(0, g.y);
+        pill.k(g.k);
+        pill.span(g.span);
       });
-
-      chips.ahead.set(ahead, layout.chipAhead, nowMs);
-      chips.behind.set(behind, layout.chipBehind, nowMs);
 
       pinMoto(0, layout.motoY);
       setWatching(situation.moto.watching);
-      ticks.forEach((tick, i) => tick.hide(layout.tickHidden[i] === true));
+
+      // Labels: level with their dot's true height, then eased apart.
+      const pitchPx = (sizes.pitch / 100) * laneH;
+      const anchor = (e: LadderEntry): number => {
+        if (e.kind === 'ref') return (layout.motoY / 100) * laneH;
+        if (e.kind === 'you') return (YOU_Y / 100) * laneH;
+        if (e.kind === 'lone') {
+          const d = layout.dots.find((x) => x.kit === e.kit);
+          if (d) return (d.y / 100) * laneH + d.k * pitchPx;
+        }
+        const g = layout.groups[e.groupIndex];
+        return g ? (g.y / 100) * laneH + g.k * pitchPx : (YOU_Y / 100) * laneH;
+      };
+      const entries = heldTrends(ladderEntries(situation.groups, riders), nowMs);
+      const inputs: LabelInput[] = entries.map((e) => ({
+        key: e.key,
+        kind: e.kind,
+        y: anchor(e),
+        lines: e.lines,
+        hasGap: e.hasGap,
+      }));
+      const placed = layoutLabels(inputs, {
+        line: sizes.line,
+        pad: sizes.pad,
+        laneH,
+        leader: LEADER_PX,
+      });
+      labels.forEach((label, i) => {
+        const entry = entries[i];
+        const out = placed[i];
+        if (!entry || !out) return label.clear();
+        label.set(entry, out, (inputs[i] as LabelInput).y);
+      });
     },
     reset() {
       setWatching(false);
-      chips.ahead.clear();
-      chips.behind.clear();
+      trends = new Map();
       for (const dot of dots) dot.windUp(false);
     },
     dispose() {

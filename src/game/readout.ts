@@ -15,6 +15,8 @@ export interface RiderReadout {
   /** 1-based, by distance covered. */
   readonly place: number;
   readonly s: number;
+  /** Speed, m/s. */
+  readonly v: number;
   /** Seconds ahead of (+) or behind (−) the player at the player's speed; 0 for the player. */
   readonly gap: number;
   readonly effort: EffortState;
@@ -87,6 +89,7 @@ export function raceReadout(race: Race, track: Track): Readout {
     isPlayer: rider.isPlayer,
     place: i + 1,
     s: rider.s,
+    v: rider.v,
     gap: rider.isPlayer ? 0 : (rider.s - here) / pace,
     effort: effortState(rider, sampleAt(track, rider.s).grade),
     windUp: rider.windUp > 0,

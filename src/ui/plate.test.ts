@@ -20,7 +20,7 @@ const PANELS = [
   '.hud-you',
   '.hud-pad',
   '.wr-road',
-  '.wr-rlane',
+  '.wr-radar',
   '.wr-map',
   '.wr-card',
   '.mute',
