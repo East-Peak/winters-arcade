@@ -62,24 +62,29 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
             : player.draft > 0
               ? 'drafting'
               : 'cruising';
-      deps.hud.update({
-        place: livePlace(race),
-        riders: race.riders.length,
-        time: player.finishTime ?? race.time,
-        penaltySeconds: player.penalty.penaltySeconds,
-        legs: effort.legs,
-        legsState: mode === 'racing' ? legsState : 'cruising',
-        boosts: effort.matches,
-        boostSlots: TUNING.effort.maxMatches,
-        stack: effort.stack,
-        action,
-      });
+      const situation = raceSituation(race, track);
+      deps.hud.update(
+        {
+          place: livePlace(race),
+          riders: race.riders.length,
+          time: player.finishTime ?? race.time,
+          penaltySeconds: player.penalty.penaltySeconds,
+          legs: effort.legs,
+          legsState: mode === 'racing' ? legsState : 'cruising',
+          boosts: effort.matches,
+          boostSlots: TUNING.effort.maxMatches,
+          stack: effort.stack,
+          action,
+          situation,
+        },
+        deps.now(),
+      );
       // While the ref has you, the one button argues — on the phone's button too.
       deps.touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
       deps.readouts.update(
         {
           readout: raceReadout(race, track),
-          situation: raceSituation(race, track),
+          situation,
           you: playerGaps(race),
         },
         deps.now(),

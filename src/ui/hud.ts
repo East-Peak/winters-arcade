@@ -1,6 +1,12 @@
+import type { Situation } from '../game/situation';
 import type { ContextAction } from '../game/types';
 import { el } from './dom';
 import { formatTime } from './format';
+import { holdKey, type Held } from './readouts/hold';
+import { chaseText, stateKey, stateView, type StateKey } from './readouts/tag';
+
+/** What the you panel reads of the race: the tag (where you are) and the chase assist. */
+export type HudSituation = Pick<Situation, 'groups' | 'ahead' | 'away' | 'offTheBack' | 'chase'>;
 
 export interface HudState {
   place: number;
@@ -16,6 +22,7 @@ export interface HudState {
   /** Boosts alight at once: 0 when not boosting. */
   stack: number;
   action: ContextAction | 'argue';
+  situation: HudSituation;
 }
 
 export type PopupTone = 'good' | 'warn' | 'cool';
@@ -32,7 +39,8 @@ export interface BannerSpec {
 
 export interface Hud {
   readonly root: HTMLElement;
-  update(state: HudState): void;
+  /** `nowMs` is play time (the tag holds a change for a second); it defaults to the page clock. */
+  update(state: HudState, nowMs?: number): void;
   show(banner: BannerSpec): void;
   hide(id: number): void;
   /** Take every banner down at once (a disqualification says nothing else). */
@@ -41,6 +49,8 @@ export interface Hud {
   pause(): void;
   resume(): void;
   setVisible(visible: boolean): void;
+  /** New race: forget the tag held from the last one. */
+  reset(): void;
 }
 
 const ACTION_LABEL: Record<HudState['action'], string> = {
@@ -48,69 +58,95 @@ const ACTION_LABEL: Record<HudState['action'], string> = {
   argue: 'ARGUE',
   none: '—',
 };
-const LEGS_LABEL: Record<HudState['legsState'], string> = {
-  cruising: 'LEGS',
-  drafting: 'LEGS · DRAFT',
-  pushing: 'LEGS · PUSHING',
-  easing: 'LEGS · EASING',
-  empty: 'LEGS · EMPTY',
+const LEGS_WORD: Record<HudState['legsState'], string> = {
+  cruising: 'IN THE WIND',
+  drafting: 'DRAFT',
+  pushing: 'PUSHING',
+  easing: 'EASING',
+  empty: 'EMPTY',
 };
+const NO_TAG: Held<StateKey> = { shown: null, pending: null, since: 0 };
+
+/** One row of boost pips (alight, in hand, empty) and the stack count. */
+function createPips() {
+  const pips = el('div', 'hud-pips');
+  const stack = el('b', 'hud-stack');
+  return {
+    pips,
+    stack,
+    set(boosts: number, slots: number, burning: number): void {
+      // Burning boosts sit at the head of the row, alight; then what is in hand; then empty slots.
+      pips.replaceChildren(
+        ...Array.from({ length: slots }, (_, i) =>
+          el('u', i < burning ? 'lit' : i < burning + boosts ? '' : 'spent'),
+        ),
+      );
+      stack.textContent = burning > 1 ? `×${burning}` : '';
+    },
+  };
+}
 
 /**
- * The in-race display. Top row: place, the Legs bar (stamina — pushing spends it, it
- * comes back by itself) and the clock. Off to the right, on its own: the boosts — how
- * many are in hand, how many are alight, and what the one button does right now.
- * Feedback arrives as banners, which the callout director puts up and takes down.
+ * The in-race display. Top left, one plate for you: place, where you are in the race, the Legs
+ * bar (stamina: pushing spends it, it comes back by itself) and the boosts with the key that
+ * fires them. On a phone the boosts sit above the thumb button instead, as a plate of their
+ * own. Feedback arrives as banners, which the callout director puts up and takes down.
  */
 export function createHud(): Hud {
   const place = el('b');
   const of = el('span');
   const clock = el('span');
-  const penalty = el('small');
+  const penalty = el('small', 'hud-penalty');
+  const tag = el('span', 'hud-tag');
   const fill = el('i');
-  const legsTag = el('span', '', 'LEGS');
+  const legsState = el('span', 'hud-legs-state');
+  const chase = el('span', 'hud-chase');
+  chase.hidden = true;
   const bar = el('div', 'hud-bar', fill);
-  const pips = el('div', 'hud-pips');
-  const stack = el('b', 'hud-stack');
+  const row = createPips();
+  const padRow = createPips();
   const hintKey = el('kbd', '', 'SPACE');
   const hintLabel = el('span');
   const hint = el('div', 'hud-hint', hintKey, hintLabel);
   const boosts = el(
     'div',
-    'plate hud-boosts',
-    el('div', 'hud-boosts-title', el('span', '', 'BOOSTS'), stack),
-    pips,
+    'hud-boosts',
+    el('span', 'hud-boosts-title', 'BOOSTS'),
+    row.pips,
+    row.stack,
     hint,
   );
+  const pad = el('div', 'plate hud-pad', padRow.pips, padRow.stack);
   const banners = new Map<number, HTMLElement>();
   const popups = el('div', 'popups');
   popups.setAttribute('aria-live', 'polite');
 
-  const root = el(
+  const you = el(
     'div',
-    'hud-layer',
+    'plate hud-you',
+    el('div', 'hud-top', el('div', 'hud-place', place, of), el('div', 'hud-flags', tag, penalty)),
     el(
       'div',
-      'hud',
-      el('div', 'hud-place', place, of),
-      el('div', 'hud-legs', el('div', 'hud-legs-label', legsTag), bar),
-      el('div', 'hud-clock', clock, penalty),
+      'hud-legs',
+      el('div', 'hud-legs-label', el('span', '', 'LEGS'), chase, legsState),
+      bar,
     ),
     boosts,
-    popups,
   );
+  const root = el('div', 'hud-layer', you, pad, el('div', 'hud-clock', clock), popups);
 
   // Only touch the DOM when a displayed value actually changes.
   const last = {
-    legsTag: '',
     place: '',
     of: '',
     clock: '',
     penalty: '',
     fill: '',
     bar: '',
+    legs: '',
+    tag: '',
+    chase: '',
     pips: '',
-    stack: '',
     hint: '',
   };
   const set = (key: keyof typeof last, value: string, apply: (v: string) => void): void => {
@@ -118,10 +154,11 @@ export function createHud(): Hud {
     last[key] = value;
     apply(value);
   };
+  let held = NO_TAG;
 
   return {
     root,
-    update(state) {
+    update(state, nowMs = performance.now()) {
       set('place', String(state.place), (v) => (place.textContent = v));
       set('of', `/${state.riders}`, (v) => (of.textContent = v));
       set('clock', formatTime(state.time), (v) => (clock.textContent = v));
@@ -136,19 +173,27 @@ export function createHud(): Hud {
         (v) => (fill.style.width = v),
       );
       set('bar', state.legsState, (v) => (bar.className = `hud-bar ${v}`));
-      set('legsTag', LEGS_LABEL[state.legsState], (v) => {
-        legsTag.textContent = v;
-        legsTag.className = state.legsState;
+      set('legs', state.legsState, (v) => {
+        legsState.textContent = LEGS_WORD[state.legsState];
+        legsState.className = `hud-legs-state ${v}`;
+      });
+      held = holdKey(held, stateKey(state.situation), nowMs);
+      const shown = held.shown ?? 'solo';
+      set('tag', shown, (v) => {
+        const view = stateView(v as StateKey);
+        tag.textContent = view.text;
+        tag.className = `hud-tag ${view.tone}`.trim();
+      });
+      // The catch-up help only reads as a help to a rider who is off the back.
+      const chased = shown === 'back' ? chaseText(state.situation.chase) : '';
+      set('chase', chased, (v) => {
+        chase.textContent = v;
+        chase.hidden = v === '';
       });
       set('pips', `${state.boosts}/${state.boostSlots}/${state.stack}`, () => {
-        // Burning boosts sit at the head of the row, alight; then what is in hand; then empty slots.
-        pips.replaceChildren(
-          ...Array.from({ length: state.boostSlots }, (_, i) =>
-            el('u', i < state.stack ? 'lit' : i < state.stack + state.boosts ? '' : 'spent'),
-          ),
-        );
+        row.set(state.boosts, state.boostSlots, state.stack);
+        padRow.set(state.boosts, state.boostSlots, state.stack);
       });
-      set('stack', state.stack > 1 ? `×${state.stack}` : '', (v) => (stack.textContent = v));
       set('hint', state.action, () => {
         hintLabel.textContent = ACTION_LABEL[state.action];
         hint.classList.toggle('off', state.action === 'none');
@@ -176,6 +221,9 @@ export function createHud(): Hud {
     },
     setVisible(visible) {
       root.hidden = !visible;
+    },
+    reset() {
+      held = NO_TAG;
     },
   };
 }

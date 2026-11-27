@@ -112,13 +112,6 @@ const rgb = (css: string): string => {
 };
 /** The y of a pin layer, percent down its lane. */
 const ty = (sel: string): number => parseFloat(tr(sel).split(', ')[1]!);
-/** A header's visible lines joined with a space. */
-const lines = (sel: string): string =>
-  qa(`${sel} .wr-line`)
-    .filter((l) => !l.hidden)
-    .map((l) => l.textContent)
-    .join(' ');
-
 describe('structure', () => {
   it('is one inert layer: radar, road ahead, minimap and card; no strip, tag or rider list', () => {
     expect(r.root.classList.contains('wr-root')).toBe(true);
@@ -321,56 +314,6 @@ describe('bunch radar: chips', () => {
   });
 });
 
-describe('bunch radar: state tag', () => {
-  it('reads the bunch size, SOLO, OFF THE BACK with chase, and AWAY', () => {
-    vi.useFakeTimers();
-    const text = (): string => lines('.wr-state');
-    r.update(frame(), 0);
-    expect(text()).toBe('IN THE BUNCH ×6');
-    expect(q('.wr-chase').hidden).toBe(true);
-    r.update(frame({ situation: sit({ groups: [grp([0], 0)] }) }), 5000);
-    r.update(frame({ situation: sit({ groups: [grp([0], 0)] }) }), 6000);
-    expect(text()).toBe('SOLO');
-    const back = sit({
-      groups: [grp([1], 3), grp([0], 0)],
-      ahead: near(3, 'opening'),
-      offTheBack: true,
-      chase: 1.18,
-    });
-    r.update(frame({ situation: back }), 7000);
-    r.update(frame({ situation: back }), 8000);
-    expect(text()).toBe('OFF THE BACK');
-    expect(q('.wr-state').classList.contains('wr-hot')).toBe(true);
-    expect(q('.wr-chase').hidden).toBe(false);
-    expect(lines('.wr-chase')).toBe('CHASE +18%');
-    const away = sit({
-      groups: [grp([0], 0), grp([1], -5)],
-      behind: near(5, 'steady'),
-      away: true,
-    });
-    r.update(frame({ situation: away }), 9000);
-    r.update(frame({ situation: away }), 10000);
-    expect(text()).toBe('AWAY');
-    expect(q('.wr-state').classList.contains('wr-gold')).toBe(true);
-    expect(q('.wr-chase').hidden).toBe(true);
-  });
-
-  it('shows the chase bonus only while off the back', () => {
-    r.update(frame({ situation: sit({ chase: 1.3 }) }), 0);
-    expect(q('.wr-chase').hidden).toBe(true);
-  });
-
-  it('holds a change for a second so it cannot flicker', () => {
-    r.update(frame(), 0);
-    const solo = sit({ groups: [grp([0], 0)] });
-    r.update(frame({ situation: solo }), 100);
-    r.update(frame({ situation: solo }), 1000);
-    expect(lines('.wr-state')).toBe('IN THE BUNCH ×6');
-    r.update(frame({ situation: solo }), 1100);
-    expect(lines('.wr-state')).toBe('SOLO');
-  });
-});
-
 describe('bunch radar: the ref', () => {
   it('is drawn up the road from you when its gap says so, with a REF label', () => {
     r.update(frame({ situation: sit({ moto: { gap: 4, watching: false } }) }));
@@ -504,7 +447,7 @@ describe('climb card under the pause menu', () => {
 });
 
 describe('reset and visibility', () => {
-  it('reset clears the card, the cap, the flashes, the held state and the chips', () => {
+  it('reset clears the card, the cap, the flashes and the chips', () => {
     vi.useFakeTimers();
     r.showClimbCard();
     const away = sit({
@@ -514,13 +457,10 @@ describe('reset and visibility', () => {
       moto: { gap: 1, watching: true },
     });
     r.update(frame({ situation: away }), 0);
-    expect(lines('.wr-state')).toBe('AWAY');
     r.reset();
     expect(q('.wr-card').classList.contains('wr-show')).toBe(false);
     expect(q('.wr-moto').classList.contains('wr-watching')).toBe(false);
     expect(q('.wr-chip-behind').hidden).toBe(true);
-    r.update(frame(), 10);
-    expect(lines('.wr-state')).toBe('IN THE BUNCH ×6');
     vi.advanceTimersByTime(5000);
   });
 

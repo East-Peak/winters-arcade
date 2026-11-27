@@ -13,7 +13,7 @@ import type { GameView } from './game';
 export interface StageViewParts {
   /** Where screens go: the title, the pause menu, the podium, the results. */
   screens: HTMLElement;
-  hud: Pick<Hud, 'setVisible'>;
+  hud: Pick<Hud, 'setVisible' | 'reset'>;
   readouts: Pick<Readouts, 'setVisible' | 'reset'>;
   touch: Pick<TouchControls, 'setVisible'>;
   pauseButton: Pick<PauseButton, 'setVisible'>;
@@ -64,6 +64,7 @@ export function createStageView(parts: StageViewParts): GameView {
       raceChrome(false);
       thumbs(false);
       bubble.hide();
+      hud.reset();
       readouts.reset();
       screens.replaceChildren(titleScreen(handlers));
     },
@@ -72,6 +73,7 @@ export function createStageView(parts: StageViewParts): GameView {
       screens.replaceChildren();
       bubble.hide();
       raceChrome(true);
+      hud.reset();
       readouts.reset();
       parts.onNewRace();
       thumbs(true);

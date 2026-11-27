@@ -3,7 +3,7 @@
  * Positions are percent down the lane (`y`); inside the layout everything is worked in `at`,
  * percent up from the bottom, so "further ahead" is simply "larger".
  */
-import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
+import type { NeighbourGap, RaceGroup, SituationRider } from '../../game/situation';
 import { TUNING } from '../../sim';
 import { formatSeconds } from './format';
 
@@ -370,28 +370,4 @@ export interface ChipView {
 export function chipView(n: NeighbourGap | null): ChipView | null {
   if (!n || !Number.isFinite(n.seconds)) return null;
   return { text: `${formatSeconds(n.seconds)} s`, arrow: ARROW[n.trend], trend: n.trend };
-}
-
-export type StateKey = string;
-
-/** Away beats off-the-back beats the bunch; a lone rider that is neither is SOLO. */
-export function stateKey(s: Situation): StateKey {
-  if (s.away) return 'away';
-  if (s.offTheBack) return 'back';
-  const size = s.groups.find((g) => g.hasPlayer)?.size ?? 1;
-  return size > 1 ? `bunch:${size}` : 'solo';
-}
-
-/** The header, as the lines it is wrapped into for a narrow column (never truncated). */
-export function stateView(key: StateKey): { lines: readonly string[]; tone: '' | 'hot' | 'gold' } {
-  if (key === 'away') return { lines: ['AWAY'], tone: 'gold' };
-  if (key === 'back') return { lines: ['OFF THE', 'BACK'], tone: 'hot' };
-  if (key.startsWith('bunch:')) return { lines: ['IN THE', `BUNCH ×${key.slice(6)}`], tone: '' };
-  return { lines: ['SOLO'], tone: '' };
-}
-
-/** "CHASE" over "+18%" while the catch-up help is on; no lines when there is none. */
-export function chaseLines(chase: number): readonly string[] {
-  const pct = Math.round((chase - 1) * 100);
-  return Number.isFinite(pct) && pct >= 1 ? ['CHASE', `+${pct}%`] : [];
 }

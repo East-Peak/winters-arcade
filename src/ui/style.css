@@ -78,94 +78,117 @@ body {
   border-radius: 0;
 }
 
-/* ---------- HUD ---------- */
-.hud {
+/* ---------- HUD: the you panel ---------- */
+/* Top left, one plate: place, where you are in the race, the Legs bar, the boosts. */
+.hud-you {
   position: absolute;
-  inset: 0;
+  left: max(24px, env(safe-area-inset-left, 0px));
+  top: max(24px, env(safe-area-inset-top, 0px));
+  width: 300px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--text);
+  font-weight: 700;
   pointer-events: none;
-  padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 0
-    max(14px, env(safe-area-inset-left, 0px));
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: start;
-  gap: 10px;
-  font-family: var(--display);
-  text-shadow:
-    0 2px 0 var(--ink),
-    2px 0 0 var(--ink),
-    -2px 0 0 var(--ink),
-    0 -2px 0 var(--ink),
-    0 4px 0 rgba(29, 27, 34, 0.5);
 }
-
+.hud-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
 .hud-place {
-  justify-self: start;
-  line-height: 0.9;
+  font-family: var(--display);
+  line-height: 1;
+  white-space: nowrap;
 }
 .hud-place b {
-  font-size: clamp(40px, 9vmin, 76px);
+  font-size: 56px;
   font-weight: 400;
   color: var(--gold);
 }
 .hud-place span {
-  font-size: clamp(15px, 3.2vmin, 26px);
-  margin-left: 4px;
+  font-size: 22px;
+  margin-left: 6px;
+  opacity: 0.8;
 }
-
-.hud-clock {
-  justify-self: end;
-  font-size: clamp(22px, 5vmin, 40px);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  line-height: 1;
+.hud-flags {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
-.hud-clock small {
-  display: block;
-  font-size: 0.5em;
-  color: var(--hot);
-  min-height: 1em;
+.hud-tag {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  padding: 4px 8px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.hud-tag.hot {
+  background: var(--hot);
+}
+.hud-tag.gold {
+  background: var(--gold);
+}
+.hud-penalty {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 12px;
+  color: #ff7a9a;
+}
+.hud-penalty:empty {
+  display: none;
 }
 
 .hud-legs {
-  justify-self: center;
-  width: clamp(150px, 42vw, 300px);
-  text-shadow: none;
+  display: grid;
+  gap: 5px;
 }
 .hud-legs-label {
   display: flex;
-  justify-content: space-between;
-  font-family: var(--text);
-  font-weight: 700;
-  font-size: clamp(13px, 2.6vmin, 18px);
-  letter-spacing: 0.1em;
-  text-shadow:
-    0 1px 0 var(--ink),
-    1px 0 0 var(--ink),
-    -1px 0 0 var(--ink),
-    0 -1px 0 var(--ink);
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
 }
-.hud-legs-label .drafting,
-.hud-legs-label .easing {
+.hud-legs-state {
+  margin-left: auto;
+  color: #ffb3c6;
+}
+.hud-legs-state.drafting,
+.hud-legs-state.easing {
   color: #39d5ff;
 }
-.hud-legs-label .pushing {
+.hud-legs-state.pushing {
   color: var(--gold);
 }
-.hud-legs-label .empty {
+.hud-legs-state.empty {
   color: var(--hot);
 }
+.hud-chase {
+  font-size: 13px;
+  color: #6fe06f;
+}
+.hud-chase[hidden] {
+  display: none;
+}
 .hud-bar {
-  height: clamp(14px, 3vmin, 22px);
-  border: 3px solid var(--ink);
-  background: var(--shade);
-  box-shadow: 0 3px 0 rgba(29, 27, 34, 0.5);
+  height: 14px;
+  border: 2px solid var(--ink);
+  background: #3a3742;
   position: relative;
 }
 .hud-bar i {
   position: absolute;
   inset: 0 auto 0 0;
   width: 100%;
-  background: var(--leaf);
+  background: var(--hot);
   transition: background-color 0.2s;
 }
 .hud-bar.pushing i {
@@ -178,45 +201,31 @@ body {
 .hud-bar.empty {
   border-color: var(--hot);
 }
-/* ---------- Boosts: their own module, off to the right ---------- */
+
+/* Boosts: BOOSTS, one pip per boost you can carry, and the key with what it does right now. */
 .hud-boosts {
-  position: absolute;
-  top: 84px;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  width: 96px;
-  box-sizing: border-box;
-  padding: 6px 8px 8px;
-  display: grid;
-  gap: 5px;
-  font-family: var(--text);
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .hud-boosts-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 13px;
-  letter-spacing: 0.1em;
-}
-.hud-stack {
-  font-family: var(--display);
-  font-weight: 400;
+  width: 64px;
   font-size: 15px;
-  color: var(--hot);
+  letter-spacing: 0.08em;
 }
-/* One pip per boost you can carry: alight, in hand, or empty. */
 .hud-pips {
+  flex: 1;
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 .hud-pips u {
   flex: 1;
-  height: 12px;
+  height: 18px;
   background: var(--gold);
   border: 2px solid var(--ink);
 }
 .hud-pips u.spent {
-  background: rgba(255, 246, 221, 0.14);
+  background: #3a3742;
 }
 .hud-pips u.lit {
   background: var(--hot);
@@ -227,55 +236,105 @@ body {
     background: var(--paper);
   }
 }
-.hud-hint {
+.hud-stack {
   font-family: var(--display);
   font-weight: 400;
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: center;
+  font-size: 15px;
+  color: var(--hot);
+}
+.hud-stack:empty {
+  display: none;
+}
+.hud-hint {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1;
   white-space: nowrap;
 }
 .hud-hint kbd {
-  display: block;
   font: inherit;
-  font-size: 11px;
   color: var(--ink);
-  background: var(--gold);
+  background: var(--paper);
+  padding: 3px 6px;
 }
 .hud-hint.off {
   opacity: 0.45;
 }
-/* On a phone the big button is the boost: its pips sit right above it, and it says what it does. */
+/* The phone's boosts: pips right above the big button, on a plate of their own. */
+.hud-pad {
+  display: none;
+}
+
+/* The clock: for now it floats top centre until the course strip takes it in. */
+.hud-clock {
+  position: absolute;
+  left: 50%;
+  top: max(24px, env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  font-family: var(--display);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* On a phone the you panel shrinks and the pips move to the thumb button. */
+.touch .hud-you {
+  left: max(10px, env(safe-area-inset-left, 0px));
+  top: max(10px, env(safe-area-inset-top, 0px));
+  width: clamp(168px, 46vw, 220px);
+  padding: 6px 10px 8px;
+  gap: 5px;
+}
+.touch .hud-place b {
+  font-size: 34px;
+}
+.touch .hud-place span {
+  font-size: 14px;
+}
+.touch .hud-tag {
+  font-size: 11px;
+  padding: 2px 5px;
+}
+.touch .hud-penalty {
+  font-size: 11px;
+}
+.touch .hud-legs {
+  gap: 3px;
+}
+.touch .hud-legs-label {
+  font-size: 12px;
+}
+.touch .hud-chase {
+  font-size: 11px;
+}
+.touch .hud-bar {
+  height: 10px;
+}
 .touch .hud-boosts {
-  top: auto;
+  display: none;
+}
+.touch .hud-pad {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
   bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 8px);
   width: 104px;
   padding: 4px 6px 5px;
-  gap: 3px;
-}
-.touch .hud-hint,
-.touch .hud-boosts-title span {
-  display: none;
-}
-/* One slim row above the button: the pips, and the stack count when boosts are stacked. */
-.touch .hud-boosts {
-  grid-template-columns: 1fr auto;
+  display: flex;
   align-items: center;
+  gap: 4px;
 }
-.touch .hud-boosts-title {
-  order: 2;
-}
-.touch .hud-stack:empty {
-  display: none;
+.touch .hud-pad .hud-pips u {
+  height: 9px;
 }
 /* Sideways, the button is up by the clock: the pips go under it instead of above. */
 @media (orientation: landscape) {
-  .touch .hud-boosts {
+  .touch .hud-pad {
     bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px - 36px);
   }
-}
-.touch .hud-pips u {
-  height: 9px;
 }
 
 /*

@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
+import type { NeighbourGap, RaceGroup, SituationRider } from '../../game/situation';
 import {
   CLEAR,
-  chaseLines,
   chipView,
   EDGE,
   gapOffset,
   gapToY,
   layoutRadar,
   placeChip,
-  stateKey,
-  stateView,
   YOU_Y,
   type RadarLayout,
 } from './bunch';
@@ -460,53 +457,5 @@ describe('chipView', () => {
     expect(chipView(neighbour(-0, 'steady'))!.text).toBe('0.0 s');
     expect(chipView(neighbour(-0.04, 'steady'))!.text).toBe('0.0 s');
     expect(chipView(neighbour(0.05, 'steady'))!.text).toBe('0.1 s');
-  });
-});
-
-const sit = (over: Partial<Situation>): Situation => ({
-  groups: [group([0, 1, 2], 0)],
-  ahead: null,
-  behind: null,
-  offTheBack: false,
-  away: false,
-  moto: { gap: 0, watching: false },
-  chase: 1,
-  ...over,
-});
-
-describe('stateKey / stateView', () => {
-  it('names the bunch with its size (two is a bunch, not SOLO), or SOLO for one rider', () => {
-    expect(stateKey(sit({ groups: [group([0, 1], 0)] }))).toBe('bunch:2');
-    expect(stateView('bunch:2').lines).toEqual(['IN THE', 'BUNCH ×2']);
-    expect(stateKey(sit({}))).toBe('bunch:3');
-    expect(stateView('bunch:3')).toEqual({ lines: ['IN THE', 'BUNCH ×3'], tone: '' });
-    expect(stateKey(sit({ groups: [group([0], 0)] }))).toBe('solo');
-    expect(stateView('solo').lines).toEqual(['SOLO']);
-  });
-  it('says OFF THE BACK in hot, AWAY in gold; away wins', () => {
-    expect(stateKey(sit({ offTheBack: true }))).toBe('back');
-    expect(stateView('back')).toEqual({ lines: ['OFF THE', 'BACK'], tone: 'hot' });
-    expect(stateKey(sit({ away: true }))).toBe('away');
-    expect(stateView('away')).toEqual({ lines: ['AWAY'], tone: 'gold' });
-    expect(stateKey(sit({ away: true, offTheBack: true }))).toBe('away');
-  });
-  it('wraps only at word breaks and never truncates', () => {
-    for (const key of ['bunch:6', 'back', 'away', 'solo'])
-      expect(stateView(key).lines.join(' ')).toBe(
-        { 'bunch:6': 'IN THE BUNCH ×6', back: 'OFF THE BACK', away: 'AWAY', solo: 'SOLO' }[key],
-      );
-  });
-  it('survives a situation with no player group', () => {
-    expect(stateKey(sit({ groups: [] }))).toBe('solo');
-  });
-});
-
-describe('chaseLines', () => {
-  it('is the bonus as a whole percent over CHASE while there is one', () => {
-    expect(chaseLines(1.18)).toEqual(['CHASE', '+18%']);
-    expect(chaseLines(1.3)).toEqual(['CHASE', '+30%']);
-  });
-  it('is empty without a bonus or with junk', () => {
-    for (const bad of [1, 1.004, 0.9, NaN]) expect(chaseLines(bad)).toEqual([]);
   });
 });

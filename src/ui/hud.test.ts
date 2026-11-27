@@ -1,8 +1,41 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { createHud, type HudState } from './hud';
+import type { RaceGroup, SituationRider } from '../game/situation';
+import { createHud, type HudSituation, type HudState } from './hud';
+
+const sr = (kit: number): SituationRider => ({
+  kit,
+  isPlayer: kit === 0,
+  effort: 'cruising',
+  windUp: false,
+});
+const grp = (kits: number[], gap: number): RaceGroup => ({
+  riders: kits.map(sr),
+  size: kits.length,
+  hasPlayer: kits.includes(0),
+  gap,
+});
+const gap = (seconds: number): NonNullable<HudSituation['ahead']> => ({
+  seconds,
+  size: 1,
+  trend: 'steady',
+});
+/** In a bunch of three. */
+const BUNCH: HudSituation = {
+  groups: [grp([1, 2, 0], 0)],
+  ahead: null,
+  away: false,
+  offTheBack: false,
+  chase: 1,
+};
+/** Leading, alone, with the next rider 0.9 s back. */
+const FRONT: HudSituation = {
+  ...BUNCH,
+  groups: [grp([0], 0), grp([1], -0.9)],
+};
 
 const base: HudState = {
+  situation: BUNCH,
   place: 3,
   riders: 6,
   time: 12.34,
@@ -15,16 +48,32 @@ const base: HudState = {
   action: 'attack',
 };
 const pips = (hud: ReturnType<typeof createHud>): string[] =>
-  [...hud.root.querySelectorAll('.hud-pips u')].map((u) => u.className || 'ready');
+  [...hud.root.querySelectorAll('.hud-boosts .hud-pips u')].map((u) => u.className || 'ready');
 
 describe('HUD', () => {
-  it('keeps Legs and boosts apart: the Legs bar up top, the boosts in their own module', () => {
+  it('is one plate: place, situation tag, Legs and boosts together', () => {
     const hud = createHud();
     hud.update(base);
-    expect(hud.root.querySelector('.hud-legs .hud-pips')).toBeNull();
-    expect(hud.root.querySelector('.hud-boosts .hud-pips')).not.toBeNull();
-    expect(hud.root.querySelector('.hud-boosts')!.textContent).toContain('BOOSTS');
+    const you = hud.root.querySelector('.hud-you')!;
+    expect(you.classList.contains('plate')).toBe(true);
+    for (const part of ['.hud-place', '.hud-tag', '.hud-legs', '.hud-boosts'])
+      expect(you.querySelector(part), part).not.toBeNull();
+    expect(you.querySelector('.hud-legs .hud-pips')).toBeNull();
+    expect(you.querySelector('.hud-boosts')!.textContent).toContain('BOOSTS');
     expect(hud.root.querySelector<HTMLElement>('.hud-bar i')!.style.width).toBe('60%');
+  });
+
+  it('keeps the boost pips by the thumb button on a phone, as a plate of their own', () => {
+    const hud = createHud();
+    hud.update({ ...base, boosts: 1, stack: 2 });
+    const pad = hud.root.querySelector('.hud-pad')!;
+    expect(pad.classList.contains('plate')).toBe(true);
+    expect(pad.parentElement).toBe(hud.root);
+    const classes = (root: Element): string[] =>
+      [...root.querySelectorAll('.hud-pips u')].map((u) => u.className);
+    expect(classes(pad)).toEqual(['lit', 'lit', '', 'spent', 'spent']);
+    expect(classes(pad)).toEqual(classes(hud.root.querySelector('.hud-boosts')!));
+    expect(pad.querySelector('.hud-stack')!.textContent).toBe('×2');
   });
 
   it('shows boosts in hand out of the carry limit', () => {
@@ -39,22 +88,25 @@ describe('HUD', () => {
     const hud = createHud();
     hud.update({ ...base, boosts: 1, stack: 2 });
     expect(pips(hud)).toEqual(['lit', 'lit', 'ready', 'spent', 'spent']);
-    expect(hud.root.querySelector('.hud-stack')!.textContent).toBe('×2');
+    expect(hud.root.querySelector('.hud-boosts .hud-stack')!.textContent).toBe('×2');
     hud.update({ ...base, boosts: 2, stack: 1 });
-    expect(hud.root.querySelector('.hud-stack')!.textContent).toBe('');
+    expect(hud.root.querySelector('.hud-boosts .hud-stack')!.textContent).toBe('');
   });
 
-  it('says what the Legs are doing', () => {
+  it('says what the Legs are doing, in words', () => {
     const hud = createHud();
-    const label = (): string => hud.root.querySelector('.hud-legs-label')!.textContent ?? '';
+    const word = (): string => hud.root.querySelector('.hud-legs-state')!.textContent ?? '';
+    expect(hud.root.querySelector('.hud-legs-label')!.textContent).toContain('LEGS');
+    hud.update({ ...base, legsState: 'cruising' });
+    expect(word()).toBe('IN THE WIND');
     hud.update({ ...base, legsState: 'pushing' });
-    expect(label()).toBe('LEGS · PUSHING');
+    expect(word()).toBe('PUSHING');
     hud.update({ ...base, legsState: 'easing' });
-    expect(label()).toBe('LEGS · EASING');
+    expect(word()).toBe('EASING');
     hud.update({ ...base, legsState: 'drafting' });
-    expect(label()).toBe('LEGS · DRAFT');
+    expect(word()).toBe('DRAFT');
     hud.update({ ...base, legsState: 'empty' });
-    expect(label()).toBe('LEGS · EMPTY');
+    expect(word()).toBe('EMPTY');
   });
 
   it('names what Space does right now: boost or argue', () => {
@@ -76,11 +128,100 @@ describe('HUD', () => {
     expect(hud.root.querySelector('.hud-pips')!.firstElementChild).toBe(before);
   });
 
-  it('shows the place, clock and penalty', () => {
+  it('shows the place, the clock and the penalty (which lives in the you panel)', () => {
     const hud = createHud();
     hud.update({ ...base, penaltySeconds: 5 });
     expect(hud.root.querySelector('.hud-place')!.textContent).toBe('3/6');
-    expect(hud.root.querySelector('.hud-clock')!.textContent).toBe('0:12.3+5 SEC');
+    expect(hud.root.querySelector('.hud-clock')!.textContent).toBe('0:12.3');
+    expect(hud.root.querySelector('.hud-you .hud-penalty')!.textContent).toBe('+5 SEC');
+    hud.update({ ...base, penaltySeconds: 0 });
+    expect(hud.root.querySelector('.hud-penalty')!.textContent).toBe('');
+  });
+
+  describe('situation tag', () => {
+    const tag = (hud: ReturnType<typeof createHud>): string =>
+      hud.root.querySelector('.hud-tag')!.textContent ?? '';
+    const settle = (
+      hud: ReturnType<typeof createHud>,
+      situation: HudSituation,
+      at: number,
+    ): void => {
+      hud.update({ ...base, situation }, at);
+      hud.update({ ...base, situation }, at + 1000);
+    };
+
+    it('names the five states, in the ruled precedence', () => {
+      const hud = createHud();
+      hud.update(base, 0);
+      expect(tag(hud)).toBe('IN THE BUNCH');
+      settle(hud, FRONT, 5000);
+      expect(tag(hud)).toBe('OFF THE FRONT');
+      settle(
+        hud,
+        { ...BUNCH, groups: [grp([1], 1), grp([0], 0), grp([2], -1)], ahead: gap(1) },
+        10000,
+      );
+      expect(tag(hud)).toBe('SOLO');
+      settle(
+        hud,
+        { ...BUNCH, groups: [grp([1], 3), grp([0], 0)], ahead: gap(3), offTheBack: true },
+        15000,
+      );
+      expect(tag(hud)).toBe('OFF THE BACK');
+      settle(hud, { ...BUNCH, groups: [grp([0], 0), grp([1], -5)], away: true }, 20000);
+      expect(tag(hud)).toBe('AWAY');
+    });
+
+    it('is OFF THE BACK even when it is also true that you are alone, and AWAY beats OFF THE FRONT', () => {
+      const hud = createHud();
+      const alone = { ...BUNCH, groups: [grp([1], 3), grp([0], 0)], ahead: gap(3) };
+      settle(hud, { ...alone, offTheBack: true }, 0);
+      expect(tag(hud)).toBe('OFF THE BACK');
+      settle(hud, { ...FRONT, groups: [grp([0], 0), grp([1], -2.5)], away: true }, 5000);
+      expect(tag(hud)).toBe('AWAY');
+    });
+
+    it('forgets what it held on reset, so a new race starts from the first frame', () => {
+      const hud = createHud();
+      settle(hud, FRONT, 0);
+      expect(tag(hud)).toBe('OFF THE FRONT');
+      hud.reset();
+      hud.update(base, 10);
+      expect(tag(hud)).toBe('IN THE BUNCH');
+    });
+
+    it('holds a change for a second so it cannot flicker', () => {
+      const hud = createHud();
+      hud.update(base, 0);
+      hud.update({ ...base, situation: FRONT }, 100);
+      hud.update({ ...base, situation: FRONT }, 1000);
+      expect(tag(hud)).toBe('IN THE BUNCH');
+      hud.update({ ...base, situation: FRONT }, 1100);
+      expect(tag(hud)).toBe('OFF THE FRONT');
+    });
+  });
+
+  describe('chase assist', () => {
+    const chase = (hud: ReturnType<typeof createHud>): HTMLElement =>
+      hud.root.querySelector<HTMLElement>('.hud-chase')!;
+    const back: HudSituation = {
+      ...BUNCH,
+      groups: [grp([1], 3), grp([0], 0)],
+      ahead: gap(3),
+      offTheBack: true,
+      chase: 1.18,
+    };
+
+    it('shows as a word on the Legs row only while off the back', () => {
+      const hud = createHud();
+      hud.update({ ...base, situation: back }, 0);
+      expect(chase(hud).hidden).toBe(false);
+      expect(chase(hud).textContent).toBe('CHASE +18%');
+      expect(chase(hud).parentElement!.classList.contains('hud-legs-label')).toBe(true);
+      hud.update({ ...base, situation: { ...BUNCH, chase: 1.3 } }, 5000);
+      hud.update({ ...base, situation: { ...BUNCH, chase: 1.3 } }, 6000);
+      expect(chase(hud).hidden).toBe(true);
+    });
   });
 
   it('draws the banners it is told to, in the size and tone it is told', () => {

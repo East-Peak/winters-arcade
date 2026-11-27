@@ -5,12 +5,9 @@
 import type { NeighbourGap, PlayerGaps, Situation } from '../../game/situation';
 import { el } from '../dom';
 import {
-  chaseLines,
   chipView,
   gapToY,
   layoutRadar,
-  stateKey,
-  stateView,
   TICKS,
   YOU_Y,
   type ChipSpot,
@@ -44,7 +41,6 @@ export interface Radar {
 
 type Trend = NeighbourGap['trend'];
 const TREND_INDEX: Readonly<Record<Trend, number>> = { closing: 0, opening: 1, steady: 2 };
-const NOTHING: Held<string> = { shown: null, pending: null, since: 0 };
 const NO_TREND: Held<Trend> = { shown: null, pending: null, since: 0 };
 /** A chip's trend must hold this long before it changes, so it cannot flicker. */
 const TREND_HOLD_MS = 500;
@@ -127,26 +123,7 @@ function createCount() {
   };
 }
 
-/** A header of up to two short lines, set once per change and never truncated. */
-function createLines(className: string) {
-  const lines = [el('span', 'wr-line'), el('span', 'wr-line')] as const;
-  const root = el('div', className, ...lines);
-  const text = lines.map((line) => textSetter(line));
-  const hide = lines.map((line) => hiddenSetter(line));
-  return {
-    root,
-    set(next: readonly string[]): void {
-      lines.forEach((_, i) => {
-        text[i]?.(next[i] ?? '');
-        hide[i]?.(next[i] === undefined);
-      });
-    },
-  };
-}
-
 export function createRadar(kits: readonly string[]): Radar {
-  const state = createLines('wr-state');
-  const chase = createLines('wr-chase');
   const youLabel = el('span', 'wr-youlabel', 'YOU');
   youLabel.style.top = `${YOU_Y}%`;
 
@@ -180,11 +157,8 @@ export function createRadar(kits: readonly string[]): Radar {
     ...dots.slice(0, 1).map((d) => d.root),
     moto,
   );
-  const root = el('div', 'wr-radar', el('div', 'wr-head', state.root, chase.root), lane);
+  const root = el('div', 'wr-radar', lane);
 
-  const setHot = flagSetter(state.root, 'wr-hot');
-  const setGold = flagSetter(state.root, 'wr-gold');
-  const hideChase = hiddenSetter(chase.root);
   const pinMoto = pinSetter(moto);
   const setWatching = flagSetter(moto, 'wr-watching');
   const seen = new Uint8Array(dots.length);
@@ -225,31 +199,11 @@ export function createRadar(kits: readonly string[]): Radar {
     observer.observe(lane);
   }
 
-  let held = NOTHING;
-  let shownKey: string | null = null;
-  const chaseKey = (c: number): number => Math.round((c - 1) * 100);
-  let lastChase = Number.NaN;
-
   return {
     root,
     update(situation, riders, nowMs, you) {
       const ahead = you ? you.ahead : situation.ahead;
       const behind = you ? you.behind : situation.behind;
-      held = holdKey(held, stateKey(situation), nowMs);
-      if (held.shown !== null && held.shown !== shownKey) {
-        shownKey = held.shown;
-        const view = stateView(held.shown);
-        state.set(view.lines);
-        setHot(view.tone === 'hot');
-        setGold(view.tone === 'gold');
-      }
-      const key = chaseKey(situation.chase);
-      if (!Object.is(key, lastChase)) {
-        lastChase = key;
-        chase.set(chaseLines(situation.chase));
-      }
-      hideChase(shownKey !== 'back' || !(situation.chase > 1));
-
       const layout = layoutRadar(situation.groups, {
         ...sizes,
         motoGap: situation.moto.gap,
@@ -294,9 +248,6 @@ export function createRadar(kits: readonly string[]): Radar {
       ticks.forEach((tick, i) => tick.hide(layout.tickHidden[i] === true));
     },
     reset() {
-      held = NOTHING;
-      shownKey = null;
-      lastChase = Number.NaN;
       setWatching(false);
       chips.ahead.clear();
       chips.behind.clear();

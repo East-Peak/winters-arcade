@@ -40,6 +40,11 @@ describe('painting the HUD', () => {
     expect(hud.update.mock.calls[0]?.[0]).toMatchObject({ riders: 6, boostSlots: 5 });
     expect(touch.setAction).toHaveBeenCalledWith('BOOST');
     expect(readouts.update.mock.calls[0]?.[1]).toBe(1234);
+    expect(hud.update.mock.calls[0]?.[1]).toBe(1234);
+    // The you panel and the radar read the same situation.
+    expect(hud.update.mock.calls[0]?.[0].situation).toBe(
+      readouts.update.mock.calls[0]?.[0].situation,
+    );
     expect(audio.setTerrain).toHaveBeenCalledOnce();
     expect(audio.setSection).toHaveBeenCalledOnce();
   });

@@ -7,6 +7,7 @@ function rig(touchDevice: boolean) {
   document.body.append(screens);
   const calls = {
     hud: vi.fn(),
+    hudReset: vi.fn(),
     readouts: vi.fn(),
     reset: vi.fn(),
     touch: vi.fn(),
@@ -17,7 +18,7 @@ function rig(touchDevice: boolean) {
   };
   const view = createStageView({
     screens,
-    hud: { setVisible: calls.hud },
+    hud: { setVisible: calls.hud, reset: calls.hudReset },
     readouts: { setVisible: calls.readouts, reset: calls.reset },
     touch: { setVisible: calls.touch },
     pauseButton: { setVisible: calls.pause },
@@ -61,6 +62,14 @@ describe('the stage as the game changes screen', () => {
     expect(calls.touch).toHaveBeenLastCalledWith(true);
     expect(calls.pause).toHaveBeenLastCalledWith(true);
     expect(calls.fresh).toHaveBeenCalledOnce();
+  });
+
+  it('a new race and the title both make the HUD forget the tag it was holding', () => {
+    const { view, calls, handlers } = rig(false);
+    view.title(handlers);
+    expect(calls.hudReset).toHaveBeenCalledTimes(1);
+    view.race();
+    expect(calls.hudReset).toHaveBeenCalledTimes(2);
   });
 
   it('on a desktop there are no thumbs and no pause button', () => {

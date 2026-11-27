@@ -108,45 +108,10 @@
   position: absolute;
   right: var(--wr-radar-r);
   width: var(--wr-lane-w);
-  top: var(--wr-radar-top);
+  top: calc(var(--wr-radar-top) + var(--wr-head-h));
   bottom: var(--wr-radar-bottom);
   display: flex;
   flex-direction: column;
-}
-.wr-head {
-  flex: none;
-  height: var(--wr-head-h);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding-bottom: 3px;
-  background: var(--ink);
-  border: 3px solid var(--ink);
-  border-bottom: 0;
-  line-height: 1.05;
-  text-align: center;
-  white-space: nowrap;
-}
-.wr-state {
-  display: flex;
-  flex-direction: column;
-  font-size: 15px;
-  letter-spacing: 0.03em;
-}
-.wr-state.wr-hot {
-  color: var(--hot);
-}
-.wr-state.wr-gold {
-  color: var(--gold);
-}
-.wr-chase {
-  display: flex;
-  flex-direction: column;
-  margin-top: 2px;
-  font-size: 12px;
-  letter-spacing: 0.05em;
-  color: var(--wr-good);
 }
 .wr-rlane {
   position: relative;
@@ -541,13 +506,6 @@
 .touch .wr-cell {
   padding: 0 3px;
   gap: 1px;
-}
-.touch .wr-state {
-  font-size: 11px;
-  letter-spacing: 0.02em;
-}
-.touch .wr-chase {
-  font-size: 11px;
 }
 .touch .wr-grade {
   font-size: 16px;
