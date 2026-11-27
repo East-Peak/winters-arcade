@@ -186,3 +186,61 @@ const dedicated: Fixture[] = [
 ];
 
 export const FIXTURES: readonly Fixture[] = [...personaFixtures, ...humanFixtures, ...dedicated];
+
+/**
+ * The full lap's net is small: enough to catch an accidental change, not a balance record. Four
+ * people on varied and shipped fields, the rider who never steers, and the dedicated events
+ * (a bust, a disqualification, the bales, a drop at the summit) on the long course.
+ */
+export const WINTERS_FIXTURES: readonly Fixture[] = [
+  ...(['competent-default', 'casual-default'] as const).map((id, i): Fixture => ({
+    id,
+    course: 'winters',
+    about: `${id.split('-')[0]} on the shipped roster, the whole lap`,
+    roster: 'default',
+    player: { persona: id.split('-')[0] as PersonaId, seed: 7 + i },
+  })),
+  ...(['competent', 'first-timer', 'expert', 'sit-in'] as const).map((persona, i): Fixture => ({
+    id: `${persona}-varied`,
+    course: 'winters',
+    about: `${persona} on a varied field, the whole lap`,
+    roster: { varied: 500 + i },
+    player: { persona, seed: 500 + i },
+  })),
+  {
+    id: 'bust',
+    course: 'winters',
+    about: 'the player crosses the yellow line under the ref once, is held, released and finishes',
+    roster: { varied: 303 },
+    player: { persona: 'competent', seed: 303 },
+    incident: 'bust',
+  },
+  {
+    id: 'disqualified',
+    course: 'winters',
+    about: 'the player stays over the line after the free lesson: three busts, and out of the race',
+    roster: 'default',
+    player: { script: 'line-hog' },
+  },
+  {
+    id: 'bale-crash-player',
+    course: 'winters',
+    about: 'the player rides into the first row of hay bales',
+    roster: { varied: 301 },
+    player: { persona: 'competent', seed: 301 },
+    incident: 'bale',
+  },
+  {
+    id: 'dropped-at-summit',
+    course: 'winters',
+    about: 'the competent bot is set back four seconds at the summit',
+    roster: { varied: 304 },
+    player: { persona: 'competent', seed: 304 },
+    drop: { seconds: 4, at: 'summit' },
+  },
+];
+
+/** The fixtures a course's goldens are recorded for. */
+export function fixturesFor(course: CourseId): readonly Fixture[] {
+  return course === 'winters' ? WINTERS_FIXTURES : FIXTURES;
+}

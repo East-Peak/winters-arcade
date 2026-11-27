@@ -1,4 +1,4 @@
-/* global document, window, performance, setInterval, URL */
+/* global document, window, performance, setInterval, URL, requestAnimationFrame */
 // Load-budget checks: gzipped size of dist/ and time to first frame on throttled "Fast 4G".
 // usage: npm run check:load   (builds first; serves dist/ with `vite preview`)
 import { devices } from 'playwright';
@@ -22,6 +22,12 @@ const SLOW_NET = {
 const CPU_RATE = 4;
 const DEVICE = devices['iPhone 13']; // viewport, DPR, UA, touch: what a phone actually loads
 const FIRST_FRAME_BUDGET_MS = 3000;
+// The full lap's scene (ground, road, scenery) is built inside that first frame, on the throttled
+// phone: it may take at most half of the budget, so the rest is still for everything else.
+const LAP_BUILD_BUDGET_MS = FIRST_FRAME_BUDGET_MS / 2;
+// Frame time on the full lap, sampled at five points round it, against the slice's, in one run.
+const FRAME_RATIO_BUDGET = 1.3;
+const LAP_POINTS = [0.1, 0.3, 0.5, 0.7, 0.9];
 const RUNS = 3;
 
 const ledger = createLedger();
@@ -77,9 +83,7 @@ function installFrameProbe() {
     });
   setInterval(() => {
     if (window.__t.button !== null) return;
-    const b = [...document.querySelectorAll('button')].find((x) =>
-      /tap to race/i.test(x.textContent),
-    );
+    const b = document.querySelector('button.choice');
     const r = b?.getBoundingClientRect();
     if (r && r.width > 0 && r.height > 0) window.__t.button = performance.now();
   }, 10);
@@ -120,6 +124,31 @@ async function measure(browser, url, { blockFonts, net = NET }) {
   } finally {
     await context.close();
   }
+}
+
+/** Loads `?probe` on a course and waits until its scene is built and the frame is being drawn. */
+async function loadCourse(page, url, course, extra = '') {
+  await page.goto(`${url}?probe&silent&course=${course}${extra}`, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__winters?.scene, null, { timeout: 60_000, polling: 50 });
+  return page.evaluate(() => window.__winters);
+}
+
+/** Mean time between frames over `frames` frames, after the page has had a moment to settle. */
+async function meanFrameMs(page, frames = 90) {
+  await page.waitForTimeout(500);
+  return page.evaluate(
+    (n) =>
+      new Promise((resolve) => {
+        const stamps = [];
+        const tick = (t) => {
+          stamps.push(t);
+          if (stamps.length > n) resolve((stamps.at(-1) - stamps[0]) / n);
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    frames,
+  );
 }
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -192,6 +221,65 @@ await withBrowserAndServer(async ({ browser, url }) => {
     'Slow 4G (informational)',
     `${Math.round(slow.frame)} ms to first frame, start button ${Math.round(slow.button)} ms (${SLOW_NET.latency} ms RTT, 1.6 Mbit/s down, 750 kbit/s up, CPU ${CPU_RATE}x, 1 run)`,
   );
+
+  // ---- The full lap loads and draws ----
+  // Ready means the scene for that course is built, not just that some frame was drawn.
+  {
+    const context = await browser.newContext(DEVICE);
+    try {
+      const page = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
+      const w = await loadCourse(page, url, 'winters');
+      ledger.check(
+        w.courseId === 'winters' && w.scene?.course === 'winters',
+        'full-lap',
+        'winters scene confirmed ready',
+        `probe course ${w.courseId}, scene built for ${w.scene?.course}`,
+      );
+      ledger.check(
+        w.scene.ms <= LAP_BUILD_BUDGET_MS,
+        'full-lap',
+        'scene build time (CPU 4x slower)',
+        `${Math.round(w.scene.ms)} ms, budget ${LAP_BUILD_BUDGET_MS} ms`,
+      );
+    } finally {
+      await context.close();
+    }
+  }
+  {
+    // Frame time at five points round each course, in the same browser, one after the other.
+    const context = await browser.newContext(DEVICE);
+    try {
+      const page = await context.newPage();
+      const means = {};
+      for (const course of ['slice', 'winters']) {
+        const first = await loadCourse(page, url, course, '&freeze');
+        const length = first.course.raceDistance;
+        const times = [];
+        for (const f of LAP_POINTS) {
+          const s = Math.round(length * f);
+          await loadCourse(page, url, course, `&play&freeze&s=${s}`);
+          times.push(await meanFrameMs(page));
+        }
+        means[course] = times.reduce((a, b) => a + b, 0) / times.length;
+        ledger.info(
+          'full-lap',
+          `${course} frame time at 5 points`,
+          `${times.map((t) => t.toFixed(1)).join(', ')} ms, mean ${means[course].toFixed(1)} ms`,
+        );
+      }
+      const ratio = means.winters / means.slice;
+      ledger.check(
+        ratio <= FRAME_RATIO_BUDGET,
+        'full-lap',
+        'frame time, winters vs slice',
+        `${ratio.toFixed(2)}x (budget ${FRAME_RATIO_BUDGET}x); winters ${means.winters.toFixed(1)} ms, slice ${means.slice.toFixed(1)} ms`,
+      );
+    } finally {
+      await context.close();
+    }
+  }
 });
 
 const fail = ledger.count('FAIL');

@@ -1,0 +1,20 @@
+{
+  "course": "winters",
+  "goldenVersion": "winters-v1",
+  "node": "v26.4.0",
+  "vitest": "5.1.2",
+  "checkpointEvery": 60,
+  "configFingerprint": "f81157bf0074e08138764a9c9b1d6730590358505651835af39a7078b898852d",
+  "fixtures": [
+    "competent-default",
+    "casual-default",
+    "competent-varied",
+    "first-timer-varied",
+    "expert-varied",
+    "sit-in-varied",
+    "bust",
+    "disqualified",
+    "bale-crash-player",
+    "dropped-at-summit"
+  ]
+}

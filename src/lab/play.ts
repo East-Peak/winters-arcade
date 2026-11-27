@@ -35,6 +35,8 @@ export interface PlayOptions {
   /** Set the player back this many seconds behind the tail of their group when they reach `at`. */
   readonly drop?: { readonly seconds: number; readonly at: DropPlace };
   readonly incident?: IncidentKind;
+  /** Called after every step with the race before it and the race after (a check on the ride). */
+  readonly onStep?: (before: Race, after: Race) => void;
   /** Race seconds before the race is called off; the course's own cap when absent (tests lower it). */
   readonly capSeconds?: number;
   /**
@@ -227,7 +229,9 @@ function ride(options: PlayOptions): RaceRecord {
     const view: BotView = { now: race, seen, track };
     const base = bot.act(view);
     const control = incident ? withIncident(incident, view, base) : base;
+    const before = race;
     race = stepRace(race, control, track);
+    options.onStep?.(before, race);
     history.push(race);
     if (history.length > bot.delaySteps + 2) history.shift();
 

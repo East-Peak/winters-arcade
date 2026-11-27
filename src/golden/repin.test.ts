@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { realRoots } from '../lab/overrides';
+import { courseDefinition } from '../track/courses';
 import type { Fixture } from './fixtures';
-import { FIXTURES } from './fixtures';
+import { courseFromEnv } from './course';
+import { fixturesFor } from './fixtures';
 import { repin } from './repin';
 import { recordFixture, type Golden } from './record';
 import {
@@ -83,19 +86,23 @@ describe('re-pinning after a behaviour-preserving config move', () => {
   });
 });
 
-/** `npm run golden:repin`: the real goldens, the real fixtures; only the manifest can change. */
+/**
+ * `npm run golden:repin`: the real goldens, the real fixtures; only the manifest can change.
+ * GOLDEN_COURSE=winters re-pins that course's (the slice when it is not set).
+ */
 describe.skipIf(process.env.GOLDEN_REPIN !== '1')('re-pinning the goldens', () => {
   it('writes the new fingerprint if every golden still matches exactly', () => {
+    const course = courseFromEnv();
     const problems = repin(
       {
-        stored: readManifest(),
+        stored: readManifest(course),
         now: {
           node: process.version,
           vitest: vitestVersion(),
-          configFingerprint: configFingerprint(),
+          configFingerprint: configFingerprint(realRoots(), courseDefinition(course)),
         },
-        fixtures: FIXTURES,
-        readGolden,
+        fixtures: fixturesFor(course),
+        readGolden: (id) => readGolden(id, course),
         record: recordFixture,
       },
       writeManifest,

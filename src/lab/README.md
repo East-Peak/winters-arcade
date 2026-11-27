@@ -10,10 +10,11 @@ npm run balance -- --only targets                 # just what the targets table 
 npm run balance -- --races 100 --seed 7           # quicker / another seed
 npm run balance -- --persona casual,expert --only personas
 npm run balance -- --set GAME.chase.bonus=0.6 --set TUNING.draft.maxReduction=0.35 \
-                   --set ROSTER.diesel.strength=1.05 --set ROSTER.feather.attacksAt=640,1010,1855
+                   --set ROSTER.diesel.strength=1.05 --set ROSTER.feather.attackBy=-460,-90,-130
 npm run balance -- --json out.json [--raw]        # machine-readable; --raw adds every race record
 npm run balance -- --check                        # exit 1 if an ENFORCED target misses (a full 500-race run, ~80 s)
 npm run balance -- --workers 1                    # in-process; the result is identical on any count
+npm run balance -- --course winters --only personas --races 20   # the full lap (no targets yet: not with --check)
 ```
 
 Code: `rng` (seeded streams) · `variation` (per-race field) · `bots` + `personas` (the
