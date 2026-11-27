@@ -1,4 +1,4 @@
-/* global document, window, performance, KeyboardEvent, Element, getComputedStyle, innerWidth, innerHeight, setTimeout, MutationObserver */
+/* global document, window, performance, KeyboardEvent, Element, getComputedStyle, innerWidth, innerHeight, setTimeout, MutationObserver, matchMedia */
 // Callout-director checks for check:mobile, on the built page in a real browser (?probe).
 //
 // Each profile gets its own frozen race (?freeze: nothing the rules do can add a banner), and
@@ -52,12 +52,19 @@ export function watchBanners() {
             kit: e.style.getPropertyValue('--kit'),
             addAt: now,
             removeAt: null,
+            animMs: null,
+            endedAt: null,
             box: null,
             colour: null,
             vp: { w: innerWidth, h: innerHeight },
           };
           window.__banners.push(entry);
           live.set(e, entry);
+          // The CSS animation's own length, not a wall-clock window that a slow frame could stretch.
+          e.addEventListener('animationend', (ev) => {
+            entry.animMs = ev.elapsedTime * 1000;
+            entry.endedAt = performance.now();
+          });
           // Once it has popped in: where it sits, and the colour it wears.
           setTimeout(() => {
             if (!e.isConnected) return;
@@ -91,11 +98,22 @@ export function mostBigsAtOnce(log) {
   return most;
 }
 
-/** Longest a finished BIG was up, ms. */
+/**
+ * How long a finished BIG was up, ms: its animation's own length (animationend). A BIG taken
+ * down before its animation ended was up for less than that, so the wall time is its bound.
+ */
+const timeUp = (b) => b.animMs ?? b.removeAt - b.addAt;
 export const longestBig = (log) =>
+  Math.max(0, ...log.filter((b) => b.size === 'big' && b.removeAt !== null).map(timeUp));
+
+/** How long after its animation ended a BIG was still in the DOM, ms (0 if taken down first). */
+const REMOVE_SOON_MS = 300;
+export const slowestRemoval = (log) =>
   Math.max(
     0,
-    ...log.filter((b) => b.size === 'big' && b.removeAt !== null).map((b) => b.removeAt - b.addAt),
+    ...log
+      .filter((b) => b.size === 'big' && b.removeAt !== null && b.endedAt !== null)
+      .map((b) => b.removeAt - b.endedAt),
   );
 
 /** The boxes a toast must keep off: the road centre, then everything the player steers or reads by. */
@@ -245,10 +263,12 @@ export async function checkBanners({ browser, url, profile, ledger }) {
       ledger.check(
         landscape ? b.box.t <= third : b.box.b <= third + 1,
         scope,
-        'banner: a BIG is in the top third',
+        landscape
+          ? 'banner: landscape phone: HUD fills the top third; BIG starts in it, clear of road centre, readouts and controls'
+          : 'banner: a BIG is in the top third',
         `"${b.text}" ${
           landscape
-            ? `landscape: the HUD fills the top third; starts at y ${round(b.box.t)} (third ends ${round(third)}), ends ${round(b.box.b)}`
+            ? `starts at y ${round(b.box.t)} (third ends ${round(third)}), ends ${round(b.box.b)}`
             : `y ${round(b.box.t)}-${round(b.box.b)} of third ${round(third)}`
         }`,
       );
@@ -265,10 +285,12 @@ export async function checkBanners({ browser, url, profile, ledger }) {
       (b) => b.size === 'big' && b.removeAt !== null,
     );
     ledger.check(
-      finished.length > 0 && longestBig(finished) < BIG_MAX_MS,
+      finished.length > 0 &&
+        longestBig(finished) < BIG_MAX_MS &&
+        slowestRemoval(finished) < REMOVE_SOON_MS,
       scope,
-      'banner: a BIG is up under 1.2 s',
-      `longest of ${finished.length}: ${round(longestBig(finished))} ms`,
+      'banner: a BIG is up under 1.2 s (animation length) and taken down soon after',
+      `longest of ${finished.length}: ${round(longestBig(finished))} ms; removed ${round(slowestRemoval(finished))} ms after its animation ended (under ${REMOVE_SOON_MS})`,
     );
 
     // ---- Toasts: the rider's kit, off the road centre and the controls ----
@@ -308,27 +330,69 @@ export async function checkBanners({ browser, url, profile, ledger }) {
     );
     await clear(page);
 
-    // ---- A pause holds a banner where it is ----
+    // ---- A pause holds a banner where it is: its animation clock stands still, then runs on ----
+    const animTime = () =>
+      page.evaluate(() => {
+        const e = document.querySelector('.popup.big');
+        return e ? Number(e.getAnimations()[0]?.currentTime ?? -1) : -1;
+      });
+    const escape = () =>
+      page.evaluate(() =>
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      );
     await present(page, POPUP.closeCall);
     await page.locator('.popup.big').first().waitFor({ state: 'visible', timeout: 2000 });
     await sleep(300);
-    await page.evaluate(() =>
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
-    );
+    await escape();
+    await page.waitForFunction(() => document.querySelector('.hud-layer.paused'), null, {
+      timeout: 2000,
+    });
+    // Let the frame that was already in flight finish, then it must not move.
+    await sleep(250);
+    const frozenAt = await animTime();
     await sleep(2500);
+    const frozenLater = await animTime();
     const heldUp = await page.locator('.popup.big', { hasText: /close call/i }).count();
-    await page.evaluate(() =>
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
-    );
-    const resumedAt = Date.now();
+    await escape();
+    await sleep(100);
+    const stillUp = await page.locator('.popup.big', { hasText: /close call/i }).count();
+    const resumedAt = await animTime();
     const gone = await clear(page, 2500);
-    const left = Date.now() - resumedAt;
     ledger.check(
-      heldUp === 1 && gone && left >= 500 && left < 1100,
+      heldUp === 1 &&
+        frozenAt >= 0 &&
+        frozenLater === frozenAt &&
+        stillUp === 1 &&
+        resumedAt >= frozenAt &&
+        gone,
       scope,
-      'banner: a pause holds it, then it finishes its time',
-      `up after 2.5 s paused: ${heldUp === 1}; down ${left} ms after resume (it had about 800 ms of its 1100 left; 500 to 1100 is held where it stopped)`,
+      'banner: a pause holds it (animation clock unchanged), then it finishes its time',
+      `animation at ${round(frozenAt)} ms when paused, ${round(frozenLater)} ms 2.5 s later; still up 100 ms after resume: ${stillUp === 1}, at ${round(resumedAt)} ms; then gone: ${gone}`,
     );
+
+    // ---- A toast handed in under a BIG: beside it where there is room, after it where there is not ----
+    const beside = await page.evaluate(() => matchMedia('(min-height: 701px)').matches);
+    const markUnder = (await readBannerLog(page)).length;
+    await present(page, POPUP.closeCall, POPUP.windUp);
+    await sleep(3000);
+    const under = (await readBannerLog(page)).slice(markUnder);
+    const underBig = under.find((b) => b.size === 'big');
+    const underToast = under.find((b) => b.size === 'toast');
+    const ok =
+      !!underBig &&
+      !!underToast &&
+      (beside ? underToast.addAt < underBig.removeAt : underToast.addAt >= underBig.removeAt - 50);
+    ledger.check(
+      ok,
+      scope,
+      beside
+        ? 'banner: a toast handed in under a BIG shows beside it'
+        : 'banner: a toast handed in under a BIG on a short screen waits, then shows after it',
+      underBig && underToast
+        ? `BIG up ${round(underBig.addAt)}-${round(underBig.removeAt)}, toast up ${round(underToast.addAt)} (room beside: ${beside})`
+        : `shown: ${JSON.stringify(under.map((b) => [b.size, b.text]))}`,
+    );
+    await clear(page);
 
     ledger.check(
       problems.length === 0,
@@ -354,9 +418,9 @@ export async function reportBannerLog({ page, scope, ledger }) {
     `${bigs.length} BIG(s), ${log.length - bigs.length} toast(s) over the race; most BIGs at once ${mostBigsAtOnce(log)}`,
   );
   ledger.check(
-    longestBig(log) < BIG_MAX_MS,
+    longestBig(log) < BIG_MAX_MS && slowestRemoval(log) < REMOVE_SOON_MS,
     scope,
-    'banner: no BIG up for 1.2 s in the played race',
-    `longest ${round(longestBig(log))} ms`,
+    'banner: no BIG up for 1.2 s in the played race (animation length), taken down soon after',
+    `longest ${round(longestBig(log))} ms; removed ${round(slowestRemoval(log))} ms after its animation ended`,
   );
 }

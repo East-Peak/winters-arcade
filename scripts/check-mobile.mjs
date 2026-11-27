@@ -963,10 +963,17 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
  */
 async function boostSequence(page, scope, press, nap = sleep) {
   const before = countPips(await readPips(page));
+  // A warning or a bigger BIG already up can hold the boost banner for up to a banner's time:
+  // press with the screen clear of BIGs, so the 1 s bound is about the director, not the race.
+  await page
+    .waitForFunction(() => document.querySelectorAll('.popup.big').length === 0, null, {
+      timeout: 4000,
+    })
+    .catch(() => undefined);
   const t0 = Date.now();
   await press();
   const popup = await page
-    .locator('.popup', { hasText: /boost/i })
+    .locator('.popup', { hasText: /^(Double |Triple )?boost!$/i })
     .first()
     .waitFor({ state: 'visible', timeout: 1000 })
     .then(
@@ -975,7 +982,12 @@ async function boostSequence(page, scope, press, nap = sleep) {
     );
   await nap(150);
   const one = countPips(await readPips(page));
-  ledger.check(popup, scope, 'boost popup within 1 s', popup ? 'popup "Boost!" shown' : 'no popup');
+  ledger.check(
+    popup,
+    scope,
+    'boost popup within 1 s (pressed with no BIG up)',
+    popup ? 'popup "Boost!" shown' : 'no popup',
+  );
   ledger.check(
     one.lit === before.lit + 1 && one.hand === before.hand - 1,
     scope,
@@ -1465,7 +1477,7 @@ async function runProfile(browser, url, profile) {
     if (!attackTapped) {
       ledger.fail(
         scope,
-        'boost popup within 1 s',
+        'boost popup within 1 s (pressed with no BIG up)',
         'button never offered BOOST before the run ended',
       );
     }
