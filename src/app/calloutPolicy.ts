@@ -38,8 +38,6 @@ export const POLICY = {
   crash: { size: 'big', priority: 80, expiryMs: WARNING_EXPIRY, paced: false },
   offRoad: { size: 'big', priority: 75, expiryMs: WARNING_EXPIRY, paced: false },
   released: { size: 'big', priority: 70, expiryMs: 3000, paced: false },
-  // The road turns into a strong crosswind: about what is coming, so it is not paced.
-  crosswind: { size: 'big', priority: 65, expiryMs: 3000, paced: false },
   // The player's own button: it takes the place of a paced BIG that matters less (chatter,
   // a reward); behind a warning or a bigger BIG it waits out one banner, no longer.
   attack: { size: 'big', priority: 30, expiryMs: BANNER_MS + 100, paced: false, answer: true },
@@ -51,6 +49,9 @@ export const POLICY = {
   missedBottle: { size: 'big', priority: 45, expiryMs: 2000, paced: true },
   cleanLine: { size: 'big', priority: 25, expiryMs: 1500, paced: true },
   sittingIn: { size: 'big', priority: 20, expiryMs: 1200, paced: true },
+  // The road turns into a strong crosswind: a cue, ranked just above "Sitting in" and below the
+  // player's own button, so a boost press is never lost behind it (the press replaces it).
+  crosswind: { size: 'big', priority: 26, expiryMs: 3000, paced: true },
   // Cues about nobody, and other riders' news.
   feedAhead: { size: 'toast', priority: 50, expiryMs: 2500, paced: false },
   windUp: { size: 'toast', priority: 30, expiryMs: 1500, paced: false },

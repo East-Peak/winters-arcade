@@ -31,6 +31,14 @@ function runOn(beside: boolean, from: DirectorState, now: number, ...popups: Pop
 const bigs = (state: DirectorState) => state.shown.filter((b) => b.size === 'big');
 
 describe('the callout director', () => {
+  it('never loses a boost press behind the crosswind cue: the press takes its place', () => {
+    const cue = run(idle, 0, say('crosswind', 0));
+    expect(cue.shown).toEqual(['crosswind']);
+    const press = run(cue.state, 200, say('attack', 0));
+    expect(press.shown).toEqual(['attack']);
+    expect(bigs(press.state).map((b) => b.popup.key)).toEqual(['attack']);
+  });
+
   it('shows one BIG at a time: of two that land together, the more important goes first', () => {
     const { state, shown } = run(idle, 0, say('grab', 0), say('kom', 0));
     expect(shown).toEqual(['kom']);
