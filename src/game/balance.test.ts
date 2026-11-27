@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { TUNING } from '../sim';
 import { AI } from './ai';
 import { GAME } from './config';
-import { ROSTER } from './roster';
+import { ROSTER, rosterFor } from './roster';
+import { courseDefinition } from '../track';
+
+const SHIPPED = rosterFor(courseDefinition('slice'));
 
 /**
  * The numbers that carry the game's balance, pinned at their shipped values. Changing one is a
@@ -21,8 +24,8 @@ describe('the balance numbers as shipped (balance round 3)', () => {
       limpet: 1.063,
       rookie: 1.019,
     });
-    expect(ROSTER.find((r) => r.id === 'limpet')!.attacksAt).toEqual([1060, 1820, 1850, 1875]);
-    expect(ROSTER.find((r) => r.id === 'rookie')!.attacksAt).toEqual([420, 700, 1860]);
+    expect(SHIPPED.find((r) => r.id === 'limpet')!.attacksAt).toEqual([1060, 1820, 1850, 1875]);
+    expect(SHIPPED.find((r) => r.id === 'rookie')!.attacksAt).toEqual([420, 700, 1860]);
     expect(GAME.aiAttackShare).toBe(1);
   });
   it('the draft', () => {

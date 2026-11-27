@@ -14,7 +14,9 @@ import { makeBot, type PersonaId } from './personas';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
 
-export type DropPlace = 'summit' | 'kite' | number;
+/** A landmark, a landmark and an offset (negative = before it), or a plain distance from the start. */
+export type DropPlace =
+  'summit' | 'kite' | number | { readonly from: 'summit' | 'kite'; readonly by: number };
 
 export interface PlayOptions {
   /** The race seed: roster, bot sloppiness and everything else derive from it. */
@@ -59,6 +61,8 @@ export interface DropRecord {
 }
 
 export interface RaceRecord {
+  /** The course it was ridden on. */
+  readonly course: CourseId;
   readonly seed: number;
   readonly persona: PersonaId;
   /** Riders in roster order (index 0 is the player). */
@@ -128,8 +132,8 @@ export function courseTrack(id: CourseId = DEFAULT_COURSE_ID): Track {
 /** Where a drop place is on this course: the (first) KOM, the kite, or a plain distance. */
 export function dropDistance(at: DropPlace, track: Track): number {
   if (typeof at === 'number') return at;
-  const piece = at === 'summit' ? 'kom' : 'kite';
-  return firstOccurrence(track.course, piece).at;
+  const { from, by } = typeof at === 'string' ? { from: at, by: 0 } : at;
+  return firstOccurrence(track.course, from === 'summit' ? 'kom' : 'kite').at + by;
 }
 
 /** One race: a persona (and optionally a drop, an incident, an ablation) against a seeded field. */
@@ -148,7 +152,7 @@ export function playRace(options: PlayOptions): RaceRecord {
 function ride(options: PlayOptions): RaceRecord {
   const track = courseTrack(options.course);
   const { seed, persona } = options;
-  const roster = variedRoster(seed);
+  const roster = variedRoster(seed, track.course);
   const ids = roster.map((r) => r.id);
   let race = createRace(track, roster);
   const bot = makeBot(persona, deriveSeed(seed, 'bot', persona), options.flags ?? {});
@@ -280,6 +284,7 @@ function ride(options: PlayOptions): RaceRecord {
   const final = race.riders[0] as Rider;
 
   let record: RaceRecord = {
+    course: track.course.id,
     seed,
     persona,
     ids,

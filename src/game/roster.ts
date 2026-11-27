@@ -1,3 +1,5 @@
+import { finishLine, firstOccurrence, type CourseDefinition } from '../track/course';
+
 /**
  * The bunch. Fictional riders with harmless quirks — no real names, nobody's expense.
  * `strength` scales power; the player is exactly 1.
@@ -17,6 +19,35 @@ export interface RiderProfile {
   readonly slot: number;
 }
 
+/** A landmark an attack is placed against: the first KOM, or the finish line. */
+export type AttackMark = 'kom' | 'line';
+
+/**
+ * A rider as the shipped bunch holds them: the same profile, but its attacks are placed against
+ * course landmarks (`attackBy[i]` metres from the `attackFrom[i]` mark, negative = before it),
+ * so one roster rides any course. `rosterFor` resolves them to race distances.
+ */
+export type RiderPlan = Omit<RiderProfile, 'attacksAt'> & {
+  readonly attackFrom: readonly AttackMark[];
+  readonly attackBy: readonly number[];
+};
+
+/** Where a landmark stands on a course, in race distance. */
+export function markAt(course: CourseDefinition, mark: AttackMark): number {
+  return mark === 'kom' ? firstOccurrence(course, 'kom').at : finishLine(course).at;
+}
+
+/** The roster ridden on `course`: every attack placed against that course's landmarks. */
+export function rosterFor(
+  course: CourseDefinition,
+  plan: readonly RiderPlan[] = ROSTER,
+): RiderProfile[] {
+  return plan.map(({ attackFrom, attackBy, ...profile }) => ({
+    ...profile,
+    attacksAt: attackBy.map((by, i) => markAt(course, attackFrom[i] as AttackMark) + by),
+  }));
+}
+
 export const PLAYER_ID = 'you';
 
 /*
@@ -30,14 +61,15 @@ export const PLAYER_ID = 'you';
  *  - The Limpet sits in all day and stacks three boosts in the sprint (1820, 1850, 1875).
  *  - The Rookie goes early (420, 700): sometimes it sticks.
  */
-export const ROSTER: readonly RiderProfile[] = [
+export const ROSTER: readonly RiderPlan[] = [
   {
     id: PLAYER_ID,
     name: 'You',
     strength: 1,
     lane: 1.8,
     drafts: false,
-    attacksAt: [],
+    attackFrom: [],
+    attackBy: [],
     takesBottle: false,
     slot: 4,
   },
@@ -47,7 +79,8 @@ export const ROSTER: readonly RiderProfile[] = [
     strength: 1.097,
     lane: 1.3,
     drafts: false,
-    attacksAt: [1850],
+    attackFrom: ['line'],
+    attackBy: [-135],
     takesBottle: true,
     slot: 0,
   },
@@ -57,7 +90,8 @@ export const ROSTER: readonly RiderProfile[] = [
     strength: 1.053,
     lane: 2.2,
     drafts: true,
-    attacksAt: [640, 1010, 1855],
+    attackFrom: ['kom', 'kom', 'line'],
+    attackBy: [-460, -90, -130],
     takesBottle: true,
     slot: 1,
   },
@@ -67,7 +101,8 @@ export const ROSTER: readonly RiderProfile[] = [
     strength: 1.063,
     lane: 1.6,
     drafts: true,
-    attacksAt: [830, 1845],
+    attackFrom: ['kom', 'line'],
+    attackBy: [-270, -140],
     takesBottle: true,
     slot: 2,
   },
@@ -77,7 +112,8 @@ export const ROSTER: readonly RiderProfile[] = [
     strength: 1.063,
     lane: 1.8,
     drafts: true,
-    attacksAt: [1060, 1820, 1850, 1875],
+    attackFrom: ['kom', 'line', 'line', 'line'],
+    attackBy: [-40, -165, -135, -110],
     takesBottle: true,
     slot: 3,
   },
@@ -87,7 +123,8 @@ export const ROSTER: readonly RiderProfile[] = [
     strength: 1.019,
     lane: 2.4,
     drafts: true,
-    attacksAt: [420, 700, 1860],
+    attackFrom: ['kom', 'kom', 'line'],
+    attackBy: [-680, -400, -125],
     takesBottle: false,
     slot: 5,
   },

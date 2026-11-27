@@ -38,7 +38,7 @@ import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
-import { ROSTER, type RiderProfile } from './roster';
+import { rosterFor, type RiderProfile } from './roster';
 import { chaseBoost } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
 
@@ -87,7 +87,10 @@ function startRider(profile: RiderProfile, isPlayer: boolean): Rider {
 }
 
 /** A rolling start: six riders already moving through the feed zone, the player mid-bunch. */
-export function createRace(track: Track, roster: readonly RiderProfile[] = ROSTER): Race {
+export function createRace(
+  track: Track,
+  roster: readonly RiderProfile[] = rosterFor(track.course),
+): Race {
   const riders = roster.map((profile, i) => startRider(profile, i === 0));
   const player = riders[0];
   return {

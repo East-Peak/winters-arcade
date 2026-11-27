@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createRace, stepRace } from '../game/race';
-import { ROSTER } from '../game/roster';
 import type { Race } from '../game/types';
 import { loopTrack } from '../test/loopCourse';
 import { makeBot } from './personas';
@@ -10,7 +9,7 @@ const track = loopTrack(2);
 describe('a lab bot on a course of two laps', () => {
   it('is taken at every zone by a human-like bot as well', () => {
     const bot = makeBot('competent', 7);
-    let race = createRace(track, ROSTER);
+    let race = createRace(track);
     const seen: Race[] = [race];
     for (let i = 0; i < 400 * 60 && race.phase === 'racing'; i++) {
       const lagged = seen[Math.max(0, seen.length - 1 - bot.delaySteps)] as Race;
@@ -23,7 +22,7 @@ describe('a lab bot on a course of two laps', () => {
 
   /** The player alone on lap two, between cup-a and cup-b, 15 m short of cup-b (d 2.5). */
   const onLapTwo = (cupTaken: boolean): Race => {
-    const race = createRace(track, ROSTER);
+    const race = createRace(track);
     return {
       ...race,
       riders: race.riders.map((r, i) =>
@@ -48,7 +47,7 @@ describe('a lab bot on a course of two laps', () => {
 
   it('still goes for the bottle at a zone whose bottle it has not had, having taken an earlier one', () => {
     const steerAt = (taken: string[]): number => {
-      const race = createRace(track, ROSTER);
+      const race = createRace(track);
       const now: Race = {
         ...race,
         riders: race.riders.map((r, i) =>

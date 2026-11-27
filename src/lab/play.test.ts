@@ -1,7 +1,17 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../sim';
-import { playRace } from './play';
+import { courseTrack, dropDistance, playRace } from './play';
+
+describe('drop places', () => {
+  const track = courseTrack('slice');
+  it('are landmarks and offsets from them, resolved on the course', () => {
+    expect(dropDistance('summit', track)).toBe(SLICE_MARKS.summit);
+    expect(dropDistance('kite', track)).toBe(SLICE_MARKS.kite);
+    expect(dropDistance({ from: 'summit', by: -600 }, track)).toBe(500);
+    expect(dropDistance(1234, track)).toBe(1234);
+  });
+});
 
 describe('playRace', () => {
   it('is deterministic: the same seed gives the identical record', () => {

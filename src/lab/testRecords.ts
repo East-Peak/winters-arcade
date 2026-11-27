@@ -26,6 +26,7 @@ export function fakeRecord(
   }));
   const mine = places.find((p) => p.id === 'you') as PlaceRow;
   return {
+    course: 'slice',
     seed: 0,
     persona: 'competent',
     ids: IDS,

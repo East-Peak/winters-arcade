@@ -39,7 +39,7 @@ interface Ride {
 }
 
 function ride(policy: (race: Race) => Control, t: Track = track): Ride {
-  let race = createRace(t, ROSTER);
+  let race = createRace(t);
   const frames: Ride['frames'] = [];
   const events: Ride['events'] = [];
   for (let step = 1; race.phase === 'racing' && step < 400 * 60; step++) {
@@ -157,7 +157,7 @@ describe('a two-lap race on the loop', () => {
 
   it('counts down to the next KOM and to the finish across laps', () => {
     const at = (s: number) => {
-      const race = createRace(track, ROSTER);
+      const race = createRace(track);
       return raceReadout(
         { ...race, riders: race.riders.map((r, i) => (i === 0 ? { ...r, s } : r)) },
         track,
@@ -215,7 +215,7 @@ describe('a rider who stays off the feed side', () => {
 
 describe('the cups on the loop', () => {
   const staged = (s: number, d: number): Race => {
-    const race = createRace(track, ROSTER);
+    const race = createRace(track);
     return {
       ...race,
       riders: race.riders.map((r, i) =>
@@ -264,7 +264,7 @@ describe('how long the field is given to finish', () => {
 
 describe('the AI on the second lap', () => {
   const alone = (rider: Partial<Rider>): Race => {
-    const race = createRace(track, ROSTER);
+    const race = createRace(track);
     return {
       ...race,
       riders: race.riders.map((r, i) =>
@@ -306,7 +306,7 @@ describe('the AI on the second lap', () => {
 
 /** The race as it stands with the player (and everyone) put where the test says. */
 function placed(spots: readonly Partial<Rider>[], rest: Partial<Rider> = { s: 5, d: 0.8 }): Race {
-  const race = createRace(track, ROSTER);
+  const race = createRace(track);
   const riders = race.riders.map((r, i) => ({
     ...r,
     ...(spots[i] ?? { ...rest, s: (rest.s ?? 5) + i * 4 }),
@@ -331,7 +331,7 @@ const eventsOver = (race: Race, n: number, control: Control = still): RaceEvent[
 
 describe('a race made from a track names its own cups', () => {
   it('lays the course’s cups, and an event names the cup it was about', () => {
-    const race = createRace(track, ROSTER);
+    const race = createRace(track);
     expect(race.pickups.map((p) => [p.id, p.s, p.d])).toEqual([
       ['cup-a', 90, 1.5],
       ['cup-b', 280, 2.5],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { createRace } from '../game/race';
-import { ROSTER } from '../game/roster';
+import { rosterFor } from '../game/roster';
 import type { RaceEvent } from '../game/types';
 import { PERSONAS } from '../lab/personas';
 import { TUNING } from '../sim';
@@ -23,6 +23,7 @@ import {
 
 const fixtureById = (id: string): Fixture => FIXTURES.find((f) => f.id === id) as Fixture;
 const stored = (id: string): Golden => readGolden(id);
+const SHIPPED = rosterFor(courseDefinition('slice'));
 
 /** Why the goldens cannot be compared here, if they cannot: the Node, the Vitest, the numbers. */
 const pinned = (): string[] =>
@@ -304,20 +305,23 @@ describe('the fixtures', () => {
 
 describe('the order rules', () => {
   it('seat the riders in roster order, the player first', () => {
-    expect(createRace(loadTrack('slice'), ROSTER).riders.map((r) => r.profile.id)).toEqual(
-      ROSTER.map((r) => r.id),
+    expect(createRace(loadTrack('slice')).riders.map((r) => r.profile.id)).toEqual(
+      SHIPPED.map((r) => r.id),
     );
-    expect(createRace(loadTrack('slice'), ROSTER).riders.map((r) => r.isPlayer)).toEqual(
-      ROSTER.map((_, i) => i === 0),
+    expect(createRace(loadTrack('slice')).riders.map((r) => r.isPlayer)).toEqual(
+      SHIPPED.map((_, i) => i === 0),
     );
     for (const fixture of FIXTURES) {
-      const roster = fixture.roster === 'default' ? ROSTER : variedRoster(fixture.roster.varied);
+      const roster =
+        fixture.roster === 'default'
+          ? SHIPPED
+          : variedRoster(fixture.roster.varied, courseDefinition('slice'));
       expect(stored(fixture.id).ids, fixture.id).toEqual(roster.map((r) => r.id));
     }
   });
 
   it("keep the pick-ups in the course's cup order", () => {
-    expect(createRace(loadTrack('slice'), ROSTER).pickups.map((p) => [p.s, p.d])).toEqual(
+    expect(createRace(loadTrack('slice')).pickups.map((p) => [p.s, p.d])).toEqual(
       pieces(courseDefinition('slice'), 'cup').map((p) => [p.at, p.d]),
     );
     for (const fixture of FIXTURES) {

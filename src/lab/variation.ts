@@ -1,6 +1,5 @@
-import { ROSTER, type RiderProfile } from '../game/roster';
-import { finishLine } from '../track/course';
-import { loadTrack } from '../track/courses';
+import { rosterFor, type RiderProfile } from '../game/roster';
+import { finishLine, type CourseDefinition } from '../track/course';
 import { createRng, deriveSeed } from './rng';
 
 /** Strength jitter, as a fraction of each AI rider's strength (uniform ±). */
@@ -20,13 +19,14 @@ const WILD_SWAP = 0.1;
  * order, the sprint before the line) and the start order (neighbouring swaps, now and
  * then one longer swap — the player's slot included). The player stays at index 0.
  */
-export function variedRoster(seed: number): RiderProfile[] {
+export function variedRoster(seed: number, course: CourseDefinition): RiderProfile[] {
   const rng = createRng(deriveSeed(seed, 'roster'));
-  const sprintLimit = loadFinish() - SPRINT_MARGIN;
+  const sprintLimit = finishLine(course).at - SPRINT_MARGIN;
+  const shipped = rosterFor(course);
 
-  const order = ROSTER.map((_, i) => i).sort(
-    (a, b) => (ROSTER[a] as RiderProfile).slot - (ROSTER[b] as RiderProfile).slot,
-  );
+  const order = shipped
+    .map((_, i) => i)
+    .sort((a, b) => (shipped[a] as RiderProfile).slot - (shipped[b] as RiderProfile).slot);
   for (let i = 0; i < order.length - 1; i++) {
     if (rng.chance(NEIGHBOUR_SWAP)) {
       [order[i], order[i + 1]] = [order[i + 1] as number, order[i] as number];
@@ -38,7 +38,7 @@ export function variedRoster(seed: number): RiderProfile[] {
     [order[a], order[b]] = [order[b] as number, order[a] as number];
   }
 
-  return ROSTER.map((base, i) => {
+  return shipped.map((base, i) => {
     const slot = order.indexOf(i);
     if (i === 0) return { ...base, slot };
     const strength = base.strength * (1 + rng.range(-STRENGTH_JITTER, STRENGTH_JITTER));
@@ -48,10 +48,4 @@ export function variedRoster(seed: number): RiderProfile[] {
       .map((at, k, all) => (k === all.length - 1 ? Math.min(at, sprintLimit) : at));
     return { ...base, strength, attacksAt, slot };
   });
-}
-
-let finishCache: number | null = null;
-function loadFinish(): number {
-  finishCache ??= finishLine(loadTrack('slice').course).at;
-  return finishCache;
 }

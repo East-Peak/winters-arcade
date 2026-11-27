@@ -1,6 +1,6 @@
 import { loadTrack } from '../track';
 import { createRace } from './race';
-import { ROSTER, type RiderProfile } from './roster';
+import { rosterFor, type RiderProfile } from './roster';
 import type { Race } from './types';
 
 /** Where a rider is in a constructed race, and how it differs from its roster profile. */
@@ -21,8 +21,10 @@ export function scene(
   spots: readonly Spot[],
   pickups: readonly { s: number; d: number }[] = [],
 ): Race {
-  const roster = spots.map((spot, i) => ({ ...(ROSTER[i] as RiderProfile), ...spot.profile }));
-  const race = createRace(loadTrack('slice'), roster);
+  const track = loadTrack('slice');
+  const shipped = rosterFor(track.course);
+  const roster = spots.map((spot, i) => ({ ...(shipped[i] as RiderProfile), ...spot.profile }));
+  const race = createRace(track, roster);
   return {
     ...race,
     riders: race.riders.map((r, i) => {

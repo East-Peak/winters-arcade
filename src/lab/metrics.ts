@@ -1,5 +1,5 @@
 import { firstOccurrence } from '../track/course';
-import { loadTrack } from '../track/courses';
+import { courseDefinition, DEFAULT_COURSE_ID } from '../track/courses';
 import type { RaceRecord } from './play';
 
 /** Linear-interpolated quantile of an unsorted list; NaN for an empty one. */
@@ -83,7 +83,7 @@ export interface LeadZones {
 
 /** Lead changes per race in the feed zone, on the climb, on the descent, in the last 400 m. */
 function leadZones(records: readonly RaceRecord[]): LeadZones {
-  const { course } = loadTrack('slice');
+  const course = courseDefinition(records[0]?.course ?? DEFAULT_COURSE_ID);
   const feedEnd = firstOccurrence(course, 'feed').end;
   const summit = firstOccurrence(course, 'kom').at;
   const kite = firstOccurrence(course, 'kite').at;

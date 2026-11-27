@@ -17,7 +17,7 @@ function bottleTakers(persona: PersonaId, seeds: number): { takers: number; miss
   let missed = 0;
   for (let i = 0; i < seeds; i++) {
     const seed = raceSeed(1, i);
-    let race = createRace(track, variedRoster(seed));
+    let race = createRace(track, variedRoster(seed, track.course));
     const bot = makeBot(persona, deriveSeed(seed, 'bot', persona));
     const history = [race];
     while (race.phase === 'racing' && race.riders.some((r) => r.s < clear)) {

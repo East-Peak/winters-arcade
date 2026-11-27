@@ -20,7 +20,7 @@ const DROP_PLACES: readonly {
   readonly at: DropPlace;
   readonly label: string;
 }[] = [
-  { key: '500', at: 500, label: '500 m' },
+  { key: '500', at: { from: 'summit', by: -600 }, label: '500 m' },
   { key: 'summit', at: 'summit', label: 'the summit' },
   { key: 'kite', at: 'kite', label: 'the red kite' },
 ];
