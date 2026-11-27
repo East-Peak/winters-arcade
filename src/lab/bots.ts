@@ -1,5 +1,6 @@
 import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
+import { sheltersOf } from '../game/shelters';
 import type { Control, Race, Rider } from '../game/types';
 import { TUNING } from '../sim';
 import { finishLine, nextAhead, nextShowingAhead, occurrences } from '../track/course';
@@ -102,13 +103,23 @@ const ATTACK_RANGE = 25;
 interface Seen {
   readonly gap: number;
   readonly rider: Rider;
+  /**
+   * The lane that shelters a rider behind this one: its own lane in calm air, swung downwind in a
+   * crosswind (the shelter rule's own function, so the bot sits where the rules shelter it).
+   */
+  readonly lane: number;
 }
 
 /** Riders up the road from `me`, nearest first. */
-function ridersAhead(race: Race, me: Rider): Seen[] {
+function ridersAhead(race: Race, me: Rider, track: Track): Seen[] {
+  const shelters = sheltersOf(race, track);
   return race.riders
-    .filter((r) => r !== me && r.s > me.s)
-    .map((rider) => ({ gap: rider.s - me.s, rider }))
+    .map((rider, i) => ({ rider, i }))
+    .filter(({ rider }) => rider !== me && rider.s > me.s)
+    .map(({ rider, i }) => {
+      const gap = rider.s - me.s;
+      return { gap, rider, lane: rider.d + (shelters?.[i]?.shear ?? 0) * gap };
+    })
     .sort((a, b) => a.gap - b.gap);
 }
 
@@ -240,7 +251,8 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       target = (TUNING.centerline.overLineD + GAME.steering.roadEdge) / 2;
     }
 
-    const field = ridersAhead(seen, eye);
+    const field = ridersAhead(seen, eye, track);
+    const windy = seen.wind.speed > 0;
     // Riding a wheel the way a rider does: sit in the draft at a gap, ease the push as the gap
     // closes, and when the wheel is slower than we are (held on it for a while) or we want to
     // go (pushing a ramp, boosting, the sprint) pull out to the freer side, pass, look for the next.
@@ -263,7 +275,9 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
           (f) =>
             f.gap >= 2 &&
             f.gap <= WHEEL_RANGE &&
-            Math.abs(f.rider.d - me.d) <= w.lateral + w.lateralPerMetre * f.gap,
+            Math.abs(f.lane - me.d) <= w.lateral + w.lateralPerMetre * f.gap &&
+            // In the wind only shelter on the road is worth taking.
+            (!windy || (f.lane >= skill.minLane && f.lane <= LANE_MAX)),
         );
         closeTime = wheel && wheel.gap < 3 ? closeTime + dt : 0;
         if (wheel) {
@@ -297,8 +311,8 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
             followGap = wheel.gap;
             target =
               w.slack === 0
-                ? wheel.rider.d
-                : clamp(target, wheel.rider.d - w.slack, wheel.rider.d + w.slack);
+                ? wheel.lane
+                : clamp(target, wheel.lane - w.slack, wheel.lane + w.slack);
           }
         }
       }

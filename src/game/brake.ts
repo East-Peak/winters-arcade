@@ -22,6 +22,12 @@ export interface Look {
    * way out it has.)
    */
   readonly spare?: number;
+  /**
+   * The wheel this rider is sheltering behind. It is held to even when it is off to one side (the
+   * shelter swings downwind of the wheel, past the width the road leaves out), and it is never
+   * "steered clear of": the rider means to stay in its shelter.
+   */
+  readonly sheltering?: Rider;
 }
 
 /**
@@ -37,7 +43,7 @@ export function ceilingBehind(
   decel: number,
   look: Look = {},
 ): number {
-  const { range = Infinity, goneRound = false, lateral = 0, spare } = look;
+  const { range = Infinity, goneRound = false, lateral = 0, spare, sheltering } = look;
   const { length, width } = GAME.bump;
   let ceiling = Infinity;
   for (const other of riders) {
@@ -45,9 +51,11 @@ export function ceilingBehind(
     if (other === me || gap <= 0 || gap > range || other.v >= me.v) continue;
     const across = other.d - me.d;
     const apart = Math.abs(across);
-    if (apart >= width || (goneRound && (other.isPlayer || isHeld(other.penalty)))) continue;
+    const chosen = other === sheltering;
+    if ((apart >= width && !chosen) || (goneRound && (other.isPlayer || isHeld(other.penalty))))
+      continue;
     const room = Math.max(0, gap - length);
-    if (lateral !== 0 || spare !== undefined) {
+    if (!chosen && (lateral !== 0 || spare !== undefined)) {
       const toContact = room / (me.v - other.v);
       // Seconds for sideways speed `rate` (away from the wheel) to open the bump width.
       const toClear = (rate: number): number => (rate > 0 ? (width - apart) / rate : Infinity);

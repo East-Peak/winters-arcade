@@ -49,8 +49,14 @@ export function think(
   const cap =
     thought.control.cap === undefined ? anticipate(view, thought.control.steer) : undefined;
   const control = cap === undefined ? thought.control : { ...thought.control, cap };
-  if (next === brain.intent && thought.memory === undefined) return { control, brain };
-  return { control, brain: { intent: next, memory: thought.memory ?? brain.memory } };
+  let memory = thought.memory ?? brain.memory;
+  // In the wind, remember which wheel the rider took shelter behind, and since when, so it keeps it.
+  const { wheel } = view;
+  if (race.wind.speed > 0 && wheel && wheel.lane !== null && memory.wheel !== wheel.index) {
+    memory = { ...memory, wheel: wheel.index, since: race.time };
+  }
+  if (next === brain.intent && memory === brain.memory) return { control, brain };
+  return { control, brain: { intent: next, memory } };
 }
 
 /** One AI rider's control for this step. */

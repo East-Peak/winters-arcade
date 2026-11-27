@@ -11,7 +11,7 @@ type LaneLayer = (view: BrainView, lane: number) => number;
 
 /** Wheel-followers sit in the lane of the rider ahead. */
 const followWheel: LaneLayer = ({ me, wheel }, lane) =>
-  me.profile.drafts && wheel ? wheel.d : lane;
+  me.profile.drafts && wheel && wheel.lane !== null ? wheel.lane : lane;
 
 /** The feed zone this rider is heading for: one whose bottle they have not been handed yet. */
 const takeBottle: LaneLayer = ({ me, track }, lane) => {

@@ -2,6 +2,7 @@ import { AI } from '../ai';
 import { ceilingBehind } from '../brake';
 import { GAME } from '../config';
 import { comesThrough } from './comesThrough';
+import type { Rider } from '../types';
 import type { BrainView } from './view';
 
 /**
@@ -12,11 +13,18 @@ import type { BrainView } from './view';
  * its line. A rider who comes through (it is attacking, has no wheel to sit on, or is in its turn
  * at the front) brakes for none, and nobody brakes for a wheel the ref holds or the player rides.
  */
-export function anticipate({ index, me, race }: BrainView, steer: number): number | undefined {
+export function anticipate(
+  { index, me, race, wheel }: BrainView,
+  steer: number,
+): number | undefined {
   const ceiling = ceilingBehind(me, race.riders, AI.brakeDecel, {
     range: AI.brakeRange,
     goneRound: true,
     lateral: steer * GAME.steering.speed,
+    // A rider in a wheel's shelter holds the gap to it, however far to the side the shelter is.
+    ...(race.wind.speed > 0 && wheel && wheel.lane !== null && me.profile.drafts
+      ? { sheltering: race.riders[wheel.index] as Rider }
+      : {}),
   });
   // The geometry first: most steps there is nothing to slow for, and it is cheaper to ask.
   if (ceiling >= me.v) return undefined;
