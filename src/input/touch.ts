@@ -285,6 +285,7 @@ export function createTouchControls(root: HTMLElement): TouchControls {
     },
     flush() {
       action.reset();
+      steer = 0;
     },
     dispose() {
       for (const off of offs) off();

@@ -261,6 +261,14 @@ describe('boost only on Space; W and the up arrow push', () => {
       key('keydown', ' ');
       expect(input.poll(0.05).actionPressed).toBe(true);
     });
+    it('drops the smoothed steer too: a key let go while paused does not steer on after resume', () => {
+      input = createKeyboardInput(window);
+      key('keydown', 'ArrowLeft');
+      for (let i = 0; i < 20; i++) input.poll(0.05);
+      input.flush();
+      key('keyup', 'ArrowLeft');
+      expect(input.poll(0.05).steer).toBe(0);
+    });
     it('does not eat a different key pressed after the flush', () => {
       input = createKeyboardInput(window);
       key('keydown', ' ');

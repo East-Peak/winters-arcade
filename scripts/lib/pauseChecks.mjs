@@ -502,10 +502,9 @@ export async function checkPauseDesktop({ browser, url, ledger }) {
     await until(page, (w) => w.paused === true, 2000);
     await sleep(MENU_SETTLE_MS);
     await page.keyboard.press('p');
-    await until(page, (w) => w.paused === false, 2000);
-    await sleep(300);
-    const w0 = await probe(page);
-    await sleep(700);
+    // Measured from the first resumed frame, so steering that dies out within a few steps is seen.
+    const w0 = (await until(page, (w) => w.paused === false, 2000)) ?? (await probe(page));
+    await sleep(1000);
     const w1 = await probe(page);
     // Only meaningful if the race really ran in that window (a loaded machine can starve it).
     const ran = w1.time - w0.time;

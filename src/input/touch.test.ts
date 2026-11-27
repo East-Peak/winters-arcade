@@ -92,6 +92,14 @@ describe('structure', () => {
 });
 
 describe('steering', () => {
+  it('flush drops the smoothed steer: a finger lifted while paused does not steer on after resume', () => {
+    const c = make();
+    ptr('pointerdown', left(), 1, 50);
+    for (let i = 0; i < 20; i++) c.poll(0.05);
+    c.flush();
+    ptr('pointerup', left(), 1, 50);
+    expect(c.poll(0.05).steer).toBe(0);
+  });
   it('left pointer steers negative over polls; release returns to 0', () => {
     const c = make();
     ptr('pointerdown', left(), 1, 50);

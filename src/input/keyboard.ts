@@ -86,6 +86,7 @@ export function createKeyboardInput(target: Window | HTMLElement): InputSource {
       for (const key of down) stale.add(key);
       down.clear();
       action.reset();
+      steer = 0;
     },
     dispose() {
       for (const off of unlisten) off();
