@@ -656,6 +656,8 @@ export function settleRace(
   race: Race,
   track: Track,
   maxSeconds: number = settleSeconds(track.course),
+  /** Told of every step ridden (the race before it, the race after): a lab's watcher. */
+  onStep?: (before: Race, after: Race) => void,
 ): Race {
   let current = race;
   for (let i = 0; i < maxSeconds / GAME.dt; i++) {
@@ -668,7 +670,9 @@ export function settleRace(
           1,
         )
       : 0;
+    const before = current;
     current = advance(current, { steer, action: false }, track, false);
+    onStep?.(before, current);
   }
   const player = race.riders[0];
   const riders = current.riders.map((r, i) =>

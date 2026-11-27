@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import profile from '../../data/course-profile.json';
 import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
-import { finishLine, firstOccurrence, loadTrack } from '../../track';
+import { finishLine, firstOccurrence, lapLength, loadTrack, pieces } from '../../track';
 import { gapToY, YOU_Y } from './bunch';
 import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
 import { createReadouts, type Frame, type Readouts } from './index';
@@ -746,6 +746,19 @@ describe('on a course of two laps', () => {
       kits: KITS,
     });
     document.body.append(r.root);
+  });
+
+  it('puts the finish mark at the line’s place on the lap, not its race distance', () => {
+    const pts = toPoints(profile.points);
+    const fit = fitOutline(pts, MAP_BOX);
+    const lapAt = pieces(two.course, 'finish')[0]!.at;
+    expect(finishLine(two.course).at).toBeGreaterThan(lapLength(two.course));
+    const want = fit.map(
+      pointAtRealMetres(profile.points, pts, gameToRealMetres(two.course.sectors, lapAt)),
+    );
+    const mark = r.root.querySelector('.wr-map-finish')!;
+    expect(Number(mark.getAttribute('cx'))).toBeCloseTo(want.x, 1);
+    expect(Number(mark.getAttribute('cy'))).toBeCloseTo(want.y, 1);
   });
 
   it('puts the player dot at the same place on the loop on each lap', () => {

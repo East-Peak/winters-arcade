@@ -1,6 +1,6 @@
 /** Corner minimap: the real loop, the part the course covers in gold, its marks, and the player. */
 import type { Readout } from '../../game/readout';
-import { finishLine, firstOccurrence, realSpan } from '../../track/course';
+import { firstOccurrence, pieces, realSpan } from '../../track/course';
 import { lapPosition } from '../../track/query';
 import { type Track } from '../../track/types';
 import { el } from '../dom';
@@ -49,7 +49,8 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
   const mark = (kind: string, at: ScreenPoint, r: number): SVGElement =>
     svg('circle', { class: `wr-map-mark wr-map-${kind}`, r, cx: round(at.x), cy: round(at.y) });
   const first = markAt(0);
-  const last = markAt(finishLine(course).at);
+  // The line stands at a place on the lap, whichever lap it is crossed on.
+  const last = markAt((pieces(course, 'finish')[0] as { at: number }).at);
   const marks =
     pts.length === 0
       ? []

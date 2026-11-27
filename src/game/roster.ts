@@ -1,4 +1,4 @@
-import { finishLine, firstOccurrence, type CourseDefinition } from '../track/course';
+import { finishLine, occurrences, type CourseDefinition } from '../track/course';
 
 /**
  * The bunch. Fictional riders with harmless quirks — no real names, nobody's expense.
@@ -19,7 +19,7 @@ export interface RiderProfile {
   readonly slot: number;
 }
 
-/** A landmark an attack is placed against: the first KOM, or the finish line. */
+/** A landmark an attack is placed against: the earliest KOM, or the finish line. */
 export type AttackMark = 'kom' | 'line';
 
 /**
@@ -33,8 +33,10 @@ export type RiderPlan = Omit<RiderProfile, 'attacksAt'> & {
 };
 
 /** Where a landmark stands on a course, in race distance. */
-export function markAt(course: CourseDefinition, mark: AttackMark): number {
-  return mark === 'kom' ? firstOccurrence(course, 'kom').at : finishLine(course).at;
+export function markAt(course: CourseDefinition, mark: AttackMark): number | null {
+  if (mark === 'line') return finishLine(course).at;
+  const tops = occurrences(course, 'kom').map((k) => k.at);
+  return tops.length === 0 ? null : Math.min(...tops);
 }
 
 /** The roster ridden on `course`: every attack placed against that course's landmarks. */
@@ -42,9 +44,13 @@ export function rosterFor(
   course: CourseDefinition,
   plan: readonly RiderPlan[] = ROSTER,
 ): RiderProfile[] {
+  // A landmark the course does not have (no KOM) takes its attacks with it: no climb, no attack there.
   return plan.map(({ attackFrom, attackBy, ...profile }) => ({
     ...profile,
-    attacksAt: attackBy.map((by, i) => markAt(course, attackFrom[i] as AttackMark) + by),
+    attacksAt: attackBy.flatMap((by, i) => {
+      const at = markAt(course, attackFrom[i] as AttackMark);
+      return at === null ? [] : [at + by];
+    }),
   }));
 }
 

@@ -284,7 +284,7 @@ function ride(options: PlayOptions): RaceRecord {
 
   const timedOut = race.phase === 'racing';
   // Ride the rest of the field to the line first, so a finish is a real crossing wherever it can be.
-  const settled = timedOut ? race : settleRace(race, track);
+  const settled = timedOut ? race : settleRace(race, track, undefined, options.onStep);
   const projected = settled.riders
     .filter((r, i) => r.finishTime === null && !(i === 0 && r.penalty.disqualified))
     .map((r) => r.profile.id);

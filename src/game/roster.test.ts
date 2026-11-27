@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { courseDefinition, finishLine, firstOccurrence } from '../track';
+import { courseDefinition, finishLine, firstOccurrence, loadTrack } from '../track';
+import { createRace } from './race';
 import { ROSTER, rosterFor } from './roster';
 
 const slice = courseDefinition('slice');
@@ -31,6 +32,32 @@ describe('the roster in course terms', () => {
     });
     expect(firstOccurrence(longer, 'kom').at).toBe(2100);
     expect(finishLine(longer).at).toBe(2985);
+  });
+
+  it('places a climb attack against the earliest KOM by position, whatever order they are listed in', () => {
+    const koms = slice.pieces.filter((p) => p.kind === 'kom');
+    const late = { ...koms[0]!, id: 'later', at: 1700 };
+    const listedBackwards = {
+      ...slice,
+      pieces: [late, ...slice.pieces],
+    };
+    expect(rosterFor(listedBackwards).map((r) => r.attacksAt)).toEqual(
+      rosterFor(slice).map((r) => r.attacksAt),
+    );
+  });
+
+  it('on a course with no KOM drops the climb attacks, keeps the sprint, and builds a race', () => {
+    const flat = { ...slice, pieces: slice.pieces.filter((p) => p.kind !== 'kom') };
+    const riders = rosterFor(flat);
+    expect(riders.map((r) => [r.id, r.attacksAt])).toEqual([
+      ['you', []],
+      ['diesel', [1850]],
+      ['feather', [1855]],
+      ['metronome', [1845]],
+      ['limpet', [1820, 1850, 1875]],
+      ['rookie', [1860]],
+    ]);
+    expect(() => createRace({ ...loadTrack('slice'), course: flat })).not.toThrow();
   });
 
   it('keeps one attack mark per attack point', () => {

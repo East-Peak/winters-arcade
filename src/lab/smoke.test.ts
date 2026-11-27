@@ -13,7 +13,7 @@ import type { PersonaId } from './personas';
  * time a lap should take, and no step of the ride has a number out of its mind.
  */
 
-/** Riders who play by the rules: all of them finish the lap. The sit-in rider is one too, but never steers. */
+/** Riders who play by the rules: all of them finish the lap. The sit-in rider is tested apart, below. */
 const LEGAL: readonly PersonaId[] = [
   'first-timer',
   'casual',
@@ -28,6 +28,8 @@ const LEGAL: readonly PersonaId[] = [
 const SEEDS = [1, 2, 3] as const;
 /** The lap takes between three and a half and five and a half minutes (legal finishers). */
 const BAND: readonly [number, number] = [210, 330];
+/** The passive sit-in rider is not held to the band; it must still finish inside this (seconds). */
+const SIT_IN_BOUND = 480;
 /** Nobody moves further in one step than this (the top speed, a step, and half as much again). */
 const MAX_STEP_M = GAME.dynamics.maxSpeed * GAME.dt * 1.5;
 /**
@@ -38,6 +40,17 @@ const MAX_SIDE_M = GAME.bales.bounce + 0.3;
 /** A rider who makes less than this much ground in this many seconds is stuck. */
 const STUCK_WINDOW_S = 10;
 const STUCK_METRES = 5;
+
+/** The path of the first number in `value` (an object, an array) that is NaN or infinite, if any. */
+function notFinite(value: unknown, path = ''): string | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? null : path;
+  if (typeof value !== 'object' || value === null) return null;
+  for (const [key, inner] of Object.entries(value)) {
+    const bad = notFinite(inner, path ? `${path}.${key}` : key);
+    if (bad) return bad;
+  }
+  return null;
+}
 
 /** The things a ride must never do, looked for at every step. */
 function watcher(riderCount: number) {
@@ -55,8 +68,8 @@ function watcher(riderCount: number) {
         const a = before.riders[i]!;
         const b = after.riders[i]!;
         const who = b.profile.id;
-        if (![b.s, b.d, b.v, b.effort.legs, b.lean].every(Number.isFinite))
-          note(`${who}: NaN or Infinity`);
+        const bad = notFinite(b);
+        if (bad) note(`${who}: NaN or Infinity in ${bad}`);
         if (b.s < a.s - 1e-9) note(`${who}: went backwards ${(a.s - b.s).toFixed(3)} m`);
         if (b.s - a.s > MAX_STEP_M) note(`${who}: leapt ${(b.s - a.s).toFixed(2)} m in a step`);
         if (Math.abs(b.d - a.d) > MAX_SIDE_M)
@@ -117,22 +130,24 @@ describe('the full lap, ridden by every kind of rider', () => {
     });
   });
 
-  it.each(SEEDS)(
-    'lets the rider who never steers finish (late), and nothing else break: seed %i',
-    (seed) => {
-      const { record, problems } = ride('sit-in', seed);
-      expect(record.timedOut).toBe(false);
-      expect(record.projected).toEqual([]);
-      expect(record.status).toBe('finished');
-      expect(problems).toEqual([]);
-      // The field the player left behind has done the lap in the band.
-      const others = record.places.filter((p) => p.id !== 'you');
-      for (const p of others) {
-        expect(p.totalTime).toBeGreaterThan(BAND[0]);
-        expect(p.totalTime).toBeLessThan(BAND[1]);
-      }
-    },
-  );
+  // The sit-in rider is deliberately passive (it never steers), so the 210-330 s band is not asked of
+  // it: it gets its own bound and really has to finish. It takes about 441 s because the corners
+  // push it onto the line and the ref holds it twice; that slowness is a finding for B2's balance
+  // work (wind and the solo cost), not something B1 papers over.
+  it.each(SEEDS)('sit-in (passive, its own bound: finishes in under 480 s): seed %i', (seed) => {
+    const { record, problems } = ride('sit-in', seed);
+    expect(record.timedOut).toBe(false);
+    expect(record.projected).toEqual([]);
+    expect(record.status).toBe('finished');
+    expect(record.totalTime).toBeLessThan(SIT_IN_BOUND);
+    expect(problems).toEqual([]);
+    // The field the player left behind has done the lap in the band.
+    const others = record.places.filter((p) => p.id !== 'you');
+    for (const p of others) {
+      expect(p.totalTime).toBeGreaterThan(BAND[0]);
+      expect(p.totalTime).toBeLessThan(BAND[1]);
+    }
+  });
 
   it.each(SEEDS)(
     'disqualifies the rider who stays over the yellow line, and rides the rest home: seed %i',
@@ -157,6 +172,21 @@ describe('the smoke test can fail', () => {
     const { record } = ride('competent', 1, { capSeconds: 60 });
     expect(record.timedOut).toBe(true);
     expect(record.projected.length).toBe(6);
+  });
+
+  it('looks at every number of a rider, not a few, and at the field after the player is done', () => {
+    expect(notFinite({ a: { b: [1, 2, { c: Number.NaN }] } })).toBe('a.b.2.c');
+    expect(notFinite({ ok: 1, nested: { fine: 2 }, text: 'x' })).toBeNull();
+    let lastTime = 0;
+    const record = playRace({
+      seed: 1,
+      persona: 'line-crosser',
+      course: 'winters',
+      onStep: (_before, after) => (lastTime = Math.max(lastTime, after.time)),
+    });
+    expect(record.status).toBe('dq');
+    // The player was thrown out early; the field's ride to the line was still watched.
+    expect(lastTime).toBeGreaterThan(BAND[0]);
   });
 
   it('notices a rider who goes backwards, leaps, or is not a number', () => {
