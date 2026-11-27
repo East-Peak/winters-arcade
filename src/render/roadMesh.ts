@@ -51,13 +51,27 @@ const EDGE_LINE = [3.16, 3.3] as const;
  * the line the whole game is about — white edge lines, and dirt shoulders that fall
  * away to meet the terrain.
  */
+/** Metres of road to a chunk: each chunk is its own mesh, so the renderer can leave out far ones. */
+export const ROAD_CHUNK = 240;
+
 export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): Group {
-  const asphalt = new MeshBuilder();
-  const paint = new MeshBuilder();
+  const asphalts = new Map<number, MeshBuilder>();
+  const paints = new Map<number, MeshBuilder>();
+  const chunk = (builders: Map<number, MeshBuilder>, s: number): MeshBuilder => {
+    const key = Math.floor(s / ROAD_CHUNK);
+    let builder = builders.get(key);
+    if (!builder) {
+      builder = new MeshBuilder();
+      builders.set(key, builder);
+    }
+    return builder;
+  };
   const { step, length } = track;
 
   for (let s0 = 0; s0 < length; s0 += step) {
     const s1 = Math.min(length, s0 + step);
+    const asphalt = chunk(asphalts, s0);
+    const paint = chunk(paints, s0);
     const band = Math.round(s0 / step) % 2 === 0 ? PALETTE.asphalt : PALETTE.asphaltAlt;
     const l0 = point(track, s0, -HALF_WIDTH);
     const r0 = point(track, s0, HALF_WIDTH);
@@ -84,6 +98,7 @@ export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): G
   for (const catchWindow of catchWindows) {
     for (let s0 = catchWindow.from; s0 < catchWindow.to; s0 += step) {
       const s1 = Math.min(catchWindow.to, s0 + step);
+      const paint = chunk(paints, s0);
       strip(paint, track, s0, s1, catchWindow.lateral, EDGE_LINE[0], PALETTE.catchWindow);
       strip(paint, track, s0, s1, EDGE_LINE[1], HALF_WIDTH, PALETTE.catchWindow);
     }
@@ -91,15 +106,24 @@ export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): G
 
   const group = new Group();
   group.name = 'road';
-  group.add(
-    new Mesh(asphalt.build(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
-  );
+  const asphaltMaterial = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  for (const [key, builder] of asphalts) {
+    const mesh = new Mesh(builder.build(), asphaltMaterial);
+    mesh.name = `asphalt-${key}`;
+    mesh.userData.far = true;
+    group.add(mesh);
+  }
   const paintMaterial = new MeshBasicMaterial({
     vertexColors: true,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
-  group.add(new Mesh(paint.build(), paintMaterial));
+  for (const [key, builder] of paints) {
+    const mesh = new Mesh(builder.build(), paintMaterial);
+    mesh.name = `paint-${key}`;
+    mesh.userData.far = true;
+    group.add(mesh);
+  }
   return group;
 }

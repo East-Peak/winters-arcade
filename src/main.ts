@@ -274,6 +274,7 @@ async function boot(): Promise<void> {
       (window as unknown as { __winters?: object }).__winters = {
         ...state,
         scene: drawn.courseBuild,
+        frame: drawn.lastFrame,
       };
     }
     drawn.render(frameView(game.shown, game.race, alpha, clock.now() / 1000, track));

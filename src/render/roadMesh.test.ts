@@ -4,23 +4,34 @@ import { describe, expect, it } from 'vitest';
 import { catchWindow } from '../sim';
 import { loadTrack, toWorld } from '../track';
 import { PALETTE } from './palette';
-import { buildRoad } from './roadMesh';
+import { buildRoad, ROAD_CHUNK } from './roadMesh';
 
 const track = loadTrack('slice');
 const window = catchWindow(pieces(track.course, 'feed')[0]!.handUp);
 
 /** Where on the road (s, signed lateral) each vertex of the catch-window tint sits. */
 function tintedVertices(): { s: number; lateral: number }[] {
-  const paint = buildRoad(track, [window]).children[1] as unknown as {
-    geometry: {
-      getAttribute(n: string): {
-        count: number;
-        getX(i: number): number;
-        getY(i: number): number;
-        getZ(i: number): number;
-      };
+  const found: { s: number; lateral: number }[] = [];
+  // The road is in chunks, a paint mesh to each: look at them all.
+  for (const paint of buildRoad(track, [window]).children.filter((c) =>
+    c.name.startsWith('paint-'),
+  ) as unknown as PaintMesh[])
+    found.push(...tintedIn(paint));
+  return found;
+}
+
+interface PaintMesh {
+  geometry: {
+    getAttribute(n: string): {
+      count: number;
+      getX(i: number): number;
+      getY(i: number): number;
+      getZ(i: number): number;
     };
   };
+}
+
+function tintedIn(paint: PaintMesh): { s: number; lateral: number }[] {
   const position = paint.geometry.getAttribute('position');
   const color = paint.geometry.getAttribute('color');
   const tint = new Color(PALETTE.catchWindow);
@@ -44,6 +55,26 @@ function tintedVertices(): { s: number; lateral: number }[] {
   }
   return found;
 }
+
+describe('the road in chunks', () => {
+  it('is cut into meshes of about 240 m, each with its asphalt and its paint', () => {
+    const road = buildRoad(track, []);
+    const chunks = Math.ceil(track.length / ROAD_CHUNK);
+    expect(road.children.filter((c) => c.name.startsWith('asphalt-'))).toHaveLength(chunks);
+    expect(road.children.filter((c) => c.name.startsWith('paint-'))).toHaveLength(chunks);
+  });
+
+  it('has as many faces as the road always had: nothing lost at a chunk edge', () => {
+    const faces = (t: typeof track): number =>
+      buildRoad(t, []).children.reduce(
+        (n, c) =>
+          n + ((c as unknown as PaintMesh).geometry.getAttribute('position').count as number),
+        0,
+      );
+    // 7 quads a 5 m step: asphalt, two shoulders, two yellow lines, two edge lines.
+    expect(faces(track)).toBe((track.length / track.step) * 7 * 6);
+  });
+});
 
 describe('the catch window on the road', () => {
   const tinted = tintedVertices();

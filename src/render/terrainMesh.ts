@@ -108,6 +108,7 @@ export function buildTerrainMesh(field: TerrainField): Group {
   for (const [tile, builder] of tiles) {
     const mesh = new Mesh(builder.build(), material);
     mesh.name = `terrain-${tile}`;
+    mesh.userData.far = true;
     group.add(mesh);
   }
   return group;

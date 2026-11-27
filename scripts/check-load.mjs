@@ -133,8 +133,8 @@ async function loadCourse(page, url, course, extra = '') {
   return page.evaluate(() => window.__winters);
 }
 
-/** Mean time between frames over `frames` frames, after the page has had a moment to settle. */
-async function meanFrameMs(page, frames = 90) {
+/** Median time between frames over `frames` frames, after the page has had a moment to settle. */
+async function medianFrameMs(page, frames = 90) {
   await page.waitForTimeout(500);
   return page.evaluate(
     (n) =>
@@ -142,8 +142,10 @@ async function meanFrameMs(page, frames = 90) {
         const stamps = [];
         const tick = (t) => {
           stamps.push(t);
-          if (stamps.length > n) resolve((stamps.at(-1) - stamps[0]) / n);
-          else requestAnimationFrame(tick);
+          if (stamps.length > n) {
+            const gaps = stamps.slice(1).map((x, i) => x - stamps[i]);
+            resolve(gaps.sort((x, y) => x - y)[Math.floor(gaps.length / 2)]);
+          } else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       }),
@@ -248,33 +250,36 @@ await withBrowserAndServer(async ({ browser, url }) => {
     }
   }
   {
-    // Frame time at five points round each course, in the same browser, one after the other.
+    // Frame time at five points round each course, one course then the other at each point, in the
+    // same browser: a busy machine slows both together. The page's frame time is the median gap.
     const context = await browser.newContext(DEVICE);
     try {
       const page = await context.newPage();
-      const means = {};
+      const lengths = {};
       for (const course of ['slice', 'winters']) {
-        const first = await loadCourse(page, url, course, '&freeze');
-        const length = first.course.raceDistance;
-        const times = [];
-        for (const f of LAP_POINTS) {
-          const s = Math.round(length * f);
-          await loadCourse(page, url, course, `&play&freeze&s=${s}`);
-          times.push(await meanFrameMs(page));
+        lengths[course] = (await loadCourse(page, url, course, '&freeze')).course.raceDistance;
+      }
+      const times = { slice: [], winters: [] };
+      for (const f of LAP_POINTS) {
+        for (const course of ['slice', 'winters']) {
+          await loadCourse(page, url, course, `&play&freeze&s=${Math.round(lengths[course] * f)}`);
+          times[course].push(await medianFrameMs(page));
         }
-        means[course] = times.reduce((a, b) => a + b, 0) / times.length;
+      }
+      const mean = (xs) => xs.reduce((x, y) => x + y, 0) / xs.length;
+      for (const course of ['slice', 'winters']) {
         ledger.info(
           'full-lap',
           `${course} frame time at 5 points`,
-          `${times.map((t) => t.toFixed(1)).join(', ')} ms, mean ${means[course].toFixed(1)} ms`,
+          `${times[course].map((t) => t.toFixed(1)).join(', ')} ms, mean ${mean(times[course]).toFixed(1)} ms`,
         );
       }
-      const ratio = means.winters / means.slice;
+      const ratio = mean(times.winters) / mean(times.slice);
       ledger.check(
         ratio <= FRAME_RATIO_BUDGET,
         'full-lap',
         'frame time, winters vs slice',
-        `${ratio.toFixed(2)}x (budget ${FRAME_RATIO_BUDGET}x); winters ${means.winters.toFixed(1)} ms, slice ${means.slice.toFixed(1)} ms`,
+        `${ratio.toFixed(2)}x (budget ${FRAME_RATIO_BUDGET}x); winters ${mean(times.winters).toFixed(1)} ms, slice ${mean(times.slice).toFixed(1)} ms`,
       );
     } finally {
       await context.close();

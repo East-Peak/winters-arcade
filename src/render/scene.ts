@@ -27,7 +27,7 @@ import { PALETTE } from './palette';
 import { buildProps, type BaleLook } from './props';
 import { buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
-import { buildTerrainMesh } from './terrainMesh';
+import { buildTerrainMesh, TERRAIN_REACH } from './terrainMesh';
 import type { FrameView } from './view';
 
 /** The frame is rendered this many pixels tall and scaled up: the late-90s console look, and cheap on phones. */
@@ -110,6 +110,8 @@ export class GameScene {
   private courseRoot: Group | null = null;
   private track: Track;
   private built: { course: string; ms: number } | null = null;
+  /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
+  private tiles: { mesh: Object3D; x: number; z: number; r: number }[] = [];
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -181,11 +183,27 @@ export class GameScene {
       this.scene.remove(this.courseRoot);
       disposeTree(this.courseRoot);
     }
+    // Each tile knows where it is, so a frame can skip those the fog has already swallowed.
+    const tiles: GameScene['tiles'] = [];
+    root.traverse((node) => {
+      if (!(node instanceof Mesh) || node.userData.far !== true) return;
+      node.geometry.computeBoundingSphere();
+      const sphere = node.geometry.boundingSphere;
+      if (sphere)
+        tiles.push({ mesh: node, x: sphere.center.x, z: sphere.center.z, r: sphere.radius });
+    });
+    this.tiles = tiles;
     this.scene.add(root);
     this.courseRoot = root;
     this.pickups = pickups;
     this.track = track;
     this.built = { course: track.course.id, ms: performance.now() - started };
+  }
+
+  /** What the last frame cost the GPU: triangles and draw calls (a check reads it from the probe). */
+  get lastFrame(): { triangles: number; calls: number } {
+    const { triangles, calls } = this.renderer.info.render;
+    return { triangles, calls };
   }
 
   /** Which course's world is in the scene, and how long it took to build (ms): null before the first. */
@@ -259,6 +277,11 @@ export class GameScene {
         this.camera.updateProjectionMatrix();
       }
       this.sky.position.copy(this.camera.position);
+    }
+    // The fog is solid at TERRAIN_REACH from the camera: a tile wholly beyond it is not drawn.
+    const { x, z } = this.camera.position;
+    for (const tile of this.tiles) {
+      tile.mesh.visible = Math.hypot(tile.x - x, tile.z - z) <= TERRAIN_REACH + tile.r;
     }
     this.renderer.render(this.scene, this.camera);
   }

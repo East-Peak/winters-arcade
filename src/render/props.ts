@@ -286,7 +286,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   }, field);
   // The orchard and the tractor dress the first feed zone.
   const firstFeedEnd = feeds[0]?.end ?? 0;
-  plantOrchard(b, track, field, -40, firstFeedEnd + 150);
+  // The walnut rows stand along the feed zone, a little before it and a little past it.
+  plantOrchard(b, track, field, (feeds[0]?.start ?? 0) - 40, firstFeedEnd + 150);
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.
   for (const { handUp } of feeds) {
@@ -364,6 +365,10 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   group.add(new Mesh(b.build(), material));
-  for (const tile of oaks.values()) group.add(new Mesh(tile.build(), material));
+  for (const tile of oaks.values()) {
+    const mesh = new Mesh(tile.build(), material);
+    mesh.userData.far = true;
+    group.add(mesh);
+  }
   return group;
 }
