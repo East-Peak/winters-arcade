@@ -67,7 +67,6 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
         {
           place: livePlace(race),
           riders: race.riders.length,
-          time: player.finishTime ?? race.time,
           penaltySeconds: player.penalty.penaltySeconds,
           legs: effort.legs,
           legsState: mode === 'racing' ? legsState : 'cruising',
@@ -85,6 +84,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
         {
           readout: raceReadout(race, track),
           situation,
+          time: player.finishTime ?? race.time,
           you: playerGaps(race),
         },
         deps.now(),

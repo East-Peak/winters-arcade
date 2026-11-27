@@ -38,7 +38,6 @@ const base: HudState = {
   situation: BUNCH,
   place: 3,
   riders: 6,
-  time: 12.34,
   penaltySeconds: 0,
   legs: 0.6,
   legsState: 'cruising',
@@ -128,11 +127,11 @@ describe('HUD', () => {
     expect(hud.root.querySelector('.hud-pips')!.firstElementChild).toBe(before);
   });
 
-  it('shows the place, the clock and the penalty (which lives in the you panel)', () => {
+  it('shows the place and the penalty (which lives in the you panel; the clock is in the course strip)', () => {
     const hud = createHud();
     hud.update({ ...base, penaltySeconds: 5 });
     expect(hud.root.querySelector('.hud-place')!.textContent).toBe('3/6');
-    expect(hud.root.querySelector('.hud-clock')!.textContent).toBe('0:12.3');
+    expect(hud.root.querySelector('.hud-clock')).toBeNull();
     expect(hud.root.querySelector('.hud-you .hud-penalty')!.textContent).toBe('+5 SEC');
     hud.update({ ...base, penaltySeconds: 0 });
     expect(hud.root.querySelector('.hud-penalty')!.textContent).toBe('');

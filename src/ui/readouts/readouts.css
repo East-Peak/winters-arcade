@@ -25,18 +25,15 @@
   --wr-chip-reach: 64px;
   --wr-moto-box: 9px;
   --wr-head-h: 64px;
-  /* Road ahead: from the left gutter to 16px left of the right column. */
-  --wr-road-top: calc(var(--wr-safe-t) + 74px);
-  --wr-road-h: 53px;
-  --wr-l: var(--wr-safe-l);
-  --wr-r: calc(var(--wr-safe-r) + var(--wr-col) + 16px);
-  --wr-cell-l: 124px;
-  --wr-cell-r: 118px;
+  /* The course strip: top centre, between the you panel and the ladder. */
+  --wr-edge-t: max(24px, env(safe-area-inset-top, 0px));
+  --wr-road-top: var(--wr-edge-t);
+  --wr-road-h: 94px;
+  --wr-road-inset: 340px;
   /* Radar: right column from 180px down to 24px above the bottom edge, lane centred in it. */
   --wr-radar-top: calc(var(--wr-safe-t) + 170px);
   --wr-radar-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   --wr-radar-r: calc(var(--wr-safe-r) + (var(--wr-col) - var(--wr-lane-w)) / 2);
-  /* The minimap hangs under the road bar (desktop and phones: down the left side). */
   --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 13px);
   /*
    * PUBLIC. `--wr-below`: a length from the top of the stage where free space begins, under
@@ -66,29 +63,46 @@
   display: none;
 }
 
-/* ---------- Shared chrome ---------- */
+/* ---------- Course strip ---------- */
 .wr-road {
   position: absolute;
-  left: var(--wr-l);
-  right: var(--wr-r);
-  display: grid;
-}
-.wr-cell {
+  top: var(--wr-road-top);
+  left: var(--wr-road-inset);
+  right: var(--wr-road-inset);
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 10px 16px 12px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 3px;
-  padding: 0 6px;
-  line-height: 1.05;
-  text-align: center;
+  gap: 8px;
   font-variant-numeric: tabular-nums;
+}
+.wr-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+.wr-clock {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1;
+}
+.wr-dist {
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+.wr-dist b {
+  font-weight: 700;
+  color: var(--gold);
 }
 .wr-grade {
   font-family: var(--display);
   font-weight: 400;
-  font-size: 22px;
-  white-space: nowrap;
+  font-size: 20px;
+  color: var(--gold);
 }
 .wr-grade.wr-hot {
   color: var(--hot);
@@ -96,11 +110,6 @@
 .wr-grade.wr-sky {
   /* --sky is only 3.3:1 on ink; this lighter blue clears 4.5:1 for text. */
   color: #7db8f5;
-}
-.wr-dist {
-  font-size: 17px;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
 }
 
 /* ---------- Bunch radar: a vertical lane, front of the race up ---------- */
@@ -297,25 +306,11 @@
   animation: wr-flash 0.5s steps(1, end) infinite;
 }
 
-/* ---------- Road ahead ---------- */
-.wr-road {
-  top: var(--wr-road-top);
-  height: var(--wr-road-h);
-  grid-template-columns: var(--wr-cell-l) minmax(0, 1fr) var(--wr-cell-r);
-  grid-template-rows: minmax(0, 1fr) 3px;
-}
-.wr-road .wr-cell-l {
-  grid-area: 1 / 1;
-}
-.wr-road .wr-chart {
-  grid-area: 1 / 2;
-}
-.wr-road .wr-cell-r {
-  grid-area: 1 / 3;
-}
 .wr-chart {
   position: relative;
-  background: var(--wr-lane);
+  height: 34px;
+  background: #3a3742;
+  border: 2px solid var(--ink);
   overflow: clip;
 }
 .wr-chart-svg {
@@ -379,7 +374,7 @@
   top: 0;
   padding: 0 2px;
   background: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -388,9 +383,8 @@
   right: 100%;
 }
 .wr-progress {
-  grid-column: 1 / -1;
-  grid-row: 2;
   position: relative;
+  height: 6px;
   background: rgba(255, 246, 221, 0.25);
 }
 .wr-progress-fill {
@@ -450,14 +444,18 @@
   paint-order: stroke;
 }
 
-/* ---------- Climb card ---------- */
+/* ---------- Climb card: drops in under the course strip ---------- */
 .wr-card {
   position: absolute;
+  top: calc(var(--wr-road-top) + var(--wr-road-h) + 14px);
   left: 0;
-  top: 42%;
-  padding: 8px 22px 8px max(18px, env(safe-area-inset-left, 0px));
+  right: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding: 8px 22px;
+  text-align: center;
   line-height: 1;
-  transform: translateX(-110%);
+  transform: translateY(-16px);
   visibility: hidden;
   transition:
     transform 0.3s steps(6, end),
@@ -479,14 +477,13 @@
   margin-top: 6px;
   font-size: 20px;
   letter-spacing: 0.12em;
+  color: var(--gold);
 }
 
 /* ---------- Touch: compact ---------- */
 .touch .wr-root {
   --wr-safe-l: max(10px, env(safe-area-inset-left, 0px));
   --wr-safe-r: max(10px, env(safe-area-inset-right, 0px));
-  --wr-l: var(--wr-safe-l);
-  --wr-r: var(--wr-safe-r);
   --wr-lane-w: 56px;
   --wr-col: 64px;
   --wr-pitch: 11px;
@@ -497,22 +494,29 @@
   --wr-chip-reach: 58px;
   --wr-moto-box: 7px;
   --wr-head-h: 52px;
-  --wr-cell-l: 84px;
-  --wr-cell-r: 84px;
   --wr-road-h: 45px;
   --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
   --wr-below: var(--wr-under-strip);
 }
-.touch .wr-cell {
-  padding: 0 3px;
-  gap: 1px;
+.touch .wr-road {
+  left: var(--wr-safe-l);
+  right: var(--wr-safe-r);
+  max-width: none;
+  padding: 4px 8px 6px;
+  gap: 3px;
+}
+.touch .wr-clock {
+  font-size: 18px;
 }
 .touch .wr-grade {
   font-size: 16px;
 }
 .touch .wr-dist {
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.02em;
+}
+.touch .wr-chart {
+  height: 24px;
 }
 .touch .wr-chip-box {
   font-size: 11px;
@@ -586,29 +590,10 @@
     --wr-btn: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px);
     --wr-road-h: 40px;
     --wr-road-top: calc(var(--wr-safe-t) + clamp(56px, 9vmin, 76px));
-    --wr-l: calc(max(12px, env(safe-area-inset-left, 0px)) + 90px);
-    --wr-r: calc(var(--wr-btn) + var(--wr-lane-w) + 12px);
     --wr-radar-top: calc(var(--wr-safe-t) + 52px);
     --wr-radar-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     --wr-radar-r: var(--wr-btn);
-    --wr-cell-l: 76px;
     --wr-under-strip: calc(var(--wr-road-top) + var(--wr-road-h) + 6px);
-  }
-  .touch .wr-road {
-    grid-template-columns: 0 minmax(0, 1fr) 0;
-  }
-  .touch .wr-road .wr-cell {
-    position: absolute;
-    top: 2px;
-    z-index: 2;
-    padding: 0 3px;
-    background: var(--ink);
-  }
-  .touch .wr-road .wr-cell-l {
-    left: 2px;
-  }
-  .touch .wr-road .wr-cell-r {
-    right: 2px;
   }
   .touch .wr-grade {
     font-size: 13px;

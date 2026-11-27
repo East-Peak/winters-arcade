@@ -4,8 +4,9 @@ import { roadAhead, type RoadAhead } from '../../game/situation';
 import { anchor, occurrences, raceDistance } from '../../track/course';
 import { type Track } from '../../track/types';
 import { el } from '../dom';
-import { flagSetter, hiddenSetter, keyedText, pinSetter } from './cache';
-import { distanceKey, formatDistance, formatGradient, gradeKey, gradientTone } from './format';
+import { flagSetter, hiddenSetter, keyedText, pinSetter, textSetter } from './cache';
+import { distanceKey, distanceParts, formatGradient, gradeKey, gradientTone } from './format';
+import { formatTime } from '../format';
 import { bottleIcon, finishIcon, komIcon } from './icons';
 import { svg } from './svg';
 import {
@@ -28,13 +29,17 @@ const FRAME = { top: 22, bottom: 80 } as const;
 
 export interface Road {
   readonly root: HTMLElement;
-  update(readout: Readout): void;
+  /** `time` is the race clock, seconds. */
+  update(readout: Readout, time: number): void;
   reset(): void;
 }
 
 export function createRoad(track: Track): Road {
+  const clock = el('span', 'wr-clock');
   const grade = el('span', 'wr-grade');
-  const dist = el('span', 'wr-dist');
+  const distLabel = el('span');
+  const distValue = el('b');
+  const dist = el('span', 'wr-dist', distLabel, ' ', distValue);
 
   const slices = Array.from({ length: SLICES }, (_, i) =>
     svg('rect', {
@@ -100,20 +105,22 @@ export function createRoad(track: Track): Road {
   const root = el(
     'div',
     'plate wr-road',
-    el('div', 'wr-cell wr-cell-l', grade),
+    el('div', 'wr-strip-head', clock, dist, grade),
     chart,
-    el('div', 'wr-cell wr-cell-r', dist),
     progress,
   );
 
   const setGrade = keyedText(grade, gradeKey, formatGradient);
   const setHot = flagSetter(grade, 'wr-hot');
   const setSky = flagSetter(grade, 'wr-sky');
-  const setDist = keyedText(
-    dist,
-    (r: Readout) => distanceKey(r.toKom, r.toFinish),
-    (r) => formatDistance(r.toKom, r.toFinish),
+  const setClock = keyedText(
+    clock,
+    (tenths: number) => tenths,
+    (tenths) => formatTime(tenths / 10),
   );
+  const setDistLabel = textSetter(distLabel);
+  const setDistValue = textSetter(distValue);
+  let lastDist = Number.NaN;
   const pinMe = pinSetter(me);
 
   let lastS: number | null = null;
@@ -172,12 +179,19 @@ export function createRoad(track: Track): Road {
 
   return {
     root,
-    update(readout) {
+    update(readout, time) {
+      setClock(Math.max(0, Math.round(time * 10)));
       setGrade(readout.grade);
       const tone = gradientTone(readout.grade);
       setHot(tone === 'hot');
       setSky(tone === 'sky');
-      setDist(readout);
+      const distKey = distanceKey(readout.toKom, readout.toFinish);
+      if (!Object.is(distKey, lastDist)) {
+        lastDist = distKey;
+        const parts = distanceParts(readout.toKom, readout.toFinish);
+        setDistLabel(parts.label);
+        setDistValue(parts.value);
+      }
 
       const width = `${Math.round(progressFraction(readout.s, total) * 1000) / 10}%`;
       if (width !== lastFill) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistance, formatGradient, formatSeconds, gradientTone } from './format';
+import { distanceParts, formatGradient, formatSeconds, gradientTone } from './format';
 
 describe('formatGradient', () => {
   it('writes a signed whole percent', () => {
@@ -27,17 +27,17 @@ describe('gradientTone', () => {
   });
 });
 
-describe('formatDistance', () => {
+describe('distanceParts', () => {
   it('counts down to the KOM until the summit, then to the finish', () => {
-    expect(formatDistance(320, 900)).toBe('KOM 320 m');
-    expect(formatDistance(null, 640)).toBe('FINISH 640 m');
+    expect(distanceParts(320, 900)).toEqual({ label: 'KOM IN', value: '320 m' });
+    expect(distanceParts(null, 640)).toEqual({ label: 'FINISH IN', value: '640 m' });
   });
   it('rounds to 10 m and never goes negative', () => {
-    expect(formatDistance(324, 0)).toBe('KOM 320 m');
-    expect(formatDistance(325, 0)).toBe('KOM 330 m');
-    expect(formatDistance(null, 3.2)).toBe('FINISH 0 m');
-    expect(formatDistance(null, -4)).toBe('FINISH 0 m');
-    expect(formatDistance(null, 1234)).toBe('FINISH 1230 m');
+    expect(distanceParts(324, 0)).toEqual({ label: 'KOM IN', value: '320 m' });
+    expect(distanceParts(325, 0)).toEqual({ label: 'KOM IN', value: '330 m' });
+    expect(distanceParts(null, 3.2)).toEqual({ label: 'FINISH IN', value: '0 m' });
+    expect(distanceParts(null, -4)).toEqual({ label: 'FINISH IN', value: '0 m' });
+    expect(distanceParts(null, 1234)).toEqual({ label: 'FINISH IN', value: '1230 m' });
   });
 });
 
@@ -49,7 +49,7 @@ describe('symmetric rounding', () => {
     expect(formatGradient(-0.005)).toBe('\u22121%');
     expect(formatGradient(0.0049)).toBe('0%');
     expect(formatGradient(-0.0049)).toBe('0%');
-    expect(formatDistance(null, 5)).toBe('FINISH 10 m');
+    expect(distanceParts(null, 5)).toEqual({ label: 'FINISH IN', value: '10 m' });
   });
 });
 
@@ -58,8 +58,8 @@ describe('non-finite input', () => {
     for (const bad of [NaN, Infinity, -Infinity]) {
       expect(formatGradient(bad)).toBe('\u2014');
       expect(formatSeconds(bad)).toBe('\u2014');
-      expect(formatDistance(bad, 5)).toBe('KOM \u2014');
-      expect(formatDistance(null, bad)).toBe('FINISH \u2014');
+      expect(distanceParts(bad, 5)).toEqual({ label: 'KOM IN', value: '\u2014' });
+      expect(distanceParts(null, bad)).toEqual({ label: 'FINISH IN', value: '\u2014' });
     }
     expect(gradientTone(NaN)).toBe('');
   });

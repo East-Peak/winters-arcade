@@ -77,8 +77,9 @@ const BUNCH: Situation = {
 };
 const sit = (over: Partial<Situation> = {}): Situation => ({ ...BUNCH, ...over });
 const frame = (
-  over: { readout?: Readout; situation?: Situation; you?: Frame['you'] } = {},
+  over: { readout?: Readout; situation?: Situation; you?: Frame['you']; time?: number } = {},
 ): Frame => ({
+  time: over.time ?? 222.1,
   readout: over.readout ?? readout(),
   situation: over.situation ?? BUNCH,
   ...(over.you ? { you: over.you } : {}),
@@ -355,14 +356,26 @@ describe('road ahead', () => {
     expect(bands.some((b) => b === 'climb' || b === 'steep')).toBe(true);
   });
 
+  it('is one slim strip: the clock, the next landmark and the gradient over the profile', () => {
+    r.update(frame({ time: 222.1 }));
+    const strip = q('.wr-road');
+    expect(strip.classList.contains('plate')).toBe(true);
+    const head = [...q('.wr-strip-head').children].map((c) => c.className.split(' ')[0]);
+    expect(head).toEqual(['wr-clock', 'wr-dist', 'wr-grade']);
+    expect(q('.wr-clock').textContent).toBe('3:42.1');
+    for (const part of ['.wr-chart', '.wr-progress'])
+      expect(strip.querySelector(part), part).not.toBeNull();
+  });
+
   it('reads the gradient and the distance to the KOM, then the finish', () => {
     r.update(frame());
     expect(q('.wr-road .wr-grade').textContent).toBe('+8%');
     expect(q('.wr-road .wr-grade').classList.contains('wr-hot')).toBe(true);
-    expect(q('.wr-dist').textContent).toBe('KOM 320 m');
+    expect(q('.wr-dist').textContent).toBe('KOM IN 320 m');
+    expect(q('.wr-dist b').textContent).toBe('320 m');
     r.update(frame({ readout: readout(undefined, { grade: -0.1, toKom: null, toFinish: 644 }) }));
     expect(q('.wr-road .wr-grade').classList.contains('wr-sky')).toBe(true);
-    expect(q('.wr-dist').textContent).toBe('FINISH 640 m');
+    expect(q('.wr-dist').textContent).toBe('FINISH IN 640 m');
   });
 
   it('flags the marks that are in the window, with a distance, and hides the rest', () => {
@@ -486,6 +499,7 @@ describe('performance', () => {
     const s = 300 + i * 4;
     const gap = 1 + (i % 9);
     return {
+      time: i / 4,
       readout: readout(i % 2 ? [1, 2, 0, 3, 4, 5] : [0, 1, 2, 3, 4, 5], {
         s,
         grade: ((i % 25) - 8) / 100,
@@ -513,7 +527,7 @@ describe('performance', () => {
       characterData: true,
     });
     r.update(f, 16);
-    r.update({ readout: f.readout, situation: f.situation }, 32);
+    r.update({ ...f }, 32);
     expect(watcher.takeRecords()).toHaveLength(0);
     watcher.disconnect();
   });

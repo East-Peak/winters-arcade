@@ -30,6 +30,8 @@ export interface ReadoutsOptions {
 
 /** Everything the graphics read in one animation frame. */
 export interface Frame {
+  /** The race clock, seconds: the course strip carries it. */
+  readonly time: number;
   readonly readout: Readout;
   readonly situation: Situation;
   /** The radar's gap chips measured from the player; without it, the group edges' gaps. */
@@ -65,9 +67,9 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
 
   return {
     root,
-    update({ readout, situation, you }, nowMs = performance.now()) {
+    update({ readout, situation, you, time }, nowMs = performance.now()) {
       radar.update(situation, readout.riders, nowMs, you);
-      road.update(readout);
+      road.update(readout, time);
       map.update(readout);
     },
     showClimbCard: card.show,

@@ -19,11 +19,16 @@ export function gradientTone(grade: number): 'hot' | 'sky' | '' {
   return pct >= 6 ? 'hot' : pct <= -6 ? 'sky' : '';
 }
 
-/** "KOM 320 m" until the summit, "FINISH 640 m" after; rounded to 10 m. */
-export function formatDistance(toKom: number | null, toFinish: number): string {
+/** "KOM IN" 320 m until the summit, "FINISH IN" 640 m after; rounded to 10 m. */
+export function distanceParts(
+  toKom: number | null,
+  toFinish: number,
+): { label: string; value: string } {
   const ten = (m: number): string =>
     Number.isFinite(m) ? `${Math.round(Math.max(0, m) / 10) * 10} m` : DASH;
-  return toKom !== null ? `KOM ${ten(toKom)}` : `FINISH ${ten(toFinish)}`;
+  return toKom !== null
+    ? { label: 'KOM IN', value: ten(toKom) }
+    : { label: 'FINISH IN', value: ten(toFinish) };
 }
 
 /** Quantised keys: compare these first, and only format when one moves. */

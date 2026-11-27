@@ -1,7 +1,6 @@
 import type { Situation } from '../game/situation';
 import type { ContextAction } from '../game/types';
 import { el } from './dom';
-import { formatTime } from './format';
 import { holdKey, type Held } from './readouts/hold';
 import { chaseText, stateKey, stateView, type StateKey } from './readouts/tag';
 
@@ -11,7 +10,6 @@ export type HudSituation = Pick<Situation, 'groups' | 'ahead' | 'away' | 'offThe
 export interface HudState {
   place: number;
   riders: number;
-  time: number;
   penaltySeconds: number;
   legs: number;
   /** What the Legs are doing right now. */
@@ -95,7 +93,6 @@ function createPips() {
 export function createHud(): Hud {
   const place = el('b');
   const of = el('span');
-  const clock = el('span');
   const penalty = el('small', 'hud-penalty');
   const tag = el('span', 'hud-tag');
   const fill = el('i');
@@ -133,13 +130,12 @@ export function createHud(): Hud {
     ),
     boosts,
   );
-  const root = el('div', 'hud-layer', you, pad, el('div', 'hud-clock', clock), popups);
+  const root = el('div', 'hud-layer', you, pad, popups);
 
   // Only touch the DOM when a displayed value actually changes.
   const last = {
     place: '',
     of: '',
-    clock: '',
     penalty: '',
     fill: '',
     bar: '',
@@ -161,7 +157,6 @@ export function createHud(): Hud {
     update(state, nowMs = performance.now()) {
       set('place', String(state.place), (v) => (place.textContent = v));
       set('of', `/${state.riders}`, (v) => (of.textContent = v));
-      set('clock', formatTime(state.time), (v) => (clock.textContent = v));
       set(
         'penalty',
         state.penaltySeconds > 0 ? `+${state.penaltySeconds} SEC` : '',
