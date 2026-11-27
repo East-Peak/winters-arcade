@@ -269,18 +269,6 @@ body {
   display: none;
 }
 
-/* The clock: for now it floats top centre until the course strip takes it in. */
-.hud-clock {
-  position: absolute;
-  left: 50%;
-  top: max(24px, env(safe-area-inset-top, 0px));
-  transform: translateX(-50%);
-  font-family: var(--display);
-  font-size: 26px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
 /*
  * Phones. The pieces keep their roles at a smaller scale, and the pieces that share an edge
  * share these lengths (the readouts layer reads them too): where the top row sits, how big the

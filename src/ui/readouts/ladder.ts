@@ -137,7 +137,8 @@ export function ladderEntries(
       gap: signedGap(g.gap),
       hasGap: Number.isFinite(g.gap),
       trend,
-      lines: trend === '' ? 1 : 2,
+      // BUNCH ×n over the gap (and the trend beside it): two rows even when steady.
+      lines: 2,
     });
   });
   const gapOf = (e: LadderEntry): number =>
@@ -193,7 +194,6 @@ export interface LabelOut {
 type Mode = LabelOut['mode'];
 /** Labels shown in full: you and four more. The next shows its gap alone, the rest nothing. */
 const FULL_LABELS = 5;
-const MOVED = 0.5;
 const EPS = 1e-6;
 
 /**
@@ -209,13 +209,14 @@ export function layoutLabels(inputs: readonly LabelInput[], size: LabelSize): La
   );
   const youAt = inputs.findIndex((l) => l.kind === 'you');
   const yOf = (i: number): number => (inputs[i] as LabelInput).y;
+  const pivotY = youAt >= 0 ? yOf(youAt) : size.laneH / 2;
 
   const place = (): { tops: number[]; h: number[] } => {
     const h = inputs.map((l, i) =>
       modes[i] === 'none' ? 0 : (modes[i] === 'gap' ? 1 : l.lines) * size.line + size.pad,
     );
     const tops = inputs.map((l, i) => l.y - (h[i] as number) / 2);
-    const pivot = youAt >= 0 ? yOf(youAt) : size.laneH / 2;
+    const pivot = pivotY;
     const shown = inputs.map((_, i) => i).filter((i) => i !== youAt && modes[i] !== 'none');
     // Nearest to you first, ties by priority.
     const above = shown.filter((i) => yOf(i) < pivot).sort((a, b) => yOf(b) - yOf(a) || a - b);
@@ -247,19 +248,32 @@ export function layoutLabels(inputs: readonly LabelInput[], size: LabelSize): La
     return { tops, h };
   };
 
-  let placed = place();
-  for (let pass = 0; pass < 2; pass++) {
+  const heightOf = (i: number): number =>
+    modes[i] === 'none'
+      ? 0
+      : (modes[i] === 'gap' ? 1 : (inputs[i] as LabelInput).lines) * size.line + size.pad;
+  /** Would this label sit on a higher-priority one if both stood level with their dots? */
+  const collides = (i: number): boolean =>
+    inputs.some(
+      (other, j) =>
+        j < i &&
+        other.kind !== 'ref' &&
+        modes[j] !== 'none' &&
+        Math.abs(yOf(i) - other.y) < (heightOf(i) + heightOf(j)) / 2,
+    );
+  // A lone rider whose label would collide with a group, you or a nearer rider shortens to its
+  // gap alone, which is what lets the group labels stay whole.
+  for (let pass = 0; pass < 3; pass++) {
     let shortened = false;
     inputs.forEach((l, i) => {
-      const centre = (placed.tops[i] as number) + (placed.h[i] as number) / 2;
-      if (l.kind === 'lone' && modes[i] === 'full' && l.hasGap && Math.abs(centre - l.y) > MOVED) {
+      if (l.kind === 'lone' && modes[i] === 'full' && l.hasGap && collides(i)) {
         modes[i] = 'gap';
         shortened = true;
       }
     });
     if (!shortened) break;
-    placed = place();
   }
+  let placed = place();
 
   // A lane too short for the stack: labels may not touch, so the lowest priority goes first.
   const touching = (): boolean => {
@@ -276,7 +290,16 @@ export function layoutLabels(inputs: readonly LabelInput[], size: LabelSize): La
       );
     });
   };
-  while (touching()) {
+  // Held inside the lane, a label may sit up to half its height toward you (hanging off the lane
+  // end); further than that there is no room for it, and it is never pulled in closer.
+  const pulledIn = (): boolean =>
+    inputs.some((l, i) => {
+      if (i === youAt || modes[i] === 'none') return false;
+      const centre = (placed.tops[i] as number) + (placed.h[i] as number) / 2;
+      const toward = l.y < pivotY ? centre - l.y : l.y - centre;
+      return toward > (placed.h[i] as number) / 2 + EPS;
+    });
+  while (touching() || pulledIn()) {
     const drop = modes
       .map((m, i) => (m !== 'none' && i !== youAt ? i : -1))
       .reduce((a, b) => Math.max(a, b), -1);

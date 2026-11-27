@@ -80,6 +80,7 @@ function createLabel() {
   const setGap = textSetter(gap);
   const setArrow = textSetter(arrow);
   const setWord = textSetter(word);
+  const hideTrend = hiddenSetter(trend);
   const setKind = attrSetter(root, 'data-kind');
   const setMode = attrSetter(root, 'data-mode');
   const setTone = attrSetter(root, 'data-tone');
@@ -100,6 +101,8 @@ function createLabel() {
       const said = entry.kind === 'you' ? ` ${entry.sub}` : entry.trend;
       setArrow(said.slice(0, 1) === ' ' ? '' : said.slice(0, 1));
       setWord(said.slice(0, 1) === ' ' ? said.slice(1) : said.slice(2));
+      // An empty row is hidden: left in the grid it would make the label a line taller than the layout counted.
+      hideTrend(said.trim() === '');
       const top = Math.round(out.top * 2) / 2;
       if (top !== lastTop) {
         lastTop = top;

@@ -283,6 +283,13 @@ describe('ladder: labels', () => {
     r.update(mock({ chaserV: 15.1 }), 0);
     const limpet = shown().find((l) => words(l).startsWith('The Limpet'))!;
     expect(words(limpet)).toBe('The Limpet −0.9s');
+    // An empty trend row is hidden, not left as an empty grid row that makes the label two lines.
+    expect(limpet.querySelector<HTMLElement>('.wr-label-trend')!.hidden).toBe(true);
+    expect(
+      shown()
+        .find((l) => words(l).startsWith('You'))!
+        .querySelector<HTMLElement>('.wr-label-trend')!.hidden,
+    ).toBe(false);
   });
 
   it('holds a change of trend for 500 ms so the word cannot flicker', () => {

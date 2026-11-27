@@ -114,6 +114,14 @@ describe('ladderEntries', () => {
     });
   });
 
+  it('counts a group label as two lines even when steady: its gap sits under BUNCH ×n', () => {
+    const steady = ladderEntries(
+      [group([1, 2], 3), group([0], 0)],
+      [rider(0, 0, 15), rider(1, 3, 15), rider(2, 3.2, 15)],
+    );
+    expect(steady.find((e) => e.kind === 'group')).toMatchObject({ trend: '', lines: 2 });
+  });
+
   it('puts the ref last, as a chip', () => {
     expect(entries[3]).toMatchObject({ kind: 'ref', title: 'REF MOTO', hasGap: false, lines: 1 });
   });
@@ -234,6 +242,27 @@ describe('layoutLabels', () => {
     expect(by(out, 'l').height).toBe(heightOf(1));
   });
 
+  it('a lone label nearer you than a group it collides with shortens: the group still wins', () => {
+    const out = layoutLabels(
+      [input('you', 'you', 248), input('g', 'group', 306), input('l', 'lone', 300)],
+      SIZE,
+    );
+    expect(by(out, 'g').mode).toBe('full');
+    expect(by(out, 'l').mode).toBe('gap');
+  });
+
+  it('never ends a label more than half its height toward you: no room means a label goes', () => {
+    const out = layoutLabels(
+      [input('you', 'you', 248), input('a', 'group', 380), input('b', 'group', 390)],
+      SIZE,
+    );
+    for (const o of out.filter((x) => x.mode !== 'none' && x.key !== 'you')) {
+      const dot = o.key === 'a' ? 380 : 390;
+      expect(dot - o.centre).toBeLessThanOrEqual(o.height / 2 + 1e-9);
+    }
+    expect(by(out, 'b').mode).toBe('none');
+  });
+
   it('with six lone riders: five full labels, the sixth the gap alone, the rest nothing', () => {
     const lone = [30, 80, 130, 290, 335, 380].map((y, i) => input(`r${i}`, 'lone', y));
     const out = layoutLabels([input('you', 'you', 248), ...lone], SIZE);
@@ -274,9 +303,9 @@ describe('layoutLabels', () => {
       expect(o.top).toBeGreaterThanOrEqual(-1e-9);
       expect(o.top + o.height).toBeLessThanOrEqual(SIZE.laneH + 1e-9);
     }
-    expect(apart(out, 'a', 'b')).toBeGreaterThanOrEqual(-1e-9);
-    expect(apart(out, 'b', 'c')).toBeGreaterThanOrEqual(-1e-9);
-    expect(apart(out, 'd', 'e')).toBeGreaterThanOrEqual(-1e-9);
+    const shown = out.filter((o) => o.mode !== 'none').sort((p, q) => p.top - q.top);
+    for (let i = 1; i < shown.length; i++)
+      expect(shown[i]!.top).toBeGreaterThanOrEqual(shown[i - 1]!.top + shown[i - 1]!.height - 1e-9);
   });
 
   it('on a lane too short for them all, drops the lowest priority first so none ever touch', () => {

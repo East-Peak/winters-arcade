@@ -662,6 +662,8 @@
   grid-row: 1;
   font-size: 11px;
 }
+/* The gap is always the first cell on a phone and the arrow the second, whatever the kind. */
+.touch .wr-label-gap,
 .touch .wr-label[data-kind='group'] .wr-label-gap {
   grid-column: 1;
   grid-row: 1;
