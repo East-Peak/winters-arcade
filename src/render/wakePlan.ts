@@ -50,13 +50,20 @@ export function wakePlan(shelter: Shelter): Chevron[] {
  */
 export function wakeVertices(shelter: Shelter): number[] {
   const out: number[] = [];
+  // Every corner is sheared by its OWN depth: x = across + shear x z, so the whole triangle leans
+  // along the shelter's line, not just the chevron's centre.
+  const corner = (across: number, z: number): [number, number, number] => [
+    across + shelter.shear * z,
+    0,
+    z,
+  ];
   for (const c of wakePlan(shelter)) {
     const sweep = c.half * 0.7;
     for (const side of [-1, 1] as const) {
-      const tip = [c.x, 0, c.z - sweep] as const;
-      const tipBack = [c.x, 0, c.z - sweep + c.thick] as const;
-      const wing = [c.x + side * c.half, 0, c.z] as const;
-      const wingBack = [c.x + side * c.half, 0, c.z + c.thick] as const;
+      const tip = corner(0, c.z - sweep);
+      const tipBack = corner(0, c.z - sweep + c.thick);
+      const wing = corner(side * c.half, c.z);
+      const wingBack = corner(side * c.half, c.z + c.thick);
       for (const p of [tip, wing, wingBack, tip, wingBack, tipBack]) out.push(p[0], p[1], p[2]);
     }
   }

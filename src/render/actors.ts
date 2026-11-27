@@ -97,6 +97,8 @@ export function shapeWake(actor: RiderActor, shelter: Shelter): void {
   const position = actor.wake.geometry.getAttribute('position');
   position.array.set(wakeVertices(shelter));
   position.needsUpdate = true;
+  // The cached bounding sphere belongs to the old shape: frustum culling must see the new one.
+  actor.wake.geometry.computeBoundingSphere();
 }
 
 export interface RiderActor {

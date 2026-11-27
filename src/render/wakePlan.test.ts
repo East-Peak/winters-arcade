@@ -55,4 +55,16 @@ describe('the drawn draft arrows', () => {
     const vertices = wakeVertices(shelterOf(20, 0, 5));
     expect(vertices).toHaveLength(CHEVRONS * 2 * 6 * 3);
   });
+
+  it.each(shelters)("draws every vertex inside the shelter's width (%s)", (_name, shelter) => {
+    const half =
+      TUNING.draft.maxLateral * (1 - TUNING.wind.narrowAtFullShear * Math.abs(shelter.shear));
+    const v = wakeVertices(shelter);
+    for (let i = 0; i < v.length; i += 3) {
+      const x = v[i] as number;
+      const z = v[i + 2] as number;
+      // Lateral distance from the shelter's centre line at THIS vertex's depth.
+      expect(Math.abs(x - shelter.shear * z), `vertex ${i / 3}`).toBeLessThan(half);
+    }
+  });
 });
