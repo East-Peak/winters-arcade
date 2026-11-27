@@ -348,8 +348,9 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  top: 148px;
-  padding-inline: 16px 180px;
+  /* Under the course strip and its climb card, between the you panel and the ladder. */
+  top: 186px;
+  padding-inline: 340px 276px;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -841,6 +842,14 @@ body {
 .touch .mute {
   bottom: auto;
   top: calc(max(10px, env(safe-area-inset-top, 0px)) + clamp(52px, 12vmin, 92px));
+}
+
+/*
+ * Racing on a desktop, sound is not on the HUD: it is in the pause menu (the M key still
+ * toggles it). On the title and the results, which have no sound item, the toggle stays.
+ */
+#stage:not(.touch):not(:has(.screen:not(.pause))) .mute {
+  display: none;
 }
 
 /* On a menu or the results the card fills a short phone: the toggle goes back to the

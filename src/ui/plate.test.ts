@@ -80,3 +80,35 @@ describe('the plate', () => {
     expect(look(panel as Element)).toEqual(look(bare));
   });
 });
+
+describe('the sound toggle', () => {
+  const inStage = (touch: boolean): HTMLElement => {
+    const stage = document.createElement('div');
+    stage.id = 'stage';
+    stage.classList.toggle('touch', touch);
+    const button = createMuteButton({ muted: false, setMuted: () => undefined }).root;
+    stage.append(button);
+    document.body.append(stage);
+    return button;
+  };
+
+  it('is not on the desktop HUD: sound lives in the pause menu there (the M key still works)', () => {
+    expect(getComputedStyle(inStage(false)).display).toBe('none');
+  });
+
+  it('stays on the desktop title and results, which have no sound item of their own', () => {
+    const button = inStage(false);
+    const screen = document.createElement('section');
+    screen.className = 'screen';
+    button.parentElement!.append(screen);
+    expect(getComputedStyle(button).display).not.toBe('none');
+    screen.className = 'screen pause';
+    expect(getComputedStyle(button).display).toBe('none');
+  });
+
+  it('stays on a phone, as a plate', () => {
+    const button = inStage(true);
+    expect(getComputedStyle(button).display).not.toBe('none');
+    expect(button.classList.contains('plate')).toBe(true);
+  });
+});

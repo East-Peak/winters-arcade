@@ -471,13 +471,13 @@
   background: var(--paper);
 }
 
-/* ---------- Minimap ---------- */
+/* ---------- Minimap: bottom left ---------- */
 .wr-map {
   position: absolute;
-  width: 96px;
-  height: 96px;
-  left: var(--wr-safe-l);
-  top: var(--wr-under-strip);
+  width: 132px;
+  height: 112px;
+  left: max(24px, env(safe-area-inset-left, 0px));
+  bottom: max(24px, env(safe-area-inset-bottom, 0px));
 }
 .wr-map-svg {
   display: block;
@@ -519,8 +519,10 @@
   right: 0;
   width: max-content;
   margin-inline: auto;
-  padding: 8px 22px;
-  text-align: center;
+  padding: 6px 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   line-height: 1;
   transform: translateY(-16px);
   visibility: hidden;
@@ -536,15 +538,13 @@
 .wr-card-big {
   font-family: var(--display);
   font-weight: 400;
-  font-size: 34px;
+  font-size: 24px;
   color: var(--gold);
   letter-spacing: 0.02em;
 }
 .wr-card-sub {
-  margin-top: 6px;
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: 0.12em;
-  color: var(--gold);
 }
 
 /* ---------- Touch: compact ---------- */
