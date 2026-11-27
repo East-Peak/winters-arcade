@@ -79,8 +79,9 @@ export function createPresenter(deps: PresenterDeps): Presenter {
     cancelWake = timers.after(() => {
       cancelWake = null;
       apply(advance(state, deps.now(), deps.toastsBesideBig?.() ?? true));
-      const due = nextDue(state);
-      if (due !== null) wake(Math.max(0, due - deps.now()));
+      const now = deps.now();
+      const due = nextDue(state, now);
+      if (due !== null) wake(Math.max(0, due - now));
     }, delay);
   };
 

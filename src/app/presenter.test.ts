@@ -202,6 +202,21 @@ describe('the presenter in front of the director', () => {
     expect(t.texts()).toEqual(['text of windUp']);
   });
 
+  it('while a warning holds the slot, a second one waits on the banner, not on a spin of zero-delay timers', () => {
+    const t = setup();
+    const after = vi.spyOn(t.timers, 'after');
+    t.present(say('kom', 0));
+    vi.advanceTimersByTime(12_000);
+    t.present(say('closeCall', 0));
+    t.present(say('yellowLine', 0));
+    after.mockClear();
+    vi.advanceTimersByTime(BANNER_MS - 10);
+    expect(t.texts()).toEqual(['text of closeCall']);
+    expect(after.mock.calls.length).toBeLessThanOrEqual(2);
+    vi.advanceTimersByTime(20);
+    expect(t.texts()).toEqual(['text of yellowLine']);
+  });
+
   it('a toast for a rider past the last kit still wears a kit', () => {
     expect(kitAccent(KITS.length + 1)).toBe(kitAccent(1));
   });

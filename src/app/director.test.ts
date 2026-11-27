@@ -136,14 +136,29 @@ describe('the callout director', () => {
     const first = run(idle, 1000, say('grab', 0));
     expect(first.state.shown[0]?.until).toBe(1000 + BANNER_MS);
     expect(BANNER_MS).toBeLessThan(1200);
-    expect(nextDue(first.state)).toBe(1000 + BANNER_MS);
+    expect(nextDue(first.state, 1000)).toBe(1000 + BANNER_MS);
     expect(run(first.state, 1000 + BANNER_MS).state.shown).toHaveLength(0);
   });
 
   it('knows when it next needs looking at: a banner down, a message stale, the spacing over', () => {
-    expect(nextDue(idle)).toBeNull();
+    expect(nextDue(idle, 0)).toBeNull();
     const held = run(idle, 0, say('kom', 0), say('grab', 0));
-    expect(nextDue(held.state)).toBe(BANNER_MS);
+    expect(nextDue(held.state, 0)).toBe(BANNER_MS);
+  });
+
+  it('never asks to be woken at a time already past while it is only waiting on the banner slot', () => {
+    const reward = run(idle, 0, say('kom', 0));
+    // Twelve seconds on, the spacing is long over; two warnings arrive and one must wait for the slot.
+    const later = run(reward.state, 12_000, say('closeCall', 0), say('yellowLine', 0));
+    expect(later.state.waiting).toHaveLength(1);
+    expect(nextDue(later.state, 12_000)).toBe(12_000 + BANNER_MS);
+  });
+
+  it('still wakes at the end of the spacing for a paced BIG that is held for it', () => {
+    const reward = run(idle, 0, say('kom', 0));
+    const held = run(reward.state, 9000, say('grab', 0));
+    expect(held.state.waiting).toHaveLength(1);
+    expect(nextDue(held.state, 9000)).toBe(PACING_MS);
   });
 
   describe('a message about what is up takes its place', () => {

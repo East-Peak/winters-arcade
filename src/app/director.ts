@@ -159,12 +159,18 @@ export function offer(state: DirectorState, popup: Popup, now: number): Step {
   return { state: { ...state, waiting, next: state.next + 1 }, show: [], hide: [] };
 }
 
-/** When something next changes without anything arriving; null when nothing is pending. */
-export function nextDue(state: DirectorState): number | null {
+/**
+ * When something next changes without anything arriving, after an `advance` at `now`; null when
+ * nothing is pending. Never a time already past: the end of the spacing counts only while it is
+ * still ahead and a paced BIG is waiting on it (past it, that BIG is waiting on the banner slot).
+ */
+export function nextDue(state: DirectorState, now: number): number | null {
+  const spacingEnds = state.lastPaced ? state.lastPaced.at + PACING_MS : null;
+  const heldBySpacing = state.waiting.some((w) => w.size === 'big' && w.paced);
   const times = [
     ...state.shown.map((s) => s.until),
     ...state.waiting.map((w) => w.expiresAt),
-    ...(state.waiting.length > 0 && state.lastPaced ? [state.lastPaced.at + PACING_MS] : []),
+    ...(spacingEnds !== null && spacingEnds > now && heldBySpacing ? [spacingEnds] : []),
   ];
   return times.length > 0 ? Math.min(...times) : null;
 }
