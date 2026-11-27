@@ -11,7 +11,7 @@ import { raceSituation } from '../game/situation';
 import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer } from './drop';
 import { createLeadTracker } from './leadChanges';
 import type { Race, Rider } from '../game/types';
-import { TUNING } from '../sim';
+import { TUNING, type Wind } from '../sim';
 import { DEFAULT_COURSE_ID, loadTrack } from '../track/courses';
 import { firstOccurrence, type CourseId } from '../track/course';
 import { type Track } from '../track/types';
@@ -31,6 +31,8 @@ export interface PlayOptions {
   /** Which course the race is ridden on; the default course when absent. */
   readonly course?: CourseId;
   readonly persona: PersonaId;
+  /** The wind the race is ridden in; calm when absent (every race the lab ever rode before the wind). */
+  readonly wind?: Wind;
   readonly flags?: AblationFlags;
   /** Set the player back this many seconds behind the tail of their group when they reach `at`. */
   readonly drop?: { readonly seconds: number; readonly at: DropPlace };
@@ -167,7 +169,7 @@ function ride(options: PlayOptions): RaceRecord {
   const { seed, persona } = options;
   const roster = variedRoster(seed, track.course);
   const ids = roster.map((r) => r.id);
-  let race = createRace(track, roster);
+  let race = createRace(track, roster, options.wind);
   const bot = makeBot(persona, deriveSeed(seed, 'bot', persona), options.flags ?? {});
   const incident = options.incident ? createIncident(options.incident, track) : null;
   const dropAt = options.drop ? dropDistance(options.drop.at, track) : null;

@@ -168,3 +168,12 @@ that are the ground covered, and the loss spread over the chain instead of taken
   events carry an `occurrence`. `record.ts` projects them to the v1 flags (`length > 0`) and never
   copies the occurrence, so a one-lap race records the same numbers as before.
 - The config fingerprint covers the course (its id included) as well as GAME, TUNING, AI and ROSTER. Each course has its own golden folder and manifest; fixtures carry their course id. `v2/` is the slice.
+
+## The full lap in the wind
+
+`winters-v2-wind` holds eight whole races on the full lap, each fixture naming its wind (the
+course's prevailing southwesterly, the same strong, the northerly): a wind is part of a fixture, never
+drawn. It sits beside `winters-v1`, which stays the calm set and keeps proving that calm air changed
+nothing (the first commit of the wind work re-pinned only the fingerprint, after every trace compared
+exactly). `GOLDEN_COURSE=winters-wind npm run golden:update` records it; `windy.test.ts` holds the
+game to it.

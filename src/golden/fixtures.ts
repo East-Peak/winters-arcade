@@ -2,6 +2,8 @@ import { HUMAN_PERSONAS, PERSONAS, type PersonaId } from '../lab/personas';
 import type { IncidentKind } from '../lab/incidents';
 import { occurrences, type CourseId } from '../track/course';
 import { courseDefinition } from '../track/courses';
+import type { Wind } from '../sim';
+import type { GoldenSet } from './store';
 
 /** Who the field is: the shipped ROSTER, or the lab's seeded variation of it. */
 export type RosterSpec = 'default' | { readonly varied: number };
@@ -39,6 +41,8 @@ export interface Fixture {
   readonly about: string;
   readonly roster: RosterSpec;
   readonly player: PlayerSpec;
+  /** The wind the race is ridden in: named, never drawn. Calm when absent. */
+  readonly wind?: Wind;
   /** Riders moved from their rolling-start place before the first step. */
   readonly placements?: readonly Placement[];
   readonly pickups?: readonly PickupPlacement[];
@@ -240,7 +244,86 @@ export const WINTERS_FIXTURES: readonly Fixture[] = [
   },
 ];
 
-/** The fixtures a course's goldens are recorded for. */
-export function fixturesFor(course: CourseId): readonly Fixture[] {
-  return course === 'winters' ? WINTERS_FIXTURES : FIXTURES;
+const PREVAILING: Wind = { from: 225, speed: 4 };
+const STRONG: Wind = { from: 225, speed: 7 };
+const NORTHERLY: Wind = { from: 0, speed: 4 };
+
+/**
+ * The full lap in the wind: each of the course's three winds, named, ridden by people and by the
+ * shipped field, and the events that matter (a bust, the bales, a drop at the summit) in the
+ * strong one. Recorded after calm was shown to reproduce the calm set exactly.
+ */
+export const WINTERS_WIND_FIXTURES: readonly Fixture[] = [
+  {
+    id: 'competent-prevailing',
+    course: 'winters',
+    about: 'competent on the shipped roster in the prevailing southwesterly',
+    roster: 'default',
+    player: { persona: 'competent', seed: 7 },
+    wind: PREVAILING,
+  },
+  {
+    id: 'competent-strong',
+    course: 'winters',
+    about: 'competent on the shipped roster in the strong southwesterly',
+    roster: 'default',
+    player: { persona: 'competent', seed: 8 },
+    wind: STRONG,
+  },
+  {
+    id: 'casual-northerly',
+    course: 'winters',
+    about: 'casual on the shipped roster in the northerly',
+    roster: 'default',
+    player: { persona: 'casual', seed: 9 },
+    wind: NORTHERLY,
+  },
+  {
+    id: 'expert-varied-prevailing',
+    course: 'winters',
+    about: 'expert on a varied field in the prevailing southwesterly',
+    roster: { varied: 610 },
+    player: { persona: 'expert', seed: 610 },
+    wind: PREVAILING,
+  },
+  {
+    id: 'first-timer-varied-strong',
+    course: 'winters',
+    about: 'first-timer on a varied field in the strong southwesterly',
+    roster: { varied: 611 },
+    player: { persona: 'first-timer', seed: 611 },
+    wind: STRONG,
+  },
+  {
+    id: 'sit-in-varied-northerly',
+    course: 'winters',
+    about: 'sit-in on a varied field in the northerly',
+    roster: { varied: 612 },
+    player: { persona: 'sit-in', seed: 612 },
+    wind: NORTHERLY,
+  },
+  {
+    id: 'bust-strong',
+    course: 'winters',
+    about: 'the player crosses the yellow line once in the strong southwesterly',
+    roster: { varied: 613 },
+    player: { persona: 'competent', seed: 613 },
+    incident: 'bust',
+    wind: STRONG,
+  },
+  {
+    id: 'dropped-at-summit-prevailing',
+    course: 'winters',
+    about: 'the competent bot is set back four seconds at the summit, in the prevailing wind',
+    roster: { varied: 614 },
+    player: { persona: 'competent', seed: 614 },
+    drop: { seconds: 4, at: 'summit' },
+    wind: PREVAILING,
+  },
+];
+
+/** The fixtures a set of goldens is recorded for. */
+export function fixturesFor(set: GoldenSet): readonly Fixture[] {
+  if (set === 'winters-wind') return WINTERS_WIND_FIXTURES;
+  return set === 'winters' ? WINTERS_FIXTURES : FIXTURES;
 }

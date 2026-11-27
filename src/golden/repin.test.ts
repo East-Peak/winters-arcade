@@ -8,6 +8,7 @@ import { repin } from './repin';
 import { recordFixture, type Golden } from './record';
 import {
   configFingerprint,
+  courseOf,
   readGolden,
   readManifest,
   vitestVersion,
@@ -99,7 +100,7 @@ describe.skipIf(process.env.GOLDEN_REPIN !== '1')('re-pinning the goldens', () =
         now: {
           node: process.version,
           vitest: vitestVersion(),
-          configFingerprint: configFingerprint(realRoots(), courseDefinition(course)),
+          configFingerprint: configFingerprint(realRoots(), courseDefinition(courseOf(course))),
         },
         fixtures: fixturesFor(course),
         readGolden: (id) => readGolden(id, course),

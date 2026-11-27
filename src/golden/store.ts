@@ -15,10 +15,22 @@ import { CHECKPOINT_EVERY, type Golden } from './record';
 export const GOLDEN_VERSION = 'v2';
 
 /** Each course's goldens live in their own folder, with their own manifest. */
-const GOLDEN_FOLDERS: Readonly<Record<CourseId, string>> = {
+const GOLDEN_FOLDERS: Readonly<Record<GoldenSet, string>> = {
   slice: GOLDEN_VERSION,
   winters: 'winters-v1',
+  'winters-wind': 'winters-v2-wind',
 };
+
+/**
+ * A folder of goldens. Each course has one; the full lap has a second, ridden in the wind
+ * (each fixture names its wind), so the calm set keeps proving that calm air changed nothing.
+ */
+export type GoldenSet = CourseId | 'winters-wind';
+
+/** The course a set of goldens is ridden on. */
+export function courseOf(set: GoldenSet): CourseId {
+  return set === 'winters-wind' ? 'winters' : set;
+}
 
 export interface Manifest {
   /** The course these goldens were ridden on. */
@@ -34,10 +46,9 @@ export interface Manifest {
   readonly fixtures: readonly string[];
 }
 
-const directoryOf = (course: CourseId): string => join(__dirname, GOLDEN_FOLDERS[course]);
-const goldenPath = (id: string, course: CourseId): string =>
-  join(directoryOf(course), `${id}.json`);
-const manifestPath = (course: CourseId): string => join(directoryOf(course), 'manifest.json');
+const directoryOf = (set: GoldenSet): string => join(__dirname, GOLDEN_FOLDERS[set]);
+const goldenPath = (id: string, set: GoldenSet): string => join(directoryOf(set), `${id}.json`);
+const manifestPath = (set: GoldenSet): string => join(directoryOf(set), 'manifest.json');
 
 /** Sorts keys so the text depends on the values and not on how an object was built. */
 function canonical(value: unknown): string {
@@ -69,11 +80,12 @@ export function vitestVersion(): string {
 
 export function currentManifest(
   fixtures: readonly string[],
-  course: CourseId = DEFAULT_COURSE_ID,
+  set: GoldenSet = DEFAULT_COURSE_ID,
 ): Manifest {
+  const course = courseOf(set);
   return {
     course,
-    goldenVersion: GOLDEN_FOLDERS[course],
+    goldenVersion: GOLDEN_FOLDERS[set],
     node: process.version,
     vitest: vitestVersion(),
     checkpointEvery: CHECKPOINT_EVERY,
@@ -106,32 +118,32 @@ export function pinProblems(
   return problems;
 }
 
-export function readManifest(course: CourseId = DEFAULT_COURSE_ID): Manifest {
+export function readManifest(set: GoldenSet = DEFAULT_COURSE_ID): Manifest {
   // A manifest recorded before courses had ids is the default course's.
-  const stored = JSON.parse(readFileSync(manifestPath(course), 'utf8')) as Partial<Manifest>;
-  return { course, ...stored } as Manifest;
+  const stored = JSON.parse(readFileSync(manifestPath(set), 'utf8')) as Partial<Manifest>;
+  return { course: courseOf(set), ...stored } as Manifest;
 }
 
-export function readGolden(id: string, course: CourseId = DEFAULT_COURSE_ID): Golden {
-  return JSON.parse(readFileSync(goldenPath(id, course), 'utf8')) as Golden;
+export function readGolden(id: string, set: GoldenSet = DEFAULT_COURSE_ID): Golden {
+  return JSON.parse(readFileSync(goldenPath(id, set), 'utf8')) as Golden;
 }
 
 /** Rewrites the manifest alone (re-pinning): the goldens are not touched. */
 export function writeManifest(manifest: Manifest): void {
-  writeFileSync(manifestPath(manifest.course), `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(
+    join(__dirname, manifest.goldenVersion, 'manifest.json'),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  );
 }
 
 /** Writes the whole version: one file per golden, and the manifest. Compact JSON, exact doubles. */
-export function writeGoldens(
-  goldens: readonly Golden[],
-  course: CourseId = DEFAULT_COURSE_ID,
-): void {
-  mkdirSync(directoryOf(course), { recursive: true });
+export function writeGoldens(goldens: readonly Golden[], set: GoldenSet = DEFAULT_COURSE_ID): void {
+  mkdirSync(directoryOf(set), { recursive: true });
   for (const golden of goldens)
-    writeFileSync(goldenPath(golden.fixture, course), `${JSON.stringify(golden)}\n`);
+    writeFileSync(goldenPath(golden.fixture, set), `${JSON.stringify(golden)}\n`);
   const manifest = currentManifest(
     goldens.map((g) => g.fixture),
-    course,
+    set,
   );
-  writeFileSync(manifestPath(course), `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(manifestPath(set), `${JSON.stringify(manifest, null, 2)}\n`);
 }

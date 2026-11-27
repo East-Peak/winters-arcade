@@ -42,7 +42,7 @@ function startingRace(fixture: Fixture, track: Track): Race {
     const edit = fixture.attackPoints?.find((a) => a.rider === i);
     return edit ? { ...profile, attacksAt: edit.at } : profile;
   });
-  const race = createRace(track, roster);
+  const race = createRace(track, roster, fixture.wind);
   const { placements, pickups } = fixture;
   if (!placements && !pickups) return race;
   const riders = race.riders.map((r, i) => {

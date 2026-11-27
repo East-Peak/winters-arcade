@@ -1,0 +1,18 @@
+{
+  "course": "winters",
+  "goldenVersion": "winters-v2-wind",
+  "node": "v26.4.0",
+  "vitest": "5.1.2",
+  "checkpointEvery": 60,
+  "configFingerprint": "1594f30ef12f6d9e76943a6f59f39736d175ab2418c7c64ad5a29d58f035b472",
+  "fixtures": [
+    "competent-prevailing",
+    "competent-strong",
+    "casual-northerly",
+    "expert-varied-prevailing",
+    "first-timer-varied-strong",
+    "sit-in-varied-northerly",
+    "bust-strong",
+    "dropped-at-summit-prevailing"
+  ]
+}
