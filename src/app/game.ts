@@ -7,6 +7,7 @@
 import type { AudioPort } from '../audioPort';
 import type { Result } from '../game/race';
 import type { Control, Race } from '../game/types';
+import { CALM, windLine, type Wind } from '../sim';
 import type { CourseId } from '../track/course';
 import type { Bests, BestTime } from '../ui/courseMemory';
 import type { CourseChoice } from '../ui/screens';
@@ -63,7 +64,15 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   activate(course: CourseId): void;
   /** Best times, one per course. */
   bests: Pick<Bests, 'record'>;
-  newRace(): Race;
+  /** A race in `wind` (the one drawn for this visit to the title). */
+  newRace(wind: Wind): Race;
+  /**
+   * A new race seed, drawn when the title screen opens. The wind of a course comes from it
+   * (`windFor`); Restart and Replay keep it, going back to the title draws another.
+   */
+  drawSeed?(): number;
+  /** The wind a course has for a seed: its own random stream, nothing else moves. */
+  windFor?(course: CourseId, seed: number): Wind;
   advance(race: Race, control: Control): Race;
   /** The demo rider behind the title screen. */
   autopilot(race: Race): Control;
@@ -90,6 +99,8 @@ export interface Game {
   /** The race now, and the step before it: frames are drawn between the two. */
   readonly race: Race;
   readonly shown: Race;
+  /** The wind of the course picked, for this seed. */
+  readonly wind: Wind;
   showTitle(): void;
   /** Start (or restart from the results) a race, on `course` or the one already picked. */
   start(course?: CourseId): void;
@@ -110,7 +121,10 @@ export function createGame(deps: GameDeps): Game {
   const { audio, view, reactions } = deps;
   let screen: ScreenState = 'title';
   let course: CourseId = deps.initialCourse;
-  let race = deps.newRace();
+  let seed = deps.drawSeed?.() ?? 0;
+  /** The wind this seed gives a course. */
+  const windOf = (id: CourseId): Wind => deps.windFor?.(id, seed) ?? CALM;
+  let race = deps.newRace(windOf(course));
   let shown = race;
   let runs = 0;
   let audioReady = false;
@@ -130,6 +144,7 @@ export function createGame(deps: GameDeps): Game {
     onStart: (picked) => game.start(picked),
     onReplay: () => game.start(),
     onRegister: () => deps.tracker.track('register'),
+    windLine: (id) => windLine(windOf(id)),
   };
   const pauseHandlers: PauseHandlers = {
     onResume: () => game.resume(),
@@ -167,7 +182,7 @@ export function createGame(deps: GameDeps): Game {
     deps.presenter.cancel(reason);
     deps.tracker.track(runs === 0 ? 'start' : 'replay');
     runs += 1;
-    race = deps.newRace();
+    race = deps.newRace(windOf(course));
     shown = race;
     // The start gesture is consumed: a Space start must not also fire the first boost.
     deps.input.flush();
@@ -188,7 +203,9 @@ export function createGame(deps: GameDeps): Game {
     cancelPending();
     deps.presenter.cancel('quit');
     release();
-    race = deps.newRace();
+    // Back at the title: a new day, a new wind.
+    seed = deps.drawSeed?.() ?? seed;
+    race = deps.newRace(windOf(course));
     shown = race;
     view.title(handlers);
   }
@@ -235,6 +252,9 @@ export function createGame(deps: GameDeps): Game {
     get shown() {
       return shown;
     },
+    get wind() {
+      return windOf(course);
+    },
 
     showTitle() {
       view.title(handlers);
@@ -279,7 +299,7 @@ export function createGame(deps: GameDeps): Game {
         if (race.phase !== 'racing') endRace();
       } else if (screen === 'title') {
         race = deps.advance(race, deps.autopilot(race));
-        if (race.phase !== 'racing') race = deps.newRace();
+        if (race.phase !== 'racing') race = deps.newRace(windOf(course));
       }
     },
 

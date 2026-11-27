@@ -1,10 +1,11 @@
 import type { AudioPort } from '../audioPort';
 import { raceReadout } from '../game/readout';
 import { livePlace } from '../game/race';
+import { windAt } from '../game/shelters';
 import { raceSituation } from '../game/situation';
 import type { Race } from '../game/types';
 import type { TouchControls } from '../input';
-import { canPush, TUNING } from '../sim';
+import { canPush, TUNING, windWord } from '../sim';
 import { firstOccurrence, sampleAt, sectorAt } from '../track';
 import type { Track } from '../track/types';
 import { buttonAction } from '../ui/buttonAction';
@@ -70,6 +71,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
           penaltySeconds: player.penalty.penaltySeconds,
           legs: effort.legs,
           legsState: mode === 'racing' ? legsState : 'cruising',
+          windWord: windWord(windAt(race, track, player.s)),
           boosts: effort.matches,
           boostSlots: TUNING.effort.maxMatches,
           stack: effort.stack,

@@ -87,6 +87,26 @@ describe('title screen', () => {
     screen.remove();
   });
 
+  it("shows the day's wind under the course choice, for the course on offer", () => {
+    const h = {
+      ...handlers(),
+      windLine: (id: string) => (id === 'winters' ? 'Wind: southwest, breezy' : 'Wind: calm'),
+    };
+    const screen = titleScreen(h);
+    const line = screen.querySelector<HTMLElement>('.wind-line')!;
+    expect(line.textContent).toBe('Wind: southwest, breezy');
+    document.body.append(screen);
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    tap('ArrowDown');
+    expect(line.textContent).toBe('Wind: calm');
+    screen.remove();
+  });
+
+  it('has no wind line when nothing says one', () => {
+    const line = titleScreen(handlers()).querySelector<HTMLElement>('.wind-line')!;
+    expect(line.hidden).toBe(true);
+  });
+
   it('marks the remembered course as the pick', () => {
     const h = { ...handlers(), selected: () => 'slice' as const };
     const [full, slice] = choices(titleScreen(h));

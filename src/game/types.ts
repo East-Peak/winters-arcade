@@ -98,6 +98,8 @@ export type RaceEvent =
       readonly occurrence: string;
     }
   | { readonly type: 'sittingIn' }
+  /** The road turns into a strong crosswind: said once a race, to the player. */
+  | { readonly type: 'crosswind' }
   | { readonly type: 'finish'; readonly rider: number; readonly occurrence: string };
 
 /** A boost waiting on the road: ride over it to pick it up. */

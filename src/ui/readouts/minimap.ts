@@ -16,6 +16,7 @@ import {
 } from './course';
 import { attrSetter } from './cache';
 import { svg } from './svg';
+import { createWindMark } from './windMark';
 
 /** The minimap's square, in its own viewBox units. */
 export const MAP_BOX = { size: 100, pad: 9 } as const;
@@ -62,6 +63,7 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
           mark('finish', last, 4),
         ];
 
+  const wind = createWindMark();
   const you = svg('circle', { class: 'wr-map-you', r: 5, cx: 0, cy: 0 });
   const root = el(
     'div',
@@ -75,6 +77,7 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
       ...marks,
       you,
     ),
+    wind.root,
   );
 
   const setX = attrSetter(you, 'cx');
@@ -82,6 +85,7 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
   return {
     root,
     update(readout) {
+      wind.update(readout.wind);
       if (pts.length === 0) return;
       const metres = gameToRealMetres(track.course.sectors, lapPosition(track, readout.s));
       const at = fit.map(pointAtRealMetres(loop, pts, metres, length));

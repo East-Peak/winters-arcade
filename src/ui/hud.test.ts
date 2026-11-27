@@ -133,6 +133,21 @@ describe('HUD', () => {
     expect(word()).toBe('EMPTY');
   });
 
+  it('names the wind when the rider is out of shelter, and says DRAFT in a draft whatever the wind', () => {
+    const hud = createHud();
+    const word = (): string => hud.root.querySelector('.hud-legs-state')!.textContent ?? '';
+    for (const w of ['HEADWIND', 'TAILWIND', 'CROSSWIND'] as const) {
+      hud.update({ ...base, legsState: 'cruising', windWord: w });
+      expect(word()).toBe(w);
+    }
+    hud.update({ ...base, legsState: 'cruising', windWord: null });
+    expect(word()).toBe('IN THE WIND');
+    hud.update({ ...base, legsState: 'drafting', windWord: 'HEADWIND' });
+    expect(word()).toBe('DRAFT');
+    hud.update({ ...base, legsState: 'pushing', windWord: 'CROSSWIND' });
+    expect(word()).toBe('PUSHING');
+  });
+
   it('names what Space does right now: boost or argue', () => {
     const hud = createHud();
     const hint = (): string => hud.root.querySelector('.hud-hint')!.textContent ?? '';

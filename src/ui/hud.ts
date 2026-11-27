@@ -14,6 +14,8 @@ export interface HudState {
   legs: number;
   /** What the Legs are doing right now. */
   legsState: 'cruising' | 'drafting' | 'pushing' | 'easing' | 'empty';
+  /** The wind the rider is in with no shelter: the word for IN THE WIND to say instead; null in calm air. */
+  windWord?: 'HEADWIND' | 'TAILWIND' | 'CROSSWIND' | null;
   /** Boosts in hand, and the most that can be carried. */
   boosts: number;
   boostSlots: number;
@@ -63,6 +65,11 @@ const LEGS_WORD: Record<HudState['legsState'], string> = {
   easing: 'EASING',
   empty: 'EMPTY',
 };
+/** The word for what the Legs are doing; in the wind, out of shelter, it says which wind. */
+function legsWord(state: HudState): string {
+  if (state.legsState === 'cruising' && state.windWord) return state.windWord;
+  return LEGS_WORD[state.legsState];
+}
 const NO_TAG: Held<StateKey> = { shown: null, pending: null, since: 0 };
 
 /** One row of boost pips (alight, in hand, empty) and the stack count. */
@@ -170,10 +177,10 @@ export function createHud(): Hud {
         legs.forEach((l) => (l.fill.style.width = v)),
       );
       set('bar', state.legsState, (v) => legs.forEach((l) => (l.bar.className = `hud-bar ${v}`)));
-      set('legs', state.legsState, (v) =>
+      set('legs', `${state.legsState}/${state.windWord ?? ''}`, () =>
         legs.forEach((l) => {
-          l.state.textContent = LEGS_WORD[state.legsState];
-          l.state.className = `hud-legs-state ${v}`;
+          l.state.textContent = legsWord(state);
+          l.state.className = `hud-legs-state ${state.legsState}`;
         }),
       );
       held = holdKey(held, stateKey(state.situation), nowMs);

@@ -13,7 +13,9 @@ import {
   MeshLambertMaterial,
   type Material,
 } from 'three';
+import { NO_SHELTER, type Shelter } from '../sim';
 import { KITS, PALETTE } from './palette';
+import { wakeGlow, wakeVertices } from './wakePlan';
 
 /** Riders are drawn a little larger than life so silhouettes survive the high camera. */
 export const ACTOR_SCALE = 1.3;
@@ -60,35 +62,15 @@ function blobShadow(radiusX: number, radiusZ: number): Mesh {
 
 /**
  * The draft wake: a trail of chevrons on the road behind a rider, pointing up the road
- * at the wheel to follow, big and bright close in and fading out by 8 m — the same
- * shape as the rule. This is the thing the player steers for, so it is drawn, not implied.
+ * at the wheel to follow, big and bright close in and fading out by 8 m: the shape of the
+ * rule. In the wind it leans downwind and stretches or shortens, as the rule does (see
+ * `wakePlan`, which both are drawn from). This is the thing the player steers for, so it is
+ * drawn, not implied.
  */
 function wakeStrip(): Mesh {
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const chevrons = 5;
-  for (let i = 0; i < chevrons; i++) {
-    const t = i / (chevrons - 1);
-    const z = 1.5 + t * 5.6;
-    const half = 0.8 - t * 0.42;
-    const thick = 0.5 - t * 0.2;
-    const sweep = half * 0.7;
-    const glow = 1 - t * 0.8;
-    // Two arms meeting at a point that leads toward the rider casting the wake.
-    for (const side of [-1, 1] as const) {
-      const tip = [0, 0, z - sweep] as const;
-      const tipBack = [0, 0, z - sweep + thick] as const;
-      const wing = [side * half, 0, z] as const;
-      const wingBack = [side * half, 0, z + thick] as const;
-      for (const p of [tip, wing, wingBack, tip, wingBack, tipBack]) {
-        positions.push(p[0], p[1], p[2]);
-        colors.push(glow, glow, glow);
-      }
-    }
-  }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('position', new Float32BufferAttribute(wakeVertices(NO_SHELTER), 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(wakeGlow(), 3));
   const material = new MeshBasicMaterial({
     color: PALETTE.wake,
     vertexColors: true,
@@ -106,6 +88,17 @@ function wakeStrip(): Mesh {
   return mesh;
 }
 
+/** Lay a rider's wake along the shelter it casts now. Only touches the geometry when the shelter moved. */
+export function shapeWake(actor: RiderActor, shelter: Shelter): void {
+  const shape = actor.wakeShape;
+  if (shape.shear === shelter.shear && shape.length === shelter.length) return;
+  shape.shear = shelter.shear;
+  shape.length = shelter.length;
+  const position = actor.wake.geometry.getAttribute('position');
+  position.array.set(wakeVertices(shelter));
+  position.needsUpdate = true;
+}
+
 export interface RiderActor {
   root: Group;
   /** Head and shoulders: lifts and nods with effort. */
@@ -115,6 +108,8 @@ export interface RiderActor {
   legs: readonly [Mesh, Mesh];
   wake: Mesh;
   wakeMaterial: MeshBasicMaterial;
+  /** The shelter the wake is laid along now (so it is only redrawn when it moves). */
+  wakeShape: { shear: number; length: number };
 }
 
 /** Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. */
@@ -174,7 +169,15 @@ export function createRider(kitIndex: number, isPlayer: boolean): RiderActor {
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
-  return { root, torso, lean, legs, wake, wakeMaterial: wake.material as MeshBasicMaterial };
+  return {
+    root,
+    torso,
+    lean,
+    legs,
+    wake,
+    wakeMaterial: wake.material as MeshBasicMaterial,
+    wakeShape: { shear: 0, length: 1 },
+  };
 }
 
 export interface MotoActor {

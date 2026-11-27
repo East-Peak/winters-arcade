@@ -21,7 +21,14 @@ import { catchWindow } from '../sim';
 import { pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
-import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
+import {
+  createMoto,
+  createPickup,
+  createRider,
+  shapeWake,
+  type MotoActor,
+  type RiderActor,
+} from './actors';
 import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
@@ -246,6 +253,7 @@ export class GameScene {
       actor.torso.rotation.x = TORSO_PITCH - pose.rise * 2.2 + pose.nod;
       actor.legs[0].parent?.rotation.set(Math.sin(r.pedal) * 0.75, 0, 0);
       actor.legs[1].parent?.rotation.set(Math.sin(r.pedal + Math.PI) * 0.75, 0, 0);
+      shapeWake(actor, r.shelter);
       actor.wakeMaterial.opacity = 0.5 + r.wakeHeat * (0.35 + 0.15 * Math.sin(view.time * 14));
       actor.wakeMaterial.color.setHex(r.wakeHeat > 0.02 ? PALETTE.wakeHot : PALETTE.wake);
       const marker = actor.lean.getObjectByName('marker');

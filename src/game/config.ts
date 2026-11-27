@@ -136,6 +136,11 @@ export const GAME = {
   chase: { from: 0.8, full: 1.4, bonus: 1.1 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
+  /** Wind, on the player's screens. */
+  wind: {
+    /** The first stretch where the crosswind is at least this strong (m/s) earns the one warning banner. */
+    crosswindWarn: 2.5,
+  },
   /** Seconds of continuous drafting before the "sitting in" popup fires. */
   draftPopupAfter: 2.5,
   /** The player is told the feed zone is coming this far (m) before the hand-up. */

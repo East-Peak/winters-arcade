@@ -1,6 +1,7 @@
 import { finishLine, nextAhead } from '../track/course';
 import { sampleAt, sectorAt } from '../track/query';
 import { type Track } from '../track/types';
+import type { Wind } from '../sim';
 import type { Race, Rider } from './types';
 
 /** How hard a rider is going, as the rider list and the 3D rider show it. */
@@ -25,6 +26,8 @@ export interface RiderReadout {
 }
 
 export interface Readout {
+  /** The wind this race is ridden in (the map's mark reads it). */
+  readonly wind: Wind;
   /** Front of the race first. */
   readonly riders: readonly RiderReadout[];
   readonly moto: { readonly s: number; readonly watching: boolean };
@@ -104,6 +107,7 @@ export function raceReadout(race: Race, track: Track): Readout {
       : 0;
   const top = nextAhead(track.course, 'kom', here);
   return {
+    wind: race.wind,
     riders,
     moto: { s: race.moto.s, watching: race.moto.watching },
     s: here,

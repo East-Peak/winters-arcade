@@ -136,6 +136,11 @@ export function createRaceReactions(track: Track): RaceReactions {
             ),
           ],
         };
+      case 'crosswind':
+        return {
+          effects: [],
+          popups: [say('crosswind', 'race', 0, POPUPS.crosswind, 'cool')],
+        };
       case 'lastKilometre':
         return {
           effects: [{ kind: 'music', change: 'hurry' }],

@@ -127,6 +127,8 @@ export const POPUPS = {
   offRoad: 'Off the road!',
   hayBale: 'Hay bale! Oof.',
   lastKilometre: '1 km to go!',
+  /** The road turns into a strong crosswind: once a race. */
+  crosswind: 'CROSSWIND · find the shelter',
   empty: 'Legs empty — ease off',
   /** Space with nothing left to burn. */
   noBoosts: 'No boosts left',

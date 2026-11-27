@@ -26,6 +26,8 @@ export interface ScreenHandlers {
   onRegister(): void;
   /** A touch device: show the thumb controls in the how-to instead of the keys. */
   touch?: boolean;
+  /** Today's wind on a course, as the title says it ("Wind: southwest, breezy"); none when absent. */
+  windLine?(course: CourseId): string;
 }
 
 function registerLink(handlers: ScreenHandlers): HTMLAnchorElement {
@@ -212,6 +214,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   let picked = handlers.selected();
   const stage = el('p', 'stage-name');
   const blurb = el('p', 'blurb');
+  const wind = el('p', 'wind-line');
   const buttons = courses.map((course) => {
     const button = el(
       'button',
@@ -238,6 +241,8 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       if (on) {
         stage.textContent = course.labels.stage;
         blurb.textContent = course.labels.blurb;
+        wind.textContent = handlers.windLine?.(id) ?? '';
+        wind.hidden = wind.textContent === '';
       }
     });
   }
@@ -259,6 +264,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
         ),
       ),
       el('div', 'choices', ...buttons),
+      wind,
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),
       disclaimer(),

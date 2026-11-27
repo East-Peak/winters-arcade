@@ -1,9 +1,10 @@
 import type { FrameView } from '../render/view';
-import { TUNING } from '../sim';
+import { NO_SHELTER, TUNING } from '../sim';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import { GAME } from './config';
 import { effortState } from './readout';
+import { sheltersOf } from './shelters';
 import type { Race } from './types';
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -30,6 +31,7 @@ export function frameView(
   const leader = player?.leader ?? null;
   const heat = player ? player.draft / TUNING.draft.maxReduction : 0;
   const nearLine = player !== undefined && player.d < 0.5;
+  const shelters = sheltersOf(curr, track);
   return {
     riders: curr.riders.map((r, i) => {
       const was = prev.riders[i] ?? r;
@@ -41,6 +43,7 @@ export function frameView(
         effort: effortState(r, sampleAt(track, r.s).grade),
         windUp: r.windUp > 0,
         wakeHeat: i === leader ? heat : 0,
+        shelter: shelters?.[i] ?? NO_SHELTER,
       };
     }),
     moto: {

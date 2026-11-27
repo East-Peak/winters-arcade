@@ -38,6 +38,8 @@ export const POLICY = {
   crash: { size: 'big', priority: 80, expiryMs: WARNING_EXPIRY, paced: false },
   offRoad: { size: 'big', priority: 75, expiryMs: WARNING_EXPIRY, paced: false },
   released: { size: 'big', priority: 70, expiryMs: 3000, paced: false },
+  // The road turns into a strong crosswind: about what is coming, so it is not paced.
+  crosswind: { size: 'big', priority: 65, expiryMs: 3000, paced: false },
   // The player's own button: it takes the place of a paced BIG that matters less (chatter,
   // a reward); behind a warning or a bigger BIG it waits out one banner, no longer.
   attack: { size: 'big', priority: 30, expiryMs: BANNER_MS + 100, paced: false, answer: true },

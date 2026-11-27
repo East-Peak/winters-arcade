@@ -1,4 +1,5 @@
 import type { EffortState } from '../game/readout';
+import type { Shelter } from '../sim';
 
 /** What the renderer needs to draw one frame. The game fills this in; the renderer never reads sim state. */
 export interface RiderView {
@@ -14,6 +15,8 @@ export interface RiderView {
   windUp: boolean;
   /** 0…1: how strongly the player is sitting in this rider's wake. */
   wakeHeat: number;
+  /** The shelter this rider casts in the wind (today's straight box in calm air): the wake is laid along it. */
+  shelter: Shelter;
 }
 
 export interface MotoView {

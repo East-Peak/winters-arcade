@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CALM, compassName, onRoad, pickWind, strengthWord, windLine, type Wind } from './wind';
+import {
+  CALM,
+  compassName,
+  onRoad,
+  pickWind,
+  strengthWord,
+  windLine,
+  windWord,
+  type Wind,
+} from './wind';
 
 const south = (speed: number): Wind => ({ from: 180, speed });
 
@@ -61,5 +70,18 @@ describe('words', () => {
   it('writes the title line', () => {
     expect(windLine({ from: 225, speed: 3 })).toBe('Wind: southwest, breezy');
     expect(windLine(CALM)).toBe('Wind: calm');
+  });
+});
+
+describe('windWord', () => {
+  it('names the bigger part of the wind on the road', () => {
+    expect(windWord({ head: 4, cross: 2 })).toBe('HEADWIND');
+    expect(windWord({ head: -4, cross: 2 })).toBe('TAILWIND');
+    expect(windWord({ head: 1, cross: -3 })).toBe('CROSSWIND');
+    expect(windWord({ head: 1, cross: 3 })).toBe('CROSSWIND');
+  });
+  it('says nothing in calm air or a whisper', () => {
+    expect(windWord({ head: 0, cross: 0 })).toBeNull();
+    expect(windWord({ head: 0.4, cross: -0.4 })).toBeNull();
   });
 });

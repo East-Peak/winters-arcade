@@ -22,6 +22,11 @@ export const TUNING = {
     lengthMax: 1.4,
     /** How much narrower the shelter gets at full shear: half the width is 1 - 0.5. */
     narrowAtFullShear: 0.5,
+    /** Strength words, m/s: below `breezeFrom` the air is CALM, from `windyFrom` it is WINDY. */
+    breezeFrom: 0.5,
+    windyFrom: 5.5,
+    /** The Legs word names the wind (HEADWIND, TAILWIND, CROSSWIND) once it is at least this strong, m/s. */
+    wordFrom: 1,
   },
   effort: {
     startMatches: 3,

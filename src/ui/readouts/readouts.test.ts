@@ -6,6 +6,7 @@ import profile from '../../data/course-profile.json';
 import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
 import { finishLine, firstOccurrence, lapLength, loadTrack, pieces } from '../../track';
+import { CALM } from '../../sim';
 import { gapToY, YOU_Y } from './bunch';
 import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
 import { createReadouts, type Frame, type Readouts } from './index';
@@ -33,6 +34,7 @@ function rider(kit: number, place: number, over: Partial<RiderReadout> = {}): Ri
 
 function readout(order: number[] = [1, 2, 0, 3, 4, 5], over: Partial<Readout> = {}): Readout {
   return {
+    wind: CALM,
     riders: order.map((kit, i) => rider(kit, i + 1)),
     moto: { s: 400, watching: false },
     s: 960,
@@ -460,6 +462,29 @@ describe('minimap', () => {
       expect(Number(q('.wr-map-you').getAttribute('cx'))).toBeCloseTo(at.x, 1);
       expect(Number(q('.wr-map-you').getAttribute('cy'))).toBeCloseTo(at.y, 1);
     }
+  });
+});
+
+describe('the wind mark', () => {
+  const word = (): string => q('.wr-wind-word').textContent ?? '';
+  const arrow = (): SVGElement => q('.wr-wind-arrow') as unknown as SVGElement;
+  it('says CALM with no arrow in calm air', () => {
+    r.update(frame({ readout: readout(undefined, { wind: CALM }) }));
+    expect(word()).toBe('CALM');
+    expect(q('.wr-wind').getAttribute('data-calm')).toBe('true');
+  });
+  it('points where the wind blows to, on a north-up map, with a word for how hard', () => {
+    // From the south-west (225): it blows toward the north-east, 45 degrees clockwise from up.
+    r.update(frame({ readout: readout(undefined, { wind: { from: 225, speed: 4 } }) }));
+    expect(word()).toBe('BREEZE');
+    expect(q('.wr-wind').getAttribute('data-calm')).toBe('false');
+    expect(arrow().getAttribute('transform')).toBe('rotate(45 12 12)');
+    r.update(frame({ readout: readout(undefined, { wind: { from: 0, speed: 8 } }) }));
+    expect(word()).toBe('WINDY');
+    expect(arrow().getAttribute('transform')).toBe('rotate(180 12 12)');
+  });
+  it('sits inside the minimap', () => {
+    expect(q('.wr-map').contains(q('.wr-wind'))).toBe(true);
   });
 });
 

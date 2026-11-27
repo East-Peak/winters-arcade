@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AudioPort } from '../audioPort';
 import { createRace, type Result } from '../game/race';
 import type { Control, Race, RaceEvent } from '../game/types';
+import type { Wind } from '../sim';
 import { loadTrack } from '../track';
 import type { CourseId } from '../track/course';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
@@ -17,6 +18,9 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
   const log: string[] = [];
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
   let races = 0;
+  /** The wind of every race made, and how many seeds were drawn. */
+  const winds: Wind[] = [];
+  let draws = 0;
   /** The course the world is built for now, as `activate` last left it. */
   let course: CourseId = 'slice';
   let script: { events?: RaceEvent[]; phase?: Race['phase']; over?: boolean } = {};
@@ -83,7 +87,11 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
         return { best: seconds, isNew: true };
       },
     },
-    newRace: () => {
+    drawSeed: () => ++draws,
+    windFor: (id, seed) =>
+      id === 'winters' ? { from: seed * 10, speed: seed } : { from: 0, speed: 0 },
+    newRace: (wind) => {
+      winds.push(wind);
       races += 1;
       log.push(`race:new:${races}:${course}`);
       const fresh = createRace(tracks[course]);
@@ -157,6 +165,8 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     script: (s: typeof script) => void (script = s),
     clear: () => void (log.length = 0),
     course: () => course,
+    winds: () => winds,
+    draws: () => draws,
   };
 }
 
@@ -683,5 +693,33 @@ describe('the course picked', () => {
     expect(r.game.course).toBe('slice');
     expect(r.course()).toBe('slice');
     expect(cups(r.game.race)).toBe(SLICE_CUPS);
+  });
+});
+
+describe('the wind of a race', () => {
+  it('is drawn once when the title opens, and the title says it for each course', () => {
+    const r = rig();
+    expect(r.draws()).toBe(1);
+    r.game.showTitle();
+    const handlers = r.handlers.screen as ScreenHandlers;
+    expect(handlers.windLine?.('winters')).toBe('Wind: north, breezy');
+    expect(handlers.windLine?.('slice')).toBe('Wind: calm');
+  });
+
+  it('is the same for a restart and for a replay, and a new one after quitting to the title', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start('winters');
+    const first = r.winds().at(-1);
+    expect(first).toEqual({ from: 10, speed: 1 });
+    r.game.pause();
+    (r.handlers.pause as PauseHandlers).onRestart();
+    expect(r.winds().at(-1)).toEqual(first);
+    r.game.pause();
+    (r.handlers.pause as PauseHandlers).onQuit();
+    expect(r.draws()).toBe(2);
+    r.game.start('winters');
+    expect(r.winds().at(-1)).toEqual({ from: 20, speed: 2 });
+    expect(r.game.wind).toEqual({ from: 20, speed: 2 });
   });
 });

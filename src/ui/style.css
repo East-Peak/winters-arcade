@@ -683,6 +683,13 @@ body {
   text-wrap: balance;
   text-shadow: 0 2px 0 var(--ink);
 }
+.wind-line {
+  margin: 0;
+  font-size: clamp(15px, 2.8vmin, 20px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 0 var(--ink);
+}
 .howto {
   list-style: none;
   margin: 0;

@@ -1,3 +1,5 @@
+import { TUNING } from './tuning';
+
 /** The wind: where it comes from and how hard, and what a stretch of road makes of it. */
 
 export interface Wind {
@@ -71,11 +73,10 @@ export function compassName(deg: number): string {
   return POINTS[Math.round((((deg % 360) + 360) % 360) / 45) % 8] as string;
 }
 
-/** Strength words, shared by the map's mark and the title. Metres per second. */
-export const WIND_WORDS = { breezeFrom: 0.5, windyFrom: 5.5 } as const;
-
+/** The strength word, shared by the map's mark and the title. */
 export function strengthWord(speed: number): 'CALM' | 'BREEZE' | 'WINDY' {
-  return speed < WIND_WORDS.breezeFrom ? 'CALM' : speed < WIND_WORDS.windyFrom ? 'BREEZE' : 'WINDY';
+  const t = TUNING.wind;
+  return speed < t.breezeFrom ? 'CALM' : speed < t.windyFrom ? 'BREEZE' : 'WINDY';
 }
 
 /** The title's line: "Wind: southwest, breezy". */
@@ -83,4 +84,18 @@ export function windLine(wind: Wind): string {
   const word = strengthWord(wind.speed);
   if (word === 'CALM') return 'Wind: calm';
   return `Wind: ${compassName(wind.from)}, ${word === 'BREEZE' ? 'breezy' : 'windy'}`;
+}
+
+export type WindWord = 'HEADWIND' | 'TAILWIND' | 'CROSSWIND';
+
+/**
+ * What a rider out of shelter is riding in: the bigger of the two parts of the wind on the road
+ * names it. Null when neither part is a word's worth.
+ */
+export function windWord({ head, cross }: WindOnRoad): WindWord | null {
+  const along = Math.abs(head);
+  const across = Math.abs(cross);
+  if (Math.max(along, across) < TUNING.wind.wordFrom) return null;
+  if (across > along) return 'CROSSWIND';
+  return head > 0 ? 'HEADWIND' : 'TAILWIND';
 }

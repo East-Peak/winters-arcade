@@ -1,6 +1,7 @@
-import { onRoad, shelterOf, type Shelter, type WindOnRoad } from '../sim';
+import { onRoad, shelterOf, type Shelter, type Wind, type WindOnRoad } from '../sim';
 import { realHeadingAt } from '../track/query';
 import type { Track } from '../track/types';
+import { GAME } from './config';
 import type { Race } from './types';
 
 /** The wind on the road at race distance `s`: along it (head) and across it (cross). */
@@ -26,4 +27,27 @@ export function sheltersOf(race: Race, track: Track): readonly Shelter[] | undef
     cache.set(race, shelters);
   }
   return shelters;
+}
+
+/** Race distance where the road first turns into a strong crosswind, or null. Asked once per wind and track. */
+const marks = new WeakMap<Track, WeakMap<Wind, number | null>>();
+
+/** The first distance (past the start) where the crosswind reaches `GAME.wind.crosswindWarn`: the banner's place. */
+export function crosswindMark(track: Track, wind: Wind): number | null {
+  if (wind.speed === 0) return null;
+  let byWind = marks.get(track);
+  if (!byWind) marks.set(track, (byWind = new WeakMap()));
+  const known = byWind.get(wind);
+  if (known !== undefined) return known;
+  let found: number | null = null;
+  const first = track.course.start.leaderS + 30;
+  for (let s = first; s < track.length; s += track.step) {
+    const { cross } = onRoad(wind, realHeadingAt(track, s));
+    if (Math.abs(cross) >= GAME.wind.crosswindWarn) {
+      found = s;
+      break;
+    }
+  }
+  byWind.set(wind, found);
+  return found;
 }

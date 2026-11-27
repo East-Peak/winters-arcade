@@ -42,7 +42,7 @@ import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
-import { sheltersOf, windAt } from './shelters';
+import { crosswindMark, sheltersOf, windAt } from './shelters';
 import { chaseBoost } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
 
@@ -541,6 +541,11 @@ function advance(
       if (was < kite.at && player.s >= kite.at) {
         events.push({ type: 'lastKilometre', occurrence: kite.occurrence });
       }
+    }
+    // The road turns into a strong crosswind: said once, as the player rides into it.
+    const crosswind = crosswindMark(track, race.wind);
+    if (crosswind !== null && crossing(was, player.s, crosswind) !== null) {
+      events.push({ type: 'crosswind' });
     }
     // Each feed zone: announced on the way in, and owned up to if you ride out without a bottle.
     for (const feed of feeds) {

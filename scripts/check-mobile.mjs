@@ -768,7 +768,8 @@ async function effortAB(browser, url, profile, insets, plan) {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     if (insets) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
-    await page.goto(`${url}${forCourse('?probe&play&silent')}`, { waitUntil: 'load' });
+    // The same wind both times (?seed): the two runs must be the same race but for the input.
+    await page.goto(`${url}${forCourse('?probe&play&silent&seed=1')}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
       timeout: 30_000,
     });
