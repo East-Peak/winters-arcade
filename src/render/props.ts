@@ -17,6 +17,9 @@ import { hash2, valueNoise } from './noise';
 import { PALETTE } from './palette';
 import type { TerrainField } from './terrainField';
 
+/** Metres a side of one tile of oaks. */
+const OAK_TILE = 240;
+
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 
 /** A chunky painted board. Text is drawn once to a small canvas and sampled unfiltered. */
@@ -90,7 +93,7 @@ function orchardTree(b: MeshBuilder, base: Vec3, scale: number, alt: boolean): v
 }
 
 /** Valley oaks scattered over the hills, thinning out toward the crowns. */
-function scatterOaks(b: MeshBuilder, field: TerrainField): void {
+function scatterOaks(tileOf: (x: number, z: number) => MeshBuilder, field: TerrainField): void {
   const { minX, maxX, minZ, maxZ } = field.bounds;
   const spacing = 30;
   for (let gz = minZ; gz < maxZ; gz += spacing) {
@@ -104,7 +107,7 @@ function scatterOaks(b: MeshBuilder, field: TerrainField): void {
       if (probe.distance < 13 || probe.distance > 300) continue;
       const scale = 0.9 + hash2(i, j, 4) * 0.9;
       oak(
-        b,
+        tileOf(x, z),
         [x, field.heightAt(x, z) - 0.3, z],
         scale,
         hash2(i, j, 5) * 6.28,
@@ -270,7 +273,17 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   const group = new Group();
   group.name = 'props';
 
-  scatterOaks(b, field);
+  // The oaks are tiled: one mesh to a square of country, so what is behind you is not drawn.
+  const oaks = new Map<number, MeshBuilder>();
+  scatterOaks((x, z) => {
+    const key = Math.floor(z / OAK_TILE) * 4096 + Math.floor(x / OAK_TILE);
+    let tile = oaks.get(key);
+    if (!tile) {
+      tile = new MeshBuilder();
+      oaks.set(key, tile);
+    }
+    return tile;
+  }, field);
   // The orchard and the tractor dress the first feed zone.
   const firstFeedEnd = feeds[0]?.end ?? 0;
   plantOrchard(b, track, field, -40, firstFeedEnd + 150);
@@ -349,8 +362,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     }
   }
 
-  group.add(
-    new Mesh(b.build(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
-  );
+  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  group.add(new Mesh(b.build(), material));
+  for (const tile of oaks.values()) group.add(new Mesh(tile.build(), material));
   return group;
 }
