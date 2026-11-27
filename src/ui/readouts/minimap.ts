@@ -1,5 +1,6 @@
-/** Corner minimap: the real loop, the slice in gold, and the player on it. */
+/** Corner minimap: the real loop, the part the course covers in gold, its marks, and the player. */
 import type { Readout } from '../../game/readout';
+import { finishLine, firstOccurrence, realSpan } from '../../track/course';
 import { lapPosition } from '../../track/query';
 import { type Track } from '../../track/types';
 import { el } from '../dom';
@@ -25,20 +26,40 @@ export interface Minimap {
   update(readout: Readout): void;
 }
 
+const round = (n: number): string => String(Math.round(n * 10) / 10);
 const polyline = (pts: readonly ScreenPoint[]): string =>
   pts.map((p) => `${Math.round(p.x * 10) / 10},${Math.round(p.y * 10) / 10}`).join(' ');
 
-export function createMinimap(
-  track: Track,
-  loop: readonly LoopPoint[],
-  slice: readonly [number, number],
-): Minimap {
+/** Start and finish closer than this (box units) are one mark: a lap that comes back to its start. */
+const MARKS_TOGETHER = 6;
+
+export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap {
+  const { course } = track;
+  const slice = realSpan(course);
   const pts = toPoints(loop);
   const length = loopLength(loop);
   const fit = fitOutline(pts, MAP_BOX);
   // The loop is closed back to its first point so the seam is not left open.
   const outline = pts.length > 0 ? [...fit.points, fit.points[0] as ScreenPoint] : [];
   const sliced = sliceSegment(loop, pts, slice[0], slice[1], length).map(fit.map);
+
+  // Where the course starts, its feed zone and its line, on the same outline.
+  const markAt = (s: number): ScreenPoint =>
+    fit.map(pointAtRealMetres(loop, pts, gameToRealMetres(course.sectors, s), length));
+  const mark = (kind: string, at: ScreenPoint, r: number): SVGElement =>
+    svg('circle', { class: `wr-map-mark wr-map-${kind}`, r, cx: round(at.x), cy: round(at.y) });
+  const first = markAt(0);
+  const last = markAt(finishLine(course).at);
+  const marks =
+    pts.length === 0
+      ? []
+      : [
+          ...(Math.hypot(first.x - last.x, first.y - last.y) < MARKS_TOGETHER
+            ? []
+            : [mark('start', first, 3.4)]),
+          mark('feed', markAt(firstOccurrence(course, 'feed').handUp), 3),
+          mark('finish', last, 4),
+        ];
 
   const you = svg('circle', { class: 'wr-map-you', r: 5, cx: 0, cy: 0 });
   const root = el(
@@ -50,13 +71,13 @@ export function createMinimap(
       svg('polyline', { class: 'wr-map-loop', points: polyline(outline) }),
       svg('polyline', { class: 'wr-map-case', points: polyline(sliced) }),
       svg('polyline', { class: 'wr-map-slice', points: polyline(sliced) }),
+      ...marks,
       you,
     ),
   );
 
   const setX = attrSetter(you, 'cx');
   const setY = attrSetter(you, 'cy');
-  const round = (n: number): string => String(Math.round(n * 10) / 10);
   return {
     root,
     update(readout) {

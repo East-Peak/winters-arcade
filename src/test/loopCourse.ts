@@ -40,7 +40,7 @@ export function loopCourse(laps: number): CourseDefinition {
       stage: 'Test loop',
       blurb: 'A circle.',
       choice: { name: 'LOOP', length: 'a moment' },
-      climb: { name: 'ROLLING', facts: '1 MI · KOM' },
+      card: { name: 'ROLLING', facts: '1 MI · KOM' },
     },
     start: { speed: 17, leaderS: 26, rowGap: 3.4, legs: 0.75 },
     lesson: { freeUntil: 70, quietUntil: 65 },

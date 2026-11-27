@@ -21,8 +21,8 @@ const shot = (name) => page.screenshot({ path: `${outDir}/${device}-${name}.png`
 await page.goto(base);
 await page.waitForTimeout(1800);
 await shot('1-title');
-if (device === 'phone') await page.getByRole('button', { name: /tap to race/i }).tap();
-else await page.getByRole('button', { name: /tap to race/i }).click();
+if (device === 'phone') await page.locator('button.choice.selected').tap();
+else await page.locator('button.choice.selected').click();
 await page.waitForTimeout(2500);
 await shot('2-racing');
 if (device === 'phone') {

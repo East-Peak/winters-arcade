@@ -102,9 +102,9 @@ export function createStageView(parts: StageViewParts): GameView {
       podium = createPodium({ results: table, kits: podiumKits(race), onDone });
       screens.replaceChildren(podium.root);
     },
-    results(table, handlers) {
+    results(table, handlers, best) {
       dropPodium();
-      screens.replaceChildren(resultsScreen(table, handlers));
+      screens.replaceChildren(resultsScreen(table, handlers, best));
     },
   };
 }

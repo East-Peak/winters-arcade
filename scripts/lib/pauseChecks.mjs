@@ -5,6 +5,8 @@
 // A hidden tab cannot be made in headless Chromium, so "hidden" is emulated the way the app
 // reads it: document.visibilityState / document.hidden are overridden and `visibilitychange`
 // is dispatched. A lost focus is a `blur` event on the window.
+import { forCourse } from './checkCourse.mjs';
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
@@ -117,7 +119,7 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
       const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
     }
-    await page.goto(`${url}?probe&play`, { waitUntil: 'load' });
+    await page.goto(`${url}${forCourse('?probe&play')}`, { waitUntil: 'load' });
     if (!(await until(page, (w) => w.mode === 'racing' && w.time > 1, 30_000)))
       return ledger.fail(scope, 'pause: race started', 'no race within 30 s');
 
@@ -336,7 +338,7 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
       title ? `mode ${title.mode}, title card shown` : 'never reached the title',
     );
     await sleep(MENU_SETTLE_MS);
-    const start = await page.getByRole('button', { name: /tap to race/i }).boundingBox();
+    const start = await page.locator('button.choice.selected').boundingBox();
     await page.touchscreen.tap(start.x + start.width / 2, start.y + start.height / 2);
     const again = await until(page, (w) => w.mode === 'racing' && w.screen === 'racing', 3000);
     ledger.check(
@@ -429,7 +431,7 @@ export async function checkPauseDesktop({ browser, url, ledger }) {
     problems.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 5).join(' | ')),
   );
   try {
-    await page.goto(`${url}?probe&play`, { waitUntil: 'load' });
+    await page.goto(`${url}${forCourse('?probe&play')}`, { waitUntil: 'load' });
     if (!(await until(page, (w) => w.mode === 'racing' && w.time > 1, 30_000)))
       return ledger.fail(scope, 'pause: race started', 'no race within 30 s');
     ledger.check(

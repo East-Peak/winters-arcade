@@ -3,11 +3,13 @@ import type { AudioPort } from '../audioPort';
 import { createRace, type Result } from '../game/race';
 import type { Control, Race, RaceEvent } from '../game/types';
 import { loadTrack } from '../track';
+import type { CourseId } from '../track/course';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { createGame, DQ_DELAY_MS, RESULTS_DELAY_MS, type GameDeps, type GameView } from './game';
 import { createRaceReactions } from './raceEffects';
 
-const track = loadTrack('slice');
+const tracks = { slice: loadTrack('slice'), winters: loadTrack('winters') };
+const track = tracks.slice;
 const steady: Control = { steer: 0, action: false };
 
 /** A game on fakes: the log is every outward effect, in order. */
@@ -15,6 +17,8 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
   const log: string[] = [];
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
   let races = 0;
+  /** The course the world is built for now, as `activate` last left it. */
+  let course: CourseId = 'slice';
   let script: { events?: RaceEvent[]; phase?: Race['phase']; over?: boolean } = {};
   /** Pending audio.start() calls, when the test wants to settle them itself. */
   const startCalls: ((ok: boolean) => void)[] = [];
@@ -55,19 +59,34 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
       handlers.podiumDone = onDone;
       log.push('view:podium');
     },
-    results: (_table, h) => {
+    results: (_table, h, best) => {
       handlers.screen = h;
-      log.push('view:results');
+      log.push(best ? `view:results:best:${best.seconds}` : 'view:results');
     },
   };
   /** The boost press each race step was handed. */
   const passed: boolean[] = [];
   const deps: GameDeps = {
     touch: false,
+    courses: (['winters', 'slice'] as const).map((id) => ({
+      id,
+      labels: tracks[id].course.labels,
+    })),
+    initialCourse: 'slice',
+    activate: (id) => {
+      course = id;
+      log.push(`activate:${id}`);
+    },
+    bests: {
+      record: (id, seconds) => {
+        log.push(`best:${id}:${seconds}`);
+        return { best: seconds, isNew: true };
+      },
+    },
     newRace: () => {
       races += 1;
-      log.push(`race:new:${races}`);
-      const fresh = createRace(track);
+      log.push(`race:new:${races}:${course}`);
+      const fresh = createRace(tracks[course]);
       if (!opts.empty) return { ...fresh, time: 0 };
       // A rider with no boosts in hand, for the "No boosts left" reminder.
       const [me, ...rest] = fresh.riders;
@@ -137,6 +156,7 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     live: () => timers.filter((t) => t.live).length,
     script: (s: typeof script) => void (script = s),
     clear: () => void (log.length = 0),
+    course: () => course,
   };
 }
 
@@ -165,7 +185,7 @@ describe('starting a race', () => {
     const { game, log, clear, handlers } = rig();
     game.showTitle();
     clear();
-    handlers.screen?.onStart();
+    handlers.screen?.onStart('slice');
     expect(game.screen).toBe('racing');
     expect(log).toEqual(
       expect.arrayContaining([
@@ -173,7 +193,7 @@ describe('starting a race', () => {
         'input:flush',
         'music:stop',
         'view:race',
-        'race:new:2',
+        'race:new:2:slice',
       ]),
     );
   });
@@ -181,7 +201,7 @@ describe('starting a race', () => {
   it('counts the second race as a replay', () => {
     const { game, log, handlers } = rig();
     game.showTitle();
-    handlers.screen?.onStart();
+    handlers.screen?.onStart('slice');
     game.pause();
     handlers.pause?.onRestart();
     expect(log.filter((l) => l.startsWith('track:'))).toEqual(['track:start', 'track:replay']);
@@ -396,7 +416,7 @@ describe('pause', () => {
         'audio:paused:false',
         'music:stop',
         'view:race',
-        'race:new:3',
+        'race:new:3:slice',
         'input:flush',
       ]),
     );
@@ -427,7 +447,7 @@ describe('pause', () => {
         'audio:paused:false',
         'music:stop',
         'view:title',
-        'race:new:3',
+        'race:new:3:slice',
       ]),
     );
     // And the title is a title again: the demo rider runs.
@@ -439,7 +459,7 @@ describe('pause', () => {
     const { game, handlers } = racing();
     game.pause();
     handlers.pause?.onQuit();
-    handlers.screen?.onStart();
+    handlers.screen?.onStart('slice');
     expect(game.screen).toBe('racing');
   });
 
@@ -511,7 +531,7 @@ describe('how the controller drives the effects and the words', () => {
     r.clear();
     r.game.step(steady);
     expect(r.game.screen).toBe('title');
-    expect(r.log).toEqual(['race:new:2']);
+    expect(r.log).toEqual(['race:new:2:slice']);
     expect(r.game.race.time).toBe(0);
   });
 
@@ -572,5 +592,96 @@ describe('how the controller drives the effects and the words', () => {
     const dq = log.indexOf('cancel:dq');
     expect(dq).toBeGreaterThanOrEqual(0);
     expect(log.slice(dq + 1)).toEqual([]);
+  });
+});
+
+describe('the course picked', () => {
+  /** The cups on the road are the course's own: a race made on another course shows it. */
+  const cups = (race: Race): number => race.pickups.length;
+  const SLICE_CUPS = loadTrack('slice').course.pieces.filter((p) => p.kind === 'cup').length;
+  const FULL_CUPS = loadTrack('winters').course.pieces.filter((p) => p.kind === 'cup').length;
+
+  it('starts on the course it was given, and the title offers every course', () => {
+    const { game, handlers } = rig();
+    game.showTitle();
+    expect(game.course).toBe('slice');
+    expect(handlers.screen?.selected()).toBe('slice');
+    expect(handlers.screen?.courses.map((c) => c.id)).toEqual(['winters', 'slice']);
+  });
+
+  it('makes the world the picked course before the race is made on it', () => {
+    const { game, log, handlers } = rig();
+    game.showTitle();
+    log.length = 0;
+    handlers.screen?.onStart('winters');
+    expect(game.course).toBe('winters');
+    expect(log.indexOf('activate:winters')).toBeGreaterThanOrEqual(0);
+    expect(log.indexOf('activate:winters')).toBeLessThan(log.indexOf('race:new:2:winters'));
+    expect(cups(game.race)).toBe(FULL_CUPS);
+  });
+
+  it('does not rebuild the world for the course it already has', () => {
+    const { game, log, handlers } = rig();
+    game.showTitle();
+    handlers.screen?.onStart('slice');
+    expect(log.filter((l) => l.startsWith('activate'))).toEqual([]);
+    expect(cups(game.race)).toBe(SLICE_CUPS);
+  });
+
+  it('goes full, then slice, then full again, one course in every race', () => {
+    const r = rig();
+    r.game.showTitle();
+    const ride = (id: 'winters' | 'slice'): void => {
+      r.handlers.screen?.onStart(id);
+      expect(r.game.course).toBe(id);
+      expect(r.course()).toBe(id);
+      expect(cups(r.game.race)).toBe(id === 'winters' ? FULL_CUPS : SLICE_CUPS);
+      // The title's demo race and every later one are on the same course.
+      r.game.pause();
+      r.handlers.pause?.onQuit();
+      expect(r.game.screen).toBe('title');
+      expect(r.game.course).toBe(id);
+      expect(cups(r.game.race)).toBe(id === 'winters' ? FULL_CUPS : SLICE_CUPS);
+    };
+    ride('winters');
+    ride('slice');
+    ride('winters');
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual([
+      'activate:winters',
+      'activate:slice',
+      'activate:winters',
+    ]);
+  });
+
+  it('keeps the course through a restart, and through a replay from the results', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('winters');
+    r.game.pause();
+    r.handlers.pause?.onRestart();
+    expect(r.course()).toBe('winters');
+    expect(cups(r.game.race)).toBe(FULL_CUPS);
+    r.script({ phase: 'finished' });
+    r.game.step(steady);
+    r.fire(RESULTS_DELAY_MS);
+    r.handlers.podiumDone?.();
+    r.script({});
+    r.handlers.screen?.onReplay();
+    expect(r.game.screen).toBe('racing');
+    expect(r.game.course).toBe('winters');
+    expect(cups(r.game.race)).toBe(FULL_CUPS);
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual(['activate:winters']);
+  });
+
+  it('quits and picks the other course', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('winters');
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    r.handlers.screen?.onStart('slice');
+    expect(r.game.course).toBe('slice');
+    expect(r.course()).toBe('slice');
+    expect(cups(r.game.race)).toBe(SLICE_CUPS);
   });
 });

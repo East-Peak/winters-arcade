@@ -11,6 +11,9 @@ import {
   SphereGeometry,
   Float32BufferAttribute,
   WebGLRenderer,
+  Group,
+  Material,
+  Texture,
   type Object3D,
 } from 'three';
 import { catchWindow } from '../sim';
@@ -77,6 +80,23 @@ function seat(object: Object3D, track: Track, s: number, d: number): void {
   object.rotation.x = Math.atan(sampleAt(track, s).grade);
 }
 
+/** Lets go of the GPU memory of everything under `root` (geometry, materials, board textures). */
+function disposeTree(root: Object3D): void {
+  const materials = new Set<Material>();
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    node.geometry.dispose();
+    for (const m of Array.isArray(node.material) ? node.material : [node.material]) {
+      materials.add(m);
+    }
+  });
+  for (const m of materials) {
+    const { map } = m as Material & { map?: Texture | null };
+    map?.dispose();
+    m.dispose();
+  }
+}
+
 export class GameScene {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -85,13 +105,18 @@ export class GameScene {
   private readonly riders: RiderActor[] = [];
   private readonly moto: MotoActor;
   private lost = false;
-  private readonly pickups: Object3D[] = [];
+  private pickups: Object3D[] = [];
+  /** Everything bound to the course: the ground, the road, the scenery, the cups. */
+  private courseRoot: Group | null = null;
+  private track: Track;
+  private built: { course: string; ms: number } | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly track: Track,
-    options: SceneOptions,
+    track: Track,
+    private readonly options: SceneOptions,
   ) {
+    this.track = track;
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -115,31 +140,57 @@ export class GameScene {
     sun.position.set(0.45, 1, 0.35);
     this.scene.add(sun);
 
-    const field = createTerrainField(track);
-    this.scene.add(
-      buildTerrainMesh(field),
-      buildRoad(
-        track,
-        pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
-      ),
-      buildProps(track, field, { font: options.font, bales: options.bales }),
-    );
+    this.loadCourse(track);
 
     for (let i = 0; i < options.riderCount; i++) {
       const rider = createRider(i, i === 0);
       this.riders.push(rider);
       this.scene.add(rider.root);
     }
+    this.moto = createMoto();
+    this.scene.add(this.moto.root);
+    this.resize();
+  }
+
+  /**
+   * Builds the world of a course (ground, road, scenery, cups) and puts it where the last
+   * course's was, which is let go. The riders, the ref, the light and the sky stay.
+   */
+  loadCourse(track: Track): void {
+    const started = performance.now();
+    const root = new Group();
+    root.name = 'course';
+    const field = createTerrainField(track);
+    root.add(
+      buildTerrainMesh(field),
+      buildRoad(
+        track,
+        pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
+      ),
+      buildProps(track, field, { font: this.options.font, bales: this.options.bales }),
+    );
+    const pickups: Object3D[] = [];
     for (const cup of pieces(track.course, 'cup')) {
       const pickup = createPickup();
       const p = toWorld(track, cup.at, cup.d);
       pickup.position.set(p.x, p.y, p.z);
-      this.pickups.push(pickup);
-      this.scene.add(pickup);
+      pickups.push(pickup);
+      root.add(pickup);
     }
-    this.moto = createMoto();
-    this.scene.add(this.moto.root);
-    this.resize();
+    if (this.courseRoot) {
+      this.scene.remove(this.courseRoot);
+      disposeTree(this.courseRoot);
+    }
+    this.scene.add(root);
+    this.courseRoot = root;
+    this.pickups = pickups;
+    this.track = track;
+    this.built = { course: track.course.id, ms: performance.now() - started };
+  }
+
+  /** Which course's world is in the scene, and how long it took to build (ms): null before the first. */
+  get courseBuild(): { course: string; ms: number } | null {
+    return this.built;
   }
 
   /** True while the browser has taken the WebGL context away. */

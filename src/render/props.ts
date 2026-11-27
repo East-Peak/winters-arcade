@@ -320,8 +320,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     }
   }
 
-  for (const { at } of pieces(course, 'kom')) {
-    arch(group, b, track, at, 'KOM · CANTELOW', PALETTE.bannerKom, options.font);
+  for (const { at, label } of pieces(course, 'kom')) {
+    arch(group, b, track, at, label, PALETTE.bannerKom, options.font);
     for (let i = 0; i < 6; i++) {
       const side = i % 2 === 0 ? 1 : -1;
       figure(

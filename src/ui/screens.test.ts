@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
 import { pauseScreen, REPLAY_GRACE_MS, resultsScreen, titleScreen } from './screens';
+import { loadTrack } from '../track';
 import { COPY, LINKS } from './copy';
 import { PRESS_SETTLE_MS, trackKeys } from './pressGate';
 
@@ -16,7 +17,19 @@ const row = (place: number, isPlayer: boolean, extra: Partial<Result> = {}): Res
   ...extra,
 });
 const table = [row(1, false), row(2, true, { penaltySeconds: 5 }), row(3, false)];
-const handlers = () => ({ onStart: vi.fn(), onReplay: vi.fn(), onRegister: vi.fn() });
+const handlers = () => ({
+  courses: (['winters', 'slice'] as const).map((id) => ({
+    id,
+    labels: loadTrack(id).course.labels,
+  })),
+  selected: () => 'winters' as const,
+  onStart: vi.fn(),
+  onReplay: vi.fn(),
+  onRegister: vi.fn(),
+});
+const choices = (screen: HTMLElement): HTMLButtonElement[] => [
+  ...screen.querySelectorAll<HTMLButtonElement>('button.choice'),
+];
 
 let untrack: () => void;
 beforeEach(() => {
@@ -52,16 +65,50 @@ describe('title screen', () => {
     expect(fine.querySelector<HTMLAnchorElement>('a')!.href).toBe(LINKS.course);
   });
 
-  it('starts the race from the start button', () => {
+  it('offers the full lap first and the slice second, each with how long it takes', () => {
+    const screen = titleScreen(handlers());
+    expect(choices(screen).map((b) => b.textContent)).toEqual([
+      'THE FULL LAP · about 4 minutes',
+      'CANTELOW · ninety seconds',
+    ]);
+  });
+
+  it('says what the picked course says of itself, and follows the pick', () => {
+    const screen = titleScreen(handlers());
+    expect(screen.querySelector('.stage-name')!.textContent).toBe(
+      loadTrack('winters').course.labels.stage,
+    );
+    expect(screen.querySelector('.blurb')!.textContent).toContain('Town to the line');
+    document.body.append(screen);
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    tap('ArrowDown');
+    expect(screen.querySelector('.stage-name')!.textContent).toBe('Stage 1 · Cantelow');
+    expect(screen.querySelector('.blurb')!.textContent).toContain('Feed zone to the foot');
+    screen.remove();
+  });
+
+  it('marks the remembered course as the pick', () => {
+    const h = { ...handlers(), selected: () => 'slice' as const };
+    const [full, slice] = choices(titleScreen(h));
+    expect(full!.classList.contains('selected')).toBe(false);
+    expect(slice!.classList.contains('selected')).toBe(true);
+    expect(slice!.getAttribute('aria-pressed')).toBe('true');
+    expect(full!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('starts the course whose button is tapped', () => {
     const h = handlers();
-    const screen = titleScreen(h);
-    [...screen.querySelectorAll('button')].find((b) => /race/i.test(b.textContent ?? ''))!.click();
-    expect(h.onStart).toHaveBeenCalledOnce();
+    const [full, slice] = choices(titleScreen(h));
+    slice!.click();
+    expect(h.onStart).toHaveBeenLastCalledWith('slice');
+    full!.click();
+    expect(h.onStart).toHaveBeenLastCalledWith('winters');
+    expect(h.onStart).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('title screen keys', () => {
-  it.each([' ', 'Enter'])('starts the race on %j, once', (key) => {
+  it.each([' ', 'Enter'])('starts the picked course on %j, once', (key) => {
     const h = handlers();
     const screen = titleScreen(h);
     document.body.append(screen);
@@ -69,6 +116,46 @@ describe('title screen keys', () => {
     tap(key);
     tap(key);
     expect(h.onStart).toHaveBeenCalledOnce();
+    expect(h.onStart).toHaveBeenCalledWith('winters');
+    screen.remove();
+  });
+
+  it.each(['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'])(
+    'moves the pick with %s, wrapping, and starts the one picked',
+    (key) => {
+      const h = handlers();
+      const screen = titleScreen(h);
+      document.body.append(screen);
+      vi.advanceTimersByTime(REPLAY_GRACE_MS);
+      tap(key);
+      expect(choices(screen).map((b) => b.classList.contains('selected'))).toEqual([false, true]);
+      tap(key);
+      expect(choices(screen).map((b) => b.classList.contains('selected'))).toEqual([true, false]);
+      tap(key);
+      tap('Enter');
+      expect(h.onStart).toHaveBeenCalledOnce();
+      expect(h.onStart).toHaveBeenCalledWith('slice');
+      screen.remove();
+    },
+  );
+
+  it('starts the course that has the focus, not the one picked before', () => {
+    const h = handlers();
+    const screen = titleScreen(h);
+    document.body.append(screen);
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    const slice = choices(screen)[1]!;
+    slice.focus();
+    slice.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(h.onStart).toHaveBeenCalledOnce();
+    expect(h.onStart).toHaveBeenCalledWith('slice');
     screen.remove();
   });
 
@@ -85,7 +172,7 @@ describe('title screen keys', () => {
       const others = [
         ...screen.querySelectorAll<HTMLElement>('a'),
         ...[...screen.querySelectorAll<HTMLElement>('button')].filter(
-          (b) => b.textContent !== COPY.start,
+          (b) => !b.classList.contains('choice'),
         ),
         extra,
       ];
@@ -135,6 +222,21 @@ describe('title screen keys', () => {
     vi.advanceTimersByTime(REPLAY_GRACE_MS);
     tap(' ');
     expect(h.onStart).not.toHaveBeenCalled();
+  });
+});
+
+describe('results screen: the best time on the course', () => {
+  it('says so when this race set it', () => {
+    const screen = resultsScreen(table, handlers(), { seconds: 90, isNew: true });
+    expect(screen.querySelector('.best')!.textContent).toBe(`${COPY.newBest} 1:30.0`);
+  });
+  it('shows the one to beat when this race did not', () => {
+    const screen = resultsScreen(table, handlers(), { seconds: 85.5, isNew: false });
+    expect(screen.querySelector('.best')!.textContent).toBe(`${COPY.best} 1:25.5`);
+  });
+  it('shows nothing for a rider with no time', () => {
+    expect(resultsScreen(table, handlers(), null).querySelector('.best')).toBeNull();
+    expect(resultsScreen(table, handlers()).querySelector('.best')).toBeNull();
   });
 });
 

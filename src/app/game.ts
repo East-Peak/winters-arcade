@@ -7,6 +7,9 @@
 import type { AudioPort } from '../audioPort';
 import type { Result } from '../game/race';
 import type { Control, Race } from '../game/types';
+import type { CourseId } from '../track/course';
+import type { Bests, BestTime } from '../ui/courseMemory';
+import type { CourseChoice } from '../ui/screens';
 import type { RefBubble } from '../ui/bubble';
 import { COPY } from '../ui/copy';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
@@ -33,7 +36,8 @@ export interface GameView {
   /** The player's race is over; the ref's last line stays up after a disqualification. */
   finished(disqualified: boolean): void;
   podium(table: readonly Result[], race: Race, onDone: () => void): void;
-  results(table: readonly Result[], handlers: ScreenHandlers): void;
+  /** `best` is the player's best time on this course, when they finished. */
+  results(table: readonly Result[], handlers: ScreenHandlers, best: BestTime | null): void;
 }
 
 /** Something with a clock of its own that must stand still under the pause menu. */
@@ -47,6 +51,18 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   presenter: Presenter;
   /** A touch device: the title's how-to shows thumb controls. */
   touch: boolean;
+  /** Every course on offer, in the order the title shows them. */
+  courses: readonly CourseChoice[];
+  /** The course picked first (the one remembered, or the default). */
+  initialCourse: CourseId;
+  /**
+   * Make the world that course's: the track, the readouts, the scene and everything else bound
+   * to it. Called before a race begins on a different course; `newRace` and `advance` then
+   * ride the new one.
+   */
+  activate(course: CourseId): void;
+  /** Best times, one per course. */
+  bests: Pick<Bests, 'record'>;
   newRace(): Race;
   advance(race: Race, control: Control): Race;
   /** The demo rider behind the title screen. */
@@ -69,11 +85,14 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
 
 export interface Game {
   readonly screen: ScreenState;
+  /** The course picked: the one being raced, or last raced, or about to be on the title. */
+  readonly course: CourseId;
   /** The race now, and the step before it: frames are drawn between the two. */
   readonly race: Race;
   readonly shown: Race;
   showTitle(): void;
-  start(): void;
+  /** Start (or restart from the results) a race, on `course` or the one already picked. */
+  start(course?: CourseId): void;
   /** One fixed simulation step. */
   step(control: Control): void;
   pause(): void;
@@ -90,6 +109,7 @@ export interface Game {
 export function createGame(deps: GameDeps): Game {
   const { audio, view, reactions } = deps;
   let screen: ScreenState = 'title';
+  let course: CourseId = deps.initialCourse;
   let race = deps.newRace();
   let shown = race;
   let runs = 0;
@@ -104,8 +124,10 @@ export function createGame(deps: GameDeps): Game {
   };
 
   const handlers: ScreenHandlers = {
+    courses: deps.courses,
+    selected: () => course,
     touch: deps.touch,
-    onStart: () => game.start(),
+    onStart: (picked) => game.start(picked),
     onReplay: () => game.start(),
     onRegister: () => deps.tracker.track('register'),
   };
@@ -171,6 +193,14 @@ export function createGame(deps: GameDeps): Game {
     view.title(handlers);
   }
 
+  /** The player's time on this course goes in the book; null if they did not finish. */
+  function bestTime(table: readonly Result[]): BestTime | null {
+    const seconds = table.find((r) => r.isPlayer)?.totalTime;
+    if (seconds === null || seconds === undefined) return null;
+    const { best, isNew } = deps.bests.record(course, seconds);
+    return { seconds: best, isNew };
+  }
+
   function endRace(): void {
     const disqualified = race.phase === 'disqualified';
     move(disqualified ? 'disqualified' : 'finished');
@@ -185,7 +215,7 @@ export function createGame(deps: GameDeps): Game {
         // The podium is instant, then the numbers. A rider who didn't finish gets no
         // ceremony: the podium calls straight through to the results.
         view.podium(table, final, () => {
-          if (move('podiumDone')) view.results(table, handlers);
+          if (move('podiumDone')) view.results(table, handlers, bestTime(table));
         });
       },
       disqualified ? DQ_DELAY_MS : RESULTS_DELAY_MS,
@@ -195,6 +225,9 @@ export function createGame(deps: GameDeps): Game {
   const game: Game = {
     get screen() {
       return screen;
+    },
+    get course() {
+      return course;
     },
     get race() {
       return race;
@@ -207,9 +240,14 @@ export function createGame(deps: GameDeps): Game {
       view.title(handlers);
     },
 
-    start() {
+    start(picked = course) {
       if (!move('start')) return;
       cancelPending();
+      // A different course is a different world: it is all rebuilt before the race is made.
+      if (picked !== course) {
+        course = picked;
+        deps.activate(picked);
+      }
       begin('newRace');
     },
 

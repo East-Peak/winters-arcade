@@ -1,5 +1,7 @@
 import type { Result } from '../game/race';
+import type { CourseId, CourseLabels } from '../track/course';
 import { COPY, DQ, LINKS } from './copy';
+import type { BestTime } from './courseMemory';
 import { el } from './dom';
 import { formatGap, formatTime, ordinal } from './format';
 import { createPressGate, PRESS_SETTLE_MS } from './pressGate';
@@ -7,8 +9,19 @@ import { createPressGate, PRESS_SETTLE_MS } from './pressGate';
 /** How long the results must be on screen before Replay responds. */
 export const REPLAY_GRACE_MS = PRESS_SETTLE_MS;
 
+/** A course on the title screen: what it is called and says of itself. */
+export interface CourseChoice {
+  readonly id: CourseId;
+  readonly labels: CourseLabels;
+}
+
 export interface ScreenHandlers {
-  onStart(): void;
+  /** The courses to pick from, in the order shown. */
+  courses: readonly CourseChoice[];
+  /** The course picked now (the one remembered, until the player picks another). */
+  selected(): CourseId;
+  /** Start a race on this course. */
+  onStart(course: CourseId): void;
   onReplay(): void;
   onRegister(): void;
   /** A touch device: show the thumb controls in the how-to instead of the keys. */
@@ -192,10 +205,43 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   return screen;
 }
 
-/** Before play: what this is, how to play, and the link to the real race. */
+/** Before play: what this is, which course to ride, how to play, and the link to the real race. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
-  const startButton = button(COPY.start, handlers.onStart);
   const [winters = '', arcade = ''] = COPY.title.split(' ');
+  const { courses } = handlers;
+  let picked = handlers.selected();
+  const stage = el('p', 'stage-name');
+  const blurb = el('p', 'blurb');
+  const buttons = courses.map((course) => {
+    const button = el(
+      'button',
+      'btn choice',
+      el('span', 'choice-name', course.labels.choice.name),
+      el('span', 'choice-sep', ' · '),
+      el('span', 'choice-length', course.labels.choice.length),
+    );
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      pick(course.id);
+      handlers.onStart(course.id);
+    });
+    return button;
+  });
+  /** The course on offer: the highlight, the line and the blurb all follow it. */
+  function pick(id: CourseId): void {
+    picked = id;
+    courses.forEach((course, i) => {
+      const on = course.id === id;
+      const button = buttons[i] as HTMLButtonElement;
+      button.classList.toggle('selected', on);
+      button.setAttribute('aria-pressed', String(on));
+      if (on) {
+        stage.textContent = course.labels.stage;
+        blurb.textContent = course.labels.blurb;
+      }
+    });
+  }
+  pick(picked);
   const screen = el(
     'section',
     'screen',
@@ -203,8 +249,8 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       'div',
       'card title-card',
       el('h1', 'logo', winters, el('span', '', arcade)),
-      el('p', 'stage-name', COPY.stage),
-      el('p', 'blurb', COPY.blurb),
+      stage,
+      blurb,
       el(
         'ul',
         'howto',
@@ -212,33 +258,55 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
           el('li', '', el('b', '', name), text),
         ),
       ),
-      startButton,
+      el('div', 'choices', ...buttons),
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),
       disclaimer(),
     ),
   );
-  // Space and Enter start the race too (the screen lists "Space boost"), but never from a
-  // key that was already down on the way in, and never while the player is still mashing.
-  const gate = createPressGate();
+  // Arrows move the pick; Space and Enter start it, but never from a key that was already down
+  // on the way in, and never while the player is still mashing.
+  // The arrows move the pick, so arrow-then-Enter is a choice; mashing Space is not.
+  const gate = createPressGate({ mashKey: /^(Space| )$/ });
   let wasShown = false;
+  const move = (step: number): void => {
+    const at = courses.findIndex((course) => course.id === picked);
+    const next = courses[(at + step + courses.length) % courses.length];
+    if (!next) return;
+    pick(next.id);
+    const focused = buttons.findIndex((b) => b === document.activeElement);
+    if (focused >= 0) buttons[courses.indexOf(next)]?.focus({ preventScroll: true });
+  };
   const onKey = (event: KeyboardEvent): void => {
     if (!screen.isConnected) {
       if (wasShown) window.removeEventListener('keydown', onKey);
       return;
     }
     wasShown = true;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const arrow = ['ArrowDown', 'ArrowRight'].includes(event.key)
+      ? 1
+      : ['ArrowUp', 'ArrowLeft'].includes(event.key)
+        ? -1
+        : 0;
+    if (arrow !== 0) {
+      event.preventDefault();
+      move(arrow);
+      return;
+    }
     if (event.key !== ' ' && event.key !== 'Enter') return;
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    // A link, button or field that has focus keeps its own key: only the start button (and
-    // the page itself) start the race from the keyboard.
+    if (event.repeat) return;
+    // A link, button or field that has focus keeps its own key: only a course's button (and
+    // the page itself) start a race from the keyboard.
     const focused = event.target instanceof Element ? event.target.closest(INTERACTIVE) : null;
-    if (focused && focused !== startButton) return;
+    const focusedChoice = buttons.findIndex((b) => b === focused);
+    if (focused && focusedChoice < 0) return;
     if (!gate.open()) return;
-    // Also stops the focused start button turning the same key into a second start.
+    // Also stops a focused button turning the same key into a second start.
     event.preventDefault();
     window.removeEventListener('keydown', onKey);
-    handlers.onStart();
+    const course = focusedChoice >= 0 ? courses[focusedChoice] : undefined;
+    handlers.onStart(course ? course.id : picked);
   };
   window.addEventListener('keydown', onKey);
   return screen;
@@ -271,7 +339,11 @@ function board(results: readonly Result[]): HTMLTableElement {
 }
 
 /** After the line: placing, time, penalties, an instant replay and the real race. */
-export function resultsScreen(results: readonly Result[], handlers: ScreenHandlers): HTMLElement {
+export function resultsScreen(
+  results: readonly Result[],
+  handlers: ScreenHandlers,
+  best: BestTime | null = null,
+): HTMLElement {
   const you = results.find((r) => r.isPlayer);
   const dq = !you || you.totalTime === null;
   const headline = dq ? DQ.headline : ordinal(you.place);
@@ -298,6 +370,9 @@ export function resultsScreen(results: readonly Result[], handlers: ScreenHandle
       'card',
       el('h1', dq ? 'logo' : 'place-big', headline),
       time,
+      ...(best
+        ? [el('p', 'best', `${best.isNew ? COPY.newBest : COPY.best} ${formatTime(best.seconds)}`)]
+        : []),
       board(results),
       replay,
       el('div', 'row', registerLink(handlers), copyLinkButton()),

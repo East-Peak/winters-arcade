@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COURSE_IDS, courseDefinition, loadTrack } from '.';
+import { COURSE_IDS, courseDefinition, loadTrack, PICKER_ORDER } from '.';
 
 describe('the course registry', () => {
   it('lists the courses, each definition carrying its own id', () => {
@@ -13,6 +13,11 @@ describe('the course registry', () => {
     const track = loadTrack('slice');
     expect(track.course).toBe(courseDefinition('slice'));
     expect(track.length).toBe(2000);
+  });
+
+  it('offers every course on the title once, the full lap first', () => {
+    expect([...PICKER_ORDER].sort()).toEqual([...COURSE_IDS].sort());
+    expect(PICKER_ORDER[0]).toBe('winters');
   });
 
   it('refuses an id it does not know', () => {

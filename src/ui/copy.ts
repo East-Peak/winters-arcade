@@ -49,12 +49,11 @@ export const LINKS = {
 
 export const COPY = {
   title: 'Winters Arcade',
-  stage: 'Stage 1 · Cantelow',
-  blurb: 'Feed zone to the foot of the descent. Ninety seconds. Six riders. One referee.',
   disclaimer: 'An arcade interpretation of the Winters Road Race course — not course guidance.',
+  best: 'Best on this course',
+  newBest: 'A new best on this course',
   courseLink: 'See the real course',
   registerCta: 'Register for the real race',
-  start: 'Tap to race',
   howTo: [
     ['Steer', 'Sit in a rider’s wake — the blue chevrons — and your legs come back.'],
     ['Push', 'Hold W to go harder. It spends Legs, and Legs recover.'],

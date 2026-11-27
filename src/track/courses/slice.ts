@@ -10,7 +10,7 @@ const slice: CourseDefinition = {
     stage: 'Stage 1 · Cantelow',
     blurb: 'Feed zone to the foot of the descent. Ninety seconds. Six riders. One referee.',
     choice: { name: 'CANTELOW', length: 'ninety seconds' },
-    climb: { name: 'CANTELOW', facts: '5 MI · KOM' },
+    card: { name: 'CANTELOW', facts: '5 MI · KOM' },
   },
   // The slice starts ten miles into the race: nobody arrives at the feed zone fresh.
   // That is what makes the bottle worth steering for.

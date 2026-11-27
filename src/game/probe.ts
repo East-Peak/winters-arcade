@@ -88,5 +88,7 @@ export function probeState(
     /** The pause menu is up: `mode` still says racing, and `time` stands still. */
     paused: screen === 'paused',
     audioPaused,
+    /** Which course the page is on: the checks look for the one they asked for. */
+    courseId: track.course.id,
   };
 }

@@ -9,5 +9,6 @@ export interface ProbeCourse {
 }
 export function courseFromProbe(probe: unknown): ProbeCourse;
 export function climbSampleFrom(course: ProbeCourse): number;
+export function climbCardSeekAt(course: ProbeCourse): number;
 export function firstKomAt(course: ProbeCourse): number;
 export function expectedDistanceLabel(course: ProbeCourse, s: number): 'KOM' | 'FINISH' | null;

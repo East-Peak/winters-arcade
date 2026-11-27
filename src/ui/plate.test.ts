@@ -50,7 +50,6 @@ beforeAll(() => {
   const readouts = createReadouts({
     track: loadTrack('slice'),
     loop: profile.points,
-    sliceRealMetres: [15611, 24140],
     kits: ['#ff3d6e', '#1fa6a0'],
   });
   const mute = createMuteButton({ muted: false, setMuted: () => undefined });

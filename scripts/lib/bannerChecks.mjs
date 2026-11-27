@@ -9,6 +9,8 @@
 // BIGs at once" is held across a whole race too.
 import { readFileSync } from 'node:fs';
 
+import { forCourse } from './checkCourse.mjs';
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const round = (n, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
@@ -207,7 +209,7 @@ export async function checkBanners({ browser, url, profile, ledger }) {
       const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
     }
-    await page.goto(`${url}?probe&play&freeze&silent`, { waitUntil: 'load' });
+    await page.goto(`${url}${forCourse('?probe&play&freeze&silent')}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
       timeout: 30_000,
     });

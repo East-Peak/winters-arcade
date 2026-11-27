@@ -19,6 +19,9 @@ export const COURSE_IDS: readonly CourseId[] = Object.keys(COURSES) as CourseId[
 /** The course a bare `buildTrack` call rides, and the one the lab and goldens use unless told otherwise. */
 export const DEFAULT_COURSE_ID: CourseId = 'slice';
 
+/** The order the title offers the courses in: the full lap first, and it is the first pick. */
+export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice'];
+
 export function courseDefinition(id: CourseId): CourseDefinition {
   const course = COURSES[id];
   if (!course) throw new RangeError(`unknown course "${String(id)}"`);

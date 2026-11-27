@@ -514,6 +514,22 @@
   stroke: var(--gold);
   stroke-width: 4.5;
 }
+/* Start, feed zone and line: small marks on the gold, under the player's dot. */
+.wr-map-mark {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  paint-order: stroke;
+}
+.wr-map-start {
+  fill: var(--paper);
+}
+.wr-map-feed {
+  fill: var(--sky);
+}
+.wr-map-finish {
+  fill: var(--paper);
+  stroke-width: 2.4;
+}
 .wr-map-you {
   fill: var(--hot);
   stroke: var(--paper);

@@ -38,6 +38,7 @@ export {
   DEFAULT_COURSE_ID,
   DEFAULT_TRACK_CONFIG,
   loadTrack,
+  PICKER_ORDER,
   trackConfig,
 } from './courses';
 export type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';

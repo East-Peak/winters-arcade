@@ -18,12 +18,10 @@ import { createRoad } from './road';
 import './readouts.css';
 
 export interface ReadoutsOptions {
-  /** Game track: samples have s (0…2000) and y (elevation); its course says where the feed zones, KOMs and finish are. */
+  /** Game track: samples have s and y (elevation); its course says where the feed zones, KOMs and finish are. */
   track: Track;
   /** The real course loop for the minimap (course-profile.json points). */
   loop: readonly LoopPoint[];
-  /** The part of the loop this slice covers, in real metres. */
-  sliceRealMetres: readonly [number, number];
   /** CSS colours by kit index (rider index); index 0 is the player. */
   kits: readonly string[];
 }
@@ -54,11 +52,11 @@ export interface Readouts {
 }
 
 export function createReadouts(options: ReadoutsOptions): Readouts {
-  const { track, loop, sliceRealMetres, kits } = options;
+  const { track, loop, kits } = options;
   const radar = createRadar(kits);
   const road = createRoad(track);
-  const map = createMinimap(track, loop, sliceRealMetres);
-  const card = createCard();
+  const map = createMinimap(track, loop);
+  const card = createCard(track.course.labels.card);
 
   const root = el('div', 'wr-root', radar.root, road.root, map.root, card.root);
   root.setAttribute('aria-hidden', 'true');

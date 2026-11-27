@@ -1,4 +1,5 @@
 /** Climb card: a TV-style lower third that slides in, holds, and leaves. */
+import type { CourseLabels } from '../../track/course';
 import { el } from '../dom';
 import { createTimers } from '../timers';
 import { flagSetter } from './cache';
@@ -14,12 +15,12 @@ export interface ClimbCard {
   resume(): void;
 }
 
-export function createCard(): ClimbCard {
+export function createCard(labels: CourseLabels['card']): ClimbCard {
   const root = el(
     'div',
     'plate wr-card',
-    el('div', 'wr-card-big', 'CANTELOW'),
-    el('div', 'wr-card-sub', '5 MI · KOM'),
+    el('div', 'wr-card-big', labels.name),
+    el('div', 'wr-card-sub', labels.facts),
   );
   const shown = flagSetter(root, 'wr-show');
   const timers = createTimers();

@@ -3,13 +3,14 @@ import courseProfile from './data/course-profile.json';
 import { createAudioEngine } from './audio';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot } from './app/autopilot';
+import { createCourseSwitch, type CourseBound } from './app/courseWorld';
 import { BANNER_FONT, waitForBannerFont } from './app/fonts';
 import { createFrameLoop } from './app/frameLoop';
 import { createGame } from './app/game';
-import { createHudPainter } from './app/hudPaint';
+import { createHudPainter, type HudPainter } from './app/hudPaint';
 import { isPauseKey, watchPageLeave } from './app/pageEvents';
 import { createPresenter, kitAccent } from './app/presenter';
-import { createRaceReactions, type Popup } from './app/raceEffects';
+import { createRaceReactions, type Popup, type RaceReactions } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
 import { GAME } from './game/config';
@@ -19,13 +20,21 @@ import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { cssColor, KITS } from './render/palette';
 import { GameScene } from './render/scene';
-import { DEFAULT_COURSE_ID, loadTrack, realSpan } from './track';
+import {
+  COURSE_IDS,
+  courseDefinition,
+  loadTrack,
+  PICKER_ORDER,
+  type CourseId,
+  type Track,
+} from './track';
 import { createRefBubble } from './ui/bubble';
+import { createBests, createCoursePick } from './ui/courseMemory';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
 import { createPauseButton } from './ui/pauseButton';
 import { trackKeys } from './ui/pressGate';
-import { createReadouts } from './ui/readouts';
+import { createReadouts, type Readouts } from './ui/readouts';
 import { createPauseClock, createTimers } from './ui/timers';
 import { browserStore, createTracker } from './ui/tally';
 
@@ -37,12 +46,11 @@ function must<T extends Element>(selector: string): T {
 
 const params = new URLSearchParams(location.search);
 /**
- * Check and screenshot aids (?play, ?s=, ?freeze, ?silent) work in development and, in
+ * Check and screenshot aids (?play, ?s=, ?freeze, ?silent, ?course=) work in development and, in
  * a built page, only alongside ?probe — so a shared link can never skip the title
  * screen with its Register link and its "arcade interpretation" label.
  */
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
-const track = loadTrack(DEFAULT_COURSE_ID);
 const stage = must<HTMLElement>('#stage');
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
@@ -51,13 +59,6 @@ const audio: AudioPort = DEV_AIDS && params.has('silent') ? SILENT : createAudio
 const hud = createHud();
 /** Play time: the wall clock with every pause taken out. */
 const clock = createPauseClock(() => performance.now());
-/** Reading the race: where everyone is on the climb, who is suffering, where the ref is. */
-const readouts = createReadouts({
-  track,
-  loop: courseProfile.points,
-  sliceRealMetres: realSpan(track.course),
-  kits: KITS.map((kit) => cssColor(kit.jersey)),
-});
 const touch = createTouchControls(must<HTMLElement>('#touch'));
 const input = combineInputs(createKeyboardInput(window), touch);
 const bubble = createRefBubble(() => audio.event('uiTap'));
@@ -65,17 +66,91 @@ const screens = document.createElement('div');
 const mute = createMuteButton(audio);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
-// Readouts go under the HUD layer so pop-ups always paint over them.
-stage.append(readouts.root, hud.root, bubble.root, screens, mute.root, pauseButton.root);
-hud.setVisible(false);
-readouts.setVisible(false);
-touch.setVisible(false);
-
-const painter = createHudPainter({ track, hud, touch, readouts, audio, now: () => clock.now() });
 const tracker = createTracker(browserStore('winters-arcade.tally'));
+const bests = createBests(browserStore('winters-arcade.bests'));
+const coursePick = createCoursePick(
+  browserStore('winters-arcade.course'),
+  PICKER_ORDER[0] ?? COURSE_IDS[0] ?? 'slice',
+);
 let scene: GameScene | null = null;
 let easing = false;
 const frozen = DEV_AIDS && params.has('freeze');
+
+/** `?course=` is a check aid: it also becomes the remembered pick, so a reload keeps it. */
+const asked = DEV_AIDS ? params.get('course') : null;
+if (asked && (COURSE_IDS as readonly string[]).includes(asked)) coursePick.set(asked as CourseId);
+
+/**
+ * Everything bound to a course, built together and replaced together: the track, the readouts
+ * (the minimap, the climb card), the HUD painter, the reactions and the probe's course.
+ */
+interface World extends CourseBound {
+  readonly track: Track;
+  readonly readouts: Readouts;
+  readonly painter: HudPainter;
+  readonly reactions: RaceReactions;
+  readonly probed: ReturnType<typeof probeCourse>;
+}
+
+function buildWorld(courseId: CourseId): World {
+  const track = loadTrack(courseId);
+  /** Reading the race: where everyone is on the climb, who is suffering, where the ref is. */
+  const readouts = createReadouts({
+    track,
+    loop: courseProfile.points,
+    kits: KITS.map((kit) => cssColor(kit.jersey)),
+  });
+  readouts.setVisible(false);
+  return {
+    courseId,
+    track,
+    readouts,
+    painter: createHudPainter({ track, hud, touch, readouts, audio, now: () => clock.now() }),
+    reactions: createRaceReactions(track),
+    probed: probeCourse(track),
+  };
+}
+
+const world = createCourseSwitch<World>(
+  {
+    build: buildWorld,
+    mount(next, previous) {
+      if (!previous) return;
+      // The new readouts take the old one's place on the page, shown or hidden as it was.
+      next.readouts.setVisible(!previous.readouts.root.hidden);
+      previous.readouts.root.replaceWith(next.readouts.root);
+      scene?.loadCourse(next.track);
+    },
+    dispose: (old) => old.readouts.dispose(),
+  },
+  coursePick.get(),
+);
+
+/** What the stage, the pause menu and the game hold: always the current course's readouts. */
+const readoutsPort: Pick<Readouts, 'setVisible' | 'reset' | 'pause' | 'resume'> = {
+  setVisible: (visible) => world.current.readouts.setVisible(visible),
+  reset: () => world.current.readouts.reset(),
+  pause: () => world.current.readouts.pause(),
+  resume: () => world.current.readouts.resume(),
+};
+const reactions: RaceReactions = {
+  react: (event, race) => world.current.reactions.react(event, race),
+  coach: (race) => world.current.reactions.coach(race),
+  coachPress: (race, pressed) => world.current.reactions.coachPress(race, pressed),
+  reset: () => world.current.reactions.reset(),
+};
+
+// Readouts go under the HUD layer so pop-ups always paint over them.
+stage.append(
+  world.current.readouts.root,
+  hud.root,
+  bubble.root,
+  screens,
+  mute.root,
+  pauseButton.root,
+);
+hud.setVisible(false);
+touch.setVisible(false);
 
 const loop = createFrameLoop({
   dt: GAME.dt,
@@ -105,27 +180,34 @@ const presenter = createPresenter({
 });
 const game = createGame({
   touch: touchDevice,
-  newRace: () => createRace(track),
-  advance: (race, control) => stepRace(race, control, track),
-  autopilot: (race) => autopilot(track, race),
-  finalTable: (race) => results(race, track),
-  reactions: createRaceReactions(track),
+  courses: PICKER_ORDER.map((id) => ({ id, labels: courseDefinition(id).labels })),
+  initialCourse: world.current.courseId,
+  activate: (id) => {
+    world.activate(id);
+    coursePick.set(id);
+  },
+  bests,
+  newRace: () => createRace(world.current.track),
+  advance: (race, control) => stepRace(race, control, world.current.track),
+  autopilot: (race) => autopilot(world.current.track, race),
+  finalTable: (race) => results(race, world.current.track),
+  reactions,
   audio,
   tracker,
   bubble,
   presenter,
   now: () => clock.now(),
   input,
-  pausables: [loop, clock, presenter, readouts],
+  pausables: [loop, clock, presenter, readoutsPort],
   view: createStageView({
     screens,
     hud,
-    readouts,
+    readouts: readoutsPort,
     touch,
     pauseButton,
     bubble,
     touchDevice,
-    onNewRace: () => painter.reset(),
+    onNewRace: () => world.current.painter.reset(),
   }),
   after: (fn, ms) => {
     const handle = setTimeout(fn, ms);
@@ -141,7 +223,6 @@ pauseGame = () => game.pause();
  * assert that input really moves the rider and that a restart really starts a new race.
  */
 const probing = DEV_AIDS && params.has('probe');
-const probedCourse = probeCourse(track);
 // Check aid: lets a check hand the director two pop-ups in one instant, as a race can.
 if (probing) {
   (window as unknown as { __wintersPresent?: (popup: Popup) => void }).__wintersPresent = (popup) =>
@@ -160,7 +241,7 @@ async function boot(): Promise<void> {
   });
   watchPageLeave(window, document, game.autoPause);
   await waitForBannerFont();
-  scene = new GameScene(must<HTMLCanvasElement>('#view'), track, {
+  scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: game.race.riders.length,
     bales: GAME.bales,
     font: BANNER_FONT,
@@ -176,6 +257,7 @@ async function boot(): Promise<void> {
   const frame = (now: number): void => {
     const alpha = loop.frame(now);
     const held = game.screen === 'paused';
+    const { track, painter, probed } = world.current;
     if (!held) {
       painter.paint({ race: game.race, screen: game.screen, easing, canArgue: bubble.canArgue });
     }
@@ -184,11 +266,15 @@ async function boot(): Promise<void> {
         raceMode(game.screen),
         game.race,
         track,
-        probedCourse,
+        probed,
         game.screen,
         audio.silenced,
       );
-      (window as unknown as { __winters?: object }).__winters = state;
+      // The scene is there (the frame is being drawn) and says which course it was built for.
+      (window as unknown as { __winters?: object }).__winters = {
+        ...state,
+        scene: drawn.courseBuild,
+      };
     }
     drawn.render(frameView(game.shown, game.race, alpha, clock.now() / 1000, track));
     requestAnimationFrame(frame);

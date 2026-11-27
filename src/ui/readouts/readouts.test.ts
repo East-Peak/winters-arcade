@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import profile from '../../data/course-profile.json';
 import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
-import { loadTrack } from '../../track';
+import { finishLine, firstOccurrence, loadTrack } from '../../track';
 import { gapToY, YOU_Y } from './bunch';
 import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
 import { createReadouts, type Frame, type Readouts } from './index';
@@ -97,7 +97,6 @@ beforeEach(() => {
   r = createReadouts({
     track,
     loop: profile.points,
-    sliceRealMetres: [15611, 24140],
     kits: KITS,
   });
   document.body.append(r.root);
@@ -464,7 +463,74 @@ describe('minimap', () => {
   });
 });
 
+describe.each(['slice', 'winters'] as const)('minimap marks on %s', (id) => {
+  const t = loadTrack(id);
+  const marked = (): Readouts => {
+    document.body.replaceChildren();
+    const readouts = createReadouts({ track: t, loop: profile.points, kits: KITS });
+    document.body.append(readouts.root);
+    return readouts;
+  };
+  const pts = toPoints(profile.points);
+  const fit = fitOutline(pts, MAP_BOX);
+  const where = (s: number) =>
+    fit.map(pointAtRealMetres(profile.points, pts, gameToRealMetres(t.course.sectors, s)));
+  const at = (el: Element) => [Number(el.getAttribute('cx')), Number(el.getAttribute('cy'))];
+
+  it('puts the finish and the feed zone where the road has them', () => {
+    const { root } = marked();
+    const finish = root.querySelector('.wr-map-finish')!;
+    const feed = root.querySelector('.wr-map-feed')!;
+    const line = where(finishLine(t.course).at);
+    const hand = where(firstOccurrence(t.course, 'feed').handUp);
+    expect(at(finish)[0]).toBeCloseTo(line.x, 1);
+    expect(at(finish)[1]).toBeCloseTo(line.y, 1);
+    expect(at(feed)[0]).toBeCloseTo(hand.x, 1);
+    expect(at(feed)[1]).toBeCloseTo(hand.y, 1);
+  });
+
+  it('marks the start apart from the finish unless they stand together', () => {
+    const { root } = marked();
+    const start = root.querySelector('.wr-map-start');
+    const first = where(0);
+    const last = where(finishLine(t.course).at);
+    const together = Math.hypot(first.x - last.x, first.y - last.y) < 6;
+    expect(start === null).toBe(together);
+    if (start) {
+      expect(at(start)[0]).toBeCloseTo(first.x, 1);
+      expect(at(start)[1]).toBeCloseTo(first.y, 1);
+    }
+  });
+});
+
+describe('the map shows what the course covers in gold', () => {
+  it('runs the gold from the first sector to the last: the slice a part, winters nearly the loop', () => {
+    const gold = (id: 'slice' | 'winters'): number => {
+      document.body.replaceChildren();
+      const readouts = createReadouts({ track: loadTrack(id), loop: profile.points, kits: KITS });
+      document.body.append(readouts.root);
+      return readouts.root.querySelector('.wr-map-slice')!.getAttribute('points')!.split(' ')
+        .length;
+    };
+    expect(gold('winters')).toBeGreaterThan(gold('slice') * 3);
+  });
+});
+
 describe('climb card', () => {
+  it('says what the course says', () => {
+    const base = loadTrack('slice');
+    const hill = {
+      ...base,
+      course: {
+        ...base.course,
+        labels: { ...base.course.labels, card: { name: 'TESTHILL', facts: '2 MI · KOM' } },
+      },
+    };
+    document.body.replaceChildren();
+    const readouts = createReadouts({ track: hill, loop: profile.points, kits: KITS });
+    expect(readouts.root.querySelector('.wr-card')!.textContent).toBe('TESTHILL2 MI · KOM');
+  });
+
   it('slides in for about three seconds, then leaves; again restarts it', () => {
     vi.useFakeTimers();
     const card = q('.wr-card');
@@ -625,7 +691,6 @@ describe('ladder: on a phone', () => {
     r = createReadouts({
       track,
       loop: profile.points,
-      sliceRealMetres: [15611, 24140],
       kits: KITS,
     });
     document.body.replaceChildren(r.root);
@@ -678,7 +743,6 @@ describe('on a course of two laps', () => {
     r = createReadouts({
       track: two,
       loop: profile.points,
-      sliceRealMetres: [0, 4000],
       kits: KITS,
     });
     document.body.append(r.root);

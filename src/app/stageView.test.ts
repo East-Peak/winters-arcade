@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadTrack } from '../track';
 import { createStageView } from './stageView';
 
 function rig(touchDevice: boolean) {
@@ -26,7 +27,13 @@ function rig(touchDevice: boolean) {
     touchDevice,
     onNewRace: calls.fresh,
   });
-  const handlers = { onStart: vi.fn(), onReplay: vi.fn(), onRegister: vi.fn() };
+  const handlers = {
+    courses: [{ id: 'slice' as const, labels: loadTrack('slice').course.labels }],
+    selected: () => 'slice' as const,
+    onStart: vi.fn(),
+    onReplay: vi.fn(),
+    onRegister: vi.fn(),
+  };
   const pause = {
     onResume: vi.fn(),
     onRestart: vi.fn(),

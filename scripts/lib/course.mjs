@@ -49,6 +49,14 @@ export function firstKomAt(course) {
   return course.koms[0].at;
 }
 
+/** The climb card shows as the rider passes the end of the first feed zone; a race starts this far short of it, metres. */
+const CARD_SEEK_SHORT = 12;
+
+/** Where to start a race (?s=) so the climb card shows on cue. */
+export function climbCardSeekAt(course) {
+  return course.feeds[0].end - CARD_SEEK_SHORT;
+}
+
 /** How far past the end of the first feed zone the climb sample is taken, metres. */
 const CLIMB_SAMPLE_AFTER_FEED = 200;
 

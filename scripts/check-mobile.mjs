@@ -6,7 +6,8 @@
 // The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { climbSampleFrom, courseFromProbe, firstKomAt } from './lib/course.mjs';
+import { forCourse } from './lib/checkCourse.mjs';
+import { climbCardSeekAt, climbSampleFrom, courseFromProbe, firstKomAt } from './lib/course.mjs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 import { checkBanners, reportBannerLog, watchBanners } from './lib/bannerChecks.mjs';
 import { checkPauseDesktop, checkPauseTouch } from './lib/pauseChecks.mjs';
@@ -767,7 +768,7 @@ async function effortAB(browser, url, profile, insets, plan) {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     if (insets) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
-    await page.goto(`${url}?probe&play&silent`, { waitUntil: 'load' });
+    await page.goto(`${url}${forCourse('?probe&play&silent')}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
       timeout: 30_000,
     });
@@ -1070,7 +1071,7 @@ async function runDesktop(browser, url) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 810 } });
   const page = await context.newPage();
   try {
-    await page.goto(`${url}?probe&play`, { waitUntil: 'load' });
+    await page.goto(`${url}${forCourse('?probe&play')}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
       timeout: 30_000,
     });
@@ -1185,8 +1186,8 @@ async function runProfile(browser, url, profile) {
 
   try {
     // ---- Title ----
-    await page.goto(`${url}?probe`, { waitUntil: 'load' });
-    const start = page.getByRole('button', { name: /tap to race/i });
+    await page.goto(`${url}${forCourse('?probe')}`, { waitUntil: 'load' });
+    const start = page.locator('button.choice.selected');
     await start.waitFor({ state: 'visible', timeout: 30_000 });
     const fontNote = await fontsReady(page, scope);
     await page.waitForTimeout(500);
@@ -1362,6 +1363,7 @@ async function runProfile(browser, url, profile) {
     const sampled = { climb: false, descent: false };
     let komAt = null;
     let climbFrom = null;
+    let published = null;
     let courseFailed = false;
     const fills = {};
     // Keep the rider in the lane: a nudge from whichever side is near the edge.
@@ -1418,6 +1420,7 @@ async function runProfile(browser, url, profile) {
         if (komAt === null && !courseFailed) {
           try {
             const course = courseFromProbe(w);
+            published = course;
             komAt = firstKomAt(course);
             climbFrom = climbSampleFrom(course);
           } catch (error) {
@@ -1628,7 +1631,11 @@ async function runProfile(browser, url, profile) {
       if (frame === page.mainFrame() && committedAt === Infinity) committedAt = problems.length;
     };
     page.on('framenavigated', onNavigated);
-    await page.goto(`${url}?probe&play&s=288`, { waitUntil: 'load' });
+    // Where the card shows is the course's own: its first feed zone's end, not a slice distance.
+    if (!published) throw new Error('no course was published to seek by');
+    await page.goto(`${url}${forCourse(`?probe&play&s=${climbCardSeekAt(published)}`)}`, {
+      waitUntil: 'load',
+    });
     page.off('framenavigated', onNavigated);
     const leftover = (m) => /^requestfailed: blob:.* \(net::ERR_ABORTED\)$/.test(m);
     problems.splice(

@@ -72,7 +72,17 @@ describe('the whole probe', () => {
       'screen',
       'paused',
       'audioPaused',
+      'courseId',
     ]);
+    expect(state.courseId).toBe('slice');
+    expect(
+      probeState(
+        'racing',
+        createRace(loadTrack('winters')),
+        loadTrack('winters'),
+        probeCourse(loadTrack('winters')),
+      ).courseId,
+    ).toBe('winters');
     expect(Object.keys(state.riders[0] as object)).toContain('bottleTaken');
     expect(Object.keys(state.riders[0] as object)).toContain('bottlesTaken');
     // Pickups are on the lap (a lap position); riders are in race distance.

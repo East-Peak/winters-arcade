@@ -750,6 +750,43 @@ body {
   outline: 4px solid var(--paper);
   outline-offset: 3px;
 }
+/* The course picker: the full lap first, the short one beside or under it. */
+.choices {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 520px);
+}
+.btn.choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 10px;
+  width: 100%;
+  padding: 8px 14px;
+  background: var(--paper);
+}
+.btn.choice.selected {
+  background: var(--gold);
+  outline: 4px solid var(--hot);
+  outline-offset: 2px;
+}
+.btn.choice.selected:focus-visible {
+  outline-color: var(--paper);
+}
+.choice-name {
+  font-size: clamp(20px, 4.6vmin, 32px);
+  line-height: 1.05;
+}
+/* The separator is in the text (for a copy or a reader); the layout's gap is what you see. */
+.choice-sep {
+  display: none;
+}
+.choice-length {
+  font-family: var(--text);
+  font-weight: 700;
+  font-size: clamp(14px, 2.8vmin, 20px);
+}
 .btn.ghost {
   background: var(--paper);
   font-size: clamp(14px, 3vmin, 20px);
@@ -839,6 +876,25 @@ body {
   color: #a3123a;
 }
 
+/* The picker names each course by its length: on a phone the blurb can go. */
+@media (max-height: 740px) {
+  .title-card .blurb {
+    display: none;
+  }
+  .choices {
+    gap: 8px;
+  }
+  .btn.choice {
+    padding: 6px 12px;
+  }
+  .choice-name {
+    font-size: 20px;
+  }
+  .choice-length {
+    font-size: 14px;
+  }
+}
+
 /* Small phones: the how-to is five lines, so the title gives up its blurb and some air. */
 @media (max-height: 620px) {
   .title-card .blurb {
@@ -856,6 +912,19 @@ body {
 
 /* Short screens (a phone on its side): tighten the menus so nothing needs scrolling. */
 @media (max-height: 480px) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn.choice {
+    padding: 4px 8px;
+  }
+  .choice-name {
+    font-size: 17px;
+  }
+  .choice-length {
+    font-size: 13px;
+  }
   .screen {
     padding-block: max(6px, env(safe-area-inset-top, 0px))
       max(6px, env(safe-area-inset-bottom, 0px));

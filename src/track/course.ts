@@ -86,7 +86,7 @@ export interface CourseLabels {
   /** The course picker's choice: a big name, and how long it takes. */
   readonly choice: { readonly name: string; readonly length: string };
   /** The climb card as the rider reaches the climb: its name, and the small print. */
-  readonly climb: { readonly name: string; readonly facts: string };
+  readonly card: { readonly name: string; readonly facts: string };
 }
 
 export interface CourseDefinition {
@@ -119,7 +119,7 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
     labels: Object.freeze({
       ...course.labels,
       choice: Object.freeze({ ...course.labels.choice }),
-      climb: Object.freeze({ ...course.labels.climb }),
+      card: Object.freeze({ ...course.labels.card }),
     }),
     start: Object.freeze({ ...course.start }),
     lesson: Object.freeze({ ...course.lesson }),

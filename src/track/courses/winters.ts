@@ -32,7 +32,7 @@ const winters: CourseDefinition = {
     blurb:
       'Town to the line: the flats, the feed zone, Cantelow, Pleasants Valley. About four minutes. Six riders. One referee.',
     choice: { name: 'THE FULL LAP', length: 'about 4 minutes' },
-    climb: { name: 'CANTELOW', facts: '5 MI · KOM' },
+    card: { name: 'CANTELOW', facts: '5 MI · KOM' },
   },
   // A rolling start on the promenade out of town: fresh legs, not yet at race speed.
   start: { speed: 12, leaderS: 26, rowGap: 3.4, legs: 1 },
