@@ -101,9 +101,10 @@
 .wr-radar {
   position: absolute;
   right: var(--wr-safe-r);
-  top: var(--wr-edge-t);
-  width: 236px;
-  height: min(560px, calc(100% - var(--wr-edge-t) - 24px));
+  /* Hung on the bottom edge of the you plate (style.css: 72px tall, a 3px border shared). */
+  top: calc(var(--wr-edge-t) + 69px);
+  width: 260px;
+  height: min(560px, calc(100% - var(--wr-edge-t) - 69px - 24px));
   padding: 12px 14px;
   display: flex;
   flex-direction: column;

@@ -101,7 +101,8 @@ function createLegs() {
 }
 
 /**
- * The in-race display. Top left, the you plate: place and where you are in the race. Under the
+ * The in-race display. On top of the race ladder, the you plate: place and where you are in the
+ * race (the ladder's headline). Under the
  * course strip, on the line from your eyes to the road, the effort plate: the Legs bar (stamina:
  * pushing spends it, it comes back by itself) and the boosts with the key that fires them. A
  * phone has no room under the strip: there the you plate keeps a Legs bar of its own and the

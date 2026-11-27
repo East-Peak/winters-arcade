@@ -79,13 +79,19 @@ body {
 }
 
 /* ---------- HUD: the you panel ---------- */
-/* Top left, one plate: place and where you are in the race (and, on a phone, the Legs bar). */
+/*
+ * Place and where you are in the race: the headline of the race ladder, so it sits on top of
+ * it (same width, borders shared; the ladder starts 69px down, see .wr-radar). On a phone it
+ * is the top-left plate and carries the Legs bar too.
+ */
 .hud-you {
   position: absolute;
-  left: max(24px, env(safe-area-inset-left, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
   top: max(24px, env(safe-area-inset-top, 0px));
-  width: 300px;
-  padding: 14px 16px 16px;
+  width: 260px;
+  height: 72px;
+  padding: 0 14px;
+  justify-content: center;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -166,7 +172,7 @@ body {
   white-space: nowrap;
 }
 .hud-place b {
-  font-size: 56px;
+  font-size: 40px;
   font-weight: 400;
   color: var(--gold);
 }
@@ -185,10 +191,10 @@ body {
 .hud-tag {
   font-family: var(--display);
   font-weight: 400;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.2;
   white-space: nowrap;
-  padding: 4px 8px;
+  padding: 4px 6px;
   color: var(--ink);
   background: var(--paper);
 }
@@ -359,6 +365,8 @@ body {
 /* On a phone the place sits left of the tag and the Legs bar, to keep the panel short. */
 .touch .hud-you {
   left: var(--hud-l);
+  right: auto;
+  justify-content: normal;
   top: var(--hud-top);
   width: var(--hud-you-w);
   height: var(--hud-you-h);
@@ -464,9 +472,9 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  /* Under the course strip, the effort plate and the climb card, between the you panel and the ladder. */
+  /* Under the course strip, the effort plate and the climb card; centred on the road, clear of the ladder. */
   top: 206px;
-  padding-inline: 340px 276px;
+  padding-inline: 300px;
   display: grid;
   justify-items: center;
   gap: 4px;
