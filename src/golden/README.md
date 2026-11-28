@@ -147,7 +147,7 @@ Neither is automatic.
   rewrites the manifest's fingerprint and nothing else; if any diverges it changes nothing and
   fails, naming the first difference. Goldens are never re-recorded by it.
 - **`npm run golden:update`** records every fixture afresh into `src/golden/<GOLDEN_VERSION>/`
-  (it refuses a race that was not ridden). Use it only in the one commit that makes an allowed
+  (it refuses a race that was not ridden, and refuses the `slice`, which is only compared or re-pinned by manifest). Use it only in the one commit that makes an allowed
   behaviour change: bump `GOLDEN_VERSION` in `store.ts`, run it, and remove the superseded
   directory (history keeps it). v1 was the game before the brake change; v2, recorded by the commit
   that made it, is the game with braking. Re-recording from refactored code defeats the net.

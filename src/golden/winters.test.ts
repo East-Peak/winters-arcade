@@ -3,7 +3,7 @@ import { courseDefinition } from '../track/courses';
 import { CALM } from '../sim';
 import { realRoots } from '../lab/overrides';
 import { divergences, unexpectedEnds } from './compare';
-import { courseFromEnv } from './course';
+import { courseFromEnv, updateCourseFromEnv } from './course';
 import {
   fixturesFor,
   WINTERS_CALM_FIXTURES,
@@ -112,5 +112,14 @@ describe('the course the golden commands work on', () => {
     expect(courseFromEnv({ GOLDEN_COURSE: '' })).toBe('slice');
     expect(courseFromEnv({ GOLDEN_COURSE: 'winters' })).toBe('winters');
     expect(() => courseFromEnv({ GOLDEN_COURSE: 'nowhere' })).toThrow(/not a course/);
+  });
+});
+
+describe('what golden:update may record', () => {
+  it('refuses the slice, whose traces are only ever compared (or re-pinned by manifest)', () => {
+    expect(() => updateCourseFromEnv({})).toThrow(/never re-recorded/);
+    expect(() => updateCourseFromEnv({ GOLDEN_COURSE: '' })).toThrow(/never re-recorded/);
+    expect(() => updateCourseFromEnv({ GOLDEN_COURSE: 'slice' })).toThrow(/golden:repin/);
+    expect(updateCourseFromEnv({ GOLDEN_COURSE: 'winters' })).toBe('winters');
   });
 });
