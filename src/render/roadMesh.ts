@@ -1,7 +1,9 @@
 import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
+import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
+import { padArms } from './padPaint';
 import { PALETTE } from './palette';
 
 const HALF_WIDTH = 3.5;
@@ -101,6 +103,14 @@ export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): G
       const paint = chunk(paints, s0);
       strip(paint, track, s0, s1, catchWindow.lateral, EDGE_LINE[0], PALETTE.catchWindow);
       strip(paint, track, s0, s1, EDGE_LINE[1], HALF_WIDTH, PALETTE.catchWindow);
+    }
+  }
+
+  // Each launch pad: chevrons across the lane, pointing down the road.
+  for (const pad of pieces(track.course, 'pad')) {
+    for (const arm of padArms(pad)) {
+      const [a, b, c, d] = arm.map((p) => point(track, p.s, p.d, PAINT_LIFT));
+      chunk(paints, arm[0].s).quad(a as Vec3, b as Vec3, c as Vec3, d as Vec3, PALETTE.padPaint);
     }
   }
 

@@ -23,6 +23,8 @@ export const PALETTE = {
   edgeLine: 0xf2ead8,
   /** The tarmac where the soigneurs can reach you: a cool tint, felt more than read. */
   catchWindow: 0x4f7f86,
+  /** The chevrons of a launch pad: hot orange, the one loud colour on the tarmac. */
+  padPaint: 0xff6a1f,
 
   oak: 0x41602c,
   oakDark: 0x30491f,
