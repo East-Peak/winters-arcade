@@ -1,4 +1,6 @@
 import { results, settleRace, type Result } from '../game/race';
+import { SURPRISE_PRIME_ID } from '../game/racePrimes';
+import { MUSETTES, type Musette } from '../track/wild';
 import { courseDefinition } from '../track/courses';
 import { occurrenceIndex, padAt, type CourseDefinition } from '../track/course';
 import type { Control, Race, RaceEvent, Rider } from '../game/types';
@@ -42,11 +44,17 @@ export interface Features {
   readonly pads: boolean;
   /** The course has primes: `primes`, how many each rider has won, and the race's prime winners. */
   readonly primes: boolean;
+  /** The course lists wild cards: the draw (the surprise prime's place, the musette) is digested and recorded. */
+  readonly wild: boolean;
 }
 
 export function featuresOf(course: CourseDefinition): Features {
   const marks = occurrenceIndex(course);
-  return { pads: marks.pad.length > 0, primes: marks.prime.length > 0 };
+  return {
+    pads: marks.pad.length > 0,
+    primes: marks.prime.length > 0,
+    wild: course.wild !== undefined,
+  };
 }
 
 /** The checkpoint columns of a course with these features. */
@@ -94,6 +102,12 @@ export interface Terminal {
   readonly komsTaken: readonly string[];
   /** Who won which prime showing; only a course with primes has the field. */
   readonly primesWon?: Race['primesWon'];
+  /** What was drawn and who won the surprise prime; only a course with wild cards has the field. */
+  readonly wild?: {
+    readonly surprise: number | null;
+    readonly musette: Musette;
+    readonly surpriseWinner: number | null;
+  };
 }
 
 /** One row of the classification, with the fields it has always had (no more). */
@@ -218,7 +232,7 @@ function stepNumbers(
   race: Race,
   controls: readonly Control[],
   course: CourseDefinition | null = null,
-  features: Features = { pads: false, primes: false },
+  features: Features = { pads: false, primes: false, wild: false },
 ): number[] {
   const out: number[] = [
     race.time,
@@ -227,6 +241,8 @@ function stepNumbers(
     race.komsTaken.length,
     ...race.komsTaken.map(textBits),
   ];
+  // The wild cards drawn for the race: the surprise prime's place (-1 for none) and the musette.
+  if (features.wild) out.push(race.wild.surprise ?? -1, MUSETTES.indexOf(race.wild.musette));
   // Who has won which prime: each showing's name, then the rider.
   if (features.primes) {
     out.push(race.primesWon.length);
@@ -340,6 +356,14 @@ export function createRecorder(fixture: Fixture) {
           pickups: end.pickups.map(pickupState),
           komsTaken: end.komsTaken,
           ...(features.primes && { primesWon: end.primesWon }),
+          ...(features.wild && {
+            wild: {
+              surprise: end.wild.surprise,
+              musette: end.wild.musette,
+              surpriseWinner:
+                end.primesWon.find((w) => w.occurrence === `${SURPRISE_PRIME_ID}#0`)?.rider ?? null,
+            },
+          }),
         },
         results: results(end, track).map(resultRow),
         settledDigest: settledDigest.hex(),

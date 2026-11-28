@@ -29,7 +29,9 @@ describe('the recorder and launch pads', () => {
   it('adds one column to a full-lap recording: whether each rider is on a pad', () => {
     const golden = recordFixture(WINTERS_CALM_FIXTURES[0] as Fixture);
     // A column per feature, in order: the pads' first, then the primes'.
-    expect(golden.checkpointFields).toEqual(checkpointFieldsFor({ pads: true, primes: true }));
+    expect(golden.checkpointFields).toEqual(
+      checkpointFieldsFor({ pads: true, primes: true, wild: true }),
+    );
     expect(golden.checkpointFields.slice(0, PAD_CHECKPOINT_FIELDS.length)).toEqual(
       PAD_CHECKPOINT_FIELDS,
     );

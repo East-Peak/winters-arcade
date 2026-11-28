@@ -1,5 +1,6 @@
 import { TUNING } from '../../sim';
-import { nextShowingAhead, occurrences } from '../../track/course';
+import { nextShowingAhead, occurrenceIndex, occurrences } from '../../track/course';
+import { racePrimes } from '../racePrimes';
 import { AI } from '../ai';
 import { GAME } from '../config';
 import type { Control, Memory } from '../types';
@@ -90,14 +91,17 @@ interface Sprint {
  * (1 while a sprint is still to be pressed).
  */
 export function primeSprint({ me, race, track }: BrainView, scripted = false): Sprint {
-  const prime = occurrences(track.course, 'prime').find(
-    (p) => p.at > me.s && !race.primesWon.some((w) => w.occurrence === p.occurrence),
+  let front = -Infinity;
+  for (const r of race.riders) front = Math.max(front, r.s);
+  // Only a prime whose bell has rung is known: the drawn one's place is nothing to a rider before it.
+  const prime = racePrimes(occurrenceIndex(track.course), race.wild).find(
+    (p) =>
+      p.at > me.s &&
+      front >= p.at - GAME.prime.announce &&
+      !race.primesWon.some((w) => w.occurrence === p.occurrence),
   );
   if (!prime) return { press: false };
   const { memory } = me.brain;
-  let front = -Infinity;
-  for (const r of race.riders) front = Math.max(front, r.s);
-  if (front < prime.at - GAME.prime.announce) return { press: false };
   let known = memory;
   if (memory.primeAt !== prime.at) {
     const sprints =

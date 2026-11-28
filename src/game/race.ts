@@ -44,6 +44,7 @@ import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
+import { racePrimes } from './racePrimes';
 import { chaseBoost, chaseShare } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
 
@@ -488,6 +489,7 @@ function advance(
   const { course } = track;
   const marks = occurrenceIndex(course);
   const feeds = marks.feed;
+  const primes = racePrimes(marks, race.wild);
 
   const decisions = fieldDecisions(race, control, track, intents);
   const riders = before.map((_, i) => {
@@ -621,12 +623,12 @@ function advance(
   const lead = (r: readonly Rider[]) => r.reduce((m, x) => Math.max(m, x.s), -Infinity);
   const leadBefore = lead(before);
   const leadAfter = lead(riders);
-  for (const prime of marks.prime) {
+  for (const prime of primes) {
     if (crossing(leadBefore, leadAfter, prime.at - GAME.prime.announce) !== null) {
       events.push({ type: 'primeAhead', occurrence: prime.occurrence });
     }
   }
-  for (const prime of marks.prime) {
+  for (const prime of primes) {
     if (primesWon.some((w) => w.occurrence === prime.occurrence)) continue;
     // Positions after the collisions, as for the KOM; a rider who is finished or out cannot win it.
     let first: { rider: number; at: number } | null = null;

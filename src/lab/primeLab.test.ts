@@ -55,7 +55,8 @@ describe('the lab rider and the first prime', () => {
 
   it('records who won each prime, and what the lab rider was paid', () => {
     const record = playRace({ seed: 3, course: 'winters', persona: 'competent' });
-    expect(record.primeWinners).toHaveLength(2);
+    // The two set primes and the race's surprise prime (drawn from the seed, as at the title).
+    expect(record.primeWinners).toHaveLength(3);
     expect(record.primePaid).toBe(record.primeWinners.filter((w) => w === 0).length);
     // The slice has none.
     const slice = playRace({ seed: 3, persona: 'competent' });

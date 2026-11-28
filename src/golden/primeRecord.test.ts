@@ -13,10 +13,22 @@ const SLICE: Fixture = {
 
 describe('the recorder and primes', () => {
   it('switches each column on by the piece: the slice has none, the full lap has both', () => {
-    expect(featuresOf(courseDefinition('slice'))).toEqual({ pads: false, primes: false });
-    expect(featuresOf(courseDefinition('winters'))).toEqual({ pads: true, primes: true });
-    expect(checkpointFieldsFor({ pads: false, primes: false })).toEqual(CHECKPOINT_FIELDS);
-    expect(checkpointFieldsFor({ pads: false, primes: true }).slice(-1)).toEqual(['primes']);
+    expect(featuresOf(courseDefinition('slice'))).toEqual({
+      pads: false,
+      primes: false,
+      wild: false,
+    });
+    expect(featuresOf(courseDefinition('winters'))).toEqual({
+      pads: true,
+      primes: true,
+      wild: true,
+    });
+    expect(checkpointFieldsFor({ pads: false, primes: false, wild: false })).toEqual(
+      CHECKPOINT_FIELDS,
+    );
+    expect(checkpointFieldsFor({ pads: false, primes: true, wild: false }).slice(-1)).toEqual([
+      'primes',
+    ]);
   });
 
   it('leaves a slice recording as it always was: no prime column, no prime state', () => {
@@ -30,14 +42,18 @@ describe('the recorder and primes', () => {
   it('records on the full lap who won each prime: in the terminal and in a column', () => {
     const golden = recordFixture(WINTERS_CALM_FIXTURES[0] as Fixture);
     const won = golden.terminal.primesWon ?? [];
-    expect(won.map((w) => w.occurrence)).toEqual(['prime-flats#0', 'prime-valley#0']);
+    expect(won.map((w) => w.occurrence)).toEqual([
+      'prime-flats#0',
+      'prime-surprise#0',
+      'prime-valley#0',
+    ]);
     const column = golden.checkpointFields.indexOf('primes');
     const last = golden.checkpoints[golden.checkpoints.length - 1]!;
     const total = last.riders.reduce((n, row) => n + (row[column] as number), 0);
     expect(total).toBe(won.length);
     // The events carry the name of the showing, and the bell.
     const types = golden.events.map((e) => e.type);
-    expect(types.filter((t) => t === 'prime')).toHaveLength(2);
-    expect(types.filter((t) => t === 'primeAhead')).toHaveLength(2);
+    expect(types.filter((t) => t === 'prime')).toHaveLength(3);
+    expect(types.filter((t) => t === 'primeAhead')).toHaveLength(3);
   });
 });

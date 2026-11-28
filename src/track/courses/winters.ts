@@ -1,6 +1,7 @@
 import { freezeCourse, type CourseDefinition } from '../course';
 import type { WindOption } from '../../sim/wind';
 import type { SectorConfig } from '../types';
+import type { WildData } from '../wild';
 
 /**
  * The whole Winters lap, one time round (the loop is not asked to close until a course has more
@@ -39,6 +40,25 @@ const WINTERS_WINDS: readonly WindOption[] = [
 ];
 
 /**
+ * The wild cards (B3): the surprise prime stands somewhere in one of these stretches (lap metres),
+ * drawn by length; the musette's weights are 6, 3 and 1 in ten. Every stretch keeps off the climb
+ * (2600 to 3400), outside the last 600 m (finish 5985, so 5385), 400 m or more from the set primes
+ * (1200 and 4700), 30 m off any pad, and at least 300 m after the start so its bell can ring. The
+ * course test computes all of that from these numbers.
+ */
+const WINTERS_WILD: WildData = {
+  surprise: [
+    // Timm, the long straight before the corner-4 pad (2050): clear of the first prime's 400 m.
+    { from: 1650, to: 1950 },
+    // The descent's run-out: past the second row of bales (ends 4200), before the valley prime's 400 m.
+    { from: 4220, to: 4300 },
+    // The valley and the creek road, between the second prime's 400 m and the last 600 m.
+    { from: 5120, to: 5380 },
+  ],
+  musette: { one: 6, legs: 3, two: 1 },
+};
+
+/**
  * How far a cup keeps from a prime, game metres. (The launch pads and the primes are course
  * pieces now: ask the course, never a copy of its numbers.)
  */
@@ -64,6 +84,7 @@ const winters: CourseDefinition = {
   // The help for a rider off the wheel is full until the feed zone ends, fades to nothing at the KOM.
   taper: { fullUntil: { piece: 'feed', mark: 'end' }, zeroAt: { piece: 'summit' } },
   winds: WINTERS_WINDS,
+  wild: WINTERS_WILD,
   sectors: [
     // Winters Rd south: the long flat, parallel to the interstate.
     flat({

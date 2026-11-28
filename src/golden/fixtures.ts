@@ -199,7 +199,7 @@ export const FIXTURES: readonly Fixture[] = [...personaFixtures, ...humanFixture
  * people on varied and shipped fields, the rider who never steers, and the dedicated events
  * (a bust, a disqualification, the bales, a drop at the summit) on the long course.
  */
-export const WINTERS_CALM_FIXTURES: readonly Fixture[] = [
+const CALM_RACES: readonly Fixture[] = [
   ...(['competent-default', 'casual-default'] as const).map((id, i): Fixture => ({
     id,
     course: 'winters',
@@ -256,7 +256,7 @@ const NORTHERLY: Wind = { from: 0, speed: 4 };
  * shipped field, and the events that matter (a bust, the bales, a drop at the summit) in the
  * strong one. Recorded after calm was shown to reproduce the calm set exactly.
  */
-export const WINTERS_WIND_FIXTURES: readonly Fixture[] = [
+const WIND_RACES: readonly Fixture[] = [
   {
     id: 'competent-prevailing',
     course: 'winters',
@@ -324,6 +324,25 @@ export const WINTERS_WIND_FIXTURES: readonly Fixture[] = [
     wind: PREVAILING,
   },
 ];
+
+/**
+ * The wild cards the full lap's fixtures name, in turn (never drawn): every musette, and six
+ * surprise places in all three stretches (Timm, the descent's run-out, the valley). Fixture n takes
+ * place n mod 6, so each of the 18 rides one of them.
+ */
+const WILD_CARDS: readonly Wild[] = [
+  { surprise: 1800, musette: 'one' },
+  { surprise: 4260, musette: 'legs' },
+  { surprise: 5200, musette: 'two' },
+  { surprise: 1700, musette: 'legs' },
+  { surprise: 4240, musette: 'two' },
+  { surprise: 5340, musette: 'one' },
+];
+const named = (list: readonly Fixture[], first: number): readonly Fixture[] =>
+  list.map((f, i) => ({ ...f, wild: WILD_CARDS[(first + i) % WILD_CARDS.length] as Wild }));
+
+export const WINTERS_CALM_FIXTURES: readonly Fixture[] = named(CALM_RACES, 0);
+export const WINTERS_WIND_FIXTURES: readonly Fixture[] = named(WIND_RACES, CALM_RACES.length);
 
 /** The full lap's whole set: calm, then each wind. One folder of goldens (winters-v3). */
 export const WINTERS_FIXTURES: readonly Fixture[] = [

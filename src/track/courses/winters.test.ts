@@ -18,6 +18,8 @@ const winters = courseDefinition('winters');
 const slice = courseDefinition('slice');
 /** Where the slice's own stretch begins on the full lap, game metres. */
 const SLICE_AT = 2300;
+/** How far ahead of a prime's line its bell rings (GAME.prime.announce; the track layer may not import the game). */
+const BELL_METRES = 300;
 
 /** The prevailing wind: the southwesterly, the lightest of the course's two. */
 const PREVAILING = winters.winds
@@ -226,5 +228,52 @@ describe('the shared stretch on the built track', () => {
       expect(Math.abs(samples[i]!.y - samples[i - 1]!.y)).toBeLessThan(1);
     }
     expect(samples.every((s) => Number.isFinite(s.x + s.y + s.z + s.heading))).toBe(true);
+  });
+});
+
+describe('the surprise prime stretches', () => {
+  const wild = winters.wild!;
+  const finish = finishLine(winters).at;
+  const setPrimes = pieces(winters, 'prime').map((p) => p.at);
+  const climb = winters.sectors.find((s) => s.name === 'climb')!;
+  /** Every 10 m mark the draw can land on, per stretch end to end. */
+  const marks = wild.surprise.flatMap((s) => {
+    const out: number[] = [];
+    for (let at = s.from; at <= s.to; at += 10) out.push(at);
+    return out;
+  });
+
+  it('lists stretches, and the slice has no wild data', () => {
+    expect(wild.surprise.length).toBeGreaterThanOrEqual(3);
+    expect(slice.wild).toBeUndefined();
+    for (const s of wild.surprise) expect(s.from).toBeLessThanOrEqual(s.to);
+  });
+
+  it('keeps every place off the climb', () => {
+    for (const at of marks) expect(at < climb.gameStart || at > climb.gameEnd).toBe(true);
+  });
+
+  it('keeps every place out of the last 600 m', () => {
+    for (const at of marks) expect(at).toBeLessThanOrEqual(finish - 600);
+  });
+
+  it('keeps every place 400 m or more from a set prime', () => {
+    for (const at of marks)
+      for (const p of setPrimes) expect(Math.abs(at - p)).toBeGreaterThanOrEqual(400);
+  });
+
+  it('keeps every place off a pad, and far enough along that the bell can ring', () => {
+    for (const at of marks) {
+      for (const pad of pieces(winters, 'pad')) {
+        expect(at < pad.from - 30 || at > pad.to + 30).toBe(true);
+      }
+      // The bell rings when the leader is BELL_METRES out: the leader must start behind that.
+      expect(at - BELL_METRES).toBeGreaterThan(winters.start.leaderS);
+      expect(at).toBeGreaterThanOrEqual(winters.start.leaderS + 300);
+    }
+  });
+
+  it('has the draw weights of the musette: 6, 3 and 1', () => {
+    expect(wild.musette).toEqual({ one: 6, legs: 3, two: 1 });
   });
 });
