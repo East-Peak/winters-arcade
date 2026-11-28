@@ -53,30 +53,30 @@ describe('a prime won', () => {
     ]);
   });
 
-  it('by a rider the player can see: a small note naming them, in their own colors', () => {
-    const near = fx().react(won(3), raceAt(prime.at - 20, { index: 3, s: prime.at + 1 }));
-    expect(near.effects).toEqual([]);
-    expect(near.popups).toMatchObject([
-      { key: 'prime', rider: 3, text: `PRIME: ${base.riders[3]?.profile.name}`, tone: 'cool' },
-    ]);
-  });
-
-  it('by a rider out of sight: nothing', () => {
-    const far = fx().react(won(3), raceAt(prime.at - 500, { index: 3, s: prime.at + 1 }));
-    expect(far).toEqual({ effects: [], popups: [] });
+  it('by another rider: their name wherever they are on the road, a full rack included', () => {
+    // Near, a long way up the road, and far beyond sight; with a boost paid and with none.
+    for (const player of [prime.at - 20, prime.at - 101, prime.at - 500]) {
+      for (const boost of [true, false]) {
+        const r = fx().react(won(3, boost), raceAt(player, { index: 3, s: prime.at + 1 }));
+        expect(r.effects).toEqual([]);
+        expect(r.popups, `player at ${player}`).toMatchObject([
+          { key: 'prime', rider: 3, text: `PRIME: ${base.riders[3]?.profile.name}`, tone: 'cool' },
+        ]);
+      }
+    }
   });
 });
 
 describe('through the director', () => {
-  it("the player's win is a BIG reward; another rider's is a toast", () => {
+  it("the player's win and another rider's, wherever they are, are both a BIG banner", () => {
     const player = createRaceReactions(track).react(won(0), raceAt(prime.at + 1)).popups[0]!;
     const other = createRaceReactions(track).react(
       won(3),
-      raceAt(prime.at - 20, { index: 3, s: prime.at + 1 }),
+      raceAt(prime.at - 500, { index: 3, s: prime.at + 1 }),
     ).popups[0]!;
     const sizeOf = (p: Parameters<typeof offer>[1]) =>
       advance(offer(idle, p, 0).state, 0).show[0]?.size;
     expect(sizeOf(player)).toBe('big');
-    expect(sizeOf(other)).toBe('toast');
+    expect(sizeOf(other)).toBe('big');
   });
 });

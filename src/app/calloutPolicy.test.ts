@@ -21,6 +21,13 @@ describe('the callout policy', () => {
     }
   });
 
+  it('is BIG for another rider only on the prime row (a prime winner is named to the player)', () => {
+    const anyRider = Object.entries(POLICY)
+      .filter(([, row]) => 'bigForAnyRider' in row)
+      .map(([key]) => key);
+    expect(anyRider).toEqual(['prime']);
+  });
+
   it("animates in and out over the banner's time: style.css `pop` lasts BANNER_MS", () => {
     const css = readFileSync(new URL('../ui/style.css', import.meta.url), 'utf8');
     const seconds = [...css.matchAll(/animation:\s*pop\s+([\d.]+)s/g)].map((m) => Number(m[1]));

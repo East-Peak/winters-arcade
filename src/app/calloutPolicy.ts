@@ -22,6 +22,8 @@ export interface CalloutRow {
   readonly paced: boolean;
   /** The answer to the player's own button: it replaces a paced BIG of lower priority. */
   readonly answer?: true;
+  /** BIG even when it names another rider: race results the rules owe the player (a prime's winner). */
+  readonly bigForAnyRider?: true;
 }
 
 /** Longest a banner or toast stays up, ms: under the 1.2 s the design allows. */
@@ -44,7 +46,8 @@ export const POLICY = {
   noBoosts: { size: 'big', priority: 40, expiryMs: BANNER_MS + 100, paced: false, answer: true },
   // Rewards and news about the player: rare, spaced.
   kom: { size: 'big', priority: 60, expiryMs: 3000, paced: true },
-  prime: { size: 'big', priority: 58, expiryMs: 3000, paced: true },
+  // A prime's winner is named to the player as a BIG, whoever it is and wherever they are.
+  prime: { size: 'big', priority: 58, expiryMs: 3000, paced: true, bigForAnyRider: true },
   grab: { size: 'big', priority: 55, expiryMs: 3000, paced: true },
   pickup: { size: 'big', priority: 50, expiryMs: 2500, paced: true },
   missedBottle: { size: 'big', priority: 45, expiryMs: 2000, paced: true },

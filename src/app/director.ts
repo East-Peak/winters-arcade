@@ -10,7 +10,7 @@
  * A paced BIG is held until `PACING_MS` after the last paced BIG, unless it outranks that one.
  * A message that has waited past its expiry is dropped, never shown stale.
  */
-import { BANNER_MS, MAX_TOASTS, PACING_MS, POLICY } from './calloutPolicy';
+import { BANNER_MS, MAX_TOASTS, PACING_MS, POLICY, type CalloutRow } from './calloutPolicy';
 import type { Popup } from './raceEffects';
 
 export type Size = 'big' | 'toast';
@@ -51,9 +51,14 @@ export interface Step {
 
 export const idle: DirectorState = { shown: [], waiting: [], lastPaced: null, next: 0 };
 
-/** Another rider's news, or a cue about nobody, is a toast; what happens to the player is BIG. */
-const sizeOf = (popup: Popup): Size =>
-  popup.rider !== undefined && popup.rider !== 0 ? 'toast' : POLICY[popup.key].size;
+/**
+ * Another rider's news, or a cue about nobody, is a toast; what happens to the player is BIG. A
+ * row that says `bigForAnyRider` (a prime's winner) is BIG whoever it names.
+ */
+const sizeOf = (popup: Popup): Size => {
+  const row: CalloutRow = POLICY[popup.key];
+  return popup.rider !== undefined && popup.rider !== 0 && !row.bigForAnyRider ? 'toast' : row.size;
+};
 
 /** The same thing happening again, not a different thing: same key, same rider. */
 const sameThing = (a: Popup, b: Popup): boolean => a.key === b.key && a.rider === b.rider;

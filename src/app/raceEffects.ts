@@ -222,21 +222,13 @@ export function createRaceReactions(track: Track): RaceReactions {
           : NOTHING;
       case 'prime':
         if (event.rider !== 0) {
-          // Another rider's prime is news only from a rider the player can see.
-          return isNewsFromRider(race, event.rider)
-            ? {
-                effects: [],
-                popups: [
-                  say(
-                    'prime',
-                    'race',
-                    event.rider,
-                    `PRIME: ${nameOf(race, event.rider, '')}`,
-                    'cool',
-                  ),
-                ],
-              }
-            : NOTHING;
+          // Every prime names its winner, wherever they are on the road (a BIG: see the policy).
+          return {
+            effects: [],
+            popups: [
+              say('prime', 'race', event.rider, `PRIME: ${nameOf(race, event.rider, '')}`, 'cool'),
+            ],
+          };
         }
         return {
           effects: [sound('grab')],
