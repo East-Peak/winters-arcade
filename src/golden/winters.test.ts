@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { courseDefinition } from '../track/courses';
+import { CALM } from '../sim';
 import { realRoots } from '../lab/overrides';
 import { divergences, unexpectedEnds } from './compare';
 import { courseFromEnv } from './course';
-import { fixturesFor, WINTERS_FIXTURES } from './fixtures';
+import {
+  fixturesFor,
+  WINTERS_CALM_FIXTURES,
+  WINTERS_FIXTURES,
+  WINTERS_WIND_FIXTURES,
+  type Fixture,
+} from './fixtures';
 import { CHECKPOINT_EVERY, recordFixture } from './record';
 import { configFingerprint, pinProblems, readGolden, readManifest, vitestVersion } from './store';
 
 /**
- * The net under the full lap: a small set of whole races, kept in their own folder and held to
- * exact equality like the slice's. It is not a balance record: it is here to catch an
+ * The net under the full lap: a small set of whole races, calm and in each of the course's three
+ * winds (each fixture names its wind), kept in one folder (winters-v3, recorded for Goal B3's
+ * cups) and held to exact equality like the slice's. winters-v1 (calm) and winters-v2-wind stay
+ * on disk, retired from the gate: removing cups changed every full-lap trace. It is not a balance record: it is here to catch an
  * accidental change to how the long course rides.
  */
 const pinned = (): string[] =>
@@ -23,9 +32,31 @@ describe('golden races on the full lap', () => {
   it('are recorded for exactly the fixtures there are, on the winters course', () => {
     const manifest = readManifest('winters');
     expect(manifest.course).toBe('winters');
+    expect(manifest.goldenVersion).toBe('winters-v3');
     expect(manifest.checkpointEvery).toBe(CHECKPOINT_EVERY);
     expect(manifest.fixtures).toEqual(WINTERS_FIXTURES.map((f) => f.id));
     expect(WINTERS_FIXTURES.every((f) => f.course === 'winters')).toBe(true);
+  });
+
+  it('cover calm air and all three winds of the course, each wind named', () => {
+    expect(WINTERS_FIXTURES).toEqual([...WINTERS_CALM_FIXTURES, ...WINTERS_WIND_FIXTURES]);
+    expect(WINTERS_CALM_FIXTURES.every((f) => f.wind === undefined)).toBe(true);
+    const real = courseDefinition('winters').winds.map((o) => o.wind);
+    for (const wind of real) {
+      expect(
+        WINTERS_WIND_FIXTURES.some(
+          (f) => f.wind?.from === wind.from && f.wind?.speed === wind.speed,
+        ),
+        `${wind.from}/${wind.speed}`,
+      ).toBe(true);
+    }
+    for (const f of WINTERS_WIND_FIXTURES) {
+      expect(
+        real.some((w) => w.from === f.wind?.from && w.speed === f.wind?.speed),
+        f.id,
+      ).toBe(true);
+    }
+    expect(new Set(WINTERS_FIXTURES.map((f) => f.id)).size).toBe(WINTERS_FIXTURES.length);
   });
 
   it('are exact only on the pinned Node and Vitest, with the recorded numbers', () => {
@@ -36,6 +67,11 @@ describe('golden races on the full lap', () => {
     expect(readManifest('slice').course).toBe('slice');
     expect(readManifest('slice').fixtures).not.toEqual(readManifest('winters').fixtures);
     expect(fixturesFor('winters')).toBe(WINTERS_FIXTURES);
+  });
+
+  it('are not the calm races: a wind moves the whole race', () => {
+    const calm = recordFixture({ ...(WINTERS_WIND_FIXTURES[0] as Fixture), wind: CALM });
+    expect(divergences(readGolden('competent-prevailing', 'winters'), calm)).not.toEqual([]);
   });
 
   describe.each(WINTERS_FIXTURES)('$id', (fixture) => {

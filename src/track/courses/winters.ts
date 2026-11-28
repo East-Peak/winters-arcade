@@ -38,6 +38,21 @@ const WINTERS_WINDS: readonly WindOption[] = [
   { wind: { from: 0, speed: 4 }, weight: 2 },
 ];
 
+/**
+ * Where the later B3 pieces are planned, game metres, so every step keeps to the same numbers:
+ * two primes, three launch pads (the opening flats, the corner-4 exit, the foot of Cantelow after
+ * the feed), and how far a cup keeps from a prime. The cups are placed around these now.
+ */
+export const WINTERS_PLAN = {
+  primes: [1200, 4700],
+  primeClear: 150,
+  pads: [
+    { from: 450, to: 550 },
+    { from: 2050, to: 2150 },
+    { from: 2600, to: 2700 },
+  ],
+} as const;
+
 const winters: CourseDefinition = {
   id: 'winters',
   labels: {
@@ -131,33 +146,31 @@ const winters: CourseDefinition = {
     }),
   ],
   pieces: [
-    // The flats: a cup about every 340 m, which is about every fifteen seconds at race speed.
-    { kind: 'cup', id: 'cup-flats-1', at: 320, d: 1.4 },
-    { kind: 'cup', id: 'cup-flats-2', at: 660, d: 2.5 },
-    { kind: 'cup', id: 'cup-flats-3', at: 1000, d: 1.0 },
-    { kind: 'cup', id: 'cup-flats-4', at: 1340, d: 2.3 },
-    { kind: 'cup', id: 'cup-flats-5', at: 1680, d: 1.2 },
-    { kind: 'cup', id: 'cup-flats-6', at: 2020, d: 2.6 },
+    // Six cups, each a gamble (spec B3). `d` is metres right of the yellow line; the lane runs 0 to
+    // 3.5. Windward is judged against the prevailing southwesterly on the real road at that place:
+    // a cross wind toward the right makes the yellow-line side the exposed one, toward the left the
+    // outside edge. The planned primes and pads (WINTERS_PLAN) are kept clear, and the cups break
+    // up the long stretches between the other things to decide.
+    // Windward: the road runs southeast and the wind pushes left, so the outside edge is exposed.
+    { kind: 'cup', id: 'cup-flats-1', at: 260, d: 2.9 },
+    // Windward: Winters Rd south, the same cross wind, the outside edge.
+    { kind: 'cup', id: 'cup-flats-2', at: 1500, d: 2.8 },
+    // The yellow line: 0.3 m from it on Timm, where the road is empty and the line is easy to take.
+    { kind: 'cup', id: 'cup-flats-3', at: 1800, d: 0.3 },
     // The feed zone and the Cantelow climb, as the slice has them.
     { kind: 'feed', id: 'feed', start: 2300, handUp: 2450, end: 2600 },
-    { kind: 'cup', id: 'cup-1', at: 2730, d: 2.6 },
-    { kind: 'cup', id: 'cup-2', at: 3060, d: 0.9 },
-    { kind: 'cup', id: 'cup-3', at: 3285, d: 2.2 },
+    // Windward: the climb's first turn sends the wind toward the right, so the yellow-line side is exposed.
+    { kind: 'cup', id: 'cup-1', at: 2900, d: 0.7 },
+    // The yellow line, on the climb.
+    { kind: 'cup', id: 'cup-2', at: 3150, d: 0.3 },
     { kind: 'kom', id: 'summit', at: 3400, label: 'KOM · CANTELOW' },
     // Hay bales line the outside of the two big descent sweeps.
     { kind: 'bales', id: 'bales-1', from: 3520, to: 3750, side: 1 },
     { kind: 'bales', id: 'bales-2', from: 3960, to: 4200, side: -1 },
-    { kind: 'cup', id: 'cup-4', at: 3860, d: 1.0 },
-    { kind: 'cup', id: 'cup-5', at: 4070, d: 2.7 },
-    // Pleasants Valley and Putah Creek: the same rhythm to the line.
-    { kind: 'cup', id: 'cup-valley-1', at: 4420, d: 1.6 },
-    { kind: 'cup', id: 'cup-valley-2', at: 4760, d: 2.4 },
-    { kind: 'cup', id: 'cup-valley-3', at: 5100, d: 1.1 },
-    { kind: 'cup', id: 'cup-creek-1', at: 5400, d: 2.2 },
+    // The yellow line, up the valley, after the second prime.
+    { kind: 'cup', id: 'cup-valley-1', at: 5150, d: 0.3 },
     // Fifteen seconds out, which is what "1 km to go" feels like on this compressed course.
     { kind: 'kite', id: 'kite', at: 5585 },
-    { kind: 'cup', id: 'cup-creek-2', at: 5560, d: 1.0 },
-    { kind: 'cup', id: 'cup-creek-3', at: 5770, d: 2.7 },
     { kind: 'finish', id: 'finish', at: 5985 },
   ],
 };

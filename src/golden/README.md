@@ -169,11 +169,15 @@ that are the ground covered, and the loss spread over the chain instead of taken
   copies the occurrence, so a one-lap race records the same numbers as before.
 - The config fingerprint covers the course (its id included) as well as GAME, TUNING, AI and ROSTER. Each course has its own golden folder and manifest; fixtures carry their course id. `v2/` is the slice.
 
-## The full lap in the wind
+## The full lap: `winters-v3`
 
-`winters-v2-wind` holds eight whole races on the full lap, each fixture naming its wind (the
-course's prevailing southwesterly, the same strong, the northerly): a wind is part of a fixture, never
-drawn. It sits beside `winters-v1`, which stays the calm set and keeps proving that calm air changed
-nothing (the first commit of the wind work re-pinned only the fingerprint, after every trace compared
-exactly). `GOLDEN_COURSE=winters-wind npm run golden:update` records it; `windy.test.ts` holds the
-game to it.
+The full lap has one folder, `winters-v3`: ten calm races and eight in the wind (each fixture
+names its wind, covering the course's three: the prevailing southwesterly, the same strong, the
+northerly). A wind is part of a fixture, never drawn. `GOLDEN_COURSE=winters npm run golden:update`
+records it; `winters.test.ts` holds the game to it.
+
+**Retired from the gate, kept on disk:** `winters-v1` (the calm set) and `winters-v2-wind`. Goal B3
+cut the full lap's road cups from eighteen to six, which changes every full-lap trace, so neither
+set can compare any more. They are not read by any test; the slice's `v2` was compared exactly
+(36 of 36) before `winters-v3` was recorded, and it is never re-recorded. Each later B3 commit that
+changes full-lap racing re-records `winters-v3` in the same commit, after the slice compares exactly.

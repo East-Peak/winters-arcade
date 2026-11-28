@@ -2,7 +2,11 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { CALM } from '../sim';
-import { courseDefinition } from '../track/courses';
+import profile from '../data/course-profile.json';
+import { buildTrack } from '../track/build';
+import { freezeCourse } from '../track/course';
+import { courseDefinition, trackConfig } from '../track/courses';
+import type { CoursePoint, Track } from '../track/types';
 import { courseTrack, playRace, type RaceRecord } from './play';
 import { PERSONAS } from './personas';
 import {
@@ -27,11 +31,29 @@ const report: Record<string, unknown> = {};
 const FLAT = { from: 150, length: 900 } as const;
 const SLOW = 300_000;
 
+/**
+ * The matched experiment's own road: the full lap with the three cups the flats had before Goal B3
+ * (the pacers took them, which is part of what the proof was calibrated on). The lap now keeps
+ * six cups elsewhere; this proof is about the shelter, not the cups, so it keeps its field.
+ */
+const soloTrack: Track = buildTrack(profile.points as readonly CoursePoint[], {
+  ...trackConfig('winters'),
+  course: freezeCourse({
+    ...course,
+    pieces: [
+      ...course.pieces,
+      { kind: 'cup', id: 'solo-cup-1', at: 320, d: 1.4 },
+      { kind: 'cup', id: 'solo-cup-2', at: 660, d: 2.5 },
+      { kind: 'cup', id: 'solo-cup-3', at: 1000, d: 1.0 },
+    ],
+  }),
+});
+
 describe('the solo cost (matched experiment: same power, same start, same wind, catch-up help off)', () => {
   const strengths = [...new Set(WINDS.map((w) => w.speed))];
   const cost = (kind: 'head' | 'tail' | 'calm', speed: number) =>
     soloCost(
-      track,
+      soloTrack,
       kind === 'calm' ? CALM : pureWind(track, FLAT.from, kind, speed),
       FLAT.from,
       FLAT.length,

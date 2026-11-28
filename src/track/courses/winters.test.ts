@@ -9,12 +9,42 @@ import {
   realSpan,
   validateCourse,
 } from '../course';
+import { onRoad } from '../../sim';
+import { realHeadingAt } from '../query';
 import { courseDefinition, loadTrack } from '.';
+import { WINTERS_PLAN } from './winters';
 
 const winters = courseDefinition('winters');
 const slice = courseDefinition('slice');
 /** Where the slice's own stretch begins on the full lap, game metres. */
 const SLICE_AT = 2300;
+
+/** The prevailing wind: the southwesterly, the lightest of the course's two. */
+const PREVAILING = winters.winds
+  .map((o) => o.wind)
+  .filter((w) => w.from === 225)
+  .sort((a, b) => a.speed - b.speed)[0]!;
+/** A cross wind weaker than this has no windward side worth the name. */
+const WINDWARD_MIN_CROSS = 1.5;
+/** The outer stretch of the lane, from its edge, that counts as the exposed side, m. */
+const EXPOSED = 0.9;
+/** "Within 0.4 m of the yellow line." */
+const LINE_REACH = 0.4;
+
+/**
+ * Which gamble a cup is: 'line' (within 0.4 m of the yellow line) or 'windward' (in the outer
+ * 0.9 m of the lane on the side the prevailing wind comes from, where the road's own heading
+ * there gives it a real crosswind). Computed from the real road, as the wind code reads it.
+ * Positive cross blows toward the rider's right, so the windward edge is the yellow-line side.
+ */
+function cupGamble(at: number, d: number): 'line' | 'windward' | null {
+  if (Math.abs(d) <= LINE_REACH) return 'line';
+  const track = loadTrack('winters');
+  const { cross } = onRoad(PREVAILING, realHeadingAt(track, at));
+  if (Math.abs(cross) < WINDWARD_MIN_CROSS) return null;
+  const edge = cross > 0 ? d <= EXPOSED : d >= track.roadWidth / 2 - EXPOSED;
+  return edge ? 'windward' : null;
+}
 
 describe('the winters course', () => {
   it('is one lap of the whole loop, a valid course', () => {
@@ -64,25 +94,42 @@ describe('the winters course', () => {
     expect(winters.lesson).toEqual({ freeUntil: 300, quietUntil: 300 });
   });
 
-  it('has a cup about every 340 m, and never a long road with nothing to decide', () => {
+  it('keeps six cups, each a gamble: the windward edge of the road, or the yellow line', () => {
+    const cups = pieces(winters, 'cup');
+    expect(cups).toHaveLength(6);
+    expect(cups.map((c) => c.at)).toEqual(cups.map((c) => c.at).sort((a, b) => a - b));
+    const gambles = cups.map((c) => cupGamble(c.at, c.d));
+    cups.forEach((c, i) => expect(gambles[i], `${c.id} at ${c.at} m, ${c.d} m`).not.toBeNull());
+    // Both kinds are in use, so the lap is not six cups on one trick.
+    expect(new Set(gambles).size).toBe(2);
+  });
+
+  it('keeps every cup 150 m clear of a prime and off every launch pad', () => {
     const at = pieces(winters, 'cup').map((c) => c.at);
-    expect(at).toEqual([...at].sort((a, b) => a - b));
-    // Cups, the feed hand-up, the summit and the line are all something to reach for.
-    const marks = [
-      ...at,
-      firstOccurrence(winters, 'feed').handUp,
-      firstOccurrence(winters, 'kom').at,
-      finishLine(winters).at,
-    ].sort((a, b) => a - b);
-    const gaps = marks.slice(1).map((m, i) => m - marks[i]!);
-    // The slice's own longest stretch (the descent's sweeps and bales) is 575 m; nothing is longer.
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(575);
-    // The new roads keep to the rhythm: a cup every 340 m, about fifteen seconds.
-    const newRoad = at.filter((m) => m < SLICE_AT || m > SLICE_AT + 2000);
-    const newGaps = newRoad.slice(1).map((m, i) => m - newRoad[i]!);
-    expect(newGaps.filter((g) => g < 500).every((g) => g <= 400)).toBe(true);
-    expect(at[0]).toBeLessThanOrEqual(400);
-    expect(lapLength(winters) - at.at(-1)!).toBeLessThanOrEqual(400);
+    for (const prime of WINTERS_PLAN.primes) {
+      for (const m of at)
+        expect(Math.abs(m - prime), `cup at ${m}, prime ${prime}`).toBeGreaterThanOrEqual(
+          WINTERS_PLAN.primeClear,
+        );
+    }
+    for (const pad of WINTERS_PLAN.pads) {
+      for (const m of at)
+        expect(m < pad.from - 20 || m > pad.to + 20, `cup at ${m}, pad ${pad.from}-${pad.to}`).toBe(
+          true,
+        );
+    }
+  });
+
+  it('plans its primes and pads where the spec puts them', () => {
+    expect(WINTERS_PLAN.primes).toEqual([1200, 4700]);
+    expect(WINTERS_PLAN.pads).toHaveLength(3);
+    const [flats, corner, cantelow] = WINTERS_PLAN.pads;
+    expect([flats!.from, flats!.to]).toEqual([450, 550]);
+    expect(corner!.from).toBeGreaterThanOrEqual(2050);
+    expect(corner!.to).toBeLessThanOrEqual(2150);
+    // After the feed ends, before the first climb cup.
+    expect(cantelow!.from).toBeGreaterThanOrEqual(firstOccurrence(winters, 'feed').end);
+    expect(cantelow!.to).toBeLessThanOrEqual(2700);
   });
 
   it('reuses the slice sectors, set pieces and bales, moved down the road', () => {
@@ -105,9 +152,14 @@ describe('the winters course', () => {
     expect(pieces(winters, 'bales').map((b) => [b.from, b.to, b.side])).toEqual(
       pieces(slice, 'bales').map((b) => [b.from + SLICE_AT, b.to + SLICE_AT, b.side]),
     );
-    const sliceCups = pieces(slice, 'cup').map((c) => [c.at + SLICE_AT, c.d]);
-    const cups = pieces(winters, 'cup').map((c) => [c.at, c.d]);
-    for (const cup of sliceCups) expect(cups).toContainEqual(cup);
+    // The slice keeps its five cups exactly; the full lap keeps six, in places of its own.
+    expect(pieces(slice, 'cup').map((c) => [c.at, c.d])).toEqual([
+      [430, 2.6],
+      [760, 0.9],
+      [985, 2.2],
+      [1560, 1.0],
+      [1770, 2.7],
+    ]);
     expect(occurrences(winters, 'cup').length).toBeGreaterThan(occurrences(slice, 'cup').length);
   });
 });

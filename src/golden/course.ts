@@ -8,10 +8,8 @@ import type { GoldenSet } from './store';
 export function courseFromEnv(env: NodeJS.ProcessEnv = process.env): GoldenSet {
   const named = env.GOLDEN_COURSE;
   if (named === undefined || named === '') return DEFAULT_COURSE_ID;
-  if (named !== 'winters-wind' && !(COURSE_IDS as readonly string[]).includes(named)) {
-    throw new Error(
-      `GOLDEN_COURSE "${named}" is not a course (one of ${COURSE_IDS.join(', ')}, winters-wind)`,
-    );
+  if (!(COURSE_IDS as readonly string[]).includes(named)) {
+    throw new Error(`GOLDEN_COURSE "${named}" is not a course (one of ${COURSE_IDS.join(', ')})`);
   }
   return named as GoldenSet;
 }

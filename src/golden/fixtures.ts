@@ -196,7 +196,7 @@ export const FIXTURES: readonly Fixture[] = [...personaFixtures, ...humanFixture
  * people on varied and shipped fields, the rider who never steers, and the dedicated events
  * (a bust, a disqualification, the bales, a drop at the summit) on the long course.
  */
-export const WINTERS_FIXTURES: readonly Fixture[] = [
+export const WINTERS_CALM_FIXTURES: readonly Fixture[] = [
   ...(['competent-default', 'casual-default'] as const).map((id, i): Fixture => ({
     id,
     course: 'winters',
@@ -322,8 +322,13 @@ export const WINTERS_WIND_FIXTURES: readonly Fixture[] = [
   },
 ];
 
+/** The full lap's whole set: calm, then each wind. One folder of goldens (winters-v3). */
+export const WINTERS_FIXTURES: readonly Fixture[] = [
+  ...WINTERS_CALM_FIXTURES,
+  ...WINTERS_WIND_FIXTURES,
+];
+
 /** The fixtures a set of goldens is recorded for. */
 export function fixturesFor(set: GoldenSet): readonly Fixture[] {
-  if (set === 'winters-wind') return WINTERS_WIND_FIXTURES;
   return set === 'winters' ? WINTERS_FIXTURES : FIXTURES;
 }

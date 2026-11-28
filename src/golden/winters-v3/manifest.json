@@ -1,0 +1,28 @@
+{
+  "course": "winters",
+  "goldenVersion": "winters-v3",
+  "node": "v26.4.0",
+  "vitest": "5.1.2",
+  "checkpointEvery": 60,
+  "configFingerprint": "dd13f4f0710e462f4d630ba761cded3e3d4310a506ed836cda652ab430632724",
+  "fixtures": [
+    "competent-default",
+    "casual-default",
+    "competent-varied",
+    "first-timer-varied",
+    "expert-varied",
+    "sit-in-varied",
+    "bust",
+    "disqualified",
+    "bale-crash-player",
+    "dropped-at-summit",
+    "competent-prevailing",
+    "competent-strong",
+    "casual-northerly",
+    "expert-varied-prevailing",
+    "first-timer-varied-strong",
+    "sit-in-varied-northerly",
+    "bust-strong",
+    "dropped-at-summit-prevailing"
+  ]
+}
