@@ -121,15 +121,10 @@ export function primeSprint({ me, race, track }: BrainView, scripted = false): S
 }
 
 /**
- * Today's policy as one rider's brain: ride the lane the layers choose, and attack where the
- * script says. Stateless: it reads only the race. (Braking is a channel over every intent: see
- * `think`.)
+ * Today's policy as one rider's brain: ride the lane the layers choose, attack where the script
+ * says, and sprint for a prime when the rider's own memory says to. It never hands over to another
+ * intent. (Braking is a channel over every intent: see `think`.)
  */
-export function ride(view: BrainView): Control {
-  return { steer: steerToward(view, rideLane(view)), action: attackNow(view) };
-}
-
-/** `ride` as an intent: no memory, never hands over to another intent. */
 export const rideIntent: Intent = {
   think: (view) => {
     const lane = rideLane(view);
