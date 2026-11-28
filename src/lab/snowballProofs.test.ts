@@ -10,7 +10,9 @@ import { playRace, type RaceRecord } from './play';
  * the race. The measurement is paired: the same seed, field and wind, the competent lab rider
  * either sprints for the first prime or ignores it. Each arm rides 100 seeded races (25 seeds in
  * each of calm and the course's three winds). The check is that the sprinter's win rate is no more
- * than 10 points above the non-sprinter's. With SNOWBALL_REPORT set to a path the numbers are also
+ * than 10 points above the non-sprinter's. In both arms the lab rider is put on the front of the bunch at
+ * the first prime's bell (`front`: 12 m ahead of the leader, the same placement in both arms), so that it
+ * can really win the prime: from its own place it is first across in about 1 race in 10. With SNOWBALL_REPORT set to a path the numbers are also
  * written there as JSON.
  *
  * The control: a prize of three boosts (the lab sets `GAME.prime.boosts`) paid to a rider who
@@ -53,6 +55,7 @@ function ride(sprint: boolean, over: { prize?: number; startMatches?: number } =
           persona: 'competent',
           wind,
           flags: { prime: sprint ? 'sprint' : 'ignore' },
+          front: { atPrimeBell: true },
           ...(over.startMatches !== undefined && { start: { matches: over.startMatches } }),
         }),
       );
@@ -78,6 +81,16 @@ describe('no snowball: the first prime does not decide the race', () => {
       expect(sprints.races).toBeGreaterThanOrEqual(40);
       expect(sprints.races).toBe(ignores.races);
       expect(lead(sprints, ignores)).toBeLessThanOrEqual(TEN_POINTS);
+    },
+    SLOW,
+  );
+
+  it(
+    'the scenario has teeth: on the front at the bell, the sprinter wins the first prime in most races',
+    () => {
+      const sprints = ride(true);
+      report.premise = { sprints, primeRate: sprints.primes / sprints.races };
+      expect(sprints.primes / sprints.races).toBeGreaterThan(0.5);
     },
     SLOW,
   );
@@ -116,16 +129,15 @@ describe('no snowball: the first prime does not decide the race', () => {
   );
 
   /*
-   * OWNER RULING NEEDED. This is the control that must fail, and today it does not: with a prize
-   * of three boosts the sprinter's win rate is 21 against 35 for the rider who ignores the prime
-   * (-14 points), not more than 10 above it. `it.fails` keeps the suite green while saying so:
-   * the day this assertion holds, vitest flags the test and the marker comes off.
-   * Why it cannot: the lab rider is first across the first prime in only about one race in ten
-   * (the computer riders sprint for it too, and Diesel is usually ahead), so even a prize that won
-   * every such race outright would move the win rate by less than ten points, and a rider who
-   * starts with one boost spends it on the sprint nine times in ten for nothing. The proof as the
-   * spec words it has no teeth until the lab rider can actually win the prime (a lab rider placed
-   * on the front wheel at the bell, say). Not tuned: the numbers are what the real game does.
+   * FINDING FOR THE OWNER. This is the control that must fail, and it still does not, now that the lab rider
+   * really does win the prime (it starts the prime on the front of the bunch: `front`, 12 m ahead of the
+   * leader at the bell). Numbers over 100 paired races: the sprinter is first across the first prime in 77,
+   * the ignorer in 75 (a 12 m lead wins it with or without the sprint); the 10-point check passes with the
+   * real prize (sprinter 51 wins, ignorer 54: -3 points); with a prize of three boosts, paid in full to a
+   * rider who started with one (292 and 315 boosts paid over the 100 races), the sprinter wins 55 and the
+   * ignorer 62 (-7 points), and the sprinter with the prize off wins 50. So three extra boosts at 1,200 m
+   * move the race win rate by about five points: boosts won at 1,200 m do not decide a 6,000 m race. Not
+   * tuned or bent: `it.fails` keeps the suite green while saying so, and the marker comes off the day it holds.
    */
   it.fails(
     'control (known gap): a prize of three boosts breaks the 10-point check',

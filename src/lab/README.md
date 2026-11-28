@@ -157,4 +157,7 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
   primes actually paid the lab rider, under the carry limit).
 - `GAME.prime.boosts` is the prize, a named number the lab overrides (`snowballProofs.test.ts` sets it to 0
   and to 3). Set it back: the proofs do.
-- `snowballProofs.test.ts` is "no snowball": paired arms over 25 seeds in each of calm and the three winds.
+- `snowballProofs.test.ts` is "no snowball": paired arms over 25 seeds in each of calm and the three winds. Both
+  arms put the lab rider on the front of the bunch at the first prime's bell (`front: { atPrimeBell: true }`,
+  `ahead` metres in front of the leader, 12 by default) so it can win the prime. The three-boost control is still
+  marked `it.fails`: a finding about the game (see the test).

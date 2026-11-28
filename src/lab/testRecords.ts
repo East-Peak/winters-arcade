@@ -64,6 +64,7 @@ export function fakeRecord(
     komBy: null,
     primeWinners: [],
     primePaid: 0,
+    fronted: false,
     ...over,
   };
 }

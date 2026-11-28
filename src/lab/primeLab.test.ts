@@ -98,4 +98,40 @@ describe('the lab rider and the first prime', () => {
       prime.boosts = saved;
     }
   });
+
+  it("can be put on the front of the bunch at the first prime's bell: the same place whatever it does next", () => {
+    const bell = first.at - GAME.prime.announce;
+    const seen: { arms: Record<string, number | undefined> } = { arms: {} };
+    for (const prime of ['sprint', 'ignore'] as const) {
+      let atBell: { me: number; best: number } | undefined;
+      const record = playRace({
+        seed: 5,
+        course: 'winters',
+        persona: 'competent',
+        flags: { prime },
+        front: { atPrimeBell: true },
+        onStep: (before) => {
+          const lead = Math.max(...before.riders.slice(1).map((r) => r.s));
+          if (!atBell && lead >= bell) {
+            atBell = { me: before.riders[0]?.s ?? 0, best: lead };
+          }
+        },
+        capSeconds: 80,
+      });
+      seen.arms[prime] = atBell ? atBell.me - atBell.best : undefined;
+      expect(record.fronted).toBe(true);
+      expect(atBell?.me).toBeGreaterThan(atBell?.best ?? Infinity);
+    }
+    expect(seen.arms['sprint']).toBe(seen.arms['ignore']);
+  });
+
+  it('is not put anywhere when not asked, or on the slice (no prime)', () => {
+    expect(
+      playRace({ seed: 5, course: 'winters', persona: 'competent', capSeconds: 80 }).fronted,
+    ).toBe(false);
+    expect(
+      playRace({ seed: 5, persona: 'competent', front: { atPrimeBell: true }, capSeconds: 30 })
+        .fronted,
+    ).toBe(false);
+  });
 });

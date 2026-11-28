@@ -38,6 +38,13 @@ export interface PlayOptions {
   readonly start?: { readonly matches: number };
   /** Set the player back this many seconds behind the tail of their group when they reach `at`. */
   readonly drop?: { readonly seconds: number; readonly at: DropPlace };
+  /**
+   * Put the lab rider on the front of the bunch at the first prime's bell (the leader 300 m out): a
+   * few metres ahead of the leader, at its speed, keeping lane, Legs and boosts. The same place
+   * whatever the rider does next, so two arms of one seed start the prime alike (the snowball proof).
+   * Nothing happens on a course with no prime.
+   */
+  readonly front?: { readonly atPrimeBell: true; readonly ahead?: number };
   readonly incident?: IncidentKind;
   /** Called after every step with the race before it and the race after (a check on the ride). */
   readonly onStep?: (before: Race, after: Race) => void;
@@ -132,12 +139,19 @@ export interface RaceRecord {
   readonly primeWinners: readonly number[];
   /** Boosts the primes actually paid the lab rider (what the game paid, under the carry limit). */
   readonly primePaid: number;
+  /** The rider was put on the front at the first prime's bell (`front` was asked for and happened). */
+  readonly fronted: boolean;
   readonly drop?: DropRecord;
   readonly incident?: { readonly how: IncidentHow; readonly fired: boolean };
 }
 
 /** The bunch radar is sampled this often (steps), to keep a race cheap. */
 const SITUATION_EVERY = 6;
+/**
+ * The lab rider put on the front is this far ahead of the leader, m. Measured (calm, 20 seeds, sprinting
+ * rider): 5 m wins the prime 2 times of 20 (the field closes the 300 m), 8 m 1, 12 m 14, 16 m 16, 20 m 19.
+ */
+const FRONT_AHEAD = 12;
 
 const tracks = new Map<CourseId, Track>();
 /** The (cached) track for a course: the lab rides the same one all day. */
@@ -240,6 +254,11 @@ function ride(options: PlayOptions): RaceRecord {
     reference: { kind: DropRecord['refKind']; riders: number[] };
   } | null = null;
 
+  const bellAt = options.front
+    ? (track.course.pieces.find((p) => p.kind === 'prime') as { at: number } | undefined)
+    : undefined;
+  let fronted = false;
+
   const maxSteps = (options.capSeconds ?? raceCapSeconds(track.course)) / GAME.dt;
   for (let step = 0; step < maxSteps && race.phase === 'racing'; step++) {
     const player = race.riders[0] as Rider;
@@ -256,6 +275,21 @@ function ride(options: PlayOptions): RaceRecord {
         groupSize: moved.groupSize,
         reference: moved.reference,
       };
+    }
+    if (bellAt && !fronted) {
+      const lead = Math.max(...race.riders.slice(1).map((r) => r.s));
+      if (lead >= bellAt.at - GAME.prime.announce) {
+        const front = race.riders.reduce((best, r) => (r.s > best.s ? r : best));
+        race = {
+          ...race,
+          riders: race.riders.map((r, i) =>
+            i === 0 ? { ...r, s: lead + (options.front?.ahead ?? FRONT_AHEAD), v: front.v } : r,
+          ),
+        };
+        history.length = 0;
+        history.push(race);
+        fronted = true;
+      }
     }
     if (incident) race = incident.patch(race);
     const seen = history[Math.max(0, history.length - 1 - bot.delaySteps)] as Race;
@@ -382,6 +416,7 @@ function ride(options: PlayOptions): RaceRecord {
     komBy,
     primeWinners,
     primePaid,
+    fronted,
   };
   if (drop) {
     const totals = drop.reference.riders.flatMap((i) => {
