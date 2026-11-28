@@ -136,6 +136,18 @@ body {
     transform: scale(1.12);
   }
 }
+/* The heartbeat's swell: one smooth red bump per beat, opacity only (the flash bound is a test). */
+.body-beat {
+  position: absolute;
+  inset: 0;
+  opacity: var(--body-swell, 0);
+  background: radial-gradient(
+    ellipse farthest-corner at 50% 50%,
+    rgba(150, 22, 30, 0) 62%,
+    rgba(150, 22, 30, 0.45) 82%,
+    rgba(150, 22, 30, 0.85) 100%
+  );
+}
 .body-tunnel {
   position: absolute;
   inset: 0;

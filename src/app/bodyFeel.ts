@@ -56,6 +56,15 @@ export const FEEL = {
   /** After the line the whole layer fades out over this long, seconds of presentation time. */
   finishFadeSeconds: 0.8,
 
+  /** The red swell's strongest opacity (the flash bound: see bodyFlash.test.ts). */
+  swellMax: 0.12,
+  /** The heartbeat's strength at full drive, 0..1 (the voice's own level is in toneBackend). */
+  heartGain: 0.55,
+  /** A beat is booked with the audio clock this long before it is due, seconds. */
+  heartLookaheadSeconds: 0.06,
+  /** A beat overdue by more than this (a stall) is dropped, never replayed, seconds. */
+  heartStaleSeconds: 0.06,
+
   /** Glow easing speeds per second: coming on, fading. */
   glowOnRate: 10,
   glowOffRate: 3,

@@ -21,6 +21,14 @@ export interface AudioPort {
   /** Semitones to lift the music for the sector the rider is in (the course says how many). */
   setSection(lift: number): void;
   event(name: SoundName): void;
+  /**
+   * One heartbeat (a soft double thump) `delay` seconds from now on the audio clock, `loudness`
+   * 0..1, for a heart beating once per `period` seconds. Its own quiet channel: it never ducks
+   * the music. Dropped while muted or held; never queued.
+   */
+  heartbeat(delay: number, loudness: number, period: number): void;
+  /** Cancel every heartbeat still booked (pause, hidden tab, the ref's hold, the finish, Restart). */
+  hush(): void;
   setMuted(muted: boolean): void;
   /** The pause menu is up: hold the music, whatever the page's visibility does. */
   setPaused(paused: boolean): void;
@@ -37,6 +45,8 @@ export const SILENT: AudioPort = {
   setHurry: () => undefined,
   setSection: () => undefined,
   event: () => undefined,
+  heartbeat: () => undefined,
+  hush: () => undefined,
   setMuted: () => undefined,
   setPaused: () => undefined,
   silenced: false,

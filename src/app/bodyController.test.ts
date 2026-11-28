@@ -166,6 +166,7 @@ describe('the dev pin', () => {
       legs: 0.1,
       stack: 2,
       pad: true,
+      burn: false,
     });
     expect(parseBodyPin(new URLSearchParams('probe&play'), true)).toBeNull();
     expect(parseBodyPin(new URLSearchParams('probe&legs=banana'), true)).toBeNull();

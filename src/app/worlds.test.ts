@@ -68,6 +68,8 @@ function wire() {
     stopMusic: () => undefined,
     setTerrain: () => undefined,
     setHurry: () => undefined,
+    heartbeat: () => undefined,
+    hush: () => undefined,
     setSection: () => undefined,
     event: () => undefined,
     setMuted: (m) => void (muted = m),

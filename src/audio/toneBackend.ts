@@ -7,6 +7,7 @@
 import type * as ToneModule from 'tone';
 import type { Backend } from './engine';
 import type { OneShot, OneShotNote, VoiceName } from './oneshots';
+import { heartPair } from './heartbeat';
 import { claimVoice, startTracker } from './voicePool';
 import { LOOP_STEPS, noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
 
@@ -15,6 +16,8 @@ type Voice = ToneModule.FMSynth | ToneModule.MembraneSynth;
 
 const MASTER_DB = -10;
 const LIMITER_DB = -1;
+/** The heart's thump: quiet under the music. Its strength per beat comes from the caller (0..1). */
+const HEART_DB = -8;
 /** Music sits about 4 dB under a one-shot while it rings. */
 const DUCK_GAIN = 10 ** (-4 / 20);
 const DUCK_RECOVER = 0.25;
@@ -166,6 +169,11 @@ class ToneBackend implements Backend {
   private readonly duck: ToneModule.Gain;
   private readonly musicCut: ToneModule.Gain;
   private readonly shots: ToneModule.Gain;
+  /** The heart's own bus: after the master mute, but outside the duck and the music cut. */
+  private readonly heartBus: ToneModule.Gain;
+  /** The heart's two thumps (lub, dub); dropped and rebuilt by `hush` so nothing booked can sound. */
+  private heart: { lub: ToneModule.MembraneSynth; dub: ToneModule.MembraneSynth } | null = null;
+  private heartStarts = startTracker();
 
   private readonly bass: Voice;
   private readonly lead: Voice;
@@ -198,6 +206,7 @@ class ToneBackend implements Backend {
     this.duck = this.own(new t.Gain(1)).connect(this.muteGain);
     this.musicCut = this.own(new t.Gain(1)).connect(this.duck);
     this.shots = this.own(new t.Gain(1)).connect(this.muteGain);
+    this.heartBus = this.own(new t.Gain(1)).connect(this.muteGain);
 
     this.bass = this.fm(FM_PATCHES.bass, this.musicCut);
     this.lead = this.fm(FM_PATCHES.lead, this.musicCut);
@@ -393,6 +402,49 @@ class ToneBackend implements Backend {
     }
   }
 
+  // --- the heart -------------------------------------------------------------
+
+  private buildHeart(): { lub: ToneModule.MembraneSynth; dub: ToneModule.MembraneSynth } {
+    const thump = (): ToneModule.MembraneSynth =>
+      new this.t.MembraneSynth({
+        pitchDecay: 0.04,
+        octaves: 2.5,
+        envelope: { attack: 0.004, decay: 0.11, sustain: 0, release: 0.06 },
+        volume: HEART_DB,
+      }).connect(this.heartBus);
+    return { lub: thump(), dub: thump() };
+  }
+
+  heartbeat(delay: number, loudness: number, period: number): void {
+    const notes = heartPair(loudness, period);
+    if (notes.length === 0) return;
+    const heart = (this.heart ??= this.buildHeart());
+    // A hush closed the bus; the synths are new, so nothing stale can sound when it opens.
+    this.ramp(this.heartBus.gain, 1);
+    const t0 = this.t.immediate() + SHOT_DELAY + Math.max(0, delay);
+    notes.forEach((note, i) => {
+      const name = i === 0 ? 'lub' : 'dub';
+      const at = this.heartStarts.next(name, t0 + note.at, this.ctx.currentTime);
+      heart[name].triggerAttackRelease(note.freq, note.duration, at, note.gain);
+    });
+  }
+
+  hush(): void {
+    const heart = this.heart;
+    if (!heart) return;
+    this.heart = null;
+    this.heartStarts = startTracker();
+    // Close the bus now, then drop the synths: whatever was booked on them dies with them.
+    this.ramp(this.heartBus.gain, 0);
+    for (const voice of [heart.lub, heart.dub]) {
+      try {
+        voice.dispose();
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+
   private voice(note: OneShotNote, wanted: number): void {
     // Tone throws if a source is started at or before its last start: the pool says where.
     const { voice: v, at } = this.pick(note.voice, wanted);
@@ -446,6 +498,11 @@ class ToneBackend implements Backend {
   }
 
   dispose(): void {
+    try {
+      this.hush();
+    } catch {
+      /* nothing booked */
+    }
     try {
       this.stopLoop();
     } catch {

@@ -8,6 +8,7 @@ const idle: BodyLayerPaint = {
   glow: 0,
   padTone: false,
   streaks: 0,
+  swell: 0,
 };
 
 describe('the body layer element', () => {
@@ -17,12 +18,13 @@ describe('the body layer element', () => {
     expect(layer.root.hidden).toBe(true);
   });
 
-  it('stacks the glow, its streaks, then the tunnel over both', () => {
+  it('stacks the glow, its streaks, the tunnel over both, then the heart swell', () => {
     const layer = createBodyLayer();
     expect([...layer.root.children].map((c) => c.className)).toEqual([
       'body-glow',
       'body-streaks',
       'body-tunnel',
+      'body-beat',
     ]);
   });
 
@@ -36,7 +38,8 @@ describe('the body layer element', () => {
 
   it('writes strengths as custom properties, rounded, and only when they change', () => {
     const layer = createBodyLayer();
-    layer.paint({ ...idle, tunnel: 0.123456, glow: 0.5, streaks: 0.25 });
+    layer.paint({ ...idle, tunnel: 0.123456, glow: 0.5, streaks: 0.25, swell: 0.1 });
+    expect(layer.root.style.getPropertyValue('--body-swell')).toBe('0.1');
     expect(layer.root.style.getPropertyValue('--body-tunnel')).toBe('0.123');
     expect(layer.root.style.getPropertyValue('--body-glow')).toBe('0.5');
     expect(layer.root.style.getPropertyValue('--body-streaks')).toBe('0.25');

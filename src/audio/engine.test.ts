@@ -44,6 +44,8 @@ function fakeBackend() {
       b.shots.push(shot);
       calls.push(`trigger:${shot.name}`);
     },
+    heartbeat: () => undefined,
+    hush: () => undefined,
     nextBar: (cb) => void bars.push(cb),
     setPaused: (p) => void calls.push(`paused:${p}`),
     resume: () => void calls.push('resume'),

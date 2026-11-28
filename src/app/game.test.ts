@@ -40,6 +40,8 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     stopMusic: () => void log.push('music:stop'),
     setTerrain: () => undefined,
     setHurry: () => undefined,
+    heartbeat: () => undefined,
+    hush: () => undefined,
     setSection: () => undefined,
     event: (name) => void log.push(`sound:${name}`),
     setMuted: (m) => void (muted = m),

@@ -30,6 +30,10 @@ export interface Backend {
   /** Master mute. */
   setMuted(muted: boolean): void;
   trigger(shot: OneShot): void;
+  /** Book one heartbeat on the heart's own bus: `delay` seconds from now. */
+  heartbeat(delay: number, loudness: number, period: number): void;
+  /** Cancel every heartbeat still booked and close the heart's bus until the next one. */
+  hush(): void;
   /** Run `cb` just before the next bar line of the running loop. */
   nextBar(cb: () => void): void;
   setPaused(paused: boolean): void;
@@ -64,6 +68,10 @@ export interface AudioEngine {
   setHurry(on: boolean): void;
   setSection(lift: number): void;
   event(name: AudioEventName): void;
+  /** One heartbeat `delay` seconds from now (see `AudioPort.heartbeat`). */
+  heartbeat(delay: number, loudness: number, period: number): void;
+  /** Cancel every heartbeat still booked. */
+  hush(): void;
   setMuted(muted: boolean): void;
   /**
    * The game is held (the pause menu). This outranks the page: a hidden tab coming back
@@ -140,6 +148,8 @@ export function createEngine(deps: EngineDeps): AudioEngine {
     silenced = held || (deps.visibility?.hidden() ?? false);
     guarded((b) => {
       if (silenced) {
+        // Notes already booked on the heart's synth would sound under the pause: cancel them.
+        b.hush();
         b.setPaused(true);
       } else {
         b.resume();
@@ -313,6 +323,16 @@ export function createEngine(deps: EngineDeps): AudioEngine {
           );
         }
       });
+    },
+
+    heartbeat(delay, loudness, period) {
+      // Not a one-shot: dropped (never queued) while muted or held, and no ducking.
+      if (muted || silenced) return;
+      guarded((b) => b.heartbeat(delay, loudness, period));
+    },
+
+    hush() {
+      guarded((b) => b.hush());
     },
 
     setMuted(m) {

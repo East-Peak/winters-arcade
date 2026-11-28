@@ -8,7 +8,16 @@
 import type { Race } from '../game/types';
 import type { Track } from '../track/types';
 import { occurrences } from '../track/course';
-import { FEEL, newBody, stepBody, type BodyState } from './bodyFeel';
+import type { AudioPort } from '../audioPort';
+import {
+  FEEL,
+  heartBpm,
+  newBody,
+  stepBody,
+  swellEnvelope,
+  tempoScale,
+  type BodyState,
+} from './bodyFeel';
 import type { ScreenState } from './screenFlow';
 
 /** What the layer draws this frame. */
@@ -23,6 +32,8 @@ export interface BodyPaint {
   readonly padTone: boolean;
   /** The speed streaks' strength, 0..1 (none on a phone). */
   readonly streaks: number;
+  /** The heartbeat's red swell: an opacity, 0..swellMax. */
+  readonly swell: number;
 }
 
 /** Dev aid: the display's Legs and boosts held where a check or a screenshot needs them. */
@@ -30,6 +41,8 @@ export interface BodyPin {
   readonly legs?: number;
   readonly stack?: number;
   readonly pad?: boolean;
+  /** Burning Legs down (pushing on), so the heart beats. */
+  readonly burn?: boolean;
 }
 
 export interface BodyPorts {
@@ -40,6 +53,8 @@ export interface BodyPorts {
   compact: boolean;
   /** Is this place on a launch pad? (Where a boost was lit decides the glow's color.) */
   padAt(s: number): boolean;
+  /** The heart's sound. Left out when there is none: the picture beats on regardless. */
+  audio?: Pick<AudioPort, 'heartbeat' | 'hush'> | undefined;
   pin?: BodyPin | null;
 }
 
@@ -98,6 +113,7 @@ export function parseBodyPin(params: URLSearchParams, probing: boolean): BodyPin
     ...(legs === undefined ? {} : { legs: Math.min(1, Math.max(0, legs)) }),
     ...(stack === undefined ? {} : { stack: Math.min(3, Math.max(0, Math.round(stack))) }),
     pad: params.get('pad') === '1',
+    burn: params.get('burn') === '1',
   };
 }
 
@@ -109,15 +125,66 @@ export function createBodyController(ports: BodyPorts): BodyController {
   let stack = 0;
   /** Any boost of the burning stack was lit on a pad: orange until the shared burn ends. */
   let padLatched = false;
+  let pushing = false;
+  let held = false;
+
+  /** One booked beat: when it is due (presentation ms), its period (s) and its strength. */
+  interface Beat {
+    readonly at: number;
+    readonly period: number;
+    readonly gain: number;
+  }
+  /** The next beat's due time on the beat grid; null while the heart is still. */
+  let nextAt: number | null = null;
+  /** Booked with the audio clock, its swell not yet begun. */
+  let queued: Beat | null = null;
+  /** The beat whose swell is showing. */
+  let shown: Beat | null = null;
+  /** Something is booked on the audio side that a hush would cancel. */
+  let booked = false;
+
+  /** Silence and forget every beat: booked sounds are cancelled, the swell goes at once. */
+  const hush = (): void => {
+    if (booked) ports.audio?.hush();
+    booked = false;
+    nextAt = null;
+    queued = null;
+    shown = null;
+  };
+
+  /** The heart's timeline on presentation time: book the sound ahead, begin the swell on the beat. */
+  const beat = (nowMs: number, drive: number, legs: number): void => {
+    if (drive < FEEL.silentBelow) {
+      nextAt = null;
+      return;
+    }
+    const period = 60 / (heartBpm(legs) * tempoScale(drive));
+    nextAt ??= nowMs;
+    if (!queued && nextAt - nowMs <= FEEL.heartLookaheadSeconds * 1000) {
+      const late = nowMs - nextAt;
+      if (late > FEEL.heartStaleSeconds * 1000) {
+        // A stall: the beats it missed are dropped, never replayed. Back onto the grid, in the future.
+        nextAt += Math.ceil(late / (period * 1000)) * period * 1000;
+      } else {
+        const at = Math.max(nextAt, nowMs);
+        ports.audio?.heartbeat((at - nowMs) / 1000, drive * FEEL.heartGain, period);
+        booked = true;
+        queued = { at, period, gain: drive };
+        nextAt += period * 1000;
+      }
+    }
+  };
 
   const paint = (p: Partial<BodyPaint> & { visible: boolean }): void =>
-    ports.paint({ tunnel: 0, glow: 0, padTone: false, streaks: 0, ...p });
+    ports.paint({ tunnel: 0, glow: 0, padTone: false, streaks: 0, swell: 0, ...p });
 
   return {
     step(prev, next) {
       const player = next.riders[0];
       if (!player) return;
       legs = player.effort.legs;
+      pushing = player.pushing;
+      held = player.penalty.holdTimeLeft > 0;
       stack = player.effort.attackTimeLeft > 0 ? player.effort.stack : 0;
       // The latch reads the place before the step: where the boost was lit, not where it carried the rider.
       if (next.events.some((e) => e.type === 'attack' && e.rider === 0))
@@ -129,6 +196,7 @@ export function createBodyController(ports: BodyPorts): BodyController {
       const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, gap));
       lastAt = nowMs;
       if (mode === 'off') {
+        hush();
         paint({ visible: false });
         return;
       }
@@ -138,22 +206,34 @@ export function createBodyController(ports: BodyPorts): BodyController {
         {
           legs: ports.pin?.legs ?? legs,
           floor: ports.floor,
-          burning: false,
+          burning: (pushing || stack > 0 || ports.pin?.burn === true) && mode === 'racing',
           stack: ports.pin?.stack ?? stack,
           pad: ports.pin ? ports.pin.pad === true : padLatched,
-          held: false,
+          // The ref has the rider, or the race is over: the heart hushes at once.
+          held: held || mode === 'over',
         },
         dt,
       ).state;
+      if (held || mode === 'over') hush();
+      else beat(nowMs, body.drive, ports.pin?.legs ?? legs);
+      if (queued && queued.at <= nowMs) {
+        shown = queued;
+        queued = null;
+      }
+      const swell = shown
+        ? swellEnvelope((nowMs - shown.at) / 1000, shown.period) * shown.gain * FEEL.swellMax
+        : 0;
       paint({
         visible: true,
         tunnel: body.tunnel * (ports.compact ? FEEL.phoneScale : 1) * fade,
         glow: body.glow * fade,
         padTone: body.padTone,
         streaks: ports.compact ? 0 : body.glow * fade,
+        swell: swell * fade,
       });
     },
     pause() {
+      hush();
       lastAt = null;
     },
     resume() {
@@ -166,6 +246,9 @@ export function createBodyController(ports: BodyPorts): BodyController {
       fade = 1;
       stack = 0;
       padLatched = false;
+      pushing = false;
+      held = false;
+      hush();
     },
   };
 }
