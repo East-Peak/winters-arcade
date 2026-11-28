@@ -16,7 +16,7 @@ export const FEEL = {
   /** Legs under which the narrowing gets strong (measured: 40% to empty takes about 5 s). */
   tunnelStrongBelow: 0.15,
   /** Tunnel strength at `tunnelStrongBelow`: the onset is faint. */
-  tunnelFaint: 0.22,
+  tunnelFaint: 0.28,
   /** The steady tunnel's strongest, at empty. Kept under `snapCap` so the snap has room. */
   tunnelMax: 0.8,
   /** The most the tunnel reaches, only for the moment of the snap. */
@@ -52,7 +52,7 @@ export const FEEL = {
   /** Boost glow strength by boosts alight (index 0 to 3). */
   glowByStack: [0, 0.45, 0.75, 1] as readonly number[],
   /** Phones get a lighter tunnel: this share of the desktop strength. */
-  phoneScale: 0.7,
+  phoneScale: 0.85,
   /** After the line the whole layer fades out over this long, seconds of presentation time. */
   finishFadeSeconds: 0.8,
 
