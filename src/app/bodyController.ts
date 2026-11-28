@@ -141,6 +141,8 @@ export function createBodyController(ports: BodyPorts): BodyController {
   let held = false;
   const emptyPush = createEmptyPush();
   let wasPushHeld = false;
+  /** Legs touched the floor on some step since the last frame (see `BodyInput.emptyEntered`). */
+  let emptyLatched = false;
   /** A press at empty happened since the last frame: its cold swell begins on the next one. */
   let coldPending = false;
   let coldAt: number | null = null;
@@ -229,6 +231,7 @@ export function createBodyController(ports: BodyPorts): BodyController {
         coldPending = true;
       }
       legs = player.effort.legs;
+      if (legs <= ports.floor) emptyLatched = true;
       pushing = player.pushing;
       held = player.penalty.holdTimeLeft > 0;
       stack = player.effort.attackTimeLeft > 0 ? player.effort.stack : 0;
@@ -265,9 +268,11 @@ export function createBodyController(ports: BodyPorts): BodyController {
           pad: ports.pin ? ports.pin.pad === true : padLatched,
           // The ref has the rider, or the race is over: the heart hushes at once.
           held: held || mode === 'over',
+          emptyEntered: ports.pin?.legs === undefined && emptyLatched,
         },
         dt,
       ).state;
+      emptyLatched = false;
       if (held || mode === 'over') hush();
       else beat(nowMs, body.drive, ports.pin?.legs ?? legs);
       if (queued && queued.at <= nowMs) {
@@ -312,6 +317,7 @@ export function createBodyController(ports: BodyPorts): BodyController {
       pushing = false;
       held = false;
       wasPushHeld = false;
+      emptyLatched = false;
       coldPending = false;
       coldAt = null;
       emptyPush.reset();

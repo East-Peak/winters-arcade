@@ -128,6 +128,12 @@ export interface BodyInput {
   readonly pad: boolean;
   /** The ref has the rider: the heart hushes at once. */
   readonly held: boolean;
+  /**
+   * Legs reached the floor on some simulation step since the last frame, even if they are back
+   * over it now (the controller latches it): an episode that begins and ends between two paints
+   * still snaps. The re-arm rule applies to it as to a frame that sees the floor itself.
+   */
+  readonly emptyEntered?: boolean;
 }
 
 export interface BodyState {
@@ -185,7 +191,7 @@ export function stepBody(
   let blown = refill ? 0 : Math.max(0, s.blown - dt / FEEL.snapSeconds);
   let snapped = false;
   if (armed) {
-    if (legs <= input.floor) {
+    if (legs <= input.floor || input.emptyEntered === true) {
       armed = false;
       calm = 0;
       blown = 1;
