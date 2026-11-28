@@ -94,13 +94,13 @@ describe('the winters course', () => {
     expect(winters.lesson).toEqual({ freeUntil: 300, quietUntil: 300 });
   });
 
-  it('keeps six cups, each a gamble: the windward edge of the road, or the yellow line', () => {
+  it('keeps eight cups, each a gamble: the windward edge of the road, or the yellow line', () => {
     const cups = pieces(winters, 'cup');
-    expect(cups).toHaveLength(6);
+    expect(cups).toHaveLength(8);
     expect(cups.map((c) => c.at)).toEqual(cups.map((c) => c.at).sort((a, b) => a - b));
     const gambles = cups.map((c) => cupGamble(c.at, c.d));
     cups.forEach((c, i) => expect(gambles[i], `${c.id} at ${c.at} m, ${c.d} m`).not.toBeNull());
-    // Both kinds are in use, so the lap is not six cups on one trick.
+    // Both kinds are in use, so the lap is not eight cups on one trick.
     expect(new Set(gambles).size).toBe(2);
   });
 
@@ -168,7 +168,7 @@ describe('the winters course', () => {
     expect(pieces(winters, 'bales').map((b) => [b.from, b.to, b.side])).toEqual(
       pieces(slice, 'bales').map((b) => [b.from + SLICE_AT, b.to + SLICE_AT, b.side]),
     );
-    // The slice keeps its five cups exactly; the full lap keeps six, in places of its own.
+    // The slice keeps its five cups exactly; the full lap keeps eight, in places of its own.
     expect(pieces(slice, 'cup').map((c) => [c.at, c.d])).toEqual([
       [430, 2.6],
       [760, 0.9],

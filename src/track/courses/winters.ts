@@ -141,7 +141,7 @@ const winters: CourseDefinition = {
     }),
   ],
   pieces: [
-    // Six cups, each a gamble (spec B3). `d` is metres right of the yellow line; the lane runs 0 to
+    // Eight cups, each a gamble (spec B3: six, and two added by ruling 5 to close the 20 s gaps). `d` is metres right of the yellow line; the lane runs 0 to
     // 3.5. Windward is judged against the prevailing southwesterly on the real road at that place:
     // a cross wind toward the right makes the yellow-line side the exposed one, toward the left the
     // outside edge. The planned primes (WINTERS_PLAN) and the pads are kept clear, and the cups break
@@ -150,6 +150,8 @@ const winters: CourseDefinition = {
     { kind: 'cup', id: 'cup-flats-1', at: 260, d: 2.9 },
     // A launch pad on the opening flats: a boost lit here lasts half as long again.
     { kind: 'pad', id: 'pad-flats', from: 450, to: 550 },
+    // Added (ruling 5): between the first pad and the first prime's bell, a 450 m stretch that took over 20 s.
+    { kind: 'cup', id: 'cup-flats-4', at: 700, d: 2.9 },
     // Prime one: the opening flats, once the bunch has settled.
     { kind: 'prime', id: 'prime-flats', at: 1200 },
     // Windward: Timm, the same cross wind, the outside edge.
@@ -173,8 +175,10 @@ const winters: CourseDefinition = {
     { kind: 'bales', id: 'bales-2', from: 3960, to: 4200, side: -1 },
     // Prime two: Pleasants Valley, with the kilometre kite still ahead.
     { kind: 'prime', id: 'prime-valley', at: 4700 },
-    // The yellow line, up the valley, after the second prime.
-    { kind: 'cup', id: 'cup-valley-1', at: 5150, d: 0.3 },
+    // The yellow line, up the valley, after the second prime (moved from 5150 to 4950 with the added cup below).
+    { kind: 'cup', id: 'cup-valley-1', at: 4950, d: 0.3 },
+    // Added (ruling 5): 4700 to 5585 was two 20 s gaps in the northerly with one cup in the middle.
+    { kind: 'cup', id: 'cup-valley-2', at: 5290, d: 0.3 },
     // Fifteen seconds out, which is what "1 km to go" feels like on this compressed course.
     { kind: 'kite', id: 'kite', at: 5585 },
     { kind: 'finish', id: 'finish', at: 5985 },
