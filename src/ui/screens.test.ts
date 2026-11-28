@@ -87,6 +87,44 @@ describe('title screen', () => {
     screen.remove();
   });
 
+  describe('the BOOST line says where boosts come from, for the course on offer', () => {
+    const boost = (screen: HTMLElement): string =>
+      [...screen.querySelectorAll('.howto li')].find(
+        (li) => li.querySelector('b')?.textContent === 'Boost',
+      )!.textContent!;
+
+    it('on the full lap: the feed, primes, KOM and a few risky cups', () => {
+      const line = boost(titleScreen(handlers()));
+      expect(line).toBe(
+        'BoostSpace burns a boost. Stack up to three. They never recharge: win them at the feed, primes, KOM and a few risky cups.',
+      );
+    });
+
+    it('on the touch title too, in the same words', () => {
+      const line = boost(titleScreen({ ...handlers(), touch: true }));
+      expect(line).toContain('The big button.');
+      expect(line).toContain('the feed, primes, KOM and a few risky cups');
+    });
+
+    it('on the slice: its own line, true of the slice (cups, feed, KOM) and no primes', () => {
+      const screen = titleScreen({ ...handlers(), selected: () => 'slice' as const });
+      const line = boost(screen);
+      expect(line).toContain('the feed, KOM and cups');
+      expect(line).not.toMatch(/prime/i);
+    });
+
+    it('follows the pick', () => {
+      const screen = titleScreen(handlers());
+      document.body.append(screen);
+      vi.advanceTimersByTime(REPLAY_GRACE_MS);
+      tap('ArrowDown');
+      expect(boost(screen)).not.toMatch(/prime/i);
+      tap('ArrowUp');
+      expect(boost(screen)).toMatch(/primes/);
+      screen.remove();
+    });
+  });
+
   it("shows the day's wind under the course choice, for the course on offer", () => {
     const h = {
       ...handlers(),

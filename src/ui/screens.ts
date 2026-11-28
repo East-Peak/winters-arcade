@@ -1,6 +1,6 @@
 import type { Result } from '../game/race';
 import type { CourseId, CourseLabels } from '../track/course';
-import { COPY, DQ, LINKS } from './copy';
+import { boostText, COPY, DQ, LINKS } from './copy';
 import type { BestTime } from './courseMemory';
 import { el } from './dom';
 import { formatGap, formatTime, ordinal } from './format';
@@ -230,6 +230,17 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     });
     return button;
   });
+  // The BOOST row says where boosts come from on the course on offer, so it follows the pick.
+  let boostRow: Text | null = null;
+  const howto = el(
+    'ul',
+    'howto',
+    ...(handlers.touch ? COPY.howToTouch : COPY.howTo).map(([name, text]) => {
+      const words = document.createTextNode(text);
+      if (name === 'Boost') boostRow = words;
+      return el('li', '', el('b', '', name), words);
+    }),
+  );
   /** The course on offer: the highlight, the line and the blurb all follow it. */
   function pick(id: CourseId): void {
     picked = id;
@@ -243,6 +254,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
         blurb.textContent = course.labels.blurb;
         wind.textContent = handlers.windLine?.(id) ?? '';
         wind.hidden = wind.textContent === '';
+        if (boostRow) boostRow.data = boostText(id, handlers.touch === true);
       }
     });
   }
@@ -257,13 +269,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       stage,
       blurb,
       wind,
-      el(
-        'ul',
-        'howto',
-        ...(handlers.touch ? COPY.howToTouch : COPY.howTo).map(([name, text]) =>
-          el('li', '', el('b', '', name), text),
-        ),
-      ),
+      howto,
       el('div', 'choices', ...buttons),
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),
