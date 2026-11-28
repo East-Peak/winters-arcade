@@ -135,7 +135,7 @@ const FM_PATCHES = {
     modDecay: 0.15,
     db: 2,
   }),
-  // A starter motor: low, ratcheting, a rough half-harmonic.
+  // An engine pop: low, ratcheting, a rough half-harmonic.
   churn: patch({
     harmonicity: 0.5,
     modulationIndex: 9,

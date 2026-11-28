@@ -18,14 +18,24 @@ describe('the two sounds for the press at empty (the owner picks by ear)', () =>
     }
   });
 
-  it('the engine will not turn over: starter-motor pulses that slow, then the last one dies away', () => {
+  it('the engine sputters out of gas: short uneven pops that sag in pitch, then one dies away', () => {
     const shot = oneShot('engine', 0);
     expect(shot.notes.every((n) => n.voice === 'churn')).toBe(true);
-    expect(shot.notes.length).toBeGreaterThanOrEqual(5);
-    const gaps = shot.notes.slice(1).map((n, i) => n.at - (shot.notes[i]?.at ?? 0));
-    for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeGreaterThan(gaps[i - 1]!);
+    expect(shot.notes.length).toBeGreaterThanOrEqual(7);
+    const pops = shot.notes.slice(0, -1);
     const last = shot.notes[shot.notes.length - 1]!;
-    expect(last.glideTo ?? Infinity).toBeLessThan(last.freq * 0.7);
+    // Pops, not pulses: each one short.
+    for (const n of pops) expect(n.duration).toBeLessThanOrEqual(0.06);
+    // A sputter is uneven: the gaps both shrink and grow (a regular slowing reads as a starter).
+    const gaps = shot.notes.slice(1).map((n, i) => n.at - (shot.notes[i]?.at ?? 0));
+    const steps = gaps.slice(1).map((g, i) => g - gaps[i]!);
+    expect(steps.some((d) => d > 0.02)).toBe(true);
+    expect(steps.some((d) => d < -0.02)).toBe(true);
+    // The pitch sags from pop to pop, and stays where a small speaker can carry it.
+    for (let i = 1; i < shot.notes.length; i++)
+      expect(shot.notes[i]!.freq).toBeLessThan(shot.notes[i - 1]!.freq);
+    expect(pops[0]!.freq).toBeGreaterThanOrEqual(180);
+    expect(last.glideTo ?? Infinity).toBeLessThan(last.freq * 0.5);
     expect(shot.duration).toBeLessThan(1.4);
   });
 

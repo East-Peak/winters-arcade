@@ -103,14 +103,17 @@ const BUILDERS: Record<AudioEventName, Build> = {
   uiTap: () => [fx('click', 0, 1800, 0.02)],
   // The press at empty, version one: a nasal "qua-ack", two quick downward glides.
   quack: () => [fx('quack', 0, 560, 0.07, 400), fx('quack', 0.08, 470, 0.15, 230)],
-  // Version two: a starter motor that will not catch. Pulses that slow and sag, the last one dying.
+  // Version two: an engine sputtering out of gas. Uneven pops (two and three together, then a
+  // miss), each sagging lower, the last one wheezing away. Stuart, 2026-11-28: "more of a sputter".
   engine: () => [
-    fx('churn', 0, 118, 0.07, 96),
-    fx('churn', 0.1, 112, 0.075, 90),
-    fx('churn', 0.22, 106, 0.08, 84),
-    fx('churn', 0.37, 100, 0.09, 78),
-    fx('churn', 0.55, 94, 0.1, 70),
-    fx('churn', 0.78, 88, 0.3, 36),
+    fx('churn', 0, 196, 0.045, 150),
+    fx('churn', 0.08, 190, 0.045, 146),
+    fx('churn', 0.16, 184, 0.05, 140),
+    fx('churn', 0.34, 172, 0.045, 130),
+    fx('churn', 0.42, 166, 0.05, 124),
+    fx('churn', 0.63, 152, 0.05, 110),
+    fx('churn', 0.7, 146, 0.045, 104),
+    fx('churn', 0.96, 128, 0.3, 44),
   ],
 };
 
