@@ -69,6 +69,34 @@ body {
 }
 
 /*
+ * The body layer (src/ui/bodyLayer.ts): the player's Legs on the screen edge, between the view
+ * and every panel. A fixed gradient whose opacity is the only thing that changes. Its middle
+ * stays clear by construction: the gradient is transparent out to 62% of the farthest-corner
+ * radius, and the middle 60% of the view (corner at 60% of that radius) lies inside it. A check
+ * measures it (scripts/check-body.mjs).
+ */
+.body-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.body-layer[hidden] {
+  display: none;
+}
+.body-tunnel {
+  position: absolute;
+  inset: 0;
+  opacity: var(--body-tunnel, 0);
+  background: radial-gradient(
+    ellipse farthest-corner at 50% 50%,
+    rgba(52, 0, 8, 0) 62%,
+    rgba(70, 2, 12, 0.5) 80%,
+    rgba(46, 0, 8, 0.92) 100%
+  );
+}
+
+/*
  * The plate. Dark ink at ~86%, a 3px ink border, a 4px drop shadow, square corners. Nobody
  * styles their own box: a panel takes the class and leaves background, border and shadow
  * alone (src/ui/plate.test.ts compares each panel's computed look with a bare plate).

@@ -51,6 +51,11 @@ export const FEEL = {
 
   /** Boost glow strength by boosts alight (index 0 to 3). */
   glowByStack: [0, 0.45, 0.75, 1] as readonly number[],
+  /** Phones get a lighter tunnel: this share of the desktop strength. */
+  phoneScale: 0.7,
+  /** After the line the whole layer fades out over this long, seconds of presentation time. */
+  finishFadeSeconds: 0.8,
+
   /** Glow easing speeds per second: coming on, fading. */
   glowOnRate: 10,
   glowOffRate: 3,

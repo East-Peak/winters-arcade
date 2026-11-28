@@ -2,6 +2,7 @@ import './ui/style.css';
 import { createAudioEngine } from './audio';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot } from './app/autopilot';
+import { bodyModeFor, createBodyController, parseBodyPin } from './app/bodyController';
 import { BANNER_FONT, waitForBannerFont } from './app/fonts';
 import { createFrameLoop } from './app/frameLoop';
 import { createGame } from './app/game';
@@ -18,9 +19,10 @@ import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { cssColor, KITS } from './render/palette';
 import { GameScene } from './render/scene';
-import { pickWind, type Wind } from './sim';
+import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
 import { COURSE_IDS, courseDefinition, PICKER_ORDER, type CourseId } from './track';
+import { createBodyLayer } from './ui/bodyLayer';
 import { createRefBubble } from './ui/bubble';
 import { createBests, createCoursePick } from './ui/courseMemory';
 import { createHud } from './ui/hud';
@@ -108,8 +110,19 @@ const { world, readoutsPort, reactions } = createWorlds(
   coursePick.get(),
 );
 
+/** The player's body on the screen edge: its own decorative layer, beneath the readouts and the HUD. */
+const bodyLayer = createBodyLayer();
+const body = createBodyController({
+  paint: (paint) => bodyLayer.paint(paint),
+  floor: TUNING.effort.pushFloor,
+  compact: touchDevice,
+  // Dev aid: ?probe&legs=0.1&stack=2 pins the display for screenshots and checks.
+  pin: parseBodyPin(params, params.has('probe')),
+});
+
 // Readouts go under the HUD layer so pop-ups always paint over them.
 stage.append(
+  bodyLayer.root,
   world.current.readouts.root,
   hud.root,
   bubble.root,
@@ -173,7 +186,8 @@ const game = createGame({
   presenter,
   now: () => clock.now(),
   input,
-  pausables: [loop, clock, presenter, readoutsPort],
+  body,
+  pausables: [loop, clock, presenter, readoutsPort, body],
   view: createStageView({
     screens,
     hud,
@@ -262,6 +276,7 @@ async function boot(): Promise<void> {
         frame: drawn.lastFrame,
       };
     }
+    if (!held) body.frame(clock.now(), bodyModeFor(game.screen));
     drawn.render(frameView(game.shown, game.race, alpha, clock.now() / 1000, track));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows
     // rendering has stopped, whatever else the page still publishes.

@@ -85,6 +85,14 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   bubble: Pick<RefBubble, 'canArgue' | 'argue' | 'yell' | 'hide'>;
   /** The start gesture, or a pause, is consumed: held keys and fingers are dropped. */
   input: { flush(): void };
+  /**
+   * The player's body layer (display only): told each racing step with the race before and
+   * after it and whether push is held, and told when a new race begins.
+   */
+  body?: {
+    step(before: Race, after: Race, pushHeld: boolean): void;
+    reset(): void;
+  };
   /** The frame loop, the HUD, the clocks. */
   pausables: readonly Pausable[];
   view: GameView;
@@ -192,6 +200,7 @@ export function createGame(deps: GameDeps): Game {
     // The start gesture is consumed: a Space start must not also fire the first boost.
     deps.input.flush();
     reactions.reset();
+    deps.body?.reset();
     view.race();
     game.wakeAudio();
   }
@@ -286,12 +295,14 @@ export function createGame(deps: GameDeps): Game {
           action = false;
         }
         applyReaction(reactions.coachPress(race, action), effects);
+        const before = race;
         race = deps.advance(race, {
           steer: control.steer,
           action,
           ease: control.ease === true,
           push: control.push === true,
         });
+        deps.body?.step(before, race, control.push === true);
         // A disqualification takes every banner down, and holds for the rest of the step: what
         // follows it still sounds and counts, but puts nothing up on the DQ screen.
         let disqualified = false;

@@ -72,6 +72,7 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
   };
   /** The boost press each race step was handed. */
   const passed: boolean[] = [];
+  const bodyLog: string[] = [];
   const deps: GameDeps = {
     touch: false,
     courses: (['winters', 'slice'] as const).map((id) => ({
@@ -137,6 +138,11 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     },
     now: () => 777,
     input: { flush: () => void log.push('input:flush') },
+    body: {
+      step: (before, after, push) =>
+        void bodyLog.push(`body:step:${after.time > before.time}:${push}`),
+      reset: () => void bodyLog.push('body:reset'),
+    },
     pausables: [
       { pause: () => void log.push('pause:p1'), resume: () => void log.push('resume:p1') },
       { pause: () => void log.push('pause:p2'), resume: () => void log.push('resume:p2') },
@@ -167,7 +173,8 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     settleAudio: (ok = true) => startCalls.splice(0).forEach((resolve) => resolve(ok)),
     live: () => timers.filter((t) => t.live).length,
     script: (s: typeof script) => void (script = s),
-    clear: () => void (log.length = 0),
+    bodyLog,
+    clear: () => void ((log.length = 0), (bodyLog.length = 0)),
     course: () => course,
     winds: () => winds,
     wilds: () => wilds,
@@ -257,6 +264,40 @@ describe('racing', () => {
     r.game.step({ steer: 0, action: true });
     expect(r.log).toEqual(['sound:uiTap']);
     expect(r.passed()).toEqual([false]);
+  });
+});
+
+describe('the body layer is told about the player', () => {
+  it('gets each racing step with the race before and after it, and the push held', () => {
+    const { game, bodyLog, handlers, clear } = rig();
+    game.showTitle();
+    handlers.screen?.onStart('slice');
+    clear();
+    game.step({ ...steady, push: true });
+    expect(bodyLog).toContain('body:step:true:true');
+  });
+
+  it('is not told about the demo behind the title or a paused race', () => {
+    const { game, bodyLog, handlers } = rig();
+    game.showTitle();
+    game.step(steady);
+    expect(bodyLog.some((l) => l.startsWith('body:step'))).toBe(false);
+    handlers.screen?.onStart('slice');
+    game.pause();
+    game.step(steady);
+    expect(bodyLog.some((l) => l.startsWith('body:step'))).toBe(false);
+  });
+
+  it('starts over with every new race and restart', () => {
+    const { game, bodyLog, handlers, clear } = rig();
+    game.showTitle();
+    clear();
+    handlers.screen?.onStart('slice');
+    expect(bodyLog).toContain('body:reset');
+    game.pause();
+    clear();
+    handlers.pause?.onRestart();
+    expect(bodyLog).toContain('body:reset');
   });
 });
 

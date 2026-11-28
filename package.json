@@ -12,7 +12,7 @@
     "test:fast": "vitest run --exclude 'src/lab/**' --exclude 'src/golden/**' --exclude '**/node_modules/**'",
     "test:race": "vitest run src/lab src/golden src/game src/sim src/track",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:fast",
-    "check:screen": "npm run build && node scripts/check-mobile.mjs --only desktop && node scripts/check-mobile.mjs --only 'iPhone 13' --no-playthrough",
+    "check:screen": "npm run build && node scripts/check-body.mjs && node scripts/check-mobile.mjs --only desktop && node scripts/check-mobile.mjs --only 'iPhone 13' --no-playthrough",
     "golden:update": "GOLDEN_UPDATE=1 vitest run src/golden/update.test.ts",
     "golden:repin": "GOLDEN_REPIN=1 vitest run src/golden/repin.test.ts",
     "typecheck": "tsc --noEmit",
