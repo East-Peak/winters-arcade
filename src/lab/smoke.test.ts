@@ -123,7 +123,7 @@ describe('the full lap, ridden by every kind of rider', () => {
       // Nothing wrong at any step: finite numbers, nobody backwards, nobody leaping, nobody stuck.
       expect(problems).toEqual([]);
       // The lap takes between 3.5 and 5.5 minutes, for the player and for the whole field.
-      // (The shoulder-cutter's band is the known gap below.)
+      // (The shoulder-cutter's band is the known gap in finishable.test.ts.)
       if (persona === 'shoulder-cutter') return;
       for (const t of finishTimes(record)) {
         expect(t).toBeGreaterThan(BAND[0]);
@@ -132,22 +132,7 @@ describe('the full lap, ridden by every kind of rider', () => {
     });
   });
 
-  /*
-   * OWNER RULING NEEDED (Goal B3 step 4). With the catch-up help fading to nothing at the KOM, the
-   * shoulder-cutter (it rides the dirt, so it is off the back and lived on that help) finishes in about
-   * 339 to 340 s on seeds 1 to 3 (it was inside 330 s before), so the whole field's band of 3.5 to 5.5
-   * minutes no longer holds for it. The four human personas are well inside. `it.fails` keeps the suite
-   * green while saying so; the day it holds, vitest flags it and the marker comes off. Not tuned.
-   */
-  it.fails.each(SEEDS)(
-    'known gap: the shoulder-cutter finishes inside the 3.5 to 5.5 minute band: seed %i',
-    (seed) => {
-      for (const t of finishTimes(ride('shoulder-cutter', seed).record)) {
-        expect(t).toBeGreaterThan(BAND[0]);
-        expect(t).toBeLessThan(BAND[1]);
-      }
-    },
-  );
+  // The shoulder-cutter's band (a known gap, marked) is held in finishable.test.ts with the other bands.
 
   // The sit-in rider is deliberately passive (it never steers), so the 210-330 s band is not asked of
   // it: it gets its own bound and really has to finish. It takes about 441 s because the corners

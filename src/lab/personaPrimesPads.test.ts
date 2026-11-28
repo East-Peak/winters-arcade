@@ -33,6 +33,7 @@ function ignitions(
     persona,
     ...over,
     onStep: (before, after) => {
+      over.onStep?.(before, after);
       if (after.events.some((e) => e.type === 'attack' && e.rider === 0))
         at.push(before.riders[0]!.s);
     },
@@ -69,30 +70,47 @@ describe('the personas and the primes', () => {
   );
 
   it(
-    'control: told to ignore primes, the same rider sprints for fewer of them',
+    'control: told to ignore primes, the same rider on the front with boosts to spare sprints for fewer of them',
     () => {
+      // On the front at the bell, five boosts in hand: it has everything the habit asks for.
       const count = (flags: AblationFlags): number =>
         SEEDS.filter((seed) =>
-          ignitions('competent', seed, { flags }).some((s) =>
-            primes.some((p) => nearLine(s, p.at)),
-          ),
+          ignitions('competent', seed, {
+            flags,
+            front: { atPrimeBell: true },
+            start: { matches: 5 },
+          }).some((s) => nearLine(s, primes[0]!.at)),
         ).length;
-      // (Some boosts land near a line by chance: answering an attack. The habit adds to them.)
-      expect(count({ prime: 'ignore' })).toBeLessThan(count({}));
+      const sprints = count({});
+      const ignores = count({ prime: 'ignore' });
+      expect(sprints).toBeGreaterThanOrEqual(SEEDS.length - 2);
+      expect(ignores).toBeLessThan(sprints - 3);
     },
     SLOW,
   );
 
   it(
-    'a rider with two boosts keeps them: the habit changes nothing before the first prime',
+    'a rider who never holds three boosts keeps them: no sprint for the first prime',
     () => {
+      // Starting with two, and never picking one up before the line (a cup would make three).
+      let kept = 0;
       for (const seed of SEEDS) {
-        const upTo = (flags: AblationFlags): number[] =>
-          ignitions('competent', seed, { flags, start: { matches: 2 } }).filter(
-            (s) => s < primes[0]!.at + 50,
-          );
-        expect(upTo({}), `seed ${seed}`).toEqual(upTo({ prime: 'ignore' }));
+        let most = 0;
+        const lit = ignitions('competent', seed, {
+          start: { matches: 2 },
+          onStep: (before) => {
+            if (before.riders[0]!.s < primes[0]!.at)
+              most = Math.max(most, before.riders[0]!.effort.matches);
+          },
+        });
+        if (most >= 3) continue;
+        kept++;
+        expect(
+          lit.filter((s) => nearLine(s, primes[0]!.at)),
+          `seed ${seed}`,
+        ).toEqual([]);
       }
+      expect(kept).toBeGreaterThanOrEqual(4);
     },
     SLOW,
   );

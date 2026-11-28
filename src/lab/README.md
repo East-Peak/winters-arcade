@@ -161,3 +161,12 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
   arms put the lab rider on the front of the bunch at the first prime's bell (`front: { atPrimeBell: true }`,
   `ahead` metres in front of the leader, 12 by default) so it can win the prime. The three-boost control is still
   marked `it.fails`: a finding about the game (see the test).
+
+## The B3 proofs and the report table
+
+- `decisions.test.ts` (something to decide: zero gaps over 20 s, cups-out and pads/primes-out controls),
+  `snowballProofs.test.ts`, `selectiveProofs.test.ts`, `padProofs.test.ts`, `finishable.test.ts` (the one place the
+  3.5 to 5.5 minute band is held for the lap; the shoulder-cutter's gap is marked there).
+- The report table (lap times per persona per wind, the 20 s list, prime winners, pad use): run
+  `B3_REPORT=/tmp/b3.md npx vitest run src/lab/b3Report.test.ts` (a markdown file, and the numbers as JSON beside it).
+  The pad margin comes from `PAD_REPORT=/tmp/pads.json npx vitest run src/lab/padProofs.test.ts`.
