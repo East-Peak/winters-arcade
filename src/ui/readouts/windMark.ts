@@ -24,8 +24,6 @@ export function arrowLength(speed: number): number {
 
 export function createWindMark(): WindMark {
   const arrow = svg('path', { class: 'wr-wind-arrow', d: '' });
-  // The same arrow again, on the map itself (desktop: the header carries the word).
-  const onMap = svg('path', { class: 'wr-wind-arrow', d: '' });
   const word = el('span', 'wr-wind-word');
   const root = el(
     'div',
@@ -36,12 +34,9 @@ export function createWindMark(): WindMark {
       svg('svg', { viewBox: '0 0 24 24', class: 'wr-wind-svg' }, arrow),
       word,
     ),
-    svg('svg', { viewBox: '0 0 24 24', class: 'wr-wind-onmap' }, onMap),
   );
-  const arrows = [arrow, onMap].map((a) => ({
-    path: attrSetter(a, 'd'),
-    transform: attrSetter(a, 'transform'),
-  }));
+  const setPath = attrSetter(arrow, 'd');
+  const setTurn = attrSetter(arrow, 'transform');
   const setWord = textSetter(word);
   const setCalm = attrSetter(root, 'data-calm');
   return {
@@ -51,18 +46,15 @@ export function createWindMark(): WindMark {
       setCalm(String(calm));
       setWord(strengthWord(wind.speed));
       if (calm) {
-        for (const a of arrows) a.path('');
+        setPath('');
         return;
       }
       // An arrow centred in the box, pointing up before it is turned to where the wind goes.
       const half = arrowLength(wind.speed) / 2;
       const head = 4.5;
       const d = `M12 ${12 + half} L12 ${12 - half} M12 ${12 - half} L${12 - head} ${12 - half + head} M12 ${12 - half} L${12 + head} ${12 - half + head}`;
-      const turn = `rotate(${Math.round(blowsToward(wind))} 12 12)`;
-      for (const a of arrows) {
-        a.path(d);
-        a.transform(turn);
-      }
+      setPath(d);
+      setTurn(`rotate(${Math.round(blowsToward(wind))} 12 12)`);
     },
   };
 }

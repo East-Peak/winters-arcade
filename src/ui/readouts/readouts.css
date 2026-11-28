@@ -603,22 +603,9 @@
  * The wind mark: the map's header, as the place plate is the ladder's. A big arrow for where the
  * wind blows (north-up, like the map) and a word for how hard. On a phone it is a small chip in
  * the map's corner (below).
- * The arrow also stays on the map itself, bottom left (desktop only: the phone has the chip).
  */
 .wr-wind {
   display: contents;
-}
-.wr-wind-onmap {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  width: 40px;
-  height: 40px;
-  opacity: 0.85;
-}
-.wr-wind[data-calm='true'] .wr-wind-onmap,
-.touch .wr-wind-onmap {
-  display: none;
 }
 .wr-wind-head {
   position: absolute;
