@@ -151,7 +151,7 @@ const winters: CourseDefinition = {
     // A launch pad on the opening flats: a boost lit here lasts half as long again.
     { kind: 'pad', id: 'pad-flats', from: 450, to: 550 },
     // Added (ruling 5): between the first pad and the first prime's bell, a 450 m stretch that took over 20 s.
-    { kind: 'cup', id: 'cup-flats-4', at: 700, d: 2.9 },
+    { kind: 'cup', id: 'cup-flats-4', at: 800, d: 2.9 },
     // Prime one: the opening flats, once the bunch has settled.
     { kind: 'prime', id: 'prime-flats', at: 1200 },
     // Windward: Timm, the same cross wind, the outside edge.
