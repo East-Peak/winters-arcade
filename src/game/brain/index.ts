@@ -47,7 +47,9 @@ export function think(
   // Braking is a channel of its own over whatever the intent chose, as attacking is: an intent
   // that sets its own ceiling keeps it.
   const cap =
-    thought.control.cap === undefined ? anticipate(view, thought.control.steer) : undefined;
+    thought.control.cap === undefined
+      ? anticipate(view, thought.control.steer, thought.lane)
+      : undefined;
   const control = cap === undefined ? thought.control : { ...thought.control, cap };
   let memory = thought.memory ?? brain.memory;
   // In the wind, remember which wheel the rider took shelter behind, and since when, so it keeps it.

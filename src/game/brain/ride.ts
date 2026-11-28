@@ -85,5 +85,8 @@ export function ride(view: BrainView): Control {
 
 /** `ride` as an intent: no memory, never hands over to another intent. */
 export const rideIntent: Intent = {
-  think: (view) => ({ control: ride(view) }),
+  think: (view) => {
+    const lane = rideLane(view);
+    return { control: { steer: steerToward(view, lane), action: attackNow(view) }, lane };
+  },
 };

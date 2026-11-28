@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shelterOf, type Wind } from '../sim';
+import { draftReduction, shelterOf, TUNING, type Wind } from '../sim';
 import { loadTrack } from '../track/courses';
 import { realHeadingAt } from '../track/query';
 import { think } from './brain';
@@ -108,5 +108,49 @@ describe('computer riders ride the shelter', () => {
       closest = Math.min(closest, (race.riders[LEADER] as Rider).s - me.s);
     }
     expect(closest).toBeGreaterThan(GAME.bump.length - 0.1);
+  });
+
+  it('take shelter that overlaps the legal road even when its centre is off it', () => {
+    // Leader at 2.2 doing 12 m/s, 4 m/s of crosswind, the follower 4 m back: the shelter's centre is
+    // 3.53, past the legal lane, but its width reaches 3.2.
+    const base = line(crossWind(4, true), 2.2, 4);
+    const race = {
+      ...base,
+      riders: base.riders.map((r, i) =>
+        i === LEADER ? { ...r, v: 12 } : i === A ? { ...r, v: 12, d: 2.2 } : r,
+      ),
+    };
+    const wheel = viewOf(A, race, track)?.wheel;
+    expect(wheel?.lane).not.toBeNull();
+    expect(wheel?.lane).toBeLessThanOrEqual(3.3);
+    const me = race.riders[A] as Rider;
+    const leader = race.riders[LEADER] as Rider;
+    const gap = leader.s - me.s;
+    expect(
+      draftReduction(gap, leader.d - (wheel?.lane as number), TUNING.draft, shelterOf(12, 0, 4)),
+    ).toBeGreaterThan(0);
+  });
+
+  it('brake for the shelter wheel only when following it: not while steering for a cup elsewhere', () => {
+    // The follower is out at 3.2 doing 23 m/s with a cup in its own lane; a wheel 2.5 m ahead in lane
+    // 1.3 does 20 m/s. Nothing is in its way and it is not in that shelter: no ceiling.
+    const base = line(crossWind(4, true), 1.3, 2.5);
+    const me = base.riders[A] as Rider;
+    const race: Race = {
+      ...base,
+      riders: base.riders.map((r, i) => (i === A ? { ...r, d: 3.2, v: 23 } : r)),
+      pickups: [{ id: 'cup', s: me.s + 14, d: 3.2, taken: false, readyAt: 0 }],
+    };
+    const decision = think(A, race, track);
+    expect(decision.control.cap).toBeUndefined();
+  });
+
+  it('still brake for it while following it', () => {
+    const base = line(crossWind(5, true), 1.3, 3);
+    const race: Race = {
+      ...base,
+      riders: base.riders.map((r, i) => (i === A ? { ...r, d: 2.0, v: 24 } : r)),
+    };
+    expect(think(A, race, track).control.cap).toBeDefined();
   });
 });

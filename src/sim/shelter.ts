@@ -1,4 +1,4 @@
-import { TUNING, type WindTuning } from './tuning';
+import { TUNING, type DraftTuning, type WindTuning } from './tuning';
 
 /**
  * The shape of the shelter a leader casts, from the leader's own road speed and the wind where
@@ -37,4 +37,28 @@ export function shelterOf(
     shear: clamp(cross / air, -1, 1),
     length: clamp(air / Math.max(roadSpeed, t.minAirSpeed), t.lengthMin, t.lengthMax),
   };
+}
+
+/**
+ * The lane a rider should take to sit in the shelter of a leader at lane `leaderD`, `gap` metres
+ * ahead, when it may only ride between `laneMin` and `laneMax`. The shelter has a width, so what
+ * counts is where it OVERLAPS the road, not whether its centre is on it: the aim is the centre
+ * when that is inside the overlap, else the nearest point `laneMargin` inside it. Null when the
+ * overlap is too narrow to hold (under twice the margin).
+ */
+export function shelterLane(
+  leaderD: number,
+  gap: number,
+  shelter: Shelter,
+  laneMin: number,
+  laneMax: number,
+  draft: DraftTuning = TUNING.draft,
+  t: WindTuning = TUNING.wind,
+): number | null {
+  const centre = leaderD + shelter.shear * gap;
+  const half = draft.maxLateral * (1 - t.narrowAtFullShear * Math.abs(shelter.shear));
+  const lo = Math.max(centre - half, laneMin);
+  const hi = Math.min(centre + half, laneMax);
+  if (hi - lo < 2 * t.laneMargin) return null;
+  return clamp(centre, lo + t.laneMargin, hi - t.laneMargin);
 }

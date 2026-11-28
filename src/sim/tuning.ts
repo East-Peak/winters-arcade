@@ -27,6 +27,16 @@ export const TUNING = {
     windyFrom: 5.5,
     /** The Legs word names the wind (HEADWIND, TAILWIND, CROSSWIND) once it is at least this strong, m/s. */
     wordFrom: 1,
+    /**
+     * A rider aims this far (m) inside both edges of the part of a shelter that lies on the legal
+     * road, so a small wobble keeps it sheltered; the part must be at least twice this wide.
+     */
+    laneMargin: 0.1,
+    /**
+     * 1: computer riders and the lab's bots aim at the swung shelter. 0 (the lab's ablation only):
+     * they aim straight behind the wheel as they always did, so the proofs can show they would fail.
+     */
+    followShelter: 1,
   },
   effort: {
     startMatches: 3,

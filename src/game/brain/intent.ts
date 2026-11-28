@@ -4,6 +4,8 @@ import type { BrainView } from './view';
 /** What an intent decides for one step. */
 export interface Thought {
   readonly control: Control;
+  /** The lane the rider is steering for, when it has one (the braking channel asks whether that is a wheel's shelter). */
+  readonly lane?: number;
   /** What to remember for next step; leave out to keep the memory as it is. */
   readonly memory?: Memory;
   /** The intent to ride next step; leave out to keep this one. */

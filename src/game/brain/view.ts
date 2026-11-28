@@ -1,4 +1,4 @@
-import { isHeld, TUNING } from '../../sim';
+import { isHeld, NO_SHELTER, shelterLane, TUNING } from '../../sim';
 import { sampleAt } from '../../track/query';
 import type { Track } from '../../track/types';
 import { AI } from '../ai';
@@ -75,8 +75,14 @@ export function viewOf(index: number, race: Race, track: Track): BrainView | nul
     const other = race.riders[i] as Rider;
     const gap = other.s - me.s;
     if (i === index || gap <= 0 || gap > AI.wheelRange) continue;
-    const spot = other.d + (shelters[i]?.shear ?? 0) * gap;
-    const reachable = gap >= TUNING.draft.minGap && spot >= AI.laneMin && spot <= AI.laneMax;
+    // Where the shelter overlaps the legal road, not whether its centre is on it.
+    const spot =
+      gap < TUNING.draft.minGap
+        ? null
+        : TUNING.wind.followShelter !== 1
+          ? other.d
+          : shelterLane(other.d, gap, shelters[i] ?? NO_SHELTER, AI.laneMin, AI.laneMax);
+    const reachable = spot !== null;
     const candidate: Wheel = {
       index: i,
       gap,

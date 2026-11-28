@@ -2,7 +2,7 @@ import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import { sheltersOf } from '../game/shelters';
 import type { Control, Race, Rider } from '../game/types';
-import { TUNING } from '../sim';
+import { NO_SHELTER, shelterLane, TUNING } from '../sim';
 import { finishLine, nextAhead, nextShowingAhead, occurrences } from '../track/course';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
@@ -108,17 +108,24 @@ interface Seen {
    * crosswind (the shelter rule's own function, so the bot sits where the rules shelter it).
    */
   readonly lane: number;
+  /** Whether that lane is worth taking: always in calm air; in the wind, only if the shelter reaches the road. */
+  readonly reachable: boolean;
 }
 
 /** Riders up the road from `me`, nearest first. */
-function ridersAhead(race: Race, me: Rider, track: Track): Seen[] {
+function ridersAhead(race: Race, me: Rider, track: Track, minLane: number): Seen[] {
   const shelters = sheltersOf(race, track);
   return race.riders
     .map((rider, i) => ({ rider, i }))
     .filter(({ rider }) => rider !== me && rider.s > me.s)
     .map(({ rider, i }) => {
       const gap = rider.s - me.s;
-      return { gap, rider, lane: rider.d + (shelters?.[i]?.shear ?? 0) * gap };
+      if (!shelters || TUNING.wind.followShelter !== 1) {
+        return { gap, rider, lane: rider.d, reachable: true };
+      }
+      // The shelter has a width: aim inside where it overlaps the legal lane.
+      const aim = shelterLane(rider.d, gap, shelters[i] ?? NO_SHELTER, minLane, LANE_MAX);
+      return { gap, rider, lane: aim ?? rider.d, reachable: aim !== null };
     })
     .sort((a, b) => a.gap - b.gap);
 }
@@ -251,8 +258,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       target = (TUNING.centerline.overLineD + GAME.steering.roadEdge) / 2;
     }
 
-    const field = ridersAhead(seen, eye, track);
-    const windy = seen.wind.speed > 0;
+    const field = ridersAhead(seen, eye, track, skill.minLane);
     // Riding a wheel the way a rider does: sit in the draft at a gap, ease the push as the gap
     // closes, and when the wheel is slower than we are (held on it for a while) or we want to
     // go (pushing a ramp, boosting, the sprint) pull out to the freer side, pass, look for the next.
@@ -276,8 +282,8 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
             f.gap >= 2 &&
             f.gap <= WHEEL_RANGE &&
             Math.abs(f.lane - me.d) <= w.lateral + w.lateralPerMetre * f.gap &&
-            // In the wind only shelter on the road is worth taking.
-            (!windy || (f.lane >= skill.minLane && f.lane <= LANE_MAX)),
+            // In the wind only shelter that reaches the road is worth taking.
+            f.reachable,
         );
         closeTime = wheel && wheel.gap < 3 ? closeTime + dt : 0;
         if (wheel) {
