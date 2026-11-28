@@ -1,10 +1,17 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
+import { CALM } from '../sim';
 import { courseDefinition } from '../track/courses';
 import { courseTrack, playRace, type RaceRecord } from './play';
 import { PERSONAS } from './personas';
-import { pureWind, shelterRecorder, soloCost } from './windStudy';
+import {
+  pureWind,
+  shelterRecorder,
+  soloCost,
+  withoutDraft,
+  withoutShelterFollowing,
+} from './windStudy';
 
 /**
  * The wind's proofs on the full lap. Each is a measurement first (`windStudy`), then a check
@@ -20,80 +27,139 @@ const report: Record<string, unknown> = {};
 const FLAT = { from: 150, length: 900 } as const;
 const SLOW = 300_000;
 
-describe('the solo cost (matched experiment: same power, same start, catch-up help off)', () => {
+describe('the solo cost (matched experiment: same power, same start, same wind, catch-up help off)', () => {
   const strengths = [...new Set(WINDS.map((w) => w.speed))];
+  const cost = (kind: 'head' | 'tail' | 'calm', speed: number) =>
+    soloCost(
+      track,
+      kind === 'calm' ? CALM : pureWind(track, FLAT.from, kind, speed),
+      FLAT.from,
+      FLAT.length,
+    );
+  /** What the proof asks of the shelter: alone into the headwind loses at least 1.5 s a km. */
+  const holds = (c: { perKm: number }): boolean => c.perKm >= 1.5;
+
   it.each(strengths)(
-    'into a %s m/s headwind alone loses at least 1.5 s a km; with the tailwind under a third of that',
+    'into a %s m/s headwind alone loses at least 1.5 s a km to the bunch',
     (speed) => {
-      const head = soloCost(
-        track,
-        pureWind(track, FLAT.from, 'head', speed),
-        FLAT.from,
-        FLAT.length,
-      );
-      const tail = soloCost(
-        track,
-        pureWind(track, FLAT.from, 'tail', speed),
-        FLAT.from,
-        FLAT.length,
-      );
-      report[`solo.${speed}`] = { head, tail };
-      expect(head.perKm).toBeGreaterThanOrEqual(1.5);
-      expect(tail.perKm).toBeLessThan(head.perKm / 3);
+      const head = cost('head', speed);
+      const tail = cost('tail', speed);
+      const calm = cost('calm', 0);
+      report[`solo.${speed}`] = { head, tail, calm };
+      expect(holds(head)).toBe(true);
+      // The wind orders the cost: a headwind makes going alone cost more than calm does, a tailwind less.
+      expect(head.perKm - calm.perKm).toBeGreaterThan(0.4);
+      expect(calm.perKm - tail.perKm).toBeGreaterThan(0.3);
     },
   );
-  it('is nothing in calm air', () => {
-    const calm = soloCost(track, { from: 0, speed: 0 }, FLAT.from, FLAT.length);
-    expect(Math.abs(calm.perKm)).toBeLessThan(0.15);
+
+  it('the shelter is what does it: with the draft switched off the same experiment fails', () => {
+    for (const speed of strengths) {
+      const head = withoutDraft(() => cost('head', speed));
+      const tail = withoutDraft(() => cost('tail', speed));
+      expect(holds(head), `headwind ${speed}`).toBe(false);
+      expect(Math.abs(head.perKm)).toBeLessThan(0.15);
+      expect(Math.abs(tail.perKm)).toBeLessThan(0.15);
+    }
   });
 });
 
 describe('the echelon (crosswind, both directions, six riders)', () => {
-  const SEEDS = [11, 12, 13, 14];
+  const SEEDS = [11, 12, 13, 14, 15, 16];
   const WINDOW = [300, 1050] as const;
-  const study = (direction: 'crossRight' | 'crossLeft', calm: boolean) => {
+  const PREVAILING = Math.min(...WINDS.map((w) => w.speed));
+  interface Study {
+    fraction: number[];
+    meanFraction: number;
+    meanOffset: number;
+    /** Riders with an unbroken sheltered run of at least 10 s: a formation that is held. */
+    holders: number;
+    backAcrossLine: number;
+  }
+  const study = (
+    direction: 'crossRight' | 'crossLeft',
+    speed: number | null,
+    follow = true,
+  ): Study => {
     const downwind = direction === 'crossRight' ? 1 : -1;
-    const wind = calm ? undefined : pureWind(track, FLAT.from, direction, STRONGEST);
+    const wind = speed === null ? undefined : pureWind(track, FLAT.from, direction, speed);
     const sheltered = new Array<number>(6).fill(0);
     const counted = new Array<number>(6).fill(0);
+    const longest = new Array<number>(6).fill(0);
     let offset = 0;
     let offsetSteps = 0;
     let back = 0;
     let backCounted = 0;
-    for (const seed of SEEDS) {
-      const rec = shelterRecorder(track, 6, WINDOW, downwind as 1 | -1);
-      playRace({
-        seed,
-        course: 'winters',
-        persona: 'competent',
-        ...(wind ? { wind } : {}),
-        capSeconds: 60,
-        onStep: rec.onStep,
-      });
-      const log = rec.log();
-      log.sheltered.forEach((n, i) => (sheltered[i] = (sheltered[i] ?? 0) + n));
-      log.counted.forEach((n, i) => (counted[i] = (counted[i] ?? 0) + n));
-      offset += log.offset;
-      offsetSteps += log.offsetSteps;
-      back += log.backAcrossLine;
-      backCounted += log.backCounted;
-    }
+    const ride = (): void => {
+      for (const seed of SEEDS) {
+        const rec = shelterRecorder(track, 6, WINDOW, downwind as 1 | -1);
+        playRace({
+          seed,
+          course: 'winters',
+          persona: 'competent',
+          ...(wind ? { wind } : {}),
+          capSeconds: 60,
+          onStep: rec.onStep,
+        });
+        const log = rec.log();
+        log.sheltered.forEach((n, i) => (sheltered[i] = (sheltered[i] ?? 0) + n));
+        log.counted.forEach((n, i) => (counted[i] = (counted[i] ?? 0) + n));
+        log.longestRun.forEach((n, i) => (longest[i] = Math.max(longest[i] ?? 0, n)));
+        offset += log.offset;
+        offsetSteps += log.offsetSteps;
+        back += log.backAcrossLine;
+        backCounted += log.backCounted;
+      }
+    };
+    if (follow) ride();
+    else withoutShelterFollowing(ride);
+    const fraction = sheltered.map((n, i) => n / Math.max(1, counted[i] ?? 1));
     return {
-      fraction: sheltered.map((n, i) => n / Math.max(1, counted[i] ?? 1)),
+      fraction,
+      meanFraction: fraction.reduce((a, b) => a + b, 0) / fraction.length,
       meanOffset: offsetSteps > 0 ? offset / offsetSteps : 0,
+      holders: longest.filter((n) => n >= 10 / GAME.dt).length,
       backAcrossLine: backCounted > 0 ? back / backCounted : 0,
     };
   };
+  const cutOf = (calm: Study, windy: Study): number =>
+    Math.max(...calm.fraction.map((c, i) => (c > 0 ? 1 - (windy.fraction[i] ?? 0) / c : 0)));
+  /** What an echelon is: someone loses shelter to the wind, the sheltered sit downwind, and the formation is held. */
+  const forms = (calm: Study, windy: Study): boolean =>
+    cutOf(calm, windy) >= 0.3 && windy.meanOffset >= 0.4 && windy.holders >= 3;
 
   it.each(['crossRight', 'crossLeft'] as const)(
-    'forms: %s costs someone at least 30% of their sheltered time, and the sheltered sit downwind',
+    'forms in the prevailing wind, %s: followers hold the formation and keep their shelter',
     (direction) => {
-      const calm = study(direction, true);
-      const windy = study(direction, false);
-      const cut = calm.fraction.map((c, i) => (c > 0 ? 1 - (windy.fraction[i] ?? 0) / c : 0));
-      report[`echelon.${direction}`] = { calm, windy, cut };
-      expect(Math.max(...cut)).toBeGreaterThanOrEqual(0.3);
-      expect(windy.meanOffset).toBeGreaterThanOrEqual(0.3);
+      const calm = study(direction, null);
+      const windy = study(direction, PREVAILING);
+      report[`echelon.${direction}`] = { calm, windy, cut: cutOf(calm, windy) };
+      expect(cutOf(calm, windy)).toBeGreaterThanOrEqual(0.3);
+      expect(windy.meanOffset).toBeGreaterThanOrEqual(0.4);
+      expect(windy.holders).toBeGreaterThanOrEqual(3);
+    },
+    SLOW,
+  );
+
+  it.each(['crossRight', 'crossLeft'] as const)(
+    'cannot be had without following the shelter: with the following switched off, %s fails',
+    (direction) => {
+      const calm = study(direction, null);
+      const ablated = study(direction, PREVAILING, false);
+      report[`echelon.ablated.${direction}`] = ablated;
+      expect(forms(calm, ablated)).toBe(false);
+    },
+    SLOW,
+  );
+
+  it.each(['crossRight', 'crossLeft'] as const)(
+    'keeps shelter in the strong wind too, %s, and loses it without following',
+    (direction) => {
+      const strong = study(direction, STRONGEST);
+      const ablated = study(direction, STRONGEST, false);
+      report[`echelon.strong.${direction}`] = { strong, ablated };
+      expect(strong.meanFraction).toBeGreaterThanOrEqual(0.15);
+      expect(ablated.meanFraction).toBeLessThan(0.15);
     },
     SLOW,
   );

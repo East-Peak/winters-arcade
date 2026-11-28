@@ -8,7 +8,7 @@ import { createRace, stepRace } from '../game/race';
 import { rosterFor, type RiderProfile } from '../game/roster';
 import { sheltersOf, windAt } from '../game/shelters';
 import type { Control, Race, Rider } from '../game/types';
-import { CALM, type Wind } from '../sim';
+import { TUNING, type Wind } from '../sim';
 import { sampleAt, realHeadingAt } from '../track/query';
 import type { Track } from '../track/types';
 
@@ -62,7 +62,7 @@ export function calmCruise(track: Track, s: number): number {
 }
 
 export interface SoloCost {
-  /** Seconds to ride the stretch alone, and sheltered four deep behind riders holding the calm pace. */
+  /** Seconds to ride the stretch alone, and as the rear rider of a bunch of four, in the same wind. */
   readonly solo: number;
   readonly sheltered: number;
   /** Seconds lost per game kilometre by going alone (negative: alone was faster). */
@@ -79,41 +79,41 @@ interface Ride {
 }
 
 /**
- * Rides the stretch [from, from + length] and times it. `pacers` are three riders ahead of
- * the rider (4, 8 and 12 m), each pinned every step to where an identical rider alone in CALM air
- * would be: the pace of a bunch that is not held up by the wind.
+ * Rides the stretch [from, from + length] and times the rider at the back. With `bunch`, three
+ * more riders of the same strength ride ahead (4, 8 and 12 m), wheel-followers under the game's own
+ * rules (shelter, rotation, braking): the rider is sheltered in a bunch of four. Without it the rider
+ * is alone. Both arms ride the same wind at the same power from the same start, nothing pinned
+ * and nothing clamped: whatever the shelter is worth is whatever the rules give it.
  */
-export function ride(
+function ride(
   track: Track,
   wind: Wind,
   from: number,
   length: number,
-  pacers: boolean,
+  bunch: boolean,
   chase: number,
-  trace?: string[],
 ): Ride {
   const start = calmCruise(track, from);
-  /** The steer that keeps a rider in its lane through the bends: the same hand on every ride. */
+  /** The steer that keeps the rider in its lane through the bends. */
   const hold = (me: Rider): Control => ({
     steer: clamp((LANE - me.d) * 2 + holdLaneSteer(me.v, sampleAt(track, me.s).curvature), -1, 1),
     action: false,
   });
   return withChase(chase, () => {
-    const count = pacers ? 4 : 1;
-    const roster = Array.from({ length: count }, (_, i) => plainProfile(track, i));
+    const count = bunch ? 4 : 1;
+    const roster = Array.from({ length: count }, (_, i) => ({
+      ...plainProfile(track, i),
+      drafts: i > 0,
+    }));
     let race: Race = createRace(track, roster, wind);
-    const place = (r: Rider, i: number): Rider => ({
-      ...r,
-      s: from - (i === 0 ? 0 : -PACER_GAPS[i - 1]!),
-      d: LANE,
-      v: start,
-    });
-    race = { ...race, riders: race.riders.map(place) };
-    // The shadow: one rider alone in calm air, whose place the pacers hold.
-    let shadow: Race = createRace(track, [plainProfile(track, 0)], CALM);
-    shadow = {
-      ...shadow,
-      riders: shadow.riders.map((r) => ({ ...r, s: from, d: LANE, v: start })),
+    race = {
+      ...race,
+      riders: race.riders.map((r, i): Rider => ({
+        ...r,
+        s: from + (i === 0 ? 0 : PACER_GAPS[i - 1]!),
+        d: LANE,
+        v: start,
+      })),
     };
     let head = 0;
     let cross = 0;
@@ -121,35 +121,13 @@ export function ride(
     const maxSteps = length / Math.max(start * 0.3, 3) / GAME.dt;
     let before = from;
     let previous = from;
-    /**
-     * The pacers are put where the calm shadow is. The rider is not left to run on through them
-     * (a rider in the shelter has power to spare, and the pacers' own free dynamics, in each
-     * other's draft, are not the pace we mean): it is held a bump length behind the first
-     * pacer, at the pacer's speed at most, exactly as the road would hold it behind a wheel
-     * going that fast.
-     */
-    const pin = (r: Race, lead: Rider): Race => {
-      const wheel = lead.s + PACER_GAPS[0];
-      const riders = r.riders.map((p, i): Rider => {
-        if (i > 0) return { ...p, s: lead.s + PACER_GAPS[i - 1]!, d: LANE, v: lead.v };
-        const room = wheel - GAME.bump.length;
-        return p.s > room ? { ...p, s: room, v: Math.min(p.v, lead.v) } : p;
-      });
-      return { ...r, riders };
-    };
     while ((race.riders[0] as Rider).s < from + length && steps < maxSteps) {
-      shadow = stepRace(shadow, hold(shadow.riders[0] as Rider), track);
       race = stepRace(race, hold(race.riders[0] as Rider), track);
-      if (pacers) race = pin(race, shadow.riders[0] as Rider);
       const me = race.riders[0] as Rider;
       const here = windAt(race, track, me.s);
       head += here.head;
       cross += here.cross;
       steps++;
-      if (trace && steps % 60 === 0)
-        trace.push(
-          `${me.s.toFixed(1)} v${me.v.toFixed(2)} dr${me.draft.toFixed(2)} lead${(shadow.riders[0] as Rider).s.toFixed(1)} head${here.head.toFixed(2)} cross${here.cross.toFixed(2)}`,
-        );
       previous = before;
       before = me.s;
     }
@@ -158,13 +136,20 @@ export function ride(
     const over = me.s - (from + length);
     const lastStep = before - previous;
     const frac = lastStep > 0 ? Math.max(0, over) / lastStep : 0;
-    return {
-      seconds: (steps - frac) * GAME.dt,
-      head: head / steps,
-      cross: cross / steps,
-      dbg: [me.s, (shadow.riders[0] as Rider).s, me.v, (shadow.riders[0] as Rider).v, steps],
-    };
+    return { seconds: (steps - frac) * GAME.dt, head: head / steps, cross: cross / steps };
   });
+}
+
+/** Run `fn` with nobody ever in a wake (the draft's lateral window shut), and put it back. */
+export function withoutDraft<T>(fn: () => T): T {
+  const draft = TUNING.draft as { maxLateral: number };
+  const saved = draft.maxLateral;
+  draft.maxLateral = 0;
+  try {
+    return fn();
+  } finally {
+    draft.maxLateral = saved;
+  }
 }
 
 /**
@@ -195,6 +180,8 @@ export interface ShelterLog {
   /** Steps each rider was inside a shelter, and steps counted (roster order). */
   readonly sheltered: number[];
   readonly counted: number[];
+  /** The longest unbroken run of sheltered steps each rider had. */
+  readonly longestRun: number[];
   /** Sum of (rider d minus its leader's d) over sheltered steps, signed toward downwind. */
   readonly offset: number;
   readonly offsetSteps: number;
@@ -212,19 +199,32 @@ export function shelterRecorder(
 ): { log: () => ShelterLog; onStep: (before: Race, after: Race) => void } {
   const sheltered = new Array<number>(riders).fill(0);
   const counted = new Array<number>(riders).fill(0);
+  const run = new Array<number>(riders).fill(0);
+  const longestRun = new Array<number>(riders).fill(0);
   let offset = 0;
   let offsetSteps = 0;
   let backAcrossLine = 0;
   let backCounted = 0;
   return {
-    log: () => ({ sheltered, counted, offset, offsetSteps, backAcrossLine, backCounted }),
+    log: () => ({
+      sheltered,
+      counted,
+      longestRun,
+      offset,
+      offsetSteps,
+      backAcrossLine,
+      backCounted,
+    }),
     onStep(_before, after) {
       const shelters = sheltersOf(after, track);
       let back: { i: number; s: number } | null = null;
       after.riders.forEach((r, i) => {
         if (r.s < window[0] || r.s > window[1]) return;
         counted[i] = (counted[i] ?? 0) + 1;
-        if (r.draft > 0 && r.leader !== null) {
+        const inShelter = r.draft > 0 && r.leader !== null;
+        run[i] = inShelter ? (run[i] ?? 0) + 1 : 0;
+        longestRun[i] = Math.max(longestRun[i] ?? 0, run[i] ?? 0);
+        if (inShelter) {
           sheltered[i] = (sheltered[i] ?? 0) + 1;
           offset += downwind * (r.d - (after.riders[r.leader] as Rider).d);
           offsetSteps++;
@@ -250,3 +250,15 @@ export function shelterRecorder(
 
 /** The yellow line is at d = 0; a spot to the left of it is across the line. */
 const GAME_YELLOW = 0;
+
+/** Run `fn` with the computer riders and the lab's bots aiming straight behind a wheel as they did before the wind, and put it back. */
+export function withoutShelterFollowing<T>(fn: () => T): T {
+  const wind = TUNING.wind as { followShelter: number };
+  const saved = wind.followShelter;
+  wind.followShelter = 0;
+  try {
+    return fn();
+  } finally {
+    wind.followShelter = saved;
+  }
+}
