@@ -84,6 +84,58 @@ body {
 .body-layer[hidden] {
   display: none;
 }
+/* Gold, or the launch-pad orange (--pad) for a boost lit on a pad. */
+.body-layer {
+  --body-rgb: 247, 200, 30;
+}
+.body-layer[data-tone='pad'] {
+  --body-rgb: 255, 106, 31;
+}
+.body-glow,
+.body-streaks {
+  position: absolute;
+  inset: 0;
+}
+.body-glow {
+  opacity: var(--body-glow, 0);
+  background: radial-gradient(
+    ellipse farthest-corner at 50% 50%,
+    rgba(var(--body-rgb), 0) 62%,
+    rgba(var(--body-rgb), 0.28) 82%,
+    rgba(var(--body-rgb), 0.62) 100%
+  );
+}
+/*
+ * Speed streaks: thin rays out of the middle, kept to the edge by a fixed mask (clear inside
+ * 62% of the corner radius, like the gradients). The only motion is a slow scale on the
+ * compositor; reduced motion and phones turn them off.
+ */
+.body-streaks {
+  opacity: var(--body-streaks, 0);
+  background: repeating-conic-gradient(
+    from 3deg at 50% 50%,
+    rgba(255, 244, 200, 0.55) 0deg 0.6deg,
+    rgba(255, 244, 200, 0) 0.6deg 7deg
+  );
+  mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 66%, #000 92%);
+  -webkit-mask-image: radial-gradient(
+    ellipse farthest-corner at 50% 50%,
+    transparent 66%,
+    #000 92%
+  );
+  animation: body-rush 0.45s linear infinite;
+}
+.body-layer[data-rush='off'] .body-streaks {
+  display: none;
+}
+@keyframes body-rush {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
 .body-tunnel {
   position: absolute;
   inset: 0;

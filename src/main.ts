@@ -115,6 +115,7 @@ const bodyLayer = createBodyLayer();
 const body = createBodyController({
   paint: (paint) => bodyLayer.paint(paint),
   floor: TUNING.effort.pushFloor,
+  padAt: (s) => world.current.padAt(s),
   compact: touchDevice,
   // Dev aid: ?probe&legs=0.1&stack=2 pins the display for screenshots and checks.
   pin: parseBodyPin(params, params.has('probe')),

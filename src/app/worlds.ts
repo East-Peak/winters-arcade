@@ -12,6 +12,7 @@ import { loadTrack, type CourseId, type Track } from '../track';
 import type { Hud } from '../ui/hud';
 import { createReadouts, type Readouts } from '../ui/readouts';
 import { createCourseSwitch, type CourseBound, type CourseSwitch } from './courseWorld';
+import { padTest } from './bodyController';
 import { createHudPainter, type HudPainter, type HudPaintDeps } from './hudPaint';
 import { createRaceReactions, type RaceReactions } from './raceEffects';
 
@@ -22,6 +23,8 @@ export interface World extends CourseBound {
   readonly painter: HudPainter;
   readonly reactions: RaceReactions;
   readonly probed: ReturnType<typeof probeCourse>;
+  /** Is a place on one of this course's launch pads? */
+  readonly padAt: (s: number) => boolean;
 }
 
 export interface WorldDeps {
@@ -60,6 +63,7 @@ export function createWorlds(deps: WorldDeps, initial: CourseId): Worlds {
       }),
       reactions: createRaceReactions(track),
       probed: probeCourse(track),
+      padAt: padTest(track),
     };
   };
   const world = createCourseSwitch<World>(

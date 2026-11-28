@@ -38,6 +38,7 @@ function setup(over: Partial<BodyPorts> = {}) {
     paint: (p) => paints.push(p),
     floor: 0.03,
     compact: false,
+    padAt: () => false,
     ...over,
   };
   const body = createBodyController(ports);

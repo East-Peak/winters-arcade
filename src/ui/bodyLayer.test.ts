@@ -1,29 +1,55 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { createBodyLayer } from './bodyLayer';
+import { createBodyLayer, type BodyLayerPaint } from './bodyLayer';
+
+const idle: BodyLayerPaint = {
+  visible: true,
+  tunnel: 0,
+  glow: 0,
+  padTone: false,
+  streaks: 0,
+};
 
 describe('the body layer element', () => {
   it('is decorative: hidden from a screen reader and from the first paint', () => {
     const layer = createBodyLayer();
     expect(layer.root.getAttribute('aria-hidden')).toBe('true');
     expect(layer.root.hidden).toBe(true);
-    expect(layer.root.querySelector('.body-tunnel')).not.toBeNull();
+  });
+
+  it('stacks the glow, its streaks, then the tunnel over both', () => {
+    const layer = createBodyLayer();
+    expect([...layer.root.children].map((c) => c.className)).toEqual([
+      'body-glow',
+      'body-streaks',
+      'body-tunnel',
+    ]);
   });
 
   it('shows and hides with the paint', () => {
     const layer = createBodyLayer();
-    layer.paint({ visible: true, tunnel: 0 });
+    layer.paint(idle);
     expect(layer.root.hidden).toBe(false);
-    layer.paint({ visible: false, tunnel: 0 });
+    layer.paint({ ...idle, visible: false });
     expect(layer.root.hidden).toBe(true);
   });
 
-  it('writes the strength as a custom property, rounded, and only when it changes', () => {
+  it('writes strengths as custom properties, rounded, and only when they change', () => {
     const layer = createBodyLayer();
-    layer.paint({ visible: true, tunnel: 0.123456 });
+    layer.paint({ ...idle, tunnel: 0.123456, glow: 0.5, streaks: 0.25 });
     expect(layer.root.style.getPropertyValue('--body-tunnel')).toBe('0.123');
+    expect(layer.root.style.getPropertyValue('--body-glow')).toBe('0.5');
+    expect(layer.root.style.getPropertyValue('--body-streaks')).toBe('0.25');
     layer.root.style.setProperty('--body-tunnel', 'touched');
-    layer.paint({ visible: true, tunnel: 0.1234 });
+    layer.paint({ ...idle, tunnel: 0.1234, glow: 0.5, streaks: 0.25 });
     expect(layer.root.style.getPropertyValue('--body-tunnel')).toBe('touched');
+  });
+
+  it('names the glow gold, or pad orange when lit on a launch pad', () => {
+    const layer = createBodyLayer();
+    layer.paint({ ...idle, glow: 1 });
+    expect(layer.root.dataset['tone']).toBe('gold');
+    layer.paint({ ...idle, glow: 1, padTone: true });
+    expect(layer.root.dataset['tone']).toBe('pad');
   });
 });

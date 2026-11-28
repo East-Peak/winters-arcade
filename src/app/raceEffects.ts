@@ -18,7 +18,7 @@ import type { Race, RaceEvent } from '../game/types';
 import type { SoundName } from '../audioPort';
 import { isHeld, TUNING } from '../sim';
 import { firstOccurrence } from '../track';
-import { occurrences } from '../track/course';
+import { padTest } from './bodyController';
 import type { Track } from '../track/types';
 import { createContactLatch } from '../ui/contact';
 import { bottlePopup, boostPopup, komPopup, POPUPS, primePopup } from '../ui/copy';
@@ -94,8 +94,7 @@ export function createRaceReactions(track: Track): RaceReactions {
   const emptyNag = createEmptyBoostNag();
 
   /** The launch pads, per showing: a boost lit on one says what the pad gave. */
-  const pads = occurrences(track.course, 'pad');
-  const onAPad = (s: number): boolean => pads.some((p) => s >= p.from && s <= p.to);
+  const onAPad = padTest(track);
 
   const nameOf = (race: Race, rider: number, fallback: string): string =>
     race.riders[rider]?.profile.name ?? fallback;

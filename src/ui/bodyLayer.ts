@@ -8,6 +8,10 @@
 export interface BodyLayerPaint {
   readonly visible: boolean;
   readonly tunnel: number;
+  readonly glow: number;
+  /** The glow is the launch-pad orange, not gold. */
+  readonly padTone: boolean;
+  readonly streaks: number;
 }
 
 export interface BodyLayer {
@@ -23,9 +27,13 @@ export function createBodyLayer(doc: Document = document): BodyLayer {
   root.className = 'body-layer';
   root.setAttribute('aria-hidden', 'true');
   root.hidden = true;
-  const tunnel = doc.createElement('div');
-  tunnel.className = 'body-tunnel';
-  root.append(tunnel);
+  // Bottom to top: the glow, its streaks, then the tunnel over both (gold inside the red).
+  const parts = ['body-glow', 'body-streaks', 'body-tunnel'].map((name) => {
+    const part = doc.createElement('div');
+    part.className = name;
+    return part;
+  });
+  root.append(...parts);
 
   const written = new Map<string, string>();
   const set = (name: string, value: string): void => {
@@ -36,10 +44,17 @@ export function createBodyLayer(doc: Document = document): BodyLayer {
 
   return {
     root,
-    paint({ visible, tunnel: strength }) {
+    paint({ visible, tunnel, glow, padTone, streaks }) {
       if (root.hidden === visible) root.hidden = !visible;
       if (!visible) return;
-      set('--body-tunnel', quantize(strength));
+      set('--body-tunnel', quantize(tunnel));
+      set('--body-glow', quantize(glow));
+      set('--body-streaks', quantize(streaks));
+      const tone = padTone ? 'pad' : 'gold';
+      if (root.dataset['tone'] !== tone) root.dataset['tone'] = tone;
+      // Streaks that are not showing are not animated either.
+      const rush = streaks > 0.001 ? 'on' : 'off';
+      if (root.dataset['rush'] !== rush) root.dataset['rush'] = rush;
     },
   };
 }

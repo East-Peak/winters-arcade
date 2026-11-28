@@ -6,6 +6,8 @@
  * into the race.
  */
 import type { Race } from '../game/types';
+import type { Track } from '../track/types';
+import { occurrences } from '../track/course';
 import { FEEL, newBody, stepBody, type BodyState } from './bodyFeel';
 import type { ScreenState } from './screenFlow';
 
@@ -15,6 +17,12 @@ export interface BodyPaint {
   readonly visible: boolean;
   /** The tunnel's strength, 0..1, already scaled for the phone and the finish fade. */
   readonly tunnel: number;
+  /** The boost glow's strength, 0..1. */
+  readonly glow: number;
+  /** The glow is the launch-pad orange, not gold. */
+  readonly padTone: boolean;
+  /** The speed streaks' strength, 0..1 (none on a phone). */
+  readonly streaks: number;
 }
 
 /** Dev aid: the display's Legs and boosts held where a check or a screenshot needs them. */
@@ -30,6 +38,8 @@ export interface BodyPorts {
   floor: number;
   /** A phone: a lighter layer. */
   compact: boolean;
+  /** Is this place on a launch pad? (Where a boost was lit decides the glow's color.) */
+  padAt(s: number): boolean;
   pin?: BodyPin | null;
 }
 
@@ -44,6 +54,12 @@ export interface BodyController {
   resume(): void;
   /** A new race: everything starts over. */
   reset(): void;
+}
+
+/** Is a place on a launch pad of this course? */
+export function padTest(track: Track): (s: number) => boolean {
+  const pads = occurrences(track.course, 'pad');
+  return (s) => pads.some((p) => s >= p.from && s <= p.to);
 }
 
 /** What the layer does on each screen: racing shows it, the line fades it, everything else hides it. */
@@ -90,20 +106,30 @@ export function createBodyController(ports: BodyPorts): BodyController {
   let legs = 1;
   let lastAt: number | null = null;
   let fade = 1;
+  let stack = 0;
+  /** Any boost of the burning stack was lit on a pad: orange until the shared burn ends. */
+  let padLatched = false;
 
-  const paint = (visible: boolean, tunnel: number): void => ports.paint({ visible, tunnel });
+  const paint = (p: Partial<BodyPaint> & { visible: boolean }): void =>
+    ports.paint({ tunnel: 0, glow: 0, padTone: false, streaks: 0, ...p });
 
   return {
-    step(_prev, next) {
+    step(prev, next) {
       const player = next.riders[0];
-      if (player) legs = player.effort.legs;
+      if (!player) return;
+      legs = player.effort.legs;
+      stack = player.effort.attackTimeLeft > 0 ? player.effort.stack : 0;
+      // The latch reads the place before the step: where the boost was lit, not where it carried the rider.
+      if (next.events.some((e) => e.type === 'attack' && e.rider === 0))
+        padLatched ||= ports.padAt(prev.riders[0]?.s ?? player.s);
+      if (stack === 0) padLatched = false;
     },
     frame(nowMs, mode) {
       const gap = lastAt === null ? 0 : (nowMs - lastAt) / 1000;
       const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, gap));
       lastAt = nowMs;
       if (mode === 'off') {
-        paint(false, 0);
+        paint({ visible: false });
         return;
       }
       fade = mode === 'over' ? Math.max(0, fade - dt / FEEL.finishFadeSeconds) : 1;
@@ -113,13 +139,19 @@ export function createBodyController(ports: BodyPorts): BodyController {
           legs: ports.pin?.legs ?? legs,
           floor: ports.floor,
           burning: false,
-          stack: 0,
-          pad: false,
+          stack: ports.pin?.stack ?? stack,
+          pad: ports.pin ? ports.pin.pad === true : padLatched,
           held: false,
         },
         dt,
       ).state;
-      paint(true, body.tunnel * (ports.compact ? FEEL.phoneScale : 1) * fade);
+      paint({
+        visible: true,
+        tunnel: body.tunnel * (ports.compact ? FEEL.phoneScale : 1) * fade,
+        glow: body.glow * fade,
+        padTone: body.padTone,
+        streaks: ports.compact ? 0 : body.glow * fade,
+      });
     },
     pause() {
       lastAt = null;
@@ -132,6 +164,8 @@ export function createBodyController(ports: BodyPorts): BodyController {
       legs = 1;
       lastAt = null;
       fade = 1;
+      stack = 0;
+      padLatched = false;
     },
   };
 }
