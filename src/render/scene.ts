@@ -32,8 +32,8 @@ import {
 import { bodyLanguage } from './body';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
-import { buildProps, type BaleLook } from './props';
-import { buildRoad } from './roadMesh';
+import { buildBanner, buildProps, type BaleLook } from './props';
+import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
@@ -115,6 +115,8 @@ export class GameScene {
   private readonly moto: MotoActor;
   private lost = false;
   private pickups: Object3D[] = [];
+  /** The surprise prime's line and banner, up from its bell until the race or the course changes. */
+  private surprise: { at: number; group: Group } | null = null;
   /** Everything bound to the course: the ground, the road, the scenery, the cups. */
   private courseRoot: Group | null = null;
   private track: Track;
@@ -193,6 +195,7 @@ export class GameScene {
       this.scene.remove(this.courseRoot);
       disposeTree(this.courseRoot);
     }
+    this.showSurprise(null);
     // Each tile knows where it is, so a frame can skip those the fog has already swallowed.
     const tiles: GameScene['tiles'] = [];
     root.traverse((node) => {
@@ -207,6 +210,29 @@ export class GameScene {
     this.pickups = pickups;
     this.track = track;
     this.built = { course: track.course.id, ms: performance.now() - started };
+  }
+
+  /**
+   * Puts the surprise prime's painted line and banner on the road at `at`, or takes them down
+   * (null). The frame only carries a place once the bell has rung, so until then there is nothing
+   * to show and nothing here that knows where it stands.
+   */
+  private showSurprise(at: number | null): void {
+    if (this.surprise?.at === at) return;
+    if (this.surprise) {
+      this.scene.remove(this.surprise.group);
+      disposeTree(this.surprise.group);
+      this.surprise = null;
+    }
+    if (at === null) return;
+    const group = new Group();
+    group.name = 'surprise-prime';
+    group.add(
+      buildPrimeBand(this.track, at),
+      buildBanner(this.track, at, 'PRIME', PALETTE.bannerPrime, this.options.font),
+    );
+    this.scene.add(group);
+    this.surprise = { at, group };
   }
 
   /** What the last frame cost the GPU: triangles and draw calls (a check reads it from the probe). */
@@ -259,6 +285,8 @@ export class GameScene {
       const marker = actor.lean.getObjectByName('marker');
       if (marker) marker.position.y = 2.5 + Math.sin(view.time * 5) * 0.08;
     });
+
+    this.showSurprise(view.surprise);
 
     this.pickups.forEach((pickup, i) => {
       pickup.visible = view.pickupsTaken[i] !== true;

@@ -3,6 +3,7 @@ import { NO_SHELTER, TUNING } from '../sim';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import { GAME } from './config';
+import { rungSurprise } from './racePrimes';
 import { effortState } from './readout';
 import { sheltersOf } from './shelters';
 import type { Race } from './types';
@@ -53,6 +54,7 @@ export function frameView(
       glare: curr.moto.glareLeft > 0 ? 1 : curr.moto.watching && nearLine ? 0.6 : 0,
     },
     pickupsTaken: curr.pickups.map((p) => p.taken),
+    surprise: rungSurprise(curr),
     speed: player?.v ?? 0,
     time,
   };

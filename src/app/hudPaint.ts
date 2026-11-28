@@ -1,6 +1,7 @@
 import type { AudioPort } from '../audioPort';
 import { raceReadout } from '../game/readout';
 import { livePlace } from '../game/race';
+import { rungSurprise } from '../game/racePrimes';
 import { windAt } from '../game/shelters';
 import { raceSituation } from '../game/situation';
 import type { Race } from '../game/types';
@@ -11,7 +12,7 @@ import type { Track } from '../track/types';
 import { buttonAction } from '../ui/buttonAction';
 import type { Hud } from '../ui/hud';
 import type { Readouts } from '../ui/readouts';
-import { courseMarks, primeCall } from '../ui/readouts/marks';
+import { courseMarks, primeCall, surpriseMark, type StripMark } from '../ui/readouts/marks';
 import { raceMode, type ScreenState } from './screenFlow';
 
 export interface HudPaintDeps {
@@ -44,9 +45,17 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
   /** The climb card follows the end of the first feed zone. */
   const firstFeedEnd = firstOccurrence(track.course, 'feed').end;
   let climbCardShown = false;
-  // The pads and primes the strip and the minimap draw. A surprise prime would join this list at
-  // its bell; until then the strip knows nothing of it.
-  const marks = courseMarks(track.course);
+  // The pads and primes the strip and the minimap draw. The surprise prime joins this list at its
+  // bell (`rungSurprise`) and not before, so until then nothing handed on carries its place.
+  const base = courseMarks(track.course);
+  let withSurprise: { at: number; marks: StripMark[] } | null = null;
+  const marksFor = (surprise: number | null): StripMark[] => {
+    if (surprise === null) return base;
+    if (withSurprise?.at !== surprise) {
+      withSurprise = { at: surprise, marks: [...base, surpriseMark(surprise)] };
+    }
+    return withSurprise.marks;
+  };
 
   return {
     reset() {
@@ -86,6 +95,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
       );
       // While the ref has you, the one button argues — on the phone's button too.
       deps.touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
+      const marks = marksFor(rungSurprise(race));
       deps.readouts.update(
         {
           readout: raceReadout(race, track),

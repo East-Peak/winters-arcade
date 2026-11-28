@@ -9,6 +9,7 @@ describe('oneShot', () => {
     expect([...ONE_SHOT_NAMES].sort()).toEqual(
       [
         'attack',
+        'bell',
         'bust',
         'closeCall',
         'disqualified',
@@ -42,6 +43,14 @@ describe('oneShot', () => {
     expect(shot.notes.every((n) => n.voice === 'whistle' && n.freq >= 2500)).toBe(true);
     expect(shot.duration).toBeGreaterThan(0.45);
     expect(shot.duration).toBeLessThan(0.55);
+  });
+
+  it('bell is two rings of the bell voice, the same pitch, quicker than a second', () => {
+    const shot = oneShot('bell', 0);
+    const rings = shot.notes.filter((n) => n.voice === 'bell');
+    expect(rings).toHaveLength(2);
+    expect(rings[0]!.freq).toBe(rings[1]!.freq);
+    expect(shot.duration).toBeLessThan(1.2);
   });
 
   it('closeCall is one short dry peep, not the bust whistle', () => {

@@ -13,6 +13,7 @@
  * saying (the latches) and the sweep judge's verdict on the "clean line".
  */
 import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '../game/news';
+import { SURPRISE_PRIME_ID } from '../game/racePrimes';
 import type { Race, RaceEvent } from '../game/types';
 import type { SoundName } from '../audioPort';
 import { isHeld, TUNING } from '../sim';
@@ -214,8 +215,11 @@ export function createRaceReactions(track: Track): RaceReactions {
           popups: [say('kom', 'race', 0, komPopup(event.boost), 'good')],
         };
       case 'primeAhead':
-        // The bell is the course strip's to say ("PRIME IN 300 m"): no pop-up over the road.
-        return NOTHING;
+        // The bell is the course strip's to say ("PRIME IN 300 m"): no pop-up over the road. The
+        // surprise prime, which nothing else announces, also rings an audible bell.
+        return event.occurrence.startsWith(SURPRISE_PRIME_ID)
+          ? { effects: [sound('bell')], popups: [] }
+          : NOTHING;
       case 'prime':
         if (event.rider !== 0) {
           // Another rider's prime is news only from a rider the player can see.

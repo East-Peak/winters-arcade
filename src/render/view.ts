@@ -34,6 +34,8 @@ export interface FrameView {
   moto: MotoView;
   /** For each boost pick-up on the road, in order: has it been taken? */
   pickupsTaken: readonly boolean[];
+  /** Where the surprise prime's line is, once its bell has rung; null before (and in a race with none). */
+  surprise: number | null;
   /** The player's speed, m/s: widens the view as the road gets fast. */
   speed: number;
   /** Seconds since the scene started; drives idle animation only. */

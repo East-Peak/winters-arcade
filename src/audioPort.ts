@@ -1,6 +1,7 @@
 /** What the game asks of sound: the narrow face of the engine in src/audio, and a silent stand-in. */
 export type SoundName =
   | 'grab'
+  | 'bell'
   | 'attack'
   | 'closeCall'
   | 'bust'

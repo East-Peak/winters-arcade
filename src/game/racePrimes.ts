@@ -1,10 +1,26 @@
 import type { Occurrence, OccurrenceIndex } from '../track/course';
 import type { Wild } from '../track/wild';
+import { GAME } from './config';
+import type { Race } from './types';
 
 /** The surprise prime's piece id; its one showing is `prime-surprise#0`. */
 export const SURPRISE_PRIME_ID = 'prime-surprise';
 
 type PrimeShowing = Occurrence<'prime'>;
+
+/**
+ * The drawn prime's place once its bell has rung (the leading rider is `GAME.prime.announce` metres
+ * from the line), and null before it, and in a race that drew none. THE gate for everything the
+ * player or the screen may know of it: the strip, the minimap, the road and the sound read this
+ * and never `race.wild.surprise` directly.
+ */
+export function rungSurprise(race: Race): number | null {
+  const { surprise } = race.wild;
+  if (surprise === null) return null;
+  let lead = -Infinity;
+  for (const r of race.riders) lead = Math.max(lead, r.s);
+  return lead >= surprise - GAME.prime.announce ? surprise : null;
+}
 
 const lists = new WeakMap<readonly PrimeShowing[], Map<number, readonly PrimeShowing[]>>();
 

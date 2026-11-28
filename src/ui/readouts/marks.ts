@@ -5,6 +5,7 @@
  * bell). Pure: the words and the rules for when they show live here, the painting elsewhere.
  */
 import { GAME } from '../../game/config';
+import { SURPRISE_PRIME_ID } from '../../game/racePrimes';
 import { occurrences, type CourseDefinition } from '../../track/course';
 import { STRIP } from '../copy';
 
@@ -28,6 +29,11 @@ export function courseMarks(course: CourseDefinition): StripMark[] {
       at: p.at,
     })),
   ];
+}
+
+/** The surprise prime's mark: handed to the strip and the minimap only once its bell has rung. */
+export function surpriseMark(at: number): StripMark {
+  return { kind: 'prime', id: `${SURPRISE_PRIME_ID}#0`, at };
 }
 
 /** A prime the bell has rung for and nobody has won: the strip counts down to its line. */

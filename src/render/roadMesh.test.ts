@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { catchWindow } from '../sim';
 import { loadTrack, toWorld } from '../track';
 import { PALETTE } from './palette';
-import { buildRoad, ROAD_CHUNK } from './roadMesh';
+import { buildPrimeBand, buildRoad, ROAD_CHUNK } from './roadMesh';
 
 const track = loadTrack('slice');
 const window = catchWindow(pieces(track.course, 'feed')[0]!.handUp);
@@ -87,5 +87,24 @@ describe('the catch window on the road', () => {
 
   it('stays on the soigneurs’ side: never left of the lateral limit', () => {
     expect(Math.min(...tinted.map((v) => v.lateral))).toBeGreaterThanOrEqual(window.lateral - 1e-3);
+  });
+});
+
+describe('the surprise prime’s painted line', () => {
+  const winters = loadTrack('winters');
+  const AT = 1800;
+
+  it('is one band across the whole road, at the drawn place, in the prime paint', () => {
+    const band = buildPrimeBand(winters, AT);
+    const position = band.geometry.getAttribute('position');
+    const color = band.geometry.getAttribute('color');
+    expect(position.count).toBeGreaterThanOrEqual(4);
+    const prime = new Color(PALETTE.primePaint);
+    const centre = toWorld(winters, AT, 0);
+    for (let i = 0; i < position.count; i++) {
+      const across = Math.hypot(position.getX(i) - centre.x, position.getZ(i) - centre.z);
+      expect(across).toBeLessThan(4.3);
+      expect(Math.abs(color.getX(i) - prime.r)).toBeLessThan(1e-3);
+    }
   });
 });

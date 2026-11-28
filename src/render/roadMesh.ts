@@ -37,6 +37,27 @@ function strip(
 }
 
 /**
+ * The surprise prime's line, painted when its bell has rung: the same band a set prime has, as its
+ * own mesh (the road's meshes are built once; this one comes and goes with the bell).
+ */
+export function buildPrimeBand(track: Track, at: number): Mesh {
+  const b = new MeshBuilder();
+  const [p, q, r, s] = primeLine({ at }).map((c) => point(track, c.s, c.d, PAINT_LIFT));
+  b.quad(p as Vec3, q as Vec3, r as Vec3, s as Vec3, PALETTE.primePaint);
+  const mesh = new Mesh(
+    b.build(),
+    new MeshBasicMaterial({
+      vertexColors: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
+  mesh.name = 'surprise-prime-line';
+  return mesh;
+}
+
+/**
  * Where the hand-up reaches a rider: a stretch of road, from `lateral` out to the right edge
  * of the tarmac. (The rule has no outer limit: a rider on the dirt is nearer the soigneurs.)
  */

@@ -6,6 +6,7 @@ import { degreeToMidi, midiToFreq } from './score';
 
 export type AudioEventName =
   | 'grab'
+  | 'bell'
   | 'attack'
   | 'closeCall'
   | 'bust'
@@ -16,7 +17,8 @@ export type AudioEventName =
   | 'sittingIn'
   | 'uiTap';
 
-export type VoiceName = 'whistle' | 'peep' | 'chirp' | 'glug' | 'brass' | 'pad' | 'click' | 'thump';
+export type VoiceName =
+  'whistle' | 'peep' | 'chirp' | 'glug' | 'brass' | 'pad' | 'click' | 'thump' | 'bell';
 
 export interface OneShotNote {
   voice: VoiceName;
@@ -39,6 +41,7 @@ const A4 = 69;
 
 export const ONE_SHOT_NAMES: readonly AudioEventName[] = [
   'grab',
+  'bell',
   'attack',
   'closeCall',
   'bust',
@@ -64,6 +67,8 @@ const RUN = [0, 2, 4, 7];
 
 const BUILDERS: Record<AudioEventName, Build> = {
   grab: () => [fx('chirp', 0, 600, 0.09, 1500), fx('glug', 0.1, 180, 0.09, 110)],
+  // The surprise prime's bell: two rings of the same pitch, a hand bell on the road.
+  bell: () => [fx('bell', 0, 1568, 0.45), fx('bell', 0.4, 1568, 0.45)],
   attack: () => [fx('thump', 0, 110, 0.12), fx('brass', 0, 220, 0.28, 1100)],
   closeCall: () => [fx('peep', 0, 3100, 0.12)],
   bust: () => [fx('whistle', 0, 2900, 0.2), fx('whistle', 0.27, 3300, 0.23)],

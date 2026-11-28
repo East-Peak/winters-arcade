@@ -119,6 +119,17 @@ const FM_PATCHES = {
     modDecay: 0.2,
     db: -12,
   }),
+  // A hand bell: a high inharmonic ratio, a bright strike that rings out.
+  bell: patch({
+    harmonicity: 3.5,
+    modulationIndex: 5,
+    attack: 0.001,
+    decay: 0.4,
+    sustain: 0,
+    release: 0.3,
+    modDecay: 0.3,
+    db: -13,
+  }),
   click: patch({
     harmonicity: 3,
     modulationIndex: 4,
@@ -143,6 +154,7 @@ const VOICES: Record<
   brass: { patch: 'brass', count: 4 },
   pad: { patch: 'pad', count: 2 },
   click: { patch: 'click', count: 1 },
+  bell: { patch: 'bell', count: 2 },
 };
 
 class ToneBackend implements Backend {

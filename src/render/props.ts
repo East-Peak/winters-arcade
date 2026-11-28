@@ -206,6 +206,24 @@ function arch(
   group.add(placeBoard(makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font), track, s, 0, 5.2));
 }
 
+/** A lone lettered arch over the road at `s` (the surprise prime's banner, put up at its bell). */
+export function buildBanner(
+  track: Track,
+  s: number,
+  text: string,
+  bg: number,
+  font: string,
+): Group {
+  const group = new Group();
+  group.name = 'banner';
+  const b = new MeshBuilder();
+  arch(group, b, track, s, text, bg, font);
+  group.add(
+    new Mesh(b.build(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
+  );
+  return group;
+}
+
 function hayBales(b: MeshBuilder, track: Track, bales: BaleLook): void {
   for (const row of pieces(track.course, 'bales')) {
     for (let s = row.from; s <= row.to; s += bales.spacing) {
