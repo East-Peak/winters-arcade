@@ -19,6 +19,7 @@ import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice 
 import { cssColor, KITS } from './render/palette';
 import { GameScene } from './render/scene';
 import { pickWind, type Wind } from './sim';
+import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
 import { COURSE_IDS, courseDefinition, PICKER_ORDER, type CourseId } from './track';
 import { createRefBubble } from './ui/bubble';
 import { createBests, createCoursePick } from './ui/courseMemory';
@@ -76,6 +77,20 @@ const forcedWind = ((): Wind | null => {
     ? { from, speed }
     : null;
 })();
+
+/**
+ * Dev aid: ?surprise=1800&musette=legs pins the wild cards of a course that has them (the place of
+ * the surprise prime in lap metres, and what the feed bag holds: one, legs or two).
+ */
+const forcedWild = (id: CourseId, drawn: Wild): Wild => {
+  if (!DEV_AIDS || !courseDefinition(id).wild) return drawn;
+  const place = Number(params.get('surprise'));
+  const bag = params.get('musette');
+  return {
+    surprise: params.has('surprise') && Number.isFinite(place) ? place : drawn.surprise,
+    musette: (MUSETTES as readonly string[]).includes(bag ?? '') ? (bag as Musette) : drawn.musette,
+  };
+};
 
 /** `?course=` is a check aid: it also becomes the remembered pick, so a reload keeps it. */
 const asked = DEV_AIDS ? params.get('course') : null;
@@ -140,13 +155,14 @@ const game = createGame({
     coursePick.set(id);
   },
   bests,
-  newRace: (wind) => createRace(world.current.track, undefined, wind),
+  newRace: (wind, wild) => createRace(world.current.track, undefined, wind, wild),
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>
     DEV_AIDS && params.has('seed')
       ? Number(params.get('seed'))
       : Math.floor(Math.random() * 0x100000000),
   windFor: (id, seed) => forcedWind ?? pickWind(courseDefinition(id).winds, seed),
+  wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
   advance: (race, control) => stepRace(race, control, world.current.track),
   autopilot: (race) => autopilot(world.current.track, race),
   finalTable: (race) => results(race, world.current.track),

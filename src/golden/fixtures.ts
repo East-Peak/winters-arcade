@@ -3,6 +3,7 @@ import type { IncidentKind } from '../lab/incidents';
 import { occurrences, type CourseId } from '../track/course';
 import { courseDefinition } from '../track/courses';
 import type { Wind } from '../sim';
+import type { Wild } from '../track/wild';
 import type { GoldenSet } from './store';
 
 /** Who the field is: the shipped ROSTER, or the lab's seeded variation of it. */
@@ -43,6 +44,8 @@ export interface Fixture {
   readonly player: PlayerSpec;
   /** The wind the race is ridden in: named, never drawn. Calm when absent. */
   readonly wind?: Wind;
+  /** The wild cards of the race (the surprise prime's place, the musette's bag): named, never drawn. None when absent. */
+  readonly wild?: Wild;
   /** Riders moved from their rolling-start place before the first step. */
   readonly placements?: readonly Placement[];
   readonly pickups?: readonly PickupPlacement[];

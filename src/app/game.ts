@@ -8,6 +8,7 @@ import type { AudioPort } from '../audioPort';
 import type { Result } from '../game/race';
 import type { Control, Race } from '../game/types';
 import { CALM, windLine, type Wind } from '../sim';
+import { NO_WILD, type Wild } from '../track/wild';
 import type { CourseId } from '../track/course';
 import type { Bests, BestTime } from '../ui/courseMemory';
 import type { CourseChoice } from '../ui/screens';
@@ -65,7 +66,7 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   /** Best times, one per course. */
   bests: Pick<Bests, 'record'>;
   /** A race in `wind` (the one drawn for this visit to the title). */
-  newRace(wind: Wind): Race;
+  newRace(wind: Wind, wild: Wild): Race;
   /**
    * A new race seed, drawn when the title screen opens. The wind of a course comes from it
    * (`windFor`); Restart and Replay keep it, going back to the title draws another.
@@ -73,6 +74,8 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   drawSeed?(): number;
   /** The wind a course has for a seed: its own random stream, nothing else moves. */
   windFor?(course: CourseId, seed: number): Wind;
+  /** The wild cards a course has for a seed: each its own random stream, nothing else moves. */
+  wildFor?(course: CourseId, seed: number): Wild;
   advance(race: Race, control: Control): Race;
   /** The demo rider behind the title screen. */
   autopilot(race: Race): Control;
@@ -124,7 +127,9 @@ export function createGame(deps: GameDeps): Game {
   let seed = deps.drawSeed?.() ?? 0;
   /** The wind this seed gives a course. */
   const windOf = (id: CourseId): Wind => deps.windFor?.(id, seed) ?? CALM;
-  let race = deps.newRace(windOf(course));
+  /** The wild cards this seed gives a course: drawn with the wind, kept on Restart and Replay. */
+  const wildOf = (id: CourseId): Wild => deps.wildFor?.(id, seed) ?? NO_WILD;
+  let race = deps.newRace(windOf(course), wildOf(course));
   let shown = race;
   let runs = 0;
   let audioReady = false;
@@ -182,7 +187,7 @@ export function createGame(deps: GameDeps): Game {
     deps.presenter.cancel(reason);
     deps.tracker.track(runs === 0 ? 'start' : 'replay');
     runs += 1;
-    race = deps.newRace(windOf(course));
+    race = deps.newRace(windOf(course), wildOf(course));
     shown = race;
     // The start gesture is consumed: a Space start must not also fire the first boost.
     deps.input.flush();
@@ -205,7 +210,7 @@ export function createGame(deps: GameDeps): Game {
     release();
     // Back at the title: a new day, a new wind.
     seed = deps.drawSeed?.() ?? seed;
-    race = deps.newRace(windOf(course));
+    race = deps.newRace(windOf(course), wildOf(course));
     shown = race;
     view.title(handlers);
   }
@@ -299,7 +304,7 @@ export function createGame(deps: GameDeps): Game {
         if (race.phase !== 'racing') endRace();
       } else if (screen === 'title') {
         race = deps.advance(race, deps.autopilot(race));
-        if (race.phase !== 'racing') race = deps.newRace(windOf(course));
+        if (race.phase !== 'racing') race = deps.newRace(windOf(course), wildOf(course));
       }
     },
 

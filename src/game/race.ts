@@ -35,6 +35,7 @@ import {
 } from '../track/course';
 import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
+import { NO_WILD, type Wild } from '../track/wild';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
 import { AI } from './ai';
@@ -102,11 +103,13 @@ export function createRace(
   track: Track,
   roster: readonly RiderProfile[] = rosterFor(track.course),
   wind: Wind = CALM,
+  wild: Wild = NO_WILD,
 ): Race {
   const riders = roster.map((profile, i) => startRider(profile, i === 0, track.course.start));
   const player = riders[0];
   return {
     wind,
+    wild,
     time: 0,
     riders,
     moto: newMoto(player ? player.s : 0),
@@ -701,6 +704,7 @@ function advance(
   });
   return {
     wind: race.wind,
+    wild: race.wild,
     time: race.time + dt,
     riders,
     moto,

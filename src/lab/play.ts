@@ -15,6 +15,7 @@ import { TUNING, type Wind } from '../sim';
 import { DEFAULT_COURSE_ID, loadTrack } from '../track/courses';
 import { firstOccurrence, type CourseId } from '../track/course';
 import { type Track } from '../track/types';
+import { drawWild, type Wild } from '../track/wild';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { makeBot, type PersonaId } from './personas';
@@ -33,6 +34,12 @@ export interface PlayOptions {
   readonly persona: PersonaId;
   /** The wind the race is ridden in; calm when absent (every race the lab ever rode before the wind). */
   readonly wind?: Wind;
+  /**
+   * The wild cards of the race (the surprise prime's place, the musette's bag). Absent: drawn from
+   * the seed through the same draw the title uses, so a race is repeatable; none on a course
+   * without wild data.
+   */
+  readonly wild?: Wild;
   readonly flags?: AblationFlags;
   /** The lab rider starts with this many boosts instead of the course's own (the AI riders keep theirs). */
   readonly start?: { readonly matches: number };
@@ -205,7 +212,8 @@ function ride(options: PlayOptions): RaceRecord {
   const { seed, persona } = options;
   const roster = variedRoster(seed, track.course);
   const ids = roster.map((r) => r.id);
-  let race = createRace(track, roster, options.wind);
+  const wild = options.wild ?? drawWild(track.course.wild, seed);
+  let race = createRace(track, roster, options.wind, wild);
   if (options.start) {
     const { matches } = options.start;
     race = {

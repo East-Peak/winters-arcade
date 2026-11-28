@@ -1,5 +1,6 @@
 import type { WindOption } from '../sim/wind';
 import type { SectorConfig } from './types';
+import type { WildData } from './wild';
 
 /**
  * A course is data: sectors, a number of laps, and the set pieces that stand on one lap.
@@ -132,6 +133,8 @@ export interface CourseDefinition {
   readonly pieces: readonly SetPiece[];
   /** The fade of the catch-up help through the lap; absent means full help everywhere. */
   readonly taper?: HelpTaper;
+  /** The wild cards a race on this course draws at the title (see `wild.ts`); absent means none. */
+  readonly wild?: WildData;
 }
 
 /**
@@ -162,6 +165,12 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
     ),
     sectors: Object.freeze(course.sectors.map((s) => Object.freeze({ ...s }))),
     pieces: Object.freeze(course.pieces.map((p) => Object.freeze({ ...p }))),
+    ...(course.wild && {
+      wild: Object.freeze({
+        surprise: Object.freeze(course.wild.surprise.map((s) => Object.freeze({ ...s }))),
+        musette: Object.freeze({ ...course.wild.musette }),
+      }),
+    }),
     ...(course.taper && {
       taper: Object.freeze({
         fullUntil: Object.freeze({ ...course.taper.fullUntil }),

@@ -1,4 +1,5 @@
 import type { CenterlineState, CutState, Effort, Penalty, Wind } from '../sim';
+import type { Wild } from '../track/wild';
 import type { RiderProfile } from './roster';
 
 /** What an intent remembers from one step to the next: plain numbers, kept in the race. */
@@ -138,6 +139,8 @@ export type ContextAction = 'attack' | 'none';
 export interface Race {
   /** The wind this race is ridden in: one wind for the whole race. */
   readonly wind: Wind;
+  /** The wild cards drawn for this race (the same for every rider); none on a course with none. */
+  readonly wild: Wild;
   readonly time: number;
   readonly riders: readonly Rider[];
   readonly moto: Moto;

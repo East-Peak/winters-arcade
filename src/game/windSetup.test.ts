@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CALM, pickWind } from '../sim';
+import { NO_WILD } from '../track/wild';
 import { courseDefinition, loadTrack } from '../track/courses';
 import { createRace } from './race';
 import { rosterFor } from './roster';
@@ -30,5 +31,14 @@ describe('wind in the race setup', () => {
     const winters = courseDefinition('winters').winds;
     expect(pickWind(winters, 9)).toBe(pickWind(winters, 9));
     expect(pickWind(courseDefinition('slice').winds, 9)).toEqual(CALM);
+  });
+});
+
+describe('wild cards in the race setup', () => {
+  it('a race carries the wild cards it was given, and none unless told', () => {
+    const track = loadTrack('winters');
+    expect(createRace(track).wild).toBe(NO_WILD);
+    const wild = { surprise: 4240, musette: 'two' as const };
+    expect(createRace(track, rosterFor(track.course), CALM, wild).wild).toBe(wild);
   });
 });

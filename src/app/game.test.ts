@@ -3,6 +3,7 @@ import type { AudioPort } from '../audioPort';
 import { createRace, type Result } from '../game/race';
 import type { Control, Race, RaceEvent } from '../game/types';
 import type { Wind } from '../sim';
+import type { Wild } from '../track/wild';
 import { loadTrack } from '../track';
 import type { CourseId } from '../track/course';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
@@ -20,6 +21,7 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
   let races = 0;
   /** The wind of every race made, and how many seeds were drawn. */
   const winds: Wind[] = [];
+  const wilds: Wild[] = [];
   let draws = 0;
   /** The course the world is built for now, as `activate` last left it. */
   let course: CourseId = 'slice';
@@ -90,8 +92,10 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     drawSeed: () => ++draws,
     windFor: (id, seed) =>
       id === 'winters' ? { from: seed * 10, speed: seed } : { from: 0, speed: 0 },
-    newRace: (wind) => {
+    wildFor: (_id, seed) => ({ surprise: 1000 + seed, musette: 'legs' }),
+    newRace: (wind, wild) => {
       winds.push(wind);
+      if (wild) wilds.push(wild);
       races += 1;
       log.push(`race:new:${races}:${course}`);
       const fresh = createRace(tracks[course]);
@@ -166,6 +170,7 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     clear: () => void (log.length = 0),
     course: () => course,
     winds: () => winds,
+    wilds: () => wilds,
     draws: () => draws,
   };
 }
@@ -721,5 +726,22 @@ describe('the wind of a race', () => {
     r.game.start('winters');
     expect(r.winds().at(-1)).toEqual({ from: 20, speed: 2 });
     expect(r.game.wind).toEqual({ from: 20, speed: 2 });
+  });
+});
+
+describe('the wild cards of a race', () => {
+  it('are drawn with the wind: kept for a restart and a replay, new after the title', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.game.start('winters');
+    const first = r.wilds().at(-1);
+    expect(first).toEqual({ surprise: 1001, musette: 'legs' });
+    r.game.pause();
+    (r.handlers.pause as PauseHandlers).onRestart();
+    expect(r.wilds().at(-1)).toEqual(first);
+    r.game.pause();
+    (r.handlers.pause as PauseHandlers).onQuit();
+    r.game.start('winters');
+    expect(r.wilds().at(-1)).toEqual({ surprise: 1002, musette: 'legs' });
   });
 });
