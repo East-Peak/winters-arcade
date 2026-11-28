@@ -112,7 +112,7 @@ describe('the winters course', () => {
           WINTERS_PLAN.primeClear,
         );
     }
-    for (const pad of WINTERS_PLAN.pads) {
+    for (const pad of pieces(winters, 'pad')) {
       for (const m of at)
         expect(m < pad.from - 20 || m > pad.to + 20, `cup at ${m}, pad ${pad.from}-${pad.to}`).toBe(
           true,
@@ -120,16 +120,25 @@ describe('the winters course', () => {
     }
   });
 
-  it('plans its primes and pads where the spec puts them', () => {
+  it('plans its primes where the spec puts them', () => {
     expect(WINTERS_PLAN.primes).toEqual([1200, 4700]);
-    expect(WINTERS_PLAN.pads).toHaveLength(3);
-    const [flats, corner, cantelow] = WINTERS_PLAN.pads;
+  });
+
+  it('has three launch pads: the opening flats, the corner-4 exit, the foot of Cantelow', () => {
+    const pads = pieces(winters, 'pad');
+    expect(pads).toHaveLength(3);
+    const [flats, corner, cantelow] = pads;
     expect([flats!.from, flats!.to]).toEqual([450, 550]);
     expect(corner!.from).toBeGreaterThanOrEqual(2050);
     expect(corner!.to).toBeLessThanOrEqual(2150);
-    // After the feed ends, before the first climb cup.
+    // After the feed ends, before the first climb cup; 100 m long like the others.
     expect(cantelow!.from).toBeGreaterThanOrEqual(firstOccurrence(winters, 'feed').end);
-    expect(cantelow!.to).toBeLessThanOrEqual(2700);
+    expect(cantelow!.to).toBeLessThanOrEqual(2750);
+    for (const pad of pads) expect(pad.to - pad.from).toBe(100);
+  });
+
+  it('keeps the slice free of pads', () => {
+    expect(pieces(slice, 'pad')).toHaveLength(0);
   });
 
   it('reuses the slice sectors, set pieces and bales, moved down the road', () => {

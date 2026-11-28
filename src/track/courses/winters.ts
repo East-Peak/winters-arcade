@@ -40,17 +40,12 @@ const WINTERS_WINDS: readonly WindOption[] = [
 
 /**
  * Where the later B3 pieces are planned, game metres, so every step keeps to the same numbers:
- * two primes, three launch pads (the opening flats, the corner-4 exit, the foot of Cantelow after
- * the feed), and how far a cup keeps from a prime. The cups are placed around these now.
+ * the two primes, and how far a cup keeps from a prime. (The launch pads are course pieces now:
+ * ask the course, never a copy of its numbers.) The cups are placed around these.
  */
 export const WINTERS_PLAN = {
   primes: [1200, 4700],
   primeClear: 150,
-  pads: [
-    { from: 450, to: 550 },
-    { from: 2050, to: 2150 },
-    { from: 2600, to: 2700 },
-  ],
 } as const;
 
 const winters: CourseDefinition = {
@@ -149,16 +144,23 @@ const winters: CourseDefinition = {
     // Six cups, each a gamble (spec B3). `d` is metres right of the yellow line; the lane runs 0 to
     // 3.5. Windward is judged against the prevailing southwesterly on the real road at that place:
     // a cross wind toward the right makes the yellow-line side the exposed one, toward the left the
-    // outside edge. The planned primes and pads (WINTERS_PLAN) are kept clear, and the cups break
+    // outside edge. The planned primes (WINTERS_PLAN) and the pads are kept clear, and the cups break
     // up the long stretches between the other things to decide.
     // Windward: the road runs southeast and the wind pushes left, so the outside edge is exposed.
     { kind: 'cup', id: 'cup-flats-1', at: 260, d: 2.9 },
-    // Windward: Winters Rd south, the same cross wind, the outside edge.
+    // A launch pad on the opening flats: a boost lit here lasts half as long again.
+    { kind: 'pad', id: 'pad-flats', from: 450, to: 550 },
+    // Windward: Timm, the same cross wind, the outside edge.
     { kind: 'cup', id: 'cup-flats-2', at: 1500, d: 2.8 },
     // The yellow line: 0.3 m from it on Timm, where the road is empty and the line is easy to take.
     { kind: 'cup', id: 'cup-flats-3', at: 1800, d: 0.3 },
+    // The corner-4 exit, onto Cantelow.
+    { kind: 'pad', id: 'pad-corner', from: 2050, to: 2150 },
     // The feed zone and the Cantelow climb, as the slice has them.
     { kind: 'feed', id: 'feed', start: 2300, handUp: 2450, end: 2600 },
+    // The foot of Cantelow, after the feed. 40 m past the first plan (2600-2700) so the Rookie's
+    // early attack, at 2720, sits on it: at 2600 no rider's script came within reach of any pad.
+    { kind: 'pad', id: 'pad-cantelow', from: 2640, to: 2740 },
     // Windward: the climb's first turn sends the wind toward the right, so the yellow-line side is exposed.
     { kind: 'cup', id: 'cup-1', at: 2900, d: 0.7 },
     // The yellow line, on the climb.

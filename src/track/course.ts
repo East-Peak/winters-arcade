@@ -41,6 +41,13 @@ export interface Cup {
   readonly at: number;
   readonly d: number;
 }
+/** A launch pad: painted road. A boost lit while a rider is on it burns longer (`GAME.pad`). */
+export interface Pad {
+  readonly kind: 'pad';
+  readonly id: string;
+  readonly from: number;
+  readonly to: number;
+}
 /** The line. Counts on the final lap only. */
 export interface Finish {
   readonly kind: 'finish';
@@ -48,7 +55,7 @@ export interface Finish {
   readonly at: number;
 }
 
-export type SetPiece = FeedZone | Kom | Kite | BaleRow | Cup | Finish;
+export type SetPiece = FeedZone | Kom | Kite | BaleRow | Pad | Cup | Finish;
 export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
@@ -154,6 +161,7 @@ function shifted<K extends PieceKind>(piece: PieceOf<K>, by: number): PieceOf<K>
     case 'feed':
       return { ...p, start: p.start + by, handUp: p.handUp + by, end: p.end + by } as PieceOf<K>;
     case 'bales':
+    case 'pad':
       return { ...p, from: p.from + by, to: p.to + by } as PieceOf<K>;
     default:
       return { ...p, at: p.at + by } as PieceOf<K>;
@@ -184,6 +192,7 @@ function build(course: CourseDefinition): OccurrenceIndex {
     kom: list('kom'),
     kite: list('kite'),
     bales: list('bales'),
+    pad: list('pad'),
     cup: list('cup'),
     finish: list('finish'),
   };
@@ -231,9 +240,15 @@ export function nextShowingAhead(course: CourseDefinition, mark: number, s: numb
   return lap < course.laps ? mark + lap * length : Infinity;
 }
 
-/** Where a showing is met on the road: a feed zone at its hand-up, bales where they begin. */
+/** Where a showing is met on the road: a feed zone at its hand-up, bales and pads where they begin. */
 export function anchor(o: Occurrence): number {
-  return o.kind === 'feed' ? o.handUp : o.kind === 'bales' ? o.from : o.at;
+  return o.kind === 'feed' ? o.handUp : o.kind === 'bales' || o.kind === 'pad' ? o.from : o.at;
+}
+
+/** The pad showing a rider at race distance `s` is on (its ends included), or null. */
+export function padAt(course: CourseDefinition, s: number): Occurrence<'pad'> | null {
+  for (const pad of occurrences(course, 'pad')) if (s >= pad.from && s <= pad.to) return pad;
+  return null;
 }
 
 /** The first showing of a kind still ahead of race distance `s`, or undefined. */
@@ -302,7 +317,7 @@ export function validateCourse(course: CourseDefinition): void {
     const marks =
       piece.kind === 'feed'
         ? [piece.start, piece.handUp, piece.end]
-        : piece.kind === 'bales'
+        : piece.kind === 'bales' || piece.kind === 'pad'
           ? [piece.from, piece.to]
           : [piece.at];
     if (marks.some((m) => !Number.isFinite(m) || m < 0 || m > length)) {
