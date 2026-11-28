@@ -457,6 +457,55 @@
   left: auto;
   right: 100%;
 }
+/* Pads and primes on the chart: a pad is a span of road, a prime a line across it. */
+.wr-pad {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 6px;
+  overflow: hidden;
+  background: rgba(255, 106, 31, 0.5);
+  border-inline: 3px solid var(--pad);
+}
+.wr-prime {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 3px solid var(--prime);
+  margin-left: -1px;
+}
+.wr-pad-tag,
+.wr-prime-tag {
+  position: absolute;
+  top: 0;
+  padding: 0 3px;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.wr-pad-tag {
+  left: 0;
+  background: var(--pad);
+}
+.wr-prime-tag {
+  left: 0;
+  background: var(--prime);
+}
+.wr-prime.wr-flip .wr-prime-tag {
+  left: auto;
+  right: 0;
+}
+/* The strip's head says what is coming in the mark's own color. */
+.wr-dist-prime,
+.wr-dist-prime b {
+  color: var(--prime);
+}
+.wr-dist-pad,
+.wr-dist-pad b {
+  color: var(--pad);
+}
 .wr-progress {
   position: relative;
   height: 6px;
@@ -477,6 +526,13 @@
   height: 7px;
   margin-left: -1px;
   background: var(--paper);
+}
+.wr-tick-pad {
+  min-width: 3px;
+  background: var(--pad);
+}
+.wr-tick-prime {
+  background: var(--prime);
 }
 
 /* ---------- Minimap: bottom left ---------- */
@@ -525,6 +581,12 @@
 }
 .wr-map-feed {
   fill: var(--sky);
+}
+.wr-map-pad {
+  fill: var(--pad);
+}
+.wr-map-prime {
+  fill: var(--prime);
 }
 .wr-map-finish {
   fill: var(--paper);
@@ -708,7 +770,9 @@
 .touch .wr-chart {
   height: 18px;
 }
-.touch .wr-mark-dist {
+.touch .wr-mark-dist,
+.touch .wr-pad-tag,
+.touch .wr-prime-tag {
   font-size: 11px;
 }
 .touch .wr-mark {

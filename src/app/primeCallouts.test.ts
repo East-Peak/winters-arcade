@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRace } from '../game/race';
 import type { Race, RaceEvent } from '../game/types';
 import { firstOccurrence, loadTrack } from '../track';
-import { primeAheadPopup, primePopup, POPUPS } from '../ui/copy';
+import { primePopup } from '../ui/copy';
 import { advance, idle, offer } from './director';
 import { createRaceReactions } from './raceEffects';
 
@@ -30,20 +30,11 @@ const won = (rider: number, boost = true): RaceEvent => ({
 });
 
 describe('the prime bell', () => {
-  it('says how far the line is for the player: PRIME IN 300 m when the player leads', () => {
-    const reaction = createRaceReactions(track).react(ahead, raceAt(prime.at - 300));
-    expect(reaction.effects).toEqual([]);
-    expect(reaction.popups).toMatchObject([{ key: 'primeAhead', text: 'PRIME IN 300 m' }]);
-    expect(reaction.popups[0]?.rider).toBeUndefined();
-    expect(POPUPS.primeAhead).toBe('PRIME IN');
-  });
-
-  it('is honest to the nearest 10 m for a player behind the front', () => {
-    expect(primeAheadPopup(300)).toBe('PRIME IN 300 m');
-    expect(primeAheadPopup(324)).toBe('PRIME IN 320 m');
-    expect(primeAheadPopup(386)).toBe('PRIME IN 390 m');
-    const reaction = createRaceReactions(track).react(ahead, raceAt(prime.at - 340));
-    expect(reaction.popups[0]?.text).toBe('PRIME IN 340 m');
+  it("is the course strip's to say: no pop-up and no effect over the road", () => {
+    for (const player of [prime.at - 300, prime.at - 340]) {
+      const reaction = createRaceReactions(track).react(ahead, raceAt(player));
+      expect(reaction).toEqual({ effects: [], popups: [] });
+    }
   });
 });
 
@@ -77,17 +68,15 @@ describe('a prime won', () => {
 });
 
 describe('through the director', () => {
-  it("the player's win is a BIG reward; another rider's is a toast; the bell is a toast", () => {
+  it("the player's win is a BIG reward; another rider's is a toast", () => {
     const player = createRaceReactions(track).react(won(0), raceAt(prime.at + 1)).popups[0]!;
     const other = createRaceReactions(track).react(
       won(3),
       raceAt(prime.at - 20, { index: 3, s: prime.at + 1 }),
     ).popups[0]!;
-    const bell = createRaceReactions(track).react(ahead, raceAt(prime.at - 300)).popups[0]!;
     const sizeOf = (p: Parameters<typeof offer>[1]) =>
       advance(offer(idle, p, 0).state, 0).show[0]?.size;
     expect(sizeOf(player)).toBe('big');
     expect(sizeOf(other)).toBe('toast');
-    expect(sizeOf(bell)).toBe('toast');
   });
 });

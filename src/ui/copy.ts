@@ -1,4 +1,5 @@
 import { TUNING } from '../sim';
+import type { CourseId } from '../track/course';
 
 /** The ref's penalty, worded so the copy always says what the rules do. */
 export function penaltyWords(seconds: number): {
@@ -47,6 +48,16 @@ export const LINKS = {
   play: 'https://claude.ai/artifact/Kygy26pKv72MUtUdznr6Js',
 } as const;
 
+/** Where boosts come from, by course: the title's BOOST line says it, so it is true of that course. */
+const BOOST_WHERE: Readonly<Record<CourseId, string>> = {
+  winters: 'win them at the feed, primes, KOM and a few risky cups',
+  slice: 'find more at the feed, KOM and cups',
+};
+
+/** The title's BOOST line for a course, for the keys or for the thumb button. */
+export const boostText = (course: CourseId, touch: boolean): string =>
+  `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. They never recharge: ${BOOST_WHERE[course]}.`;
+
 export const COPY = {
   title: 'Winters Arcade',
   disclaimer: 'An arcade interpretation of the Winters Road Race course — not course guidance.',
@@ -57,17 +68,14 @@ export const COPY = {
   howTo: [
     ['Steer', 'Sit in a rider’s wake — the blue chevrons — and your legs come back.'],
     ['Push', 'Hold W to go harder. It spends Legs, and Legs recover.'],
-    [
-      'Boost',
-      'Space burns a boost. Stack up to three. They never recharge: find more on the road.',
-    ],
+    ['Boost', boostText('winters', false)],
     ['Ease off', 'Hold S to drop back and recover faster.'],
     ['The yellow line', `Cross it while the ref’s beacon is flashing and it’s ${PENALTY.amount}.`],
   ],
   howToTouch: [
     ['Steer', 'Thumbs low on each side. Sit in a rider’s wake and your legs come back.'],
     ['Push', 'Slide a thumb up to go harder. It spends Legs, and Legs recover.'],
-    ['Boost', 'The big button. Stack up to three. They never recharge: find more on the road.'],
+    ['Boost', boostText('winters', true)],
     ['Ease off', 'Both thumbs down low to drop back and recover faster.'],
     ['The yellow line', `Cross it while the ref’s beacon is flashing and it’s ${PENALTY.amount}.`],
   ],
@@ -122,8 +130,6 @@ export const POPUPS = {
   kom: 'KOM! +1 boost',
   /** Already carrying as many boosts as you can. */
   komFull: 'KOM!',
-  /** The bell for a prime; `primeAheadPopup` adds how far the line is. */
-  primeAhead: 'PRIME IN',
   prime: 'PRIME! +1 boost',
   /** Already carrying as many boosts as you can. */
   primeFull: 'PRIME!',
@@ -148,6 +154,8 @@ export const komPopup = (boost: boolean): string => (boost ? POPUPS.kom : POPUPS
 /** The prime's pop-up: it only promises a boost when one came with it. */
 export const primePopup = (boost: boolean): string => (boost ? POPUPS.prime : POPUPS.primeFull);
 
-/** The bell for a prime: how far to the line, to the nearest 10 m. */
-export const primeAheadPopup = (metres: number): string =>
-  `${POPUPS.primeAhead} ${Math.round(Math.max(0, metres) / 10) * 10} m`;
+/**
+ * The course strip's words for what is coming: the bell for a prime (the line's distance follows),
+ * and a pad for a rider who has a boost to light on it. The strip says these, not a pop-up.
+ */
+export const STRIP = { primeIn: 'PRIME IN', padAhead: 'PAD AHEAD' } as const;

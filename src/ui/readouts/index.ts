@@ -13,6 +13,7 @@ import { el } from '../dom';
 import { createCard } from './card';
 import type { LoopPoint } from './course';
 import { createMinimap } from './minimap';
+import type { PrimeCall, StripMark } from './marks';
 import { createRadar } from './radar';
 import { createRoad } from './road';
 import './readouts.css';
@@ -32,6 +33,15 @@ export interface Frame {
   readonly time: number;
   readonly readout: Readout;
   readonly situation: Situation;
+  /**
+   * The pads and primes the strip and the minimap draw. They are the list, not the course: a
+   * prime that is not in it is not drawn, so a surprise prime joins it at its bell.
+   */
+  readonly marks?: readonly StripMark[];
+  /** The prime the strip is counting down to, once the bell has rung for it. */
+  readonly primeCall?: PrimeCall | null;
+  /** The boosts the player carries: the strip warns of a pad only to a rider who has one. */
+  readonly boosts?: number;
 }
 
 export interface Readouts {
@@ -63,10 +73,10 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
 
   return {
     root,
-    update({ readout, situation, time }, nowMs = performance.now()) {
+    update({ readout, situation, time, marks, primeCall, boosts }, nowMs = performance.now()) {
       radar.update(situation, readout.riders, nowMs);
-      road.update(readout, time);
-      map.update(readout);
+      road.update(readout, time, { marks, primeCall, boosts });
+      map.update(readout, marks);
     },
     showClimbCard: card.show,
     pause: card.pause,

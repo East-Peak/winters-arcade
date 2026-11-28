@@ -6,6 +6,9 @@
   --hot: #ff3d6e;
   --sky: #2f6fb5;
   --leaf: #2f7d3a;
+  /* The road paint of a launch pad and of a prime line (render/palette.ts), as the HUD marks them. */
+  --pad: #ff6a1f;
+  --prime: #1fc6b4;
   --shade: rgba(29, 27, 34, 0.72);
   /* The plate: every HUD piece sits on this one box (see .plate below). */
   --plate-bg: rgba(29, 27, 34, 0.86);

@@ -55,7 +55,6 @@ export const POLICY = {
   crosswind: { size: 'big', priority: 26, expiryMs: 3000, paced: true },
   // Cues about nobody, and other riders' news.
   feedAhead: { size: 'toast', priority: 50, expiryMs: 2500, paced: false },
-  primeAhead: { size: 'toast', priority: 52, expiryMs: 2500, paced: false },
   windUp: { size: 'toast', priority: 30, expiryMs: 1500, paced: false },
 } as const satisfies Record<string, CalloutRow>;
 

@@ -11,6 +11,7 @@ import type { Track } from '../track/types';
 import { buttonAction } from '../ui/buttonAction';
 import type { Hud } from '../ui/hud';
 import type { Readouts } from '../ui/readouts';
+import { courseMarks, primeCall } from '../ui/readouts/marks';
 import { raceMode, type ScreenState } from './screenFlow';
 
 export interface HudPaintDeps {
@@ -43,6 +44,9 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
   /** The climb card follows the end of the first feed zone. */
   const firstFeedEnd = firstOccurrence(track.course, 'feed').end;
   let climbCardShown = false;
+  // The pads and primes the strip and the minimap draw. A surprise prime would join this list at
+  // its bell; until then the strip knows nothing of it.
+  const marks = courseMarks(track.course);
 
   return {
     reset() {
@@ -87,6 +91,13 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
           readout: raceReadout(race, track),
           situation,
           time: player.finishTime ?? race.time,
+          marks,
+          primeCall: primeCall(marks, {
+            s: player.s,
+            lead: race.riders.reduce((m, r) => Math.max(m, r.s), -Infinity),
+            won: race.primesWon.map((w) => w.occurrence),
+          }),
+          boosts: effort.matches,
         },
         deps.now(),
       );

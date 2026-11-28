@@ -8,6 +8,8 @@ import { flagSetter, hiddenSetter, keyedText, pinSetter, textSetter } from './ca
 import { distanceKey, distanceParts, formatGradient, gradeKey, gradientTone } from './format';
 import { formatTime } from '../format';
 import { bottleIcon, finishIcon, komIcon } from './icons';
+import { headline, padAhead, type PrimeCall, type StripMark } from './marks';
+import { createStripMarks } from './stripMarks';
 import { svg } from './svg';
 import {
   BAND_COLOURS,
@@ -27,10 +29,20 @@ import {
 /** Where the highest and lowest terrain sit in the chart, percent from the top. */
 const FRAME = { top: 22, bottom: 80 } as const;
 
+/** What the strip draws besides the road itself, handed in with every frame. */
+export interface StripInput {
+  /** The pads and primes to draw; a prime that is not in the list is not drawn. */
+  readonly marks?: readonly StripMark[] | undefined;
+  /** The prime being counted down to, if the bell has rung for one. */
+  readonly primeCall?: PrimeCall | null | undefined;
+  /** The boosts the player carries: a pad is announced ahead only to a rider who has one. */
+  readonly boosts?: number | undefined;
+}
+
 export interface Road {
   readonly root: HTMLElement;
   /** `time` is the race clock, seconds. */
-  update(readout: Readout, time: number): void;
+  update(readout: Readout, time: number, input?: StripInput): void;
   reset(): void;
 }
 
@@ -101,6 +113,7 @@ export function createRoad(track: Track): Road {
       return tick;
     });
   const progress = el('div', 'wr-progress', fill, ...ticks);
+  const stripMarks = createStripMarks(chart, me, progress, total);
 
   const root = el(
     'div',
@@ -120,7 +133,9 @@ export function createRoad(track: Track): Road {
   );
   const setDistLabel = textSetter(distLabel);
   const setDistValue = textSetter(distValue);
-  let lastDist = Number.NaN;
+  const setPrime = flagSetter(dist, 'wr-dist-prime');
+  const setPad = flagSetter(dist, 'wr-dist-pad');
+  let lastDist: number | string = Number.NaN;
   const pinMe = pinSetter(me);
 
   let lastS: number | null = null;
@@ -175,20 +190,35 @@ export function createRoad(track: Track): Road {
       }
       m.dist(Math.round(found.ahead / 10) * 10);
     }
+    stripMarks.layout(readout.s);
   };
 
   return {
     root,
-    update(readout, time) {
+    update(readout, time, input = {}) {
+      const marks = input.marks ?? [];
+      const marksChanged = stripMarks.sync(marks);
       setClock(Math.max(0, Math.round(time * 10)));
       setGrade(readout.grade);
       const tone = gradientTone(readout.grade);
       setHot(tone === 'hot');
       setSky(tone === 'sky');
-      const distKey = distanceKey(readout.toKom, readout.toFinish);
+      // The head says what is coming: a prime being called, a pad for a rider who has a boost for
+      // it, else the next landmark.
+      const say = headline({
+        call: input.primeCall ?? null,
+        padIn: padAhead(marks, readout.s),
+        boosts: input.boosts ?? 0,
+      });
+      setPrime(say.kind === 'prime');
+      setPad(say.kind === 'pad');
+      const distKey =
+        say.kind === 'dist'
+          ? distanceKey(readout.toKom, readout.toFinish)
+          : `${say.label} ${say.value}`;
       if (!Object.is(distKey, lastDist)) {
         lastDist = distKey;
-        const parts = distanceParts(readout.toKom, readout.toFinish);
+        const parts = say.kind === 'dist' ? distanceParts(readout.toKom, readout.toFinish) : say;
         setDistLabel(parts.label);
         setDistValue(parts.value);
       }
@@ -199,7 +229,7 @@ export function createRoad(track: Track): Road {
         fill.style.width = width;
       }
 
-      if (shouldRedraw(lastS, readout.s)) {
+      if (shouldRedraw(lastS, readout.s) || marksChanged) {
         lastS = readout.s;
         redraw(readout);
       }

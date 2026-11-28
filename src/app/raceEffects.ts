@@ -16,10 +16,10 @@ import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '.
 import type { Race, RaceEvent } from '../game/types';
 import type { SoundName } from '../audioPort';
 import { isHeld, TUNING } from '../sim';
-import { firstOccurrence, occurrences } from '../track';
+import { firstOccurrence } from '../track';
 import type { Track } from '../track/types';
 import { createContactLatch } from '../ui/contact';
-import { bottlePopup, komPopup, POPUPS, primeAheadPopup, primePopup } from '../ui/copy';
+import { bottlePopup, komPopup, POPUPS, primePopup } from '../ui/copy';
 import { createEmptyBoostNag } from '../ui/emptyBoost';
 import type { PopupTone } from '../ui/hud';
 import type { TallyEvent } from '../ui/tally';
@@ -213,20 +213,9 @@ export function createRaceReactions(track: Track): RaceReactions {
           effects: [sound('kom')],
           popups: [say('kom', 'race', 0, komPopup(event.boost), 'good')],
         };
-      case 'primeAhead': {
-        // The bell rings for the leading rider; the words say how far the line is for the player.
-        const line = occurrences(track.course, 'prime').find(
-          (o) => o.occurrence === event.occurrence,
-        );
-        const player = race.riders[0];
-        if (!line || !player) return NOTHING;
-        return {
-          effects: [],
-          popups: [
-            say('primeAhead', 'race', undefined, primeAheadPopup(line.at - player.s), 'cool'),
-          ],
-        };
-      }
+      case 'primeAhead':
+        // The bell is the course strip's to say ("PRIME IN 300 m"): no pop-up over the road.
+        return NOTHING;
       case 'prime':
         if (event.rider !== 0) {
           // Another rider's prime is news only from a rider the player can see.

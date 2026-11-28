@@ -1,6 +1,6 @@
 /** Corner minimap: the real loop, the part the course covers in gold, its marks, and the player. */
 import type { Readout } from '../../game/readout';
-import { firstOccurrence, pieces, realSpan } from '../../track/course';
+import { firstOccurrence, lapLength, pieces, realSpan } from '../../track/course';
 import { lapPosition } from '../../track/query';
 import { type Track } from '../../track/types';
 import { el } from '../dom';
@@ -15,6 +15,7 @@ import {
   type ScreenPoint,
 } from './course';
 import { attrSetter } from './cache';
+import type { StripMark } from './marks';
 import { svg } from './svg';
 import { createWindMark } from './windMark';
 
@@ -24,7 +25,7 @@ const SIZE = MAP_BOX.size;
 
 export interface Minimap {
   readonly root: HTMLElement;
-  update(readout: Readout): void;
+  update(readout: Readout, marks?: readonly StripMark[]): void;
 }
 
 const round = (n: number): string => String(Math.round(n * 10) / 10);
@@ -63,6 +64,24 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
           mark('finish', last, 4),
         ];
 
+  // Pads and primes come from the list the readouts are handed, and join or leave with it.
+  const placed = new Map<string, SVGElement>();
+  let placedKey = '';
+  const syncMarks = (list: readonly StripMark[]): void => {
+    const key = list.map((m) => m.id).join('|');
+    if (key === placedKey) return;
+    placedKey = key;
+    for (const node of placed.values()) node.remove();
+    placed.clear();
+    if (pts.length === 0) return;
+    for (const m of list) {
+      const lap = (m.kind === 'pad' ? m.from + (m.to - m.from) / 2 : m.at) % lapLength(course);
+      const node = mark(m.kind, markAt(lap), 2.8);
+      placed.set(m.id, node);
+      you.before(node);
+    }
+  };
+
   const wind = createWindMark();
   const you = svg('circle', { class: 'wr-map-you', r: 5, cx: 0, cy: 0 });
   const root = el(
@@ -84,8 +103,9 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
   const setY = attrSetter(you, 'cy');
   return {
     root,
-    update(readout) {
+    update(readout, list = []) {
       wind.update(readout.wind);
+      syncMarks(list);
       if (pts.length === 0) return;
       const metres = gameToRealMetres(track.course.sectors, lapPosition(track, readout.s));
       const at = fit.map(pointAtRealMetres(loop, pts, metres, length));
