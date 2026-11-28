@@ -3,6 +3,7 @@ import { createAudioEngine } from './audio';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot } from './app/autopilot';
 import { bodyModeFor, createBodyController, parseBodyPin } from './app/bodyController';
+import { FEEL } from './app/bodyFeel';
 import { BANNER_FONT, waitForBannerFont } from './app/fonts';
 import { createFrameLoop } from './app/frameLoop';
 import { createGame } from './app/game';
@@ -23,6 +24,7 @@ import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
 import { COURSE_IDS, courseDefinition, PICKER_ORDER, type CourseId } from './track';
 import { createBodyLayer } from './ui/bodyLayer';
+import { parseEmptySound } from './ui/emptyPush';
 import { createRefBubble } from './ui/bubble';
 import { createBests, createCoursePick } from './ui/courseMemory';
 import { createHud } from './ui/hud';
@@ -117,6 +119,8 @@ const body = createBodyController({
   floor: TUNING.effort.pushFloor,
   padAt: (s) => world.current.padAt(s),
   audio,
+  // ?empty=quack or ?empty=engine picks the sound of a press at empty, in any build (to audition it).
+  emptySound: parseEmptySound(params, FEEL.emptySound),
   compact: touchDevice,
   // Dev aid: ?probe&legs=0.1&stack=2 pins the display for screenshots and checks.
   pin: parseBodyPin(params, params.has('probe')),

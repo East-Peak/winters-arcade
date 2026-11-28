@@ -9,6 +9,7 @@ const idle: BodyLayerPaint = {
   padTone: false,
   streaks: 0,
   swell: 0,
+  cold: 0,
 };
 
 describe('the body layer element', () => {
@@ -25,6 +26,7 @@ describe('the body layer element', () => {
       'body-streaks',
       'body-tunnel',
       'body-beat',
+      'body-cold',
     ]);
   });
 
@@ -40,6 +42,9 @@ describe('the body layer element', () => {
     const layer = createBodyLayer();
     layer.paint({ ...idle, tunnel: 0.123456, glow: 0.5, streaks: 0.25, swell: 0.1 });
     expect(layer.root.style.getPropertyValue('--body-swell')).toBe('0.1');
+    layer.paint({ ...idle, cold: 0.07 });
+    expect(layer.root.style.getPropertyValue('--body-cold')).toBe('0.07');
+    layer.paint({ ...idle, tunnel: 0.123456, glow: 0.5, streaks: 0.25, swell: 0.1 });
     expect(layer.root.style.getPropertyValue('--body-tunnel')).toBe('0.123');
     expect(layer.root.style.getPropertyValue('--body-glow')).toBe('0.5');
     expect(layer.root.style.getPropertyValue('--body-streaks')).toBe('0.25');

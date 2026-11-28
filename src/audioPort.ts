@@ -10,7 +10,11 @@ export type SoundName =
   | 'finish'
   | 'disqualified'
   | 'sittingIn'
-  | 'uiTap';
+  | 'uiTap'
+  /** The press at empty: a duck's quack. */
+  | 'quack'
+  /** The press at empty: an engine that will not turn over. */
+  | 'engine';
 
 export interface AudioPort {
   start(): Promise<boolean>;

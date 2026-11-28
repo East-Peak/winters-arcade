@@ -50,6 +50,7 @@ function setup(extra: Partial<BodyPorts> = {}) {
         log.push('beat');
       },
       hush: () => void log.push('hush'),
+      event: () => undefined,
     },
     ...extra,
   };

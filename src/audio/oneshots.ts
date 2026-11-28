@@ -15,10 +15,22 @@ export type AudioEventName =
   | 'finish'
   | 'disqualified'
   | 'sittingIn'
-  | 'uiTap';
+  | 'uiTap'
+  | 'quack'
+  | 'engine';
 
 export type VoiceName =
-  'whistle' | 'peep' | 'chirp' | 'glug' | 'brass' | 'pad' | 'click' | 'thump' | 'bell';
+  | 'whistle'
+  | 'peep'
+  | 'chirp'
+  | 'glug'
+  | 'brass'
+  | 'pad'
+  | 'click'
+  | 'thump'
+  | 'bell'
+  | 'quack'
+  | 'churn';
 
 export interface OneShotNote {
   voice: VoiceName;
@@ -51,6 +63,8 @@ export const ONE_SHOT_NAMES: readonly AudioEventName[] = [
   'disqualified',
   'sittingIn',
   'uiTap',
+  'quack',
+  'engine',
 ];
 
 /** A fixed-pitch effect note. */
@@ -87,6 +101,17 @@ const BUILDERS: Record<AudioEventName, Build> = {
   ],
   sittingIn: (key) => [keyed('pad', 0, 2, 0.16, key), keyed('pad', 0.14, 4, 0.22, key)],
   uiTap: () => [fx('click', 0, 1800, 0.02)],
+  // The press at empty, version one: a nasal "qua-ack", two quick downward glides.
+  quack: () => [fx('quack', 0, 560, 0.07, 400), fx('quack', 0.08, 470, 0.15, 230)],
+  // Version two: a starter motor that will not catch. Pulses that slow and sag, the last one dying.
+  engine: () => [
+    fx('churn', 0, 118, 0.07, 96),
+    fx('churn', 0.1, 112, 0.075, 90),
+    fx('churn', 0.22, 106, 0.08, 84),
+    fx('churn', 0.37, 100, 0.09, 78),
+    fx('churn', 0.55, 94, 0.1, 70),
+    fx('churn', 0.78, 88, 0.3, 36),
+  ],
 };
 
 export function oneShot(name: AudioEventName, key: number): OneShot {

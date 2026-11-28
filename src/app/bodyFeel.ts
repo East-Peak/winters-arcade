@@ -65,6 +65,11 @@ export const FEEL = {
   /** A beat overdue by more than this (a stall) is dropped, never replayed, seconds. */
   heartStaleSeconds: 0.06,
 
+  /** The sound for a fresh press of push at empty: an engine that will not turn over, or a duck's quack. */
+  emptySound: 'engine' as 'engine' | 'quack',
+  /** The cold pale gray-blue swell for that press lasts this long, seconds. */
+  coldSeconds: 0.5,
+
   /** Glow easing speeds per second: coming on, fading. */
   glowOnRate: 10,
   glowOffRate: 3,

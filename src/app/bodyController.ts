@@ -18,6 +18,7 @@ import {
   tempoScale,
   type BodyState,
 } from './bodyFeel';
+import { createEmptyPush, type EmptySound } from '../ui/emptyPush';
 import type { ScreenState } from './screenFlow';
 
 /** What the layer draws this frame. */
@@ -34,6 +35,8 @@ export interface BodyPaint {
   readonly streaks: number;
   /** The heartbeat's red swell: an opacity, 0..swellMax. */
   readonly swell: number;
+  /** The cold gray-blue swell of a press at empty: an opacity, 0..swellMax. */
+  readonly cold: number;
 }
 
 /** Dev aid: the display's Legs and boosts held where a check or a screenshot needs them. */
@@ -54,7 +57,9 @@ export interface BodyPorts {
   /** Is this place on a launch pad? (Where a boost was lit decides the glow's color.) */
   padAt(s: number): boolean;
   /** The heart's sound. Left out when there is none: the picture beats on regardless. */
-  audio?: Pick<AudioPort, 'heartbeat' | 'hush'> | undefined;
+  audio?: Pick<AudioPort, 'heartbeat' | 'hush' | 'event'> | undefined;
+  /** The sound for a fresh press at empty (`?empty=` can change it). */
+  emptySound?: EmptySound;
   pin?: BodyPin | null;
 }
 
@@ -127,6 +132,11 @@ export function createBodyController(ports: BodyPorts): BodyController {
   let padLatched = false;
   let pushing = false;
   let held = false;
+  const emptyPush = createEmptyPush();
+  let wasPushHeld = false;
+  /** A press at empty happened since the last frame: its cold swell begins on the next one. */
+  let coldPending = false;
+  let coldAt: number | null = null;
 
   /** One booked beat: when it is due (presentation ms), its period (s) and its strength. */
   interface Beat {
@@ -176,12 +186,30 @@ export function createBodyController(ports: BodyPorts): BodyController {
   };
 
   const paint = (p: Partial<BodyPaint> & { visible: boolean }): void =>
-    ports.paint({ tunnel: 0, glow: 0, padTone: false, streaks: 0, swell: 0, ...p });
+    ports.paint({ tunnel: 0, glow: 0, padTone: false, streaks: 0, swell: 0, cold: 0, ...p });
 
   return {
-    step(prev, next) {
+    step(prev, next, pushHeld) {
       const player = next.riders[0];
       if (!player) return;
+      // A fresh press at empty: the input's press edge, never the `pushing` state.
+      const me = prev.riders[0] ?? player;
+      const pressed = pushHeld && !wasPushHeld;
+      wasPushHeld = pushHeld;
+      if (
+        emptyPush.step(
+          {
+            pressed,
+            canPush: me.effort.legs > ports.floor,
+            held: me.penalty.holdTimeLeft > 0,
+            racing: next.phase === 'racing',
+          },
+          next.time,
+        )
+      ) {
+        ports.audio?.event(ports.emptySound ?? FEEL.emptySound);
+        coldPending = true;
+      }
       legs = player.effort.legs;
       pushing = player.pushing;
       held = player.penalty.holdTimeLeft > 0;
@@ -195,6 +223,11 @@ export function createBodyController(ports: BodyPorts): BodyController {
       const gap = lastAt === null ? 0 : (nowMs - lastAt) / 1000;
       const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, gap));
       lastAt = nowMs;
+      if (coldPending) {
+        coldAt = nowMs;
+        coldPending = false;
+      }
+      if (mode !== 'racing') coldAt = null;
       if (mode === 'off') {
         hush();
         paint({ visible: false });
@@ -230,10 +263,15 @@ export function createBodyController(ports: BodyPorts): BodyController {
         padTone: body.padTone,
         streaks: ports.compact ? 0 : body.glow * fade,
         swell: swell * fade,
+        cold:
+          coldAt === null
+            ? 0
+            : swellEnvelope((nowMs - coldAt) / 1000, FEEL.coldSeconds / 0.9) * FEEL.swellMax * fade,
       });
     },
     pause() {
       hush();
+      coldAt = null;
       lastAt = null;
     },
     resume() {
@@ -248,6 +286,10 @@ export function createBodyController(ports: BodyPorts): BodyController {
       padLatched = false;
       pushing = false;
       held = false;
+      wasPushHeld = false;
+      coldPending = false;
+      coldAt = null;
+      emptyPush.reset();
       hush();
     },
   };

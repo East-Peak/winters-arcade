@@ -148,6 +148,18 @@ body {
     rgba(150, 22, 30, 0.85) 100%
   );
 }
+/* The press at empty: the same bump in a cold pale gray-blue, nothing like the pain red or the boost gold. */
+.body-cold {
+  position: absolute;
+  inset: 0;
+  opacity: var(--body-cold, 0);
+  background: radial-gradient(
+    ellipse farthest-corner at 50% 50%,
+    rgba(170, 190, 210, 0) 62%,
+    rgba(170, 190, 210, 0.45) 82%,
+    rgba(170, 190, 210, 0.85) 100%
+  );
+}
 .body-tunnel {
   position: absolute;
   inset: 0;

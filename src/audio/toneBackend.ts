@@ -122,6 +122,28 @@ const FM_PATCHES = {
     modDecay: 0.2,
     db: -12,
   }),
+  // A duck: a buzzy square-modulated FM voice, bright and nasal.
+  quack: patch({
+    harmonicity: 2.01,
+    modulationIndex: 13,
+    attack: 0.004,
+    decay: 0.1,
+    sustain: 0.5,
+    release: 0.04,
+    modDecay: 0.15,
+    db: 2,
+  }),
+  // A starter motor: low, ratcheting, a rough half-harmonic.
+  churn: patch({
+    harmonicity: 0.5,
+    modulationIndex: 9,
+    attack: 0.004,
+    decay: 0.06,
+    sustain: 0.6,
+    release: 0.05,
+    modDecay: 0.1,
+    db: 4,
+  }),
   // A hand bell: a high inharmonic ratio, a bright strike that rings out.
   bell: patch({
     harmonicity: 3.5,
@@ -158,6 +180,8 @@ const VOICES: Record<
   pad: { patch: 'pad', count: 2 },
   click: { patch: 'click', count: 1 },
   bell: { patch: 'bell', count: 2 },
+  quack: { patch: 'quack', count: 2 },
+  churn: { patch: 'churn', count: 3 },
 };
 
 class ToneBackend implements Backend {
