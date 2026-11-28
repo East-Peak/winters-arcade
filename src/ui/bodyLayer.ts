@@ -23,6 +23,8 @@ export interface BodyLayerPaint {
 export interface BodyLayer {
   readonly root: HTMLElement;
   paint(paint: BodyLayerPaint): void;
+  /** The game is held under the pause menu: the streaks' CSS animation stands still. */
+  setHeld(held: boolean): void;
 }
 
 /** Opacity written to the page: three decimals are finer than an eye can tell and spare the style engine. */
@@ -56,6 +58,9 @@ export function createBodyLayer(doc: Document = document, cueTarget?: HTMLElemen
 
   return {
     root,
+    setHeld(held) {
+      root.dataset['held'] = held ? '1' : '0';
+    },
     paint({ visible, tunnel, glow, padTone, streaks, swell, cold, legsCue }) {
       if (root.hidden === visible) root.hidden = !visible;
       if (!visible) return;

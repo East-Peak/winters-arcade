@@ -122,6 +122,10 @@ body {
   -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, transparent 87%, #000 100%);
   animation: body-rush 0.45s linear infinite;
 }
+/* Under the pause menu nothing moves (the layer is a sibling of the HUD, so its pause is its own). */
+.body-layer[data-held='1'] .body-streaks {
+  animation-play-state: paused;
+}
 .body-layer[data-rush='off'] .body-streaks {
   display: none;
 }
@@ -1141,6 +1145,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Direct, so a change of preference while paused (when no paint arrives) still stops them. */
+  .body-streaks {
+    animation: none;
+    display: none;
+  }
   .popup,
   .hud-pips u.lit {
     animation: none;

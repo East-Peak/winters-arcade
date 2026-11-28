@@ -117,6 +117,7 @@ const bodyLayer = createBodyLayer(document, stage);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const body = createBodyController({
   paint: (paint) => bodyLayer.paint(paint),
+  hold: (held) => bodyLayer.setHeld(held),
   floor: TUNING.effort.pushFloor,
   padAt: (s) => world.current.padAt(s),
   audio,

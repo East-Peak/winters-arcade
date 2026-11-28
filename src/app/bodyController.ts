@@ -65,6 +65,8 @@ export interface BodyPorts {
    * the next one (the stylesheet's own rule only covers the animations it names).
    */
   reducedMotion?: () => boolean;
+  /** The game is held (pause) or let go: the layer's own CSS animation must follow. */
+  hold?: (held: boolean) => void;
   /** The sound for a fresh press at empty (`?empty=` can change it). */
   emptySound?: EmptySound;
   pin?: BodyPin | null;
@@ -300,11 +302,13 @@ export function createBodyController(ports: BodyPorts): BodyController {
       });
     },
     pause() {
+      ports.hold?.(true);
       hush();
       coldAt = null;
       lastAt = null;
     },
     resume() {
+      ports.hold?.(false);
       lastAt = null;
     },
     reset() {
@@ -318,6 +322,7 @@ export function createBodyController(ports: BodyPorts): BodyController {
       held = false;
       wasPushHeld = false;
       emptyLatched = false;
+      ports.hold?.(false);
       coldPending = false;
       coldAt = null;
       emptyPush.reset();
