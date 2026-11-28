@@ -57,7 +57,7 @@ export const FEEL = {
   finishFadeSeconds: 0.8,
 
   /** The red swell's strongest opacity (the flash bound: see bodyFlash.test.ts). */
-  swellMax: 0.12,
+  swellMax: 0.06,
   /** The heartbeat's strength at full drive, 0..1 (the voice's own level is in toneBackend). */
   heartGain: 0.55,
   /** A beat is booked with the audio clock this long before it is due, seconds. */
