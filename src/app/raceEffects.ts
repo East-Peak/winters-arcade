@@ -100,7 +100,7 @@ export function createRaceReactions(track: Track): RaceReactions {
         if (event.rider !== 0) return NOTHING;
         return {
           effects: [sound('grab')],
-          popups: [say('grab', 'race', 0, bottlePopup(event.boost))],
+          popups: [say('grab', 'race', 0, bottlePopup(event.boost, event.bag))],
         };
       case 'feedAhead':
         return {

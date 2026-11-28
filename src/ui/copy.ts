@@ -1,4 +1,5 @@
 import { TUNING } from '../sim';
+import type { Musette } from '../track/wild';
 import type { CourseId } from '../track/course';
 
 /** The ref's penalty, worded so the copy always says what the rules do. */
@@ -145,8 +146,23 @@ export const POPUPS = {
   noBoosts: 'No boosts left',
 } as const;
 
-/** The bottle's pop-up: it only promises a boost when one came with it. */
-export const bottlePopup = (boost: boolean): string => (boost ? POPUPS.grab : POPUPS.grabFull);
+/** The musette's banners: what was in the bag. A full rack still gets the Legs. */
+export const MUSETTE_POPUPS = {
+  one: 'MUSETTE: ONE BOOST',
+  legs: 'MUSETTE: FULL LEGS',
+  two: 'MUSETTE: TWO BOOSTS',
+  legsUp: 'MUSETTE: LEGS UP',
+} as const;
+
+/**
+ * The bottle's pop-up: it only promises a boost when one came with it. On a course with a mystery
+ * musette it names the bag instead (`bag`).
+ */
+export const bottlePopup = (boost: boolean, bag?: Musette): string => {
+  if (bag === undefined) return boost ? POPUPS.grab : POPUPS.grabFull;
+  if (bag === 'legs') return MUSETTE_POPUPS.legs;
+  return boost ? MUSETTE_POPUPS[bag] : MUSETTE_POPUPS.legsUp;
+};
 
 /** The KOM's pop-up: it only promises a boost when one came with it. */
 export const komPopup = (boost: boolean): string => (boost ? POPUPS.kom : POPUPS.komFull);

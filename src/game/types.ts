@@ -1,5 +1,5 @@
 import type { CenterlineState, CutState, Effort, Penalty, Wind } from '../sim';
-import type { Wild } from '../track/wild';
+import type { Musette, Wild } from '../track/wild';
 import type { RiderProfile } from './roster';
 
 /** What an intent remembers from one step to the next: plain numbers, kept in the race. */
@@ -67,12 +67,16 @@ export interface Moto {
 }
 
 export type RaceEvent =
-  /** A bottle was handed up; `boost` is false when the rider was already at the carry limit. */
+  /**
+   * A bottle was handed up; `boost` is false when the rider was already at the carry limit. `bag`
+   * is what the race's musette held, said only on a course with wild cards.
+   */
   | {
       readonly type: 'grab';
       readonly rider: number;
       readonly boost: boolean;
       readonly occurrence: string;
+      readonly bag?: Musette;
     }
   | { readonly type: 'feedAhead'; readonly occurrence: string }
   | { readonly type: 'missedBottle'; readonly occurrence: string }

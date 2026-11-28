@@ -88,6 +88,8 @@ export interface EventRecord {
   readonly busts?: number;
   /** Which showing of a set piece (`kom`, `grab`, `pickup`, `finish`…), from v2 on. */
   readonly occurrence?: string;
+  /** What the musette held (a `grab` on a course with wild cards only). */
+  readonly bag?: Musette;
 }
 
 export interface Terminal {
@@ -303,6 +305,7 @@ function eventRecord(step: number, e: RaceEvent): EventRecord {
     ...('index' in e && { index: e.index }),
     ...('busts' in e && { busts: e.busts }),
     ...('occurrence' in e && { occurrence: e.occurrence }),
+    ...('bag' in e && e.bag !== undefined && { bag: e.bag }),
   };
 }
 

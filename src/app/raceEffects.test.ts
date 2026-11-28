@@ -39,6 +39,17 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
     ).toMatchObject([{ text: bottlePopup(false) }]);
   });
 
+  it('a musette says what was in the bag, in the arcade voice; a full rack says the Legs', () => {
+    const say = (bag: 'one' | 'legs' | 'two', boost: boolean) =>
+      fx().react({ type: 'grab', rider: 0, boost, occurrence: occ, bag }, race(1)).popups;
+    expect(say('one', true)).toMatchObject([{ text: 'MUSETTE: ONE BOOST' }]);
+    expect(say('legs', true)).toMatchObject([{ text: 'MUSETTE: FULL LEGS' }]);
+    expect(say('two', true)).toMatchObject([{ text: 'MUSETTE: TWO BOOSTS' }]);
+    expect(say('one', false)).toMatchObject([{ text: 'MUSETTE: LEGS UP' }]);
+    expect(say('two', false)).toMatchObject([{ text: 'MUSETTE: LEGS UP' }]);
+    expect(say('legs', false)).toMatchObject([{ text: 'MUSETTE: FULL LEGS' }]);
+  });
+
   it('somebody else taking a bottle says nothing', () => {
     expect(
       fx().react({ type: 'grab', rider: 2, boost: true, occurrence: occ }, race(1)),

@@ -29,6 +29,15 @@ describe('the recorder and the wild cards', () => {
     expect(golden.terminal.primesWon?.map((w) => w.occurrence)).toContain('prime-surprise#0');
   });
 
+  it('names the bag in each hand-up event on the full lap, and never on the slice', () => {
+    const fixture = WINTERS_FIXTURES[1] as Fixture;
+    const grabs = recordFixture(fixture).events.filter((e) => e.type === 'grab');
+    expect(grabs.length).toBeGreaterThan(0);
+    for (const g of grabs) expect(g.bag).toBe(fixture.wild?.musette);
+    const slice = recordFixture(SLICE).events.filter((e) => e.type === 'grab');
+    for (const g of slice) expect(g).not.toHaveProperty('bag');
+  });
+
   it('digests the draw: the same race with another musette digests differently', () => {
     const fixture = WINTERS_FIXTURES[0] as Fixture;
     const other = MUSETTES.find((m) => m !== fixture.wild?.musette) as (typeof MUSETTES)[number];

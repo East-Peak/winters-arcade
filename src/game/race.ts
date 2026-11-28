@@ -4,7 +4,6 @@ import {
   gainMatch,
   bust,
   contextAction,
-  drinkBottle,
   inFeedWindow,
   isHeld,
   newCenterline,
@@ -44,6 +43,7 @@ import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
+import { openMusette } from './musette';
 import { racePrimes } from './racePrimes';
 import { chaseBoost, chaseShare } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
@@ -222,10 +222,12 @@ function moveRider(
     }
   }
   if (feed) {
-    const topped = drinkBottle(effort);
-    effort = gainMatch(topped);
+    // What the bag holds is the race's (one draw for every rider); a course without wild cards has
+    // the plain hand-up.
+    const before = effort.matches;
+    effort = openMusette(effort, race.wild.musette);
     bottlesTaken = [...bottlesTaken, feed.occurrence];
-    bottle = { boost: effort.matches > topped.matches, occurrence: feed.occurrence };
+    bottle = { boost: effort.matches > before, occurrence: feed.occurrence };
   }
   if (control.action) {
     const available = contextAction({ effort, held });
@@ -501,6 +503,8 @@ function advance(
         rider: i,
         boost: moved.bottle.boost,
         occurrence: moved.bottle.occurrence,
+        // Only a course with a mystery musette says what was in the bag.
+        ...(course.wild && { bag: race.wild.musette }),
       });
     }
     if (moved.action) events.push({ type: moved.action, rider: i });
