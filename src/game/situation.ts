@@ -1,4 +1,4 @@
-import { anchor, occurrences, raceDistance } from '../track/course';
+import { anchor, helpTaper, occurrences, raceDistance } from '../track/course';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import { GAME } from './config';
@@ -138,21 +138,39 @@ export function raceSituation(race: Race, track: Track): Situation {
     offTheBack: ahead !== null && ahead.seconds >= OFF_BACK_SECONDS,
     away: ahead === null && behind !== null && behind.seconds >= AWAY_SECONDS,
     moto: { gap: (race.moto.s - here) / pace, watching: race.moto.watching },
-    chase: chaseBoost(wheelAhead ? (wheelAhead.s - here) / pace : null),
+    chase: chaseBoost(
+      wheelAhead ? (wheelAhead.s - here) / pace : null,
+      GAME.chase,
+      chaseShare(track, here),
+    ),
   };
 }
 
 type ChaseTuning = { readonly [K in keyof typeof GAME.chase]: number };
 
 /**
+ * How much of the catch-up bonus a rider at race distance `s` gets: the course's taper at the
+ * rider's own position, or full help where the lab has switched the taper off. Exactly 1 on a
+ * course with no taper.
+ */
+export function chaseShare(track: Track, s: number): number {
+  return 1 - (1 - helpTaper(track.course, s)) * GAME.chase.taper;
+}
+
+/**
  * Catch-up help, the same for every rider: nothing while you are on a wheel, then a
  * power bonus that grows with the gap to the rider ahead, up to a cap. It makes getting
  * back on possible, not free — and the leader, with nobody ahead, gets none.
  */
-export function chaseBoost(gapSeconds: number | null, t: ChaseTuning = GAME.chase): number {
+export function chaseBoost(
+  gapSeconds: number | null,
+  t: ChaseTuning = GAME.chase,
+  taper = 1,
+): number {
   if (gapSeconds === null || !(gapSeconds > t.from)) return 1;
   const share = Math.min(1, (gapSeconds - t.from) / (t.full - t.from));
-  return 1 + t.bonus * share;
+  // Base power is never reduced: the taper scales only the bonus (and by exactly 1, that is exact).
+  return 1 + taper * (t.bonus * share);
 }
 
 /** How steep a piece of road is, as the profile colours it. */

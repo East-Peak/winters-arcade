@@ -61,6 +61,22 @@ export interface Finish {
   readonly at: number;
 }
 
+/** A place named by a piece of the course: its id, and which mark of it (a piece with one place needs none). */
+export interface Landmark {
+  readonly piece: string;
+  readonly mark?: 'start' | 'handUp' | 'end' | 'from' | 'to';
+}
+
+/**
+ * How much of the catch-up help (`GAME.chase`) a rider gets, by where they ride: all of it up to
+ * `fullUntil`, none from `zeroAt`, a straight line between. A course without one gives full help
+ * everywhere. On a course of several laps it applies on the final lap only.
+ */
+export interface HelpTaper {
+  readonly fullUntil: Landmark;
+  readonly zeroAt: Landmark;
+}
+
 export type SetPiece = FeedZone | Kom | Kite | BaleRow | Pad | Prime | Cup | Finish;
 export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
@@ -114,6 +130,8 @@ export interface CourseDefinition {
   /** Contiguous from 0; the last one ends where a lap ends. */
   readonly sectors: readonly SectorConfig[];
   readonly pieces: readonly SetPiece[];
+  /** The fade of the catch-up help through the lap; absent means full help everywhere. */
+  readonly taper?: HelpTaper;
 }
 
 /**
@@ -144,6 +162,12 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
     ),
     sectors: Object.freeze(course.sectors.map((s) => Object.freeze({ ...s }))),
     pieces: Object.freeze(course.pieces.map((p) => Object.freeze({ ...p }))),
+    ...(course.taper && {
+      taper: Object.freeze({
+        fullUntil: Object.freeze({ ...course.taper.fullUntil }),
+        zeroAt: Object.freeze({ ...course.taper.zeroAt }),
+      }),
+    }),
   });
 }
 
@@ -154,6 +178,40 @@ export function lapLength(course: CourseDefinition): number {
 /** Race distance from the first start to the last lap's end. */
 export function raceDistance(course: CourseDefinition): number {
   return course.laps * lapLength(course);
+}
+
+/** Where a landmark stands, in lap metres. Throws on a piece or mark the course does not have. */
+function landmarkAt(course: CourseDefinition, { piece, mark }: Landmark): number {
+  const found = course.pieces.find((p) => p.id === piece);
+  if (!found) throw new RangeError(`course: taper names "${piece}", which is not a piece`);
+  const at = (found as unknown as Record<string, unknown>)[mark ?? 'at'];
+  if (typeof at !== 'number') {
+    throw new RangeError(`course: taper needs a mark for "${piece}" (it has no ${mark ?? 'at'})`);
+  }
+  return at;
+}
+
+const tapers = new WeakMap<CourseDefinition, readonly [number, number]>();
+
+/**
+ * The share of the catch-up help a rider at race distance `s` gets, 0 to 1: the course's taper
+ * read at the rider's own position, the same for every rider. Exactly 1 where help is full.
+ */
+export function helpTaper(course: CourseDefinition, s: number): number {
+  if (!course.taper) return 1;
+  let ends = tapers.get(course);
+  if (!ends) {
+    ends = [landmarkAt(course, course.taper.fullUntil), landmarkAt(course, course.taper.zeroAt)];
+    tapers.set(course, ends);
+  }
+  const length = lapLength(course);
+  const finalLap = (course.laps - 1) * length;
+  if (s < finalLap) return 1;
+  const [full, zero] = ends;
+  const here = s - finalLap;
+  if (here <= full) return 1;
+  if (here >= zero) return 0;
+  return (zero - here) / (zero - full);
 }
 
 /** The pieces of a kind, at lap positions, in the order the course lists them (for drawing). */
@@ -333,6 +391,11 @@ export function validateCourse(course: CourseDefinition): void {
     if (marks.some((m, i) => i > 0 && m < (marks[i - 1] as number))) {
       throw new RangeError(`course: piece "${piece.id}" has its marks out of order`);
     }
+  }
+  if (course.taper) {
+    const full = landmarkAt(course, course.taper.fullUntil);
+    const zero = landmarkAt(course, course.taper.zeroAt);
+    if (!(full < zero)) throw new RangeError('course: the taper must fall after it is full');
   }
   if (pieces(course, 'finish').length !== 1) {
     throw new RangeError('course: exactly one finish is required');

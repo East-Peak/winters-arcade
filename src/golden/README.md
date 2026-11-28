@@ -203,3 +203,10 @@ riders. The event order above is pinned by `src/game/primes.test.ts` (a construc
 two bells and a prime on one line, then a prime on the finish) and the tie by `ties.test.ts`.
 `winters-v3` was re-recorded in the commit that made primes pay, after all 36 slice traces compared
 exactly and the slice manifest was re-pinned (`GAME.prime` and the `timid` flag changed the fingerprint).
+
+**The taper (B3 step 4).** How much catch-up help a rider gets is a property of the course
+(`CourseDefinition.taper`, read by `helpTaper` at the rider's own position, final lap only), so the
+recorder needed nothing new: it is a pure function of course and position. `GAME.chase.taper` (1)
+is the lab's switch (0 is full help all lap). `winters-v3` was re-recorded in the commit that made
+the help fade, after all 36 slice traces compared exactly and the slice manifest was re-pinned
+(the new `GAME.chase.taper` number changed the fingerprint).

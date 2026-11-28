@@ -4,7 +4,7 @@
   "node": "v26.4.0",
   "vitest": "5.1.2",
   "checkpointEvery": 60,
-  "configFingerprint": "e0d498503fe3347165950d764e5c1b5779e5a485b2f0feee0a0d40f205bdf989",
+  "configFingerprint": "911016a6074bf8a1f87beb7efbb93f5c469fbbeda5c11831ac4c3fd9841bc828",
   "fixtures": [
     "competent-default",
     "casual-default",

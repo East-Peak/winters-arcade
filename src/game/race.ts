@@ -43,7 +43,7 @@ import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
-import { chaseBoost } from './situation';
+import { chaseBoost, chaseShare } from './situation';
 import type { Control, Race, RaceEvent, Rider } from './types';
 
 /** While held, the moto shepherds the rider back to this side of the line. */
@@ -269,7 +269,11 @@ function moveRider(
   for (const other of race.riders) {
     if (other.s > r.s) wheelAhead = Math.min(wheelAhead, other.s - r.s);
   }
-  power *= chaseBoost(Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null);
+  power *= chaseBoost(
+    Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,
+    GAME.chase,
+    chaseShare(track, r.s),
+  );
   const push = acceleration(
     r.v,
     grade,

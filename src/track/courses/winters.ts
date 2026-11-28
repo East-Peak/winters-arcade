@@ -61,6 +61,8 @@ const winters: CourseDefinition = {
   // down the road (two thirds of the way round) and does not hold the lesson open.
   lesson: { freeUntil: 300, quietUntil: 300 },
   laps: 1,
+  // The help for a rider off the wheel is full until the feed zone ends, fades to nothing at the KOM.
+  taper: { fullUntil: { piece: 'feed', mark: 'end' }, zeroAt: { piece: 'summit' } },
   winds: WINTERS_WINDS,
   sectors: [
     // Winters Rd south: the long flat, parallel to the interstate.

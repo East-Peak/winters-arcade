@@ -148,8 +148,10 @@ export const GAME = {
    * nearly all drag). A dropped rider now gets up to double power (+110%) from 1.4 s back: help that
    * brings you back into range of the wheel, where the draft and your own effort take over.
    * (Pushing while dropped adds little on the climb: the help does the closing there.)
+   * `taper` is how much of the course's own taper applies: 1 follows the course (the help fades
+   * where the course says), 0 is full help everywhere (the lab's "taper off").
    */
-  chase: { from: 0.8, full: 1.4, bonus: 1.1 },
+  chase: { from: 0.8, full: 1.4, bonus: 1.1, taper: 1 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Wind, on the player's screens. */

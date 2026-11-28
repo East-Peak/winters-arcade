@@ -32,7 +32,7 @@ describe('the balance numbers as shipped (balance round 3)', () => {
     expect(TUNING.draft).toEqual({ minGap: 1.5, maxGap: 10, maxLateral: 0.9, maxReduction: 0.85 });
   });
   it('the catch-up help', () => {
-    expect(GAME.chase).toEqual({ from: 0.8, full: 1.4, bonus: 1.1 });
+    expect(GAME.chase).toEqual({ from: 0.8, full: 1.4, bonus: 1.1, taper: 1 });
   });
   it('boosts', () => {
     expect(TUNING.effort.attackPower).toBe(1.6);
