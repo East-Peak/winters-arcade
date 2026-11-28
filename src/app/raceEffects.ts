@@ -18,9 +18,10 @@ import type { Race, RaceEvent } from '../game/types';
 import type { SoundName } from '../audioPort';
 import { isHeld, TUNING } from '../sim';
 import { firstOccurrence } from '../track';
+import { occurrences } from '../track/course';
 import type { Track } from '../track/types';
 import { createContactLatch } from '../ui/contact';
-import { bottlePopup, komPopup, POPUPS, primePopup } from '../ui/copy';
+import { bottlePopup, boostPopup, komPopup, POPUPS, primePopup } from '../ui/copy';
 import { createEmptyBoostNag } from '../ui/emptyBoost';
 import type { PopupTone } from '../ui/hud';
 import type { TallyEvent } from '../ui/tally';
@@ -92,6 +93,10 @@ export function createRaceReactions(track: Track): RaceReactions {
   const offRoadContact = createContactLatch();
   const emptyNag = createEmptyBoostNag();
 
+  /** The launch pads, per showing: a boost lit on one says what the pad gave. */
+  const pads = occurrences(track.course, 'pad');
+  const onAPad = (s: number): boolean => pads.some((p) => s >= p.from && s <= p.to);
+
   const nameOf = (race: Race, rider: number, fallback: string): string =>
     race.riders[rider]?.profile.name ?? fallback;
 
@@ -118,7 +123,7 @@ export function createRaceReactions(track: Track): RaceReactions {
         const alight = Math.max(1, race.riders[0]?.effort.stack ?? 1);
         return {
           effects: [sound('attack')],
-          popups: [say('attack', 'race', 0, POPUPS.boost[alight - 1] ?? 'Boost!')],
+          popups: [say('attack', 'race', 0, boostPopup(alight, onAPad(race.riders[0]?.s ?? 0)))],
         };
       }
       case 'windUp':

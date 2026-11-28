@@ -4,6 +4,7 @@
  * strip is handed (see `marks.ts`) and from nothing else: a mark that leaves the list leaves the
  * strip, one that joins it appears on the next update.
  */
+import { STRIP } from '../copy';
 import { el } from '../dom';
 import { flagSetter, hiddenSetter } from './cache';
 import type { StripMark } from './marks';
@@ -107,7 +108,7 @@ export function createStripMarks(
         if (d.metres !== metres) {
           d.metres = metres;
           // On a pad there is no distance to say: the rider is on it.
-          const word = m.kind === 'pad' ? 'PAD' : 'PRIME';
+          const word = m.kind === 'pad' ? STRIP.padTag : 'PRIME';
           d.tag.textContent = ahead > 0 ? `${word} ${metres} m` : word;
         }
       }

@@ -96,13 +96,15 @@ describe('title screen', () => {
     it('on the full lap: the feed, primes, KOM and a few risky cups', () => {
       const line = boost(titleScreen(handlers()));
       expect(line).toBe(
-        'BoostSpace burns a boost. Stack up to three. Win them at the feed, primes, KOM and a few risky cups.',
+        'BoostSpace burns a boost. Stack up to three. Win them at the feed, primes, KOM and a few risky cups. Lit on orange chevrons, a boost lasts 1.5x.',
       );
     });
 
     it('on the touch title too, in the same words', () => {
       const line = boost(titleScreen({ ...handlers(), touch: true }));
       expect(line).toContain('The big button.');
+      // The phone card has no room for the boost-zone sentence.
+      expect(line).not.toContain('chevrons');
       expect(line).toContain('the feed, primes, KOM and a few risky cups');
     });
 

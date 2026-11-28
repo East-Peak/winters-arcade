@@ -5,6 +5,7 @@ import {
   courseMarks,
   headline,
   PAD_CALL_M,
+  onPad,
   padAhead,
   primeCall,
   primeCallText,
@@ -87,6 +88,13 @@ describe('pad ahead', () => {
   it('ignores primes', () => {
     expect(padAhead([prime], 1150)).toBeNull();
   });
+
+  it('knows when the rider is on a pad', () => {
+    expect(onPad([pad], 499)).toBe(false);
+    expect(onPad([pad], 520)).toBe(true);
+    expect(onPad([pad], 700)).toBe(false);
+    expect(onPad([prime], 1200)).toBe(false);
+  });
 });
 
 describe('headline: the strip word for what is coming', () => {
@@ -107,9 +115,18 @@ describe('headline: the strip word for what is coming', () => {
   it('a pad is announced to a rider who carries a boost, and only to that rider', () => {
     expect(headline({ call: null, padIn: 84, boosts: 1 })).toEqual({
       kind: 'pad',
-      label: 'PAD AHEAD',
+      label: 'BOOST ZONE IN',
       value: '80 m',
     });
     expect(headline({ call: null, padIn: 84, boosts: 0 })).toEqual({ kind: 'dist' });
+  });
+
+  it('on the pad, the rider with a boost is told to light it and what it is worth', () => {
+    expect(headline({ call: null, padIn: null, onPad: true, boosts: 1 })).toEqual({
+      kind: 'pad',
+      label: 'BOOST NOW',
+      value: 'LASTS 1.5x',
+    });
+    expect(headline({ call: null, padIn: null, onPad: true, boosts: 0 })).toEqual({ kind: 'dist' });
   });
 });

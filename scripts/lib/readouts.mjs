@@ -317,10 +317,12 @@ export function reportReadouts(
   const distOk =
     courseProblem === null &&
     !!d.dist &&
-    /^((KOM|FINISH) IN|PAD AHEAD|PRIME IN) \d+ m/.test(d.dist) &&
+    /^(((KOM|FINISH) IN|BOOST ZONE IN|PRIME IN) \d+ m|BOOST NOW )/.test(d.dist) &&
     // The strip gives way to a pad or a prime (Goal B3) while one is announced: the KOM/FINISH flip is
     // only judged when it is showing its own distance.
-    (flipped === null || d.dist.startsWith(flipped) || /^(PAD AHEAD|PRIME IN) \d+ m/.test(d.dist));
+    (flipped === null ||
+      d.dist.startsWith(flipped) ||
+      /^((BOOST ZONE IN|PRIME IN) \d+ m|BOOST NOW )/.test(d.dist));
   ledger.check(
     d.rdots === 6 &&
       d.youDots === 1 &&

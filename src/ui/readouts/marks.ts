@@ -79,20 +79,31 @@ export function padAhead(marks: readonly StripMark[], s: number): number | null 
   return best;
 }
 
+/** Is the rider on a pad? */
+export function onPad(marks: readonly StripMark[], s: number): boolean {
+  return marks.some((m) => m.kind === 'pad' && s >= m.from && s <= m.to);
+}
+
 /** What the strip's head says in place of the next landmark. */
 export type Headline =
   | { readonly kind: 'dist' }
   | { readonly kind: 'prime' | 'pad'; readonly label: string; readonly value: string };
 
-/** A prime call comes first; a pad is announced only to a rider who has a boost to light on it. */
+/**
+ * A prime call comes first; a pad is announced only to a rider who has a boost to light on it,
+ * on the way in and again while on it.
+ */
 export function headline(state: {
   readonly call: PrimeCall | null;
   readonly padIn: number | null;
+  readonly onPad?: boolean;
   readonly boosts: number;
 }): Headline {
   if (state.call)
     return { kind: 'prime', label: STRIP.primeIn, value: `${toTen(state.call.metres)} m` };
   if (state.padIn !== null && state.boosts > 0)
     return { kind: 'pad', label: STRIP.padAhead, value: `${toTen(state.padIn)} m` };
+  if (state.onPad && state.boosts > 0)
+    return { kind: 'pad', label: STRIP.padOn, value: STRIP.padGain };
   return { kind: 'dist' };
 }

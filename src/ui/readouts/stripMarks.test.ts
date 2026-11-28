@@ -163,9 +163,9 @@ describe('the strip says what is coming', () => {
     expect(q('.wr-road .wr-dist').classList.contains('wr-dist-prime')).toBe(false);
   });
 
-  it('says PAD AHEAD to a rider with a boost, from 150 m, and not to one without', () => {
+  it('says BOOST ZONE IN to a rider with a boost, from 150 m, and not to one without', () => {
     r.update(frame(330, { boosts: 1 }));
-    expect(word()).toBe('PAD AHEAD 120 m');
+    expect(word()).toBe('BOOST ZONE IN 120 m');
     expect(q('.wr-road .wr-dist').classList.contains('wr-dist-pad')).toBe(true);
     r.update(frame(330, { boosts: 0 }));
     expect(word()).toBe('KOM IN 3000 m');

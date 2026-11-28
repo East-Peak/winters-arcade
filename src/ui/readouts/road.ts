@@ -8,7 +8,7 @@ import { flagSetter, hiddenSetter, keyedText, pinSetter, textSetter } from './ca
 import { distanceKey, distanceParts, formatGradient, gradeKey, gradientTone } from './format';
 import { formatTime } from '../format';
 import { bottleIcon, finishIcon, komIcon } from './icons';
-import { headline, padAhead, type PrimeCall, type StripMark } from './marks';
+import { headline, onPad, padAhead, type PrimeCall, type StripMark } from './marks';
 import { createStripMarks } from './stripMarks';
 import { svg } from './svg';
 import {
@@ -208,6 +208,7 @@ export function createRoad(track: Track): Road {
       const say = headline({
         call: input.primeCall ?? null,
         padIn: padAhead(marks, readout.s),
+        onPad: onPad(marks, readout.s),
         boosts: input.boosts ?? 0,
       });
       setPrime(say.kind === 'prime');

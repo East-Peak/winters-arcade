@@ -3,6 +3,7 @@ import { createRace } from '../game/race';
 import type { Race, RaceEvent, Rider } from '../game/types';
 import { TUNING } from '../sim';
 import { firstOccurrence, loadTrack } from '../track';
+import { occurrences } from '../track/course';
 import { bottlePopup, komPopup, POPUPS } from '../ui/copy';
 import { createRaceReactions } from './raceEffects';
 
@@ -85,6 +86,24 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
       effects: [],
       popups: [],
     });
+  });
+
+  it('a boost lit on a launch pad says what the pad gave', () => {
+    const full = loadTrack('winters');
+    const lap = createRace(full);
+    const pad = occurrences(full.course, 'pad')[0]!;
+    const at = (s: number): Race => ({
+      ...lap,
+      riders: lap.riders.map((r, i) =>
+        i === 0 ? { ...r, s, effort: { ...r.effort, stack: 1 } } : r,
+      ),
+    });
+    const fxFull = createRaceReactions(full);
+    const e: RaceEvent = { type: 'attack', rider: 0 };
+    expect(fxFull.react(e, at((pad.from + pad.to) / 2)).popups).toMatchObject([
+      { text: 'Boost! Zone bonus: lasts 1.5x' },
+    ]);
+    expect(fxFull.react(e, at(pad.to + 60)).popups).toMatchObject([{ text: 'Boost!' }]);
   });
 
   it('a wind-up is called out only for a rider the player can see', () => {

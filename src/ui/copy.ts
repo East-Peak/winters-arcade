@@ -1,3 +1,4 @@
+import { GAME } from '../game/config';
 import { TUNING } from '../sim';
 import type { Musette } from '../track/wild';
 import type { CourseId } from '../track/course';
@@ -55,9 +56,21 @@ const BOOST_WHERE: Readonly<Record<CourseId, string>> = {
   slice: 'the feed, KOM and the cups',
 };
 
+/** How much longer a boost lit on a launch pad lasts, as the game says it: "1.5x". */
+export const PAD_GAIN = `${GAME.pad.boostScale}x`;
+
+/**
+ * What a boost zone (a launch pad) is for, on a course that has them. Desktop title only: the
+ * phone's card has no room for it, and the strip and the boost pop-up say it in the race.
+ */
+const BOOST_ZONES: Readonly<Record<CourseId, string>> = {
+  winters: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
+  slice: '',
+};
+
 /** The title's BOOST line for a course, for the keys or for the thumb button. */
 export const boostText = (course: CourseId, touch: boolean): string =>
-  `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. Win them at ${BOOST_WHERE[course]}.`;
+  `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. Win them at ${BOOST_WHERE[course]}.${touch ? '' : BOOST_ZONES[course]}`;
 
 export const COPY = {
   title: 'Winters Arcade',
@@ -174,4 +187,18 @@ export const primePopup = (boost: boolean): string => (boost ? POPUPS.prime : PO
  * The course strip's words for what is coming: the bell for a prime (the line's distance follows),
  * and a pad for a rider who has a boost to light on it. The strip says these, not a pop-up.
  */
-export const STRIP = { primeIn: 'PRIME IN', padAhead: 'PAD AHEAD' } as const;
+export const STRIP = {
+  primeIn: 'PRIME IN',
+  padAhead: 'BOOST ZONE IN',
+  /** On the pad: light it here, and what that is worth. */
+  padOn: 'BOOST NOW',
+  padGain: `LASTS ${PAD_GAIN}`,
+  /** The pad's tag on the strip's chart. */
+  padTag: 'BOOST ZONE',
+} as const;
+
+/** The boost pop-up, by how many are alight; lit on a launch pad it says what the pad gave. */
+export const boostPopup = (alight: number, onPad: boolean): string => {
+  const base = POPUPS.boost[alight - 1] ?? 'Boost!';
+  return onPad ? `${base} Zone bonus: lasts ${PAD_GAIN}` : base;
+};
