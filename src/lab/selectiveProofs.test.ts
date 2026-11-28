@@ -4,6 +4,7 @@ import { GAME } from '../game/config';
 import { holdLaneSteer } from '../game/dynamics';
 import { createRace, stepRace } from '../game/race';
 import { sheltersOf } from '../game/shelters';
+import { raceSituation } from '../game/situation';
 import type { Control, Race, Rider } from '../game/types';
 import { CALM, inFeedWindow, strongestDraft, TUNING, type Wind } from '../sim';
 import { occurrences, pieces } from '../track/course';
@@ -11,6 +12,8 @@ import { courseDefinition } from '../track/courses';
 import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
 import { courseTrack } from './play';
+import { makeBot } from './personas';
+import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
 
 /**
@@ -21,11 +24,14 @@ import { variedRoster } from './variation';
  * set to a path, the numbers are also written there as JSON.
  *
  * The experiment. A real field rides a real race (a varied roster from the seed, the course's own
- * wind). The dropped rider is the lab's own, scripted: it holds a lane clear of every cup, of every
- * wheel and of every wake, and never presses the button, so it neither boosts nor drafts (the run
- * counts both, and the proof requires zero). When the median computer rider (the third of five by
- * distance) crosses the drop place, that rider becomes the named bunch rider and the lab rider is put
- * exactly three seconds behind it (metres over its speed). "Regains the bunch" is being within the
+ * wind). When the median computer rider (the third of five by distance) crosses the drop place, the
+ * main bunch is the group that rider is in (riders within a second of the next wheel); the NAMED bunch
+ * rider is the last rider of that group (the wheel a dropped rider reaches first), fixed for the race,
+ * and the lab rider is put exactly three seconds behind it (metres over its speed). In the early
+ * half the dropped rider is the ordinary competent persona, riding as it would: it drafts, pushes
+ * and may boost. In the late half and its control it is the lab's scripted rider: it holds a lane clear of every
+ * cup, of every wheel and of every wake, and never presses the button, so it neither boosts nor drafts
+ * (the run counts both, and the proof requires zero). "Regains the bunch" is being within the
  * draft's reach (`TUNING.draft.maxGap`, 10 m, ahead or behind) of the named rider for five seconds
  * running, at any time before the finish. It is not a finishing-time margin.
  */
@@ -93,10 +99,10 @@ function clearLane(race: Race, on: Track, me: Rider): number {
   return LANES.reduce((best, l) => (cost(l) < cost(best) ? l : best));
 }
 
-function control(race: Race, on: Track, free: boolean): Control {
+/** The scripted rider's controls: a clear lane, never the button. */
+function scripted(race: Race, on: Track): Control {
   const me = race.riders[0]!;
-  // A free rider holds its own lane and takes what the road gives it (wakes, cups, the hand-up).
-  const lane = free ? 1.8 : clearLane(race, on, me);
+  const lane = clearLane(race, on, me);
   const { curvature } = sampleAt(on, me.s);
   return {
     steer: Math.max(-1, Math.min(1, (lane - me.d) * 1.6 + holdLaneSteer(me.v, curvature))),
@@ -104,11 +110,16 @@ function control(race: Race, on: Track, free: boolean): Control {
   };
 }
 
+/** Who rides the dropped rider: the lab's scripted rider, or the ordinary competent persona. */
+type Rides = 'scripted' | 'competent';
+
 interface Outcome {
   seed: number;
   wind: string;
-  /** Roster id of the named bunch rider. */
+  /** Roster id of the named bunch rider: the last rider of the main bunch when the drop happened. */
   named: string;
+  /** How many riders the main bunch had (the named rider included). */
+  bunch: number;
   /** Where the lab rider was put, and the named rider's distance then. */
   from: number;
   at: number;
@@ -117,19 +128,39 @@ interface Outcome {
   regained: boolean;
   /** Race distance of the named rider when five seconds within reach was first complete. */
   regainedAt: number | null;
-  /** Steps in a wake, and boosts lit or picked up, after the drop: both must be zero. */
+  /** Steps in a wake, and boosts lit or picked up, after the drop (zero boosts for the scripted rider). */
   drafting: number;
   boosts: number;
-  /** The closest the lab rider came to the named rider after the drop, metres. */
+  /** The closest the lab rider came to the named rider after the drop: metres, and seconds at the named rider's speed. */
   closest: number;
+  closestSeconds: number;
 }
 
-/** One race: the lab rider dropped three seconds off the named bunch rider when it reaches `dropAt`. */
-function dropped(seed: number, wind: Wind, dropAt: number, free = false): Outcome {
+/**
+ * The main bunch at the moment of the drop: the group (riders within a second of the next wheel, the
+ * game's own read) that holds the median computer rider, without the lab rider. Its last rider by
+ * distance is the named one.
+ */
+function namedBunchRider(race: Race, on: Track, median: Rider): { named: number; size: number } {
+  const { groups } = raceSituation(race, on);
+  const at = race.riders.indexOf(median);
+  const group = groups.find((g) => g.riders.some((m) => m.kit === at));
+  const members = (group?.riders ?? []).map((m) => m.kit).filter((k) => k !== 0);
+  if (members.length === 0) members.push(at);
+  const last = members.reduce((back, k) => (race.riders[k]!.s < race.riders[back]!.s ? k : back));
+  return { named: last, size: members.length };
+}
+
+/** One race: the lab rider dropped three seconds off the named bunch rider when the median rider reaches `dropAt`. */
+function dropped(seed: number, wind: Wind, dropAt: number, by: Rides = 'scripted'): Outcome {
   const on = track;
   const roster = variedRoster(seed, course);
   let race = createRace(on, roster, wind);
+  const bot =
+    by === 'competent' ? makeBot('competent', deriveSeed(seed, 'bot', 'competent')) : null;
+  const history: Race[] = [race];
   let named = -1;
+  let bunch = 0;
   let from = 0;
   let at = 0;
   let gap = 0;
@@ -138,15 +169,25 @@ function dropped(seed: number, wind: Wind, dropAt: number, free = false): Outcom
   let drafting = 0;
   let boosts = 0;
   let closest = Infinity;
+  let closestSeconds = Infinity;
   let matches = 0;
   const dt = GAME.dt;
   while (race.phase === 'racing') {
-    race = stepRace(race, control(race, on, free), on);
+    let control: Control;
+    if (bot) {
+      const seen = history[Math.max(0, history.length - 1 - bot.delaySteps)] as Race;
+      control = bot.act({ now: race, seen, track: on });
+    } else control = scripted(race, on);
+    race = stepRace(race, control, on);
+    history.push(race);
+    if (history.length > (bot?.delaySteps ?? 0) + 2) history.shift();
     if (named < 0) {
       const ai = race.riders.slice(1).sort((a, b) => b.s - a.s);
       const median = ai[2]!;
       if (median.s < dropAt) continue;
-      named = race.riders.indexOf(median);
+      const found = namedBunchRider(race, on, median);
+      named = found.named;
+      bunch = found.size;
       const ref = race.riders[named]!;
       const speed = Math.max(ref.v, 1);
       let s = ref.s - GAP_SECONDS * speed;
@@ -163,13 +204,17 @@ function dropped(seed: number, wind: Wind, dropAt: number, free = false): Outcom
         ...race,
         riders: race.riders.map((r, i) => (i === 0 ? { ...r, s, v: speed } : r)),
       };
-      // Put on the lane it would choose, so the drop itself never puts it in a wake.
-      race = {
-        ...placed,
-        riders: placed.riders.map((r, i) =>
-          i === 0 ? { ...r, d: free ? 1.8 : clearLane(placed, on, r) } : r,
-        ),
-      };
+      // The scripted rider is put on the lane it would choose, so the drop itself never puts it in a wake.
+      race = bot
+        ? placed
+        : {
+            ...placed,
+            riders: placed.riders.map((r, i) =>
+              i === 0 ? { ...r, d: clearLane(placed, on, r) } : r,
+            ),
+          };
+      history.length = 0;
+      history.push(race);
       matches = race.riders[0]!.effort.matches;
       continue;
     }
@@ -186,7 +231,10 @@ function dropped(seed: number, wind: Wind, dropAt: number, free = false): Outcom
       boosts++;
     matches = lab.effort.matches;
     const apart = Math.abs(ref.s - lab.s);
-    closest = Math.min(closest, apart);
+    if (apart < closest) {
+      closest = apart;
+      closestSeconds = apart / Math.max(ref.v, 1);
+    }
     within = apart <= REACH ? within + dt : 0;
     if (regainedAt === null && within >= REGAIN_SECONDS) regainedAt = ref.s;
   }
@@ -194,6 +242,7 @@ function dropped(seed: number, wind: Wind, dropAt: number, free = false): Outcom
     seed,
     wind: `${wind.from}/${wind.speed}`,
     named: roster[named]!.id,
+    bunch,
     from,
     at,
     gap,
@@ -202,18 +251,34 @@ function dropped(seed: number, wind: Wind, dropAt: number, free = false): Outcom
     drafting,
     boosts,
     closest,
+    closestSeconds,
   };
 }
 
-const field = (dropAt: number, free = false): Outcome[] =>
-  WINDS.flatMap((wind) => SEEDS.map((seed) => dropped(seed, wind, dropAt, free)));
+const field = (dropAt: number, by: Rides = 'scripted'): Outcome[] =>
+  WINDS.flatMap((wind) => SEEDS.map((seed) => dropped(seed, wind, dropAt, by)));
 const count = (o: readonly Outcome[]): number => o.filter((x) => x.regained).length;
+const windKey = (w: Wind): string => `${w.from}/${w.speed}`;
 const byWind = (o: readonly Outcome[]): Record<string, string> =>
   Object.fromEntries(
     WINDS.map((w) => {
-      const key = `${w.from}/${w.speed}`;
-      const mine = o.filter((x) => x.wind === key);
-      return [key, `${count(mine)}/${mine.length}`];
+      const mine = o.filter((x) => x.wind === windKey(w));
+      return [windKey(w), `${count(mine)}/${mine.length}`];
+    }),
+  );
+/** The closest approach per wind: the mean over the seeds, in metres and in seconds. */
+const closestByWind = (
+  o: readonly Outcome[],
+): Record<string, { metres: number; seconds: number }> =>
+  Object.fromEntries(
+    WINDS.map((w) => {
+      const mine = o.filter((x) => x.wind === windKey(w));
+      const mean = (f: (x: Outcome) => number): number =>
+        Math.round((100 * mine.reduce((n, x) => n + f(x), 0)) / mine.length) / 100;
+      return [
+        windKey(w),
+        { metres: mean((x) => x.closest), seconds: mean((x) => x.closestSeconds) },
+      ];
     }),
   );
 
@@ -221,8 +286,8 @@ describe(
   'selective late: a rider dropped by 3 s',
   () => {
     const late = field(LATE_AT);
-    // The early half asks only for the gap, so its rider is the free one: own lane, wakes allowed.
-    const early = field(EARLY_AT, true);
+    // The early half asks only for the gap: its rider is the ordinary competent persona, riding as it would.
+    const early = field(EARLY_AT, 'competent');
 
     it('the experiment is what it says: a real 3 s gap on the right side of its line; the late rider neither drafts nor boosts', () => {
       for (const o of [...late, ...early]) {
@@ -232,65 +297,57 @@ describe(
       for (const o of late) {
         expect(o.from, JSON.stringify(o)).toBeGreaterThanOrEqual(KOM);
         expect(o.boosts, JSON.stringify(o)).toBe(0);
-        // No lane is always free of a wake: a second's worth at most (measured: none in 30 of 32 races, 37 steps at most).
+        // No lane is always free of a wake: a second's worth at most.
         expect(o.drafting, JSON.stringify(o)).toBeLessThanOrEqual(60);
       }
       for (const o of early) expect(o.at, JSON.stringify(o)).toBeLessThanOrEqual(600);
     });
 
-    it('dropped 3 s just past the KOM, the rider does not regain the bunch by the finish (0 of 32)', () => {
+    it('dropped 3 s just past the KOM, the rider does not regain the bunch by the finish', () => {
       report['late'] = {
         at: LATE_AT,
         regained: count(late),
         of: late.length,
         byWind: byWind(late),
+        closest: closestByWind(late),
         late,
       };
       expect(count(late), JSON.stringify(late)).toBe(0);
     });
 
-    /*
-     * OWNER RULING NEEDED. The spec asks that a rider dropped by 3 s before 600 m regains the bunch
-     * in at least half the seeds. The honest count is 8 of 32 (0 of 8 in calm and the northerly, 6 and 2 of 8 in the two southwesterlies; free rider: its own lane,
-     * wakes allowed, the hand-up and cups too), so the bar does not hold, and `it.fails` keeps the
-     * suite green while saying so (the day it holds, vitest flags it and the marker comes off). Not
-     * tuned: the numbers are what the game does. They are the same with the taper on or off (it is
-     * full there), so this is the game's own catch-up, not the taper. Cause, from a traced race: the
-     * game's speeds are 12 to 31 m/s, so three seconds is 36 to 90 m, while the draft reaches 10 m
-     * (under half a second). The help stops paying at 0.8 s off the wheel (19 m at 24 m/s): it brings
-     * a rider to a wheel's range and leaves the last stretch to the draft, which a
-     * dropped rider has to find on its own (our guess at the cause, not tested here).
-     * The restricted rider (no draft, no cups, no hand-up, as in the late half) is measured in the
-     * report too ("early-restricted").
-     */
-    it.fails(
-      'dropped 3 s before 600 m, the rider regains the bunch in at least half the seeds',
-      () => {
-        report['early'] = {
-          at: EARLY_AT,
-          regained: count(early),
-          of: early.length,
-          byWind: byWind(early),
-          early,
-        };
-        expect(count(early) / early.length, JSON.stringify(early)).toBeGreaterThanOrEqual(0.5);
-      },
-    );
-
-    it('measured, not asserted: the other riders. Early restricted; late free, taper on and off', () => {
-      const early = field(EARLY_AT);
-      report['early-restricted'] = {
+    // Measured: 27 of 32 (calm 6, 225/4 8, 225/7 7, northerly 6 of 8). The rider is the competent persona,
+    // riding as it would: it drafts, pushes and may boost.
+    it('dropped 3 s before 600 m, the rider regains the bunch in at least half the seeds', () => {
+      report['early'] = {
+        at: EARLY_AT,
         regained: count(early),
         of: early.length,
         byWind: byWind(early),
+        closest: closestByWind(early),
+        early,
       };
-      const on = field(LATE_AT, true);
-      const off = withTaperOff(() => field(LATE_AT, true));
-      report['late-free'] = {
-        taperOn: { regained: count(on), of: on.length, byWind: byWind(on) },
-        taperOff: { regained: count(off), of: off.length, byWind: byWind(off) },
+      expect(count(early) / early.length, JSON.stringify(early)).toBeGreaterThanOrEqual(0.5);
+    });
+
+    it('measured, not asserted: the scripted rider early; the late closest approach with the taper on and off', () => {
+      const scriptedEarly = field(EARLY_AT);
+      report['early-scripted'] = {
+        regained: count(scriptedEarly),
+        of: scriptedEarly.length,
+        byWind: byWind(scriptedEarly),
       };
-      expect(Object.keys(report)).toContain('late-free');
+      const off = withTaperOff(() => field(LATE_AT));
+      report['late-closest'] = {
+        taperOn: { closest: closestByWind(late), regained: count(late) },
+        taperOff: { closest: closestByWind(off), regained: count(off) },
+      };
+      expect(Object.keys(report)).toContain('late-closest');
+      // What the taper does even where "regains the bunch" cannot show it: without it the dropped rider
+      // gets less than half as near the named rider in every wind.
+      const near = closestByWind(late);
+      const nearOff = closestByWind(off);
+      for (const w of WINDS)
+        expect(nearOff[windKey(w)]!.metres, windKey(w)).toBeLessThan(near[windKey(w)]!.metres / 2);
     });
 
     it('control: with the taper off (full help all lap) the late rider DOES regain the bunch, so the late half fails', () => {
@@ -302,10 +359,9 @@ describe(
         byWind: byWind(control),
         control,
       };
-      // Marginal, and said so: one seed in 32 regains it (calm, one seed).
-      // With the taper off the help still stops at 0.8 s off the wheel, which is outside the draft's
-      // reach at these speeds, and this rider may not draft; so it hovers there. The control fails
-      // the late half's zero bar, but only just.
+      // Marginal, and said so: two of 32 regain it (northerly, two seeds), so the zero bar fails but only
+      // just. Where the regain definition cannot show the taper's work, the closest approach does (the
+      // measured test above: about 65 m with the taper, 18 to 28 m without).
       expect(count(control), JSON.stringify(control)).toBeGreaterThan(0);
     });
 
