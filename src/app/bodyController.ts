@@ -231,7 +231,8 @@ export function createBodyController(ports: BodyPorts): BodyController {
         emptyPush.step(
           {
             pressed,
-            canPush: me.effort.legs > ports.floor,
+            // "Out" is the dregs, not only the floor: see `FEEL.emptyPressBelow`.
+            canPush: me.effort.legs > Math.max(ports.floor, FEEL.emptyPressBelow),
             held: me.penalty.holdTimeLeft > 0,
             racing: next.phase === 'racing',
           },

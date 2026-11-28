@@ -74,6 +74,22 @@ describe('the press at empty', () => {
     expect(t.sounds).toEqual(['engine']);
   });
 
+  it('answers a press on the dregs too: Legs climb off the floor the moment you let go', () => {
+    // In play Legs never sit at the floor: a tenth of a second of coasting lifts them over it,
+    // so a press "at empty" always found a sliver to push with and the answer never came.
+    const t = setup();
+    t.run(1, 0.05, false);
+    t.step(0.05, true);
+    expect(t.sounds).toEqual(['engine']);
+  });
+
+  it('says nothing when there are Legs worth pushing with', () => {
+    const t = setup();
+    t.run(1, FEEL.emptyPressBelow + 0.02, false);
+    t.step(FEEL.emptyPressBelow + 0.02, true);
+    expect(t.sounds).toEqual([]);
+  });
+
   it('plays the quack when the quack is chosen', () => {
     const t = setup({ emptySound: 'quack' });
     t.run(1, 0, false);

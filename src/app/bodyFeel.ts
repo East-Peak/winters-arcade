@@ -18,13 +18,13 @@ export const FEEL = {
   /** Tunnel strength at `tunnelStrongBelow`: the onset is faint. */
   tunnelFaint: 0.28,
   /** The steady tunnel's strongest, at empty. Kept under `snapCap` so the snap has room. */
-  tunnelMax: 0.8,
+  tunnelMax: 0.88,
   /**
-   * While the player is pushing or boosting the tunnel begins sooner, so the effort is felt long
-   * before the end (Stuart, 2026-11-28): Legs at which it begins, and its strength at
+   * While the player is pushing or boosting the tunnel shows at once, so every push is felt, and
+   * gets much darker late (Stuart, 2026-11-28): its strength on full Legs, and at
    * `tunnelStrongBelow`. It lets go again when the push stops.
    */
-  effortOnset: 0.85,
+  effortBase: 0.16,
   effortFaint: 0.4,
   /** The most the tunnel reaches, only for the moment of the snap. */
   snapCap: 1,
@@ -33,6 +33,12 @@ export const FEEL = {
   /** An exhaustion episode re-arms after Legs stay above this for `rearmSeconds`. */
   rearmLegs: 0.08,
   rearmSeconds: 1,
+  /**
+   * A fresh press of push with this little Legs or less gets the "you are out" answer. Not the
+   * push floor itself: Legs lift off the floor within a tenth of a second of letting go, so in
+   * play a press never found them there. Under this a push lasts well under a second.
+   */
+  emptyPressBelow: 0.08,
   /** A rise in Legs of at least this in one frame is a refill (a bottle is +0.35). */
   refillJump: 0.15,
   /** After a refill the view opens quickly for this long, seconds. */
@@ -101,12 +107,11 @@ export function steadyTunnel(legs: number): number {
   return FEEL.tunnelFaint + (FEEL.tunnelMax - FEEL.tunnelFaint) * t;
 }
 
-/** The tunnel while burning Legs: earlier and a little deeper than the resting one, the same at empty. */
+/** The tunnel while burning Legs: there on any push, faint up high, steep late, the same at empty. */
 export function effortTunnel(legs: number): number {
-  if (legs >= FEEL.effortOnset) return 0;
   if (legs >= FEEL.tunnelStrongBelow) {
-    const t = (FEEL.effortOnset - legs) / (FEEL.effortOnset - FEEL.tunnelStrongBelow);
-    return FEEL.effortFaint * smooth(t);
+    const t = clamp01((1 - legs) / (1 - FEEL.tunnelStrongBelow));
+    return FEEL.effortBase + (FEEL.effortFaint - FEEL.effortBase) * t * t;
   }
   const t = clamp01((FEEL.tunnelStrongBelow - legs) / FEEL.tunnelStrongBelow);
   return FEEL.effortFaint + (FEEL.tunnelMax - FEEL.effortFaint) * t;

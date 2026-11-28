@@ -143,16 +143,23 @@ describe('the heart', () => {
     expect(heartLoudness(0.2)).toBeGreaterThan(heartLoudness(0.6));
   });
 
-  it('the tunnel starts early while pushing, and lets go when the push stops', () => {
+  it('the tunnel shows on every push, faint at full Legs and much darker later', () => {
     // Resting at 60% Legs: nothing. Pushing at 60%: a faint tunnel, so the effort is felt.
     expect(run(newBody(), { ...calm, legs: 0.6, burning: false }, 3).state.tunnel).toBe(0);
     const pushing = run(newBody(), { ...calm, legs: 0.6, burning: true }, 3).state;
     expect(pushing.tunnel).toBeCloseTo(effortTunnel(0.6), 2);
-    expect(effortTunnel(0.6)).toBeGreaterThan(0.05);
-    expect(effortTunnel(1)).toBe(0);
-    expect(effortTunnel(FEEL.effortOnset)).toBe(0);
+    // Any push shows it, even on full Legs (Stuart, 2026-11-28), but only faintly up there.
+    expect(effortTunnel(1)).toBeCloseTo(FEEL.effortBase, 6);
+    expect(FEEL.effortBase).toBeGreaterThan(0.1);
+    expect(run(newBody(), { ...calm, legs: 1, burning: true }, 3).state.tunnel).toBeCloseTo(
+      FEEL.effortBase,
+      2,
+    );
+    // The darkening is kept for late: half the Legs gone is still under half the way there.
+    expect(effortTunnel(0.5)).toBeLessThan((FEEL.effortBase + FEEL.tunnelMax) / 2);
+    expect(effortTunnel(0.05)).toBeGreaterThan(3 * FEEL.effortBase);
     // Monotone, above the resting tunnel all the way down, and the same at empty.
-    for (let legs = 0.85; legs > 0.01; legs -= 0.05) {
+    for (let legs = 1; legs > 0.01; legs -= 0.05) {
       expect(effortTunnel(legs)).toBeGreaterThanOrEqual(steadyTunnel(legs));
       expect(effortTunnel(legs - 0.05)).toBeGreaterThanOrEqual(effortTunnel(legs));
     }
