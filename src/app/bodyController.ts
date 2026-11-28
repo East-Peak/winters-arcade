@@ -243,8 +243,9 @@ export function createBodyController(ports: BodyPorts): BodyController {
       lastAt = nowMs;
       const reduced = ports.reducedMotion?.() ?? false;
       if (coldPending) {
-        // A heart already beating has its own swells: never stack a second kind on it (flash bound).
-        if (reduced || body.drive < FEEL.silentBelow) coldAt = nowMs;
+        // The cold cue always shows; while it does it has priority over the heart's red swell
+        // (which is held at zero below), so the two are never on screen together.
+        coldAt = nowMs;
         coldPending = false;
       }
       if (mode !== 'racing') coldAt = null;
@@ -273,8 +274,9 @@ export function createBodyController(ports: BodyPorts): BodyController {
         shown = queued;
         queued = null;
       }
+      const coldActive = coldAt !== null && nowMs - coldAt < FEEL.coldSeconds * 1000;
       const swell =
-        shown && !reduced
+        shown && !reduced && !coldActive
           ? swellEnvelope((nowMs - shown.at) / 1000, shown.period) * shown.gain * FEEL.swellMax
           : 0;
       paint({

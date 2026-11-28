@@ -145,16 +145,34 @@ describe('without reduced motion', () => {
 });
 
 describe('the flash bound with the whole scene', () => {
-  it('the cold swell does not stack on a beating heart: at most three bumps a second in all', () => {
+  /** Boosting at empty (the quickest heart), then a fresh press at empty. */
+  function pressWhileBoosting(reduced: boolean) {
     const t = setup();
-    t.setReduced(false);
-    // Boosting at empty: the quickest heart, and a press at empty at the same time.
+    t.setReduced(reduced);
     t.step(0, false, { stack: 1 });
     t.frames(120);
+    const from = t.paints.length;
     t.step(0, true, { stack: 1 });
     t.step(0, false, { stack: 1 });
     t.frames(120);
-    expect(Math.max(...t.paints.slice(120).map((p) => p.cold))).toBe(0);
+    return { ...t, after: t.paints.slice(from) };
+  }
+
+  it('a press at empty while the heart beats is still seen: the cold swell shows', () => {
+    const t = pressWhileBoosting(false);
+    expect(Math.max(...t.after.map((p) => p.cold))).toBeGreaterThan(0.02);
+  });
+
+  it('the cold swell has priority: never both swells at once, and the red comes back after', () => {
+    const t = pressWhileBoosting(false);
+    for (const p of t.after) expect(p.cold > 0 && p.swell > 0).toBe(false);
+    const lastCold = t.after.map((p) => p.cold > 0).lastIndexOf(true);
+    expect(Math.max(...t.after.slice(lastCold + 1).map((p) => p.swell))).toBeGreaterThan(0);
+  });
+
+  it('under reduced motion the Legs-bar cue shows over a beating heart too', () => {
+    const t = pressWhileBoosting(true);
+    expect(Math.max(...t.after.map((p) => p.legsCue))).toBe(1);
   });
 
   it('the swell rate never passes the bound', () => {
