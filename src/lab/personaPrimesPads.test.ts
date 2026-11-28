@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import { GAME } from '../game/config';
+import { occurrences } from '../track/course';
+import { createRace } from '../game/race';
+import { CALM } from '../sim';
+import { courseTrack, playRace, type PlayOptions } from './play';
+import { makeBot, SKILLS, type HumanPersonaId } from './personas';
+import { variedRoster } from './variation';
+import type { AblationFlags, Skill } from './bots';
+
+/*
+ * Goal B3, item 6: on `winters` the personas that used to seek cups seek primes and pads. The first
+ * two do none of it, the competent does it when it has a boost to spare, the expert does it with
+ * more reach. The slice has neither, so none of this exists there (the balance check proves that).
+ */
+const track = courseTrack('winters');
+const course = track.course;
+const pads = occurrences(course, 'pad');
+const primes = occurrences(course, 'prime');
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const SLOW = 300_000;
+
+/** Where the lab rider's boosts land (its position when the boost lights), per race. */
+function ignitions(
+  persona: HumanPersonaId,
+  seed: number,
+  over: Partial<PlayOptions> = {},
+): number[] {
+  const at: number[] = [];
+  playRace({
+    seed,
+    course: 'winters',
+    persona,
+    ...over,
+    onStep: (before, after) => {
+      if (after.events.some((e) => e.type === 'attack' && e.rider === 0))
+        at.push(before.riders[0]!.s);
+    },
+  });
+  return at;
+}
+
+const nearLine = (s: number, at: number): boolean =>
+  at - s > 0 && at - s <= GAME.prime.sprintLead + 30;
+
+describe('the personas and the primes', () => {
+  it('the first-timer and the casual rider do none of it; the competent and the expert do', () => {
+    expect(SKILLS['first-timer'].primes).toBeNull();
+    expect(SKILLS['first-timer'].pads).toBeNull();
+    expect(SKILLS.casual.primes).toBeNull();
+    expect(SKILLS.casual.pads).toBeNull();
+    // A boost to spare: they keep two for the finish.
+    expect(SKILLS.competent.primes?.minBoosts).toBe(SKILLS.competent.reserve + 1);
+    expect(SKILLS.expert.primes?.minBoosts).toBe(SKILLS.expert.reserve + 1);
+    // The expert does it better: sees the front from further back, reaches for a pad from further out.
+    expect(SKILLS.expert.primes!.field).toBeGreaterThan(SKILLS.competent.primes!.field);
+    expect(SKILLS.expert.pads!.reach).toBeGreaterThan(SKILLS.competent.pads!.reach);
+  });
+
+  it(
+    'the competent rider with a boost to spare sprints for a prime: a boost lands just before the line',
+    () => {
+      const sprinted = SEEDS.filter((seed) =>
+        ignitions('competent', seed).some((s) => primes.some((p) => nearLine(s, p.at))),
+      );
+      expect(sprinted.length).toBeGreaterThanOrEqual(3);
+    },
+    SLOW,
+  );
+
+  it(
+    'control: told to ignore primes, the same rider sprints for fewer of them',
+    () => {
+      const count = (flags: AblationFlags): number =>
+        SEEDS.filter((seed) =>
+          ignitions('competent', seed, { flags }).some((s) =>
+            primes.some((p) => nearLine(s, p.at)),
+          ),
+        ).length;
+      // (Some boosts land near a line by chance: answering an attack. The habit adds to them.)
+      expect(count({ prime: 'ignore' })).toBeLessThan(count({}));
+    },
+    SLOW,
+  );
+
+  it(
+    'a rider with two boosts keeps them: the habit changes nothing before the first prime',
+    () => {
+      for (const seed of SEEDS) {
+        const upTo = (flags: AblationFlags): number[] =>
+          ignitions('competent', seed, { flags, start: { matches: 2 } }).filter(
+            (s) => s < primes[0]!.at + 50,
+          );
+        expect(upTo({}), `seed ${seed}`).toEqual(upTo({ prime: 'ignore' }));
+      }
+    },
+    SLOW,
+  );
+});
+
+describe('the personas and the pads', () => {
+  /**
+   * The rider sits 10 m behind an attacker that is winding up, holding four boosts (two to spare).
+   * It is `before` metres short of the pad's start. Whether it presses within a second of steps.
+   */
+  function pressesAt(before: number, persona: HumanPersonaId, habit: boolean): boolean {
+    const pad = pads[0]!;
+    let race = createRace(track, variedRoster(1, course), CALM);
+    const s = pad.from - before;
+    race = {
+      ...race,
+      riders: race.riders.map((r, i) =>
+        i === 0
+          ? { ...r, s, v: 25, d: 1.8, effort: { ...r.effort, matches: 4 } }
+          : i === 1
+            ? { ...r, s: s + 10, v: 25, d: 1.8, windUp: 0.5 }
+            : { ...r, s: s - 200 - i * 10 },
+      ),
+    };
+    const table = SKILLS as Record<HumanPersonaId, Skill>;
+    const saved = table[persona];
+    if (!habit) table[persona] = { ...saved, pads: null };
+    try {
+      const bot = makeBot(persona, 7, { prime: 'ignore' });
+      for (let k = 0; k < 40; k++) {
+        const control = bot.act({ now: race, seen: race, track });
+        if (control.action) return true;
+      }
+      return false;
+    } finally {
+      table[persona] = saved;
+    }
+  }
+
+  it('holds the boost it would light short of a pad, then lights it so the ignition lands on the pad', () => {
+    // 60 m short at 25 m/s the ignition (a second on) would land 35 m short: wait.
+    expect(pressesAt(60, 'competent', true)).toBe(false);
+    // 20 m short it lands 5 m into the pad: wait still (a margin of 10 m into the pad).
+    expect(pressesAt(20, 'competent', true)).toBe(false);
+    // 5 m short it lands 20 m into the pad.
+    expect(pressesAt(5, 'competent', true)).toBe(true);
+    // Already on the pad.
+    expect(pressesAt(-30, 'competent', true)).toBe(true);
+  });
+
+  it('control: without the habit the same rider presses at once, short of the pad', () => {
+    expect(pressesAt(60, 'competent', false)).toBe(true);
+  });
+
+  it('reaches further: the expert waits where the competent rider (reach 100 m) no longer does', () => {
+    // 130 m short: beyond the competent rider's reach, inside the expert's.
+    expect(pressesAt(130, 'competent', true)).toBe(true);
+    expect(pressesAt(130, 'expert', true)).toBe(false);
+  });
+
+  it('a rider with no pad habit (the casual rider) is not held either', () => {
+    expect(SKILLS.casual.pads).toBeNull();
+  });
+});

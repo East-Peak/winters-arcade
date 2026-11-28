@@ -73,6 +73,17 @@ export interface Skill {
   readonly reserve: number;
   /** Goes for the KOM boost. */
   readonly kom: boolean;
+  /**
+   * Sprints for a prime (on a course that has them): decided once at the bell, when the leader is
+   * 300 m out. The rider sprints if it holds at least `minBoosts` (a boost to spare, above what it
+   * keeps for the finish) and is within `field` m of the front. null = never.
+   */
+  readonly primes: null | { readonly minBoosts: number; readonly field: number };
+  /**
+   * Lights a boost it was about to light within `reach` m before a launch pad on the pad instead
+   * (a boost lit on a pad lasts half as long again). null = lights it wherever it is.
+   */
+  readonly pads: null | { readonly reach: number };
 }
 
 /** Lab-only: the rider simply doesn't use a mechanic. Everything is done through the controls. */
@@ -83,10 +94,10 @@ export interface AblationFlags {
   readonly noCups?: boolean;
   readonly noCut?: boolean;
   /**
-   * What the rider does about the course's first prime: 'sprint' lights one boost
-   * `GAME.prime.sprintLead` metres before the line (once, if it holds one and is not already
-   * burning); 'ignore', and absent, do nothing for it. The rider takes the prize if it is first
-   * across, either way: it is automatic.
+   * What the rider does about primes: 'sprint' lights one boost `GAME.prime.sprintLead` metres
+   * before the course's first prime (once, if it holds one and is not already burning, whatever the
+   * persona); 'ignore' never sprints for one; absent, the persona's own habit (`Skill.primes`)
+   * for every prime. The rider takes the prize if it is first across, either way: it is automatic.
    */
   readonly prime?: 'sprint' | 'ignore';
 }
@@ -104,6 +115,8 @@ const PASS_TIMEOUT = 8;
 const DRAFT_EASE_GAP = 3;
 /** The wheel ahead is worth following up to this far, m. */
 const WHEEL_RANGE = 12;
+/** A boost meant for a pad is lit when its ignition is this far into the pad, m. */
+const PAD_MARGIN = 10;
 /** An attack answered no more than this far ahead of the rider, m. */
 const ATTACK_RANGE = 25;
 
@@ -194,7 +207,9 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
   let passing: { id: string; side: number; until: number } | null = null;
   let closeTime = 0;
   let sprintStarted = false;
-  let primeLit = false;
+  /** Primes (by their place) this rider has sprinted for, and the ones it decided to sprint for. */
+  const primeLit = new Set<number>();
+  const primeChosen = new Map<number, boolean>();
 
   /** A press the rider means to make: paced, and now and then dropped. */
   const tryPress = (t: number, gap: number = skill.pressGap): boolean => {
@@ -376,6 +391,38 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
     const lean = skill.feedForward * holdLaneSteer(me.v, here.curvature);
     const steer = clamp((target - me.d) * skill.steerGain + lean + noise, -1, 1);
 
+    /** The prime this rider is sprinting for, if there is one and it wants to: the first (forced) or the next ahead (its habit). */
+    const nextPrime = (self: Rider, world: Race, view: Rider): { at: number } | undefined => {
+      if (flags.prime === 'ignore') return undefined;
+      if (flags.prime === 'sprint') return occurrences(course, 'prime')[0];
+      const habit = skill.primes;
+      if (!habit) return undefined;
+      const prime = occurrences(course, 'prime').find(
+        (p) => p.at > self.s && !world.primesWon.some((w) => w.occurrence === p.occurrence),
+      );
+      if (!prime) return undefined;
+      const front = world.riders.reduce((best, r) => Math.max(best, r.s), -Infinity);
+      if (front < prime.at - GAME.prime.announce) return undefined;
+      let chosen = primeChosen.get(prime.at);
+      if (chosen === undefined) {
+        chosen = self.effort.matches >= habit.minBoosts && front - view.s <= habit.field;
+        primeChosen.set(prime.at, chosen);
+      }
+      return chosen ? prime : undefined;
+    };
+
+    /** Waits to light the boost: a pad is just ahead and a press now would land before it. */
+    const holdForPad = (self: Rider): boolean => {
+      if (!skill.pads) return false;
+      const ignition = self.s + self.v * GAME.windUpSeconds;
+      const pad = occurrences(course, 'pad').find((p) => p.to > ignition);
+      return (
+        pad !== undefined &&
+        ignition < pad.from + PAD_MARGIN &&
+        pad.from - ignition <= skill.pads.reach
+      );
+    };
+
     const boostPress = (
       clock: number,
       self: Rider,
@@ -386,13 +433,19 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       const toLine = finish - self.s;
       const boosting = self.effort.attackTimeLeft > 0;
       const others = world.riders.filter((r) => r !== view);
-      // The first prime, if the rider has chosen to sprint for it: one press, just before the line.
-      const prime = flags.prime === 'sprint' ? occurrences(course, 'prime')[0] : undefined;
-      if (prime && !primeLit && !boosting && prime.at - self.s <= GAME.prime.sprintLead) {
-        if (self.s < prime.at && tryPress(clock)) {
-          primeLit = true;
-          return true;
-        }
+      // A prime the rider has chosen to sprint for: one press, just before the line.
+      const prime = nextPrime(self, world, view);
+      if (
+        prime &&
+        !primeLit.has(prime.at) &&
+        !boosting &&
+        self.windUp === 0 &&
+        prime.at - self.s <= GAME.prime.sprintLead &&
+        self.s < prime.at &&
+        tryPress(clock)
+      ) {
+        primeLit.add(prime.at);
+        return true;
       }
       if (skill.boost === 'random') {
         const due = randomBoosts[randomUsed];
@@ -447,7 +500,8 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
         !world.komsTaken.includes(top.occurrence) &&
         view.s > top.at - 110 &&
         self.effort.matches > 0 &&
-        !boosting
+        !boosting &&
+        !holdForPad(self)
       ) {
         const near = fieldAhead.find((f) => f.gap < 12);
         const behind = others.find((r) => r.s < view.s && view.s - r.s < 8);
@@ -458,6 +512,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
         !boosting &&
         self.effort.matches > skill.reserve &&
         clock - lastAnswer > 6 &&
+        !holdForPad(self) &&
         tryPress(clock)
       ) {
         lastAnswer = clock;

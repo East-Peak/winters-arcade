@@ -46,6 +46,8 @@ export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
     boost: 'random',
     reserve: 0,
     kom: false,
+    primes: null,
+    pads: null,
   },
   // Holds a lane, pushes on part of the climb, boosts when an attack or the red kite prompts
   // it, takes the bottle about half the time, takes a cup only if it is nearly in line.
@@ -68,6 +70,8 @@ export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
     boost: 'prompted',
     reserve: 0,
     kom: false,
+    primes: null,
+    pads: null,
   },
   // Follows wheels, pushes the ramps while the Legs last, takes the bottle and the close cups,
   // answers attacks, keeps two boosts for the sprint, takes sensible inside lines.
@@ -90,6 +94,9 @@ export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
     boost: 'sprint',
     reserve: 2,
     kom: false,
+    // A boost to spare (three held: two stay for the sprint), and only when it is with the front.
+    primes: { minBoosts: 3, field: 30 },
+    pads: { reach: 100 },
   },
   // All of that, sharper: every corner cut as far as is legal, cups worth a detour, the KOM,
   // all three boosts stacked and timed to end on the line.
@@ -112,6 +119,8 @@ export const SKILLS: Readonly<Record<HumanPersonaId, Skill>> = {
     boost: 'stack',
     reserve: 2,
     kom: true,
+    primes: { minBoosts: 3, field: 45 },
+    pads: { reach: 150 },
   },
 };
 

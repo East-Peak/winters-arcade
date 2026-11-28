@@ -62,6 +62,17 @@ mean × U(0.8, 1.2).
 | boosts                                    | 0–2 at random race times (p 0.3/0.4/0.3) | answers a nearby attack (70 %), and one at a time from the red kite on | answers an attack when > 2 boosts held; fires its boosts (up to 3) one after another from the distance `speed × 4 s × boosts × 1.05` out, each as the last burns out, so the last ends at the line                                                                                                                                             | answers an attack when > 2 held (reserve 2, as the competent: it keeps two for the sprint, and stacks up to three there); takes the KOM (boost if a rider is within 12 m ahead or 8 m behind in the 110 m before the summit); deliberately stacks them all in the last `4.2 v + 5` m, so the stack burns out at the line |
 | min press gap                             | 0.5 s                                    | 0.45                                                                   | 0.3                                                                                                                                                                                                                                                                                                                                            | 0.12                                                                                                                                                                                                                                                                                                                     |
 
+**Primes and pads (`winters` only; the slice has neither, so the `slice` ride is unchanged).** `SKILLS.primes`
+and `SKILLS.pads`; cups keep their rows above (a cup nearly in line is still taken).
+
+|                     | first-timer        | casual      | competent                                                                                      | expert            |
+| ------------------- | ------------------ | ----------- | ---------------------------------------------------------------------------------------------- | ----------------- |
+| sprints for a prime | never              | never       | holds 3+ boosts (two stay for the finish) and is within 30 m of the front at the bell          | same, within 45 m |
+| boost near a pad    | lights where it is | where it is | an answer that would land short of a pad within 100 m is held until it lands 10 m into the pad | within 150 m      |
+
+The press for a prime is `GAME.prime.sprintLead` (60 m) before the line, once per prime. `flags.prime:
+'ignore'` turns the habit off; `'sprint'` forces one boost for the first prime whatever the persona.
+
 Nobody presses for the bottle (the hand-up is automatic): wanting it means steering to the
 soigneurs' side, so a bot that doesn't may still get one by luck. A bend's inside line is blended in over curvature 0–0.005 /m, looking `12 + 0.4 v` m ahead.
 
