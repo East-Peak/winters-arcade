@@ -113,7 +113,8 @@ const { world, readoutsPort, reactions } = createWorlds(
 );
 
 /** The player's body on the screen edge: its own decorative layer, beneath the readouts and the HUD. */
-const bodyLayer = createBodyLayer();
+const bodyLayer = createBodyLayer(document, stage);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const body = createBodyController({
   paint: (paint) => bodyLayer.paint(paint),
   floor: TUNING.effort.pushFloor,
@@ -122,6 +123,7 @@ const body = createBodyController({
   // ?empty=quack or ?empty=engine picks the sound of a press at empty, in any build (to audition it).
   emptySound: parseEmptySound(params, FEEL.emptySound),
   compact: touchDevice,
+  reducedMotion: () => reducedMotion.matches,
   // Dev aid: ?probe&legs=0.1&stack=2 pins the display for screenshots and checks.
   pin: parseBodyPin(params, params.has('probe')),
 });

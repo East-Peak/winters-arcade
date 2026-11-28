@@ -16,6 +16,8 @@ export interface BodyLayerPaint {
   readonly swell: number;
   /** The cold swell of a press at empty, an opacity. */
   readonly cold: number;
+  /** Reduced motion's still cue on the Legs bar: 1 while it shows. */
+  readonly legsCue: number;
 }
 
 export interface BodyLayer {
@@ -26,7 +28,11 @@ export interface BodyLayer {
 /** Opacity written to the page: three decimals are finer than an eye can tell and spare the style engine. */
 const quantize = (x: number): string => (Math.round(x * 1000) / 1000).toString();
 
-export function createBodyLayer(doc: Document = document): BodyLayer {
+/**
+ * `cueTarget` is where the Legs-bar cue's custom property goes: the HUD's bars are not inside
+ * this layer, so it is set on an ancestor they share (the stage).
+ */
+export function createBodyLayer(doc: Document = document, cueTarget?: HTMLElement): BodyLayer {
   const root = doc.createElement('div');
   root.className = 'body-layer';
   root.setAttribute('aria-hidden', 'true');
@@ -50,7 +56,7 @@ export function createBodyLayer(doc: Document = document): BodyLayer {
 
   return {
     root,
-    paint({ visible, tunnel, glow, padTone, streaks, swell, cold }) {
+    paint({ visible, tunnel, glow, padTone, streaks, swell, cold, legsCue }) {
       if (root.hidden === visible) root.hidden = !visible;
       if (!visible) return;
       set('--body-tunnel', quantize(tunnel));
@@ -58,6 +64,9 @@ export function createBodyLayer(doc: Document = document): BodyLayer {
       set('--body-streaks', quantize(streaks));
       set('--body-swell', quantize(swell));
       set('--body-cold', quantize(cold));
+      const cue = legsCue > 0 ? '1' : '0';
+      if (cueTarget && cueTarget.style.getPropertyValue('--body-legs-cue') !== cue)
+        cueTarget.style.setProperty('--body-legs-cue', cue);
       const tone = padTone ? 'pad' : 'gold';
       if (root.dataset['tone'] !== tone) root.dataset['tone'] = tone;
       // Streaks that are not showing are not animated either.

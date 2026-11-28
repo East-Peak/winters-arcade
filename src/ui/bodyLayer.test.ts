@@ -10,6 +10,7 @@ const idle: BodyLayerPaint = {
   streaks: 0,
   swell: 0,
   cold: 0,
+  legsCue: 0,
 };
 
 describe('the body layer element', () => {
@@ -51,6 +52,15 @@ describe('the body layer element', () => {
     layer.root.style.setProperty('--body-tunnel', 'touched');
     layer.paint({ ...idle, tunnel: 0.1234, glow: 0.5, streaks: 0.25 });
     expect(layer.root.style.getPropertyValue('--body-tunnel')).toBe('touched');
+  });
+
+  it("puts reduced motion's Legs-bar cue on the element it was given", () => {
+    const stage = document.createElement('div');
+    const layer = createBodyLayer(document, stage);
+    layer.paint({ ...idle, legsCue: 1 });
+    expect(stage.style.getPropertyValue('--body-legs-cue')).toBe('1');
+    layer.paint({ ...idle, legsCue: 0 });
+    expect(stage.style.getPropertyValue('--body-legs-cue')).toBe('0');
   });
 
   it('names the glow gold, or pad orange when lit on a launch pad', () => {

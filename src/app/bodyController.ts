@@ -37,6 +37,8 @@ export interface BodyPaint {
   readonly swell: number;
   /** The cold gray-blue swell of a press at empty: an opacity, 0..swellMax. */
   readonly cold: number;
+  /** Reduced motion's stand-in for the cold swell: 1 while a still outline shows on the Legs bar, else 0. */
+  readonly legsCue: number;
 }
 
 /** Dev aid: the display's Legs and boosts held where a check or a screenshot needs them. */
@@ -58,6 +60,11 @@ export interface BodyPorts {
   padAt(s: number): boolean;
   /** The heart's sound. Left out when there is none: the picture beats on regardless. */
   audio?: Pick<AudioPort, 'heartbeat' | 'hush' | 'event'> | undefined;
+  /**
+   * Does the player ask for less motion? Read every frame, so a change in play takes effect on
+   * the next one (the stylesheet's own rule only covers the animations it names).
+   */
+  reducedMotion?: () => boolean;
   /** The sound for a fresh press at empty (`?empty=` can change it). */
   emptySound?: EmptySound;
   pin?: BodyPin | null;
@@ -186,7 +193,16 @@ export function createBodyController(ports: BodyPorts): BodyController {
   };
 
   const paint = (p: Partial<BodyPaint> & { visible: boolean }): void =>
-    ports.paint({ tunnel: 0, glow: 0, padTone: false, streaks: 0, swell: 0, cold: 0, ...p });
+    ports.paint({
+      tunnel: 0,
+      glow: 0,
+      padTone: false,
+      streaks: 0,
+      swell: 0,
+      cold: 0,
+      legsCue: 0,
+      ...p,
+    });
 
   return {
     step(prev, next, pushHeld) {
@@ -223,8 +239,10 @@ export function createBodyController(ports: BodyPorts): BodyController {
       const gap = lastAt === null ? 0 : (nowMs - lastAt) / 1000;
       const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, gap));
       lastAt = nowMs;
+      const reduced = ports.reducedMotion?.() ?? false;
       if (coldPending) {
-        coldAt = nowMs;
+        // A heart already beating has its own swells: never stack a second kind on it (flash bound).
+        if (reduced || body.drive < FEEL.silentBelow) coldAt = nowMs;
         coldPending = false;
       }
       if (mode !== 'racing') coldAt = null;
@@ -253,20 +271,23 @@ export function createBodyController(ports: BodyPorts): BodyController {
         shown = queued;
         queued = null;
       }
-      const swell = shown
-        ? swellEnvelope((nowMs - shown.at) / 1000, shown.period) * shown.gain * FEEL.swellMax
-        : 0;
+      const swell =
+        shown && !reduced
+          ? swellEnvelope((nowMs - shown.at) / 1000, shown.period) * shown.gain * FEEL.swellMax
+          : 0;
       paint({
         visible: true,
-        tunnel: body.tunnel * (ports.compact ? FEEL.phoneScale : 1) * fade,
+        // No snap under reduced motion: the steady tunnel, eased, is all there is.
+        tunnel: (reduced ? body.level : body.tunnel) * (ports.compact ? FEEL.phoneScale : 1) * fade,
         glow: body.glow * fade,
         padTone: body.padTone,
-        streaks: ports.compact ? 0 : body.glow * fade,
+        streaks: ports.compact || reduced ? 0 : body.glow * fade,
         swell: swell * fade,
         cold:
-          coldAt === null
+          coldAt === null || reduced
             ? 0
             : swellEnvelope((nowMs - coldAt) / 1000, FEEL.coldSeconds / 0.9) * FEEL.swellMax * fade,
+        legsCue: coldAt !== null && reduced && nowMs - coldAt < FEEL.coldSeconds * 1000 ? 1 : 0,
       });
     },
     pause() {

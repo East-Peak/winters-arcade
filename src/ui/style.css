@@ -173,6 +173,25 @@ body {
 }
 
 /*
+ * Cheap to draw: these gradients are smooth, so each is drawn on a quarter-size box (a sixteenth
+ * of the pixels) and scaled up by the compositor, and each is its own layer, so a change of
+ * opacity is a blend and never a repaint (measured: scripts/check-body-load.mjs).
+ */
+.body-glow,
+.body-beat,
+.body-cold,
+.body-tunnel {
+  inset: auto;
+  left: 0;
+  top: 0;
+  width: 25%;
+  height: 25%;
+  transform: scale(4);
+  transform-origin: 0 0;
+  will-change: opacity;
+}
+
+/*
  * The plate. Dark ink at ~86%, a 3px ink border, a 4px drop shadow, square corners. Nobody
  * styles their own box: a panel takes the class and leaves background, border and shadow
  * alone (src/ui/plate.test.ts compares each panel's computed look with a bare plate).
@@ -375,6 +394,12 @@ body {
 }
 .hud-bar.empty {
   border-color: var(--hot);
+}
+
+/* Reduced motion's stand-in for the cold swell at empty: a still outline on the Legs bar, on or off. */
+.hud-bar {
+  outline: calc(var(--body-legs-cue, 0) * 3px) solid rgb(170, 190, 210);
+  outline-offset: 1px;
 }
 
 /* Boosts: one pip per boost you can carry, and the key with what it does right now. */
