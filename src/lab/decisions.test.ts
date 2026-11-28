@@ -4,6 +4,7 @@ import { CALM, type Wind } from '../sim';
 import { courseDefinition } from '../track/courses';
 import { drawWild, type Wild } from '../track/wild';
 import { decisionPoints, gapsBetween, lap, type Lap, type PointKind } from './decisions';
+import { playRace } from './play';
 
 /**
  * Goal B3, "something to decide" (ruling 5): a gate with zero violations. On the competent
@@ -67,6 +68,35 @@ describe('the measure', () => {
     );
     expect(points.map((p) => p.at)).toEqual([...points.map((p) => p.at)].sort((a, b) => a - b));
     expect(points.filter((p) => p.kind === 'prime-bell')).toHaveLength(2);
+  });
+});
+
+describe('a bell is met when it rings', () => {
+  it('at its primeAhead event (the leader 300 m out), before the rider reaches that place', () => {
+    const wind = WINDS.find((w) => w.from === 225 && w.speed === 7) as Wind;
+    const rang: number[] = [];
+    let reached: number | undefined;
+    const { course: def } = { course };
+    const first = def.pieces.find((p) => p.kind === 'prime') as { id: string; at: number };
+    playRace({
+      seed: 1,
+      course: 'winters',
+      persona: 'competent',
+      wind,
+      onStep: (_before, after) => {
+        if (after.events.some((e) => e.type === 'primeAhead' && e.occurrence.startsWith(first.id)))
+          rang.push(after.time);
+        if (reached === undefined && (after.riders[0]?.s ?? 0) >= first.at - 300)
+          reached = after.time;
+      },
+    });
+    const met = lap({ seed: 1, wind }).met.find((m) =>
+      m.label.startsWith(`prime-bell ${first.id}`),
+    );
+    expect(rang).toHaveLength(1);
+    expect(met?.t).toBe(rang[0]);
+    // The proof used to count it when the rider got there; the leader is there first.
+    expect(rang[0]!).toBeLessThan(reached!);
   });
 });
 

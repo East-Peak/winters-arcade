@@ -12,11 +12,12 @@ import { courseTrack, playRace } from './play';
  * choose, and the gaps between them as the rider rides them. A decision point is one of
  * - `cup`: a cup's place;
  * - `pad`: a pad's start, but only for a rider that carries a boost at that moment;
- * - `prime-bell`: a prime's announcement, `GAME.prime.announce` metres before its line;
+ * - `prime-bell`: a prime's announcement, when its `primeAhead` event fires (the leader reaches
+ *   `GAME.prime.announce` metres out, whoever the rider is and wherever they are);
  * - `prime`: a prime's line;
  * - `feed`: the feed zone's start;
  * - `surprise-bell` and `surprise-prime`: the same two for the race's surprise prime, present only in a
- *   race that drew one (and the bell is a decision from the moment it rings);
+ *   race that drew one (the bell is a decision at the moment it rings);
  * - `kom`, `bales` (a row's start) and `kite`.
  * The crosswind banner is not one: it fires within seconds of the start.
  */
@@ -127,7 +128,11 @@ export function lap({
 }: LapOptions): Lap {
   const { course: def } = courseTrack(course);
   const drawn = wild ?? drawWild(def.wild, seed);
-  const points = decisionPoints(course, drawn).filter((p) => !without.includes(p.kind));
+  const all = decisionPoints(course, drawn).filter((p) => !without.includes(p.kind));
+  // A bell is met when it rings (the event), not when the rider reaches the same place on the road.
+  const isBell = (p: Point): boolean => p.kind === 'prime-bell' || p.kind === 'surprise-bell';
+  const points = all.filter((p) => !isBell(p));
+  const bells = all.filter(isBell);
   const met: { label: string; t: number }[] = [];
   let next = 0;
   let finish = Infinity;
@@ -138,6 +143,13 @@ export function lap({
     wind,
     wild: drawn,
     onStep: (_before, after) => {
+      for (const e of after.events) {
+        if (e.type !== 'primeAhead') continue;
+        const id = e.occurrence.split('#')[0];
+        const bell = bells.find((p) => p.id === id);
+        if (bell)
+          met.push({ label: `${bell.kind} ${bell.id} ${Math.round(bell.at)}`, t: after.time });
+      }
       const me = after.riders[0] as Rider;
       if (me.finishTime !== null) {
         finish = Math.min(finish, me.finishTime);
@@ -151,6 +163,7 @@ export function lap({
       }
     },
   });
+  met.sort((a, b) => a.t - b.t);
   const gaps = gapsBetween(met, finish);
   const longest = gaps.reduce((a, b) => (b.seconds > a.seconds ? b : a));
   return { seed, wind: `${wind.from}/${wind.speed}`, met, finish, gaps, longest };
