@@ -96,7 +96,7 @@ describe('title screen', () => {
     it('on the full lap: the feed, primes, KOM and a few risky cups', () => {
       const line = boost(titleScreen(handlers()));
       expect(line).toBe(
-        'BoostSpace burns a boost. Stack up to three. They never recharge: win them at the feed, primes, KOM and a few risky cups.',
+        'BoostSpace burns a boost. Stack up to three. Win them at the feed, primes, KOM and a few risky cups.',
       );
     });
 
@@ -109,7 +109,7 @@ describe('title screen', () => {
     it('on the slice: its own line, true of the slice (cups, feed, KOM) and no primes', () => {
       const screen = titleScreen({ ...handlers(), selected: () => 'slice' as const });
       const line = boost(screen);
-      expect(line).toContain('the feed, KOM and cups');
+      expect(line).toContain('the feed, KOM and the cups');
       expect(line).not.toMatch(/prime/i);
     });
 

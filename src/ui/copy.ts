@@ -50,13 +50,13 @@ export const LINKS = {
 
 /** Where boosts come from, by course: the title's BOOST line says it, so it is true of that course. */
 const BOOST_WHERE: Readonly<Record<CourseId, string>> = {
-  winters: 'win them at the feed, primes, KOM and a few risky cups',
-  slice: 'find more at the feed, KOM and cups',
+  winters: 'the feed, primes, KOM and a few risky cups',
+  slice: 'the feed, KOM and the cups',
 };
 
 /** The title's BOOST line for a course, for the keys or for the thumb button. */
 export const boostText = (course: CourseId, touch: boolean): string =>
-  `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. They never recharge: ${BOOST_WHERE[course]}.`;
+  `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. Win them at ${BOOST_WHERE[course]}.`;
 
 export const COPY = {
   title: 'Winters Arcade',
