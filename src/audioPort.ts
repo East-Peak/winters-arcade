@@ -31,7 +31,7 @@ export interface AudioPort {
    * the music. Dropped while muted or held; never queued.
    */
   heartbeat(delay: number, loudness: number, period: number): void;
-  /** Cancel every heartbeat still booked (pause, hidden tab, the ref's hold, the finish, Restart). */
+  /** Cancel every heartbeat and empty-press cue still booked (pause, hidden tab, the ref's hold, the finish, Restart). */
   hush(): void;
   setMuted(muted: boolean): void;
   /** The pause menu is up: hold the music, whatever the page's visibility does. */

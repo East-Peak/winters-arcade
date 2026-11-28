@@ -224,6 +224,8 @@ export function createBodyController(ports: BodyPorts): BodyController {
         )
       ) {
         ports.audio?.event(ports.emptySound ?? FEEL.emptySound);
+        // The cue is cancellable like the heart: a pause, a restart or the finish hushes it.
+        booked = true;
         coldPending = true;
       }
       legs = player.effort.legs;

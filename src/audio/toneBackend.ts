@@ -16,6 +16,8 @@ type Voice = ToneModule.FMSynth | ToneModule.MembraneSynth;
 
 const MASTER_DB = -10;
 const LIMITER_DB = -1;
+/** The voices of the empty-press cues: routed to their own bus so a hush can cut them. */
+const CUE_VOICES: ReadonlySet<VoiceName> = new Set<VoiceName>(['quack', 'churn']);
 /** The heart's thump: quiet under the music. Its strength per beat comes from the caller (0..1). */
 const HEART_DB = -8;
 /** Music sits about 4 dB under a one-shot while it rings. */
@@ -198,6 +200,8 @@ class ToneBackend implements Backend {
   /** The heart's two thumps (lub, dub); dropped and rebuilt by `hush` so nothing booked can sound. */
   private heart: { lub: ToneModule.MembraneSynth; dub: ToneModule.MembraneSynth } | null = null;
   private heartStarts = startTracker();
+  /** The empty-press cues (quack, engine) have a bus of their own too, so `hush` can cut them. */
+  private readonly cueBus: ToneModule.Gain;
 
   private readonly bass: Voice;
   private readonly lead: Voice;
@@ -231,6 +235,7 @@ class ToneBackend implements Backend {
     this.musicCut = this.own(new t.Gain(1)).connect(this.duck);
     this.shots = this.own(new t.Gain(1)).connect(this.muteGain);
     this.heartBus = this.own(new t.Gain(1)).connect(this.muteGain);
+    this.cueBus = this.own(new t.Gain(1)).connect(this.muteGain);
 
     this.bass = this.fm(FM_PATCHES.bass, this.musicCut);
     this.lead = this.fm(FM_PATCHES.lead, this.musicCut);
@@ -414,6 +419,8 @@ class ToneBackend implements Backend {
   // --- one-shots -----------------------------------------------------------
 
   trigger(shot: OneShot): void {
+    // A cue cut by `hush` left its bus closed and its voices dropped: open it for this one.
+    if (shot.notes.some((n) => CUE_VOICES.has(n.voice))) this.ramp(this.cueBus.gain, 1);
     const t0 = this.t.immediate() + SHOT_DELAY;
     for (const note of shot.notes) this.voice(note, t0 + note.at);
     if (shot.duration > 0) {
@@ -453,7 +460,33 @@ class ToneBackend implements Backend {
     });
   }
 
+  /** Cut the empty-press cues: close their bus and drop their voices, notes booked and ringing tails with them. */
+  private hushCues(): void {
+    let any = false;
+    for (const name of CUE_VOICES) {
+      const pool = this.pools.get(name);
+      if (!pool) continue;
+      any = true;
+      this.pools.delete(name);
+      for (const voice of pool.voices) {
+        try {
+          voice.dispose();
+        } catch {
+          /* already gone */
+        }
+      }
+    }
+    if (!any) return;
+    this.ramp(this.cueBus.gain, 0);
+    // Release the music duck the cue asked for.
+    const g = this.duck.gain;
+    const at = this.t.immediate();
+    g.cancelAndHoldAtTime(at);
+    g.linearRampToValueAtTime(1, at + DUCK_RECOVER);
+  }
+
   hush(): void {
+    this.hushCues();
     const heart = this.heart;
     if (!heart) return;
     this.heart = null;
@@ -505,7 +538,7 @@ class ToneBackend implements Backend {
       return [thump];
     }
     const spec = VOICES[name];
-    let dest: ToneModule.ToneAudioNode = this.shots;
+    let dest: ToneModule.ToneAudioNode = CUE_VOICES.has(name) ? this.cueBus : this.shots;
     if (spec.vibrato) {
       // A quick wobble on the pitch is what makes it a whistle and not a sine beep.
       dest = this.own(new this.t.Vibrato({ frequency: 14, depth: 0.35 })).connect(this.shots);
