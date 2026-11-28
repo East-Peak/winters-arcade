@@ -421,10 +421,13 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       return chosen ? prime : undefined;
     };
 
-    /** Waits to light the boost: a pad is just ahead and a press now would land before it. */
+    /**
+     * Waits to light the boost: a pad is just ahead and a press now would land before it. The
+     * player's boost lights at the press; a computer rider's a wind-up later.
+     */
     const holdForPad = (self: Rider): boolean => {
       if (!skill.pads) return false;
-      const ignition = self.s + self.v * GAME.windUpSeconds;
+      const ignition = self.isPlayer ? self.s : self.s + self.v * GAME.windUpSeconds;
       const pad = occurrences(course, 'pad').find((p) => p.to > ignition);
       return (
         pad !== undefined &&

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { occurrences } from '../track/course';
-import { createRace } from '../game/race';
-import { CALM } from '../sim';
+import { createRace, stepRace } from '../game/race';
+import { CALM, TUNING } from '../sim';
 import { courseTrack, playRace, type PlayOptions } from './play';
 import { makeBot, SKILLS, type HumanPersonaId } from './personas';
 import { variedRoster } from './variation';
@@ -150,15 +150,47 @@ describe('the personas and the pads', () => {
     }
   }
 
-  it('holds the boost it would light short of a pad, then lights it so the ignition lands on the pad', () => {
-    // 60 m short at 25 m/s the ignition (a second on) would land 35 m short: wait.
+  it('holds the boost short of a pad: the rider ignites at the press, so it presses on the pad', () => {
+    // The lab rider is the player, whose boost lights at once (no wind-up): a press 60, 20 or 5 m
+    // short of the pad would light the boost off it.
     expect(pressesAt(60, 'competent', true)).toBe(false);
-    // 20 m short it lands 5 m into the pad: wait still (a margin of 10 m into the pad).
     expect(pressesAt(20, 'competent', true)).toBe(false);
-    // 5 m short it lands 20 m into the pad.
-    expect(pressesAt(5, 'competent', true)).toBe(true);
-    // Already on the pad.
-    expect(pressesAt(-30, 'competent', true)).toBe(true);
+    expect(pressesAt(5, 'competent', true)).toBe(false);
+    // Just inside the pad it still waits (a margin of 10 m); 15 m in, it goes.
+    expect(pressesAt(-5, 'competent', true)).toBe(false);
+    expect(pressesAt(-15, 'competent', true)).toBe(true);
+  });
+
+  it('the boost it lights lasts the pad scale: the timer, read through the race step', () => {
+    for (const persona of ['competent', 'expert'] as const) {
+      const pad = pads[0]!;
+      let race = createRace(track, variedRoster(1, course), CALM);
+      const s = pad.from - 40;
+      race = {
+        ...race,
+        riders: race.riders.map((r, i) =>
+          i === 0
+            ? { ...r, s, v: 25, d: 1.8, effort: { ...r.effort, matches: 4 } }
+            : i === 1
+              ? { ...r, s: s + 10, v: 25, d: 1.8, windUp: 0.5 }
+              : { ...r, s: s - 200 - i * 10 },
+        ),
+      };
+      const bot = makeBot(persona, 7, { prime: 'ignore' });
+      let lit: { timer: number; at: number } | undefined;
+      for (let k = 0; k < 400 && !lit; k++) {
+        const control = bot.act({ now: race, seen: race, track });
+        const next = stepRace(race, control, track);
+        if (next.events.some((e) => e.type === 'attack' && e.rider === 0)) {
+          lit = { timer: next.riders[0]!.effort.attackTimeLeft, at: race.riders[0]!.s };
+        }
+        race = next;
+      }
+      expect(lit, persona).toBeDefined();
+      expect(lit!.at, persona).toBeGreaterThanOrEqual(pad.from);
+      // Six seconds (4 x 1.5) less the one step it has burned since; never the plain four.
+      expect(lit!.timer, persona).toBeGreaterThan(TUNING.effort.attackDuration * 1.5 - 0.1);
+    }
   });
 
   it('control: without the habit the same rider presses at once, short of the pad', () => {
