@@ -94,10 +94,10 @@ function swellOnsets(paints: { at: number; paint: BodyPaint }[]): number[] {
   return onsets;
 }
 
-describe('the heart thumps while the player burns Legs under 25%', () => {
+describe('the heart thumps while the player burns Legs under the line', () => {
   it('is silent above the line, however hard the player pushes', () => {
     const t = setup();
-    t.feed(0.4, { pushing: true });
+    t.feed(0.9, { pushing: true });
     t.seconds(5);
     expect(t.beats).toEqual([]);
     expect(Math.max(...t.paints.map((p) => p.paint.swell))).toBe(0);

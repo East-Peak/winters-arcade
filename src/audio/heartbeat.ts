@@ -16,8 +16,9 @@ export interface HeartNote {
 /** The dub follows the lub by this long, or by this share of the period when the heart races. */
 const DUB_AFTER = 0.16;
 const DUB_SHARE = 0.4;
-const LUB = { freq: 70, duration: 0.12 };
-const DUB = { freq: 56, duration: 0.1, gain: 0.7 };
+// High enough for laptop and phone speakers to voice: at 70 and 56 Hz Stuart heard nothing.
+const LUB = { freq: 110, duration: 0.12 };
+const DUB = { freq: 88, duration: 0.1, gain: 0.7 };
 
 /** The notes of one beat at `loudness` (0..1), for a heart beating once per `period` seconds. */
 export function heartPair(loudness: number, period: number): readonly HeartNote[] {

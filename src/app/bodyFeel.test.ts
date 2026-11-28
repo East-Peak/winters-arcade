@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   FEEL,
   glowTarget,
+  effortTunnel,
   heartBpm,
+  heartLoudness,
   newBody,
   steadyTunnel,
   stepBody,
@@ -127,16 +129,42 @@ describe('a refill opens the view', () => {
 
 describe('the heart', () => {
   it('quickens as Legs fall, from the onset rate at 25% to the empty rate at 0', () => {
-    expect(heartBpm(0.25)).toBeCloseTo(FEEL.bpmAtOnset, 6);
+    expect(heartBpm(FEEL.heartBelow)).toBeCloseTo(FEEL.bpmAtOnset, 6);
     expect(heartBpm(0)).toBeCloseTo(FEEL.bpmAtEmpty, 6);
     expect(heartBpm(0.1)).toBeGreaterThan(heartBpm(0.2));
-    expect(heartBpm(0.5)).toBeCloseTo(FEEL.bpmAtOnset, 6);
+    expect(heartBpm(0.9)).toBeCloseTo(FEEL.bpmAtOnset, 6);
   });
   it('never beats faster than the flash bound allows (3 a second)', () => {
     expect(FEEL.bpmAtEmpty / 60).toBeLessThanOrEqual(2.9);
   });
-  it('thumps while burning Legs under 25% and not above', () => {
-    expect(run(newBody(), { ...calm, legs: 0.5, burning: true }, 1).state.drive).toBe(0);
+  it('is quiet when Legs are high and loud near empty', () => {
+    expect(heartLoudness(FEEL.heartBelow)).toBeCloseTo(FEEL.heartQuiet, 6);
+    expect(heartLoudness(0)).toBe(1);
+    expect(heartLoudness(0.2)).toBeGreaterThan(heartLoudness(0.6));
+  });
+
+  it('the tunnel starts early while pushing, and lets go when the push stops', () => {
+    // Resting at 60% Legs: nothing. Pushing at 60%: a faint tunnel, so the effort is felt.
+    expect(run(newBody(), { ...calm, legs: 0.6, burning: false }, 3).state.tunnel).toBe(0);
+    const pushing = run(newBody(), { ...calm, legs: 0.6, burning: true }, 3).state;
+    expect(pushing.tunnel).toBeCloseTo(effortTunnel(0.6), 2);
+    expect(effortTunnel(0.6)).toBeGreaterThan(0.05);
+    expect(effortTunnel(1)).toBe(0);
+    expect(effortTunnel(FEEL.effortOnset)).toBe(0);
+    // Monotone, above the resting tunnel all the way down, and the same at empty.
+    for (let legs = 0.85; legs > 0.01; legs -= 0.05) {
+      expect(effortTunnel(legs)).toBeGreaterThanOrEqual(steadyTunnel(legs));
+      expect(effortTunnel(legs - 0.05)).toBeGreaterThanOrEqual(effortTunnel(legs));
+    }
+    expect(effortTunnel(0)).toBeCloseTo(FEEL.tunnelMax, 6);
+    const eased = run(pushing, { ...calm, legs: 0.6, burning: false }, 4).state;
+    expect(eased.tunnel).toBeLessThan(0.01);
+  });
+
+  it('thumps while burning Legs from three quarters down (Stuart: so you know you are pushing), not above', () => {
+    expect(FEEL.heartBelow).toBe(0.75);
+    expect(run(newBody(), { ...calm, legs: 0.9, burning: true }, 1).state.drive).toBe(0);
+    expect(run(newBody(), { ...calm, legs: 0.6, burning: true }, 1).state.drive).toBe(1);
     expect(run(newBody(), { ...calm, legs: 0.2, burning: true }, 1).state.drive).toBe(1);
   });
   it('settles to silence over about three seconds when the player stops pushing', () => {

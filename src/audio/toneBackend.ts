@@ -19,7 +19,7 @@ const LIMITER_DB = -1;
 /** The voices of the empty-press cues: routed to their own bus so a hush can cut them. */
 const CUE_VOICES: ReadonlySet<VoiceName> = new Set<VoiceName>(['quack', 'churn']);
 /** The heart's thump: quiet under the music. Its strength per beat comes from the caller (0..1). */
-const HEART_DB = -8;
+const HEART_DB = -1;
 /** Music sits about 4 dB under a one-shot while it rings. */
 const DUCK_GAIN = 10 ** (-4 / 20);
 const DUCK_RECOVER = 0.25;

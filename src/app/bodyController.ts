@@ -12,6 +12,7 @@ import type { AudioPort } from '../audioPort';
 import {
   FEEL,
   heartBpm,
+  heartLoudness,
   newBody,
   stepBody,
   swellEnvelope,
@@ -197,9 +198,10 @@ export function createBodyController(ports: BodyPorts): BodyController {
         nextAt += Math.ceil(late / (period * 1000)) * period * 1000;
       } else {
         const at = Math.max(nextAt, nowMs);
-        ports.audio?.heartbeat((at - nowMs) / 1000, drive * FEEL.heartGain, period);
+        const loud = drive * heartLoudness(legs);
+        ports.audio?.heartbeat((at - nowMs) / 1000, loud * FEEL.heartGain, period);
         booked = true;
-        queued = { at, period, gain: drive };
+        queued = { at, period, gain: loud };
         nextAt += period * 1000;
       }
     }

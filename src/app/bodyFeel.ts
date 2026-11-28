@@ -19,6 +19,13 @@ export const FEEL = {
   tunnelFaint: 0.28,
   /** The steady tunnel's strongest, at empty. Kept under `snapCap` so the snap has room. */
   tunnelMax: 0.8,
+  /**
+   * While the player is pushing or boosting the tunnel begins sooner, so the effort is felt long
+   * before the end (Stuart, 2026-11-28): Legs at which it begins, and its strength at
+   * `tunnelStrongBelow`. It lets go again when the push stops.
+   */
+  effortOnset: 0.85,
+  effortFaint: 0.4,
   /** The most the tunnel reaches, only for the moment of the snap. */
   snapCap: 1,
   /** The snap eases from `snapCap` back to the steady level over this long, seconds. */
@@ -35,8 +42,13 @@ export const FEEL = {
   tunnelOpenRate: 1.2,
   tunnelReleaseRate: 6,
 
-  /** The heart thumps only while the player burns Legs under this much. */
-  heartBelow: 0.25,
+  /**
+   * The heart thumps only while the player burns Legs under this much. Stuart, 2026-11-28: 0.25
+   * left about three seconds of heart before empty; it starts early and quiet instead.
+   */
+  heartBelow: 0.75,
+  /** The heart's loudness at `heartBelow`, as a share of its loudness at empty. */
+  heartQuiet: 0.45,
   /** Beats a minute at `heartBelow`, and at empty. One swell per beat: 2.83 a second at the top. */
   bpmAtOnset: 100,
   bpmAtEmpty: 170,
@@ -59,7 +71,7 @@ export const FEEL = {
   /** The red swell's strongest opacity (the flash bound: see bodyFlash.test.ts). */
   swellMax: 0.06,
   /** The heartbeat's strength at full drive, 0..1 (the voice's own level is in toneBackend). */
-  heartGain: 0.55,
+  heartGain: 0.9,
   /** A beat is booked with the audio clock this long before it is due, seconds. */
   heartLookaheadSeconds: 0.06,
   /** A beat overdue by more than this (a stall) is dropped, never replayed, seconds. */
@@ -87,6 +99,23 @@ export function steadyTunnel(legs: number): number {
   }
   const t = clamp01((FEEL.tunnelStrongBelow - legs) / FEEL.tunnelStrongBelow);
   return FEEL.tunnelFaint + (FEEL.tunnelMax - FEEL.tunnelFaint) * t;
+}
+
+/** The tunnel while burning Legs: earlier and a little deeper than the resting one, the same at empty. */
+export function effortTunnel(legs: number): number {
+  if (legs >= FEEL.effortOnset) return 0;
+  if (legs >= FEEL.tunnelStrongBelow) {
+    const t = (FEEL.effortOnset - legs) / (FEEL.effortOnset - FEEL.tunnelStrongBelow);
+    return FEEL.effortFaint * smooth(t);
+  }
+  const t = clamp01((FEEL.tunnelStrongBelow - legs) / FEEL.tunnelStrongBelow);
+  return FEEL.effortFaint + (FEEL.tunnelMax - FEEL.effortFaint) * t;
+}
+
+/** How loud the heart is for these Legs, as a share of full: quiet up high, full at empty. */
+export function heartLoudness(legs: number): number {
+  const t = clamp01((FEEL.heartBelow - legs) / FEEL.heartBelow);
+  return FEEL.heartQuiet + (1 - FEEL.heartQuiet) * t;
 }
 
 /** Beats a minute for these Legs at full drive: the heart says Legs, not terrain or the music's tempo. */
@@ -205,7 +234,10 @@ export function stepBody(
   }
 
   const release = refill ? FEEL.releaseSeconds : Math.max(0, s.release - dt);
-  const target = steadyTunnel(legs);
+  const target =
+    input.burning && !input.held
+      ? Math.max(steadyTunnel(legs), effortTunnel(legs))
+      : steadyTunnel(legs);
   const rate =
     target > s.level
       ? FEEL.tunnelCloseRate
