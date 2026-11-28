@@ -336,6 +336,10 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       );
     }
   }
+  // A prime's banner stands over its painted line (the line itself is road paint).
+  for (const { at } of pieces(course, 'prime')) {
+    arch(group, b, track, at, 'PRIME', PALETTE.bannerPrime, options.font);
+  }
   for (const { at } of pieces(course, 'finish')) {
     arch(group, b, track, at, 'FINISH', PALETTE.bannerFinish, options.font);
   }

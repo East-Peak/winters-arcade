@@ -25,6 +25,8 @@ export const PALETTE = {
   catchWindow: 0x4f7f86,
   /** The chevrons of a launch pad: hot orange, the one loud colour on the tarmac. */
   padPaint: 0xff6a1f,
+  /** The line across the road at a prime: teal, to read apart from the pads' orange and the yellow line. */
+  primePaint: 0x1fc6b4,
 
   oak: 0x41602c,
   oakDark: 0x30491f,
@@ -36,6 +38,7 @@ export const PALETTE = {
   tentRed: 0xd8432e,
   tentBlue: 0x2f6fb5,
   bannerKom: 0xd8432e,
+  bannerPrime: 0x178f83,
   bannerFinish: 0x1d1b22,
   redKite: 0xd3202a,
   post: 0xe9e4d8,

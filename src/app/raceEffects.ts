@@ -16,10 +16,10 @@ import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '.
 import type { Race, RaceEvent } from '../game/types';
 import type { SoundName } from '../audioPort';
 import { isHeld, TUNING } from '../sim';
-import { firstOccurrence } from '../track';
+import { firstOccurrence, occurrences } from '../track';
 import type { Track } from '../track/types';
 import { createContactLatch } from '../ui/contact';
-import { bottlePopup, komPopup, POPUPS } from '../ui/copy';
+import { bottlePopup, komPopup, POPUPS, primeAheadPopup, primePopup } from '../ui/copy';
 import { createEmptyBoostNag } from '../ui/emptyBoost';
 import type { PopupTone } from '../ui/hud';
 import type { TallyEvent } from '../ui/tally';
@@ -213,10 +213,42 @@ export function createRaceReactions(track: Track): RaceReactions {
           effects: [sound('kom')],
           popups: [say('kom', 'race', 0, komPopup(event.boost), 'good')],
         };
-      case 'primeAhead':
+      case 'primeAhead': {
+        // The bell rings for the leading rider; the words say how far the line is for the player.
+        const line = occurrences(track.course, 'prime').find(
+          (o) => o.occurrence === event.occurrence,
+        );
+        const player = race.riders[0];
+        if (!line || !player) return NOTHING;
+        return {
+          effects: [],
+          popups: [
+            say('primeAhead', 'race', undefined, primeAheadPopup(line.at - player.s), 'cool'),
+          ],
+        };
+      }
       case 'prime':
-        // TODO: B3 step 3, commit 3 gives primes their callouts.
-        return NOTHING;
+        if (event.rider !== 0) {
+          // Another rider's prime is news only from a rider the player can see.
+          return isNewsFromRider(race, event.rider)
+            ? {
+                effects: [],
+                popups: [
+                  say(
+                    'prime',
+                    'race',
+                    event.rider,
+                    `PRIME: ${nameOf(race, event.rider, '')}`,
+                    'cool',
+                  ),
+                ],
+              }
+            : NOTHING;
+        }
+        return {
+          effects: [sound('grab')],
+          popups: [say('prime', 'race', 0, primePopup(event.boost), 'good')],
+        };
       case 'disqualified':
         // Nothing may say "back in the race" above the ref's last word.
         return { effects: [{ kind: 'clearPopups' }, sound('disqualified')], popups: [] };

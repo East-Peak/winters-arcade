@@ -44,6 +44,7 @@ export const POLICY = {
   noBoosts: { size: 'big', priority: 40, expiryMs: BANNER_MS + 100, paced: false, answer: true },
   // Rewards and news about the player: rare, spaced.
   kom: { size: 'big', priority: 60, expiryMs: 3000, paced: true },
+  prime: { size: 'big', priority: 58, expiryMs: 3000, paced: true },
   grab: { size: 'big', priority: 55, expiryMs: 3000, paced: true },
   pickup: { size: 'big', priority: 50, expiryMs: 2500, paced: true },
   missedBottle: { size: 'big', priority: 45, expiryMs: 2000, paced: true },
@@ -54,6 +55,7 @@ export const POLICY = {
   crosswind: { size: 'big', priority: 26, expiryMs: 3000, paced: true },
   // Cues about nobody, and other riders' news.
   feedAhead: { size: 'toast', priority: 50, expiryMs: 2500, paced: false },
+  primeAhead: { size: 'toast', priority: 52, expiryMs: 2500, paced: false },
   windUp: { size: 'toast', priority: 30, expiryMs: 1500, paced: false },
 } as const satisfies Record<string, CalloutRow>;
 

@@ -4,6 +4,7 @@ import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { padArms } from './padPaint';
+import { primeLine } from './primePaint';
 import { PALETTE } from './palette';
 
 const HALF_WIDTH = 3.5;
@@ -112,6 +113,12 @@ export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): G
       const [a, b, c, d] = arm.map((p) => point(track, p.s, p.d, PAINT_LIFT));
       chunk(paints, arm[0].s).quad(a as Vec3, b as Vec3, c as Vec3, d as Vec3, PALETTE.padPaint);
     }
+  }
+
+  // Each prime: a band across the whole road, where the rule reads the line.
+  for (const prime of pieces(track.course, 'prime')) {
+    const [a, b, c, d] = primeLine(prime).map((p) => point(track, p.s, p.d, PAINT_LIFT));
+    chunk(paints, prime.at).quad(a as Vec3, b as Vec3, c as Vec3, d as Vec3, PALETTE.primePaint);
   }
 
   const group = new Group();

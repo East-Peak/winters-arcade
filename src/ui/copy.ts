@@ -122,6 +122,11 @@ export const POPUPS = {
   kom: 'KOM! +1 boost',
   /** Already carrying as many boosts as you can. */
   komFull: 'KOM!',
+  /** The bell for a prime; `primeAheadPopup` adds how far the line is. */
+  primeAhead: 'PRIME IN',
+  prime: 'PRIME! +1 boost',
+  /** Already carrying as many boosts as you can. */
+  primeFull: 'PRIME!',
   cleanLine: 'Clean line',
   yellowLine: 'Yellow line!',
   offRoad: 'Off the road!',
@@ -139,3 +144,10 @@ export const bottlePopup = (boost: boolean): string => (boost ? POPUPS.grab : PO
 
 /** The KOM's pop-up: it only promises a boost when one came with it. */
 export const komPopup = (boost: boolean): string => (boost ? POPUPS.kom : POPUPS.komFull);
+
+/** The prime's pop-up: it only promises a boost when one came with it. */
+export const primePopup = (boost: boolean): string => (boost ? POPUPS.prime : POPUPS.primeFull);
+
+/** The bell for a prime: how far to the line, to the nearest 10 m. */
+export const primeAheadPopup = (metres: number): string =>
+  `${POPUPS.primeAhead} ${Math.round(Math.max(0, metres) / 10) * 10} m`;
