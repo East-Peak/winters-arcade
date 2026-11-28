@@ -162,6 +162,21 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
   `ahead` metres in front of the leader, 12 by default) so it can win the prime. The three-boost control is still
   marked `it.fails`: a finding about the game (see the test).
 
+## Wild cards (Goal B3)
+
+- A `winters` race has two wild cards, drawn at the title from the race seed: the surprise prime's place and
+  what the feed bag holds (`src/track/wild.ts`, each on its own seeded stream, the wind's untouched). `playRace`
+  rides the draw of its own `seed` (the same function the title calls), so every lab race is repeatable;
+  `wild: { surprise, musette }` names them instead, as `wind` names a wind. The slice draws none.
+- Each `RaceRecord` has `wild` (what the race was ridden with) and `primeIds` (the showing each `primeWinners`
+  entry was: `prime-flats#0`, `prime-surprise#0`, ... in the order won). `primeWinners[0]` is still the first
+  set prime: the surprise prime stands no earlier than 1,650 m.
+- The personas know the surprise prime only from its bell, as a set prime (`racePrimes`, gated by the bell). In
+  `decisions.ts` its bell and line are decision points only in a race that drew one; the gate also holds with
+  them left out of the list (`without: ['surprise-bell', 'surprise-prime']`), so it never depends on where it fell.
+- The pad and selective-late proofs (`padProofs`, `selectiveProofs`) build their own races by hand and have no
+  wild cards: they measure one rule, not the lap.
+
 ## The B3 proofs and the report table
 
 - `decisions.test.ts` (something to decide: zero gaps over 20 s, cups-out and pads/primes-out controls),
@@ -169,4 +184,5 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
   3.5 to 5.5 minute band is held for the lap; the shoulder-cutter's gap is marked there).
 - The report table (lap times per persona per wind, the 20 s list, prime winners, pad use): run
   `B3_REPORT=/tmp/b3.md npx vitest run src/lab/b3Report.test.ts` (a markdown file, and the numbers as JSON beside it).
+  It also tabulates the wild-card draw over 1,000 seeds (the musette near 600, 300 and 100; where the surprise prime lands).
   The pad margin comes from `PAD_REPORT=/tmp/pads.json npx vitest run src/lab/padProofs.test.ts`.

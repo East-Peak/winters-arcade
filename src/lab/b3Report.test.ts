@@ -6,6 +6,7 @@ import { courseDefinition } from '../track/courses';
 import { lap } from './decisions';
 import { HUMAN_PERSONAS, type HumanPersonaId } from './personas';
 import { courseTrack, playRace } from './play';
+import { drawWild, MUSETTES, type Musette } from '../track/wild';
 
 /**
  * The Goal B3 report table, produced from the lab on the tree it is run on. Skipped unless B3_REPORT
@@ -31,12 +32,68 @@ const SLOW = 900_000;
 
 const one = (n: number): string => n.toFixed(1);
 
+/** How often each musette is drawn, and where the surprise prime lands, over seeds 1 to `seeds`. */
+function wildTable(seeds: number): {
+  musette: Record<Musette, number>;
+  stretches: { from: number; to: number; count: number }[];
+  places: Record<number, number>;
+} {
+  const data = course.wild!;
+  const musette: Record<Musette, number> = { one: 0, legs: 0, two: 0 };
+  const stretches = data.surprise.map((s) => ({ ...s, count: 0 }));
+  const places: Record<number, number> = {};
+  for (let seed = 1; seed <= seeds; seed++) {
+    const wild = drawWild(data, seed);
+    musette[wild.musette]++;
+    const at = wild.surprise as number;
+    places[at] = (places[at] ?? 0) + 1;
+    stretches.find((s) => at >= s.from && at <= s.to)!.count++;
+  }
+  return { musette, stretches, places };
+}
+
+/** The wild cards' lines for the report. */
+function wildLines(seeds: number): string[] {
+  const t = wildTable(seeds);
+  return [
+    `## Wild cards: the draw over seeds 1 to ${seeds}`,
+    '',
+    `- musette: ${MUSETTES.map((m) => `${m} ${t.musette[m]}`).join(', ')} (about 600, 300 and 100 in 1,000)`,
+    `- surprise prime, by stretch: ${t.stretches.map((s) => `${s.from} to ${s.to}: ${s.count}`).join('; ')}`,
+    `- surprise prime, by place (m: seeds): ${Object.entries(t.places)
+      .map(([at, n]) => `${at}: ${n}`)
+      .join(', ')}`,
+  ];
+}
+
+describe('the wild cards over 1,000 seeds (always run: it is only the draw)', () => {
+  const t = wildTable(1000);
+
+  it('draws the musette near 600, 300 and 100', () => {
+    expect(t.musette.one + t.musette.legs + t.musette.two).toBe(1000);
+    expect(Math.abs(t.musette.one - 600)).toBeLessThan(45);
+    expect(Math.abs(t.musette.legs - 300)).toBeLessThan(45);
+    expect(Math.abs(t.musette.two - 100)).toBeLessThan(30);
+  });
+
+  it('lands the surprise prime in every listed stretch, about in proportion to its length', () => {
+    const total = t.stretches.reduce((n, s) => n + (s.to - s.from), 0);
+    for (const s of t.stretches) {
+      expect(s.count).toBeGreaterThan(0);
+      expect(Math.abs(s.count - (1000 * (s.to - s.from)) / total)).toBeLessThan(70);
+    }
+  });
+});
+
 describe.skipIf(!process.env.B3_REPORT)('the B3 report table', () => {
   it(
     'is written',
     () => {
       const out: string[] = ['# Goal B3 report table (from the lab)', ''];
       const json: Record<string, unknown> = {};
+
+      out.push(...wildLines(1000), '');
+      json.wild = wildTable(1000);
 
       // ---- lap times -------------------------------------------------------------
       out.push('## Lap times, seconds: mean (min to max), seeds 1 to 8', '');
@@ -107,8 +164,11 @@ describe.skipIf(!process.env.B3_REPORT)('the B3 report table', () => {
                 }
               },
             });
+            // The set primes only: the surprise prime is reported with the wild cards.
             rec.primeWinners.forEach((rider, i) => {
-              const id = primes[i]?.id ?? `prime-${i}`;
+              const showing = rec.primeIds[i] ?? '';
+              if (showing.startsWith('prime-surprise')) return;
+              const id = showing.replace(/#\d+$/, '');
               const who = rider === 0 ? 'lab rider' : (rec.ids[rider] ?? '?');
               const row = ((primeWins[persona] as Record<string, Record<string, number>>)[id] ??=
                 {});

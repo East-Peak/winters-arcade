@@ -210,3 +210,16 @@ recorder needed nothing new: it is a pure function of course and position. `GAME
 is the lab's switch (0 is full help all lap). `winters-v3` was re-recorded in the commit that made
 the help fade, after all 36 slice traces compared exactly and the slice manifest was re-pinned
 (the new `GAME.chase.taper` number changed the fingerprint).
+
+**Wild cards (B3 step 7).** A course that lists wild data (the full lap) draws two cards at the title with the
+wind: the surprise prime's place and what the feed bag holds (`Race.wild`, from `src/track/wild.ts`). A fixture names
+its own (`Fixture.wild`, never drawn: the 18 full-lap fixtures take six combinations in turn, covering every bag and
+all three stretches); a fixture that names none rides with none. The recorder, for such a course only
+(`Features.wild`), digests the draw before the prime winners at every step and records `terminal.wild` (the place,
+the bag, the surprise prime's winner); a `grab` event carries the `bag` the same way. A slice recording has none of
+it. The race keeps one list of its primes (`racePrimes`: the course's set ones plus the drawn one, in road order);
+the events `primeAhead` and `prime` read it, so the order above is unchanged and the surprise prime comes in its
+place along the road. `winters-v3` was re-recorded in the commit that made the surprise prime pay, in the commit
+that made the musette, and in the commit that taught the lab personas (the player of 3 of its fixtures) to sprint for
+the surprise prime from its bell, each time after all 36 slice traces compared exactly (the slice manifest was not
+re-pinned).

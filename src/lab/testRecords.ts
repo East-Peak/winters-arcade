@@ -1,3 +1,4 @@
+import { NO_WILD } from '../track/wild';
 import type { PlaceRow, RaceRecord } from './play';
 
 const IDS = ['you', 'diesel', 'feather', 'metronome', 'limpet', 'rookie'] as const;
@@ -63,6 +64,8 @@ export function fakeRecord(
     leadChangeS: [200, 900],
     komBy: null,
     primeWinners: [],
+    primeIds: [],
+    wild: NO_WILD,
     primePaid: 0,
     fronted: false,
     ...over,

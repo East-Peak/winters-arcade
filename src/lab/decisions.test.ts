@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CALM, type Wind } from '../sim';
 import { courseDefinition } from '../track/courses';
+import { drawWild, type Wild } from '../track/wild';
 import { decisionPoints, gapsBetween, lap, type Lap, type PointKind } from './decisions';
 
 /**
@@ -47,6 +48,17 @@ describe('the measure', () => {
     ]);
   });
 
+  it('counts the surprise prime\u2019s bell and line only when the race has one', () => {
+    const drawn: Wild = { surprise: 1800, musette: 'one' };
+    const kinds = (wild?: Wild) => decisionPoints('winters', wild).map((p) => `${p.kind}@${p.at}`);
+    expect(kinds()).not.toContain('surprise-bell@1500');
+    expect(kinds()).not.toContain('surprise-prime@1800');
+    expect(kinds(drawn)).toContain('surprise-bell@1500');
+    expect(kinds(drawn)).toContain('surprise-prime@1800');
+    const points = decisionPoints('winters', drawn);
+    expect(points.map((p) => p.at)).toEqual([...points.map((p) => p.at)].sort((a, b) => a - b));
+  });
+
   it('lists every kind of decision point on the lap, in road order, and not the crosswind banner', () => {
     const points = decisionPoints('winters');
     const kinds = new Set(points.map((p) => p.kind));
@@ -57,6 +69,8 @@ describe('the measure', () => {
     expect(points.filter((p) => p.kind === 'prime-bell')).toHaveLength(2);
   });
 });
+
+const SURPRISE_KINDS: readonly PointKind[] = ['surprise-bell', 'surprise-prime'];
 
 describe('something to decide: no stretch of the competent rider’s lap longer than 20 s', () => {
   it(
@@ -88,4 +102,48 @@ describe('something to decide: no stretch of the competent rider’s lap longer 
     },
     SLOW,
   );
+});
+
+describe('the surprise prime is never what closes a gap', () => {
+  it(
+    'zero violations with its bell and line left out of the list, on every lap (so it holds wherever it was drawn)',
+    () => {
+      const all = laps(SURPRISE_KINDS);
+      expect(
+        violations(all).map((l) => `${l.wind} seed ${l.seed}: ${JSON.stringify(l.longest)}`),
+      ).toEqual([]);
+    },
+    SLOW,
+  );
+
+  it(
+    'zero violations with it counted, at each place the lap lists for it, in each wind (it is far from the tight stretches in one of them)',
+    () => {
+      const stretches = course.wild!.surprise;
+      const places = stretches.map((s) => s.to);
+      const found: string[] = [];
+      for (const surprise of places) {
+        const wild: Wild = { surprise, musette: 'one' };
+        for (const wind of WINDS) {
+          const l = lap({ seed: 1, wind, wild });
+          expect(
+            l.met.some((m) => m.label.startsWith(`surprise-prime`)),
+            `${surprise}`,
+          ).toBe(true);
+          if (l.longest.seconds > LIMIT)
+            found.push(`${surprise} ${l.wind}: ${JSON.stringify(l.longest)}`);
+        }
+      }
+      expect(found).toEqual([]);
+    },
+    SLOW,
+  );
+
+  it('the seeded draw the lab rides is the title\u2019s draw', () => {
+    const l = lap({ seed: 5, wind: CALM });
+    const wild = drawWild(course.wild, 5);
+    expect(l.met.filter((m) => m.label.startsWith('surprise-prime')).map((m) => m.label)).toEqual([
+      `surprise-prime prime-surprise ${wild.surprise}`,
+    ]);
+  });
 });

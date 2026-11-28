@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { firstOccurrence } from '../track/course';
+import { drawWild } from '../track/wild';
 import { playRace } from './play';
 import { courseTrack } from './play';
 
@@ -57,6 +58,17 @@ describe('the lab rider and the first prime', () => {
     const record = playRace({ seed: 3, course: 'winters', persona: 'competent' });
     // The two set primes and the race's surprise prime (drawn from the seed, as at the title).
     expect(record.primeWinners).toHaveLength(3);
+    expect(record.primeIds).toEqual(['prime-flats#0', 'prime-surprise#0', 'prime-valley#0']);
+    expect(record.wild).toEqual(drawWild(courseTrack('winters').course.wild, 3));
+    // A race can name its wild cards: the same race, its surprise prime elsewhere.
+    const named = playRace({
+      seed: 3,
+      course: 'winters',
+      persona: 'competent',
+      wild: { surprise: 5340, musette: 'two' },
+    });
+    expect(named.wild).toEqual({ surprise: 5340, musette: 'two' });
+    expect(named.primeIds).toContain('prime-surprise#0');
     expect(record.primePaid).toBe(record.primeWinners.filter((w) => w === 0).length);
     // The slice has none.
     const slice = playRace({ seed: 3, persona: 'competent' });

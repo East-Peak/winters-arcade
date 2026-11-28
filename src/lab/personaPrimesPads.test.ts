@@ -175,3 +175,48 @@ describe('the personas and the pads', () => {
     expect(SKILLS.casual.pads).toBeNull();
   });
 });
+
+describe('the personas and the surprise prime', () => {
+  const TIMM = 1800;
+  const nearSurprise = (s: number): boolean => nearLine(s, TIMM);
+
+  it(
+    'know nothing of where it is before its bell: the same ride whatever was drawn',
+    () => {
+      // The first set prime (1200) is ridden first, and the earliest bell of any place is at 1350.
+      const trail = (surprise: number | null): number[] => {
+        const seen: number[] = [];
+        playRace({
+          seed: 4,
+          course: 'winters',
+          persona: 'competent',
+          wild: { surprise, musette: 'one' },
+          capSeconds: 90,
+          onStep: (before) => {
+            if (Math.max(...before.riders.map((r) => r.s)) < 1340) seen.push(before.riders[0]!.s);
+          },
+        });
+        return seen;
+      };
+      const base = trail(null);
+      expect(base.length).toBeGreaterThan(300);
+      for (const surprise of [1700, 1950, 4260, 5340]) expect(trail(surprise)).toEqual(base);
+    },
+    SLOW,
+  );
+
+  it(
+    'sprint for it from its bell, as for any prime',
+    () => {
+      const count = (surprise: number | null): number =>
+        SEEDS.filter((seed) =>
+          ignitions('competent', seed, {
+            wild: { surprise, musette: 'one' },
+            start: { matches: 5 },
+          }).some(nearSurprise),
+        ).length;
+      expect(count(TIMM)).toBeGreaterThan(count(null));
+    },
+    SLOW,
+  );
+});

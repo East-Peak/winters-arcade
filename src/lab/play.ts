@@ -144,6 +144,10 @@ export interface RaceRecord {
   readonly komBy: number | null;
   /** Roster index of whoever won each prime, in the order won (empty on a course without primes). */
   readonly primeWinners: readonly number[];
+  /** The showing each of those was (`prime-flats#0`, `prime-surprise#0`), in the same order. */
+  readonly primeIds: readonly string[];
+  /** The wild cards the race was ridden with (what the seed drew, or what the options named). */
+  readonly wild: Wild;
   /** Boosts the primes actually paid the lab rider (what the game paid, under the carry limit). */
   readonly primePaid: number;
   /** The rider was put on the front at the first prime's bell (`front` was asked for and happened). */
@@ -245,6 +249,7 @@ function ride(options: PlayOptions): RaceRecord {
   };
   let komBy: number | null = null;
   const primeWinners: number[] = [];
+  const primeIds: string[] = [];
   let primePaid = 0;
   const lead = createLeadTracker();
   let heldSteps = 0;
@@ -317,6 +322,7 @@ function ride(options: PlayOptions): RaceRecord {
       else if (e.type === 'kom') komBy = e.rider;
       else if (e.type === 'prime') {
         primeWinners.push(e.rider);
+        primeIds.push(e.occurrence);
         if (e.rider === 0) primePaid += paidByPrime(before, race);
       }
     }
@@ -423,6 +429,8 @@ function ride(options: PlayOptions): RaceRecord {
     bottle: final.bottlesTaken.length > 0,
     komBy,
     primeWinners,
+    primeIds,
+    wild,
     primePaid,
     fronted,
   };

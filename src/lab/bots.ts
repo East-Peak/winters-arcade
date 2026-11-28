@@ -3,7 +3,14 @@ import { clamp, holdLaneSteer } from '../game/dynamics';
 import { sheltersOf } from '../game/shelters';
 import type { Control, Race, Rider } from '../game/types';
 import { NO_SHELTER, shelterLane, TUNING } from '../sim';
-import { finishLine, nextAhead, nextShowingAhead, occurrences } from '../track/course';
+import { racePrimes } from '../game/racePrimes';
+import {
+  finishLine,
+  nextAhead,
+  nextShowingAhead,
+  occurrenceIndex,
+  occurrences,
+} from '../track/course';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import { createRng } from './rng';
@@ -397,12 +404,15 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       if (flags.prime === 'sprint') return occurrences(course, 'prime')[0];
       const habit = skill.primes;
       if (!habit) return undefined;
-      const prime = occurrences(course, 'prime').find(
-        (p) => p.at > self.s && !world.primesWon.some((w) => w.occurrence === p.occurrence),
+      const front = world.riders.reduce((best, r) => Math.max(best, r.s), -Infinity);
+      // Only a prime whose bell has rung is known (the drawn one's place is nothing before it).
+      const prime = racePrimes(occurrenceIndex(course), world.wild).find(
+        (p) =>
+          p.at > self.s &&
+          front >= p.at - GAME.prime.announce &&
+          !world.primesWon.some((w) => w.occurrence === p.occurrence),
       );
       if (!prime) return undefined;
-      const front = world.riders.reduce((best, r) => Math.max(best, r.s), -Infinity);
-      if (front < prime.at - GAME.prime.announce) return undefined;
       let chosen = primeChosen.get(prime.at);
       if (chosen === undefined) {
         chosen = self.effort.matches >= habit.minBoosts && front - view.s <= habit.field;
