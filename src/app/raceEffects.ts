@@ -213,6 +213,10 @@ export function createRaceReactions(track: Track): RaceReactions {
           effects: [sound('kom')],
           popups: [say('kom', 'race', 0, komPopup(event.boost), 'good')],
         };
+      case 'primeAhead':
+      case 'prime':
+        // TODO: B3 step 3, commit 3 gives primes their callouts.
+        return NOTHING;
       case 'disqualified':
         // Nothing may say "back in the race" above the ref's last word.
         return { effects: [{ kind: 'clearPopups' }, sound('disqualified')], popups: [] };

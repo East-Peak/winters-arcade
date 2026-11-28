@@ -1,7 +1,8 @@
 import { TUNING } from '../../sim';
 import { nextShowingAhead, occurrences } from '../../track/course';
 import { AI } from '../ai';
-import type { Control } from '../types';
+import { GAME } from '../config';
+import type { Control, Memory } from '../types';
 import { comesThrough } from './comesThrough';
 import type { Intent } from './intent';
 import { steerToward, type BrainView } from './view';
@@ -74,6 +75,47 @@ export function attackNow({ me }: BrainView): boolean {
   return next !== undefined && me.s >= next;
 }
 
+/** What a rider's prime sprint says this step: press, and what to remember. */
+interface Sprint {
+  readonly press: boolean;
+  readonly memory?: Memory;
+}
+
+/**
+ * The opportunistic channel: a sprint for the next prime. It is decided once, when the leading
+ * rider rings the bell (300 m out): sprint only with at least `GAME.prime.minBoosts` boosts, within
+ * `GAME.prime.field` metres of the front, and never if the profile is timid. The rider then presses
+ * once, `GAME.prime.sprintLead` metres before the line. The press is marked opportunistic, so it is
+ * never counted against the script, and it waits its turn behind a scripted press. Memory: `primeAt` (the line decided about) and `primeSprint`
+ * (1 while a sprint is still to be pressed).
+ */
+export function primeSprint({ me, race, track }: BrainView, scripted = false): Sprint {
+  const prime = occurrences(track.course, 'prime').find(
+    (p) => p.at > me.s && !race.primesWon.some((w) => w.occurrence === p.occurrence),
+  );
+  if (!prime) return { press: false };
+  const { memory } = me.brain;
+  let front = -Infinity;
+  for (const r of race.riders) front = Math.max(front, r.s);
+  if (front < prime.at - GAME.prime.announce) return { press: false };
+  let known = memory;
+  if (memory.primeAt !== prime.at) {
+    const sprints =
+      me.profile.timid !== true &&
+      me.effort.matches >= GAME.prime.minBoosts &&
+      front - me.s <= GAME.prime.field;
+    known = { ...memory, primeAt: prime.at, primeSprint: sprints ? 1 : 0 };
+  }
+  const press =
+    known.primeSprint === 1 &&
+    !scripted &&
+    prime.at - me.s <= GAME.prime.sprintLead &&
+    me.windUp === 0 &&
+    me.effort.matches > 0;
+  if (press) known = { ...known, primeSprint: 0 };
+  return known === memory ? { press } : { press, memory: known };
+}
+
 /**
  * Today's policy as one rider's brain: ride the lane the layers choose, and attack where the
  * script says. Stateless: it reads only the race. (Braking is a channel over every intent: see
@@ -87,6 +129,14 @@ export function ride(view: BrainView): Control {
 export const rideIntent: Intent = {
   think: (view) => {
     const lane = rideLane(view);
-    return { control: { steer: steerToward(view, lane), action: attackNow(view) }, lane };
+    const scripted = attackNow(view);
+    const sprint = primeSprint(view, scripted);
+    const control: Control = {
+      steer: steerToward(view, lane),
+      action: scripted || sprint.press,
+      // A press that is only the sprint is the rider's own; the script keeps its place.
+      ...(sprint.press && { opportunistic: true }),
+    };
+    return sprint.memory ? { control, lane, memory: sprint.memory } : { control, lane };
   },
 };

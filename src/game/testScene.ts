@@ -1,4 +1,4 @@
-import { loadTrack } from '../track';
+import { loadTrack, type Track } from '../track';
 import { createRace } from './race';
 import { rosterFor, type RiderProfile } from './roster';
 import type { Race } from './types';
@@ -14,14 +14,14 @@ export interface Spot {
 
 /**
  * A race built by hand for a rule test: riders in roster order (the first spot is the player)
- * at exactly these places, with only these pick-ups on the road. Everything else is as at the
+ * at exactly these places, with only these pick-ups on the road (on the slice, or the `track` given). Everything else is as at the
  * start of the real race.
  */
 export function scene(
   spots: readonly Spot[],
   pickups: readonly { s: number; d: number }[] = [],
+  track: Track = loadTrack('slice'),
 ): Race {
-  const track = loadTrack('slice');
   const shipped = rosterFor(track.course);
   const roster = spots.map((spot, i) => ({ ...(shipped[i] as RiderProfile), ...spot.profile }));
   const race = createRace(track, roster);

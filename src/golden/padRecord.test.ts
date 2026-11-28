@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { courseDefinition } from '../track/courses';
 import { pieces } from '../track';
 import { WINTERS_CALM_FIXTURES, type Fixture } from './fixtures';
-import { CHECKPOINT_FIELDS, PAD_CHECKPOINT_FIELDS, recordFixture } from './record';
+import {
+  CHECKPOINT_FIELDS,
+  checkpointFieldsFor,
+  PAD_CHECKPOINT_FIELDS,
+  recordFixture,
+} from './record';
 
 const SLICE: Fixture = {
   id: 'unit-sit-in',
@@ -23,14 +28,18 @@ describe('the recorder and launch pads', () => {
 
   it('adds one column to a full-lap recording: whether each rider is on a pad', () => {
     const golden = recordFixture(WINTERS_CALM_FIXTURES[0] as Fixture);
-    expect(golden.checkpointFields).toEqual(PAD_CHECKPOINT_FIELDS);
+    // A column per feature, in order: the pads' first, then the primes'.
+    expect(golden.checkpointFields).toEqual(checkpointFieldsFor({ pads: true, primes: true }));
+    expect(golden.checkpointFields.slice(0, PAD_CHECKPOINT_FIELDS.length)).toEqual(
+      PAD_CHECKPOINT_FIELDS,
+    );
     expect(PAD_CHECKPOINT_FIELDS.slice(0, -1)).toEqual(CHECKPOINT_FIELDS);
     const on = PAD_CHECKPOINT_FIELDS.indexOf('onPad');
     const pads = pieces(courseDefinition('winters'), 'pad');
     let onCount = 0;
     for (const c of golden.checkpoints)
       for (const row of c.riders) {
-        expect(row).toHaveLength(PAD_CHECKPOINT_FIELDS.length);
+        expect(row).toHaveLength(golden.checkpointFields.length);
         const s = row[0] as number;
         const inside = pads.some((p) => s >= p.from && s <= p.to);
         expect(row[on], `s ${s}`).toBe(inside ? 1 : 0);

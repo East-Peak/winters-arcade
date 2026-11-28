@@ -30,8 +30,33 @@ export const CHECKPOINT_FIELDS = [
   'cap',
 ] as const;
 
-/** A full-lap recording adds this one column: whether the rider is on a launch pad. */
+/** A course with launch pads adds this column: whether the rider is on a pad. */
 export const PAD_CHECKPOINT_FIELDS = [...CHECKPOINT_FIELDS, 'onPad'] as const;
+
+/**
+ * A recording grows one column per feature, each switched on by the course having that piece, and
+ * always in this order: a course with none (the slice) records exactly the columns it always did.
+ */
+export interface Features {
+  /** The course has launch pads: `onPad`. */
+  readonly pads: boolean;
+  /** The course has primes: `primes`, how many each rider has won, and the race's prime winners. */
+  readonly primes: boolean;
+}
+
+export function featuresOf(course: CourseDefinition): Features {
+  const marks = occurrenceIndex(course);
+  return { pads: marks.pad.length > 0, primes: marks.prime.length > 0 };
+}
+
+/** The checkpoint columns of a course with these features. */
+export function checkpointFieldsFor(features: Features): readonly string[] {
+  return [
+    ...CHECKPOINT_FIELDS,
+    ...(features.pads ? ['onPad'] : []),
+    ...(features.primes ? ['primes'] : []),
+  ];
+}
 
 export interface Checkpoint {
   /** Steps completed. */
@@ -67,6 +92,8 @@ export interface Terminal {
   readonly pickups: readonly PickupState[];
   /** The KOM showings (occurrence ids) won. */
   readonly komsTaken: readonly string[];
+  /** Who won which prime showing; only a course with primes has the field. */
+  readonly primesWon?: Race['primesWon'];
 }
 
 /** One row of the classification, with the fields it has always had (no more). */
@@ -190,7 +217,8 @@ const flag = (on: boolean | undefined): number => (on === true ? 1 : 0);
 function stepNumbers(
   race: Race,
   controls: readonly Control[],
-  padCourse: CourseDefinition | null = null,
+  course: CourseDefinition | null = null,
+  features: Features = { pads: false, primes: false },
 ): number[] {
   const out: number[] = [
     race.time,
@@ -199,6 +227,11 @@ function stepNumbers(
     race.komsTaken.length,
     ...race.komsTaken.map(textBits),
   ];
+  // Who has won which prime: each showing's name, then the rider.
+  if (features.primes) {
+    out.push(race.primesWon.length);
+    for (const w of race.primesWon) out.push(textBits(w.occurrence), w.rider);
+  }
   for (const r of race.riders) {
     for (const value of Object.values(riderState(r))) {
       // A list (the bottles taken) goes in as its length, then each id.
@@ -206,8 +239,8 @@ function stepNumbers(
         out.push(value.length, ...value.map(textBits));
       else out.push(bits(value));
     }
-    // Only a course with pads digests where the rider stands against them: a slice step is as it was.
-    if (padCourse) out.push(flag(padAt(padCourse, r.s) !== null));
+    // Each feature digests its own state only on a course that has the piece: a slice step is as it was.
+    if (features.pads && course) out.push(flag(padAt(course, r.s) !== null));
   }
   for (const c of controls)
     out.push(c.steer, flag(c.action), flag(c.ease), flag(c.push), c.cap ?? -1);
@@ -217,10 +250,13 @@ function stepNumbers(
 }
 
 function checkpointRow(
-  r: Rider,
+  race: Race,
+  index: number,
   c: Control,
-  padCourse: CourseDefinition | null,
+  course: CourseDefinition,
+  features: Features,
 ): (number | null)[] {
+  const r = race.riders[index] as Rider;
   const row = [
     r.s,
     r.d,
@@ -237,7 +273,9 @@ function checkpointRow(
     flag(c.push),
     c.cap ?? null,
   ];
-  return padCourse ? [...row, flag(padAt(padCourse, r.s) !== null)] : row;
+  if (features.pads) row.push(flag(padAt(course, r.s) !== null));
+  if (features.primes) row.push(race.primesWon.filter((w) => w.rider === index).length);
+  return row;
 }
 
 function eventRecord(step: number, e: RaceEvent): EventRecord {
@@ -256,7 +294,7 @@ function eventRecord(step: number, e: RaceEvent): EventRecord {
 export function createRecorder(fixture: Fixture) {
   const digest = createDigest();
   const course = courseDefinition(fixture.course);
-  const padCourse = occurrenceIndex(course).pad.length > 0 ? course : null;
+  const features = featuresOf(course);
   const checkpoints: Checkpoint[] = [];
   const events: EventRecord[] = [];
   let steps = 0;
@@ -265,13 +303,15 @@ export function createRecorder(fixture: Fixture) {
     checkpoints,
     onStep({ step, controls, after }: StepInfo): void {
       steps = step;
-      digest.add(stepNumbers(after, controls, padCourse));
+      digest.add(stepNumbers(after, controls, course, features));
       for (const e of after.events) events.push(eventRecord(step, e));
       if (step % CHECKPOINT_EVERY === 0) {
         checkpoints.push({
           step,
           time: after.time,
-          riders: after.riders.map((r, i) => checkpointRow(r, controls[i] as Control, padCourse)),
+          riders: after.riders.map((_, i) =>
+            checkpointRow(after, i, controls[i] as Control, course, features),
+          ),
           intents: after.riders.map((r) => r.brain.intent),
           // Last, so a difference is first reported as the rider and field it shows in.
           digest: digest.hex(),
@@ -281,13 +321,13 @@ export function createRecorder(fixture: Fixture) {
     finish(end: Race, timedOut: boolean, track: Track): Golden {
       const settled = settleRace(end, track);
       const settledDigest = createDigest();
-      settledDigest.add(stepNumbers(settled, [], padCourse));
+      settledDigest.add(stepNumbers(settled, [], course, features));
       return {
         fixture: fixture.id,
         ids: end.riders.map((r) => r.profile.id),
         steps,
         timedOut,
-        checkpointFields: padCourse ? PAD_CHECKPOINT_FIELDS : CHECKPOINT_FIELDS,
+        checkpointFields: checkpointFieldsFor(features),
         checkpoints,
         events,
         finalDigest: digest.hex(),
@@ -299,6 +339,7 @@ export function createRecorder(fixture: Fixture) {
           moto: motoState(end.moto),
           pickups: end.pickups.map(pickupState),
           komsTaken: end.komsTaken,
+          ...(features.primes && { primesWon: end.primesWon }),
         },
         results: results(end, track).map(resultRow),
         settledDigest: settledDigest.hex(),

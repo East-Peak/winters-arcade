@@ -113,6 +113,7 @@ export function createRace(
     phase: 'racing',
     action: 'none',
     komsTaken: [],
+    primesWon: [],
     pickups: pieces(track.course, 'cup').map((cup) => ({
       id: cup.id,
       s: cup.at,
@@ -231,8 +232,9 @@ function moveRider(
       // An AI rider shows their hand first: out of the saddle for a second, then they go.
       windUp = GAME.windUpSeconds;
       action = 'windUp';
-      attacksUsed += 1;
-    } else if (!r.isPlayer && effort.matches === 0) {
+      // A prime sprint is the rider's own move: it never spends a place in the script.
+      if (!control.opportunistic) attacksUsed += 1;
+    } else if (!r.isPlayer && effort.matches === 0 && !control.opportunistic) {
       // Out of matches: the scripted attack is spent without one. (While winding up or
       // mid-attack it simply waits its turn.)
       attacksUsed += 1;
@@ -501,7 +503,7 @@ function advance(
   // Once the player's race is over they are just another rider on the road.
   resolveBumps(riders, before, judged);
 
-  let { komsTaken } = race;
+  let { komsTaken, primesWon } = race;
   let phase: Race['phase'] = race.phase;
   let player = riders[0] as Rider;
   const wasHeld = isHeld((before[0] as Rider).penalty);
@@ -608,6 +610,40 @@ function advance(
     }
   }
 
+  // Primes: the bell when the leading rider is 300 m out, then the first rider across the line.
+  const lead = (r: readonly Rider[]) => r.reduce((m, x) => Math.max(m, x.s), -Infinity);
+  const leadBefore = lead(before);
+  const leadAfter = lead(riders);
+  for (const prime of marks.prime) {
+    if (crossing(leadBefore, leadAfter, prime.at - GAME.prime.announce) !== null) {
+      events.push({ type: 'primeAhead', occurrence: prime.occurrence });
+    }
+  }
+  for (const prime of marks.prime) {
+    if (primesWon.some((w) => w.occurrence === prime.occurrence)) continue;
+    // Positions after the collisions, as for the KOM; a rider who is finished or out cannot win it.
+    let first: { rider: number; at: number } | null = null;
+    riders.forEach((r, i) => {
+      if (r.finishTime !== null || r.penalty.disqualified) return;
+      const at = crossing((before[i] as Rider).s, r.s, prime.at);
+      if (at !== null && (first === null || at < first.at)) first = { rider: i, at };
+    });
+    const won = first as { rider: number; at: number } | null;
+    if (won) {
+      const winner = riders[won.rider] as Rider;
+      let effort = winner.effort;
+      for (let n = 0; n < GAME.prime.boosts; n++) effort = gainMatch(effort);
+      riders[won.rider] = { ...winner, effort };
+      primesWon = [...primesWon, { occurrence: prime.occurrence, rider: won.rider }];
+      events.push({
+        type: 'prime',
+        rider: won.rider,
+        boost: effort.matches > winner.effort.matches,
+        occurrence: prime.occurrence,
+      });
+    }
+  }
+
   // The finish counts on the last lap only (the course shows it nowhere else).
   const line = finishLine(course);
   riders.forEach((r, i) => {
@@ -667,6 +703,7 @@ function advance(
     phase,
     action,
     komsTaken,
+    primesWon,
     pickups,
     events,
   };

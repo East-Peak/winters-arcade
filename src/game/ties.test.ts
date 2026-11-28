@@ -1,6 +1,6 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { loadTrack } from '../track';
+import { firstOccurrence, loadTrack } from '../track';
 import { GAME } from './config';
 import { stepRace } from './race';
 import { scene } from './testScene';
@@ -42,6 +42,33 @@ describe('a tie for the KOM', () => {
     expect(after.events.filter((e) => e.type === 'kom')).toEqual([
       { type: 'kom', rider: 1, boost: true, occurrence: 'summit#0' },
     ]);
+  });
+});
+
+describe('a tie for a prime', () => {
+  it('goes to the lower roster index', () => {
+    const full = loadTrack('winters');
+    const road = { ...full, samples: full.samples.map((s) => ({ ...s, curvature: 0 })) };
+    const line = firstOccurrence(road.course, 'prime').at;
+    const race = scene(
+      [
+        PLAYER_FAR_BACK,
+        { s: line - 0.1, d: 1.0, v: 12, matches: 2, profile: twin },
+        { s: line - 0.1, d: 3.0, v: 12, matches: 2, profile: twin },
+      ],
+      [],
+      road,
+    );
+    const after = stepRace(race, still, road);
+    const [, a, b] = after.riders;
+    // Both really did cross the line at the very same moment.
+    expect(a?.s).toBe(b?.s);
+    expect(a?.s).toBeGreaterThan(line);
+    expect(after.events.filter((e) => e.type === 'prime')).toEqual([
+      { type: 'prime', rider: 1, boost: true, occurrence: 'prime-flats#0' },
+    ]);
+    expect(a?.effort.matches).toBe(3);
+    expect(b?.effort.matches).toBe(2);
   });
 });
 

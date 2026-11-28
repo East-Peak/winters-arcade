@@ -123,6 +123,15 @@ export const GAME = {
    */
   pad: { boostScale: 1.5, attackLead: 20 },
   /**
+   * Primes (a line across the road, a course piece). The first rider over it is paid `boosts`
+   * boosts (never above the carry limit; the lab sets this to prove the prize cannot snowball), and
+   * the leading rider's crossing of `announce` metres before the line rings the bell. A computer
+   * rider sprints for one only if it holds at least `minBoosts` and is within `field` metres of the
+   * front at the bell (a rider the profile calls timid never does), and it presses `sprintLead`
+   * metres before the line: the wind-up (about a second) lands the boost just ahead of it.
+   */
+  prime: { boosts: 1, announce: 300, field: 30, minBoosts: 2, sprintLead: 60 },
+  /**
    * Every AI attack is telegraphed: the rider winds up for this long first, so the player
    * can always see it coming and answer it.
    */

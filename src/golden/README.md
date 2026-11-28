@@ -42,8 +42,10 @@ Any change to these is a behaviour change.
    2. the player's, only while the ref is judging: `closeCall` or `bust`, `disqualified`,
       `released`, `lastKilometre`, `feedAhead`, `missedBottle`, `sittingIn`;
    3. `kom`;
-   4. `finish`, in roster order;
-   5. per pick-up, in pick-up order: `pickup`, then the taker's `windUp` if they wind up.
+   4. `primeAhead` (the bell: the leading rider is 300 m from a prime's line), per prime in course order;
+   5. `prime` (first across the line), per prime in course order;
+   6. `finish`, in roster order;
+   7. per pick-up, in pick-up order: `pickup`, then the taker's `windUp` if they wind up.
 
 `golden.test.ts` pins these against every stored golden.
 
@@ -52,6 +54,8 @@ constructed race:
 
 - a tie for the KOM goes to the lower roster index;
 - a tie for a pick-up goes to the lower roster index;
+- a tie for a prime goes to the lower roster index (a rider who has finished or been disqualified
+  cannot win one, and the crossing is judged on positions after collisions);
 - two level riders in one another's way: the lower index is ridden through, the higher is held
   (it makes no ground that step, and keeps the lesser of its speed and the wheel's, see
   "Contact and braking" below);
@@ -189,3 +193,13 @@ it every step; a slice recording has no such column and digests exactly what it 
 `GAME.pad.boostScale` times as long there; a computer rider's scripted attack in reach of a pad is
 placed so its ignition lands on it), after all 36 slice traces compared exactly and the slice
 manifest was re-pinned (the new `GAME.pad` number changed the fingerprint).
+
+**Primes (B3 step 3).** A prime is a course piece, awarded per showing and carried in the race as
+`primesWon` (showing and rider, in the order won). A recording grows one column per feature, each
+switched on by the course having that piece (`featuresOf` in `record.ts`): `onPad` for pads, then
+`primes` (how many each rider has won) for primes; a course with neither (the slice) records exactly
+the columns it always did. The running digest takes, on a course with primes, the winners before the
+riders. The event order above is pinned by `src/game/primes.test.ts` (a constructed loop with a KOM,
+two bells and a prime on one line, then a prime on the finish) and the tie by `ties.test.ts`.
+`winters-v3` was re-recorded in the commit that made primes pay, after all 36 slice traces compared
+exactly and the slice manifest was re-pinned (`GAME.prime` and the `timid` flag changed the fingerprint).

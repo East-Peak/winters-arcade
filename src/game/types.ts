@@ -97,10 +97,25 @@ export type RaceEvent =
       readonly rider: number;
       readonly occurrence: string;
     }
+  /** The leading rider is `GAME.prime.announce` metres from a prime's line: the bell. */
+  | { readonly type: 'primeAhead'; readonly occurrence: string }
+  /** First across a prime's line; `boost` is false when the winner was already at the carry limit. */
+  | {
+      readonly type: 'prime';
+      readonly rider: number;
+      readonly boost: boolean;
+      readonly occurrence: string;
+    }
   | { readonly type: 'sittingIn' }
   /** The road turns into a strong crosswind: said once a race, to the player. */
   | { readonly type: 'crosswind' }
   | { readonly type: 'finish'; readonly rider: number; readonly occurrence: string };
+
+/** Who won a prime: the showing (its occurrence id) and the rider's roster index. */
+export interface PrimeWin {
+  readonly occurrence: string;
+  readonly rider: number;
+}
 
 /** A boost waiting on the road: ride over it to pick it up. */
 export interface Pickup {
@@ -131,6 +146,8 @@ export interface Race {
   readonly action: ContextAction;
   /** The KOM showings (occurrence ids) already won. */
   readonly komsTaken: readonly string[];
+  /** The primes already won, in the order they were won. Empty on a course with none. */
+  readonly primesWon: readonly PrimeWin[];
   readonly pickups: readonly Pickup[];
   /** What happened during the last step. */
   readonly events: readonly RaceEvent[];
@@ -143,6 +160,11 @@ export interface Control {
   readonly action: boolean;
   /** Held: ease off — no pedalling, a touch of brake, Legs come back fast. */
   readonly ease?: boolean;
+  /**
+   * The press is the rider's own opportunistic move (a prime sprint), not a scripted attack: it
+   * is never counted against the script (AI riders).
+   */
+  readonly opportunistic?: boolean;
   /** Held: push on — more speed, paid for in Legs. Never spends a boost. */
   readonly push?: boolean;
   /**

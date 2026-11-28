@@ -16,6 +16,8 @@ export interface RiderProfile {
   /** Game distances at which this rider burns a match. The last one is the sprint for the line. */
   readonly attacksAt: readonly number[];
   readonly takesBottle: boolean;
+  /** Never sprints for a prime, however many boosts it holds. */
+  readonly timid?: boolean;
   /** Start slot: 0 is the front of the bunch. */
   readonly slot: number;
 }
@@ -150,6 +152,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackFrom: ['kom', 'line', 'line', 'line'],
     attackBy: [-40, -165, -135, -110],
     takesBottle: true,
+    timid: true,
     slot: 3,
   },
   {
@@ -161,6 +164,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackFrom: ['kom', 'kom', 'line'],
     attackBy: [-680, -400, -125],
     takesBottle: false,
+    timid: true,
     slot: 5,
   },
 ];
