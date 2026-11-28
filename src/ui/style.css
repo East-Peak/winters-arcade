@@ -167,9 +167,9 @@ body {
   opacity: var(--body-tunnel, 0);
   background: radial-gradient(
     ellipse closest-side at 50% 50%,
-    rgba(90, 4, 14, 0) 85%,
-    rgba(96, 6, 16, 0.55) 93%,
-    rgba(58, 0, 10, 0.95) 100%
+    rgba(120, 8, 20, 0) 85%,
+    rgba(120, 8, 20, 0.68) 91%,
+    rgba(70, 0, 12, 0.95) 100%
   );
 }
 

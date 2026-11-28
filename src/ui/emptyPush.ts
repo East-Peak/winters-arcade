@@ -15,6 +15,8 @@ export interface EmptyPush {
     state: { pressed: boolean; canPush: boolean; held: boolean; racing: boolean },
     now: number,
   ): boolean;
+  /** The answer was given some other way at `now` (push held through empty): start the quiet second. */
+  answered(now: number): void;
   reset(): void;
 }
 
@@ -31,6 +33,9 @@ export function createEmptyPush(): EmptyPush {
       if (now - lastAt < EMPTY_PUSH_SECONDS) return false;
       lastAt = now;
       return true;
+    },
+    answered(now) {
+      lastAt = now;
     },
     reset() {
       lastAt = -Infinity;

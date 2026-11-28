@@ -24,8 +24,8 @@ export const FEEL = {
    * gets much darker late (Stuart, 2026-11-28): its strength on full Legs, and at
    * `tunnelStrongBelow`. It lets go again when the push stops.
    */
-  effortBase: 0.16,
-  effortFaint: 0.4,
+  effortBase: 0.3,
+  effortFaint: 0.62,
   /** The most the tunnel reaches, only for the moment of the snap. */
   snapCap: 1,
   /** The snap eases from `snapCap` back to the steady level over this long, seconds. */
@@ -111,7 +111,7 @@ export function steadyTunnel(legs: number): number {
 export function effortTunnel(legs: number): number {
   if (legs >= FEEL.tunnelStrongBelow) {
     const t = clamp01((1 - legs) / (1 - FEEL.tunnelStrongBelow));
-    return FEEL.effortBase + (FEEL.effortFaint - FEEL.effortBase) * t * t;
+    return FEEL.effortBase + (FEEL.effortFaint - FEEL.effortBase) * t;
   }
   const t = clamp01((FEEL.tunnelStrongBelow - legs) / FEEL.tunnelStrongBelow);
   return FEEL.effortFaint + (FEEL.tunnelMax - FEEL.effortFaint) * t;

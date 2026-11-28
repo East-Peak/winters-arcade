@@ -97,18 +97,29 @@ describe('the press at empty', () => {
     expect(t.sounds).toEqual(['quack']);
   });
 
-  it('is silent when push is held through the moment Legs run out (that is the snap)', () => {
+  it('sputters once when push is held through the moment Legs run out (with the snap)', () => {
+    // Stuart, 2026-11-28: holding push all the way down got the red snap but no sound.
     const t = setup();
     t.step(0.5, true);
-    for (const legs of [0.2, 0.1, 0.05, 0.02, 0, 0]) t.step(legs, true);
-    expect(t.sounds).toEqual([]);
+    for (const legs of [0.2, 0.1, 0.05, 0.02, 0, 0]) {
+      t.step(legs, true);
+      t.frames(1);
+    }
+    expect(t.sounds).toEqual(['engine']);
+    // A press straight after is the same moment, not a second answer.
+    t.step(0, false);
+    t.step(0, true);
+    expect(t.sounds).toEqual(['engine']);
   });
 
-  it('is silent on the flicker at the floor while push stays held', () => {
+  it('sputters once, not on every flicker at the floor, while push stays held', () => {
     const t = setup();
     t.step(0.5, true);
-    for (let i = 0; i < 120; i++) t.step(i % 6 < 3 ? 0.02 : 0.045, true);
-    expect(t.sounds).toEqual([]);
+    for (let i = 0; i < 300; i++) {
+      t.step(i % 6 < 3 ? 0.02 : 0.045, true);
+      t.frames(1);
+    }
+    expect(t.sounds).toEqual(['engine']);
   });
 
   it('is silent while Legs can push, and while the ref has the rider', () => {

@@ -157,7 +157,9 @@ describe('the heart', () => {
     );
     // The darkening is kept for late: half the Legs gone is still under half the way there.
     expect(effortTunnel(0.5)).toBeLessThan((FEEL.effortBase + FEEL.tunnelMax) / 2);
-    expect(effortTunnel(0.05)).toBeGreaterThan(3 * FEEL.effortBase);
+    expect(effortTunnel(0.05)).toBeGreaterThan(2 * FEEL.effortBase);
+    // By half Legs it is plainly there (Stuart, 2026-11-28: "at least at the halfway mark").
+    expect(effortTunnel(0.5)).toBeGreaterThanOrEqual(0.45);
     // Monotone, above the resting tunnel all the way down, and the same at empty.
     for (let legs = 1; legs > 0.01; legs -= 0.05) {
       expect(effortTunnel(legs)).toBeGreaterThanOrEqual(steadyTunnel(legs));

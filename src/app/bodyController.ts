@@ -155,6 +155,8 @@ export function createBodyController(ports: BodyPorts): BodyController {
   let wasPushHeld = false;
   /** Legs touched the floor on some step since the last frame (see `BodyInput.emptyEntered`). */
   let emptyLatched = false;
+  /** The race clock at the last step: the empty answer's quiet second is counted on it. */
+  let raceTime = 0;
   /** A press at empty happened since the last frame: its cold swell begins on the next one. */
   let coldPending = false;
   let coldAt: number | null = null;
@@ -244,6 +246,7 @@ export function createBodyController(ports: BodyPorts): BodyController {
         booked = true;
         coldPending = true;
       }
+      raceTime = next.time;
       legs = player.effort.legs;
       if (legs <= ports.floor) emptyLatched = true;
       pushing = player.pushing;
@@ -272,7 +275,7 @@ export function createBodyController(ports: BodyPorts): BodyController {
         return;
       }
       fade = mode === 'over' ? Math.max(0, fade - dt / FEEL.finishFadeSeconds) : 1;
-      body = stepBody(
+      const stepped = stepBody(
         body,
         {
           legs: ports.pin?.legs ?? legs,
@@ -285,8 +288,21 @@ export function createBodyController(ports: BodyPorts): BodyController {
           emptyEntered: ports.pin?.legs === undefined && emptyLatched,
         },
         dt,
-      ).state;
+      );
+      body = stepped.state;
       emptyLatched = false;
+      // Push held all the way down: the snap gets the same sound a fresh press at empty would.
+      if (
+        stepped.snapped &&
+        wasPushHeld &&
+        mode === 'racing' &&
+        !held &&
+        ports.pin?.legs === undefined
+      ) {
+        ports.audio?.event(ports.emptySound ?? FEEL.emptySound);
+        booked = true;
+        emptyPush.answered(raceTime);
+      }
       if (held || mode === 'over') hush();
       else beat(nowMs, body.drive, ports.pin?.legs ?? legs);
       if (queued && queued.at <= nowMs) {
