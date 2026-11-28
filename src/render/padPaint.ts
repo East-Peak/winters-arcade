@@ -16,10 +16,10 @@ export type Arm = readonly [RoadPoint, RoadPoint, RoadPoint, RoadPoint];
 /** The lane the riders ride: right of the double yellow, inside the white edge line. */
 export const LANE = { from: 0.45, to: 3.05 } as const;
 /** How far an arm trails back from the apex along the road, and how thick the stripe is. */
-export const ARM_TRAIL = 1.7;
-export const STRIPE = 1.1;
+export const ARM_TRAIL = 2.2;
+export const STRIPE = 2;
 /** Road distance from one apex to the next. */
-export const PITCH = 6;
+export const PITCH = 5.5;
 
 /** Every arm of every chevron on a pad, in road order. Nothing is drawn outside `from`..`to`. */
 export function padArms(pad: { readonly from: number; readonly to: number }): Arm[] {
