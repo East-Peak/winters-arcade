@@ -48,6 +48,12 @@ export interface Pad {
   readonly from: number;
   readonly to: number;
 }
+/** A prime: a line across the road. The first rider over it gets one boost (`GAME.prime`). */
+export interface Prime {
+  readonly kind: 'prime';
+  readonly id: string;
+  readonly at: number;
+}
 /** The line. Counts on the final lap only. */
 export interface Finish {
   readonly kind: 'finish';
@@ -55,7 +61,7 @@ export interface Finish {
   readonly at: number;
 }
 
-export type SetPiece = FeedZone | Kom | Kite | BaleRow | Pad | Cup | Finish;
+export type SetPiece = FeedZone | Kom | Kite | BaleRow | Pad | Prime | Cup | Finish;
 export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
@@ -193,6 +199,7 @@ function build(course: CourseDefinition): OccurrenceIndex {
     kite: list('kite'),
     bales: list('bales'),
     pad: list('pad'),
+    prime: list('prime'),
     cup: list('cup'),
     finish: list('finish'),
   };

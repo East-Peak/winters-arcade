@@ -39,12 +39,10 @@ const WINTERS_WINDS: readonly WindOption[] = [
 ];
 
 /**
- * Where the later B3 pieces are planned, game metres, so every step keeps to the same numbers:
- * the two primes, and how far a cup keeps from a prime. (The launch pads are course pieces now:
- * ask the course, never a copy of its numbers.) The cups are placed around these.
+ * How far a cup keeps from a prime, game metres. (The launch pads and the primes are course
+ * pieces now: ask the course, never a copy of its numbers.)
  */
 export const WINTERS_PLAN = {
-  primes: [1200, 4700],
   primeClear: 150,
 } as const;
 
@@ -150,6 +148,8 @@ const winters: CourseDefinition = {
     { kind: 'cup', id: 'cup-flats-1', at: 260, d: 2.9 },
     // A launch pad on the opening flats: a boost lit here lasts half as long again.
     { kind: 'pad', id: 'pad-flats', from: 450, to: 550 },
+    // Prime one: the opening flats, once the bunch has settled.
+    { kind: 'prime', id: 'prime-flats', at: 1200 },
     // Windward: Timm, the same cross wind, the outside edge.
     { kind: 'cup', id: 'cup-flats-2', at: 1500, d: 2.8 },
     // The yellow line: 0.3 m from it on Timm, where the road is empty and the line is easy to take.
@@ -169,6 +169,8 @@ const winters: CourseDefinition = {
     // Hay bales line the outside of the two big descent sweeps.
     { kind: 'bales', id: 'bales-1', from: 3520, to: 3750, side: 1 },
     { kind: 'bales', id: 'bales-2', from: 3960, to: 4200, side: -1 },
+    // Prime two: Pleasants Valley, with the kilometre kite still ahead.
+    { kind: 'prime', id: 'prime-valley', at: 4700 },
     // The yellow line, up the valley, after the second prime.
     { kind: 'cup', id: 'cup-valley-1', at: 5150, d: 0.3 },
     // Fifteen seconds out, which is what "1 km to go" feels like on this compressed course.

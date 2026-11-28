@@ -29,6 +29,7 @@ export type {
   Kom,
   Occurrence,
   Pad,
+  Prime,
   OccurrenceIndex,
   PieceKind,
   PieceOf,

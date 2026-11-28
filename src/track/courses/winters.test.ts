@@ -106,7 +106,7 @@ describe('the winters course', () => {
 
   it('keeps every cup 150 m clear of a prime and off every launch pad', () => {
     const at = pieces(winters, 'cup').map((c) => c.at);
-    for (const prime of WINTERS_PLAN.primes) {
+    for (const prime of pieces(winters, 'prime').map((p) => p.at)) {
       for (const m of at)
         expect(Math.abs(m - prime), `cup at ${m}, prime ${prime}`).toBeGreaterThanOrEqual(
           WINTERS_PLAN.primeClear,
@@ -120,8 +120,15 @@ describe('the winters course', () => {
     }
   });
 
-  it('plans its primes where the spec puts them', () => {
-    expect(WINTERS_PLAN.primes).toEqual([1200, 4700]);
+  it('has two primes: the opening flats and Pleasants Valley', () => {
+    expect(pieces(winters, 'prime').map((p) => [p.id, p.at])).toEqual([
+      ['prime-flats', 1200],
+      ['prime-valley', 4700],
+    ]);
+  });
+
+  it('keeps the slice free of primes', () => {
+    expect(pieces(slice, 'prime')).toHaveLength(0);
   });
 
   it('has three launch pads: the opening flats, the corner-4 exit, the foot of Cantelow', () => {
