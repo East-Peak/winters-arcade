@@ -1,4 +1,6 @@
 import { results, settleRace, type Result } from '../game/race';
+import { courseDefinition } from '../track/courses';
+import { occurrenceIndex, padAt, type CourseDefinition } from '../track/course';
 import type { Control, Race, RaceEvent, Rider } from '../game/types';
 import { Track } from '../track/types';
 import { createDigest } from './digest';
@@ -27,6 +29,9 @@ export const CHECKPOINT_FIELDS = [
   // The speed ceiling an AI rider asked for (null: none), the braking channel.
   'cap',
 ] as const;
+
+/** A full-lap recording adds this one column: whether the rider is on a launch pad. */
+export const PAD_CHECKPOINT_FIELDS = [...CHECKPOINT_FIELDS, 'onPad'] as const;
 
 export interface Checkpoint {
   /** Steps completed. */
@@ -182,7 +187,11 @@ function textBits(text: string): number {
 const flag = (on: boolean | undefined): number => (on === true ? 1 : 0);
 
 /** The numbers a step is digested as. The order is part of the contract. */
-function stepNumbers(race: Race, controls: readonly Control[]): number[] {
+function stepNumbers(
+  race: Race,
+  controls: readonly Control[],
+  padCourse: CourseDefinition | null = null,
+): number[] {
   const out: number[] = [
     race.time,
     PHASES.indexOf(race.phase),
@@ -197,6 +206,8 @@ function stepNumbers(race: Race, controls: readonly Control[]): number[] {
         out.push(value.length, ...value.map(textBits));
       else out.push(bits(value));
     }
+    // Only a course with pads digests where the rider stands against them: a slice step is as it was.
+    if (padCourse) out.push(flag(padAt(padCourse, r.s) !== null));
   }
   for (const c of controls)
     out.push(c.steer, flag(c.action), flag(c.ease), flag(c.push), c.cap ?? -1);
@@ -205,8 +216,12 @@ function stepNumbers(race: Race, controls: readonly Control[]): number[] {
   return out;
 }
 
-function checkpointRow(r: Rider, c: Control): (number | null)[] {
-  return [
+function checkpointRow(
+  r: Rider,
+  c: Control,
+  padCourse: CourseDefinition | null,
+): (number | null)[] {
+  const row = [
     r.s,
     r.d,
     r.v,
@@ -222,6 +237,7 @@ function checkpointRow(r: Rider, c: Control): (number | null)[] {
     flag(c.push),
     c.cap ?? null,
   ];
+  return padCourse ? [...row, flag(padAt(padCourse, r.s) !== null)] : row;
 }
 
 function eventRecord(step: number, e: RaceEvent): EventRecord {
@@ -239,6 +255,8 @@ function eventRecord(step: number, e: RaceEvent): EventRecord {
 /** Collects a golden from the steps of one run: hand it each step, then ask for the rest. */
 export function createRecorder(fixture: Fixture) {
   const digest = createDigest();
+  const course = courseDefinition(fixture.course);
+  const padCourse = occurrenceIndex(course).pad.length > 0 ? course : null;
   const checkpoints: Checkpoint[] = [];
   const events: EventRecord[] = [];
   let steps = 0;
@@ -247,13 +265,13 @@ export function createRecorder(fixture: Fixture) {
     checkpoints,
     onStep({ step, controls, after }: StepInfo): void {
       steps = step;
-      digest.add(stepNumbers(after, controls));
+      digest.add(stepNumbers(after, controls, padCourse));
       for (const e of after.events) events.push(eventRecord(step, e));
       if (step % CHECKPOINT_EVERY === 0) {
         checkpoints.push({
           step,
           time: after.time,
-          riders: after.riders.map((r, i) => checkpointRow(r, controls[i] as Control)),
+          riders: after.riders.map((r, i) => checkpointRow(r, controls[i] as Control, padCourse)),
           intents: after.riders.map((r) => r.brain.intent),
           // Last, so a difference is first reported as the rider and field it shows in.
           digest: digest.hex(),
@@ -263,13 +281,13 @@ export function createRecorder(fixture: Fixture) {
     finish(end: Race, timedOut: boolean, track: Track): Golden {
       const settled = settleRace(end, track);
       const settledDigest = createDigest();
-      settledDigest.add(stepNumbers(settled, []));
+      settledDigest.add(stepNumbers(settled, [], padCourse));
       return {
         fixture: fixture.id,
         ids: end.riders.map((r) => r.profile.id),
         steps,
         timedOut,
-        checkpointFields: CHECKPOINT_FIELDS,
+        checkpointFields: padCourse ? PAD_CHECKPOINT_FIELDS : CHECKPOINT_FIELDS,
         checkpoints,
         events,
         finalDigest: digest.hex(),

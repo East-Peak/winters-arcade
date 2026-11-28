@@ -29,15 +29,19 @@ export function canAttack(e: Effort, t: EffortTuning = TUNING.effort): boolean {
 }
 
 /**
- * Burns one match: lights a boost, or stacks it on the one already burning and restarts
- * the clock. Costs no Legs. A no-op (same object) if not allowed.
+ * Burns one match: lights a boost, or stacks it on the one already burning. Boosts share one
+ * timer, set to the larger of what remains and the base duration times `scale` (the place of
+ * ignition: a launch pad's, 1 anywhere else). What remains is never multiplied, and a boost
+ * lit off a pad never shortens a longer timer. With scale 1 this is the base duration, as it
+ * always was (what remains is never more than that). Costs no Legs. A no-op (same object) if
+ * not allowed.
  */
-export function attack(e: Effort, t: EffortTuning = TUNING.effort): Effort {
+export function attack(e: Effort, t: EffortTuning = TUNING.effort, scale = 1): Effort {
   if (!canAttack(e, t)) return e;
   return {
     legs: Math.max(0, e.legs - t.attackMatchCost),
     matches: e.matches - 1,
-    attackTimeLeft: t.attackDuration,
+    attackTimeLeft: Math.max(e.attackTimeLeft, t.attackDuration * scale),
     stack: e.attackTimeLeft > 0 ? e.stack + 1 : 1,
   };
 }

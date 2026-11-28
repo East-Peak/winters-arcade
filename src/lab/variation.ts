@@ -1,4 +1,4 @@
-import { rosterFor, type RiderProfile } from '../game/roster';
+import { placeAttacksOnPads, rosterFor, type RiderProfile } from '../game/roster';
 import { finishLine, type CourseDefinition } from '../track/course';
 import { createRng, deriveSeed } from './rng';
 
@@ -16,7 +16,7 @@ const WILD_SWAP = 0.1;
 /**
  * One race's field. Starts from ROSTER (so `--set ROSTER…` overrides carry through) and
  * jitters, from the seed alone: AI strengths (±1.5%), every attack point (±40 m, kept in
- * order, the sprint before the line) and the start order (neighbouring swaps, now and
+ * order, the sprint before the line, an attack in reach of a pad placed on it again) and the start order (neighbouring swaps, now and
  * then one longer swap — the player's slot included). The player stays at index 0.
  */
 export function variedRoster(seed: number, course: CourseDefinition): RiderProfile[] {
@@ -42,10 +42,14 @@ export function variedRoster(seed: number, course: CourseDefinition): RiderProfi
     const slot = order.indexOf(i);
     if (i === 0) return { ...base, slot };
     const strength = base.strength * (1 + rng.range(-STRENGTH_JITTER, STRENGTH_JITTER));
-    const attacksAt = base.attacksAt
-      .map((at) => at + rng.range(-ATTACK_JITTER, ATTACK_JITTER))
-      .sort((a, b) => a - b)
-      .map((at, k, all) => (k === all.length - 1 ? Math.min(at, sprintLimit) : at));
+    // Jitter first, then place on a pad again: the jitter must not carry an ignition off it.
+    const attacksAt = placeAttacksOnPads(
+      course,
+      base.attacksAt
+        .map((at) => at + rng.range(-ATTACK_JITTER, ATTACK_JITTER))
+        .sort((a, b) => a - b)
+        .map((at, k, all) => (k === all.length - 1 ? Math.min(at, sprintLimit) : at)),
+    );
     return { ...base, strength, attacksAt, slot };
   });
 }

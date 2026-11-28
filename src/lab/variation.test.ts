@@ -1,7 +1,8 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { ROSTER, rosterFor } from '../game/roster';
-import { courseDefinition } from '../track';
+import { GAME } from '../game/config';
+import { courseDefinition, pieces } from '../track';
 import { variedRoster } from './variation';
 
 const FINISH = SLICE_MARKS.finish;
@@ -66,5 +67,36 @@ describe('variedRoster', () => {
     expect(player / n).toBeGreaterThan(0.25);
     expect(player / n).toBeLessThan(0.9);
     expect(identity / n).toBeLessThan(0.3);
+  });
+});
+
+describe('variedRoster on a course with launch pads', () => {
+  const winters = courseDefinition('winters');
+  const pads = pieces(winters, 'pad');
+  const target = (p: { from: number; to: number }): number =>
+    (p.from + p.to) / 2 - GAME.pad.attackLead;
+
+  it('keeps every attack in reach of a pad on that pad after the +/-40 m jitter', () => {
+    let reaching = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const roster = variedRoster(seed, winters);
+      const rookie = roster.find((r) => r.id === 'rookie')!;
+      expect(rookie.attacksAt[0], `seed ${seed}`).toBe(target(pads[2]!));
+      for (const rider of roster)
+        for (const p of pads)
+          for (const a of rider.attacksAt.filter((x) => x >= p.from - 150 && x <= p.to)) {
+            reaching++;
+            expect(a, `${rider.id} seed ${seed}`).toBe(target(p));
+          }
+    }
+    expect(reaching).toBeGreaterThanOrEqual(300);
+  });
+
+  it('still jitters the attacks that no pad reaches, and keeps each script the same length', () => {
+    const shipped = rosterFor(winters);
+    const roster = variedRoster(7, winters);
+    roster.forEach((r, i) => expect(r.attacksAt).toHaveLength(shipped[i]!.attacksAt.length));
+    const feather = roster.find((r) => r.id === 'feather')!;
+    expect(feather.attacksAt).not.toEqual(shipped.find((r) => r.id === 'feather')!.attacksAt);
   });
 });

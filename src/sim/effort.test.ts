@@ -217,3 +217,34 @@ describe('robustness', () => {
     );
   });
 });
+
+describe('boosts lit with a duration scale (launch pads)', () => {
+  it('last the base duration times the scale, and scale 1 is the plain boost', () => {
+    const plain = attack(rider());
+    expect(attack(rider(), T, 1)).toEqual(plain);
+    expect(attack(rider(), T, 1.5).attackTimeLeft).toBe(T.attackDuration * 1.5);
+    // Power is untouched: the scale changes how long, not how hard.
+    expect(powerMultiplier(attack(rider(), T, 1.5))).toBe(powerMultiplier(plain));
+  });
+
+  it('never multiply what remains, and never shorten a longer timer', () => {
+    let e = attack(rider({ matches: 5 }), T, 1.5);
+    e = tickEffort(e, 1, flat);
+    const left = e.attackTimeLeft;
+    expect(left).toBeCloseTo(T.attackDuration * 1.5 - 1, 12);
+    // An off-pad boost on a long timer leaves it as it is (the stack still grows).
+    const off = attack(e, T, 1);
+    expect(off.attackTimeLeft).toBe(left);
+    expect(off.stack).toBe(2);
+    // A pad boost on a short timer raises it to the scaled base, not to remaining x scale.
+    const short = tickEffort(attack(rider({ matches: 5 })), 3, flat);
+    expect(short.attackTimeLeft).toBeCloseTo(1, 12);
+    expect(attack(short, T, 1.5).attackTimeLeft).toBe(T.attackDuration * 1.5);
+  });
+
+  it('with scale 1 set the timer to the base duration, as before', () => {
+    let e = attack(rider({ matches: 5 }));
+    e = tickEffort(e, 2, flat);
+    expect(attack(e).attackTimeLeft).toBe(T.attackDuration);
+  });
+});

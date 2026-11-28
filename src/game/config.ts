@@ -116,6 +116,13 @@ export const GAME = {
     glareTime: 1.6,
   },
   /**
+   * Launch pads (painted road, a course piece). A boost lit on one burns `boostScale` times as long
+   * (boosts share one timer: see `attack` in sim/effort); nothing else changes on a pad. `attackLead`
+   * is how far ahead of a pad's middle a computer rider's scripted attack is placed, so its
+   * ignition (after the wind-up, about a second at race speed) lands on the pad.
+   */
+  pad: { boostScale: 1.5, attackLead: 20 },
+  /**
    * Every AI attack is telegraphed: the rider winds up for this long first, so the player
    * can always see it coming and answer it.
    */

@@ -149,6 +149,15 @@ function inFeedSpan(feeds: readonly Occurrence<'feed'>[], quietUntil: number, at
   return false;
 }
 
+/**
+ * How long a boost lit here lasts, as a multiple of the base: `GAME.pad.boostScale` on a launch
+ * pad, 1 anywhere else. Judged at ignition (a rider who winds up first: at the wind-up's end).
+ */
+function ignitionScale(marks: OccurrenceIndex, s: number): number {
+  for (const p of marks.pad) if (s >= p.from && s <= p.to) return GAME.pad.boostScale;
+  return 1;
+}
+
 /** Is there a KOM still to be ridden over? */
 function komAhead(marks: OccurrenceIndex, s: number): boolean {
   for (const k of marks.kom) if (k.at > s) return true;
@@ -216,7 +225,7 @@ function moveRider(
   if (control.action) {
     const available = contextAction({ effort, held });
     if (available === 'attack' && r.isPlayer) {
-      effort = attack(effort);
+      effort = attack(effort, TUNING.effort, ignitionScale(marks, r.s));
       action = 'attack';
     } else if (available === 'attack' && windUp === 0) {
       // An AI rider shows their hand first: out of the saddle for a second, then they go.
@@ -232,7 +241,7 @@ function moveRider(
   if (windUp > 0 && action !== 'windUp') {
     windUp = windUp - dt < 1e-9 ? 0 : windUp - dt;
     if (windUp === 0 && !held) {
-      const launched = attack(effort);
+      const launched = attack(effort, TUNING.effort, ignitionScale(marks, r.s));
       if (launched !== effort) action = 'attack';
       effort = launched;
     }

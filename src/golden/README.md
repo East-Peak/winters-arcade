@@ -181,3 +181,11 @@ cut the full lap's road cups from eighteen to six, which changes every full-lap 
 set can compare any more. They are not read by any test; the slice's `v2` was compared exactly
 (36 of 36) before `winters-v3` was recorded, and it is never re-recorded. Each later B3 commit that
 changes full-lap racing re-records `winters-v3` in the same commit, after the slice compares exactly.
+
+**Launch pads (B3 step 2).** A recording of a course that has pads (the full lap) carries one more
+checkpoint column, `onPad` (1 when the rider is on a pad, see `PAD_CHECKPOINT_FIELDS`), and digests
+it every step; a slice recording has no such column and digests exactly what it always did.
+`winters-v3` was re-recorded in the commit that made riders ignite on pads (boosts last
+`GAME.pad.boostScale` times as long there; a computer rider's scripted attack in reach of a pad is
+placed so its ignition lands on it), after all 36 slice traces compared exactly and the slice
+manifest was re-pinned (the new `GAME.pad` number changed the fingerprint).

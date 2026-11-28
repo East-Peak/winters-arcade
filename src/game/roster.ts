@@ -1,4 +1,5 @@
 import { finishLine, occurrences, type CourseDefinition } from '../track/course';
+import { GAME } from './config';
 
 /**
  * The bunch. Fictional riders with harmless quirks — no real names, nobody's expense.
@@ -39,6 +40,31 @@ export function markAt(course: CourseDefinition, mark: AttackMark): number | nul
   return tops.length === 0 ? null : Math.min(...tops);
 }
 
+/** How far before a pad an attack is still moved onto it, metres. */
+const PAD_REACH = 150;
+
+/**
+ * A scripted attack that stands within 150 m before a pad (or on it) is moved so that its
+ * ignition, a wind-up later, lands in the middle of that pad. It is moved, never added: the script
+ * keeps its length, and stays in order. A course with no pads (the slice) gets its script back
+ * untouched. Idempotent, so the lab can jitter an attack point and place it again.
+ */
+export function placeAttacksOnPads(
+  course: CourseDefinition,
+  attacksAt: readonly number[],
+): readonly number[] {
+  const pads = occurrences(course, 'pad');
+  if (pads.length === 0) return attacksAt;
+  let moved = false;
+  const placed = attacksAt.map((at) => {
+    const pad = pads.find((p) => at >= p.from - PAD_REACH && at <= p.to);
+    if (!pad) return at;
+    moved = true;
+    return (pad.from + pad.to) / 2 - GAME.pad.attackLead;
+  });
+  return moved ? placed.sort((a, b) => a - b) : attacksAt;
+}
+
 /** The roster ridden on `course`: every attack placed against that course's landmarks. */
 export function rosterFor(
   course: CourseDefinition,
@@ -47,10 +73,13 @@ export function rosterFor(
   // A landmark the course does not have (no KOM) takes its attacks with it: no climb, no attack there.
   return plan.map(({ attackFrom, attackBy, ...profile }) => ({
     ...profile,
-    attacksAt: attackBy.flatMap((by, i) => {
-      const at = markAt(course, attackFrom[i] as AttackMark);
-      return at === null ? [] : [at + by];
-    }),
+    attacksAt: placeAttacksOnPads(
+      course,
+      attackBy.flatMap((by, i) => {
+        const at = markAt(course, attackFrom[i] as AttackMark);
+        return at === null ? [] : [at + by];
+      }),
+    ),
   }));
 }
 
