@@ -537,46 +537,91 @@
   paint-order: stroke;
 }
 
-/* The wind mark: bottom left of the map, an arrow for where the wind blows and a word for how hard. */
+/*
+ * The wind mark: the map's header, as the place plate is the ladder's. A big arrow for where the
+ * wind blows (north-up, like the map) and a word for how hard. On a phone it is a small chip in
+ * the map's corner (below).
+ * The arrow also stays on the map itself, bottom left (desktop only: the phone has the chip).
+ */
 .wr-wind {
+  display: contents;
+}
+.wr-wind-onmap {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
+  left: 10px;
+  bottom: 10px;
+  width: 40px;
+  height: 40px;
+  opacity: 0.85;
+}
+.wr-wind[data-calm='true'] .wr-wind-onmap,
+.touch .wr-wind-onmap {
+  display: none;
+}
+.wr-wind-head {
+  position: absolute;
+  box-sizing: border-box;
+  left: -3px;
+  right: -3px;
+  bottom: 100%;
+  height: 46px;
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 5px 2px 2px;
-  border-radius: 6px;
-  background: rgba(26, 20, 16, 0.72);
+  gap: 8px;
+  padding: 0 12px 0 8px;
+  background: var(--plate-bg);
+  border: var(--plate-border);
+  border-bottom: 0;
   color: var(--paper);
-  font-size: 11px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1;
 }
+.wr-wind-head::before {
+  content: 'WIND';
+  order: 2;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--gold);
+}
 .wr-wind-svg {
-  width: 18px;
-  height: 18px;
+  width: 36px;
+  height: 36px;
   flex: none;
 }
 .wr-wind-arrow {
   fill: none;
-  stroke: var(--paper);
-  stroke-width: 2.4;
+  stroke: var(--gold);
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .wr-wind[data-calm='true'] .wr-wind-svg {
   display: none;
 }
-.touch .wr-wind {
-  left: 2px;
+.touch .wr-wind-head {
+  right: auto;
   bottom: 2px;
+  height: auto;
+  gap: 3px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(26, 20, 16, 0.72);
+  font-size: 11px;
+  left: 2px;
   padding: 1px 3px 1px 1px;
+}
+.touch .wr-wind-head::before {
+  content: none;
 }
 .touch .wr-wind-svg {
   width: 14px;
   height: 14px;
+}
+.touch .wr-wind-arrow {
+  stroke: var(--paper);
+  stroke-width: 2.4;
 }
 
 /* ---------- Climb card: drops in under the course strip ---------- */

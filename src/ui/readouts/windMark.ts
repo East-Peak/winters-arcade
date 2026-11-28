@@ -24,15 +24,24 @@ export function arrowLength(speed: number): number {
 
 export function createWindMark(): WindMark {
   const arrow = svg('path', { class: 'wr-wind-arrow', d: '' });
+  // The same arrow again, on the map itself (desktop: the header carries the word).
+  const onMap = svg('path', { class: 'wr-wind-arrow', d: '' });
   const word = el('span', 'wr-wind-word');
   const root = el(
     'div',
     'wr-wind',
-    svg('svg', { viewBox: '0 0 24 24', class: 'wr-wind-svg' }, arrow),
-    word,
+    el(
+      'div',
+      'wr-wind-head',
+      svg('svg', { viewBox: '0 0 24 24', class: 'wr-wind-svg' }, arrow),
+      word,
+    ),
+    svg('svg', { viewBox: '0 0 24 24', class: 'wr-wind-onmap' }, onMap),
   );
-  const setPath = attrSetter(arrow, 'd');
-  const setTransform = attrSetter(arrow, 'transform');
+  const arrows = [arrow, onMap].map((a) => ({
+    path: attrSetter(a, 'd'),
+    transform: attrSetter(a, 'transform'),
+  }));
   const setWord = textSetter(word);
   const setCalm = attrSetter(root, 'data-calm');
   return {
@@ -42,16 +51,18 @@ export function createWindMark(): WindMark {
       setCalm(String(calm));
       setWord(strengthWord(wind.speed));
       if (calm) {
-        setPath('');
+        for (const a of arrows) a.path('');
         return;
       }
       // An arrow centred in the box, pointing up before it is turned to where the wind goes.
       const half = arrowLength(wind.speed) / 2;
       const head = 4.5;
-      setPath(
-        `M12 ${12 + half} L12 ${12 - half} M12 ${12 - half} L${12 - head} ${12 - half + head} M12 ${12 - half} L${12 + head} ${12 - half + head}`,
-      );
-      setTransform(`rotate(${Math.round(blowsToward(wind))} 12 12)`);
+      const d = `M12 ${12 + half} L12 ${12 - half} M12 ${12 - half} L${12 - head} ${12 - half + head} M12 ${12 - half} L${12 + head} ${12 - half + head}`;
+      const turn = `rotate(${Math.round(blowsToward(wind))} 12 12)`;
+      for (const a of arrows) {
+        a.path(d);
+        a.transform(turn);
+      }
     },
   };
 }
