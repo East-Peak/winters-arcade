@@ -190,13 +190,20 @@ function dropped(seed: number, wind: Wind, dropAt: number, by: Rides = 'scripted
       bunch = found.size;
       const ref = race.riders[named]!;
       const speed = Math.max(ref.v, 1);
-      let s = ref.s - GAP_SECONDS * speed;
+      const s = ref.s - GAP_SECONDS * speed;
       const blocked = (): boolean =>
         race.riders.some(
           (r, i) =>
             i !== 0 && Math.abs(r.s - s) < GAME.bump.length * 1.3 && Math.abs(r.d - 2) < 1.5,
         );
-      while (blocked() && s > 0) s -= 2.5;
+      // The gap is built exactly: if a rider is in the way of the place, wait a step and try again
+      // (never move the rider back, which would make the gap bigger than three seconds).
+      // A late drop lies wholly past the KOM: the rider's own place counts, not just the median's.
+      const beforeKom = dropAt > KOM && s < KOM;
+      if (beforeKom || blocked()) {
+        named = -1;
+        continue;
+      }
       from = s;
       at = ref.s;
       gap = (ref.s - s) / speed;
@@ -255,6 +262,28 @@ function dropped(seed: number, wind: Wind, dropAt: number, by: Rides = 'scripted
   };
 }
 
+/** How far from three seconds the gap as built may be: it is built exactly, so this is only rounding. */
+const GAP_TOLERANCE = 0.01;
+/** A wake a second's worth at most: no lane is always free of one. */
+const DRAFT_TOLERANCE = 60;
+
+/**
+ * The premises of a late arm (the taper on, and the control with it off), each checked the same
+ * way: the three seconds is built within tolerance, the whole gap lies past the KOM, and the rider
+ * neither boosted nor drafted beyond the stated tolerance. A control that regained the bunch by
+ * drafting would say nothing about the taper, so it is held to the same premises.
+ */
+function lateProblems(arm: readonly Outcome[]): string[] {
+  return arm.flatMap((o) => {
+    const bad: string[] = [];
+    if (Math.abs(o.gap - GAP_SECONDS) > GAP_TOLERANCE) bad.push(`gap ${o.gap}`);
+    if (o.from < KOM) bad.push(`drop starts at ${o.from}, before the KOM`);
+    if (o.boosts !== 0) bad.push(`${o.boosts} boosts`);
+    if (o.drafting > DRAFT_TOLERANCE) bad.push(`drafted ${o.drafting} steps`);
+    return bad.length > 0 ? [`${o.wind} seed ${o.seed}: ${bad.join(', ')}`] : [];
+  });
+}
+
 const field = (dropAt: number, by: Rides = 'scripted'): Outcome[] =>
   WINDS.flatMap((wind) => SEEDS.map((seed) => dropped(seed, wind, dropAt, by)));
 const count = (o: readonly Outcome[]): number => o.filter((x) => x.regained).length;
@@ -289,17 +318,14 @@ describe(
     // The early half asks only for the gap: its rider is the ordinary competent persona, riding as it would.
     const early = field(EARLY_AT, 'competent');
 
+    // The control's arm, ridden once for the measured test and the control.
+    let taperOff: Outcome[] | undefined;
+    const off = (): Outcome[] => (taperOff ??= withTaperOff(() => field(LATE_AT)));
+
     it('the experiment is what it says: a real 3 s gap on the right side of its line; the late rider neither drafts nor boosts', () => {
-      for (const o of [...late, ...early]) {
-        expect(o.gap).toBeGreaterThan(2.99);
-        expect(o.gap).toBeLessThan(3.5);
-      }
-      for (const o of late) {
-        expect(o.from, JSON.stringify(o)).toBeGreaterThanOrEqual(KOM);
-        expect(o.boosts, JSON.stringify(o)).toBe(0);
-        // No lane is always free of a wake: a second's worth at most.
-        expect(o.drafting, JSON.stringify(o)).toBeLessThanOrEqual(60);
-      }
+      for (const o of early)
+        expect(Math.abs(o.gap - GAP_SECONDS)).toBeLessThanOrEqual(GAP_TOLERANCE);
+      expect(lateProblems(late)).toEqual([]);
       for (const o of early) expect(o.at, JSON.stringify(o)).toBeLessThanOrEqual(600);
     });
 
@@ -336,22 +362,23 @@ describe(
         of: scriptedEarly.length,
         byWind: byWind(scriptedEarly),
       };
-      const off = withTaperOff(() => field(LATE_AT));
       report['late-closest'] = {
         taperOn: { closest: closestByWind(late), regained: count(late) },
-        taperOff: { closest: closestByWind(off), regained: count(off) },
+        taperOff: { closest: closestByWind(off()), regained: count(off()) },
       };
       expect(Object.keys(report)).toContain('late-closest');
       // What the taper does even where "regains the bunch" cannot show it: without it the dropped rider
       // gets less than half as near the named rider in every wind.
       const near = closestByWind(late);
-      const nearOff = closestByWind(off);
+      const nearOff = closestByWind(off());
       for (const w of WINDS)
         expect(nearOff[windKey(w)]!.metres, windKey(w)).toBeLessThan(near[windKey(w)]!.metres / 2);
     });
 
     it('control: with the taper off (full help all lap) the late rider DOES regain the bunch, so the late half fails', () => {
-      const control = withTaperOff(() => field(LATE_AT));
+      const control = off();
+      // The same premises as the taper-on arm: no catching through a wake or a boost, the same gap.
+      expect(lateProblems(control)).toEqual([]);
       report['control'] = {
         at: LATE_AT,
         regained: count(control),
