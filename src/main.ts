@@ -193,11 +193,20 @@ async function boot(): Promise<void> {
   trackKeys(window);
   game.showTitle();
   stage.addEventListener('pointerup', game.wakeAudio);
-  window.addEventListener('keydown', (event) => {
-    if (isPauseKey(event)) game.togglePause();
-    else if (event.key.toLowerCase() === 'm') mute.root.click();
-    else game.wakeAudio();
-  });
+  // Capture, and the pause key goes no further: a page the game is embedded in can take the
+  // keyboard when it sees Esc, and then the key that opened the menu could not close it.
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (isPauseKey(event)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        game.togglePause();
+      } else if (event.key.toLowerCase() === 'm') mute.root.click();
+      else game.wakeAudio();
+    },
+    true,
+  );
   watchPageLeave(window, document, game.autoPause);
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
