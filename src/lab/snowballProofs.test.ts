@@ -1,7 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
-import { CALM, type Wind } from '../sim';
+import { CALM, TUNING, type Wind } from '../sim';
+import { occurrences } from '../track/course';
 import { courseDefinition } from '../track/courses';
 import { playRace, type RaceRecord } from './play';
 
@@ -15,8 +16,10 @@ import { playRace, type RaceRecord } from './play';
  * can really win the prime: from its own place it is first across in about 1 race in 10. With SNOWBALL_REPORT set to a path the numbers are also
  * written there as JSON.
  *
- * The control: a prize of three boosts (the lab sets `GAME.prime.boosts`) paid to a rider who
- * starts with one, so the prize fits under the carry limit. With it the same check must fail.
+ * The control: the same sprinter (on the front at the bell, one boost in hand in both arms) with a
+ * prize of three boosts (the lab sets `GAME.prime.boosts`) against a prize of none, same seeds. Only
+ * the prize differs, so the win-rate difference is what the prize is worth; it must exceed the 10
+ * points, and every first-prime win must pay the three boosts where the rack has room.
  */
 const course = courseDefinition('winters');
 const WINDS: readonly { readonly name: string; readonly wind: Wind }[] = [
@@ -40,12 +43,16 @@ interface Arm {
   readonly primes: number;
   /** Boosts the primes paid the lab rider, over the whole arm. */
   readonly paid: number;
+  /** For each race in which the lab rider won the first prime: the boosts it paid, and the room it had. */
+  readonly firstWins: readonly { readonly paid: number; readonly room: number }[];
 }
 
 /** One arm: every (wind, seed) pair, the same pairs for every arm. */
 function ride(sprint: boolean, over: { prize?: number; startMatches?: number } = {}): Arm {
   prime.boosts = over.prize ?? 1;
   const records: RaceRecord[] = [];
+  const firstWins: { paid: number; room: number }[] = [];
+  const first = occurrences(course, 'prime')[0]!.occurrence;
   for (const { wind } of WINDS)
     for (let seed = 1; seed <= SEEDS_PER_WIND; seed++)
       records.push(
@@ -57,6 +64,17 @@ function ride(sprint: boolean, over: { prize?: number; startMatches?: number } =
           flags: { prime: sprint ? 'sprint' : 'ignore' },
           front: { atPrimeBell: true },
           ...(over.startMatches !== undefined && { start: { matches: over.startMatches } }),
+          onStep: (before, after) => {
+            const won = after.events.some(
+              (e) => e.type === 'prime' && e.rider === 0 && e.occurrence === first,
+            );
+            if (!won) return;
+            const had = before.riders[0]!.effort.matches;
+            firstWins.push({
+              paid: after.riders[0]!.effort.matches - had,
+              room: TUNING.effort.maxMatches - had,
+            });
+          },
         }),
       );
   return {
@@ -64,6 +82,7 @@ function ride(sprint: boolean, over: { prize?: number; startMatches?: number } =
     wins: records.filter((r) => r.place === 1).length,
     primes: records.filter((r) => r.primeWinners[0] === 0).length,
     paid: records.reduce((n, r) => n + r.primePaid, 0),
+    firstWins,
   };
 }
 
@@ -106,44 +125,45 @@ describe('no snowball: the first prime does not decide the race', () => {
     SLOW,
   );
 
-  let ridden: { sprints: Arm; ignores: Arm } | undefined;
-  const control = (): { sprints: Arm; ignores: Arm } => {
-    if (!ridden) {
-      const sprints = ride(true, { prize: 3, startMatches: 1 });
-      const ignores = ride(false, { prize: 3, startMatches: 1 });
-      report.control = { sprints, ignores, points: lead(sprints, ignores) };
-      ridden = { sprints, ignores };
+  // The paired control the review asked for: the same sprinting rider (on the front at the bell, one
+  // boost in hand in both arms), a prize of three against a prize of none, the same seeds. Only the
+  // prize differs, so the difference in win rate is what the prize is worth.
+  let paired: { three: Arm; zero: Arm } | undefined;
+  const threeVsZero = (): { three: Arm; zero: Arm } => {
+    if (!paired) {
+      const three = ride(true, { prize: 3, startMatches: 1 });
+      const zero = ride(true, { prize: 0, startMatches: 1 });
+      report.threeVsZero = {
+        three: { ...three, firstWins: three.firstWins.length },
+        zero: { ...zero, firstWins: zero.firstWins.length },
+        points: lead(three, zero),
+      };
+      paired = { three, zero };
     }
-    return ridden;
+    return paired;
   };
 
   it(
-    'control: a prize of three boosts is really paid, in full, to a rider who starts with one',
+    'control: every first-prime win pays three boosts where the rack has room, counted per win',
     () => {
-      const { sprints } = control();
-      expect(sprints.paid).toBeGreaterThan(0);
-      // Paid in threes, except where the carry limit (5) cut a second prize short.
-      expect(sprints.paid).toBeLessThanOrEqual(3 * sprints.races * 2);
+      const { three, zero } = threeVsZero();
+      expect(three.firstWins.length).toBeGreaterThan(40);
+      for (const [n, win] of three.firstWins.entries()) {
+        expect(win.paid, `first-prime win ${n}`).toBe(Math.min(3, win.room));
+      }
+      expect(three.firstWins.filter((w) => w.paid === 3).length).toBeGreaterThan(40);
+      // And the prize of none pays nothing, every time.
+      expect(zero.firstWins.every((w) => w.paid <= 0)).toBe(true);
     },
     SLOW,
   );
 
-  /*
-   * FINDING FOR THE OWNER. This is the control that must fail, and it still does not, now that the lab rider
-   * really does win the prime (it starts the prime on the front of the bunch: `front`, 12 m ahead of the
-   * leader at the bell). Numbers over 100 paired races: the sprinter is first across the first prime in 77,
-   * the ignorer in 75 (a 12 m lead wins it with or without the sprint); the 10-point check passes with the
-   * real prize (sprinter 51 wins, ignorer 54: -3 points); with a prize of three boosts, paid in full to a
-   * rider who started with one (292 and 315 boosts paid over the 100 races), the sprinter wins 55 and the
-   * ignorer 62 (-7 points), and the sprinter with the prize off wins 50. So three extra boosts at 1,200 m
-   * move the race win rate by about five points: boosts won at 1,200 m do not decide a 6,000 m race. Not
-   * tuned or bent: `it.fails` keeps the suite green while saying so, and the marker comes off the day it holds.
-   */
-  it.fails(
-    'control (known gap): a prize of three boosts breaks the 10-point check',
+  it(
+    'control: a prize of three boosts against none breaks the 10-point check',
     () => {
-      const { sprints, ignores } = control();
-      expect(lead(sprints, ignores)).toBeGreaterThan(TEN_POINTS);
+      const { three, zero } = threeVsZero();
+      // Measured 2026-11-27: 51 wins of 100 against 34 of 100, 17 points.
+      expect(lead(three, zero)).toBeGreaterThan(TEN_POINTS);
     },
     SLOW,
   );
@@ -151,6 +171,8 @@ describe('no snowball: the first prime does not decide the race', () => {
   it('reports the numbers', () => {
     const path = process.env.SNOWBALL_REPORT;
     if (path) writeFileSync(path, JSON.stringify(report, null, 2));
-    expect(Object.keys(report).length).toBeGreaterThanOrEqual(0);
+    expect(Object.keys(report)).toEqual(
+      expect.arrayContaining(['paired', 'premise', 'prizeOnOff', 'threeVsZero']),
+    );
   });
 });
