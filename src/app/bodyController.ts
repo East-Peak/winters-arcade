@@ -91,6 +91,15 @@ export function padTest(track: Track): (s: number) => boolean {
   return (s) => pads.some((p) => s >= p.from && s <= p.to);
 }
 
+/**
+ * `?probe&nobody`: leave out the whole body path (no layer on the page, no controller update, no
+ * paint, no hook in the race step). For the cost check only: "off" must remove the work, not
+ * just hide its result. Never without `?probe`.
+ */
+export function bodyDisabled(params: URLSearchParams, probing: boolean): boolean {
+  return probing && params.has('nobody');
+}
+
 /** What the layer does on each screen: racing shows it, the line fades it, everything else hides it. */
 export function bodyModeFor(screen: ScreenState): BodyMode {
   switch (screen) {

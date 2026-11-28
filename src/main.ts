@@ -2,7 +2,12 @@ import './ui/style.css';
 import { createAudioEngine } from './audio';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot } from './app/autopilot';
-import { bodyModeFor, createBodyController, parseBodyPin } from './app/bodyController';
+import {
+  bodyDisabled,
+  bodyModeFor,
+  createBodyController,
+  parseBodyPin,
+} from './app/bodyController';
 import { FEEL } from './app/bodyFeel';
 import { BANNER_FONT, waitForBannerFont } from './app/fonts';
 import { createFrameLoop } from './app/frameLoop';
@@ -112,6 +117,8 @@ const { world, readoutsPort, reactions } = createWorlds(
   coursePick.get(),
 );
 
+/** Cost-check aid (?probe&nobody): no body layer, controller or hook at all. */
+const bodyOff = bodyDisabled(params, params.has('probe'));
 /** The player's body on the screen edge: its own decorative layer, beneath the readouts and the HUD. */
 const bodyLayer = createBodyLayer(document, stage);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -131,7 +138,7 @@ const body = createBodyController({
 
 // Readouts go under the HUD layer so pop-ups always paint over them.
 stage.append(
-  bodyLayer.root,
+  ...(bodyOff ? [] : [bodyLayer.root]),
   world.current.readouts.root,
   hud.root,
   bubble.root,
@@ -195,8 +202,10 @@ const game = createGame({
   presenter,
   now: () => clock.now(),
   input,
-  body,
-  pausables: [loop, clock, presenter, readoutsPort, body],
+  ...(bodyOff ? {} : { body }),
+  pausables: bodyOff
+    ? [loop, clock, presenter, readoutsPort]
+    : [loop, clock, presenter, readoutsPort, body],
   view: createStageView({
     screens,
     hud,
@@ -285,7 +294,7 @@ async function boot(): Promise<void> {
         frame: drawn.lastFrame,
       };
     }
-    if (!held) body.frame(clock.now(), bodyModeFor(game.screen));
+    if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));
     drawn.render(frameView(game.shown, game.race, alpha, clock.now() / 1000, track));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows
     // rendering has stopped, whatever else the page still publishes.

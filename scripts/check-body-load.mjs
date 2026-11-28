@@ -1,4 +1,4 @@
-/* global window, requestAnimationFrame, performance */
+/* global window, document, requestAnimationFrame, performance */
 // The body layer's cost: frame times with the effect ON against the same page with it OFF, at the
 // worst case, moving (the race runs, the heart beats, every layer is lit), with the slow tail.
 // check-load.mjs compares the two courses with each other, which an equally expensive effect on
@@ -14,6 +14,8 @@ const WARM_MS = 3000;
 const SAMPLE_MS = 8000;
 /** Worst case: empty Legs, three boosts alight, the heart going (push pinned as burning). */
 const QUERY = 'probe&play&s=1300&seed=1&legs=0.03&stack=3&burn=1';
+/** "Off" is not a hidden layer: ?nobody leaves out the controller, its paint and its race hook. */
+const OFF = '&nobody=1';
 /** The effect may cost at most this much more per frame on average, and at the 99th percentile. */
 const MEAN_LIMIT = 1.15;
 const P99_LIMIT = 1.3;
@@ -29,11 +31,13 @@ async function sample(browser, url, options, off) {
   const context = await browser.newContext(options);
   try {
     const page = await context.newPage();
-    await page.goto(`${url}?${QUERY}`);
+    await page.goto(`${url}?${QUERY}${off ? OFF : ''}`);
     await page.waitForFunction(() => (window.__wintersRendered ?? 0) > 10, null, {
       timeout: 60_000,
     });
-    if (off) await page.addStyleTag({ content: '.body-layer{display:none !important}' });
+    // The off page must really have no body path: no layer in the document.
+    const layers = await page.evaluate(() => document.querySelectorAll('.body-layer').length);
+    if (layers !== (off ? 0 : 1)) throw new Error(`body layer count ${layers} (off=${off})`);
     await page.waitForTimeout(WARM_MS);
     return await page.evaluate(
       (ms) =>
