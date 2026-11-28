@@ -136,3 +136,14 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
 `npm run verify`; run it after changing anything in `src/game/ai.ts`, `src/game/config.ts`,
 `src/game/roster.ts` or `src/sim/tuning.ts`. The seeded, statistical guards that are fast enough
 (bottles over varied rosters, doors, effort over paired seeds) are ordinary tests in `src/lab`.
+
+## Primes (Goal B3)
+
+- `flags.prime`: `'sprint'` makes the lab rider light one boost `GAME.prime.sprintLead` (60 m) before the
+  course's first prime; `'ignore'` (and no flag) does nothing for it. Either way the rider takes the prize
+  if it happens to be first across. `start: { matches }` gives the lab rider that many boosts to begin with.
+- Each `RaceRecord` has `primeWinners` (roster index per prime, in order) and `primePaid` (boosts the
+  primes actually paid the lab rider, under the carry limit).
+- `GAME.prime.boosts` is the prize, a named number the lab overrides (`snowballProofs.test.ts` sets it to 0
+  and to 3). Set it back: the proofs do.
+- `snowballProofs.test.ts` is "no snowball": paired arms over 25 seeds in each of calm and the three winds.

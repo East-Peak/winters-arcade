@@ -82,6 +82,13 @@ export interface AblationFlags {
   readonly noBoost?: boolean;
   readonly noCups?: boolean;
   readonly noCut?: boolean;
+  /**
+   * What the rider does about the course's first prime: 'sprint' lights one boost
+   * `GAME.prime.sprintLead` metres before the line (once, if it holds one and is not already
+   * burning); 'ignore', and absent, do nothing for it. The rider takes the prize if it is first
+   * across, either way: it is automatic.
+   */
+  readonly prime?: 'sprint' | 'ignore';
 }
 
 const LANE_MAX = 3.3;
@@ -187,6 +194,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
   let passing: { id: string; side: number; until: number } | null = null;
   let closeTime = 0;
   let sprintStarted = false;
+  let primeLit = false;
 
   /** A press the rider means to make: paced, and now and then dropped. */
   const tryPress = (t: number, gap: number = skill.pressGap): boolean => {
@@ -378,6 +386,14 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       const toLine = finish - self.s;
       const boosting = self.effort.attackTimeLeft > 0;
       const others = world.riders.filter((r) => r !== view);
+      // The first prime, if the rider has chosen to sprint for it: one press, just before the line.
+      const prime = flags.prime === 'sprint' ? occurrences(course, 'prime')[0] : undefined;
+      if (prime && !primeLit && !boosting && prime.at - self.s <= GAME.prime.sprintLead) {
+        if (self.s < prime.at && tryPress(clock)) {
+          primeLit = true;
+          return true;
+        }
+      }
       if (skill.boost === 'random') {
         const due = randomBoosts[randomUsed];
         if (due !== undefined && clock >= due && tryPress(clock)) {

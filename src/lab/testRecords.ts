@@ -62,6 +62,8 @@ export function fakeRecord(
     placeKite: 3,
     leadChangeS: [200, 900],
     komBy: null,
+    primeWinners: [],
+    primePaid: 0,
     ...over,
   };
 }

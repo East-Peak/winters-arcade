@@ -34,6 +34,8 @@ export interface PlayOptions {
   /** The wind the race is ridden in; calm when absent (every race the lab ever rode before the wind). */
   readonly wind?: Wind;
   readonly flags?: AblationFlags;
+  /** The lab rider starts with this many boosts instead of the course's own (the AI riders keep theirs). */
+  readonly start?: { readonly matches: number };
   /** Set the player back this many seconds behind the tail of their group when they reach `at`. */
   readonly drop?: { readonly seconds: number; readonly at: DropPlace };
   readonly incident?: IncidentKind;
@@ -126,6 +128,10 @@ export interface RaceRecord {
   readonly bottle: boolean;
   /** Roster index of whoever took the KOM boost, or null. */
   readonly komBy: number | null;
+  /** Roster index of whoever won each prime, in the order won (empty on a course without primes). */
+  readonly primeWinners: readonly number[];
+  /** Boosts the primes actually paid the lab rider (what the game paid, under the carry limit). */
+  readonly primePaid: number;
   readonly drop?: DropRecord;
   readonly incident?: { readonly how: IncidentHow; readonly fired: boolean };
 }
@@ -151,6 +157,22 @@ export function dropDistance(at: DropPlace, track: Track): number {
   return firstOccurrence(track.course, from === 'summit' ? 'kom' : 'kite').at + by;
 }
 
+/**
+ * What the prime paid the player in this step, in boosts: the change in what the rider holds, less
+ * everything else this step gave or took (a bottle, a cup, the KOM, a boost lit).
+ */
+function paidByPrime(before: Race, after: Race): number {
+  const me = (r: Race): number => (r.riders[0] as Rider).effort.matches;
+  let paid = me(after) - me(before);
+  for (const e of after.events) {
+    if (!('rider' in e) || e.rider !== 0) continue;
+    if (e.type === 'attack') paid += 1;
+    else if ((e.type === 'grab' || e.type === 'kom') && e.boost) paid -= 1;
+    else if (e.type === 'pickup') paid -= 1;
+  }
+  return paid;
+}
+
 /** One race: a persona (and optionally a drop, an incident, an ablation) against a seeded field. */
 export function playRace(options: PlayOptions): RaceRecord {
   if (!options.rules?.noDraft) return ride(options);
@@ -170,6 +192,13 @@ function ride(options: PlayOptions): RaceRecord {
   const roster = variedRoster(seed, track.course);
   const ids = roster.map((r) => r.id);
   let race = createRace(track, roster, options.wind);
+  if (options.start) {
+    const { matches } = options.start;
+    race = {
+      ...race,
+      riders: race.riders.map((r, i) => (i === 0 ? { ...r, effort: { ...r.effort, matches } } : r)),
+    };
+  }
   const bot = makeBot(persona, deriveSeed(seed, 'bot', persona), options.flags ?? {});
   const incident = options.incident ? createIncident(options.incident, track) : null;
   const dropAt = options.drop ? dropDistance(options.drop.at, track) : null;
@@ -193,6 +222,8 @@ function ride(options: PlayOptions): RaceRecord {
     return 1 + r.riders.filter((o) => o.s > p.s).length;
   };
   let komBy: number | null = null;
+  const primeWinners: number[] = [];
+  let primePaid = 0;
   const lead = createLeadTracker();
   let heldSteps = 0;
   let stackMax = 0;
@@ -242,6 +273,10 @@ function ride(options: PlayOptions): RaceRecord {
       else if (e.type === 'pickup') cups[e.rider] = (cups[e.rider] ?? 0) + 1;
       else if (e.type === 'crash' && e.rider === 0) bales++;
       else if (e.type === 'kom') komBy = e.rider;
+      else if (e.type === 'prime') {
+        primeWinners.push(e.rider);
+        if (e.rider === 0) primePaid += paidByPrime(before, race);
+      }
     }
     const me = race.riders[0] as Rider;
     if (me.offRoad) shoulderSteps++;
@@ -345,6 +380,8 @@ function ride(options: PlayOptions): RaceRecord {
     projected,
     bottle: final.bottlesTaken.length > 0,
     komBy,
+    primeWinners,
+    primePaid,
   };
   if (drop) {
     const totals = drop.reference.riders.flatMap((i) => {
