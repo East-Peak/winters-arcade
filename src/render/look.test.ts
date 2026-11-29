@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { internalHeights, parseResolution, parseRiderModel } from './look';
+import { internalHeights, parseCamera, parseResolution, parseRiderModel } from './look';
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -33,7 +33,22 @@ describe('parseRiderModel', () => {
   it('is the default model unless ?riders=fine', () => {
     expect(parseRiderModel(q(''), true)).toBe('default');
     expect(parseRiderModel(q('riders=fine'), true)).toBe('fine');
+    expect(parseRiderModel(q('riders=round'), true)).toBe('round');
+    expect(parseRiderModel(q('riders=round'), false)).toBe('default');
+    expect(parseRiderModel(q('riders=Round'), true)).toBe('default');
     expect(parseRiderModel(q('riders=other'), true)).toBe('default');
     expect(parseRiderModel(q('riders=fine'), false)).toBe('default');
+  });
+});
+
+describe('parseCamera', () => {
+  it('is null unless ?cam names a test camera and dev aids are on', () => {
+    expect(parseCamera(q(''), true)).toBeNull();
+    expect(parseCamera(q('cam=side'), true)).toBe('side');
+    expect(parseCamera(q('cam=front'), true)).toBe('front');
+    expect(parseCamera(q('cam=heli'), true)).toBe('heli');
+    expect(parseCamera(q('cam=low'), true)).toBe('low');
+    expect(parseCamera(q('cam=chase'), true)).toBeNull();
+    expect(parseCamera(q('cam=side'), false)).toBeNull();
   });
 });

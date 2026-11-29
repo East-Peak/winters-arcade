@@ -1,0 +1,161 @@
+import { Mesh, MeshLambertMaterial, Vector3, type Object3D } from 'three';
+import { describe, expect, it } from 'vitest';
+import { createRider, type RiderActor } from './actors';
+import { KITS } from './palette';
+import { pedalPoint } from './legIk';
+import { CRANK, HIP, BRACKET, SHIN, THIGH } from './riderRound';
+
+const round = (kit = 1, player = false): RiderActor => createRider(kit, player, 'round');
+
+function triangles(actor: RiderActor): number {
+  let n = 0;
+  actor.root.traverse((node) => {
+    // Rider and bike only: the shadow blob and the wake strip are drawn with basic materials.
+    if (!(node instanceof Mesh) || !(node.material instanceof MeshLambertMaterial)) return;
+    const g = node.geometry;
+    n += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+  });
+  return n;
+}
+
+/** Position of an object in the lean group's space. */
+function inLean(actor: RiderActor, object: Object3D): Vector3 {
+  actor.root.updateMatrixWorld(true);
+  return actor.lean.worldToLocal(object.getWorldPosition(new Vector3()));
+}
+
+describe('the round rider model: budget and shading', () => {
+  it('rider plus bike is between 400 and 1,000 triangles, for every kit', () => {
+    for (let kit = 0; kit < KITS.length; kit++) {
+      const n = triangles(round(kit, kit === 0));
+      expect(n).toBeGreaterThanOrEqual(400);
+      expect(n).toBeLessThanOrEqual(1000);
+    }
+  });
+
+  it('is smooth-shaded: no flat-shaded Lambert material, and normals are shared per vertex', () => {
+    const actor = round();
+    let lambert = 0;
+    actor.root.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      if (node.material instanceof MeshLambertMaterial) {
+        lambert++;
+        expect(node.material.flatShading).toBe(false);
+      }
+      const g = node.geometry;
+      if (node.material instanceof MeshLambertMaterial && g.index) {
+        // Indexed: faces share vertices, so the normals are smooth rather than faceted.
+        expect(g.index.count / 3).toBeGreaterThan(g.getAttribute('position').count / 3);
+      }
+    });
+    expect(lambert).toBeGreaterThan(3);
+  });
+
+  it('wears the kit: jersey, shorts and helmet colors are in the vertex colors', () => {
+    const kit = KITS[3]!;
+    const found = new Set<string>();
+    round(3).root.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const c = node.geometry.getAttribute('color');
+      if (!c) return;
+      for (let i = 0; i < c.count; i++) {
+        found.add([c.getX(i), c.getY(i), c.getZ(i)].map((v) => v.toFixed(3)).join(','));
+      }
+    });
+    const key = (hex: number): string => {
+      const color = new MeshLambertMaterial({ color: hex }).color;
+      return [color.r, color.g, color.b].map((v) => v.toFixed(3)).join(',');
+    };
+    expect(found.has(key(kit.jersey))).toBe(true);
+    expect(found.has(key(kit.shorts))).toBe(true);
+    expect(found.has(key(kit.helmet))).toBe(true);
+  });
+});
+
+describe('the round rider model: what the game drives', () => {
+  it('keeps the pivots body language drives', () => {
+    const actor = round();
+    expect(actor.legs).toHaveLength(2);
+    for (const leg of actor.legs) {
+      expect(leg.parent?.position.y).toBeCloseTo(HIP[0]);
+      expect(leg.parent?.position.z).toBeCloseTo(HIP[1]);
+    }
+    expect(actor.torso.position.y).toBeCloseTo(1.04);
+    expect(actor.torso.rotation.x).toBeCloseTo(-0.95);
+    expect(actor.lean.scale.x).toBeCloseTo(1.3);
+  });
+
+  it('still carries the player marker, the shadow and a wake', () => {
+    const player = round(0, true);
+    expect(player.lean.getObjectByName('marker')).toBeDefined();
+    expect(player.wake.visible).toBe(false);
+    expect(round(1).wake.visible).toBe(true);
+    expect(round(1).root.children.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('offers a pedal hook the scene calls with the crank angle', () => {
+    expect(typeof round().pedal).toBe('function');
+  });
+});
+
+describe('the round rider legs pedal', () => {
+  const sweep = [0, 0.5, 1.2, 2, Math.PI, 4, 5, 6.1];
+
+  it('puts each foot on its pedal, 180 degrees apart', () => {
+    const actor = round();
+    const joints = actor.joints!;
+    for (const angle of sweep) {
+      actor.pedal!(angle);
+      for (const side of [0, 1] as const) {
+        const [y, z] = pedalPoint(angle + side * Math.PI, BRACKET, CRANK);
+        const pedal = inLean(actor, joints.pedals[side]);
+        expect(pedal.y).toBeCloseTo(y, 5);
+        expect(pedal.z).toBeCloseTo(z, 5);
+        // The ankle sits just above and behind the pedal axle (foot length), same side.
+        const ankle = inLean(actor, joints.ankles[side]);
+        expect(ankle.y - pedal.y).toBeGreaterThan(0.04);
+        expect(ankle.y - pedal.y).toBeLessThan(0.14);
+        expect(ankle.z - pedal.z).toBeGreaterThan(0);
+        expect(Math.sign(ankle.x)).toBe(Math.sign(pedal.x));
+      }
+    }
+  });
+
+  it('keeps thigh and shin lengths and bends the knee forward', () => {
+    const actor = round();
+    const joints = actor.joints!;
+    for (const angle of sweep) {
+      actor.pedal!(angle);
+      for (const side of [0, 1] as const) {
+        const hip = inLean(actor, actor.legs[side].parent!);
+        const knee = inLean(actor, joints.knees[side]);
+        const ankle = inLean(actor, joints.ankles[side]);
+        expect(hip.distanceTo(knee)).toBeCloseTo(THIGH, 4);
+        expect(knee.distanceTo(ankle)).toBeCloseTo(SHIN, 4);
+        const t = (knee.y - hip.y) / (ankle.y - hip.y);
+        const lineZ = hip.z + t * (ankle.z - hip.z);
+        expect(knee.z).toBeLessThanOrEqual(lineZ + 1e-6);
+      }
+    }
+  });
+
+  it('bends the near-top knee more than the bottom one', () => {
+    const actor = round();
+    const reach = (angle: number): number => {
+      actor.pedal!(angle);
+      return inLean(actor, actor.joints!.ankles[0]).distanceTo(
+        inLean(actor, actor.legs[0].parent!),
+      );
+    };
+    expect(reach(0)).toBeLessThan(reach(Math.PI));
+  });
+
+  it('turns the crank and the wheels with the pedal angle', () => {
+    const actor = round();
+    const wheelBefore = actor.joints!.wheels[0].rotation.x;
+    actor.pedal!(1);
+    actor.pedal!(2);
+    expect(actor.joints!.wheels[0].rotation.x).not.toBeCloseTo(wheelBefore);
+    expect(actor.joints!.crank.rotation.x).toBeCloseTo(-2);
+  });
+});

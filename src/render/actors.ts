@@ -18,6 +18,7 @@ import {
 import { NO_SHELTER, type Shelter } from '../sim';
 import type { RiderModel } from './look';
 import { KITS, PALETTE } from './palette';
+import { buildRoundBody, type RoundJoints } from './riderRound';
 import { wakeGlow, wakeVertices } from './wakePlan';
 
 /** Riders are drawn a little larger than life so silhouettes survive the high camera. */
@@ -115,6 +116,12 @@ export interface RiderActor {
   wakeMaterial: MeshBasicMaterial;
   /** The shelter the wake is laid along now (so it is only redrawn when it moves). */
   wakeShape: { shear: number; length: number };
+  /**
+   * Models that pose their own legs (the round one): called each frame with the crank angle, in
+   * place of swinging the hip pivots. The joints are exposed for the tests and the rider lab.
+   */
+  pedal?: (angle: number) => void;
+  joints?: RoundJoints;
 }
 
 /** Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. */
@@ -124,6 +131,7 @@ export function createRider(
   model: RiderModel = 'default',
 ): RiderActor {
   if (model === 'fine') return createFineRider(kitIndex, isPlayer);
+  if (model === 'round') return createRoundRider(kitIndex, isPlayer);
   const kit = KITS[kitIndex % KITS.length] ?? {
     jersey: 0xffffff,
     shorts: 0x222222,
@@ -187,6 +195,44 @@ export function createRider(
     wake,
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
+  };
+}
+
+/** The smooth-shaded rider and bike (see riderRound.ts), dressed with the same marker, shadow and wake. */
+function createRoundRider(kitIndex: number, isPlayer: boolean): RiderActor {
+  const kit = KITS[kitIndex % KITS.length] ?? {
+    jersey: 0xffffff,
+    shorts: 0x222222,
+    helmet: 0xffffff,
+  };
+  const body = buildRoundBody(kit);
+  const root = new Group();
+  body.lean.scale.setScalar(ACTOR_SCALE);
+  root.add(body.lean);
+  if (isPlayer) {
+    const marker = new Mesh(
+      new ConeGeometry(0.22, 0.42, 4),
+      new MeshBasicMaterial({ color: PALETTE.yellowLine }),
+    );
+    marker.rotation.x = Math.PI;
+    marker.position.set(0, 2.5, 0);
+    marker.name = 'marker';
+    body.lean.add(marker);
+  }
+  root.add(blobShadow(0.55, 1.1));
+  const wake = wakeStrip();
+  wake.visible = !isPlayer;
+  root.add(wake);
+  return {
+    root,
+    torso: body.torso,
+    lean: body.lean,
+    legs: body.legs,
+    wake,
+    wakeMaterial: wake.material as MeshBasicMaterial,
+    wakeShape: { shear: 0, length: 1 },
+    pedal: body.pedal,
+    joints: body.joints,
   };
 }
 

@@ -1,0 +1,205 @@
+import { BufferGeometry, Color, Float32BufferAttribute, Matrix4, Vector3 } from 'three';
+
+export type V3 = [number, number, number];
+
+/** One cross-section of a lofted shape: an ellipse (or circle) with its own color. */
+export interface Ring {
+  c: V3;
+  /** The two half-axes of the ellipse (so a radius is baked in); both zero makes a pole. */
+  u: V3;
+  v: V3;
+  /** A color, or a function of the angle around the ring (0 along `u`, a quarter turn toward `v`). */
+  color: number | ((angle: number) => number);
+}
+
+const scratch = new Color();
+
+/**
+ * Smooth-shaded geometry built from lofted rings, merged into one indexed BufferGeometry with
+ * per-vertex colors and analytic-quality normals (averaged over each loft's faces). One mesh,
+ * one draw call, rounded limbs: the 1996 character look.
+ */
+export class Lump {
+  private readonly positions: number[] = [];
+  private readonly normals: number[] = [];
+  private readonly colors: number[] = [];
+  private readonly indices: number[] = [];
+
+  /**
+   * Skin a surface over `rings` (each `sides` vertices around). Ends are closed by giving the
+   * first and last ring zero axes. `closed` joins the last ring back to the first (a torus).
+   * `m` places the whole loft (rotation and translation only).
+   */
+  loft(rings: readonly Ring[], sides: number, m?: Matrix4, closed = false): this {
+    const base = this.positions.length / 3;
+    const count = rings.length;
+    const local: Vector3[] = [];
+    const rgb: number[] = [];
+    rings.forEach((ring) => {
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+        const p = new Vector3(
+          ring.c[0] + ring.u[0] * cos + ring.v[0] * sin,
+          ring.c[1] + ring.u[1] * cos + ring.v[1] * sin,
+          ring.c[2] + ring.u[2] * cos + ring.v[2] * sin,
+        );
+        if (m) p.applyMatrix4(m);
+        local.push(p);
+        scratch.setHex(typeof ring.color === 'number' ? ring.color : ring.color(a));
+        rgb.push(scratch.r, scratch.g, scratch.b);
+      }
+    });
+
+    // Which way is out: the ring's turn direction against the way the loft progresses.
+    let flip = false;
+    for (let k = 0; k < count; k++) {
+      const ring = rings[k]!;
+      const cross = new Vector3(...ring.u).cross(new Vector3(...ring.v));
+      if (cross.lengthSq() < 1e-12) continue;
+      const next = rings[(k + 1) % count]!;
+      const prev = rings[(k + count - 1) % count]!;
+      const from = closed || k < count - 1 ? ring : prev;
+      const to = closed || k < count - 1 ? next : ring;
+      const progress = new Vector3(to.c[0] - from.c[0], to.c[1] - from.c[1], to.c[2] - from.c[2]);
+      flip = cross.dot(progress) < 0;
+      break;
+    }
+
+    const normals = local.map(() => new Vector3());
+    const faces: number[] = [];
+    const ab = new Vector3();
+    const ac = new Vector3();
+    const n = new Vector3();
+    const addFace = (a: number, b: number, c: number): void => {
+      ab.subVectors(local[b]!, local[a]!);
+      ac.subVectors(local[c]!, local[a]!);
+      n.crossVectors(ab, ac);
+      if (n.lengthSq() < 1e-14) return; // a sliver at a pole: costs nothing
+      normals[a]!.add(n);
+      normals[b]!.add(n);
+      normals[c]!.add(n);
+      faces.push(a, b, c);
+    };
+    const last = closed ? count : count - 1;
+    for (let k = 0; k < last; k++) {
+      const k2 = (k + 1) % count;
+      for (let i = 0; i < sides; i++) {
+        const i2 = (i + 1) % sides;
+        const a = k * sides + i;
+        const b = k * sides + i2;
+        const c = k2 * sides + i;
+        const d = k2 * sides + i2;
+        if (flip) {
+          addFace(a, c, b);
+          addFace(b, c, d);
+        } else {
+          addFace(a, b, c);
+          addFace(b, d, c);
+        }
+      }
+    }
+    // A pole is `sides` vertices in one place: give them one shared normal.
+    rings.forEach((ring, k) => {
+      if (new Vector3(...ring.u).cross(new Vector3(...ring.v)).lengthSq() >= 1e-12) return;
+      const sum = new Vector3();
+      for (let i = 0; i < sides; i++) sum.add(normals[k * sides + i]!);
+      for (let i = 0; i < sides; i++) normals[k * sides + i]!.copy(sum);
+    });
+
+    local.forEach((p, i) => {
+      const nn = normals[i]!.normalize();
+      this.positions.push(p.x, p.y, p.z);
+      this.normals.push(nn.x, nn.y, nn.z);
+      this.colors.push(rgb[i * 3]!, rgb[i * 3 + 1]!, rgb[i * 3 + 2]!);
+    });
+    for (const f of faces) this.indices.push(base + f);
+    return this;
+  }
+
+  get triangleCount(): number {
+    return this.indices.length / 3;
+  }
+
+  build(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
+    geometry.setAttribute('normal', new Float32BufferAttribute(this.normals, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
+    geometry.setIndex(this.indices);
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+}
+
+export interface Stop {
+  /** Position along the tube, 0 at `from` to 1 at `to`. */
+  t: number;
+  /** Radius, or [x, z] radii for an oval section. */
+  r: number | readonly [number, number];
+  color: number | ((angle: number) => number);
+}
+
+/** A tapered tube between two points, optionally closed with a blunt cone at either end. Returns rings for `Lump.loft`. */
+export function tubeRings(
+  from: readonly number[],
+  to: readonly number[],
+  stops: readonly Stop[],
+  caps: { start?: boolean; end?: boolean } = {},
+): Ring[] {
+  const a = new Vector3(from[0], from[1], from[2]);
+  const b = new Vector3(to[0], to[1], to[2]);
+  const axis = b.clone().sub(a);
+  const length = axis.length();
+  const dir = axis.clone().divideScalar(length || 1);
+  const hint = Math.abs(dir.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0);
+  const u0 = new Vector3().crossVectors(dir, hint).normalize();
+  const v0 = new Vector3().crossVectors(dir, u0);
+  const ring = (t: number, rx: number, rz: number, color: Stop['color'], shift = 0): Ring => {
+    const c = a.clone().addScaledVector(dir, length * t + shift);
+    const u = u0.clone().multiplyScalar(rx);
+    const v = v0.clone().multiplyScalar(rz);
+    return { c: [c.x, c.y, c.z], u: [u.x, u.y, u.z], v: [v.x, v.y, v.z], color };
+  };
+  const radii = (r: Stop['r']): [number, number] => (typeof r === 'number' ? [r, r] : [r[0], r[1]]);
+  const out: Ring[] = [];
+  const first = stops[0]!;
+  const lastStop = stops[stops.length - 1]!;
+  if (caps.start) {
+    const [rx, rz] = radii(first.r);
+    out.push(ring(first.t, 0, 0, first.color, -Math.max(rx, rz) * 0.8));
+  }
+  for (const s of stops) {
+    const [rx, rz] = radii(s.r);
+    out.push(ring(s.t, rx, rz, s.color));
+  }
+  if (caps.end) {
+    const [rx, rz] = radii(lastStop.r);
+    out.push(ring(lastStop.t, 0, 0, lastStop.color, Math.max(rx, rz) * 0.8));
+  }
+  return out;
+}
+
+/** An ellipsoid's rings (poles at the top and bottom of y): `lat` bands between the poles. */
+export function blobRings(
+  center: readonly number[],
+  radii: readonly [number, number, number],
+  lat: number,
+  color: Ring['color'],
+  from = 0,
+  to = Math.PI,
+): Ring[] {
+  const out: Ring[] = [];
+  for (let k = 0; k <= lat; k++) {
+    const th = from + ((to - from) * k) / lat;
+    const s = Math.sin(th);
+    out.push({
+      c: [center[0]!, center[1]! + radii[1] * Math.cos(th), center[2]!],
+      u: [radii[0] * s, 0, 0],
+      v: [0, 0, radii[2] * s],
+      color,
+    });
+  }
+  return out;
+}

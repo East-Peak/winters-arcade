@@ -21,15 +21,8 @@ import { catchWindow } from '../sim';
 import { pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
-import {
-  createMoto,
-  createPickup,
-  createRider,
-  shapeWake,
-  type MotoActor,
-  type RiderActor,
-} from './actors';
-import { bodyLanguage } from './body';
+import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
+import { poseRider } from './riderPose';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
@@ -38,13 +31,10 @@ import { createTerrainField } from './terrainField';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { internalHeights, type RiderModel } from './look';
+import { testCameraPose, type TestCamera } from './testCameras';
 import type { FrameView } from './view';
 
 /** The frame is rendered this many pixels tall and scaled up: the late-90s console look, and cheap on phones. */
-
-/** The torso's seated position and forward lean, matching the rider model in actors.ts. */
-const TORSO_Y = 1.04;
-const TORSO_PITCH = -0.95;
 
 export interface SceneOptions {
   riderCount: number;
@@ -52,7 +42,7 @@ export interface SceneOptions {
   /** CSS font-family for banner lettering. */
   font: string;
   /** Look options (dev aids): `res` overrides the landscape internal height, `riders` picks the model. */
-  look?: { res: number | null; riders: RiderModel };
+  look?: { res: number | null; riders: RiderModel; cam?: TestCamera | null };
 }
 
 function skyDome(): Mesh {
@@ -272,17 +262,7 @@ export class GameScene {
       const actor = this.riders[i];
       if (!actor) return;
       seat(actor.root, track, r.s, r.d);
-      const pose = bodyLanguage(r.effort, r.windUp, view.time, i * 1.7);
-      actor.lean.rotation.z = -r.lean + pose.rock;
-      actor.torso.position.y = TORSO_Y + pose.rise;
-      actor.torso.rotation.x = TORSO_PITCH - pose.rise * 2.2 + pose.nod;
-      actor.legs[0].parent?.rotation.set(Math.sin(r.pedal) * 0.75, 0, 0);
-      actor.legs[1].parent?.rotation.set(Math.sin(r.pedal + Math.PI) * 0.75, 0, 0);
-      shapeWake(actor, r.shelter);
-      actor.wakeMaterial.opacity = 0.5 + r.wakeHeat * (0.35 + 0.15 * Math.sin(view.time * 14));
-      actor.wakeMaterial.color.setHex(r.wakeHeat > 0.02 ? PALETTE.wakeHot : PALETTE.wake);
-      const marker = actor.lean.getObjectByName('marker');
-      if (marker) marker.position.y = 2.5 + Math.sin(view.time * 5) * 0.08;
+      poseRider(actor, r, view.time, i * 1.7);
     });
 
     this.showSurprise(view.surprise);
@@ -304,7 +284,10 @@ export class GameScene {
 
     const player = view.riders[0];
     if (player) {
-      const pose = cameraPose(track, player.s, player.d, rigForAspect(this.camera.aspect));
+      const cam = this.options.look?.cam;
+      const pose = cam
+        ? testCameraPose(track, cam, player.s, player.d)
+        : cameraPose(track, player.s, player.d, rigForAspect(this.camera.aspect));
       this.camera.position.set(pose.position.x, pose.position.y, pose.position.z);
       this.camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
       // Speed opens the lens a little: the descent should feel faster than the climb.

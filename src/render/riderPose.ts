@@ -1,0 +1,31 @@
+import { shapeWake, type RiderActor } from './actors';
+import { bodyLanguage } from './body';
+import { PALETTE } from './palette';
+import type { RiderView } from './view';
+
+/** The torso's seated position and forward lean, matching the rider models in actors.ts. */
+export const TORSO_Y = 1.04;
+export const TORSO_PITCH = -0.95;
+
+/**
+ * Pose one rider for a frame (everything but where it sits on the road): the roll into the
+ * corner and the body language, the legs from the crank, the wake and the player marker.
+ * The race scene and the rider lab both call this, so the lab shows what the race shows.
+ */
+export function poseRider(actor: RiderActor, r: RiderView, time: number, phase: number): void {
+  const pose = bodyLanguage(r.effort, r.windUp, time, phase);
+  actor.lean.rotation.z = -r.lean + pose.rock;
+  actor.torso.position.y = TORSO_Y + pose.rise;
+  actor.torso.rotation.x = TORSO_PITCH - pose.rise * 2.2 + pose.nod;
+  if (actor.pedal) {
+    actor.pedal(r.pedal);
+  } else {
+    actor.legs[0].parent?.rotation.set(Math.sin(r.pedal) * 0.75, 0, 0);
+    actor.legs[1].parent?.rotation.set(Math.sin(r.pedal + Math.PI) * 0.75, 0, 0);
+  }
+  shapeWake(actor, r.shelter);
+  actor.wakeMaterial.opacity = 0.5 + r.wakeHeat * (0.35 + 0.15 * Math.sin(time * 14));
+  actor.wakeMaterial.color.setHex(r.wakeHeat > 0.02 ? PALETTE.wakeHot : PALETTE.wake);
+  const marker = actor.lean.getObjectByName('marker');
+  if (marker) marker.position.y = 2.5 + Math.sin(time * 5) * 0.08;
+}

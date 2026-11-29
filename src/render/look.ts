@@ -1,6 +1,8 @@
+import { TEST_CAMERAS, type TestCamera } from './testCameras';
+
 /** Look options (dev aids): how tall the frame is drawn, and which rider model. */
 
-export type RiderModel = 'default' | 'fine';
+export type RiderModel = 'default' | 'fine' | 'round';
 
 const DEFAULT_LANDSCAPE = 360;
 const DEFAULT_PORTRAIT = 480;
@@ -26,7 +28,14 @@ export function internalHeights(res: number | null): { landscape: number; portra
   };
 }
 
-/** `?riders=fine` picks the more detailed rider and bike. */
+/** `?riders=fine` picks the more detailed rider and bike; `?riders=round` the smooth-shaded one. */
 export function parseRiderModel(params: URLSearchParams, allowed: boolean): RiderModel {
-  return allowed && params.get('riders') === 'fine' ? 'fine' : 'default';
+  const asked = params.get('riders');
+  return allowed && (asked === 'fine' || asked === 'round') ? asked : 'default';
+}
+
+/** `?cam=side|front|heli|low`: a survey camera in place of the chase camera. Null otherwise. */
+export function parseCamera(params: URLSearchParams, allowed: boolean): TestCamera | null {
+  const asked = params.get('cam');
+  return allowed ? (TEST_CAMERAS.find((c) => c === asked) ?? null) : null;
 }
