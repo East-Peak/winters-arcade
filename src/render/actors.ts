@@ -17,6 +17,7 @@ import {
 } from 'three';
 import { NO_SHELTER, type Shelter } from '../sim';
 import type { RiderModel } from './look';
+import type { Posture } from './view';
 import { KITS, PALETTE } from './palette';
 import { buildRoundBody, type RoundJoints } from './riderRound';
 import { wakeGlow, wakeVertices } from './wakePlan';
@@ -120,7 +121,7 @@ export interface RiderActor {
    * Models that pose their own legs (the round one): called each frame with the crank angle, in
    * place of swinging the hip pivots. The joints are exposed for the tests and the rider lab.
    */
-  pedal?: (angle: number) => void;
+  pedal?: (angle: number, posture?: Posture) => void;
   joints?: RoundJoints;
 }
 

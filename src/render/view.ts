@@ -15,8 +15,20 @@ export interface RiderView {
   windUp: boolean;
   /** 0…1: how strongly the player is sitting in this rider's wake. */
   wakeHeat: number;
+  /** Hands in the drops instead of on the hoods. The race never sets it; the rider lab does. */
+  grip?: 'hoods' | 'drops';
   /** The shelter this rider casts in the wind (today's straight box in calm air): the wake is laid along it. */
   shelter: Shelter;
+}
+
+/** How a rider sits, for models that pose their own body (the round one). */
+export interface Posture {
+  effort: EffortState;
+  windUp: boolean;
+  /** Where the hands are: on the brake hoods (the race always), or down in the drops (the lab). */
+  grip: 'hoods' | 'drops';
+  /** Roll into the corner: the inside knee points out. */
+  lean: number;
 }
 
 export interface MotoView {

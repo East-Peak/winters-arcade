@@ -31,7 +31,6 @@ import {
 
 /** The rider design viewer: one rider on its bike, large, to orbit, scrub and pose. Dev-only (?riderlab). */
 
-const TARGET: [number, number, number] = [0, 1.0, -0.05];
 const SPIN_SPEED = 0.5;
 
 declare global {
@@ -169,7 +168,17 @@ export function startRiderLab(): void {
   );
   group(
     'Pose',
-    POSES.map((p) => ({ id: `pose:${p.id}`, text: p.label, on: () => (state.pose = p.id) })),
+    POSES.map((p) => ({
+      id: `pose:${p.id}`,
+      text: p.label,
+      on: () => {
+        state.pose = p.id;
+        if (p.crank !== undefined) {
+          state.playing = false;
+          state.crank = p.crank;
+        }
+      },
+    })),
   );
   group('Kit', [
     { id: 'kit', text: 'next kit', on: () => (state.kit = nextKit(state.kit)) },
@@ -237,6 +246,19 @@ export function startRiderLab(): void {
   const note = el('div', { textContent: 'drag: orbit  wheel/pinch: zoom' });
   note.style.opacity = '.55';
   panel.append(note);
+  // A collapse button: the panel is a corner header until it is wanted.
+  const fold = el('button', { textContent: 'hide controls', type: 'button' });
+  fold.style.cssText =
+    'font:inherit;padding:3px 7px;border-radius:4px;border:1px solid #666;background:#2b2a33;color:inherit;cursor:pointer;align-self:flex-start';
+  fold.addEventListener('click', () => {
+    const hidden = panel.dataset.folded !== 'true';
+    panel.dataset.folded = String(hidden);
+    for (const child of Array.from(panel.children)) {
+      if (child !== fold) (child as HTMLElement).hidden = hidden;
+    }
+    fold.textContent = hidden ? 'controls' : 'hide controls';
+  });
+  panel.prepend(fold);
   document.body.append(panel);
 
   const refresh = (except?: HTMLElement): void => {
@@ -352,10 +374,13 @@ export function startRiderLab(): void {
       crankSlider.text.textContent = `${Math.round(crankSlider.get())}°`;
     }
     rebuild();
-    if (actor) poseRider(actor, riderView(state), time, 0);
-    const p = orbitPosition(state, TARGET);
+    if (actor) {
+      poseRider(actor, riderView(state), time, 0);
+      for (const part of actor.joints?.riderParts ?? []) part.visible = !state.bare;
+    }
+    const p = orbitPosition(state, state.target);
     camera.position.set(p[0], p[1], p[2]);
-    camera.lookAt(TARGET[0], TARGET[1], TARGET[2]);
+    camera.lookAt(state.target[0], state.target[1], state.target[2]);
     renderer.render(scene, camera);
     api.frames++;
     requestAnimationFrame(frame);

@@ -1,9 +1,12 @@
-import { Mesh, MeshLambertMaterial, Vector3, type Object3D } from 'three';
+import { DoubleSide, Mesh, MeshLambertMaterial, Raycaster, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRider, type RiderActor } from './actors';
 import { KITS } from './palette';
 import { pedalPoint } from './legIk';
-import { CRANK, HIP, BRACKET, SHIN, THIGH } from './riderRound';
+import { labDefaults, POSES, riderView } from '../riderlab/labState';
+import { CRANK, GRIPS, HIP, BRACKET, SHIN, THIGH } from './riderRound';
+import { poseRider } from './riderPose';
+import { silhouette } from './silhouette';
 
 const round = (kit = 1, player = false): RiderActor => createRider(kit, player, 'round');
 
@@ -157,5 +160,91 @@ describe('the round rider legs pedal', () => {
     actor.pedal!(2);
     expect(actor.joints!.wheels[0].rotation.x).not.toBeCloseTo(wheelBefore);
     expect(actor.joints!.crank.rotation.x).toBeCloseTo(-2);
+  });
+});
+
+describe('the round rider is as big as the default on screen', () => {
+  // From behind and above, about as the chase camera sees the bunch.
+  const look = new Vector3(0, -0.4, -0.92).normalize();
+  const rider = (actor: RiderActor) => {
+    const parts: Object3D[] = [actor.torso, actor.legs[0].parent!, actor.legs[1].parent!];
+    if (actor.joints) parts.push(...actor.joints.knees, ...actor.joints.ankles);
+    return silhouette(parts, look);
+  };
+
+  it('stands within 10% of the default rider in height and 12% in covered area', () => {
+    const a = rider(createRider(1, false));
+    const b = rider(round());
+    expect(Math.abs(b.height / a.height - 1)).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(b.area / a.area - 1)).toBeLessThanOrEqual(0.12);
+  });
+
+  it('is no wider across the shoulders than 40% over the default (so it is not a blob)', () => {
+    expect(rider(round()).width / rider(createRider(1, false)).width).toBeLessThanOrEqual(1.4);
+  });
+});
+
+describe('the round rider holds together in every pose through the whole stroke', () => {
+  const sweep = (n: number): number[] => Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2);
+  /** Every lab pose at `n` crank angles, with the body language clock at a few different moments. */
+  function* poses(n: number): Generator<{ pose: string; actor: RiderActor; angle: number }> {
+    const actor = round();
+    for (const pose of POSES) {
+      for (const [k, angle] of sweep(n).entries()) {
+        const view = riderView({ ...labDefaults(), pose: pose.id, crank: angle });
+        poseRider(actor, view, 0.37 + k * 0.29, 0);
+        actor.root.updateMatrixWorld(true);
+        yield { pose: pose.id, actor, angle };
+      }
+    }
+  }
+
+  it('keeps each hand within 1 cm of its grip point: the bar stays put, the arm absorbs the pose', () => {
+    for (const { pose, actor } of poses(12)) {
+      const def = POSES.find((p) => p.id === pose)!;
+      const grip = GRIPS[def.grip ?? 'hoods'];
+      ([-1, 1] as const).forEach((side, i) => {
+        const hand = inLean(actor, actor.joints!.hands[i]!);
+        const want = new Vector3(side * grip[0], grip[1], grip[2]);
+        expect(hand.distanceTo(want), `${pose} ${side}`).toBeLessThan(0.01);
+      });
+    }
+  });
+
+  it('keeps each thigh root inside the pelvis volume at 24 crank angles', () => {
+    const ray = new Raycaster();
+    for (const { pose, actor } of poses(24)) {
+      const body = actor.joints!.body;
+      const material = body.material as MeshLambertMaterial;
+      material.side = DoubleSide;
+      const down = new Vector3(0, -1, 0).transformDirection(actor.torso.matrixWorld);
+      for (const leg of actor.legs) {
+        const root = leg.parent!.getWorldPosition(new Vector3());
+        ray.set(root, down);
+        const hits = ray.intersectObject(body).length;
+        expect(hits % 2, `${pose}: thigh root outside the pelvis`).toBe(1);
+      }
+    }
+  });
+
+  it('closes every joint: the two segment ends meet and the joint ball covers both', () => {
+    for (const { pose, actor } of poses(24)) {
+      for (const link of actor.joints!.links()) {
+        expect(link.a.distanceTo(link.b), `${pose} ${link.name} ends meet`).toBeLessThan(0.005);
+        for (const r of link.radii) {
+          expect(link.ball, `${pose} ${link.name} ball covers`).toBeGreaterThanOrEqual(r);
+        }
+      }
+    }
+  });
+
+  it('keeps the head level and looking up the road in every pose', () => {
+    for (const { pose, actor } of poses(4)) {
+      const head = actor.torso.getObjectByName('head')!.parent!;
+      head.updateWorldMatrix(true, false);
+      // The face points along the head's -z: it must not point below the horizon.
+      const face = new Vector3(0, 0, -1).transformDirection(head.matrixWorld);
+      expect(face.y, `${pose} head level`).toBeGreaterThan(-0.02);
+    }
   });
 });

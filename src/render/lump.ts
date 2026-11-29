@@ -118,6 +118,39 @@ export class Lump {
     return this;
   }
 
+  /**
+   * A flat-shaded patch of cells on a surface: `grid[row][col]` are vertices, each cell takes its
+   * own color and a single face normal, wound to face `outward` (a decal that lies on the cloth).
+   */
+  patch(
+    grid: readonly (readonly V3[])[],
+    color: (row: number, col: number) => number,
+    outward: V3 = [0, 0, 1],
+  ): this {
+    for (let r = 0; r + 1 < grid.length; r++) {
+      for (let c = 0; c + 1 < grid[r]!.length; c++) {
+        const a = new Vector3(...grid[r]![c]!);
+        const b = new Vector3(...grid[r]![c + 1]!);
+        const d = new Vector3(...grid[r + 1]![c]!);
+        const e = new Vector3(...grid[r + 1]![c + 1]!);
+        const n = new Vector3().crossVectors(b.clone().sub(a), d.clone().sub(a)).normalize();
+        const flip = n.dot(new Vector3(...outward)) < 0;
+        if (flip) n.negate();
+        scratch.setHex(color(r, c));
+        const base = this.positions.length / 3;
+        for (const p of [a, b, d, e]) {
+          this.positions.push(p.x, p.y, p.z);
+          this.normals.push(n.x, n.y, n.z);
+          this.colors.push(scratch.r, scratch.g, scratch.b);
+        }
+        // a b / d e: two triangles, wound for the chosen side.
+        if (flip) this.indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        else this.indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      }
+    }
+    return this;
+  }
+
   get triangleCount(): number {
     return this.indices.length / 3;
   }
@@ -146,7 +179,7 @@ export function tubeRings(
   from: readonly number[],
   to: readonly number[],
   stops: readonly Stop[],
-  caps: { start?: boolean; end?: boolean } = {},
+  caps: { start?: boolean | 'dome'; end?: boolean | 'dome' } = {},
 ): Ring[] {
   const a = new Vector3(from[0], from[1], from[2]);
   const b = new Vector3(to[0], to[1], to[2]);
@@ -168,7 +201,12 @@ export function tubeRings(
   const lastStop = stops[stops.length - 1]!;
   if (caps.start) {
     const [rx, rz] = radii(first.r);
-    out.push(ring(first.t, 0, 0, first.color, -Math.max(rx, rz) * 0.8));
+    if (caps.start === 'dome') {
+      out.push(ring(first.t, 0, 0, first.color, -Math.max(rx, rz) * 0.95));
+      out.push(ring(first.t, rx * 0.8, rz * 0.8, first.color, -Math.max(rx, rz) * 0.55));
+    } else {
+      out.push(ring(first.t, 0, 0, first.color, -Math.max(rx, rz) * 0.8));
+    }
   }
   for (const s of stops) {
     const [rx, rz] = radii(s.r);
@@ -176,7 +214,12 @@ export function tubeRings(
   }
   if (caps.end) {
     const [rx, rz] = radii(lastStop.r);
-    out.push(ring(lastStop.t, 0, 0, lastStop.color, Math.max(rx, rz) * 0.8));
+    if (caps.end === 'dome') {
+      out.push(ring(lastStop.t, rx * 0.8, rz * 0.8, lastStop.color, Math.max(rx, rz) * 0.55));
+      out.push(ring(lastStop.t, 0, 0, lastStop.color, Math.max(rx, rz) * 0.95));
+    } else {
+      out.push(ring(lastStop.t, 0, 0, lastStop.color, Math.max(rx, rz) * 0.8));
+    }
   }
   return out;
 }

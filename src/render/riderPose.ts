@@ -18,7 +18,12 @@ export function poseRider(actor: RiderActor, r: RiderView, time: number, phase: 
   actor.torso.position.y = TORSO_Y + pose.rise;
   actor.torso.rotation.x = TORSO_PITCH - pose.rise * 2.2 + pose.nod;
   if (actor.pedal) {
-    actor.pedal(r.pedal);
+    actor.pedal(r.pedal, {
+      effort: r.effort,
+      windUp: r.windUp,
+      grip: r.grip ?? 'hoods',
+      lean: r.lean,
+    });
   } else {
     actor.legs[0].parent?.rotation.set(Math.sin(r.pedal) * 0.75, 0, 0);
     actor.legs[1].parent?.rotation.set(Math.sin(r.pedal + Math.PI) * 0.75, 0, 0);
@@ -28,4 +33,14 @@ export function poseRider(actor: RiderActor, r: RiderView, time: number, phase: 
   actor.wakeMaterial.color.setHex(r.wakeHeat > 0.02 ? PALETTE.wakeHot : PALETTE.wake);
   const marker = actor.lean.getObjectByName('marker');
   if (marker) marker.position.y = 2.5 + Math.sin(time * 5) * 0.08;
+}
+
+/**
+ * Cinematic cameras on or off: no player marker cone and no draft wake chevrons (both are for the
+ * chase view). Off puts them back as the race draws them: the wake on every rider but the player.
+ */
+export function setCinematic(actor: RiderActor, on: boolean): void {
+  const marker = actor.lean.getObjectByName('marker');
+  if (marker) marker.visible = !on;
+  actor.wake.visible = !on && !marker;
 }

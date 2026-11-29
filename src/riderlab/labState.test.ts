@@ -44,6 +44,16 @@ describe('parseLab', () => {
   });
 });
 
+describe('parseLab: close-up aids', () => {
+  it('reads an orbit target and a bike-only flag', () => {
+    const s = parseLab(q('riderlab&tx=0.1&ty=1.5&tz=-0.4&bare'));
+    expect(s.target).toEqual([0.1, 1.5, -0.4]);
+    expect(s.bare).toBe(true);
+    expect(parseLab(q('riderlab')).target).toEqual([0, 1, -0.05]);
+    expect(parseLab(q('riderlab')).bare).toBe(false);
+  });
+});
+
 describe('the crank', () => {
   it('steps by degrees and wraps into 0..2pi', () => {
     expect(stepCrank(0, 15)).toBeCloseTo((15 * Math.PI) / 180);
@@ -58,7 +68,7 @@ describe('the crank', () => {
 });
 
 describe('poses', () => {
-  it('lists the poses the game uses: seated, working, on the rivet, out of the saddle, and both leans', () => {
+  it('lists the poses the game uses (seated, working, on the rivet, out of the saddle, both leans) and the drops and cornering', () => {
     expect(POSES.map((p) => p.id)).toEqual([
       'seated',
       'working',
@@ -66,6 +76,9 @@ describe('poses', () => {
       'windup',
       'lean-left',
       'lean-right',
+      'drops',
+      'corner-left',
+      'corner-right',
     ]);
   });
   it('turns a state into the view the race scene would hand the rider', () => {
@@ -74,8 +87,22 @@ describe('poses', () => {
     expect(riderView({ ...base, pose: 'rivet' }).effort).toBe('rivet');
     expect(riderView({ ...base, pose: 'lean-right' }).lean).toBeGreaterThan(0);
     expect(riderView({ ...base, pose: 'lean-left' }).lean).toBeLessThan(0);
+    expect(riderView({ ...base, pose: 'drops' }).grip).toBe('drops');
+    expect(riderView({ ...base, pose: 'seated' }).grip).toBeUndefined();
+    expect(riderView({ ...base, pose: 'corner-right' })).toMatchObject({
+      grip: 'drops',
+      lean: 0.3,
+    });
     expect(riderView({ ...base, crank: 2 }).pedal).toBe(2);
     expect(riderView({ ...base, wake: true }).wakeHeat).toBeGreaterThan(0);
+  });
+});
+
+describe('pose crank', () => {
+  it('puts the outside pedal down for a corner, and leaves the crank alone for the rest', () => {
+    expect(POSES.find((p) => p.id === 'corner-right')?.crank).toBeCloseTo(Math.PI);
+    expect(POSES.find((p) => p.id === 'corner-left')?.crank).toBeCloseTo(0);
+    expect(POSES.find((p) => p.id === 'seated')?.crank).toBeUndefined();
   });
 });
 
@@ -110,7 +137,7 @@ describe('the orbit camera', () => {
     const c = clampOrbit({ yaw: 9, pitch: 5, distance: 100 });
     expect(c.pitch).toBeLessThan(Math.PI / 2);
     expect(c.distance).toBeLessThanOrEqual(12);
-    expect(clampOrbit({ yaw: 0, pitch: -5, distance: 0.1 }).distance).toBeGreaterThanOrEqual(1);
+    expect(clampOrbit({ yaw: 0, pitch: -5, distance: 0.1 }).distance).toBeGreaterThanOrEqual(0.3);
     expect(clampOrbit({ yaw: 0, pitch: -5, distance: 3 }).pitch).toBeGreaterThan(-0.5);
   });
 });

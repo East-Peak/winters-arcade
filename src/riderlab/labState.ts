@@ -5,7 +5,16 @@ import { KITS } from '../render/palette';
 import type { RiderView } from '../render/view';
 
 export type FrameHeight = 'default' | '540' | '720' | 'full';
-export type PoseId = 'seated' | 'working' | 'rivet' | 'windup' | 'lean-left' | 'lean-right';
+export type PoseId =
+  | 'seated'
+  | 'working'
+  | 'rivet'
+  | 'windup'
+  | 'lean-left'
+  | 'lean-right'
+  | 'drops'
+  | 'corner-left'
+  | 'corner-right';
 
 export interface PoseDef {
   id: PoseId;
@@ -13,6 +22,9 @@ export interface PoseDef {
   effort: EffortState;
   windUp: boolean;
   lean: number;
+  grip?: 'drops';
+  /** The crank angle the pose is shown at, when the pose is about a pedal position. */
+  crank?: number;
 }
 
 /** The poses the race can put a rider in (body language by effort, the attack wind-up, and the corner lean). */
@@ -23,6 +35,25 @@ export const POSES: readonly PoseDef[] = [
   { id: 'windup', label: 'Out of the saddle', effort: 'rivet', windUp: true, lean: 0 },
   { id: 'lean-left', label: 'Lean left', effort: 'cruising', windUp: false, lean: -0.3 },
   { id: 'lean-right', label: 'Lean right', effort: 'cruising', windUp: false, lean: 0.3 },
+  { id: 'drops', label: 'In the drops', effort: 'rivet', windUp: false, lean: 0, grip: 'drops' },
+  {
+    id: 'corner-left',
+    label: 'Cornering left',
+    effort: 'working',
+    windUp: false,
+    lean: -0.3,
+    grip: 'drops',
+    crank: 0,
+  },
+  {
+    id: 'corner-right',
+    label: 'Cornering right',
+    effort: 'working',
+    windUp: false,
+    lean: 0.3,
+    grip: 'drops',
+    crank: Math.PI,
+  },
 ];
 
 export interface LabState {
@@ -42,6 +73,10 @@ export interface LabState {
   yaw: number;
   pitch: number;
   distance: number;
+  /** What the orbit camera looks at (lean space, metres): move it for a close-up. */
+  target: [number, number, number];
+  /** Hide the rider and show the bike alone. */
+  bare: boolean;
 }
 
 export function labDefaults(): LabState {
@@ -58,6 +93,8 @@ export function labDefaults(): LabState {
     yaw: (150 * Math.PI) / 180,
     pitch: (12 * Math.PI) / 180,
     distance: 4.2,
+    target: [0, 1, -0.05],
+    bare: false,
   };
 }
 
@@ -92,6 +129,11 @@ export function parseLab(params: URLSearchParams): LabState {
   if (pitch !== null) s.pitch = pitch * DEG;
   const dist = num('dist');
   if (dist !== null) s.distance = dist;
+  for (const [i, name] of (['tx', 'ty', 'tz'] as const).entries()) {
+    const v = num(name);
+    if (v !== null) s.target[i] = v;
+  }
+  s.bare = params.has('bare');
   Object.assign(s, clampOrbit(s));
   s.playing = params.has('play');
   s.spin = params.has('spin');
@@ -134,6 +176,7 @@ export function riderView(s: LabState): RiderView {
     pedal: s.crank,
     effort: pose.effort,
     windUp: pose.windUp,
+    ...(pose.grip ? { grip: pose.grip } : {}),
     wakeHeat: s.wake ? 1 : 0,
     shelter: NO_SHELTER,
   };
@@ -152,7 +195,7 @@ export function clampOrbit(o: Orbit): Orbit {
   return {
     yaw: o.yaw,
     pitch: Math.min(MAX_PITCH, Math.max(MIN_PITCH, o.pitch)),
-    distance: Math.min(12, Math.max(1, o.distance)),
+    distance: Math.min(12, Math.max(0.3, o.distance)),
   };
 }
 
