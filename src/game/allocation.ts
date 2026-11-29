@@ -38,6 +38,12 @@ export const NO_ALLOCATION: Allocation = Object.freeze({
 export const MAX_CHASERS = 2;
 /** A rider that leaves a working job by choice waits this long before it may be given one again. */
 export const REST_SECONDS = 6;
+/** A rider may bridge to a move between these gaps (seconds), holding at least two boosts. */
+export const BRIDGE_RANGE = [2, 6] as const;
+/** The most seconds a rider spends on a bridge before it gives up by choice. */
+export const BRIDGE_MAX = 25;
+/** A bridge is given up (by choice) when the move gets further than this ahead. */
+const BRIDGE_ABANDON = 9;
 /** A rider needs this much more Legs than its floor to be sent to work: it is not sent straight back. */
 export const LEGS_MARGIN = 0.15;
 
@@ -67,7 +73,9 @@ export function allocate(
   const since: number[] = [];
   const rest: number[] = [];
   const candidates: number[] = [];
+  const jumpers: number[] = [];
   let working = 0;
+  let bridging = 0;
   riders.forEach((r, i) => {
     const before = prev.roles[i] ?? 'ride';
     since.push(prev.since[i] ?? 0);
@@ -76,24 +84,51 @@ export function allocate(
     const tactics = r.profile.tactics;
     if (live === null || members[i] || r.isPlayer || !tactics || r.finishTime !== null) return;
     if (r.profile.ally !== undefined && allied.has(r.profile.ally)) return;
-    if (before === 'chase' && r.brain.intent === 'chase') {
+    if (before === 'bridge' && r.brain.intent === 'bridge') {
+      if (tick - (prev.since[i] ?? 0) >= BRIDGE_MAX || live.gap > BRIDGE_ABANDON) {
+        rest[i] = tick + REST_SECONDS;
+      } else {
+        roles[i] = 'bridge';
+        bridging++;
+      }
+    } else if (before === 'chase' && r.brain.intent === 'chase') {
       if (tick - (prev.since[i] ?? 0) >= tactics.pull) rest[i] = tick + REST_SECONDS;
       else {
         roles[i] = 'chase';
         working++;
       }
+    } else if (before !== 'ride' && r.brain.intent !== before) {
+      // It stopped itself, at its Legs floor: gone at once, and it rests before it is sent again,
+      // so a rider that has just emptied itself is not back in the minute's count a few seconds on.
+      rest[i] = tick + REST_SECONDS;
     } else if (
       tick >= rest[i]! &&
-      live.gap >= tactics.care &&
       r.effort.legs >= tactics.floor + LEGS_MARGIN &&
       drawAt(key, tick, i) < tactics.willing
     ) {
-      candidates.push(i);
+      if (
+        tactics.bridges &&
+        r.effort.matches >= 2 &&
+        live.gap >= BRIDGE_RANGE[0] &&
+        live.gap <= BRIDGE_RANGE[1]
+      ) {
+        jumpers.push(i);
+      } else if (live.gap >= tactics.care) {
+        candidates.push(i);
+      }
     }
   });
 
   const willing = (i: number): number => riders[i]?.profile.tactics?.willing ?? 0;
-  candidates.sort((a, b) => willing(b) - willing(a) || a - b);
+  const byWillingness = (a: number, b: number): number => willing(b) - willing(a) || a - b;
+  // One rider bridges at a time; the others who could have jumped go to the chase if they care.
+  jumpers.sort(byWillingness);
+  if (bridging === 0 && jumpers[0] !== undefined) roles[jumpers.shift() as number] = 'bridge';
+  for (const i of jumpers) {
+    if (live !== null && live.gap >= (riders[i]?.profile.tactics?.care ?? Infinity))
+      candidates.push(i);
+  }
+  candidates.sort(byWillingness);
   for (const i of candidates.slice(0, Math.max(0, MAX_CHASERS - working))) roles[i] = 'chase';
 
   roles.forEach((role, i) => {

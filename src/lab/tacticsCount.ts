@@ -9,6 +9,10 @@ import type { RiderProfile } from '../game/roster';
  */
 export interface TacticsCount {
   readonly entries: number;
+  /** The entries by kind of job. */
+  readonly chases: number;
+  readonly bridges: number;
+  readonly blocks: number;
   /** Rider-seconds spent in a working job. */
   readonly seconds: number;
   /** Entries by roster index. */
@@ -31,6 +35,7 @@ export function createTacticsCounter(): TacticsCounter {
   let seconds = 0;
   let previous: readonly string[] = [];
   const byRider: number[] = [];
+  const kinds = { chase: 0, bridge: 0, block: 0 };
   const at: number[][] = [];
   return {
     update(allocation) {
@@ -45,6 +50,7 @@ export function createTacticsCounter(): TacticsCounter {
         if (firstAfter === null) firstAfter = allocation.tick - (firstTick as number);
         if ((previous[i] ?? 'ride') === 'ride') {
           byRider[i] = (byRider[i] as number) + 1;
+          kinds[role]++;
           (at[i] as number[]).push(allocation.tick);
         }
       });
@@ -60,6 +66,9 @@ export function createTacticsCounter(): TacticsCounter {
       }
       return {
         entries: byRider.reduce((a, b) => a + b, 0),
+        chases: kinds.chase,
+        bridges: kinds.bridge,
+        blocks: kinds.block,
         seconds,
         byRider: [...byRider],
         maxPerMinute,

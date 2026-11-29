@@ -4,6 +4,8 @@ import {
   allocate,
   LEGS_MARGIN,
   MAX_CHASERS,
+  BRIDGE_MAX,
+  BRIDGE_RANGE,
   NO_ALLOCATION,
   REST_SECONDS,
   type Allocation,
@@ -26,6 +28,7 @@ function riders(
   tactics: Partial<Record<Id, Partial<Tactics>>> = {},
   legs: Partial<Record<Id, number>> = {},
   intents: Partial<Record<Id, string>> = {},
+  matches: Partial<Record<Id, number>> = {},
 ): Rider[] {
   const race = scene(
     IDS.map((id, i) => ({
@@ -41,7 +44,7 @@ function riders(
     const id = IDS[i] as Id;
     return {
       ...r,
-      effort: { ...r.effort, legs: legs[id] ?? 1 },
+      effort: { ...r.effort, legs: legs[id] ?? 1, matches: matches[id] ?? 3 },
       brain: { ...r.brain, intent: intents[id] ?? 'ride' },
     };
   });
@@ -54,6 +57,7 @@ const moveOf = (ids: readonly Id[], gap = 5): MoveState => ({
 });
 
 const KEY = 1234;
+const bridging = (a: Allocation): Id[] => IDS.filter((_, i) => a.roles[i] === 'bridge');
 const roles = (a: Allocation): string[] => [...a.roles];
 const chasing = (a: Allocation): Id[] => IDS.filter((_, i) => a.roles[i] === 'chase');
 
@@ -192,11 +196,11 @@ describe('a chase, second by second', () => {
     expect(a.rest[2]).toBe(0);
   });
 
-  it('notices a chaser that stopped itself at its Legs floor, and does not send it straight back', () => {
+  it('notices a chaser that stopped itself at its Legs floor, and makes it rest before it is sent again', () => {
     const spent = riders({ feather: { pull: 10 } }, { feather: 0.3 }, { feather: 'ride' });
     const a = allocate(working, spent, moveOf(['diesel']), KEY, 13);
     expect(a.roles[2]).toBe('ride');
-    expect(a.rest[2]).toBe(0);
+    expect(a.rest[2]).toBe(13 + REST_SECONDS);
     expect(a.since[2]).toBe(13);
   });
 });
@@ -239,5 +243,67 @@ describe('plain data', () => {
   it('survives JSON unchanged', () => {
     const a = allocate(NO_ALLOCATION, riders(), moveOf(['diesel']), KEY, 10);
     expect(JSON.parse(JSON.stringify(a))).toEqual(a);
+  });
+});
+
+describe('who bridges', () => {
+  const jumper = { bridges: true };
+
+  it('a rider who bridges, with two boosts, goes across to a move between two and six seconds up', () => {
+    const a = allocate(NO_ALLOCATION, riders({ feather: jumper }), moveOf(['diesel'], 4), KEY, 10);
+    expect(bridging(a)).toEqual(['feather']);
+    expect(BRIDGE_RANGE).toEqual([2, 6]);
+    // and not also chasing: the next two by order do that
+    expect(chasing(a)).toEqual(['metronome', 'rookie']);
+  });
+
+  it('not with a move that is too close, or too far', () => {
+    for (const gap of [1.9, 6.1, 9]) {
+      const a = allocate(
+        NO_ALLOCATION,
+        riders({ feather: jumper }),
+        moveOf(['diesel'], gap),
+        KEY,
+        10,
+      );
+      expect(bridging(a), `gap ${gap}`).toEqual([]);
+    }
+  });
+
+  it('not without two boosts, or when it does not bridge, or with an ally in the move', () => {
+    const one = riders({ feather: jumper }, {}, {}, { feather: 1 });
+    expect(bridging(allocate(NO_ALLOCATION, one, moveOf(['diesel'], 4), KEY, 10))).toEqual([]);
+    expect(bridging(allocate(NO_ALLOCATION, riders(), moveOf(['diesel'], 4), KEY, 10))).toEqual([]);
+    const ally = riders({ feather: jumper });
+    expect(bridging(allocate(NO_ALLOCATION, ally, moveOf(['rookie'], 4), KEY, 10))).toEqual([]);
+  });
+
+  it('one rider at a time: the most willing, then roster order', () => {
+    const many = riders({ feather: jumper, rookie: { bridges: true, willing: 0.9 } });
+    const a = allocate(NO_ALLOCATION, many, moveOf(['diesel'], 4), KEY, 10);
+    expect(bridging(a)).toEqual(['feather']);
+  });
+
+  it('keeps a bridger going until it has joined, then lets it go; a long failure is given up by choice', () => {
+    const working: Allocation = {
+      tick: 12,
+      roles: ['ride', 'ride', 'bridge', 'ride', 'ride', 'ride'],
+      since: [0, 0, 5, 0, 0, 0],
+      rest: [0, 0, 0, 0, 0, 0],
+      members: [false, true, false, false, false, false],
+    };
+    const on = riders({ feather: jumper }, {}, { feather: 'bridge' });
+    const stays = allocate(working, on, moveOf(['diesel'], 4), KEY, 13);
+    expect(stays.roles[2]).toBe('bridge');
+    expect(stays.since[2]).toBe(5);
+    const joined = allocate(working, on, moveOf(['diesel', 'feather'], 4), KEY, 13);
+    expect(joined.roles[2]).toBe('ride');
+    expect(joined.rest[2]).toBe(0);
+    const failed = allocate(working, on, moveOf(['diesel'], 4), KEY, 5 + BRIDGE_MAX);
+    expect(failed.roles[2]).toBe('ride');
+    expect(failed.rest[2]).toBe(5 + BRIDGE_MAX + REST_SECONDS);
+    const far = allocate(working, on, moveOf(['diesel'], 20), KEY, 13);
+    expect(far.roles[2]).toBe('ride');
+    expect(far.rest[2]).toBe(13 + REST_SECONDS);
   });
 });

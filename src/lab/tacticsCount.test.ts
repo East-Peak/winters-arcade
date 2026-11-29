@@ -28,6 +28,19 @@ describe('counting what the bunch does', () => {
     expect(done.byRider).toEqual([0, 2, 1]);
   });
 
+  it('counts the bridges and the blocks apart from the chases', () => {
+    const counter = createTacticsCounter();
+    counter.update(at(1, [R, 'bridge', R, R]));
+    counter.update(at(2, [R, 'bridge', 'block', C]));
+    counter.update(at(3, [R, R, 'block', C]));
+    counter.update(at(4, [R, 'bridge', R, R]));
+    const done = counter.result();
+    expect(done.entries).toBe(4);
+    expect(done.bridges).toBe(2);
+    expect(done.blocks).toBe(1);
+    expect(done.chases).toBe(1);
+  });
+
   it('ignores the same tick seen again, and counts a job from the very first tick as an entry', () => {
     const counter = createTacticsCounter();
     counter.update(at(1, [C, R]));

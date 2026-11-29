@@ -127,10 +127,15 @@ export function primeSprint(
  * Today's policy for one step: ride the lane the layers choose, attack where the script says, and
  * sprint for a prime when the rider's own memory says to. Chasing is this same riding with push held.
  */
-export function ridePlan(view: BrainView, memory: Memory = view.me.brain.memory): Thought {
+export function ridePlan(
+  view: BrainView,
+  memory: Memory = view.me.brain.memory,
+  channels: { readonly sprint?: boolean } = {},
+): Thought {
   const lane = rideLane(view);
   const scripted = attackNow(view);
-  const sprint = primeSprint(view, scripted, memory);
+  // A prime sprint is allowed in ride and chase only; its memory is carried through the others.
+  const sprint = channels.sprint === false ? NO_SPRINT : primeSprint(view, scripted, memory);
   const control: Control = {
     steer: steerToward(view, lane),
     action: scripted || sprint.press,
@@ -139,6 +144,8 @@ export function ridePlan(view: BrainView, memory: Memory = view.me.brain.memory)
   };
   return sprint.memory ? { control, lane, memory: sprint.memory } : { control, lane };
 }
+
+const NO_SPRINT: Sprint = { press: false };
 
 /**
  * Today's policy as one rider's brain. It never hands over to another intent by itself: the race's

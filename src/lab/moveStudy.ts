@@ -54,6 +54,9 @@ export interface MoveRow {
   readonly caughtAfter: number | null;
   /** Entries into a working job (chase) by the field, rider-seconds at work, and the most one rider entered in a minute. */
   readonly entries: number;
+  readonly chases: number;
+  readonly bridges: number;
+  readonly blocks: number;
   readonly workSeconds: number;
   readonly maxPerMinute: number;
   /** Seconds after the move was made that a first job was given, or null if never. */
@@ -128,6 +131,9 @@ export function rideMove(
     maxGap,
     caughtAfter,
     entries: counter.result().entries,
+    chases: counter.result().chases,
+    bridges: counter.result().bridges,
+    blocks: counter.result().blocks,
     workSeconds: counter.result().seconds,
     maxPerMinute: counter.result().maxPerMinute,
     firstJobAfter,
@@ -148,6 +154,9 @@ export interface Cell {
   readonly meanCaughtAfter: number | null;
   /** Per race: entries into a working job and rider-seconds at work, on average. */
   readonly meanEntries: number;
+  readonly meanChases: number;
+  readonly meanBridges: number;
+  readonly meanBlocks: number;
   readonly meanWorkSeconds: number;
   /** The most entries any one rider made in a rolling minute, in any race of the cell. */
   readonly maxPerMinute: number;
@@ -187,6 +196,9 @@ export function summarize(rows: readonly MoveRow[]): Cell[] {
       total: group.length,
       counts,
       meanEntries: mean(group.map((r) => r.entries)),
+      meanChases: mean(group.map((r) => r.chases)),
+      meanBridges: mean(group.map((r) => r.bridges)),
+      meanBlocks: mean(group.map((r) => r.blocks)),
       meanWorkSeconds: mean(group.map((r) => r.workSeconds)),
       maxPerMinute: Math.max(...group.map((r) => r.maxPerMinute)),
       noJobIn5: group.filter((r) => r.firstJobAfter === null || r.firstJobAfter > 5).length,
@@ -200,12 +212,12 @@ export function summarize(rows: readonly MoveRow[]): Cell[] {
 /** A markdown table of cells: counts of each outcome, and the share that stayed away. */
 export function renderTable(cells: readonly Cell[]): string {
   const head =
-    '| place | wind | no move | caught | stayed away | race ended first | n | stayed away % | mean s to catch | chase entries | chase s | max in a minute | no job in 5 s % |\n' +
+    '| place | wind | no move | caught | stayed away | race ended first | n | stayed away % | mean s to catch | chases | bridges | blocks | work s | max in a minute | no job in 5 s % |\n' +
     '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
   const body = cells.map((c) => {
     const pct = ((100 * c.counts.away) / c.total).toFixed(0);
     const catchTime = c.meanCaughtAfter === null ? '-' : c.meanCaughtAfter.toFixed(0);
-    return `| ${c.place} | ${c.wind} | ${c.counts.noMove} | ${c.counts.caught} | ${c.counts.away} | ${c.counts.raceEnded} | ${c.total} | ${pct} | ${catchTime} | ${c.meanEntries.toFixed(1)} | ${c.meanWorkSeconds.toFixed(1)} | ${c.maxPerMinute} | ${((100 * c.noJobIn5) / c.total).toFixed(0)} |`;
+    return `| ${c.place} | ${c.wind} | ${c.counts.noMove} | ${c.counts.caught} | ${c.counts.away} | ${c.counts.raceEnded} | ${c.total} | ${pct} | ${catchTime} | ${c.meanChases.toFixed(1)} | ${c.meanBridges.toFixed(1)} | ${c.meanBlocks.toFixed(1)} | ${c.meanWorkSeconds.toFixed(1)} | ${c.maxPerMinute} | ${((100 * c.noJobIn5) / c.total).toFixed(0)} |`;
   });
   return [head, ...body].join('\n');
 }

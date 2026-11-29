@@ -12,6 +12,9 @@ const row = (over: Partial<MoveRow>): MoveRow => ({
   maxGap: 5,
   caughtAfter: null,
   entries: 0,
+  chases: 0,
+  bridges: 0,
+  blocks: 0,
   workSeconds: 0,
   maxPerMinute: 0,
   firstJobAfter: null,
@@ -63,7 +66,9 @@ describe('the move study', () => {
     const text = renderTable(
       summarize([row({ outcome: 'away' }), row({ seed: 2, outcome: 'caught' })]),
     );
-    expect(text).toContain('| flats | calm | 0 | 1 | 1 | 0 | 2 | 50 | - | 0.0 | 0.0 | 0 | 100 |');
+    expect(text).toContain(
+      '| flats | calm | 0 | 1 | 1 | 0 | 2 | 50 | - | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 100 |',
+    );
   });
 
   it('rides a lone move to a verdict, the same for the same seed', () => {
