@@ -1,0 +1,364 @@
+import {
+  Color,
+  CircleGeometry,
+  DirectionalLight,
+  HemisphereLight,
+  Material,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Scene,
+  WebGLRenderer,
+  type Object3D,
+} from 'three';
+import { createRider, type RiderActor } from '../render/actors';
+import { PALETTE, KITS } from '../render/palette';
+import { poseRider } from '../render/riderPose';
+import type { RiderModel } from '../render/look';
+import {
+  advanceCrank,
+  clampOrbit,
+  frameHeightPx,
+  nextKit,
+  orbitPosition,
+  parseLab,
+  POSES,
+  riderView,
+  stepCrank,
+  type FrameHeight,
+  type LabState,
+} from './labState';
+
+/** The rider design viewer: one rider on its bike, large, to orbit, scrub and pose. Dev-only (?riderlab). */
+
+const TARGET: [number, number, number] = [0, 1.0, -0.05];
+const SPIN_SPEED = 0.5;
+
+declare global {
+  interface Window {
+    __riderlab?: {
+      state: LabState;
+      set: (patch: Partial<LabState>) => void;
+      frames: number;
+    };
+  }
+}
+
+function dispose(root: Object3D): void {
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    node.geometry.dispose();
+    const materials: Material[] = Array.isArray(node.material) ? node.material : [node.material];
+    for (const m of materials) {
+      (m as MeshLambertMaterial).map?.dispose();
+      m.dispose();
+    }
+  });
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Partial<HTMLElementTagNameMap[K]> = {},
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+export function startRiderLab(): void {
+  const state = parseLab(new URLSearchParams(location.search));
+  const stage = document.getElementById('stage');
+  if (stage) stage.hidden = true;
+  document.body.style.cssText = 'margin:0;background:#15141a;overflow:hidden;height:100vh';
+
+  const canvas = el('canvas');
+  canvas.style.cssText =
+    'position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab';
+  document.body.append(canvas);
+
+  const renderer = new WebGLRenderer({ canvas, antialias: false });
+  const scene = new Scene();
+  scene.background = new Color(PALETTE.skyHorizon);
+  scene.add(new HemisphereLight(0xfff4d6, 0xa67c3c, 1.5));
+  const sun = new DirectionalLight(PALETTE.sun, 2.1);
+  sun.position.set(0.45, 1, 0.35);
+  scene.add(sun);
+  const field = new Mesh(
+    new CircleGeometry(60, 24),
+    new MeshLambertMaterial({ color: PALETTE.grassGold }),
+  );
+  field.rotation.x = -Math.PI / 2;
+  const road = new Mesh(
+    new CircleGeometry(3.2, 32),
+    new MeshLambertMaterial({ color: PALETTE.asphalt }),
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.y = 0.01;
+  scene.add(field, road);
+  const camera = new PerspectiveCamera(38, 1, 0.05, 200);
+
+  let actor: RiderActor | null = null;
+  let builtFor = '';
+  const rebuild = (): void => {
+    const key = `${state.model}/${state.kit}`;
+    if (key === builtFor) return;
+    builtFor = key;
+    if (actor) {
+      scene.remove(actor.root);
+      dispose(actor.root);
+    }
+    actor = createRider(state.kit, false, state.model);
+    scene.add(actor.root);
+  };
+
+  const resize = (): void => {
+    const h = frameHeightPx(state.height, canvas.clientHeight);
+    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    renderer.setPixelRatio(1);
+    renderer.setSize(Math.round(h * aspect), h, false);
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+  };
+  window.addEventListener('resize', resize);
+
+  // --- the panel
+  const panel = el('div');
+  panel.style.cssText =
+    'position:fixed;top:8px;left:8px;max-width:calc(100vw - 16px);padding:8px 10px;background:rgba(21,20,26,.86);color:#f4efe4;font:12px/1.4 system-ui,sans-serif;border-radius:6px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 16px);overflow:auto';
+  const buttons = new Map<string, HTMLButtonElement>();
+  const group = (label: string, items: { id: string; text: string; on: () => void }[]): void => {
+    const row = el('div');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center';
+    row.append(el('span', { textContent: label }));
+    row.lastElementChild!.setAttribute('style', 'min-width:52px;opacity:.7');
+    for (const item of items) {
+      const b = el('button', { textContent: item.text, type: 'button' });
+      b.style.cssText =
+        'font:inherit;padding:3px 7px;border-radius:4px;border:1px solid #666;background:#2b2a33;color:inherit;cursor:pointer';
+      b.addEventListener('click', () => {
+        item.on();
+        refresh();
+      });
+      buttons.set(item.id, b);
+      row.append(b);
+    }
+    panel.append(row);
+  };
+  const models: RiderModel[] = ['default', 'fine', 'round'];
+  group(
+    'Model',
+    models.map((m) => ({ id: `model:${m}`, text: m, on: () => (state.model = m) })),
+  );
+  const heights: [FrameHeight, string][] = [
+    ['default', 'today (360)'],
+    ['540', '540'],
+    ['720', '720'],
+    ['full', 'full'],
+  ];
+  group(
+    'Frame',
+    heights.map(([h, text]) => ({
+      id: `height:${h}`,
+      text,
+      on: () => {
+        state.height = h;
+        resize();
+      },
+    })),
+  );
+  group(
+    'Pose',
+    POSES.map((p) => ({ id: `pose:${p.id}`, text: p.label, on: () => (state.pose = p.id) })),
+  );
+  group('Kit', [
+    { id: 'kit', text: 'next kit', on: () => (state.kit = nextKit(state.kit)) },
+    { id: 'wake', text: 'wake', on: () => (state.wake = !state.wake) },
+    { id: 'spin', text: 'spin', on: () => (state.spin = !state.spin) },
+  ]);
+  group('Pedal', [
+    { id: 'play', text: 'play', on: () => (state.playing = !state.playing) },
+    {
+      id: 'back',
+      text: '-15°',
+      on: () => ((state.playing = false), (state.crank = stepCrank(state.crank, -15))),
+    },
+    {
+      id: 'fwd',
+      text: '+15°',
+      on: () => ((state.playing = false), (state.crank = stepCrank(state.crank, 15))),
+    },
+  ]);
+  const slider = (
+    label: string,
+    min: number,
+    max: number,
+    step: number,
+    get: () => number,
+    set: (v: number) => void,
+  ) => {
+    const input = el('input', {
+      type: 'range',
+      min: String(min),
+      max: String(max),
+      step: String(step),
+    });
+    input.style.cssText = 'width:150px';
+    input.addEventListener('input', () => {
+      set(Number(input.value));
+      refresh(input);
+    });
+    const text = el('span');
+    const row = el('div', {}, el('span', { textContent: label }), input, text);
+    row.style.cssText = 'display:flex;gap:6px;align-items:center';
+    (row.firstElementChild as HTMLElement).style.cssText = 'min-width:52px;opacity:.7';
+    panel.append(row);
+    return { input, text, get };
+  };
+  const crankSlider = slider(
+    'Crank',
+    0,
+    359,
+    1,
+    () => (state.crank * 180) / Math.PI,
+    (v) => {
+      state.playing = false;
+      state.crank = stepCrank(0, v);
+    },
+  );
+  const cadenceSlider = slider(
+    'Cadence',
+    0,
+    3,
+    0.1,
+    () => state.cadence,
+    (v) => (state.cadence = v),
+  );
+  const note = el('div', { textContent: 'drag: orbit  wheel/pinch: zoom' });
+  note.style.opacity = '.55';
+  panel.append(note);
+  document.body.append(panel);
+
+  const refresh = (except?: HTMLElement): void => {
+    for (const [id, b] of buttons) {
+      const [kind, value] = id.split(':');
+      const on =
+        (kind === 'model' && state.model === value) ||
+        (kind === 'height' && state.height === value) ||
+        (kind === 'pose' && state.pose === value) ||
+        (id === 'play' && state.playing) ||
+        (id === 'spin' && state.spin) ||
+        (id === 'wake' && state.wake);
+      b.style.background = on ? '#f7c81e' : '#2b2a33';
+      b.style.color = on ? '#1d1b22' : 'inherit';
+    }
+    buttons.get('kit')!.textContent = `kit ${state.kit + 1}/${KITS.length}`;
+    if (except !== crankSlider.input)
+      crankSlider.input.value = String(Math.round(crankSlider.get()));
+    crankSlider.text.textContent = `${Math.round(crankSlider.get())}°`;
+    cadenceSlider.input.value = String(state.cadence);
+    cadenceSlider.text.textContent = `${state.cadence.toFixed(1)} rev/s`;
+    rebuild();
+  };
+
+  // --- orbit: drag, wheel, pinch
+  const pointers = new Map<number, { x: number; y: number }>();
+  let pinch = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.style.cursor = 'grabbing';
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const was = pointers.get(e.pointerId);
+    if (!was) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      Object.assign(
+        state,
+        clampOrbit({
+          yaw: state.yaw - (e.clientX - was.x) * 0.008,
+          pitch: state.pitch + (e.clientY - was.y) * 0.006,
+          distance: state.distance,
+        }),
+      );
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+      if (pinch > 0) {
+        Object.assign(
+          state,
+          clampOrbit({
+            yaw: state.yaw,
+            pitch: state.pitch,
+            distance: (state.distance * pinch) / d,
+          }),
+        );
+      }
+      pinch = d;
+    }
+  });
+  const release = (e: PointerEvent): void => {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) canvas.style.cursor = 'grab';
+    pinch = 0;
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      Object.assign(
+        state,
+        clampOrbit({
+          yaw: state.yaw,
+          pitch: state.pitch,
+          distance: state.distance * Math.exp(e.deltaY * 0.001),
+        }),
+      );
+    },
+    { passive: false },
+  );
+
+  const api = {
+    state,
+    frames: 0,
+    set: (patch: Partial<LabState>): void => {
+      Object.assign(state, patch);
+      Object.assign(state, clampOrbit(state));
+      resize();
+      refresh();
+    },
+  };
+  window.__riderlab = api;
+
+  resize();
+  refresh();
+  let last = performance.now();
+  let time = 0;
+  const frame = (now: number): void => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    time += dt;
+    if (state.spin) state.yaw += SPIN_SPEED * dt;
+    if (state.playing) {
+      state.crank = advanceCrank(state.crank, state.cadence, dt);
+      crankSlider.input.value = String(Math.round(crankSlider.get()));
+      crankSlider.text.textContent = `${Math.round(crankSlider.get())}°`;
+    }
+    rebuild();
+    if (actor) poseRider(actor, riderView(state), time, 0);
+    const p = orbitPosition(state, TARGET);
+    camera.position.set(p[0], p[1], p[2]);
+    camera.lookAt(TARGET[0], TARGET[1], TARGET[2]);
+    renderer.render(scene, camera);
+    api.frames++;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
