@@ -104,3 +104,14 @@ of the repetitions). The machine was loaded (load average 30 to 60, other sessio
 the median wanders from 19 to 90 microseconds; **the best of five repetitions, which load
 disturbs least, was 14.8, 16.0 and 21.7 microseconds per step** on the unmodified rules (about
 65,000 steps a second). Re-run it on a quiet machine for a number to compare against.
+
+### Quiet-machine numbers, and after step 1
+
+Re-run when the load average had fallen to about 5 (the loaded numbers above are best-of only):
+`stepRace` cost **11.6 microseconds per step (median of 7; best 10.3 to 10.8)** on the unmodified
+rules. After step 1 (the move kept on the race, one race read and one transition per whole
+second) the same benchmark, run alternately with the unmodified tree three times, gave a median of
+11.5 to 11.6 and a best of 10.2 to 10.4: a ratio of 1.00. The tick itself (one `readRace` and one
+`stepMove`) costs about 0.9 microseconds, which is 0.015 microseconds on each of the 60 steps it
+serves. The benchmark's race is the same before and after (checksum identical), as it must be:
+the move changes no rider's behavior.

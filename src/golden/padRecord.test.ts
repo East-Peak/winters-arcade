@@ -30,7 +30,7 @@ describe('the recorder and launch pads', () => {
     const golden = recordFixture(WINTERS_CALM_FIXTURES[0] as Fixture);
     // A column per feature, in order: the pads' first, then the primes'.
     expect(golden.checkpointFields).toEqual(
-      checkpointFieldsFor({ pads: true, primes: true, wild: true }),
+      checkpointFieldsFor({ pads: true, primes: true, wild: true, tactics: true }),
     );
     expect(golden.checkpointFields.slice(0, PAD_CHECKPOINT_FIELDS.length)).toEqual(
       PAD_CHECKPOINT_FIELDS,

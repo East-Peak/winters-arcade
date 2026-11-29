@@ -1,4 +1,5 @@
 import { canPush, contextAction, isHeld } from '../sim';
+import { END_GAP, FORM_GAP } from '../game/move';
 import { paceOf } from '../game/raceRead';
 import type { Control, Race, Rider } from '../game/types';
 
@@ -31,9 +32,8 @@ export const LONE_MOVE = { matches: 3, ahead: 6 } as const;
  */
 export const MEASURE_PLACES = { flats: 800, taper: 2300, pastKom: 3500 } as const;
 
-/** A move exists once its gap passes this many seconds, and ends when it falls under END_GAP. */
-export const FORM_GAP = 1.5;
-export const END_GAP = 1;
+// The game's own thresholds: a move exists once its gap passes FORM_GAP, and ends when it falls under END_GAP.
+export { END_GAP, FORM_GAP };
 /** A move that has not formed this many seconds after it was made never did. */
 export const FORM_WINDOW = 30;
 

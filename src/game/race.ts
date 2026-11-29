@@ -42,7 +42,9 @@ import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
+import { readRace } from './raceRead';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
+import { NO_MOVE, stepMove, type MoveState } from './move';
 import { openMusette } from './musette';
 import { racePrimes } from './racePrimes';
 import { chaseBoost, chaseShare } from './situation';
@@ -125,6 +127,7 @@ export function createRace(
       taken: false,
       readyAt: 0,
     })),
+    move: NO_MOVE,
     events: [],
   };
 }
@@ -475,6 +478,17 @@ export function fieldControls(
 }
 
 /**
+ * The move, on each whole second of race time: the race read once (never per rider) and the
+ * transition run once. Between the seconds the move is the one the race already holds.
+ */
+function tickMove(move: MoveState, riders: readonly Rider[], race: Race, time: number): MoveState {
+  const stepsPerSecond = Math.round(1 / GAME.dt);
+  const step = Math.round(time / GAME.dt);
+  if (step % stepsPerSecond !== 0) return move;
+  return stepMove(move, readRace({ ...race, riders, time }), step / stepsPerSecond);
+}
+
+/**
  * One fixed step of the race. With `judged` off the ref no longer watches the player:
  * that is how the rest of the bunch is ridden to the line once the player's race is over.
  */
@@ -708,10 +722,11 @@ function advance(
     effort: player.effort,
     held: isHeld(player.penalty),
   });
+  const nextTime = race.time + dt;
   return {
     wind: race.wind,
     wild: race.wild,
-    time: race.time + dt,
+    time: nextTime,
     riders,
     moto,
     phase,
@@ -719,6 +734,7 @@ function advance(
     komsTaken,
     primesWon,
     pickups,
+    move: course.tactics ? tickMove(race.move, riders, race, nextTime) : race.move,
     events,
   };
 }

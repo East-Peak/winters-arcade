@@ -1,5 +1,6 @@
 import type { CenterlineState, CutState, Effort, Penalty, Wind } from '../sim';
 import type { Musette, Wild } from '../track/wild';
+import type { MoveState } from './move';
 import type { RiderProfile } from './roster';
 
 /** What an intent remembers from one step to the next: plain numbers, kept in the race. */
@@ -156,6 +157,8 @@ export interface Race {
   /** The primes already won, in the order they were won. Empty on a course with none. */
   readonly primesWon: readonly PrimeWin[];
   readonly pickups: readonly Pickup[];
+  /** The move up the road, advanced once each whole second on a course with tactics; otherwise always `NO_MOVE`. */
+  readonly move: MoveState;
   /** What happened during the last step. */
   readonly events: readonly RaceEvent[];
 }

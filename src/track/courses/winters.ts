@@ -85,6 +85,7 @@ const winters: CourseDefinition = {
   taper: { fullUntil: { piece: 'feed', mark: 'end' }, zeroAt: { piece: 'summit' } },
   winds: WINTERS_WINDS,
   wild: WINTERS_WILD,
+  tactics: true,
   sectors: [
     // Winters Rd south: the long flat, parallel to the interstate.
     flat({

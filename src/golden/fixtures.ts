@@ -344,7 +344,7 @@ const named = (list: readonly Fixture[], first: number): readonly Fixture[] =>
 export const WINTERS_CALM_FIXTURES: readonly Fixture[] = named(CALM_RACES, 0);
 export const WINTERS_WIND_FIXTURES: readonly Fixture[] = named(WIND_RACES, CALM_RACES.length);
 
-/** The full lap's whole set: calm, then each wind. One folder of goldens (winters-v3). */
+/** The full lap's whole set: calm, then each wind. One folder of goldens (winters-v4). */
 export const WINTERS_FIXTURES: readonly Fixture[] = [
   ...WINTERS_CALM_FIXTURES,
   ...WINTERS_WIND_FIXTURES,

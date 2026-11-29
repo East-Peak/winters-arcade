@@ -3,7 +3,8 @@ import { SURPRISE_PRIME_ID } from '../game/racePrimes';
 import { MUSETTES, type Musette } from '../track/wild';
 import { courseDefinition } from '../track/courses';
 import { occurrenceIndex, padAt, type CourseDefinition } from '../track/course';
-import type { Control, Race, RaceEvent, Rider } from '../game/types';
+import type { Brain, Control, Race, RaceEvent, Rider } from '../game/types';
+import type { MoveState } from '../game/move';
 import { Track } from '../track/types';
 import { createDigest } from './digest';
 import type { Fixture } from './fixtures';
@@ -46,6 +47,12 @@ export interface Features {
   readonly primes: boolean;
   /** The course lists wild cards: the draw (the surprise prime's place, the musette) is digested and recorded. */
   readonly wild: boolean;
+  /**
+   * The course races tactically (B4): every step digests each rider's intent and what it
+   * remembers and whether a press was opportunistic, and the move; each checkpoint records the
+   * move; the terminal state records the move and every brain.
+   */
+  readonly tactics: boolean;
 }
 
 export function featuresOf(course: CourseDefinition): Features {
@@ -54,6 +61,7 @@ export function featuresOf(course: CourseDefinition): Features {
     pads: marks.pad.length > 0,
     primes: marks.prime.length > 0,
     wild: course.wild !== undefined,
+    tactics: course.tactics === true,
   };
 }
 
@@ -74,6 +82,8 @@ export interface Checkpoint {
   readonly riders: readonly (readonly (number | null)[])[];
   /** Each rider's intent name, in roster order. */
   readonly intents: readonly string[];
+  /** The move at this tick; a course with tactics only. */
+  readonly move?: MoveState;
   /** The running digest of every step so far: state, controls, moto and pick-ups. */
   readonly digest: string;
 }
@@ -104,6 +114,11 @@ export interface Terminal {
   readonly komsTaken: readonly string[];
   /** Who won which prime showing; only a course with primes has the field. */
   readonly primesWon?: Race['primesWon'];
+  /** The move and every rider's brain at the end; only a course with tactics has the field. */
+  readonly tactics?: {
+    readonly move: MoveState;
+    readonly brains: readonly Brain[];
+  };
   /** What was drawn and who won the surprise prime; only a course with wild cards has the field. */
   readonly wild?: {
     readonly surprise: number | null;
@@ -234,7 +249,7 @@ function stepNumbers(
   race: Race,
   controls: readonly Control[],
   course: CourseDefinition | null = null,
-  features: Features = { pads: false, primes: false, wild: false },
+  features: Features = { pads: false, primes: false, wild: false, tactics: false },
 ): number[] {
   const out: number[] = [
     race.time,
@@ -264,7 +279,39 @@ function stepNumbers(
     out.push(c.steer, flag(c.action), flag(c.ease), flag(c.push), c.cap ?? -1);
   out.push(...Object.values(motoState(race.moto)).map(bits));
   for (const p of race.pickups) out.push(...Object.values(pickupState(p)).map(bits));
+  // Last, so a course without tactics digests exactly what it always did.
+  if (features.tactics) pushTactics(out, race, controls);
   return out;
+}
+
+/** An object's numbers in key order (the keys themselves, by their text, then the values). */
+function pushMemory(out: number[], memory: Readonly<Record<string, number>>): void {
+  const keys = Object.keys(memory).sort();
+  out.push(keys.length);
+  for (const key of keys) out.push(textBits(key), memory[key] as number);
+}
+
+/**
+ * The tactical state of a step, as numbers: each rider's intent and memory, whether its press
+ * was opportunistic (every step), and the move: its riders, when it formed, the gap and trend,
+ * who is at its edge, and how the last one ended.
+ */
+function pushTactics(out: number[], race: Race, controls: readonly Control[]): void {
+  for (const r of race.riders) {
+    out.push(textBits(r.brain.intent));
+    pushMemory(out, r.brain.memory);
+  }
+  for (const c of controls) out.push(flag(c.opportunistic));
+  const { tick, move, ended } = race.move;
+  out.push(tick, move ? 1 : 0);
+  if (move) {
+    out.push(move.riders.length, ...move.riders.map(textBits), move.since, move.gap, move.trend);
+    pushMemory(out, move.streak);
+  }
+  out.push(ended ? 1 : 0);
+  if (ended) {
+    out.push(textBits(ended.how), ended.at, ended.riders.length, ...ended.riders.map(textBits));
+  }
 }
 
 function checkpointRow(
@@ -332,6 +379,7 @@ export function createRecorder(fixture: Fixture) {
             checkpointRow(after, i, controls[i] as Control, course, features),
           ),
           intents: after.riders.map((r) => r.brain.intent),
+          ...(features.tactics && { move: after.move }),
           // Last, so a difference is first reported as the rider and field it shows in.
           digest: digest.hex(),
         });
@@ -359,6 +407,9 @@ export function createRecorder(fixture: Fixture) {
           pickups: end.pickups.map(pickupState),
           komsTaken: end.komsTaken,
           ...(features.primes && { primesWon: end.primesWon }),
+          ...(features.tactics && {
+            tactics: { move: end.move, brains: end.riders.map((r) => r.brain) },
+          }),
           ...(features.wild && {
             wild: {
               surprise: end.wild.surprise,

@@ -39,12 +39,27 @@ try {
     }
     times.sort((a, b) => a - b);
     const median = times[Math.floor(times.length / 2)];
+    const { tickBench } = await server.ssrLoadModule('/src/lab/stepBench.ts');
+    const calls = 2000;
+    const tick = tickBench();
+    tick(200);
+    const tickTimes = [];
+    for (let i = 0; i < reps; i++) {
+      const t = performance.now();
+      tick(calls);
+      tickTimes.push(((performance.now() - t) / calls) * 1000);
+    }
+    tickTimes.sort((a, b) => a - b);
     console.log(
       JSON.stringify({
         usPerStepMedian: Number(median.toFixed(2)),
         usPerStepMin: Number(times[0].toFixed(2)),
         usPerStepAll: times.map((t) => Number(t.toFixed(2))),
         checksum,
+        // the move's tick (one race read and one transition), and what it adds to each of the 60 steps
+        usPerTickMin: Number(tickTimes[0].toFixed(2)),
+        usPerTickMedian: Number(tickTimes[Math.floor(tickTimes.length / 2)].toFixed(2)),
+        usPerStepFromTickMin: Number((tickTimes[0] / 60).toFixed(3)),
       }),
     );
   } else if (command === 'move') {
