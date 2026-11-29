@@ -1,8 +1,9 @@
-import { powerMultiplier } from '../../sim';
+import { fatigueMultiplier } from '../../sim';
 import { sampleAt } from '../../track/query';
 import { GAME } from '../config';
 import { acceleration } from '../dynamics';
 import { windAt } from '../shelters';
+import type { Rider } from '../types';
 import type { BrainView } from './view';
 
 /**
@@ -12,12 +13,12 @@ import type { BrainView } from './view';
 export function freeSpeed(strength: number, grade: number, headwind: number): number {
   let low = 0.5;
   let high: number = GAME.dynamics.maxSpeed;
-  const f = (v: number): number => acceleration(v, grade, strength, 0, GAME.dynamics, headwind);
-  if (f(high) >= 0) return high;
-  if (f(low) <= 0) return low;
+  const { dynamics } = GAME;
+  if (acceleration(high, grade, strength, 0, dynamics, headwind) >= 0) return high;
+  if (acceleration(low, grade, strength, 0, dynamics, headwind) <= 0) return low;
   for (let i = 0; i < 40; i++) {
     const mid = (low + high) / 2;
-    if (f(mid) > 0) low = mid;
+    if (acceleration(mid, grade, strength, 0, dynamics, headwind) > 0) low = mid;
     else high = mid;
   }
   return (low + high) / 2;
@@ -34,11 +35,13 @@ export function fieldPace(view: BrainView): number | null {
   const { members } = race.allocation;
   let sum = 0;
   let n = 0;
-  race.riders.forEach((r, j) => {
-    if (j === index || members[j] === true || r.finishTime !== null) return;
-    sum += r.profile.strength * powerMultiplier({ ...r.effort, attackTimeLeft: 0, stack: 0 });
+  // A plain loop and no objects made: this runs every step for a rider sitting up or blocking.
+  for (let j = 0; j < race.riders.length; j++) {
+    const r = race.riders[j] as Rider;
+    if (j === index || members[j] === true || r.finishTime !== null) continue;
+    sum += r.profile.strength * fatigueMultiplier(r.effort);
     n++;
-  });
+  }
   if (n === 0) return null;
   const { grade } = sampleAt(track, me.s);
   return freeSpeed(sum / n, grade, windAt(race, track, me.s).head);

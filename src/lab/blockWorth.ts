@@ -12,7 +12,8 @@
  */
 import { INTENTS, type IntentTable } from '../game/brain';
 import { createBlockIntent } from '../game/brain/block';
-import { rideIntent } from '../game/brain/ride';
+import { ridePlan } from '../game/brain/ride';
+import type { Intent } from '../game/brain/intent';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import { stepRace } from '../game/race';
 import type { Control, Race, Rider } from '../game/types';
@@ -31,6 +32,15 @@ export const WORTH_SECONDS = 30;
 
 const tables = new Map<BlockArm, IntentTable>();
 
+/**
+ * Riding in place of a block: the rider rides as it would with no job, and hands itself back to riding in the
+ * same step, so the brain it ends the step with says `ride` and every helper that reads a rider's intent
+ * (lane following, coming through, braking) sees a rider riding, not a blocker.
+ */
+const ridingNotBlocking: Intent = {
+  think: (view, memory) => ({ ...ridePlan(view, memory), intent: 'ride' }),
+};
+
 /** The intents each arm rides with: only the block entry differs. */
 export function armIntents(arm: BlockArm): IntentTable {
   if (arm === 'block') return INTENTS;
@@ -38,7 +48,7 @@ export function armIntents(arm: BlockArm): IntentTable {
   if (!table) {
     const block =
       arm === 'ride'
-        ? rideIntent
+        ? ridingNotBlocking
         : arm === 'position'
           ? createBlockIntent({ ease: false })
           : createBlockIntent({ position: false });

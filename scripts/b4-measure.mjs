@@ -56,6 +56,43 @@ try {
       tickTimes.push(((performance.now() - t) / calls) * 1000);
     }
     tickTimes.sort((a, b) => a - b);
+    // The tactical paths, each timed on a workload that asserts it ran (src/lab/stepBench.ts).
+    const bench = await server.ssrLoadModule('/src/lab/stepBench.ts');
+    const workloads = {};
+    for (const name of bench.WORKLOADS) {
+      bench.runWorkload(name, 600);
+      const ts = [];
+      let result;
+      for (let i = 0; i < reps; i++) {
+        const t = performance.now();
+        result = bench.runWorkload(name, 3000);
+        ts.push(((performance.now() - t) / 3000) * 1000);
+      }
+      ts.sort((a, b) => a - b);
+      const ran = { ...result };
+      delete ran.checksum;
+      workloads[name] = {
+        usPerStepMedian: Number(ts[Math.floor(ts.length / 2)].toFixed(2)),
+        ...ran,
+      };
+    }
+    const pieces = {};
+    for (const name of ['live', 'sitUp']) {
+      const a = bench.allocateBench(name);
+      const p = bench.paceBench(name);
+      a(100);
+      p(100);
+      const time = (fn, n) => {
+        const t = performance.now();
+        fn(n);
+        return ((performance.now() - t) / n) * 1000;
+      };
+      pieces[name] = {
+        allocateUsPerCall: Number(time(a, 4000).toFixed(2)),
+        paceUsPerCall: Number(time(p, 4000).toFixed(2)),
+      };
+    }
+    console.log(JSON.stringify({ workloads, pieces }));
     console.log(
       JSON.stringify({
         usPerStepMedian: Number(median.toFixed(2)),

@@ -315,14 +315,16 @@ function pushTactics(out: number[], race: Race, controls: readonly Control[]): v
   if (ended) {
     out.push(textBits(ended.how), ended.at, ended.riders.length, ...ended.riders.map(textBits));
   }
-  // The jobs: whom each rider was asked to do what, since when, and who is resting.
+  // The jobs: whom each rider was asked to do what, since when, who is resting, how long a blocker has been
+  // passed, who sits up, and where the field's bunch is: all of it steers a rider.
   const { allocation } = race;
-  out.push(allocation.tick, allocation.roles.length);
+  out.push(allocation.tick, allocation.roles.length, allocation.sitUp, allocation.bunchS);
   allocation.roles.forEach((role, i) =>
     out.push(
       textBits(role),
       allocation.since[i] as number,
       allocation.rest[i] as number,
+      allocation.passed[i] as number,
       flag(allocation.members[i]),
     ),
   );

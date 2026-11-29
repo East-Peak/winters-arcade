@@ -5,6 +5,7 @@ import type { Race } from '../game/types';
 import { courseDefinition } from '../track/courses';
 import { courseTrack } from '../lab/play';
 import type { Fixture } from './fixtures';
+import type { Allocation } from '../game/allocation';
 import { createRecorder, featuresOf, type Checkpoint, type Golden } from './record';
 import type { StepInfo } from './run';
 
@@ -148,6 +149,34 @@ describe('the mutation test: change only a tactical timer or a target, and the c
       { ...last, after: { ...last.after, allocation: { ...allocation, roles } } },
     ];
     expect(digestOf(fixtureOn('winters'), changed)).not.toBe(base);
+  });
+
+  it('every field of the allocation moves the digest: tick, roles, since, rest, passed, sitUp, bunchS, members', () => {
+    const last = winters[winters.length - 1] as StepInfo;
+    const { allocation } = last.after;
+    const nudge = (xs: readonly number[]): number[] => xs.map((x, i) => (i === 2 ? x + 1 : x));
+    const mutations: Record<string, Allocation> = {
+      tick: { ...allocation, tick: allocation.tick + 1 },
+      roles: {
+        ...allocation,
+        roles: allocation.roles.map((r, i) => (i === 3 ? ('chase' as const) : r)),
+      },
+      since: { ...allocation, since: nudge(allocation.since) },
+      rest: { ...allocation, rest: nudge(allocation.rest) },
+      passed: { ...allocation, passed: nudge(allocation.passed) },
+      sitUp: { ...allocation, sitUp: allocation.sitUp + 2 },
+      bunchS: { ...allocation, bunchS: allocation.bunchS + 1e-6 },
+      members: { ...allocation, members: allocation.members.map((m, i) => (i === 4 ? !m : m)) },
+    };
+    // every field of the allocation is covered by a mutation
+    expect(Object.keys(mutations).sort()).toEqual(Object.keys(allocation).sort());
+    for (const [field, mutated] of Object.entries(mutations)) {
+      const changed = [
+        ...winters.slice(0, -1),
+        { ...last, after: { ...last.after, allocation: mutated } },
+      ];
+      expect(digestOf(fixtureOn('winters'), changed), field).not.toBe(base);
+    }
   });
 
   it('none of it reaches the slice’s digest: a slice recording is byte for byte what it was', () => {
