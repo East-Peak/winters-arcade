@@ -1,9 +1,11 @@
 /* global window, document, requestAnimationFrame */
-// Look comparison (display only, not part of any check): the frame resolution (?res=) crossed with
-// the rider model (?riders=fine), at two frozen moments, plus the frame cost of each combination.
+// Look comparison (display only, not part of any check): five variants (today's default; fine at
+// 540 lines; round at 540, 720 and today's 360), at two frozen moments, plus each one's frame cost.
 // usage: npm run build && node scripts/look-compare.mjs <out-dir> [--close-s=<metres>] [--no-cost | --cost-only] [--rounds=<n>]
-// Writes look-res<H>-<default|fine>.png (the far moment), look-close-res<H>-<model>.png (a bunch
-// close to the camera), contact-far.png, contact-close.png and frame-cost.json into <out-dir>.
+//        [--crop-close=x,y,w,h] [--crop-far=x,y,w,h] [--prefix=round]
+// Writes look-<variant>.png (the far moment), look-close-<variant>.png (a bunch close to the
+// camera), <prefix>-far.png and <prefix>-close.png (labelled, cropped contact sheets) and
+// frame-cost.json into <out-dir>.
 import { devices } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,8 +17,15 @@ const outDir = resolve(args.find((a) => !a.startsWith('--')) ?? 'look');
 const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
 mkdirSync(outDir, { recursive: true });
 
-const HEIGHTS = [360, 480, 540, 720];
-const MODELS = ['default', 'fine'];
+const VARIANTS = [
+  { id: 'default-360', label: 'today: default riders, 360 lines', model: 'default', height: 360 },
+  { id: 'fine-540', label: 'fine riders, 540 lines', model: 'fine', height: 540 },
+  { id: 'round-540', label: 'round riders, 540 lines', model: 'round', height: 540 },
+  { id: 'round-720', label: 'round riders, 720 lines', model: 'round', height: 720 },
+  { id: 'round-360', label: "round riders, today's 360 lines", model: 'round', height: 360 },
+];
+const prefix = flag('prefix') ?? 'round';
+const cropOf = (name, fallback) => (flag(name) ?? fallback).split(',').map(Number);
 const FAR_S = 1300;
 const VIEWPORT = { width: 1280, height: 720 };
 /** Candidate places to look for a bunch close to the camera, metres into the race. */
@@ -25,8 +34,9 @@ const COST_SECONDS = 5;
 const COST_ROUNDS = Number(args.find((a) => a.startsWith('--rounds='))?.split('=')[1]) || 2;
 const CPU_RATE = 4;
 
+const riders = (model) => (model === 'default' ? '' : `&riders=${model}`);
 const query = (s, height, model, extra = '') =>
-  `?probe&play&s=${s}&freeze&seed=1&silent&res=${height}${model === 'fine' ? '&riders=fine' : ''}${extra}`;
+  `?probe&play&s=${s}&freeze&seed=1&silent&res=${height}${riders(model)}${extra}`;
 
 async function ready(page, frames = 5) {
   await page.waitForFunction((n) => (window.__wintersRendered ?? 0) >= n, frames, {
@@ -70,9 +80,7 @@ async function frameGaps(browser, url, height, model) {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
-    await page.goto(
-      `${url}?probe&play&s=${FAR_S}&seed=1&silent&res=${height}${model === 'fine' ? '&riders=fine' : ''}`,
-    );
+    await page.goto(`${url}?probe&play&s=${FAR_S}&seed=1&silent&res=${height}${riders(model)}`);
     await ready(page, 10);
     await page.waitForTimeout(500);
     return await page.evaluate(
@@ -93,25 +101,26 @@ async function frameGaps(browser, url, height, model) {
   }
 }
 
-/** One contact sheet: a 4 by 2 grid (columns the heights, rows the models), each cell labelled. */
-async function contactSheet(browser, files, title, out) {
-  const cells = MODELS.flatMap((model) =>
-    HEIGHTS.map((h) => {
-      const src = pathToFileURL(files(h, model)).href;
-      return `<figure><img src="${src}"><figcaption>${h}p internal, ${model} riders${
-        h === 360 && model === 'default' ? ' (today)' : ''
-      }</figcaption></figure>`;
-    }),
-  );
+/** One contact sheet: the variants side by side, each cropped to `crop` and enlarged, each labelled. */
+async function contactSheet(browser, files, title, crop, out) {
+  const [cx, cy, cw, ch] = crop;
+  const SCALE = 3;
+  const cells = VARIANTS.map((v) => {
+    const src = pathToFileURL(files(v)).href;
+    return `<figure><div class="crop"><img src="${src}"></div><figcaption>${v.label}</figcaption></figure>`;
+  });
   const html = `<!doctype html><meta charset="utf-8"><style>
-    body{margin:0;background:#15141a;color:#fff;font:600 22px/1 system-ui,sans-serif}
-    h1{margin:0;padding:14px 18px;font-size:22px}
-    .grid{display:grid;grid-template-columns:repeat(4,960px);gap:6px;padding:0 6px 6px}
+    body{margin:0;background:#15141a;color:#fff;font:600 20px/1 system-ui,sans-serif}
+    h1{margin:0;padding:12px 16px;font-size:20px}
+    .grid{display:grid;grid-template-columns:repeat(3,${cw * SCALE}px);gap:6px;padding:0 6px 6px}
     figure{margin:0;position:relative}
-    img{display:block;width:960px;height:540px}
+    .crop{width:${cw * SCALE}px;height:${ch * SCALE}px;overflow:hidden;position:relative}
+    img{position:absolute;left:${-cx * SCALE}px;top:${-cy * SCALE}px;width:${VIEWPORT.width * SCALE}px;height:${VIEWPORT.height * SCALE}px;image-rendering:pixelated}
     figcaption{position:absolute;left:0;top:0;padding:8px 12px;background:rgba(0,0,0,.72)}
   </style><h1>${title}</h1><div class="grid">${cells.join('')}</div>`;
-  const context = await browser.newContext({ viewport: { width: 3870, height: 1200 } });
+  const context = await browser.newContext({
+    viewport: { width: cw * SCALE * 3 + 24, height: 800 },
+  });
   try {
     const page = await context.newPage();
     const htmlFile = resolve(outDir, 'sheet.html');
@@ -144,25 +153,25 @@ await withBrowserAndServer(async ({ browser, url }) => {
     if (closeS === null) throw new Error('no candidate place has three riders within 15 m ahead');
     console.log(`close moment: s=${closeS}`);
 
-    const farFile = (h, m) => resolve(outDir, `look-res${h}-${m}.png`);
-    const closeFile = (h, m) => resolve(outDir, `look-close-res${h}-${m}.png`);
-    for (const model of MODELS) {
-      for (const h of HEIGHTS) {
-        await shoot(browser, url, FAR_S, h, model, farFile(h, model));
-        await shoot(browser, url, closeS, h, model, closeFile(h, model));
-      }
+    const farFile = (v) => resolve(outDir, `look-${v.id}.png`);
+    const closeFile = (v) => resolve(outDir, `look-close-${v.id}.png`);
+    for (const v of VARIANTS) {
+      await shoot(browser, url, FAR_S, v.height, v.model, farFile(v));
+      await shoot(browser, url, closeS, v.height, v.model, closeFile(v));
     }
     await contactSheet(
       browser,
       farFile,
-      `Winters Arcade look options, s=${FAR_S} m`,
-      resolve(outDir, 'contact-far.png'),
+      `Winters Arcade riders, far, s=${FAR_S} m`,
+      cropOf('crop-far', '580,520,240,135'),
+      resolve(outDir, `${prefix}-far.png`),
     );
     await contactSheet(
       browser,
       closeFile,
-      `Winters Arcade look options, bunch close, s=${closeS} m`,
-      resolve(outDir, 'contact-close.png'),
+      `Winters Arcade riders, bunch close, s=${closeS} m`,
+      cropOf('crop-close', '600,280,200,113'),
+      resolve(outDir, `${prefix}-close.png`),
     );
   }
 
@@ -171,15 +180,12 @@ await withBrowserAndServer(async ({ browser, url }) => {
   // machine slows them together. Headless software rendering: read the ratios, not the ms.
   const samples = new Map();
   for (let round = 0; round < COST_ROUNDS; round++) {
-    for (const model of MODELS) {
-      for (const h of HEIGHTS) {
-        const key = `${h}/${model}`;
-        const gaps = await frameGaps(browser, url, h, model);
-        samples.set(key, [...(samples.get(key) ?? []), ...gaps]);
-      }
+    for (const v of VARIANTS) {
+      const gaps = await frameGaps(browser, url, v.height, v.model);
+      samples.set(v.id, [...(samples.get(v.id) ?? []), ...gaps]);
     }
   }
-  const base = samples.get('360/default');
+  const base = samples.get('default-360');
   const baseMedian = percentile(base, 0.5);
   const baseP95 = percentile(base, 0.95);
   const rows = [...samples].map(([key, gaps]) => ({
