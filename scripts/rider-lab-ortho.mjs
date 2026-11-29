@@ -1,0 +1,43 @@
+/* global window, document */
+// Orthographic side, rear, top and front views of the round rider on the bike at styles 0 and 0.5,
+// plus a rear-above three-quarter view like the chase camera's. Display only.
+// usage: npm run build && node scripts/rider-lab-ortho.mjs <out-dir>
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { withBrowserAndServer } from './lib/harness.mjs';
+
+const dir = resolve(process.argv[2] ?? 'look');
+mkdirSync(dir, { recursive: true });
+
+const VIEWS = [
+  ['side', 'yaw=90&pitch=0&ortho=2.75&ty=1.3&tz=0'],
+  ['rear', 'yaw=0&pitch=0&ortho=2.75&ty=1.3&tz=0'],
+  ['top', 'yaw=0&pitch=90&ortho=3.2&ty=1.3&tz=0'],
+  ['front', 'yaw=180&pitch=0&ortho=2.75&ty=1.3&tz=0'],
+  ['rear-above', 'yaw=20&pitch=38&dist=5.0&ty=1.2&tz=0.2'],
+  ['cockpit-side', 'yaw=90&pitch=0&ortho=0.8&ty=1.3&tz=-0.62'],
+  ['rear-closeup', 'yaw=15&pitch=30&dist=2.4&ty=1.4&tz=0.2'],
+];
+
+await withBrowserAndServer(async ({ browser, url }) => {
+  const context = await browser.newContext({ viewport: { width: 900, height: 900 } });
+  const page = await context.newPage();
+  for (const style of [0, 0.5]) {
+    for (const [name, view] of VIEWS) {
+      await page.goto(
+        `${url}?riderlab&riders=round&style=${style}&kit=1&pose=seated&crank=0&res=720&${view}`,
+      );
+      await page.waitForFunction(() => (window.__riderlab?.frames ?? 0) >= 4, null, {
+        timeout: 60_000,
+        polling: 50,
+      });
+      await page.evaluate(() =>
+        document.querySelector('div[style*="position: fixed"]')?.remove?.(),
+      );
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: resolve(dir, `ortho-${name}-${style}.png`) });
+    }
+  }
+  await context.close();
+  console.log(`wrote ${dir}`);
+});
