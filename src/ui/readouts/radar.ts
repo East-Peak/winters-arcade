@@ -21,9 +21,20 @@ import {
   type TrendWord,
 } from './ladder';
 
+/** The one line about the move under THE RACE: its words and what kind of thing it says. */
+export interface Tactic {
+  readonly kind: string;
+  readonly text: string;
+}
+
 export interface Radar {
   readonly root: HTMLElement;
-  update(situation: Situation, riders: readonly RiderReadout[], nowMs: number): void;
+  update(
+    situation: Situation,
+    riders: readonly RiderReadout[],
+    nowMs: number,
+    tactic?: Tactic | null,
+  ): void;
   reset(): void;
   /** Stops watching the lane's size. The layer is otherwise meant to live as long as the page. */
   dispose(): void;
@@ -54,6 +65,20 @@ function createDot(colour: string, isYou: boolean, trim?: string) {
     rivet: flagSetter(root, 'wr-rivet'),
     windUp: flagSetter(root, 'wr-windup'),
     lone: flagSetter(root, 'wr-lone'),
+  };
+}
+
+/** The status line about the move: always there on a course with tactics (so the road does not jump), blank when there is none. */
+function createTacticLine() {
+  const root = el('div', 'wr-tactic');
+  const setText = textSetter(root);
+  const setKind = attrSetter(root, 'data-kind');
+  return {
+    root,
+    set(tactic: Tactic | null | undefined): void {
+      setText(tactic?.text ?? '');
+      setKind(tactic?.kind ?? '');
+    },
   };
 }
 
@@ -127,7 +152,11 @@ function createLabel() {
   };
 }
 
-export function createRadar(kits: readonly string[], trims: readonly string[] = []): Radar {
+export function createRadar(
+  kits: readonly string[],
+  trims: readonly string[] = [],
+  tactics = false,
+): Radar {
   const ticks = TICKS.map((t) => {
     const tick = el(
       'span',
@@ -140,6 +169,7 @@ export function createRadar(kits: readonly string[], trims: readonly string[] = 
   });
   const pills = kits.map(createPill);
   const dots = kits.map((colour, kit) => createDot(colour, kit === 0, trims[kit]));
+  const tacticLine = createTacticLine();
 
   const motoCap = el('i', 'wr-cap');
   const moto = el('span', 'wr-pin wr-moto', el('span', 'wr-moto-box', motoCap, motoIcon()));
@@ -159,6 +189,7 @@ export function createRadar(kits: readonly string[], trims: readonly string[] = 
     'div',
     'plate wr-radar',
     el('div', 'wr-radar-head', el('span', '', 'THE RACE'), el('span', 'wr-up', '▲ UP THE ROAD')),
+    ...(tactics ? [tacticLine.root] : []),
     el('div', 'wr-rbody', lane, el('div', 'wr-labels', ...labels.map((l) => l.root))),
   );
 
@@ -224,7 +255,8 @@ export function createRadar(kits: readonly string[], trims: readonly string[] = 
 
   return {
     root,
-    update(situation, riders, nowMs) {
+    update(situation, riders, nowMs, tactic) {
+      if (tactics) tacticLine.set(tactic);
       const layout = layoutRadar(situation.groups, {
         pitch: sizes.pitch,
         motoBox: sizes.motoBox,

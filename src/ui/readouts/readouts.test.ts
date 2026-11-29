@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { loopTrack } from '../../test/loopCourse';
 import { SLICE_MARKS } from '../../test/sliceMarks';
 // @vitest-environment jsdom
@@ -824,5 +826,56 @@ describe('on a course of two laps', () => {
     expect(ticks).toHaveLength(9);
     expect(ticks[0]).toBeCloseTo((40 / 800) * 100, 3);
     expect(ticks[ticks.length - 1]).toBeCloseTo((790 / 800) * 100, 3);
+  });
+});
+
+describe('the status line under THE RACE (B4)', () => {
+  const winters = loadTrack('winters');
+  const make = (t = winters): Readouts => {
+    document.body.replaceChildren();
+    const readouts = createReadouts({ track: t, loop: profile.points, kits: KITS });
+    document.body.append(readouts.root);
+    return readouts;
+  };
+  const line = (x: Readouts): HTMLElement | null => x.root.querySelector('.wr-tactic');
+
+  it('is on a course with tactics only: the slice’s panel is as it was', () => {
+    expect(line(make(track))).toBeNull();
+    expect(line(make())).not.toBeNull();
+  });
+
+  it('sits in the race panel between its head and its road', () => {
+    const x = make();
+    const radar = x.root.querySelector('.wr-radar') as HTMLElement;
+    const kids = [...radar.children].map((c) => c.className.split(' ')[0]);
+    expect(kids).toEqual(['wr-radar-head', 'wr-tactic', 'wr-rbody']);
+  });
+
+  it('says nothing, and keeps its place, until a move is live', () => {
+    const x = make();
+    x.update(frame());
+    const el = line(x) as HTMLElement;
+    expect(el.textContent).toBe('');
+    expect(el.dataset.kind ?? '').toBe('');
+  });
+
+  it('shows the words and the kind for a live move, and clears them when it is over', () => {
+    const x = make();
+    x.update({ ...frame(), tactic: { kind: 'chase', text: 'CHASE ON \u00b7 2' } });
+    const el = line(x) as HTMLElement;
+    expect(el.textContent).toBe('CHASE ON \u00b7 2');
+    expect(el.dataset.kind).toBe('chase');
+    x.update({ ...frame(), tactic: { kind: 'blocking', text: 'BLOCKING' } });
+    expect(el.textContent).toBe('BLOCKING');
+    expect(el.dataset.kind).toBe('blocking');
+    x.update(frame());
+    expect(el.textContent).toBe('');
+  });
+
+  it('has no motion of its own to reduce: the stylesheet gives it no animation or transition', () => {
+    const css = readFileSync(join(__dirname, 'readouts.css'), 'utf8');
+    const rules = [...css.matchAll(/\.wr-tactic[^{]*\{[^}]*\}/g)].map((m) => m[0]).join('\n');
+    expect(rules).toContain('.wr-tactic');
+    expect(rules).not.toMatch(/animation|transition/);
   });
 });

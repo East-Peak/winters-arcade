@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRace } from '../game/race';
+import { scene } from '../game/testScene';
 import type { Race, Rider } from '../game/types';
 import { firstOccurrence, loadTrack } from '../track';
 import { createHudPainter } from './hudPaint';
@@ -74,5 +75,56 @@ describe('painting the HUD', () => {
     const { painter, hud, view } = rig();
     painter.paint({ ...view, easing: true });
     expect(hud.update.mock.calls[0]?.[0]).toMatchObject({ legsState: 'easing' });
+  });
+});
+
+describe('the line about a live move (B4)', () => {
+  const winters = loadTrack('winters');
+  const wintersRace = (): Race => {
+    const r = scene(
+      [0, 1, 2, 3, 4, 5].map((i) => ({ s: 1000 - i * 5, d: 1.8, v: 20 })),
+      [],
+      winters,
+    );
+    return {
+      ...r,
+      move: {
+        tick: 5,
+        move: { riders: ['diesel'], since: 2, gap: 4, trend: 0, streak: {} },
+        ended: null,
+      },
+      allocation: {
+        tick: 5,
+        roles: ['ride', 'ride', 'chase', 'chase', 'ride', 'ride'],
+        since: [0, 0, 0, 0, 0, 0],
+        rest: [0, 0, 0, 0, 0, 0],
+        passed: [0, 0, 0, 0, 0, 0],
+        sitUp: -1,
+        members: [false, true, false, false, false, false],
+      },
+    };
+  };
+
+  it('hands the readouts the words for it: CHASE ON with how many', () => {
+    const hud = { update: vi.fn() };
+    const touch = { setAction: vi.fn() };
+    const readouts = { update: vi.fn(), showClimbCard: vi.fn() };
+    const audio = { setTerrain: vi.fn(), setSection: vi.fn() };
+    const painter = createHudPainter({ track: winters, hud, touch, readouts, audio, now: () => 1 });
+    painter.paint({ race: wintersRace(), screen: 'racing', easing: false, canArgue: false });
+    expect(readouts.update.mock.calls[0]?.[0].tactic).toEqual({
+      kind: 'chase',
+      text: 'CHASE ON \u00b7 2',
+    });
+  });
+
+  it('hands them nothing when there is no move, or on the slice', () => {
+    const hud = { update: vi.fn() };
+    const touch = { setAction: vi.fn() };
+    const readouts = { update: vi.fn(), showClimbCard: vi.fn() };
+    const audio = { setTerrain: vi.fn(), setSection: vi.fn() };
+    const painter = createHudPainter({ track, hud, touch, readouts, audio, now: () => 1 });
+    painter.paint({ race: at(10), screen: 'racing', easing: false, canArgue: false });
+    expect(readouts.update.mock.calls[0]?.[0].tactic).toBeNull();
   });
 });

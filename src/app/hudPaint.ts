@@ -12,6 +12,8 @@ import type { Track } from '../track/types';
 import { buttonAction } from '../ui/buttonAction';
 import type { Hud } from '../ui/hud';
 import type { Readouts } from '../ui/readouts';
+import { tacticsLine } from '../game/tacticsLine';
+import { tacticsText } from '../ui/copy';
 import { courseMarks, primeCall, surpriseMark, type StripMark } from '../ui/readouts/marks';
 import { raceMode, type ScreenState } from './screenFlow';
 
@@ -57,6 +59,11 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
     return withSurprise.marks;
   };
 
+  /** The line about a live move, in words, or null. */
+  const tacticOf = (race: Race): { kind: string; text: string } | null => {
+    const line = tacticsLine(race);
+    return line ? { kind: line.kind, text: tacticsText(line) } : null;
+  };
   return {
     reset() {
       climbCardShown = false;
@@ -108,6 +115,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
             won: race.primesWon.map((w) => w.occurrence),
           }),
           boosts: effort.matches,
+          tactic: tacticOf(race),
         },
         deps.now(),
       );
