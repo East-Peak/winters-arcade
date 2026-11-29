@@ -179,7 +179,7 @@ export function tubeRings(
   from: readonly number[],
   to: readonly number[],
   stops: readonly Stop[],
-  caps: { start?: boolean | 'dome'; end?: boolean | 'dome' } = {},
+  caps: { start?: boolean | 'dome' | 'shallow'; end?: boolean | 'dome' } = {},
 ): Ring[] {
   const a = new Vector3(from[0], from[1], from[2]);
   const b = new Vector3(to[0], to[1], to[2]);
@@ -205,7 +205,15 @@ export function tubeRings(
       out.push(ring(first.t, 0, 0, first.color, -Math.max(rx, rz) * 0.95));
       out.push(ring(first.t, rx * 0.8, rz * 0.8, first.color, -Math.max(rx, rz) * 0.55));
     } else {
-      out.push(ring(first.t, 0, 0, first.color, -Math.max(rx, rz) * 0.8));
+      out.push(
+        ring(
+          first.t,
+          0,
+          0,
+          first.color,
+          -Math.max(rx, rz) * (caps.start === 'shallow' ? 0.35 : 0.8),
+        ),
+      );
     }
   }
   for (const s of stops) {

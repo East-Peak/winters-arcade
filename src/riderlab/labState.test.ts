@@ -57,6 +57,15 @@ describe('parseLab: close-up aids', () => {
   });
 });
 
+describe('the orthographic side view', () => {
+  it('is off by default and reads ?ortho= as the visible height in meters', () => {
+    expect(parseLab(q('riderlab')).ortho).toBe(0);
+    expect(parseLab(q('riderlab&ortho=2.4')).ortho).toBe(2.4);
+    expect(parseLab(q('riderlab&ortho=-1')).ortho).toBe(0);
+    expect(parseLab(q('riderlab&ortho=x')).ortho).toBe(0);
+  });
+});
+
 describe('the crank', () => {
   it('steps by degrees and wraps into 0..2pi', () => {
     expect(stepCrank(0, 15)).toBeCloseTo((15 * Math.PI) / 180);

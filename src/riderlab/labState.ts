@@ -85,6 +85,8 @@ export interface LabState {
   target: [number, number, number];
   /** Hide the rider and show the bike alone. */
   bare: boolean;
+  /** An orthographic camera showing this many meters of height (0 for the perspective camera). */
+  ortho: number;
 }
 
 export function labDefaults(): LabState {
@@ -105,6 +107,7 @@ export function labDefaults(): LabState {
     distance: 4.2,
     target: [0, 1, -0.05],
     bare: false,
+    ortho: 0,
   };
 }
 
@@ -149,6 +152,8 @@ export function parseLab(params: URLSearchParams): LabState {
     if (v !== null) s.target[i] = v;
   }
   s.bare = params.has('bare');
+  const ortho = num('ortho');
+  if (ortho !== null && ortho > 0) s.ortho = ortho;
   if (params.get('cam') === 'race') Object.assign(s, raceView(), { height: '540' as FrameHeight });
   Object.assign(s, clampOrbit(s));
   s.playing = params.has('play');

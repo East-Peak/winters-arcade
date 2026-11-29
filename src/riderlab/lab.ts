@@ -6,13 +6,16 @@ import {
   Material,
   Mesh,
   MeshLambertMaterial,
+  OrthographicCamera,
   PerspectiveCamera,
+  Vector3,
   Scene,
   WebGLRenderer,
   type Object3D,
 } from 'three';
 import { createRider, type MotoActor, type RiderActor } from '../render/actors';
 import { createRoundMoto } from '../render/motoRound';
+import { BIKE } from '../render/riderRound';
 import { PALETTE as PAL } from '../render/palette';
 import { PALETTE, KITS } from '../render/palette';
 import { poseRider } from '../render/riderPose';
@@ -43,6 +46,8 @@ declare global {
       state: LabState;
       set: (patch: Partial<LabState>) => void;
       frames: number;
+      project?: (x: number, y: number, z: number) => { x: number; y: number };
+      dims?: () => Record<string, unknown> | null;
     };
   }
 }
@@ -100,6 +105,7 @@ export function startRiderLab(): void {
   road.position.y = 0.01;
   scene.add(field, road);
   const camera = new PerspectiveCamera(38, 1, 0.05, 200);
+  const orthoCamera = new OrthographicCamera(-1, 1, 1, -1, 0.05, 200);
 
   let actor: RiderActor | null = null;
   let moto: MotoActor | null = null;
@@ -132,6 +138,12 @@ export function startRiderLab(): void {
     camera.aspect = aspect;
     camera.fov = state.fov;
     camera.updateProjectionMatrix();
+    const half = (state.ortho || 2) / 2;
+    orthoCamera.left = -half * aspect;
+    orthoCamera.right = half * aspect;
+    orthoCamera.top = half;
+    orthoCamera.bottom = -half;
+    orthoCamera.updateProjectionMatrix();
   };
   window.addEventListener('resize', resize);
 
@@ -407,7 +419,56 @@ export function startRiderLab(): void {
       refresh();
     },
   };
-  window.__riderlab = api;
+  // For the annotated drawings: where a point lands on screen, and the pose's joints in lean space.
+  Object.assign(api, {
+    project: (x: number, y: number, z: number): { x: number; y: number } => {
+      const active = state.ortho > 0 ? orthoCamera : camera;
+      active.updateMatrixWorld(true);
+      const v = new Vector3(x, y, z).project(active);
+      return {
+        x: ((v.x + 1) / 2) * canvas.clientWidth,
+        y: ((1 - v.y) / 2) * canvas.clientHeight,
+      };
+    },
+    dims: () => {
+      if (!actor?.joints || !actor.rig) return null;
+      actor.root.updateMatrixWorld(true);
+      const lean = actor.lean;
+      const at = (o: Object3D): number[] => {
+        const w = lean.worldToLocal(o.getWorldPosition(new Vector3()));
+        return [w.y, w.z];
+      };
+      const links = actor.joints.links();
+      const shoulder = links.find((l) => l.name === 'right shoulder')!.a;
+      return {
+        scale: lean.scale.x,
+        hip: at(actor.legs[1].parent!),
+        knee: at(actor.joints.knees[1]),
+        ankle: at(actor.joints.ankles[1]),
+        shoulder: [shoulder.y, shoulder.z],
+        elbow: at(actor.joints.hands[1].parent!),
+        hand: at(actor.joints.hands[1]),
+        head: at(actor.torso.getObjectByName('head')!.parent!),
+        thigh: actor.rig.thigh,
+        shin: actor.rig.shin,
+        bike: {
+          wheelRadius: BIKE.wheelRadius,
+          rearAxle: [...BIKE.rearAxle],
+          frontAxle: [...BIKE.frontAxle],
+          bottomBracket: [...BIKE.bottomBracket],
+          seatTubeTop: [...BIKE.seatTubeTop],
+          headTubeTop: [...BIKE.headTubeTop],
+          headTubeBottom: [...BIKE.headTubeBottom],
+          steererTop: [...BIKE.steererTop],
+          barClamp: [...BIKE.barClamp],
+          saddleTop: [...BIKE.saddleTop],
+          hood: [...BIKE.hood],
+          dropGrip: [...BIKE.dropGrip],
+        },
+      };
+    },
+  });
+  window.__riderlab = api as typeof api & NonNullable<Window['__riderlab']>;
 
   resize();
   refresh();
@@ -427,7 +488,7 @@ export function startRiderLab(): void {
     if (actor) {
       poseRider(actor, riderView(state), time, 0);
       for (const part of actor.joints?.riderParts ?? []) part.visible = !state.bare;
-      actor.faceCamera?.(camera);
+      actor.faceCamera?.(state.ortho > 0 ? orthoCamera : camera);
     }
     if (moto) {
       // The ref turns to glare and the beacon flashes, as in the race.
@@ -436,9 +497,10 @@ export function startRiderLab(): void {
       moto.beacon.color.setHex(flash ? 0xffffff : PAL.beacon);
     }
     const p = orbitPosition(state, state.target);
-    camera.position.set(p[0], p[1], p[2]);
-    camera.lookAt(state.target[0], state.target[1], state.target[2]);
-    renderer.render(scene, camera);
+    const active = state.ortho > 0 ? orthoCamera : camera;
+    active.position.set(p[0], p[1], p[2]);
+    active.lookAt(state.target[0], state.target[1], state.target[2]);
+    renderer.render(scene, active);
     api.frames++;
     requestAnimationFrame(frame);
   };
