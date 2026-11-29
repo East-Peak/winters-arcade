@@ -13,24 +13,66 @@ import { at, ball, mesh, rod, rigFor, ROUND_SCALE, shade, type RoundRig } from '
  * road. `ref` is the rider's helmet, which turns to glare; `beacon` flashes on the top box.
  */
 
+/** The elbow or knee of a two-bone limb reaching from `a` to `c`, bent toward `pole`. */
+function joint(a: V3, c: V3, l1: number, l2: number, pole: V3): V3 {
+  const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const dist = Math.hypot(d[0]!, d[1]!, d[2]!);
+  const dir = d.map((v) => v / dist);
+  const along = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  const dot = pole[0] * dir[0]! + pole[1] * dir[1]! + pole[2] * dir[2]!;
+  const perp = [0, 1, 2].map((k) => pole[k]! - dot * dir[k]!);
+  const len = Math.hypot(perp[0]!, perp[1]!, perp[2]!) || 1;
+  return at(
+    a[0] + dir[0]! * along + (perp[0]! / len) * h,
+    a[1] + dir[1]! * along + (perp[1]! / len) * h,
+    a[2] + dir[2]! * along + (perp[2]! / len) * h,
+  );
+}
+
+const SHOULDER_JOINT = at(0.2, 1.25, 0.06);
+const GRIP = at(0.45, 1.08, -0.46);
+const HIP_JOINT = at(0.13, 0.9, 0.12);
+const PEG = at(0.24, 0.4, 0.17);
+const ANKLE_JOINT = at(0.24, 0.5, 0.14);
+
 /** The real dimensions the tests hold the model to (meters; x is the right-hand side). */
 export const MOTO = {
   wheelbase: 1.52,
   seatHeight: 0.82,
   /** Hip and shoulder joints on the center line: the back leans 81 degrees from horizontal. */
-  hip: [0, 0.9, 0.16] as const,
-  shoulder: [0, 1.27, 0.1] as const,
+  hip: [0, 0.9, 0.12] as const,
+  shoulder: [0, 1.27, 0.06] as const,
   /** The right grip and the right foot peg (mirrored for the left). */
-  grip: [0.45, 1.08, -0.5] as const,
-  peg: [0.24, 0.4, 0.2] as const,
+  grip: GRIP,
+  peg: PEG,
+  /** Limb radii: a 10 cm upper arm in a jacket sleeve, a 17 cm thigh. */
+  limbs: { upperArm: 0.05, forearm: 0.042, thigh: 0.085, shin: 0.062 },
+  /** The right arm: relaxed, the elbow dropped and a little out, 30 degrees of bend. */
+  arm: {
+    shoulder: SHOULDER_JOINT,
+    elbow: joint(SHOULDER_JOINT, GRIP, 0.33, 0.3, at(0.7, -1, 0.3)),
+    hand: GRIP,
+  },
+  /** The right leg: the thigh forward and down, the knee bent about 90 degrees, the shin to the peg. */
+  leg: {
+    hip: HIP_JOINT,
+    knee: joint(HIP_JOINT, ANKLE_JOINT, 0.3, 0.3, at(0.25, 0, -1)),
+    ankle: ANKLE_JOINT,
+  },
+  /** The helmet turns at most this far (about 80 degrees) to glare. */
+  glareTurn: 1.4,
 };
 
 const BODY = 0xf2f4f6; // white: reads best against the road and is no rider's kit
 const BLACK = PALETTE.motoTrim;
 const ENGINE = 0x3b3c44;
 const SILVER = 0xa9aeb7;
-const HIVIS = 0xc4f01c;
-const PANTS = 0x2b2a33;
+const HIVIS = 0xeeea14; // a yellower hi-vis than the lime kit
+const SILVER_BAND = 0xd2d6dc;
+const REFLECT_RED = 0xd8261e;
+const PLATE = 0xe8e6da;
+const PANTS = 0x3a3b47;
 const BOOT = 0x25242b;
 const HELMET = 0x30313a;
 const VISOR = 0x0c0c10;
@@ -120,11 +162,9 @@ function frameLump(rig: RoundRig): Lump {
   const t = rig.tube * 1.3;
   // Engine block, filling the space under the tank: dark gray, no open frame triangle.
   lump.loft(blobRings(at(0, 0.5, -0.02), [0.2 * k, 0.21, 0.36], 3, ENGINE), 10);
-  // The tank the knees grip: 0.45 wide, in the body color.
-  lump.loft(blobRings(at(0, 1.0, -0.3), [0.225 * k, 0.13, 0.3], 3, BODY), 10);
   // The stepped seat: the rider's, then the pillion's step.
-  lump.loft(blobRings(at(0, 0.775, 0.12), [0.17 * k, 0.045, 0.3], 3, BLACK), 10);
-  lump.loft(blobRings(at(0, 0.8, 0.6), [0.16 * k, 0.05, 0.2], 3, BLACK), 8);
+  lump.loft(blobRings(at(0, 0.775, 0.08), [0.17 * k, 0.045, 0.3], 3, BLACK), 10);
+  lump.loft(blobRings(at(0, 0.8, 0.58), [0.16 * k, 0.05, 0.2], 3, BLACK), 8);
   // Steering head and stout dark fork legs to the front axle, a front fender over the wheel.
   rod(lump, at(0, 1.02, -0.62), at(0, 0.85, -0.66), 0.05 * t, BLACK, 8);
   for (const x of [-1, 1]) {
@@ -167,12 +207,38 @@ function frameLump(rig: RoundRig): Lump {
   return lump;
 }
 
-/** The wide fairing in the body color. */
+/**
+ * The fairing, one shape in the body color: from the nose behind the headlights, wide at the screen,
+ * narrowing into the tank the knees grip (0.45 wide), and dropping to the seat.
+ */
 function fairingLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const k = 1 + 0.3 * rig.style;
-  lump.loft(blobRings(at(0, 1.0, -0.76), [0.3 * k, 0.2 * k, 0.2], 3, BODY), 10);
-  lump.loft(blobRings(at(0, 0.88, -0.55), [0.26 * k, 0.17, 0.26], 3, BODY), 10);
+  // z, half-width, half-height, center height.
+  const section: [number, number, number, number][] = [
+    [-0.95, 0.2, 0.12, 0.99],
+    [-0.88, 0.27, 0.17, 1.0],
+    [-0.74, 0.31, 0.21, 1.0],
+    [-0.58, 0.28, 0.18, 0.99],
+    [-0.42, 0.235, 0.15, 1.0],
+    [-0.2, 0.225, 0.14, 1.0],
+    [0.0, 0.2, 0.115, 0.97],
+    [0.11, 0.15, 0.07, 0.91],
+  ];
+  const ring = (z: number, rx: number, ry: number, y: number): Ring => ({
+    c: at(0, y, z),
+    u: at(rx * k, 0, 0),
+    v: at(0, ry * (0.6 + 0.4 * k), 0),
+    color: BODY,
+  });
+  lump.loft(
+    [
+      ring(section[0]![0] - 0.02, 0, 0, section[0]![3]),
+      ...section.map(([z, rx, ry, y]) => ring(z, rx, ry, y)),
+      ring(section[section.length - 1]![0] + 0.02, 0, 0, section[section.length - 1]![3]),
+    ],
+    10,
+  );
   return lump;
 }
 
@@ -205,96 +271,127 @@ function barsLump(): Lump {
   return lump;
 }
 
-/** The lit twin headlight and the red tail light. */
+/** The lit twin headlight, the red tail light on the box and a small pale plate under it. */
 function lightsLump(): Lump {
   const lump = new Lump();
   for (const x of [-1, 1]) {
     lump.loft(blobRings(at(x * 0.1, 0.99, -0.94), [0.09, 0.07, 0.035], 3, HEADLIGHT), 8);
   }
-  lump.loft(blobRings(at(0, 1.08, 1.2), [0.11, 0.028, 0.014], 2, TAIL), 8);
+  lump.loft(blobRings(at(0, 0.895, 1.185), [0.1, 0.026, 0.014], 2, TAIL), 8);
+  // The plate on the rear fender's end, facing aft.
+  const zp = 1.238;
+  lump.patch(
+    [
+      [at(-0.09, 0.62, zp), at(0.09, 0.62, zp)],
+      [at(-0.09, 0.7, zp), at(0.09, 0.7, zp)],
+    ],
+    () => PLATE,
+    [0, 0, 1],
+  );
   return lump;
 }
 
-/** Two hard panniers and a top box in the body color, with a plain dark panel on the box. */
+/** Two hard panniers and a low top box in the body color, with a red-and-white reflective band on the box. */
 function casesLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const k = 1 + 0.15 * rig.style;
   for (const x of [-1, 1]) {
     box(lump, at(x * 0.36, 0.7, 0.8), [0.09 * k, 0.175, 0.225], BODY);
   }
-  box(lump, at(0, 1.0, 0.98), [0.19 * k, 0.15, 0.2], BODY);
-  // A plain dark panel on the box's back (where REF would be lettered).
-  const zb = 0.98 + 0.2 + 0.002;
+  // The top box sits low, so the rider's hi-vis back and helmet show above it.
+  const half: V3 = [0.17 * k, 0.11, 0.18];
+  box(lump, at(0, 0.95, 1.0), half, BODY);
+  const zb = 1.0 + half[2] + 0.002;
+  const cols = [-0.14, -0.07, 0, 0.07, 0.14];
   lump.patch(
-    [
-      [at(-0.12, 0.93, zb), at(0.12, 0.93, zb)],
-      [at(-0.12, 1.03, zb), at(0.12, 1.03, zb)],
-    ],
-    () => 0x1b1b20,
+    [0.95, 1.03].map((y) => cols.map((x) => at(x, y, zb))),
+    (_r, c) => (c % 2 === 0 ? REFLECT_RED : 0xf4f4f4),
     [0, 0, 1],
   );
   return lump;
 }
 
-/** The rider's static body: hi-vis jacket, arms to the grips, pants, boots, gloves. */
+/** The rider's static body: hi-vis jacket with silver bands, real arms to gloved fists, thick thighs, boots. */
 function driverLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const L = rig.limb;
   const C = rig.chunkX;
+  const R = MOTO.limbs;
   // Toy: a hotter jacket so the rider reads from the chase camera.
-  const jacket = mix(HIVIS, 0xd8ff00, rig.style);
+  const jacket = mix(HIVIS, 0xfff200, rig.style);
   const [hx, hy, hz] = MOTO.hip;
   const [sx, sy, sz] = MOTO.shoulder;
-  // Upright torso, rounded natural shoulders. Radii are [front-back, side to side].
+  // The seat: pants round the hips and seat, under the jacket's hem.
+  lump.loft(blobRings(at(0, hy - 0.04, hz + 0.01), [0.19 * C, 0.1, 0.15], 3, PANTS), 10);
+  // Upright torso with a waist, rounded natural shoulders and two reflective bands. Radii are
+  // [front-back, side to side].
   lump.loft(
     tubeRings(
       at(hx, hy, hz),
       at(sx, sy, sz),
       [
-        { t: 0, r: [0.11, 0.165 * C], color: jacket },
-        { t: 0.4, r: [0.115, 0.17 * C], color: jacket },
-        { t: 0.8, r: [0.13, 0.2 * C], color: jacket },
+        { t: 0, r: [0.115, 0.17 * C], color: jacket },
+        { t: 0.22, r: [0.105, 0.152 * C], color: jacket },
+        { t: 0.46, r: [0.122, 0.178 * C], color: jacket },
+        { t: 0.5, r: [0.123, 0.18 * C], color: SILVER_BAND },
+        { t: 0.54, r: [0.125, 0.183 * C], color: SILVER_BAND },
+        { t: 0.58, r: [0.126, 0.186 * C], color: SILVER_BAND },
+        { t: 0.62, r: [0.127, 0.188 * C], color: jacket },
+        { t: 0.85, r: [0.125, 0.2 * C], color: jacket },
         { t: 1, r: [0.1, 0.19 * C], color: jacket },
       ],
       { start: true, end: 'dome' },
     ),
     10,
   );
-  // A plain dark rectangle patch on the jacket's back.
+  // A plain dark rectangle patch on the jacket's back, above the bands.
   const backAt = (y: number, x: number): V3 => {
     const t = (y - hy) / (sy - hy);
     const zc = hz + (sz - hz) * t;
-    const rz = 0.115 + 0.015 * t;
-    const rx = (0.17 + 0.03 * t) * C;
-    return at(x, y, zc + rz * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)) + 0.003);
+    const rz = 0.126;
+    const rx = 0.19 * C;
+    return at(x, y, zc + rz * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)) + 0.004);
   };
-  const cols = [-0.11, 0, 0.11];
+  const cols = [-0.1, 0, 0.1];
   lump.patch(
-    [1.0, 1.2].map((y) => cols.map((x) => backAt(y, x))),
+    [1.14, 1.22].map((y) => cols.map((x) => backAt(y, x))),
     () => 0x1a1a1f,
     [0, 0, 1],
   );
   for (const x of [-1, 1]) {
-    const shoulder: V3 = at(x * 0.2 * C, sy - 0.02, sz);
-    const grip: V3 = at(x * MOTO.grip[0], MOTO.grip[1], MOTO.grip[2]);
-    // Elbows slightly out and down: arms forward and relaxed.
-    const elbow: V3 = at(
-      (shoulder[0] + grip[0]) / 2 + x * 0.06,
-      (shoulder[1] + grip[1]) / 2 - 0.07,
-      (shoulder[2] + grip[2]) / 2,
+    const mirror = (p: V3): V3 => at(x * p[0], p[1], p[2]);
+    const shoulder = mirror(MOTO.arm.shoulder);
+    const elbow = mirror(MOTO.arm.elbow);
+    const grip = mirror(MOTO.arm.hand);
+    // Round shoulders, a jacket sleeve to the elbow, a dark forearm, a gloved fist on the grip.
+    ball(lump, shoulder, (R.upperArm + 0.012) * L, jacket, 8, 3);
+    rod(lump, shoulder, elbow, R.upperArm * L, jacket, 10);
+    ball(lump, elbow, (R.upperArm - 0.002) * L, jacket, 8);
+    rod(lump, elbow, grip, R.forearm * L, 0x2a2a33, 8);
+    lump.loft(
+      blobRings(grip, [0.054 * rig.hand, 0.05 * rig.hand, 0.062 * rig.hand], 3, 0x121216),
+      8,
     );
-    ball(lump, shoulder, 0.058 * L, jacket, 8, 3);
-    rod(lump, shoulder, elbow, 0.05 * L, jacket, 8);
-    ball(lump, elbow, 0.05 * L, jacket, 6);
-    rod(lump, elbow, grip, 0.042 * L, 0x2a2a33, 8);
-    ball(lump, grip, 0.052 * rig.hand, 0x121216, 8, 3);
-    // Knees forward, gripping the tank; the boot on the peg, under the hip.
-    const hip: V3 = at(x * 0.13, hy, hz);
-    const knee: V3 = at(x * 0.2, 0.84, -0.2);
-    const ankle: V3 = at(x * MOTO.peg[0], 0.5, MOTO.peg[2] - 0.04);
-    rod(lump, hip, knee, 0.085 * L, PANTS, 8);
-    ball(lump, knee, 0.075 * L, PANTS, 8);
-    rod(lump, knee, ankle, 0.062 * L, PANTS, 8);
+    // Thick thighs forward and down, knees bent about 90 degrees, shins to the boots on the pegs.
+    const hip = mirror(MOTO.leg.hip);
+    const knee = mirror(MOTO.leg.knee);
+    const ankle = mirror(MOTO.leg.ankle);
+    lump.loft(
+      tubeRings(hip, knee, [
+        { t: 0, r: (R.thigh + 0.01) * L, color: PANTS },
+        { t: 0.5, r: (R.thigh + 0.005) * L, color: PANTS },
+        { t: 1, r: (R.thigh - 0.02) * L, color: PANTS },
+      ]),
+      10,
+    );
+    ball(lump, knee, (R.thigh - 0.018) * L, PANTS, 8, 3);
+    lump.loft(
+      tubeRings(knee, ankle, [
+        { t: 0, r: (R.shin + 0.006) * L, color: PANTS },
+        { t: 1, r: (R.shin - 0.012) * L, color: BOOT },
+      ]),
+      8,
+    );
     lump.loft(
       blobRings(
         at(x * MOTO.peg[0], MOTO.peg[1] + 0.05, MOTO.peg[2] - 0.03),
@@ -353,7 +450,7 @@ export function createRoundMoto(style = 0): MotoActor {
 
   // The rider's helmet turns about the neck to glare.
   const ref = new Group();
-  ref.position.set(0, 1.24, 0.08);
+  ref.position.set(0, 1.24, 0.04);
   mesh(helmetLump(rig), ref, 'ref', rig.style);
   lean.add(ref);
 
@@ -361,7 +458,7 @@ export function createRoundMoto(style = 0): MotoActor {
   const light = new Lump();
   light.loft(blobRings(at(0, 0, 0), [0.07, 0.07, 0.07], 3, 0xffffff), 8);
   const lamp = new Mesh(light.build(), beacon);
-  lamp.position.set(0, 1.25, 0.98);
+  lamp.position.set(0, 1.15, 1.0);
   lean.add(lamp);
 
   root.add(blobShadow(0.8, 1.9));

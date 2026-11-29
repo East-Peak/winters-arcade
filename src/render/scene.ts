@@ -32,7 +32,7 @@ import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
-import { createRoundMoto } from './motoRound';
+import { createRoundMoto, MOTO } from './motoRound';
 import { testCameraPose, type TestCamera } from './testCameras';
 import type { FrameView } from './view';
 
@@ -112,6 +112,8 @@ export class GameScene {
   private readonly sky = skyDome();
   private readonly riders: RiderActor[] = [];
   private readonly moto: MotoActor;
+  /** How far the moto rider's helmet turns to glare: a real neck's 80 degrees on the round model. */
+  private readonly motoTurn: number;
   private lost = false;
   private pickups: Object3D[] = [];
   /** The surprise prime's line and banner, up from its bell until the race or the course changes. */
@@ -167,6 +169,7 @@ export class GameScene {
     }
     this.moto =
       options.look?.riders === 'round' ? createRoundMoto(options.look.style ?? 0) : createMoto();
+    this.motoTurn = options.look?.riders === 'round' ? MOTO.glareTurn : 1.9;
     this.scene.add(this.moto.root);
     this.resize();
   }
@@ -307,7 +310,7 @@ export class GameScene {
     });
 
     seat(this.moto.root, track, view.moto.s, view.moto.d);
-    this.moto.ref.rotation.y = view.moto.glare * 1.9;
+    this.moto.ref.rotation.y = view.moto.glare * this.motoTurn;
     const flash = view.moto.watching && Math.floor(view.time * 6) % 2 === 0;
     this.moto.beacon.color.setHex(
       flash ? 0xffffff : view.moto.watching ? PALETTE.beacon : 0x6b5a2a,

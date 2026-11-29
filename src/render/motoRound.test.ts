@@ -27,11 +27,11 @@ function triangles(root: import('three').Object3D): number {
 }
 
 describe('the round moto ref', () => {
-  it('is about 2,000 triangles or fewer, at every style', () => {
+  it('is about 2,600 triangles or fewer, at every style', () => {
     for (const style of [0, 0.5, 1]) {
       const n = triangles(createRoundMoto(style).root);
       expect(n).toBeGreaterThan(900);
-      expect(n).toBeLessThanOrEqual(2000);
+      expect(n).toBeLessThanOrEqual(2600);
     }
   });
 
@@ -199,5 +199,93 @@ describe('the round moto ref has the proportions of a big touring motorcycle', (
       if (g > 0.6 && r > 0.3 && b < 0.2) vivid++;
     }
     expect(vivid).toBeGreaterThan(60);
+  });
+});
+
+describe('the round moto rider has real limbs and the box does not hide him', () => {
+  const dist = (a: readonly number[], b: readonly number[]): number =>
+    Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  const bend = (a: readonly number[], joint: readonly number[], c: readonly number[]): number => {
+    const v1 = [a[0]! - joint[0]!, a[1]! - joint[1]!, a[2]! - joint[2]!];
+    const v2 = [c[0]! - joint[0]!, c[1]! - joint[1]!, c[2]! - joint[2]!];
+    const cos =
+      (v1[0]! * v2[0]! + v1[1]! * v2[1]! + v1[2]! * v2[2]!) /
+      (Math.hypot(...(v1 as [number, number, number])) *
+        Math.hypot(...(v2 as [number, number, number])));
+    return 180 - (Math.acos(cos) * 180) / Math.PI;
+  };
+
+  it('bends the elbow about 30 degrees, dropped below the shoulder-to-grip line, a 10 cm upper arm and a 17 cm thigh', () => {
+    const { shoulder, elbow, hand } = MOTO.arm;
+    expect(bend(shoulder, elbow, hand)).toBeGreaterThan(20);
+    expect(bend(shoulder, elbow, hand)).toBeLessThan(42);
+    expect(elbow[1]).toBeLessThan((shoulder[1] + hand[1]) / 2);
+    expect(dist(hand, MOTO.grip)).toBeLessThan(0.01);
+    expect(MOTO.limbs.upperArm * 2).toBeCloseTo(0.1, 2);
+    expect(MOTO.limbs.thigh * 2).toBeCloseTo(0.17, 2);
+  });
+
+  it('bends the knee about 90 degrees with the thigh forward and down and the shin down to the peg', () => {
+    const { hip, knee, ankle } = MOTO.leg;
+    expect(bend(hip, knee, ankle)).toBeGreaterThan(75);
+    expect(bend(hip, knee, ankle)).toBeLessThan(105);
+    expect(knee[2]).toBeLessThan(hip[2]); // forward is -z
+    expect(knee[1]).toBeLessThanOrEqual(hip[1]);
+    expect(ankle[1]).toBeLessThan(knee[1]);
+  });
+
+  it('lowers the top box so the hi-vis back shows above it, with a red-and-white band, not a black hole', () => {
+    const cases = part(createRoundMoto(0), 'cases');
+    cases.geometry.computeBoundingBox();
+    expect(cases.geometry.boundingBox!.max.y).toBeLessThan(1.1);
+    const color = cases.geometry.getAttribute('color');
+    let red = 0;
+    let white = 0;
+    let black = 0;
+    for (let i = 0; i < color.count; i++) {
+      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+      if (r > 0.5 && g < 0.15 && b < 0.15) red++;
+      if (r > 0.8 && g > 0.8 && b > 0.8) white++;
+      if (r + g + b < 0.06) black++;
+    }
+    expect(red).toBeGreaterThanOrEqual(4);
+    expect(white).toBeGreaterThan(20);
+    expect(black).toBe(0);
+  });
+
+  it('has a small pale plate under the tail light', () => {
+    const lights = part(createRoundMoto(0), 'lights');
+    const pos = lights.geometry.getAttribute('position');
+    const color = lights.geometry.getAttribute('color');
+    let plate = 0;
+    let tailY = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+      if (r > 0.5 && g < 0.15 && b < 0.15) tailY = pos.getY(i);
+    }
+    for (let i = 0; i < pos.count; i++) {
+      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+      if (r > 0.6 && g > 0.6 && b > 0.5 && pos.getZ(i) > 1.15 && pos.getY(i) < tailY) plate++;
+    }
+    expect(plate).toBeGreaterThanOrEqual(4);
+  });
+
+  it('wears a yellower hi-vis jacket with silver reflective bands that no lime kit can be mistaken for', () => {
+    const color = part(createRoundMoto(0), 'driver').geometry.getAttribute('color');
+    let yellow = 0;
+    let silver = 0;
+    for (let i = 0; i < color.count; i++) {
+      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+      // Yellow: red nearly as strong as green (the lime kit has red well under green).
+      if (g > 0.6 && r > 0.7 * g && b < 0.2) yellow++;
+      if (r > 0.5 && g > 0.5 && b > 0.5 && Math.abs(r - b) < 0.12) silver++;
+    }
+    expect(yellow).toBeGreaterThan(60);
+    expect(silver).toBeGreaterThan(20);
+  });
+
+  it('turns the helmet at most about 80 degrees to glare', () => {
+    expect((MOTO.glareTurn * 180) / Math.PI).toBeGreaterThan(75);
+    expect((MOTO.glareTurn * 180) / Math.PI).toBeLessThan(85);
   });
 });
