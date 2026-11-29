@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadTrack, sampleAt, toWorld } from '../track';
 import {
@@ -85,22 +86,39 @@ describe('bunchOf: a rider far off the front or back is not the bunch', () => {
   });
 });
 
-describe('shots keep the subject clear of the title card in the middle of the frame', () => {
-  const lateral = (name: 'head-on' | 'overhead' | 'low-rear' | 'orbit') => {
+describe('shots keep the subject out from under the title', () => {
+  /** How far across the frame the bunch's middle sits, 0 left edge to 1 right, for a view of `aspect`. */
+  const across = (name: 'head-on' | 'overhead' | 'low-rear' | 'orbit', aspect: number): number => {
     const b = bunch(900);
-    const pose = flybyPose(track, name, 1, b, planShot(name, b, 6));
-    // Which side of the view axis the bunch's middle sits on, seen from the camera.
+    const pose = flybyPose(track, name, 1, b, planShot(name, b, 6), aspect);
     const subject = name === 'orbit' ? b.leader : b.center;
     const c = toWorld(track, subject.s, subject.d);
-    const fwd = { x: pose.target.x - pose.position.x, z: pose.target.z - pose.position.z };
-    const toC = { x: c.x - pose.position.x, z: c.z - pose.position.z };
-    return fwd.x * toC.z - fwd.z * toC.x; // positive: the bunch is to the camera's right
+    // The camera's axes: forward in three dimensions, right level with the ground.
+    const f = new Vector3(
+      pose.target.x - pose.position.x,
+      pose.target.y - pose.position.y,
+      pose.target.z - pose.position.z,
+    ).normalize();
+    const right = new Vector3().crossVectors(f, new Vector3(0, 1, 0)).normalize();
+    const toC = new Vector3(
+      c.x - pose.position.x,
+      c.y + 1 - pose.position.y,
+      c.z - pose.position.z,
+    );
+    const ndcX = toC.dot(right) / toC.dot(f) / (Math.tan((pose.fov * Math.PI) / 360) * aspect);
+    return 0.5 + ndcX / 2;
   };
-  it('puts the head-on and low-rear subjects on the left, overhead and orbit on the right', () => {
-    expect(lateral('head-on')).toBeLessThan(0);
-    expect(lateral('low-rear')).toBeLessThan(0);
-    expect(lateral('overhead')).toBeGreaterThan(0);
-    expect(lateral('orbit')).toBeGreaterThan(0);
+  it('puts every subject in the right two thirds of a wide frame', () => {
+    for (const name of ['head-on', 'overhead', 'low-rear', 'orbit'] as const) {
+      const x = across(name, 16 / 9);
+      expect(x, name).toBeGreaterThan(0.55);
+      expect(x, name).toBeLessThan(0.8);
+    }
+  });
+  it('keeps them in the middle band of a tall frame', () => {
+    for (const name of ['head-on', 'overhead', 'low-rear', 'orbit'] as const) {
+      expect(Math.abs(across(name, 390 / 664) - 0.5), name).toBeLessThan(0.08);
+    }
   });
 });
 
@@ -138,8 +156,8 @@ describe('flybyPose', () => {
       const { f } = frameAt(b.leader.s);
       const lead = toWorld(track, b.leader.s, b.leader.d);
       const ahead = dot({ x: pose.position.x - lead.x, z: pose.position.z - lead.z }, f.x, f.z);
-      expect(ahead).toBeGreaterThan(6);
-      expect(ahead).toBeLessThan(22);
+      expect(ahead).toBeGreaterThan(4);
+      expect(ahead).toBeLessThan(10);
       expect(pose.position.y - lead.y).toBeLessThan(3);
       expect(
         dot({ x: pose.target.x - pose.position.x, z: pose.target.z - pose.position.z }, f.x, f.z),
@@ -151,7 +169,7 @@ describe('flybyPose', () => {
     const b = bunch(900);
     const pose = flybyPose(track, 'overhead', 2, b, planShot('overhead', b, 6.5));
     const c = toWorld(track, b.center.s, b.center.d);
-    expect(pose.position.y - c.y).toBeGreaterThan(12);
+    expect(pose.position.y - c.y).toBeGreaterThan(7);
     expect(Math.hypot(pose.position.x - c.x, pose.position.z - c.z)).toBeLessThan(25);
     expect(Math.hypot(pose.target.x - c.x, pose.target.z - c.z)).toBeLessThan(10);
   });

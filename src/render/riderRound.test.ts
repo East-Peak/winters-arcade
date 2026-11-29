@@ -1,4 +1,12 @@
-import { DoubleSide, Mesh, MeshLambertMaterial, Raycaster, Vector3, type Object3D } from 'three';
+import {
+  DoubleSide,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Raycaster,
+  Vector3,
+  type Object3D,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRider, type RiderActor } from './actors';
 import { KITS } from './palette';
@@ -225,5 +233,26 @@ describe('the round rider holds together in every pose through the whole stroke'
       expect(face.y, `${pose} head level`).toBeLessThan(0);
       expect(face.y, `${pose} head level`).toBeGreaterThan(-0.2);
     }
+  });
+});
+
+describe('the spoke faces fade out when a wheel is seen edge-on', () => {
+  const faces = (actor: RiderActor): Object3D[] =>
+    actor.joints!.wheels.map((w) => w.getObjectByName('spokes')!);
+
+  it('hides them from straight behind (they would break into speckle) and shows them from the side', () => {
+    const actor = round();
+    const camera = new PerspectiveCamera();
+    actor.root.updateMatrixWorld(true);
+    camera.position.set(0, 1.5, 8);
+    camera.lookAt(0, 0.5, 0);
+    camera.updateMatrixWorld(true);
+    actor.faceCamera!(camera);
+    expect(faces(actor).every((f) => !f.visible)).toBe(true);
+    camera.position.set(6, 1.2, 0);
+    camera.lookAt(0, 0.5, 0);
+    camera.updateMatrixWorld(true);
+    actor.faceCamera!(camera);
+    expect(faces(actor).every((f) => f.visible)).toBe(true);
   });
 });

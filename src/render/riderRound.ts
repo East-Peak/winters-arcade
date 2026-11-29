@@ -3,8 +3,10 @@ import {
   Color,
   DataTexture,
   DoubleSide,
+  Camera,
   Group,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
   MeshLambertMaterial,
@@ -133,6 +135,8 @@ export interface RoundBody {
   legs: readonly [Mesh, Mesh];
   joints: RoundJoints;
   pedal: (angle: number, posture?: Posture) => void;
+  /** Hide the spoke faces of wheels the camera sees edge-on, where the alpha test would speckle. */
+  faceCamera: (camera: Camera) => void;
 }
 
 interface Kit {
@@ -210,8 +214,11 @@ function spokeTexture(): DataTexture {
   const texture = new DataTexture(spokePixels, size, size, RGBAFormat, UnsignedByteType);
   texture.colorSpace = SRGBColorSpace;
   texture.magFilter = LinearFilter;
-  texture.minFilter = LinearFilter;
-  texture.generateMipmaps = false;
+  // Mipmaps and anisotropy: a wheel seen edge-on or far away fades to its rim instead of
+  // breaking into speckle (the alpha test drops the thin spokes as they shrink).
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
   texture.needsUpdate = true;
   return texture;
 }
@@ -563,25 +570,26 @@ const quatFromDown = (dir: Vector3): Quaternion =>
 function seat(posture?: Posture): { pitch: number; slide: number; rise: number } {
   const effort = posture?.effort ?? 'cruising';
   // The scene tips the torso to -0.95 on the hoods (back about 35 degrees above horizontal) and,
-  // winding up, to -1.26 with a lift; these bring it to about 38 on the hoods, 30 working, 24 on
-  // the rivet and in the drops, 33 out of the saddle.
-  let pitch = 0.025;
+  // winding up, to -1.26 with a lift; these bring it to about 29 degrees above horizontal on the
+  // hoods, 24 working, 18 on the rivet and in the drops, 25 out of the saddle (a more aggressive
+  // position, at the owner's request).
+  let pitch = -0.12;
   let slide = 0;
   let rise = 0;
   if (effort === 'working') {
-    pitch = -0.1;
+    pitch = -0.22;
     slide = 0.03;
   }
   if (effort === 'rivet') {
-    pitch = -0.17;
+    pitch = -0.3;
     slide = 0.05;
   }
   if (posture?.grip === 'drops') {
-    pitch = -0.24;
+    pitch = -0.34;
     slide = Math.max(slide, 0.03);
   }
   if (posture?.windUp) {
-    pitch = 0.21;
+    pitch = 0.1;
     slide = 0.06;
     rise = 0.08;
   }
@@ -813,6 +821,21 @@ export function buildRoundBody(kit: Kit): RoundBody {
     return out;
   };
 
+  const wheelNormal = new Vector3();
+  const toCamera = new Vector3();
+  const faceCamera = (camera: Camera): void => {
+    for (const wheel of wheels) {
+      const face = wheel.getObjectByName('spokes');
+      if (!face) continue;
+      // The face lies in the wheel's y-z plane, so its normal is the group's +x.
+      wheelNormal.set(1, 0, 0).transformDirection(wheel.matrixWorld);
+      wheel.getWorldPosition(toCamera);
+      toCamera.subVectors(camera.getWorldPosition(new Vector3()), toCamera).normalize();
+      // Seen within about 8 degrees of edge-on, a flat face is a column of flickering pixels.
+      face.visible = Math.abs(wheelNormal.dot(toCamera)) > 0.14;
+    }
+  };
+
   return {
     lean,
     torso,
@@ -829,5 +852,6 @@ export function buildRoundBody(kit: Kit): RoundBody {
       links,
     },
     pedal,
+    faceCamera,
   };
 }

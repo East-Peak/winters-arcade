@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
+  type Camera,
   CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
@@ -122,6 +123,8 @@ export interface RiderActor {
    * place of swinging the hip pivots. The joints are exposed for the tests and the rider lab.
    */
   pedal?: (angle: number, posture?: Posture) => void;
+  /** Called each frame with the camera, by models that hide parts that look wrong edge-on. */
+  faceCamera?: (camera: Camera) => void;
   joints?: RoundJoints;
 }
 
@@ -233,6 +236,7 @@ function createRoundRider(kitIndex: number, isPlayer: boolean): RiderActor {
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
     pedal: body.pedal,
+    faceCamera: body.faceCamera,
     joints: body.joints,
   };
 }

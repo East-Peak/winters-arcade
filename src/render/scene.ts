@@ -285,6 +285,8 @@ export class GameScene {
       poseRider(actor, r, view.time, i * 1.7);
     });
 
+    for (const actor of this.riders) actor.faceCamera?.(this.camera);
+
     this.showSurprise(view.surprise);
 
     this.pickups.forEach((pickup, i) => {
@@ -313,6 +315,7 @@ export class GameScene {
               view.riders.map((r) => ({ s: r.s, d: r.d })),
               view.speed,
             ),
+            this.camera.aspect,
           )
         : cam
           ? testCameraPose(track, cam, player.s, player.d)

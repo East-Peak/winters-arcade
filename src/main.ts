@@ -11,6 +11,7 @@ import {
 import { FEEL } from './app/bodyFeel';
 import { BANNER_FONT, waitForBannerFont } from './app/fonts';
 import { createFrameLoop } from './app/frameLoop';
+import { installFlybyTitle } from './app/flybyTitle';
 import { createGame } from './app/game';
 import { isPauseKey, watchPageLeave } from './app/pageEvents';
 import { createPresenter, kitAccent } from './app/presenter';
@@ -78,6 +79,7 @@ const coursePick = createCoursePick(
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
 const flyby = parseFlyby(params);
 const cam = parseCamera(params, DEV_AIDS);
+if (flyby) installFlybyTitle(stage);
 let scene: GameScene | null = null;
 let easing = false;
 const frozen = DEV_AIDS && params.has('freeze');

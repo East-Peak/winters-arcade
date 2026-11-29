@@ -1287,3 +1287,114 @@ body {
   align-items: center;
   justify-content: center;
 }
+
+/* ---------- The flyby's title (?flyby): a lower-third, so the camera shows through ---------- */
+#stage.flyby-title .screen:has(.title-card) {
+  background: none;
+  align-items: stretch;
+  justify-items: stretch;
+  overflow: hidden;
+}
+#stage.flyby-title .title-card {
+  width: auto;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 340px) 1fr;
+  grid-template-rows: auto 1fr auto auto auto auto auto;
+  align-items: end;
+  justify-items: stretch;
+  text-align: left;
+  gap: 8px;
+  position: relative;
+}
+#stage.flyby-title .title-card > * {
+  grid-column: 1;
+}
+#stage.flyby-title .title-card .stage-name,
+#stage.flyby-title .title-card .blurb,
+#stage.flyby-title .title-card .keys {
+  display: none;
+}
+#stage.flyby-title .title-card .logo {
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  font-size: clamp(24px, 6.4vmin, 50px);
+}
+#stage.flyby-title .title-card .choices {
+  grid-row: 3;
+  width: auto;
+  padding: 8px;
+  gap: 6px;
+  background: rgba(20, 18, 26, 0.5);
+  border-radius: 10px;
+}
+#stage.flyby-title .title-card .howto-toggle {
+  grid-row: 4;
+  justify-self: stretch;
+  padding: 6px 12px;
+  background: var(--paper);
+}
+#stage.flyby-title .title-card .row {
+  grid-row: 5;
+  justify-content: flex-start;
+}
+#stage.flyby-title .title-card .wind-line {
+  grid-row: 6;
+  font-size: 13px;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.7),
+    0 0 8px rgba(0, 0, 0, 0.5);
+}
+#stage.flyby-title .title-card .fine {
+  grid-row: 7;
+  font-size: 11px;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.8),
+    0 0 8px rgba(0, 0, 0, 0.6);
+}
+/* The how-to is a panel beside the buttons, closed until asked for. */
+#stage.flyby-title .title-card .howto {
+  display: none;
+  position: absolute;
+  left: min(360px, 40%);
+  bottom: 8px;
+  width: min(440px, 56%);
+  font-size: 15px;
+  background: rgba(20, 18, 26, 0.88);
+}
+#stage.flyby-title .title-card.howto-open .howto {
+  display: grid;
+}
+/* A tall screen: the logo at the top, the buttons at the bottom, the middle left to the camera. */
+@media (max-aspect-ratio: 1 / 1) {
+  #stage.flyby-title .title-card {
+    grid-template-columns: 1fr;
+  }
+  #stage.flyby-title .title-card .logo {
+    justify-self: center;
+    text-align: center;
+  }
+  #stage.flyby-title .title-card .howto {
+    left: 0;
+    right: 0;
+    width: auto;
+    bottom: auto;
+    top: 25%;
+  }
+}
+
+/* The flyby's buttons are compact: the scene is the point. */
+#stage.flyby-title .title-card .btn {
+  font-size: 15px;
+  padding: 5px 10px;
+}
+#stage.flyby-title .title-card .btn.choice {
+  padding: 4px 10px;
+}
+#stage.flyby-title .title-card .choice-name {
+  font-size: 17px;
+}
+#stage.flyby-title .title-card .choice-length {
+  font-size: 12px;
+}

@@ -77,25 +77,29 @@ export function planShot(name: ShotName, bunch: Bunch, duration: number): ShotPl
 }
 
 /**
- * Slide where the camera looks sideways by `frac` of half the view's width (taking the view as
- * 16:9), so the subject sits off to one side: the title card stands in the middle of the frame.
- * Positive puts the subject on the left.
+ * Where the subject sits across the frame. On a wide screen the title is a lower-third on the
+ * left, so subjects live in the right two thirds (centred at 2/3 across); on a tall screen the
+ * logo is at the top and the buttons at the bottom, so subjects stay in the middle band.
  */
-function framed(pose: CameraPose, frac: number): CameraPose {
+function framed(pose: CameraPose, aspect: number): CameraPose {
+  if (aspect < 1) return pose;
   const fx = pose.target.x - pose.position.x;
   const fz = pose.target.z - pose.position.z;
   const flat = Math.hypot(fx, fz) || 1;
   const distance = Math.hypot(fx, pose.target.y - pose.position.y, fz);
-  const half = distance * Math.tan((pose.fov * Math.PI) / 360) * (16 / 9);
+  // Half the view's width at the subject's distance (the camera's fov is the vertical one).
+  const half = distance * Math.tan((pose.fov * Math.PI) / 360) * aspect;
   // The camera's right on the ground: forward turned a quarter turn clockwise seen from above.
   const rx = -fz / flat;
   const rz = fx / flat;
+  // Looking left of the subject puts it right of centre: 2/3 across is a third of the half width.
+  const shift = -half / 3;
   return {
     ...pose,
     target: {
-      x: pose.target.x + rx * half * frac,
+      x: pose.target.x + rx * shift,
       y: pose.target.y,
-      z: pose.target.z + rz * half * frac,
+      z: pose.target.z + rz * shift,
     },
   };
 }
@@ -107,6 +111,7 @@ export function flybyPose(
   local: number,
   bunch: Bunch,
   plan: ShotPlan,
+  aspect = 16 / 9,
 ): CameraPose {
   // A point `along` metres up the road from s, `side` metres to its right, `up` above it.
   const place = (s: number, d: number, along: number, side: number, up: number) => {
@@ -132,22 +137,22 @@ export function flybyPose(
       const lead = bunch.leader;
       return framed(
         {
-          position: place(lead.s, lead.d * 0.5, 9.5 - local * 0.4, 0, 1.5),
+          position: place(lead.s, lead.d * 0.5, 6.8 - local * 0.2, 0, 1.4),
           target: place(bunch.center.s, bunch.center.d, 0, 0, 1.1),
           fov: 50,
         },
-        0.5,
+        aspect,
       );
     }
     case 'overhead': {
       const c = bunch.center;
       return framed(
         {
-          position: place(c.s, c.d, -6 + local * 0.6, 7 - local * 0.4, 14),
-          target: place(c.s, c.d, 2, 0, 0.5),
+          position: place(c.s, c.d, -3 + local * 0.4, 6 - local * 0.2, 11),
+          target: place(c.s, c.d, 0, 0, 0.5),
           fov: 50,
         },
-        -0.5,
+        aspect,
       );
     }
     case 'low-rear': {
@@ -158,7 +163,7 @@ export function flybyPose(
           target: place(t.s, t.d, 9, 0, 1.0),
           fov: 64,
         },
-        0.5,
+        aspect,
       );
     }
     case 'orbit': {
@@ -169,7 +174,7 @@ export function flybyPose(
       const around = place(l.s, l.d, -Math.cos(angle) * radius, Math.sin(angle) * radius, 2.3);
       return framed(
         { position: around, target: { x: lead.x, y: lead.y + 1.2, z: lead.z }, fov: 50 },
-        -0.5,
+        aspect,
       );
     }
   }
@@ -177,7 +182,7 @@ export function flybyPose(
 
 export interface FlybyDirector {
   /** The camera at `time` seconds, planning each shot afresh at its cut. */
-  pose(track: Track, time: number, bunch: Bunch): CameraPose;
+  pose(track: Track, time: number, bunch: Bunch, aspect?: number): CameraPose;
   shot(): ShotAt;
 }
 
@@ -191,7 +196,7 @@ export function createFlybyDirector(): FlybyDirector {
   let seenAt: { t: number; s: number } | null = null;
   let speed: number | null = null;
   return {
-    pose(track, time, reported) {
+    pose(track, time, reported, aspect = 16 / 9) {
       if (seenAt && time > seenAt.t) {
         const instant = (reported.center.s - seenAt.s) / (time - seenAt.t);
         speed = speed === null ? instant : speed * 0.9 + instant * 0.1;
@@ -206,7 +211,7 @@ export function createFlybyDirector(): FlybyDirector {
         plan = planShot(now.name, bunch, now.duration);
       }
       current = now;
-      return flybyPose(track, now.name, now.local, bunch, plan);
+      return flybyPose(track, now.name, now.local, bunch, plan, aspect);
     },
     shot: () => current,
   };
