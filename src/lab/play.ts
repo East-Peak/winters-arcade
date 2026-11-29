@@ -18,6 +18,7 @@ import { type Track } from '../track/types';
 import { drawWild, type Wild } from '../track/wild';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
+import { moveControl, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
@@ -52,6 +53,11 @@ export interface PlayOptions {
    * Nothing happens on a course with no prime.
    */
   readonly front?: { readonly atPrimeBell: true; readonly ahead?: number };
+  /**
+   * Make the lone move (B4): the first step the field's leader reaches `move.at`, the lab rider is
+   * put ahead of it with the stated boosts, lights one and pushes (see `moveRider`).
+   */
+  readonly move?: MoveSpec;
   readonly incident?: IncidentKind;
   /** Called after every step with the race before it and the race after (a check on the ride). */
   readonly onStep?: (before: Race, after: Race) => void;
@@ -152,6 +158,8 @@ export interface RaceRecord {
   readonly primePaid: number;
   /** The rider was put on the front at the first prime's bell (`front` was asked for and happened). */
   readonly fronted: boolean;
+  /** The lab rider made its move (`move` was asked for and the field got that far). */
+  readonly moved: boolean;
   readonly drop?: DropRecord;
   readonly incident?: { readonly how: IncidentHow; readonly fired: boolean };
 }
@@ -271,6 +279,8 @@ function ride(options: PlayOptions): RaceRecord {
     ? (track.course.pieces.find((p) => p.kind === 'prime') as { at: number } | undefined)
     : undefined;
   let fronted = false;
+  let moved = false;
+  const movePhase: MovePhase = { fired: false, spent: false };
 
   const maxSteps = (options.capSeconds ?? raceCapSeconds(track.course)) / GAME.dt;
   for (let step = 0; step < maxSteps && race.phase === 'racing'; step++) {
@@ -304,10 +314,20 @@ function ride(options: PlayOptions): RaceRecord {
         fronted = true;
       }
     }
+    if (options.move && !moved) {
+      const lead = Math.max(...race.riders.slice(1).map((r) => r.s));
+      if (lead >= options.move.at) {
+        race = placeMover(race, options.move);
+        history.length = 0;
+        history.push(race);
+        moved = true;
+      }
+    }
     if (incident) race = incident.patch(race);
     const seen = history[Math.max(0, history.length - 1 - bot.delaySteps)] as Race;
     const view: BotView = { now: race, seen, track };
-    const base = bot.act(view);
+    const act = bot.act(view);
+    const base = moved ? moveControl(act, race.riders[0] as Rider, movePhase) : act;
     const control = incident ? withIncident(incident, view, base) : base;
     const before = race;
     race = stepRace(race, control, track);
@@ -433,6 +453,7 @@ function ride(options: PlayOptions): RaceRecord {
     wild,
     primePaid,
     fronted,
+    moved,
   };
   if (drop) {
     const totals = drop.reference.riders.flatMap((i) => {
