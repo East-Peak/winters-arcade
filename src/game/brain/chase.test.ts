@@ -37,6 +37,7 @@ const allocation = (tick: number, roles: Partial<Record<number, Role>>): Allocat
   rest: [0, 0, 0, 0, 0, 0],
   passed: [0, 0, 0, 0, 0, 0],
   sitUp: -1,
+  bunchS: -1,
   members: [false, true, false, false, false, false],
 });
 

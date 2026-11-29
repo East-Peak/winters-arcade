@@ -11,6 +11,7 @@ const at = (tick: number, roles: Role[]): Allocation => ({
   rest: roles.map(() => 0),
   passed: roles.map(() => 0),
   sitUp: -1,
+  bunchS: -1,
   members: roles.map(() => false),
 });
 const R = 'ride';
@@ -42,6 +43,19 @@ describe('counting what the bunch does', () => {
     expect(done.bridges).toBe(2);
     expect(done.blocks).toBe(1);
     expect(done.chases).toBe(1);
+  });
+
+  it('counts a change from one working job straight to another as an entry too', () => {
+    const counter = createTacticsCounter();
+    counter.update(at(0, [R, R]));
+    counter.update(at(1, [C, R]));
+    counter.update(at(2, ['block', R]));
+    counter.update(at(3, [R, R]));
+    const done = counter.result();
+    expect(done.entries).toBe(2);
+    expect(done.chases).toBe(1);
+    expect(done.blocks).toBe(1);
+    expect(done.byRider).toEqual([2, 0]);
   });
 
   it('ignores the same tick seen again, and does not count a job already under way at the first tick', () => {

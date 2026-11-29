@@ -1,4 +1,5 @@
 import { drawAt } from './chance';
+import { cluster, paceOf } from './raceRead';
 import type { MoveState } from './move';
 import type { Rider } from './types';
 
@@ -24,6 +25,11 @@ export interface Allocation {
   readonly rest: readonly number[];
   /** For a blocker holding the front: the whole seconds in a row that a rider of the field has been ahead of it. */
   readonly passed: readonly number[];
+  /**
+   * The distance of the front of the field's bunch (its largest group of riders not in the move; ties, the one
+   * further forward) while a move is live, else -1. The catch-up help reaches a field rider only behind it.
+   */
+  readonly bunchS: number;
   /** The rider who sits up at the front of the field (eases) while a move is live and nobody works; -1 if none. */
   readonly sitUp: number;
   /** Whether each rider is in the live move (what the catch-up help and the riders read). */
@@ -37,6 +43,7 @@ export const NO_ALLOCATION: Allocation = Object.freeze({
   rest: Object.freeze([]),
   passed: Object.freeze([]),
   sitUp: -1,
+  bunchS: -1,
   members: Object.freeze([]),
 });
 
@@ -61,6 +68,9 @@ const BRIDGE_ABANDON = 9;
  * enters a job more than six times in any minute, however quickly it leaves it.
  */
 export const MIN_CYCLE = 10;
+/** A rider who has finished or been disqualified is out of the tactics: no job, no move, no ally to anyone. */
+const isOut = (r: Rider): boolean => r.finishTime !== null || r.penalty.disqualified;
+
 /** A rider needs this much more Legs than its floor to be sent to work: it is not sent straight back. */
 export const LEGS_MARGIN = 0.15;
 
@@ -86,7 +96,9 @@ export function allocate(
   limit = Infinity,
 ): Allocation {
   const live = move.move;
-  const members = riders.map((r) => live !== null && live.riders.includes(r.profile.id));
+  const members = riders.map(
+    (r) => live !== null && !isOut(r) && live.riders.includes(r.profile.id),
+  );
   const allied = new Set<string>();
   riders.forEach((r, i) => {
     if (members[i] && r.profile.ally !== undefined) allied.add(r.profile.ally);
@@ -109,15 +121,17 @@ export function allocate(
     passed.push(0);
     roles.push('ride');
     const tactics = r.profile.tactics;
-    if (live === null || members[i] || r.isPlayer || !tactics || r.finishTime !== null) return;
+    // Whatever it was doing, it is not given another working job in the tick it leaves one (a forced change
+    // honors the spacing as a chosen one does, below).
+    const wasWorking = before !== 'ride';
+    if (live === null || members[i] || r.isPlayer || !tactics || isOut(r)) return;
     if (r.profile.ally !== undefined && allied.has(r.profile.ally)) {
       // An ally of the move does not chase: it blocks, one at a time.
       if (before === 'block' && r.brain.intent === 'block') {
         // Only a rider already holding the front can be passed.
         const holding = r.brain.memory.hold === 1;
         const ahead =
-          holding &&
-          riders.some((o, j) => j !== i && !members[j] && o.finishTime === null && o.s > r.s);
+          holding && riders.some((o, j) => j !== i && !members[j] && !isOut(o) && o.s > r.s);
         const times = ahead ? (prev.passed[i] ?? 0) + 1 : 0;
         if (r.s >= limit) return;
         if (tick - (prev.since[i] ?? 0) >= BLOCK_MAX || times >= BLOCK_PASSED) {
@@ -127,7 +141,7 @@ export function allocate(
           passed[i] = times;
           blocking++;
         }
-      } else if (tick >= rest[i]! && r.s < limit) blockers.push(i);
+      } else if (!wasWorking && tick >= rest[i]! && r.s < limit) blockers.push(i);
       return;
     }
     if (before === 'bridge' && r.brain.intent === 'bridge') {
@@ -148,6 +162,7 @@ export function allocate(
       // so a rider that has just emptied itself is not back in the minute's count a few seconds on.
       rest[i] = restFrom(prev.since[i] ?? 0, tick);
     } else if (
+      !wasWorking &&
       tick >= rest[i]! &&
       r.effort.legs >= tactics.floor + LEGS_MARGIN &&
       drawAt(key, tick, i) < tactics.willing
@@ -196,11 +211,19 @@ export function allocate(
   if (live !== null && !roles.some((r) => r === 'chase' || r === 'bridge')) {
     let front = -1;
     riders.forEach((r, i) => {
-      if (members[i] || r.finishTime !== null) return;
+      if (members[i] || isOut(r)) return;
       if (front < 0 || r.s > (riders[front] as Rider).s) front = i;
     });
     const leader = riders[front];
     if (leader && !leader.isPlayer && roles[front] === 'ride' && leader.s < limit) sitUp = front;
   }
-  return { tick, roles, since, rest, passed, sitUp, members };
+  // The front of the field's bunch: the largest group of riders not in the move (ties, the one further forward).
+  let bunchS = -1;
+  if (live !== null) {
+    const field = riders.filter((r, i) => !members[i] && !isOut(r)).sort((a, b) => b.s - a.s);
+    let bunch: readonly Rider[] = [];
+    for (const group of cluster(field, paceOf)) if (group.length > bunch.length) bunch = group;
+    bunchS = bunch[0]?.s ?? -1;
+  }
+  return { tick, roles, since, rest, passed, sitUp, bunchS, members };
 }

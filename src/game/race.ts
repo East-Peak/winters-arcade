@@ -286,14 +286,15 @@ function moveRider(
       wheelIndex = j;
     }
   }
-  // On a course with tactics, while a move is live the help does not reach a rider of the field whose
-  // wheel ahead is a member of the move: the field has to work to bring it back (B4, ruling 13).
-  const { members } = race.allocation;
+  // On a course with tactics, while a move is live the help (B4, ruling 13) does not carry a rider of the field
+  // toward the move: not one whose wheel ahead is a member, and not one already at or ahead of the field's bunch
+  // (whoever is between it and the move). Behind the bunch it still helps a dropped rider back to it.
+  const { members, bunchS } = race.allocation;
   const behindMove =
     track.course.tactics === true &&
     race.move.move !== null &&
-    members[wheelIndex] === true &&
-    members[index] !== true;
+    members[index] !== true &&
+    (members[wheelIndex] === true || r.s >= bunchS);
   if (!behindMove) {
     power *= chaseBoost(
       Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,

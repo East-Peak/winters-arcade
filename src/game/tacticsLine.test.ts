@@ -36,6 +36,7 @@ function race(
     rest: IDS.map(() => 0),
     passed: IDS.map(() => 0),
     sitUp: -1,
+    bunchS: -1,
     members: IDS.map((id) => ids.includes(id)),
   };
   return {
@@ -83,13 +84,10 @@ describe('the line under THE RACE while a move is live', () => {
     });
   });
 
-  it('MOVE HAS GONE when every pair has a rider in it, whatever else is going on', () => {
-    const gone = tacticsLine(race(['you', 'diesel', 'feather'], { 4: 'block' }, [4]));
-    expect(gone).toEqual({ kind: 'gone', working: 0 });
-  });
-
-  it('is not gone while one pair has no rider in the move', () => {
-    expect(tacticsLine(race(['diesel', 'feather']))?.kind).not.toBe('gone');
+  it('has no state for a move that has gone: with three riders in it a move is the race, and says nothing', () => {
+    const r = race(['you', 'diesel', 'feather'], { 4: 'block' }, [4]);
+    const kinds = ['hesitating', 'chase', 'blocking'];
+    expect(kinds).toContain(tacticsLine(r)?.kind);
   });
 });
 

@@ -106,9 +106,10 @@ function ended(tick: number, how: MoveEnd['how'], riders: readonly string[]): Mo
  * race, not a move. Pure: same state and read in, same state out.
  */
 export function stepMove(prev: MoveState, read: RaceRead, tick: number): MoveState {
-  const racing = read.riders.filter((r) => !r.finished);
+  // Still in the race: not finished, not thrown out. A disqualified rider is in no tactical group.
+  const racing = read.riders.filter((r) => !r.finished && !r.disqualified);
   const half = Math.ceil(read.riders.length / 2);
-  return prev.move ? advance(prev, prev.move, racing, half, tick) : form(prev, read, half, tick);
+  return prev.move ? advance(prev, prev.move, racing, half, tick) : form(prev, racing, half, tick);
 }
 
 function advance(
@@ -147,10 +148,14 @@ function advance(
   return { tick, move: { riders: ids, since: move.since, gap, trend, streak }, ended: prev.ended };
 }
 
-function form(prev: MoveState, read: RaceRead, half: number, tick: number): MoveState {
+function form(
+  prev: MoveState,
+  racing: readonly ReadRider[],
+  half: number,
+  tick: number,
+): MoveState {
   const none: MoveState = { tick, move: null, ended: prev.ended };
-  const byId = new Map(read.riders.map((r) => [r.id, r]));
-  const groups = read.groups.map((g) => g.riders.map((id) => byId.get(id) as ReadRider));
+  const groups = cluster(racing, paceOf);
   let field = 0;
   groups.forEach((g, i) => {
     if (g.length > (groups[field] as ReadRider[]).length) field = i;

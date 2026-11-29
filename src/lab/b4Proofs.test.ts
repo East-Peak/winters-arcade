@@ -37,6 +37,7 @@ describe('the flicker detector', () => {
     rest: roles.map(() => 0),
     passed: roles.map(() => 0),
     sitUp: -1,
+    bunchS: -1,
     members: roles.map(() => false),
   });
 

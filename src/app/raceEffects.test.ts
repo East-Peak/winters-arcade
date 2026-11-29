@@ -472,6 +472,7 @@ describe('the player’s ally blocks for the player (B4)', () => {
         rest: [0, 0, 0, 0, 0, 0],
         passed: [0, 0, 0, 0, 0, 0],
         sitUp: -1,
+        bunchS: -1,
         members: [true, false, false, false, false, false],
       },
       riders: r.riders.map((x, i) =>

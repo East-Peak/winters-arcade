@@ -162,8 +162,6 @@ export const POPUPS = {
 /** The status line under THE RACE while a move is live (B4): what the field is doing about it. */
 export const tacticsText = (line: { readonly kind: string; readonly working: number }): string => {
   switch (line.kind) {
-    case 'gone':
-      return 'MOVE HAS GONE';
     case 'blocking':
       return 'BLOCKING';
     case 'chase':

@@ -48,8 +48,8 @@ export function createTacticsCounter(): TacticsCounter {
         if (role === 'ride') return;
         seconds++;
         if (firstAfter === null) firstAfter = allocation.tick - (firstTick as number);
-        // A job already under way when counting began is not an entry.
-        if (previous !== null && (previous[i] ?? 'ride') === 'ride') {
+        // A job already under way when counting began is not an entry; a change from one working job straight to another is.
+        if (previous !== null && (previous[i] ?? 'ride') !== role) {
           byRider[i] = (byRider[i] as number) + 1;
           kinds[role]++;
           (at[i] as number[]).push(allocation.tick);

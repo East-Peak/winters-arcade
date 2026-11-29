@@ -6,7 +6,6 @@ describe('the words for the move', () => {
     expect(tacticsText({ kind: 'hesitating', working: 0 })).toBe('BUNCH HESITATING');
     expect(tacticsText({ kind: 'chase', working: 2 })).toBe('CHASE ON \u00b7 2');
     expect(tacticsText({ kind: 'blocking', working: 1 })).toBe('BLOCKING');
-    expect(tacticsText({ kind: 'gone', working: 0 })).toBe('MOVE HAS GONE');
   });
 
   it('says one working rider without a count that reads as a crowd', () => {

@@ -174,6 +174,7 @@ describe('a chase, second by second', () => {
     rest: [0, 0, 0, 0, 0, 0],
     passed: [0, 0, 0, 0, 0, 0],
     sitUp: -1,
+    bunchS: -1,
     members: [false, true, false, false, false, false],
   };
   const on = riders({ feather: { pull: 10 } }, {}, { feather: 'chase' });
@@ -305,6 +306,7 @@ describe('who bridges', () => {
       rest: [0, 0, 0, 0, 0, 0],
       passed: [0, 0, 0, 0, 0, 0],
       sitUp: -1,
+      bunchS: -1,
       members: [false, true, false, false, false, false],
     };
     const on = riders({ feather: jumper }, {}, { feather: 'bridge' });
@@ -379,6 +381,7 @@ describe('who blocks', () => {
       rest: [0, 0, 0, 0, 0, 0],
       passed: [0, 0, 0, 0, 0, 0],
       sitUp: -1,
+      bunchS: -1,
       members: [false, true, false, false, false, false],
     };
     const held = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000 }, ['limpet']);
@@ -399,6 +402,7 @@ describe('who blocks', () => {
     rest: [0, 0, 0, 0, 0, 0],
     passed: [0, 0, 0, 0, 0, 0],
     sitUp: -1,
+    bunchS: -1,
     members: [false, true, false, false, false, false],
   };
   const on = (at: Partial<Record<Id, number>> = {}) =>
@@ -467,6 +471,7 @@ describe('no rider enters a job more than six times in a minute', () => {
     rest: [0, 0, 0, 0, 0, 0],
     passed: [0, 0, 0, 0, 0, 0],
     sitUp: -1,
+    bunchS: -1,
     members: [false, true, false, false, false, false],
   };
 
@@ -484,6 +489,7 @@ describe('no rider enters a job more than six times in a minute', () => {
       since: [0, 0, 0, 0, 10, 0],
       passed: [0, 0, 0, 0, BLOCK_PASSED - 1, 0],
       sitUp: -1,
+      bunchS: -1,
     };
     const passed = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000, feather: 1010 }, [
       'limpet',
@@ -572,6 +578,7 @@ describe('the field that sits up (ruling 18)', () => {
       rest: [0, 0, 0, 0, 0, 0],
       passed: [0, 0, 0, 0, 0, 0],
       sitUp: -1,
+      bunchS: -1,
       members: [false, true, false, false, false, false],
     };
     const r = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1020, feather: 1010 }, ['limpet']);
@@ -588,5 +595,61 @@ describe('the field that sits up (ruling 18)', () => {
   it('skips a rider who has finished, and a member of the move', () => {
     const r = quiet({ diesel: 1500 });
     expect(sitUp(allocate(NO_ALLOCATION, r, moveOf(['diesel']), KEY, 10))).toBe(2);
+  });
+});
+
+describe('a forced change of job honors the spacing (Astra review, finding 4)', () => {
+  const chaser = (since: number): Allocation => ({
+    tick: since + 1,
+    roles: ['ride', 'ride', 'chase', 'ride', 'ride', 'ride'],
+    since: [0, 0, since, 0, 0, 0],
+    rest: [0, 0, 0, 0, 0, 0],
+    passed: [0, 0, 0, 0, 0, 0],
+    sitUp: -1,
+    bunchS: -1,
+    members: [false, true, false, false, false, false],
+  });
+
+  it('a chase begun at tick 10 does not become a block at tick 11 when an ally joins the move', () => {
+    const r = riders({}, {}, { feather: 'chase' });
+    const a = allocate(chaser(10), r, moveOf(['diesel', 'rookie']), KEY, 11);
+    expect(a.roles[2]).toBe('ride');
+    expect(a.rest[2]).toBe(10 + MIN_CYCLE);
+    expect(a.roles[2] === 'block' && (a.rest[2] ?? 0) > 11).toBe(false);
+  });
+
+  it('a block does not become a chase in the tick its ally leaves the move', () => {
+    const holder: Allocation = {
+      ...chaser(10),
+      roles: ['ride', 'ride', 'ride', 'ride', 'block', 'ride'],
+      since: [0, 0, 0, 0, 10, 0],
+    };
+    const r = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000 }, ['limpet']);
+    // the Diesel is no longer in the move: the Limpet is no one's ally in it and could chase
+    const a = allocate(holder, r, moveOf(['feather']), KEY, 11);
+    expect(a.roles[4]).toBe('ride');
+    expect(a.rest[4]).toBe(10 + MIN_CYCLE);
+  });
+
+  it('over a long run no rider ever changes from one working job straight to another', () => {
+    let a: Allocation = NO_ALLOCATION;
+    const all = riders();
+    for (let tick = 1; tick < 800; tick++) {
+      const taken = all.map((r, i) => ({
+        ...r,
+        brain: { ...r.brain, intent: a.roles[i] ?? 'ride' },
+        effort: { ...r.effort, legs: tick % 9 === i ? 0.3 : 1 },
+      }));
+      // the move's members change every few seconds, so allies join and leave
+      const ids = tick % 14 < 5 ? ['diesel'] : tick % 14 < 9 ? ['diesel', 'rookie'] : ['feather'];
+      const next = allocate(a, taken, moveOf(ids as Id[]), KEY, tick);
+      next.roles.forEach((role, i) => {
+        const was = a.roles[i] ?? 'ride';
+        expect(role !== 'ride' && was !== 'ride' && role !== was, `tick ${tick} rider ${i}`).toBe(
+          false,
+        );
+      });
+      a = next;
+    }
   });
 });

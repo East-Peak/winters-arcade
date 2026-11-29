@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
-import { NO_ALLOCATION } from './allocation';
+import { allocate, NO_ALLOCATION } from './allocation';
 import { GAME } from './config';
 import type { MoveState } from './move';
 import { NO_MOVE } from './move';
@@ -35,19 +35,12 @@ const move = (ids: string[]): MoveState => ({
 });
 
 function withMove(race: Race, ids: string[]): Race {
-  const members = race.riders.map((r) => ids.includes(r.profile.id));
+  // The allocation as the game makes it (members, and the front of the field's bunch); no one has a job.
+  const made = allocate(NO_ALLOCATION, race.riders, move(ids), 0, 5);
   return {
     ...race,
     move: move(ids),
-    allocation: {
-      tick: 5,
-      roles: race.riders.map(() => 'ride'),
-      since: race.riders.map(() => 0),
-      rest: race.riders.map(() => 0),
-      passed: race.riders.map(() => 0),
-      sitUp: -1,
-      members,
-    },
+    allocation: { ...made, roles: race.riders.map(() => 'ride') },
   };
 }
 
@@ -105,6 +98,51 @@ describe('the catch-up help while a move is live (ruling 13)', () => {
   it('is only on a course with tactics: the slice keeps the help exactly', () => {
     const onSlice = scene(spots, [], slice);
     const { help, none } = speeds(withMove(onSlice, ['diesel']), 2, slice);
+    expect(help).toBeGreaterThan(none);
+  });
+});
+
+describe('help across the breakaway gap (Astra review, finding 2)', () => {
+  /** The bunch at 1,000 m, the player at 1,050 m (already ahead of it), the move at 1,100 m. */
+  const ahead = (bridger: boolean) => {
+    const r = scene(
+      [
+        { s: 1050, d: 1.8, v: 20 }, // you: ahead of the bunch
+        { s: 1100, d: 1.3, v: 20 }, // diesel: the move
+        { s: 1000, d: 2.2, v: 20 },
+        { s: 995, d: 1.6, v: 20 },
+        { s: 990, d: 1.8, v: 20 },
+        { s: bridger ? 1080 : 985, d: 2.4, v: 20 }, // rookie: a bridger between you and the move, or in the bunch
+      ],
+      [],
+      winters,
+    );
+    const live = withMove(r, ['diesel']);
+    return live;
+  };
+
+  it('does not help a rider already ahead of the bunch, with no one between it and the move', () => {
+    const { help, none } = speeds(ahead(false), 0);
+    expect(help).toBe(none);
+  });
+
+  it('nor with a non-member bridger between it and the move: the bridger is no way across the gap', () => {
+    const { help, none } = speeds(ahead(true), 0);
+    expect(help).toBe(none);
+  });
+
+  it('the bridger itself, ahead of the bunch, has none either', () => {
+    const { help, none } = speeds(ahead(true), 5);
+    expect(help).toBe(none);
+  });
+
+  it('still helps a rider behind the bunch, to get back to it, whoever is between', () => {
+    const r = ahead(true);
+    const dropped = {
+      ...r,
+      riders: r.riders.map((x, i) => (i === 0 ? { ...x, s: 900 } : x)),
+    };
+    const { help, none } = speeds(dropped, 0);
     expect(help).toBeGreaterThan(none);
   });
 });

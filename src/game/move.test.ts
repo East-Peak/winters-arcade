@@ -229,3 +229,53 @@ describe('the transition is a pure function', () => {
     expect(JSON.parse(JSON.stringify(state))).toEqual(state);
   });
 });
+
+describe('a disqualified rider is out of the move (Astra review, finding 3)', () => {
+  const out = (race: ReturnType<typeof scene>, i: number) => ({
+    ...race,
+    riders: race.riders.map((r, k) =>
+      k === i ? { ...r, penalty: { ...r.penalty, disqualified: true } } : r,
+    ),
+  });
+  const raceWith = (at: Partial<Record<Id, number>>) =>
+    scene(
+      IDS.map((id) => ({ s: at[id] ?? 0, d: 1.8, v: V })),
+      [],
+      track,
+    );
+
+  it('forms no move with a disqualified rider alone up the road', () => {
+    const r = out(raceWith({ ...bunch, you: 1200 }), 0);
+    expect(stepMove(NO_MOVE, readRace(r), 1).move).toBeNull();
+  });
+
+  it('a disqualified member leaves, and a move with none left ends as the race', () => {
+    const live = stepMove(NO_MOVE, readRace(raceWith({ ...bunch, diesel: 1200 })), 1);
+    expect(live.move?.riders).toEqual(['diesel']);
+    const next = stepMove(live, readRace(out(raceWith({ ...bunch, diesel: 1210 }), 1)), 2);
+    expect(next.move).toBeNull();
+    expect(next.ended?.how).toBe('race');
+  });
+
+  it('is not counted in the field either: the bunch is made of riders still in the race', () => {
+    // three in a group up the road are one rider's lead if two of them are out
+    const r = out(out(raceWith({ ...bunch, you: 1100, diesel: 1100, feather: 1100 }), 0), 1);
+    const state = stepMove(NO_MOVE, readRace(r), 1);
+    expect(state.move?.riders).toEqual(['feather']);
+  });
+});
+
+describe('a move of three riders is the race, at once (why "move has gone" cannot be said, ruling 26)', () => {
+  it('three riders, one of each pair, up the road of the field end the move when it grows to them', () => {
+    const away = { ...bunch, you: 1200, diesel: 1200, feather: 1200 };
+    expect(run([read(away)])[0]?.move).toBeNull();
+    const formed = run([
+      read({ ...bunch, diesel: 1200 }),
+      read({ ...away, you: 1195, feather: 1198 }),
+      read(away),
+      read(away),
+    ]);
+    expect(last(formed).move).toBeNull();
+    expect(last(formed).ended?.how).toBe('race');
+  });
+});

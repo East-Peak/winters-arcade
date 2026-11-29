@@ -142,10 +142,6 @@
 .wr-tactic[data-kind='blocking'] {
   color: var(--gold);
 }
-.wr-tactic[data-kind='gone'] {
-  color: var(--hot);
-  opacity: 0.8;
-}
 .touch .wr-tactic {
   font-size: 10px;
   min-height: 13px;
