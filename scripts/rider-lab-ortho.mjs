@@ -23,7 +23,7 @@ const VIEWS = [
 await withBrowserAndServer(async ({ browser, url }) => {
   const context = await browser.newContext({ viewport: { width: 900, height: 900 } });
   const page = await context.newPage();
-  for (const style of [0, 0.5]) {
+  for (const style of [0, 0.5, 1]) {
     for (const [name, view] of VIEWS) {
       await page.goto(
         `${url}?riderlab&riders=${riders}&style=${style}&kit=1&pose=seated&crank=0&res=720&${riders === 'moto' ? view.replace('ty=1.3', 'ty=1.0') : view}`,
@@ -37,6 +37,32 @@ await withBrowserAndServer(async ({ browser, url }) => {
       );
       await page.waitForTimeout(250);
       await page.screenshot({ path: resolve(dir, `ortho-${riders}-${name}-${style}.png`) });
+    }
+  }
+  // Head and neck at all three styles: side, three-quarter and rear-above.
+  if (riders === 'round') {
+    for (const style of [0, 0.5, 1]) {
+      for (const [name, yaw, pitch] of [
+        ['side', 90, 2],
+        ['three-quarter', 130, 12],
+        ['rear-above', 20, 35],
+      ]) {
+        await page.goto(
+          `${url}?riderlab&riders=round&style=${style}&kit=1&pose=seated&crank=0&res=720&yaw=${yaw}&pitch=${pitch}&dist=1.5`,
+        );
+        await page.waitForFunction(() => (window.__riderlab?.frames ?? 0) >= 4, null, {
+          timeout: 60_000,
+          polling: 50,
+        });
+        await page.evaluate(() => {
+          document.querySelector('div[style*="position: fixed"]')?.remove?.();
+          const lab = window.__riderlab;
+          const d = lab.dims();
+          lab.set({ target: [0, (d.head[0] - 0.08) * d.scale, d.head[1] * d.scale] });
+        });
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: resolve(dir, `head-${name}-${style}.png`) });
+      }
     }
   }
   await context.close();

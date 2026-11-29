@@ -343,15 +343,27 @@ describe('the figure reads as a cyclist from behind and the side', () => {
     expect(LIMB_RADIUS.ankle * 2).toBeLessThan(0.075);
   });
 
-  it('holds the head forward of the shoulder joints by 10 to 12 cm', () => {
+  it('holds the head forward of the shoulder joints by 13 to 16 cm on the hoods, and further forward in the drops', () => {
     const a = posed('seated', 0);
     const head = inLean(
       a,
       a.torso.getObjectByName('head')!.parent!.getWorldPosition(new Vector3()),
     );
     const shoulder = link(a, 'right shoulder').a;
-    expect(shoulder.z - head.z).toBeGreaterThan(0.09);
-    expect(shoulder.z - head.z).toBeLessThan(0.14);
+    expect(shoulder.z - head.z).toBeGreaterThan(0.13);
+    expect(shoulder.z - head.z).toBeLessThan(0.16);
+    // The neck continues the line of the upper back: it leaves the shoulders going forward, less than
+    // 40 degrees above horizontal on the hoods.
+    const rise = deg(Math.atan2(head.y - shoulder.y, shoulder.z - head.z));
+    expect(rise).toBeLessThan(40);
+    expect(rise).toBeGreaterThan(5);
+    const drops = posed('drops', 0);
+    const dh = inLean(
+      drops,
+      drops.torso.getObjectByName('head')!.parent!.getWorldPosition(new Vector3()),
+    );
+    const ds = link(drops, 'right shoulder').a;
+    expect(ds.z - dh.z).toBeGreaterThan(shoulder.z - head.z);
   });
 
   it('keeps the elbows at or inside shoulder width and the hands no wider than the hips', () => {

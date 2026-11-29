@@ -49,11 +49,11 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
   });
 
   describe('the round rider model: budget and shading', () => {
-    it('rider plus bike is between 400 and 2,400 triangles, for every kit', () => {
+    it('rider plus bike is between 400 and 2,700 triangles, for every kit', () => {
       for (let kit = 0; kit < KITS.length; kit++) {
         const n = triangles(round(kit, kit === 0));
         expect(n).toBeGreaterThanOrEqual(400);
-        expect(n).toBeLessThanOrEqual(2400);
+        expect(n).toBeLessThanOrEqual(2700);
       }
     });
 
@@ -244,14 +244,14 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
       }
     });
 
-    it('keeps the head level, a few degrees below the horizon, in every pose', () => {
+    it('keeps the head extended, the gaze level to 8 degrees up, in every pose', () => {
       for (const { pose, actor } of poses(4)) {
         const head = actor.torso.getObjectByName('head')!.parent!;
         head.updateWorldMatrix(true, false);
-        // The face points along the head's -z: eyes up the road, 5 to 10 degrees below level.
+        // The face points along the head's -z: eyes up the road, level to 8 degrees above it.
         const face = new Vector3(0, 0, -1).transformDirection(head.matrixWorld);
-        expect(face.y, `${pose} head level`).toBeLessThan(0);
-        expect(face.y, `${pose} head level`).toBeGreaterThan(-0.2);
+        expect(face.y, `${pose} head level`).toBeGreaterThanOrEqual(0);
+        expect(face.y, `${pose} head level`).toBeLessThan(0.14);
       }
     });
   });

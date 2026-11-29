@@ -278,7 +278,7 @@ export function rigFor(style: number): RoundRig {
     hand: lerp(1, 2, s),
     shoe: lerp(1, 1.8, s),
     // The neck is nearly gone at toy: the chin sinks to the shoulders, the head sits on the torso.
-    headPivot: lerp(0.552, 0.5, s) * T + 0.115 * head,
+    headPivot: lerp(0.545, 0.5, s) * T + 0.115 * head,
   };
 }
 
@@ -303,7 +303,7 @@ const SHOE = 0xfbfbf8;
 const SOLE = 0x2a2931;
 const HAIR = 0x3a281c;
 /** The head pivots a little behind the torso's axis at this local z (the neck leaves forward). */
-const HEAD_Z = -0.02;
+const HEAD_Z = -0.095;
 const GLASSES = 0x2b2d33; // a dark gray shield, not black
 const GLASSES_EDGE = 0x5d616c; // with a lighter top edge
 const TAPE = 0x1a191f;
@@ -480,7 +480,7 @@ function wheelGroup(z: number, fat = 1, style = 0): Group {
       section(0.012, rimOuter, RIM_COLOR),
       section(0.011, rimInner, RIM_COLOR),
     ],
-    16,
+    24,
   );
   mesh(tire, group, 'tire', style);
   const face = new Mesh(
@@ -644,6 +644,8 @@ const fall = (f: number, style: number): number => 1 - (1 - f) * (1 - 0.5 * styl
 const TORSO: readonly [number, number, number, number, number][] = [
   [-0.02, 0.16, 0.1, 0.0, 0],
   [0.0, 0.16, 0.1, 0.0, 0],
+  [0.04, 0.152, 0.1, -0.001, 1],
+  [0.12, 0.138, 0.097, -0.006, 2],
   [0.2, 0.12, 0.095, -0.012, 3],
   [0.36, 0.145, 0.115, -0.048, 13],
   [0.48, 0.155, 0.095, -0.095, 20],
@@ -685,6 +687,11 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
     (a: number): number =>
       Math.abs(Math.cos(a)) > 0.78 ? side : body(a);
   const flat = (): number => jersey;
+  // The hem's dip: the jersey reaches lower over the center of the back than at the sides.
+  const hem =
+    (cloth: number) =>
+    (a: number): number =>
+      Math.sin(a) > 0.8 && Math.abs(Math.cos(a)) < 0.45 ? cloth : kit.shorts;
   const ring = (
     y: number,
     rx: number,
@@ -709,18 +716,25 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
       ring(-0.05, 0, 0, 0, kit.shorts),
       ring(-0.035, 0.11, 0.075, 0.0, kit.shorts),
       ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
-      // Toy: a hem stripe in the helmet color around the jersey's bottom edge, to read at distance.
-      ...(rig.style > 0
-        ? [
-            ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.helmet),
-            ring(0.05, T[1]![1], T[1]![2], T[1]![3], kit.helmet),
-            ring(0.065, T[1]![1], T[1]![2], T[1]![3], kit.jersey),
-          ]
-        : [ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.jersey)]),
-      ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], panel(flat), T[2]![4]),
-      ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(back), T[3]![4]),
-      ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], back, T[4]![4]),
-      ring(0.5, 0.105, 0.065, -0.108, back, 30),
+      // The hem follows the body: snug, just above the widest part of the rump, dipping a little at
+      // the center back. (Toy: a stripe in the helmet color along it, to read at distance.)
+      ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
+      ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts),
+      ring(
+        T[2]![0],
+        T[2]![1],
+        T[2]![2],
+        T[2]![3],
+        hem(rig.style > 0 ? kit.helmet : jersey),
+        T[2]![4],
+      ),
+      ring(0.07, 0.146, 0.099, -0.004, rig.style > 0 ? kit.helmet : jersey, 1.5),
+      ...(rig.style > 0 ? [ring(0.085, 0.144, 0.098, -0.005, jersey, 1.6)] : []),
+      ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat), T[3]![4]),
+      ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(flat), T[4]![4]),
+      ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], panel(back), T[5]![4]),
+      ring(T[6]![0], T[6]![1], T[6]![2], T[6]![3], back, T[6]![4]),
+      ring(0.5, 0.12, 0.07, -0.108, back, 30),
       ring(0.535, 0, 0, -0.122, back, 40),
     ],
     10,
@@ -734,14 +748,14 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
   const rows =
     rig.style > 0
       ? [0.07, 0.07 + 0.2 * (1 + 0.6 * rig.style), 0.07 + 0.2 * (1 + 0.6 * rig.style) + 0.02]
-      : [0.012, 0.15, 0.163];
+      : [0.075, 0.2, 0.213];
   const grid: V3[][] = rows.map((y) => {
     const { rx, rz, cz } = torsoAxes(y, rig);
     return cols.map((u) => {
-      const x = u * 0.7071 * rx;
-      // The octagon's back: from the vertex at 135 degrees through 90 to 45.
-      const z = cz + rz * (1 - 0.2929 * Math.abs(u));
-      return at(x, y * rig.torsoLen, z + 0.004);
+      // Along the back's curve: an ellipse, a hair inside the 10-sided rings, the band raised.
+      const x = u * 0.9 * rx;
+      const z = cz * rig.torsoLen + rz * 0.985 * Math.sqrt(1 - (x / rx) ** 2);
+      return at(x, y * rig.torsoLen, z + 0.007);
     });
   });
   const pocket = shade(jersey, fall(0.7, rig.style));
@@ -750,11 +764,12 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
 
   // Neck: from inside the torso up to the head's pivot (shorter as the head grows).
   lump.loft(
-    tubeRings(at(0, 0.5 * rig.torsoLen, -0.12), at(0, rig.headPivot, HEAD_Z), [
-      { t: 0, r: 0.058 * rig.limb, color: skin },
-      { t: 1, r: 0.048 * rig.limb, color: skin },
+    tubeRings(at(0, 0.4 * rig.torsoLen, -0.075), at(0, rig.headPivot, HEAD_Z), [
+      { t: 0, r: [0.068 * rig.limb, 0.072 * rig.limb], color: skin },
+      { t: 0.5, r: [0.062 * rig.limb, 0.066 * rig.limb], color: skin },
+      { t: 1, r: [0.054 * rig.limb, 0.056 * rig.limb], color: skin },
     ]),
-    8,
+    10,
   );
   return lump;
 }
@@ -854,7 +869,7 @@ function headLump(kit: Kit, rig: RoundRig): Lump {
     v: at(0, 0, rz),
     color: vents(i),
   }));
-  lump.loft(dome, 12, new Matrix4().makeRotationX(0.3));
+  lump.loft(dome, 12, new Matrix4().makeRotationX(0.25));
   return lump;
 }
 
@@ -1196,7 +1211,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
     torso.position.set(0, rig.torso.y + rise, rig.torso.z - slide);
     placeArms(drops ? 'drops' : 'hoods');
     // The head stays level, a few degrees below it, looking up the road however flat the back is.
-    head.rotation.x = -torso.rotation.x - 0.1;
+    head.rotation.x = -torso.rotation.x + 0.07;
     placeLegs(angle, posture, rise, slide);
     crank.rotation.x = -angle;
     wheels[0].rotation.x = -angle * WHEEL_PER_CRANK;
