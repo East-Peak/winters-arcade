@@ -3,6 +3,8 @@
 //       Times `stepRace` on a fixed 6000-step winters race; prints ms per step (median of reps).
 //   node scripts/b4-measure.mjs move --wind calm|prevailing|strong|northerly [--seeds 40] [--help-off] [--willing set|zero|all] [--share 0.9]
 //       Rides the lone move at the three places for that wind; prints one JSON row per race.
+//   node scripts/b4-measure.mjs block --wind <name> [--seeds 40] [--places flats,taper,pastKom]
+//       The block's worth: four arms from one recorded state per race (see src/lab/blockWorth.ts).
 // The clock is read here, never in src/lab.
 import { dirname, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -75,8 +77,19 @@ try {
         console.log(JSON.stringify(study.rideMove(seed, place, wind, helpOff, willing, share)));
       }
     }
+  } else if (command === 'block') {
+    const study = await server.ssrLoadModule('/src/lab/moveStudy.ts');
+    const worth = await server.ssrLoadModule('/src/lab/blockWorth.ts');
+    const wind = study.studyWinds().find((w) => w.name === flag('wind'));
+    if (!wind) throw new Error(`--wind must be one of calm, prevailing, strong, northerly`);
+    for (const place of flag('places', 'flats,taper,pastKom').split(',')) {
+      for (const seed of study.seedsUpTo(Number(flag('seeds', 40)))) {
+        const row = worth.worthRow(seed, place, wind);
+        console.log(JSON.stringify(row ?? { seed, place, wind: wind.name, none: true }));
+      }
+    }
   } else {
-    throw new Error('usage: b4-measure.mjs bench | move --wind <name>');
+    throw new Error('usage: b4-measure.mjs bench | move --wind <name> | block --wind <name>');
   }
 } finally {
   await server.close();

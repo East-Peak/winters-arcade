@@ -4,9 +4,9 @@ import type { Allocation, Role } from '../allocation';
 import { acceleration } from '../dynamics';
 import { GAME } from '../config';
 import { scene, type Spot } from '../testScene';
-import type { Brain, Race } from '../types';
+import type { Brain, Race, Rider } from '../types';
 import { comesThrough } from './comesThrough';
-import { BLOCK_FLOOR, fieldPace, freeSpeed } from './block';
+import { BLOCK_FLOOR, createBlockIntent, fieldPace, freeSpeed } from './block';
 import { viewOf, type BrainView } from './view';
 import { think } from '.';
 
@@ -165,5 +165,34 @@ describe('the pace it will not go under', () => {
   it('is slower uphill and into a headwind', () => {
     expect(freeSpeed(1, 0.05, 0)).toBeLessThan(freeSpeed(1, 0, 0));
     expect(freeSpeed(1, 0, 4)).toBeLessThan(freeSpeed(1, 0, 0));
+  });
+});
+
+describe('the block, taken apart (for the lab’s controls)', () => {
+  const holding = field({}, BLOCKER(), { 3: { s: 995 } });
+  const behind = field({ s: 990 }, BLOCKER(), { 2: { s: 1000 } });
+  const run = (options: { ease?: boolean; position?: boolean }, race: Race) => {
+    const intent = createBlockIntent(options);
+    const view = viewOf(ME, race, track) as BrainView;
+    return intent.think(view, (race.riders[ME] as Rider).brain.memory);
+  };
+
+  it('whole, it is the intent the game ships', () => {
+    const a = run({}, holding);
+    const b = think(ME, holding, track);
+    expect(a.control).toEqual({ ...b.control });
+  });
+
+  it('without easing: it takes the front and the lane, but never eases', () => {
+    const t = run({ ease: false }, holding);
+    expect(t.control.ease).toBeFalsy();
+    expect(t.memory?.hold).toBe(1);
+  });
+
+  it('without position: it eases where it is, behind a rider, and never pushes through to the front', () => {
+    const t = run({ position: false }, behind);
+    expect(t.control.ease).toBe(true);
+    expect(t.control.push).toBeFalsy();
+    expect(t.memory?.hold).toBe(1);
   });
 });

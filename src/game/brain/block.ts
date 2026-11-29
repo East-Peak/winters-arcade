@@ -46,31 +46,47 @@ function chasersLane(view: BrainView): number {
  * Its scripted attacks wait (they fire when it rides again) and it never sprints for a prime; what it
  * remembers about a prime is carried through. Memory: `hold` (1 once it has the front) and `lane`.
  */
-export const blockIntent: Intent = {
-  think: (view, memory) => {
-    const plan = ridePlan(view, memory, { sprint: false, script: false });
-    const { index, me, race } = view;
-    const { members } = race.allocation;
-    const carried: Memory = plan.memory ?? memory;
-    let front = true;
-    for (let j = 0; j < race.riders.length; j++) {
-      const r = race.riders[j] as Rider;
-      if (j !== index && members[j] !== true && r.finishTime === null && r.s > me.s) front = false;
-    }
-    if (!front && memory.hold !== 1) {
-      const push = me.effort.legs > (me.profile.tactics?.floor ?? DEFAULT_FLOOR);
-      return { ...plan, control: { ...plan.control, ...(push && { push: true }) } };
-    }
-    const lane = memory.hold === 1 ? (memory.lane as number) : chasersLane(view);
-    const pace = fieldPace(view);
-    const ease = pace !== null && me.v > BLOCK_FLOOR * pace + EASE_MARGIN;
-    const held: Memory = memory.hold === 1 ? carried : { ...carried, hold: 1, lane };
-    return {
-      control: { steer: steerToward(view, lane), action: false, ...(ease && { ease: true }) },
-      lane,
-      memory: held,
-    };
-  },
-};
+export interface BlockParts {
+  /** Ease above the floor (default on). Off: a block that only takes the front and the lane. */
+  readonly ease?: boolean;
+  /** Come through to the front first (default on). Off: hold where it is, easing, whoever is ahead. */
+  readonly position?: boolean;
+}
+
+/**
+ * The block, built from its two parts so the lab can switch one off (a control must fail: position
+ * without easing, and easing without position). The game's own is `createBlockIntent({})`.
+ */
+export function createBlockIntent({ ease: easing = true, position = true }: BlockParts): Intent {
+  return {
+    think: (view, memory) => {
+      const plan = ridePlan(view, memory, { sprint: false, script: false });
+      const { index, me, race } = view;
+      const { members } = race.allocation;
+      const carried: Memory = plan.memory ?? memory;
+      let front = true;
+      for (let j = 0; j < race.riders.length; j++) {
+        const r = race.riders[j] as Rider;
+        if (j !== index && members[j] !== true && r.finishTime === null && r.s > me.s)
+          front = false;
+      }
+      if (position && !front && memory.hold !== 1) {
+        const push = me.effort.legs > (me.profile.tactics?.floor ?? DEFAULT_FLOOR);
+        return { ...plan, control: { ...plan.control, ...(push && { push: true }) } };
+      }
+      const lane = memory.hold === 1 ? (memory.lane as number) : chasersLane(view);
+      const pace = fieldPace(view);
+      const ease = easing && pace !== null && me.v > BLOCK_FLOOR * pace + EASE_MARGIN;
+      const held: Memory = memory.hold === 1 ? carried : { ...carried, hold: 1, lane };
+      return {
+        control: { steer: steerToward(view, lane), action: false, ...(ease && { ease: true }) },
+        lane,
+        memory: held,
+      };
+    },
+  };
+}
+
+export const blockIntent: Intent = createBlockIntent({});
 
 export { fieldPace, freeSpeed } from './pace';
