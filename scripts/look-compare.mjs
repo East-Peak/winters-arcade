@@ -1,7 +1,7 @@
 /* global window, document, requestAnimationFrame */
 // Look comparison (display only, not part of any check): the frame resolution (?res=) crossed with
 // the rider model (?riders=fine), at two frozen moments, plus the frame cost of each combination.
-// usage: npm run build && node scripts/look-compare.mjs <out-dir> [--close-s=<metres>] [--no-cost]
+// usage: npm run build && node scripts/look-compare.mjs <out-dir> [--close-s=<metres>] [--no-cost | --cost-only] [--rounds=<n>]
 // Writes look-res<H>-<default|fine>.png (the far moment), look-close-res<H>-<model>.png (a bunch
 // close to the camera), contact-far.png, contact-close.png and frame-cost.json into <out-dir>.
 import { devices } from 'playwright';
@@ -22,7 +22,7 @@ const VIEWPORT = { width: 1280, height: 720 };
 /** Candidate places to look for a bunch close to the camera, metres into the race. */
 const CLOSE_CANDIDATES = [150, 300, 450, 600, 800, 1000, 1500, 1800, 2200, 2600, 3000];
 const COST_SECONDS = 5;
-const COST_ROUNDS = 2;
+const COST_ROUNDS = Number(args.find((a) => a.startsWith('--rounds='))?.split('=')[1]) || 2;
 const CPU_RATE = 4;
 
 const query = (s, height, model, extra = '') =>
@@ -125,44 +125,46 @@ async function contactSheet(browser, files, title, out) {
 }
 
 await withBrowserAndServer(async ({ browser, url }) => {
-  // The bunch close to the camera: the first candidate with at least three riders within 15 m ahead.
-  let closeS = Number(flag('close-s')) || null;
-  if (closeS === null) {
-    const context = await browser.newContext({ viewport: VIEWPORT });
-    const page = await context.newPage();
-    for (const s of CLOSE_CANDIDATES) {
-      const n = await bunchAt(page, url, s);
-      console.log(`s=${s}: ${n} riders within 15 m ahead`);
-      if (n >= 3) {
-        closeS = s;
-        break;
+  if (!args.includes('--cost-only')) {
+    // The bunch close to the camera: the first candidate with at least three riders within 15 m ahead.
+    let closeS = Number(flag('close-s')) || null;
+    if (closeS === null) {
+      const context = await browser.newContext({ viewport: VIEWPORT });
+      const page = await context.newPage();
+      for (const s of CLOSE_CANDIDATES) {
+        const n = await bunchAt(page, url, s);
+        console.log(`s=${s}: ${n} riders within 15 m ahead`);
+        if (n >= 3) {
+          closeS = s;
+          break;
+        }
+      }
+      await context.close();
+    }
+    if (closeS === null) throw new Error('no candidate place has three riders within 15 m ahead');
+    console.log(`close moment: s=${closeS}`);
+
+    const farFile = (h, m) => resolve(outDir, `look-res${h}-${m}.png`);
+    const closeFile = (h, m) => resolve(outDir, `look-close-res${h}-${m}.png`);
+    for (const model of MODELS) {
+      for (const h of HEIGHTS) {
+        await shoot(browser, url, FAR_S, h, model, farFile(h, model));
+        await shoot(browser, url, closeS, h, model, closeFile(h, model));
       }
     }
-    await context.close();
+    await contactSheet(
+      browser,
+      farFile,
+      `Winters Arcade look options, s=${FAR_S} m`,
+      resolve(outDir, 'contact-far.png'),
+    );
+    await contactSheet(
+      browser,
+      closeFile,
+      `Winters Arcade look options, bunch close, s=${closeS} m`,
+      resolve(outDir, 'contact-close.png'),
+    );
   }
-  if (closeS === null) throw new Error('no candidate place has three riders within 15 m ahead');
-  console.log(`close moment: s=${closeS}`);
-
-  const farFile = (h, m) => resolve(outDir, `look-res${h}-${m}.png`);
-  const closeFile = (h, m) => resolve(outDir, `look-close-res${h}-${m}.png`);
-  for (const model of MODELS) {
-    for (const h of HEIGHTS) {
-      await shoot(browser, url, FAR_S, h, model, farFile(h, model));
-      await shoot(browser, url, closeS, h, model, closeFile(h, model));
-    }
-  }
-  await contactSheet(
-    browser,
-    farFile,
-    `Winters Arcade look options, s=${FAR_S} m`,
-    resolve(outDir, 'contact-far.png'),
-  );
-  await contactSheet(
-    browser,
-    closeFile,
-    `Winters Arcade look options, bunch close, s=${closeS} m`,
-    resolve(outDir, 'contact-close.png'),
-  );
 
   if (args.includes('--no-cost')) return;
   // Frame cost: the eight combinations interleaved over a few rounds in one browser, so a busy
