@@ -39,9 +39,11 @@ const LEADER_PX = 8;
 const DEFAULT_LANE_PX = 400;
 const DEFAULT_SIZES = { pitch: 12, box: 9, line: 18, pad: 2, lines: 2 } as const;
 
-function createDot(colour: string, isYou: boolean) {
+function createDot(colour: string, isYou: boolean, trim?: string) {
   const body = el('i', 'wr-rdot-body');
   body.style.backgroundColor = colour;
+  // The trim is the lower part of the dot, so two allies in one jersey color still look two riders.
+  if (trim) body.style.backgroundImage = `linear-gradient(to bottom, transparent 55%, ${trim} 55%)`;
   const root = el('span', isYou ? 'wr-pin wr-rdot wr-you' : 'wr-pin wr-rdot', body);
   return {
     root,
@@ -125,7 +127,7 @@ function createLabel() {
   };
 }
 
-export function createRadar(kits: readonly string[]): Radar {
+export function createRadar(kits: readonly string[], trims: readonly string[] = []): Radar {
   const ticks = TICKS.map((t) => {
     const tick = el(
       'span',
@@ -137,7 +139,7 @@ export function createRadar(kits: readonly string[]): Radar {
     return tick;
   });
   const pills = kits.map(createPill);
-  const dots = kits.map((colour, kit) => createDot(colour, kit === 0));
+  const dots = kits.map((colour, kit) => createDot(colour, kit === 0, trims[kit]));
 
   const motoCap = el('i', 'wr-cap');
   const moto = el('span', 'wr-pin wr-moto', el('span', 'wr-moto-box', motoCap, motoIcon()));

@@ -30,6 +30,8 @@ export interface World extends CourseBound {
 export interface WorldDeps {
   /** CSS colours by kit, for the readouts. */
   kits: readonly string[];
+  /** CSS trim colours by kit, drawn under the jersey color on the readouts' dots. */
+  trims?: readonly string[];
   hud: Hud;
   touch: HudPaintDeps['touch'];
   audio: HudPaintDeps['audio'];
@@ -47,7 +49,12 @@ export interface Worlds {
 export function createWorlds(deps: WorldDeps, initial: CourseId): Worlds {
   const build = (courseId: CourseId): World => {
     const track = loadTrack(courseId);
-    const readouts = createReadouts({ track, loop: courseProfile.points, kits: deps.kits });
+    const readouts = createReadouts({
+      track,
+      loop: courseProfile.points,
+      kits: deps.kits,
+      ...(deps.trims && { trims: deps.trims }),
+    });
     readouts.setVisible(false);
     return {
       courseId,

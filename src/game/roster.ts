@@ -20,6 +20,11 @@ export interface RiderProfile {
   readonly timid?: boolean;
   /** Start slot: 0 is the front of the bunch. */
   readonly slot: number;
+  /**
+   * The alliance this rider rides in, by name (a shared kit color): allies do not chase each other
+   * and block for each other. Only a course with tactics has them; the slice's riders have none.
+   */
+  readonly ally?: string;
 }
 
 /** A landmark an attack is placed against: the earliest KOM, or the finish line. */
@@ -73,8 +78,9 @@ export function rosterFor(
   plan: readonly RiderPlan[] = ROSTER,
 ): RiderProfile[] {
   // A landmark the course does not have (no KOM) takes its attacks with it: no climb, no attack there.
-  return plan.map(({ attackFrom, attackBy, ...profile }) => ({
+  return plan.map(({ attackFrom, attackBy, ally, ...profile }) => ({
     ...profile,
+    ...(course.tactics === true && ally !== undefined && { ally }),
     attacksAt: placeAttacksOnPads(
       course,
       attackBy.flatMap((by, i) => {
@@ -97,6 +103,9 @@ export const PLAYER_ID = 'you';
  *  - Metronome is steady, two attacks.
  *  - The Limpet sits in all day and stacks three boosts in the sprint (1820, 1850, 1875).
  *  - The Rookie goes early (420, 700): sometimes it sticks.
+ *
+ * Alliances (B4, the full lap only): the player with the Metronome (rose), the Diesel with the
+ * Limpet (teal), the Featherweight with the Rookie (amber). Each pair shares a kit jersey.
  */
 export const ROSTER: readonly RiderPlan[] = [
   {
@@ -109,6 +118,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [],
     takesBottle: false,
     slot: 4,
+    ally: 'rose',
   },
   {
     id: 'diesel',
@@ -120,6 +130,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-135],
     takesBottle: true,
     slot: 0,
+    ally: 'teal',
   },
   {
     id: 'feather',
@@ -131,6 +142,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-460, -90, -130],
     takesBottle: true,
     slot: 1,
+    ally: 'amber',
   },
   {
     id: 'metronome',
@@ -142,6 +154,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-270, -140],
     takesBottle: true,
     slot: 2,
+    ally: 'rose',
   },
   {
     id: 'limpet',
@@ -154,6 +167,7 @@ export const ROSTER: readonly RiderPlan[] = [
     takesBottle: true,
     timid: true,
     slot: 3,
+    ally: 'teal',
   },
   {
     id: 'rookie',
@@ -166,5 +180,6 @@ export const ROSTER: readonly RiderPlan[] = [
     takesBottle: false,
     timid: true,
     slot: 5,
+    ally: 'amber',
   },
 ];

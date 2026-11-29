@@ -136,6 +136,27 @@ describe('ladder: dots', () => {
     expect(colours).toEqual([1, 2, 3, 4, 5, 0].map((k) => rgb(KITS[k]!)));
   });
 
+  it('shows a rider’s trim under the jersey color when trims are given, so allies tell apart', () => {
+    const TRIMS = ['#ffffff', '#f7c81e', '#2a1c12', '#1d1b22', '#12343a', '#f4efe4'];
+    document.body.replaceChildren();
+    r = createReadouts({ track, loop: profile.points, kits: KITS, trims: TRIMS });
+    document.body.append(r.root);
+    const bodies = qa('.wr-radar .wr-rdot .wr-rdot-body');
+    // the dots are drawn rivals first, the player last: kits 1…5, then 0
+    [1, 2, 3, 4, 5, 0].forEach((kit, i) => {
+      const body = bodies[i] as HTMLElement;
+      expect(body.style.backgroundColor, `jersey ${kit}`).toBe(rgb(KITS[kit]!));
+      const probe = document.createElement('i');
+      probe.style.backgroundImage = `linear-gradient(to bottom, transparent 55%, ${TRIMS[kit]} 55%)`;
+      expect(body.style.backgroundImage, `trim ${kit}`).toBe(probe.style.backgroundImage);
+    });
+  });
+
+  it('leaves the dots a plain jersey color when no trims are given', () => {
+    for (const body of qa('.wr-radar .wr-rdot .wr-rdot-body'))
+      expect(body.style.backgroundImage).toBe('');
+  });
+
   it('fixes the player at 62% down and puts a rival up the road above, behind below', () => {
     r.update(frame({ situation: sit({ groups: [grp([1], 4), grp([0], 0), grp([2], -3)] }) }));
     expect(tr('.wr-rdot.wr-you')).toBe(`translate(0%, ${YOU_Y}%)`);

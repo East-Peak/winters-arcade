@@ -25,6 +25,8 @@ export interface ReadoutsOptions {
   loop: readonly LoopPoint[];
   /** CSS colours by kit index (rider index); index 0 is the player. */
   kits: readonly string[];
+  /** CSS trim colours (shorts or helmet) by kit index, drawn under the jersey color on each dot; none if absent. */
+  trims?: readonly string[];
 }
 
 /** Everything the graphics read in one animation frame. */
@@ -62,8 +64,8 @@ export interface Readouts {
 }
 
 export function createReadouts(options: ReadoutsOptions): Readouts {
-  const { track, loop, kits } = options;
-  const radar = createRadar(kits);
+  const { track, loop, kits, trims } = options;
+  const radar = createRadar(kits, trims);
   const road = createRoad(track);
   const map = createMinimap(track, loop);
   const card = createCard(track.course.labels.card);

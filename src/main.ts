@@ -108,6 +108,8 @@ if (asked && (COURSE_IDS as readonly string[]).includes(asked)) coursePick.set(a
 const { world, readoutsPort, reactions } = createWorlds(
   {
     kits: KITS.map((kit) => cssColor(kit.jersey)),
+    // The helmet is the trim that tells two allies apart on the race panel.
+    trims: KITS.map((kit) => cssColor(kit.helmet)),
     hud,
     touch,
     audio,
