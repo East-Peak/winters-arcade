@@ -18,6 +18,10 @@ const flag = (name, fallback) => {
   return i < 0 ? fallback : rest[i + 1];
 };
 
+/** The seeds asked for: --from (default 1) and --seeds (default 40) of them. */
+const seedList = () =>
+  Array.from({ length: Number(flag('seeds', 40)) }, (_, i) => Number(flag('from', 1)) + i);
+
 const server = await createServer({
   root,
   configFile: false,
@@ -73,7 +77,7 @@ try {
     const willing = flag('willing', 'set');
     const share = flag('share') === undefined ? undefined : Number(flag('share'));
     for (const place of study.PLACE_NAMES) {
-      for (const seed of study.seedsUpTo(Number(flag('seeds', 40)))) {
+      for (const seed of seedList()) {
         console.log(JSON.stringify(study.rideMove(seed, place, wind, helpOff, willing, share)));
       }
     }
@@ -83,13 +87,67 @@ try {
     const wind = study.studyWinds().find((w) => w.name === flag('wind'));
     if (!wind) throw new Error(`--wind must be one of calm, prevailing, strong, northerly`);
     for (const place of flag('places', 'flats,taper,pastKom').split(',')) {
-      for (const seed of study.seedsUpTo(Number(flag('seeds', 40)))) {
+      for (const seed of seedList()) {
         const row = worth.worthRow(seed, place, wind);
         console.log(JSON.stringify(row ?? { seed, place, wind: wind.name, none: true }));
       }
     }
+  } else if (command === 'proof') {
+    const study = await server.ssrLoadModule('/src/lab/moveStudy.ts');
+    const proofs = await server.ssrLoadModule('/src/lab/b4Proofs.ts');
+    const play = await server.ssrLoadModule('/src/lab/play.ts');
+    const wind = study.studyWinds().find((w) => w.name === flag('wind'));
+    if (!wind) throw new Error(`--wind must be one of calm, prevailing, strong, northerly`);
+    const what = flag('what');
+    if (flag('share') !== undefined) {
+      const { GAME } = await server.ssrLoadModule('/src/game/config.ts');
+      GAME.hesitate.share = Number(flag('share'));
+    }
+    for (const seed of seedList()) {
+      if (what === 'chasecost') {
+        console.log(JSON.stringify(proofs.chaseCost(seed, wind) ?? { seed, none: true }));
+      } else if (what === 'strategy') {
+        for (const strategy of ['competent', 'attacker', 'teleported'])
+          for (const ally of [true, false])
+            console.log(
+              JSON.stringify({
+                seed,
+                wind: wind.name,
+                strategy,
+                ally,
+                ...proofs.strategyRace(strategy, ally, seed, wind),
+              }),
+            );
+      } else if (what === 'scan') {
+        for (const persona of flag('personas').split(','))
+          console.log(
+            JSON.stringify({
+              seed,
+              wind: wind.name,
+              persona,
+              ...proofs.scanRace(persona, seed, wind),
+            }),
+          );
+      } else if (what === 'finish') {
+        for (const persona of flag('personas').split(',')) {
+          const r = play.playRace({ seed, persona, course: 'winters', wind: wind.wind });
+          console.log(
+            JSON.stringify({
+              seed,
+              wind: wind.name,
+              persona,
+              time: r.totalTime,
+              status: r.status,
+              timedOut: r.timedOut,
+            }),
+          );
+        }
+      } else throw new Error('--what chasecost|strategy|scan|finish');
+    }
   } else {
-    throw new Error('usage: b4-measure.mjs bench | move --wind <name> | block --wind <name>');
+    throw new Error(
+      'usage: b4-measure.mjs bench | move | block | proof --what <name> --wind <name>',
+    );
   }
 } finally {
   await server.close();

@@ -19,6 +19,8 @@ const row = (over: Partial<MoveRow>): MoveRow => ({
   workSeconds: 0,
   maxPerMinute: 0,
   firstJobAfter: null,
+  formedAfter: 0,
+  workAfter: null,
   ...over,
 });
 
@@ -56,6 +58,19 @@ describe('the move study', () => {
     // no first job inside five seconds: the two that never had one, and the one at nine
     expect(cell?.noJobIn5).toBe(3);
     expect(cell?.jobIn15).toBe(2);
+  });
+
+  it('counts, among races in which the game’s move formed, how often nobody worked for 5 s, and how often work began inside 15 s', () => {
+    const [cell] = summarize([
+      row({ workAfter: 2 }),
+      row({ seed: 2, workAfter: 7 }),
+      row({ seed: 3, workAfter: null }),
+      row({ seed: 4, workAfter: 14 }),
+      row({ seed: 5, formedAfter: null, workAfter: null }),
+    ]);
+    expect(cell?.moveFormed).toBe(4);
+    expect(cell?.noWorkIn5).toBe(3);
+    expect(cell?.workIn15).toBe(3);
   });
 
   it('keeps the arms apart: the same cell with another willingness is its own row', () => {

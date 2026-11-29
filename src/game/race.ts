@@ -798,6 +798,8 @@ export function settleRace(
   maxSeconds: number = settleSeconds(track.course),
   /** Told of every step ridden (the race before it, the race after): a lab's watcher. */
   onStep?: (before: Race, after: Race) => void,
+  /** The intents the rest of the field rides with (the lab's own table, or the shipped one). */
+  intents: IntentTable = INTENTS,
 ): Race {
   let current = race;
   for (let i = 0; i < maxSeconds / GAME.dt; i++) {
@@ -811,7 +813,7 @@ export function settleRace(
         )
       : 0;
     const before = current;
-    current = advance(current, { steer, action: false }, track, false);
+    current = advance(current, { steer, action: false }, track, false, intents);
     onStep?.(before, current);
   }
   const player = race.riders[0];

@@ -36,6 +36,16 @@ describe('placeMover', () => {
     expect(me.d).toBe(1.8);
   });
 
+  it('in place: the rider is not moved at all, only given its boosts (an attack from wherever it is)', () => {
+    const placed = placeMover(race, { at: 800, matches: 3, ahead: 6, inPlace: true });
+    const me = placed.riders[0] as Rider;
+    expect(me.s).toBe(800);
+    expect(me.v).toBe(10);
+    expect(me.d).toBe(1.8);
+    expect(me.effort.matches).toBe(3);
+    expect(placed.riders.slice(1)).toEqual(race.riders.slice(1));
+  });
+
   it('leaves every other rider exactly as it was', () => {
     const placed = placeMover(race, { at: 800, matches: 1, ahead: 6 });
     expect(placed.riders.slice(1)).toEqual(race.riders.slice(1));

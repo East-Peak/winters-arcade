@@ -16,6 +16,12 @@ export interface MoveSpec {
   readonly at: number;
   readonly matches: number;
   readonly ahead: number;
+  /**
+   * An attack from wherever the rider is, as a player can make it: it is not put anywhere, it only holds
+   * `matches` boosts when it makes the move. (By default it is put `ahead` metres in front of the leader,
+   * which no player can do, and which is what the survival studies use.)
+   */
+  readonly inPlace?: boolean;
 }
 
 /**
@@ -39,6 +45,14 @@ export const FORM_WINDOW = 30;
 
 /** The race with the lab rider put where the move is made; nobody else is touched. */
 export function placeMover(race: Race, spec: MoveSpec): Race {
+  if (spec.inPlace === true) {
+    return {
+      ...race,
+      riders: race.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, matches: spec.matches } } : r,
+      ),
+    };
+  }
   const front = race.riders.slice(1).reduce((best, r) => (r.s > best.s ? r : best));
   return {
     ...race,

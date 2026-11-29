@@ -63,6 +63,9 @@ export interface MoveRow {
   readonly maxPerMinute: number;
   /** Seconds after the move was made that a first job was given, or null if never. */
   readonly firstJobAfter: number | null;
+  /** Seconds after the move was made that the game's move formed (null: it never did), and how long after that someone began to chase or bridge (null: nobody did). */
+  readonly formedAfter: number | null;
+  readonly workAfter: number | null;
 }
 
 /** Runs `fn` with the catch-up help's bonus set to `bonus`, and puts it back. */
@@ -106,6 +109,8 @@ export function rideMove(
   const counter = createTacticsCounter();
   let madeTick: number | null = null;
   let firstJobAfter: number | null = null;
+  let formedTick: number | null = null;
+  let workAfter: number | null = null;
   const race = (): void => {
     playRace({
       seed,
@@ -125,6 +130,15 @@ export function rideMove(
           if (firstJobAfter === null && after.allocation.roles.some((r) => r !== 'ride')) {
             firstJobAfter = after.allocation.tick - madeTick;
           }
+        }
+        if (formedTick === null && after.move.move !== null) formedTick = after.move.tick;
+        if (
+          formedTick !== null &&
+          workAfter === null &&
+          after.move.move !== null &&
+          after.allocation.roles.some((r) => r === 'chase' || r === 'bridge')
+        ) {
+          workAfter = after.allocation.tick - formedTick;
         }
         const gap = fieldGap(after);
         const was = tracker.outcome();
@@ -152,6 +166,8 @@ export function rideMove(
     workSeconds: counter.result().seconds,
     maxPerMinute: counter.result().maxPerMinute,
     firstJobAfter,
+    formedAfter: formedTick === null ? null : formedTick - (madeTick ?? formedTick),
+    workAfter,
   };
 }
 
@@ -179,6 +195,10 @@ export interface Cell {
   /** Races in which no one was given a job in the first five seconds of the move, and in which one was within fifteen. */
   readonly noJobIn5: number;
   readonly jobIn15: number;
+  /** Races in which the game's move formed; among them, those where nobody chased or bridged in the first 5 s of it, and those where somebody did within 15 s. */
+  readonly moveFormed: number;
+  readonly noWorkIn5: number;
+  readonly workIn15: number;
 }
 
 const EMPTY: Record<MoveOutcome, number> = {
@@ -219,6 +239,13 @@ export function summarize(rows: readonly MoveRow[]): Cell[] {
       meanWorkSeconds: mean(group.map((r) => r.workSeconds)),
       maxPerMinute: Math.max(...group.map((r) => r.maxPerMinute)),
       noJobIn5: group.filter((r) => r.firstJobAfter === null || r.firstJobAfter > 5).length,
+      moveFormed: group.filter((r) => r.formedAfter !== null).length,
+      noWorkIn5: group.filter(
+        (r) => r.formedAfter !== null && (r.workAfter === null || r.workAfter > 5),
+      ).length,
+      workIn15: group.filter(
+        (r) => r.formedAfter !== null && r.workAfter !== null && r.workAfter <= 15,
+      ).length,
       jobIn15: group.filter((r) => r.firstJobAfter !== null && r.firstJobAfter <= 15).length,
       meanCaughtAfter:
         caught.length === 0 ? null : caught.reduce((a, b) => a + b, 0) / caught.length,

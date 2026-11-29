@@ -205,3 +205,27 @@ describe('racing with tactics off', () => {
     expect(tick).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe('racing with a table of intents of its own', () => {
+  it('rides the riders on it: a field that is told to hold still never moves sideways', () => {
+    const still = { think: () => ({ control: { steer: 0, action: false } }) };
+    const lanes = (intents?: Record<string, typeof still>): number => {
+      let spread = 0;
+      let last: number | null = null;
+      playRace({
+        seed: 4,
+        persona: 'competent',
+        course: 'slice',
+        capSeconds: 20,
+        ...(intents && { intents: { ride: still, ...intents } as never }),
+        onStep: (_b, a) => {
+          const d = a.riders[2]?.d ?? 0;
+          if (last !== null) spread += Math.abs(d - last);
+          last = d;
+        },
+      });
+      return spread;
+    };
+    expect(lanes()).toBeGreaterThan(lanes({}) + 0.01);
+  });
+});

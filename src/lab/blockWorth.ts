@@ -72,7 +72,7 @@ export function formation(seed: number, place: PlaceName, wind: { wind: Wind }):
 }
 
 /** The lab rider after the move: holds its lane and pushes while it can; nothing else. */
-function riderControl(race: Race, track: Track): Control {
+export function riderControl(race: Race, track: Track): Control {
   const me = race.riders[0] as Rider;
   const { curvature } = sampleAt(track, me.s);
   return {

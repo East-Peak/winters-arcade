@@ -1,3 +1,4 @@
+import type { IntentTable } from '../game/brain';
 import { GAME } from '../game/config';
 import {
   createRace,
@@ -70,6 +71,8 @@ export interface PlayOptions {
    * catch-up help and nothing else.
    */
   readonly tactics?: boolean;
+  /** The intents the computer riders ride with (the lab's own table, to take one part of a behavior away); the shipped table when absent. */
+  readonly intents?: IntentTable;
   readonly incident?: IncidentKind;
   /** Called after every step with the race before it and the race after (a check on the ride). */
   readonly onStep?: (before: Race, after: Race) => void;
@@ -356,7 +359,7 @@ function ride(options: PlayOptions): RaceRecord {
     const base = moved ? moveControl(act, race.riders[0] as Rider, movePhase) : act;
     const control = incident ? withIncident(incident, view, base) : base;
     const before = race;
-    race = stepRace(race, control, track);
+    race = stepRace(race, control, track, options.intents);
     options.onStep?.(before, race);
     history.push(race);
     if (history.length > bot.delaySteps + 2) history.shift();
@@ -415,7 +418,9 @@ function ride(options: PlayOptions): RaceRecord {
 
   const timedOut = race.phase === 'racing';
   // Ride the rest of the field to the line first, so a finish is a real crossing wherever it can be.
-  const settled = timedOut ? race : settleRace(race, track, undefined, options.onStep);
+  const settled = timedOut
+    ? race
+    : settleRace(race, track, undefined, options.onStep, options.intents);
   const projected = settled.riders
     .filter((r, i) => r.finishTime === null && !(i === 0 && r.penalty.disqualified))
     .map((r) => r.profile.id);
