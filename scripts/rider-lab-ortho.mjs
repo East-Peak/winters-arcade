@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { withBrowserAndServer } from './lib/harness.mjs';
 
 const dir = resolve(process.argv[2] ?? 'look');
+const riders = process.argv[3] ?? 'round'; // 'round' for the rider, 'moto' for the moto ref
 mkdirSync(dir, { recursive: true });
 
 const VIEWS = [
@@ -25,7 +26,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
   for (const style of [0, 0.5]) {
     for (const [name, view] of VIEWS) {
       await page.goto(
-        `${url}?riderlab&riders=round&style=${style}&kit=1&pose=seated&crank=0&res=720&${view}`,
+        `${url}?riderlab&riders=${riders}&style=${style}&kit=1&pose=seated&crank=0&res=720&${riders === 'moto' ? view.replace('ty=1.3', 'ty=1.0') : view}`,
       );
       await page.waitForFunction(() => (window.__riderlab?.frames ?? 0) >= 4, null, {
         timeout: 60_000,
@@ -35,7 +36,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
         document.querySelector('div[style*="position: fixed"]')?.remove?.(),
       );
       await page.waitForTimeout(250);
-      await page.screenshot({ path: resolve(dir, `ortho-${name}-${style}.png`) });
+      await page.screenshot({ path: resolve(dir, `ortho-${riders}-${name}-${style}.png`) });
     }
   }
   await context.close();
