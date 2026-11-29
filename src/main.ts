@@ -24,7 +24,7 @@ import { probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { cssColor, KITS } from './render/palette';
-import { parseCamera, parseResolution, parseRiderModel } from './render/look';
+import { parseCamera, parseFlyby, parseResolution, parseRiderModel } from './render/look';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
@@ -65,6 +65,7 @@ const touch = createTouchControls(must<HTMLElement>('#touch'));
 const input = combineInputs(createKeyboardInput(window), touch);
 const bubble = createRefBubble(() => audio.event('uiTap'));
 const screens = document.createElement('div');
+screens.className = 'screens-layer';
 const mute = createMuteButton(audio);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
@@ -74,6 +75,9 @@ const coursePick = createCoursePick(
   browserStore('winters-arcade.course'),
   PICKER_ORDER[0] ?? COURSE_IDS[0] ?? 'slice',
 );
+/** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
+const flyby = parseFlyby(params);
+const cam = parseCamera(params, DEV_AIDS);
 let scene: GameScene | null = null;
 let easing = false;
 const frozen = DEV_AIDS && params.has('freeze');
@@ -264,9 +268,10 @@ async function boot(): Promise<void> {
     font: BANNER_FONT,
     // Dev aids for the look comparison: ?res=540, ?riders=fine|round and ?cam=side|front|heli|low.
     look: {
-      res: parseResolution(params, DEV_AIDS),
-      riders: parseRiderModel(params, DEV_AIDS),
-      cam: parseCamera(params, DEV_AIDS),
+      // ?flyby is the title flyby prototype: round riders at 540 lines unless asked otherwise.
+      res: parseResolution(params, DEV_AIDS) ?? (flyby ? 540 : null),
+      riders: flyby && !params.has('riders') ? 'round' : parseRiderModel(params, DEV_AIDS),
+      cam,
     },
   });
   const drawn = scene;
@@ -302,6 +307,10 @@ async function boot(): Promise<void> {
       };
     }
     if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));
+    const flying = flyby && game.screen === 'title';
+    drawn.flyby = flying;
+    drawn.cinematic = flying || cam !== null;
+    stage.classList.toggle('cinematic', drawn.cinematic);
     drawn.render(frameView(game.shown, game.race, alpha, clock.now() / 1000, track));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows
     // rendering has stopped, whatever else the page still publishes.

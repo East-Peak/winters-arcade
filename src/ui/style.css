@@ -53,6 +53,11 @@ body {
   touch-action: none;
 }
 
+/* Cinematic cameras (the title flyby, ?cam=): only the picture and the screens, no HUD or controls. */
+#stage.cinematic > :not(#view):not(.screens-layer) {
+  display: none !important;
+}
+
 /* Stacking, bottom to top: view, touch controls, HUD, the ref's bubble, screens, sound toggle. */
 #touch {
   position: absolute;

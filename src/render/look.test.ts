@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { internalHeights, parseCamera, parseResolution, parseRiderModel } from './look';
+import { internalHeights, parseCamera, parseFlyby, parseResolution, parseRiderModel } from './look';
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -50,5 +50,13 @@ describe('parseCamera', () => {
     expect(parseCamera(q('cam=low'), true)).toBe('low');
     expect(parseCamera(q('cam=chase'), true)).toBeNull();
     expect(parseCamera(q('cam=side'), false)).toBeNull();
+  });
+});
+
+describe('parseFlyby', () => {
+  it('is on only when ?flyby is present', () => {
+    expect(parseFlyby(q(''))).toBe(false);
+    expect(parseFlyby(q('flyby'))).toBe(true);
+    expect(parseFlyby(q('play&flyby=1'))).toBe(true);
   });
 });

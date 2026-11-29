@@ -22,7 +22,7 @@ import { pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
-import { poseRider } from './riderPose';
+import { poseRider, setCinematic } from './riderPose';
 import { cameraPose, rigForAspect } from './camera';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
@@ -31,6 +31,7 @@ import { createTerrainField } from './terrainField';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { internalHeights, type RiderModel } from './look';
+import { bunchOf, createFlybyDirector } from './flyby';
 import { testCameraPose, type TestCamera } from './testCameras';
 import type { FrameView } from './view';
 
@@ -42,7 +43,11 @@ export interface SceneOptions {
   /** CSS font-family for banner lettering. */
   font: string;
   /** Look options (dev aids): `res` overrides the landscape internal height, `riders` picks the model. */
-  look?: { res: number | null; riders: RiderModel; cam?: TestCamera | null };
+  look?: {
+    res: number | null;
+    riders: RiderModel;
+    cam?: TestCamera | null;
+  };
 }
 
 function skyDome(): Mesh {
@@ -255,9 +260,24 @@ export class GameScene {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * Cinematic cameras: no player marker, no wake chevrons (the page hides the HUD itself). Set by
+   * the page; the `?cam=` test cameras and the title flyby turn it on.
+   */
+  cinematic = false;
+  /** The title flyby: a director picks the camera each frame from the bunch's own positions. */
+  flyby = false;
+  private readonly flybyDirector = createFlybyDirector();
+  private shownCinematic = false;
+
   render(view: FrameView): void {
     if (this.lost) return;
     const { track } = this;
+    const cinematic = this.cinematic || !!this.options.look?.cam;
+    if (cinematic !== this.shownCinematic) {
+      this.shownCinematic = cinematic;
+      for (const actor of this.riders) setCinematic(actor, cinematic);
+    }
     view.riders.forEach((r, i) => {
       const actor = this.riders[i];
       if (!actor) return;
@@ -285,9 +305,18 @@ export class GameScene {
     const player = view.riders[0];
     if (player) {
       const cam = this.options.look?.cam;
-      const pose = cam
-        ? testCameraPose(track, cam, player.s, player.d)
-        : cameraPose(track, player.s, player.d, rigForAspect(this.camera.aspect));
+      const pose = this.flyby
+        ? this.flybyDirector.pose(
+            track,
+            view.time,
+            bunchOf(
+              view.riders.map((r) => ({ s: r.s, d: r.d })),
+              view.speed,
+            ),
+          )
+        : cam
+          ? testCameraPose(track, cam, player.s, player.d)
+          : cameraPose(track, player.s, player.d, rigForAspect(this.camera.aspect));
       this.camera.position.set(pose.position.x, pose.position.y, pose.position.z);
       this.camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
       // Speed opens the lens a little: the descent should feel faster than the climb.

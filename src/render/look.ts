@@ -39,3 +39,8 @@ export function parseCamera(params: URLSearchParams, allowed: boolean): TestCame
   const asked = params.get('cam');
   return allowed ? (TEST_CAMERAS.find((c) => c === asked) ?? null) : null;
 }
+
+/** `?flyby`: the title screen runs a real race behind it, shot by a cutting camera. Any build. */
+export function parseFlyby(params: URLSearchParams): boolean {
+  return params.has('flyby');
+}

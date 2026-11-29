@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_SHELTER } from '../sim';
 import { createRider } from './actors';
-import { poseRider, TORSO_PITCH, TORSO_Y } from './riderPose';
+import { poseRider, setCinematic, TORSO_PITCH, TORSO_Y } from './riderPose';
 import type { RiderView } from './view';
 
 const view = (over: Partial<RiderView> = {}): RiderView => ({
@@ -49,5 +49,24 @@ describe('poseRider on the round model', () => {
     poseRider(actor, view({ pedal: 2 }), 3, 0);
     expect(actor.joints!.crank.rotation.x).toBeCloseTo(-2);
     expect(actor.legs[0].parent?.rotation.x).not.toBeCloseTo(Math.sin(2) * 0.75);
+  });
+});
+
+describe('setCinematic', () => {
+  it('hides the player marker cone and the draft wake, keeps them hidden through posing, and puts them back', () => {
+    const player = createRider(0, true);
+    setCinematic(player, true);
+    expect(player.lean.getObjectByName('marker')?.visible).toBe(false);
+    const other = createRider(1, false);
+    expect(other.wake.visible).toBe(true);
+    setCinematic(other, true);
+    expect(other.wake.visible).toBe(false);
+    poseRider(other, view({ wakeHeat: 1 }), 1, 0);
+    expect(other.wake.visible).toBe(false);
+    setCinematic(other, false);
+    expect(other.wake.visible).toBe(true);
+    setCinematic(player, false);
+    expect(player.lean.getObjectByName('marker')?.visible).toBe(true);
+    expect(player.wake.visible).toBe(false); // the player never shows a wake
   });
 });
