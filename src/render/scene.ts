@@ -37,11 +37,10 @@ import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
+import { internalHeights, type RiderModel } from './look';
 import type { FrameView } from './view';
 
 /** The frame is rendered this many pixels tall and scaled up: the late-90s console look, and cheap on phones. */
-const INTERNAL_HEIGHT_LANDSCAPE = 360;
-const INTERNAL_HEIGHT_PORTRAIT = 480;
 
 /** The torso's seated position and forward lean, matching the rider model in actors.ts. */
 const TORSO_Y = 1.04;
@@ -52,6 +51,8 @@ export interface SceneOptions {
   bales: BaleLook;
   /** CSS font-family for banner lettering. */
   font: string;
+  /** Look options (dev aids): `res` overrides the landscape internal height, `riders` picks the model. */
+  look?: { res: number | null; riders: RiderModel };
 }
 
 function skyDome(): Mesh {
@@ -157,7 +158,7 @@ export class GameScene {
     this.loadCourse(track);
 
     for (let i = 0; i < options.riderCount; i++) {
-      const rider = createRider(i, i === 0);
+      const rider = createRider(i, i === 0, options.look?.riders ?? 'default');
       this.riders.push(rider);
       this.scene.add(rider.root);
     }
@@ -256,10 +257,8 @@ export class GameScene {
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
     const aspect = width / height;
-    const internalHeight = Math.min(
-      height,
-      aspect < 1 ? INTERNAL_HEIGHT_PORTRAIT : INTERNAL_HEIGHT_LANDSCAPE,
-    );
+    const heights = internalHeights(this.options.look?.res ?? null);
+    const internalHeight = Math.min(height, aspect < 1 ? heights.portrait : heights.landscape);
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
     this.camera.aspect = aspect;

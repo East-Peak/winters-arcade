@@ -11,9 +11,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  SphereGeometry,
+  TorusGeometry,
   type Material,
 } from 'three';
 import { NO_SHELTER, type Shelter } from '../sim';
+import type { RiderModel } from './look';
 import { KITS, PALETTE } from './palette';
 import { wakeGlow, wakeVertices } from './wakePlan';
 
@@ -115,7 +118,12 @@ export interface RiderActor {
 }
 
 /** Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. */
-export function createRider(kitIndex: number, isPlayer: boolean): RiderActor {
+export function createRider(
+  kitIndex: number,
+  isPlayer: boolean,
+  model: RiderModel = 'default',
+): RiderActor {
+  if (model === 'fine') return createFineRider(kitIndex, isPlayer);
   const kit = KITS[kitIndex % KITS.length] ?? {
     jersey: 0xffffff,
     shorts: 0x222222,
@@ -157,6 +165,149 @@ export function createRider(kitIndex: number, isPlayer: boolean): RiderActor {
 
   if (isPlayer) {
     // A bobbing marker: you can always find yourself in the bunch.
+    const marker = new Mesh(
+      new ConeGeometry(0.22, 0.42, 4),
+      new MeshBasicMaterial({ color: PALETTE.yellowLine }),
+    );
+    marker.rotation.x = Math.PI;
+    marker.position.set(0, 2.5, 0);
+    marker.name = 'marker';
+    lean.add(marker);
+  }
+
+  root.add(blobShadow(0.55, 1.1));
+  const wake = wakeStrip();
+  wake.visible = !isPlayer;
+  root.add(wake);
+  return {
+    root,
+    torso,
+    lean,
+    legs,
+    wake,
+    wakeMaterial: wake.material as MeshBasicMaterial,
+    wakeShape: { shear: 0, length: 1 },
+  };
+}
+
+/** A box between two points in `lean` space (for tubes and limbs that are not axis-aligned). */
+function strut(
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  thickness: number,
+  material: Material,
+): Mesh {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const dz = to[2] - from[2];
+  const mesh = new Mesh(new BoxGeometry(thickness, thickness, Math.hypot(dx, dy, dz)), material);
+  mesh.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2);
+  mesh.rotation.order = 'YXZ';
+  mesh.rotation.y = Math.atan2(dx, dz);
+  mesh.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz));
+  return mesh;
+}
+
+/** A wheel with a round tire, a rim ring, crossed spokes and a hub. */
+function fineWheel(z: number, rim: Material): Group {
+  const group = new Group();
+  const tire = new Mesh(new TorusGeometry(0.32, 0.04, 3, 12), lambert(PALETTE.tire));
+  tire.rotation.y = Math.PI / 2;
+  group.add(tire);
+  const spokeA = part(0.025, 0.58, 0.025, rim, 0, 0, 0);
+  const spokeB = part(0.025, 0.025, 0.58, rim, 0, 0, 0);
+  const hub = new Mesh(new CylinderGeometry(0.05, 0.05, 0.1, 5), rim);
+  hub.rotation.z = Math.PI / 2;
+  group.add(spokeA, spokeB, hub);
+  group.position.set(0, 0.35, z);
+  return group;
+}
+
+/**
+ * The detailed rider and bike: the same silhouette, hip pivots, torso pivot and kit colors as
+ * the default, built from more (still flat-shaded) pieces: a rounded helmet with a visor,
+ * jointed arms to the hands on drop bars, thigh, shin and shoe, a real frame, round wheels.
+ */
+function createFineRider(kitIndex: number, isPlayer: boolean): RiderActor {
+  const kit = KITS[kitIndex % KITS.length] ?? {
+    jersey: 0xffffff,
+    shorts: 0x222222,
+    helmet: 0xffffff,
+  };
+  const root = new Group();
+  const lean = new Group();
+  lean.scale.setScalar(ACTOR_SCALE);
+  root.add(lean);
+
+  const frame = lambert(PALETTE.bike);
+  const rim = lambert(PALETTE.post);
+  lean.add(fineWheel(0.52, rim), fineWheel(-0.52, rim));
+  // Frame: top tube, down tube, seat tube, seat stays, chain stays, fork.
+  const headTop: [number, number, number] = [0, 0.98, -0.42];
+  const seatTop: [number, number, number] = [0, 1.0, 0.2];
+  const bracket: [number, number, number] = [0, 0.4, 0.02];
+  lean.add(
+    strut(seatTop, headTop, 0.06, frame),
+    strut(bracket, [0, 0.88, -0.44], 0.07, frame),
+    strut(bracket, seatTop, 0.06, frame),
+    strut(seatTop, [0, 0.36, 0.52], 0.04, frame),
+    strut(bracket, [0, 0.36, 0.52], 0.045, frame),
+    strut([0, 0.92, -0.44], [0, 0.36, -0.52], 0.05, frame),
+  );
+  lean.add(part(0.14, 0.05, 0.26, frame, 0, 1.05, 0.2));
+  // Drop bars: a stem, the tops, and a drop curling forward and down on each side.
+  lean.add(strut([0, 0.98, -0.42], [0, 1.02, -0.5], 0.05, frame));
+  lean.add(part(0.4, 0.04, 0.04, frame, 0, 1.02, -0.5));
+  for (const x of [-0.2, 0.2]) {
+    lean.add(strut([x, 1.02, -0.5], [x, 0.93, -0.58], 0.04, frame));
+  }
+
+  const shorts = lambert(kit.shorts);
+  const skin = lambert(PALETTE.skin);
+  const shoe = lambert(PALETTE.tire);
+  const legs: [Mesh, Mesh] = [
+    part(0.15, 0.28, 0.17, shorts, -0.13, -0.14, 0),
+    part(0.15, 0.28, 0.17, shorts, 0.13, -0.14, 0),
+  ];
+  for (const leg of legs) {
+    const hip = new Group();
+    hip.position.set(0, 1.02, 0.22);
+    hip.add(leg);
+    const x = leg.position.x;
+    hip.add(part(0.1, 0.27, 0.11, skin, x, -0.41, 0));
+    hip.add(part(0.11, 0.07, 0.24, shoe, x, -0.54, -0.05));
+    lean.add(hip);
+  }
+
+  const torso = new Group();
+  torso.position.set(0, 1.04, 0.24);
+  torso.rotation.x = -0.95;
+  const jersey = lambert(kit.jersey);
+  const trim = lambert(kit.helmet);
+  torso.add(part(0.4, 0.4, 0.28, jersey, 0, 0.2, 0));
+  torso.add(part(0.46, 0.3, 0.3, jersey, 0, 0.55, 0));
+  torso.add(part(0.47, 0.05, 0.31, trim, 0, 0.36, 0));
+  torso.add(part(0.1, 0.1, 0.1, skin, 0, 0.74, 0));
+  const head = new Mesh(new SphereGeometry(0.15, 6, 4), skin);
+  head.position.set(0, 0.88, 0.02);
+  torso.add(head);
+  const helmet = new Mesh(
+    new SphereGeometry(0.2, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2),
+    lambert(kit.helmet),
+  );
+  helmet.position.set(0, 0.92, 0.02);
+  helmet.scale.set(1, 0.95, 1.3);
+  torso.add(helmet);
+  torso.add(part(0.24, 0.04, 0.06, lambert(PALETTE.bike), 0, 0.96, -0.2));
+  for (const x of [-0.22, 0.22]) {
+    // Sleeve, bare forearm, glove on the bar: shoulder to hands.
+    torso.add(part(0.11, 0.11, 0.2, jersey, x, 0.6, -0.1));
+    torso.add(part(0.09, 0.09, 0.22, skin, x, 0.56, -0.3));
+    torso.add(part(0.1, 0.1, 0.08, shoe, x, 0.54, -0.44));
+  }
+  lean.add(torso);
+
+  if (isPlayer) {
     const marker = new Mesh(
       new ConeGeometry(0.22, 0.42, 4),
       new MeshBasicMaterial({ color: PALETTE.yellowLine }),

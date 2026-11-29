@@ -24,6 +24,7 @@ import { probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { cssColor, KITS } from './render/palette';
+import { parseResolution, parseRiderModel } from './render/look';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
@@ -261,6 +262,8 @@ async function boot(): Promise<void> {
     riderCount: game.race.riders.length,
     bales: GAME.bales,
     font: BANNER_FONT,
+    // Dev aids for the look comparison: ?res=540 and ?riders=fine.
+    look: { res: parseResolution(params, DEV_AIDS), riders: parseRiderModel(params, DEV_AIDS) },
   });
   const drawn = scene;
   window.addEventListener('resize', () => drawn.resize());
