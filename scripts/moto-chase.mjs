@@ -24,6 +24,10 @@ await withBrowserAndServer(async ({ browser, url }) => {
     await page.waitForTimeout(600);
     await page.screenshot({ path: resolve(dir, `chase-${style}.png`) });
     await page.screenshot({
+      path: resolve(dir, `chase-${style}-riders.png`),
+      clip: { x: 560, y: 380, width: 220, height: 220 },
+    });
+    await page.screenshot({
       path: resolve(dir, `chase-${style}-crop.png`),
       clip: { x: 490, y: 170, width: 240, height: 135 },
     });

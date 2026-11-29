@@ -642,8 +642,8 @@ const fall = (f: number, style: number): number => 1 - (1 - f) * (1 - 0.5 * styl
  * shoulders. Rounded ovals throughout.
  */
 const TORSO: readonly [number, number, number, number, number][] = [
-  [-0.02, 0.16, 0.1, 0.0, 0],
-  [0.0, 0.16, 0.1, 0.0, 0],
+  [-0.03, 0.145, 0.094, -0.004, 0],
+  [0.0, 0.158, 0.098, -0.002, 0],
   [0.04, 0.152, 0.1, -0.001, 1],
   [0.12, 0.138, 0.097, -0.006, 2],
   [0.2, 0.12, 0.095, -0.012, 3],
@@ -713,23 +713,16 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
   const T = TORSO;
   lump.loft(
     [
-      ring(-0.05, 0, 0, 0, kit.shorts),
-      ring(-0.035, 0.11, 0.075, 0.0, kit.shorts),
+      ring(-0.05, 0, 0, -0.006, kit.shorts),
+      ring(-0.047, 0.07, 0.05, -0.008, kit.shorts),
+      ring(-0.039, 0.115, 0.082, -0.006, kit.shorts),
       ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
       // The hem follows the body: snug, just above the widest part of the rump, dipping a little at
       // the center back. (Toy: a stripe in the helmet color along it, to read at distance.)
       ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
       ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts),
-      ring(
-        T[2]![0],
-        T[2]![1],
-        T[2]![2],
-        T[2]![3],
-        hem(rig.style > 0 ? kit.helmet : jersey),
-        T[2]![4],
-      ),
-      ring(0.07, 0.146, 0.099, -0.004, rig.style > 0 ? kit.helmet : jersey, 1.5),
-      ...(rig.style > 0 ? [ring(0.085, 0.144, 0.098, -0.005, jersey, 1.6)] : []),
+      ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], hem(jersey), T[2]![4]),
+      ring(0.07, 0.146, 0.099, -0.004, jersey, 1.5),
       ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat), T[3]![4]),
       ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(flat), T[4]![4]),
       ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], panel(back), T[5]![4]),
@@ -743,12 +736,12 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
   // The classic three-pocket band across the low back: three equal upright pockets sharing a
   // seam, a top edge line, darker than the jersey, lying flat on the cloth. The seams and the
   // top edge are dark enough to read from the chase camera at 540 lines.
-  const cols = [-0.8, -0.3, -0.24, 0.24, 0.3, 0.8];
+  const cols = [-0.84, -0.3, -0.21, 0.21, 0.3, 0.84];
   // Taller at toy so the three pockets read at chase distance (the rows are in torso-table units).
   const rows =
     rig.style > 0
       ? [0.07, 0.07 + 0.2 * (1 + 0.6 * rig.style), 0.07 + 0.2 * (1 + 0.6 * rig.style) + 0.02]
-      : [0.075, 0.2, 0.213];
+      : [0.075, 0.2, 0.22];
   const grid: V3[][] = rows.map((y) => {
     const { rx, rz, cz } = torsoAxes(y, rig);
     return cols.map((u) => {
@@ -758,8 +751,8 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
       return at(x, y * rig.torsoLen, z + 0.007);
     });
   });
-  const pocket = shade(jersey, fall(0.7, rig.style));
-  const seam = shade(jersey, fall(0.28, rig.style));
+  const pocket = shade(jersey, fall(0.62, rig.style));
+  const seam = shade(jersey, fall(0.14, rig.style));
   lump.patch(grid, (r, c) => (r === 1 || c === 1 || c === 3 ? seam : pocket));
 
   // Neck: from inside the torso up to the head's pivot (shorter as the head grows).
@@ -930,8 +923,8 @@ function thighLump(kit: Kit, rig: RoundRig): Lump {
       [
         { t: 0, r: [(R.thigh + 0.003) * L, R.thigh * L], color: kit.shorts },
         { t: 0.3, r: [(R.thigh + 0.008) * L, (R.thigh - 0.004) * L], color: kit.shorts },
-        { t: 0.55, r: [0.07 * L, 0.066 * L], color: kit.shorts },
-        { t: 0.575, r: [0.065 * L, 0.061 * L], color: rig.skin },
+        { t: 0.62, r: [0.07 * L, 0.066 * L], color: kit.shorts },
+        { t: 0.645, r: [0.065 * L, 0.061 * L], color: rig.skin },
         { t: 1, r: [R.thighKnee * L, R.thighKnee * L], color: rig.skin },
       ],
       { start: 'shallow' },
