@@ -132,9 +132,9 @@ export function flybyPose(
       const lead = bunch.leader;
       return framed(
         {
-          position: place(lead.s, lead.d * 0.5, 17 - local * 0.9, 0, 1.5),
+          position: place(lead.s, lead.d * 0.5, 9.5 - local * 0.4, 0, 1.5),
           target: place(bunch.center.s, bunch.center.d, 0, 0, 1.1),
-          fov: 46,
+          fov: 50,
         },
         0.5,
       );
@@ -186,8 +186,18 @@ export function createFlybyDirector(): FlybyDirector {
   let plan: ShotPlan = { anchorS: null };
   let planned = -1;
   let cycle = -1;
+  // The speed the bunch is really riding, from where it has been, smoothed: the reported speed is
+  // one rider's and the roadside camera has to be where the whole bunch will arrive.
+  let seenAt: { t: number; s: number } | null = null;
+  let speed: number | null = null;
   return {
-    pose(track, time, bunch) {
+    pose(track, time, reported) {
+      if (seenAt && time > seenAt.t) {
+        const instant = (reported.center.s - seenAt.s) / (time - seenAt.t);
+        speed = speed === null ? instant : speed * 0.9 + instant * 0.1;
+      }
+      seenAt = { t: time, s: reported.center.s };
+      const bunch = { ...reported, v: speed !== null && speed > 0.5 ? speed : reported.v };
       const now = shotAt(time);
       const turn = Math.floor(time / CYCLE);
       if (now.index !== planned || turn !== cycle) {

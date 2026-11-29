@@ -188,6 +188,21 @@ describe('flybyPose', () => {
   });
 });
 
+describe('the director plans from the speed the bunch is actually riding', () => {
+  it('uses the observed speed, not the one reported, to place the roadside camera', () => {
+    const director = createFlybyDirector();
+    // The bunch reports 12 m/s but covers 4 m a second.
+    for (let t = 0; t <= 2; t += 0.1) director.pose(track, t, bunch(300 + 4 * t, 12));
+    const cut =
+      SHOT_SECONDS[0]! + SHOT_SECONDS[1]! + SHOT_SECONDS[2]! + SHOT_SECONDS[3]! + SHOT_SECONDS[4]!;
+    // Keep feeding positions at 4 m/s up to the next roadside cut; the plan is made there.
+    for (let t = 2; t < cut; t += 0.1) director.pose(track, t, bunch(300 + 4 * t, 12));
+    const at = director.pose(track, cut, bunch(300 + 4 * cut, 12));
+    const planned = toWorld(track, 300 + 4 * cut + 4 * (SHOT_SECONDS[0]! / 2), 0);
+    expect(Math.hypot(at.target.x - planned.x, at.target.z - planned.z)).toBeLessThan(2);
+  });
+});
+
 describe('the director', () => {
   it('holds one shot, cuts on schedule and plans each new shot from the bunch as it is then', () => {
     const director = createFlybyDirector();

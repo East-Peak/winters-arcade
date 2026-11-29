@@ -33,7 +33,7 @@ export const FOREARM = 0.27;
  * uniformly (nothing is fattened): so the bunch reads from the high chase camera.
  */
 export const ROUND_SCALE = 1.15;
-const HIP_X = 0.085;
+const HIP_X = 0.095;
 const PEDAL_X = HIP_X + 0.012;
 /** The ankle sits this far above and behind the pedal axle (the ball of the foot is on the axle). */
 const ANKLE_UP = 0.11;
@@ -240,11 +240,11 @@ function wheelGroup(z: number): Group {
       section(0.021, WHEEL_R - 0.006),
       section(0.016, WHEEL_R - RIM),
     ],
-    9,
+    24,
   );
   mesh(tire, group, 'tire');
   const face = new Mesh(
-    new CircleGeometry(WHEEL_R - RIM, 8).rotateY(Math.PI / 2),
+    new CircleGeometry(WHEEL_R - RIM, 24).rotateY(Math.PI / 2),
     new MeshLambertMaterial({
       map: spokeTexture(),
       // Alpha test, not blending: a wheel seen through another rider's wheel must still sort right.
@@ -294,6 +294,16 @@ function frameMesh(): Lump {
       };
     });
     lump.loft(rings, 6);
+    // The brake hood: a small upright body at the front top for the hand to wrap.
+    lump.loft(
+      blobRings(
+        at(x, BAR.hood[0] + 0.022, BAR.hood[1] - 0.012),
+        [0.02, 0.042, 0.05],
+        3,
+        PALETTE.bike,
+      ),
+      8,
+    );
   }
   // Saddle: a long flattened oval, nose forward.
   lump.loft(blobRings(at(0, 0.945, 0.12), [0.06, 0.022, 0.14], 2, shade(PALETTE.bike, 1.1)), 6);
@@ -310,7 +320,7 @@ function crankLump(): Lump {
 
 // ---------------------------------------------------------------- the rider
 
-const SOCK_R = 0.036;
+const SOCK_R = 0.035;
 
 /**
  * The torso's cross-sections, bottom to top: y, half-width, half-depth, and the centre's z. The
@@ -318,9 +328,8 @@ const SOCK_R = 0.036;
  * belly fall away in front of it. Life proportions: shoulders about 40 cm, chest depth about 22.
  */
 const TORSO: readonly [number, number, number, number][] = [
-  [0.0, 0.135, 0.105, 0.0],
-  [0.105, 0.135, 0.105, 0.0],
-  [0.125, 0.133, 0.104, 0.0],
+  [-0.04, 0.12, 0.1, 0.0],
+  [0.0, 0.125, 0.105, 0.0],
   [0.28, 0.125, 0.095, 0.01],
   [0.45, 0.17, 0.115, -0.01],
   [0.55, 0.2, 0.098, 0.005],
@@ -364,14 +373,13 @@ function bodyLump(kit: Kit): Lump {
   const T = TORSO;
   lump.loft(
     [
-      ring(-0.17, 0, 0, 0, kit.shorts),
-      ring(-0.09, 0.115, 0.095, 0.01, kit.shorts),
+      ring(-0.15, 0, 0, 0, kit.shorts),
+      ring(-0.08, 0.1, 0.088, 0.01, kit.shorts),
       ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
-      ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts),
-      ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], kit.jersey),
-      ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat)),
-      ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(back)),
-      ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], back),
+      ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.jersey),
+      ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], panel(flat)),
+      ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(back)),
+      ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], back),
       ring(0.62, 0.11, 0.07, 0.03, back),
       ring(0.67, 0, 0, 0.03, back),
     ],
@@ -382,7 +390,7 @@ function bodyLump(kit: Kit): Lump {
   // seam, a top edge line, darker than the jersey, lying flat on the cloth. The seams and the
   // top edge are dark enough to read from the chase camera at 540 lines.
   const cols = [-0.8, -0.3, -0.24, 0.24, 0.3, 0.8];
-  const rows = [0.135, 0.265, 0.28];
+  const rows = [0.012, 0.15, 0.163];
   const grid: V3[][] = rows.map((y) => {
     const { rx, rz, cz } = torsoAxes(y);
     return cols.map((u) => {
@@ -423,10 +431,10 @@ function headLump(kit: Kit): Lump {
     lump.loft(blobRings(at(x * 0.078, -0.012, 0.012), [0.01, 0.026, 0.02], 2, skin), 5);
   }
   // Wrap sunglasses: a dark band across the eyes only.
-  lump.loft(blobRings(at(0, 0.014, -0.066), [0.07, 0.017, 0.03], 2, GLASSES), 8);
+  lump.loft(blobRings(at(0, 0.014, -0.07), [0.056, 0.015, 0.027], 2, GLASSES), 8);
   // A thin dark chin strap from each temple down under the jaw.
   for (const x of [-1, 1]) {
-    rod(lump, at(x * 0.076, 0.035, -0.01), at(x * 0.042, -0.09, -0.038), 0.004, GLASSES, 3);
+    rod(lump, at(x * 0.074, 0.03, -0.012), at(x * 0.044, -0.085, -0.04), 0.003, GLASSES, 3);
   }
   // The helmet: a smooth dome that hugs the skull, front rim above the brows, back rim low,
   // sides above the ears; three dark vent slots front to back on top.
@@ -450,10 +458,11 @@ function upperArmLump(kit: Kit): Lump {
   ball(lump, at(0, 0, 0), 0.056, kit.jersey, 8);
   lump.loft(
     tubeRings(at(0, 0, 0), at(0, -UPPER_ARM, 0), [
-      { t: 0, r: 0.052, color: kit.jersey },
+      { t: 0, r: 0.05, color: kit.jersey },
+      { t: 0.3, r: 0.052, color: kit.jersey },
       { t: 0.62, r: 0.047, color: kit.jersey },
-      { t: 0.65, r: 0.043, color: PALETTE.skin },
-      { t: 1, r: 0.038, color: PALETTE.skin },
+      { t: 0.65, r: 0.045, color: PALETTE.skin },
+      { t: 1, r: 0.04, color: PALETTE.skin },
     ]),
     8,
   );
@@ -463,11 +472,12 @@ function upperArmLump(kit: Kit): Lump {
 /** An elbow ball, a forearm tapering to the wrist, and a smooth ball of a hand over the hood. */
 function forearmLump(): Lump {
   const lump = new Lump();
-  ball(lump, at(0, 0, 0), 0.043, PALETTE.skin, 8);
+  ball(lump, at(0, 0, 0), 0.047, PALETTE.skin, 8);
   lump.loft(
     tubeRings(at(0, 0, 0), at(0, -FOREARM, 0), [
-      { t: 0, r: 0.038, color: PALETTE.skin },
-      { t: 1, r: 0.027, color: PALETTE.skin },
+      { t: 0, r: 0.045, color: PALETTE.skin },
+      { t: 0.25, r: 0.044, color: PALETTE.skin },
+      { t: 1, r: 0.03, color: PALETTE.skin },
     ]),
     8,
   );
@@ -478,17 +488,19 @@ function forearmLump(): Lump {
 
 function thighLump(kit: Kit): Lump {
   const lump = new Lump();
-  // The shorts end in a clean cuff on the mid-thigh: a lip, then bare skin. The top is a cone
-  // that sits inside the pelvis.
+  // Muscle, not a pipe: 9 cm at the top, a fuller front (the quad) a third of the way down, then
+  // tapering to 6 at the knee. The shorts end in a clean cuff on the mid-thigh: a lip, then skin.
+  // The top is a cone that sits inside the pelvis. Radii are [front-back, side to side].
   lump.loft(
     tubeRings(
       at(0, 0, 0),
       at(0, -THIGH, 0),
       [
-        { t: 0, r: 0.082, color: kit.shorts },
-        { t: 0.55, r: 0.07, color: kit.shorts },
-        { t: 0.575, r: 0.06, color: PALETTE.skin },
-        { t: 1, r: 0.047, color: PALETTE.skin },
+        { t: 0, r: [0.092, 0.09], color: kit.shorts },
+        { t: 0.3, r: [0.1, 0.088], color: kit.shorts },
+        { t: 0.55, r: [0.082, 0.073], color: kit.shorts },
+        { t: 0.575, r: [0.072, 0.066], color: PALETTE.skin },
+        { t: 1, r: [0.058, 0.058], color: PALETTE.skin },
       ],
       { start: true },
     ),
@@ -499,11 +511,11 @@ function thighLump(kit: Kit): Lump {
 
 function shinLump(): Lump {
   const lump = new Lump();
-  ball(lump, at(0, 0, 0), 0.053, PALETTE.skin, 8);
+  ball(lump, at(0, 0, 0), 0.06, PALETTE.skin, 8);
   lump.loft(
     tubeRings(at(0, 0, 0), at(0, -SHIN, 0), [
-      { t: 0, r: 0.049, color: PALETTE.skin },
-      { t: 0.35, r: [0.05, 0.056], color: PALETTE.skin },
+      { t: 0, r: 0.052, color: PALETTE.skin },
+      { t: 0.3, r: [0.056, 0.056], color: PALETTE.skin },
       { t: 0.72, r: 0.038, color: PALETTE.skin },
       { t: 0.74, r: SOCK_R + 0.002, color: SOCK },
       { t: 1, r: SOCK_R, color: SOCK },
@@ -765,29 +777,29 @@ export function buildRoundBody(kit: Kit): RoundBody {
           name: `${name} elbow`,
           a: toLean(upperArms[i]!, new Vector3(0, -UPPER_ARM, 0)),
           b: toLean(foreArms[i]!, new Vector3()),
-          ball: 0.043,
-          radii: [0.038, 0.038],
+          ball: 0.047,
+          radii: [0.04, 0.045],
         },
         {
           name: `${name} wrist`,
           a: toLean(foreArms[i]!, new Vector3(0, -FOREARM, 0)),
           b: toLean(hands[i]!, new Vector3()),
           ball: 0.045,
-          radii: [0.027],
+          radii: [0.03],
         },
         {
           name: `${name} hip`,
           a: toLean(hips[i]!, new Vector3()),
           b: toLean(hips[i]!, new Vector3()),
-          ball: 0.082,
-          radii: [0.082],
+          ball: 0.092,
+          radii: [0.092],
         },
         {
           name: `${name} knee`,
           a: toLean(hips[i]!, new Vector3(0, -THIGH, 0)),
           b: toLean(knees[i]!, new Vector3()),
-          ball: 0.053,
-          radii: [0.047, 0.049],
+          ball: 0.06,
+          radii: [0.058, 0.052],
         },
         {
           name: `${name} ankle`,

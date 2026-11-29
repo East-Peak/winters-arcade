@@ -27,11 +27,11 @@ function inLean(actor: RiderActor, object: Object3D): Vector3 {
 }
 
 describe('the round rider model: budget and shading', () => {
-  it('rider plus bike is between 400 and 1,600 triangles, for every kit', () => {
+  it('rider plus bike is between 400 and 2,000 triangles, for every kit', () => {
     for (let kit = 0; kit < KITS.length; kit++) {
       const n = triangles(round(kit, kit === 0));
       expect(n).toBeGreaterThanOrEqual(400);
-      expect(n).toBeLessThanOrEqual(1600);
+      expect(n).toBeLessThanOrEqual(2000);
     }
   });
 
