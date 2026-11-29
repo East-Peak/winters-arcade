@@ -1,4 +1,11 @@
-import { Box3, Mesh, MeshBasicMaterial, MeshLambertMaterial, Vector3 } from 'three';
+import {
+  Box3,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  MeshToonMaterial,
+  Vector3,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import { ACTOR_SCALE, createMoto } from './actors';
 import { createRoundMoto } from './motoRound';
@@ -8,7 +15,11 @@ function triangles(root: import('three').Object3D): number {
   let n = 0;
   root.traverse((node) => {
     // The moto's bike and riders (smooth, vertex-colored); the beacon and the shadow are basic.
-    if (!(node instanceof Mesh) || !(node.material instanceof MeshLambertMaterial)) return;
+    if (
+      !(node instanceof Mesh) ||
+      !(node.material instanceof MeshLambertMaterial || node.material instanceof MeshToonMaterial)
+    )
+      return;
     const g = node.geometry;
     n += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
   });

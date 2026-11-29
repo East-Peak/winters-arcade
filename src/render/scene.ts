@@ -323,6 +323,7 @@ export class GameScene {
             bunchOf(
               view.riders.map((r) => ({ s: r.s, d: r.d })),
               view.speed,
+              { s: view.moto.s, d: view.moto.d },
             ),
             this.camera.aspect,
           )

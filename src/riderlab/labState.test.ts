@@ -153,10 +153,10 @@ describe('the style and the moto', () => {
     expect(parseLab(q('riderlab&style=x')).style).toBe(0);
     expect(parseLab(q('riderlab&riders=moto')).model).toBe('moto');
   });
-  it('offers Life 0, Arcade 0.6 and Toy 1 as presets', () => {
+  it('offers Life 0, Arcade 0.5 and Toy 1 as presets', () => {
     expect(STYLE_PRESETS.map((p) => [p.label, p.style])).toEqual([
       ['Life', 0],
-      ['Arcade', 0.6],
+      ['Arcade', 0.5],
       ['Toy', 1],
     ]);
   });

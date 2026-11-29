@@ -231,7 +231,7 @@ export function orbitPosition(
 /** The style presets the lab offers. */
 export const STYLE_PRESETS: readonly { label: string; style: number }[] = [
   { label: 'Life', style: 0 },
-  { label: 'Arcade', style: 0.6 },
+  { label: 'Arcade', style: 0.5 },
   { label: 'Toy', style: 1 },
 ];
 

@@ -214,7 +214,7 @@ function createRoundRider(kitIndex: number, isPlayer: boolean, style: number): R
   };
   const body = buildRoundBody(kit, style);
   const root = new Group();
-  body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE);
+  body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE * body.rig.grow);
   root.add(body.lean);
   if (isPlayer) {
     const marker = new Mesh(
@@ -223,10 +223,12 @@ function createRoundRider(kitIndex: number, isPlayer: boolean, style: number): R
     );
     marker.rotation.x = Math.PI;
     marker.position.set(0, 2.5, 0);
+    // The marker is not part of the figure: it does not grow with the style.
+    marker.scale.setScalar(1 / body.rig.grow);
     marker.name = 'marker';
     body.lean.add(marker);
   }
-  root.add(blobShadow(0.55, 1.1));
+  root.add(blobShadow(0.55 * body.rig.grow, 1.1 * body.rig.grow));
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);

@@ -13,7 +13,7 @@ import {
 } from './flyby';
 
 const track = loadTrack('winters');
-const bunch = (s: number, v = 12): Bunch =>
+const bunch = (s: number, v = 12, moto?: { s: number; d: number }): Bunch =>
   bunchOf(
     [
       { s: s + 8, d: 1 },
@@ -22,6 +22,7 @@ const bunch = (s: number, v = 12): Bunch =>
       { s: s - 9, d: 0 },
     ],
     v,
+    moto,
   );
 
 const frameAt = (s: number) => {
@@ -34,9 +35,9 @@ const frameAt = (s: number) => {
 const dot = (a: { x: number; z: number }, x: number, z: number) => a.x * x + a.z * z;
 
 describe('the shot schedule', () => {
-  it('has five shots, each 5 to 7 seconds long', () => {
-    expect(SHOT_NAMES).toEqual(['roadside', 'head-on', 'overhead', 'low-rear', 'orbit']);
-    expect(SHOT_SECONDS).toHaveLength(5);
+  it('has six shots, each 5 to 7 seconds long', () => {
+    expect(SHOT_NAMES).toEqual(['roadside', 'head-on', 'overhead', 'low-rear', 'orbit', 'moto']);
+    expect(SHOT_SECONDS).toHaveLength(6);
     for (const d of SHOT_SECONDS) {
       expect(d).toBeGreaterThanOrEqual(5);
       expect(d).toBeLessThanOrEqual(7);
@@ -211,13 +212,65 @@ describe('the director plans from the speed the bunch is actually riding', () =>
     const director = createFlybyDirector();
     // The bunch reports 12 m/s but covers 4 m a second.
     for (let t = 0; t <= 2; t += 0.1) director.pose(track, t, bunch(300 + 4 * t, 12));
-    const cut =
-      SHOT_SECONDS[0]! + SHOT_SECONDS[1]! + SHOT_SECONDS[2]! + SHOT_SECONDS[3]! + SHOT_SECONDS[4]!;
+    const cut = SHOT_SECONDS.reduce((a, b) => a + b, 0);
     // Keep feeding positions at 4 m/s up to the next roadside cut; the plan is made there.
     for (let t = 2; t < cut; t += 0.1) director.pose(track, t, bunch(300 + 4 * t, 12));
     const at = director.pose(track, cut, bunch(300 + 4 * cut, 12));
     const planned = toWorld(track, 300 + 4 * cut + 4 * (SHOT_SECONDS[0]! / 2), 0);
     expect(Math.hypot(at.target.x - planned.x, at.target.z - planned.z)).toBeLessThan(2);
+  });
+});
+
+describe('the moto shot', () => {
+  const moto = { s: 1000, d: -1.9 };
+  it('looks back at the moto ref from ahead of it, low and close, with the bunch behind it', () => {
+    const b = bunch(940, 12, moto);
+    const pose = flybyPose(track, 'moto', 1, b, planShot('moto', b, 6));
+    const { f } = frameAt(moto.s);
+    const m = toWorld(track, moto.s, moto.d);
+    const ahead = dot({ x: pose.position.x - m.x, z: pose.position.z - m.z }, f.x, f.z);
+    expect(ahead).toBeGreaterThan(5);
+    expect(ahead).toBeLessThan(18);
+    expect(pose.position.y - m.y).toBeLessThan(3);
+    expect(
+      dot({ x: pose.target.x - pose.position.x, z: pose.target.z - pose.position.z }, f.x, f.z),
+    ).toBeLessThan(0);
+    // The bunch is behind the moto: further along the line of sight than the moto is.
+    const bunchAt = toWorld(track, b.center.s, b.center.d);
+    const toMoto = Math.hypot(m.x - pose.position.x, m.z - pose.position.z);
+    const toBunch = Math.hypot(bunchAt.x - pose.position.x, bunchAt.z - pose.position.z);
+    expect(toBunch).toBeGreaterThan(toMoto + 30);
+  });
+
+  it('keeps the moto in the right two thirds of a wide frame, and the middle of a tall one', () => {
+    const across = (aspect: number): number => {
+      const b = bunch(940, 12, moto);
+      const pose = flybyPose(track, 'moto', 1, b, planShot('moto', b, 6), aspect);
+      const c = toWorld(track, moto.s, moto.d);
+      const f = new Vector3(
+        pose.target.x - pose.position.x,
+        pose.target.y - pose.position.y,
+        pose.target.z - pose.position.z,
+      ).normalize();
+      const right = new Vector3().crossVectors(f, new Vector3(0, 1, 0)).normalize();
+      const toC = new Vector3(
+        c.x - pose.position.x,
+        c.y + 1.3 - pose.position.y,
+        c.z - pose.position.z,
+      );
+      return (
+        0.5 + toC.dot(right) / toC.dot(f) / (Math.tan((pose.fov * Math.PI) / 360) * aspect) / 2
+      );
+    };
+    expect(across(16 / 9)).toBeGreaterThan(0.55);
+    expect(across(16 / 9)).toBeLessThan(0.8);
+    expect(Math.abs(across(390 / 664) - 0.5)).toBeLessThan(0.08);
+  });
+
+  it('falls back to the leader when there is no moto', () => {
+    const b = bunch(940);
+    const pose = flybyPose(track, 'moto', 1, b, planShot('moto', b, 6));
+    expect(Number.isFinite(pose.position.x + pose.position.y + pose.position.z)).toBe(true);
   });
 });
 

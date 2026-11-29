@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
 import { ACTOR_SCALE, blobShadow, type MotoActor } from './actors';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
 import { PALETTE } from './palette';
@@ -19,7 +19,14 @@ const WHEEL_R = 0.38;
 const WHEEL_Z = 0.75;
 const BOOT = 0x25242b;
 
-function wheel(z: number): Group {
+/** One color toward another by `t`. */
+function mix(a: number, b: number, t: number): number {
+  const ca = new Color().setHex(a, SRGBColorSpace);
+  return ca.lerp(new Color().setHex(b, SRGBColorSpace), t).getHex(SRGBColorSpace);
+}
+
+function wheel(z: number, rig: RoundRig): Group {
+  const fat = rig.tire;
   const group = new Group();
   group.position.set(0, WHEEL_R, z);
   const tire = new Lump();
@@ -31,10 +38,10 @@ function wheel(z: number): Group {
   });
   tire.loft(
     [
-      section(-0.07, WHEEL_R - 0.1),
-      section(-0.085, WHEEL_R - 0.02),
-      section(0.085, WHEEL_R - 0.02),
-      section(0.07, WHEEL_R - 0.1),
+      section(-0.07 * fat, WHEEL_R - 0.1 * (1 + 0.4 * rig.style)),
+      section(-0.085 * fat, WHEEL_R - 0.02),
+      section(0.085 * fat, WHEEL_R - 0.02),
+      section(0.07 * fat, WHEEL_R - 0.1 * (1 + 0.4 * rig.style)),
     ],
     18,
   );
@@ -45,7 +52,7 @@ function wheel(z: number): Group {
     ),
     10,
   );
-  mesh(tire, group, 'tire');
+  mesh(tire, group, 'tire', rig.style);
   return group;
 }
 
@@ -68,12 +75,16 @@ function leg(lump: Lump, hip: V3, knee: V3, foot: V3, r: number, color: number):
   ball(lump, knee, r * 1.05, color, 6);
 }
 
-function helmetHead(lump: Lump, center: V3, scale: number, helmet: number, visor: boolean): void {
+function helmetHead(
+  lump: Lump,
+  center: V3,
+  scale: number,
+  helmet: number,
+  visor: boolean,
+  skin: number,
+): void {
   const [x, y, z] = center;
-  lump.loft(
-    blobRings(at(x, y, z), [0.095 * scale, 0.105 * scale, 0.1 * scale], 3, PALETTE.skin),
-    8,
-  );
+  lump.loft(blobRings(at(x, y, z), [0.095 * scale, 0.105 * scale, 0.1 * scale], 3, skin), 8);
   const dome = blobRings(
     at(x, y + 0.012 * scale, z + 0.004 * scale),
     [0.112 * scale, 0.115 * scale, 0.122 * scale],
@@ -95,40 +106,43 @@ function helmetHead(lump: Lump, center: V3, scale: number, helmet: number, visor
     );
 }
 
-function frameLump(): Lump {
+function frameLump(rig: RoundRig): Lump {
   const lump = new Lump();
+  // The arcade bike is chunkier: fuller body forms, thicker tubes.
+  const k = 1 + 0.4 * rig.style;
+  const t = rig.tube;
   // Engine, tank, the two seats, the tail and a headlight: round forms in the body color.
-  lump.loft(blobRings(at(0, 0.52, 0.05), [0.19, 0.2, 0.3], 3, shade(BODY, 0.85)), 8);
-  lump.loft(blobRings(at(0, 0.93, -0.3), [0.17, 0.13, 0.3], 3, BODY), 8);
-  lump.loft(blobRings(at(0, 0.9, 0.2), [0.15, 0.055, 0.25], 2, TRIM), 8);
-  lump.loft(blobRings(at(0, 0.92, 0.7), [0.16, 0.055, 0.24], 2, TRIM), 8);
-  lump.loft(blobRings(at(0, 0.8, 0.84), [0.15, 0.1, 0.2], 2, BODY), 8);
-  lump.loft(blobRings(at(0, 1.0, -0.66), [0.1, 0.1, 0.07], 2, WHITE), 8);
+  lump.loft(blobRings(at(0, 0.52, 0.05), [0.19 * k, 0.2 * k, 0.3], 3, shade(BODY, 0.85)), 8);
+  lump.loft(blobRings(at(0, 0.93, -0.3), [0.17 * k, 0.13 * k, 0.3], 3, BODY), 8);
+  lump.loft(blobRings(at(0, 0.9, 0.2), [0.15 * k, 0.055 * k, 0.25], 2, TRIM), 8);
+  lump.loft(blobRings(at(0, 0.92, 0.7), [0.16 * k, 0.055 * k, 0.24], 2, TRIM), 8);
+  lump.loft(blobRings(at(0, 0.8, 0.84), [0.15 * k, 0.1 * k, 0.2], 2, BODY), 8);
+  lump.loft(blobRings(at(0, 1.0, -0.66), [0.1 * k, 0.1 * k, 0.07], 2, WHITE), 8);
   // Steering head, fork to the front hub, rear arm to the back hub.
-  rod(lump, at(0, 1.02, -0.55), at(0, 0.8, -0.58), 0.04, TRIM, 6);
+  rod(lump, at(0, 1.02, -0.55), at(0, 0.8, -0.58), 0.04 * t, TRIM, 6);
   for (const x of [-1, 1]) {
     rod(
       lump,
       at(x * 0.08, 0.95, -0.56),
       at(x * 0.08, WHEEL_R, -WHEEL_Z),
-      0.025,
+      0.025 * t,
       shade(BODY, 0.7),
       6,
     );
-    rod(lump, at(x * 0.1, 0.4, 0.15), at(x * 0.1, WHEEL_R, WHEEL_Z), 0.03, TRIM, 6);
+    rod(lump, at(x * 0.1, 0.4, 0.15), at(x * 0.1, WHEEL_R, WHEEL_Z), 0.03 * t, TRIM, 6);
   }
   // Handlebar across, with a grip at each end, and a mirror stalk.
-  rod(lump, at(-0.3, 1.12, -0.5), at(0.3, 1.12, -0.5), 0.02, TRIM, 6);
+  rod(lump, at(-0.3, 1.12, -0.5), at(0.3, 1.12, -0.5), 0.02 * t, TRIM, 6);
   // Exhaust: a pipe from the engine back to a muffler, on the right.
   lump.loft(
     tubeRings(
       at(0.18, 0.35, 0.0),
       at(0.2, 0.42, 0.9),
       [
-        { t: 0, r: 0.025, color: shade(BODY, 0.6) },
-        { t: 0.5, r: 0.03, color: shade(BODY, 0.6) },
-        { t: 0.6, r: 0.05, color: PALETTE.post },
-        { t: 1, r: 0.05, color: PALETTE.post },
+        { t: 0, r: 0.025 * t, color: shade(BODY, 0.6) },
+        { t: 0.5, r: 0.03 * t, color: shade(BODY, 0.6) },
+        { t: 0.6, r: 0.05 * t, color: PALETTE.post },
+        { t: 1, r: 0.05 * t, color: PALETTE.post },
       ],
       { end: true },
     ),
@@ -141,7 +155,9 @@ function frameLump(): Lump {
 function driverLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const L = rig.limb;
-  const C = rig.chunk;
+  const C = rig.chunkX;
+  // Toy: a bold blue jacket instead of black, so the rider reads from the chase camera.
+  const jacket = mix(TRIM, 0x2b5fd0, rig.style);
   const hip: V3 = at(0, 0.98, 0.2);
   const shoulder: V3 = at(0, 1.48, -0.02);
   lump.loft(
@@ -149,23 +165,23 @@ function driverLump(rig: RoundRig): Lump {
       hip,
       shoulder,
       [
-        { t: 0, r: [0.14 * C, 0.1 * C], color: TRIM },
-        { t: 0.45, r: [0.13 * C, 0.1 * C], color: TRIM },
-        { t: 0.8, r: [0.17 * C, 0.11 * C], color: shade(TRIM, 1.25) },
-        { t: 1, r: [0.18 * C, 0.1 * C], color: shade(TRIM, 1.25) },
+        { t: 0, r: [0.14 * C, 0.1 * C], color: jacket },
+        { t: 0.45, r: [0.13 * C, 0.1 * C], color: jacket },
+        { t: 0.8, r: [0.17 * C, 0.11 * C], color: shade(jacket, 1.25) },
+        { t: 1, r: [0.18 * C, 0.1 * C], color: shade(jacket, 1.25) },
       ],
       { start: true },
     ),
     8,
   );
-  helmetHead(lump, at(0, 1.62, -0.07), rig.head, WHITE, true);
+  helmetHead(lump, at(0, 1.62, -0.07), rig.head, WHITE, true, rig.skin);
   for (const x of [-1, 1]) {
     const sh: V3 = at(x * 0.19 * C, 1.45, -0.03);
     const grip: V3 = at(x * 0.3, 1.12, -0.5);
     const elbow: V3 = at(x * 0.27, 1.2, -0.25);
-    ball(lump, sh, 0.06 * L, TRIM, 6);
-    rod(lump, sh, elbow, 0.045 * L, TRIM, 6);
-    rod(lump, elbow, grip, 0.04 * L, TRIM, 6);
+    ball(lump, sh, 0.06 * L, jacket, 6);
+    rod(lump, sh, elbow, 0.045 * L, jacket, 6);
+    rod(lump, elbow, grip, 0.04 * L, jacket, 6);
     ball(lump, grip, 0.055 * rig.hand, 0x1d1b22, 6);
     leg(
       lump,
@@ -192,10 +208,14 @@ function driverLump(rig: RoundRig): Lump {
 function refLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const L = rig.limb;
-  const C = rig.chunk;
+  const C = rig.chunkX;
   // The striped top: black and white bands, crisp.
-  const bands = [TRIM, TRIM, WHITE, WHITE, TRIM, TRIM, WHITE, WHITE];
-  const ts = [0, 0.22, 0.26, 0.48, 0.52, 0.74, 0.78, 1];
+  // Toy: three wide bands, black, white, black, that read from the chase camera.
+  const wide = rig.style > 0;
+  const bands = wide
+    ? [TRIM, TRIM, WHITE, WHITE, TRIM, TRIM]
+    : [TRIM, TRIM, WHITE, WHITE, TRIM, TRIM, WHITE, WHITE];
+  const ts = wide ? [0, 0.3, 0.34, 0.64, 0.68, 1] : [0, 0.22, 0.26, 0.48, 0.52, 0.74, 0.78, 1];
   lump.loft(
     tubeRings(
       at(0, 0, 0),
@@ -209,12 +229,12 @@ function refLump(rig: RoundRig): Lump {
     ),
     8,
   );
-  helmetHead(lump, at(0, 0.64, -0.04), rig.head, WHITE, false);
+  helmetHead(lump, at(0, 0.64, -0.04), rig.head, WHITE, false, rig.skin);
   for (const x of [-1, 1]) {
     const sh: V3 = at(x * 0.19 * C, 0.46, -0.02);
     ball(lump, sh, 0.055 * L, TRIM, 6);
-    rod(lump, sh, at(x * 0.2, 0.12, -0.05), 0.04 * L, shade(PALETTE.skin, 1), 6);
-    ball(lump, at(x * 0.2, 0.1, -0.06), 0.05 * rig.hand, PALETTE.skin, 6);
+    rod(lump, sh, at(x * 0.2, 0.12, -0.05), 0.04 * L, rig.skin, 6);
+    ball(lump, at(x * 0.2, 0.1, -0.06), 0.05 * rig.hand, rig.skin, 6);
   }
   return lump;
 }
@@ -249,11 +269,11 @@ export function createRoundMoto(style = 0): MotoActor {
   const rig = rigFor(style);
   const root = new Group();
   const lean = new Group();
-  lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE);
+  lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE * rig.grow);
   root.add(lean);
 
-  lean.add(wheel(WHEEL_Z), wheel(-WHEEL_Z));
-  mesh(frameLump(), lean, 'frame', rig.style);
+  lean.add(wheel(WHEEL_Z, rig), wheel(-WHEEL_Z, rig));
+  mesh(frameLump(rig), lean, 'frame', rig.style);
   mesh(driverLump(rig), lean, 'driver', rig.style);
   mesh(pillionLegs(rig), lean, 'pillion legs', rig.style);
 

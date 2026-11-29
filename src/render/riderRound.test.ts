@@ -2,6 +2,7 @@ import {
   DoubleSide,
   Mesh,
   MeshLambertMaterial,
+  MeshToonMaterial,
   PerspectiveCamera,
   Raycaster,
   Vector3,
@@ -18,11 +19,15 @@ import { poseRider } from './riderPose';
 let style = 0;
 const round = (kit = 1, player = false): RiderActor => createRider(kit, player, 'round', style);
 
+/** The rider and bike: Lambert at life, two-tone toon above style 0; not the shadow or the wake. */
+const isFigure = (m: unknown): boolean =>
+  (m instanceof MeshLambertMaterial || m instanceof MeshToonMaterial) && m.vertexColors;
+
 function triangles(actor: RiderActor): number {
   let n = 0;
   actor.root.traverse((node) => {
     // Rider and bike only: the shadow blob and the wake strip are drawn with basic materials.
-    if (!(node instanceof Mesh) || !(node.material instanceof MeshLambertMaterial)) return;
+    if (!(node instanceof Mesh) || !isFigure(node.material)) return;
     const g = node.geometry;
     n += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
   });
@@ -44,11 +49,11 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
   });
 
   describe('the round rider model: budget and shading', () => {
-    it('rider plus bike is between 400 and 2,000 triangles, for every kit', () => {
+    it('rider plus bike is between 400 and 2,400 triangles, for every kit', () => {
       for (let kit = 0; kit < KITS.length; kit++) {
         const n = triangles(round(kit, kit === 0));
         expect(n).toBeGreaterThanOrEqual(400);
-        expect(n).toBeLessThanOrEqual(2000);
+        expect(n).toBeLessThanOrEqual(2400);
       }
     });
 
@@ -57,12 +62,12 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
       let lambert = 0;
       actor.root.traverse((node) => {
         if (!(node instanceof Mesh)) return;
+        if (isFigure(node.material)) lambert++;
         if (node.material instanceof MeshLambertMaterial) {
-          lambert++;
           expect(node.material.flatShading).toBe(false);
         }
         const g = node.geometry;
-        if (node.material instanceof MeshLambertMaterial && g.index) {
+        if (isFigure(node.material) && g.index) {
           // Indexed: faces share vertices, so the normals are smooth rather than faceted.
           expect(g.index.count / 3).toBeGreaterThan(g.getAttribute('position').count / 3);
         }
@@ -102,7 +107,7 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
       }
       expect(actor.torso.position.y).toBeCloseTo(rigFor(style).torso.y);
       expect(actor.torso.rotation.x).toBeCloseTo(-0.95);
-      expect(actor.lean.scale.x).toBeCloseTo(1.3 * ROUND_SCALE);
+      expect(actor.lean.scale.x).toBeCloseTo(1.3 * ROUND_SCALE * rigFor(style).grow);
     });
 
     it('still carries the player marker, the shadow and a wake', () => {
@@ -278,44 +283,63 @@ describe('the style dial', () => {
     const life = rigFor(0);
     const toy = rigFor(1);
     expect(life.head).toBe(1);
-    expect(toy.head).toBeCloseTo(1.5);
-    expect(toy.hand).toBeCloseTo(1.5);
-    expect(toy.shoe).toBeCloseTo(1.4);
-    expect(toy.chunk).toBeCloseTo(1.25);
-    expect(toy.limb).toBeCloseTo(1.35);
-    expect(toy.thigh / life.thigh).toBeCloseTo(0.9);
-    expect(toy.shin / life.shin).toBeCloseTo(0.9);
-    expect(toy.bike).toBeCloseTo(0.9);
-    expect(toy.headPivot - toy.head * 0.12).toBeLessThan(life.headPivot - 0.12);
+    expect(toy.head).toBeCloseTo(2);
+    expect(toy.hand).toBeCloseTo(2);
+    expect(toy.shoe).toBeCloseTo(1.8);
+    expect(toy.chunkX).toBeCloseTo(1.5);
+    expect(toy.chunkZ).toBeCloseTo(1.4);
+    expect(toy.pelvis).toBeCloseTo(1.3);
+    expect(toy.torsoLen).toBeCloseTo(0.9);
+    expect(toy.grow).toBeCloseTo(1.3);
+    expect(toy.tube).toBeCloseTo(1.6);
+    expect(toy.tire).toBeCloseTo(1.8);
+    expect(toy.limb).toBeCloseTo(1.7);
+    expect(toy.thigh / life.thigh).toBeCloseTo(0.85);
+    expect(toy.shin / life.shin).toBeCloseTo(0.85);
+    expect(toy.bike).toBeCloseTo(0.85);
+    // The chin (pivot minus the head's half-height) sits lower on the torso: the neck is nearly gone.
+    expect(toy.headPivot - toy.head * 0.12).toBeLessThan(life.headPivot - 0.12 - 0.08);
   });
 
   it('interpolates linearly and clamps outside 0 to 1', () => {
     const half = rigFor(0.5);
-    expect(half.head).toBeCloseTo(lerp(1, 1.5, 0.5));
+    expect(half.head).toBeCloseTo(lerp(1, 2, 0.5));
     expect(half.thigh).toBeCloseTo(lerp(rigFor(0).thigh, rigFor(1).thigh, 0.5));
     expect(rigFor(-3).head).toBe(1);
-    expect(rigFor(9).head).toBeCloseTo(1.5);
+    expect(rigFor(9).head).toBeCloseTo(2);
     expect(rigFor(Number.NaN).head).toBe(1);
   });
 
   it('builds the head, hands and shoes at their scale', () => {
     const toy = createRider(1, false, 'round', 1);
-    expect(toy.torso.getObjectByName('head')!.parent!.scale.x).toBeCloseTo(1.5);
+    expect(toy.torso.getObjectByName('head')!.parent!.scale.x).toBeCloseTo(2);
     const life = createRider(1, false, 'round', 0);
     expect(life.torso.getObjectByName('head')!.parent!.scale.x).toBe(1);
   });
 
-  it('makes the kit colors bolder and the shading flatter at style 1, and leaves style 0 alone', () => {
-    const emissive = (style: number): number => {
-      let e = 0;
+  it('is lit smoothly at life and in two hard tones above it, with no emissive wash', () => {
+    const materials = (style: number): unknown[] => {
+      const found: unknown[] = [];
       createRider(1, false, 'round', style).root.traverse((n) => {
-        if (n instanceof Mesh && n.material instanceof MeshLambertMaterial) {
-          e = Math.max(e, n.material.emissive.r);
-        }
+        if (n instanceof Mesh && isFigure(n.material)) found.push(n.material);
       });
-      return e;
+      return found;
     };
-    expect(emissive(0)).toBe(0);
-    expect(emissive(1)).toBeGreaterThan(0.03);
+    expect(materials(0).every((m) => m instanceof MeshLambertMaterial)).toBe(true);
+    const toy = materials(1);
+    expect(toy.length).toBeGreaterThan(5);
+    for (const m of toy) {
+      expect(m).toBeInstanceOf(MeshToonMaterial);
+      const t = m as MeshToonMaterial;
+      expect(t.gradientMap).not.toBeNull();
+      expect(t.emissive.getHex()).toBe(0);
+    }
+  });
+
+  it('grows the whole figure, rider and bike, with the style', () => {
+    expect(
+      createRider(1, false, 'round', 1).lean.scale.x /
+        createRider(1, false, 'round', 0).lean.scale.x,
+    ).toBeCloseTo(1.3);
   });
 });

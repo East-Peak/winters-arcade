@@ -23,6 +23,13 @@ const VARIANTS = [
   { id: 'round-540', label: 'round riders, 540 lines', model: 'round', height: 540 },
   { id: 'round-720', label: 'round riders, 720 lines', model: 'round', height: 720 },
   { id: 'round-360', label: "round riders, today's 360 lines", model: 'round', height: 360 },
+  {
+    id: 'toy-540',
+    label: 'round riders, Toy style 1, 540 lines, with the moto',
+    model: 'round',
+    height: 540,
+    style: 1,
+  },
 ];
 const prefix = flag('prefix') ?? 'round';
 const cropOf = (name, fallback) => (flag(name) ?? fallback).split(',').map(Number);
@@ -37,6 +44,7 @@ const CPU_RATE = 4;
 const riders = (model) => (model === 'default' ? '' : `&riders=${model}`);
 const query = (s, height, model, extra = '') =>
   `?probe&play&s=${s}&freeze&seed=1&silent&res=${height}${riders(model)}${extra}`;
+const styleOf = (v) => (v.style ? `&style=${v.style}` : '');
 
 async function ready(page, frames = 5) {
   await page.waitForFunction((n) => (window.__wintersRendered ?? 0) >= n, frames, {
@@ -55,11 +63,11 @@ async function bunchAt(page, url, s) {
   });
 }
 
-async function shoot(browser, url, s, height, model, file) {
+async function shoot(browser, url, s, height, model, file, extra = '') {
   const context = await browser.newContext({ viewport: VIEWPORT });
   try {
     const page = await context.newPage();
-    await page.goto(url + query(s, height, model));
+    await page.goto(url + query(s, height, model, extra));
     await ready(page, 8);
     await page.waitForTimeout(600);
     await page.screenshot({ path: file });
@@ -74,13 +82,15 @@ const percentile = (xs, p) => {
 };
 
 /** Frame gaps over `seconds` of unfrozen play, from the same place, on the throttled phone. */
-async function frameGaps(browser, url, height, model) {
+async function frameGaps(browser, url, height, model, extra = '') {
   const context = await browser.newContext(devices['iPhone 13']);
   try {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
-    await page.goto(`${url}?probe&play&s=${FAR_S}&seed=1&silent&res=${height}${riders(model)}`);
+    await page.goto(
+      `${url}?probe&play&s=${FAR_S}&seed=1&silent&res=${height}${riders(model)}${extra}`,
+    );
     await ready(page, 10);
     await page.waitForTimeout(500);
     return await page.evaluate(
@@ -156,8 +166,8 @@ await withBrowserAndServer(async ({ browser, url }) => {
     const farFile = (v) => resolve(outDir, `look-${v.id}.png`);
     const closeFile = (v) => resolve(outDir, `look-close-${v.id}.png`);
     for (const v of VARIANTS) {
-      await shoot(browser, url, FAR_S, v.height, v.model, farFile(v));
-      await shoot(browser, url, closeS, v.height, v.model, closeFile(v));
+      await shoot(browser, url, FAR_S, v.height, v.model, farFile(v), styleOf(v));
+      await shoot(browser, url, closeS, v.height, v.model, closeFile(v), styleOf(v));
     }
     await contactSheet(
       browser,
@@ -181,7 +191,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
   const samples = new Map();
   for (let round = 0; round < COST_ROUNDS; round++) {
     for (const v of VARIANTS) {
-      const gaps = await frameGaps(browser, url, v.height, v.model);
+      const gaps = await frameGaps(browser, url, v.height, v.model, styleOf(v));
       samples.set(v.id, [...(samples.get(v.id) ?? []), ...gaps]);
     }
   }

@@ -14,7 +14,7 @@ mkdirSync(dir, { recursive: true });
 
 const STYLES = [
   ['Life 0', 0],
-  ['Arcade 0.6', 0.6],
+  ['Arcade 0.5', 0.5],
   ['Toy 1', 1],
 ];
 const LAB = 'riderlab&riders=round&res=540&kit=1&pose=seated&crank=20';

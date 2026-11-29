@@ -10,7 +10,10 @@ import {
   Matrix4,
   Mesh,
   MeshLambertMaterial,
+  MeshToonMaterial,
+  NearestFilter,
   Object3D,
+  RedFormat,
   Quaternion,
   RGBAFormat,
   SRGBColorSpace,
@@ -115,10 +118,20 @@ export interface RoundRig {
   shin: number;
   grips: { hoods: Vec3; drops: Vec3 };
   torso: Vector3;
-  /** How much thicker the limbs are, how much wider and deeper the chest and shoulders. */
+  /** How much thicker the limbs are; how much wider and deeper the chest and shoulders; the pelvis. */
   limb: number;
-  chunk: number;
+  chunkX: number;
+  chunkZ: number;
   pelvis: number;
+  /** The torso's length (the arcade rider has a shorter, chunkier one). */
+  torsoLen: number;
+  /** The whole figure, rider and bike together, on top of the actor scale: 1 at life, 1.3 at toy. */
+  grow: number;
+  /** Thickness of the bike's tubes and the tires' cross-section. */
+  tube: number;
+  tire: number;
+  /** Skin: warmer at toy. */
+  skin: number;
   head: number;
   hand: number;
   shoe: number;
@@ -130,8 +143,10 @@ export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
 export function rigFor(style: number): RoundRig {
   const s = Math.min(1, Math.max(0, Number.isFinite(style) ? style : 0));
-  const B = lerp(1, 0.9, s);
-  const hipX = HIP_X * lerp(1, 1.2, s);
+  const B = lerp(1, 0.85, s);
+  const T = lerp(1, 0.9, s);
+  const head = lerp(1, 2, s);
+  const hipX = HIP_X * lerp(1, 1.6, s);
   const scaled = (g: Vec3): Vec3 => [g[0] * B, g[1] * B, g[2] * B];
   return {
     style: s,
@@ -145,22 +160,36 @@ export function rigFor(style: number): RoundRig {
     shin: SHIN * B,
     grips: { hoods: scaled(GRIPS.hoods), drops: scaled(GRIPS.drops) },
     torso: TORSO_POSITION.clone().multiplyScalar(B),
-    limb: lerp(1, 1.35, s),
-    chunk: lerp(1, 1.25, s),
-    pelvis: lerp(1, 1.12, s),
-    head: lerp(1, 1.5, s),
-    hand: lerp(1, 1.5, s),
-    shoe: lerp(1, 1.4, s),
-    headPivot: 0.76 + 0.02 * s,
+    limb: lerp(1, 1.7, s),
+    chunkX: lerp(1, 1.5, s),
+    chunkZ: lerp(1, 1.4, s),
+    pelvis: lerp(1, 1.3, s),
+    torsoLen: T,
+    grow: lerp(1, 1.3, s),
+    tube: lerp(1, 1.6, s),
+    tire: lerp(1, 1.8, s),
+    skin: warmer(PALETTE.skin, s),
+    head,
+    hand: lerp(1, 2, s),
+    shoe: lerp(1, 1.8, s),
+    // The neck is nearly gone at toy: the chin sinks to the shoulders, the head sits on the torso.
+    headPivot: lerp(0.64, 0.54, s) * T + 0.12 * head,
   };
 }
 
-/** A kit color made bolder: more saturated by up to 15% at full style. */
+/** Skin pushed a little toward a warm orange at full style. */
+function warmer(hex: number, style: number): number {
+  const a = new Color().setHex(hex, SRGBColorSpace);
+  const b = new Color().setHex(0xf29a68, SRGBColorSpace);
+  return a.lerp(b, 0.4 * style).getHex(SRGBColorSpace);
+}
+
+/** A kit color made bolder: more saturated by up to 20% at full style, the same lightness. */
 function bolder(hex: number, style: number): number {
   const c = new Color().setHex(hex, SRGBColorSpace);
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl, SRGBColorSpace);
-  c.setHSL(hsl.h, Math.min(1, hsl.s * (1 + 0.15 * style)), hsl.l, SRGBColorSpace);
+  c.setHSL(hsl.h, Math.min(1, hsl.s * (1 + 0.2 * style)), hsl.l, SRGBColorSpace);
   return c.getHex(SRGBColorSpace);
 }
 
@@ -218,16 +247,28 @@ export const shade = (hex: number, f: number): number => {
   return out.getHex(SRGBColorSpace);
 };
 
+let gradient: DataTexture | null = null;
+
+/** Two tones with a hard step: the lit side, and the shadow side about 35% darker. */
+function toonGradient(): DataTexture {
+  if (!gradient) {
+    gradient = new DataTexture(new Uint8Array([166, 255]), 2, 1, RedFormat, UnsignedByteType);
+    gradient.minFilter = NearestFilter;
+    gradient.magFilter = NearestFilter;
+    gradient.generateMipmaps = false;
+    gradient.needsUpdate = true;
+  }
+  return gradient;
+}
+
 /**
- * At style 1 a little emissive light lifts the shadowed sides so color blocks stay bold, in place
- * of a lighting change (the scene's lights are shared with everything else).
+ * Life is Lambert, smooth. Above style 0 the figure is lit in two tones (a toon step): forms read
+ * as bold blocks, the lit side the kit color and the shadow side the same hue about 35% darker.
  */
-export const material = (style = 0): MeshLambertMaterial =>
-  new MeshLambertMaterial({
-    vertexColors: true,
-    flatShading: false,
-    emissive: new Color(1, 1, 1).multiplyScalar(0.05 * style),
-  });
+export const material = (style = 0): MeshLambertMaterial | MeshToonMaterial =>
+  style > 0
+    ? new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() })
+    : new MeshLambertMaterial({ vertexColors: true, flatShading: false });
 
 export const at = (x: number, y: number, z: number): V3 => [x, y, z];
 
@@ -304,7 +345,9 @@ const WHEEL_R = 0.35;
 const RIM = 0.06;
 const WHEEL_Z = 0.52;
 
-function wheelGroup(z: number): Group {
+function wheelGroup(z: number, fat = 1, style = 0): Group {
+  // `fat` thickens the tire's cross-section (the arcade bike's balloon tires).
+  const rim = RIM * fat;
   const group = new Group();
   group.position.set(0, WHEEL_R, z);
   const tire = new Lump();
@@ -317,16 +360,16 @@ function wheelGroup(z: number): Group {
   });
   tire.loft(
     [
-      section(-0.016, WHEEL_R - RIM),
-      section(-0.021, WHEEL_R - 0.006),
-      section(0.021, WHEEL_R - 0.006),
-      section(0.016, WHEEL_R - RIM),
+      section(-0.016 * fat, WHEEL_R - rim),
+      section(-0.021 * fat, WHEEL_R - 0.006),
+      section(0.021 * fat, WHEEL_R - 0.006),
+      section(0.016 * fat, WHEEL_R - rim),
     ],
     24,
   );
-  mesh(tire, group, 'tire');
+  mesh(tire, group, 'tire', style);
   const face = new Mesh(
-    new CircleGeometry(WHEEL_R - RIM, 24).rotateY(Math.PI / 2),
+    new CircleGeometry(WHEEL_R - rim, 24).rotateY(Math.PI / 2),
     new MeshLambertMaterial({
       map: spokeTexture(),
       // Alpha test, not blending: a wheel seen through another rider's wheel must still sort right.
@@ -339,24 +382,31 @@ function wheelGroup(z: number): Group {
   return group;
 }
 
-function frameMesh(): Lump {
+function frameMesh(k = 1): Lump {
   const f = PALETTE.bike;
   const lump = new Lump();
   const seatTop = at(0, 0.9, 0.07);
   const headTop = at(0, 0.88, -0.37);
   const headBottom = at(0, 0.77, -0.4);
   const bracket = at(0, BRACKET[0], BRACKET[1]);
-  rod(lump, seatTop, headTop, 0.019, f, 4); // top tube
-  rod(lump, bracket, headBottom, 0.026, f, 5); // down tube
-  rod(lump, bracket, seatTop, 0.021, f, 4); // seat tube
-  rod(lump, headBottom, headTop, 0.027, f, 4); // head tube
+  rod(lump, seatTop, headTop, 0.019 * k, f, 4); // top tube
+  rod(lump, bracket, headBottom, 0.026 * k, f, 5); // down tube
+  rod(lump, bracket, seatTop, 0.021 * k, f, 4); // seat tube
+  rod(lump, headBottom, headTop, 0.027 * k, f, 4); // head tube
   for (const x of [-1, 1]) {
-    rod(lump, at(x * 0.02, 0.86, 0.07), at(x * 0.045, WHEEL_R, WHEEL_Z), 0.012, f, 3); // seat stay
-    rod(lump, at(x * 0.02, BRACKET[0], BRACKET[1]), at(x * 0.045, WHEEL_R, WHEEL_Z), 0.014, f, 3); // chain stay
-    rod(lump, headBottom, at(x * 0.045, WHEEL_R, -WHEEL_Z), 0.016, f, 3); // fork leg
+    rod(lump, at(x * 0.02, 0.86, 0.07), at(x * 0.045, WHEEL_R, WHEEL_Z), 0.012 * k, f, 3); // seat stay
+    rod(
+      lump,
+      at(x * 0.02, BRACKET[0], BRACKET[1]),
+      at(x * 0.045, WHEEL_R, WHEEL_Z),
+      0.014 * k,
+      f,
+      3,
+    ); // chain stay
+    rod(lump, headBottom, at(x * 0.045, WHEEL_R, -WHEEL_Z), 0.016 * k, f, 3); // fork leg
   }
-  rod(lump, headTop, at(0, 0.915, -0.45), 0.017, f, 4); // stem
-  rod(lump, at(-0.2, 0.915, -0.45), at(0.2, 0.915, -0.45), 0.013, TAPE, 4); // tops
+  rod(lump, headTop, at(0, 0.915, -0.45), 0.017 * k, f, 4); // stem
+  rod(lump, at(-0.2, 0.915, -0.45), at(0.2, 0.915, -0.45), 0.013 * k, TAPE, 4); // tops
   for (const x of [-0.2, 0.2]) {
     // One smooth loft along the curve; the hood is thicker where the hand rests.
     const pts = BAR.points;
@@ -366,7 +416,7 @@ function frameMesh(): Lump {
       const dy = next[0] - prev[0];
       const dz = next[1] - prev[1];
       const len = Math.hypot(dy, dz) || 1;
-      const r = i === 1 || i === 2 ? 0.019 : 0.0125;
+      const r = (i === 1 || i === 2 ? 0.019 : 0.0125) * k;
       // The ring lies across the bar: u along x, v perpendicular in the side plane.
       return {
         c: at(x, y, z),
@@ -380,7 +430,7 @@ function frameMesh(): Lump {
     lump.loft(
       blobRings(
         at(x, BAR.hood[0] + 0.022, BAR.hood[1] - 0.012),
-        [0.02, 0.042, 0.05],
+        [0.02 * k, 0.042 * k, 0.05 * k],
         3,
         PALETTE.bike,
       ),
@@ -388,15 +438,18 @@ function frameMesh(): Lump {
     );
   }
   // Saddle: a long flattened oval, nose forward.
-  lump.loft(blobRings(at(0, 0.945, 0.12), [0.06, 0.022, 0.14], 2, shade(PALETTE.bike, 1.1)), 6);
+  lump.loft(
+    blobRings(at(0, 0.945, 0.12), [0.06 * k, 0.022 * k, 0.14], 2, shade(PALETTE.bike, 1.1)),
+    6,
+  );
   return lump;
 }
 
-function crankLump(): Lump {
+function crankLump(k = 1): Lump {
   const lump = new Lump();
   // Local +y is the angle-0 direction; one arm per side, opposite each other.
-  rod(lump, at(-0.075, 0, 0), at(-0.075, CRANK, 0), 0.014, PALETTE.post, 3);
-  rod(lump, at(0.075, 0, 0), at(0.075, -CRANK, 0), 0.014, PALETTE.post, 3);
+  rod(lump, at(-0.075, 0, 0), at(-0.075, CRANK, 0), 0.014 * k, PALETTE.post, 3);
+  rod(lump, at(0.075, 0, 0), at(0.075, -CRANK, 0), 0.014 * k, PALETTE.post, 3);
   return lump;
 }
 
@@ -428,25 +481,25 @@ function torsoAxes(y: number, rig: RoundRig): { rx: number; rz: number; cz: numb
     if (y <= b[0]) {
       const t = (y - a[0]) / (b[0] - a[0]);
       return {
-        rx: (a[1] + (b[1] - a[1]) * t) * f,
-        rz: (a[2] + (b[2] - a[2]) * t) * f,
+        rx: (a[1] + (b[1] - a[1]) * t) * f.x,
+        rz: (a[2] + (b[2] - a[2]) * t) * f.z,
         cz: a[3] + (b[3] - a[3]) * t,
       };
     }
   }
   const last = TORSO[TORSO.length - 1]!;
-  return { rx: last[1] * f, rz: last[2] * f, cz: last[3] };
+  return { rx: last[1] * f.x, rz: last[2] * f.z, cz: last[3] };
 }
 
 /** Chest and shoulders grow with the style by `chunk`; the pelvis only a little. */
-function chunkAt(y: number, rig: RoundRig): number {
-  return y < 0.15 ? rig.pelvis : rig.chunk;
+function chunkAt(y: number, rig: RoundRig): { x: number; z: number } {
+  return y < 0.15 ? { x: rig.pelvis, z: rig.pelvis } : { x: rig.chunkX, z: rig.chunkZ };
 }
 
 /** The body (torso, three-pocket band, neck): one mesh in torso space, no limbs or head. */
 function bodyLump(kit: Kit, rig: RoundRig): Lump {
   const lump = new Lump();
-  const skin = PALETTE.skin;
+  const skin = rig.skin;
   const jersey = kit.jersey;
   const side = shade(jersey, fall(0.62, rig.style));
   const back = (a: number): number =>
@@ -457,9 +510,9 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
       Math.abs(Math.cos(a)) > 0.78 ? side : body(a);
   const flat = (): number => jersey;
   const ring = (y: number, rx: number, rz: number, cz: number, color: Ring['color']): Ring => ({
-    c: at(0, y, cz),
-    u: at(rx * chunkAt(y, rig), 0, 0),
-    v: at(0, 0, rz * chunkAt(y, rig)),
+    c: at(0, y > 0 ? y * rig.torsoLen : y, cz),
+    u: at(rx * chunkAt(y, rig).x, 0, 0),
+    v: at(0, 0, rz * chunkAt(y, rig).z),
     color,
   });
   const T = TORSO;
@@ -468,7 +521,14 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
       ring(-0.15, 0, 0, 0, kit.shorts),
       ring(-0.08, 0.1, 0.088, 0.01, kit.shorts),
       ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
-      ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.jersey),
+      // Toy: a hem stripe in the helmet color around the jersey's bottom edge, to read at distance.
+      ...(rig.style > 0
+        ? [
+            ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.helmet),
+            ring(0.05, T[1]![1], T[1]![2], T[1]![3], kit.helmet),
+            ring(0.065, T[1]![1], T[1]![2], T[1]![3], kit.jersey),
+          ]
+        : [ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.jersey)]),
       ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], panel(flat)),
       ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(back)),
       ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], back),
@@ -482,14 +542,18 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
   // seam, a top edge line, darker than the jersey, lying flat on the cloth. The seams and the
   // top edge are dark enough to read from the chase camera at 540 lines.
   const cols = [-0.8, -0.3, -0.24, 0.24, 0.3, 0.8];
-  const rows = [0.012, 0.15, 0.163];
+  // Taller at toy so the three pockets read at chase distance (the rows are in torso-table units).
+  const rows =
+    rig.style > 0
+      ? [0.07, 0.07 + 0.2 * (1 + 0.6 * rig.style), 0.07 + 0.2 * (1 + 0.6 * rig.style) + 0.02]
+      : [0.012, 0.15, 0.163];
   const grid: V3[][] = rows.map((y) => {
     const { rx, rz, cz } = torsoAxes(y, rig);
     return cols.map((u) => {
       const x = u * 0.7071 * rx;
       // The octagon's back: from the vertex at 135 degrees through 90 to 45.
       const z = cz + rz * (1 - 0.2929 * Math.abs(u));
-      return at(x, y, z + 0.004);
+      return at(x, y * rig.torsoLen, z + 0.004);
     });
   });
   const pocket = shade(jersey, fall(0.7, rig.style));
@@ -498,7 +562,7 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
 
   // Neck: from inside the torso up to the head's pivot (shorter as the head grows).
   lump.loft(
-    tubeRings(at(0, 0.5, 0.02), at(0, rig.headPivot, 0.075), [
+    tubeRings(at(0, 0.5 * rig.torsoLen, 0.02), at(0, rig.headPivot, 0.075), [
       { t: 0, r: 0.062 * rig.limb, color: skin },
       { t: 1, r: 0.05 * rig.limb, color: skin },
     ]),
@@ -508,9 +572,10 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
 }
 
 /** The head: skull, ears, slim jaw, nose, wrap sunglasses, a compact helmet on the skull. Level frame, -z is the face. */
-function headLump(kit: Kit, style: number): Lump {
+function headLump(kit: Kit, rig: RoundRig): Lump {
+  const style = rig.style;
   const lump = new Lump();
-  const skin = PALETTE.skin;
+  const skin = rig.skin;
   lump.loft(
     blobRings(at(0, 0, 0), [0.078, 0.105, 0.098], 4, (a) => (Math.sin(a) > 0.45 ? HAIR : skin)),
     8,
@@ -530,12 +595,17 @@ function headLump(kit: Kit, style: number): Lump {
   }
   // The helmet: a smooth dome that hugs the skull, front rim above the brows, back rim low,
   // sides above the ears; three dark vent slots front to back on top.
+  const near = (a: number, deg: number, within: number): boolean =>
+    Math.abs((((a * 180) / Math.PI - deg + 540) % 360) - 180) < within;
   const vents = (ringIndex: number) => (a: number) => {
-    const slot =
-      ringIndex > 0 &&
-      [0, 180, 270, 90].some(
-        (deg) => Math.abs((((a * 180) / Math.PI - deg + 540) % 360) - 180) < 14,
-      );
+    // Toy: a lighter band over the top (a glossy look) and a stripe in the jersey color from the
+    // front to the back of the shell, so each rider can be told from behind; vents on the sides.
+    if (style > 0.3 && ringIndex > 0) {
+      if (near(a, 90, 20) || near(a, 270, 20)) return kit.jersey;
+      if (near(a, 0, 14) || near(a, 180, 14)) return shade(kit.helmet, 0.5);
+      return ringIndex === 1 ? shade(kit.helmet, 1.3) : kit.helmet;
+    }
+    const slot = ringIndex > 0 && [0, 180, 270, 90].some((deg) => near(a, deg, 14));
     return slot ? shade(kit.helmet, fall(0.35, style)) : kit.helmet;
   };
   const dome = blobRings(at(0, 0.014, 0.004), [0.097, 0.1, 0.108], 3, kit.helmet, 0, Math.PI * 0.5);
@@ -554,8 +624,8 @@ function upperArmLump(kit: Kit, rig: RoundRig): Lump {
       { t: 0, r: 0.05 * L, color: kit.jersey },
       { t: 0.3, r: 0.052 * L, color: kit.jersey },
       { t: 0.62, r: 0.047 * L, color: kit.jersey },
-      { t: 0.65, r: 0.045 * L, color: PALETTE.skin },
-      { t: 1, r: 0.04 * L, color: PALETTE.skin },
+      { t: 0.65, r: 0.045 * L, color: rig.skin },
+      { t: 1, r: 0.04 * L, color: rig.skin },
     ]),
     8,
   );
@@ -566,18 +636,18 @@ function upperArmLump(kit: Kit, rig: RoundRig): Lump {
 function forearmLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const L = rig.limb;
-  ball(lump, at(0, 0, 0), 0.047 * L, PALETTE.skin, 8);
+  ball(lump, at(0, 0, 0), 0.047 * L, rig.skin, 8);
   lump.loft(
     tubeRings(at(0, 0, 0), at(0, -FOREARM, 0), [
-      { t: 0, r: 0.045 * L, color: PALETTE.skin },
-      { t: 0.25, r: 0.044 * L, color: PALETTE.skin },
-      { t: 1, r: 0.03 * L, color: PALETTE.skin },
+      { t: 0, r: 0.045 * L, color: rig.skin },
+      { t: 0.25, r: 0.044 * L, color: rig.skin },
+      { t: 1, r: 0.03 * L, color: rig.skin },
     ]),
     8,
   );
   // The hand: a sphere about 9 cm across, the bar passing through its centre.
   const h = 0.045 * rig.hand;
-  lump.loft(blobRings(at(0, -FOREARM, 0), [h, h, h], 6, PALETTE.skin), 8);
+  lump.loft(blobRings(at(0, -FOREARM, 0), [h, h, h], 6, rig.skin), 8);
   return lump;
 }
 
@@ -595,8 +665,8 @@ function thighLump(kit: Kit, rig: RoundRig): Lump {
         { t: 0, r: [0.092 * L, 0.09 * L], color: kit.shorts },
         { t: 0.3, r: [0.1 * L, 0.088 * L], color: kit.shorts },
         { t: 0.55, r: [0.082 * L, 0.073 * L], color: kit.shorts },
-        { t: 0.575, r: [0.072 * L, 0.066 * L], color: PALETTE.skin },
-        { t: 1, r: [0.058 * L, 0.058 * L], color: PALETTE.skin },
+        { t: 0.575, r: [0.072 * L, 0.066 * L], color: rig.skin },
+        { t: 1, r: [0.058 * L, 0.058 * L], color: rig.skin },
       ],
       { start: true },
     ),
@@ -608,12 +678,12 @@ function thighLump(kit: Kit, rig: RoundRig): Lump {
 function shinLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const L = rig.limb;
-  ball(lump, at(0, 0, 0), 0.06 * L, PALETTE.skin, 8);
+  ball(lump, at(0, 0, 0), 0.06 * L, rig.skin, 8);
   lump.loft(
     tubeRings(at(0, 0, 0), at(0, -rig.shin, 0), [
-      { t: 0, r: 0.052 * L, color: PALETTE.skin },
-      { t: 0.3, r: [0.056 * L, 0.056 * L], color: PALETTE.skin },
-      { t: 0.72, r: 0.038 * L, color: PALETTE.skin },
+      { t: 0, r: 0.052 * L, color: rig.skin },
+      { t: 0.3, r: [0.056 * L, 0.056 * L], color: rig.skin },
+      { t: 0.72, r: 0.038 * L, color: rig.skin },
       { t: 0.74, r: (SOCK_R + 0.002) * L, color: SOCK },
       { t: 1, r: SOCK_R * L, color: SOCK },
     ]),
@@ -700,12 +770,15 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   const bike = new Group();
   bike.scale.setScalar(rig.bike);
   lean.add(bike);
-  mesh(frameMesh(), bike, 'frame');
-  const wheels: [Group, Group] = [wheelGroup(WHEEL_Z), wheelGroup(-WHEEL_Z)];
+  mesh(frameMesh(rig.tube), bike, 'frame', rig.style);
+  const wheels: [Group, Group] = [
+    wheelGroup(WHEEL_Z, rig.tire, rig.style),
+    wheelGroup(-WHEEL_Z, rig.tire, rig.style),
+  ];
   bike.add(wheels[0], wheels[1]);
   const crank = new Group();
   crank.position.set(0, BRACKET[0], BRACKET[1]);
-  mesh(crankLump(), crank, 'crank');
+  mesh(crankLump(rig.tube), crank, 'crank', rig.style);
   bike.add(crank);
   const pedals: [Object3D, Object3D] = [new Object3D(), new Object3D()];
   lean.add(...pedals);
@@ -718,7 +791,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   const head = new Group();
   head.position.set(0, rig.headPivot, 0.075);
   head.scale.setScalar(rig.head);
-  mesh(headLump(kit, rig.style), head, 'head', rig.style);
+  mesh(headLump(kit, rig), head, 'head', rig.style);
   torso.add(head);
   lean.add(torso);
 
@@ -812,7 +885,9 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   const placeArms = (grip: 'hoods' | 'drops'): void => {
     const reach = UPPER_ARM + FOREARM - 0.004;
     const shoulderOf = (side: number): Vector3 =>
-      new Vector3(side * SHOULDER_X * rig.chunk, SHOULDER_Y, 0).applyMatrix4(torso.matrix);
+      new Vector3(side * SHOULDER_X * rig.chunkX, SHOULDER_Y * rig.torsoLen, 0).applyMatrix4(
+        torso.matrix,
+      );
     torso.updateMatrix();
     // The hands stay on the bar. If a shoulder is too far from its grip, the torso comes forward.
     let excess = 0;
@@ -882,7 +957,10 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       out.push(
         {
           name: `${name} shoulder`,
-          a: toLean(torso, new Vector3(side * SHOULDER_X * rig.chunk, SHOULDER_Y, 0)),
+          a: toLean(
+            torso,
+            new Vector3(side * SHOULDER_X * rig.chunkX, SHOULDER_Y * rig.torsoLen, 0),
+          ),
           b: toLean(upperArms[i]!, new Vector3()),
           ball: 0.056 * rig.limb,
           radii: [0.052 * rig.limb],

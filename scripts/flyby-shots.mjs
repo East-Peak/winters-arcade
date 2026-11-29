@@ -10,16 +10,18 @@ import { withBrowserAndServer } from './lib/harness.mjs';
 
 const args = process.argv.slice(2);
 const out = resolve(args.find((a) => !a.startsWith('--')) ?? 'flyby-shots.png');
-const flag = (name, fallback) =>
-  args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
+const flag = (name, fallback) => {
+  const hit = args.find((a) => a.startsWith(`--${name}=`));
+  return hit ? hit.slice(`--${name}=`.length) : fallback;
+};
 const course = flag('course', 'winters');
 const into = Number(flag('into', '3.5'));
 const phone = args.includes('--phone');
 const dir = dirname(out);
 mkdirSync(dir, { recursive: true });
 // Keep in step with src/render/flyby.ts.
-const NAMES = ['roadside', 'head-on', 'overhead', 'low-rear', 'orbit'];
-const SECONDS = [6, 5.5, 6.5, 5, 7];
+const NAMES = ['roadside', 'head-on', 'overhead', 'low-rear', 'orbit', 'moto'];
+const SECONDS = [6, 5.5, 6.5, 5, 7, 6];
 const CYCLE = SECONDS.reduce((a, b) => a + b, 0);
 const starts = SECONDS.map((_, i) => SECONDS.slice(0, i).reduce((a, b) => a + b, 0));
 
@@ -53,7 +55,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
   const html = `<!doctype html><meta charset="utf-8"><style>
     body{margin:0;background:#15141a;color:#fff;font:600 20px/1 system-ui,sans-serif}
     h1{margin:0;padding:12px 16px;font-size:20px}
-    .grid{display:grid;grid-template-columns:repeat(${phone ? 5 : 2},${phone ? 300 : 960}px);gap:6px;padding:0 6px 6px}
+    .grid{display:grid;grid-template-columns:repeat(${phone ? 6 : 2},${phone ? 300 : 960}px);gap:6px;padding:0 6px 6px}
     figure{margin:0;position:relative}img{display:block;width:${phone ? 300 : 960}px;height:auto}
     figcaption{position:absolute;left:0;top:0;padding:8px 12px;background:rgba(0,0,0,.72)}
   </style><h1>Title flyby shots, ${course} course, round riders at 540 lines</h1><div class="grid">${cells
@@ -63,7 +65,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
     )
     .join('')}</div>`;
   const sheet = await browser.newContext({
-    viewport: { width: phone ? 1540 : 1938, height: 1700 },
+    viewport: { width: phone ? 1850 : 1938, height: 1700 },
   });
   const sp = await sheet.newPage();
   const htmlFile = resolve(dir, 'flyby-sheet.html');

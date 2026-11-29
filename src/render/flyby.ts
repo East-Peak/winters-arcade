@@ -3,10 +3,10 @@ import type { Track } from '../track/types';
 import type { CameraPose } from './camera';
 
 /** The title flyby: five shots on a loop, each placed from where the bunch is. Render-only. */
-export const SHOT_NAMES = ['roadside', 'head-on', 'overhead', 'low-rear', 'orbit'] as const;
+export const SHOT_NAMES = ['roadside', 'head-on', 'overhead', 'low-rear', 'orbit', 'moto'] as const;
 export type ShotName = (typeof SHOT_NAMES)[number];
 /** Seconds per shot, in order: all between 5 and 7. */
-export const SHOT_SECONDS: readonly number[] = [6, 5.5, 6.5, 5, 7];
+export const SHOT_SECONDS: readonly number[] = [6, 5.5, 6.5, 5, 7, 6];
 const CYCLE = SHOT_SECONDS.reduce((a, b) => a + b, 0);
 
 export interface ShotAt {
@@ -39,13 +39,15 @@ export interface Bunch {
   center: RiderPlace;
   /** Speed of the bunch, metres per second. */
   v: number;
+  /** The referee's moto, which rides ahead of the bunch (the moto shot is anchored on it). */
+  moto?: RiderPlace;
 }
 
 /** Riders within this many metres behind the leader are the bunch. */
 const GROUP_REACH = 30;
 
 /** The front, the back and the middle of the leader's group (a straggler far behind is not in the shot). */
-export function bunchOf(all: readonly RiderPlace[], v: number): Bunch {
+export function bunchOf(all: readonly RiderPlace[], v: number, moto?: RiderPlace): Bunch {
   let leader = all[0] ?? { s: 0, d: 0 };
   for (const r of all) if (r.s > leader.s) leader = r;
   const riders = all.filter((r) => r.s >= leader.s - GROUP_REACH);
@@ -63,6 +65,7 @@ export function bunchOf(all: readonly RiderPlace[], v: number): Bunch {
     tail: { s: tail.s, d: tail.d },
     center: { s: s / n, d: d / n },
     v,
+    ...(moto ? { moto: { s: moto.s, d: moto.d } } : {}),
   };
 }
 
@@ -162,6 +165,19 @@ export function flybyPose(
           position: place(t.s, t.d, -2.6, 0.9, 0.45),
           target: place(t.s, t.d, 9, 0, 1.0),
           fov: 64,
+        },
+        aspect,
+      );
+    }
+    case 'moto': {
+      // From ahead of the moto, low, looking back at it: the ref up close, the bunch coming on
+      // behind it down the road.
+      const m = bunch.moto ?? bunch.leader;
+      return framed(
+        {
+          position: place(m.s, m.d * 0.5, 9 - local * 0.3, 0, 1.5),
+          target: place(m.s, m.d, 0, 0, 1.4),
+          fov: 46,
         },
         aspect,
       );
