@@ -19,7 +19,7 @@ import { type Track } from '../track/types';
 import { drawWild, type Wild } from '../track/wild';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
-import { moveControl, placeMover, type MovePhase, type MoveSpec } from './moveRider';
+import { moveControl, moveReady, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
 import { withWillingness, type Willingness } from './tacticsCount';
 import { deriveSeed } from './rng';
@@ -74,6 +74,8 @@ export interface PlayOptions {
   /** The intents the computer riders ride with (the lab's own table, to take one part of a behavior away); the shipped table when absent. */
   readonly intents?: IntentTable;
   readonly incident?: IncidentKind;
+  /** Called once, with the race as the lone move is made (after the lab rider is placed). */
+  readonly onMove?: (race: Race) => void;
   /** Called after every step with the race before it and the race after (a check on the ride). */
   readonly onStep?: (before: Race, after: Race) => void;
   /** Race seconds before the race is called off; the course's own cap when absent (tests lower it). */
@@ -344,12 +346,13 @@ function ride(options: PlayOptions): RaceRecord {
       }
     }
     if (options.move && !moved) {
-      const lead = Math.max(...race.riders.slice(1).map((r) => r.s));
-      if (lead >= options.move.at) {
+      const ready = moveReady(race, options.move);
+      if (ready) {
         race = placeMover(race, options.move);
         history.length = 0;
         history.push(race);
         moved = true;
+        options.onMove?.(race);
       }
     }
     if (incident) race = incident.patch(race);

@@ -10,6 +10,7 @@ import {
   LONE_MOVE,
   MEASURE_PLACES,
   END_GAP,
+  moveReady,
   placeMover,
 } from './moveRider';
 import { playRace } from './play';
@@ -44,6 +45,24 @@ describe('placeMover', () => {
     expect(me.d).toBe(1.8);
     expect(me.effort.matches).toBe(3);
     expect(placed.riders.slice(1)).toEqual(race.riders.slice(1));
+  });
+
+  it('keeping its own boosts: nothing is topped up or taken away (an attack with what the rider has)', () => {
+    const had = {
+      ...race,
+      riders: race.riders.map((r, i) =>
+        i === 0 ? { ...r, effort: { ...r.effort, matches: 1 } } : r,
+      ),
+    };
+    const placed = placeMover(had, {
+      at: 800,
+      matches: 3,
+      ahead: 6,
+      inPlace: true,
+      keepBoosts: true,
+    });
+    expect((placed.riders[0] as Rider).effort.matches).toBe(1);
+    expect(placed.riders[0]).toEqual(had.riders[0]);
   });
 
   it('leaves every other rider exactly as it was', () => {
@@ -140,5 +159,33 @@ describe('the lone move in a played race', () => {
   it('a race with no move asked for is unmoved', () => {
     const record = playRace({ seed: 3, persona: 'competent', course: 'winters', capSeconds: 5 });
     expect(record.moved).toBe(false);
+  });
+});
+
+describe('when the move begins', () => {
+  const field = (mine: number, others: number[]) =>
+    scene([{ s: mine, d: 1.8, v: 20 }, ...others.map((s) => ({ s, d: 1.4, v: 20 }))], [], track);
+  const spec = { at: 800, matches: 3, ahead: 6 } as const;
+
+  it('by default, the first step the field’s leader reaches the place, wherever the lab rider is', () => {
+    expect(moveReady(field(700, [799, 790, 780]), spec)).toBe(false);
+    expect(moveReady(field(700, [800, 790, 780]), spec)).toBe(true);
+  });
+
+  it('from second wheel, only at or past the place and with exactly one rider ahead', () => {
+    const second = { ...spec, when: 'secondWheel' } as const;
+    expect(moveReady(field(810, [820, 790, 780]), second)).toBe(true);
+    expect(moveReady(field(810, [820, 815, 780]), second)).toBe(false);
+    expect(moveReady(field(810, [790, 780]), second)).toBe(false);
+    expect(moveReady(field(790, [820, 780]), second)).toBe(false);
+  });
+
+  it('from mid-bunch, at or past the place with two or three riders ahead (not first, not second, not last)', () => {
+    const mid = { ...spec, when: 'midBunch' } as const;
+    expect(moveReady(field(810, [820, 815, 780]), mid)).toBe(true);
+    expect(moveReady(field(810, [820, 815, 812, 780]), mid)).toBe(true);
+    expect(moveReady(field(810, [820, 780]), mid)).toBe(false);
+    expect(moveReady(field(810, [820, 815, 812, 811, 780]), mid)).toBe(false);
+    expect(moveReady(field(790, [820, 815, 780]), mid)).toBe(false);
   });
 });

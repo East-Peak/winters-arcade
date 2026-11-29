@@ -129,6 +129,26 @@ try {
         console.log(JSON.stringify(row ?? { seed, place, wind: wind.name, none: true }));
       }
     }
+  } else if (command === 'attack') {
+    // Ruling 27: a legal in-place attack, the competent persona's own boosts. --from midBunch|secondWheel
+    const study = await server.ssrLoadModule('/src/lab/moveStudy.ts');
+    const real = await server.ssrLoadModule('/src/lab/realPlay.ts');
+    const wind = study.studyWinds().find((w) => w.name === flag('wind'));
+    if (!wind) throw new Error(`--wind must be one of calm, prevailing, strong, northerly`);
+    const from = flag('from-where', 'midBunch');
+    for (const place of flag('places', 'flats,taper,pastKom').split(',')) {
+      for (const seed of seedList()) {
+        console.log(JSON.stringify(real.attackRow(seed, place, from, wind)));
+      }
+    }
+  } else if (command === 'ordinary') {
+    const study = await server.ssrLoadModule('/src/lab/moveStudy.ts');
+    const real = await server.ssrLoadModule('/src/lab/realPlay.ts');
+    const wind = study.studyWinds().find((w) => w.name === flag('wind'));
+    if (!wind) throw new Error(`--wind must be one of calm, prevailing, strong, northerly`);
+    for (const seed of seedList()) {
+      console.log(JSON.stringify(real.ordinaryRow(seed, flag('persona', 'competent'), wind)));
+    }
   } else if (command === 'proof') {
     const study = await server.ssrLoadModule('/src/lab/moveStudy.ts');
     const proofs = await server.ssrLoadModule('/src/lab/b4Proofs.ts');
@@ -183,7 +203,7 @@ try {
     }
   } else {
     throw new Error(
-      'usage: b4-measure.mjs bench | move | block | proof --what <name> --wind <name>',
+      'usage: b4-measure.mjs bench | move | block | attack | ordinary | proof --what <name> --wind <name>',
     );
   }
 } finally {

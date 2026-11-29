@@ -22,6 +22,14 @@ export interface MoveSpec {
    * which no player can do, and which is what the survival studies use.)
    */
   readonly inPlace?: boolean;
+  /** With `inPlace`: do not touch the rider's boosts at all (no top-up, none taken away): it attacks with the ones it has. */
+  readonly keepBoosts?: boolean;
+  /**
+   * When the attack begins: by default the first step the field's leader reaches `at`; `secondWheel`, the first step
+   * at or past `at` on which the lab rider is second on the road (one rider ahead of it); `midBunch`, the first such
+   * step on which two or three riders are ahead of it (third or fourth of six).
+   */
+  readonly when?: 'secondWheel' | 'midBunch';
 }
 
 /**
@@ -43,8 +51,21 @@ export { END_GAP, FORM_GAP };
 /** A move that has not formed this many seconds after it was made never did. */
 export const FORM_WINDOW = 30;
 
+/** Is it time for the lab rider to make its move (see `MoveSpec.when`)? */
+export function moveReady(race: Race, spec: MoveSpec): boolean {
+  const mine = (race.riders[0] as Rider).s;
+  if (spec.when !== undefined) {
+    const ahead = race.riders.filter((r) => r.s > mine).length;
+    return (
+      mine >= spec.at && (spec.when === 'secondWheel' ? ahead === 1 : ahead === 2 || ahead === 3)
+    );
+  }
+  return Math.max(...race.riders.slice(1).map((r) => r.s)) >= spec.at;
+}
+
 /** The race with the lab rider put where the move is made; nobody else is touched. */
 export function placeMover(race: Race, spec: MoveSpec): Race {
+  if (spec.inPlace === true && spec.keepBoosts === true) return race;
   if (spec.inPlace === true) {
     return {
       ...race,
