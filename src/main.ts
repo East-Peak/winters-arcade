@@ -321,4 +321,7 @@ async function boot(): Promise<void> {
   requestAnimationFrame(frame);
 }
 
-void boot();
+// The rider design viewer (?riderlab) is a separate view, loaded only when asked for; the game
+// does not boot behind it.
+if (params.has('riderlab')) void import('./riderlab/lab').then((lab) => lab.startRiderLab());
+else void boot();
