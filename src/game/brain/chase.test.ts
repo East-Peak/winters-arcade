@@ -35,6 +35,7 @@ const allocation = (tick: number, roles: Partial<Record<number, Role>>): Allocat
   roles: [0, 1, 2, 3, 4, 5].map((i) => roles[i] ?? 'ride'),
   since: [0, 0, 0, 0, 0, 0],
   rest: [0, 0, 0, 0, 0, 0],
+  passed: [0, 0, 0, 0, 0, 0],
   members: [false, true, false, false, false, false],
 });
 

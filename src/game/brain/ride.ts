@@ -11,9 +11,14 @@ import { steerToward, type BrainView } from './view';
 /** Each layer is given the lane chosen so far and returns the lane it wants instead (or the same). */
 type LaneLayer = (view: BrainView, lane: number) => number;
 
-/** Wheel-followers sit in the lane of the rider ahead. */
+/**
+ * Wheel-followers sit in the lane of the rider ahead. A rider sent to work (chase, bridge, block)
+ * does not: it keeps its own lane to the wheel, so it can come round on the side it is on.
+ */
 const followWheel: LaneLayer = ({ me, wheel }, lane) =>
-  me.profile.drafts && wheel && wheel.lane !== null ? wheel.lane : lane;
+  me.profile.drafts && wheel && wheel.lane !== null && me.brain.intent === 'ride'
+    ? wheel.lane
+    : lane;
 
 /** The feed zone this rider is heading for: one whose bottle they have not been handed yet. */
 const takeBottle: LaneLayer = ({ me, track }, lane) => {
@@ -130,10 +135,11 @@ export function primeSprint(
 export function ridePlan(
   view: BrainView,
   memory: Memory = view.me.brain.memory,
-  channels: { readonly sprint?: boolean } = {},
+  channels: { readonly sprint?: boolean; readonly script?: boolean } = {},
 ): Thought {
   const lane = rideLane(view);
-  const scripted = attackNow(view);
+  // The script's attacks wait where a job says so (a block); they fire again when the rider rides.
+  const scripted = channels.script === false ? false : attackNow(view);
   // A prime sprint is allowed in ride and chase only; its memory is carried through the others.
   const sprint = channels.sprint === false ? NO_SPRINT : primeSprint(view, scripted, memory);
   const control: Control = {

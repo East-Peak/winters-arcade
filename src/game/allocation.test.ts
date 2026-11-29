@@ -4,6 +4,9 @@ import {
   allocate,
   LEGS_MARGIN,
   MAX_CHASERS,
+  MIN_CYCLE,
+  BLOCK_MAX,
+  BLOCK_PASSED,
   BRIDGE_MAX,
   BRIDGE_RANGE,
   NO_ALLOCATION,
@@ -29,6 +32,8 @@ function riders(
   legs: Partial<Record<Id, number>> = {},
   intents: Partial<Record<Id, string>> = {},
   matches: Partial<Record<Id, number>> = {},
+  at: Partial<Record<Id, number>> = {},
+  holding: readonly Id[] = [],
 ): Rider[] {
   const race = scene(
     IDS.map((id, i) => ({
@@ -44,8 +49,13 @@ function riders(
     const id = IDS[i] as Id;
     return {
       ...r,
+      s: at[id] ?? r.s,
       effort: { ...r.effort, legs: legs[id] ?? 1, matches: matches[id] ?? 3 },
-      brain: { ...r.brain, intent: intents[id] ?? 'ride' },
+      brain: {
+        ...r.brain,
+        intent: intents[id] ?? 'ride',
+        memory: holding.includes(id) ? { hold: 1 } : {},
+      },
     };
   });
 }
@@ -58,6 +68,7 @@ const moveOf = (ids: readonly Id[], gap = 5): MoveState => ({
 
 const KEY = 1234;
 const bridging = (a: Allocation): Id[] => IDS.filter((_, i) => a.roles[i] === 'bridge');
+const blocking = (a: Allocation): Id[] => IDS.filter((_, i) => a.roles[i] === 'block');
 const roles = (a: Allocation): string[] => [...a.roles];
 const chasing = (a: Allocation): Id[] => IDS.filter((_, i) => a.roles[i] === 'chase');
 
@@ -86,9 +97,9 @@ describe('the allocation, once a tick', () => {
   it('has a third eligible rider hesitate: at most two work at once', () => {
     const a = allocate(NO_ALLOCATION, riders(), moveOf(['diesel']), KEY, 10);
     expect(chasing(a)).toHaveLength(2);
-    // limpet and rookie were eligible and willing, and did not go
-    expect(a.roles[4]).toBe('ride');
+    // the rookie was eligible and willing, and did not go (the Limpet, the Diesel's ally, blocks)
     expect(a.roles[5]).toBe('ride');
+    expect(a.roles[4]).toBe('block');
   });
 
   it('breaks ties by roster order, and lets the more willing go first', () => {
@@ -161,6 +172,7 @@ describe('a chase, second by second', () => {
     roles: ['ride', 'ride', 'chase', 'ride', 'ride', 'ride'],
     since: [0, 0, 5, 0, 0, 0],
     rest: [0, 0, 0, 0, 0, 0],
+    passed: [0, 0, 0, 0, 0, 0],
     members: [false, true, false, false, false, false],
   };
   const on = riders({ feather: { pull: 10 } }, {}, { feather: 'chase' });
@@ -184,16 +196,16 @@ describe('a chase, second by second', () => {
     expect(a.since[2]).toBe(15);
   });
 
-  it('lets the chaser go the moment the move is over: forced, no rest', () => {
+  it('lets the chaser go the moment the move is over: forced, and no six-second rest (only the ten-second spacing)', () => {
     const a = allocate(working, on, NO_MOVE, KEY, 13);
     expect(roles(a)).toEqual(['ride', 'ride', 'ride', 'ride', 'ride', 'ride']);
-    expect(a.rest[2]).toBe(0);
+    expect(a.rest[2]).toBe(5 + MIN_CYCLE);
   });
 
   it('lets the chaser go the moment its ally is in the move: forced, no rest', () => {
     const a = allocate(working, on, moveOf(['diesel', 'rookie']), KEY, 13);
-    expect(a.roles[2]).toBe('ride');
-    expect(a.rest[2]).toBe(0);
+    expect(a.roles[2]).not.toBe('chase');
+    expect(a.rest[2]).toBe(5 + MIN_CYCLE);
   });
 
   it('notices a chaser that stopped itself at its Legs floor, and makes it rest before it is sent again', () => {
@@ -290,6 +302,7 @@ describe('who bridges', () => {
       roles: ['ride', 'ride', 'bridge', 'ride', 'ride', 'ride'],
       since: [0, 0, 5, 0, 0, 0],
       rest: [0, 0, 0, 0, 0, 0],
+      passed: [0, 0, 0, 0, 0, 0],
       members: [false, true, false, false, false, false],
     };
     const on = riders({ feather: jumper }, {}, { feather: 'bridge' });
@@ -298,12 +311,204 @@ describe('who bridges', () => {
     expect(stays.since[2]).toBe(5);
     const joined = allocate(working, on, moveOf(['diesel', 'feather'], 4), KEY, 13);
     expect(joined.roles[2]).toBe('ride');
-    expect(joined.rest[2]).toBe(0);
+    expect(joined.rest[2]).toBe(5 + MIN_CYCLE);
     const failed = allocate(working, on, moveOf(['diesel'], 4), KEY, 5 + BRIDGE_MAX);
     expect(failed.roles[2]).toBe('ride');
     expect(failed.rest[2]).toBe(5 + BRIDGE_MAX + REST_SECONDS);
     const far = allocate(working, on, moveOf(['diesel'], 20), KEY, 13);
     expect(far.roles[2]).toBe('ride');
     expect(far.rest[2]).toBe(13 + REST_SECONDS);
+  });
+});
+
+describe('who blocks', () => {
+  it('only an ally of a rider in the move: the Limpet blocks for the Diesel', () => {
+    const a = allocate(NO_ALLOCATION, riders(), moveOf(['diesel']), KEY, 10);
+    expect(blocking(a)).toEqual(['limpet']);
+    expect(chasing(a)).toEqual(['feather', 'metronome']);
+  });
+
+  it('the Metronome blocks for the player’s move', () => {
+    expect(blocking(allocate(NO_ALLOCATION, riders(), moveOf(['you']), KEY, 10))).toEqual([
+      'metronome',
+    ]);
+  });
+
+  it('nobody blocks when there is no move, or for a move with no ally of a field rider', () => {
+    expect(blocking(allocate(NO_ALLOCATION, riders(), NO_MOVE, KEY, 10))).toEqual([]);
+    // the move is a rider whose ally is also in it: nobody in the field is an ally of it
+    const both = moveOf(['diesel', 'limpet']);
+    expect(blocking(allocate(NO_ALLOCATION, riders(), both, KEY, 10))).toEqual([]);
+  });
+
+  it('one blocker at a time: the ally nearest the front', () => {
+    const near = riders({}, {}, {}, {}, { rookie: 1100, feather: 1050 });
+    // the move is the Limpet and the Diesel... use the two pairs: the move holds metronome-less pairs
+    const a = allocate(NO_ALLOCATION, near, moveOf(['diesel', 'metronome']), KEY, 10);
+    // allies of the move: the Limpet (of the Diesel) and the player (of the Metronome); the player never works
+    expect(blocking(a)).toEqual(['limpet']);
+    const two = riders({}, {}, {}, {}, { rookie: 1100, feather: 1050, limpet: 900 });
+    const b = allocate(NO_ALLOCATION, two, moveOf(['diesel', 'feather']), KEY, 10);
+    // the Limpet (900) and the Rookie (1100) are the allies; the Rookie is nearer the front
+    expect(blocking(b)).toEqual(['rookie']);
+  });
+
+  it('not inside the last stretch: the limit is where blocking stops', () => {
+    const near = riders({}, {}, {}, {}, { limpet: 5500 });
+    const a = allocate(NO_ALLOCATION, near, moveOf(['diesel']), KEY, 10, 5385);
+    expect(blocking(a)).toEqual([]);
+    expect(blocking(allocate(NO_ALLOCATION, near, moveOf(['diesel']), KEY, 10, 6000))).toEqual([
+      'limpet',
+    ]);
+  });
+
+  it('is sent only while someone is working to bring the move back: there is nothing to block otherwise', () => {
+    const nobody = riders({
+      feather: { willing: 0 },
+      metronome: { willing: 0 },
+      rookie: { willing: 0 },
+    });
+    expect(blocking(allocate(NO_ALLOCATION, nobody, moveOf(['diesel']), KEY, 10))).toEqual([]);
+    // but a blocker already holding the front stays when the chasers have gone
+    const holder: Allocation = {
+      tick: 9,
+      roles: ['ride', 'ride', 'ride', 'ride', 'block', 'ride'],
+      since: [0, 0, 0, 0, 5, 0],
+      rest: [0, 0, 0, 0, 0, 0],
+      passed: [0, 0, 0, 0, 0, 0],
+      members: [false, true, false, false, false, false],
+    };
+    const held = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000 }, ['limpet']);
+    const quiet = { ...nobody[4]!, brain: held[4]!.brain, s: 1000 };
+    const still = nobody.map((r, i) => (i === 4 ? quiet : r));
+    expect(blocking(allocate(holder, still, moveOf(['diesel']), KEY, 10))).toEqual(['limpet']);
+  });
+
+  it('does not use up a chaser’s place', () => {
+    const a = allocate(NO_ALLOCATION, riders(), moveOf(['diesel']), KEY, 10);
+    expect(blocking(a).length + chasing(a).length).toBe(3);
+  });
+
+  const holding: Allocation = {
+    tick: 12,
+    roles: ['ride', 'ride', 'ride', 'ride', 'block', 'ride'],
+    since: [0, 0, 0, 0, 5, 0],
+    rest: [0, 0, 0, 0, 0, 0],
+    passed: [0, 0, 0, 0, 0, 0],
+    members: [false, true, false, false, false, false],
+  };
+  const on = (at: Partial<Record<Id, number>> = {}) =>
+    riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000, ...at }, ['limpet']);
+
+  it('keeps its blocker through the hold, and counts the seconds it has been passed', () => {
+    const front = allocate(holding, on(), moveOf(['diesel']), KEY, 13);
+    expect(front.roles[4]).toBe('block');
+    expect(front.passed[4]).toBe(0);
+    const passed = allocate(holding, on({ feather: 1010 }), moveOf(['diesel']), KEY, 13);
+    expect(passed.roles[4]).toBe('block');
+    expect(passed.passed[4]).toBe(1);
+    const back = allocate(
+      { ...holding, passed: [0, 0, 0, 0, 1, 0] },
+      on(),
+      moveOf(['diesel']),
+      KEY,
+      14,
+    );
+    expect(back.passed[4]).toBe(0);
+  });
+
+  it('gives way once it has been passed for more than two seconds, and rests', () => {
+    expect(BLOCK_PASSED).toBe(3);
+    const was = { ...holding, passed: [0, 0, 0, 0, BLOCK_PASSED - 1, 0] };
+    const a = allocate(was, on({ feather: 1010 }), moveOf(['diesel']), KEY, 13);
+    expect(a.roles[4]).toBe('ride');
+    expect(a.rest[4]).toBe(13 + REST_SECONDS);
+  });
+
+  it('is not passed while it is still working its way to the front: only a hold can be passed', () => {
+    const approaching = riders({}, {}, { limpet: 'block' }, {}, { limpet: 990, feather: 1010 });
+    const was = { ...holding, passed: [0, 0, 0, 0, BLOCK_PASSED - 1, 0] };
+    const a = allocate(was, approaching, moveOf(['diesel']), KEY, 13);
+    expect(a.roles[4]).toBe('block');
+    expect(a.passed[4]).toBe(0);
+  });
+
+  it('lets go after its longest hold, by choice', () => {
+    const a = allocate(holding, on(), moveOf(['diesel']), KEY, 5 + BLOCK_MAX);
+    expect(a.roles[4]).toBe('ride');
+    expect(a.rest[4]).toBe(5 + BLOCK_MAX + REST_SECONDS);
+  });
+
+  it('lets go at once (no six-second rest) when the move is caught or the ally is no longer in it', () => {
+    const caught = allocate(holding, on(), NO_MOVE, KEY, 13);
+    expect(caught.roles[4]).toBe('ride');
+    expect(caught.rest[4]).toBe(5 + MIN_CYCLE);
+    const gone = allocate(holding, on(), moveOf(['feather']), KEY, 13);
+    expect(gone.roles[4]).toBe('ride');
+    expect(gone.rest[4]).toBe(5 + MIN_CYCLE);
+  });
+
+  it('lets go at the limit, with no rest', () => {
+    const a = allocate(holding, on({ limpet: 5400 }), moveOf(['diesel']), KEY, 13, 5385);
+    expect(a.roles[4]).toBe('ride');
+    expect(a.rest[4]).toBe(5 + MIN_CYCLE);
+  });
+});
+
+describe('no rider enters a job more than six times in a minute', () => {
+  const spentFast: Allocation = {
+    tick: 12,
+    roles: ['ride', 'ride', 'chase', 'ride', 'ride', 'ride'],
+    since: [0, 0, 11, 0, 0, 0],
+    rest: [0, 0, 0, 0, 0, 0],
+    passed: [0, 0, 0, 0, 0, 0],
+    members: [false, true, false, false, false, false],
+  };
+
+  it('a rider that empties itself a second after it started rests until ten seconds after it entered', () => {
+    expect(MIN_CYCLE).toBe(10);
+    const spent = riders({}, { feather: 0.3 }, { feather: 'ride' });
+    const a = allocate(spentFast, spent, moveOf(['diesel']), KEY, 12);
+    expect(a.rest[2]).toBe(11 + MIN_CYCLE);
+  });
+
+  it('a blocker passed at once gives way, and rests until ten seconds after it entered', () => {
+    const fresh: Allocation = {
+      ...spentFast,
+      roles: ['ride', 'ride', 'ride', 'ride', 'block', 'ride'],
+      since: [0, 0, 0, 0, 10, 0],
+      passed: [0, 0, 0, 0, BLOCK_PASSED - 1, 0],
+    };
+    const passed = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000, feather: 1010 }, [
+      'limpet',
+    ]);
+    const a = allocate(fresh, passed, moveOf(['diesel']), KEY, 12);
+    expect(a.roles[4]).toBe('ride');
+    expect(a.rest[4]).toBe(10 + MIN_CYCLE);
+  });
+
+  it('over a long chase and block, no rider is given a job more than six times in any minute', () => {
+    let a: Allocation = NO_ALLOCATION;
+    const entries: number[][] = [[], [], [], [], [], []];
+    const all = riders();
+    for (let tick = 1; tick < 600; tick++) {
+      // riders take their jobs as the intents would, and tire at their floors now and then
+      const taken = all.map((r, i) => ({
+        ...r,
+        brain: { ...r.brain, intent: a.roles[i] ?? 'ride' },
+        effort: { ...r.effort, legs: tick % 7 === i ? 0.3 : 1 },
+      }));
+      const next = allocate(a, taken, moveOf(['diesel']), KEY, tick);
+      next.roles.forEach((role, i) => {
+        if (role !== 'ride' && (a.roles[i] ?? 'ride') === 'ride') entries[i]?.push(tick);
+      });
+      a = next;
+    }
+    for (const at of entries) {
+      at.forEach((t, k) => {
+        expect(at.slice(0, k + 1).filter((u) => u > t - 60).length).toBeLessThanOrEqual(6);
+      });
+    }
+    expect(entries.flat().length).toBeGreaterThan(20);
   });
 });

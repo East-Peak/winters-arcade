@@ -18,6 +18,8 @@ export function comesThrough(index: number, race: Race, wheelHeld: boolean): boo
   if (wheelHeld || me.effort.attackTimeLeft > 0) return true;
   const { intent } = me.brain;
   if (intent === 'chase' || intent === 'bridge') return true;
+  // A blocker comes through to the front, and once it holds it, goes round no one.
+  if (intent === 'block') return me.brain.memory.hold !== 1;
   if (race.move.move !== null && race.allocation.members[index] === false) return false;
   if (!me.profile.drafts) return true;
   return (race.time + index * AI.rotation.stagger) % AI.rotation.period < AI.rotation.turn;

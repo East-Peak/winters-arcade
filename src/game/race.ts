@@ -44,7 +44,7 @@ import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { readRace } from './raceRead';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
-import { allocate, NO_ALLOCATION } from './allocation';
+import { allocate, BLOCK_LAST, NO_ALLOCATION } from './allocation';
 import { raceKey } from './chance';
 import { NO_MOVE, stepMove } from './move';
 import { openMusette } from './musette';
@@ -504,13 +504,21 @@ function tickTactics(
   race: Race,
   riders: readonly Rider[],
   time: number,
+  blockUntil: number,
 ): Pick<Race, 'move' | 'allocation'> {
   const stepsPerSecond = Math.round(1 / GAME.dt);
   const step = Math.round(time / GAME.dt);
   if (step % stepsPerSecond !== 0) return { move: race.move, allocation: race.allocation };
   const tick = step / stepsPerSecond;
   const move = stepMove(race.move, readRace({ ...race, riders, time }), tick);
-  const allocation = allocate(race.allocation, riders, move, raceKey(race.wind, race.wild), tick);
+  const allocation = allocate(
+    race.allocation,
+    riders,
+    move,
+    raceKey(race.wind, race.wild),
+    tick,
+    blockUntil,
+  );
   return { move, allocation };
 }
 
@@ -761,7 +769,7 @@ function advance(
     primesWon,
     pickups,
     ...(course.tactics
-      ? tickTactics(race, riders, nextTime)
+      ? tickTactics(race, riders, nextTime, finishLine(course).at - BLOCK_LAST)
       : { move: race.move, allocation: race.allocation }),
     events,
   };

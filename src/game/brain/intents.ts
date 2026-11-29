@@ -1,3 +1,4 @@
+import { blockIntent } from './block';
 import { bridgeIntent } from './bridge';
 import { chaseIntent } from './chase';
 import type { IntentTable } from './intent';
@@ -11,6 +12,7 @@ export const INTENTS: IntentTable = Object.freeze({
   ride: rideIntent,
   chase: chaseIntent,
   bridge: bridgeIntent,
+  block: blockIntent,
 });
 
 /** The intent every rider starts on: today's policy. */

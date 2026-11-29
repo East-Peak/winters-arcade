@@ -44,6 +44,7 @@ function withMove(race: Race, ids: string[]): Race {
       roles: race.riders.map(() => 'ride'),
       since: race.riders.map(() => 0),
       rest: race.riders.map(() => 0),
+      passed: race.riders.map(() => 0),
       members,
     },
   };

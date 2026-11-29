@@ -9,6 +9,7 @@ const at = (tick: number, roles: Role[]): Allocation => ({
   roles,
   since: roles.map(() => 0),
   rest: roles.map(() => 0),
+  passed: roles.map(() => 0),
   members: roles.map(() => false),
 });
 const R = 'ride';
@@ -30,6 +31,7 @@ describe('counting what the bunch does', () => {
 
   it('counts the bridges and the blocks apart from the chases', () => {
     const counter = createTacticsCounter();
+    counter.update(at(0, [R, R, R, R]));
     counter.update(at(1, [R, 'bridge', R, R]));
     counter.update(at(2, [R, 'bridge', 'block', C]));
     counter.update(at(3, [R, R, 'block', C]));
@@ -41,12 +43,13 @@ describe('counting what the bunch does', () => {
     expect(done.chases).toBe(1);
   });
 
-  it('ignores the same tick seen again, and counts a job from the very first tick as an entry', () => {
+  it('ignores the same tick seen again, and does not count a job already under way at the first tick', () => {
     const counter = createTacticsCounter();
     counter.update(at(1, [C, R]));
     counter.update(at(1, [C, R]));
+    counter.update(at(2, [C, C]));
     expect(counter.result().entries).toBe(1);
-    expect(counter.result().seconds).toBe(1);
+    expect(counter.result().seconds).toBe(3);
   });
 
   it('finds the most entries one rider made in any rolling minute', () => {

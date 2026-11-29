@@ -22,6 +22,8 @@ export interface Allocation {
   readonly since: readonly number[];
   /** The tick before which a rider that swung off by choice is not given a working job again. */
   readonly rest: readonly number[];
+  /** For a blocker holding the front: the whole seconds in a row that a rider of the field has been ahead of it. */
+  readonly passed: readonly number[];
   /** Whether each rider is in the live move (what the catch-up help and the riders read). */
   readonly members: readonly boolean[];
 }
@@ -31,6 +33,7 @@ export const NO_ALLOCATION: Allocation = Object.freeze({
   roles: Object.freeze([]),
   since: Object.freeze([]),
   rest: Object.freeze([]),
+  passed: Object.freeze([]),
   members: Object.freeze([]),
 });
 
@@ -38,14 +41,29 @@ export const NO_ALLOCATION: Allocation = Object.freeze({
 export const MAX_CHASERS = 2;
 /** A rider that leaves a working job by choice waits this long before it may be given one again. */
 export const REST_SECONDS = 6;
+/** Blocking stops this far (metres) from the finish line. */
+export const BLOCK_LAST = 600;
+/** The longest a rider holds the front as a blocker before it lets go by choice, seconds. */
+export const BLOCK_MAX = 30;
+/** A blocker that has been passed this many seconds in a row gives way (more than two seconds). */
+export const BLOCK_PASSED = 3;
 /** A rider may bridge to a move between these gaps (seconds), holding at least two boosts. */
 export const BRIDGE_RANGE = [2, 6] as const;
 /** The most seconds a rider spends on a bridge before it gives up by choice. */
 export const BRIDGE_MAX = 25;
 /** A bridge is given up (by choice) when the move gets further than this ahead. */
 const BRIDGE_ABANDON = 9;
+/**
+ * A rider is not given a working job again until this long after it began the last one, so no rider
+ * enters a job more than six times in any minute, however quickly it leaves it.
+ */
+export const MIN_CYCLE = 10;
 /** A rider needs this much more Legs than its floor to be sent to work: it is not sent straight back. */
 export const LEGS_MARGIN = 0.15;
+
+/** The tick before which a rider that left a job (begun at `since`) at `tick` is not given another. */
+const restFrom = (since: number, tick: number): number =>
+  Math.max(tick + REST_SECONDS, since + MIN_CYCLE);
 
 /**
  * The jobs for the second `tick`. With no live move nobody works. With one, a computer rider in the
@@ -61,6 +79,8 @@ export function allocate(
   move: MoveState,
   key: number,
   tick: number,
+  /** Blocking stops for a rider at or beyond this distance (the last stretch of the race). */
+  limit = Infinity,
 ): Allocation {
   const live = move.move;
   const members = riders.map((r) => live !== null && live.riders.includes(r.profile.id));
@@ -72,6 +92,9 @@ export function allocate(
   const roles: Role[] = [];
   const since: number[] = [];
   const rest: number[] = [];
+  const passed: number[] = [];
+  const blockers: number[] = [];
+  let blocking = 0;
   const candidates: number[] = [];
   const jumpers: number[] = [];
   let working = 0;
@@ -80,19 +103,39 @@ export function allocate(
     const before = prev.roles[i] ?? 'ride';
     since.push(prev.since[i] ?? 0);
     rest.push(prev.rest[i] ?? 0);
+    passed.push(0);
     roles.push('ride');
     const tactics = r.profile.tactics;
     if (live === null || members[i] || r.isPlayer || !tactics || r.finishTime !== null) return;
-    if (r.profile.ally !== undefined && allied.has(r.profile.ally)) return;
+    if (r.profile.ally !== undefined && allied.has(r.profile.ally)) {
+      // An ally of the move does not chase: it blocks, one at a time.
+      if (before === 'block' && r.brain.intent === 'block') {
+        // Only a rider already holding the front can be passed.
+        const holding = r.brain.memory.hold === 1;
+        const ahead =
+          holding &&
+          riders.some((o, j) => j !== i && !members[j] && o.finishTime === null && o.s > r.s);
+        const times = ahead ? (prev.passed[i] ?? 0) + 1 : 0;
+        if (r.s >= limit) return;
+        if (tick - (prev.since[i] ?? 0) >= BLOCK_MAX || times >= BLOCK_PASSED) {
+          rest[i] = restFrom(prev.since[i] ?? 0, tick);
+        } else {
+          roles[i] = 'block';
+          passed[i] = times;
+          blocking++;
+        }
+      } else if (tick >= rest[i]! && r.s < limit) blockers.push(i);
+      return;
+    }
     if (before === 'bridge' && r.brain.intent === 'bridge') {
       if (tick - (prev.since[i] ?? 0) >= BRIDGE_MAX || live.gap > BRIDGE_ABANDON) {
-        rest[i] = tick + REST_SECONDS;
+        rest[i] = restFrom(prev.since[i] ?? 0, tick);
       } else {
         roles[i] = 'bridge';
         bridging++;
       }
     } else if (before === 'chase' && r.brain.intent === 'chase') {
-      if (tick - (prev.since[i] ?? 0) >= tactics.pull) rest[i] = tick + REST_SECONDS;
+      if (tick - (prev.since[i] ?? 0) >= tactics.pull) rest[i] = restFrom(prev.since[i] ?? 0, tick);
       else {
         roles[i] = 'chase';
         working++;
@@ -100,7 +143,7 @@ export function allocate(
     } else if (before !== 'ride' && r.brain.intent !== before) {
       // It stopped itself, at its Legs floor: gone at once, and it rests before it is sent again,
       // so a rider that has just emptied itself is not back in the minute's count a few seconds on.
-      rest[i] = tick + REST_SECONDS;
+      rest[i] = restFrom(prev.since[i] ?? 0, tick);
     } else if (
       tick >= rest[i]! &&
       r.effort.legs >= tactics.floor + LEGS_MARGIN &&
@@ -130,9 +173,20 @@ export function allocate(
   }
   candidates.sort(byWillingness);
   for (const i of candidates.slice(0, Math.max(0, MAX_CHASERS - working))) roles[i] = 'chase';
+  // A new blocker is sent only when someone is working to bring the move back: there is nothing to block otherwise.
+  if (blocking === 0 && blockers.length > 0 && roles.some((r) => r === 'chase' || r === 'bridge')) {
+    const nearest = blockers.reduce((best, i) =>
+      (riders[i] as Rider).s > (riders[best] as Rider).s ? i : best,
+    );
+    roles[nearest] = 'block';
+  }
 
   roles.forEach((role, i) => {
-    if (role !== (prev.roles[i] ?? 'ride')) since[i] = tick;
+    const before = prev.roles[i] ?? 'ride';
+    if (role === before) return;
+    since[i] = tick;
+    // However a job ended (even when the move did it), the next is not before ten seconds after this began.
+    if (before !== 'ride') rest[i] = Math.max(rest[i] as number, (prev.since[i] ?? 0) + MIN_CYCLE);
   });
-  return { tick, roles, since, rest, members };
+  return { tick, roles, since, rest, passed, members };
 }

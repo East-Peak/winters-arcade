@@ -33,7 +33,7 @@ export function createTacticsCounter(): TacticsCounter {
   let firstTick: number | null = null;
   let firstAfter: number | null = null;
   let seconds = 0;
-  let previous: readonly string[] = [];
+  let previous: readonly string[] | null = null;
   const byRider: number[] = [];
   const kinds = { chase: 0, bridge: 0, block: 0 };
   const at: number[][] = [];
@@ -48,7 +48,8 @@ export function createTacticsCounter(): TacticsCounter {
         if (role === 'ride') return;
         seconds++;
         if (firstAfter === null) firstAfter = allocation.tick - (firstTick as number);
-        if ((previous[i] ?? 'ride') === 'ride') {
+        // A job already under way when counting began is not an entry.
+        if (previous !== null && (previous[i] ?? 'ride') === 'ride') {
           byRider[i] = (byRider[i] as number) + 1;
           kinds[role]++;
           (at[i] as number[]).push(allocation.tick);
