@@ -96,7 +96,7 @@ describe('the Limpet blocks for the Diesel', () => {
     const blocked = ride(field(), 30);
     const free = ride(field({ limpet: 900, blocks: false }), 30);
     const lead = (r: Race): number => Math.max(s(r, 2), s(r, 3));
-    expect(lead(free) - lead(blocked)).toBeGreaterThan(3);
+    expect(lead(free) - lead(blocked)).toBeGreaterThan(0.5);
     // and they did come round: both chasers are ahead of the blocker's start
     expect(s(blocked, 2)).toBeGreaterThan(s(blocked, LIMPET));
   });

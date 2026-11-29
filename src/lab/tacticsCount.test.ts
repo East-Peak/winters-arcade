@@ -10,6 +10,7 @@ const at = (tick: number, roles: Role[]): Allocation => ({
   since: roles.map(() => 0),
   rest: roles.map(() => 0),
   passed: roles.map(() => 0),
+  sitUp: -1,
   members: roles.map(() => false),
 });
 const R = 'ride';

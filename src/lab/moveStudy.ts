@@ -47,6 +47,8 @@ export interface MoveRow {
   readonly helpOff: boolean;
   /** How willing the field was to work: the hand-set numbers, nobody, or everybody. */
   readonly willingness: Willingness;
+  /** The hesitation share the field rode with (`GAME.hesitate.share`). */
+  readonly share: number;
   readonly outcome: MoveOutcome;
   /** The widest the gap to the field got while the move lived, seconds. */
   readonly maxGap: number;
@@ -75,6 +77,18 @@ function withHelp<T>(bonus: number, fn: () => T): T {
   }
 }
 
+/** Runs `fn` with the hesitation share set to `share`, and puts it back. */
+function withShare<T>(share: number, fn: () => T): T {
+  const hesitate = GAME.hesitate as { share: number };
+  const saved = hesitate.share;
+  hesitate.share = share;
+  try {
+    return fn();
+  } finally {
+    hesitate.share = saved;
+  }
+}
+
 /** One lone move, ridden to the line on `winters`, and what became of it. */
 export function rideMove(
   seed: number,
@@ -82,6 +96,7 @@ export function rideMove(
   wind: NamedWind,
   helpOff = false,
   willingness: Willingness = 'set',
+  share: number = GAME.hesitate.share,
 ): MoveRow {
   const at = MEASURE_PLACES[place];
   const tracker = createMoveTracker();
@@ -119,14 +134,14 @@ export function rideMove(
       },
     });
   };
-  if (helpOff) withHelp(0, race);
-  else race();
+  withShare(share, () => (helpOff ? withHelp(0, race) : race()));
   return {
     place,
     wind: wind.name,
     seed,
     helpOff,
     willingness,
+    share,
     outcome: tracker.finish(),
     maxGap,
     caughtAfter,
@@ -148,6 +163,7 @@ export interface Cell {
   readonly wind: string;
   readonly helpOff: boolean;
   readonly willingness: Willingness;
+  readonly share: number;
   readonly total: number;
   readonly counts: Readonly<Record<MoveOutcome, number>>;
   /** Mean seconds from the move to its capture, among the caught; null when none. */
@@ -180,7 +196,7 @@ const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / 
 export function summarize(rows: readonly MoveRow[]): Cell[] {
   const cells = new Map<string, MoveRow[]>();
   for (const row of rows) {
-    const key = `${row.willingness}|${row.helpOff}|${row.place}|${row.wind}`;
+    const key = `${row.share}|${row.willingness}|${row.helpOff}|${row.place}|${row.wind}`;
     cells.set(key, [...(cells.get(key) ?? []), row]);
   }
   return [...cells.values()].map((group) => {
@@ -193,6 +209,7 @@ export function summarize(rows: readonly MoveRow[]): Cell[] {
       wind: first.wind,
       helpOff: first.helpOff,
       willingness: first.willingness,
+      share: first.share,
       total: group.length,
       counts,
       meanEntries: mean(group.map((r) => r.entries)),

@@ -37,6 +37,8 @@ import { variedRoster } from './variation';
  */
 const course = courseDefinition('winters');
 const track = courseTrack('winters');
+/** The same lap with tactics off: no move, no jobs, no alliances. The proof is about the catch-up help. */
+const untactical: Track = { ...track, course: { ...course, tactics: false } };
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 const WINDS: readonly Wind[] = [CALM, ...course.winds.map((o) => o.wind)];
 const SLOW = 600_000;
@@ -152,9 +154,15 @@ function namedBunchRider(race: Race, on: Track, median: Rider): { named: number;
 }
 
 /** One race: the lab rider dropped three seconds off the named bunch rider when the median rider reaches `dropAt`. */
-function dropped(seed: number, wind: Wind, dropAt: number, by: Rides = 'scripted'): Outcome {
-  const on = track;
-  const roster = variedRoster(seed, course);
+function dropped(
+  seed: number,
+  wind: Wind,
+  dropAt: number,
+  by: Rides = 'scripted',
+  tactics = false,
+): Outcome {
+  const on = tactics ? track : untactical;
+  const roster = variedRoster(seed, on.course);
   let race = createRace(on, roster, wind);
   const bot =
     by === 'competent' ? makeBot('competent', deriveSeed(seed, 'bot', 'competent')) : null;
@@ -284,8 +292,8 @@ function lateProblems(arm: readonly Outcome[]): string[] {
   });
 }
 
-const field = (dropAt: number, by: Rides = 'scripted'): Outcome[] =>
-  WINDS.flatMap((wind) => SEEDS.map((seed) => dropped(seed, wind, dropAt, by)));
+const field = (dropAt: number, by: Rides = 'scripted', tactics = false): Outcome[] =>
+  WINDS.flatMap((wind) => SEEDS.map((seed) => dropped(seed, wind, dropAt, by, tactics)));
 const count = (o: readonly Outcome[]): number => o.filter((x) => x.regained).length;
 const windKey = (w: Wind): string => `${w.from}/${w.speed}`;
 const byWind = (o: readonly Outcome[]): Record<string, string> =>
@@ -315,6 +323,10 @@ describe(
   'selective late: a rider dropped by 3 s',
   () => {
     const late = field(LATE_AT);
+    // Ruling 19: the proof is about the catch-up help, so the arms above ride with tactics off (as shipped).
+    // With tactics on, a rider dropped past the KOM may get back when the field sits up: reported, gated.
+    const lateWithTactics = field(LATE_AT, 'scripted', true);
+
     // The early half asks only for the gap: its rider is the ordinary competent persona, riding as it would.
     const early = field(EARLY_AT, 'competent');
 
@@ -353,6 +365,22 @@ describe(
         early,
       };
       expect(count(early) / early.length, JSON.stringify(early)).toBeGreaterThanOrEqual(0.5);
+    });
+
+    it('with tactics on, a rider dropped 3 s just past the KOM gets back in no more than 15% of races', () => {
+      expect(lateProblems(lateWithTactics)).toEqual([]);
+      report['late-tactics-on'] = {
+        at: LATE_AT,
+        regained: count(lateWithTactics),
+        of: lateWithTactics.length,
+        byWind: byWind(lateWithTactics),
+        closest: closestByWind(lateWithTactics),
+        lateWithTactics,
+      };
+      expect(
+        count(lateWithTactics) / lateWithTactics.length,
+        JSON.stringify(lateWithTactics),
+      ).toBeLessThanOrEqual(0.15);
     });
 
     it('measured, not asserted: the scripted rider early; the late closest approach with the taper on and off', () => {

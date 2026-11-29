@@ -1,10 +1,6 @@
-import { powerMultiplier } from '../../sim';
-import { sampleAt } from '../../track/query';
-import { GAME } from '../config';
-import { acceleration } from '../dynamics';
-import { windAt } from '../shelters';
 import type { Memory, Rider } from '../types';
 import type { Intent } from './intent';
+import { fieldPace } from './pace';
 import { ridePlan } from './ride';
 import type { BrainView } from './view';
 import { steerToward } from './view';
@@ -17,45 +13,6 @@ const EASE_MARGIN = 0.3;
 const LANE_LOOK = 40;
 /** The Legs floor of a rider whose record names none. */
 const DEFAULT_FLOOR = 0.4;
-
-/**
- * The speed at which a rider of this strength stops accelerating on this road (grade, and the
- * headwind in m/s), riding in clear air with no boost: where the equation of motion balances.
- */
-export function freeSpeed(strength: number, grade: number, headwind: number): number {
-  let low = 0.5;
-  let high: number = GAME.dynamics.maxSpeed;
-  const f = (v: number): number => acceleration(v, grade, strength, 0, GAME.dynamics, headwind);
-  if (f(high) >= 0) return high;
-  if (f(low) <= 0) return low;
-  for (let i = 0; i < 40; i++) {
-    const mid = (low + high) / 2;
-    if (f(mid) > 0) low = mid;
-    else high = mid;
-  }
-  return (low + high) / 2;
-}
-
-/**
- * The pace the field would ride here without this blocker: the free speed of the riders who are not
- * in the move, at the blocker's own place, by their strength. It is the physics, not what the field
- * is doing, so a field slowed by the blocker does not drag the floor down with it. Null when the field
- * has nobody in it.
- */
-export function fieldPace(view: BrainView): number | null {
-  const { index, race, track, me } = view;
-  const { members } = race.allocation;
-  let sum = 0;
-  let n = 0;
-  race.riders.forEach((r, j) => {
-    if (j === index || members[j] === true || r.finishTime !== null) return;
-    sum += r.profile.strength * powerMultiplier({ ...r.effort, attackTimeLeft: 0, stack: 0 });
-    n++;
-  });
-  if (n === 0) return null;
-  const { grade } = sampleAt(track, me.s);
-  return freeSpeed(sum / n, grade, windAt(race, track, me.s).head);
-}
 
 /**
  * The lane the chasers are using: the mean lane of the riders of the field behind the blocker, within
@@ -115,3 +72,5 @@ export const blockIntent: Intent = {
     };
   },
 };
+
+export { fieldPace, freeSpeed } from './pace';

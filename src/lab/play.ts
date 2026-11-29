@@ -64,6 +64,12 @@ export interface PlayOptions {
    * nobody (`zero`) or everybody (`all`). Only a course with tactics reads them.
    */
   readonly willingness?: Willingness;
+  /**
+   * Ride the course with tactics off (default on): no move, no jobs, no alliances, no tactics record:
+   * the race as it was before B4, on the same roster and track. For the proofs that are about the
+   * catch-up help and nothing else.
+   */
+  readonly tactics?: boolean;
   readonly incident?: IncidentKind;
   /** Called after every step with the race before it and the race after (a check on the ride). */
   readonly onStep?: (before: Race, after: Race) => void;
@@ -179,6 +185,19 @@ const SITUATION_EVERY = 6;
 const FRONT_AHEAD = 12;
 
 const tracks = new Map<CourseId, Track>();
+const untactical = new Map<CourseId, Track>();
+
+/** The course's track with its tactics switched off (cached: a course is looked up by identity). */
+function withoutTactics(id: CourseId | undefined): Track {
+  const key = id ?? DEFAULT_COURSE_ID;
+  let track = untactical.get(key);
+  if (!track) {
+    const base = courseTrack(id);
+    track = { ...base, course: { ...base.course, tactics: false } };
+    untactical.set(key, track);
+  }
+  return track;
+}
 /** The (cached) track for a course: the lab rides the same one all day. */
 export function courseTrack(id: CourseId = DEFAULT_COURSE_ID): Track {
   let track = tracks.get(id);
@@ -226,7 +245,8 @@ export function playRace(options: PlayOptions): RaceRecord {
 }
 
 function ride(options: PlayOptions): RaceRecord {
-  const track = courseTrack(options.course);
+  const track =
+    options.tactics === false ? withoutTactics(options.course) : courseTrack(options.course);
   const { seed, persona } = options;
   const roster = withWillingness(variedRoster(seed, track.course), options.willingness ?? 'set');
   const ids = roster.map((r) => r.id);

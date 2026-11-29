@@ -24,6 +24,8 @@ export interface Allocation {
   readonly rest: readonly number[];
   /** For a blocker holding the front: the whole seconds in a row that a rider of the field has been ahead of it. */
   readonly passed: readonly number[];
+  /** The rider who sits up at the front of the field (eases) while a move is live and nobody works; -1 if none. */
+  readonly sitUp: number;
   /** Whether each rider is in the live move (what the catch-up help and the riders read). */
   readonly members: readonly boolean[];
 }
@@ -34,6 +36,7 @@ export const NO_ALLOCATION: Allocation = Object.freeze({
   since: Object.freeze([]),
   rest: Object.freeze([]),
   passed: Object.freeze([]),
+  sitUp: -1,
   members: Object.freeze([]),
 });
 
@@ -188,5 +191,16 @@ export function allocate(
     // However a job ended (even when the move did it), the next is not before ten seconds after this began.
     if (before !== 'ride') rest[i] = Math.max(rest[i] as number, (prev.since[i] ?? 0) + MIN_CYCLE);
   });
-  return { tick, roles, since, rest, passed, members };
+  // While a move is live and no one is chasing or bridging, the front rider of the field sits up.
+  let sitUp = -1;
+  if (live !== null && !roles.some((r) => r === 'chase' || r === 'bridge')) {
+    let front = -1;
+    riders.forEach((r, i) => {
+      if (members[i] || r.finishTime !== null) return;
+      if (front < 0 || r.s > (riders[front] as Rider).s) front = i;
+    });
+    const leader = riders[front];
+    if (leader && !leader.isPlayer && roles[front] === 'ride' && leader.s < limit) sitUp = front;
+  }
+  return { tick, roles, since, rest, passed, sitUp, members };
 }

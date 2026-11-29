@@ -168,3 +168,40 @@ describe('diagnostics', () => {
     expect(r.bottle).toBe(true);
   });
 });
+
+describe('racing with tactics off', () => {
+  it('rides the full lap as it was before tactics: no move, no jobs, no alliances, no tactics', () => {
+    let seen = 0;
+    playRace({
+      seed: 3,
+      persona: 'competent',
+      course: 'winters',
+      tactics: false,
+      capSeconds: 40,
+      onStep: (_b, a) => {
+        seen++;
+        expect(a.allocation.tick).toBe(-1);
+        expect(a.move.tick).toBe(0);
+        for (const r of a.riders) {
+          expect(r.profile.tactics).toBeUndefined();
+          expect(r.profile.ally).toBeUndefined();
+        }
+      },
+    });
+    expect(seen).toBeGreaterThan(100);
+  });
+
+  it('is the default to have them on', () => {
+    let tick = -1;
+    playRace({
+      seed: 3,
+      persona: 'competent',
+      course: 'winters',
+      capSeconds: 5,
+      onStep: (_b, a) => {
+        tick = a.allocation.tick;
+      },
+    });
+    expect(tick).toBeGreaterThanOrEqual(0);
+  });
+});

@@ -173,6 +173,7 @@ describe('a chase, second by second', () => {
     since: [0, 0, 5, 0, 0, 0],
     rest: [0, 0, 0, 0, 0, 0],
     passed: [0, 0, 0, 0, 0, 0],
+    sitUp: -1,
     members: [false, true, false, false, false, false],
   };
   const on = riders({ feather: { pull: 10 } }, {}, { feather: 'chase' });
@@ -303,6 +304,7 @@ describe('who bridges', () => {
       since: [0, 0, 5, 0, 0, 0],
       rest: [0, 0, 0, 0, 0, 0],
       passed: [0, 0, 0, 0, 0, 0],
+      sitUp: -1,
       members: [false, true, false, false, false, false],
     };
     const on = riders({ feather: jumper }, {}, { feather: 'bridge' });
@@ -376,6 +378,7 @@ describe('who blocks', () => {
       since: [0, 0, 0, 0, 5, 0],
       rest: [0, 0, 0, 0, 0, 0],
       passed: [0, 0, 0, 0, 0, 0],
+      sitUp: -1,
       members: [false, true, false, false, false, false],
     };
     const held = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000 }, ['limpet']);
@@ -395,6 +398,7 @@ describe('who blocks', () => {
     since: [0, 0, 0, 0, 5, 0],
     rest: [0, 0, 0, 0, 0, 0],
     passed: [0, 0, 0, 0, 0, 0],
+    sitUp: -1,
     members: [false, true, false, false, false, false],
   };
   const on = (at: Partial<Record<Id, number>> = {}) =>
@@ -462,6 +466,7 @@ describe('no rider enters a job more than six times in a minute', () => {
     since: [0, 0, 11, 0, 0, 0],
     rest: [0, 0, 0, 0, 0, 0],
     passed: [0, 0, 0, 0, 0, 0],
+    sitUp: -1,
     members: [false, true, false, false, false, false],
   };
 
@@ -478,6 +483,7 @@ describe('no rider enters a job more than six times in a minute', () => {
       roles: ['ride', 'ride', 'ride', 'ride', 'block', 'ride'],
       since: [0, 0, 0, 0, 10, 0],
       passed: [0, 0, 0, 0, BLOCK_PASSED - 1, 0],
+      sitUp: -1,
     };
     const passed = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1000, feather: 1010 }, [
       'limpet',
@@ -510,5 +516,77 @@ describe('no rider enters a job more than six times in a minute', () => {
       });
     }
     expect(entries.flat().length).toBeGreaterThan(20);
+  });
+});
+
+describe('the field that sits up (ruling 18)', () => {
+  const quiet = (at: Partial<Record<Id, number>> = {}, intents: Partial<Record<Id, string>> = {}) =>
+    riders(
+      {
+        diesel: { willing: 0 },
+        feather: { willing: 0 },
+        metronome: { willing: 0 },
+        limpet: { willing: 0 },
+        rookie: { willing: 0 },
+      },
+      {},
+      intents,
+      {},
+      { feather: 1010, ...at },
+    );
+  const sitUp = (a: Allocation): number => a.sitUp;
+
+  it('names the front rider of the field while a move is live and nobody is chasing or bridging', () => {
+    const a = allocate(NO_ALLOCATION, quiet(), moveOf(['diesel']), KEY, 10);
+    expect(chasing(a)).toEqual([]);
+    expect(sitUp(a)).toBe(2);
+  });
+
+  it('is nobody when there is no move', () => {
+    expect(sitUp(allocate(NO_ALLOCATION, quiet(), NO_MOVE, KEY, 10))).toBe(-1);
+  });
+
+  it('ends the tick a chaser or a bridger is sent', () => {
+    const a = allocate(
+      NO_ALLOCATION,
+      riders({}, {}, {}, {}, { feather: 1010 }),
+      moveOf(['diesel']),
+      KEY,
+      10,
+    );
+    expect(chasing(a).length).toBeGreaterThan(0);
+    expect(sitUp(a)).toBe(-1);
+  });
+
+  it('is never the player, who has the controls: a player at the front means nobody eases', () => {
+    expect(sitUp(allocate(NO_ALLOCATION, quiet({ you: 1020 }), moveOf(['diesel']), KEY, 10))).toBe(
+      -1,
+    );
+  });
+
+  it('is nobody when the front of the field is a blocker: the block does the easing', () => {
+    const holder: Allocation = {
+      tick: 9,
+      roles: ['ride', 'ride', 'ride', 'ride', 'block', 'ride'],
+      since: [0, 0, 0, 0, 5, 0],
+      rest: [0, 0, 0, 0, 0, 0],
+      passed: [0, 0, 0, 0, 0, 0],
+      sitUp: -1,
+      members: [false, true, false, false, false, false],
+    };
+    const r = riders({}, {}, { limpet: 'block' }, {}, { limpet: 1020, feather: 1010 }, ['limpet']);
+    const a = allocate(holder, r, moveOf(['diesel']), KEY, 10);
+    expect(a.roles[4]).toBe('block');
+    expect(sitUp(a)).toBe(-1);
+  });
+
+  it('does not apply inside the last 600 m', () => {
+    const a = allocate(NO_ALLOCATION, quiet({ feather: 5400 }), moveOf(['diesel']), KEY, 10, 5385);
+    expect(sitUp(a)).toBe(-1);
+  });
+
+  it('skips a rider who has finished, and a member of the move', () => {
+    const r = quiet({ diesel: 1500 });
+    expect(sitUp(allocate(NO_ALLOCATION, r, moveOf(['diesel']), KEY, 10))).toBe(2);
   });
 });

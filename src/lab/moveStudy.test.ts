@@ -8,6 +8,7 @@ const row = (over: Partial<MoveRow>): MoveRow => ({
   seed: 1,
   helpOff: false,
   willingness: 'set',
+  share: 0.9,
   outcome: 'away',
   maxGap: 5,
   caughtAfter: null,
@@ -78,6 +79,15 @@ describe('the move study', () => {
     expect(a).toEqual(b);
     expect(['away', 'caught', 'noMove', 'raceEnded']).toContain(a.outcome);
   }, 60000);
+
+  it('sweeps the hesitation share for one race and puts it back', () => {
+    const wind = studyWinds()[0] as ReturnType<typeof studyWinds>[number];
+    const share = GAME.hesitate.share;
+    const row = rideMove(5, 'taper', wind, false, 'zero', 0.85);
+    expect(GAME.hesitate.share).toBe(share);
+    expect(row.share).toBe(0.85);
+    expect(rideMove(5, 'taper', wind).share).toBe(share);
+  }, 120000);
 
   it('puts the catch-up help back after the help-off arm', () => {
     const wind = studyWinds()[0] as ReturnType<typeof studyWinds>[number];
