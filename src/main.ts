@@ -28,6 +28,8 @@ import { cssColor, KITS } from './render/palette';
 import {
   parseCamera,
   parseFlyby,
+  parseMotoChase,
+  placeMotoAhead,
   parseResolution,
   parseRiderModel,
   parseStyle,
@@ -85,6 +87,8 @@ const coursePick = createCoursePick(
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
 const flyby = parseFlyby(params);
 const cam = parseCamera(params, DEV_AIDS);
+/** Dev aid: ?motochase=12 parks the ref's moto 12 m ahead of the player to judge its look. */
+const motoChase = parseMotoChase(params, DEV_AIDS);
 if (flyby) installFlybyTitle(stage);
 let scene: GameScene | null = null;
 let easing = false;
@@ -320,7 +324,8 @@ async function boot(): Promise<void> {
     drawn.flyby = flying;
     drawn.cinematic = flying || cam !== null;
     stage.classList.toggle('cinematic', drawn.cinematic);
-    drawn.render(frameView(game.shown, game.race, alpha, clock.now() / 1000, track));
+    const view = frameView(game.shown, game.race, alpha, clock.now() / 1000, track);
+    drawn.render(motoChase === null ? view : placeMotoAhead(view, motoChase));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows
     // rendering has stopped, whatever else the page still publishes.
     if (probing)

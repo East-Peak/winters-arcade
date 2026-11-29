@@ -8,14 +8,16 @@ import { withBrowserAndServer } from './lib/harness.mjs';
 
 const dir = resolve(process.argv[2] ?? 'look');
 const s = process.argv[3] ?? '600';
+// Pass `far` as the fourth argument for the sim's own moto place (40 m or more ahead).
+const near = process.argv[4] !== 'far';
 mkdirSync(dir, { recursive: true });
 
 await withBrowserAndServer(async ({ browser, url }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
-  for (const style of [0, 0.5]) {
+  for (const style of [0, 0.5, 1]) {
     await page.goto(
-      `${url}?probe&play&s=${s}&freeze&seed=1&silent&res=540&riders=round&style=${style}`,
+      `${url}?probe&play&s=${s}&freeze&seed=1&silent&res=540&riders=round&style=${style}${near ? '&motochase=12' : ''}`,
     );
     await page.waitForFunction(() => (window.__wintersRendered ?? 0) >= 8, null, {
       timeout: 60_000,
@@ -29,7 +31,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
     });
     await page.screenshot({
       path: resolve(dir, `chase-${style}-crop.png`),
-      clip: { x: 490, y: 170, width: 240, height: 135 },
+      clip: { x: 440, y: 300, width: 400, height: 225 },
     });
   }
   await context.close();

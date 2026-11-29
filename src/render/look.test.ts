@@ -3,6 +3,8 @@ import {
   internalHeights,
   parseCamera,
   parseFlyby,
+  parseMotoChase,
+  placeMotoAhead,
   parseStyle,
   parseResolution,
   parseRiderModel,
@@ -80,5 +82,43 @@ describe('parseStyle', () => {
   });
   it('is a dev aid (or the flyby): ignored when not allowed', () => {
     expect(parseStyle(q('style=1'), false)).toBe(0);
+  });
+});
+
+describe('parseMotoChase', () => {
+  it('is null without the flag, so the race is untouched', () => {
+    expect(parseMotoChase(q(''), true)).toBeNull();
+    expect(parseMotoChase(q('motochase='), true)).toBeNull();
+    expect(parseMotoChase(q('motochase=abc'), true)).toBeNull();
+  });
+  it('reads a distance in metres, clamped to 4..40', () => {
+    expect(parseMotoChase(q('motochase=12'), true)).toBe(12);
+    expect(parseMotoChase(q('motochase=1'), true)).toBe(4);
+    expect(parseMotoChase(q('motochase=900'), true)).toBe(40);
+  });
+  it('is a dev aid: ignored when not allowed', () => {
+    expect(parseMotoChase(q('motochase=12'), false)).toBeNull();
+  });
+});
+
+describe('placeMotoAhead', () => {
+  const rider = { s: 100, d: 1, lean: 0, pedal: 0, effort: 'cruising', windUp: false, wakeHeat: 0 };
+  const view = {
+    riders: [rider, { ...rider, s: 110, d: 1.5 }, { ...rider, s: 113, d: -0.5 }],
+    moto: { s: 190, d: -1.9, watching: true, glare: 0.4 },
+    pickupsTaken: [],
+    surprise: null,
+    speed: 10,
+    time: 1,
+  } as unknown as import('./view').FrameView;
+  it('puts the moto the given distance ahead of the player and keeps the rest of the view', () => {
+    const out = placeMotoAhead(view, 12);
+    expect(out.moto.s).toBe(112);
+    expect(out.moto.glare).toBe(0.4);
+    expect(out.riders).toBe(view.riders);
+    expect(view.moto.s).toBe(190); // the original is not touched
+  });
+  it('rides 2 m to the side of the two cyclists nearest its new place', () => {
+    expect(placeMotoAhead(view, 12).moto.d).toBeCloseTo(0.5 - 2);
   });
 });

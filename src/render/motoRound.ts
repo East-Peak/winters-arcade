@@ -62,6 +62,8 @@ export const MOTO = {
   },
   /** The helmet turns at most this far (about 80 degrees) to glare. */
   glareTurn: 1.4,
+  /** Mirror heads (12 by 8 cm) on 9 cm stalks, close to the bar ends. */
+  mirror: { center: at(0.4, 1.22, -0.56), head: [0.12, 0.08] as const, stalk: 0.09 },
 };
 
 const BODY = 0xf2f4f6; // white: reads best against the road and is no rider's kit
@@ -155,13 +157,51 @@ function box(lump: Lump, c: V3, half: V3, color: number, bevel = 0.025): void {
   );
 }
 
-/** The bike's body: engine block, tank, seats, fork, swingarm, fender, exhaust, pegs, mirrors. */
+/** The engine: a boxy dark mass (crankcase, cylinder head, belly pan) filling the space between the wheels. */
+function engineLump(rig: RoundRig): Lump {
+  const lump = new Lump();
+  const k = 1 + 0.3 * rig.style;
+  box(lump, at(0, 0.47, -0.02), [0.19 * k, 0.17, 0.3], ENGINE, 0.04);
+  // The cylinder head stands up under the tank, with a finned look from a darker top band.
+  box(lump, at(0, 0.7, -0.2), [0.17 * k, 0.11, 0.17], shade(ENGINE, 1.15), 0.03);
+  box(lump, at(0, 0.62, 0.12), [0.15 * k, 0.09, 0.15], shade(ENGINE, 0.9), 0.03);
+  // The belly pan: a low dark shell from the front down tube back under the engine.
+  box(lump, at(0, 0.3, -0.1), [0.2 * k, 0.065, 0.42], BLACK, 0.05);
+  return lump;
+}
+
+/** Mirrors close to the bar ends: short stalks, big rounded rectangles about 12 by 8 cm. */
+function mirrorsLump(rig: RoundRig): Lump {
+  const lump = new Lump();
+  const k = 1 + 0.2 * rig.style;
+  const [cx, cy, cz] = MOTO.mirror.center;
+  for (const x of [-1, 1]) {
+    rod(
+      lump,
+      at(x * (cx - 0.05), cy - 0.08, cz),
+      at(x * (cx - 0.01), cy - 0.035, cz),
+      0.014,
+      BLACK,
+      5,
+    );
+    lump.loft(
+      blobRings(
+        at(x * cx, cy, cz),
+        [(MOTO.mirror.head[0] / 2) * k, (MOTO.mirror.head[1] / 2) * k, 0.014],
+        4,
+        BLACK,
+      ),
+      10,
+    );
+  }
+  return lump;
+}
+
+/** The bike's body: tank, seats, tank, seats, fork, swingarm, fender, exhaust, pegs, mirrors. */
 function frameLump(rig: RoundRig): Lump {
   const lump = new Lump();
   const k = 1 + 0.3 * rig.style;
   const t = rig.tube * 1.3;
-  // Engine block, filling the space under the tank: dark gray, no open frame triangle.
-  lump.loft(blobRings(at(0, 0.5, -0.02), [0.2 * k, 0.21, 0.36], 3, ENGINE), 10);
   // The stepped seat: the rider's, then the pillion's step.
   lump.loft(blobRings(at(0, 0.775, 0.08), [0.17 * k, 0.045, 0.3], 3, BLACK), 10);
   lump.loft(blobRings(at(0, 0.8, 0.58), [0.16 * k, 0.05, 0.2], 3, BLACK), 8);
@@ -199,11 +239,6 @@ function frameLump(rig: RoundRig): Lump {
     ),
     8,
   );
-  // Mirrors on short stalks: small rounded rectangles, not diamonds.
-  for (const x of [-1, 1]) {
-    rod(lump, at(x * 0.22, 1.2, -0.62), at(x * 0.31, 1.29, -0.6), 0.016, BLACK, 5);
-    lump.loft(blobRings(at(x * 0.33, 1.31, -0.59), [0.065 * k, 0.045 * k, 0.018], 3, BLACK), 8);
-  }
   return lump;
 }
 
@@ -216,14 +251,13 @@ function fairingLump(rig: RoundRig): Lump {
   const k = 1 + 0.3 * rig.style;
   // z, half-width, half-height, center height.
   const section: [number, number, number, number][] = [
-    [-0.95, 0.2, 0.12, 0.99],
-    [-0.88, 0.27, 0.17, 1.0],
+    [-0.96, 0.22, 0.13, 0.99],
+    [-0.93, 0.27, 0.17, 1.0],
     [-0.74, 0.31, 0.21, 1.0],
     [-0.58, 0.28, 0.18, 0.99],
     [-0.42, 0.235, 0.15, 1.0],
     [-0.2, 0.225, 0.14, 1.0],
-    [0.0, 0.2, 0.115, 0.97],
-    [0.11, 0.15, 0.07, 0.91],
+    [-0.04, 0.2, 0.11, 0.98],
   ];
   const ring = (z: number, rx: number, ry: number, y: number): Ring => ({
     c: at(0, y, z),
@@ -231,11 +265,15 @@ function fairingLump(rig: RoundRig): Lump {
     v: at(0, ry * (0.6 + 0.4 * k), 0),
     color: BODY,
   });
+  // The nose is a flat face (a pole at the same z as its first ring) and the tank ends in a flat
+  // step above the seat.
+  const first = section[0]!;
+  const last = section[section.length - 1]!;
   lump.loft(
     [
-      ring(section[0]![0] - 0.02, 0, 0, section[0]![3]),
+      ring(first[0], 0, 0, first[3]),
       ...section.map(([z, rx, ry, y]) => ring(z, rx, ry, y)),
-      ring(section[section.length - 1]![0] + 0.02, 0, 0, section[section.length - 1]![3]),
+      ring(last[0], 0, 0, last[3]),
     ],
     10,
   );
@@ -248,7 +286,10 @@ function screenLump(): Lump {
   const tip = new Matrix4()
     .makeTranslation(0, 1.19, -0.64)
     .multiply(new Matrix4().makeRotationX(0.35));
-  lump.loft(blobRings(at(0, 0, 0), [0.22, 0.17, 0.012], 4, SCREEN), 12, tip);
+  // A dark frame edge just behind the clear panel, a touch larger, so the screen is outlined.
+  const behind = new Matrix4().makeTranslation(0, 0, 0.012).premultiply(tip);
+  lump.loft(blobRings(at(0, 0, 0), [0.235, 0.18, 0.008], 4, 0x15151a), 12, behind);
+  lump.loft(blobRings(at(0, 0, 0), [0.21, 0.16, 0.012], 4, SCREEN), 12, tip);
   return lump;
 }
 
@@ -274,10 +315,18 @@ function barsLump(): Lump {
 /** The lit twin headlight, the red tail light on the box and a small pale plate under it. */
 function lightsLump(): Lump {
   const lump = new Lump();
-  for (const x of [-1, 1]) {
-    lump.loft(blobRings(at(x * 0.1, 0.99, -0.94), [0.09, 0.07, 0.035], 3, HEADLIGHT), 8);
-  }
-  lump.loft(blobRings(at(0, 0.895, 1.185), [0.1, 0.026, 0.014], 2, TAIL), 8);
+  // The twin headlight panel lies flat on the nose face: two pale lamps with a dark divider.
+  const zn = -0.962;
+  lump.patch(
+    [
+      [at(-0.2, 0.93, zn), at(-0.02, 0.93, zn), at(0.02, 0.93, zn), at(0.2, 0.93, zn)],
+      [at(-0.2, 1.04, zn), at(-0.02, 1.04, zn), at(0.02, 1.04, zn), at(0.2, 1.04, zn)],
+    ],
+    (_r, c) => (c === 1 ? 0x1b1b20 : HEADLIGHT),
+    [0, 0, -1],
+  );
+  // One wide red tail bar on the top box's back, beneath the reflective band.
+  lump.loft(blobRings(at(0, 0.885, 1.185), [0.14, 0.022, 0.014], 2, TAIL), 10);
   // The plate on the rear fender's end, facing aft.
   const zp = 1.238;
   lump.patch(
@@ -302,9 +351,11 @@ function casesLump(rig: RoundRig): Lump {
   const half: V3 = [0.17 * k, 0.11, 0.18];
   box(lump, at(0, 0.95, 1.0), half, BODY);
   const zb = 1.0 + half[2] + 0.002;
-  const cols = [-0.14, -0.07, 0, 0.07, 0.14];
+  // A continuous band of eight alternating red and white blocks across the box's back.
+  const w = half[0] * 0.8;
+  const cols = Array.from({ length: 9 }, (_, i) => -w + (2 * w * i) / 8);
   lump.patch(
-    [0.95, 1.03].map((y) => cols.map((x) => at(x, y, zb))),
+    [0.94, 1.02].map((y) => cols.map((x) => at(x, y, zb))),
     (_r, c) => (c % 2 === 0 ? REFLECT_RED : 0xf4f4f4),
     [0, 0, 1],
   );
@@ -441,6 +492,8 @@ export function createRoundMoto(style = 0): MotoActor {
 
   lean.add(wheel(FRONT, 'front wheel', rig), wheel(REAR, 'rear wheel', rig));
   mesh(frameLump(rig), lean, 'frame', rig.style);
+  mesh(engineLump(rig), lean, 'engine', rig.style);
+  mesh(mirrorsLump(rig), lean, 'mirrors', rig.style);
   mesh(fairingLump(rig), lean, 'fairing', rig.style);
   mesh(screenLump(), lean, 'screen', rig.style);
   mesh(barsLump(), lean, 'bars', rig.style);

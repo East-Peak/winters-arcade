@@ -1,4 +1,5 @@
 import { TEST_CAMERAS, type TestCamera } from './testCameras';
+import type { FrameView } from './view';
 
 /** Look options (dev aids): how tall the frame is drawn, and which rider model. */
 
@@ -52,4 +53,28 @@ export function parseStyle(params: URLSearchParams, allowed: boolean): number {
   if (raw === null || raw.trim() === '') return 0;
   const n = Number(raw);
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
+}
+
+/** `?motochase=12` (dev aids only): the ref's moto rides this many metres ahead of the player, among the bunch. */
+export function parseMotoChase(params: URLSearchParams, allowed: boolean): number | null {
+  if (!allowed) return null;
+  const raw = params.get('motochase');
+  if (raw === null || raw.trim() === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.min(40, Math.max(4, n)) : null;
+}
+
+/**
+ * The same frame with the moto put `metres` ahead of the player, 2 m to the side of the two
+ * cyclists nearest that place, so the chase camera sees it at a judgeable size. Display only: the
+ * race is untouched.
+ */
+export function placeMotoAhead(view: FrameView, metres: number): FrameView {
+  const s = view.riders[0]!.s + metres;
+  const near = view.riders
+    .slice(1)
+    .sort((a, b) => Math.abs(a.s - s) - Math.abs(b.s - s))
+    .slice(0, 2);
+  const mean = near.length ? near.reduce((sum, r) => sum + r.d, 0) / near.length : view.moto.d + 2;
+  return { ...view, moto: { ...view.moto, s, d: mean - 2 } };
 }
