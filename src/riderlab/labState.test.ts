@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LANDSCAPE_RIG } from '../render/camera';
 import {
   advanceCrank,
   clampOrbit,
@@ -7,6 +8,8 @@ import {
   nextKit,
   orbitPosition,
   parseLab,
+  raceView,
+  STYLE_PRESETS,
   POSES,
   riderView,
   stepCrank,
@@ -136,8 +139,46 @@ describe('the orbit camera', () => {
   it('clamps pitch short of the poles and above the ground, and the zoom to a sane range', () => {
     const c = clampOrbit({ yaw: 9, pitch: 5, distance: 100 });
     expect(c.pitch).toBeLessThan(Math.PI / 2);
-    expect(c.distance).toBeLessThanOrEqual(12);
+    expect(c.distance).toBeLessThanOrEqual(40);
     expect(clampOrbit({ yaw: 0, pitch: -5, distance: 0.1 }).distance).toBeGreaterThanOrEqual(0.3);
     expect(clampOrbit({ yaw: 0, pitch: -5, distance: 3 }).pitch).toBeGreaterThan(-0.5);
+  });
+});
+
+describe('the style and the moto', () => {
+  it('starts at style 0 and reads ?style= clamped, and ?riders=moto', () => {
+    expect(parseLab(q('riderlab')).style).toBe(0);
+    expect(parseLab(q('riderlab&style=0.6')).style).toBeCloseTo(0.6);
+    expect(parseLab(q('riderlab&style=9')).style).toBe(1);
+    expect(parseLab(q('riderlab&style=x')).style).toBe(0);
+    expect(parseLab(q('riderlab&riders=moto')).model).toBe('moto');
+  });
+  it('offers Life 0, Arcade 0.6 and Toy 1 as presets', () => {
+    expect(STYLE_PRESETS.map((p) => [p.label, p.style])).toEqual([
+      ['Life', 0],
+      ['Arcade', 0.6],
+      ['Toy', 1],
+    ]);
+  });
+});
+
+describe('the race view', () => {
+  it('puts the camera where the game chase camera sits: its height, distance and look-ahead', () => {
+    const v = raceView();
+    const p = orbitPosition(v, v.target);
+    expect(p[1]).toBeCloseTo(LANDSCAPE_RIG.height, 5);
+    expect(p[2]).toBeCloseTo(LANDSCAPE_RIG.back, 5);
+    expect(p[0]).toBeCloseTo(0, 5);
+    expect(v.target[2]).toBeCloseTo(-LANDSCAPE_RIG.lookAhead, 5);
+    expect(v.fov).toBe(LANDSCAPE_RIG.fov);
+  });
+  it('is the lab camera when ?cam=race is in the address', () => {
+    const s = parseLab(q('riderlab&cam=race'));
+    expect(s.fov).toBe(LANDSCAPE_RIG.fov);
+    expect(s.target[2]).toBeCloseTo(-LANDSCAPE_RIG.lookAhead);
+    expect(s.height).toBe('540');
+  });
+  it('leaves the orbit camera at its default field of view without it', () => {
+    expect(parseLab(q('riderlab')).fov).toBe(38);
   });
 });

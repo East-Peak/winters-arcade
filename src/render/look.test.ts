@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { internalHeights, parseCamera, parseFlyby, parseResolution, parseRiderModel } from './look';
+import {
+  internalHeights,
+  parseCamera,
+  parseFlyby,
+  parseStyle,
+  parseResolution,
+  parseRiderModel,
+} from './look';
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -58,5 +65,20 @@ describe('parseFlyby', () => {
     expect(parseFlyby(q(''))).toBe(false);
     expect(parseFlyby(q('flyby'))).toBe(true);
     expect(parseFlyby(q('play&flyby=1'))).toBe(true);
+  });
+});
+
+describe('parseStyle', () => {
+  it('is 0 (life proportions) unless ?style= gives a number, clamped to 0..1', () => {
+    expect(parseStyle(q(''), true)).toBe(0);
+    expect(parseStyle(q('style=1'), true)).toBe(1);
+    expect(parseStyle(q('style=0.6'), true)).toBeCloseTo(0.6);
+    expect(parseStyle(q('style=3'), true)).toBe(1);
+    expect(parseStyle(q('style=-1'), true)).toBe(0);
+    expect(parseStyle(q('style=toy'), true)).toBe(0);
+    expect(parseStyle(q('style='), true)).toBe(0);
+  });
+  it('is a dev aid (or the flyby): ignored when not allowed', () => {
+    expect(parseStyle(q('style=1'), false)).toBe(0);
   });
 });

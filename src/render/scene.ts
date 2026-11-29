@@ -32,6 +32,7 @@ import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
+import { createRoundMoto } from './motoRound';
 import { testCameraPose, type TestCamera } from './testCameras';
 import type { FrameView } from './view';
 
@@ -47,6 +48,8 @@ export interface SceneOptions {
     res: number | null;
     riders: RiderModel;
     cam?: TestCamera | null;
+    /** The round riders' caricature, 0 (life) to 1 (toy). */
+    style?: number;
   };
 }
 
@@ -153,11 +156,17 @@ export class GameScene {
     this.loadCourse(track);
 
     for (let i = 0; i < options.riderCount; i++) {
-      const rider = createRider(i, i === 0, options.look?.riders ?? 'default');
+      const rider = createRider(
+        i,
+        i === 0,
+        options.look?.riders ?? 'default',
+        options.look?.style ?? 0,
+      );
       this.riders.push(rider);
       this.scene.add(rider.root);
     }
-    this.moto = createMoto();
+    this.moto =
+      options.look?.riders === 'round' ? createRoundMoto(options.look.style ?? 0) : createMoto();
     this.scene.add(this.moto.root);
     this.resize();
   }

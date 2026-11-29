@@ -11,10 +11,11 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
-import { createRider, type RiderActor } from '../render/actors';
+import { createRider, type MotoActor, type RiderActor } from '../render/actors';
+import { createRoundMoto } from '../render/motoRound';
+import { PALETTE as PAL } from '../render/palette';
 import { PALETTE, KITS } from '../render/palette';
 import { poseRider } from '../render/riderPose';
-import type { RiderModel } from '../render/look';
 import {
   advanceCrank,
   clampOrbit,
@@ -25,7 +26,10 @@ import {
   POSES,
   riderView,
   stepCrank,
+  STYLE_PRESETS,
+  raceView,
   type FrameHeight,
+  type LabModel,
   type LabState,
 } from './labState';
 
@@ -98,17 +102,26 @@ export function startRiderLab(): void {
   const camera = new PerspectiveCamera(38, 1, 0.05, 200);
 
   let actor: RiderActor | null = null;
+  let moto: MotoActor | null = null;
   let builtFor = '';
   const rebuild = (): void => {
-    const key = `${state.model}/${state.kit}`;
+    const key = `${state.model}/${state.kit}/${state.style}`;
     if (key === builtFor) return;
     builtFor = key;
-    if (actor) {
-      scene.remove(actor.root);
-      dispose(actor.root);
+    for (const old of [actor?.root, moto?.root]) {
+      if (!old) continue;
+      scene.remove(old);
+      dispose(old);
     }
-    actor = createRider(state.kit, false, state.model);
-    scene.add(actor.root);
+    actor = null;
+    moto = null;
+    if (state.model === 'moto') {
+      moto = createRoundMoto(state.style);
+      scene.add(moto.root);
+    } else {
+      actor = createRider(state.kit, false, state.model, state.style);
+      scene.add(actor.root);
+    }
   };
 
   const resize = (): void => {
@@ -117,6 +130,7 @@ export function startRiderLab(): void {
     renderer.setPixelRatio(1);
     renderer.setSize(Math.round(h * aspect), h, false);
     camera.aspect = aspect;
+    camera.fov = state.fov;
     camera.updateProjectionMatrix();
   };
   window.addEventListener('resize', resize);
@@ -144,11 +158,34 @@ export function startRiderLab(): void {
     }
     panel.append(row);
   };
-  const models: RiderModel[] = ['default', 'fine', 'round'];
+  const models: [LabModel, string][] = [
+    ['default', 'default'],
+    ['fine', 'fine'],
+    ['round', 'round'],
+    ['moto', 'Moto ref'],
+  ];
   group(
     'Model',
-    models.map((m) => ({ id: `model:${m}`, text: m, on: () => (state.model = m) })),
+    models.map(([m, text]) => ({ id: `model:${m}`, text, on: () => (state.model = m) })),
   );
+  group('Style', [
+    ...STYLE_PRESETS.map((p) => ({
+      id: `style:${p.style}`,
+      text: `${p.label} ${p.style}`,
+      on: () => {
+        state.style = p.style;
+        styleSlider.input.value = String(p.style);
+      },
+    })),
+    {
+      id: 'raceview',
+      text: 'race view',
+      on: () => {
+        Object.assign(state, raceView(), { height: '540' as FrameHeight });
+        resize();
+      },
+    },
+  ]);
   const heights: [FrameHeight, string][] = [
     ['default', 'today (360)'],
     ['540', '540'],
@@ -243,6 +280,16 @@ export function startRiderLab(): void {
     () => state.cadence,
     (v) => (state.cadence = v),
   );
+  const styleSlider = slider(
+    'Style',
+    0,
+    1,
+    0.05,
+    () => state.style,
+    (v) => {
+      state.style = v;
+    },
+  );
   const note = el('div', { textContent: 'drag: orbit  wheel/pinch: zoom' });
   note.style.opacity = '.55';
   panel.append(note);
@@ -266,6 +313,7 @@ export function startRiderLab(): void {
       const [kind, value] = id.split(':');
       const on =
         (kind === 'model' && state.model === value) ||
+        (kind === 'style' && Math.abs(state.style - Number(value)) < 1e-6) ||
         (kind === 'height' && state.height === value) ||
         (kind === 'pose' && state.pose === value) ||
         (id === 'play' && state.playing) ||
@@ -280,6 +328,8 @@ export function startRiderLab(): void {
     crankSlider.text.textContent = `${Math.round(crankSlider.get())}°`;
     cadenceSlider.input.value = String(state.cadence);
     cadenceSlider.text.textContent = `${state.cadence.toFixed(1)} rev/s`;
+    styleSlider.input.value = String(state.style);
+    styleSlider.text.textContent = state.style.toFixed(2);
     rebuild();
   };
 
@@ -377,6 +427,13 @@ export function startRiderLab(): void {
     if (actor) {
       poseRider(actor, riderView(state), time, 0);
       for (const part of actor.joints?.riderParts ?? []) part.visible = !state.bare;
+      actor.faceCamera?.(camera);
+    }
+    if (moto) {
+      // The ref turns to glare and the beacon flashes, as in the race.
+      moto.ref.rotation.y = Math.sin(time * 0.8) * 1.2;
+      const flash = Math.floor(time * 6) % 2 === 0;
+      moto.beacon.color.setHex(flash ? 0xffffff : PAL.beacon);
     }
     const p = orbitPosition(state, state.target);
     camera.position.set(p[0], p[1], p[2]);

@@ -44,3 +44,12 @@ export function parseCamera(params: URLSearchParams, allowed: boolean): TestCame
 export function parseFlyby(params: URLSearchParams): boolean {
   return params.has('flyby');
 }
+
+/** `?style=0..1`: the round riders' caricature, 0 life proportions and 1 the full arcade toy. */
+export function parseStyle(params: URLSearchParams, allowed: boolean): number {
+  if (!allowed) return 0;
+  const raw = params.get('style');
+  if (raw === null || raw.trim() === '') return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
+}

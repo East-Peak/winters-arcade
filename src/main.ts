@@ -25,7 +25,13 @@ import { probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
 import { cssColor, KITS } from './render/palette';
-import { parseCamera, parseFlyby, parseResolution, parseRiderModel } from './render/look';
+import {
+  parseCamera,
+  parseFlyby,
+  parseResolution,
+  parseRiderModel,
+  parseStyle,
+} from './render/look';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
@@ -274,6 +280,7 @@ async function boot(): Promise<void> {
       res: parseResolution(params, DEV_AIDS) ?? (flyby ? 540 : null),
       riders: flyby && !params.has('riders') ? 'round' : parseRiderModel(params, DEV_AIDS),
       cam,
+      style: parseStyle(params, DEV_AIDS || flyby),
     },
   });
   const drawn = scene;

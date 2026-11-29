@@ -2,6 +2,7 @@ import { NO_SHELTER } from '../sim';
 import type { EffortState } from '../game/readout';
 import { parseResolution, type RiderModel } from '../render/look';
 import { KITS } from '../render/palette';
+import { LANDSCAPE_RIG } from '../render/camera';
 import type { RiderView } from '../render/view';
 
 export type FrameHeight = 'default' | '540' | '720' | 'full';
@@ -56,8 +57,15 @@ export const POSES: readonly PoseDef[] = [
   },
 ];
 
+/** What the lab can show: the three rider models, and the referee's moto. */
+export type LabModel = RiderModel | 'moto';
+
 export interface LabState {
-  model: RiderModel;
+  model: LabModel;
+  /** The round riders' caricature: 0 life proportions, 1 the arcade toy. */
+  style: number;
+  /** Vertical field of view of the lab camera, degrees. */
+  fov: number;
   height: FrameHeight;
   kit: number;
   pose: PoseId;
@@ -82,6 +90,8 @@ export interface LabState {
 export function labDefaults(): LabState {
   return {
     model: 'round',
+    style: 0,
+    fov: 38,
     height: 'default',
     kit: 1,
     pose: 'seated',
@@ -105,7 +115,12 @@ const HEIGHTS: readonly FrameHeight[] = ['default', '540', '720', 'full'];
 export function parseLab(params: URLSearchParams): LabState {
   const s = labDefaults();
   const asked = params.get('riders');
-  if (asked === 'default' || asked === 'fine' || asked === 'round') s.model = asked;
+  if (asked === 'default' || asked === 'fine' || asked === 'round' || asked === 'moto')
+    s.model = asked;
+  const style = Number(params.get('style'));
+  if (params.has('style') && Number.isFinite(style) && params.get('style') !== '') {
+    s.style = Math.min(1, Math.max(0, style));
+  }
   const res = parseResolution(params, true);
   if (params.get('res') === 'full') s.height = 'full';
   else if (res === 540) s.height = '540';
@@ -134,6 +149,7 @@ export function parseLab(params: URLSearchParams): LabState {
     if (v !== null) s.target[i] = v;
   }
   s.bare = params.has('bare');
+  if (params.get('cam') === 'race') Object.assign(s, raceView(), { height: '540' as FrameHeight });
   Object.assign(s, clampOrbit(s));
   s.playing = params.has('play');
   s.spin = params.has('spin');
@@ -195,7 +211,7 @@ export function clampOrbit(o: Orbit): Orbit {
   return {
     yaw: o.yaw,
     pitch: Math.min(MAX_PITCH, Math.max(MIN_PITCH, o.pitch)),
-    distance: Math.min(12, Math.max(0.3, o.distance)),
+    distance: Math.min(40, Math.max(0.3, o.distance)),
   };
 }
 
@@ -210,4 +226,30 @@ export function orbitPosition(
     target[1] + Math.sin(o.pitch) * o.distance,
     target[2] + Math.cos(o.yaw) * horizontal,
   ];
+}
+
+/** The style presets the lab offers. */
+export const STYLE_PRESETS: readonly { label: string; style: number }[] = [
+  { label: 'Life', style: 0 },
+  { label: 'Arcade', style: 0.6 },
+  { label: 'Toy', style: 1 },
+];
+
+/**
+ * The game's chase camera as an orbit: the same height, distance behind and look-ahead as the
+ * landscape rig, the same field of view, with the rider at the origin, so a style is judged from
+ * where the game is played.
+ */
+export function raceView(): Orbit & { target: [number, number, number]; fov: number } {
+  const rig = LANDSCAPE_RIG;
+  const target: [number, number, number] = [0, 1, -rig.lookAhead];
+  const dy = rig.height - target[1];
+  const dz = rig.back - target[2];
+  return {
+    yaw: 0,
+    pitch: Math.atan2(dy, dz),
+    distance: Math.hypot(dy, dz),
+    target,
+    fov: rig.fov,
+  };
 }

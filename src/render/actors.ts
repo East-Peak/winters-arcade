@@ -20,7 +20,7 @@ import { NO_SHELTER, type Shelter } from '../sim';
 import type { RiderModel } from './look';
 import type { Posture } from './view';
 import { KITS, PALETTE } from './palette';
-import { buildRoundBody, ROUND_SCALE, type RoundJoints } from './riderRound';
+import { buildRoundBody, ROUND_SCALE, type RoundJoints, type RoundRig } from './riderRound';
 import { wakeGlow, wakeVertices } from './wakePlan';
 
 /** Riders are drawn a little larger than life so silhouettes survive the high camera. */
@@ -50,7 +50,7 @@ function wheel(radius: number, width: number, z: number): Mesh {
   return mesh;
 }
 
-function blobShadow(radiusX: number, radiusZ: number): Mesh {
+export function blobShadow(radiusX: number, radiusZ: number): Mesh {
   const mesh = new Mesh(
     new CircleGeometry(1, 10),
     new MeshBasicMaterial({
@@ -126,6 +126,8 @@ export interface RiderActor {
   /** Called each frame with the camera, by models that hide parts that look wrong edge-on. */
   faceCamera?: (camera: Camera) => void;
   joints?: RoundJoints;
+  /** The round model's dimensions at its style (the lab and the tests read them). */
+  rig?: RoundRig;
 }
 
 /** Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. */
@@ -133,9 +135,10 @@ export function createRider(
   kitIndex: number,
   isPlayer: boolean,
   model: RiderModel = 'default',
+  style = 0,
 ): RiderActor {
   if (model === 'fine') return createFineRider(kitIndex, isPlayer);
-  if (model === 'round') return createRoundRider(kitIndex, isPlayer);
+  if (model === 'round') return createRoundRider(kitIndex, isPlayer, style);
   const kit = KITS[kitIndex % KITS.length] ?? {
     jersey: 0xffffff,
     shorts: 0x222222,
@@ -203,13 +206,13 @@ export function createRider(
 }
 
 /** The smooth-shaded rider and bike (see riderRound.ts), dressed with the same marker, shadow and wake. */
-function createRoundRider(kitIndex: number, isPlayer: boolean): RiderActor {
+function createRoundRider(kitIndex: number, isPlayer: boolean, style: number): RiderActor {
   const kit = KITS[kitIndex % KITS.length] ?? {
     jersey: 0xffffff,
     shorts: 0x222222,
     helmet: 0xffffff,
   };
-  const body = buildRoundBody(kit);
+  const body = buildRoundBody(kit, style);
   const root = new Group();
   body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE);
   root.add(body.lean);
@@ -236,6 +239,7 @@ function createRoundRider(kitIndex: number, isPlayer: boolean): RiderActor {
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
     pedal: body.pedal,
+    rig: body.rig,
     faceCamera: body.faceCamera,
     joints: body.joints,
   };
