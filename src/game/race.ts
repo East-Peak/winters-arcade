@@ -44,7 +44,9 @@ import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { readRace } from './raceRead';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
-import { NO_MOVE, stepMove, type MoveState } from './move';
+import { allocate, NO_ALLOCATION } from './allocation';
+import { raceKey } from './chance';
+import { NO_MOVE, stepMove } from './move';
 import { openMusette } from './musette';
 import { racePrimes } from './racePrimes';
 import { chaseBoost, chaseShare } from './situation';
@@ -128,6 +130,7 @@ export function createRace(
       readyAt: 0,
     })),
     move: NO_MOVE,
+    allocation: NO_ALLOCATION,
     events: [],
   };
 }
@@ -275,14 +278,29 @@ function moveRider(
   }
   // Catch-up help for a rider who has lost the wheel ahead (the same for everyone).
   let wheelAhead = Infinity;
-  for (const other of race.riders) {
-    if (other.s > r.s) wheelAhead = Math.min(wheelAhead, other.s - r.s);
+  let wheelIndex = -1;
+  for (let j = 0; j < race.riders.length; j++) {
+    const other = race.riders[j] as Rider;
+    if (other.s > r.s && other.s - r.s < wheelAhead) {
+      wheelAhead = other.s - r.s;
+      wheelIndex = j;
+    }
   }
-  power *= chaseBoost(
-    Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,
-    GAME.chase,
-    chaseShare(track, r.s),
-  );
+  // On a course with tactics, while a move is live the help does not reach a rider of the field whose
+  // wheel ahead is a member of the move: the field has to work to bring it back (B4, ruling 13).
+  const { members } = race.allocation;
+  const behindMove =
+    track.course.tactics === true &&
+    race.move.move !== null &&
+    members[wheelIndex] === true &&
+    members[index] !== true;
+  if (!behindMove) {
+    power *= chaseBoost(
+      Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,
+      GAME.chase,
+      chaseShare(track, r.s),
+    );
+  }
   const push = acceleration(
     r.v,
     grade,
@@ -478,14 +496,22 @@ export function fieldControls(
 }
 
 /**
- * The move, on each whole second of race time: the race read once (never per rider) and the
- * transition run once. Between the seconds the move is the one the race already holds.
+ * The move and the jobs, on each whole second of race time: the race read once (never per rider),
+ * the move's transition run once and the field allocated once. Between the seconds they are the
+ * ones the race already holds.
  */
-function tickMove(move: MoveState, riders: readonly Rider[], race: Race, time: number): MoveState {
+function tickTactics(
+  race: Race,
+  riders: readonly Rider[],
+  time: number,
+): Pick<Race, 'move' | 'allocation'> {
   const stepsPerSecond = Math.round(1 / GAME.dt);
   const step = Math.round(time / GAME.dt);
-  if (step % stepsPerSecond !== 0) return move;
-  return stepMove(move, readRace({ ...race, riders, time }), step / stepsPerSecond);
+  if (step % stepsPerSecond !== 0) return { move: race.move, allocation: race.allocation };
+  const tick = step / stepsPerSecond;
+  const move = stepMove(race.move, readRace({ ...race, riders, time }), tick);
+  const allocation = allocate(race.allocation, riders, move, raceKey(race.wind, race.wild), tick);
+  return { move, allocation };
 }
 
 /**
@@ -734,7 +760,9 @@ function advance(
     komsTaken,
     primesWon,
     pickups,
-    move: course.tactics ? tickMove(race.move, riders, race, nextTime) : race.move,
+    ...(course.tactics
+      ? tickTactics(race, riders, nextTime)
+      : { move: race.move, allocation: race.allocation }),
     events,
   };
 }

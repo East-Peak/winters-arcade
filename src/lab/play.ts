@@ -20,6 +20,7 @@ import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { moveControl, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
+import { withWillingness, type Willingness } from './tacticsCount';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
 
@@ -58,6 +59,11 @@ export interface PlayOptions {
    * put ahead of it with the stated boosts, lights one and pushes (see `moveRider`).
    */
   readonly move?: MoveSpec;
+  /**
+   * How willing the computer riders are to work (B4): their hand-set numbers (`set`, the default),
+   * nobody (`zero`) or everybody (`all`). Only a course with tactics reads them.
+   */
+  readonly willingness?: Willingness;
   readonly incident?: IncidentKind;
   /** Called after every step with the race before it and the race after (a check on the ride). */
   readonly onStep?: (before: Race, after: Race) => void;
@@ -222,7 +228,7 @@ export function playRace(options: PlayOptions): RaceRecord {
 function ride(options: PlayOptions): RaceRecord {
   const track = courseTrack(options.course);
   const { seed, persona } = options;
-  const roster = variedRoster(seed, track.course);
+  const roster = withWillingness(variedRoster(seed, track.course), options.willingness ?? 'set');
   const ids = roster.map((r) => r.id);
   const wild = options.wild ?? drawWild(track.course.wild, seed);
   let race = createRace(track, roster, options.wind, wild);

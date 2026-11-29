@@ -77,6 +77,32 @@ describe('the move: forming', () => {
     expect(states[0]?.move?.gap).toBeCloseTo((1150 - 1000) / V, 6);
   });
 
+  it('when two groups are the same size, the field is the one further forward (ruling 16)', () => {
+    // Three pairs, each five seconds clear of the next: no group is "up the road of the bunch",
+    // because the bunch is the front pair. (Further back, the two front pairs would be a move.)
+    const pairs = {
+      you: 1200,
+      diesel: 1200,
+      feather: 1100,
+      metronome: 1100,
+      limpet: 1000,
+      rookie: 1000,
+    };
+    expect(run([read(pairs)])[0]?.move).toBeNull();
+    // And a live move is measured to the nearer of two equal groups behind it.
+    const live = {
+      diesel: 1300,
+      feather: 1100,
+      metronome: 1100,
+      limpet: 900,
+      rookie: 900,
+      you: 700,
+    };
+    const formed = run([read(live)])[0];
+    expect(formed?.move?.riders).toEqual(['diesel']);
+    expect(formed?.move?.gap).toBeCloseTo((1300 - 1100) / V, 6);
+  });
+
   it('a front group of half the riders or more is the race, not a move', () => {
     const split = {
       you: 1100,

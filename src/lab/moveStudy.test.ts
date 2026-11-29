@@ -7,9 +7,14 @@ const row = (over: Partial<MoveRow>): MoveRow => ({
   wind: 'calm',
   seed: 1,
   helpOff: false,
+  willingness: 'set',
   outcome: 'away',
   maxGap: 5,
   caughtAfter: null,
+  entries: 0,
+  workSeconds: 0,
+  maxPerMinute: 0,
+  firstJobAfter: null,
   ...over,
 });
 
@@ -34,11 +39,31 @@ describe('the move study', () => {
     expect(flats?.meanCaughtAfter).toBe(30);
   });
 
+  it('averages the work done and finds how often the field hesitated', () => {
+    const [cell] = summarize([
+      row({ entries: 2, workSeconds: 20, maxPerMinute: 2, firstJobAfter: 3 }),
+      row({ seed: 2, entries: 0, workSeconds: 0, firstJobAfter: null }),
+      row({ seed: 3, entries: 4, workSeconds: 40, maxPerMinute: 4, firstJobAfter: 9 }),
+      row({ seed: 4, entries: 0, workSeconds: 0, firstJobAfter: null }),
+    ]);
+    expect(cell?.meanEntries).toBe(1.5);
+    expect(cell?.meanWorkSeconds).toBe(15);
+    expect(cell?.maxPerMinute).toBe(4);
+    // no first job inside five seconds: the two that never had one, and the one at nine
+    expect(cell?.noJobIn5).toBe(3);
+    expect(cell?.jobIn15).toBe(2);
+  });
+
+  it('keeps the arms apart: the same cell with another willingness is its own row', () => {
+    const cells = summarize([row({}), row({ willingness: 'zero' }), row({ willingness: 'all' })]);
+    expect(cells.map((c) => c.willingness).sort()).toEqual(['all', 'set', 'zero']);
+  });
+
   it('renders one table row per cell with the share that stayed away', () => {
     const text = renderTable(
       summarize([row({ outcome: 'away' }), row({ seed: 2, outcome: 'caught' })]),
     );
-    expect(text).toContain('| flats | calm | 0 | 1 | 1 | 0 | 2 | 50 | - |');
+    expect(text).toContain('| flats | calm | 0 | 1 | 1 | 0 | 2 | 50 | - | 0.0 | 0.0 | 0 | 100 |');
   });
 
   it('rides a lone move to a verdict, the same for the same seed', () => {

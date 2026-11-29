@@ -4,6 +4,7 @@ import { MUSETTES, type Musette } from '../track/wild';
 import { courseDefinition } from '../track/courses';
 import { occurrenceIndex, padAt, type CourseDefinition } from '../track/course';
 import type { Brain, Control, Race, RaceEvent, Rider } from '../game/types';
+import type { Allocation } from '../game/allocation';
 import type { MoveState } from '../game/move';
 import { Track } from '../track/types';
 import { createDigest } from './digest';
@@ -82,8 +83,9 @@ export interface Checkpoint {
   readonly riders: readonly (readonly (number | null)[])[];
   /** Each rider's intent name, in roster order. */
   readonly intents: readonly string[];
-  /** The move at this tick; a course with tactics only. */
+  /** The move and the jobs at this tick; a course with tactics only. */
   readonly move?: MoveState;
+  readonly allocation?: Allocation;
   /** The running digest of every step so far: state, controls, moto and pick-ups. */
   readonly digest: string;
 }
@@ -117,6 +119,7 @@ export interface Terminal {
   /** The move and every rider's brain at the end; only a course with tactics has the field. */
   readonly tactics?: {
     readonly move: MoveState;
+    readonly allocation: Allocation;
     readonly brains: readonly Brain[];
   };
   /** What was drawn and who won the surprise prime; only a course with wild cards has the field. */
@@ -312,6 +315,17 @@ function pushTactics(out: number[], race: Race, controls: readonly Control[]): v
   if (ended) {
     out.push(textBits(ended.how), ended.at, ended.riders.length, ...ended.riders.map(textBits));
   }
+  // The jobs: whom each rider was asked to do what, since when, and who is resting.
+  const { allocation } = race;
+  out.push(allocation.tick, allocation.roles.length);
+  allocation.roles.forEach((role, i) =>
+    out.push(
+      textBits(role),
+      allocation.since[i] as number,
+      allocation.rest[i] as number,
+      flag(allocation.members[i]),
+    ),
+  );
 }
 
 function checkpointRow(
@@ -379,7 +393,7 @@ export function createRecorder(fixture: Fixture) {
             checkpointRow(after, i, controls[i] as Control, course, features),
           ),
           intents: after.riders.map((r) => r.brain.intent),
-          ...(features.tactics && { move: after.move }),
+          ...(features.tactics && { move: after.move, allocation: after.allocation }),
           // Last, so a difference is first reported as the rider and field it shows in.
           digest: digest.hex(),
         });
@@ -408,7 +422,11 @@ export function createRecorder(fixture: Fixture) {
           komsTaken: end.komsTaken,
           ...(features.primes && { primesWon: end.primesWon }),
           ...(features.tactics && {
-            tactics: { move: end.move, brains: end.riders.map((r) => r.brain) },
+            tactics: {
+              move: end.move,
+              allocation: end.allocation,
+              brains: end.riders.map((r) => r.brain),
+            },
           }),
           ...(features.wild && {
             wild: {

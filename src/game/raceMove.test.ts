@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { courseDefinition } from '../track/courses';
+import { NO_ALLOCATION } from './allocation';
 import { NO_MOVE } from './move';
 import { createRace, stepRace } from './race';
 import { scene } from './testScene';
@@ -73,13 +74,25 @@ describe('the move, kept on the race', () => {
     expect(steps(race, 180, slice).move).toEqual(NO_MOVE);
   });
 
-  it('changes nothing about how the riders ride', () => {
-    const before = steps(breakaway(), 240);
-    // the same riders ride the same on a course without the flag: only the state kept differs
-    const noTactics = loadTrack('winters');
-    const plain = { ...noTactics, course: { ...noTactics.course, tactics: false } };
-    const a = steps(breakaway(), 240, plain);
-    expect(a.riders).toEqual(before.riders);
-    expect(a.move).toEqual(NO_MOVE);
+  it('hands out the jobs at the same tick, once a second, and keeps them on the race', () => {
+    expect(createRace(winters).allocation).toEqual(NO_ALLOCATION);
+    const start = breakaway();
+    const late = steps(start, 59);
+    expect(late.allocation.tick).toBe(-1);
+    const on = stepRace(late, still, winters);
+    expect(on.allocation.tick).toBe(1);
+    expect(on.allocation.members).toEqual([false, true, false, false, false, false]);
+    expect(on.allocation.roles).toHaveLength(6);
+    const next = steps(on, 59);
+    expect(next.allocation).toBe(on.allocation);
+  });
+
+  it('is not made on a course without tactics', () => {
+    const race = scene(
+      [900, 1000, 905, 900, 895, 890].map((s) => ({ s, d: 1.8, v: 20 })),
+      [],
+      slice,
+    );
+    expect(steps(race, 180, slice).allocation).toEqual(NO_ALLOCATION);
   });
 });

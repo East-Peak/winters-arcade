@@ -1,5 +1,6 @@
 import type { CenterlineState, CutState, Effort, Penalty, Wind } from '../sim';
 import type { Musette, Wild } from '../track/wild';
+import type { Allocation } from './allocation';
 import type { MoveState } from './move';
 import type { RiderProfile } from './roster';
 
@@ -159,6 +160,8 @@ export interface Race {
   readonly pickups: readonly Pickup[];
   /** The move up the road, advanced once each whole second on a course with tactics; otherwise always `NO_MOVE`. */
   readonly move: MoveState;
+  /** Who is asked to work, made once each whole second with the move; on a course without tactics always `NO_ALLOCATION`. */
+  readonly allocation: Allocation;
   /** What happened during the last step. */
   readonly events: readonly RaceEvent[];
 }

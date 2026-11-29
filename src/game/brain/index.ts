@@ -38,8 +38,20 @@ export function think(
   const view = viewOf(index, race, track);
   if (!view) return { control: { steer: 0, action: false }, brain: newBrain() };
   const { brain } = view.me;
-  const thought = intentNamed(intents, brain.intent).think(view, brain.memory);
-  let next = brain.intent;
+  // The job the race handed out at its last tick, taken once: on the first step after the tick. A rider
+  // that leaves it by itself (Legs at the floor) is not sent back before the next tick.
+  let current = brain.intent;
+  let held = brain.memory;
+  const { allocation } = race;
+  if (allocation.tick !== (held.tac ?? -1)) {
+    const role = allocation.roles[index];
+    if (role !== undefined) {
+      current = role;
+      held = { ...held, tac: allocation.tick };
+    }
+  }
+  const thought = intentNamed(intents, current).think(view, held);
+  let next = current;
   if (thought.intent !== undefined) {
     intentNamed(intents, thought.intent);
     next = thought.intent;
@@ -51,7 +63,7 @@ export function think(
       ? anticipate(view, thought.control.steer, thought.lane)
       : undefined;
   const control = cap === undefined ? thought.control : { ...thought.control, cap };
-  let memory = thought.memory ?? brain.memory;
+  let memory = thought.memory ?? held;
   // In the wind, remember which wheel the rider took shelter behind, and since when, so it keeps it.
   const { wheel } = view;
   if (race.wind.speed > 0 && wheel && wheel.lane !== null && memory.wheel !== wheel.index) {

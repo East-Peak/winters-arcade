@@ -1,7 +1,7 @@
 // B4 measurements, through Vite's SSR loader (as the balance lab does):
 //   node scripts/b4-measure.mjs bench [--reps 7]
 //       Times `stepRace` on a fixed 6000-step winters race; prints ms per step (median of reps).
-//   node scripts/b4-measure.mjs move --wind calm|prevailing|strong|northerly [--seeds 40] [--help-off]
+//   node scripts/b4-measure.mjs move --wind calm|prevailing|strong|northerly [--seeds 40] [--help-off] [--willing set|zero|all]
 //       Rides the lone move at the three places for that wind; prints one JSON row per race.
 // The clock is read here, never in src/lab.
 import { dirname, resolve } from 'node:path';
@@ -68,9 +68,10 @@ try {
     const wind = study.studyWinds().find((w) => w.name === wantedWind);
     if (!wind) throw new Error(`--wind must be one of calm, prevailing, strong, northerly`);
     const helpOff = rest.includes('--help-off');
+    const willing = flag('willing', 'set');
     for (const place of study.PLACE_NAMES) {
       for (const seed of study.seedsUpTo(Number(flag('seeds', 40)))) {
-        console.log(JSON.stringify(study.rideMove(seed, place, wind, helpOff)));
+        console.log(JSON.stringify(study.rideMove(seed, place, wind, helpOff, willing)));
       }
     }
   } else {

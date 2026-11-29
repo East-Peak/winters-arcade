@@ -19,6 +19,7 @@ import {
   type MoveOutcome,
 } from './moveRider';
 import { playRace } from './play';
+import { createTacticsCounter, type Willingness } from './tacticsCount';
 
 export type PlaceName = keyof typeof MEASURE_PLACES;
 export const PLACE_NAMES = Object.keys(MEASURE_PLACES) as PlaceName[];
@@ -44,11 +45,19 @@ export interface MoveRow {
   readonly wind: string;
   readonly seed: number;
   readonly helpOff: boolean;
+  /** How willing the field was to work: the hand-set numbers, nobody, or everybody. */
+  readonly willingness: Willingness;
   readonly outcome: MoveOutcome;
   /** The widest the gap to the field got while the move lived, seconds. */
   readonly maxGap: number;
   /** Seconds after the move was made that it was caught, or null. */
   readonly caughtAfter: number | null;
+  /** Entries into a working job (chase) by the field, rider-seconds at work, and the most one rider entered in a minute. */
+  readonly entries: number;
+  readonly workSeconds: number;
+  readonly maxPerMinute: number;
+  /** Seconds after the move was made that a first job was given, or null if never. */
+  readonly firstJobAfter: number | null;
 }
 
 /** Runs `fn` with the catch-up help's bonus set to `bonus`, and puts it back. */
@@ -69,12 +78,16 @@ export function rideMove(
   place: PlaceName,
   wind: NamedWind,
   helpOff = false,
+  willingness: Willingness = 'set',
 ): MoveRow {
   const at = MEASURE_PLACES[place];
   const tracker = createMoveTracker();
   let madeAt: number | null = null;
   let maxGap = 0;
   let caughtAfter: number | null = null;
+  const counter = createTacticsCounter();
+  let madeTick: number | null = null;
+  let firstJobAfter: number | null = null;
   const race = (): void => {
     playRace({
       seed,
@@ -82,11 +95,19 @@ export function rideMove(
       course: 'winters',
       wind: wind.wind,
       move: { at, ...LONE_MOVE },
+      willingness,
       onStep: (_before, after) => {
         const me = after.riders[0] as Rider;
         if (me.finishTime !== null || me.s < at) return;
         madeAt ??= after.time;
         const since = after.time - madeAt;
+        counter.update(after.allocation);
+        if (after.allocation.tick >= 0) {
+          madeTick ??= after.allocation.tick;
+          if (firstJobAfter === null && after.allocation.roles.some((r) => r !== 'ride')) {
+            firstJobAfter = after.allocation.tick - madeTick;
+          }
+        }
         const gap = fieldGap(after);
         const was = tracker.outcome();
         tracker.update(since, gap);
@@ -102,9 +123,14 @@ export function rideMove(
     wind: wind.name,
     seed,
     helpOff,
+    willingness,
     outcome: tracker.finish(),
     maxGap,
     caughtAfter,
+    entries: counter.result().entries,
+    workSeconds: counter.result().seconds,
+    maxPerMinute: counter.result().maxPerMinute,
+    firstJobAfter,
   };
 }
 
@@ -115,10 +141,19 @@ export interface Cell {
   readonly place: PlaceName;
   readonly wind: string;
   readonly helpOff: boolean;
+  readonly willingness: Willingness;
   readonly total: number;
   readonly counts: Readonly<Record<MoveOutcome, number>>;
   /** Mean seconds from the move to its capture, among the caught; null when none. */
   readonly meanCaughtAfter: number | null;
+  /** Per race: entries into a working job and rider-seconds at work, on average. */
+  readonly meanEntries: number;
+  readonly meanWorkSeconds: number;
+  /** The most entries any one rider made in a rolling minute, in any race of the cell. */
+  readonly maxPerMinute: number;
+  /** Races in which no one was given a job in the first five seconds of the move, and in which one was within fifteen. */
+  readonly noJobIn5: number;
+  readonly jobIn15: number;
 }
 
 const EMPTY: Record<MoveOutcome, number> = {
@@ -130,11 +165,13 @@ const EMPTY: Record<MoveOutcome, number> = {
   raceEnded: 0,
 };
 
+const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+
 /** Groups rows by place, wind and arm, counting outcomes. */
 export function summarize(rows: readonly MoveRow[]): Cell[] {
   const cells = new Map<string, MoveRow[]>();
   for (const row of rows) {
-    const key = `${row.helpOff}|${row.place}|${row.wind}`;
+    const key = `${row.willingness}|${row.helpOff}|${row.place}|${row.wind}`;
     cells.set(key, [...(cells.get(key) ?? []), row]);
   }
   return [...cells.values()].map((group) => {
@@ -146,8 +183,14 @@ export function summarize(rows: readonly MoveRow[]): Cell[] {
       place: first.place,
       wind: first.wind,
       helpOff: first.helpOff,
+      willingness: first.willingness,
       total: group.length,
       counts,
+      meanEntries: mean(group.map((r) => r.entries)),
+      meanWorkSeconds: mean(group.map((r) => r.workSeconds)),
+      maxPerMinute: Math.max(...group.map((r) => r.maxPerMinute)),
+      noJobIn5: group.filter((r) => r.firstJobAfter === null || r.firstJobAfter > 5).length,
+      jobIn15: group.filter((r) => r.firstJobAfter !== null && r.firstJobAfter <= 15).length,
       meanCaughtAfter:
         caught.length === 0 ? null : caught.reduce((a, b) => a + b, 0) / caught.length,
     };
@@ -157,12 +200,12 @@ export function summarize(rows: readonly MoveRow[]): Cell[] {
 /** A markdown table of cells: counts of each outcome, and the share that stayed away. */
 export function renderTable(cells: readonly Cell[]): string {
   const head =
-    '| place | wind | no move | caught | stayed away | race ended first | n | stayed away % | mean s to catch |\n' +
-    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
+    '| place | wind | no move | caught | stayed away | race ended first | n | stayed away % | mean s to catch | chase entries | chase s | max in a minute | no job in 5 s % |\n' +
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
   const body = cells.map((c) => {
     const pct = ((100 * c.counts.away) / c.total).toFixed(0);
     const catchTime = c.meanCaughtAfter === null ? '-' : c.meanCaughtAfter.toFixed(0);
-    return `| ${c.place} | ${c.wind} | ${c.counts.noMove} | ${c.counts.caught} | ${c.counts.away} | ${c.counts.raceEnded} | ${c.total} | ${pct} | ${catchTime} |`;
+    return `| ${c.place} | ${c.wind} | ${c.counts.noMove} | ${c.counts.caught} | ${c.counts.away} | ${c.counts.raceEnded} | ${c.total} | ${pct} | ${catchTime} | ${c.meanEntries.toFixed(1)} | ${c.meanWorkSeconds.toFixed(1)} | ${c.maxPerMinute} | ${((100 * c.noJobIn5) / c.total).toFixed(0)} |`;
   });
   return [head, ...body].join('\n');
 }

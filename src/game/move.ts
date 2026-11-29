@@ -81,12 +81,12 @@ function nearest(a: ReadRider, others: readonly ReadRider[]): number {
 /**
  * The gap from the field's bunch up to the rear of `members`, seconds at the bunch's pace. The
  * field is everyone not in the move, front of the road first; its bunch is its largest group
- * (ties: the one further back), so a lone rider coming up to the move is a joiner and never
+ * (ties: the one further forward), so a lone rider coming up to the move is a joiner and never
  * the field catching it. This reads the field only: the move's own identity is its ids.
  */
 function gapTo(members: readonly ReadRider[], field: readonly ReadRider[]): number {
   let bunch: ReadRider[] = [];
-  for (const group of cluster(field, paceOf)) if (group.length >= bunch.length) bunch = group;
+  for (const group of cluster(field, paceOf)) if (group.length > bunch.length) bunch = group;
   const front = bunch[0] as ReadRider;
   const rear = members.reduce((back, r) => (r.s < back.s ? r : back));
   return (rear.s - front.s) / paceOf(front);
@@ -101,7 +101,7 @@ function ended(tick: number, how: MoveEnd['how'], riders: readonly string[]): Mo
  * within a second of it for two ticks and loses members that have been apart as long; it ends
  * `caught` when its gap to the field's front falls under END_GAP, or as the race when it holds
  * half the riders or more. With no live move, one forms when riders up the road of the field's
- * bunch (its largest group; ties, the one further back) are clear of it by more than FORM_GAP: the
+ * bunch (its largest group; ties, the one further forward) are clear of it by more than FORM_GAP: the
  * front-most such break makes the move, and a front group of half the riders or more is the
  * race, not a move. Pure: same state and read in, same state out.
  */
@@ -153,7 +153,7 @@ function form(prev: MoveState, read: RaceRead, half: number, tick: number): Move
   const groups = read.groups.map((g) => g.riders.map((id) => byId.get(id) as ReadRider));
   let field = 0;
   groups.forEach((g, i) => {
-    if (g.length >= (groups[field] as ReadRider[]).length) field = i;
+    if (g.length > (groups[field] as ReadRider[]).length) field = i;
   });
   for (let k = 0; k < field; k++) {
     // Everyone from the front of the road down to here, against the front rider of the next group.

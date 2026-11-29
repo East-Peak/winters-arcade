@@ -128,6 +128,28 @@ describe('the mutation test: change only a tactical timer or a target, and the c
     expect(digestOf(fixtureOn('winters'), changed)).not.toBe(base);
   });
 
+  it('the allocation changing, by a rest timer alone, changes it', () => {
+    const last = winters[winters.length - 1] as StepInfo;
+    const { allocation } = last.after;
+    const rest = allocation.rest.map((r, i) => (i === 2 ? r + 1 : r));
+    const changed = [
+      ...winters.slice(0, -1),
+      { ...last, after: { ...last.after, allocation: { ...allocation, rest } } },
+    ];
+    expect(digestOf(fixtureOn('winters'), changed)).not.toBe(base);
+  });
+
+  it('a rider’s job changing changes it', () => {
+    const last = winters[winters.length - 1] as StepInfo;
+    const { allocation } = last.after;
+    const roles = allocation.roles.map((r, i) => (i === 3 ? ('chase' as const) : r));
+    const changed = [
+      ...winters.slice(0, -1),
+      { ...last, after: { ...last.after, allocation: { ...allocation, roles } } },
+    ];
+    expect(digestOf(fixtureOn('winters'), changed)).not.toBe(base);
+  });
+
   it('none of it reaches the slice’s digest: a slice recording is byte for byte what it was', () => {
     const slice = stepsOn('slice');
     const plain = digestOf(fixtureOn('slice'), slice);
@@ -149,6 +171,9 @@ describe('what a full-lap golden holds', () => {
     expect(winters.checkpoints[0]?.move?.tick).toBe(1);
     expect(winters.checkpoints[0]?.move?.move?.riders).toEqual(['diesel']);
     expect(winters.terminal.tactics?.move.tick).toBe(1);
+    expect(winters.checkpoints[0]?.allocation?.tick).toBe(1);
+    expect(winters.checkpoints[0]?.allocation?.roles).toHaveLength(6);
+    expect(winters.terminal.tactics?.allocation.tick).toBe(1);
     expect(winters.terminal.tactics?.brains).toHaveLength(6);
     expect(winters.terminal.tactics?.brains[1]?.intent).toBe('ride');
   });
@@ -161,6 +186,7 @@ describe('what a full-lap golden holds', () => {
     const slice = recorder.finish(last.after, false, courseTrack('slice'));
     expect(JSON.stringify(slice)).not.toContain('"move"');
     expect(JSON.stringify(slice)).not.toContain('"tactics"');
+    expect(JSON.stringify(slice)).not.toContain('"allocation"');
     expect(Object.keys(slice.checkpoints[0] as object)).toEqual([
       'step',
       'time',

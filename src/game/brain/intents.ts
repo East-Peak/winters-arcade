@@ -1,3 +1,4 @@
+import { chaseIntent } from './chase';
 import type { IntentTable } from './intent';
 import { rideIntent } from './ride';
 
@@ -7,6 +8,7 @@ import { rideIntent } from './ride';
  */
 export const INTENTS: IntentTable = Object.freeze({
   ride: rideIntent,
+  chase: chaseIntent,
 });
 
 /** The intent every rider starts on: today's policy. */
