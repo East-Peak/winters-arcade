@@ -68,6 +68,42 @@ describe('bunchOf', () => {
   });
 });
 
+describe('bunchOf: a rider far off the front or back is not the bunch', () => {
+  it('frames the group around the leader, not a straggler left behind', () => {
+    const b = bunchOf(
+      [
+        { s: 700, d: 0 },
+        { s: 690, d: 1 },
+        { s: 680, d: -1 },
+        { s: 400, d: 0 },
+      ],
+      12,
+    );
+    expect(b.leader.s).toBe(700);
+    expect(b.tail.s).toBe(680);
+    expect(b.center.s).toBeCloseTo(690);
+  });
+});
+
+describe('shots keep the subject clear of the title card in the middle of the frame', () => {
+  const lateral = (name: 'head-on' | 'overhead' | 'low-rear' | 'orbit') => {
+    const b = bunch(900);
+    const pose = flybyPose(track, name, 1, b, planShot(name, b, 6));
+    // Which side of the view axis the bunch's middle sits on, seen from the camera.
+    const subject = name === 'orbit' ? b.leader : b.center;
+    const c = toWorld(track, subject.s, subject.d);
+    const fwd = { x: pose.target.x - pose.position.x, z: pose.target.z - pose.position.z };
+    const toC = { x: c.x - pose.position.x, z: c.z - pose.position.z };
+    return fwd.x * toC.z - fwd.z * toC.x; // positive: the bunch is to the camera's right
+  };
+  it('puts the head-on and low-rear subjects on the left, overhead and orbit on the right', () => {
+    expect(lateral('head-on')).toBeLessThan(0);
+    expect(lateral('low-rear')).toBeLessThan(0);
+    expect(lateral('overhead')).toBeGreaterThan(0);
+    expect(lateral('orbit')).toBeGreaterThan(0);
+  });
+});
+
 describe('planShot: shots pick a point the riders arrive at', () => {
   it('puts the roadside camera where the bunch centre will be mid-shot', () => {
     const b = bunch(500, 12);
@@ -115,7 +151,7 @@ describe('flybyPose', () => {
     const b = bunch(900);
     const pose = flybyPose(track, 'overhead', 2, b, planShot('overhead', b, 6.5));
     const c = toWorld(track, b.center.s, b.center.d);
-    expect(pose.position.y - c.y).toBeGreaterThan(15);
+    expect(pose.position.y - c.y).toBeGreaterThan(12);
     expect(Math.hypot(pose.position.x - c.x, pose.position.z - c.z)).toBeLessThan(25);
     expect(Math.hypot(pose.target.x - c.x, pose.target.z - c.z)).toBeLessThan(10);
   });

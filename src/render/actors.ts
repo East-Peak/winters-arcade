@@ -19,7 +19,7 @@ import { NO_SHELTER, type Shelter } from '../sim';
 import type { RiderModel } from './look';
 import type { Posture } from './view';
 import { KITS, PALETTE } from './palette';
-import { buildRoundBody, type RoundJoints } from './riderRound';
+import { buildRoundBody, ROUND_SCALE, type RoundJoints } from './riderRound';
 import { wakeGlow, wakeVertices } from './wakePlan';
 
 /** Riders are drawn a little larger than life so silhouettes survive the high camera. */
@@ -208,7 +208,7 @@ function createRoundRider(kitIndex: number, isPlayer: boolean): RiderActor {
   };
   const body = buildRoundBody(kit);
   const root = new Group();
-  body.lean.scale.setScalar(ACTOR_SCALE);
+  body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE);
   root.add(body.lean);
   if (isPlayer) {
     const marker = new Mesh(

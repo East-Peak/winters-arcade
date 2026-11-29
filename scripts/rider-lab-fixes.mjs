@@ -13,8 +13,8 @@ const dir = dirname(out);
 mkdirSync(dir, { recursive: true });
 
 const cells = [];
-// Targets below are in the bike's own space; the lab's world is 1.3 times that.
-const SCALE = 1.3;
+// Targets below are in the bike's own space; the lab's world is 1.3 * 1.15 times that.
+const SCALE = 1.3 * 1.15;
 const cell = (label, q) =>
   cells.push({
     label,
@@ -107,7 +107,7 @@ for (const [name, yaw, pitch] of [
 ]) {
   cell(
     `helmet, ${name}`,
-    `pose=seated&crank=20&yaw=${yaw}&pitch=${pitch}&dist=0.85&tx=0&ty=1.57&tz=-0.55`,
+    `pose=seated&crank=20&yaw=${yaw}&pitch=${pitch}&dist=0.85&tx=0&ty=1.56&tz=-0.42`,
   );
 }
 cell(

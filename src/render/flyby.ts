@@ -41,14 +41,18 @@ export interface Bunch {
   v: number;
 }
 
-/** The front, the back and the middle of a set of riders. */
-export function bunchOf(riders: readonly RiderPlace[], v: number): Bunch {
-  let leader = riders[0] ?? { s: 0, d: 0 };
+/** Riders within this many metres behind the leader are the bunch. */
+const GROUP_REACH = 30;
+
+/** The front, the back and the middle of the leader's group (a straggler far behind is not in the shot). */
+export function bunchOf(all: readonly RiderPlace[], v: number): Bunch {
+  let leader = all[0] ?? { s: 0, d: 0 };
+  for (const r of all) if (r.s > leader.s) leader = r;
+  const riders = all.filter((r) => r.s >= leader.s - GROUP_REACH);
   let tail = leader;
   let s = 0;
   let d = 0;
   for (const r of riders) {
-    if (r.s > leader.s) leader = r;
     if (r.s < tail.s) tail = r;
     s += r.s;
     d += r.d;
@@ -70,6 +74,30 @@ export interface ShotPlan {
 /** Decide what a shot needs fixed at its cut: the roadside camera stands where the bunch will be mid-shot. */
 export function planShot(name: ShotName, bunch: Bunch, duration: number): ShotPlan {
   return { anchorS: name === 'roadside' ? bunch.center.s + (bunch.v * duration) / 2 : null };
+}
+
+/**
+ * Slide where the camera looks sideways by `frac` of half the view's width (taking the view as
+ * 16:9), so the subject sits off to one side: the title card stands in the middle of the frame.
+ * Positive puts the subject on the left.
+ */
+function framed(pose: CameraPose, frac: number): CameraPose {
+  const fx = pose.target.x - pose.position.x;
+  const fz = pose.target.z - pose.position.z;
+  const flat = Math.hypot(fx, fz) || 1;
+  const distance = Math.hypot(fx, pose.target.y - pose.position.y, fz);
+  const half = distance * Math.tan((pose.fov * Math.PI) / 360) * (16 / 9);
+  // The camera's right on the ground: forward turned a quarter turn clockwise seen from above.
+  const rx = -fz / flat;
+  const rz = fx / flat;
+  return {
+    ...pose,
+    target: {
+      x: pose.target.x + rx * half * frac,
+      y: pose.target.y,
+      z: pose.target.z + rz * half * frac,
+    },
+  };
 }
 
 /** The camera for a shot `local` seconds in: the bunch as it is now, and the plan made at the cut. */
@@ -102,27 +130,36 @@ export function flybyPose(
     case 'head-on': {
       // Ahead of the leader and backing away from it, a touch closer as the shot goes on.
       const lead = bunch.leader;
-      return {
-        position: place(lead.s, lead.d * 0.5, 17 - local * 0.9, 0, 1.5),
-        target: place(bunch.center.s, bunch.center.d, 0, 0, 1.1),
-        fov: 46,
-      };
+      return framed(
+        {
+          position: place(lead.s, lead.d * 0.5, 17 - local * 0.9, 0, 1.5),
+          target: place(bunch.center.s, bunch.center.d, 0, 0, 1.1),
+          fov: 46,
+        },
+        0.5,
+      );
     }
     case 'overhead': {
       const c = bunch.center;
-      return {
-        position: place(c.s, c.d, -9 + local * 0.6, 10 - local * 0.5, 22),
-        target: place(c.s, c.d, 2, 0, 0.5),
-        fov: 52,
-      };
+      return framed(
+        {
+          position: place(c.s, c.d, -6 + local * 0.6, 7 - local * 0.4, 14),
+          target: place(c.s, c.d, 2, 0, 0.5),
+          fov: 50,
+        },
+        -0.5,
+      );
     }
     case 'low-rear': {
       const t = bunch.tail;
-      return {
-        position: place(t.s, t.d, -2.6, 0.9, 0.45),
-        target: place(t.s, t.d, 9, 0, 1.0),
-        fov: 64,
-      };
+      return framed(
+        {
+          position: place(t.s, t.d, -2.6, 0.9, 0.45),
+          target: place(t.s, t.d, 9, 0, 1.0),
+          fov: 64,
+        },
+        0.5,
+      );
     }
     case 'orbit': {
       const l = bunch.leader;
@@ -130,7 +167,10 @@ export function flybyPose(
       const angle = 0.25 + local * 0.45;
       const lead = place(l.s, l.d, 0, 0, 0);
       const around = place(l.s, l.d, -Math.cos(angle) * radius, Math.sin(angle) * radius, 2.3);
-      return { position: around, target: { x: lead.x, y: lead.y + 1.2, z: lead.z }, fov: 50 };
+      return framed(
+        { position: around, target: { x: lead.x, y: lead.y + 1.2, z: lead.z }, fov: 50 },
+        -0.5,
+      );
     }
   }
 }

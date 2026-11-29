@@ -21,12 +21,12 @@ const dir = dirname(out);
 mkdirSync(dir, { recursive: true });
 
 const VIEWS = [
-  { name: 'back', yaw: 0, pitch: 14, dist: 3.4 },
-  { name: 'side (right)', yaw: 90, pitch: 4, dist: 4.4 },
-  { name: 'three-quarter front', yaw: 145, pitch: 12, dist: 4.2 },
-  { name: 'front', yaw: 180, pitch: 8, dist: 4.9 },
-  { name: 'top', yaw: 0, pitch: 85, dist: 4.4 },
-  { name: 'low back-left', yaw: -35, pitch: -8, dist: 3.4 },
+  { name: 'back', yaw: 0, pitch: 14, dist: 4.1 },
+  { name: 'side (right)', yaw: 90, pitch: 4, dist: 5.3 },
+  { name: 'three-quarter front', yaw: 145, pitch: 12, dist: 5.0 },
+  { name: 'front', yaw: 180, pitch: 8, dist: 5.9 },
+  { name: 'top', yaw: 0, pitch: 85, dist: 5.3 },
+  { name: 'low back-left', yaw: -35, pitch: -8, dist: 4.1 },
 ];
 const SIZE = 560;
 const chosen = only.length ? VIEWS.filter((v) => only.some((o) => v.name.startsWith(o))) : VIEWS;

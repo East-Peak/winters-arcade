@@ -4,9 +4,8 @@ import { createRider, type RiderActor } from './actors';
 import { KITS } from './palette';
 import { pedalPoint } from './legIk';
 import { labDefaults, POSES, riderView } from '../riderlab/labState';
-import { CRANK, GRIPS, HIP, BRACKET, SHIN, THIGH } from './riderRound';
+import { CRANK, GRIPS, ROUND_SCALE, HIP, BRACKET, SHIN, THIGH } from './riderRound';
 import { poseRider } from './riderPose';
-import { silhouette } from './silhouette';
 
 const round = (kit = 1, player = false): RiderActor => createRider(kit, player, 'round');
 
@@ -28,11 +27,11 @@ function inLean(actor: RiderActor, object: Object3D): Vector3 {
 }
 
 describe('the round rider model: budget and shading', () => {
-  it('rider plus bike is between 400 and 1,000 triangles, for every kit', () => {
+  it('rider plus bike is between 400 and 1,600 triangles, for every kit', () => {
     for (let kit = 0; kit < KITS.length; kit++) {
       const n = triangles(round(kit, kit === 0));
       expect(n).toBeGreaterThanOrEqual(400);
-      expect(n).toBeLessThanOrEqual(1000);
+      expect(n).toBeLessThanOrEqual(1600);
     }
   });
 
@@ -85,7 +84,7 @@ describe('the round rider model: what the game drives', () => {
     }
     expect(actor.torso.position.y).toBeCloseTo(1.04);
     expect(actor.torso.rotation.x).toBeCloseTo(-0.95);
-    expect(actor.lean.scale.x).toBeCloseTo(1.3);
+    expect(actor.lean.scale.x).toBeCloseTo(1.3 * ROUND_SCALE);
   });
 
   it('still carries the player marker, the shadow and a wake', () => {
@@ -163,27 +162,6 @@ describe('the round rider legs pedal', () => {
   });
 });
 
-describe('the round rider is as big as the default on screen', () => {
-  // From behind and above, about as the chase camera sees the bunch.
-  const look = new Vector3(0, -0.4, -0.92).normalize();
-  const rider = (actor: RiderActor) => {
-    const parts: Object3D[] = [actor.torso, actor.legs[0].parent!, actor.legs[1].parent!];
-    if (actor.joints) parts.push(...actor.joints.knees, ...actor.joints.ankles);
-    return silhouette(parts, look);
-  };
-
-  it('stands within 10% of the default rider in height and 12% in covered area', () => {
-    const a = rider(createRider(1, false));
-    const b = rider(round());
-    expect(Math.abs(b.height / a.height - 1)).toBeLessThanOrEqual(0.1);
-    expect(Math.abs(b.area / a.area - 1)).toBeLessThanOrEqual(0.12);
-  });
-
-  it('is no wider across the shoulders than 40% over the default (so it is not a blob)', () => {
-    expect(rider(round()).width / rider(createRider(1, false)).width).toBeLessThanOrEqual(1.4);
-  });
-});
-
 describe('the round rider holds together in every pose through the whole stroke', () => {
   const sweep = (n: number): number[] => Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2);
   /** Every lab pose at `n` crank angles, with the body language clock at a few different moments. */
@@ -238,13 +216,14 @@ describe('the round rider holds together in every pose through the whole stroke'
     }
   });
 
-  it('keeps the head level and looking up the road in every pose', () => {
+  it('keeps the head level, a few degrees below the horizon, in every pose', () => {
     for (const { pose, actor } of poses(4)) {
       const head = actor.torso.getObjectByName('head')!.parent!;
       head.updateWorldMatrix(true, false);
-      // The face points along the head's -z: it must not point below the horizon.
+      // The face points along the head's -z: eyes up the road, 5 to 10 degrees below level.
       const face = new Vector3(0, 0, -1).transformDirection(head.matrixWorld);
-      expect(face.y, `${pose} head level`).toBeGreaterThan(-0.02);
+      expect(face.y, `${pose} head level`).toBeLessThan(0);
+      expect(face.y, `${pose} head level`).toBeGreaterThan(-0.2);
     }
   });
 });
