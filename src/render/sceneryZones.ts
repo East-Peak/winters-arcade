@@ -9,6 +9,9 @@ export const TREE_KINDS = [
   'grayPine',
   'riparian',
   'windbreak',
+  'silverSnag',
+  'burntSnag',
+  'scrub',
 ] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];
 
