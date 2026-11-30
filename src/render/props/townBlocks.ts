@@ -1,6 +1,7 @@
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
 import {
+  capUp,
   gable,
   nth,
   onEdge,
@@ -52,6 +53,17 @@ export function awning(b: PropBuilder, width: number, colorA: number, colorB: nu
 export function brickStorefront(b: PropBuilder): void {
   slab(b, [-7.5, 0, -5], [7.5, 8.4, 5], PROP.brick, true);
   slab(b, [-7.6, 8.4, -5.1], [7.6, 9.0, 5.1], PROP.trim, true);
+  capUp(
+    b,
+    [
+      [-7.2, -4.7],
+      [7.2, -4.7],
+      [7.2, 4.7],
+      [-7.2, 4.7],
+    ],
+    9.01,
+    PROP.roofGray,
+  );
   panel(b, 'front', -7.5, 7.5, 4.25, 4.45, 5.02, PROP.trim);
   for (const x of [-7.3, 0, 7.3]) panel(b, 'front', x - 0.2, x + 0.2, 0, 8.4, 5.02, PROP.brickDark);
   for (const x of [-5.25, -1.75, 1.75, 5.25]) {
@@ -89,6 +101,7 @@ export function roundedCornerBlock(b: PropBuilder): void {
   const centroid: Pt = [0, 0];
   prismOf(b, foot, 0, 8, PROP.tan, { hideBottom: true });
   prismOf(b, outset(foot, 0.25), 8, 8.5, PROP.trim);
+  capUp(b, outset(foot, -0.45), 8.51, PROP.roofGray);
   const n = foot.length;
   for (let i = 0; i < n; i++) {
     const a = nth(foot, i);

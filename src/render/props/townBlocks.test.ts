@@ -45,6 +45,16 @@ describe('brick storefront block', () => {
   });
 });
 
+describe('flat roofs', () => {
+  it('both blocks have a dark roof inside the cornice, not a bare cream slab', () => {
+    for (const build of [brickStorefront, roundedCornerBlock]) {
+      const b = new PropBuilder();
+      build(b);
+      expect(countColor(b, PROP.roofGray)).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('rounded-corner block', () => {
   it('is tan and rounds off its front corner', () => {
     const b = new PropBuilder();

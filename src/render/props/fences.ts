@@ -1,4 +1,4 @@
-import { beam, nth, PropBuilder, ribbon, slab } from './propKit';
+import { beam, nth, panel, PropBuilder, ribbon, slab } from './propKit';
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
 
@@ -86,15 +86,17 @@ export function guardrail(b: PropBuilder, bays: number): void {
 
 /** Steel crowd barrier: 2.5 m panels on flat feet, a top rail along the run. */
 export function crowdBarrier(b: PropBuilder, panels: number): void {
-  const panel = 2.5;
+  const bay = 2.5;
   for (let i = 0; i <= panels; i++) {
-    const z = i * panel;
+    const z = i * bay;
     slab(b, [-0.25, 0, z - 0.04], [0.25, 0.06, z + 0.04], PROP.steelDark, true);
   }
   for (let i = 0; i < panels; i++) {
-    const z0 = i * panel;
-    slab(b, [-0.015, 0.2, z0 + 0.05], [0.015, 1.0, z0 + panel - 0.05], PROP.signWhite, true);
-    slab(b, [-0.03, 1.0, z0], [0.03, 1.1, z0 + panel], PROP.steelDark, true);
+    const z0 = i * bay;
+    slab(b, [-0.015, 0.2, z0 + 0.05], [0.015, 1.0, z0 + bay - 0.05], PROP.signWhite, true);
+    slab(b, [-0.03, 1.0, z0], [0.03, 1.1, z0 + bay], PROP.steelDark, true);
+    panel(b, 'right', z0 + 0.05, z0 + bay - 0.05, 0.5, 0.75, 0.016, PROP.signRed);
+    panel(b, 'left', z0 + 0.05, z0 + bay - 0.05, 0.5, 0.75, -0.016, PROP.signRed);
   }
 }
 

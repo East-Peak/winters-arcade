@@ -57,7 +57,7 @@ export function haulingTruck(b: PropBuilder): void {
     wheel(b, [s * 0.95, 0.55, 2.9], 0.55, 0.3, 6, PROP.tireBlack, PROP.galvanized, s);
     slab(b, [s * 1.0 - 0.15, 0, -3.5], [s * 1.0 + 0.15, 1.1, -1.0], PROP.tireBlack, true);
   }
-  // two trailers, each a tapered tub with its load on top, a frame, and a bogie on each side
+  // two trailers, each an open tapered tub with its load heaped on top, a frame, and a bogie on each side
   [-3.0, -13.0].forEach((front) => {
     const back = front - 9;
     beam(b, [0, 0.95, back], [0, 0.95, front + 1.0], 0.5, 0.3, PROP.steelDark);
@@ -75,7 +75,24 @@ export function haulingTruck(b: PropBuilder): void {
       ],
       TOPS,
       PROP.galvanized,
-      { hideBottom: true, colorOf: (n) => (n[1] > 0.9 ? PROP.wagonRed : PROP.galvanized) },
+      { hideBottom: true, hideTop: true },
+    );
+    // the load, heaped above the rim
+    solid(
+      b,
+      [
+        [-1.15, 2.9, back + 0.1],
+        [1.15, 2.9, back + 0.1],
+        [1.15, 2.9, front - 0.1],
+        [-1.15, 2.9, front - 0.1],
+        [-0.8, 3.4, back + 0.8],
+        [0.8, 3.4, back + 0.8],
+        [0.8, 3.4, front - 0.8],
+        [-0.8, 3.4, front - 0.8],
+      ],
+      TOPS,
+      PROP.wagonRed,
+      { hideBottom: true },
     );
     for (const s of [-1, 1] as const) {
       slab(
@@ -155,12 +172,15 @@ export function culvertHeadwall(b: PropBuilder): void {
   }
 }
 
-/** A woolly sheep, 1.25 m nose to tail, 0.8 m at the back, dark face and legs. */
+/** A woolly sheep, 1.2 m nose to tail, 0.9 m to the top of the wool, dark face, ears and legs. */
 export function sheep(b: PropBuilder): void {
-  b.box([0, 0.55, 0], [0.5, 0.5, 0.95], PROP.wool, 0, 0.8);
-  slab(b, [-0.09, 0.5, 0.45], [0.09, 0.78, 0.78], PROP.sheepFace, true);
+  b.box([0, 0.5, 0], [0.52, 0.45, 0.9], PROP.wool, 0, 0.85);
+  b.box([0, 0.77, -0.05], [0.44, 0.22, 0.7], PROP.wool, 0.15, 0.7);
+  slab(b, [-0.09, 0.46, 0.4], [0.09, 0.72, 0.72], PROP.sheepFace, true);
+  b.tri([-0.09, 0.7, 0.5], [-0.2, 0.66, 0.46], [-0.09, 0.62, 0.52], PROP.sheepFace);
+  b.tri([0.09, 0.62, 0.52], [0.2, 0.66, 0.46], [0.09, 0.7, 0.5], PROP.sheepFace);
   for (const x of [-0.14, 0.14]) {
-    for (const z of [-0.3, 0.3]) tube(b, [x, 0, z], [x, 0.32, z], 0.04, PROP.sheepFace);
+    for (const z of [-0.3, 0.3]) tube(b, [x, 0, z], [x, 0.3, z], 0.04, PROP.sheepFace);
   }
 }
 
@@ -171,5 +191,5 @@ export const farmEquipmentProps: PropSpec[] = [
   { id: 'standpipe', family, budget: 70, size: [1.4, 1.45, 1.4], build: standpipe },
   { id: 'ditchSegment', family, budget: 40, size: [7.2, 0.7, 8], build: (b) => ditchSegment(b, 8) },
   { id: 'culvertHeadwall', family, budget: 60, size: [6.1, 1.3, 1.45], build: culvertHeadwall },
-  { id: 'sheep', family, budget: 60, size: [0.5, 0.8, 1.25], build: sheep },
+  { id: 'sheep', family, budget: 60, size: [0.54, 0.88, 1.17], build: sheep },
 ];

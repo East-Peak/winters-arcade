@@ -40,6 +40,14 @@ describe('barn', () => {
   });
 });
 
+describe('red barn trim', () => {
+  it('has white trim on the door X and the gable corners, as a red barn does', () => {
+    const b = new PropBuilder();
+    barn(b, 'red');
+    expect(countColor(b, PROP.trim)).toBeGreaterThanOrEqual(60);
+  });
+});
+
 describe('grain bin', () => {
   it('is round: as wide one way as the other', () => {
     const b = new PropBuilder();

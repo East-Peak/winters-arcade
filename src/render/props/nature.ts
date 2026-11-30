@@ -2,7 +2,7 @@ import { hash2 } from '../noise';
 import type { Vec3 } from '../meshBuilder';
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
-import { BOX_FACES, extrudeZ, PropBuilder, ribbon, solid, tube } from './propKit';
+import { BOX_FACES, extrudeZ, PropBuilder, ribbon, solid, tint, tube } from './propKit';
 
 /** Rocks, a road cut, a dead tree, a bird. Origin at the base; runs go along z with the face toward +x. */
 
@@ -63,33 +63,28 @@ export function rockOutcrop(b: PropBuilder, variant: 0 | 1 | 2): void {
  * foot of the face is at x = 0 and the hill rises toward -x, so the face looks toward +x (the road).
  */
 export function roadCut(b: PropBuilder): void {
-  const benches: [number, number][][] = [
-    [
-      [0, 0],
-      [-1.5, 3.2],
-      [-8, 3.2],
-      [-8, 0],
-    ],
-    [
-      [-1.2, 3.2],
-      [-2.8, 6.2],
-      [-8, 6.2],
-      [-8, 3.2],
-    ],
-    [
-      [-2.6, 6.2],
-      [-3.6, 8],
-      [-8, 8],
-      [-8, 6.2],
-    ],
+  // Each third of the run steps the face in or out and changes where the benches fall.
+  const thirds: { face: number; heights: [number, number, number] }[] = [
+    { face: 0, heights: [3.2, 6.2, 8] },
+    { face: -0.7, heights: [3.6, 6.6, 8] },
+    { face: -0.3, heights: [2.8, 5.8, 8] },
   ];
-  [0, 1].forEach((segment) => {
-    const shift = segment === 0 ? 0 : 0.4;
-    const [z0, z1] = [segment * 6, segment * 6 + 6];
-    for (const bench of benches) {
+  const runs = [1.5, 1.6, 1.2];
+  thirds.forEach(({ face, heights }, segment) => {
+    const [z0, z1] = [segment * 4, segment * 4 + 4];
+    let x = face;
+    let y = 0;
+    heights.forEach((top, bench) => {
+      const highX = x - (runs[bench] ?? 1.2);
+      const faceTone = bench === 1 ? tint(PROP.cutTan, 0.88) : PROP.cutTan;
       extrudeZ(
         b,
-        bench.map(([x, y]) => [x + shift, y] as const),
+        [
+          [x, y],
+          [highX, top],
+          [-8, top],
+          [-8, y],
+        ],
         z0,
         z1,
         PROP.cutTan,
@@ -101,11 +96,14 @@ export function roadCut(b: PropBuilder): void {
               : n[1] > 0.9
                 ? PROP.bank
                 : n[0] > 0.3
-                  ? PROP.cutTan
+                  ? faceTone
                   : PROP.cutDark,
         },
       );
-    }
+      // the ledge: the next bench starts back from the top of this one
+      x = highX - 0.6;
+      y = top;
+    });
   });
 }
 
@@ -164,18 +162,18 @@ export function vulture(b: PropBuilder): void {
   );
   for (const s of [-1, 1]) {
     const wing: Vec3[] = [
-      [s * 0.08, 0.05, 0.16],
-      [s * 0.85, 0.3, 0.08],
-      [s * 0.82, 0.3, -0.06],
-      [s * 0.08, 0.05, -0.26],
+      [s * 0.08, 0.05, 0.22],
+      [s * 0.85, 0.3, 0.12],
+      [s * 0.82, 0.3, -0.16],
+      [s * 0.08, 0.05, -0.38],
     ];
     const [a, p, q, r] = wing as [Vec3, Vec3, Vec3, Vec3];
     b.quad(a, p, q, r, c).quad(a, r, q, p, c, 0.8);
     // the splayed fingers at the wing tip
-    b.tri([s * 0.82, 0.3, 0.08], [s * 0.9, 0.31, 0.2], [s * 0.82, 0.3, -0.02], c).tri(
-      [s * 0.82, 0.3, 0.08],
-      [s * 0.82, 0.3, -0.02],
-      [s * 0.9, 0.31, 0.2],
+    b.tri([s * 0.82, 0.3, 0.12], [s * 0.9, 0.31, 0.26], [s * 0.82, 0.3, 0.0], c).tri(
+      [s * 0.82, 0.3, 0.12],
+      [s * 0.82, 0.3, 0.0],
+      [s * 0.9, 0.31, 0.26],
       c,
       0.8,
     );
@@ -208,7 +206,7 @@ export const natureProps: PropSpec[] = [
     size: [6.78, 2.17, 3.98],
     build: (b) => rockOutcrop(b, 2),
   },
-  { id: 'roadCut', family, budget: 70, size: [8.4, 8, 12], build: roadCut },
+  { id: 'roadCut', family, budget: 100, size: [8, 8, 12], build: roadCut },
   { id: 'deadSnag', family, budget: 45, size: [2.89, 7.5, 0.79], build: deadSnag },
   { id: 'vulture', family, budget: 40, size: [1.8, 0.31, 0.86], build: vulture },
 ];

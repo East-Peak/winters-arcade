@@ -2,6 +2,7 @@ import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   PropBuilder,
+  capUp,
   extrudeZ,
   onEdge,
   prismOf,
@@ -281,5 +282,24 @@ describe('prismOf, extrudeZ and onEdge', () => {
     const n = b.build().getAttribute('normal');
     expect(n.getX(0)).toBeGreaterThan(0.99);
     expect(bounds(b).min.x).toBeCloseTo(2.1, 5);
+  });
+});
+
+describe('capUp', () => {
+  it('fills a polygon seen from above, whichever way round its points run', () => {
+    const square: [number, number][] = [
+      [0, 0],
+      [4, 0],
+      [4, 3],
+      [0, 3],
+    ];
+    for (const pts of [square, [...square].reverse()]) {
+      const b = new PropBuilder();
+      capUp(b, pts, 2, 0xffffff);
+      expect(b.triangleCount).toBe(2);
+      const n = b.build().getAttribute('normal');
+      expect(n.getY(0)).toBeGreaterThan(0.99);
+      expect(bounds(b).max.y).toBe(2);
+    }
   });
 });

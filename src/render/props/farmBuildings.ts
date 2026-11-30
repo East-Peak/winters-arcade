@@ -1,6 +1,6 @@
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
-import { gable, panel, PropBuilder, slab, solid, tint, tube } from './propKit';
+import { gable, panel, PropBuilder, ribbon, slab, solid, tint, tube } from './propKit';
 
 /** Farm buildings. Origin at the center of the footprint, the front toward +z. No lettering anywhere. */
 
@@ -28,6 +28,11 @@ export function barn(b: PropBuilder, colorway: BarnColorway): void {
     panel(b, 'front', u0, u1, y0, y1, 9.03, trim);
   }
   panel(b, 'front', -0.6, 0.6, 5.9, 6.9, 9.37, PROP.door);
+  // the white X across the door, corner boards, and a belt course under the eaves
+  ribbon(b, [-1.9, 0.05, 9.05], [1.9, 3.75, 9.05], 0.14, trim);
+  ribbon(b, [-1.9, 3.75, 9.05], [1.9, 0.05, 9.05], 0.14, trim);
+  for (const u of [-6, 5.75]) panel(b, 'front', u, u + 0.25, 0, 5, 9.02, trim);
+  panel(b, 'front', -6, 6, 4.75, 5, 9.02, trim);
   // ribs down the long walls
   const rib = tint(wall, 0.82);
   for (let i = 0; i < 6; i++) {

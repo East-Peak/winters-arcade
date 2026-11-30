@@ -441,3 +441,16 @@ export function onEdge(b: PropBuilder, a: Pt2, c: Pt2, centroid: Pt2, fn: () => 
   if (n[0] * (mid[0] - centroid[0]) + n[1] * (mid[1] - centroid[1]) < 0) n = [-n[0], -n[1]];
   b.at([mid[0], 0, mid[1]], Math.atan2(n[0], n[1]), fn);
 }
+
+/** A flat convex polygon (x, z) at height `y`, facing up, whichever way round its points run. */
+export function capUp(b: PropBuilder, pts: readonly Pt2[], y: number, color: number): void {
+  let area = 0;
+  pts.forEach(([x, z], i) => {
+    const [nx, nz] = nth(pts, (i + 1) % pts.length);
+    area += x * nz - nx * z;
+  });
+  // A positive shoelace sum in (x, z) winds so that the normal points down: turn it round.
+  const ordered = area > 0 ? [...pts].reverse() : pts;
+  const p = ordered.map(([x, z]): Vec3 => [x, y, z]);
+  for (let i = 1; i < p.length - 1; i++) b.tri(nth(p, 0), nth(p, i), nth(p, i + 1), color);
+}

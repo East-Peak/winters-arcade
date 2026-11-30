@@ -154,6 +154,16 @@ export function highwayOverpass(b: PropBuilder): void {
     beam(b, [-40, 7.4, z], [40, 7.4, z], 0.1, 0.5, PROP.galvanized, true);
   }
   slab(b, [-40, 7.0, -0.3], [40, 7.8, 0.3], PROP.concrete, true);
+  // lane markings: a yellow line each side of the median, white dashes between lanes, white edges
+  const line = (x0: number, x1: number, z0: number, z1: number, color: number): void => {
+    b.quad([x0, 7.01, z0], [x0, 7.01, z1], [x1, 7.01, z1], [x1, 7.01, z0], color);
+  };
+  for (const s of [-1, 1]) {
+    line(-40, 40, s * 0.4 - 0.075, s * 0.4 + 0.075, PROP.signYellow);
+    line(-40, 40, s * 10.8 - 0.1, s * 10.8 + 0.1, PROP.signWhite);
+    for (let x = -37; x < 38; x += 9)
+      line(x, x + 3, s * 5.6 - 0.075, s * 5.6 + 0.075, PROP.signWhite);
+  }
 }
 
 /**

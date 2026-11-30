@@ -50,6 +50,19 @@ describe('hauling truck with two open trailers', () => {
   });
 });
 
+describe('trailer loads', () => {
+  it('are heaped above the rim of an open tub, not flush with it', () => {
+    const b = new PropBuilder();
+    haulingTruck(b);
+    const p = b.build().getAttribute('position');
+    const ids = Array.from({ length: p.count }, (_, i) => i);
+    const reds = ids.filter((i) => p.getZ(i) < -3.5 && p.getY(i) > 2.5);
+    const tops = Math.max(...reds.map((i) => p.getY(i)));
+    expect(tops).toBeGreaterThanOrEqual(3.3);
+    expect(tops).toBeLessThan(3.5);
+  });
+});
+
 describe('standpipe, ditch, culvert', () => {
   it('a standpipe is a concrete riser about 1.4 m tall', () => {
     const b = new PropBuilder();
@@ -71,6 +84,27 @@ describe('standpipe, ditch, culvert', () => {
     culvertHeadwall(b);
     expect(countColor(b, PROP.signBlack)).toBeGreaterThan(0);
     expect(countColor(b, PROP.concrete)).toBeGreaterThan(0);
+  });
+});
+
+describe('sheep shape', () => {
+  it('has a woolly puff on its back and dark ears, so it is not a box with a head', () => {
+    const b = new PropBuilder();
+    sheep(b);
+    const p = b.build().getAttribute('position');
+    const c = b.build().getAttribute('color');
+    // the highest points are wool, and the dark ears stand above the head block
+    let topY = 0;
+    let topIsWool = false;
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) > topY) {
+        topY = p.getY(i);
+        topIsWool = c.getX(i) > 0.5;
+      }
+    }
+    expect(topIsWool).toBe(true);
+    expect(topY).toBeGreaterThan(0.84);
+    expect(b.triangleCount).toBeLessThanOrEqual(60);
   });
 });
 

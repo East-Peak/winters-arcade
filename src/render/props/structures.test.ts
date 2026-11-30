@@ -81,6 +81,15 @@ describe('highway embankment with overpass', () => {
   });
 });
 
+describe('highway markings', () => {
+  it('has white dashed lane lines and a yellow edge line on the road surface', () => {
+    const b = new PropBuilder();
+    highwayOverpass(b);
+    expect(countColor(b, PROP.signWhite)).toBeGreaterThanOrEqual(30);
+    expect(countColor(b, PROP.signYellow)).toBeGreaterThan(0);
+  });
+});
+
 describe('canal segment', () => {
   it('is concrete-lined with water, a railing and a check gate across the channel', () => {
     const b = new PropBuilder();

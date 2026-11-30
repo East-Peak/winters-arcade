@@ -85,6 +85,13 @@ describe('guardrail', () => {
 });
 
 describe('crowd barrier', () => {
+  it('has a red band across each white panel, on both faces', () => {
+    const b = new PropBuilder();
+    crowdBarrier(b, 2);
+    expect(usesColor(b, PROP.signRed)).toBe(true);
+    expect(usesColor(b, PROP.signWhite)).toBe(true);
+  });
+
   it('chains panels that are a meter or more tall', () => {
     const b = new PropBuilder();
     crowdBarrier(b, 2);

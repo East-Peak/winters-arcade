@@ -51,6 +51,25 @@ describe('road cut', () => {
   });
 });
 
+describe('road cut face', () => {
+  it('steps in and out along its length so it does not read as one flat wall', () => {
+    const b = new PropBuilder();
+    roadCut(b);
+    const p = b.build().getAttribute('position');
+    const feet = new Set<string>();
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getY(i)) < 1e-6 && p.getX(i) > -1) feet.add(p.getX(i).toFixed(2));
+    }
+    expect(feet.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('marks its strata with darker bands on the face', () => {
+    const b = new PropBuilder();
+    roadCut(b);
+    expect(countColor(b, PROP.cutDark)).toBeGreaterThan(20);
+  });
+});
+
 describe('dead snag', () => {
   it('is a bare silver trunk with broken branches, 7 m or so', () => {
     const b = new PropBuilder();
@@ -60,6 +79,29 @@ describe('dead snag', () => {
     expect(size(b)[0]).toBeGreaterThan(2);
     expect(countColor(b, PROP.snag)).toBeGreaterThan(0);
     expect(countColor(b, PROP.leaf)).toBe(0);
+  });
+});
+
+describe('vulture wings', () => {
+  it('are broad, like a soaring bird, not thin sticks: over 0.6 square meters of top surface', () => {
+    const b = new PropBuilder();
+    vulture(b);
+    const g = b.build();
+    const p = g.getAttribute('position');
+    const nrm = g.getAttribute('normal');
+    let area = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      const wingTip = [0, 1, 2].some((k) => Math.abs(p.getX(i + k)) > 0.5);
+      if (!wingTip || nrm.getY(i) <= 0) continue;
+      const ux = p.getX(i + 1) - p.getX(i);
+      const uy = p.getY(i + 1) - p.getY(i);
+      const uz = p.getZ(i + 1) - p.getZ(i);
+      const vx = p.getX(i + 2) - p.getX(i);
+      const vy = p.getY(i + 2) - p.getY(i);
+      const vz = p.getZ(i + 2) - p.getZ(i);
+      area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    }
+    expect(area).toBeGreaterThanOrEqual(0.6);
   });
 });
 
