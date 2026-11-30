@@ -36,7 +36,7 @@ describe('the tree shapes', () => {
     windbreak: [30, 60],
     silverSnag: [8, 30],
     burntSnag: [8, 30],
-    scrub: [8, 12],
+    scrub: [8, 16],
   };
   it.each(TREE_KINDS)('%s is inside its triangle budget', (kind) => {
     const { tris } = build(kind);
@@ -102,6 +102,11 @@ describe('the tree shapes', () => {
     expect(build('silverSnag').height).toBeGreaterThan(6);
     expect(build('burntSnag').height).toBeGreaterThan(4.5);
     expect(build('scrub').height).toBeLessThan(1.6);
+    // Across its jitter range a mound is 0.9 to 1.4 m.
+    const lo = TREE_SHAPES.scrub.scale[0];
+    const hi = TREE_SHAPES.scrub.scale[1];
+    expect(build('scrub', lo).height).toBeGreaterThanOrEqual(0.9);
+    expect(build('scrub', hi).height).toBeLessThanOrEqual(1.41);
     expect(build('scrub').wide).toBeGreaterThan(build('scrub').height * 1.8);
   });
 

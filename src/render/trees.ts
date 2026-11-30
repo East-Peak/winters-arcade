@@ -27,7 +27,7 @@ export const TREE_SHAPES: Readonly<Record<TreeKind, TreeShape>> = {
   windbreak: { scale: [0.85, 1.15], height: [11.9, 16.1], crown: 1.8 },
   silverSnag: { scale: [0.8, 1.2], height: [5.7, 8.5], crown: 1.0 },
   burntSnag: { scale: [0.8, 1.3], height: [4.4, 7.15], crown: 1.0 },
-  scrub: { scale: [0.7, 1.2], height: [1.07, 1.84], crown: 1.7 },
+  scrub: { scale: [0.6, 0.92], height: [0.92, 1.41], crown: 1.7 },
 };
 
 /** A tree drawn wider or taller than its kind: a zone's walnuts stand 10 m tall, say. */
@@ -106,8 +106,8 @@ const LOOKS: Readonly<Record<TreeKind, Look>> = {
   scrub: {
     trunk: 0x3e2f24,
     tints: [
-      { top: 0x77703f, under: 0x4a3a28 },
-      { top: 0x84583f, under: 0x45322a },
+      { top: 0x8c8646, under: 0x4a3a28 },
+      { top: 0x9a6a46, under: 0x45322a },
     ],
   },
 };
@@ -242,7 +242,7 @@ const PLANS: Readonly<Record<TreeKind, Plan>> = {
   // A burnt black snag, shorter and stubbier.
   burntSnag: { trunk: [0.45, 5.5, 5], lumps: [], spikes: [[0.2, 3.5, 0, 0.16, 2, 3]] },
   // Scrub: a low mound of ten triangles.
-  scrub: { lumps: [lump([0, 0.68, 0], 1.5, 0.85, 6, MOUND, 0.3)] },
+  scrub: { lumps: [lump([0, 0.68, 0], 1.4, 0.85, 8, MOUND, 0.3)] },
 };
 
 /** One lump: rings between two poles, colored lit above and shaded only over its lower third. */

@@ -172,7 +172,7 @@ describe('round two: walls, fades, density, snags, scrub', () => {
     expect(scatter.some((t) => t.kind === 'burntSnag')).toBe(true);
   });
 
-  it('scatters scrub on the climb and descent only, off the road, the same every time', () => {
+  it('scatters scrub in clumps of three to five on the climb and descent, 25 m or more off the road', () => {
     const scrub = planScrub(field, table, track);
     expect(scrub.length).toBeGreaterThan(100);
     expect(planScrub(field, table, track)).toEqual(scrub);
@@ -180,7 +180,14 @@ describe('round two: walls, fades, density, snags, scrub', () => {
       expect(t.kind).toBe('scrub');
       expect(t.s).toBeGreaterThan(2500);
       expect(t.s).toBeLessThan(4400);
-      expect(field.probe(t.x, t.z).distance).toBeGreaterThanOrEqual(7);
+      expect(field.probe(t.x, t.z).distance).toBeGreaterThanOrEqual(25);
     }
+    // Every mound has two to four neighbours within 4 m: a clump, not a speckle.
+    let alone = 0;
+    for (const t of scrub) {
+      const near = scrub.filter((u) => u !== t && Math.hypot(u.x - t.x, u.z - t.z) < 4.5).length;
+      if (near < 2) alone++;
+    }
+    expect(alone / scrub.length).toBeLessThan(0.1);
   });
 });

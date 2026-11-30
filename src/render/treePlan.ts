@@ -66,7 +66,7 @@ const THIN_BEYOND = 28;
 /** Rows farther out than this keep one tree in four. */
 const THIN_FAR = 50;
 const SCRUB_SPACING = 14;
-const SCRUB_KEEP_OUT = 7;
+const SCRUB_KEEP_OUT = 25;
 const WINDBREAK_GAP = 7;
 const WINDBREAK_SEGMENT = 90;
 
@@ -295,15 +295,24 @@ export function planScrub(
     if (probe.distance < SCRUB_KEEP_OUT || probe.distance > 70) continue;
     if (keepClear(x, z)) continue;
     const density = scrubDensity(table, probe.s);
-    if (density <= 0 || hash2(i, j, 23) >= density * 0.5) continue;
-    out.push({
-      kind: 'scrub',
-      x,
-      y: field.heightAt(x, z) - 0.1,
-      z,
-      s: probe.s,
-      ...treeJitter('scrub', i, j),
-    });
+    if (density <= 0 || hash2(i, j, 23) >= density * 0.3) continue;
+    // A clump: three to five mounds within a few metres of the centre.
+    const count = 3 + Math.floor(hash2(i, j, 24) * 3);
+    for (let m = 0; m < count; m++) {
+      const angle = hash2(i, j * 7 + m, 25) * Math.PI * 2;
+      const r = m === 0 ? 0 : 1.4 + hash2(i, j * 7 + m, 26) * 1.6;
+      const mx = x + Math.cos(angle) * r;
+      const mz = z + Math.sin(angle) * r;
+      if (field.probe(mx, mz).distance < SCRUB_KEEP_OUT || keepClear(mx, mz)) continue;
+      out.push({
+        kind: 'scrub',
+        x: mx,
+        y: field.heightAt(mx, mz) - 0.1,
+        z: mz,
+        s: probe.s,
+        ...treeJitter('scrub', i * 7 + m, j),
+      });
+    }
   }
   return out;
 }
