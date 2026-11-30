@@ -24,6 +24,7 @@ import { type Track } from '../track/types';
 import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
 import { poseRider, setCinematic } from './riderPose';
 import { cameraPose, rigForAspect } from './camera';
+import { buildBackdrop } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
 import { buildPrimeBand, buildRoad } from './roadMesh';
@@ -111,6 +112,8 @@ export class GameScene {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(52, 1, 0.5, 1200);
   private readonly sky = skyDome();
+  /** The far ridges and clouds: beyond the fog, carried with the camera like the sky. */
+  private readonly backdrop = buildBackdrop();
   private readonly riders: RiderActor[] = [];
   private readonly moto: MotoActor;
   /** How far the moto rider's helmet turns to glare: a real neck's 80 degrees on the round model. */
@@ -149,7 +152,7 @@ export class GameScene {
     });
     this.scene.background = new Color(PALETTE.skyHorizon);
     this.scene.fog = new Fog(PALETTE.fog, 90, FOG_FAR);
-    this.scene.add(this.sky);
+    this.scene.add(this.sky, this.backdrop);
 
     this.scene.add(new HemisphereLight(0xfff4d6, 0xa67c3c, 1.5));
     const sun = new DirectionalLight(PALETTE.sun, 2.1);
@@ -343,6 +346,12 @@ export class GameScene {
         this.camera.updateProjectionMatrix();
       }
       this.sky.position.copy(this.camera.position);
+      // The ridges keep their distance but not all the camera's height: climbing still shows the world fall away.
+      this.backdrop.position.set(
+        this.camera.position.x,
+        this.camera.position.y * 0.7,
+        this.camera.position.z,
+      );
     }
     // The fog is solid at FOG_FAR of depth: a tile wholly deeper than that is not drawn.
     this.camera.getWorldDirection(this.forward);
