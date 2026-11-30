@@ -49,11 +49,11 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
   });
 
   describe('the round rider model: budget and shading', () => {
-    it('rider plus bike is between 400 and 2,700 triangles, for every kit', () => {
+    it('rider plus bike is between 400 and 4,000 triangles, for every kit', () => {
       for (let kit = 0; kit < KITS.length; kit++) {
         const n = triangles(round(kit, kit === 0));
         expect(n).toBeGreaterThanOrEqual(400);
-        expect(n).toBeLessThanOrEqual(2700);
+        expect(n).toBeLessThanOrEqual(4000);
       }
     });
 

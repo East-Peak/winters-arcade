@@ -7,7 +7,6 @@ import {
   Group,
   LinearFilter,
   LinearMipmapLinearFilter,
-  Matrix4,
   Mesh,
   MeshLambertMaterial,
   MeshToonMaterial,
@@ -43,6 +42,9 @@ export const SHIN = 0.44; // knee to ankle
 export const UPPER_ARM = 0.31;
 export const FOREARM = 0.26; // to the grip: the hand's centre is at the wrist end
 const WHEEL_R = 0.34; // 700c with a tire
+/** The rim is 50 mm deep and dark; the tire on it is thin. */
+const RIM_DEPTH = 0.05;
+const TIRE_DEPTH = 0.025;
 const REAR_AXLE = side(-0.407, 0.07);
 const FRONT_AXLE = side(0.585, 0.07);
 const SEAT_ANGLE = (73.5 * Math.PI) / 180;
@@ -59,7 +61,7 @@ const STEERER_TOP: [number, number] = [
 ];
 /** Stem level to a few degrees down: the clamp is a touch under the steerer's top. */
 const BAR_CLAMP = side(0.49, 0.578);
-const BAR_HALF_WIDTH = 0.19; // bar 0.38 center to center
+const BAR_HALF_WIDTH = 0.18; // bar 0.36 center to center at the hoods
 /** The saddle sits forward on its rails: the rider is on its back two thirds. */
 const SADDLE_CENTER: [number, number] = [SADDLE_TOP[0], SADDLE_TOP[1] - 0.05];
 /** The tube along which a point moves `t` metres from the head tube top toward its bottom. */
@@ -111,56 +113,72 @@ const SHOULDER_Z = -0.095;
 const HIP_X = 0.09; // hip joints 0.18 apart
 
 /**
- * The drop bar in the side plane (y, z) and its width (x): level tops from the clamp to the brake
- * hood (a 3 degree climb), a hood 9 cm long that is level along its top and ends in a horn, then
- * the drop: it leaves forward, curves down through a half circle of 6.25 cm radius and runs back
- * under the start of the hood. The hoods are toed in about 8 degrees.
+ * A modern compact aero bar in the side plane (y, z) and its width (x). Flattened level tops
+ * across the clamp, then each side runs forward 2 cm and curves through a tight bend (reach 8 cm to
+ * its farthest-forward point, drop 12 cm) into a short 4 cm tail angled 12 degrees down toward the
+ * rear. The hood is its own part: 10.5 cm long on the ramp, level along its top, with a 4 cm horn.
+ * The hoods are toed in 8 degrees (hands 0.34 apart); the drops flare out to 0.40 at the tail ends.
  */
-const HOOD_LENGTH = 0.09;
-const HORN_HEIGHT = 0.035;
-const HOOD_TOE_IN = 0.0127; // 8 degrees over the hood's length
+const HOOD_LENGTH = 0.105;
+const HORN_HEIGHT = 0.04; // the horn's tip above the bar top
+const HOOD_TOE_IN = 0.0148; // 8 degrees over the hood's length
+const BAR_REACH = 0.08;
+const BAR_DROP = 0.12;
+const TAIL_LENGTH = 0.04;
+const TAIL_ANGLE = 12; // degrees down toward the rear
+const DROP_HALF_WIDTH = 0.2;
+const TOPS_SECTION = [0.032, 0.016] as const; // front to back, tall
+const LEVER_LENGTH = 0.1;
 function barPath(): {
   points: [number, number, number][];
   hoodStart: [number, number];
   hoodFront: [number, number];
   hand: [number, number];
   drop: [number, number];
+  tailEnd: [number, number];
+  radius: number;
 } {
-  const topLength = 0.05;
-  const hoodStart: [number, number] = [
-    BAR_CLAMP[0] + topLength * Math.tan((3 * Math.PI) / 180),
-    BAR_CLAMP[1] - topLength,
-  ];
-  const hoodFront: [number, number] = [hoodStart[0], hoodStart[1] - HOOD_LENGTH];
+  const tail = (TAIL_ANGLE * Math.PI) / 180;
+  // The bend turns from forward (180 degrees) to the tail's heading; its radius sets the drop.
+  const radius = (BAR_DROP - (TAIL_LENGTH * Math.sin(tail)) / 2) / (1 + Math.cos(tail));
+  const topLength = BAR_REACH - radius;
+  const hoodStart: [number, number] = [BAR_CLAMP[0], BAR_CLAMP[1]];
+  const hoodFront: [number, number] = [BAR_CLAMP[0], BAR_CLAMP[1] - HOOD_LENGTH];
   const wide = BAR_HALF_WIDTH;
   const narrow = BAR_HALF_WIDTH - HOOD_TOE_IN;
   const points: [number, number, number][] = [
     [BAR_CLAMP[0], BAR_CLAMP[1], wide],
-    [hoodStart[0], hoodStart[1], wide],
-    [hoodFront[0], hoodFront[1], narrow],
+    [BAR_CLAMP[0], BAR_CLAMP[1] - topLength, wide],
   ];
   // A heading is the angle of the direction (dz, dy) = (cos, sin): 0 points rearward, 180 forward,
-  // 270 straight down. The bar leaves the hood forward (180) and comes back rearward (360).
-  let [y, z] = hoodFront;
+  // 270 straight down.
+  let [y, z] = points[1]!;
   let heading = Math.PI;
-  const radius = 0.0625;
-  const steps = 6;
-  for (let i = 0; i < steps; i++) {
-    const a1 = heading + Math.PI / steps;
+  const turn = Math.PI - tail;
+  const steps = 5;
+  for (let i = 1; i <= steps; i++) {
+    const a1 = Math.PI + (turn * i) / steps;
     z += radius * (Math.sin(a1) - Math.sin(heading));
     y += radius * (-Math.cos(a1) + Math.cos(heading));
     heading = a1;
-    points.push([y, z, narrow]);
+    const u = i / steps;
+    // Toed in along the hood, then flaring out through the drop to the tail's end.
+    const x =
+      u < 0.5
+        ? wide - HOOD_TOE_IN * (u / 0.5)
+        : narrow + (DROP_HALF_WIDTH - 0.01 - narrow) * ((u - 0.5) / 0.5);
+    points.push([y, z, x]);
   }
-  // The run back along the bottom, ending under the hood's start.
-  const run: [number, number] = [y, z + HOOD_LENGTH - 0.005];
-  points.push([run[0], run[1], narrow]);
-  const hand: [number, number] = [
-    hoodStart[0] + 0.02,
-    hoodStart[1] - 0.04, // centered on the hood body, behind the horn
+  const tailStart: [number, number] = [y, z];
+  const end: [number, number] = [
+    y - TAIL_LENGTH * Math.sin(tail),
+    z + TAIL_LENGTH * Math.cos(tail),
   ];
-  const drop: [number, number] = [y, z + 0.045];
-  return { points, hoodStart, hoodFront, hand, drop };
+  points.push([end[0], end[1], DROP_HALF_WIDTH]);
+  const drop: [number, number] = [(tailStart[0] + end[0]) / 2, (tailStart[1] + end[1]) / 2];
+  // The hand sits on the hood's body behind the horn, its wrist level with the bar top.
+  const hand: [number, number] = [BAR_CLAMP[0] + 0.02, BAR_CLAMP[1] - 0.062];
+  return { points, hoodStart, hoodFront, hand, drop, tailEnd: end, radius };
 }
 const BAR = barPath();
 
@@ -191,15 +209,31 @@ export const BIKE = {
   hoodLength: HOOD_LENGTH,
   hornHeight: HORN_HEIGHT,
   dropGrip: BAR.drop,
-  barDrop: BAR.hoodStart[0] - Math.min(...BAR.points.map((p) => p[0])),
+  barDrop: BAR_CLAMP[0] - BAR.drop[0],
   barReach: BAR_CLAMP[1] - Math.min(...BAR.points.map((p) => p[1])),
+  tail: { length: TAIL_LENGTH, angle: TAIL_ANGLE, end: BAR.tailEnd },
+  topsSection: TOPS_SECTION,
+  dropWidth: DROP_HALF_WIDTH * 2,
+  handSpacing: 0.34,
+  hoodToeIn: (Math.atan(HOOD_TOE_IN / HOOD_LENGTH) * 180) / Math.PI,
+  lever: {
+    length: LEVER_LENGTH,
+    top: [BAR_CLAMP[0] - 0.015, BAR_CLAMP[1] - 0.1] as [number, number],
+    bottom: [BAR_CLAMP[0] - 0.015 - LEVER_LENGTH, BAR_CLAMP[1] - 0.097] as [number, number],
+  },
+  rim: {
+    depth: RIM_DEPTH,
+    outer: WHEEL_R - TIRE_DEPTH - 0,
+    inner: WHEEL_R - TIRE_DEPTH - RIM_DEPTH,
+    tireInner: WHEEL_R - TIRE_DEPTH,
+  },
 };
 
 /** Where the hands go, in lean space for the right side: the ball sits on the bar, which runs through it. */
 export const GRIPS = {
   // Hand centers 0.36 apart: the hoods are toed in a little.
-  hoods: [0.18, BAR.hand[0], BAR.hand[1]] as Vec3,
-  drops: [0.18, BAR.drop[0], BAR.drop[1]] as Vec3,
+  hoods: [0.17, BAR.hand[0], BAR.hand[1]] as Vec3,
+  drops: [0.19, BAR.drop[0], BAR.drop[1]] as Vec3,
 };
 
 /**
@@ -449,12 +483,30 @@ function spokeTexture(): DataTexture {
 
 // ---------------------------------------------------------------- the bike
 
-/** The rim is 50 mm deep and dark; the tire on it is thin. */
-const RIM_DEPTH = 0.05;
-const TIRE_DEPTH = 0.025;
 const RIM_COLOR = 0x1d1d23;
 
-function wheelGroup(z: number, fat = 1, style = 0): Group {
+/** A mesh that shows both faces: for thin discs (rotor, cassette, chainring) seen from either side. */
+function discMesh(lump: Lump, parent: Object3D, name: string, style: number): Mesh {
+  const m = mesh(lump, parent, name, style);
+  (m.material as MeshLambertMaterial).side = DoubleSide;
+  return m;
+}
+
+const ROTOR_COLOR = 0xa3a7b1;
+const HUB_COLOR = 0x8d9099;
+
+/** The flat disc of rings at axle position `x`: a pole, then rings out to each radius with a color. */
+function discRings(x: number, bands: readonly (readonly [number, number])[], pole: number): Ring[] {
+  const ring = (r: number, color: number): Ring => ({
+    c: at(x, 0, 0),
+    u: at(0, r, 0),
+    v: at(0, 0, r),
+    color,
+  });
+  return [ring(0, pole), ...bands.map(([r, color]) => ring(r, color))];
+}
+
+function wheelGroup(z: number, fat = 1, style = 0, rear = false): Group {
   // `fat` thickens the tire's cross-section (the arcade bike's balloon tires).
   const tireDepth = TIRE_DEPTH * fat;
   const rimOuter = WHEEL_R - tireDepth;
@@ -462,8 +514,8 @@ function wheelGroup(z: number, fat = 1, style = 0): Group {
   const group = new Group();
   group.position.set(0, WHEEL_R, z);
   const tire = new Lump();
-  // A deep dark rim with the tire on it, turned about the axle: one band from the rim's inside
-  // edge out over the tire's rounded crown and back.
+  // A deep dark rim with the tire on it, turned about the axle: one closed solid band (inner
+  // edge, outer edge, the tire's rounded crown, and back), so there is no gap at any angle.
   const section = (x: number, r: number, color: number): Ring => ({
     c: at(x, 0, 0),
     u: at(0, r, 0),
@@ -481,10 +533,13 @@ function wheelGroup(z: number, fat = 1, style = 0): Group {
       section(0.011, rimInner, RIM_COLOR),
     ],
     24,
+    undefined,
+    true,
   );
   mesh(tire, group, 'tire', style);
+  // Spokes run from the hub to the rim's inner edge; the face tucks under the rim wall.
   const face = new Mesh(
-    new CircleGeometry(rimInner, 16).rotateY(Math.PI / 2),
+    new CircleGeometry(rimInner + 0.006, 24).rotateY(Math.PI / 2),
     new MeshLambertMaterial({
       map: spokeTexture(),
       // Alpha test, not blending: a wheel seen through another rider's wheel must still sort right.
@@ -494,6 +549,50 @@ function wheelGroup(z: number, fat = 1, style = 0): Group {
   );
   face.name = 'spokes';
   group.add(face);
+  // The hub shell, about 5 cm across, for the spokes, rotor and cassette to sit on.
+  const hub = new Lump();
+  hub.loft(
+    tubeRings(
+      at(-0.055, 0, 0),
+      at(0.055, 0, 0),
+      [
+        { t: 0, r: 0.02, color: HUB_COLOR },
+        { t: 0.18, r: 0.027, color: HUB_COLOR },
+        { t: 0.5, r: 0.021, color: HUB_COLOR },
+        { t: 0.82, r: 0.027, color: HUB_COLOR },
+        { t: 1, r: 0.02, color: HUB_COLOR },
+      ],
+      { start: 'shallow', end: true },
+    ),
+    8,
+  );
+  mesh(hub, group, 'hub', style);
+  // The disc rotor on the left (non-drive) side: 0.16 m, mid-gray with a darker center.
+  const rotor = new Lump();
+  rotor.loft(
+    discRings(
+      -0.042,
+      [
+        [0.048, 0x4a4c55],
+        [0.052, ROTOR_COLOR],
+        [0.08, ROTOR_COLOR],
+      ],
+      0x4a4c55,
+    ),
+    20,
+  );
+  discMesh(rotor, group, 'rotor', style);
+  if (rear) {
+    // A 9 cm cassette on the drive side.
+    const cassette = new Lump();
+    cassette.loft(
+      discRings(0.032, [[0.045, 0x7d808a]], 0x7d808a).concat(
+        discRings(0.046, [[0.038, 0x6b6e78]], 0x6b6e78).reverse(),
+      ),
+      14,
+    );
+    discMesh(cassette, group, 'cassette', style);
+  }
   return group;
 }
 
@@ -547,17 +646,21 @@ function frameMesh(k = 1): Lump {
       3,
     );
   }
-  // Tops of the bar across the clamp.
-  rod(
-    lump,
-    at(-BAR_HALF_WIDTH, BAR_CLAMP[0], BAR_CLAMP[1]),
-    at(BAR_HALF_WIDTH, BAR_CLAMP[0], BAR_CLAMP[1]),
-    0.0125 * k,
-    TAPE,
-    4,
+  // Flattened aero tops across the clamp: 3.2 cm front to back, 1.6 cm tall.
+  lump.loft(
+    tubeRings(
+      at(-BAR_HALF_WIDTH, BAR_CLAMP[0], BAR_CLAMP[1]),
+      at(BAR_HALF_WIDTH, BAR_CLAMP[0], BAR_CLAMP[1]),
+      [
+        { t: 0, r: [(TOPS_SECTION[0] / 2) * k, (TOPS_SECTION[1] / 2) * k], color: TAPE },
+        { t: 1, r: [(TOPS_SECTION[0] / 2) * k, (TOPS_SECTION[1] / 2) * k], color: TAPE },
+      ],
+      { start: 'dome', end: 'dome' },
+    ),
+    8,
   );
   for (const side of [-1, 1]) {
-    // One smooth loft along the curve; the bar is thicker through the hood.
+    // One smooth loft along the bend and the drop tail.
     const pts = BAR.points;
     const rings: Ring[] = pts.map(([y, z, half], i) => {
       const next = pts[Math.min(pts.length - 1, i + 1)]!;
@@ -565,7 +668,7 @@ function frameMesh(k = 1): Lump {
       const dy = next[0] - prev[0];
       const dz = next[1] - prev[1];
       const len = Math.hypot(dy, dz) || 1;
-      const r = (i === 1 || i === 2 ? 0.016 : 0.0125) * k;
+      const r = 0.0125 * k;
       // The ring lies across the bar: u along x, v perpendicular in the side plane.
       return {
         c: at(side * half, y, z),
@@ -575,35 +678,48 @@ function frameMesh(k = 1): Lump {
       };
     });
     lump.loft(rings, 6);
-    // The brake hood: its own lump, 9 cm long and level along its top, with an upturned horn at the
-    // front for the heel of the hand to stop against.
+    // The brake hood: its own part, 10.5 cm long on the ramp and level along its top, with a horn
+    // that stands 4 cm over the bar top and a lever blade hanging in front of the drop.
     const x0 = side * BAR_HALF_WIDTH;
     const x1 = side * (BAR_HALF_WIDTH - HOOD_TOE_IN);
-    const y = BAR.hoodStart[0] + 0.012;
-    const a = at(x0, y, BAR.hoodStart[1] + 0.005);
-    const b = at(x1, y, BAR.hoodFront[1] - 0.012);
+    const y = BAR_CLAMP[0] + 0.006;
+    const zf = (f: number): number => BAR_CLAMP[1] - f;
     lump.loft(
       tubeRings(
-        a,
-        b,
+        at(x0, y, zf(-0.005)),
+        at(x1, y, zf(HOOD_LENGTH)),
         [
-          { t: 0, r: [0.017 * k, 0.022 * k], color: PALETTE.bike },
-          { t: 0.18, r: [0.022 * k, 0.03 * k], color: PALETTE.bike },
-          { t: 0.8, r: [0.022 * k, 0.03 * k], color: PALETTE.bike },
-          { t: 1, r: [0.019 * k, 0.026 * k], color: PALETTE.bike },
+          { t: 0, r: [0.016 * k, 0.02 * k], color: PALETTE.bike },
+          { t: 0.15, r: [0.021 * k, 0.026 * k], color: PALETTE.bike },
+          { t: 0.8, r: [0.021 * k, 0.026 * k], color: PALETTE.bike },
+          { t: 1, r: [0.018 * k, 0.022 * k], color: PALETTE.bike },
         ],
         { end: 'dome' },
       ),
       8,
     );
+    const hornBase = y + 0.026;
     lump.loft(
       blobRings(
-        at(x1, y + 0.03 + HORN_HEIGHT * 0.5 - 0.012, BAR.hoodFront[1] - 0.004),
-        [0.019 * k, (HORN_HEIGHT * 0.5 + 0.012) * k, 0.02 * k],
+        at(x1, hornBase + (HORN_HEIGHT - 0.026 + 0.008) / 2 - 0.004, zf(HOOD_LENGTH - 0.012)),
+        [0.018 * k, (HORN_HEIGHT - 0.026 + 0.008) / 2 + 0.012, 0.016 * k],
         3,
         PALETTE.bike,
       ),
       8,
+    );
+    // The brake lever blade: flat, dark, hanging 10 cm from the hood's front, curving back at its tip.
+    lump.loft(
+      tubeRings(
+        at(x1, BAR_CLAMP[0] - 0.015, zf(0.098)),
+        at(x1, BAR_CLAMP[0] - 0.015 - LEVER_LENGTH, zf(0.095)),
+        [
+          { t: 0, r: [0.008 * k, 0.012 * k], color: 0x16151a },
+          { t: 1, r: [0.006 * k, 0.01 * k], color: 0x16151a },
+        ],
+        { end: true },
+      ),
+      6,
     );
   }
   // Saddle: a long flattened oval, nose forward.
@@ -619,17 +735,120 @@ function frameMesh(k = 1): Lump {
   return lump;
 }
 
-function crankLump(k = 1): Lump {
+const CRANK_COLOR = 0x2c2c33;
+const CHAINRING_COLOR = 0x4b4c56;
+const CHAIN_COLOR = 0x43444d;
+const CALIPER_COLOR = 0x35363d;
+
+/**
+ * Dark crank arms 172.5 mm long, 3.5 cm wide at the spindle tapering to 2.5 at the pedal, 1.5 cm
+ * thick, outboard of the frame. Local +y is the angle-0 direction; one arm per side, opposite.
+ */
+function crankLump(k = 1, armX = 0.07): Lump {
   const lump = new Lump();
-  // Local +y is the angle-0 direction; one arm per side, opposite each other.
-  rod(lump, at(-0.095, 0, 0), at(-0.095, CRANK, 0), 0.014 * k, PALETTE.post, 3);
-  rod(lump, at(0.095, 0, 0), at(0.095, -CRANK, 0), 0.014 * k, PALETTE.post, 3);
+  for (const [x, length] of [
+    [-armX, CRANK],
+    [armX, -CRANK],
+  ] as const) {
+    lump.loft(
+      tubeRings(
+        at(x, 0, 0),
+        at(x, length, 0),
+        [
+          { t: 0, r: [0.0175 * k, 0.0075 * k], color: CRANK_COLOR },
+          { t: 1, r: [0.0125 * k, 0.0075 * k], color: CRANK_COLOR },
+        ],
+        { start: 'dome', end: 'dome' },
+      ),
+      6,
+    );
+  }
+  return lump;
+}
+
+/** The chainring: a solid dark disc 0.20 m across on the drive (right) side, turning with the cranks. */
+function chainringLump(): Lump {
+  const lump = new Lump();
+  const ring = (x: number, r: number): Ring => ({
+    c: at(x, 0, 0),
+    u: at(0, r, 0),
+    v: at(0, 0, r),
+    color: CHAINRING_COLOR,
+  });
+  lump.loft([ring(0.058, 0), ring(0.058, 0.1), ring(0.064, 0.1), ring(0.064, 0)], 16);
+  return lump;
+}
+
+/** The chain's two runs from the chainring to the cassette, and the derailleur's hanger. */
+function chainLump(): Lump {
+  const lump = new Lump();
+  const bb = BRACKET;
+  const axle = REAR_AXLE;
+  for (const sign of [1, -1]) {
+    rod(
+      lump,
+      at(0.061, bb[0] + sign * 0.1, bb[1]),
+      at(0.039, axle[0] + sign * 0.045, axle[1]),
+      0.005,
+      CHAIN_COLOR,
+      4,
+    );
+  }
+  // The derailleur's cage hangs on a hanger from the axle.
+  rod(
+    lump,
+    at(0.04, axle[0], axle[1]),
+    at(0.045, axle[0] - 0.07, axle[1] - 0.012),
+    0.008,
+    CALIPER_COLOR,
+    5,
+  );
+  return lump;
+}
+
+/** The rear derailleur: a small dark blob hanging 8 cm under the rear axle. */
+function derailleurLump(): Lump {
+  const lump = new Lump();
+  lump.loft(
+    blobRings(
+      at(0.045, REAR_AXLE[0] - 0.08, REAR_AXLE[1] - 0.012),
+      [0.016, 0.03, 0.022],
+      3,
+      CALIPER_COLOR,
+    ),
+    8,
+  );
+  return lump;
+}
+
+/** A small dark caliper block, about 6 x 3 x 3 cm, long side up. */
+function caliperLump(center: V3): Lump {
+  const lump = new Lump();
+  lump.loft(blobRings(center, [0.016, 0.03, 0.016], 3, CALIPER_COLOR), 8);
+  return lump;
+}
+
+/** The pedal: a dark 9 x 6 x 1.5 cm block under the ball of the foot, and its spindle in from the crank. */
+function pedalLump(scale: number): Lump {
+  const lump = new Lump();
+  lump.loft(
+    blobRings(at(0, 0, 0), [0.03 * scale, 0.0075 * scale, 0.045 * scale], 4, CRANK_COLOR),
+    8,
+  );
+  return lump;
+}
+
+function spindleLump(side: number, length: number): Lump {
+  const lump = new Lump();
+  rod(lump, at(-side * length, 0, 0), at(0, 0, 0), 0.008, CRANK_COLOR, 5);
   return lump;
 }
 
 // ---------------------------------------------------------------- the rider
 
 const SOCK_R = 0.037;
+/** The sleeve's radius: no more than 8.5 cm across. */
+export const SLEEVE_RADIUS = 0.042;
 
 /** Shading falloff: how dark a shade factor goes, flattened as the style rises. */
 const fall = (f: number, style: number): number => 1 - (1 - f) * (1 - 0.5 * style);
@@ -642,13 +861,13 @@ const fall = (f: number, style: number): number => 1 - (1 - f) * (1 - 0.5 * styl
  * shoulders. Rounded ovals throughout.
  */
 const TORSO: readonly [number, number, number, number, number][] = [
-  [-0.03, 0.145, 0.094, -0.004, 0],
-  [0.0, 0.158, 0.098, -0.002, 0],
-  [0.04, 0.152, 0.1, -0.001, 1],
-  [0.12, 0.138, 0.097, -0.006, 2],
-  [0.2, 0.12, 0.095, -0.012, 3],
-  [0.36, 0.145, 0.115, -0.048, 13],
-  [0.48, 0.155, 0.095, -0.095, 20],
+  [-0.03, 0.148, 0.09, -0.012, 0],
+  [0.0, 0.165, 0.094, -0.012, 0],
+  [0.04, 0.16, 0.095, -0.01, 1],
+  [0.12, 0.15, 0.095, -0.008, 2],
+  [0.2, 0.135, 0.092, -0.012, 3],
+  [0.36, 0.16, 0.113, -0.048, 13],
+  [0.48, 0.19, 0.095, -0.095, 20],
 ];
 
 function torsoAxes(y: number, rig: RoundRig): { rx: number; rz: number; cz: number } {
@@ -722,15 +941,17 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
       ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
       ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts),
       ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], hem(jersey), T[2]![4]),
-      ring(0.07, 0.146, 0.099, -0.004, jersey, 1.5),
+      ring(0.07, 0.155, 0.095, -0.009, jersey, 1.5),
       ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat), T[3]![4]),
       ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(flat), T[4]![4]),
       ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], panel(back), T[5]![4]),
       ring(T[6]![0], T[6]![1], T[6]![2], T[6]![3], back, T[6]![4]),
-      ring(0.5, 0.12, 0.07, -0.108, back, 30),
-      ring(0.535, 0, 0, -0.122, back, 40),
+      // The trapezius slopes from the shoulder in to the neck: no shelf.
+      ring(0.495, 0.15, 0.075, -0.106, back, 28),
+      ring(0.512, 0.095, 0.055, -0.113, back, 36),
+      ring(0.525, 0, 0, -0.117, back, 40),
     ],
-    10,
+    12,
   );
 
   // The classic three-pocket band across the low back: three equal upright pockets sharing a
@@ -769,7 +990,6 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
 
 /** The head: skull, ears, slim jaw, nose, wrap sunglasses, a compact helmet on the skull. Level frame, -z is the face. */
 function headLump(kit: Kit, rig: RoundRig): Lump {
-  const style = rig.style;
   const lump = new Lump();
   const skin = rig.skin;
   // Skull and jaw are one continuous egg, 23 cm tall, 15.5 wide and 19 deep: widest at the
@@ -831,38 +1051,98 @@ function headLump(kit: Kit, rig: RoundRig): Lump {
     ],
     12,
   );
-  // The helmet: a smooth rounded shell standing 3 to 4 cm off the skull, level and low just above
-  // the glasses, with a short rounded tail past the back of the head and a few long front-to-back
-  // vents (dark strips from the brow over the crown to the tail).
-  const near = (a: number, deg: number, within: number): boolean =>
-    Math.abs((((a * 180) / Math.PI - deg + 540) % 360) - 180) < within;
-  const vents = (ringIndex: number) => (a: number) => {
-    // Toy: a lighter band over the top (a glossy look) and a stripe in the jersey color from the
-    // front to the back of the shell, so each rider can be told from behind; vents on the sides.
-    if (style > 0.3 && ringIndex > 0) {
-      if (near(a, 90, 20) || near(a, 270, 20)) return kit.jersey;
-      if (near(a, 0, 14) || near(a, 180, 14)) return shade(kit.helmet, 0.5);
-      return ringIndex === 1 ? shade(kit.helmet, 1.3) : kit.helmet;
-    }
-    const slot = ringIndex > 1 && [60, 120, 240, 300].some((deg) => near(a, deg, 14));
-    return slot ? shade(kit.helmet, fall(0.35, style)) : kit.helmet;
-  };
-  // y, half-width, half-depth, center z (the shell reaches back past the skull).
-  const shell: [number, number, number, number][] = [
-    [0.0, 0.1, 0.12, 0.018],
-    [0.04, 0.108, 0.128, 0.02],
-    [0.08, 0.1, 0.12, 0.015],
-    [0.115, 0.076, 0.09, 0.008],
-    [0.145, 0.036, 0.046, 0.002],
-    [0.155, 0, 0, 0],
+  return lump;
+}
+
+/**
+ * The helmet's key numbers in the head's frame (meters; -z is the face): the rim's front and rear
+ * points, the glasses' top edge, and the vent strips (length along the shell, and the angle around
+ * the lengthwise section where each runs, in degrees from the right, 90 on top).
+ */
+export const HELMET = {
+  front: { y: 0.077, z: -0.108 },
+  rear: { y: -0.005, z: 0.167 },
+  glassesTop: 0.054,
+  vents: [
+    { length: 0.14, angle: 90 },
+    { length: 0.1, angle: 45 },
+    { length: 0.1, angle: 135 },
+    { length: 0.035, angle: 67.5 },
+    { length: 0.035, angle: 112.5 },
+    { length: 0.035, angle: 67.5 },
+    { length: 0.035, angle: 112.5 },
+  ],
+};
+
+const HELMET_DARK = 0x14141a;
+
+/**
+ * A modern aero road helmet: a shell 0.275 long, 0.205 wide and 0.15 tall worn level, lofted front
+ * to back so its vent strips run parallel and nothing pinches at the crown. The rim runs down
+ * toward the rear along the eye-ear line; the highest point sits a little behind the middle; the
+ * brow is blunt and the tail rounded and squared off. A near-black rim band runs round the edge,
+ * seven dark vent strips mark the shell, short straps run to the ear and a cradle sits at the nape.
+ */
+function helmetLump(kit: Kit): Lump {
+  const lump = new Lump();
+  const sides = 16;
+  const { front, rear } = HELMET;
+  // Stations front to back: z, the crown's height, half the width.
+  const stations: [number, number, number][] = [
+    [-0.108, 0.113, 0.078],
+    [-0.0737, 0.13, 0.095],
+    [-0.0394, 0.141, 0.1],
+    [-0.005, 0.146, 0.1025],
+    [0.0294, 0.145, 0.1025],
+    [0.0637, 0.132, 0.1],
+    [0.098, 0.112, 0.096],
+    [0.1324, 0.092, 0.09],
+    [0.167, 0.072, 0.082],
   ];
-  const dome: Ring[] = shell.map(([y, rx, rz, cz], i) => ({
-    c: at(0, y, cz),
-    u: at(rx, 0, 0),
-    v: at(0, 0, rz),
-    color: vents(i),
-  }));
-  lump.loft(dome, 12, new Matrix4().makeRotationX(0.25));
+  const near = (a: number, deg: number): boolean =>
+    Math.abs((((a * 180) / Math.PI - deg + 540) % 360) - 180) < 11;
+  const last = stations.length - 1;
+  const color = (i: number) => (a: number) => {
+    // The rim band: the lower flank of the section is near-black.
+    if (Math.sin(a) < -0.6) return HELMET_DARK;
+    const along = (from: number, to: number): boolean => i >= from && i <= to;
+    // Three long strips on top (center 14 cm, sides 10), short slots on the brow and at the tail.
+    if (near(a, 90) && along(1, 4)) return HELMET_DARK;
+    if ((near(a, 45) || near(a, 135)) && along(2, 3)) return HELMET_DARK;
+    if ((near(a, 67.5) || near(a, 112.5)) && (i <= 1 || i >= last - 1)) return HELMET_DARK;
+    return kit.helmet;
+  };
+  const rings: Ring[] = [];
+  const section = (z: number, top: number, rx: number, i: number, flat = 1): Ring => {
+    const t = (z - front.z) / (rear.z - front.z);
+    const rim = front.y + (rear.y - front.y) * t;
+    const ry = ((top - rim) / 2) * flat;
+    return {
+      c: at(0, rim + (top - rim) / 2, z),
+      u: at(rx * flat, 0, 0),
+      v: at(0, ry, 0),
+      color: color(i),
+    };
+  };
+  // A flat cap closes the brow, another the tail: a ring collapsed to its center at the same z.
+  rings.push(section(stations[0]![0], stations[0]![1], 0, 0));
+  stations.forEach(([z, top, rx], i) => rings.push(section(z, top, rx, i)));
+  rings.push(section(stations[last]![0], stations[last]![1], 0, last));
+  lump.loft(rings, sides);
+  return lump;
+}
+
+/** Short dark straps from the rim to the ear and the retention cradle at the nape. */
+function strapsLump(): Lump {
+  const lump = new Lump();
+  // Short straps: from the rim in front of and behind the ear, meeting below it.
+  for (const x of [-1, 1]) {
+    const ear = at(x * 0.072, -0.05, 0.008);
+    rod(lump, at(x * 0.09, 0.052, -0.03), ear, 0.003, HELMET_DARK, 4);
+    rod(lump, at(x * 0.088, 0.04, 0.045), ear, 0.003, HELMET_DARK, 4);
+  }
+  // The retention cradle at the nape, under the tail's rim.
+  lump.loft(blobRings(at(0, -0.022, 0.125), [0.036, 0.02, 0.022], 2, HELMET_DARK), 8);
   return lump;
 }
 
@@ -876,9 +1156,9 @@ function upperArmLump(kit: Kit, rig: RoundRig): Lump {
       at(0, 0, 0),
       at(0, -UPPER_ARM, 0),
       [
-        { t: 0, r: (R.upperArm + 0.004) * L, color: kit.jersey },
-        { t: 0.3, r: (R.upperArm + 0.004) * L, color: kit.jersey },
-        { t: 0.62, r: R.upperArm * L, color: kit.jersey },
+        { t: 0, r: SLEEVE_RADIUS * L, color: kit.jersey },
+        { t: 0.3, r: SLEEVE_RADIUS * L, color: kit.jersey },
+        { t: 0.62, r: (SLEEVE_RADIUS - 0.0015) * L, color: kit.jersey },
         { t: 0.65, r: (R.upperArm - 0.002) * L, color: rig.skin },
         { t: 1, r: (R.upperArm - 0.005) * L, color: rig.skin },
       ],
@@ -965,7 +1245,8 @@ function shoeLump(rig: RoundRig): Lump {
   const ring = (z: number, y: number, rx: number, ry: number): Ring => ({
     // The shoe is 28 cm long with the sole 8 cm under the ankle: the rings below are drawn a little
     // long and tall, scaled to fit.
-    c: at(0, y * k * 0.85, z * k * 0.889),
+    // 9 mm lower than the ankle's frame suggests: the sole rests on the pedal block.
+    c: at(0, y * k * 0.85 - 0.009 * k, z * k * 0.889),
     u: at(rx * k, 0, 0),
     v: at(0, ry * k * 0.9, 0),
     // A pole is one point: it takes the upper color, not the sole's.
@@ -997,23 +1278,23 @@ function seat(posture?: Posture): { pitch: number; slide: number; rise: number }
   // winding up, to -1.26 with a lift. With real arm and torso lengths these bring the back to about
   // 33 degrees above horizontal on the hoods, 28 working, 22 on the rivet and in the drops, and
   // 30 out of the saddle.
-  let pitch = 0.055;
+  let pitch = 0.085;
   let slide = 0;
   let rise = 0;
   if (effort === 'working') {
-    pitch = -0.03;
+    pitch = 0.03;
     slide = 0.03;
   }
   if (effort === 'rivet') {
-    pitch = -0.1;
+    pitch = -0.04;
     slide = 0.04;
   }
   if (posture?.grip === 'drops') {
-    pitch = -0.085;
+    pitch = -0.015;
     slide = Math.max(slide, 0.03);
   }
   if (posture?.windUp) {
-    pitch = 0.31;
+    pitch = 0.36;
     slide = 0.05;
     rise = 0.04;
   }
@@ -1035,16 +1316,38 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   lean.add(bike);
   mesh(frameMesh(rig.tube), bike, 'frame', rig.style);
   const wheels: [Group, Group] = [
-    wheelGroup(REAR_AXLE[1], rig.tire, rig.style),
+    wheelGroup(REAR_AXLE[1], rig.tire, rig.style, true),
     wheelGroup(FRONT_AXLE[1], rig.tire, rig.style),
   ];
   bike.add(wheels[0], wheels[1]);
   const crank = new Group();
   crank.position.set(0, BRACKET[0], BRACKET[1]);
-  mesh(crankLump(rig.tube), crank, 'crank', rig.style);
+  const armX = rig.pedalX - 0.06;
+  mesh(crankLump(rig.tube, armX), crank, 'crank', rig.style);
+  discMesh(chainringLump(), crank, 'chainring', rig.style);
+  // The drivetrain and brakes (static): chain, derailleur, calipers on the left fork leg and chainstay.
+  mesh(chainLump(), bike, 'chain', rig.style);
+  mesh(derailleurLump(), bike, 'derailleur', rig.style);
+  mesh(
+    caliperLump(at(-0.052, FRONT_AXLE[0] + 0.03, FRONT_AXLE[1] + 0.062)),
+    bike,
+    'caliper front',
+    rig.style,
+  );
+  mesh(
+    caliperLump(at(-0.058, REAR_AXLE[0] + 0.01, REAR_AXLE[1] - 0.068)),
+    bike,
+    'caliper rear',
+    rig.style,
+  );
   bike.add(crank);
   const pedals: [Object3D, Object3D] = [new Object3D(), new Object3D()];
   lean.add(...pedals);
+  pedals.forEach((pedal, i) => {
+    const side = i === 0 ? -1 : 1;
+    mesh(pedalLump(rig.shoe), pedal, 'pedal', rig.style);
+    mesh(spindleLump(side, rig.pedalX - armX), pedal, 'spindle', rig.style);
+  });
 
   // The rider's body, and the head on its own pivot so it can stay level.
   const torso = new Group();
@@ -1055,6 +1358,8 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   head.position.set(0, rig.headPivot, HEAD_Z);
   head.scale.setScalar(rig.head);
   mesh(headLump(kit, rig), head, 'head', rig.style);
+  mesh(helmetLump(kit), head, 'helmet', rig.style);
+  mesh(strapsLump(), head, 'straps', rig.style);
   torso.add(head);
   lean.add(torso);
 
@@ -1175,7 +1480,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       const shoulder = shoulderOf(side);
       const target = gripFor(side, grip);
       const arm = solveArm([shoulder.x, shoulder.y, shoulder.z], target, UPPER_ARM, FOREARM, [
-        side * (0.02 + 0.9 * rig.style),
+        side * (-0.05 + 0.9 * rig.style),
         -1,
         0.1,
       ]);
@@ -1227,8 +1532,8 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
           name: `${name} shoulder`,
           a: toLean(torso, shoulderLocal(side)),
           b: toLean(upperArms[i]!, new Vector3()),
-          ball: (LIMB_RADIUS.upperArm + 0.004) * rig.limb,
-          radii: [(LIMB_RADIUS.upperArm + 0.004) * rig.limb],
+          ball: SLEEVE_RADIUS * rig.limb,
+          radii: [SLEEVE_RADIUS * rig.limb],
         },
         {
           name: `${name} elbow`,

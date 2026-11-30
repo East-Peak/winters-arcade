@@ -46,6 +46,9 @@ await withBrowserAndServer(async ({ browser, url }) => {
         ['side', 90, 2],
         ['three-quarter', 130, 12],
         ['rear-above', 20, 35],
+        ['rear', 0, 8],
+        ['front', 180, 6],
+        ['top', 0, 88],
       ]) {
         await page.goto(
           `${url}?riderlab&riders=round&style=${style}&kit=1&pose=seated&crank=0&res=720&yaw=${yaw}&pitch=${pitch}&dist=1.5`,
