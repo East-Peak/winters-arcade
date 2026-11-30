@@ -49,11 +49,11 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
   });
 
   describe('the round rider model: budget and shading', () => {
-    it('rider plus bike is between 400 and 4,200 triangles, for every kit', () => {
+    it('rider plus bike is between 400 and 5,400 triangles, for every kit', () => {
       for (let kit = 0; kit < KITS.length; kit++) {
         const n = triangles(round(kit, kit === 0));
         expect(n).toBeGreaterThanOrEqual(400);
-        expect(n).toBeLessThanOrEqual(4200);
+        expect(n).toBeLessThanOrEqual(5400);
       }
     });
 
@@ -270,7 +270,7 @@ describe('the spoke faces fade out when a wheel is seen edge-on', () => {
     camera.updateMatrixWorld(true);
     actor.faceCamera!(camera);
     expect(faces(actor).every((f) => !f.visible)).toBe(true);
-    camera.position.set(6, 1.2, 0);
+    camera.position.set(3.5, 1.2, 0);
     camera.lookAt(0, 0.5, 0);
     camera.updateMatrixWorld(true);
     actor.faceCamera!(camera);

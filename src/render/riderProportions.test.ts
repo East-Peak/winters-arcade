@@ -1,10 +1,11 @@
-import { Box3, Mesh, Vector3 } from 'three';
+import { Box3, Color, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { labDefaults, riderView } from '../riderlab/labState';
 import { createRider, type RiderActor } from './actors';
 import {
   BIKE,
   FOREARM,
+  GLASSES_PALETTES,
   HELMET,
   LIMB_RADIUS,
   THIGH,
@@ -302,31 +303,18 @@ describe('the rider has the proportions of an adult', () => {
 });
 
 describe('the face is one egg with one strong feature', () => {
-  it('has a single rounded chin, no two-lobed bottom, and a sunglasses shield across the upper face', () => {
+  it('has a single rounded chin and no two-lobed bottom', () => {
     const a = posed('seated', 0);
     const headGroup = a.torso.getObjectByName('head')!.parent!;
     const mesh = headGroup.children.find((c) => c instanceof Mesh) as Mesh;
     const pos = mesh.geometry.getAttribute('position');
-    const color = mesh.geometry.getAttribute('color');
     const v = new Vector3();
     let chinWidth = 0;
-    let dark = 0;
-    let darkMin = Infinity;
-    let darkMax = -Infinity;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
       if (v.y < -0.09) chinWidth = Math.max(chinWidth, Math.abs(v.x));
-      const lum = color.getX(i) + color.getY(i) + color.getZ(i);
-      if (lum < 0.1 && v.y > -0.03 && v.y < 0.06) {
-        dark++;
-        darkMin = Math.min(darkMin, v.x);
-        darkMax = Math.max(darkMax, v.x);
-      }
     }
     expect(chinWidth).toBeLessThan(0.04);
-    expect(dark).toBeGreaterThan(6);
-    // The shield wraps nearly to both temples.
-    expect(darkMax - darkMin).toBeGreaterThan(0.13);
   });
 
   it('has no chin-strap rods down the cheeks', () => {
@@ -431,6 +419,8 @@ describe('the figure reads as a cyclist from behind and the side', () => {
     expect(SLEEVE_RADIUS * 2).toBeLessThanOrEqual(0.085);
     expect(shoulder.ball).toBeLessThanOrEqual(SLEEVE_RADIUS + 0.01);
     expect((shoulder.a.x + SLEEVE_RADIUS) * 2).toBeLessThanOrEqual(0.44);
+    // From above the sleeve's outer edge is flush with the torso's: one outline, no knob standing out.
+    expect(shoulder.a.x + SLEEVE_RADIUS - halfAt(0.45, 0.5)).toBeLessThan(0.016);
   });
 });
 
@@ -559,19 +549,186 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
     expect(c.x).toBeGreaterThan(0); // the drive (right) side
   });
 
-  it('has a chain, a 9 cm cassette and a rear derailleur hanging 8 cm under the rear axle', () => {
+  it('has a stepped cassette cone of five discs, 0.11 m inboard down to 0.045 m outboard, about 3.5 cm wide', () => {
     const a = bike();
-    expect(a.root.getObjectByName('chain')).toBeDefined();
     const cassette = a.joints!.wheels[0].getObjectByName('cassette') as Mesh;
     cassette.geometry.computeBoundingBox();
-    expect(cassette.geometry.boundingBox!.getSize(new Vector3()).y).toBeCloseTo(0.09, 2);
-    const d = a.root.getObjectByName('derailleur') as Mesh;
-    d.geometry.computeBoundingBox();
-    const axleY = BIKE.rearAxle[0];
-    expect(axleY - d.geometry.boundingBox!.getCenter(new Vector3()).y).toBeGreaterThan(0.06);
-    expect(axleY - d.geometry.boundingBox!.getCenter(new Vector3()).y).toBeLessThan(0.1);
+    const size = cassette.geometry.boundingBox!.getSize(new Vector3());
+    expect(size.y).toBeCloseTo(0.11, 2);
+    expect(size.x).toBeGreaterThan(0.03);
+    expect(size.x).toBeLessThan(0.04);
+    expect(BIKE.cassette.radii.length).toBe(5);
+    expect(BIKE.cassette.radii[0]! * 2).toBeCloseTo(0.11, 2);
+    expect(BIKE.cassette.radii[4]! * 2).toBeCloseTo(0.045, 2);
+    // Steps shrink outward: the radius at each station falls.
+    const pos = cassette.geometry.getAttribute('position');
+    const reach = (x0: number, x1: number): number => {
+      let r = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getX(i) >= x0 && pos.getX(i) <= x1)
+          r = Math.max(r, Math.hypot(pos.getY(i), pos.getZ(i)));
+      }
+      return r;
+    };
+    expect(reach(0.0, 0.04)).toBeGreaterThan(reach(0.06, 0.07) + 0.03);
+    // Mid-gray metal, lighter than the chain.
+    const color = cassette.geometry.getAttribute('color');
+    const chain = a.root.getObjectByName('chain') as Mesh;
+    const chainColor = chain.geometry.getAttribute('color');
+    expect(color.getX(0)).toBeGreaterThan(chainColor.getX(0) + 0.1);
   });
 
+  it('routes the chain through the derailleur: cog top, wrap, upper jockey pulley front, lower pulley rear and bottom, then the lower run forward', () => {
+    const d = BIKE.drivetrain;
+    const axle = BIKE.rearAxle;
+    // The jockey pulleys: about 5 and 11.5 cm under the axle, the upper 1 cm behind it, the lower 3 cm ahead of the upper.
+    expect(axle[0] - d.upperPulley[0]).toBeGreaterThan(0.04);
+    expect(axle[0] - d.upperPulley[0]).toBeLessThan(0.06);
+    expect(axle[0] - d.lowerPulley[0]).toBeGreaterThan(0.105);
+    expect(axle[0] - d.lowerPulley[0]).toBeLessThan(0.125);
+    expect(d.upperPulley[1] - axle[1]).toBeGreaterThan(0.005);
+    expect(d.upperPulley[1] - axle[1]).toBeLessThan(0.015);
+    expect(d.upperPulley[1] - d.lowerPulley[1]).toBeGreaterThan(0.024);
+    expect(d.upperPulley[1] - d.lowerPulley[1]).toBeLessThan(0.036);
+    expect(d.pulleyRadius * 2).toBeCloseTo(0.04, 2);
+    // The lower run's rear end is at the lower pulley, not at the cassette.
+    const rear = d.path[d.path.length - 2]!;
+    expect(dist(rear, d.lowerPulley)).toBeLessThan(d.pulleyRadius + 0.006);
+    expect(dist(rear, axle)).toBeGreaterThan(0.08);
+    // The chain touches both pulleys, and the cog.
+    const touches = (c: readonly number[], r: number): boolean =>
+      d.path.some((p) => Math.abs(dist(p, c) - r) < 0.006);
+    expect(touches(d.upperPulley, d.pulleyRadius)).toBe(true);
+    expect(touches(d.lowerPulley, d.pulleyRadius)).toBe(true);
+    expect(touches(axle, d.cogRadius)).toBe(true);
+    // The path ends at the bottom of the chainring, the lower run heading forward.
+    const end = d.path[d.path.length - 1]!;
+    expect(dist(end, BIKE.bottomBracket)).toBeCloseTo(0.1, 2);
+    expect(end[1]).toBeLessThan(rear[1]);
+    const a = bike();
+    expect(a.root.getObjectByName('chain')).toBeDefined();
+    const cage = a.root.getObjectByName('derailleur') as Mesh;
+    cage.geometry.computeBoundingBox();
+    const box = cage.geometry.boundingBox!;
+    expect(axle[0] - box.min.y).toBeGreaterThan(0.12);
+    expect(axle[0] - box.max.y).toBeGreaterThan(-0.03);
+  });
+
+  it('has a chainring with a visible spider (5 arms) and a lighter tooth band, still 0.20 across', () => {
+    expect(BIKE.chainring.arms).toBe(5);
+    const ring = bike().root.getObjectByName('chainring') as Mesh;
+    ring.geometry.computeBoundingBox();
+    expect(ring.geometry.boundingBox!.getSize(new Vector3()).y).toBeCloseTo(0.2, 2);
+    const color = ring.geometry.getAttribute('color');
+    const pos = ring.geometry.getAttribute('position');
+    let band = 0;
+    let inner = 0;
+    let nBand = 0;
+    let nInner = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const r = Math.hypot(pos.getY(i), pos.getZ(i));
+      const lum = color.getX(i) + color.getY(i) + color.getZ(i);
+      if (r > 0.085) {
+        band += lum;
+        nBand++;
+      } else if (r < 0.07 && r > 0.02) {
+        inner += lum;
+        nInner++;
+      }
+    }
+    expect(nBand).toBeGreaterThan(10);
+    expect(nInner).toBeGreaterThan(10);
+    expect(band / nBand).toBeGreaterThan(inner / nInner);
+  });
+
+  it('has no light part spanning the frame center at pedal height: hubs, spindles and pedals are dark', () => {
+    for (const crank of [0, 90]) {
+      const a = posed('seated', (crank * Math.PI) / 180);
+      a.root.updateMatrixWorld(true);
+      const v = new Vector3();
+      a.root.traverse((n) => {
+        if (!(n instanceof Mesh) || !n.geometry.getAttribute('color')) return;
+        // Frame, hubs, rotors, spokes and the rider are free to be light; the bar-like parts are not.
+        if (!['hub', 'spindle', 'pedal', 'crank', 'chain'].includes(n.name)) return;
+        const pos = n.geometry.getAttribute('position');
+        const color = n.geometry.getAttribute('color');
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i);
+          n.localToWorld(v);
+          a.lean.worldToLocal(v);
+          if (Math.abs(v.x) < 0.03)
+            expect(color.getX(i) + color.getY(i) + color.getZ(i)).toBeLessThan(0.5);
+        }
+      });
+    }
+  });
+
+  it('has a 0.16 m rotor ring with a dark inner disc of about 0.09 m in a slightly darker gray', () => {
+    const rotor = bike().joints!.wheels[0].getObjectByName('rotor') as Mesh;
+    const color = rotor.geometry.getAttribute('color');
+    const pos = rotor.geometry.getAttribute('position');
+    let outer = 0;
+    let nOuter = 0;
+    let inner = 0;
+    let nInner = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const r = Math.hypot(pos.getY(i), pos.getZ(i));
+      const lum = color.getX(i) + color.getY(i) + color.getZ(i);
+      if (r > 0.07) {
+        outer += lum;
+        nOuter++;
+      } else if (r < 0.046) {
+        inner += lum;
+        nInner++;
+      }
+    }
+    expect(outer / nOuter).toBeLessThan(1.5); // not a pale blob
+    expect(inner / nInner).toBeLessThan(outer / nOuter - 0.2);
+    expect(BIKE.rotor.innerRadius * 2).toBeGreaterThan(0.085);
+    expect(BIKE.rotor.innerRadius * 2).toBeLessThan(0.1);
+  });
+
+  it('has twenty fine spokes per wheel, each at most 4 mm wide, in a mid-dark gray, from the hub flange to the rim', () => {
+    for (const wheel of bike().joints!.wheels) {
+      const spokes = wheel.getObjectByName('spokes') as Mesh;
+      const pos = spokes.geometry.getAttribute('position');
+      const color = spokes.geometry.getAttribute('color');
+      // One quad per spoke (four vertices each).
+      expect(pos.count / 4).toBe(20);
+      const w = Math.hypot(
+        pos.getX(0) - pos.getX(1),
+        pos.getY(0) - pos.getY(1),
+        pos.getZ(0) - pos.getZ(1),
+      );
+      expect(w).toBeLessThanOrEqual(0.004);
+      let rMin = Infinity;
+      let rMax = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const r = Math.hypot(pos.getY(i), pos.getZ(i));
+        rMin = Math.min(rMin, r);
+        rMax = Math.max(rMax, r);
+      }
+      expect(rMin).toBeLessThan(0.035);
+      expect(rMax).toBeGreaterThan(BIKE.rim.inner - 0.01);
+      const lum = color.getX(0) + color.getY(0) + color.getZ(0);
+      expect(lum).toBeGreaterThan(0.1); // not black
+      expect(lum).toBeLessThan(0.6);
+      expect((spokes.material as { side: number }).side).toBe(2);
+    }
+  });
+
+  it('swaps the spokes for a faint blur disc (18 to 25% opacity, no depth write) beyond about 4 m', () => {
+    const a = bike();
+    const wheel = a.joints!.wheels[0];
+    const blur = wheel.getObjectByName('blur') as Mesh;
+    const m = blur.material as { opacity: number; transparent: boolean; depthWrite: boolean };
+    expect(m.transparent).toBe(true);
+    expect(m.depthWrite).toBe(false);
+    expect(m.opacity).toBeGreaterThanOrEqual(0.18);
+    expect(m.opacity).toBeLessThanOrEqual(0.25);
+    expect(BIKE.spokeNearDistance).toBeGreaterThan(3);
+    expect(BIKE.spokeNearDistance).toBeLessThan(6);
+  });
   it('puts a 9 x 6 x 1.5 cm pedal under the ball of each foot, through a full revolution', () => {
     for (let crank = 0; crank < 360; crank += 30) {
       const a = posed('seated', (crank * Math.PI) / 180);
@@ -647,26 +804,81 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
     expect(HELMET.front.y - HELMET.brow).toBeLessThanOrEqual(0.03);
     expect(HELMET.rimAt(0.125)).toBeLessThan(HELMET.ear.top);
     expect(Math.abs(HELMET.rimAt(0.125) - HELMET.ear.mid)).toBeLessThan(0.015);
-    // The brow sits 1.5 to 3.5 cm above the glasses' top edge.
-    expect(HELMET.front.y - HELMET.glassesTop).toBeGreaterThan(0.015);
-    expect(HELMET.front.y - HELMET.glassesTop).toBeLessThan(0.035);
+    // A strip of forehead skin between the lens top and the helmet rim, visible from the front too.
+    expect(HELMET.front.y - HELMET.glassesTop).toBeGreaterThanOrEqual(0.008);
+    expect(HELMET.front.y - HELMET.glassesTop).toBeLessThanOrEqual(0.016);
     // It overhangs the forehead and reaches back past the skull.
     expect(HELMET.front.z).toBeLessThan(-0.095 - 0.005);
+    expect(HELMET.front.z).toBeGreaterThanOrEqual(-0.095 - 0.015); // at most 1.5 cm past the forehead
     expect(HELMET.rear.z).toBeGreaterThan(0.095 + 0.03);
   });
 
-  it('has sides that come down vertically: as wide at the rim as at mid-height', () => {
+  it('is an egg from above: widest (0.20) 40% of the way back, a rounded arc at the front (0.15 wide 14% back), a 0.13 rounded tail, no straight run over 3 cm', () => {
     const { mesh } = helmetOf();
     const pos = mesh.geometry.getAttribute('position');
-    let overall = 0;
-    let nearRim = 0;
-    const rim = HELMET.rimAt(0);
+    const length = HELMET.rear.z - HELMET.front.z;
+    // The outline: the widest x at each z the shell has rings at.
+    const outline = new Map<number, number>();
+    const rings = new Map<number, number>();
     for (let i = 0; i < pos.count; i++) {
-      if (Math.abs(pos.getZ(i)) > 0.02) continue;
-      overall = Math.max(overall, Math.abs(pos.getX(i)));
-      if (pos.getY(i) < rim + 0.015) nearRim = Math.max(nearRim, Math.abs(pos.getX(i)));
+      const z = Math.round(pos.getZ(i) * 10000);
+      outline.set(z, Math.max(outline.get(z) ?? 0, Math.abs(pos.getX(i))));
+      rings.set(z, (rings.get(z) ?? 0) + 1);
     }
-    expect(nearRim).toBeGreaterThan(overall - 0.015);
+    // Only the shell's own rings (the vent strips' samples have a few vertices each).
+    for (const [z, n] of rings) if (n < 18) outline.delete(z);
+    const points = [...outline.entries()]
+      .map(([z, x]) => [z / 10000, x * 2] as const)
+      .sort((a, b) => a[0] - b[0]);
+    const widthAt = (t: number): number => {
+      const z = HELMET.front.z + length * t;
+      let w = 0;
+      for (const [pz, pw] of points) if (Math.abs(pz - z) < 0.015) w = Math.max(w, pw);
+      return w;
+    };
+    expect(widthAt(0.4)).toBeGreaterThan(0.195);
+    expect(widthAt(0.4)).toBeLessThan(0.21);
+    expect(widthAt(0.14)).toBeGreaterThan(0.14);
+    expect(widthAt(0.14)).toBeLessThan(0.19);
+    expect(widthAt(0.0)).toBeLessThan(0.13); // a rounded nose, not a straight front edge
+    expect(widthAt(0.95)).toBeLessThan(0.15);
+    expect(widthAt(0.95)).toBeGreaterThan(0.1);
+    // Round all the way: any 3 cm stretch of the outline bows out (a straight run would not).
+    for (let i = 0; i < points.length; i++) {
+      let j = i + 1;
+      while (j < points.length && points[j]![0] - points[i]![0] < 0.03) j++;
+      if (j >= points.length) break;
+      const k = Math.round((i + j) / 2);
+      if (k === i || k === j) continue;
+      const [z0, w0] = points[i]!;
+      const [z1, w1] = points[j]!;
+      const [zk, wk] = points[k]!;
+      const chord = w0 + ((w1 - w0) * (zk - z0)) / (z1 - z0);
+      expect(wk - chord).toBeGreaterThan(0.0004);
+    }
+  });
+
+  it('is a dome from behind: sides lean in toward the crown, the rim tucked in about 1 cm', () => {
+    const { mesh } = helmetOf();
+    const pos = mesh.geometry.getAttribute('position');
+    const rim = HELMET.rimAt(0);
+    const crown = mesh.geometry.boundingBox!.max.y;
+    const height = crown - rim;
+    const halfIn = (lo: number, hi: number): number => {
+      let w = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.abs(pos.getZ(i)) < 0.02 && pos.getY(i) >= lo && pos.getY(i) <= hi)
+          w = Math.max(w, Math.abs(pos.getX(i)));
+      }
+      return w;
+    };
+    const third = halfIn(rim + height / 3 - 0.012, rim + height / 3 + 0.012);
+    const atRim = halfIn(rim - 0.004, rim + 0.005);
+    const nearTop = halfIn(crown - 0.03, crown);
+    // The lower flank drops straight down or tucks only slightly: no flare out past the widest point.
+    expect(third - atRim).toBeGreaterThanOrEqual(0);
+    expect(third - atRim).toBeLessThan(0.02);
+    expect(nearTop).toBeLessThan(third - 0.025);
   });
 
   it('is level in the world on the hoods: the rim line within about 14 degrees of horizontal', () => {
@@ -678,16 +890,21 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
     expect(Math.abs(rim + gaze)).toBeLessThan(14);
   });
 
-  it('has five or more vent strips (three long on top, two short on the brow), no rear U, parallel and not converging', () => {
+  it('has five clean tapered vent strips (three long on top, two short on the brow) following the shell, the ends showing from behind', () => {
     expect(HELMET.vents.length).toBeGreaterThanOrEqual(5);
-    const top = HELMET.vents.filter((v) => v.length >= 0.09);
+    const top = HELMET.vents.filter((v) => v.z1 - v.z0 >= 0.09);
     expect(top.length).toBe(3);
-    expect(Math.max(...top.map((v) => v.length))).toBeGreaterThanOrEqual(0.13);
-    expect(new Set(top.map((v) => v.angle)).size).toBe(3);
-    expect(HELMET.vents.every((v) => v.z0 < 0.1)).toBe(true);
+    expect(Math.max(...top.map((v) => v.z1 - v.z0))).toBeGreaterThanOrEqual(0.13);
+    // The center one is the longest; each tapers toward the tail, 1.8 cm wide at the front.
+    const lengths = top.map((v) => v.z1 - v.z0);
+    expect(lengths[0]).toBe(Math.max(...lengths));
+    for (const v of HELMET.vents) expect(v.w0).toBeGreaterThan(v.w1);
+    expect(top[0]!.w0).toBeGreaterThanOrEqual(0.017);
+    // Their ends reach the rear third, so they show from behind.
+    expect(Math.max(...top.map((v) => v.z1))).toBeGreaterThan(0.1);
   });
 
-  it('has a near-black rim band and vents, the team color on the shell', () => {
+  it('has a thin near-black rim band (about 1.2 cm) and vents, the team color on the shell', () => {
     const { mesh } = helmetOf();
     const color = mesh.geometry.getAttribute('color');
     let dark = 0;
@@ -715,55 +932,172 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
       }
     }
     expect(hi - lo).toBeGreaterThan(0.02);
+    // And no flat plateau: the crown is a dome, the highest point 55% of the way back.
+    expect(hi - lo).toBeLessThan(0.06);
+    const crownZ = (lo + hi) / 2;
+    const t = (crownZ - HELMET.front.z) / (HELMET.rear.z - HELMET.front.z);
+    expect(t).toBeGreaterThan(0.45);
+    expect(t).toBeLessThan(0.65);
+  });
+
+  it('has a small dark rounded tab under the rim at the nape, about 4 cm wide and 2.5 cm tall (no triangle hanging like a beard)', () => {
+    const a = createRider(1, false, 'round', 0);
+    const cradle = a.torso.getObjectByName('head')!.parent!.getObjectByName('cradle') as Mesh;
+    cradle.geometry.computeBoundingBox();
+    const size = cradle.geometry.boundingBox!.getSize(new Vector3());
+    expect(size.x).toBeGreaterThan(0.035);
+    expect(size.x).toBeLessThan(0.05);
+    expect(size.y).toBeGreaterThan(0.02);
+    expect(size.y).toBeLessThan(0.032);
   });
 });
 
-describe('the glasses and straps', () => {
-  const headMesh = (name: string): Mesh => {
-    const a = createRider(1, false, 'round', 0);
+describe('the glasses are a big modern one-piece shield', () => {
+  const part = (name: string, style = 0): Mesh => {
+    const a = createRider(1, false, 'round', style);
     return a.torso.getObjectByName('head')!.parent!.getObjectByName(name) as Mesh;
   };
 
-  it('is one dark gray shield about 4.5 cm tall and 14 to 16 cm across, ending 2.5 cm or more in front of the ear', () => {
-    const mesh = headMesh('head');
+  it('is about 14.5 cm wide and 6 cm tall at the outer thirds, curved around the face, ending 4 cm or more ahead of the ear', () => {
+    const mesh = part('glasses');
+    mesh.geometry.computeBoundingBox();
+    const size = mesh.geometry.boundingBox!.getSize(new Vector3());
+    expect(size.x).toBeGreaterThan(0.14);
+    expect(size.x).toBeLessThan(0.165);
+    expect(size.y).toBeGreaterThan(0.055);
+    expect(size.y).toBeLessThan(0.065);
+    // Curved: the lens's outer edges sit well behind its middle.
     const pos = mesh.geometry.getAttribute('position');
-    const color = mesh.geometry.getAttribute('color');
-    let x0 = Infinity;
-    let x1 = -Infinity;
-    let y0 = Infinity;
-    let y1 = -Infinity;
-    let zMax = -Infinity;
+    let zMiddle = Infinity;
+    let zOuter = -Infinity;
     for (let i = 0; i < pos.count; i++) {
-      const lum = color.getX(i) + color.getY(i) + color.getZ(i);
-      // The lens: dark gray, between the brow and the cheek, on the face's front.
-      if (lum < 0.1 && pos.getY(i) > -0.02 && pos.getY(i) < 0.07 && pos.getZ(i) < 0) {
-        x0 = Math.min(x0, pos.getX(i));
-        x1 = Math.max(x1, pos.getX(i));
-        y0 = Math.min(y0, pos.getY(i));
-        y1 = Math.max(y1, pos.getY(i));
-        zMax = Math.max(zMax, pos.getZ(i));
-      }
+      if (Math.abs(pos.getX(i)) < 0.01) zMiddle = Math.min(zMiddle, pos.getZ(i));
+      // The lens's own edge (the upper rows), not the arm running on to the ear.
+      if (Math.abs(pos.getX(i)) > 0.065 && pos.getY(i) > 0.045)
+        zOuter = Math.max(zOuter, pos.getZ(i));
     }
-    expect(x1 - x0).toBeGreaterThan(0.14);
-    expect(x1 - x0).toBeLessThan(0.165);
-    expect(y1 - y0).toBeGreaterThan(0.04);
-    expect(y1 - y0).toBeLessThan(0.055);
-    expect(HELMET.ear.z - zMax).toBeGreaterThan(0.025);
-    expect(y1).toBeLessThanOrEqual(HELMET.glassesTop + 0.003);
+    expect(zOuter - zMiddle).toBeGreaterThan(0.04);
+    expect(HELMET.ear.z - zOuter).toBeGreaterThan(0.03);
   });
 
-  it('has mid-gray straps 4 mm wide that stay at the ear: the Y does not cross the cheek', () => {
-    const straps = headMesh('straps');
-    const color = straps.geometry.getAttribute('color');
-    const pos = straps.geometry.getAttribute('position');
+  it('has a level top touching the brow with a forehead strip under the helmet, a nose notch, and the bottom well above the mouth', () => {
+    const mesh = part('glasses');
+    const pos = mesh.geometry.getAttribute('position');
+    let top = -Infinity;
+    let low = Infinity;
+    let lowCenter = Infinity;
+    let lowOuter = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      top = Math.max(top, pos.getY(i));
+      low = Math.min(low, pos.getY(i));
+      if (Math.abs(pos.getX(i)) < 0.012) lowCenter = Math.min(lowCenter, pos.getY(i));
+      if (Math.abs(pos.getX(i)) > 0.04 && Math.abs(pos.getX(i)) < 0.06)
+        lowOuter = Math.min(lowOuter, pos.getY(i));
+    }
+    expect(top).toBeCloseTo(HELMET.glassesTop, 2);
+    expect(HELMET.front.y - top).toBeGreaterThanOrEqual(0.008);
+    expect(HELMET.front.y - top).toBeLessThanOrEqual(0.016);
+    // The nose notch: the lens is shallower over the nose than over the cheeks.
+    expect(lowCenter).toBeGreaterThan(lowOuter + 0.008);
+    // About 4.5 cm over the nose; the bottom at least 2.5 cm above the mouth line.
+    expect(top - lowCenter).toBeGreaterThan(0.04);
+    expect(top - lowCenter).toBeLessThan(0.052);
+    expect(low).toBeGreaterThan(HELMET.mouth + 0.025);
+  });
+
+  it('is a tinted mirror, not flat black: a blue-violet top shading to an orange-rose bottom, with a near-black or white frame bar', () => {
+    const mesh = part('glasses');
+    const pos = mesh.geometry.getAttribute('position');
+    const color = mesh.geometry.getAttribute('color');
+    let topB = 0;
+    let topR = 0;
+    let botB = 0;
+    let botR = 0;
+    let nTop = 0;
+    let nBot = 0;
+    let frame = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const [r, , b] = [color.getX(i), color.getY(i), color.getZ(i)];
+      if (y > HELMET.glassesTop - 0.006) {
+        frame++;
+      } else if (y > HELMET.glassesTop - 0.022) {
+        topB += b;
+        topR += r;
+        nTop++;
+      } else if (y < HELMET.glassesTop - 0.035) {
+        botB += b;
+        botR += r;
+        nBot++;
+      }
+    }
+    expect(frame).toBeGreaterThan(4);
+    expect(topB / nTop).toBeGreaterThan(topR / nTop);
+    expect(botR / nBot).toBeGreaterThan(botB / nBot);
+  });
+
+  it('shades the lens with a smooth gradient: many rows, no hard steps', () => {
+    const mesh = part('glasses');
+    const pos = mesh.geometry.getAttribute('position');
+    const color = mesh.geometry.getAttribute('color');
+    const rows = new Map<number, { n: number; r: number; b: number; y: number }>();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      // The lens's middle, not the frame bar or the arms that run on to the ears.
+      if (y > HELMET.glassesTop - 0.007 || y < 0.0 || Math.abs(pos.getX(i)) > 0.06) continue;
+      const key = Math.round(y * 2000);
+      const row = rows.get(key) ?? { n: 0, r: 0, b: 0, y };
+      row.n++;
+      row.r += color.getX(i);
+      row.b += color.getZ(i);
+      rows.set(key, row);
+    }
+    const levels = [...rows.values()].sort((a, b) => b.y - a.y);
+    expect(levels.length).toBeGreaterThanOrEqual(8);
+    for (let i = 0; i + 1 < levels.length; i++) {
+      const a = levels[i]!;
+      const b = levels[i + 1]!;
+      expect(Math.abs(a.r / a.n - b.r / b.n)).toBeLessThan(0.15);
+      expect(Math.abs(a.b / a.n - b.b / b.n)).toBeLessThan(0.15);
+    }
+  });
+
+  it('has per-rider lens and frame palette options', () => {
+    expect(GLASSES_PALETTES.length).toBeGreaterThanOrEqual(3);
+    for (const p of GLASSES_PALETTES) expect(p.top).not.toBe(p.bottom);
+  });
+
+  it('has thin arms from the lens to the ears', () => {
+    const arms = part('glasses');
+    const pos = arms.geometry.getAttribute('position');
+    let reachesEar = false;
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getZ(i) - HELMET.ear.z) < 0.012 && Math.abs(pos.getX(i)) > 0.07)
+        reachesEar = true;
+    }
+    expect(reachesEar).toBe(true);
+  });
+});
+
+describe('the straps', () => {
+  const straps = (): Mesh => {
+    const a = createRider(1, false, 'round', 0);
+    return a.torso.getObjectByName('head')!.parent!.getObjectByName('straps') as Mesh;
+  };
+
+  it('are 4 mm wide, a dark skin tone about 30% less contrasty than gray, and stay at the ear', () => {
+    const mesh = straps();
+    const color = mesh.geometry.getAttribute('color');
+    const pos = mesh.geometry.getAttribute('position');
+    const skin = createRider(1, false, 'round', 0).rig!.skin;
+    const c = new Color(skin);
+    const skinLum = c.r + c.g + c.b;
     for (let i = 0; i < color.count; i++) {
       const lum = color.getX(i) + color.getY(i) + color.getZ(i);
-      if (pos.getY(i) > -0.09 && pos.getY(i) < 0.0) {
-        // Not the black of the glasses or the vents: a mid-gray.
-        expect(lum).toBeGreaterThan(0.3);
-      }
-      // Nothing above the jaw line reaches more than 2 cm in front of the ear's front edge.
-      if (pos.getY(i) > -0.07) expect(pos.getZ(i)).toBeGreaterThan(HELMET.ear.z - 0.02 - 0.02);
+      // Closer to skin than to the old mid-gray: between half and nine tenths of skin's brightness.
+      expect(lum).toBeGreaterThan(skinLum * 0.4);
+      expect(lum).toBeLessThan(skinLum * 0.9);
+      if (pos.getY(i) > -0.07) expect(pos.getZ(i)).toBeGreaterThan(HELMET.ear.z - 0.04);
     }
     expect(HELMET.strapWidth).toBeCloseTo(0.004);
   });

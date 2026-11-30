@@ -123,6 +123,63 @@ export class Lump {
   }
 
   /**
+   * A smooth surface over a grid of points: shared vertices, a color per vertex (so a gradient is a
+   * gradient, not steps), normals averaged across neighbors, wound to face `outward`. Meant for a
+   * sheet that follows a form: a lens, a visor.
+   */
+  surface(
+    grid: readonly (readonly V3[])[],
+    color: (row: number, col: number) => number,
+    outward: V3 = [0, 0, 1],
+  ): this {
+    const rows = grid.length;
+    const cols = grid[0]!.length;
+    const base = this.positions.length / 3;
+    const normals = grid.flatMap((row) => row.map(() => new Vector3()));
+    const at = (r: number, c: number): Vector3 => new Vector3(...grid[r]![c]!);
+    const faces: [number, number, number][] = [];
+    const side = new Vector3(...outward);
+    let facing = 0;
+    for (let r = 0; r + 1 < rows; r++) {
+      for (let c = 0; c + 1 < cols; c++) {
+        const a = r * cols + c;
+        const b = a + 1;
+        const d = a + cols;
+        const e = d + 1;
+        for (const tri of [
+          [a, b, d],
+          [b, e, d],
+        ] as const) {
+          const pts = tri.map((k) => at(Math.floor(k / cols), k % cols));
+          const n = new Vector3().crossVectors(
+            pts[1]!.clone().sub(pts[0]!),
+            pts[2]!.clone().sub(pts[0]!),
+          );
+          facing += n.dot(side);
+          for (const k of tri) normals[k]!.add(n);
+          faces.push([tri[0], tri[1], tri[2]]);
+        }
+      }
+    }
+    const flip = facing < 0;
+    grid.forEach((row, r) =>
+      row.forEach((p, c) => {
+        const n = normals[r * cols + c]!.clone().normalize();
+        if (flip) n.negate();
+        scratch.setHex(color(r, c));
+        this.positions.push(p[0], p[1], p[2]);
+        this.normals.push(n.x, n.y, n.z);
+        this.colors.push(scratch.r, scratch.g, scratch.b);
+      }),
+    );
+    for (const [a, b, c] of faces) {
+      if (flip) this.indices.push(base + a, base + c, base + b);
+      else this.indices.push(base + a, base + b, base + c);
+    }
+    return this;
+  }
+
+  /**
    * A flat-shaded patch of cells on a surface: `grid[row][col]` are vertices, each cell takes its
    * own color and a single face normal, wound to face `outward` (a decal that lies on the cloth).
    */
