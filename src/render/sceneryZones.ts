@@ -298,8 +298,13 @@ export const RELIEF_BLEND = 150;
  */
 export function reliefAt(table: SceneryTable, s: number, distance: number): number {
   const wide = table.blend === RELIEF_BLEND ? table : { ...table, blend: RELIEF_BLEND };
+  return reliefFrom(zoneWeights(wide, s), distance);
+}
+
+/** The same, from zone weights already worked out (the terrain asks a hundred thousand times). */
+export function reliefFrom(weights: readonly ZoneWeight[], distance: number): number {
   let total = 0;
-  for (const { zone, weight } of zoneWeights(wide, s)) {
+  for (const { zone, weight } of weights) {
     const relief = zone.recipe.relief;
     if (!relief) {
       total += weight;
