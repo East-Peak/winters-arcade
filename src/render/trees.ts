@@ -113,6 +113,21 @@ const LOOKS: Readonly<Record<TreeKind, Look>> = {
 };
 
 const channel = (hex: number, shift: number): number => (hex >> shift) & 0xff;
+
+/** Steps in a crown's shade ramp: coarse enough that neighbouring faces share a color. */
+const RAMP_STEPS = 12;
+const ramps = new WeakMap<Tint, number[]>();
+/** The color `step` of `RAMP_STEPS` of the way from a tint's shade to its lit top. */
+function ramp(tint: Tint, step: number): number {
+  let colors = ramps.get(tint);
+  if (!colors) {
+    colors = Array.from({ length: RAMP_STEPS + 1 }, (_, i) =>
+      mix(tint.under, tint.top, i / RAMP_STEPS),
+    );
+    ramps.set(tint, colors);
+  }
+  return colors[step] as number;
+}
 function mix(a: number, b: number, t: number): number {
   const at = (shift: number): number =>
     Math.round(channel(a, shift) + (channel(b, shift) - channel(a, shift)) * t);
@@ -249,23 +264,26 @@ function addLump(
   const cz = origin[2] + (-l.at[0] * sin + l.at[2] * cos) * sw;
   const cy = origin[1] + l.at[1] * sh;
   const spin = yaw + Math.PI / l.sides;
-  const ring = (k: number, i: number): Vec3 => {
-    const [y, r] = l.rings[k] as Ring;
-    const wob = 1 + (hash2(i, k + seed * 7, seed) - 0.5) * 2 * l.wobble * 0.5;
-    const a = spin + ((i % l.sides) / l.sides) * Math.PI * 2;
-    return [
-      cx + Math.cos(a) * l.rx * r * wob * sw,
-      cy + y * l.ry * sh,
-      cz + Math.sin(a) * l.rx * r * wob * sw,
-    ];
-  };
+  // Each ring's vertices are worked out once: a vertex is shared by up to six triangles.
+  const rings: Vec3[][] = l.rings.map(([y, r], k) =>
+    Array.from({ length: l.sides + 1 }, (_, i) => {
+      const wob = 1 + (hash2(i % l.sides, k + seed * 7, seed) - 0.5) * 2 * l.wobble * 0.5;
+      const a = spin + ((i % l.sides) / l.sides) * Math.PI * 2;
+      return [
+        cx + Math.cos(a) * l.rx * r * wob * sw,
+        cy + y * l.ry * sh,
+        cz + Math.sin(a) * l.rx * r * wob * sw,
+      ] as Vec3;
+    }),
+  );
+  const ring = (k: number, i: number): Vec3 => (rings[k] as Vec3[])[i] as Vec3;
   const bottom: Vec3 = [cx, cy - 0.8 * l.ry * sh, cz];
   const top: Vec3 = [cx, cy + l.ry * sh, cz];
   const paint = (p: Vec3, q: Vec3, r: Vec3): number => {
     const y = (p[1] + q[1] + r[1]) / 3;
     const t = (y - bottom[1]) / (top[1] - bottom[1]);
     // Shade fades out over the lower third; above it the crown is the lit color throughout.
-    return mix(tint.under, tint.top, Math.min(1, Math.max(0, t / 0.34)));
+    return ramp(tint, Math.round(Math.min(1, Math.max(0, t / 0.34)) * RAMP_STEPS));
   };
   const tri = (p: Vec3, q: Vec3, r: Vec3): void => {
     b.tri(p, q, r, paint(p, q, r));

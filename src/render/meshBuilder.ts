@@ -11,11 +11,24 @@ export class MeshBuilder {
   private readonly positions: number[] = [];
   private readonly colors: number[] = [];
   private readonly scratch = new Color();
+  /** The last color asked for, already converted: neighbouring faces mostly share one. */
+  private lastHex = -1;
+  private lastR = 0;
+  private lastG = 0;
+  private lastB = 0;
 
   tri(a: Vec3, b: Vec3, c: Vec3, color: number, shade = 1): this {
     this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    this.scratch.setHex(color).multiplyScalar(shade);
-    const { r, g, b: blue } = this.scratch;
+    if (color !== this.lastHex) {
+      this.scratch.setHex(color);
+      this.lastHex = color;
+      this.lastR = this.scratch.r;
+      this.lastG = this.scratch.g;
+      this.lastB = this.scratch.b;
+    }
+    const r = this.lastR * shade;
+    const g = this.lastG * shade;
+    const blue = this.lastB * shade;
     this.colors.push(r, g, blue, r, g, blue, r, g, blue);
     return this;
   }

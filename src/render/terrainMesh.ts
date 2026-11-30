@@ -78,6 +78,18 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
     const shade = 0.94 + 0.12 * hash2(i, j, half);
     builder.tri(a, b, c, groundColorAt(zones, s, a[0], a[2], slopeY), shade);
   };
+  // The ground's zone is the one of the road nearest a block of 2 by 2 cells (24 m, well inside
+  // the 60 m a zone takes to give way to the next): one probe to four cells.
+  const blocks = new Float32Array(Math.ceil(cols / 2) * Math.ceil(rows / 2)).fill(Number.NaN);
+  const zoneS = (i: number, j: number): number => {
+    const k = (j >> 1) * Math.ceil(cols / 2) + (i >> 1);
+    let s = blocks[k] as number;
+    if (Number.isNaN(s)) {
+      s = field.probe(minX + ((i >> 1) * 2 + 1) * CELL, minZ + ((j >> 1) * 2 + 1) * CELL).s;
+      blocks[k] = s;
+    }
+    return s;
+  };
   for (const [i, j] of visibleCells(field)) {
     const tile = Math.floor(j / TERRAIN_TILE) * cols + Math.floor(i / TERRAIN_TILE);
     let builder = tiles.get(tile);
@@ -85,8 +97,7 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
       builder = new MeshBuilder();
       tiles.set(tile, builder);
     }
-    // The ground's zone is the one of the road nearest the cell's middle.
-    const s = field.probe(minX + (i + 0.5) * CELL, minZ + (j + 0.5) * CELL).s;
+    const s = zoneS(i, j);
     const p00 = at(i, j);
     const p10 = at(i + 1, j);
     const p01 = at(i, j + 1);
