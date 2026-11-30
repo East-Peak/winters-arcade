@@ -63,8 +63,8 @@ const ORCHARD_BLOCK = 20;
 const ORCHARD_FIRST = 15;
 /** Rows farther out than this keep every other tree along the road: far rows cost the least to thin. */
 const THIN_BEYOND = 28;
-/** Rows farther out than this keep one tree in four. */
-const THIN_FAR = 50;
+/** Rows farther out than this keep one tree in three. */
+const THIN_FAR = 55;
 const SCRUB_SPACING = 14;
 const SCRUB_KEEP_OUT = 25;
 const WINDBREAK_GAP = 7;
@@ -185,8 +185,8 @@ export function planOrchard(
       const stretch = rowStretch(table, s);
       for (let row = 0; row < ORCHARD_ROWS; row++) {
         const offset = first + row * ORCHARD_GAP;
-        if (offset > THIN_BEYOND && n % 2 === 1) continue;
-        if (offset > THIN_FAR && n % 4 === 2) continue;
+        if (offset > THIN_BEYOND && offset <= THIN_FAR && n % 2 === 1) continue;
+        if (offset > THIN_FAR && n % 3 !== 0) continue;
         const lateral = side * offset;
         const k = n * 31 + row * side;
         if (thin < 1 && hash2(k, row, 11) >= thin) continue;

@@ -136,11 +136,14 @@ describe('round two: walls, fades, density, snags, scrub', () => {
     for (const t of elsewhere) expect(t.stretch?.height ?? 1).toBeCloseTo(1, 6);
   });
 
-  it('thins the outer rows: past 40 m only every other tree stands', () => {
-    const outer = orchard.filter((t) => Math.abs(t.lateral) > 40);
-    expect(outer.length).toBeGreaterThan(50);
-    for (const t of outer) expect((t.s / 9) % 2).toBe(0);
-    expect(orchard.some((t) => Math.abs(t.lateral) <= 40 && (t.s / 9) % 2 === 1)).toBe(true);
+  it('thins the outer rows: every other tree past 28 m, every third past 55 m', () => {
+    const mid = orchard.filter((t) => Math.abs(t.lateral) > 28 && Math.abs(t.lateral) <= 55);
+    const far = orchard.filter((t) => Math.abs(t.lateral) > 55);
+    expect(mid.length).toBeGreaterThan(50);
+    expect(far.length).toBeGreaterThan(20);
+    for (const t of mid) expect((t.s / 9) % 2).toBe(0);
+    for (const t of far) expect((t.s / 9) % 3).toBe(0);
+    expect(orchard.some((t) => Math.abs(t.lateral) <= 28 && (t.s / 9) % 2 === 1)).toBe(true);
   });
 
   it('fades the orchard out over about 150 m into the foothill', () => {
