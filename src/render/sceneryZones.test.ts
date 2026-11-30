@@ -140,6 +140,38 @@ describe('side-bound trees and roadside slots', () => {
   });
 });
 
+describe('one-off positions and spans of a roadside set', () => {
+  const r = recipe('r', {
+    roadside: [
+      { id: 'gantry', every: 0, side: 0, lateral: 5, at: [40] },
+      { id: 'lamp', every: 15, side: 1, lateral: 11, span: [100, 160] },
+      { id: 'barn', every: 0, side: -1, lateral: 50, at: [120, 700] },
+    ],
+  });
+  const t = makeTable([{ from: 0, to: 400, recipe: r }]);
+  const zone = t.zones[0]!;
+
+  it('puts a one-off set exactly where it says, on its side or both', () => {
+    expect(roadsideSlots(zone, 'gantry')).toEqual([
+      { id: 'gantry', s: 40, side: -1, lateral: 5 },
+      { id: 'gantry', s: 40, side: 1, lateral: 5 },
+    ]);
+  });
+
+  it('drops one-off places that fall outside the zone', () => {
+    expect(roadsideSlots(zone, 'barn').map((p) => p.s)).toEqual([120]);
+  });
+
+  it('keeps a spanned set inside its span', () => {
+    const lamps = roadsideSlots(zone, 'lamp');
+    expect(lamps.length).toBeGreaterThanOrEqual(3);
+    for (const p of lamps) {
+      expect(p.s).toBeGreaterThanOrEqual(100);
+      expect(p.s).toBeLessThanOrEqual(160);
+    }
+  });
+});
+
 describe('scenery zone lookup', () => {
   it('finds the zone a distance is in, and clamps outside the ends', () => {
     expect(zoneAt(table, 10).recipe.id).toBe('a');

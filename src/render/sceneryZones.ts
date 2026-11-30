@@ -31,6 +31,12 @@ export interface RoadsideSet {
   readonly side: Side | 0;
   /** Metres from the centerline. */
   readonly lateral: number;
+  /** One-off lap distances, in place of `every` (those outside the zone are dropped). */
+  readonly at?: readonly number[];
+  /** How many of a bend-found thing (curve signs, guardrails, bridges) the zone gets. */
+  readonly count?: number;
+  /** Keep the set inside this part of the lap, metres (default the whole zone). */
+  readonly span?: readonly [number, number];
 }
 
 /** One place for a roadside prop: lap distance, side and lateral offset. */
@@ -230,16 +236,23 @@ export function roadsideSlots(zone: SceneryZone, id: string): RoadsideSlot[] {
   const seed = [...id].reduce((t, c) => t + c.charCodeAt(0), 0);
   const out: RoadsideSlot[] = [];
   const sides: readonly Side[] = set.side === 0 ? [-1, 1] : [set.side];
-  for (let n = 0; zone.from + (n + 0.5) * set.every < zone.to; n++) {
+  const [lo, hi] = [
+    Math.max(zone.from, set.span?.[0] ?? zone.from),
+    Math.min(zone.to, set.span?.[1] ?? zone.to),
+  ];
+  if (set.at) {
+    for (const s of set.at) {
+      if (s < lo || s >= hi) continue;
+      for (const side of sides) out.push({ id, s, side, lateral: set.lateral });
+    }
+    return out;
+  }
+  if (set.every <= 0) return out;
+  for (let n = 0; lo + (n + 0.5) * set.every < hi; n++) {
     for (const side of sides) {
       const stagger = (hash2(n, side, seed) - 0.5) * set.every * 0.3;
-      const s = zone.from + (n + 0.5) * set.every + stagger;
-      out.push({
-        id,
-        s: Math.min(zone.to - 1e-6, Math.max(zone.from, s)),
-        side,
-        lateral: set.lateral,
-      });
+      const s = lo + (n + 0.5) * set.every + stagger;
+      out.push({ id, s: Math.min(hi - 1e-6, Math.max(lo, s)), side, lateral: set.lateral });
     }
   }
   return out;
