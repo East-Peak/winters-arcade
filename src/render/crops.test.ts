@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { MeshBuilder } from './meshBuilder';
 import { addCrop, cropAt, CROP_KINDS, CROP_REACH, planCrops, type CropKind } from './crops';
-import { fieldKindAt } from './groundPalettes';
+import { fieldAt, fieldKindAt } from './groundPalettes';
+import { PropBuilder } from './props/propKit';
 import { sceneryFor } from './sceneryRecipes';
 import { createTerrainField } from './terrainField';
 
@@ -62,11 +63,11 @@ describe('the crop shapes', () => {
     return { tris: b.triangleCount, height: g.boundingBox!.max.y };
   };
 
-  it('are cheap: 30 triangles or fewer a block, 42 with a levelled pad', () => {
-    for (const k of CROP_KINDS) expect(build(k).tris).toBeLessThanOrEqual(30);
+  it('are cheap: 36 triangles or fewer a block, 48 with a levelled pad', () => {
+    for (const k of CROP_KINDS) expect(build(k).tris).toBeLessThanOrEqual(36);
     const b = new MeshBuilder();
     addCrop(b, { kind: 'corn', x: 0, y: 0, z: 0, s: 0, yaw: 0, depth: 3 });
-    expect(b.triangleCount).toBeLessThanOrEqual(42);
+    expect(b.triangleCount).toBeLessThanOrEqual(48);
   });
 
   it('are low tomato rows, a sunflower band under 1.5 m, and corn 2.2 m with a pale top', () => {
@@ -75,6 +76,68 @@ describe('the crop shapes', () => {
     expect(build('sunflower').height).toBeLessThan(1.6);
     expect(build('corn').height).toBeGreaterThan(2.2);
     expect(build('corn').height).toBeLessThan(2.6);
+  });
+});
+
+describe('corn', () => {
+  /** The colors the corn block shows on its top and on its sides. */
+  const colorsAt = (above: number): Set<number> => {
+    const b = new PropBuilder();
+    addCrop(b, { kind: 'corn', x: 0, y: 0, z: 0, s: 0, yaw: 0, depth: 0 });
+    const g = b.build();
+    const pos = g.getAttribute('position');
+    const col = g.getAttribute('color');
+    const seen = new Set<number>();
+    for (let i = 0; i < pos.count; i += 3) {
+      const ys = [pos.getY(i), pos.getY(i + 1), pos.getY(i + 2)];
+      if (ys.every((y) => y > above)) seen.add(Math.round(col.getY(i) * 255));
+    }
+    return seen;
+  };
+
+  it('has a green top in two alternating strips, and sides a shade darker', () => {
+    const top = colorsAt(2.21);
+    expect(top.size).toBe(2);
+    for (const g of top) expect(g).toBeGreaterThan(70);
+    const [lo] = [...top].sort((a, b) => a - b);
+    // The sides below the top are darker than either strip.
+    const sides = new Set<number>();
+    const b = new PropBuilder();
+    addCrop(b, { kind: 'corn', x: 0, y: 0, z: 0, s: 0, yaw: 0, depth: 0 });
+    const g = b.build();
+    const n = g.getAttribute('normal');
+    const col = g.getAttribute('color');
+    for (let i = 0; i < n.count; i++)
+      if (Math.abs(n.getY(i)) < 0.1) sides.add(Math.round(col.getY(i) * 255));
+    expect(Math.max(...sides)).toBeLessThan(lo!);
+  });
+
+  it('has a half-height skirt row around its foot', () => {
+    const b = new PropBuilder();
+    addCrop(b, { kind: 'corn', x: 0, y: 0, z: 0, s: 0, yaw: 0, depth: 0 });
+    const g = b.build();
+    g.computeBoundingBox();
+    // Wider than the 22 m block by the skirt.
+    expect(g.boundingBox!.max.x - g.boundingBox!.min.x).toBeGreaterThan(23);
+  });
+});
+
+describe('the share of fields in crops', () => {
+  it('is about one field in three on the valley floor', () => {
+    let crops = 0;
+    let fields = 0;
+    const seen = new Set<number>();
+    for (let x = 0; x < 20000; x += 90) {
+      for (let z = 0; z < 6000; z += 90) {
+        const id = fieldAt(x, z);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        fields++;
+        if (cropAt(x, z)) crops++;
+      }
+    }
+    expect(crops / fields).toBeGreaterThan(0.27);
+    expect(crops / fields).toBeLessThan(0.42);
   });
 });
 

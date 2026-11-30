@@ -109,7 +109,19 @@ export function addCrop(b: MeshBuilder, crop: PlannedCrop): void {
     b.box(at(0, 0.45, 0), [BLOCK, 0.9, BLOCK - 2], 0x5a8a30, yaw);
     b.box(at(0, 1.02, 0), [BLOCK - 1, 0.24, BLOCK - 3], 0xe0a812, yaw);
   } else {
-    b.box(at(0, 1.1, 0), [BLOCK, 2.2, BLOCK], 0x5f8a34, yaw);
-    b.box(at(0, 2.32, 0), [BLOCK - 1, 0.24, BLOCK - 1], 0xc9c27a, yaw);
+    // Corn: a darker skirt row half the height, then a 2.2 m block whose top is two greens in strips.
+    b.box(at(0, 0.55, 0), [BLOCK + 2, 1.1, BLOCK + 2], 0x44702a, yaw);
+    b.box(at(0, 1.1, 0), [BLOCK, 2.2, BLOCK], 0x5f8f34, yaw);
+    for (let i = 0; i < 4; i++) {
+      const x = -BLOCK / 2 + (i + 0.5) * (BLOCK / 4);
+      const w = BLOCK / 8;
+      b.quad(
+        at(x - w, 2.22, -BLOCK / 2),
+        at(x - w, 2.22, BLOCK / 2),
+        at(x + w, 2.22, BLOCK / 2),
+        at(x + w, 2.22, -BLOCK / 2),
+        i % 2 === 0 ? 0x7aa642 : 0x66963a,
+      );
+    }
   }
 }
