@@ -119,7 +119,7 @@ describe('the two backdrop profiles', () => {
     const eastValley = mean(east.map((b) => ridgeHeight(0, b, 0)));
     const eastHills = mean(east.map((b) => ridgeHeight(0, b, 1)));
     expect(eastHills).toBeGreaterThan(eastValley * 5);
-    expect(eastHills).toBeGreaterThan(60);
+    expect(eastHills).toBeGreaterThan(40);
     expect(layerAt(0, 1).radius).toBeLessThan(layerAt(0, 0).radius);
     expect(mean(all.map((b) => ridgeHeight(1, b, 1)))).toBeGreaterThan(
       mean(all.map((b) => ridgeHeight(1, b, 0))) * 1.5,

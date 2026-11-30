@@ -30,8 +30,8 @@ export const BACKDROP_PROFILES: Readonly<Record<'valley' | 'hills', BackdropProf
     { radius: 850, peak: 140, floor: 10, top: 0xa7b6b2 },
   ],
   hills: [
-    { radius: 700, peak: 175, floor: 125, top: 0x8c9a5c },
-    { radius: 790, peak: 215, floor: 140, top: 0xb4b886 },
+    { radius: 720, peak: 140, floor: 95, top: 0x8c9a5c },
+    { radius: 800, peak: 180, floor: 120, top: 0xb4b886 },
   ],
 };
 
