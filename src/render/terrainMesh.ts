@@ -1,9 +1,9 @@
 import { Group, Mesh, MeshLambertMaterial } from 'three';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { FOG_FAR } from './cull';
-import { groundColorAt } from './groundPalettes';
+import { groundColorWith } from './groundPalettes';
 import { hash2 } from './noise';
-import type { SceneryTable } from './sceneryZones';
+import { zoneWeights, type SceneryTable, type ZoneWeight } from './sceneryZones';
 import type { TerrainField } from './terrainField';
 
 export const TERRAIN_CELL = 12;
@@ -62,7 +62,7 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
     i: number,
     j: number,
     half: number,
-    s: number,
+    weights: readonly ZoneWeight[],
   ): void => {
     // Face normal's Y component tells us how steep the face is.
     const ux = b[0] - a[0];
@@ -76,19 +76,22 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
     const nz = ux * vy - uy * vx;
     const slopeY = Math.abs(ny) / Math.hypot(nx, ny, nz);
     const shade = 0.94 + 0.12 * hash2(i, j, half);
-    builder.tri(a, b, c, groundColorAt(zones, s, a[0], a[2], slopeY), shade);
+    builder.tri(a, b, c, groundColorWith(weights, a[0], a[2], slopeY), shade);
   };
   // The ground's zone is the one of the road nearest a block of 2 by 2 cells (24 m, well inside
   // the 60 m a zone takes to give way to the next): one probe to four cells.
-  const blocks = new Float32Array(Math.ceil(cols / 2) * Math.ceil(rows / 2)).fill(Number.NaN);
-  const zoneS = (i: number, j: number): number => {
+  const blocks: (readonly ZoneWeight[] | undefined)[] = new Array(
+    Math.ceil(cols / 2) * Math.ceil(rows / 2),
+  );
+  const zoneWeightsOf = (i: number, j: number): readonly ZoneWeight[] => {
     const k = (j >> 1) * Math.ceil(cols / 2) + (i >> 1);
-    let s = blocks[k] as number;
-    if (Number.isNaN(s)) {
-      s = field.probe(minX + ((i >> 1) * 2 + 1) * CELL, minZ + ((j >> 1) * 2 + 1) * CELL).s;
-      blocks[k] = s;
+    let w = blocks[k];
+    if (!w) {
+      const s = field.probe(minX + ((i >> 1) * 2 + 1) * CELL, minZ + ((j >> 1) * 2 + 1) * CELL).s;
+      w = zoneWeights(zones, s);
+      blocks[k] = w;
     }
-    return s;
+    return w;
   };
   for (const [i, j] of visibleCells(field)) {
     const tile = Math.floor(j / TERRAIN_TILE) * cols + Math.floor(i / TERRAIN_TILE);
@@ -97,18 +100,18 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
       builder = new MeshBuilder();
       tiles.set(tile, builder);
     }
-    const s = zoneS(i, j);
+    const weights = zoneWeightsOf(i, j);
     const p00 = at(i, j);
     const p10 = at(i + 1, j);
     const p01 = at(i, j + 1);
     const p11 = at(i + 1, j + 1);
     // Alternate the diagonal so the facets don't comb in one direction.
     if ((i + j) % 2 === 0) {
-      face(builder, p00, p01, p11, i, j, 0, s);
-      face(builder, p00, p11, p10, i, j, 1, s);
+      face(builder, p00, p01, p11, i, j, 0, weights);
+      face(builder, p00, p11, p10, i, j, 1, weights);
     } else {
-      face(builder, p00, p01, p10, i, j, 0, s);
-      face(builder, p10, p01, p11, i, j, 1, s);
+      face(builder, p00, p01, p10, i, j, 0, weights);
+      face(builder, p10, p01, p11, i, j, 1, weights);
     }
   }
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });

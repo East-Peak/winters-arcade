@@ -1,6 +1,6 @@
 import { hash2, valueNoise } from './noise';
 import { PALETTE } from './palette';
-import { zoneWeights, type GroundId, type SceneryTable } from './sceneryZones';
+import { zoneWeights, type GroundId, type SceneryTable, type ZoneWeight } from './sceneryZones';
 
 /*
  * Ground colors by zone: each ground id is a small palette of vertex colors, picked by position.
@@ -72,15 +72,13 @@ export function groundColor(id: GroundId, x: number, z: number, slopeY: number):
 
 const channel = (c: number, shift: number): number => (c >> shift) & 255;
 
-/** Ground color at lap distance `s`: the zones' palettes, mixed by how much of each is in force. */
-export function groundColorAt(
-  table: SceneryTable,
-  s: number,
+/** Ground color under the zones' `weights` (from `zoneWeights`): their palettes mixed by share. */
+export function groundColorWith(
+  weights: readonly ZoneWeight[],
   x: number,
   z: number,
   slopeY: number,
 ): number {
-  const weights = zoneWeights(table, s);
   const first = weights[0];
   if (weights.length === 1 && first) return groundColor(first.zone.recipe.ground, x, z, slopeY);
   let r = 0;
@@ -93,4 +91,15 @@ export function groundColorAt(
     b += channel(c, 0) * weight;
   }
   return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+}
+
+/** Ground color at lap distance `s`: the zones' palettes, mixed by how much of each is in force. */
+export function groundColorAt(
+  table: SceneryTable,
+  s: number,
+  x: number,
+  z: number,
+  slopeY: number,
+): number {
+  return groundColorWith(zoneWeights(table, s), x, z, slopeY);
 }

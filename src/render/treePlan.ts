@@ -235,29 +235,48 @@ export function planWindbreaks(track: Track, field: TerrainField, table: Scenery
  * road by 7 m and out to 70 m.
  */
 export function planScrub(field: TerrainField, table: SceneryTable, track: Track): PlannedTree[] {
-  const { minX, maxX, minZ, maxZ } = field.bounds;
+  const { minX, minZ } = field.bounds;
   const out: PlannedTree[] = [];
-  void track;
-  for (let gz = minZ; gz < maxZ; gz += SCRUB_SPACING) {
-    for (let gx = minX; gx < maxX; gx += SCRUB_SPACING) {
-      const i = Math.round(gx / SCRUB_SPACING);
-      const j = Math.round(gz / SCRUB_SPACING);
-      if (valueNoise(gx / 120, gz / 120, 17) < 0.35) continue;
-      const x = gx + (hash2(i, j, 21) - 0.5) * SCRUB_SPACING;
-      const z = gz + (hash2(i, j, 22) - 0.5) * SCRUB_SPACING;
-      const probe = field.probe(x, z);
-      if (probe.distance < SCRUB_KEEP_OUT || probe.distance > 70) continue;
-      const density = scrubDensity(table, probe.s);
-      if (density <= 0 || hash2(i, j, 23) >= density * 0.5) continue;
-      out.push({
-        kind: 'scrub',
-        x,
-        y: field.heightAt(x, z) - 0.1,
-        z,
-        s: probe.s,
-        ...treeJitter('scrub', i, j),
-      });
+  // Only the cells near the road within a zone that wants scrub are looked at, not the whole box.
+  const wanting = table.zones.filter((z) => (z.recipe.scrub ?? 0) > 0);
+  if (wanting.length === 0) return out;
+  const cells = new Map<number, readonly [number, number]>();
+  const reach = Math.ceil(70 / SCRUB_SPACING);
+  const stride = Math.max(1, Math.round(10 / track.step));
+  for (let n = 0; n < track.samples.length; n += stride) {
+    const p = track.samples[n];
+    if (!p) continue;
+    const near = wanting.some((z) => p.s >= z.from - table.blend && p.s <= z.to + table.blend);
+    if (!near) continue;
+    const ci = Math.floor((p.x - minX) / SCRUB_SPACING);
+    const cj = Math.floor((p.z - minZ) / SCRUB_SPACING);
+    for (let dj = -reach; dj <= reach; dj++) {
+      for (let di = -reach; di <= reach; di++) {
+        cells.set((cj + dj) * 100003 + (ci + di), [ci + di, cj + dj]);
+      }
     }
+  }
+  for (const [key, [ci, cj]] of [...cells].sort((a, b) => a[0] - b[0])) {
+    void key;
+    const gx = minX + ci * SCRUB_SPACING;
+    const gz = minZ + cj * SCRUB_SPACING;
+    const i = Math.round(gx / SCRUB_SPACING);
+    const j = Math.round(gz / SCRUB_SPACING);
+    if (valueNoise(gx / 120, gz / 120, 17) < 0.35) continue;
+    const x = gx + (hash2(i, j, 21) - 0.5) * SCRUB_SPACING;
+    const z = gz + (hash2(i, j, 22) - 0.5) * SCRUB_SPACING;
+    const probe = field.probe(x, z);
+    if (probe.distance < SCRUB_KEEP_OUT || probe.distance > 70) continue;
+    const density = scrubDensity(table, probe.s);
+    if (density <= 0 || hash2(i, j, 23) >= density * 0.5) continue;
+    out.push({
+      kind: 'scrub',
+      x,
+      y: field.heightAt(x, z) - 0.1,
+      z,
+      s: probe.s,
+      ...treeJitter('scrub', i, j),
+    });
   }
   return out;
 }
