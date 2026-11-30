@@ -113,8 +113,8 @@ interface Lump {
 }
 
 const ROUND: readonly [Ring, Ring] = [
-  [-0.25, 1],
-  [0.5, 0.72],
+  [-0.3, 1],
+  [0.45, 0.88],
 ];
 const COLUMN: readonly [Ring, Ring] = [
   [-0.2, 1],
