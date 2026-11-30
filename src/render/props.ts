@@ -1,6 +1,6 @@
 import {
   CanvasTexture,
-  DoubleSide,
+  FrontSide,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -13,7 +13,12 @@ import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
+import { addBank } from './bank';
 import { MeshBuilder } from './meshBuilder';
+import { PROP_LIBRARY } from './props/index';
+import { spectator, type SpectatorPose } from './props/spectators';
+import { PropBuilder } from './props/propKit';
+import { markerStations, planRoadside, type Placement } from './roadside';
 import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
 import { addCrop, planCrops } from './crops';
@@ -21,8 +26,8 @@ import { planOrchard, planScatter, planScrub, planWindbreaks, type PlannedTree }
 import { addTree } from './trees';
 import type { TerrainField } from './terrainField';
 
-/** Metres a side of one tile of oaks. */
-const OAK_TILE = 240;
+/** Metres a side of one tile of trees and props (fewer, larger tiles: fewer draw calls). */
+const OAK_TILE = 320;
 
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 
@@ -59,7 +64,7 @@ function makeBoard(
   texture.colorSpace = SRGBColorSpace;
   const mesh = new Mesh(
     new PlaneGeometry(width, height),
-    new MeshBasicMaterial({ map: texture, side: DoubleSide }),
+    new MeshBasicMaterial({ map: texture, side: FrontSide }),
   );
   return mesh;
 }
@@ -70,6 +75,25 @@ function placeBoard(board: Mesh, track: Track, s: number, lateral: number, heigh
   board.position.set(p.x, p.y + height, p.z);
   board.rotation.y = -p.heading;
   return board;
+}
+
+/** Stands every placed prop of the library in the tile it falls in. */
+function plantProps(
+  tileOf: (x: number, z: number) => PropBuilder,
+  placements: readonly Placement[],
+): void {
+  const specs = new Map(PROP_LIBRARY.map((p) => [p.id, p]));
+  for (const p of placements) {
+    const tile = tileOf(p.x, p.z);
+    if (p.prop.startsWith('spectator:')) {
+      const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
+      tile.at([p.x, p.y, p.z], p.yaw, () => spectator(tile, pose, p.variant ?? 0));
+      continue;
+    }
+    const spec = specs.get(p.prop);
+    if (!spec) throw new RangeError(`no prop ${p.prop} in the library`);
+    tile.at([p.x, p.y, p.z], p.yaw, () => spec.build(tile));
+  }
 }
 
 /** Plants every planned tree into the tile of country it stands in. */
@@ -137,7 +161,23 @@ function arch(
     const p = toWorld(track, s, side * 4.6);
     b.box([p.x, p.y + 2.6, p.z], [0.3, 5.2, 0.3], PALETTE.post);
   }
-  group.add(placeBoard(makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font), track, s, 0, 5.2));
+  // One board a side, back to back, so the lettering reads the right way from both directions.
+  const front = placeBoard(
+    makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font),
+    track,
+    s,
+    0,
+    5.2,
+  );
+  const back = placeBoard(makeBoard(text, 9.5, 1.5, bg, PALETTE.tentWhite, font), track, s, 0, 5.2);
+  back.rotation.y += Math.PI;
+  const heading = toWorld(track, s, 0).heading;
+  const [dx, dz] = [Math.sin(heading) * 0.04, -Math.cos(heading) * 0.04];
+  front.position.x -= dx;
+  front.position.z -= dz;
+  back.position.x += dx;
+  back.position.z += dz;
+  group.add(front, back);
 }
 
 /** A lone lettered arch over the road at `s` (the surprise prime's banner, put up at its bell). */
@@ -228,25 +268,31 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   // The trees are tiled: one mesh to a square of country, so what is behind you is not drawn.
   // What grows where comes from the course's scenery zones.
-  const tiles = new Map<number, MeshBuilder>();
-  const tileOf = (x: number, z: number): MeshBuilder => {
+  const tiles = new Map<number, PropBuilder>();
+  const tileOf = (x: number, z: number): PropBuilder => {
     const key = Math.floor(z / OAK_TILE) * 4096 + Math.floor(x / OAK_TILE);
     let tile = tiles.get(key);
     if (!tile) {
-      tile = new MeshBuilder();
+      tile = new PropBuilder();
       tiles.set(key, tile);
     }
     return tile;
   };
   const zones = sceneryFor(course);
-  plant(tileOf, planScatter(field, zones, track));
+  // The props of the library first: the trees keep out of the ground they stand on.
+  const roadside = planRoadside(track, field, zones, options.bales.lateral);
+  const clear = (x: number, z: number): boolean =>
+    roadside.footprints.some((f) => (x - f.x) ** 2 + (z - f.z) ** 2 < f.r * f.r);
+  plantProps(tileOf, roadside.placements);
+  for (const bank of roadside.banks) addBank(tileOf, track, field, bank);
+  plant(tileOf, planScatter(field, zones, track, clear));
   // Where no zone plants orchard rows, they still stand along the first feed zone, as they always did.
   const feed = feeds[0];
   const orchardSpan = feed ? { from: feed.start - 40, to: feed.end + 150 } : null;
-  plant(tileOf, planOrchard(track, field, zones, orchardSpan));
-  plant(tileOf, planWindbreaks(track, field, zones));
-  plant(tileOf, planScrub(field, zones, track));
-  for (const crop of planCrops(field, zones, track)) addCrop(tileOf(crop.x, crop.z), crop);
+  plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear));
+  plant(tileOf, planWindbreaks(track, field, zones, clear));
+  plant(tileOf, planScrub(field, zones, track, clear));
+  for (const crop of planCrops(field, zones, track, clear)) addCrop(tileOf(crop.x, crop.z), crop);
   const firstFeedEnd = feed?.end ?? 0;
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.
@@ -283,17 +329,6 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   for (const { at, label } of pieces(course, 'kom')) {
     arch(group, b, track, at, label, PALETTE.bannerKom, options.font);
-    for (let i = 0; i < 6; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
-      figure(
-        b,
-        track,
-        at - 14 + i * 5,
-        side * (5.4 + (i % 3) * 0.5),
-        [0xf7c81e, 0x1fa6a0, 0xf4efe4][i % 3] ?? 0xf4efe4,
-        false,
-      );
-    }
   }
   // A prime's banner stands over its painted line (the line itself is road paint).
   for (const { at } of pieces(course, 'prime')) {
@@ -305,13 +340,6 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   // The flamme rouge: a red arch with the kite hanging under it.
   for (const { at } of pieces(course, 'kite')) {
     arch(group, b, track, at, '1 KM TO GO', PALETTE.redKite, options.font);
-    const kite = toWorld(track, at, 0);
-    b.box(
-      [kite.x, kite.y + 3.6, kite.z],
-      [0.12, 1.3, 1.3],
-      PALETTE.redKite,
-      -kite.heading + Math.PI / 2,
-    );
   }
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.
@@ -322,8 +350,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   tractor(b, track, field, firstFeedEnd + 130, -26);
 
-  // Marker posts every 20 m: the cheapest speed cue there is.
-  for (let s = 0; s <= track.length; s += 20) {
+  // Marker posts every 20 m, on and round the bends only: the fences and poles do the work elsewhere.
+  for (const s of markerStations(track)) {
     for (const side of [-1, 1] as const) {
       const p = toWorld(track, s, side * 4.3);
       b.box([p.x, p.y + 0.3, p.z], [0.14, 0.9, 0.14], PALETTE.post);

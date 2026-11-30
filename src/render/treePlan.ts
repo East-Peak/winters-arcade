@@ -23,6 +23,10 @@ function sideOf(track: Track, s: number, x: number, z: number): Side {
   return (x - p.x) * Math.cos(p.heading) + (z - p.z) * Math.sin(p.heading) < 0 ? -1 : 1;
 }
 
+/** Is this ground taken by something else (a building, the interstate)? */
+export type Clear = (x: number, z: number) => boolean;
+const never: Clear = () => false;
+
 /** One tree to plant: where, which kind, and the jitter that makes it its own. */
 export interface PlannedTree {
   readonly kind: TreeKind;
@@ -58,7 +62,9 @@ const ORCHARD_ROWS = 7;
 const ORCHARD_BLOCK = 20;
 const ORCHARD_FIRST = 15;
 /** Rows farther out than this keep every other tree along the road: far rows cost the least to thin. */
-const THIN_BEYOND = 40;
+const THIN_BEYOND = 28;
+/** Rows farther out than this keep one tree in four. */
+const THIN_FAR = 50;
 const SCRUB_SPACING = 14;
 const SCRUB_KEEP_OUT = 7;
 const WINDBREAK_GAP = 7;
@@ -69,7 +75,12 @@ const WINDBREAK_SEGMENT = 90;
  * says, blended across zone edges. The old rule (a noise gate and a 40 percent skip, off the
  * road by 13 m and out to 300 m) is the density-1 case.
  */
-export function planScatter(field: TerrainField, table: SceneryTable, track: Track): PlannedTree[] {
+export function planScatter(
+  field: TerrainField,
+  table: SceneryTable,
+  track: Track,
+  keepClear: Clear = never,
+): PlannedTree[] {
   const { minX, maxX, minZ, maxZ } = field.bounds;
   const out: PlannedTree[] = [];
   for (let gz = minZ; gz < maxZ; gz += SCATTER_SPACING) {
@@ -96,6 +107,7 @@ export function planScatter(field: TerrainField, table: SceneryTable, track: Tra
       if (probe.distance < TREE_SHAPES[kind].crown * jitter.scale + HALF_ROAD + CROWN_CLEARANCE) {
         continue;
       }
+      if (keepClear(x, z)) continue;
       out.push({ kind, x, y: field.heightAt(x, z) - 0.3, z, s: probe.s, ...jitter });
     }
   }
@@ -151,6 +163,7 @@ export function planOrchard(
   field: TerrainField,
   table: SceneryTable,
   fallback: { from: number; to: number } | null,
+  keepClear: Clear = never,
 ): RowTree[] {
   const out: RowTree[] = [];
   const shares = (s: number): OrchardShares => orchardShares(table, s, fallback);
@@ -173,11 +186,13 @@ export function planOrchard(
       for (let row = 0; row < ORCHARD_ROWS; row++) {
         const offset = first + row * ORCHARD_GAP;
         if (offset > THIN_BEYOND && n % 2 === 1) continue;
+        if (offset > THIN_FAR && n % 4 === 2) continue;
         const lateral = side * offset;
         const k = n * 31 + row * side;
         if (thin < 1 && hash2(k, row, 11) >= thin) continue;
         const p = toWorld(track, s, lateral);
         if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
+        if (keepClear(p.x, p.z)) continue;
         const jitter = treeJitter(kind, k, row);
         out.push({
           kind,
@@ -202,7 +217,12 @@ export function planOrchard(
  * Windbreaks: slim dark trees every 7 m in a line beside the road, in 90 m runs, on the side and
  * at the offset the run's hash picks. Past an orchard's rows where there are any.
  */
-export function planWindbreaks(track: Track, field: TerrainField, table: SceneryTable): RowTree[] {
+export function planWindbreaks(
+  track: Track,
+  field: TerrainField,
+  table: SceneryTable,
+  keepClear: Clear = never,
+): RowTree[] {
   const out: RowTree[] = [];
   for (let n = 0; n * WINDBREAK_GAP <= track.length; n++) {
     const s = n * WINDBREAK_GAP;
@@ -215,6 +235,7 @@ export function planWindbreaks(track: Track, field: TerrainField, table: Scenery
       const lateral = side * offset;
       const p = toWorld(track, s, lateral);
       if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
+      if (keepClear(p.x, p.z)) continue;
       const jitter = treeJitter('windbreak', n, side);
       out.push({
         kind: 'windbreak',
@@ -234,7 +255,12 @@ export function planWindbreaks(track: Track, field: TerrainField, table: Scenery
  * Low scrub mounds on the slopes where the zones ask for them (the climb and descent), off the
  * road by 7 m and out to 70 m.
  */
-export function planScrub(field: TerrainField, table: SceneryTable, track: Track): PlannedTree[] {
+export function planScrub(
+  field: TerrainField,
+  table: SceneryTable,
+  track: Track,
+  keepClear: Clear = never,
+): PlannedTree[] {
   const { minX, minZ } = field.bounds;
   const out: PlannedTree[] = [];
   // Only the cells near the road within a zone that wants scrub are looked at, not the whole box.
@@ -267,6 +293,7 @@ export function planScrub(field: TerrainField, table: SceneryTable, track: Track
     const z = gz + (hash2(i, j, 22) - 0.5) * SCRUB_SPACING;
     const probe = field.probe(x, z);
     if (probe.distance < SCRUB_KEEP_OUT || probe.distance > 70) continue;
+    if (keepClear(x, z)) continue;
     const density = scrubDensity(table, probe.s);
     if (density <= 0 || hash2(i, j, 23) >= density * 0.5) continue;
     out.push({

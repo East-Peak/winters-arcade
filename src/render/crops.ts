@@ -42,7 +42,12 @@ export function cropAt(x: number, z: number): CropKind | null {
  * Blocks of crop on the valley floor's green fields near the road: on level ground, off the
  * orchard rows, one block to a 24 m cell.
  */
-export function planCrops(field: TerrainField, table: SceneryTable, track: Track): PlannedCrop[] {
+export function planCrops(
+  field: TerrainField,
+  table: SceneryTable,
+  track: Track,
+  keepClear: (x: number, z: number) => boolean = () => false,
+): PlannedCrop[] {
   void track;
   const { minX, maxX, minZ, maxZ } = field.bounds;
   const out: PlannedCrop[] = [];
@@ -56,6 +61,7 @@ export function planCrops(field: TerrainField, table: SceneryTable, track: Track
         .filter((w) => w.zone.recipe.ground === 'fieldPatchwork')
         .reduce((t, w) => t + w.weight, 0);
       if (patchwork < 0.95) continue;
+      if (keepClear(gx, gz)) continue;
       if (probe.distance < ORCHARD_ROOM && orchardNear(table, probe.s, 14)) continue;
       const h = [-11, 11].flatMap((dx) => [-11, 11].map((dz) => field.heightAt(gx + dx, gz + dz)));
       if (Math.max(...h) - Math.min(...h) > MAX_RELIEF) continue;
