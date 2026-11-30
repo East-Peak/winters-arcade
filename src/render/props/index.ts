@@ -1,0 +1,26 @@
+import { farmBuildingProps } from './farmBuildings';
+import { farmEquipmentProps } from './farmEquipment';
+import { fenceProps } from './fences';
+import type { PropSpec } from './propHarness';
+import { natureProps } from './nature';
+import { poleProps } from './poles';
+import { signProps } from './signs';
+import { spectatorProps } from './spectators';
+import { structureProps } from './structures';
+import { townProps } from './townBlocks';
+
+export type { PropSpec } from './propHarness';
+export { PropBuilder } from './propKit';
+
+/** Every prop in the library, for the contact sheet and for placement passes. */
+export const PROP_LIBRARY: readonly PropSpec[] = [
+  ...fenceProps,
+  ...poleProps,
+  ...signProps,
+  ...farmBuildingProps,
+  ...farmEquipmentProps,
+  ...townProps,
+  ...structureProps,
+  ...natureProps,
+  ...spectatorProps,
+];
