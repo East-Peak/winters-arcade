@@ -41,6 +41,9 @@ export interface RoadsideSlot {
   readonly lateral: number;
 }
 
+/** Which far country a zone looks out on: the valley's long low ridge to the west, or hills all round. */
+export type BackdropId = 'valley' | 'hills';
+
 /** Which ground palette a zone paints (the terrain colors it by zone). */
 export type GroundId = 'dryGold' | 'orchardFloor' | 'fieldPatchwork' | 'hillGrass';
 
@@ -75,7 +78,7 @@ export interface ZoneRecipe {
   /** Rows that are planted on one side of the road only. */
   readonly rowSide?: Readonly<Partial<Record<RowKind, Side>>>;
   readonly roadside: readonly RoadsideSet[];
-  readonly backdrop: string;
+  readonly backdrop: BackdropId;
 }
 
 export interface SceneryZone {
@@ -257,4 +260,12 @@ export function shoulderAt(table: SceneryTable, s: number): { color: number; out
     out += sh.out * weight;
   }
   return { color: (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b), out };
+}
+
+/** How much of the far country at `s` is the hills profile (0 valley, 1 hills), blended across zones. */
+export function hillsShare(table: SceneryTable, s: number): number {
+  return zoneWeights(table, s).reduce(
+    (t, z) => t + (z.zone.recipe.backdrop === 'hills' ? z.weight : 0),
+    0,
+  );
 }

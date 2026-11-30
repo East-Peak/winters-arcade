@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial, DoubleSide } from 'three';
+import { BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { hash2 } from './noise';
 import { PALETTE } from './palette';
@@ -17,11 +17,26 @@ export interface RidgeLayer {
   readonly top: number;
 }
 
-/** Near ridge then far: the far one is taller and paler, as haze makes it. */
-export const BACKDROP_LAYERS: readonly [RidgeLayer, RidgeLayer] = [
-  { radius: 780, peak: 100, floor: 8, top: 0x7a8c8a },
-  { radius: 850, peak: 140, floor: 10, top: 0xa7b6b2 },
-];
+export type BackdropProfile = readonly [RidgeLayer, RidgeLayer];
+
+/**
+ * The two far countries, near ridge then far (the far one taller and paler, as haze makes it).
+ * The valley: a long low hazy ridge to the west and flat to the east. The hills: nearer, taller,
+ * greener-gold ridges on every side.
+ */
+export const BACKDROP_PROFILES: Readonly<Record<'valley' | 'hills', BackdropProfile>> = {
+  valley: [
+    { radius: 780, peak: 100, floor: 8, top: 0x7a8c8a },
+    { radius: 850, peak: 140, floor: 10, top: 0xa7b6b2 },
+  ],
+  hills: [
+    { radius: 700, peak: 175, floor: 125, top: 0x8c9a5c },
+    { radius: 790, peak: 215, floor: 140, top: 0xb4b886 },
+  ],
+};
+
+/** The valley profile: what the camera sees looking down the flats. */
+export const BACKDROP_LAYERS = BACKDROP_PROFILES.valley;
 
 const COLUMNS = 48;
 /** The ridges' feet sink this far below the camera, hidden in the haze. */
@@ -31,9 +46,29 @@ const FOOT = -50;
 const westness = (bearing: number): number =>
   ((1 + Math.cos(bearing - (3 * Math.PI) / 2)) / 2) ** 1.5;
 
-/** Height of ridge layer `layer` along compass `bearing`, metres: tall to the west, flat to the east. */
-export function ridgeHeight(layer: number, bearing: number): number {
-  const { peak, floor } = BACKDROP_LAYERS[layer] as RidgeLayer;
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+function lerpColor(a: number, b: number, t: number): number {
+  const ch = (c: number, s: number): number => (c >> s) & 255;
+  const at = (s: number): number => Math.round(lerp(ch(a, s), ch(b, s), t));
+  return (at(16) << 16) | (at(8) << 8) | at(0);
+}
+
+/** Ridge layer `index` with the valley (blend 0) mixed into the hills (blend 1). */
+export function layerAt(index: number, blend: number): RidgeLayer {
+  const v = BACKDROP_PROFILES.valley[index] as RidgeLayer;
+  const h = BACKDROP_PROFILES.hills[index] as RidgeLayer;
+  return {
+    radius: lerp(v.radius, h.radius, blend),
+    peak: lerp(v.peak, h.peak, blend),
+    floor: lerp(v.floor, h.floor, blend),
+    top: lerpColor(v.top, h.top, blend),
+  };
+}
+
+/** Height of ridge layer `layer` along compass `bearing`, metres: tall to the west, flat to the east (valley), or high all round (hills). */
+export function ridgeHeight(layer: number, bearing: number, blend = 0): number {
+  const { peak, floor } = layerAt(layer, blend);
   const amp = floor + (peak - floor) * westness(bearing);
   const shape =
     0.55 +
@@ -61,14 +96,8 @@ export function cloudPlan(): CloudPlan[] {
   }));
 }
 
-const lerpColor = (a: number, b: number, t: number): number => {
-  const ch = (c: number, s: number): number => (c >> s) & 255;
-  const at = (s: number): number => Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * t);
-  return (at(16) << 16) | (at(8) << 8) | at(0);
-};
-
-function addRidge(b: MeshBuilder, index: number): void {
-  const layer = BACKDROP_LAYERS[index] as RidgeLayer;
+function addRidge(b: MeshBuilder, index: number, blend: number): void {
+  const layer = layerAt(index, blend);
   const at = (col: number, y: number): Vec3 => {
     const angle = (col / COLUMNS) * Math.PI * 2;
     return [layer.radius * Math.sin(angle), y, -layer.radius * Math.cos(angle)];
@@ -76,7 +105,7 @@ function addRidge(b: MeshBuilder, index: number): void {
   // Each column's crest is the profile with a little jag of its own, so the line is not a sine.
   const crest = (col: number): number => {
     const angle = ((col % COLUMNS) / COLUMNS) * Math.PI * 2;
-    return ridgeHeight(index, angle) * (0.85 + 0.3 * hash2(col % COLUMNS, index, 62));
+    return ridgeHeight(index, angle, blend) * (0.85 + 0.3 * hash2(col % COLUMNS, index, 62));
   };
   // Two bands to a column, each one color, so no diagonal of a gradient shows: foot to shoulder
   // fades toward the fog, shoulder to crest is the ridge's own color.
@@ -121,18 +150,23 @@ function addCloud(b: MeshBuilder, plan: CloudPlan): void {
   lump(width * 0.3, width * 0.04, width * 0.28);
 }
 
-/**
- * The far country: two rings of low-poly ridges beyond the fog (the far one taller and paler,
- * both tall to the west and flat to the east) and flat clouds on the sky. One unfogged mesh; the
- * scene moves it with the camera as it does the sky dome.
- */
-export function buildBackdrop(): Group {
+/** The geometry of the far country at `blend` (0 valley, 1 hills): 480 triangles whatever the blend. */
+export function backdropGeometry(blend: number): BufferGeometry {
   const b = new MeshBuilder();
-  addRidge(b, 1);
-  addRidge(b, 0);
+  addRidge(b, 1, blend);
+  addRidge(b, 0, blend);
   for (const cloud of cloudPlan()) addCloud(b, cloud);
+  return b.build();
+}
+
+/**
+ * The far country: two rings of low-poly ridges beyond the fog and flat clouds on the sky. One
+ * unfogged mesh; the scene moves it with the camera as it does the sky dome, and swaps its
+ * geometry (`backdropGeometry`) as the road passes from valley to hills.
+ */
+export function buildBackdrop(blend = 0): Group {
   const mesh = new Mesh(
-    b.build(),
+    backdropGeometry(blend),
     new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false }),
   );
   mesh.name = 'backdrop';

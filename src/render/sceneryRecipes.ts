@@ -16,7 +16,7 @@ const ROLLING: ZoneRecipe = recipe({
   trees: { density: 1, mix: { valleyOak: 1 } },
   rows: {},
   roadside: [],
-  backdrop: 'foothills',
+  backdrop: 'hills',
 });
 
 /*
@@ -39,7 +39,7 @@ const VALLEY_FLOOR: ZoneRecipe = recipe({
     { id: 'barn', every: 400, side: 1, lateral: 45 },
     { id: 'lattice-tower', every: 150, side: -1, lateral: 190 },
   ],
-  backdrop: 'interstate-left-ridge-right',
+  backdrop: 'valley',
 });
 
 /** Allendale: the interchange, fields to the road and an overpass. */
@@ -56,7 +56,7 @@ const INTERCHANGE: ZoneRecipe = recipe({
     { id: 'diamond-sign', every: 150, side: 1, lateral: 5 },
     { id: 'ditch', every: 100, side: 1, lateral: 8 },
   ],
-  backdrop: 'interstate-left-ridge-right',
+  backdrop: 'valley',
 });
 
 /** Timm: walnut walls both sides, a block of almonds, hulls on the shoulder. */
@@ -75,7 +75,7 @@ const ORCHARD_WALLS: ZoneRecipe = recipe({
     { id: 'orchard-tractor', every: 400, side: 1, lateral: 20 },
     { id: 'standpipe', every: 200, side: -1, lateral: 9 },
   ],
-  backdrop: 'hills-ahead',
+  backdrop: 'valley',
 });
 
 /** The foothill toe: orchards thin out over the first stretch, valley oaks come in. */
@@ -93,7 +93,7 @@ const FOOTHILL_TOE: ZoneRecipe = recipe({
     { id: 'pipe-gate', every: 300, side: 1, lateral: 7 },
     { id: 'hay-stack', every: 250, side: -1, lateral: 22 },
   ],
-  backdrop: 'oak-hills',
+  backdrop: 'hills',
 });
 
 /** The feed zone's stretch: gold grass and broad oaks, a fence, a barn. */
@@ -109,7 +109,7 @@ const FEED_REACH: ZoneRecipe = recipe({
     { id: 'corral', every: 300, side: -1, lateral: 22 },
     { id: 'culvert-headwall', every: 150, side: 1, lateral: 6 },
   ],
-  backdrop: 'oak-hills',
+  backdrop: 'hills',
 });
 
 /** The climb: sparse blue oaks, gray pines, scrub, rock cuts; a wide hazy valley at the top. */
@@ -126,7 +126,7 @@ const CLIMB: ZoneRecipe = recipe({
     { id: 'rock-outcrop', every: 150, side: -1, lateral: 9 },
     { id: 'snag', every: 120, side: 1, lateral: 14 },
   ],
-  backdrop: 'valley-plate',
+  backdrop: 'hills',
 });
 
 /** The descent: oak canopy in the dips, guardrail, chevrons on the bends. */
@@ -142,7 +142,7 @@ const DESCENT: ZoneRecipe = recipe({
     { id: 'chevron-board', every: 80, side: 0, lateral: 5 },
     { id: 'rock-outcrop', every: 130, side: -1, lateral: 9 },
   ],
-  backdrop: 'valley-glimpse',
+  backdrop: 'hills',
 });
 
 /** Pleasants Valley: walnut and cherry blocks, ranchettes, narrow bridges, low gold hills. */
@@ -159,7 +159,7 @@ const SMALL_VALLEY: ZoneRecipe = recipe({
     { id: 'mailbox-cluster', every: 250, side: 1, lateral: 6 },
     { id: 'tank-house', every: 500, side: 1, lateral: 25 },
   ],
-  backdrop: 'low-gold-hills',
+  backdrop: 'hills',
 });
 
 /** Putah Creek Rd: a cottonwood and oak corridor on the left, orchard blocks on the right. */
@@ -180,7 +180,7 @@ const CREEK: ZoneRecipe = recipe({
     { id: 'check-gate', every: 400, side: 1, lateral: 10 },
     { id: 'school', every: 800, side: 1, lateral: 40 },
   ],
-  backdrop: 'town-trees-ahead',
+  backdrop: 'valley',
 });
 
 /** Per sector, in road order. */

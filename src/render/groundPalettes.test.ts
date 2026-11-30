@@ -10,7 +10,7 @@ const recipe = (id: string, ground: GroundId): ZoneRecipe => ({
   trees: { density: 0, mix: {} },
   rows: {},
   roadside: [],
-  backdrop: 'none',
+  backdrop: 'valley',
 });
 
 const sample = (id: GroundId, n = 400): Set<number> => {

@@ -3,6 +3,7 @@ import { COURSE_IDS, courseDefinition, lapLength } from '../track';
 import { sceneryFor } from './sceneryRecipes';
 import {
   blendedDensity,
+  hillsShare,
   makeTable,
   pickTreeKind,
   roadsideSlots,
@@ -21,7 +22,7 @@ const recipe = (id: string, over: Partial<ZoneRecipe> = {}): ZoneRecipe => ({
   trees: { density: 1, mix: { valleyOak: 1 } },
   rows: {},
   roadside: [],
-  backdrop: 'none',
+  backdrop: 'valley',
   ...over,
 });
 
@@ -250,5 +251,20 @@ describe('the table of the full lap', () => {
 describe('the table of the slice', () => {
   it('is one zone', () => {
     expect(sceneryFor(courseDefinition('slice')).zones).toHaveLength(1);
+  });
+});
+
+describe('the backdrop share', () => {
+  const t = makeTable(
+    [
+      { from: 0, to: 100, recipe: recipe('v', { backdrop: 'valley' }) },
+      { from: 100, to: 200, recipe: recipe('h', { backdrop: 'hills' }) },
+    ],
+    60,
+  );
+  it('is none in a valley zone, all in a hills zone, and half on the boundary', () => {
+    expect(hillsShare(t, 20)).toBe(0);
+    expect(hillsShare(t, 180)).toBe(1);
+    expect(hillsShare(t, 100)).toBeCloseTo(0.5, 6);
   });
 });

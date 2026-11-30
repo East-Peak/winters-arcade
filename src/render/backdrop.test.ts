@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh } from 'three';
 import { FOG_FAR } from './cull';
-import { BACKDROP_LAYERS, buildBackdrop, cloudPlan, ridgeHeight, SKY_RADIUS } from './backdrop';
+import {
+  BACKDROP_LAYERS,
+  BACKDROP_PROFILES,
+  backdropGeometry,
+  buildBackdrop,
+  cloudPlan,
+  layerAt,
+  ridgeHeight,
+  SKY_RADIUS,
+} from './backdrop';
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const bearings = (from: number, to: number): number[] => {
@@ -99,4 +108,51 @@ describe('the clouds', () => {
     for (let i = 1; i < sorted.length; i++)
       expect(sorted[i]! - sorted[i - 1]!).toBeGreaterThan(0.2);
   });
+});
+
+describe('the two backdrop profiles', () => {
+  const east = bearings(45, 135);
+  const all = bearings(0, 360);
+
+  it('has a valley (long low ridge west, flat east) and hills (nearer, taller, both sides)', () => {
+    expect(Object.keys(BACKDROP_PROFILES).sort()).toEqual(['hills', 'valley']);
+    const eastValley = mean(east.map((b) => ridgeHeight(0, b, 0)));
+    const eastHills = mean(east.map((b) => ridgeHeight(0, b, 1)));
+    expect(eastHills).toBeGreaterThan(eastValley * 5);
+    expect(eastHills).toBeGreaterThan(60);
+    expect(layerAt(0, 1).radius).toBeLessThan(layerAt(0, 0).radius);
+    expect(mean(all.map((b) => ridgeHeight(1, b, 1)))).toBeGreaterThan(
+      mean(all.map((b) => ridgeHeight(1, b, 0))) * 1.5,
+    );
+  });
+
+  it('paints the hills greener and more gold than the valley haze', () => {
+    const warm = (c: number): number => ((c >> 8) & 255) - (c & 255);
+    expect(warm(layerAt(0, 1).top)).toBeGreaterThan(warm(layerAt(0, 0).top) + 20);
+  });
+
+  it('blends smoothly between them', () => {
+    const half = layerAt(0, 0.5);
+    expect(half.radius).toBeCloseTo((layerAt(0, 0).radius + layerAt(0, 1).radius) / 2, 6);
+    expect(ridgeHeight(0, 1, 0.5)).toBeGreaterThan(
+      Math.min(ridgeHeight(0, 1, 0), ridgeHeight(0, 1, 1)),
+    );
+  });
+
+  it.each([0, 0.25, 0.5, 1])(
+    'keeps 300 to 600 triangles inside the fog and sky limits at blend %f',
+    (t) => {
+      const g = backdropGeometry(t);
+      const pos = g.getAttribute('position');
+      expect(pos.count / 3).toBeGreaterThanOrEqual(300);
+      expect(pos.count / 3).toBeLessThanOrEqual(600);
+      for (const layer of [layerAt(0, t), layerAt(1, t)]) {
+        expect(layer.radius).toBeGreaterThan(FOG_FAR + 100);
+        expect(layer.radius).toBeLessThan(SKY_RADIUS);
+      }
+      for (let i = 0; i < pos.count; i++) {
+        expect(Math.hypot(pos.getX(i), pos.getY(i), pos.getZ(i))).toBeLessThan(1100);
+      }
+    },
+  );
 });

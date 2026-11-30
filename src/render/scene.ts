@@ -24,12 +24,13 @@ import { type Track } from '../track/types';
 import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
 import { poseRider, setCinematic } from './riderPose';
 import { cameraPose, rigForAspect } from './camera';
-import { buildBackdrop } from './backdrop';
+import { backdropGeometry, buildBackdrop } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
 import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
+import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { internalHeights, type RiderModel } from './look';
@@ -114,6 +115,9 @@ export class GameScene {
   private readonly sky = skyDome();
   /** The far ridges and clouds: beyond the fog, carried with the camera like the sky. */
   private readonly backdrop = buildBackdrop();
+  /** The blend of valley and hills the backdrop is drawn at, in sixteenths. */
+  private backdropStep = 0;
+  private zones: SceneryTable;
   private readonly riders: RiderActor[] = [];
   private readonly moto: MotoActor;
   /** How far the moto rider's helmet turns to glare: a real neck's 80 degrees on the round model. */
@@ -136,6 +140,7 @@ export class GameScene {
     private readonly options: SceneOptions,
   ) {
     this.track = track;
+    this.zones = sceneryFor(track.course);
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -187,8 +192,9 @@ export class GameScene {
     const root = new Group();
     root.name = 'course';
     const field = createTerrainField(track);
+    this.zones = sceneryFor(track.course);
     root.add(
-      buildTerrainMesh(field, sceneryFor(track.course)),
+      buildTerrainMesh(field, this.zones),
       buildRoad(
         track,
         pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
@@ -346,6 +352,7 @@ export class GameScene {
         this.camera.updateProjectionMatrix();
       }
       this.sky.position.copy(this.camera.position);
+      this.setBackdrop(hillsShare(this.zones, player.s));
       // The ridges keep their distance but not all the camera's height: climbing still shows the world fall away.
       this.backdrop.position.set(
         this.camera.position.x,
@@ -359,6 +366,16 @@ export class GameScene {
       tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
     }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Swaps the far country's shape when the road has moved a sixteenth of the way from valley to hills. */
+  private setBackdrop(share: number): void {
+    const step = Math.round(share * 16);
+    if (step === this.backdropStep) return;
+    this.backdropStep = step;
+    const mesh = this.backdrop.children[0] as Mesh;
+    mesh.geometry.dispose();
+    mesh.geometry = backdropGeometry(step / 16);
   }
 
   dispose(): void {
