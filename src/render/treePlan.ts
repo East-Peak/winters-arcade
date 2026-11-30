@@ -76,7 +76,8 @@ export function planScatter(field: TerrainField, table: SceneryTable, track: Tra
     for (let gx = minX; gx < maxX; gx += SCATTER_SPACING) {
       const i = Math.round(gx / SCATTER_SPACING);
       const j = Math.round(gz / SCATTER_SPACING);
-      if (valueNoise(gx / 210, gz / 210, 9) < 0.42) continue;
+      const patch = valueNoise(gx / 210, gz / 210, 9);
+      if (patch < 0.42 - 0.3) continue;
       // Density 1 skips 40 percent of the places, as the oaks always did; none skips all.
       const skip = hash2(i, j, 3);
       const x = gx + (hash2(i, j, 1) - 0.5) * SCATTER_SPACING;
@@ -84,6 +85,8 @@ export function planScatter(field: TerrainField, table: SceneryTable, track: Tra
       const probe = field.probe(x, z);
       if (probe.distance < SCATTER_KEEP_OUT || probe.distance > 300) continue;
       const density = blendedDensity(table, probe.s);
+      // The patches of bare ground close up where a zone asks for more than the old density.
+      if (patch < 0.42 - 0.3 * Math.min(1, Math.max(0, (density - 0.8) / 0.7))) continue;
       if (skip < 1 - 0.6 * Math.min(1.6, density)) continue;
       // Rows of an orchard hold the ground: no oak stands among them.
       if (rowShare(table, probe.s, 'orchard') > 0.5 && probe.distance < 80) continue;

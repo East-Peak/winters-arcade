@@ -17,8 +17,8 @@ const BLOCK = 22;
 const NEAREST = 11;
 /** Within this of the road an orchard block keeps the ground to its trees. */
 const ORCHARD_ROOM = 75;
-/** The ground under a block may differ this much in height, metres. */
-const MAX_RELIEF = 2;
+/** The ground under a block may differ this much in height, metres: the block is a levelled pad. */
+const MAX_RELIEF = 5;
 
 export interface PlannedCrop {
   readonly kind: CropKind;
@@ -27,6 +27,8 @@ export interface PlannedCrop {
   readonly z: number;
   readonly s: number;
   readonly yaw: number;
+  /** How far the pad reaches down below `y` to meet the ground on its low side, metres. */
+  readonly depth: number;
 }
 
 /** Which crop a point grows, if its field is an irrigated green one: a third each, by field. */
@@ -60,7 +62,8 @@ export function planCrops(field: TerrainField, table: SceneryTable, track: Track
       out.push({
         kind,
         x: gx,
-        y: Math.min(...h) - 0.15,
+        y: Math.max(...h) - 0.15,
+        depth: Math.max(...h) - Math.min(...h),
         z: gz,
         s: probe.s,
         yaw: hash2(Math.floor(gx / 220), Math.floor(gz / 180), 36) > 0.5 ? 0 : Math.PI / 2,
@@ -72,7 +75,7 @@ export function planCrops(field: TerrainField, table: SceneryTable, track: Track
 
 /** One block of crop: flat rows of tomato, a low sunflower band, or a tall block of corn. */
 export function addCrop(b: MeshBuilder, crop: PlannedCrop): void {
-  const { kind, x, y, z, yaw } = crop;
+  const { kind, x, y, z, yaw, depth } = crop;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
   const at = (dx: number, dy: number, dz: number): [number, number, number] => [
@@ -80,6 +83,10 @@ export function addCrop(b: MeshBuilder, crop: PlannedCrop): void {
     y + dy,
     z - dx * sin + dz * cos,
   ];
+  // A levelled pad down to the ground on the low side, in the field's own color.
+  if (depth > 0.3) {
+    b.box(at(0, -depth / 2, 0), [BLOCK, depth + 0.2, BLOCK], 0x6a8a3e, yaw);
+  }
   if (kind === 'tomato') {
     // Dark green rows, a hand high: two raised, two flat between them.
     for (const dz of [-7, 7]) b.box(at(0, 0.3, dz), [BLOCK, 0.6, 2], 0x2f5a28, yaw);

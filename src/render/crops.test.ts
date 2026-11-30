@@ -30,7 +30,7 @@ describe('which crop grows where', () => {
 
 describe('the crop blocks of the full lap', () => {
   it('stand only on the valley floor and the interchange, near the road, and off the orchard rows', () => {
-    expect(crops.length).toBeGreaterThan(15);
+    expect(crops.length).toBeGreaterThan(60);
     for (const c of crops) {
       expect(c.s).toBeLessThan(1400);
       const d = field.probe(c.x, c.z).distance;
@@ -48,7 +48,7 @@ describe('the crop blocks of the full lap', () => {
       const h = [-11, 11].flatMap((dx) =>
         [-11, 11].map((dz) => field.heightAt(c.x + dx, c.z + dz)),
       );
-      expect(Math.max(...h) - Math.min(...h)).toBeLessThanOrEqual(2);
+      expect(Math.max(...h) - Math.min(...h)).toBeLessThanOrEqual(5);
     }
   });
 });
@@ -56,14 +56,17 @@ describe('the crop blocks of the full lap', () => {
 describe('the crop shapes', () => {
   const build = (kind: CropKind): { tris: number; height: number } => {
     const b = new MeshBuilder();
-    addCrop(b, { kind, x: 0, y: 0, z: 0, s: 0, yaw: 0 });
+    addCrop(b, { kind, x: 0, y: 0, z: 0, s: 0, yaw: 0, depth: 0 });
     const g = b.build();
     g.computeBoundingBox();
     return { tris: b.triangleCount, height: g.boundingBox!.max.y };
   };
 
-  it('are cheap: 30 triangles or fewer a block', () => {
+  it('are cheap: 30 triangles or fewer a block, 42 with a levelled pad', () => {
     for (const k of CROP_KINDS) expect(build(k).tris).toBeLessThanOrEqual(30);
+    const b = new MeshBuilder();
+    addCrop(b, { kind: 'corn', x: 0, y: 0, z: 0, s: 0, yaw: 0, depth: 3 });
+    expect(b.triangleCount).toBeLessThanOrEqual(42);
   });
 
   it('are low tomato rows, a sunflower band under 1.5 m, and corn 2.2 m with a pale top', () => {
@@ -76,9 +79,9 @@ describe('the crop shapes', () => {
 });
 
 describe('the total', () => {
-  it('stays small: all the crop blocks of the lap are under 4,000 triangles', () => {
+  it('stays small: all the crop blocks of the lap are under 8,000 triangles', () => {
     const b = new MeshBuilder();
     for (const c of crops) addCrop(b, c);
-    expect(b.triangleCount).toBeLessThan(4000);
+    expect(b.triangleCount).toBeLessThan(8000);
   });
 });
