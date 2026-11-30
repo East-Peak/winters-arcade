@@ -1,4 +1,5 @@
 import { hash2, smoothstep } from './noise';
+import type { Stretch } from './trees';
 
 /** The kinds of tree the scenery can plant. */
 export const TREE_KINDS = [
@@ -60,6 +61,15 @@ export interface ZoneRecipe {
   };
   /** Rows and lines: 0 to 1, how much of the ground they take. */
   readonly rows: Readonly<Partial<Record<RowKind, number>>>;
+  /** Where a row share thins to, over `rowsFade` metres from the zone's start (an orchard giving way to hill). */
+  readonly rowsEnd?: Readonly<Partial<Record<RowKind, number>>>;
+  readonly rowsFade?: number;
+  /** How much wider and taller the rows' trees are drawn here than their kind (a walnut wall). */
+  readonly rowSize?: Stretch;
+  /** Metres from the centerline to the first row of trees (default 15). */
+  readonly rowFirst?: number;
+  /** Low scrub mounds: 0 none, 1 thick. */
+  readonly scrub?: number;
   /** Rows that are planted on one side of the road only. */
   readonly rowSide?: Readonly<Partial<Record<RowKind, Side>>>;
   readonly roadside: readonly RoadsideSet[];
@@ -132,9 +142,35 @@ export function blendedDensity(table: SceneryTable, s: number): number {
   return zoneWeights(table, s).reduce((t, z) => t + z.weight * z.zone.recipe.trees.density, 0);
 }
 
+/** One zone's row share at `s`: its start value, fading to its end value over `rowsFade` metres. */
+function zoneRowShare(zone: SceneryZone, s: number, kind: RowKind): number {
+  const { rows, rowsEnd, rowsFade } = zone.recipe;
+  const start = rows[kind] ?? 0;
+  const end = rowsEnd?.[kind];
+  if (end === undefined || !rowsFade) return start;
+  const t = Math.min(1, Math.max(0, (s - zone.from) / rowsFade));
+  return start + (end - start) * t;
+}
+
 /** The share of the ground a kind of row takes at `s`, blended. */
 export function rowShare(table: SceneryTable, s: number, kind: RowKind): number {
-  return zoneWeights(table, s).reduce((t, z) => t + z.weight * (z.zone.recipe.rows[kind] ?? 0), 0);
+  return zoneWeights(table, s).reduce((t, z) => t + z.weight * zoneRowShare(z.zone, s, kind), 0);
+}
+
+/** How wide and tall the rows' trees are drawn at `s`, blended across a boundary. */
+export function rowStretch(table: SceneryTable, s: number): Stretch {
+  let width = 0;
+  let height = 0;
+  for (const { zone, weight } of zoneWeights(table, s)) {
+    width += weight * (zone.recipe.rowSize?.width ?? 1);
+    height += weight * (zone.recipe.rowSize?.height ?? 1);
+  }
+  return { width, height };
+}
+
+/** Scrub density at `s`, blended. */
+export function scrubDensity(table: SceneryTable, s: number): number {
+  return zoneWeights(table, s).reduce((t, z) => t + z.weight * (z.zone.recipe.scrub ?? 0), 0);
 }
 
 /**

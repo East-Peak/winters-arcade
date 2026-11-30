@@ -16,7 +16,7 @@ import { addBrokenBike } from './brokenBike';
 import { MeshBuilder } from './meshBuilder';
 import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
-import { planOrchard, planScatter, planWindbreaks, type PlannedTree } from './treePlan';
+import { planOrchard, planScatter, planScrub, planWindbreaks, type PlannedTree } from './treePlan';
 import { addTree } from './trees';
 import type { TerrainField } from './terrainField';
 
@@ -74,7 +74,7 @@ function placeBoard(board: Mesh, track: Track, s: number, lateral: number, heigh
 /** Plants every planned tree into the tile of country it stands in. */
 function plant(tileOf: (x: number, z: number) => MeshBuilder, trees: readonly PlannedTree[]): void {
   for (const t of trees) {
-    addTree(tileOf(t.x, t.z), t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant);
+    addTree(tileOf(t.x, t.z), t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant, t.stretch);
   }
 }
 
@@ -244,6 +244,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   const orchardSpan = feed ? { from: feed.start - 40, to: feed.end + 150 } : null;
   plant(tileOf, planOrchard(track, field, zones, orchardSpan));
   plant(tileOf, planWindbreaks(track, field, zones));
+  plant(tileOf, planScrub(field, zones, track));
   const firstFeedEnd = feed?.end ?? 0;
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.

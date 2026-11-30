@@ -4,6 +4,8 @@ import { hash2, valueNoise } from './noise';
 import {
   blendedDensity,
   pickTreeKind,
+  rowStretch,
+  scrubDensity,
   rowShare,
   type RowKind,
   type SceneryTable,
@@ -12,7 +14,7 @@ import {
   type TreeKind,
 } from './sceneryZones';
 import type { TerrainField } from './terrainField';
-import { TREE_SHAPES, treeJitter } from './trees';
+import { TREE_SHAPES, treeJitter, type Stretch } from './trees';
 
 /** Which side of the road a point is on, by the nearest sample's heading. */
 function sideOf(track: Track, s: number, x: number, z: number): Side {
@@ -32,6 +34,8 @@ export interface PlannedTree {
   readonly scale: number;
   readonly yaw: number;
   readonly variant: 0 | 1;
+  /** Drawn wider or taller than its kind (a zone's tall walnut walls). */
+  readonly stretch?: Stretch;
 }
 
 /** A tree in a row: the place in the grid it keeps. */
@@ -53,6 +57,10 @@ const ORCHARD_ROWS = 7;
 /** Grid steps to an orchard block (180 m). */
 const ORCHARD_BLOCK = 20;
 const ORCHARD_FIRST = 15;
+/** Rows farther out than this keep every other tree along the road: far rows cost the least to thin. */
+const THIN_BEYOND = 40;
+const SCRUB_SPACING = 14;
+const SCRUB_KEEP_OUT = 7;
 const WINDBREAK_GAP = 7;
 const WINDBREAK_SEGMENT = 90;
 
@@ -134,8 +142,12 @@ export function planOrchard(
       if (hash2(block, side, 15) >= centre.total) continue;
       const thin = Math.min(1, here.total / Math.max(centre.total, 1e-9));
       const kind = hash2(block, side, 14) * here.total < here.almond ? 'almond' : 'orchard';
+      const first = zoneAt(table, s).recipe.rowFirst ?? ORCHARD_FIRST;
+      const stretch = rowStretch(table, s);
       for (let row = 0; row < ORCHARD_ROWS; row++) {
-        const lateral = side * (ORCHARD_FIRST + row * ORCHARD_GAP);
+        const offset = first + row * ORCHARD_GAP;
+        if (offset > THIN_BEYOND && n % 2 === 1) continue;
+        const lateral = side * offset;
         const k = n * 31 + row * side;
         if (thin < 1 && hash2(k, row, 11) >= thin) continue;
         const p = toWorld(track, s, lateral);
@@ -151,6 +163,8 @@ export function planOrchard(
           scale: jitter.scale,
           yaw: jitter.yaw,
           variant: (row + n) % 2 === 0 ? 1 : 0,
+          // The size is for walnuts; an almond block stands as it is.
+          ...(kind === 'orchard' ? { stretch } : {}),
         });
       }
     }
@@ -184,6 +198,38 @@ export function planWindbreaks(track: Track, field: TerrainField, table: Scenery
         s,
         lateral,
         ...jitter,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Low scrub mounds on the slopes where the zones ask for them (the climb and descent), off the
+ * road by 7 m and out to 70 m.
+ */
+export function planScrub(field: TerrainField, table: SceneryTable, track: Track): PlannedTree[] {
+  const { minX, maxX, minZ, maxZ } = field.bounds;
+  const out: PlannedTree[] = [];
+  void track;
+  for (let gz = minZ; gz < maxZ; gz += SCRUB_SPACING) {
+    for (let gx = minX; gx < maxX; gx += SCRUB_SPACING) {
+      const i = Math.round(gx / SCRUB_SPACING);
+      const j = Math.round(gz / SCRUB_SPACING);
+      if (valueNoise(gx / 120, gz / 120, 17) < 0.35) continue;
+      const x = gx + (hash2(i, j, 21) - 0.5) * SCRUB_SPACING;
+      const z = gz + (hash2(i, j, 22) - 0.5) * SCRUB_SPACING;
+      const probe = field.probe(x, z);
+      if (probe.distance < SCRUB_KEEP_OUT || probe.distance > 70) continue;
+      const density = scrubDensity(table, probe.s);
+      if (density <= 0 || hash2(i, j, 23) >= density * 0.5) continue;
+      out.push({
+        kind: 'scrub',
+        x,
+        y: field.heightAt(x, z) - 0.1,
+        z,
+        s: probe.s,
+        ...treeJitter('scrub', i, j),
       });
     }
   }

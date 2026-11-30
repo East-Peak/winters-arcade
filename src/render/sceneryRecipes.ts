@@ -63,6 +63,9 @@ const ORCHARD_WALLS: ZoneRecipe = recipe({
   ground: 'orchardFloor',
   trees: { density: 0.04, mix: { valleyOak: 1 } },
   rows: { orchard: 1, almond: 0.25 },
+  // Walnut walls: 9 to 11 m, crowns nearly touching across the 9 m rows, 9 m off the road edge.
+  rowSize: { width: 1.3, height: 1.9 },
+  rowFirst: 12.5,
   roadside: [
     { id: 'hulls', every: 25, side: 0, lateral: 5 },
     { id: 'farm-gate', every: 250, side: 1, lateral: 8 },
@@ -76,8 +79,11 @@ const ORCHARD_WALLS: ZoneRecipe = recipe({
 const FOOTHILL_TOE: ZoneRecipe = recipe({
   id: 'foothill-toe',
   ground: 'dryGold',
-  trees: { density: 0.6, mix: { valleyOak: 1 } },
-  rows: { orchard: 0.5 },
+  trees: { density: 1.3, mix: { valleyOak: 1 } },
+  // The orchard thins out over 150 m into the hill.
+  rows: { orchard: 1 },
+  rowsEnd: { orchard: 0 },
+  rowsFade: 150,
   roadside: [
     { id: 'post-fence', every: 30, side: 0, lateral: 6.5 },
     { id: 'pipe-gate', every: 300, side: 1, lateral: 7 },
@@ -90,7 +96,7 @@ const FOOTHILL_TOE: ZoneRecipe = recipe({
 const FEED_REACH: ZoneRecipe = recipe({
   id: 'feed-reach',
   ground: 'dryGold',
-  trees: { density: 0.75, mix: { valleyOak: 1 } },
+  trees: { density: 1.3, mix: { valleyOak: 1 } },
   rows: {},
   roadside: [
     { id: 'post-fence', every: 30, side: 0, lateral: 6.5 },
@@ -105,8 +111,9 @@ const FEED_REACH: ZoneRecipe = recipe({
 const CLIMB: ZoneRecipe = recipe({
   id: 'climb',
   ground: 'hillGrass',
-  trees: { density: 0.85, mix: { foothillOak: 3, grayPine: 2, valleyOak: 0.3 } },
+  trees: { density: 0.85, mix: { foothillOak: 3, grayPine: 2, valleyOak: 0.3, burntSnag: 0.28 } },
   rows: {},
+  scrub: 0.5,
   roadside: [
     { id: 'curve-sign', every: 100, side: 1, lateral: 5 },
     { id: 'cattle-gate', every: 400, side: 1, lateral: 7 },
@@ -122,6 +129,7 @@ const DESCENT: ZoneRecipe = recipe({
   ground: 'hillGrass',
   trees: { density: 1.2, mix: { valleyOak: 3, foothillOak: 2, grayPine: 1 } },
   rows: {},
+  scrub: 0.4,
   roadside: [
     { id: 'guardrail', every: 40, side: 1, lateral: 4.6 },
     { id: 'chevron-board', every: 80, side: 0, lateral: 5 },
@@ -152,8 +160,8 @@ const CREEK: ZoneRecipe = recipe({
   ground: 'dryGold',
   trees: {
     density: 1.1,
-    mix: { riparian: 3, valleyOak: 2 },
-    sideOnly: { riparian: -1, valleyOak: -1 },
+    mix: { riparian: 3, valleyOak: 2, silverSnag: 0.45 },
+    sideOnly: { riparian: -1, valleyOak: -1, silverSnag: -1 },
   },
   rows: { orchard: 0.8 },
   rowSide: { orchard: 1 },

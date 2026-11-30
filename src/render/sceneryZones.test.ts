@@ -7,6 +7,8 @@ import {
   pickTreeKind,
   roadsideSlots,
   rowShare,
+  rowStretch,
+  scrubDensity,
   zoneAt,
   zoneWeights,
   type ZoneRecipe,
@@ -33,6 +35,45 @@ const table = makeTable(
   ],
   60,
 );
+
+describe('row fades, sizes and scrub', () => {
+  const fading = recipe('f', {
+    rows: { orchard: 1 },
+    rowsEnd: { orchard: 0 },
+    rowsFade: 100,
+    rowSize: { width: 1.3, height: 1.9 },
+    scrub: 0.4,
+  });
+  const plain = recipe('p');
+  const t = makeTable(
+    [
+      { from: 0, to: 300, recipe: fading },
+      { from: 300, to: 600, recipe: plain },
+    ],
+    60,
+  );
+
+  it('thins a row share from the start value to the end value over the fade distance', () => {
+    expect(rowShare(t, 0, 'orchard')).toBeCloseTo(1, 6);
+    expect(rowShare(t, 50, 'orchard')).toBeCloseTo(0.5, 6);
+    expect(rowShare(t, 100, 'orchard')).toBeCloseTo(0, 6);
+    expect(rowShare(t, 200, 'orchard')).toBeCloseTo(0, 6);
+  });
+
+  it('blends the size of the rows across a boundary and is one by default', () => {
+    expect(rowStretch(t, 150)).toEqual({ width: 1.3, height: 1.9 });
+    expect(rowStretch(t, 500)).toEqual({ width: 1, height: 1 });
+    const mid = rowStretch(t, 300);
+    expect(mid.width).toBeCloseTo(1.15, 6);
+    expect(mid.height).toBeCloseTo(1.45, 6);
+  });
+
+  it('blends the scrub density and has none by default', () => {
+    expect(scrubDensity(t, 100)).toBeCloseTo(0.4, 6);
+    expect(scrubDensity(t, 500)).toBe(0);
+    expect(scrubDensity(t, 300)).toBeCloseTo(0.2, 6);
+  });
+});
 
 describe('side-bound trees and roadside slots', () => {
   const creek = recipe('creek', {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { courseDefinition, loadTrack } from '../track';
 import { sceneryFor } from './sceneryRecipes';
-import { rowShare, zoneWeights } from './sceneryZones';
+import { pickTreeKind, rowShare, zoneWeights } from './sceneryZones';
 import { createTerrainField } from './terrainField';
-import { planOrchard, planScatter, planWindbreaks, SCATTER_KEEP_OUT } from './treePlan';
+import { planOrchard, planScatter, planScrub, planWindbreaks, SCATTER_KEEP_OUT } from './treePlan';
 import { TREE_SHAPES } from './trees';
 
 const track = loadTrack('winters');
@@ -51,9 +51,9 @@ describe('the scattered trees of the full lap', () => {
     const creek = scatter.filter((t) => t.s > 5300);
     expect(creek.filter((t) => t.kind === 'riparian').length).toBeGreaterThan(creek.length * 0.4);
     const climb = scatter.filter((t) => t.s > 2700 && t.s < 3300);
-    expect(climb.every((t) => ['foothillOak', 'grayPine', 'valleyOak'].includes(t.kind))).toBe(
-      true,
-    );
+    expect(
+      climb.every((t) => ['foothillOak', 'grayPine', 'valleyOak', 'burntSnag'].includes(t.kind)),
+    ).toBe(true);
   });
 });
 
@@ -76,7 +76,7 @@ describe('the orchard rows of the full lap', () => {
       expect(['orchard', 'almond']).toContain(t.kind);
       expect(rowShare(table, t.s, 'orchard') + rowShare(table, t.s, 'almond')).toBeGreaterThan(0);
       expect(t.s % 9).toBe(0);
-      expect(Math.abs((Math.abs(t.lateral) - 15) % 9)).toBe(0);
+      expect([12.5, 15].some((first) => (Math.abs(t.lateral) - first) % 9 === 0)).toBe(true);
     }
   });
 
@@ -111,5 +111,76 @@ describe('the windbreaks of the full lap', () => {
       expect(field.probe(t.x, t.z).distance).toBeGreaterThanOrEqual(12);
     }
     expect(planWindbreaks(track, field, table)).toEqual(windbreaks);
+  });
+});
+
+describe('round two: walls, fades, density, snags, scrub', () => {
+  const walls = orchard.filter((t) => t.s >= 1450 && t.s <= 1950);
+
+  it('plants the orchard-wall straight with tall wide walnuts 9 m off the road edge', () => {
+    expect(walls.length).toBeGreaterThan(100);
+    const nearest = Math.min(...walls.map((t) => Math.abs(t.lateral)));
+    expect(nearest).toBeCloseTo(12.5, 6);
+    for (const t of walls.filter((w) => w.kind === 'orchard')) {
+      expect(t.stretch?.height).toBeCloseTo(1.9, 6);
+      expect(t.stretch?.width).toBeCloseTo(1.3, 6);
+      const height = 5.3 * t.scale * (t.stretch?.height ?? 1);
+      expect(height).toBeGreaterThan(9);
+      expect(height).toBeLessThan(11.5);
+    }
+  });
+
+  it('keeps orchard trees at 5 to 6 m elsewhere', () => {
+    const elsewhere = orchard.filter((t) => t.s < 1300 && t.kind === 'orchard');
+    expect(elsewhere.length).toBeGreaterThan(0);
+    for (const t of elsewhere) expect(t.stretch?.height ?? 1).toBeCloseTo(1, 6);
+  });
+
+  it('thins the outer rows: past 40 m only every other tree stands', () => {
+    const outer = orchard.filter((t) => Math.abs(t.lateral) > 40);
+    expect(outer.length).toBeGreaterThan(50);
+    for (const t of outer) expect((t.s / 9) % 2).toBe(0);
+    expect(orchard.some((t) => Math.abs(t.lateral) <= 40 && (t.s / 9) % 2 === 1)).toBe(true);
+  });
+
+  it('fades the orchard out over about 150 m into the foothill', () => {
+    const count = (from: number, to: number): number =>
+      orchard.filter((t) => t.s >= from && t.s < to).length;
+    expect(count(1900, 2000)).toBeGreaterThan(count(2050, 2150));
+    expect(count(2050, 2150)).toBeGreaterThanOrEqual(count(2150, 2250));
+    expect(count(2200, 2400)).toBe(0);
+  });
+
+  it('puts trees in the foreground of the foothill toe and feed zone', () => {
+    const toe = perHundred(scatter, 2000, 2600);
+    expect(toe).toBeGreaterThan(perHundred(scatter, 100, 1000) * 3);
+  });
+
+  it('has silver snags about 1 in 12 along the creek and burnt ones about 1 in 20 on the climb', () => {
+    const share = (at: number, side: -1 | 1, kind: string): number => {
+      let n = 0;
+      for (let k = 0; k < 2000; k++)
+        if (pickTreeKind(table, at, (k + 0.5) / 2000, side) === kind) n++;
+      return n / 2000;
+    };
+    expect(share(5600, -1, 'silverSnag')).toBeCloseTo(1 / 12, 1);
+    expect(share(5600, 1, 'silverSnag')).toBe(0);
+    expect(share(3000, 1, 'burntSnag')).toBeCloseTo(1 / 20, 1);
+    expect(share(3000, 1, 'silverSnag')).toBe(0);
+    // And the planted trees include some of each.
+    expect(scatter.some((t) => t.kind === 'silverSnag')).toBe(true);
+    expect(scatter.some((t) => t.kind === 'burntSnag')).toBe(true);
+  });
+
+  it('scatters scrub on the climb and descent only, off the road, the same every time', () => {
+    const scrub = planScrub(field, table, track);
+    expect(scrub.length).toBeGreaterThan(100);
+    expect(planScrub(field, table, track)).toEqual(scrub);
+    for (const t of scrub) {
+      expect(t.kind).toBe('scrub');
+      expect(t.s).toBeGreaterThan(2500);
+      expect(t.s).toBeLessThan(4400);
+      expect(field.probe(t.x, t.z).distance).toBeGreaterThanOrEqual(7);
+    }
   });
 });
