@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { COURSE_IDS, courseDefinition, lapLength } from '../track';
+import { sceneryFor } from './sceneryRecipes';
+import {
+  blendedDensity,
+  makeTable,
+  pickTreeKind,
+  rowShare,
+  zoneAt,
+  zoneWeights,
+  type ZoneRecipe,
+} from './sceneryZones';
+
+const recipe = (id: string, over: Partial<ZoneRecipe> = {}): ZoneRecipe => ({
+  id,
+  ground: 'dryGold',
+  trees: { density: 1, mix: { valleyOak: 1 } },
+  rows: {},
+  roadside: [],
+  backdrop: 'none',
+  ...over,
+});
+
+const a = recipe('a', { trees: { density: 1, mix: { valleyOak: 1 } } });
+const b = recipe('b', { trees: { density: 0.2, mix: { riparian: 1 } }, rows: { orchard: 1 } });
+const c = recipe('c', { trees: { density: 0, mix: {} } });
+const table = makeTable(
+  [
+    { from: 0, to: 100, recipe: a },
+    { from: 100, to: 300, recipe: b },
+    { from: 300, to: 400, recipe: c },
+  ],
+  60,
+);
+
+describe('scenery zone lookup', () => {
+  it('finds the zone a distance is in, and clamps outside the ends', () => {
+    expect(zoneAt(table, 10).recipe.id).toBe('a');
+    expect(zoneAt(table, 100).recipe.id).toBe('b');
+    expect(zoneAt(table, 399).recipe.id).toBe('c');
+    expect(zoneAt(table, -50).recipe.id).toBe('a');
+    expect(zoneAt(table, 9000).recipe.id).toBe('c');
+  });
+
+  it('is wholly one zone away from a boundary', () => {
+    expect(zoneWeights(table, 40)).toEqual([{ zone: table.zones[0], weight: 1 }]);
+    expect(zoneWeights(table, 200)).toEqual([{ zone: table.zones[1], weight: 1 }]);
+  });
+
+  it('is half and half on a boundary, and ramps over the blend distance', () => {
+    const w = (s: number): Record<string, number> =>
+      Object.fromEntries(zoneWeights(table, s).map((z) => [z.zone.recipe.id, z.weight]));
+    expect(w(100)['a']).toBeCloseTo(0.5, 6);
+    expect(w(100)['b']).toBeCloseTo(0.5, 6);
+    expect(w(65)['b']).toBeUndefined();
+    expect(w(135)['a']).toBeUndefined();
+    expect(w(90)['b']!).toBeGreaterThan(0);
+    expect(w(90)['b']!).toBeLessThan(0.5);
+    expect(w(110)['b']!).toBeGreaterThan(0.5);
+  });
+
+  it('weights always sum to one and are never negative', () => {
+    for (let s = -20; s <= 420; s += 0.5) {
+      const ws = zoneWeights(table, s);
+      expect(ws.reduce((t, z) => t + z.weight, 0)).toBeCloseTo(1, 9);
+      for (const z of ws) expect(z.weight).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps summing to one when zones are shorter than the blend', () => {
+    const tight = makeTable(
+      [
+        { from: 0, to: 20, recipe: a },
+        { from: 20, to: 40, recipe: b },
+        { from: 40, to: 200, recipe: c },
+      ],
+      100,
+    );
+    for (let s = 0; s <= 200; s += 1) {
+      expect(zoneWeights(tight, s).reduce((t, z) => t + z.weight, 0)).toBeCloseTo(1, 9);
+    }
+  });
+
+  it('blends density, row share and tree kind across a boundary', () => {
+    expect(blendedDensity(table, 40)).toBe(1);
+    expect(blendedDensity(table, 100)).toBeCloseTo(0.6, 6);
+    expect(rowShare(table, 100, 'orchard')).toBeCloseTo(0.5, 6);
+    expect(rowShare(table, 40, 'orchard')).toBe(0);
+    expect(pickTreeKind(table, 40, 0.5)).toBe('valleyOak');
+    expect(pickTreeKind(table, 200, 0.5)).toBe('riparian');
+    expect(pickTreeKind(table, 100, 0.1)).toBe('valleyOak');
+    expect(pickTreeKind(table, 100, 0.9)).toBe('riparian');
+    expect(pickTreeKind(table, 350, 0.5)).toBeNull();
+  });
+
+  it('is deterministic: the same question twice has the same answer', () => {
+    for (let s = 0; s < 400; s += 7.3) {
+      expect(pickTreeKind(table, s, 0.37)).toBe(pickTreeKind(table, s, 0.37));
+      expect(zoneWeights(table, s)).toEqual(zoneWeights(table, s));
+    }
+  });
+
+  it('refuses zones that leave a gap or run backward', () => {
+    expect(() =>
+      makeTable([
+        { from: 0, to: 10, recipe: a },
+        { from: 12, to: 20, recipe: b },
+      ]),
+    ).toThrow();
+    expect(() => makeTable([{ from: 5, to: 5, recipe: a }])).toThrow();
+    expect(() => makeTable([])).toThrow();
+  });
+});
+
+describe.each(COURSE_IDS)('the scenery table of %s', (id) => {
+  const course = courseDefinition(id);
+  const table = sceneryFor(course);
+  const length = lapLength(course);
+
+  it('has a zone at every metre of the lap, and starts and ends with it', () => {
+    expect(table.zones[0]!.from).toBe(0);
+    expect(table.zones[table.zones.length - 1]!.to).toBe(length);
+    for (let s = 0; s <= length; s += 5) {
+      expect(zoneWeights(table, s).reduce((t, z) => t + z.weight, 0)).toBeCloseTo(1, 9);
+    }
+  });
+});
+
+describe('the table of the full lap', () => {
+  const course = courseDefinition('winters');
+  const table = sceneryFor(course);
+
+  it('has one zone to a sector, on the sector ranges read from the course', () => {
+    expect(table.zones.map((z) => [z.from, z.to])).toEqual(
+      course.sectors.map((s) => [s.gameStart, s.gameEnd]),
+    );
+  });
+
+  it('is not one look all the way round', () => {
+    expect(new Set(table.zones.map((z) => z.recipe.id)).size).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('the table of the slice', () => {
+  it('is one zone', () => {
+    expect(sceneryFor(courseDefinition('slice')).zones).toHaveLength(1);
+  });
+});

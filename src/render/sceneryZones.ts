@@ -1,0 +1,131 @@
+import { smoothstep } from './noise';
+
+/** The kinds of tree the scenery can plant. */
+export const TREE_KINDS = ['orchard', 'valleyOak', 'foothillOak', 'riparian', 'windbreak'] as const;
+export type TreeKind = (typeof TREE_KINDS)[number];
+
+/** Trees planted in strict rows and lines rather than scattered: the share of the ground they take. */
+export type RowKind = 'orchard' | 'windbreak';
+
+/** Which ground palette a zone paints (the terrain colors it by zone). */
+export type GroundId = 'dryGold' | 'orchardFloor' | 'plowed' | 'hillGrass';
+
+/**
+ * What one stretch of road looks like, as data: easy to retune, nothing in it a renderer has to
+ * know by name. `roadside` and `backdrop` are ids the later passes read.
+ */
+export interface ZoneRecipe {
+  readonly id: string;
+  readonly ground: GroundId;
+  readonly trees: {
+    /** Scattered trees: 1 is the old density, 0 none. */
+    readonly density: number;
+    /** Weights of the scattered kinds (they need not sum to one). */
+    readonly mix: Readonly<Partial<Record<TreeKind, number>>>;
+  };
+  /** Rows and lines: 0 to 1, how much of the ground they take. */
+  readonly rows: Readonly<Partial<Record<RowKind, number>>>;
+  readonly roadside: readonly string[];
+  readonly backdrop: string;
+}
+
+export interface SceneryZone {
+  /** Lap metres. */
+  readonly from: number;
+  readonly to: number;
+  readonly recipe: ZoneRecipe;
+}
+
+export interface SceneryTable {
+  readonly zones: readonly SceneryZone[];
+  /** Metres over which one zone gives way to the next, centred on their boundary. */
+  readonly blend: number;
+}
+
+export interface ZoneWeight {
+  readonly zone: SceneryZone;
+  readonly weight: number;
+}
+
+export const DEFAULT_BLEND = 60;
+
+/** Zones must run end to end, each longer than nothing. */
+export function makeTable(zones: readonly SceneryZone[], blend = DEFAULT_BLEND): SceneryTable {
+  if (zones.length === 0) throw new RangeError('a scenery table needs a zone');
+  zones.forEach((z, i) => {
+    if (!(z.to > z.from)) throw new RangeError(`zone ${i} has no length`);
+    const prev = zones[i - 1];
+    if (prev && prev.to !== z.from)
+      throw new RangeError(`zone ${i} does not start where ${i - 1} ends`);
+  });
+  return { zones, blend };
+}
+
+/** The zone that holds `s` (the first or last for a distance off either end). */
+export function zoneAt(table: SceneryTable, s: number): SceneryZone {
+  const { zones } = table;
+  for (const z of zones) if (s < z.to) return z;
+  return zones[zones.length - 1] as SceneryZone;
+}
+
+/**
+ * How much of each zone is in force at `s`: the zones' shares, summing to one. Away from a
+ * boundary that is one zone whole; across one it is a smooth ramp over `blend` metres.
+ */
+export function zoneWeights(table: SceneryTable, s: number): ZoneWeight[] {
+  const { zones, blend } = table;
+  const half = blend / 2;
+  // How far past each boundary `s` is: 0 before the ramp, 1 after it. Weight i = step(i) - step(i+1).
+  const past = (i: number): number => {
+    if (i <= 0) return 1;
+    if (i >= zones.length) return 0;
+    const at = (zones[i] as SceneryZone).from;
+    return smoothstep(at - half, at + half, s);
+  };
+  const out: ZoneWeight[] = [];
+  zones.forEach((zone, i) => {
+    const weight = past(i) - past(i + 1);
+    if (weight > 1e-9) out.push({ zone, weight });
+  });
+  return out;
+}
+
+/** Scattered-tree density at `s`, blended across a boundary. */
+export function blendedDensity(table: SceneryTable, s: number): number {
+  return zoneWeights(table, s).reduce((t, z) => t + z.weight * z.zone.recipe.trees.density, 0);
+}
+
+/** The share of the ground a kind of row takes at `s`, blended. */
+export function rowShare(table: SceneryTable, s: number, kind: RowKind): number {
+  return zoneWeights(table, s).reduce((t, z) => t + z.weight * (z.zone.recipe.rows[kind] ?? 0), 0);
+}
+
+/**
+ * Which scattered tree stands at `s`, given a draw `u` in [0, 1) from the caller's hash (so the
+ * same place always grows the same tree): the zone mixes, weighted by how much of each is in
+ * force. Null where nothing grows.
+ */
+export function pickTreeKind(table: SceneryTable, s: number, u: number): TreeKind | null {
+  const total = new Map<TreeKind, number>();
+  for (const { zone, weight } of zoneWeights(table, s)) {
+    const { mix, density } = zone.recipe.trees;
+    const sum = TREE_KINDS.reduce((t, k) => t + (mix[k] ?? 0), 0);
+    if (sum <= 0 || density <= 0) continue;
+    for (const k of TREE_KINDS) {
+      const share = ((mix[k] ?? 0) / sum) * weight * density;
+      if (share > 0) total.set(k, (total.get(k) ?? 0) + share);
+    }
+  }
+  const sum = [...total.values()].reduce((t, v) => t + v, 0);
+  if (sum <= 0) return null;
+  let at = u * sum;
+  let last: TreeKind | null = null;
+  for (const k of TREE_KINDS) {
+    const v = total.get(k);
+    if (!v) continue;
+    last = k;
+    at -= v;
+    if (at < 0) return k;
+  }
+  return last;
+}
