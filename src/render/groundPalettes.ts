@@ -13,7 +13,8 @@ export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
   // Bare orchard floor: dusty green-brown dirt, gravel dust, shade.
   orchardFloor: [0x8a8458, 0x9c9468, 0xaa9a8f, 0x6a6844],
   // Hill grass, with darker gullies in the folds.
-  hillGrass: [0xd2a84e, 0xe3bd62, 0x9a7a38, 0x7d6030],
+  // [base, pale, deep, steep, gully band]
+  hillGrass: [0xd2a84e, 0xe3bd62, 0x9a7a38, 0x7d6030, 0x6e5426],
   // The valley floor's fields: orchard dirt, irrigated green, stubble, plowed brown, furrow shadow.
   fieldPatchwork: [0x8f8a5a, 0x6a8a3e, 0xc2a35c, 0x93704a, 0x7c5c3c],
 };
@@ -29,11 +30,16 @@ export function fieldAt(x: number, z: number): number {
   return Math.imul(bx, 73856093) ^ Math.imul(bz, 19349663);
 }
 
-function fieldColor(x: number, z: number, slopeY: number): number {
-  const palette = GROUND_COLORS.fieldPatchwork;
+/** What a field is: 0 orchard dirt, 1 irrigated green, 2 stubble, 3 plowed. */
+export function fieldKindAt(x: number, z: number): number {
   const u = x + (valueNoise(x / 300, z / 300, 31) - 0.5) * 140;
   const v = z + (valueNoise(x / 300, z / 300, 32) - 0.5) * 140;
-  const kind = Math.floor(hash2(Math.floor(u / 220), Math.floor(v / 180), 33) * 4);
+  return Math.floor(hash2(Math.floor(u / 220), Math.floor(v / 180), 33) * 4);
+}
+
+function fieldColor(x: number, z: number, slopeY: number): number {
+  const palette = GROUND_COLORS.fieldPatchwork;
+  const kind = fieldKindAt(x, z);
   if (slopeY < STEEP) return palette[4] as number;
   // Plowed ground shows its furrows: stripes of shadow every 12 m.
   if (kind === 3 && Math.floor(x / 12) % 2 === 0) return palette[4] as number;
@@ -43,9 +49,18 @@ function fieldColor(x: number, z: number, slopeY: number): number {
 /** The color of ground of palette `id` at (x, z), on a face whose normal's up component is `slopeY`. */
 export function groundColor(id: GroundId, x: number, z: number, slopeY: number): number {
   if (id === 'fieldPatchwork') return fieldColor(x, z, slopeY);
-  const [base, pale, deep, steep] = GROUND_COLORS[id] as [number, number, number, number];
+  const [base, pale, deep, steep, gully] = GROUND_COLORS[id] as [
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
   if (slopeY < STEEP) return steep;
   if (id === 'hillGrass') {
+    // Gullies run down the slope as dark bands, wandering with the noise.
+    const along = (x * 0.8 + z * 0.6) / 48 + valueNoise(x / 80, z / 80, 9) * 1.4;
+    if (along - Math.floor(along) < 0.14) return gully;
     if (valueNoise(x / 45, z / 45, 7) < 0.36) return deep;
     return valueNoise(x / 90, z / 90, 5) > 0.62 ? pale : base;
   }

@@ -63,6 +63,38 @@ describe('ground palettes', () => {
   });
 });
 
+describe('hill ground', () => {
+  it('has dark gully bands cut across the slope, in the hill palette only', () => {
+    const gully = GROUND_COLORS.hillGrass[4]!;
+    let n = 0;
+    let total = 0;
+    for (let x = 0; x < 600; x += 5) {
+      for (let z = 0; z < 600; z += 5) {
+        total++;
+        if (groundColor('hillGrass', x, z, 1) === gully) n++;
+        expect(groundColor('dryGold', x, z, 1)).not.toBe(gully);
+      }
+    }
+    expect(n / total).toBeGreaterThan(0.06);
+    expect(n / total).toBeLessThan(0.3);
+  });
+
+  it('draws a gully as a band, not as speckle: neighbors along the band agree', () => {
+    const gully = GROUND_COLORS.hillGrass[4]!;
+    let agree = 0;
+    let seen = 0;
+    for (let x = 0; x < 600; x += 5) {
+      for (let z = 0; z < 600; z += 5) {
+        if (groundColor('hillGrass', x, z, 1) !== gully) continue;
+        seen++;
+        // A band runs along (-0.6, 0.8): the next step along it is gully again.
+        if (groundColor('hillGrass', x - 3, z + 4, 1) === gully) agree++;
+      }
+    }
+    expect(agree / seen).toBeGreaterThan(0.6);
+  });
+});
+
 describe('ground blended across zones', () => {
   const table = makeTable(
     [

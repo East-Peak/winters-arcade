@@ -111,6 +111,33 @@ function shareOf(
   return fallback && s >= fallback.from && s <= fallback.to ? 1 : 0;
 }
 
+interface OrchardShares {
+  readonly orchard: number;
+  readonly almond: number;
+  readonly total: number;
+}
+
+function orchardShares(
+  table: SceneryTable,
+  s: number,
+  fallback: { from: number; to: number } | null,
+): OrchardShares {
+  const orchard = shareOf(table, 'orchard', s, fallback);
+  const almond = rowShare(table, s, 'almond');
+  return { orchard, almond, total: Math.min(1, orchard + almond) };
+}
+
+/** Is any orchard block planted within `reach` metres of lap distance `s`, on either side? */
+export function orchardNear(table: SceneryTable, s: number, reach: number): boolean {
+  const first = Math.floor((s - reach) / ORCHARD_GAP / ORCHARD_BLOCK);
+  const last = Math.floor((s + reach) / ORCHARD_GAP / ORCHARD_BLOCK);
+  for (let block = first; block <= last; block++) {
+    const centre = orchardShares(table, (block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP, null);
+    for (const side of [-1, 1] as const) if (hash2(block, side, 15) < centre.total) return true;
+  }
+  return false;
+}
+
 /**
  * Orchard rows: a strict grid, trees every 9 m along the road in seven rows a side, wherever the
  * zones plant them. A course whose zones plant none can still ask for a span (the old feed-zone
@@ -123,11 +150,7 @@ export function planOrchard(
   fallback: { from: number; to: number } | null,
 ): RowTree[] {
   const out: RowTree[] = [];
-  const shares = (s: number): { orchard: number; almond: number; total: number } => {
-    const orchard = shareOf(table, 'orchard', s, fallback);
-    const almond = rowShare(table, s, 'almond');
-    return { orchard, almond, total: Math.min(1, orchard + almond) };
-  };
+  const shares = (s: number): OrchardShares => orchardShares(table, s, fallback);
   for (let n = 0; n * ORCHARD_GAP <= track.length; n++) {
     const s = n * ORCHARD_GAP;
     const here = shares(s);

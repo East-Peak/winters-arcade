@@ -1,0 +1,102 @@
+import { type Track } from '../track/types';
+import { fieldAt, fieldKindAt } from './groundPalettes';
+import { MeshBuilder } from './meshBuilder';
+import { hash2 } from './noise';
+import { zoneWeights, type SceneryTable } from './sceneryZones';
+import type { TerrainField } from './terrainField';
+import { orchardNear } from './treePlan';
+
+/** The crops that stand in the valley floor's irrigated green fields. */
+export const CROP_KINDS = ['tomato', 'sunflower', 'corn'] as const;
+export type CropKind = (typeof CROP_KINDS)[number];
+
+/** Crop blocks are only built this near the road (metres): far fields stay colored ground. */
+export const CROP_REACH = 120;
+const CELL = 24;
+const BLOCK = 22;
+const NEAREST = 11;
+/** Within this of the road an orchard block keeps the ground to its trees. */
+const ORCHARD_ROOM = 75;
+/** The ground under a block may differ this much in height, metres. */
+const MAX_RELIEF = 2;
+
+export interface PlannedCrop {
+  readonly kind: CropKind;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly s: number;
+  readonly yaw: number;
+}
+
+/** Which crop a point grows, if its field is an irrigated green one: a third each, by field. */
+export function cropAt(x: number, z: number): CropKind | null {
+  if (fieldKindAt(x, z) !== 1) return null;
+  // The field's own draw: the same for every point of one field.
+  return CROP_KINDS[Math.min(2, Math.floor(hash2(fieldAt(x, z), 0, 34) * 3))] ?? 'tomato';
+}
+
+/**
+ * Blocks of crop on the valley floor's green fields near the road: on level ground, off the
+ * orchard rows, one block to a 24 m cell.
+ */
+export function planCrops(field: TerrainField, table: SceneryTable, track: Track): PlannedCrop[] {
+  void track;
+  const { minX, maxX, minZ, maxZ } = field.bounds;
+  const out: PlannedCrop[] = [];
+  for (let gz = minZ; gz < maxZ; gz += CELL) {
+    for (let gx = minX; gx < maxX; gx += CELL) {
+      const kind = cropAt(gx, gz);
+      if (!kind) continue;
+      const probe = field.probe(gx, gz);
+      if (probe.distance < NEAREST || probe.distance > CROP_REACH) continue;
+      const patchwork = zoneWeights(table, probe.s)
+        .filter((w) => w.zone.recipe.ground === 'fieldPatchwork')
+        .reduce((t, w) => t + w.weight, 0);
+      if (patchwork < 0.95) continue;
+      if (probe.distance < ORCHARD_ROOM && orchardNear(table, probe.s, 14)) continue;
+      const h = [-11, 11].flatMap((dx) => [-11, 11].map((dz) => field.heightAt(gx + dx, gz + dz)));
+      if (Math.max(...h) - Math.min(...h) > MAX_RELIEF) continue;
+      out.push({
+        kind,
+        x: gx,
+        y: Math.min(...h) - 0.15,
+        z: gz,
+        s: probe.s,
+        yaw: hash2(Math.floor(gx / 220), Math.floor(gz / 180), 36) > 0.5 ? 0 : Math.PI / 2,
+      });
+    }
+  }
+  return out;
+}
+
+/** One block of crop: flat rows of tomato, a low sunflower band, or a tall block of corn. */
+export function addCrop(b: MeshBuilder, crop: PlannedCrop): void {
+  const { kind, x, y, z, yaw } = crop;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const at = (dx: number, dy: number, dz: number): [number, number, number] => [
+    x + dx * cos + dz * sin,
+    y + dy,
+    z - dx * sin + dz * cos,
+  ];
+  if (kind === 'tomato') {
+    // Dark green rows, a hand high: two raised, two flat between them.
+    for (const dz of [-7, 7]) b.box(at(0, 0.3, dz), [BLOCK, 0.6, 2], 0x2f5a28, yaw);
+    for (const dz of [-0.5, 0.5]) {
+      b.quad(
+        at(-BLOCK / 2, 0.2, dz * 3),
+        at(BLOCK / 2, 0.2, dz * 3),
+        at(BLOCK / 2, 0.2, dz * 3 + 1.4),
+        at(-BLOCK / 2, 0.2, dz * 3 + 1.4),
+        0x3a6a2e,
+      );
+    }
+  } else if (kind === 'sunflower') {
+    b.box(at(0, 0.45, 0), [BLOCK, 0.9, BLOCK - 2], 0x5a8a30, yaw);
+    b.box(at(0, 1.02, 0), [BLOCK - 1, 0.24, BLOCK - 3], 0xe0a812, yaw);
+  } else {
+    b.box(at(0, 1.1, 0), [BLOCK, 2.2, BLOCK], 0x5f8a34, yaw);
+    b.box(at(0, 2.32, 0), [BLOCK - 1, 0.24, BLOCK - 1], 0xd9d29a, yaw);
+  }
+}

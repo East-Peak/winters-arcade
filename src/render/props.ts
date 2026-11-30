@@ -16,6 +16,7 @@ import { addBrokenBike } from './brokenBike';
 import { MeshBuilder } from './meshBuilder';
 import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
+import { addCrop, planCrops } from './crops';
 import { planOrchard, planScatter, planScrub, planWindbreaks, type PlannedTree } from './treePlan';
 import { addTree } from './trees';
 import type { TerrainField } from './terrainField';
@@ -245,6 +246,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   plant(tileOf, planOrchard(track, field, zones, orchardSpan));
   plant(tileOf, planWindbreaks(track, field, zones));
   plant(tileOf, planScrub(field, zones, track));
+  for (const crop of planCrops(field, zones, track)) addCrop(tileOf(crop.x, crop.z), crop);
   const firstFeedEnd = feed?.end ?? 0;
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.
