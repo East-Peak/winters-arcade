@@ -23,7 +23,7 @@ export const BACKDROP_LAYERS: readonly [RidgeLayer, RidgeLayer] = [
   { radius: 850, peak: 140, floor: 10, top: 0xa7b6b2 },
 ];
 
-const COLUMNS = 96;
+const COLUMNS = 48;
 /** The ridges' feet sink this far below the camera, hidden in the haze. */
 const FOOT = -50;
 
@@ -56,7 +56,7 @@ export function cloudPlan(): CloudPlan[] {
   const count = 8;
   return Array.from({ length: count }, (_, i) => ({
     bearing: ((i + (hash2(i, 1, 61) - 0.5) * 0.4) / count) * Math.PI * 2,
-    elevation: 0.2 + hash2(i, 2, 61) * 0.35,
+    elevation: 0.1 + hash2(i, 2, 61) * 0.22,
     width: 90 + hash2(i, 3, 61) * 70,
   }));
 }
@@ -76,20 +76,17 @@ function addRidge(b: MeshBuilder, index: number): void {
   // Each column's crest is the profile with a little jag of its own, so the line is not a sine.
   const crest = (col: number): number => {
     const angle = ((col % COLUMNS) / COLUMNS) * Math.PI * 2;
-    return ridgeHeight(index, angle) * (0.82 + 0.36 * hash2(col % COLUMNS, index, 62));
+    return ridgeHeight(index, angle) * (0.85 + 0.3 * hash2(col % COLUMNS, index, 62));
   };
+  // Two bands to a column, each one color, so no diagonal of a gradient shows: foot to shoulder
+  // fades toward the fog, shoulder to crest is the ridge's own color.
+  const foot = lerpColor(PALETTE.fog, layer.top, 0.45);
   for (let col = 0; col < COLUMNS; col++) {
     const next = col + 1;
-    const foot = PALETTE.fog;
-    const topColor = layer.top;
-    // The ridge fades into the fog colour at its foot, so it has no hard bottom edge.
-    const mid = lerpColor(foot, topColor, 0.5);
-    const base0 = at(col, FOOT);
-    const base1 = at(next, FOOT);
-    const top0 = at(col, crest(col));
-    const top1 = at(next, crest(next));
-    b.tri(base0, base1, top1, mid);
-    b.tri(base0, top1, top0, topColor);
+    const [c0, c1] = [crest(col), crest(next)];
+    const shoulder = (c: number): number => FOOT + (c - FOOT) * 0.5;
+    b.quad(at(col, FOOT), at(next, FOOT), at(next, shoulder(c1)), at(col, shoulder(c0)), foot);
+    b.quad(at(col, shoulder(c0)), at(next, shoulder(c1)), at(next, c1), at(col, c0), layer.top);
   }
 }
 

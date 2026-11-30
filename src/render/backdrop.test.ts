@@ -89,8 +89,8 @@ describe('the clouds', () => {
     expect(plan.length).toBeLessThanOrEqual(10);
     expect(cloudPlan()).toEqual(plan);
     for (const c of plan) {
-      expect(c.elevation).toBeGreaterThanOrEqual(0.15);
-      expect(c.elevation).toBeLessThanOrEqual(0.6);
+      expect(c.elevation).toBeGreaterThanOrEqual(0.1);
+      expect(c.elevation).toBeLessThanOrEqual(0.35);
     }
   });
 

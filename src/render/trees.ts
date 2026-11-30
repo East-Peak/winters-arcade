@@ -20,7 +20,7 @@ export interface TreeShape {
 export const TREE_SHAPES: Readonly<Record<TreeKind, TreeShape>> = {
   orchard: { scale: [0.95, 1.1], height: [5.0, 5.85], crown: 3.4 },
   almond: { scale: [0.95, 1.1], height: [4.55, 5.3], crown: 2.2 },
-  valleyOak: { scale: [1.0, 1.45], height: [10.2, 14.8], crown: 7 },
+  valleyOak: { scale: [0.97, 1.45], height: [10.3, 15.4], crown: 7.5 },
   foothillOak: { scale: [1.0, 1.4], height: [6.4, 9.0], crown: 4.5 },
   grayPine: { scale: [0.8, 1.2], height: [8.05, 12.1], crown: 2.3 },
   riparian: { scale: [0.8, 1.1], height: [12, 16.5], crown: 2.5 },
@@ -156,11 +156,11 @@ const PLANS: Readonly<Record<TreeKind, Plan>> = {
   },
   // Broad, irregular, wider than tall: one big lump and two off to the sides.
   valleyOak: {
-    trunk: [0.8, 5, 4],
+    trunk: [0.9, 3.8, 4],
     lumps: [
-      lump([0, 7, 0], 6, 3.2, 6),
-      lump([3.2, 6, 1.5], 3.6, 2.4, 4),
-      lump([-3, 6.4, -1.8], 3.4, 2.4, 4),
+      lump([0, 6.4, 0], 6.2, 4.2, 6),
+      lump([3.4, 5.2, 1.5], 3.8, 2.8, 4),
+      lump([-3.2, 5.4, -1.8], 3.6, 2.8, 4),
     ],
   },
   // Small and open: a tall trunk, a thin crown, a second tuft to one side and a gap beneath.
