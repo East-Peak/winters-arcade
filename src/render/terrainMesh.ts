@@ -33,7 +33,7 @@ export function visibleCells(field: TerrainField): [number, number][] {
 }
 
 /** Cells a side of one tile: a tile is its own mesh, so the renderer can skip those out of view. */
-export const TERRAIN_TILE = 20;
+export const TERRAIN_TILE = 40;
 
 /** The ground, one mesh per tile of cells (`name` is the tile's column and row). */
 export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Group {

@@ -29,7 +29,7 @@ const VALLEY_FLOOR: ZoneRecipe = recipe({
   id: 'valley-floor',
   ground: 'fieldPatchwork',
   trees: { density: 0.12, mix: { valleyOak: 1 } },
-  rows: { orchard: 0.22, almond: 0.1, windbreak: 0.25 },
+  rows: { orchard: 0.15, almond: 0.06, windbreak: 0.2 },
   shoulder: { color: 0xb9aa98, out: 8.5 },
   relief: { mult: 0.12, reach: 400 },
   roadside: [

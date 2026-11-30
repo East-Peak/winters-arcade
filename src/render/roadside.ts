@@ -221,13 +221,16 @@ function run(
   side: Side,
   lateral: number,
   gaps: readonly { side: Side; s: number; half: number }[],
+  free = false,
 ): void {
   for (let s = from; s + length <= to; s += length) {
     if (gaps.some((g) => g.side === side && s + length > g.s - g.half && s < g.s + g.half))
       continue;
     // The prop's rail faces +x: on the right that is toward the road; on the left run it backward.
     const start = side > 0 ? s : s + length;
-    put(c, prop, start, side, lateral, (h, sd) => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI), {});
+    put(c, prop, start, side, lateral, (h, sd) => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI), {
+      free,
+    });
   }
 }
 
@@ -253,7 +256,7 @@ function crowd(
   seed: number,
 ): void {
   for (const side of [-1, 1] as const) {
-    run(c, 'crowdBarrier', 5, from, to, side, barrierAt, []);
+    run(c, 'crowdBarrier', 5, from, to, side, barrierAt, [], true);
     let n = 0;
     for (let s = from + 1; s < to; s += spacing) {
       const j = hash2(Math.round(s * 10), side, seed);

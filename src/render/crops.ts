@@ -110,6 +110,6 @@ export function addCrop(b: MeshBuilder, crop: PlannedCrop): void {
     b.box(at(0, 1.02, 0), [BLOCK - 1, 0.24, BLOCK - 3], 0xe0a812, yaw);
   } else {
     b.box(at(0, 1.1, 0), [BLOCK, 2.2, BLOCK], 0x5f8a34, yaw);
-    b.box(at(0, 2.32, 0), [BLOCK - 1, 0.24, BLOCK - 1], 0xd9d29a, yaw);
+    b.box(at(0, 2.32, 0), [BLOCK - 1, 0.24, BLOCK - 1], 0xc9c27a, yaw);
   }
 }

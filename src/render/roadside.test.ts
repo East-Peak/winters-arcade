@@ -225,6 +225,7 @@ describe('the climb and the descent', () => {
       expect(v.y - road).toBeLessThanOrEqual(60);
     }
     expect(of(/^spectator:/, 3380, 3420).length).toBeGreaterThanOrEqual(4);
+    expect(of('crowdBarrier', 3380, 3420).length).toBeGreaterThanOrEqual(2);
   });
 
   it('puts guardrail and chevrons on the outside of the sharpest descent bends that have no bales', () => {
