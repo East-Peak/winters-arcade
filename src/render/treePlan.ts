@@ -1,0 +1,191 @@
+import { toWorld } from '../track/query';
+import type { Track } from '../track/types';
+import { hash2, valueNoise } from './noise';
+import {
+  blendedDensity,
+  pickTreeKind,
+  rowShare,
+  type RowKind,
+  type SceneryTable,
+  type Side,
+  zoneAt,
+  type TreeKind,
+} from './sceneryZones';
+import type { TerrainField } from './terrainField';
+import { TREE_SHAPES, treeJitter } from './trees';
+
+/** Which side of the road a point is on, by the nearest sample's heading. */
+function sideOf(track: Track, s: number, x: number, z: number): Side {
+  const p = track.samples[Math.min(track.samples.length - 1, Math.round(s / track.step))];
+  if (!p) return 1;
+  return (x - p.x) * Math.cos(p.heading) + (z - p.z) * Math.sin(p.heading) < 0 ? -1 : 1;
+}
+
+/** One tree to plant: where, which kind, and the jitter that makes it its own. */
+export interface PlannedTree {
+  readonly kind: TreeKind;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Lap distance of the nearest road sample. */
+  readonly s: number;
+  readonly scale: number;
+  readonly yaw: number;
+  readonly variant: 0 | 1;
+}
+
+/** A tree in a row: the place in the grid it keeps. */
+export interface RowTree extends PlannedTree {
+  readonly lateral: number;
+}
+
+/** Scattered trees keep at least this far from the road centerline, metres. */
+export const SCATTER_KEEP_OUT = 13;
+/** Orchard and windbreak rows keep at least this far. */
+export const ROW_KEEP_OUT = 12;
+/** The room left between a crown's edge and the road's edge, metres. */
+const CROWN_CLEARANCE = 2.5;
+const HALF_ROAD = 3.5;
+
+const SCATTER_SPACING = 30;
+const ORCHARD_GAP = 9;
+const ORCHARD_ROWS = 7;
+/** Grid steps to an orchard block (180 m). */
+const ORCHARD_BLOCK = 20;
+const ORCHARD_FIRST = 15;
+const WINDBREAK_GAP = 7;
+const WINDBREAK_SEGMENT = 90;
+
+/**
+ * Trees scattered over the hills, as many as each zone's density says and of the kinds its mix
+ * says, blended across zone edges. The old rule (a noise gate and a 40 percent skip, off the
+ * road by 13 m and out to 300 m) is the density-1 case.
+ */
+export function planScatter(field: TerrainField, table: SceneryTable, track: Track): PlannedTree[] {
+  const { minX, maxX, minZ, maxZ } = field.bounds;
+  const out: PlannedTree[] = [];
+  for (let gz = minZ; gz < maxZ; gz += SCATTER_SPACING) {
+    for (let gx = minX; gx < maxX; gx += SCATTER_SPACING) {
+      const i = Math.round(gx / SCATTER_SPACING);
+      const j = Math.round(gz / SCATTER_SPACING);
+      if (valueNoise(gx / 210, gz / 210, 9) < 0.42) continue;
+      // Density 1 skips 40 percent of the places, as the oaks always did; none skips all.
+      const skip = hash2(i, j, 3);
+      const x = gx + (hash2(i, j, 1) - 0.5) * SCATTER_SPACING;
+      const z = gz + (hash2(i, j, 2) - 0.5) * SCATTER_SPACING;
+      const probe = field.probe(x, z);
+      if (probe.distance < SCATTER_KEEP_OUT || probe.distance > 300) continue;
+      const density = blendedDensity(table, probe.s);
+      if (skip < 1 - 0.6 * Math.min(1.6, density)) continue;
+      // Rows of an orchard hold the ground: no oak stands among them.
+      if (rowShare(table, probe.s, 'orchard') > 0.5 && probe.distance < 80) continue;
+      const kind = pickTreeKind(table, probe.s, hash2(i, j, 8), sideOf(track, probe.s, x, z));
+      if (!kind) continue;
+      const jitter = treeJitter(kind, i, j);
+      if (probe.distance < TREE_SHAPES[kind].crown * jitter.scale + HALF_ROAD + CROWN_CLEARANCE) {
+        continue;
+      }
+      out.push({ kind, x, y: field.heightAt(x, z) - 0.3, z, s: probe.s, ...jitter });
+    }
+  }
+  return out;
+}
+
+/** The share of a row kind at `s` on a course: its zones', or, where none plants any, the fallback span's. */
+function shareOf(
+  table: SceneryTable,
+  kind: RowKind,
+  s: number,
+  fallback: { from: number; to: number } | null,
+): number {
+  const planted = table.zones.some((z) => (z.recipe.rows[kind] ?? 0) > 0);
+  if (planted) return rowShare(table, s, kind);
+  return fallback && s >= fallback.from && s <= fallback.to ? 1 : 0;
+}
+
+/**
+ * Orchard rows: a strict grid, trees every 9 m along the road in seven rows a side, wherever the
+ * zones plant them. A course whose zones plant none can still ask for a span (the old feed-zone
+ * orchard).
+ */
+export function planOrchard(
+  track: Track,
+  field: TerrainField,
+  table: SceneryTable,
+  fallback: { from: number; to: number } | null,
+): RowTree[] {
+  const out: RowTree[] = [];
+  const shares = (s: number): { orchard: number; almond: number; total: number } => {
+    const orchard = shareOf(table, 'orchard', s, fallback);
+    const almond = rowShare(table, s, 'almond');
+    return { orchard, almond, total: Math.min(1, orchard + almond) };
+  };
+  for (let n = 0; n * ORCHARD_GAP <= track.length; n++) {
+    const s = n * ORCHARD_GAP;
+    const here = shares(s);
+    if (here.total <= 0) continue;
+    // Blocks of 20 grid steps: a block is wholly planted or wholly bare, thinning tree by tree
+    // only where the zone's share is falling away.
+    const block = Math.floor(n / ORCHARD_BLOCK);
+    const centre = shares((block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP);
+    const bound = zoneAt(table, s).recipe.rowSide?.orchard;
+    for (const side of [-1, 1] as const) {
+      if (bound !== undefined && bound !== side) continue;
+      if (hash2(block, side, 15) >= centre.total) continue;
+      const thin = Math.min(1, here.total / Math.max(centre.total, 1e-9));
+      const kind = hash2(block, side, 14) * here.total < here.almond ? 'almond' : 'orchard';
+      for (let row = 0; row < ORCHARD_ROWS; row++) {
+        const lateral = side * (ORCHARD_FIRST + row * ORCHARD_GAP);
+        const k = n * 31 + row * side;
+        if (thin < 1 && hash2(k, row, 11) >= thin) continue;
+        const p = toWorld(track, s, lateral);
+        if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
+        const jitter = treeJitter(kind, k, row);
+        out.push({
+          kind,
+          x: p.x,
+          y: field.heightAt(p.x, p.z) - 0.2,
+          z: p.z,
+          s,
+          lateral,
+          scale: jitter.scale,
+          yaw: jitter.yaw,
+          variant: (row + n) % 2 === 0 ? 1 : 0,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Windbreaks: slim dark trees every 7 m in a line beside the road, in 90 m runs, on the side and
+ * at the offset the run's hash picks. Past an orchard's rows where there are any.
+ */
+export function planWindbreaks(track: Track, field: TerrainField, table: SceneryTable): RowTree[] {
+  const out: RowTree[] = [];
+  for (let n = 0; n * WINDBREAK_GAP <= track.length; n++) {
+    const s = n * WINDBREAK_GAP;
+    const run = Math.floor(s / WINDBREAK_SEGMENT);
+    const share = rowShare(table, (run + 0.5) * WINDBREAK_SEGMENT, 'windbreak');
+    if (share <= 0) continue;
+    for (const side of [-1, 1] as const) {
+      if (hash2(run, side, 12) >= share) continue;
+      const offset = rowShare(table, s, 'orchard') > 0.01 ? 78 : 28 + 12 * hash2(run, side, 13);
+      const lateral = side * offset;
+      const p = toWorld(track, s, lateral);
+      if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
+      const jitter = treeJitter('windbreak', n, side);
+      out.push({
+        kind: 'windbreak',
+        x: p.x,
+        y: field.heightAt(p.x, p.z) - 0.2,
+        z: p.z,
+        s,
+        lateral,
+        ...jitter,
+      });
+    }
+  }
+  return out;
+}

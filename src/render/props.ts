@@ -13,9 +13,11 @@ import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
-import { MeshBuilder, type Vec3 } from './meshBuilder';
-import { hash2, valueNoise } from './noise';
+import { MeshBuilder } from './meshBuilder';
 import { PALETTE } from './palette';
+import { sceneryFor } from './sceneryRecipes';
+import { planOrchard, planScatter, planWindbreaks, type PlannedTree } from './treePlan';
+import { addTree } from './trees';
 import type { TerrainField } from './terrainField';
 
 /** Metres a side of one tile of oaks. */
@@ -69,79 +71,10 @@ function placeBoard(board: Mesh, track: Track, s: number, lateral: number, heigh
   return board;
 }
 
-function oak(b: MeshBuilder, base: Vec3, scale: number, spin: number, dark: boolean): void {
-  const canopy = dark ? PALETTE.oakDark : PALETTE.oak;
-  b.cone(base, 0.45 * scale, 0.35 * scale, 2.2 * scale, 5, PALETTE.trunk, spin);
-  const crown: Vec3 = [base[0], base[1] + 1.8 * scale, base[2]];
-  b.cone(crown, 1.9 * scale, 3.6 * scale, 1.7 * scale, 6, canopy, spin);
-  b.cone(
-    [crown[0], crown[1] + 1.7 * scale, crown[2]],
-    3.6 * scale,
-    0,
-    3.1 * scale,
-    6,
-    canopy,
-    spin + 0.5,
-  );
-}
-
-function orchardTree(b: MeshBuilder, base: Vec3, scale: number, alt: boolean): void {
-  const leaf = alt ? PALETTE.orchardDark : PALETTE.orchard;
-  b.cone(base, 0.22 * scale, 0.18 * scale, 1.5 * scale, 4, PALETTE.trunk);
-  const crown: Vec3 = [base[0], base[1] + 1.3 * scale, base[2]];
-  b.cone(crown, 1.0 * scale, 2.1 * scale, 1.2 * scale, 6, leaf);
-  b.cone([crown[0], crown[1] + 1.2 * scale, crown[2]], 2.1 * scale, 0, 1.9 * scale, 6, leaf, 0.5);
-}
-
-/** Valley oaks scattered over the hills, thinning out toward the crowns. */
-function scatterOaks(tileOf: (x: number, z: number) => MeshBuilder, field: TerrainField): void {
-  const { minX, maxX, minZ, maxZ } = field.bounds;
-  const spacing = 30;
-  for (let gz = minZ; gz < maxZ; gz += spacing) {
-    for (let gx = minX; gx < maxX; gx += spacing) {
-      const i = Math.round(gx / spacing);
-      const j = Math.round(gz / spacing);
-      if (valueNoise(gx / 210, gz / 210, 9) < 0.42 || hash2(i, j, 3) < 0.4) continue;
-      const x = gx + (hash2(i, j, 1) - 0.5) * spacing;
-      const z = gz + (hash2(i, j, 2) - 0.5) * spacing;
-      const probe = field.probe(x, z);
-      if (probe.distance < 13 || probe.distance > 300) continue;
-      const scale = 0.9 + hash2(i, j, 4) * 0.9;
-      oak(
-        tileOf(x, z),
-        [x, field.heightAt(x, z) - 0.3, z],
-        scale,
-        hash2(i, j, 5) * 6.28,
-        hash2(i, j, 6) > 0.6,
-      );
-    }
-  }
-}
-
-/** Walnut rows on the flats either side of the feed zone: the "orchard" in Orchard Gold. */
-function plantOrchard(
-  b: MeshBuilder,
-  track: Track,
-  field: TerrainField,
-  fromS: number,
-  toS: number,
-): void {
-  const rowGap = 9;
-  for (let s = fromS; s <= toS; s += rowGap) {
-    for (const side of [-1, 1] as const) {
-      for (let row = 0; row < 7; row++) {
-        const lateral = side * (15 + row * rowGap);
-        const p = toWorld(track, s, lateral);
-        if (field.probe(p.x, p.z).distance < 12) continue;
-        const k = Math.round(s / rowGap) * 31 + row * side;
-        orchardTree(
-          b,
-          [p.x, field.heightAt(p.x, p.z) - 0.2, p.z],
-          1.15 + hash2(k, row, 7) * 0.4,
-          (row + Math.round(s / rowGap)) % 2 === 0,
-        );
-      }
-    }
+/** Plants every planned tree into the tile of country it stands in. */
+function plant(tileOf: (x: number, z: number) => MeshBuilder, trees: readonly PlannedTree[]): void {
+  for (const t of trees) {
+    addTree(tileOf(t.x, t.z), t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant);
   }
 }
 
@@ -292,21 +225,26 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   const group = new Group();
   group.name = 'props';
 
-  // The oaks are tiled: one mesh to a square of country, so what is behind you is not drawn.
-  const oaks = new Map<number, MeshBuilder>();
-  scatterOaks((x, z) => {
+  // The trees are tiled: one mesh to a square of country, so what is behind you is not drawn.
+  // What grows where comes from the course's scenery zones.
+  const tiles = new Map<number, MeshBuilder>();
+  const tileOf = (x: number, z: number): MeshBuilder => {
     const key = Math.floor(z / OAK_TILE) * 4096 + Math.floor(x / OAK_TILE);
-    let tile = oaks.get(key);
+    let tile = tiles.get(key);
     if (!tile) {
       tile = new MeshBuilder();
-      oaks.set(key, tile);
+      tiles.set(key, tile);
     }
     return tile;
-  }, field);
-  // The orchard and the tractor dress the first feed zone.
-  const firstFeedEnd = feeds[0]?.end ?? 0;
-  // The walnut rows stand along the feed zone, a little before it and a little past it.
-  plantOrchard(b, track, field, (feeds[0]?.start ?? 0) - 40, firstFeedEnd + 150);
+  };
+  const zones = sceneryFor(course);
+  plant(tileOf, planScatter(field, zones, track));
+  // Where no zone plants orchard rows, they still stand along the first feed zone, as they always did.
+  const feed = feeds[0];
+  const orchardSpan = feed ? { from: feed.start - 40, to: feed.end + 150 } : null;
+  plant(tileOf, planOrchard(track, field, zones, orchardSpan));
+  plant(tileOf, planWindbreaks(track, field, zones));
+  const firstFeedEnd = feed?.end ?? 0;
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.
   for (const { handUp } of feeds) {
@@ -391,7 +329,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   group.add(new Mesh(b.build(), material));
-  for (const tile of oaks.values()) {
+  for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.build(), material);
     mesh.userData.far = true;
     group.add(mesh);

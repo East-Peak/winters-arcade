@@ -1,14 +1,44 @@
-import { smoothstep } from './noise';
+import { hash2, smoothstep } from './noise';
 
 /** The kinds of tree the scenery can plant. */
-export const TREE_KINDS = ['orchard', 'valleyOak', 'foothillOak', 'riparian', 'windbreak'] as const;
+export const TREE_KINDS = [
+  'orchard',
+  'almond',
+  'valleyOak',
+  'foothillOak',
+  'grayPine',
+  'riparian',
+  'windbreak',
+] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];
 
 /** Trees planted in strict rows and lines rather than scattered: the share of the ground they take. */
-export type RowKind = 'orchard' | 'windbreak';
+export type RowKind = 'orchard' | 'almond' | 'windbreak';
+
+/** Which side of the road: -1 the left, 1 the right (lateral offsets are positive to the right). */
+export type Side = -1 | 1;
+
+/** A set of things that stand beside the road (fence, poles, signs…), by the id the prop pass knows. */
+export interface RoadsideSet {
+  readonly id: string;
+  /** Metres between slots along the road. */
+  readonly every: number;
+  /** The side it stands on, or 0 for both. */
+  readonly side: Side | 0;
+  /** Metres from the centerline. */
+  readonly lateral: number;
+}
+
+/** One place for a roadside prop: lap distance, side and lateral offset. */
+export interface RoadsideSlot {
+  readonly id: string;
+  readonly s: number;
+  readonly side: Side;
+  readonly lateral: number;
+}
 
 /** Which ground palette a zone paints (the terrain colors it by zone). */
-export type GroundId = 'dryGold' | 'orchardFloor' | 'plowed' | 'hillGrass';
+export type GroundId = 'dryGold' | 'orchardFloor' | 'fieldPatchwork' | 'hillGrass';
 
 /**
  * What one stretch of road looks like, as data: easy to retune, nothing in it a renderer has to
@@ -22,10 +52,14 @@ export interface ZoneRecipe {
     readonly density: number;
     /** Weights of the scattered kinds (they need not sum to one). */
     readonly mix: Readonly<Partial<Record<TreeKind, number>>>;
+    /** Kinds that grow on one side of the road only (the creek's trees are on the left). */
+    readonly sideOnly?: Readonly<Partial<Record<TreeKind, Side>>>;
   };
   /** Rows and lines: 0 to 1, how much of the ground they take. */
   readonly rows: Readonly<Partial<Record<RowKind, number>>>;
-  readonly roadside: readonly string[];
+  /** Rows that are planted on one side of the road only. */
+  readonly rowSide?: Readonly<Partial<Record<RowKind, Side>>>;
+  readonly roadside: readonly RoadsideSet[];
   readonly backdrop: string;
 }
 
@@ -105,13 +139,20 @@ export function rowShare(table: SceneryTable, s: number, kind: RowKind): number 
  * same place always grows the same tree): the zone mixes, weighted by how much of each is in
  * force. Null where nothing grows.
  */
-export function pickTreeKind(table: SceneryTable, s: number, u: number): TreeKind | null {
+export function pickTreeKind(
+  table: SceneryTable,
+  s: number,
+  u: number,
+  side?: Side,
+): TreeKind | null {
   const total = new Map<TreeKind, number>();
   for (const { zone, weight } of zoneWeights(table, s)) {
-    const { mix, density } = zone.recipe.trees;
+    const { mix, density, sideOnly } = zone.recipe.trees;
     const sum = TREE_KINDS.reduce((t, k) => t + (mix[k] ?? 0), 0);
     if (sum <= 0 || density <= 0) continue;
     for (const k of TREE_KINDS) {
+      const bound = sideOnly?.[k];
+      if (side !== undefined && bound !== undefined && bound !== side) continue;
       const share = ((mix[k] ?? 0) / sum) * weight * density;
       if (share > 0) total.set(k, (total.get(k) ?? 0) + share);
     }
@@ -128,4 +169,29 @@ export function pickTreeKind(table: SceneryTable, s: number, u: number): TreeKin
     if (at < 0) return k;
   }
   return last;
+}
+
+/**
+ * Where a roadside set stands in a zone: every `every` metres from half a gap in, on its side or
+ * on both, with a small deterministic stagger in s. The prop pass reads these; nothing here draws.
+ */
+export function roadsideSlots(zone: SceneryZone, id: string): RoadsideSlot[] {
+  const set = zone.recipe.roadside.find((r) => r.id === id);
+  if (!set) return [];
+  const seed = [...id].reduce((t, c) => t + c.charCodeAt(0), 0);
+  const out: RoadsideSlot[] = [];
+  const sides: readonly Side[] = set.side === 0 ? [-1, 1] : [set.side];
+  for (let n = 0; zone.from + (n + 0.5) * set.every < zone.to; n++) {
+    for (const side of sides) {
+      const stagger = (hash2(n, side, seed) - 0.5) * set.every * 0.3;
+      const s = zone.from + (n + 0.5) * set.every + stagger;
+      out.push({
+        id,
+        s: Math.min(zone.to - 1e-6, Math.max(zone.from, s)),
+        side,
+        lateral: set.lateral,
+      });
+    }
+  }
+  return out;
 }

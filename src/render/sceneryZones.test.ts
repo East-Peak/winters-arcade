@@ -5,6 +5,7 @@ import {
   blendedDensity,
   makeTable,
   pickTreeKind,
+  roadsideSlots,
   rowShare,
   zoneAt,
   zoneWeights,
@@ -32,6 +33,41 @@ const table = makeTable(
   ],
   60,
 );
+
+describe('side-bound trees and roadside slots', () => {
+  const creek = recipe('creek', {
+    trees: { density: 1, mix: { riparian: 1, valleyOak: 1 }, sideOnly: { riparian: -1 } },
+    roadside: [
+      { id: 'pole', every: 50, side: 1, lateral: 6 },
+      { id: 'post', every: 20, side: 0, lateral: 5 },
+    ],
+  });
+  const t = makeTable([{ from: 0, to: 400, recipe: creek }]);
+
+  it('keeps a side-bound kind to its side', () => {
+    expect(pickTreeKind(t, 100, 0.9, -1)).toBe('riparian');
+    expect(pickTreeKind(t, 100, 0.1, 1)).toBe('valleyOak');
+    expect(pickTreeKind(t, 100, 0.9, 1)).toBe('valleyOak');
+    expect(pickTreeKind(t, 100, 0.9)).toBe('riparian');
+  });
+
+  it('lists the slots of a roadside set in a zone: in range, on its side, the same every time', () => {
+    const zone = t.zones[0]!;
+    const poles = roadsideSlots(zone, 'pole');
+    expect(poles.length).toBe(8);
+    for (const p of poles) {
+      expect(p.s).toBeGreaterThanOrEqual(0);
+      expect(p.s).toBeLessThan(400);
+      expect(p.side).toBe(1);
+      expect(p.lateral).toBe(6);
+    }
+    expect(roadsideSlots(zone, 'pole')).toEqual(poles);
+    const posts = roadsideSlots(zone, 'post');
+    expect(posts.filter((p) => p.side === 1)).toHaveLength(posts.length / 2);
+    expect(posts.filter((p) => p.side === -1)).toHaveLength(posts.length / 2);
+    expect(roadsideSlots(zone, 'missing')).toEqual([]);
+  });
+});
 
 describe('scenery zone lookup', () => {
   it('finds the zone a distance is in, and clamps outside the ends', () => {
