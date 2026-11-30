@@ -126,7 +126,7 @@ const FEED_REACH: ZoneRecipe = recipe({
 const CLIMB: ZoneRecipe = recipe({
   id: 'climb',
   ground: 'hillGrass',
-  trees: { density: 0.85, mix: { foothillOak: 3, grayPine: 2, valleyOak: 0.3, burntSnag: 0.28 } },
+  trees: { density: 0.75, mix: { foothillOak: 3, grayPine: 2, valleyOak: 0.3, burntSnag: 0.28 } },
   rows: {},
   scrub: 0.5,
   shoulder: { color: 0xc4a066, out: 8.5 },
@@ -145,7 +145,7 @@ const CLIMB: ZoneRecipe = recipe({
 const DESCENT: ZoneRecipe = recipe({
   id: 'descent',
   ground: 'hillGrass',
-  trees: { density: 1.2, mix: { valleyOak: 3, foothillOak: 2, grayPine: 1 } },
+  trees: { density: 1, mix: { valleyOak: 3, foothillOak: 2, grayPine: 1 } },
   rows: {},
   scrub: 0.4,
   shoulder: { color: 0xc09b60, out: 8 },
@@ -162,7 +162,7 @@ const SMALL_VALLEY: ZoneRecipe = recipe({
   id: 'small-valley',
   ground: 'orchardFloor',
   trees: { density: 0.3, mix: { valleyOak: 2, foothillOak: 1 } },
-  rows: { orchard: 0.7, almond: 0.1 },
+  rows: { orchard: 0.45, almond: 0.08 },
   shoulder: { color: 0xb8a88f, out: 6.5 },
   relief: { mult: 0.5, reach: 150 },
   roadside: [
@@ -185,7 +185,7 @@ const CREEK: ZoneRecipe = recipe({
     mix: { riparian: 3, valleyOak: 2, silverSnag: 0.45 },
     sideOnly: { riparian: -1, valleyOak: -1, silverSnag: -1 },
   },
-  rows: { orchard: 0.8 },
+  rows: { orchard: 0.6 },
   rowSide: { orchard: 1 },
   shoulder: { color: 0xc6a770, out: 8 },
   relief: { mult: 0.35, reach: 400 },
