@@ -1,5 +1,7 @@
 import type { Track, TrackSample } from '../track/types';
 import { hillNoise, smoothstep } from './noise';
+import { sceneryFor } from './sceneryRecipes';
+import { reliefAt, makeTable, RELIEF_BLEND, type SceneryTable } from './sceneryZones';
 
 export interface RoadProbe {
   /** Horizontal distance from the point to the road centerline, in metres. */
@@ -50,7 +52,10 @@ export const DEFAULT_TERRAIN: TerrainOptions = {
 export function createTerrainField(
   track: Track,
   options: TerrainOptions = DEFAULT_TERRAIN,
+  zones: SceneryTable = sceneryFor(track.course),
 ): TerrainField {
+  // The zones' relief mixes over its own, wider blend.
+  const reliefZones = makeTable(zones.zones, RELIEF_BLEND);
   const { samples } = track;
   let minX = Infinity;
   let maxX = -Infinity;
@@ -71,10 +76,12 @@ export function createTerrainField(
   };
 
   const heightAt = (x: number, z: number): number => {
-    const { distance, roadY } = probe(x, z);
+    const { distance, roadY, s } = probe(x, z);
     const rise = smoothstep(options.hillStart, options.hillFull, distance);
     const hills = hillNoise(x * options.hillScale, z * options.hillScale, options.seed) - 0.3;
-    return roadY - options.roadbedDrop + rise * hills * options.hillHeight;
+    // Each zone says how much of the hills it keeps near the road (the valley floor is flat).
+    const relief = rise > 0 ? reliefAt(reliefZones, s, distance) : 1;
+    return roadY - options.roadbedDrop + rise * hills * options.hillHeight * relief;
   };
 
   return {

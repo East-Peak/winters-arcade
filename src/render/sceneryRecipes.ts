@@ -31,6 +31,7 @@ const VALLEY_FLOOR: ZoneRecipe = recipe({
   trees: { density: 0.12, mix: { valleyOak: 1 } },
   rows: { orchard: 0.35, almond: 0.15, windbreak: 0.35 },
   shoulder: { color: 0xb9aa98, out: 8.5 },
+  relief: { mult: 0.12, reach: 400 },
   roadside: [
     { id: 'wire-fence', every: 40, side: 0, lateral: 7 },
     { id: 'utility-pole', every: 60, side: 1, lateral: 8.5 },
@@ -49,6 +50,7 @@ const INTERCHANGE: ZoneRecipe = recipe({
   trees: { density: 0.08, mix: { valleyOak: 1 } },
   rows: { orchard: 0.2 },
   shoulder: { color: 0xb9aa98, out: 8.5 },
+  relief: { mult: 0.12, reach: 400 },
   roadside: [
     { id: 'wire-fence', every: 40, side: 0, lateral: 7 },
     { id: 'overpass', every: 300, side: 0, lateral: 0 },
@@ -69,6 +71,7 @@ const ORCHARD_WALLS: ZoneRecipe = recipe({
   rowSize: { width: 1.3, height: 1.9 },
   rowFirst: 12.5,
   shoulder: { color: 0xb2a28f, out: 6 },
+  relief: { mult: 0.12, reach: 400 },
   roadside: [
     { id: 'hulls', every: 25, side: 0, lateral: 5 },
     { id: 'farm-gate', every: 250, side: 1, lateral: 8 },
@@ -152,6 +155,7 @@ const SMALL_VALLEY: ZoneRecipe = recipe({
   trees: { density: 0.3, mix: { valleyOak: 2, foothillOak: 1 } },
   rows: { orchard: 0.7, almond: 0.1 },
   shoulder: { color: 0xb8a88f, out: 6.5 },
+  relief: { mult: 0.5, reach: 150 },
   roadside: [
     { id: 'narrow-bridge', every: 400, side: 0, lateral: 0 },
     { id: 'utility-pole', every: 60, side: -1, lateral: 8 },
@@ -174,6 +178,7 @@ const CREEK: ZoneRecipe = recipe({
   rows: { orchard: 0.8 },
   rowSide: { orchard: 1 },
   shoulder: { color: 0xc6a770, out: 8 },
+  relief: { mult: 0.35, reach: 400 },
   roadside: [
     { id: 'mile-marker', every: 160, side: 1, lateral: 5 },
     { id: 'canal-bridge', every: 800, side: 0, lateral: 0 },

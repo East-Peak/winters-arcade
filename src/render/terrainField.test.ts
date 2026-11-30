@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COURSE_IDS, loadTrack, toWorld, type Track } from '../track';
+import { hillNoise } from './noise';
+import { sceneryFor } from './sceneryRecipes';
+import { reliefAt } from './sceneryZones';
 import { createTerrainField, DEFAULT_TERRAIN, type RoadProbe } from './terrainField';
 
 const track = loadTrack('slice');
@@ -86,5 +89,80 @@ describe('terrain field', () => {
       expect(p.z).toBeGreaterThan(field.bounds.minZ + DEFAULT_TERRAIN.margin - 1);
       expect(p.z).toBeLessThan(field.bounds.maxZ - DEFAULT_TERRAIN.margin + 1);
     }
+  });
+});
+
+describe('terrain relief by zone on the full lap', () => {
+  const full = loadTrack('winters');
+  const ff = createTerrainField(full);
+
+  /** Spread of the ground's height above the road, over places `from` to `to` metres off the road. */
+  const spread = (s0: number, s1: number, from: number, to: number): number => {
+    const hs: number[] = [];
+    for (let s = s0; s <= s1; s += 20) {
+      for (const side of [-1, 1]) {
+        for (let d = from; d <= to; d += 40) {
+          const p = toWorld(full, s, side * d);
+          hs.push(ff.heightAt(p.x, p.z) - ff.probe(p.x, p.z).roadY);
+        }
+      }
+    }
+    const mean = hs.reduce((a, b) => a + b, 0) / hs.length;
+    return Math.sqrt(hs.reduce((a, b) => a + (b - mean) ** 2, 0) / hs.length);
+  };
+
+  it('is flat on the valley floor, the interchange and the orchard walls', () => {
+    expect(spread(200, 1000, 60, 380)).toBeLessThan(1.5);
+    expect(spread(1500, 1900, 60, 380)).toBeLessThan(3.2);
+  });
+
+  it('keeps the hills on the climb and descent, at least eight times as high', () => {
+    const climb = spread(2800, 3300, 60, 380);
+    expect(climb).toBeGreaterThan(spread(200, 1000, 60, 380) * 5);
+    expect(climb).toBeGreaterThan(spread(1500, 1900, 60, 380) * 2.2);
+  });
+
+  it('is in between on the creek road, and hilly again beyond 150 m in the small valley', () => {
+    const creek = spread(5300, 5900, 60, 380);
+    expect(creek).toBeGreaterThan(spread(200, 1000, 60, 380) * 1.5);
+    expect(creek).toBeLessThan(spread(2800, 3300, 60, 380));
+    expect(spread(4500, 5100, 200, 380)).toBeGreaterThan(spread(4500, 5100, 40, 140) * 1.4);
+  });
+
+  it('blends the relief across a zone edge: no step where the flats meet the hills', () => {
+    const zones = sceneryFor(full.course);
+    let worst = 0;
+    let last = Number.NaN;
+    for (let s = 1700; s <= 2400; s += 5) {
+      const r = reliefAt(zones, s, 200);
+      if (!Number.isNaN(last)) worst = Math.max(worst, Math.abs(r - last));
+      last = r;
+    }
+    expect(worst).toBeLessThan(0.06);
+    expect(reliefAt(zones, 1800, 200)).toBeLessThan(0.2);
+    expect(reliefAt(zones, 2400, 200)).toBeGreaterThan(0.99);
+    // 150 m wide: a quarter of the way through it is still mostly flat, not yet hills.
+    expect(reliefAt(zones, 2000 - 75, 200)).toBeLessThan(0.2);
+    expect(reliefAt(zones, 2000 + 75, 200)).toBeGreaterThan(0.9);
+  });
+
+  it('leaves the road exactly where it was: the bed is the same under every zone', () => {
+    for (let s = 0; s <= full.length; s += 25) {
+      const p = toWorld(full, s, 0);
+      expect(ff.heightAt(p.x, p.z)).toBeCloseTo(p.y - DEFAULT_TERRAIN.roadbedDrop, 6);
+    }
+  });
+
+  it("is today's ground on the slice, to the metre", () => {
+    const shortTrack = loadTrack('slice');
+    const sf = createTerrainField(shortTrack);
+    const p = toWorld(shortTrack, 500, 120);
+    const { distance, roadY } = sf.probe(p.x, p.z);
+    expect(distance).toBeGreaterThan(100);
+    // The old formula, written out.
+    const t = Math.min(1, Math.max(0, (distance - 10) / 120));
+    const rise = t * t * (3 - 2 * t);
+    const hills = hillNoise(p.x / 170, p.z / 170, DEFAULT_TERRAIN.seed) - 0.3;
+    expect(sf.heightAt(p.x, p.z)).toBeCloseTo(roadY - 0.6 + rise * hills * 46, 9);
   });
 });

@@ -73,6 +73,11 @@ export interface ZoneRecipe {
   readonly rowFirst?: number;
   /** The road's shoulder: its color and how far out it runs from the centerline (default today's dirt, 8.5 m). */
   readonly shoulder?: { readonly color: number; readonly out: number };
+  /**
+   * How much of the hill height the ground keeps here: `mult` within `reach` metres of the road,
+   * giving way to the full hills over the next 100 m. Default: the hills as they are.
+   */
+  readonly relief?: { readonly mult: number; readonly reach: number };
   /** Low scrub mounds: 0 none, 1 thick. */
   readonly scrub?: number;
   /** Rows that are planted on one side of the road only. */
@@ -268,4 +273,28 @@ export function hillsShare(table: SceneryTable, s: number): number {
     (t, z) => t + (z.zone.recipe.backdrop === 'hills' ? z.weight : 0),
     0,
   );
+}
+
+/** Metres over which the ground's relief changes from one zone's to the next's. */
+export const RELIEF_BLEND = 150;
+
+/**
+ * The share of the hills' height the ground keeps at lap distance `s`, `distance` metres from the
+ * road: each zone's own multiplier (flat near the road, the hills beyond its reach), mixed over
+ * `RELIEF_BLEND` metres across a zone edge.
+ */
+export function reliefAt(table: SceneryTable, s: number, distance: number): number {
+  const wide = table.blend === RELIEF_BLEND ? table : { ...table, blend: RELIEF_BLEND };
+  let total = 0;
+  for (const { zone, weight } of zoneWeights(wide, s)) {
+    const relief = zone.recipe.relief;
+    if (!relief) {
+      total += weight;
+      continue;
+    }
+    total +=
+      weight *
+      (relief.mult + (1 - relief.mult) * smoothstep(relief.reach, relief.reach + 100, distance));
+  }
+  return total;
 }
