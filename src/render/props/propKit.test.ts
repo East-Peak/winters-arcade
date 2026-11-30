@@ -1,6 +1,19 @@
 import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { PropBuilder, beam, nth, plate, ribbon, slab, solid, stringWire, tube } from './propKit';
+import {
+  PropBuilder,
+  beam,
+  nth,
+  plate,
+  ribbon,
+  slab,
+  solid,
+  stringWire,
+  tube,
+  wheel,
+  panel,
+  tint,
+} from './propKit';
 
 const bounds = (b: PropBuilder): Box3 =>
   new Box3().setFromBufferAttribute(b.build().getAttribute('position') as never);
@@ -134,5 +147,76 @@ describe('stringWire', () => {
     expect(box.min.z).toBeCloseTo(0, 1);
     expect(box.max.z).toBeCloseTo(30, 1);
     expect(b.triangleCount).toBe(24);
+  });
+});
+
+describe('hideTop and wheel', () => {
+  it('leaves an open top off a tub', () => {
+    const b = new PropBuilder();
+    solid(
+      b,
+      [
+        [0, 0, 0],
+        [1, 0, 0],
+        [1, 1, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+        [1, 0, 1],
+        [1, 1, 1],
+        [0, 1, 1],
+      ],
+      [
+        [0, 1, 2, 3],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [3, 2, 6, 7],
+        [0, 3, 7, 4],
+        [1, 2, 6, 5],
+      ],
+      0x808080,
+      { hideTop: true },
+    );
+    expect(b.triangleCount).toBe(10);
+  });
+
+  it('a wheel turns about x, with one cap on the outside', () => {
+    const b = new PropBuilder();
+    wheel(b, [1, 0.5, 0], 0.5, 0.3, 6, 0x111111, 0xcccccc, 1);
+    const box = bounds(b);
+    expect(box.max.x - box.min.x).toBeCloseTo(0.3, 5);
+    expect(box.min.y).toBeCloseTo(0, 1);
+    expect(box.max.y).toBeCloseTo(1, 1);
+    // six side quads and a four-triangle cap on +x
+    expect(b.triangleCount).toBe(12 + 4);
+  });
+});
+
+describe('panel and tint', () => {
+  const normalOf = (side: 'front' | 'back' | 'left' | 'right'): number[] => {
+    const b = new PropBuilder();
+    panel(b, side, 1, 3, 0.5, 2, 4, 0xffffff);
+    const n = b.build().getAttribute('normal');
+    return [n.getX(0), n.getY(0), n.getZ(0)];
+  };
+
+  it('faces each wall outward', () => {
+    expect(normalOf('front')[2]).toBeCloseTo(1, 5);
+    expect(normalOf('back')[2]).toBeCloseTo(-1, 5);
+    expect(normalOf('right')[0]).toBeCloseTo(1, 5);
+    expect(normalOf('left')[0]).toBeCloseTo(-1, 5);
+  });
+
+  it('sits at the given offset and covers the given span', () => {
+    const b = new PropBuilder();
+    panel(b, 'right', -2, 2, 1, 3, 5, 0xffffff);
+    const box = bounds(b);
+    expect([box.min.x, box.max.x]).toEqual([5, 5]);
+    expect([box.min.z, box.max.z]).toEqual([-2, 2]);
+    expect([box.min.y, box.max.y]).toEqual([1, 3]);
+  });
+
+  it('tint scales a hex color toward black', () => {
+    expect(tint(0xff8040, 0.5)).toBe(0x7f4020);
+    expect(tint(0x102030, 1)).toBe(0x102030);
   });
 });

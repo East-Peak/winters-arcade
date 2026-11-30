@@ -58,6 +58,9 @@ export const PROP = {
   woolDark: 0xd0c8b2,
   sheepFace: 0x3d352f,
   water: 0x4f7f86,
+  ditch: 0x1f2912,
+  bank: 0x9a8a62,
+  bankDark: 0x7a6c4a,
   road: 0x4e5c54,
 
   // nature and people

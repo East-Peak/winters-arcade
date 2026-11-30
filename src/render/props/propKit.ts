@@ -81,6 +81,8 @@ export function shadeOf(normal: Vec3): number {
 export interface SolidOptions {
   /** Leave off faces that point straight down: the form rests on the ground or on something else. */
   hideBottom?: boolean;
+  /** Leave off faces that point straight up: an open tub or bin. */
+  hideTop?: boolean;
   /** Pick a color for each face by its outward normal (a roof's slopes against its gable ends). */
   colorOf?: (normal: Vec3) => number;
 }
@@ -112,6 +114,7 @@ export function solid(
       n = mul(n, -1);
     }
     if (options.hideBottom && n[1] < -0.95) continue;
+    if (options.hideTop && n[1] > 0.95) continue;
     const paint = options.colorOf ? options.colorOf(n) : color;
     const shade = shadeOf(n);
     for (let i = 1; i < pts.length - 1; i++)
@@ -308,4 +311,73 @@ export function gable(
     slope,
     { hideBottom: true, colorOf: (n) => (Math.abs(n[2]) > 0.9 ? gableEnd : slope) },
   );
+}
+
+/**
+ * A wheel with its axle along x: a prism of `sides` facets in `tire`, with a cap in `cap` on the
+ * +x face (`side` 1), the -x face (-1) or both (0). A wheel on a vehicle's flank needs only its
+ * outer cap.
+ */
+export function wheel(
+  b: PropBuilder,
+  center: Vec3,
+  r: number,
+  width: number,
+  sides: number,
+  tire: number,
+  cap: number,
+  side: -1 | 0 | 1 = 0,
+): void {
+  const verts: Vec3[] = [];
+  for (const dx of [-width / 2, width / 2]) {
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      verts.push([center[0] + dx, center[1] + Math.cos(a) * r, center[2] + Math.sin(a) * r]);
+    }
+  }
+  const faces: number[][] = [];
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides;
+    faces.push([i, j, sides + j, sides + i]);
+  }
+  const ring = (offset: number): number[] => Array.from({ length: sides }, (_, i) => offset + i);
+  if (side <= 0) faces.push(ring(0));
+  if (side >= 0) faces.push(ring(sides));
+  solid(b, verts, faces, tire, { colorOf: (n) => (Math.abs(n[0]) > 0.9 ? cap : tire) });
+}
+
+export type Wall = 'front' | 'back' | 'left' | 'right';
+
+/**
+ * A flat rectangle on a wall, facing out. `u0..u1` runs along the wall (x on front and back, z on
+ * left and right), `y0..y1` up it, and `offset` is where the wall stands (z or x).
+ */
+export function panel(
+  b: PropBuilder,
+  wall: Wall,
+  u0: number,
+  u1: number,
+  y0: number,
+  y1: number,
+  offset: number,
+  color: number,
+): void {
+  // Bottom-left then bottom-right as seen from outside the wall.
+  const at = (u: number, y: number): Vec3 => {
+    switch (wall) {
+      case 'front':
+      case 'back':
+        return [u, y, offset];
+      default:
+        return [offset, y, u];
+    }
+  };
+  const [left, right] = wall === 'front' || wall === 'left' ? [u0, u1] : [u1, u0];
+  b.quad(at(left, y0), at(right, y0), at(right, y1), at(left, y1), color);
+}
+
+/** A hex color scaled by `k` (below 1 darkens), kept in 0xRRGGBB. */
+export function tint(hex: number, k: number): number {
+  const part = (shift: number): number => Math.min(255, Math.floor(((hex >> shift) & 255) * k));
+  return (part(16) << 16) | (part(8) << 8) | part(0);
 }

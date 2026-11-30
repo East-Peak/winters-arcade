@@ -1,4 +1,4 @@
-import { Box3, type BufferGeometry } from 'three';
+import { Box3, type BufferGeometry, Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PropBuilder } from './propKit';
 import type { Vec3 } from '../meshBuilder';
@@ -75,4 +75,45 @@ export function describeProps(family: string, specs: readonly PropSpec[]): void 
       });
     }
   });
+}
+
+/** The bounding box of what a builder has drawn so far. */
+export function boundsOf(b: PropBuilder): Box3 {
+  return new Box3().setFromBufferAttribute(b.build().getAttribute('position') as never);
+}
+
+/** Indices of the vertices whose color is `hex`, allowing for the face shading the builder applies. */
+function verticesOfColor(b: PropBuilder, hex: number): number[] {
+  const c = b.build().getAttribute('color');
+  const want = new Color().setHex(hex);
+  const peak = Math.max(want.r, want.g, want.b, 1e-6);
+  const out: number[] = [];
+  for (let i = 0; i < c.count; i++) {
+    const k = Math.max(c.getX(i), c.getY(i), c.getZ(i)) / peak;
+    const near = (got: number, target: number): boolean =>
+      Math.abs(got - target * k) <= 0.01 + 0.08 * target * k;
+    if (
+      k > 0.5 &&
+      k < 1.05 &&
+      near(c.getX(i), want.r) &&
+      near(c.getY(i), want.g) &&
+      near(c.getZ(i), want.b)
+    )
+      out.push(i);
+  }
+  return out;
+}
+
+/** How many vertices of a builder's mesh are (nearly) the given hex color. */
+export function countColor(b: PropBuilder, hex: number): number {
+  return verticesOfColor(b, hex).length;
+}
+
+/** The mean position of the vertices of one color (NaN components when there are none). */
+export function centroidOfColor(b: PropBuilder, hex: number): [number, number, number] {
+  const p = b.build().getAttribute('position');
+  const ids = verticesOfColor(b, hex);
+  const mean = (get: (i: number) => number): number =>
+    ids.reduce((s, i) => s + get(i), 0) / ids.length;
+  return [mean((i) => p.getX(i)), mean((i) => p.getY(i)), mean((i) => p.getZ(i))];
 }

@@ -47,7 +47,7 @@ const SIGN_CENTER = 2.1;
 
 /** A stop sign: red octagon with a white rim, 0.75 m across, on a steel post. */
 export function stopSign(b: PropBuilder): void {
-  signPost(b, 0, SIGN_CENTER + 0.3);
+  signPost(b, 0, SIGN_CENTER);
   plate(b, ngon(0, SIGN_CENTER, STOP_R, 8, Math.PI / 8), 0, PROP.signWhite, PROP.signBack);
   plate(b, ngon(0, SIGN_CENTER, STOP_R * 0.9, 8, Math.PI / 8), 0.01, PROP.signRed);
 }
@@ -209,7 +209,7 @@ export function mailboxCluster(b: PropBuilder): void {
 
 const family = 'sign';
 export const signProps: PropSpec[] = [
-  { id: 'stopSign', family, budget: 40, size: [0.75, 2.4, 0.09], build: stopSign },
+  { id: 'stopSign', family, budget: 40, size: [0.75, 2.475, 0.09], build: stopSign },
   ...DIAMOND_VARIANTS.map((v): PropSpec => ({
     id: `diamondSign:${v}`,
     family,
