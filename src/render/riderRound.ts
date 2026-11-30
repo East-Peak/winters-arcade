@@ -918,6 +918,7 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
     cz: number,
     color: Ring['color'],
     roll = 0,
+    cleft = 0,
   ): Ring => {
     // The ring lies square to the curved spine: its depth axis tilts with the roll.
     const t = (roll * Math.PI) / 180;
@@ -927,6 +928,15 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
       u: at(rx * chunkAt(y, rig).x, 0, 0),
       v: at(0, depth * Math.sin(t), depth * Math.cos(t)),
       color,
+      // The seat: a soft cleft down the middle of the back, so the rump is two lobes.
+      ...(cleft > 0
+        ? {
+            shape: (a: number): readonly [number, number] => {
+              const back = Math.exp(-(((a - Math.PI / 2) / 0.3) ** 2));
+              return [Math.cos(a), Math.sin(a) * (1 - cleft * back)];
+            },
+          }
+        : {}),
     };
   };
   const T = TORSO;
@@ -935,12 +945,11 @@ function bodyLump(kit: Kit, rig: RoundRig): Lump {
       ring(-0.05, 0, 0, -0.006, kit.shorts),
       ring(-0.047, 0.07, 0.05, -0.008, kit.shorts),
       ring(-0.039, 0.115, 0.082, -0.006, kit.shorts),
-      ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
       // The hem follows the body: snug, just above the widest part of the rump, dipping a little at
       // the center back. (Toy: a stripe in the helmet color along it, to read at distance.)
-      ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts),
-      ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts),
-      ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], hem(jersey), T[2]![4]),
+      ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts, 0, 0.3),
+      ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts, 0, 0.34),
+      ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], hem(jersey), T[2]![4], 0.3),
       ring(0.07, 0.155, 0.095, -0.009, jersey, 1.5),
       ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat), T[3]![4]),
       ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(flat), T[4]![4]),
@@ -1029,14 +1038,18 @@ function headLump(kit: Kit, rig: RoundRig): Lump {
     4,
   );
   lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
-  // Ears.
+  // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).
   for (const x of [-1, 1]) {
-    lump.loft(blobRings(at(x * 0.0775, -0.01, 0.012), [0.01, 0.026, 0.02], 2, skin), 5);
+    lump.loft(
+      blobRings(at(x * 0.0775, HELMET.ear.mid, HELMET.ear.z), [0.01, 0.026, 0.02], 2, skin),
+      5,
+    );
   }
-  // Wrap sunglasses: one large dark gray shield across the upper face, lighter along its top edge,
-  // wrapping round to both temples.
+  // Sunglasses: one dark gray shield 4.5 cm tall and about 15 cm across the front, wrapping only
+  // to the temple (ending about 4 cm in front of the ear), lighter along its top edge, with a thin
+  // arm back to the ear. Its top touches the brow and its bottom stops well above the nostrils.
   const onShield = (a: number): boolean =>
-    Math.abs((((a * 180) / Math.PI - 270 + 540) % 360) - 180) < 78;
+    Math.abs((((a * 180) / Math.PI - 270 + 540) % 360) - 180) < 70;
   const shield = (y: number, rx: number, rz: number, edge = false): Ring => ({
     c: at(0, y, 0),
     u: at(rx, 0, 0),
@@ -1045,104 +1058,161 @@ function headLump(kit: Kit, rig: RoundRig): Lump {
   });
   lump.loft(
     [
-      shield(0.054, 0.0805, 0.0975, true),
-      shield(0.046, 0.0808, 0.098),
-      shield(-0.014, 0.0816, 0.0985),
+      shield(HELMET.glassesTop, 0.0803, 0.0972, true),
+      shield(0.05, 0.0806, 0.0975),
+      shield(0.005, 0.0805, 0.0978),
     ],
-    12,
+    16,
   );
+  for (const x of [-1, 1]) {
+    rod(
+      lump,
+      at(x * 0.0765, 0.034, -0.038),
+      at(x * 0.0795, 0.03, HELMET.ear.z - 0.004),
+      0.003,
+      0x3a3d44,
+      4,
+    );
+  }
   return lump;
 }
 
 /**
- * The helmet's key numbers in the head's frame (meters; -z is the face): the rim's front and rear
- * points, the glasses' top edge, and the vent strips (length along the shell, and the angle around
- * the lengthwise section where each runs, in degrees from the right, 90 on top).
+ * The helmet's key numbers in the head's frame (meters; -z is the face): the head's own landmarks
+ * (ear top and middle, brow, glasses' top edge, skull top), the rim's front and rear points and
+ * its height along the head, and the vent strips (length, the angle around the lengthwise section
+ * where each runs, in degrees from the right with 90 on top, and where each starts).
  */
+const RIM: readonly (readonly [number, number])[] = [
+  [-0.105, 0.07],
+  [-0.07, 0.062],
+  [-0.035, 0.056],
+  [0.012, 0.048],
+  [0.05, 0.038],
+  [0.09, 0.028],
+  [0.125, 0.022],
+  [0.15, 0.02],
+  [0.167, 0.02],
+];
+/** The rim's height at z: down from the brow over the ear to the nape, a straight run at the tail. */
+const rimAt = (z: number): number => {
+  if (z <= RIM[0]![0]) return RIM[0]![1];
+  for (let i = 0; i + 1 < RIM.length; i++) {
+    const [z0, y0] = RIM[i]!;
+    const [z1, y1] = RIM[i + 1]!;
+    if (z <= z1) return y0 + ((y1 - y0) * (z - z0)) / (z1 - z0);
+  }
+  return RIM[RIM.length - 1]![1];
+};
+
 export const HELMET = {
-  front: { y: 0.077, z: -0.108 },
-  rear: { y: -0.005, z: 0.167 },
+  ear: { top: 0.038, mid: 0.012, z: 0.012 },
+  brow: 0.05,
   glassesTop: 0.054,
+  skullTop: 0.115,
+  front: { y: 0.07, z: -0.105 },
+  rear: { y: 0.02, z: 0.167 },
+  rimAt,
+  strapWidth: 0.004,
   vents: [
-    { length: 0.14, angle: 90 },
-    { length: 0.1, angle: 45 },
-    { length: 0.1, angle: 135 },
-    { length: 0.035, angle: 67.5 },
-    { length: 0.035, angle: 112.5 },
-    { length: 0.035, angle: 67.5 },
-    { length: 0.035, angle: 112.5 },
+    { length: 0.137, angle: 90, z0: -0.039 },
+    { length: 0.103, angle: 60, z0: -0.039 },
+    { length: 0.103, angle: 120, z0: -0.039 },
+    { length: 0.035, angle: 75, z0: -0.105 },
+    { length: 0.035, angle: 105, z0: -0.105 },
   ],
 };
 
 const HELMET_DARK = 0x14141a;
+const STRAP_GRAY = 0x7a7d86;
 
 /**
- * A modern aero road helmet: a shell 0.275 long, 0.205 wide and 0.15 tall worn level, lofted front
- * to back so its vent strips run parallel and nothing pinches at the crown. The rim runs down
- * toward the rear along the eye-ear line; the highest point sits a little behind the middle; the
- * brow is blunt and the tail rounded and squared off. A near-black rim band runs round the edge,
- * seven dark vent strips mark the shell, short straps run to the ear and a cradle sits at the nape.
+ * A modern aero road helmet that wraps the skull: a D-shaped section (sides straight down past the
+ * temples, as wide at the rim as at mid-height) lofted front to back, 0.275 long, 0.20 wide, a
+ * crown 3.8 cm over the skull. The rim runs from 2 cm over the brow, down past the ear (1 cm above
+ * its top), to mid-ear height at the nape; the brow is blunt and the tail squared off. A near-black
+ * rim band runs round the edge and five dark vent strips run front to back, parallel.
  */
 function helmetLump(kit: Kit): Lump {
   const lump = new Lump();
-  const sides = 16;
-  const { front, rear } = HELMET;
+  const sides = 24;
   // Stations front to back: z, the crown's height, half the width.
   const stations: [number, number, number][] = [
-    [-0.108, 0.113, 0.078],
-    [-0.0737, 0.13, 0.095],
-    [-0.0394, 0.141, 0.1],
-    [-0.005, 0.146, 0.1025],
-    [0.0294, 0.145, 0.1025],
-    [0.0637, 0.132, 0.1],
-    [0.098, 0.112, 0.096],
-    [0.1324, 0.092, 0.09],
-    [0.167, 0.072, 0.082],
+    [-0.105, 0.115, 0.08],
+    [-0.07, 0.14, 0.094],
+    [-0.035, 0.15, 0.099],
+    [0.0, 0.153, 0.1],
+    [0.035, 0.151, 0.1],
+    [0.07, 0.143, 0.099],
+    [0.105, 0.128, 0.096],
+    [0.14, 0.108, 0.09],
+    [0.167, 0.09, 0.082],
   ];
   const near = (a: number, deg: number): boolean =>
-    Math.abs((((a * 180) / Math.PI - deg + 540) % 360) - 180) < 11;
+    Math.abs((((a * 180) / Math.PI - deg + 540) % 360) - 180) < 7;
   const last = stations.length - 1;
   const color = (i: number) => (a: number) => {
-    // The rim band: the lower flank of the section is near-black.
-    if (Math.sin(a) < -0.6) return HELMET_DARK;
-    const along = (from: number, to: number): boolean => i >= from && i <= to;
-    // Three long strips on top (center 14 cm, sides 10), short slots on the brow and at the tail.
-    if (near(a, 90) && along(1, 4)) return HELMET_DARK;
-    if ((near(a, 45) || near(a, 135)) && along(2, 3)) return HELMET_DARK;
-    if ((near(a, 67.5) || near(a, 112.5)) && (i <= 1 || i >= last - 1)) return HELMET_DARK;
+    // The rim band: the lower flank of the section and its edge are near-black.
+    if (Math.sin(a) < 0.05) return HELMET_DARK;
+    // Three long strips on top (center 14 cm, sides 10) and two short slots on the brow.
+    if (near(a, 90) && i >= 2 && i <= 6) return HELMET_DARK;
+    if ((near(a, 60) || near(a, 120)) && i >= 2 && i <= 5) return HELMET_DARK;
+    if ((near(a, 75) || near(a, 105)) && i === 1) return HELMET_DARK;
     return kit.helmet;
   };
-  const rings: Ring[] = [];
-  const section = (z: number, top: number, rx: number, i: number, flat = 1): Ring => {
-    const t = (z - front.z) / (rear.z - front.z);
-    const rim = front.y + (rear.y - front.y) * t;
-    const ry = ((top - rim) / 2) * flat;
+  const section = (z: number, top: number, rx: number, i: number, scale = 1): Ring => {
+    const rim = rimAt(z);
+    const height = top - rim;
+    const depth = 0.012; // the underside, a dark lip below the rim
     return {
-      c: at(0, rim + (top - rim) / 2, z),
-      u: at(rx * flat, 0, 0),
-      v: at(0, ry, 0),
+      c: at(0, rim, z),
+      u: at(rx * scale, 0, 0),
+      v: at(0, height * scale, 0),
       color: color(i),
+      // A D: the upper half a boxy arch (straight sides), the lower half a shallow dark lip.
+      shape: (a) => {
+        const c = Math.cos(a);
+        const sn = Math.sin(a);
+        if (sn >= 0) return [Math.sign(c) * Math.abs(c) ** (2 / 3), sn ** (2 / 3)];
+        return [c * 0.92, (sn * depth) / Math.max(height, 0.01)];
+      },
     };
   };
-  // A flat cap closes the brow, another the tail: a ring collapsed to its center at the same z.
-  rings.push(section(stations[0]![0], stations[0]![1], 0, 0));
+  const rings: Ring[] = [];
+  // A flat cap closes the brow and another the tail: a ring collapsed to its center at the same z.
+  // A rounded corner first (a ring at the same z, smaller), so no fan of creases meets at a point.
+  const first = stations[0]!;
+  const tail = stations[last]!;
+  rings.push(section(first[0], first[1], first[2], 0, 0));
+  rings.push(section(first[0], first[1], first[2], 0, 0.55));
   stations.forEach(([z, top, rx], i) => rings.push(section(z, top, rx, i)));
-  rings.push(section(stations[last]![0], stations[last]![1], 0, last));
+  rings.push(section(tail[0], tail[1], tail[2], last, 0.55));
+  rings.push(section(tail[0], tail[1], tail[2], last, 0));
   lump.loft(rings, sides);
   return lump;
 }
 
-/** Short dark straps from the rim to the ear and the retention cradle at the nape. */
+/**
+ * Thin mid-gray straps, 4 mm wide: a front leg from the rim just ahead of the ear and a rear leg
+ * just behind it, meeting 1 cm below the lobe, then one strap under the jaw.
+ */
 function strapsLump(): Lump {
   const lump = new Lump();
-  // Short straps: from the rim in front of and behind the ear, meeting below it.
+  const r = HELMET.strapWidth / 2;
   for (const x of [-1, 1]) {
-    const ear = at(x * 0.072, -0.05, 0.008);
-    rod(lump, at(x * 0.09, 0.052, -0.03), ear, 0.003, HELMET_DARK, 4);
-    rod(lump, at(x * 0.088, 0.04, 0.045), ear, 0.003, HELMET_DARK, 4);
+    const meet = at(x * 0.074, -0.024, HELMET.ear.z);
+    rod(lump, at(x * 0.097, rimAt(-0.01) - 0.003, -0.012), meet, r, STRAP_GRAY, 4);
+    rod(lump, at(x * 0.097, rimAt(0.034) - 0.003, 0.034), meet, r, STRAP_GRAY, 4);
+    rod(lump, meet, at(x * 0.04, -0.103, -0.005), r, STRAP_GRAY, 4);
+    rod(lump, at(x * 0.04, -0.103, -0.005), at(0, -0.11, -0.022), r, STRAP_GRAY, 4);
   }
-  // The retention cradle at the nape, under the tail's rim.
-  lump.loft(blobRings(at(0, -0.022, 0.125), [0.036, 0.02, 0.022], 2, HELMET_DARK), 8);
+  return lump;
+}
+
+/** The retention cradle at the nape, a small dark dial under the tail's rim. */
+function cradleLump(): Lump {
+  const lump = new Lump();
+  lump.loft(blobRings(at(0, 0.0, 0.122), [0.032, 0.016, 0.018], 2, HELMET_DARK), 8);
   return lump;
 }
 
@@ -1360,6 +1430,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   mesh(headLump(kit, rig), head, 'head', rig.style);
   mesh(helmetLump(kit), head, 'helmet', rig.style);
   mesh(strapsLump(), head, 'straps', rig.style);
+  mesh(cradleLump(), head, 'cradle', rig.style);
   torso.add(head);
   lean.add(torso);
 
@@ -1509,7 +1580,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
     torso.position.set(0, rig.torso.y + rise, rig.torso.z - slide);
     placeArms(drops ? 'drops' : 'hoods');
     // The head stays level, a few degrees below it, looking up the road however flat the back is.
-    head.rotation.x = -torso.rotation.x + 0.07;
+    head.rotation.x = -torso.rotation.x + 0.035;
     placeLegs(angle, posture, rise, slide);
     crank.rotation.x = -angle;
     wheels[0].rotation.x = -angle * WHEEL_PER_CRANK;

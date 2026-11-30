@@ -607,46 +607,84 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
   });
 });
 
-describe('the helmet is a modern aero road shell', () => {
+describe('the helmet wraps the skull like a modern aero road shell', () => {
+  const headOf = (style = 0, pose = 'seated') => {
+    const a = posed(pose, 0);
+    void style;
+    return a.torso.getObjectByName('head')!.parent!;
+  };
   const helmetOf = (style = 0) => {
     const a = createRider(1, false, 'round', style);
     const head = a.torso.getObjectByName('head')!.parent!;
     const mesh = head.getObjectByName('helmet') as Mesh;
     mesh.geometry.computeBoundingBox();
-    return { mesh, box: mesh.geometry.boundingBox! };
+    return { mesh, box: mesh.geometry.boundingBox!, head };
   };
 
-  it('is 0.27 to 0.28 long, 0.20 to 0.21 wide and 0.15 tall, wider than tall from behind', () => {
+  it('is 0.27 to 0.28 long, 0.20 to 0.21 wide, 13 to 15 cm tall, about 1.8 times as long as it is tall', () => {
     const size = helmetOf().box.getSize(new Vector3());
     expect(size.z).toBeGreaterThan(0.265);
     expect(size.z).toBeLessThan(0.285);
     expect(size.x).toBeGreaterThan(0.195);
     expect(size.x).toBeLessThan(0.215);
-    expect(size.y).toBeGreaterThan(0.14);
-    expect(size.y).toBeLessThan(0.165);
+    expect(size.y).toBeGreaterThan(0.13);
+    expect(size.y).toBeLessThan(0.155);
+    expect(size.z / size.y).toBeGreaterThan(1.6);
+    expect(size.z / size.y).toBeLessThan(2.1);
   });
 
-  it('is worn level: the rim pitch within 8 degrees of the eye-ear line, the rear rim lower than the front', () => {
-    const eyeEar = deg(Math.atan2(0.02 - -0.01, 0.012 - -0.085));
-    const pitch = deg(Math.atan2(HELMET.front.y - HELMET.rear.y, HELMET.rear.z - HELMET.front.z));
-    expect(Math.abs(pitch - eyeEar)).toBeLessThan(8);
-    expect(HELMET.rear.y).toBeLessThan(HELMET.front.y);
+  it('stands the crown 3 to 4 cm above the skull top', () => {
+    const crown = helmetOf().box.max.y;
+    expect(crown - HELMET.skullTop).toBeGreaterThan(0.03);
+    expect(crown - HELMET.skullTop).toBeLessThan(0.042);
+  });
+
+  it('fits the head landmarks: the side rim within 1.5 cm above the ear top, the front rim 2 to 3 cm above the brow, the rear rim lower than the ear top (about mid-ear)', () => {
+    const side = HELMET.rimAt(0.012) - HELMET.ear.top;
+    expect(side).toBeGreaterThan(0);
+    expect(side).toBeLessThanOrEqual(0.015);
+    expect(HELMET.front.y - HELMET.brow).toBeGreaterThanOrEqual(0.02);
+    expect(HELMET.front.y - HELMET.brow).toBeLessThanOrEqual(0.03);
+    expect(HELMET.rimAt(0.125)).toBeLessThan(HELMET.ear.top);
+    expect(Math.abs(HELMET.rimAt(0.125) - HELMET.ear.mid)).toBeLessThan(0.015);
     // The brow sits 1.5 to 3.5 cm above the glasses' top edge.
     expect(HELMET.front.y - HELMET.glassesTop).toBeGreaterThan(0.015);
     expect(HELMET.front.y - HELMET.glassesTop).toBeLessThan(0.035);
-    // It overhangs the forehead by about 2 cm and reaches about 4 cm behind the skull.
-    expect(HELMET.front.z).toBeLessThan(-0.095 - 0.01);
+    // It overhangs the forehead and reaches back past the skull.
+    expect(HELMET.front.z).toBeLessThan(-0.095 - 0.005);
     expect(HELMET.rear.z).toBeGreaterThan(0.095 + 0.03);
   });
 
-  it('has at least five long vent strips (three on top, two front, two rear), parallel and not converging', () => {
-    expect(HELMET.vents.length).toBeGreaterThanOrEqual(7);
+  it('has sides that come down vertically: as wide at the rim as at mid-height', () => {
+    const { mesh } = helmetOf();
+    const pos = mesh.geometry.getAttribute('position');
+    let overall = 0;
+    let nearRim = 0;
+    const rim = HELMET.rimAt(0);
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getZ(i)) > 0.02) continue;
+      overall = Math.max(overall, Math.abs(pos.getX(i)));
+      if (pos.getY(i) < rim + 0.015) nearRim = Math.max(nearRim, Math.abs(pos.getX(i)));
+    }
+    expect(nearRim).toBeGreaterThan(overall - 0.015);
+  });
+
+  it('is level in the world on the hoods: the rim line within about 14 degrees of horizontal', () => {
+    const head = headOf();
+    head.updateWorldMatrix(true, false);
+    const face = new Vector3(0, 0, -1).transformDirection(head.matrixWorld);
+    const gaze = deg(Math.asin(face.y));
+    const rim = deg(Math.atan2(HELMET.front.y - HELMET.rear.y, HELMET.rear.z - HELMET.front.z));
+    expect(Math.abs(rim + gaze)).toBeLessThan(14);
+  });
+
+  it('has five or more vent strips (three long on top, two short on the brow), no rear U, parallel and not converging', () => {
+    expect(HELMET.vents.length).toBeGreaterThanOrEqual(5);
     const top = HELMET.vents.filter((v) => v.length >= 0.09);
     expect(top.length).toBe(3);
     expect(Math.max(...top.map((v) => v.length))).toBeGreaterThanOrEqual(0.13);
-    // Parallel strips: the same angular positions over their whole run.
-    const angles = new Set(top.map((v) => v.angle));
-    expect(angles.size).toBe(3);
+    expect(new Set(top.map((v) => v.angle)).size).toBe(3);
+    expect(HELMET.vents.every((v) => v.z0 < 0.1)).toBe(true);
   });
 
   it('has a near-black rim band and vents, the team color on the shell', () => {
@@ -663,10 +701,9 @@ describe('the helmet is a modern aero road shell', () => {
     expect(bright).toBeGreaterThan(40);
   });
 
-  it('has no pole pinch at the crown: the shell is lofted front to back, so no ring collapses at the top', () => {
+  it('has no pole pinch at the crown: the highest vertices are spread along z (a ridge)', () => {
     const { mesh } = helmetOf();
     const pos = mesh.geometry.getAttribute('position');
-    // The highest vertices are spread along z (a ridge), not gathered at one point.
     let top = -Infinity;
     for (let i = 0; i < pos.count; i++) top = Math.max(top, pos.getY(i));
     let lo = Infinity;
@@ -678,5 +715,73 @@ describe('the helmet is a modern aero road shell', () => {
       }
     }
     expect(hi - lo).toBeGreaterThan(0.02);
+  });
+});
+
+describe('the glasses and straps', () => {
+  const headMesh = (name: string): Mesh => {
+    const a = createRider(1, false, 'round', 0);
+    return a.torso.getObjectByName('head')!.parent!.getObjectByName(name) as Mesh;
+  };
+
+  it('is one dark gray shield about 4.5 cm tall and 14 to 16 cm across, ending 2.5 cm or more in front of the ear', () => {
+    const mesh = headMesh('head');
+    const pos = mesh.geometry.getAttribute('position');
+    const color = mesh.geometry.getAttribute('color');
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    let zMax = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const lum = color.getX(i) + color.getY(i) + color.getZ(i);
+      // The lens: dark gray, between the brow and the cheek, on the face's front.
+      if (lum < 0.1 && pos.getY(i) > -0.02 && pos.getY(i) < 0.07 && pos.getZ(i) < 0) {
+        x0 = Math.min(x0, pos.getX(i));
+        x1 = Math.max(x1, pos.getX(i));
+        y0 = Math.min(y0, pos.getY(i));
+        y1 = Math.max(y1, pos.getY(i));
+        zMax = Math.max(zMax, pos.getZ(i));
+      }
+    }
+    expect(x1 - x0).toBeGreaterThan(0.14);
+    expect(x1 - x0).toBeLessThan(0.165);
+    expect(y1 - y0).toBeGreaterThan(0.04);
+    expect(y1 - y0).toBeLessThan(0.055);
+    expect(HELMET.ear.z - zMax).toBeGreaterThan(0.025);
+    expect(y1).toBeLessThanOrEqual(HELMET.glassesTop + 0.003);
+  });
+
+  it('has mid-gray straps 4 mm wide that stay at the ear: the Y does not cross the cheek', () => {
+    const straps = headMesh('straps');
+    const color = straps.geometry.getAttribute('color');
+    const pos = straps.geometry.getAttribute('position');
+    for (let i = 0; i < color.count; i++) {
+      const lum = color.getX(i) + color.getY(i) + color.getZ(i);
+      if (pos.getY(i) > -0.09 && pos.getY(i) < 0.0) {
+        // Not the black of the glasses or the vents: a mid-gray.
+        expect(lum).toBeGreaterThan(0.3);
+      }
+      // Nothing above the jaw line reaches more than 2 cm in front of the ear's front edge.
+      if (pos.getY(i) > -0.07) expect(pos.getZ(i)).toBeGreaterThan(HELMET.ear.z - 0.02 - 0.02);
+    }
+    expect(HELMET.strapWidth).toBeCloseTo(0.004);
+  });
+});
+
+describe('the rump is two soft lobes, not a block', () => {
+  it('has a cleft down the middle of the back at the hips: the center is shallower than the lobes', () => {
+    const a = posed('seated', 0);
+    const pos = a.joints!.body.geometry.getAttribute('position');
+    let center = -Infinity;
+    let lobe = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y < -0.01 || y > 0.05) continue;
+      if (Math.abs(pos.getX(i)) < 0.012) center = Math.max(center, pos.getZ(i));
+      if (Math.abs(pos.getX(i)) > 0.045 && Math.abs(pos.getX(i)) < 0.11)
+        lobe = Math.max(lobe, pos.getZ(i));
+    }
+    expect(lobe - center).toBeGreaterThan(0.006);
   });
 });

@@ -10,6 +10,11 @@ export interface Ring {
   v: V3;
   /** A color, or a function of the angle around the ring (0 along `u`, a quarter turn toward `v`). */
   color: number | ((angle: number) => number);
+  /**
+   * The outline: for each angle, how far along `u` and `v` the vertex sits. The default is the
+   * ellipse (cos, sin); a D, a box or a lobed rump bends it.
+   */
+  shape?: (angle: number) => readonly [number, number];
 }
 
 const scratch = new Color();
@@ -38,8 +43,7 @@ export class Lump {
     rings.forEach((ring) => {
       for (let i = 0; i < sides; i++) {
         const a = (i / sides) * Math.PI * 2;
-        const cos = Math.cos(a);
-        const sin = Math.sin(a);
+        const [cos, sin] = ring.shape ? ring.shape(a) : [Math.cos(a), Math.sin(a)];
         const p = new Vector3(
           ring.c[0] + ring.u[0] * cos + ring.v[0] * sin,
           ring.c[1] + ring.u[1] * cos + ring.v[1] * sin,
