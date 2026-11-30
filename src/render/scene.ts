@@ -133,6 +133,8 @@ export class GameScene {
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
   private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
   private readonly forward = new Vector3();
+  /** Scenery that turns with the frame clock (the vultures' circle). */
+  private spinners: Object3D[] = [];
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -220,9 +222,17 @@ export class GameScene {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
       node.geometry.computeBoundingSphere();
       const sphere = node.geometry.boundingSphere;
-      if (sphere) tiles.push({ mesh: node, centre: sphere.center.clone(), r: sphere.radius });
+      // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
+      if (sphere) {
+        tiles.push({
+          mesh: node,
+          centre: sphere.center.clone().add(node.position),
+          r: sphere.radius,
+        });
+      }
     });
     this.tiles = tiles;
+    this.spinners = tiles.map((t) => t.mesh).filter((m) => typeof m.userData.spin === 'number');
     this.scene.add(root);
     this.courseRoot = root;
     this.pickups = pickups;
@@ -308,6 +318,9 @@ export class GameScene {
     });
 
     for (const actor of this.riders) actor.faceCamera?.(this.camera);
+
+    // Scenery that circles: a turn of the whole mesh, from the clock the pickups already use.
+    for (const m of this.spinners) m.rotation.y = view.time * (m.userData.spin as number);
 
     this.showSurprise(view.surprise);
 

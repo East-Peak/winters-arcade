@@ -16,6 +16,7 @@ import { addBrokenBike } from './brokenBike';
 import { addBank } from './bank';
 import { addFenceRun } from './fenceRun';
 import { addStrip } from './strips';
+import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
 import { MeshBuilder } from './meshBuilder';
 import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
@@ -86,6 +87,8 @@ function plantProps(
 ): void {
   const specs = new Map(PROP_LIBRARY.map((p) => [p.id, p]));
   for (const p of placements) {
+    // The vultures are not in a tile: they circle, so the scene turns them (see buildProps).
+    if (p.prop === 'vulture') continue;
     const tile = tileOf(p.x, p.z);
     if (p.prop.startsWith('spectator:')) {
       const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
@@ -370,6 +373,18 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   group.add(new Mesh(b.build(), material));
+  // The vultures: one small mesh moved to the middle of their circle, turned each frame by the scene.
+  const ring = vultureRing(roadside.placements.filter((p) => p.prop === 'vulture'));
+  if (ring.items.length > 0) {
+    const birds = new PropBuilder();
+    addVultureRing(birds, ring);
+    const mesh = new Mesh(birds.build(), material);
+    mesh.name = 'vultures';
+    mesh.position.set(...ring.centre);
+    mesh.userData.far = true;
+    mesh.userData.spin = VULTURE_SPIN;
+    group.add(mesh);
+  }
   for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.build(), material);
     mesh.userData.far = true;
