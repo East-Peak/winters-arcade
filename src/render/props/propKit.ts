@@ -122,7 +122,7 @@ export function solid(
   }
 }
 
-const BOX_FACES = [
+export const BOX_FACES = [
   [0, 1, 2, 3],
   [4, 5, 6, 7],
   [0, 1, 5, 4],

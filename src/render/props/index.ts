@@ -2,8 +2,10 @@ import { farmBuildingProps } from './farmBuildings';
 import { farmEquipmentProps } from './farmEquipment';
 import { fenceProps } from './fences';
 import type { PropSpec } from './propHarness';
+import { natureProps } from './nature';
 import { poleProps } from './poles';
 import { signProps } from './signs';
+import { spectatorProps } from './spectators';
 import { structureProps } from './structures';
 import { townProps } from './townBlocks';
 
@@ -19,4 +21,6 @@ export const PROP_LIBRARY: readonly PropSpec[] = [
   ...farmEquipmentProps,
   ...townProps,
   ...structureProps,
+  ...natureProps,
+  ...spectatorProps,
 ];
