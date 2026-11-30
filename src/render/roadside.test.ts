@@ -45,7 +45,7 @@ describe('finding the bends from the road', () => {
 
 describe('the props of the full lap', () => {
   it('are the props of the library, all of them', () => {
-    const known = new Set(PROP_LIBRARY.map((p) => p.id));
+    const known = new Set([...PROP_LIBRARY.map((p) => p.id), 'fenceRun']);
     for (const p of all) {
       const id = p.prop.startsWith('spectator:') ? p.prop : p.prop;
       expect(known.has(id)).toBe(true);
@@ -98,6 +98,8 @@ describe('the start', () => {
     expect(blocks.length).toBe(4);
     for (const b of blocks) expect(Math.abs(b.lateral)).toBeGreaterThan(14);
     const [bridge] = of('trussBridge:3');
+    // Clear of the town blocks (which end by 54 m) so it shows from the grid.
+    expect(bridge!.s - 60).toBeGreaterThan(54);
     expect(Math.abs(bridge!.lateral)).toBeGreaterThanOrEqual(40);
     expect(Math.abs(bridge!.lateral)).toBeLessThanOrEqual(60);
     expect(of('lampPost', 0, 70).length).toBeGreaterThanOrEqual(6);
@@ -116,9 +118,9 @@ describe('the start', () => {
 
 describe('the valley floor and the interchange', () => {
   it('has wire fence along both sides with gaps at the farm drives', () => {
-    const fence = of('fenceWire', 80, 1100);
-    expect(fence.filter((p) => p.lateral > 0).length).toBeGreaterThan(60);
-    expect(fence.filter((p) => p.lateral < 0).length).toBeGreaterThan(60);
+    const fence = of('fenceRun', 80, 1100);
+    expect(fence.filter((p) => p.lateral > 0).length).toBeGreaterThan(40);
+    expect(fence.filter((p) => p.lateral < 0).length).toBeGreaterThan(40);
     const farms = of(/^barn:/, 100, 1100);
     expect(farms.length).toBeGreaterThanOrEqual(2);
     for (const farm of farms) {
@@ -133,8 +135,10 @@ describe('the valley floor and the interchange', () => {
     const barns = of(/^barn:/, 100, 1100).sort((a, b) => a.s - b.s);
     expect(barns.length).toBeGreaterThanOrEqual(2);
     barns.forEach((b, i) => {
-      expect(Math.abs(b.lateral)).toBeGreaterThanOrEqual(40);
-      expect(Math.abs(b.lateral)).toBeLessThanOrEqual(75);
+      // The nearest wall is 28 to 40 m back from the road's edge (the barn is 18.7 m through).
+      const nearWall = Math.abs(b.lateral) - 18.7 / 2 - 3.5;
+      expect(nearWall).toBeGreaterThanOrEqual(28);
+      expect(nearWall).toBeLessThanOrEqual(40);
       if (i > 0) {
         expect(Math.sign(b.lateral)).not.toBe(Math.sign(barns[i - 1]!.lateral));
         expect(b.s - barns[i - 1]!.s).toBeGreaterThan(250);
@@ -142,6 +146,10 @@ describe('the valley floor and the interchange', () => {
       }
     });
     expect(of('grainBin', 100, 1100).length).toBe(barns.length);
+    for (const bin of of('grainBin', 100, 1100)) {
+      const barn = barns.find((b) => Math.abs(b.s - bin.s) < 30)!;
+      expect(Math.abs(bin.lateral - barn.lateral)).toBeLessThan(1);
+    }
     expect(of('mailboxCluster', 100, 1100).length).toBeGreaterThanOrEqual(barns.length);
     expect(of('tractorWagon', 100, 1100).length).toBeGreaterThanOrEqual(1);
     expect(of('haulingTruck').length).toBe(1);
@@ -153,17 +161,24 @@ describe('the valley floor and the interchange', () => {
     expect(new Set(poles.map((p) => Math.sign(p.lateral))).size).toBe(1);
     const towers = of('latticeTower');
     expect(towers.length).toBeGreaterThanOrEqual(3);
-    for (const t of towers) expect(t.lateral).toBeLessThan(-150);
     const bank = plan.banks[0]!;
-    expect(bank.lateral).toBeGreaterThanOrEqual(180);
-    expect(bank.lateral).toBeLessThanOrEqual(220);
+    // 20 m beyond the bank's far foot (24.6 m from its middle).
+    for (const t of towers) expect(Math.abs(t.lateral)).toBeCloseTo(bank.lateral + 24.6 + 20, 0);
+    for (const t of towers) expect(t.lateral).toBeLessThan(0);
+    expect(bank.lateral).toBeGreaterThanOrEqual(95);
+    expect(bank.lateral).toBeLessThanOrEqual(120);
+    const spans = towers.map((t) => t.s).sort((a, b) => a - b);
+    for (let i = 1; i < spans.length; i++) expect(spans[i]! - spans[i - 1]!).toBeLessThan(260);
     expect(bank.to - bank.from).toBeGreaterThan(900);
   });
 
   it('puts the overpass off to the side, not over the race road, with signs before the main bend', () => {
     const [over] = of('highwayOverpass');
     expect(over).toBeDefined();
-    expect(Math.abs(over!.lateral)).toBeGreaterThan(150);
+    expect(Math.abs(over!.lateral)).toBeGreaterThanOrEqual(95);
+    expect(Math.abs(over!.lateral)).toBeLessThanOrEqual(120);
+    expect(over!.s).toBeGreaterThan(1100);
+    expect(over!.s).toBeLessThan(1250);
     const stop = of('stopSign', 1100, 1400);
     expect(stop).toHaveLength(1);
     const diamond = of(/^diamondSign:arrow/, 1100, 1400);
@@ -260,6 +275,14 @@ describe('the small valley and the creek road', () => {
       );
     }
     expect(of('farmhouse', 4300, 5200)).toHaveLength(3);
+    for (const h of of('farmhouse', 4300, 5200)) {
+      const back = Math.abs(h.lateral) - 12.25 / 2 - 3.5;
+      expect(back).toBeGreaterThanOrEqual(20);
+      expect(back).toBeLessThanOrEqual(35);
+    }
+    const stand = of('produceStand')[0]!;
+    expect(Math.abs(stand.lateral) - 3.1 / 2 - 3.5).toBeGreaterThanOrEqual(9);
+    expect(Math.abs(stand.lateral) - 3.1 / 2 - 3.5).toBeLessThanOrEqual(12);
     expect(of('produceStand')).toHaveLength(1);
     expect(of('tankHouse')).toHaveLength(1);
   });
@@ -276,6 +299,9 @@ describe('the small valley and the creek road', () => {
     expect(of('concreteBridge', 5800, 5985)).toHaveLength(1);
     expect(of('mileMarker', 5200, 6000).length).toBeGreaterThanOrEqual(4);
     expect(of('schoolBuilding')).toHaveLength(1);
+    const school = of('schoolBuilding')[0]!;
+    expect(Math.abs(school.lateral) - 12.7 / 2 - 3.5).toBeGreaterThanOrEqual(20);
+    expect(Math.abs(school.lateral) - 12.7 / 2 - 3.5).toBeLessThanOrEqual(35);
     const sheep = of('sheep');
     expect(sheep.length).toBeGreaterThanOrEqual(6);
     expect(sheep.length).toBeLessThanOrEqual(8);

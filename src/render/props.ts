@@ -14,6 +14,8 @@ import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
 import { addBank } from './bank';
+import { addFenceRun } from './fenceRun';
+import { addStrip } from './strips';
 import { MeshBuilder } from './meshBuilder';
 import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
@@ -88,6 +90,10 @@ function plantProps(
     if (p.prop.startsWith('spectator:')) {
       const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
       tile.at([p.x, p.y, p.z], p.yaw, () => spectator(tile, pose, p.variant ?? 0));
+      continue;
+    }
+    if (p.prop === 'fenceRun') {
+      tile.at([p.x, p.y, p.z], p.yaw, () => addFenceRun(tile, p.variant ?? 9));
       continue;
     }
     const spec = specs.get(p.prop);
@@ -285,6 +291,10 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     roadside.footprints.some((f) => (x - f.x) ** 2 + (z - f.z) ** 2 < f.r * f.r);
   plantProps(tileOf, roadside.placements);
   for (const bank of roadside.banks) addBank(tileOf, track, field, bank);
+  for (const strip of roadside.strips) {
+    const mid = toWorld(track, strip.s, strip.side * strip.from);
+    addStrip(tileOf(mid.x, mid.z), field, track, strip);
+  }
   plant(tileOf, planScatter(field, zones, track, clear));
   // Where no zone plants orchard rows, they still stand along the first feed zone, as they always did.
   const feed = feeds[0];

@@ -29,7 +29,7 @@ export interface Placement {
   /** Lap distance and signed lateral offset (positive right) of the prop's origin. */
   readonly s: number;
   readonly lateral: number;
-  /** A spectator's shirt, say: an index the builder reads. */
+  /** A spectator's shirt, or a fence run's length: a number the builder reads. */
   readonly variant?: number;
 }
 
@@ -45,14 +45,28 @@ export interface Bank {
   readonly from: number;
   readonly to: number;
   readonly lateral: number;
+  /** Cars and trucks standing on its top. */
+  readonly vehicles: number;
   /** The stretch left out for an overpass: [from, to]. */
   readonly gap: readonly [number, number] | null;
+}
+
+/** A flat strip of gravel on the ground: a farm drive or the apron of a gate. */
+export interface Strip {
+  /** Lap distance of its middle, and the metres it spans along the road. */
+  readonly s: number;
+  readonly width: number;
+  readonly side: Side;
+  /** From and to this lateral offset (metres from the centerline, positive outward). */
+  readonly from: number;
+  readonly to: number;
 }
 
 export interface RoadsidePlan {
   readonly placements: readonly Placement[];
   readonly footprints: readonly Footprint[];
   readonly banks: readonly Bank[];
+  readonly strips: readonly Strip[];
 }
 
 /** One bend of the road: where it is tightest, where it starts and ends, and which way it turns. */
@@ -69,6 +83,8 @@ export interface Bend {
 export const ON_ROAD = new Set(['startGantry', 'concreteBridge']);
 
 const PI = Math.PI;
+/** Nothing stands farther than this from the road: the camera cannot see it. */
+const MAX_LATERAL = 200;
 /** Local +z along the road's direction of travel. */
 const yawAlong = (h: number): number => Math.atan2(Math.sin(h), -Math.cos(h));
 /** Local +x along the direction of travel (a bank or canal whose long axis is x). */
@@ -178,6 +194,7 @@ interface Ctx {
   readonly avoid: readonly Avoid[];
   readonly out: Placement[];
   readonly feet: Footprint[];
+  readonly strips: Strip[];
 }
 
 /** Stands `prop` at lap distance `s`, `side * lateral` off the road, unless the game's own props hold the place. */
@@ -192,7 +209,7 @@ function put(
 ): Placement | null {
   const shoulder = shoulderAt(c.table, s).out;
   const rideable = ON_ROAD.has(prop) || lateral >= shoulder + 1;
-  if (!rideable) return null;
+  if (!rideable || lateral > MAX_LATERAL) return null;
   if (!extra.free && blocked(c.avoid, s, side, lateral)) return null;
   const p = toWorld(c.track, s, side * lateral);
   const ground = ON_ROAD.has(prop) ? p.y : c.field.heightAt(p.x, p.z) - 0.05;
@@ -230,6 +247,7 @@ function run(
     const start = side > 0 ? s : s + length;
     put(c, prop, start, side, lateral, (h, sd) => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI), {
       free,
+      ...(prop === 'fenceRun' ? { variant: length } : {}),
     });
   }
 }
@@ -289,6 +307,7 @@ export function planRoadside(
     avoid: gameplayAvoid(track, balesLateral),
     out: [],
     feet: [],
+    strips: [],
   };
   const banks: Bank[] = [];
   const baleRows = pieces(track.course, 'bales');
@@ -309,10 +328,14 @@ export function planRoadside(
       .forEach((slot, n) => {
         const side: Side = n % 2 === 0 ? 1 : -1;
         const s = slot.s;
-        const back = set.lateral + hash2(n, 1, 71) * 15;
-        put(c, n % 2 === 0 ? 'barn:red' : 'barn:white', s, side, back, yawToRoad, { reach: 18 });
-        put(c, 'grainBin', s + 24, side, back + 4, yawToRoad, { reach: 8 });
+        // The barn's long side faces the road, 28 to 40 m back from its edge; the bin stands beside it.
+        const back = set.lateral + hash2(n, 1, 71) * 8;
+        const longSide = (h: number, sd: Side): number => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI);
+        put(c, n % 2 === 0 ? 'barn:red' : 'barn:white', s, side, back, longSide, { reach: 18 });
+        put(c, 'grainBin', s + 17, side, back, yawToRoad, { reach: 8 });
         put(c, 'mailboxCluster', s - 6, side, 11, yawToRoad);
+        const shoulder = shoulderAt(table, s).out;
+        c.strips.push({ s: s - 6, width: 5, side, from: shoulder, to: back - 9.5 });
         if (n % 3 === 1)
           put(c, 'tractorWagon', s + 8, side, 17, (h, sd) => yawAlong(h) + (sd > 0 ? 0 : PI), {
             reach: 8,
@@ -326,7 +349,7 @@ export function planRoadside(
 
     // --- fences and poles along the road
     for (const [name, prop, length] of [
-      ['wire-fence', 'fenceWire', 9],
+      ['wire-fence', 'fenceRun', 18],
       ['rail-fence', 'fenceRail', 7.2],
     ] as const) {
       const set = setOf(zone, name);
@@ -385,6 +408,18 @@ export function planRoadside(
       });
     }
 
+    // A gate opens onto a drive: a gravel apron from the shoulder to just past the gate.
+    for (const slot of id('pipe-gate')) {
+      const shoulder = shoulderAt(table, slot.s).out;
+      c.strips.push({
+        s: slot.s,
+        width: 4.5,
+        side: slot.side,
+        from: shoulder,
+        to: slot.lateral + 3,
+      });
+    }
+
     // --- the start: gantry on the road, town blocks, truss bridge
     for (const slot of id('start-gantry').filter((p) => p.side > 0)) {
       put(c, 'startGantry', slot.s, 1, 0, (h) => yawAcross(h), { free: true });
@@ -428,6 +463,7 @@ export function planRoadside(
         from: Math.max(zone.from, span[0]),
         to: Math.min(zone.to, span[1]),
         lateral: bank.lateral,
+        vehicles: bank.count ?? 0,
         gap: over ? [over.s - 40, over.s + 40] : null,
       });
       for (let s = Math.max(zone.from, span[0]) + 40; s < Math.min(zone.to, span[1]); s += 40) {
@@ -597,7 +633,7 @@ export function planRoadside(
       });
   }
 
-  return { placements: c.out, footprints: c.feet, banks };
+  return { placements: c.out, footprints: c.feet, banks, strips: c.strips };
 }
 
 /** Where the 20 m marker posts stand now: only on and just round a bend, where they help to read the line. */

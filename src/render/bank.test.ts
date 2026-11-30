@@ -18,15 +18,18 @@ const build = (bankIndex: number): PropBuilder => {
 };
 
 describe('the interstate bank', () => {
-  it('has a bank in the valley and one in the interchange, both about 205 m to the left', () => {
+  it('has a bank in the valley and one in the interchange, both about 105 m to the left', () => {
     expect(banks).toHaveLength(2);
-    for (const bank of banks) expect(bank.lateral).toBe(205);
+    for (const bank of banks) {
+      expect(bank.lateral).toBeGreaterThanOrEqual(95);
+      expect(bank.lateral).toBeLessThanOrEqual(120);
+    }
   });
 
-  it('is a cheap long trapezoid: six triangles to 30 m', () => {
+  it('is a cheap long trapezoid: eighteen triangles to 30 m, and a few vehicles', () => {
     const b = build(0);
     const length = banks[0]!.to - banks[0]!.from;
-    expect(b.triangleCount).toBeLessThanOrEqual(Math.ceil(length / 30) * 6 + 6);
+    expect(b.triangleCount).toBeLessThanOrEqual(Math.ceil(length / 30) * 18 + 18 + 3 * 24);
     expect(b.triangleCount).toBeGreaterThan(length / 30);
   });
 
@@ -42,10 +45,10 @@ describe('the interstate bank', () => {
       const ground = field.heightAt(pos.getX(i), pos.getZ(i));
       const above = pos.getY(i) - ground;
       expect(above).toBeGreaterThanOrEqual(-0.6);
-      expect(above).toBeLessThanOrEqual(BANK_HEIGHT + 3);
+      expect(above).toBeLessThanOrEqual(BANK_HEIGHT + 5);
       if (above < 0.5) feetOk++;
     }
-    expect(feetOk).toBeGreaterThan(pos.count / 4);
+    expect(feetOk).toBeGreaterThan(pos.count / 12);
     expect(hi).toBeGreaterThan(0);
   });
 
@@ -59,11 +62,15 @@ describe('the interstate bank', () => {
   });
 
   it('faces outward: every top face looks up, every slope looks away from the bank', () => {
-    const g = build(0).build();
+    const b = new PropBuilder();
+    addBank(() => b, track, field, { ...banks[0]!, vehicles: 0 });
+    const g = b.build();
     const n = g.getAttribute('normal');
     let up = 0;
     for (let i = 0; i < n.count; i += 3) if (n.getY(i) > 0.9) up++;
     expect(up).toBeGreaterThan(5);
+    expect(banks[0]!.vehicles).toBe(3);
+    expect(banks[1]!.vehicles).toBe(1);
     for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBeGreaterThanOrEqual(-0.01);
   });
 });
