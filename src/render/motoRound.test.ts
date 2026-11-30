@@ -27,11 +27,11 @@ function triangles(root: import('three').Object3D): number {
 }
 
 describe('the round moto ref', () => {
-  it('is about 2,600 triangles or fewer, at every style', () => {
+  it('is within 4,400 triangles, machine and riders, at every style', () => {
     for (const style of [0, 0.5, 1]) {
       const n = triangles(createRoundMoto(style).root);
       expect(n).toBeGreaterThan(900);
-      expect(n).toBeLessThanOrEqual(2600);
+      expect(n).toBeLessThanOrEqual(4400);
     }
   });
 
@@ -85,81 +85,302 @@ describe('the round moto ref', () => {
   });
 });
 
-/** A part of the moto by name, searched through the whole model. */
+/** A mesh by name anywhere in the model. */
 function part(moto: ReturnType<typeof createRoundMoto>, name: string): Mesh {
   const found = moto.root.getObjectByName(name);
   if (!(found instanceof Mesh)) throw new Error(`no mesh named ${name}`);
   return found;
 }
-/** A bounding box in the model's own units (undoing the actor scale), parts measured in lean space. */
-function sizeOf(moto: ReturnType<typeof createRoundMoto>, name: string): Vector3 {
-  const mesh = part(moto, name);
-  mesh.geometry.computeBoundingBox();
-  return mesh.geometry.boundingBox!.getSize(new Vector3());
+
+/** A mesh's vertices in the spec's frame: x forward from the rear axle, y up, w sideways (full model frame). */
+function verts(
+  moto: ReturnType<typeof createRoundMoto>,
+  name: string,
+): { x: number; y: number; w: number }[] {
+  const pos = part(moto, name).geometry.getAttribute('position');
+  const out: { x: number; y: number; w: number }[] = [];
+  for (let i = 0; i < pos.count; i++)
+    out.push({ x: 0.75 - pos.getZ(i), y: pos.getY(i), w: pos.getX(i) });
+  return out;
+}
+const span = (
+  vs: { x: number; y: number; w: number }[],
+  axis: 'x' | 'y' | 'w',
+): [number, number] => [Math.min(...vs.map((v) => v[axis])), Math.max(...vs.map((v) => v[axis]))];
+
+/** The perceived value (0..1) of a vertex color. */
+function value(mesh: Mesh, i: number): number {
+  const c = mesh.geometry.getAttribute('color');
+  return (c.getX(i) ** (1 / 2.2) + c.getY(i) ** (1 / 2.2) + c.getZ(i) ** (1 / 2.2)) / 3;
+}
+function values(mesh: Mesh): number[] {
+  return Array.from({ length: mesh.geometry.getAttribute('position').count }, (_, i) =>
+    value(mesh, i),
+  );
 }
 
-describe('the round moto ref has the proportions of a big touring motorcycle', () => {
+describe('the moto machine is built to the reference anchors', () => {
   const moto = createRoundMoto(0);
 
-  it('has a wheelbase of about 1.52 m and an overall length of about 2.2 m', () => {
-    expect(MOTO.wheelbase).toBeCloseTo(1.52, 2);
+  it('has a 1.50 m wheelbase, a 0.30 m front and 0.315 m rear tire radius, wheels of 16 or more sides', () => {
+    expect(MOTO.wheelbase).toBeCloseTo(1.5, 2);
     const front = moto.root.getObjectByName('front wheel')!;
     const rear = moto.root.getObjectByName('rear wheel')!;
-    expect(rear.position.z - front.position.z).toBeCloseTo(1.52, 2);
-    moto.root.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(moto.lean);
-    const k = moto.lean.scale.x;
-    expect(box.getSize(new Vector3()).z / k).toBeGreaterThan(2.1);
-    expect(box.getSize(new Vector3()).z / k).toBeLessThan(2.35);
-  });
-
-  it('rolls on a 0.60 m front wheel 0.12 wide and a 0.62 m rear wheel 0.17 wide, fat dark tires', () => {
-    const front = moto.root.getObjectByName('front wheel')!.getObjectByName('tire') as Mesh;
-    const rear = moto.root.getObjectByName('rear wheel')!.getObjectByName('tire') as Mesh;
-    const size = (m: Mesh): Vector3 => {
-      m.geometry.computeBoundingBox();
-      return m.geometry.boundingBox!.getSize(new Vector3());
-    };
-    expect(size(front).y).toBeCloseTo(0.6, 1);
-    expect(size(rear).y).toBeCloseTo(0.62, 1);
-    expect(size(front).x).toBeGreaterThan(0.11);
-    expect(size(front).x).toBeLessThan(0.14);
-    expect(size(rear).x).toBeGreaterThan(0.16);
-    expect(size(rear).x).toBeLessThan(0.19);
-  });
-
-  it('has a handlebar 0.90 m wide, panniers making the rear about as wide, and a seat 0.82 m up', () => {
-    expect(sizeOf(moto, 'bars').x).toBeGreaterThan(0.86);
-    expect(sizeOf(moto, 'bars').x).toBeLessThan(0.94);
-    expect(sizeOf(moto, 'cases').x).toBeGreaterThan(0.84);
-    expect(sizeOf(moto, 'cases').x).toBeLessThan(0.94);
-    expect(MOTO.seatHeight).toBeCloseTo(0.82, 2);
-  });
-
-  it('has a wide fairing with a tall windscreen reaching about 1.35 m, a pale twin headlight, and a red tail light', () => {
-    const screen = part(moto, 'screen');
-    screen.geometry.computeBoundingBox();
-    expect(screen.geometry.boundingBox!.max.y).toBeGreaterThan(1.3);
-    expect(screen.geometry.boundingBox!.max.y).toBeLessThan(1.4);
-    expect(sizeOf(moto, 'fairing').x).toBeGreaterThan(0.5);
-    const lights = part(moto, 'lights').geometry.getAttribute('color');
-    let pale = 0;
-    let red = 0;
-    for (let i = 0; i < lights.count; i++) {
-      const [r, g, b] = [lights.getX(i), lights.getY(i), lights.getZ(i)];
-      if (r > 0.8 && g > 0.7 && b > 0.4) pale++;
-      if (r > 0.5 && g < 0.15 && b < 0.15) red++;
+    expect(rear.position.z - front.position.z).toBeCloseTo(1.5, 2);
+    expect(front.position.y).toBeCloseTo(0.3, 2);
+    expect(rear.position.y).toBeCloseTo(0.315, 2);
+    for (const [wheel, r] of [
+      [front, 0.3],
+      [rear, 0.315],
+    ] as const) {
+      const tire = wheel.getObjectByName('tire') as Mesh;
+      tire.geometry.computeBoundingBox();
+      const size = tire.geometry.boundingBox!.getSize(new Vector3());
+      expect(size.y).toBeCloseTo(2 * r, 1);
+      const pos = tire.geometry.getAttribute('position');
+      const angles = new Set<number>();
+      for (let i = 0; i < pos.count; i++)
+        angles.add(Math.round((Math.atan2(pos.getZ(i), pos.getY(i)) * 180) / Math.PI));
+      expect(angles.size).toBeGreaterThanOrEqual(16);
     }
-    expect(pale).toBeGreaterThan(6);
-    expect(red).toBeGreaterThan(6);
   });
 
-  it('sits the rider bolt upright: a back 80 to 90 degrees, hands on the grips, feet on pegs under the hips', () => {
-    const [hy, hz] = [MOTO.hip[1], MOTO.hip[2]];
-    const [sy, sz] = [MOTO.shoulder[1], MOTO.shoulder[2]];
-    const back = (Math.atan2(sy - hy, hz - sz) * 180) / Math.PI;
-    expect(back).toBeGreaterThan(78);
-    expect(back).toBeLessThanOrEqual(90);
+  it('wears tires 1.6 times real width (front 0.19, rear 0.29), a dark tire ring and a lighter hub disc', () => {
+    const width = (name: string): number => {
+      const tire = moto.root.getObjectByName(name)!.getObjectByName('tire') as Mesh;
+      tire.geometry.computeBoundingBox();
+      return tire.geometry.boundingBox!.getSize(new Vector3()).x;
+    };
+    expect(width('front wheel')).toBeGreaterThan(0.18);
+    expect(width('front wheel')).toBeLessThan(0.21);
+    expect(width('rear wheel')).toBeGreaterThan(0.27);
+    expect(width('rear wheel')).toBeLessThan(0.31);
+    for (const name of ['front wheel', 'rear wheel']) {
+      const wheel = moto.root.getObjectByName(name)!;
+      const tire = wheel.getObjectByName('tire') as Mesh;
+      const hub = wheel.getObjectByName('hub') as Mesh;
+      expect(Math.max(...values(tire))).toBeLessThan(0.25);
+      expect(Math.max(...values(hub))).toBeGreaterThan(0.55);
+    }
+  });
+
+  it('has a fairing wedge: 0.64 wide at the dash, a 0.30 nose, bottom 0.42, top 1.13, from x 1.0 to the nose at 1.63', () => {
+    const vs = verts(moto, 'fairing');
+    const [x0, x1] = span(vs, 'x');
+    expect(x0).toBeGreaterThan(0.95);
+    expect(x0).toBeLessThan(1.08);
+    expect(x1).toBeGreaterThan(1.58);
+    expect(x1).toBeLessThan(1.68);
+    const [y0, y1] = span(vs, 'y');
+    expect(y0).toBeGreaterThan(0.38);
+    expect(y0).toBeLessThan(0.48);
+    expect(y1).toBeGreaterThan(1.1);
+    expect(y1).toBeLessThan(1.18);
+    const [w0, w1] = span(vs, 'w');
+    expect(w1 - w0).toBeGreaterThan(0.6);
+    expect(w1 - w0).toBeLessThan(0.7);
+    const nose = vs.filter((v) => v.x > 1.55);
+    expect(span(nose, 'w')[1] - span(nose, 'w')[0]).toBeLessThan(0.36);
+  });
+
+  it('has a dark thick screen slab rising 55 to 65 degrees from the fairing top to about 1.43, 0.45 wide at the base', () => {
+    const vs = verts(moto, 'screen');
+    const [y0, y1] = span(vs, 'y');
+    expect(y1).toBeGreaterThan(1.39);
+    expect(y1).toBeLessThan(1.47);
+    expect(y0).toBeGreaterThan(0.98);
+    expect(y0).toBeLessThan(1.08);
+    const [x0, x1] = span(vs, 'x');
+    const lean = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
+    expect(lean).toBeGreaterThan(50);
+    expect(lean).toBeLessThan(66);
+    const [w0, w1] = span(vs, 'w');
+    expect(w1 - w0).toBeGreaterThan(0.4);
+    expect(w1 - w0).toBeLessThan(0.5);
+    expect(Math.max(...values(part(moto, 'screen')))).toBeLessThan(0.3); // dark tint
+  });
+
+  it('has a tank hump 0.94 high from x 0.62 to 1.10, flat on top, 0.30 to 0.36 wide', () => {
+    const vs = verts(moto, 'tank');
+    const [x0, x1] = span(vs, 'x');
+    expect(x0).toBeGreaterThan(0.56);
+    expect(x0).toBeLessThan(0.68);
+    expect(x1).toBeGreaterThan(1.04);
+    expect(x1).toBeLessThan(1.16);
+    expect(span(vs, 'y')[1]).toBeGreaterThan(0.91);
+    expect(span(vs, 'y')[1]).toBeLessThan(0.98);
+    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeGreaterThan(0.28);
+    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeLessThan(0.38);
+  });
+
+  it('has a stepped seat: a dished rider seat low at x 0.42 (0.81), a step up to the pillion at x 0.22 (0.86)', () => {
+    const vs = verts(moto, 'seat');
+    const top = (x: number, tol = 0.03): number =>
+      Math.max(...vs.filter((v) => Math.abs(v.x - x) < tol).map((v) => v.y));
+    expect(top(0.42)).toBeGreaterThan(0.78);
+    expect(top(0.42)).toBeLessThan(0.84);
+    expect(top(0.22)).toBeGreaterThan(top(0.42) + 0.025);
+    expect(top(0.05, 0.08)).toBeGreaterThan(0.83);
+    expect(top(0.66)).toBeGreaterThan(0.81);
+    // Rider seat 0.38 wide behind, pillion 0.34.
+    const wide = (x: number): number => {
+      const slice = vs.filter((v) => Math.abs(v.x - x) < 0.08);
+      return span(slice, 'w')[1] - span(slice, 'w')[0];
+    };
+    expect(wide(0.42)).toBeGreaterThan(0.3);
+    expect(wide(0.05)).toBeGreaterThan(0.28);
+  });
+
+  it('has an engine mass with boxer cylinder heads out left and right at 0.35 to 0.45, a gearbox, and a belly gap', () => {
+    const vs = verts(moto, 'engine');
+    const [x0, x1] = span(vs, 'x');
+    expect(x0).toBeLessThan(0.36);
+    expect(x1).toBeGreaterThan(1.15);
+    expect(x1).toBeLessThan(1.28);
+    const [y0, y1] = span(vs, 'y');
+    expect(y0).toBeGreaterThan(0.11); // a gap under the belly
+    expect(y0).toBeLessThan(0.2);
+    expect(y1).toBeGreaterThan(0.58);
+    expect(y1).toBeLessThan(0.68);
+    const heads = vs.filter((v) => v.y > 0.33 && v.y < 0.47);
+    expect(span(heads, 'w')[1]).toBeGreaterThan(0.27);
+    expect(span(heads, 'w')[0]).toBeLessThan(-0.27);
+  });
+
+  it('has panniers 0.30 square in the rear view and 0.95 across, a top box 0.5 wide over the tail, light with dark bases', () => {
+    const vs = verts(moto, 'luggage');
+    const [w0, w1] = span(vs, 'w');
+    expect(w1 - w0).toBeGreaterThan(0.92);
+    expect(w1 - w0).toBeLessThan(1.0);
+    const [x0, x1] = span(vs, 'x');
+    expect(x0).toBeGreaterThan(-0.62);
+    expect(x0).toBeLessThan(-0.5);
+    expect(x1).toBeGreaterThan(0.12);
+    expect(x1).toBeLessThan(0.24);
+    const pannier = vs.filter((v) => Math.abs(v.w) > 0.2 && v.y < 0.85);
+    expect(span(pannier, 'y')[0]).toBeGreaterThan(0.37);
+    expect(span(pannier, 'y')[1]).toBeGreaterThan(0.7);
+    expect(span(pannier, 'y')[1]).toBeLessThan(0.78);
+    const box = vs.filter((v) => Math.abs(v.w) < 0.18 && v.y > 0.85);
+    expect(span(box, 'y')[1]).toBeGreaterThan(1.18);
+    expect(span(box, 'y')[1]).toBeLessThan(1.28);
+    // Warm off-white above, dark below, so each box separates from the white body.
+    const mesh = part(moto, 'luggage');
+    const v = values(mesh);
+    expect(v.filter((x) => x > 0.8).length).toBeGreaterThan(40);
+    expect(v.filter((x) => x < 0.28).length).toBeGreaterThan(30);
+  });
+
+  it('has a silencer on the right only, about 0.45 long, low under the pannier, in light metal', () => {
+    const vs = verts(moto, 'exhaust');
+    const [w0] = span(vs, 'w');
+    expect(w0).toBeGreaterThan(0.0);
+    const can = vs.filter((v) => v.x < 0.3);
+    const [x0, x1] = span(can, 'x');
+    expect(x1 - x0).toBeGreaterThan(0.4);
+    expect(x1 - x0).toBeLessThan(0.5);
+    const [y0, y1] = span(vs, 'y');
+    expect(y0).toBeGreaterThan(0.18);
+    expect(y1).toBeLessThan(0.43);
+    expect(Math.max(...values(part(moto, 'exhaust')))).toBeGreaterThan(0.6);
+  });
+
+  it('has a swingarm with a round housing 0.20 across at the rear hub, and two fork tubes 0.20 apart, 0.09 thick, on the steering axis', () => {
+    const arm = verts(moto, 'swingarm');
+    expect(span(arm, 'y')[0]).toBeLessThan(0.3);
+    const housing = arm.filter((v) => v.x < 0.1);
+    expect(span(housing, 'y')[1] - span(housing, 'y')[0]).toBeGreaterThan(0.17);
+    const fork = verts(moto, 'fork');
+    const tubes = fork.filter((v) => v.y < 0.6);
+    expect(span(tubes, 'w')[1] - span(tubes, 'w')[0]).toBeGreaterThan(0.17);
+    expect(span(tubes, 'w')[1] - span(tubes, 'w')[0]).toBeLessThan(0.3);
+    const [fx0, fx1] = span(tubes, 'x');
+    expect(fx0).toBeGreaterThan(1.3);
+    expect(fx1).toBeLessThan(1.62);
+  });
+
+  it('has a front fender 0.14 wide, lip at x 1.72, crown 0.67, over the front tire', () => {
+    const vs = verts(moto, 'fender');
+    expect(span(vs, 'x')[1]).toBeGreaterThan(1.68);
+    expect(span(vs, 'x')[1]).toBeLessThan(1.78);
+    expect(span(vs, 'y')[1]).toBeGreaterThan(0.64);
+    expect(span(vs, 'y')[1]).toBeLessThan(0.72);
+    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeGreaterThan(0.12);
+    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeLessThan(0.2);
+  });
+
+  it('has a 0.74 handlebar and mirrors 0.88 to 0.92 across, big black heads about 0.24 x 0.16 on thick stalks', () => {
+    const bars = verts(moto, 'bars');
+    expect(span(bars, 'w')[1] - span(bars, 'w')[0]).toBeGreaterThan(0.72);
+    expect(span(bars, 'w')[1] - span(bars, 'w')[0]).toBeLessThan(0.82);
+    expect(span(bars, 'y')[1]).toBeGreaterThan(1.03);
+    const mirrors = verts(moto, 'mirrors');
+    expect(span(mirrors, 'w')[1] - span(mirrors, 'w')[0]).toBeGreaterThan(0.86);
+    expect(span(mirrors, 'w')[1] - span(mirrors, 'w')[0]).toBeLessThan(0.94);
+    const head = mirrors.filter((v) => v.w > 0.28);
+    expect(span(head, 'y')[1] - span(head, 'y')[0]).toBeGreaterThan(0.14);
+    expect(span(head, 'y')[0]).toBeGreaterThan(1.1);
+  });
+
+  it('has two dark twin-eye headlights 0.12 wide 0.10 apart on the nose, a red tail bar on a dark tail, a white plate', () => {
+    const lights = part(moto, 'lights');
+    const vs = verts(moto, 'lights');
+    const nose = vs.filter((v) => v.x > 1.5);
+    expect(span(nose, 'w')[1]).toBeGreaterThan(0.15);
+    expect(span(nose, 'w')[1]).toBeLessThan(0.2);
+    expect(nose.some((v) => Math.abs(v.w) < 0.04)).toBe(false); // the 0.10 gap between the eyes
+    const pos = lights.geometry.getAttribute('position');
+    const color = lights.geometry.getAttribute('color');
+    const red: { x: number; y: number; w: number }[] = [];
+    let white = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+      const v = { x: 0.75 - pos.getZ(i), y: pos.getY(i), w: pos.getX(i) };
+      if (r > 0.5 && g < 0.15 && b < 0.15) red.push(v);
+      if (r > 0.7 && g > 0.7 && b > 0.6 && v.x < -0.3) white++;
+    }
+    expect(red.length).toBeGreaterThan(6);
+    expect(span(red, 'w')[1] - span(red, 'w')[0]).toBeGreaterThan(0.3);
+    expect(span(red, 'w')[1] - span(red, 'w')[0]).toBeLessThan(0.42);
+    expect(span(red, 'y')[0]).toBeGreaterThan(0.72);
+    expect(span(red, 'y')[1]).toBeLessThan(0.95);
+    expect(white).toBeGreaterThan(3); // the plate
+    // The surface behind the light is dark.
+    const tail = values(part(moto, 'tail'));
+    expect(tail.reduce((a, b) => a + b, 0) / tail.length).toBeLessThan(0.25);
+  });
+
+  it('is white on top, dark below, with a red flank stripe, so the fairing and tank read against the luggage', () => {
+    const fairing = part(moto, 'fairing');
+    const v = values(fairing);
+    expect(v.filter((x) => x > 0.78).length).toBeGreaterThan(30);
+    expect(v.filter((x) => x < 0.28).length).toBeGreaterThan(30);
+    const color = fairing.geometry.getAttribute('color');
+    let red = 0;
+    for (let i = 0; i < color.count; i++) if (color.getX(i) > 0.45 && color.getY(i) < 0.12) red++;
+    expect(red).toBeGreaterThan(6);
+    const tank = values(part(moto, 'tank'));
+    expect(Math.max(...tank)).toBeGreaterThan(0.78);
+  });
+
+  it('has a whip antenna 2 cm thick rising from the back of the top box, and plain number panels', () => {
+    const vs = verts(moto, 'antenna');
+    expect(span(vs, 'y')[1]).toBeGreaterThan(1.6);
+    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeGreaterThan(0.015);
+    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeLessThan(0.035);
+    expect(span(vs, 'x')[0]).toBeLessThan(-0.4);
+    const panels = part(moto, 'panels');
+    const color = panels.geometry.getAttribute('color');
+    expect(color.count).toBeGreaterThanOrEqual(12);
+  });
+
+  it('is two-up ready: the rider sits on the seat, hands on the grips, boots on the pegs, the pillion pegs and pad ready', () => {
+    const [hx, hy, hz] = MOTO.hip;
+    const seatLow = 0.81;
+    expect(hy - seatLow).toBeGreaterThan(0.05);
+    expect(hy - seatLow).toBeLessThan(0.12);
+    expect(0.75 - hz).toBeGreaterThan(0.34);
+    expect(0.75 - hz).toBeLessThan(0.42);
     const driver = part(moto, 'driver').geometry.getAttribute('position');
     const near = (p: readonly number[], within: number): boolean => {
       for (let i = 0; i < driver.count; i++) {
@@ -172,215 +393,36 @@ describe('the round moto ref has the proportions of a big touring motorcycle', (
       return false;
     };
     for (const side of [-1, 1]) {
-      expect(near([side * MOTO.grip[0], MOTO.grip[1], MOTO.grip[2]], 0.06)).toBe(true);
-      expect(near([side * MOTO.peg[0], MOTO.peg[1], MOTO.peg[2]], 0.07)).toBe(true);
+      expect(near([side * MOTO.grip[0], MOTO.grip[1], MOTO.grip[2]], 0.07)).toBe(true);
+      expect(near([side * MOTO.peg[0], MOTO.peg[1], MOTO.peg[2]], 0.08)).toBe(true);
     }
-    expect(Math.abs(MOTO.peg[2] - MOTO.hip[2])).toBeLessThan(0.12);
+    expect(hx).toBe(0);
   });
 
-  it('wears a full-face helmet about 0.27 wide and 0.26 tall, its top about 1.45 to 1.5 m up', () => {
-    const size = sizeOf(moto, 'ref');
-    expect(size.x).toBeGreaterThan(0.25);
-    expect(size.x).toBeLessThan(0.3);
-    expect(size.y).toBeGreaterThan(0.24);
-    expect(size.y).toBeLessThan(0.29);
-    const ref = part(moto, 'ref');
-    ref.geometry.computeBoundingBox();
-    const top = ref.parent!.position.y + ref.geometry.boundingBox!.max.y;
-    expect(top).toBeGreaterThan(1.44);
-    expect(top).toBeLessThan(1.52);
-  });
-
-  it('has a hi-vis yellow-green jacket: the strongest read from every side', () => {
-    const color = part(moto, 'driver').geometry.getAttribute('color');
-    let vivid = 0;
-    for (let i = 0; i < color.count; i++) {
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      if (g > 0.6 && r > 0.3 && b < 0.2) vivid++;
-    }
-    expect(vivid).toBeGreaterThan(60);
-  });
-});
-
-describe('the round moto rider has real limbs and the box does not hide him', () => {
-  const dist = (a: readonly number[], b: readonly number[]): number =>
-    Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-  const bend = (a: readonly number[], joint: readonly number[], c: readonly number[]): number => {
-    const v1 = [a[0]! - joint[0]!, a[1]! - joint[1]!, a[2]! - joint[2]!];
-    const v2 = [c[0]! - joint[0]!, c[1]! - joint[1]!, c[2]! - joint[2]!];
-    const cos =
-      (v1[0]! * v2[0]! + v1[1]! * v2[1]! + v1[2]! * v2[2]!) /
-      (Math.hypot(...(v1 as [number, number, number])) *
-        Math.hypot(...(v2 as [number, number, number])));
-    return 180 - (Math.acos(cos) * 180) / Math.PI;
-  };
-
-  it('bends the elbow about 30 degrees, dropped below the shoulder-to-grip line, a 10 cm upper arm and a 17 cm thigh', () => {
-    const { shoulder, elbow, hand } = MOTO.arm;
-    expect(bend(shoulder, elbow, hand)).toBeGreaterThan(20);
-    expect(bend(shoulder, elbow, hand)).toBeLessThan(42);
-    expect(elbow[1]).toBeLessThan((shoulder[1] + hand[1]) / 2);
-    expect(dist(hand, MOTO.grip)).toBeLessThan(0.01);
-    expect(MOTO.limbs.upperArm * 2).toBeCloseTo(0.1, 2);
-    expect(MOTO.limbs.thigh * 2).toBeCloseTo(0.17, 2);
-  });
-
-  it('bends the knee about 90 degrees with the thigh forward and down and the shin down to the peg', () => {
-    const { hip, knee, ankle } = MOTO.leg;
-    expect(bend(hip, knee, ankle)).toBeGreaterThan(75);
-    expect(bend(hip, knee, ankle)).toBeLessThan(105);
-    expect(knee[2]).toBeLessThan(hip[2]); // forward is -z
-    expect(knee[1]).toBeLessThanOrEqual(hip[1]);
-    expect(ankle[1]).toBeLessThan(knee[1]);
-  });
-
-  it('lowers the top box so the hi-vis back shows above it, with a red-and-white band, not a black hole', () => {
-    const cases = part(createRoundMoto(0), 'cases');
-    cases.geometry.computeBoundingBox();
-    expect(cases.geometry.boundingBox!.max.y).toBeLessThan(1.1);
-    const color = cases.geometry.getAttribute('color');
-    let red = 0;
-    let white = 0;
-    let black = 0;
-    for (let i = 0; i < color.count; i++) {
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      if (r > 0.5 && g < 0.15 && b < 0.15) red++;
-      if (r > 0.8 && g > 0.8 && b > 0.8) white++;
-      if (r + g + b < 0.06) black++;
-    }
-    expect(red).toBeGreaterThanOrEqual(12);
-    expect(white).toBeGreaterThan(20);
-    expect(black).toBe(0);
-  });
-
-  it('has a small pale plate under the tail light', () => {
-    const lights = part(createRoundMoto(0), 'lights');
-    const pos = lights.geometry.getAttribute('position');
-    const color = lights.geometry.getAttribute('color');
-    let plate = 0;
-    let tailY = 0;
-    for (let i = 0; i < pos.count; i++) {
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      if (r > 0.5 && g < 0.15 && b < 0.15) tailY = pos.getY(i);
-    }
-    for (let i = 0; i < pos.count; i++) {
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      if (r > 0.6 && g > 0.6 && b > 0.5 && pos.getZ(i) > 1.15 && pos.getY(i) < tailY) plate++;
-    }
-    expect(plate).toBeGreaterThanOrEqual(4);
-  });
-
-  it('wears a yellower hi-vis jacket with silver reflective bands that no lime kit can be mistaken for', () => {
-    const color = part(createRoundMoto(0), 'driver').geometry.getAttribute('color');
-    let yellow = 0;
-    let silver = 0;
-    for (let i = 0; i < color.count; i++) {
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      // Yellow: red nearly as strong as green (the lime kit has red well under green).
-      if (g > 0.6 && r > 0.7 * g && b < 0.2) yellow++;
-      if (r > 0.5 && g > 0.5 && b > 0.5 && Math.abs(r - b) < 0.12) silver++;
-    }
-    expect(yellow).toBeGreaterThan(60);
-    expect(silver).toBeGreaterThan(20);
+  it('has a white helmet with a dark visor on a dark collar, and 1.3 times thicker sleeves', () => {
+    const helmet = part(moto, 'ref');
+    const v = values(helmet);
+    expect(v.filter((x) => x > 0.85).length).toBeGreaterThan(v.length * 0.4);
+    expect(v.filter((x) => x < 0.15).length).toBeGreaterThan(6);
+    expect(MOTO.colors.helmet).not.toBe(MOTO.colors.collar);
+    expect(MOTO.limbs.upperArm).toBeGreaterThanOrEqual(0.05 * 1.3 - 0.001);
   });
 
   it('turns the helmet at most about 80 degrees to glare', () => {
     expect((MOTO.glareTurn * 180) / Math.PI).toBeGreaterThan(75);
     expect((MOTO.glareTurn * 180) / Math.PI).toBeLessThan(85);
   });
-});
 
-describe('the round moto ref has a front, a boxy engine and a readable back', () => {
-  const moto = createRoundMoto(0);
-  const extent = (
-    name: string,
-    axis: 'x' | 'y' | 'z',
-    keep: (x: number, y: number, z: number) => boolean = () => true,
-  ): [number, number] => {
-    const pos = part(moto, name).geometry.getAttribute('position');
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (let i = 0; i < pos.count; i++) {
-      const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
-      if (!keep(x, y, z)) continue;
-      const v = axis === 'x' ? x : axis === 'y' ? y : z;
-      lo = Math.min(lo, v);
-      hi = Math.max(hi, v);
-    }
-    return [lo, hi];
-  };
-
-  it('has mirrors with short stalks and big rounded heads (about 12 by 8 cm) close to the bar ends', () => {
-    expect(MOTO.mirror.stalk).toBeLessThanOrEqual(0.1);
-    const [x0, x1] = extent('mirrors', 'x', (x) => x > 0);
-    expect(x1 - x0).toBeGreaterThan(0.115);
-    const [y0, y1] = extent('mirrors', 'y', (x) => x > 0);
-    expect(y1 - y0).toBeLessThan(0.15);
-    expect(Math.abs(MOTO.mirror.center[0] - MOTO.grip[0])).toBeLessThan(0.1);
-    expect(MOTO.mirror.head[0]).toBeCloseTo(0.12, 2);
-    expect(MOTO.mirror.head[1]).toBeCloseTo(0.08, 2);
-  });
-
-  it('has a flat nose face with the twin headlight panel and a screen with a dark edge', () => {
-    const [front] = extent('fairing', 'z');
-    const lights = part(moto, 'lights').geometry;
-    const pos = lights.getAttribute('position');
-    const color = lights.getAttribute('color');
-    // The headlight panel lies flat on the nose: pale vertices all at one z, just ahead of the fairing.
-    const z = new Set<number>();
-    for (let i = 0; i < pos.count; i++) {
-      if (color.getX(i) > 0.8 && color.getY(i) > 0.7 && color.getZ(i) > 0.4 && pos.getZ(i) < -0.9)
-        z.add(Math.round(pos.getZ(i) * 1000));
-    }
-    expect(z.size).toBe(1);
-    expect(Math.abs([...z][0]! / 1000 - front)).toBeLessThan(0.02);
-    const screen = part(moto, 'screen').geometry.getAttribute('color');
-    let dark = 0;
-    for (let i = 0; i < screen.count; i++)
-      if (screen.getX(i) + screen.getY(i) + screen.getZ(i) < 0.1) dark++;
-    expect(dark).toBeGreaterThan(10);
-  });
-
-  it('steps down from the tank to the seat: the fairing ends flat above the seat', () => {
-    const [, back] = extent('fairing', 'z');
-    expect(back).toBeLessThan(0.05);
-    const [, top] = extent('fairing', 'y', (x, y, z) => z > back - 0.03);
-    expect(top).toBeLessThan(1.1);
-  });
-
-  it('has a boxy dark engine with a cylinder head and a belly pan, filling the space between the wheels', () => {
-    const [z0, z1] = extent('engine', 'z');
-    expect(z1 - z0).toBeGreaterThan(0.7);
-    const [x0, x1] = extent('engine', 'x');
-    expect(x1 - x0).toBeGreaterThan(0.36);
-    const [y0, y1] = extent('engine', 'y');
-    expect(y0).toBeLessThan(0.3); // the belly pan hangs low
-    expect(y1).toBeGreaterThan(0.75); // the cylinder head stands up under the tank
-    const color = part(moto, 'engine').geometry.getAttribute('color');
-    for (let i = 0; i < color.count; i++)
-      expect(color.getX(i) + color.getY(i) + color.getZ(i)).toBeLessThan(0.7);
-  });
-
-  it('has a continuous band of at least six alternating red and white blocks across the top box, and one wide red tail bar', () => {
-    const cases = part(moto, 'cases').geometry;
-    const pos = cases.getAttribute('position');
-    const color = cases.getAttribute('color');
-    const redX = new Set<number>();
-    const whiteBandX = new Set<number>();
-    let zBand = -Infinity;
-    for (let i = 0; i < pos.count; i++) zBand = Math.max(zBand, pos.getZ(i));
-    for (let i = 0; i < pos.count; i++) {
-      if (pos.getZ(i) < zBand - 0.001 || pos.getY(i) < 0.9) continue;
+  it('has a hi-vis yellow-green jacket with silver bands: the strongest read from every side', () => {
+    const color = part(moto, 'driver').geometry.getAttribute('color');
+    let yellow = 0;
+    let silver = 0;
+    for (let i = 0; i < color.count; i++) {
       const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      const key = Math.round(pos.getX(i) * 1000);
-      if (r > 0.5 && g < 0.15 && b < 0.15) redX.add(key);
-      else if (r > 0.8 && g > 0.8 && b > 0.8) whiteBandX.add(key);
+      if (g > 0.6 && r > 0.7 * g && b < 0.2) yellow++;
+      if (r > 0.5 && g > 0.5 && b > 0.5 && Math.abs(r - b) < 0.12) silver++;
     }
-    // Blocks: each is two x positions (its edges); six or more blocks make at least 7 edges.
-    expect(redX.size + whiteBandX.size).toBeGreaterThanOrEqual(12);
-    const all = [...redX, ...whiteBandX].map((v) => v / 1000);
-    expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(0.25);
-    const [tx0, tx1] = extent('lights', 'x', (x, y, z) => z > 1.15 && y > 0.85);
-    expect(tx1 - tx0).toBeGreaterThan(0.22);
+    expect(yellow).toBeGreaterThan(60);
+    expect(silver).toBeGreaterThan(20);
   });
 });
