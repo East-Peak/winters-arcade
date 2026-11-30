@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prop contact sheet (dev only)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f1d9a6;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+      canvas.pixel {
+        image-rendering: pixelated;
+      }
+      .label {
+        position: absolute;
+        font:
+          11px/1.1 ui-monospace,
+          Menlo,
+          monospace;
+        color: #20160c;
+        background: rgba(255, 250, 235, 0.78);
+        padding: 1px 3px;
+        transform: translate(-50%, 0);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./sheet.ts"></script>
+  </body>
+</html>
