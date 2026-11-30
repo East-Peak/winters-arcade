@@ -381,3 +381,63 @@ export function tint(hex: number, k: number): number {
   const part = (shift: number): number => Math.min(255, Math.floor(((hex >> shift) & 255) * k));
   return (part(16) << 16) | (part(8) << 8) | part(0);
 }
+
+type Pt2 = readonly [number, number];
+
+/** A footprint polygon (x, z) stood up from `y0` to `y1`: walls and a roof, convex footprints only. */
+export function prismOf(
+  b: PropBuilder,
+  footprint: readonly Pt2[],
+  y0: number,
+  y1: number,
+  color: number,
+  options: SolidOptions = {},
+): void {
+  const n = footprint.length;
+  const verts: Vec3[] = [
+    ...footprint.map(([x, z]): Vec3 => [x, y0, z]),
+    ...footprint.map(([x, z]): Vec3 => [x, y1, z]),
+  ];
+  const faces: number[][] = [
+    Array.from({ length: n }, (_, i) => i),
+    Array.from({ length: n }, (_, i) => n + i),
+  ];
+  for (let i = 0; i < n; i++) faces.push([i, (i + 1) % n, n + ((i + 1) % n), n + i]);
+  solid(b, verts, faces, color, options);
+}
+
+/** A cross-section (x, y) extruded along z from `z0` to `z1`, convex sections only. */
+export function extrudeZ(
+  b: PropBuilder,
+  section: readonly Pt2[],
+  z0: number,
+  z1: number,
+  color: number,
+  options: SolidOptions = {},
+): void {
+  const n = section.length;
+  const verts: Vec3[] = [
+    ...section.map(([x, y]): Vec3 => [x, y, z0]),
+    ...section.map(([x, y]): Vec3 => [x, y, z1]),
+  ];
+  const faces: number[][] = [
+    Array.from({ length: n }, (_, i) => i),
+    Array.from({ length: n }, (_, i) => n + i),
+  ];
+  for (let i = 0; i < n; i++) faces.push([i, (i + 1) % n, n + ((i + 1) % n), n + i]);
+  solid(b, verts, faces, color, options);
+}
+
+/**
+ * Draw in the frame of one wall of a footprint: local x runs along the wall from its middle,
+ * local +z points out of the building (away from `centroid`), local y is up.
+ */
+export function onEdge(b: PropBuilder, a: Pt2, c: Pt2, centroid: Pt2, fn: () => void): void {
+  const mid: Pt2 = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+  const dx = c[0] - a[0];
+  const dz = c[1] - a[1];
+  const len = Math.hypot(dx, dz) || 1;
+  let n: Pt2 = [dz / len, -dx / len];
+  if (n[0] * (mid[0] - centroid[0]) + n[1] * (mid[1] - centroid[1]) < 0) n = [-n[0], -n[1]];
+  b.at([mid[0], 0, mid[1]], Math.atan2(n[0], n[1]), fn);
+}

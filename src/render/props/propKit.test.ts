@@ -2,6 +2,9 @@ import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   PropBuilder,
+  extrudeZ,
+  onEdge,
+  prismOf,
   beam,
   nth,
   plate,
@@ -218,5 +221,65 @@ describe('panel and tint', () => {
   it('tint scales a hex color toward black', () => {
     expect(tint(0xff8040, 0.5)).toBe(0x7f4020);
     expect(tint(0x102030, 1)).toBe(0x102030);
+  });
+});
+
+describe('prismOf, extrudeZ and onEdge', () => {
+  const square: [number, number][] = [
+    [-2, -1],
+    [2, -1],
+    [2, 1],
+    [-2, 1],
+  ];
+
+  it('stands a footprint up into walls and a roof, bottom left off on request', () => {
+    const b = new PropBuilder();
+    prismOf(b, square, 0, 3, 0xffffff, { hideBottom: true });
+    const box = bounds(b);
+    expect(box.max.y).toBe(3);
+    expect(box.max.x - box.min.x).toBe(4);
+    // four walls of two triangles, a two-triangle roof
+    expect(b.triangleCount).toBe(8 + 2);
+  });
+
+  it('extrudes a cross-section along z', () => {
+    const b = new PropBuilder();
+    extrudeZ(
+      b,
+      [
+        [-1, 0],
+        [1, 0],
+        [0.5, 1],
+        [-0.5, 1],
+      ],
+      2,
+      10,
+      0xffffff,
+      { hideBottom: true },
+    );
+    const box = bounds(b);
+    expect([box.min.z, box.max.z]).toEqual([2, 10]);
+    expect(box.max.y).toBe(1);
+    // two end caps (two triangles each), two sloped sides, a top
+    expect(b.triangleCount).toBe(4 + 2 + 2 + 2);
+  });
+
+  it('draws in the frame of an edge: local +z is out of the building', () => {
+    const b = new PropBuilder();
+    // the +z edge of the square, from (2,1) back to (-2,1)
+    onEdge(b, [2, 1], [-2, 1], [0, 0], () => panel(b, 'front', -1, 1, 0, 2, 0.05, 0xffffff));
+    const box = bounds(b);
+    expect(box.min.z).toBeCloseTo(1.05, 5);
+    expect(box.max.z).toBeCloseTo(1.05, 5);
+    const n = b.build().getAttribute('normal');
+    expect(n.getZ(0)).toBeGreaterThan(0.99);
+  });
+
+  it('faces outward on a side edge too', () => {
+    const b = new PropBuilder();
+    onEdge(b, [2, -1], [2, 1], [0, 0], () => panel(b, 'front', -0.5, 0.5, 0, 1, 0.1, 0xffffff));
+    const n = b.build().getAttribute('normal');
+    expect(n.getX(0)).toBeGreaterThan(0.99);
+    expect(bounds(b).min.x).toBeCloseTo(2.1, 5);
   });
 });

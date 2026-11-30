@@ -44,6 +44,7 @@ export const PROP = {
   awningCream: 0xefe6cf,
   awningGreen: 0x2f6a49,
   lampBlack: 0x1d1d20,
+  lampGlow: 0xf2d98a,
   planterClay: 0xb06a45,
   leaf: 0x4a6a2a,
   hay: 0xd9b45a,
