@@ -28,6 +28,7 @@ import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
 import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
+import { sceneryFor } from './sceneryRecipes';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { internalHeights, type RiderModel } from './look';
@@ -184,7 +185,7 @@ export class GameScene {
     root.name = 'course';
     const field = createTerrainField(track);
     root.add(
-      buildTerrainMesh(field),
+      buildTerrainMesh(field, sceneryFor(track.course)),
       buildRoad(
         track,
         pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),

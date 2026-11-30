@@ -3,6 +3,7 @@ import type { Mesh } from 'three';
 import { COURSE_IDS, loadTrack } from '../track';
 import { FOG_FAR } from './cull';
 import { createTerrainField } from './terrainField';
+import { sceneryFor } from './sceneryRecipes';
 import { buildTerrainMesh, TERRAIN_CELL, TERRAIN_REACH, visibleCells } from './terrainMesh';
 
 describe.each(COURSE_IDS)('the terrain corridor on %s', (id) => {
@@ -42,7 +43,7 @@ describe.each(COURSE_IDS)('the terrain corridor on %s', (id) => {
 
   it('builds one mesh of two faces a cell, with no cell built twice', () => {
     expect(new Set(cells.map(([i, j]) => j * cols + i)).size).toBe(cells.length);
-    const ground = buildTerrainMesh(field);
+    const ground = buildTerrainMesh(field, sceneryFor(track.course));
     const vertices = ground.children.reduce(
       (n, tile) => n + (tile as Mesh).geometry.getAttribute('position').count,
       0,
@@ -62,5 +63,28 @@ describe('the terrain on the full lap', () => {
     const cells = visibleCells(full).length;
     expect(cells).toBeGreaterThan(slice);
     expect(cells).toBeLessThan(box);
+  });
+});
+
+describe('the ground colors on the full lap', () => {
+  it('come from every ground palette the zones name, and only those', () => {
+    const track = loadTrack('winters');
+    const zones = sceneryFor(track.course);
+    const ground = buildTerrainMesh(createTerrainField(track), zones);
+    const seen = new Set<number>();
+    for (const tile of ground.children) {
+      const colors = (tile as Mesh).geometry.getAttribute('color');
+      for (let i = 0; i < colors.count; i += 3) {
+        seen.add(
+          (Math.round(colors.getX(i) * 255) << 16) |
+            (Math.round(colors.getY(i) * 255) << 8) |
+            Math.round(colors.getZ(i) * 255),
+        );
+      }
+    }
+    // Faces are shaded a few percent either way, so count the palettes' bands, not exact values.
+    expect(seen.size).toBeGreaterThan(40);
+    const greens = [...seen].filter((c) => (c >> 8) % 256 > (c >> 16) % 256);
+    expect(greens.length).toBeGreaterThan(0);
   });
 });

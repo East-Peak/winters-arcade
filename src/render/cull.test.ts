@@ -4,6 +4,7 @@ import { cameraPose, rigForAspect } from './camera';
 import { FOG_FAR, fogHides } from './cull';
 import { loadTrack } from '../track';
 import { createTerrainField } from './terrainField';
+import { sceneryFor } from './sceneryRecipes';
 import { buildTerrainMesh } from './terrainMesh';
 
 /** A deterministic spread of numbers in [0, 1). */
@@ -46,7 +47,7 @@ describe('what the fog lets us leave out', () => {
 describe('on the slice, at the place a review found terrain culled', () => {
   const track = loadTrack('slice');
   const field = createTerrainField(track);
-  const tiles = buildTerrainMesh(field).children.map((tile) => {
+  const tiles = buildTerrainMesh(field, sceneryFor(track.course)).children.map((tile) => {
     const mesh = tile as import('three').Mesh;
     mesh.geometry.computeBoundingSphere();
     return mesh.geometry.boundingSphere!;

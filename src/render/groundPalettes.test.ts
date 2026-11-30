@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { groundColor, groundColorAt, fieldAt, GROUND_COLORS } from './groundPalettes';
+import { makeTable, type GroundId, type ZoneRecipe } from './sceneryZones';
+
+const IDS: GroundId[] = ['dryGold', 'orchardFloor', 'fieldPatchwork', 'hillGrass'];
+
+const recipe = (id: string, ground: GroundId): ZoneRecipe => ({
+  id,
+  ground,
+  trees: { density: 0, mix: {} },
+  rows: {},
+  roadside: [],
+  backdrop: 'none',
+});
+
+const sample = (id: GroundId, n = 400): Set<number> => {
+  const out = new Set<number>();
+  for (let k = 0; k < n; k++)
+    out.add(groundColor(id, k * 13.7, k * 7.3 + 5, k % 5 === 0 ? 0.7 : 0.97));
+  return out;
+};
+
+describe('ground palettes', () => {
+  it.each(IDS)('%s only paints colors of its own palette', (id) => {
+    const own = new Set(GROUND_COLORS[id]);
+    for (const c of sample(id)) expect(own.has(c)).toBe(true);
+  });
+
+  it('keeps the palettes apart: no color is shared by two grounds', () => {
+    const seen = new Map<number, GroundId>();
+    for (const id of IDS) {
+      for (const c of GROUND_COLORS[id]) {
+        expect(seen.get(c)).toBeUndefined();
+        seen.set(c, id);
+      }
+    }
+  });
+
+  it('is deterministic', () => {
+    for (const id of IDS)
+      expect(groundColor(id, 120.5, -33, 0.95)).toBe(groundColor(id, 120.5, -33, 0.95));
+  });
+
+  it('uses more than one color of the palette', () => {
+    for (const id of IDS) expect(sample(id).size).toBeGreaterThan(1);
+  });
+
+  it('makes the valley floor a patchwork of fields 150 to 300 m across, in four or more colors', () => {
+    const colors = new Set<number>();
+    let runs = 0;
+    let length = 0;
+    let last = -1;
+    for (let x = 0; x < 6000; x += 10) {
+      const f = fieldAt(x, 400);
+      if (f !== last) runs++;
+      last = f;
+      length += 10;
+      colors.add(groundColor('fieldPatchwork', x, 400, 1));
+    }
+    expect(length / runs).toBeGreaterThan(120);
+    expect(length / runs).toBeLessThan(320);
+    expect(colors.size).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('ground blended across zones', () => {
+  const table = makeTable(
+    [
+      { from: 0, to: 100, recipe: recipe('a', 'dryGold') },
+      { from: 100, to: 200, recipe: recipe('b', 'orchardFloor') },
+    ],
+    60,
+  );
+
+  it('is the zone own palette away from a boundary', () => {
+    expect(new Set(GROUND_COLORS.dryGold)).toContain(groundColorAt(table, 20, 50, 50, 1));
+    expect(new Set(GROUND_COLORS.orchardFloor)).toContain(groundColorAt(table, 180, 50, 50, 1));
+  });
+
+  it('is between the two on the boundary: no hard cut', () => {
+    const a = groundColor('dryGold', 50, 50, 1);
+    const b = groundColor('orchardFloor', 50, 50, 1);
+    const mid = groundColorAt(table, 100, 50, 50, 1);
+    const ch = (c: number, sh: number): number => (c >> sh) & 255;
+    for (const sh of [16, 8, 0]) {
+      const lo = Math.min(ch(a, sh), ch(b, sh));
+      const hi = Math.max(ch(a, sh), ch(b, sh));
+      expect(ch(mid, sh)).toBeGreaterThanOrEqual(lo - 1);
+      expect(ch(mid, sh)).toBeLessThanOrEqual(hi + 1);
+    }
+    expect(mid).not.toBe(a);
+    expect(mid).not.toBe(b);
+  });
+});

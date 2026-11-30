@@ -1,8 +1,9 @@
 import { Group, Mesh, MeshLambertMaterial } from 'three';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { FOG_FAR } from './cull';
-import { hash2, valueNoise } from './noise';
-import { PALETTE } from './palette';
+import { groundColorAt } from './groundPalettes';
+import { hash2 } from './noise';
+import type { SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
 
 export const TERRAIN_CELL = 12;
@@ -31,20 +32,11 @@ export function visibleCells(field: TerrainField): [number, number][] {
   return cells;
 }
 
-/** Dry-grass color for one face: paler on sunlit crowns, deeper in the folds. */
-function grassColor(x: number, z: number, slopeY: number): number {
-  const patch = valueNoise(x / 90, z / 90, 5);
-  if (slopeY < 0.86) return PALETTE.grassShadow;
-  if (patch > 0.66) return PALETTE.grassPale;
-  if (patch < 0.3) return PALETTE.grassDeep;
-  return PALETTE.grassGold;
-}
-
 /** Cells a side of one tile: a tile is its own mesh, so the renderer can skip those out of view. */
 export const TERRAIN_TILE = 20;
 
 /** The ground, one mesh per tile of cells (`name` is the tile's column and row). */
-export function buildTerrainMesh(field: TerrainField): Group {
+export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Group {
   const { minX, maxX, minZ, maxZ } = field.bounds;
   const cols = Math.ceil((maxX - minX) / CELL);
   const rows = Math.ceil((maxZ - minZ) / CELL);
@@ -70,6 +62,7 @@ export function buildTerrainMesh(field: TerrainField): Group {
     i: number,
     j: number,
     half: number,
+    s: number,
   ): void => {
     // Face normal's Y component tells us how steep the face is.
     const ux = b[0] - a[0];
@@ -83,7 +76,7 @@ export function buildTerrainMesh(field: TerrainField): Group {
     const nz = ux * vy - uy * vx;
     const slopeY = Math.abs(ny) / Math.hypot(nx, ny, nz);
     const shade = 0.94 + 0.12 * hash2(i, j, half);
-    builder.tri(a, b, c, grassColor(a[0], a[2], slopeY), shade);
+    builder.tri(a, b, c, groundColorAt(zones, s, a[0], a[2], slopeY), shade);
   };
   for (const [i, j] of visibleCells(field)) {
     const tile = Math.floor(j / TERRAIN_TILE) * cols + Math.floor(i / TERRAIN_TILE);
@@ -92,17 +85,19 @@ export function buildTerrainMesh(field: TerrainField): Group {
       builder = new MeshBuilder();
       tiles.set(tile, builder);
     }
+    // The ground's zone is the one of the road nearest the cell's middle.
+    const s = field.probe(minX + (i + 0.5) * CELL, minZ + (j + 0.5) * CELL).s;
     const p00 = at(i, j);
     const p10 = at(i + 1, j);
     const p01 = at(i, j + 1);
     const p11 = at(i + 1, j + 1);
     // Alternate the diagonal so the facets don't comb in one direction.
     if ((i + j) % 2 === 0) {
-      face(builder, p00, p01, p11, i, j, 0);
-      face(builder, p00, p11, p10, i, j, 1);
+      face(builder, p00, p01, p11, i, j, 0, s);
+      face(builder, p00, p11, p10, i, j, 1, s);
     } else {
-      face(builder, p00, p01, p10, i, j, 0);
-      face(builder, p10, p01, p11, i, j, 1);
+      face(builder, p00, p01, p10, i, j, 0, s);
+      face(builder, p10, p01, p11, i, j, 1, s);
     }
   }
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });

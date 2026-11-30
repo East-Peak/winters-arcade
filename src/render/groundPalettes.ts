@@ -1,0 +1,81 @@
+import { hash2, valueNoise } from './noise';
+import { PALETTE } from './palette';
+import { zoneWeights, type GroundId, type SceneryTable } from './sceneryZones';
+
+/*
+ * Ground colors by zone: each ground id is a small palette of vertex colors, picked by position.
+ * A palette is [base, pale, deep, steep] except the field patchwork's own list. The real
+ * course's colors (late August), lifted a little so riders still read against them.
+ */
+export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
+  // Dry gold grass: the look the game began with.
+  dryGold: [PALETTE.grassGold, PALETTE.grassPale, PALETTE.grassDeep, PALETTE.grassShadow],
+  // Bare orchard floor: dusty green-brown dirt, gravel dust, shade.
+  orchardFloor: [0x8a8458, 0x9c9468, 0xaa9a8f, 0x6a6844],
+  // Hill grass, with darker gullies in the folds.
+  hillGrass: [0xd2a84e, 0xe3bd62, 0x9a7a38, 0x7d6030],
+  // The valley floor's fields: orchard dirt, irrigated green, stubble, plowed brown, furrow shadow.
+  fieldPatchwork: [0x8f8a5a, 0x6a8a3e, 0xc2a35c, 0x93704a, 0x7c5c3c],
+};
+
+const STEEP = 0.86;
+
+/** Which field a point is in: a patchwork of blocks about 220 by 180 m, their edges wavering. */
+export function fieldAt(x: number, z: number): number {
+  const u = x + (valueNoise(x / 300, z / 300, 31) - 0.5) * 140;
+  const v = z + (valueNoise(x / 300, z / 300, 32) - 0.5) * 140;
+  const bx = Math.floor(u / 220);
+  const bz = Math.floor(v / 180);
+  return Math.imul(bx, 73856093) ^ Math.imul(bz, 19349663);
+}
+
+function fieldColor(x: number, z: number, slopeY: number): number {
+  const palette = GROUND_COLORS.fieldPatchwork;
+  const u = x + (valueNoise(x / 300, z / 300, 31) - 0.5) * 140;
+  const v = z + (valueNoise(x / 300, z / 300, 32) - 0.5) * 140;
+  const kind = Math.floor(hash2(Math.floor(u / 220), Math.floor(v / 180), 33) * 4);
+  if (slopeY < STEEP) return palette[4] as number;
+  // Plowed ground shows its furrows: stripes of shadow every 12 m.
+  if (kind === 3 && Math.floor(x / 12) % 2 === 0) return palette[4] as number;
+  return palette[kind] as number;
+}
+
+/** The color of ground of palette `id` at (x, z), on a face whose normal's up component is `slopeY`. */
+export function groundColor(id: GroundId, x: number, z: number, slopeY: number): number {
+  if (id === 'fieldPatchwork') return fieldColor(x, z, slopeY);
+  const [base, pale, deep, steep] = GROUND_COLORS[id] as [number, number, number, number];
+  if (slopeY < STEEP) return steep;
+  if (id === 'hillGrass') {
+    if (valueNoise(x / 45, z / 45, 7) < 0.36) return deep;
+    return valueNoise(x / 90, z / 90, 5) > 0.62 ? pale : base;
+  }
+  const patch = valueNoise(x / 90, z / 90, 5);
+  if (patch > 0.66) return pale;
+  if (patch < 0.3) return deep;
+  return base;
+}
+
+const channel = (c: number, shift: number): number => (c >> shift) & 255;
+
+/** Ground color at lap distance `s`: the zones' palettes, mixed by how much of each is in force. */
+export function groundColorAt(
+  table: SceneryTable,
+  s: number,
+  x: number,
+  z: number,
+  slopeY: number,
+): number {
+  const weights = zoneWeights(table, s);
+  const first = weights[0];
+  if (weights.length === 1 && first) return groundColor(first.zone.recipe.ground, x, z, slopeY);
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  for (const { zone, weight } of weights) {
+    const c = groundColor(zone.recipe.ground, x, z, slopeY);
+    r += channel(c, 16) * weight;
+    g += channel(c, 8) * weight;
+    b += channel(c, 0) * weight;
+  }
+  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+}
