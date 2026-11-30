@@ -6,9 +6,10 @@ import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { padArms } from './padPaint';
 import { primeLine } from './primePaint';
 import { PALETTE } from './palette';
+import { sceneryFor } from './sceneryRecipes';
+import { shoulderAt } from './sceneryZones';
 
 const HALF_WIDTH = 3.5;
-const SHOULDER_OUT = 8.5;
 const SHOULDER_DROP = 0.9;
 const PAINT_LIFT = 0.04;
 
@@ -72,7 +73,7 @@ const EDGE_LINE = [3.16, 3.3] as const;
 
 /**
  * The road: banded asphalt (the bands are the speed cue), a double yellow centerline —
- * the line the whole game is about — white edge lines, and dirt shoulders that fall
+ * the line the whole game is about — white edge lines, and shoulders, colored and cut by zone, that fall
  * away to meet the terrain.
  */
 /** Metres of road to a chunk: each chunk is its own mesh, so the renderer can leave out far ones. */
@@ -91,6 +92,7 @@ export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): G
     return builder;
   };
   const { step, length } = track;
+  const zones = sceneryFor(track.course);
 
   for (let s0 = 0; s0 < length; s0 += step) {
     const s1 = Math.min(length, s0 + step);
@@ -103,13 +105,15 @@ export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): G
     const r1 = point(track, s1, HALF_WIDTH);
     asphalt.quad(l0, r0, r1, l1, band);
 
+    // The shoulder's color and reach come from the zone; the tarmac beside it never changes.
+    const shoulder = shoulderAt(zones, s0);
     for (const side of [-1, 1] as const) {
       const in0 = side < 0 ? l0 : r0;
       const in1 = side < 0 ? l1 : r1;
-      const out0 = point(track, s0, side * SHOULDER_OUT, -SHOULDER_DROP);
-      const out1 = point(track, s1, side * SHOULDER_OUT, -SHOULDER_DROP);
-      if (side < 0) asphalt.quad(out0, in0, in1, out1, PALETTE.dirt);
-      else asphalt.quad(in0, out0, out1, in1, PALETTE.dirt);
+      const out0 = point(track, s0, side * shoulder.out, -SHOULDER_DROP);
+      const out1 = point(track, s1, side * shoulder.out, -SHOULDER_DROP);
+      if (side < 0) asphalt.quad(out0, in0, in1, out1, shoulder.color);
+      else asphalt.quad(in0, out0, out1, in1, shoulder.color);
     }
 
     strip(paint, track, s0, s1, -0.22, -0.08, PALETTE.yellowLine);

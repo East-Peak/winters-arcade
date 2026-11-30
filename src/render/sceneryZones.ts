@@ -68,6 +68,8 @@ export interface ZoneRecipe {
   readonly rowSize?: Stretch;
   /** Metres from the centerline to the first row of trees (default 15). */
   readonly rowFirst?: number;
+  /** The road's shoulder: its color and how far out it runs from the centerline (default today's dirt, 8.5 m). */
+  readonly shoulder?: { readonly color: number; readonly out: number };
   /** Low scrub mounds: 0 none, 1 thick. */
   readonly scrub?: number;
   /** Rows that are planted on one side of the road only. */
@@ -233,4 +235,26 @@ export function roadsideSlots(zone: SceneryZone, id: string): RoadsideSlot[] {
     }
   }
   return out;
+}
+
+/** Today's shoulder: dirt, 8.5 m from the centerline. */
+const DEFAULT_SHOULDER = { color: 0xb48a56, out: 8.5 } as const;
+
+/** The shoulder at `s`: color and width mixed by how much of each zone is in force. */
+export function shoulderAt(table: SceneryTable, s: number): { color: number; out: number } {
+  const weights = zoneWeights(table, s);
+  const first = weights[0];
+  if (weights.length === 1 && first) return { ...(first.zone.recipe.shoulder ?? DEFAULT_SHOULDER) };
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let out = 0;
+  for (const { zone, weight } of weights) {
+    const sh = zone.recipe.shoulder ?? DEFAULT_SHOULDER;
+    r += ((sh.color >> 16) & 255) * weight;
+    g += ((sh.color >> 8) & 255) * weight;
+    b += (sh.color & 255) * weight;
+    out += sh.out * weight;
+  }
+  return { color: (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b), out };
 }

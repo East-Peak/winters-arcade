@@ -108,3 +108,57 @@ describe('the surprise prime’s painted line', () => {
     }
   });
 });
+
+describe('the shoulder on the full lap', () => {
+  const winters = loadTrack('winters');
+  const road = buildRoad(winters, []);
+  const key = (x: number, y: number, z: number): string =>
+    `${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`;
+  const vertices = new Set<string>();
+  const colors = new Set<number>();
+  for (const mesh of road.children.filter((c) => c.name.startsWith('asphalt-')) as unknown as {
+    geometry: {
+      getAttribute(n: string): {
+        count: number;
+        getX(i: number): number;
+        getY(i: number): number;
+        getZ(i: number): number;
+      };
+    };
+  }[]) {
+    const p = mesh.geometry.getAttribute('position');
+    const c = mesh.geometry.getAttribute('color');
+    for (let i = 0; i < p.count; i++) {
+      vertices.add(key(p.getX(i), p.getY(i), p.getZ(i)));
+      colors.add(new Color(c.getX(i), c.getY(i), c.getZ(i)).getHex());
+    }
+  }
+  const edge = (s: number, lateral: number, drop = 0): string => {
+    const p = toWorld(winters, s, lateral);
+    return key(p.x, p.y - drop, p.z);
+  };
+
+  it('keeps the tarmac exactly 7 m wide everywhere', () => {
+    for (const s of [100, 1000, 1700, 2500, 3100, 3900, 4800, 5600]) {
+      const at = Math.round(s / winters.step) * winters.step;
+      expect(vertices.has(edge(at, -3.5))).toBe(true);
+      expect(vertices.has(edge(at, 3.5))).toBe(true);
+    }
+  });
+
+  it('runs the shoulder out 6 m between the orchard walls and 8.5 m on the climb', () => {
+    const at = (s: number): number => Math.round(s / winters.step) * winters.step;
+    expect(vertices.has(edge(at(1700), 6, 0.9))).toBe(true);
+    expect(vertices.has(edge(at(1700), 8.5, 0.9))).toBe(false);
+    expect(vertices.has(edge(at(3100), 8.5, 0.9))).toBe(true);
+  });
+
+  it('is pale gravel on the valley floor and dry-grass tan in the hills', () => {
+    const channelsOf = (hex: number): number[] => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+    const near = (hex: number, want: number): boolean =>
+      channelsOf(hex).every((v, i) => Math.abs(v - channelsOf(want)[i]!) <= 3);
+    expect([...colors].some((c) => near(c, 0xb9aa98))).toBe(true);
+    expect([...colors].some((c) => near(c, 0xc4a066))).toBe(true);
+    expect([...colors].some((c) => near(c, 0xb48a56))).toBe(false);
+  });
+});

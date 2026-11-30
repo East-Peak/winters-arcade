@@ -9,6 +9,7 @@ import {
   rowShare,
   rowStretch,
   scrubDensity,
+  shoulderAt,
   zoneAt,
   zoneWeights,
   type ZoneRecipe,
@@ -72,6 +73,34 @@ describe('row fades, sizes and scrub', () => {
     expect(scrubDensity(t, 100)).toBeCloseTo(0.4, 6);
     expect(scrubDensity(t, 500)).toBe(0);
     expect(scrubDensity(t, 300)).toBeCloseTo(0.2, 6);
+  });
+});
+
+describe('the shoulder by zone', () => {
+  const gravel = recipe('g', { shoulder: { color: 0xb0a090, out: 6 } });
+  const tan = recipe('t', { shoulder: { color: 0xc8a060, out: 9 } });
+  const t = makeTable(
+    [
+      { from: 0, to: 300, recipe: gravel },
+      { from: 300, to: 600, recipe: tan },
+      { from: 600, to: 900, recipe: recipe('d') },
+    ],
+    60,
+  );
+
+  it('is the zone own color and width away from a boundary', () => {
+    expect(shoulderAt(t, 100)).toEqual({ color: 0xb0a090, out: 6 });
+    expect(shoulderAt(t, 450)).toEqual({ color: 0xc8a060, out: 9 });
+  });
+
+  it('is today dirt, 8.5 m out, when a zone says nothing', () => {
+    expect(shoulderAt(t, 800)).toEqual({ color: 0xb48a56, out: 8.5 });
+  });
+
+  it('blends color and width across a boundary', () => {
+    const mid = shoulderAt(t, 300);
+    expect(mid.out).toBeCloseTo(7.5, 6);
+    expect((mid.color >> 16) & 255).toBe(Math.round((0xb0 + 0xc8) / 2));
   });
 });
 
