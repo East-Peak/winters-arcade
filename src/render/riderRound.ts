@@ -49,7 +49,15 @@ const SEAT_ANGLE = (73.5 * Math.PI) / 180;
 const HEAD_ANGLE = (73 * Math.PI) / 180;
 const SEAT_TUBE_TOP = side(-0.148, 0.499);
 const HEAD_TUBE_TOP = side(0.39, 0.565);
-const HEAD_TUBE_BOTTOM = side(0.435, 0.417);
+const HEAD_TUBE_BOTTOM = side(0.425, 0.45); // a 12 cm head tube: the fork crown sits under it
+/**
+ * The fork crown: a solid dark piece 3.5 cm tall and about 11 cm wide, 1 cm over the front tire's
+ * top, with the head tube's bottom meeting its top and the blades growing out of its ends.
+ */
+const CROWN_HEIGHT = 0.035;
+const FORK_CROWN_Y = FRONT_AXLE[0] + WHEEL_R + 0.01 + CROWN_HEIGHT / 2;
+/** The crown's center on the head tube's axis at that height (the tube leans back going up). */
+const FORK_CROWN_Z = HEAD_TUBE_BOTTOM[1] + (FORK_CROWN_Y - HEAD_TUBE_BOTTOM[0]) * 0.306;
 /** The saddle top's centre sits on the seatpost line, 2 cm under the nominal 0.71 so the leg is not locked. */
 const SADDLE_TOP = side(-0.2046, 0.69);
 const SADDLE_LENGTH = 0.26;
@@ -109,6 +117,13 @@ const SHOULDER_X = 0.17; // shoulder joints 0.34 apart: narrow, rolled forward a
 const SHOULDER_Y = 0.48;
 const SHOULDER_Z = -0.095;
 const HIP_X = 0.09; // hip joints 0.18 apart
+/** Half the shoe's width at its widest, at life: the crank's outer face sits 5 mm clear of it. */
+const SHOE_HALF = 0.0504;
+const CRANK_HALF = 0.0075; // the crank arm is 1.5 cm thick
+/** Where the crank arm sits for a pedal centered at `pedalX` and a shoe `shoe` times life size. */
+const crankArmX = (pedalX: number, shoe: number): number =>
+  pedalX - SHOE_HALF * shoe - 0.005 - CRANK_HALF;
+const LIFE_ARM_X = crankArmX(HIP_X + 0.0385, 1);
 
 /**
  * A modern compact aero bar in the side plane (y, z) and its width (x). Flattened level tops
@@ -190,7 +205,7 @@ const CASSETTE_X0 = 0.028;
 const CASSETTE_STEP = 0.007;
 const COG = 2; // the chain's cog: the middle one
 const COG_X = CASSETTE_X0 + COG * CASSETTE_STEP + 0.0035;
-const CHAINRING_X = 0.061;
+const CHAINRING_X = 0.044; // 4.4 cm from the center line, just inside the right crank arm
 const PULLEY_R = 0.02;
 const UPPER_PULLEY: [number, number] = [REAR_AXLE[0] - 0.05, REAR_AXLE[1] + 0.01];
 const LOWER_PULLEY: [number, number] = [REAR_AXLE[0] - 0.115, REAR_AXLE[1] - 0.02];
@@ -263,7 +278,9 @@ export const BIKE = {
     cogRadius: CASSETTE_RADII[COG],
     path: CHAIN_PATH,
   },
-  chainring: { arms: 5 },
+  chainring: { arms: 5, x: CHAINRING_X },
+  crank: { innerFace: LIFE_ARM_X - CRANK_HALF, outerFace: LIFE_ARM_X + CRANK_HALF },
+  forkBladeTop: { x: 0.05, y: FORK_CROWN_Y },
   rotor: { innerRadius: 0.047 },
   /** Closer than this the wheels show spokes; farther, a faint blur disc (fine spokes alias at range). */
   spokeNearDistance: 4,
@@ -337,7 +354,8 @@ export function rigFor(style: number): RoundRig {
     bike: B,
     hip: [HIP[0] * B, HIP[1] * B],
     hipX,
-    pedalX: hipX + 0.04,
+    // Pedal centers 0.257 apart at life (Q factor 0.146, the pedal body 5.3 cm out from the crank).
+    pedalX: hipX + 0.0385,
     bracket: [BRACKET[0] * B, BRACKET[1] * B],
     crank: CRANK * B,
     thigh: THIGH * B,
@@ -673,7 +691,7 @@ function frameMesh(k = 1): Lump {
     // Fork blade from the head tube bottom to the front axle.
     rod(
       lump,
-      at(x * 0.04, HEAD_TUBE_BOTTOM[0], HEAD_TUBE_BOTTOM[1]),
+      at(x * 0.05, FORK_CROWN_Y, FORK_CROWN_Z),
       at(x * 0.055, FRONT_AXLE[0], FRONT_AXLE[1]),
       T.fork * k,
       f,
@@ -770,6 +788,7 @@ function frameMesh(k = 1): Lump {
 }
 
 const CRANK_COLOR = 0x2c2c33;
+const BB_COLOR = 0x24222a;
 const CHAINRING_COLOR = 0x4b4c56;
 const CHAIN_COLOR = 0x43444d;
 const CALIPER_COLOR = 0x35363d;
@@ -798,6 +817,60 @@ function crankLump(k = 1, armX = 0.07): Lump {
       6,
     );
   }
+  return lump;
+}
+
+/** The fork crown: a solid dark piece across the top of the blades, under the head tube. */
+function forkCrownLump(k = 1): Lump {
+  const lump = new Lump();
+  lump.loft(
+    tubeRings(
+      at(-0.036, FORK_CROWN_Y, FORK_CROWN_Z),
+      at(0.036, FORK_CROWN_Y, FORK_CROWN_Z),
+      [
+        { t: 0, r: [0.02 * k, (CROWN_HEIGHT / 2) * k], color: BB_COLOR },
+        { t: 1, r: [0.02 * k, (CROWN_HEIGHT / 2) * k], color: BB_COLOR },
+      ],
+      { start: 'dome', end: 'dome' },
+    ),
+    10,
+  );
+  return lump;
+}
+
+/** The bottom bracket shell: 4.5 cm across and 8.6 cm wide, the frame's junction at the cranks. */
+function bracketShellLump(): Lump {
+  const lump = new Lump();
+  lump.loft(
+    tubeRings(
+      at(-0.0216, BRACKET[0], BRACKET[1]),
+      at(0.0216, BRACKET[0], BRACKET[1]),
+      [
+        { t: 0, r: 0.0225, color: BB_COLOR },
+        { t: 1, r: 0.0225, color: BB_COLOR },
+      ],
+      { start: 'dome', end: 'dome' },
+    ),
+    10,
+  );
+  return lump;
+}
+
+/** The bottom bracket spindle, 3 cm across, from one crank arm's inner face to the other's. */
+function bracketSpindleLump(innerFace: number): Lump {
+  const lump = new Lump();
+  lump.loft(
+    tubeRings(
+      at(-innerFace + 0.01425, BRACKET[0], BRACKET[1]),
+      at(innerFace - 0.01425, BRACKET[0], BRACKET[1]),
+      [
+        { t: 0, r: 0.015, color: CRANK_COLOR },
+        { t: 1, r: 0.015, color: CRANK_COLOR },
+      ],
+      { start: 'dome', end: 'dome' },
+    ),
+    8,
+  );
   return lump;
 }
 
@@ -1520,7 +1593,7 @@ function shoeLump(rig: RoundRig): Lump {
     // long and tall, scaled to fit.
     // 9 mm lower than the ankle's frame suggests: the sole rests on the pedal block.
     c: at(0, y * k * 0.85 - 0.009 * k, z * k * 0.889),
-    u: at(rx * k, 0, 0),
+    u: at(rx * k * 0.9, 0, 0),
     v: at(0, ry * k * 0.9, 0),
     // A pole is one point: it takes the upper color, not the sole's.
     color: rx === 0 ? SHOE : color,
@@ -1595,9 +1668,14 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   bike.add(wheels[0], wheels[1]);
   const crank = new Group();
   crank.position.set(0, BRACKET[0], BRACKET[1]);
-  const armX = rig.pedalX - 0.06;
+  const armX = crankArmX(rig.pedalX, rig.shoe);
   mesh(crankLump(rig.tube, armX), crank, 'crank', rig.style);
   discMesh(chainringLump(), crank, 'chainring', rig.style);
+  // The bottom bracket joins the cranks and the frame: a shell across the frame and a spindle from
+  // one crank's inner face to the other's.
+  mesh(bracketShellLump(), bike, 'bottom bracket', rig.style);
+  mesh(bracketSpindleLump(armX - CRANK_HALF), bike, 'bb spindle', rig.style);
+  mesh(forkCrownLump(rig.tube), bike, 'fork crown', rig.style);
   // The drivetrain and brakes (static): chain, derailleur, calipers on the left fork leg and chainstay.
   mesh(chainLump(), bike, 'chain', rig.style);
   mesh(derailleurLump(), bike, 'derailleur', rig.style);
@@ -1697,20 +1775,26 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       const a = angle + index * Math.PI;
       const [py, pz] = pedalPoint(a, rig.bracket, rig.crank);
       pedals[index]!.position.set(side * rig.pedalX, py, pz);
-      const leg = solveLeg(
-        hipPoint,
-        [py + ANKLE_UP * rig.ankle, pz + ANKLE_BACK * rig.ankle],
-        rig.thigh,
-        rig.shin,
-      );
       const hip = hips[index]!;
       const knee = knees[index]!;
       const ankle = ankles[index]!;
       hip.position.set(side * rig.hipX, hipPoint[0], hipPoint[1]);
       // Cornering: the inside knee points out a little.
       const out = side === leaned ? side * 0.05 : 0;
-      const kneePos = new Vector3(side * rig.hipX + out, leg.knee[0], leg.knee[1]);
-      const anklePos = new Vector3(side * rig.hipX, leg.ankle[0], leg.ankle[1]);
+      // The foot sits over its pedal and the knee tracks between hip and pedal (hip width stays).
+      // The legs are solved in the side plane, so each segment's sideways offset comes off its
+      // length there: in three dimensions the thigh and shin keep their true lengths.
+      const kneeX = side * (rig.hipX + 0.6 * (rig.pedalX - rig.hipX)) + out;
+      const ankleX = side * rig.pedalX;
+      const inPlane = (length: number, dx: number): number => Math.sqrt(length * length - dx * dx);
+      const leg = solveLeg(
+        hipPoint,
+        [py + ANKLE_UP * rig.ankle, pz + ANKLE_BACK * rig.ankle],
+        inPlane(rig.thigh, kneeX - side * rig.hipX),
+        inPlane(rig.shin, ankleX - kneeX),
+      );
+      const kneePos = new Vector3(kneeX, leg.knee[0], leg.knee[1]);
+      const anklePos = new Vector3(ankleX, leg.ankle[0], leg.ankle[1]);
       hip.quaternion.copy(quatFromDown(kneePos.clone().sub(hip.position)));
       knee.position.copy(kneePos);
       knee.quaternion.copy(quatFromDown(anklePos.clone().sub(kneePos)));

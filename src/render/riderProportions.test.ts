@@ -1119,3 +1119,123 @@ describe('the rump is two soft lobes, not a block', () => {
     expect(lobe - center).toBeGreaterThan(0.006);
   });
 });
+
+describe('the bottom bracket, stance and fork crown of a real bike', () => {
+  const lean = (a: RiderActor, mesh: Mesh): { lo: Vector3; hi: Vector3 } => {
+    mesh.updateWorldMatrix(true, false);
+    const pos = mesh.geometry.getAttribute('position');
+    const lo = new Vector3(Infinity, Infinity, Infinity);
+    const hi = new Vector3(-Infinity, -Infinity, -Infinity);
+    const v = new Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      mesh.localToWorld(v);
+      a.lean.worldToLocal(v);
+      lo.min(v);
+      hi.max(v);
+    }
+    return { lo, hi };
+  };
+
+  it('has a bottom bracket shell (4.5 cm across, 8.6 cm wide) with a 3 cm spindle running from one crank inner face to the other', () => {
+    const a = posed('seated', 0);
+    const shell = lean(a, a.root.getObjectByName('bottom bracket') as Mesh);
+    expect(shell.hi.x - shell.lo.x).toBeGreaterThan(0.08);
+    expect(shell.hi.x - shell.lo.x).toBeLessThan(0.092);
+    expect(shell.hi.y - shell.lo.y).toBeGreaterThan(0.04);
+    expect(shell.hi.y - shell.lo.y).toBeLessThan(0.05);
+    const spindle = lean(a, a.root.getObjectByName('bb spindle') as Mesh);
+    expect(spindle.hi.y - spindle.lo.y).toBeGreaterThan(0.027);
+    expect(spindle.hi.y - spindle.lo.y).toBeLessThan(0.033);
+    // It spans the two crank arms' inner faces with no gap, and the shell sits between them.
+    expect(spindle.lo.x).toBeLessThanOrEqual(-BIKE.crank.innerFace + 0.001);
+    expect(spindle.hi.x).toBeGreaterThanOrEqual(BIKE.crank.innerFace - 0.001);
+    expect(spindle.hi.x - spindle.lo.x).toBeLessThan(2 * BIKE.crank.innerFace + 0.006);
+    expect(shell.hi.x).toBeLessThan(BIKE.crank.innerFace);
+  });
+
+  it('has a Q factor of about 0.146 (crank outer faces at most 0.15 apart) and pedal centers 0.24 to 0.26 apart', () => {
+    const a = posed('seated', 0);
+    const crank = lean(a, a.root.getObjectByName('crank') as Mesh);
+    expect(crank.hi.x - crank.lo.x).toBeLessThanOrEqual(0.15);
+    expect(crank.hi.x - crank.lo.x).toBeGreaterThan(0.14);
+    const l = a.joints!.pedals[0].getWorldPosition(new Vector3());
+    const r = a.joints!.pedals[1].getWorldPosition(new Vector3());
+    const apart = a.lean.worldToLocal(r).x - a.lean.worldToLocal(l).x;
+    expect(apart).toBeGreaterThan(0.24);
+    expect(apart).toBeLessThan(0.26);
+    // The chainring is about 4.4 cm from the center line, just inside the right crank arm.
+    expect(BIKE.chainring.x).toBeGreaterThan(0.04);
+    expect(BIKE.chainring.x).toBeLessThan(0.05);
+    expect(BIKE.chainring.x).toBeLessThan(BIKE.crank.innerFace);
+  });
+
+  it('puts each pedal body (at most 6.5 cm wide) mostly under the shoe, no spindle outboard of it', () => {
+    for (const crank of [0, 90, 180, 270]) {
+      const a = posed('seated', (crank * Math.PI) / 180);
+      for (const i of [0, 1] as const) {
+        const side = i === 0 ? -1 : 1;
+        const pedal = lean(a, a.joints!.pedals[i].getObjectByName('pedal') as Mesh);
+        expect(pedal.hi.x - pedal.lo.x).toBeLessThanOrEqual(0.065);
+        const shoe = lean(a, a.joints!.ankles[i].children[0] as Mesh);
+        const lo = Math.min(side * pedal.lo.x, side * pedal.hi.x);
+        const hi = Math.max(side * pedal.lo.x, side * pedal.hi.x);
+        const sLo = Math.min(side * shoe.lo.x, side * shoe.hi.x);
+        const sHi = Math.max(side * shoe.lo.x, side * shoe.hi.x);
+        expect(lo).toBeGreaterThanOrEqual(sLo - 0.002);
+        expect(hi).toBeLessThanOrEqual(sHi + 0.002);
+        const spindle = lean(a, a.joints!.pedals[i].getObjectByName('spindle') as Mesh);
+        expect(Math.max(side * spindle.lo.x, side * spindle.hi.x)).toBeLessThanOrEqual(hi - 0.01);
+      }
+    }
+  });
+
+  it('keeps the shoe 5 mm or more clear of the crank arm, chainring and chain through a full revolution, the foot straight', () => {
+    for (let crank = 0; crank < 360; crank += 15) {
+      const a = posed('seated', (crank * Math.PI) / 180);
+      for (const i of [0, 1] as const) {
+        const side = i === 0 ? -1 : 1;
+        const shoe = lean(a, a.joints!.ankles[i].children[0] as Mesh);
+        const inner = Math.min(side * shoe.lo.x, side * shoe.hi.x);
+        // The heel never inboard of the crank's outer face, with 5 mm to spare.
+        expect(inner).toBeGreaterThanOrEqual(BIKE.crank.outerFace + 0.005 - 0.0005);
+        // And well outside the chainring and chain (the right side's drive plane).
+        expect(inner).toBeGreaterThan(BIKE.chainring.x + 0.003 + 0.01);
+      }
+    }
+  });
+
+  it('has the knees tracking over the pedals: the knee between the hip and the pedal, nearly vertical legs from behind', () => {
+    const a = posed('seated', 0);
+    for (const i of [0, 1] as const) {
+      const side = i === 0 ? -1 : 1;
+      const hip = inLean(a, a.legs[i].parent!.getWorldPosition(new Vector3()));
+      const knee = inLean(a, a.joints!.knees[i].getWorldPosition(new Vector3()));
+      const ankle = inLean(a, a.joints!.ankles[i].getWorldPosition(new Vector3()));
+      expect(side * knee.x).toBeGreaterThan(side * hip.x);
+      expect(side * knee.x).toBeLessThan(side * ankle.x + 0.001);
+      // Seen from behind the leg leans out by less than 6 degrees.
+      const lean = deg(Math.atan2(side * (ankle.x - hip.x), hip.y - ankle.y));
+      expect(Math.abs(lean)).toBeLessThan(6);
+    }
+  });
+
+  it('has a solid dark fork crown under the head tube: about 11 cm wide, 3 to 4 cm tall, 1 cm over the tire, the blades growing out of it', () => {
+    const a = posed('seated', 0);
+    const crown = lean(a, a.root.getObjectByName('fork crown') as Mesh);
+    expect(crown.hi.x - crown.lo.x).toBeGreaterThan(0.1);
+    expect(crown.hi.x - crown.lo.x).toBeLessThan(0.12);
+    expect(crown.hi.y - crown.lo.y).toBeGreaterThan(0.03);
+    expect(crown.hi.y - crown.lo.y).toBeLessThan(0.04);
+    // Clear of the tire by about 1 cm.
+    const tireTop = BIKE.frontAxle[0] + BIKE.wheelRadius;
+    expect(crown.lo.y - tireTop).toBeGreaterThan(0.007);
+    expect(crown.lo.y - tireTop).toBeLessThan(0.02);
+    // The blades start inside the crown's span and height, and the head tube bottom meets its top.
+    expect(Math.abs(BIKE.forkBladeTop.x)).toBeLessThan((crown.hi.x - crown.lo.x) / 2);
+    expect(BIKE.forkBladeTop.y).toBeGreaterThan(crown.lo.y);
+    expect(BIKE.forkBladeTop.y).toBeLessThan(crown.hi.y);
+    expect(BIKE.headTubeBottom[0]).toBeGreaterThan(crown.lo.y);
+    expect(BIKE.headTubeBottom[0]).toBeLessThan(crown.hi.y + 0.005);
+  });
+});
