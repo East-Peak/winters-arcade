@@ -85,8 +85,37 @@ describe('the backdrop mesh', () => {
       }
       return t / n;
     };
-    const [near, far] = BACKDROP_LAYERS;
-    expect(lum(far!.radius)).toBeGreaterThan(lum(near!.radius));
+    const [near, mid, far] = BACKDROP_LAYERS;
+    expect(lum(far!.radius)).toBeGreaterThan(lum(mid!.radius));
+    expect(lum(mid!.radius)).toBeGreaterThan(lum(near!.radius));
+  });
+});
+
+describe('three ridges to a country', () => {
+  it('overlap with different heights, values and silhouettes, the far one tallest and palest', () => {
+    for (const t of [0, 1]) {
+      const heights = [0, 1, 2].map((l) => mean(bearings(0, 360).map((b) => ridgeHeight(l, b, t))));
+      expect(heights[0]!).toBeLessThan(heights[1]!);
+      expect(heights[1]!).toBeLessThan(heights[2]!);
+      const tops = [0, 1, 2].map((l) => layerAt(l, t).top);
+      expect(new Set(tops).size).toBe(3);
+    }
+    // Different lines: at a quarter of the bearings the three do not rise and fall together.
+    const line = (l: number): number[] => bearings(0, 360).map((b) => ridgeHeight(l, b, 1));
+    const same = line(0).filter(
+      (h, i) =>
+        Math.sign(h - line(0)[(i + 1) % 180]!) === Math.sign(line(1)[i]! - line(1)[(i + 1) % 180]!),
+    );
+    expect(same.length).toBeLessThan(150);
+  });
+
+  it('is gold-green in front, gray-green in the middle and pale blue-gray behind on the hills', () => {
+    const [near, mid, far] = [0, 1, 2].map((l) => layerAt(l, 1).top);
+    const ch = (c: number, sh: number): number => (c >> sh) & 255;
+    expect(ch(near!, 16)).toBeGreaterThan(ch(near!, 0) + 40);
+    expect(Math.abs(ch(mid!, 16) - ch(mid!, 0))).toBeLessThan(40);
+    expect(ch(far!, 0)).toBeGreaterThanOrEqual(ch(far!, 16));
+    expect(ch(far!, 0) + ch(far!, 8)).toBeGreaterThan(ch(mid!, 0) + ch(mid!, 8));
   });
 });
 
@@ -146,7 +175,7 @@ describe('the two backdrop profiles', () => {
       const pos = g.getAttribute('position');
       expect(pos.count / 3).toBeGreaterThanOrEqual(300);
       expect(pos.count / 3).toBeLessThanOrEqual(600);
-      for (const layer of [layerAt(0, t), layerAt(1, t)]) {
+      for (const layer of [layerAt(0, t), layerAt(1, t), layerAt(2, t)]) {
         expect(layer.radius).toBeGreaterThan(FOG_FAR + 100);
         expect(layer.radius).toBeLessThan(SKY_RADIUS);
       }
