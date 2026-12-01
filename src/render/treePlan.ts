@@ -17,7 +17,7 @@ import type { TerrainField } from './terrainField';
 import { TREE_SHAPES, treeJitter, type Stretch } from './trees';
 
 /** Which side of the road a point is on, by the nearest sample's heading. */
-function sideOf(track: Track, s: number, x: number, z: number): Side {
+export function sideOf(track: Track, s: number, x: number, z: number): Side {
   const p = track.samples[Math.min(track.samples.length - 1, Math.round(s / track.step))];
   if (!p) return 1;
   return (x - p.x) * Math.cos(p.heading) + (z - p.z) * Math.sin(p.heading) < 0 ? -1 : 1;

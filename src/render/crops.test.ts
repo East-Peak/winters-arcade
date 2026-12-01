@@ -3,6 +3,7 @@ import { loadTrack } from '../track';
 import { MeshBuilder } from './meshBuilder';
 import { addCrop, cropAt, CROP_KINDS, CROP_REACH, planCrops, type CropKind } from './crops';
 import { fieldAt, fieldKindAt } from './groundPalettes';
+import { sideOf } from './treePlan';
 import { PropBuilder } from './props/propKit';
 import { sceneryFor } from './sceneryRecipes';
 import { createTerrainField } from './terrainField';
@@ -123,21 +124,48 @@ describe('corn', () => {
 });
 
 describe('the share of fields in crops', () => {
-  it('is about one field in three on the valley floor', () => {
-    let crops = 0;
-    let fields = 0;
-    const seen = new Set<number>();
-    for (let x = 0; x < 20000; x += 90) {
-      for (let z = 0; z < 6000; z += 90) {
-        const id = fieldAt(x, z);
-        if (seen.has(id)) continue;
-        seen.add(id);
-        fields++;
-        if (cropAt(x, z)) crops++;
+  const kinds: number[] = [];
+  const seen = new Set<number>();
+  for (let x = 0; x < 20000; x += 90) {
+    for (let z = 0; z < 6000; z += 90) {
+      const id = fieldAt(x, z);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      kinds.push(fieldKindAt(x, z));
+    }
+  }
+  const share = (k: number): number => kinds.filter((v) => v === k).length / kinds.length;
+
+  it('is about one field in six on the valley floor (late August: little is irrigated)', () => {
+    expect(share(1)).toBeGreaterThan(0.12);
+    expect(share(1)).toBeLessThan(0.22);
+  });
+
+  it('gives the rest to stubble gold and plowed brown, about 30% each, over orchard dirt', () => {
+    expect(share(2)).toBeGreaterThan(0.24);
+    expect(share(3)).toBeGreaterThan(0.24);
+    expect(share(2) + share(3)).toBeGreaterThan(0.55);
+  });
+});
+
+describe('tall crops are occasional', () => {
+  const tall = crops.filter((c) => c.kind !== 'tomato');
+  const sideOfCrop = (c: (typeof crops)[number]): number => sideOf(track, c.s, c.x, c.z);
+
+  it('stand at most one to 250 m of road on a side', () => {
+    expect(tall.length).toBeGreaterThan(0);
+    for (const a of tall) {
+      for (const b of tall) {
+        if (a === b || sideOfCrop(a) !== sideOfCrop(b)) continue;
+        expect(Math.abs(a.s - b.s)).toBeGreaterThanOrEqual(250);
       }
     }
-    expect(crops / fields).toBeGreaterThan(0.27);
-    expect(crops / fields).toBeLessThan(0.42);
+  });
+
+  it('are never two blocks side by side', () => {
+    for (const a of tall)
+      for (const b of tall)
+        if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(48);
   });
 });
 

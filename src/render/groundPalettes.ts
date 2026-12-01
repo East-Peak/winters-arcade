@@ -34,9 +34,10 @@ export function fieldAt(x: number, z: number): number {
 export function fieldKindAt(x: number, z: number): number {
   const u = x + (valueNoise(x / 300, z / 300, 31) - 0.5) * 140;
   const v = z + (valueNoise(x / 300, z / 300, 32) - 0.5) * 140;
-  // Irrigated green (the crop fields) is a third of the fields; the rest share the other two thirds.
+  // Late August: irrigated green (the crop fields) is one field in six; stubble gold and plowed
+  // brown take about 30% each, and orchard dirt the other 22%.
   const h = hash2(Math.floor(u / 220), Math.floor(v / 180), 33);
-  return h < 0.22 ? 0 : h < 0.56 ? 1 : h < 0.78 ? 2 : 3;
+  return h < 0.22 ? 0 : h < 0.39 ? 1 : h < 0.7 ? 2 : 3;
 }
 
 function fieldColor(x: number, z: number, slopeY: number): number {

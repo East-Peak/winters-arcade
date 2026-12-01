@@ -4,7 +4,7 @@ import { MeshBuilder } from './meshBuilder';
 import { hash2 } from './noise';
 import { zoneWeights, type SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
-import { orchardNear } from './treePlan';
+import { orchardNear, sideOf } from './treePlan';
 
 /** The crops that stand in the valley floor's irrigated green fields. */
 export const CROP_KINDS = ['tomato', 'sunflower', 'corn'] as const;
@@ -19,6 +19,8 @@ const NEAREST = 11;
 const ORCHARD_ROOM = 75;
 /** The ground under a block may differ this much in height, metres: the block is a levelled pad. */
 const MAX_RELIEF = 5;
+/** Corn and sunflower blocks stand at most one to this much road (metres of lap) on a side. */
+const TALL_SPACING = 250;
 
 export interface PlannedCrop {
   readonly kind: CropKind;
@@ -31,7 +33,7 @@ export interface PlannedCrop {
   readonly depth: number;
 }
 
-/** Which crop a point grows, if its field is an irrigated green one: a third each, by field. */
+/** Which crop a point grows, if its field is an irrigated green one: a third each, by field. Tall crops are thinned by `planCrops`. */
 export function cropAt(x: number, z: number): CropKind | null {
   if (fieldKindAt(x, z) !== 1) return null;
   // The field's own draw: the same for every point of one field.
@@ -48,9 +50,9 @@ export function planCrops(
   track: Track,
   keepClear: (x: number, z: number) => boolean = () => false,
 ): PlannedCrop[] {
-  void track;
   const { minX, maxX, minZ, maxZ } = field.bounds;
   const out: PlannedCrop[] = [];
+  const tall: PlannedCrop[] = [];
   for (let gz = minZ; gz < maxZ; gz += CELL) {
     for (let gx = minX; gx < maxX; gx += CELL) {
       const kind = cropAt(gx, gz);
@@ -65,7 +67,7 @@ export function planCrops(
       if (probe.distance < ORCHARD_ROOM && orchardNear(table, probe.s, 14)) continue;
       const h = [-11, 11].flatMap((dx) => [-11, 11].map((dz) => field.heightAt(gx + dx, gz + dz)));
       if (Math.max(...h) - Math.min(...h) > MAX_RELIEF) continue;
-      out.push({
+      const crop: PlannedCrop = {
         kind,
         x: gx,
         y: Math.max(...h) - 0.15,
@@ -73,9 +75,23 @@ export function planCrops(
         z: gz,
         s: probe.s,
         yaw: hash2(Math.floor(gx / 220), Math.floor(gz / 180), 36) > 0.5 ? 0 : Math.PI / 2,
-      });
+      };
+      (kind === 'tomato' ? out : tall).push(crop);
     }
   }
+  // Corn and sunflower stand tall and read as crop blocks: keep one to 250 m of road on a side
+  // (which also keeps two from standing side by side), chosen by a hash so the pick is not
+  // always a field's first cell. The rest of those cells grow low tomato rows.
+  const kept: { side: number; s: number }[] = [];
+  const byHash = [...tall].sort((a, b) => hash2(a.x, a.z, 37) - hash2(b.x, b.z, 37));
+  const keep = new Set<PlannedCrop>();
+  for (const crop of byHash) {
+    const side = sideOf(track, crop.s, crop.x, crop.z);
+    if (kept.some((k) => k.side === side && Math.abs(k.s - crop.s) < TALL_SPACING)) continue;
+    kept.push({ side, s: crop.s });
+    keep.add(crop);
+  }
+  for (const crop of tall) out.push(keep.has(crop) ? crop : { ...crop, kind: 'tomato' });
   return out;
 }
 
