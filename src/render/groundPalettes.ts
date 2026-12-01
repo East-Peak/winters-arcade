@@ -30,14 +30,50 @@ export function fieldAt(x: number, z: number): number {
   return Math.imul(bx, 73856093) ^ Math.imul(bz, 19349663);
 }
 
-/** What a field is: 0 orchard dirt, 1 irrigated green, 2 stubble, 3 plowed. */
+/** The share of blocks that may grow irrigated green, before the spacing rule thins them. */
+const GREEN_CANDIDATES = 0.3;
+/** Blocks that cannot also be green around a green one: 1 either side along x (220 m), 2 along z (180 m). */
+const KEEP_APART = { x: 1, z: 2 };
+
+/** A block's first draw: orchard dirt below 0.22, the green candidates after it. */
+const draw = (bx: number, bz: number): number => hash2(bx, bz, 33);
+const isCandidate = (bx: number, bz: number): boolean => {
+  const h = draw(bx, bz);
+  return h >= 0.22 && h < 0.22 + GREEN_CANDIDATES;
+};
+
+/**
+ * What a block of the patchwork is: 0 orchard dirt, 1 irrigated green, 2 stubble, 3 plowed. Late
+ * August: little is irrigated, and the green blocks are spread out. A candidate is green only if it
+ * has the lowest draw among the candidates around it, so two greens are never side by side and are
+ * 440 m or more apart along x and 540 m along z (at most one to 400 m of road). Losers are fallow.
+ */
+export function fieldKindOfBlock(bx: number, bz: number): number {
+  const h = draw(bx, bz);
+  if (h < 0.22) return 0;
+  if (isCandidate(bx, bz)) {
+    let wins = true;
+    for (let dx = -KEEP_APART.x; dx <= KEEP_APART.x && wins; dx++) {
+      for (let dz = -KEEP_APART.z; dz <= KEEP_APART.z; dz++) {
+        if (dx === 0 && dz === 0) continue;
+        if (!isCandidate(bx + dx, bz + dz)) continue;
+        const other = draw(bx + dx, bz + dz);
+        if (other < h || (other === h && (dx < 0 || (dx === 0 && dz < 0)))) {
+          wins = false;
+          break;
+        }
+      }
+    }
+    if (wins) return 1;
+  }
+  return hash2(bx, bz, 35) < 0.5 ? 2 : 3;
+}
+
+/** What a field is, at a point: the kind of the block it is in. */
 export function fieldKindAt(x: number, z: number): number {
   const u = x + (valueNoise(x / 300, z / 300, 31) - 0.5) * 140;
   const v = z + (valueNoise(x / 300, z / 300, 32) - 0.5) * 140;
-  // Late August: irrigated green (the crop fields) is one field in six; stubble gold and plowed
-  // brown take about 30% each, and orchard dirt the other 22%.
-  const h = hash2(Math.floor(u / 220), Math.floor(v / 180), 33);
-  return h < 0.22 ? 0 : h < 0.39 ? 1 : h < 0.7 ? 2 : 3;
+  return fieldKindOfBlock(Math.floor(u / 220), Math.floor(v / 180));
 }
 
 function fieldColor(x: number, z: number, slopeY: number): number {

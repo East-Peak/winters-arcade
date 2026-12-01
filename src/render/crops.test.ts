@@ -32,7 +32,7 @@ describe('which crop grows where', () => {
 
 describe('the crop blocks of the full lap', () => {
   it('stand only on the valley floor and the interchange, near the road, and off the orchard rows', () => {
-    expect(crops.length).toBeGreaterThan(60);
+    expect(crops.length).toBeGreaterThan(25);
     for (const c of crops) {
       expect(c.s).toBeLessThan(1400);
       const d = field.probe(c.x, c.z).distance;
@@ -136,15 +136,15 @@ describe('the share of fields in crops', () => {
   }
   const share = (k: number): number => kinds.filter((v) => v === k).length / kinds.length;
 
-  it('is about one field in six on the valley floor (late August: little is irrigated)', () => {
-    expect(share(1)).toBeGreaterThan(0.12);
-    expect(share(1)).toBeLessThan(0.22);
+  it('is about one field in fifteen on the valley floor (late August: little is irrigated)', () => {
+    expect(share(1)).toBeGreaterThan(0.04);
+    expect(share(1)).toBeLessThan(0.12);
   });
 
-  it('gives the rest to stubble gold and plowed brown, about 30% each, over orchard dirt', () => {
-    expect(share(2)).toBeGreaterThan(0.24);
-    expect(share(3)).toBeGreaterThan(0.24);
-    expect(share(2) + share(3)).toBeGreaterThan(0.55);
+  it('gives the rest to stubble gold and plowed brown, about 35% each, over 22% orchard dirt', () => {
+    expect(share(2)).toBeGreaterThan(0.28);
+    expect(share(3)).toBeGreaterThan(0.28);
+    expect(share(2) + share(3)).toBeGreaterThan(0.62);
   });
 });
 

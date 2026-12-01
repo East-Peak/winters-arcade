@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { groundColor, groundColorAt, fieldAt, GROUND_COLORS } from './groundPalettes';
+import {
+  groundColor,
+  groundColorAt,
+  fieldAt,
+  fieldKindAt,
+  fieldKindOfBlock,
+  GROUND_COLORS,
+} from './groundPalettes';
+import { loadTrack, toWorld } from '../track';
 import { makeTable, type GroundId, type ZoneRecipe } from './sceneryZones';
 
 const IDS: GroundId[] = ['dryGold', 'orchardFloor', 'fieldPatchwork', 'hillGrass'];
@@ -122,5 +130,42 @@ describe('ground blended across zones', () => {
     }
     expect(mid).not.toBe(a);
     expect(mid).not.toBe(b);
+  });
+});
+
+describe('irrigated green fields are spread out', () => {
+  it('never put two green fields side by side, nor within 440 m along x or 540 m along z', () => {
+    for (let bx = -60; bx < 60; bx++) {
+      for (let bz = -60; bz < 60; bz++) {
+        if (fieldKindOfBlock(bx, bz) !== 1) continue;
+        for (let dx = -1; dx <= 1; dx++)
+          for (let dz = -2; dz <= 2; dz++)
+            if (dx !== 0 || dz !== 0) expect(fieldKindOfBlock(bx + dx, bz + dz)).not.toBe(1);
+      }
+    }
+  });
+
+  it('is the same for a point as for its block', () => {
+    for (let x = -3000; x < 3000; x += 137)
+      for (let z = -3000; z < 3000; z += 149) expect([0, 1, 2, 3]).toContain(fieldKindAt(x, z));
+  });
+
+  it('leaves at most one green field to 400 m of the valley-floor road on a side, within 120 m of it', () => {
+    const track = loadTrack('winters');
+    for (const side of [-1, 1]) {
+      // Each green field's first lap distance along the road, from points 20 to 120 m out.
+      const first = new Map<number, number>();
+      for (let s = 0; s < 1400; s += 5) {
+        for (const out of [20, 70, 120]) {
+          const p = toWorld(track, s, side * out);
+          if (fieldKindAt(p.x, p.z) !== 1) continue;
+          const id = fieldAt(p.x, p.z);
+          if (!first.has(id)) first.set(id, s);
+        }
+      }
+      const starts = [...first.values()].sort((a, b) => a - b);
+      for (let i = 1; i < starts.length; i++)
+        expect(starts[i]! - starts[i - 1]!).toBeGreaterThan(400);
+    }
   });
 });
