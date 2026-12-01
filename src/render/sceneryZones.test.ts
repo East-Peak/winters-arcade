@@ -122,6 +122,21 @@ describe('side-bound trees and roadside slots', () => {
     expect(pickTreeKind(t, 100, 0.9)).toBe('riparian');
   });
 
+  it('lists the slots of every set with the same id, each on its own side and lateral', () => {
+    const r = recipe('r', {
+      roadside: [
+        { id: 'home', every: 0, side: -1, lateral: 25, at: [10, 50] },
+        { id: 'home', every: 0, side: 1, lateral: 40, at: [30] },
+      ],
+    });
+    const zone = makeTable([{ from: 0, to: 100, recipe: r }]).zones[0]!;
+    expect(roadsideSlots(zone, 'home')).toEqual([
+      { id: 'home', s: 10, side: -1, lateral: 25 },
+      { id: 'home', s: 50, side: -1, lateral: 25 },
+      { id: 'home', s: 30, side: 1, lateral: 40 },
+    ]);
+  });
+
   it('lists the slots of a roadside set in a zone: in range, on its side, the same every time', () => {
     const zone = t.zones[0]!;
     const poles = roadsideSlots(zone, 'pole');
@@ -265,18 +280,90 @@ describe.each(COURSE_IDS)('the scenery table of %s', (id) => {
   });
 });
 
-describe('the table of the full lap', () => {
+describe('the table of the full lap, as the open-map study has it', () => {
   const course = courseDefinition('winters');
   const table = sceneryFor(course);
+  const ground = (s: number) => zoneAt(table, s).recipe.ground;
 
-  it('has one zone to a sector, on the sector ranges read from the course', () => {
-    expect(table.zones.map((z) => [z.from, z.to])).toEqual(
-      course.sectors.map((s) => [s.gameStart, s.gameEnd]),
-    );
+  it('runs from the start to the end of the lap, zones cut at game meters', () => {
+    expect(table.zones[0]!.from).toBe(0);
+    expect(table.zones.at(-1)!.to).toBe(lapLength(course));
+    expect(table.zones.length).toBeGreaterThan(course.sectors.length);
   });
 
-  it('is not one look all the way round', () => {
-    expect(new Set(table.zones.map((z) => z.recipe.id)).size).toBeGreaterThanOrEqual(6);
+  it('plants no row-crop patchwork anywhere on the lap', () => {
+    for (const z of table.zones) expect(z.recipe.ground).not.toBe('fieldPatchwork');
+  });
+
+  it('starts downtown with no orchard, which comes in over about 80 m and stands at the road edge to about 460', () => {
+    for (const s of [10, 40, 70]) expect(rowShare(table, s, 'orchard')).toBeLessThan(0.1);
+    expect(rowShare(table, 110, 'orchard')).toBeGreaterThan(0.2);
+    expect(rowShare(table, 110, 'orchard')).toBeLessThan(0.8);
+    for (const s of [170, 250, 400]) expect(rowShare(table, s, 'orchard')).toBeGreaterThan(0.9);
+    for (const s of [540, 700, 900, 1040]) expect(rowShare(table, s, 'orchard')).toBeLessThan(0.02);
+    for (const s of [540, 800, 1040]) expect(ground(s)).toBe('dryPasture');
+  });
+
+  it('is open pasture from the corner to the end of the first stretch of houses, with no orchard', () => {
+    for (const s of [1150, 1250, 1380]) {
+      expect(rowShare(table, s, 'orchard')).toBeLessThan(0.02);
+      expect(ground(s)).toBe('dryPasture');
+    }
+  });
+
+  it('has no tall walnut walls: orchard under 12% of the frontage and drawn at its natural size', () => {
+    for (let s = 1460; s <= 1940; s += 40) {
+      expect(rowShare(table, s, 'orchard') + rowShare(table, s, 'almond')).toBeLessThanOrEqual(
+        0.12,
+      );
+      expect(rowStretch(table, s).height).toBeLessThan(1.05);
+    }
+  });
+
+  it('keeps the climb mostly open, with one real oak woodland at 2778 to 3008 and a small patch at 3117 to 3142', () => {
+    const open = [2650, 3060, 3200, 3330].map((s) => blendedDensity(table, s));
+    const wood = [2830, 2900, 2960].map((s) => blendedDensity(table, s));
+    const small = blendedDensity(table, 3130);
+    for (const w of wood) for (const o of open) expect(w).toBeGreaterThan(o * 3);
+    expect(small).toBeGreaterThan(Math.max(...open) * 2);
+    for (const o of open) expect(o).toBeLessThan(0.3);
+  });
+
+  it('puts the woodland denser on the left: more oak kinds are left-only there', () => {
+    const left = new Set<string | null>();
+    const right = new Set<string | null>();
+    for (let k = 0; k < 200; k++) {
+      left.add(pickTreeKind(table, 2900, k / 200, -1));
+      right.add(pickTreeKind(table, 2900, k / 200, 1));
+    }
+    expect(left.has('foothillOak')).toBe(true);
+    expect(right.has('foothillOak')).toBe(false);
+  });
+
+  it('thins the gray pines to a few and keeps the descent an open oak-grass hillside', () => {
+    let pines = 0;
+    let n = 0;
+    for (let s = 2650; s < 3400; s += 10) {
+      for (let k = 0; k < 50; k++) {
+        const kind = pickTreeKind(table, s, k / 50);
+        if (kind) n++;
+        if (kind === 'grayPine') pines++;
+      }
+    }
+    expect(pines / n).toBeLessThan(0.08);
+    for (const s of [3600, 3900, 4200]) {
+      expect(blendedDensity(table, s)).toBeGreaterThan(0.2);
+      expect(blendedDensity(table, s)).toBeLessThan(0.9);
+      expect(ground(s)).toBe('hillGrass');
+    }
+  });
+
+  it('puts the creek trees on the left only, along the creek and at the last creek trees', () => {
+    for (const s of [4800, 5420]) {
+      for (let k = 0; k < 100; k++) {
+        expect(pickTreeKind(table, s, k / 100, 1)).not.toBe('riparian');
+      }
+    }
   });
 });
 

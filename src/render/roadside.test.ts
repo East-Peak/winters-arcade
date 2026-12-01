@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pieces } from '../track';
 import { loadTrack, toWorld } from '../track';
 import { PROP_LIBRARY } from './props/index';
-import { OVERPASS_HALF_LENGTH } from './props/structures';
+import { ASPHALT_COLOR } from './bank';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
@@ -89,8 +89,12 @@ describe('the props of the full lap', () => {
   });
 });
 
+const houses = (from: number, to: number) => of(/^(ruralHouse|farmhouse)$/, from, to);
+const left = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral < 0);
+const right = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral > 0);
+
 describe('the start', () => {
-  it('has a gantry over the road at the line, two town blocks a side-set-back, and a truss bridge 40 to 60 m off', () => {
+  it('has a gantry over the road at the line, two town blocks a side set back, lamp posts, and a truss bridge 40 to 60 m off', () => {
     const [gantry] = of('startGantry');
     expect(gantry).toBeDefined();
     expect(gantry!.s).toBeLessThan(80);
@@ -106,6 +110,12 @@ describe('the start', () => {
     expect(of('lampPost', 0, 70).length).toBeGreaterThanOrEqual(6);
   });
 
+  it('keeps the town at the start only: no brick blocks, lamp posts or truss bridge in the last 600 m, or past 150 m at all', () => {
+    for (const p of of(/Storefront|roundedCorner|^lampPost$|^trussBridge/))
+      expect(p.s).toBeLessThan(150);
+    expect(of(/Storefront|roundedCorner|^lampPost$|^trussBridge/, 5400)).toEqual([]);
+  });
+
   it('has 20 to 30 spectators behind barriers, in mixed poses and shirts', () => {
     const crowd = of(/^spectator:/, 0, 80);
     expect(crowd.length).toBeGreaterThanOrEqual(20);
@@ -117,116 +127,179 @@ describe('the start', () => {
   });
 });
 
-describe('the valley floor and the interchange', () => {
-  it('has wire fence along both sides with gaps at the farm drives', () => {
-    const fence = of('fenceRun', 80, 1100);
-    expect(fence.filter((p) => p.lateral > 0).length).toBeGreaterThan(40);
-    expect(fence.filter((p) => p.lateral < 0).length).toBeGreaterThan(40);
-    const farms = of(/^barn:/, 100, 1100);
-    expect(farms.length).toBeGreaterThanOrEqual(2);
-    for (const farm of farms) {
-      const near = fence.filter(
-        (f) => Math.sign(f.lateral) === Math.sign(farm.lateral) && Math.abs(f.s - (farm.s - 6)) < 4,
-      );
-      expect(near).toHaveLength(0);
+describe('the straight beside the interstate', () => {
+  it('has wire fence along both sides, a house and barn on the right only, and no tall towers', () => {
+    const fence = of('fenceRun', 480, 1100);
+    expect(left(fence).length).toBeGreaterThan(20);
+    expect(right(fence).length).toBeGreaterThan(20);
+    for (const p of [...houses(460, 1100), ...of(/^barn:/, 460, 1100)])
+      expect(p.lateral).toBeGreaterThan(0);
+    expect(houses(460, 1100).length).toBeGreaterThanOrEqual(1);
+    expect(of('latticeTower', 0, 2000)).toEqual([]);
+  });
+
+  it('has culverts at 567 and 672', () => {
+    const culverts = of('culvertHeadwall', 460, 1100).map((p) => Math.round(p.s));
+    expect(culverts).toEqual([567, 672]);
+  });
+
+  it('has the highway beside it and a ramp strip alongside on the left at 1050 to 1100', () => {
+    expect(plan.highway).not.toBeNull();
+    const ramp = plan.strips.filter((s) => s.color === ASPHALT_COLOR);
+    expect(ramp.length).toBeGreaterThanOrEqual(3);
+    for (const r of ramp) {
+      expect(r.side).toBe(-1);
+      expect(r.s).toBeGreaterThanOrEqual(1050);
+      expect(r.s).toBeLessThanOrEqual(1110);
     }
   });
 
-  it('has a farmstead about every 350 m, alternating sides, set 40 to 70 m back', () => {
-    const barns = of(/^barn:/, 100, 1100).sort((a, b) => a.s - b.s);
-    expect(barns.length).toBeGreaterThanOrEqual(2);
-    barns.forEach((b, i) => {
-      // The nearest wall is 28 to 40 m back from the road's edge (the barn is 18.7 m through).
-      const nearWall = Math.abs(b.lateral) - 18.7 / 2 - 3.5;
-      expect(nearWall).toBeGreaterThanOrEqual(28);
-      expect(nearWall).toBeLessThanOrEqual(40);
-      if (i > 0) {
-        expect(Math.sign(b.lateral)).not.toBe(Math.sign(barns[i - 1]!.lateral));
-        expect(b.s - barns[i - 1]!.s).toBeGreaterThan(250);
-        expect(b.s - barns[i - 1]!.s).toBeLessThan(450);
-      }
-    });
-    expect(of('grainBin', 100, 1100).length).toBe(barns.length);
-    for (const bin of of('grainBin', 100, 1100)) {
-      const barn = barns.find((b) => Math.abs(b.s - bin.s) < 30)!;
-      expect(Math.abs(bin.lateral - barn.lateral)).toBeLessThan(1);
-    }
-    expect(of('mailboxCluster', 100, 1100).length).toBeGreaterThanOrEqual(barns.length);
-    expect(of('tractorWagon', 100, 1100).length).toBeGreaterThanOrEqual(1);
-    expect(of('haulingTruck').length).toBe(1);
-  });
-
-  it('has the pole line down one side, lattice towers every 250 m along the interstate to the left, and the bank', () => {
-    const poles = of('utilityPoleSpan', 80, 1100);
-    expect(poles.length).toBeGreaterThan(20);
-    expect(new Set(poles.map((p) => Math.sign(p.lateral))).size).toBe(1);
-    const towers = of('latticeTower');
-    expect(towers.length).toBeGreaterThanOrEqual(3);
-    const bank = plan.banks[0]!;
-    // 20 m beyond the bank's far foot (24.6 m from its middle).
-    for (const t of towers) expect(Math.abs(t.lateral)).toBeCloseTo(bank.lateral + 24.6 + 20, 0);
-    for (const t of towers) expect(t.lateral).toBeLessThan(0);
-    expect(bank.lateral).toBeGreaterThanOrEqual(95);
-    expect(bank.lateral).toBeLessThanOrEqual(120);
-    const spans = towers.map((t) => t.s).sort((a, b) => a - b);
-    for (let i = 1; i < spans.length; i++) expect(spans[i]! - spans[i - 1]!).toBeLessThan(260);
-    expect(bank.to - bank.from).toBeGreaterThan(900);
-  });
-
-  it('puts the overpass off to the side, not over the race road, with signs before the main bend', () => {
+  it('puts the overpass off to the left of the turn, behind it, bridging the cross road', () => {
     const [over] = of('highwayOverpass');
     expect(over).toBeDefined();
-    expect(Math.abs(over!.lateral)).toBeGreaterThanOrEqual(95);
-    expect(Math.abs(over!.lateral)).toBeLessThanOrEqual(120);
-    expect(over!.s).toBeGreaterThan(1100);
-    expect(over!.s).toBeLessThan(1250);
+    expect(over!.lateral).toBeLessThan(-30);
+    expect(over!.lateral).toBeGreaterThan(-80);
+    expect(over!.s).toBeGreaterThan(1060);
+    expect(over!.s).toBeLessThan(1140);
+    expect(of('highwayOverpass')).toHaveLength(1);
+  });
+});
+
+describe('the first cross road and Allendale', () => {
+  it('has 6 to 8 houses on the left, 20 to 45 m back, between 1147 and 1392, none on the right', () => {
+    const row = houses(1100, 1400);
+    expect(left(row).length).toBeGreaterThanOrEqual(6);
+    expect(left(row).length).toBeLessThanOrEqual(8);
+    expect(right(row)).toEqual([]);
+    for (const h of row) {
+      expect(h.s).toBeGreaterThan(1140);
+      expect(h.s).toBeLessThan(1400);
+      expect(Math.abs(h.lateral)).toBeGreaterThan(20);
+      expect(Math.abs(h.lateral)).toBeLessThan(45);
+    }
+  });
+
+  it('has a canal under the road at about 1244: the bridge kit and a canal segment each side', () => {
+    const canal = of('canalSegment', 1100, 1400);
+    expect(canal).toHaveLength(2);
+    expect(Math.sign(canal[0]!.lateral)).not.toBe(Math.sign(canal[1]!.lateral));
+    for (const c of canal) expect(c.s).toBeCloseTo(1244, 0);
+    expect(of('concreteBridge', 1230, 1260)).toHaveLength(1);
+  });
+
+  it('has a stop sign with an arrow diamond before it, for the corner at 1395', () => {
     const stop = of('stopSign', 1100, 1400);
     expect(stop).toHaveLength(1);
     const diamond = of(/^diamondSign:arrow/, 1100, 1400);
     expect(diamond).toHaveLength(1);
     expect(diamond[0]!.s).toBeLessThan(stop[0]!.s);
-    expect(of('highwaySign')).toHaveLength(1);
-    expect(of('ditchSegment')).toHaveLength(1);
-  });
-
-  it('leaves a gap in the interstate bank as long as the overpass prop, so the two never overlap', () => {
-    const [over] = of('highwayOverpass');
-    const gap = plan.banks.find((b) => b.gap)!.gap!;
-    expect(gap[0]).toBeCloseTo(over!.s - OVERPASS_HALF_LENGTH, 6);
-    expect(gap[1]).toBeCloseTo(over!.s + OVERPASS_HALF_LENGTH, 6);
   });
 });
 
-describe('the orchard wall and the foothills', () => {
-  it('has farm gates, standpipes, a tractor and wagon, and a stop sign with a diamond at the end', () => {
-    expect(of('pipeGate', 1400, 2000).length).toBeGreaterThanOrEqual(2);
-    expect(of('standpipe', 1400, 2000).length).toBeGreaterThanOrEqual(2);
-    expect(of('tractorWagon', 1400, 2000)).toHaveLength(1);
+describe('the hay and homes stretch', () => {
+  const row = houses(1400, 2000);
+  const anchors = [1438, 1526, 1589, 1620, 1636, 1655, 1735, 1745, 1800, 1809, 1979];
+
+  it('has the densest homes on the lap: houses on both sides, more on the left, each 15 to 50 m back', () => {
+    expect(row.length).toBeGreaterThanOrEqual(12);
+    expect(left(row).length).toBeGreaterThan(right(row).length);
+    expect(right(row).length).toBeGreaterThanOrEqual(5);
+    for (const h of row) {
+      expect(Math.abs(h.lateral)).toBeGreaterThan(15);
+      expect(Math.abs(h.lateral)).toBeLessThan(50);
+    }
+    for (const at of anchors) expect(row.some((h) => Math.abs(h.s - at) < 2)).toBe(true);
+    for (const a of of('highwayOverpass')) expect(a.s).toBeLessThan(1400);
+  });
+
+  it('gives every home a shed, a yard oak, a mailbox and a gravel drive, and the fence leaves a gap', () => {
+    const homes = houses(1400, 2000).length;
+    expect(of('shed', 1400, 2010).length).toBeGreaterThanOrEqual(homes);
+    expect(of('yardTree', 1400, 2010).length).toBeGreaterThanOrEqual(homes);
+    expect(of('mailboxCluster', 1400, 2010).length).toBeGreaterThanOrEqual(homes);
+    const drives = plan.strips.filter((s) => s.s > 1400 && s.s < 2000 && !s.color);
+    expect(drives.length).toBeGreaterThanOrEqual(homes);
+  });
+
+  it('has utility poles along the left at about 1650 to 1700, small bridges at 1500 and 1660, and the stop sign at 1975', () => {
+    const poles = of('utilityPoleSpan', 1600, 1760);
+    expect(poles.length).toBeGreaterThanOrEqual(1);
+    for (const p of poles) expect(p.lateral).toBeLessThan(0);
+    const bridges = of('concreteBridge', 1400, 2000).map((p) => Math.round(p.s));
+    expect(bridges).toEqual([1500, 1660]);
     expect(of('stopSign', 1900, 2000)).toHaveLength(1);
     expect(of(/^diamondSign/, 1900, 2000)).toHaveLength(1);
   });
 
-  it('has rail fences, a pipe gate, a weathered barn with a hay stack and a culvert headwall; none on the feed tents', () => {
+  it('has no farm gates, tractors or walnut walls', () => {
+    expect(of('tractorWagon', 1400, 2000)).toEqual([]);
+    expect(of('pipeGate', 1400, 2000)).toEqual([]);
+  });
+});
+
+describe('the foot of the climb and the feed zone', () => {
+  it('has a cluster of four houses on the left at 2352 to 2543, and a few more before it', () => {
+    const cluster = left(houses(2300, 2600));
+    expect(cluster).toHaveLength(4);
+    expect(Math.min(...cluster.map((h) => h.s))).toBeGreaterThanOrEqual(2350);
+    expect(Math.max(...cluster.map((h) => h.s))).toBeLessThanOrEqual(2545);
+  });
+
+  it('has rail fences (none on the feed tents), a gate and a culvert, and no barn or hay stack', () => {
     expect(of('fenceRail', 2000, 2600).length).toBeGreaterThan(20);
-    expect(of('barn:white', 2000, 2300)).toHaveLength(1);
-    expect(of('hayStack', 2000, 2300)).toHaveLength(1);
-    expect(of('culvertHeadwall', 2000, 2300)).toHaveLength(1);
+    expect(of('barn:white', 2000, 2300)).toEqual([]);
+    expect(of('hayStack', 2000, 2600)).toEqual([]);
     const feed = pieces(track.course, 'feed')[0]!;
     for (const p of of('fenceRail', feed.start - 40, feed.end + 40))
       expect(p.lateral).toBeLessThan(0);
   });
+
+  it('has the transmission line over the road at 2568: lattice towers 79 m right and 153 m left, and the wires', () => {
+    const towers = of('latticeTower', 2500, 2650);
+    expect(towers).toHaveLength(2);
+    expect(towers.map((t) => Math.round(t.lateral)).sort((a, b) => a - b)).toEqual([-153, 79]);
+    for (const t of towers) expect(t.s).toBeCloseTo(2568, 0);
+    expect(plan.crossings.find((c) => c.s === 2568)).toEqual({ s: 2568, right: 79, left: 153 });
+  });
 });
 
 describe('the climb and the descent', () => {
-  it('puts a curve diamond 40 to 70 m before each of the three tightest bends', () => {
-    const bends = findBends(track, 2600, 3400, 3, 150);
+  it('puts a curve diamond 40 to 70 m before the tightest bend of each open and woodland stretch', () => {
+    const bends = [
+      ...findBends(track, 2600, 2760, 1, 150),
+      ...findBends(track, 2760, 3030, 1, 150),
+      ...findBends(track, 3160, 3400, 1, 150),
+    ];
     const signs = of(/^diamondSign:curve/, 2600, 3400);
-    expect(signs).toHaveLength(3);
-    for (const b of bends) {
-      const before = signs.filter((s) => b.start - s.s > 40 && b.start - s.s < 70);
-      expect(before.length).toBe(1);
-      expect(before[0]!.prop).toBe(b.turn > 0 ? 'diamondSign:curveRight' : 'diamondSign:curveLeft');
+    // (The feed zone's tents hold the right side up to 2640, so the first bend's sign stays off.)
+    expect(signs.length).toBeGreaterThanOrEqual(2);
+    for (const sign of signs) {
+      const b = bends.find((x) => x.start - sign.s > 40 && x.start - sign.s < 70)!;
+      expect(b).toBeDefined();
+      expect(sign.prop).toBe(b.turn > 0 ? 'diamondSign:curveRight' : 'diamondSign:curveLeft');
     }
+  });
+
+  it('has unpaved side roads leaving the shoulder as gravel stubs at 2872, 2896, 2932 and 3077, alternating sides', () => {
+    const stubs = plan.strips.filter(
+      (s) => s.s > 2800 && s.s < 3100 && !s.color && s.width === 4.5,
+    );
+    expect(stubs.map((s) => [Math.round(s.s), s.side]).sort((a, b) => a[0]! - b[0]!)).toEqual([
+      [2872, 1],
+      [2896, -1],
+      [2932, 1],
+      [3077, -1],
+    ]);
+    for (const s of stubs) {
+      expect(s.to - s.from).toBeGreaterThanOrEqual(10);
+      expect(s.to - s.from).toBeLessThanOrEqual(20);
+    }
+  });
+
+  it('has single houses at 2722 and 2833 on the right and a small group at 3179 to 3190 on the left', () => {
+    expect(right(houses(2700, 2850)).map((h) => Math.round(h.s))).toEqual([2722, 2833]);
+    const group = left(houses(3170, 3200));
+    expect(group.map((h) => Math.round(h.s))).toEqual([3179, 3190]);
   });
 
   it('has road cuts and outcrops on the uphill side, a cattle gate, and two vultures 40 to 60 m up', () => {
@@ -251,7 +324,7 @@ describe('the climb and the descent', () => {
     expect(of('crowdBarrier', 3380, 3420).length).toBeGreaterThanOrEqual(2);
   });
 
-  it('puts guardrail and chevrons on the outside of the sharpest descent bends that have no bales', () => {
+  it('puts guardrail and chevrons on the outside of the sharpest descent bends that have no bales, and a barn 62 m right at 4228', () => {
     const rails = of('guardrail', 3400, 4300);
     expect(rails.length).toBeGreaterThan(3);
     for (const bale of pieces(track.course, 'bales')) {
@@ -261,43 +334,80 @@ describe('the climb and the descent', () => {
         }
       }
     }
-    // On the outside: the road turns away from the side the rail stands on.
     for (const r of rails) {
       const k = turnOf(r.s + 5);
       if (Math.abs(k) > 1 / 300) expect(Math.sign(r.lateral)).toBe(-Math.sign(k));
     }
     expect(of('chevronBoard', 3400, 4300).length).toBeGreaterThanOrEqual(6);
+    const barn = of('barn:red', 4200, 4300);
+    expect(barn).toHaveLength(1);
+    expect(barn[0]!.s).toBeCloseTo(4228, 0);
+    expect(barn[0]!.lateral).toBeCloseTo(62, 0);
   });
 });
 
 describe('the small valley and the creek road', () => {
-  it('has two narrow concrete bridges at the lowest points, with diamonds before them', () => {
-    const bridges = of('concreteBridge', 4300, 5200);
-    expect(bridges).toHaveLength(2);
-    for (const b of bridges) {
-      const here = toWorld(track, b.s, 0).y;
-      for (let ds = -40; ds <= 40; ds += 5)
-        expect(toWorld(track, b.s + ds, 0).y).toBeGreaterThanOrEqual(here - 1e-6);
-      expect(of('diamondSign:narrowBridge').some((d) => b.s - d.s > 60 && b.s - d.s < 90)).toBe(
-        true,
-      );
-    }
-    expect(of('farmhouse', 4300, 5200)).toHaveLength(3);
-    for (const h of of('farmhouse', 4300, 5200)) {
-      const back = Math.abs(h.lateral) - 12.25 / 2 - 3.5;
-      expect(back).toBeGreaterThanOrEqual(20);
-      expect(back).toBeLessThanOrEqual(35);
-    }
-    const stand = of('produceStand')[0]!;
-    expect(Math.abs(stand.lateral) - 3.1 / 2 - 3.5).toBeGreaterThanOrEqual(9);
-    expect(Math.abs(stand.lateral) - 3.1 / 2 - 3.5).toBeLessThanOrEqual(12);
-    expect(of('produceStand')).toHaveLength(1);
-    expect(of('tankHouse')).toHaveLength(1);
+  it('has six bridges: the one-lane one at 4655 with the only narrow-bridge diamond, then five more', () => {
+    const narrow = of('narrowBridge');
+    expect(narrow.map((b) => Math.round(b.s))).toEqual([4655]);
+    const plain = of('concreteBridge', 4300, 5300).map((b) => Math.round(b.s));
+    expect(plain).toEqual([4888, 4973, 5010, 5110, 5219]);
+    const diamonds = of('diamondSign:narrowBridge');
+    expect(diamonds).toHaveLength(1);
+    expect(narrow[0]!.s - diamonds[0]!.s).toBeGreaterThan(60);
+    expect(narrow[0]!.s - diamonds[0]!.s).toBeLessThan(90);
   });
 
-  it('has a canal about 120 m before the finish with a bridge over it, mile markers, a school and sheep', () => {
-    const finish = pieces(track.course, 'finish')[0]!.at;
-    const canal = of('canalSegment');
+  it('has almost no buildings: no produce stand or tank house, at most one house', () => {
+    expect(of('produceStand')).toEqual([]);
+    expect(of('tankHouse')).toEqual([]);
+    expect(houses(4300, 5200).length).toBeLessThanOrEqual(1);
+  });
+
+  it('has the creek on the left, within 30 m of the road, from 4640 to 5234: a dark channel with a thread of water', () => {
+    const bed = plan.strips.filter((s) => s.color === 0x5a6446);
+    const water = plan.strips.filter((s) => s.color === 0x5b8c92);
+    expect(bed.length).toBeGreaterThan(40);
+    expect(water.length).toBe(bed.length);
+    for (const s of [...bed, ...water]) {
+      expect(s.side).toBe(-1);
+      expect(s.to).toBeLessThan(30);
+      expect(s.from).toBeGreaterThan(9);
+    }
+    const inLong = bed.filter((s) => s.s >= 4640 && s.s <= 5234);
+    expect(inLong.length).toBeGreaterThan(45);
+    const second = bed.filter((s) => s.s > 5300);
+    expect(second.length).toBeGreaterThanOrEqual(4);
+    for (const s of second) {
+      expect(s.s).toBeGreaterThan(5390);
+      expect(s.s).toBeLessThan(5460);
+    }
+  });
+});
+
+describe('the last road: grass, creek trees, orchard, the dam, the canal, the school', () => {
+  const finish = pieces(track.course, 'finish')[0]!.at;
+
+  it('has a transmission line over the road at about 5650, with its wires', () => {
+    const towers = of('latticeTower', 5600, 5700);
+    expect(towers).toHaveLength(2);
+    expect(plan.crossings.some((c) => c.s === 5650)).toBe(true);
+  });
+
+  it('has one vineyard block on the right inside the orchard', () => {
+    const vines = of('vineyardBlock');
+    expect(vines).toHaveLength(1);
+    expect(vines[0]!.lateral).toBeGreaterThan(0);
+    expect(vines[0]!.s).toBeGreaterThan(5700);
+    expect(vines[0]!.s).toBeLessThan(5800);
+  });
+
+  it('has the diversion dam 40 to 50 m to the left, the canal bridge 120 m before the finish, and the school 40 m left just before the line', () => {
+    const [dam] = of('diversionDam');
+    expect(dam).toBeDefined();
+    expect(dam!.lateral).toBeLessThan(-40);
+    expect(dam!.lateral).toBeGreaterThan(-50);
+    const canal = of('canalSegment', 5700, 6000);
     expect(canal).toHaveLength(2);
     expect(Math.sign(canal[0]!.lateral)).not.toBe(Math.sign(canal[1]!.lateral));
     for (const c of canal) {
@@ -305,14 +415,13 @@ describe('the small valley and the creek road', () => {
       expect(finish - c.s).toBeLessThan(140);
     }
     expect(of('concreteBridge', 5800, 5985)).toHaveLength(1);
-    expect(of('mileMarker', 5200, 6000).length).toBeGreaterThanOrEqual(4);
-    expect(of('schoolBuilding')).toHaveLength(1);
-    const school = of('schoolBuilding')[0]!;
-    expect(Math.abs(school.lateral) - 12.7 / 2 - 3.5).toBeGreaterThanOrEqual(20);
-    expect(Math.abs(school.lateral) - 12.7 / 2 - 3.5).toBeLessThanOrEqual(35);
-    const sheep = of('sheep');
-    expect(sheep.length).toBeGreaterThanOrEqual(6);
-    expect(sheep.length).toBeLessThanOrEqual(8);
+    const [school] = of('schoolBuilding');
+    expect(school!.lateral).toBeLessThan(-35);
+    expect(school!.lateral).toBeGreaterThan(-50);
+    expect(finish - school!.s).toBeGreaterThan(20);
+    expect(finish - school!.s).toBeLessThan(80);
+    expect(of('sheep')).toEqual([]);
+    expect(of('mileMarker')).toEqual([]);
   });
 
   it('has 30 to 40 spectators and barriers along the last 120 m', () => {

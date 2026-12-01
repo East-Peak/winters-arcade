@@ -8,9 +8,17 @@ import {
   GROUND_COLORS,
 } from './groundPalettes';
 import { loadTrack, toWorld } from '../track';
+import { sceneryFor } from './sceneryRecipes';
 import { makeTable, type GroundId, type ZoneRecipe } from './sceneryZones';
 
-const IDS: GroundId[] = ['dryGold', 'orchardFloor', 'fieldPatchwork', 'hillGrass'];
+const IDS: GroundId[] = [
+  'dryGold',
+  'dryPasture',
+  'hayGrain',
+  'orchardFloor',
+  'fieldPatchwork',
+  'hillGrass',
+];
 
 const recipe = (id: string, ground: GroundId): ZoneRecipe => ({
   id,
@@ -167,5 +175,82 @@ describe('irrigated green fields are spread out', () => {
       for (let i = 1; i < starts.length; i++)
         expect(starts[i]! - starts[i - 1]!).toBeGreaterThan(400);
     }
+  });
+});
+
+/** Is a ground color green-dominant: the read of "too lush for late August". */
+const isGreen = (c: number): boolean => {
+  const [r, g, b] = [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+  return g > r + 6 && g > b + 20;
+};
+
+describe('the dry grounds', () => {
+  it('dry pasture is gold grass with patches of bare tan, and no green at all', () => {
+    const colors = new Set<number>();
+    for (let x = 0; x < 3000; x += 17)
+      for (let z = 0; z < 3000; z += 19) colors.add(groundColor('dryPasture', x, z, 1));
+    expect(colors.size).toBeGreaterThanOrEqual(3);
+    for (const c of colors) expect(isGreen(c)).toBe(false);
+    const [base, , tan] = GROUND_COLORS.dryPasture as [number, number, number];
+    expect(colors.has(base)).toBe(true);
+    expect(colors.has(tan)).toBe(true);
+  });
+
+  it('hay and grain is stubble gold and dry grass in fields, with only a few green hay fields', () => {
+    let green = 0;
+    let gold = 0;
+    let fields = 0;
+    const seen = new Set<number>();
+    for (let x = 0; x < 20000; x += 90) {
+      for (let z = 0; z < 6000; z += 90) {
+        const id = fieldAt(x, z);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        fields++;
+        const c = groundColor('hayGrain', x, z, 1);
+        if (isGreen(c)) green++;
+        else gold++;
+      }
+    }
+    expect(green / fields).toBeGreaterThan(0.02);
+    expect(green / fields).toBeLessThan(0.09);
+    expect(gold / fields).toBeGreaterThan(0.91);
+  });
+});
+
+describe('how green the lap reads, by stretch of the open-map study', () => {
+  const track = loadTrack('winters');
+  const table = sceneryFor(track.course);
+  const share = (from: number, to: number): number => {
+    let green = 0;
+    let n = 0;
+    for (let s = from; s < to; s += 10) {
+      for (const side of [-1, 1]) {
+        for (const out of [12, 24, 40, 60, 90]) {
+          const p = toWorld(track, s, side * out);
+          n++;
+          if (isGreen(groundColorAt(table, s, p.x, p.z, 1))) green++;
+        }
+      }
+    }
+    return green / n;
+  };
+
+  it('has no green ground at all on the straight, in Allendale, the foot of the climb, the climb, the descent and the final road', () => {
+    for (const [a, b] of [
+      [0, 460],
+      [460, 1100],
+      [1100, 1400],
+      [2000, 2600],
+      [2600, 3400],
+      [3400, 4300],
+      [5200, 6000],
+    ] as const)
+      expect(share(a, b)).toBe(0);
+  });
+
+  it('has a few green hay fields in the hay and homes stretch and the small valley, no more than one in five of the ground', () => {
+    expect(share(1400, 2000)).toBeLessThanOrEqual(0.2);
+    expect(share(4300, 5200)).toBeLessThanOrEqual(0.08);
   });
 });

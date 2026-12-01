@@ -37,6 +37,8 @@ export interface RoadsideSet {
   readonly count?: number;
   /** Keep the set inside this part of the lap, metres (default the whole zone). */
   readonly span?: readonly [number, number];
+  /** For a set that follows a line away from the road (the interstate): [lap metres, lateral offset] pairs. */
+  readonly profile?: readonly (readonly [number, number])[];
 }
 
 /** One place for a roadside prop: lap distance, side and lateral offset. */
@@ -51,7 +53,8 @@ export interface RoadsideSlot {
 export type BackdropId = 'valley' | 'hills';
 
 /** Which ground palette a zone paints (the terrain colors it by zone). */
-export type GroundId = 'dryGold' | 'orchardFloor' | 'fieldPatchwork' | 'hillGrass';
+export type GroundId =
+  'dryGold' | 'dryPasture' | 'hayGrain' | 'orchardFloor' | 'fieldPatchwork' | 'hillGrass';
 
 /**
  * What one stretch of road looks like, as data: easy to retune, nothing in it a renderer has to
@@ -88,6 +91,8 @@ export interface ZoneRecipe {
   readonly scrub?: number;
   /** Rows that are planted on one side of the road only. */
   readonly rowSide?: Readonly<Partial<Record<RowKind, Side>>>;
+  /** A side's share of the rows' ground, on top of the zone's share (the right side's orchard comes in parts). */
+  readonly rowSideShare?: Readonly<Partial<Record<Side, number>>>;
   readonly roadside: readonly RoadsideSet[];
   readonly backdrop: BackdropId;
 }
@@ -231,8 +236,32 @@ export function pickTreeKind(
  * on both, with a small deterministic stagger in s. The prop pass reads these; nothing here draws.
  */
 export function roadsideSlots(zone: SceneryZone, id: string): RoadsideSlot[] {
-  const set = zone.recipe.roadside.find((r) => r.id === id);
-  if (!set) return [];
+  return zone.recipe.roadside.filter((r) => r.id === id).flatMap((set) => setSlots(zone, set));
+}
+
+/** The stretch of lap a set covers in a zone, for sets that run along the road (a creek) instead of standing at slots. */
+export interface RoadsideRun {
+  readonly set: RoadsideSet;
+  readonly side: Side;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Every set called `id` in a zone as a run: its side (the left for both), and the laps it spans in the zone. */
+export function roadsideRuns(zone: SceneryZone, id: string): RoadsideRun[] {
+  return zone.recipe.roadside
+    .filter((set) => set.id === id)
+    .map((set) => ({
+      set,
+      side: (set.side === 0 ? -1 : set.side) as Side,
+      from: Math.max(zone.from, set.span?.[0] ?? zone.from),
+      to: Math.min(zone.to, set.span?.[1] ?? zone.to),
+    }))
+    .filter((run) => run.to > run.from);
+}
+
+function setSlots(zone: SceneryZone, set: RoadsideSet): RoadsideSlot[] {
+  const id = set.id;
   const seed = [...id].reduce((t, c) => t + c.charCodeAt(0), 0);
   const out: RoadsideSlot[] = [];
   const sides: readonly Side[] = set.side === 0 ? [-1, 1] : [set.side];

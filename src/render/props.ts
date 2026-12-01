@@ -13,7 +13,8 @@ import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
-import { addBank } from './bank';
+import { addHighway } from './bank';
+import { addPowerWires } from './wires';
 import { addFenceRun } from './fenceRun';
 import { addStrip } from './strips';
 import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
@@ -25,7 +26,14 @@ import { markerStations, planRoadside, type Placement } from './roadside';
 import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
 import { addCrop, planCrops } from './crops';
-import { planOrchard, planScatter, planScrub, planWindbreaks, type PlannedTree } from './treePlan';
+import {
+  planCreekTrees,
+  planOrchard,
+  planScatter,
+  planScrub,
+  planWindbreaks,
+  type PlannedTree,
+} from './treePlan';
 import { addTree } from './trees';
 import type { TerrainField } from './terrainField';
 
@@ -293,7 +301,11 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   const clear = (x: number, z: number): boolean =>
     roadside.footprints.some((f) => (x - f.x) ** 2 + (z - f.z) ** 2 < f.r * f.r);
   plantProps(tileOf, roadside.placements);
-  for (const bank of roadside.banks) addBank(tileOf, track, field, bank);
+  if (roadside.highway) addHighway(tileOf, field, roadside.highway);
+  for (const crossing of roadside.crossings) {
+    const mid = toWorld(track, crossing.s, 0);
+    addPowerWires(tileOf(mid.x, mid.z), track, field, crossing);
+  }
   for (const strip of roadside.strips) {
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);
@@ -304,6 +316,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   const orchardSpan = feed ? { from: feed.start - 40, to: feed.end + 150 } : null;
   plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear));
   plant(tileOf, planWindbreaks(track, field, zones, clear));
+  plant(tileOf, planCreekTrees(track, field, zones, clear));
   plant(tileOf, planScrub(field, zones, track, clear));
   for (const crop of planCrops(field, zones, track, clear)) addCrop(tileOf(crop.x, crop.z), crop);
   const firstFeedEnd = feed?.end ?? 0;

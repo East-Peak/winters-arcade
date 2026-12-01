@@ -2,7 +2,9 @@ import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { hash2 } from './noise';
+import { ASPHALT_COLOR, planHighway, type HighwayPlan } from './bank';
 import {
+  roadsideRuns,
   roadsideSlots,
   shoulderAt,
   type SceneryTable,
@@ -10,8 +12,9 @@ import {
   type RoadsideSlot,
   type Side,
 } from './sceneryZones';
-import { OVERPASS_HALF_LENGTH } from './props/structures';
 import type { TerrainField } from './terrainField';
+import type { PowerCrossing } from './wires';
+import { creekMeander } from './treePlan';
 
 /*
  * Where the props of the library stand. The recipes say which sets a zone has (id, spacing, side,
@@ -41,17 +44,6 @@ export interface Footprint {
   readonly r: number;
 }
 
-/** A raised bank (the interstate) running beside the road. */
-export interface Bank {
-  readonly from: number;
-  readonly to: number;
-  readonly lateral: number;
-  /** Cars and trucks standing on its top. */
-  readonly vehicles: number;
-  /** The stretch left out for an overpass: [from, to]. */
-  readonly gap: readonly [number, number] | null;
-}
-
 /** A flat strip of gravel on the ground: a farm drive or the apron of a gate. */
 export interface Strip {
   /** Lap distance of its middle, and the metres it spans along the road. */
@@ -61,13 +53,17 @@ export interface Strip {
   /** From and to this lateral offset (metres from the centerline, positive outward). */
   readonly from: number;
   readonly to: number;
+  /** Its color (gravel when absent) and how far above the ground it lies, metres. */
+  readonly color?: number;
+  readonly lift?: number;
 }
 
 export interface RoadsidePlan {
   readonly placements: readonly Placement[];
   readonly footprints: readonly Footprint[];
-  readonly banks: readonly Bank[];
+  readonly highway: HighwayPlan | null;
   readonly strips: readonly Strip[];
+  readonly crossings: readonly PowerCrossing[];
 }
 
 /** One bend of the road: where it is tightest, where it starts and ends, and which way it turns. */
@@ -81,7 +77,7 @@ export interface Bend {
 }
 
 /** Props that stand on the road itself or at its edge, by design; every other prop stays off the shoulder. */
-export const ON_ROAD = new Set(['startGantry', 'concreteBridge']);
+export const ON_ROAD = new Set(['startGantry', 'concreteBridge', 'narrowBridge']);
 
 const PI = Math.PI;
 /** Nothing stands farther than this from the road: the camera cannot see it. */
@@ -196,6 +192,7 @@ interface Ctx {
   readonly out: Placement[];
   readonly feet: Footprint[];
   readonly strips: Strip[];
+  readonly crossings: PowerCrossing[];
 }
 
 /** Stands `prop` at lap distance `s`, `side * lateral` off the road, unless the game's own props hold the place. */
@@ -309,8 +306,9 @@ export function planRoadside(
     out: [],
     feet: [],
     strips: [],
+    crossings: [],
   };
-  const banks: Bank[] = [];
+  let highway: HighwayPlan | null = null;
   const baleRows = pieces(track.course, 'bales');
   const baleRanges = baleRows.map((r) => [r.from, r.to] as const);
   const baleGaps = baleRows.map((r) => ({
@@ -319,30 +317,24 @@ export function planRoadside(
     half: (r.to - r.from) / 2 + 8,
   }));
 
-  // Farmsteads first: the fences leave gaps at their drives.
+  // Homes first: the fences leave gaps at their drives. A home is a house with a shed and a yard oak
+  // behind or beside it, a mailbox at the road and a gravel drive between.
   const gaps: { side: Side; s: number; half: number }[] = [];
+  let homeNo = 0;
   for (const zone of table.zones) {
-    const set = setOf(zone, 'farmstead');
-    if (!set) continue;
-    slots(zone, 'farmstead')
-      .filter((p) => p.side > 0)
-      .forEach((slot, n) => {
-        const side: Side = n % 2 === 0 ? 1 : -1;
-        const s = slot.s;
-        // The barn's long side faces the road, 28 to 40 m back from its edge; the bin stands beside it.
-        const back = set.lateral + hash2(n, 1, 71) * 8;
-        const longSide = (h: number, sd: Side): number => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI);
-        put(c, n % 2 === 0 ? 'barn:red' : 'barn:white', s, side, back, longSide, { reach: 18 });
-        put(c, 'grainBin', s + 17, side, back, yawToRoad, { reach: 8 });
-        put(c, 'mailboxCluster', s - 6, side, 11, yawToRoad);
-        const shoulder = shoulderAt(table, s).out;
-        c.strips.push({ s: s - 6, width: 5, side, from: shoulder, to: back - 9.5 });
-        if (n % 3 === 1)
-          put(c, 'tractorWagon', s + 8, side, 17, (h, sd) => yawAlong(h) + (sd > 0 ? 0 : PI), {
-            reach: 8,
-          });
-        gaps.push({ side, s: s - 6, half: 7 });
-      });
+    for (const slot of slots(zone, 'home')) {
+      const n = homeNo++;
+      const { s, side } = slot;
+      const back = slot.lateral + hash2(n, 1, 71) * 8;
+      put(c, n % 4 === 3 ? 'farmhouse' : 'ruralHouse', s, side, back, yawToRoad, { reach: 14 });
+      put(c, 'shed', s + 15, side, back + 8, yawToRoad, { reach: 5 });
+      put(c, 'yardTree', s - 11, side, back - 4, yawToRoad, { reach: 8 });
+      if (n % 2 === 0) put(c, 'yardTree', s + 9, side, back + 12, yawToRoad, { reach: 8 });
+      put(c, 'mailboxCluster', s - 4, side, 11, yawToRoad);
+      const shoulder = shoulderAt(table, s - 4).out;
+      c.strips.push({ s: s - 4, width: 3.5, side, from: shoulder, to: back - 6 });
+      gaps.push({ side, s: s - 4, half: 6 });
+    }
   }
 
   for (const zone of table.zones) {
@@ -381,6 +373,9 @@ export function planRoadside(
       ['culvert-headwall', 'culvertHeadwall', yawToRoad],
       ['hay-stack', 'hayStack', yawToRoad],
       ['weathered-barn', 'barn:white', yawToRoad],
+      ['barn', 'barn:red', (h, sd) => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI)],
+      ['diversion-dam', 'diversionDam', yawToRoad],
+      ['vineyard', 'vineyardBlock', yawToRoad],
       ['ranchette', 'farmhouse', yawToRoad],
       ['tank-house', 'tankHouse', yawToRoad],
       ['produce-stand', 'produceStand', yawToRoad],
@@ -402,9 +397,13 @@ export function planRoadside(
               ? 12
               : prop === 'haulingTruck'
                 ? 16
-                : prop === 'barn:white'
+                : prop === 'barn:white' || prop === 'barn:red'
                   ? 18
-                  : undefined;
+                  : prop === 'diversionDam'
+                    ? 24
+                    : prop === 'vineyardBlock'
+                      ? 22
+                      : undefined;
         put(c, prop, slot.s, slot.side, slot.lateral, yaw, reach ? { reach } : {});
       });
     }
@@ -455,34 +454,81 @@ export function planRoadside(
       );
     }
 
-    // --- the interstate and its towers
-    const bank = setOf(zone, 'embankment');
-    if (bank) {
+    // --- the interstate and its bridges: the highway lies beside the road, the overpass where it meets the cross road
+    const interstate = setOf(zone, 'interstate');
+    if (interstate) {
       const over = id('overpass').find((p) => p.side < 0);
-      const span = bank.span ?? [zone.from, zone.to];
-      banks.push({
-        from: Math.max(zone.from, span[0]),
-        to: Math.min(zone.to, span[1]),
-        lateral: bank.lateral,
-        vehicles: bank.count ?? 0,
-        gap: over ? [over.s - OVERPASS_HALF_LENGTH, over.s + OVERPASS_HALF_LENGTH] : null,
-      });
-      for (let s = Math.max(zone.from, span[0]) + 40; s < Math.min(zone.to, span[1]); s += 40) {
-        const p = toWorld(track, s, -bank.lateral);
-        c.feet.push({ x: p.x, z: p.z, r: 44 });
+      highway = planHighway(track, field, interstate, over?.s ?? 1098);
+      if (highway) {
+        const o = highway.overpass;
+        const probe = field.probe(o.x, o.z);
+        const near = track.samples[Math.round(probe.s / track.step)]!;
+        c.out.push({
+          prop: 'highwayOverpass',
+          x: o.x,
+          y: field.heightAt(o.x, o.z) - 0.05,
+          z: o.z,
+          yaw: o.yaw,
+          s: probe.s,
+          lateral:
+            (o.x - near.x) * Math.cos(near.heading) + (o.z - near.z) * Math.sin(near.heading),
+        });
+        c.feet.push({ x: o.x, z: o.z, r: 50 });
+        highway.points.forEach((p, i) => {
+          if (i % 2 === 0) c.feet.push({ x: p.x, z: p.z, r: 28 });
+        });
       }
     }
-    for (const slot of id('overpass').filter((p) => p.side < 0)) {
-      put(c, 'highwayOverpass', slot.s, -1, slot.lateral, (h) => yawX(h), {
-        free: true,
-        reach: 50,
-      });
+    // A transmission line over the road: a tower far out on each side, the wires drawn between them.
+    for (const slot of id('power-crossing').filter((p) => p.side > 0)) {
+      const crossing = { s: slot.s, right: 79, left: 153 };
+      put(c, 'latticeTower', slot.s, 1, crossing.right, yawX, { free: true, reach: 12 });
+      put(c, 'latticeTower', slot.s, -1, crossing.left, yawX, { free: true, reach: 12 });
+      c.crossings.push(crossing);
     }
-    for (const slot of id('lattice-tower').filter((p) => p.side < 0)) {
-      put(c, 'latticeTower', slot.s, -1, slot.lateral, (h) => yawAcross(h), {
-        free: true,
-        reach: 10,
-      });
+    // Unpaved side roads leave the shoulder as short stubs of pale gravel.
+    for (const slot of id('side-road')) {
+      const from = shoulderAt(table, slot.s).out;
+      c.strips.push({ s: slot.s, width: 4.5, side: slot.side, from, to: from + 15 });
+    }
+    // The ramp beside the road: a strip of asphalt, a few metres wide, a little off the shoulder.
+    for (const run of roadsideRuns(zone, 'ramp')) {
+      for (let s = run.from + 6; s < run.to; s += 12) {
+        c.strips.push({
+          s,
+          width: 12.5,
+          side: run.side,
+          from: run.set.lateral - 3,
+          to: run.set.lateral + 3,
+          color: ASPHALT_COLOR,
+          lift: 0.08,
+        });
+      }
+    }
+    // The creek: a shallow dark channel with a thread of water, following the creek's meander.
+    for (const run of roadsideRuns(zone, 'creek-bed')) {
+      for (let n = Math.ceil(run.from / 12); n * 12 < run.to; n++) {
+        const s = n * 12 + 6;
+        const mid = run.set.lateral + creekMeander(s);
+        c.strips.push({
+          s,
+          width: 12.5,
+          side: run.side,
+          from: mid - 3.4,
+          to: mid + 3.4,
+          color: 0x5a6446,
+          lift: 0.07,
+        });
+        c.strips.push({
+          s,
+          width: 12.5,
+          side: run.side,
+          from: mid - 1.3,
+          to: mid + 1.3,
+          color: 0x5b8c92,
+          lift: 0.1,
+        });
+      }
     }
 
     // --- signs before the zone's main bend, and the turn diamond
@@ -582,24 +628,13 @@ export function planRoadside(
     }
 
     // --- bridges and the canal
-    const bridge = setOf(zone, 'narrow-bridge');
-    if (bridge) {
-      const lows: { s: number; y: number }[] = [];
-      for (const p of track.samples) {
-        if (p.s < zone.from + 60 || p.s > zone.to - 60) continue;
-        const near = track.samples.filter((q) => Math.abs(q.s - p.s) <= 40);
-        if (near.every((q) => q.y >= p.y)) lows.push({ s: p.s, y: p.y });
-      }
-      lows.sort((a, b) => a.y - b.y);
-      const chosen: number[] = [];
-      for (const l of lows) {
-        if (chosen.length < (bridge.count ?? 2) && chosen.every((s) => Math.abs(s - l.s) > 250))
-          chosen.push(l.s);
-      }
-      for (const s of chosen.sort((a, b) => a - b)) {
-        put(c, 'concreteBridge', s, 1, 0, (h) => yawAlong(h), { free: true });
-        put(c, 'diamondSign:narrowBridge', s - 75, 1, bridge.lateral, yawToRiders);
-      }
+    // Small bridges over drains and the creek, and the one-lane bridge with its warning diamond.
+    for (const slot of id('bridge')) {
+      put(c, 'concreteBridge', slot.s, 1, 0, (h) => yawAlong(h), { free: true });
+    }
+    for (const slot of id('narrow-bridge')) {
+      put(c, 'narrowBridge', slot.s, 1, 0, (h) => yawAlong(h), { free: true });
+      put(c, 'diamondSign:narrowBridge', slot.s - 75, 1, slot.lateral, yawToRiders);
     }
     for (const slot of id('canal').filter((p) => p.side > 0)) {
       for (const side of [-1, 1] as const) {
@@ -634,7 +669,13 @@ export function planRoadside(
       });
   }
 
-  return { placements: c.out, footprints: c.feet, banks, strips: c.strips };
+  return {
+    placements: c.out,
+    footprints: c.feet,
+    highway,
+    strips: c.strips,
+    crossings: c.crossings,
+  };
 }
 
 /** Where the 20 m marker posts stand now: only on and just round a bend, where they help to read the line. */

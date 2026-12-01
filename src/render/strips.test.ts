@@ -13,20 +13,20 @@ const table = sceneryFor(track.course);
 const plan = planRoadside(track, field, table, 1.5);
 
 describe('gravel strips', () => {
-  it('has a drive from the shoulder to the yard at every farmstead, and an apron at every gate', () => {
-    const barns = plan.placements.filter((p) => p.prop.startsWith('barn:') && p.s < 1100);
-    expect(barns.length).toBeGreaterThanOrEqual(3);
-    for (const barn of barns) {
+  it('has a drive from the shoulder to the yard at every home, and an apron at every gate', () => {
+    const homes = plan.placements.filter((p) => /^(ruralHouse|farmhouse)$/.test(p.prop));
+    expect(homes.length).toBeGreaterThanOrEqual(30);
+    for (const home of homes) {
       const drive = plan.strips.find(
-        (s) => Math.sign(s.side) === Math.sign(barn.lateral) && Math.abs(s.s - (barn.s - 6)) < 0.01,
+        (s) => Math.sign(s.side) === Math.sign(home.lateral) && Math.abs(s.s - (home.s - 4)) < 0.01,
       );
       expect(drive).toBeDefined();
       expect(drive!.from).toBeCloseTo(shoulderAt(table, drive!.s).out, 6);
-      expect(drive!.to).toBeGreaterThan(Math.abs(barn.lateral) - 12);
-      expect(drive!.to).toBeLessThan(Math.abs(barn.lateral));
+      expect(drive!.to).toBeGreaterThan(Math.abs(home.lateral) - 8);
+      expect(drive!.to).toBeLessThan(Math.abs(home.lateral));
     }
     const gates = plan.placements.filter((p) => p.prop === 'pipeGate');
-    expect(gates.length).toBeGreaterThanOrEqual(4);
+    expect(gates.length).toBeGreaterThanOrEqual(2);
     for (const gate of gates) {
       expect(plan.strips.some((s) => Math.abs(s.s - gate.s) < 0.01)).toBe(true);
     }

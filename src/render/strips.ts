@@ -16,7 +16,7 @@ const LIFT = 0.06;
 export function addStrip(b: MeshBuilder, field: TerrainField, track: Track, strip: Strip): void {
   const corner = (ds: number, lateral: number): Vec3 => {
     const p = toWorld(track, strip.s + ds, strip.side * lateral);
-    return [p.x, field.heightAt(p.x, p.z) + LIFT, p.z];
+    return [p.x, field.heightAt(p.x, p.z) + (strip.lift ?? LIFT), p.z];
   };
   const h = strip.width / 2;
   const a = corner(-h, strip.from);
@@ -25,6 +25,7 @@ export function addStrip(b: MeshBuilder, field: TerrainField, track: Track, stri
   const e = corner(h, strip.from);
   // Whichever way round the corners came, the front faces up.
   const ny = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]);
-  if (ny >= 0) b.quad(a, c, d, e, GRAVEL);
-  else b.quad(e, d, c, a, GRAVEL);
+  const color = strip.color ?? GRAVEL;
+  if (ny >= 0) b.quad(a, c, d, e, color);
+  else b.quad(e, d, c, a, color);
 }

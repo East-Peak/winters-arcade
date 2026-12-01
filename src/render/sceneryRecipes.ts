@@ -1,5 +1,11 @@
 import { lapLength, type CourseDefinition } from '../track/course';
-import { makeTable, type SceneryTable, type ZoneRecipe } from './sceneryZones';
+import {
+  makeTable,
+  type RoadsideSet,
+  type SceneryTable,
+  type Side,
+  type ZoneRecipe,
+} from './sceneryZones';
 
 /*
  * What grows along each course, as data. The scenery asks a course for its table; nothing here is
@@ -20,132 +26,231 @@ const ROLLING: ZoneRecipe = recipe({
 });
 
 /*
- * The full lap, from the real-course study (late August). One recipe to a sector, in road order.
- * Items marked (guess) were not confirmed; retune them here.
+ * The full lap, from the open-map study of the real roads (OpenStreetMap and the USDA cropland
+ * layer, late August). Zones are cut at game meters, read from the study's row-per-100-m data; a
+ * zone's recipe says what grows there and what stands beside the road. Retune a line at a time.
  */
 
-/** Winters Rd: the dead-flat valley floor, a patchwork of fields with orchard blocks and farmsteads. */
-const VALLEY_FLOOR: ZoneRecipe = recipe({
-  id: 'valley-floor',
-  ground: 'fieldPatchwork',
-  trees: { density: 0.12, mix: { valleyOak: 1 } },
-  rows: { orchard: 0.15, almond: 0.06, windbreak: 0.2 },
-  shoulder: { color: 0xb9aa98, out: 8.5 },
-  relief: { mult: 0.12, reach: 400 },
+const VALLEY_SHOULDER = { color: 0xb9aa98, out: 8.5 } as const;
+const FLAT = { mult: 0.12, reach: 400 } as const;
+
+/** Rural homes (a house, a shed, a yard oak, a drive and a mailbox) on one side at the given laps. */
+const homes = (side: Side, lateral: number, at: readonly number[]): RoadsideSet => ({
+  id: 'home',
+  every: 0,
+  side,
+  lateral,
+  at,
+});
+
+/** A wire fence along both sides of the road, between two laps. */
+const wireFence = (from: number, to: number): RoadsideSet => ({
+  id: 'wire-fence',
+  every: 9,
+  side: 0,
+  lateral: 10.5,
+  span: [from, to],
+});
+
+/** Pleasants Creek: a shallow channel and a line of trees on the left, between two laps. */
+const creek = (from: number, to: number): RoadsideSet[] => [
+  { id: 'creek-bed', every: 0, side: -1, lateral: 20, span: [from, to] },
+  { id: 'creek-trees', every: 0, side: -1, lateral: 20, span: [from, to] },
+];
+
+/** The start downtown: brick blocks, lamp posts, awnings, the gantry, barriers and a crowd, a few street trees. */
+const TOWN: ZoneRecipe = {
+  id: 'start-town',
+  ground: 'dryPasture',
+  trees: { density: 0.5, mix: { valleyOak: 1 } },
+  rows: {},
+  shoulder: VALLEY_SHOULDER,
+  relief: FLAT,
   roadside: [
-    // The start: gantry at the line, two town blocks, lamp posts, a truss bridge, a crowd behind barriers.
     { id: 'start-gantry', every: 0, side: 1, lateral: 0, at: [40] },
     { id: 'town-block', every: 0, side: 0, lateral: 20, at: [16, 46] },
     { id: 'lamp-post', every: 14, side: 0, lateral: 10.5, span: [2, 62] },
-    { id: 'truss-bridge', every: 0, side: 1, lateral: 55, at: [120] },
     { id: 'crowd', every: 4.4, side: 0, lateral: 12, span: [6, 64] },
-    // Then the farm country.
-    { id: 'wire-fence', every: 9, side: 0, lateral: 10.5, span: [80, 1100] },
-    { id: 'utility-pole', every: 35.4, side: -1, lateral: 13, span: [80, 1100] },
-    { id: 'farmstead', every: 350, side: 1, lateral: 42, span: [150, 1100] },
-    { id: 'standpipe', every: 220, side: 1, lateral: 11, span: [80, 1100] },
-    { id: 'haul-truck', every: 0, side: 1, lateral: 26, at: [640] },
-    { id: 'embankment', every: 0, side: -1, lateral: 105, span: [80, 1100], count: 3 },
-    { id: 'lattice-tower', every: 220, side: -1, lateral: 150, span: [80, 1100] },
   ],
   backdrop: 'valley',
-});
+};
 
-/** Allendale: the interchange, fields to the road and an overpass. */
-const INTERCHANGE: ZoneRecipe = recipe({
-  id: 'interchange',
-  ground: 'fieldPatchwork',
-  trees: { density: 0.08, mix: { valleyOak: 1 } },
-  rows: { orchard: 0.2 },
-  shoulder: { color: 0xb9aa98, out: 8.5 },
-  relief: { mult: 0.12, reach: 400 },
-  roadside: [
-    { id: 'wire-fence', every: 9, side: 0, lateral: 10.5 },
-    { id: 'embankment', every: 0, side: -1, lateral: 105, count: 1 },
-    { id: 'overpass', every: 0, side: -1, lateral: 105, at: [1170] },
-    { id: 'highway-sign', every: 0, side: 1, lateral: 13, at: [1180] },
-    { id: 'stop-sign', every: 0, side: 1, lateral: 10, count: 1 },
-    { id: 'ditch', every: 0, side: 1, lateral: 12, at: [1160] },
-    { id: 'culvert-headwall', every: 0, side: 1, lateral: 12, at: [1200] },
-  ],
-  backdrop: 'valley',
-});
-
-/** Timm: walnut walls both sides, a block of almonds, hulls on the shoulder. */
-const ORCHARD_WALLS: ZoneRecipe = recipe({
-  id: 'orchard-walls',
+/** The town gives way to the country: the truss bridge off to the side, the orchard rows coming in. */
+const TOWN_EDGE: ZoneRecipe = {
+  id: 'town-edge',
   ground: 'orchardFloor',
-  trees: { density: 0.04, mix: { valleyOak: 1 } },
-  rows: { orchard: 1, almond: 0.25 },
-  // Walnut walls: 9 to 11 m, crowns nearly touching across the 9 m rows, 9 m off the road edge.
-  rowSize: { width: 1.3, height: 1.9 },
-  rowFirst: 12.5,
-  shoulder: { color: 0xb2a28f, out: 6 },
-  relief: { mult: 0.12, reach: 400 },
+  trees: { density: 0.3, mix: { valleyOak: 1 } },
+  rows: { orchard: 0 },
+  rowsEnd: { orchard: 1 },
+  rowsFade: 70,
+  rowSideShare: { [-1]: 1.6, 1: 0.4 },
+  shoulder: VALLEY_SHOULDER,
+  relief: FLAT,
+  roadside: [{ id: 'truss-bridge', every: 0, side: 1, lateral: 55, at: [120] }],
+  backdrop: 'valley',
+};
+
+/** Orchard at the road edge: the left continuous, the right in parts, to the end of the orchard. */
+const START: ZoneRecipe = {
+  id: 'start-orchard',
+  ground: 'orchardFloor',
+  trees: { density: 0.1, mix: { valleyOak: 1 } },
+  rows: { orchard: 1 },
+  // The left is continuous (a share above one rides over the blend at the end); the right comes in parts.
+  rowSideShare: { [-1]: 1.6, 1: 0.4 },
+  shoulder: VALLEY_SHOULDER,
+  relief: FLAT,
+  roadside: [],
+  backdrop: 'valley',
+};
+
+/** The straight beside the interstate: open dry grass and bare ground on the right, the interstate on the left. */
+const STRAIGHT: ZoneRecipe = {
+  id: 'open-straight',
+  ground: 'dryPasture',
+  trees: { density: 0.12, mix: { valleyOak: 1 } },
+  rows: {},
+  shoulder: VALLEY_SHOULDER,
+  relief: FLAT,
   roadside: [
-    { id: 'pipe-gate', every: 250, side: 1, lateral: 9 },
-    { id: 'standpipe', every: 200, side: -1, lateral: 9.5 },
-    { id: 'orchard-tractor', every: 0, side: 1, lateral: 9, at: [1700] },
-    { id: 'stop-sign', every: 0, side: 1, lateral: 9, at: [1975] },
+    wireFence(480, 1090),
+    { id: 'culvert-headwall', every: 0, side: 1, lateral: 11, at: [567, 672] },
+    homes(1, 40, [640]),
+    { id: 'barn', every: 0, side: 1, lateral: 54, at: [840] },
+    { id: 'hay-stack', every: 0, side: 1, lateral: 38, at: [866] },
+    {
+      id: 'interstate',
+      every: 0,
+      side: -1,
+      lateral: 22,
+      profile: [
+        [293, 460],
+        [469, 105],
+        [528, 54],
+        [572, 22],
+        [1000, 22],
+      ],
+    },
+    { id: 'overpass', every: 0, side: -1, lateral: 62, at: [1098] },
+    { id: 'ramp', every: 0, side: -1, lateral: 14.5, span: [1050, 1100] },
+    { id: 'highway-sign', every: 0, side: 1, lateral: 13, at: [1050] },
   ],
   backdrop: 'valley',
-});
+};
 
-/** The foothill toe: orchards thin out over the first stretch, valley oaks come in. */
-const FOOTHILL_TOE: ZoneRecipe = recipe({
-  id: 'foothill-toe',
-  ground: 'dryGold',
-  trees: { density: 1.3, mix: { valleyOak: 1 } },
-  // The orchard thins out over 150 m into the hill.
-  rows: { orchard: 1 },
-  rowsEnd: { orchard: 0 },
-  rowsFade: 150,
-  shoulder: { color: 0xc9ad7a, out: 7.5 },
+/** The first cross road: open pasture, a string of houses set back on the left, a canal under the road. */
+const PASTURE_ROW: ZoneRecipe = {
+  id: 'pasture-houses',
+  ground: 'dryPasture',
+  trees: { density: 0.15, mix: { valleyOak: 1 } },
+  rows: {},
+  shoulder: VALLEY_SHOULDER,
+  relief: FLAT,
+  roadside: [
+    wireFence(1100, 1400),
+    homes(-1, 26, [1147, 1185, 1226, 1272, 1318, 1355, 1392]),
+    { id: 'canal', every: 0, side: 0, lateral: 0, at: [1244] },
+    { id: 'stop-sign', every: 0, side: 1, lateral: 10, count: 1 },
+  ],
+  backdrop: 'valley',
+};
+
+/** Hay and grain: stubble gold and a few green hay fields, the densest rural homes on the lap, little orchard. */
+const HAY_HOMES: ZoneRecipe = {
+  id: 'hay-homes',
+  ground: 'hayGrain',
+  trees: { density: 0.1, mix: { valleyOak: 1 } },
+  rows: { orchard: 0.09, almond: 0.02 },
+  shoulder: VALLEY_SHOULDER,
+  relief: FLAT,
+  roadside: [
+    wireFence(1400, 2000),
+    homes(-1, 24, [1438, 1526, 1589, 1745, 1809]),
+    homes(-1, 34, [1610, 1758]),
+    homes(1, 28, [1636, 1800, 1979]),
+    homes(1, 36, [1620, 1655, 1735]),
+    { id: 'utility-pole', every: 35.4, side: -1, lateral: 12, span: [1648, 1722] },
+    { id: 'bridge', every: 0, side: 1, lateral: 0, at: [1500, 1660] },
+    { id: 'stop-sign', every: 0, side: 1, lateral: 10, at: [1975] },
+  ],
+  backdrop: 'valley',
+};
+
+/** The foot of the climb and the feed zone: dry grass and homes, a transmission line over the road. */
+const FOOT: ZoneRecipe = {
+  id: 'grass-homes',
+  ground: 'dryPasture',
+  trees: { density: 0.5, mix: { valleyOak: 1 } },
+  rows: {},
+  shoulder: { color: 0xc9ad7a, out: 8 },
   roadside: [
     { id: 'rail-fence', every: 7.2, side: 0, lateral: 10 },
+    homes(1, 30, [2060, 2160]),
+    homes(-1, 24, [2352, 2470]),
+    homes(-1, 40, [2405, 2543]),
     { id: 'pipe-gate', every: 0, side: 1, lateral: 10, at: [2150] },
-    { id: 'weathered-barn', every: 0, side: -1, lateral: 45, at: [2200] },
-    { id: 'hay-stack', every: 0, side: -1, lateral: 36, at: [2222] },
     { id: 'culvert-headwall', every: 0, side: 1, lateral: 11, at: [2120] },
+    { id: 'power-crossing', every: 0, side: 0, lateral: 0, at: [2568] },
   ],
   backdrop: 'hills',
-});
+};
 
-/** The feed zone's stretch: gold grass and broad oaks, a fence, a barn. */
-const FEED_REACH: ZoneRecipe = recipe({
-  id: 'feed-reach',
-  ground: 'dryGold',
-  trees: { density: 1.3, mix: { valleyOak: 1 } },
-  rows: {},
-  shoulder: { color: 0xcaa872, out: 8.5 },
-  roadside: [{ id: 'rail-fence', every: 7.2, side: -1, lateral: 10 }],
-  backdrop: 'hills',
-});
-
-/** The climb: sparse blue oaks, gray pines, scrub, rock cuts; a wide hazy valley at the top. */
-const CLIMB: ZoneRecipe = recipe({
-  id: 'climb',
+/** The climb, mostly open grass: a few scattered oaks, a few gray pines, scrub, rock cuts. */
+const climb = (
+  id: string,
+  density: number,
+  mix: ZoneRecipe['trees']['mix'],
+  roadside: readonly RoadsideSet[],
+  sideOnly?: ZoneRecipe['trees']['sideOnly'],
+): ZoneRecipe => ({
+  id,
   ground: 'hillGrass',
-  trees: { density: 0.75, mix: { foothillOak: 3, grayPine: 2, valleyOak: 0.3, burntSnag: 0.28 } },
+  trees: { density, mix, ...(sideOnly ? { sideOnly } : {}) },
   rows: {},
   scrub: 0.5,
   shoulder: { color: 0xc4a066, out: 8.5 },
-  roadside: [
-    { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 3 },
-    { id: 'road-cut', every: 0, side: 1, lateral: 13 },
-    { id: 'pipe-gate', every: 0, side: 1, lateral: 10, at: [2760] },
-    { id: 'rock-outcrop', every: 140, side: 1, lateral: 11 },
-    { id: 'vulture', every: 0, side: 1, lateral: 30, at: [3320, 3395] },
-    { id: 'crowd', every: 4.5, side: 0, lateral: 10.5, span: [3388, 3416] },
-  ],
+  roadside: [{ id: 'rock-outcrop', every: 140, side: 1, lateral: 11 }, ...roadside],
   backdrop: 'hills',
 });
+const OPEN_OAKS = { foothillOak: 3, valleyOak: 1, grayPine: 0.2 } as const;
+const CLIMB_OPEN_A = climb('climb-open-a', 0.18, OPEN_OAKS, [
+  homes(1, 30, [2722]),
+  { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
+  { id: 'road-cut', every: 0, side: 1, lateral: 13 },
+]);
+/** The oak woodland patch, denser on the left (the blue oaks are left-only). */
+const CLIMB_WOODS = climb(
+  'climb-woodland',
+  3,
+  { valleyOak: 3, foothillOak: 5, grayPine: 0.25 },
+  [
+    { id: 'pipe-gate', every: 0, side: 1, lateral: 10, at: [2760] },
+    homes(1, 34, [2833]),
+    { id: 'side-road', every: 0, side: 1, lateral: 0, at: [2872, 2932] },
+    { id: 'side-road', every: 0, side: -1, lateral: 0, at: [2896] },
+    { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
+    { id: 'road-cut', every: 0, side: 1, lateral: 13 },
+  ],
+  { foothillOak: -1 },
+);
+const CLIMB_OPEN_B = climb('climb-open-b', 0.2, OPEN_OAKS, [
+  { id: 'side-road', every: 0, side: -1, lateral: 0, at: [3077] },
+]);
+const CLIMB_COPSE = climb('climb-copse', 1.9, { valleyOak: 3, foothillOak: 1 }, []);
+const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
+  homes(-1, 26, [3179]),
+  homes(-1, 46, [3190]),
+  { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
+  { id: 'road-cut', every: 0, side: 1, lateral: 13 },
+  { id: 'vulture', every: 0, side: 1, lateral: 30, at: [3320, 3395] },
+  { id: 'crowd', every: 4.5, side: 0, lateral: 10.5, span: [3388, 3416] },
+]);
 
-/** The descent: oak canopy in the dips, guardrail, chevrons on the bends. */
-const DESCENT: ZoneRecipe = recipe({
+/** The descent: an open oak-grass hillside, a barn at the bottom, guardrail and chevrons on the bends. */
+const DESCENT: ZoneRecipe = {
   id: 'descent',
   ground: 'hillGrass',
-  trees: { density: 1, mix: { valleyOak: 3, foothillOak: 2, grayPine: 1 } },
+  trees: { density: 0.55, mix: { valleyOak: 3, foothillOak: 2, grayPine: 0.2 } },
   rows: {},
   scrub: 0.4,
   shoulder: { color: 0xc09b60, out: 8 },
@@ -153,82 +258,135 @@ const DESCENT: ZoneRecipe = recipe({
     { id: 'guardrail', every: 0, side: 1, lateral: 9.2, count: 3 },
     { id: 'chevron-board', every: 0, side: 1, lateral: 9.2 },
     { id: 'rock-outcrop', every: 130, side: 1, lateral: 11 },
+    { id: 'barn', every: 0, side: 1, lateral: 62, at: [4228] },
   ],
   backdrop: 'hills',
-});
+};
 
-/** Pleasants Valley: walnut and cherry blocks, ranchettes, narrow bridges, low gold hills. */
-const SMALL_VALLEY: ZoneRecipe = recipe({
-  id: 'small-valley',
-  ground: 'orchardFloor',
-  trees: { density: 0.3, mix: { valleyOak: 2, foothillOak: 1 } },
-  rows: { orchard: 0.45, almond: 0.08 },
+/** Grass and hay, few buildings; Pleasants Creek runs beside the road with its bridges. */
+const valley = (
+  id: string,
+  ground: ZoneRecipe['ground'],
+  roadside: readonly RoadsideSet[],
+  over: Partial<ZoneRecipe> = {},
+): ZoneRecipe => ({
+  id,
+  ground,
+  trees: { density: 0.25, mix: { valleyOak: 2, foothillOak: 1 } },
+  rows: {},
   shoulder: { color: 0xb8a88f, out: 6.5 },
   relief: { mult: 0.5, reach: 150 },
-  roadside: [
-    { id: 'narrow-bridge', every: 0, side: 1, lateral: 9.5, count: 2 },
-    { id: 'utility-pole', every: 35.4, side: -1, lateral: 12.5 },
-    { id: 'ranchette', every: 0, side: -1, lateral: 36, at: [4480, 4780, 5060] },
-    { id: 'produce-stand', every: 0, side: 1, lateral: 14.5, at: [4600] },
-    { id: 'mailbox-cluster', every: 250, side: 1, lateral: 10 },
-    { id: 'tank-house', every: 0, side: 1, lateral: 28, at: [4900] },
-  ],
+  roadside,
   backdrop: 'hills',
+  ...over,
 });
+const POLES: RoadsideSet = { id: 'utility-pole', every: 35.4, side: -1, lateral: 12.5 };
+const PV_GRASS = valley('hay-grass', 'hayGrain', [
+  POLES,
+  homes(-1, 36, [4480]),
+  { id: 'mailbox-cluster', every: 250, side: 1, lateral: 10 },
+]);
+const PV_ORCHARD = valley(
+  'creek-orchard',
+  'hayGrain',
+  [
+    POLES,
+    ...creek(4640, 5234),
+    { id: 'narrow-bridge', every: 0, side: 1, lateral: 9.5, at: [4655] },
+  ],
+  { rows: { orchard: 1 }, rowSide: { orchard: 1 } },
+);
+const PV_CREEK = valley('creek-hay', 'hayGrain', [
+  POLES,
+  ...creek(4640, 5234),
+  { id: 'bridge', every: 0, side: 1, lateral: 0, at: [4888, 4973, 5010, 5110, 5219] },
+]);
 
-/** Putah Creek Rd: a cottonwood and oak corridor on the left, orchard blocks on the right. */
-const CREEK: ZoneRecipe = recipe({
-  id: 'creek-corridor',
-  ground: 'dryGold',
-  trees: {
-    density: 1.1,
-    mix: { riparian: 3, valleyOak: 2, silverSnag: 0.45 },
-    sideOnly: { riparian: -1, valleyOak: -1, silverSnag: -1 },
-  },
-  rows: { orchard: 0.6 },
-  rowSide: { orchard: 1 },
+/** The last road: grass, the creek's tall trees on the left, then orchard on both sides and the canal. */
+const finale = (
+  id: string,
+  ground: ZoneRecipe['ground'],
+  roadside: readonly RoadsideSet[],
+  over: Partial<ZoneRecipe> = {},
+): ZoneRecipe => ({
+  id,
+  ground,
+  trees: { density: 0.2, mix: { valleyOak: 1 } },
+  rows: {},
   shoulder: { color: 0xc6a770, out: 8 },
   relief: { mult: 0.35, reach: 400 },
-  roadside: [
-    { id: 'mile-marker', every: 160, side: 1, lateral: 10 },
-    { id: 'school', every: 0, side: 1, lateral: 35, at: [5700] },
-    { id: 'sheep-flock', every: 0, side: 1, lateral: 28, at: [5480] },
-    { id: 'canal', every: 0, side: 0, lateral: 0, at: [5865] },
-    { id: 'crowd', every: 5.5, side: 0, lateral: 11, span: [5880, 5984] },
-  ],
+  roadside,
   backdrop: 'valley',
+  ...over,
 });
+const FIN_OPEN = finale('open-grass', 'dryPasture', []);
+const FIN_CREEK = finale(
+  'creek-trees',
+  'dryPasture',
+  [
+    { id: 'creek-trees', every: 0, side: -1, lateral: 22, span: [5368, 5505] },
+    { id: 'creek-bed', every: 0, side: -1, lateral: 20, span: [5395, 5451] },
+  ],
+  {
+    trees: {
+      density: 1.2,
+      mix: { riparian: 3, valleyOak: 2 },
+      sideOnly: { riparian: -1, valleyOak: -1 },
+    },
+  },
+);
+const FIN_ORCHARD = finale(
+  'canal-orchard',
+  'orchardFloor',
+  [
+    { id: 'power-crossing', every: 0, side: 0, lateral: 0, at: [5650] },
+    { id: 'vineyard', every: 0, side: 1, lateral: 30, at: [5752] },
+  ],
+  { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
+);
+const FIN_LINE = finale('school-dam', 'dryPasture', [
+  { id: 'diversion-dam', every: 0, side: -1, lateral: 44, at: [5866] },
+  { id: 'canal', every: 0, side: 0, lateral: 0, at: [5865] },
+  { id: 'school', every: 0, side: -1, lateral: 42, at: [5940] },
+  { id: 'crowd', every: 5.5, side: 0, lateral: 11, span: [5880, 5984] },
+]);
 
-/** Per sector, in road order. */
-const WINTERS: readonly ZoneRecipe[] = [
-  VALLEY_FLOOR,
-  INTERCHANGE,
-  ORCHARD_WALLS,
-  FOOTHILL_TOE,
-  FEED_REACH,
-  CLIMB,
-  DESCENT,
-  SMALL_VALLEY,
-  CREEK,
+/** The lap in game meters, in road order. */
+const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] = [
+  { to: 80, recipe: TOWN },
+  { to: 150, recipe: TOWN_EDGE },
+  { to: 460, recipe: START },
+  { to: 1100, recipe: STRAIGHT },
+  { to: 1400, recipe: PASTURE_ROW },
+  { to: 2000, recipe: HAY_HOMES },
+  { to: 2600, recipe: FOOT },
+  { to: 2760, recipe: CLIMB_OPEN_A },
+  { to: 3030, recipe: CLIMB_WOODS },
+  { to: 3100, recipe: CLIMB_OPEN_B },
+  { to: 3160, recipe: CLIMB_COPSE },
+  { to: 3400, recipe: CLIMB_OPEN_C },
+  { to: 4300, recipe: DESCENT },
+  { to: 4629, recipe: PV_GRASS },
+  { to: 4716, recipe: PV_ORCHARD },
+  { to: 5234, recipe: PV_CREEK },
+  { to: 5368, recipe: FIN_OPEN },
+  { to: 5505, recipe: FIN_CREEK },
+  { to: 5540, recipe: FIN_OPEN },
+  { to: 5820, recipe: FIN_ORCHARD },
+  { to: 6000, recipe: FIN_LINE },
 ];
 
-/** Per sector, in road order; a course with no entry here is one zone of today's look. */
-const PER_SECTOR: Readonly<Record<string, readonly ZoneRecipe[]>> = { winters: WINTERS };
-
-/** The scenery table of a course: its sectors' ranges, read from the course, with a recipe each. */
+/** The scenery table of a course; a course with no table here is one zone of today's look. */
 export function sceneryFor(course: CourseDefinition): SceneryTable {
-  const recipes = PER_SECTOR[course.id];
-  if (!recipes) return makeTable([{ from: 0, to: lapLength(course), recipe: ROLLING }]);
-  if (recipes.length !== course.sectors.length) {
-    throw new RangeError(
-      `${course.id}: ${recipes.length} recipes for ${course.sectors.length} sectors`,
-    );
+  if (course.id !== 'winters') {
+    return makeTable([{ from: 0, to: lapLength(course), recipe: ROLLING }]);
+  }
+  const length = lapLength(course);
+  const last = WINTERS[WINTERS.length - 1]!;
+  if (last.to !== length) {
+    throw new RangeError(`${course.id}: the zones end at ${last.to}, the lap at ${length}`);
   }
   return makeTable(
-    course.sectors.map((sector, i) => ({
-      from: sector.gameStart,
-      to: sector.gameEnd,
-      recipe: recipes[i] as ZoneRecipe,
-    })),
+    WINTERS.map((z, i) => ({ from: WINTERS[i - 1]?.to ?? 0, to: z.to, recipe: z.recipe })),
   );
 }

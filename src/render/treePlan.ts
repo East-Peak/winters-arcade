@@ -7,6 +7,7 @@ import {
   rowStretch,
   scrubDensity,
   rowShare,
+  roadsideRuns,
   type RowKind,
   type SceneryTable,
   type Side,
@@ -148,7 +149,10 @@ export function orchardNear(table: SceneryTable, s: number, reach: number): bool
   const last = Math.floor((s + reach) / ORCHARD_GAP / ORCHARD_BLOCK);
   for (let block = first; block <= last; block++) {
     const centre = orchardShares(table, (block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP, null);
-    for (const side of [-1, 1] as const) if (hash2(block, side, 15) < centre.total) return true;
+    const bound = zoneAt(table, (block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP).recipe;
+    for (const side of [-1, 1] as const) {
+      if (hash2(block, side, 15) < centre.total * (bound.rowSideShare?.[side] ?? 1)) return true;
+    }
   }
   return false;
 }
@@ -178,7 +182,9 @@ export function planOrchard(
     const bound = zoneAt(table, s).recipe.rowSide?.orchard;
     for (const side of [-1, 1] as const) {
       if (bound !== undefined && bound !== side) continue;
-      if (hash2(block, side, 15) >= centre.total) continue;
+      const sideShare = zoneAt(table, (block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP).recipe
+        .rowSideShare;
+      if (hash2(block, side, 15) >= centre.total * (sideShare?.[side] ?? 1)) continue;
       const thin = Math.min(1, here.total / Math.max(centre.total, 1e-9));
       const kind = hash2(block, side, 14) * here.total < here.almond ? 'almond' : 'orchard';
       const first = zoneAt(table, s).recipe.rowFirst ?? ORCHARD_FIRST;
@@ -315,4 +321,54 @@ export function planScrub(
     }
   }
   return out;
+}
+
+/**
+ * The creek's trees: a line of riparian trees (and an oak now and then) every 11 m along the bank,
+ * a few metres either way of the creek's meander, with a second, sparser line behind. Wherever a
+ * zone has a `creek-trees` set; the trees keep off the road.
+ */
+export function planCreekTrees(
+  track: Track,
+  field: TerrainField,
+  table: SceneryTable,
+  keepClear: Clear = never,
+): PlannedTree[] {
+  const out: PlannedTree[] = [];
+  for (const zone of table.zones) {
+    for (const run of roadsideRuns(zone, 'creek-trees')) {
+      for (let n = Math.ceil(run.from / CREEK_GAP); n * CREEK_GAP <= run.to; n++) {
+        const s = n * CREEK_GAP;
+        if (s < zone.from || s >= zone.to) continue;
+        const bank = run.set.lateral + creekMeander(s);
+        for (const [k, offset, keep] of [
+          [0, (hash2(n, 1, 61) - 0.5) * 8, 1],
+          [1, 11 + hash2(n, 2, 61) * 6, 0.45],
+        ] as const) {
+          if (hash2(n, k, 62) >= keep) continue;
+          const lateral = run.side * (bank + offset);
+          const p = toWorld(track, s, lateral);
+          if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
+          if (keepClear(p.x, p.z)) continue;
+          const kind: TreeKind = hash2(n, k, 63) < 0.72 ? 'riparian' : 'valleyOak';
+          out.push({
+            kind,
+            x: p.x,
+            y: field.heightAt(p.x, p.z) - 0.2,
+            z: p.z,
+            s,
+            ...treeJitter(kind, n * 3 + k, 5),
+          });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const CREEK_GAP = 11;
+
+/** How far the creek wanders from its mean offset at lap distance `s`, metres. */
+export function creekMeander(s: number): number {
+  return 4 * Math.sin(s / 53) + 2 * Math.sin(s / 17 + 1);
 }

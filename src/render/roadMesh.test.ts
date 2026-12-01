@@ -146,10 +146,10 @@ describe('the shoulder on the full lap', () => {
     }
   });
 
-  it('runs the shoulder out 6 m between the orchard walls and 8.5 m on the climb', () => {
+  it('runs the shoulder out 6.5 m in the small valley and 8.5 m on the climb', () => {
     const at = (s: number): number => Math.round(s / winters.step) * winters.step;
-    expect(vertices.has(edge(at(1700), 6, 0.9))).toBe(true);
-    expect(vertices.has(edge(at(1700), 8.5, 0.9))).toBe(false);
+    expect(vertices.has(edge(at(4800), 6.5, 0.9))).toBe(true);
+    expect(vertices.has(edge(at(4800), 8.5, 0.9))).toBe(false);
     expect(vertices.has(edge(at(3100), 8.5, 0.9))).toBe(true);
   });
 

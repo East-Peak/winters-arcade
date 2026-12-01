@@ -6,12 +6,27 @@ import { fieldAt, fieldKindAt } from './groundPalettes';
 import { sideOf } from './treePlan';
 import { PropBuilder } from './props/propKit';
 import { sceneryFor } from './sceneryRecipes';
+import { makeTable } from './sceneryZones';
 import { createTerrainField } from './terrainField';
 
 const track = loadTrack('winters');
 const field = createTerrainField(track);
-const table = sceneryFor(track.course);
-const crops = planCrops(field, table, track);
+// The study has no row crops on this lap, so the crop planner is exercised on a lap of patchwork.
+const patchwork = makeTable([
+  {
+    from: 0,
+    to: 6000,
+    recipe: {
+      id: 'patchwork',
+      ground: 'fieldPatchwork',
+      trees: { density: 0, mix: {} },
+      rows: {},
+      roadside: [],
+      backdrop: 'valley',
+    },
+  },
+]);
+const crops = planCrops(field, patchwork, track);
 
 describe('which crop grows where', () => {
   it('is only in irrigated green fields, all three crops over the country, the same every time', () => {
@@ -31,10 +46,13 @@ describe('which crop grows where', () => {
 });
 
 describe('the crop blocks of the full lap', () => {
-  it('stand only on the valley floor and the interchange, near the road, and off the orchard rows', () => {
+  it('are not planted at all on the lap: the study has under 4% row crops', () => {
+    expect(planCrops(field, sceneryFor(track.course), track)).toEqual([]);
+  });
+
+  it('stand near the road, on level ground, where a lap of patchwork has them', () => {
     expect(crops.length).toBeGreaterThan(25);
     for (const c of crops) {
-      expect(c.s).toBeLessThan(1400);
       const d = field.probe(c.x, c.z).distance;
       expect(d).toBeGreaterThanOrEqual(11);
       expect(d).toBeLessThanOrEqual(CROP_REACH);
@@ -42,7 +60,7 @@ describe('the crop blocks of the full lap', () => {
   });
 
   it('is the same plan every time', () => {
-    expect(planCrops(field, table, track)).toEqual(crops);
+    expect(planCrops(field, patchwork, track)).toEqual(crops);
   });
 
   it('keeps off a slope: a block sits on ground within a metre of level', () => {

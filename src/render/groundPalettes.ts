@@ -15,6 +15,10 @@ export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
   // Hill grass, with darker gullies in the folds.
   // [base, pale, deep, steep, gully band]
   hillGrass: [0xd2a84e, 0xe3bd62, 0x9a7a38, 0x7d6030, 0x6e5426],
+  // Open dry pasture: gold grass, a paler gold, patches of bare tan, the steep faces.
+  dryPasture: [0xcfa857, 0xdcb868, 0xbf9a64, 0x8c6c3a],
+  // Hay and grain fields: dry grass gold, a green hay field, stubble gold, bare tan, the steep faces.
+  hayGrain: [0xc8a24e, 0x7a9440, 0xd2b062, 0xb8965e, 0x866634],
   // The valley floor's fields: orchard dirt, irrigated green, stubble, plowed brown, furrow shadow.
   fieldPatchwork: [0x8f8a5a, 0x6a8a3e, 0xc2a35c, 0x93704a, 0x7c5c3c],
 };
@@ -85,9 +89,21 @@ function fieldColor(x: number, z: number, slopeY: number): number {
   return palette[kind] as number;
 }
 
+/** What a hay-and-grain block is: 1 a green hay field (few), 2 stubble gold, 0 dry grass, 3 bare tan. */
+function hayKindAt(x: number, z: number): number {
+  const u = x + (valueNoise(x / 300, z / 300, 31) - 0.5) * 140;
+  const v = z + (valueNoise(x / 300, z / 300, 32) - 0.5) * 140;
+  const h = hash2(Math.floor(u / 220), Math.floor(v / 180), 49);
+  return h < 0.05 ? 1 : h < 0.45 ? 2 : h < 0.84 ? 0 : 3;
+}
+
 /** The color of ground of palette `id` at (x, z), on a face whose normal's up component is `slopeY`. */
 export function groundColor(id: GroundId, x: number, z: number, slopeY: number): number {
   if (id === 'fieldPatchwork') return fieldColor(x, z, slopeY);
+  if (id === 'hayGrain') {
+    const palette = GROUND_COLORS.hayGrain;
+    return palette[slopeY < STEEP ? 4 : hayKindAt(x, z)] as number;
+  }
   const [base, pale, deep, steep, gully] = GROUND_COLORS[id] as [
     number,
     number,
