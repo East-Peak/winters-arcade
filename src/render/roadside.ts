@@ -15,6 +15,7 @@ import {
 import { PROP } from './props/propPalette';
 import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
+import { planJunction, type Junction } from './junction';
 import { planLines, type Line, type LineGap } from './lines';
 import { creekMeander } from './treePlan';
 
@@ -58,6 +59,8 @@ export interface Strip {
   /** Its color (gravel when absent) and how far above the ground it lies, metres. */
   readonly color?: number;
   readonly lift?: number;
+  /** For a strip that starts on the road's shoulder: the shoulder's outer edge, so it follows the shoulder's slope. */
+  readonly shoulder?: number;
 }
 
 export interface RoadsidePlan {
@@ -68,6 +71,8 @@ export interface RoadsidePlan {
   readonly crossings: readonly PowerCrossing[];
   /** The fences and pole lines: chains of posts along the road. */
   readonly lines: readonly Line[];
+  /** The T junctions: a side road straight on at a bend, with its stop sign. */
+  readonly junctions: readonly Junction[];
 }
 
 /** One bend of the road: where it is tightest, where it starts and ends, and which way it turns. */
@@ -84,6 +89,15 @@ export interface Bend {
 export const ON_ROAD = new Set(['startGantry', 'concreteBridge', 'narrowBridge']);
 
 const PI = Math.PI;
+/** Just over the asphalt's edge (3.5 m from the centerline): where a drive or a side road starts. */
+const ROAD_EDGE = 3.9;
+
+/** The lateral range [from, to] cut into bands of 5 m or less, each one a strip that follows the ground. */
+function bands(from: number, to: number): [number, number][] {
+  const n = Math.max(1, Math.ceil((to - from) / 5));
+  const step = (to - from) / n;
+  return Array.from({ length: n }, (_, i) => [from + i * step, from + (i + 1) * step]);
+}
 /** Nothing stands farther than this from the road: the camera cannot see it. */
 const MAX_LATERAL = 200;
 /** Local +z along the road's direction of travel. */
@@ -312,6 +326,7 @@ export function planRoadside(
     crossings: [],
   };
   let highway: HighwayPlan | null = null;
+  const junctions: Junction[] = [];
   const baleRows = pieces(track.course, 'bales');
   const baleRanges = baleRows.map((r) => [r.from, r.to] as const);
   const baleGaps = baleRows.map((r) => ({
@@ -341,9 +356,13 @@ export function planRoadside(
       put(c, 'shed', s + 15, side, back + 8, yawToRoad, { reach: 5 });
       put(c, 'yardTree', s - 11, side, back - 4, yawToRoad, { reach: 8 });
       if (n % 2 === 0) put(c, 'yardTree', s + 9, side, back + 12, yawToRoad, { reach: 8 });
-      put(c, 'mailboxCluster', s - 4, side, 11, yawToRoad);
-      const shoulder = shoulderAt(table, s - 4).out;
-      c.strips.push({ s: s - 4, width: 3.5, side, from: shoulder, to: back - 6 });
+      // The drive runs from the asphalt's edge, over the shoulder, to the house; the mailbox stands
+      // at the shoulder's edge beside it.
+      const out = shoulderAt(table, s - 4).out;
+      put(c, 'mailboxCluster', s - 1, side, out + 1.3, yawToRoad, { free: true });
+      for (const [from, to] of bands(ROAD_EDGE, back - 6.2)) {
+        c.strips.push({ s: s - 4, width: 3.5, side, from, to, shoulder: out });
+      }
       gaps.push({ side, s: s - 4, half: 5 });
     }
   }
@@ -485,8 +504,10 @@ export function planRoadside(
     // Unpaved side roads leave the shoulder as short stubs of pale gravel.
     for (const slot of id('side-road')) {
       gaps.push({ side: slot.side, s: slot.s, half: 5 });
-      const from = shoulderAt(table, slot.s).out;
-      c.strips.push({ s: slot.s, width: 4.5, side: slot.side, from, to: from + 15 });
+      const out = shoulderAt(table, slot.s).out;
+      for (const [from, to] of bands(ROAD_EDGE, out + 15)) {
+        c.strips.push({ s: slot.s, width: 4.5, side: slot.side, from, to, shoulder: out });
+      }
     }
     // The ramp beside the road: a strip of asphalt, a few metres wide, a little off the shoulder.
     for (const run of roadsideRuns(zone, 'ramp')) {
@@ -558,13 +579,30 @@ export function planRoadside(
       }
     }
 
-    // --- signs before the zone's main bend, and the turn diamond
+    // --- the T at a bend: the side road straight on with its stop sign, and the arrow before the turn
     const stop = setOf(zone, 'stop-sign');
     if (stop) {
-      const [bend] = findBends(track, zone.from, zone.to + 200, 1, 50);
-      const at = stop.at?.[0] ?? (bend ? bend.start - 25 : null);
-      if (at !== null && at >= zone.from && at < zone.to) {
-        put(c, 'stopSign', at, 1, stop.lateral, yawToRiders);
+      const anchor = stop.at?.[0];
+      const [bend] =
+        anchor === undefined
+          ? findBends(track, zone.from, zone.to + 200, 1, 50)
+          : findBends(track, anchor - 10, anchor + 250, 1, 50);
+      const at = anchor ?? (bend ? bend.start - 25 : null);
+      if (bend && at !== null && at >= zone.from && at < zone.to) {
+        const out = shoulderAt(table, bend.start).out;
+        const junction = planJunction(track, field, bend.start, out);
+        junctions.push(junction);
+        c.out.push({
+          prop: 'stopSign',
+          x: junction.sign.x,
+          y: field.heightAt(junction.sign.x, junction.sign.z) - 0.05,
+          z: junction.sign.z,
+          yaw: junction.sign.yaw,
+          s: junction.mouthS,
+          lateral: junction.side * (out + 6),
+        });
+        // The fence on that side stops for the side road.
+        gaps.push({ side: junction.side, s: junction.mouthS, half: 12 });
         const ahead = findBends(track, at, at + 200, 1, 50)[0];
         const variant = (ahead?.turn ?? -1) < 0 ? 'arrowLeft' : 'arrowRight';
         put(c, `diamondSign:${variant}`, at - 40, 1, stop.lateral, yawToRiders);
@@ -697,6 +735,7 @@ export function planRoadside(
     strips: c.strips,
     crossings: c.crossings,
     lines,
+    junctions,
   };
 }
 

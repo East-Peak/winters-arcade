@@ -286,11 +286,7 @@ const POLES: RoadsideSet = {
   lateral: 12.5,
   span: [4450, 5225],
 };
-const PV_GRASS = valley('hay-grass', 'hayGrain', [
-  POLES,
-  homes(-1, 36, [4480]),
-  { id: 'mailbox-cluster', every: 250, side: 1, lateral: 10 },
-]);
+const PV_GRASS = valley('hay-grass', 'hayGrain', [POLES, homes(-1, 36, [4480])]);
 const PV_ORCHARD = valley(
   'creek-orchard',
   'hayGrain',

@@ -81,7 +81,13 @@ describe('the props of the full lap', () => {
   it('keep clear of the feed tents, the arches and the bale rows', () => {
     for (const a of gameplayAvoid(track, BALES)) {
       for (const p of all) {
-        if (ON_ROAD.has(p.prop) || p.prop.startsWith('spectator') || p.prop === 'crowdBarrier')
+        if (
+          ON_ROAD.has(p.prop) ||
+          p.prop.startsWith('spectator') ||
+          p.prop === 'crowdBarrier' ||
+          // A mailbox stands at the shoulder's edge by its drive, as close to the road as that.
+          p.prop === 'mailboxCluster'
+        )
           continue;
         if (p.s < a.from || p.s > a.to) continue;
         if (a.side !== 0 && Math.sign(p.lateral) !== a.side) continue;
@@ -94,6 +100,91 @@ describe('the props of the full lap', () => {
 const houses = (from: number, to: number) => of(/^(ruralHouse|farmhouse)$/, from, to);
 const left = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral < 0);
 const right = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral > 0);
+
+describe('drives, mailboxes, side roads and stop signs, lap-wide', () => {
+  const homes = all.filter((p) => /^(ruralHouse|farmhouse)$/.test(p.prop));
+  const drivesOf = (home: (typeof homes)[number]) =>
+    plan.strips.filter(
+      (s) =>
+        !s.color &&
+        s.width === 3.5 &&
+        s.side === Math.sign(home.lateral) &&
+        Math.abs(s.s - (home.s - 4)) < 0.01,
+    );
+
+  it('runs every drive from the road shoulder to the house, in pieces that follow the ground', () => {
+    expect(homes.length).toBeGreaterThan(30);
+    for (const home of homes) {
+      const pieces = drivesOf(home);
+      expect(pieces.length, `home at ${Math.round(home.s)}`).toBeGreaterThanOrEqual(2);
+      // The near end is on the road's own shoulder (3.5 m is the asphalt's edge), the far end at the house's front.
+      expect(Math.min(...pieces.map((p) => p.from))).toBeLessThanOrEqual(4.0);
+      expect(Math.max(...pieces.map((p) => p.to))).toBeGreaterThan(Math.abs(home.lateral) - 8);
+      expect(Math.max(...pieces.map((p) => p.to))).toBeLessThan(Math.abs(home.lateral));
+      const sorted = [...pieces].sort((a, b) => a.from - b.from);
+      for (let i = 1; i < sorted.length; i++)
+        expect(sorted[i]!.from).toBeCloseTo(sorted[i - 1]!.to, 6);
+      for (const p of pieces) {
+        expect(p.to - p.from).toBeLessThanOrEqual(5.01);
+        expect(p.shoulder).toBe(shoulderAt(table, p.s).out);
+      }
+    }
+  });
+
+  it('puts every mailbox within 2 m of the shoulder, beside its drive, and none in the grass', () => {
+    const boxes = all.filter((p) => p.prop === 'mailboxCluster');
+    expect(boxes.length).toBe(homes.length);
+    for (const box of boxes) {
+      const out = shoulderAt(table, box.s).out;
+      expect(Math.abs(box.lateral) - out).toBeLessThanOrEqual(2);
+      expect(Math.abs(box.lateral) - out).toBeGreaterThanOrEqual(1);
+      const home = homes.find(
+        (h) => Math.sign(h.lateral) === Math.sign(box.lateral) && Math.abs(h.s - 4 - box.s) < 4.5,
+      );
+      expect(home, `mailbox at ${Math.round(box.s)}`).toBeDefined();
+    }
+  });
+
+  it('joins every side-road stub to the shoulder: its first piece starts on the shoulder', () => {
+    const stubs = [
+      ...new Map(
+        plan.strips
+          .filter((s) => !s.color && s.width === 4.5 && s.s > 2800 && s.s < 3100)
+          .map((s) => [s.s, s]),
+      ).values(),
+    ];
+    expect(stubs).toHaveLength(4);
+    for (const stub of stubs) {
+      const same = plan.strips.filter((p) => p.s === stub.s && p.width === 4.5);
+      expect(Math.min(...same.map((p) => p.from))).toBeLessThanOrEqual(4.0);
+      for (const p of same) expect(p.shoulder).toBe(shoulderAt(table, p.s).out);
+    }
+  });
+
+  it('stands a stop sign only at the mouth of a side road, beside it, facing along it', () => {
+    const signs = all.filter((p) => p.prop === 'stopSign');
+    expect(signs.length).toBe(plan.junctions.length);
+    expect(signs.length).toBeGreaterThanOrEqual(2);
+    for (const sign of signs) {
+      const j = plan.junctions.find((q) => Math.hypot(q.sign.x - sign.x, q.sign.z - sign.z) < 0.5)!;
+      expect(j).toBeDefined();
+      // The stub is a real road: it starts clear of the race road and runs on 60 m or more.
+      expect(Math.hypot(j.road.bx - j.road.ax, j.road.bz - j.road.az)).toBeGreaterThanOrEqual(60);
+      expect(field.probe(j.road.ax, j.road.az).distance).toBeLessThan(14);
+      // The sign is 3 to 7 m off the stub's centerline.
+      const off = Math.abs((sign.x - j.road.ax) * j.road.dz - (sign.z - j.road.az) * j.road.dx);
+      expect(off).toBeGreaterThan(3);
+      expect(off).toBeLessThan(7);
+      // And clear of the race road's shoulder.
+      expect(field.probe(sign.x, sign.z).distance).toBeGreaterThan(
+        shoulderAt(table, sign.s).out + 1,
+      );
+      // Its face (local +z) runs along the stub, away from the junction.
+      const face = { x: Math.sin(sign.yaw), z: Math.cos(sign.yaw) };
+      expect(face.x * j.road.dx + face.z * j.road.dz).toBeGreaterThan(0.99);
+    }
+  });
+});
 
 describe('props and the road, lap-wide', () => {
   const sizes = new Map(PROP_LIBRARY.map((p) => [p.id, p.size]));
@@ -285,7 +376,7 @@ describe('the hay and homes stretch', () => {
     for (const l of poles) expect(l.side).toBe(-1);
     const bridges = of('concreteBridge', 1400, 2000).map((p) => Math.round(p.s));
     expect(bridges).toEqual([1500, 1660]);
-    expect(of('stopSign', 1900, 2000)).toHaveLength(1);
+    expect(of('stopSign', 1900, 2010)).toHaveLength(1);
     expect(of(/^diamondSign/, 1900, 2000)).toHaveLength(1);
   });
 
@@ -340,18 +431,25 @@ describe('the climb and the descent', () => {
   });
 
   it('has unpaved side roads leaving the shoulder as gravel stubs at 2872, 2896, 2932 and 3077, alternating sides', () => {
-    const stubs = plan.strips.filter(
-      (s) => s.s > 2800 && s.s < 3100 && !s.color && s.width === 4.5,
-    );
+    const stubs = [
+      ...new Map(
+        plan.strips
+          .filter((s) => s.s > 2800 && s.s < 3100 && !s.color && s.width === 4.5)
+          .map((s) => [s.s, s]),
+      ).values(),
+    ];
     expect(stubs.map((s) => [Math.round(s.s), s.side]).sort((a, b) => a[0]! - b[0]!)).toEqual([
       [2872, 1],
       [2896, -1],
       [2932, 1],
       [3077, -1],
     ]);
-    for (const s of stubs) {
-      expect(s.to - s.from).toBeGreaterThanOrEqual(10);
-      expect(s.to - s.from).toBeLessThanOrEqual(20);
+    for (const stub of stubs) {
+      const same = plan.strips.filter((p) => p.s === stub.s && p.width === 4.5);
+      const length = Math.max(...same.map((p) => p.to)) - Math.min(...same.map((p) => p.from));
+      // From the asphalt's edge, over the shoulder, a stub 10 to 20 m beyond the shoulder.
+      expect(length - (shoulderAt(table, stub.s).out - 3.9)).toBeGreaterThanOrEqual(10);
+      expect(length - (shoulderAt(table, stub.s).out - 3.9)).toBeLessThanOrEqual(20);
     }
   });
 

@@ -13,7 +13,7 @@ import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
-import { addHighway } from './bank';
+import { addCrossRoad, addHighway } from './bank';
 import { addLine } from './lineMesh';
 import { addPowerWires } from './wires';
 import { addStrip } from './strips';
@@ -303,6 +303,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     addPowerWires(tileOf(mid.x, mid.z), track, field, crossing);
   }
   for (const line of roadside.lines) addLine(tileOf, line);
+  for (const junction of roadside.junctions) addCrossRoad(tileOf, field, junction.road);
   for (const strip of roadside.strips) {
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);

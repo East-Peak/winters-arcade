@@ -290,7 +290,7 @@ export function addHighway(
 }
 
 /** The cross road under the bridge: asphalt with edge lines and pale shoulders, lying on the ground in 12 m pieces. */
-function addCrossRoad(
+export function addCrossRoad(
   tileOf: (x: number, z: number) => PropBuilder,
   field: TerrainField,
   road: CrossRoad,

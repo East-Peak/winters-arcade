@@ -1,6 +1,7 @@
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { MeshBuilder, Vec3 } from './meshBuilder';
+import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
 import type { Strip } from './roadside';
 import type { TerrainField } from './terrainField';
 
@@ -16,7 +17,13 @@ const LIFT = 0.06;
 export function addStrip(b: MeshBuilder, field: TerrainField, track: Track, strip: Strip): void {
   const corner = (ds: number, lateral: number): Vec3 => {
     const p = toWorld(track, strip.s + ds, strip.side * lateral);
-    return [p.x, field.heightAt(p.x, p.z) + (strip.lift ?? LIFT), p.z];
+    const ground = field.heightAt(p.x, p.z);
+    // On the shoulder the strip lies on the shoulder's slope, which stands above the ground near the asphalt.
+    const slope =
+      strip.shoulder !== undefined && lateral <= strip.shoulder
+        ? p.y - (SHOULDER_DROP * Math.max(0, lateral - HALF_WIDTH)) / (strip.shoulder - HALF_WIDTH)
+        : -Infinity;
+    return [p.x, Math.max(ground, slope) + (strip.lift ?? LIFT), p.z];
   };
   const h = strip.width / 2;
   const a = corner(-h, strip.from);

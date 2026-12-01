@@ -9,8 +9,8 @@ import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
 
-const HALF_WIDTH = 3.5;
-const SHOULDER_DROP = 0.9;
+export const HALF_WIDTH = 3.5;
+export const SHOULDER_DROP = 0.9;
 const PAINT_LIFT = 0.04;
 
 function point(track: Track, s: number, lateral: number, lift = 0): Vec3 {
