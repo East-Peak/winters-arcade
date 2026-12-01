@@ -56,7 +56,12 @@ describe('the props of the full lap', () => {
   });
 
   it('are the same every time', () => {
-    expect(planRoadside(track, field, table, BALES)).toEqual(plan);
+    // The creeks hold functions: compare what they hold at three points.
+    const same = (q: typeof plan) => ({
+      ...q,
+      creeks: q.creeks.map((c) => [c.from, c.to, c.lateralAt(c.from + 50), c.lateralAt(c.to - 70)]),
+    });
+    expect(same(planRoadside(track, field, table, BALES))).toEqual(same(plan));
   });
 
   it('stay off the rideable shoulder, bar the bridge kits and the gantry that frame the road', () => {
@@ -71,10 +76,9 @@ describe('the props of the full lap', () => {
   it('stand on the ground they are placed on', () => {
     for (const p of all) {
       if (p.prop === 'vulture' || ON_ROAD.has(p.prop)) continue;
-      // A canal stands on the highest ground along it, so its water stays above the ground.
-      if (p.prop === 'canalSegment')
-        expect(p.y).toBeGreaterThanOrEqual(field.heightAt(p.x, p.z) - 0.2);
-      else expect(p.y).toBeCloseTo(field.heightAt(p.x, p.z) - 0.05, 6);
+      // A dam stands level with the canal's water, which its pool joins.
+      if (p.prop === 'diversionDam') continue;
+      expect(p.y).toBeCloseTo(field.heightAt(p.x, p.z) - 0.05, 6);
     }
   });
 
@@ -190,7 +194,7 @@ describe('props and the road, lap-wide', () => {
   const sizes = new Map(PROP_LIBRARY.map((p) => [p.id, p.size]));
   // Things that stand at the road's edge or on it by design.
   const edge =
-    /^(spectator|crowdBarrier|guardrail|chevronBoard|fenceRun|fenceRail|vulture|utilityPoleSpan|canalSegment)/;
+    /^(spectator|crowdBarrier|guardrail|chevronBoard|fenceRun|fenceRail|vulture|utilityPoleSpan)/;
 
   it('keeps every placed prop clear of the shoulder corridor of every stretch of road, not only its own', () => {
     for (const p of all) {
@@ -326,11 +330,11 @@ describe('the first cross road and Allendale', () => {
     }
   });
 
-  it('has a canal under the road at about 1244: the bridge kit and a canal segment each side', () => {
-    const canal = of('canalSegment', 1100, 1400);
-    expect(canal).toHaveLength(2);
-    expect(Math.sign(canal[0]!.lateral)).not.toBe(Math.sign(canal[1]!.lateral));
-    for (const c of canal) expect(c.s).toBeCloseTo(1244, 0);
+  it('has a canal under the road at about 1244: the bridge kit, and the channel runs out of view both ways', () => {
+    const [canal] = plan.canals.filter((c) => c.s > 1100 && c.s < 1400);
+    expect(canal!.s).toBeCloseTo(1244, 0);
+    expect(canal!.left).toBeGreaterThanOrEqual(100);
+    expect(canal!.right).toBeGreaterThanOrEqual(100);
     expect(of('concreteBridge', 1230, 1260)).toHaveLength(1);
   });
 
@@ -516,24 +520,16 @@ describe('the small valley and the creek road', () => {
     expect(houses(4300, 5200).length).toBeLessThanOrEqual(1);
   });
 
-  it('has the creek on the left, within 30 m of the road, from 4640 to 5234: a dark channel with a thread of water', () => {
-    const bed = plan.strips.filter((s) => s.color === 0x5a6446);
-    const water = plan.strips.filter((s) => s.color === 0x5b8c92);
-    expect(bed.length).toBeGreaterThan(40);
-    expect(water.length).toBe(bed.length);
-    for (const s of [...bed, ...water]) {
-      expect(s.side).toBe(-1);
-      expect(s.to).toBeLessThan(30);
-      expect(s.from).toBeGreaterThan(9);
-    }
-    const inLong = bed.filter((s) => s.s >= 4640 && s.s <= 5234);
-    expect(inLong.length).toBeGreaterThan(45);
-    const second = bed.filter((s) => s.s > 5300);
-    expect(second.length).toBeGreaterThanOrEqual(4);
-    for (const s of second) {
-      expect(s.s).toBeGreaterThan(5390);
-      expect(s.s).toBeLessThan(5460);
-    }
+  it('has one creek from 4640 to 5234, as a chain beside the road that crosses under each of its bridges', () => {
+    const [creek, ...rest] = plan.creeks.filter((c) => c.from < 5300);
+    expect(rest).toEqual([]);
+    expect(creek!.from).toBe(4655);
+    expect(creek!.to).toBe(5219);
+    expect(creek!.crossings).toEqual([4655, 4888, 4973, 5010, 5110, 5219]);
+    // Within 30 m of the road along its length; at each bridge it is under the road.
+    for (let s = 4655; s <= 5219; s += 4) expect(Math.abs(creek!.lateralAt(s))).toBeLessThan(30);
+    for (const b of [4888, 4973, 5010, 5110, 5219])
+      expect(Math.abs(creek!.lateralAt(b))).toBeLessThan(0.5);
   });
 });
 
@@ -572,13 +568,11 @@ describe('the last road: grass, creek trees, orchard, the dam, the canal, the sc
     expect(dam).toBeDefined();
     expect(dam!.lateral).toBeLessThan(-40);
     expect(dam!.lateral).toBeGreaterThan(-50);
-    const canal = of('canalSegment', 5700, 6000);
-    expect(canal).toHaveLength(2);
-    expect(Math.sign(canal[0]!.lateral)).not.toBe(Math.sign(canal[1]!.lateral));
-    for (const c of canal) {
-      expect(finish - c.s).toBeGreaterThan(100);
-      expect(finish - c.s).toBeLessThan(140);
-    }
+    const [canal] = plan.canals.filter((c) => c.s > 5700);
+    expect(finish - canal!.s).toBeGreaterThan(100);
+    expect(finish - canal!.s).toBeLessThan(140);
+    // The dam is on the left, and the channel ends at its pool.
+    expect(canal!.leftEnd).toBe('dam');
     expect(of('concreteBridge', 5800, 5985)).toHaveLength(1);
     const [school] = of('schoolBuilding');
     expect(finish - school!.s).toBeGreaterThan(20);

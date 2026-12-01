@@ -4,6 +4,7 @@ import { hillNoise } from './noise';
 import { sceneryFor } from './sceneryRecipes';
 import { reliefAt } from './sceneryZones';
 import { createTerrainField, DEFAULT_TERRAIN, type RoadProbe } from './terrainField';
+import { creekCut, planCreeks } from './waterways';
 
 const track = loadTrack('slice');
 const field = createTerrainField(track);
@@ -196,10 +197,13 @@ describe('the ground has no cliffs', () => {
   });
 
   it('hugs the road close in: within 25 m the ground is the road bed, however far another stretch of road is', () => {
+    const creeks = planCreeks(sceneryFor(winters.course));
     for (let s = 0; s < 6000; s += 150) {
       const road = toWorld(winters, s, 0);
       const side = toWorld(winters, s, 14);
-      expect(Math.abs(ground.heightAt(side.x, side.z) - road.y)).toBeLessThan(0.8);
+      // (A creek's bed is cut into it where one runs by.)
+      const cut = creekCut(creeks, s, 14);
+      expect(Math.abs(ground.heightAt(side.x, side.z) + cut - road.y)).toBeLessThan(0.8);
     }
   });
 });

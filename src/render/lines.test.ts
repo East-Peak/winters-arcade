@@ -84,9 +84,7 @@ describe('the fences and pole lines of the full lap', () => {
     }
     const stops = [
       ...crossings,
-      ...plan.placements
-        .filter((p) => /^(canalSegment|ruralHouse|farmhouse)$/.test(p.prop))
-        .map((p) => p.s),
+      ...plan.placements.filter((p) => /^(ruralHouse|farmhouse)$/.test(p.prop)).map((p) => p.s),
       ...plan.strips.map((s) => s.s),
       field.probe(plan.highway!.crossRoad.ax, plan.highway!.crossRoad.az).s,
       ...ends,

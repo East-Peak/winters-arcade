@@ -15,6 +15,7 @@ import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
 import { addCrossRoad, addHighway } from './bank';
 import { addLine } from './lineMesh';
+import { addCanal, addCreek } from './waterways';
 import { addPowerWires } from './wires';
 import { addStrip } from './strips';
 import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
@@ -303,6 +304,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     addPowerWires(tileOf(mid.x, mid.z), track, field, crossing);
   }
   for (const line of roadside.lines) addLine(tileOf, line);
+  for (const creek of roadside.creeks) addCreek(tileOf, field, track, creek);
+  for (const canal of roadside.canals) addCanal(tileOf, field, track, canal);
   for (const junction of roadside.junctions) addCrossRoad(tileOf, field, junction.road);
   for (const strip of roadside.strips) {
     const mid = toWorld(track, strip.s, strip.side * strip.from);

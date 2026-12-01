@@ -292,14 +292,14 @@ const PV_ORCHARD = valley(
   'hayGrain',
   [
     POLES,
-    ...creek(4640, 5234),
+    ...creek(4655, 5219),
     { id: 'narrow-bridge', every: 0, side: 1, lateral: 9.5, at: [4655] },
   ],
   { rows: { orchard: 1 }, rowSide: { orchard: 1 } },
 );
 const PV_CREEK = valley('creek-hay', 'hayGrain', [
   POLES,
-  ...creek(4640, 5234),
+  ...creek(4655, 5219),
   { id: 'bridge', every: 0, side: 1, lateral: 0, at: [4888, 4973, 5010, 5110, 5219] },
 ]);
 
@@ -324,10 +324,7 @@ const FIN_OPEN = finale('open-grass', 'dryPasture', []);
 const FIN_CREEK = finale(
   'creek-trees',
   'dryPasture',
-  [
-    { id: 'creek-trees', every: 0, side: -1, lateral: 22, span: [5368, 5505] },
-    { id: 'creek-bed', every: 0, side: -1, lateral: 20, span: [5395, 5451] },
-  ],
+  [{ id: 'creek-trees', every: 0, side: -1, lateral: 22, span: [5368, 5505] }],
   {
     trees: {
       density: 1.2,

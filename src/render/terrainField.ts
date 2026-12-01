@@ -1,5 +1,6 @@
 import type { Track, TrackSample } from '../track/types';
 import { hillNoise, smoothstep } from './noise';
+import { canalCut, creekCut, planCanals, planCreeks } from './waterways';
 import { sceneryFor } from './sceneryRecipes';
 import {
   makeTable,
@@ -104,8 +105,13 @@ export function createTerrainField(
     (s, distance) => reliefFrom(weightsAt(s), distance),
   );
 
+  const creeks = planCreeks(zones);
+  const canals = planCanals(zones);
+
   const heightAt = (x: number, z: number): number => {
-    const found = probe(x, z);
+    const near = index.nearest(x, z);
+    const sample = samples[near.at] as TrackSample;
+    const found = { distance: Math.sqrt(near.d2), roadY: sample.y, s: sample.s };
     const { distance, s } = found;
     // Close to the road the ground is the road's own level. Farther out it follows a smooth level
     // worked out from all the road near, not the nearest sample's: where two stretches of road at
@@ -123,7 +129,16 @@ export function createTerrainField(
       roadY += (smooth.level - roadY) * k;
       relief += (smooth.relief - relief) * k;
     }
-    return roadY - options.roadbedDrop + rise * hills * options.hillHeight * relief;
+    let height = roadY - options.roadbedDrop + rise * hills * options.hillHeight * relief;
+    if (distance < 130) {
+      // Water: a creek's shallow bed is cut into the ground, and a canal's strip is cut down to its lining's top.
+      const lateral =
+        (x - sample.x) * Math.cos(sample.heading) + (z - sample.z) * Math.sin(sample.heading);
+      height -= creekCut(creeks, sample.s, lateral);
+      const canal = canalCut(track, canals, sample.s, lateral);
+      if (canal && height > canal.level) height -= (height - canal.level) * canal.weight;
+    }
+    return height;
   };
 
   return {

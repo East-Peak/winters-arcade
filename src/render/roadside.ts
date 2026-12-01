@@ -17,7 +17,7 @@ import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
 import { planJunction, type Junction } from './junction';
 import { planLines, type Line, type LineGap } from './lines';
-import { creekMeander } from './treePlan';
+import { canalWater, planCanals, planCreeks, type Canal, type Creek } from './waterways';
 
 /*
  * Where the props of the library stand. The recipes say which sets a zone has (id, spacing, side,
@@ -73,6 +73,9 @@ export interface RoadsidePlan {
   readonly lines: readonly Line[];
   /** The T junctions: a side road straight on at a bend, with its stop sign. */
   readonly junctions: readonly Junction[];
+  /** The creeks and canals: water that runs from bridge to bridge, drawn as chains. */
+  readonly creeks: readonly Creek[];
+  readonly canals: readonly Canal[];
 }
 
 /** One bend of the road: where it is tightest, where it starts and ends, and which way it turns. */
@@ -109,8 +112,6 @@ const yawToRoad = (h: number, side: Side): number =>
   side > 0 ? Math.atan2(-Math.cos(h), -Math.sin(h)) : Math.atan2(Math.cos(h), Math.sin(h));
 /** Local +x across the road (a gantry's span, a tower's arms). */
 const yawAcross = (h: number): number => -h;
-/** Local +z away from the road on `side`. */
-const yawFromRoad = (h: number, side: Side): number => yawToRoad(h, side) + PI;
 /** Local +z back toward the riders coming up the road: a sign's face. */
 const yawToRiders = (h: number): number => yawAlong(h) + PI;
 
@@ -327,6 +328,7 @@ export function planRoadside(
   };
   let highway: HighwayPlan | null = null;
   const junctions: Junction[] = [];
+  const canals = planCanals(table);
   const baleRows = pieces(track.course, 'bales');
   const baleRanges = baleRows.map((r) => [r.from, r.to] as const);
   const baleGaps = baleRows.map((r) => ({
@@ -408,7 +410,15 @@ export function planRoadside(
                     : prop === 'vineyardBlock'
                       ? 22
                       : undefined;
-        put(c, prop, slot.s, slot.side, slot.lateral, yaw, reach ? { reach } : {});
+        // A dam stands so its pool is level with the canal's water, which the pool joins.
+        const canal =
+          prop === 'diversionDam' ? canals.find((q) => Math.abs(q.s - slot.s) < 10) : undefined;
+        const extra = canal
+          ? { reach: reach ?? 24, y: canalWater(track, canal.s) - 1.25 }
+          : reach
+            ? { reach }
+            : {};
+        put(c, prop, slot.s, slot.side, slot.lateral, yaw, extra);
       });
     }
 
@@ -553,32 +563,6 @@ export function planRoadside(
         }
       }
     }
-    // The creek: a shallow dark channel with a thread of water, following the creek's meander.
-    for (const run of roadsideRuns(zone, 'creek-bed')) {
-      for (let n = Math.ceil(run.from / 12); n * 12 < run.to; n++) {
-        const s = n * 12 + 6;
-        const mid = run.set.lateral + creekMeander(s);
-        c.strips.push({
-          s,
-          width: 12.5,
-          side: run.side,
-          from: mid - 3.4,
-          to: mid + 3.4,
-          color: 0x5a6446,
-          lift: 0.07,
-        });
-        c.strips.push({
-          s,
-          width: 12.5,
-          side: run.side,
-          from: mid - 1.3,
-          to: mid + 1.3,
-          color: 0x5b8c92,
-          lift: 0.1,
-        });
-      }
-    }
-
     // --- the T at a bend: the side road straight on with its stop sign, and the arrow before the turn
     const stop = setOf(zone, 'stop-sign');
     if (stop) {
@@ -694,20 +678,8 @@ export function planRoadside(
       put(c, 'diamondSign:narrowBridge', slot.s - 75, 1, slot.lateral, yawToRiders);
     }
     for (const slot of id('canal').filter((p) => p.side > 0)) {
+      // The channel itself is drawn from `canals`; the road crosses it on a bridge.
       gaps.push({ side: 0, s: slot.s, half: 12 });
-      for (const side of [-1, 1] as const) {
-        // The canal sits on the highest ground along its length, so its water stays above the ground.
-        let y = -Infinity;
-        for (let d = 9.5; d <= 22; d += 2.5) {
-          const q = toWorld(track, slot.s, side * d);
-          y = Math.max(y, field.heightAt(q.x, q.z));
-        }
-        put(c, 'canalSegment', slot.s, side, 9.5, yawFromRoad, {
-          free: true,
-          reach: 14,
-          y: y - 0.1,
-        });
-      }
       put(c, 'concreteBridge', slot.s, 1, 0, (h) => yawAlong(h), { free: true });
     }
     id('sheep-flock')
@@ -736,6 +708,8 @@ export function planRoadside(
     crossings: c.crossings,
     lines,
     junctions,
+    creeks: planCreeks(table),
+    canals,
   };
 }
 
