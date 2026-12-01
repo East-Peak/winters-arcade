@@ -120,7 +120,7 @@ describe('the cross road under the bridge', () => {
 
   it('is drawn: asphalt through the opening, between the abutment walls, with shoulders', () => {
     const b = new PropBuilder();
-    addHighway(() => b, field, { ...plan, points: [], vehicles: [] });
+    addHighway(() => b, field, { ...plan, points: [] });
     const g = b.build();
     const pos = g.getAttribute('position');
     const col = g.getAttribute('color');
@@ -140,24 +140,6 @@ describe('the cross road under the bridge', () => {
   });
 });
 
-describe('the traffic', () => {
-  it('stands on both carriageways, more beside the race road, none on the bridges', () => {
-    expect(plan.vehicles.length).toBeGreaterThan(10);
-    let near = 0;
-    let far = 0;
-    for (const v of plan.vehicles) {
-      const r = against(v.x, v.z);
-      if (r.s > 600 && r.s < 980) {
-        if (Math.abs(r.lateral) < 28) near++;
-        else far++;
-      }
-      expect(Math.hypot(v.x - plan.overpass.x, v.z - plan.overpass.z)).toBeGreaterThan(60);
-    }
-    expect(near).toBeGreaterThan(far);
-    expect(near).toBeGreaterThan(3);
-  });
-});
-
 describe('the highway mesh', () => {
   const build = (): PropBuilder => {
     const b = new PropBuilder();
@@ -165,10 +147,10 @@ describe('the highway mesh', () => {
     return b;
   };
 
-  it('is a few thousand triangles at most: 18 to each 20 m and a few boxes for the traffic', () => {
+  it('is a few thousand triangles at most: 18 to each 20 m', () => {
     const b = build();
     expect(b.triangleCount).toBeGreaterThan(plan.points.length * 10);
-    expect(b.triangleCount).toBeLessThan(plan.points.length * 18 + plan.vehicles.length * 24 + 260);
+    expect(b.triangleCount).toBeLessThan(plan.points.length * 18 + 260);
   });
 
   it('faces up: every strip looks up, the skirts look out and up', () => {

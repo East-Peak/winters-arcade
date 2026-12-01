@@ -15,6 +15,7 @@ import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
 import { addCrossRoad, addHighway } from './bank';
 import { addLine } from './lineMesh';
+import { buildTraffic, type Traffic } from './traffic';
 import { addCanal, addCreek } from './waterways';
 import { addPowerWires } from './wires';
 import { addStrip } from './strips';
@@ -292,13 +293,17 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     }
     return tile;
   };
+  let traffic: Traffic | null = null;
   const zones = sceneryFor(course);
   // The props of the library first: the trees keep out of the ground they stand on.
   const roadside = planRoadside(track, field, zones, options.bales.lateral);
   const clear = (x: number, z: number): boolean =>
     roadside.footprints.some((f) => (x - f.x) ** 2 + (z - f.z) ** 2 < f.r * f.r);
   plantProps(tileOf, roadside.placements);
-  if (roadside.highway) addHighway(tileOf, field, roadside.highway);
+  if (roadside.highway) {
+    addHighway(tileOf, field, roadside.highway);
+    traffic = buildTraffic(roadside.highway.points);
+  }
   for (const crossing of roadside.crossings) {
     const mid = toWorld(track, crossing.s, 0);
     addPowerWires(tileOf(mid.x, mid.z), track, field, crossing);
@@ -398,6 +403,10 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     mesh.userData.far = true;
     mesh.userData.spin = VULTURE_SPIN;
     group.add(mesh);
+  }
+  if (traffic) {
+    group.add(traffic.group);
+    group.userData.traffic = traffic;
   }
   for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.build(), material);

@@ -27,6 +27,7 @@ import { cameraPose, rigForAspect } from './camera';
 import { backdropGeometry, buildBackdrop } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
+import type { Traffic } from './traffic';
 import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
@@ -142,6 +143,7 @@ export class GameScene {
   private readonly forward = new Vector3();
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
+  private traffic: Traffic | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -252,6 +254,10 @@ export class GameScene {
       }
     });
     this.tiles = tiles;
+    this.traffic = null;
+    root.traverse((node) => {
+      if (node.userData.traffic) this.traffic = node.userData.traffic as Traffic;
+    });
     this.spinners = tiles.map((t) => t.mesh).filter((m) => typeof m.userData.spin === 'number');
     this.scene.add(root);
     this.courseRoot = root;
@@ -341,6 +347,8 @@ export class GameScene {
 
     // Scenery that circles: a turn of the whole mesh, from the clock the pickups already use.
     for (const m of this.spinners) m.rotation.y = view.time * (m.userData.spin as number);
+
+    this.traffic?.update(view.time);
 
     this.showSurprise(view.surprise);
 

@@ -1,6 +1,6 @@
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
-import { hash2, smoothstep } from './noise';
+import { smoothstep } from './noise';
 import type { Vec3 } from './meshBuilder';
 import { PALETTE } from './palette';
 import { PROP } from './props/propPalette';
@@ -19,7 +19,7 @@ import type { TerrainField } from './terrainField';
 /** Lap metres a point of the highway's line stands apart. */
 const STEP = 20;
 /** The carriageways, in metres from the median's middle (positive toward the race road). */
-const CENTRE = 9.5;
+export const CENTRE = 9.5;
 const ASPHALT = 9;
 const MEDIAN = 10;
 /** How far the deck of the bridges stands above the ground, metres, and how far off the ramp starts. */
@@ -41,16 +41,6 @@ export interface HighwayPoint {
   readonly tz: number;
 }
 
-/** A car or truck standing on a carriageway. */
-export interface Vehicle {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly yaw: number;
-  readonly truck: boolean;
-  readonly color: number;
-}
-
 /** The road the highway bridges: a line from near the race road through the opening to beyond it. */
 export interface CrossRoad {
   readonly ax: number;
@@ -64,7 +54,6 @@ export interface CrossRoad {
 
 export interface HighwayPlan {
   readonly points: readonly HighwayPoint[];
-  readonly vehicles: readonly Vehicle[];
   /** The index of the node where the bridge begins: the segment from it to the next is the prop's. */
   readonly bridgeFrom: number;
   /** Where the overpass prop stands: the middle of its span, the yaw turning its long axis along the highway. */
@@ -85,8 +74,6 @@ function medianLateral(profile: readonly (readonly [number, number])[], s: numbe
   }
   return last[1] + CENTRE;
 }
-
-const CAR_COLORS = [0xf1efe6, 0xc4271f, 0x2f6fb5, 0x2f2f33, 0xc9c4b4] as const;
 
 /**
  * The highway of a recipe set (its `profile` is [lap metres, offset of the near carriageway]
@@ -192,38 +179,10 @@ export function planHighway(
   });
   return {
     points,
-    vehicles: planVehicles(points, bridge),
     bridgeFrom: bridgeNode,
     overpass: { x: bridge.x, z: bridge.z, yaw: Math.atan2(-pz, px) },
     crossRoad,
   };
-}
-
-/** Static traffic: cars and a few trucks, more on the carriageway next to the race road, none on the bridges. */
-function planVehicles(
-  points: readonly HighwayPoint[],
-  bridge: { x: number; z: number },
-): Vehicle[] {
-  const out: Vehicle[] = [];
-  points.forEach((p, i) => {
-    if (Math.hypot(p.x - bridge.x, p.z - bridge.z) < BRIDGE_HALF + 25) return;
-    for (const side of [1, -1] as const) {
-      // The near carriageway (toward the road) every 60 m or so, the far one every 100.
-      if (hash2(i, side, 81) >= (side > 0 ? 0.75 : 0.25)) continue;
-      const lane = side * (CENTRE + (hash2(i, side, 82) - 0.5) * 4);
-      const shift = (hash2(i, side, 83) - 0.5) * STEP;
-      const [rx, rz] = [-p.tz, p.tx];
-      out.push({
-        x: p.x + rx * lane + p.tx * shift,
-        z: p.z + rz * lane + p.tz * shift,
-        y: p.y,
-        yaw: Math.atan2(-p.tz, p.tx),
-        truck: hash2(i, side, 84) < 0.35,
-        color: CAR_COLORS[Math.floor(hash2(i, side, 85) * CAR_COLORS.length)] as number,
-      });
-    }
-  });
-  return out;
 }
 
 /** A quad whose front faces up, whichever way round the corners came. */
@@ -286,7 +245,6 @@ export function addHighway(
     }
   }
   addCrossRoad(tileOf, field, plan.crossRoad);
-  for (const v of plan.vehicles) addVehicle(tileOf(v.x, v.z), v);
 }
 
 /** The cross road under the bridge: asphalt with edge lines and pale shoulders, lying on the ground in 12 m pieces. */
@@ -316,18 +274,5 @@ export function addCrossRoad(
     for (const [u0, u1, color, lift] of bands) {
       top(tile, at(m0, u0, lift), at(m1, u0, lift), at(m1, u1, lift), at(m0, u1, lift), color);
     }
-  }
-}
-
-/** A box truck (a cab and a long cargo box) or a car (a body and a dark cabin), standing on the road. */
-function addVehicle(b: PropBuilder, v: Vehicle): void {
-  const [fx, fz] = [Math.cos(v.yaw), -Math.sin(v.yaw)];
-  const at = (along: number, y: number): Vec3 => [v.x + fx * along, v.y + y, v.z + fz * along];
-  if (v.truck) {
-    b.box(at(3.6, 1.7), [6.2, 3.2, 2.5], 0xe8e4d8, v.yaw);
-    b.box(at(-0.9, 1.35), [2.2, 2.5, 2.4], v.color, v.yaw);
-  } else {
-    b.box(at(0, 0.75), [4.4, 1.0, 1.8], v.color, v.yaw);
-    b.box(at(-0.2, 1.4), [2.2, 0.6, 1.6], 0x2a3238, v.yaw, 0.8);
   }
 }

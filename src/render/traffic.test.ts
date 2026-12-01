@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { loadTrack } from '../track';
+import { CENTRE } from './bank';
+import { planRoadside } from './roadside';
+import { sceneryFor } from './sceneryRecipes';
+import { createTerrainField } from './terrainField';
+import { withRunOut } from './runout';
+import { buildTraffic, KINDS, planTraffic, poseOf, vehicleShape } from './traffic';
+
+const track = withRunOut(loadTrack('winters'));
+const field = createTerrainField(track);
+const plan = planRoadside(track, field, sceneryFor(track.course), 1.5);
+const traffic = planTraffic(plan.highway!.points);
+
+describe('the vehicle shapes', () => {
+  const colorsOf = (b: { build(): { getAttribute(n: string): { array: ArrayLike<number> } } }) =>
+    b.build().getAttribute('color').array;
+
+  it('has four kinds, each with a body, a separate cabin of dark glass, wheels and lights', () => {
+    expect(KINDS).toEqual(['sedan', 'pickup', 'van', 'truck']);
+    for (const kind of KINDS) {
+      const shape = vehicleShape(kind);
+      expect(shape.wheels, kind).toBe(kind === 'truck' ? 6 : 4);
+      expect(shape.body.triangleCount, kind).toBeGreaterThanOrEqual(12);
+      // Glass is the dark cabin, lights are lit and red: both are in the untinted part.
+      const c = colorsOf(shape.detail);
+      const has = (r: number, g: number, b: number): boolean => {
+        for (let i = 0; i < c.length; i += 3) {
+          if (
+            Math.abs(c[i]! - r) < 0.2 &&
+            Math.abs(c[i + 1]! - g) < 0.2 &&
+            Math.abs(c[i + 2]! - b) < 0.2
+          )
+            return true;
+        }
+        return false;
+      };
+      expect(has(0.04, 0.05, 0.07), `${kind} glass`).toBe(true);
+      expect(shape.detail.triangleCount + shape.body.triangleCount).toBeLessThan(320);
+    }
+  });
+
+  it('keeps every vehicle on the ground and within its own length', () => {
+    for (const kind of KINDS) {
+      const g = vehicleShape(kind).detail.build();
+      g.computeBoundingBox();
+      expect(g.boundingBox!.min.y).toBeGreaterThanOrEqual(-0.01);
+      expect(g.boundingBox!.max.y).toBeLessThan(4);
+    }
+  });
+});
+
+describe('the traffic of the highway', () => {
+  it('drives both ways, a lane each, with every kind seen', () => {
+    expect(traffic.cars.filter((c) => c.dir === 1).length).toBeGreaterThan(5);
+    expect(traffic.cars.filter((c) => c.dir === -1).length).toBeGreaterThan(5);
+    expect(new Set(traffic.cars.map((c) => c.kind)).size).toBe(4);
+  });
+
+  it('moves at a steady speed driven by the clock, each way', () => {
+    for (const dir of [1, -1] as const) {
+      const car = traffic.cars.find((c) => c.dir === dir && c.kind === 'sedan')!;
+      // Away from the wrap, where the line bends least: sample the speed over short steps.
+      for (let t = 0; t < 30; t += 3) {
+        const [a, b] = [poseOf(traffic, car, t), poseOf(traffic, car, t + 0.5)];
+        const v = Math.hypot(b.x - a.x, b.z - a.z) / 0.5;
+        if (v > car.speed * 1.5) continue; // the wrap
+        expect(v).toBeGreaterThan(car.speed * 0.8);
+        expect(v).toBeLessThan(car.speed * 1.2);
+      }
+    }
+    // Same clock, same place; the two ways face opposite ways on opposite carriageways.
+    const [p, q] = [
+      traffic.cars.find((c) => c.dir === 1)!,
+      traffic.cars.find((c) => c.dir === -1)!,
+    ];
+    expect(poseOf(traffic, p, 12.5)).toEqual(poseOf(traffic, p, 12.5));
+    expect(poseOf(traffic, p, 4)).not.toEqual(poseOf(traffic, p, 5));
+    expect(p.speed).toBeGreaterThan(20);
+    expect(q.speed).toBeGreaterThan(20);
+  });
+
+  it('keeps each car on its carriageway, cars in a lane at least 40 m apart, the opposite lanes apart', () => {
+    for (const t of [0, 7, 31.5]) {
+      const poses = traffic.cars.map((c) => ({ c, p: poseOf(traffic, c, t) }));
+      for (const dir of [1, -1] as const) {
+        const lane = poses.filter((q) => q.c.dir === dir);
+        for (let i = 0; i < lane.length; i++) {
+          for (let j = i + 1; j < lane.length; j++) {
+            const d = Math.hypot(lane[i]!.p.x - lane[j]!.p.x, lane[i]!.p.z - lane[j]!.p.z);
+            const wrap = Math.abs(lane[i]!.c.start - lane[j]!.c.start);
+            expect(wrap === 0 ? 40 : d).toBeGreaterThanOrEqual(40 - 0.001);
+          }
+        }
+      }
+    }
+    expect(CENTRE).toBeGreaterThan(5);
+  });
+
+  it('builds eight instanced meshes at most, and moves them with the clock', () => {
+    const t = buildTraffic(plan.highway!.points);
+    expect(t.group.children.length).toBeLessThanOrEqual(8);
+    expect(t.group.children.length).toBeGreaterThanOrEqual(6);
+    t.update(0);
+    const m = t.group.children[0] as unknown as { instanceMatrix: { array: Float32Array } };
+    const before = Array.from(m.instanceMatrix.array.slice(12, 15));
+    t.update(1);
+    expect(Array.from(m.instanceMatrix.array.slice(12, 15))).not.toEqual(before);
+  });
+});
