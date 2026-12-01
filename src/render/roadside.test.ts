@@ -48,7 +48,7 @@ describe('finding the bends from the road', () => {
 
 describe('the props of the full lap', () => {
   it('are the props of the library, all of them', () => {
-    const known = new Set([...PROP_LIBRARY.map((p) => p.id), 'fenceRun']);
+    const known = new Set([...PROP_LIBRARY.map((p) => p.id)]);
     for (const p of all) {
       const id = p.prop.startsWith('spectator:') ? p.prop : p.prop;
       expect(known.has(id)).toBe(true);
@@ -193,8 +193,7 @@ describe('drives, mailboxes, side roads and stop signs, lap-wide', () => {
 describe('props and the road, lap-wide', () => {
   const sizes = new Map(PROP_LIBRARY.map((p) => [p.id, p.size]));
   // Things that stand at the road's edge or on it by design.
-  const edge =
-    /^(spectator|crowdBarrier|guardrail|chevronBoard|fenceRun|fenceRail|vulture|utilityPoleSpan)/;
+  const edge = /^(spectator|crowdBarrier|guardrail|chevronBoard|fenceRail|vulture|utilityPoleSpan)/;
 
   it('keeps every placed prop clear of the shoulder corridor of every stretch of road, not only its own', () => {
     for (const p of all) {
