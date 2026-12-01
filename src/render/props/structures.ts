@@ -172,12 +172,12 @@ export function diversionDam(b: PropBuilder): void {
 const OPENING_HALF = 8.2;
 const ABUTMENT = 0.6;
 /** Each embankment's length beyond its abutment wall. */
-const EMBANKMENT = 33.5;
+const EMBANKMENT = 14;
 /** Half the overpass's length along the interstate, metres. */
 export const OVERPASS_HALF_LENGTH = OPENING_HALF + ABUTMENT + EMBANKMENT;
 
 /**
- * A section of raised interstate: 84.6 m long (x), 7 m high, 24 m across the top, with a 16.4 m
+ * A section of raised interstate: 45.6 m long (x), 7 m high, 24 m across the top, with a 16.4 m
  * opening at the middle where a road passes underneath between near-vertical pale concrete
  * abutment walls. The deck rides on five girders 1.2 m deep, 5.5 m above the road.
  */
@@ -248,7 +248,7 @@ export function highwayOverpass(b: PropBuilder): void {
   for (const s of [-1, 1]) {
     line(-end, end, s * 0.4 - 0.075, s * 0.4 + 0.075, PROP.signYellow);
     line(-end, end, s * 10.8 - 0.1, s * 10.8 + 0.1, PROP.signWhite);
-    for (let x = -39; x < 40; x += 9)
+    for (let x = -18; x + 3 <= end; x += 9)
       line(x, x + 3, s * 5.6 - 0.075, s * 5.6 + 0.075, PROP.signWhite);
   }
 }
@@ -307,7 +307,7 @@ export const structureProps: PropSpec[] = [
   { id: 'concreteBridge', family, budget: 180, size: [8.3, 1.55, 12.5], build: concreteBridge },
   { id: 'narrowBridge', family, budget: 160, size: [8.4, 2.05, 12.4], build: narrowBridge },
   { id: 'diversionDam', family, budget: 120, size: [22, 3.65, 23], build: diversionDam },
-  { id: 'highwayOverpass', family, budget: 300, size: [84.6, 7.8, 49.2], build: highwayOverpass },
+  { id: 'highwayOverpass', family, budget: 300, size: [45.6, 7.8, 49.2], build: highwayOverpass },
   {
     id: 'canalSegment',
     family,

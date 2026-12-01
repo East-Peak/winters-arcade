@@ -1,3 +1,4 @@
+import { OVERPASS_HALF_LENGTH } from './props/structures';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { smoothstep } from './noise';
@@ -21,18 +22,18 @@ const STEP = 20;
 /** The nearest the highway's slopes come to the race road's centerline, metres: outside its widest shoulder. */
 export const CLEAR_OF_ROAD = 9.2;
 /** The nearest the highway's median comes to the race road: the near carriageway, shoulder and skirt top fit between. */
-const MEDIAN_CLEAR = 27;
+const MEDIAN_CLEAR = 46;
 /** The carriageways, in metres from the median's middle (positive toward the race road). */
 export const CENTRE = 9.5;
 const ASPHALT = 9;
 const MEDIAN = 10;
 /** How far the deck of the bridges stands above the ground, metres, and how far off the ramp starts. */
 export const DECK = 7;
-const RAMP_REACH = 230;
-const BRIDGE_HALF = 42.3;
+const RAMP_REACH = 170;
+const BRIDGE_HALF = OVERPASS_HALF_LENGTH;
 /** How far the highway runs on beyond the bridges. */
 const BEYOND = 150;
-const RISE_TO = 45;
+const RISE_TO = 24;
 
 /** One point of the highway's median line: where, how high, and which way it runs. */
 export interface HighwayPoint {
@@ -144,11 +145,14 @@ export function planHighway(
   for (let i = 0; i < bridgeNode; i++) {
     const p = raw[i]!;
     const near = field.probe(p.x, p.z);
-    if (near.distance >= MEDIAN_CLEAR) continue;
+    // Eased in over the stretch before the bridge, so the line leaves its run beside the road smoothly.
+    const share = smoothstep(990, 1050, near.s);
+    const clear = 31.6 + (MEDIAN_CLEAR - 31.6) * share;
+    if (near.distance >= clear) continue;
     const road = toWorld(track, near.s, 0);
     const [ux, uz] = [(p.x - road.x) / (near.distance || 1), (p.z - road.z) / (near.distance || 1)];
-    p.x += ux * (MEDIAN_CLEAR - near.distance);
-    p.z += uz * (MEDIAN_CLEAR - near.distance);
+    p.x += ux * (clear - near.distance);
+    p.z += uz * (clear - near.distance);
   }
   for (
     let d = BRIDGE_HALF;
@@ -209,7 +213,7 @@ function top(b: PropBuilder, a: Vec3, c: Vec3, d: Vec3, e: Vec3, color: number):
 
 /** Neutral asphalt for the highway and its ramp, the overpass's too (the old deck green reads lush). */
 export const ASPHALT_COLOR = PROP.asphalt;
-const GRASS = 0xcfa857;
+const GRASS = 0xa6a35a;
 const SHOULDER_COLOR = 0xb9aa98;
 const MEDIAN_GRASS = 0xb8a05a;
 const SHOULDER = PROP.concrete;

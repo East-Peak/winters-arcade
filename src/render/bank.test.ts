@@ -3,6 +3,7 @@ import { loadTrack } from '../track';
 import { Color } from 'three';
 import { PALETTE } from './palette';
 import { PropBuilder } from './props/propKit';
+import { OVERPASS_HALF_LENGTH } from './props/structures';
 import { addHighway, DECK, planHighway, type HighwayPlan } from './bank';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
@@ -79,11 +80,13 @@ describe('the bridge', () => {
   const distance = (x: number, z: number): number => Math.hypot(x - centre.x, z - centre.z);
 
   it('has a node of the line at each end of the prop, so the highway meets it exactly', () => {
-    const near = plan.points.filter((p) => Math.abs(distance(p.x, p.z) - 42.3) < 0.01);
+    const near = plan.points.filter(
+      (p) => Math.abs(distance(p.x, p.z) - OVERPASS_HALF_LENGTH) < 0.01,
+    );
     expect(near).toHaveLength(2);
   });
 
-  it('leaves the bridge to the prop: no highway surface within 42 m of its middle, so the opening shows', () => {
+  it('leaves the bridge to the prop: no highway surface within the overpass length of its middle, so the opening shows', () => {
     const b = new PropBuilder();
     // The highway alone: the cross road runs under the bridge, and is drawn on its own.
     addHighway(() => b, field, {
@@ -92,7 +95,7 @@ describe('the bridge', () => {
     });
     const pos = b.build().getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
-      expect(distance(pos.getX(i), pos.getZ(i))).toBeGreaterThan(41);
+      expect(distance(pos.getX(i), pos.getZ(i))).toBeGreaterThan(OVERPASS_HALF_LENGTH - 1.3);
     }
   });
 });
