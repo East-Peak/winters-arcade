@@ -76,7 +76,7 @@ const TOWN: ZoneRecipe = {
   backdrop: 'valley',
 };
 
-/** The town gives way to the country: the truss bridge off to the side, the orchard rows coming in. */
+/** The town gives way to the country: the orchard rows come in. */
 const TOWN_EDGE: ZoneRecipe = {
   id: 'town-edge',
   ground: 'orchardFloor',
@@ -87,10 +87,7 @@ const TOWN_EDGE: ZoneRecipe = {
   rowSideShare: { [-1]: 1.6, 1: 0.4 },
   shoulder: VALLEY_SHOULDER,
   relief: FLAT,
-  roadside: [
-    { id: 'truss-bridge', every: 0, side: 1, lateral: 55, at: [120] },
-    { id: 'apron-fade', every: 0, side: 0, lateral: 22, span: [80, 98] },
-  ],
+  roadside: [{ id: 'apron-fade', every: 0, side: 0, lateral: 22, span: [80, 98] }],
   backdrop: 'valley',
 };
 
@@ -220,7 +217,6 @@ const OPEN_OAKS = { foothillOak: 3, valleyOak: 1, grayPine: 0.2 } as const;
 const CLIMB_OPEN_A = climb('climb-open-a', 0.18, OPEN_OAKS, [
   homes(1, 30, [2722]),
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
-  { id: 'road-cut', every: 0, side: 1, lateral: 13 },
 ]);
 /** The oak woodland patch, denser on the left (the blue oaks are left-only). */
 const CLIMB_WOODS = climb(
@@ -233,7 +229,6 @@ const CLIMB_WOODS = climb(
     { id: 'side-road', every: 0, side: 1, lateral: 0, at: [2872, 2932] },
     { id: 'side-road', every: 0, side: -1, lateral: 0, at: [2896] },
     { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
-    { id: 'road-cut', every: 0, side: 1, lateral: 13 },
   ],
   { foothillOak: -1 },
 );
@@ -245,7 +240,6 @@ const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
   homes(-1, 26, [3179]),
   homes(-1, 46, [3190]),
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
-  { id: 'road-cut', every: 0, side: 1, lateral: 13 },
   { id: 'vulture', every: 0, side: 1, lateral: 30, at: [3320, 3395] },
   { id: 'crowd', every: 4.5, side: 0, lateral: 10.5, span: [3388, 3416] },
 ]);
@@ -368,6 +362,7 @@ const FIN_LINE = finale(
     { id: 'canal', every: 0, side: 0, lateral: 0, at: [5865] },
     { id: 'school', every: 0, side: -1, lateral: 31, at: [5940] },
     { id: 'crowd', every: 5.5, side: 0, lateral: 11, span: [5880, 5984] },
+    { id: 'barrier-run', every: 0, side: 0, lateral: 11, span: [5984, 6070] },
   ],
   { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
 );

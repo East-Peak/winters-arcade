@@ -34,6 +34,7 @@ import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { mergeStatic } from './mergeStatic';
+import { withRunOut } from './runout';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { createRoundMoto, MOTO } from './motoRound';
@@ -210,15 +211,17 @@ export class GameScene {
     const started = performance.now();
     const root = new Group();
     root.name = 'course';
-    const field = createTerrainField(track);
+    // The world is drawn on the lap and 300 m of road beyond its end, so the road carries on past the line.
+    const shown = withRunOut(track);
+    const field = createTerrainField(shown);
     this.zones = sceneryFor(track.course);
     root.add(
       buildTerrainMesh(field, this.zones),
       buildRoad(
-        track,
+        shown,
         pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
       ),
-      buildProps(track, field, { font: this.options.font, bales: this.options.bales }),
+      buildProps(shown, field, { font: this.options.font, bales: this.options.bales }),
     );
     const pickups: Object3D[] = [];
     for (const cup of pieces(track.course, 'cup')) {

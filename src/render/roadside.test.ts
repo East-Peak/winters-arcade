@@ -4,12 +4,13 @@ import { loadTrack, toWorld } from '../track';
 import { PROP_LIBRARY } from './props/index';
 import { ASPHALT_COLOR } from './bank';
 import { PROP } from './props/propPalette';
+import { withRunOut } from './runout';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
 
-const track = loadTrack('winters');
+const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
 const table = sceneryFor(track.course);
 const BALES = 1.5;
@@ -94,8 +95,31 @@ const houses = (from: number, to: number) => of(/^(ruralHouse|farmhouse)$/, from
 const left = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral < 0);
 const right = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral > 0);
 
+describe('props and the road, lap-wide', () => {
+  const sizes = new Map(PROP_LIBRARY.map((p) => [p.id, p.size]));
+  // Things that stand at the road's edge or on it by design.
+  const edge =
+    /^(spectator|crowdBarrier|guardrail|chevronBoard|fenceRun|fenceRail|vulture|utilityPoleSpan|canalSegment)/;
+
+  it('keeps every placed prop clear of the shoulder corridor of every stretch of road, not only its own', () => {
+    for (const p of all) {
+      if (ON_ROAD.has(p.prop) || edge.test(p.prop)) continue;
+      const size = sizes.get(p.prop) ?? [1, 1, 1];
+      const reach = Math.max(0.5, (Math.min(size[0], size[2]) / 2) * 0.8);
+      for (const q of track.samples) {
+        if (q.s > 6000) continue;
+        const gap = Math.hypot(q.x - p.x, q.z - p.z) - shoulderAt(table, Math.min(q.s, 5999)).out;
+        expect(
+          gap,
+          `${p.prop} at ${Math.round(p.s)} against the road at ${Math.round(q.s)}`,
+        ).toBeGreaterThanOrEqual(reach - 0.3);
+      }
+    }
+  });
+});
+
 describe('the start', () => {
-  it('has a gantry over the road at the line, two town blocks a side set back, lamp posts, and a truss bridge 40 to 60 m off', () => {
+  it('has a gantry over the road at the line, two town blocks a side set back and lamp posts, and no truss bridge', () => {
     const [gantry] = of('startGantry');
     expect(gantry).toBeDefined();
     expect(gantry!.s).toBeLessThan(80);
@@ -103,11 +127,8 @@ describe('the start', () => {
     const blocks = of(/Storefront|roundedCorner/, 0, 80);
     expect(blocks.length).toBe(4);
     for (const b of blocks) expect(Math.abs(b.lateral)).toBeGreaterThan(14);
-    const [bridge] = of('trussBridge:3');
-    // Clear of the town blocks (which end by 54 m) so it shows from the grid.
-    expect(bridge!.s - 60).toBeGreaterThan(54);
-    expect(Math.abs(bridge!.lateral)).toBeGreaterThanOrEqual(40);
-    expect(Math.abs(bridge!.lateral)).toBeLessThanOrEqual(60);
+    // The truss bridge hung in the air and led nowhere: it is not placed (the prop stays in the library).
+    expect(of('trussBridge:3')).toEqual([]);
     expect(of('lampPost', 0, 70).length).toBeGreaterThanOrEqual(6);
   });
 
@@ -146,6 +167,7 @@ describe('the start', () => {
     for (const p of of(/Storefront|roundedCorner|^lampPost$|^trussBridge/))
       expect(p.s).toBeLessThan(150);
     expect(of(/Storefront|roundedCorner|^lampPost$|^trussBridge/, 5400)).toEqual([]);
+    expect(of(/^trussBridge/)).toEqual([]);
   });
 
   it('has 20 to 30 spectators behind barriers, in mixed poses and shirts', () => {
@@ -334,15 +356,10 @@ describe('the climb and the descent', () => {
     expect(group.map((h) => Math.round(h.s))).toEqual([3179, 3190]);
   });
 
-  it('has road cuts and outcrops on the uphill side, a cattle gate, and two vultures 40 to 60 m up', () => {
-    const cuts = of('roadCut');
-    expect(cuts.length).toBeGreaterThanOrEqual(2);
-    for (const c of cuts) {
-      const side = Math.sign(c.lateral);
-      const up = toWorld(track, c.s, side * 30);
-      const down = toWorld(track, c.s, -side * 30);
-      expect(field.heightAt(up.x, up.z)).toBeGreaterThanOrEqual(field.heightAt(down.x, down.z));
-    }
+  it('has outcrops on the uphill side, a cattle gate, and two vultures 40 to 60 m up, and no cut banks', () => {
+    // A cut bank stood beside the road as a prop and reached across other stretches of road at the
+    // switchbacks: banks are not placed (the prop stays in the library).
+    expect(of('roadCut')).toEqual([]);
     expect(of(/^rockOutcrop/, 2600, 3400).length).toBeGreaterThan(2);
     expect(of('pipeGate', 2600, 3400)).toHaveLength(1);
     const vultures = of('vulture');
@@ -414,6 +431,19 @@ describe('the small valley and the creek road', () => {
       expect(s.s).toBeGreaterThan(5390);
       expect(s.s).toBeLessThan(5460);
     }
+  });
+});
+
+describe('the run-out past the finish', () => {
+  it('carries the barriers on 80 m past the line, both sides, with no spectators', () => {
+    const finish = pieces(track.course, 'finish')[0]!.at;
+    const barriers = of('crowdBarrier', finish + 5);
+    for (const side of [-1, 1]) {
+      const mine = barriers.filter((p) => Math.sign(p.lateral) === side);
+      expect(mine.length).toBeGreaterThanOrEqual(10);
+      expect(Math.max(...mine.map((p) => p.s))).toBeGreaterThan(finish + 60);
+    }
+    expect(of(/^spectator:/, finish + 5)).toEqual([]);
   });
 });
 

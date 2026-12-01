@@ -455,6 +455,14 @@ export function planRoadside(
       );
     }
 
+    // The barriers go on past the finish, with no crowd, and stop.
+    const taper = setOf(zone, 'barrier-run');
+    if (taper?.span) {
+      for (const side of [-1, 1] as const) {
+        run(c, 'crowdBarrier', 5, taper.span[0], taper.span[1], side, taper.lateral, [], true);
+      }
+    }
+
     // --- the interstate and its bridges: the highway lies beside the road, the overpass where it meets the cross road
     const interstate = setOf(zone, 'interstate');
     if (interstate) {
@@ -590,16 +598,6 @@ export function planRoadside(
           curveSet.lateral,
           yawToRiders,
         );
-        const cut = setOf(zone, 'road-cut');
-        if (cut) {
-          // The uphill side of the bend: wherever the ground is higher 30 m off.
-          const mid = toWorld(track, bend.peak, 0);
-          const r = toWorld(track, bend.peak, 30);
-          const l = toWorld(track, bend.peak, -30);
-          const up: Side = field.heightAt(r.x, r.z) >= field.heightAt(l.x, l.z) ? 1 : -1;
-          void mid;
-          put(c, 'roadCut', bend.peak, up, cut.lateral, yawToRoad, { reach: 12 });
-        }
       }
     }
     const guard = setOf(zone, 'guardrail');
