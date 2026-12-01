@@ -3,6 +3,7 @@ import { pieces } from '../track';
 import { loadTrack, toWorld } from '../track';
 import { PROP_LIBRARY } from './props/index';
 import { ASPHALT_COLOR } from './bank';
+import { PROP } from './props/propPalette';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
@@ -108,6 +109,37 @@ describe('the start', () => {
     expect(Math.abs(bridge!.lateral)).toBeGreaterThanOrEqual(40);
     expect(Math.abs(bridge!.lateral)).toBeLessThanOrEqual(60);
     expect(of('lampPost', 0, 70).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('lays a paved apron under and between the blocks out past the barriers for 0 to 80 m, on both sides, fading to dirt', () => {
+    const paved = plan.strips.filter((p) => p.color === PROP.concrete && p.s < 100);
+    for (const side of [-1, 1]) {
+      const mine = paved.filter((p) => p.side === side);
+      // Each piece along the road is a few bands across: together they run from the shoulder to the barriers' far side.
+      const pieces = new Map<number, { from: number; to: number }>();
+      for (const p of mine) {
+        const piece = pieces.get(p.s) ?? { from: Infinity, to: -Infinity };
+        pieces.set(p.s, { from: Math.min(piece.from, p.from), to: Math.max(piece.to, p.to) });
+        expect(p.to - p.from).toBeLessThanOrEqual(5.01);
+      }
+      const along = [...pieces.keys()].sort((a, b) => a - b);
+      expect(along.length).toBeGreaterThanOrEqual(6);
+      expect(along[0]!).toBeLessThan(10);
+      expect(along.at(-1)!).toBeGreaterThan(70);
+      for (const piece of pieces.values()) {
+        expect(piece.from).toBeLessThan(11);
+        expect(piece.to).toBeGreaterThanOrEqual(34);
+      }
+      // No gap along the road between one piece and the next.
+      for (let i = 1; i < along.length; i++)
+        expect(along[i]! - along[i - 1]!).toBeLessThanOrEqual(12.6);
+    }
+    const fade = plan.strips.filter((p) => p.color === 0xc9bd9e);
+    expect(fade.length).toBeGreaterThanOrEqual(2);
+    for (const p of fade) {
+      expect(p.s).toBeGreaterThan(78);
+      expect(p.to).toBeLessThan(26);
+    }
   });
 
   it('keeps the town at the start only: no brick blocks, lamp posts or truss bridge in the last 600 m, or past 150 m at all', () => {
@@ -416,10 +448,11 @@ describe('the last road: grass, creek trees, orchard, the dam, the canal, the sc
     }
     expect(of('concreteBridge', 5800, 5985)).toHaveLength(1);
     const [school] = of('schoolBuilding');
-    expect(school!.lateral).toBeLessThan(-35);
-    expect(school!.lateral).toBeGreaterThan(-50);
     expect(finish - school!.s).toBeGreaterThan(20);
     expect(finish - school!.s).toBeLessThan(80);
+    // Close enough to be in frame from the chase camera at 5930 to 5960: 30 to 40 m left.
+    expect(school!.lateral).toBeGreaterThan(-40);
+    expect(school!.lateral).toBeLessThan(-30);
     expect(of('sheep')).toEqual([]);
     expect(of('mileMarker')).toEqual([]);
   });

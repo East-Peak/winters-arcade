@@ -12,6 +12,7 @@ import {
   type RoadsideSlot,
   type Side,
 } from './sceneryZones';
+import { PROP } from './props/propPalette';
 import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
 import { creekMeander } from './treePlan';
@@ -392,7 +393,7 @@ export function planRoadside(
       id(name).forEach((slot) => {
         const reach =
           prop === 'schoolBuilding'
-            ? 24
+            ? 32
             : prop === 'farmhouse'
               ? 12
               : prop === 'haulingTruck'
@@ -503,6 +504,36 @@ export function planRoadside(
           color: ASPHALT_COLOR,
           lift: 0.08,
         });
+      }
+    }
+    // The town's paved apron under the blocks and out to the barriers, fading to dirt past the last block.
+    for (const [id, color] of [
+      ['apron', PROP.concrete],
+      ['apron-fade', 0xc9bd9e],
+    ] as const) {
+      for (const run of roadsideRuns(zone, id)) {
+        const pieces = Math.ceil((run.to - run.from) / 12.5);
+        const width = (run.to - run.from) / pieces;
+        for (let k = 0; k < pieces; k++) {
+          const s = run.from + (k + 0.5) * width;
+          for (const side of [-1, 1] as const) {
+            // In bands of 5 m or less across, so each follows the ground it lies on.
+            const from = shoulderAt(table, s).out + 0.3;
+            const bands = Math.ceil((run.set.lateral - from) / 5);
+            const step = (run.set.lateral - from) / bands;
+            for (let b = 0; b < bands; b++) {
+              c.strips.push({
+                s,
+                width,
+                side,
+                from: from + b * step,
+                to: from + (b + 1) * step,
+                color,
+                lift: 0.1,
+              });
+            }
+          }
+        }
       }
     }
     // The creek: a shallow dark channel with a thread of water, following the creek's meander.

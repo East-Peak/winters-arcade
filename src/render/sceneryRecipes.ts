@@ -61,7 +61,7 @@ const creek = (from: number, to: number): RoadsideSet[] => [
 /** The start downtown: brick blocks, lamp posts, awnings, the gantry, barriers and a crowd, a few street trees. */
 const TOWN: ZoneRecipe = {
   id: 'start-town',
-  ground: 'dryPasture',
+  ground: 'townLot',
   trees: { density: 0.5, mix: { valleyOak: 1 } },
   rows: {},
   shoulder: VALLEY_SHOULDER,
@@ -71,6 +71,7 @@ const TOWN: ZoneRecipe = {
     { id: 'town-block', every: 0, side: 0, lateral: 20, at: [16, 46] },
     { id: 'lamp-post', every: 14, side: 0, lateral: 10.5, span: [2, 62] },
     { id: 'crowd', every: 4.4, side: 0, lateral: 12, span: [6, 64] },
+    { id: 'apron', every: 0, side: 0, lateral: 34, span: [0, 80] },
   ],
   backdrop: 'valley',
 };
@@ -86,7 +87,10 @@ const TOWN_EDGE: ZoneRecipe = {
   rowSideShare: { [-1]: 1.6, 1: 0.4 },
   shoulder: VALLEY_SHOULDER,
   relief: FLAT,
-  roadside: [{ id: 'truss-bridge', every: 0, side: 1, lateral: 55, at: [120] }],
+  roadside: [
+    { id: 'truss-bridge', every: 0, side: 1, lateral: 55, at: [120] },
+    { id: 'apron-fade', every: 0, side: 0, lateral: 22, span: [80, 98] },
+  ],
   backdrop: 'valley',
 };
 
@@ -272,7 +276,7 @@ const valley = (
 ): ZoneRecipe => ({
   id,
   ground,
-  trees: { density: 0.25, mix: { valleyOak: 2, foothillOak: 1 } },
+  trees: { density: 0.12, mix: { valleyOak: 2, foothillOak: 1 } },
   rows: {},
   shoulder: { color: 0xb8a88f, out: 6.5 },
   relief: { mult: 0.5, reach: 150 },
@@ -344,12 +348,29 @@ const FIN_ORCHARD = finale(
   ],
   { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
 );
-const FIN_LINE = finale('school-dam', 'dryPasture', [
-  { id: 'diversion-dam', every: 0, side: -1, lateral: 44, at: [5866] },
-  { id: 'canal', every: 0, side: 0, lateral: 0, at: [5865] },
-  { id: 'school', every: 0, side: -1, lateral: 42, at: [5940] },
-  { id: 'crowd', every: 5.5, side: 0, lateral: 11, span: [5880, 5984] },
-]);
+/** By the dam, before the canal: the creek's trees stand on the left again. */
+const FIN_DAM = finale(
+  'dam-creek',
+  'dryPasture',
+  [{ id: 'creek-trees', every: 0, side: -1, lateral: 34, span: [5800, 5866] }],
+  {
+    rows: { orchard: 1 },
+    rowSide: { orchard: 1 },
+    trees: { density: 0.05, mix: { valleyOak: 1 } },
+  },
+);
+/** Past the canal bridge to the line: orchard on both sides behind the crowd, the dam, the school and its yard. */
+const FIN_LINE = finale(
+  'school-orchard',
+  'orchardFloor',
+  [
+    { id: 'diversion-dam', every: 0, side: -1, lateral: 44, at: [5866] },
+    { id: 'canal', every: 0, side: 0, lateral: 0, at: [5865] },
+    { id: 'school', every: 0, side: -1, lateral: 31, at: [5940] },
+    { id: 'crowd', every: 5.5, side: 0, lateral: 11, span: [5880, 5984] },
+  ],
+  { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
+);
 
 /** The lap in game meters, in road order. */
 const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] = [
@@ -373,6 +394,7 @@ const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] =
   { to: 5505, recipe: FIN_CREEK },
   { to: 5540, recipe: FIN_OPEN },
   { to: 5820, recipe: FIN_ORCHARD },
+  { to: 5865, recipe: FIN_DAM },
   { to: 6000, recipe: FIN_LINE },
 ];
 

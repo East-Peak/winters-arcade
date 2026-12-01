@@ -72,6 +72,8 @@ export const PROP = {
   rockDark: 0x7a6c58,
   cutTan: 0xc4a77c,
   cutDark: 0x9a7f58,
+  /** Dry grass gold, the top of a cut bank, the same as the dry pasture ground. */
+  grassTop: 0xcfa857,
   snag: 0xb4aa98,
   snagDark: 0x8a8070,
   vulture: 0x2a2623,

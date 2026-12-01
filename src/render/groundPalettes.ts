@@ -17,6 +17,8 @@ export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
   hillGrass: [0xd2a84e, 0xe3bd62, 0x9a7a38, 0x7d6030, 0x6e5426],
   // Open dry pasture: gold grass, a paler gold, patches of bare tan, the steep faces.
   dryPasture: [0xcfa857, 0xdcb868, 0xbf9a64, 0x8c6c3a],
+  // The town's lots and sidewalks: dusty tan, a paler tan, worn concrete, the steep faces.
+  townLot: [0xc9bfa6, 0xd3c9b1, 0xb9b09a, 0x8c8470],
   // Hay and grain fields: dry grass gold, a green hay field, stubble gold, bare tan, the steep faces.
   hayGrain: [0xc8a24e, 0x7a9440, 0xd2b062, 0xb8965e, 0x866634],
   // The valley floor's fields: orchard dirt, irrigated green, stubble, plowed brown, furrow shadow.

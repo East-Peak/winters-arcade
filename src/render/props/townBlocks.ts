@@ -140,14 +140,18 @@ export function planter(b: PropBuilder): void {
   b.cone([0, 1.2, 0], 0.28, 0, 0.35, 6, PROP.leaf, 0.5);
 }
 
-/** A generic single-story school: 30 m long, a gabled entrance, a covered walk on posts. Nothing written on it. */
+/**
+ * A generic single-story school: 30 m long, pale walls under a gray roof, a long row of windows, a
+ * gabled entrance and a covered walk on posts, a flagpole and a small paved yard in front (+z).
+ * Nothing written on it.
+ */
 export function schoolBuilding(b: PropBuilder): void {
-  slab(b, [-15, 0, -5], [15, 3.8, 5], PROP.tan, true);
+  slab(b, [-15, 0, -5], [15, 3.8, 5], PROP.barnWhite, true);
   b.at([0, 0, 0], Math.PI / 2, () =>
-    gable(b, [-5, 3.8, -15], [5, 3.8, 15], 5.2, PROP.roofGray, PROP.tan, 0.4),
+    gable(b, [-5, 3.8, -15], [5, 3.8, 15], 5.2, PROP.roofGray, PROP.barnWhite, 0.4),
   );
-  slab(b, [-3, 0, 5], [3, 4.4, 7], PROP.tanDark, true);
-  gable(b, [-3, 4.4, 5], [3, 4.4, 7], 5.6, PROP.roofGray, PROP.tanDark, 0.3);
+  slab(b, [-3, 0, 5], [3, 4.4, 7], PROP.trim, true);
+  gable(b, [-3, 4.4, 5], [3, 4.4, 7], 5.6, PROP.roofGray, PROP.trim, 0.3);
   for (const x of [-1.4, 1.4]) panel(b, 'front', x - 0.5, x + 0.5, 0, 2.4, 7.02, PROP.door);
   for (const s of [-1, 1]) {
     for (let k = 0; k < 4; k++) {
@@ -159,6 +163,10 @@ export function schoolBuilding(b: PropBuilder): void {
     for (const x of [x0 + 0.2, (x0 + x1) / 2, x1 - 0.2])
       tube(b, [x, 0, 6.8], [x, 3.0, 6.8], 0.07, PROP.steelDark);
   }
+  // The yard: a paved apron from the walk to a low curb, and the flagpole at one corner.
+  slab(b, [-17, 0, 7], [17, 0.08, 14], PROP.concrete, true);
+  tube(b, [-15.5, 0.08, 12], [-15.5, 8.6, 12], 0.09, PROP.galvanized);
+  slab(b, [-15.4, 7.4, 11.97], [-13.6, 8.5, 12.03], PROP.signRed, true);
 }
 
 /** A truss arch over a 7 m road: two piers, a lattice truss at 5.5 m, and a blank board above. */
@@ -201,6 +209,6 @@ export const townProps: PropSpec[] = [
   },
   { id: 'lampPost', family, budget: 60, size: [0.5, 4.25, 0.5], build: lampPost },
   { id: 'planter', family, budget: 40, size: [0.9, 1.55, 0.9], build: planter },
-  { id: 'schoolBuilding', family, budget: 130, size: [30.8, 5.6, 12.7], build: schoolBuilding },
+  { id: 'schoolBuilding', family, budget: 170, size: [34, 8.6, 19.4], build: schoolBuilding },
   { id: 'startGantry', family, budget: 115, size: [9.5, 7.5, 0.6], build: startGantry },
 ];

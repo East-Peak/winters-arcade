@@ -295,8 +295,9 @@ describe('the table of the full lap, as the open-map study has it', () => {
     for (const z of table.zones) expect(z.recipe.ground).not.toBe('fieldPatchwork');
   });
 
-  it('starts downtown with no orchard, which comes in over about 80 m and stands at the road edge to about 460', () => {
+  it('starts downtown on town lots with no orchard, which comes in over about 80 m and stands at the road edge to about 460', () => {
     for (const s of [10, 40, 70]) expect(rowShare(table, s, 'orchard')).toBeLessThan(0.1);
+    for (const s of [10, 40]) expect(ground(s)).toBe('townLot');
     expect(rowShare(table, 110, 'orchard')).toBeGreaterThan(0.2);
     expect(rowShare(table, 110, 'orchard')).toBeLessThan(0.8);
     for (const s of [170, 250, 400]) expect(rowShare(table, s, 'orchard')).toBeGreaterThan(0.9);

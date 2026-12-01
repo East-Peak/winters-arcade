@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { courseDefinition, loadTrack } from '../track';
+import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { rowShare, zoneWeights } from './sceneryZones';
 import { createTerrainField } from './terrainField';
@@ -191,12 +192,12 @@ describe('the creek trees', () => {
 
   it('are a line of riparian trees and oaks on the left, along the creek, off the road', () => {
     const long = creekTrees.filter((t) => t.s >= 4640 && t.s <= 5234);
-    expect(long.length).toBeGreaterThan(50);
+    expect(long.length).toBeGreaterThan(35);
     for (const t of creekTrees) {
       expect(['riparian', 'valleyOak']).toContain(t.kind);
       expect(sideOf(track, t.s, t.x, t.z)).toBe(-1);
       expect(field.probe(t.x, t.z).distance).toBeGreaterThanOrEqual(12);
-      expect(field.probe(t.x, t.z).distance).toBeLessThanOrEqual(45);
+      expect(field.probe(t.x, t.z).distance).toBeLessThanOrEqual(52);
     }
     expect(long.filter((t) => t.kind === 'riparian').length).toBeGreaterThan(long.length * 0.5);
   });
@@ -207,6 +208,7 @@ describe('the creek trees', () => {
       const inside = [
         [4640, 5234],
         [5368, 5505],
+        [5800, 5866],
       ].some(([a, b]) => t.s >= a! - 15 && t.s <= b! + 15);
       expect(inside).toBe(true);
     }
@@ -214,5 +216,31 @@ describe('the creek trees', () => {
 
   it('are the same every time', () => {
     expect(planCreekTrees(track, field, table)).toEqual(creekTrees);
+  });
+});
+
+describe('the orchard at the finish', () => {
+  const plan = planRoadside(track, field, table, 1.5);
+  const clear = (x: number, z: number): boolean =>
+    plan.footprints.some((f) => (x - f.x) ** 2 + (z - f.z) ** 2 < f.r * f.r);
+  const rows = planOrchard(track, field, table, null, clear);
+  const at = (side: number, from: number, to: number) =>
+    rows.filter((t) => t.s >= from && t.s <= to && Math.sign(t.lateral) === side);
+
+  it('starts just past the canal bridge on both sides and runs through the finish line to the end of the lap', () => {
+    expect(at(1, 5870, 5999).length).toBeGreaterThan(50);
+    expect(at(-1, 5870, 5912).length).toBeGreaterThan(4);
+    expect(at(-1, 5972, 5999).length).toBeGreaterThan(5);
+    expect(at(1, 5870, 5900).length).toBeGreaterThan(8);
+  });
+
+  it('leaves the school and its yard on the left clear of trees', () => {
+    expect(at(-1, 5925, 5952).filter((t) => Math.abs(t.lateral) < 50)).toEqual([]);
+  });
+
+  it('keeps a line of creek trees on the left by the dam, before the bridge', () => {
+    const creek = planCreekTrees(track, field, table).filter((t) => t.s >= 5800 && t.s <= 5866);
+    expect(creek.length).toBeGreaterThanOrEqual(3);
+    for (const t of creek) expect(sideOf(track, t.s, t.x, t.z)).toBe(-1);
   });
 });

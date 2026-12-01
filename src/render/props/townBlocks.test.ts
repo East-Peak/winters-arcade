@@ -97,12 +97,29 @@ describe('lamp post and planter', () => {
 });
 
 describe('school building', () => {
-  it('is one story, long, with a covered walk', () => {
-    const b = new PropBuilder();
-    schoolBuilding(b);
-    const box = boundsOf(b);
+  const b = new PropBuilder();
+  schoolBuilding(b);
+  const box = boundsOf(b);
+  const pos = positions(b);
+
+  it('is one story and long, with a covered walk', () => {
     expect(box.max.x - box.min.x).toBeGreaterThan(28);
-    expect(box.max.y).toBeLessThan(6.5);
+    // The walls and roof stay under 6.5 m; only the flagpole stands taller.
+    const roof = pos.filter(([x, , z]) => Math.abs(x) < 16 && z < 8 && z > -6);
+    expect(Math.max(...roof.map(([, y]) => y))).toBeLessThan(6.5);
+  });
+
+  it('has light walls and a long row of windows, so it reads as a school, not a shed', () => {
+    expect(countColor(b, PROP.barnWhite)).toBeGreaterThan(20);
+    expect(countColor(b, PROP.glass)).toBeGreaterThanOrEqual(8 * 6);
+  });
+
+  it('flies a flag on a pole 8 m or more high, and has a paved yard in front, toward the road', () => {
+    expect(box.max.y).toBeGreaterThan(8);
+    expect(countColor(b, PROP.concrete)).toBeGreaterThan(0);
+    const yard = pos.filter(([, y, z]) => y < 0.2 && z > 8);
+    expect(yard.length).toBeGreaterThan(3);
+    expect(box.max.z).toBeGreaterThan(13);
   });
 });
 

@@ -324,7 +324,7 @@ export function planScrub(
 }
 
 /**
- * The creek's trees: a line of riparian trees (and an oak now and then) every 11 m along the bank,
+ * The creek's trees: a line of riparian trees (and an oak now and then) every 16 m along the bank,
  * a few metres either way of the creek's meander, with a second, sparser line behind. Wherever a
  * zone has a `creek-trees` set; the trees keep off the road.
  */
@@ -343,7 +343,7 @@ export function planCreekTrees(
         const bank = run.set.lateral + creekMeander(s);
         for (const [k, offset, keep] of [
           [0, (hash2(n, 1, 61) - 0.5) * 8, 1],
-          [1, 11 + hash2(n, 2, 61) * 6, 0.45],
+          [1, 11 + hash2(n, 2, 61) * 6, 0.25],
         ] as const) {
           if (hash2(n, k, 62) >= keep) continue;
           const lateral = run.side * (bank + offset);
@@ -366,7 +366,7 @@ export function planCreekTrees(
   return out;
 }
 
-const CREEK_GAP = 11;
+const CREEK_GAP = 16;
 
 /** How far the creek wanders from its mean offset at lap distance `s`, metres. */
 export function creekMeander(s: number): number {

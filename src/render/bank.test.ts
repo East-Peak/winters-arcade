@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
+import { Color } from 'three';
+import { PALETTE } from './palette';
 import { PropBuilder } from './props/propKit';
 import { addHighway, DECK, planHighway, type HighwayPlan } from './bank';
 import { sceneryFor } from './sceneryRecipes';
@@ -82,11 +84,59 @@ describe('the bridge', () => {
 
   it('leaves the bridge to the prop: no highway surface within 42 m of its middle, so the opening shows', () => {
     const b = new PropBuilder();
-    addHighway(() => b, field, plan);
+    // The highway alone: the cross road runs under the bridge, and is drawn on its own.
+    addHighway(() => b, field, {
+      ...plan,
+      crossRoad: { ...plan.crossRoad, bx: plan.crossRoad.ax, bz: plan.crossRoad.az },
+    });
     const pos = b.build().getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       expect(distance(pos.getX(i), pos.getZ(i))).toBeGreaterThan(41);
     }
+  });
+});
+
+describe('the cross road under the bridge', () => {
+  const o = plan.overpass;
+  const road = plan.crossRoad;
+  const axis = { x: Math.sin(o.yaw), z: Math.cos(o.yaw) }; // the prop's opening axis, in the world
+
+  it('runs along the opening: the prop is turned square to the cross road, within 2 degrees', () => {
+    const along = Math.abs(road.dx * axis.x + road.dz * axis.z);
+    expect(Math.acos(Math.min(1, along))).toBeLessThan((2 * Math.PI) / 180);
+  });
+
+  it('starts clear of the race road, passes through the middle of the bridge, and goes on 60 m or more beyond it', () => {
+    expect(field.probe(road.ax, road.az).distance).toBeGreaterThan(6);
+    expect(field.probe(road.ax, road.az).distance).toBeLessThan(14);
+    const toMiddle = Math.hypot(o.x - road.ax, o.z - road.az);
+    // The perpendicular distance from the bridge's middle to the road's line is nil.
+    const off = Math.abs((o.x - road.ax) * road.dz - (o.z - road.az) * road.dx);
+    expect(off).toBeLessThan(0.5);
+    const beyond = Math.hypot(road.bx - o.x, road.bz - o.z);
+    expect(beyond).toBeGreaterThan(60);
+    expect(toMiddle).toBeGreaterThan(40);
+  });
+
+  it('is drawn: asphalt through the opening, between the abutment walls, with shoulders', () => {
+    const b = new PropBuilder();
+    addHighway(() => b, field, { ...plan, points: [], vehicles: [] });
+    const g = b.build();
+    const pos = g.getAttribute('position');
+    const col = g.getAttribute('color');
+    const asphalt = new Color(PALETTE.asphalt);
+    let under = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const [dx, dz] = [pos.getX(i) - o.x, pos.getZ(i) - o.z];
+      const sideways = dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw); // along the highway axis
+      if (Math.hypot(dx, dz) > 30 || Math.hypot(dx, dz) < 1) continue;
+      // Nothing of the cross road reaches the abutment walls (8.2 m from the middle).
+      if (Math.abs(sideways) < 20) expect(Math.abs(sideways)).toBeLessThan(6.6);
+      const near = [col.getX(i), col.getY(i), col.getZ(i)];
+      if (Math.abs(near[0]! / asphalt.r - 1) < 0.2 && Math.abs(Math.abs(sideways) - 3.5) < 0.01)
+        under++;
+    }
+    expect(under).toBeGreaterThan(4);
   });
 });
 
@@ -118,7 +168,7 @@ describe('the highway mesh', () => {
   it('is a few thousand triangles at most: 18 to each 20 m and a few boxes for the traffic', () => {
     const b = build();
     expect(b.triangleCount).toBeGreaterThan(plan.points.length * 10);
-    expect(b.triangleCount).toBeLessThan(plan.points.length * 18 + plan.vehicles.length * 24 + 1);
+    expect(b.triangleCount).toBeLessThan(plan.points.length * 18 + plan.vehicles.length * 24 + 260);
   });
 
   it('faces up: every strip looks up, the skirts look out and up', () => {

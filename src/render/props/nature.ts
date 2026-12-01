@@ -59,31 +59,33 @@ export function rockOutcrop(b: PropBuilder, variant: 0 | 1 | 2): void {
 }
 
 /**
- * A road-cut face, 12 m long (z), 8 m high, in three benches of tan rock with grassy ledges. The
- * foot of the face is at x = 0 and the hill rises toward -x, so the face looks toward +x (the road).
+ * A road-cut bank, 12 m long (z), 3.2 m high, in three sloped benches of ground-colored earth, one band of tan, under dry grass.
+ * The foot of the bank is at x = 0 and the hill rises toward -x, so the face looks toward +x (the
+ * road). It slopes back about 1 in 2.2 and is low enough to read as a bank, not a wall.
  */
 export function roadCut(b: PropBuilder): void {
   // Each third of the run steps the face in or out and changes where the benches fall.
   const thirds: { face: number; heights: [number, number, number] }[] = [
-    { face: 0, heights: [3.2, 6.2, 8] },
-    { face: -0.7, heights: [3.6, 6.6, 8] },
-    { face: -0.3, heights: [2.8, 5.8, 8] },
+    { face: 0, heights: [1.1, 2.2, 3.2] },
+    { face: -0.7, heights: [1.2, 2.3, 3.2] },
+    { face: -0.3, heights: [1, 2.1, 3.2] },
   ];
-  const runs = [1.5, 1.6, 1.2];
+  const runs = [2.4, 2.4, 2.2];
   thirds.forEach(({ face, heights }, segment) => {
     const [z0, z1] = [segment * 4, segment * 4 + 4];
     let x = face;
     let y = 0;
     heights.forEach((top, bench) => {
-      const highX = x - (runs[bench] ?? 1.2);
-      const faceTone = bench === 1 ? tint(PROP.cutTan, 0.88) : PROP.cutTan;
+      const highX = x - (runs[bench] ?? 2.2);
+      // Mostly the color of the ground it stands in, with one band of tan earth showing.
+      const faceTone = bench === 1 ? PROP.cutTan : tint(PROP.grassTop, 0.9);
       extrudeZ(
         b,
         [
           [x, y],
           [highX, top],
-          [-8, top],
-          [-8, y],
+          [-12, top],
+          [-12, y],
         ],
         z0,
         z1,
@@ -92,9 +94,9 @@ export function roadCut(b: PropBuilder): void {
           hideBottom: true,
           colorOf: (n) =>
             Math.abs(n[2]) > 0.9
-              ? PROP.cutDark
-              : n[1] > 0.9
-                ? PROP.bank
+              ? tint(PROP.grassTop, 0.9)
+              : n[1] > 0.95
+                ? PROP.grassTop
                 : n[0] > 0.3
                   ? faceTone
                   : PROP.cutDark,
@@ -206,7 +208,7 @@ export const natureProps: PropSpec[] = [
     size: [6.78, 2.17, 3.98],
     build: (b) => rockOutcrop(b, 2),
   },
-  { id: 'roadCut', family, budget: 100, size: [8, 8, 12], build: roadCut },
+  { id: 'roadCut', family, budget: 100, size: [12, 3.2, 12], build: roadCut },
   { id: 'deadSnag', family, budget: 45, size: [2.89, 7.5, 0.79], build: deadSnag },
   { id: 'vulture', family, budget: 40, size: [1.8, 0.31, 0.86], build: vulture },
 ];

@@ -54,7 +54,13 @@ export type BackdropId = 'valley' | 'hills';
 
 /** Which ground palette a zone paints (the terrain colors it by zone). */
 export type GroundId =
-  'dryGold' | 'dryPasture' | 'hayGrain' | 'orchardFloor' | 'fieldPatchwork' | 'hillGrass';
+  | 'dryGold'
+  | 'dryPasture'
+  | 'townLot'
+  | 'hayGrain'
+  | 'orchardFloor'
+  | 'fieldPatchwork'
+  | 'hillGrass';
 
 /**
  * What one stretch of road looks like, as data: easy to retune, nothing in it a renderer has to

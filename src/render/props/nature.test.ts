@@ -39,15 +39,28 @@ describe('rock outcrop', () => {
 });
 
 describe('road cut', () => {
-  it('is a stepped tan wall 6 m or more high, running 12 m along z, its face toward +x', () => {
+  it('is a low sloped cut bank, 2.5 to 4 m high, running 12 m along z, its face toward +x and grass on top', () => {
     const b = new PropBuilder();
     roadCut(b);
     const [, y, z] = size(b);
-    expect(y).toBeGreaterThanOrEqual(6);
+    expect(y).toBeGreaterThanOrEqual(2.5);
+    expect(y).toBeLessThanOrEqual(4);
     expect(z).toBeCloseTo(12, 0);
     expect(countColor(b, PROP.cutTan)).toBeGreaterThan(0);
+    expect(countColor(b, PROP.grassTop)).toBeGreaterThan(10);
     // the foot of the face is at x = 0 or beyond: nothing sticks out on the road side
     expect(boundsOf(b).max.x).toBeLessThanOrEqual(0.5);
+  });
+
+  it('slopes back: it rises no more than 0.6 m for each metre it runs back, so it reads as a bank, not a wall', () => {
+    const b = new PropBuilder();
+    roadCut(b);
+    const p = b.build().getAttribute('position');
+    // At the first bench (up to 1.6 m) the face has run back at least 2.6 m from the foot.
+    for (let i = 0; i < p.count; i++) {
+      const [x, y] = [p.getX(i), p.getY(i)];
+      if (y > 0.05 && y < 1.6 && x > -12) expect(x).toBeLessThan(-y / 0.6 + 0.8);
+    }
   });
 });
 

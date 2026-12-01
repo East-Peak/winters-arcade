@@ -14,6 +14,7 @@ import { makeTable, type GroundId, type ZoneRecipe } from './sceneryZones';
 const IDS: GroundId[] = [
   'dryGold',
   'dryPasture',
+  'townLot',
   'hayGrain',
   'orchardFloor',
   'fieldPatchwork',
@@ -183,6 +184,20 @@ const isGreen = (c: number): boolean => {
   const [r, g, b] = [(c >> 16) & 255, (c >> 8) & 255, c & 255];
   return g > r + 6 && g > b + 20;
 };
+
+describe('the town lot ground', () => {
+  it('is dusty tan and worn concrete, nothing green or gold, so the start town sits on pavement-colored ground', () => {
+    const colors = new Set<number>();
+    for (let x = 0; x < 2000; x += 17)
+      for (let z = 0; z < 2000; z += 19) colors.add(groundColor('townLot', x, z, 1));
+    expect(colors.size).toBeGreaterThanOrEqual(3);
+    for (const c of colors) {
+      const [r, g, b] = [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+      expect(r - b).toBeLessThan(40);
+      expect(g).toBeGreaterThan(160);
+    }
+  });
+});
 
 describe('the dry grounds', () => {
   it('dry pasture is gold grass with patches of bare tan, and no green at all', () => {
