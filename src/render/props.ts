@@ -14,8 +14,8 @@ import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
 import { addHighway } from './bank';
+import { addLine } from './lineMesh';
 import { addPowerWires } from './wires';
-import { addFenceRun } from './fenceRun';
 import { addStrip } from './strips';
 import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
 import { MeshBuilder } from './meshBuilder';
@@ -101,10 +101,6 @@ function plantProps(
     if (p.prop.startsWith('spectator:')) {
       const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
       tile.at([p.x, p.y, p.z], p.yaw, () => spectator(tile, pose, p.variant ?? 0));
-      continue;
-    }
-    if (p.prop === 'fenceRun') {
-      tile.at([p.x, p.y, p.z], p.yaw, () => addFenceRun(tile, p.variant ?? 9));
       continue;
     }
     const spec = specs.get(p.prop);
@@ -306,6 +302,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     const mid = toWorld(track, crossing.s, 0);
     addPowerWires(tileOf(mid.x, mid.z), track, field, crossing);
   }
+  for (const line of roadside.lines) addLine(tileOf, line);
   for (const strip of roadside.strips) {
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);

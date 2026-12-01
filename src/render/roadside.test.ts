@@ -183,9 +183,11 @@ describe('the start', () => {
 
 describe('the straight beside the interstate', () => {
   it('has wire fence along both sides, a house and barn on the right only, and no tall towers', () => {
-    const fence = of('fenceRun', 480, 1100);
-    expect(left(fence).length).toBeGreaterThan(20);
-    expect(right(fence).length).toBeGreaterThan(20);
+    const fence = plan.lines.filter(
+      (l) => l.kind === 'wire' && l.points[0]!.s >= 470 && l.points[0]!.s < 1100,
+    );
+    expect(fence.some((l) => l.side < 0)).toBe(true);
+    expect(fence.some((l) => l.side > 0)).toBe(true);
     for (const p of [...houses(460, 1100), ...of(/^barn:/, 460, 1100)])
       expect(p.lateral).toBeGreaterThan(0);
     expect(houses(460, 1100).length).toBeGreaterThanOrEqual(1);
@@ -276,9 +278,11 @@ describe('the hay and homes stretch', () => {
   });
 
   it('has utility poles along the left at about 1650 to 1700, small bridges at 1500 and 1660, and the stop sign at 1975', () => {
-    const poles = of('utilityPoleSpan', 1600, 1760);
+    const poles = plan.lines.filter(
+      (l) => l.kind === 'pole' && l.points[0]!.s > 1500 && l.points[0]!.s < 1800,
+    );
     expect(poles.length).toBeGreaterThanOrEqual(1);
-    for (const p of poles) expect(p.lateral).toBeLessThan(0);
+    for (const l of poles) expect(l.side).toBe(-1);
     const bridges = of('concreteBridge', 1400, 2000).map((p) => Math.round(p.s));
     expect(bridges).toEqual([1500, 1660]);
     expect(of('stopSign', 1900, 2000)).toHaveLength(1);
@@ -300,12 +304,13 @@ describe('the foot of the climb and the feed zone', () => {
   });
 
   it('has rail fences (none on the feed tents), a gate and a culvert, and no barn or hay stack', () => {
-    expect(of('fenceRail', 2000, 2600).length).toBeGreaterThan(20);
+    expect(plan.lines.some((l) => l.kind === 'rail' && l.points.length > 10)).toBe(true);
     expect(of('barn:white', 2000, 2300)).toEqual([]);
     expect(of('hayStack', 2000, 2600)).toEqual([]);
     const feed = pieces(track.course, 'feed')[0]!;
-    for (const p of of('fenceRail', feed.start - 40, feed.end + 40))
-      expect(p.lateral).toBeLessThan(0);
+    for (const l of plan.lines.filter((l) => l.kind === 'rail'))
+      for (const p of l.points)
+        if (p.s > feed.start - 40 && p.s < feed.end + 40) expect(l.side).toBe(-1);
   });
 
   it('has the transmission line over the road at 2568: lattice towers 79 m right and 153 m left, and the wires', () => {

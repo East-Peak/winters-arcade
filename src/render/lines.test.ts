@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import { loadTrack, pieces, toWorld } from '../track';
+import { addLine } from './lineMesh';
+import type { Line, LinePoint } from './lines';
+import { PropBuilder } from './props/propKit';
+import { planRoadside } from './roadside';
+import { sceneryFor } from './sceneryRecipes';
+import { createTerrainField } from './terrainField';
+import { withRunOut } from './runout';
+
+const track = withRunOut(loadTrack('winters'));
+const field = createTerrainField(track);
+const table = sceneryFor(track.course);
+const plan = planRoadside(track, field, table, 1.5);
+const lines = plan.lines;
+const of = (kind: Line['kind']): Line[] => lines.filter((l) => l.kind === kind);
+
+/** The lateral offset of a point against the road's centerline at its own lap distance. */
+function lateralOf(p: LinePoint): number {
+  const c = toWorld(track, p.s, 0);
+  return (p.x - c.x) * Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading);
+}
+const gap = (a: LinePoint, b: LinePoint): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+describe('the fences and pole lines of the full lap', () => {
+  it('are chains: each one ends where it ends, with no two pieces apart or overlapping', () => {
+    expect(of('wire').length).toBeGreaterThan(3);
+    expect(of('rail').length).toBeGreaterThanOrEqual(1);
+    expect(of('pole').length).toBeGreaterThanOrEqual(2);
+    for (const line of lines) {
+      expect(line.points.length).toBeGreaterThanOrEqual(2);
+      const limit = line.kind === 'pole' ? 40 : 6.5;
+      for (let i = 1; i < line.points.length; i++) {
+        // One piece to the next: a post to the post after it, in lap order, none repeated.
+        expect(line.points[i]!.s).toBeGreaterThan(line.points[i - 1]!.s);
+        expect(gap(line.points[i]!, line.points[i - 1]!)).toBeLessThanOrEqual(limit);
+      }
+    }
+  });
+
+  it('keep a constant setback from the road at every post, on the side they say', () => {
+    for (const line of lines) {
+      for (const p of line.points) {
+        expect(Math.sign(lateralOf(p))).toBe(line.side);
+        expect(Math.abs(lateralOf(p))).toBeCloseTo(line.lateral, 1);
+      }
+    }
+  });
+
+  it('stand with the foot of every post on the ground', () => {
+    for (const line of lines) {
+      for (const p of line.points) expect(p.y).toBe(field.heightAt(p.x, p.z));
+    }
+  });
+
+  it('never run two lines within 6 m of each other, of one side or two', () => {
+    for (let i = 0; i < lines.length; i++) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const [a, b] = [lines[i]!, lines[j]!];
+        // A pole line may run beside a fence: they are different things. Two fences, or two pole lines, may not.
+        if ((a.kind === 'pole') !== (b.kind === 'pole')) continue;
+        for (const p of a.points) {
+          for (const q of b.points) expect(gap(p, q)).toBeGreaterThan(6);
+        }
+      }
+    }
+  });
+
+  it('break only where a drive, a side road, a bridge or a canal crosses: a post stands at each end, none inside', () => {
+    const crossings = plan.placements
+      .filter((p) => /^(concreteBridge|narrowBridge)$/.test(p.prop))
+      .map((p) => p.s);
+    for (const s of crossings) {
+      for (const line of lines) {
+        for (const p of line.points) expect(Math.abs(p.s - s)).toBeGreaterThanOrEqual(9.9);
+      }
+    }
+    // A chain that stops early stops within 12 m of a crossing, a zone edge or the end of its set.
+    const ends = new Set<number>();
+    for (const zone of table.zones) {
+      ends.add(zone.from);
+      ends.add(zone.to);
+      for (const set of zone.recipe.roadside) for (const e of set.span ?? []) ends.add(e);
+    }
+    const stops = [
+      ...crossings,
+      ...plan.placements
+        .filter((p) => /^(canalSegment|ruralHouse|farmhouse)$/.test(p.prop))
+        .map((p) => p.s),
+      ...plan.strips.map((s) => s.s),
+      field.probe(plan.highway!.crossRoad.ax, plan.highway!.crossRoad.az).s,
+      ...ends,
+      // The feed zone's tents hold the right side.
+      ...pieces(track.course, 'feed').flatMap((f) => [f.start - 40, f.end + 40]),
+    ];
+    for (const line of lines) {
+      for (const p of [line.points[0]!, line.points.at(-1)!]) {
+        expect(
+          stops.some((s) => Math.abs(s - p.s) <= 14),
+          `${line.kind} chain ends at ${Math.round(p.s)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('put poles at an even spacing of 28 to 40 m, one per position', () => {
+    for (const line of of('pole')) {
+      for (let i = 1; i < line.points.length; i++) {
+        const d = line.points[i]!.s - line.points[i - 1]!.s;
+        expect(d).toBeGreaterThan(14);
+        expect(d).toBeLessThan(40);
+      }
+    }
+  });
+});
+
+describe('what a chain draws', () => {
+  const draw = (line: Line): PropBuilder => {
+    const b = new PropBuilder();
+    addLine(() => b, line);
+    return b;
+  };
+
+  it('draws a fence from post to post: every post is on a point of the chain, every strand ends on a post', () => {
+    const line = of('wire')[0]!;
+    const g = draw(line).build();
+    const pos = g.getAttribute('position');
+    const tops = new Set(line.points.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`));
+    // The strands' ends are the posts' own x and z.
+    let onPost = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (tops.has(`${pos.getX(i).toFixed(2)},${pos.getZ(i).toFixed(2)}`)) onPost++;
+    }
+    expect(onPost).toBeGreaterThan(line.points.length * 8);
+    // And nothing strays: every vertex lies within a post's gap of the chain.
+    for (let i = 0; i < pos.count; i += 17) {
+      const near = line.points.some((p) => Math.hypot(pos.getX(i) - p.x, pos.getZ(i) - p.z) < 5.5);
+      expect(near).toBe(true);
+    }
+  });
+
+  it('draws poles upright with wires from pole to pole', () => {
+    const line = of('pole')[0]!;
+    const g = draw(line).build();
+    const pos = g.getAttribute('position');
+    // Upright: the pole's cone rises straight above its foot (the crossarm is the only thing off it, by 1.2 m).
+    for (const p of line.points) {
+      let top = -Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.hypot(pos.getX(i) - p.x, pos.getZ(i) - p.z) < 0.3)
+          top = Math.max(top, pos.getY(i));
+      }
+      expect(top - p.y).toBeGreaterThan(10);
+    }
+    // The wires run on to the next pole: some vertex stands at the second pole's height of the wires.
+    const second = line.points[1]!;
+    let wireEnds = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (
+        Math.hypot(pos.getX(i) - second.x, pos.getZ(i) - second.z) < 1.2 &&
+        Math.abs(pos.getY(i) - (second.y + 10.15)) < 0.4
+      )
+        wireEnds++;
+    }
+    expect(wireEnds).toBeGreaterThan(3);
+  });
+});

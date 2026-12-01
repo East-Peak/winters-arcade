@@ -114,7 +114,7 @@ const STRAIGHT: ZoneRecipe = {
   shoulder: VALLEY_SHOULDER,
   relief: FLAT,
   roadside: [
-    wireFence(480, 1090),
+    wireFence(480, 1100),
     { id: 'culvert-headwall', every: 0, side: 1, lateral: 11, at: [567, 672] },
     homes(1, 40, [640]),
     { id: 'barn', every: 0, side: 1, lateral: 54, at: [840] },
@@ -165,12 +165,12 @@ const HAY_HOMES: ZoneRecipe = {
   shoulder: VALLEY_SHOULDER,
   relief: FLAT,
   roadside: [
-    wireFence(1400, 2000),
+    wireFence(1400, 1995),
     homes(-1, 24, [1438, 1526, 1589, 1745, 1809]),
     homes(-1, 34, [1610, 1758]),
     homes(1, 28, [1636, 1800, 1979]),
     homes(1, 36, [1620, 1655, 1735]),
-    { id: 'utility-pole', every: 35.4, side: -1, lateral: 12, span: [1648, 1722] },
+    { id: 'utility-pole', every: 35.4, side: -1, lateral: 12, span: [1620, 1752] },
     { id: 'bridge', every: 0, side: 1, lateral: 0, at: [1500, 1660] },
     { id: 'stop-sign', every: 0, side: 1, lateral: 10, at: [1975] },
   ],
@@ -185,7 +185,7 @@ const FOOT: ZoneRecipe = {
   rows: {},
   shoulder: { color: 0xc9ad7a, out: 8 },
   roadside: [
-    { id: 'rail-fence', every: 7.2, side: 0, lateral: 10 },
+    { id: 'rail-fence', every: 7.2, side: 0, lateral: 10, span: [2005, 2600] },
     homes(1, 30, [2060, 2160]),
     homes(-1, 24, [2352, 2470]),
     homes(-1, 40, [2405, 2543]),
@@ -278,7 +278,14 @@ const valley = (
   backdrop: 'hills',
   ...over,
 });
-const POLES: RoadsideSet = { id: 'utility-pole', every: 35.4, side: -1, lateral: 12.5 };
+/** The pole line of the small valley: from the house at 4480 to the last bridge. */
+const POLES: RoadsideSet = {
+  id: 'utility-pole',
+  every: 35.4,
+  side: -1,
+  lateral: 12.5,
+  span: [4450, 5225],
+};
 const PV_GRASS = valley('hay-grass', 'hayGrain', [
   POLES,
   homes(-1, 36, [4480]),

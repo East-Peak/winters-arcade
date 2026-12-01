@@ -15,6 +15,7 @@ import {
 import { PROP } from './props/propPalette';
 import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
+import { planLines, type Line, type LineGap } from './lines';
 import { creekMeander } from './treePlan';
 
 /*
@@ -65,6 +66,8 @@ export interface RoadsidePlan {
   readonly highway: HighwayPlan | null;
   readonly strips: readonly Strip[];
   readonly crossings: readonly PowerCrossing[];
+  /** The fences and pole lines: chains of posts along the road. */
+  readonly lines: readonly Line[];
 }
 
 /** One bend of the road: where it is tightest, where it starts and ends, and which way it turns. */
@@ -246,7 +249,6 @@ function run(
     const start = side > 0 ? s : s + length;
     put(c, prop, start, side, lateral, (h, sd) => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI), {
       free,
-      ...(prop === 'fenceRun' ? { variant: length } : {}),
     });
   }
 }
@@ -320,7 +322,15 @@ export function planRoadside(
 
   // Homes first: the fences leave gaps at their drives. A home is a house with a shed and a yard oak
   // behind or beside it, a mailbox at the road and a gravel drive between.
-  const gaps: { side: Side; s: number; half: number }[] = [];
+  const gaps: LineGap[] = [];
+  // The feed tents and soigneurs hold the right side of the road at each feed zone.
+  for (const feed of pieces(track.course, 'feed')) {
+    gaps.push({
+      side: 1,
+      s: (feed.start + feed.end) / 2,
+      half: (feed.end - feed.start) / 2 + 40,
+    });
+  }
   let homeNo = 0;
   for (const zone of table.zones) {
     for (const slot of slots(zone, 'home')) {
@@ -334,38 +344,12 @@ export function planRoadside(
       put(c, 'mailboxCluster', s - 4, side, 11, yawToRoad);
       const shoulder = shoulderAt(table, s - 4).out;
       c.strips.push({ s: s - 4, width: 3.5, side, from: shoulder, to: back - 6 });
-      gaps.push({ side, s: s - 4, half: 6 });
+      gaps.push({ side, s: s - 4, half: 5 });
     }
   }
 
   for (const zone of table.zones) {
     const id = (name: string): RoadsideSlot[] => slots(zone, name);
-
-    // --- fences and poles along the road
-    for (const [name, prop, length] of [
-      ['wire-fence', 'fenceRun', 18],
-      ['rail-fence', 'fenceRail', 7.2],
-    ] as const) {
-      const set = setOf(zone, name);
-      if (!set) continue;
-      const [lo, hi] = [
-        Math.max(zone.from, set.span?.[0] ?? zone.from),
-        Math.min(zone.to, set.span?.[1] ?? zone.to),
-      ];
-      for (const side of (set.side === 0 ? [-1, 1] : [set.side]) as Side[]) {
-        run(c, prop, length, lo, hi, side, set.lateral, gaps);
-      }
-    }
-    const pole = setOf(zone, 'utility-pole');
-    if (pole) {
-      const [lo, hi] = [
-        Math.max(zone.from, pole.span?.[0] ?? zone.from),
-        Math.min(zone.to, pole.span?.[1] ?? zone.to),
-      ];
-      for (const side of (pole.side === 0 ? [-1, 1] : [pole.side]) as Side[]) {
-        run(c, 'utilityPoleSpan', 35.4, lo, hi, side, pole.lateral, []);
-      }
-    }
 
     // --- single things by their sets
     const simple: [string, string, (h: number, side: Side) => number][] = [
@@ -483,6 +467,9 @@ export function planRoadside(
             (o.x - near.x) * Math.cos(near.heading) + (o.z - near.z) * Math.sin(near.heading),
         });
         c.feet.push({ x: o.x, z: o.z, r: 50 });
+        // The cross road runs under the highway from the race road: no fence across its asphalt.
+        const mouth = field.probe(highway.crossRoad.ax, highway.crossRoad.az);
+        gaps.push({ side: -1, s: mouth.s, half: 10 });
         highway.points.forEach((p, i) => {
           if (i % 2 === 0) c.feet.push({ x: p.x, z: p.z, r: 28 });
         });
@@ -497,6 +484,7 @@ export function planRoadside(
     }
     // Unpaved side roads leave the shoulder as short stubs of pale gravel.
     for (const slot of id('side-road')) {
+      gaps.push({ side: slot.side, s: slot.s, half: 5 });
       const from = shoulderAt(table, slot.s).out;
       c.strips.push({ s: slot.s, width: 4.5, side: slot.side, from, to: from + 15 });
     }
@@ -659,13 +647,16 @@ export function planRoadside(
     // --- bridges and the canal
     // Small bridges over drains and the creek, and the one-lane bridge with its warning diamond.
     for (const slot of id('bridge')) {
+      gaps.push({ side: 0, s: slot.s, half: 10 });
       put(c, 'concreteBridge', slot.s, 1, 0, (h) => yawAlong(h), { free: true });
     }
     for (const slot of id('narrow-bridge')) {
+      gaps.push({ side: 0, s: slot.s, half: 10 });
       put(c, 'narrowBridge', slot.s, 1, 0, (h) => yawAlong(h), { free: true });
       put(c, 'diamondSign:narrowBridge', slot.s - 75, 1, slot.lateral, yawToRiders);
     }
     for (const slot of id('canal').filter((p) => p.side > 0)) {
+      gaps.push({ side: 0, s: slot.s, half: 12 });
       for (const side of [-1, 1] as const) {
         // The canal sits on the highest ground along its length, so its water stays above the ground.
         let y = -Infinity;
@@ -698,12 +689,14 @@ export function planRoadside(
       });
   }
 
+  const lines = planLines(track, field, table, gaps);
   return {
     placements: c.out,
     footprints: c.feet,
     highway,
     strips: c.strips,
     crossings: c.crossings,
+    lines,
   };
 }
 
