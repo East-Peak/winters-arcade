@@ -5,6 +5,7 @@ import { PALETTE } from './palette';
 import { PropBuilder } from './props/propKit';
 import { addHighway, DECK, planHighway, type HighwayPlan } from './bank';
 import { sceneryFor } from './sceneryRecipes';
+import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
 
 const track = loadTrack('winters');
@@ -137,6 +138,25 @@ describe('the cross road under the bridge', () => {
         under++;
     }
     expect(under).toBeGreaterThan(4);
+  });
+});
+
+describe('the highway and the race road', () => {
+  it('keeps every raised slope, deck and skirt clear of the road and its shoulder, along the whole line', () => {
+    const b = new PropBuilder();
+    addHighway(() => b, field, plan);
+    const p = b.build().getAttribute('position');
+    let raised = 0;
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      if (y - field.heightAt(x, z) < 0.6) continue;
+      raised++;
+      const near = field.probe(x, z);
+      expect(near.distance, `raised point at ${Math.round(near.s)}`).toBeGreaterThanOrEqual(
+        shoulderAt(table, near.s).out + 0.5,
+      );
+    }
+    expect(raised).toBeGreaterThan(500);
   });
 });
 

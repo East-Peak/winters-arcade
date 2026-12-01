@@ -4,7 +4,16 @@ import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { createTerrainField } from './terrainField';
 import { withRunOut } from './runout';
-import { bridgeLaps, canalChain, canalWater, creekChain, creekCut, POOL } from './waterways';
+import { PropBuilder } from './props/propKit';
+import {
+  addCreek,
+  bridgeLaps,
+  canalChain,
+  canalWater,
+  creekChain,
+  creekCut,
+  POOL,
+} from './waterways';
 
 const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
@@ -87,5 +96,25 @@ describe('the canals of the full lap', () => {
     const road = toWorld(track, canal.s, 0);
     const over = toWorld(track, canal.s, 30);
     expect(field.heightAt(over.x, over.z)).toBeLessThanOrEqual(road.y);
+  });
+});
+
+describe('the water as drawn', () => {
+  it('faces up: every triangle of the creek ribbon looks up', () => {
+    const creek = new PropBuilder();
+    for (const c of plan.creeks) addCreek(() => creek, field, track, c);
+    const g = creek.build();
+    const n = g.getAttribute('normal');
+    expect(n.count).toBeGreaterThan(300);
+    for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBeGreaterThan(0.7);
+  });
+
+  it('lies at or above the drawn ground: no creek ribbon under the terrain grid', () => {
+    const b = new PropBuilder();
+    for (const c of plan.creeks) addCreek(() => b, field, track, c);
+    const p = b.build().getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getY(i)).toBeGreaterThan(field.heightAt(p.getX(i), p.getZ(i)));
+    }
   });
 });

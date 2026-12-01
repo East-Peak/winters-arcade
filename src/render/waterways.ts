@@ -2,6 +2,7 @@ import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { Vec3 } from './meshBuilder';
 import { smoothstep } from './noise';
+import { TERRAIN_CELL } from './terrainMesh';
 import { creekMeander } from './treePlan';
 import { PROP } from './props/propPalette';
 import type { PropBuilder } from './props/propKit';
@@ -101,11 +102,28 @@ export interface WaterChain {
 }
 export type End = 'bridge' | 'culvert' | 'dam';
 
-const lift = (field: TerrainField, x: number, z: number, y: number): Vec3 => [
-  x,
-  field.heightAt(x, z) + y,
-  z,
-];
+/**
+ * The highest the drawn ground can be at a point: the terrain is built on a grid of `TERRAIN_CELL`
+ * metres, so a bed a few metres wide is smoothed away between its vertices. The highest of the
+ * four corners of the cell holds every triangle of it.
+ */
+function groundTop(field: TerrainField, x: number, z: number): number {
+  const { minX, minZ } = field.bounds;
+  const [i, j] = [Math.floor((x - minX) / TERRAIN_CELL), Math.floor((z - minZ) / TERRAIN_CELL)];
+  let top = -Infinity;
+  for (const [a, b] of [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ] as const) {
+    top = Math.max(
+      top,
+      field.heightAt(minX + (i + a) * TERRAIN_CELL, minZ + (j + b) * TERRAIN_CELL),
+    );
+  }
+  return Math.max(top, field.heightAt(x, z));
+}
 
 /** A creek as a ribbon of cross-sections 4 m apart: a dark shallow bed with a thread of water, each piece joined to the next. */
 export function addCreek(
@@ -117,7 +135,10 @@ export function addCreek(
   const cross = (s: number, half: number, up: number): [Vec3, Vec3] => {
     const c = creek.lateralAt(s);
     const [l, r] = [toWorld(track, s, c - half), toWorld(track, s, c + half)];
-    return [lift(field, l.x, l.z, up), lift(field, r.x, r.z, up)];
+    return [
+      [l.x, groundTop(field, l.x, l.z) + up, l.z],
+      [r.x, groundTop(field, r.x, r.z) + up, r.z],
+    ];
   };
   const n = Math.ceil((creek.to - creek.from) / 4);
   for (let i = 0; i < n; i++) {
@@ -128,15 +149,12 @@ export function addCreek(
     const mid = toWorld(track, (s0 + s1) / 2, creek.lateralAt((s0 + s1) / 2));
     const tile = tileOf(mid.x, mid.z);
     for (const [half, up, color] of [
-      [3.2, 0.06, 0x5a6446],
-      [1.4, 0.12, 0x5b8c92],
+      [3.2, 0.1, 0x5a6446],
+      [1.4, 0.16, 0x5b8c92],
     ] as const) {
       const [a0, a1] = cross(s0, half, up);
       const [b0, b1] = cross(s1, half, up);
-      // Facing up whichever way round the corners fall.
-      const ny = (b0[2] - a0[2]) * (a1[0] - a0[0]) - (b0[0] - a0[0]) * (a1[2] - a0[2]);
-      if (ny >= 0) tile.quad(a0, a1, b1, b0, color);
-      else tile.quad(b0, b1, a1, a0, color);
+      facing(tile, [a0, a1, b1, b0], [0, 1, 0], color);
     }
   }
 }
@@ -157,10 +175,10 @@ export function creekChain(track: Track, creek: Creek): WaterChain {
 /** A canal's lined section: the water's half-width at the bottom, the bank's at the top, the lining's height. */
 const BOTTOM = 2;
 const TOP = 6.5;
-const LINING = 1.6;
+const LINING = 0.55;
 /** Half-width of the strip of ground cut level with the canal's top, and where that fades out. */
-export const CANAL_FLAT = 8;
-export const CANAL_FADE = 16;
+export const CANAL_FLAT = 20;
+export const CANAL_FADE = 32;
 
 /** A canal across the road at lap `s`: how far it runs each way, what each end is. */
 export interface Canal {
@@ -201,7 +219,7 @@ export function canalTop(track: Track, s: number): number {
 
 /** The level of a canal's water at lap `s`. */
 export function canalWater(track: Track, s: number): number {
-  return canalTop(track, s) - LINING + 0.5;
+  return canalTop(track, s) - LINING + 0.3;
 }
 
 /** The axis of a canal: a point `d` metres right of the road's centerline (negative left) at its lap. */
@@ -226,8 +244,11 @@ export function canalCut(
     const along = Math.abs(s - canal.s);
     if (along > CANAL_FADE + 2) continue;
     if (lateral < -canal.left - 6 || lateral > canal.right + 6) continue;
-    const weight = 1 - smoothstep(CANAL_FLAT, CANAL_FADE, along);
-    return { level: canalTop(track, canal.s), weight };
+    // The road's own bed is left as it is: the channel passes under it.
+    const weight =
+      (1 - smoothstep(CANAL_FLAT, CANAL_FADE, along)) * smoothstep(7, 11, Math.abs(lateral));
+    // Cut a hand below the channel's bed, so the drawn ground is never above its water.
+    return { level: canalTop(track, canal.s) - LINING - 0.25, weight };
   }
   return null;
 }
@@ -323,10 +344,10 @@ export function addCanal(
     facing(
       tile,
       [
-        at(d0, -BOTTOM, base + 0.5),
-        at(d1, -BOTTOM, base + 0.5),
-        at(d1, BOTTOM, base + 0.5),
-        at(d0, BOTTOM, base + 0.5),
+        at(d0, -BOTTOM, base + 0.3),
+        at(d1, -BOTTOM, base + 0.3),
+        at(d1, BOTTOM, base + 0.3),
+        at(d0, BOTTOM, base + 0.3),
       ],
       [0, 1, 0],
       PROP.water,
@@ -354,10 +375,10 @@ export function addCanal(
     facing(
       tile,
       [
-        at(inset, -1.5, base + 0.1),
-        at(inset, 1.5, base + 0.1),
-        at(inset, 1.5, base + 1.2),
-        at(inset, -1.5, base + 1.2),
+        at(inset, -1.5, base + 0.02),
+        at(inset, 1.5, base + 0.02),
+        at(inset, 1.5, base + 0.5),
+        at(inset, -1.5, base + 0.5),
       ],
       hint,
       PROP.signBlack,

@@ -18,6 +18,10 @@ import type { TerrainField } from './terrainField';
 
 /** Lap metres a point of the highway's line stands apart. */
 const STEP = 20;
+/** The nearest the highway's slopes come to the race road's centerline, metres: outside its widest shoulder. */
+export const CLEAR_OF_ROAD = 9.2;
+/** The nearest the highway's median comes to the race road: the near carriageway, shoulder and skirt top fit between. */
+const MEDIAN_CLEAR = 27;
 /** The carriageways, in metres from the median's middle (positive toward the race road). */
 export const CENTRE = 9.5;
 const ASPHALT = 9;
@@ -135,6 +139,17 @@ export function planHighway(
     raw.push({ x: out.x + (back.x - out.x) * w, z: out.z + (back.z - out.z) * w });
   }
   const bridgeNode = raw.length - 1;
+  // The curve in to the bridge must not swing the carriageways over the race road: where the
+  // median comes closer to the road than MEDIAN_CLEAR, it is moved straight away from the road.
+  for (let i = 0; i < bridgeNode; i++) {
+    const p = raw[i]!;
+    const near = field.probe(p.x, p.z);
+    if (near.distance >= MEDIAN_CLEAR) continue;
+    const road = toWorld(track, near.s, 0);
+    const [ux, uz] = [(p.x - road.x) / (near.distance || 1), (p.z - road.z) / (near.distance || 1)];
+    p.x += ux * (MEDIAN_CLEAR - near.distance);
+    p.z += uz * (MEDIAN_CLEAR - near.distance);
+  }
   for (
     let d = BRIDGE_HALF;
     d <= BRIDGE_HALF + BEYOND;
@@ -237,8 +252,13 @@ export function addHighway(
       const foot = (pt: HighwayPoint): Vec3 => {
         const [ex, ez] = [pt.x - pt.tz * side * skirt, pt.z + pt.tx * side * skirt];
         const drop = Math.max(0, pt.y - field.heightAt(ex, ez));
-        const run = Math.min(18, Math.max(3, drop * 2.2));
-        const [x, z] = [ex - pt.tz * side * run, ez + pt.tx * side * run];
+        // The slope stops short of the race road: its foot stays clear of the road's shoulder.
+        let run = Math.min(18, Math.max(3, drop * 2.2));
+        let [x, z] = [ex - pt.tz * side * run, ez + pt.tx * side * run];
+        while (run > 0.5 && field.probe(x, z).distance < CLEAR_OF_ROAD) {
+          run -= 0.5;
+          [x, z] = [ex - pt.tz * side * run, ez + pt.tx * side * run];
+        }
         return [x, Math.min(pt.y - 0.1, field.heightAt(x, z)), z];
       };
       top(tile, at(p, side * skirt, 0), at(q, side * skirt, 0), foot(q), foot(p), GRASS);
