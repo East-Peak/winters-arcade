@@ -192,7 +192,7 @@ describe('the creek trees', () => {
 
   it('are a line of riparian trees and oaks on the left, along the creek, off the road', () => {
     const long = creekTrees.filter((t) => t.s >= 4640 && t.s <= 5234);
-    expect(long.length).toBeGreaterThan(35);
+    expect(long.length).toBeGreaterThan(50);
     for (const t of creekTrees) {
       expect(['riparian', 'valleyOak']).toContain(t.kind);
       expect(sideOf(track, t.s, t.x, t.z)).toBe(-1);

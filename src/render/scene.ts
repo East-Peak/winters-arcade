@@ -33,6 +33,7 @@ import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
+import { mergeStatic } from './mergeStatic';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { createRoundMoto, MOTO } from './motoRound';
@@ -177,6 +178,7 @@ export class GameScene {
     const style = options.look?.style ?? DEFAULT_STYLE;
     const addRider = (i: number): void => {
       const rider = createRider(i, i === 0, model, style);
+      mergeStatic(rider.root);
       if (this.shownCinematic) setCinematic(rider, true);
       this.riders.push(rider);
       this.scene.add(rider.root);
@@ -184,6 +186,7 @@ export class GameScene {
     const addMoto = (): void => {
       const round = model === 'round';
       this.moto = round ? createRoundMoto(style) : createMoto();
+      mergeStatic(this.moto.root);
       this.motoTurn = round ? MOTO.glareTurn : 1.9;
       this.scene.add(this.moto.root);
     };

@@ -37,8 +37,8 @@ import {
 import { addTree } from './trees';
 import type { TerrainField } from './terrainField';
 
-/** Metres a side of one tile of trees and props (fewer, larger tiles: fewer draw calls). */
-const OAK_TILE = 320;
+/** Metres a side of one tile of trees and props. Small enough that a frame draws little it cannot see (a tile is drawn whole or not at all); the calls this costs are bought back by merging the riders' meshes. */
+const OAK_TILE = 96;
 
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 

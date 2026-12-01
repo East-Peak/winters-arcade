@@ -522,6 +522,9 @@ export function meshOf(
 ): Mesh {
   const m = new Mesh(geometry, material(style, double));
   if (name) m.name = name;
+  // A mesh that stays still against its neighbors may be joined to them by `mergeStatic`; the
+  // spokes are found by name each frame (the camera decides if they show), so they stay apart.
+  m.userData.merge = name !== 'spokes';
   parent.add(m);
   return m;
 }
