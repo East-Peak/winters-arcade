@@ -50,6 +50,28 @@ describe('the vehicle shapes', () => {
   });
 });
 
+describe('the ends of the highway line, where the cars wrap', () => {
+  it("has every car full size a short way in and nothing at the line's ends: none pops in", () => {
+    const car = traffic.cars[0]!;
+    let seen = 0;
+    for (let t = 0; t < 400; t += 0.25) {
+      const pose = poseOf(traffic, car, t);
+      expect(pose.scale).toBeGreaterThan(0);
+      expect(pose.scale).toBeLessThanOrEqual(1);
+      // Continuous: a car's size never jumps between two steps of a quarter second.
+      const next = poseOf(traffic, car, t + 0.25);
+      if (Math.hypot(next.x - pose.x, next.z - pose.z) < 20) {
+        expect(Math.abs(next.scale - pose.scale)).toBeLessThan(0.15);
+      }
+      if (pose.scale < 1) seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+    // At the very wrap the car is a speck.
+    const wrap = { ...car, start: 0.01, speed: 0 };
+    expect(poseOf(traffic, wrap, 0).scale).toBeLessThan(0.01);
+  });
+});
+
 describe('the traffic of the highway', () => {
   it('drives both ways, a lane each, with every kind seen', () => {
     expect(traffic.cars.filter((c) => c.dir === 1).length).toBeGreaterThan(5);

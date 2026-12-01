@@ -113,7 +113,12 @@ export interface CarPose {
   readonly y: number;
   readonly z: number;
   readonly yaw: number;
+  /** 0 at the highway line's two ends, 1 a few car lengths in: cars grow out of the road where they come in. */
+  readonly scale: number;
 }
+
+/** Metres over which a car grows to full size from either end of the line. */
+export const GROW = 70;
 
 /** Cars a lane keeps apart, metres, and how far each strays from an even spacing. */
 const SPACING = 90;
@@ -175,6 +180,7 @@ export function poseOf(plan: TrafficPlan, car: Car, time: number): CarPose {
     y: a.y + (b.y - a.y) * t,
     z: pz + tx * lane,
     yaw: Math.atan2(-tz * car.dir, tx * car.dir),
+    scale: Math.max(0.001, Math.min(1, Math.min(u, length - u) / GROW)),
   };
 }
 
@@ -216,7 +222,7 @@ export function buildTraffic(points: readonly HighwayPoint[]): Traffic {
   const quat = new Quaternion();
   const up = new Vector3(0, 1, 0);
   const place = new Vector3();
-  const one = new Vector3(1, 1, 1);
+  const size = new Vector3(1, 1, 1);
   return {
     group,
     update(time) {
@@ -224,7 +230,7 @@ export function buildTraffic(points: readonly HighwayPoint[]): Traffic {
         cars.forEach((car, i) => {
           const pose = poseOf(plan, car, time);
           quat.setFromAxisAngle(up, pose.yaw);
-          matrix.compose(place.set(pose.x, pose.y, pose.z), quat, one);
+          matrix.compose(place.set(pose.x, pose.y, pose.z), quat, size.setScalar(pose.scale));
           for (const mesh of meshes) mesh.setMatrixAt(i, matrix);
         });
         for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
