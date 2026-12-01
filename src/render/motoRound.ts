@@ -1,13 +1,4 @@
-import {
-  Color,
-  DoubleSide,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  type MeshLambertMaterial,
-  type Object3D,
-  SRGBColorSpace,
-} from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, type Object3D, SRGBColorSpace } from 'three';
 import { ACTOR_SCALE, blobShadow, type MotoActor } from './actors';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
 import { PALETTE } from './palette';
@@ -154,9 +145,7 @@ const graded =
 
 /** A mesh that shows both faces: for discs and slabs seen from either side. */
 function doubleMesh(lump: Lump, parent: Object3D, name: string, style: number): Mesh {
-  const m = mesh(lump, parent, name, style);
-  (m.material as MeshLambertMaterial).side = DoubleSide;
-  return m;
+  return mesh(lump, parent, name, style, true);
 }
 
 /** A fat dark tire on a lighter hub disc, turned about its axle (16 sides, no spokes). */

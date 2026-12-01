@@ -1,4 +1,5 @@
 import {
+  type BufferGeometry,
   CircleGeometry,
   Color,
   DataTexture,
@@ -469,10 +470,34 @@ function toonGradient(): DataTexture {
  * Life is Lambert, smooth. Above style 0 the figure is lit in two tones (a toon step): forms read
  * as bold blocks, the lit side the kit color and the shadow side the same hue about 35% darker.
  */
-export const material = (style = 0): MeshLambertMaterial | MeshToonMaterial =>
-  style > 0
-    ? new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() })
-    : new MeshLambertMaterial({ vertexColors: true, flatShading: false });
+const materials = new Map<string, MeshLambertMaterial | MeshToonMaterial>();
+
+/** One material per kind (Lambert or toon, one or two sided), shared by every mesh that asks. */
+export const material = (style = 0, double = false): MeshLambertMaterial | MeshToonMaterial => {
+  const key = `${style > 0 ? 'toon' : 'lambert'}${double ? '-double' : ''}`;
+  let m = materials.get(key);
+  if (!m) {
+    m =
+      style > 0
+        ? new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() })
+        : new MeshLambertMaterial({ vertexColors: true, flatShading: false });
+    if (double) m.side = DoubleSide;
+    materials.set(key, m);
+  }
+  return m;
+};
+
+const geometries = new Map<string, BufferGeometry>();
+
+/** Geometry built once per `key` and shared by every rider that asks (parts that do not wear a kit). */
+export function shared(key: string, make: () => Lump): BufferGeometry {
+  let g = geometries.get(key);
+  if (!g) {
+    g = make().build();
+    geometries.set(key, g);
+  }
+  return g;
+}
 
 export const at = (x: number, y: number, z: number): V3 => [x, y, z];
 
@@ -487,11 +512,22 @@ export function rod(lump: Lump, a: V3, b: V3, r: number, color: number, sides = 
   );
 }
 
-export function mesh(lump: Lump, parent: Object3D, name?: string, style = 0): Mesh {
-  const m = new Mesh(lump.build(), material(style));
+/** A mesh of ready geometry, in the shared material of its style. */
+export function meshOf(
+  geometry: BufferGeometry,
+  parent: Object3D,
+  name: string | undefined,
+  style: number,
+  double = false,
+): Mesh {
+  const m = new Mesh(geometry, material(style, double));
   if (name) m.name = name;
   parent.add(m);
   return m;
+}
+
+export function mesh(lump: Lump, parent: Object3D, name?: string, style = 0, double = false): Mesh {
+  return meshOf(lump.build(), parent, name, style, double);
 }
 
 /** A joint ball: a rounded blob that closes the gap where two segments meet at an angle. */
@@ -502,13 +538,6 @@ export function ball(lump: Lump, center: V3, r: number, color: number, sides = 6
 // ---------------------------------------------------------------- the bike
 
 const RIM_COLOR = 0x1d1d23;
-
-/** A mesh that shows both faces: for thin discs (rotor, cassette, chainring) seen from either side. */
-function discMesh(lump: Lump, parent: Object3D, name: string, style: number): Mesh {
-  const m = mesh(lump, parent, name, style);
-  (m.material as MeshLambertMaterial).side = DoubleSide;
-  return m;
-}
 
 const ROTOR_COLOR = 0x73777f;
 const ROTOR_DARK = 0x2e2f36;
@@ -528,6 +557,29 @@ function discRings(x: number, bands: readonly (readonly [number, number])[], pol
   return [ring(0, pole), ...bands.map(([r, color]) => ring(r, color))];
 }
 
+let blurShared: MeshBasicMaterial | null = null;
+const blurGeometries = new Map<number, CircleGeometry>();
+
+/** The faint dark disc that stands in for spokes at a distance: one material, one disc per size. */
+function blurMaterial(): MeshBasicMaterial {
+  blurShared ??= new MeshBasicMaterial({
+    color: 0x2a2c33,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    side: DoubleSide,
+  });
+  return blurShared;
+}
+function blurGeometry(radius: number): CircleGeometry {
+  let g = blurGeometries.get(radius);
+  if (!g) {
+    g = new CircleGeometry(radius, 20).rotateY(Math.PI / 2);
+    blurGeometries.set(radius, g);
+  }
+  return g;
+}
+
 function wheelGroup(z: number, fat = 1, style = 0, rear = false): Group {
   // `fat` thickens the tire's cross-section (the arcade bike's balloon tires).
   const tireDepth = TIRE_DEPTH * fat;
@@ -535,115 +587,128 @@ function wheelGroup(z: number, fat = 1, style = 0, rear = false): Group {
   const rimInner = rimOuter - RIM_DEPTH;
   const group = new Group();
   group.position.set(0, WHEEL_R, z);
-  const tire = new Lump();
-  // A deep dark rim with the tire on it, turned about the axle: one closed solid band (inner
-  // edge, outer edge, the tire's rounded crown, and back), so there is no gap at any angle.
-  const section = (x: number, r: number, color: number): Ring => ({
-    c: at(x, 0, 0),
-    u: at(0, r, 0),
-    v: at(0, 0, r),
-    color,
+  // The parts are the same on every wheel of a kind: built once, shared by every rider.
+  const part = (name: string, make: () => Lump, double = false): void => {
+    meshOf(shared(`${name}|${fat}|${rear}|${z}`, make), group, name, style, double);
+  };
+  part('tire', () => {
+    const tire = new Lump();
+    // A deep dark rim with the tire on it, turned about the axle: one closed solid band (inner
+    // edge, outer edge, the tire's rounded crown, and back), so there is no gap at any angle.
+    const section = (x: number, r: number, color: number): Ring => ({
+      c: at(x, 0, 0),
+      u: at(0, r, 0),
+      v: at(0, 0, r),
+      color,
+    });
+    const w = 0.0125 * fat;
+    tire.loft(
+      [
+        section(-0.011, rimInner, RIM_COLOR),
+        section(-0.012, rimOuter, RIM_COLOR),
+        section(-w, WHEEL_R - 0.004, PALETTE.tire),
+        section(w, WHEEL_R - 0.004, PALETTE.tire),
+        section(0.012, rimOuter, RIM_COLOR),
+        section(0.011, rimInner, RIM_COLOR),
+      ],
+      24,
+      undefined,
+      true,
+    );
+    return tire;
   });
-  const w = 0.0125 * fat;
-  tire.loft(
-    [
-      section(-0.011, rimInner, RIM_COLOR),
-      section(-0.012, rimOuter, RIM_COLOR),
-      section(-w, WHEEL_R - 0.004, PALETTE.tire),
-      section(w, WHEEL_R - 0.004, PALETTE.tire),
-      section(0.012, rimOuter, RIM_COLOR),
-      section(0.011, rimInner, RIM_COLOR),
-    ],
-    24,
-    undefined,
-    true,
-  );
-  mesh(tire, group, 'tire', style);
   // Twenty fine spokes, thin 3 mm blades from the hub flange to the rim's inner edge, in a
   // mid-dark gray, on two planes either side of the wheel's middle.
-  const spokes = new Lump();
-  for (let k = 0; k < 20; k++) {
-    const angle = (k / 20) * Math.PI * 2;
-    const dy = Math.cos(angle);
-    const dz = Math.sin(angle);
-    const x = k % 2 === 0 ? 0.004 : -0.004;
-    const half = 0.0015;
-    const point = (r: number, side: number): V3 =>
-      at(x, r * dy - side * half * dz, r * dz + side * half * dy);
-    spokes.patch(
-      [
-        [point(0.026, -1), point(0.026, 1)],
-        [point(rimInner + 0.004, -1), point(rimInner + 0.004, 1)],
-      ],
-      () => SPOKE_COLOR,
-      [1, 0, 0],
-    );
-  }
-  discMesh(spokes, group, 'spokes', style);
-  // Beyond a few meters fine spokes shimmer; a faint dark disc stands in for them.
-  const blur = new Mesh(
-    new CircleGeometry(rimInner, 20).rotateY(Math.PI / 2),
-    new MeshBasicMaterial({
-      color: 0x2a2c33,
-      transparent: true,
-      opacity: 0.22,
-      depthWrite: false,
-      side: DoubleSide,
-    }),
+  part(
+    'spokes',
+    () => {
+      const spokes = new Lump();
+      for (let k = 0; k < 20; k++) {
+        const angle = (k / 20) * Math.PI * 2;
+        const dy = Math.cos(angle);
+        const dz = Math.sin(angle);
+        const x = k % 2 === 0 ? 0.004 : -0.004;
+        const half = 0.0015;
+        const point = (r: number, side: number): V3 =>
+          at(x, r * dy - side * half * dz, r * dz + side * half * dy);
+        spokes.patch(
+          [
+            [point(0.026, -1), point(0.026, 1)],
+            [point(rimInner + 0.004, -1), point(rimInner + 0.004, 1)],
+          ],
+          () => SPOKE_COLOR,
+          [1, 0, 0],
+        );
+      }
+      return spokes;
+    },
+    true,
   );
+  // Beyond a few meters fine spokes shimmer; a faint dark disc stands in for them.
+  const blur = new Mesh(blurGeometry(rimInner), blurMaterial());
   blur.name = 'blur';
   blur.visible = false;
   group.add(blur);
   // The hub shell, about 5 cm across and dark, for the spokes, rotor and cassette to sit on.
-  const hub = new Lump();
-  hub.loft(
-    tubeRings(
-      at(-0.045, 0, 0),
-      at(0.045, 0, 0),
-      [
-        { t: 0, r: 0.02, color: HUB_COLOR },
-        { t: 0.18, r: 0.027, color: HUB_COLOR },
-        { t: 0.5, r: 0.021, color: HUB_COLOR },
-        { t: 0.82, r: 0.027, color: HUB_COLOR },
-        { t: 1, r: 0.02, color: HUB_COLOR },
-      ],
-      { start: 'shallow', end: true },
-    ),
-    8,
-  );
-  mesh(hub, group, 'hub', style);
+  part('hub', () => {
+    const hub = new Lump();
+    hub.loft(
+      tubeRings(
+        at(-0.045, 0, 0),
+        at(0.045, 0, 0),
+        [
+          { t: 0, r: 0.02, color: HUB_COLOR },
+          { t: 0.18, r: 0.027, color: HUB_COLOR },
+          { t: 0.5, r: 0.021, color: HUB_COLOR },
+          { t: 0.82, r: 0.027, color: HUB_COLOR },
+          { t: 1, r: 0.02, color: HUB_COLOR },
+        ],
+        { start: 'shallow', end: true },
+      ),
+      8,
+    );
+    return hub;
+  });
   // The disc rotor on the left (non-drive) side: 0.16 m, a darker gray ring round a dark inner disc.
-  const rotor = new Lump();
-  rotor.loft(
-    discRings(
-      -0.042,
-      [
-        [BIKE_ROTOR_INNER, ROTOR_DARK],
-        [BIKE_ROTOR_INNER + 0.002, ROTOR_COLOR],
-        [0.08, ROTOR_COLOR],
-      ],
-      ROTOR_DARK,
-    ),
-    20,
+  part(
+    'rotor',
+    () => {
+      const rotor = new Lump();
+      rotor.loft(
+        discRings(
+          -0.042,
+          [
+            [BIKE_ROTOR_INNER, ROTOR_DARK],
+            [BIKE_ROTOR_INNER + 0.002, ROTOR_COLOR],
+            [0.08, ROTOR_COLOR],
+          ],
+          ROTOR_DARK,
+        ),
+        20,
+      );
+      return rotor;
+    },
+    true,
   );
-  discMesh(rotor, group, 'rotor', style);
   if (rear) {
-    // A stepped cassette cone on the drive side: five cogs, 0.11 m inboard down to 0.045 outboard.
-    const ring = (x: number, r: number): Ring => ({
-      c: at(x, 0, 0),
-      u: at(0, r, 0),
-      v: at(0, 0, r),
-      color: CASSETTE_COLOR,
+    part('cassette', () => {
+      // A stepped cassette cone on the drive side: five cogs, 0.11 m inboard down to 0.045 outboard.
+      const ring = (x: number, r: number): Ring => ({
+        c: at(x, 0, 0),
+        u: at(0, r, 0),
+        v: at(0, 0, r),
+        color: CASSETTE_COLOR,
+      });
+      const steps: Ring[] = [ring(CASSETTE_X0, 0)];
+      CASSETTE_RADII.forEach((r, i) => {
+        const x = CASSETTE_X0 + i * CASSETTE_STEP;
+        steps.push(ring(x, r), ring(x + CASSETTE_STEP - 0.0005, r));
+      });
+      steps.push(ring(CASSETTE_X0 + 4 * CASSETTE_STEP + CASSETTE_STEP - 0.0005, 0));
+      const cassette = new Lump();
+      cassette.loft(steps, 10);
+      return cassette;
     });
-    const steps: Ring[] = [ring(CASSETTE_X0, 0)];
-    CASSETTE_RADII.forEach((r, i) => {
-      const x = CASSETTE_X0 + i * CASSETTE_STEP;
-      steps.push(ring(x, r), ring(x + CASSETTE_STEP - 0.0005, r));
-    });
-    steps.push(ring(CASSETTE_X0 + 4 * CASSETTE_STEP + CASSETTE_STEP - 0.0005, 0));
-    const cassette = new Lump();
-    cassette.loft(steps, 10);
-    mesh(cassette, group, 'cassette', style);
   }
   return group;
 }
@@ -1660,7 +1725,16 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   const bike = new Group();
   bike.scale.setScalar(rig.bike);
   lean.add(bike);
-  mesh(frameMesh(rig.tube), bike, 'frame', rig.style);
+  const part = (
+    name: string,
+    key: string,
+    make: () => Lump,
+    parent: Object3D,
+    double = false,
+  ): void => {
+    meshOf(shared(`${name}|${key}|${rig.style}`, make), parent, name, rig.style, double);
+  };
+  part('frame', `${rig.tube}`, () => frameMesh(rig.tube), bike);
   const wheels: [Group, Group] = [
     wheelGroup(REAR_AXLE[1], rig.tire, rig.style, true),
     wheelGroup(FRONT_AXLE[1], rig.tire, rig.style),
@@ -1669,35 +1743,40 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   const crank = new Group();
   crank.position.set(0, BRACKET[0], BRACKET[1]);
   const armX = crankArmX(rig.pedalX, rig.shoe);
-  mesh(crankLump(rig.tube, armX), crank, 'crank', rig.style);
-  discMesh(chainringLump(), crank, 'chainring', rig.style);
+  part('crank', `${rig.tube}|${armX}`, () => crankLump(rig.tube, armX), crank);
+  part('chainring', '', chainringLump, crank, true);
   // The bottom bracket joins the cranks and the frame: a shell across the frame and a spindle from
   // one crank's inner face to the other's.
-  mesh(bracketShellLump(), bike, 'bottom bracket', rig.style);
-  mesh(bracketSpindleLump(armX - CRANK_HALF), bike, 'bb spindle', rig.style);
-  mesh(forkCrownLump(rig.tube), bike, 'fork crown', rig.style);
+  part('bottom bracket', '', bracketShellLump, bike);
+  part('bb spindle', `${armX}`, () => bracketSpindleLump(armX - CRANK_HALF), bike);
+  part('fork crown', `${rig.tube}`, () => forkCrownLump(rig.tube), bike);
   // The drivetrain and brakes (static): chain, derailleur, calipers on the left fork leg and chainstay.
-  mesh(chainLump(), bike, 'chain', rig.style);
-  mesh(derailleurLump(), bike, 'derailleur', rig.style);
-  mesh(
-    caliperLump(at(-0.052, FRONT_AXLE[0] + 0.03, FRONT_AXLE[1] + 0.062)),
-    bike,
+  part('chain', '', chainLump, bike);
+  part('derailleur', '', derailleurLump, bike);
+  part(
     'caliper front',
-    rig.style,
-  );
-  mesh(
-    caliperLump(at(-0.058, REAR_AXLE[0] + 0.01, REAR_AXLE[1] - 0.068)),
+    '',
+    () => caliperLump(at(-0.052, FRONT_AXLE[0] + 0.03, FRONT_AXLE[1] + 0.062)),
     bike,
+  );
+  part(
     'caliper rear',
-    rig.style,
+    '',
+    () => caliperLump(at(-0.058, REAR_AXLE[0] + 0.01, REAR_AXLE[1] - 0.068)),
+    bike,
   );
   bike.add(crank);
   const pedals: [Object3D, Object3D] = [new Object3D(), new Object3D()];
   lean.add(...pedals);
   pedals.forEach((pedal, i) => {
     const side = i === 0 ? -1 : 1;
-    mesh(pedalLump(rig.shoe), pedal, 'pedal', rig.style);
-    mesh(spindleLump(side, rig.pedalX - armX), pedal, 'spindle', rig.style);
+    part('pedal', `${rig.shoe}`, () => pedalLump(rig.shoe), pedal);
+    part(
+      'spindle',
+      `${side}|${rig.pedalX - armX}`,
+      () => spindleLump(side, rig.pedalX - armX),
+      pedal,
+    );
   });
 
   // The rider's body, and the head on its own pivot so it can stay level.
@@ -1710,14 +1789,17 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   head.scale.setScalar(rig.head);
   mesh(headLump(kit, rig), head, 'head', rig.style);
   mesh(helmetLump(kit), head, 'helmet', rig.style);
-  mesh(strapsLump(rig.skin), head, 'straps', rig.style);
-  discMesh(glassesLump(kit), head, 'glasses', rig.style);
-  mesh(cradleLump(), head, 'cradle', rig.style);
+  part('straps', `${rig.skin}`, () => strapsLump(rig.skin), head);
+  mesh(glassesLump(kit), head, 'glasses', rig.style, true);
+  part('cradle', '', cradleLump, head);
   torso.add(head);
   lean.add(torso);
 
   const sides = [-1, 1] as const;
-  const armGeometry = { upper: upperArmLump(kit, rig).build(), fore: forearmLump(rig).build() };
+  const armGeometry = {
+    upper: upperArmLump(kit, rig).build(),
+    fore: shared(`forearm|${rig.style}`, () => forearmLump(rig)),
+  };
   const upperArms: Mesh[] = [];
   const foreArms: Mesh[] = [];
   const hands: Object3D[] = [];
@@ -1736,8 +1818,8 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
 
   const legGeometry = {
     thigh: thighLump(kit, rig).build(),
-    shin: shinLump(rig).build(),
-    shoe: shoeLump(rig).build(),
+    shin: shared(`shin|${rig.style}`, () => shinLump(rig)),
+    shoe: shared(`shoe|${rig.style}`, () => shoeLump(rig)),
   };
   const legMaterial = material(rig.style);
   const legMeshes: Mesh[] = [];
