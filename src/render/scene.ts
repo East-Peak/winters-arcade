@@ -33,7 +33,7 @@ import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
-import { internalHeights, type RiderModel } from './look';
+import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { createRoundMoto, MOTO } from './motoRound';
 import { testCameraPose, type TestCamera } from './testCameras';
@@ -43,6 +43,8 @@ import type { FrameView } from './view';
 
 export interface SceneOptions {
   riderCount: number;
+  /** Build the bunch and the ref right after the first frame is presented, not before it. */
+  deferActors?: boolean;
   bales: BaleLook;
   /** CSS font-family for banner lettering. */
   font: string;
@@ -119,9 +121,12 @@ export class GameScene {
   private backdropStep = 0;
   private zones: SceneryTable;
   private readonly riders: RiderActor[] = [];
-  private readonly moto: MotoActor;
+  /** The ref's moto; absent for the first frames when `deferActors` is on. */
+  private moto: MotoActor | null = null;
+  /** Built right after the first frame is presented, when `deferActors` is on. */
+  private afterFirstFrame: (() => void) | null = null;
   /** How far the moto rider's helmet turns to glare: a real neck's 80 degrees on the round model. */
-  private readonly motoTurn: number;
+  private motoTurn = 1.9;
   private lost = false;
   private pickups: Object3D[] = [];
   /** The surprise prime's line and banner, up from its bell until the race or the course changes. */
@@ -168,20 +173,29 @@ export class GameScene {
 
     this.loadCourse(track);
 
-    for (let i = 0; i < options.riderCount; i++) {
-      const rider = createRider(
-        i,
-        i === 0,
-        options.look?.riders ?? 'default',
-        options.look?.style ?? 0,
-      );
+    const model = options.look?.riders ?? DEFAULT_RIDER_MODEL;
+    const style = options.look?.style ?? DEFAULT_STYLE;
+    const addRider = (i: number): void => {
+      const rider = createRider(i, i === 0, model, style);
+      if (this.shownCinematic) setCinematic(rider, true);
       this.riders.push(rider);
       this.scene.add(rider.root);
-    }
-    this.moto =
-      options.look?.riders === 'round' ? createRoundMoto(options.look.style ?? 0) : createMoto();
-    this.motoTurn = options.look?.riders === 'round' ? MOTO.glareTurn : 1.9;
-    this.scene.add(this.moto.root);
+    };
+    const addMoto = (): void => {
+      const round = model === 'round';
+      this.moto = round ? createRoundMoto(style) : createMoto();
+      this.motoTurn = round ? MOTO.glareTurn : 1.9;
+      this.scene.add(this.moto.root);
+    };
+    // With `deferActors` the bunch and the ref are built right after the first frame is presented: a
+    // phone's first paint does not wait on compiling their materials. The render loop copes with them
+    // being absent.
+    const addActors = (): void => {
+      for (let i = 0; i < options.riderCount; i++) addRider(i);
+      addMoto();
+    };
+    if (options.deferActors) this.afterFirstFrame = addActors;
+    else addActors();
     this.resize();
   }
 
@@ -332,12 +346,14 @@ export class GameScene {
       if (cup) cup.position.y = 1.15 + Math.sin(view.time * 3 + i) * 0.12;
     });
 
-    seat(this.moto.root, track, view.moto.s, view.moto.d);
-    this.moto.ref.rotation.y = view.moto.glare * this.motoTurn;
-    const flash = view.moto.watching && Math.floor(view.time * 6) % 2 === 0;
-    this.moto.beacon.color.setHex(
-      flash ? 0xffffff : view.moto.watching ? PALETTE.beacon : 0x6b5a2a,
-    );
+    if (this.moto) {
+      seat(this.moto.root, track, view.moto.s, view.moto.d);
+      this.moto.ref.rotation.y = view.moto.glare * this.motoTurn;
+      const flash = view.moto.watching && Math.floor(view.time * 6) % 2 === 0;
+      this.moto.beacon.color.setHex(
+        flash ? 0xffffff : view.moto.watching ? PALETTE.beacon : 0x6b5a2a,
+      );
+    }
 
     const player = view.riders[0];
     if (player) {
@@ -379,6 +395,12 @@ export class GameScene {
       tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
     }
     this.renderer.render(this.scene, this.camera);
+    if (this.afterFirstFrame) {
+      const build = this.afterFirstFrame;
+      this.afterFirstFrame = null;
+      // After the next frame has begun, so the first one is already on screen.
+      requestAnimationFrame(() => setTimeout(build, 0));
+    }
   }
 
   /** Swaps the far country's shape when the road has moved a sixteenth of the way from valley to hills. */

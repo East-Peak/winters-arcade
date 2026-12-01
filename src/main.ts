@@ -276,13 +276,14 @@ async function boot(): Promise<void> {
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: game.race.riders.length,
+    deferActors: true,
     bales: GAME.bales,
     font: BANNER_FONT,
-    // Dev aids for the look comparison: ?res=540, ?riders=fine|round and ?cam=side|front|heli|low.
+    // The shipped look is round riders at style 0.5 and 540 lines. Dev overrides: ?res=, ?style=,
+    // ?riders=default|fine|round and ?cam=side|front|heli|low.
     look: {
-      // ?flyby is the title flyby prototype: round riders at 540 lines unless asked otherwise.
-      res: parseResolution(params, DEV_AIDS) ?? (flyby ? 540 : null),
-      riders: flyby && !params.has('riders') ? 'round' : parseRiderModel(params, DEV_AIDS),
+      res: parseResolution(params, DEV_AIDS),
+      riders: parseRiderModel(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS || flyby),
     },

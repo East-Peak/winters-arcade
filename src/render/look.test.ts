@@ -13,7 +13,7 @@ import {
 const q = (s: string) => new URLSearchParams(s);
 
 describe('parseResolution', () => {
-  it('is null without the parameter, so the default look is untouched', () => {
+  it('is null without the parameter, so the shipped height applies', () => {
     expect(parseResolution(q(''), true)).toBeNull();
     expect(parseResolution(q('res='), true)).toBeNull();
     expect(parseResolution(q('res=abc'), true)).toBeNull();
@@ -29,24 +29,29 @@ describe('parseResolution', () => {
 });
 
 describe('internalHeights', () => {
-  it('is 360 and 480 by default', () => {
-    expect(internalHeights(null)).toEqual({ landscape: 360, portrait: 480 });
+  it('is 540 landscape lines and 480 portrait by default (the phone rule is its own)', () => {
+    expect(internalHeights(null)).toEqual({ landscape: 540, portrait: 480 });
   });
-  it('scales portrait by the same ratio', () => {
+  it('with ?res= given, scales portrait by the old 4:3 ratio', () => {
     expect(internalHeights(720)).toEqual({ landscape: 720, portrait: 960 });
-    expect(internalHeights(540)).toEqual({ landscape: 540, portrait: 720 });
+    expect(internalHeights(360)).toEqual({ landscape: 360, portrait: 480 });
   });
 });
 
 describe('parseRiderModel', () => {
-  it('is the default model unless ?riders=fine', () => {
-    expect(parseRiderModel(q(''), true)).toBe('default');
-    expect(parseRiderModel(q('riders=fine'), true)).toBe('fine');
+  it('is the round rider unless asked otherwise', () => {
+    expect(parseRiderModel(q(''), true)).toBe('round');
     expect(parseRiderModel(q('riders=round'), true)).toBe('round');
-    expect(parseRiderModel(q('riders=round'), false)).toBe('default');
-    expect(parseRiderModel(q('riders=Round'), true)).toBe('default');
-    expect(parseRiderModel(q('riders=other'), true)).toBe('default');
-    expect(parseRiderModel(q('riders=fine'), false)).toBe('default');
+    expect(parseRiderModel(q('riders=Round'), true)).toBe('round');
+    expect(parseRiderModel(q('riders=other'), true)).toBe('round');
+  });
+  it('brings the old rider back with ?riders=default, and the fine one with ?riders=fine', () => {
+    expect(parseRiderModel(q('riders=default'), true)).toBe('default');
+    expect(parseRiderModel(q('riders=fine'), true)).toBe('fine');
+  });
+  it('is a dev aid: the round rider ships whatever the address says', () => {
+    expect(parseRiderModel(q('riders=fine'), false)).toBe('round');
+    expect(parseRiderModel(q('riders=default'), false)).toBe('round');
   });
 });
 
@@ -71,17 +76,18 @@ describe('parseFlyby', () => {
 });
 
 describe('parseStyle', () => {
-  it('is 0 (life proportions) unless ?style= gives a number, clamped to 0..1', () => {
-    expect(parseStyle(q(''), true)).toBe(0);
+  it('is 0.5 (Arcade) unless ?style= gives a number, clamped to 0..1', () => {
+    expect(parseStyle(q(''), true)).toBe(0.5);
+    expect(parseStyle(q('style=0'), true)).toBe(0);
     expect(parseStyle(q('style=1'), true)).toBe(1);
     expect(parseStyle(q('style=0.6'), true)).toBeCloseTo(0.6);
     expect(parseStyle(q('style=3'), true)).toBe(1);
     expect(parseStyle(q('style=-1'), true)).toBe(0);
-    expect(parseStyle(q('style=toy'), true)).toBe(0);
-    expect(parseStyle(q('style='), true)).toBe(0);
+    expect(parseStyle(q('style=toy'), true)).toBe(0.5);
+    expect(parseStyle(q('style='), true)).toBe(0.5);
   });
-  it('is a dev aid (or the flyby): ignored when not allowed', () => {
-    expect(parseStyle(q('style=1'), false)).toBe(0);
+  it('is a dev aid (or the flyby): Arcade ships when not allowed', () => {
+    expect(parseStyle(q('style=1'), false)).toBe(0.5);
   });
 });
 

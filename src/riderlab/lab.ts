@@ -199,7 +199,7 @@ export function startRiderLab(): void {
     },
   ]);
   const heights: [FrameHeight, string][] = [
-    ['default', 'today (360)'],
+    ['default', 'old (360)'],
     ['540', '540'],
     ['720', '720'],
     ['full', 'full'],
