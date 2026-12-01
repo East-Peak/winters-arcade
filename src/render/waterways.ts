@@ -243,7 +243,9 @@ export function canalCut(
     // Distance along the road from the canal's axis, and out along the canal from the road.
     const along = Math.abs(s - canal.s);
     if (along > CANAL_FADE + 2) continue;
-    if (lateral < -canal.left - 6 || lateral > canal.right + 6) continue;
+    // The cut runs on past a dam's pool to the weir and a little below it, so the dam stands on the ground.
+    const reachLeft = canal.leftEnd === 'dam' ? canal.left + POOL + 14 : canal.left + 6;
+    if (lateral < -reachLeft || lateral > canal.right + 6) continue;
     // The road's own bed is left as it is: the channel passes under it.
     const weight =
       (1 - smoothstep(CANAL_FLAT, CANAL_FADE, along)) * smoothstep(7, 11, Math.abs(lateral));

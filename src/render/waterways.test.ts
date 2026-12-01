@@ -91,6 +91,22 @@ describe('the canals of the full lap', () => {
     expect(dam.y + 1.25).toBeCloseTo(canalWater(track, canal.s), 6);
   });
 
+  it('stands the dam on the ground: the ground at the weir and the pool is cut to the water, not above it', () => {
+    const dam = plan.placements.find((p) => p.prop === 'diversionDam')!;
+    const canal = plan.canals.find((c) => c.leftEnd === 'dam')!;
+    const at = (dx: number, dz: number): number => {
+      const x = dam.x + Math.cos(dam.yaw) * dx + Math.sin(dam.yaw) * dz;
+      const z = dam.z - Math.sin(dam.yaw) * dx + Math.cos(dam.yaw) * dz;
+      return field.heightAt(x, z);
+    };
+    for (const dx of [-8, 0, 8]) {
+      // The weir's foot, a short way below it, and the pool.
+      expect(at(dx, 0) - dam.y).toBeLessThan(0.9);
+      expect(at(dx, -3) - dam.y).toBeLessThan(0.9);
+      expect(at(dx, 8)).toBeLessThanOrEqual(canalWater(track, canal.s));
+    }
+  });
+
   it('cuts the ground to the lining at the canal, and leaves the road alone', () => {
     const canal = plan.canals[0]!;
     const road = toWorld(track, canal.s, 0);
