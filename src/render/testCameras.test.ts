@@ -14,8 +14,8 @@ function frame(s: number, d: number) {
 const dot = (a: { x: number; z: number }, bx: number, bz: number): number => a.x * bx + a.z * bz;
 
 describe('test cameras', () => {
-  it('names four: side, front, heli, low', () => {
-    expect([...TEST_CAMERAS]).toEqual(['side', 'front', 'heli', 'low']);
+  it('names five: side, front, heli, low, wide', () => {
+    expect([...TEST_CAMERAS]).toEqual(['side', 'front', 'heli', 'low', 'wide']);
   });
 
   it('side: beside the road on the right, low, looking across it so the bunch passes left to right', () => {
@@ -52,6 +52,19 @@ describe('test cameras', () => {
     const pose = testCameraPose(track, 'heli', 700, 0);
     expect(pose.position.y - rider.y).toBeGreaterThan(15);
     expect(pose.target.y).toBeLessThan(pose.position.y - 10);
+  });
+
+  it('wide: far above and behind, off to the right, looking along the road for 100 m ahead, so a stretch shows whole', () => {
+    for (const s of [700, 1300]) {
+      const { rider, forward, right } = frame(s, 0);
+      const pose = testCameraPose(track, 'wide', s, 0);
+      expect(pose.position.y - rider.y).toBeGreaterThan(40);
+      const off = { x: pose.position.x - rider.x, z: pose.position.z - rider.z };
+      expect(dot(off, forward.x, forward.z)).toBeLessThan(-30);
+      expect(dot(off, right.x, right.z)).toBeGreaterThan(20);
+      const look = { x: pose.target.x - rider.x, z: pose.target.z - rider.z };
+      expect(dot(look, forward.x, forward.z)).toBeGreaterThan(60);
+    }
   });
 
   it('low: a hand above the road by the rear wheel, looking up the bunch', () => {

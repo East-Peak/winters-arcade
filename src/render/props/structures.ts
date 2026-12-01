@@ -122,6 +122,52 @@ export function concreteBridge(b: PropBuilder): void {
   }
 }
 
+/**
+ * The one-lane bridge: parapets 1.25 m high either side of the 7 m road and a heavy concrete post,
+ * a metre square and 1.9 m tall, at each corner, standing in toward the road so the way narrows.
+ */
+export function narrowBridge(b: PropBuilder): void {
+  for (const s of [-1, 1] as const) {
+    const [a, c] = s > 0 ? [3.5, 4.1] : [-4.1, -3.5];
+    slab(b, [a, 0, -6], [c, 0.25, 6], PROP.concreteDark, true);
+    slab(b, [a, 0.25, -6], [c, 1.25, 6], PROP.concrete, true);
+    slab(
+      b,
+      [a - (s > 0 ? 0.1 : -0.1), 1.25, -6],
+      [c + (s > 0 ? 0.1 : -0.1), 1.4, 6],
+      PROP.concrete,
+      true,
+    );
+    for (const e of [-1, 1] as const) {
+      const [pa, pc] = s > 0 ? [3.0, 4.2] : [-4.2, -3.0];
+      const [za, zc] = e > 0 ? [5.0, 6.2] : [-6.2, -5.0];
+      slab(b, [pa, 0, za], [pc, 1.9, zc], PROP.concrete, true);
+      slab(b, [pa - 0.1, 1.9, za - 0.1], [pc + 0.1, 2.05, zc + 0.1], PROP.stoneDark, true);
+    }
+  }
+}
+
+/**
+ * A diversion dam: a low concrete weir 22 m across with a pool of water behind it (z > 0, toward
+ * the road) and the shallow water below, and a small gate structure in the middle: two piers, a
+ * steel gate between them and a walkway on top.
+ */
+export function diversionDam(b: PropBuilder): void {
+  slab(b, [-11, 0, -0.6], [11, 1.4, 0.6], PROP.concrete, true);
+  slab(b, [-11, 0, -3], [11, 0.25, -0.6], PROP.concreteDark, true);
+  for (const x of [-3, 3]) slab(b, [x - 0.4, 0, -1.4], [x + 0.4, 3.4, 1.4], PROP.concrete, true);
+  slab(b, [-3.4, 3.4, -1.5], [3.4, 3.65, 1.5], PROP.concreteDark, true);
+  slab(b, [-2.6, 1.4, -0.3], [2.6, 3.0, 0.3], PROP.steelDark, true);
+  slab(b, [3.6, 0, -1.2], [6, 2.4, 1.2], PROP.concrete, true);
+  slab(b, [3.5, 2.4, -1.3], [6.1, 2.55, 1.3], PROP.roofGray, true);
+  // The pool behind the weir, a hand under its crest, and the shallow water below.
+  const water = (z0: number, z1: number, y: number): void => {
+    b.quad([-10.8, y, z0], [-10.8, y, z1], [10.8, y, z1], [10.8, y, z0], PROP.water);
+  };
+  water(0.6, 14, 1.25);
+  water(-9, -3, 0.3);
+}
+
 /** The overpass's opening: 16.4 m between the abutment walls (a 7 m road, shoulders, and room to spare). */
 const OPENING_HALF = 8.2;
 const ABUTMENT = 0.6;
@@ -155,7 +201,7 @@ export function highwayOverpass(b: PropBuilder): void {
               ? PROP.concrete // the end against the abutment, out of sight
               : PROP.concreteDark
             : n[1] > 0.9
-              ? PROP.road
+              ? PROP.asphalt
               : PROP.bank,
       });
       // The abutment: the same section in pale concrete, its face to the opening upright.
@@ -165,7 +211,7 @@ export function highwayOverpass(b: PropBuilder): void {
       ];
       extrudeZ(b, section, w0, w1, PROP.concrete, {
         hideBottom: true,
-        colorOf: (n) => (n[1] > 0.9 ? PROP.road : PROP.concrete),
+        colorOf: (n) => (n[1] > 0.9 ? PROP.asphalt : PROP.concrete),
       });
     }
   });
@@ -176,7 +222,7 @@ export function highwayOverpass(b: PropBuilder): void {
     [-wallOuter, 6.96, 12],
     [wallOuter, 6.96, 12],
     [wallOuter, 6.96, -12],
-    PROP.road,
+    PROP.asphalt,
   );
   for (const z of [-9, -4.5, 0, 4.5, 9]) {
     beam(b, [-8.6, 6.15, z], [8.6, 6.15, z], 0.5, 1.2, PROP.concreteDark, false);
@@ -259,6 +305,8 @@ export const structureProps: PropSpec[] = [
     build: (b) => trussBridge(b, 3),
   },
   { id: 'concreteBridge', family, budget: 180, size: [8.3, 1.55, 12.5], build: concreteBridge },
+  { id: 'narrowBridge', family, budget: 160, size: [8.4, 2.05, 12.4], build: narrowBridge },
+  { id: 'diversionDam', family, budget: 120, size: [22, 3.65, 23], build: diversionDam },
   { id: 'highwayOverpass', family, budget: 300, size: [84.6, 7.8, 49.2], build: highwayOverpass },
   {
     id: 'canalSegment',

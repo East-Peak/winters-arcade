@@ -63,6 +63,8 @@ export const PROP = {
   bank: 0x9a8a62,
   bankDark: 0x7a6c4a,
   road: 0x4e5c54,
+  /** Highway asphalt: neutral gray, the same on the overpass and on the highway that meets it. */
+  asphalt: 0x55585c,
 
   // nature and people
   rockLight: 0xb9a98f,

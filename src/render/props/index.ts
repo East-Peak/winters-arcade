@@ -4,6 +4,7 @@ import { fenceProps } from './fences';
 import type { PropSpec } from './propHarness';
 import { natureProps } from './nature';
 import { poleProps } from './poles';
+import { ruralHomeProps } from './ruralHomes';
 import { signProps } from './signs';
 import { spectatorProps } from './spectators';
 import { structureProps } from './structures';
@@ -19,6 +20,7 @@ export const PROP_LIBRARY: readonly PropSpec[] = [
   ...signProps,
   ...farmBuildingProps,
   ...farmEquipmentProps,
+  ...ruralHomeProps,
   ...townProps,
   ...structureProps,
   ...natureProps,

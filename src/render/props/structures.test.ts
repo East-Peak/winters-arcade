@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   canalSegment,
   concreteBridge,
+  diversionDam,
   highwayOverpass,
+  narrowBridge,
   structureProps,
   trussBridge,
 } from './structures';
@@ -148,5 +150,67 @@ describe('canal segment', () => {
       ([x, y, z]) => Math.abs(x) < 1 && y > 1.8 && Math.abs(z - 6) < 1,
     );
     expect(over.length).toBeGreaterThan(0);
+  });
+});
+
+describe('narrow one-lane bridge', () => {
+  const [wide, narrow] = [new PropBuilder(), new PropBuilder()];
+  concreteBridge(wide);
+  narrowBridge(narrow);
+  const pos = positions(narrow);
+
+  it('pinches the road at both ends with heavy concrete end posts, closer in than the standard bridge', () => {
+    const innermost = (b: PropBuilder): number =>
+      Math.min(
+        ...positions(b)
+          .filter(([, y]) => y > 1.3)
+          .map(([x]) => Math.abs(x)),
+      );
+    expect(innermost(narrow)).toBeLessThan(innermost(wide) - 0.3);
+    // The posts are at least a metre square and higher than the parapets.
+    const post = pos.filter(([x, y, z]) => Math.abs(x) < 4.2 && y > 1.6 && Math.abs(z) > 5);
+    expect(post.length).toBeGreaterThan(8);
+    expect(Math.max(...post.map(([, y]) => y))).toBeGreaterThan(1.8);
+    const xs = post.map(([x]) => x).filter((x) => x > 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(1.0);
+  });
+
+  it('has solid parapets at least 1.2 m high, in concrete, and the same 12 m length', () => {
+    expect(countColor(narrow, PROP.concrete)).toBeGreaterThan(30);
+    const walls = pos.filter(
+      ([x, y, z]) => Math.abs(x) > 3.4 && Math.abs(x) < 4.3 && Math.abs(z) < 6.1 && y >= 1.25,
+    );
+    expect(walls.length).toBeGreaterThan(4);
+    const box = boundsOf(narrow);
+    expect(box.max.z - box.min.z).toBeGreaterThan(11.5);
+    expect(box.max.z - box.min.z).toBeLessThan(13);
+  });
+});
+
+describe('diversion dam', () => {
+  const b = new PropBuilder();
+  diversionDam(b);
+  const pos = positions(b);
+
+  it('is a low concrete weir at least 20 m long with a pool of water behind it, higher than the water below', () => {
+    const wall = pos.filter(([, y, z]) => y > 1.2 && y < 1.6 && Math.abs(z) < 1);
+    const xs = wall.map(([x]) => x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(20);
+    expect(countColor(b, PROP.water)).toBeGreaterThanOrEqual(8);
+    const water = verticesOfColor(b, PROP.water).map((i) => pos[i]!);
+    const upstream = water.filter(([, , z]) => z > 1);
+    const downstream = water.filter(([, , z]) => z < -1);
+    expect(upstream.length).toBeGreaterThan(0);
+    expect(downstream.length).toBeGreaterThan(0);
+    expect(Math.min(...upstream.map(([, y]) => y))).toBeGreaterThan(
+      Math.max(...downstream.map(([, y]) => y)),
+    );
+  });
+
+  it('has a small gate structure on piers, over 3 m tall, with a walkway across the gate', () => {
+    expect(Math.max(...pos.map(([, y]) => y))).toBeGreaterThan(3);
+    const walkway = pos.filter(([x, y]) => Math.abs(x) < 4 && y > 3.5);
+    expect(walkway.length).toBeGreaterThan(0);
+    expect(countColor(b, PROP.steelDark)).toBeGreaterThan(0);
   });
 });

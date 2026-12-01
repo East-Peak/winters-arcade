@@ -3,7 +3,7 @@ import type { Track } from '../track/types';
 import type { CameraPose } from './camera';
 
 /** Dev-only survey cameras, placed relative to the player so the bunch stays in shot. */
-export const TEST_CAMERAS = ['side', 'front', 'heli', 'low'] as const;
+export const TEST_CAMERAS = ['side', 'front', 'heli', 'low', 'wide'] as const;
 export type TestCamera = (typeof TEST_CAMERAS)[number];
 
 /**
@@ -40,6 +40,8 @@ export function testCameraPose(
       return { position: at(-18, 0, 1.6), target: at(2, 0, 1), fov: 45 };
     case 'heli':
       return { position: at(9, 9, 22), target: at(-3, 0, 0), fov: 50 };
+    case 'wide':
+      return { position: at(45, 38, 70), target: at(-70, -10, 0), fov: 62 };
     case 'low':
       return { position: at(2.4, 0.9, 0.4), target: at(-9, 0, 1), fov: 70 };
   }
