@@ -1,8 +1,8 @@
 /* global window, document */
 // Ride sheets: the whole lap as contact sheets, so what looks wrong anywhere can be seen without
 // riding it. The race camera every 40 m, and a side-on view of the road every 200 m, each frame
-// labeled with its distance, about twenty to a sheet.
-// usage: node scripts/ride-sheets.mjs --out <dir> [--step 40] [--side 200] [--per 20] [--to 5990] [--course winters]
+// labeled with its distance, twelve to a sheet (3 across), the HUD off.
+// usage: node scripts/ride-sheets.mjs --out <dir> [--step 40] [--side 200] [--per 12] [--to 5990] [--course winters]
 //        (needs dist/: `npm run build` first)
 import { mkdirSync, rmSync } from 'node:fs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
@@ -14,12 +14,12 @@ const arg = (name, fallback) => {
 const out = arg('out', 'ride-sheets');
 const step = Number(arg('step', 40));
 const sideStep = Number(arg('side', 200));
-const per = Number(arg('per', 20));
+const per = Number(arg('per', 12));
 const to = Number(arg('to', 5990));
 const course = arg('course', 'winters');
-const COLUMNS = 4;
-const SHOT = { width: 960, height: 540 };
-const THUMB = { width: 560, height: 315 };
+const COLUMNS = 3;
+const SHOT = { width: 1120, height: 630 };
+const THUMB = { width: 744, height: 419 };
 
 mkdirSync(out, { recursive: true });
 const ledger = createLedger();
@@ -35,6 +35,8 @@ async function frames(page, url, view, list) {
       timeout: 90_000,
       polling: 30,
     });
+    // The clean view: only the canvas, none of the HUD, minimap or panels over it.
+    await page.addStyleTag({ content: '#stage > :not(canvas) { display: none !important; }' });
     shots.push({
       s,
       png: (await page.screenshot({ type: 'jpeg', quality: 88 })).toString('base64'),
