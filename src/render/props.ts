@@ -14,6 +14,7 @@ import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
 import { addCrossRoad, addHighway } from './bank';
+import { addBaleRows, planBaleRows } from './baleRows';
 import { addLine } from './lineMesh';
 import { buildTraffic, type Traffic } from './traffic';
 import { addCanal, addCreek } from './waterways';
@@ -213,15 +214,6 @@ export function buildBanner(
   return group;
 }
 
-function hayBales(b: MeshBuilder, track: Track, bales: BaleLook): void {
-  for (const row of pieces(track.course, 'bales')) {
-    for (let s = row.from; s <= row.to; s += bales.spacing) {
-      const p = toWorld(track, s, row.side * bales.lateral);
-      b.box([p.x, p.y + 0.1, p.z], [1.5, 1.0, 1.0], PALETTE.hay, -p.heading + Math.PI / 2);
-    }
-  }
-}
-
 function tractor(
   b: MeshBuilder,
   track: Track,
@@ -375,7 +367,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   }
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.
-  hayBales(b, track, options.bales);
+  addBaleRows(tileOf, planBaleRows(track, zones));
 
   // And, behind the bales on the outside of the descent's hardest left bend, a rider with a broken bike.
   addBrokenBike(b, track, field);
