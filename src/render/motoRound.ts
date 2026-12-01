@@ -7,7 +7,6 @@ import {
   type MeshLambertMaterial,
   type Object3D,
   SRGBColorSpace,
-  Vector3,
 } from 'three';
 import { ACTOR_SCALE, blobShadow, type MotoActor } from './actors';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
@@ -87,7 +86,6 @@ export const MOTO = {
     tailEnd: [-0.45, 0.74],
     swingarmPivot: [0.55, 0.36],
     pegs: [0.6, 0.34],
-    pillionPegs: [0.16, 0.4],
     belly: [0.85, 0.14],
   } as const,
   /** Hip and shoulder joints on the center line: the back leans 12 degrees forward of vertical. */
@@ -705,19 +703,11 @@ function antennaLump(): Lump {
   return lump;
 }
 
-/** The foot pegs: short bars the boots rest on. */
+/** The rider's foot pegs: short bars the boots rest on. The pillion pad behind him is left bare. */
 function pegsLump(): Lump {
   const lump = new Lump();
-  // The grab rail behind the pillion pad.
-  const railZ = zOf(0.0);
-  rod(lump, at(-0.2, 0.91, railZ), at(0.2, 0.91, railZ), 0.014, 0x8a8e96, 6);
   for (const x of [-1, 1])
-    rod(lump, at(x * 0.2, 0.91, railZ), at(x * 0.2, 0.8, railZ - 0.05), 0.014, 0x8a8e96, 6);
-  for (const x of [-1, 1]) {
     rod(lump, at(x * 0.17, PEG[1], PEG[2]), at(x * 0.32, PEG[1], PEG[2]), 0.014, 0x8a8e96, 6);
-    const [px, py] = MOTO.anchors.pillionPegs;
-    rod(lump, at(x * 0.2, py, zOf(px)), at(x * 0.34, py, zOf(px)), 0.014, 0x8a8e96, 6);
-  }
   return lump;
 }
 
@@ -963,88 +953,6 @@ function helmetLump(rig: RoundRig): Lump {
   return lump;
 }
 
-/** The passenger's hip on the pillion pad (relative to which the upper body turns about 25 degrees). */
-const PASSENGER = {
-  hip: at(0, 0.97, zOf(0)),
-  turn: 0.44,
-  jacket: 0xc8302a,
-};
-const PASSENGER_LEAN = (-4 * Math.PI) / 180; // upright, leaning a touch forward so the helmets sit 0.47 apart
-
-/** Everything of the passenger relative to the hip, in the frame before the upper body turns. */
-function passengerFrame(): { shoulder: V3; helmetPivot: V3; railHand: V3; raisedHand: V3 } {
-  const up = 0.52 * Math.cos(PASSENGER_LEAN);
-  const back = 0.52 * Math.sin(PASSENGER_LEAN);
-  const shoulder = at(0, up, back);
-  // The right hand on the grab rail behind the pad (in the turned frame, so it is turned back).
-  const rail = new Vector3(
-    0.19,
-    0.91 - PASSENGER.hip[1],
-    zOf(0.0) - PASSENGER.hip[2],
-  ).applyAxisAngle(new Vector3(0, 1, 0), -PASSENGER.turn);
-  return {
-    shoulder,
-    helmetPivot: at(0, up + 0.09, back),
-    railHand: at(rail.x, rail.y, rail.z),
-    raisedHand: at(-0.3, up - 0.2, back - 0.3),
-  };
-}
-
-/** The passenger's torso, arms and gloves, in a frame at the hip (the group turns them). */
-function passengerBodyLump(rig: RoundRig): Lump {
-  const lump = new Lump();
-  const L = rig.limb;
-  const C = rig.chunkX;
-  const { shoulder, railHand, raisedHand } = passengerFrame();
-  const jacket = PASSENGER.jacket;
-  // Narrower shoulders than the pilot's (0.46 against 0.54), so his show either side from behind.
-  torsoLump(lump, at(0, 0, 0), shoulder, jacket, [[0.4, 0.62]], null, C * 0.88);
-  const rightShoulder = at(0.176, shoulder[1], shoulder[2]);
-  const leftShoulder = at(-0.176, shoulder[1], shoulder[2]);
-  armLump(
-    lump,
-    rightShoulder,
-    joint(rightShoulder, railHand, 0.34, 0.31, at(0.6, -1, 0)),
-    railHand,
-    jacket,
-    L,
-    rig,
-  );
-  armLump(
-    lump,
-    leftShoulder,
-    joint(leftShoulder, raisedHand, 0.34, 0.31, at(-0.6, -1, 0.2)),
-    raisedHand,
-    jacket,
-    L,
-    rig,
-  );
-  return lump;
-}
-
-/** The passenger's seat and legs: knees high, boots on the pillion pegs, static (the upper body turns). */
-function passengerLegsLump(rig: RoundRig): Lump {
-  const lump = new Lump();
-  const L = rig.limb;
-  const [px, py] = MOTO.anchors.pillionPegs;
-  lump.loft(
-    blobRings(
-      at(0, PASSENGER.hip[1] - 0.04, PASSENGER.hip[2] + 0.01),
-      [0.2 * rig.chunkX, 0.1, 0.16],
-      2,
-      PANTS,
-    ),
-    8,
-  );
-  for (const x of [-1, 1]) {
-    const hip = at(x * 0.15, PASSENGER.hip[1], PASSENGER.hip[2]);
-    const ankle = at(x * 0.21, py + 0.1, zOf(px) + 0.02);
-    const knee = joint(hip, ankle, 0.42, 0.36, at(x * 0.6, 0.5, -1));
-    legLump(lump, hip, knee, ankle, at(x * 0.2, py, zOf(px)), L, rig);
-  }
-  return lump;
-}
-
 export function createRoundMoto(style = 0): MotoActor {
   const rig = rigFor(style);
   const root = new Group();
@@ -1071,20 +979,6 @@ export function createRoundMoto(style = 0): MotoActor {
   mesh(antennaLump(), lean, 'antenna', rig.style);
   mesh(pegsLump(), lean, 'pegs', rig.style);
   mesh(driverLump(rig), lean, 'driver', rig.style);
-
-  // The passenger: legs fixed on the pad and pegs, the upper body turned about 25 degrees to watch
-  // the race (one hand on the grab rail, the other forearm raised).
-  mesh(passengerLegsLump(rig), lean, 'passenger legs', rig.style);
-  const passenger = new Group();
-  passenger.name = 'passenger';
-  passenger.position.set(PASSENGER.hip[0], PASSENGER.hip[1], PASSENGER.hip[2]);
-  passenger.rotation.y = PASSENGER.turn;
-  mesh(passengerBodyLump(rig), passenger, 'passenger body', rig.style);
-  const headPivot = new Group();
-  headPivot.position.set(...passengerFrame().helmetPivot);
-  mesh(helmetLump(rig), headPivot, 'passenger helmet', rig.style);
-  passenger.add(headPivot);
-  lean.add(passenger);
 
   // The pilot's helmet turns about the neck to glare.
   const ref = new Group();

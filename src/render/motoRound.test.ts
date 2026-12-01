@@ -27,11 +27,11 @@ function triangles(root: import('three').Object3D): number {
 }
 
 describe('the round moto ref', () => {
-  it('is within 4,400 triangles, machine and riders, at every style', () => {
+  it('is within 3,640 triangles (3,466 now, about 5% headroom), machine and rider, at every style', () => {
     for (const style of [0, 0.5, 1]) {
       const n = triangles(createRoundMoto(style).root);
       expect(n).toBeGreaterThan(900);
-      expect(n).toBeLessThanOrEqual(4400);
+      expect(n).toBeLessThanOrEqual(3640);
     }
   });
 
@@ -434,7 +434,7 @@ describe('the moto machine is built to the reference anchors', () => {
     expect(color.count).toBeGreaterThanOrEqual(12);
   });
 
-  it('is two-up ready: the rider sits on the seat, hands on the grips, boots on the pegs, the pillion pegs and pad ready', () => {
+  it('seats the rider on the seat, hands on the grips, boots on the pegs', () => {
     const [hx, hy, hz] = MOTO.hip;
     const seatLow = 0.81;
     expect(hy - seatLow).toBeGreaterThan(0.05);
@@ -490,7 +490,7 @@ describe('the moto machine is built to the reference anchors', () => {
   });
 });
 
-describe('the moto pilot and passenger are bulky riders in gear, seated on the bike', () => {
+describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
   const moto = createRoundMoto(0);
   const deg = (r: number): number => (r * 180) / Math.PI;
   const sub = (a: readonly number[], b: readonly number[]): number[] => [
@@ -613,7 +613,7 @@ describe('the moto pilot and passenger are bulky riders in gear, seated on the b
     expect(v.filter((x) => x < 0.15).length).toBeGreaterThan(12);
   });
 
-  it("keeps the helmets in proportion: the style dial grows them at most 1.25 times at 0.5 and 1.45 at 1, each narrower than its wearer's shoulders", () => {
+  it("keeps the helmet in proportion: the style dial grows it at most 1.25 times at 0.5 and 1.45 at 1, narrower than the pilot's shoulders", () => {
     const width = (style: number, name: string): number => {
       const m = createRoundMoto(style);
       const mesh = part(m, name);
@@ -634,105 +634,40 @@ describe('the moto pilot and passenger are bulky riders in gear, seated on the b
       );
       const pilotShoulders = span(shoulders, 'w')[1] - span(shoulders, 'w')[0];
       expect(width(style, 'ref')).toBeLessThan(pilotShoulders);
-      expect(width(style, 'passenger helmet')).toBeLessThan(0.46 * (1 + 0.5 * style));
     }
   });
 
-  it('seats a passenger in red on the pillion pad, upright against the top box, turned about 25 degrees, boots on the pillion pegs', () => {
-    const group = moto.root.getObjectByName('passenger')!;
-    expect(group).toBeDefined();
-    expect(Math.abs(group.rotation.y)).toBeGreaterThan(0.38);
-    expect(Math.abs(group.rotation.y)).toBeLessThan(0.5);
-    // Hips on the pad (0.86 high, x 0.0 to 0.22).
-    expect(group.position.y - 0.86).toBeGreaterThan(0.05);
-    expect(group.position.y - 0.86).toBeLessThan(0.13);
-    expect(0.75 - group.position.z).toBeGreaterThan(-0.03);
-    expect(0.75 - group.position.z).toBeLessThan(0.24);
-    const body = part(moto, 'passenger body');
-    const color = body.geometry.getAttribute('color');
-    let red = 0;
-    let silver = 0;
-    for (let i = 0; i < color.count; i++) {
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      if (r > 0.45 && g < 0.2 && b < 0.2) red++;
-      if (r > 0.5 && g > 0.5 && b > 0.5 && Math.abs(r - b) < 0.12) silver++;
-    }
-    expect(red).toBeGreaterThan(60);
-    expect(silver).toBeGreaterThan(8);
-    // The helmet sits 0.08 to 0.16 above the pilot's and 0.30 to 0.40 behind it.
-    const mine = part(moto, 'passenger helmet');
-    mine.geometry.computeBoundingBox();
-    const worldTop = group.position.y + mine.parent!.position.y + mine.geometry.boundingBox!.max.y;
-    const pilot = part(moto, 'ref');
-    pilot.geometry.computeBoundingBox();
-    const pilotTop = pilot.parent!.position.y + pilot.geometry.boundingBox!.max.y;
-    expect(worldTop - pilotTop).toBeGreaterThan(0.07);
-    expect(worldTop - pilotTop).toBeLessThan(0.17);
-    // The helmet centers are 0.45 to 0.50 apart (the pilot's sits at his pivot, the passenger's at hers).
-    const apart = group.position.z + mine.parent!.position.z - pilot.parent!.position.z;
-    expect(apart).toBeGreaterThan(0.45);
-    expect(apart).toBeLessThan(0.5);
-    const legs = part(moto, 'passenger legs').geometry.getAttribute('position');
-    for (const side of [-1, 1]) {
-      let best = Infinity;
-      for (let i = 0; i < legs.count; i++) {
-        best = Math.min(
-          best,
-          Math.hypot(legs.getX(i) - side * 0.2, legs.getY(i) - 0.4, legs.getZ(i) - (0.75 - 0.16)),
-        );
-      }
-      expect(best).toBeLessThan(0.1);
+  it('rides solo: no passenger, no passenger meshes, no grab rail', () => {
+    expect(moto.root.getObjectByName('passenger')).toBeUndefined();
+    const names: string[] = [];
+    moto.root.traverse((n) => names.push(n.name));
+    expect(names.filter((n) => /passenger/i.test(n))).toEqual([]);
+    // The pegs mesh holds the rider's two pegs only: nothing high behind the seat.
+    const pegs = verts(moto, 'pegs');
+    expect(span(pegs, 'y')[1]).toBeLessThan(0.5);
+  });
+
+  it('leaves the pillion pad visible and empty: nothing but the bike stands above it', () => {
+    const padTop = 0.86;
+    for (const name of ['driver', 'pegs']) {
+      const over = verts(moto, name).filter(
+        (v) => v.x > -0.05 && v.x < 0.22 && Math.abs(v.w) < 0.2 && v.y > padTop - 0.01,
+      );
+      expect(over).toEqual([]);
     }
   });
 
-  it("leaves 6 to 10 cm of air between the pilot's back and the passenger's chest at the hips and up to 14 at the chest, so two people read from the side", () => {
-    const group = moto.root.getObjectByName('passenger')!;
-    group.updateMatrix();
-    const body = part(moto, 'passenger body').geometry.getAttribute('position');
-    const chestMin = (yLo: number, yHi: number): number => {
-      let z = Infinity;
-      const v = new Vector3();
-      for (let i = 0; i < body.count; i++) {
-        v.fromBufferAttribute(body, i).applyMatrix4(group.matrix);
-        if (v.y >= yLo && v.y <= yHi && Math.abs(v.x) < 0.12) z = Math.min(z, v.z);
-      }
-      return z;
-    };
-    const pilot = part(moto, 'driver').geometry.getAttribute('position');
-    const backMax = (yLo: number, yHi: number): number => {
-      let z = -Infinity;
-      for (let i = 0; i < pilot.count; i++) {
-        if (pilot.getY(i) >= yLo && pilot.getY(i) <= yHi && Math.abs(pilot.getX(i)) < 0.12) {
-          if (pilot.getZ(i) < 0.62) z = Math.max(z, pilot.getZ(i)); // the pilot's own back, not the passenger's legs
-        }
-      }
-      return z;
-    };
-    const hips = chestMin(0.99, 1.1) - backMax(0.95, 1.05);
-    expect(hips).toBeGreaterThan(0.05);
-    expect(hips).toBeLessThan(0.11);
-    const chest = chestMin(1.3, 1.4) - backMax(1.28, 1.38);
-    expect(chest).toBeGreaterThan(0.05);
-    expect(chest).toBeLessThan(0.15);
-  });
-
-  it("shows the pilot's yellow shoulders and elbows either side of the passenger from behind: the passenger's shoulders 0.46 wide, the pilot's 0.54", () => {
-    const body = part(moto, 'passenger body').geometry.getAttribute('position');
-    let widest = 0;
-    for (let i = 0; i < body.count; i++) {
-      if (body.getY(i) > 0.45 && body.getY(i) < 0.58)
-        widest = Math.max(widest, Math.abs(body.getX(i)));
-    }
-    // Torso and sleeves at shoulder height: a 0.46 to 0.5 span before the 25 degree turn.
-    expect(widest * 2).toBeLessThan(0.54);
-    const color = part(moto, 'driver').geometry.getAttribute('color');
-    const pos = part(moto, 'driver').geometry.getAttribute('position');
-    let yellowBeyond = 0;
-    for (let i = 0; i < pos.count; i++) {
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      if (g > 0.6 && r > 0.7 * g && b < 0.2 && Math.abs(pos.getX(i)) > 0.27 && pos.getY(i) > 1.15)
-        yellowBeyond++;
-    }
-    expect(yellowBeyond).toBeGreaterThan(20);
+  it("shows the pilot's back and shoulders above the top box from behind", () => {
+    const boxTop = span(
+      verts(moto, 'luggage').filter((v) => Math.abs(v.w) < 0.18 && v.y > 0.85),
+      'y',
+    )[1];
+    const driver = verts(moto, 'driver');
+    const shoulders = driver.filter((v) => v.y > boxTop + 0.1);
+    expect(shoulders.length).toBeGreaterThan(40);
+    const [w0, w1] = span(shoulders, 'w');
+    expect(w1 - w0).toBeGreaterThan(0.45);
+    // The back itself climbs clear of the box lid, not just the helmet.
+    expect(driver.filter((v) => v.y > boxTop && v.y < boxTop + 0.1).length).toBeGreaterThan(20);
   });
 });
