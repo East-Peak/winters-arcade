@@ -22,8 +22,8 @@ const SIGN_OFFSET = 5.4;
 
 /**
  * The side road at a T. Where the race road bends (`bendStart` is where the bend begins), the
- * road straight on from there is the side road: it leaves from where it clears the race road's
- * shoulder (8 m from the centerline) and runs `STUB` m. Its stop sign stands at its mouth.
+ * road straight on from there is the side road: it leaves from the race road's own edge (3.7 m from the
+ * centerline), over its shoulder, and runs `STUB` m. Its stop sign stands at its mouth.
  */
 export function planJunction(
   track: Track,
@@ -41,7 +41,7 @@ export function planJunction(
   for (let t = 0; t < 200; t += 1) {
     const p = at(t);
     const d = field.probe(p.x, p.z).distance;
-    if (start === 0 && d >= 8) start = t;
+    if (start === 0 && d >= 3.7) start = t;
     if (d >= shoulder + 6) {
       mouth = t;
       break;
@@ -58,7 +58,7 @@ export function planJunction(
   // Beside the stub on its left as it goes straight on (the right of whoever comes down it).
   const sign = { x: m.x - rx * SIGN_OFFSET, z: m.z - rz * SIGN_OFFSET };
   return {
-    road: { ax: a.x, az: a.z, bx: b.x, bz: b.z, dx, dz },
+    road: { ax: a.x, az: a.z, bx: b.x, bz: b.z, dx, dz, shoulder },
     side,
     mouthS: field.probe(m.x, m.z).s,
     sign: { ...sign, yaw: Math.atan2(dx, dz) },

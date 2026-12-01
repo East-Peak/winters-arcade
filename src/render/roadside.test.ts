@@ -174,7 +174,10 @@ describe('drives, mailboxes, side roads and stop signs, lap-wide', () => {
       expect(j).toBeDefined();
       // The stub is a real road: it starts clear of the race road and runs on 60 m or more.
       expect(Math.hypot(j.road.bx - j.road.ax, j.road.bz - j.road.az)).toBeGreaterThanOrEqual(60);
-      expect(field.probe(j.road.ax, j.road.az).distance).toBeLessThan(14);
+      // It leaves from the asphalt's own edge, over the shoulder, and follows the shoulder's slope.
+      expect(field.probe(j.road.ax, j.road.az).distance).toBeLessThan(4.2);
+      expect(j.road.shoulder).toBeGreaterThan(6);
+      expect(j.road.shoulder).toBeLessThan(9);
       // The sign is 3 to 7 m off the stub's centerline.
       const off = Math.abs((sign.x - j.road.ax) * j.road.dz - (sign.z - j.road.az) * j.road.dx);
       expect(off).toBeGreaterThan(3);

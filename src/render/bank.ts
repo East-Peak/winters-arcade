@@ -2,6 +2,7 @@ import { OVERPASS_HALF_LENGTH } from './props/structures';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { smoothstep } from './noise';
+import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
 import type { Vec3 } from './meshBuilder';
 import { PALETTE } from './palette';
 import { PROP } from './props/propPalette';
@@ -55,6 +56,8 @@ export interface CrossRoad {
   /** Its unit direction, from the race road toward the far end (the direction the race road runs after the turn). */
   readonly dx: number;
   readonly dz: number;
+  /** For a stub that leaves the race road: the shoulder's outer edge, so its first pieces follow the shoulder's slope. */
+  readonly shoulder?: number;
 }
 
 export interface HighwayPlan {
@@ -279,11 +282,22 @@ export function addCrossRoad(
 ): void {
   const length = Math.hypot(road.bx - road.ax, road.bz - road.az);
   const [ux, uz] = [(road.bx - road.ax) / length, (road.bz - road.az) / length];
-  const pieces = Math.ceil(length / 12);
+  const pieces = Math.ceil(length / (road.shoulder === undefined ? 12 : 4));
   const at = (m: number, u: number, lift: number): Vec3 => {
     const x = road.ax + ux * m - uz * u;
     const z = road.az + uz * m + ux * u;
-    return [x, field.heightAt(x, z) + lift, z];
+    let y = field.heightAt(x, z);
+    if (road.shoulder !== undefined) {
+      // On the race road's shoulder the surface stands above the ground, falling from the asphalt's edge.
+      const near = field.probe(x, z);
+      if (near.distance < road.shoulder) {
+        const slope =
+          near.roadY -
+          (SHOULDER_DROP * Math.max(0, near.distance - HALF_WIDTH)) / (road.shoulder - HALF_WIDTH);
+        y = Math.max(y, slope);
+      }
+    }
+    return [x, y + lift, z];
   };
   const bands: readonly (readonly [number, number, number, number])[] = [
     [-5, -3.5, SHOULDER_COLOR, 0.06],
