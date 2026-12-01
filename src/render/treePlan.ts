@@ -63,9 +63,9 @@ const ORCHARD_ROWS = 7;
 const ORCHARD_BLOCK = 20;
 const ORCHARD_FIRST = 15;
 /** Rows farther out than this keep every other tree along the road: far rows cost the least to thin. */
-const THIN_BEYOND = 28;
+const THIN_BEYOND = 20;
 /** Rows farther out than this keep one tree in three. */
-const THIN_FAR = 55;
+const THIN_FAR = 45;
 const SCRUB_SPACING = 14;
 const SCRUB_KEEP_OUT = 25;
 const WINDBREAK_GAP = 7;

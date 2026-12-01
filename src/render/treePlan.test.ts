@@ -132,14 +132,14 @@ describe('round two: orchard, density, scrub', () => {
       expect(t.stretch?.height ?? 1).toBeCloseTo(1, 6);
   });
 
-  it('thins the outer rows: every other tree past 28 m, every third past 55 m', () => {
-    const mid = orchard.filter((t) => Math.abs(t.lateral) > 28 && Math.abs(t.lateral) <= 55);
-    const far = orchard.filter((t) => Math.abs(t.lateral) > 55);
+  it('thins the outer rows: every other tree past 20 m, every third past 45 m', () => {
+    const mid = orchard.filter((t) => Math.abs(t.lateral) > 20 && Math.abs(t.lateral) <= 45);
+    const far = orchard.filter((t) => Math.abs(t.lateral) > 45);
     expect(mid.length).toBeGreaterThan(50);
     expect(far.length).toBeGreaterThan(20);
     for (const t of mid) expect((t.s / 9) % 2).toBe(0);
     for (const t of far) expect((t.s / 9) % 3).toBe(0);
-    expect(orchard.some((t) => Math.abs(t.lateral) <= 28 && (t.s / 9) % 2 === 1)).toBe(true);
+    expect(orchard.some((t) => Math.abs(t.lateral) <= 20 && (t.s / 9) % 2 === 1)).toBe(true);
   });
 
   it('plants no orchard in the foothill, the climb or the descent', () => {
@@ -228,7 +228,7 @@ describe('the orchard at the finish', () => {
     rows.filter((t) => t.s >= from && t.s <= to && Math.sign(t.lateral) === side);
 
   it('starts just past the canal bridge on both sides and runs through the finish line to the end of the lap', () => {
-    expect(at(1, 5870, 5999).length).toBeGreaterThan(50);
+    expect(at(1, 5870, 5999).length).toBeGreaterThan(40);
     expect(at(-1, 5870, 5912).length).toBeGreaterThan(4);
     expect(at(-1, 5972, 5999).length).toBeGreaterThan(5);
     expect(at(1, 5870, 5900).length).toBeGreaterThan(8);
