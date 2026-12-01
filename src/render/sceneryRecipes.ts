@@ -276,7 +276,7 @@ const valley = (
 ): ZoneRecipe => ({
   id,
   ground,
-  trees: { density: 0.25, mix: { valleyOak: 2, foothillOak: 1 } },
+  trees: { density: 0.4, mix: { valleyOak: 1, foothillOak: 2 } },
   rows: {},
   shoulder: { color: 0xb8a88f, out: 6.5 },
   relief: { mult: 0.5, reach: 150 },

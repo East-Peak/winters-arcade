@@ -112,7 +112,8 @@ describe('terrain relief by zone on the full lap', () => {
   };
 
   it('is flat on the valley floor, the interchange and the orchard walls', () => {
-    expect(spread(200, 1000, 60, 380)).toBeLessThan(1.5);
+    // (A hand more than it was: the hills of the stretches near it now count a little, smoothly.)
+    expect(spread(200, 1000, 60, 380)).toBeLessThan(2.5);
     expect(spread(1500, 1900, 60, 380)).toBeLessThan(3.2);
   });
 
@@ -153,16 +154,52 @@ describe('terrain relief by zone on the full lap', () => {
     }
   });
 
-  it("is today's ground on the slice, to the metre", () => {
+  it("is today's ground on the slice, to the metre, near the road where the road's own level rules", () => {
     const shortTrack = loadTrack('slice');
     const sf = createTerrainField(shortTrack);
-    const p = toWorld(shortTrack, 500, 120);
-    const { distance, roadY } = sf.probe(p.x, p.z);
-    expect(distance).toBeGreaterThan(100);
-    // The old formula, written out.
-    const t = Math.min(1, Math.max(0, (distance - 10) / 120));
-    const rise = t * t * (3 - 2 * t);
-    const hills = hillNoise(p.x / 170, p.z / 170, DEFAULT_TERRAIN.seed) - 0.3;
-    expect(sf.heightAt(p.x, p.z)).toBeCloseTo(roadY - 0.6 + rise * hills * 46, 9);
+    for (const lateral of [18, -22]) {
+      const p = toWorld(shortTrack, 500, lateral);
+      const { distance, roadY } = sf.probe(p.x, p.z);
+      expect(distance).toBeLessThan(25);
+      // The old formula, written out.
+      const t = Math.min(1, Math.max(0, (distance - 10) / 120));
+      const rise = t * t * (3 - 2 * t);
+      const hills = hillNoise(p.x / 170, p.z / 170, DEFAULT_TERRAIN.seed) - 0.3;
+      expect(sf.heightAt(p.x, p.z)).toBeCloseTo(roadY - 0.6 + rise * hills * 46, 9);
+    }
+  });
+});
+
+describe('the ground has no cliffs', () => {
+  const winters = loadTrack('winters');
+  const ground = createTerrainField(winters);
+
+  it('never climbs more than 0.7 m for each metre across, along any line out from the road, on either side, lap-wide', () => {
+    let worst = 0;
+    let at = '';
+    for (let s = 0; s < 6000; s += 100) {
+      for (const side of [-1, 1]) {
+        let last = Number.NaN;
+        for (let d = 15; d <= 420; d += 5) {
+          const p = toWorld(winters, s, side * d);
+          const h = ground.heightAt(p.x, p.z);
+          if (!Number.isNaN(last) && Math.abs(h - last) / 5 > worst) {
+            worst = Math.abs(h - last) / 5;
+            at = `s${s} side ${side} d${d}`;
+          }
+          last = h;
+        }
+      }
+    }
+    expect(at).toBeTruthy();
+    expect(worst).toBeLessThan(0.7);
+  });
+
+  it('hugs the road close in: within 25 m the ground is the road bed, however far another stretch of road is', () => {
+    for (let s = 0; s < 6000; s += 150) {
+      const road = toWorld(winters, s, 0);
+      const side = toWorld(winters, s, 14);
+      expect(Math.abs(ground.heightAt(side.x, side.z) - road.y)).toBeLessThan(0.8);
+    }
   });
 });

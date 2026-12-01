@@ -93,12 +93,36 @@ export function createTerrainField(
     return { distance: Math.sqrt(found.d2), roadY: p.y, s: p.s };
   };
 
+  const smoothY = createRoadLevel(
+    samples,
+    {
+      minX: minX - options.margin,
+      maxX: maxX + options.margin,
+      minZ: minZ - options.margin,
+      maxZ: maxZ + options.margin,
+    },
+    (s, distance) => reliefFrom(weightsAt(s), distance),
+  );
+
   const heightAt = (x: number, z: number): number => {
-    const { distance, roadY, s } = probe(x, z);
+    const found = probe(x, z);
+    const { distance, s } = found;
+    // Close to the road the ground is the road's own level. Farther out it follows a smooth level
+    // worked out from all the road near, not the nearest sample's: where two stretches of road at
+    // different heights are near each other, the nearest one flips along a line, and the ground
+    // would step by the difference there (a cliff) if it followed it.
+    let roadY = found.roadY;
     const rise = smoothstep(options.hillStart, options.hillFull, distance);
     const hills = hillNoise(x * options.hillScale, z * options.hillScale, options.seed) - 0.3;
     // Each zone says how much of the hills it keeps near the road (the valley floor is flat).
-    const relief = rise > 0 ? reliefFrom(weightsAt(s), distance) : 1;
+    let relief = rise > 0 ? reliefFrom(weightsAt(s), distance) : 1;
+    if (distance > LEVEL_FROM) {
+      // The same for the relief, which would also step where the nearest road changes zone.
+      const smooth = smoothY(x, z);
+      const k = smoothstep(LEVEL_FROM, LEVEL_FULL, distance) * smooth.fork;
+      roadY += (smooth.level - roadY) * k;
+      relief += (smooth.relief - relief) * k;
+    }
     return roadY - options.roadbedDrop + rise * hills * options.hillHeight * relief;
   };
 
@@ -113,6 +137,91 @@ export function createTerrainField(
       maxZ: maxZ + options.margin,
     },
   };
+}
+
+/** The ground leaves the nearest road's level for the smooth level between these distances from it. */
+const LEVEL_FROM = 25;
+const LEVEL_FULL = 80;
+/** The grid of the smooth road level: cell width, how far a road sample counts, and how soft its pull is. */
+const LEVEL_CELL = 64;
+const LEVEL_REACH = 700;
+const LEVEL_SOFT = 40;
+/** Another stretch of road counts when more than this of lap away; the fork fades between these distances to it. */
+const FORK_GAP = 300;
+const FORK_NEAR = 560;
+const FORK_FAR = 760;
+
+/**
+ * The level of the road as a smooth surface over the country: at each grid point the road samples
+ * within reach, each pulling with the inverse cube of its distance (softened near itself), and
+ * bilinear between the points. Where one stretch of road is alone (`fork` 0) it is the road's own level, as it always was;
+ * between two stretches at different heights it slopes from one to the other.
+ */
+function createRoadLevel(
+  samples: readonly TrackSample[],
+  box: { minX: number; maxX: number; minZ: number; maxZ: number },
+  reliefOf: (s: number, distance: number) => number,
+): (x: number, z: number) => { level: number; relief: number; fork: number } {
+  const cols = Math.ceil((box.maxX - box.minX) / LEVEL_CELL) + 2;
+  const rows = Math.ceil((box.maxZ - box.minZ) / LEVEL_CELL) + 2;
+  const level = new Float32Array(cols * rows);
+  const relief = new Float32Array(cols * rows);
+  // How much a point is between two stretches of road (0 alone, 1 with another stretch close by).
+  const fork = new Float32Array(cols * rows);
+  // Every fourth sample (20 m apart) is plenty for a surface this smooth.
+  const sparse = samples.filter((_, i) => i % 4 === 0);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const [x, z] = [box.minX + i * LEVEL_CELL, box.minZ + j * LEVEL_CELL];
+      let sum = 0;
+      let reliefSum = 0;
+      let weights = 0;
+      let nearest = Infinity;
+      let nearY = 0;
+      let nearS = 0;
+      for (const p of sparse) {
+        const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
+        if (d2 < nearest) {
+          nearest = d2;
+          nearY = p.y;
+          nearS = p.s;
+        }
+        if (d2 > LEVEL_REACH * LEVEL_REACH) continue;
+        const w = (d2 + LEVEL_SOFT * LEVEL_SOFT) ** -1.5;
+        sum += w * p.y;
+        reliefSum += w * reliefOf(p.s, Math.sqrt(d2));
+        weights += w;
+      }
+      // The nearest road of another stretch (more than 300 m of lap away from the nearest sample).
+      let other = Infinity;
+      for (const p of sparse) {
+        if (Math.abs(p.s - nearS) <= FORK_GAP) continue;
+        const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
+        if (d2 < other) {
+          other = d2;
+        }
+      }
+      level[j * cols + i] = weights > 0 ? sum / weights : nearY;
+      relief[j * cols + i] = weights > 0 ? reliefSum / weights : 1;
+      fork[j * cols + i] = 1 - smoothstep(FORK_NEAR, FORK_FAR, Math.sqrt(other));
+    }
+  }
+  const lerp2 = (grid: Float32Array, x: number, z: number): number => {
+    const fx = Math.min(cols - 1.001, Math.max(0, (x - box.minX) / LEVEL_CELL));
+    const fz = Math.min(rows - 1.001, Math.max(0, (z - box.minZ) / LEVEL_CELL));
+    const [i, j] = [Math.floor(fx), Math.floor(fz)];
+    const [tx, tz] = [fx - i, fz - j];
+    const at = (a: number, b: number): number => grid[b * cols + a] as number;
+    return (
+      (at(i, j) * (1 - tx) + at(i + 1, j) * tx) * (1 - tz) +
+      (at(i, j + 1) * (1 - tx) + at(i + 1, j + 1) * tx) * tz
+    );
+  };
+  return (x, z) => ({
+    level: lerp2(level, x, z),
+    relief: lerp2(relief, x, z),
+    fork: lerp2(fork, x, z),
+  });
 }
 
 /** Index cells are this many metres wide: a few road samples (5 m apart) to a cell. */
