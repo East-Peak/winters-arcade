@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pieces } from '../track';
 import { loadTrack, toWorld } from '../track';
 import { PROP_LIBRARY } from './props/index';
+import { OVERPASS_HALF_LENGTH } from './props/structures';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
@@ -186,6 +187,13 @@ describe('the valley floor and the interchange', () => {
     expect(diamond[0]!.s).toBeLessThan(stop[0]!.s);
     expect(of('highwaySign')).toHaveLength(1);
     expect(of('ditchSegment')).toHaveLength(1);
+  });
+
+  it('leaves a gap in the interstate bank as long as the overpass prop, so the two never overlap', () => {
+    const [over] = of('highwayOverpass');
+    const gap = plan.banks.find((b) => b.gap)!.gap!;
+    expect(gap[0]).toBeCloseTo(over!.s - OVERPASS_HALF_LENGTH, 6);
+    expect(gap[1]).toBeCloseTo(over!.s + OVERPASS_HALF_LENGTH, 6);
   });
 });
 

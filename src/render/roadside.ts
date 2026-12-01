@@ -10,6 +10,7 @@ import {
   type RoadsideSlot,
   type Side,
 } from './sceneryZones';
+import { OVERPASS_HALF_LENGTH } from './props/structures';
 import type { TerrainField } from './terrainField';
 
 /*
@@ -464,7 +465,7 @@ export function planRoadside(
         to: Math.min(zone.to, span[1]),
         lateral: bank.lateral,
         vehicles: bank.count ?? 0,
-        gap: over ? [over.s - 40, over.s + 40] : null,
+        gap: over ? [over.s - OVERPASS_HALF_LENGTH, over.s + OVERPASS_HALF_LENGTH] : null,
       });
       for (let s = Math.max(zone.from, span[0]) + 40; s < Math.min(zone.to, span[1]); s += 40) {
         const p = toWorld(track, s, -bank.lateral);

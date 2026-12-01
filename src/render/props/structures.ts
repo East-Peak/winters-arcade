@@ -122,9 +122,18 @@ export function concreteBridge(b: PropBuilder): void {
   }
 }
 
+/** The overpass's opening: 16.4 m between the abutment walls (a 7 m road, shoulders, and room to spare). */
+const OPENING_HALF = 8.2;
+const ABUTMENT = 0.6;
+/** Each embankment's length beyond its abutment wall. */
+const EMBANKMENT = 33.5;
+/** Half the overpass's length along the interstate, metres. */
+export const OVERPASS_HALF_LENGTH = OPENING_HALF + ABUTMENT + EMBANKMENT;
+
 /**
- * A section of raised interstate: 80 m long (x), 7 m high, 24 m across the top, with a 13 m gap
- * at the middle where a road passes underneath on a concrete deck with five girders (5 m headroom).
+ * A section of raised interstate: 84.6 m long (x), 7 m high, 24 m across the top, with a 16.4 m
+ * opening at the middle where a road passes underneath between near-vertical pale concrete
+ * abutment walls. The deck rides on five girders 1.2 m deep, 5.5 m above the road.
  */
 export function highwayOverpass(b: PropBuilder): void {
   const section: [number, number][] = [
@@ -133,35 +142,67 @@ export function highwayOverpass(b: PropBuilder): void {
     [12, 7],
     [-12, 7],
   ];
+  const wallOuter = OPENING_HALF + ABUTMENT;
+  const end = OVERPASS_HALF_LENGTH;
   b.at([0, 0, 0], Math.PI / 2, () => {
-    for (const [z0, z1] of [
-      [-40, -6.5],
-      [6.5, 40],
-    ] as const) {
-      extrudeZ(b, section, z0, z1, PROP.bank, {
+    for (const side of [-1, 1]) {
+      const [near, far] = [side * wallOuter, side * end].sort((p, q) => p - q) as [number, number];
+      extrudeZ(b, section, near, far, PROP.bank, {
         hideBottom: true,
         colorOf: (n) =>
-          Math.abs(n[2]) > 0.9 ? PROP.concreteDark : n[1] > 0.9 ? PROP.road : PROP.bank,
+          Math.abs(n[2]) > 0.9
+            ? n[2] * side < 0
+              ? PROP.concrete // the end against the abutment, out of sight
+              : PROP.concreteDark
+            : n[1] > 0.9
+              ? PROP.road
+              : PROP.bank,
+      });
+      // The abutment: the same section in pale concrete, its face to the opening upright.
+      const [w0, w1] = [side * OPENING_HALF, side * wallOuter].sort((p, q) => p - q) as [
+        number,
+        number,
+      ];
+      extrudeZ(b, section, w0, w1, PROP.concrete, {
+        hideBottom: true,
+        colorOf: (n) => (n[1] > 0.9 ? PROP.road : PROP.concrete),
       });
     }
   });
-  slab(b, [-6.5, 5.5, -12], [6.5, 6.95, 12], PROP.concrete);
-  b.quad([-6.5, 6.96, -12], [-6.5, 6.96, 12], [6.5, 6.96, 12], [6.5, 6.96, -12], PROP.road);
+  // The deck: a slab on five girders, resting on the abutments.
+  slab(b, [-wallOuter, 6.75, -12], [wallOuter, 6.95, 12], PROP.concrete);
+  b.quad(
+    [-wallOuter, 6.96, -12],
+    [-wallOuter, 6.96, 12],
+    [wallOuter, 6.96, 12],
+    [wallOuter, 6.96, -12],
+    PROP.road,
+  );
   for (const z of [-9, -4.5, 0, 4.5, 9]) {
-    beam(b, [-6.4, 5.25, z], [6.4, 5.25, z], 0.5, 0.5, PROP.concreteDark, false);
+    beam(b, [-8.6, 6.15, z], [8.6, 6.15, z], 0.5, 1.2, PROP.concreteDark, false);
+  }
+  // Concrete barriers along the deck's two edges.
+  for (const z of [-1, 1]) {
+    slab(
+      b,
+      [-wallOuter, 7.0, z > 0 ? 11.65 : -12.2],
+      [wallOuter, 7.9, z > 0 ? 12.2 : -11.65],
+      PROP.concrete,
+      true,
+    );
   }
   for (const z of [-11.5, 11.5]) {
-    beam(b, [-40, 7.4, z], [40, 7.4, z], 0.1, 0.5, PROP.galvanized, true);
+    beam(b, [-end, 7.4, z], [end, 7.4, z], 0.1, 0.5, PROP.galvanized, true);
   }
-  slab(b, [-40, 7.0, -0.3], [40, 7.8, 0.3], PROP.concrete, true);
+  slab(b, [-end, 7.0, -0.3], [end, 7.8, 0.3], PROP.concrete, true);
   // lane markings: a yellow line each side of the median, white dashes between lanes, white edges
   const line = (x0: number, x1: number, z0: number, z1: number, color: number): void => {
     b.quad([x0, 7.01, z0], [x0, 7.01, z1], [x1, 7.01, z1], [x1, 7.01, z0], color);
   };
   for (const s of [-1, 1]) {
-    line(-40, 40, s * 0.4 - 0.075, s * 0.4 + 0.075, PROP.signYellow);
-    line(-40, 40, s * 10.8 - 0.1, s * 10.8 + 0.1, PROP.signWhite);
-    for (let x = -37; x < 38; x += 9)
+    line(-end, end, s * 0.4 - 0.075, s * 0.4 + 0.075, PROP.signYellow);
+    line(-end, end, s * 10.8 - 0.1, s * 10.8 + 0.1, PROP.signWhite);
+    for (let x = -39; x < 40; x += 9)
       line(x, x + 3, s * 5.6 - 0.075, s * 5.6 + 0.075, PROP.signWhite);
   }
 }
@@ -218,7 +259,7 @@ export const structureProps: PropSpec[] = [
     build: (b) => trussBridge(b, 3),
   },
   { id: 'concreteBridge', family, budget: 180, size: [8.3, 1.55, 12.5], build: concreteBridge },
-  { id: 'highwayOverpass', family, budget: 300, size: [80, 7.8, 49.2], build: highwayOverpass },
+  { id: 'highwayOverpass', family, budget: 300, size: [84.6, 7.8, 49.2], build: highwayOverpass },
   {
     id: 'canalSegment',
     family,

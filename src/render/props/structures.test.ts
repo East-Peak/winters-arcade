@@ -6,7 +6,7 @@ import {
   structureProps,
   trussBridge,
 } from './structures';
-import { boundsOf, countColor, describeProps } from './propHarness';
+import { boundsOf, countColor, describeProps, verticesOfColor } from './propHarness';
 import { PropBuilder } from './propKit';
 import { PROP } from './propPalette';
 
@@ -71,13 +71,60 @@ describe('concrete road bridge kit', () => {
 });
 
 describe('highway embankment with overpass', () => {
-  it('leaves a 12 m gap with 5 m of headroom at the road', () => {
-    const b = new PropBuilder();
-    highwayOverpass(b);
-    for (const [x, y] of positions(b)) {
-      if (Math.abs(x) < 6.2) expect(y).toBeGreaterThanOrEqual(5);
+  const b = new PropBuilder();
+  highwayOverpass(b);
+  const pos = positions(b);
+  const at = (hex: number): [number, number, number][] =>
+    verticesOfColor(b, hex).map((i) => pos[i]!);
+
+  it('opens 16 m at road level and 14 m at 4.5 m up, with 5 m of clearance under the girders', () => {
+    // Nothing low stands within 8 m of the middle (16 m clear), nothing under 4.5 m within 7 m.
+    for (const [x, y] of pos) {
+      if (y > 0.05 && y < 5) expect(Math.abs(x)).toBeGreaterThanOrEqual(8 - 1e-6);
+      if (y > 0.05 && y <= 4.5) expect(Math.abs(x)).toBeGreaterThanOrEqual(7 - 1e-6);
     }
+    for (const [x, y] of pos) if (Math.abs(x) < 8) expect(y).toBeGreaterThanOrEqual(5);
     expect(boundsOf(b).max.y).toBeGreaterThan(7);
+  });
+
+  it('passes a 7 m by 4.5 m road through the opening: no geometry inside that box', () => {
+    for (const [x, y] of pos) {
+      expect(Math.abs(x) >= 3.5 || y >= 4.5 || y <= 0.01).toBe(true);
+    }
+  });
+
+  it('has near-vertical pale concrete abutment walls at the edge of the opening', () => {
+    const wall = at(PROP.concrete).filter(
+      ([x, y]) => Math.abs(x) > 8 && Math.abs(x) < 8.5 && y > 1,
+    );
+    expect(wall.length).toBeGreaterThan(8);
+    // Both sides, and tall: the whole embankment height, not a stub.
+    expect(wall.some(([x]) => x > 0)).toBe(true);
+    expect(wall.some(([x]) => x < 0)).toBe(true);
+    expect(Math.max(...wall.map(([, y]) => y))).toBeGreaterThan(6.5);
+    // No tan embankment face turns toward the opening: the bank color stays out past the wall.
+    for (const [x] of at(PROP.bank)) expect(Math.abs(x)).toBeGreaterThanOrEqual(8.5 - 1e-6);
+  });
+
+  it('carries the deck on girders about 1.2 m deep with a darker underside, and concrete side barriers', () => {
+    const girders = at(PROP.concreteDark).filter(([x]) => Math.abs(x) < 9);
+    expect(girders.length).toBeGreaterThan(20);
+    const lo = Math.min(...girders.map(([, y]) => y));
+    const hi = Math.max(...girders.map(([, y]) => y));
+    expect(hi - lo).toBeGreaterThan(1.05);
+    expect(hi - lo).toBeLessThan(1.35);
+    expect(lo).toBeGreaterThanOrEqual(5);
+    // Barriers: concrete up to 0.8 m above the deck, along both edges, over the opening.
+    for (const side of [-1, 1]) {
+      const barrier = at(PROP.concrete).filter(
+        ([x, y, z]) => Math.abs(x) < 9 && y > 7.5 && z * side > 11.5,
+      );
+      expect(barrier.length).toBeGreaterThan(4);
+    }
+  });
+
+  it('has no pier in the opening', () => {
+    for (const [x, y] of pos) if (Math.abs(x) < 8) expect(y).toBeGreaterThan(5);
   });
 });
 

@@ -83,7 +83,7 @@ export function boundsOf(b: PropBuilder): Box3 {
 }
 
 /** Indices of the vertices whose color is `hex`, allowing for the face shading the builder applies. */
-function verticesOfColor(b: PropBuilder, hex: number): number[] {
+export function verticesOfColor(b: PropBuilder, hex: number): number[] {
   const c = b.build().getAttribute('color');
   const want = new Color().setHex(hex);
   const peak = Math.max(want.r, want.g, want.b, 1e-6);
