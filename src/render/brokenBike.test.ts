@@ -106,7 +106,7 @@ describe('the rider and his broken bike', () => {
     const head = new PropBuilder();
     riderHead(head, [0, 0, 0], PROP.skin);
     expect(head.triangleCount).toBeLessThan(120);
-    expect(boundsOf(head).max.y).toBeLessThan(0.14);
+    expect(boundsOf(head).max.y).toBeLessThan(0.22);
   });
 
   it('breaks the frame jagged at both halves: bright broken ends on each side', () => {

@@ -17,11 +17,11 @@ describe('spectators', () => {
     expect([...SPECTATOR_POSES]).toEqual(['standing', 'armsUp', 'leaning']);
   });
 
-  it('stand about 1.75 m, a head and a torso and legs, not a box', () => {
+  it('stand about 1.9 m (the riders figure, grown), a head and a torso and legs, not a box', () => {
     const b = make('standing', 0);
     const box = boundsOf(b);
-    expect(box.max.y).toBeGreaterThan(1.7);
-    expect(box.max.y).toBeLessThan(1.8);
+    expect(box.max.y).toBeGreaterThan(1.85);
+    expect(box.max.y).toBeLessThan(2.0);
     expect(countColor(b, PROP.skin)).toBeGreaterThan(0);
     expect(countColor(b, PROP.hair)).toBeGreaterThan(0);
     expect(countColor(b, SHIRTS[0])).toBeGreaterThan(0);

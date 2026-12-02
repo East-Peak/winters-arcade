@@ -2,7 +2,18 @@ import { pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { PALETTE } from './palette';
-import { blob, limb } from './props/person';
+import {
+  blob,
+  BODY_GROW,
+  headRadii,
+  limb,
+  personForearm,
+  personHand,
+  personHead,
+  personShoe,
+} from './props/person';
+import { DEFAULT_STYLE } from './look';
+import { LIMB_RADIUS, rigFor, SLEEVE_RADIUS } from './riderRound';
 import { type PropBuilder, wheel } from './props/propKit';
 import { PROP } from './props/propPalette';
 import { shoulderSurface } from './baleRows';
@@ -71,25 +82,41 @@ export function brokenBikeSpot(track: Track, wall: number): BrokenBikeSpot | nul
   };
 }
 
-/** The head, as its own part: an egg, a nose-less generic face, a pair of glasses; `at` is its centre. Swappable. */
+/** The head, as its own part: the riders' head and a pair of glasses; `at` is its centre. Swappable. */
 export function riderHead(b: PropBuilder, at: Vec3, skin: number): void {
-  blob(b, at, [0.085, 0.115, 0.1], skin, 8, 3);
+  personHead(b, at, skin);
+  const [rx, ry, rz] = headRadii(1);
   // Glasses: a dark band across the eyes, a little proud of the face.
-  blob(b, [at[0], at[1] + 0.015, at[2] + 0.06], [0.09, 0.028, 0.05], GLASS, 8, 2);
+  blob(
+    b,
+    [at[0], at[1] + ry * 0.13, at[2] + rz * 0.6],
+    [rx * 1.06, ry * 0.24, rz * 0.5],
+    GLASS,
+    8,
+    2,
+  );
 }
 
 /** A helmet over the head's top half, with a short peak. */
 function helmet(b: PropBuilder, at: Vec3): void {
+  const [rx, ry, rz] = headRadii(1);
   blob(
     b,
-    [at[0], at[1] + 0.03, at[2] - 0.005],
-    [0.098, 0.115, 0.112],
+    [at[0], at[1] + ry * 0.26, at[2] - rz * 0.05],
+    [rx * 1.15, ry * 1.0, rz * 1.12],
     BROKEN_BIKE_KIT.cap,
     8,
     3,
     0.1,
   );
-  blob(b, [at[0], at[1] + 0.045, at[2] + 0.1], [0.07, 0.012, 0.05], BROKEN_BIKE_KIT.cap, 6, 2);
+  blob(
+    b,
+    [at[0], at[1] + ry * 0.4, at[2] + rz],
+    [rx * 0.8, 0.014, rz * 0.5],
+    BROKEN_BIKE_KIT.cap,
+    6,
+    2,
+  );
 }
 
 /** A wheel standing in the plane of the road's direction (x), its axle along z (toward the road). */
@@ -102,21 +129,23 @@ function roadWheel(b: PropBuilder, c: Vec3, r: number): void {
  * front half in his left hand (x < 0), the rear half in his right (x > 0).
  */
 export function brokenBikeRider(b: PropBuilder): void {
-  const skin = PROP.skin;
+  const skin = rigFor(DEFAULT_STYLE).skin;
+  const G = BODY_GROW;
+  const L = rigFor(DEFAULT_STYLE).limb * G;
+  const R = LIMB_RADIUS;
+  const P = (x: number, y: number, z: number): Vec3 => [x * G, y * G, z * G];
   // Legs in bib shorts and socks and shoes, dust on the shins, one scuffed knee.
-  for (const x of [-0.1, 0.1]) {
-    limb(b, [x, 0.92, 0], [x * 0.95, 0.5, 0.02], 0.08, 0.055, BIB);
-    limb(b, [x * 0.95, 0.5, 0.02], [x * 0.9, 0.1, 0.03], 0.055, 0.04, skin);
-    blob(b, [x * 0.9, 0.3, 0.05], [0.05, 0.12, 0.045], DUST, 5, 2);
-    blob(b, [x * 0.9, 0.04, 0.07], [0.05, 0.04, 0.12], SHOE, 5, 2);
+  for (const x of [-0.11, 0.11]) {
+    limb(b, P(x, 0.89, 0), P(x, 0.5, 0.02), R.thigh * L, R.thighKnee * L, BIB);
+    limb(b, P(x, 0.5, 0.02), P(x, 0.09, 0.03), R.calf * L, R.ankle * L * 1.3, skin);
+    blob(b, P(x, 0.3, 0.05), [0.07, 0.15, 0.07], DUST, 5, 2);
+    personShoe(b, P(x, 0.05, 0.1), SHOE);
   }
-  blob(b, [-0.095, 0.52, 0.07], [0.04, 0.04, 0.025], SCUFF, 5, 2);
-  // Hips in the bib, chest in the jersey.
-  blob(b, [0, 0.95, 0], [0.19, 0.12, 0.12], BIB, 6, 2);
-  blob(b, [0, 1.24, 0], [0.22, 0.26, 0.14], BROKEN_BIKE_KIT.shirt, 8, 3);
-  // Head, helmet, neck.
-  limb(b, [0, 1.45, 0], [0, 1.53, 0], 0.045, 0.04, skin, 5);
-  const head: Vec3 = [0, 1.63, 0];
+  blob(b, P(-0.105, 0.52, 0.09), [0.06, 0.06, 0.04], SCUFF, 5, 2);
+  // Hips in the bib, chest in the jersey, the head right on the shoulders.
+  blob(b, P(0, 0.93, 0), [0.19 * G, 0.1 * G, 0.108 * G], BIB, 6, 2);
+  blob(b, P(0, 1.19, 0), [0.24 * G, 0.2 * G, 0.14 * G], BROKEN_BIKE_KIT.shirt, 8, 3);
+  const head = P(0, 1.5, 0);
   riderHead(b, head, skin);
   helmet(b, head);
   // Arms out to each side and a little forward, a half in each fist.
@@ -126,11 +155,11 @@ export function brokenBikeRider(b: PropBuilder): void {
     [-1, front],
     [1, rear],
   ] as const) {
-    const shoulder: Vec3 = [s * 0.23, 1.4, 0.02];
-    const elbow: Vec3 = [s * 0.52, 1.32, 0.1];
-    limb(b, shoulder, elbow, 0.052, 0.042, BROKEN_BIKE_KIT.shirt);
-    limb(b, elbow, hand, 0.042, 0.032, skin);
-    blob(b, [hand[0], hand[1] - 0.02, hand[2]], [0.04, 0.05, 0.035], skin, 6, 2);
+    const shoulder = P(s * 0.24, 1.32, 0.02);
+    const elbow: Vec3 = [s * 0.55, (shoulder[1] + hand[1]) / 2 - 0.07, 0.1];
+    limb(b, shoulder, elbow, SLEEVE_RADIUS * L, R.upperArm * L, BROKEN_BIKE_KIT.shirt, 5);
+    personForearm(b, elbow, hand, skin);
+    personHand(b, hand, skin);
   }
 
   // The front half, held by the bars: bars, stem, head tube, fork, front wheel, the stubs of the top

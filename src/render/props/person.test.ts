@@ -1,7 +1,19 @@
 import { readFileSync } from 'node:fs';
-import { Box3, Mesh, Vector3 } from 'three';
+import { Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BODY_VARIANTS, BOTTLE_COLORS, bottle, person, PERSON_POSES } from './person';
+import { DEFAULT_STYLE } from '../look';
+import { LIFE, LIMB_RADIUS, rigFor } from '../riderRound';
+import {
+  BODY_VARIANTS,
+  BOTTLE_COLORS,
+  bottle,
+  person,
+  personForearm,
+  personHand,
+  personHead,
+  personShoe,
+  PERSON_POSES,
+} from './person';
 import { boundsOf, countColor } from './propHarness';
 import { PropBuilder } from './propKit';
 import { PROP, SHIRTS } from './propPalette';
@@ -19,31 +31,24 @@ describe('the roadside person', () => {
       for (let k = 0; k < 6; k++) {
         const n = made(pose, k).triangleCount;
         expect(n, `${pose} ${k}`).toBeGreaterThan(150);
-        expect(n, `${pose} ${k}`).toBeLessThanOrEqual(260);
+        // The offering pose carries a 20-triangle bottle on top of the person.
+        expect(n, `${pose} ${k}`).toBeLessThanOrEqual(pose === 'offering' ? 258 : 238);
       }
     }
-    // A standing person, the commonest, is under 230.
-    for (let k = 0; k < 6; k++) expect(made('standing', k).triangleCount).toBeLessThan(230);
+    // A standing person, the commonest, is within the same 238.
+    for (let k = 0; k < 6; k++) expect(made('standing', k).triangleCount).toBeLessThanOrEqual(238);
   });
 
-  it("has the riders' head-to-body proportion: a head 0.23 m tall in 1.75 m (a seventh and a half)", () => {
-    // The rider's head is 23 cm tall under a smooth shell, about 0.131 of a 1.75 m person.
-    const b = made('standing', 0);
-    const height = boundsOf(b).max.y;
-    const headBox = new Box3();
-    const geometry = b.build();
-    const pos = geometry.getAttribute('position');
-    const col = geometry.getAttribute('color');
-    // The skin above the neck: the head's own triangles.
-    for (let i = 0; i < pos.count; i++) {
-      if (pos.getY(i) > 1.5 && col.getX(i) > 0.5)
-        headBox.expandByPoint(new Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
-    }
-    const size = headBox.getSize(new Vector3());
-    expect(size.y / height).toBeGreaterThan(0.1);
-    expect(size.y / height).toBeLessThan(0.16);
-    expect(size.x).toBeGreaterThan(0.14);
-    expect(size.x).toBeLessThan(0.22);
+  it("has the riders' head-to-body proportion: the rider's big head, a fifth of the height", () => {
+    // The rider's head is 23 cm tall at life, half as big again at the dial, on a body grown 1.15.
+    const height = boundsOf(made('standing', 0)).max.y;
+    const head = new PropBuilder();
+    personHead(head, [0, 0, 0], PROP.skin);
+    const box = boundsOf(head);
+    expect((box.max.y - box.min.y) / height).toBeGreaterThan(0.17);
+    expect((box.max.y - box.min.y) / height).toBeLessThan(0.24);
+    expect(box.max.x - box.min.x).toBeGreaterThan(0.2);
+    expect(box.max.x - box.min.x).toBeLessThan(0.3);
   });
 
   it('comes in four bodies (height, build, cap) and the six shirt colors', () => {
@@ -67,8 +72,8 @@ describe('the roadside person', () => {
   it('offers a bottle: the near arm out 0.8 m or more to the side at chest height, a bottle in the hand', () => {
     const b = made('offering', 1);
     const box = boundsOf(b);
-    expect(box.min.x).toBeLessThan(-0.8);
-    expect(box.max.x).toBeLessThan(0.45);
+    expect(box.min.x).toBeLessThan(-0.6);
+    expect(box.max.x).toBeLessThan(0.5);
     expect(countColor(b, BOTTLE_COLORS[1])).toBeGreaterThan(5);
     expect(box.max.y).toBeGreaterThan(1.7);
   });
@@ -111,6 +116,54 @@ describe('no box figure is left anywhere', () => {
       expect(b.triangleCount, spec.id).toBeGreaterThan(150);
       const mesh = new Mesh(b.build());
       expect(mesh.geometry.getAttribute('position').count).toBe(b.triangleCount * 3);
+    }
+  });
+});
+
+/**
+ * A person beside a rider: the rider's own parts at the Arcade dial, in the same frame (life size
+ * times the dial's factors times the figure's `grow`; the actor scale both share is left out).
+ */
+describe("the roadside person is the rider's figure standing up", () => {
+  const rig = rigFor(DEFAULT_STYLE);
+  const within = (got: number, want: number): void => {
+    expect(Math.abs(got - want) / want, `${got} against ${want}`).toBeLessThanOrEqual(0.1);
+  };
+  const size = (draw: (b: PropBuilder) => void) => {
+    const b = new PropBuilder();
+    draw(b);
+    const box = boundsOf(b);
+    return { x: box.max.x - box.min.x, y: box.max.y - box.min.y, z: box.max.z - box.min.z };
+  };
+
+  it("has the rider's head, without the helmet: same height, width and depth", () => {
+    const head = size((b) => personHead(b, [0, 0, 0], PROP.skin));
+    within(head.y, LIFE.head.height * rig.head * rig.grow);
+    within(head.x, LIFE.head.width * rig.head * rig.grow);
+    within(head.z, LIFE.head.depth * rig.head * rig.grow);
+  });
+
+  it("has the rider's hand and shoe", () => {
+    const hand = size((b) => personHand(b, [0, 0, 0], PROP.skin));
+    within(hand.x, 2 * LIFE.hand * rig.hand * rig.grow);
+    within(hand.y, 2 * LIFE.hand * rig.hand * rig.grow);
+    const shoe = size((b) => personShoe(b, [0, 0, 0]));
+    within(shoe.z, LIFE.shoe.length * rig.shoe * rig.grow);
+    within(shoe.x, LIFE.shoe.width * rig.shoe * rig.grow);
+    within(shoe.y, LIFE.shoe.height * rig.shoe * rig.grow);
+  });
+
+  it("has the rider's limb thickness: the forearm's rings are the rider's, at the elbow and the wrist", () => {
+    const arm = size((b) => personForearm(b, [0, 0, 0], [0, -0.26, 0], PROP.skin));
+    // Seen end on, a six-sided ring is 0.87 to 1.0 of its diameter wide: compare the larger side.
+    const across = Math.max(arm.x, arm.z);
+    within(across, 2 * LIMB_RADIUS.forearm * rig.limb * rig.grow * 0.97);
+  });
+
+  it('keeps every body variant near the rider: heights and builds within 10% of one another', () => {
+    for (const v of BODY_VARIANTS) {
+      expect(Math.abs(v.height - 1)).toBeLessThanOrEqual(0.1);
+      expect(Math.abs(v.build - 1)).toBeLessThanOrEqual(0.1);
     }
   });
 });

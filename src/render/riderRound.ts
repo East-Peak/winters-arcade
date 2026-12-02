@@ -1057,6 +1057,19 @@ const SOCK_R = 0.037;
 /** The sleeve's radius: no more than 8.5 cm across. */
 export const SLEEVE_RADIUS = 0.042;
 
+/**
+ * The rider's own parts at life size, in meters, before the Arcade dial's `rigFor` factors: the
+ * roadside people are built from these so a person and a rider read as one cast.
+ */
+export const LIFE = {
+  /** The skull and jaw (the egg in `headLump`), without a helmet. */
+  head: { height: 0.23, width: 0.155, depth: 0.19 },
+  /** The hand's radius: a sphere about 9 cm across. */
+  hand: 0.045,
+  /** A road shoe: 28 cm long and 10 cm across the ball, 7 cm from sole to top. */
+  shoe: { length: 0.28, width: 0.1, height: 0.07 },
+};
+
 /** Shading falloff: how dark a shade factor goes, flattened as the style rises. */
 const fall = (f: number, style: number): number => 1 - (1 - f) * (1 - 0.5 * style);
 
@@ -1599,7 +1612,7 @@ function forearmLump(rig: RoundRig): Lump {
     8,
   );
   // The hand: a sphere about 9 cm across, the bar passing through its centre.
-  const h = 0.045 * rig.hand;
+  const h = LIFE.hand * rig.hand;
   lump.loft(blobRings(at(0, -FOREARM, 0), [h, h, h], 6, rig.skin), 8);
   return lump;
 }

@@ -7,7 +7,7 @@ export const SPECTATOR_POSES = ['standing', 'armsUp', 'leaning'] as const;
 export type SpectatorPose = (typeof SPECTATOR_POSES)[number];
 
 /**
- * A spectator, about 1.75 m tall, facing +z, in one of three poses and one of six shirt colors: the
+ * A spectator, about 1.9 m tall (the riders' figure standing up), facing +z, in one of three poses and one of six shirt colors: the
  * one roadside person (person.ts), which the feed-zone handlers are too.
  */
 export function spectator(b: PropBuilder, pose: SpectatorPose, shirt: number): void {
@@ -20,21 +20,21 @@ export const spectatorProps: PropSpec[] = [
     id: 'spectator:standing',
     family,
     budget: 240,
-    size: [0.62, 1.76, 0.28],
+    size: [0.78, 1.94, 0.5],
     build: (b) => spectator(b, 'standing', 0),
   },
   {
     id: 'spectator:armsUp',
     family,
     budget: 240,
-    size: [0.93, 1.91, 0.28],
+    size: [1.19, 2.13, 0.5],
     build: (b) => spectator(b, 'armsUp', 2),
   },
   {
     id: 'spectator:leaning',
     family,
     budget: 240,
-    size: [0.64, 1.81, 0.77],
+    size: [0.75, 1.96, 1.0],
     build: (b) => spectator(b, 'leaning', 5),
   },
   {
@@ -42,7 +42,7 @@ export const spectatorProps: PropSpec[] = [
     id: 'brokenBikeRider',
     family,
     budget: 1500,
-    size: [2.73, 1.77, 0.48],
+    size: [2.73, 1.97, 0.53],
     build: (b) => brokenBikeRider(b),
   },
 ];

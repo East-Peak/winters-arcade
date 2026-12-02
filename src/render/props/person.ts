@@ -1,48 +1,59 @@
+import { DEFAULT_STYLE } from '../look';
 import type { Vec3 } from '../meshBuilder';
+import { LIFE, LIMB_RADIUS, rigFor, SLEEVE_RADIUS } from '../riderRound';
 import { PROP, SHIRTS } from './propPalette';
 import { type PropBuilder, shadeOf } from './propKit';
 
 /*
  * The one roadside person: spectators, feed-zone handlers, the crowd at the start, the finish and the
- * KOM. In the riders' round style at the Arcade dial: a rounded head in the riders' head-to-body
- * proportion (a head is about a seventh and a half of the height), a cap or hair, a rounded torso in a
- * plain shirt, tapered limbs, mitten hands, shoes. Faceted ellipsoids and tapered prisms, a couple of
- * hundred triangles: a crowd is many of these.
+ * KOM. The riders' own figure standing up: every size comes from the same rig the riders are built
+ * from at the Arcade dial (`rigFor(DEFAULT_STYLE)` on the rider's life-size parts), so a big head
+ * (the rider's, without the helmet) sitting right on the shoulders, big hands and shoes, thick
+ * limbs, a wide deep chest, a short torso and legs, the whole figure grown as the rider's is, in
+ * the rider's warmed skin. Faceted ellipsoids and tapered prisms: a crowd is many of these.
  */
 
 export const PERSON_POSES = ['standing', 'armsUp', 'leaning', 'offering'] as const;
 export type PersonPose = (typeof PERSON_POSES)[number];
 
-/** Four bodies: height scale, build (width scale) and whether a cap is worn. */
+/** Four bodies, a little taller, shorter, slighter or broader than the rider's figure; and a cap or not. */
 export const BODY_VARIANTS: readonly { height: number; build: number; cap: boolean }[] = [
   { height: 1.0, build: 1.0, cap: false },
-  { height: 1.05, build: 1.1, cap: true },
-  { height: 0.95, build: 0.92, cap: false },
-  { height: 1.0, build: 1.16, cap: true },
+  { height: 1.04, build: 1.06, cap: true },
+  { height: 0.96, build: 0.94, cap: false },
+  { height: 1.0, build: 1.08, cap: true },
 ];
+
+const RIG = rigFor(DEFAULT_STYLE);
+/** The figure's grow over life size (the riders' own), for parts built beside the person. */
+export const BODY_GROW = RIG.grow;
+const G = BODY_GROW;
+/** The rider's skin, warmed at the dial; the darker tone is the crowd's variety. */
+const SKIN = RIG.skin;
 
 /** Shoulder, elbow and hand of the left arm (x < 0); the right mirrors it, except in `offering`. */
 const ARMS: Record<PersonPose, [Vec3, Vec3, Vec3]> = {
   standing: [
-    [-0.23, 1.4, 0],
-    [-0.27, 1.12, 0.02],
-    [-0.27, 0.86, 0.08],
+    [-0.24, 1.32, 0],
+    [-0.27, 1.02, 0.03],
+    [-0.27, 0.77, 0.08],
   ],
   armsUp: [
-    [-0.23, 1.4, 0],
-    [-0.38, 1.7, 0],
-    [-0.46, 1.98, 0],
+    [-0.24, 1.34, 0],
+    [-0.4, 1.62, 0],
+    [-0.48, 1.86, 0],
   ],
   leaning: [
-    [-0.23, 1.36, 0.26],
-    [-0.25, 1.14, 0.5],
-    [-0.2, 1.08, 0.62],
+    [-0.24, 1.26, 0.24],
+    [-0.26, 1.04, 0.46],
+    [-0.22, 0.98, 0.7],
   ],
-  // The near arm stretched out toward the road, level with the chest, the bottle in the hand.
+  // The near arm bent out toward the road and forward, the bottle held up in the hand: a bigger
+  // body must not reach onto the asphalt from the handler's spot.
   offering: [
-    [-0.23, 1.4, 0.02],
-    [-0.5, 1.38, 0.1],
-    [-0.78, 1.34, 0.16],
+    [-0.24, 1.34, 0.02],
+    [-0.46, 1.2, 0.18],
+    [-0.6, 1.28, 0.38],
   ],
 };
 
@@ -186,14 +197,52 @@ export function bottle(b: PropBuilder, base: Vec3, color: number): void {
   limb(b, at(0.12), at(0.18), 0.034, 0.015, BOTTLE_CAP, 5);
 }
 
+/** The rider's head without the helmet: the skull and jaw egg at the dial's head size, centered on `c`. */
+export function personHead(b: PropBuilder, c: Vec3, skin: number = SKIN): void {
+  blob(b, c, headRadii(1), skin, 10, 4);
+}
+
+export const headRadii = (fit: number): Vec3 => [
+  (LIFE.head.width / 2) * RIG.head * G * fit,
+  (LIFE.head.height / 2) * RIG.head * G * fit,
+  (LIFE.head.depth / 2) * RIG.head * G * fit,
+];
+
+/** The rider's hand: a sphere at the dial's hand size, centered on `c`. */
+export function personHand(b: PropBuilder, c: Vec3, skin: number = SKIN): void {
+  const r = LIFE.hand * RIG.hand * G;
+  blob(b, c, [r, r, r], skin, 6, 2);
+}
+
+/** The rider's road shoe at the dial's shoe size, centered on `c`, toe toward +z. */
+export function personShoe(b: PropBuilder, c: Vec3, color: number = SHOE): void {
+  const k = RIG.shoe * G;
+  blob(
+    b,
+    c,
+    // A six-sided ring is 0.87 as long as it is wide in one direction: stretched to the true length.
+    [(LIFE.shoe.width / 2) * k, (LIFE.shoe.height / 2) * k, (LIFE.shoe.length / 2) * k * 1.155],
+    color,
+    6,
+    2,
+  );
+}
+
+/** The forearm, wrist end at `to`: the rider's forearm radii at the dial's limb thickness. */
+export function personForearm(b: PropBuilder, from: Vec3, to: Vec3, skin: number = SKIN): void {
+  const k = RIG.limb * G;
+  limb(b, from, to, LIMB_RADIUS.forearm * k, LIMB_RADIUS.forearmWrist * k, skin);
+}
+
 export interface PersonOptions {
   /** A bottle in the near hand, as an index of BOTTLE_COLORS (the `offering` pose; one is given if absent). */
   readonly bottle?: number;
 }
 
 /**
- * A person, 1.75 m tall at the middle height, facing +z, in a pose and one of the six shirt colors
- * (`shirt` indexes SHIRTS; build, height, cap, trousers, skin and hair follow it so a crowd varies).
+ * A person facing +z in a pose and one of the six shirt colors (`shirt` indexes SHIRTS; build,
+ * height, cap, trousers, skin and hair follow it so a crowd varies). Built in the rider's figure at
+ * the Arcade dial: about 1.9 m to the top of the head at the middle height.
  */
 export function person(
   b: PropBuilder,
@@ -205,64 +254,66 @@ export function person(
   const body = BODY_VARIANTS[k % BODY_VARIANTS.length]!;
   const top = SHIRTS[k] as number;
   const trousers = k % 2 === 0 ? PROP.jeans : PROP.shorts;
-  const skin = k % 3 === 2 ? PROP.skinDark : PROP.skin;
+  const skin = k % 3 === 2 ? PROP.skinDark : SKIN;
   const hair = k % 3 === 0 ? PROP.hair : k % 3 === 1 ? 0x6b4a2c : 0xa8864f;
   const cap = SHIRTS[(k + 3) % SHIRTS.length] as number;
-  const H = body.height;
-  const W = body.build;
+  const H = body.height * G;
+  const W = body.build * G;
   const lean = pose === 'leaning' ? 0.22 : 0;
-  const P = (x: number, y: number, z: number): Vec3 => [x * W, y * H, z];
+  // Figure space (life size, before the grow) to the drawing: build across, height up.
+  const P = (x: number, y: number, z: number): Vec3 => [x * W, y * H, z * G];
+  const L = RIG.limb * G;
+  const R = LIMB_RADIUS;
 
-  // Legs: tapered from the hip to the ankle, a shoe each.
-  for (const x of [-0.1, 0.1]) {
-    limb(b, P(x, 0.9, 0), P(x * 0.95, 0.09, 0.01), 0.075 * W, 0.045 * W, trousers);
-    blob(b, P(x * 0.95, 0.045, 0.06), [0.05 * W, 0.045 * H, 0.11], SHOE, 5, 2);
+  // Legs: the rider's thigh down to the ankle in one taper, a big shoe each.
+  for (const x of [-0.11, 0.11]) {
+    limb(b, P(x, 0.89, 0), P(x, 0.09, 0), R.thigh * L, R.ankle * L * 1.3, trousers);
+    personShoe(b, P(x, 0.05, 0.1));
   }
-  // Hips and chest, rounded; leaning pitches the chest forward over the hips.
-  blob(b, P(0, 0.93, 0), [0.19 * W, 0.12 * H, 0.12], trousers, 6, 2);
-  blob(b, P(0, 1.24, lean * 0.5), [0.22 * W, 0.26 * H, 0.14], top, 8, 3);
-  // The head: a seventh and a half of the height, as the riders' is, on a short neck.
+  // Hips, then a wide deep chest (the rider's chunk), pitched forward over the hips when leaning.
+  blob(b, P(0, 0.93, 0), [0.19 * W, 0.1 * H, 0.108 * G], trousers, 6, 2);
+  blob(b, P(0, 1.19, lean * 0.5), [0.24 * W, 0.2 * H, 0.14 * G], top, 8, 3);
+  // The head sits on the shoulders: no neck to speak of.
   const dz = lean + (pose === 'leaning' ? 0.08 : 0);
   const dy = pose === 'leaning' ? -0.04 : 0;
-  limb(b, P(0, 1.45, dz * 0.6), P(0, 1.53 + dy, dz), 0.045 * W, 0.04 * W, skin, 5);
-  const head: Vec3 = P(0, 1.63 + dy, dz);
-  blob(b, head, [0.085 * W, 0.115 * H, 0.1], skin, 8, 3);
+  const head: Vec3 = P(0, 1.5 + dy, dz);
+  personHead(b, head, skin);
+  const [hr, hh, hd] = headRadii(1);
   if (body.cap) {
     // A cap: the crown in a shirt color and a short brim ahead.
+    blob(b, [head[0], head[1] + 0.012, head[2]], [hr * 1.05, hh * 1.04, hd * 1.05], cap, 8, 3, 0.2);
     blob(
       b,
-      [head[0], head[1] + 0.02 * H, head[2] - 0.005],
-      [0.093 * W, 0.115 * H, 0.108],
+      [head[0], head[1] + hh * 0.12, head[2] + hd * 1.0],
+      [hr * 0.8, 0.014, hd * 0.55],
       cap,
-      8,
-      3,
-      0.15,
+      4,
+      2,
     );
-    blob(b, [head[0], head[1] + 0.03 * H, head[2] + 0.11], [0.07 * W, 0.012, 0.06], cap, 5, 2);
   } else {
     // Hair covering the crown and the back of the head.
     blob(
       b,
-      [head[0], head[1] + 0.012 * H, head[2] - 0.012],
-      [0.09 * W, 0.115 * H, 0.108],
+      [head[0], head[1] + 0.008, head[2] - hd * 0.04],
+      [hr * 1.04, hh * 1.03, hd * 1.04],
       hair,
       8,
       3,
-      0.2,
+      0.3,
     );
   }
-  // Arms: tapered, a mitten at the end of each.
+  // Arms: a sleeve to the elbow, the rider's forearm to a rider's hand.
   const [shoulder, elbow, hand] = ARMS[pose];
   for (const s of [-1, 1]) {
-    // Offering: the left arm (x < 0) is stretched out; the right hangs.
+    // Offering: the left arm (x < 0) is bent out; the right hangs.
     const pick =
       pose === 'offering' && s === 1 ? ARMS.standing : ([shoulder, elbow, hand] as const);
-    const m = (p: Vec3): Vec3 => [s === -1 ? p[0] * W : -p[0] * W, p[1] * H, p[2]];
+    const m = (p: Vec3): Vec3 => [s === -1 ? p[0] * W : -p[0] * W, p[1] * H, p[2] * G];
     const [sh, el, ha] = pick;
-    limb(b, m(sh), m(el), 0.052 * W, 0.042 * W, top);
-    limb(b, m(el), m(ha), 0.042 * W, 0.032 * W, skin);
+    limb(b, m(sh), m(el), SLEEVE_RADIUS * L, R.upperArm * L, top, 5);
+    personForearm(b, m(el), m(ha), skin);
     const [hx, hy, hz] = m(ha);
-    blob(b, [hx, hy - 0.025, hz], [0.04, 0.05, 0.035], skin, 6, 2);
+    personHand(b, [hx, hy, hz], skin);
     if (pose === 'offering' && s === -1) {
       bottle(
         b,
