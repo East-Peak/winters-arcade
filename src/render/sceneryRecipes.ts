@@ -71,7 +71,9 @@ const TOWN: ZoneRecipe = {
     { id: 'town-block', every: 0, side: 0, lateral: 20, at: [16, 46] },
     { id: 'lamp-post', every: 14, side: 0, lateral: 10.5, span: [2, 62] },
     { id: 'crowd', every: 4.4, side: 0, lateral: 12, span: [6, 64] },
-    { id: 'apron', every: 0, side: 0, lateral: 34, span: [0, 80] },
+    // The paved lot ends square just past the last building and the crowd; a short dirt fade follows.
+    { id: 'apron', every: 0, side: 0, lateral: 34, span: [0, 66] },
+    { id: 'apron-fade', every: 0, side: 0, lateral: 34, span: [66, 80] },
   ],
   backdrop: 'valley',
 };
@@ -87,7 +89,7 @@ const TOWN_EDGE: ZoneRecipe = {
   rowSideShare: { [-1]: 1.6, 1: 0.4 },
   shoulder: VALLEY_SHOULDER,
   relief: FLAT,
-  roadside: [{ id: 'apron-fade', every: 0, side: 0, lateral: 22, span: [80, 98] }],
+  roadside: [],
   backdrop: 'valley',
 };
 
@@ -115,7 +117,6 @@ const STRAIGHT: ZoneRecipe = {
   relief: FLAT,
   roadside: [
     wireFence(480, 1100),
-    { id: 'culvert-headwall', every: 0, side: 1, lateral: 11, at: [567, 672] },
     homes(1, 40, [640]),
     { id: 'barn', every: 0, side: 1, lateral: 54, at: [840] },
     { id: 'hay-stack', every: 0, side: 1, lateral: 38, at: [866] },
@@ -190,7 +191,6 @@ const FOOT: ZoneRecipe = {
     homes(-1, 24, [2352, 2470]),
     homes(-1, 40, [2405, 2543]),
     { id: 'pipe-gate', every: 0, side: 1, lateral: 10, at: [2150] },
-    { id: 'culvert-headwall', every: 0, side: 1, lateral: 11, at: [2120] },
     { id: 'power-crossing', every: 0, side: 0, lateral: 0, at: [2568] },
   ],
   backdrop: 'hills',
@@ -224,7 +224,6 @@ const CLIMB_WOODS = climb(
   3,
   { valleyOak: 3, foothillOak: 5, grayPine: 0.25 },
   [
-    { id: 'pipe-gate', every: 0, side: 1, lateral: 10, at: [2760] },
     homes(1, 34, [2833]),
     { id: 'side-road', every: 0, side: 1, lateral: 0, at: [2872, 2932] },
     { id: 'side-road', every: 0, side: -1, lateral: 0, at: [2896] },
@@ -321,18 +320,14 @@ const finale = (
   ...over,
 });
 const FIN_OPEN = finale('open-grass', 'dryPasture', []);
-const FIN_CREEK = finale(
-  'creek-trees',
-  'dryPasture',
-  [{ id: 'creek-trees', every: 0, side: -1, lateral: 22, span: [5368, 5505] }],
-  {
-    trees: {
-      density: 1.2,
-      mix: { riparian: 3, valleyOak: 2 },
-      sideOnly: { riparian: -1, valleyOak: -1 },
-    },
+const FIN_CREEK = finale('creek-trees', 'dryPasture', [], {
+  // No water runs here (the creek ends at its last bridge, 5219): a few trees on the left, scattered.
+  trees: {
+    density: 0.15,
+    mix: { riparian: 3, valleyOak: 2 },
+    sideOnly: { riparian: -1, valleyOak: -1 },
   },
-);
+});
 const FIN_ORCHARD = finale(
   'canal-orchard',
   'orchardFloor',

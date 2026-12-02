@@ -4,11 +4,12 @@ import type { MeshBuilder, Vec3 } from './meshBuilder';
 import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
 import type { Strip } from './roadside';
 import type { TerrainField } from './terrainField';
+import { surfaceAt } from './terrainMesh';
 
 /** Pale gravel and dust. */
 export const GRAVEL = 0xc2b49c;
-/** Gravel lies this far above the ground, metres, so it wins the depth test without floating. */
-const LIFT = 0.06;
+/** Gravel lies this far above the ground as drawn, metres, so it wins the depth test without floating. */
+const LIFT = 0.1;
 
 /**
  * A strip of gravel on the ground: a farm drive from the shoulder to the yard, or a gate's apron.
@@ -17,7 +18,7 @@ const LIFT = 0.06;
 export function addStrip(b: MeshBuilder, field: TerrainField, track: Track, strip: Strip): void {
   const corner = (ds: number, lateral: number): Vec3 => {
     const p = toWorld(track, strip.s + ds, strip.side * lateral);
-    const ground = field.heightAt(p.x, p.z);
+    const ground = surfaceAt(field, p.x, p.z);
     // On the shoulder the strip lies on the shoulder's slope, which stands above the ground near the asphalt.
     const slope =
       strip.shoulder !== undefined && lateral <= strip.shoulder

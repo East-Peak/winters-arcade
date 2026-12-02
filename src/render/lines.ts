@@ -1,6 +1,12 @@
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
-import { roadsideRuns, type RoadsideRun, type SceneryTable, type Side } from './sceneryZones';
+import {
+  roadsideRuns,
+  shoulderAt,
+  type RoadsideRun,
+  type SceneryTable,
+  type Side,
+} from './sceneryZones';
 import type { TerrainField } from './terrainField';
 
 /*
@@ -10,7 +16,7 @@ import type { TerrainField } from './terrainField';
  * ends there with a post.
  */
 
-export type LineKind = 'wire' | 'rail' | 'pole';
+export type LineKind = 'wire' | 'rail' | 'pole' | 'guard';
 
 /** One post of a chain: its foot on the ground, and the lap distance it stands abeam of. */
 export interface LinePoint {
@@ -42,8 +48,8 @@ const KINDS: readonly { kind: LineKind; id: string; spacing: number }[] = [
   { kind: 'pole', id: 'utility-pole', spacing: 35.4 },
 ];
 
-/** A stretch between breaks shorter than this carries no line (two poles never stand close together). */
-const SHORTEST: Readonly<Record<LineKind, number>> = { wire: 3, rail: 3, pole: 18 };
+/** A stretch between breaks shorter than this carries no line (a fence is at least three posts, and two poles never stand close together). */
+const SHORTEST: Readonly<Record<LineKind, number>> = { wire: 8.6, rail: 9.7, pole: 18, guard: 8 };
 
 /** The laps of [from, to] left after the gaps of one side are taken out, in order. */
 function between(
@@ -108,6 +114,42 @@ export function planLines(
           out.push({ kind, side: run.side, lateral: run.lateral, points });
         }
       }
+    }
+  }
+  return out;
+}
+
+/** Metres between a guardrail's posts, and how far past the shoulder's edge they stand. */
+export const GUARD_GAP = 3.8;
+export const GUARD_SETBACK = 0.7;
+
+/**
+ * Guardrail on the outside of bends: one chain per stretch at the shoulder's own edge (its posts
+ * stand `GUARD_SETBACK` m beyond it, wherever the shoulder's width changes), broken at the gaps.
+ */
+export function planGuard(
+  track: Track,
+  field: TerrainField,
+  table: SceneryTable,
+  gaps: readonly LineGap[],
+  stretches: readonly { side: Side; from: number; to: number }[],
+): Line[] {
+  const out: Line[] = [];
+  for (const { side, from, to } of stretches) {
+    for (const [a, b] of between(from, to, gaps, side, SHORTEST.guard)) {
+      const n = Math.max(1, Math.ceil((b - a) / GUARD_GAP));
+      const points: LinePoint[] = [];
+      for (let i = 0; i <= n; i++) {
+        const s = a + ((b - a) * i) / n;
+        const p = toWorld(track, s, side * (shoulderAt(table, s).out + GUARD_SETBACK));
+        points.push({ x: p.x, y: field.heightAt(p.x, p.z), z: p.z, s });
+      }
+      out.push({
+        kind: 'guard',
+        side,
+        lateral: shoulderAt(table, (a + b) / 2).out + GUARD_SETBACK,
+        points,
+      });
     }
   }
   return out;

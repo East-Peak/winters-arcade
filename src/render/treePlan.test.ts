@@ -45,8 +45,10 @@ describe('the scattered trees of the full lap', () => {
   });
 
   it('are thin on the farmland and thick along the creek', () => {
-    const [farm, creek] = [perHundred(scatter, 100, 1000), perHundred(scatter, 5300, 5900)];
+    const [farm, creek] = [perHundred(scatter, 100, 1000), perHundred(scatter, 4660, 5200)];
     expect(creek).toBeGreaterThan(farm * 1.5);
+    // Past the creek's last bridge (5219) the trees stand scattered: no more than the farmland's.
+    expect(perHundred(scatter, 5300, 5500)).toBeLessThan(farm * 2);
   });
 
   it('are the kinds of the zone they stand in', () => {
@@ -202,12 +204,11 @@ describe('the creek trees', () => {
     expect(long.filter((t) => t.kind === 'riparian').length).toBeGreaterThan(long.length * 0.5);
   });
 
-  it('also stand for the last creek trees, and nowhere else', () => {
-    expect(creekTrees.filter((t) => t.s >= 5368 && t.s <= 5505).length).toBeGreaterThan(8);
+  it('stand along the creek and by the dam, none where no water runs (5240 to 5790)', () => {
+    expect(creekTrees.filter((t) => t.s >= 5240 && t.s <= 5790)).toEqual([]);
     for (const t of creekTrees) {
       const inside = [
         [4640, 5234],
-        [5368, 5505],
         [5800, 5866],
       ].some(([a, b]) => t.s >= a! - 15 && t.s <= b! + 15);
       expect(inside).toBe(true);

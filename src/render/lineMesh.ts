@@ -1,6 +1,6 @@
 import type { Vec3 } from './meshBuilder';
 import { POLE_ARM_HEIGHT, utilityPole } from './props/poles';
-import type { PropBuilder } from './props/propKit';
+import { beam, slab, type PropBuilder } from './props/propKit';
 import { PROP } from './props/propPalette';
 import { stringWire } from './props/propKit';
 import type { Line, LinePoint } from './lines';
@@ -15,6 +15,32 @@ const SAG = 0.7;
 
 /** Draws one piece of a chain between two points, into the tile that holds `at`. */
 export type TileOf = (x: number, z: number) => PropBuilder;
+
+/** A guardrail chain: a steel post at every point and a galvanized beam from post to post. */
+function addGuard(tileOf: TileOf, line: Line): void {
+  const { points } = line;
+  points.forEach((p, i) => {
+    slab(
+      tileOf(p.x, p.z),
+      [p.x - 0.07, p.y, p.z - 0.07],
+      [p.x + 0.07, p.y + 0.8, p.z + 0.07],
+      PROP.steelDark,
+      true,
+    );
+    const q = points[i + 1];
+    if (q) {
+      beam(
+        tileOf((p.x + q.x) / 2, (p.z + q.z) / 2),
+        [p.x, p.y + 0.62, p.z],
+        [q.x, q.y + 0.62, q.z],
+        0.08,
+        0.3,
+        PROP.galvanized,
+        true,
+      );
+    }
+  });
+}
 
 /** A fence chain: a post at every point, strands from post to post, each end exactly on a post. */
 function addFence(tileOf: TileOf, line: Line): void {
@@ -72,6 +98,7 @@ function addPoles(tileOf: TileOf, line: Line): void {
 
 /** Draws a chain: fences and pole lines. */
 export function addLine(tileOf: TileOf, line: Line): void {
-  if (line.kind === 'pole') addPoles(tileOf, line);
+  if (line.kind === 'guard') addGuard(tileOf, line);
+  else if (line.kind === 'pole') addPoles(tileOf, line);
   else addFence(tileOf, line);
 }

@@ -2,7 +2,7 @@ import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { Vec3 } from './meshBuilder';
 import { smoothstep } from './noise';
-import { TERRAIN_CELL } from './terrainMesh';
+import { surfaceAt } from './terrainMesh';
 import { creekMeander } from './treePlan';
 import { PROP } from './props/propPalette';
 import type { PropBuilder } from './props/propKit';
@@ -102,29 +102,6 @@ export interface WaterChain {
 }
 export type End = 'bridge' | 'culvert' | 'dam';
 
-/**
- * The highest the drawn ground can be at a point: the terrain is built on a grid of `TERRAIN_CELL`
- * metres, so a bed a few metres wide is smoothed away between its vertices. The highest of the
- * four corners of the cell holds every triangle of it.
- */
-function groundTop(field: TerrainField, x: number, z: number): number {
-  const { minX, minZ } = field.bounds;
-  const [i, j] = [Math.floor((x - minX) / TERRAIN_CELL), Math.floor((z - minZ) / TERRAIN_CELL)];
-  let top = -Infinity;
-  for (const [a, b] of [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-    [1, 1],
-  ] as const) {
-    top = Math.max(
-      top,
-      field.heightAt(minX + (i + a) * TERRAIN_CELL, minZ + (j + b) * TERRAIN_CELL),
-    );
-  }
-  return Math.max(top, field.heightAt(x, z));
-}
-
 /** A creek as a ribbon of cross-sections 4 m apart: a dark shallow bed with a thread of water, each piece joined to the next. */
 export function addCreek(
   tileOf: (x: number, z: number) => PropBuilder,
@@ -136,8 +113,8 @@ export function addCreek(
     const c = creek.lateralAt(s);
     const [l, r] = [toWorld(track, s, c - half), toWorld(track, s, c + half)];
     return [
-      [l.x, groundTop(field, l.x, l.z) + up, l.z],
-      [r.x, groundTop(field, r.x, r.z) + up, r.z],
+      [l.x, surfaceAt(field, l.x, l.z) + up, l.z],
+      [r.x, surfaceAt(field, r.x, r.z) + up, r.z],
     ];
   };
   const n = Math.ceil((creek.to - creek.from) / 4);

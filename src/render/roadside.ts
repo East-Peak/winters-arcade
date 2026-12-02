@@ -15,8 +15,9 @@ import {
 import { PROP } from './props/propPalette';
 import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
+import { GRAVEL } from './strips';
 import { planJunction, type Junction } from './junction';
-import { planLines, type Line, type LineGap } from './lines';
+import { planGuard, planLines, type Line, type LineGap } from './lines';
 import { canalWater, planCanals, planCreeks, type Canal, type Creek } from './waterways';
 
 /*
@@ -94,6 +95,22 @@ export const ON_ROAD = new Set(['startGantry', 'concreteBridge', 'narrowBridge']
 const PI = Math.PI;
 /** Just over the asphalt's edge (3.5 m from the centerline): where a drive or a side road starts. */
 const ROAD_EDGE = 3.9;
+
+/** A side road's dirt track runs this far beyond the shoulder, metres, and fades into the ground over the last stretch. */
+export const TRACK_LENGTH = 45;
+const TRACK_FADE = 20;
+/** The ground's own gold, where a track fades out. */
+const TRACK_FADE_TO = 0xd4b36c;
+
+/** The town lot's own ground color (where the pavement fades out). */
+const TOWN_LOT = 0xc9bfa6;
+
+/** Two 0xRRGGBB colors blended: `t` 0 is `a`, 1 is `b`. */
+function mixColor(a: number, b: number, t: number): number {
+  const channel = (shift: number): number =>
+    Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
 
 /** The lateral range [from, to] cut into bands of 5 m or less, each one a strip that follows the ground. */
 function bands(from: number, to: number): [number, number][] {
@@ -225,7 +242,8 @@ function put(
   extra: { y?: number; variant?: number; free?: boolean; reach?: number } = {},
 ): Placement | null {
   const shoulder = shoulderAt(c.table, s).out;
-  const rideable = ON_ROAD.has(prop) || lateral >= shoulder + 1;
+  // A mailbox stands at the shoulder's edge, by its drive: the one prop that does.
+  const rideable = ON_ROAD.has(prop) || lateral >= shoulder + (prop === 'mailboxCluster' ? 0.4 : 1);
   if (!rideable || lateral > MAX_LATERAL) return null;
   if (!extra.free && blocked(c.avoid, s, side, lateral)) return null;
   const p = toWorld(c.track, s, side * lateral);
@@ -328,6 +346,7 @@ export function planRoadside(
   };
   let highway: HighwayPlan | null = null;
   const junctions: Junction[] = [];
+  const guardStretches: { side: Side; from: number; to: number }[] = [];
   const canals = planCanals(table);
   const baleRows = pieces(track.course, 'bales');
   const baleRanges = baleRows.map((r) => [r.from, r.to] as const);
@@ -361,7 +380,7 @@ export function planRoadside(
       // The drive runs from the asphalt's edge, over the shoulder, to the house; the mailbox stands
       // at the shoulder's edge beside it.
       const out = shoulderAt(table, s - 4).out;
-      put(c, 'mailboxCluster', s - 1, side, out + 1.3, yawToRoad, { free: true });
+      put(c, 'mailboxCluster', s - 1, side, out + 0.5, yawToRoad, { free: true });
       for (const [from, to] of bands(ROAD_EDGE, back - 6.2)) {
         c.strips.push({ s: s - 4, width: 3.5, side, from, to, shoulder: out });
       }
@@ -425,13 +444,9 @@ export function planRoadside(
     // A gate opens onto a drive: a gravel apron from the shoulder to just past the gate.
     for (const slot of id('pipe-gate')) {
       const shoulder = shoulderAt(table, slot.s).out;
-      c.strips.push({
-        s: slot.s,
-        width: 4.5,
-        side: slot.side,
-        from: shoulder,
-        to: slot.lateral + 3,
-      });
+      for (const [from, to] of bands(ROAD_EDGE, slot.lateral + 3)) {
+        c.strips.push({ s: slot.s, width: 3.5, side: slot.side, from, to, shoulder });
+      }
     }
 
     // --- the start: gantry on the road, town blocks, truss bridge
@@ -515,8 +530,21 @@ export function planRoadside(
     for (const slot of id('side-road')) {
       gaps.push({ side: slot.side, s: slot.s, half: 5 });
       const out = shoulderAt(table, slot.s).out;
-      for (const [from, to] of bands(ROAD_EDGE, out + 15)) {
-        c.strips.push({ s: slot.s, width: 4.5, side: slot.side, from, to, shoulder: out });
+      // A dirt track 3.5 m wide from the shoulder, 45 m on, its last 20 m fading into the ground.
+      for (const [from, to] of bands(ROAD_EDGE, out + TRACK_LENGTH)) {
+        const fade = Math.max(
+          0,
+          Math.min(1, (from - (out + TRACK_LENGTH - TRACK_FADE)) / TRACK_FADE),
+        );
+        c.strips.push({
+          s: slot.s,
+          width: 3.5,
+          side: slot.side,
+          from,
+          to,
+          shoulder: out,
+          ...(fade > 0 ? { color: mixColor(GRAVEL, TRACK_FADE_TO, fade) } : {}),
+        });
       }
     }
     // The ramp beside the road: a strip of asphalt, a few metres wide, a little off the shoulder.
@@ -538,6 +566,9 @@ export function planRoadside(
       ['apron', PROP.concrete],
       ['apron-fade', 0xc9bd9e],
     ] as const) {
+      // The fade runs from the pavement's own color to the town lot's ground, a piece at a time.
+      const piecesFade = (run: { from: number; to: number }, s: number): number =>
+        id === 'apron-fade' ? (s - run.from) / (run.to - run.from) : 0;
       for (const run of roadsideRuns(zone, id)) {
         const pieces = Math.ceil((run.to - run.from) / 12.5);
         const width = (run.to - run.from) / pieces;
@@ -555,7 +586,10 @@ export function planRoadside(
                 side,
                 from: from + b * step,
                 to: from + (b + 1) * step,
-                color,
+                color:
+                  id === 'apron-fade'
+                    ? mixColor(PROP.concrete, TOWN_LOT, piecesFade(run, s))
+                    : color,
                 lift: 0.1,
               });
             }
@@ -614,16 +648,11 @@ export function planRoadside(
     if (guard) {
       for (const bend of bends(guard.count ?? 3, 200)) {
         const outside: Side = bend.turn > 0 ? -1 : 1;
-        run(
-          c,
-          'guardrail',
-          11.4,
-          bend.start - 8,
-          Math.max(bend.end + 8, bend.start + 40),
-          outside,
-          guard.lateral,
-          baleGaps,
-        );
+        guardStretches.push({
+          side: outside,
+          from: bend.start - 8,
+          to: Math.max(bend.end + 8, bend.start + 40),
+        });
         const chev = setOf(zone, 'chevron-board');
         if (chev) {
           for (let k = 0; k < 4; k++) {
@@ -699,7 +728,10 @@ export function planRoadside(
       });
   }
 
-  const lines = planLines(track, field, table, gaps);
+  const lines = [
+    ...planLines(track, field, table, gaps),
+    ...planGuard(track, field, table, [...gaps, ...baleGaps], guardStretches),
+  ];
   return {
     placements: c.out,
     footprints: c.feet,

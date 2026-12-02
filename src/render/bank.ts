@@ -3,6 +3,7 @@ import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { smoothstep } from './noise';
 import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
+import { surfaceAt } from './terrainMesh';
 import type { Vec3 } from './meshBuilder';
 import { PALETTE } from './palette';
 import { PROP } from './props/propPalette';
@@ -286,7 +287,7 @@ export function addCrossRoad(
   const at = (m: number, u: number, lift: number): Vec3 => {
     const x = road.ax + ux * m - uz * u;
     const z = road.az + uz * m + ux * u;
-    let y = field.heightAt(x, z);
+    let y = surfaceAt(field, x, z);
     if (road.shoulder !== undefined) {
       // On the race road's shoulder the surface stands above the ground, falling from the asphalt's edge.
       const near = field.probe(x, z);

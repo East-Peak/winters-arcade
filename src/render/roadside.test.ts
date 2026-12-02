@@ -69,7 +69,10 @@ describe('the props of the full lap', () => {
       if (ON_ROAD.has(p.prop)) continue;
       if (p.prop === 'vulture') continue;
       const out = shoulderAt(table, p.s).out;
-      expect(Math.abs(p.lateral)).toBeGreaterThanOrEqual(out + 1 - 1e-6);
+      // (A mailbox stands at the shoulder's edge by its drive, 0.5 m beyond it.)
+      expect(Math.abs(p.lateral)).toBeGreaterThanOrEqual(
+        out + (p.prop === 'mailboxCluster' ? 0.4 : 1) - 1e-6,
+      );
     }
   });
 
@@ -105,6 +108,8 @@ const houses = (from: number, to: number) => of(/^(ruralHouse|farmhouse)$/, from
 const left = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral < 0);
 const right = <T extends { lateral: number }>(list: T[]): T[] => list.filter((p) => p.lateral > 0);
 
+const STUBS = new Set([2872, 2896, 2932, 3077]);
+
 describe('drives, mailboxes, side roads and stop signs, lap-wide', () => {
   const homes = all.filter((p) => /^(ruralHouse|farmhouse)$/.test(p.prop));
   const drivesOf = (home: (typeof homes)[number]) =>
@@ -135,13 +140,13 @@ describe('drives, mailboxes, side roads and stop signs, lap-wide', () => {
     }
   });
 
-  it('puts every mailbox within 2 m of the shoulder, beside its drive, and none in the grass', () => {
+  it('puts every mailbox within 0.6 m of the shoulder edge, beside its drive, and none in the grass', () => {
     const boxes = all.filter((p) => p.prop === 'mailboxCluster');
     expect(boxes.length).toBe(homes.length);
     for (const box of boxes) {
       const out = shoulderAt(table, box.s).out;
-      expect(Math.abs(box.lateral) - out).toBeLessThanOrEqual(2);
-      expect(Math.abs(box.lateral) - out).toBeGreaterThanOrEqual(1);
+      expect(Math.abs(box.lateral) - out).toBeLessThanOrEqual(0.6);
+      expect(Math.abs(box.lateral) - out).toBeGreaterThanOrEqual(0.3);
       const home = homes.find(
         (h) => Math.sign(h.lateral) === Math.sign(box.lateral) && Math.abs(h.s - 4 - box.s) < 4.5,
       );
@@ -153,13 +158,13 @@ describe('drives, mailboxes, side roads and stop signs, lap-wide', () => {
     const stubs = [
       ...new Map(
         plan.strips
-          .filter((s) => !s.color && s.width === 4.5 && s.s > 2800 && s.s < 3100)
+          .filter((s) => STUBS.has(Math.round(s.s)) && s.width === 3.5)
           .map((s) => [s.s, s]),
       ).values(),
     ];
     expect(stubs).toHaveLength(4);
     for (const stub of stubs) {
-      const same = plan.strips.filter((p) => p.s === stub.s && p.width === 4.5);
+      const same = plan.strips.filter((p) => p.s === stub.s && p.width === 3.5);
       expect(Math.min(...same.map((p) => p.from))).toBeLessThanOrEqual(4.0);
       for (const p of same) expect(p.shoulder).toBe(shoulderAt(table, p.s).out);
     }
@@ -229,7 +234,7 @@ describe('the start', () => {
     expect(of('lampPost', 0, 70).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('lays a paved apron under and between the blocks out past the barriers for 0 to 80 m, on both sides, fading to dirt', () => {
+  it('lays a paved apron under and between the blocks out past the last building and the crowd, 0 to 66 m, on both sides, then a short fade to the ground', () => {
     const paved = plan.strips.filter((p) => p.color === PROP.concrete && p.s < 100);
     for (const side of [-1, 1]) {
       const mine = paved.filter((p) => p.side === side);
@@ -243,7 +248,8 @@ describe('the start', () => {
       const along = [...pieces.keys()].sort((a, b) => a - b);
       expect(along.length).toBeGreaterThanOrEqual(6);
       expect(along[0]!).toBeLessThan(10);
-      expect(along.at(-1)!).toBeGreaterThan(70);
+      expect(along.at(-1)!).toBeGreaterThan(58);
+      expect(along.at(-1)!).toBeLessThan(66);
       for (const piece of pieces.values()) {
         expect(piece.from).toBeLessThan(11);
         expect(piece.to).toBeGreaterThanOrEqual(34);
@@ -252,12 +258,16 @@ describe('the start', () => {
       for (let i = 1; i < along.length; i++)
         expect(along[i]! - along[i - 1]!).toBeLessThanOrEqual(12.6);
     }
-    const fade = plan.strips.filter((p) => p.color === 0xc9bd9e);
+    // The fade: 66 to 80 m, in the same width as the pavement (no wedge beyond it), its color going from
+    // concrete to the lot's ground.
+    const fade = plan.strips.filter(
+      (p) => p.s > 66 && p.s < 80 && p.to - p.from <= 5.01 && p.side === 1,
+    );
     expect(fade.length).toBeGreaterThanOrEqual(2);
-    for (const p of fade) {
-      expect(p.s).toBeGreaterThan(78);
-      expect(p.to).toBeLessThan(26);
-    }
+    expect(Math.max(...fade.map((p) => p.to))).toBeGreaterThanOrEqual(34);
+    expect(
+      plan.strips.filter((p) => p.s > 80 && p.s < 400 && p.lift === 0.1 && p.width > 5),
+    ).toEqual([]);
   });
 
   it('keeps the town at the start only: no brick blocks, lamp posts or truss bridge in the last 600 m, or past 150 m at all', () => {
@@ -291,9 +301,8 @@ describe('the straight beside the interstate', () => {
     expect(of('latticeTower', 0, 2000)).toEqual([]);
   });
 
-  it('has culverts at 567 and 672', () => {
-    const culverts = of('culvertHeadwall', 460, 1100).map((p) => Math.round(p.s));
-    expect(culverts).toEqual([567, 672]);
+  it('stands no culvert headwall alone in the open: none is placed, since none has a drive or ditch through it', () => {
+    expect(all.filter((p) => p.prop === 'culvertHeadwall')).toEqual([]);
   });
 
   it('has the highway beside it and a ramp strip alongside on the left at 1050 to 1100', () => {
@@ -400,7 +409,7 @@ describe('the foot of the climb and the feed zone', () => {
     expect(Math.max(...cluster.map((h) => h.s))).toBeLessThanOrEqual(2545);
   });
 
-  it('has rail fences (none on the feed tents), a gate and a culvert, and no barn or hay stack', () => {
+  it('has rail fences (none on the feed tents), a gate, and no barn or hay stack', () => {
     expect(plan.lines.some((l) => l.kind === 'rail' && l.points.length > 10)).toBe(true);
     expect(of('barn:white', 2000, 2300)).toEqual([]);
     expect(of('hayStack', 2000, 2600)).toEqual([]);
@@ -440,7 +449,7 @@ describe('the climb and the descent', () => {
     const stubs = [
       ...new Map(
         plan.strips
-          .filter((s) => s.s > 2800 && s.s < 3100 && !s.color && s.width === 4.5)
+          .filter((s) => STUBS.has(Math.round(s.s)) && s.width === 3.5)
           .map((s) => [s.s, s]),
       ).values(),
     ];
@@ -451,11 +460,13 @@ describe('the climb and the descent', () => {
       [3077, -1],
     ]);
     for (const stub of stubs) {
-      const same = plan.strips.filter((p) => p.s === stub.s && p.width === 4.5);
+      const same = plan.strips.filter((p) => p.s === stub.s && p.width === 3.5);
       const length = Math.max(...same.map((p) => p.to)) - Math.min(...same.map((p) => p.from));
-      // From the asphalt's edge, over the shoulder, a stub 10 to 20 m beyond the shoulder.
-      expect(length - (shoulderAt(table, stub.s).out - 3.9)).toBeGreaterThanOrEqual(10);
-      expect(length - (shoulderAt(table, stub.s).out - 3.9)).toBeLessThanOrEqual(20);
+      // From the asphalt's edge, over the shoulder, a track 40 to 60 m beyond the shoulder, its last bands fading.
+      expect(length - (shoulderAt(table, stub.s).out - 3.9)).toBeGreaterThanOrEqual(40);
+      expect(length - (shoulderAt(table, stub.s).out - 3.9)).toBeLessThanOrEqual(60);
+      expect(same.some((p) => p.color !== undefined)).toBe(true);
+      expect(same.every((p) => p.width === 3.5)).toBe(true);
     }
   });
 
@@ -470,7 +481,8 @@ describe('the climb and the descent', () => {
     // switchbacks: banks are not placed (the prop stays in the library).
     expect(of('roadCut')).toEqual([]);
     expect(of(/^rockOutcrop/, 2600, 3400).length).toBeGreaterThan(2);
-    expect(of('pipeGate', 2600, 3400)).toHaveLength(1);
+    // A gate stands only in a fence: the lone one at 2760 stood in the open and read as a fallen fence.
+    expect(of('pipeGate', 2600, 3400)).toEqual([]);
     const vultures = of('vulture');
     expect(vultures).toHaveLength(2);
     for (const v of vultures) {
@@ -483,18 +495,22 @@ describe('the climb and the descent', () => {
   });
 
   it('puts guardrail and chevrons on the outside of the sharpest descent bends that have no bales, and a barn 62 m right at 4228', () => {
-    const rails = of('guardrail', 3400, 4300);
-    expect(rails.length).toBeGreaterThan(3);
+    const rails = plan.lines.filter(
+      (l) => l.kind === 'guard' && l.points[0]!.s > 3400 && l.points[0]!.s < 4300,
+    );
+    expect(rails.length).toBeGreaterThanOrEqual(2);
     for (const bale of pieces(track.course, 'bales')) {
       for (const r of rails) {
-        if (r.s > bale.from - 10 && r.s < bale.to + 10) {
-          expect(Math.sign(r.lateral)).not.toBe(bale.side);
+        if (r.points.some((p) => p.s > bale.from - 6 && p.s < bale.to + 6)) {
+          expect(r.side).not.toBe(bale.side);
         }
       }
     }
     for (const r of rails) {
-      const k = turnOf(r.s + 5);
-      if (Math.abs(k) > 1 / 300) expect(Math.sign(r.lateral)).toBe(-Math.sign(k));
+      for (const p of r.points) {
+        const k = turnOf(p.s + 5);
+        if (Math.abs(k) > 1 / 300) expect(r.side).toBe(-Math.sign(k));
+      }
     }
     expect(of('chevronBoard', 3400, 4300).length).toBeGreaterThanOrEqual(6);
     const barn = of('barn:red', 4200, 4300);

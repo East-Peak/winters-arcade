@@ -5,6 +5,7 @@ import { sceneryFor } from './sceneryRecipes';
 import { createTerrainField } from './terrainField';
 import { withRunOut } from './runout';
 import { PropBuilder } from './props/propKit';
+import { surfaceAt } from './terrainMesh';
 import {
   addCreek,
   bridgeLaps,
@@ -130,7 +131,7 @@ describe('the water as drawn', () => {
     for (const c of plan.creeks) addCreek(() => b, field, track, c);
     const p = b.build().getAttribute('position');
     for (let i = 0; i < p.count; i++) {
-      expect(p.getY(i)).toBeGreaterThan(field.heightAt(p.getX(i), p.getZ(i)));
+      expect(p.getY(i)).toBeGreaterThan(surfaceAt(field, p.getX(i), p.getZ(i)));
     }
   });
 });

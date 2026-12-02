@@ -5,6 +5,7 @@ import type { Line, LinePoint } from './lines';
 import { PropBuilder } from './props/propKit';
 import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
+import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
 import { withRunOut } from './runout';
 
@@ -12,7 +13,8 @@ const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
 const table = sceneryFor(track.course);
 const plan = planRoadside(track, field, table, 1.5);
-const lines = plan.lines;
+const lines = plan.lines.filter((l) => l.kind !== 'guard');
+const guards = plan.lines.filter((l) => l.kind === 'guard');
 const of = (kind: Line['kind']): Line[] => lines.filter((l) => l.kind === kind);
 
 /** The lateral offset of a point against the road's centerline at its own lap distance. */
@@ -21,6 +23,43 @@ function lateralOf(p: LinePoint): number {
   return (p.x - c.x) * Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading);
 }
 const gap = (a: LinePoint, b: LinePoint): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+describe('the guardrails of the full lap', () => {
+  it('stand on the shoulder line of their own stretch: every post 0.5 to 1 m beyond its edge, in chains', () => {
+    expect(guards.length).toBeGreaterThanOrEqual(2);
+    expect(guards.reduce((n, l) => n + l.points.length, 0)).toBeGreaterThan(15);
+    for (const line of guards) {
+      expect(line.points.length).toBeGreaterThanOrEqual(3);
+      for (const p of line.points) {
+        const c = toWorld(track, p.s, 0);
+        const lateral = (p.x - c.x) * Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading);
+        const out = shoulderAt(table, p.s).out;
+        expect(Math.sign(lateral)).toBe(line.side);
+        expect(Math.abs(lateral) - out).toBeGreaterThan(0.45);
+        expect(Math.abs(lateral) - out).toBeLessThan(1.0);
+        expect(Math.abs(p.y - field.heightAt(p.x, p.z))).toBeLessThan(1e-6);
+      }
+      for (let i = 1; i < line.points.length; i++) {
+        const [a, b] = [line.points[i - 1]!, line.points[i]!];
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThanOrEqual(4.4);
+      }
+    }
+  });
+});
+
+describe('the fences of the full lap', () => {
+  it('draws no fragment: every fence chain is at least three posts, each post upright', () => {
+    for (const line of lines.filter((l) => l.kind === 'wire' || l.kind === 'rail')) {
+      expect(
+        line.points.length,
+        `${line.kind} at ${Math.round(line.points[0]!.s)}`,
+      ).toBeGreaterThanOrEqual(3);
+    }
+    const b = new PropBuilder();
+    for (const line of lines.filter((l) => l.kind === 'wire')) addLine(() => b, line);
+    expect(b.triangleCount).toBeGreaterThan(100);
+  });
+});
 
 describe('the fences and pole lines of the full lap', () => {
   it('are chains: each one ends where it ends, with no two pieces apart or overlapping', () => {
