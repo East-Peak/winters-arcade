@@ -44,7 +44,7 @@ import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
 import { DENSE_NEAR_AT, DENSE_TRIANGLES, tally, type PersonLod } from './personLod';
 import { buildMoments, pickDogRun } from './moments';
-import { motionMaterial } from './motionMaterial';
+import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
 import { PropBuilder } from './props/propKit';
 import { markerStations, planRoadside, type Placement } from './roadside';
@@ -531,7 +531,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       const bake = (): void => {
         nearMesh.geometry = tile.bakeFigures(false)!;
         // Spectators, handlers and cloth in this tile move on the GPU: their material has the motion.
-        if (nearMesh.geometry.hasAttribute('motion')) nearMesh.material = motionMaterial();
+        if (nearMesh.geometry.hasAttribute('motion')) useMotion(nearMesh);
         const near = tally(tile.figures, 'near');
         lod.counts = { ...lod.counts, near, far: lod.counts?.far ?? {} };
         // A dense tile (a lot to draw near) goes far sooner.

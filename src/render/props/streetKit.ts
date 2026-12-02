@@ -299,12 +299,12 @@ export function gantryWithSway(g: BufferGeometry): BufferGeometry {
     (v) => {
       if (v.y > top + 0.1 && Math.abs(v.x) < bx + 0.05) {
         const edge = 1 - (v.x / bx) ** 2;
-        return new Vector3(0, 0, 0.05 * Math.max(0, edge));
+        return new Vector3(0, 0, 0.1 * Math.max(0, edge));
       }
       if (v.y < top - 0.02 && (Math.abs(v.x) > half + 0.05 || Math.abs(v.z) > 0.4)) {
         const dist = Math.hypot(Math.abs(v.x) - half, v.z);
         const w = Math.min(1, dist / 3);
-        return new Vector3(0.05 * w, 0, 0.05 * w);
+        return new Vector3(0.1 * w, 0, 0.1 * w);
       }
       return null;
     },

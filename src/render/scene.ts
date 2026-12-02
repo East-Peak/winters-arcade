@@ -40,7 +40,7 @@ import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
-import { setMotion } from './motionMaterial';
+import { enableMotion, setMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod } from './personLod';
 import { Bakery } from './bakery';
 
@@ -561,6 +561,7 @@ export class GameScene {
     }
     this.renderer.render(this.scene, this.camera);
     // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.
+    if (this.framesDrawn === 1) enableMotion();
     if (this.framesDrawn++ > 0 && this.bakery) {
       this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
       if (this.bakery.pending === 0) {

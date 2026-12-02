@@ -92,3 +92,23 @@ export function setMotion(
   const n = Math.hypot(fx, fz) || 1;
   motionUniforms.uForward.value.set(fx / n, fz / n);
 }
+
+/*
+ * The motion material is a second shader program: compiling it is a cost the first frame should not pay. Meshes
+ * that want it keep the plain toon until the scene has drawn once (`enableMotion`), then take it.
+ */
+let enabled = false;
+const waiting: { material: unknown }[] = [];
+
+/** Gives `mesh` the motion material now, or once the first frame has been drawn. */
+export function useMotion(mesh: { material: unknown }): void {
+  if (enabled) mesh.material = motionMaterial();
+  else waiting.push(mesh);
+}
+
+/** Called by the scene after its first frame: the meshes that waited take the motion material. */
+export function enableMotion(): void {
+  if (enabled) return;
+  enabled = true;
+  for (const mesh of waiting.splice(0)) mesh.material = motionMaterial();
+}

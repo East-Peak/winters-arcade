@@ -412,8 +412,10 @@ export function planRoadside(
       put(c, 'yardTree', s - 11, side, back - 4, yawToRoad, { reach: 8 });
       if (n % 2 === 0) put(c, 'yardTree', s + 9, side, back + 12, yawToRoad, { reach: 8 });
       // Two moments of life: the second farm has a windmill, the first farmhouse a washing line.
-      if (n === 1) put(c, 'windmill', s + 26, side, back - 10, yawToRoad, { reach: 6 });
-      if (n === 3) put(c, 'laundryLine', s + 13, side, back - 6, yawToRoad, { reach: 4 });
+      // The windmill stands near the road, its wheel turned to face the riders coming up to it; the washing
+      // is on flat ground in the yard of the next farmhouse, near the road.
+      if (n === 1) put(c, 'windmill', s + 20, side, 19, yawToRiders, { reach: 6 });
+      if (n === 7) put(c, 'laundryLine', s + 6, side, 14, yawToRoad, { reach: 5 });
       // The drive runs from the asphalt's edge, over the shoulder, to the house; the mailbox stands
       // at the shoulder's edge beside it.
       const out = shoulderAt(table, s - 4).out;

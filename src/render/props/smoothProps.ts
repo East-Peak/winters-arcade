@@ -49,7 +49,7 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   haulingTruck: S,
   standpipe: S,
   // The moments of life: the washing line and the windmill's tower, at real size.
-  laundryLine: 1,
+  laundryLine: S,
   windmill: 1,
 };
 

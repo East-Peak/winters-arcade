@@ -19,11 +19,11 @@ const STEEL = PROP.steelDark;
 type Cloth = { x: number; w: number; h: number; color: number; shirt?: boolean };
 
 const WASHING: readonly Cloth[] = [
-  { x: -1.75, w: 1.0, h: 1.25, color: 0xf1efe6 },
-  { x: -0.75, w: 0.62, h: 0.85, color: 0x3f7fbf, shirt: true },
-  { x: 0.1, w: 0.95, h: 1.2, color: 0xe8d9a0 },
-  { x: 1.05, w: 0.62, h: 0.85, color: 0xc4372a, shirt: true },
-  { x: 1.8, w: 0.5, h: 0.75, color: 0x5d9a6a },
+  { x: -1.75, w: 1.0, h: 1.25, color: 0xf7f6f0 },
+  { x: -0.75, w: 0.62, h: 0.85, color: 0x2f6fc2, shirt: true },
+  { x: 0.1, w: 0.95, h: 1.2, color: 0xf7f6f0 },
+  { x: 1.05, w: 0.62, h: 0.85, color: 0xd02a22, shirt: true },
+  { x: 1.8, w: 0.5, h: 0.75, color: 0x2f6fc2 },
 ];
 
 const LINE_Y = 1.95;
@@ -170,8 +170,8 @@ export function windmillWheelLump(near = true): { build(): BufferGeometry } {
         [c2 * R, s2 * R, 0.1],
       ],
     ];
-    lump.patch(grid, () => 0xcfd3d6, [0, 0, 1]);
-    lump.patch(grid, () => 0xcfd3d6, [0, 0, -1]);
+    lump.patch(grid, () => 0xf0f3f5, [0, 0, 1]);
+    lump.patch(grid, () => 0xf0f3f5, [0, 0, -1]);
   }
   for (const r of near ? [R, R * 0.55] : [R]) {
     const n = near ? 16 : 8;
@@ -191,9 +191,10 @@ export function windmillWheelLump(near = true): { build(): BufferGeometry } {
   return { build: () => lump.build() };
 }
 
-const TAN = 0xb07a45;
-const CREAM = 0xe8dcc2;
-const EAR = 0x6b4423;
+// A border collie: black with a white chest, blaze, socks and tail tip (it reads against gold grass).
+const TAN = 0x1c1c20;
+const CREAM = 0xf3f1ea;
+const EAR = 0x111114;
 
 export type DogPose = 'trotA' | 'trotB' | 'sit';
 
@@ -231,16 +232,18 @@ export function dogLump(pose: DogPose): { build(): BufferGeometry } {
   blob(lump, [hx + 0.11, hy - 0.035, 0], [0.085, 0.052, 0.052], CREAM, 8, 2);
   blob(lump, [hx + 0.19, hy - 0.02, 0], [0.03, 0.024, 0.03], 0x1a1a1a, 6, 2);
   for (const z of [-1, 1] as const) {
-    blob(lump, [hx - 0.05, hy + 0.09, z * 0.075], [0.035, 0.09, 0.03], EAR, 6, 2);
+    blob(lump, [hx - 0.05, hy + 0.12, z * 0.08], [0.05, 0.13, 0.04], EAR, 6, 2);
   }
   // Legs: front pair and back pair, a diagonal step apart in the trot, tucked when sitting.
   if (sit) {
     blob(lump, [-0.24, 0.16, 0], [0.2, 0.16, 0.16], TAN, 8, 3);
     for (const z of [-1, 1] as const) {
-      stick(lump, [0.16, 0.45, z * 0.08], [0.17, 0.02, z * 0.08], 0.04, TAN, 6);
+      stick(lump, [0.16, 0.45, z * 0.08], [0.17, 0.2, z * 0.08], 0.04, TAN, 6);
+      stick(lump, [0.17, 0.2, z * 0.08], [0.17, 0.02, z * 0.08], 0.042, CREAM, 6);
       stick(lump, [-0.24, 0.08, z * 0.15], [0.0, 0.03, z * 0.15], 0.045, TAN, 6);
     }
-    stick(lump, [-0.42, 0.1, 0], [-0.62, 0.05, 0.06], 0.035, TAN, 5);
+    stick(lump, [-0.42, 0.1, 0], [-0.7, 0.05, 0.08], 0.05, TAN, 5);
+    stick(lump, [-0.7, 0.05, 0.08], [-0.82, 0.05, 0.1], 0.052, CREAM, 5);
   } else {
     const A = pose === 'trotA';
     for (const [x, z] of [
@@ -254,9 +257,10 @@ export function dogLump(pose: DogPose): { build(): BufferGeometry } {
       const knee: V3 = [x + out * 0.1, 0.22, z * 0.08];
       const foot: V3 = [x + out * 0.2, out > 0 ? 0.03 : 0.08, z * 0.08];
       stick(lump, hip, knee, 0.045, TAN, 6);
-      stick(lump, knee, foot, 0.032, TAN, 6);
+      stick(lump, knee, foot, 0.036, CREAM, 6);
     }
-    stick(lump, [-0.34, 0.5, 0], [-0.55, 0.7, 0], 0.035, TAN, 5);
+    stick(lump, [-0.34, 0.5, 0], [-0.62, 0.78, 0], 0.055, TAN, 5);
+    stick(lump, [-0.62, 0.78, 0], [-0.74, 0.92, 0], 0.058, CREAM, 5);
   }
   return facingZ(lump);
 }

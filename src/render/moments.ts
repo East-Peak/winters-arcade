@@ -86,10 +86,12 @@ export function buildMoments(
   const group = new Group();
   group.name = 'moments';
   const toon = material(DEFAULT_STYLE);
-  const wheelNear = windmillWheelLump(true).build();
-  const wheelFar = windmillWheelLump(false).build();
+  // The prototypes are built the first time they are wanted (not in the first frame's scene build).
+  let wheelNear: BufferGeometry | null = null;
+  let wheelFar: BufferGeometry | null = null;
   const wheelMeshes = wheels.map((w) => {
-    const m = new Mesh(wheelNear, toon);
+    const m = new Mesh(new BufferGeometry(), toon);
+    m.visible = false;
     m.rotation.order = 'YXZ';
     m.rotation.y = w.yaw;
     const [, hy, hz] = WINDMILL_HUB;
@@ -98,15 +100,12 @@ export function buildMoments(
     group.add(m);
     return m;
   });
-  const poses: Record<DogPose, BufferGeometry> = {
-    trotA: dogLump('trotA').build(),
-    trotB: dogLump('trotB').build(),
-    sit: dogLump('sit').build(),
-  };
+  let poses: Record<DogPose, BufferGeometry> | null = null;
   const path = dog ? pathOf(track, field, dog) : null;
-  const dogMesh = dog ? new Mesh(poses.sit, toon) : null;
+  const dogMesh = dog ? new Mesh(new BufferGeometry(), toon) : null;
   if (dogMesh) {
-    dogMesh.scale.setScalar(PERSON_SCALE);
+    dogMesh.scale.setScalar(PERSON_SCALE * 1.25);
+    dogMesh.visible = false;
     dogMesh.name = 'dog';
     dogMesh.rotation.order = 'YXZ';
     group.add(dogMesh);
@@ -121,6 +120,8 @@ export function buildMoments(
         const d = Math.hypot(camera.position.x - w.x, camera.position.z - w.z);
         mesh.visible = d < 400;
         if (!mesh.visible) continue;
+        wheelNear ??= windmillWheelLump(true).build();
+        wheelFar ??= windmillWheelLump(false).build();
         mesh.geometry = d < WHEEL_NEAR ? wheelNear : wheelFar;
         mesh.rotation.z = -time * 1.6;
       }
@@ -128,6 +129,11 @@ export function buildMoments(
       const s = ((playerS % lap) + lap) % lap;
       dogMesh.visible = Math.abs(s - dog.from) < SHOWN_WITHIN;
       if (!dogMesh.visible) return;
+      poses ??= {
+        trotA: dogLump('trotA').build(),
+        trotB: dogLump('trotB').build(),
+        sit: dogLump('sit').build(),
+      };
       const state = dogAt(s, dog);
       const f = Math.min(path.x.length - 1.001, Math.max(0, (state.s - dog.from) / path.step));
       const i = Math.floor(f);
