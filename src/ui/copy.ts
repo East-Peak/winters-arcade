@@ -151,6 +151,8 @@ export const POPUPS = {
   yellowLine: 'Yellow line!',
   offRoad: 'Off the road!',
   hayBale: 'Hay bale! Oof.',
+  /** The same knock where the wall is the guardrail, not the bales. */
+  guardrail: 'Guardrail! Oof.',
   lastKilometre: '1 km to go!',
   /** The road turns into a strong crosswind: once a race. */
   crosswind: 'CROSSWIND · find the shelter',

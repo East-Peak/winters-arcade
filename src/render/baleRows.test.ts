@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { toWorld } from '../track/query';
-import { addBaleRows, planBaleRows, POST_GAP, RAIL_LATERAL, STACKS } from './baleRows';
+import {
+  addBaleRows,
+  planBaleRows,
+  POST_GAP,
+  RAIL_OFFSET,
+  shoulderSurface,
+  STACKS,
+} from './baleRows';
 import { PropBuilder } from './props/propKit';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
 
 const track = loadTrack('winters');
 const table = sceneryFor(track.course);
-const rows = planBaleRows(track, table);
+const rows = planBaleRows(track, table, 4.2);
 
 describe('the bale rows of the descent', () => {
   it('has the two rows the course names, 3520 to 3750 on the right and 3960 to 4200 on the left', () => {
@@ -31,8 +38,33 @@ describe('the bale rows of the descent', () => {
         expect(p.y).toBeLessThanOrEqual(road.y);
         expect(p.y).toBeGreaterThan(road.y - 1);
       }
-      expect(RAIL_LATERAL).toBeGreaterThan(4.2);
-      expect(RAIL_LATERAL).toBeLessThan(shoulderAt(table, row.from).out);
+      expect(4.2 + RAIL_OFFSET).toBeLessThan(shoulderAt(table, row.from).out);
+    }
+  });
+
+  it("stands every post within 0.3 m of the rules' wall (4.2 m), on the drawn shoulder, in one chain a row with turned-down ends", () => {
+    for (const row of rows) {
+      for (const p of row.posts) {
+        const c = toWorld(track, p.s, 0);
+        const lateral = (p.x - c.x) * Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading);
+        expect(Math.sign(lateral)).toBe(row.side);
+        expect(Math.abs(Math.abs(lateral) - 4.2)).toBeLessThan(0.3);
+        // On the shoulder's surface at that offset.
+        expect(Math.abs(p.y - shoulderSurface(table, track, p.s, Math.abs(lateral)))).toBeLessThan(
+          1e-3,
+        );
+      }
+      // One chain: every gap between posts is a bay, none a jump.
+      const gaps = row.posts
+        .slice(1)
+        .map((p, i) => Math.hypot(p.x - row.posts[i]!.x, p.z - row.posts[i]!.z));
+      expect(Math.max(...gaps)).toBeLessThanOrEqual(4.4);
+      // The ends: past the first and last posts, down on the ground.
+      const [a, z] = row.ends;
+      expect(a.s).toBeLessThan(row.from);
+      expect(z.s).toBeGreaterThan(row.to);
+      expect(Math.hypot(a.x - row.posts[0]!.x, a.z - row.posts[0]!.z)).toBeLessThan(3);
+      expect(a.y).toBeLessThan(row.posts[0]!.y + 0.62);
     }
   });
 

@@ -5,6 +5,7 @@ import { TUNING } from '../sim';
 import { firstOccurrence, loadTrack } from '../track';
 import { occurrences } from '../track/course';
 import { bottlePopup, komPopup, POPUPS } from '../ui/copy';
+import { baleSpans } from '../render/baleSpans';
 import { createRaceReactions } from './raceEffects';
 
 const track = loadTrack('slice');
@@ -143,6 +144,28 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
       effects: [],
       popups: [],
     });
+  });
+
+  it('a hit on a bale row says what is drawn there: the hay bales at the stacks, the guardrail along the rest', () => {
+    const winters = loadTrack('winters');
+    const start = createRace(winters);
+    const at = (s: number): Race => ({
+      ...start,
+      time: 10,
+      riders: start.riders.map((r, i) => (i === 0 ? { ...r, s } : r)),
+    });
+    const [first] = baleSpans(winters);
+    const crash: RaceEvent = { type: 'crash', rider: 0 };
+    const said = (s: number): string | undefined =>
+      createRaceReactions(winters).react(crash, at(s)).popups[0]?.text;
+    expect(said(first!.centre)).toBe(POPUPS.hayBale);
+    expect(said(first!.from + 0.2)).toBe(POPUPS.hayBale);
+    expect(said(first!.row.from + 5)).toBe(POPUPS.guardrail);
+    expect(said(first!.to + 5)).toBe(POPUPS.guardrail);
+    expect(said(first!.row.to - 5)).toBe(POPUPS.guardrail);
+    // Outside the rows (never in play): the line it always had.
+    expect(said(100)).toBe(POPUPS.hayBale);
+    expect(POPUPS.guardrail).toBe('Guardrail! Oof.');
   });
 
   it('an espresso: the player gets a sound and a pop-up; a rider in view gets named', () => {

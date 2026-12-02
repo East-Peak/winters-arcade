@@ -20,7 +20,11 @@ vi.mock('three', async (original) => {
 
 const track = loadTrack('slice');
 const race = createRace(track);
-const options = { riderCount: race.riders.length, bales: { lateral: 4.95, spacing: 3 }, font: 'x' };
+const options = {
+  riderCount: race.riders.length,
+  bales: { lateral: 4.95, spacing: 3, wall: 4.2 },
+  font: 'x',
+};
 const actors = (scene: GameScene): { riders: unknown[]; moto: unknown } =>
   scene as unknown as { riders: unknown[]; moto: unknown };
 

@@ -56,7 +56,7 @@ function wire() {
   stage.append(world.current.readouts.root);
   scene = new GameScene(document.createElement('canvas'), world.current.track, {
     riderCount: 6,
-    bales: { lateral: 4.95, spacing: 3 },
+    bales: { lateral: 4.95, spacing: 3, wall: 4.2 },
     font: 'sans-serif',
   });
 

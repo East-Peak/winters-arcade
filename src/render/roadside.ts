@@ -356,12 +356,6 @@ export function planRoadside(
   const canals = planCanals(table);
   const baleRows = pieces(track.course, 'bales');
   const baleRanges = baleRows.map((r) => [r.from, r.to] as const);
-  const baleGaps = baleRows.map((r) => ({
-    side: r.side,
-    s: (r.from + r.to) / 2,
-    half: (r.to - r.from) / 2 + 8,
-  }));
-
   // Homes first: the fences leave gaps at their drives. A home is a house with a shed and a yard oak
   // behind or beside it, a mailbox at the road and a gravel drive between.
   const gaps: LineGap[] = [];
@@ -747,7 +741,22 @@ export function planRoadside(
 
   const lines = [
     ...planLines(track, field, table, gaps),
-    ...planGuard(track, field, table, [...gaps, ...baleGaps], guardStretches),
+    // A bend's guardrail never starts where a bale row's rail ends: it keeps 35 m clear of the row, so the
+    // row's rail is the only rail there (not a second run angling off).
+    ...planGuard(
+      track,
+      field,
+      table,
+      [
+        ...gaps,
+        ...baleRows.map((r) => ({
+          side: r.side,
+          s: (r.from + r.to) / 2,
+          half: (r.to - r.from) / 2 + 35,
+        })),
+      ],
+      guardStretches,
+    ),
   ];
   return {
     placements: c.out,

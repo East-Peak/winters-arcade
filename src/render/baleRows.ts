@@ -5,7 +5,7 @@ import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
 import { PALETTE } from './palette';
 import { PROP } from './props/propPalette';
 import { beam, slab, type PropBuilder } from './props/propKit';
-import { findBends } from './roadside';
+import { baleSpans, STACK_GAP, STACKS } from './baleSpans';
 import { shoulderAt, type SceneryTable, type Side } from './sceneryZones';
 
 /*
@@ -14,15 +14,12 @@ import { shoulderAt, type SceneryTable, type Side } from './sceneryZones';
  * high) stacked only where the bend is sharpest.
  */
 
-/** Where the rail's posts stand, metres from the road's centerline; the wall the rules draw is at 4.2. */
-export const RAIL_LATERAL = 4.6;
+/** The rail's posts stand this far past the rules' wall (metres from the centerline), so its beam's face is the wall. */
+export const RAIL_OFFSET = 0.15;
 /** Metres between posts. */
 export const POST_GAP = 3.8;
-/** Bale stacks at the sharpest corner of a row, and how far apart they stand along the road. */
-export const STACKS = 7;
-const STACK_GAP = 1.1;
-/** The bales stand just beyond the rail. */
-const BALE_LATERAL = 5.5;
+/** A bale is half a metre deep: its stacks stand in front of the rail, their road face at the wall. */
+const BALE_DEPTH = 0.5;
 
 export interface RailPost {
   readonly x: number;
@@ -44,6 +41,8 @@ export interface BaleRow {
   readonly from: number;
   readonly to: number;
   readonly posts: readonly RailPost[];
+  /** The rail's two ends, turned down: from the first post and from the last, each to a point on the ground. */
+  readonly ends: readonly [RailPost, RailPost];
   readonly bales: readonly BaleItem[];
 }
 
@@ -61,32 +60,50 @@ export function shoulderSurface(
   );
 }
 
-export function planBaleRows(track: Track, table: SceneryTable): BaleRow[] {
-  return pieces(track.course, 'bales').map((row) => {
+export { STACKS };
+
+/** The rows, with the rail at the rules' wall (`wall`, metres from the centerline) and the stacks of `baleSpans`. */
+export function planBaleRows(track: Track, table: SceneryTable, wall: number): BaleRow[] {
+  const spans = baleSpans(track);
+  return pieces(track.course, 'bales').map((row, index) => {
+    const railAt = wall + RAIL_OFFSET;
     const side = row.side as Side;
     const n = Math.ceil((row.to - row.from) / POST_GAP);
     const posts = Array.from({ length: n + 1 }, (_, i): RailPost => {
       const s = row.from + ((row.to - row.from) * i) / n;
-      const p = toWorld(track, s, side * RAIL_LATERAL);
-      return { x: p.x, y: shoulderSurface(table, track, s, RAIL_LATERAL), z: p.z, s };
+      const p = toWorld(track, s, side * railAt);
+      return { x: p.x, y: shoulderSurface(table, track, s, railAt), z: p.z, s };
     });
-    const [bend] = findBends(track, row.from, row.to, 1, 50);
-    const centre = bend?.peak ?? (row.from + row.to) / 2;
+    const centre = spans[index]!.centre;
     const bales: BaleItem[] = [];
     for (let k = 0; k < STACKS; k++) {
       const s = centre + (k - (STACKS - 1) / 2) * STACK_GAP;
-      const p = toWorld(track, s, side * BALE_LATERAL);
-      const y = shoulderSurface(table, track, s, BALE_LATERAL);
+      const baleAt = wall - BALE_DEPTH / 2;
+      const p = toWorld(track, s, side * baleAt);
+      const y = shoulderSurface(table, track, s, baleAt);
       // Two high: the upper bale is set half a bale along, as stacked bales are.
       for (const [lift, shift] of [
         [0.25, 0],
         [0.75, 0.5],
       ] as const) {
-        const q = toWorld(track, s + shift, side * BALE_LATERAL);
+        const q = toWorld(track, s + shift, side * baleAt);
         bales.push({ x: q.x, y: y + lift, z: q.z, yaw: -p.heading + Math.PI / 2, s });
       }
     }
-    return { side, from: row.from, to: row.to, posts, bales };
+    // Each end turns down to the ground over 2.4 m, a little outward, as a rail's terminal does.
+    const endOf = (s: number, away: 1 | -1): RailPost => {
+      const e = s + away * 2.4;
+      const p = toWorld(track, e, side * (railAt + 0.4));
+      return { x: p.x, y: shoulderSurface(table, track, e, railAt + 0.4), z: p.z, s: e };
+    };
+    return {
+      side,
+      from: row.from,
+      to: row.to,
+      posts,
+      ends: [endOf(row.from, -1), endOf(row.to, 1)],
+      bales,
+    };
   });
 }
 
@@ -108,6 +125,29 @@ export function addBaleRows(
       const q = row.posts[i + 1];
       if (q)
         beam(b, [p.x, p.y + 0.62, p.z], [q.x, q.y + 0.62, q.z], 0.08, 0.3, PROP.galvanized, true);
+    });
+    // The turned-down ends: the beam from the end post's height down to the ground.
+    [
+      [row.posts[0]!, row.ends[0]],
+      [row.posts.at(-1)!, row.ends[1]],
+    ].forEach(([post, end]) => {
+      const b = tileOf(end!.x, end!.z);
+      beam(
+        b,
+        [post!.x, post!.y + 0.62, post!.z],
+        [end!.x, end!.y + 0.08, end!.z],
+        0.08,
+        0.3,
+        PROP.galvanized,
+        true,
+      );
+      slab(
+        b,
+        [end!.x - 0.07, end!.y, end!.z - 0.07],
+        [end!.x + 0.07, end!.y + 0.2, end!.z + 0.07],
+        PROP.steelDark,
+        true,
+      );
     });
     for (const bale of row.bales) {
       tileOf(bale.x, bale.z).box([bale.x, bale.y, bale.z], [1, 0.5, 0.5], PALETTE.hay, bale.yaw);

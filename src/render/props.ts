@@ -255,6 +255,8 @@ function tractor(
 export interface BaleLook {
   readonly lateral: number;
   readonly spacing: number;
+  /** The rules' wall: metres from the centerline at which a rider hits the row (the rail is drawn there). */
+  readonly wall: number;
 }
 
 export interface PropOptions {
@@ -370,7 +372,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   }
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.
-  addBaleRows(tileOf, planBaleRows(track, zones));
+  addBaleRows(tileOf, planBaleRows(track, zones, options.bales.wall));
 
   // And, behind the bales on the outside of the descent's hardest left bend, a rider with a broken bike.
   addBrokenBike(b, track, field);

@@ -20,6 +20,7 @@ import { isHeld, TUNING } from '../sim';
 import { firstOccurrence } from '../track';
 import { padTest } from './bodyController';
 import type { Track } from '../track/types';
+import { wallAt } from '../render/baleSpans';
 import { createContactLatch } from '../ui/contact';
 import { bottlePopup, boostPopup, komPopup, POPUPS, primePopup } from '../ui/copy';
 import { createEmptyBoostNag } from '../ui/emptyBoost';
@@ -154,9 +155,18 @@ export function createRaceReactions(track: Track): RaceReactions {
       case 'crash':
         // The rules say so every step the rider is in the bales; the player hears it once.
         if (event.rider !== 0 || !baleContact.step(true, race.time)) return NOTHING;
+        // What was hit is what is drawn there: the bales where the stacks stand, the guardrail along the rest of the row.
         return {
           effects: [sound('closeCall')],
-          popups: [say('crash', 'race', 0, POPUPS.hayBale, 'warn')],
+          popups: [
+            say(
+              'crash',
+              'race',
+              0,
+              wallAt(track, race.riders[0]?.s ?? 0) === 'rail' ? POPUPS.guardrail : POPUPS.hayBale,
+              'warn',
+            ),
+          ],
         };
       case 'pickup':
         // Someone else got there first: say who, so the missing cup makes sense.

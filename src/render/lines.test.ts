@@ -49,6 +49,21 @@ describe('the guardrails of the full lap', () => {
   });
 });
 
+describe('the guardrails and the bale rows', () => {
+  it('keep 30 m clear of every bale row on its side: its rail is the only one there', () => {
+    for (const row of pieces(track.course, 'bales')) {
+      for (const line of guards.filter((l) => l.side === row.side)) {
+        for (const p of line.points) {
+          expect(
+            p.s < row.from - 30 || p.s > row.to + 30,
+            `a guard post at ${Math.round(p.s)}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+});
+
 describe('the fences of the full lap', () => {
   it('draws no fragment: every fence chain is at least three posts, each post upright', () => {
     for (const line of lines.filter((l) => l.kind === 'wire' || l.kind === 'rail')) {
