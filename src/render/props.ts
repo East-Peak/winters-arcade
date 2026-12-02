@@ -30,6 +30,9 @@ import { spectator, type SpectatorPose } from './props/spectators';
 import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS } from './props/smoothProps';
 import { PERSON_SCALE } from './personBody';
 import { Bakery, type BakeJob } from './bakery';
+import { lazyPair } from './props/lazyPair';
+import { treeLump } from './props/treeKit';
+import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
 import type { PersonLod } from './personLod';
 import { material as riderMaterial } from './riderRound';
@@ -133,11 +136,44 @@ function plantProps(
 }
 
 /** Plants every planned tree into the tile of country it stands in. */
-function plant(tileOf: (x: number, z: number) => MeshBuilder, trees: readonly PlannedTree[]): void {
+function plant(
+  tileOf: (x: number, z: number) => MeshBuilder,
+  trees: readonly PlannedTree[],
+  field: TerrainField,
+): void {
   for (const t of trees) {
-    addTree(tileOf(t.x, t.z), t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant, t.stretch);
+    const tile = tileOf(t.x, t.z) as PropBuilder;
+    // The trees along the road are smooth figures (a near model within the crowd distance, a far one
+    // beyond); the ones further off stay the cheap flat tree.
+    const reach = NEAR_TREE_REACH[t.kind];
+    if (reach !== undefined && field.probe(t.x, t.z).distance < reach) {
+      const seed = 1 + (Math.floor(Math.abs(t.yaw) * 1000) % 3);
+      const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}`, (isNear) =>
+        treeLump(t.kind, t.variant, seed, isNear),
+      );
+      const sw = t.scale * (t.stretch?.width ?? 1);
+      const sh = t.scale * (t.stretch?.height ?? 1);
+      tile.at([t.x, t.y, t.z], t.yaw, () => {
+        tile.placeObject(near, [sw, sh, sw], far);
+      });
+      continue;
+    }
+    addTree(tile, t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant, t.stretch);
   }
 }
+
+/** How far from the road a kind of tree still gets its near model, metres (the orchard: only its first rows). */
+export const NEAR_TREE_REACH: Readonly<Partial<Record<TreeKind, number>>> = {
+  orchard: 14,
+  almond: 14,
+  valleyOak: 35,
+  foothillOak: 35,
+  grayPine: 35,
+  riparian: 35,
+  windbreak: 35,
+  silverSnag: 35,
+  burntSnag: 35,
+};
 
 function arch(
   group: Group,
@@ -292,14 +328,14 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);
   }
-  plant(tileOf, planScatter(field, zones, track, clear));
+  plant(tileOf, planScatter(field, zones, track, clear), field);
   // Where no zone plants orchard rows, they still stand along the first feed zone, as they always did.
   const feed = feeds[0];
   const orchardSpan = feed ? { from: feed.start - 40, to: feed.end + 150 } : null;
-  plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear));
-  plant(tileOf, planWindbreaks(track, field, zones, clear));
-  plant(tileOf, planCreekTrees(track, field, zones, clear));
-  plant(tileOf, planScrub(field, zones, track, clear));
+  plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear), field);
+  plant(tileOf, planWindbreaks(track, field, zones, clear), field);
+  plant(tileOf, planCreekTrees(track, field, zones, clear), field);
+  plant(tileOf, planScrub(field, zones, track, clear), field);
   for (const crop of planCrops(field, zones, track, clear)) addCrop(tileOf(crop.x, crop.z), crop);
   const firstFeedEnd = feed?.end ?? 0;
 

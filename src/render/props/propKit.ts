@@ -103,7 +103,7 @@ export class PropBuilder extends MeshBuilder {
   /** Stand a smooth object (modelled facing the frame's +z, feet at y = 0) at the current frame. */
   placeObject(
     geometry: Geometry,
-    scale: number,
+    scale: number | readonly [number, number, number],
     far?: Geometry,
     tilt: readonly [number, number] = [0, 0],
   ): this {
@@ -113,8 +113,14 @@ export class PropBuilder extends MeshBuilder {
       .multiply(new Matrix4().makeRotationY(Math.atan2(f.sin, f.cos)))
       .multiply(new Matrix4().makeRotationX(tilt[0]))
       .multiply(new Matrix4().makeRotationZ(tilt[1]))
-      .multiply(new Matrix4().makeScale(scale * f.k, scale * f.k, scale * f.k));
-    this.figures.push(lazyFigure(geometry, far, scale, matrix));
+      .multiply(
+        typeof scale === 'number'
+          ? new Matrix4().makeScale(scale * f.k, scale * f.k, scale * f.k)
+          : new Matrix4().makeScale(scale[0] * f.k, scale[1] * f.k, scale[2] * f.k),
+      );
+    this.figures.push(
+      lazyFigure(geometry, far, typeof scale === 'number' ? scale : scale[1], matrix),
+    );
     return this;
   }
 

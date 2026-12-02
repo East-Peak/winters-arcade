@@ -36,18 +36,18 @@ export interface Stretch {
   readonly height: number;
 }
 
-interface Tint {
+export interface Tint {
   readonly top: number;
   readonly under: number;
 }
-interface Look {
+export interface Look {
   readonly trunk: number;
   readonly tints: readonly [Tint, Tint];
 }
 
 const SAME: Tint = { top: 0, under: 0 };
 
-const LOOKS: Readonly<Record<TreeKind, Look>> = {
+export const LOOKS: Readonly<Record<TreeKind, Look>> = {
   // Walnut: a wide round crown, lit green over a shaded olive lower third, on a short pale trunk.
   orchard: {
     trunk: 0x9a8b74,
