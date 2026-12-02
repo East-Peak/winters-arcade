@@ -277,7 +277,7 @@ body {
   flex: none;
   gap: 10px;
 }
-.hud-effort .hud-pips {
+.hud-effort .hud-pipcell {
   flex: none;
 }
 .hud-effort .hud-pips u {
@@ -414,10 +414,37 @@ body {
   align-items: center;
   gap: 6px;
 }
-.hud-pips {
+.hud-pipcell {
   flex: 1;
   display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hud-pips {
+  flex: none;
+  display: flex;
   gap: 4px;
+}
+/* Time left on the burning boost: full at light-up, draining to the left edge. Its height is
+   always reserved so the plate does not jump. */
+.hud-boostleft {
+  display: block;
+  height: 3px;
+  background: var(--hot);
+  transform-origin: left;
+  transform: scaleX(0);
+  visibility: hidden;
+}
+.hud-boostleft.burning {
+  visibility: visible;
+}
+.hud-boostleft.ending {
+  animation: lit-bar 0.25s steps(2) infinite;
+}
+@keyframes lit-bar {
+  50% {
+    opacity: 0.2;
+  }
 }
 .hud-pips u {
   flex: 1;
@@ -1156,6 +1183,7 @@ body {
     display: none;
   }
   .popup,
+  .hud-boostleft.ending,
   .hud-pips u.lit {
     animation: none;
   }

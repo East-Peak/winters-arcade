@@ -21,6 +21,10 @@ export interface HudState {
   boostSlots: number;
   /** Boosts alight at once: 0 when not boosting. */
   stack: number;
+  /** The burning boost's time left as 0..1 of its own length: 1 at light-up, 0 when it ends or none burns. */
+  boostLeft: number;
+  /** The boost is in its last second: its bar blinks. */
+  boostEnding: boolean;
   action: ContextAction | 'argue';
   situation: HudSituation;
 }
@@ -76,9 +80,18 @@ const NO_TAG: Held<StateKey> = { shown: null, pending: null, since: 0 };
 function createPips() {
   const pips = el('div', 'hud-pips');
   const stack = el('b', 'hud-stack');
+  // The time-left bar sits under the pips and is as wide as the row; it always takes its height.
+  const left = el('i', 'hud-boostleft');
+  const cell = el('div', 'hud-pipcell', pips, left);
   return {
-    pips,
+    cell,
     stack,
+    /** Shows the bar at `percent` (a whole number; 0 hides it), blinking when `ending`. */
+    setLeft(percent: number, ending: boolean): void {
+      left.style.transform = `scaleX(${percent / 100})`;
+      left.classList.toggle('burning', percent > 0);
+      left.classList.toggle('ending', percent > 0 && ending);
+    },
     set(boosts: number, slots: number, burning: number): void {
       // Burning boosts sit at the head of the row, alight; then what is in hand; then empty slots.
       pips.replaceChildren(
@@ -128,8 +141,8 @@ export function createHud(): Hud {
   const hintKey = el('kbd', '', 'SPACE');
   const hintLabel = el('span');
   const hint = el('div', 'hud-hint', hintKey, hintLabel);
-  const boosts = el('div', 'hud-boosts', row.pips, row.stack, hint);
-  const pad = el('div', 'plate hud-pad', padRow.pips, padRow.stack);
+  const boosts = el('div', 'hud-boosts', row.cell, row.stack, hint);
+  const pad = el('div', 'plate hud-pad', padRow.cell, padRow.stack);
   const banners = new Map<number, HTMLElement>();
   const popups = el('div', 'popups');
   popups.setAttribute('aria-live', 'polite');
@@ -154,6 +167,7 @@ export function createHud(): Hud {
     tag: '',
     chase: '',
     pips: '',
+    left: '',
     hint: '',
   };
   const set = (key: keyof typeof last, value: string, apply: (v: string) => void): void => {
@@ -201,6 +215,11 @@ export function createHud(): Hud {
       set('pips', `${state.boosts}/${state.boostSlots}/${state.stack}`, () => {
         row.set(state.boosts, state.boostSlots, state.stack);
         padRow.set(state.boosts, state.boostSlots, state.stack);
+      });
+      const percent = Math.round(Math.min(1, Math.max(0, state.boostLeft)) * 100);
+      set('left', `${percent}/${state.boostEnding}`, () => {
+        row.setLeft(percent, state.boostEnding);
+        padRow.setLeft(percent, state.boostEnding);
       });
       set('hint', state.action, () => {
         hintLabel.textContent = ACTION_LABEL[state.action];

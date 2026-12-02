@@ -44,6 +44,8 @@ const base: HudState = {
   boosts: 3,
   boostSlots: 5,
   stack: 0,
+  boostLeft: 0,
+  boostEnding: false,
   action: 'attack',
 };
 const pips = (hud: ReturnType<typeof createHud>): string[] =>
@@ -320,5 +322,34 @@ describe('HUD', () => {
     expect(hud.root.classList.contains('paused')).toBe(true);
     hud.resume();
     expect(hud.root.classList.contains('paused')).toBe(false);
+  });
+});
+
+describe('the boost time-left bar', () => {
+  const bar = (hud: ReturnType<typeof createHud>): HTMLElement =>
+    hud.root.querySelector('.hud-effort .hud-boostleft')!;
+  const padBar = (hud: ReturnType<typeof createHud>): HTMLElement =>
+    hud.root.querySelector('.hud-pad .hud-boostleft')!;
+
+  it('sits under the pips on both plates, hidden when nothing burns', () => {
+    const hud = createHud();
+    hud.update(base);
+    for (const b of [bar(hud), padBar(hud)]) {
+      expect(b.previousElementSibling?.className).toBe('hud-pips');
+      expect(b.classList.contains('burning')).toBe(false);
+    }
+  });
+
+  it('shows the fraction left as a width and the last second as a blink', () => {
+    const hud = createHud();
+    hud.update({ ...base, stack: 1, boostLeft: 0.5 });
+    expect(bar(hud).classList.contains('burning')).toBe(true);
+    expect(bar(hud).style.transform).toBe('scaleX(0.5)');
+    expect(padBar(hud).style.transform).toBe('scaleX(0.5)');
+    expect(bar(hud).classList.contains('ending')).toBe(false);
+    hud.update({ ...base, stack: 1, boostLeft: 0.2, boostEnding: true });
+    expect(bar(hud).classList.contains('ending')).toBe(true);
+    hud.update({ ...base, boostLeft: 0 });
+    expect(bar(hud).classList.contains('burning')).toBe(false);
   });
 });

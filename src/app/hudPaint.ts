@@ -9,6 +9,7 @@ import type { TouchControls } from '../input';
 import { canPush, TUNING, windWord } from '../sim';
 import { firstOccurrence, sampleAt, sectorAt } from '../track';
 import type { Track } from '../track/types';
+import { NO_BOOST, readBoost } from '../ui/readouts/boostLeft';
 import { buttonAction } from '../ui/buttonAction';
 import type { Hud } from '../ui/hud';
 import type { Readouts } from '../ui/readouts';
@@ -45,6 +46,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
   /** The climb card follows the end of the first feed zone. */
   const firstFeedEnd = firstOccurrence(track.course, 'feed').end;
   let climbCardShown = false;
+  let boostClock = NO_BOOST;
   // The pads and primes the strip and the minimap draw. The surprise prime joins this list at its
   // bell (`rungSurprise`) and not before, so until then nothing handed on carries its place.
   const base = courseMarks(track.course);
@@ -60,6 +62,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
   return {
     reset() {
       climbCardShown = false;
+      boostClock = NO_BOOST;
     },
     paint({ race, screen, easing, canArgue }) {
       const player = race.riders[0];
@@ -77,6 +80,8 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
               ? 'drafting'
               : 'cruising';
       const situation = raceSituation(race, track);
+      const boost = readBoost(boostClock, effort.attackTimeLeft);
+      boostClock = boost.clock;
       deps.hud.update(
         {
           place: livePlace(race),
@@ -88,6 +93,8 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
           boosts: effort.matches,
           boostSlots: TUNING.effort.maxMatches,
           stack: effort.stack,
+          boostLeft: boost.fraction,
+          boostEnding: boost.ending,
           action,
           situation,
         },
