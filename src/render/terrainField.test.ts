@@ -58,6 +58,28 @@ describe.each(COURSE_IDS)('the road index on %s', (id) => {
   it('finds the same nearest sample as looking at every sample', () => {
     for (const [x, z] of places()) expect(f.probe(x, z)).toEqual(scan(t, x, z));
   });
+
+  it('says the same as looking at every sample to whether any is within a radius', () => {
+    for (const [x, z] of places()) {
+      const d = scan(t, x, z).distance;
+      // (Not exactly d: squaring its root need not give back the squared distance.)
+      for (const radius of [d - 0.001, d + 0.001, 40, 700].filter((r) => r > 0)) {
+        expect(f.within(x, z, radius), `(${Math.round(x)}, ${Math.round(z)}) r ${radius}`).toBe(
+          d <= radius,
+        );
+      }
+    }
+  });
+
+  it('answers the same for every point of a cell, corners and edges included', () => {
+    // A dense little grid across the road, corner to corner of several index cells.
+    const a = t.samples[Math.floor(t.samples.length / 3)]!;
+    for (let dx = -100; dx <= 100; dx += 7) {
+      for (let dz = -100; dz <= 100; dz += 7) {
+        expect(f.probe(a.x + dx, a.z + dz)).toEqual(scan(t, a.x + dx, a.z + dz));
+      }
+    }
+  });
 });
 
 describe('terrain field', () => {

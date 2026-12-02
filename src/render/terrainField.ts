@@ -312,7 +312,8 @@ function createRoadIndex(samples: readonly TrackSample[]): RoadIndex {
     return false;
   };
 
-  const nearest = (x: number, z: number): { at: number; d2: number } => {
+  /** The nearest sample by rings of cells around the point: exact, and slow far from the road. */
+  const nearestByRings = (x: number, z: number): { at: number; d2: number } => {
     if (outside(x, z) > INDEX_FAR) return scanAll(x, z);
     // The query's own cell may be off the grid; clamp, and let the rings make up the distance.
     const cx = Math.min(cols - 1, Math.max(0, Math.floor((x - minX) / INDEX_CELL)));
@@ -340,23 +341,57 @@ function createRoadIndex(samples: readonly TrackSample[]): RoadIndex {
     return { at, d2: best };
   };
 
-  const within = (x: number, z: number, radius: number): boolean => {
-    const slack = outside(x, z);
-    if (slack > radius) return false;
-    const cx = Math.min(cols - 1, Math.max(0, Math.floor((x - minX) / INDEX_CELL)));
-    const cz = Math.min(rows - 1, Math.max(0, Math.floor((z - minZ) / INDEX_CELL)));
-    const r2 = radius * radius;
-    const reach = Math.ceil(radius / INDEX_CELL) + 1;
-    const hit = (c: number): boolean => {
-      for (let k = start[c]!; k < start[c + 1]!; k++) {
-        const p = samples[items[k]!] as TrackSample;
-        if ((p.x - x) ** 2 + (p.z - z) ** 2 <= r2) return true;
+  // For a query, the samples that could be the nearest of any point in its cell: those within
+  // (distance from the cell's middle to the road) + the cell's diagonal. Worked out once a cell, the
+  // first time it is asked; a query then looks at a few dozen samples whatever its distance.
+  // Points in the cell's corner are at most HALF_DIAGONAL from its middle, so a sample that is the
+  // nearest to one is within d(middle) + 2 * HALF_DIAGONAL of the middle.
+  const PAD = Math.ceil(INDEX_FAR / INDEX_CELL);
+  const ecols = cols + 2 * PAD;
+  const erows = rows + 2 * PAD;
+  const candidates: (Int32Array | undefined)[] = new Array(ecols * erows);
+  const HALF_DIAGONAL = (INDEX_CELL * Math.SQRT2) / 2;
+  const candidatesOf = (ex: number, ez: number): Int32Array => {
+    const key = ez * ecols + ex;
+    let list = candidates[key];
+    if (!list) {
+      const mx = minX + (ex - PAD + 0.5) * INDEX_CELL;
+      const mz = minZ + (ez - PAD + 0.5) * INDEX_CELL;
+      const reach = Math.sqrt(nearestByRings(mx, mz).d2) + 2 * HALF_DIAGONAL;
+      const r2 = reach * reach;
+      const found: number[] = [];
+      for (let i = 0; i < samples.length; i++) {
+        const p = samples[i] as TrackSample;
+        if ((p.x - mx) ** 2 + (p.z - mz) ** 2 <= r2) found.push(i);
       }
-      return false;
-    };
-    for (let r = 0; r <= reach; r++) if (ring(cx, cz, r, hit)) return true;
-    return false;
+      list = Int32Array.from(found);
+      candidates[key] = list;
+    }
+    return list;
   };
+
+  const nearest = (x: number, z: number): { at: number; d2: number } => {
+    if (outside(x, z) > INDEX_FAR) return scanAll(x, z);
+    const ex = Math.floor((x - minX) / INDEX_CELL) + PAD;
+    const ez = Math.floor((z - minZ) / INDEX_CELL) + PAD;
+    const list = candidatesOf(ex, ez);
+    let best = Infinity;
+    let at = -1;
+    // In sample order with a strict comparison, so the lowest index wins a tie, as a scan would.
+    for (let k = 0; k < list.length; k++) {
+      const i = list[k] as number;
+      const p = samples[i] as TrackSample;
+      const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
+      if (d2 < best) {
+        best = d2;
+        at = i;
+      }
+    }
+    return { at, d2: best };
+  };
+
+  const within = (x: number, z: number, radius: number): boolean =>
+    nearest(x, z).d2 <= radius * radius;
 
   return { nearest, within };
 }

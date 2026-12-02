@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Mesh } from 'three';
 import { COURSE_IDS, loadTrack } from '../track';
 import { FOG_FAR } from './cull';
+import { withRunOut } from './runout';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { buildTerrainMesh, TERRAIN_CELL, TERRAIN_REACH, visibleCells } from './terrainMesh';
@@ -86,5 +87,18 @@ describe('the ground colors on the full lap', () => {
     expect(seen.size).toBeGreaterThan(40);
     const greens = [...seen].filter((c) => (c >> 8) % 256 > (c >> 16) % 256);
     expect(greens.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the winters ground, built', () => {
+  it('has the same vertices as before the road index was made faster (364,536 in 49 tiles)', () => {
+    const track = loadTrack('winters');
+    const field = createTerrainField(withRunOut(track));
+    const group = buildTerrainMesh(field, sceneryFor(track.course));
+    let verts = 0;
+    for (const child of group.children)
+      verts += (child as Mesh).geometry.getAttribute('position').count;
+    expect(group.children).toHaveLength(49);
+    expect(verts).toBe(364536);
   });
 });

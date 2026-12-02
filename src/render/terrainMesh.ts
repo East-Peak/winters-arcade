@@ -61,19 +61,28 @@ export const FACET_SOFTEN = 2.4;
 
 /** The geometry's normals, one to a facet, each turned toward up by `FACET_SOFTEN`. */
 export function softenFacets(geometry: BufferGeometry): BufferGeometry {
-  const pos = geometry.getAttribute('position');
-  const normals = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i += 3) {
-    const [ax, ay, az] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
-    const [ux, uy, uz] = [pos.getX(i + 1) - ax, pos.getY(i + 1) - ay, pos.getZ(i + 1) - az];
-    const [vx, vy, vz] = [pos.getX(i + 2) - ax, pos.getY(i + 2) - ay, pos.getZ(i + 2) - az];
-    let [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const len = Math.hypot(nx, ny, nz) || 1;
-    const sign = ny < 0 ? -1 : 1;
-    [nx, ny, nz] = [(sign * nx) / len, (sign * ny) / len + FACET_SOFTEN, (sign * nz) / len];
-    const soft = Math.hypot(nx, ny, nz);
-    for (let k = 0; k < 3; k++) {
-      normals.set([nx / soft, ny / soft, nz / soft], (i + k) * 3);
+  const pos = geometry.getAttribute('position').array as ArrayLike<number>;
+  const normals = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length; i += 9) {
+    const [ux, uy, uz] = [
+      pos[i + 3]! - pos[i]!,
+      pos[i + 4]! - pos[i + 1]!,
+      pos[i + 5]! - pos[i + 2]!,
+    ];
+    const [vx, vy, vz] = [
+      pos[i + 6]! - pos[i]!,
+      pos[i + 7]! - pos[i + 1]!,
+      pos[i + 8]! - pos[i + 2]!,
+    ];
+    const [fx, fy, fz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    const len = Math.hypot(fx, fy, fz) || 1;
+    const sign = fy < 0 ? -1 : 1;
+    const [nx, ny, nz] = [(sign * fx) / len, (sign * fy) / len + FACET_SOFTEN, (sign * fz) / len];
+    const k = 1 / Math.hypot(nx, ny, nz);
+    for (let v = 0; v < 9; v += 3) {
+      normals[i + v] = nx * k;
+      normals[i + v + 1] = ny * k;
+      normals[i + v + 2] = nz * k;
     }
   }
   geometry.setAttribute('normal', new BufferAttribute(normals, 3));
