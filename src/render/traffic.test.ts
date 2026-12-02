@@ -6,50 +6,12 @@ import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { createTerrainField } from './terrainField';
 import { withRunOut } from './runout';
-import { buildTraffic, KINDS, planTraffic, poseOf, vehicleShape } from './traffic';
+import { buildTraffic, planTraffic, poseOf } from './traffic';
 
 const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
 const plan = planRoadside(track, field, sceneryFor(track.course), 1.5);
 const traffic = planTraffic(plan.highway!.points);
-
-describe('the vehicle shapes', () => {
-  const colorsOf = (b: { build(): { getAttribute(n: string): { array: ArrayLike<number> } } }) =>
-    b.build().getAttribute('color').array;
-
-  it('has four kinds, each with a body, a separate cabin of dark glass, wheels and lights', () => {
-    expect(KINDS).toEqual(['sedan', 'pickup', 'van', 'truck']);
-    for (const kind of KINDS) {
-      const shape = vehicleShape(kind);
-      expect(shape.wheels, kind).toBe(kind === 'truck' ? 6 : 4);
-      expect(shape.body.triangleCount, kind).toBeGreaterThanOrEqual(12);
-      // Glass is the dark cabin, lights are lit and red: both are in the untinted part.
-      const c = colorsOf(shape.detail);
-      const has = (r: number, g: number, b: number): boolean => {
-        for (let i = 0; i < c.length; i += 3) {
-          if (
-            Math.abs(c[i]! - r) < 0.2 &&
-            Math.abs(c[i + 1]! - g) < 0.2 &&
-            Math.abs(c[i + 2]! - b) < 0.2
-          )
-            return true;
-        }
-        return false;
-      };
-      expect(has(0.04, 0.05, 0.07), `${kind} glass`).toBe(true);
-      expect(shape.detail.triangleCount + shape.body.triangleCount).toBeLessThan(320);
-    }
-  });
-
-  it('keeps every vehicle on the ground and within its own length', () => {
-    for (const kind of KINDS) {
-      const g = vehicleShape(kind).detail.build();
-      g.computeBoundingBox();
-      expect(g.boundingBox!.min.y).toBeGreaterThanOrEqual(-0.01);
-      expect(g.boundingBox!.max.y).toBeLessThan(4);
-    }
-  });
-});
 
 describe('the ends of the highway line, where the cars wrap', () => {
   it("has every car full size a short way in and nothing at the line's ends: none pops in", () => {
@@ -120,10 +82,10 @@ describe('the traffic of the highway', () => {
     expect(CENTRE).toBeGreaterThan(5);
   });
 
-  it('builds eight instanced meshes at most, and moves them with the clock', () => {
+  it('builds five instanced meshes (a kind each, the pickups in two), and moves them with the clock', () => {
     const t = buildTraffic(plan.highway!.points);
     expect(t.group.children.length).toBeLessThanOrEqual(8);
-    expect(t.group.children.length).toBeGreaterThanOrEqual(6);
+    expect(t.group.children.length).toBe(5);
     t.update(0);
     const m = t.group.children[0] as unknown as { instanceMatrix: { array: Float32Array } };
     const before = Array.from(m.instanceMatrix.array.slice(12, 15));
@@ -145,9 +107,7 @@ describe('only the cars that can be seen are submitted', () => {
     return camera;
   };
   const drawn = (t: ReturnType<typeof buildTraffic>): number =>
-    (t.group.children as InstancedMesh[])
-      .filter((m) => m.name.endsWith('-body') && m.visible)
-      .reduce((n, m) => n + m.count, 0);
+    (t.group.children as InstancedMesh[]).filter((m) => m.visible).reduce((n, m) => n + m.count, 0);
 
   it('submits every car when no camera is given, and fewer from a camera on the highway', () => {
     const t = buildTraffic(points);
@@ -194,7 +154,7 @@ describe('only the cars that can be seen are submitted', () => {
     expect(Math.max(...counts)).toBeLessThan(traffic.cars.length);
   });
 
-  it('keeps the draw calls where they were: no more meshes, empty ones skipped', () => {
+  it('keeps the draw calls under what they were (eight): empty meshes are skipped', () => {
     const t = buildTraffic(points);
     expect(t.group.children.length).toBeLessThanOrEqual(8);
     t.update(3, cameraAt(10));
@@ -206,7 +166,7 @@ describe('only the cars that can be seen are submitted', () => {
     const t = buildTraffic(points);
     t.update(11, cameraAt(Math.floor(points.length / 2)));
     for (const m of t.group.children as InstancedMesh[]) {
-      if (!m.name.endsWith('-body') || m.count === 0) continue;
+      if (m.count === 0) continue;
       expect(m.instanceColor).not.toBeNull();
       for (let i = 0; i < m.count; i++) {
         const r = m.instanceColor!.getX(i);
