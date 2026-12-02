@@ -6,6 +6,7 @@ import { PROP_LIBRARY } from './index';
 import { lazyPair } from './lazyPair';
 import { PropBuilder } from './propKit';
 import { treeLump } from './treeKit';
+import { haulingTruckLump, standpipeLump, tractorWagonLump } from './farmKit';
 import { mailboxClusterLump } from './roadKit';
 import { type Anchor, crowdBarrierLump, gantryLump, lampPostLump } from './streetKit';
 
@@ -33,6 +34,10 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   tankHouse: 1,
   produceStand: 1,
   yardTree: 0.62,
+  // The farm machines, at the riders' scale.
+  tractorWagon: S,
+  haulingTruck: S,
+  standpipe: S,
 };
 
 /** The flat props drawn at the riders' scale (their frame is scaled; they stay crisp, flat-shaded). */
@@ -50,6 +55,9 @@ const TAGS: Readonly<Record<string, string>> = {
   crowdBarrier: 'barriers',
   lampPost: 'lamps',
   mailboxCluster: 'mailboxes',
+  tractorWagon: 'farm machines',
+  haulingTruck: 'farm machines',
+  standpipe: 'farm machines',
 };
 
 /** How far from a gantry a lamp post still gets a string of bunting to it, metres. */
@@ -112,11 +120,17 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
     return;
   }
   const { near, far } = lazyPair(p.prop, (isNear) =>
-    p.prop === 'crowdBarrier'
-      ? crowdBarrierLump(isNear)
-      : p.prop === 'mailboxCluster'
-        ? mailboxClusterLump(isNear)
-        : lampPostLump(isNear),
+    p.prop === 'tractorWagon'
+      ? tractorWagonLump(isNear)
+      : p.prop === 'haulingTruck'
+        ? haulingTruckLump(isNear)
+        : p.prop === 'standpipe'
+          ? standpipeLump(isNear)
+          : p.prop === 'crowdBarrier'
+            ? crowdBarrierLump(isNear)
+            : p.prop === 'mailboxCluster'
+              ? mailboxClusterLump(isNear)
+              : lampPostLump(isNear),
   );
   b.tag = TAGS[p.prop] ?? 'other';
   b.placeObject(near, scale, far);

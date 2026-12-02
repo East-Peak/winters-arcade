@@ -1,0 +1,199 @@
+import type { BufferGeometry } from 'three';
+import { Lump, type V3 } from '../lump';
+import { blob, rbox, stick, wheel as kitWheel, TIRE, type WheelSpec } from '../vehicleKit';
+import { PROP } from './propPalette';
+
+/*
+ * The farm machines at the road, built with the vehicle kit (rounded boxes, lofted tires with tread, rods)
+ * in life metres, to be stood at the riders' scale. Each is modelled along x (front +x, sides on z) the way
+ * the vehicle kit builds, then turned to face +z like every other prop. Each has a near model and a cheap
+ * far one (fewer sides, no tread blocks, stakes or small parts).
+ */
+
+const GREEN = PROP.tractorGreen;
+const ORANGE = PROP.tractorOrange;
+const RED = PROP.wagonRed;
+const DARK = PROP.steelDark;
+const SKIN = 0xc79a74;
+const SHIRT = 0x3d5a80;
+const HAT = 0xcfc29a;
+
+/** The lump's geometry turned so the vehicle's front (+x) is the prop's +z. */
+function facingZ(lump: Lump): { build(): BufferGeometry } {
+  return {
+    build: () => {
+      const g = lump.build();
+      g.rotateY(-Math.PI / 2);
+      g.computeBoundingSphere();
+      return g;
+    },
+  };
+}
+
+/** A wheel: the kit's lofted tire and rim near; far, a plain dark drum (a rod as thick as the tire is tall). */
+function vehicleWheel(lump: Lump, spec: WheelSpec, near: boolean): void {
+  if (near) {
+    kitWheel(lump, spec);
+    return;
+  }
+  const half = (spec.w / 2) * Math.sign(spec.z || 1);
+  stick(lump, [spec.x, spec.y, spec.z - half], [spec.x, spec.y, spec.z + half], spec.r, TIRE, 6);
+}
+
+/** A tire with tread blocks around its crown: the near rear tire of a tractor. */
+function lugs(lump: Lump, x: number, y: number, z: number, r: number, w: number): void {
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const c: V3 = [x + Math.cos(a) * (r + 0.015), y + Math.sin(a) * (r + 0.015), z];
+    // A block on the crown, long across the tire's width, turned to the tire's surface.
+    stick(
+      lump,
+      [c[0] - Math.sin(a) * 0.05, c[1] + Math.cos(a) * 0.05, z - w * 0.46],
+      [c[0] - Math.sin(a) * 0.05, c[1] + Math.cos(a) * 0.05, z + w * 0.46],
+      0.03,
+      TIRE,
+      3,
+    );
+  }
+}
+
+function tractor(lump: Lump, near: boolean, driver: boolean): void {
+  const sides = near ? 8 : 6;
+  for (const s of [-1, 1] as const) {
+    // Big rear tires with tread blocks, small front tires.
+    vehicleWheel(lump, { x: -0.55, y: 0.75, z: s * 0.88, r: 0.75, w: 0.4 }, near);
+    if (near) lugs(lump, -0.55, 0.75, s * 0.88, 0.75, 0.4);
+    vehicleWheel(lump, { x: 1.25, y: 0.42, z: s * 0.58, r: 0.42, w: 0.22 }, near);
+    // The rear fender over each big tire.
+    rbox(lump, [-0.55, 1.58, s * 0.88], [0.62, 0.05, 0.3], ORANGE, { sides, lite: !near });
+  }
+  // Chassis and hood, a grille at the front.
+  rbox(lump, [0.2, 0.62, 0], [1.1, 0.14, 0.3], DARK, { sides, lite: !near });
+  rbox(lump, [0.95, 1.0, 0], [0.62, 0.34, 0.32], GREEN, { sides, bevel: 0.08 });
+  if (near) rbox(lump, [1.58, 0.98, 0], [0.04, 0.26, 0.26], DARK, { sides: 6, lite: true });
+  // The deck behind the hood, the seat and its back.
+  rbox(lump, [-0.45, 1.0, 0], [0.55, 0.14, 0.5], GREEN, { sides, lite: !near });
+  rbox(lump, [-0.5, 1.3, 0], [0.2, 0.07, 0.2], PROP.tireBlack, { sides: 6, lite: true });
+  if (near) {
+    rbox(lump, [-0.72, 1.55, 0], [0.04, 0.25, 0.2], PROP.tireBlack, { sides: 6, lite: true });
+    // Steering column and wheel.
+    stick(lump, [0.2, 1.1, 0], [0.05, 1.55, 0], 0.035, DARK, 5);
+    blob(lump, [0.03, 1.6, 0], [0.17, 0.03, 0.17], PROP.tireBlack, 8, 2);
+  }
+  // Exhaust stack up from the hood, with a cap.
+  stick(lump, [1.1, 1.3, 0.16], [1.1, 2.15, 0.16], 0.05, DARK, near ? 6 : 4);
+  if (near) blob(lump, [1.1, 2.19, 0.16], [0.08, 0.03, 0.08], DARK, 6, 2);
+  // The driver, a silhouette on the seat: body, head, hat.
+  if (driver) {
+    rbox(lump, [-0.5, 1.72, 0], [0.16, 0.34, 0.2], SHIRT, { sides: 6, lite: !near });
+    blob(lump, [-0.42, 2.2, 0], [0.12, 0.13, 0.11], SKIN, near ? 8 : 6, 2);
+    blob(lump, [-0.42, 2.31, 0], [0.2, 0.04, 0.2], HAT, near ? 8 : 6, 2);
+    if (near) {
+      for (const s of [-1, 1] as const)
+        stick(lump, [-0.45, 1.9, s * 0.2], [0.08, 1.6, s * 0.16], 0.045, SHIRT, 4);
+    }
+  }
+}
+
+function wagon(lump: Lump, near: boolean): void {
+  const sides = near ? 8 : 6;
+  // Drawbar to the tractor, a bed, and four wheels.
+  stick(lump, [-1.1, 0.55, 0], [-2.1, 0.55, 0], 0.06, DARK, 5);
+  rbox(lump, [-3.4, 0.8, 0], [1.35, 0.07, 0.72], PROP.postWeathered, { sides, lite: !near });
+  for (const s of [-1, 1] as const) {
+    for (const x of [-2.5, -4.3])
+      vehicleWheel(lump, { x, y: 0.4, z: s * 0.82, r: 0.4, w: 0.16 }, near);
+    // Stake sides: a rail down each side, and posts (near).
+    rbox(lump, [-3.4, 1.12, s * 0.72], [1.35, 0.14, 0.03], RED, { sides: 4, lite: true });
+    if (near) {
+      rbox(lump, [-3.4, 1.4, s * 0.72], [1.35, 0.03, 0.03], RED, { sides: 4, lite: true });
+      for (const x of [-4.6, -3.4, -2.2])
+        stick(lump, [x, 0.87, s * 0.72], [x, 1.5, s * 0.72], 0.035, RED, 4);
+    }
+  }
+  // The end boards.
+  for (const x of [-4.73, -2.07])
+    rbox(lump, [x, 1.12, 0], [0.03, 0.14, 0.72], RED, { sides: 4, lite: true });
+  // The load: a heap of crated fruit and loose almonds.
+  blob(lump, [-3.4, 1.15, 0], [1.2, 0.34, 0.62], 0xc9a15f, near ? 10 : 8, near ? 3 : 2);
+  if (near) {
+    for (const [x, z] of [
+      [-2.8, 0.25],
+      [-3.7, -0.2],
+    ] as const)
+      rbox(lump, [x, 1.5, z], [0.3, 0.12, 0.25], PROP.wagonRed, { sides: 6, lite: true });
+  }
+}
+
+/** An orchard tractor (a driver on it) towing a stake-sided wagon with a load: 6 m end to end in life metres. */
+export function tractorWagonLump(near = true, driver = true): { build(): BufferGeometry } {
+  const lump = new Lump();
+  tractor(lump, near, driver);
+  wagon(lump, near);
+  return facingZ(lump);
+}
+
+const BLUE = PROP.truckBlue;
+const CHROME = PROP.galvanized;
+
+/** A hauling truck: a blue cab with a long hood and stacks, and two open trailers of red tomatoes. */
+export function haulingTruckLump(near = true): { build(): BufferGeometry } {
+  const lump = new Lump();
+  const sides = near ? 8 : 6;
+  // Frame, the cab (high, square) with a windshield and a hood in front.
+  rbox(lump, [0, 0.62, 0], [2.6, 0.12, 0.45], DARK, { sides, lite: !near });
+  rbox(lump, [-0.2, 1.5, 0], [0.7, 0.8, 0.52], BLUE, { sides, bevel: 0.1 });
+  rbox(lump, [1.15, 1.1, 0], [0.7, 0.45, 0.46], BLUE, { sides, bevel: 0.1 });
+  if (near) {
+    rbox(lump, [0.52, 1.75, 0], [0.02, 0.28, 0.42], PROP.glass, { sides: 4, lite: true });
+    for (const s of [-1, 1] as const)
+      rbox(lump, [-0.2, 1.75, s * 0.525], [0.35, 0.26, 0.02], PROP.glass, { sides: 4, lite: true });
+    for (const s of [-1, 1] as const)
+      stick(lump, [-0.45, 1.0, s * 0.62], [-0.45, 2.3, s * 0.62], 0.05, CHROME, 5);
+  }
+  // Wheels: a steering axle and a drive tandem on the tractor; a bogie under each trailer.
+  const axles: [number, number][] = [
+    [1.4, 0.5],
+    [-0.9, 0.5],
+    [-1.8, 0.5],
+    [-6.0, 0.5],
+    [-7.0, 0.5],
+    [-11.2, 0.5],
+    [-12.2, 0.5],
+  ];
+  for (const [x, r] of axles)
+    for (const s of [-1, 1] as const) vehicleWheel(lump, { x, y: r, z: s * 0.9, r, w: 0.28 }, near);
+  // Two trailers, each a tapered galvanized tub with a heaped red load, on a frame.
+  for (const front of [-2.6, -8.0]) {
+    const mid = front - 2.4;
+    rbox(lump, [mid, 0.8, 0], [2.6, 0.1, 0.4], DARK, { sides: 4, lite: true });
+    rbox(lump, [mid, 1.55, 0], [2.4, 0.62, 0.78], CHROME, { sides, lite: !near, bevel: 0.1 });
+    blob(lump, [mid, 2.15, 0], [2.2, 0.38, 0.72], PROP.wagonRed, near ? 10 : 8, near ? 3 : 2);
+  }
+  // Hitch between the trailers.
+  stick(lump, [-2.6, 0.9, 0], [-5.2, 0.9, 0], 0.07, DARK, 4);
+  return facingZ(lump);
+}
+
+/** A concrete irrigation standpipe on a pad, with a hand wheel and an outlet: 0.85 m tall in life metres. */
+export function standpipeLump(near = true): { build(): BufferGeometry } {
+  const lump = new Lump();
+  const sides = near ? 10 : 6;
+  rbox(lump, [0, 0.04, 0], [0.4, 0.04, 0.4], PROP.concreteDark, { sides: 4, lite: !near });
+  lump.loft(
+    [
+      { c: [0, 0.08, 0], u: [0, 0, 0], v: [0, 0, 0], color: PROP.concrete },
+      { c: [0, 0.08, 0], u: [0.2, 0, 0], v: [0, 0, 0.2], color: PROP.concrete },
+      { c: [0, 0.75, 0], u: [0.15, 0, 0], v: [0, 0, 0.15], color: PROP.concrete },
+      { c: [0, 0.8, 0], u: [0.17, 0, 0], v: [0, 0, 0.17], color: PROP.concreteDark },
+      { c: [0, 0.8, 0], u: [0, 0, 0], v: [0, 0, 0], color: PROP.concreteDark },
+    ],
+    sides,
+  );
+  // The valve's stem and a hand wheel, and the outlet pipe to the side.
+  stick(lump, [0, 0.8, 0], [0, 0.95, 0], 0.025, PROP.rust, 5);
+  blob(lump, [0, 0.97, 0], [0.12, 0.02, 0.12], PROP.rust, near ? 8 : 6, 2);
+  stick(lump, [0.12, 0.35, 0], [0.4, 0.35, 0], 0.045, DARK, near ? 6 : 4);
+  return facingZ(lump);
+}

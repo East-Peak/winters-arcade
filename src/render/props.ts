@@ -32,6 +32,7 @@ import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS } from './props/smoothProps';
 import { PERSON_SCALE } from './personBody';
 import { Bakery, type BakeJob } from './bakery';
 import { lazyPair } from './props/lazyPair';
+import { tractorWagonLump } from './props/farmKit';
 import { treeDistantLump, treeLump } from './props/treeKit';
 import { TREE_SHAPES } from './trees';
 import { groundColorAt } from './groundPalettes';
@@ -287,42 +288,6 @@ export function buildBanner(
   return group;
 }
 
-function tractor(
-  b: MeshBuilder,
-  track: Track,
-  field: TerrainField,
-  s: number,
-  lateral: number,
-): void {
-  const p = toWorld(track, s, lateral);
-  const y = field.heightAt(p.x, p.z);
-  const yaw = -p.heading + 0.9;
-  const green = 0x2f7d3a;
-  b.box([p.x, y + 1.3, p.z], [1.5, 1.0, 3.4], green, yaw);
-  b.box(
-    [p.x - Math.sin(yaw) * 0.9, y + 2.3, p.z - Math.cos(yaw) * -0.9],
-    [1.4, 1.3, 1.4],
-    0xf2ead8,
-    yaw,
-    0.85,
-  );
-  for (const [dx, dz, r] of [
-    [-1.0, 1.0, 1.0],
-    [1.0, 1.0, 1.0],
-    [-0.9, -1.2, 0.6],
-    [0.9, -1.2, 0.6],
-  ] as const) {
-    const cos = Math.cos(yaw);
-    const sin = Math.sin(yaw);
-    b.box(
-      [p.x + dx * cos + dz * sin, y + r, p.z - dx * sin + dz * cos],
-      [0.5, r * 2, r * 2],
-      PALETTE.tire,
-      yaw,
-    );
-  }
-}
-
 /** How the hay bales stand: the rules own this, the scenery draws it (the course says where). */
 export interface BaleLook {
   readonly lateral: number;
@@ -456,7 +421,16 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   // And, behind the bales on the outside of the descent's hardest left bend, a rider with a broken bike.
   addBrokenBike(tileOf, track, field, zones, options.bales.wall);
 
-  tractor(b, track, field, firstFeedEnd + 130, -26);
+  // A tractor and its wagon in the field beside the road after the first feed zone, the smooth kit one.
+  {
+    const p = toWorld(track, firstFeedEnd + 130, -26);
+    const tile = tileOf(p.x, p.z) as PropBuilder;
+    const { near, far } = lazyPair('tractorWagon', (isNear) => tractorWagonLump(isNear));
+    tile.at([p.x, field.heightAt(p.x, p.z), p.z], -p.heading + 0.9, () => {
+      tile.tag = 'farm machines';
+      tile.placeObject(near, PERSON_SCALE, far);
+    });
+  }
 
   // Marker posts every 20 m, on and round the bends only: the fences and poles do the work elsewhere.
   for (const s of markerStations(track)) {
