@@ -6,9 +6,16 @@ import { PROP_LIBRARY } from './index';
 import { lazyPair } from './lazyPair';
 import { PropBuilder } from './propKit';
 import { treeLump } from './treeKit';
+import { laundryLump, windmillTowerLump } from './momentKit';
 import { haulingTruckLump, standpipeLump, tractorWagonLump } from './farmKit';
 import { mailboxClusterLump } from './roadKit';
-import { type Anchor, crowdBarrierLump, gantryLump, lampPostLump } from './streetKit';
+import {
+  type Anchor,
+  crowdBarrierLump,
+  gantryLump,
+  gantryWithSway,
+  lampPostLump,
+} from './streetKit';
 
 /*
  * The roadside things that are built smooth, in the riders' material, at the riders' scale: they
@@ -38,6 +45,9 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   tractorWagon: S,
   haulingTruck: S,
   standpipe: S,
+  // The moments of life: the washing line and the windmill's tower, at real size.
+  laundryLine: 1,
+  windmill: 1,
 };
 
 /** The flat props drawn at the riders' scale (their frame is scaled; they stay crisp, flat-shaded). */
@@ -58,6 +68,8 @@ const TAGS: Readonly<Record<string, string>> = {
   tractorWagon: 'farm machines',
   haulingTruck: 'farm machines',
   standpipe: 'farm machines',
+  laundryLine: 'life',
+  windmill: 'life',
 };
 
 /** How far from a gantry a lamp post still gets a string of bunting to it, metres. */
@@ -95,7 +107,7 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
     }
     b.tag = 'gantry';
     b.placeObject(
-      () => gantryLump(anchors, true).build(),
+      () => gantryWithSway(gantryLump(anchors, true).build()),
       scale,
       () => gantryLump(anchors, false).build(),
     );
@@ -120,17 +132,21 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
     return;
   }
   const { near, far } = lazyPair(p.prop, (isNear) =>
-    p.prop === 'tractorWagon'
-      ? tractorWagonLump(isNear)
-      : p.prop === 'haulingTruck'
-        ? haulingTruckLump(isNear)
-        : p.prop === 'standpipe'
-          ? standpipeLump(isNear)
-          : p.prop === 'crowdBarrier'
-            ? crowdBarrierLump(isNear)
-            : p.prop === 'mailboxCluster'
-              ? mailboxClusterLump(isNear)
-              : lampPostLump(isNear),
+    p.prop === 'laundryLine'
+      ? laundryLump(isNear)
+      : p.prop === 'windmill'
+        ? windmillTowerLump(isNear)
+        : p.prop === 'tractorWagon'
+          ? tractorWagonLump(isNear)
+          : p.prop === 'haulingTruck'
+            ? haulingTruckLump(isNear)
+            : p.prop === 'standpipe'
+              ? standpipeLump(isNear)
+              : p.prop === 'crowdBarrier'
+                ? crowdBarrierLump(isNear)
+                : p.prop === 'mailboxCluster'
+                  ? mailboxClusterLump(isNear)
+                  : lampPostLump(isNear),
   );
   b.tag = TAGS[p.prop] ?? 'other';
   b.placeObject(near, scale, far);

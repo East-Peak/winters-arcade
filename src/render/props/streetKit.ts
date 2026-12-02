@@ -1,3 +1,6 @@
+import type { BufferGeometry } from 'three';
+import { Vector3 } from 'three';
+import { withMotion } from './motionKit';
 import { blobRings, Lump, tubeRings, type V3 } from '../lump';
 import { shade } from '../riderRound';
 import { rbox } from '../vehicleKit';
@@ -281,6 +284,32 @@ export function gantryLump(anchors: readonly Anchor[], near = true): Lump {
     }
   }
   return lump;
+}
+
+/**
+ * The gantry's cloth swaying on the GPU: the banner's face breathes in and out, and the pennants swing
+ * from their strings a little (more the farther they are from where the string is tied).
+ */
+export function gantryWithSway(g: BufferGeometry): BufferGeometry {
+  const { half, top } = GANTRY;
+  const bx = 3.6;
+  return withMotion(
+    g,
+    2,
+    (v) => {
+      if (v.y > top + 0.1 && Math.abs(v.x) < bx + 0.05) {
+        const edge = 1 - (v.x / bx) ** 2;
+        return new Vector3(0, 0, 0.05 * Math.max(0, edge));
+      }
+      if (v.y < top - 0.02 && (Math.abs(v.x) > half + 0.05 || Math.abs(v.z) > 0.4)) {
+        const dist = Math.hypot(Math.abs(v.x) - half, v.z);
+        const w = Math.min(1, dist / 3);
+        return new Vector3(0.05 * w, 0, 0.05 * w);
+      }
+      return null;
+    },
+    0.5,
+  );
 }
 
 /** A string between two points with a sag, and pennants hanging in alternating colors. */

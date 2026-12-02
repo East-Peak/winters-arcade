@@ -2,6 +2,7 @@ import { LIFE, rigFor } from '../riderRound';
 import { DEFAULT_STYLE } from '../look';
 import type { Vec3 } from '../meshBuilder';
 import { PERSON_POSES, PERSON_SCALE, personFigure, type PersonPose } from '../personBody';
+import { cheering, reaching } from './motionKit';
 import { BARRIER } from './streetKit';
 import { type PropBuilder, shadeOf } from './propKit';
 
@@ -96,6 +97,8 @@ export function bottle(b: PropBuilder, base: Vec3, color: number): void {
 export interface PersonOptions {
   /** A bottle in the near hand, as an index of BOTTLE_COLORS (the `offering` pose; one is given if absent). */
   readonly bottle?: number;
+  /** What the person does as a rider comes up: cheer (arms up and bounce) or reach (the offering arm out). */
+  readonly reacts?: 'cheer' | 'reach';
 }
 
 /** A person facing +z in a pose and one of the six shirt looks, as a figure in the rider's own body. */
@@ -109,7 +112,12 @@ export function person(
   const bottle = options.bottle ?? shirt;
   b.tag = 'people';
   b.placeFigure(
-    () => personFigure(pose, shirt, bottle, top).geometry,
+    () =>
+      options.reacts === 'cheer'
+        ? cheering(pose, shirt, bottle, top)
+        : options.reacts === 'reach'
+          ? reaching(shirt, bottle, top)
+          : personFigure(pose, shirt, bottle, top).geometry,
     PERSON_SCALE,
     () => personFigure(pose, shirt, bottle, top, true).geometry,
   );

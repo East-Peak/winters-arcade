@@ -259,7 +259,7 @@ export function addHandlers(
     const tile = tileOf(p.x, p.z);
     // Facing the road (the frame's +z toward the lane): the bottle arm reaches out to it.
     tile.at([p.x, h.y, p.z], -p.heading - Math.PI / 2, () =>
-      person(tile, 'offering', h.shirt, { bottle: h.bottle }),
+      person(tile, 'offering', h.shirt, { bottle: h.bottle, reacts: 'reach' }),
     );
   }
 }

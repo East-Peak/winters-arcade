@@ -1,3 +1,4 @@
+import { MOTION_NONE } from '../reaction';
 import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
 import { MeshBuilder, type Vec3 } from '../meshBuilder';
 
@@ -155,8 +156,12 @@ export class PropBuilder extends MeshBuilder {
     const nor: number[] = [];
     const col: number[] = [];
     const idx: number[] = [];
+    const mot: number[] = [];
+    // Only the near models carry motion; a tile with none keeps the plain material.
+    const moves = !far && !distant && this.figures.some((f) => f.geometry.hasAttribute('motion'));
     const v = new Vector3();
     const normalMatrix = new Matrix3();
+    const linear = new Matrix3();
     for (const figure of this.figures) {
       const { matrix } = figure;
       const g = distant
@@ -172,7 +177,18 @@ export class PropBuilder extends MeshBuilder {
         g.getAttribute('color'),
       ];
       normalMatrix.getNormalMatrix(matrix);
+      const m = moves ? g.getAttribute('motion') : undefined;
+      // Each figure's own phase, so a crowd does not bounce as one.
+      const phase = ((matrix.elements[12]! * 12.9898 + matrix.elements[14]! * 78.233) % 6.2) + 0.05;
+      if (m) linear.setFromMatrix4(matrix);
       for (let i = 0; i < p.count; i++) {
+        if (moves) {
+          if (m) {
+            const kind = Math.floor(m.getW(i) / 10);
+            v.set(m.getX(i), m.getY(i), m.getZ(i)).applyMatrix3(linear);
+            mot.push(v.x, v.y, v.z, kind * 10 + ((m.getW(i) - kind * 10 + Math.abs(phase)) % 9));
+          } else mot.push(0, 0, 0, MOTION_NONE * 10);
+        }
         v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(matrix);
         pos.push(v.x, v.y, v.z);
         v.set(n.getX(i), n.getY(i), n.getZ(i)).applyMatrix3(normalMatrix).normalize();
@@ -186,6 +202,7 @@ export class PropBuilder extends MeshBuilder {
     out.setAttribute('position', new Float32BufferAttribute(pos, 3));
     out.setAttribute('normal', new Float32BufferAttribute(nor, 3));
     out.setAttribute('color', new Float32BufferAttribute(col, 3));
+    if (moves) out.setAttribute('motion', new Float32BufferAttribute(mot, 4));
     out.setIndex(idx);
     out.computeBoundingSphere();
     return out;

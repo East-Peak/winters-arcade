@@ -17,7 +17,7 @@ export type SpectatorPose = (typeof SPECTATOR_POSES)[number];
  * and one of six shirts; the feed-zone handlers are the same person.
  */
 export function spectator(b: PropBuilder, pose: SpectatorPose, shirt: number): void {
-  person(b, pose, shirt);
+  person(b, pose, shirt, { reacts: 'cheer' });
 }
 
 const family = 'spectator';

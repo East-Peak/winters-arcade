@@ -19,7 +19,7 @@ const SHIRT = 0x3d5a80;
 const HAT = 0xcfc29a;
 
 /** The lump's geometry turned so the vehicle's front (+x) is the prop's +z. */
-function facingZ(lump: Lump): { build(): BufferGeometry } {
+export function facingZ(lump: Lump): { build(): BufferGeometry } {
   return {
     build: () => {
       const g = lump.build();

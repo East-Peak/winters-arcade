@@ -185,7 +185,32 @@ export function sheep(b: PropBuilder): void {
 }
 
 const family = 'farm equipment';
+/** A washing line (the cheap flat model; the road draws the smooth one): two posts and five cloths, 5.1 m across. */
+export function laundryLine(b: PropBuilder): void {
+  for (const x of [-2.5, 2.5]) tube(b, [x, 0, 0], [x, 2.05, 0], 0.05, PROP.woodDark);
+  for (const [x, w] of [
+    [-1.75, 1.0],
+    [-0.75, 0.6],
+    [0.1, 0.95],
+    [1.05, 0.6],
+    [1.8, 0.5],
+  ] as const)
+    slab(b, [x - w / 2, 0.75, -0.02], [x + w / 2, 1.9, 0.02], PROP.signWhite, true);
+}
+
+/** A farm windmill (the cheap flat model): a four-legged tower with the wheel and tail on top, 9.5 m tall. */
+export function windmill(b: PropBuilder): void {
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      tube(b, [sx * 1.15, 0, sz * 1.15], [sx * 0.4, 8.6, sz * 0.4], 0.06, PROP.galvanized);
+  slab(b, [-0.5, 8.6, -0.5], [0.5, 8.8, 0.5], PROP.woodDark, true);
+  slab(b, [-0.05, 7.4, 0.7], [0.05, 11.4, 0.8], PROP.galvanized, true);
+  slab(b, [-0.03, 8.8, -3.4], [0.03, 9.9, -2], PROP.rust, true);
+}
+
 export const farmEquipmentProps: PropSpec[] = [
+  { id: 'laundryLine', family, budget: 120, size: [5.1, 2.05, 0.1], build: laundryLine },
+  { id: 'windmill', family, budget: 120, size: [2.3, 11.4, 4.55], build: windmill },
   { id: 'tractorWagon', family, budget: 280, size: [2.3, 2.54, 9.5], build: tractorWagon },
   { id: 'haulingTruck', family, budget: 240, size: [2.5, 3.8, 25.7], build: haulingTruck },
   { id: 'standpipe', family, budget: 70, size: [1.4, 1.45, 1.4], build: standpipe },

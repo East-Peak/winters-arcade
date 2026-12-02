@@ -39,6 +39,8 @@ import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
+import type { Moments } from './moments';
+import { setMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod } from './personLod';
 import { Bakery } from './bakery';
 
@@ -166,6 +168,8 @@ export class GameScene {
   private bakeNear = 0;
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
+  /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
+  private moments: Moments | null = null;
   private traffic: Traffic | null = null;
 
   constructor(
@@ -289,6 +293,10 @@ export class GameScene {
     this.crowds = [];
     root.traverse((node) => {
       if (node.userData.personLod) this.crowds.push(node.userData.personLod as PersonLod);
+    });
+    this.moments = null;
+    root.traverse((node) => {
+      if (node.userData.moments) this.moments = node.userData.moments as Moments;
     });
     this.traffic = null;
     root.traverse((node) => {
@@ -449,6 +457,24 @@ export class GameScene {
 
     for (const actor of this.riders) actor.faceCamera?.(this.camera);
 
+    // The things that react to the player (spectators, handlers) and the cloth that sways: one set of
+    // uniforms from the frame clock, the player's place and the road's direction (no allocation).
+    const lead = view.riders[0];
+    if (lead) {
+      const root = this.riders[0]?.root;
+      if (root) {
+        this.camera.getWorldDirection(this.forward);
+        setMotion(
+          view.time,
+          root.position.x,
+          root.position.y,
+          root.position.z,
+          this.forward.x,
+          this.forward.z,
+        );
+      }
+    }
+    if (lead) this.moments?.update(view.time, lead.s, this.camera);
     // Scenery that circles: a turn of the whole mesh, from the clock the pickups already use.
     for (const m of this.spinners) m.rotation.y = view.time * (m.userData.spin as number);
 

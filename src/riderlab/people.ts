@@ -17,6 +17,13 @@ import { PALETTE } from '../render/palette';
 import { friendHead } from '../render/friendHead';
 import { barrelLump, coolerLump, crateLump, tableLump, tentLump } from '../render/props/feedKit';
 import type { Lump } from '../render/lump';
+import {
+  dogLump,
+  laundryLump,
+  WINDMILL_HUB,
+  windmillTowerLump,
+  windmillWheelLump,
+} from '../render/props/momentKit';
 import { haulingTruckLump, standpipeLump, tractorWagonLump } from '../render/props/farmKit';
 import { treeLump } from '../render/props/treeKit';
 import { BUILDING_NEAR } from '../render/props/buildingKit';
@@ -153,6 +160,31 @@ export function startPeopleLab(): void {
       x = end + 5;
     }
   }
+  const life = q.has('life');
+  if (life) {
+    // The moments of life: the washing, the windmill with its wheel, the dog (both trots and sitting).
+    const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
+    standing.scale.setScalar(PERSON_SCALE);
+    scene.add(standing);
+    const toon = material(DEFAULT_STYLE);
+    const laundry = new Mesh(laundryLump(true).build(), toon);
+    laundry.position.set(8, 0, 0);
+    scene.add(laundry);
+    const tower = new Mesh(windmillTowerLump(true).build(), toon);
+    tower.position.set(20, 0, 0);
+    scene.add(tower);
+    const wheel = new Mesh(windmillWheelLump(true).build(), toon);
+    wheel.position.set(20 + WINDMILL_HUB[0], WINDMILL_HUB[1], WINDMILL_HUB[2]);
+    wheel.rotation.z = 0.2;
+    scene.add(wheel);
+    (['trotA', 'trotB', 'sit'] as const).forEach((pose, i) => {
+      const dog = new Mesh(dogLump(pose).build(), toon);
+      dog.scale.setScalar(PERSON_SCALE);
+      dog.position.set(3 + i * 1.6, 0, 3);
+      dog.rotation.y = Math.PI / 2;
+      scene.add(dog);
+    });
+  }
   const trees = q.has('trees');
   if (trees) {
     // Each kind of tree along the road, near and far, in a row beside a person and a rider.
@@ -274,13 +306,14 @@ export function startPeopleLab(): void {
   const shirt = num('shirt', 0);
   const rider = createRider(1, false, 'round', DEFAULT_STYLE);
   if (brokenHead) rider.root.visible = false;
-  if (feed || street || roadside || trees || buildings || farm) rider.root.position.set(-2.4, 0, 0);
+  if (feed || street || roadside || trees || buildings || farm || life)
+    rider.root.position.set(-2.4, 0, 0);
   poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
   rider.root.position.set(0, 0, 0);
   scene.add(rider.root);
   const mat = material(DEFAULT_STYLE);
   PERSON_POSES.forEach((pose, i) => {
-    if (brokenHead || feed || street || roadside || trees || buildings || farm) return;
+    if (brokenHead || feed || street || roadside || trees || buildings || farm || life) return;
     const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
     mesh.scale.setScalar(PERSON_SCALE);
     mesh.position.set((i + 1) * spacing, 0, 0);
@@ -294,7 +327,8 @@ export function startPeopleLab(): void {
   );
   friend.scale.setScalar(PERSON_SCALE);
   friend.position.set(-spacing, 0, 0);
-  friend.visible = !brokenHead && !feed && !street && !roadside && !trees && !buildings && !farm;
+  friend.visible =
+    !brokenHead && !feed && !street && !roadside && !trees && !buildings && !farm && !life;
   scene.add(friend);
   const focus = q.get('focus') ?? 'all';
   const count = PERSON_POSES.length + 1;
@@ -311,7 +345,7 @@ export function startPeopleLab(): void {
   camera.updateProjectionMatrix();
   const target: [number, number, number] = brokenHead
     ? [0, num('ty', 1.6), 0]
-    : feed || street || roadside || trees || buildings || farm
+    : feed || street || roadside || trees || buildings || farm || life
       ? [num('tx', 6), num('ty', 2), 0]
       : [targetX, num('ty', 1.5), 0];
   camera.position.set(
