@@ -11,7 +11,7 @@ export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
   // Dry gold grass: the look the game began with.
   dryGold: [PALETTE.grassGold, PALETTE.grassPale, PALETTE.grassDeep, PALETTE.grassShadow],
   // Bare orchard floor: dusty green-brown dirt, gravel dust, shade.
-  orchardFloor: [0x8a8458, 0x9c9468, 0xaa9a8f, 0x7f7c52],
+  orchardFloor: [0x8a8458, 0x9c9468, 0x948c64, 0x7f7c52],
   // Hill grass, with darker gullies in the folds.
   // [base, pale, deep, steep, gully band]
   hillGrass: [0xd2a84e, 0xe3bd62, 0xbc9a46, 0xb08c44, 0xaf8a40],

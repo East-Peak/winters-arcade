@@ -25,7 +25,7 @@ function lateralOf(p: LinePoint): number {
 const gap = (a: LinePoint, b: LinePoint): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe('the guardrails of the full lap', () => {
-  it('stand on the shoulder line of their own stretch: every post 0.5 to 1 m beyond its edge, in chains', () => {
+  it('stand on the shoulder line of their own stretch: every post 0.2 to 0.5 m beyond its edge, in chains', () => {
     expect(guards.length).toBeGreaterThanOrEqual(2);
     expect(guards.reduce((n, l) => n + l.points.length, 0)).toBeGreaterThan(15);
     for (const line of guards) {
@@ -35,9 +35,11 @@ describe('the guardrails of the full lap', () => {
         const lateral = (p.x - c.x) * Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading);
         const out = shoulderAt(table, p.s).out;
         expect(Math.sign(lateral)).toBe(line.side);
-        expect(Math.abs(lateral) - out).toBeGreaterThan(0.45);
-        expect(Math.abs(lateral) - out).toBeLessThan(1.0);
-        expect(Math.abs(p.y - field.heightAt(p.x, p.z))).toBeLessThan(1e-6);
+        expect(Math.abs(lateral) - out).toBeGreaterThan(0.2);
+        expect(Math.abs(lateral) - out).toBeLessThan(0.5);
+        // The foot stands at the shoulder edge's height: on the ground or a little above it, never under it.
+        expect(p.y).toBeGreaterThanOrEqual(field.heightAt(p.x, p.z) - 1e-6);
+        expect(p.y - field.heightAt(p.x, p.z)).toBeLessThan(1.6);
       }
       for (let i = 1; i < line.points.length; i++) {
         const [a, b] = [line.points[i - 1]!, line.points[i]!];

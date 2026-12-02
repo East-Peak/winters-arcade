@@ -1,4 +1,5 @@
 import { toWorld } from '../track/query';
+import { SHOULDER_DROP } from './roadMesh';
 import type { Track } from '../track/types';
 import {
   roadsideRuns,
@@ -121,7 +122,7 @@ export function planLines(
 
 /** Metres between a guardrail's posts, and how far past the shoulder's edge they stand. */
 export const GUARD_GAP = 3.8;
-export const GUARD_SETBACK = 0.7;
+export const GUARD_SETBACK = 0.3;
 
 /**
  * Guardrail on the outside of bends: one chain per stretch at the shoulder's own edge (its posts
@@ -142,7 +143,10 @@ export function planGuard(
       for (let i = 0; i <= n; i++) {
         const s = a + ((b - a) * i) / n;
         const p = toWorld(track, s, side * (shoulderAt(table, s).out + GUARD_SETBACK));
-        points.push({ x: p.x, y: field.heightAt(p.x, p.z), z: p.z, s });
+        // The foot stands at the shoulder edge's height (the shoulder drops 0.9 m from the road's own level),
+        // not down on the lowered ground beyond it, so the rail sits on the edge.
+        const y = Math.max(field.heightAt(p.x, p.z), toWorld(track, s, 0).y - SHOULDER_DROP);
+        points.push({ x: p.x, y, z: p.z, s });
       }
       out.push({
         kind: 'guard',
