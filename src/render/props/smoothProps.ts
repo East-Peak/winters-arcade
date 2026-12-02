@@ -2,6 +2,7 @@ import type { BufferGeometry } from 'three';
 import { PERSON_SCALE } from '../personBody';
 import type { Placement } from '../roadside';
 import type { PropBuilder } from './propKit';
+import { mailboxClusterLump } from './roadKit';
 import { type Anchor, crowdBarrierLump, gantryLump, lampPostLump } from './streetKit';
 
 /*
@@ -31,7 +32,19 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   crowdBarrier: S,
   lampPost: S,
   startGantry: 1,
+  mailboxCluster: S,
 };
+
+/** The flat props drawn at the riders' scale (their frame is scaled; they stay crisp, flat-shaded). */
+export const SCALED_FLAT: ReadonlySet<string> = new Set([
+  'stopSign',
+  'diamondSign:arrowLeft',
+  'diamondSign:arrowRight',
+  'diamondSign:curveLeft',
+  'diamondSign:curveRight',
+  'diamondSign:narrowBridge',
+  'chevronBoard',
+]);
 
 /** How far from a gantry a lamp post still gets a string of bunting to it, metres. */
 const BUNTING_REACH = 20;
@@ -61,7 +74,11 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
     return;
   }
   const { near, far } = pair(p.prop, (isNear) =>
-    p.prop === 'crowdBarrier' ? crowdBarrierLump(isNear) : lampPostLump(isNear),
+    p.prop === 'crowdBarrier'
+      ? crowdBarrierLump(isNear)
+      : p.prop === 'mailboxCluster'
+        ? mailboxClusterLump(isNear)
+        : lampPostLump(isNear),
   );
   b.placeObject(near, scale, far);
 }

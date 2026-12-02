@@ -26,7 +26,8 @@ import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
 import { MeshBuilder } from './meshBuilder';
 import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
-import { plantSmooth, SMOOTH_PROPS } from './props/smoothProps';
+import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS } from './props/smoothProps';
+import { PERSON_SCALE } from './personBody';
 import { DEFAULT_STYLE } from './look';
 import type { PersonLod } from './personLod';
 import { material as riderMaterial } from './riderRound';
@@ -120,7 +121,12 @@ function plantProps(
     }
     const spec = specs.get(p.prop);
     if (!spec) throw new RangeError(`no prop ${p.prop} in the library`);
-    tile.at([p.x, p.y, p.z], p.yaw, () => spec.build(tile));
+    tile.at(
+      [p.x, p.y, p.z],
+      p.yaw,
+      () => spec.build(tile),
+      SCALED_FLAT.has(p.prop) ? PERSON_SCALE : 1,
+    );
   }
 }
 

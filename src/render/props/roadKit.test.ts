@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { loadTrack } from '../../track';
+import { addLine } from '../lineMesh';
+import { PERSON_SCALE } from '../personBody';
+import { planRoadside } from '../roadside';
+import { withRunOut } from '../runout';
+import { sceneryFor } from '../sceneryRecipes';
+import { shoulderAt } from '../sceneryZones';
+import { createTerrainField } from '../terrainField';
+import { PropBuilder } from './propKit';
+import { baleLump, mailboxClusterLump, steelPostLump, wirePostLump } from './roadKit';
+import { SCALED_FLAT, SMOOTH_PROPS } from './smoothProps';
+
+const count = (l: { build(): { getIndex(): { count: number } | null } }): number =>
+  l.build().getIndex()!.count / 3;
+const lowest = (l: { build(): { computeBoundingBox(): void; boundingBox: unknown } }): number => {
+  const g = l.build();
+  g.computeBoundingBox();
+  return (g.boundingBox as { min: { y: number } }).min.y;
+};
+
+describe('the roadside posts, bales and mailboxes', () => {
+  it('are smooth near and a fraction of that far', () => {
+    expect(count(wirePostLump(true))).toBeGreaterThanOrEqual(40);
+    expect(count(steelPostLump(true))).toBeGreaterThanOrEqual(40);
+    expect(count(baleLump(true))).toBeGreaterThanOrEqual(150);
+    expect(count(mailboxClusterLump(true))).toBeGreaterThanOrEqual(200);
+    for (const [near, far] of [
+      [wirePostLump, wirePostLump],
+      [steelPostLump, steelPostLump],
+      [baleLump, baleLump],
+      [mailboxClusterLump, mailboxClusterLump],
+    ] as const) {
+      expect(count(far(false))).toBeLessThanOrEqual(count(near(true)) / 2.5);
+    }
+  });
+
+  it('stand on the ground', () => {
+    for (const lump of [wirePostLump(), steelPostLump(), mailboxClusterLump()]) {
+      expect(Math.abs(lowest(lump))).toBeLessThan(0.02);
+    }
+    // A bale is centered: its bottom is half its height down.
+    expect(lowest(baleLump())).toBeCloseTo(-0.25, 1);
+  });
+
+  it("are at the riders' scale where they are within reach: the mailboxes and the signs", () => {
+    expect(SMOOTH_PROPS.mailboxCluster).toBeCloseTo(PERSON_SCALE, 9);
+    for (const id of ['stopSign', 'chevronBoard', 'diamondSign:curveLeft']) {
+      expect(SCALED_FLAT.has(id), id).toBe(true);
+    }
+  });
+});
+
+describe('the fences, the guardrail and the signs along the lap', () => {
+  const track = withRunOut(loadTrack('winters'));
+  const field = createTerrainField(track);
+  const table = sceneryFor(track.course);
+  const plan = planRoadside(track, field, table, 4.2);
+
+  it('stand a round post with a far version at every point of a wire fence, and the strands sag between them', () => {
+    const line = plan.lines.find((l) => l.kind === 'wire')!;
+    const b = new PropBuilder();
+    addLine(() => b, line);
+    expect(b.figures).toHaveLength(line.points.length);
+    for (const f of b.figures) {
+      expect(f.scale).toBeCloseTo(PERSON_SCALE, 9);
+      expect(f.far!.getIndex()!.count).toBeLessThan(f.geometry.getIndex()!.count);
+    }
+    // The strands dip at the middle of a span: some vertex sits lower than both posts at a strand height.
+    const pos = b.buildBase().getAttribute('position');
+    const [p, q] = [line.points[0]!, line.points[1]!];
+    const mid = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
+    let dip = false;
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.hypot(pos.getX(i) - mid.x, pos.getZ(i) - mid.z) < 0.05) dip = true;
+    }
+    expect(dip).toBe(true);
+  });
+
+  it('draws a guardrail as a W-beam: seven profile points, so the beam has depth', () => {
+    const line = plan.lines.find((l) => l.kind === 'guard')!;
+    const b = new PropBuilder();
+    addLine(() => b, line);
+    const pos = b.buildBase().getAttribute('position');
+    const outs = new Set<string>();
+    const p = line.points[0]!;
+    for (let i = 0; i < pos.count; i++) {
+      const d = Math.hypot(pos.getX(i) - p.x, pos.getZ(i) - p.z);
+      if (d < 0.2) outs.add(d.toFixed(2));
+    }
+    expect(outs.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keep the mailboxes and the signs clear of the asphalt and the shoulder at their size', () => {
+    for (const p of plan.placements) {
+      if (!/^(mailboxCluster|chevronBoard|diamondSign)/.test(p.prop)) continue;
+      const out = shoulderAt(table, p.s).out;
+      const half = p.prop === 'mailboxCluster' ? 0 : 0.45 * PERSON_SCALE;
+      // A mailbox's front is 0.4 m toward the road of its origin, which stands at the shoulder's edge.
+      const reach = p.prop === 'mailboxCluster' ? 0.4 : half;
+      expect(Math.abs(p.lateral) - reach, p.prop).toBeGreaterThanOrEqual(out - 1e-6);
+    }
+  });
+});

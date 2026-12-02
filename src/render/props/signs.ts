@@ -1,5 +1,6 @@
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
+import type { Vec3 } from '../meshBuilder';
 import { ngon, nth, plate, PropBuilder, slab, beam } from './propKit';
 
 type Pt = readonly [number, number];
@@ -37,9 +38,74 @@ function arrowHead(tip: Pt, dir: Pt, len: number, half: number): Pt[] {
   ];
 }
 
-/** A steel post behind a sign, from the ground to `top`. */
+/**
+ * A square steel post behind a sign, from the ground to `top`, on a breakaway base: a plinth, a short
+ * stub, a coupling plate with bolts, then the post.
+ */
 function signPost(b: PropBuilder, x: number, top: number, halfWidth = 0.035): void {
-  slab(b, [x - halfWidth, 0, -0.075], [x + halfWidth, top, -0.005], PROP.steelDark, true);
+  const h = halfWidth + 0.005;
+  slab(b, [x - h - 0.04, 0, -0.115], [x + h + 0.04, 0.05, 0.035], PROP.concrete, true);
+  slab(b, [x - h, 0.05, -0.075], [x + h, 0.32, -0.005], PROP.steelDark, true);
+  // The coupling: a wider plate with a bolt at each corner.
+  slab(b, [x - h - 0.02, 0.32, -0.09], [x + h + 0.02, 0.345, 0.01], PROP.galvanized, true);
+  for (const dx of [-1, 1]) {
+    for (const dz of [-0.075, -0.005]) {
+      slab(
+        b,
+        [x + dx * (h + 0.005) - 0.012, 0.345, dz - 0.012],
+        [x + dx * (h + 0.005) + 0.012, 0.362, dz + 0.012],
+        PROP.steelDark,
+        true,
+      );
+    }
+  }
+  slab(b, [x - halfWidth, 0.345, -0.075], [x + halfWidth, top, -0.005], PROP.steelDark, true);
+}
+
+/** A sign face's edge: walls from the face (z = 0) back to its thickness, so a sign has a rim, not a sheet. */
+function rim(b: PropBuilder, pts: readonly Pt[], color: number, depth = 0.035): void {
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = nth(pts, i);
+    const [x1, y1] = nth(pts, (i + 1) % pts.length);
+    // Both faces: the wall is a thin edge and seen from either side.
+    const q: Vec3[] = [
+      [x0, y0, 0],
+      [x1, y1, 0],
+      [x1, y1, -depth],
+      [x0, y0, -depth],
+    ];
+    // Both faces: the wall is a thin edge and seen from either side.
+    b.quad(q[0]!, q[1]!, q[2]!, q[3]!, color, 0.9);
+    b.quad(q[3]!, q[2]!, q[1]!, q[0]!, color, 0.9);
+  }
+}
+
+/** A polygon with its corners cut, so a sign face has rounded corners rather than points. */
+function chamfer(pts: readonly Pt[], k: number): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = nth(pts, (i + pts.length - 1) % pts.length);
+    const p = nth(pts, i);
+    const c = nth(pts, (i + 1) % pts.length);
+    const toward = (q: Pt): Pt => {
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      return [p[0] + ((q[0] - p[0]) / d) * k, p[1] + ((q[1] - p[1]) / d) * k];
+    };
+    out.push(toward(a), toward(c));
+  }
+  return out;
+}
+
+/** A bolt head: a small dark square on the sign's face. */
+function bolt(b: PropBuilder, x: number, y: number, z: number): void {
+  const e = 0.014;
+  b.quad(
+    [x - e, y - e, z],
+    [x + e, y - e, z],
+    [x + e, y + e, z],
+    [x - e, y + e, z],
+    PROP.steelDark,
+  );
 }
 
 const STOP_R = 0.375 / Math.cos(Math.PI / 8);
@@ -48,8 +114,17 @@ const SIGN_CENTER = 2.1;
 /** A stop sign: red octagon with a white rim, 0.75 m across, on a steel post. */
 export function stopSign(b: PropBuilder): void {
   signPost(b, 0, SIGN_CENTER);
-  plate(b, ngon(0, SIGN_CENTER, STOP_R, 8, Math.PI / 8), 0, PROP.signWhite, PROP.signBack);
+  const face = ngon(0, SIGN_CENTER, STOP_R, 8, Math.PI / 8);
+  plate(b, face, 0, PROP.signWhite, PROP.signBack);
+  rim(b, face, PROP.signBack);
   plate(b, ngon(0, SIGN_CENTER, STOP_R * 0.9, 8, Math.PI / 8), 0.01, PROP.signRed);
+  for (const a of [1, 3, 5, 7])
+    bolt(
+      b,
+      Math.cos(a * (Math.PI / 4)) * 0.3,
+      SIGN_CENTER + Math.sin(a * (Math.PI / 4)) * 0.3,
+      0.012,
+    );
 }
 
 export const DIAMOND_VARIANTS = [
@@ -117,8 +192,18 @@ function diamondMarks(variant: DiamondVariant): Pt[][] {
 export function diamondSign(b: PropBuilder, variant: DiamondVariant): void {
   const r = 0.75 / Math.SQRT2;
   signPost(b, 0, SIGN_CENTER);
-  plate(b, ngon(0, SIGN_CENTER, r, 4, 0), 0, PROP.signBlack, PROP.signBack);
-  plate(b, ngon(0, SIGN_CENTER, r * 0.93, 4, 0), 0.008, PROP.signYellow);
+  // A diamond with its corners cut round, a black border band and a rim.
+  const outline = chamfer(ngon(0, SIGN_CENTER, r, 4, 0), r * 0.22);
+  plate(b, outline, 0, PROP.signBlack, PROP.signBack);
+  rim(b, outline, PROP.signBack);
+  plate(b, chamfer(ngon(0, SIGN_CENTER, r * 0.93, 4, 0), r * 0.18), 0.008, PROP.signYellow);
+  for (const q of [0, 1, 2, 3])
+    bolt(
+      b,
+      Math.cos(q * (Math.PI / 2)) * r * 0.62,
+      SIGN_CENTER + Math.sin(q * (Math.PI / 2)) * r * 0.62,
+      0.012,
+    );
   for (const shape of diamondMarks(variant)) {
     plate(
       b,
@@ -133,29 +218,36 @@ export function diamondSign(b: PropBuilder, variant: DiamondVariant): void {
 export function chevronBoard(b: PropBuilder): void {
   const cy = 1.65;
   signPost(b, 0, cy + 0.2);
+  const board: Pt[] = [
+    [-0.38, cy - 0.45],
+    [0.38, cy - 0.45],
+    [0.38, cy + 0.45],
+    [-0.38, cy + 0.45],
+  ];
+  // Round corners, a black border band, a rim.
+  plate(b, chamfer(board, 0.08), 0, PROP.signBlack, PROP.signBack);
+  rim(b, chamfer(board, 0.08), PROP.signBack);
   plate(
     b,
-    [
-      [-0.38, cy - 0.45],
-      [0.38, cy - 0.45],
-      [0.38, cy + 0.45],
-      [-0.38, cy + 0.45],
-    ],
-    0,
-    PROP.signBlack,
-    PROP.signBack,
-  );
-  plate(
-    b,
-    [
-      [-0.35, cy - 0.42],
-      [0.35, cy - 0.42],
-      [0.35, cy + 0.42],
-      [-0.35, cy + 0.42],
-    ],
+    chamfer(
+      [
+        [-0.35, cy - 0.42],
+        [0.35, cy - 0.42],
+        [0.35, cy + 0.42],
+        [-0.35, cy + 0.42],
+      ],
+      0.06,
+    ),
     0.008,
     PROP.signYellow,
   );
+  for (const [x, y] of [
+    [-0.28, cy - 0.35],
+    [0.28, cy - 0.35],
+    [-0.28, cy + 0.35],
+    [0.28, cy + 0.35],
+  ] as const)
+    bolt(b, x, y, 0.012);
   for (const arm of [
     [
       [-0.2, cy + 0.28],
@@ -209,15 +301,15 @@ export function mailboxCluster(b: PropBuilder): void {
 
 const family = 'sign';
 export const signProps: PropSpec[] = [
-  { id: 'stopSign', family, budget: 40, size: [0.75, 2.475, 0.09], build: stopSign },
+  { id: 'stopSign', family, budget: 200, size: [0.75, 2.475, 0.15], build: stopSign },
   ...DIAMOND_VARIANTS.map((v): PropSpec => ({
     id: `diamondSign:${v}`,
     family,
-    budget: 40,
-    size: [1.06, 2.63, 0.09],
+    budget: 220,
+    size: [0.9, 2.55, 0.15],
     build: (b) => diamondSign(b, v),
   })),
-  { id: 'chevronBoard', family, budget: 40, size: [0.76, 2.1, 0.09], build: chevronBoard },
+  { id: 'chevronBoard', family, budget: 200, size: [0.76, 2.1, 0.15], build: chevronBoard },
   { id: 'highwaySign', family, budget: 50, size: [3.6, 3.9, 0.19], build: highwaySign },
   { id: 'mileMarker', family, budget: 20, size: [0.1, 0.9, 0.05], build: mileMarker },
   { id: 'mailboxCluster', family, budget: 64, size: [1.4, 1.35, 0.5], build: mailboxCluster },

@@ -17,6 +17,10 @@ import { PALETTE } from '../render/palette';
 import { friendHead } from '../render/friendHead';
 import { barrelLump, coolerLump, crateLump, tableLump, tentLump } from '../render/props/feedKit';
 import type { Lump } from '../render/lump';
+import { addLine } from '../render/lineMesh';
+import type { Line } from '../render/lines';
+import { baleLump, mailboxClusterLump } from '../render/props/roadKit';
+import { chevronBoard, diamondSign, stopSign } from '../render/props/signs';
 import { crowdBarrierLump, gantryLump, lampPostLump } from '../render/props/streetKit';
 import {
   buildFigure,
@@ -81,6 +85,52 @@ export function startPeopleLab(): void {
       scene.add(m);
     }
   }
+  const roadside = q.has('roadside');
+  if (roadside) {
+    // Fences, a guardrail, bales, a mailbox cluster and signs, beside a person and a rider, at the riders' scale.
+    const b = new PropBuilder();
+    const line = (kind: 'wire' | 'rail' | 'guard', z: number): Line => ({
+      kind,
+      side: 1,
+      lateral: 0,
+      points: [0, 1, 2, 3].map((i) => ({
+        x: 4 + i * (kind === 'guard' ? 3.8 : 4.5),
+        y: 0,
+        z,
+        s: i,
+      })),
+    });
+    addLine(() => b, line('wire', -6));
+    addLine(() => b, line('rail', -9));
+    addLine(() => b, line('guard', -12));
+    const baleN = baleLump(true).build();
+    const baleF = baleLump(false).build();
+    for (const [x, y] of [
+      [0, 0.25],
+      [1.02, 0.25],
+      [0.5, 0.75],
+    ] as const) {
+      b.at([x - 6, y, -3], 0, () => {
+        b.placeObject(baleN, 1, baleF);
+      });
+    }
+    const mail = mailboxClusterLump(true).build();
+    b.at([-2, 0, -3], Math.PI / 2, () => {
+      b.placeObject(mail, PERSON_SCALE, mailboxClusterLump(false).build());
+    });
+    b.at([2, 0, -3], Math.PI / 2, () => stopSign(b), PERSON_SCALE);
+    b.at([4.5, 0, -3], Math.PI / 2, () => chevronBoard(b), PERSON_SCALE);
+    b.at([7, 0, -3], Math.PI / 2, () => diamondSign(b, 'curveLeft'), PERSON_SCALE);
+    scene.add(
+      new Mesh(b.buildBase(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
+    );
+    const smooth = b.bakeFigures();
+    if (smooth) scene.add(new Mesh(smooth, material(DEFAULT_STYLE)));
+    const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
+    standing.scale.setScalar(PERSON_SCALE);
+    standing.position.set(10, 0, -3);
+    scene.add(standing);
+  }
   const street = q.has('street');
   if (street) {
     // The start's things beside a person and a rider, for scale: a barrier, a lamp post, the gantry.
@@ -128,13 +178,13 @@ export function startPeopleLab(): void {
   const shirt = num('shirt', 0);
   const rider = createRider(1, false, 'round', DEFAULT_STYLE);
   if (brokenHead) rider.root.visible = false;
-  if (feed || street) rider.root.position.set(-2.4, 0, 0);
+  if (feed || street || roadside) rider.root.position.set(-2.4, 0, 0);
   poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
   rider.root.position.set(0, 0, 0);
   scene.add(rider.root);
   const mat = material(DEFAULT_STYLE);
   PERSON_POSES.forEach((pose, i) => {
-    if (brokenHead || feed || street) return;
+    if (brokenHead || feed || street || roadside) return;
     const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
     mesh.scale.setScalar(PERSON_SCALE);
     mesh.position.set((i + 1) * spacing, 0, 0);
@@ -148,7 +198,7 @@ export function startPeopleLab(): void {
   );
   friend.scale.setScalar(PERSON_SCALE);
   friend.position.set(-spacing, 0, 0);
-  friend.visible = !brokenHead && !feed && !street;
+  friend.visible = !brokenHead && !feed && !street && !roadside;
   scene.add(friend);
   const focus = q.get('focus') ?? 'all';
   const count = PERSON_POSES.length + 1;
@@ -165,7 +215,7 @@ export function startPeopleLab(): void {
   camera.updateProjectionMatrix();
   const target: [number, number, number] = brokenHead
     ? [0, num('ty', 1.6), 0]
-    : feed || street
+    : feed || street || roadside
       ? [num('tx', 6), num('ty', 2), 0]
       : [targetX, num('ty', 1.5), 0];
   camera.position.set(
