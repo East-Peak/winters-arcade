@@ -1,7 +1,7 @@
 import type { BufferGeometry, Mesh, Vector3 } from 'three';
 
 /** Past this far from the camera a crowd (and the trees, which share the tile mesh) is drawn with the far version of the person, metres. */
-export const FAR_PERSON_AT = 70;
+export const FAR_PERSON_AT = 90;
 /** The band either side of it in which a crowd keeps what it has: it does not flip-flop. */
 export const FAR_PERSON_HYSTERESIS = 10;
 
@@ -76,7 +76,7 @@ export interface PersonLod {
 
 /** A tile whose near version is heavier than this many triangles goes far at `DENSE_NEAR_AT` instead. */
 export const DENSE_TRIANGLES = 9000;
-export const DENSE_NEAR_AT = 45;
+export const DENSE_NEAR_AT = 70;
 
 /** The triangles of each tag among `figures`, near or far (the figures' own models). */
 export function tally(

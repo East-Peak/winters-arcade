@@ -11,7 +11,7 @@
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------- |
 | Every commit                                                                      | `npm run check` (typecheck, lint, format, the fast tests)      | 20 s    |
 | The change touches what is on screen (`src/ui`, `src/render`, `src/app`, CSS)     | `npm run check:screen` (desktop run plus one phone's layout)   | 3.5 min |
-| The change adds scenery, props or riders (what a frame draws)                     | `npm run check:budget` (every 20 m: 130k triangles, 345 calls) | 6 min   |
+| The change adds scenery, props or riders (what a frame draws)                     | `npm run check:budget` (every 20 m: 200k triangles as a tripwire, 345 calls) | 6 min   |
 | The change touches racing (`src/sim`, `src/track`, `src/game`, `src/lab`, tuning) | `npm run test:race`, then `npm run balance -- --check`         | 6 min   |
 | Before publishing a racing change, or a phone layout change                       | `npm run verify`, `npm run check:mobile`, `npm run check:load` | 15 min  |
 

@@ -69,11 +69,11 @@ describe('the crowd at a distance', () => {
 });
 
 describe('a dense tile and a distant version', () => {
-  it('goes far at 45 m when the tile is dense, where a light one is still near', () => {
+  it('goes far sooner (70 m) when the tile is dense, where a light one is still near', () => {
     const light = crowd0();
     const dense = { ...crowd0(), nearAt: DENSE_NEAR_AT };
-    expect(chooseCrowd(light, 60)).toBe(light.near);
-    expect(chooseCrowd(dense, 60)).toBe(dense.far);
+    expect(chooseCrowd(light, DENSE_NEAR_AT + 10)).toBe(light.near);
+    expect(chooseCrowd(dense, DENSE_NEAR_AT + 10)).toBe(dense.far);
     expect(chooseCrowd(dense, 30)).toBe(dense.near);
   });
 
