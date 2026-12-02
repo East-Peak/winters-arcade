@@ -7,7 +7,7 @@ import { padArms } from './padPaint';
 import { primeLine } from './primePaint';
 import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
-import { shoulderAt } from './sceneryZones';
+import { shoulderAt, type SceneryTable } from './sceneryZones';
 
 export const HALF_WIDTH = 3.5;
 export const SHOULDER_DROP = 0.9;
@@ -175,4 +175,18 @@ export function buildRoad(
     group.add(mesh);
   }
   return group;
+}
+
+/** The height of the shoulder's surface `lateral` metres from the centerline: it falls away from the road's edge. */
+export function shoulderSurface(
+  table: SceneryTable,
+  track: Track,
+  s: number,
+  lateral: number,
+): number {
+  const road = toWorld(track, s, 0).y;
+  const out = shoulderAt(table, s).out;
+  return (
+    road - (SHOULDER_DROP * Math.max(0, Math.min(lateral, out) - HALF_WIDTH)) / (out - HALF_WIDTH)
+  );
 }

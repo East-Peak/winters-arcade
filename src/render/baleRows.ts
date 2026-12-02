@@ -1,12 +1,11 @@
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
-import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
 import { PALETTE } from './palette';
 import { PROP } from './props/propPalette';
 import { beam, slab, type PropBuilder } from './props/propKit';
 import { baleSpans, STACK_GAP, STACKS } from './baleSpans';
-import { shoulderAt, type SceneryTable, type Side } from './sceneryZones';
+import type { SceneryTable, Side } from './sceneryZones';
 
 /*
  * The rows the rules call hay bales (a solid wall just off the shoulder on the outside of the descent's
@@ -46,19 +45,8 @@ export interface BaleRow {
   readonly bales: readonly BaleItem[];
 }
 
-/** The height of the shoulder's surface `lateral` metres from the centerline: it falls away from the road's edge. */
-export function shoulderSurface(
-  table: SceneryTable,
-  track: Track,
-  s: number,
-  lateral: number,
-): number {
-  const road = toWorld(track, s, 0).y;
-  const out = shoulderAt(table, s).out;
-  return (
-    road - (SHOULDER_DROP * Math.max(0, Math.min(lateral, out) - HALF_WIDTH)) / (out - HALF_WIDTH)
-  );
-}
+export { shoulderSurface } from './roadMesh';
+import { shoulderSurface } from './roadMesh';
 
 export { STACKS };
 

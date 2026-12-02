@@ -5,7 +5,9 @@ import type { Line, LinePoint } from './lines';
 import { PropBuilder } from './props/propKit';
 import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
-import { shoulderAt } from './sceneryZones';
+import { roadReach } from './armMesh';
+import { GUARD_AT } from './lines';
+import { shoulderSurface } from './roadMesh';
 import { createTerrainField } from './terrainField';
 import { withRunOut } from './runout';
 
@@ -25,21 +27,22 @@ function lateralOf(p: LinePoint): number {
 const gap = (a: LinePoint, b: LinePoint): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe('the guardrails of the full lap', () => {
-  it('stand on the shoulder line of their own stretch: every post 0.2 to 0.5 m beyond its edge, in chains', () => {
+  it('hug the road edge as the bale rails do: every post 0.85 m outside the asphalt of the road it stands by, on the drawn shoulder, in chains', () => {
     expect(guards.length).toBeGreaterThanOrEqual(2);
     expect(guards.reduce((n, l) => n + l.points.length, 0)).toBeGreaterThan(15);
     for (const line of guards) {
       expect(line.points.length).toBeGreaterThanOrEqual(3);
       for (const p of line.points) {
-        const c = toWorld(track, p.s, 0);
-        const lateral = (p.x - c.x) * Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading);
-        const out = shoulderAt(table, p.s).out;
-        expect(Math.sign(lateral)).toBe(line.side);
-        expect(Math.abs(lateral) - out).toBeGreaterThan(0.2);
-        expect(Math.abs(lateral) - out).toBeLessThan(0.5);
-        // The foot stands at the shoulder edge's height: on the ground or a little above it, never under it.
-        expect(p.y).toBeGreaterThanOrEqual(field.heightAt(p.x, p.z) - 1e-6);
-        expect(p.y - field.heightAt(p.x, p.z)).toBeLessThan(1.6);
+        // Measured against the road itself (the nearest stretch of any), not a zone's shoulder line.
+        const near = roadReach(track, p.x, p.z);
+        expect(near.distance - 3.5, `a guard post at ${Math.round(p.s)}`).toBeGreaterThan(0.8);
+        expect(near.distance - 3.5).toBeLessThan(0.9);
+        expect(near.side).toBe(line.side);
+        // On the shoulder's surface at that offset, the one the road mesh draws.
+        expect(Math.abs(p.y - shoulderSurface(table, track, p.s, GUARD_AT))).toBeLessThan(1e-9);
+        const road = toWorld(track, p.s, 0).y;
+        expect(road - p.y).toBeGreaterThan(0);
+        expect(road - p.y).toBeLessThan(0.3);
       }
       for (let i = 1; i < line.points.length; i++) {
         const [a, b] = [line.points[i - 1]!, line.points[i]!];

@@ -1,13 +1,7 @@
 import { toWorld } from '../track/query';
-import { SHOULDER_DROP } from './roadMesh';
+import { HALF_WIDTH, shoulderSurface } from './roadMesh';
 import type { Track } from '../track/types';
-import {
-  roadsideRuns,
-  shoulderAt,
-  type RoadsideRun,
-  type SceneryTable,
-  type Side,
-} from './sceneryZones';
+import { roadsideRuns, type RoadsideRun, type SceneryTable, type Side } from './sceneryZones';
 import type { TerrainField } from './terrainField';
 
 /*
@@ -122,11 +116,12 @@ export function planLines(
 
 /** Metres between a guardrail's posts, and how far past the shoulder's edge they stand. */
 export const GUARD_GAP = 3.8;
-export const GUARD_SETBACK = 0.3;
+/** Guardrail posts stand this far from the road's centerline: 0.85 m outside the asphalt's edge, as a bale row's rail does. */
+export const GUARD_AT = HALF_WIDTH + 0.85;
 
 /**
- * Guardrail on the outside of bends: one chain per stretch at the shoulder's own edge (its posts
- * stand `GUARD_SETBACK` m beyond it, wherever the shoulder's width changes), broken at the gaps.
+ * Guardrail on the outside of bends: one chain per stretch hugging the road's edge (`GUARD_AT` from the
+ * centerline, on the shoulder's slope, as a bale row's rail is), broken at the gaps.
  */
 export function planGuard(
   track: Track,
@@ -142,16 +137,15 @@ export function planGuard(
       const points: LinePoint[] = [];
       for (let i = 0; i <= n; i++) {
         const s = a + ((b - a) * i) / n;
-        const p = toWorld(track, s, side * (shoulderAt(table, s).out + GUARD_SETBACK));
-        // The foot stands at the shoulder edge's height (the shoulder drops 0.9 m from the road's own level),
-        // not down on the lowered ground beyond it, so the rail sits on the edge.
-        const y = Math.max(field.heightAt(p.x, p.z), toWorld(track, s, 0).y - SHOULDER_DROP);
-        points.push({ x: p.x, y, z: p.z, s });
+        const p = toWorld(track, s, side * GUARD_AT);
+        // The foot stands on the shoulder's own surface there (the drawn shoulder falls 0.9 m from the
+        // road's level across its width), not down on the lowered ground beyond it.
+        points.push({ x: p.x, y: shoulderSurface(table, track, s, GUARD_AT), z: p.z, s });
       }
       out.push({
         kind: 'guard',
         side,
-        lateral: shoulderAt(table, (a + b) / 2).out + GUARD_SETBACK,
+        lateral: GUARD_AT,
         points,
       });
     }
