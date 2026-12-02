@@ -41,8 +41,8 @@ const ARMS: Record<PersonPose, [Vec3, Vec3, Vec3]> = {
   // The near arm stretched out toward the road, level with the chest, the bottle in the hand.
   offering: [
     [-0.23, 1.4, 0.02],
-    [-0.52, 1.38, 0.1],
-    [-0.84, 1.34, 0.16],
+    [-0.5, 1.38, 0.1],
+    [-0.78, 1.34, 0.16],
   ],
 };
 

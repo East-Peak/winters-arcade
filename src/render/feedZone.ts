@@ -1,4 +1,6 @@
 import { toWorld } from '../track/query';
+import { ASPHALT_EDGE } from './armMesh';
+import { shoulderSurface } from './baleRows';
 import type { Track } from '../track/types';
 import { hash2 } from './noise';
 import { PALETTE } from './palette';
@@ -15,10 +17,15 @@ import { surfaceAt } from './terrainMesh';
  * to the road holding a bottle, and a few discarded bottles on the dirt past the zone.
  */
 
-/** Where things stand, metres past the shoulder's edge. */
-const HANDLER_OUT = 1.5;
-const TABLE_OUT = 2.5;
-const TENT_OUT = 4.6;
+/**
+ * Where things stand, metres from the road's centerline: the hand-up is at the lane, so the handlers
+ * stand on the shoulder with their feet 0.9 m outside the asphalt edge, the tables just behind them and the
+ * tents' front legs 2.6 m from the edge. (The rules' collision is untouched; this people-and-furniture
+ * rule is their own, not the roadside props' keep-off-the-shoulder rule.)
+ */
+export const HANDLER_AT = ASPHALT_EDGE + 0.9;
+export const TABLE_AT = ASPHALT_EDGE + 2.1;
+export const TENT_FRONT_LEGS_AT = ASPHALT_EDGE + 2.6;
 /** A tent's canopy is a square pyramid this far from its middle to an edge. */
 export const CANOPY_HALF = 1.9;
 const LEG_HALF = 1.6;
@@ -45,6 +52,7 @@ export interface Handler {
   readonly lateral: number;
   readonly shirt: number;
   readonly bottle: number;
+  readonly y: number;
 }
 
 export interface FeedZonePlan {
@@ -57,9 +65,11 @@ export interface FeedZonePlan {
     readonly s: number;
     readonly lateral: number;
     readonly color: number;
+    /** The ground it stands on: the drawn surface, or the shoulder's slope where it stands on the shoulder. */
+    readonly y: number;
   }[];
   /** Bottles lying on the dirt past the zone: where, which way, which color. */
-  readonly litter: readonly { s: number; lateral: number; yaw: number; color: number }[];
+  readonly litter: readonly { s: number; lateral: number; yaw: number; color: number; y: number }[];
 }
 
 /** A plastic crate's color. */
@@ -68,7 +78,8 @@ const CRATE = 0x9a7b4f;
 const TENT_COLORS = [PALETTE.tentRed, PALETTE.tentWhite, PALETTE.tentBlue] as const;
 /** Along the road from the hand-up: the three tents. */
 const TENT_AT = [-34, -6, 24] as const;
-const HANDLER_AT = [-24, -9, 6, 21] as const;
+/** Handlers 8 m apart through the hand-up window. */
+const HANDLER_ALONG = [-12, -4, 4, 12] as const;
 
 export function planFeedZone(
   track: Track,
@@ -77,9 +88,12 @@ export function planFeedZone(
   handUp: number,
 ): FeedZonePlan {
   const out = (s: number): number => shoulderAt(table, s).out;
+  // The ground as drawn, and the shoulder's own slope where the feet stand on the shoulder.
+  const groundAt = (x: number, z: number, s: number, lateral: number): number =>
+    Math.max(surfaceAt(field, x, z), shoulderSurface(table, track, s, lateral));
   const tents: Tent[] = TENT_AT.map((along, i): Tent => {
     const s = handUp + along;
-    const lateral = out(s) + TENT_OUT;
+    const lateral = TENT_FRONT_LEGS_AT + LEG_HALF;
     const yaw = -toWorld(track, s, 0).heading;
     const corners = [
       [-1, -1],
@@ -89,7 +103,11 @@ export function planFeedZone(
     ] as const;
     const grounds = corners.map(([a, l]) => {
       const p = toWorld(track, s + a * LEG_HALF, lateral + l * LEG_HALF);
-      return { x: p.x, z: p.z, ground: surfaceAt(field, p.x, p.z) };
+      return {
+        x: p.x,
+        z: p.z,
+        ground: groundAt(p.x, p.z, s + a * LEG_HALF, lateral + l * LEG_HALF),
+      };
     });
     // The canopy stands level, 2.4 m over the highest corner; each leg runs from its own ground to it.
     const top = Math.max(...grounds.map((g) => g.ground)) + CANOPY_HEIGHT;
@@ -102,35 +120,38 @@ export function planFeedZone(
       yaw,
     };
   });
+  const where = (s: number, lateral: number): number => {
+    const p = toWorld(track, s, lateral);
+    return groundAt(p.x, p.z, s, lateral);
+  };
+  const thing = (
+    kind: 'table' | 'crate' | 'cooler',
+    s: number,
+    lateral: number,
+    color: number,
+  ): FeedZonePlan['things'][number] => ({ kind, s, lateral, color, y: where(s, lateral) });
   const things: FeedZonePlan['things'][number][] = [];
   for (const tent of tents) {
-    things.push({ kind: 'table', s: tent.s, lateral: out(tent.s) + TABLE_OUT, color: tent.color });
-    things.push({
-      kind: 'crate',
-      s: tent.s + 1.6,
-      lateral: out(tent.s) + TABLE_OUT + 0.2,
-      color: CRATE,
-    });
-    things.push({
-      kind: 'cooler',
-      s: tent.s - 1.7,
-      lateral: out(tent.s) + TABLE_OUT + 0.3,
-      color: 0x2f6fb5,
-    });
+    things.push(thing('table', tent.s, TABLE_AT, tent.color));
+    things.push(thing('crate', tent.s + 1.6, TABLE_AT + 0.1, CRATE));
+    things.push(thing('cooler', tent.s - 1.7, TABLE_AT + 0.1, 0x2f6fb5));
   }
-  const handlers = HANDLER_AT.map((along, i): Handler => ({
+  const handlers = HANDLER_ALONG.map((along, i): Handler => ({
     s: handUp + along,
-    lateral: out(handUp + along) + HANDLER_OUT,
+    lateral: HANDLER_AT,
     shirt: [0, 2, 4, 1][i]!,
     bottle: i,
+    y: where(handUp + along, HANDLER_AT),
   }));
   const litter = Array.from({ length: 7 }, (_, i) => {
     const s = handUp + 50 + i * 14 + hash2(i, 1, 91) * 8;
+    const lateral = out(s) + 0.8 + hash2(i, 2, 91) * 3.5;
     return {
       s,
-      lateral: out(s) + 0.8 + hash2(i, 2, 91) * 3.5,
+      lateral,
       yaw: hash2(i, 3, 91) * Math.PI * 2,
       color: BOTTLE_COLORS[i % BOTTLE_COLORS.length] as number,
+      y: where(s, lateral),
     };
   });
   return { handUp, tents, handlers, things, litter };
@@ -177,13 +198,13 @@ export function addFurniture(
   }
   for (const thing of plan.things) {
     const p = toWorld(track, thing.s, thing.lateral);
-    const y = surfaceAt(field, p.x, p.z);
+    const y = thing.y;
     const yaw = -toWorld(track, thing.s, 0).heading;
     const b = tileOf(p.x, p.z);
     if (thing.kind === 'table') {
-      // Along the road 2.2 m, a cloth to the ground and a top, a row of bottles standing on it.
-      b.box([p.x, y + 0.38, p.z], [2.2, 0.76, 0.9], thing.color, yaw);
-      b.box([p.x, y + 0.775, p.z], [2.3, 0.04, 1.0], PALETTE.tentWhite, yaw);
+      // Along the road 2.2 m (a box's x runs across the road here, its z along it), a cloth to the ground and a top, a row of bottles standing on it.
+      b.box([p.x, y + 0.38, p.z], [0.9, 0.76, 2.2], thing.color, yaw);
+      b.box([p.x, y + 0.775, p.z], [1.0, 0.04, 2.3], PALETTE.tentWhite, yaw);
       for (let k = 0; k < 8; k++) {
         const q = toWorld(
           track,
@@ -193,7 +214,7 @@ export function addFurniture(
         bottle(b, [q.x, y + 0.795, q.z], BOTTLE_COLORS[k % BOTTLE_COLORS.length] as number);
       }
     } else if (thing.kind === 'crate') {
-      b.box([p.x, y + 0.14, p.z], [0.6, 0.28, 0.4], thing.color, yaw);
+      b.box([p.x, y + 0.14, p.z], [0.4, 0.28, 0.6], thing.color, yaw);
       for (let k = 0; k < 4; k++) {
         const q = toWorld(
           track,
@@ -204,13 +225,13 @@ export function addFurniture(
       }
     } else {
       // An open cooler: a tub with its lid propped open behind it.
-      b.box([p.x, y + 0.25, p.z], [0.9, 0.5, 0.55], thing.color, yaw);
-      b.box([p.x, y + 0.52, p.z], [0.86, 0.04, 0.5], PALETTE.tentWhite, yaw);
+      b.box([p.x, y + 0.25, p.z], [0.55, 0.5, 0.9], thing.color, yaw);
+      b.box([p.x, y + 0.52, p.z], [0.5, 0.04, 0.86], PALETTE.tentWhite, yaw);
     }
   }
   for (const l of plan.litter) {
     const p = toWorld(track, l.s, l.lateral);
-    lying(tileOf(p.x, p.z), p.x, surfaceAt(field, p.x, p.z), p.z, l.yaw, l.color);
+    lying(tileOf(p.x, p.z), p.x, l.y, p.z, l.yaw, l.color);
   }
 }
 
@@ -225,7 +246,7 @@ export function addHandlers(
     const p = toWorld(track, h.s, h.lateral);
     const tile = tileOf(p.x, p.z);
     // Facing back along the road (yaw -heading): the left arm (x < 0) is the one toward the road.
-    tile.at([p.x, surfaceAt(field, p.x, p.z), p.z], -p.heading, () =>
+    tile.at([p.x, h.y, p.z], -p.heading, () =>
       person(tile, 'offering', h.shirt, { bottle: h.bottle }),
     );
   }

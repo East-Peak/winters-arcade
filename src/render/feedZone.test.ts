@@ -5,6 +5,7 @@ import { ASPHALT_EDGE, roadReach } from './armMesh';
 import { addFurniture, addHandlers, CANOPY_HALF, planFeedZone } from './feedZone';
 import { PropBuilder } from './props/propKit';
 import { sceneryFor } from './sceneryRecipes';
+import { toWorld } from '../track/query';
 import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
 import { surfaceAt } from './terrainMesh';
@@ -28,48 +29,56 @@ const verticesOf = (draw: (b: PropBuilder) => void): { x: number; y: number; z: 
 };
 
 describe('the feed zone, dressed', () => {
-  it('has three tents with a table each, set back so no canopy overhangs the shoulder', () => {
+  it('has three tents with a table each; their front legs 2.5 to 3.5 m from the asphalt edge, the canopy clear of the lane', () => {
     expect(plan.tents).toHaveLength(3);
     expect(plan.things.filter((t) => t.kind === 'table')).toHaveLength(3);
     for (const tent of plan.tents) {
-      const out = shoulderAt(table, tent.s).out;
-      expect(tent.lateral - CANOPY_HALF).toBeGreaterThan(out + 0.5);
+      const frontLegs = tent.lateral - 1.6 - ASPHALT_EDGE;
+      expect(frontLegs).toBeGreaterThanOrEqual(2.5);
+      expect(frontLegs).toBeLessThanOrEqual(3.5);
+      expect(tent.lateral - CANOPY_HALF - ASPHALT_EDGE).toBeGreaterThan(1.5);
+    }
+    for (const t of plan.things.filter((t) => t.kind === 'table')) {
+      expect(t.lateral - ASPHALT_EDGE).toBeGreaterThan(1.5);
+      expect(t.lateral - ASPHALT_EDGE).toBeLessThan(3);
     }
   });
 
-  it('stands every tent leg on the ground as drawn, at all four corners, under a level canopy', () => {
+  it("stands every tent leg on the ground as drawn (or the shoulder's slope), at all four corners, under a level canopy", () => {
     for (const tent of plan.tents) {
       expect(tent.legs).toHaveLength(4);
       for (const leg of tent.legs) {
-        expect(Math.abs(leg.ground - surfaceAt(field, leg.x, leg.z))).toBeLessThan(1e-6);
+        expect(leg.ground).toBeGreaterThanOrEqual(surfaceAt(field, leg.x, leg.z) - 1e-6);
         expect(leg.top - leg.ground).toBeGreaterThanOrEqual(2.4 - 1e-6);
         expect(leg.top).toBe(tent.top);
       }
     }
   });
 
-  it("puts three or four handlers at the lane's edge, outside the shoulder, the arm and bottle outside the asphalt", () => {
-    expect(plan.handlers.length).toBeGreaterThanOrEqual(3);
-    expect(plan.handlers.length).toBeLessThanOrEqual(4);
+  it('puts four handlers on the shoulder at the lane, feet 0.6 to 0.9 m outside the asphalt edge, 8 m apart, arm and bottle not over the asphalt', () => {
+    expect(plan.handlers).toHaveLength(4);
     for (const h of plan.handlers) {
-      expect(h.lateral).toBeGreaterThan(shoulderAt(table, h.s).out + 1);
+      expect(h.lateral - ASPHALT_EDGE).toBeGreaterThanOrEqual(0.6 - 1e-9);
+      expect(h.lateral - ASPHALT_EDGE).toBeLessThanOrEqual(0.9 + 1e-9);
+      // Standing on the shoulder: its height is the shoulder's slope or the ground, whichever is higher.
+      const p = toWorld(track, h.s, h.lateral);
+      expect(h.y).toBeGreaterThanOrEqual(surfaceAt(field, p.x, p.z) - 1e-6);
     }
+    const along = plan.handlers.map((h) => h.s);
+    for (let i = 1; i < along.length; i++) expect(along[i]! - along[i - 1]!).toBeCloseTo(8, 6);
     const vertices = verticesOf((b) => addHandlers(() => b, field, track, plan));
-    // The outstretched arm and the bottle reach toward the road: none of it on the asphalt, nor near it.
     for (const v of vertices)
-      expect(roadReach(track, v.x, v.z).distance).toBeGreaterThan(ASPHALT_EDGE + 0.3);
+      expect(roadReach(track, v.x, v.z).distance).toBeGreaterThan(ASPHALT_EDGE - 0.02);
+    // The arm and bottle do reach toward the lane: within a hand of the asphalt edge.
     const nearest = Math.min(...vertices.map((v) => roadReach(track, v.x, v.z).distance));
-    // ...and it does reach out over the shoulder toward the road.
-    expect(nearest).toBeLessThan(shoulderAt(table, feed!.handUp).out + 1);
+    expect(nearest).toBeLessThan(ASPHALT_EDGE + 0.15);
   });
 
-  it('keeps all the furniture, bottles and tents outside the shoulder', () => {
+  it('keeps all the furniture, bottles and tents off the asphalt, a metre and a half from its edge at least', () => {
     const vertices = verticesOf((b) => addFurniture(() => b, field, track, plan));
     for (const v of vertices) {
       const near = roadReach(track, v.x, v.z);
-      expect(near.distance, `at ${Math.round(near.s)}`).toBeGreaterThanOrEqual(
-        shoulderAt(table, near.s).out + 0.3,
-      );
+      expect(near.distance, `at ${Math.round(near.s)}`).toBeGreaterThanOrEqual(ASPHALT_EDGE + 1.5);
     }
   });
 
