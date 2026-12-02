@@ -339,4 +339,6 @@ async function boot(): Promise<void> {
 // The rider design viewer (?riderlab) is a separate view, loaded only when asked for; the game
 // does not boot behind it.
 if (params.has('riderlab')) void import('./riderlab/lab').then((lab) => lab.startRiderLab());
+else if (params.has('vehiclelab'))
+  void import('./riderlab/vehicleLab').then((lab) => lab.startVehicleLab());
 else void boot();

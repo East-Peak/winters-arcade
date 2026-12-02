@@ -359,8 +359,6 @@ export class GameScene {
     // Scenery that circles: a turn of the whole mesh, from the clock the pickups already use.
     for (const m of this.spinners) m.rotation.y = view.time * (m.userData.spin as number);
 
-    this.traffic?.update(view.time);
-
     this.showSurprise(view.surprise);
 
     this.pickups.forEach((pickup, i) => {
@@ -414,6 +412,9 @@ export class GameScene {
         this.camera.position.z,
       );
     }
+    // Only the cars this frame's camera can see are placed and sent.
+    this.camera.updateMatrixWorld();
+    this.traffic?.update(view.time, this.camera);
     // The fog is solid at FOG_FAR of depth: a tile wholly deeper than that is not drawn.
     this.camera.getWorldDirection(this.forward);
     for (const tile of this.tiles) {
