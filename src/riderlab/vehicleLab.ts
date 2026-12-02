@@ -9,6 +9,7 @@ import {
   Mesh,
   MeshLambertMaterial,
   PerspectiveCamera,
+  Vector3,
   Scene,
   WebGLRenderer,
 } from 'three';
@@ -16,7 +17,7 @@ import { createRoundMoto } from '../render/motoRound';
 import { PALETTE } from '../render/palette';
 import { DEFAULT_STYLE } from '../render/look';
 import { trafficMaterial } from '../render/trafficMaterial';
-import { BODY_COLORS } from '../render/traffic';
+import { BODY_COLORS, VEHICLE_SCALE } from '../render/traffic';
 import { KINDS, SIZES, vehicleGeometry, vehicleShape, type VehicleKind } from '../render/vehicles';
 
 /**
@@ -76,10 +77,17 @@ export function startVehicleLab(): void {
     }
     const mesh = new InstancedMesh(geometry, trafficMaterial(), 1);
     mesh.setColorAt(0, new Color(BODY_COLORS[paint % BODY_COLORS.length]));
-    mesh.setMatrixAt(0, new Matrix4().makeTranslation(x, 0, 0));
+    mesh.setMatrixAt(
+      0,
+      new Matrix4().makeTranslation(x, 0, 0).scale(new Vector3().setScalar(VEHICLE_SCALE)),
+    );
     mesh.frustumCulled = false;
     scene.add(mesh);
-    placed.push({ x, h: SIZES[kind].height, len: SIZES[kind].length });
+    placed.push({
+      x,
+      h: SIZES[kind].height * VEHICLE_SCALE,
+      len: SIZES[kind].length * VEHICLE_SCALE,
+    });
   };
   const addMoto = (x: number): void => {
     const moto = createRoundMoto(DEFAULT_STYLE);
@@ -92,17 +100,19 @@ export function startVehicleLab(): void {
   const loaded = params.has('load');
   if (who === 'moto') addMoto(0);
   else if (who === 'row') {
-    addMoto(-14);
-    [-7, 0, 7, 17].forEach((x, i) => addVehicle(KINDS[i]!, x, paint + i, loaded));
+    addMoto(-20);
+    [-10, 4, 18, 36].forEach((x, i) => addVehicle(KINDS[i]!, x, paint + i, loaded));
   } else addVehicle(who as VehicleKind, 0, paint, loaded);
 
   const camera = new PerspectiveCamera(num('fov', 38), 1, 0.05, 400);
   const yaw = (num('yaw', 35) * Math.PI) / 180;
   const pitch = (num('pitch', 12) * Math.PI) / 180;
-  const dist = num('dist', 9);
+  // Distances are in metres at life size: a vehicle is drawn VEHICLE_SCALE times that (`abs` for metres as given).
+  const fit = params.has('abs') || who === 'moto' ? 1 : VEHICLE_SCALE;
+  const dist = num('dist', 9) * fit;
   const first = placed[0]!;
   const tx = num('tx', first.x);
-  const ty = num('ty', first.h * 0.4);
+  const ty = params.has('ty') ? Number(params.get('ty')) * fit : first.h * 0.4;
   const render = (): void => {
     const size = Math.min(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(1);

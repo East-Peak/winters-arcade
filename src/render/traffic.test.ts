@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { InstancedMesh, PerspectiveCamera } from 'three';
 import { loadTrack } from '../track';
-import { CENTRE } from './bank';
+import { CARRIAGEWAY, CENTRE } from './bank';
+import { ACTOR_SCALE } from './actors';
+import { DEFAULT_STYLE } from './look';
+import { ROUND_SCALE, rigFor } from './riderRound';
 import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { createTerrainField } from './terrainField';
 import { withRunOut } from './runout';
-import { buildTraffic, planTraffic, poseOf } from './traffic';
+import { buildTraffic, planTraffic, poseOf, VEHICLE_SCALE } from './traffic';
+import { SIZES } from './vehicles';
 
 const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
@@ -175,3 +179,54 @@ describe('only the cars that can be seen are submitted', () => {
     }
   });
 });
+
+describe("the vehicles at the riders' scale", () => {
+  it('are drawn at the scale the riders and the moto are drawn at', () => {
+    expect(VEHICLE_SCALE).toBeCloseTo(ACTOR_SCALE * ROUND_SCALE * rigFor(DEFAULT_STYLE).grow, 10);
+    expect(VEHICLE_SCALE).toBeGreaterThan(1.5);
+  });
+
+  it('each fit inside the carriageway with 0.3 m to spare on each side', () => {
+    const lane = CARRIAGEWAY.to - CARRIAGEWAY.from;
+    for (const kind of KINDS_LIST) {
+      expect(SIZES[kind].width * VEHICLE_SCALE + 0.6, kind).toBeLessThanOrEqual(lane);
+    }
+    // And the car's center line is the carriageway's middle, near enough that both margins hold.
+    expect(Math.abs(CENTRE - (CARRIAGEWAY.from + CARRIAGEWAY.to) / 2)).toBeLessThan(0.3);
+  });
+
+  it('leave at least one vehicle length between the vehicles of a lane', () => {
+    for (const t of [0, 7, 31.5, 100]) {
+      const poses = traffic.cars.map((c) => ({ c, p: poseOf(traffic, c, t) }));
+      for (const dir of [1, -1] as const) {
+        const lane = poses.filter((q) => q.c.dir === dir);
+        for (let i = 0; i < lane.length; i++) {
+          for (let j = i + 1; j < lane.length; j++) {
+            const [a, b] = [lane[i]!, lane[j]!];
+            if (a.p.scale < 1 || b.p.scale < 1) continue; // still growing in at the line's end
+            const [la, lb] = [SIZES[a.c.kind].length, SIZES[b.c.kind].length];
+            const centers = Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
+            if (centers > 400) continue; // the line wrapped round
+            const gap = centers - ((la + lb) / 2) * VEHICLE_SCALE;
+            expect(gap, `${a.c.kind}/${b.c.kind} at ${t}`).toBeGreaterThanOrEqual(
+              Math.max(la, lb) * VEHICLE_SCALE,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it('scales the instance by it', () => {
+    const t = buildTraffic(plan.highway!.points);
+    t.update(0);
+    const car = traffic.cars.find((c) => c.kind === 'sedan')!;
+    const pose = poseOf(traffic, car, 0);
+    const m = t.group.children.find((c) => c.name === 'traffic-sedan') as InstancedMesh;
+    const e = m.instanceMatrix.array;
+    // The first instance is the first sedan of the plan.
+    expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(pose.scale * VEHICLE_SCALE, 4);
+  });
+});
+
+const KINDS_LIST = ['sedan', 'pickup', 'van', 'truck'] as const;

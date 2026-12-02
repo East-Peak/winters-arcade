@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { KINDS, SIZES, vehicleGeometry, vehicleShape, type VehicleKind } from './vehicles';
 
 const RANGE: Record<VehicleKind, [number, number]> = {
-  sedan: [1200, 2000],
-  pickup: [1200, 2000],
-  van: [1200, 2000],
-  truck: [1200, 2500],
+  sedan: [1200, 2600],
+  pickup: [1200, 2600],
+  van: [1200, 2600],
+  truck: [1200, 3000],
 };
 
 const boxOf = (g: BufferGeometry): Box3 =>
@@ -62,7 +62,7 @@ describe('the freeway vehicles', () => {
         const rgb = colors(all);
         let bodies = 0;
         for (let i = 0; i < tint.count; i++) {
-          if (tint.getX(i) === 1) {
+          if (tint.getX(i) > 0) {
             bodies++;
             const [r, g, b] = rgb[i]!;
             expect(Math.abs(r! - g!)).toBeLessThan(0.005);
@@ -105,9 +105,15 @@ describe('the freeway vehicles', () => {
     expect(vehicleGeometry('pickup', true)).not.toBe(vehicleGeometry('pickup'));
   });
 
-  it('has a pickup with hay in its bed that is bigger than the empty one, the same size overall', () => {
+  it('keeps the loaded pickup (hay and a dog) to 2,600 triangles', () => {
+    const g = vehicleGeometry('pickup', true);
+    expect(g.index!.count / 3).toBeLessThanOrEqual(2600);
+  });
+
+  it('has a pickup with hay in its bed that is bigger than the empty one, and a little taller', () => {
     const [a, b] = [vehicleGeometry('pickup'), vehicleGeometry('pickup', true)];
     expect(b.index!.count).toBeGreaterThan(a.index!.count);
-    expect(boxOf(b).max.y).toBeLessThan(SIZES.pickup.height * 1.05);
+    // The dog's ears and the stacked bale stand a little over the cab.
+    expect(boxOf(b).max.y).toBeLessThan(SIZES.pickup.height + 0.35);
   });
 });

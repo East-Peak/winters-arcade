@@ -15,6 +15,9 @@ const flag = (name, fallback) =>
 const res = Number(flag('res', '480'));
 const paint = flag('paint', '2');
 const load = args.includes('--load') ? '&load' : '';
+// Same distance for every vehicle, in metres as given (the truck, being long, gets the room it needs).
+const abs = args.includes('--abs');
+const paints = flag('paints', '');
 const dir = dirname(out);
 mkdirSync(dir, { recursive: true });
 
@@ -31,27 +34,34 @@ const VIEWS = [
   { name: 'rear 3/4', yaw: 145, pitch: 12 },
 ];
 const who = flag('who', Object.keys(WHO).join(',')).split(',');
-const views = flag('views', '')
-  ? VIEWS.filter((v) =>
-      flag('views', '')
-        .split(',')
-        .some((o) => v.name.startsWith(o)),
-    )
-  : VIEWS;
+const views = paints
+  ? [
+      { name: 'a', yaw: 0, pitch: 0 },
+      { name: 'b', yaw: 0, pitch: 0 },
+    ]
+  : flag('views', '')
+    ? VIEWS.filter((v) =>
+        flag('views', '')
+          .split(',')
+          .some((o) => v.name.startsWith(o)),
+      )
+    : VIEWS;
 
 await withBrowserAndServer(async ({ browser, url }) => {
   const cells = [];
+  const only = paints ? paints.split(',') : null;
   const context = await browser.newContext({ viewport: { width: res, height: res } });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('pageerror', e.message));
   page.on('console', (m) => m.type() === 'error' && console.error('console', m.text()));
-  for (const w of who) {
+  for (const w of only ? [] : who) {
     for (const v of views) {
       const file = resolve(dir, `cell-${w}-${v.yaw}.png`);
       const o = WHO[w] ?? { dist: 10, ty: 1 };
-      const d = flag('dist', o.dist);
+      const d = abs ? (w === 'truck' ? 30 : flag('dist', 17)) : flag('dist', o.dist);
+      const ty = abs ? (w === 'truck' ? 2 : 1.4) : flag('ty', o.ty);
       await page.goto(
-        `${url}?vehiclelab&who=${w}&res=${res}&paint=${paint}&yaw=${v.yaw}&pitch=${v.pitch}&dist=${d}&ty=${flag('ty', o.ty)}${load}`,
+        `${url}?vehiclelab&who=${w}&res=${res}&paint=${paint}&yaw=${v.yaw}&pitch=${v.pitch}&dist=${d}&ty=${ty}${load}${abs ? '&abs' : ''}`,
       );
       await page.waitForFunction(() => (window.__vlab?.frames ?? 0) >= 3, null, {
         timeout: 60_000,
@@ -60,6 +70,25 @@ await withBrowserAndServer(async ({ browser, url }) => {
       await page.waitForTimeout(100);
       await page.screenshot({ path: file });
       cells.push({ file, label: `${w}, ${v.name}` });
+    }
+  }
+  for (const p of only ?? []) {
+    // One sedan in each color, near and at race distance.
+    for (const [far, label] of [
+      [1, 'near'],
+      [3.2, 'race distance'],
+    ]) {
+      const file = resolve(dir, `cell-paint-${p}-${far}.png`);
+      await page.goto(
+        `${url}?vehiclelab&who=sedan&res=${res}&paint=${p}&yaw=35&pitch=14&dist=${7 * far}&ty=0.9`,
+      );
+      await page.waitForFunction(() => (window.__vlab?.frames ?? 0) >= 3, null, {
+        timeout: 60_000,
+        polling: 50,
+      });
+      await page.waitForTimeout(100);
+      await page.screenshot({ path: file });
+      cells.push({ file, label: `paint ${p}, ${label}` });
     }
   }
   await context.close();

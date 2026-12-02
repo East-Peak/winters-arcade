@@ -9,7 +9,10 @@ import {
   Sphere,
   Vector3,
 } from 'three';
+import { ACTOR_SCALE } from './actors';
 import { CENTRE, type HighwayPoint } from './bank';
+import { DEFAULT_STYLE } from './look';
+import { ROUND_SCALE, rigFor } from './riderRound';
 import { fogHides } from './cull';
 import { hash2 } from './noise';
 import { SIZES, vehicleGeometry, type VehicleKind } from './vehicles';
@@ -22,8 +25,8 @@ import { trafficMaterial } from './trafficMaterial';
  * hay in its bed a second: five draw calls for all of the traffic.
  */
 
-/** Muted body colors. */
-export const BODY_COLORS = [0xd8d4c4, 0x9a3b34, 0x4a6f93, 0x44484c, 0xb4ad98, 0x5f7a5e] as const;
+/** Late-90s car colors: a red, a cream, a teal, a forest green, a mustard, a charcoal. */
+export const BODY_COLORS = [0xc3342b, 0xe6dcc0, 0x2f8f9b, 0x2f6b3f, 0xd9a62b, 0x5b6068] as const;
 
 // ----------------------------------------------------------------------------- the plan
 
@@ -48,6 +51,9 @@ export interface CarPose {
   /** 0 at the highway line's two ends, 1 a few car lengths in: cars grow out of the road where they come in. */
   readonly scale: number;
 }
+
+/** The scale the riders and the moto are drawn at in the world: the vehicles stand at it too. */
+export const VEHICLE_SCALE = ACTOR_SCALE * ROUND_SCALE * rigFor(DEFAULT_STYLE).grow;
 
 /** Metres over which a car grows to full size from either end of the line. */
 export const GROW = 70;
@@ -181,13 +187,17 @@ export function buildTraffic(points: readonly HighwayPoint[]): Traffic {
         cars.forEach((car, i) => {
           const pose = poseOf(plan, car, time);
           if (camera) {
-            center.center.set(pose.x, pose.y + 1.2, pose.z);
-            center.radius = radius * pose.scale + 1.2;
+            center.center.set(pose.x, pose.y + 1.2 * VEHICLE_SCALE, pose.z);
+            center.radius = (radius + 1.2) * pose.scale * VEHICLE_SCALE;
             if (fogHides(eye, forward, center.center, center.radius)) return;
             if (!frustum.intersectsSphere(center)) return;
           }
           quat.setFromAxisAngle(up, pose.yaw);
-          matrix.compose(place.set(pose.x, pose.y, pose.z), quat, size.setScalar(pose.scale));
+          matrix.compose(
+            place.set(pose.x, pose.y, pose.z),
+            quat,
+            size.setScalar(pose.scale * VEHICLE_SCALE),
+          );
           for (const mesh of meshes) mesh.setMatrixAt(n, matrix);
           meshes[0]!.setColorAt(n, colors[i]!);
           n++;

@@ -192,8 +192,9 @@ export function stick(lump: Lump, a: V3, b: V3, r: number, color: number, sides 
 
 /** Wheel colors. */
 export const TIRE = 0x1b1b1f;
-export const RIM = 0xa4a9b1;
-export const RIM_FACE = 0x3d4048;
+export const RIM = 0x7b818a;
+export const HUB = 0x4a4d55;
+export const RIM_FACE = 0x2f3238;
 export const WELL = 0x141518;
 
 export interface WheelSpec {
@@ -230,8 +231,8 @@ export function wheel(lump: Lump, spec: WheelSpec, sides = spec.sides ?? 12): vo
       ring(0.5, 0.7, TIRE),
       ring(0.42, 0.56, RIM),
       ring(0.4, 0.3, RIM_FACE),
-      ring(0.46, 0.2, RIM),
-      ring(0.5, 0, RIM),
+      ring(0.46, 0.2, HUB),
+      ring(0.5, 0, HUB),
     ],
     sides,
   );
@@ -250,17 +251,17 @@ export function well(
   segments = 10,
 ): void {
   const side = Math.sign(spec.z) || 1;
-  const rx = spec.r * 1.2;
-  const yc = spec.y + spec.r * 0.1;
+  const radius = spec.r * 1.17;
   const grid: V3[][] = [];
   for (const f of [0.02, 1]) {
     const row: V3[] = [];
     for (let k = 0; k <= segments; k++) {
       const phi = (k / segments) * Math.PI * 2;
-      const st = stationAt(stations, spec.x + rx * f * Math.cos(phi));
-      const y = Math.max(st.bottom + 0.004, yc + yc * f * Math.sin(phi));
+      const st = stationAt(stations, spec.x + radius * f * Math.cos(phi));
+      // A circle about the wheel, cut off where the body ends: a half circle over the tire.
+      const y = Math.max(st.bottom + 0.004, spec.y + radius * f * Math.sin(phi));
       const a = angleAtY(st, e, y);
-      row.push(hullPoint(st, side === 1 ? a : Math.PI - a, e, 0.008));
+      row.push(hullPoint(st, side === 1 ? a : Math.PI - a, e, 0.02));
     }
     grid.push(row);
   }
@@ -339,3 +340,92 @@ export const bodyPaint = (a: number): number => {
   const s = Math.sin(a);
   return shade(0xffffff, s >= 0 ? 0.9 + 0.1 * s : 0.9 + 0.42 * s);
 };
+
+/**
+ * A band of paint laid on a flank between two heights (the top held `margin` under the hull's top,
+ * so it follows the roof's curve). `tint` is how much of the car's color it takes: 1 all of it,
+ * less is a paler, grayer cousin of it; `color` is the gray (or fixed color) it is painted in.
+ */
+export function flankBand(
+  lump: Lump,
+  stations: readonly Station[],
+  e: number,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  side: 1 | -1,
+  color: number,
+  tint: number,
+  o: { steps?: readonly [number, number]; margin?: number; lift?: number } = {},
+): void {
+  const [nx, ny] = o.steps ?? [8, 1];
+  const grid: V3[][] = [];
+  for (let i = 0; i <= nx; i++) {
+    const st = stationAt(stations, x0 + ((x1 - x0) * i) / nx);
+    const top = Math.min(y1, st.top - (o.margin ?? 0.03));
+    const bottom = Math.min(Math.max(y0, st.bottom + 0.01), top - 0.02);
+    const row: V3[] = [];
+    for (let j = 0; j <= ny; j++) {
+      const a = angleAtY(st, e, bottom + ((top - bottom) * j) / ny);
+      row.push(hullPoint(st, side === 1 ? a : Math.PI - a, e, o.lift ?? 0.012));
+    }
+    grid.push(row);
+  }
+  lump.surface(grid, () => color, [0, 0, side], tint);
+}
+
+/** A strip along a hull over a range of ring angles (the roof's edge, say), on both sides at once. */
+export function edgeBand(
+  lump: Lump,
+  stations: readonly Station[],
+  e: number,
+  x0: number,
+  x1: number,
+  angles: readonly [number, number],
+  color: number,
+  tint: number,
+  nx = 6,
+): void {
+  for (const side of [1, -1] as const) {
+    const grid: V3[][] = [];
+    for (let i = 0; i <= nx; i++) {
+      const st = stationAt(stations, x0 + ((x1 - x0) * i) / nx);
+      grid.push(angles.map((a) => hullPoint(st, side === 1 ? a : Math.PI - a, e, 0.012)));
+    }
+    lump.surface(grid, () => color, [0, 1, side * 0.4], tint);
+  }
+}
+
+/** The point on a hull's upper skin at lateral place `z`, lifted off it. */
+export function topAt(stations: readonly Station[], e: number, x: number, z: number, lift = 0): V3 {
+  const st = stationAt(stations, x);
+  const ee = st.e ?? e;
+  const q = Math.min(0.999, Math.abs(z - (st.zc ?? 0)) / st.hw);
+  const cos = q ** (1 / ee);
+  const sin = Math.sqrt(1 - cos * cos);
+  return [x, (st.top + st.bottom) / 2 + ((st.top - st.bottom) / 2) * sin ** ee + lift, z];
+}
+
+/** A mud guard: an arch of body-wide strip standing over a wheel (or a pair), from one side to the other of its top. */
+export function fender(
+  lump: Lump,
+  c: { x: number; y: number; z: number },
+  radius: number,
+  halfWidth: number,
+  color: number,
+): void {
+  const squarish = (a: number): readonly [number, number] => [
+    Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.5,
+    Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.5,
+  ];
+  const ring = (t: number, pole = false): Ring => ({
+    c: [c.x + radius * Math.cos(t), c.y + radius * Math.sin(t), c.z],
+    u: [0, 0, pole ? 0 : halfWidth],
+    v: pole ? [0, 0, 0] : [Math.cos(t) * 0.04, Math.sin(t) * 0.04, 0],
+    color,
+    shape: squarish,
+  });
+  const arc = [0.12, 0.3, 0.5, 0.7, 0.9].map((k) => ring(Math.PI * k));
+  lump.loft([ring(Math.PI * 0.08, true), ...arc, ring(Math.PI * 0.92, true)], 8);
+}

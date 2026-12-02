@@ -29,6 +29,9 @@ export class Lump {
   private readonly normals: number[] = [];
   private readonly colors: number[] = [];
   private readonly indices: number[] = [];
+  /** A per-vertex weight for whoever tints the mesh (1 unless a surface says otherwise). */
+  private readonly tints: number[] = [];
+  private tinted = false;
 
   /**
    * Skin a surface over `rings` (each `sides` vertices around). Ends are closed by giving the
@@ -117,6 +120,7 @@ export class Lump {
       this.positions.push(p.x, p.y, p.z);
       this.normals.push(nn.x, nn.y, nn.z);
       this.colors.push(rgb[i * 3]!, rgb[i * 3 + 1]!, rgb[i * 3 + 2]!);
+      this.tints.push(1);
     });
     for (const f of faces) this.indices.push(base + f);
     return this;
@@ -131,7 +135,9 @@ export class Lump {
     grid: readonly (readonly V3[])[],
     color: (row: number, col: number) => number,
     outward: V3 = [0, 0, 1],
+    tint = 1,
   ): this {
+    if (tint !== 1) this.tinted = true;
     const rows = grid.length;
     const cols = grid[0]!.length;
     const base = this.positions.length / 3;
@@ -170,6 +176,7 @@ export class Lump {
         this.positions.push(p[0], p[1], p[2]);
         this.normals.push(n.x, n.y, n.z);
         this.colors.push(scratch.r, scratch.g, scratch.b);
+        this.tints.push(tint);
       }),
     );
     for (const [a, b, c] of faces) {
@@ -203,6 +210,7 @@ export class Lump {
           this.positions.push(p.x, p.y, p.z);
           this.normals.push(n.x, n.y, n.z);
           this.colors.push(scratch.r, scratch.g, scratch.b);
+          this.tints.push(1);
         }
         // a b / d e: two triangles, wound for the chosen side.
         if (flip) this.indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
@@ -221,6 +229,7 @@ export class Lump {
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute('normal', new Float32BufferAttribute(this.normals, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
+    if (this.tinted) geometry.setAttribute('tint', new Float32BufferAttribute(this.tints, 1));
     geometry.setIndex(this.indices);
     geometry.computeBoundingSphere();
     return geometry;

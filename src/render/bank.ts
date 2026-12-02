@@ -29,6 +29,8 @@ const MEDIAN_CLEAR = 46;
 export const CENTRE = 9.5;
 const ASPHALT = 9;
 const MEDIAN = 10;
+/** A carriageway's asphalt, in metres from the median's middle: the width a vehicle has to fit in. */
+export const CARRIAGEWAY = { from: MEDIAN / 2 + 0.3, to: MEDIAN / 2 + ASPHALT } as const;
 /** How far the deck of the bridges stands above the ground, metres, and how far off the ramp starts. */
 export const DECK = 7;
 const RAMP_REACH = 170;
