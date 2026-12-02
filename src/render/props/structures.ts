@@ -168,6 +168,9 @@ export function diversionDam(b: PropBuilder): void {
   water(-9, -3, 0.3);
 }
 
+/** The dry pasture's own gold: the eased end of the embankment is the ground's color, lit like it, not a dark face. */
+const GROUND_GOLD = 0xcfa857;
+
 /** The overpass's opening: 16.4 m between the abutment walls (a 7 m road, shoulders, and room to spare). */
 const OPENING_HALF = 8.2;
 const ABUTMENT = 0.6;
@@ -226,8 +229,8 @@ export function highwayOverpass(b: PropBuilder): void {
           [0, 3, 7, 4],
           [4, 5, 6, 7],
         ],
-        PROP.bank,
-        { hideBottom: true },
+        GROUND_GOLD,
+        { hideBottom: true, shade: 0.95 },
       );
       // The abutment: the same section in pale concrete, its face to the opening upright.
       const [w0, w1] = [side * OPENING_HALF, side * wallOuter].sort((p, q) => p - q) as [

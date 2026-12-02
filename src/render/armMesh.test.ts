@@ -10,6 +10,7 @@ import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { addStrip } from './strips';
 import { createTerrainField } from './terrainField';
+import { surfaceAt } from './terrainMesh';
 import { withRunOut } from './runout';
 import { MeshBuilder } from './meshBuilder';
 
@@ -188,6 +189,29 @@ describe('the cross road under the overpass', () => {
     expect(count(PALETTE.yellowLine)).toBeGreaterThan(20);
     expect(count(PALETTE.edgeLine)).toBeGreaterThan(20);
     expect(count(PALETTE.asphalt)).toBeGreaterThan(40);
+  });
+});
+
+describe('where the cross road joins', () => {
+  const arm = plan.highway!.crossRoad;
+  it('meets the race road at its level and comes down to the ground over 40 m, with no step', () => {
+    const m = planMouth(track, arm);
+    const t = (v: { x: number; z: number }): number =>
+      (v.x - arm.ax) * arm.dx + (v.z - arm.az) * arm.dz - m.start;
+    const vertices = verticesOf(arm);
+    const atMouth = vertices.filter((v) => t(v) > -0.5 && t(v) < 1.5);
+    expect(atMouth.length).toBeGreaterThan(4);
+    for (const v of atMouth) expect(Math.abs(v.y - m.level)).toBeLessThan(0.15);
+    // 40 m out it is on the ground as drawn (the asphalt a hand above it).
+    const far = vertices.filter((v) => t(v) > 41 && t(v) < 60);
+    expect(far.length).toBeGreaterThan(10);
+    for (const v of far) expect(Math.abs(v.y - surfaceAt(field, v.x, v.z))).toBeLessThan(0.12);
+    // Between, it only ever goes down with distance (to a hand).
+    const centre = vertices.filter(
+      (v) => Math.abs((v.x - arm.ax) * -arm.dz + (v.z - arm.az) * arm.dx) < 0.3 && t(v) > 0,
+    );
+    const byT = centre.sort((a, b) => t(a) - t(b));
+    for (let i = 1; i < byT.length; i++) expect(byT[i]!.y - byT[i - 1]!.y).toBeLessThan(0.1);
   });
 });
 

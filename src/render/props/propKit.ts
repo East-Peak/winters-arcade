@@ -85,6 +85,8 @@ export interface SolidOptions {
   hideTop?: boolean;
   /** Pick a color for each face by its outward normal (a roof's slopes against its gable ends). */
   colorOf?: (normal: Vec3) => number;
+  /** One shade for every face, in place of the light's by the face's normal (ground-colored ground that must not darken). */
+  shade?: number;
 }
 
 /**
@@ -116,7 +118,7 @@ export function solid(
     if (options.hideBottom && n[1] < -0.95) continue;
     if (options.hideTop && n[1] > 0.95) continue;
     const paint = options.colorOf ? options.colorOf(n) : color;
-    const shade = shadeOf(n);
+    const shade = options.shade ?? shadeOf(n);
     for (let i = 1; i < pts.length - 1; i++)
       b.tri(nth(pts, 0), nth(pts, i), nth(pts, i + 1), paint, shade);
   }

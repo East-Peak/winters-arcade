@@ -1,6 +1,7 @@
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { Vec3 } from './meshBuilder';
+import { smoothstep } from './noise';
 import { PALETTE } from './palette';
 import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
 import type { PropBuilder } from './props/propKit';
@@ -35,6 +36,8 @@ export interface Arm {
 
 /** The outer edge of the race road's asphalt, metres from its centerline. */
 export const ASPHALT_EDGE = HALF_WIDTH;
+/** The arm comes down from the race road's level to the ground over this many metres from its mouth. */
+export const EASE = 40;
 /** Radius of each corner flare, metres. */
 export const FLARE = 6;
 /** How far the arm's edge lines sit inside its edge, between these offsets. */
@@ -90,6 +93,8 @@ export interface Mouth {
   readonly start: number;
   /** Axis distance at which the axis itself leaves the asphalt (the center line begins there). */
   readonly axisExit: number;
+  /** The race road's own height where the arm's axis leaves its asphalt: the level the arm meets it at. */
+  readonly level: number;
   /** The corner points on the road's edge, and the flare's far points: [left, right]. */
   readonly corners: readonly [Vec3, Vec3];
   readonly flareEnds: readonly [readonly [Vec3, Vec3], readonly [Vec3, Vec3]];
@@ -147,8 +152,10 @@ export function planMouth(track: Track, arm: Arm): Mouth {
     ]);
   });
   const axis = leaves(0) ?? exits[0]!;
+  const meet = roadReach(track, ...point(arm, axis, 0));
   return {
     axisExit: axis,
+    level: toWorld(track, meet.s, 0).y,
     n: [arm.dx, arm.dz],
     r: [-arm.dz, arm.dx],
     halfWidth: w,
@@ -196,7 +203,11 @@ export function addArm(
         y = Math.max(y, slope);
       }
     }
-    return [x, y + lift, z];
+    // The arm meets the race road at the race road's own level and comes down to the ground over its
+    // first 40 m: no step, and no raised wedge, where it joins.
+    const t = (x - arm.ax) * arm.dx + (z - arm.az) * arm.dz;
+    const w = 1 - smoothstep(0, EASE, t - mouth.start);
+    return [x, y + (mouth.level - y) * w + lift, z];
   };
   const at = (t: number, u: number, lift: number): Vec3 => {
     const [x, z] = point(arm, t, u);
