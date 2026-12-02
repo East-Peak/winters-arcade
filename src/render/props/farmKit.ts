@@ -40,23 +40,68 @@ function vehicleWheel(lump: Lump, spec: WheelSpec, near: boolean): void {
   stick(lump, [spec.x, spec.y, spec.z - half], [spec.x, spec.y, spec.z + half], spec.r, TIRE, 6);
 }
 
-/** A tire with tread blocks around its crown: the near rear tire of a tractor. */
+/**
+ * A tire with big, blunt tread blocks around its crown: twelve short fat lugs across the tire's width, each
+ * standing 4.5 cm proud of the rubber, the near rear tire of a tractor.
+ */
 function lugs(lump: Lump, x: number, y: number, z: number, r: number, w: number): void {
   const n = 12;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const c: V3 = [x + Math.cos(a) * (r + 0.015), y + Math.sin(a) * (r + 0.015), z];
-    // A block on the crown, long across the tire's width, turned to the tire's surface.
-    stick(
-      lump,
-      [c[0] - Math.sin(a) * 0.05, c[1] + Math.cos(a) * 0.05, z - w * 0.46],
-      [c[0] - Math.sin(a) * 0.05, c[1] + Math.cos(a) * 0.05, z + w * 0.46],
-      0.03,
-      TIRE,
-      3,
-    );
+    const a = ((i + 0.5) / n) * Math.PI * 2;
+    // A lug lies across the tire (along z), its middle on the crown, a little off-centre in turn (a chevron).
+    const shift = i % 2 === 0 ? 0.04 : -0.04;
+    const c: V3 = [x + Math.cos(a) * (r - 0.005), y + Math.sin(a) * (r - 0.005), z + shift];
+    stick(lump, [c[0], c[1], c[2] - w * 0.38], [c[0], c[1], c[2] + w * 0.38], 0.05, TIRE, 4);
   }
 }
+
+/**
+ * A mudguard over a big tire: a curved sheet following the tire's top from the back round to the front,
+ * wider than the tire and standing 10 cm off it, with a turned-down lip each side; both faces drawn.
+ */
+function mudguard(
+  lump: Lump,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  w: number,
+  near: boolean,
+): void {
+  const segs = near ? 10 : 5;
+  const R = r + 0.1;
+  const half = w / 2 + 0.1;
+  const [a0, a1] = [(170 * Math.PI) / 180, (5 * Math.PI) / 180];
+  const at = (k: number, radius: number, dz: number): V3 => {
+    const a = a0 + ((a1 - a0) * k) / segs;
+    return [x + Math.cos(a) * radius, y + Math.sin(a) * radius, z + dz];
+  };
+  for (let k = 0; k < segs; k++) {
+    const am = a0 + ((a1 - a0) * (k + 0.5)) / segs;
+    const radial: V3 = [Math.cos(am), Math.sin(am), 0];
+    const top = [
+      [at(k, R, -half), at(k, R, half)],
+      [at(k + 1, R, -half), at(k + 1, R, half)],
+    ];
+    lump.patch(top, () => ORANGE, radial);
+    lump.patch(top, () => tintDown(ORANGE), [-radial[0], -radial[1], 0]);
+    if (!near) continue;
+    for (const side of [-1, 1] as const) {
+      const lip = [
+        [at(k, R, side * half), at(k, R - 0.13, side * half)],
+        [at(k + 1, R, side * half), at(k + 1, R - 0.13, side * half)],
+      ];
+      lump.patch(lip, () => ORANGE, [0, 0, side]);
+      lump.patch(lip, () => tintDown(ORANGE), [0, 0, -side]);
+    }
+  }
+}
+
+/** A color a little darker (the underside of a sheet). */
+const tintDown = (c: number): number =>
+  (Math.floor(((c >> 16) & 255) * 0.7) << 16) |
+  (Math.floor(((c >> 8) & 255) * 0.7) << 8) |
+  Math.floor((c & 255) * 0.7);
 
 function tractor(lump: Lump, near: boolean, driver: boolean): void {
   const sides = near ? 8 : 6;
@@ -66,7 +111,7 @@ function tractor(lump: Lump, near: boolean, driver: boolean): void {
     if (near) lugs(lump, -0.55, 0.75, s * 0.88, 0.75, 0.4);
     vehicleWheel(lump, { x: 1.25, y: 0.42, z: s * 0.58, r: 0.42, w: 0.22 }, near);
     // The rear fender over each big tire.
-    rbox(lump, [-0.55, 1.58, s * 0.88], [0.62, 0.05, 0.3], ORANGE, { sides, lite: !near });
+    mudguard(lump, -0.55, 0.75, s * 0.88, 0.75, 0.4, near);
   }
   // Chassis and hood, a grille at the front.
   rbox(lump, [0.2, 0.62, 0], [1.1, 0.14, 0.3], DARK, { sides, lite: !near });

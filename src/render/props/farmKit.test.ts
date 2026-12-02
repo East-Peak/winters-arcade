@@ -42,6 +42,6 @@ describe('the farm machines', () => {
     const near = tractorWagonLump(true, false).build().getIndex()!.count / 3;
     const far = tractorWagonLump(false, false).build().getIndex()!.count / 3;
     expect(near).toBeGreaterThan(far * 2);
-    expect(near).toBeLessThan(2500);
+    expect(near).toBeLessThan(2800);
   });
 });
