@@ -177,7 +177,7 @@ const EMBANKMENT = 14;
 export const OVERPASS_HALF_LENGTH = OPENING_HALF + ABUTMENT + EMBANKMENT;
 
 /**
- * A section of raised interstate: 45.6 m long (x), 7 m high, 24 m across the top, with a 16.4 m
+ * A section of raised interstate: 45.6 m long (x), 75.6 with its eased ends, 7 m high, 24 m across the top, with a 16.4 m
  * opening at the middle where a road passes underneath between near-vertical pale concrete
  * abutment walls. The deck rides on five girders 1.2 m deep, 5.5 m above the road.
  */
@@ -199,11 +199,36 @@ export function highwayOverpass(b: PropBuilder): void {
           Math.abs(n[2]) > 0.9
             ? n[2] * side < 0
               ? PROP.concrete // the end against the abutment, out of sight
-              : PROP.concreteDark
+              : PROP.bank // the far end, under the eased wedge
             : n[1] > 0.9
               ? PROP.asphalt
               : PROP.bank,
       });
+      // The embankment's end eases to the ground over 15 m, in the bank's own color: no flat dark face.
+      // It starts a metre under the deck's level (the highway's own surface carries on from there).
+      const ramp = 15;
+      const wedge: Vec3[] = [
+        [-24.6, 0, side * end],
+        [24.6, 0, side * end],
+        [13.8, 6, side * end],
+        [-13.8, 6, side * end],
+        [-24.6, 0, side * (end + ramp)],
+        [24.6, 0, side * (end + ramp)],
+        [22, 0.05, side * (end + ramp)],
+        [-22, 0.05, side * (end + ramp)],
+      ];
+      solid(
+        b,
+        wedge,
+        [
+          [3, 2, 6, 7],
+          [1, 2, 6, 5],
+          [0, 3, 7, 4],
+          [4, 5, 6, 7],
+        ],
+        PROP.bank,
+        { hideBottom: true },
+      );
       // The abutment: the same section in pale concrete, its face to the opening upright.
       const [w0, w1] = [side * OPENING_HALF, side * wallOuter].sort((p, q) => p - q) as [
         number,
@@ -307,7 +332,7 @@ export const structureProps: PropSpec[] = [
   { id: 'concreteBridge', family, budget: 180, size: [8.3, 1.55, 12.5], build: concreteBridge },
   { id: 'narrowBridge', family, budget: 160, size: [8.4, 2.05, 12.4], build: narrowBridge },
   { id: 'diversionDam', family, budget: 120, size: [22, 3.65, 23], build: diversionDam },
-  { id: 'highwayOverpass', family, budget: 300, size: [45.6, 7.8, 49.2], build: highwayOverpass },
+  { id: 'highwayOverpass', family, budget: 300, size: [75.6, 7.8, 49.2], build: highwayOverpass },
   {
     id: 'canalSegment',
     family,

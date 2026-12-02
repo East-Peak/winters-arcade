@@ -4,6 +4,7 @@ import { Color } from 'three';
 import { PALETTE } from './palette';
 import { PropBuilder } from './props/propKit';
 import { OVERPASS_HALF_LENGTH } from './props/structures';
+import { addArm, roadReach } from './armMesh';
 import { addHighway, DECK, planHighway, type HighwayPlan } from './bank';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
@@ -110,9 +111,9 @@ describe('the cross road under the bridge', () => {
     expect(Math.acos(Math.min(1, along))).toBeLessThan((2 * Math.PI) / 180);
   });
 
-  it('starts clear of the race road, passes through the middle of the bridge, and goes on 60 m or more beyond it', () => {
-    expect(field.probe(road.ax, road.az).distance).toBeGreaterThan(6);
-    expect(field.probe(road.ax, road.az).distance).toBeLessThan(14);
+  it('starts at the corner, passes through the middle of the bridge, and goes on 60 m or more beyond it', () => {
+    // It starts at the corner, on the race road's own asphalt (its mouth is found where its edges leave it).
+    expect(roadReach(track, road.ax, road.az).distance).toBeLessThan(3.5);
     const toMiddle = Math.hypot(o.x - road.ax, o.z - road.az);
     // The perpendicular distance from the bridge's middle to the road's line is nil.
     const off = Math.abs((o.x - road.ax) * road.dz - (o.z - road.az) * road.dx);
@@ -124,7 +125,7 @@ describe('the cross road under the bridge', () => {
 
   it('is drawn: asphalt through the opening, between the abutment walls, with shoulders', () => {
     const b = new PropBuilder();
-    addHighway(() => b, field, { ...plan, points: [] });
+    addArm(() => b, field, track, plan.crossRoad);
     const g = b.build();
     const pos = g.getAttribute('position');
     const col = g.getAttribute('color');

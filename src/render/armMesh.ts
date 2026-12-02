@@ -1,0 +1,335 @@
+import { toWorld } from '../track/query';
+import type { Track } from '../track/types';
+import type { Vec3 } from './meshBuilder';
+import { PALETTE } from './palette';
+import { HALF_WIDTH, SHOULDER_DROP } from './roadMesh';
+import type { PropBuilder } from './props/propKit';
+import type { Side } from './sceneryZones';
+import type { TerrainField } from './terrainField';
+import { surfaceAt } from './terrainMesh';
+
+/*
+ * A road that leaves the race road: a side road at a T, or the cross road under the overpass. One
+ * plain strip that begins where its edges leave the race road's asphalt, and nothing of it on that
+ * asphalt: corner flares round the two corners, the race road's own edge line is left broken
+ * across the mouth (the road mesh reads `gap`), the arm's edge lines curve round the flares and end
+ * at the race road's edge.
+ */
+
+/** Where an arm is: a point on its axis (on or inside the race road), where it ends, and how it is drawn. */
+export interface Arm {
+  readonly ax: number;
+  readonly az: number;
+  readonly bx: number;
+  readonly bz: number;
+  /** Its unit direction, from the race road toward the far end. */
+  readonly dx: number;
+  readonly dz: number;
+  /** The race road's shoulder outer edge, so the first pieces follow the shoulder's slope. */
+  readonly shoulder?: number;
+  /** Total width, metres (6 for a side road, 7 for the cross road). */
+  readonly width?: number;
+  /** A side road has a stop line and no center line or pale shoulders; the cross road is the race road's own kind. */
+  readonly style?: 'stub' | 'road';
+}
+
+/** The outer edge of the race road's asphalt, metres from its centerline. */
+export const ASPHALT_EDGE = HALF_WIDTH;
+/** Radius of each corner flare, metres. */
+export const FLARE = 6;
+/** How far the arm's edge lines sit inside its edge, between these offsets. */
+const LINE = [0.2, 0.34] as const;
+const PALE = 0xb9aa98;
+
+/** Metres from (x, z) to the road's centerline, and the lap distance and side of its nearest point. */
+export function roadReach(
+  track: Track,
+  x: number,
+  z: number,
+): { distance: number; s: number; side: Side } {
+  const { samples } = track;
+  let best = Infinity;
+  let at = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const p = samples[i]!;
+    const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
+    if (d2 < best) {
+      best = d2;
+      at = i;
+    }
+  }
+  // Between the nearest sample and its two neighbours, the nearest point of the polyline.
+  let distance = Math.sqrt(best);
+  let s = samples[at]!.s;
+  for (const j of [at - 1, at]) {
+    const p = samples[j];
+    const q = samples[j + 1];
+    if (!p || !q) continue;
+    const [ex, ez] = [q.x - p.x, q.z - p.z];
+    const t = Math.min(1, Math.max(0, ((x - p.x) * ex + (z - p.z) * ez) / (ex * ex + ez * ez)));
+    const d = Math.hypot(x - (p.x + ex * t), z - (p.z + ez * t));
+    if (d < distance) {
+      distance = d;
+      s = p.s + (q.s - p.s) * t;
+    }
+  }
+  const road = toWorld(track, s, 0);
+  const lateral = (x - road.x) * Math.cos(road.heading) + (z - road.z) * Math.sin(road.heading);
+  return { distance, s, side: lateral >= 0 ? 1 : -1 };
+}
+
+/** The geometry an arm works out from the road: where its edges leave the asphalt, and the flares. */
+export interface Mouth {
+  /** The axis's own unit direction and its right (the arm seen from the road). */
+  readonly n: readonly [number, number];
+  readonly r: readonly [number, number];
+  readonly halfWidth: number;
+  /** Axis distance, from the arm's point A, at which each edge (left, right) leaves the asphalt. */
+  readonly exit: readonly [number, number];
+  /** Axis distance of the first full row of the arm, both edges clear of the asphalt. */
+  readonly start: number;
+  /** Axis distance at which the axis itself leaves the asphalt (the center line begins there). */
+  readonly axisExit: number;
+  /** The corner points on the road's edge, and the flare's far points: [left, right]. */
+  readonly corners: readonly [Vec3, Vec3];
+  readonly flareEnds: readonly [readonly [Vec3, Vec3], readonly [Vec3, Vec3]];
+  /** The stretch of the race road's edge the mouth breaks: its side and lap range. */
+  readonly gap: { readonly side: Side; readonly from: number; readonly to: number };
+}
+
+const point = (arm: Arm, t: number, u: number): [number, number] => {
+  const [nx, nz] = [arm.dx, arm.dz];
+  return [arm.ax + nx * t - nz * u, arm.az + nz * t + nx * u];
+};
+
+/** Works out the mouth of an arm: where its two edges leave the race road's asphalt, and the flares' ends. */
+export function planMouth(track: Track, arm: Arm): Mouth {
+  const w = (arm.width ?? 7) / 2;
+  const edge = ASPHALT_EDGE + 0.001;
+  /** Where a line along the arm at offset `u` last stands on the asphalt, walking in from far out; null if never. */
+  const leaves = (u: number): number | null => {
+    let t = 40;
+    while (t > -30 && roadReach(track, ...point(arm, t, u)).distance >= edge) t -= 0.05;
+    if (t <= -29.9) return null;
+    // Refine by bisection to a millimetre, inside to out.
+    let [lo, hi] = [t, t + 0.05];
+    for (let k = 0; k < 12; k++) {
+      const mid = (lo + hi) / 2;
+      if (roadReach(track, ...point(arm, mid, u)).distance < edge) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  };
+  const raw = [leaves(-w), leaves(w)];
+  // An edge line that never touches the asphalt (the arm meets a bend slantwise) leaves where the other does.
+  const exits = [raw[0] ?? raw[1] ?? 0, raw[1] ?? raw[0] ?? 0];
+  const corners: Vec3[] = [];
+  const ends: [Vec3, Vec3][] = [];
+  const gapS: number[] = [];
+  let gapSide: Side = 1;
+  [-1, 1].forEach((sigma, e) => {
+    const t = exits[e]!;
+    const [ex, ez] = point(arm, t, sigma * w);
+    const here = roadReach(track, ex, ez);
+    gapSide = here.side;
+    corners.push([ex, 0, ez]);
+    // The flare ends: along the arm's edge FLARE out, and along the road's edge FLARE away from the arm.
+    const [fx, fz] = point(arm, t + FLARE, sigma * w);
+    const road = toWorld(track, here.s, 0);
+    const tangent: [number, number] = [Math.sin(road.heading), -Math.cos(road.heading)];
+    const away = arm.dz * -1 * sigma * tangent[0] + arm.dx * sigma * tangent[1] >= 0 ? 1 : -1;
+    const bs = here.s + away * FLARE;
+    const b = toWorld(track, bs, here.side * ASPHALT_EDGE);
+    gapS.push(here.s, bs);
+    ends.push([
+      [fx, 0, fz],
+      [b.x, 0, b.z],
+    ]);
+  });
+  const axis = leaves(0) ?? exits[0]!;
+  return {
+    axisExit: axis,
+    n: [arm.dx, arm.dz],
+    r: [-arm.dz, arm.dx],
+    halfWidth: w,
+    exit: [exits[0]!, exits[1]!],
+    start: Math.max(exits[0]!, exits[1]!),
+    corners: [corners[0]!, corners[1]!],
+    flareEnds: [ends[0]!, ends[1]!],
+    gap: { side: gapSide, from: Math.min(...gapS), to: Math.max(...gapS) },
+  };
+}
+
+/** A quad whose front faces up, whichever way round the corners came. */
+function top(b: PropBuilder, a: Vec3, c: Vec3, d: Vec3, e: Vec3, color: number): void {
+  const ny = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]);
+  if (ny >= 0) b.quad(a, c, d, e, color);
+  else b.quad(e, d, c, a, color);
+}
+function topTri(b: PropBuilder, a: Vec3, c: Vec3, d: Vec3, color: number): void {
+  const ny = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]);
+  if (ny >= 0) b.tri(a, c, d, color);
+  else b.tri(a, d, c, color);
+}
+
+/** Draws an arm into the tile of each piece: asphalt, lines, flares, and (for a side road) the stop line. */
+export function addArm(
+  tileOf: (x: number, z: number) => PropBuilder,
+  field: TerrainField,
+  track: Track,
+  arm: Arm,
+  mouth: Mouth = planMouth(track, arm),
+): void {
+  const length = Math.hypot(arm.bx - arm.ax, arm.bz - arm.az);
+  const style = arm.style ?? 'road';
+  const w = mouth.halfWidth;
+  const yAt = (x: number, z: number, lift: number): Vec3 => {
+    let y = surfaceAt(field, x, z);
+    if (arm.shoulder !== undefined) {
+      // On the race road's shoulder the surface stands above the ground, falling from the asphalt's edge
+      // (from the road's own level at the nearest point of its centerline, between samples).
+      const near = roadReach(track, x, z);
+      if (near.distance < arm.shoulder) {
+        const slope =
+          toWorld(track, near.s, 0).y -
+          (SHOULDER_DROP * Math.max(0, near.distance - HALF_WIDTH)) / (arm.shoulder - HALF_WIDTH);
+        y = Math.max(y, slope);
+      }
+    }
+    return [x, y + lift, z];
+  };
+  const at = (t: number, u: number, lift: number): Vec3 => {
+    const [x, z] = point(arm, t, u);
+    return yAt(x, z, lift);
+  };
+  const tile = (t: number): PropBuilder => tileOf(...point(arm, t, 0));
+  const LIFT = 0.06;
+
+  // The rows of the arm: 4 m pieces for the first 24 m, 12 m beyond.
+  const rows: number[] = [];
+  for (let t = mouth.start; t < length; t += t - mouth.start < 24 ? 4 : 12) rows.push(t);
+  rows.push(length);
+  const bands: readonly (readonly [number, number, number, number])[] =
+    style === 'road'
+      ? [
+          [-w - 1.4, -w, PALE, 0.04],
+          [-w, w, PALETTE.asphalt, LIFT - 0.01],
+          [w, w + 1.4, PALE, 0.04],
+          [-w + LINE[0], -w + LINE[1], PALETTE.edgeLine, LIFT],
+          [w - LINE[1], w - LINE[0], PALETTE.edgeLine, LIFT],
+          [-0.22, -0.08, PALETTE.yellowLine, LIFT],
+          [0.08, 0.22, PALETTE.yellowLine, LIFT],
+        ]
+      : [
+          [-w, w, PALETTE.asphalt, LIFT - 0.01],
+          [-w + LINE[0], -w + LINE[1], PALETTE.edgeLine, LIFT],
+          [w - LINE[1], w - LINE[0], PALETTE.edgeLine, LIFT],
+        ];
+  // The edge lines begin where the flares end.
+  const lineStart = mouth.start + FLARE;
+  for (let i = 0; i + 1 < rows.length; i++) {
+    const [t0, t1] = [rows[i]!, rows[i + 1]!];
+    const piece = tile((t0 + t1) / 2);
+    for (const [u0, u1, color, lift] of bands) {
+      // The edge lines and the pale shoulders begin where the flares end; the center line where the
+      // axis itself clears the asphalt.
+      const from =
+        color === PALETTE.edgeLine || color === PALE
+          ? lineStart
+          : color === PALETTE.yellowLine
+            ? mouth.axisExit + 0.3
+            : t0;
+      if (t1 <= from) continue;
+      const a = Math.max(t0, from);
+      top(piece, at(a, u0, lift), at(t1, u0, lift), at(t1, u1, lift), at(a, u1, lift), color);
+    }
+  }
+
+  // Between the race road's edge and the first row: a fan from a point just outside the middle of the
+  // edge (the edge is curved, so the axis at the first row can still be on the asphalt), round the edge.
+  const first = tile(mouth.start);
+  const [cl, cr] = mouth.corners;
+  const edgePoints: [number, number][] = [];
+  for (let k = 1; k < 4; k++) {
+    const x = cl[0] + ((cr[0] - cl[0]) * k) / 4;
+    const z = cl[2] + ((cr[2] - cl[2]) * k) / 4;
+    // The chord's point carried onto the race road's edge: along the line out from the road's centerline.
+    const near = roadReach(track, x, z);
+    const c = toWorld(track, near.s, 0);
+    const [vx, vz] = [x - c.x, z - c.z];
+    const l = Math.hypot(vx, vz) || 1;
+    const [ex, ez] = [
+      c.x + (vx / l) * (ASPHALT_EDGE + 0.002),
+      c.z + (vz / l) * (ASPHALT_EDGE + 0.002),
+    ];
+    edgePoints.push([
+      (ex - arm.ax) * mouth.n[0] + (ez - arm.az) * mouth.n[1],
+      (ex - arm.ax) * mouth.r[0] + (ez - arm.az) * mouth.r[1],
+    ]);
+  }
+  const [mt, mu] = edgePoints[1]!;
+  const mid = at(Math.min(mt + 0.4, mouth.start), mu, LIFT - 0.01);
+  const ring: Vec3[] = [
+    at(mouth.start, -w, LIFT - 0.01),
+    yAt(cl[0], cl[2], LIFT - 0.01),
+    ...edgePoints.map(([t, u]) => at(t, u, LIFT - 0.01)),
+    yAt(cr[0], cr[2], LIFT - 0.01),
+    at(mouth.start, w, LIFT - 0.01),
+  ];
+  for (let i = 0; i + 1 < ring.length; i++)
+    topTri(first, mid, ring[i]!, ring[i + 1]!, PALETTE.asphalt);
+
+  // The corner flares: a fan from each corner out to a curve (a quadratic with the corner as its
+  // control point) from the arm's edge to the race road's edge; the arm's edge line follows the curve.
+  for (const e of [0, 1]) {
+    const corner = mouth.corners[e]!;
+    const [a, b] = mouth.flareEnds[e]!;
+    const curve: Vec3[] = [];
+    const steps = 8;
+    for (let k = 0; k <= steps; k++) {
+      const q = k / steps;
+      let x = (1 - q) ** 2 * a[0] + 2 * q * (1 - q) * corner[0] + q * q * b[0];
+      let z = (1 - q) ** 2 * a[2] + 2 * q * (1 - q) * corner[2] + q * q * b[2];
+      // The curve never cuts into the race road's asphalt, however sharply the road bends here.
+      const near = roadReach(track, x, z);
+      if (near.distance < ASPHALT_EDGE + 0.01) {
+        const c = toWorld(track, near.s, 0);
+        const [vx, vz] = [x - c.x, z - c.z];
+        const l = Math.hypot(vx, vz) || 1;
+        [x, z] = [c.x + (vx / l) * (ASPHALT_EDGE + 0.01), c.z + (vz / l) * (ASPHALT_EDGE + 0.01)];
+      }
+      curve.push(yAt(x, z, LIFT - 0.01));
+    }
+    const c0 = yAt(corner[0], corner[2], LIFT - 0.01);
+    const flare = tileOf(corner[0], corner[2]);
+    for (let k = 0; k < steps; k++) topTri(flare, c0, curve[k]!, curve[k + 1]!, PALETTE.asphalt);
+    // The edge line round the curve, a hand inside it: the arm's own inset at the arm's end, none at the road's edge.
+    for (let k = 0; k < steps; k++) {
+      const strip = (p: Vec3, q: number): [Vec3, Vec3] => {
+        const [dx, dz] = [corner[0] - p[0], corner[2] - p[2]];
+        const l = Math.hypot(dx, dz) || 1;
+        const f = 1 - q;
+        return [
+          yAt(p[0] + (dx / l) * LINE[0] * f, p[2] + (dz / l) * LINE[0] * f, LIFT),
+          yAt(p[0] + (dx / l) * LINE[1] * f, p[2] + (dz / l) * LINE[1] * f, LIFT),
+        ];
+      };
+      const [p0, p1] = [strip(curve[k]!, k / steps), strip(curve[k + 1]!, (k + 1) / steps)];
+      top(flare, p0[0], p0[1], p1[1], p1[0], PALETTE.edgeLine);
+    }
+  }
+
+  // A side road: a stop line across its right-hand lane (as seen leaving it), 2 to 3 m from the mouth.
+  if (style === 'stub') {
+    const t = mouth.start + 2.2;
+    const lane: [number, number] = [-(w - 0.4), -0.15];
+    top(
+      tile(t),
+      at(t, lane[0], LIFT),
+      at(t + 0.5, lane[0], LIFT),
+      at(t + 0.5, lane[1], LIFT),
+      at(t, lane[1], LIFT),
+      PALETTE.edgeLine,
+    );
+  }
+}

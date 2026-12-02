@@ -218,13 +218,16 @@ export class GameScene {
     const shown = withRunOut(track);
     const field = createTerrainField(shown);
     this.zones = sceneryFor(track.course);
+    // The props first: they know where the roads that join the race road leave its edge line broken.
+    const props = buildProps(shown, field, { font: this.options.font, bales: this.options.bales });
     root.add(
       buildTerrainMesh(field, this.zones),
       buildRoad(
         shown,
         pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
+        props.userData.roadGaps as { side: -1 | 1; from: number; to: number }[],
       ),
-      buildProps(shown, field, { font: this.options.font, bales: this.options.bales }),
+      props,
     );
     const pickups: Object3D[] = [];
     for (const cup of pieces(track.course, 'cup')) {

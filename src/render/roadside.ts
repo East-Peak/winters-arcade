@@ -17,6 +17,7 @@ import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
 import { GRAVEL } from './strips';
 import { planJunction, type Junction } from './junction';
+import { planMouth } from './armMesh';
 import { planGuard, planLines, type Line, type LineGap } from './lines';
 import { canalWater, planCanals, planCreeks, type Canal, type Creek } from './waterways';
 
@@ -74,6 +75,8 @@ export interface RoadsidePlan {
   readonly lines: readonly Line[];
   /** The T junctions: a side road straight on at a bend, with its stop sign. */
   readonly junctions: readonly Junction[];
+  /** Stretches of the race road whose edge line is left broken, for the roads that join it (side, lap range). */
+  readonly roadGaps: readonly { readonly side: Side; readonly from: number; readonly to: number }[];
   /** The creeks and canals: water that runs from bridge to bridge, drawn as chains. */
   readonly creeks: readonly Creek[];
   readonly canals: readonly Canal[];
@@ -346,6 +349,7 @@ export function planRoadside(
   };
   let highway: HighwayPlan | null = null;
   const junctions: Junction[] = [];
+  const roadGaps: { side: Side; from: number; to: number }[] = [];
   const guardStretches: { side: Side; from: number; to: number }[] = [];
   const canals = planCanals(table);
   const baleRows = pieces(track.course, 'bales');
@@ -512,8 +516,13 @@ export function planRoadside(
         });
         c.feet.push({ x: o.x, z: o.z, r: 50 });
         // The cross road runs under the highway from the race road: no fence across its asphalt.
-        const mouth = field.probe(highway.crossRoad.ax, highway.crossRoad.az);
-        gaps.push({ side: -1, s: mouth.s, half: 10 });
+        const mouth = planMouth(track, highway.crossRoad);
+        gaps.push({
+          side: mouth.gap.side,
+          s: (mouth.gap.from + mouth.gap.to) / 2,
+          half: (mouth.gap.to - mouth.gap.from) / 2 + 6,
+        });
+        roadGaps.push(mouth.gap);
         highway.points.forEach((p, i) => {
           if (i % 2 === 0) c.feet.push({ x: p.x, z: p.z, r: 28 });
         });
@@ -608,7 +617,7 @@ export function planRoadside(
       const at = anchor ?? (bend ? bend.start - 25 : null);
       if (bend && at !== null && at >= zone.from && at < zone.to) {
         const out = shoulderAt(table, bend.start).out;
-        const junction = planJunction(track, field, bend.start, out);
+        const junction = planJunction(track, bend.start, bend.turn, out);
         junctions.push(junction);
         c.out.push({
           prop: 'stopSign',
@@ -619,8 +628,14 @@ export function planRoadside(
           s: junction.mouthS,
           lateral: junction.side * (out + 6),
         });
-        // The fence on that side stops for the side road.
-        gaps.push({ side: junction.side, s: junction.mouthS, half: 12 });
+        // The fence on that side stops for the side road, and the road's edge line is left broken across it.
+        const gapMid = (junction.mouth.gap.from + junction.mouth.gap.to) / 2;
+        gaps.push({
+          side: junction.side,
+          s: gapMid,
+          half: (junction.mouth.gap.to - junction.mouth.gap.from) / 2 + 6,
+        });
+        roadGaps.push(junction.mouth.gap);
         const ahead = findBends(track, at, at + 200, 1, 50)[0];
         const variant = (ahead?.turn ?? -1) < 0 ? 'arrowLeft' : 'arrowRight';
         put(c, `diamondSign:${variant}`, at - 40, 1, stop.lateral, yawToRiders);
@@ -740,6 +755,7 @@ export function planRoadside(
     crossings: c.crossings,
     lines,
     junctions,
+    roadGaps,
     creeks: planCreeks(table),
     canals,
   };

@@ -127,7 +127,8 @@ describe('the fences and pole lines of the full lap', () => {
       ...crossings,
       ...plan.placements.filter((p) => /^(ruralHouse|farmhouse)$/.test(p.prop)).map((p) => p.s),
       ...plan.strips.map((s) => s.s),
-      field.probe(plan.highway!.crossRoad.ax, plan.highway!.crossRoad.az).s,
+      ...plan.roadGaps.flatMap((g) => [g.from - 6, g.to + 6]),
+      ...plan.junctions.map((j) => j.mouthS),
       ...ends,
       // The feed zone's tents hold the right side.
       ...pieces(track.course, 'feed').flatMap((f) => [f.start - 40, f.end + 40]),

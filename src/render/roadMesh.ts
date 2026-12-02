@@ -79,7 +79,11 @@ const EDGE_LINE = [3.16, 3.3] as const;
 /** Metres of road to a chunk: each chunk is its own mesh, so the renderer can leave out far ones. */
 export const ROAD_CHUNK = 240;
 
-export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): Group {
+export function buildRoad(
+  track: Track,
+  catchWindows: readonly CatchWindow[],
+  gaps: readonly { side: -1 | 1; from: number; to: number }[] = [],
+): Group {
   const asphalts = new Map<number, MeshBuilder>();
   const paints = new Map<number, MeshBuilder>();
   const chunk = (builders: Map<number, MeshBuilder>, s: number): MeshBuilder => {
@@ -118,8 +122,11 @@ export function buildRoad(track: Track, catchWindows: readonly CatchWindow[]): G
 
     strip(paint, track, s0, s1, -0.22, -0.08, PALETTE.yellowLine);
     strip(paint, track, s0, s1, 0.08, 0.22, PALETTE.yellowLine);
-    strip(paint, track, s0, s1, -EDGE_LINE[1], -EDGE_LINE[0], PALETTE.edgeLine);
-    strip(paint, track, s0, s1, EDGE_LINE[0], EDGE_LINE[1], PALETTE.edgeLine);
+    // A road that joins this one leaves its edge line broken across its mouth.
+    const broken = (side: -1 | 1): boolean =>
+      gaps.some((g) => g.side === side && s1 > g.from && s0 < g.to);
+    if (!broken(-1)) strip(paint, track, s0, s1, -EDGE_LINE[1], -EDGE_LINE[0], PALETTE.edgeLine);
+    if (!broken(1)) strip(paint, track, s0, s1, EDGE_LINE[0], EDGE_LINE[1], PALETTE.edgeLine);
   }
 
   // Each feed zone's catch window, tinted onto the tarmac so you can see where to ride.

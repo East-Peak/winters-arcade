@@ -13,7 +13,8 @@ import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { addBrokenBike } from './brokenBike';
-import { addCrossRoad, addHighway } from './bank';
+import { addArm } from './armMesh';
+import { addHighway } from './bank';
 import { addBaleRows, planBaleRows } from './baleRows';
 import { addLine } from './lineMesh';
 import { buildTraffic, type Traffic } from './traffic';
@@ -294,6 +295,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   plantProps(tileOf, roadside.placements);
   if (roadside.highway) {
     addHighway(tileOf, field, roadside.highway);
+    addArm(tileOf, field, track, roadside.highway.crossRoad);
     traffic = buildTraffic(roadside.highway.points);
   }
   for (const crossing of roadside.crossings) {
@@ -303,7 +305,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   for (const line of roadside.lines) addLine(tileOf, line);
   for (const creek of roadside.creeks) addCreek(tileOf, field, track, creek);
   for (const canal of roadside.canals) addCanal(tileOf, field, track, canal);
-  for (const junction of roadside.junctions) addCrossRoad(tileOf, field, junction.road);
+  for (const junction of roadside.junctions)
+    addArm(tileOf, field, track, junction.road, junction.mouth);
   for (const strip of roadside.strips) {
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);
@@ -396,6 +399,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     mesh.userData.spin = VULTURE_SPIN;
     group.add(mesh);
   }
+  // The roads that join the race road leave its edge line broken: the road mesh reads these.
+  group.userData.roadGaps = roadside.roadGaps;
   if (traffic) {
     group.add(traffic.group);
     group.userData.traffic = traffic;

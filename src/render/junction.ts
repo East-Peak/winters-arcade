@@ -1,66 +1,62 @@
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
-import type { CrossRoad } from './bank';
+import { type Arm, planMouth, type Mouth } from './armMesh';
 import type { Side } from './sceneryZones';
-import type { TerrainField } from './terrainField';
 
-/** A T where the road turns and a side road goes straight on: the stub of road, and its stop sign. */
+/** A T where the road turns and a side road leaves on the outside of the bend: the arm, and its stop sign. */
 export interface Junction {
-  readonly road: CrossRoad;
-  /** The side of the race road the stub lies on. */
+  readonly road: Arm;
+  readonly mouth: Mouth;
+  /** The side of the race road the side road lies on. */
   readonly side: Side;
-  /** Lap distance, nearest the stub's mouth: where it meets the race road's shoulder. */
+  /** Lap distance of its mouth. */
   readonly mouthS: number;
-  /** The stop sign: beside the stub at its mouth, its face along the stub, toward whoever comes down it. */
+  /** The stop sign: on the road's right-hand side as it leaves, 3 m back from the mouth, facing whoever comes down it. */
   readonly sign: { readonly x: number; readonly z: number; readonly yaw: number };
 }
 
-/** The stub is this long beyond the point where it clears the race road, metres. */
-const STUB = 80;
-/** The sign stands this far to the side of the stub's centerline: just outside its pale shoulder. */
-const SIGN_OFFSET = 5.4;
+/** The side road is this long beyond the race road's edge, metres, and this wide. */
+export const SIDE_ROAD_LENGTH = 80;
+export const SIDE_ROAD_WIDTH = 6;
+/** The sign stands this far back from the mouth along the road, and this far outside its edge. */
+const SIGN_BACK = 3;
+const SIGN_OUT = 1.3;
 
 /**
- * The side road at a T. Where the race road bends (`bendStart` is where the bend begins), the
- * road straight on from there is the side road: it leaves from the race road's own edge (3.7 m from the
- * centerline), over its shoulder, and runs `STUB` m. Its stop sign stands at its mouth.
+ * The side road at a T. Where the race road bends (`bendStart` is where the bend begins, `turn`
+ * 1 for a right bend), a side road leaves square to the road on the outside of the bend: a plain
+ * strip 6 m wide from the race road's asphalt edge, with flared corners and a stop line. Its stop
+ * sign stands on its right-hand side (as one leaves it), 3 m back from the mouth, facing along it.
  */
 export function planJunction(
   track: Track,
-  field: TerrainField,
   bendStart: number,
+  turn: Side,
   shoulder: number,
 ): Junction {
-  const base = toWorld(track, bendStart, 0);
-  const [dx, dz] = [Math.sin(base.heading), -Math.cos(base.heading)];
-  const [rx, rz] = [Math.cos(base.heading), Math.sin(base.heading)];
-  const at = (t: number): { x: number; z: number } => ({ x: base.x + dx * t, z: base.z + dz * t });
-  // Where the straight line first clears the race road, and where it clears its shoulder.
-  let start = 0;
-  let mouth = 0;
-  for (let t = 0; t < 200; t += 1) {
-    const p = at(t);
-    const d = field.probe(p.x, p.z).distance;
-    if (start === 0 && d >= 3.7) start = t;
-    if (d >= shoulder + 6) {
-      mouth = t;
-      break;
-    }
-  }
-  const a = at(start);
-  const b = at(start + STUB);
-  const m = at(mouth);
-  // Which side of the race road the stub lies on: its mouth's offset from the road's nearest point.
-  const nearest = toWorld(track, field.probe(m.x, m.z).s, 0);
-  const lateral =
-    (m.x - nearest.x) * Math.cos(nearest.heading) + (m.z - nearest.z) * Math.sin(nearest.heading);
-  const side: Side = lateral >= 0 ? 1 : -1;
-  // Beside the stub on its left as it goes straight on (the right of whoever comes down it).
-  const sign = { x: m.x - rx * SIGN_OFFSET, z: m.z - rz * SIGN_OFFSET };
-  return {
-    road: { ax: a.x, az: a.z, bx: b.x, bz: b.z, dx, dz, shoulder },
-    side,
-    mouthS: field.probe(m.x, m.z).s,
-    sign: { ...sign, yaw: Math.atan2(dx, dz) },
+  const side: Side = turn > 0 ? -1 : 1;
+  const c = toWorld(track, bendStart, 0);
+  // Square to the road, away from it on the outside of the bend.
+  const [dx, dz] = [side * Math.cos(c.heading), side * Math.sin(c.heading)];
+  const road: Arm = {
+    ax: c.x,
+    az: c.z,
+    bx: c.x + dx * (3.5 + SIDE_ROAD_LENGTH),
+    bz: c.z + dz * (3.5 + SIDE_ROAD_LENGTH),
+    dx,
+    dz,
+    shoulder,
+    width: SIDE_ROAD_WIDTH,
+    style: 'stub',
   };
+  const mouth = planMouth(track, road);
+  // Leaving the side road its right-hand side is on the arm's left as seen from the road: -r.
+  const back = mouth.start + SIGN_BACK;
+  const out = SIDE_ROAD_WIDTH / 2 + SIGN_OUT;
+  const sign = {
+    x: road.ax + dx * back - mouth.r[0] * out,
+    z: road.az + dz * back - mouth.r[1] * out,
+    yaw: Math.atan2(dx, dz),
+  };
+  return { road, mouth, side, mouthS: mouth.gap.from / 2 + mouth.gap.to / 2, sign };
 }
