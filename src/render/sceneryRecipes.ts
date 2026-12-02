@@ -134,7 +134,6 @@ const STRAIGHT: ZoneRecipe = {
       ],
     },
     { id: 'overpass', every: 0, side: -1, lateral: 62, at: [1098] },
-    { id: 'ramp', every: 0, side: -1, lateral: 14.5, span: [1050, 1100] },
     { id: 'highway-sign', every: 0, side: 1, lateral: 13, at: [1050] },
   ],
   backdrop: 'valley',

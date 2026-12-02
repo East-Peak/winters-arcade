@@ -2,7 +2,7 @@ import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { hash2 } from './noise';
-import { ASPHALT_COLOR, planHighway, type HighwayPlan } from './bank';
+import { planHighway, type HighwayPlan } from './bank';
 import {
   roadsideRuns,
   roadsideSlots,
@@ -559,20 +559,6 @@ export function planRoadside(
           to,
           shoulder: out,
           ...(fade > 0 ? { color: mixColor(GRAVEL, TRACK_FADE_TO, fade) } : {}),
-        });
-      }
-    }
-    // The ramp beside the road: a strip of asphalt, a few metres wide, a little off the shoulder.
-    for (const run of roadsideRuns(zone, 'ramp')) {
-      for (let s = run.from + 6; s < run.to; s += 12) {
-        c.strips.push({
-          s,
-          width: 12.5,
-          side: run.side,
-          from: run.set.lateral - 3,
-          to: run.set.lateral + 3,
-          color: ASPHALT_COLOR,
-          lift: 0.08,
         });
       }
     }

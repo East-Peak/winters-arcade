@@ -302,15 +302,10 @@ describe('the straight beside the interstate', () => {
     expect(all.filter((p) => p.prop === 'culvertHeadwall')).toEqual([]);
   });
 
-  it('has the highway beside it and a ramp strip alongside on the left at 1050 to 1100', () => {
+  it('has the highway beside it and no lone strip of asphalt beside the road (the old ramp led nowhere: the highway deck rises on its own)', () => {
     expect(plan.highway).not.toBeNull();
-    const ramp = plan.strips.filter((s) => s.color === ASPHALT_COLOR);
-    expect(ramp.length).toBeGreaterThanOrEqual(3);
-    for (const r of ramp) {
-      expect(r.side).toBe(-1);
-      expect(r.s).toBeGreaterThanOrEqual(1050);
-      expect(r.s).toBeLessThanOrEqual(1110);
-    }
+    // Nothing is drawn in the highway's asphalt but the highway itself.
+    expect(plan.strips.filter((s) => s.color === ASPHALT_COLOR)).toEqual([]);
   });
 
   it('puts the overpass off to the left of the turn, behind it, bridging the cross road', () => {
