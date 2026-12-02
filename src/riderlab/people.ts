@@ -18,6 +18,9 @@ import { friendHead } from '../render/friendHead';
 import { barrelLump, coolerLump, crateLump, tableLump, tentLump } from '../render/props/feedKit';
 import type { Lump } from '../render/lump';
 import { treeLump } from '../render/props/treeKit';
+import { BUILDING_NEAR } from '../render/props/buildingKit';
+import { PROP_LIBRARY } from '../render/props/index';
+import { flatGeometry } from '../render/props/smoothProps';
 import { addLine } from '../render/lineMesh';
 import type { Line } from '../render/lines';
 import { baleLump, mailboxClusterLump } from '../render/props/roadKit';
@@ -84,6 +87,41 @@ export function startPeopleLab(): void {
       m.position.set(x, 0, 0);
       m.rotation.y = Math.PI / 2;
       scene.add(m);
+    }
+  }
+  const buildings = q.has('buildings');
+  if (buildings) {
+    // The near buildings (and the library's cheap model behind each) beside a person and a rider, at real size.
+    const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
+    standing.scale.setScalar(PERSON_SCALE);
+    scene.add(standing);
+    const ids = [
+      'ruralHouse',
+      'farmhouse',
+      'barn:red',
+      'shed',
+      'pumpHouse',
+      'tankHouse',
+      'produceStand',
+    ];
+    let x = 10;
+    for (const id of ids) {
+      const spec = PROP_LIBRARY.find((p) => p.id === id)!;
+      const width = spec.size[0] + 4;
+      for (const [isNear, z] of [
+        [true, 0],
+        [false, -22],
+      ] as const) {
+        const m = new Mesh(
+          flatGeometry((b) =>
+            isNear ? BUILDING_NEAR[id]!(b, Number(q.get('seed') ?? 0)) : spec.build(b),
+          ),
+          material(DEFAULT_STYLE),
+        );
+        m.position.set(x + width / 2, 0, z);
+        scene.add(m);
+      }
+      x += width + 3;
     }
   }
   const trees = q.has('trees');
@@ -207,13 +245,13 @@ export function startPeopleLab(): void {
   const shirt = num('shirt', 0);
   const rider = createRider(1, false, 'round', DEFAULT_STYLE);
   if (brokenHead) rider.root.visible = false;
-  if (feed || street || roadside || trees) rider.root.position.set(-2.4, 0, 0);
+  if (feed || street || roadside || trees || buildings) rider.root.position.set(-2.4, 0, 0);
   poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
   rider.root.position.set(0, 0, 0);
   scene.add(rider.root);
   const mat = material(DEFAULT_STYLE);
   PERSON_POSES.forEach((pose, i) => {
-    if (brokenHead || feed || street || roadside || trees) return;
+    if (brokenHead || feed || street || roadside || trees || buildings) return;
     const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
     mesh.scale.setScalar(PERSON_SCALE);
     mesh.position.set((i + 1) * spacing, 0, 0);
@@ -227,7 +265,7 @@ export function startPeopleLab(): void {
   );
   friend.scale.setScalar(PERSON_SCALE);
   friend.position.set(-spacing, 0, 0);
-  friend.visible = !brokenHead && !feed && !street && !roadside && !trees;
+  friend.visible = !brokenHead && !feed && !street && !roadside && !trees && !buildings;
   scene.add(friend);
   const focus = q.get('focus') ?? 'all';
   const count = PERSON_POSES.length + 1;
@@ -244,7 +282,7 @@ export function startPeopleLab(): void {
   camera.updateProjectionMatrix();
   const target: [number, number, number] = brokenHead
     ? [0, num('ty', 1.6), 0]
-    : feed || street || roadside || trees
+    : feed || street || roadside || trees || buildings
       ? [num('tx', 6), num('ty', 2), 0]
       : [targetX, num('ty', 1.5), 0];
   camera.position.set(

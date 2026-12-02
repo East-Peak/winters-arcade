@@ -1,7 +1,11 @@
 import { PERSON_SCALE } from '../personBody';
 import type { Placement } from '../roadside';
-import type { PropBuilder } from './propKit';
+import type { BufferGeometry } from 'three';
+import { BUILDING_NEAR, buildingSeed } from './buildingKit';
+import { PROP_LIBRARY } from './index';
 import { lazyPair } from './lazyPair';
+import { PropBuilder } from './propKit';
+import { treeLump } from './treeKit';
 import { mailboxClusterLump } from './roadKit';
 import { type Anchor, crowdBarrierLump, gantryLump, lampPostLump } from './streetKit';
 
@@ -19,6 +23,16 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   lampPost: S,
   startGantry: 1,
   mailboxCluster: S,
+  // The buildings keep their real size; the yard tree is the smooth oak, a little smaller.
+  ruralHouse: 1,
+  farmhouse: 1,
+  'barn:red': 1,
+  'barn:white': 1,
+  shed: 1,
+  pumpHouse: 1,
+  tankHouse: 1,
+  produceStand: 1,
+  yardTree: 0.62,
 };
 
 /** The flat props drawn at the riders' scale (their frame is scaled; they stay crisp, flat-shaded). */
@@ -39,6 +53,17 @@ const BUNTING_REACH = 20;
  * Stands a smooth prop at its placement (the builder is in the placement's frame already). The gantry
  * is strung with bunting to the lamp posts near it, found among `all` and put in its own frame.
  */
+/** A flat-shaded builder's triangles as an indexed geometry with face normals (so it can stand in a tile as a figure). */
+export function flatGeometry(draw: (b: PropBuilder) => void): BufferGeometry {
+  const b = new PropBuilder();
+  draw(b);
+  const g = b.build();
+  const n = g.getAttribute('position').count;
+  g.setIndex(Array.from({ length: n }, (_, i) => i));
+  g.computeVertexNormals();
+  return g;
+}
+
 export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placement[]): void {
   const scale = SMOOTH_PROPS[p.prop];
   if (scale === undefined) return;
@@ -59,6 +84,22 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
       scale,
       () => gantryLump(anchors, false).build(),
     );
+    return;
+  }
+  if (p.prop in BUILDING_NEAR) {
+    // A building: the near model has the parts a real one has; the far one is the library's cheap model.
+    const seed = buildingSeed(p.s);
+    const spec = PROP_LIBRARY.find((q) => q.id === p.prop)!;
+    const { near, far } = lazyPair(`${p.prop}|${seed}`, (isNear) => ({
+      build: () =>
+        flatGeometry((fb) => (isNear ? BUILDING_NEAR[p.prop]!(fb, seed) : spec.build(fb))),
+    }));
+    b.placeObject(near, scale, far);
+    return;
+  }
+  if (p.prop === 'yardTree') {
+    const { near, far } = lazyPair('yardTree', (isNear) => treeLump('valleyOak', 0, 2, isNear));
+    b.placeObject(near, [scale, scale, scale], far);
     return;
   }
   const { near, far } = lazyPair(p.prop, (isNear) =>
