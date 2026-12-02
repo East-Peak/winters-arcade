@@ -11,16 +11,16 @@ export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
   // Dry gold grass: the look the game began with.
   dryGold: [PALETTE.grassGold, PALETTE.grassPale, PALETTE.grassDeep, PALETTE.grassShadow],
   // Bare orchard floor: dusty green-brown dirt, gravel dust, shade.
-  orchardFloor: [0x8a8458, 0x9c9468, 0xaa9a8f, 0x6a6844],
+  orchardFloor: [0x8a8458, 0x9c9468, 0xaa9a8f, 0x7f7c52],
   // Hill grass, with darker gullies in the folds.
   // [base, pale, deep, steep, gully band]
-  hillGrass: [0xd2a84e, 0xe3bd62, 0x9a7a38, 0x7d6030, 0x6e5426],
+  hillGrass: [0xd2a84e, 0xe3bd62, 0xbc9a46, 0xb08c44, 0xaf8a40],
   // Open dry pasture: gold grass, a paler gold, patches of bare tan, the steep faces.
-  dryPasture: [0xcfa857, 0xdcb868, 0xbf9a64, 0x8c6c3a],
+  dryPasture: [0xcfa857, 0xdcb868, 0xbf9a64, 0xaa8847],
   // The town's lots and sidewalks: dusty tan, a paler tan, worn concrete, the steep faces.
-  townLot: [0xc9bfa6, 0xd3c9b1, 0xb9b09a, 0x8c8470],
+  townLot: [0xc9bfa6, 0xd3c9b1, 0xb9b09a, 0xa59c88],
   // Hay and grain fields: dry grass gold, a green hay field, stubble gold, bare tan, the steep faces.
-  hayGrain: [0xc8a24e, 0x7a9440, 0xd2b062, 0xb8965e, 0x866634],
+  hayGrain: [0xc8a24e, 0x7a9440, 0xd2b062, 0xb8965e, 0xa0814a],
   // The valley floor's fields: orchard dirt, irrigated green, stubble, plowed brown, furrow shadow.
   fieldPatchwork: [0x8f8a5a, 0x6a8a3e, 0xc2a35c, 0x93704a, 0x7c5c3c],
 };

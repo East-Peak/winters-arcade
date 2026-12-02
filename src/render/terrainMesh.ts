@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshLambertMaterial } from 'three';
+import { BufferAttribute, type BufferGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { FOG_FAR } from './cull';
 import { groundColorWith } from './groundPalettes';
@@ -30,6 +30,54 @@ export function visibleCells(field: TerrainField): [number, number][] {
     }
   }
   return cells;
+}
+
+/**
+ * The height of the ground as drawn at a point: the terrain is built on a grid of `TERRAIN_CELL` metres,
+ * two triangles to a cell (the diagonal alternates), so between its vertices the surface is not the
+ * field's own height. Anything laid on the ground (a track, a ribbon of water) rides this.
+ */
+export function surfaceAt(field: TerrainField, x: number, z: number): number {
+  const { minX, minZ } = field.bounds;
+  const gx = (x - minX) / CELL;
+  const gz = (z - minZ) / CELL;
+  const [i, j] = [Math.floor(gx), Math.floor(gz)];
+  const [u, v] = [gx - i, gz - j];
+  const h = (a: number, b: number): number =>
+    field.heightAt(minX + (i + a) * CELL, minZ + (j + b) * CELL);
+  const [h00, h10, h01, h11] = [h(0, 0), h(1, 0), h(0, 1), h(1, 1)];
+  if ((i + j) % 2 === 0) {
+    return v >= u
+      ? h00 + v * (h01 - h00) + u * (h11 - h01)
+      : h00 + u * (h10 - h00) + v * (h11 - h10);
+  }
+  return u + v <= 1
+    ? h00 + u * (h10 - h00) + v * (h01 - h00)
+    : h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11);
+}
+
+/** How much of straight up is added to each facet's normal (1 is as much as the facet's own). */
+export const FACET_SOFTEN = 2.4;
+
+/** The geometry's normals, one to a facet, each turned toward up by `FACET_SOFTEN`. */
+export function softenFacets(geometry: BufferGeometry): BufferGeometry {
+  const pos = geometry.getAttribute('position');
+  const normals = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i += 3) {
+    const [ax, ay, az] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    const [ux, uy, uz] = [pos.getX(i + 1) - ax, pos.getY(i + 1) - ay, pos.getZ(i + 1) - az];
+    const [vx, vy, vz] = [pos.getX(i + 2) - ax, pos.getY(i + 2) - ay, pos.getZ(i + 2) - az];
+    let [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    const len = Math.hypot(nx, ny, nz) || 1;
+    const sign = ny < 0 ? -1 : 1;
+    [nx, ny, nz] = [(sign * nx) / len, (sign * ny) / len + FACET_SOFTEN, (sign * nz) / len];
+    const soft = Math.hypot(nx, ny, nz);
+    for (let k = 0; k < 3; k++) {
+      normals.set([nx / soft, ny / soft, nz / soft], (i + k) * 3);
+    }
+  }
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+  return geometry;
 }
 
 /** Cells a side of one tile: a tile is its own mesh, so the renderer can skip those out of view. */
@@ -76,7 +124,8 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
     const nz = ux * vy - uy * vx;
     const slopeY = Math.abs(ny) / Math.hypot(nx, ny, nz);
     const shade = 0.94 + 0.12 * hash2(i, j, half);
-    builder.tri(a, b, c, groundColorWith(weights, a[0], a[2], slopeY), shade);
+    const color = groundColorWith(weights, a[0], a[2], slopeY);
+    builder.tri(a, b, c, color, shade);
   };
   // The ground's zone is the one of the road nearest a block of 2 by 2 cells (24 m, well inside
   // the 60 m a zone takes to give way to the next): one probe to four cells.
@@ -114,11 +163,13 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
       face(builder, p10, p01, p11, i, j, 1, weights);
     }
   }
-  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  // Each facet keeps its own normal (so the ground stays faceted), eased toward straight up so that
+  // the facets turned from the sun are no longer near-black against the lit ones.
+  const material = new MeshLambertMaterial({ vertexColors: true });
   const group = new Group();
   group.name = 'terrain';
   for (const [tile, builder] of tiles) {
-    const mesh = new Mesh(builder.build(), material);
+    const mesh = new Mesh(softenFacets(builder.build()), material);
     mesh.name = `terrain-${tile}`;
     mesh.userData.far = true;
     group.add(mesh);

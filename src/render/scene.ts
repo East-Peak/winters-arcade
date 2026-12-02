@@ -27,6 +27,7 @@ import { cameraPose, rigForAspect } from './camera';
 import { backdropGeometry, buildBackdrop } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
+import { HEMISPHERE, SUN } from './lighting';
 import type { Traffic } from './traffic';
 import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
@@ -170,9 +171,9 @@ export class GameScene {
     this.scene.fog = new Fog(PALETTE.fog, 90, FOG_FAR);
     this.scene.add(this.sky, this.backdrop);
 
-    this.scene.add(new HemisphereLight(0xfff4d6, 0xa67c3c, 1.5));
-    const sun = new DirectionalLight(PALETTE.sun, 2.1);
-    sun.position.set(0.45, 1, 0.35);
+    this.scene.add(new HemisphereLight(HEMISPHERE.sky, HEMISPHERE.ground, HEMISPHERE.intensity));
+    const sun = new DirectionalLight(SUN.color, SUN.intensity);
+    sun.position.set(...SUN.direction);
     this.scene.add(sun);
 
     this.loadCourse(track);
