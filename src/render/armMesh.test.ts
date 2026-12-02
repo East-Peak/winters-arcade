@@ -1,3 +1,4 @@
+import { DEAD_END_LENGTH } from './junction';
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
@@ -248,12 +249,12 @@ describe('every arm lies on the ground it leaves from', () => {
 });
 
 describe('the dead end straight on at the 1060 bend', () => {
-  it('goes on ahead of the turn for about 38 m past where it clears the race road, with a barrier across its end', () => {
+  it('goes on ahead of the turn for the 26 m stub past where it clears the race road, with a barrier across its end', () => {
     expect(plan.deadEnds).toHaveLength(1);
     const end = plan.deadEnds[0]!;
     const mouth = planMouth(track, end.road);
     const length = Math.hypot(end.road.bx - end.road.ax, end.road.bz - end.road.az);
-    expect(length - mouth.start).toBeCloseTo(38, 6);
+    expect(length - mouth.start).toBeCloseTo(DEAD_END_LENGTH, 6);
     // It leaves the road straight on: its direction is the road's own where it begins.
     const road = toWorld(track, roadReach(track, end.road.ax, end.road.az).s, 0);
     expect(end.road.dx).toBeCloseTo(Math.sin(road.heading), 6);

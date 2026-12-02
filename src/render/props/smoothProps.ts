@@ -62,6 +62,8 @@ export const SCALED_FLAT: ReadonlySet<string> = new Set([
   'diamondSign:curveRight',
   'diamondSign:narrowBridge',
   'chevronBoard',
+  // The road-closed barrier is drawn at the riders' scale too, so it reads from the race camera.
+  'roadClosedBarrier',
 ]);
 
 const TAGS: Readonly<Record<string, string>> = {

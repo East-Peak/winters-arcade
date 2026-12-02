@@ -127,7 +127,12 @@ export function planMouth(track: Track, arm: Arm): Mouth {
   };
   const raw = [leaves(-w), leaves(w)];
   // An edge line that never touches the asphalt (the arm meets a bend slantwise) leaves where the other does.
-  const exits = [raw[0] ?? raw[1] ?? 0, raw[1] ?? raw[0] ?? 0];
+  const found = [raw[0] ?? raw[1] ?? 0, raw[1] ?? raw[0] ?? 0];
+  // An arm that runs straight on from a bend has one edge on the race road's own edge for tens of metres
+  // before the other leaves it; the corner of that early edge is taken no further back than two flares from
+  // the first full row, or the fan from the row to it is a long dark sliver along the road's edge.
+  const first = Math.max(found[0]!, found[1]!);
+  const exits = found.map((t) => Math.max(t, first - 2 * FLARE));
   const corners: Vec3[] = [];
   const ends: [Vec3, Vec3][] = [];
   const gapS: number[] = [];

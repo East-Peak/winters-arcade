@@ -62,7 +62,7 @@ export function planJunction(
 }
 
 /** The dead-end road is this long beyond where it clears the race road, metres. */
-export const DEAD_END_LENGTH = 38;
+export const DEAD_END_LENGTH = 26;
 
 /** The old road straight on at a bend: where the race road turns away, a short road goes on ahead and stops at a barrier. */
 export interface DeadEnd {
