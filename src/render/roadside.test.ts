@@ -549,7 +549,7 @@ describe('the run-out past the finish', () => {
     const barriers = of('crowdBarrier', finish + 5);
     for (const side of [-1, 1]) {
       const mine = barriers.filter((p) => Math.sign(p.lateral) === side);
-      expect(mine.length).toBeGreaterThanOrEqual(10);
+      expect(mine.length).toBeGreaterThanOrEqual(8);
       expect(Math.max(...mine.map((p) => p.s))).toBeGreaterThan(finish + 60);
     }
     expect(of(/^spectator:/, finish + 5)).toEqual([]);
@@ -643,7 +643,7 @@ describe('the crowds at the riders size', () => {
   it('stand clear of the barrier, except the leaning ones, whose forearms rest on it', () => {
     for (const p of spectators) {
       const barrier = barriers
-        .filter((q) => Math.sign(q.lateral) === Math.sign(p.lateral) && Math.abs(q.s - p.s) < 6)
+        .filter((q) => Math.sign(q.lateral) === Math.sign(p.lateral) && Math.abs(q.s - p.s) < 10)
         .map((q) => Math.abs(q.lateral));
       expect(barrier.length).toBeGreaterThan(0);
       const gap = Math.abs(p.lateral) - Math.min(...barrier);

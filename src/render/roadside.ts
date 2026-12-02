@@ -13,6 +13,8 @@ import {
   type Side,
 } from './sceneryZones';
 import { leanGap } from './props/person';
+import { BARRIER } from './props/streetKit';
+import { PERSON_SCALE } from './personBody';
 import { PROP } from './props/propPalette';
 import { SPECTATOR_POSES } from './props/spectators';
 import type { TerrainField } from './terrainField';
@@ -239,6 +241,9 @@ interface Ctx {
   readonly crossings: PowerCrossing[];
 }
 
+/** A crowd barrier's length along the road: two panels at the riders' scale, metres. */
+const BARRIER_RUN = BARRIER.panel * BARRIER.panels * PERSON_SCALE;
+
 /** Stands `prop` at lap distance `s`, `side * lateral` off the road, unless the game's own props hold the place. */
 function put(
   c: Ctx,
@@ -315,7 +320,7 @@ function crowd(
   seed: number,
 ): void {
   for (const side of [-1, 1] as const) {
-    run(c, 'crowdBarrier', 5, from, to, side, barrierAt, [], true);
+    run(c, 'crowdBarrier', BARRIER_RUN, from, to, side, barrierAt, [], true);
     let n = 0;
     for (let s = from + 1; s < to; s += spacing) {
       const j = hash2(Math.round(s * 10), side, seed);
@@ -500,7 +505,17 @@ export function planRoadside(
     const taper = setOf(zone, 'barrier-run');
     if (taper?.span) {
       for (const side of [-1, 1] as const) {
-        run(c, 'crowdBarrier', 5, taper.span[0], taper.span[1], side, taper.lateral, [], true);
+        run(
+          c,
+          'crowdBarrier',
+          BARRIER_RUN,
+          taper.span[0],
+          taper.span[1],
+          side,
+          taper.lateral,
+          [],
+          true,
+        );
       }
     }
 

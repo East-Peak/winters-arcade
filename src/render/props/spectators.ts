@@ -54,7 +54,7 @@ export const spectatorProps: PropSpec[] = [
     id: 'spectator:leaning',
     family,
     budget: 780,
-    size: [0.85, 2.65, 1.03],
+    size: [1.27, 2.88, 1.04],
     build: (b) => spectator(b, 'leaning', 8),
   },
   {

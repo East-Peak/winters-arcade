@@ -165,8 +165,8 @@ export const POSES: Record<PersonPose, FigureSpec> = {
   },
   // Tipped forward over the barrier, the forearms resting on its top (set from its height at build).
   leaning: {
-    pitch: -0.3,
-    drop: 0.17,
+    pitch: -0.18,
+    drop: 0.06,
     feet: [
       { x: -0.12, z: 0.05, turn: 0.2 },
       { x: 0.13, z: -0.12, turn: -0.2, bend: 0.2 },

@@ -26,6 +26,7 @@ import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
 import { MeshBuilder } from './meshBuilder';
 import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
+import { plantSmooth, SMOOTH_PROPS } from './props/smoothProps';
 import { DEFAULT_STYLE } from './look';
 import type { PersonLod } from './personLod';
 import { material as riderMaterial } from './riderRound';
@@ -109,6 +110,12 @@ function plantProps(
     if (p.prop.startsWith('spectator:')) {
       const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
       tile.at([p.x, p.y, p.z], p.yaw, () => spectator(tile, pose, p.variant ?? 0));
+      continue;
+    }
+    if (p.prop in SMOOTH_PROPS) {
+      tile.at([p.x, p.y, p.z], p.yaw, () => {
+        plantSmooth(tile, p, placements);
+      });
       continue;
     }
     const spec = specs.get(p.prop);

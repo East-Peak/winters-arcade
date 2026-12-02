@@ -2,6 +2,7 @@ import { LIFE, rigFor } from '../riderRound';
 import { DEFAULT_STYLE } from '../look';
 import type { Vec3 } from '../meshBuilder';
 import { PERSON_POSES, PERSON_SCALE, personFigure, type PersonPose } from '../personBody';
+import { BARRIER } from './streetKit';
 import { type PropBuilder, shadeOf } from './propKit';
 
 /*
@@ -14,7 +15,7 @@ import { type PropBuilder, shadeOf } from './propKit';
 export { PERSON_POSES, type PersonPose };
 
 /** The top of a crowd barrier's rail, metres: where a leaning person's forearms rest. */
-export const CROWD_BARRIER_TOP = 1.1;
+export const CROWD_BARRIER_TOP = BARRIER.height * PERSON_SCALE;
 
 /** A tapered limb: a six-sided prism from `a` (radius `ra`) to `b2` (radius `rb`), flat shaded. */
 export function limb(
