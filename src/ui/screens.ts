@@ -88,6 +88,9 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
   return node;
 }
 
+/** The pause menu ignores presses for this long after it appears or the window comes back, ms. */
+export const PAUSE_GRACE_MS = 250;
+
 export interface PauseHandlers {
   onResume(): void;
   onRestart(): void;
@@ -140,7 +143,8 @@ function listenWhileShown(
  */
 export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   // The arrows move the cursor here, so Enter right after one is not a mash; Space still is.
-  const arm = () => createPressGate({ mashKey: /^(Space| )$/ });
+  // The player opened this menu, so a click on an item is a choice: no quiet spell to wait out.
+  const arm = () => createPressGate({ mashKey: /^(Space| )$/, deliberateGraceMs: PAUSE_GRACE_MS });
   let gate = arm();
   const gated = (action: () => void) => (): void => {
     if (gate.open()) action();

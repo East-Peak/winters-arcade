@@ -91,6 +91,12 @@ export interface PressGateOptions {
    * a menu that the arrows move around in lets arrow-then-Enter through and keeps Space.
    */
   mashKey?: RegExp;
+  /**
+   * A menu the player opened on purpose (the pause menu) has no rhythm to outlast: skip the
+   * quiet-spell rule, under which every click on a button counts against itself, and use this
+   * shorter grace, ms.
+   */
+  deliberateGraceMs?: number;
 }
 
 export interface PressGate {
@@ -102,14 +108,17 @@ export interface PressGate {
  * Made when a screen appears. A press counts only once the grace period is over, any key
  * that was already down has been let go, and the player is not still mashing.
  */
-export function createPressGate({ mashKey = GAMEPLAY_KEY }: PressGateOptions = {}): PressGate {
+export function createPressGate({
+  mashKey = GAMEPLAY_KEY,
+  deliberateGraceMs,
+}: PressGateOptions = {}): PressGate {
   const shownAt = performance.now();
   const heldOver = new Map(down);
   return {
     open() {
       const now = performance.now();
-      if (now - shownAt < PRESS_GRACE_MS) return false;
-      if (!settled(shownAt, now)) return false;
+      if (now - shownAt < (deliberateGraceMs ?? PRESS_GRACE_MS)) return false;
+      if (deliberateGraceMs === undefined && !settled(shownAt, now)) return false;
       for (const [code, press] of heldOver) if (down.get(code) !== press) heldOver.delete(code);
       if (heldOver.size > 0) return false;
       return !mashing(now, mashKey);
