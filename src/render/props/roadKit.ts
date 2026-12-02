@@ -42,7 +42,7 @@ export function wirePostLump(near = true): Lump {
           ring(1.2, 0),
         ]
       : [ring(0, 0), ring(0.01, 0.05), ring(1.18, 0.04), ring(1.2, 0)],
-    near ? 7 : 4,
+    near ? 7 : 3,
   );
   return lump;
 }
@@ -185,7 +185,7 @@ export function utilityPoleLump(near = true, transformer = false): Lump {
   );
   // The crossarm and its two angled braces.
   rbox(lump, [0, arm, 0], [1.2, 0.07, 0.07], PROP.woodDark, { sides: near ? 6 : 4, lite: !near });
-  for (const s of [-1, 1] as const)
+  for (const s of near ? ([-1, 1] as const) : [])
     tube(
       lump,
       [s * 0.12, arm - 0.75, 0.09],
@@ -195,7 +195,7 @@ export function utilityPoleLump(near = true, transformer = false): Lump {
       near ? 5 : 3,
     );
   // Three insulators: a pin, a glass bell, a cap (the wire sits on the cap).
-  for (const x of pins) {
+  for (const x of near ? pins : []) {
     const bell = (y: number, r: number, c = 0x8fbfae) => ({
       c: [x, y, 0] as V3,
       u: [r, 0, 0] as V3,
