@@ -268,6 +268,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   for (const canal of roadside.canals) addCanal(tileOf, field, track, canal);
   for (const junction of roadside.junctions)
     addArm(tileOf, field, track, junction.road, junction.mouth);
+  for (const end of roadside.deadEnds) addArm(tileOf, field, track, end.road, end.mouth);
   for (const strip of roadside.strips) {
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);

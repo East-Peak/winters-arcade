@@ -35,6 +35,7 @@ function verticesOf(arm: Arm): { x: number; y: number; z: number }[] {
 const arms: { name: string; arm: Arm }[] = [
   ...plan.junctions.map((j) => ({ name: `side road at ${Math.round(j.mouthS)}`, arm: j.road })),
   { name: 'the cross road', arm: plan.highway!.crossRoad },
+  ...plan.deadEnds.map((d) => ({ name: 'the dead end', arm: d.road })),
 ];
 
 describe('the side roads at the two T junctions', () => {
@@ -124,7 +125,7 @@ describe('the side roads at the two T junctions', () => {
           ).geometry?.getAttribute('position').count ?? 0),
         0,
       );
-    expect(plan.roadGaps).toHaveLength(3);
+    expect(plan.roadGaps).toHaveLength(4);
     expect(count(cut)).toBeLessThan(count(whole));
     // Each gap is a stretch of one side: a dozen metres for a side road, longer where the cross road meets the bend slantwise.
     for (const g of plan.roadGaps) {
@@ -243,5 +244,30 @@ describe('every arm lies on the ground it leaves from', () => {
         else expect(off, name).toBeGreaterThan(-0.15);
       }
     }
+  });
+});
+
+describe('the dead end straight on at the 1060 bend', () => {
+  it('goes on ahead of the turn for about 38 m past where it clears the race road, with a barrier across its end', () => {
+    expect(plan.deadEnds).toHaveLength(1);
+    const end = plan.deadEnds[0]!;
+    const mouth = planMouth(track, end.road);
+    const length = Math.hypot(end.road.bx - end.road.ax, end.road.bz - end.road.az);
+    expect(length - mouth.start).toBeCloseTo(38, 6);
+    // It leaves the road straight on: its direction is the road's own where it begins.
+    const road = toWorld(track, roadReach(track, end.road.ax, end.road.az).s, 0);
+    expect(end.road.dx).toBeCloseTo(Math.sin(road.heading), 6);
+    expect(end.road.dz).toBeCloseTo(-Math.cos(road.heading), 6);
+    // The barrier stands across its end, on the axis, turned along it.
+    const barrier = plan.placements.find((p) => p.prop === 'roadClosedBarrier')!;
+    expect(barrier).toBeDefined();
+    const along = (barrier.x - end.road.ax) * end.road.dx + (barrier.z - end.road.az) * end.road.dz;
+    const across =
+      (barrier.x - end.road.ax) * -end.road.dz + (barrier.z - end.road.az) * end.road.dx;
+    expect(Math.abs(along - (length - 1.2))).toBeLessThan(0.01);
+    expect(Math.abs(across)).toBeLessThan(0.01);
+    expect(Math.sin(barrier.yaw)).toBeCloseTo(end.road.dx, 6);
+    // And it is no road for riders: well clear of the race road's shoulder.
+    expect(roadReach(track, barrier.x, barrier.z).distance).toBeGreaterThan(14);
   });
 });

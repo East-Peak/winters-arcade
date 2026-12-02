@@ -19,7 +19,7 @@ import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
 import { GRAVEL } from './strips';
 import { surfaceAt } from './terrainMesh';
-import { planJunction, type Junction } from './junction';
+import { planDeadEnd, planJunction, type DeadEnd, type Junction } from './junction';
 import { planMouth } from './armMesh';
 import { planGuard, planLines, type Line, type LineGap } from './lines';
 import { canalWater, planCanals, planCreeks, type Canal, type Creek } from './waterways';
@@ -78,6 +78,8 @@ export interface RoadsidePlan {
   readonly lines: readonly Line[];
   /** The T junctions: a side road straight on at a bend, with its stop sign. */
   readonly junctions: readonly Junction[];
+  /** The road straight on at a bend that stops at a barrier. */
+  readonly deadEnds: readonly DeadEnd[];
   /** Stretches of the race road whose edge line is left broken, for the roads that join it (side, lap range). */
   readonly roadGaps: readonly { readonly side: Side; readonly from: number; readonly to: number }[];
   /** The creeks and canals: water that runs from bridge to bridge, drawn as chains. */
@@ -360,6 +362,7 @@ export function planRoadside(
   };
   let highway: HighwayPlan | null = null;
   const junctions: Junction[] = [];
+  const deadEnds: DeadEnd[] = [];
   const roadGaps: { side: Side; from: number; to: number }[] = [];
   const guardStretches: { side: Side; from: number; to: number }[] = [];
   const canals = planCanals(table);
@@ -598,6 +601,38 @@ export function planRoadside(
         }
       }
     }
+    // --- the dead end: the road straight on where the race road turns away, closed by a barrier
+    const dead = setOf(zone, 'dead-end');
+    for (const at of dead?.at ?? []) {
+      if (at < zone.from || at >= zone.to) continue;
+      const end = planDeadEnd(track, at, shoulderAt(table, at).out);
+      deadEnds.push(end);
+      const probe = field.probe(end.barrier.x, end.barrier.z);
+      const near = track.samples[Math.round(probe.s / track.step)]!;
+      c.out.push({
+        prop: 'roadClosedBarrier',
+        x: end.barrier.x,
+        y: surfaceAt(field, end.barrier.x, end.barrier.z) - 0.05,
+        z: end.barrier.z,
+        yaw: end.barrier.yaw,
+        s: probe.s,
+        lateral:
+          (end.barrier.x - near.x) * Math.cos(near.heading) +
+          (end.barrier.z - near.z) * Math.sin(near.heading),
+      });
+      // No trees on the dead end.
+      const length = Math.hypot(end.road.bx - end.road.ax, end.road.bz - end.road.az);
+      for (let t = end.mouth.start; t < length; t += 14) {
+        c.feet.push({ x: end.road.ax + end.road.dx * t, z: end.road.az + end.road.dz * t, r: 9 });
+      }
+      const mid = (end.mouth.gap.from + end.mouth.gap.to) / 2;
+      gaps.push({
+        side: end.mouth.gap.side,
+        s: mid,
+        half: (end.mouth.gap.to - end.mouth.gap.from) / 2 + 6,
+      });
+      roadGaps.push(end.mouth.gap);
+    }
     // --- the T at a bend: the side road straight on with its stop sign, and the arrow before the turn
     const stop = setOf(zone, 'stop-sign');
     if (stop) {
@@ -762,6 +797,7 @@ export function planRoadside(
     crossings: c.crossings,
     lines,
     junctions,
+    deadEnds,
     roadGaps,
     creeks: planCreeks(table),
     canals,

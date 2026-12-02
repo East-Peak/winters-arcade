@@ -100,12 +100,50 @@ export function crowdBarrier(b: PropBuilder, panels: number): void {
   }
 }
 
+/**
+ * A road-closed barrier across a road's end: two striped boards on trestle legs, 6.4 m wide, red and
+ * white, no lettering. Its front faces +z; the boards run along x.
+ */
+export function roadClosedBarrier(b: PropBuilder): void {
+  for (const x of [-2.9, 2.9]) {
+    for (const z of [-0.2, 0.2]) b.box([x, 0.55, z], [0.1, 1.1, 0.1], PROP.steelDark);
+  }
+  for (const [y0, y1] of [
+    [0.5, 0.75],
+    [0.85, 1.1],
+  ] as const) {
+    b.box([0, (y0 + y1) / 2, 0], [6.4, y1 - y0, 0.06], PROP.signWhite);
+    // Red stripes across the face, 0.4 m wide every 0.8 m.
+    for (let k = 0; k < 8; k++) {
+      const x0 = -3.2 + k * 0.8;
+      for (const z of [0.031, -0.031]) {
+        const flip = z < 0;
+        const [a, c] = [
+          [x0, y0, z],
+          [x0 + 0.4, y1, z],
+        ] as const;
+        if (flip)
+          b.quad([a[0], c[1], z], [c[0], c[1], z], [c[0], a[1], z], [a[0], a[1], z], PROP.signRed);
+        else
+          b.quad([a[0], a[1], z], [c[0], a[1], z], [c[0], c[1], z], [a[0], c[1], z], PROP.signRed);
+      }
+    }
+  }
+}
+
 const family = 'fence';
 export const fenceProps: PropSpec[] = [
   { id: 'fenceWire', family, budget: 100, size: [0.1, 1.2, 9.1], build: (b) => fenceWire(b, 9) },
   { id: 'fenceRail', family, budget: 80, size: [0.12, 1.3, 7.32], build: (b) => fenceRail(b, 7.2) },
   { id: 'pipeGate', family, budget: 50, size: [3.75, 1.6, 0.16], build: (b) => pipeGate(b, 3.6) },
   { id: 'guardrail', family, budget: 64, size: [0.23, 0.85, 11.58], build: (b) => guardrail(b, 3) },
+  {
+    id: 'roadClosedBarrier',
+    family,
+    budget: 260,
+    size: [6.4, 1.1, 0.5],
+    build: (b) => roadClosedBarrier(b),
+  },
   {
     id: 'crowdBarrier',
     family,

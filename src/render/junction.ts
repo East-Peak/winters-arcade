@@ -60,3 +60,48 @@ export function planJunction(
   };
   return { road, mouth, side, mouthS: mouth.gap.from / 2 + mouth.gap.to / 2, sign };
 }
+
+/** The dead-end road is this long beyond where it clears the race road, metres. */
+export const DEAD_END_LENGTH = 38;
+
+/** The old road straight on at a bend: where the race road turns away, a short road goes on ahead and stops at a barrier. */
+export interface DeadEnd {
+  readonly road: Arm;
+  readonly mouth: Mouth;
+  /** The barrier across its far end: a point on the road's axis and the yaw of its front (+z, along the road). */
+  readonly barrier: { readonly x: number; readonly z: number; readonly yaw: number };
+}
+
+/**
+ * The road that would go straight on at the bend that begins at lap `s` (where the race road is
+ * still straight), as a 7 m arm that leaves the race road's asphalt where the road curves away and
+ * runs on `DEAD_END_LENGTH` metres, then a barrier across it.
+ */
+export function planDeadEnd(track: Track, s: number, shoulder: number): DeadEnd {
+  const c = toWorld(track, s, 0);
+  const [dx, dz] = [Math.sin(c.heading), -Math.cos(c.heading)];
+  const reach = (length: number): Arm => ({
+    ax: c.x,
+    az: c.z,
+    bx: c.x + dx * length,
+    bz: c.z + dz * length,
+    dx,
+    dz,
+    shoulder,
+    width: 7,
+    style: 'road',
+  });
+  // Where its edges clear the asphalt does not depend on how long it is.
+  const mouth = planMouth(track, reach(200));
+  const length = mouth.start + DEAD_END_LENGTH;
+  const road = reach(length);
+  return {
+    road,
+    mouth,
+    barrier: {
+      x: c.x + dx * (length - 1.2),
+      z: c.z + dz * (length - 1.2),
+      yaw: Math.atan2(dx, dz),
+    },
+  };
+}

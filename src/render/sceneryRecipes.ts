@@ -134,6 +134,8 @@ const STRAIGHT: ZoneRecipe = {
       ],
     },
     { id: 'overpass', every: 0, side: -1, lateral: 62, at: [1098] },
+    // The road that would have gone straight on where the race road turns: a short dead end with a barrier.
+    { id: 'dead-end', every: 0, side: 0, lateral: 0, at: [1058] },
     { id: 'highway-sign', every: 0, side: 1, lateral: 13, at: [1050] },
   ],
   backdrop: 'valley',
