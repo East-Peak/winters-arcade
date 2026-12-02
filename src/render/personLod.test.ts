@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { PERSON_POSES, personFigure } from './personBody';
 import {
   chooseCrowd,
+  DENSE_NEAR_AT,
+  DISTANT_AT,
   FAR_PERSON_AT,
   FAR_PERSON_HYSTERESIS,
   nextFar,
@@ -59,5 +61,21 @@ describe('the crowd at a distance', () => {
         expect(Math.abs(far.boundingBox!.max.x - near.boundingBox!.max.x)).toBeLessThan(0.12);
       }
     }
+  });
+});
+
+describe('a dense tile and a distant version', () => {
+  it('goes far at 45 m when the tile is dense, where a light one is still near', () => {
+    const light = crowd();
+    const dense = { ...crowd(), nearAt: DENSE_NEAR_AT };
+    expect(chooseCrowd(light, 60)).toBe(light.near);
+    expect(chooseCrowd(dense, 60)).toBe(dense.far);
+    expect(chooseCrowd(dense, 30)).toBe(dense.near);
+  });
+
+  it('shows the distant version past its distance, when the tile has one', () => {
+    const c = { ...crowd(), distant: new Mesh() };
+    expect(chooseCrowd(c, DISTANT_AT + 20)).toBe(c.distant);
+    expect(chooseCrowd(c, 100)).toBe(c.far);
   });
 });

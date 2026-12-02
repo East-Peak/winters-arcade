@@ -2,6 +2,10 @@ import {
   BackSide,
   Color,
   DirectionalLight,
+  Frustum,
+  InstancedMesh,
+  Matrix4,
+  Sphere,
   Fog,
   HemisphereLight,
   Mesh,
@@ -157,6 +161,8 @@ export class GameScene {
   private bakery: Bakery | null = null;
   private framesDrawn = 0;
   private bakeTotal = 0;
+  private readonly frustum = new Frustum();
+  private readonly projView = new Matrix4();
   private bakeNear = 0;
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
@@ -332,6 +338,61 @@ export class GameScene {
     };
   }
 
+  /**
+   * Where the triangles of the last frame are, by kind: the crowds' and things' near and far models by tag
+   * (`trees near`, `barriers far`...), and the terrain, the road, the flat props, the traffic, the riders. Only
+   * what is visible and inside the camera's frustum is counted. Read by the probe, so a check can say where a
+   * frame's triangles went.
+   */
+  breakdown(): Record<string, number> {
+    const out: Record<string, number> = {};
+    const add = (key: string, n: number): void => {
+      if (n > 0) out[key] = (out[key] ?? 0) + n;
+    };
+    this.camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(
+      this.projView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse),
+    );
+    const crowdMeshes = new Set<Object3D>();
+    for (const crowd of this.crowds) {
+      crowdMeshes.add(crowd.near);
+      crowdMeshes.add(crowd.far);
+      if (crowd.distant) crowdMeshes.add(crowd.distant);
+      const which = crowd.near.visible
+        ? 'near'
+        : crowd.far.visible
+          ? 'far'
+          : crowd.distant?.visible
+            ? 'distant'
+            : null;
+      if (!which) continue;
+      for (const [tag, n] of Object.entries(crowd.counts?.[which] ?? {})) add(`${tag} ${which}`, n);
+    }
+    const sphere = new Sphere();
+    this.scene.traverseVisible((obj) => {
+      if (!(obj instanceof Mesh) || crowdMeshes.has(obj)) return;
+      const g = obj.geometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      sphere.copy(g.boundingSphere!).applyMatrix4(obj.matrixWorld);
+      if (!(obj instanceof InstancedMesh) && !this.frustum.intersectsSphere(sphere)) return;
+      let n = (g.getIndex()?.count ?? g.getAttribute('position').count) / 3;
+      if (obj instanceof InstancedMesh) n *= obj.count;
+      let kind = 'other';
+      for (let p: Object3D | null = obj; p; p = p.parent) {
+        if (['terrain', 'road', 'props', 'traffic', 'backdrop'].includes(p.name)) {
+          kind = p.name === 'props' ? 'flat props' : p.name;
+          break;
+        }
+        if (this.riders.some((a) => a.root === p)) {
+          kind = 'riders';
+          break;
+        }
+      }
+      add(kind, Math.round(n));
+    });
+    return out;
+  }
+
   /** What the last frame cost the GPU: triangles and draw calls (a check reads it from the probe). */
   get lastFrame(): { triangles: number; calls: number } {
     const { triangles, calls } = this.renderer.info.render;
@@ -452,14 +513,25 @@ export class GameScene {
     for (const tile of this.tiles) {
       tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
     }
+    this.camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(
+      this.projView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse),
+    );
+    const sphere = new Sphere();
     for (const crowd of this.crowds) {
       const shown = chooseCrowd(
         crowd,
         Math.max(0, this.camera.position.distanceTo(crowd.centre) - (crowd.edge ?? 0)),
       );
-      const hidden = fogHides(this.camera.position, this.forward, crowd.centre, crowd.radius);
+      // Hidden when the fog has it, or when it is wholly outside the camera's frustum (nothing of it
+      // is drawn, so neither version is).
+      sphere.set(crowd.centre, crowd.radius);
+      const hidden =
+        fogHides(this.camera.position, this.forward, crowd.centre, crowd.radius) ||
+        !this.frustum.intersectsSphere(sphere);
       crowd.near.visible = !hidden && shown === crowd.near;
       crowd.far.visible = !hidden && shown === crowd.far;
+      if (crowd.distant) crowd.distant.visible = !hidden && shown === crowd.distant;
     }
     this.renderer.render(this.scene, this.camera);
     // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.

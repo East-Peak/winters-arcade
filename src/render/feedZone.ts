@@ -197,6 +197,7 @@ export function addFurniture(
     const base = tent.top - CANOPY_HEIGHT;
     const drops = tent.legs.map((leg) => (base - leg.ground) / S);
     b.at([centre.x, base, centre.z], tent.yaw, () => {
+      b.tag = 'feed';
       b.placeObject(
         () => tentLump(tent.color, drops, true).build(),
         S,
@@ -210,6 +211,7 @@ export function addFurniture(
     const b = tileOf(p.x, p.z);
     const place = (near: () => Lump, far: () => Lump): void => {
       b.at([p.x, thing.y, p.z], yaw, () => {
+        b.tag = 'feed';
         b.placeObject(
           () => near().build(),
           S,

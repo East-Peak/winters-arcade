@@ -32,7 +32,7 @@ import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS } from './props/smoothProps';
 import { PERSON_SCALE } from './personBody';
 import { Bakery, type BakeJob } from './bakery';
 import { lazyPair } from './props/lazyPair';
-import { treeLump } from './props/treeKit';
+import { treeDistantLump, treeLump } from './props/treeKit';
 import { TREE_SHAPES } from './trees';
 import { groundColorAt } from './groundPalettes';
 import { surfaceAt } from './terrainMesh';
@@ -41,7 +41,7 @@ import type { SceneryTable } from './sceneryZones';
 import type { Vec3 } from './meshBuilder';
 import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
-import type { PersonLod } from './personLod';
+import { DENSE_NEAR_AT, DENSE_TRIANGLES, tally, type PersonLod } from './personLod';
 import { material as riderMaterial } from './riderRound';
 import { PropBuilder } from './props/propKit';
 import { markerStations, planRoadside, type Placement } from './roadside';
@@ -56,7 +56,6 @@ import {
   planWindbreaks,
   type PlannedTree,
 } from './treePlan';
-import { addTree } from './trees';
 import type { TerrainField } from './terrainField';
 
 /** Metres a side of one tile of trees and props. Small enough that a frame draws little it cannot see (a tile is drawn whole or not at all); the calls this costs are bought back by merging the riders' meshes. */
@@ -153,10 +152,6 @@ function plant(
 ): void {
   for (const t of trees) {
     const tile = tileOf(t.x, t.z) as PropBuilder;
-    if (t.kind === 'scrub') {
-      addTree(tile, t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant, t.stretch);
-      continue;
-    }
     // One tree everywhere: the same smooth tree, near (smooth) or far (coarse, the same shape and colours),
     // swapped by the camera's distance. Only trees close to the road have the near model to swap to (the
     // orchard: its first rows); the rest are the far one at any distance, so the cost stays down.
@@ -166,11 +161,15 @@ function plant(
     const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}`, (isNear) =>
       treeLump(t.kind, t.variant, seed, isNear),
     );
+    const { near: distant } = lazyPair(`treeDistant|${t.kind}|${t.variant}|${seed}`, () =>
+      treeDistantLump(t.kind, t.variant, seed),
+    );
     const sw = t.scale * (t.stretch?.width ?? 1);
     const sh = t.scale * (t.stretch?.height ?? 1);
     const y = surfaceAt(field, t.x, t.z) - 0.04;
     tile.at([t.x, y, t.z], t.yaw, () => {
-      tile.placeObject(close ? near : far, [sw, sh, sw], far);
+      tile.tag = `trees ${t.kind}`;
+      tile.placeObject(close ? near : far, [sw, sh, sw], far, [0, 0], distant);
     });
     if (close) addTreeShadow(tile, field, zones, t, TREE_SHAPES[t.kind].crown * sw * 0.85);
   }
@@ -227,8 +226,8 @@ export function addTreeShadow(
 
 /** How far from the road a kind of tree still gets its near model, metres (the orchard: only its first rows). */
 export const NEAR_TREE_REACH: Readonly<Partial<Record<TreeKind, number>>> = {
-  orchard: 22,
-  almond: 22,
+  orchard: 11,
+  almond: 11,
   valleyOak: 35,
   foothillOak: 35,
   grayPine: 35,
@@ -506,18 +505,37 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         farNow ? tile.bakeFigures(true)! : new BufferGeometry(),
         riderMaterial(DEFAULT_STYLE),
       );
+      // Tiles with trees also get the cheapest version, for past ~200 m.
+      const hasDistant = tile.figures.some((f) => f.tag.startsWith('trees'));
+      const distantMesh = hasDistant
+        ? new Mesh(new BufferGeometry(), riderMaterial(DEFAULT_STYLE))
+        : undefined;
+      if (distantMesh) {
+        distantMesh.name = 'people-distant';
+        distantMesh.visible = false;
+      }
       nearMesh.name = 'people';
       farMesh.name = 'people-far';
       farMesh.visible = false;
       const lod: PersonLod = {
         near: nearMesh,
         far: farMesh,
+        distant: distantMesh,
         centre,
         radius: OAK_TILE * 0.75,
         edge: OAK_TILE / 2,
         isFar: false,
         ready: false,
       };
+      const bakeDistant = (): void => {
+        if (!distantMesh) return;
+        distantMesh.geometry = tile.bakeFigures(true, true)!;
+        if (lod.counts) lod.counts.distant = tally(tile.figures, 'distant');
+      };
+      if (farNow) {
+        lod.counts = { near: {}, far: tally(tile.figures, 'far') };
+        bakeDistant();
+      }
       if (!farNow) {
         late.push({
           centre,
@@ -525,11 +543,22 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
           units: tile.figures.map((f) => () => void f.far),
           finish: () => {
             farMesh.geometry = tile.bakeFigures(true)!;
+            lod.counts = {
+              ...lod.counts,
+              near: lod.counts?.near ?? {},
+              far: tally(tile.figures, 'far'),
+            };
+            bakeDistant();
           },
         });
       }
       const bake = (): void => {
         nearMesh.geometry = tile.bakeFigures(false)!;
+        const near = tally(tile.figures, 'near');
+        lod.counts = { ...lod.counts, near, far: lod.counts?.far ?? {} };
+        // A dense tile (a lot to draw near) goes far sooner.
+        if (Object.values(near).reduce((a, b) => a + b, 0) > DENSE_TRIANGLES)
+          lod.nearAt = DENSE_NEAR_AT;
         lod.ready = true;
       };
       if (d < options.nearAround) bake();
@@ -542,6 +571,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       }
       nearMesh.userData.personLod = lod;
       group.add(nearMesh, farMesh);
+      if (distantMesh) group.add(distantMesh);
     }
   }
   if (late.length > 0) group.userData.bakery = new Bakery(late);

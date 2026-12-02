@@ -38,10 +38,17 @@ await withBrowserAndServer(async ({ browser, url }) => {
     await waitForBake(page, `${s} m`);
     const frame = await page.evaluate(() => window.__winters.frame);
     looked++;
-    if (frame.triangles > worst.triangles.n) worst.triangles = { at: s, n: frame.triangles };
+    if (frame.triangles > worst.triangles.n) {
+      worst.triangles = { at: s, n: frame.triangles };
+      worst.breakdown = await page.evaluate(() => window.__winters.breakdown);
+    }
     if (frame.calls > worst.calls.n) worst.calls = { at: s, n: frame.calls };
   }
   ledger.info('budget', 'places looked at', `${looked} (every ${step} m, ${from} to ${to})`);
+  // Where the worst frame's triangles are, by kind, biggest first.
+  for (const [kind, n] of Object.entries(worst.breakdown ?? {}).sort((a, b) => b[1] - a[1])) {
+    ledger.info('budget', `  ${kind}`, `${n}`);
+  }
   ledger.check(
     worst.triangles.n <= MAX_TRIANGLES,
     'budget',

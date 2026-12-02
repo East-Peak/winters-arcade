@@ -26,6 +26,8 @@ interface Ctx {
   readonly trunk: number;
   readonly seed: number;
   readonly near: boolean;
+  /** The cheapest model: three-ring six-sided blobs and a four-sided trunk. */
+  readonly coarse?: boolean;
 }
 
 /** A tapered trunk or limb through points with radii: one tube a piece, so it can bend. */
@@ -60,21 +62,29 @@ function limb(
  * are alike. Near is 8 sided with six rings; far is 6 sided with three: the same clump, coarser.
  */
 function clump(c: Ctx, at: V3, rx: number, ry: number, k: number, wobble = 0.22): void {
-  const sides = c.near ? 8 : 6;
-  const profile: readonly (readonly [number, number])[] = c.near
+  const sides = c.coarse ? 6 : 8;
+  const profile: readonly (readonly [number, number])[] = c.coarse
     ? [
         [-0.8, 0],
-        [-0.72, 0.55],
-        [-0.2, 0.98],
-        [0.4, 0.97],
-        [0.85, 0.6],
-        [1, 0],
-      ]
-    : [
-        [-0.8, 0],
         [-0.05, 1],
-        [1, 0],
-      ];
+        [0.95, 0],
+      ]
+    : c.near
+      ? [
+          [-0.8, 0],
+          [-0.72, 0.55],
+          [-0.2, 0.98],
+          [0.4, 0.97],
+          [0.85, 0.6],
+          [1, 0],
+        ]
+      : [
+          // Far: 8 sides, 4 rings, squashed a little, so the crown reads as one soft mass.
+          [-0.8, 0],
+          [-0.1, 1],
+          [0.55, 0.82],
+          [0.95, 0],
+        ];
   const rings: Ring[] = profile.map(([y, r], i) => {
     const lit = Math.min(1, Math.max(0, (y + 0.7) / 1.5));
     const pole = r === 0;
@@ -192,12 +202,12 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
         ],
       );
       whitewash(c, 0.35, 0.75);
-      crown(c, [0, 3.5, 0], 2.5, 1.7, 5, 2.0);
+      crown(c, [0, 3.5, 0], 2.5, 1.7, c.near ? 5 : 3, 2.0);
       break;
     case 'almond':
       trunkAndLimbs(c, 0.22, 2, [0, 0, 0], [[1, 2.9, 0.4]]);
       whitewash(c, 0.22, 0.7);
-      crown(c, [0, 3, 0], 1.6, 1.5, 5, 1.2);
+      crown(c, [0, 3, 0], 1.6, 1.5, c.near ? 5 : 3, 1.2);
       break;
     case 'grayPine':
       // A bare tall trunk that leans a little, thin drooping tufts of silver-blue along its top half.
@@ -308,6 +318,71 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
       );
       break;
     }
+    case 'scrub':
+      clump(c, [0, 0.7, 0], 1.4, 0.85, 0, 0.3);
+      break;
+  }
+  return lump;
+}
+
+/**
+ * The cheapest tree, for the far distance: a four-sided trunk and one or two big coarse blobs of the crown's
+ * own colours and size, a few dozen triangles. It stands where the tree does and is as tall and as wide.
+ */
+export function treeDistantLump(kind: TreeKind, variant: 0 | 1, seed: number): Lump {
+  const lump = new Lump();
+  const look = LOOKS[kind];
+  const c: Ctx = {
+    lump,
+    tint: look.tints[variant],
+    trunk: look.trunk,
+    seed,
+    near: false,
+    coarse: true,
+  };
+  const trunk = (h: number, r: number): void =>
+    limb(
+      c,
+      [
+        [0, 0, 0],
+        [0, h, 0],
+      ],
+      [r, r * 0.6],
+    );
+  switch (kind) {
+    case 'valleyOak':
+      trunk(5, 0.8);
+      clump(c, [0, 6.3, 0], 5.6, 3.2, 0);
+      clump(c, [1.5, 5.6, 1.2], 3.6, 2.4, 1);
+      break;
+    case 'foothillOak':
+      trunk(4.6, 0.4);
+      clump(c, [0, 5.1, 0], 3.2, 1.6, 0);
+      break;
+    case 'orchard':
+      trunk(2.6, 0.35);
+      clump(c, [0, 3.5, 0], 3.2, 1.9, 0);
+      break;
+    case 'almond':
+      trunk(2.2, 0.22);
+      clump(c, [0, 3, 0], 2.2, 1.7, 0);
+      break;
+    case 'grayPine':
+      trunk(6.5, 0.3);
+      clump(c, [0.4, 7, 0.2], 2.0, 2.6, 0, 0.35);
+      break;
+    case 'riparian':
+      trunk(5, 0.35);
+      clump(c, [0, 8.6, 0], 2.9, 5.2, 0);
+      break;
+    case 'windbreak':
+      trunk(3.4, 0.3);
+      clump(c, [0, 8, 0], 1.7, 5.6, 0, 0.12);
+      break;
+    case 'silverSnag':
+    case 'burntSnag':
+      trunk(kind === 'silverSnag' ? 7 : 5.5, kind === 'silverSnag' ? 0.35 : 0.45);
+      break;
     case 'scrub':
       clump(c, [0, 0.7, 0], 1.4, 0.85, 0, 0.3);
       break;

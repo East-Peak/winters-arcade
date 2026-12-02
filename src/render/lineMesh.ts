@@ -92,6 +92,7 @@ export function guardPiece(
 export function guardPost(tile: PropBuilder, p: LinePoint): void {
   const { near, far } = lazyPair('steelPost', steelPostLump);
   tile.at([p.x, p.y, p.z], 0, () => {
+    tile.tag = 'posts';
     tile.placeObject(near, S, far);
   });
 }
@@ -119,6 +120,7 @@ function addFence(tileOf: TileOf, line: Line): void {
       const { near, far } = lazyPair('wirePost', wirePostLump);
       const lean: [number, number] = i % 7 === 3 ? [0.05, -0.06] : [0, 0];
       tile.at([p.x, p.y, p.z], 0, () => {
+        tile.tag = 'posts';
         tile.placeObject(near, S, far, lean);
       });
     } else {

@@ -402,6 +402,7 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
   const { geometry, joints } = buildFigure(spec, look, {
     extras: friend ? { head: friend } : { helmet: BROKEN_BIKE_KIT.cap },
   });
+  b.tag = 'people';
   b.placeFigure(geometry, S);
   if (friend) {
     // The helmet is off: it lies on its side on the ground about half a metre from his feet, away from the road.

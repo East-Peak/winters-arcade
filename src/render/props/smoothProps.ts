@@ -46,6 +46,12 @@ export const SCALED_FLAT: ReadonlySet<string> = new Set([
   'chevronBoard',
 ]);
 
+const TAGS: Readonly<Record<string, string>> = {
+  crowdBarrier: 'barriers',
+  lampPost: 'lamps',
+  mailboxCluster: 'mailboxes',
+};
+
 /** How far from a gantry a lamp post still gets a string of bunting to it, metres. */
 const BUNTING_REACH = 20;
 
@@ -79,6 +85,7 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
       if (Math.hypot(x, z) > BUNTING_REACH || Math.abs(x) < 5) continue;
       anchors.push([x, lamp.y - p.y + 3.95 * S, z]);
     }
+    b.tag = 'gantry';
     b.placeObject(
       () => gantryLump(anchors, true).build(),
       scale,
@@ -94,11 +101,13 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
       build: () =>
         flatGeometry((fb) => (isNear ? BUILDING_NEAR[p.prop]!(fb, seed) : spec.build(fb))),
     }));
+    b.tag = 'buildings';
     b.placeObject(near, scale, far);
     return;
   }
   if (p.prop === 'yardTree') {
     const { near, far } = lazyPair('yardTree', (isNear) => treeLump('valleyOak', 0, 2, isNear));
+    b.tag = 'trees';
     b.placeObject(near, [scale, scale, scale], far);
     return;
   }
@@ -109,5 +118,6 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
         ? mailboxClusterLump(isNear)
         : lampPostLump(isNear),
   );
+  b.tag = TAGS[p.prop] ?? 'other';
   b.placeObject(near, scale, far);
 }

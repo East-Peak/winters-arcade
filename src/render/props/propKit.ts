@@ -44,10 +44,14 @@ export type Geometry = BufferGeometry | (() => BufferGeometry);
 export interface Figure {
   readonly geometry: BufferGeometry;
   readonly far: BufferGeometry | undefined;
+  /** An even cheaper model for the far distance (a tree as a few blobs), if it has one. */
+  readonly distant: BufferGeometry | undefined;
   /** Whether the near model has been built yet (a bake can wait for the slice that does it). */
   readonly nearBuilt: boolean;
   readonly scale: number;
   readonly matrix: Matrix4;
+  /** What it is (people, tree, barrier...): the frame's triangle breakdown reads this. */
+  readonly tag: string;
 }
 
 function lazyFigure(
@@ -55,7 +59,11 @@ function lazyFigure(
   far: Geometry | undefined,
   scale: number,
   matrix: Matrix4,
+  tag: string,
+  distant?: Geometry,
 ): Figure {
+  let distantGeometry: BufferGeometry | null | undefined =
+    distant === undefined ? undefined : typeof distant === 'function' ? null : distant;
   let nearGeometry: BufferGeometry | null = typeof near === 'function' ? null : near;
   let farGeometry: BufferGeometry | null | undefined =
     far === undefined ? undefined : typeof far === 'function' ? null : far;
@@ -69,11 +77,17 @@ function lazyFigure(
       farGeometry ??= (far as () => BufferGeometry)();
       return farGeometry;
     },
+    get distant(): BufferGeometry | undefined {
+      if (distantGeometry === undefined) return undefined;
+      distantGeometry ??= (distant as () => BufferGeometry)();
+      return distantGeometry;
+    },
     get nearBuilt(): boolean {
       return nearGeometry !== null;
     },
     scale,
     matrix,
+    tag,
   };
 }
 
@@ -88,6 +102,8 @@ export class PropBuilder extends MeshBuilder {
    * triangles so the scene can draw them in the riders' own material (see `bakeFigures`).
    */
   readonly figures: Figure[] = [];
+  /** The tag the next figures placed carry (set it before placing; it stays until it is set again). */
+  tag = 'other';
 
   /** Stand a figure (built facing -z, feet at y = 0) at the current frame, facing the frame's +z. */
   placeFigure(geometry: Geometry, scale: number, far?: Geometry): this {
@@ -96,7 +112,7 @@ export class PropBuilder extends MeshBuilder {
       .makeTranslation(f.x, f.y, f.z)
       .multiply(new Matrix4().makeRotationY(Math.atan2(f.sin, f.cos) + Math.PI))
       .multiply(new Matrix4().makeScale(scale, scale, scale));
-    this.figures.push(lazyFigure(geometry, far, scale, matrix));
+    this.figures.push(lazyFigure(geometry, far, scale, matrix, this.tag));
     return this;
   }
 
@@ -106,6 +122,7 @@ export class PropBuilder extends MeshBuilder {
     scale: number | readonly [number, number, number],
     far?: Geometry,
     tilt: readonly [number, number] = [0, 0],
+    distant?: Geometry,
   ): this {
     const f = this.frame;
     const matrix = new Matrix4()
@@ -119,13 +136,20 @@ export class PropBuilder extends MeshBuilder {
           : new Matrix4().makeScale(scale[0] * f.k, scale[1] * f.k, scale[2] * f.k),
       );
     this.figures.push(
-      lazyFigure(geometry, far, typeof scale === 'number' ? scale : scale[1], matrix),
+      lazyFigure(
+        geometry,
+        far,
+        typeof scale === 'number' ? scale : scale[1],
+        matrix,
+        this.tag,
+        distant,
+      ),
     );
     return this;
   }
 
   /** The figures, in the world, as one smooth indexed geometry; null when there are none. */
-  bakeFigures(far = false): BufferGeometry | null {
+  bakeFigures(far = false, distant = false): BufferGeometry | null {
     if (this.figures.length === 0) return null;
     const pos: number[] = [];
     const nor: number[] = [];
@@ -135,7 +159,11 @@ export class PropBuilder extends MeshBuilder {
     const normalMatrix = new Matrix3();
     for (const figure of this.figures) {
       const { matrix } = figure;
-      const g = far ? (figure.far ?? figure.geometry) : figure.geometry;
+      const g = distant
+        ? (figure.distant ?? figure.far ?? figure.geometry)
+        : far
+          ? (figure.far ?? figure.geometry)
+          : figure.geometry;
       const base = pos.length / 3;
       // Moved straight into the arrays (a clone of every figure's geometry per tile is the cost).
       const [p, n, c] = [

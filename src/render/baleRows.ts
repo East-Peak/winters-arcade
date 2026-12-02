@@ -120,6 +120,7 @@ export function addBaleRows(
     for (const bale of row.bales) {
       const tile = tileOf(bale.x, bale.z);
       tile.at([bale.x, bale.y, bale.z], bale.yaw, () => {
+        tile.tag = 'bales';
         tile.placeObject(near, 1, far);
       });
     }

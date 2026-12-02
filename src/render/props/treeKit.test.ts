@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TREE_SHAPES } from '../trees';
 import { NEAR_TREE_REACH } from '../props';
-import { treeLump } from './treeKit';
+import { readFileSync } from 'node:fs';
+import { treeDistantLump, treeLump } from './treeKit';
 
 const KINDS = [
   'valleyOak',
@@ -22,15 +23,15 @@ const geometry = (kind: (typeof KINDS)[number], near: boolean) => {
 const tris = (g: { getIndex(): { count: number } | null }): number => g.getIndex()!.count / 3;
 
 describe('the trees along the road', () => {
-  it('are 250 to 700 triangles near (the dead snags fewer) and a small fraction of that far', () => {
+  it('are 250 to 700 triangles near (the dead snags fewer) and about half that or less far', () => {
     for (const kind of KINDS) {
       const near = tris(geometry(kind, true));
       const far = tris(geometry(kind, false));
       expect(near, kind).toBeGreaterThanOrEqual(kind.endsWith('Snag') ? 150 : 250);
       expect(near, kind).toBeLessThanOrEqual(700);
-      // The far tree is the same tree with fewer sides: 60 to about 125 triangles.
+      // The far tree is the same tree as soft 8-sided, 4-ring blobs: 60 to about 280 triangles.
       expect(far, kind).toBeGreaterThanOrEqual(60);
-      expect(far, kind).toBeLessThanOrEqual(130);
+      expect(far, kind).toBeLessThanOrEqual(280);
     }
   });
 
@@ -104,5 +105,26 @@ describe('the trees along the road', () => {
   it('give the orchard its near model only on its first rows', () => {
     expect(NEAR_TREE_REACH.orchard).toBeLessThan(NEAR_TREE_REACH.valleyOak!);
     expect(NEAR_TREE_REACH.orchard).toBeLessThanOrEqual(25);
+  });
+});
+
+describe('every tree placement', () => {
+  const kinds = Object.keys(TREE_SHAPES) as (keyof typeof TREE_SHAPES)[];
+
+  it('resolves to a treeKit model, in all three distances (no flat-cone tree is left)', () => {
+    for (const kind of kinds) {
+      for (const lump of [
+        treeLump(kind, 0, 1, true),
+        treeLump(kind, 1, 1, false),
+        treeDistantLump(kind, 0, 1),
+      ]) {
+        expect(lump.build().getIndex()!.count, kind).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('is planted through the kit alone: the planter never reaches for the old flat addTree', () => {
+    const source = readFileSync(new URL('../props.ts', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/\baddTree\(/);
   });
 });
