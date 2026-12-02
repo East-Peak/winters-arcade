@@ -8,7 +8,14 @@ import { sceneryFor } from '../sceneryRecipes';
 import { shoulderAt } from '../sceneryZones';
 import { createTerrainField } from '../terrainField';
 import { PropBuilder } from './propKit';
-import { baleLump, mailboxClusterLump, steelPostLump, wirePostLump } from './roadKit';
+import {
+  baleLump,
+  mailboxClusterLump,
+  steelPostLump,
+  UTILITY_POLE,
+  utilityPoleLump,
+  wirePostLump,
+} from './roadKit';
 import { SCALED_FLAT, SMOOTH_PROPS } from './smoothProps';
 
 const count = (l: { build(): { getIndex(): { count: number } | null } }): number =>
@@ -119,5 +126,38 @@ describe('the fences, the guardrail and the signs along the lap', () => {
       const reach = p.prop === 'mailboxCluster' ? 0.4 : half;
       expect(Math.abs(p.lateral) - reach, p.prop).toBeGreaterThanOrEqual(out - 1e-6);
     }
+  });
+});
+
+describe('the utility poles', () => {
+  const box = (l: ReturnType<typeof utilityPoleLump>) => {
+    const g = l.build();
+    g.computeBoundingBox();
+    return g.boundingBox!;
+  };
+
+  it('keep the library pole height and put the insulator tops where the wires run', () => {
+    const b = box(utilityPoleLump(true));
+    expect(b.max.y).toBeGreaterThan(UTILITY_POLE.height);
+    expect(b.max.y).toBeLessThan(UTILITY_POLE.height + 0.1);
+    expect(b.min.y).toBeCloseTo(0, 1);
+    // The crossarm reaches 1.2 m each side; the highest of the three insulators tops out at arm + 0.26.
+    expect(b.max.x).toBeGreaterThanOrEqual(1.1);
+    const g = utilityPoleLump(true).build();
+    const p = g.getAttribute('position');
+    let top = 0;
+    for (let i = 0; i < p.count; i++)
+      if (Math.abs(p.getX(i) - 1) < 0.1) top = Math.max(top, p.getY(i));
+    expect(top).toBeCloseTo(UTILITY_POLE.arm + 0.26, 1);
+  });
+
+  it('carry a transformer can only when asked, off to one side, and are far lighter far', () => {
+    const plain = utilityPoleLump(true, false).build().getIndex()!.count / 3;
+    const withCan = utilityPoleLump(true, true).build().getIndex()!.count / 3;
+    expect(withCan).toBeGreaterThan(plain + 30);
+    expect(box(utilityPoleLump(true, true)).max.x).toBeGreaterThan(
+      box(utilityPoleLump(true, false)).max.x - 0.01,
+    );
+    expect(count(utilityPoleLump(false, true))).toBeLessThan(withCan / 2);
   });
 });

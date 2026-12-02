@@ -1,10 +1,10 @@
 import type { Vec3 } from './meshBuilder';
-import { POLE_ARM_HEIGHT, utilityPole } from './props/poles';
+import { POLE_ARM_HEIGHT } from './props/poles';
 import { PERSON_SCALE } from './personBody';
 import { shade } from './riderRound';
 import { beam, type PropBuilder } from './props/propKit';
 import { lazyPair } from './props/lazyPair';
-import { steelPostLump, wirePostLump } from './props/roadKit';
+import { steelPostLump, utilityPoleLump, wirePostLump } from './props/roadKit';
 import { PROP } from './props/propPalette';
 import { stringWire } from './props/propKit';
 import type { Line, LinePoint } from './lines';
@@ -207,7 +207,14 @@ function addPoles(tileOf: TileOf, line: Line): void {
   });
   points.forEach((p, i) => {
     const tile = tileOf(p.x, p.z);
-    tile.at([p.x, p.y, p.z], crossarm[i]!.yaw, () => utilityPole(tile));
+    // Round, tapered, with insulators; every fourth pole carries a transformer can.
+    const { near, far } = lazyPair(`pole|${i % 4 === 3}`, (isNear) =>
+      utilityPoleLump(isNear, i % 4 === 3),
+    );
+    tile.at([p.x, p.y, p.z], crossarm[i]!.yaw, () => {
+      tile.tag = 'posts';
+      tile.placeObject(near, 1, far);
+    });
     const q = points[i + 1];
     if (!q) return;
     const piece = tileOf((p.x + q.x) / 2, (p.z + q.z) / 2);

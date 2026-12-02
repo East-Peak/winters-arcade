@@ -150,3 +150,93 @@ export function mailboxClusterLump(near = true): Lump {
   }
   return lump;
 }
+
+/** Where the crossarm sits and how tall the pole is, metres (the wires of poles.ts meet the insulators here). */
+export const UTILITY_POLE = { height: 10.5, arm: 9.9, pins: [-1.0, 0, 1.0] } as const;
+
+/**
+ * A wood utility pole, round and tapered (0.2 m at the foot to 0.12 m at the top), with a crossarm on two
+ * braces, three glass insulators on pins (their tops are where the wires run) and, when asked, a pole
+ * transformer can mounted on its side. Same height and arm as the flat library pole; the wires run along z.
+ */
+export function utilityPoleLump(near = true, transformer = false): Lump {
+  const lump = new Lump();
+  const { height, arm, pins } = UTILITY_POLE;
+  const wood = PROP.postWeathered;
+  const ring = (y: number, r: number, c = wood) => ({
+    c: [0, y, 0] as V3,
+    u: [r, 0, 0] as V3,
+    v: [0, 0, r] as V3,
+    color: c,
+  });
+  lump.loft(
+    near
+      ? [
+          ring(0, 0),
+          ring(0.01, 0.2),
+          ring(3, 0.17),
+          ring(7, 0.14),
+          ring(height - 0.1, 0.12),
+          ring(height, 0.07),
+          ring(height + 0.03, 0),
+        ]
+      : [ring(0, 0), ring(0.02, 0.19), ring(height - 0.05, 0.12), ring(height, 0)],
+    near ? 10 : 5,
+  );
+  // The crossarm and its two angled braces.
+  rbox(lump, [0, arm, 0], [1.2, 0.07, 0.07], PROP.woodDark, { sides: near ? 6 : 4, lite: !near });
+  for (const s of [-1, 1] as const)
+    tube(
+      lump,
+      [s * 0.12, arm - 0.75, 0.09],
+      [s * 0.75, arm - 0.04, 0.09],
+      0.03,
+      PROP.woodDark,
+      near ? 5 : 3,
+    );
+  // Three insulators: a pin, a glass bell, a cap (the wire sits on the cap).
+  for (const x of pins) {
+    const bell = (y: number, r: number, c = 0x8fbfae) => ({
+      c: [x, y, 0] as V3,
+      u: [r, 0, 0] as V3,
+      v: [0, 0, r] as V3,
+      color: c,
+    });
+    lump.loft(
+      near
+        ? [
+            bell(arm + 0.07, 0),
+            bell(arm + 0.08, 0.035, 0x6a6f74),
+            bell(arm + 0.14, 0.07, 0x8fbfae),
+            bell(arm + 0.2, 0.09, 0x8fbfae),
+            bell(arm + 0.25, 0.04, 0x8fbfae),
+            bell(arm + 0.26, 0),
+          ]
+        : [bell(arm + 0.07, 0.05, 0x8fbfae), bell(arm + 0.26, 0.05, 0x8fbfae), bell(arm + 0.27, 0)],
+      near ? 7 : 4,
+    );
+  }
+  if (transformer) {
+    // The can: a grey cylinder with a domed top, bolted to the pole on a bracket, a bushing on its top.
+    const can = (y: number, r: number) => ({
+      c: [0.42, y, 0] as V3,
+      u: [r, 0, 0] as V3,
+      v: [0, 0, r] as V3,
+      color: 0x73787d,
+    });
+    lump.loft(
+      [
+        can(arm - 2.35, 0),
+        can(arm - 2.34, 0.27),
+        can(arm - 1.65, 0.27),
+        can(arm - 1.55, 0.2),
+        can(arm - 1.5, 0),
+      ],
+      near ? 10 : 6,
+    );
+    tube(lump, [0.14, arm - 1.7, 0], [0.4, arm - 1.7, 0], 0.035, PROP.steelDark, 4);
+    tube(lump, [0.14, arm - 2.2, 0], [0.4, arm - 2.2, 0], 0.035, PROP.steelDark, 4);
+    if (near) tube(lump, [0.42, arm - 1.5, 0], [0.42, arm - 1.3, 0], 0.04, 0x8fbfae, 6);
+  }
+  return lump;
+}

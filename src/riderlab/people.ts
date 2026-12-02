@@ -31,7 +31,7 @@ import { PROP_LIBRARY } from '../render/props/index';
 import { flatGeometry } from '../render/props/smoothProps';
 import { addLine } from '../render/lineMesh';
 import type { Line } from '../render/lines';
-import { baleLump, mailboxClusterLump } from '../render/props/roadKit';
+import { baleLump, mailboxClusterLump, utilityPoleLump } from '../render/props/roadKit';
 import { chevronBoard, diamondSign, stopSign } from '../render/props/signs';
 import { crowdBarrierLump, gantryLump, lampPostLump } from '../render/props/streetKit';
 import {
@@ -180,6 +180,16 @@ export function startPeopleLab(): void {
     wheel.position.set(20 + WINDMILL_HUB[0], WINDMILL_HUB[1], WINDMILL_HUB[2]);
     wheel.rotation.z = 0.2;
     scene.add(wheel);
+    // The utility poles: plain, and with a transformer can; and the mailbox flags.
+    [false, true].forEach((can, i) => {
+      const pole = new Mesh(utilityPoleLump(true, can).build(), toon);
+      pole.position.set(32 + i * 5, 0, 0);
+      scene.add(pole);
+    });
+    const boxes = new Mesh(mailboxClusterLump(true).build(), toon);
+    boxes.position.set(-2, 0, 3);
+    boxes.scale.setScalar(PERSON_SCALE);
+    scene.add(boxes);
     (['trotA', 'trotB', 'sit'] as const).forEach((pose, i) => {
       const dog = new Mesh(dogLump(pose).build(), toon);
       dog.scale.setScalar(PERSON_SCALE);
