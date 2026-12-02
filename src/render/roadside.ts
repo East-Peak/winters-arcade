@@ -294,9 +294,26 @@ function run(
       continue;
     // The prop's rail faces +x: on the right that is toward the road; on the left run it backward.
     const start = side > 0 ? s : s + length;
-    put(c, prop, start, side, lateral, (h, sd) => (sd > 0 ? yawAlong(h) : yawAlong(h) + PI), {
-      free,
-    });
+    // A barrier runs straight from its start to its end on the curved line: it turns to the chord, so
+    // the next one begins where it ends on a bend too.
+    const [p0, p1] = [
+      toWorld(c.track, s, side * lateral),
+      toWorld(c.track, s + length, side * lateral),
+    ];
+    const chord = Math.atan2(p1.x - p0.x, -(p1.z - p0.z));
+    const heading = prop === 'crowdBarrier' ? chord : null;
+    put(
+      c,
+      prop,
+      start,
+      side,
+      lateral,
+      (h, sd) => {
+        const along = yawAlong(heading ?? h);
+        return sd > 0 ? along : along + PI;
+      },
+      { free },
+    );
   }
 }
 

@@ -64,19 +64,32 @@ export function crowdBarrierLump(near = true): Lump {
       }
     }
   }
-  // The banner: a red board with a white band, a hand thick, on each panel, seen from both sides.
+  // The banner: a solid board, red with one white band, across the lower two thirds of each panel,
+  // a hand thick, with its edges closed: a continuous ribbon seen from the road and from behind.
   for (let i = 0; i < panels; i++) {
-    const c = i * panel + panel / 2;
-    rbox(lump, [0, 0.64, c], [0.016, 0.14, panel / 2 - 0.08], RED, {
-      bevel: 0.01,
-      sides: 4,
-      lite: true,
-    });
+    const [z0, z1] = [i * panel + 0.06, (i + 1) * panel - 0.06];
+    const [y0, y1] = [0.12, 0.8];
+    const t = 0.022;
+    const rows = [y0, 0.4, 0.52, y1];
+    for (const sx of [-1, 1]) {
+      const grid = rows.map((y) => [z0, z1].map((z): V3 => [sx * t, y, z]));
+      lump.patch(grid, (r) => (r === 1 ? WHITE : RED), [sx, 0, 0]);
+    }
+    const edge = (a: V3, b: V3, c: V3, d: V3, n: V3): void => {
+      lump.patch(
+        [
+          [a, b],
+          [c, d],
+        ],
+        () => RED,
+        n,
+      );
+    };
+    edge([-t, y1, z0], [-t, y1, z1], [t, y1, z0], [t, y1, z1], [0, 1, 0]);
+    edge([-t, y0, z0], [-t, y0, z1], [t, y0, z0], [t, y0, z1], [0, -1, 0]);
     if (near) {
-      for (const x of [-0.0175, 0.0175]) {
-        const grid = [0.58, 0.7].map((y) => [-0.7, 0.7].map((dz): V3 => [x, y, c + dz]));
-        lump.patch(grid, () => WHITE, [Math.sign(x), 0, 0]);
-      }
+      edge([-t, y0, z0], [t, y0, z0], [-t, y1, z0], [t, y1, z0], [0, 0, -1]);
+      edge([-t, y0, z1], [t, y0, z1], [-t, y1, z1], [t, y1, z1], [0, 0, 1]);
     }
   }
   return lump;

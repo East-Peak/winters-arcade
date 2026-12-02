@@ -69,7 +69,7 @@ const TOWN: ZoneRecipe = {
   roadside: [
     { id: 'start-gantry', every: 0, side: 1, lateral: 0, at: [40] },
     { id: 'town-block', every: 0, side: 0, lateral: 20, at: [16, 46] },
-    { id: 'lamp-post', every: 14, side: 0, lateral: 10.5, span: [2, 62] },
+    { id: 'lamp-post', every: 14, side: 0, lateral: 9.6, span: [2, 62] },
     { id: 'crowd', every: 6.6, side: 0, lateral: 12, span: [6, 64] },
     // The paved lot ends square just past the last building and the crowd; a short dirt fade follows.
     { id: 'apron', every: 0, side: 0, lateral: 34, span: [0, 66] },

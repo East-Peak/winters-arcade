@@ -81,3 +81,30 @@ describe('the chains and the strings in the world', () => {
     expect(figure!.geometry.getIndex()!.count).toBeGreaterThan(figure!.far!.getIndex()!.count * 3);
   });
 });
+
+describe('the lamp posts and the people', () => {
+  const track = withRunOut(loadTrack('winters'));
+  const field = createTerrainField(track);
+  const plan = planRoadside(track, field, sceneryFor(track.course), 1.5);
+  const lamps = plan.placements.filter((p) => p.prop === 'lampPost');
+
+  it('stand on the road side of the barrier line, clear of its feet', () => {
+    const base = 0.32 * PERSON_SCALE;
+    for (const lamp of lamps) {
+      const barrier = plan.placements.find(
+        (p) => p.prop === 'crowdBarrier' && Math.sign(p.lateral) === Math.sign(lamp.lateral),
+      );
+      if (!barrier) continue;
+      expect(Math.abs(barrier.lateral) - Math.abs(lamp.lateral)).toBeGreaterThan(base + 0.4);
+    }
+  });
+
+  it('never stand inside a person', () => {
+    const people = plan.placements.filter((p) => p.prop.startsWith('spectator:'));
+    for (const lamp of lamps) {
+      for (const person of people) {
+        expect(Math.hypot(lamp.x - person.x, lamp.z - person.z)).toBeGreaterThan(1.5);
+      }
+    }
+  });
+});
