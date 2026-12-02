@@ -7,7 +7,13 @@ import { lazyPair } from './lazyPair';
 import { PropBuilder } from './propKit';
 import { treeLump } from './treeKit';
 import { laundryLump, windmillTowerLump } from './momentKit';
-import { haulingTruckLump, standpipeLump, tractorWagonLump } from './farmKit';
+import {
+  haulingTruckLump,
+  standpipeLump,
+  TRACTOR_SEAT,
+  tractorDriver,
+  tractorWagonLump,
+} from './farmKit';
 import { mailboxClusterLump } from './roadKit';
 import {
   type Anchor,
@@ -155,4 +161,17 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
   );
   b.tag = TAGS[p.prop] ?? 'other';
   b.placeObject(near, scale, far);
+  if (p.prop === 'tractorWagon') standDriver(b);
+}
+
+/** The tractor's driver on his seat, in the frame of a tractor standing at the builder's frame (rider scale). */
+export function standDriver(b: PropBuilder): void {
+  b.at([0, TRACTOR_SEAT.footY * S, TRACTOR_SEAT.x * S], 0, () => {
+    b.tag = 'people';
+    b.placeFigure(
+      () => tractorDriver(false),
+      S,
+      () => tractorDriver(true),
+    );
+  });
 }

@@ -24,7 +24,14 @@ import {
   windmillTowerLump,
   windmillWheelLump,
 } from '../render/props/momentKit';
-import { haulingTruckLump, standpipeLump, tractorWagonLump } from '../render/props/farmKit';
+import {
+  haulingTruckLump,
+  standpipeLump,
+  TRACTOR_SEAT,
+  tractorDiscLump,
+  tractorDriver,
+  tractorWagonLump,
+} from '../render/props/farmKit';
 import { treeLump } from '../render/props/treeKit';
 import { BUILDING_NEAR } from '../render/props/buildingKit';
 import { PROP_LIBRARY } from '../render/props/index';
@@ -141,7 +148,7 @@ export function startPeopleLab(): void {
     const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
     standing.scale.setScalar(PERSON_SCALE);
     scene.add(standing);
-    const models = [tractorWagonLump, haulingTruckLump, standpipeLump] as const;
+    const models = [tractorDiscLump, tractorWagonLump, haulingTruckLump, standpipeLump] as const;
     let x = 10;
     for (const make of models) {
       let end = x;
@@ -159,6 +166,20 @@ export function startPeopleLab(): void {
         m.position.set(x - box.min.z * PERSON_SCALE, 0, z);
         end = x + (box.max.z - box.min.z) * PERSON_SCALE;
         scene.add(m);
+        if (make === tractorDiscLump || make === tractorWagonLump) {
+          // The driver on his seat, at the rider scale, in the tractor's frame (turned to face +x like it).
+          const d = new Mesh(tractorDriver(!near), material(DEFAULT_STYLE));
+          d.scale.setScalar(PERSON_SCALE);
+          d.rotation.y = -Math.PI / 2;
+          d.position.set(m.position.x + TRACTOR_SEAT.x * PERSON_SCALE * 0, 0, z);
+          // Tractor x (forward) maps to world +x here: the seat is TRACTOR_SEAT.x behind its origin.
+          d.position.set(
+            m.position.x + TRACTOR_SEAT.x * PERSON_SCALE,
+            TRACTOR_SEAT.footY * PERSON_SCALE,
+            z,
+          );
+          scene.add(d);
+        }
       }
       x = end + 5;
     }

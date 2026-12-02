@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { Lump, type V3 } from '../lump';
 import { blob, rbox, stick, wheel as kitWheel, TIRE, type WheelSpec } from '../vehicleKit';
+import { buildFigure, type FigureSpec, lookOf, POSES } from '../personBody';
 import { PROP } from './propPalette';
 
 /*
@@ -14,9 +15,6 @@ const GREEN = PROP.tractorGreen;
 const ORANGE = PROP.tractorOrange;
 const RED = PROP.wagonRed;
 const DARK = PROP.steelDark;
-const SKIN = 0xc79a74;
-const SHIRT = 0x3d5a80;
-const HAT = 0xcfc29a;
 
 /** The lump's geometry turned so the vehicle's front (+x) is the prop's +z. */
 export function facingZ(lump: Lump): { build(): BufferGeometry } {
@@ -103,7 +101,7 @@ const tintDown = (c: number): number =>
   (Math.floor(((c >> 8) & 255) * 0.7) << 8) |
   Math.floor((c & 255) * 0.7);
 
-function tractor(lump: Lump, near: boolean, driver: boolean): void {
+function tractor(lump: Lump, near: boolean): void {
   const sides = near ? 8 : 6;
   for (const s of [-1, 1] as const) {
     // Big rear tires with tread blocks, small front tires.
@@ -117,28 +115,26 @@ function tractor(lump: Lump, near: boolean, driver: boolean): void {
   rbox(lump, [0.2, 0.62, 0], [1.1, 0.14, 0.3], DARK, { sides, lite: !near });
   rbox(lump, [0.95, 1.0, 0], [0.62, 0.34, 0.32], GREEN, { sides, bevel: 0.08 });
   if (near) rbox(lump, [1.58, 0.98, 0], [0.04, 0.26, 0.26], DARK, { sides: 6, lite: true });
-  // The deck behind the hood, the seat and its back.
+  // The deck behind the hood, a raised seat on a pedestal with its back, the footplate.
   rbox(lump, [-0.45, 1.0, 0], [0.55, 0.14, 0.5], GREEN, { sides, lite: !near });
-  rbox(lump, [-0.5, 1.3, 0], [0.2, 0.07, 0.2], PROP.tireBlack, { sides: 6, lite: true });
+  rbox(lump, [-0.5, 1.5, 0], [0.22, 0.06, 0.22], PROP.tireBlack, { sides: 6, lite: true });
   if (near) {
-    rbox(lump, [-0.72, 1.55, 0], [0.04, 0.25, 0.2], PROP.tireBlack, { sides: 6, lite: true });
-    // Steering column and wheel.
-    stick(lump, [0.2, 1.1, 0], [0.05, 1.55, 0], 0.035, DARK, 5);
-    blob(lump, [0.03, 1.6, 0], [0.17, 0.03, 0.17], PROP.tireBlack, 8, 2);
+    stick(lump, [-0.5, 1.14, 0], [-0.5, 1.46, 0], 0.05, DARK, 5);
+    rbox(lump, [-0.74, 1.76, 0], [0.04, 0.26, 0.21], PROP.tireBlack, { sides: 6, lite: true });
+    // Steering column and wheel, a front step, two headlights and a grille of slats, a fuel tank.
+    stick(lump, [0.25, 1.1, 0], [0.05, 1.72, 0], 0.035, DARK, 5);
+    blob(lump, [0.03, 1.77, 0], [0.19, 0.03, 0.19], PROP.tireBlack, 10, 2);
+    for (const s of [-1, 1] as const) {
+      blob(lump, [1.62, 1.08, s * 0.2], [0.05, 0.07, 0.07], 0xf5efc8, 6, 2);
+      rbox(lump, [0.2, 0.78, s * 0.42], [0.35, 0.03, 0.12], DARK, { sides: 4, lite: true });
+    }
+    for (const z of [-0.12, 0, 0.12])
+      stick(lump, [1.6, 0.78, z], [1.6, 1.12, z], 0.018, 0x2a2b2e, 4);
+    rbox(lump, [0.35, 1.38, 0], [0.4, 0.1, 0.2], tintDown(GREEN), { sides: 6, lite: true });
   }
   // Exhaust stack up from the hood, with a cap.
   stick(lump, [1.1, 1.3, 0.16], [1.1, 2.15, 0.16], 0.05, DARK, near ? 6 : 4);
   if (near) blob(lump, [1.1, 2.19, 0.16], [0.08, 0.03, 0.08], DARK, 6, 2);
-  // The driver, a silhouette on the seat: body, head, hat.
-  if (driver) {
-    rbox(lump, [-0.5, 1.72, 0], [0.16, 0.34, 0.2], SHIRT, { sides: 6, lite: !near });
-    blob(lump, [-0.42, 2.2, 0], [0.12, 0.13, 0.11], SKIN, near ? 8 : 6, 2);
-    blob(lump, [-0.42, 2.31, 0], [0.2, 0.04, 0.2], HAT, near ? 8 : 6, 2);
-    if (near) {
-      for (const s of [-1, 1] as const)
-        stick(lump, [-0.45, 1.9, s * 0.2], [0.08, 1.6, s * 0.16], 0.045, SHIRT, 4);
-    }
-  }
 }
 
 function wagon(lump: Lump, near: boolean): void {
@@ -171,12 +167,105 @@ function wagon(lump: Lump, near: boolean): void {
   }
 }
 
-/** An orchard tractor (a driver on it) towing a stake-sided wagon with a load: 6 m end to end in life metres. */
-export function tractorWagonLump(near = true, driver = true): { build(): BufferGeometry } {
+/** A steel disc, a flat lens standing on edge on a gang's axle, its plane turned `angle` off the line of travel. */
+function disc(lump: Lump, x: number, z: number, r: number, angle: number, near: boolean): void {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  // The disc's own axes in (x, y, z): across it and up it; its thickness runs along the axle (lateral).
+  const ring = (t: number, k: number, color: number) => ({
+    c: [x + s * t, r, z + c * t] as V3,
+    u: [c * r * k, 0, -s * r * k] as V3,
+    v: [0, r * k, 0] as V3,
+    color,
+  });
+  lump.loft(
+    [
+      ring(-0.02, 0, 0x8d949b),
+      ring(-0.012, 1, 0x8d949b),
+      ring(0.012, 1, 0xa7aeb5),
+      ring(0.02, 0, 0xa7aeb5),
+    ],
+    near ? 9 : 6,
+  );
+}
+
+/** A disc harrow: a frame of beams behind a hitch, and two angled gangs of steel discs, 2.6 m wide. */
+function discHarrow(lump: Lump, near: boolean): void {
+  // The hitch to the tractor and the frame.
+  stick(lump, [-1.1, 0.55, 0], [-2.0, 0.6, 0], 0.07, DARK, 5);
+  stick(lump, [-2.0, 0.6, 0], [-2.6, 0.62, 0.9], 0.055, DARK, 5);
+  stick(lump, [-2.0, 0.6, 0], [-2.6, 0.62, -0.9], 0.055, DARK, 5);
+  for (const x of [-2.6, -3.5])
+    stick(lump, [x, 0.62, -1.3], [x, 0.62, 1.3], 0.06, tintDown(RED), 5);
+  for (const z of [-1.2, 1.2])
+    stick(lump, [-2.6, 0.62, z], [-3.5, 0.62, z], 0.05, tintDown(RED), 4);
+  // Two gangs per side, each an axle with its discs, set at an angle (a V).
+  const gangs: [number, number, number][] = [
+    [-2.6, 1, 0.38],
+    [-2.6, -1, -0.38],
+    [-3.5, 1, -0.38],
+    [-3.5, -1, 0.38],
+  ];
+  const n = near ? 4 : 2;
+  for (const [x, side, angle] of gangs) {
+    const z0 = side * 0.2;
+    stick(lump, [x, 0.34, z0], [x, 0.34, z0 + side * 1.1], 0.04, DARK, 4);
+    for (let k = 0; k < n; k++) {
+      const z = z0 + side * ((k + 0.5) * (1.1 / n));
+      disc(lump, x, z, near ? 0.34 : 0.36, angle, near);
+    }
+  }
+  // The red frame's top bar and its drawbar mount read as the implement, not as slashes.
+  if (near) rbox(lump, [-3.05, 0.78, 0], [0.5, 0.05, 0.9], RED, { sides: 4, lite: true });
+}
+
+/** An orchard tractor towing a stake-sided wagon with a load: 6 m end to end in life metres. */
+export function tractorWagonLump(near = true): { build(): BufferGeometry } {
   const lump = new Lump();
-  tractor(lump, near, driver);
+  tractor(lump, near);
   wagon(lump, near);
   return facingZ(lump);
+}
+
+/** The same tractor towing a disc harrow (the one working a field). */
+export function tractorDiscLump(near = true): { build(): BufferGeometry } {
+  const lump = new Lump();
+  tractor(lump, near);
+  discHarrow(lump, near);
+  return facingZ(lump);
+}
+
+/** Where the seat is, and the footplate under it, in the tractor's own life metres (forward is +x). */
+export const TRACTOR_SEAT = { x: -0.5, footY: 1.1 } as const;
+
+let driverCache: { near: BufferGeometry; far: BufferGeometry } | null = null;
+
+/**
+ * The tractor's driver, built from the riders' own body (personBody): seated, knees bent, his feet on the
+ * footplate and both hands on the steering wheel, in a cap. Feet at y = 0, facing -z like every person
+ * (the placement turns him round). In life metres (stand him at the rider scale).
+ */
+export function tractorDriver(far = false): BufferGeometry {
+  if (!driverCache) {
+    const make = (isFar: boolean): BufferGeometry => {
+      const spec: FigureSpec = {
+        ...POSES.standing,
+        pitch: 0.12,
+        drop: 0.47,
+        feet: [
+          { x: -0.14, z: -0.3, turn: 0.1 },
+          { x: 0.14, z: -0.3, turn: -0.1 },
+        ],
+        arms: [
+          { abs: [-0.17, 0.72, -0.56], hint: [-0.5, -0.4, 0.2] },
+          { abs: [0.17, 0.72, -0.56], hint: [0.5, -0.4, 0.2] },
+        ],
+      };
+      const look = { ...lookOf(1), long: true, trousers: PROP.jeans, build: 1, height: 1 };
+      return buildFigure(spec, look, { far: isFar }).geometry;
+    };
+    driverCache = { near: make(false), far: make(true) };
+  }
+  return far ? driverCache.far : driverCache.near;
 }
 
 const BLUE = PROP.truckBlue;

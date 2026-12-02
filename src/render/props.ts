@@ -28,11 +28,11 @@ import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
 import { MeshBuilder } from './meshBuilder';
 import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
-import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS } from './props/smoothProps';
+import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS, standDriver } from './props/smoothProps';
 import { PERSON_SCALE } from './personBody';
 import { Bakery, type BakeJob } from './bakery';
 import { lazyPair } from './props/lazyPair';
-import { tractorWagonLump } from './props/farmKit';
+import { tractorDiscLump } from './props/farmKit';
 import { treeDistantLump, treeLump } from './props/treeKit';
 import { TREE_SHAPES } from './trees';
 import { groundColorAt } from './groundPalettes';
@@ -69,6 +69,8 @@ const PEOPLE_CELL = 32;
 const PEOPLE_NEAR_AT = 58;
 /** How far a figure reaches from its place: a prop or tree, a person. */
 const TILE_MARGIN = 20;
+/** Buildings, machines, barriers and lamps are near until the edge of their group is this far from the camera, metres. */
+const THINGS_NEAR_AT = 85;
 const PERSON_MARGIN = 3;
 /** A tile this far from the start has its far models baked after the first frame (the fog hides it until then), metres. */
 const FAR_BAKE_AT = 700;
@@ -434,10 +436,11 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   {
     const p = toWorld(track, firstFeedEnd + 130, -26);
     const tile = tileOf(p.x, p.z) as PropBuilder;
-    const { near, far } = lazyPair('tractorWagon', (isNear) => tractorWagonLump(isNear));
+    const { near, far } = lazyPair('tractorDisc', (isNear) => tractorDiscLump(isNear));
     tile.at([p.x, field.heightAt(p.x, p.z), p.z], -p.heading + 0.9, () => {
       tile.tag = 'farm machines';
       tile.placeObject(near, PERSON_SCALE, far);
+      standDriver(tile);
     });
   }
 
@@ -578,7 +581,17 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         group.add(nearMesh, farMesh);
         if (distantMesh) group.add(distantMesh);
       };
-      addCrowd(rest, TILE_MARGIN);
+      // Trees and the things people look at (buildings, machines, barriers, lamps, gantries) are crowds of
+      // their own: a crowded orchard must not pull a farmhouse or a tractor down to its far model.
+      addCrowd(
+        rest.filter((f) => f.tag.startsWith('trees')),
+        TILE_MARGIN,
+      );
+      addCrowd(
+        rest.filter((f) => !f.tag.startsWith('trees')),
+        TILE_MARGIN,
+        THINGS_NEAR_AT,
+      );
       for (const cell of cells.values()) addCrowd(cell, PERSON_MARGIN, PEOPLE_NEAR_AT);
     }
   }
