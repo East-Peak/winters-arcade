@@ -1295,46 +1295,44 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     // the back, drawn into the skin at the face so it ends in a hairline, not a wig.
     const rows = hair.cap === undefined ? profile.slice(0, 6) : profile.slice(0, 4);
     const t = HAIR_THICKNESS;
+    const shellRings = rows.map(([y, rx, rz, cz], i) => {
+      const last = i === rows.length - 1;
+      // Where the shell stands off: all round for a cap, the crown and back for hair (the face is bare).
+      // The crown rows wrap all round (the fringe sits above the brow); the lower rows stay at the back.
+      const stand = (a: number): number =>
+        hair.cap !== undefined || i <= 1
+          ? 1
+          : Math.min(1, Math.max(0, (Math.sin(a) + 0.2) / 0.5)) * (last ? 0.6 : 1);
+      return {
+        c: at(0, y + (i === 0 ? t : 0), cz),
+        u: at(rx, 0, 0),
+        v: at(0, 0, rz),
+        color: (a: number) =>
+          hair.cap !== undefined ? hair.cap : stand(a) > 0.05 ? hair.color : skin,
+        shape: (a: number): readonly [number, number] => {
+          const k = i === 0 ? 0 : stand(a) * t;
+          return [
+            Math.cos(a) * (1 + k / Math.max(rx, 1e-4)),
+            Math.sin(a) * (1 + k / Math.max(rz, 1e-4)),
+          ];
+        },
+      };
+    });
+    // A thinner shell keeps the crown, the hairline and the nape rows: it drops the one in between.
     lump.loft(
-      thin(
-        rows.map(([y, rx, rz, cz], i) => {
-          const last = i === rows.length - 1;
-          // Where the shell stands off: all round for a cap, the crown and back for hair (the face is bare).
-          // The crown rows wrap all round (the fringe sits above the brow); the lower rows stay at the back.
-          const stand = (a: number): number =>
-            hair.cap !== undefined || i <= 1
-              ? 1
-              : Math.min(1, Math.max(0, (Math.sin(a) + 0.2) / 0.5)) * (last ? 0.6 : 1);
-          return {
-            c: at(0, y + (i === 0 ? t : 0), cz),
-            u: at(rx, 0, 0),
-            v: at(0, 0, rz),
-            color: (a: number) =>
-              hair.cap !== undefined ? hair.cap : stand(a) > 0.05 ? hair.color : skin,
-            shape: (a: number): readonly [number, number] => {
-              const k = i === 0 ? 0 : stand(a) * t;
-              return [
-                Math.cos(a) * (1 + k / Math.max(rx, 1e-4)),
-                Math.sin(a) * (1 + k / Math.max(rz, 1e-4)),
-              ];
-            },
-          };
-        }),
-        { step: d.hairStep ?? d.step ?? 1 },
-      ),
+      d.hairStep ? shellRings.filter((_, i) => i !== 4) : thin(shellRings, d),
       d.sides ?? 8,
     );
     if (hair.cap !== undefined) {
       // The brim: a short curved peak over the brow, toward the face (-z).
-      const y = 0.052;
-      lump.patch(
-        [
-          [at(-0.07, y, -0.086), at(0, y, -0.1), at(0.07, y, -0.086)],
-          [at(-0.085, y - 0.006, -0.14), at(0, y - 0.01, -0.16), at(0.085, y - 0.006, -0.14)],
-        ],
-        () => hair.cap!,
-        [0, 1, 0],
-      );
+      const y = 0.055;
+      const grid = [
+        [at(-0.075, y, -0.085), at(0, y + 0.004, -0.098), at(0.075, y, -0.085)],
+        [at(-0.09, y - 0.012, -0.15), at(0, y - 0.018, -0.175), at(0.09, y - 0.012, -0.15)],
+      ];
+      // Both faces: it is a thin plate, seen from above and from below.
+      lump.patch(grid, () => hair.cap!, [0, 1, 0]);
+      lump.patch(grid, () => hair.cap!, [0, -1, 0]);
     }
   }
   // A small wedge of a nose under the glasses, and a short dark mouth line.
@@ -1351,6 +1349,12 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     4,
   );
   lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
+  if (hair) {
+    // No glasses on a bare head: two small dark eyes under the brow.
+    for (const x of [-1, 1]) {
+      lump.loft(blobRings(at(x * 0.03, 0.03, -0.09), [0.01, 0.007, 0.005], 2, 0x2a2018), 4);
+    }
+  }
   // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).
   for (const x of [-1, 1]) {
     lump.loft(
