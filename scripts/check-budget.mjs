@@ -5,6 +5,7 @@
 // usage: npm run check:budget   (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-budget.mjs [--step 20] [--from 0] [--to 5990] [--course winters]
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
+import { waitForBake } from './lib/bake.mjs';
 
 /** The most triangles and draw calls one frame may cost, anywhere on the lap. */
 const MAX_TRIANGLES = 130_000;
@@ -34,6 +35,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
       timeout: 90_000,
       polling: 30,
     });
+    await waitForBake(page, `${s} m`);
     const frame = await page.evaluate(() => window.__winters.frame);
     looked++;
     if (frame.triangles > worst.triangles.n) worst.triangles = { at: s, n: frame.triangles };

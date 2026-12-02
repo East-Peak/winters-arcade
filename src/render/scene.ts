@@ -42,6 +42,8 @@ import { Bakery } from './bakery';
 const NEAR_AT_START = 150;
 /** A slice of baking after each frame, milliseconds. */
 const BAKE_SLICE_MS = 8;
+/** A tile this near the camera counts as near: its near model must be ready before a frame is measured, metres. */
+export const BAKE_NEAR_RANGE = 130;
 import { mergeStatic } from './mergeStatic';
 import { withRunOut } from './runout';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
@@ -154,6 +156,8 @@ export class GameScene {
   /** The near models of the crowds and things far from the start, baked in slices after the first frame. */
   private bakery: Bakery | null = null;
   private framesDrawn = 0;
+  private bakeTotal = 0;
+  private bakeNear = 0;
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
   private traffic: Traffic | null = null;
@@ -237,6 +241,7 @@ export class GameScene {
       nearAround: NEAR_AT_START,
     });
     this.bakery = (props.userData.bakery as Bakery | undefined) ?? null;
+    this.bakeTotal = this.bakery?.total ?? 0;
     root.add(
       buildTerrainMesh(field, this.zones),
       buildRoad(
@@ -312,6 +317,19 @@ export class GameScene {
     );
     this.scene.add(group);
     this.surprise = { at, group };
+  }
+
+  /**
+   * Where the near models stand: tiles still to bake, how many are done, and how many of the pending
+   * are within the near range of the camera (a check waits for that to be 0 before it counts triangles).
+   */
+  get bakeState(): { pending: number; done: number; pendingNear: number } {
+    const pending = this.bakery?.pending ?? 0;
+    return {
+      pending,
+      done: this.bakeTotal - pending,
+      pendingNear: this.bakery ? this.bakeNear : 0,
+    };
   }
 
   /** What the last frame cost the GPU: triangles and draw calls (a check reads it from the probe). */
@@ -444,7 +462,12 @@ export class GameScene {
     // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.
     if (this.framesDrawn++ > 0 && this.bakery) {
       this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
-      if (this.bakery.pending === 0) this.bakery = null;
+      if (this.bakery.pending === 0) {
+        this.bakeNear = 0;
+        this.bakery = null;
+      } else {
+        this.bakeNear = this.bakery.pendingWithin(this.camera.position, BAKE_NEAR_RANGE);
+      }
     }
     if (this.afterFirstFrame) {
       const build = this.afterFirstFrame;

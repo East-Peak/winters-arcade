@@ -318,6 +318,7 @@ async function boot(): Promise<void> {
         ...state,
         scene: drawn.courseBuild,
         frame: drawn.lastFrame,
+        bakery: drawn.bakeState,
       };
     }
     if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));

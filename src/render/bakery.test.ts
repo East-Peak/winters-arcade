@@ -58,3 +58,16 @@ describe('the bakery', () => {
     expect(bakery.step(8, new Vector3())).toBe(0);
   });
 });
+
+describe('the bakery as the budget check reads it', () => {
+  it('counts the jobs still to bake near a point, and all of them, and how many there were', () => {
+    const { bakery } = world([[1], [1], [1]]);
+    expect(bakery.total).toBe(3);
+    expect(bakery.pending).toBe(3);
+    // Jobs at x = 0, 100 and 200: two are within 150 m of x = 100.
+    expect(bakery.pendingWithin(new Vector3(100, 0, 0), 150)).toBe(3);
+    expect(bakery.pendingWithin(new Vector3(0, 0, 0), 150)).toBe(2);
+    bakery.step(1000, new Vector3(0, 0, 0));
+    expect(bakery.pendingWithin(new Vector3(0, 0, 0), 1e9)).toBe(0);
+  });
+});

@@ -4,6 +4,7 @@
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { courseFromProbe, firstKomAt } from './lib/course.mjs';
+import { waitForBake } from './lib/bake.mjs';
 
 const [outDir = 'shots', base = 'http://localhost:5199/', given] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
@@ -34,7 +35,12 @@ for (const target of targets) {
   page.on('pageerror', (e) => console.error(target.name, e.message));
   for (const s of list.split(',')) {
     await page.goto(`${base}?probe&play&s=${s}&freeze`);
-    await page.waitForTimeout(900);
+    await page.waitForFunction(() => (window.__wintersRendered ?? 0) >= 6, null, {
+      timeout: 90_000,
+      polling: 30,
+    });
+    await waitForBake(page, `${s} m`);
+    await page.waitForTimeout(300);
     await page.screenshot({ path: `${outDir}/${target.name}-${s}.png` });
   }
   await context.close();

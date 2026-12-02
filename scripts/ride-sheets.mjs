@@ -6,6 +6,7 @@
 //        (needs dist/: `npm run build` first)
 import { mkdirSync, rmSync } from 'node:fs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
+import { waitForBake } from './lib/bake.mjs';
 
 const arg = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -35,6 +36,7 @@ async function frames(page, url, view, list) {
       timeout: 90_000,
       polling: 30,
     });
+    await waitForBake(page, `${s} m`);
     // The clean view: only the canvas, none of the HUD, minimap or panels over it.
     await page.addStyleTag({ content: '#stage > :not(canvas) { display: none !important; }' });
     shots.push({

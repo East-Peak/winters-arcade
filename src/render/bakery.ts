@@ -19,12 +19,22 @@ const BEHIND = 300;
 
 export class Bakery {
   private readonly queue: { job: BakeJob; done: number }[];
+  /** How many jobs there were to begin with. */
+  readonly total: number;
 
   constructor(
     jobs: readonly BakeJob[],
     private readonly now: () => number = () => performance.now(),
   ) {
     this.queue = jobs.map((job) => ({ job, done: 0 }));
+    this.total = jobs.length;
+  }
+
+  /** Jobs not yet finished within `range` metres (in the plan) of `from`. */
+  pendingWithin(from: Vector3, range: number): number {
+    return this.queue.filter(
+      (e) => Math.hypot(e.job.centre.x - from.x, e.job.centre.z - from.z) <= range,
+    ).length;
   }
 
   /** Jobs not yet finished. */
