@@ -5,7 +5,7 @@ import { guardPiece, guardPost } from './lineMesh';
 import type { PropBuilder } from './props/propKit';
 import { lazyPair } from './props/lazyPair';
 import { baleLump } from './props/roadKit';
-import { baleSpans, STACK_GAP, STACKS } from './baleSpans';
+import { BALE_DEPTH, BALE_LENGTH, baleSpans, COURSE_SHIFT, STACK_GAP, STACKS } from './baleSpans';
 import type { SceneryTable, Side } from './sceneryZones';
 
 /*
@@ -18,8 +18,6 @@ import type { SceneryTable, Side } from './sceneryZones';
 export const RAIL_OFFSET = 0.15;
 /** Metres between posts. */
 export const POST_GAP = 3.8;
-/** A bale is half a metre deep: its stacks stand in front of the rail, their road face at the wall. */
-const BALE_DEPTH = 0.5;
 
 export interface RailPost {
   readonly x: number;
@@ -34,6 +32,8 @@ export interface BaleItem {
   readonly z: number;
   readonly yaw: number;
   readonly s: number;
+  /** The lap distance of this bale's own middle (the upper course is set along). */
+  readonly along: number;
 }
 
 export interface BaleRow {
@@ -73,10 +73,17 @@ export function planBaleRows(track: Track, table: SceneryTable, wall: number): B
       // Two high: the upper bale is set half a bale along, as stacked bales are.
       for (const [lift, shift] of [
         [0.25, 0],
-        [0.75, 0.5],
+        [0.75, COURSE_SHIFT / BALE_LENGTH],
       ] as const) {
-        const q = toWorld(track, s + shift, side * baleAt);
-        bales.push({ x: q.x, y: y + lift, z: q.z, yaw: -p.heading + Math.PI / 2, s });
+        const q = toWorld(track, s + shift * BALE_LENGTH, side * baleAt);
+        bales.push({
+          x: q.x,
+          y: y + lift * BALE_LENGTH,
+          z: q.z,
+          yaw: -p.heading + Math.PI / 2,
+          s,
+          along: s + shift * BALE_LENGTH,
+        });
       }
     }
     // Each end turns down to the ground over 2.4 m, a little outward, as a rail's terminal does.
@@ -121,7 +128,7 @@ export function addBaleRows(
       const tile = tileOf(bale.x, bale.z);
       tile.at([bale.x, bale.y, bale.z], bale.yaw, () => {
         tile.tag = 'bales';
-        tile.placeObject(near, 1, far);
+        tile.placeObject(near, BALE_LENGTH, far);
       });
     }
   }

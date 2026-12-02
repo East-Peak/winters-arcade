@@ -68,13 +68,13 @@ describe('the bale rows of the descent', () => {
     }
   });
 
-  it("stacks real bales (0.5 x 0.5 x 1 m, two high) only at the row's sharpest bend, a dozen or so", () => {
+  it("stacks real bales at the riders' scale (0.86 x 0.86 x 1.72 m, two high) only at the row's sharpest bend, a dozen or so", () => {
     for (const row of rows) {
       expect(row.bales).toHaveLength(STACKS * 2);
       expect(row.bales.length).toBeGreaterThanOrEqual(10);
       expect(row.bales.length).toBeLessThanOrEqual(16);
       const ss = row.bales.map((b) => b.s);
-      expect(Math.max(...ss) - Math.min(...ss)).toBeLessThan(10);
+      expect(Math.max(...ss) - Math.min(...ss)).toBeLessThan(13);
       expect(Math.min(...ss)).toBeGreaterThan(row.from);
       expect(Math.max(...ss)).toBeLessThan(row.to);
     }

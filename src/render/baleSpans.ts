@@ -1,5 +1,6 @@
 import { pieces } from '../track/course';
 import type { Track } from '../track/types';
+import { PERSON_SCALE } from './personBody';
 import { findBends } from './roadside';
 import type { Side } from './sceneryZones';
 
@@ -9,11 +10,14 @@ import type { Side } from './sceneryZones';
  * the guardrail everywhere else along the row), so the two cannot drift apart.
  */
 
-/** Stacks at a row's sharpest corner, and how far apart they stand along the road, metres. */
+/** A bale is a real one (1 m long, 0.5 m deep and high) at the riders' scale, so it stands as tall as they do. */
+export const BALE_LENGTH = PERSON_SCALE;
+export const BALE_DEPTH = 0.5 * PERSON_SCALE;
+/** The upper course of a stack is set half a bale along, as stacked bales are. */
+export const COURSE_SHIFT = BALE_LENGTH / 2;
+/** Stacks at a row's sharpest corner, and how far apart they stand along the road, metres (a little over a bale's length). */
 export const STACKS = 7;
-export const STACK_GAP = 1.1;
-/** A bale is a metre long, set half a bale along in its upper course: the span reaches this far past a stack's centre. */
-const REACH = 1.0;
+export const STACK_GAP = 1.1 * PERSON_SCALE;
 
 export interface BaleSpan {
   readonly side: Side;
@@ -35,13 +39,15 @@ export function baleSpans(track: Track): BaleSpan[] {
   const spans = pieces(track.course, 'bales').map((row) => {
     const [bend] = findBends(track, row.from, row.to, 1, 50);
     const centre = bend?.peak ?? (row.from + row.to) / 2;
-    const half = ((STACKS - 1) / 2) * STACK_GAP + REACH;
+    // The lower course's first bale starts half a bale before the first stack; the upper course's last ends
+    // half a bale (its length) plus the shift past the last stack.
+    const reach = ((STACKS - 1) / 2) * STACK_GAP;
     return {
       side: row.side as Side,
       row: { from: row.from, to: row.to },
       centre,
-      from: centre - half,
-      to: centre + half,
+      from: centre - reach - BALE_LENGTH / 2,
+      to: centre + reach + BALE_LENGTH / 2 + COURSE_SHIFT,
     };
   });
   cache.set(track, spans);
