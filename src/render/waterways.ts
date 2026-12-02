@@ -126,8 +126,8 @@ export function addCreek(
     const mid = toWorld(track, (s0 + s1) / 2, creek.lateralAt((s0 + s1) / 2));
     const tile = tileOf(mid.x, mid.z);
     for (const [half, up, color] of [
-      [3.2, 0.1, 0x5a6446],
-      [1.4, 0.16, 0x5b8c92],
+      [3.2, 0.25, 0x5a6446],
+      [1.4, 0.4, 0x5b8c92],
     ] as const) {
       const [a0, a1] = cross(s0, half, up);
       const [b0, b1] = cross(s1, half, up);
