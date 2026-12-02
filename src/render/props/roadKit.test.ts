@@ -19,6 +19,25 @@ const lowest = (l: { build(): { computeBoundingBox(): void; boundingBox: unknown
   return (g.boundingBox as { min: { y: number } }).min.y;
 };
 
+describe('the mailbox flags', () => {
+  it('are red tabs at least 0.2 m long and 0.15 m tall on each of four boxes, near and far', () => {
+    for (const near of [true, false]) {
+      const g = mailboxClusterLump(near).build();
+      const [p, c] = [g.getAttribute('position'), g.getAttribute('color')];
+      // Red vertices: the tab's corners (the boxes themselves are other colors).
+      const reds: number[] = [];
+      for (let i = 0; i < p.count; i++) {
+        if (c.getX(i) > 0.6 && c.getY(i) < 0.1 && p.getY(i) > 1.25) reds.push(i);
+      }
+      expect(reds.length, `${near}`).toBeGreaterThanOrEqual(4 * 4);
+      const ys = reds.map((i) => p.getY(i));
+      const zs = reds.map((i) => p.getZ(i));
+      expect(Math.max(...ys) - Math.min(...ys), `${near}`).toBeGreaterThanOrEqual(0.15);
+      expect(Math.max(...zs) - Math.min(...zs), `${near}`).toBeGreaterThanOrEqual(0.2);
+    }
+  });
+});
+
 describe('the roadside posts, bales and mailboxes', () => {
   it('are smooth near and a fraction of that far', () => {
     expect(count(wirePostLump(true))).toBeGreaterThanOrEqual(40);

@@ -122,38 +122,25 @@ export function mailboxClusterLump(near = true): Lump {
         : [ring(z0, 0), ring(z0 + 0.02, 1), ring(z1 - 0.02, 1), ring(z1, 0)],
       near ? 8 : 4,
     );
-    if (near) {
-      // The flag on the side: a thin arm, up for two of them, with a red tab.
-      const up = i % 2 === 0;
-      const base: V3 = [x + 0.105, 1.18, 0.02];
-      const tip: V3 = up ? [x + 0.105, 1.36, 0.02] : [x + 0.105, 1.19, 0.14];
-      tube(lump, base, tip, 0.008, 0x3a3d42, 4);
-      lump.patch(
-        up
-          ? [
-              [
-                [tip[0], tip[1] - 0.07, tip[2]],
-                [tip[0], tip[1] - 0.07, tip[2] + 0.1],
-              ],
-              [
-                [tip[0], tip[1], tip[2]],
-                [tip[0], tip[1], tip[2] + 0.1],
-              ],
-            ]
-          : [
-              [
-                [tip[0], tip[1], tip[2] - 0.1],
-                [tip[0], tip[1] + 0.07, tip[2] - 0.1],
-              ],
-              [
-                [tip[0], tip[1], tip[2]],
-                [tip[0], tip[1] + 0.07, tip[2]],
-              ],
-            ],
-        () => 0xc4271f,
-        [1, 0, 0],
-      );
-    }
+    // The flag on the side, big and red so it reads from the race camera: a stout arm straight up and a
+    // red tab on it, on both faces (the first and third box stand it up; the others hold it half down).
+    const up = i % 2 === 0;
+    const base: V3 = [x + 0.105, 1.2, 0.02];
+    const tip: V3 = up ? [x + 0.105, 1.5, 0.02] : [x + 0.105, 1.33, 0.14];
+    if (near) tube(lump, base, tip, 0.016, 0x3a3d42, 5);
+    const tab = (dz: number, dy: number): V3[][] => [
+      [
+        [tip[0], tip[1] - dy, tip[2]],
+        [tip[0], tip[1] - dy, tip[2] + dz],
+      ],
+      [
+        [tip[0], tip[1], tip[2]],
+        [tip[0], tip[1], tip[2] + dz],
+      ],
+    ];
+    const grid = tab(0.26, 0.17);
+    lump.patch(grid, () => 0xd8201a, [1, 0, 0]);
+    lump.patch(grid, () => 0xd8201a, [-1, 0, 0]);
   });
   if (near) {
     // A newspaper tube in a bracket on the post.
