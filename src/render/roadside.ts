@@ -16,6 +16,7 @@ import { PROP } from './props/propPalette';
 import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
 import { GRAVEL } from './strips';
+import { surfaceAt } from './terrainMesh';
 import { planJunction, type Junction } from './junction';
 import { planMouth } from './armMesh';
 import { planGuard, planLines, type Line, type LineGap } from './lines';
@@ -250,7 +251,8 @@ function put(
   if (!rideable || lateral > MAX_LATERAL) return null;
   if (!extra.free && blocked(c.avoid, s, side, lateral)) return null;
   const p = toWorld(c.track, s, side * lateral);
-  const ground = ON_ROAD.has(prop) ? p.y : c.field.heightAt(p.x, p.z) - 0.05;
+  // On the ground as drawn (the 12 m grid's surface), not the field's own height, which it can stand over or under.
+  const ground = ON_ROAD.has(prop) ? p.y : surfaceAt(c.field, p.x, p.z) - 0.05;
   const placement: Placement = {
     prop,
     x: p.x,
@@ -507,7 +509,7 @@ export function planRoadside(
         c.out.push({
           prop: 'highwayOverpass',
           x: o.x,
-          y: field.heightAt(o.x, o.z) - 0.05,
+          y: surfaceAt(field, o.x, o.z) - 0.05,
           z: o.z,
           yaw: o.yaw,
           s: probe.s,
@@ -622,7 +624,7 @@ export function planRoadside(
         c.out.push({
           prop: 'stopSign',
           x: junction.sign.x,
-          y: field.heightAt(junction.sign.x, junction.sign.z) - 0.05,
+          y: surfaceAt(field, junction.sign.x, junction.sign.z) - 0.05,
           z: junction.sign.z,
           yaw: junction.sign.yaw,
           s: junction.mouthS,

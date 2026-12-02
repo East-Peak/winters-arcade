@@ -7,6 +7,7 @@ import { PROP } from './props/propPalette';
 import { withRunOut } from './runout';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
+import { surfaceAt } from './terrainMesh';
 import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
 
@@ -81,7 +82,7 @@ describe('the props of the full lap', () => {
       if (p.prop === 'vulture' || ON_ROAD.has(p.prop)) continue;
       // A dam stands level with the canal's water, which its pool joins.
       if (p.prop === 'diversionDam') continue;
-      expect(p.y).toBeCloseTo(field.heightAt(p.x, p.z) - 0.05, 6);
+      expect(p.y).toBeCloseTo(surfaceAt(field, p.x, p.z) - 0.05, 6);
     }
   });
 
