@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
 import { MeshBuilder, type Vec3 } from '../meshBuilder';
 
 /**
@@ -28,6 +28,8 @@ const unit = (a: Vec3): Vec3 => {
 };
 
 interface Frame {
+  /** Scale of the frame's own units (1 unless the prop is drawn at the riders' scale). */
+  k: number;
   cos: number;
   sin: number;
   x: number;
@@ -40,7 +42,7 @@ interface Frame {
  * that frame, so a prop can be assembled from parts and then dropped anywhere.
  */
 export class PropBuilder extends MeshBuilder {
-  private frame: Frame = { cos: 1, sin: 0, x: 0, y: 0, z: 0 };
+  private frame: Frame = { k: 1, cos: 1, sin: 0, x: 0, y: 0, z: 0 };
   /**
    * Smooth, rider-built figures standing in this builder's frames: kept apart from the flat-shaded
    * triangles so the scene can draw them in the riders' own material (see `bakeFigures`).
@@ -64,12 +66,19 @@ export class PropBuilder extends MeshBuilder {
   }
 
   /** Stand a smooth object (modelled facing the frame's +z, feet at y = 0) at the current frame. */
-  placeObject(geometry: BufferGeometry, scale: number, far?: BufferGeometry): this {
+  placeObject(
+    geometry: BufferGeometry,
+    scale: number,
+    far?: BufferGeometry,
+    tilt: readonly [number, number] = [0, 0],
+  ): this {
     const f = this.frame;
     const matrix = new Matrix4()
       .makeTranslation(f.x, f.y, f.z)
       .multiply(new Matrix4().makeRotationY(Math.atan2(f.sin, f.cos)))
-      .multiply(new Matrix4().makeScale(scale, scale, scale));
+      .multiply(new Matrix4().makeRotationX(tilt[0]))
+      .multiply(new Matrix4().makeRotationZ(tilt[1]))
+      .multiply(new Matrix4().makeScale(scale * f.k, scale * f.k, scale * f.k));
     this.figures.push({ geometry, far, scale, matrix });
     return this;
   }
@@ -81,19 +90,25 @@ export class PropBuilder extends MeshBuilder {
     const nor: number[] = [];
     const col: number[] = [];
     const idx: number[] = [];
+    const v = new Vector3();
+    const normalMatrix = new Matrix3();
     for (const figure of this.figures) {
       const { matrix } = figure;
-      const g = (far ? (figure.far ?? figure.geometry) : figure.geometry)
-        .clone()
-        .applyMatrix4(matrix);
+      const g = far ? (figure.far ?? figure.geometry) : figure.geometry;
       const base = pos.length / 3;
-      for (const [name, out] of [
-        ['position', pos],
-        ['normal', nor],
-        ['color', col],
-      ] as const) {
-        const a = g.getAttribute(name);
-        for (let i = 0; i < a.count; i++) out.push(a.getX(i), a.getY(i), a.getZ(i));
+      // Moved straight into the arrays (a clone of every figure's geometry per tile is the cost).
+      const [p, n, c] = [
+        g.getAttribute('position'),
+        g.getAttribute('normal'),
+        g.getAttribute('color'),
+      ];
+      normalMatrix.getNormalMatrix(matrix);
+      for (let i = 0; i < p.count; i++) {
+        v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(matrix);
+        pos.push(v.x, v.y, v.z);
+        v.set(n.getX(i), n.getY(i), n.getZ(i)).applyMatrix3(normalMatrix).normalize();
+        nor.push(v.x, v.y, v.z);
+        col.push(c.getX(i), c.getY(i), c.getZ(i));
       }
       const index = g.getIndex()!;
       for (let i = 0; i < index.count; i++) idx.push(base + index.getX(i));
@@ -150,16 +165,17 @@ export class PropBuilder extends MeshBuilder {
   }
 
   /** Draw `fn` moved to `position` and turned `yaw` radians about +y (the same sense as MeshBuilder.box). */
-  at(position: Vec3, yaw: number, fn: () => void): this {
+  at(position: Vec3, yaw: number, fn: () => void, scale = 1): this {
     const outer = this.frame;
     const [px, py, pz] = position;
     const total = Math.atan2(outer.sin, outer.cos) + yaw;
     this.frame = {
+      k: outer.k * scale,
       cos: Math.cos(total),
       sin: Math.sin(total),
-      x: outer.x + px * outer.cos + pz * outer.sin,
-      y: outer.y + py,
-      z: outer.z - px * outer.sin + pz * outer.cos,
+      x: outer.x + (px * outer.cos + pz * outer.sin) * outer.k,
+      y: outer.y + py * outer.k,
+      z: outer.z + (-px * outer.sin + pz * outer.cos) * outer.k,
     };
     try {
       fn();
@@ -171,10 +187,11 @@ export class PropBuilder extends MeshBuilder {
 
   override tri(a: Vec3, b: Vec3, c: Vec3, color: number, shade = 1): this {
     const f = this.frame;
+    const k = f.k;
     const m = (p: Vec3): Vec3 => [
-      f.x + p[0] * f.cos + p[2] * f.sin,
-      f.y + p[1],
-      f.z - p[0] * f.sin + p[2] * f.cos,
+      f.x + (p[0] * f.cos + p[2] * f.sin) * k,
+      f.y + p[1] * k,
+      f.z + (-p[0] * f.sin + p[2] * f.cos) * k,
     ];
     return super.tri(m(a), m(b), m(c), color, shade);
   }

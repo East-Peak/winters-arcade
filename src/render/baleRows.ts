@@ -1,9 +1,10 @@
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
-import { PALETTE } from './palette';
-import { PROP } from './props/propPalette';
-import { beam, slab, type PropBuilder } from './props/propKit';
+import type { BufferGeometry } from 'three';
+import { guardPiece, guardPost } from './lineMesh';
+import type { PropBuilder } from './props/propKit';
+import { baleLump } from './props/roadKit';
 import { baleSpans, STACK_GAP, STACKS } from './baleSpans';
 import type { SceneryTable, Side } from './sceneryZones';
 
@@ -95,6 +96,12 @@ export function planBaleRows(track: Track, table: SceneryTable, wall: number): B
   });
 }
 
+let bales: { near: BufferGeometry; far: BufferGeometry } | null = null;
+const baleModels = (): { near: BufferGeometry; far: BufferGeometry } => {
+  bales ??= { near: baleLump(true).build(), far: baleLump(false).build() };
+  return bales;
+};
+
 /** The rail and the bales of every row, into the tile each piece falls in. */
 export function addBaleRows(
   tileOf: (x: number, z: number) => PropBuilder,
@@ -103,42 +110,24 @@ export function addBaleRows(
   for (const row of rows) {
     row.posts.forEach((p, i) => {
       const b = tileOf(p.x, p.z);
-      slab(
-        b,
-        [p.x - 0.07, p.y, p.z - 0.07],
-        [p.x + 0.07, p.y + 0.8, p.z + 0.07],
-        PROP.steelDark,
-        true,
-      );
+      guardPost(b, p);
       const q = row.posts[i + 1];
-      if (q)
-        beam(b, [p.x, p.y + 0.62, p.z], [q.x, q.y + 0.62, q.z], 0.08, 0.3, PROP.galvanized, true);
+      if (q) guardPiece(tileOf((p.x + q.x) / 2, (p.z + q.z) / 2), p, q, row.side, i);
     });
     // The turned-down ends: the beam from the end post's height down to the ground.
     [
       [row.posts[0]!, row.ends[0]],
       [row.posts.at(-1)!, row.ends[1]],
-    ].forEach(([post, end]) => {
-      const b = tileOf(end!.x, end!.z);
-      beam(
-        b,
-        [post!.x, post!.y + 0.62, post!.z],
-        [end!.x, end!.y + 0.08, end!.z],
-        0.08,
-        0.3,
-        PROP.galvanized,
-        true,
-      );
-      slab(
-        b,
-        [end!.x - 0.07, end!.y, end!.z - 0.07],
-        [end!.x + 0.07, end!.y + 0.2, end!.z + 0.07],
-        PROP.steelDark,
-        true,
-      );
+    ].forEach(([post, end], i) => {
+      guardPiece(tileOf(end!.x, end!.z), post!, end!, row.side, i + 1);
     });
+    // The bales: rounded corners and twine, a near model and a cheap one (a figure each).
+    const { near, far } = baleModels();
     for (const bale of row.bales) {
-      tileOf(bale.x, bale.z).box([bale.x, bale.y, bale.z], [1, 0.5, 0.5], PALETTE.hay, bale.yaw);
+      const tile = tileOf(bale.x, bale.z);
+      tile.at([bale.x, bale.y, bale.z], bale.yaw, () => {
+        tile.placeObject(near, 1, far);
+      });
     }
   }
 }
