@@ -42,11 +42,11 @@ import type { SceneryTable } from './sceneryZones';
 import type { Vec3 } from './meshBuilder';
 import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
-import { DENSE_NEAR_AT, DENSE_TRIANGLES, tally, type PersonLod } from './personLod';
+import { crowdBounds, DENSE_NEAR_AT, DENSE_TRIANGLES, tally, type PersonLod } from './personLod';
 import { buildMoments, pickDogRun } from './moments';
 import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
-import { PropBuilder } from './props/propKit';
+import { type Figure, PropBuilder } from './props/propKit';
 import { markerStations, planRoadside, type Placement } from './roadside';
 import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
@@ -63,6 +63,13 @@ import type { TerrainField } from './terrainField';
 
 /** Metres a side of one tile of trees and props. Small enough that a frame draws little it cannot see (a tile is drawn whole or not at all); the calls this costs are bought back by merging the riders' meshes. */
 const OAK_TILE = 96;
+/** People are cut into cells of this side, metres, each its own near/far crowd. */
+const PEOPLE_CELL = 32;
+/** A person is near until his cell's edge is this far from the camera, metres (about where he is 30 px tall). */
+const PEOPLE_NEAR_AT = 58;
+/** How far a figure reaches from its place: a prop or tree, a person. */
+const TILE_MARGIN = 20;
+const PERSON_MARGIN = 3;
 /** A tile this far from the start has its far models baked after the first frame (the fog hides it until then), metres. */
 const FAR_BAKE_AT = 700;
 
@@ -470,86 +477,109 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     // versions the scene swaps by distance. The far one is made now, everywhere; the near one now only
     // close to the start, and for the rest after the first frame, in thin slices (the bakery).
     if (tile.figures.length > 0) {
-      const [cx, cz] = centres.get(tile)!;
-      const centre = new Vector3(cx, 0, cz);
-      const d = Math.hypot(cx - start.x, cz - start.z);
-      // A tile past the fog at the start waits for after the first frame for its far model too (it is
-      // not drawn before the camera comes near); the near models wait further.
-      const farNow = d < FAR_BAKE_AT;
-      const nearMesh = new Mesh(new BufferGeometry(), riderMaterial(DEFAULT_STYLE));
-      const farMesh = new Mesh(
-        farNow ? tile.bakeFigures(true)! : new BufferGeometry(),
-        riderMaterial(DEFAULT_STYLE),
-      );
-      // Tiles with trees also get the cheapest version, for past ~200 m.
-      const hasDistant = tile.figures.some((f) => f.tag.startsWith('trees'));
-      const distantMesh = hasDistant
-        ? new Mesh(new BufferGeometry(), riderMaterial(DEFAULT_STYLE))
-        : undefined;
-      if (distantMesh) {
-        distantMesh.name = 'people-distant';
-        distantMesh.visible = false;
+      // The people stand apart from the rest of the tile in small cells of their own: each is a crowd with
+      // its own near and far version, so a person is near for as long as he is near to the camera (not as
+      // long as the far edge of a 96 m tile is), and a crowd is placed where its people are, height included.
+      const cells = new Map<string, Figure[]>();
+      const rest: Figure[] = [];
+      for (const f of tile.figures) {
+        if (f.tag !== 'people') {
+          rest.push(f);
+          continue;
+        }
+        const key = `${Math.floor(f.matrix.elements[12]! / PEOPLE_CELL)}|${Math.floor(f.matrix.elements[14]! / PEOPLE_CELL)}`;
+        const cell = cells.get(key) ?? [];
+        cell.push(f);
+        cells.set(key, cell);
       }
-      nearMesh.name = 'people';
-      farMesh.name = 'people-far';
-      farMesh.visible = false;
-      const lod: PersonLod = {
-        near: nearMesh,
-        far: farMesh,
-        distant: distantMesh,
-        centre,
-        radius: OAK_TILE * 0.75,
-        edge: OAK_TILE / 2,
-        isFar: false,
-        ready: false,
-      };
-      const bakeDistant = (): void => {
-        if (!distantMesh) return;
-        distantMesh.geometry = tile.bakeFigures(true, true)!;
-        if (lod.counts) lod.counts.distant = tally(tile.figures, 'distant');
-      };
-      if (farNow) {
-        lod.counts = { near: {}, far: tally(tile.figures, 'far') };
-        bakeDistant();
-      }
-      if (!farNow) {
-        late.push({
+      const addCrowd = (figs: readonly Figure[], margin: number, nearAt?: number): void => {
+        if (figs.length === 0) return;
+        const bounds = crowdBounds(figs, margin);
+        const centre = new Vector3(bounds.x, bounds.y, bounds.z);
+        const d = Math.hypot(bounds.x - start.x, bounds.z - start.z);
+        // A crowd past the fog at the start waits for after the first frame for its far model too (it is
+        // not drawn before the camera comes near); the near models wait further.
+        const farNow = d < FAR_BAKE_AT;
+        const nearMesh = new Mesh(new BufferGeometry(), riderMaterial(DEFAULT_STYLE));
+        const farMesh = new Mesh(
+          farNow ? tile.bakeFigures(true, false, figs)! : new BufferGeometry(),
+          riderMaterial(DEFAULT_STYLE),
+        );
+        // Crowds with trees also get the cheapest version, for past ~200 m.
+        const hasDistant = figs.some((f) => f.tag.startsWith('trees'));
+        const distantMesh = hasDistant
+          ? new Mesh(new BufferGeometry(), riderMaterial(DEFAULT_STYLE))
+          : undefined;
+        if (distantMesh) {
+          distantMesh.name = 'people-distant';
+          distantMesh.visible = false;
+        }
+        nearMesh.name = 'people';
+        farMesh.name = 'people-far';
+        farMesh.visible = false;
+        const lod: PersonLod = {
+          near: nearMesh,
+          far: farMesh,
+          distant: distantMesh,
           centre,
-          early: true,
-          units: tile.figures.map((f) => () => void f.far),
-          finish: () => {
-            farMesh.geometry = tile.bakeFigures(true)!;
-            lod.counts = {
-              ...lod.counts,
-              near: lod.counts?.near ?? {},
-              far: tally(tile.figures, 'far'),
-            };
-            bakeDistant();
-          },
-        });
-      }
-      const bake = (): void => {
-        nearMesh.geometry = tile.bakeFigures(false)!;
-        // Spectators, handlers and cloth in this tile move on the GPU: their material has the motion.
-        if (nearMesh.geometry.hasAttribute('motion')) useMotion(nearMesh);
-        const near = tally(tile.figures, 'near');
-        lod.counts = { ...lod.counts, near, far: lod.counts?.far ?? {} };
-        // A dense tile (a lot to draw near) goes far sooner.
-        if (Object.values(near).reduce((a, b) => a + b, 0) > DENSE_TRIANGLES)
-          lod.nearAt = DENSE_NEAR_AT;
-        lod.ready = true;
+          radius: bounds.radius,
+          edge: bounds.edge,
+          isFar: false,
+          ready: false,
+          ...(nearAt === undefined ? {} : { nearAt }),
+        };
+        const bakeDistant = (): void => {
+          if (!distantMesh) return;
+          distantMesh.geometry = tile.bakeFigures(true, true, figs)!;
+          if (lod.counts) lod.counts.distant = tally(figs, 'distant');
+        };
+        if (farNow) {
+          lod.counts = { near: {}, far: tally(figs, 'far') };
+          bakeDistant();
+        } else {
+          late.push({
+            centre,
+            early: true,
+            units: figs.map((f) => () => void f.far),
+            finish: () => {
+              farMesh.geometry = tile.bakeFigures(true, false, figs)!;
+              lod.counts = {
+                ...lod.counts,
+                near: lod.counts?.near ?? {},
+                far: tally(figs, 'far'),
+              };
+              bakeDistant();
+            },
+          });
+        }
+        const bake = (): void => {
+          nearMesh.geometry = tile.bakeFigures(false, false, figs)!;
+          // Spectators, handlers and cloth here move on the GPU: their material has the motion.
+          if (nearMesh.geometry.hasAttribute('motion')) useMotion(nearMesh);
+          const near = tally(figs, 'near');
+          lod.counts = { ...lod.counts, near, far: lod.counts?.far ?? {} };
+          // A dense tile (a lot to draw near) goes far sooner; a crowd of people has its own distance.
+          if (
+            nearAt === undefined &&
+            Object.values(near).reduce((a, b) => a + b, 0) > DENSE_TRIANGLES
+          )
+            lod.nearAt = DENSE_NEAR_AT;
+          lod.ready = true;
+        };
+        if (d < options.nearAround) bake();
+        else {
+          late.push({
+            centre,
+            units: figs.filter((f) => !f.nearBuilt).map((f) => () => void f.geometry),
+            finish: bake,
+          });
+        }
+        nearMesh.userData.personLod = lod;
+        group.add(nearMesh, farMesh);
+        if (distantMesh) group.add(distantMesh);
       };
-      if (d < options.nearAround) bake();
-      else {
-        late.push({
-          centre,
-          units: tile.figures.filter((f) => !f.nearBuilt).map((f) => () => void f.geometry),
-          finish: bake,
-        });
-      }
-      nearMesh.userData.personLod = lod;
-      group.add(nearMesh, farMesh);
-      if (distantMesh) group.add(distantMesh);
+      addCrowd(rest, TILE_MARGIN);
+      for (const cell of cells.values()) addCrowd(cell, PERSON_MARGIN, PEOPLE_NEAR_AT);
     }
   }
   // The two things that move along the road: a windmill's wheel and a dog (each one small mesh).

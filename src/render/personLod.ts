@@ -16,6 +16,40 @@ export function nextFar(wasFar: boolean, distance: number, at: number = FAR_PERS
   return wasFar;
 }
 
+/** Where a set of figures stands: the middle of their positions (height included), and how far the farthest reaches. */
+export interface CrowdBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** The sphere that holds every figure and its own size (`margin`). */
+  readonly radius: number;
+  /** The circle on the ground that holds them: the distance to a crowd is taken to its edge. */
+  readonly edge: number;
+}
+
+export function crowdBounds(
+  figures: readonly { matrix: { elements: ArrayLike<number> } }[],
+  margin: number,
+): CrowdBounds {
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const f of figures) {
+    for (let k = 0; k < 3; k++) {
+      const v = f.matrix.elements[12 + k]!;
+      lo[k] = Math.min(lo[k]!, v);
+      hi[k] = Math.max(hi[k]!, v);
+    }
+  }
+  const [dx, dy, dz] = [hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!];
+  return {
+    x: (lo[0]! + hi[0]!) / 2,
+    y: (lo[1]! + hi[1]!) / 2,
+    z: (lo[2]! + hi[2]!) / 2,
+    radius: Math.hypot(dx, dy, dz) / 2 + margin,
+    edge: Math.hypot(dx, dz) / 2 + margin,
+  };
+}
+
 /** One tile's crowd, in its two versions: the scene shows the one the distance says. */
 export interface PersonLod {
   readonly near: Mesh;

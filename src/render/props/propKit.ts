@@ -150,19 +150,23 @@ export class PropBuilder extends MeshBuilder {
   }
 
   /** The figures, in the world, as one smooth indexed geometry; null when there are none. */
-  bakeFigures(far = false, distant = false): BufferGeometry | null {
-    if (this.figures.length === 0) return null;
+  bakeFigures(
+    far = false,
+    distant = false,
+    figures: readonly Figure[] = this.figures,
+  ): BufferGeometry | null {
+    if (figures.length === 0) return null;
     const pos: number[] = [];
     const nor: number[] = [];
     const col: number[] = [];
     const idx: number[] = [];
     const mot: number[] = [];
     // Only the near models carry motion; a tile with none keeps the plain material.
-    const moves = !far && !distant && this.figures.some((f) => f.geometry.hasAttribute('motion'));
+    const moves = !far && !distant && figures.some((f) => f.geometry.hasAttribute('motion'));
     const v = new Vector3();
     const normalMatrix = new Matrix3();
     const linear = new Matrix3();
-    for (const figure of this.figures) {
+    for (const figure of figures) {
       const { matrix } = figure;
       const g = distant
         ? (figure.distant ?? figure.far ?? figure.geometry)

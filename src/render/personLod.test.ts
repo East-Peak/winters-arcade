@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PERSON_POSES, personFigure } from './personBody';
 import {
   chooseCrowd,
+  crowdBounds,
   DENSE_NEAR_AT,
   DISTANT_AT,
   FAR_PERSON_AT,
@@ -11,7 +12,7 @@ import {
   type PersonLod,
 } from './personLod';
 
-const crowd = (): PersonLod => ({
+const crowd0 = (): PersonLod => ({
   near: new Mesh(),
   far: new Mesh(),
   centre: new Vector3(),
@@ -22,20 +23,20 @@ const crowd = (): PersonLod => ({
 
 describe('the crowd at a distance', () => {
   it('submits the far version 100 m away and the near version at 30 m', () => {
-    const c = crowd();
+    const c = crowd0();
     expect(chooseCrowd(c, 100)).toBe(c.far);
     expect(chooseCrowd(c, 30)).toBe(c.near);
   });
 
   it('shows the far version, never nothing, while the near one is not baked yet', () => {
-    const c = { ...crowd(), ready: false };
+    const c = { ...crowd0(), ready: false };
     expect(chooseCrowd(c, 10)).toBe(c.far);
     c.ready = true;
     expect(chooseCrowd(c, 10)).toBe(c.near);
   });
 
   it('does not flip-flop inside the hysteresis band: it keeps what it has', () => {
-    const c = crowd();
+    const c = crowd0();
     for (const d of [FAR_PERSON_AT - 4, FAR_PERSON_AT, FAR_PERSON_AT + 4]) {
       expect(chooseCrowd(c, d), `near at ${d}`).toBe(c.near);
     }
@@ -66,16 +67,49 @@ describe('the crowd at a distance', () => {
 
 describe('a dense tile and a distant version', () => {
   it('goes far at 45 m when the tile is dense, where a light one is still near', () => {
-    const light = crowd();
-    const dense = { ...crowd(), nearAt: DENSE_NEAR_AT };
+    const light = crowd0();
+    const dense = { ...crowd0(), nearAt: DENSE_NEAR_AT };
     expect(chooseCrowd(light, 60)).toBe(light.near);
     expect(chooseCrowd(dense, 60)).toBe(dense.far);
     expect(chooseCrowd(dense, 30)).toBe(dense.near);
   });
 
   it('shows the distant version past its distance, when the tile has one', () => {
-    const c = { ...crowd(), distant: new Mesh() };
+    const c = { ...crowd0(), distant: new Mesh() };
     expect(chooseCrowd(c, DISTANT_AT + 20)).toBe(c.distant);
     expect(chooseCrowd(c, 100)).toBe(c.far);
+  });
+});
+
+describe('where a crowd really is', () => {
+  const at = (x: number, y: number, z: number) => ({
+    matrix: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1] },
+  });
+
+  it('centres on the people, height included: a crowd 300 m up is not at sea level', () => {
+    const b = crowdBounds([at(0, 300, 0), at(30, 310, 40)], 2);
+    expect(b.x).toBeCloseTo(15, 6);
+    expect(b.y).toBeCloseTo(305, 6);
+    expect(b.z).toBeCloseTo(20, 6);
+  });
+
+  it('holds every figure inside its sphere and its ground circle', () => {
+    const figures = [at(0, 300, 0), at(30, 310, 40), at(-12, 296, 9)];
+    const b = crowdBounds(figures, 2);
+    for (const f of figures) {
+      const [x, y, z] = [f.matrix.elements[12]!, f.matrix.elements[13]!, f.matrix.elements[14]!];
+      expect(Math.hypot(x - b.x, y - b.y, z - b.z)).toBeLessThanOrEqual(b.radius);
+      expect(Math.hypot(x - b.x, z - b.z)).toBeLessThanOrEqual(b.edge);
+    }
+  });
+
+  it('reads the distance to the crowd, not to sea level under it', () => {
+    const b = crowdBounds([at(0, 300, 0)], 2);
+    const camera = new Vector3(0, 301, 40);
+    const crowd = { ...crowd0(), centre: new Vector3(b.x, b.y, b.z), edge: b.edge };
+    // 40 m away on the same level: near (the old centre at y = 0 put it 300 m off, far).
+    expect(chooseCrowd(crowd, Math.max(0, camera.distanceTo(crowd.centre) - b.edge))).toBe(
+      crowd.near,
+    );
   });
 });

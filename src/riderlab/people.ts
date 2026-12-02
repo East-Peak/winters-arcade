@@ -163,6 +163,19 @@ export function startPeopleLab(): void {
       x = end + 5;
     }
   }
+  const lod = q.has('lod');
+  if (lod) {
+    // A rider and the same person near and far side by side (and a few shirts), to judge the far one against it.
+    const toon = material(DEFAULT_STYLE);
+    [false, true].forEach((far, row) => {
+      [1, 2, 4, 6].forEach((shirt, i) => {
+        const m = new Mesh(personFigure('standing', shirt, shirt, 0.7, far).geometry, toon);
+        m.scale.setScalar(PERSON_SCALE);
+        m.position.set(1.4 + i * 1.1 + row * 5.4, 0, 0);
+        scene.add(m);
+      });
+    });
+  }
   const life = q.has('life');
   if (life) {
     // The moments of life: the washing, the windmill with its wheel, the dog (both trots and sitting).
@@ -319,14 +332,15 @@ export function startPeopleLab(): void {
   const shirt = num('shirt', 0);
   const rider = createRider(1, false, 'round', DEFAULT_STYLE);
   if (brokenHead) rider.root.visible = false;
-  if (feed || street || roadside || trees || buildings || farm || life)
+  if (feed || street || roadside || trees || buildings || farm || life || lod)
     rider.root.position.set(-2.4, 0, 0);
   poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
   rider.root.position.set(0, 0, 0);
   scene.add(rider.root);
   const mat = material(DEFAULT_STYLE);
   PERSON_POSES.forEach((pose, i) => {
-    if (brokenHead || feed || street || roadside || trees || buildings || farm || life) return;
+    if (brokenHead || feed || street || roadside || trees || buildings || farm || life || lod)
+      return;
     const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
     mesh.scale.setScalar(PERSON_SCALE);
     mesh.position.set((i + 1) * spacing, 0, 0);
@@ -341,7 +355,7 @@ export function startPeopleLab(): void {
   friend.scale.setScalar(PERSON_SCALE);
   friend.position.set(-spacing, 0, 0);
   friend.visible =
-    !brokenHead && !feed && !street && !roadside && !trees && !buildings && !farm && !life;
+    !brokenHead && !feed && !street && !roadside && !trees && !buildings && !farm && !life && !lod;
   scene.add(friend);
   const focus = q.get('focus') ?? 'all';
   const count = PERSON_POSES.length + 1;
@@ -358,7 +372,7 @@ export function startPeopleLab(): void {
   camera.updateProjectionMatrix();
   const target: [number, number, number] = brokenHead
     ? [0, num('ty', 1.6), 0]
-    : feed || street || roadside || trees || buildings || farm || life
+    : feed || street || roadside || trees || buildings || farm || life || lod
       ? [num('tx', 6), num('ty', 2), 0]
       : [targetX, num('ty', 1.5), 0];
   camera.position.set(
