@@ -27,9 +27,10 @@ describe('spectators', () => {
     expect(countColor(b, SHIRTS[0])).toBeGreaterThan(0);
     const legs = countColor(b, PROP.jeans) + countColor(b, PROP.shorts);
     expect(legs).toBeGreaterThan(0);
-    // shirt above legs, skin above shirt
+    // The shirt above the legs, the head (its hair) above the shirt.
     const shirtY = centroidOfColor(b, SHIRTS[0])[1];
-    expect(centroidOfColor(b, PROP.skin)[1]).toBeGreaterThan(shirtY);
+    expect(centroidOfColor(b, PROP.hair)[1]).toBeGreaterThan(shirtY);
+    expect(shirtY).toBeGreaterThan(centroidOfColor(b, PROP.jeans)[1]);
   });
 
   it('wear six different shirt colors', () => {

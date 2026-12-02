@@ -16,6 +16,7 @@ import { addBrokenBike } from './brokenBike';
 import { addArm } from './armMesh';
 import { addHighway } from './bank';
 import { addBaleRows, planBaleRows } from './baleRows';
+import { addFurniture, addHandlers, planFeedZone } from './feedZone';
 import { addLine } from './lineMesh';
 import { buildTraffic, type Traffic } from './traffic';
 import { addCanal, addCreek } from './waterways';
@@ -117,51 +118,6 @@ function plantProps(
 function plant(tileOf: (x: number, z: number) => MeshBuilder, trees: readonly PlannedTree[]): void {
   for (const t of trees) {
     addTree(tileOf(t.x, t.z), t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant, t.stretch);
-  }
-}
-
-function tent(b: MeshBuilder, track: Track, s: number, lateral: number, color: number): void {
-  const c = toWorld(track, s, lateral);
-  const yaw = -c.heading;
-  for (const [dx, dz] of [
-    [-1.6, -1.6],
-    [1.6, -1.6],
-    [1.6, 1.6],
-    [-1.6, 1.6],
-  ] as const) {
-    const cos = Math.cos(yaw);
-    const sin = Math.sin(yaw);
-    b.box(
-      [c.x + dx * cos + dz * sin, c.y + 1.2, c.z - dx * sin + dz * cos],
-      [0.14, 2.4, 0.14],
-      PALETTE.post,
-    );
-  }
-  b.cone([c.x, c.y + 2.4, c.z], 2.7, 0, 1.4, 4, color, yaw + Math.PI / 4);
-  b.box([c.x, c.y + 0.55, c.z], [2.2, 0.12, 0.9], PALETTE.tentWhite, yaw);
-  b.box([c.x, c.y + 0.28, c.z], [2.0, 0.5, 0.7], PALETTE.fence, yaw);
-}
-
-/** A blocky bystander: soigneur, marshal or spectator, depending on the shirt. */
-function figure(
-  b: MeshBuilder,
-  track: Track,
-  s: number,
-  lateral: number,
-  shirt: number,
-  armOut: boolean,
-): void {
-  const p = toWorld(track, s, lateral);
-  const yaw = -p.heading;
-  b.box([p.x, p.y + 0.45, p.z], [0.42, 0.9, 0.32], PALETTE.bike, yaw);
-  b.box([p.x, p.y + 1.25, p.z], [0.52, 0.75, 0.36], shirt, yaw, 0.85);
-  b.box([p.x, p.y + 1.85, p.z], [0.36, 0.38, 0.36], PALETTE.skin, yaw);
-  if (armOut) {
-    // Arm reaching toward the road, bottle in hand: the hand-up.
-    const reach = toWorld(track, s, lateral - 0.55);
-    b.box([reach.x, p.y + 1.42, reach.z], [0.7, 0.14, 0.14], PALETTE.skin, yaw);
-    const hand = toWorld(track, s, lateral - 0.95);
-    b.box([hand.x, p.y + 1.5, hand.z], [0.14, 0.34, 0.14], PALETTE.tentWhite, yaw);
   }
 }
 
@@ -326,12 +282,9 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.
   for (const { handUp } of feeds) {
-    tent(b, track, handUp - 34, 7.2, PALETTE.tentRed);
-    tent(b, track, handUp - 6, 7.2, PALETTE.tentWhite);
-    tent(b, track, handUp + 24, 7.2, PALETTE.tentBlue);
-    figure(b, track, handUp, 4.3, PALETTE.tentRed, true);
-    figure(b, track, handUp - 18, 4.4, PALETTE.tentBlue, true);
-    figure(b, track, handUp + 16, 4.4, PALETTE.tentWhite, true);
+    const dressed = planFeedZone(track, field, zones, handUp);
+    addFurniture(tileOf, field, track, dressed);
+    addHandlers(tileOf, field, track, dressed);
     group.add(
       placeBoard(
         makeBoard('FEED ZONE', 5, 1.2, PALETTE.tentBlue, PALETTE.tentWhite, options.font),
