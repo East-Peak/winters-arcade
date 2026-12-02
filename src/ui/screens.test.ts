@@ -522,6 +522,30 @@ describe('pause menu', () => {
     expect(h.onQuit).toHaveBeenCalledOnce();
   });
 
+  /** A real mouse click or tap: the pointer goes down on the page, then the button hears the click. */
+  const mouseClick = (target: HTMLElement | undefined): void => {
+    window.dispatchEvent(new Event('pointerdown'));
+    target?.click();
+  };
+
+  it('answers a mouse click on Resume the first time, without waiting for a quiet spell', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(400);
+    mouseClick(buttons[0]);
+    expect(h.onResume).toHaveBeenCalledOnce();
+  });
+
+  it('answers the second click when the first one only brought the window back', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(5000);
+    window.dispatchEvent(new Event('focus'));
+    mouseClick(buttons[0]);
+    expect(h.onResume).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(350);
+    mouseClick(buttons[0]);
+    expect(h.onResume).toHaveBeenCalledOnce();
+  });
+
   it('holds against a key still down from the race (a pause in the middle of a sprint)', () => {
     press('keydown', ' ');
     const { h, buttons } = menu();

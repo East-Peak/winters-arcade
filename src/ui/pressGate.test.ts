@@ -185,6 +185,26 @@ describe('a screen that must not answer a stray press', () => {
   });
 });
 
+describe('a menu the player opened on purpose', () => {
+  it('answers after its own short grace, and a click does not count against itself', () => {
+    const gate = createPressGate({ deliberateGraceMs: 250 });
+    vi.advanceTimersByTime(249);
+    expect(gate.open()).toBe(false);
+    vi.advanceTimersByTime(2);
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(gate.open()).toBe(true);
+  });
+
+  it('still holds against a key that was down when it appeared', () => {
+    key('keydown', 'Space');
+    const gate = createPressGate({ deliberateGraceMs: 250 });
+    vi.advanceTimersByTime(1000);
+    expect(gate.open()).toBe(false);
+    key('keyup', 'Space');
+    expect(gate.open()).toBe(true);
+  });
+});
+
 describe('a menu the arrows move around in', () => {
   const MENU = { mashKey: /^(Space| )$/ };
 
