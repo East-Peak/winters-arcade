@@ -252,13 +252,13 @@ export function bikeHalves(
         const t = apex * Math.PI * 2;
         const tip: Vec3 = [
           p[0] +
-            axis[0] * r * (k % 2 === 0 ? 2.4 : 1.1) +
+            axis[0] * r * (k % 2 === 0 ? 4.2 : 1.9) +
             (u[0] * Math.cos(t) + w[0] * Math.sin(t)) * r * 0.5,
           p[1] +
-            axis[1] * r * (k % 2 === 0 ? 2.4 : 1.1) +
+            axis[1] * r * (k % 2 === 0 ? 4.2 : 1.9) +
             (u[1] * Math.cos(t) + w[1] * Math.sin(t)) * r * 0.5,
           p[2] +
-            axis[2] * r * (k % 2 === 0 ? 2.4 : 1.1) +
+            axis[2] * r * (k % 2 === 0 ? 4.2 : 1.9) +
             (u[2] * Math.cos(t) + w[2] * Math.sin(t)) * r * 0.5,
         ];
         const [a0, a1] = [ring(k, 0), ring(k + 1, 0)];
@@ -374,8 +374,8 @@ export function bikeHalves(
   };
 }
 /** The hands, at the riders' world scale: at shoulder height, out to each side and a little forward. */
-const FRONT_HAND: Vec3 = [-0.82 * WORLD_SCALE, 1.5 * WORLD_SCALE, 0.16 * WORLD_SCALE];
-const REAR_HAND: Vec3 = [0.78 * WORLD_SCALE, 1.42 * WORLD_SCALE, 0.16 * WORLD_SCALE];
+const FRONT_HAND: Vec3 = [-0.56 * WORLD_SCALE, 1.5 * WORLD_SCALE, 0.16 * WORLD_SCALE];
+const REAR_HAND: Vec3 = [0.52 * WORLD_SCALE, 1.46 * WORLD_SCALE, 0.16 * WORLD_SCALE];
 
 /**
  * The rider who got off: the roadside person (the riders' own body standing up) dressed as a rider:

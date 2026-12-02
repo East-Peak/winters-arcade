@@ -303,7 +303,10 @@ export function startPeopleLab(): void {
     const smooth = b.bakeFigures();
     if (smooth)
       scene.add(
-        new Mesh(smooth, smooth.hasAttribute('photoW') ? photoMaterial() : material(DEFAULT_STYLE)),
+        new Mesh(
+          smooth,
+          smooth.hasAttribute('photoPos') ? photoMaterial() : material(DEFAULT_STYLE),
+        ),
       );
     const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
     standing.scale.setScalar(PERSON_SCALE);
@@ -353,7 +356,10 @@ export function startPeopleLab(): void {
     const smooth = b.bakeFigures();
     if (smooth)
       scene.add(
-        new Mesh(smooth, smooth.hasAttribute('photoW') ? photoMaterial() : material(DEFAULT_STYLE)),
+        new Mesh(
+          smooth,
+          smooth.hasAttribute('photoPos') ? photoMaterial() : material(DEFAULT_STYLE),
+        ),
       );
   }
   const spacing = num('spacing', 2.4);

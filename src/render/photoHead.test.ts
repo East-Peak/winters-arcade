@@ -1,46 +1,57 @@
 import { describe, expect, it } from 'vitest';
-import { cellUv, HEAD_CHIN_Y, photoHeadGeometry, viewWeights } from './photoHead';
+import { cellUv, HEAD_CHIN_Y, photoHeadGeometry, viewWeightsAt } from './photoHead';
 import { rigFor } from './riderRound';
 import { photoHeadHang } from './photoHead';
 
 const sum = (w: readonly number[]): number => w.reduce((a, b) => a + b, 0);
-const yaw = (deg: number): [number, number, number] => {
+/** A point on a circle of radius 0.09 round the skull's centre, `deg` from the face (+90 on the head's +x side). */
+const round = (deg: number, y = 0): [number, number, number] => {
   const a = (deg * Math.PI) / 180;
-  // 0 faces the front (-z); +90 faces +x (the right profile); 180 the back.
-  return [Math.sin(a), 0, -Math.cos(a)];
+  return [0.09 * Math.sin(a), y, -0.09 * Math.cos(a)];
 };
 
-describe('which photographed view a surface takes', () => {
-  it('takes the front where it faces front, each profile where it faces the side, the back at the back', () => {
-    expect(viewWeights(...yaw(0))).toEqual([1, 0, 0, 0]);
-    expect(viewWeights(...yaw(90))[2]).toBeCloseTo(1, 6);
-    expect(viewWeights(...yaw(-90))[1]).toBeCloseTo(1, 6);
-    expect(viewWeights(...yaw(180))[3]).toBeCloseTo(1, 6);
+describe('which photographed view a point of the head takes', () => {
+  it('takes the front on the face, each profile on its own side, the back at the back', () => {
+    expect(viewWeightsAt(...round(0))).toEqual([1, 0, 0, 0]);
+    expect(viewWeightsAt(...round(90))[2]).toBeCloseTo(1, 6);
+    expect(viewWeightsAt(...round(-90))[1]).toBeCloseTo(1, 6);
+    expect(viewWeightsAt(...round(180))[3]).toBeCloseTo(1, 6);
   });
 
-  it('blends the views softly round the head: always a whole photo on the sides, never a gap or a step', () => {
-    let last = viewWeights(...yaw(0));
+  it('lets the front fall to nothing before the temple, so the sides and back own everything behind the brow', () => {
+    // 65 degrees round is the temple, 90 the ear line: neither takes any of the front photograph.
+    expect(viewWeightsAt(...round(65))[0]).toBe(0);
+    expect(viewWeightsAt(...round(-65))[0]).toBe(0);
+    for (let deg = 65; deg <= 295; deg++) expect(viewWeightsAt(...round(deg))[0], `${deg}`).toBe(0);
+    // And at a cheek (30 degrees) it still has most of the picture.
+    expect(viewWeightsAt(...round(30))[0]).toBeGreaterThan(0.6);
+  });
+
+  it('blends softly all the way round: the weights add to one, and none steps more than five percent a degree', () => {
+    let last = viewWeightsAt(...round(0));
     for (let deg = 1; deg <= 360; deg++) {
-      const w = viewWeights(...yaw(deg));
+      const w = viewWeightsAt(...round(deg));
       expect(sum(w), `${deg}`).toBeCloseTo(1, 6);
-      // No view's weight jumps more than a few percent between neighbouring degrees.
-      for (let k = 0; k < 4; k++) expect(Math.abs(w[k]! - last[k]!), `${deg}`).toBeLessThan(0.06);
+      for (let k = 0; k < 4; k++) expect(Math.abs(w[k]! - last[k]!), `${deg}`).toBeLessThan(0.05);
       last = w;
     }
   });
 
-  it('mixes front and right profile equally half way between them', () => {
-    const w = viewWeights(...yaw(45));
-    expect(w[0]).toBeCloseTo(w[2], 6);
-    expect(w[1]).toBe(0);
-    expect(w[3]).toBe(0);
+  it('is the same on both sides of the head (mirror images) and mixes front and profile equally half way', () => {
+    const [f, l, r, b] = viewWeightsAt(...round(45));
+    const [f2, l2, r2, b2] = viewWeightsAt(...round(-45));
+    expect([f, r, b]).toEqual([f2, l2, b2]);
+    expect(l).toBe(0);
+    expect(r2).toBe(0);
+    expect(l2).toBeGreaterThan(0.1);
   });
 
-  it('fades the photo out on the crown (the hair color) and under the jaw (the skin)', () => {
-    expect(sum(viewWeights(0, 1, 0))).toBe(0);
-    expect(sum(viewWeights(0.5, 0.95, -0.2))).toBeLessThan(0.1);
-    expect(sum(viewWeights(0, -1, 0))).toBe(0);
-    expect(sum(viewWeights(0.6, 0.1, -0.7))).toBeCloseTo(1, 6);
+  it('fades to the hair color on the crown, and not before', () => {
+    expect(sum(viewWeightsAt(0, 0.12, -0.02))).toBe(0);
+    expect(sum(viewWeightsAt(0.03, 0.1, -0.05))).toBeLessThan(0.8);
+    expect(sum(viewWeightsAt(0.03, 0.08, -0.08))).toBe(1);
+    // The nose is in the face's own weights: the same as the cheek beside it at the same height.
+    expect(viewWeightsAt(0, -0.02, -0.14)).toEqual(viewWeightsAt(0.01, -0.02, -0.1));
   });
 });
 
@@ -98,8 +109,8 @@ describe('the photo head', () => {
     expect(browFront).toBeGreaterThan(box.min.z + 0.015);
   });
 
-  it('carries weights and the head-frame position on every vertex, and is hung 1.7 times the rider head', () => {
-    expect(g.getAttribute('photoW').count).toBe(g.getAttribute('position').count);
+  it('carries the head-frame position on every vertex, and is hung 1.7 times the rider head', () => {
+    expect(g.getAttribute('photoPos').count).toBe(g.getAttribute('position').count);
     expect(g.getAttribute('photoPos').itemSize).toBe(3);
     const hang = photoHeadHang(rigFor(0.5));
     expect(hang.scale).toBeGreaterThan(0.5);

@@ -573,7 +573,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         const bake = (): void => {
           nearMesh.geometry = tile.bakeFigures(false, false, figs)!;
           // Spectators, handlers and cloth here move on the GPU: their material has the motion.
-          if (nearMesh.geometry.hasAttribute('photoW')) usePhoto(nearMesh);
+          if (nearMesh.geometry.hasAttribute('photoPos')) usePhoto(nearMesh);
           else if (nearMesh.geometry.hasAttribute('motion')) useMotion(nearMesh);
           const near = tally(figs, 'near');
           lod.counts = { ...lod.counts, near, far: lod.counts?.far ?? {} };
