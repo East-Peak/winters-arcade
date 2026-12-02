@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { pieces } from '../track';
 import { loadTrack, toWorld } from '../track';
 import { leanGap } from './props/person';
+import { buildingSeed } from './props/buildingKit';
+import { distanceToRect, furnitureOf, inBlockFrame } from './props/townFurniture';
 import { PROP_LIBRARY } from './props/index';
 import { ASPHALT_COLOR } from './bank';
 import { PROP } from './props/propPalette';
@@ -653,6 +655,26 @@ describe('the crowds at the riders size', () => {
       } else {
         // Nobody else has an arm through it.
         expect(gap).toBeGreaterThanOrEqual(1.4);
+      }
+    }
+  });
+});
+
+describe('the crowd and the town blocks street furniture', () => {
+  it('keeps every spectator 0.8 m clear of a bench, a planter and a bike rack', () => {
+    const blocks = all.filter((p) => furnitureOf(p.prop, buildingSeed(p.s)).length > 0);
+    expect(blocks.length).toBeGreaterThan(2);
+    const spectators = all.filter((p) => p.prop.startsWith('spectator:'));
+    for (const block of blocks) {
+      const rects = furnitureOf(block.prop, buildingSeed(block.s));
+      for (const sp of spectators) {
+        const [x, z] = inBlockFrame(block.x, block.z, block.yaw, sp.x, sp.z);
+        for (const r of rects) {
+          expect(
+            distanceToRect(x, z, r),
+            `${sp.prop} at ${sp.s.toFixed(0)} by the ${r.kind} of ${block.prop}`,
+          ).toBeGreaterThanOrEqual(0.8);
+        }
       }
     }
   });

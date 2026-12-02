@@ -14,6 +14,7 @@ import {
   tube,
 } from './propKit';
 import { PROP } from './propPalette';
+import { CORNER_SPOTS, schoolSpots, storefrontSpots } from './townFurniture';
 
 /*
  * The town blocks at the start and finish, near models: crisp and flat-shaded like the houses, with what a
@@ -341,10 +342,10 @@ export function brickStorefrontNear(b: PropBuilder, seed: number): void {
   hangingSign(b, -2.7, 3.2, z, SIGNS[seed % 4]!);
   hangingSign(b, 2.7, 3.2, z, SIGNS[(seed + 2) % 4]!);
   // On the pavement: a bench and a planter by one shop, the bike rack by the other.
-  const left = seed % 2 === 0 ? 1 : -1;
-  bench(b, -3.6 * left, z + 1.6);
-  planterShrub(b, -2.2 * left + 0.0, z + 1.5);
-  bikeRack(b, 3.6 * left, z + 1.6);
+  const spots = storefrontSpots(seed);
+  bench(b, ...spots.bench);
+  planterShrub(b, ...spots.planter);
+  bikeRack(b, ...spots.rack);
 }
 
 const CORNER_R = 3.5;
@@ -405,9 +406,9 @@ export function roundedCornerBlockNear(b: PropBuilder, seed: number): void {
     });
   }
   // On the pavement at the front: a bench, a planter, the bike rack.
-  bench(b, -3.5, 6.2);
-  planterShrub(b, -1.6, 6.0);
-  bikeRack(b, 2.4, 6.4);
+  bench(b, ...CORNER_SPOTS.bench);
+  planterShrub(b, ...CORNER_SPOTS.planter);
+  bikeRack(b, ...CORNER_SPOTS.rack);
 }
 
 /** The school, near: siding lines, framed windows with sills, a portico with posts and steps, a recessed double door, a cupola. */
@@ -461,7 +462,8 @@ export function schoolBuildingNear(b: PropBuilder, seed: number): void {
   slab(b, [-17, 0, 7], [17, 0.08, 14], PROP.concrete, true);
   tube(b, [-15.5, 0.08, 12], [-15.5, 8.6, 12], 0.09, PROP.galvanized);
   slab(b, [-15.4, 7.4, 11.97], [-13.6, 8.5, 12.03], PROP.signRed, true);
-  bench(b, 7.5, 8.4);
-  planterShrub(b, 9.4, 8.2);
-  bikeRack(b, -8, 9 + (seed % 2));
+  const yard = schoolSpots(seed);
+  bench(b, ...yard.bench);
+  planterShrub(b, ...yard.planter);
+  bikeRack(b, ...yard.rack);
 }

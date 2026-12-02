@@ -17,6 +17,8 @@ import { BARRIER } from './props/streetKit';
 import { PERSON_SCALE } from './personBody';
 import { PROP } from './props/propPalette';
 import { SPECTATOR_POSES } from './props/spectators';
+import { buildingSeed } from './props/buildingKit';
+import { distanceToRect, furnitureOf, inBlockFrame } from './props/townFurniture';
 import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
 import { GRAVEL } from './strips';
@@ -101,6 +103,9 @@ export interface Bend {
 
 /** Props that stand on the road itself or at its edge, by design; every other prop stays off the shoulder. */
 export const ON_ROAD = new Set(['startGantry', 'concreteBridge', 'narrowBridge']);
+
+/** How far a spectator stands from a bench, a planter or a bike rack, metres (a little over the test's 0.8). */
+const FURNITURE_CLEAR = 0.9;
 
 const PI = Math.PI;
 /** Just over the asphalt's edge (3.5 m from the centerline): where a drive or a side road starts. */
@@ -826,6 +831,21 @@ export function planRoadside(
       guardStretches,
     ),
   ];
+  // The crowd keeps clear of the town blocks' benches, planters and bike racks (a spectator never stands in one).
+  const blocks = c.out.filter((p) => furnitureOf(p.prop, buildingSeed(p.s)).length > 0);
+  if (blocks.length > 0) {
+    const kept = c.out.filter(
+      (p) =>
+        !p.prop.startsWith('spectator:') ||
+        blocks.every((block) => {
+          const [x, z] = inBlockFrame(block.x, block.z, block.yaw, p.x, p.z);
+          return furnitureOf(block.prop, buildingSeed(block.s)).every(
+            (r) => distanceToRect(x, z, r) >= FURNITURE_CLEAR,
+          );
+        }),
+    );
+    c.out.splice(0, c.out.length, ...kept);
+  }
   return {
     placements: c.out,
     footprints: c.feet,
