@@ -328,7 +328,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   addBaleRows(tileOf, planBaleRows(track, zones, options.bales.wall));
 
   // And, behind the bales on the outside of the descent's hardest left bend, a rider with a broken bike.
-  addBrokenBike(tileOf, track, field, zones);
+  addBrokenBike(tileOf, track, field, zones, options.bales.wall);
 
   tractor(b, track, field, firstFeedEnd + 130, -26);
 

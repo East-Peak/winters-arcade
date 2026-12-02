@@ -5,7 +5,8 @@ import { PALETTE } from './palette';
 import { blob, limb } from './props/person';
 import { type PropBuilder, wheel } from './props/propKit';
 import { PROP } from './props/propPalette';
-import { shoulderAt, type SceneryTable } from './sceneryZones';
+import { shoulderSurface } from './baleRows';
+import type { SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
 import { surfaceAt } from './terrainMesh';
 import type { Vec3 } from './meshBuilder';
@@ -20,8 +21,10 @@ import type { Vec3 } from './meshBuilder';
 
 /** How far down the bend from its sharpest point he stands, metres. */
 export const BROKEN_BIKE_FURTHER = 75;
-/** He stands this far beyond the shoulder's edge, metres: out of the rideable shoulder, past the rail. */
-export const BROKEN_BIKE_BEYOND_SHOULDER = 1.0;
+/** He stands this far behind the bale row's rail, metres (1.2 to 1.8): close enough to read, clear of the rider's path. */
+export const BROKEN_BIKE_BEHIND_RAIL = 1.5;
+/** The rail's posts stand this far past the rules' wall (baleRows' RAIL_OFFSET). */
+const RAIL_OFFSET = 0.15;
 
 /** A kit no rider in the race wears: olive, with a cream helmet. */
 export const BROKEN_BIKE_KIT = { shirt: 0x7c7a24, cap: 0xece3c4 } as const;
@@ -49,7 +52,7 @@ export interface BrokenBikeSpot {
  * a row of hay bales stands on the outside of each, and a row on the right (side 1) is the outside of a
  * left-hand sweep.
  */
-export function brokenBikeSpot(track: Track, table: SceneryTable): BrokenBikeSpot | null {
+export function brokenBikeSpot(track: Track, wall: number): BrokenBikeSpot | null {
   let best: { s: number; curvature: number } | null = null;
   for (const row of pieces(track.course, 'bales')) {
     if (row.side !== 1) continue;
@@ -64,7 +67,7 @@ export function brokenBikeSpot(track: Track, table: SceneryTable): BrokenBikeSpo
     s,
     bend: best.s,
     curvature: best.curvature,
-    lateral: shoulderAt(table, s).out + BROKEN_BIKE_BEYOND_SHOULDER,
+    lateral: wall + RAIL_OFFSET + BROKEN_BIKE_BEHIND_RAIL,
   };
 }
 
@@ -242,13 +245,18 @@ export function addBrokenBike(
   track: Track,
   field: TerrainField,
   table: SceneryTable,
+  wall: number,
 ): boolean {
-  const spot = brokenBikeSpot(track, table);
+  const spot = brokenBikeSpot(track, wall);
   if (!spot) return false;
   const p = toWorld(track, spot.s, spot.lateral);
   const tile = tileOf(p.x, p.z);
-  // Facing the road: local +z toward it (the right side's yawToRoad).
-  const yaw = Math.atan2(-Math.cos(p.heading), -Math.sin(p.heading));
-  tile.at([p.x, surfaceAt(field, p.x, p.z), p.z], yaw, () => brokenBikeRider(tile));
+  // Facing up the road toward the oncoming riders (local +z against the direction of travel): his halves
+  // are held out across the road, their wheels turned to face the camera that comes up behind.
+  const y = Math.max(
+    surfaceAt(field, p.x, p.z),
+    shoulderSurface(table, track, spot.s, spot.lateral),
+  );
+  tile.at([p.x, y, p.z], -p.heading, () => brokenBikeRider(tile));
   return true;
 }

@@ -3,7 +3,7 @@ import { loadTrack } from '../track/courses';
 import { pieces } from '../track/course';
 import { sampleAt } from '../track/query';
 import {
-  BROKEN_BIKE_BEYOND_SHOULDER,
+  BROKEN_BIKE_BEHIND_RAIL,
   BROKEN_BIKE_FURTHER,
   BROKEN_BIKE_KIT,
   addBrokenBike,
@@ -16,7 +16,6 @@ import { boundsOf, countColor } from './props/propHarness';
 import { PropBuilder } from './props/propKit';
 import { PROP } from './props/propPalette';
 import { sceneryFor } from './sceneryRecipes';
-import { shoulderAt } from './sceneryZones';
 import type { TerrainField } from './terrainField';
 
 const flat = {
@@ -28,7 +27,7 @@ const flat = {
 describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
   const track = loadTrack(id);
   const table = sceneryFor(track.course);
-  const spot = brokenBikeSpot(track, table);
+  const spot = brokenBikeSpot(track, 4.2);
 
   it("stands on the outside of the descent's hardest left bend, 60 to 90 m down it (a named distance)", () => {
     expect(spot).not.toBeNull();
@@ -50,20 +49,19 @@ describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
     expect(here.lateral).toBeGreaterThan(0);
   });
 
-  it('is outside the shoulder corridor there, past the rail and the bales', () => {
+  it("stands 1.2 to 1.8 m behind the bale row's rail (4.35 m out), on the shoulder, not out in the field", () => {
     const here = spot!;
-    expect(here.lateral).toBeGreaterThanOrEqual(
-      shoulderAt(table, here.s).out + BROKEN_BIKE_BEYOND_SHOULDER - 1e-9,
-    );
-    expect(BROKEN_BIKE_BEYOND_SHOULDER).toBeGreaterThanOrEqual(1);
-    // Past the rules' wall (4.2) and the bale stacks and rail drawn there: 2 to 6 m beyond the rail.
-    expect(here.lateral - (4.2 + 0.15)).toBeGreaterThan(2);
-    expect(here.lateral - (4.2 + 0.15)).toBeLessThan(6);
+    expect(BROKEN_BIKE_BEHIND_RAIL).toBeGreaterThanOrEqual(1.2);
+    expect(BROKEN_BIKE_BEHIND_RAIL).toBeLessThanOrEqual(1.8);
+    expect(here.lateral - (4.2 + 0.15)).toBeCloseTo(BROKEN_BIKE_BEHIND_RAIL, 6);
+    // Still inside the row, so the rail is there between him and the road.
+    const rows = pieces(track.course, 'bales').filter((r) => r.side === 1);
+    expect(rows.some((r) => here.s >= r.from && here.s <= r.to)).toBe(true);
   });
 
   it('is at most 1,500 triangles, and drawn', () => {
     const b = new PropBuilder();
-    expect(addBrokenBike(() => b, track, flat, table)).toBe(true);
+    expect(addBrokenBike(() => b, track, flat, table, 4.2)).toBe(true);
     expect(b.triangleCount).toBeGreaterThan(400);
     expect(b.triangleCount).toBeLessThanOrEqual(1500);
   });
