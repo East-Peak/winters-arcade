@@ -1,49 +1,118 @@
 import { describe, expect, it } from 'vitest';
-import { GAME } from '../game/config';
 import { loadTrack } from '../track/courses';
 import { pieces } from '../track/course';
 import { sampleAt } from '../track/query';
-import { BROKEN_BIKE_KIT, BROKEN_BIKE_LATERAL, addBrokenBike, brokenBikeSpot } from './brokenBike';
-import { MeshBuilder } from './meshBuilder';
+import {
+  BROKEN_BIKE_BEYOND_SHOULDER,
+  BROKEN_BIKE_FURTHER,
+  BROKEN_BIKE_KIT,
+  addBrokenBike,
+  brokenBikeRider,
+  brokenBikeSpot,
+  riderHead,
+} from './brokenBike';
 import { KITS } from './palette';
+import { boundsOf, countColor } from './props/propHarness';
+import { PropBuilder } from './props/propKit';
+import { PROP } from './props/propPalette';
+import { sceneryFor } from './sceneryRecipes';
+import { shoulderAt } from './sceneryZones';
 import type { TerrainField } from './terrainField';
 
-const flat = { heightAt: () => 0 } as unknown as TerrainField;
+const flat = {
+  bounds: { minX: -10000, maxX: 10000, minZ: -10000, maxZ: 10000 },
+  heightAt: () => 0,
+  probe: () => ({ distance: 50, roadY: 0, s: 0 }),
+} as unknown as TerrainField;
 
 describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
   const track = loadTrack(id);
-  const spot = brokenBikeSpot(track);
+  const table = sceneryFor(track.course);
+  const spot = brokenBikeSpot(track, table);
 
-  it('stands on the outside of the hardest left bend of the descent', () => {
+  it("stands on the outside of the descent's hardest left bend, 60 to 90 m down it (a named distance)", () => {
     expect(spot).not.toBeNull();
     const here = spot!;
     expect(here.curvature).toBeLessThan(0);
-    expect(sampleAt(track, here.s).curvature).toBe(here.curvature);
-    // On the descent: after the summit, inside the stretch the bales line.
+    expect(sampleAt(track, here.bend).curvature).toBe(here.curvature);
     const summit = pieces(track.course, 'kom')[0]!.at;
     const rows = pieces(track.course, 'bales');
     const lastBale = Math.max(...rows.map((r) => r.to));
-    expect(here.s).toBeGreaterThan(summit);
-    expect(rows.some((r) => r.side === 1 && here.s >= r.from && here.s <= r.to)).toBe(true);
-    // Nowhere on the descent bends harder to the left.
+    expect(here.bend).toBeGreaterThan(summit);
+    // Nowhere on the descent bends harder to the left than the bend he is down from.
     for (let s = summit; s <= lastBale; s += track.step) {
       expect(sampleAt(track, s).curvature).toBeGreaterThanOrEqual(here.curvature);
     }
+    expect(BROKEN_BIKE_FURTHER).toBeGreaterThanOrEqual(60);
+    expect(BROKEN_BIKE_FURTHER).toBeLessThanOrEqual(90);
+    expect(here.s).toBeCloseTo(here.bend + BROKEN_BIKE_FURTHER, 6);
     // The outside of a left bend is the right of the road.
     expect(here.lateral).toBeGreaterThan(0);
   });
 
-  it('is well off the rideable shoulder, and clear of the bales', () => {
-    expect(BROKEN_BIKE_LATERAL).toBeGreaterThan(GAME.steering.shoulder + 2);
-    expect(BROKEN_BIKE_LATERAL).toBeGreaterThan(GAME.bales.lateral + 1.5);
+  it('is outside the shoulder corridor there, past the rail and the bales', () => {
+    const here = spot!;
+    expect(here.lateral).toBeGreaterThanOrEqual(
+      shoulderAt(table, here.s).out + BROKEN_BIKE_BEYOND_SHOULDER - 1e-9,
+    );
+    expect(BROKEN_BIKE_BEYOND_SHOULDER).toBeGreaterThanOrEqual(1);
+    // Past the rules' wall (4.2) and the bale stacks and rail drawn there: 2 to 6 m beyond the rail.
+    expect(here.lateral - (4.2 + 0.15)).toBeGreaterThan(2);
+    expect(here.lateral - (4.2 + 0.15)).toBeLessThan(6);
   });
 
-  it('is built from boxes and a wheel in each hand, nothing else', () => {
-    const b = new MeshBuilder();
-    expect(addBrokenBike(b, track, flat)).toBe(true);
-    // Body and arms are boxes (12 triangles each); each half adds a wheel (8 x 2 triangles).
-    expect(b.triangleCount).toBeGreaterThan(60);
-    expect(b.triangleCount).toBeLessThan(400);
+  it('is at most 1,500 triangles, and drawn', () => {
+    const b = new PropBuilder();
+    expect(addBrokenBike(() => b, track, flat, table)).toBe(true);
+    expect(b.triangleCount).toBeGreaterThan(400);
+    expect(b.triangleCount).toBeLessThanOrEqual(1500);
+  });
+});
+
+describe('the rider and his broken bike', () => {
+  const b = new PropBuilder();
+  brokenBikeRider(b);
+
+  it('wears a helmet and glasses, a jersey in a kit nobody in the race wears, bib shorts, white shoes, a scuffed knee', () => {
+    expect(countColor(b, BROKEN_BIKE_KIT.shirt)).toBeGreaterThan(20);
+    expect(countColor(b, BROKEN_BIKE_KIT.cap)).toBeGreaterThan(10);
+    expect(countColor(b, 0x1c2430)).toBeGreaterThan(5);
+    expect(countColor(b, 0x232428)).toBeGreaterThan(20);
+    expect(countColor(b, 0xe4e0d4)).toBeGreaterThan(5);
+    expect(countColor(b, 0x8c4a3a)).toBeGreaterThan(3);
+  });
+
+  it('holds the two halves apart: a wheel in each hand, a metre and a half or more between them', () => {
+    const geometry = b.build();
+    const pos = geometry.getAttribute('position');
+    const col = geometry.getAttribute('color');
+    const tire = (hex: number): boolean => hex > 0;
+    void tire;
+    const left: number[] = [];
+    const right: number[] = [];
+    for (let i = 0; i < pos.count; i++) {
+      // The tire's near-black, away from the rider's own dark parts: low in the frame at x beyond 0.5.
+      if (col.getX(i) < 0.02 && Math.abs(pos.getX(i)) > 0.5 && pos.getY(i) < 1.0)
+        (pos.getX(i) < 0 ? left : right).push(pos.getX(i));
+    }
+    expect(left.length).toBeGreaterThan(20);
+    expect(right.length).toBeGreaterThan(20);
+    expect(Math.min(...right) - Math.max(...left)).toBeGreaterThan(0.6);
+    const box = boundsOf(b);
+    expect(box.max.x - box.min.x).toBeGreaterThan(1.9);
+    // Arms out: he is wider than he is deep.
+    expect(box.max.z - box.min.z).toBeLessThan(0.7);
+  });
+
+  it('keeps his head a part of its own, so another face can be swapped in', () => {
+    const head = new PropBuilder();
+    riderHead(head, [0, 0, 0], PROP.skin);
+    expect(head.triangleCount).toBeLessThan(120);
+    expect(boundsOf(head).max.y).toBeLessThan(0.14);
+  });
+
+  it('breaks the frame jagged at both halves: bright broken ends on each side', () => {
+    expect(countColor(b, 0xf4efe4)).toBeGreaterThanOrEqual(4);
   });
 });
 

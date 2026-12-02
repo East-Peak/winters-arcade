@@ -1,4 +1,5 @@
 import type { PropSpec } from './propHarness';
+import { brokenBikeRider } from '../brokenBike';
 import { person } from './person';
 import type { PropBuilder } from './propKit';
 
@@ -35,5 +36,13 @@ export const spectatorProps: PropSpec[] = [
     budget: 240,
     size: [0.64, 1.81, 0.77],
     build: (b) => spectator(b, 'leaning', 5),
+  },
+  {
+    // A one-off, for the prop sheet: the rider on the descent with his bike snapped in two.
+    id: 'brokenBikeRider',
+    family,
+    budget: 1500,
+    size: [2.73, 1.77, 0.48],
+    build: (b) => brokenBikeRider(b),
   },
 ];

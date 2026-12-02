@@ -1,103 +1,254 @@
 import { pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
-import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { PALETTE } from './palette';
+import { blob, limb } from './props/person';
+import { type PropBuilder, wheel } from './props/propKit';
+import { PROP } from './props/propPalette';
+import { shoulderAt, type SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
+import { surfaceAt } from './terrainMesh';
+import type { Vec3 } from './meshBuilder';
 
 /**
- * The broken bike: a rider stands by the road on the outside of the descent's hardest left bend,
- * a bike snapped in two, one half in each hand, looking at them. Scenery only: nothing on the road
- * knows he is there, so no race is touched. No name, no sign.
+ * The broken bike: a rider stands by the road on the outside of the descent's hardest left bend, a
+ * road bike snapped in two at the frame, one half held up in each hand, apart, looking at them. A
+ * rider (helmet, glasses, jersey, bib shorts, cycling shoes, dust and a scuffed knee) in the round style
+ * of the others; generic, no logos or lettering, and his head is its own part (`riderHead`) so another
+ * face can be swapped in. Scenery only: nothing on the road knows he is there.
  */
 
-/** Metres right of the centre line he stands: well off the rideable shoulder (4.6) and the bales (5). */
-export const BROKEN_BIKE_LATERAL = 7.6;
+/** How far down the bend from its sharpest point he stands, metres. */
+export const BROKEN_BIKE_FURTHER = 75;
+/** He stands this far beyond the shoulder's edge, metres: out of the rideable shoulder, past the rail. */
+export const BROKEN_BIKE_BEYOND_SHOULDER = 1.0;
 
-/** A kit no rider in the race wears: olive, with a cream cap. */
+/** A kit no rider in the race wears: olive, with a cream helmet. */
 export const BROKEN_BIKE_KIT = { shirt: 0x7c7a24, cap: 0xece3c4 } as const;
+const DUST = 0xb8a27a;
+const BIB = 0x232428;
+const SHOE = 0xe4e0d4;
+const FRAME = 0x2b2d31;
+const SCUFF = 0x8c4a3a;
+const GLASS = 0x1c2430;
 
 export interface BrokenBikeSpot {
   /** Distance along the lap. */
   readonly s: number;
-  /** Curvature there, 1/m (negative: a left-hand bend). */
+  /** The sharpest point of the bend (he stands `BROKEN_BIKE_FURTHER` beyond it). */
+  readonly bend: number;
+  /** Curvature at the bend's sharpest point, 1/m (negative: a left-hand bend). */
   readonly curvature: number;
   /** Metres right of the centre line. */
   readonly lateral: number;
 }
 
 /**
- * Where he stands: the sharpest left-hand bend of the descent, on the right of the road, the
- * outside of that bend. The course says where the descent's sweeps are: a row of hay bales stands
- * on the outside of each, and a row on the right (side 1) is the outside of a left-hand sweep.
+ * Where he stands: down the bend from the sharpest left-hand bend of the descent, on the right of the
+ * road (the outside of that bend), just past the shoulder. The course says where the descent's sweeps are:
+ * a row of hay bales stands on the outside of each, and a row on the right (side 1) is the outside of a
+ * left-hand sweep.
  */
-export function brokenBikeSpot(track: Track): BrokenBikeSpot | null {
-  let best: BrokenBikeSpot | null = null;
+export function brokenBikeSpot(track: Track, table: SceneryTable): BrokenBikeSpot | null {
+  let best: { s: number; curvature: number } | null = null;
   for (const row of pieces(track.course, 'bales')) {
     if (row.side !== 1) continue;
     for (let s = row.from; s <= row.to; s += track.step) {
       const { curvature } = sampleAt(track, s);
-      if (curvature < 0 && (best === null || curvature < best.curvature)) {
-        best = { s, curvature, lateral: BROKEN_BIKE_LATERAL };
-      }
+      if (curvature < 0 && (best === null || curvature < best.curvature)) best = { s, curvature };
     }
   }
-  return best;
+  if (!best) return null;
+  const s = best.s + BROKEN_BIKE_FURTHER;
+  return {
+    s,
+    bend: best.s,
+    curvature: best.curvature,
+    lateral: shoulderAt(table, s).out + BROKEN_BIKE_BEYOND_SHOULDER,
+  };
 }
 
-/** A flat disc standing in the vertical plane that holds the road's direction, both faces drawn. */
-function wheelDisc(
-  b: MeshBuilder,
-  at: (x: number, y: number, z: number) => Vec3,
-  x: number,
-  y: number,
-  z: number,
-  r: number,
-): void {
-  const sides = 8;
-  const rim = (i: number): Vec3 => {
-    const a = (i / sides) * Math.PI * 2;
-    return at(x, y + Math.cos(a) * r, z + Math.sin(a) * r);
-  };
-  const hub = at(x, y, z);
-  for (let i = 0; i < sides; i++) {
-    b.tri(hub, rim(i), rim(i + 1), PALETTE.tire).tri(hub, rim(i + 1), rim(i), PALETTE.tire);
+/** The head, as its own part: an egg, a nose-less generic face, a pair of glasses; `at` is its centre. Swappable. */
+export function riderHead(b: PropBuilder, at: Vec3, skin: number): void {
+  blob(b, at, [0.085, 0.115, 0.1], skin, 8, 3);
+  // Glasses: a dark band across the eyes, a little proud of the face.
+  blob(b, [at[0], at[1] + 0.015, at[2] + 0.06], [0.09, 0.028, 0.05], GLASS, 8, 2);
+}
+
+/** A helmet over the head's top half, with a short peak. */
+function helmet(b: PropBuilder, at: Vec3): void {
+  blob(
+    b,
+    [at[0], at[1] + 0.03, at[2] - 0.005],
+    [0.098, 0.115, 0.112],
+    BROKEN_BIKE_KIT.cap,
+    8,
+    3,
+    0.1,
+  );
+  blob(b, [at[0], at[1] + 0.045, at[2] + 0.1], [0.07, 0.012, 0.05], BROKEN_BIKE_KIT.cap, 6, 2);
+}
+
+/** A wheel standing in the plane of the road's direction (x), its axle along z (toward the road). */
+function roadWheel(b: PropBuilder, c: Vec3, r: number): void {
+  b.at(c, Math.PI / 2, () => wheel(b, [0, 0, 0], r, 0.03, 10, PROP.tireBlack, 0x8d9298, 0));
+}
+
+/**
+ * The rider and the two halves, in local coordinates: facing +z (toward the road), the bike's
+ * front half in his left hand (x < 0), the rear half in his right (x > 0).
+ */
+export function brokenBikeRider(b: PropBuilder): void {
+  const skin = PROP.skin;
+  // Legs in bib shorts and socks and shoes, dust on the shins, one scuffed knee.
+  for (const x of [-0.1, 0.1]) {
+    limb(b, [x, 0.92, 0], [x * 0.95, 0.5, 0.02], 0.08, 0.055, BIB);
+    limb(b, [x * 0.95, 0.5, 0.02], [x * 0.9, 0.1, 0.03], 0.055, 0.04, skin);
+    blob(b, [x * 0.9, 0.3, 0.05], [0.05, 0.12, 0.045], DUST, 5, 2);
+    blob(b, [x * 0.9, 0.04, 0.07], [0.05, 0.04, 0.12], SHOE, 5, 2);
+  }
+  blob(b, [-0.095, 0.52, 0.07], [0.04, 0.04, 0.025], SCUFF, 5, 2);
+  // Hips in the bib, chest in the jersey.
+  blob(b, [0, 0.95, 0], [0.19, 0.12, 0.12], BIB, 6, 2);
+  blob(b, [0, 1.24, 0], [0.22, 0.26, 0.14], BROKEN_BIKE_KIT.shirt, 8, 3);
+  // Head, helmet, neck.
+  limb(b, [0, 1.45, 0], [0, 1.53, 0], 0.045, 0.04, skin, 5);
+  const head: Vec3 = [0, 1.63, 0];
+  riderHead(b, head, skin);
+  helmet(b, head);
+  // Arms out to each side and a little forward, a half in each fist.
+  const front: Vec3 = [-0.82, 1.38, 0.16];
+  const rear: Vec3 = [0.78, 1.16, 0.16];
+  for (const [s, hand] of [
+    [-1, front],
+    [1, rear],
+  ] as const) {
+    const shoulder: Vec3 = [s * 0.23, 1.4, 0.02];
+    const elbow: Vec3 = [s * 0.52, 1.32, 0.1];
+    limb(b, shoulder, elbow, 0.052, 0.042, BROKEN_BIKE_KIT.shirt);
+    limb(b, elbow, hand, 0.042, 0.032, skin);
+    blob(b, [hand[0], hand[1] - 0.02, hand[2]], [0.04, 0.05, 0.035], skin, 6, 2);
+  }
+
+  // The front half, held by the bars: bars, stem, head tube, fork, front wheel, the stubs of the top
+  // and down tubes running back toward him, their ends jagged.
+  const bar = front;
+  limb(b, [bar[0], bar[1], bar[2] - 0.2], [bar[0], bar[1], bar[2] + 0.2], 0.012, 0.012, FRAME, 5);
+  limb(b, [bar[0], bar[1], bar[2]], [bar[0] + 0.08, bar[1] - 0.04, bar[2]], 0.014, 0.014, FRAME, 5);
+  const headBottom: Vec3 = [bar[0] + 0.1, bar[1] - 0.17, bar[2]];
+  limb(b, [bar[0] + 0.08, bar[1] - 0.04, bar[2]], headBottom, 0.02, 0.02, FRAME, 5);
+  const hub: Vec3 = [bar[0] - 0.08, bar[1] - 0.6, bar[2]];
+  limb(b, headBottom, hub, 0.014, 0.012, FRAME, 5);
+  roadWheel(b, hub, 0.34);
+  // Top tube and down tube stubs, and the jagged ends where the frame broke.
+  limb(
+    b,
+    [bar[0] + 0.1, bar[1] - 0.05, bar[2]],
+    [bar[0] + 0.3, bar[1] - 0.08, bar[2]],
+    0.017,
+    0.017,
+    FRAME,
+    5,
+  );
+  limb(b, headBottom, [bar[0] + 0.36, bar[1] - 0.3, bar[2]], 0.02, 0.02, FRAME, 5);
+  for (const [x, y] of [
+    [bar[0] + 0.3, bar[1] - 0.08],
+    [bar[0] + 0.36, bar[1] - 0.3],
+  ] as const) {
+    b.tri(
+      [x, y + 0.025, bar[2] - 0.02],
+      [x + 0.045, y + 0.005, bar[2]],
+      [x, y - 0.025, bar[2] + 0.02],
+      PALETTE.tentWhite,
+    );
+    b.tri(
+      [x, y - 0.025, bar[2] + 0.02],
+      [x + 0.03, y - 0.04, bar[2]],
+      [x, y + 0.025, bar[2] - 0.02],
+      PALETTE.tentWhite,
+    );
+  }
+
+  // The rear half, held by the saddle: saddle, seat post and tube, the rear triangle, the rear wheel,
+  // the chainring and crank, the chain hanging loose, stubs of the top and down tubes toward him.
+  const saddle = rear;
+  blob(b, [saddle[0], saddle[1] - 0.03, saddle[2]], [0.13, 0.03, 0.04], BIB, 6, 2);
+  const bb: Vec3 = [saddle[0] - 0.06, saddle[1] - 0.66, saddle[2]];
+  limb(b, [saddle[0], saddle[1] - 0.06, saddle[2]], bb, 0.016, 0.018, FRAME, 5);
+  const rearHub: Vec3 = [saddle[0] + 0.4, saddle[1] - 0.62, saddle[2]];
+  limb(b, [saddle[0] + 0.01, saddle[1] - 0.08, saddle[2]], rearHub, 0.01, 0.01, FRAME, 5);
+  limb(b, bb, rearHub, 0.012, 0.012, FRAME, 5);
+  roadWheel(b, rearHub, 0.34);
+  // Cranks and chainring on the bracket.
+  limb(
+    b,
+    [bb[0], bb[1] + 0.09, bb[2] + 0.03],
+    [bb[0], bb[1] - 0.09, bb[2] + 0.03],
+    0.012,
+    0.012,
+    FRAME,
+    5,
+  );
+  b.at([bb[0], bb[1], bb[2] + 0.05], Math.PI / 2, () =>
+    wheel(b, [0, 0, 0], 0.09, 0.012, 8, FRAME, 0x8d9298, 0),
+  );
+  // The chain hangs from the ring in a few loose links.
+  for (let k = 0; k < 4; k++) {
+    limb(
+      b,
+      [bb[0] - 0.02 - k * 0.012, bb[1] - 0.08 - k * 0.07, bb[2] + 0.06],
+      [bb[0] - 0.03 - k * 0.012, bb[1] - 0.14 - k * 0.07, bb[2] + 0.06],
+      0.008,
+      0.008,
+      0x6a6f73,
+      4,
+    );
+  }
+  limb(
+    b,
+    [saddle[0] - 0.03, saddle[1] - 0.1, saddle[2]],
+    [saddle[0] - 0.24, saddle[1] - 0.14, saddle[2]],
+    0.017,
+    0.017,
+    FRAME,
+    5,
+  );
+  limb(b, bb, [bb[0] - 0.22, bb[1] + 0.16, bb[2]], 0.02, 0.02, FRAME, 5);
+  for (const [x, y] of [
+    [saddle[0] - 0.24, saddle[1] - 0.14],
+    [bb[0] - 0.22, bb[1] + 0.16],
+  ] as const) {
+    b.tri(
+      [x, y + 0.025, saddle[2] - 0.02],
+      [x - 0.045, y + 0.005, saddle[2]],
+      [x, y - 0.025, saddle[2] + 0.02],
+      PALETTE.tentWhite,
+    );
+    b.tri(
+      [x, y - 0.025, saddle[2] + 0.02],
+      [x - 0.03, y - 0.04, saddle[2]],
+      [x, y + 0.025, saddle[2] - 0.02],
+      PALETTE.tentWhite,
+    );
   }
 }
 
-/** Adds the figure and the two halves to `b`. Returns whether there was a bend to stand at. */
-export function addBrokenBike(b: MeshBuilder, track: Track, field: TerrainField): boolean {
-  const spot = brokenBikeSpot(track);
+/**
+ * Draws him where the bend says, standing on the drawn ground, facing the road, into the tile of his
+ * feet. Returns whether there was a bend to stand at.
+ */
+export function addBrokenBike(
+  tileOf: (x: number, z: number) => PropBuilder,
+  track: Track,
+  field: TerrainField,
+  table: SceneryTable,
+): boolean {
+  const spot = brokenBikeSpot(track, table);
   if (!spot) return false;
   const p = toWorld(track, spot.s, spot.lateral);
-  const y0 = field.heightAt(p.x, p.z);
-  const yaw = -p.heading;
-  const cos = Math.cos(yaw);
-  const sin = Math.sin(yaw);
-  // The figure's own frame: x across the road (right), y up, z back along the road.
-  const at = (x: number, y: number, z: number): Vec3 => [
-    p.x + x * cos + z * sin,
-    y0 + y,
-    p.z - x * sin + z * cos,
-  ];
-  const box = (x: number, y: number, z: number, size: Vec3, color: number, taper = 1): void => {
-    b.box(at(x, y, z), size, color, yaw, taper);
-  };
-
-  // The rider, as the bystanders are built, in his own kit: legs, shirt, head, a cap.
-  box(0, 0.45, 0, [0.42, 0.9, 0.32], PALETTE.bike);
-  box(0, 1.25, 0, [0.52, 0.75, 0.36], BROKEN_BIKE_KIT.shirt, 0.85);
-  box(0, 1.85, 0, [0.36, 0.38, 0.36], PALETTE.skin);
-  box(0, 2.1, 0, [0.4, 0.1, 0.4], BROKEN_BIKE_KIT.cap);
-  // Both arms out and a little forward, holding a half each.
-  for (const side of [-1, 1] as const) {
-    box(side * 0.55, 1.35, -0.1, [0.62, 0.14, 0.14], PALETTE.skin);
-    const hand = side * 0.95;
-    // The half: a wheel, a stub of frame, and the jagged end where it broke (frame colour, bright).
-    wheelDisc(b, at, hand, 1.0, -0.1 + side * 0.15, 0.34);
-    box(hand, 1.4, -0.1, [0.07, 0.07, 0.5], PALETTE.bike);
-    box(hand, 1.18, 0.1, [0.07, 0.45, 0.07], PALETTE.bike);
-    box(hand, 1.62, -0.35, [0.09, 0.16, 0.09], PALETTE.tentWhite);
-  }
+  const tile = tileOf(p.x, p.z);
+  // Facing the road: local +z toward it (the right side's yawToRoad).
+  const yaw = Math.atan2(-Math.cos(p.heading), -Math.sin(p.heading));
+  tile.at([p.x, surfaceAt(field, p.x, p.z), p.z], yaw, () => brokenBikeRider(tile));
   return true;
 }
