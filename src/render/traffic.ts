@@ -1,13 +1,17 @@
 import {
+  Camera,
+  Frustum,
   Group,
   InstancedMesh,
   Matrix4,
   MeshLambertMaterial,
   Color,
   Quaternion,
+  Sphere,
   Vector3,
 } from 'three';
 import { CENTRE, type HighwayPoint } from './bank';
+import { fogHides } from './cull';
 import { hash2 } from './noise';
 import { PropBuilder, wheel } from './props/propKit';
 
@@ -188,53 +192,88 @@ export function poseOf(plan: TrafficPlan, car: Car, time: number): CarPose {
 
 export interface Traffic {
   readonly group: Group;
-  /** Moves every car to where it is at `time` seconds. */
-  update(time: number): void;
+  /**
+   * Moves the cars to where they are at `time` seconds. With a camera, only the cars it can see
+   * (inside its view and short of the fog) are placed: they are packed to the front of each
+   * instanced mesh, whose `count` is how many, and a mesh with none is hidden. Returns how many
+   * cars were submitted. Without a camera every car is placed.
+   */
+  update(time: number, camera?: Camera): number;
 }
+
+/** A car's bounding sphere, metres from its center: half its length and a margin. */
+const radiusOf = (kind: VehicleKind): number => vehicleShape(kind).length / 2 + 0.5;
 
 export function buildTraffic(points: readonly HighwayPoint[]): Traffic {
   const plan = planTraffic(points);
   const group = new Group();
   group.name = 'traffic';
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const byKind = new Map<VehicleKind, { car: Car; index: number }[]>();
-  for (const car of plan.cars) {
-    const list = byKind.get(car.kind) ?? [];
-    list.push({ car, index: list.length });
-    byKind.set(car.kind, list);
-  }
-  const parts: { cars: Car[]; meshes: InstancedMesh[] }[] = [];
+  const byKind = new Map<VehicleKind, Car[]>();
+  for (const car of plan.cars) byKind.set(car.kind, [...(byKind.get(car.kind) ?? []), car]);
+  const parts: { cars: Car[]; colors: Color[]; radius: number; meshes: InstancedMesh[] }[] = [];
   for (const kind of KINDS) {
-    const cars = (byKind.get(kind) ?? []).map((e) => e.car);
+    const cars = byKind.get(kind) ?? [];
     if (cars.length === 0) continue;
     const shape = vehicleShape(kind);
     const meshes = [shape.body, shape.detail].map((part, i) => {
       const mesh = new InstancedMesh(part.build(), material, cars.length);
+      // The traffic culls its own cars, so the mesh's own bounding sphere (one car's) is not asked.
       mesh.frustumCulled = false;
       mesh.name = `traffic-${kind}-${i === 0 ? 'body' : 'detail'}`;
       group.add(mesh);
       return mesh;
     });
-    cars.forEach((car, i) => meshes[0]!.setColorAt(i, new Color(car.color)));
-    parts.push({ cars, meshes });
+    const colors = cars.map((car) => new Color(car.color));
+    colors.forEach((color, i) => meshes[0]!.setColorAt(i, color));
+    parts.push({ cars, colors, radius: radiusOf(kind), meshes });
   }
   const matrix = new Matrix4();
   const quat = new Quaternion();
   const up = new Vector3(0, 1, 0);
   const place = new Vector3();
   const size = new Vector3(1, 1, 1);
+  const frustum = new Frustum();
+  const view = new Matrix4();
+  const eye = new Vector3();
+  const forward = new Vector3();
+  const center = new Sphere();
   return {
     group,
-    update(time) {
-      for (const { cars, meshes } of parts) {
+    update(time, camera) {
+      if (camera) {
+        frustum.setFromProjectionMatrix(
+          view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+        );
+        camera.getWorldPosition(eye);
+        camera.getWorldDirection(forward);
+      }
+      let submitted = 0;
+      for (const { cars, colors, radius, meshes } of parts) {
+        let n = 0;
         cars.forEach((car, i) => {
           const pose = poseOf(plan, car, time);
+          if (camera) {
+            center.center.set(pose.x, pose.y + 1.2, pose.z);
+            center.radius = radius * pose.scale + 1.2;
+            if (fogHides(eye, forward, center.center, center.radius)) return;
+            if (!frustum.intersectsSphere(center)) return;
+          }
           quat.setFromAxisAngle(up, pose.yaw);
           matrix.compose(place.set(pose.x, pose.y, pose.z), quat, size.setScalar(pose.scale));
-          for (const mesh of meshes) mesh.setMatrixAt(i, matrix);
+          for (const mesh of meshes) mesh.setMatrixAt(n, matrix);
+          meshes[0]!.setColorAt(n, colors[i]!);
+          n++;
         });
-        for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+        for (const mesh of meshes) {
+          mesh.count = n;
+          mesh.visible = n > 0;
+          mesh.instanceMatrix.needsUpdate = true;
+        }
+        if (meshes[0]!.instanceColor) meshes[0]!.instanceColor.needsUpdate = true;
+        submitted += n;
       }
+      return submitted;
     },
   };
 }
