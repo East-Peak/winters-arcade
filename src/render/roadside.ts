@@ -653,6 +653,7 @@ export function planRoadside(
       const near = track.samples[Math.round(probe.s / track.step)]!;
       c.out.push({
         prop: 'roadClosedBarrier',
+        variant: end.barrier.width,
         x: end.barrier.x,
         y: surfaceAt(field, end.barrier.x, end.barrier.z) - 0.05,
         z: end.barrier.z,

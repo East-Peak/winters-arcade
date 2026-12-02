@@ -3,7 +3,7 @@ import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { toWorld } from '../track/query';
-import { addArm, ASPHALT_EDGE, EASE, planMouth, roadReach, type Arm } from './armMesh';
+import { addArm, ASPHALT_EDGE, earClip, EASE, planMouth, roadReach, type Arm } from './armMesh';
 import { PALETTE } from './palette';
 import { PropBuilder } from './props/propKit';
 import { buildRoad } from './roadMesh';
@@ -71,13 +71,13 @@ describe('the side roads at the two T junctions', () => {
     }
   });
 
-  it("draws nothing on the race road's asphalt: every vertex of every arm is outside its edge (to 0.1 m)", () => {
+  it("draws nothing on the race road's asphalt beyond a hand's width: every vertex of every arm is outside its edge, or within 0.35 m of it (the mouth overlaps the edge so no shoulder shows between)", () => {
     for (const { name, arm } of arms) {
       for (const v of verticesOf(arm)) {
         expect(
           roadReach(track, v.x, v.z).distance,
           `${name} at ${Math.round(v.x)}, ${Math.round(v.z)}`,
-        ).toBeGreaterThan(ASPHALT_EDGE - 0.1);
+        ).toBeGreaterThan(ASPHALT_EDGE - 0.35);
       }
     }
   });
@@ -248,17 +248,21 @@ describe('every arm lies on the ground it leaves from', () => {
   });
 });
 
-describe('the dead end straight on at the 1060 bend', () => {
-  it('goes on ahead of the turn for the 26 m stub past where it clears the race road, with a barrier across its end', () => {
+describe('the dead end at the 1060 bend: a proper T, closed by a barrier', () => {
+  it('leaves square to the race road for the 26 m stub past where it clears it, with a barrier as wide as the road across its end', () => {
     expect(plan.deadEnds).toHaveLength(1);
     const end = plan.deadEnds[0]!;
     const mouth = planMouth(track, end.road);
     const length = Math.hypot(end.road.bx - end.road.ax, end.road.bz - end.road.az);
     expect(length - mouth.start).toBeCloseTo(DEAD_END_LENGTH, 6);
-    // It leaves the road straight on: its direction is the road's own where it begins.
+    // It leaves the road square, like the side roads: across the road's own direction where it begins.
     const road = toWorld(track, roadReach(track, end.road.ax, end.road.az).s, 0);
-    expect(end.road.dx).toBeCloseTo(Math.sin(road.heading), 6);
-    expect(end.road.dz).toBeCloseTo(-Math.cos(road.heading), 6);
+    expect(
+      end.road.dx * Math.sin(road.heading) + end.road.dz * -Math.cos(road.heading),
+    ).toBeCloseTo(0, 6);
+    // Its edges clear the asphalt together (no sliver alongside the road), and the first full row is at the mouth.
+    expect(Math.abs(mouth.exit[0] - mouth.exit[1])).toBeLessThan(2);
+    expect(end.road.stopBar).toBe(true);
     // The barrier stands across its end, on the axis, turned along it.
     const barrier = plan.placements.find((p) => p.prop === 'roadClosedBarrier')!;
     expect(barrier).toBeDefined();
@@ -268,7 +272,42 @@ describe('the dead end straight on at the 1060 bend', () => {
     expect(Math.abs(along - (length - 1.2))).toBeLessThan(0.01);
     expect(Math.abs(across)).toBeLessThan(0.01);
     expect(Math.sin(barrier.yaw)).toBeCloseTo(end.road.dx, 6);
+    // It spans the road it closes, with a little over (the placement carries the width the model is built to).
+    expect(barrier.variant).toBeCloseTo((end.road.width ?? 0) + 0.8, 6);
     // And it is no road for riders: well clear of the race road's shoulder.
     expect(roadReach(track, barrier.x, barrier.z).distance).toBeGreaterThan(14);
+  });
+});
+
+describe('filling a mouth: ear clipping', () => {
+  const area = (pts: readonly (readonly [number, number])[], tris: number[][]): number =>
+    tris.reduce((sum, [a, b, c]) => {
+      const [p, q, r] = [pts[a!]!, pts[b!]!, pts[c!]!];
+      return sum + Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
+    }, 0);
+
+  it('covers a square exactly, whichever way round it is wound', () => {
+    const sq: [number, number][] = [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+      [0, 4],
+    ];
+    expect(area(sq, earClip(sq))).toBeCloseTo(16, 9);
+    expect(area([...sq].reverse(), earClip([...sq].reverse()))).toBeCloseTo(16, 9);
+  });
+
+  it('covers a concave L exactly (a fan from one corner would not)', () => {
+    const l: [number, number][] = [
+      [0, 0],
+      [6, 0],
+      [6, 2],
+      [2, 2],
+      [2, 6],
+      [0, 6],
+    ];
+    const tris = earClip(l);
+    expect(tris).toHaveLength(4);
+    expect(area(l, tris)).toBeCloseTo(6 * 2 + 2 * 4, 9);
   });
 });

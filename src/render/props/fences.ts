@@ -101,26 +101,32 @@ export function crowdBarrier(b: PropBuilder, panels: number): void {
 }
 
 /**
- * A road-closed barrier across a road's end: two striped boards on trestle legs, 6.4 m wide, red and
- * white, no lettering. Its front faces +z; the boards run along x.
+ * A road-closed barrier across a road's end: two striped boards on trestle legs, `width` metres wide (the
+ * road's own), red and white, no lettering, `k` times the height of a real one (the riders' scale). Its front
+ * faces +z; the boards run along x.
  */
-export function roadClosedBarrier(b: PropBuilder): void {
-  for (const x of [-2.9, 2.9]) {
-    for (const z of [-0.2, 0.2]) b.box([x, 0.55, z], [0.1, 1.1, 0.1], PROP.steelDark);
+export function roadClosedBarrier(b: PropBuilder, width = 6.4, k = 1): void {
+  const legAt = width / 2 - 0.3;
+  for (const x of [-legAt, legAt]) {
+    for (const z of [-0.2 * k, 0.2 * k])
+      b.box([x, 0.55 * k, z], [0.1 * k, 1.1 * k, 0.1 * k], PROP.steelDark);
   }
+  const pitch = 0.8 * k;
+  const stripes = Math.max(2, Math.round(width / pitch));
+  const step = width / stripes;
   for (const [y0, y1] of [
-    [0.5, 0.75],
-    [0.85, 1.1],
+    [0.5 * k, 0.75 * k],
+    [0.85 * k, 1.1 * k],
   ] as const) {
-    b.box([0, (y0 + y1) / 2, 0], [6.4, y1 - y0, 0.06], PROP.signWhite);
-    // Red stripes across the face, 0.4 m wide every 0.8 m.
-    for (let k = 0; k < 8; k++) {
-      const x0 = -3.2 + k * 0.8;
-      for (const z of [0.031, -0.031]) {
+    b.box([0, (y0 + y1) / 2, 0], [width, y1 - y0, 0.06 * k], PROP.signWhite);
+    // Red stripes across the face, half of every pitch.
+    for (let n = 0; n < stripes; n++) {
+      const x0 = -width / 2 + n * step;
+      for (const z of [0.031 * k, -0.031 * k]) {
         const flip = z < 0;
         const [a, c] = [
           [x0, y0, z],
-          [x0 + 0.4, y1, z],
+          [x0 + step / 2, y1, z],
         ] as const;
         if (flip)
           b.quad([a[0], c[1], z], [c[0], c[1], z], [c[0], a[1], z], [a[0], a[1], z], PROP.signRed);

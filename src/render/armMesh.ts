@@ -32,6 +32,8 @@ export interface Arm {
   readonly width?: number;
   /** A side road has a stop line and no center line or pale shoulders; the cross road is the race road's own kind. */
   readonly style?: 'stub' | 'road';
+  /** A stop line across the right-hand lane near the mouth, and the center line (if any) begins beyond it. */
+  readonly stopBar?: boolean;
 }
 
 /** The outer edge of the race road's asphalt, metres from its centerline. */
@@ -253,7 +255,7 @@ export function addArm(
         color === PALETTE.edgeLine || color === PALE
           ? lineStart
           : color === PALETTE.yellowLine
-            ? mouth.axisExit + 0.3
+            ? mouth.axisExit + (arm.stopBar ? 3.6 : 0.3)
             : t0;
       if (t1 <= from) continue;
       const a = Math.max(t0, from);
@@ -261,47 +263,15 @@ export function addArm(
     }
   }
 
-  // Between the race road's edge and the first row: a fan from a point just outside the middle of the
-  // edge (the edge is curved, so the axis at the first row can still be on the asphalt), round the edge.
-  const first = tile(mouth.start);
-  const [cl, cr] = mouth.corners;
-  const edgePoints: [number, number][] = [];
-  for (let k = 1; k < 4; k++) {
-    const x = cl[0] + ((cr[0] - cl[0]) * k) / 4;
-    const z = cl[2] + ((cr[2] - cl[2]) * k) / 4;
-    // The chord's point carried onto the race road's edge: along the line out from the road's centerline.
-    const near = roadReach(track, x, z);
-    const c = toWorld(track, near.s, 0);
-    const [vx, vz] = [x - c.x, z - c.z];
-    const l = Math.hypot(vx, vz) || 1;
-    const [ex, ez] = [
-      c.x + (vx / l) * (ASPHALT_EDGE + 0.002),
-      c.z + (vz / l) * (ASPHALT_EDGE + 0.002),
-    ];
-    edgePoints.push([
-      (ex - arm.ax) * mouth.n[0] + (ez - arm.az) * mouth.n[1],
-      (ex - arm.ax) * mouth.r[0] + (ez - arm.az) * mouth.r[1],
-    ]);
-  }
-  const [mt, mu] = edgePoints[1]!;
-  const mid = at(Math.min(mt + 0.4, mouth.start), mu, LIFT - 0.01);
-  const ring: Vec3[] = [
-    at(mouth.start, -w, LIFT - 0.01),
-    yAt(cl[0], cl[2], LIFT - 0.01),
-    ...edgePoints.map(([t, u]) => at(t, u, LIFT - 0.01)),
-    yAt(cr[0], cr[2], LIFT - 0.01),
-    at(mouth.start, w, LIFT - 0.01),
-  ];
-  for (let i = 0; i + 1 < ring.length; i++)
-    topTri(first, mid, ring[i]!, ring[i + 1]!, PALETTE.asphalt);
-
-  // The corner flares: a fan from each corner out to a curve (a quadratic with the corner as its
-  // control point) from the arm's edge to the race road's edge; the arm's edge line follows the curve.
-  for (const e of [0, 1]) {
+  // The mouth: one outline of asphalt from the first row's edges, out round the two flares (a quadratic with
+  // the corner as its control point, from the arm's edge to the race road's edge), and along the race road's
+  // own edge (a hand inside it, so no sliver of shoulder can show between the two), filled as one piece. The
+  // arm's edge lines follow the flare curves.
+  const steps = 8;
+  const curves = [0, 1].map((e) => {
     const corner = mouth.corners[e]!;
     const [a, b] = mouth.flareEnds[e]!;
-    const curve: Vec3[] = [];
-    const steps = 8;
+    const out: [number, number][] = [];
     for (let k = 0; k <= steps; k++) {
       const q = k / steps;
       let x = (1 - q) ** 2 * a[0] + 2 * q * (1 - q) * corner[0] + q * q * b[0];
@@ -314,12 +284,46 @@ export function addArm(
         const l = Math.hypot(vx, vz) || 1;
         [x, z] = [c.x + (vx / l) * (ASPHALT_EDGE + 0.01), c.z + (vz / l) * (ASPHALT_EDGE + 0.01)];
       }
-      curve.push(yAt(x, z, LIFT - 0.01));
+      out.push([x, z]);
     }
-    const c0 = yAt(corner[0], corner[2], LIFT - 0.01);
+    return out;
+  });
+  const alongOf = (p: readonly [number, number]): number =>
+    (p[0] - arm.ax) * mouth.n[0] + (p[1] - arm.az) * mouth.n[1];
+  const outline: [number, number][] = [point(arm, mouth.start, -w)];
+  if (alongOf(curves[0]![0]!) < mouth.start) outline.push(...curves[0]!);
+  else outline.push(...curves[0]!.slice(1));
+  // Along the race road's edge from the left flare's foot to the right flare's.
+  const foot = (e: number): number => roadReach(track, ...curves[e]![steps]!).s;
+  const [sL, sR] = [foot(0), foot(1)];
+  const edgeSteps = Math.max(1, Math.ceil(Math.abs(sR - sL) / 2));
+  for (let k = 1; k < edgeSteps; k++) {
+    const road = toWorld(track, sL + ((sR - sL) * k) / edgeSteps, 0);
+    const side = mouth.gap.side;
+    const lateral = side * (ASPHALT_EDGE - 0.3);
+    outline.push([
+      road.x + Math.cos(road.heading) * lateral,
+      road.z + Math.sin(road.heading) * lateral,
+    ]);
+  }
+  const right = [...curves[1]!].reverse();
+  if (alongOf(right[right.length - 1]!) < mouth.start) outline.push(...right);
+  else outline.push(...right.slice(0, -1));
+  outline.push(point(arm, mouth.start, w));
+  const fill = tileOf(...point(arm, mouth.start, 0));
+  for (const tri of earClip(outline)) {
+    const [p, q, r] = tri.map((idx) => yAt(outline[idx]![0], outline[idx]![1], LIFT - 0.01)) as [
+      Vec3,
+      Vec3,
+      Vec3,
+    ];
+    topTri(fill, p, q, r, PALETTE.asphalt);
+  }
+  // The edge line round each curve, a hand inside it: the arm's own inset at the arm's end, none at the road's edge.
+  for (const e of [0, 1]) {
+    const corner = mouth.corners[e]!;
     const flare = tileOf(corner[0], corner[2]);
-    for (let k = 0; k < steps; k++) topTri(flare, c0, curve[k]!, curve[k + 1]!, PALETTE.asphalt);
-    // The edge line round the curve, a hand inside it: the arm's own inset at the arm's end, none at the road's edge.
+    const curve = curves[e]!.map(([x, z]) => yAt(x, z, LIFT - 0.01));
     for (let k = 0; k < steps; k++) {
       const strip = (p: Vec3, q: number): [Vec3, Vec3] => {
         const [dx, dz] = [corner[0] - p[0], corner[2] - p[2]];
@@ -336,7 +340,7 @@ export function addArm(
   }
 
   // A side road: a stop line across its right-hand lane (as seen leaving it), 2 to 3 m from the mouth.
-  if (style === 'stub') {
+  if (style === 'stub' || arm.stopBar) {
     const t = mouth.start + 2.2;
     const lane: [number, number] = [-(w - 0.4), -0.15];
     top(
@@ -348,4 +352,59 @@ export function addArm(
       PALETTE.edgeLine,
     );
   }
+}
+
+/**
+ * Triangulates a simple polygon of (x, z) points (either winding) by ear clipping, as index triples. A polygon
+ * that is not simple enough to clip (no ear found) falls back to a fan from its first point.
+ */
+export function earClip(
+  points: readonly (readonly [number, number])[],
+): [number, number, number][] {
+  const n = points.length;
+  if (n < 3) return [];
+  const area2 = points.reduce((sum, p, i) => {
+    const q = points[(i + 1) % n]!;
+    return sum + (p[0] * q[1] - q[0] * p[1]);
+  }, 0);
+  const sign = area2 >= 0 ? 1 : -1;
+  const cross = (
+    a: readonly [number, number],
+    b: readonly [number, number],
+    c: readonly [number, number],
+  ): number => sign * ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  const inside = (
+    p: readonly [number, number],
+    a: readonly [number, number],
+    b: readonly [number, number],
+    c: readonly [number, number],
+  ): boolean => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+  const idx = Array.from({ length: n }, (_, i) => i);
+  const out: [number, number, number][] = [];
+  let guard = 0;
+  while (idx.length > 3 && guard++ < n * n) {
+    let clipped = false;
+    for (let k = 0; k < idx.length; k++) {
+      const [i0, i1, i2] = [
+        idx[(k + idx.length - 1) % idx.length]!,
+        idx[k]!,
+        idx[(k + 1) % idx.length]!,
+      ];
+      const [a, b, c] = [points[i0]!, points[i1]!, points[i2]!];
+      if (cross(a, b, c) <= 1e-9) continue;
+      if (idx.some((j) => j !== i0 && j !== i1 && j !== i2 && inside(points[j]!, a, b, c)))
+        continue;
+      out.push([i0, i1, i2]);
+      idx.splice(k, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) {
+      // Degenerate: fan what is left.
+      for (let k = 1; k + 1 < idx.length; k++) out.push([idx[0]!, idx[k]!, idx[k + 1]!]);
+      return out;
+    }
+  }
+  if (idx.length === 3) out.push([idx[0]!, idx[1]!, idx[2]!]);
+  return out;
 }

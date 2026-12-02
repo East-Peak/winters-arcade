@@ -14,7 +14,7 @@ const end = planDeadEnd(track, AT, shoulderAt(table, AT).out);
 describe('the dead-end road', () => {
   it('leaves the race road cleanly: both its edges clear the asphalt within a flare of each other (no long sliver along the road)', () => {
     const [left, right] = end.mouth.exit;
-    expect(Math.abs(left - right)).toBeLessThanOrEqual(2 * FLARE);
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(FLARE);
   });
 
   it('is a short stub that stops before it reaches the cross road', () => {

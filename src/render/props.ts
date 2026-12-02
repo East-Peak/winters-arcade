@@ -32,6 +32,7 @@ import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS, standDriver } from './props/smo
 import { PERSON_SCALE } from './personBody';
 import { Bakery, type BakeJob } from './bakery';
 import { lazyPair } from './props/lazyPair';
+import { roadClosedBarrier } from './props/fences';
 import { tractorDiscLump } from './props/farmKit';
 import { treeDistantLump, treeLump } from './props/treeKit';
 import { TREE_SHAPES } from './trees';
@@ -65,12 +66,12 @@ import type { TerrainField } from './terrainField';
 const OAK_TILE = 96;
 /** People are cut into cells of this side, metres, each its own near/far crowd. */
 const PEOPLE_CELL = 32;
-/** A person is near until his cell's edge is this far from the camera, metres (about where he is 30 px tall). */
-const PEOPLE_NEAR_AT = 58;
+/** A person is near until his cell's edge is this far from the camera, metres (a generous distance: he is still 20 px tall). */
+const PEOPLE_NEAR_AT = 110;
 /** How far a figure reaches from its place: a prop or tree, a person. */
 const TILE_MARGIN = 20;
 /** Buildings, machines, barriers and lamps are near until the edge of their group is this far from the camera, metres. */
-const THINGS_NEAR_AT = 85;
+const THINGS_NEAR_AT = 140;
 const PERSON_MARGIN = 3;
 /** A tile this far from the start has its far models baked after the first frame (the fog hides it until then), metres. */
 const FAR_BAKE_AT = 700;
@@ -136,6 +137,13 @@ function plantProps(
     if (p.prop.startsWith('spectator:')) {
       const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
       tile.at([p.x, p.y, p.z], p.yaw, () => spectator(tile, pose, p.variant ?? 0));
+      continue;
+    }
+    if (p.prop === 'roadClosedBarrier') {
+      // As wide as the road it closes (the placement carries the width), at the riders' height.
+      tile.at([p.x, p.y, p.z], p.yaw, () =>
+        roadClosedBarrier(tile, p.variant ?? 6.4, PERSON_SCALE),
+      );
       continue;
     }
     if (p.prop in SMOOTH_PROPS) {
