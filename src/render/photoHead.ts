@@ -1,12 +1,12 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { HEAD_HAIR, HEAD_SKIN } from './headAtlas.generated';
 import { FRIEND_HEAD_SCALE } from './friendHead';
-import { blobRings, Lump, type Ring } from './lump';
+import { Lump, type Ring } from './lump';
 import { headLump, type RoundRig } from './riderRound';
 
 /*
  * The friend's photo head: a real 3D head (its skull and jaw shaped to the outlines of the photo sheet's front
- * and profile views, a real nose, brow, chin and ears) with the photographs painted on it. Each vertex knows
+ * and profile views, a real nose, chin and jaw) with the photographs painted on it. Each vertex knows
  * how much of each of the four photographed views (front, the two profiles, the back) it takes, from the way
  * its surface faces, and where in each it lies (a flat projection of its own place on the head): the material
  * (photoMaterial.ts) mixes the views by those weights, under the same toon lighting as the riders.
@@ -52,7 +52,7 @@ export const FRONT_ZERO = 1.1;
 export const BACK_ZERO = 2.0;
 export const BACK_FULL = 2.65;
 /** The photo gives way to the hair's own color over this height on the crown (metres in the head's frame). */
-export const CROWN_FADE: readonly [number, number] = [0.093, 0.112];
+export const CROWN_FADE: readonly [number, number] = [0.085, 0.113];
 
 const smooth = (e0: number, e1: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
@@ -209,15 +209,13 @@ function neck(lump: Lump): void {
   lump.loft([ring(290, 0.001), ring(296), ring(330), ring(371), ring(373, 0.97)], 28);
 }
 
-/** The head: skull and jaw with a soft nose bump, small ear lobes, and a neck. The photos give the rest. */
+/** The head: skull and jaw with a soft nose bump, and a neck (the ears are painted). The photos give the rest. */
 function headShape(): Lump {
   const lump = new Lump();
   skull(lump);
   neck(lump);
-  // Ears: small rounded lobes close to the skull.
-  for (const s of [-1, 1]) {
-    lump.loft(blobRings([s * 0.0865, yOf(212), zOf(224)], [0.005, 0.029, 0.018], 2, HEAD_SKIN), 8);
-  }
+  // No ear geometry: the profile photographs carry the ears on the skull's own side, so from behind there is no
+  // sliver standing out past the skull.
   return lump;
 }
 

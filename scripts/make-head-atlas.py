@@ -152,7 +152,10 @@ def main():
         cell = cells[view]
         c, r = CELL_AT[view]
         atlas[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = cell
-    img = Image.fromarray(atlas, 'RGBA')
+    # Opaque: every texel has a color (the spread of the head's own edge colors past its outline), so a point of the
+    # head that lands a pixel outside a photograph's outline takes the edge's color, not a gap; and no browser
+    # premultiplies a color away on decode.
+    img = Image.fromarray(atlas[..., :3], 'RGB')
     if out_png:
         img.save(out_png)
     buf = io.BytesIO()
