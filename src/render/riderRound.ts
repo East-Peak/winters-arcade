@@ -1131,6 +1131,10 @@ export interface Detail {
   hairStep?: number;
   /** The jersey's pocket band: riders only. */
   band?: boolean;
+  /** A head without its small features or hair shell (a far person): the same shape and colors. */
+  plain?: boolean;
+  /** Joint balls and hands as the thinnest solids. */
+  coarse?: boolean;
 }
 
 const thin = (rings: Ring[], d: Detail): Ring[] => {
@@ -1275,7 +1279,7 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     [-0.105, 0.025, 0.035, -0.035],
     [-0.115, 0, 0, -0.04],
   ];
-  const hairColor = hair?.color ?? HAIR;
+  const hairColor = hair?.cap ?? hair?.color ?? HAIR;
   const hairOrSkin = (y: number) => (a: number) =>
     y > -0.04 && Math.sin(a) > 0.45 ? hairColor : skin;
   lump.loft(
@@ -1290,7 +1294,7 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     ),
     d.sides ?? 8,
   );
-  if (hair) {
+  if (hair && !d.plain) {
     // The hair (or the cap) is the head's own rings stood off the skull: a shell over the crown and
     // the back, drawn into the skin at the face so it ends in a hairline, not a wig.
     const rows = hair.cap === undefined ? profile.slice(0, 6) : profile.slice(0, 4);
@@ -1335,32 +1339,34 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
       lump.patch(grid, () => hair.cap!, [0, -1, 0]);
     }
   }
-  // A small wedge of a nose under the glasses, and a short dark mouth line.
-  lump.loft(
-    tubeRings(
-      at(0, -0.008, -0.088),
-      at(0, -0.045, -0.106),
-      [
-        { t: 0, r: 0.011, color: skin },
-        { t: 1, r: 0.007, color: skin },
-      ],
-      { end: true },
-    ),
-    4,
-  );
-  lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
-  if (hair) {
-    // No glasses on a bare head: two small dark eyes under the brow.
-    for (const x of [-1, 1]) {
-      lump.loft(blobRings(at(x * 0.03, 0.03, -0.09), [0.01, 0.007, 0.005], 2, 0x2a2018), 4);
-    }
-  }
-  // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).
-  for (const x of [-1, 1]) {
+  if (!d.plain) {
+    // A small wedge of a nose under the glasses, and a short dark mouth line.
     lump.loft(
-      blobRings(at(x * 0.0775, HELMET.ear.mid, HELMET.ear.z), [0.01, 0.026, 0.02], 2, skin),
-      5,
+      tubeRings(
+        at(0, -0.008, -0.088),
+        at(0, -0.045, -0.106),
+        [
+          { t: 0, r: 0.011, color: skin },
+          { t: 1, r: 0.007, color: skin },
+        ],
+        { end: true },
+      ),
+      4,
     );
+    lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
+    if (hair) {
+      // No glasses on a bare head: two small dark eyes under the brow.
+      for (const x of [-1, 1]) {
+        lump.loft(blobRings(at(x * 0.03, 0.03, -0.09), [0.01, 0.007, 0.005], 2, 0x2a2018), 4);
+      }
+    }
+    // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).
+    for (const x of [-1, 1]) {
+      lump.loft(
+        blobRings(at(x * 0.0775, HELMET.ear.mid, HELMET.ear.z), [0.01, 0.026, 0.02], 2, skin),
+        5,
+      );
+    }
   }
   return lump;
 }
@@ -1468,7 +1474,12 @@ const HELMET_DARK = 0x14141a;
  * at the crown. A thin (about 1.2 cm) near-black rim band runs round the edge; three tapered vent
  * slots follow the egg on top and two short slots mark the brow.
  */
-export function helmetLump(kit: Pick<Kit, 'helmet'>, sides = 20, step = 1): Lump {
+export function helmetLump(
+  kit: Pick<Kit, 'helmet'>,
+  sides = 20,
+  step = 1,
+  vents = step <= 1,
+): Lump {
   const lump = new Lump();
   const lip = 0.004; // the dark underside below the rim: a thin line
   const section = (z: number, top: number, rx: number, scale = 1): Ring => {
@@ -1506,7 +1517,7 @@ export function helmetLump(kit: Pick<Kit, 'helmet'>, sides = 20, step = 1): Lump
   rings.push(section(last[0] + 0.0005, last[1], last[2], 0));
   lump.loft(rings, sides);
   // Vent slots: dark strips laid on the shell's surface, wide at the front, tapering toward the tail.
-  for (const v of step > 1 ? [] : VENTS) {
+  for (const v of vents ? VENTS : []) {
     const grid: V3[][] = [];
     for (let i = 0; i <= 6; i++) {
       const z = v.z0 + ((v.z1 - v.z0) * i) / 6;
@@ -1726,7 +1737,7 @@ export function forearmLump(rig: RoundRig, d: Detail = {}): Lump {
   // The hand: a sphere about 9 cm across, the bar passing through its centre.
   const h = LIFE.hand * rig.hand;
   lump.loft(
-    blobRings(at(0, -FOREARM, 0), [h, h, h], (d.step ?? 1) > 1 ? 3 : 6, rig.skin),
+    blobRings(at(0, -FOREARM, 0), [h, h, h], d.coarse ? 1 : (d.step ?? 1) > 1 ? 3 : 6, rig.skin),
     d.sides ?? 8,
   );
   return lump;
@@ -1768,7 +1779,7 @@ export function shinLump(rig: RoundRig, d: Detail = {}, trouser?: number): Lump 
   const R = LIMB_RADIUS;
   const skin = trouser ?? rig.skin;
   const sock = trouser ?? SOCK;
-  ball(lump, at(0, 0, 0), (R.thighKnee + 0.003) * L, skin, d.sides ?? 8, 2);
+  ball(lump, at(0, 0, 0), (R.thighKnee + 0.003) * L, skin, d.sides ?? 8, d.coarse ? 1 : 2);
   lump.loft(
     thin(
       tubeRings(at(0, 0, 0), at(0, -rig.shin, 0), [

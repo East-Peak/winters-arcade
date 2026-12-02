@@ -104,9 +104,11 @@ export function person(
   shirt: number,
   options: PersonOptions = {},
 ): void {
+  const top = CROWD_BARRIER_TOP / PERSON_SCALE;
   b.placeFigure(
-    personFigure(pose, shirt, options.bottle ?? shirt, CROWD_BARRIER_TOP / PERSON_SCALE).geometry,
+    personFigure(pose, shirt, options.bottle ?? shirt, top).geometry,
     PERSON_SCALE,
+    personFigure(pose, shirt, options.bottle ?? shirt, top, true).geometry,
   );
 }
 

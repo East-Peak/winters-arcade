@@ -35,6 +35,7 @@ import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
+import { chooseCrowd, type PersonLod } from './personLod';
 import { mergeStatic } from './mergeStatic';
 import { withRunOut } from './runout';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
@@ -141,6 +142,8 @@ export class GameScene {
   private built: { course: string; ms: number } | null = null;
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
   private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
+  /** The crowds, each in a near and a far version: the distance picks one. */
+  private crowds: PersonLod[] = [];
   private readonly forward = new Vector3();
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
@@ -258,6 +261,10 @@ export class GameScene {
       }
     });
     this.tiles = tiles;
+    this.crowds = [];
+    root.traverse((node) => {
+      if (node.userData.personLod) this.crowds.push(node.userData.personLod as PersonLod);
+    });
     this.traffic = null;
     root.traverse((node) => {
       if (node.userData.traffic) this.traffic = node.userData.traffic as Traffic;
@@ -411,6 +418,12 @@ export class GameScene {
     this.camera.getWorldDirection(this.forward);
     for (const tile of this.tiles) {
       tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
+    }
+    for (const crowd of this.crowds) {
+      const shown = chooseCrowd(crowd, this.camera.position.distanceTo(crowd.centre));
+      const hidden = fogHides(this.camera.position, this.forward, crowd.centre, crowd.radius);
+      crowd.near.visible = !hidden && shown === crowd.near;
+      crowd.far.visible = !hidden && shown === crowd.far;
     }
     this.renderer.render(this.scene, this.camera);
     if (this.afterFirstFrame) {

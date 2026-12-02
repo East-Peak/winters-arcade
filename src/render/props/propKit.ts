@@ -45,28 +45,36 @@ export class PropBuilder extends MeshBuilder {
    * Smooth, rider-built figures standing in this builder's frames: kept apart from the flat-shaded
    * triangles so the scene can draw them in the riders' own material (see `bakeFigures`).
    */
-  readonly figures: { geometry: BufferGeometry; scale: number; matrix: Matrix4 }[] = [];
+  readonly figures: {
+    geometry: BufferGeometry;
+    far: BufferGeometry | undefined;
+    scale: number;
+    matrix: Matrix4;
+  }[] = [];
 
   /** Stand a figure (built facing -z, feet at y = 0) at the current frame, facing the frame's +z. */
-  placeFigure(geometry: BufferGeometry, scale: number): this {
+  placeFigure(geometry: BufferGeometry, scale: number, far?: BufferGeometry): this {
     const f = this.frame;
     const matrix = new Matrix4()
       .makeTranslation(f.x, f.y, f.z)
       .multiply(new Matrix4().makeRotationY(Math.atan2(f.sin, f.cos) + Math.PI))
       .multiply(new Matrix4().makeScale(scale, scale, scale));
-    this.figures.push({ geometry, scale, matrix });
+    this.figures.push({ geometry, far, scale, matrix });
     return this;
   }
 
   /** The figures, in the world, as one smooth indexed geometry; null when there are none. */
-  bakeFigures(): BufferGeometry | null {
+  bakeFigures(far = false): BufferGeometry | null {
     if (this.figures.length === 0) return null;
     const pos: number[] = [];
     const nor: number[] = [];
     const col: number[] = [];
     const idx: number[] = [];
-    for (const { geometry, matrix } of this.figures) {
-      const g = geometry.clone().applyMatrix4(matrix);
+    for (const figure of this.figures) {
+      const { matrix } = figure;
+      const g = (far ? (figure.far ?? figure.geometry) : figure.geometry)
+        .clone()
+        .applyMatrix4(matrix);
       const base = pos.length / 3;
       for (const [name, out] of [
         ['position', pos],

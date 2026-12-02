@@ -60,6 +60,8 @@ const BIB = 0x232428;
 const SHOE = 0xe4e0d4;
 const FRAME = 0x2b2d31;
 const SCUFF = 0x8c4a3a;
+/** The pale inside of the broken metal. */
+const SPLINTER = 0xc9d3da;
 
 export interface BrokenBikeSpot {
   /** Distance along the lap. */
@@ -176,7 +178,7 @@ export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: Half
         [0.012 * sc, rimOuter, bike.rimColor],
         [0.011 * sc, rimInner, bike.rimColor],
       ];
-      const sides = 12;
+      const sides = 20;
       const at = (dz: number, r: number, i: number): Vec3 => {
         const a = (i / sides) * Math.PI * 2;
         return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + dz];
@@ -214,17 +216,43 @@ export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: Half
         b.quad(quad[3], quad[2], quad[1], quad[0], SPOKE);
       }
     };
-    const jagged = (end: Vec3, toward: Vec3): void => {
+    // The broken end: a ring of splintered points in the pale inside color of the metal, longer and
+    // shorter in turn, standing out from the tube's cut.
+    const jagged = (end: Vec3, toward: Vec3, radius: number): void => {
       if (!b) return;
       const [p, q] = [turn(end), turn(toward)];
-      const d = norm3(sub3(p, q));
-      const e = (k: number, up: number, side: number): Vec3 => [
-        p[0] + d[0] * k,
-        p[1] + up,
-        p[2] + side,
-      ];
-      b.tri(e(0, 0.035, -0.03), e(0.05, 0.005, 0), e(0, -0.035, 0.03), PALETTE.tentWhite);
-      b.tri(e(0, -0.035, 0.03), e(0.03, -0.05, 0), e(0, 0.035, -0.03), PALETTE.tentWhite);
+      const axis = norm3(sub3(p, q));
+      const seed: Vec3 = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = norm3(cross3(axis, seed));
+      const w = cross3(axis, u);
+      const r = halfTube(radius);
+      const ring = (k: number, reach: number): Vec3 => {
+        const t = (k / 6) * Math.PI * 2;
+        return [
+          p[0] + (u[0] * Math.cos(t) + w[0] * Math.sin(t)) * r + axis[0] * reach,
+          p[1] + (u[1] * Math.cos(t) + w[1] * Math.sin(t)) * r + axis[1] * reach,
+          p[2] + (u[2] * Math.cos(t) + w[2] * Math.sin(t)) * r + axis[2] * reach,
+        ];
+      };
+      for (let k = 0; k < 6; k++) {
+        const apex = (k + 0.5) / 6;
+        const t = apex * Math.PI * 2;
+        const tip: Vec3 = [
+          p[0] +
+            axis[0] * r * (k % 2 === 0 ? 2.4 : 1.1) +
+            (u[0] * Math.cos(t) + w[0] * Math.sin(t)) * r * 0.5,
+          p[1] +
+            axis[1] * r * (k % 2 === 0 ? 2.4 : 1.1) +
+            (u[1] * Math.cos(t) + w[1] * Math.sin(t)) * r * 0.5,
+          p[2] +
+            axis[2] * r * (k % 2 === 0 ? 2.4 : 1.1) +
+            (u[2] * Math.cos(t) + w[2] * Math.sin(t)) * r * 0.5,
+        ];
+        const [a0, a1] = [ring(k, 0), ring(k + 1, 0)];
+        // Both faces, so the splinters show from either side.
+        b.tri(a0, a1, tip, SPLINTER);
+        b.tri(a1, a0, tip, SPLINTER, 0.8);
+      }
     };
     const stubTop =
       half === 'front'
@@ -248,8 +276,8 @@ export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: Half
           ] as const);
     rod(stubTop[0], stubTop[1], T.top);
     rod(stubDown[0], stubDown[1], T.down, 6);
-    jagged(stubTop[1], stubTop[0]);
-    jagged(stubDown[1], stubDown[0]);
+    jagged(stubTop[1], stubTop[0], T.top);
+    jagged(stubDown[1], stubDown[0], T.down);
     if (half === 'front') {
       const headTop = v(bike.headTubeTop);
       const headBottom = v(bike.headTubeBottom);
@@ -358,8 +386,13 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
   };
   const spec: FigureSpec = {
     ...POSES.standing,
-    pitch: 0,
-    drop: 0.02,
+    // Proud: legs straight, feet a shoulder apart, the chest up.
+    pitch: 0.07,
+    drop: 0,
+    feet: [
+      { x: -0.14, z: 0, turn: 0.12 },
+      { x: 0.14, z: 0, turn: -0.12 },
+    ],
     arms: [
       { abs: fig(halves.rear.hand), hint: [-0.4, -0.8, 0.3] },
       { abs: fig(halves.front.hand), hint: [0.4, -0.8, 0.3] },
@@ -372,11 +405,12 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
   b.placeFigure(geometry, S);
   if (friend) {
     // The helmet is off: it lies on its side on the ground about half a metre from his feet, away from the road.
-    const lying = helmetLump({ helmet: BROKEN_BIKE_KIT.cap }, 8, 3).build();
+    // Its dark vent stripes (colored facets) show, tipped toward the road.
+    const lying = helmetLump({ helmet: BROKEN_BIKE_KIT.cap }, 10, 3, true).build();
     lying.applyMatrix4(
       new Matrix4()
         .makeScale(RIG.head, RIG.head, RIG.head)
-        .premultiply(new Matrix4().makeRotationZ(1.35)),
+        .premultiply(new Matrix4().makeRotationZ(-0.95)),
     );
     lying.computeBoundingBox();
     const box = lying.boundingBox!;

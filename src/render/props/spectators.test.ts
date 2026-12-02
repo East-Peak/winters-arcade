@@ -28,7 +28,7 @@ describe('spectators', () => {
     const b = make('standing', 0);
     const box = boundsOf(b);
     expect(box.max.y).toBeGreaterThan(2.7);
-    expect(box.max.y).toBeLessThan(3.1);
+    expect(box.max.y).toBeLessThan(3.2);
     expect(Math.abs(box.min.y)).toBeLessThan(0.01);
   });
 

@@ -49,6 +49,30 @@ function skullAt(y: number): { rx: number; rz: number; cz: number } {
   return { rx: 0, rz: 0, cz: PROFILE[PROFILE.length - 1]![3] };
 }
 
+/** A round flat disc on the face: centre (x, y) at depth z, radius r, thickness t. */
+function disc(
+  lump: Lump,
+  at: readonly [number, number],
+  z: number,
+  r: number,
+  t: number,
+  color: number,
+  sides: number,
+): void {
+  lump.loft(
+    tubeRings(
+      [at[0], at[1], z + t / 2],
+      [at[0], at[1], z - t / 2],
+      [
+        { t: 0, r, color },
+        { t: 1, r, color },
+      ],
+      { start: true, end: true },
+    ),
+    sides,
+  );
+}
+
 /** Angle around the head from the face (0 at the nose, pi at the back of the head). */
 const fromFace = (a: number): number => {
   const d = Math.abs((((a + Math.PI / 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
@@ -107,7 +131,7 @@ function build(rig: RoundRig): Lump {
   lump.loft(PROFILE.map(skinRing), SIDES);
 
   // The hair: the head's own rings stood off the skull wherever the hairline is below the row.
-  const rows = [0.115, 0.103, 0.088, 0.074, 0.05, 0.0, -0.05];
+  const rows = [0.115, 0.103, 0.088, 0.066, 0.03, -0.05];
   lump.loft(
     rows.map((y, i): Ring => {
       const { rx, rz, cz } = skullAt(y);
@@ -128,69 +152,68 @@ function build(rig: RoundRig): Lump {
     }),
     SIDES,
   );
-  // Tufts: five little raised locks on the crown, leaning this way and that.
-  const tufts: [number, number, number, number, number][] = [
-    [0.0, 0.13, 0.0, 0.0, 0.05],
-    [-0.035, 0.125, -0.025, -0.4, 0.045],
-    [0.04, 0.123, -0.02, 0.5, 0.04],
-    [-0.03, 0.12, 0.035, -0.5, 0.045],
-    [0.035, 0.118, 0.04, 0.4, 0.04],
+  // Tousled hair: six low, soft bumps on the crown, leaning a little forward; no points.
+  const bumps: [number, number, number, number][] = [
+    [0.0, 0.128, -0.035, 0.03],
+    [-0.042, 0.122, -0.01, 0.028],
+    [0.042, 0.122, -0.012, 0.028],
+    [-0.025, 0.126, 0.03, 0.03],
+    [0.027, 0.125, 0.032, 0.03],
+    [0.0, 0.13, 0.0, 0.026],
   ];
-  for (const [x, y, z, lean, len] of tufts) {
-    lump.loft(
-      tubeRings(
-        [x, y - 0.012, z],
-        [x + Math.sin(lean) * len, y - 0.012 + Math.cos(lean * 0.5) * len * 0.8, z - 0.01],
-        [
-          { t: 0, r: 0.017, color: HAIR_TOP },
-          { t: 1, r: 0.004, color: HAIR_TOP },
-        ],
-        { end: true },
-      ),
-      4,
-    );
+  for (const [x, y, z, r] of bumps) {
+    lump.loft(blobRings([x, y, z - 0.004], [r, 0.014, r * 0.95], 2, HAIR_TOP), 5);
   }
 
   // The face: front points sit on the skull.
   const front = (y: number): number => skullAt(y).cz - skullAt(y).rz;
-  // Brows: two low straight dark bars.
+  // A brow ridge standing forward of the eyes, and the dark brows low and straight on it.
+  lump.loft(
+    tubeRings(
+      [-0.066, 0.05, front(0.05) + 0.001],
+      [0.066, 0.05, front(0.05) + 0.001],
+      [
+        { t: 0, r: 0.011, color: skin },
+        { t: 0.5, r: 0.013, color: skin },
+        { t: 1, r: 0.011, color: skin },
+      ],
+      { start: true, end: true },
+    ),
+    5,
+  );
   for (const s of [-1, 1]) {
     lump.loft(
       tubeRings(
-        [s * 0.012, 0.048, front(0.048) - 0.003],
-        [s * 0.058, 0.046, front(0.046) + 0.006],
+        [s * 0.012, 0.047, front(0.047) - 0.011],
+        [s * 0.06, 0.045, front(0.045) - 0.005],
         [
-          { t: 0, r: 0.0065, color: DARK },
-          { t: 1, r: 0.0065, color: DARK },
+          { t: 0, r: 0.0075, color: DARK },
+          { t: 1, r: 0.0075, color: DARK },
         ],
         { end: true },
       ),
       4,
     );
-    // An eye: a small dark disc with a white facet toward the temple.
-    lump.loft(
-      blobRings([s * 0.03, 0.022, front(0.022) - 0.001], [0.0085, 0.009, 0.004], 2, DARK),
-      5,
-    );
-    lump.loft(
-      blobRings([s * 0.047, 0.022, front(0.022) + 0.004], [0.007, 0.0085, 0.003], 2, EYE_WHITE),
-      5,
-    );
+    // An eye: a round dark disc with a white one beside it toward the temple.
+    disc(lump, [s * 0.03, 0.018], front(0.018), 0.016, 0.006, DARK, 7);
+    disc(lump, [s * 0.053, 0.018], front(0.018) + 0.002, 0.011, 0.006, EYE_WHITE, 6);
+    // The cheek stands forward of the eye line.
+    disc(lump, [s * 0.047, -0.032], front(-0.032) - 0.004, 0.028, 0.012, RUDDY, 6);
   }
-  // The nose: a short straight wedge with a ruddy tip.
+  // The nose: a clear wedge standing out, its end ruddy.
   lump.loft(
     tubeRings(
-      [0, 0.025, front(0.025) + 0.002],
-      [0, -0.028, front(-0.028) - 0.02],
+      [0, 0.03, front(0.03) + 0.002],
+      [0, -0.026, front(-0.026) - 0.034],
       [
-        { t: 0, r: 0.009, color: skin },
-        { t: 1, r: 0.016, color: skin },
+        { t: 0, r: 0.008, color: skin },
+        { t: 1, r: 0.02, color: skin },
       ],
       { end: true },
     ),
     5,
   );
-  lump.loft(blobRings([0, -0.03, front(-0.03) - 0.021], [0.017, 0.012, 0.012], 2, RUDDY), 6);
+  lump.loft(blobRings([0, -0.03, front(-0.03) - 0.034], [0.02, 0.014, 0.014], 2, RUDDY), 6);
   // The mouth: a thin line, the corners lifted: a slight half-smile.
   const my = -0.07;
   const mouth: V3[][] = [-1, 1].map((edge) =>

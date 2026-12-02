@@ -27,6 +27,7 @@ import { MeshBuilder } from './meshBuilder';
 import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
 import { DEFAULT_STYLE } from './look';
+import type { PersonLod } from './personLod';
 import { material as riderMaterial } from './riderRound';
 import { PropBuilder } from './props/propKit';
 import { markerStations, planRoadside, type Placement } from './roadside';
@@ -366,13 +367,27 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     const mesh = new Mesh(tile.buildBase(), material);
     mesh.userData.far = true;
     group.add(mesh);
-    // The people in this tile: the riders' own body and material (smooth, toon-lit), one mesh a tile.
-    const people = tile.bakeFigures();
-    if (people) {
-      const figures = new Mesh(people, riderMaterial(DEFAULT_STYLE));
-      figures.name = 'people';
-      figures.userData.far = true;
-      group.add(figures);
+    // The people in this tile: the riders' own body and material (smooth, toon-lit), in two versions
+    // the scene swaps by distance (the far one has a fraction of the triangles).
+    const near = tile.bakeFigures(false);
+    const far = tile.bakeFigures(true);
+    if (near && far) {
+      near.computeBoundingSphere();
+      const nearMesh = new Mesh(near, riderMaterial(DEFAULT_STYLE));
+      const farMesh = new Mesh(far, riderMaterial(DEFAULT_STYLE));
+      nearMesh.name = 'people';
+      farMesh.name = 'people-far';
+      farMesh.visible = false;
+      const sphere = near.boundingSphere!;
+      const lod: PersonLod = {
+        near: nearMesh,
+        far: farMesh,
+        centre: sphere.center.clone(),
+        radius: sphere.radius,
+        isFar: false,
+      };
+      nearMesh.userData.personLod = lod;
+      group.add(nearMesh, farMesh);
     }
   }
   return group;

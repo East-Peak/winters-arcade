@@ -48,7 +48,16 @@ export const PERSON_DETAIL = {
   body: { sides: 9, step: 3, band: false } as Detail,
   arm: { sides: 6, step: 2 } as Detail,
   leg: { sides: 6, step: 2 } as Detail,
-  shoe: { sides: 6, step: 3 } as Detail,
+  shoe: { sides: 8, step: 2 } as Detail,
+};
+
+/** The person seen from far off (past the crowd's far distance): the same shape, a fraction of the sides. */
+export const PERSON_DETAIL_FAR = {
+  head: { sides: 8, step: 3, plain: true, coarse: true } as Detail,
+  body: { sides: 6, step: 5, band: false, coarse: true } as Detail,
+  arm: { sides: 4, step: 3, coarse: true } as Detail,
+  leg: { sides: 4, step: 3, coarse: true } as Detail,
+  shoe: { sides: 5, step: 3 } as Detail,
 };
 
 const RIG = rigFor(DEFAULT_STYLE);
@@ -187,6 +196,9 @@ const shoeRest = (() => {
 export const ANKLE_HEIGHT = shoeRest;
 
 const LEG = RIG.thigh + RIG.shin;
+/** The straight leg is nearly straight; the other has a slight bend at the knee. */
+const STRAIGHT = 0.997;
+const BENT = 0.972;
 
 /** The shoulder joint in torso space (the rider's own). */
 const shoulderLocal = (s: number): Vector3 =>
@@ -267,7 +279,7 @@ export interface FigureJoints {
 export function buildFigure(
   spec: FigureSpec,
   look: Look,
-  options: { barrierTop?: number; extras?: FigureExtras; bottle?: number } = {},
+  options: { barrierTop?: number; extras?: FigureExtras; bottle?: number; far?: boolean } = {},
 ): { geometry: BufferGeometry; joints: FigureJoints } {
   const rig = { ...RIG, skin: look.skin };
   const kit: Kit = {
@@ -275,21 +287,39 @@ export function buildFigure(
     shorts: bolder(look.trousers, RIG.style),
     helmet: options.extras?.helmet ?? 0,
   };
-  const D = PERSON_DETAIL;
+  const D = options.far ? PERSON_DETAIL_FAR : PERSON_DETAIL;
   const key = (name: string, extra = ''): string =>
-    `${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.cap ?? 0}|${look.shoe}|${extra}`;
+    `${options.far ? 'far' : 'near'}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.cap ?? 0}|${look.shoe}|${extra}`;
   const m = new Merge();
 
-  // The legs: each ankle on its foot spot, the hip over them (the weight on the straight leg).
-  const feet = spec.feet.map((f) => new Vector3(f.x, ANKLE_HEIGHT, f.z));
+  // The legs: the weight on the straight one, its ankle on its spot and the hip over it; the other
+  // foot comes in as far as its knee needs to bend a little.
   const hipX = (i: number): number => (i === 0 ? -1 : 1) * rig.hipX;
-  // The hip is as high as the shorter reach allows: both ankles stay on their spots.
-  const hipFor = (i: number): number =>
+  const dropHip = (i: number, factor: number): number =>
     ANKLE_HEIGHT +
     Math.sqrt(
-      Math.max(0.01, (LEG * 0.985) ** 2 - Math.hypot(feet[i]!.x - hipX(i), feet[i]!.z) ** 2),
+      Math.max(
+        0.01,
+        (LEG * factor) ** 2 - Math.hypot(spec.feet[i]!.x - hipX(i), spec.feet[i]!.z) ** 2,
+      ),
     );
-  const hipY = Math.min(hipFor(0), hipFor(1)) - spec.drop;
+  const bentOne = spec.feet.findIndex((f) => f.bend !== undefined);
+  const support = bentOne === 0 ? 1 : 0;
+  const hipY =
+    (bentOne < 0
+      ? Math.min(dropHip(0, STRAIGHT), dropHip(1, STRAIGHT))
+      : dropHip(support, STRAIGHT)) - spec.drop;
+  const feet = spec.feet.map((f, i) => {
+    let z = f.z;
+    if (i === bentOne) {
+      const dy = hipY - ANKLE_HEIGHT;
+      const run = Math.sqrt(Math.max(0, (LEG * BENT) ** 2 - dy * dy));
+      const dx = f.x - hipX(i);
+      const room = Math.sqrt(Math.max(0, run * run - dx * dx));
+      z = Math.max(-room, Math.min(room, z));
+    }
+    return new Vector3(f.x, ANKLE_HEIGHT, z);
+  });
   const hips = [0, 1].map((i) => new Vector3(hipX(i), hipY, 0));
   const kneeAt: Vector3[] = [];
   [0, 1].forEach((i) => {
@@ -465,11 +495,17 @@ export function lookOf(shirt: number): Look {
 const figures = new Map<string, ReturnType<typeof buildFigure>>();
 
 /** The person for a pose and a shirt, at the rider's scale, feet at y = 0, facing -z. Built once. */
-export function personFigure(pose: PersonPose, shirt: number, bottle = 0, barrierTop = 0.7) {
-  const key = `${pose}|${shirt}|${bottle}|${barrierTop}`;
+export function personFigure(
+  pose: PersonPose,
+  shirt: number,
+  bottle = 0,
+  barrierTop = 0.7,
+  far = false,
+) {
+  const key = `${pose}|${shirt}|${bottle}|${barrierTop}|${far}`;
   let f = figures.get(key);
   if (!f) {
-    f = buildFigure(POSES[pose], lookOf(shirt), { barrierTop, bottle });
+    f = buildFigure(POSES[pose], lookOf(shirt), { barrierTop, bottle, far });
     figures.set(key, f);
   }
   return f;
