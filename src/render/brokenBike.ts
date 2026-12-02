@@ -5,8 +5,10 @@ import { ACTOR_SCALE } from './actors';
 import { PALETTE } from './palette';
 import { limb } from './props/person';
 import { buildFigure, PERSON_SCALE, POSES, lookOf, type FigureSpec } from './personBody';
+import { friendHead } from './friendHead';
+import { Matrix4 } from 'three';
 import { DEFAULT_STYLE } from './look';
-import { BIKE, rigFor, ROUND_SCALE, TUBE_RADIUS } from './riderRound';
+import { BIKE, helmetLump, rigFor, ROUND_SCALE, TUBE_RADIUS } from './riderRound';
 import { PropBuilder } from './props/propKit';
 import { shoulderSurface } from './baleRows';
 import type { SceneryTable } from './sceneryZones';
@@ -24,6 +26,15 @@ import type { Vec3 } from './meshBuilder';
 
 /** How far down the bend from its sharpest point he stands, metres. */
 export const BROKEN_BIKE_FURTHER = 75;
+/**
+ * Whose head he has. 'friend' is a caricature of a particular person and ships only once Stuart
+ * confirms the person agreed; otherwise set back to 'generic' (the rider's own head and helmet).
+ */
+export type BrokenBikeHead = 'generic' | 'friend';
+export const BROKEN_BIKE_HEAD: BrokenBikeHead = 'friend';
+/** With the friend's head the helmet lies this far from his feet, metres, on the side away from the road. */
+export const HELMET_FROM_FEET = 0.5;
+
 /** The gap between the rail and the nearest thing he holds (the front half of his bike), metres. */
 export const BROKEN_BIKE_CLEARANCE = 0.3;
 let reach: number | null = null;
@@ -330,7 +341,7 @@ const REAR_HAND: Vec3 = [0.78 * WORLD_SCALE, 1.42 * WORLD_SCALE, 0.16 * WORLD_SC
  * his helmet and glasses, jersey, dark shorts, bare legs and big white shoes, a half of his bike in
  * each hand with the hands on the frame stubs.
  */
-export function brokenBikeRider(b: PropBuilder): void {
+export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BIKE_HEAD): void {
   const halves = bikeHalves(b);
   const S = PERSON_SCALE;
   // The figure faces -z and is turned to face +z when placed: its x and z are his reversed.
@@ -354,10 +365,28 @@ export function brokenBikeRider(b: PropBuilder): void {
       { abs: fig(halves.front.hand), hint: [0.4, -0.8, 0.3] },
     ],
   };
+  const friend = head === 'friend' ? friendHead(RIG) : null;
   const { geometry, joints } = buildFigure(spec, look, {
-    extras: { helmet: BROKEN_BIKE_KIT.cap },
+    extras: friend ? { head: friend } : { helmet: BROKEN_BIKE_KIT.cap },
   });
   b.placeFigure(geometry, S);
+  if (friend) {
+    // The helmet is off: it lies on its side on the ground about half a metre from his feet, away from the road.
+    const lying = helmetLump({ helmet: BROKEN_BIKE_KIT.cap }, 8, 3).build();
+    lying.applyMatrix4(
+      new Matrix4()
+        .makeScale(RIG.head, RIG.head, RIG.head)
+        .premultiply(new Matrix4().makeRotationZ(1.35)),
+    );
+    lying.computeBoundingBox();
+    const box = lying.boundingBox!;
+    // Figure space: the figure is turned half way about y when placed, so away from the road is -x here.
+    const away = HELMET_FROM_FEET / S;
+    lying.applyMatrix4(
+      new Matrix4().makeTranslation(-(0.13 + away) - (box.max.x + box.min.x) / 2, -box.min.y, 0.05),
+    );
+    b.placeFigure(lying, S);
+  }
   // One scuffed knee, on the leg nearer the road.
   const knee = joints.knees[1];
   limb(

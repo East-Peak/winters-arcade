@@ -61,8 +61,8 @@ export const spectatorProps: PropSpec[] = [
     // A one-off, for the prop sheet: the rider on the descent with his bike snapped in two.
     id: 'brokenBikeRider',
     family,
-    budget: 1300,
-    size: [4.88, 3.14, 0.82],
+    budget: 1550,
+    size: [4.88, 3.45, 1.2],
     build: (b) => brokenBikeRider(b),
   },
 ];

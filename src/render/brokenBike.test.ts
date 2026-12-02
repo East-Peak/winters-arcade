@@ -73,11 +73,11 @@ describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
     expect(rows.some((r) => here.s >= r.from && here.s <= r.to)).toBe(true);
   });
 
-  it('is at most 1,300 triangles, and drawn', () => {
+  it('is at most 1,550 triangles, and drawn', () => {
     const b = new PropBuilder();
     expect(addBrokenBike(() => b, track, flat, table, 4.2)).toBe(true);
     expect(b.triangleCount).toBeGreaterThan(400);
-    expect(b.triangleCount).toBeLessThanOrEqual(1300);
+    expect(b.triangleCount).toBeLessThanOrEqual(1550);
   });
 });
 
@@ -112,7 +112,7 @@ describe('the rider and his broken bike', () => {
     const box = boundsOf(b);
     expect(box.max.x - box.min.x).toBeGreaterThan(1.9);
     // Arms out: he is wider than he is deep.
-    expect(box.max.z - box.min.z).toBeLessThan(1.1);
+    expect(box.max.z - box.min.z).toBeLessThan(1.3);
   });
 
   it('breaks the frame jagged at both halves: bright broken ends on each side', () => {

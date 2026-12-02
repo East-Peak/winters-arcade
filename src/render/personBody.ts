@@ -243,6 +243,8 @@ const down = (from: Vector3, to: Vector3): Matrix4 =>
 export interface FigureExtras {
   /** The helmet and glasses of a rider who got off (a rider's head kit). */
   readonly helmet?: number;
+  /** Another head in place of the rider's (its lump in the head's frame, scale and lift, see friendHead.ts). */
+  readonly head?: { lump: Lump; scale: number; lift: number };
   /** Hand targets in the figure's space, overriding the pose's arms. */
   readonly hands?: readonly [Vec3, Vec3];
   /** Hands held at a bar-like thing: the elbow hints. */
@@ -327,18 +329,22 @@ export function buildFigure(
   // The head on its pivot, level against the torso's pitch.
   const hair: HeadHair =
     look.cap === undefined ? { color: look.hair } : { color: look.hair, cap: look.cap };
+  const other = options.extras?.head;
+  const headScale = other?.scale ?? RIG.head;
   const headLocal = new Matrix4()
-    .makeTranslation(0, RIG.headPivot, HEAD_Z)
+    .makeTranslation(0, RIG.headPivot + (other?.lift ?? 0), HEAD_Z)
     .multiply(new Matrix4().makeRotationX(-spec.pitch * 0.7 + (spec.head ?? 0)))
-    .multiply(new Matrix4().makeScale(RIG.head, RIG.head, RIG.head));
+    .multiply(new Matrix4().makeScale(headScale, headScale, headScale));
   const headMatrix = torso.clone().multiply(headLocal);
   m.add(
-    part(key('head', options.extras?.helmet === undefined ? 'bare' : 'helmet'), () =>
-      headLump(kit, rig, D.head, options.extras?.helmet === undefined ? hair : undefined),
-    ),
+    other
+      ? part(key('otherhead'), () => other.lump)
+      : part(key('head', options.extras?.helmet === undefined ? 'bare' : 'helmet'), () =>
+          headLump(kit, rig, D.head, options.extras?.helmet === undefined ? hair : undefined),
+        ),
     headMatrix,
   );
-  if (options.extras?.helmet !== undefined) {
+  if (options.extras?.helmet !== undefined && !other) {
     m.add(
       part(key('helmet'), () => helmetLump(kit, 8, 3)),
       headMatrix,

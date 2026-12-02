@@ -10,9 +10,19 @@ import {
   WebGLRenderer,
 } from 'three';
 import { createRider } from '../render/actors';
+import { brokenBikeRider, type BrokenBikeHead } from '../render/brokenBike';
+import { PropBuilder } from '../render/props/propKit';
 import { DEFAULT_STYLE } from '../render/look';
 import { PALETTE } from '../render/palette';
-import { PERSON_POSES, PERSON_SCALE, personFigure } from '../render/personBody';
+import { friendHead } from '../render/friendHead';
+import {
+  buildFigure,
+  lookOf,
+  PERSON_POSES,
+  PERSON_SCALE,
+  personFigure,
+  POSES,
+} from '../render/personBody';
 import { poseRider } from '../render/riderPose';
 import { material } from '../render/riderRound';
 import { labDefaults, riderView } from './labState';
@@ -45,23 +55,46 @@ export function startPeopleLab(): void {
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
+  const brokenHead = q.get('broken');
+  if (brokenHead) {
+    // Just the broken-bike rider, as the world draws him: flat props and smooth figures, his own light.
+    const b = new PropBuilder();
+    brokenBikeRider(b, brokenHead as BrokenBikeHead);
+    scene.add(
+      new Mesh(b.buildBase(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
+    );
+    const smooth = b.bakeFigures();
+    if (smooth) scene.add(new Mesh(smooth, material(DEFAULT_STYLE)));
+  }
   const spacing = num('spacing', 2.4);
   const shirt = num('shirt', 0);
   const rider = createRider(1, false, 'round', DEFAULT_STYLE);
+  if (brokenHead) rider.root.visible = false;
   poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
   rider.root.position.set(0, 0, 0);
   scene.add(rider.root);
   const mat = material(DEFAULT_STYLE);
   PERSON_POSES.forEach((pose, i) => {
+    if (brokenHead) return;
     const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
     mesh.scale.setScalar(PERSON_SCALE);
     mesh.position.set((i + 1) * spacing, 0, 0);
     scene.add(mesh);
   });
 
+  // The broken-bike rider's friend head on the standing body, one place left of the rider.
+  const friend = new Mesh(
+    buildFigure(POSES.standing, lookOf(0), { extras: { head: friendHead() } }).geometry,
+    mat,
+  );
+  friend.scale.setScalar(PERSON_SCALE);
+  friend.position.set(-spacing, 0, 0);
+  friend.visible = !brokenHead;
+  scene.add(friend);
   const focus = q.get('focus') ?? 'all';
   const count = PERSON_POSES.length + 1;
-  const targetX = focus === 'all' ? ((count - 1) * spacing) / 2 : Number(focus) * spacing;
+  const targetX =
+    focus === 'all' ? ((count - 1) * spacing) / 2 - spacing / 2 : Number(focus) * spacing;
   const yaw = (num('yaw', 180) * Math.PI) / 180;
   const pitch = (num('pitch', 8) * Math.PI) / 180;
   const dist = num('dist', focus === 'all' ? 20 : 5);
@@ -71,7 +104,9 @@ export function startPeopleLab(): void {
   renderer.setSize(size, Math.round(size * (focus === 'all' ? 0.42 : 0.8)), false);
   camera.aspect = size / Math.round(size * (focus === 'all' ? 0.42 : 0.8));
   camera.updateProjectionMatrix();
-  const target: [number, number, number] = [targetX, num('ty', focus === 'all' ? 1.5 : 1.5), 0];
+  const target: [number, number, number] = brokenHead
+    ? [0, num('ty', 1.6), 0]
+    : [targetX, num('ty', 1.5), 0];
   camera.position.set(
     target[0] + Math.sin(yaw) * Math.cos(pitch) * dist,
     target[1] + Math.sin(pitch) * dist,
