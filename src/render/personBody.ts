@@ -1,9 +1,10 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three';
 import { ACTOR_SCALE } from './actors';
 import { DEFAULT_STYLE } from './look';
+import { bottleLump } from './props/feedKit';
 import { PROP, SHIRTS } from './props/propPalette';
 import { solveArm, type Vec3 } from './legIk';
-import { Lump, tubeRings } from './lump';
+import type { Lump } from './lump';
 import {
   bodyLump,
   bolder,
@@ -433,26 +434,12 @@ export function buildFigure(
     const hand = hands[spec.bottle.hand]!;
     const colors = [0xe8e4d6, 0x2f8fd8, 0xe0a812];
     const color = colors[(options.bottle ?? spec.bottle.color) % colors.length]!;
+    // A rounded bottle (the feed zone's own), held upright with the hand around its middle.
     m.add(
-      part(`bottle|${color}`, () => {
-        const lump = new Lump();
-        lump.loft(
-          tubeRings(
-            [0, -0.09, 0],
-            [0, 0.09, 0],
-            [
-              { t: 0, r: 0.034, color },
-              { t: 0.66, r: 0.034, color },
-              { t: 0.7, r: 0.03, color: 0x2a2d30 },
-              { t: 1, r: 0.016, color: 0x2a2d30 },
-            ],
-            { start: true, end: true },
-          ),
-          6,
-        );
-        return lump;
-      }),
-      at(hand),
+      part(`bottle|${options.far ? 'far' : 'near'}|${color}`, () =>
+        bottleLump(color, !options.far),
+      ),
+      at([hand.x, hand.y - 0.09, hand.z]),
     );
   }
 

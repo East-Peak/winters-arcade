@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { pieces } from '../track/course';
 import { ASPHALT_EDGE, roadReach } from './armMesh';
-import { addFurniture, addHandlers, CANOPY_HALF, planFeedZone, TABLE_AT } from './feedZone';
+import {
+  addFurniture,
+  addHandlers,
+  CANOPY_HALF,
+  planFeedZone,
+  TABLE_AT,
+  TABLE_HALF_DEPTH,
+  TENT_LEG_HALF,
+} from './feedZone';
 import { PropBuilder } from './props/propKit';
 import { sceneryFor } from './sceneryRecipes';
 import { toWorld } from '../track/query';
@@ -33,7 +41,7 @@ describe('the feed zone, dressed', () => {
     expect(plan.tents).toHaveLength(3);
     expect(plan.things.filter((t) => t.kind === 'table')).toHaveLength(3);
     for (const tent of plan.tents) {
-      const frontLegs = tent.lateral - 1.6 - ASPHALT_EDGE;
+      const frontLegs = tent.lateral - TENT_LEG_HALF - ASPHALT_EDGE;
       expect(frontLegs).toBeGreaterThanOrEqual(2.5);
       expect(frontLegs).toBeLessThanOrEqual(3.5);
       expect(tent.lateral - CANOPY_HALF - ASPHALT_EDGE).toBeGreaterThan(1.5);
@@ -74,7 +82,7 @@ describe('the feed zone, dressed', () => {
     expect(nearest).toBeLessThan(ASPHALT_EDGE + 0.15);
     // And the body stays in front of the tables: the people are not inside the furniture.
     const farthest = Math.max(...vertices.map((v) => roadReach(track, v.x, v.z).distance));
-    expect(farthest).toBeLessThanOrEqual(TABLE_AT - 0.5 + 1e-6);
+    expect(farthest).toBeLessThanOrEqual(TABLE_AT - TABLE_HALF_DEPTH + 1e-6);
   });
 
   it('keeps all the furniture, bottles and tents off the asphalt, a metre and a half from its edge at least', () => {
@@ -91,7 +99,7 @@ describe('the feed zone, dressed', () => {
     const furniture = b.triangleCount;
     const h = new PropBuilder();
     addHandlers(() => h, field, track, plan);
-    expect(furniture + h.triangleCount).toBeLessThan(4400);
+    expect(furniture + h.triangleCount).toBeLessThan(12000);
     expect(h.triangleCount).toBeGreaterThan(plan.handlers.length * 200);
   });
 

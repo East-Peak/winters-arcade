@@ -15,6 +15,7 @@ import { PropBuilder } from '../render/props/propKit';
 import { DEFAULT_STYLE } from '../render/look';
 import { PALETTE } from '../render/palette';
 import { friendHead } from '../render/friendHead';
+import { barrelLump, coolerLump, crateLump, tableLump, tentLump } from '../render/props/feedKit';
 import {
   buildFigure,
   lookOf,
@@ -55,6 +56,29 @@ export function startPeopleLab(): void {
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
+  const feed = q.has('feed');
+  if (feed) {
+    // The feed zone's things beside a person and a rider, for scale: every object at the riders' scale.
+    const colors = [0xe8e4d6, 0x2f8fd8, 0xe0a812];
+    const objs = [
+      [tableLump(0xc4271f, colors, true), 3.2],
+      [coolerLump(0x2f6fb5, true), 6.2],
+      [crateLump(0x9a7b4f, colors, true), 8.0],
+      [barrelLump(true), 9.8],
+      [tentLump(0x2f7fb5, [0, 0, 0, 0], true), 14.5],
+    ] as const;
+    const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
+    standing.scale.setScalar(PERSON_SCALE);
+    standing.position.set(0, 0, 0);
+    scene.add(standing);
+    for (const [lump, x] of objs) {
+      const m = new Mesh(lump.build(), material(DEFAULT_STYLE));
+      m.scale.setScalar(PERSON_SCALE);
+      m.position.set(x, 0, 0);
+      m.rotation.y = Math.PI / 2;
+      scene.add(m);
+    }
+  }
   const brokenHead = q.get('broken');
   if (brokenHead) {
     // Just the broken-bike rider, as the world draws him: flat props and smooth figures, his own light.
@@ -70,12 +94,13 @@ export function startPeopleLab(): void {
   const shirt = num('shirt', 0);
   const rider = createRider(1, false, 'round', DEFAULT_STYLE);
   if (brokenHead) rider.root.visible = false;
+  if (feed) rider.root.position.set(-2.4, 0, 0);
   poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
   rider.root.position.set(0, 0, 0);
   scene.add(rider.root);
   const mat = material(DEFAULT_STYLE);
   PERSON_POSES.forEach((pose, i) => {
-    if (brokenHead) return;
+    if (brokenHead || feed) return;
     const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
     mesh.scale.setScalar(PERSON_SCALE);
     mesh.position.set((i + 1) * spacing, 0, 0);
@@ -89,7 +114,7 @@ export function startPeopleLab(): void {
   );
   friend.scale.setScalar(PERSON_SCALE);
   friend.position.set(-spacing, 0, 0);
-  friend.visible = !brokenHead;
+  friend.visible = !brokenHead && !feed;
   scene.add(friend);
   const focus = q.get('focus') ?? 'all';
   const count = PERSON_POSES.length + 1;
@@ -106,7 +131,9 @@ export function startPeopleLab(): void {
   camera.updateProjectionMatrix();
   const target: [number, number, number] = brokenHead
     ? [0, num('ty', 1.6), 0]
-    : [targetX, num('ty', 1.5), 0];
+    : feed
+      ? [num('tx', 6), num('ty', 2), 0]
+      : [targetX, num('ty', 1.5), 0];
   camera.position.set(
     target[0] + Math.sin(yaw) * Math.cos(pitch) * dist,
     target[1] + Math.sin(pitch) * dist,

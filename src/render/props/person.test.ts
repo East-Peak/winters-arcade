@@ -119,12 +119,12 @@ describe("the roadside person is the rider's own body standing up", () => {
     }
   });
 
-  it('has a few hundred triangles: 400 to 780 in every pose and look', () => {
+  it('has a few hundred triangles: 400 to 800 in every pose and look', () => {
     for (const pose of PERSON_POSES) {
       for (let k = 0; k < 6; k++) {
         const n = made(pose, k).triangleCount;
         expect(n, `${pose} ${k}`).toBeGreaterThan(400);
-        expect(n, `${pose} ${k}`).toBeLessThanOrEqual(780);
+        expect(n, `${pose} ${k}`).toBeLessThanOrEqual(800);
       }
     }
     expect(PERSON_DETAIL.head.sides).toBeGreaterThanOrEqual(10);

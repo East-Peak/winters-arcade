@@ -4,7 +4,10 @@ import { shoulderSurface } from './baleRows';
 import type { Track } from '../track/types';
 import { hash2 } from './noise';
 import { PALETTE } from './palette';
-import { BOTTLE_COLORS, bottle, limb, offeringReach, person } from './props/person';
+import { BOTTLE_COLORS, limb, offeringReach, person } from './props/person';
+import { barrelLump, coolerLump, crateLump, tableLump, tentLump, TENT } from './props/feedKit';
+import { PERSON_SCALE } from './personBody';
+import type { Lump } from './lump';
 import type { PropBuilder } from './props/propKit';
 import { shoulderAt, type SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
@@ -24,14 +27,19 @@ import { surfaceAt } from './terrainMesh';
  * rule is their own, not the roadside props' keep-off-the-shoulder rule.)
  */
 export const HANDLER_GAP = 0.05;
-export const TABLE_AT = ASPHALT_EDGE + 2.5;
-export const TENT_FRONT_LEGS_AT = ASPHALT_EDGE + 3.3;
+/** The things are drawn at the riders' scale (a table at a rider's person's hip, a tent over a rider-sized person). */
+const S = PERSON_SCALE;
+export const TABLE_AT = ASPHALT_EDGE + 2.95;
+export const TENT_FRONT_LEGS_AT = ASPHALT_EDGE + 3.45;
 /** A handler's middle: out far enough that the reaching hand stops `HANDLER_GAP` short of the asphalt edge. */
 const handlerAt = (shirt: number): number => ASPHALT_EDGE + HANDLER_GAP + offeringReach(shirt);
 /** A tent's canopy is a square pyramid this far from its middle to an edge. */
-export const CANOPY_HALF = 1.9;
-const LEG_HALF = 1.6;
-const CANOPY_HEIGHT = 2.4;
+export const CANOPY_HALF = (TENT.half + TENT.overhang) * S;
+export const TENT_LEG_HALF = TENT.half * S;
+const LEG_HALF = TENT_LEG_HALF;
+const CANOPY_HEIGHT = TENT.rail * S;
+/** The table's half-depth across the road, cloth and all. */
+export const TABLE_HALF_DEPTH = (0.46 + 0.06) * S;
 
 export interface Leg {
   readonly x: number;
@@ -63,7 +71,7 @@ export interface FeedZonePlan {
   readonly handlers: readonly Handler[];
   /** Furniture on the ground: tables (with cloths), crates and coolers, by lap and lateral and what they are. */
   readonly things: readonly {
-    readonly kind: 'table' | 'crate' | 'cooler';
+    readonly kind: 'table' | 'crate' | 'cooler' | 'barrel';
     readonly s: number;
     readonly lateral: number;
     readonly color: number;
@@ -127,7 +135,7 @@ export function planFeedZone(
     return groundAt(p.x, p.z, s, lateral);
   };
   const thing = (
-    kind: 'table' | 'crate' | 'cooler',
+    kind: 'table' | 'crate' | 'cooler' | 'barrel',
     s: number,
     lateral: number,
     color: number,
@@ -135,8 +143,10 @@ export function planFeedZone(
   const things: FeedZonePlan['things'][number][] = [];
   for (const tent of tents) {
     things.push(thing('table', tent.s, TABLE_AT, tent.color));
-    things.push(thing('crate', tent.s + 1.6, TABLE_AT + 0.1, CRATE));
-    things.push(thing('cooler', tent.s - 1.7, TABLE_AT + 0.1, 0x2f6fb5));
+    // Beside the table, past its ends and inside the tent's legs; a barrel beyond the tent's corner.
+    things.push(thing('crate', tent.s + 3.0, TABLE_AT, CRATE));
+    things.push(thing('cooler', tent.s - 3.1, TABLE_AT, 0x2f6fb5));
+    things.push(thing('barrel', tent.s + 5.0, TABLE_AT, 0x3f5f46));
   }
   const handlers = HANDLER_ALONG.map((along, i): Handler => {
     const shirt = [0, 2, 4, 1][i]!;
@@ -179,54 +189,38 @@ export function addFurniture(
   track: Track,
   plan: FeedZonePlan,
 ): void {
+  const colors = BOTTLE_COLORS;
   for (const tent of plan.tents) {
     const centre = toWorld(track, tent.s, tent.lateral);
     const b = tileOf(centre.x, centre.z);
-    for (const leg of tent.legs) {
-      const height = leg.top - leg.ground;
-      b.box([leg.x, leg.ground + height / 2, leg.z], [0.12, height, 0.12], PALETTE.post);
-    }
-    b.cone(
-      [centre.x, tent.top, centre.z],
-      CANOPY_HALF * Math.SQRT2,
-      0,
-      1.3,
-      4,
-      tent.color,
-      tent.yaw + Math.PI / 4,
-    );
+    // The tent stands level on its highest corner; each leg runs down to its own ground.
+    const base = tent.top - CANOPY_HEIGHT;
+    const drops = tent.legs.map((leg) => (base - leg.ground) / S);
+    b.at([centre.x, base, centre.z], tent.yaw, () => {
+      b.placeObject(
+        tentLump(tent.color, drops, true).build(),
+        S,
+        tentLump(tent.color, drops, false).build(),
+      );
+    });
   }
   for (const thing of plan.things) {
     const p = toWorld(track, thing.s, thing.lateral);
-    const y = thing.y;
     const yaw = -toWorld(track, thing.s, 0).heading;
     const b = tileOf(p.x, p.z);
+    const place = (near: Lump, far: Lump): void => {
+      b.at([p.x, thing.y, p.z], yaw, () => {
+        b.placeObject(near.build(), S, far.build());
+      });
+    };
     if (thing.kind === 'table') {
-      // Along the road 2.2 m (a box's x runs across the road here, its z along it), a cloth to the ground and a top, a row of bottles standing on it.
-      b.box([p.x, y + 0.38, p.z], [0.9, 0.76, 2.2], thing.color, yaw);
-      b.box([p.x, y + 0.775, p.z], [1.0, 0.04, 2.3], PALETTE.tentWhite, yaw);
-      for (let k = 0; k < 8; k++) {
-        const q = toWorld(
-          track,
-          thing.s - 0.95 + k * 0.27,
-          thing.lateral + (k % 2 === 0 ? 0.18 : -0.18),
-        );
-        bottle(b, [q.x, y + 0.795, q.z], BOTTLE_COLORS[k % BOTTLE_COLORS.length] as number);
-      }
+      place(tableLump(thing.color, colors, true), tableLump(thing.color, colors, false));
     } else if (thing.kind === 'crate') {
-      b.box([p.x, y + 0.14, p.z], [0.4, 0.28, 0.6], thing.color, yaw);
-      for (let k = 0; k < 4; k++) {
-        const q = toWorld(
-          track,
-          thing.s - 0.18 + (k % 2) * 0.34,
-          thing.lateral + (k < 2 ? 0.1 : -0.1),
-        );
-        bottle(b, [q.x, y + 0.28, q.z], BOTTLE_COLORS[k % BOTTLE_COLORS.length] as number);
-      }
+      place(crateLump(thing.color, colors, true), crateLump(thing.color, colors, false));
+    } else if (thing.kind === 'cooler') {
+      place(coolerLump(thing.color, true), coolerLump(thing.color, false));
     } else {
-      // An open cooler: a tub with its lid propped open behind it.
-      b.box([p.x, y + 0.25, p.z], [0.55, 0.5, 0.9], thing.color, yaw);
-      b.box([p.x, y + 0.52, p.z], [0.5, 0.04, 0.86], PALETTE.tentWhite, yaw);
+      place(barrelLump(true), barrelLump(false));
     }
   }
   for (const l of plan.litter) {

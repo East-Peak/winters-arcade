@@ -63,6 +63,17 @@ export class PropBuilder extends MeshBuilder {
     return this;
   }
 
+  /** Stand a smooth object (modelled facing the frame's +z, feet at y = 0) at the current frame. */
+  placeObject(geometry: BufferGeometry, scale: number, far?: BufferGeometry): this {
+    const f = this.frame;
+    const matrix = new Matrix4()
+      .makeTranslation(f.x, f.y, f.z)
+      .multiply(new Matrix4().makeRotationY(Math.atan2(f.sin, f.cos)))
+      .multiply(new Matrix4().makeScale(scale, scale, scale));
+    this.figures.push({ geometry, far, scale, matrix });
+    return this;
+  }
+
   /** The figures, in the world, as one smooth indexed geometry; null when there are none. */
   bakeFigures(far = false): BufferGeometry | null {
     if (this.figures.length === 0) return null;
