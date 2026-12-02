@@ -4,7 +4,7 @@ import { shoulderSurface } from './baleRows';
 import type { Track } from '../track/types';
 import { hash2 } from './noise';
 import { PALETTE } from './palette';
-import { BOTTLE_COLORS, bottle, limb, person } from './props/person';
+import { BOTTLE_COLORS, bottle, limb, offeringReach, person } from './props/person';
 import type { PropBuilder } from './props/propKit';
 import { shoulderAt, type SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
@@ -19,13 +19,15 @@ import { surfaceAt } from './terrainMesh';
 
 /**
  * Where things stand, metres from the road's centerline: the hand-up is at the lane, so the handlers
- * stand on the shoulder with their feet 0.9 m outside the asphalt edge, the tables just behind them and the
- * tents' front legs 2.6 m from the edge. (The rules' collision is untouched; this people-and-furniture
+ * stand on the shoulder, each as far out as his body needs for the bottle hand to reach the asphalt edge (the people
+ * are the riders' size), the tables just behind them and the tents' front legs 3.3 m from the edge. (The rules' collision is untouched; this people-and-furniture
  * rule is their own, not the roadside props' keep-off-the-shoulder rule.)
  */
-export const HANDLER_AT = ASPHALT_EDGE + 0.9;
-export const TABLE_AT = ASPHALT_EDGE + 2.1;
-export const TENT_FRONT_LEGS_AT = ASPHALT_EDGE + 2.6;
+export const HANDLER_GAP = 0.05;
+export const TABLE_AT = ASPHALT_EDGE + 2.5;
+export const TENT_FRONT_LEGS_AT = ASPHALT_EDGE + 3.3;
+/** A handler's middle: out far enough that the reaching hand stops `HANDLER_GAP` short of the asphalt edge. */
+const handlerAt = (shirt: number): number => ASPHALT_EDGE + HANDLER_GAP + offeringReach(shirt);
 /** A tent's canopy is a square pyramid this far from its middle to an edge. */
 export const CANOPY_HALF = 1.9;
 const LEG_HALF = 1.6;
@@ -136,13 +138,11 @@ export function planFeedZone(
     things.push(thing('crate', tent.s + 1.6, TABLE_AT + 0.1, CRATE));
     things.push(thing('cooler', tent.s - 1.7, TABLE_AT + 0.1, 0x2f6fb5));
   }
-  const handlers = HANDLER_ALONG.map((along, i): Handler => ({
-    s: handUp + along,
-    lateral: HANDLER_AT,
-    shirt: [0, 2, 4, 1][i]!,
-    bottle: i,
-    y: where(handUp + along, HANDLER_AT),
-  }));
+  const handlers = HANDLER_ALONG.map((along, i): Handler => {
+    const shirt = [0, 2, 4, 1][i]!;
+    const lateral = handlerAt(shirt);
+    return { s: handUp + along, lateral, shirt, bottle: i, y: where(handUp + along, lateral) };
+  });
   const litter = Array.from({ length: 7 }, (_, i) => {
     const s = handUp + 50 + i * 14 + hash2(i, 1, 91) * 8;
     const lateral = out(s) + 0.8 + hash2(i, 2, 91) * 3.5;

@@ -6,6 +6,7 @@ import { PALETTE } from './palette';
 import {
   blob,
   BODY_GROW,
+  WORLD_SCALE,
   headRadii,
   limb,
   personForearm,
@@ -15,7 +16,7 @@ import {
 } from './props/person';
 import { DEFAULT_STYLE } from './look';
 import { BIKE, helmetLump, LIMB_RADIUS, rigFor, SLEEVE_RADIUS, TUBE_RADIUS } from './riderRound';
-import { type PropBuilder, shadeOf } from './props/propKit';
+import { PropBuilder, shadeOf } from './props/propKit';
 import { shoulderSurface } from './baleRows';
 import type { SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
@@ -32,8 +33,22 @@ import type { Vec3 } from './meshBuilder';
 
 /** How far down the bend from its sharpest point he stands, metres. */
 export const BROKEN_BIKE_FURTHER = 75;
-/** He stands this far behind the bale row's rail, metres (1.2 to 1.8): close enough to read, clear of the rider's path. */
-export const BROKEN_BIKE_BEHIND_RAIL = 1.5;
+/** The gap between the rail and the nearest thing he holds (the front half of his bike), metres. */
+export const BROKEN_BIKE_CLEARANCE = 0.3;
+let reach: number | null = null;
+/** How far his bike half reaches toward the road from his middle, metres (measured from what is drawn). */
+export function brokenBikeReach(): number {
+  if (reach === null) {
+    const scratch = new PropBuilder();
+    brokenBikeRider(scratch);
+    const geometry = scratch.build();
+    geometry.computeBoundingBox();
+    reach = -geometry.boundingBox!.min.x;
+  }
+  return reach;
+}
+/** He stands this far behind the bale row's rail: his reach and a clearance, so nothing he holds is over it. */
+export const brokenBikeBehindRail = (): number => brokenBikeReach() + BROKEN_BIKE_CLEARANCE;
 /** The rail's posts stand this far past the rules' wall (baleRows' RAIL_OFFSET). */
 const RAIL_OFFSET = 0.15;
 
@@ -77,7 +92,7 @@ export function brokenBikeSpot(track: Track, wall: number): BrokenBikeSpot | nul
     s,
     bend: best.s,
     curvature: best.curvature,
-    lateral: wall + RAIL_OFFSET + BROKEN_BIKE_BEHIND_RAIL,
+    lateral: wall + RAIL_OFFSET + brokenBikeBehindRail(),
   };
 }
 
@@ -360,8 +375,9 @@ export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: Half
     rear: make(rearHold, REAR_HAND, 'rear'),
   };
 }
-const FRONT_HAND: Vec3 = [-0.82, 1.5, 0.16];
-const REAR_HAND: Vec3 = [0.78, 1.42, 0.16];
+/** The hands, at the riders' world scale: at shoulder height, out to each side and a little forward. */
+const FRONT_HAND: Vec3 = [-0.82 * WORLD_SCALE, 1.5 * WORLD_SCALE, 0.16 * WORLD_SCALE];
+const REAR_HAND: Vec3 = [0.78 * WORLD_SCALE, 1.42 * WORLD_SCALE, 0.16 * WORLD_SCALE];
 
 /**
  * The rider who got off: the roadside person's body (the riders' proportions) dressed as a rider,
@@ -391,7 +407,11 @@ export function brokenBikeRider(b: PropBuilder): void {
   ] as const) {
     const shoulder = P(s * 0.24, 1.32, 0.02);
     const hand = held.hand;
-    const elbow: Vec3 = [s * 0.55, (shoulder[1] + hand[1]) / 2 - 0.07, 0.1];
+    const elbow: Vec3 = [
+      s * 0.55 * WORLD_SCALE,
+      (shoulder[1] + hand[1]) / 2 - 0.07 * WORLD_SCALE,
+      0.1 * WORLD_SCALE,
+    ];
     limb(b, shoulder, elbow, SLEEVE_RADIUS * L, R.upperArm * L, BROKEN_BIKE_KIT.shirt, 5);
     personForearm(b, elbow, hand, skin);
     personHand(b, hand, skin);

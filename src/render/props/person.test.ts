@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { Mesh } from 'three';
+import { Color, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STYLE } from '../look';
-import { LIFE, LIMB_RADIUS, rigFor } from '../riderRound';
+import { createRider } from '../actors';
+import { LIFE, LIMB_RADIUS, rigFor, SHIN, THIGH } from '../riderRound';
 import {
   BODY_VARIANTS,
   BOTTLE_COLORS,
@@ -47,8 +48,8 @@ describe('the roadside person', () => {
     const box = boundsOf(head);
     expect((box.max.y - box.min.y) / height).toBeGreaterThan(0.17);
     expect((box.max.y - box.min.y) / height).toBeLessThan(0.24);
-    expect(box.max.x - box.min.x).toBeGreaterThan(0.2);
-    expect(box.max.x - box.min.x).toBeLessThan(0.3);
+    expect(box.max.x - box.min.x).toBeGreaterThan(0.3);
+    expect(box.max.x - box.min.x).toBeLessThan(0.5);
   });
 
   it('comes in four bodies (height, build, cap) and the six shirt colors', () => {
@@ -69,11 +70,11 @@ describe('the roadside person', () => {
     expect(countColor(b, PROP.skin)).toBeGreaterThan(80);
   });
 
-  it('offers a bottle: the near arm out 0.8 m or more to the side at chest height, a bottle in the hand', () => {
+  it('offers a bottle: the near arm out a metre or more to the side at chest height, a bottle in the hand', () => {
     const b = made('offering', 1);
     const box = boundsOf(b);
-    expect(box.min.x).toBeLessThan(-0.6);
-    expect(box.max.x).toBeLessThan(0.5);
+    expect(box.min.x).toBeLessThan(-1.0);
+    expect(box.max.x).toBeLessThan(0.9);
     expect(countColor(b, BOTTLE_COLORS[1])).toBeGreaterThan(5);
     expect(box.max.y).toBeGreaterThan(1.7);
   });
@@ -121,11 +122,12 @@ describe('no box figure is left anywhere', () => {
 });
 
 /**
- * A person beside a rider: the rider's own parts at the Arcade dial, in the same frame (life size
- * times the dial's factors times the figure's `grow`; the actor scale both share is left out).
+ * A person beside a rider, in the world: the rider's own parts at the Arcade dial times the scale
+ * the rider is actually drawn at (read off a real rider: actor scale, round scale and grow).
  */
 describe("the roadside person is the rider's figure standing up", () => {
   const rig = rigFor(DEFAULT_STYLE);
+  const world = createRider(1, false, 'round', DEFAULT_STYLE).lean.scale.x;
   const within = (got: number, want: number): void => {
     expect(Math.abs(got - want) / want, `${got} against ${want}`).toBeLessThanOrEqual(0.1);
   };
@@ -136,28 +138,49 @@ describe("the roadside person is the rider's figure standing up", () => {
     return { x: box.max.x - box.min.x, y: box.max.y - box.min.y, z: box.max.z - box.min.z };
   };
 
-  it("has the rider's head, without the helmet: same height, width and depth", () => {
+  it("has the rider's head, without the helmet: same height, width and depth in the world", () => {
     const head = size((b) => personHead(b, [0, 0, 0], PROP.skin));
-    within(head.y, LIFE.head.height * rig.head * rig.grow);
-    within(head.x, LIFE.head.width * rig.head * rig.grow);
-    within(head.z, LIFE.head.depth * rig.head * rig.grow);
+    within(head.y, LIFE.head.height * rig.head * world);
+    within(head.x, LIFE.head.width * rig.head * world);
+    within(head.z, LIFE.head.depth * rig.head * world);
   });
 
-  it("has the rider's hand and shoe", () => {
+  it("has the rider's hand and shoe in the world", () => {
     const hand = size((b) => personHand(b, [0, 0, 0], PROP.skin));
-    within(hand.x, 2 * LIFE.hand * rig.hand * rig.grow);
-    within(hand.y, 2 * LIFE.hand * rig.hand * rig.grow);
+    within(hand.x, 2 * LIFE.hand * rig.hand * world);
+    within(hand.y, 2 * LIFE.hand * rig.hand * world);
     const shoe = size((b) => personShoe(b, [0, 0, 0]));
-    within(shoe.z, LIFE.shoe.length * rig.shoe * rig.grow);
-    within(shoe.x, LIFE.shoe.width * rig.shoe * rig.grow);
-    within(shoe.y, LIFE.shoe.height * rig.shoe * rig.grow);
+    within(shoe.z, LIFE.shoe.length * rig.shoe * world);
+    within(shoe.x, LIFE.shoe.width * rig.shoe * world);
+    within(shoe.y, LIFE.shoe.height * rig.shoe * world);
   });
 
-  it("has the rider's limb thickness: the forearm's rings are the rider's, at the elbow and the wrist", () => {
-    const arm = size((b) => personForearm(b, [0, 0, 0], [0, -0.26, 0], PROP.skin));
+  it("has the rider's limb thickness in the world", () => {
+    const arm = size((b) => personForearm(b, [0, 0, 0], [0, -0.26 * world, 0], PROP.skin));
     // Seen end on, a six-sided ring is 0.87 to 1.0 of its diameter wide: compare the larger side.
-    const across = Math.max(arm.x, arm.z);
-    within(across, 2 * LIMB_RADIUS.forearm * rig.limb * rig.grow * 0.97);
+    within(Math.max(arm.x, arm.z), 2 * LIMB_RADIUS.forearm * rig.limb * world * 0.97);
+  });
+
+  it("stands with the shoulders where a rider's would, standing", () => {
+    const b = made('standing', 0);
+    const geometry = b.build();
+    const pos = geometry.getAttribute('position');
+    const col = geometry.getAttribute('color');
+    const shirt = new Color(SHIRTS[0] as number);
+    let top = 0;
+    for (let i = 0; i < pos.count; i++) {
+      // The shirt's own hue, dimmed by face shading: the same channel ratios, no brighter.
+      const k = col.getX(i) / shirt.r;
+      const same =
+        k > 0.5 &&
+        k < 1.02 &&
+        Math.abs(col.getY(i) / shirt.g - k) < 0.05 &&
+        Math.abs(col.getZ(i) / shirt.b - k) < 0.05;
+      if (same) top = Math.max(top, pos.getY(i));
+    }
+    // Ankle, legs, then the torso to the shoulder line, all at the dial's lengths.
+    const rider = (0.07 + (THIGH + SHIN) * rig.bike + 0.48 * rig.torsoLen) * world;
+    within(top, rider);
   });
 
   it('keeps every body variant near the rider: heights and builds within 10% of one another', () => {

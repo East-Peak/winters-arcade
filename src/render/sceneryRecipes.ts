@@ -70,7 +70,7 @@ const TOWN: ZoneRecipe = {
     { id: 'start-gantry', every: 0, side: 1, lateral: 0, at: [40] },
     { id: 'town-block', every: 0, side: 0, lateral: 20, at: [16, 46] },
     { id: 'lamp-post', every: 14, side: 0, lateral: 10.5, span: [2, 62] },
-    { id: 'crowd', every: 4.4, side: 0, lateral: 12, span: [6, 64] },
+    { id: 'crowd', every: 6.6, side: 0, lateral: 12, span: [6, 64] },
     // The paved lot ends square just past the last building and the crowd; a short dirt fade follows.
     { id: 'apron', every: 0, side: 0, lateral: 34, span: [0, 66] },
     { id: 'apron-fade', every: 0, side: 0, lateral: 34, span: [66, 80] },
@@ -240,7 +240,7 @@ const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
   homes(-1, 46, [3190]),
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
   { id: 'vulture', every: 0, side: 1, lateral: 30, at: [3320, 3395] },
-  { id: 'crowd', every: 4.5, side: 0, lateral: 10.5, span: [3388, 3416] },
+  { id: 'crowd', every: 6.75, side: 0, lateral: 10.5, span: [3388, 3416] },
 ]);
 
 /** The descent: an open oak-grass hillside, a barn at the bottom, guardrail and chevrons on the bends. */
@@ -356,7 +356,7 @@ const FIN_LINE = finale(
     { id: 'diversion-dam', every: 0, side: -1, lateral: 44, at: [5866] },
     { id: 'canal', every: 0, side: 0, lateral: 0, at: [5865] },
     { id: 'school', every: 0, side: -1, lateral: 31, at: [5940] },
-    { id: 'crowd', every: 5.5, side: 0, lateral: 11, span: [5880, 5984] },
+    { id: 'crowd', every: 8.25, side: 0, lateral: 11, span: [5880, 5984] },
     { id: 'barrier-run', every: 0, side: 0, lateral: 11, span: [5984, 6070] },
   ],
   { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { pieces } from '../track/course';
 import { ASPHALT_EDGE, roadReach } from './armMesh';
-import { addFurniture, addHandlers, CANOPY_HALF, planFeedZone } from './feedZone';
+import { addFurniture, addHandlers, CANOPY_HALF, planFeedZone, TABLE_AT } from './feedZone';
 import { PropBuilder } from './props/propKit';
 import { sceneryFor } from './sceneryRecipes';
 import { toWorld } from '../track/query';
@@ -55,11 +55,11 @@ describe('the feed zone, dressed', () => {
     }
   });
 
-  it('puts four handlers on the shoulder at the lane, feet 0.6 to 0.9 m outside the asphalt edge, 8 m apart, arm and bottle not over the asphalt', () => {
+  it('puts four handlers on the shoulder at the lane, feet out beyond the asphalt edge as far as the wider body needs, 8 m apart, arm and bottle not over the asphalt', () => {
     expect(plan.handlers).toHaveLength(4);
     for (const h of plan.handlers) {
+      // Far enough out for the wider body: the reaching arm and bottle stop at the asphalt edge.
       expect(h.lateral - ASPHALT_EDGE).toBeGreaterThanOrEqual(0.6 - 1e-9);
-      expect(h.lateral - ASPHALT_EDGE).toBeLessThanOrEqual(0.9 + 1e-9);
       // Standing on the shoulder: its height is the shoulder's slope or the ground, whichever is higher.
       const p = toWorld(track, h.s, h.lateral);
       expect(h.y).toBeGreaterThanOrEqual(surfaceAt(field, p.x, p.z) - 1e-6);
@@ -72,6 +72,9 @@ describe('the feed zone, dressed', () => {
     // The arm and bottle do reach toward the lane: within a hand of the asphalt edge.
     const nearest = Math.min(...vertices.map((v) => roadReach(track, v.x, v.z).distance));
     expect(nearest).toBeLessThan(ASPHALT_EDGE + 0.15);
+    // And the body stays in front of the tables: the people are not inside the furniture.
+    const farthest = Math.max(...vertices.map((v) => roadReach(track, v.x, v.z).distance));
+    expect(farthest).toBeLessThanOrEqual(TABLE_AT - 0.5 + 1e-6);
   });
 
   it('keeps all the furniture, bottles and tents off the asphalt, a metre and a half from its edge at least', () => {

@@ -478,7 +478,8 @@ export function planRoadside(
         crowdSet.span[1],
         crowdSet.every,
         crowdSet.lateral - 1,
-        crowdSet.lateral,
+        // Behind the barrier by a leaning arm's reach and a little more (the people are the riders' size).
+        crowdSet.lateral + 0.5,
         Math.round(crowdSet.span[0]),
       );
     }

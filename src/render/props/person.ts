@@ -1,6 +1,7 @@
+import { ACTOR_SCALE } from '../actors';
 import { DEFAULT_STYLE } from '../look';
 import type { Vec3 } from '../meshBuilder';
-import { LIFE, LIMB_RADIUS, rigFor, SLEEVE_RADIUS } from '../riderRound';
+import { LIFE, LIMB_RADIUS, rigFor, ROUND_SCALE, SLEEVE_RADIUS } from '../riderRound';
 import { PROP, SHIRTS } from './propPalette';
 import { type PropBuilder, shadeOf } from './propKit';
 
@@ -25,8 +26,12 @@ export const BODY_VARIANTS: readonly { height: number; build: number; cap: boole
 ];
 
 const RIG = rigFor(DEFAULT_STYLE);
-/** The figure's grow over life size (the riders' own), for parts built beside the person. */
-export const BODY_GROW = RIG.grow;
+/**
+ * The riders' full scale in the world (the actor scale, the round scale and the figure's own
+ * grow): the person is drawn at the same size as a rider, so a head is a head.
+ */
+export const WORLD_SCALE = ACTOR_SCALE * ROUND_SCALE;
+export const BODY_GROW = WORLD_SCALE * RIG.grow;
 const G = BODY_GROW;
 /** The rider's skin, warmed at the dial; the darker tone is the crowd's variety. */
 const SKIN = RIG.skin;
@@ -242,7 +247,7 @@ export interface PersonOptions {
 /**
  * A person facing +z in a pose and one of the six shirt colors (`shirt` indexes SHIRTS; build,
  * height, cap, trousers, skin and hair follow it so a crowd varies). Built in the rider's figure at
- * the Arcade dial: about 1.9 m to the top of the head at the middle height.
+ * the Arcade dial and at the riders' world scale: about 2.9 m to the top of the head.
  */
 export function person(
   b: PropBuilder,
@@ -322,4 +327,14 @@ export function person(
       );
     }
   }
+}
+
+/**
+ * How far the offering arm and its bottle reach to the side of the person's middle, metres, for the
+ * body `shirt` picks: the hand's centre out along the arm, and the hand's own radius.
+ */
+export function offeringReach(shirt: number): number {
+  const k = ((shirt % SHIRTS.length) + SHIRTS.length) % SHIRTS.length;
+  const build = BODY_VARIANTS[k % BODY_VARIANTS.length]!.build;
+  return Math.abs(ARMS.offering[2][0]) * build * G + LIFE.hand * RIG.hand * G;
 }

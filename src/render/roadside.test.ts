@@ -273,10 +273,10 @@ describe('the start', () => {
     expect(of(/^trussBridge/)).toEqual([]);
   });
 
-  it('has 20 to 30 spectators behind barriers, in mixed poses and shirts', () => {
+  it('has 13 to 20 spectators behind barriers (each the riders size now, so spaced wider), in mixed poses and shirts', () => {
     const crowd = of(/^spectator:/, 0, 80);
-    expect(crowd.length).toBeGreaterThanOrEqual(20);
-    expect(crowd.length).toBeLessThanOrEqual(30);
+    expect(crowd.length).toBeGreaterThanOrEqual(13);
+    expect(crowd.length).toBeLessThanOrEqual(20);
     expect(new Set(crowd.map((p) => p.prop)).size).toBe(3);
     expect(new Set(crowd.map((p) => p.variant)).size).toBeGreaterThanOrEqual(4);
     expect(of('crowdBarrier', 0, 80).length).toBeGreaterThan(8);
@@ -486,7 +486,7 @@ describe('the climb and the descent', () => {
       expect(v.y - road).toBeGreaterThanOrEqual(40);
       expect(v.y - road).toBeLessThanOrEqual(60);
     }
-    expect(of(/^spectator:/, 3380, 3420).length).toBeGreaterThanOrEqual(4);
+    expect(of(/^spectator:/, 3380, 3420).length).toBeGreaterThanOrEqual(3);
     expect(of('crowdBarrier', 3380, 3420).length).toBeGreaterThanOrEqual(2);
   });
 
@@ -598,10 +598,10 @@ describe('the last road: grass, creek trees, orchard, the dam, the canal, the sc
     expect(of('mileMarker')).toEqual([]);
   });
 
-  it('has 30 to 40 spectators and barriers along the last 120 m', () => {
+  it('has 20 to 27 spectators and barriers along the last 120 m', () => {
     const crowd = of(/^spectator:/, 5860, 5990);
-    expect(crowd.length).toBeGreaterThanOrEqual(30);
-    expect(crowd.length).toBeLessThanOrEqual(40);
+    expect(crowd.length).toBeGreaterThanOrEqual(20);
+    expect(crowd.length).toBeLessThanOrEqual(27);
     expect(of('crowdBarrier', 5860, 5990).length).toBeGreaterThan(10);
   });
 });
@@ -627,5 +627,31 @@ describe('the marker posts', () => {
 
   it('leave the long straights bare', () => {
     expect(stations.filter((s) => s > 100 && s < 1000)).toEqual([]);
+  });
+});
+
+describe('the crowds at the riders size', () => {
+  const spectators = all.filter((p) => p.prop.startsWith('spectator:'));
+  const barriers = all.filter((p) => p.prop === 'crowdBarrier');
+
+  it('keep their bodies apart: no two people closer than a person is wide', () => {
+    // The widest pose, arms up, is about 1.8 m across.
+    for (let i = 0; i < spectators.length; i++) {
+      for (let j = i + 1; j < spectators.length; j++) {
+        const [a, b] = [spectators[i]!, spectators[j]!];
+        expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.s} and ${b.s}`).toBeGreaterThan(1.8);
+      }
+    }
+  });
+
+  it('stand far enough behind the barrier that a leaning arm does not reach through it', () => {
+    for (const p of spectators) {
+      const barrier = barriers
+        .filter((q) => Math.sign(q.lateral) === Math.sign(p.lateral) && Math.abs(q.s - p.s) < 6)
+        .map((q) => Math.abs(q.lateral));
+      expect(barrier.length).toBeGreaterThan(0);
+      // The leaning pose's hands are about 1.2 m ahead of the middle.
+      expect(Math.abs(p.lateral) - Math.min(...barrier)).toBeGreaterThanOrEqual(1.4);
+    }
   });
 });

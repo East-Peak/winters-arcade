@@ -4,7 +4,9 @@ import { loadTrack } from '../track/courses';
 import { pieces } from '../track/course';
 import { sampleAt } from '../track/query';
 import {
-  BROKEN_BIKE_BEHIND_RAIL,
+  BROKEN_BIKE_CLEARANCE,
+  brokenBikeBehindRail,
+  brokenBikeReach,
   BROKEN_BIKE_FURTHER,
   BROKEN_BIKE_KIT,
   addBrokenBike,
@@ -15,6 +17,7 @@ import {
   brokenBikeSpot,
   riderHead,
 } from './brokenBike';
+import { roadReach } from './armMesh';
 import { KITS } from './palette';
 import { BIKE, TUBE_RADIUS } from './riderRound';
 import { boundsOf, countColor } from './props/propHarness';
@@ -28,6 +31,11 @@ const flat = {
   heightAt: () => 0,
   probe: () => ({ distance: 50, roadY: 0, s: 0 }),
 } as unknown as TerrainField;
+
+const verticesOf = (b: PropBuilder): { x: number; z: number }[] => {
+  const pos = b.build().getAttribute('position');
+  return Array.from({ length: pos.count }, (_, i) => ({ x: pos.getX(i), z: pos.getZ(i) }));
+};
 
 describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
   const track = loadTrack(id);
@@ -54,12 +62,15 @@ describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
     expect(here.lateral).toBeGreaterThan(0);
   });
 
-  it("stands 1.2 to 1.8 m behind the bale row's rail (4.35 m out), on the shoulder, not out in the field", () => {
+  it("stands far enough behind the bale row's rail (4.35 m out) that his bike half clears it, still in the row, on the shoulder", () => {
     const here = spot!;
-    expect(BROKEN_BIKE_BEHIND_RAIL).toBeGreaterThanOrEqual(1.2);
-    expect(BROKEN_BIKE_BEHIND_RAIL).toBeLessThanOrEqual(1.8);
-    expect(here.lateral - (4.2 + 0.15)).toBeCloseTo(BROKEN_BIKE_BEHIND_RAIL, 6);
-    // Still inside the row, so the rail is there between him and the road.
+    // His reach toward the road, a named gap to spare: nothing of him is over the rail or the road.
+    expect(here.lateral - (4.2 + 0.15)).toBeCloseTo(brokenBikeBehindRail(), 6);
+    expect(brokenBikeBehindRail()).toBeCloseTo(brokenBikeReach() + BROKEN_BIKE_CLEARANCE, 6);
+    const b = new PropBuilder();
+    expect(addBrokenBike(() => b, track, flat, table, 4.2)).toBe(true);
+    const nearest = Math.min(...verticesOf(b).map((v) => roadReach(track, v.x, v.z).distance));
+    expect(nearest).toBeGreaterThanOrEqual(4.2 + 0.15 + 0.25);
     const rows = pieces(track.course, 'bales').filter((r) => r.side === 1);
     expect(rows.some((r) => here.s >= r.from && here.s <= r.to)).toBe(true);
   });
@@ -95,7 +106,7 @@ describe('the rider and his broken bike', () => {
     const right: number[] = [];
     for (let i = 0; i < pos.count; i++) {
       // The tire's near-black, away from the rider's own dark parts: low in the frame at x beyond 0.5.
-      if (col.getX(i) < 0.02 && Math.abs(pos.getX(i)) > 0.5 && pos.getY(i) < 1.0)
+      if (col.getX(i) < 0.02 && Math.abs(pos.getX(i)) > 0.9 && pos.getY(i) < 2.6)
         (pos.getX(i) < 0 ? left : right).push(pos.getX(i));
     }
     expect(left.length).toBeGreaterThan(20);
@@ -104,14 +115,14 @@ describe('the rider and his broken bike', () => {
     const box = boundsOf(b);
     expect(box.max.x - box.min.x).toBeGreaterThan(1.9);
     // Arms out: he is wider than he is deep.
-    expect(box.max.z - box.min.z).toBeLessThan(0.7);
+    expect(box.max.z - box.min.z).toBeLessThan(1.1);
   });
 
   it('keeps his head a part of its own, so another face can be swapped in', () => {
     const head = new PropBuilder();
     riderHead(head, [0, 0, 0], PROP.skin);
     expect(head.triangleCount).toBeLessThan(120);
-    expect(boundsOf(head).max.y).toBeLessThan(0.22);
+    expect(boundsOf(head).max.y).toBeLessThan(0.34);
   });
 
   it('breaks the frame jagged at both halves: bright broken ends on each side', () => {
@@ -185,8 +196,8 @@ describe("his bike halves are the rider's bike", () => {
       );
       const nearest = new Vector3(...a).addScaledVector(ab, t);
       expect(nearest.distanceTo(new Vector3(...held.hand))).toBeLessThan(0.03);
-      expect(held.hand[1]).toBeGreaterThan(1.2);
-      expect(held.hand[1]).toBeLessThan(1.7);
+      expect(held.hand[1]).toBeGreaterThan(1.9);
+      expect(held.hand[1]).toBeLessThan(2.6);
     }
     expect(halves.front.hand[0]).toBeLessThan(-0.6);
     expect(halves.rear.hand[0]).toBeGreaterThan(0.6);
