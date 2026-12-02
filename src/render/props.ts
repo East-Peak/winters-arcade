@@ -1,4 +1,5 @@
 import {
+  Vector3,
   BufferGeometry,
   CanvasTexture,
   FrontSide,
@@ -32,6 +33,12 @@ import { PERSON_SCALE } from './personBody';
 import { Bakery, type BakeJob } from './bakery';
 import { lazyPair } from './props/lazyPair';
 import { treeLump } from './props/treeKit';
+import { TREE_SHAPES } from './trees';
+import { groundColorAt } from './groundPalettes';
+import { surfaceAt } from './terrainMesh';
+import { hash2 } from './noise';
+import type { SceneryTable } from './sceneryZones';
+import type { Vec3 } from './meshBuilder';
 import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
 import type { PersonLod } from './personLod';
@@ -54,6 +61,8 @@ import type { TerrainField } from './terrainField';
 
 /** Metres a side of one tile of trees and props. Small enough that a frame draws little it cannot see (a tile is drawn whole or not at all); the calls this costs are bought back by merging the riders' meshes. */
 const OAK_TILE = 96;
+/** A tile this far from the start has its far models baked after the first frame (the fog hides it until then), metres. */
+const FAR_BAKE_AT = 700;
 
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 
@@ -140,32 +149,86 @@ function plant(
   tileOf: (x: number, z: number) => MeshBuilder,
   trees: readonly PlannedTree[],
   field: TerrainField,
+  zones: SceneryTable,
 ): void {
   for (const t of trees) {
     const tile = tileOf(t.x, t.z) as PropBuilder;
-    // The trees along the road are smooth figures (a near model within the crowd distance, a far one
-    // beyond); the ones further off stay the cheap flat tree.
-    const reach = NEAR_TREE_REACH[t.kind];
-    if (reach !== undefined && field.probe(t.x, t.z).distance < reach) {
-      const seed = 1 + (Math.floor(Math.abs(t.yaw) * 1000) % 3);
-      const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}`, (isNear) =>
-        treeLump(t.kind, t.variant, seed, isNear),
-      );
-      const sw = t.scale * (t.stretch?.width ?? 1);
-      const sh = t.scale * (t.stretch?.height ?? 1);
-      tile.at([t.x, t.y, t.z], t.yaw, () => {
-        tile.placeObject(near, [sw, sh, sw], far);
-      });
+    if (t.kind === 'scrub') {
+      addTree(tile, t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant, t.stretch);
       continue;
     }
-    addTree(tile, t.kind, [t.x, t.y, t.z], t.scale, t.yaw, t.variant, t.stretch);
+    // One tree everywhere: the same smooth tree, near (smooth) or far (coarse, the same shape and colours),
+    // swapped by the camera's distance. Only trees close to the road have the near model to swap to (the
+    // orchard: its first rows); the rest are the far one at any distance, so the cost stays down.
+    const reach = NEAR_TREE_REACH[t.kind] ?? 0;
+    const close = field.probe(t.x, t.z).distance < reach;
+    const seed = 1 + (Math.floor(Math.abs(t.yaw) * 1000) % 3);
+    const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}`, (isNear) =>
+      treeLump(t.kind, t.variant, seed, isNear),
+    );
+    const sw = t.scale * (t.stretch?.width ?? 1);
+    const sh = t.scale * (t.stretch?.height ?? 1);
+    const y = surfaceAt(field, t.x, t.z) - 0.04;
+    tile.at([t.x, y, t.z], t.yaw, () => {
+      tile.placeObject(close ? near : far, [sw, sh, sw], far);
+    });
+    if (close) addTreeShadow(tile, field, zones, t, TREE_SHAPES[t.kind].crown * sw * 0.85);
+  }
+}
+
+/**
+ * A shadow under a tree, on the ground: an irregular rounded blob about the crown's width, centered on the
+ * trunk, its rim points set on the drawn ground (so it lies on the slope), in two rings of the ground's own
+ * colour darkened (a multiply: the inner darker, the outer halfway).
+ */
+export function addTreeShadow(
+  tile: PropBuilder,
+  field: TerrainField,
+  zones: SceneryTable,
+  t: PlannedTree,
+  radius: number,
+): void {
+  const sides = 8;
+  const lift = 0.07;
+  const at = (rx: number, a: number): Vec3 => {
+    const x = t.x + Math.cos(a) * rx;
+    const z = t.z + Math.sin(a) * rx;
+    return [x, surfaceAt(field, x, z) + lift, z];
+  };
+  const ground = groundColorAt(zones, t.s, t.x, t.z, 0.95);
+  const darker = (k: number): number => {
+    const ch = (shift: number): number => Math.round(((ground >> shift) & 255) * k);
+    return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+  };
+  const [dark, half] = [darker(0.58), darker(0.78)];
+  const centre = at(0, 0);
+  const inner: Vec3[] = [];
+  const outer: Vec3[] = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2 + t.yaw;
+    // Irregular: each rim point reaches a different share of the radius.
+    const wob = 0.82 + 0.3 * hash2(i, Math.round(t.x + t.z), 53);
+    inner.push(at(radius * 0.55 * wob, a));
+    outer.push(at(radius * wob, a));
+  }
+  // The blob's faces up whichever way the points wind.
+  const up = (a: Vec3, b: Vec3, c: Vec3, color: number): void => {
+    const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    if (ny >= 0) tile.tri(a, b, c, color);
+    else tile.tri(a, c, b, color);
+  };
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides;
+    up(centre, inner[i]!, inner[j]!, dark);
+    up(inner[i]!, outer[i]!, outer[j]!, half);
+    up(inner[i]!, outer[j]!, inner[j]!, half);
   }
 }
 
 /** How far from the road a kind of tree still gets its near model, metres (the orchard: only its first rows). */
 export const NEAR_TREE_REACH: Readonly<Partial<Record<TreeKind, number>>> = {
-  orchard: 14,
-  almond: 14,
+  orchard: 22,
+  almond: 22,
   valleyOak: 35,
   foothillOak: 35,
   grayPine: 35,
@@ -289,6 +352,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   group.name = 'props';
   const start = toWorld(track, 0, 0);
   const late: BakeJob[] = [];
+  const centres = new Map<PropBuilder, [number, number]>();
 
   // The trees are tiled: one mesh to a square of country, so what is behind you is not drawn.
   // What grows where comes from the course's scenery zones.
@@ -299,6 +363,10 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     if (!tile) {
       tile = new PropBuilder();
       tiles.set(key, tile);
+      centres.set(tile, [
+        (Math.floor(x / OAK_TILE) + 0.5) * OAK_TILE,
+        (Math.floor(z / OAK_TILE) + 0.5) * OAK_TILE,
+      ]);
     }
     return tile;
   };
@@ -328,14 +396,14 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);
   }
-  plant(tileOf, planScatter(field, zones, track, clear), field);
+  plant(tileOf, planScatter(field, zones, track, clear), field, zones);
   // Where no zone plants orchard rows, they still stand along the first feed zone, as they always did.
   const feed = feeds[0];
   const orchardSpan = feed ? { from: feed.start - 40, to: feed.end + 150 } : null;
-  plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear), field);
-  plant(tileOf, planWindbreaks(track, field, zones, clear), field);
-  plant(tileOf, planCreekTrees(track, field, zones, clear), field);
-  plant(tileOf, planScrub(field, zones, track, clear), field);
+  plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear), field, zones);
+  plant(tileOf, planWindbreaks(track, field, zones, clear), field, zones);
+  plant(tileOf, planCreekTrees(track, field, zones, clear), field, zones);
+  plant(tileOf, planScrub(field, zones, track, clear), field, zones);
   for (const crop of planCrops(field, zones, track, clear)) addCrop(tileOf(crop.x, crop.z), crop);
   const firstFeedEnd = feed?.end ?? 0;
 
@@ -426,32 +494,48 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     // The smooth things in this tile (people, tents, posts, bales...): the riders' own material, in two
     // versions the scene swaps by distance. The far one is made now, everywhere; the near one now only
     // close to the start, and for the rest after the first frame, in thin slices (the bakery).
-    const far = tile.bakeFigures(true);
-    if (far) {
-      far.computeBoundingSphere();
-      const sphere = far.boundingSphere!;
+    if (tile.figures.length > 0) {
+      const [cx, cz] = centres.get(tile)!;
+      const centre = new Vector3(cx, 0, cz);
+      const d = Math.hypot(cx - start.x, cz - start.z);
+      // A tile past the fog at the start waits for after the first frame for its far model too (it is
+      // not drawn before the camera comes near); the near models wait further.
+      const farNow = d < FAR_BAKE_AT;
       const nearMesh = new Mesh(new BufferGeometry(), riderMaterial(DEFAULT_STYLE));
-      const farMesh = new Mesh(far, riderMaterial(DEFAULT_STYLE));
+      const farMesh = new Mesh(
+        farNow ? tile.bakeFigures(true)! : new BufferGeometry(),
+        riderMaterial(DEFAULT_STYLE),
+      );
       nearMesh.name = 'people';
       farMesh.name = 'people-far';
       farMesh.visible = false;
       const lod: PersonLod = {
         near: nearMesh,
         far: farMesh,
-        centre: sphere.center.clone(),
-        radius: sphere.radius,
+        centre,
+        radius: OAK_TILE * 0.75,
+        edge: OAK_TILE / 2,
         isFar: false,
         ready: false,
       };
+      if (!farNow) {
+        late.push({
+          centre,
+          early: true,
+          units: tile.figures.map((f) => () => void f.far),
+          finish: () => {
+            farMesh.geometry = tile.bakeFigures(true)!;
+          },
+        });
+      }
       const bake = (): void => {
         nearMesh.geometry = tile.bakeFigures(false)!;
         lod.ready = true;
       };
-      if (Math.hypot(sphere.center.x - start.x, sphere.center.z - start.z) < options.nearAround)
-        bake();
+      if (d < options.nearAround) bake();
       else {
         late.push({
-          centre: sphere.center.clone(),
+          centre,
           units: tile.figures.filter((f) => !f.nearBuilt).map((f) => () => void f.geometry),
           finish: bake,
         });

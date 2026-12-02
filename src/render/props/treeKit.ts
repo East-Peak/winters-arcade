@@ -4,11 +4,12 @@ import type { TreeKind } from '../sceneryZones';
 import { LOOKS, type Tint } from '../trees';
 
 /*
- * The trees along the road, near and far: a trunk with taper and a few visible limbs, a crown of
- * overlapping rounded clumps (a lit top over a darker under-side, tinted per vertex, an uneven outline),
- * a soft shadow disc on the ground. Built like the riders' kit (smooth lofts, one indexed lump, the
- * riders' material). Modelled at the kind's own size (scale 1); the world sets the scale and yaw. The far
- * model keeps close to what the flat tree has been: a trunk and two or three coarse lumps.
+ * The trees along the road: a trunk with taper and a few visible limbs, a crown of overlapping rounded
+ * clumps (a lit top over a darker under-side, tinted per vertex, an uneven outline). Built like the
+ * riders' kit (smooth lofts, one indexed lump, the riders' material), at the kind's own size (scale 1);
+ * the world sets the scale and yaw. The far model is the SAME tree (the same trunk, clump layout and
+ * colours) with fewer sides: near and far differ only in smoothness, never in shape or colour. The shadow
+ * is not here: it lies on the ground, so the world draws it where the ground is.
  */
 
 const mixColor = (a: number, b: number, t: number): number => {
@@ -17,7 +18,6 @@ const mixColor = (a: number, b: number, t: number): number => {
   return (at(16) << 16) | (at(8) << 8) | at(0);
 };
 
-const SHADOW = 0x4d4a2e;
 const WHITE_WASH = 0xe6e2d4;
 
 interface Ctx {
@@ -28,39 +28,39 @@ interface Ctx {
   readonly near: boolean;
 }
 
-/** A tapered trunk (or limb) through points with radii: rings along it, round, a cap at the top. */
+/** A tapered trunk or limb through points with radii: one tube a piece, so it can bend. */
 function limb(
   c: Ctx,
   points: readonly V3[],
   radii: readonly number[],
-  color: number | ((y: number) => number) = c.trunk,
+  color = c.trunk,
+  cap = false,
 ): void {
   const sides = c.near ? 7 : 4;
-  const stops = points.map((p, i) => ({
-    t: i / (points.length - 1),
-    r: radii[i]!,
-    color: typeof color === 'number' ? color : color(p[1]),
-  }));
-  // Follow a polyline as one tube per piece, so a limb can bend.
   for (let i = 0; i + 1 < points.length; i++) {
+    const last = i + 2 === points.length;
     c.lump.loft(
-      tubeRings(points[i]!, points[i + 1]!, [
-        { t: 0, r: stops[i]!.r, color: stops[i]!.color },
-        { t: 1, r: stops[i + 1]!.r, color: stops[i + 1]!.color },
-      ]),
+      tubeRings(
+        points[i]!,
+        points[i + 1]!,
+        [
+          { t: 0, r: radii[i]!, color },
+          { t: 1, r: radii[i + 1]!, color },
+        ],
+        cap && last ? { end: true } : {},
+      ),
       sides,
     );
   }
 }
 
 /**
- * A rounded clump of leaves: rings from a flat under-side to the lit top, the colour mixed from the
+ * A rounded clump of leaves: a rounded under-side, a full middle, a rounded top, the colour mixed from the
  * tint's shade to its light by height (per vertex), the outline pushed out and in by a hash so no two sides
- * are alike.
+ * are alike. Near is 8 sided with six rings; far is 6 sided with three: the same clump, coarser.
  */
 function clump(c: Ctx, at: V3, rx: number, ry: number, k: number, wobble = 0.22): void {
-  const sides = c.near ? 8 : 5;
-  // [height, radius] shares: a rounded bottom, a full middle, a rounded top; the poles close it.
+  const sides = c.near ? 8 : 6;
   const profile: readonly (readonly [number, number])[] = c.near
     ? [
         [-0.8, 0],
@@ -72,12 +72,10 @@ function clump(c: Ctx, at: V3, rx: number, ry: number, k: number, wobble = 0.22)
       ]
     : [
         [-0.8, 0],
-        [-0.1, 1],
-        [0.65, 0.78],
+        [-0.05, 1],
         [1, 0],
       ];
   const rings: Ring[] = profile.map(([y, r], i) => {
-    // Under the clump it is shade; from the middle up the light comes on.
     const lit = Math.min(1, Math.max(0, (y + 0.7) / 1.5));
     const pole = r === 0;
     return {
@@ -87,30 +85,14 @@ function clump(c: Ctx, at: V3, rx: number, ry: number, k: number, wobble = 0.22)
       color: mixColor(c.tint.under, c.tint.top, lit),
       shape: (a: number): readonly [number, number] => {
         const j = Math.round((a / (Math.PI * 2)) * sides);
-        const w = pole ? 1 : 1 + (hash2(j, i + k * 5, c.seed) - 0.5) * wobble * 2;
+        const w = pole
+          ? 1
+          : 1 + (hash2(j, k * 5 + (c.near ? i : i + 1) * 0, c.seed) - 0.5) * wobble * 2;
         return [Math.cos(a) * w, Math.sin(a) * w];
       },
     };
   });
   c.lump.loft(rings, sides);
-}
-
-/** A flat soft shadow on the ground under the crown. */
-function shadow(c: Ctx, r: number): void {
-  const ring = (rad: number, y: number, color: number): Ring => ({
-    c: [0, y, 0],
-    u: [rad, 0, 0],
-    v: [0, 0, rad],
-    color,
-  });
-  c.lump.loft(
-    [
-      ring(0, 0.06, SHADOW),
-      ring(r, 0.06, SHADOW),
-      ring(r * 1.18, 0.05, mixColor(SHADOW, 0x7a7a4a, 0.5)),
-    ],
-    c.near ? 10 : 6,
-  );
 }
 
 /** Round clumps around a crown centre, `n` of them, each pushed out by `spread` and lifted a little. */
@@ -131,23 +113,35 @@ function crown(c: Ctx, centre: V3, rx: number, ry: number, n: number, spread: nu
 }
 
 /** A trunk that tapers, with a limb or two reaching into the crown. */
-function trunkAndLimbs(
-  c: Ctx,
-  base: number,
-  height: number,
-  lean: V3,
-  limbs: readonly V3[],
-  paint?: (y: number) => number,
-): void {
+function trunkAndLimbs(c: Ctx, base: number, height: number, lean: V3, limbs: readonly V3[]): void {
   const top: V3 = [lean[0], height, lean[2]];
   const mid: V3 = [lean[0] * 0.4, height * 0.55, lean[2] * 0.4];
-  limb(c, [[0, 0, 0], mid, top], [base, base * 0.78, base * 0.58], paint ?? c.trunk);
-  if (c.near) {
-    limbs.forEach((tip, i) => {
-      const from: V3 = [mid[0] * 0.8, height * (0.62 + 0.12 * i), mid[2] * 0.8];
-      limb(c, [from, tip], [base * 0.42, base * 0.2]);
-    });
-  }
+  limb(c, [[0, 0, 0], mid, top], [base, base * 0.78, base * 0.58]);
+  limbs.forEach((tip, i) => {
+    const from: V3 = [mid[0] * 0.8, height * (0.62 + 0.12 * i), mid[2] * 0.8];
+    limb(c, [from, tip], [base * 0.42, base * 0.2]);
+  });
+}
+
+/** A whitewashed band round the foot of a trunk: a clean band with a hard top edge. */
+function whitewash(c: Ctx, base: number, height: number): void {
+  // The trunk's radius at `height` of the way up (it tapers from `base` to 0.78 base at the middle).
+  const r = (y: number): number => base * (1.04 - 0.22 * Math.min(1, y / 1.3));
+  const ring = (y: number, rad: number): Ring => ({
+    c: [0, y, 0],
+    u: [rad, 0, 0],
+    v: [0, 0, rad],
+    color: WHITE_WASH,
+  });
+  c.lump.loft(
+    [
+      ring(0, 0),
+      ring(0.01, r(0) * 1.03),
+      ring(height, r(height) * 1.03),
+      ring(height + 0.001, r(height) * 0.9),
+    ],
+    c.near ? 7 : 4,
+  );
 }
 
 /** The lump of one kind of tree at its own size, a near model or a far one. `seed` makes the same kind different. */
@@ -169,11 +163,10 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
           [0.5, 6, -2.4],
         ],
       );
-      crown(c, [0, 6.3, 0], 4.4, 2.9, near ? 7 : 3, 3.6);
-      shadow(c, 7.2);
+      crown(c, [0, 6.3, 0], 4.4, 2.9, 7, 3.6);
       break;
     case 'foothillOak':
-      // Small and open: a tall thin trunk, four small flat clumps with gaps between.
+      // Small and open: a tall thin trunk, five small flat clumps with gaps between.
       trunkAndLimbs(
         c,
         0.4,
@@ -184,8 +177,7 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
           [-1.5, 4.3, -0.8],
         ],
       );
-      crown(c, [0, 5, 0], 2.3, 1.2, near ? 5 : 3, 2.1);
-      shadow(c, 4);
+      crown(c, [0, 5, 0], 2.3, 1.2, 5, 2.1);
       break;
     case 'orchard':
       // A walnut: a short stout trunk with a whitewashed foot, a wide round crown of five clumps.
@@ -198,17 +190,14 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
           [1.6, 3.2, 0.6],
           [-1.4, 3.4, -0.7],
         ],
-        (y) => (y < 0.75 ? WHITE_WASH : c.trunk),
       );
-      crown(c, [0, 3.5, 0], 2.5, 1.7, near ? 5 : 3, 2.0);
-      shadow(c, 3.6);
+      whitewash(c, 0.35, 0.75);
+      crown(c, [0, 3.5, 0], 2.5, 1.7, 5, 2.0);
       break;
     case 'almond':
-      trunkAndLimbs(c, 0.22, 2, [0, 0, 0], [[1, 2.9, 0.4]], (y) =>
-        y < 0.7 ? WHITE_WASH : c.trunk,
-      );
-      crown(c, [0, 3, 0], 1.6, 1.5, near ? 5 : 3, 1.2);
-      shadow(c, 2.6);
+      trunkAndLimbs(c, 0.22, 2, [0, 0, 0], [[1, 2.9, 0.4]]);
+      whitewash(c, 0.22, 0.7);
+      crown(c, [0, 3, 0], 1.6, 1.5, 5, 1.2);
       break;
     case 'grayPine':
       // A bare tall trunk that leans a little, thin drooping tufts of silver-blue along its top half.
@@ -223,12 +212,9 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
         ],
       );
       clump(c, [0.5, 7.5, 0.2], 1.5, 1.8, 0, 0.35);
-      if (near) {
-        clump(c, [1.4, 5.5, 0.5], 1.1, 0.9, 1, 0.35);
-        clump(c, [-0.9, 6.3, -0.5], 1.0, 0.8, 2, 0.35);
-        clump(c, [0.2, 6.6, 0.9], 0.9, 0.7, 3, 0.35);
-      }
-      shadow(c, 2.6);
+      clump(c, [1.4, 5.5, 0.5], 1.1, 0.9, 1, 0.35);
+      clump(c, [-0.9, 6.3, -0.5], 1.0, 0.8, 2, 0.35);
+      clump(c, [0.2, 6.6, 0.9], 0.9, 0.7, 3, 0.35);
       break;
     case 'riparian':
       // A cottonwood: tall and narrow, a column of stacked rounded clumps, wide in the middle.
@@ -244,73 +230,82 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
       );
       clump(c, [0, 7, 0], 2.2, 2.4, 0);
       clump(c, [0.2, 10, -0.1], 2.0, 2.4, 1);
-      if (near) {
-        clump(c, [-0.9, 8.4, 0.7], 1.6, 1.8, 2);
-        clump(c, [0.9, 8.6, -0.7], 1.6, 1.8, 3);
-        clump(c, [0, 12, 0], 1.3, 1.9, 4);
-        clump(c, [0.6, 5.8, 0.9], 1.3, 1.3, 5);
-      }
-      shadow(c, 3.4);
+      clump(c, [-0.9, 8.4, 0.7], 1.6, 1.8, 2);
+      clump(c, [0.9, 8.6, -0.7], 1.6, 1.8, 3);
+      clump(c, [0, 12, 0], 1.3, 1.9, 4);
+      clump(c, [0.6, 5.8, 0.9], 1.3, 1.3, 5);
       break;
     case 'windbreak':
       // A tall dark spindle: stacked clumps narrowing to a point.
       trunkAndLimbs(c, 0.3, 3.2, [0, 0, 0], []);
-      for (const [y, r, h] of near
-        ? ([
-            [5, 1.5, 2.2],
-            [7.5, 1.35, 2.3],
-            [10, 1.05, 2.2],
-            [12.3, 0.7, 1.9],
-          ] as const)
-        : ([
-            [6, 1.5, 3.4],
-            [10, 0.9, 3.4],
-          ] as const)) {
+      for (const [y, r, h] of [
+        [5, 1.5, 2.2],
+        [7.5, 1.35, 2.3],
+        [10, 1.05, 2.2],
+        [12.3, 0.7, 1.9],
+      ] as const) {
         clump(c, [0, y, 0], r, h, Math.round(y), 0.12);
       }
-      shadow(c, 2.4);
       break;
     case 'silverSnag':
     case 'burntSnag': {
-      // A dead trunk with broken limb stubs and a splintered top.
+      // A dead trunk: six broken limbs of different lengths, jagged tips, and a split top.
       const h = kind === 'silverSnag' ? 7 : 5.5;
       const r = kind === 'silverSnag' ? 0.35 : 0.45;
       limb(
         c,
         [
           [0, 0, 0],
-          [0.1, h * 0.55, 0],
-          [0.2, h, 0.05],
+          [0.08, h * 0.35, 0],
+          [0.12, h * 0.7, 0.03],
+          [0.18, h * 0.92, 0.05],
         ],
-        [r, r * 0.72, r * 0.3],
+        [r, r * 0.8, r * 0.6, r * 0.42],
       );
-      if (near) {
+      const stubs: readonly [number, number, number, number, number][] = [
+        // height share, direction x, z, length, thickness share
+        [0.3, 1, 0.2, 1.1, 0.34],
+        [0.42, -1, -0.3, 0.7, 0.3],
+        [0.55, 0.8, -0.9, 1.5, 0.3],
+        [0.66, -0.9, 0.7, 0.9, 0.26],
+        [0.76, 0.5, 1, 0.55, 0.24],
+        [0.84, -0.2, -1, 1.1, 0.22],
+      ];
+      for (const [t, dx, dz, len, th] of stubs) {
+        const y = h * t;
+        const n = Math.hypot(dx, dz);
         limb(
           c,
           [
-            [0.1, h * 0.6, 0],
-            [0.9, h * 0.7, 0.2],
+            [0.1, y, 0],
+            [0.1 + (dx / n) * len, y + len * 0.35, (dz / n) * len],
           ],
-          [r * 0.3, r * 0.12],
-        );
-        limb(
-          c,
-          [
-            [0.15, h * 0.75, 0],
-            [-0.6, h * 0.82, -0.2],
-          ],
-          [r * 0.26, r * 0.1],
-        );
-        limb(
-          c,
-          [
-            [0.18, h * 0.88, 0.02],
-            [0.5, h * 0.98, 0.3],
-          ],
-          [r * 0.2, r * 0.07],
+          [r * th, r * th * 0.4],
+          c.trunk,
+          true,
         );
       }
-      shadow(c, 1.6);
+      // The split top: two prongs of different heights.
+      limb(
+        c,
+        [
+          [0.18, h * 0.92, 0.05],
+          [0.5, h * 1.06, 0.15],
+        ],
+        [r * 0.42, r * 0.12],
+        c.trunk,
+        true,
+      );
+      limb(
+        c,
+        [
+          [0.18, h * 0.92, 0.05],
+          [-0.15, h * 1.0, -0.1],
+        ],
+        [r * 0.38, r * 0.1],
+        c.trunk,
+        true,
+      );
       break;
     }
     case 'scrub':

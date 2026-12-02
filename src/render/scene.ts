@@ -453,7 +453,10 @@ export class GameScene {
       tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
     }
     for (const crowd of this.crowds) {
-      const shown = chooseCrowd(crowd, this.camera.position.distanceTo(crowd.centre));
+      const shown = chooseCrowd(
+        crowd,
+        Math.max(0, this.camera.position.distanceTo(crowd.centre) - (crowd.edge ?? 0)),
+      );
       const hidden = fogHides(this.camera.position, this.forward, crowd.centre, crowd.radius);
       crowd.near.visible = !hidden && shown === crowd.near;
       crowd.far.visible = !hidden && shown === crowd.far;

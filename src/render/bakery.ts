@@ -8,6 +8,8 @@ import type { Vector3 } from 'three';
 export interface BakeJob {
   /** Where the work will be seen: the nearest ahead of the rider goes first. */
   readonly centre: Vector3;
+  /** Goes before every job that is not (a far model, which a near one stands on). */
+  readonly early?: boolean;
   /** The small steps (each one prototype's build). */
   readonly units: readonly (() => void)[];
   /** The last step, after all the units. */
@@ -50,6 +52,7 @@ export class Bakery {
       const c = this.queue[i]!.job.centre;
       let key = Math.hypot(c.x - from.x, c.z - from.z);
       if (forward && (c.x - from.x) * forward.x + (c.z - from.z) * forward.z < 0) key += BEHIND;
+      if (this.queue[i]!.job.early) key -= 1e6;
       if (key < bestKey) {
         bestKey = key;
         best = i;
