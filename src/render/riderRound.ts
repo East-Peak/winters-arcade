@@ -1258,6 +1258,8 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
 export interface HeadHair {
   color: number;
   cap?: number;
+  /** Smiling (a cheering or clapping person) rather than a plain mouth. */
+  smile?: boolean;
 }
 
 /** How far the hair or cap stands off the skull, metres. */
@@ -1340,24 +1342,47 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     }
   }
   if (!d.plain) {
-    // A small wedge of a nose under the glasses, and a short dark mouth line.
+    // A wedge of a nose (a clearer one on a bare head, where no glasses cover it), and the mouth.
+    const bare = hair !== undefined;
     lump.loft(
       tubeRings(
-        at(0, -0.008, -0.088),
-        at(0, -0.045, -0.106),
+        at(0, bare ? 0.012 : -0.008, bare ? -0.093 : -0.088),
+        at(0, bare ? -0.04 : -0.045, bare ? -0.116 : -0.106),
         [
-          { t: 0, r: 0.011, color: skin },
-          { t: 1, r: 0.007, color: skin },
+          { t: 0, r: bare ? 0.009 : 0.011, color: skin },
+          { t: 1, r: bare ? 0.015 : 0.007, color: skin },
         ],
         { end: true },
       ),
-      4,
+      bare ? 5 : 4,
     );
-    lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
-    if (hair) {
-      // No glasses on a bare head: two small dark eyes under the brow.
+    if (bare && hair.smile) {
+      // A smile: a thin dark curve, the corners lifted.
+      const my = -0.07;
+      const row = (dy: number): V3[] =>
+        [-0.032, -0.016, 0, 0.016, 0.032].map((x): V3 =>
+          at(x, my + dy + 0.011 * (x / 0.032) ** 2, -0.088),
+        );
+      lump.patch([row(-0.0025), row(0.0025)], () => 0x8c3a30, [0, 0, -1]);
+    } else {
+      lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
+    }
+    if (bare) {
+      // No glasses on a bare head: a brow facet over each eye, and the eyes a little larger.
       for (const x of [-1, 1]) {
-        lump.loft(blobRings(at(x * 0.03, 0.03, -0.09), [0.01, 0.007, 0.005], 2, 0x2a2018), 4);
+        lump.loft(
+          tubeRings(
+            at(x * 0.012, 0.052, -0.095),
+            at(x * 0.05, 0.05, -0.088),
+            [
+              { t: 0, r: 0.005, color: 0x2a2018 },
+              { t: 1, r: 0.005, color: 0x2a2018 },
+            ],
+            { end: true },
+          ),
+          4,
+        );
+        lump.loft(blobRings(at(x * 0.03, 0.028, -0.092), [0.014, 0.01, 0.006], 2, 0x2a2018), 5);
       }
     }
     // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).

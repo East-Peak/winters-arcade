@@ -45,7 +45,7 @@ export type PersonPose = (typeof PERSON_POSES)[number];
 /** How much of each part a person has: the head and the torso keep their sides; limbs are lighter. */
 export const PERSON_DETAIL = {
   head: { sides: 10, hairStep: 3 } as Detail,
-  body: { sides: 9, step: 3, band: false } as Detail,
+  body: { sides: 9, step: 4, band: false } as Detail,
   arm: { sides: 6, step: 2 } as Detail,
   leg: { sides: 6, step: 2 } as Detail,
   shoe: { sides: 8, step: 2 } as Detail,
@@ -100,6 +100,8 @@ export interface FigureSpec {
   readonly arms: readonly [ArmSpec, ArmSpec];
   /** A bottle in this hand (0 left, 1 right). */
   readonly bottle?: { hand: 0 | 1; color: number };
+  /** Smiling: a cheering or clapping person. */
+  readonly smile?: boolean;
   /** The head's own pitch (radians): nodding to the hands, or straight. */
   readonly head?: number;
 }
@@ -120,6 +122,7 @@ export const POSES: Record<PersonPose, FigureSpec> = {
   },
   // The forearms up in front of the chest, the hands together.
   clapping: {
+    smile: true,
     pitch: 0.03,
     drop: 0.015,
     feet: [
@@ -133,6 +136,7 @@ export const POSES: Record<PersonPose, FigureSpec> = {
   },
   // One arm up with a bent elbow and a fist; the other at the side.
   cheering: {
+    smile: true,
     pitch: 0.1,
     drop: 0.02,
     feet: [
@@ -146,6 +150,7 @@ export const POSES: Record<PersonPose, FigureSpec> = {
   },
   // Both arms up, elbows out, fists above the head.
   cheeringBoth: {
+    smile: true,
     pitch: 0.12,
     drop: 0.015,
     feet: [
@@ -357,8 +362,11 @@ export function buildFigure(
     torso,
   );
   // The head on its pivot, level against the torso's pitch.
-  const hair: HeadHair =
-    look.cap === undefined ? { color: look.hair } : { color: look.hair, cap: look.cap };
+  const hair: HeadHair = {
+    color: look.hair,
+    ...(look.cap === undefined ? {} : { cap: look.cap }),
+    ...(spec.smile ? { smile: true } : {}),
+  };
   const other = options.extras?.head;
   const headScale = other?.scale ?? RIG.head;
   const headLocal = new Matrix4()
@@ -369,8 +377,12 @@ export function buildFigure(
   m.add(
     other
       ? part(key('otherhead'), () => other.lump)
-      : part(key('head', options.extras?.helmet === undefined ? 'bare' : 'helmet'), () =>
-          headLump(kit, rig, D.head, options.extras?.helmet === undefined ? hair : undefined),
+      : part(
+          key(
+            'head',
+            options.extras?.helmet === undefined ? (spec.smile ? 'smile' : 'bare') : 'helmet',
+          ),
+          () => headLump(kit, rig, D.head, options.extras?.helmet === undefined ? hair : undefined),
         ),
     headMatrix,
   );

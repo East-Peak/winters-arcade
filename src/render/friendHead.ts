@@ -1,3 +1,4 @@
+import { Color } from 'three';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
 import { headLump, rigFor, type RoundRig } from './riderRound';
 
@@ -9,13 +10,13 @@ import { headLump, rigFor, type RoundRig } from './riderRound';
  * a nose, a half-smile, ears that stand out, a lumpy cap of hair with raised tufts. Flat colors only.
  */
 
-const HAIR = 0x7a4e26;
-const HAIR_TOP = 0x8f6434;
+const HAIR = 0x5a3719;
+const HAIR_TOP = 0x724c26;
 const RUDDY = 0xe58f86;
 const EYE_WHITE = 0xf4f1ea;
 const DARK = 0x2a2018;
 const MOUTH = 0x8c3a30;
-const HAIR_THICKNESS = 0.02;
+const HAIR_THICKNESS = 0.022;
 
 /** Skull rows, top to bottom: y, half-width, half-depth, depth centre. The jaw is wider than the temples. */
 const PROFILE: readonly [number, number, number, number][] = [
@@ -73,6 +74,13 @@ function disc(
   );
 }
 
+const mixer = new Color();
+const mixed = new Color();
+/** A color part of the way from `a` to `b`. */
+function mix(a: number, b: number, t: number): number {
+  return mixer.setHex(a).lerp(mixed.setHex(b), t).getHex();
+}
+
 /** Angle around the head from the face (0 at the nose, pi at the back of the head). */
 const fromFace = (a: number): number => {
   const d = Math.abs((((a + Math.PI / 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
@@ -81,11 +89,11 @@ const fromFace = (a: number): number => {
 
 /** Where the hair starts: low at the middle of the brow, receding at both temples (the M), down to a clean nape. */
 const HAIRLINE: readonly [number, number][] = [
-  [0, 0.07],
-  [0.3, 0.074],
-  [0.62, 0.104],
-  [0.85, 0.094],
-  [1.1, 0.045],
+  [0, 0.076],
+  [0.3, 0.078],
+  [0.6, 0.113],
+  [0.9, 0.106],
+  [1.15, 0.05],
   [1.45, 0.01],
   [2.0, -0.02],
   [2.6, -0.05],
@@ -118,20 +126,23 @@ function build(rig: RoundRig): Lump {
   const lump = new Lump();
   const skin = rig.skin;
   // The skull and jaw: one smooth egg; cheeks and the nose's end ruddy.
+  // The cheeks are colour only: a soft round patch of pink on the facets themselves, two tones fading out.
+  const blush = (y: number, a: number): number => {
+    const phi = fromFace(a);
+    const dy = y + 0.03;
+    // A round patch (in metres on the face) on each cheek, 0.55 of a turn off the nose.
+    const d = Math.hypot((phi - 0.62) * 0.09, dy);
+    const t = d < 0.02 ? 1 : d < 0.042 ? 0.5 : 0;
+    return t === 0 ? skin : mix(skin, RUDDY, t);
+  };
   const skinRing = (row: readonly [number, number, number, number]): Ring => {
     const [y, rx, rz, cz] = row;
-    const cheek = y < 0.02 && y > -0.075;
-    return {
-      c: [0, y, cz],
-      u: [rx, 0, 0],
-      v: [0, 0, rz],
-      color: (a: number) => (cheek && fromFace(a) < 0.95 && fromFace(a) > 0.25 ? RUDDY : skin),
-    };
+    return { c: [0, y, cz], u: [rx, 0, 0], v: [0, 0, rz], color: (a: number) => blush(y, a) };
   };
   lump.loft(PROFILE.map(skinRing), SIDES);
 
   // The hair: the head's own rings stood off the skull wherever the hairline is below the row.
-  const rows = [0.115, 0.103, 0.088, 0.066, 0.03, -0.05];
+  const rows = [0.115, 0.108, 0.096, 0.082, 0.066, 0.03, -0.05];
   lump.loft(
     rows.map((y, i): Ring => {
       const { rx, rz, cz } = skullAt(y);
@@ -197,8 +208,6 @@ function build(rig: RoundRig): Lump {
     // An eye: a round dark disc with a white one beside it toward the temple.
     disc(lump, [s * 0.03, 0.018], front(0.018), 0.016, 0.006, DARK, 7);
     disc(lump, [s * 0.053, 0.018], front(0.018) + 0.002, 0.011, 0.006, EYE_WHITE, 6);
-    // The cheek stands forward of the eye line.
-    disc(lump, [s * 0.047, -0.032], front(-0.032) - 0.004, 0.028, 0.012, RUDDY, 6);
   }
   // The nose: a clear wedge standing out, its end ruddy.
   lump.loft(

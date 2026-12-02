@@ -2,7 +2,7 @@ import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { toWorld } from '../track/query';
-import { addArm, ASPHALT_EDGE, planMouth, roadReach, type Arm } from './armMesh';
+import { addArm, ASPHALT_EDGE, EASE, planMouth, roadReach, type Arm } from './armMesh';
 import { PALETTE } from './palette';
 import { PropBuilder } from './props/propKit';
 import { buildRoad } from './roadMesh';
@@ -227,6 +227,20 @@ describe('the fences and the junctions', () => {
           if (t > 0 && t < 40)
             expect(u, `${name}: a ${line.kind} post at ${Math.round(p.s)}`).toBeGreaterThan(w);
         }
+      }
+    }
+  });
+});
+
+describe('every arm lies on the ground it leaves from', () => {
+  it('no vertex of a side road or the cross road is more than 0.15 m off the drawn ground once eased down, or below it before', () => {
+    for (const { name, arm } of arms) {
+      const mouth = planMouth(track, arm);
+      for (const v of verticesOf(arm)) {
+        const t = (v.x - arm.ax) * arm.dx + (v.z - arm.az) * arm.dz;
+        const off = v.y - surfaceAt(field, v.x, v.z);
+        if (t - mouth.start > EASE) expect(Math.abs(off), name).toBeLessThanOrEqual(0.15);
+        else expect(off, name).toBeGreaterThan(-0.15);
       }
     }
   });
