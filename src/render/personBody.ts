@@ -54,11 +54,11 @@ export const PERSON_DETAIL = {
 
 /** The person seen from far off (past the crowd's far distance): the same shape, a fraction of the sides. */
 export const PERSON_DETAIL_FAR = {
-  head: { sides: 8, step: 3, plain: true, coarse: true } as Detail,
-  body: { sides: 6, step: 5, band: false, coarse: true } as Detail,
-  arm: { sides: 4, step: 3, coarse: true } as Detail,
-  leg: { sides: 4, step: 3, coarse: true } as Detail,
-  shoe: { sides: 5, step: 3 } as Detail,
+  head: { sides: 9, step: 2, plain: true } as Detail,
+  body: { sides: 8, step: 4, band: false, coarse: true } as Detail,
+  arm: { sides: 5, step: 2, coarse: true } as Detail,
+  leg: { sides: 5, step: 2, coarse: true } as Detail,
+  shoe: { sides: 6, step: 2 } as Detail,
 };
 
 const RIG = rigFor(DEFAULT_STYLE);

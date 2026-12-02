@@ -103,7 +103,7 @@ export function tally(
 
 /** Settles which version the crowd shows at `distance` (the scene hides the other) and says which. */
 /** Past this far from the camera (to the tile's nearest edge) a tile with a distant version shows it, metres. */
-export const DISTANT_AT = 200;
+export const DISTANT_AT = 150;
 
 export function chooseCrowd(lod: PersonLod, distance: number): Mesh {
   lod.isFar = nextFar(lod.isFar, distance, lod.nearAt);

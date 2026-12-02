@@ -49,17 +49,20 @@ describe('the crowd at a distance', () => {
     expect(nextFar(false, FAR_PERSON_AT + FAR_PERSON_HYSTERESIS)).toBe(true);
   });
 
-  it('has a far person of at most 260 triangles, the same pose and look, in every pose', () => {
+  it('has a far person of at most 380 triangles (the riders proportions kept: a round head, a chunky torso, limbs of the same weight), the same pose and look, in every pose', () => {
     for (const pose of PERSON_POSES) {
       for (const shirt of [0, 1, 2, 3, 4, 5]) {
         const far = personFigure(pose, shirt, 0, 0.7, true).geometry;
         const near = personFigure(pose, shirt, 0, 0.7, false).geometry;
-        expect((far.getIndex()?.count ?? 0) / 3, `${pose} ${shirt}`).toBeLessThanOrEqual(260);
+        expect((far.getIndex()?.count ?? 0) / 3, `${pose} ${shirt}`).toBeLessThanOrEqual(380);
         // The same silhouette: the heights agree to a few centimeters, the widths within a hand.
         far.computeBoundingBox();
         near.computeBoundingBox();
         expect(Math.abs(far.boundingBox!.max.y - near.boundingBox!.max.y)).toBeLessThan(0.08);
         expect(Math.abs(far.boundingBox!.max.x - near.boundingBox!.max.x)).toBeLessThan(0.12);
+        // As wide as the near one across the shoulders (a thin stick figure would fall short).
+        const width = (g: typeof far): number => g.boundingBox!.max.x - g.boundingBox!.min.x;
+        expect(width(far) / width(near), `${pose} ${shirt}`).toBeGreaterThan(0.93);
       }
     }
   });
