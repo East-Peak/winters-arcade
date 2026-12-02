@@ -65,6 +65,12 @@ describe('title screen', () => {
     expect(fine.querySelector<HTMLAnchorElement>('a')!.href).toBe(LINKS.course);
   });
 
+  it('names the game: the race in the logo, "The Game" as its tag line', () => {
+    const logo = titleScreen(handlers()).querySelector('h1.logo')!;
+    expect(logo.textContent).toBe('Winters Road RaceThe Game');
+    expect(logo.querySelector('span')!.textContent).toBe('The Game');
+  });
+
   it('offers the full lap first and the slice second, each with how long it takes', () => {
     const screen = titleScreen(handlers());
     expect(choices(screen).map((b) => b.textContent)).toEqual([

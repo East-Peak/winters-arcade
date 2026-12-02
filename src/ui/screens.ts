@@ -213,7 +213,6 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
 
 /** Before play: what this is, which course to ride, how to play, and the link to the real race. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
-  const [winters = '', arcade = ''] = COPY.title.split(' ');
   const { courses } = handlers;
   let picked = handlers.selected();
   const stage = el('p', 'stage-name');
@@ -269,7 +268,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     el(
       'div',
       'card title-card',
-      el('h1', 'logo', winters, el('span', '', arcade)),
+      el('h1', 'logo', COPY.logo.race, el('span', '', COPY.logo.tag)),
       stage,
       blurb,
       wind,

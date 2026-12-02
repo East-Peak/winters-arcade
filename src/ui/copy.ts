@@ -73,7 +73,9 @@ export const boostText = (course: CourseId, touch: boolean): string =>
   `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. Win them at ${BOOST_WHERE[course]}.${touch ? '' : BOOST_ZONES[course]}`;
 
 export const COPY = {
-  title: 'Winters Arcade',
+  title: 'Winters Road Race: The Game',
+  /** The title logo: the race in the big letters, the tag line under it. */
+  logo: { race: 'Winters Road Race', tag: 'The Game' },
   disclaimer: 'An arcade interpretation of the Winters Road Race course — not course guidance.',
   best: 'Best on this course',
   newBest: 'A new best on this course',

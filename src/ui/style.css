@@ -817,9 +817,12 @@ body {
 }
 .logo {
   font-family: var(--display);
-  font-size: clamp(38px, 11vmin, 84px);
-  line-height: 0.86;
-  margin: 0;
+  font-size: clamp(26px, 8vmin, 60px);
+  line-height: 0.9;
+  /* The tilt lifts the box's corner: keep it under the notch. */
+  margin: 8px 0 0;
+  /* Two lines of the race's name, in a box no wider than them (the tilt swings a wide box out). */
+  max-width: 6.6em;
   color: var(--gold);
   transform: rotate(-3deg);
   text-shadow:
@@ -831,6 +834,8 @@ body {
 }
 .logo span {
   display: block;
+  margin-top: 0.25em;
+  font-size: 0.6em;
   color: var(--paper);
 }
 .stage-name {
@@ -1129,6 +1134,9 @@ body {
   .logo span {
     display: inline;
     margin-left: 0.25em;
+  }
+  .logo {
+    max-width: none;
   }
   .howto {
     padding: 4px 10px;
