@@ -2,6 +2,7 @@ import type { FrameView } from '../render/view';
 import { NO_SHELTER, TUNING } from '../sim';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
+import { exertionOfEffort } from '../render/exertion';
 import { GAME } from './config';
 import { rungSurprise } from './racePrimes';
 import { effortState } from './readout';
@@ -36,12 +37,16 @@ export function frameView(
   return {
     riders: curr.riders.map((r, i) => {
       const was = prev.riders[i] ?? r;
+      const state = effortState(r, sampleAt(track, r.s).grade);
       return {
         s: mix(was.s, r.s, blend),
         d: mix(was.d, r.d, blend),
         lean: mix(was.lean, r.lean, blend),
         pedal: mix(was.pedal, r.pedal, blend),
-        effort: effortState(r, sampleAt(track, r.s).grade),
+        effort: state,
+        // The push control is held or not, so the asked amount is 1 while pushing, attacking or on the rivet,
+        // and the state's own level otherwise; the renderer eases the body toward it.
+        exertion: r.pushing || r.windUp > 0 ? 1 : exertionOfEffort(state),
         windUp: r.windUp > 0,
         wakeHeat: i === leader ? heat : 0,
         shelter: shelters?.[i] ?? NO_SHELTER,

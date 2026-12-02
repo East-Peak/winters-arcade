@@ -11,6 +11,11 @@ export interface RiderView {
   pedal: number;
   /** How hard the rider is going: drives their body language. */
   effort: EffortState;
+  /**
+   * The effort asked right now, 0 to 1 (1 while pushing on or attacking; the state's own level
+   * otherwise). The renderer eases the rider's lean toward it; absent, the effort state's level.
+   */
+  exertion?: number;
   /** Winding up to attack: out of the saddle, bike rocking. */
   windUp: boolean;
   /** 0…1: how strongly the player is sitting in this rider's wake. */
@@ -24,6 +29,8 @@ export interface RiderView {
 /** How a rider sits, for models that pose their own body (the round one). */
 export interface Posture {
   effort: EffortState;
+  /** How hard, 0 to 1, as the body shows it now (smoothed): the lean. Absent, the effort state's level. */
+  exertion?: number;
   windUp: boolean;
   /** Where the hands are: on the brake hoods (the race always), or down in the drops (the lab). */
   grip: 'hoods' | 'drops';

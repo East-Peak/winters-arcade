@@ -246,22 +246,22 @@ describe('the rider has the proportions of an adult', () => {
     expect(topThigh).toBeLessThanOrEqual(35);
   });
 
-  it('holds a low, rounded back: about 26 degrees chord on the hoods, 16 on the rivet, 14 to 20 in the drops', () => {
+  it('holds a low, rounded back: about 23 degrees chord on the hoods, near flat on the rivet and in the drops', () => {
     const angle = (pose: string): number => {
       const a = posed(pose, 0);
       const hip = inLean(a, a.legs[0].parent!.getWorldPosition(new Vector3()));
       const sh = link(a, 'right shoulder').a;
       return deg(Math.atan2(sh.y - hip.y, hip.z - sh.z));
     };
-    expect(angle('seated')).toBeGreaterThan(23);
-    expect(angle('seated')).toBeLessThan(29);
-    expect(angle('rivet')).toBeGreaterThan(12);
-    expect(angle('rivet')).toBeLessThan(20);
-    expect(angle('drops')).toBeGreaterThan(12);
-    expect(angle('drops')).toBeLessThan(21);
+    expect(angle('seated')).toBeGreaterThan(19);
+    expect(angle('seated')).toBeLessThan(27);
+    expect(angle('rivet')).toBeGreaterThan(-4);
+    expect(angle('rivet')).toBeLessThan(9);
+    expect(angle('drops')).toBeGreaterThan(-4);
+    expect(angle('drops')).toBeLessThan(9);
   });
 
-  it('bends the elbows about 85 degrees on the rivet and about 30 in the drops', () => {
+  it('bends the elbows well on the rivet (about 115 degrees) and in the drops (about 100), the forearms near horizontal', () => {
     const bendOf = (pose: string): number => {
       const a = posed(pose, 0);
       const shoulder = link(a, 'right shoulder').a;
@@ -269,20 +269,20 @@ describe('the rider has the proportions of an adult', () => {
       const hand = inLean(a, a.joints!.hands[1].getWorldPosition(new Vector3()));
       return 180 - deg(shoulder.clone().sub(elbow).angleTo(hand.clone().sub(elbow)));
     };
-    expect(bendOf('rivet')).toBeGreaterThan(70);
-    expect(bendOf('rivet')).toBeLessThan(100);
-    expect(bendOf('drops')).toBeGreaterThan(20);
-    expect(bendOf('drops')).toBeLessThan(45);
+    expect(bendOf('rivet')).toBeGreaterThan(100);
+    expect(bendOf('rivet')).toBeLessThan(130);
+    expect(bendOf('drops')).toBeGreaterThan(85);
+    expect(bendOf('drops')).toBeLessThan(115);
   });
 
-  it('bends the elbows clearly on the hoods, 35 to 45 degrees', () => {
+  it('bends the elbows clearly on the hoods, 55 to 70 degrees', () => {
     const a = posed('seated', 0);
     const shoulder = link(a, 'right shoulder').a;
     const elbow = inLean(a, a.joints!.hands[1].parent!.getWorldPosition(new Vector3()));
     const hand = inLean(a, a.joints!.hands[1].getWorldPosition(new Vector3()));
     const bend = 180 - deg(shoulder.clone().sub(elbow).angleTo(hand.clone().sub(elbow)));
-    expect(bend).toBeGreaterThan(33);
-    expect(bend).toBeLessThan(48);
+    expect(bend).toBeGreaterThan(55);
+    expect(bend).toBeLessThan(70);
   });
 
   it('has a head 23 cm tall and 15.5 wide under a smooth shell standing 3 to 4 cm off it', () => {
@@ -1237,5 +1237,74 @@ describe('the bottom bracket, stance and fork crown of a real bike', () => {
     expect(BIKE.forkBladeTop.y).toBeLessThan(crown.hi.y);
     expect(BIKE.headTubeBottom[0]).toBeGreaterThan(crown.lo.y);
     expect(BIKE.headTubeBottom[0]).toBeLessThan(crown.hi.y + 0.005);
+  });
+});
+
+describe('the lean with effort', () => {
+  /** A round rider posed at an effort amount on the hoods (nothing else in the pose). */
+  function atEffort(amount: number, crank = 0): RiderActor {
+    const actor = createRider(1, false, 'round', 0);
+    // The scene sets the torso afresh each frame (the pose's nod and rise are nothing at cruising).
+    actor.torso.rotation.x = -0.95;
+    actor.pedal!(crank, {
+      effort: 'cruising',
+      exertion: amount,
+      windUp: false,
+      grip: 'hoods',
+      lean: 0,
+    });
+    actor.root.updateMatrixWorld(true);
+    return actor;
+  }
+  const backOf = (a: RiderActor): number => deg(Math.PI / 2 + a.torso.rotation.x);
+
+  it('brings the back from 35 degrees above horizontal at 0 to 21 at 0.5 and 15 at 1, and never up again', () => {
+    expect(backOf(atEffort(0))).toBeCloseTo(35, 1);
+    expect(backOf(atEffort(0.5))).toBeCloseTo(21, 1);
+    expect(backOf(atEffort(1))).toBeCloseTo(15, 1);
+    let last = Infinity;
+    for (let e = 0; e <= 1.001; e += 0.1) {
+      const b = backOf(atEffort(e));
+      expect(b).toBeLessThan(last + 1e-6);
+      last = b;
+    }
+  });
+
+  it('slides the hips forward a touch and lowers the shoulders, the head and the elbows with it', () => {
+    const [a, b, c] = [atEffort(0), atEffort(0.5), atEffort(1)];
+    const hipZ = (r: RiderActor): number =>
+      inLean(r, r.legs[0].parent!.getWorldPosition(new Vector3())).z;
+    expect(hipZ(b)).toBeLessThan(hipZ(a));
+    expect(hipZ(c)).toBeLessThan(hipZ(b));
+    expect(hipZ(a) - hipZ(c)).toBeLessThan(0.06);
+    const shoulderY = (r: RiderActor): number => link(r, 'right shoulder').a.y;
+    expect(shoulderY(b)).toBeLessThan(shoulderY(a) - 0.05);
+    expect(shoulderY(c)).toBeLessThan(shoulderY(b) - 0.03);
+    const bend = (r: RiderActor): number => {
+      const sh = link(r, 'right shoulder').a;
+      const elbow = inLean(r, r.joints!.hands[1].parent!.getWorldPosition(new Vector3()));
+      const hand = inLean(r, r.joints!.hands[1].getWorldPosition(new Vector3()));
+      return 180 - deg(sh.clone().sub(elbow).angleTo(hand.clone().sub(elbow)));
+    };
+    expect(bend(b)).toBeGreaterThan(bend(a) + 20);
+    expect(bend(c)).toBeGreaterThan(bend(b));
+  });
+
+  it('keeps every joint closed and the hands on the bar at 0, 0.25, 0.5, 0.75 and 1, at every crank angle', () => {
+    const grip = createRider(1, false, 'round', 0).rig!.grips.hoods;
+    for (const amount of [0, 0.25, 0.5, 0.75, 1]) {
+      for (let k = 0; k < 8; k++) {
+        const actor = atEffort(amount, (k * Math.PI) / 4);
+        for (const l of actor.joints!.links()) {
+          expect(l.a.distanceTo(l.b), `${amount} ${l.name}`).toBeLessThan(0.005);
+          for (const r of l.radii) expect(l.ball).toBeGreaterThanOrEqual(r);
+        }
+        ([-1, 1] as const).forEach((side, i) => {
+          const hand = inLean(actor, actor.joints!.hands[i]!.getWorldPosition(new Vector3()));
+          const want = new Vector3(side * grip[0], grip[1], grip[2]);
+          expect(hand.distanceTo(want), `${amount} hand ${side}`).toBeLessThan(0.01);
+        });
+      }
+    }
   });
 });

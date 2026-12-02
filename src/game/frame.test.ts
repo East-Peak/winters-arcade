@@ -32,6 +32,17 @@ describe('frameView', () => {
     expect(frameView(a, far, 0.5, 0, track).riders[0]!.s).toBe(far.riders[0]!.s);
   });
 
+  it("asks for full effort while the player pushes on, and the effort state's own level when not", () => {
+    const push = { steer: 0.5, action: false, push: true };
+    let race = createRace(track);
+    for (let i = 0; i < 20; i++) race = stepRace(race, push, track);
+    const pushing = frameView(race, race, 1, 0, track).riders[0]!;
+    expect(race.riders[0]!.pushing).toBe(true);
+    expect(pushing.exertion).toBe(1);
+    const rest = createRace(track);
+    expect(frameView(rest, rest, 1, 0, track).riders[0]!.exertion).toBe(0);
+  });
+
   it('lights only the wake the player is sitting in', () => {
     let race = createRace(track);
     for (let i = 0; i < 120; i++) race = stepRace(race, { steer: 0, action: false }, track);

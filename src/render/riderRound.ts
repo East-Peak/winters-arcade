@@ -18,6 +18,7 @@ import {
   UnsignedByteType,
   Vector3,
 } from 'three';
+import { exertionOfEffort, leanOf } from './exertion';
 import { pedalPoint, solveArm, solveLeg, type Point, type Vec3 } from './legIk';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
 import { PALETTE } from './palette';
@@ -1686,25 +1687,16 @@ const quatFromDown = (dir: Vector3): Quaternion =>
   new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), dir.clone().normalize());
 
 /** How a rider sits, by effort and grip: pitch change from the scene's, the slide forward, the rise. */
-function seat(posture?: Posture): { pitch: number; slide: number; rise: number } {
-  const effort = posture?.effort ?? 'cruising';
-  // The scene tips the torso to -0.95 on the hoods (back about 35 degrees above horizontal) and,
-  // winding up, to -1.26 with a lift. With real arm and torso lengths these bring the back to about
-  // 33 degrees above horizontal on the hoods, 28 working, 22 on the rivet and in the drops, and
-  // 30 out of the saddle.
-  let pitch = 0.085;
-  let slide = 0;
+export function seat(posture?: Posture): { pitch: number; slide: number; rise: number } {
+  // The scene tips the torso to -0.95 on the hoods (back about 35 degrees above horizontal). The
+  // harder the effort (0 to 1, smoothed by the scene), the lower the back, to about 21 degrees
+  // working hard and 15 on the rivet, the hips sliding forward a touch (exertion.ts); the shoulders
+  // come down and forward with it and the arms bend, the hands staying on the bar.
+  const amount = posture?.exertion ?? exertionOfEffort(posture?.effort ?? 'cruising');
+  let { pitch, slide } = leanOf(amount);
   let rise = 0;
-  if (effort === 'working') {
-    pitch = 0.03;
-    slide = 0.03;
-  }
-  if (effort === 'rivet') {
-    pitch = -0.04;
-    slide = 0.04;
-  }
   if (posture?.grip === 'drops') {
-    pitch = -0.015;
+    pitch = Math.min(pitch, -0.015);
     slide = Math.max(slide, 0.03);
   }
   if (posture?.windUp) {

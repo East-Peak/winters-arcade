@@ -41,6 +41,23 @@ await withBrowserAndServer(async ({ browser, url }) => {
       await page.screenshot({ path: resolve(dir, `ortho-${riders}-${name}-${style}.png`) });
     }
   }
+  // The lean with effort, side-on at the Arcade dial: seated (0), working (0.5) and on the rivet (1).
+  if (riders === 'round') {
+    for (const pose of ['seated', 'working', 'rivet']) {
+      await page.goto(
+        `${url}?riderlab&riders=round&style=0.5&kit=1&pose=${pose}&crank=0&res=720&yaw=90&pitch=0&ortho=2.75&ty=1.3&tz=0`,
+      );
+      await page.waitForFunction(() => (window.__riderlab?.frames ?? 0) >= 4, null, {
+        timeout: 60_000,
+        polling: 50,
+      });
+      await page.evaluate(() =>
+        document.querySelector('div[style*="position: fixed"]')?.remove?.(),
+      );
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: resolve(dir, `effort-${pose}-side-0.5.png`) });
+    }
+  }
   // Head and neck at all three styles: side, three-quarter and rear-above.
   if (riders === 'round') {
     for (const style of [0, 0.5, 1]) {

@@ -126,6 +126,8 @@ export interface RiderActor {
   /** Called each frame with the camera, by models that hide parts that look wrong edge-on. */
   faceCamera?: (camera: Camera) => void;
   joints?: RoundJoints;
+  /** How hard the rider shows now (0 to 1) and the clock it was set at, for easing the lean (riderPose). */
+  exertion?: { value: number; time: number };
   /** The round model's dimensions at its style (the lab and the tests read them). */
   rig?: RoundRig;
 }
