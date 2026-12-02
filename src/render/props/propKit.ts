@@ -1,3 +1,4 @@
+import { BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three';
 import { MeshBuilder, type Vec3 } from '../meshBuilder';
 
 /**
@@ -40,6 +41,94 @@ interface Frame {
  */
 export class PropBuilder extends MeshBuilder {
   private frame: Frame = { cos: 1, sin: 0, x: 0, y: 0, z: 0 };
+  /**
+   * Smooth, rider-built figures standing in this builder's frames: kept apart from the flat-shaded
+   * triangles so the scene can draw them in the riders' own material (see `bakeFigures`).
+   */
+  readonly figures: { geometry: BufferGeometry; scale: number; matrix: Matrix4 }[] = [];
+
+  /** Stand a figure (built facing -z, feet at y = 0) at the current frame, facing the frame's +z. */
+  placeFigure(geometry: BufferGeometry, scale: number): this {
+    const f = this.frame;
+    const matrix = new Matrix4()
+      .makeTranslation(f.x, f.y, f.z)
+      .multiply(new Matrix4().makeRotationY(Math.atan2(f.sin, f.cos) + Math.PI))
+      .multiply(new Matrix4().makeScale(scale, scale, scale));
+    this.figures.push({ geometry, scale, matrix });
+    return this;
+  }
+
+  /** The figures, in the world, as one smooth indexed geometry; null when there are none. */
+  bakeFigures(): BufferGeometry | null {
+    if (this.figures.length === 0) return null;
+    const pos: number[] = [];
+    const nor: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    for (const { geometry, matrix } of this.figures) {
+      const g = geometry.clone().applyMatrix4(matrix);
+      const base = pos.length / 3;
+      for (const [name, out] of [
+        ['position', pos],
+        ['normal', nor],
+        ['color', col],
+      ] as const) {
+        const a = g.getAttribute(name);
+        for (let i = 0; i < a.count; i++) out.push(a.getX(i), a.getY(i), a.getZ(i));
+      }
+      const index = g.getIndex()!;
+      for (let i = 0; i < index.count; i++) idx.push(base + index.getX(i));
+    }
+    const out = new BufferGeometry();
+    out.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new Float32BufferAttribute(nor, 3));
+    out.setAttribute('color', new Float32BufferAttribute(col, 3));
+    out.setIndex(idx);
+    out.computeBoundingSphere();
+    return out;
+  }
+
+  /** Only the flat-shaded triangles (the scene draws the figures itself). */
+  buildBase(): BufferGeometry {
+    return super.build();
+  }
+
+  /** Everything, figures flattened into the same geometry (for the prop sheet and the tests). */
+  override build(): BufferGeometry {
+    const figures = this.bakeFigures();
+    if (!figures) return super.build();
+    const base = super.build();
+    const flat = (g: BufferGeometry, name: string): number[] => {
+      const a = g.getAttribute(name);
+      const index = g.getIndex();
+      const out: number[] = [];
+      const take = (i: number): void => {
+        out.push(a.getX(i), a.getY(i), a.getZ(i));
+      };
+      if (index) for (let i = 0; i < index.count; i++) take(index.getX(i));
+      else for (let i = 0; i < a.count; i++) take(i);
+      return out;
+    };
+    const merged = new BufferGeometry();
+    merged.setAttribute(
+      'position',
+      new Float32BufferAttribute([...flat(base, 'position'), ...flat(figures, 'position')], 3),
+    );
+    merged.setAttribute(
+      'color',
+      new Float32BufferAttribute([...flat(base, 'color'), ...flat(figures, 'color')], 3),
+    );
+    merged.computeVertexNormals();
+    merged.computeBoundingSphere();
+    return merged;
+  }
+
+  override get triangleCount(): number {
+    return (
+      super.triangleCount +
+      this.figures.reduce((n, f) => n + (f.geometry.getIndex()?.count ?? 0) / 3, 0)
+    );
+  }
 
   /** Draw `fn` moved to `position` and turned `yaw` radians about +y (the same sense as MeshBuilder.box). */
   at(position: Vec3, yaw: number, fn: () => void): this {

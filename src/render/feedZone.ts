@@ -245,8 +245,8 @@ export function addHandlers(
   for (const h of plan.handlers) {
     const p = toWorld(track, h.s, h.lateral);
     const tile = tileOf(p.x, p.z);
-    // Facing back along the road (yaw -heading): the left arm (x < 0) is the one toward the road.
-    tile.at([p.x, h.y, p.z], -p.heading, () =>
+    // Facing the road (the frame's +z toward the lane): the bottle arm reaches out to it.
+    tile.at([p.x, h.y, p.z], -p.heading - Math.PI / 2, () =>
       person(tile, 'offering', h.shirt, { bottle: h.bottle }),
     );
   }

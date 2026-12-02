@@ -1,22 +1,13 @@
 import { pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
-import { BufferGeometry, Color } from 'three';
+import { ACTOR_SCALE } from './actors';
 import { PALETTE } from './palette';
-import {
-  blob,
-  BODY_GROW,
-  WORLD_SCALE,
-  headRadii,
-  limb,
-  personForearm,
-  personHand,
-  personHead,
-  personShoe,
-} from './props/person';
+import { limb } from './props/person';
+import { buildFigure, PERSON_SCALE, POSES, lookOf, type FigureSpec } from './personBody';
 import { DEFAULT_STYLE } from './look';
-import { BIKE, helmetLump, LIMB_RADIUS, rigFor, SLEEVE_RADIUS, TUBE_RADIUS } from './riderRound';
-import { PropBuilder, shadeOf } from './props/propKit';
+import { BIKE, rigFor, ROUND_SCALE, TUBE_RADIUS } from './riderRound';
+import { PropBuilder } from './props/propKit';
 import { shoulderSurface } from './baleRows';
 import type { SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
@@ -58,7 +49,6 @@ const BIB = 0x232428;
 const SHOE = 0xe4e0d4;
 const FRAME = 0x2b2d31;
 const SCUFF = 0x8c4a3a;
-const GLASS = 0x1c2430;
 
 export interface BrokenBikeSpot {
   /** Distance along the lap. */
@@ -96,54 +86,6 @@ export function brokenBikeSpot(track: Track, wall: number): BrokenBikeSpot | nul
   };
 }
 
-/** The head, as its own part: the riders' head and a pair of glasses; `at` is its centre. Swappable. */
-export function riderHead(b: PropBuilder, at: Vec3, skin: number): void {
-  personHead(b, at, skin);
-  const [rx, ry, rz] = headRadii(1);
-  // Glasses: a dark band across the eyes, a little proud of the face.
-  blob(
-    b,
-    [at[0], at[1] + ry * 0.13, at[2] + rz * 0.6],
-    [rx * 1.06, ry * 0.24, rz * 0.5],
-    GLASS,
-    8,
-    2,
-  );
-}
-
-/** The rider's own helmet shape, thinned (eight sides, every other station) and set on the head. */
-function helmet(b: PropBuilder, at: Vec3): void {
-  const rig = rigFor(DEFAULT_STYLE);
-  const g = helmetLump({ helmet: BROKEN_BIKE_KIT.cap }, 8, 2).build();
-  pour(b, g, rig.head * BODY_GROW, at);
-}
-
-/**
- * Pours a lump's triangles into the builder: scaled, turned half way about y (the rider's models
- * face -z, he faces +z), moved to `to`. Flat shaded by face, a face's color the mean of its corners.
- */
-function pour(b: PropBuilder, geometry: BufferGeometry, scale: number, to: Vec3): void {
-  const pos = geometry.getAttribute('position');
-  const col = geometry.getAttribute('color');
-  const index = geometry.getIndex()!;
-  const c = new Color();
-  const point = (i: number): Vec3 => [
-    to[0] - pos.getX(i) * scale,
-    to[1] + pos.getY(i) * scale,
-    to[2] - pos.getZ(i) * scale,
-  ];
-  for (let k = 0; k < index.count; k += 3) {
-    const [i, j, l] = [index.getX(k), index.getX(k + 1), index.getX(k + 2)];
-    const [p, q, r] = [point(i), point(j), point(l)];
-    c.setRGB(
-      (col.getX(i) + col.getX(j) + col.getX(l)) / 3,
-      (col.getY(i) + col.getY(j) + col.getY(l)) / 3,
-      (col.getZ(i) + col.getZ(j) + col.getZ(l)) / 3,
-    );
-    const n = cross3(sub3(q, p), sub3(r, p));
-    b.tri(p, q, r, c.getHex(), shadeOf(norm3(n)));
-  }
-}
 const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross3 = (a: Vec3, b: Vec3): Vec3 => [
   a[1] * b[2] - a[2] * b[1],
@@ -157,7 +99,9 @@ const norm3 = (a: Vec3): Vec3 => {
 
 /** The rider's bike at the dial, as it is drawn on the road: the bike group's scale, grown with the figure. */
 const RIG = rigFor(DEFAULT_STYLE);
-export const HALF_SCALE = RIG.bike * BODY_GROW;
+/** The riders' world scale without the figure's own grow, for the held bike's hand spots. */
+const WORLD_SCALE = ACTOR_SCALE * ROUND_SCALE;
+export const HALF_SCALE = RIG.bike * PERSON_SCALE;
 /** A tube of the rider's frame, as drawn here: its radius times the dial's tube thickness. */
 export const halfTube = (r: number): number => r * RIG.tube * HALF_SCALE;
 
@@ -325,14 +269,16 @@ export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: Half
       const post = along(seatTop, bracket, -0.14);
       rod(seatTop, post, T.seat * 0.72);
       if (b) {
-        const [sx, sy, sz] = turn([0, bike.saddleCenter[0] - 0.025 + 0.0, bike.saddleCenter[1]]);
-        blob(
+        const y = bike.saddleCenter[0] - 0.025;
+        const half = bike.saddleLength / 2;
+        limb(
           b,
-          [sx, sy, sz],
-          [0.025 * tube * sc, 0.025 * tube * sc, (bike.saddleLength / 2) * sc],
+          turn([0, y, bike.saddleCenter[1] - half]),
+          turn([0, y, bike.saddleCenter[1] + half]),
+          0.025 * tube * sc,
+          0.025 * tube * sc,
           BIB,
-          6,
-          2,
+          5,
         );
       }
       for (const x of [-1, 1]) {
@@ -380,42 +326,49 @@ const FRONT_HAND: Vec3 = [-0.82 * WORLD_SCALE, 1.5 * WORLD_SCALE, 0.16 * WORLD_S
 const REAR_HAND: Vec3 = [0.78 * WORLD_SCALE, 1.42 * WORLD_SCALE, 0.16 * WORLD_SCALE];
 
 /**
- * The rider who got off: the roadside person's body (the riders' proportions) dressed as a rider,
- * his own helmet, jersey, dark shorts, bare legs and big white shoes, one half of his bike in each hand.
+ * The rider who got off: the roadside person (the riders' own body standing up) dressed as a rider:
+ * his helmet and glasses, jersey, dark shorts, bare legs and big white shoes, a half of his bike in
+ * each hand with the hands on the frame stubs.
  */
 export function brokenBikeRider(b: PropBuilder): void {
-  const skin = RIG.skin;
-  const G = BODY_GROW;
-  const L = RIG.limb * G;
-  const R = LIMB_RADIUS;
-  const P = (x: number, y: number, z: number): Vec3 => [x * G, y * G, z * G];
-  for (const x of [-0.11, 0.11]) {
-    limb(b, P(x, 0.89, 0), P(x, 0.5, 0.02), R.thigh * L, R.thighKnee * L, BIB);
-    limb(b, P(x, 0.5, 0.02), P(x, 0.09, 0.03), R.calf * L, R.ankle * L * 1.3, skin);
-    personShoe(b, P(x, 0.05, 0.1), SHOE);
-  }
-  blob(b, P(-0.105, 0.52, 0.09), [0.06, 0.06, 0.04], SCUFF, 5, 2);
-  blob(b, P(0, 0.93, 0), [0.19 * G, 0.1 * G, 0.108 * G], BIB, 6, 2);
-  blob(b, P(0, 1.19, 0), [0.24 * G, 0.2 * G, 0.14 * G], BROKEN_BIKE_KIT.shirt, 8, 3);
-  const head = P(0, 1.5, 0);
-  riderHead(b, head, skin);
-  helmet(b, head);
   const halves = bikeHalves(b);
-  for (const [s, held] of [
-    [-1, halves.front],
-    [1, halves.rear],
-  ] as const) {
-    const shoulder = P(s * 0.24, 1.32, 0.02);
-    const hand = held.hand;
-    const elbow: Vec3 = [
-      s * 0.55 * WORLD_SCALE,
-      (shoulder[1] + hand[1]) / 2 - 0.07 * WORLD_SCALE,
-      0.1 * WORLD_SCALE,
-    ];
-    limb(b, shoulder, elbow, SLEEVE_RADIUS * L, R.upperArm * L, BROKEN_BIKE_KIT.shirt, 5);
-    personForearm(b, elbow, hand, skin);
-    personHand(b, hand, skin);
-  }
+  const S = PERSON_SCALE;
+  // The figure faces -z and is turned to face +z when placed: its x and z are his reversed.
+  const fig = (p: Vec3): Vec3 => [-p[0] / S, p[1] / S, -p[2] / S];
+  const look = {
+    ...lookOf(0),
+    skin: RIG.skin,
+    jersey: BROKEN_BIKE_KIT.shirt,
+    trousers: BIB,
+    long: false,
+    shoe: SHOE,
+    build: 1,
+    height: 1,
+  };
+  const spec: FigureSpec = {
+    ...POSES.standing,
+    pitch: 0,
+    drop: 0.02,
+    arms: [
+      { abs: fig(halves.rear.hand), hint: [-0.4, -0.8, 0.3] },
+      { abs: fig(halves.front.hand), hint: [0.4, -0.8, 0.3] },
+    ],
+  };
+  const { geometry, joints } = buildFigure(spec, look, {
+    extras: { helmet: BROKEN_BIKE_KIT.cap },
+  });
+  b.placeFigure(geometry, S);
+  // One scuffed knee, on the leg nearer the road.
+  const knee = joints.knees[1];
+  limb(
+    b,
+    [-knee.x * S, knee.y * S, -knee.z * S + 0.1],
+    [-knee.x * S, knee.y * S, -knee.z * S + 0.14],
+    0.07,
+    0.06,
+    SCUFF,
+    5,
+  );
 }
 
 /**

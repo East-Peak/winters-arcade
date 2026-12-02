@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pieces } from '../track';
 import { loadTrack, toWorld } from '../track';
+import { leanGap } from './props/person';
 import { PROP_LIBRARY } from './props/index';
 import { ASPHALT_COLOR } from './bank';
 import { PROP } from './props/propPalette';
@@ -277,7 +278,7 @@ describe('the start', () => {
     const crowd = of(/^spectator:/, 0, 80);
     expect(crowd.length).toBeGreaterThanOrEqual(13);
     expect(crowd.length).toBeLessThanOrEqual(20);
-    expect(new Set(crowd.map((p) => p.prop)).size).toBe(3);
+    expect(new Set(crowd.map((p) => p.prop)).size).toBeGreaterThanOrEqual(4);
     expect(new Set(crowd.map((p) => p.variant)).size).toBeGreaterThanOrEqual(4);
     expect(of('crowdBarrier', 0, 80).length).toBeGreaterThan(8);
     for (const p of crowd) expect(Math.abs(p.lateral)).toBeGreaterThan(10.5);
@@ -644,14 +645,20 @@ describe('the crowds at the riders size', () => {
     }
   });
 
-  it('stand far enough behind the barrier that a leaning arm does not reach through it', () => {
+  it('stand clear of the barrier, except the leaning ones, whose forearms rest on it', () => {
     for (const p of spectators) {
       const barrier = barriers
         .filter((q) => Math.sign(q.lateral) === Math.sign(p.lateral) && Math.abs(q.s - p.s) < 6)
         .map((q) => Math.abs(q.lateral));
       expect(barrier.length).toBeGreaterThan(0);
-      // The leaning pose's hands are about 1.2 m ahead of the middle.
-      expect(Math.abs(p.lateral) - Math.min(...barrier)).toBeGreaterThanOrEqual(1.4);
+      const gap = Math.abs(p.lateral) - Math.min(...barrier);
+      if (p.prop === 'spectator:leaning') {
+        // His arm's reach from the barrier: the hands are on its top.
+        expect(Math.abs(gap - leanGap(p.variant ?? 0))).toBeLessThan(0.05);
+      } else {
+        // Nobody else has an arm through it.
+        expect(gap).toBeGreaterThanOrEqual(1.4);
+      }
     }
   });
 });

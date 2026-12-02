@@ -12,7 +12,9 @@ import {
   type RoadsideSlot,
   type Side,
 } from './sceneryZones';
+import { leanGap } from './props/person';
 import { PROP } from './props/propPalette';
+import { SPECTATOR_POSES } from './props/spectators';
 import type { TerrainField } from './terrainField';
 import type { PowerCrossing } from './wires';
 import { GRAVEL } from './strips';
@@ -300,8 +302,6 @@ const slots = (zone: SceneryZone, id: string): RoadsideSlot[] =>
 
 const setOf = (zone: SceneryZone, id: string) => zone.recipe.roadside.find((r) => r.id === id);
 
-const SPECTATOR_POSES = ['standing', 'armsUp', 'leaning'] as const;
-
 /** A crowd behind a barrier on both sides between `from` and `to`. */
 function crowd(
   c: Ctx,
@@ -317,15 +317,24 @@ function crowd(
     let n = 0;
     for (let s = from + 1; s < to; s += spacing) {
       const j = hash2(Math.round(s * 10), side, seed);
-      const pose = SPECTATOR_POSES[Math.floor(hash2(n, side, seed + 1) * 3)] as string;
+      const pose = SPECTATOR_POSES[
+        Math.floor(hash2(n, side, seed + 1) * SPECTATOR_POSES.length)
+      ] as string;
+      const variant = Math.floor(hash2(n, side, seed + 4) * 6);
+      // A leaning person has his forearms on the barrier: stand him exactly his arm's reach back from it.
+      const back =
+        pose === 'leaning'
+          ? barrierAt + leanGap(variant)
+          : spectatorAt + hash2(n, side, seed + 2) * 1.2;
       put(
         c,
         `spectator:${pose}`,
         s + (j - 0.5) * spacing * 0.6,
         side,
-        spectatorAt + hash2(n, side, seed + 2) * 1.2,
-        (h, sd) => yawToRoad(h, sd) + (hash2(n, sd, seed + 3) - 0.5) * 0.6,
-        { variant: Math.floor(hash2(n, side, seed + 4) * 6), free: true },
+        back,
+        (h, sd) =>
+          yawToRoad(h, sd) + (hash2(n, sd, seed + 3) - 0.5) * (pose === 'leaning' ? 0.1 : 0.6),
+        { variant, free: true },
       );
       n++;
     }

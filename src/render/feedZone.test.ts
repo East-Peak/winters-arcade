@@ -91,7 +91,7 @@ describe('the feed zone, dressed', () => {
     const furniture = b.triangleCount;
     const h = new PropBuilder();
     addHandlers(() => h, field, track, plan);
-    expect(furniture + h.triangleCount).toBeLessThan(3500);
+    expect(furniture + h.triangleCount).toBeLessThan(4400);
     expect(h.triangleCount).toBeGreaterThan(plan.handlers.length * 200);
   });
 

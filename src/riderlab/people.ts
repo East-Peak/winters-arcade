@@ -1,0 +1,89 @@
+import {
+  CircleGeometry,
+  Color,
+  DirectionalLight,
+  HemisphereLight,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Scene,
+  WebGLRenderer,
+} from 'three';
+import { createRider } from '../render/actors';
+import { DEFAULT_STYLE } from '../render/look';
+import { PALETTE } from '../render/palette';
+import { PERSON_POSES, PERSON_SCALE, personFigure } from '../render/personBody';
+import { poseRider } from '../render/riderPose';
+import { material } from '../render/riderRound';
+import { labDefaults, riderView } from './labState';
+
+/**
+ * Dev-only (?riderlab&people): a rider and each roadside person pose side by side in the same light,
+ * for judging that a person reads as a rider who got off the bike. Params: yaw, pitch, dist (degrees,
+ * degrees, meters), focus (0 rider, 1.. the poses; 'all' for the row), shirt (the person's look).
+ */
+export function startPeopleLab(): void {
+  const q = new URLSearchParams(location.search);
+  const num = (k: string, d: number): number => (q.has(k) ? Number(q.get(k)) : d);
+  const stage = document.getElementById('stage');
+  if (stage) stage.hidden = true;
+  document.body.style.cssText = 'margin:0;background:#15141a;overflow:hidden;height:100vh';
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated';
+  document.body.append(canvas);
+  const renderer = new WebGLRenderer({ canvas, antialias: false });
+  const scene = new Scene();
+  scene.background = new Color(PALETTE.skyHorizon);
+  scene.add(new HemisphereLight(0xfff4d6, 0xa67c3c, 1.5));
+  const sun = new DirectionalLight(PALETTE.sun, 2.1);
+  sun.position.set(0.45, 1, 0.35);
+  scene.add(sun);
+  const ground = new Mesh(
+    new CircleGeometry(60, 24),
+    new MeshLambertMaterial({ color: PALETTE.grassGold }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const spacing = num('spacing', 2.4);
+  const shirt = num('shirt', 0);
+  const rider = createRider(1, false, 'round', DEFAULT_STYLE);
+  poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
+  rider.root.position.set(0, 0, 0);
+  scene.add(rider.root);
+  const mat = material(DEFAULT_STYLE);
+  PERSON_POSES.forEach((pose, i) => {
+    const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
+    mesh.scale.setScalar(PERSON_SCALE);
+    mesh.position.set((i + 1) * spacing, 0, 0);
+    scene.add(mesh);
+  });
+
+  const focus = q.get('focus') ?? 'all';
+  const count = PERSON_POSES.length + 1;
+  const targetX = focus === 'all' ? ((count - 1) * spacing) / 2 : Number(focus) * spacing;
+  const yaw = (num('yaw', 180) * Math.PI) / 180;
+  const pitch = (num('pitch', 8) * Math.PI) / 180;
+  const dist = num('dist', focus === 'all' ? 20 : 5);
+  const camera = new PerspectiveCamera(38, 1, 0.05, 200);
+  const size = num('size', 1100);
+  renderer.setPixelRatio(1);
+  renderer.setSize(size, Math.round(size * (focus === 'all' ? 0.42 : 0.8)), false);
+  camera.aspect = size / Math.round(size * (focus === 'all' ? 0.42 : 0.8));
+  camera.updateProjectionMatrix();
+  const target: [number, number, number] = [targetX, num('ty', focus === 'all' ? 1.5 : 1.5), 0];
+  camera.position.set(
+    target[0] + Math.sin(yaw) * Math.cos(pitch) * dist,
+    target[1] + Math.sin(pitch) * dist,
+    target[2] + Math.cos(yaw) * Math.cos(pitch) * dist,
+  );
+  camera.lookAt(...target);
+  const api = { frames: 0 };
+  (window as unknown as { __riderlab: typeof api }).__riderlab = api;
+  const tick = (): void => {
+    renderer.render(scene, camera);
+    api.frames++;
+    requestAnimationFrame(tick);
+  };
+  tick();
+}

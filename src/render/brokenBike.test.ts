@@ -15,14 +15,12 @@ import {
   HALF_SCALE,
   brokenBikeRider,
   brokenBikeSpot,
-  riderHead,
 } from './brokenBike';
 import { roadReach } from './armMesh';
 import { KITS } from './palette';
 import { BIKE, TUBE_RADIUS } from './riderRound';
 import { boundsOf, countColor } from './props/propHarness';
 import { PropBuilder } from './props/propKit';
-import { PROP } from './props/propPalette';
 import { sceneryFor } from './sceneryRecipes';
 import type { TerrainField } from './terrainField';
 
@@ -75,11 +73,11 @@ describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
     expect(rows.some((r) => here.s >= r.from && here.s <= r.to)).toBe(true);
   });
 
-  it('is at most 900 triangles, and drawn', () => {
+  it('is at most 1,300 triangles, and drawn', () => {
     const b = new PropBuilder();
     expect(addBrokenBike(() => b, track, flat, table, 4.2)).toBe(true);
     expect(b.triangleCount).toBeGreaterThan(400);
-    expect(b.triangleCount).toBeLessThanOrEqual(900);
+    expect(b.triangleCount).toBeLessThanOrEqual(1300);
   });
 });
 
@@ -90,7 +88,6 @@ describe('the rider and his broken bike', () => {
   it('wears a helmet and glasses, a jersey in a kit nobody in the race wears, bib shorts, white shoes, a scuffed knee', () => {
     expect(countColor(b, BROKEN_BIKE_KIT.shirt)).toBeGreaterThan(20);
     expect(countColor(b, BROKEN_BIKE_KIT.cap)).toBeGreaterThan(10);
-    expect(countColor(b, 0x1c2430)).toBeGreaterThan(5);
     expect(countColor(b, 0x232428)).toBeGreaterThan(20);
     expect(countColor(b, 0xe4e0d4)).toBeGreaterThan(5);
     expect(countColor(b, 0x8c4a3a)).toBeGreaterThan(3);
@@ -116,13 +113,6 @@ describe('the rider and his broken bike', () => {
     expect(box.max.x - box.min.x).toBeGreaterThan(1.9);
     // Arms out: he is wider than he is deep.
     expect(box.max.z - box.min.z).toBeLessThan(1.1);
-  });
-
-  it('keeps his head a part of its own, so another face can be swapped in', () => {
-    const head = new PropBuilder();
-    riderHead(head, [0, 0, 0], PROP.skin);
-    expect(head.triangleCount).toBeLessThan(120);
-    expect(boundsOf(head).max.y).toBeLessThan(0.34);
   });
 
   it('breaks the frame jagged at both halves: bright broken ends on each side', () => {

@@ -75,6 +75,10 @@ function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 export function startRiderLab(): void {
+  if (new URLSearchParams(location.search).has('people')) {
+    void import('./people').then((m) => m.startPeopleLab());
+    return;
+  }
   const state = parseLab(new URLSearchParams(location.search));
   const stage = document.getElementById('stage');
   if (stage) stage.hidden = true;

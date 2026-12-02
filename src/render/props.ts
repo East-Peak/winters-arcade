@@ -26,6 +26,8 @@ import { addVultureRing, VULTURE_SPIN, vultureRing } from './vultures';
 import { MeshBuilder } from './meshBuilder';
 import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
+import { DEFAULT_STYLE } from './look';
+import { material as riderMaterial } from './riderRound';
 import { PropBuilder } from './props/propKit';
 import { markerStations, planRoadside, type Placement } from './roadside';
 import { PALETTE } from './palette';
@@ -361,9 +363,17 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     group.userData.traffic = traffic;
   }
   for (const tile of tiles.values()) {
-    const mesh = new Mesh(tile.build(), material);
+    const mesh = new Mesh(tile.buildBase(), material);
     mesh.userData.far = true;
     group.add(mesh);
+    // The people in this tile: the riders' own body and material (smooth, toon-lit), one mesh a tile.
+    const people = tile.bakeFigures();
+    if (people) {
+      const figures = new Mesh(people, riderMaterial(DEFAULT_STYLE));
+      figures.name = 'people';
+      figures.userData.far = true;
+      group.add(figures);
+    }
   }
   return group;
 }
