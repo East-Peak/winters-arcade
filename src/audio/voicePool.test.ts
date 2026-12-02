@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimVoice, startTracker, START_GAP } from './voicePool';
+import { claimVoice, CLAMP_MARGIN, startTracker, START_GAP } from './voicePool';
 
 describe('claiming a voice from a pool', () => {
   it('takes the voice that has been idle longest, at the time asked', () => {
@@ -85,7 +85,7 @@ describe("Tone's clamp to the context clock", () => {
     const t = startTracker();
     const out = stale.map((at) => t.next('lead', at, clock));
     expect(toneAccepts(out, clock)).toBe(true);
-    expect(out[0]).toBe(clock);
+    expect(out[0]).toBe(clock + CLAMP_MARGIN);
     expect(Math.min(...out)).toBeGreaterThanOrEqual(clock);
   });
 
@@ -99,6 +99,47 @@ describe("Tone's clamp to the context clock", () => {
     const first = claimVoice(lastStarts, 4, clock);
     expect(first.at).toBeGreaterThan(clock);
     expect(toneAccepts([5, first.at], clock)).toBe(true);
-    expect(claimVoice([-Infinity], 4, clock)).toEqual({ index: 0, at: clock });
+    expect(claimVoice([-Infinity], 4, clock)).toEqual({ index: 0, at: clock + CLAMP_MARGIN });
+  });
+});
+
+describe('a context clock that moves on between our read and the synth reading it', () => {
+  /**
+   * The audio clock runs on its own thread: it can tick over between the moment a note's start is
+   * chosen (from one read of the clock) and the moment Tone clamps that start to the clock (a second
+   * read). A start chosen as "now" is then clamped up to the later reading, and the next note, chosen
+   * from that same later reading, lands on the very same instant.
+   */
+  const reads = [
+    { chosen: 5.0, tone: 5.003 },
+    { chosen: 5.003, tone: 5.003 },
+    { chosen: 5.003, tone: 5.006 },
+    { chosen: 5.006, tone: 5.006 },
+  ];
+  const stalePast = 4; // every note is already late (a stalled main thread)
+
+  const accepted = (starts: readonly number[]): boolean => {
+    let last = -Infinity;
+    for (const [i, start] of starts.entries()) {
+      const clamped = Math.max(start, reads[i]!.tone);
+      if (!(clamped > last + 1e-6)) return false;
+      last = clamped;
+    }
+    return true;
+  };
+
+  it('keeps the music synths apart: late notes are never lifted to an instant the clock can overtake', () => {
+    const t = startTracker();
+    expect(accepted(reads.map((r) => t.next('lead', stalePast, r.chosen)))).toBe(true);
+  });
+
+  it('keeps a one-shot voice apart too', () => {
+    const starts: number[] = [-Infinity];
+    const out = reads.map((r) => {
+      const claim = claimVoice(starts, stalePast, r.chosen);
+      starts[claim.index] = claim.at;
+      return claim.at;
+    });
+    expect(accepted(out)).toBe(true);
   });
 });
