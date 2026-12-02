@@ -111,6 +111,9 @@ export function startPeopleLab(): void {
       'pumpHouse',
       'tankHouse',
       'produceStand',
+      'brickStorefront',
+      'roundedCornerBlock',
+      'schoolBuilding',
     ];
     let x = 10;
     for (const id of ids) {

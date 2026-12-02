@@ -10,7 +10,9 @@ const near = (id: string, seed: number): PropBuilder => {
   BUILDING_NEAR[id]!(b, seed);
   return b;
 };
-const IDS = Object.keys(BUILDING_NEAR);
+// The town blocks (with their street furniture in front) are checked in townKit.test.ts.
+const TOWN = ['brickStorefront', 'roundedCornerBlock', 'schoolBuilding'];
+const IDS = Object.keys(BUILDING_NEAR).filter((id) => !TOWN.includes(id));
 
 describe('the buildings near the road, near models', () => {
   it('have 150 to 1,500 triangles each (the houses 500 and more), and far more than the cheap model', () => {

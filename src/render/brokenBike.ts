@@ -137,7 +137,10 @@ export interface HalfHold {
  * (his x) and moved so the hand is on the top tube's stub. `front` is held up in the left hand and
  * `rear` in the right. Returns where each hand is and the tube it holds.
  */
-export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: HalfHold } {
+export function bikeHalves(
+  b: PropBuilder | null,
+  lite = false,
+): { front: HalfHold; rear: HalfHold } {
   const sc = HALF_SCALE;
   const T = TUBE_RADIUS;
   const tube = RIG.tube;
@@ -170,15 +173,22 @@ export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: Half
       const rimOuter = (bike.wheelRadius - bike.tireDepth * fat) * sc;
       const rimInner = rimOuter - bike.rimDepth * sc;
       const w = 0.0125 * fat * sc;
-      const sections: [number, number, number][] = [
-        [-0.011 * sc, rimInner, bike.rimColor],
-        [-0.012 * sc, rimOuter, bike.rimColor],
-        [-w, R - 0.004 * sc, PALETTE.tire],
-        [w, R - 0.004 * sc, PALETTE.tire],
-        [0.012 * sc, rimOuter, bike.rimColor],
-        [0.011 * sc, rimInner, bike.rimColor],
-      ];
-      const sides = 20;
+      const sections: [number, number, number][] = lite
+        ? [
+            [-0.011 * sc, rimInner, bike.rimColor],
+            [-w, R - 0.004 * sc, PALETTE.tire],
+            [w, R - 0.004 * sc, PALETTE.tire],
+            [0.011 * sc, rimInner, bike.rimColor],
+          ]
+        : [
+            [-0.011 * sc, rimInner, bike.rimColor],
+            [-0.012 * sc, rimOuter, bike.rimColor],
+            [-w, R - 0.004 * sc, PALETTE.tire],
+            [w, R - 0.004 * sc, PALETTE.tire],
+            [0.012 * sc, rimOuter, bike.rimColor],
+            [0.011 * sc, rimInner, bike.rimColor],
+          ];
+      const sides = lite ? 12 : 20;
       const at = (dz: number, r: number, i: number): Vec3 => {
         const a = (i / sides) * Math.PI * 2;
         return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + dz];
@@ -219,7 +229,7 @@ export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: Half
     // The broken end: a ring of splintered points in the pale inside color of the metal, longer and
     // shorter in turn, standing out from the tube's cut.
     const jagged = (end: Vec3, toward: Vec3, radius: number): void => {
-      if (!b) return;
+      if (!b || lite) return;
       const [p, q] = [turn(end), turn(toward)];
       const axis = norm3(sub3(p, q));
       const seed: Vec3 = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];

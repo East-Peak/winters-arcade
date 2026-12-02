@@ -40,6 +40,9 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   pumpHouse: 1,
   tankHouse: 1,
   produceStand: 1,
+  brickStorefront: 1,
+  roundedCornerBlock: 1,
+  schoolBuilding: 1,
   yardTree: 0.62,
   // The farm machines, at the riders' scale.
   tractorWagon: S,

@@ -1,6 +1,7 @@
 import { hash2 } from '../noise';
 import { gable, panel, PropBuilder, ribbon, slab, tint, tube, type Wall } from './propKit';
 import { PROP } from './propPalette';
+import { brickStorefrontNear, roundedCornerBlockNear, schoolBuildingNear } from './townKit';
 
 /*
  * The houses and farm buildings, near models: crisp (flat-shaded boards, panes, roofs) with the parts a
@@ -425,6 +426,9 @@ export const BUILDING_NEAR: Readonly<Record<string, (b: PropBuilder, seed: numbe
   pumpHouse: (b) => pumpHouseNear(b),
   tankHouse: (b) => tankHouseNear(b),
   produceStand: produceStandNear,
+  brickStorefront: brickStorefrontNear,
+  roundedCornerBlock: roundedCornerBlockNear,
+  schoolBuilding: schoolBuildingNear,
 };
 
 /** A seed from where a building stands, so the same place always draws the same touch. */
