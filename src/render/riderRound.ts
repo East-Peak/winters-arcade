@@ -236,6 +236,10 @@ const CHAIN_PATH: [number, number, number][] = (() => {
 /** The bike's key dimensions, for the tests and the annotated drawings. */
 export const BIKE = {
   wheelRadius: WHEEL_R,
+  rimDepth: RIM_DEPTH,
+  tireDepth: TIRE_DEPTH,
+  rimColor: 0x1d1d23,
+  forkCrown: [FORK_CROWN_Y, FORK_CROWN_Z] as [number, number],
   wheelbase: REAR_AXLE[1] - FRONT_AXLE[1],
   seatAngle: SEAT_ANGLE,
   headAngle: HEAD_ANGLE,
@@ -1371,9 +1375,8 @@ const HELMET_DARK = 0x14141a;
  * at the crown. A thin (about 1.2 cm) near-black rim band runs round the edge; three tapered vent
  * slots follow the egg on top and two short slots mark the brow.
  */
-function helmetLump(kit: Kit): Lump {
+export function helmetLump(kit: Pick<Kit, 'helmet'>, sides = 20, step = 1): Lump {
   const lump = new Lump();
-  const sides = 20;
   const lip = 0.004; // the dark underside below the rim: a thin line
   const section = (z: number, top: number, rx: number, scale = 1): Ring => {
     const rim = rimAt(z);
@@ -1403,11 +1406,14 @@ function helmetLump(kit: Kit): Lump {
   const first = SHELL[0]!;
   const last = SHELL[SHELL.length - 1]!;
   rings.push(section(first[0] - 0.0005, first[1], first[2], 0));
-  SHELL.forEach(([z, top, rx]) => rings.push(section(z, top, rx)));
+  // `step` thins the stations for a coarse copy (the widest, 9th, always stays).
+  SHELL.forEach(([z, top, rx], i) => {
+    if (i % step === 0 || i === 8) rings.push(section(z, top, rx));
+  });
   rings.push(section(last[0] + 0.0005, last[1], last[2], 0));
   lump.loft(rings, sides);
   // Vent slots: dark strips laid on the shell's surface, wide at the front, tapering toward the tail.
-  for (const v of VENTS) {
+  for (const v of step > 1 ? [] : VENTS) {
     const grid: V3[][] = [];
     for (let i = 0; i <= 6; i++) {
       const z = v.z0 + ((v.z1 - v.z0) * i) / 6;

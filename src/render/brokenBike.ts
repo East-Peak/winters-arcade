@@ -1,6 +1,7 @@
 import { pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
+import { BufferGeometry, Color } from 'three';
 import { PALETTE } from './palette';
 import {
   blob,
@@ -13,9 +14,8 @@ import {
   personShoe,
 } from './props/person';
 import { DEFAULT_STYLE } from './look';
-import { LIMB_RADIUS, rigFor, SLEEVE_RADIUS } from './riderRound';
-import { type PropBuilder, wheel } from './props/propKit';
-import { PROP } from './props/propPalette';
+import { BIKE, helmetLump, LIMB_RADIUS, rigFor, SLEEVE_RADIUS, TUBE_RADIUS } from './riderRound';
+import { type PropBuilder, shadeOf } from './props/propKit';
 import { shoulderSurface } from './baleRows';
 import type { SceneryTable } from './sceneryZones';
 import type { TerrainField } from './terrainField';
@@ -39,7 +39,6 @@ const RAIL_OFFSET = 0.15;
 
 /** A kit no rider in the race wears: olive, with a cream helmet. */
 export const BROKEN_BIKE_KIT = { shirt: 0x7c7a24, cap: 0xece3c4 } as const;
-const DUST = 0xb8a27a;
 const BIB = 0x232428;
 const SHOE = 0xe4e0d4;
 const FRAME = 0x2b2d31;
@@ -97,171 +96,305 @@ export function riderHead(b: PropBuilder, at: Vec3, skin: number): void {
   );
 }
 
-/** A helmet over the head's top half, with a short peak. */
+/** The rider's own helmet shape, thinned (eight sides, every other station) and set on the head. */
 function helmet(b: PropBuilder, at: Vec3): void {
-  const [rx, ry, rz] = headRadii(1);
-  blob(
-    b,
-    [at[0], at[1] + ry * 0.26, at[2] - rz * 0.05],
-    [rx * 1.15, ry * 1.0, rz * 1.12],
-    BROKEN_BIKE_KIT.cap,
-    8,
-    3,
-    0.1,
-  );
-  blob(
-    b,
-    [at[0], at[1] + ry * 0.4, at[2] + rz],
-    [rx * 0.8, 0.014, rz * 0.5],
-    BROKEN_BIKE_KIT.cap,
-    6,
-    2,
-  );
-}
-
-/** A wheel standing in the plane of the road's direction (x), its axle along z (toward the road). */
-function roadWheel(b: PropBuilder, c: Vec3, r: number): void {
-  b.at(c, Math.PI / 2, () => wheel(b, [0, 0, 0], r, 0.03, 10, PROP.tireBlack, 0x8d9298, 0));
+  const rig = rigFor(DEFAULT_STYLE);
+  const g = helmetLump({ helmet: BROKEN_BIKE_KIT.cap }, 8, 2).build();
+  pour(b, g, rig.head * BODY_GROW, at);
 }
 
 /**
- * The rider and the two halves, in local coordinates: facing +z (toward the road), the bike's
- * front half in his left hand (x < 0), the rear half in his right (x > 0).
+ * Pours a lump's triangles into the builder: scaled, turned half way about y (the rider's models
+ * face -z, he faces +z), moved to `to`. Flat shaded by face, a face's color the mean of its corners.
+ */
+function pour(b: PropBuilder, geometry: BufferGeometry, scale: number, to: Vec3): void {
+  const pos = geometry.getAttribute('position');
+  const col = geometry.getAttribute('color');
+  const index = geometry.getIndex()!;
+  const c = new Color();
+  const point = (i: number): Vec3 => [
+    to[0] - pos.getX(i) * scale,
+    to[1] + pos.getY(i) * scale,
+    to[2] - pos.getZ(i) * scale,
+  ];
+  for (let k = 0; k < index.count; k += 3) {
+    const [i, j, l] = [index.getX(k), index.getX(k + 1), index.getX(k + 2)];
+    const [p, q, r] = [point(i), point(j), point(l)];
+    c.setRGB(
+      (col.getX(i) + col.getX(j) + col.getX(l)) / 3,
+      (col.getY(i) + col.getY(j) + col.getY(l)) / 3,
+      (col.getZ(i) + col.getZ(j) + col.getZ(l)) / 3,
+    );
+    const n = cross3(sub3(q, p), sub3(r, p));
+    b.tri(p, q, r, c.getHex(), shadeOf(norm3(n)));
+  }
+}
+const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross3 = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const norm3 = (a: Vec3): Vec3 => {
+  const n = Math.hypot(...a) || 1;
+  return [a[0] / n, a[1] / n, a[2] / n];
+};
+
+/** The rider's bike at the dial, as it is drawn on the road: the bike group's scale, grown with the figure. */
+const RIG = rigFor(DEFAULT_STYLE);
+export const HALF_SCALE = RIG.bike * BODY_GROW;
+/** A tube of the rider's frame, as drawn here: its radius times the dial's tube thickness. */
+export const halfTube = (r: number): number => r * RIG.tube * HALF_SCALE;
+
+const SPOKE = 0x7d818c;
+/** How far down a top or down tube the break leaves a stub, metres of bike. */
+const STUB = 0.3;
+
+export interface HalfHold {
+  /** The hand's centre. */
+  readonly hand: Vec3;
+  /** The stub the hand holds: its two ends (the frame tube's axis). */
+  readonly tube: readonly [Vec3, Vec3];
+  /** The wheel's centre (its axle runs along z). */
+  readonly wheel: Vec3;
+}
+
+/**
+ * The two halves of his bike, in the rider's own dimensions (wheel radius, rim depth, tire and tube
+ * thickness at the default dial): each built in the bike's space, turned to lie along the road
+ * (his x) and moved so the hand is on the top tube's stub. `front` is held up in the left hand and
+ * `rear` in the right. Returns where each hand is and the tube it holds.
+ */
+export function bikeHalves(b: PropBuilder | null): { front: HalfHold; rear: HalfHold } {
+  const sc = HALF_SCALE;
+  const T = TUBE_RADIUS;
+  const tube = RIG.tube;
+  const bike = BIKE;
+  const v = (p: readonly number[], x = 0): Vec3 => [x, p[0]!, p[1]!];
+  const lerp3 = (a: Vec3, c: Vec3, t: number): Vec3 => [
+    a[0] + (c[0] - a[0]) * t,
+    a[1] + (c[1] - a[1]) * t,
+    a[2] + (c[2] - a[2]) * t,
+  ];
+  const along = (from: Vec3, to: Vec3, dist: number): Vec3 => {
+    const d = norm3(sub3(to, from));
+    return [from[0] + d[0] * dist, from[1] + d[1] * dist, from[2] + d[2] * dist];
+  };
+  const make = (hold: Vec3, hand: Vec3, half: 'front' | 'rear'): HalfHold => {
+    // Bike space (x right, y up, forward -z) to his (x along the road, forward toward -x).
+    const turn = (p: Vec3): Vec3 => [
+      hand[0] + (p[2] - hold[2]) * sc,
+      hand[1] + (p[1] - hold[1]) * sc,
+      hand[2] - (p[0] - hold[0]) * sc,
+    ];
+    const rod = (p: Vec3, q: Vec3, r: number, sides = 5): void => {
+      if (b) limb(b, turn(p), turn(q), halfTube(r), halfTube(r), FRAME, sides);
+    };
+    const wheelAt = (axle: readonly number[]): void => {
+      if (!b) return;
+      const c = turn(v(axle));
+      const fat = RIG.tire;
+      const R = bike.wheelRadius * sc;
+      const rimOuter = (bike.wheelRadius - bike.tireDepth * fat) * sc;
+      const rimInner = rimOuter - bike.rimDepth * sc;
+      const w = 0.0125 * fat * sc;
+      const sections: [number, number, number][] = [
+        [-0.011 * sc, rimInner, bike.rimColor],
+        [-0.012 * sc, rimOuter, bike.rimColor],
+        [-w, R - 0.004 * sc, PALETTE.tire],
+        [w, R - 0.004 * sc, PALETTE.tire],
+        [0.012 * sc, rimOuter, bike.rimColor],
+        [0.011 * sc, rimInner, bike.rimColor],
+      ];
+      const sides = 12;
+      const at = (dz: number, r: number, i: number): Vec3 => {
+        const a = (i / sides) * Math.PI * 2;
+        return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + dz];
+      };
+      for (let k = 0; k + 1 < sections.length; k++) {
+        const [z0, r0, col] = sections[k]!;
+        const [z1, r1] = sections[k + 1]!;
+        for (let i = 0; i < sides; i++) {
+          const q = [at(z0, r0, i), at(z0, r0, i + 1), at(z1, r1, i + 1), at(z1, r1, i)] as const;
+          // Seen from outside the wheel: turned toward the axle's end, or away from the hub.
+          const n = norm3(cross3(sub3(q[1], q[0]), sub3(q[3], q[0])));
+          const mid: Vec3 = [(q[0][0] + q[2][0]) / 2 - c[0], (q[0][1] + q[2][1]) / 2 - c[1], 0];
+          const out = n[0] * mid[0] + n[1] * mid[1] + n[2] * (z0 + z1);
+          const face = out >= 0 ? q : ([q[3], q[2], q[1], q[0]] as const);
+          b.quad(face[0], face[1], face[2], face[3], col, 0.92);
+        }
+      }
+      // Six spokes, flat blades from the hub to the rim's inner edge, both faces.
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const [dx, dy] = [Math.cos(a), Math.sin(a)];
+        const hw = 0.004 * sc;
+        const p = (r: number, s: number): Vec3 => [
+          c[0] + dx * r - dy * s,
+          c[1] + dy * r + dx * s,
+          c[2],
+        ];
+        const quad = [
+          p(0.03 * sc, -hw),
+          p(rimInner, -hw),
+          p(rimInner, hw),
+          p(0.03 * sc, hw),
+        ] as const;
+        b.quad(quad[0], quad[1], quad[2], quad[3], SPOKE);
+        b.quad(quad[3], quad[2], quad[1], quad[0], SPOKE);
+      }
+    };
+    const jagged = (end: Vec3, toward: Vec3): void => {
+      if (!b) return;
+      const [p, q] = [turn(end), turn(toward)];
+      const d = norm3(sub3(p, q));
+      const e = (k: number, up: number, side: number): Vec3 => [
+        p[0] + d[0] * k,
+        p[1] + up,
+        p[2] + side,
+      ];
+      b.tri(e(0, 0.035, -0.03), e(0.05, 0.005, 0), e(0, -0.035, 0.03), PALETTE.tentWhite);
+      b.tri(e(0, -0.035, 0.03), e(0.03, -0.05, 0), e(0, 0.035, -0.03), PALETTE.tentWhite);
+    };
+    const stubTop =
+      half === 'front'
+        ? ([
+            v(bike.topTube.front),
+            along(v(bike.topTube.front), v(bike.topTube.rear), STUB),
+          ] as const)
+        : ([
+            v(bike.topTube.rear),
+            along(v(bike.topTube.rear), v(bike.topTube.front), STUB),
+          ] as const);
+    const stubDown =
+      half === 'front'
+        ? ([
+            v(bike.downTubeFront),
+            along(v(bike.downTubeFront), v(bike.bottomBracket), STUB + 0.06),
+          ] as const)
+        : ([
+            v(bike.bottomBracket),
+            along(v(bike.bottomBracket), v(bike.downTubeFront), STUB + 0.06),
+          ] as const);
+    rod(stubTop[0], stubTop[1], T.top);
+    rod(stubDown[0], stubDown[1], T.down, 6);
+    jagged(stubTop[1], stubTop[0]);
+    jagged(stubDown[1], stubDown[0]);
+    if (half === 'front') {
+      const headTop = v(bike.headTubeTop);
+      const headBottom = v(bike.headTubeBottom);
+      rod(headBottom, headTop, T.top * 1.15);
+      const steer = v(bike.steererTop);
+      rod(headTop, steer, T.stay * 1.5, 4);
+      const clamp = v(bike.barClamp);
+      rod(steer, clamp, T.top * 0.8, 4);
+      // Bars: the tops across the clamp and the drops curling forward and down, as the rider's.
+      const half3 = bike.barWidth / 2;
+      rod([-half3, clamp[1], clamp[2]], [half3, clamp[1], clamp[2]], 0.0125, 5);
+      for (const x of [-half3, half3]) {
+        rod([x, clamp[1], clamp[2]], [x, bike.dropGrip[0], bike.dropGrip[1]], 0.0125, 4);
+      }
+      for (const x of [-1, 1]) {
+        rod(
+          [x * 0.05, bike.forkCrown[0], bike.forkCrown[1]],
+          [x * 0.055, bike.frontAxle[0], bike.frontAxle[1]],
+          T.fork,
+          3,
+        );
+      }
+      wheelAt(bike.frontAxle);
+    } else {
+      const seatTop = v(bike.seatTubeTop);
+      const bracket = v(bike.bottomBracket);
+      rod(bracket, seatTop, T.seat);
+      const post = along(seatTop, bracket, -0.14);
+      rod(seatTop, post, T.seat * 0.72);
+      if (b) {
+        const [sx, sy, sz] = turn([0, bike.saddleCenter[0] - 0.025 + 0.0, bike.saddleCenter[1]]);
+        blob(
+          b,
+          [sx, sy, sz],
+          [0.025 * tube * sc, 0.025 * tube * sc, (bike.saddleLength / 2) * sc],
+          BIB,
+          6,
+          2,
+        );
+      }
+      for (const x of [-1, 1]) {
+        rod(
+          [x * 0.015, bike.bottomBracket[0], bike.bottomBracket[1]],
+          [x * 0.06, bike.rearAxle[0], bike.rearAxle[1]],
+          T.stay,
+          3,
+        );
+        rod(
+          [x * 0.012, bike.seatTubeTop[0] - 0.03, bike.seatTubeTop[1] + 0.008],
+          [x * 0.06, bike.rearAxle[0], bike.rearAxle[1]],
+          T.stay,
+          3,
+        );
+      }
+      // The crank arms on the bracket, a chainring between.
+      rod([0.07, bracket[1] + 0.17, bracket[2]], [0.07, bracket[1] - 0.17, bracket[2]], 0.012, 4);
+      wheelAt(bike.rearAxle);
+    }
+    return {
+      hand,
+      tube: [turn(stubTop[0]), turn(stubTop[1])],
+      wheel: turn(v(half === 'front' ? bike.frontAxle : bike.rearAxle)),
+    };
+  };
+  // The hold: three quarters of the way down the top tube's stub.
+  const frontHold = lerp3(
+    v(bike.topTube.front),
+    along(v(bike.topTube.front), v(bike.topTube.rear), STUB),
+    0.75,
+  );
+  const rearHold = lerp3(
+    v(bike.topTube.rear),
+    along(v(bike.topTube.rear), v(bike.topTube.front), STUB),
+    0.75,
+  );
+  return {
+    front: make(frontHold, FRONT_HAND, 'front'),
+    rear: make(rearHold, REAR_HAND, 'rear'),
+  };
+}
+const FRONT_HAND: Vec3 = [-0.82, 1.5, 0.16];
+const REAR_HAND: Vec3 = [0.78, 1.42, 0.16];
+
+/**
+ * The rider who got off: the roadside person's body (the riders' proportions) dressed as a rider,
+ * his own helmet, jersey, dark shorts, bare legs and big white shoes, one half of his bike in each hand.
  */
 export function brokenBikeRider(b: PropBuilder): void {
-  const skin = rigFor(DEFAULT_STYLE).skin;
+  const skin = RIG.skin;
   const G = BODY_GROW;
-  const L = rigFor(DEFAULT_STYLE).limb * G;
+  const L = RIG.limb * G;
   const R = LIMB_RADIUS;
   const P = (x: number, y: number, z: number): Vec3 => [x * G, y * G, z * G];
-  // Legs in bib shorts and socks and shoes, dust on the shins, one scuffed knee.
   for (const x of [-0.11, 0.11]) {
     limb(b, P(x, 0.89, 0), P(x, 0.5, 0.02), R.thigh * L, R.thighKnee * L, BIB);
     limb(b, P(x, 0.5, 0.02), P(x, 0.09, 0.03), R.calf * L, R.ankle * L * 1.3, skin);
-    blob(b, P(x, 0.3, 0.05), [0.07, 0.15, 0.07], DUST, 5, 2);
     personShoe(b, P(x, 0.05, 0.1), SHOE);
   }
   blob(b, P(-0.105, 0.52, 0.09), [0.06, 0.06, 0.04], SCUFF, 5, 2);
-  // Hips in the bib, chest in the jersey, the head right on the shoulders.
   blob(b, P(0, 0.93, 0), [0.19 * G, 0.1 * G, 0.108 * G], BIB, 6, 2);
   blob(b, P(0, 1.19, 0), [0.24 * G, 0.2 * G, 0.14 * G], BROKEN_BIKE_KIT.shirt, 8, 3);
   const head = P(0, 1.5, 0);
   riderHead(b, head, skin);
   helmet(b, head);
-  // Arms out to each side and a little forward, a half in each fist.
-  const front: Vec3 = [-0.82, 1.38, 0.16];
-  const rear: Vec3 = [0.78, 1.16, 0.16];
-  for (const [s, hand] of [
-    [-1, front],
-    [1, rear],
+  const halves = bikeHalves(b);
+  for (const [s, held] of [
+    [-1, halves.front],
+    [1, halves.rear],
   ] as const) {
     const shoulder = P(s * 0.24, 1.32, 0.02);
+    const hand = held.hand;
     const elbow: Vec3 = [s * 0.55, (shoulder[1] + hand[1]) / 2 - 0.07, 0.1];
     limb(b, shoulder, elbow, SLEEVE_RADIUS * L, R.upperArm * L, BROKEN_BIKE_KIT.shirt, 5);
     personForearm(b, elbow, hand, skin);
     personHand(b, hand, skin);
-  }
-
-  // The front half, held by the bars: bars, stem, head tube, fork, front wheel, the stubs of the top
-  // and down tubes running back toward him, their ends jagged.
-  const bar = front;
-  limb(b, [bar[0], bar[1], bar[2] - 0.2], [bar[0], bar[1], bar[2] + 0.2], 0.012, 0.012, FRAME, 5);
-  limb(b, [bar[0], bar[1], bar[2]], [bar[0] + 0.08, bar[1] - 0.04, bar[2]], 0.014, 0.014, FRAME, 5);
-  const headBottom: Vec3 = [bar[0] + 0.1, bar[1] - 0.17, bar[2]];
-  limb(b, [bar[0] + 0.08, bar[1] - 0.04, bar[2]], headBottom, 0.02, 0.02, FRAME, 5);
-  const hub: Vec3 = [bar[0] - 0.08, bar[1] - 0.6, bar[2]];
-  limb(b, headBottom, hub, 0.014, 0.012, FRAME, 5);
-  roadWheel(b, hub, 0.34);
-  // Top tube and down tube stubs, and the jagged ends where the frame broke.
-  limb(
-    b,
-    [bar[0] + 0.1, bar[1] - 0.05, bar[2]],
-    [bar[0] + 0.3, bar[1] - 0.08, bar[2]],
-    0.017,
-    0.017,
-    FRAME,
-    5,
-  );
-  limb(b, headBottom, [bar[0] + 0.36, bar[1] - 0.3, bar[2]], 0.02, 0.02, FRAME, 5);
-  for (const [x, y] of [
-    [bar[0] + 0.3, bar[1] - 0.08],
-    [bar[0] + 0.36, bar[1] - 0.3],
-  ] as const) {
-    b.tri(
-      [x, y + 0.025, bar[2] - 0.02],
-      [x + 0.045, y + 0.005, bar[2]],
-      [x, y - 0.025, bar[2] + 0.02],
-      PALETTE.tentWhite,
-    );
-    b.tri(
-      [x, y - 0.025, bar[2] + 0.02],
-      [x + 0.03, y - 0.04, bar[2]],
-      [x, y + 0.025, bar[2] - 0.02],
-      PALETTE.tentWhite,
-    );
-  }
-
-  // The rear half, held by the saddle: saddle, seat post and tube, the rear triangle, the rear wheel,
-  // the chainring and crank, the chain hanging loose, stubs of the top and down tubes toward him.
-  const saddle = rear;
-  blob(b, [saddle[0], saddle[1] - 0.03, saddle[2]], [0.13, 0.03, 0.04], BIB, 6, 2);
-  const bb: Vec3 = [saddle[0] - 0.06, saddle[1] - 0.66, saddle[2]];
-  limb(b, [saddle[0], saddle[1] - 0.06, saddle[2]], bb, 0.016, 0.018, FRAME, 5);
-  const rearHub: Vec3 = [saddle[0] + 0.4, saddle[1] - 0.62, saddle[2]];
-  limb(b, [saddle[0] + 0.01, saddle[1] - 0.08, saddle[2]], rearHub, 0.01, 0.01, FRAME, 5);
-  limb(b, bb, rearHub, 0.012, 0.012, FRAME, 5);
-  roadWheel(b, rearHub, 0.34);
-  // Cranks and chainring on the bracket.
-  limb(
-    b,
-    [bb[0], bb[1] + 0.09, bb[2] + 0.03],
-    [bb[0], bb[1] - 0.09, bb[2] + 0.03],
-    0.012,
-    0.012,
-    FRAME,
-    5,
-  );
-  b.at([bb[0], bb[1], bb[2] + 0.05], Math.PI / 2, () =>
-    wheel(b, [0, 0, 0], 0.09, 0.012, 8, FRAME, 0x8d9298, 0),
-  );
-  // The chain hangs from the ring in a few loose links.
-  for (let k = 0; k < 4; k++) {
-    limb(
-      b,
-      [bb[0] - 0.02 - k * 0.012, bb[1] - 0.08 - k * 0.07, bb[2] + 0.06],
-      [bb[0] - 0.03 - k * 0.012, bb[1] - 0.14 - k * 0.07, bb[2] + 0.06],
-      0.008,
-      0.008,
-      0x6a6f73,
-      4,
-    );
-  }
-  limb(
-    b,
-    [saddle[0] - 0.03, saddle[1] - 0.1, saddle[2]],
-    [saddle[0] - 0.24, saddle[1] - 0.14, saddle[2]],
-    0.017,
-    0.017,
-    FRAME,
-    5,
-  );
-  limb(b, bb, [bb[0] - 0.22, bb[1] + 0.16, bb[2]], 0.02, 0.02, FRAME, 5);
-  for (const [x, y] of [
-    [saddle[0] - 0.24, saddle[1] - 0.14],
-    [bb[0] - 0.22, bb[1] + 0.16],
-  ] as const) {
-    b.tri(
-      [x, y + 0.025, saddle[2] - 0.02],
-      [x - 0.045, y + 0.005, saddle[2]],
-      [x, y - 0.025, saddle[2] + 0.02],
-      PALETTE.tentWhite,
-    );
-    b.tri(
-      [x, y - 0.025, saddle[2] + 0.02],
-      [x - 0.03, y - 0.04, saddle[2]],
-      [x, y + 0.025, saddle[2] - 0.02],
-      PALETTE.tentWhite,
-    );
   }
 }
 
