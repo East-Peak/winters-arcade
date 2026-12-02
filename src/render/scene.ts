@@ -36,6 +36,12 @@ import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import { chooseCrowd, type PersonLod } from './personLod';
+import { Bakery } from './bakery';
+
+/** Before the first frame the near models are made within this far of the start, metres; the rest are baked after. */
+const NEAR_AT_START = 150;
+/** A slice of baking after each frame, milliseconds. */
+const BAKE_SLICE_MS = 8;
 import { mergeStatic } from './mergeStatic';
 import { withRunOut } from './runout';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
@@ -145,6 +151,9 @@ export class GameScene {
   /** The crowds, each in a near and a far version: the distance picks one. */
   private crowds: PersonLod[] = [];
   private readonly forward = new Vector3();
+  /** The near models of the crowds and things far from the start, baked in slices after the first frame. */
+  private bakery: Bakery | null = null;
+  private framesDrawn = 0;
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
   private traffic: Traffic | null = null;
@@ -222,7 +231,12 @@ export class GameScene {
     const field = createTerrainField(shown);
     this.zones = sceneryFor(track.course);
     // The props first: they know where the roads that join the race road leave its edge line broken.
-    const props = buildProps(shown, field, { font: this.options.font, bales: this.options.bales });
+    const props = buildProps(shown, field, {
+      font: this.options.font,
+      bales: this.options.bales,
+      nearAround: NEAR_AT_START,
+    });
+    this.bakery = (props.userData.bakery as Bakery | undefined) ?? null;
     root.add(
       buildTerrainMesh(field, this.zones),
       buildRoad(
@@ -427,6 +441,11 @@ export class GameScene {
       crowd.far.visible = !hidden && shown === crowd.far;
     }
     this.renderer.render(this.scene, this.camera);
+    // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.
+    if (this.framesDrawn++ > 0 && this.bakery) {
+      this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
+      if (this.bakery.pending === 0) this.bakery = null;
+    }
     if (this.afterFirstFrame) {
       const build = this.afterFirstFrame;
       this.afterFirstFrame = null;

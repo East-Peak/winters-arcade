@@ -23,10 +23,13 @@ export interface PersonLod {
   readonly centre: Vector3;
   readonly radius: number;
   isFar: boolean;
+  /** The near model has been baked (until then the far one stays on screen). */
+  ready: boolean;
 }
 
 /** Settles which version the crowd shows at `distance` (the scene hides the other) and says which. */
 export function chooseCrowd(lod: PersonLod, distance: number): Mesh {
   lod.isFar = nextFar(lod.isFar, distance);
-  return lod.isFar ? lod.far : lod.near;
+  // A crowd whose near model is not baked yet shows the far one, never nothing.
+  return lod.isFar || !lod.ready ? lod.far : lod.near;
 }

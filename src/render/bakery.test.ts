@@ -1,0 +1,60 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { Bakery, type BakeJob } from './bakery';
+
+/** A clock the work itself moves: each unit costs what it says. */
+function world(costs: number[][], finishCost = 1) {
+  let clock = 0;
+  const log: string[] = [];
+  const jobs: BakeJob[] = costs.map((units, i) => ({
+    centre: new Vector3(i * 100, 0, 0),
+    units: units.map((cost, k) => () => {
+      clock += cost;
+      log.push(`${i}.${k}`);
+    }),
+    finish: () => {
+      clock += finishCost;
+      log.push(`${i}!`);
+    },
+  }));
+  return { bakery: new Bakery(jobs, () => clock), log, now: () => clock };
+}
+
+describe('the bakery', () => {
+  const heavy = 5;
+  const costs = Array.from({ length: 12 }, () => [2, heavy, 3, 2]);
+
+  it('never runs a slice over its budget by more than one unit', () => {
+    const { bakery } = world(costs);
+    for (let guard = 0; guard < 500 && bakery.pending > 0; guard++) {
+      const used = bakery.step(8, new Vector3(0, 0, 0));
+      expect(used).toBeLessThanOrEqual(8 + heavy);
+    }
+    expect(bakery.pending).toBe(0);
+  });
+
+  it('bakes everything within the slices the total work and the budget say', () => {
+    const { bakery, now } = world(costs);
+    let slices = 0;
+    while (bakery.pending > 0) {
+      bakery.step(8, new Vector3(0, 0, 0));
+      slices++;
+      expect(slices).toBeLessThan(60);
+    }
+    // Total work 12 x (2 + 5 + 3 + 2 + 1) = 156 ms: at 8 ms a slice (a bit over), no more than 156 / 8 + 12 slices.
+    expect(now()).toBe(156);
+    expect(slices).toBeLessThanOrEqual(156 / 8 + 12);
+  });
+
+  it('takes the nearest job first, and those behind the rider after those ahead', () => {
+    const { bakery, log } = world([[1], [1], [1]]);
+    // The rider stands at x = 100: job 1 is on him, job 0 behind and job 2 ahead.
+    bakery.step(1000, new Vector3(100, 0, 0), new Vector3(1, 0, 0));
+    expect(log.filter((l) => l.endsWith('!'))).toEqual(['1!', '2!', '0!']);
+  });
+
+  it('does nothing when nothing is left', () => {
+    const { bakery } = world([]);
+    expect(bakery.step(8, new Vector3())).toBe(0);
+  });
+});

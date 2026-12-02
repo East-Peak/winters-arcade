@@ -1,9 +1,9 @@
 import type { Vec3 } from './meshBuilder';
 import { POLE_ARM_HEIGHT, utilityPole } from './props/poles';
-import type { BufferGeometry } from 'three';
 import { PERSON_SCALE } from './personBody';
 import { shade } from './riderRound';
 import { beam, type PropBuilder } from './props/propKit';
+import { lazyPair } from './props/lazyPair';
 import { steelPostLump, wirePostLump } from './props/roadKit';
 import { PROP } from './props/propPalette';
 import { stringWire } from './props/propKit';
@@ -22,19 +22,6 @@ export type TileOf = (x: number, z: number) => PropBuilder;
 
 /** What the riders' scale does to a fence's or a rail's height and thickness (the spacing stays). */
 const S = PERSON_SCALE;
-
-const cached = new Map<string, { near: BufferGeometry; far: BufferGeometry }>();
-const lumpPair = (
-  key: string,
-  make: (near: boolean) => { build(): BufferGeometry },
-): { near: BufferGeometry; far: BufferGeometry } => {
-  let pair = cached.get(key);
-  if (!pair) {
-    pair = { near: make(true).build(), far: make(false).build() };
-    cached.set(key, pair);
-  }
-  return pair;
-};
 
 /** The W-beam's cross-section: [out from the post, up from its bottom] in metres before the scale. */
 const W_BEAM: readonly (readonly [number, number])[] = [
@@ -103,7 +90,7 @@ export function guardPiece(
 
 /** A guardrail post at the foot of `p`: round steel with a rounded cap, at the riders' scale. */
 export function guardPost(tile: PropBuilder, p: LinePoint): void {
-  const { near, far } = lumpPair('steelPost', steelPostLump);
+  const { near, far } = lazyPair('steelPost', steelPostLump);
   tile.at([p.x, p.y, p.z], 0, () => {
     tile.placeObject(near, S, far);
   });
@@ -129,7 +116,7 @@ function addFence(tileOf: TileOf, line: Line): void {
     const tile = tileOf(p.x, p.z);
     if (wire) {
       // A round post with a domed cap; now and then one leans a little.
-      const { near, far } = lumpPair('wirePost', wirePostLump);
+      const { near, far } = lazyPair('wirePost', wirePostLump);
       const lean: [number, number] = i % 7 === 3 ? [0.05, -0.06] : [0, 0];
       tile.at([p.x, p.y, p.z], 0, () => {
         tile.placeObject(near, S, far, lean);

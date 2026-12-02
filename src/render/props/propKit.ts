@@ -37,6 +37,46 @@ interface Frame {
   z: number;
 }
 
+/** A geometry, or what builds it (a figure's prototypes are built when something first needs them). */
+export type Geometry = BufferGeometry | (() => BufferGeometry);
+
+/** A smooth figure standing in a builder: its near and far models, built the first time they are asked for. */
+export interface Figure {
+  readonly geometry: BufferGeometry;
+  readonly far: BufferGeometry | undefined;
+  /** Whether the near model has been built yet (a bake can wait for the slice that does it). */
+  readonly nearBuilt: boolean;
+  readonly scale: number;
+  readonly matrix: Matrix4;
+}
+
+function lazyFigure(
+  near: Geometry,
+  far: Geometry | undefined,
+  scale: number,
+  matrix: Matrix4,
+): Figure {
+  let nearGeometry: BufferGeometry | null = typeof near === 'function' ? null : near;
+  let farGeometry: BufferGeometry | null | undefined =
+    far === undefined ? undefined : typeof far === 'function' ? null : far;
+  return {
+    get geometry(): BufferGeometry {
+      nearGeometry ??= (near as () => BufferGeometry)();
+      return nearGeometry;
+    },
+    get far(): BufferGeometry | undefined {
+      if (farGeometry === undefined) return undefined;
+      farGeometry ??= (far as () => BufferGeometry)();
+      return farGeometry;
+    },
+    get nearBuilt(): boolean {
+      return nearGeometry !== null;
+    },
+    scale,
+    matrix,
+  };
+}
+
 /**
  * A MeshBuilder with a placement stack: everything drawn inside `at(position, yaw, ...)` lands in
  * that frame, so a prop can be assembled from parts and then dropped anywhere.
@@ -47,29 +87,24 @@ export class PropBuilder extends MeshBuilder {
    * Smooth, rider-built figures standing in this builder's frames: kept apart from the flat-shaded
    * triangles so the scene can draw them in the riders' own material (see `bakeFigures`).
    */
-  readonly figures: {
-    geometry: BufferGeometry;
-    far: BufferGeometry | undefined;
-    scale: number;
-    matrix: Matrix4;
-  }[] = [];
+  readonly figures: Figure[] = [];
 
   /** Stand a figure (built facing -z, feet at y = 0) at the current frame, facing the frame's +z. */
-  placeFigure(geometry: BufferGeometry, scale: number, far?: BufferGeometry): this {
+  placeFigure(geometry: Geometry, scale: number, far?: Geometry): this {
     const f = this.frame;
     const matrix = new Matrix4()
       .makeTranslation(f.x, f.y, f.z)
       .multiply(new Matrix4().makeRotationY(Math.atan2(f.sin, f.cos) + Math.PI))
       .multiply(new Matrix4().makeScale(scale, scale, scale));
-    this.figures.push({ geometry, far, scale, matrix });
+    this.figures.push(lazyFigure(geometry, far, scale, matrix));
     return this;
   }
 
   /** Stand a smooth object (modelled facing the frame's +z, feet at y = 0) at the current frame. */
   placeObject(
-    geometry: BufferGeometry,
+    geometry: Geometry,
     scale: number,
-    far?: BufferGeometry,
+    far?: Geometry,
     tilt: readonly [number, number] = [0, 0],
   ): this {
     const f = this.frame;
@@ -79,7 +114,7 @@ export class PropBuilder extends MeshBuilder {
       .multiply(new Matrix4().makeRotationX(tilt[0]))
       .multiply(new Matrix4().makeRotationZ(tilt[1]))
       .multiply(new Matrix4().makeScale(scale * f.k, scale * f.k, scale * f.k));
-    this.figures.push({ geometry, far, scale, matrix });
+    this.figures.push(lazyFigure(geometry, far, scale, matrix));
     return this;
   }
 

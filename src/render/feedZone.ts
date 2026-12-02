@@ -198,9 +198,9 @@ export function addFurniture(
     const drops = tent.legs.map((leg) => (base - leg.ground) / S);
     b.at([centre.x, base, centre.z], tent.yaw, () => {
       b.placeObject(
-        tentLump(tent.color, drops, true).build(),
+        () => tentLump(tent.color, drops, true).build(),
         S,
-        tentLump(tent.color, drops, false).build(),
+        () => tentLump(tent.color, drops, false).build(),
       );
     });
   }
@@ -208,19 +208,35 @@ export function addFurniture(
     const p = toWorld(track, thing.s, thing.lateral);
     const yaw = -toWorld(track, thing.s, 0).heading;
     const b = tileOf(p.x, p.z);
-    const place = (near: Lump, far: Lump): void => {
+    const place = (near: () => Lump, far: () => Lump): void => {
       b.at([p.x, thing.y, p.z], yaw, () => {
-        b.placeObject(near.build(), S, far.build());
+        b.placeObject(
+          () => near().build(),
+          S,
+          () => far().build(),
+        );
       });
     };
     if (thing.kind === 'table') {
-      place(tableLump(thing.color, colors, true), tableLump(thing.color, colors, false));
+      place(
+        () => tableLump(thing.color, colors, true),
+        () => tableLump(thing.color, colors, false),
+      );
     } else if (thing.kind === 'crate') {
-      place(crateLump(thing.color, colors, true), crateLump(thing.color, colors, false));
+      place(
+        () => crateLump(thing.color, colors, true),
+        () => crateLump(thing.color, colors, false),
+      );
     } else if (thing.kind === 'cooler') {
-      place(coolerLump(thing.color, true), coolerLump(thing.color, false));
+      place(
+        () => coolerLump(thing.color, true),
+        () => coolerLump(thing.color, false),
+      );
     } else {
-      place(barrelLump(true), barrelLump(false));
+      place(
+        () => barrelLump(true),
+        () => barrelLump(false),
+      );
     }
   }
   for (const l of plan.litter) {

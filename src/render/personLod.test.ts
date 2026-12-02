@@ -15,6 +15,7 @@ const crowd = (): PersonLod => ({
   centre: new Vector3(),
   radius: 10,
   isFar: false,
+  ready: true,
 });
 
 describe('the crowd at a distance', () => {
@@ -22,6 +23,13 @@ describe('the crowd at a distance', () => {
     const c = crowd();
     expect(chooseCrowd(c, 100)).toBe(c.far);
     expect(chooseCrowd(c, 30)).toBe(c.near);
+  });
+
+  it('shows the far version, never nothing, while the near one is not baked yet', () => {
+    const c = { ...crowd(), ready: false };
+    expect(chooseCrowd(c, 10)).toBe(c.far);
+    c.ready = true;
+    expect(chooseCrowd(c, 10)).toBe(c.near);
   });
 
   it('does not flip-flop inside the hysteresis band: it keeps what it has', () => {

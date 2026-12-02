@@ -1,4 +1,5 @@
 import {
+  BufferGeometry,
   CanvasTexture,
   FrontSide,
   Group,
@@ -28,6 +29,7 @@ import { PROP_LIBRARY } from './props/index';
 import { spectator, type SpectatorPose } from './props/spectators';
 import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS } from './props/smoothProps';
 import { PERSON_SCALE } from './personBody';
+import { Bakery, type BakeJob } from './bakery';
 import { DEFAULT_STYLE } from './look';
 import type { PersonLod } from './personLod';
 import { material as riderMaterial } from './riderRound';
@@ -234,6 +236,8 @@ export interface BaleLook {
 export interface PropOptions {
   /** CSS font-family used for banner lettering. */
   font: string;
+  /** The near models are made before the first frame within this many metres of the start (the rest later). */
+  nearAround: number;
   bales: BaleLook;
 }
 
@@ -247,6 +251,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   const b = new MeshBuilder();
   const group = new Group();
   group.name = 'props';
+  const start = toWorld(track, 0, 0);
+  const late: BakeJob[] = [];
 
   // The trees are tiled: one mesh to a square of country, so what is behind you is not drawn.
   // What grows where comes from the course's scenery zones.
@@ -381,28 +387,43 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     const mesh = new Mesh(tile.buildBase(), material);
     mesh.userData.far = true;
     group.add(mesh);
-    // The people in this tile: the riders' own body and material (smooth, toon-lit), in two versions
-    // the scene swaps by distance (the far one has a fraction of the triangles).
-    const near = tile.bakeFigures(false);
+    // The smooth things in this tile (people, tents, posts, bales...): the riders' own material, in two
+    // versions the scene swaps by distance. The far one is made now, everywhere; the near one now only
+    // close to the start, and for the rest after the first frame, in thin slices (the bakery).
     const far = tile.bakeFigures(true);
-    if (near && far) {
-      near.computeBoundingSphere();
-      const nearMesh = new Mesh(near, riderMaterial(DEFAULT_STYLE));
+    if (far) {
+      far.computeBoundingSphere();
+      const sphere = far.boundingSphere!;
+      const nearMesh = new Mesh(new BufferGeometry(), riderMaterial(DEFAULT_STYLE));
       const farMesh = new Mesh(far, riderMaterial(DEFAULT_STYLE));
       nearMesh.name = 'people';
       farMesh.name = 'people-far';
       farMesh.visible = false;
-      const sphere = near.boundingSphere!;
       const lod: PersonLod = {
         near: nearMesh,
         far: farMesh,
         centre: sphere.center.clone(),
         radius: sphere.radius,
         isFar: false,
+        ready: false,
       };
+      const bake = (): void => {
+        nearMesh.geometry = tile.bakeFigures(false)!;
+        lod.ready = true;
+      };
+      if (Math.hypot(sphere.center.x - start.x, sphere.center.z - start.z) < options.nearAround)
+        bake();
+      else {
+        late.push({
+          centre: sphere.center.clone(),
+          units: tile.figures.filter((f) => !f.nearBuilt).map((f) => () => void f.geometry),
+          finish: bake,
+        });
+      }
       nearMesh.userData.personLod = lod;
       group.add(nearMesh, farMesh);
     }
   }
+  if (late.length > 0) group.userData.bakery = new Bakery(late);
   return group;
 }

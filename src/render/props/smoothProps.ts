@@ -1,7 +1,7 @@
-import type { BufferGeometry } from 'three';
 import { PERSON_SCALE } from '../personBody';
 import type { Placement } from '../roadside';
 import type { PropBuilder } from './propKit';
+import { lazyPair } from './lazyPair';
 import { mailboxClusterLump } from './roadKit';
 import { type Anchor, crowdBarrierLump, gantryLump, lampPostLump } from './streetKit';
 
@@ -12,20 +12,6 @@ import { type Anchor, crowdBarrierLump, gantryLump, lampPostLump } from './stree
  */
 
 const S = PERSON_SCALE;
-
-interface Pair {
-  readonly near: BufferGeometry;
-  readonly far: BufferGeometry;
-}
-const cache = new Map<string, Pair>();
-const pair = (key: string, make: (near: boolean) => { build(): BufferGeometry }): Pair => {
-  let p = cache.get(key);
-  if (!p) {
-    p = { near: make(true).build(), far: make(false).build() };
-    cache.set(key, p);
-  }
-  return p;
-};
 
 /** The props drawn smooth, and the scale each is drawn at. */
 export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
@@ -68,12 +54,14 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
       if (Math.hypot(x, z) > BUNTING_REACH || Math.abs(x) < 5) continue;
       anchors.push([x, lamp.y - p.y + 3.95 * S, z]);
     }
-    const near = gantryLump(anchors, true).build();
-    const far = gantryLump(anchors, false).build();
-    b.placeObject(near, scale, far);
+    b.placeObject(
+      () => gantryLump(anchors, true).build(),
+      scale,
+      () => gantryLump(anchors, false).build(),
+    );
     return;
   }
-  const { near, far } = pair(p.prop, (isNear) =>
+  const { near, far } = lazyPair(p.prop, (isNear) =>
     p.prop === 'crowdBarrier'
       ? crowdBarrierLump(isNear)
       : p.prop === 'mailboxCluster'

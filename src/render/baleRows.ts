@@ -1,9 +1,9 @@
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
-import type { BufferGeometry } from 'three';
 import { guardPiece, guardPost } from './lineMesh';
 import type { PropBuilder } from './props/propKit';
+import { lazyPair } from './props/lazyPair';
 import { baleLump } from './props/roadKit';
 import { baleSpans, STACK_GAP, STACKS } from './baleSpans';
 import type { SceneryTable, Side } from './sceneryZones';
@@ -96,12 +96,6 @@ export function planBaleRows(track: Track, table: SceneryTable, wall: number): B
   });
 }
 
-let bales: { near: BufferGeometry; far: BufferGeometry } | null = null;
-const baleModels = (): { near: BufferGeometry; far: BufferGeometry } => {
-  bales ??= { near: baleLump(true).build(), far: baleLump(false).build() };
-  return bales;
-};
-
 /** The rail and the bales of every row, into the tile each piece falls in. */
 export function addBaleRows(
   tileOf: (x: number, z: number) => PropBuilder,
@@ -122,7 +116,7 @@ export function addBaleRows(
       guardPiece(tileOf(end!.x, end!.z), post!, end!, row.side, i + 1);
     });
     // The bales: rounded corners and twine, a near model and a cheap one (a figure each).
-    const { near, far } = baleModels();
+    const { near, far } = lazyPair('bale', baleLump);
     for (const bale of row.bales) {
       const tile = tileOf(bale.x, bale.z);
       tile.at([bale.x, bale.y, bale.z], bale.yaw, () => {
