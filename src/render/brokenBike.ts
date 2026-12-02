@@ -6,7 +6,9 @@ import { PALETTE } from './palette';
 import { limb } from './props/person';
 import { buildFigure, PERSON_SCALE, POSES, lookOf, type FigureSpec } from './personBody';
 import { friendHead } from './friendHead';
+import { photoHeadGeometry, photoHeadHang } from './photoHead';
 import { Matrix4 } from 'three';
+import { blobRings, Lump } from './lump';
 import { DEFAULT_STYLE } from './look';
 import { BIKE, helmetLump, rigFor, ROUND_SCALE, TUBE_RADIUS } from './riderRound';
 import { PropBuilder } from './props/propKit';
@@ -30,8 +32,9 @@ export const BROKEN_BIKE_FURTHER = 75;
  * Whose head he has. 'friend' is a caricature of a particular person and ships only once Stuart
  * confirms the person agreed; otherwise set back to 'generic' (the rider's own head and helmet).
  */
-export type BrokenBikeHead = 'generic' | 'friend';
-export const BROKEN_BIKE_HEAD: BrokenBikeHead = 'friend';
+export type BrokenBikeHead = 'generic' | 'friend' | 'photo';
+/** 'photo': the friend's photo head, his photographs painted on a real 3D head (photoHead.ts). */
+export const BROKEN_BIKE_HEAD: BrokenBikeHead = 'photo';
 /** With the friend's head the helmet lies this far from his feet, metres, on the side away from the road. */
 export const HELMET_FROM_FEET = 0.5;
 
@@ -379,6 +382,13 @@ const REAR_HAND: Vec3 = [0.78 * WORLD_SCALE, 1.42 * WORLD_SCALE, 0.16 * WORLD_SC
  * his helmet and glasses, jersey, dark shorts, bare legs and big white shoes, a half of his bike in
  * each hand with the hands on the frame stubs.
  */
+/** A speck inside the neck: the rider's own head is left out and the photo head hung in its place. */
+function neckStub(): Lump {
+  const lump = new Lump();
+  lump.loft(blobRings([0, 0, 0], [0.004, 0.004, 0.004], 1, 0x8a5a44), 4);
+  return lump;
+}
+
 export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BIKE_HEAD): void {
   const halves = bikeHalves(b);
   const S = PERSON_SCALE;
@@ -409,12 +419,28 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
     ],
   };
   const friend = head === 'friend' ? friendHead(RIG) : null;
+  const photo = head === 'photo' ? photoHeadHang(RIG) : null;
   const { geometry, joints } = buildFigure(spec, look, {
-    extras: friend ? { head: friend } : { helmet: BROKEN_BIKE_KIT.cap },
+    extras: photo
+      ? { head: { lump: neckStub(), scale: photo.scale, lift: photo.lift } }
+      : friend
+        ? { head: friend }
+        : { helmet: BROKEN_BIKE_KIT.cap },
   });
-  b.tag = 'people';
+  // The photo head is painted in its own material, so he and his head stand in a crowd of their own ('photo').
+  b.tag = photo ? 'photo' : 'people';
   b.placeFigure(geometry, S);
-  if (friend) {
+  if (photo) {
+    // The head: the photo head hung at the neck, in the figure's own space (the placement turns both together).
+    const head = photoHeadGeometry().clone();
+    head.applyMatrix4(
+      new Matrix4()
+        .makeTranslation(joints.head.x, joints.head.y, joints.head.z)
+        .multiply(new Matrix4().makeScale(photo.scale, photo.scale, photo.scale)),
+    );
+    b.placeFigure(head, S);
+  }
+  if (friend || photo) {
     // The helmet is off: it lies on its side on the ground about half a metre from his feet, away from the road.
     // Its dark vent stripes (colored facets) show, tipped toward the road.
     const lying = helmetLump({ helmet: BROKEN_BIKE_KIT.cap }, 10, 3, true).build();

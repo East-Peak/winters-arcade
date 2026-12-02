@@ -98,17 +98,24 @@ export function setMotion(
  * that want it keep the plain toon until the scene has drawn once (`enableMotion`), then take it.
  */
 let enabled = false;
-const waiting: { material: unknown }[] = [];
+const waiting: (() => void)[] = [];
+
+/** Runs `fn` now, or once the first frame has been drawn (the scene calls `enableMotion` after it). */
+export function afterFirstFrame(fn: () => void): void {
+  if (enabled) fn();
+  else waiting.push(fn);
+}
 
 /** Gives `mesh` the motion material now, or once the first frame has been drawn. */
 export function useMotion(mesh: { material: unknown }): void {
-  if (enabled) mesh.material = motionMaterial();
-  else waiting.push(mesh);
+  afterFirstFrame(() => {
+    mesh.material = motionMaterial();
+  });
 }
 
 /** Called by the scene after its first frame: the meshes that waited take the motion material. */
 export function enableMotion(): void {
   if (enabled) return;
   enabled = true;
-  for (const mesh of waiting.splice(0)) mesh.material = motionMaterial();
+  for (const fn of waiting.splice(0)) fn();
 }

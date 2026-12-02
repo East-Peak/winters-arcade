@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { createRider } from '../render/actors';
 import { brokenBikeRider, type BrokenBikeHead } from '../render/brokenBike';
+import { photoMaterial } from '../render/photoMaterial';
 import { PropBuilder } from '../render/props/propKit';
 import { DEFAULT_STYLE } from '../render/look';
 import { PALETTE } from '../render/palette';
@@ -300,7 +301,10 @@ export function startPeopleLab(): void {
       new Mesh(b.buildBase(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
     );
     const smooth = b.bakeFigures();
-    if (smooth) scene.add(new Mesh(smooth, material(DEFAULT_STYLE)));
+    if (smooth)
+      scene.add(
+        new Mesh(smooth, smooth.hasAttribute('photoW') ? photoMaterial() : material(DEFAULT_STYLE)),
+      );
     const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
     standing.scale.setScalar(PERSON_SCALE);
     standing.position.set(10, 0, -3);
@@ -347,7 +351,10 @@ export function startPeopleLab(): void {
       new Mesh(b.buildBase(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
     );
     const smooth = b.bakeFigures();
-    if (smooth) scene.add(new Mesh(smooth, material(DEFAULT_STYLE)));
+    if (smooth)
+      scene.add(
+        new Mesh(smooth, smooth.hasAttribute('photoW') ? photoMaterial() : material(DEFAULT_STYLE)),
+      );
   }
   const spacing = num('spacing', 2.4);
   const shirt = num('shirt', 0);

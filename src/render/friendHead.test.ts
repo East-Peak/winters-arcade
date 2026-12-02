@@ -58,13 +58,13 @@ describe("the broken-bike rider's friend head", () => {
     expect(g.getAttribute('uv')).toBeUndefined();
   });
 
-  it('builds both variants of the rider, the friend the default on this branch', () => {
-    expect(BROKEN_BIKE_HEAD).toBe('friend');
-    for (const head of ['generic', 'friend'] as const) {
+  it('builds the three variants of the rider, the photo head the default on this branch', () => {
+    expect(BROKEN_BIKE_HEAD).toBe('photo');
+    for (const head of ['generic', 'friend', 'photo'] as const) {
       const b = new PropBuilder();
       brokenBikeRider(b, head);
       expect(b.triangleCount, head).toBeGreaterThan(900);
-      expect(b.triangleCount, head).toBeLessThanOrEqual(2000);
+      expect(b.triangleCount, head).toBeLessThanOrEqual(3600);
     }
   });
 

@@ -45,6 +45,7 @@ import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
 import { crowdBounds, DENSE_NEAR_AT, DENSE_TRIANGLES, tally, type PersonLod } from './personLod';
 import { buildMoments, pickDogRun } from './moments';
+import { usePhoto } from './photoMaterial';
 import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
 import { type Figure, PropBuilder } from './props/propKit';
@@ -493,7 +494,13 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       // long as the far edge of a 96 m tile is), and a crowd is placed where its people are, height included.
       const cells = new Map<string, Figure[]>();
       const rest: Figure[] = [];
+      // The figures with the friend's photographs on them (his own material) are a crowd of their own.
+      const photos: Figure[] = [];
       for (const f of tile.figures) {
+        if (f.tag === 'photo') {
+          photos.push(f);
+          continue;
+        }
         if (f.tag !== 'people') {
           rest.push(f);
           continue;
@@ -566,7 +573,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         const bake = (): void => {
           nearMesh.geometry = tile.bakeFigures(false, false, figs)!;
           // Spectators, handlers and cloth here move on the GPU: their material has the motion.
-          if (nearMesh.geometry.hasAttribute('motion')) useMotion(nearMesh);
+          if (nearMesh.geometry.hasAttribute('photoW')) usePhoto(nearMesh);
+          else if (nearMesh.geometry.hasAttribute('motion')) useMotion(nearMesh);
           const near = tally(figs, 'near');
           lod.counts = { ...lod.counts, near, far: lod.counts?.far ?? {} };
           // A dense tile (a lot to draw near) goes far sooner; a crowd of people has its own distance.
@@ -601,6 +609,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         THINGS_NEAR_AT,
       );
       for (const cell of cells.values()) addCrowd(cell, PERSON_MARGIN, PEOPLE_NEAR_AT);
+      addCrowd(photos, PERSON_MARGIN, PEOPLE_NEAR_AT);
     }
   }
   // The two things that move along the road: a windmill's wheel and a dog (each one small mesh).

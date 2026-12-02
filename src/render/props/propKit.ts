@@ -163,6 +163,10 @@ export class PropBuilder extends MeshBuilder {
     const mot: number[] = [];
     // Only the near models carry motion; a tile with none keeps the plain material.
     const moves = !far && !distant && figures.some((f) => f.geometry.hasAttribute('motion'));
+    // The friend's photo head: weights of the photographed views and the vertex's own place, as they are.
+    const photo = !far && !distant && figures.some((f) => f.geometry.hasAttribute('photoW'));
+    const photoW: number[] = [];
+    const photoPos: number[] = [];
     const v = new Vector3();
     const normalMatrix = new Matrix3();
     const linear = new Matrix3();
@@ -182,10 +186,21 @@ export class PropBuilder extends MeshBuilder {
       ];
       normalMatrix.getNormalMatrix(matrix);
       const m = moves ? g.getAttribute('motion') : undefined;
+      const pw = photo ? g.getAttribute('photoW') : undefined;
+      const pp = photo ? g.getAttribute('photoPos') : undefined;
       // Each figure's own phase, so a crowd does not bounce as one.
       const phase = ((matrix.elements[12]! * 12.9898 + matrix.elements[14]! * 78.233) % 6.2) + 0.05;
       if (m) linear.setFromMatrix4(matrix);
       for (let i = 0; i < p.count; i++) {
+        if (photo) {
+          if (pw && pp) {
+            photoW.push(pw.getX(i), pw.getY(i), pw.getZ(i), pw.getW(i));
+            photoPos.push(pp.getX(i), pp.getY(i), pp.getZ(i));
+          } else {
+            photoW.push(0, 0, 0, 0);
+            photoPos.push(0, 0, 0);
+          }
+        }
         if (moves) {
           if (m) {
             const kind = Math.floor(m.getW(i) / 10);
@@ -207,6 +222,10 @@ export class PropBuilder extends MeshBuilder {
     out.setAttribute('normal', new Float32BufferAttribute(nor, 3));
     out.setAttribute('color', new Float32BufferAttribute(col, 3));
     if (moves) out.setAttribute('motion', new Float32BufferAttribute(mot, 4));
+    if (photo) {
+      out.setAttribute('photoW', new Float32BufferAttribute(photoW, 4));
+      out.setAttribute('photoPos', new Float32BufferAttribute(photoPos, 3));
+    }
     out.setIndex(idx);
     out.computeBoundingSphere();
     return out;

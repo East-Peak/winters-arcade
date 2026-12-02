@@ -73,11 +73,11 @@ describe.each(['slice', 'winters'] as const)('the broken bike on %s', (id) => {
     expect(rows.some((r) => here.s >= r.from && here.s <= r.to)).toBe(true);
   });
 
-  it('is at most 2,000 triangles, and drawn', () => {
+  it('is at most 3,600 triangles, and drawn', () => {
     const b = new PropBuilder();
     expect(addBrokenBike(() => b, track, flat, table, 4.2)).toBe(true);
     expect(b.triangleCount).toBeGreaterThan(400);
-    expect(b.triangleCount).toBeLessThanOrEqual(2000);
+    expect(b.triangleCount).toBeLessThanOrEqual(3600);
   });
 });
 
