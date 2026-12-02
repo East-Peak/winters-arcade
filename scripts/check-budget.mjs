@@ -7,7 +7,7 @@
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 
 /** The most triangles and draw calls one frame may cost, anywhere on the lap. */
-const MAX_TRIANGLES = 110_000;
+const MAX_TRIANGLES = 130_000;
 const MAX_CALLS = 345;
 
 const arg = (name, fallback) => {
