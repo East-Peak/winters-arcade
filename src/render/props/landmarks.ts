@@ -10,16 +10,16 @@ import { pixelText } from './rangeSigns';
  */
 
 /** The mast's height: where the beacon sits, metres above its foot. */
-export const MAST_TOP = 41;
-const BAND = 5.125;
-const RED = 0xc8402c;
+export const MAST_TOP = 58;
+const BAND = 7.25;
+const RED = 0xd8301c;
 const WHITE = 0xf0eee6;
 
 /** A triangular lattice mast, banded red and white, with a few dishes, an equipment hut and a fenced yard. */
 export function radioMast(b: PropBuilder): void {
   const legAt = (k: number, y: number): [number, number, number] => {
     const a = (k / 3) * Math.PI * 2 + Math.PI / 6;
-    const r = 1.5 - 1.0 * (y / MAST_TOP);
+    const r = 2.4 - 1.5 * (y / MAST_TOP);
     return [Math.cos(a) * r, y, Math.sin(a) * r];
   };
   const levels = 14;
@@ -27,11 +27,11 @@ export function radioMast(b: PropBuilder): void {
     const [y0, y1] = [i === 0 ? 0.1 : (i * MAST_TOP) / levels, ((i + 1) * MAST_TOP) / levels];
     const band = Math.floor(y0 / BAND) % 2 === 0 ? RED : WHITE;
     for (let k = 0; k < 3; k++) {
-      tube(b, legAt(k, y0), legAt(k, y1), 0.1, band);
+      tube(b, legAt(k, y0), legAt(k, y1), 0.2, band);
       const j = (k + 1) % 3;
       // The diagonals alternate with the leg, the ring at the top of each section ties the three legs.
-      ribbon(b, legAt(k, y0), legAt(j, y1), 0.05, PROP.galvanized);
-      ribbon(b, legAt(k, y1), legAt(j, y1), 0.06, PROP.galvanized);
+      ribbon(b, legAt(k, y0), legAt(j, y1), 0.1, PROP.galvanized);
+      ribbon(b, legAt(k, y1), legAt(j, y1), 0.12, PROP.galvanized);
     }
   }
   // The top: a mast stub, the beacon's cage, and three panel antennas with a dish below.
@@ -136,7 +136,7 @@ export function fruitStand(b: PropBuilder): void {
 
 const family = 'landmark';
 export const landmarkProps: PropSpec[] = [
-  { id: 'radioMast', family, budget: 900, size: [12.14, 41.4, 10.14], build: radioMast },
+  { id: 'radioMast', family, budget: 900, size: [12.14, 58.4, 10.14], build: radioMast },
   { id: 'hayBarn', family, budget: 320, size: [12, 6.1, 7.8], build: hayBarn },
   { id: 'fruitStand', family, budget: 420, size: [4.2, 2.7, 4.16], build: fruitStand },
 ];

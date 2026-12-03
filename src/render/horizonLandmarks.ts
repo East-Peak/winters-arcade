@@ -12,10 +12,10 @@ import { PALETTE } from './palette';
 export const HORIZON_RADIUS = 684;
 /** The base of what stands on the flat: a little below the eye. */
 const GROUND = -6;
-export const ELEVATOR_HEIGHT = 44;
+export const ELEVATOR_HEIGHT = 64;
 
 export interface HorizonSpot {
-  readonly kind: 'elevator' | 'farm' | 'oak';
+  readonly kind: 'elevator' | 'tower' | 'farm' | 'oak';
   /** Compass bearing, radians (0 north, clockwise). */
   readonly bearing: number;
 }
@@ -25,6 +25,9 @@ const deg = (d: number): number => (d * Math.PI) / 180;
 /** What stands where: the elevator to the north-east, farms round the flat, oaks along the west ridge. */
 export const HORIZON: readonly HorizonSpot[] = [
   { kind: 'elevator', bearing: deg(62) },
+  { kind: 'elevator', bearing: deg(262) },
+  { kind: 'tower', bearing: deg(165) },
+  { kind: 'tower', bearing: deg(318) },
   { kind: 'farm', bearing: deg(24) },
   { kind: 'farm', bearing: deg(128) },
   { kind: 'farm', bearing: deg(205) },
@@ -37,13 +40,13 @@ export const HORIZON: readonly HorizonSpot[] = [
 
 const haze = (color: number): number => {
   const ch = (c: number, s: number): number => (c >> s) & 255;
-  const mix = (s: number): number => Math.round(ch(PALETTE.fog, s) * 0.3 + ch(color, s) * 0.7);
+  const mix = (s: number): number => Math.round(ch(PALETTE.fog, s) * 0.14 + ch(color, s) * 0.86);
   return (mix(16) << 16) | (mix(8) << 8) | mix(0);
 };
 
-const CONCRETE = haze(0xd8d1c0);
-const ROOF = haze(0x8c5a42);
-const WHITE = haze(0xe9e3d3);
+const CONCRETE = haze(0xe6dfce);
+const ROOF = haze(0x7a3f2c);
+const WHITE = haze(0xfaf5e8);
 const BARN = haze(0x9c4a38);
 const LEAF = haze(0x45602f);
 const OAK = haze(0x3e5a2e);
@@ -55,16 +58,37 @@ const at = (bearing: number, radius: number, across: number, up: number): Vec3 =
   -radius * Math.cos(bearing) + across * Math.sin(bearing),
 ];
 
-/** The grain elevator: a tall headhouse, a row of four silos, a low annex, a pair of roof peaks. */
+/** The grain elevator: a tall headhouse, a row of four silos, a low annex, a roof peak. Big, pale, high contrast. */
 function elevator(b: MeshBuilder, bearing: number): void {
   const R = HORIZON_RADIUS;
-  b.box(at(bearing, R, 0, GROUND + ELEVATOR_HEIGHT / 2), [7, ELEVATOR_HEIGHT, 7], WHITE, bearing);
-  b.cone(at(bearing, R, 0, GROUND + ELEVATOR_HEIGHT), 4.6, 0, 6, 4, ROOF, bearing + Math.PI / 4);
-  for (const x of [-14, -8, 8, 14]) {
-    b.cone(at(bearing, R, x, GROUND), 3.4, 3.4, 27, 6, CONCRETE);
-    b.cone(at(bearing, R, x, GROUND + 27), 3.4, 0, 2.5, 6, WHITE);
+  b.box(at(bearing, R, 0, GROUND + ELEVATOR_HEIGHT / 2), [10, ELEVATOR_HEIGHT, 10], WHITE, bearing);
+  b.cone(at(bearing, R, 0, GROUND + ELEVATOR_HEIGHT), 7, 0, 9, 4, ROOF, bearing + Math.PI / 4);
+  for (const x of [-22, -12, 12, 22]) {
+    b.cone(at(bearing, R, x, GROUND), 5, 5, 38, 6, CONCRETE);
+    b.cone(at(bearing, R, x, GROUND + 38), 5, 0, 4, 6, WHITE);
   }
-  b.box(at(bearing, R, 0, GROUND + 5), [26, 10, 9], CONCRETE, bearing);
+  b.box(at(bearing, R, 0, GROUND + 7), [40, 14, 13], CONCRETE, bearing);
+}
+
+/** A water tower: four thin legs, a round tank with a conical roof, 36 m. */
+function tower(b: MeshBuilder, bearing: number): void {
+  const R = HORIZON_RADIUS;
+  for (const [x, z] of [
+    [-4, -4],
+    [4, -4],
+    [-4, 4],
+    [4, 4],
+  ] as const) {
+    const [lx, , lz] = at(bearing, R, x, 0);
+    b.box(
+      [lx + z * Math.sin(bearing), GROUND + 11, lz - z * Math.cos(bearing)],
+      [1.1, 22, 1.1],
+      CONCRETE,
+      bearing,
+    );
+  }
+  b.cone(at(bearing, R, 0, GROUND + 22), 8, 8, 10, 10, WHITE);
+  b.cone(at(bearing, R, 0, GROUND + 32), 8.4, 0, 5, 10, ROOF);
 }
 
 /** A farm cluster: a house, a barn and a few trees, small against the sky. */
@@ -96,6 +120,7 @@ export function addHorizonLandmarks(
 ): void {
   HORIZON.forEach((spot, i) => {
     if (spot.kind === 'elevator') elevator(b, spot.bearing);
+    else if (spot.kind === 'tower') tower(b, spot.bearing);
     else if (spot.kind === 'farm') farm(b, spot.bearing, i);
     else oak(b, spot.bearing, crest(spot.bearing), ridgeRadius - 4, 6 + hash2(i, 4, 73) * 4);
   });

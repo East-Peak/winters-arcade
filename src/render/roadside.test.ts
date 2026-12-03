@@ -759,7 +759,7 @@ describe('the landmarks of the empty stretches', () => {
   it('has a radio mast on the climb, well off the road, and a hay barn and a fruit stand on the descent', () => {
     const [mast] = of('radioMast', 2560, 3400);
     expect(mast).toBeDefined();
-    expect(Math.abs(mast!.lateral)).toBeGreaterThan(60);
+    expect(Math.abs(mast!.lateral)).toBeGreaterThan(40);
     expect(of('radioMast')).toHaveLength(1);
     const [barn] = of('hayBarn', 3400, 4300);
     const [stand] = of('fruitStand', 3400, 4300);

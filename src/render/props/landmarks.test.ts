@@ -15,9 +15,9 @@ describe('the radio mast', () => {
     const b = new PropBuilder();
     radioMast(b);
     const box = bounds(b);
-    expect(box.max.y).toBeGreaterThan(38);
+    expect(box.max.y).toBeGreaterThan(55);
     expect(box.max.y).toBeLessThanOrEqual(MAST_TOP + 0.5);
-    expect(MAST_TOP).toBeGreaterThan(38);
+    expect(MAST_TOP).toBeGreaterThan(55);
     expect(box.min.y).toBeGreaterThanOrEqual(-0.05);
     // The tower is slim: a few metres across at its foot; the yard is the widest thing.
     expect(box.max.x - box.min.x).toBeLessThan(14);

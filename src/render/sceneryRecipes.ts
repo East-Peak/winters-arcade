@@ -260,7 +260,7 @@ const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
   { id: 'boulder-cluster', every: 95, side: 0, lateral: 14 },
   { id: 'oak-grove', every: 0, side: -1, lateral: 40, at: [3350] },
   // The hilltop radio mast, on the uphill side, a blinking red light at its top.
-  { id: 'radio-mast', every: 0, side: 1, lateral: 70, at: [3232] },
+  { id: 'radio-mast', every: 0, side: 1, lateral: 48, at: [3232] },
   { id: 'ranch-entrance', every: 0, side: 1, lateral: 10.5, at: [3275] },
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
   { id: 'advisory-curve', every: 0, side: 1, lateral: 9.8, count: 1 },
