@@ -1,5 +1,6 @@
 import { BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
+import { addHorizonLandmarks } from './horizonLandmarks';
 import { hash2 } from './noise';
 import { PALETTE } from './palette';
 
@@ -100,6 +101,12 @@ export function cloudPlan(): CloudPlan[] {
   }));
 }
 
+/** The crest of ridge layer `index` at a compass bearing: its profile with the jag of the column the bearing falls in. */
+function crestAt(index: number, bearing: number, blend: number): number {
+  const col = Math.round(((((bearing / (Math.PI * 2)) % 1) + 1) % 1) * COLUMNS) % COLUMNS;
+  return ridgeHeight(index, bearing, blend) * (0.75 + 0.5 * hash2(col, index, 62));
+}
+
 function addRidge(b: MeshBuilder, index: number, blend: number): void {
   const layer = layerAt(index, blend);
   const at = (col: number, y: number): Vec3 => {
@@ -154,12 +161,13 @@ function addCloud(b: MeshBuilder, plan: CloudPlan): void {
   lump(width * 0.3, width * 0.04, width * 0.28);
 }
 
-/** The geometry of the far country at `blend` (0 valley, 1 hills): 480 triangles whatever the blend. */
+/** The geometry of the far country at `blend` (0 valley, 1 hills): the ridges, the horizon landmarks and the clouds. */
 export function backdropGeometry(blend: number): BufferGeometry {
   const b = new MeshBuilder();
   addRidge(b, 2, blend);
   addRidge(b, 1, blend);
   addRidge(b, 0, blend);
+  addHorizonLandmarks(b, (bearing) => crestAt(0, bearing, blend), layerAt(0, blend).radius);
   for (const cloud of cloudPlan()) addCloud(b, cloud);
   return b.build();
 }

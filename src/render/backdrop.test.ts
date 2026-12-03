@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh } from 'three';
 import { FOG_FAR } from './cull';
+import { ELEVATOR_HEIGHT, HORIZON, HORIZON_RADIUS } from './horizonLandmarks';
 import {
   BACKDROP_LAYERS,
   BACKDROP_PROFILES,
@@ -49,10 +50,10 @@ describe('the backdrop mesh', () => {
   const pos = mesh.geometry.getAttribute('position');
   const triangles = pos.count / 3;
 
-  it('is one mesh of 300 to 600 triangles, ridges and clouds', () => {
+  it('is one mesh of 700 to 1300 triangles, ridges, clouds and the horizon landmarks', () => {
     expect(group.children).toHaveLength(1);
-    expect(triangles).toBeGreaterThanOrEqual(300);
-    expect(triangles).toBeLessThanOrEqual(600);
+    expect(triangles).toBeGreaterThanOrEqual(700);
+    expect(triangles).toBeLessThanOrEqual(1300);
   });
 
   it('stands beyond the fog and inside the sky and the far plane', () => {
@@ -169,12 +170,12 @@ describe('the two backdrop profiles', () => {
   });
 
   it.each([0, 0.25, 0.5, 1])(
-    'keeps 300 to 600 triangles inside the fog and sky limits at blend %f',
+    'keeps 700 to 1300 triangles inside the fog and sky limits at blend %f',
     (t) => {
       const g = backdropGeometry(t);
       const pos = g.getAttribute('position');
-      expect(pos.count / 3).toBeGreaterThanOrEqual(300);
-      expect(pos.count / 3).toBeLessThanOrEqual(600);
+      expect(pos.count / 3).toBeGreaterThanOrEqual(700);
+      expect(pos.count / 3).toBeLessThanOrEqual(1300);
       for (const layer of [layerAt(0, t), layerAt(1, t), layerAt(2, t)]) {
         expect(layer.radius).toBeGreaterThan(FOG_FAR + 100);
         expect(layer.radius).toBeLessThan(SKY_RADIUS);
@@ -184,4 +185,19 @@ describe('the two backdrop profiles', () => {
       }
     },
   );
+});
+
+describe('the horizon landmarks', () => {
+  it('stand past the fog and before the nearest ridge, in front of the sky dome', () => {
+    expect(HORIZON_RADIUS).toBeGreaterThan(FOG_FAR + 100);
+    for (const blend of [0, 1]) expect(HORIZON_RADIUS).toBeLessThan(layerAt(0, blend).radius);
+    expect(HORIZON_RADIUS).toBeLessThan(SKY_RADIUS);
+  });
+
+  it('are a grain elevator tall enough to read, four farm clusters and a ridge-line of oaks', () => {
+    expect(ELEVATOR_HEIGHT).toBeGreaterThanOrEqual(30);
+    expect(HORIZON.filter((h) => h.kind === 'elevator')).toHaveLength(1);
+    expect(HORIZON.filter((h) => h.kind === 'farm')).toHaveLength(4);
+    expect(HORIZON.filter((h) => h.kind === 'oak').length).toBeGreaterThanOrEqual(12);
+  });
 });
