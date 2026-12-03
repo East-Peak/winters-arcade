@@ -40,7 +40,7 @@ import { GAME } from './config';
 import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
-import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
+import { glare, newMoto, noteCloseCall, stepMoto, stepSuspicion } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
 import { openMusette } from './musette';
@@ -559,6 +559,12 @@ function advance(
         events.push({ type: 'disqualified' });
       }
     }
+    // The radio: time over the line with the ref out of range builds suspicion, clean riding lets it go.
+    moto = stepSuspicion(moto, {
+      playerOver: player.d < TUNING.centerline.overLineD,
+      inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
+      dt,
+    });
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
     const was = (before[0] as Rider).s;
     for (const kite of marks.kite) {

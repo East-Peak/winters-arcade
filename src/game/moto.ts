@@ -52,6 +52,28 @@ export function stepMoto(moto: Moto, input: MotoInput, t: MotoTuning = GAME.moto
   };
 }
 
+export interface RadioInput {
+  /** The player is over the yellow line right now. */
+  readonly playerOver: boolean;
+  /** The ref is within bust range of the player (or the rules are not judging: the lesson). */
+  readonly inRange: boolean;
+  readonly dt: number;
+}
+
+/**
+ * What the ref hears over the radio. Riding over the line while the ref is out of range builds
+ * suspicion (the other riders and the follow car pass it on); clean riding lets it fade. In
+ * range the bust rules decide, so it holds still there. A pure function of the step, so a race
+ * stays repeatable.
+ */
+export function stepSuspicion(moto: Moto, input: RadioInput, t: MotoTuning = GAME.moto): Moto {
+  const { playerOver, inRange, dt } = input;
+  let suspicion = moto.suspicion;
+  if (!playerOver) suspicion = Math.max(0, suspicion - t.radioDecay * dt);
+  else if (!inRange) suspicion = Math.min(t.maxSuspicion, suspicion + t.radioRate * dt);
+  return suspicion === moto.suspicion ? moto : { ...moto, suspicion };
+}
+
 /** The ref clocks it and glares; nothing is held against the rider. */
 export function glare(moto: Moto, t: MotoTuning = GAME.moto): Moto {
   return { ...moto, glareLeft: t.glareTime };

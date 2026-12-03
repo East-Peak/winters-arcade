@@ -437,7 +437,8 @@ describe('rules the bunch depends on, pinned at race level', () => {
       if (race.events.some((e) => e.type === 'closeCall')) break;
     }
     expect(race.events.some((e) => e.type === 'closeCall')).toBe(true);
-    expect(race.moto.suspicion).toBe(before + 1);
+    // One close call, plus the radio's share of this one step over the line.
+    expect(race.moto.suspicion).toBeCloseTo(before + 1 + GAME.moto.radioRate * GAME.dt, 9);
     expect(race.moto.glareLeft).toBeGreaterThan(0);
   });
 

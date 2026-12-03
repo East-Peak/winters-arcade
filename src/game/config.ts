@@ -100,6 +100,16 @@ export const GAME = {
     suspicionStep: 14,
     /** …down to this. */
     minAhead: 24,
+    /**
+     * The radio: other riders and the follow car tell the ref who is riding the line. Time spent
+     * over it while the ref is out of range raises suspicion by this much per second (a close call
+     * is one unit)…
+     */
+    radioRate: 0.3,
+    /** …clean riding lets it go at this much per second, so a pursuit fades in about 12 s… */
+    radioDecay: 0.5,
+    /** …and it never grows past this: the patrol at its tightest is inside bust range. */
+    maxSuspicion: 6,
     /** How fast the moto changes its gap to the player, m/s. */
     closeSpeed: 16,
     /**
