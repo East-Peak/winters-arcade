@@ -1493,11 +1493,17 @@ body {
 /* A short wide screen (a phone on its side): tighter, smaller type, the how-to over the right side. */
 @media (max-height: 480px) {
   #stage.flyby-title .title-card {
-    gap: 5px;
+    gap: 3px;
     grid-template-columns: minmax(0, min(360px, 46vw)) 1fr;
   }
   #stage.flyby-title .title-card .logo {
-    font-size: clamp(24px, 9vmin, 40px);
+    font-size: clamp(22px, 8vmin, 34px);
+    /* The tilt swings the box's corners out: keep them inside the notch's safe area. */
+    margin: 12px 0 0 6px;
+  }
+  #stage.flyby-title .title-card .btn.ghost,
+  #stage.flyby-title .title-card .btn.link {
+    padding-block: 2px;
   }
   #stage.flyby-title .title-card .menu-label {
     display: none;
@@ -1506,12 +1512,15 @@ body {
     grid-template-columns: 1fr;
   }
   #stage.flyby-title .title-card .btn.choice {
-    padding-block: 4px;
-  }
-  #stage.flyby-title .title-card .btn.ghost,
-  #stage.flyby-title .title-card .btn.link {
-    min-height: 36px;
     padding-block: 3px;
+  }
+  #stage.flyby-title .title-card .wind-line,
+  #stage.flyby-title .title-card .fine {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  #stage.flyby-title .title-card .fine a {
+    padding-block: 0;
   }
   #stage.flyby-title .title-card .howto {
     top: 8px;
