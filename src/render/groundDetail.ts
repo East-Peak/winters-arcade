@@ -127,7 +127,7 @@ function onStrip(
 
 /** Everything the ground shows between laps `from` and `to`: only what lies in that span (a chunk of the lap). */
 export function planDetail(input: DetailInput, from: number, to: number): DetailPlan {
-  const { track, field, table, strips, clear } = input;
+  const { track, table, strips, clear } = input;
   const plan: DetailPlan = { verges: [], tufts: [], flowers: [], rows: [] };
   const colorAt = (s: number, x: number, z: number): number => groundColorAt(table, s, x, z, 1);
   const spot = (
