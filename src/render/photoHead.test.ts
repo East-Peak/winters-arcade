@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellUv, HEAD_CHIN_Y, photoHeadGeometry, viewWeightsAt } from './photoHead';
+import { cellUv, HEAD_CHIN_Y, noseBump, photoHeadGeometry, viewWeightsAt } from './photoHead';
 import { rigFor } from './riderRound';
 import { photoHeadHang } from './photoHead';
 
@@ -115,5 +115,32 @@ describe('the photo head', () => {
     const hang = photoHeadHang(rigFor(0.5));
     expect(hang.scale).toBeGreaterThan(0.5);
     expect(Number.isFinite(hang.lift)).toBe(true);
+  });
+});
+
+describe('the nose bump', () => {
+  const ridge = (t: number): number => noseBump(t, 0);
+
+  it('begins at the bridge between the eyes (row 172 in the photographs) and runs down to the tip as one rising ridge', () => {
+    expect(ridge(160)).toBe(0);
+    expect(ridge(180)).toBeGreaterThan(0);
+    for (let t = 176; t < 222; t += 2)
+      expect(ridge(t + 2), `${t}`).toBeGreaterThanOrEqual(ridge(t));
+  });
+
+  it("has its tip at the photographs' nose tip (row 222) and nothing below the base of the nose (row 242)", () => {
+    let tip = 0;
+    for (let t = 150; t <= 260; t += 1) if (ridge(t) > ridge(tip)) tip = t;
+    expect(Math.abs(tip - 222)).toBeLessThanOrEqual(2);
+    expect(ridge(244)).toBe(0);
+    expect(ridge(250)).toBe(0);
+  });
+
+  it('is a soft bump: it stands out about 2 cm at the tip, falls to nothing 2 cm to the side, and is narrower at the bridge than at the wings', () => {
+    expect(ridge(222)).toBeGreaterThan(0.018);
+    expect(ridge(222)).toBeLessThan(0.025);
+    expect(noseBump(222, 0.021)).toBe(0);
+    expect(noseBump(180, 0.009)).toBe(0);
+    expect(noseBump(222, 0.009)).toBeGreaterThan(0);
   });
 });

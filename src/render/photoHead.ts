@@ -138,14 +138,15 @@ const ROWS: readonly [number, number, number, number][] = (() => {
 
 /** The nose, measured from the two photographs (px): how far it stands out of the face, and half its width, by row. */
 const NOSE: readonly [number, number, number][] = [
-  [180, 0, 8],
-  [190, 5, 9],
-  [200, 13, 10],
-  [210, 23, 14],
-  [220, 30, 20],
-  [230, 20, 27],
-  [240, 3, 27],
-  [250, 0, 20],
+  [166, 0, 7],
+  [176, 3, 8],
+  [190, 9, 9],
+  [202, 17, 11],
+  [212, 25, 15],
+  [222, 30, 19],
+  [230, 22, 22],
+  [236, 8, 22],
+  [242, 0, 16],
 ];
 
 /** How far (metres) the nose stands out at row `t` and across `x` metres from the midline: a soft bump. */
