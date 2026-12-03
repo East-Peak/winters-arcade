@@ -43,7 +43,14 @@ import type { SceneryTable } from './sceneryZones';
 import type { Vec3 } from './meshBuilder';
 import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
-import { crowdBounds, DENSE_NEAR_AT, DENSE_TRIANGLES, tally, type PersonLod } from './personLod';
+import {
+  crowdBounds,
+  DENSE_NEAR_AT,
+  DENSE_TRIANGLES,
+  probeItems,
+  tally,
+  type PersonLod,
+} from './personLod';
 import { buildMoments, pickDogRun } from './moments';
 import { usePhoto } from './photoMaterial';
 import { useMotion } from './motionMaterial';
@@ -536,6 +543,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         farMesh.name = 'people-far';
         farMesh.visible = false;
         const lod: PersonLod = {
+          items: probeItems(figs),
           near: nearMesh,
           far: farMesh,
           distant: distantMesh,

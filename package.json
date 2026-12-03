@@ -24,6 +24,7 @@
     "check:mobile": "npm run build && node scripts/check-mobile.mjs",
     "ride-sheets": "npm run build && node scripts/ride-sheets.mjs",
     "check:budget": "npm run build && node scripts/check-budget.mjs",
+    "check:popout": "npm run build && node scripts/check-popout.mjs",
     "check:load": "npm run build && node scripts/check-load.mjs && node scripts/check-body-load.mjs",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run build:artifact && npm run size"
   },

@@ -50,6 +50,59 @@ export function crowdBounds(
   };
 }
 
+/** One thing a crowd draws that the pop-out check follows: a stable id, its kind, where it stands and how big it is. */
+export interface ProbeItem {
+  readonly id: string;
+  readonly kind: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Its size in the world, metres: a box on the ground this wide and this tall. */
+  readonly width: number;
+  readonly height: number;
+}
+
+/** What the pop-out check follows, and how big each is (metres tall; a tree's is per unit of its own scale). */
+const PROBED: Readonly<Record<string, number>> = {
+  people: 2.9,
+  photo: 2.9,
+  buildings: 8,
+  'farm machines': 4.5,
+  feed: 4,
+  barriers: 1.9,
+  lamps: 7.3,
+  gantry: 7,
+  life: 9,
+  trees: 9,
+};
+
+/** The things among `figures` that the pop-out check follows (not the posts, bales and the rest). */
+export function probeItems(
+  figures: readonly { tag: string; matrix: { elements: ArrayLike<number> } }[],
+): ProbeItem[] {
+  const items: ProbeItem[] = [];
+  for (const f of figures) {
+    const kind = f.tag.startsWith('trees') ? 'trees' : f.tag;
+    const nominal = PROBED[kind];
+    if (nominal === undefined) continue;
+    const e = f.matrix.elements;
+    // A tree's height follows the vertical scale it was planted with; the rest stand at their nominal height.
+    const height = kind === 'trees' ? nominal * Math.hypot(e[4]!, e[5]!, e[6]!) : nominal;
+    const width =
+      kind === 'people' || kind === 'photo' ? 1 : kind === 'barriers' ? 5 : height * 0.9;
+    items.push({
+      id: `${kind}@${Math.round(e[12]! * 2) / 2},${Math.round(e[14]! * 2) / 2}`,
+      kind,
+      x: e[12]!,
+      y: e[13]!,
+      z: e[14]!,
+      width,
+      height,
+    });
+  }
+  return items;
+}
+
 /** One tile's crowd, in its two versions: the scene shows the one the distance says. */
 export interface PersonLod {
   readonly near: Mesh;
@@ -61,6 +114,8 @@ export interface PersonLod {
   ready: boolean;
   /** How far the crowd's tile reaches from its centre: the distance is taken to its nearest edge, not its middle. */
   edge?: number;
+  /** What the pop-out check follows in this crowd. */
+  items?: ProbeItem[];
   /** The cheapest version, for the far distance (a tile of trees as a few blobs each), if the tile has one. */
   distant?: Mesh | undefined;
   isDistant?: boolean;

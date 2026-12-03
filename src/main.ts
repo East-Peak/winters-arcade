@@ -289,6 +289,13 @@ async function boot(): Promise<void> {
     },
   });
   const drawn = scene;
+  // Check aid (with ?probe): move the bunch to a lap distance, and read what the crowds drew near the camera.
+  if (probing) {
+    (window as unknown as { __wintersDebug?: object }).__wintersDebug = {
+      seek: (s: number) => game.seek(s),
+      objects: () => drawn.probeObjects(),
+    };
+  }
   window.addEventListener('resize', () => drawn.resize());
   window.visualViewport?.addEventListener('resize', () => drawn.resize());
 

@@ -401,6 +401,63 @@ export class GameScene {
     return out;
   }
 
+  /**
+   * The things the pop-out check follows that are near the camera, as the last frame drew them: each one's stable
+   * id and kind, which model of it is on screen (`near`, `far`, `distant`, or `hidden` when its crowd is not drawn),
+   * and its projected screen box in pixels of the canvas (null when it is behind the camera). Read by the probe.
+   */
+  probeObjects(radius = 260): {
+    id: string;
+    kind: string;
+    model: string;
+    box: [number, number, number, number] | null;
+  }[] {
+    this.camera.updateMatrixWorld();
+    const out: {
+      id: string;
+      kind: string;
+      model: string;
+      box: [number, number, number, number] | null;
+    }[] = [];
+    const [w, h] = [this.renderer.domElement.width, this.renderer.domElement.height];
+    const p = new Vector3();
+    const eye = this.camera.position;
+    for (const crowd of this.crowds) {
+      if (!crowd.items) continue;
+      const model = crowd.near.visible
+        ? 'near'
+        : crowd.far.visible
+          ? 'far'
+          : crowd.distant?.visible
+            ? 'distant'
+            : 'hidden';
+      for (const item of crowd.items) {
+        if (Math.hypot(item.x - eye.x, item.z - eye.z) > radius) continue;
+        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+        let behind = false;
+        for (let k = 0; k < 8; k++) {
+          p.set(
+            item.x + (k & 1 ? 1 : -1) * item.width * 0.5,
+            item.y + (k & 2 ? item.height : 0),
+            item.z + (k & 4 ? 1 : -1) * item.width * 0.5,
+          ).project(this.camera);
+          // Behind the eye (or on its plane) projects to nonsense: the whole box is skipped.
+          if (p.z > 1 || p.z < -1) {
+            behind = true;
+            break;
+          }
+          const [sx, sy] = [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
+          x0 = Math.min(x0, sx);
+          y0 = Math.min(y0, sy);
+          x1 = Math.max(x1, sx);
+          y1 = Math.max(y1, sy);
+        }
+        out.push({ id: item.id, kind: item.kind, model, box: behind ? null : [x0, y0, x1, y1] });
+      }
+    }
+    return out;
+  }
+
   /** What the last frame cost the GPU: triangles and draw calls (a check reads it from the probe). */
   get lastFrame(): { triangles: number; calls: number } {
     const { triangles, calls } = this.renderer.info.render;
