@@ -77,6 +77,20 @@ describe('the roadside posts, bales and mailboxes', () => {
   });
 });
 
+describe('the far bale', () => {
+  it('keeps its shape at a distance: twine bands and a lit top over a dark underside, not one flat yellow', () => {
+    const colors = new Set<number>();
+    const c = baleLump(false).build().getAttribute('color');
+    for (let i = 0; i < c.count; i++)
+      colors.add(
+        Math.round(c.getX(i) * 40) * 1e6 +
+          Math.round(c.getY(i) * 40) * 1e3 +
+          Math.round(c.getZ(i) * 40),
+      );
+    expect(colors.size).toBeGreaterThanOrEqual(4);
+  });
+});
+
 describe('the fences, the guardrail and the signs along the lap', () => {
   const track = withRunOut(loadTrack('winters'));
   const field = createTerrainField(track);

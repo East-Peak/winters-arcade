@@ -126,7 +126,9 @@ export function addCreek(
     const mid = toWorld(track, (s0 + s1) / 2, creek.lateralAt((s0 + s1) / 2));
     const tile = tileOf(mid.x, mid.z);
     for (const [half, up, color] of [
-      [3.2, 0.25, 0x5a6446],
+      // Three bands, from the bank's own tan to the damp bed: no hard dark edge for the bank's slopes to cut across.
+      [4.2, 0.18, 0x987f50],
+      [2.8, 0.26, 0x786a48],
       [1.4, 0.4, 0x5b8c92],
     ] as const) {
       const [a0, a1] = cross(s0, half, up);

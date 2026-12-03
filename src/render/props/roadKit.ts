@@ -76,17 +76,28 @@ export function steelPostLump(near = true): Lump {
 /** A hay bale, 1 m by 0.5 by 0.5: rounded corners, two bands of twine round it. */
 export function baleLump(near = true): Lump {
   const lump = new Lump();
-  rbox(lump, [0, 0, 0], [0.5, 0.25, 0.25], PALETTE.hay, {
+  // Far, the bale is a four-sided block, so its faces carry the shape: a lit top, a dark underside.
+  const faces = (a: number): number =>
+    Math.sin(a) > 0.5
+      ? shade(PALETTE.hay, 1.1)
+      : Math.sin(a) < -0.5
+        ? shade(PALETTE.hay, 0.72)
+        : PALETTE.hay;
+  rbox(lump, [0, 0, 0], [0.5, 0.25, 0.25], near ? PALETTE.hay : faces, {
     bevel: near ? 0.08 : 0.04,
     sides: near ? 8 : 4,
     lite: !near,
   });
-  if (near) {
-    const twine = shade(PALETTE.hay, 0.55);
-    for (const x of [-0.2, 0.2]) {
-      // A band round the bale: a thin rounded ring a hair bigger than it, across its width.
-      rbox(lump, [x, 0, 0], [0.012, 0.257, 0.257], twine, { bevel: 0.01, sides: 8, e: 0.35 });
-    }
+  const twine = shade(PALETTE.hay, 0.55);
+  for (const x of [-0.2, 0.2]) {
+    // A band round the bale: a thin rounded ring a hair bigger than it, across its width.
+    rbox(
+      lump,
+      [x, 0, 0],
+      [0.012, 0.257, 0.257],
+      twine,
+      near ? { bevel: 0.01, sides: 8, e: 0.35 } : { sides: 4, lite: true },
+    );
   }
   return lump;
 }
