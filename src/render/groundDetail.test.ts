@@ -5,7 +5,14 @@ import { withRunOut } from './runout';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
-import { DETAIL_CHUNK, detailChunks, PATCH_REACH, planDetail, TUFT_REACH } from './groundDetail';
+import {
+  DETAIL_CHUNK,
+  detailChunks,
+  PATCH_REACH,
+  planDetail,
+  TIGHT,
+  TUFT_REACH,
+} from './groundDetail';
 
 const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
@@ -108,5 +115,17 @@ describe('the colour patches of the ground near the road', () => {
     const d = plan(2800, 3050);
     expect(d.tufts.length).toBeGreaterThan(200);
     for (const t of d.tufts) expect(t.size).toBeLessThanOrEqual(0.6);
+  });
+});
+
+describe('furrows on curves', () => {
+  it('never fan out: where the road bends tightly the rows run along it, never across', () => {
+    const d = plan(4300, 5990);
+    const across = d.rows.filter((r) => r.s1 - r.s0 < 5);
+    expect(across.length).toBeGreaterThan(0);
+    for (const r of across) {
+      const sample = track.samples[Math.round(r.s / track.step)]!;
+      expect(Math.abs(sample.curvature), `across row at ${Math.round(r.s)}`).toBeLessThan(TIGHT);
+    }
   });
 });

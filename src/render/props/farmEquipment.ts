@@ -114,17 +114,17 @@ export function standpipe(b: PropBuilder): void {
   tube(b, [0.25, 0.5, 0], [0.7, 0.5, 0], 0.06, PROP.steelDark);
 }
 
-/** A stretch of irrigation ditch: a dark channel 2 m wide between two spoil banks, `length` long along z. */
+/** A stretch of irrigation ditch: a dark channel 1.6 m wide between two low spoil banks, `length` long along z. */
 export function ditchSegment(b: PropBuilder, length: number): void {
   for (const s of [-1, 1]) {
     const bank = (y0: number, x: number, y: number): [number, number, number] => [s * x, y, y0];
     const verts: [number, number, number][] = [];
     for (const z of [0, length]) {
       for (const [x, y] of [
-        [1.0, 0],
-        [1.5, 0.7],
-        [2.6, 0.7],
-        [3.6, 0],
+        [0.8, 0],
+        [1.5, 0.3],
+        [2.9, 0.3],
+        [4.2, 0],
       ] as const)
         verts.push(bank(z, x, y));
     }
@@ -139,10 +139,10 @@ export function ditchSegment(b: PropBuilder, length: number): void {
         [2, 3, 7, 6],
       ],
       PROP.bank,
-      { hideBottom: true, colorOf: (n) => (n[1] > 0.9 ? PROP.bank : PROP.bankDark) },
+      { hideBottom: true, colorOf: () => PROP.bank },
     );
   }
-  b.quad([-1.0, 0.04, 0], [-1.0, 0.04, length], [1.0, 0.04, length], [1.0, 0.04, 0], PROP.ditch);
+  b.quad([-0.8, 0.04, 0], [-0.8, 0.04, length], [0.8, 0.04, length], [0.8, 0.04, 0], PROP.ditch);
 }
 
 /** A concrete culvert headwall with a dark round opening and two angled wing walls: 3.6 m wide, 1.3 m high. */
@@ -214,7 +214,7 @@ export const farmEquipmentProps: PropSpec[] = [
   { id: 'tractorWagon', family, budget: 280, size: [2.3, 2.54, 9.5], build: tractorWagon },
   { id: 'haulingTruck', family, budget: 240, size: [2.5, 3.8, 25.7], build: haulingTruck },
   { id: 'standpipe', family, budget: 70, size: [1.4, 1.45, 1.4], build: standpipe },
-  { id: 'ditchSegment', family, budget: 40, size: [7.2, 0.7, 8], build: (b) => ditchSegment(b, 8) },
+  { id: 'ditchSegment', family, budget: 40, size: [8.4, 0.3, 8], build: (b) => ditchSegment(b, 8) },
   { id: 'culvertHeadwall', family, budget: 60, size: [6.1, 1.3, 1.45], build: culvertHeadwall },
   { id: 'sheep', family, budget: 60, size: [0.54, 0.88, 1.17], build: sheep },
 ];

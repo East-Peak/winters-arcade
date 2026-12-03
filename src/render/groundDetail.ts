@@ -48,6 +48,8 @@ const ROW_FAR = 150;
 const FARM = new Set(['hayGrain', 'dryPasture']);
 /** Row crops: tomato green, bean green, a gray-green. */
 const CROP_GREEN = [0x6c9a3c, 0x5f8a38, 0x7ba348] as const;
+/** A road bending more than this (1 / radius, per metre: a radius of 400 m) is too tight for rows across it. */
+export const TIGHT = 1 / 400;
 /** Details lie this far above the ground as drawn, metres. */
 const LIFT = 0.12;
 
@@ -283,7 +285,14 @@ export function planDetail(input: DetailInput, from: number, to: number): Detail
             : h < 0.52
               ? [ground, 1.25]
               : [CROP_GREEN[Math.floor(hash2(field, 1, 68) * CROP_GREEN.length)]!, 1];
-        const along = hash2(field, 0, 66) < 0.5;
+        // Rows across the road fan out on a bend (their ends spread to the outside): there they run along it.
+        let bend = 0;
+        for (let q = bs; q <= bs + ROW_BLOCK; q += track.step)
+          bend = Math.max(
+            bend,
+            Math.abs(track.samples[Math.round(q / track.step)]?.curvature ?? 0),
+          );
+        const along = bend >= TIGHT || hash2(field, 0, 66) < 0.5;
         if (along) {
           // Lines parallel to the road, at lateral multiples of the spacing.
           for (
