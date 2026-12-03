@@ -41,7 +41,7 @@ import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
-import { chooseCrowd, type PersonLod } from './personLod';
+import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
 import { Bakery } from './bakery';
 
 /** Before the first frame the near models are made within this far of the start, metres; the rest are baked after. */
@@ -158,6 +158,8 @@ export class GameScene {
   private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
   /** The crowds, each in a near and a far version: the distance picks one. */
   private crowds: PersonLod[] = [];
+  /** The flat roadside things the pop-out probe follows, each with the tile mesh that draws it. */
+  private flatProbe: { mesh: Object3D; item: ProbeItem }[] = [];
   private readonly forward = new Vector3();
   /** The near models of the crowds and things far from the start, baked in slices after the first frame. */
   private bakery: Bakery | null = null;
@@ -291,6 +293,11 @@ export class GameScene {
     });
     this.tiles = tiles;
     this.crowds = [];
+    this.flatProbe = [];
+    root.traverse((node) => {
+      const found = node.userData.flatProbe as GameScene['flatProbe'] | undefined;
+      if (found) this.flatProbe.push(...found);
+    });
     root.traverse((node) => {
       if (node.userData.personLod) this.crowds.push(node.userData.personLod as PersonLod);
     });
@@ -422,6 +429,28 @@ export class GameScene {
     const [w, h] = [this.renderer.domElement.width, this.renderer.domElement.height];
     const p = new Vector3();
     const eye = this.camera.position;
+    const add = (item: ProbeItem, model: string): void => {
+      if (Math.hypot(item.x - eye.x, item.z - eye.z) > radius) return;
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let k = 0; k < 8; k++) {
+        p.set(
+          item.x + (k & 1 ? 1 : -1) * item.width * 0.5,
+          item.y + (k & 2 ? item.height : 0),
+          item.z + (k & 4 ? 1 : -1) * item.width * 0.5,
+        ).project(this.camera);
+        // Behind the eye (or on its plane) projects to nonsense: the whole box is skipped.
+        if (p.z > 1 || p.z < -1) {
+          out.push({ id: item.id, kind: item.kind, model, box: null });
+          return;
+        }
+        const [sx, sy] = [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
+        x0 = Math.min(x0, sx);
+        y0 = Math.min(y0, sy);
+        x1 = Math.max(x1, sx);
+        y1 = Math.max(y1, sy);
+      }
+      out.push({ id: item.id, kind: item.kind, model, box: [x0, y0, x1, y1] });
+    };
     for (const crowd of this.crowds) {
       if (!crowd.items) continue;
       const model = crowd.near.visible
@@ -431,30 +460,10 @@ export class GameScene {
           : crowd.distant?.visible
             ? 'distant'
             : 'hidden';
-      for (const item of crowd.items) {
-        if (Math.hypot(item.x - eye.x, item.z - eye.z) > radius) continue;
-        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-        let behind = false;
-        for (let k = 0; k < 8; k++) {
-          p.set(
-            item.x + (k & 1 ? 1 : -1) * item.width * 0.5,
-            item.y + (k & 2 ? item.height : 0),
-            item.z + (k & 4 ? 1 : -1) * item.width * 0.5,
-          ).project(this.camera);
-          // Behind the eye (or on its plane) projects to nonsense: the whole box is skipped.
-          if (p.z > 1 || p.z < -1) {
-            behind = true;
-            break;
-          }
-          const [sx, sy] = [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
-          x0 = Math.min(x0, sx);
-          y0 = Math.min(y0, sy);
-          x1 = Math.max(x1, sx);
-          y1 = Math.max(y1, sy);
-        }
-        out.push({ id: item.id, kind: item.kind, model, box: behind ? null : [x0, y0, x1, y1] });
-      }
+      for (const item of crowd.items) add(item, model);
     }
+    // The flat things have one model, drawn with their tile: `near` while the tile is, `hidden` when the scene culls it.
+    for (const { mesh, item } of this.flatProbe) add(item, mesh.visible ? 'near' : 'hidden');
     return out;
   }
 

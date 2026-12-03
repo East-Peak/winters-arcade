@@ -74,6 +74,8 @@ const PROBED: Readonly<Record<string, number>> = {
   gantry: 7,
   life: 9,
   trees: 9,
+  cattle: 2.4,
+  mailboxes: 2.3,
 };
 
 /** The things among `figures` that the pop-out check follows (not the posts, bales and the rest). */
@@ -89,7 +91,13 @@ export function probeItems(
     // A tree's height follows the vertical scale it was planted with; the rest stand at their nominal height.
     const height = kind === 'trees' ? nominal * Math.hypot(e[4]!, e[5]!, e[6]!) : nominal;
     const width =
-      kind === 'people' || kind === 'photo' ? 1 : kind === 'barriers' ? 5 : height * 0.9;
+      kind === 'people' || kind === 'photo'
+        ? 1
+        : kind === 'barriers'
+          ? 5
+          : kind === 'cattle'
+            ? 2.6
+            : height * 0.9;
     items.push({
       id: `${kind}@${Math.round(e[12]! * 2) / 2},${Math.round(e[14]! * 2) / 2}`,
       kind,
