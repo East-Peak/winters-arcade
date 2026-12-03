@@ -110,6 +110,8 @@ const FURNITURE_CLEAR = 0.9;
 const PI = Math.PI;
 /** Just over the asphalt's edge (3.5 m from the centerline): where a drive or a side road starts. */
 const ROAD_EDGE = 3.9;
+/** A dirt farm track. */
+const DIRT = 0xa58a62;
 
 /** A side road's dirt track runs this far beyond the shoulder, metres, and fades into the ground over the last stretch. */
 export const TRACK_LENGTH = 45;
@@ -495,6 +497,39 @@ export function planRoadside(
         c.strips.push({ s: slot.s, width: 3.5, side: slot.side, from, to, shoulder });
       }
     }
+
+    // A ranch entrance: a double pipe gate in the fence, a cattle guard and a dirt drive behind it, a trough and a
+    // stock tank beside the drive, and a herd by the fence, watching the road.
+    id('ranch-entrance').forEach((slot, n) => {
+      const { s, side, lateral } = slot;
+      const shoulder = shoulderAt(table, s).out;
+      gaps.push({ side, s, half: 8 });
+      for (const k of [-1, 1])
+        put(c, 'pipeGate', s + k * 1.85, side, lateral, yawToRoad, { free: true });
+      put(c, 'cattleGuard', s, side, lateral + 3.2, yawToRoad, { free: true });
+      put(c, 'waterTrough', s + 9, side, lateral + 7, yawAlong, { free: true });
+      put(c, 'stockTank', s - 11, side, lateral + 14, yawToRoad, { free: true });
+      // The dirt drive runs under both gate leaves, as an apron to each.
+      for (const k of [-1, 1]) {
+        for (const [from, to] of bands(ROAD_EDGE, lateral + 60)) {
+          c.strips.push({ s: s + k * 1.85, width: 3.7, side, from, to, shoulder, color: DIRT });
+        }
+      }
+      // The herd stands by the fence on both sides of the drive, each turned broadside to the road.
+      const coats = ['cattle:angus', 'cattle:red', 'cattle:hereford'];
+      for (let k = 0; k < 6; k++) {
+        const along = (k < 3 ? -1 : 1) * (6 + hash2(k, n, 75) * 14);
+        put(
+          c,
+          coats[(k + n) % 3]!,
+          s + along,
+          side,
+          lateral + 2.5 + hash2(k, n, 76) * 9,
+          (h, sd) => yawToRoad(h, sd) - PI / 2 + (hash2(k, n, 77) - 0.5) * 0.9,
+          { free: true, reach: 2 },
+        );
+      }
+    });
 
     // --- the start: gantry on the road, town blocks, truss bridge
     for (const slot of id('start-gantry').filter((p) => p.side > 0)) {

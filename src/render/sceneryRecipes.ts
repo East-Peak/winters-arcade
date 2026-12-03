@@ -225,7 +225,10 @@ const CLIMB_OPEN_A = climb('climb-open-a', 0.18, OPEN_OAKS, [
   homes(1, 30, [2722]),
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
   { id: 'county-shield', every: 0, side: 1, lateral: 9.8, at: [2735] },
-  { id: 'cattle-crossing', every: 0, side: 1, lateral: 9.8, at: [2690] },
+  { id: 'cattle-crossing', every: 0, side: 1, lateral: 9.8, at: [2650] },
+  wireFence(2612, 2760),
+  // The ranch: a gate, a cattle guard and a dirt drive, a trough and a stock tank, the herd by the fence.
+  { id: 'ranch-entrance', every: 0, side: -1, lateral: 10.5, at: [2685] },
 ]);
 /** The oak woodland patch, denser on the left (the blue oaks are left-only). */
 const CLIMB_WOODS = climb(
@@ -241,12 +244,15 @@ const CLIMB_WOODS = climb(
   { foothillOak: -1 },
 );
 const CLIMB_OPEN_B = climb('climb-open-b', 0.2, OPEN_OAKS, [
+  wireFence(3030, 3100),
   { id: 'side-road', every: 0, side: -1, lateral: 0, at: [3077] },
 ]);
 const CLIMB_COPSE = climb('climb-copse', 1.9, { valleyOak: 3, foothillOak: 1 }, []);
 const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
   homes(-1, 26, [3179]),
   homes(-1, 46, [3190]),
+  wireFence(3160, 3400),
+  { id: 'ranch-entrance', every: 0, side: 1, lateral: 10.5, at: [3275] },
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
   { id: 'advisory-curve', every: 0, side: 1, lateral: 9.8, count: 1 },
   { id: 'vulture', every: 0, side: 1, lateral: 30, at: [3320, 3395] },

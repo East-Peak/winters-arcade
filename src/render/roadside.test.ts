@@ -9,6 +9,7 @@ import { ASPHALT_COLOR } from './bank';
 import { PROP } from './props/propPalette';
 import { withRunOut } from './runout';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
+import { planLines } from './lines';
 import { sceneryFor } from './sceneryRecipes';
 import { surfaceAt } from './terrainMesh';
 import { shoulderAt } from './sceneryZones';
@@ -476,7 +477,8 @@ describe('the climb and the descent', () => {
     expect(of('roadCut')).toEqual([]);
     expect(of(/^rockOutcrop/, 2600, 3400).length).toBeGreaterThan(2);
     // A gate stands only in a fence: the lone one at 2760 stood in the open and read as a fallen fence.
-    expect(of('pipeGate', 2600, 3400)).toEqual([]);
+    for (const g of of('pipeGate', 2600, 3400))
+      expect([2685, 3275].some((s) => Math.abs(g.s - s) < 3)).toBe(true);
     const vultures = of('vulture');
     expect(vultures).toHaveLength(2);
     for (const v of vultures) {
@@ -711,5 +713,35 @@ describe('the climb and the descent have a county road around them', () => {
     )) {
       expect(Math.abs(p.lateral), p.prop).toBeGreaterThan(8.5);
     }
+  });
+});
+
+describe('the ranch entrances on the climb', () => {
+  const near = (prop: string | RegExp, s: number, r: number) => of(prop, s - r, s + r);
+
+  it('has two, each with a double gate, a cattle guard, a trough, a stock tank and a herd of six', () => {
+    for (const s of [2685, 3275]) {
+      expect(near('pipeGate', s, 3), `gates at ${s}`).toHaveLength(2);
+      expect(near('cattleGuard', s, 3)).toHaveLength(1);
+      expect(near('waterTrough', s, 12)).toHaveLength(1);
+      expect(near('stockTank', s, 14)).toHaveLength(1);
+      expect(near(/^cattle:/, s, 24)).toHaveLength(6);
+    }
+  });
+
+  it('keeps the cattle inside the fence line beyond the road and off the gates', () => {
+    for (const p of of(/^cattle:/, 2560, 3400)) {
+      expect(Math.abs(p.lateral), p.prop).toBeGreaterThan(12);
+      expect(Math.abs(p.lateral), p.prop).toBeLessThan(25);
+    }
+  });
+
+  it('fences the open stretches of the climb with wire', () => {
+    const track = withRunOut(loadTrack('winters'));
+    const lines = planLines(track, createTerrainField(track), sceneryFor(track.course), []);
+    const wire = lines.filter((l) => l.kind === 'wire');
+    const covered = (s: number): boolean =>
+      wire.some((l) => l.points.some((p) => Math.abs(p.s - s) < 12));
+    for (const s of [2640, 3060, 3300]) expect(covered(s), `wire at ${s}`).toBe(true);
   });
 });

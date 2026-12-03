@@ -205,7 +205,12 @@ export function startPeopleLab(): void {
     const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
     standing.scale.setScalar(PERSON_SCALE);
     scene.add(standing);
-    rangeLab(scene, q.get('items')?.split(',') ?? RANGE_PROPS);
+    rangeLab(
+      scene,
+      q.get('items')?.split(',') ?? RANGE_PROPS,
+      q.has('watch'),
+      Number(q.get('turn') ?? 0),
+    );
   }
   const life = q.has('life');
   if (life) {

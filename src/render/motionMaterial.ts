@@ -10,6 +10,7 @@ import { material } from './riderRound';
  *   0  a spectator: the displacement is the arms up, weighed by how near the rider is, with a bounce;
  *   1  a feed handler: the displacement is the arm reaching, weighed the same way;
  *   2  cloth: the displacement swings both ways slowly (bunting, a banner, the washing);
+ *   3  a watcher (a cow): the displacement is the head turned toward the rider, weighed like a spectator's, no bounce;
  *   9  nothing.
  */
 
@@ -55,7 +56,7 @@ float react( float ahead, float side, float from, float full, float hold, float 
 {
   float kind = floor( motion.w / 10.0 );
   float phase = motion.w - kind * 10.0;
-  if ( kind < 2.5 ) {
+  if ( kind < 3.5 ) {
     vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
     vec2 rel = wp.xz - uPlayer.xz;
     float ahead = dot( rel, uForward );
@@ -67,8 +68,11 @@ float react( float ahead, float side, float from, float full, float hold, float 
     } else if ( kind < 1.5 ) {
       float w = ${win(REACH)};
       transformed += motion.xyz * w;
-    } else {
+    } else if ( kind < 2.5 ) {
       transformed += motion.xyz * sin( uPlayer.w * 1.7 + phase );
+    } else {
+      float w = ${win(CHEER)};
+      transformed += motion.xyz * w;
     }
   }
 }`,

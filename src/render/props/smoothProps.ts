@@ -15,6 +15,7 @@ import {
   tractorWagonLump,
 } from './farmKit';
 import { mailboxClusterLump } from './roadKit';
+import { CATTLE, cattleLump, type CattleId } from './ranchKit';
 import {
   type Anchor,
   crowdBarrierLump,
@@ -57,6 +58,8 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   // The moments of life: the washing line and the windmill's tower, at real size.
   laundryLine: S,
   windmill: 1,
+  // Range cattle, at the riders' scale: the head turns to watch the rider.
+  ...Object.fromEntries(CATTLE.map((id) => [id, S])),
 };
 
 /** The flat props drawn at the riders' scale (their frame is scaled; they stay crisp, flat-shaded). */
@@ -74,6 +77,9 @@ export const SCALED_FLAT: ReadonlySet<string> = new Set([
   'countyShield',
   'paddlePost',
   'mileMarker',
+  'cattleGuard',
+  'waterTrough',
+  'stockTank',
 ]);
 
 const TAGS: Readonly<Record<string, string>> = {
@@ -85,6 +91,7 @@ const TAGS: Readonly<Record<string, string>> = {
   standpipe: 'farm machines',
   laundryLine: 'life',
   windmill: 'life',
+  ...Object.fromEntries(CATTLE.map((id) => [id, 'cattle'])),
 };
 
 /** How far from a gantry a lamp post still gets a string of bunting to it, metres. */
@@ -147,21 +154,23 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
     return;
   }
   const { near, far } = lazyPair(p.prop, (isNear) =>
-    p.prop === 'laundryLine'
-      ? laundryLump(isNear)
-      : p.prop === 'windmill'
-        ? windmillTowerLump(isNear)
-        : p.prop === 'tractorWagon'
-          ? tractorWagonLump(isNear)
-          : p.prop === 'haulingTruck'
-            ? haulingTruckLump(isNear)
-            : p.prop === 'standpipe'
-              ? standpipeLump(isNear)
-              : p.prop === 'crowdBarrier'
-                ? crowdBarrierLump(isNear)
-                : p.prop === 'mailboxCluster'
-                  ? mailboxClusterLump(isNear)
-                  : lampPostLump(isNear),
+    (CATTLE as readonly string[]).includes(p.prop)
+      ? cattleLump(p.prop as CattleId, isNear)
+      : p.prop === 'laundryLine'
+        ? laundryLump(isNear)
+        : p.prop === 'windmill'
+          ? windmillTowerLump(isNear)
+          : p.prop === 'tractorWagon'
+            ? tractorWagonLump(isNear)
+            : p.prop === 'haulingTruck'
+              ? haulingTruckLump(isNear)
+              : p.prop === 'standpipe'
+                ? standpipeLump(isNear)
+                : p.prop === 'crowdBarrier'
+                  ? crowdBarrierLump(isNear)
+                  : p.prop === 'mailboxCluster'
+                    ? mailboxClusterLump(isNear)
+                    : lampPostLump(isNear),
   );
   b.tag = TAGS[p.prop] ?? 'other';
   b.placeObject(near, scale, far);

@@ -6,6 +6,7 @@ import { plantSmooth, SCALED_FLAT, SMOOTH_PROPS } from '../render/props/smoothPr
 import { PERSON_SCALE } from '../render/personBody';
 import { photoMaterial } from '../render/photoMaterial';
 import { material } from '../render/riderRound';
+import { motionMaterial, setMotion } from '../render/motionMaterial';
 
 /** The props of the range road, in the order the lab shows them (`items=a,b` picks others). */
 export const RANGE_PROPS = [
@@ -23,6 +24,8 @@ export const RANGE_PROPS = [
 export function rangeLab(
   scene: Object3D | Group,
   ids: readonly string[],
+  watch = false,
+  turn = 0,
 ): { id: string; x: number }[] {
   const flat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   let x = 3;
@@ -45,7 +48,11 @@ export function rangeLab(
       parts.push(
         new Mesh(
           smooth,
-          smooth.hasAttribute('photoPos') ? photoMaterial() : material(DEFAULT_STYLE),
+          smooth.hasAttribute('photoPos')
+            ? photoMaterial()
+            : watch && smooth.hasAttribute('motion')
+              ? motionMaterial()
+              : material(DEFAULT_STYLE),
         ),
       );
     }
@@ -53,10 +60,13 @@ export function rangeLab(
     const width = Math.max(1, box.max.x - box.min.x, smooth ? 4 : 0);
     for (const part of parts) {
       part.position.x = x + width / 2;
+      part.rotation.y = turn;
       scene.add(part);
     }
     placed.push({ id, x: x + width / 2 });
     x += width + 1.5;
   }
+  // The rider is ten metres ahead of the line the props stand on, coming up to them: the cows turn to look.
+  if (watch) setMotion(0, 0, 0, 10, 0, -1);
   return placed;
 }
