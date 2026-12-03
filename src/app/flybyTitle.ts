@@ -1,3 +1,5 @@
+import { COPY } from '../ui/copy';
+
 /**
  * The title screen as the flyby wears it (?flyby only): a lower-third, with the scene showing
  * through. The page's own title DOM and handlers are untouched, so the keyboard and touch pick
@@ -13,7 +15,7 @@ export function installFlybyTitle(stage: HTMLElement): void {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn howto-toggle';
-    button.textContent = 'How to play';
+    button.textContent = COPY.howToPlay;
     button.setAttribute('aria-expanded', 'false');
     button.addEventListener('click', () => {
       const open = card.classList.toggle('howto-open');

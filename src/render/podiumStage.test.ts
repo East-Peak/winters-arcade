@@ -81,7 +81,7 @@ describe('the camera', () => {
     const visibleHalfWidth = distance * Math.tan((fov * Math.PI) / 360) * aspect;
     expect(half).toBeLessThanOrEqual(visibleHalfWidth * frame.width);
     const visibleHeight = 2 * distance * Math.tan((fov * Math.PI) / 360);
-    expect(5.4).toBeLessThanOrEqual(visibleHeight * frame.height);
+    expect(6.6).toBeLessThanOrEqual(visibleHeight * frame.height);
   });
 
   it('sits on the road side of the gantry: nearer than the podium by the distance it keeps', () => {
@@ -96,7 +96,7 @@ describe('the camera', () => {
     expect(tall.centre.y).toBeLessThan(0.5);
     expect(tall.centre.x).toBe(0.5);
     expect(wide.centre.x).toBeLessThan(0.5);
-    expect(wide.centre.y).toBe(0.5);
+    expect(wide.centre.y).toBeLessThanOrEqual(0.5);
   });
 });
 

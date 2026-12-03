@@ -67,7 +67,7 @@ export interface Framing {
 }
 
 /** The whole screen, for the first beat, with no card over it. */
-export const WHOLE: Framing = { centre: { x: 0.5, y: 0.5 }, width: 0.9, height: 0.82 };
+export const WHOLE: Framing = { centre: { x: 0.5, y: 0.45 }, width: 0.9, height: 0.82 };
 
 /**
  * Where the podium stands once the prize card is up: a wide screen has the card on the right
@@ -75,12 +75,12 @@ export const WHOLE: Framing = { centre: { x: 0.5, y: 0.5 }, width: 0.9, height: 
  */
 export function podiumFraming(aspect: number): Framing {
   return aspect >= 1.15
-    ? { centre: { x: 0.3, y: 0.5 }, width: 0.54, height: 0.8 }
+    ? { centre: { x: 0.3, y: 0.45 }, width: 0.54, height: 0.8 }
     : { centre: { x: 0.5, y: 0.3 }, width: 0.92, height: 0.5 };
 }
 
-/** The tallest the picture gets above the podium's feet: the winner's raised hands and the marker. */
-const PICTURE_HEIGHT = 5.4;
+/** The tallest the picture gets, metres: the winner's raised hands and marker above, and the carpet and name tags below. */
+const PICTURE_HEIGHT = 6.6;
 
 export interface PodiumCamera {
   /** Down the road from the podium, metres. */
@@ -105,7 +105,7 @@ export function podiumCamera(aspect: number, t = 0): PodiumCamera {
   const forHeight = PICTURE_HEIGHT / (2 * tan * frame.height);
   const distance = Math.max(forWidth, forHeight);
   const push = 0.07 * distance * Math.min(1, Math.max(0, t) / 8);
-  return { distance: distance - push, height: 1.7, lookAt: 2.4, fov };
+  return { distance: distance - push, height: 1.7, lookAt: 2.2, fov };
 }
 
 /** Easing for the camera and the framing: slow in, slow out. */

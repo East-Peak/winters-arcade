@@ -51,9 +51,9 @@ export function parseCamera(params: URLSearchParams, allowed: boolean): TestCame
   return allowed ? (TEST_CAMERAS.find((c) => c === asked) ?? null) : null;
 }
 
-/** `?flyby`: the title screen runs a real race behind it, shot by a cutting camera. Any build. */
+/** The title screen runs a real race behind it, shot by a cutting camera. `?noflyby` goes back to the chase view. */
 export function parseFlyby(params: URLSearchParams): boolean {
-  return params.has('flyby');
+  return !params.has('noflyby');
 }
 
 /** `?style=0..1`: the round riders' caricature, 0 Life, 0.5 Arcade (the default) and 1 the full Toy. */

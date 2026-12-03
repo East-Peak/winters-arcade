@@ -2,7 +2,7 @@
  * The podium ceremony. The podium itself is in the 3D scene (render/podiumStage.ts); this is what
  * is laid over it: a name under each box, then a solid card (the prize, then the receipt) in the
  * part of the screen the picture leaves clear. The picture and the card share one split: a wide
- * screen has the card on the right 40%, a tall one has it below the top 56%.
+ * screen has the card on the right 40%, a tall one has it below the top 53%.
  */
 .wp-root {
   --wp-o: max(3px, 0.16em);
@@ -111,7 +111,7 @@
   position: absolute;
   left: max(14px, env(safe-area-inset-left, 0px));
   right: max(14px, env(safe-area-inset-right, 0px));
-  top: 56%;
+  top: 53%;
   bottom: var(--wp-skip-room);
   display: grid;
   place-items: center;
@@ -200,13 +200,13 @@
 .wp-prize-art svg {
   display: block;
   width: auto;
-  height: clamp(64px, 17vh, 150px);
+  height: clamp(52px, 13vh, 150px);
   max-width: 100%;
   overflow: visible;
 }
 .wp-prize-art .art-label {
   font-family: var(--display);
-  font-size: 11px;
+  font-size: 8.6px;
   fill: var(--ink);
 }
 

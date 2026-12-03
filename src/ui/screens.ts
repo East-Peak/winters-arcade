@@ -273,6 +273,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       blurb,
       wind,
       howto,
+      el('p', 'menu-label', handlers.touch ? COPY.pickRaceTouch : COPY.pickRace),
       el('div', 'choices', ...buttons),
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),

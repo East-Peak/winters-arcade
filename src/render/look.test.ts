@@ -68,10 +68,11 @@ describe('parseCamera', () => {
 });
 
 describe('parseFlyby', () => {
-  it('is on only when ?flyby is present', () => {
-    expect(parseFlyby(q(''))).toBe(false);
+  it('is the title unless ?noflyby asks for the plain chase view behind it', () => {
+    expect(parseFlyby(q(''))).toBe(true);
     expect(parseFlyby(q('flyby'))).toBe(true);
     expect(parseFlyby(q('play&flyby=1'))).toBe(true);
+    expect(parseFlyby(q('noflyby'))).toBe(false);
   });
 });
 
