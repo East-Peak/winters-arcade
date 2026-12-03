@@ -21,6 +21,7 @@
     "format:check": "prettier --check .",
     "size": "node scripts/check-size.mjs",
     "balance": "node scripts/balance.mjs",
+    "styles": "node scripts/styles.mjs",
     "check:mobile": "npm run build && node scripts/check-mobile.mjs",
     "ride-sheets": "npm run build && node scripts/ride-sheets.mjs",
     "check:budget": "npm run build && node scripts/check-budget.mjs",

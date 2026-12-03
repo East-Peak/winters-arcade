@@ -19,6 +19,7 @@ import { drawWild, type Wild } from '../track/wild';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { makeBot, type PersonaId } from './personas';
+import { isStyle, makeStyleBot, type StyleId } from './styles';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
 
@@ -31,7 +32,7 @@ export interface PlayOptions {
   readonly seed: number;
   /** Which course the race is ridden on; the default course when absent. */
   readonly course?: CourseId;
-  readonly persona: PersonaId;
+  readonly persona: PersonaId | StyleId;
   /** The wind the race is ridden in; calm when absent (every race the lab ever rode before the wind). */
   readonly wind?: Wind;
   /**
@@ -93,7 +94,7 @@ export interface RaceRecord {
   /** The course it was ridden on. */
   readonly course: CourseId;
   readonly seed: number;
-  readonly persona: PersonaId;
+  readonly persona: PersonaId | StyleId;
   /** Riders in roster order (index 0 is the player). */
   readonly ids: readonly string[];
   readonly status: Result['status'];
@@ -119,6 +120,10 @@ export interface RaceRecord {
   readonly shoulderSec: number;
   readonly draftSec: number;
   readonly pushSec: number;
+  /** Seconds the player rode over the yellow line (left of `TUNING.centerline.overLineD`). */
+  readonly lineSec: number;
+  /** Seconds the player rode with no draft: out in the wind. */
+  readonly windSec: number;
   /** Seconds held up behind a rider: within the bump length ahead and 0.5 m across. */
   readonly heldSec: number;
   /** The most boosts the player had burning at once. */
@@ -225,7 +230,10 @@ function ride(options: PlayOptions): RaceRecord {
       riders: race.riders.map((r, i) => (i === 0 ? { ...r, effort: { ...r.effort, matches } } : r)),
     };
   }
-  const bot = makeBot(persona, deriveSeed(seed, 'bot', persona), options.flags ?? {});
+  const botSeed = deriveSeed(seed, 'bot', persona);
+  const bot = isStyle(persona)
+    ? makeStyleBot(persona, botSeed, options.flags ?? {})
+    : makeBot(persona, botSeed, options.flags ?? {});
   const incident = options.incident ? createIncident(options.incident, track) : null;
   const dropAt = options.drop ? dropDistance(options.drop.at, track) : null;
 
@@ -237,6 +245,8 @@ function ride(options: PlayOptions): RaceRecord {
   let shoulderSteps = 0;
   let draftSteps = 0;
   let pushSteps = 0;
+  let lineSteps = 0;
+  let windSteps = 0;
   let boostSteps = 0;
   let legsSummit = 0;
   let placeSummit = 0;
@@ -330,6 +340,8 @@ function ride(options: PlayOptions): RaceRecord {
     if (me.offRoad) shoulderSteps++;
     if (me.draft > 0) draftSteps++;
     if (me.pushing) pushSteps++;
+    if (me.d < TUNING.centerline.overLineD) lineSteps++;
+    if (me.draft === 0) windSteps++;
     if (me.effort.attackTimeLeft > 0) boostSteps++;
     const wasS = (history[history.length - 2] ?? race).riders[0]?.s ?? 0;
     if (placeSummit === 0 && me.s >= summitS && wasS < summitS) {
@@ -415,6 +427,8 @@ function ride(options: PlayOptions): RaceRecord {
     shoulderSec: shoulderSteps * GAME.dt,
     draftSec: draftSteps * GAME.dt,
     pushSec: pushSteps * GAME.dt,
+    lineSec: lineSteps * GAME.dt,
+    windSec: windSteps * GAME.dt,
     heldSec: heldSteps * GAME.dt,
     stackMax,
     lastBoostOff: final.finishTime === null ? 0 : Math.max(0, final.finishTime - lastBurn),

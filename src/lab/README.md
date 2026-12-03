@@ -23,6 +23,17 @@ riders) · `incidents` · `play` (one race → one `RaceRecord`) · `scenarios` 
 `plan` (jobs, seeds) · `cli`; `scripts/balance.mjs` loads it through Vite SSR and runs the
 jobs on worker threads.
 
+## Riding styles (`npm run styles`)
+
+Exploit probes, not personas: `src/lab/styles.ts` scripts four styles on the competent rider's
+skill (`honest`; `shelter-crosser`, which rides over the yellow line whenever it is faster or
+more sheltered; `wheel-sucker`, which never takes the wind and sprints at the end; `attacker`,
+which fires every boost from 10 s on and pushes all race). `npm run styles -- [--races N]
+[--seed N] [--course slice|winters] [--style a,b] [--set path=value]...` plays each over many
+seeds on each course against the normal field and prints win rate, mean place, busts,
+disqualifications, seconds over the line and seconds with no draft. It measures only. The
+properties that must hold are pinned in `styles.test.ts`.
+
 ## Seeds and variation
 
 - Race `i` has seed `deriveSeed(masterSeed, 'race', i)`. Roster, every bot's sloppiness and
