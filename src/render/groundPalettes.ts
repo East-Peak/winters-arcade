@@ -92,7 +92,7 @@ function fieldColor(x: number, z: number, slopeY: number): number {
 }
 
 /** What a hay-and-grain block is: 1 a green hay field (few), 2 stubble gold, 0 dry grass, 3 bare tan. */
-function hayKindAt(x: number, z: number): number {
+export function hayKindAt(x: number, z: number): number {
   const u = x + (valueNoise(x / 300, z / 300, 31) - 0.5) * 140;
   const v = z + (valueNoise(x / 300, z / 300, 32) - 0.5) * 140;
   const h = hash2(Math.floor(u / 220), Math.floor(v / 180), 49);

@@ -432,6 +432,12 @@ export function planRoadside(
       for (const [from, to] of bands(ROAD_EDGE, back - 6.2)) {
         c.strips.push({ s: s - 4, width: 3.5, side, from, to, shoulder: out });
       }
+      // Every other farm has a dirt track on from its yard, out across the fields.
+      if (n % 2 === 0) {
+        for (const [from, to] of bands(back + 9, back + 60)) {
+          c.strips.push({ s: s - 4, width: 3, side, from, to, color: DIRT });
+        }
+      }
       gaps.push({ side, s: s - 4, half: 5 });
     }
   }
@@ -499,6 +505,10 @@ export function planRoadside(
       const shoulder = shoulderAt(table, slot.s).out;
       for (const [from, to] of bands(ROAD_EDGE, slot.lateral + 3)) {
         c.strips.push({ s: slot.s, width: 3.5, side: slot.side, from, to, shoulder });
+      }
+      // A dirt farm track leads on from the gate across the field.
+      for (const [from, to] of bands(slot.lateral + 3, slot.lateral + 55)) {
+        c.strips.push({ s: slot.s, width: 3, side: slot.side, from, to, color: DIRT });
       }
     }
 

@@ -1,0 +1,350 @@
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Mesh,
+  MeshLambertMaterial,
+  Sphere,
+  Vector3,
+} from 'three';
+import { toWorld } from '../track/query';
+import type { Track } from '../track/types';
+import type { BakeJob } from './bakery';
+import { fieldAt, groundColorAt, hayKindAt } from './groundPalettes';
+import { MeshBuilder, type Vec3 } from './meshBuilder';
+import { hash2 } from './noise';
+import { shoulderAt, zoneWeights, type SceneryTable } from './sceneryZones';
+import type { Strip } from './roadside';
+import type { TerrainField } from './terrainField';
+import { surfaceAt } from './terrainMesh';
+
+/*
+ * What the ground shows close up, laid over the terrain after the first frame (the bakery builds it in chunks of
+ * the lap): a soft verge where the shoulder meets the field, dry-grass tufts and wildflower patches within 25 m of
+ * the road, and furrows in the farm fields of the valley. The terrain's own facets (12 m) stay; this is what breaks
+ * them up where the eye lands first.
+ */
+
+/** A chunk is this many metres of the lap (its own mesh: one draw call, culled whole). */
+export const DETAIL_CHUNK = 250;
+/** Tufts and flowers grow out to this lateral distance from the road, metres. */
+export const TUFT_REACH = 25;
+const TUFT_STEP = 6;
+const FLOWER_STEP = 14;
+const VERGE_STEP = 4;
+/** The verge: a darker band at the shoulder's edge, a paler one beyond it (lateral widths, metres). */
+const VERGE_BANDS = [
+  { width: 1.4, shade: 0.8 },
+  { width: 2.0, shade: 0.9 },
+] as const;
+const ROW_SPACING = 4.5;
+const ROW_WIDTH = 1.5;
+const ROW_BLOCK = 24;
+const ROW_NEAR = 14;
+const ROW_FAR = 110;
+/** Details lie this far above the ground as drawn, metres. */
+const LIFT = 0.12;
+
+const TUFT_TONES = [0xeed592, 0xe2c476, 0xf3e0a6] as const;
+const FLOWERS = [0xf0c020, 0xf4f0e0, 0x7e55a8, 0xe8761c] as const;
+
+export interface DetailInput {
+  readonly track: Track;
+  readonly field: TerrainField;
+  readonly table: SceneryTable;
+  readonly strips: readonly Strip[];
+  /** Ground taken by something else (a building, a pad). */
+  readonly clear: (x: number, z: number) => boolean;
+}
+
+export interface Spot {
+  readonly s: number;
+  /** Signed metres from the centerline. */
+  readonly lateral: number;
+  readonly x: number;
+  readonly z: number;
+  readonly size: number;
+  readonly color: number;
+}
+export interface VergeBand {
+  readonly s0: number;
+  readonly s1: number;
+  readonly side: 1 | -1;
+  readonly from: number;
+  readonly to: number;
+  readonly shade: number;
+  readonly band: 0 | 1;
+  readonly color: number;
+}
+export interface RowStripe {
+  readonly s0: number;
+  readonly s1: number;
+  readonly side: 1 | -1;
+  /** Lateral extent, metres (positive). */
+  readonly l0: number;
+  readonly l1: number;
+  readonly s: number;
+  readonly lateral: number;
+  readonly color: number;
+  readonly shade: number;
+}
+export interface DetailPlan {
+  readonly verges: VergeBand[];
+  readonly tufts: Spot[];
+  readonly flowers: Spot[];
+  readonly rows: RowStripe[];
+}
+
+/** The chunks of a lap: [from, to) spans of `DETAIL_CHUNK`, the last running to the end. */
+export function detailChunks(length: number): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  for (let from = 0; from < length; from += DETAIL_CHUNK)
+    out.push({ from, to: from + DETAIL_CHUNK });
+  return out;
+}
+
+const groundOf = (table: SceneryTable, s: number): string =>
+  zoneWeights(table, s)[0]?.zone.recipe.ground ?? 'dryGold';
+/** Grounds that carry no detail: the shaded orchard floor and the town's lots. */
+const BARE = new Set(['orchardFloor', 'townLot']);
+
+/** What lies on the ground in (s, side, lateral span): a drive or a track laid down. */
+function onStrip(
+  strips: readonly Strip[],
+  s: number,
+  side: number,
+  l0: number,
+  l1: number,
+  pad: number,
+): boolean {
+  return strips.some(
+    (st) =>
+      Math.sign(st.side) === side &&
+      Math.abs(st.s - s) < st.width / 2 + pad &&
+      st.from < l1 + pad &&
+      st.to > l0 - pad,
+  );
+}
+
+/** Everything the ground shows between laps `from` and `to`: only what lies in that span (a chunk of the lap). */
+export function planDetail(input: DetailInput, from: number, to: number): DetailPlan {
+  const { track, field, table, strips, clear } = input;
+  const plan: DetailPlan = { verges: [], tufts: [], flowers: [], rows: [] };
+  const colorAt = (s: number, x: number, z: number): number => groundColorAt(table, s, x, z, 1);
+  const spot = (
+    s: number,
+    side: 1 | -1,
+    lateral: number,
+    size: number,
+    color: number,
+  ): Spot | null => {
+    const p = toWorld(track, s, side * lateral);
+    if (clear(p.x, p.z) || onStrip(strips, s, side, lateral, lateral, 0.8)) return null;
+    return { s, lateral: side * lateral, x: p.x, z: p.z, size, color };
+  };
+  for (const side of [-1, 1] as const) {
+    // The soft verge, in runs of 8 m.
+    for (let s = Math.ceil(from / VERGE_STEP) * VERGE_STEP; s < to; s += VERGE_STEP) {
+      if (BARE.has(groundOf(table, s + VERGE_STEP / 2))) continue;
+      const out = shoulderAt(table, s + VERGE_STEP / 2).out;
+      let l = out;
+      VERGE_BANDS.forEach(({ width, shade }, band) => {
+        const mid = toWorld(track, s + VERGE_STEP / 2, side * (l + width / 2));
+        if (
+          !clear(mid.x, mid.z) &&
+          !onStrip(strips, s + VERGE_STEP / 2, side, l, l + width, VERGE_STEP / 2)
+        ) {
+          plan.verges.push({
+            s0: s,
+            s1: s + VERGE_STEP,
+            side,
+            from: l,
+            to: l + width,
+            shade,
+            band: band as 0 | 1,
+            color: colorAt(s, mid.x, mid.z),
+          });
+        }
+        l += width;
+      });
+    }
+    // Dry-grass tufts, thick near the road and thinning out to 25 m.
+    for (let i = Math.ceil(from / TUFT_STEP); i * TUFT_STEP < to; i++) {
+      const base = i * TUFT_STEP;
+      if (BARE.has(groundOf(table, base))) continue;
+      const out = shoulderAt(table, base).out;
+      const n = hash2(i, side, 52) < 0.3 ? 1 : hash2(i, side, 53) < 0.75 ? 2 : 3;
+      for (let k = 0; k < n; k++) {
+        const s = base + (hash2(i, k + side * 7, 54) - 0.5) * TUFT_STEP;
+        if (s < from || s >= to) continue;
+        const lateral = out + 1.8 + hash2(i, k + side * 7, 55) ** 1.6 * (TUFT_REACH - out - 1.8);
+        const tone = TUFT_TONES[Math.floor(hash2(i, k, 56) * TUFT_TONES.length)]!;
+        const t = spot(s, side, lateral, 0.55 + 0.45 * hash2(i, k, 57), tone);
+        if (t) plan.tufts.push(t);
+      }
+    }
+    // Wildflower patches: five to eight blooms of one color in a patch about 4 m across.
+    for (let i = Math.ceil(from / FLOWER_STEP); i * FLOWER_STEP < to; i++) {
+      const base = i * FLOWER_STEP;
+      if (BARE.has(groundOf(table, base)) || hash2(i, side, 58) > 0.42) continue;
+      const out = shoulderAt(table, base).out;
+      const centre = out + 3 + hash2(i, side, 59) * (TUFT_REACH - out - 6);
+      const color = FLOWERS[Math.floor(hash2(i, side, 60) * FLOWERS.length)]!;
+      const sc = base + (hash2(i, side, 61) - 0.5) * FLOWER_STEP * 0.6;
+      const count = 5 + Math.floor(hash2(i, side, 62) * 4);
+      for (let k = 0; k < count; k++) {
+        const a = hash2(i, k + side * 11, 63) * Math.PI * 2;
+        const r = Math.sqrt(hash2(i, k + side * 11, 64)) * 2.2;
+        const s = sc + Math.cos(a) * r;
+        if (s < from || s >= to) continue;
+        const lateral = Math.min(TUFT_REACH, Math.max(out + 1.6, centre + Math.sin(a) * r));
+        const f = spot(s, side, lateral, 0.32 + 0.16 * hash2(i, k, 65), color);
+        if (f) plan.flowers.push(f);
+      }
+    }
+    // Furrows in the farm fields: stubble shows pale lines, bare tilled ground dark ones, in blocks of 24 m, each
+    // field turned its own way (along the road or across it).
+    const s0 = Math.floor(from / ROW_BLOCK) * ROW_BLOCK;
+    for (let bs = s0; bs < to; bs += ROW_BLOCK) {
+      for (let bl = ROW_NEAR; bl < ROW_FAR; bl += ROW_BLOCK) {
+        const [sc, lc] = [bs + ROW_BLOCK / 2, bl + ROW_BLOCK / 2];
+        if (sc < from || sc >= to) continue;
+        if (groundOf(table, sc) !== 'hayGrain') continue;
+        const p = toWorld(track, sc, side * lc);
+        const kind = hayKindAt(p.x, p.z);
+        if (kind !== 2 && kind !== 3) continue;
+        if (clear(p.x, p.z) || onStrip(strips, sc, side, bl, bl + ROW_BLOCK, ROW_BLOCK / 2))
+          continue;
+        const along = hash2(fieldAt(p.x, p.z), 0, 66) < 0.5;
+        const shade = kind === 3 ? 0.78 : 1.1;
+        const color = colorAt(sc, p.x, p.z);
+        if (along) {
+          // Lines parallel to the road, at lateral multiples of the spacing.
+          for (
+            let k = Math.ceil((bl - ROW_NEAR) / ROW_SPACING);
+            ROW_NEAR + k * ROW_SPACING < bl + ROW_BLOCK;
+            k++
+          ) {
+            const lat = ROW_NEAR + k * ROW_SPACING;
+            if (lat < bl) continue;
+            plan.rows.push({
+              s0: bs,
+              s1: bs + ROW_BLOCK,
+              side,
+              l0: lat - ROW_WIDTH / 2,
+              l1: lat + ROW_WIDTH / 2,
+              s: sc,
+              lateral: side * lat,
+              color,
+              shade,
+            });
+          }
+        } else {
+          for (let k = Math.ceil(bs / ROW_SPACING); k * ROW_SPACING < bs + ROW_BLOCK; k++) {
+            const sk = k * ROW_SPACING;
+            if (sk < bs) continue;
+            plan.rows.push({
+              s0: sk - ROW_WIDTH / 2,
+              s1: sk + ROW_WIDTH / 2,
+              side,
+              l0: bl,
+              l1: bl + ROW_BLOCK,
+              s: sk,
+              lateral: side * lc,
+              color,
+              shade,
+            });
+          }
+        }
+      }
+    }
+  }
+  return plan;
+}
+
+/** The plan as triangles on the ground: bands and furrows as quads, tufts and flowers as little cones. */
+export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput): void {
+  const { track, field } = input;
+  const at = (s: number, side: number, lateral: number): Vec3 => {
+    const p = toWorld(track, s, side * lateral);
+    return [p.x, surfaceAt(field, p.x, p.z) + LIFT, p.z];
+  };
+  const flat = (
+    side: number,
+    s0: number,
+    s1: number,
+    l0: number,
+    l1: number,
+    color: number,
+    shade: number,
+  ): void => {
+    const [a, c, d, e] = [at(s0, side, l0), at(s0, side, l1), at(s1, side, l1), at(s1, side, l0)];
+    // Whichever way round the corners came, the front faces up.
+    const ny = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]);
+    if (ny >= 0) b.quad(a, c, d, e, color, shade);
+    else b.quad(e, d, c, a, color, shade);
+  };
+  for (const v of plan.verges) flat(v.side, v.s0, v.s1, v.from, v.to, v.color, v.shade);
+  for (const r of plan.rows) flat(r.side, r.s0, r.s1, r.l0, r.l1, r.color, r.shade);
+  for (const t of plan.tufts) {
+    // A clump: four blades of different heights close together.
+    const y = surfaceAt(field, t.x, t.z);
+    for (let k = 0; k < 4; k++) {
+      const a = hash2(t.x, t.z, 67 + k) * Math.PI * 2;
+      const [dx, dz] = [
+        Math.cos(a) * t.size * 0.22 * (k > 0 ? 1 : 0),
+        Math.sin(a) * t.size * 0.22 * (k > 0 ? 1 : 0),
+      ];
+      const h = t.size * (k === 0 ? 1 : 0.7 + 0.25 * hash2(t.x, t.z, 70 + k));
+      b.cone([t.x + dx, y - 0.02, t.z + dz], h * 0.17, 0, h, 3, t.color, a);
+    }
+  }
+  for (const f of plan.flowers) {
+    const y = surfaceAt(field, f.x, f.z);
+    b.cone([f.x, y - 0.02, f.z], f.size * 0.45, 0, f.size, 4, f.color, hash2(f.x, f.z, 68) * 3);
+  }
+}
+
+/**
+ * The ground detail of a lap as a mesh to a chunk, each filled by the bakery after the first frame (the planning
+ * and the triangles both wait): nothing of it costs the first frame, and the scene culls a chunk by its sphere.
+ */
+export function groundDetailJobs(
+  input: DetailInput,
+  group: { add(m: Mesh): unknown },
+  material: MeshLambertMaterial,
+): BakeJob[] {
+  return detailChunks(input.track.length).map(({ from, to }) => {
+    const mid = toWorld(input.track, Math.min(from + DETAIL_CHUNK / 2, input.track.length), 0);
+    // Empty until baked, but with a position attribute (the scene reads every mesh's) and a sphere to be culled by.
+    const empty = new BufferGeometry();
+    empty.setAttribute('position', new Float32BufferAttribute([], 3));
+    const mesh = new Mesh(empty, material);
+    mesh.name = 'ground-detail';
+    mesh.userData.far = true;
+    // Where the chunk will be, so the scene can cull it before it is built.
+    mesh.geometry.boundingSphere = new Sphere(
+      new Vector3(mid.x, mid.y, mid.z),
+      DETAIL_CHUNK / 2 + ROW_FAR + 40,
+    );
+    group.add(mesh);
+    let plan: DetailPlan | null = null;
+    let built: BufferGeometry | null = null;
+    return {
+      centre: new Vector3(mid.x, mid.y, mid.z),
+      units: [
+        () => {
+          plan = planDetail(input, from, to);
+        },
+        () => {
+          const b = new MeshBuilder();
+          addDetail(b, plan!, input);
+          built = b.build();
+        },
+      ],
+      finish: () => {
+        mesh.geometry = built!;
+        mesh.geometry.computeBoundingSphere();
+      },
+    };
+  });
+}

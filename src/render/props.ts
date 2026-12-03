@@ -52,6 +52,7 @@ import {
   type PersonLod,
 } from './personLod';
 import { buildMoments, pickDogRun } from './moments';
+import { groundDetailJobs } from './groundDetail';
 import { MAST_TOP } from './props/landmarks';
 import { usePhoto } from './photoMaterial';
 import { useMotion } from './motionMaterial';
@@ -473,6 +474,14 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   group.add(new Mesh(b.build(), material));
+  // The verge, the tufts, the flowers and the furrows: laid over the ground after the first frame.
+  late.push(
+    ...groundDetailJobs(
+      { track, field, table: zones, strips: roadside.strips, clear },
+      group,
+      material,
+    ),
+  );
   // The vultures: one small mesh moved to the middle of their circle, turned each frame by the scene.
   const ring = vultureRing(roadside.placements.filter((p) => p.prop === 'vulture'));
   if (ring.items.length > 0) {

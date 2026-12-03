@@ -56,6 +56,11 @@ export function surfaceAt(field: TerrainField, x: number, z: number): number {
     : h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11);
 }
 
+/** How much the brightness of facets varies, by the distance of the block from the road: a third as much at the road, the full 0.12 from 60 m. */
+export function facetSpread(distance: number): number {
+  return 0.12 * Math.min(1, Math.max(0.35, (distance - 12) / 48));
+}
+
 /** How much of straight up is added to each facet's normal (1 is as much as the facet's own). */
 export const FACET_SOFTEN = 2.4;
 
@@ -120,6 +125,7 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
     j: number,
     half: number,
     weights: readonly ZoneWeight[],
+    spread: number,
   ): void => {
     // Face normal's Y component tells us how steep the face is.
     const ux = b[0] - a[0];
@@ -132,21 +138,22 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
     const slopeY = Math.abs(ny) / Math.hypot(nx, ny, nz);
-    const shade = 0.94 + 0.12 * hash2(i, j, half);
+    // Facets vary in brightness less near the road, where the eye lands first: they read as ground, not as a mosaic.
+    const shade = 1 - spread / 2 + spread * hash2(i, j, half);
     const color = groundColorWith(weights, a[0], a[2], slopeY);
     builder.tri(a, b, c, color, shade);
   };
   // The ground's zone is the one of the road nearest a block of 2 by 2 cells (24 m, well inside
   // the 60 m a zone takes to give way to the next): one probe to four cells.
-  const blocks: (readonly ZoneWeight[] | undefined)[] = new Array(
+  const blocks: ({ weights: readonly ZoneWeight[]; spread: number } | undefined)[] = new Array(
     Math.ceil(cols / 2) * Math.ceil(rows / 2),
   );
-  const zoneWeightsOf = (i: number, j: number): readonly ZoneWeight[] => {
+  const blockOf = (i: number, j: number): { weights: readonly ZoneWeight[]; spread: number } => {
     const k = (j >> 1) * Math.ceil(cols / 2) + (i >> 1);
     let w = blocks[k];
     if (!w) {
-      const s = field.probe(minX + ((i >> 1) * 2 + 1) * CELL, minZ + ((j >> 1) * 2 + 1) * CELL).s;
-      w = zoneWeights(zones, s);
+      const probe = field.probe(minX + ((i >> 1) * 2 + 1) * CELL, minZ + ((j >> 1) * 2 + 1) * CELL);
+      w = { weights: zoneWeights(zones, probe.s), spread: facetSpread(probe.distance) };
       blocks[k] = w;
     }
     return w;
@@ -158,18 +165,18 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
       builder = new MeshBuilder();
       tiles.set(tile, builder);
     }
-    const weights = zoneWeightsOf(i, j);
+    const { weights, spread } = blockOf(i, j);
     const p00 = at(i, j);
     const p10 = at(i + 1, j);
     const p01 = at(i, j + 1);
     const p11 = at(i + 1, j + 1);
     // Alternate the diagonal so the facets don't comb in one direction.
     if ((i + j) % 2 === 0) {
-      face(builder, p00, p01, p11, i, j, 0, weights);
-      face(builder, p00, p11, p10, i, j, 1, weights);
+      face(builder, p00, p01, p11, i, j, 0, weights, spread);
+      face(builder, p00, p11, p10, i, j, 1, weights, spread);
     } else {
-      face(builder, p00, p01, p10, i, j, 0, weights);
-      face(builder, p10, p01, p11, i, j, 1, weights);
+      face(builder, p00, p01, p10, i, j, 0, weights, spread);
+      face(builder, p10, p01, p11, i, j, 1, weights, spread);
     }
   }
   // Each facet keeps its own normal (so the ground stays faceted), eased toward straight up so that

@@ -5,7 +5,13 @@ import { FOG_FAR } from './cull';
 import { withRunOut } from './runout';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
-import { buildTerrainMesh, TERRAIN_CELL, TERRAIN_REACH, visibleCells } from './terrainMesh';
+import {
+  buildTerrainMesh,
+  facetSpread,
+  TERRAIN_CELL,
+  TERRAIN_REACH,
+  visibleCells,
+} from './terrainMesh';
 
 describe.each(COURSE_IDS)('the terrain corridor on %s', (id) => {
   const track = loadTrack(id);
@@ -100,5 +106,15 @@ describe('the winters ground, built', () => {
       verts += (child as Mesh).geometry.getAttribute('position').count;
     expect(group.children).toHaveLength(49);
     expect(verts).toBe(364536);
+  });
+});
+
+describe('how much the facets vary near the road', () => {
+  it('varies a third as much (at least) at the road and the full 0.12 from 60 m out', () => {
+    expect(facetSpread(0)).toBeCloseTo(0.042, 3);
+    expect(facetSpread(12)).toBeCloseTo(0.042, 3);
+    expect(facetSpread(36)).toBeCloseTo(0.06, 3);
+    expect(facetSpread(60)).toBeCloseTo(0.12, 3);
+    expect(facetSpread(400)).toBeCloseTo(0.12, 3);
   });
 });
