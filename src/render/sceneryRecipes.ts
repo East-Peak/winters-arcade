@@ -321,7 +321,30 @@ const POLES: RoadsideSet = {
   lateral: 12.5,
   span: [4450, 5225],
 };
-const PV_GRASS = valley('hay-grass', 'hayGrain', [POLES, homes(-1, 36, [4480])]);
+/** A line of power poles on the right, for the finale (the small valley's own line is on the left). */
+const POLES_RIGHT = (from: number, to: number): RoadsideSet => ({
+  id: 'utility-pole',
+  every: 35.4,
+  side: 1,
+  lateral: 13,
+  span: [from, to],
+});
+const PV_GRASS = valley(
+  'hay-grass',
+  'hayGrain',
+  [
+    POLES,
+    homes(-1, 36, [4480]),
+    // Irrigation: a pump house, a ditch in front of a farm lane with its gate, and a wheel line across the field.
+    { id: 'pump-house', every: 0, side: 1, lateral: 24, at: [4350] },
+    { id: 'ditch', every: 8, side: 1, lateral: 15, span: [4330, 4426] },
+    { id: 'pipe-gate', every: 0, side: 1, lateral: 10.5, at: [4380] },
+    { id: 'culvert-headwall', every: 0, side: 1, lateral: 15, at: [4380] },
+    { id: 'wheel-line', every: 0, side: -1, lateral: 45, at: [4430] },
+    { id: 'hay-stack', every: 0, side: -1, lateral: 36, at: [4560] },
+  ],
+  { rows: { windbreak: 0.8 } },
+);
 const PV_ORCHARD = valley(
   'creek-orchard',
   'hayGrain',
@@ -335,6 +358,9 @@ const PV_ORCHARD = valley(
 const PV_CREEK = valley('creek-hay', 'hayGrain', [
   POLES,
   ...creek(4655, 5219),
+  { id: 'wheel-line', every: 0, side: 1, lateral: 42, at: [4790] },
+  { id: 'standpipe', every: 0, side: 1, lateral: 20, at: [4760, 5060] },
+  { id: 'hay-stack', every: 0, side: 1, lateral: 38, at: [5000] },
   { id: 'bridge', every: 0, side: 1, lateral: 0, at: [4888, 4973, 5010, 5110, 5219] },
 ]);
 
@@ -355,15 +381,30 @@ const finale = (
   backdrop: 'valley',
   ...over,
 });
-const FIN_OPEN = finale('open-grass', 'dryPasture', []);
-const FIN_CREEK = finale('creek-trees', 'dryPasture', [], {
-  // No water runs here (the creek ends at its last bridge, 5219): a few trees on the left, scattered.
-  trees: {
-    density: 0.15,
-    mix: { riparian: 3, valleyOak: 2 },
-    sideOnly: { riparian: -1, valleyOak: -1 },
+const FIN_OPEN = finale(
+  'open-grass',
+  'dryPasture',
+  [
+    POLES_RIGHT(5240, 5540),
+    { id: 'wheel-line', every: 0, side: 1, lateral: 44, at: [5290] },
+    { id: 'pipe-gate', every: 0, side: -1, lateral: 10.5, at: [5320] },
+  ],
+  { rows: { windbreak: 0.6 } },
+);
+const FIN_CREEK = finale(
+  'creek-trees',
+  'dryPasture',
+  [POLES_RIGHT(5240, 5540), { id: 'water-tower', every: 0, side: 1, lateral: 90, at: [5440] }],
+  {
+    rows: { windbreak: 0.5 },
+    // No water runs here (the creek ends at its last bridge, 5219): a few trees on the left, scattered.
+    trees: {
+      density: 0.15,
+      mix: { riparian: 3, valleyOak: 2 },
+      sideOnly: { riparian: -1, valleyOak: -1 },
+    },
   },
-});
+);
 const FIN_ORCHARD = finale(
   'canal-orchard',
   'orchardFloor',
@@ -377,7 +418,11 @@ const FIN_ORCHARD = finale(
 const FIN_DAM = finale(
   'dam-creek',
   'dryPasture',
-  [{ id: 'creek-trees', every: 0, side: -1, lateral: 34, span: [5800, 5866] }],
+  [
+    { id: 'creek-trees', every: 0, side: -1, lateral: 34, span: [5800, 5866] },
+    // The field lot for the finish: parked cars on a dirt lot, to the right behind the fence.
+    { id: 'field-lot', every: 0, side: 1, lateral: 26, at: [5845] },
+  ],
   {
     rows: { orchard: 1 },
     rowSide: { orchard: 1 },
@@ -394,6 +439,9 @@ const FIN_LINE = finale(
     { id: 'school', every: 0, side: -1, lateral: 31, at: [5940] },
     { id: 'crowd', every: 8.25, side: 0, lateral: 11, span: [5880, 5984] },
     { id: 'barrier-run', every: 0, side: 0, lateral: 11, span: [5984, 6070] },
+    { id: 'course-tape', every: 0, side: 0, lateral: 13.5, span: [5880, 5984] },
+    { id: 'finish-tents', every: 0, side: 1, lateral: 19, at: [5900] },
+    { id: 'toilets', every: 0, side: 1, lateral: 22, at: [5935] },
   ],
   { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
 );

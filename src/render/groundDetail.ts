@@ -9,7 +9,7 @@ import {
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { BakeJob } from './bakery';
-import { fieldAt, groundColorAt, hayKindAt } from './groundPalettes';
+import { fieldAt, groundColorAt } from './groundPalettes';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { hash2 } from './noise';
 import { shoulderAt, zoneWeights, type SceneryTable } from './sceneryZones';
@@ -36,11 +36,15 @@ const VERGE_BANDS = [
   { width: 1.4, shade: 0.8 },
   { width: 2.0, shade: 0.9 },
 ] as const;
-const ROW_SPACING = 4.5;
-const ROW_WIDTH = 1.5;
+const ROW_SPACING = 6;
+const ROW_WIDTH = 2.7;
 const ROW_BLOCK = 24;
 const ROW_NEAR = 14;
-const ROW_FAR = 110;
+const ROW_FAR = 150;
+/** The grounds the farm fields lie on. */
+const FARM = new Set(['hayGrain', 'dryPasture']);
+/** Row crops: tomato green, bean green, a gray-green. */
+const CROP_GREEN = [0x6c9a3c, 0x5f8a38, 0x7ba348] as const;
 /** Details lie this far above the ground as drawn, metres. */
 const LIFT = 0.12;
 
@@ -201,22 +205,43 @@ export function planDetail(input: DetailInput, from: number, to: number): Detail
         if (f) plan.flowers.push(f);
       }
     }
-    // Furrows in the farm fields: stubble shows pale lines, bare tilled ground dark ones, in blocks of 24 m, each
-    // field turned its own way (along the road or across it).
+    // The farm fields: tilled ground (dark furrows), stubble (pale lines), row crops (green rows), and fallow (a
+    // paler patch), in blocks of 24 m, each field its own kind and turned its own way (along the road or across it).
     const s0 = Math.floor(from / ROW_BLOCK) * ROW_BLOCK;
     for (let bs = s0; bs < to; bs += ROW_BLOCK) {
       for (let bl = ROW_NEAR; bl < ROW_FAR; bl += ROW_BLOCK) {
         const [sc, lc] = [bs + ROW_BLOCK / 2, bl + ROW_BLOCK / 2];
         if (sc < from || sc >= to) continue;
-        if (groundOf(table, sc) !== 'hayGrain') continue;
+        if (!FARM.has(groundOf(table, sc))) continue;
         const p = toWorld(track, sc, side * lc);
-        const kind = hayKindAt(p.x, p.z);
-        if (kind !== 2 && kind !== 3) continue;
+        const field = fieldAt(p.x, p.z);
+        const h = hash2(field, 0, 67);
+        if (h < 0.15) continue;
         if (clear(p.x, p.z) || onStrip(strips, sc, side, bl, bl + ROW_BLOCK, ROW_BLOCK / 2))
           continue;
-        const along = hash2(fieldAt(p.x, p.z), 0, 66) < 0.5;
-        const shade = kind === 3 ? 0.78 : 1.1;
-        const color = colorAt(sc, p.x, p.z);
+        const ground = colorAt(sc, p.x, p.z);
+        if (h >= 0.82) {
+          // Fallow: the whole block a shade paler.
+          plan.rows.push({
+            s0: bs,
+            s1: bs + ROW_BLOCK,
+            side,
+            l0: bl,
+            l1: bl + ROW_BLOCK,
+            s: sc,
+            lateral: side * lc,
+            color: ground,
+            shade: 1.14,
+          });
+          continue;
+        }
+        const [color, shade] =
+          h < 0.38
+            ? [ground, 0.58]
+            : h < 0.52
+              ? [ground, 1.25]
+              : [CROP_GREEN[Math.floor(hash2(field, 1, 68) * CROP_GREEN.length)]!, 1];
+        const along = hash2(field, 0, 66) < 0.5;
         if (along) {
           // Lines parallel to the road, at lateral multiples of the spacing.
           for (

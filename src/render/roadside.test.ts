@@ -301,8 +301,7 @@ describe('the straight beside the interstate', () => {
     expect(of('latticeTower', 0, 2000)).toEqual([]);
   });
 
-  it('stands no culvert headwall alone in the open: none on this straight, and elsewhere only at a dry wash with its sandy bed through it', () => {
-    expect(of('culvertHeadwall', 4400, 6000)).toEqual([]);
+  it('stands no culvert headwall alone in the open: each has a ditch running to it or the sandy bed of a dry wash through it', () => {
     for (const h of of('culvertHeadwall')) {
       const bed = plan.strips.filter(
         (s) =>
@@ -310,7 +309,8 @@ describe('the straight beside the interstate', () => {
           Math.sign(s.side) === Math.sign(h.lateral) &&
           Math.abs(s.s - h.s) < 12,
       );
-      expect(bed.length, `bed through the headwall at ${h.s}`).toBeGreaterThan(5);
+      const ditch = of('ditchSegment', h.s - 14, h.s + 14).length;
+      expect(bed.length > 5 || ditch >= 2, `bed or ditch at ${h.s}`).toBe(true);
     }
   });
 

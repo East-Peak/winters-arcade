@@ -76,7 +76,7 @@ describe('the ground detail of a stretch', () => {
     expect(near[0]!.shade).toBeLessThan(far[0]!.shade);
   });
 
-  it('draws furrows in the farm fields of the valley, in lines 4.5 m apart, and none on the hills', () => {
+  it('draws furrows in the farm fields of the valley, in lines 6 m apart, and none on the hills', () => {
     const valley = plan(4300, 4630);
     expect(valley.rows.length).toBeGreaterThan(20);
     expect(plan(2800, 3050).rows).toEqual([]);

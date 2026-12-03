@@ -7,6 +7,7 @@ import { poleProps } from './poles';
 import { ruralHomeProps } from './ruralHomes';
 import { signProps } from './signs';
 import { rangeSignProps } from './rangeSigns';
+import { fieldProps } from './fieldProps';
 import { landmarkProps } from './landmarks';
 import { ranchProps } from './ranchProps';
 import { spectatorProps } from './spectators';
@@ -31,4 +32,5 @@ export const PROP_LIBRARY: readonly PropSpec[] = [
   ...rangeSignProps,
   ...ranchProps,
   ...landmarkProps,
+  ...fieldProps,
 ];
