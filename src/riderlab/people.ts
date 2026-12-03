@@ -34,6 +34,7 @@ import {
   tractorWagonLump,
 } from '../render/props/farmKit';
 import { treeLump } from '../render/props/treeKit';
+import { RANGE_PROPS, rangeLab } from './rangeLab';
 import { BUILDING_NEAR } from '../render/props/buildingKit';
 import { PROP_LIBRARY } from '../render/props/index';
 import { flatGeometry } from '../render/props/smoothProps';
@@ -197,6 +198,14 @@ export function startPeopleLab(): void {
         scene.add(m);
       });
     });
+  }
+  const range = q.has('range');
+  if (range) {
+    // The props of the range road beside a person (and the rider), at the world's scale.
+    const standing = new Mesh(personFigure('standing', 1).geometry, material(DEFAULT_STYLE));
+    standing.scale.setScalar(PERSON_SCALE);
+    scene.add(standing);
+    rangeLab(scene, q.get('items')?.split(',') ?? RANGE_PROPS);
   }
   const life = q.has('life');
   if (life) {
@@ -366,14 +375,25 @@ export function startPeopleLab(): void {
   const shirt = num('shirt', 0);
   const rider = createRider(1, false, 'round', DEFAULT_STYLE);
   if (brokenHead) rider.root.visible = false;
-  if (feed || street || roadside || trees || buildings || farm || life || lod)
+  if (feed || street || roadside || trees || buildings || farm || life || lod || range)
     rider.root.position.set(-2.4, 0, 0);
   poseRider(rider, riderView({ ...labDefaults(), pose: 'seated' }), 0.3, 0);
   rider.root.position.set(0, 0, 0);
   scene.add(rider.root);
   const mat = material(DEFAULT_STYLE);
   PERSON_POSES.forEach((pose, i) => {
-    if (brokenHead || feed || street || roadside || trees || buildings || farm || life || lod)
+    if (
+      brokenHead ||
+      feed ||
+      street ||
+      roadside ||
+      trees ||
+      buildings ||
+      farm ||
+      life ||
+      lod ||
+      range
+    )
       return;
     const mesh = new Mesh(personFigure(pose, shirt, 0, 0.7).geometry, mat);
     mesh.scale.setScalar(PERSON_SCALE);
@@ -389,7 +409,16 @@ export function startPeopleLab(): void {
   friend.scale.setScalar(PERSON_SCALE);
   friend.position.set(-spacing, 0, 0);
   friend.visible =
-    !brokenHead && !feed && !street && !roadside && !trees && !buildings && !farm && !life && !lod;
+    !brokenHead &&
+    !feed &&
+    !street &&
+    !roadside &&
+    !trees &&
+    !buildings &&
+    !farm &&
+    !life &&
+    !lod &&
+    !range;
   scene.add(friend);
   const focus = q.get('focus') ?? 'all';
   const count = PERSON_POSES.length + 1;
@@ -406,7 +435,7 @@ export function startPeopleLab(): void {
   camera.updateProjectionMatrix();
   const target: [number, number, number] = brokenHead
     ? [0, num('ty', 1.6), 0]
-    : feed || street || roadside || trees || buildings || farm || life || lod
+    : feed || street || roadside || trees || buildings || farm || life || lod || range
       ? [num('tx', 6), num('ty', 2), 0]
       : [targetX, num('ty', 1.5), 0];
   camera.position.set(

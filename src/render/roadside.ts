@@ -453,6 +453,9 @@ export function planRoadside(
       ['haul-truck', 'haulingTruck', (h, sd) => yawAlong(h) + (sd > 0 ? 0 : PI)],
       ['highway-sign', 'highwaySign', yawToRiders],
       ['mile-marker', 'mileMarker', yawToRiders],
+      ['paddle-post', 'paddlePost', yawToRiders],
+      ['county-shield', 'countyShield', yawToRiders],
+      ['cattle-crossing', 'cattleCrossing', yawToRiders],
       ['school', 'schoolBuilding', yawToRoad],
       ['ditch', 'ditchSegment', (h) => yawAlong(h)],
       ['lamp-post', 'lampPost', yawToRoad],
@@ -725,6 +728,21 @@ export function planRoadside(
           bend.start - 55,
           outside,
           curveSet.lateral,
+          yawToRiders,
+        );
+      }
+    }
+    // A curve warning with its advisory speed plate, ahead of the bend, on its outside.
+    const advisory = setOf(zone, 'advisory-curve');
+    if (advisory) {
+      for (const bend of bends(advisory.count ?? 1, 220)) {
+        const outside: Side = bend.turn > 0 ? -1 : 1;
+        put(
+          c,
+          `curveAdvisory:${bend.turn > 0 ? 'right' : 'left'}`,
+          bend.start - 70,
+          outside,
+          advisory.lateral,
           yawToRiders,
         );
       }

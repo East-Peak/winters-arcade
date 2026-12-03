@@ -593,7 +593,7 @@ describe('the last road: grass, creek trees, orchard, the dam, the canal, the sc
     expect(school!.lateral).toBeGreaterThan(-40);
     expect(school!.lateral).toBeLessThan(-30);
     expect(of('sheep')).toEqual([]);
-    expect(of('mileMarker')).toEqual([]);
+    expect(of('mileMarker', 4300, 6000)).toEqual([]);
   });
 
   it('has 20 to 27 spectators and barriers along the last 120 m', () => {
@@ -676,6 +676,40 @@ describe('the crowd and the town blocks street furniture', () => {
           ).toBeGreaterThanOrEqual(0.8);
         }
       }
+    }
+  });
+});
+
+describe('the climb and the descent have a county road around them', () => {
+  const inClimb = (prop: string | RegExp) => of(prop, 2560, 3400);
+  const inDescent = (prop: string | RegExp) => of(prop, 3400, 4300);
+
+  it('has a mile post about every 300 m and white paddle posts about every 48 m, on the climb and the descent', () => {
+    for (const where of [inClimb, inDescent]) {
+      expect(where('mileMarker').length).toBeGreaterThanOrEqual(2);
+      expect(where('paddlePost').length).toBeGreaterThanOrEqual(8);
+    }
+    for (const p of of('mileMarker', 2560, 4300)) expect(p.lateral).toBeGreaterThan(0);
+    for (const p of of('paddlePost', 2560, 4300)) expect(p.lateral).toBeLessThan(0);
+  });
+
+  it('warns of the curves with advisory speed plates, of cattle at the ranch entrance, and shows a county route shield', () => {
+    expect(inClimb(/^curveAdvisory:/).length).toBeGreaterThanOrEqual(1);
+    expect(inDescent(/^curveAdvisory:/).length).toBeGreaterThanOrEqual(1);
+    expect(of(/^curveAdvisory:/, 2560, 4300).length).toBeGreaterThanOrEqual(3);
+    expect(inClimb('cattleCrossing')).toHaveLength(1);
+    expect(
+      inClimb('countyShield').length + inDescent('countyShield').length,
+    ).toBeGreaterThanOrEqual(2);
+  });
+
+  it('puts every one of them beyond the shoulder, facing the riders coming up to it', () => {
+    for (const p of of(
+      /^(curveAdvisory|cattleCrossing|countyShield|paddlePost|mileMarker)/,
+      2560,
+      4300,
+    )) {
+      expect(Math.abs(p.lateral), p.prop).toBeGreaterThan(8.5);
     }
   });
 });

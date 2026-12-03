@@ -211,13 +211,21 @@ const climb = (
   rows: {},
   scrub: 0.5,
   shoulder: { color: 0xc4a066, out: 8.5 },
-  roadside: [{ id: 'rock-outcrop', every: 140, side: 1, lateral: 11 }, ...roadside],
+  roadside: [
+    { id: 'rock-outcrop', every: 140, side: 1, lateral: 11 },
+    // A county road's furniture: a mile post every 300 m on the right, a white paddle post every 48 m on the left.
+    { id: 'mile-marker', every: 300, side: 1, lateral: 9.7 },
+    { id: 'paddle-post', every: 48, side: -1, lateral: 9.7 },
+    ...roadside,
+  ],
   backdrop: 'hills',
 });
 const OPEN_OAKS = { foothillOak: 3, valleyOak: 1, grayPine: 0.2 } as const;
 const CLIMB_OPEN_A = climb('climb-open-a', 0.18, OPEN_OAKS, [
   homes(1, 30, [2722]),
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
+  { id: 'county-shield', every: 0, side: 1, lateral: 9.8, at: [2735] },
+  { id: 'cattle-crossing', every: 0, side: 1, lateral: 9.8, at: [2690] },
 ]);
 /** The oak woodland patch, denser on the left (the blue oaks are left-only). */
 const CLIMB_WOODS = climb(
@@ -240,6 +248,7 @@ const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
   homes(-1, 26, [3179]),
   homes(-1, 46, [3190]),
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
+  { id: 'advisory-curve', every: 0, side: 1, lateral: 9.8, count: 1 },
   { id: 'vulture', every: 0, side: 1, lateral: 30, at: [3320, 3395] },
   { id: 'crowd', every: 6.75, side: 0, lateral: 10.5, span: [3388, 3416] },
 ]);
@@ -256,6 +265,10 @@ const DESCENT: ZoneRecipe = {
     { id: 'guardrail', every: 0, side: 1, lateral: 9.2, count: 3 },
     { id: 'chevron-board', every: 0, side: 1, lateral: 9.2 },
     { id: 'rock-outcrop', every: 130, side: 1, lateral: 11 },
+    { id: 'mile-marker', every: 300, side: 1, lateral: 9.7 },
+    { id: 'paddle-post', every: 48, side: -1, lateral: 9.7 },
+    { id: 'county-shield', every: 0, side: -1, lateral: 9.8, at: [3870] },
+    { id: 'advisory-curve', every: 0, side: 1, lateral: 9.8, count: 2 },
     { id: 'barn', every: 0, side: 1, lateral: 62, at: [4228] },
   ],
   backdrop: 'hills',

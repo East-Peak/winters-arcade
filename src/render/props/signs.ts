@@ -10,7 +10,7 @@ type Pt = readonly [number, number];
 const mirror = (pts: readonly Pt[]): Pt[] => pts.map(([x, y]): Pt => [-x, y]).reverse();
 
 /** A thick polyline as one quad per segment, counter-clockwise from the front. */
-function thickPath(pts: readonly Pt[], w: number): Pt[][] {
+export function thickPath(pts: readonly Pt[], w: number): Pt[][] {
   const quads: Pt[][] = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     const [x0, y0] = nth(pts, i);
@@ -42,7 +42,7 @@ function arrowHead(tip: Pt, dir: Pt, len: number, half: number): Pt[] {
  * A square steel post behind a sign, from the ground to `top`, on a breakaway base: a plinth, a short
  * stub, a coupling plate with bolts, then the post.
  */
-function signPost(b: PropBuilder, x: number, top: number, halfWidth = 0.035): void {
+export function signPost(b: PropBuilder, x: number, top: number, halfWidth = 0.035): void {
   const h = halfWidth + 0.005;
   slab(b, [x - h - 0.04, 0, -0.115], [x + h + 0.04, 0.05, 0.035], PROP.concrete, true);
   slab(b, [x - h, 0.05, -0.075], [x + h, 0.32, -0.005], PROP.steelDark, true);
@@ -63,7 +63,7 @@ function signPost(b: PropBuilder, x: number, top: number, halfWidth = 0.035): vo
 }
 
 /** A sign face's edge: walls from the face (z = 0) back to its thickness, so a sign has a rim, not a sheet. */
-function rim(b: PropBuilder, pts: readonly Pt[], color: number, depth = 0.035): void {
+export function rim(b: PropBuilder, pts: readonly Pt[], color: number, depth = 0.035): void {
   for (let i = 0; i < pts.length; i++) {
     const [x0, y0] = nth(pts, i);
     const [x1, y1] = nth(pts, (i + 1) % pts.length);
@@ -81,7 +81,7 @@ function rim(b: PropBuilder, pts: readonly Pt[], color: number, depth = 0.035): 
 }
 
 /** A polygon with its corners cut, so a sign face has rounded corners rather than points. */
-function chamfer(pts: readonly Pt[], k: number): Pt[] {
+export function chamfer(pts: readonly Pt[], k: number): Pt[] {
   const out: Pt[] = [];
   for (let i = 0; i < pts.length; i++) {
     const a = nth(pts, (i + pts.length - 1) % pts.length);
@@ -97,7 +97,7 @@ function chamfer(pts: readonly Pt[], k: number): Pt[] {
 }
 
 /** A bolt head: a small dark square on the sign's face. */
-function bolt(b: PropBuilder, x: number, y: number, z: number): void {
+export function bolt(b: PropBuilder, x: number, y: number, z: number): void {
   const e = 0.014;
   b.quad(
     [x - e, y - e, z],
@@ -109,7 +109,7 @@ function bolt(b: PropBuilder, x: number, y: number, z: number): void {
 }
 
 const STOP_R = 0.375 / Math.cos(Math.PI / 8);
-const SIGN_CENTER = 2.1;
+export const SIGN_CENTER = 2.1;
 
 /** A stop sign: red octagon with a white rim, 0.75 m across, on a steel post. */
 export function stopSign(b: PropBuilder): void {
@@ -190,6 +190,19 @@ function diamondMarks(variant: DiamondVariant): Pt[][] {
 
 /** A yellow diamond warning sign, 0.75 m a side, with a black symbol drawn from plain polygons. */
 export function diamondSign(b: PropBuilder, variant: DiamondVariant): void {
+  diamondFrame(b);
+  for (const shape of diamondMarks(variant)) {
+    plate(
+      b,
+      shape.map(([x, y]): Pt => [x, y + SIGN_CENTER]),
+      0.016,
+      PROP.signBlack,
+    );
+  }
+}
+
+/** The post and the yellow diamond of a warning sign, without its symbol. */
+export function diamondFrame(b: PropBuilder): void {
   const r = 0.75 / Math.SQRT2;
   signPost(b, 0, SIGN_CENTER);
   // A diamond with its corners cut round, a black border band and a rim.
@@ -204,14 +217,6 @@ export function diamondSign(b: PropBuilder, variant: DiamondVariant): void {
       SIGN_CENTER + Math.sin(q * (Math.PI / 2)) * r * 0.62,
       0.012,
     );
-  for (const shape of diamondMarks(variant)) {
-    plate(
-      b,
-      shape.map(([x, y]): Pt => [x, y + SIGN_CENTER]),
-      0.016,
-      PROP.signBlack,
-    );
-  }
 }
 
 /** A curve-marking chevron board: a yellow plate with a black chevron, 0.76 m by 0.9 m. */

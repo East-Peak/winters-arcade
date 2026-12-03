@@ -68,6 +68,12 @@ export const SCALED_FLAT: ReadonlySet<string> = new Set([
   'diamondSign:curveRight',
   'diamondSign:narrowBridge',
   'chevronBoard',
+  'curveAdvisory:left',
+  'curveAdvisory:right',
+  'cattleCrossing',
+  'countyShield',
+  'paddlePost',
+  'mileMarker',
 ]);
 
 const TAGS: Readonly<Record<string, string>> = {
