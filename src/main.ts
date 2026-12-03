@@ -211,7 +211,17 @@ const game = createGame({
   wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
   advance: (race, control) => stepRace(race, control, world.current.track),
   autopilot: (race) => autopilot(world.current.track, race),
-  finalTable: (race) => results(race, world.current.track),
+  finalTable: (race) => {
+    const table = results(race, world.current.track);
+    // Dev aid: ?place=2 gives the player that finishing place, to look at each prize.
+    const want = DEV_AIDS ? Number(params.get('place')) : 0;
+    const you = table.findIndex((r) => r.isPlayer);
+    if (!(want >= 1 && want <= table.length) || you < 0) return table;
+    const moved = [...table];
+    const [mine] = moved.splice(you, 1);
+    if (mine) moved.splice(want - 1, 0, mine);
+    return moved.map((r, i) => ({ ...r, place: i + 1 }));
+  },
   reactions,
   audio,
   tracker,
@@ -231,6 +241,11 @@ const game = createGame({
     pauseButton,
     bubble,
     touchDevice,
+    stage: {
+      show: (entries, sink) => scene?.showPodium(entries, sink),
+      frame: (beside) => scene?.framePodium(beside),
+      hide: () => scene?.hidePodium(),
+    },
     onNewRace: () => world.current.painter.reset(),
   }),
   after: (fn, ms) => {
@@ -285,7 +300,7 @@ async function boot(): Promise<void> {
       res: parseResolution(params, DEV_AIDS),
       riders: parseRiderModel(params, DEV_AIDS),
       cam,
-      style: parseStyle(params, DEV_AIDS || flyby),
+      style: parseStyle(params, DEV_AIDS),
     },
   });
   const drawn = scene;

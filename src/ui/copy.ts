@@ -95,6 +95,11 @@ export const COPY = {
     ['Ease off', 'Both thumbs down low to drop back and recover faster.'],
     ['The yellow line', `Cross it while the ref’s beacon is flashing and it’s ${PENALTY.amount}.`],
   ],
+  /** The title's button that opens the how-to panel. */
+  howToPlay: 'How to play',
+  /** Above the race buttons on the title: the buttons are the start. */
+  pickRace: 'Pick a race · Space starts it',
+  pickRaceTouch: 'Tap a race to start',
   keys: 'A / D steer · W push · S ease off · Space boost · M mute',
   replay: 'Race again',
   copyLink: 'Copy link',
@@ -110,6 +115,35 @@ export const COPY = {
   resume: 'Resume',
   restart: 'Restart',
   quit: 'Quit to title',
+} as const;
+
+/** The podium after the finish: the prize table, the receipt and the buttons. */
+export const PODIUM_COPY = {
+  skip: 'SKIP',
+  next: 'NEXT ▸',
+  continueLabel: 'CONTINUE ▸',
+  net: 'NET',
+  /** Under the podium for a rider who is not on it: where they finished. */
+  youFinished: (place: string): string => `You finished ${place}`,
+  /** What it costs to turn up: the receipt's lines, in order. */
+  expenses: ['Bike', 'Wheels', 'Gas', 'Entry', 'Coffee'],
+  prizeLine: 'Prize',
+  check: {
+    payTo: 'PAY TO THE ORDER OF:',
+    payee: 'YOU',
+    words: 'TWENTY DOLLARS AND 00/100',
+  },
+  walnutsLabel: 'WALNUTS',
+  prizes: {
+    check: { name: 'A novelty check', ledger: '+$20' },
+    socks: { name: 'A pair of socks', ledger: 'Pair of socks' },
+    walnuts: { name: 'A bag of Winters walnuts', ledger: 'Walnuts' },
+    sock: { name: 'One sock', ledger: 'One sock' },
+    last: { caption: '6TH: the satisfaction of finishing.', ledger: 'Satisfaction' },
+  },
+  /** "2ND PLACE" and "WINS…" are said as two beats of one line. */
+  placeLine: (place: string): string => `${place} PLACE`,
+  winsLine: 'WINS…',
 } as const;
 
 /** What the ref yells, by bust number. */

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadTrack } from '../track';
 import { createStageView } from './stageView';
 
-function rig(touchDevice: boolean) {
+function rig(touchDevice: boolean, withStage = false) {
   const screens = document.createElement('div');
   document.body.append(screens);
   const calls = {
@@ -17,7 +17,13 @@ function rig(touchDevice: boolean) {
     settle: vi.fn(),
     fresh: vi.fn(),
   };
+  const stage = {
+    show: vi.fn(),
+    frame: vi.fn(),
+    hide: vi.fn(),
+  };
   const view = createStageView({
+    ...(withStage ? { stage } : {}),
     screens,
     hud: { setVisible: calls.hud, reset: calls.hudReset },
     readouts: { setVisible: calls.readouts, reset: calls.reset },
@@ -45,7 +51,7 @@ function rig(touchDevice: boolean) {
       subscribe: () => () => undefined,
     },
   };
-  return { view, screens, calls, handlers, pause };
+  return { view, screens, calls, handlers, pause, stage };
 }
 afterEach(() => document.body.replaceChildren());
 
@@ -109,5 +115,63 @@ describe('the stage as the game changes screen', () => {
     view.finished(true);
     expect(calls.settle).toHaveBeenCalledOnce();
     expect(calls.touch).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('the podium in the scene', () => {
+  const ids = ['you', 'a', 'b', 'c', 'd', 'e'];
+  const race = { riders: ids.map((id) => ({ profile: { id } })) } as never;
+  const table = ids.map((id, i) => ({
+    id,
+    name: id === 'you' ? 'You' : id,
+    isPlayer: id === 'you',
+    place: i + 1,
+    totalTime: 80 + i,
+    penaltySeconds: 0,
+    status: 'finished' as const,
+  }));
+
+  it('stands the first three on it, each by the rider’s place in the race, 2nd first', () => {
+    const { view, stage } = rig(false, true);
+    view.podium(table, race, vi.fn());
+    expect(stage.show).toHaveBeenCalledOnce();
+    expect(stage.show.mock.calls[0]?.[0]).toEqual([
+      { rider: 1, place: 2 },
+      { rider: 0, place: 1 },
+      { rider: 2, place: 3 },
+    ]);
+  });
+
+  it('starts with the picture whole: the card has not come up yet', () => {
+    const { view, stage } = rig(false, true);
+    view.podium(table, race, vi.fn());
+    expect(stage.frame).toHaveBeenLastCalledWith(false);
+  });
+
+  it('does not stand anyone up for a rider who did not finish', async () => {
+    const { view, stage } = rig(false, true);
+    const dq = table.map((r) =>
+      r.isPlayer ? { ...r, status: 'dq' as const, totalTime: null } : r,
+    );
+    view.podium(dq, race, vi.fn());
+    expect(stage.show).not.toHaveBeenCalled();
+  });
+
+  it('keeps the podium behind the results, and takes it away for the next race or the title', () => {
+    const { view, screens, stage, handlers } = rig(false, true);
+    view.podium(table, race, vi.fn());
+    view.results(table, handlers, null);
+    expect(stage.hide).not.toHaveBeenCalled();
+    expect(screens.querySelector('.screen')?.classList.contains('over-podium')).toBe(true);
+    view.race();
+    expect(stage.hide).toHaveBeenCalledOnce();
+    view.title(handlers);
+    expect(stage.hide).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts the results over the plain view when there was no ceremony', () => {
+    const { view, screens, handlers } = rig(false, true);
+    view.results(table, handlers, null);
+    expect(screens.querySelector('.screen')?.classList.contains('over-podium')).toBe(false);
   });
 });

@@ -427,6 +427,14 @@ export interface RoundJoints {
   ankles: readonly [Object3D, Object3D];
   knees: readonly [Object3D, Object3D];
   hands: readonly [Object3D, Object3D];
+  /** Left then right: the hip pivots, and the arms' two segments (the podium stands the rider up by these). */
+  hips: readonly [Object3D, Object3D];
+  upperArms: readonly [Object3D, Object3D];
+  foreArms: readonly [Object3D, Object3D];
+  /** Everything that is the bike (frame, wheels, cranks) and the pedals: hidden when the rider stands. */
+  bikeParts: readonly Object3D[];
+  /** The head's pivot, which keeps it level whatever the back does. */
+  head: Object3D;
   /** The body mesh (torso, neck, pockets): the pelvis volume is in it. */
   body: Mesh;
   /** Everything that is the rider and not the bike (so a viewer can show the bike alone). */
@@ -2221,6 +2229,11 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       ankles: [ankles[0]!, ankles[1]!],
       knees: [knees[0]!, knees[1]!],
       hands: [hands[0]!, hands[1]!],
+      hips: [hips[0]!, hips[1]!],
+      upperArms: [upperArms[0]!, upperArms[1]!],
+      foreArms: [foreArms[0]!, foreArms[1]!],
+      bikeParts: [bike, ...pedals],
+      head,
       body: bodyMesh,
       riderParts: [torso, ...upperArms, ...foreArms, ...hips, ...knees, ...ankles],
       wheels,
