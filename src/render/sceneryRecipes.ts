@@ -252,6 +252,8 @@ const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
   homes(-1, 26, [3179]),
   homes(-1, 46, [3190]),
   wireFence(3160, 3400),
+  // The hilltop radio mast, on the uphill side, a blinking red light at its top.
+  { id: 'radio-mast', every: 0, side: 1, lateral: 70, at: [3232] },
   { id: 'ranch-entrance', every: 0, side: 1, lateral: 10.5, at: [3275] },
   { id: 'curve-sign', every: 0, side: 1, lateral: 9.5, count: 1 },
   { id: 'advisory-curve', every: 0, side: 1, lateral: 9.8, count: 1 },
@@ -276,6 +278,9 @@ const DESCENT: ZoneRecipe = {
     { id: 'county-shield', every: 0, side: -1, lateral: 9.8, at: [3870] },
     { id: 'advisory-curve', every: 0, side: 1, lateral: 9.8, count: 2 },
     { id: 'barn', every: 0, side: 1, lateral: 62, at: [4228] },
+    // The descent's two landmarks: a fruit stand pulled off the road, a hay barn with a rusted roof on the hill.
+    { id: 'fruit-stand', every: 0, side: -1, lateral: 15, at: [3893] },
+    { id: 'hay-barn', every: 0, side: 1, lateral: 42, at: [4095] },
   ],
   backdrop: 'hills',
 };

@@ -52,6 +52,7 @@ import {
   type PersonLod,
 } from './personLod';
 import { buildMoments, pickDogRun } from './moments';
+import { MAST_TOP } from './props/landmarks';
 import { usePhoto } from './photoMaterial';
 import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
@@ -628,6 +629,9 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       .filter((p) => p.prop === 'windmill')
       .map((p) => ({ x: p.x, y: p.y, z: p.z, yaw: p.yaw })),
     pickDogRun(roadside.lines),
+    roadside.placements
+      .filter((p) => p.prop === 'radioMast')
+      .map((p) => ({ x: p.x, y: p.y + MAST_TOP, z: p.z })),
   );
   if (moments) {
     group.add(moments.group);

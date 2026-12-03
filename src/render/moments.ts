@@ -1,10 +1,17 @@
-import { BufferGeometry, Group, Mesh, type PerspectiveCamera } from 'three';
+import {
+  BufferGeometry,
+  Group,
+  IcosahedronGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  type PerspectiveCamera,
+} from 'three';
 import type { Track } from '../track/types';
 import { toWorld } from '../track/query';
 import { DEFAULT_STYLE } from './look';
 import type { Line } from './lines';
 import { dogLump, windmillWheelLump, WINDMILL_HUB, type DogPose } from './props/momentKit';
-import { dogAt } from './reaction';
+import { beaconLit, dogAt } from './reaction';
 import { PERSON_SCALE } from './personBody';
 import { material } from './riderRound';
 import type { TerrainField } from './terrainField';
@@ -67,6 +74,16 @@ export interface WheelSite {
   readonly yaw: number;
 }
 
+/** A mast's beacon: where the light is. */
+export interface BeaconSite {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** The beacon shows from this far, metres: a red point on the skyline well past the fog. */
+const BEACON_SHOWN = 1500;
+
 export interface Moments {
   readonly group: Group;
   /** Called each frame from the frame clock: the player's lap distance and the camera. */
@@ -81,8 +98,9 @@ export function buildMoments(
   field: TerrainField,
   wheels: readonly WheelSite[],
   dog: DogRun | null,
+  beacons: readonly BeaconSite[] = [],
 ): Moments | null {
-  if (wheels.length === 0 && !dog) return null;
+  if (wheels.length === 0 && !dog && beacons.length === 0) return null;
   const group = new Group();
   group.name = 'moments';
   const toon = material(DEFAULT_STYLE);
@@ -100,6 +118,18 @@ export function buildMoments(
     group.add(m);
     return m;
   });
+  // The beacons: one small red ball each, lit in turn, scaled up with distance so it stays a few pixels across, and
+  // past the fog (it is a light, not a surface).
+  const lamp = new MeshBasicMaterial({ color: 0xff2a1a, fog: false });
+  const lampGeometry = new IcosahedronGeometry(0.45, 0);
+  const beaconMeshes = beacons.map((site) => {
+    const m = new Mesh(lampGeometry, lamp);
+    m.position.set(site.x, site.y, site.z);
+    m.visible = false;
+    m.name = 'mast-beacon';
+    group.add(m);
+    return m;
+  });
   let poses: Record<DogPose, BufferGeometry> | null = null;
   const path = dog ? pathOf(track, field, dog) : null;
   const dogMesh = dog ? new Mesh(new BufferGeometry(), toon) : null;
@@ -114,6 +144,13 @@ export function buildMoments(
   return {
     group,
     update(time, playerS, camera) {
+      const lit = beaconLit(time);
+      beacons.forEach((site, i) => {
+        const d = Math.hypot(camera.position.x - site.x, camera.position.z - site.z);
+        const mesh = beaconMeshes[i]!;
+        mesh.visible = lit && d < BEACON_SHOWN;
+        mesh.scale.setScalar(Math.max(1, d / 110));
+      });
       for (let i = 0; i < wheels.length; i++) {
         const w = wheels[i]!;
         const mesh = wheelMeshes[i]!;

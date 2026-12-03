@@ -62,3 +62,8 @@ export function dogAt(playerS: number, run: { from: number; to: number }): DogSt
 
 /** The motion kind of a vertex that does not move (see motionMaterial.ts). */
 export const MOTION_NONE = 9;
+
+/** The radio mast's red beacon: lit for the first 0.7 s of every 2 s, at time `t` (s). */
+export function beaconLit(t: number): boolean {
+  return ((t % 2) + 2) % 2 < 0.7;
+}

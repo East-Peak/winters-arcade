@@ -450,6 +450,8 @@ export function planRoadside(
       ['ranchette', 'farmhouse', yawToRoad],
       ['tank-house', 'tankHouse', yawToRoad],
       ['produce-stand', 'produceStand', yawToRoad],
+      ['fruit-stand', 'fruitStand', yawToRoad],
+      ['hay-barn', 'hayBarn', yawToRoad],
       ['mailbox-cluster', 'mailboxCluster', yawToRoad],
       ['orchard-tractor', 'tractorWagon', (h, sd) => yawAlong(h) + (sd > 0 ? 0 : PI)],
       ['haul-truck', 'haulingTruck', (h, sd) => yawAlong(h) + (sd > 0 ? 0 : PI)],
@@ -495,6 +497,20 @@ export function planRoadside(
       const shoulder = shoulderAt(table, slot.s).out;
       for (const [from, to] of bands(ROAD_EDGE, slot.lateral + 3)) {
         c.strips.push({ s: slot.s, width: 3.5, side: slot.side, from, to, shoulder });
+      }
+    }
+
+    // A hilltop radio mast stands on the uphill side, in a fenced yard, its beacon blinking (moments.ts).
+    for (const slot of id('radio-mast')) {
+      const [r, l] = [toWorld(track, slot.s, slot.lateral), toWorld(track, slot.s, -slot.lateral)];
+      const up: Side = field.heightAt(r.x, r.z) >= field.heightAt(l.x, l.z) ? 1 : -1;
+      put(c, 'radioMast', slot.s, up, slot.lateral, yawToRoad, { free: true, reach: 10 });
+    }
+    // A fruit stand pulls off the road onto a gravel apron.
+    for (const slot of id('fruit-stand')) {
+      const shoulder = shoulderAt(table, slot.s).out;
+      for (const [from, to] of bands(ROAD_EDGE, slot.lateral + 4)) {
+        c.strips.push({ s: slot.s, width: 9, side: slot.side, from, to, shoulder });
       }
     }
 

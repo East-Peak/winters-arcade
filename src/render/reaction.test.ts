@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEER, dogAt, REACH, reactionWeight, swayOffset } from './reaction';
+import { beaconLit, CHEER, dogAt, REACH, reactionWeight, swayOffset } from './reaction';
 
 describe('who reacts when', () => {
   it('does nothing for a person far ahead, and cheers fully as the rider comes up to them', () => {
@@ -62,5 +62,17 @@ describe('the dog on the fence run', () => {
   it('stops and sits at the end of the run for good', () => {
     expect(dogAt(200, run)).toEqual({ s: 160, mode: 'sit' });
     expect(dogAt(900, run)).toEqual({ s: 160, mode: 'sit' });
+  });
+});
+
+describe('the mast beacon', () => {
+  it('flashes red for 0.7 s of every 2 s, the same each cycle', () => {
+    expect(beaconLit(0)).toBe(true);
+    expect(beaconLit(0.69)).toBe(true);
+    expect(beaconLit(0.71)).toBe(false);
+    expect(beaconLit(1.99)).toBe(false);
+    expect(beaconLit(2.3)).toBe(true);
+    expect(beaconLit(101.3)).toBe(false);
+    expect(beaconLit(-0.5)).toBe(false);
   });
 });

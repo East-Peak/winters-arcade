@@ -745,3 +745,18 @@ describe('the ranch entrances on the climb', () => {
     for (const s of [2640, 3060, 3300]) expect(covered(s), `wire at ${s}`).toBe(true);
   });
 });
+
+describe('the landmarks of the empty stretches', () => {
+  it('has a radio mast on the climb, well off the road, and a hay barn and a fruit stand on the descent', () => {
+    const [mast] = of('radioMast', 2560, 3400);
+    expect(mast).toBeDefined();
+    expect(Math.abs(mast!.lateral)).toBeGreaterThan(60);
+    expect(of('radioMast')).toHaveLength(1);
+    const [barn] = of('hayBarn', 3400, 4300);
+    const [stand] = of('fruitStand', 3400, 4300);
+    expect(barn).toBeDefined();
+    expect(stand).toBeDefined();
+    expect(Math.abs(stand!.lateral)).toBeLessThan(20);
+    expect(Math.abs(barn!.lateral)).toBeGreaterThan(30);
+  });
+});
