@@ -21,15 +21,25 @@ const BEHIND = 300;
 
 export class Bakery {
   private readonly queue: { job: BakeJob; done: number }[];
-  /** How many jobs there were to begin with. */
-  readonly total: number;
+  private jobCount: number;
+
+  /** How many jobs there have been (those added later included). */
+  get total(): number {
+    return this.jobCount;
+  }
 
   constructor(
     jobs: readonly BakeJob[],
     private readonly now: () => number = () => performance.now(),
   ) {
     this.queue = jobs.map((job) => ({ job, done: 0 }));
-    this.total = jobs.length;
+    this.jobCount = jobs.length;
+  }
+
+  /** More jobs, to be taken with the rest. */
+  add(jobs: readonly BakeJob[]): void {
+    for (const job of jobs) this.queue.push({ job, done: 0 });
+    this.jobCount += jobs.length;
   }
 
   /** Jobs not yet finished within `range` metres (in the plan) of `from`. */

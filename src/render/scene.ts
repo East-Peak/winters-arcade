@@ -42,10 +42,12 @@ import { FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
-import { Bakery } from './bakery';
+import { Bakery, type BakeJob } from './bakery';
 
 /** Before the first frame the near models are made within this far of the start, metres; the rest are baked after. */
 const NEAR_AT_START = 150;
+/** The ground is built before the first frame within this many metres of the start (the fog ends at 560 m). */
+const TERRAIN_EAGER = 560;
 /** A slice of baking after each frame, milliseconds. */
 const BAKE_SLICE_MS = 8;
 /** A tile this near the camera counts as near: its near model must be ready before a frame is measured, metres. */
@@ -253,9 +255,21 @@ export class GameScene {
       nearAround: NEAR_AT_START,
     });
     this.bakery = (props.userData.bakery as Bakery | undefined) ?? null;
+    // The ground within sight of the start is built now; the rest of the lap's ground waits for the bakery.
+    const startAt = toWorld(shown, 0, 0);
+    const terrain = buildTerrainMesh(field, this.zones, {
+      x: startAt.x,
+      z: startAt.z,
+      radius: TERRAIN_EAGER,
+    });
+    const terrainJobs = terrain.userData.jobs as BakeJob[];
+    if (terrainJobs.length > 0) {
+      if (this.bakery) this.bakery.add(terrainJobs);
+      else this.bakery = new Bakery(terrainJobs);
+    }
     this.bakeTotal = this.bakery?.total ?? 0;
     root.add(
-      buildTerrainMesh(field, this.zones),
+      terrain,
       buildRoad(
         shown,
         pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
@@ -280,7 +294,8 @@ export class GameScene {
     const tiles: GameScene['tiles'] = [];
     root.traverse((node) => {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
-      node.geometry.computeBoundingSphere();
+      // A mesh the bakery has yet to fill carries the sphere it will fill: that one stands.
+      if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
       const sphere = node.geometry.boundingSphere;
       // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
       if (sphere) {

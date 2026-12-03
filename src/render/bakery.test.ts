@@ -71,3 +71,21 @@ describe('the bakery as the budget check reads it', () => {
     expect(bakery.pendingWithin(new Vector3(0, 0, 0), 1e9)).toBe(0);
   });
 });
+
+describe('a bakery given more jobs later', () => {
+  it('counts them in its total, and bakes them with the rest, nearest first', () => {
+    const { bakery, log } = world([[1], [1]]);
+    expect(bakery.total).toBe(2);
+    const extra: BakeJob = {
+      centre: new Vector3(50, 0, 0),
+      units: [() => log.push('x.0')],
+      finish: () => log.push('x!'),
+    };
+    bakery.add([extra]);
+    expect(bakery.total).toBe(3);
+    expect(bakery.pending).toBe(3);
+    bakery.step(1000, new Vector3(50, 0, 0));
+    expect(log[0]).toBe('x.0');
+    expect(bakery.pending).toBe(0);
+  });
+});
