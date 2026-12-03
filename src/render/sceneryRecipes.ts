@@ -408,10 +408,7 @@ const FIN_CREEK = finale(
 const FIN_ORCHARD = finale(
   'canal-orchard',
   'orchardFloor',
-  [
-    { id: 'power-crossing', every: 0, side: 0, lateral: 0, at: [5650] },
-    { id: 'vineyard', every: 0, side: 1, lateral: 30, at: [5752] },
-  ],
+  [{ id: 'power-crossing', every: 0, side: 0, lateral: 0, at: [5650] }],
   { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
 );
 /** By the dam, before the canal: the creek's trees stand on the left again. */
@@ -440,8 +437,8 @@ const FIN_LINE = finale(
     { id: 'crowd', every: 8.25, side: 0, lateral: 11, span: [5880, 5984] },
     { id: 'barrier-run', every: 0, side: 0, lateral: 11, span: [5984, 6070] },
     { id: 'course-tape', every: 0, side: 0, lateral: 13.5, span: [5880, 5984] },
-    { id: 'finish-tents', every: 0, side: 1, lateral: 19, at: [5900] },
-    { id: 'toilets', every: 0, side: 1, lateral: 22, at: [5935] },
+    { id: 'finish-tents', every: 0, side: 1, lateral: 16, at: [5900] },
+    { id: 'toilets', every: 0, side: 1, lateral: 16, at: [5945] },
   ],
   { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
 );

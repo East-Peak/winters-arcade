@@ -5,11 +5,13 @@ import { leanGap } from './props/person';
 import { buildingSeed } from './props/buildingKit';
 import { distanceToRect, furnitureOf, inBlockFrame } from './props/townFurniture';
 import { PROP_LIBRARY } from './props/index';
+import { SCALED_FLAT } from './props/smoothProps';
 import { ASPHALT_COLOR } from './bank';
 import { PROP } from './props/propPalette';
 import { withRunOut } from './runout';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { planLines } from './lines';
+import { planDetail } from './groundDetail';
 import { sceneryFor } from './sceneryRecipes';
 import { surfaceAt } from './terrainMesh';
 import { shoulderAt } from './sceneryZones';
@@ -309,7 +311,11 @@ describe('the straight beside the interstate', () => {
           Math.sign(s.side) === Math.sign(h.lateral) &&
           Math.abs(s.s - h.s) < 12,
       );
-      const ditch = of('ditchSegment', h.s - 14, h.s + 14).length;
+      const ditch = planDetail(
+        { track, field, table, strips: plan.strips, clear: () => false },
+        h.s - 30,
+        h.s + 30,
+      ).ditches.length;
       expect(bed.length > 5 || ditch >= 2, `bed or ditch at ${h.s}`).toBe(true);
     }
   });
@@ -578,12 +584,8 @@ describe('the last road: grass, creek trees, orchard, the dam, the canal, the sc
     expect(plan.crossings.some((c) => c.s === 5650)).toBe(true);
   });
 
-  it('has one vineyard block on the right inside the orchard', () => {
-    const vines = of('vineyardBlock');
-    expect(vines).toHaveLength(1);
-    expect(vines[0]!.lateral).toBeGreaterThan(0);
-    expect(vines[0]!.s).toBeGreaterThan(5700);
-    expect(vines[0]!.s).toBeLessThan(5800);
+  it('has no vineyard block among the orchard trees: it read as long green slabs from the race camera', () => {
+    expect(of('vineyardBlock')).toEqual([]);
   });
 
   it('has the diversion dam 40 to 50 m to the left, the canal bridge 120 m before the finish, and the school 40 m left just before the line', () => {
@@ -789,6 +791,29 @@ describe('boulders, groves and the dry washes of the empty stretches', () => {
         );
         expect(bed.length, `bed at ${s} side ${side}`).toBeGreaterThan(5);
       }
+    }
+  });
+});
+
+describe('the finish town, where the race camera sees it', () => {
+  it('has four tents and five portable toilets on the outside of the last bend, just behind the barriers, drawn at the riders scale', () => {
+    const tents = of(/^popupTent:/, 5880, 6000);
+    const toilets = of(/^portaToilet:/, 5880, 6000);
+    expect(tents).toHaveLength(4);
+    expect(toilets).toHaveLength(5);
+    for (const p of [...tents, ...toilets]) {
+      expect(p.lateral).toBeGreaterThan(12);
+      expect(p.lateral).toBeLessThan(20);
+      expect(SCALED_FLAT.has(p.prop), p.prop).toBe(true);
+    }
+  });
+
+  it('keeps the orchard trees off the ground the tents and toilets stand on', () => {
+    for (const p of of(/^(popupTent|portaToilet):/, 5880, 6000)) {
+      expect(
+        plan.footprints.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 1),
+        p.prop,
+      ).toBe(true);
     }
   });
 });

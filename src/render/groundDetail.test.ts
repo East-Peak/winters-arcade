@@ -129,3 +129,41 @@ describe('furrows on curves', () => {
     }
   });
 });
+
+describe('the irrigation ditch of the valley', () => {
+  const d = plan(4300, 4450);
+
+  it('is a continuous channel cut into the ground: water between two low banks, 4 m pieces end to end, on the right', () => {
+    expect(d.ditches.length).toBeGreaterThan(20);
+    const water = d.ditches.filter((r) => r.part === 'water');
+    const banks = d.ditches.filter((r) => r.part === 'bank');
+    expect(water.length).toBeGreaterThan(8);
+    expect(banks.length).toBe(water.length * 2);
+    for (const r of d.ditches) expect(r.side).toBe(1);
+    // End to end: each water piece starts where the last one ended, but at the lane's crossing.
+    const sorted = [...water].sort((a, b) => a.s0 - b.s0);
+    const gaps = sorted
+      .slice(1)
+      .map((r, i) => r.s0 - sorted[i]!.s1)
+      .filter((g) => g > 0.01);
+    expect(gaps.length).toBeLessThanOrEqual(1);
+    if (gaps[0]) expect(gaps[0]).toBeLessThan(10);
+  });
+
+  it('uses the creek water teal, no black, and banks no darker than the ground they lie in', () => {
+    for (const r of d.ditches.filter((q) => q.part === 'water')) expect(r.color).toBe(0x5b8c92);
+    for (const r of d.ditches.filter((q) => q.part === 'bank')) {
+      expect(r.color).not.toBe(0);
+      expect(r.shade).toBeGreaterThanOrEqual(0.88);
+    }
+  });
+
+  it('leaves the farm lane clear: no ditch piece lies across the gate and its drive (a culvert carries the lane over)', () => {
+    const lane = roadside.strips.find((s) => Math.abs(s.s - 4380) < 6 && s.side === 1)!;
+    expect(lane).toBeDefined();
+    for (const r of d.ditches) {
+      const across = r.s1 > lane.s - lane.width / 2 && r.s0 < lane.s + lane.width / 2;
+      expect(across, `ditch ${r.part} across the lane at ${r.s0}`).toBe(false);
+    }
+  });
+});

@@ -471,7 +471,6 @@ export function planRoadside(
       ['county-shield', 'countyShield', yawToRiders],
       ['cattle-crossing', 'cattleCrossing', yawToRiders],
       ['school', 'schoolBuilding', yawToRoad],
-      ['ditch', 'ditchSegment', (h) => yawAlong(h)],
       ['wheel-line', 'wheelLine', (h) => yawAlong(h)],
       ['pump-house', 'pumpHouse', yawToRoad],
       ['water-tower', 'waterTower', yawToRoad],
@@ -561,14 +560,16 @@ export function planRoadside(
     // Pop-up tents and portable toilets in a row beside the finish, behind the crowd.
     for (const slot of id('finish-tents')) {
       for (let k = 0; k < 4; k++)
-        put(c, `popupTent:${k % 3}`, slot.s + k * 5, slot.side, slot.lateral, yawToRoad, {
+        put(c, `popupTent:${k % 3}`, slot.s + k * 7, slot.side, slot.lateral, yawToRoad, {
           free: true,
+          reach: 6,
         });
     }
     for (const slot of id('toilets')) {
       for (let k = 0; k < 5; k++)
-        put(c, `portaToilet:${k % 2}`, slot.s + k * 1.5, slot.side, slot.lateral, yawToRoad, {
+        put(c, `portaToilet:${k % 2}`, slot.s + k * 2.7, slot.side, slot.lateral, yawToRoad, {
           free: true,
+          reach: 3,
         });
     }
     // Course tape on stakes along both sides, outside the crowd.

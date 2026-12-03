@@ -12,7 +12,7 @@ import type { BakeJob } from './bakery';
 import { fieldAt, groundColorAt } from './groundPalettes';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { hash2 } from './noise';
-import { shoulderAt, zoneWeights, type SceneryTable } from './sceneryZones';
+import { roadsideRuns, shoulderAt, zoneWeights, type SceneryTable } from './sceneryZones';
 import type { Strip } from './roadside';
 import type { TerrainField } from './terrainField';
 import { surfaceAt } from './terrainMesh';
@@ -56,6 +56,9 @@ const LIFT = 0.12;
 const TUFT_TONES = [0xeed592, 0xe2c476, 0xf3e0a6] as const;
 /** What a patch is pulled toward: pale straw, dark earth, bare dirt, a touch of green, dry rust. */
 const PATCH_TINTS = [0xeed9a0, 0x7a5f3a, 0xa8895a, 0x9aa254, 0xb07a48] as const;
+/** The ditch is laid in pieces this long, metres, and holds the creek's own water colour. */
+const DITCH_STEP = 4;
+const DITCH_WATER = 0x5b8c92;
 const FLOWERS = [0xf0c020, 0xf4f0e0, 0x7e55a8, 0xe8761c] as const;
 
 export interface DetailInput {
@@ -104,6 +107,18 @@ export interface DetailPlan {
   readonly flowers: Spot[];
   readonly rows: RowStripe[];
   readonly patches: Patch[];
+  readonly ditches: DitchPiece[];
+}
+/** A piece of the irrigation ditch: the water, or one of its banks, a quad on the ground. */
+export interface DitchPiece {
+  readonly part: 'water' | 'bank';
+  readonly s0: number;
+  readonly s1: number;
+  readonly side: 1 | -1;
+  readonly from: number;
+  readonly to: number;
+  readonly color: number;
+  readonly shade: number;
 }
 export interface Patch {
   readonly s: number;
@@ -148,7 +163,14 @@ function onStrip(
 /** Everything the ground shows between laps `from` and `to`: only what lies in that span (a chunk of the lap). */
 export function planDetail(input: DetailInput, from: number, to: number): DetailPlan {
   const { track, table, strips, clear } = input;
-  const plan: DetailPlan = { verges: [], tufts: [], flowers: [], rows: [], patches: [] };
+  const plan: DetailPlan = {
+    verges: [],
+    tufts: [],
+    flowers: [],
+    rows: [],
+    patches: [],
+    ditches: [],
+  };
   const colorAt = (s: number, x: number, z: number): number => groundColorAt(table, s, x, z, 1);
   const spot = (
     s: number,
@@ -334,6 +356,47 @@ export function planDetail(input: DetailInput, from: number, to: number): Detail
       }
     }
   }
+  // The irrigation ditch: a narrow channel of creek-teal water between two low banks of the ground's own tan, laid in
+  // pieces of 4 m end to end (a lane's crossing is left clear: a culvert carries the lane over it).
+  for (const zone of table.zones) {
+    for (const run of roadsideRuns(zone, 'ditch')) {
+      const [a, b] = [Math.max(run.from, from), Math.min(run.to, to)];
+      for (let s = Math.ceil(a / DITCH_STEP) * DITCH_STEP; s + DITCH_STEP <= b; s += DITCH_STEP) {
+        const l = run.set.lateral;
+        const side = run.side;
+        const mid = s + DITCH_STEP / 2;
+        const p = toWorld(track, mid, side * l);
+        if (clear(p.x, p.z) || onStrip(strips, mid, side, l - 2.4, l + 2.4, DITCH_STEP / 2))
+          continue;
+        const ground = colorAt(mid, p.x, p.z);
+        const piece = { s0: s, s1: s + DITCH_STEP, side };
+        plan.ditches.push({
+          ...piece,
+          part: 'water',
+          from: l - 0.75,
+          to: l + 0.75,
+          color: DITCH_WATER,
+          shade: 1,
+        });
+        plan.ditches.push({
+          ...piece,
+          part: 'bank',
+          from: l - 2.4,
+          to: l - 0.75,
+          color: ground,
+          shade: 0.92,
+        });
+        plan.ditches.push({
+          ...piece,
+          part: 'bank',
+          from: l + 0.75,
+          to: l + 2.4,
+          color: ground,
+          shade: 0.92,
+        });
+      }
+    }
+  }
   return plan;
 }
 
@@ -347,9 +410,9 @@ function mixColor(a: number, b: number, t: number): number {
 /** The plan as triangles on the ground: bands and furrows as quads, tufts and flowers as little cones. */
 export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput): void {
   const { track, field } = input;
-  const at = (s: number, side: number, lateral: number): Vec3 => {
+  const at = (s: number, side: number, lateral: number, raise = 0): Vec3 => {
     const p = toWorld(track, s, side * lateral);
-    return [p.x, surfaceAt(field, p.x, p.z) + LIFT, p.z];
+    return [p.x, surfaceAt(field, p.x, p.z) + LIFT + raise, p.z];
   };
   const flat = (
     side: number,
@@ -359,14 +422,22 @@ export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput):
     l1: number,
     color: number,
     shade: number,
+    raise = 0,
   ): void => {
-    const [a, c, d, e] = [at(s0, side, l0), at(s0, side, l1), at(s1, side, l1), at(s1, side, l0)];
+    const [a, c, d, e] = [
+      at(s0, side, l0, raise),
+      at(s0, side, l1, raise),
+      at(s1, side, l1, raise),
+      at(s1, side, l0, raise),
+    ];
     // Whichever way round the corners came, the front faces up.
     const ny = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]);
     if (ny >= 0) b.quad(a, c, d, e, color, shade);
     else b.quad(e, d, c, a, color, shade);
   };
   for (const v of plan.verges) flat(v.side, v.s0, v.s1, v.from, v.to, v.color, v.shade);
+  for (const d of plan.ditches)
+    flat(d.side, d.s0, d.s1, d.from, d.to, d.color, d.shade, d.part === 'water' ? 0.05 : 0);
   for (const r of plan.rows) flat(r.side, r.s0, r.s1, r.l0, r.l1, r.color, r.shade);
   // A patch is a hexagon of six triangles, its corners each a little off round, laid on the ground.
   for (const p of plan.patches) {

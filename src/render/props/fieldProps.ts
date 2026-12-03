@@ -29,7 +29,7 @@ export function wheelLine(b: PropBuilder): void {
   slab(b, [-0.4, 0.2, -26], [0.4, 1.0, -24.4], 0x3d6a4a, true);
 }
 
-const CAR = [0xe8e6e0, 0x9aa0a4, 0x2b3d5c, 0xa8332a, 0x3d5c45, 0xc8b78a] as const;
+const CAR = [0xf0eee8, 0xb9bec2, 0x3f78b8, 0xc2402f, 0x4f8a5b, 0xd8c690] as const;
 
 /** A parked car, 4.4 m by 1.8 m, in one of six colors, nose along z. */
 export function parkedCar(b: PropBuilder, variant: number): void {
