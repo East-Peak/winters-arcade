@@ -5,7 +5,7 @@ import { withRunOut } from './runout';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
-import { DETAIL_CHUNK, detailChunks, planDetail, TUFT_REACH } from './groundDetail';
+import { DETAIL_CHUNK, detailChunks, PATCH_REACH, planDetail, TUFT_REACH } from './groundDetail';
 
 const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
@@ -81,5 +81,32 @@ describe('the ground detail of a stretch', () => {
     expect(valley.rows.length).toBeGreaterThan(20);
     expect(plan(2800, 3050).rows).toEqual([]);
     for (const r of valley.rows) expect(Math.abs(r.lateral)).toBeGreaterThan(12);
+  });
+});
+
+describe('the colour patches of the ground near the road', () => {
+  it('lie within 40 m of the road in hexagons 2 to 6 m across, on both sides, over every 250 m', () => {
+    const d = plan(2800, 3050);
+    expect(d.patches.length).toBeGreaterThan(30);
+    for (const p of d.patches) {
+      const out = shoulderAt(table, p.s).out;
+      expect(Math.abs(p.lateral)).toBeGreaterThanOrEqual(out + 2);
+      expect(Math.abs(p.lateral)).toBeLessThanOrEqual(PATCH_REACH);
+      expect(p.radius).toBeGreaterThanOrEqual(2.2);
+      expect(p.radius).toBeLessThanOrEqual(6);
+    }
+    expect(d.patches.some((p) => p.lateral < 0)).toBe(true);
+    expect(d.patches.some((p) => p.lateral > 0)).toBe(true);
+  });
+
+  it('are in several tones, and none where the ground is cleared', () => {
+    expect(new Set(plan(2800, 3050).patches.map((p) => p.color)).size).toBeGreaterThan(8);
+    expect(plan(2800, 3050, () => true).patches).toEqual([]);
+  });
+
+  it('thickens the tufts: soft low clumps, 2 to 4 to a step of 4 m', () => {
+    const d = plan(2800, 3050);
+    expect(d.tufts.length).toBeGreaterThan(200);
+    for (const t of d.tufts) expect(t.size).toBeLessThanOrEqual(0.6);
   });
 });
