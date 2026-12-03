@@ -301,8 +301,17 @@ describe('the straight beside the interstate', () => {
     expect(of('latticeTower', 0, 2000)).toEqual([]);
   });
 
-  it('stands no culvert headwall alone in the open: none is placed, since none has a drive or ditch through it', () => {
-    expect(all.filter((p) => p.prop === 'culvertHeadwall')).toEqual([]);
+  it('stands no culvert headwall alone in the open: none on this straight, and elsewhere only at a dry wash with its sandy bed through it', () => {
+    expect(of('culvertHeadwall', 4400, 6000)).toEqual([]);
+    for (const h of of('culvertHeadwall')) {
+      const bed = plan.strips.filter(
+        (s) =>
+          s.color === 0xd4c397 &&
+          Math.sign(s.side) === Math.sign(h.lateral) &&
+          Math.abs(s.s - h.s) < 12,
+      );
+      expect(bed.length, `bed through the headwall at ${h.s}`).toBeGreaterThan(5);
+    }
   });
 
   it('has the highway beside it and no lone strip of asphalt beside the road (the old ramp led nowhere: the highway deck rises on its own)', () => {
@@ -758,5 +767,28 @@ describe('the landmarks of the empty stretches', () => {
     expect(stand).toBeDefined();
     expect(Math.abs(stand!.lateral)).toBeLessThan(20);
     expect(Math.abs(barn!.lateral)).toBeGreaterThan(30);
+  });
+});
+
+describe('boulders, groves and the dry washes of the empty stretches', () => {
+  it('has clusters of boulders (six or more rocks each) on the climb and the descent, none single', () => {
+    for (const [a, b] of [
+      [2560, 3400],
+      [3400, 4300],
+    ] as const)
+      expect(of(/^boulderCluster:/, a, b).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('has a dry wash on each stretch: a headwall either side of the road and a sandy bed winding away from each', () => {
+    for (const s of [2735, 3615]) {
+      const heads = of('culvertHeadwall', s - 5, s + 5);
+      expect(heads.map((h) => Math.sign(h.lateral)).sort()).toEqual([-1, 1]);
+      for (const side of [-1, 1]) {
+        const bed = plan.strips.filter(
+          (st) => st.color === 0xd4c397 && st.side === side && Math.abs(st.s - s) < 12,
+        );
+        expect(bed.length, `bed at ${s} side ${side}`).toBeGreaterThan(5);
+      }
+    }
   });
 });

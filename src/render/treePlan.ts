@@ -8,6 +8,7 @@ import {
   scrubDensity,
   rowShare,
   roadsideRuns,
+  roadsideSlots,
   type RowKind,
   type SceneryTable,
   type Side,
@@ -252,6 +253,49 @@ export function planWindbreaks(
         lateral,
         ...jitter,
       });
+    }
+  }
+  return out;
+}
+
+/** Oaks in a grove stand within this of its centre, metres. */
+const GROVE_RADIUS = 15;
+
+/**
+ * Small groves of oaks where the recipes put them ('oak-grove' sets): five to nine of the valley and foothill
+ * oaks, a crown's room apart, around a centre off the road. The empty stretches of a course have a few to break
+ * up the open grass.
+ */
+export function planGroves(
+  track: Track,
+  field: TerrainField,
+  table: SceneryTable,
+  keepClear: Clear = never,
+): PlannedTree[] {
+  const out: PlannedTree[] = [];
+  for (const zone of table.zones) {
+    for (const slot of roadsideSlots(zone, 'oak-grove')) {
+      const centre = toWorld(track, slot.s, slot.side * slot.lateral);
+      const count = 5 + Math.floor(hash2(Math.round(slot.s), slot.side, 41) * 5);
+      const placed: PlannedTree[] = [];
+      for (let k = 0; k < count * 8 && placed.length < count; k++) {
+        const a = hash2(Math.round(slot.s), k, 42) * Math.PI * 2;
+        const r = Math.sqrt(hash2(Math.round(slot.s), k, 43)) * GROVE_RADIUS;
+        const x = centre.x + Math.cos(a) * r;
+        const z = centre.z + Math.sin(a) * r;
+        const kind: TreeKind = hash2(Math.round(slot.s), k, 44) < 0.6 ? 'valleyOak' : 'foothillOak';
+        const jitter = treeJitter(kind, Math.round(slot.s), k);
+        const probe = field.probe(x, z);
+        const crown = TREE_SHAPES[kind].crown * jitter.scale;
+        if (probe.distance < crown + HALF_ROAD + CROWN_CLEARANCE + 3) continue;
+        // A crown's room (a little less, so a grove closes up) from the oaks already in it.
+        const crowded = placed.some(
+          (o) => Math.hypot(o.x - x, o.z - z) < (TREE_SHAPES[o.kind].crown * o.scale + crown) * 0.6,
+        );
+        if (crowded || keepClear(x, z)) continue;
+        placed.push({ kind, x, y: field.heightAt(x, z) - 0.3, z, s: probe.s, ...jitter });
+      }
+      out.push(...placed);
     }
   }
   return out;

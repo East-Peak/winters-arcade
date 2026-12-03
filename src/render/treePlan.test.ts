@@ -6,6 +6,7 @@ import { rowShare, zoneWeights } from './sceneryZones';
 import { createTerrainField } from './terrainField';
 import {
   planCreekTrees,
+  planGroves,
   planOrchard,
   planScatter,
   planScrub,
@@ -243,5 +244,29 @@ describe('the orchard at the finish', () => {
     const creek = planCreekTrees(track, field, table).filter((t) => t.s >= 5800 && t.s <= 5866);
     expect(creek.length).toBeGreaterThanOrEqual(3);
     for (const t of creek) expect(sideOf(track, t.s, t.x, t.z)).toBe(-1);
+  });
+});
+
+describe('the oak groves of the empty stretches', () => {
+  const groves = planGroves(track, field, table);
+
+  it('plants a small grove of 5 to 9 oaks at each place the recipes name, 6 groves in all', () => {
+    expect(groves.length).toBeGreaterThanOrEqual(30);
+    expect(groves.length).toBeLessThanOrEqual(54);
+    for (const s of [2740, 3065, 3350, 3520, 3700, 4160]) {
+      const near = groves.filter((t) => Math.abs(t.s - s) < 30);
+      expect(near.length, `grove at ${s}`).toBeGreaterThanOrEqual(5);
+      expect(near.length, `grove at ${s}`).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('are oaks of the existing kinds, off the road by their own crown and clear of buildings', () => {
+    for (const t of groves) {
+      expect(['valleyOak', 'foothillOak']).toContain(t.kind);
+      const d = field.probe(t.x, t.z).distance;
+      expect(d).toBeGreaterThan(TREE_SHAPES[t.kind].crown * t.scale + 6);
+    }
+    const blocked = planGroves(track, field, table, () => true);
+    expect(blocked).toEqual([]);
   });
 });

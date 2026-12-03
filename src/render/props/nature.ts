@@ -59,6 +59,31 @@ export function rockOutcrop(b: PropBuilder, variant: 0 | 1 | 2): void {
 }
 
 /**
+ * A cluster of boulders in all sizes, one large and the rest smaller around it, some half sunk, spread over about
+ * 7 by 5 m: not a single gray lump. Three variants.
+ */
+export function boulderCluster(b: PropBuilder, variant: 0 | 1 | 2): void {
+  const n = 6 + variant;
+  for (let i = 0; i < n; i++) {
+    const a = hash2(i, variant, 21) * Math.PI * 2;
+    const r = i === 0 ? 0 : 1.2 + hash2(i, variant, 22) * 2.2;
+    // The first is the big one; the others fall off in size with their number.
+    const size = i === 0 ? 2.2 + variant * 0.3 : 0.5 + hash2(i, variant, 23) * 1.0;
+    const w = size * (0.9 + hash2(i, variant, 24) * 0.5);
+    const h = size * (0.55 + hash2(i, variant, 25) * 0.45);
+    rock(
+      b,
+      Math.cos(a) * r * 1.4,
+      Math.sin(a) * r,
+      w,
+      h,
+      size * (0.8 + hash2(i, variant, 26) * 0.4),
+      variant * 11 + i + 40,
+    );
+  }
+}
+
+/**
  * A road-cut bank, 12 m long (z), 3.2 m high, in three sloped benches of ground-colored earth, one band of tan, under dry grass.
  * The foot of the bank is at x = 0 and the hill rises toward -x, so the face looks toward +x (the
  * road). It slopes back about 1 in 2.2 and is low enough to read as a bank, not a wall.
@@ -185,6 +210,11 @@ export function vulture(b: PropBuilder): void {
   ribbon(b, [0, 0.06, -0.28], [0, 0.06, -0.52], 0.01, c);
 }
 
+const CLUSTER_SIZE = [
+  [6.91, 1.64, 4.1],
+  [6.05, 1.71, 5.98],
+  [8.63, 2.26, 5.23],
+] as const;
 const family = 'nature';
 export const natureProps: PropSpec[] = [
   {
@@ -208,6 +238,13 @@ export const natureProps: PropSpec[] = [
     size: [6.78, 2.17, 3.98],
     build: (b) => rockOutcrop(b, 2),
   },
+  ...([0, 1, 2] as const).map((v): PropSpec => ({
+    id: `boulderCluster:${v}`,
+    family,
+    budget: 100,
+    size: CLUSTER_SIZE[v],
+    build: (b) => boulderCluster(b, v),
+  })),
   { id: 'roadCut', family, budget: 100, size: [12, 3.2, 12], build: roadCut },
   { id: 'deadSnag', family, budget: 45, size: [2.89, 7.5, 0.79], build: deadSnag },
   { id: 'vulture', family, budget: 40, size: [1.8, 0.31, 0.86], build: vulture },

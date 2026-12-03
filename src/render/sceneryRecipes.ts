@@ -227,6 +227,9 @@ const CLIMB_OPEN_A = climb('climb-open-a', 0.18, OPEN_OAKS, [
   { id: 'county-shield', every: 0, side: 1, lateral: 9.8, at: [2735] },
   { id: 'cattle-crossing', every: 0, side: 1, lateral: 9.8, at: [2650] },
   wireFence(2612, 2760),
+  { id: 'boulder-cluster', every: 95, side: 0, lateral: 14 },
+  { id: 'dry-wash', every: 0, side: 1, lateral: 0, at: [2735] },
+  { id: 'oak-grove', every: 0, side: -1, lateral: 34, at: [2740] },
   // The ranch: a gate, a cattle guard and a dirt drive, a trough and a stock tank, the herd by the fence.
   { id: 'ranch-entrance', every: 0, side: -1, lateral: 10.5, at: [2685] },
 ]);
@@ -245,6 +248,8 @@ const CLIMB_WOODS = climb(
 );
 const CLIMB_OPEN_B = climb('climb-open-b', 0.2, OPEN_OAKS, [
   wireFence(3030, 3100),
+  { id: 'boulder-cluster', every: 95, side: 0, lateral: 14 },
+  { id: 'oak-grove', every: 0, side: -1, lateral: 30, at: [3065] },
   { id: 'side-road', every: 0, side: -1, lateral: 0, at: [3077] },
 ]);
 const CLIMB_COPSE = climb('climb-copse', 1.9, { valleyOak: 3, foothillOak: 1 }, []);
@@ -252,6 +257,8 @@ const CLIMB_OPEN_C = climb('climb-open-c', 0.2, OPEN_OAKS, [
   homes(-1, 26, [3179]),
   homes(-1, 46, [3190]),
   wireFence(3160, 3400),
+  { id: 'boulder-cluster', every: 95, side: 0, lateral: 14 },
+  { id: 'oak-grove', every: 0, side: -1, lateral: 40, at: [3350] },
   // The hilltop radio mast, on the uphill side, a blinking red light at its top.
   { id: 'radio-mast', every: 0, side: 1, lateral: 70, at: [3232] },
   { id: 'ranch-entrance', every: 0, side: 1, lateral: 10.5, at: [3275] },
@@ -280,6 +287,10 @@ const DESCENT: ZoneRecipe = {
     { id: 'barn', every: 0, side: 1, lateral: 62, at: [4228] },
     // The descent's two landmarks: a fruit stand pulled off the road, a hay barn with a rusted roof on the hill.
     { id: 'fruit-stand', every: 0, side: -1, lateral: 15, at: [3893] },
+    { id: 'oak-grove', every: 0, side: 1, lateral: 32, at: [3520, 4160] },
+    { id: 'boulder-cluster', every: 75, side: 0, lateral: 14 },
+    { id: 'dry-wash', every: 0, side: 1, lateral: 0, at: [3615] },
+    { id: 'oak-grove', every: 0, side: -1, lateral: 34, at: [3700] },
     { id: 'hay-barn', every: 0, side: 1, lateral: 42, at: [4095] },
   ],
   backdrop: 'hills',

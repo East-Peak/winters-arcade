@@ -64,6 +64,7 @@ import { addCrop, planCrops } from './crops';
 import {
   planCreekTrees,
   planOrchard,
+  planGroves,
   planScatter,
   planScrub,
   planWindbreaks,
@@ -395,6 +396,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear), field, zones);
   plant(tileOf, planWindbreaks(track, field, zones, clear), field, zones);
   plant(tileOf, planCreekTrees(track, field, zones, clear), field, zones);
+  plant(tileOf, planGroves(track, field, zones, clear), field, zones);
   plant(tileOf, planScrub(field, zones, track, clear), field, zones);
   for (const crop of planCrops(field, zones, track, clear)) addCrop(tileOf(crop.x, crop.z), crop);
   const firstFeedEnd = feed?.end ?? 0;

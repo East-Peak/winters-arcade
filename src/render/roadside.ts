@@ -110,6 +110,8 @@ const FURNITURE_CLEAR = 0.9;
 const PI = Math.PI;
 /** Just over the asphalt's edge (3.5 m from the centerline): where a drive or a side road starts. */
 const ROAD_EDGE = 3.9;
+/** The pale sand of a dry creek bed. */
+const SAND = 0xd4c397;
 /** A dirt farm track. */
 const DIRT = 0xa58a62;
 
@@ -835,6 +837,45 @@ export function planRoadside(
           );
         });
     }
+    // Boulders in clusters on the hillside, mostly on the uphill side.
+    const boulders = setOf(zone, 'boulder-cluster');
+    if (boulders) {
+      slots(zone, 'boulder-cluster').forEach((slot, n) => {
+        put(
+          c,
+          `boulderCluster:${n % 3}`,
+          slot.s + (hash2(n, 5, 78) - 0.5) * 20,
+          slot.side,
+          slot.lateral + hash2(n, 6, 78) * 16,
+          (h, sd) => yawToRoad(h, sd) + hash2(n, 7, 78) * PI,
+          { reach: 5 },
+        );
+      });
+    }
+    // A dry wash: a sandy creek bed running under the road through a culvert, headwalls on both banks, a few
+    // stones in the bed, the bed winding off across the hillside.
+    id('dry-wash')
+      .filter((p) => p.side > 0)
+      .forEach((slot, n) => {
+        const out = shoulderAt(table, slot.s).out;
+        for (const side of [-1, 1] as const) {
+          put(c, 'culvertHeadwall', slot.s, side, out + 1.6, yawToRoad, { free: true });
+          for (const [from, to] of bands(out + 1.5, out + 70)) {
+            c.strips.push({
+              s: slot.s + side * Math.sin(from / 9) * 2.5,
+              width: 5 + hash2(n, side, 79) * 2,
+              side,
+              from,
+              to,
+              color: SAND,
+              lift: 0.06,
+            });
+          }
+          put(c, `boulderCluster:${(n + side + 2) % 3}`, slot.s + 9, side, out + 12, yawToRoad, {
+            free: true,
+          });
+        }
+      });
     for (const slot of id('vulture')) {
       const n = Math.round(slot.s);
       const base = toWorld(track, slot.s, slot.side * slot.lateral);
