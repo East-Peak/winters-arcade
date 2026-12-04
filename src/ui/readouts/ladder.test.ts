@@ -4,6 +4,7 @@ import type { RaceGroup } from '../../game/situation';
 import {
   ladderEntries,
   layoutLabels,
+  phoneEntries,
   trendTone,
   trendWord,
   type LabelInput,
@@ -332,5 +333,63 @@ describe('layoutLabels', () => {
     expect(layoutLabels([], SIZE)).toEqual([]);
     const alone = layoutLabels([input('you', 'you', 248)], SIZE);
     expect(alone[0]?.centre).toBeCloseTo(248, 5);
+  });
+});
+
+describe('phoneEntries', () => {
+  // You in a bunch: a lone rider 2.3 s up the road, one 1.1 s up, a chaser 0.8 s back, a bunch at 4 s back.
+  const groups = [
+    group([1], 2.3),
+    group([2], 1.1),
+    group([0], 0),
+    group([4], -0.8),
+    group([3, 5], -4),
+  ];
+  const riders = [
+    rider(0, 0),
+    rider(1, 2.3),
+    rider(2, 1.1),
+    rider(4, -0.8),
+    rider(3, -4),
+    rider(5, -4.2),
+  ];
+  const all = ladderEntries(groups, riders);
+
+  it('keeps the signed seconds of each gap beside its text', () => {
+    expect(all.find((e) => e.kit === 2)).toMatchObject({ gap: '+1.1s', seconds: 1.1 });
+    expect(all.find((e) => e.kind === 'group')).toMatchObject({ gap: '−4.0s', seconds: -4 });
+    expect(all.find((e) => e.kind === 'you')?.seconds).toBeNaN();
+    expect(all.find((e) => e.kind === 'ref')?.seconds).toBeNaN();
+  });
+
+  it('a phone reads you and the nearest rider ahead and behind, one line each, and no ref chip', () => {
+    const phone = phoneEntries(all);
+    expect(phone.map((e) => [e.kind, e.gap])).toEqual([
+      ['you', ''],
+      ['lone', '+1.1s'],
+      ['lone', '−0.8s'],
+    ]);
+    expect(phone.every((e) => e.lines === 1)).toBe(true);
+  });
+
+  it('leading or last, there is only one neighbour to show', () => {
+    const leading = ladderEntries(
+      [group([0], 0), group([1, 2], -1.5)],
+      [rider(0, 0), rider(1, -1.5), rider(2, -1.7)],
+    );
+    expect(phoneEntries(leading).map((e) => [e.kind, e.gap])).toEqual([
+      ['you', ''],
+      ['group', '−1.5s'],
+    ]);
+    const alone = ladderEntries([group([0], 0)], [rider(0, 0)]);
+    expect(phoneEntries(alone).map((e) => e.kind)).toEqual(['you']);
+  });
+
+  it('never picks a rider with no real gap', () => {
+    const e = ladderEntries(
+      [group([0], 0), group([1], Number.NaN)],
+      [rider(0, 0), rider(1, Number.NaN)],
+    );
+    expect(phoneEntries(e).map((x) => x.kind)).toEqual(['you']);
   });
 });

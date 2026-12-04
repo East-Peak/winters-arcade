@@ -535,42 +535,81 @@ body {
 .hud-hint.off {
   opacity: 0.45;
 }
-/* The phone's boosts: pips right above the big button, on a plate of their own. */
+/* The phone's boosts: drawn on the BOOST button itself (see the touch section below). */
 .hud-pad {
   display: none;
 }
 
 /*
- * Phones. The pieces keep their roles at a smaller scale, and the pieces that share an edge
- * share these lengths (the readouts layer reads them too): where the top row sits, how big the
- * you panel and the course strip are, and where the free space under them starts.
- *   portrait:  [you panel] [sound] [pause]   then the strip across, then the free column
- *   landscape: [you panel] [strip] [sound] [pause]; the free column is under the you panel
+ * Phones: read at a glance, one job per thumb. The pieces that share an edge share these
+ * lengths (the readouts layer and the touch controls read them too).
+ *   portrait:  [you panel ........ ] [pause]   then the course strip across: one slim top bar.
+ *              The race rail runs down the right edge from under it to above BOOST.
+ *   landscape: [you panel] [course strip .......] [pause]: one row. The rail stands over EASE.
+ * The controls (src/input/touch.ts): the left thumb's two arrows bottom left; the right thumb's
+ * PUSH bottom right, BOOST above it, EASE beside it. No minimap, no sound toggle while racing
+ * (it is in the pause menu), no boost box: the pips sit on the BOOST button.
  */
 #stage.touch {
   --hud-top: max(10px, env(safe-area-inset-top, 0px));
   --hud-l: max(10px, env(safe-area-inset-left, 0px));
   --hud-r: max(10px, env(safe-area-inset-right, 0px));
-  --hud-you-w: clamp(190px, 56vw, 230px);
-  --hud-you-h: 70px;
-  --hud-strip-h: 58px;
-  /* The columns either side of the free space: the minimap (left) and the ladder (right). */
-  --hud-map-w: 72px;
-  --hud-lad-w: 120px;
+  --hud-pause: 48px;
+  --hud-you-h: 48px;
+  --hud-you-w: calc(100% - var(--hud-l) - var(--hud-r) - var(--hud-pause) - 6px);
+  --hud-strip-h: 54px;
+  /* The minimap is gone on phones; the race rail is this wide. */
+  --hud-map-w: 0px;
+  --hud-lad-w: 76px;
   --hud-strip-top: calc(var(--hud-top) + var(--hud-you-h) + 4px);
-  --hud-below: calc(var(--hud-strip-top) + var(--hud-strip-h) + 2px);
+  --hud-below: calc(var(--hud-strip-top) + var(--hud-strip-h) + 6px);
+  /* The thumb controls. */
+  --ctl-l: max(16px, calc(env(safe-area-inset-left, 0px) + 8px));
+  --ctl-r: max(16px, calc(env(safe-area-inset-right, 0px) + 8px));
+  --ctl-b: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+  --ctl-gap: 10px;
+  --ctl-key: 72px;
+  --ctl-push: 108px;
+  --ctl-boost: 92px;
+  --ctl-ease: 64px;
+  /* Portrait: EASE tops the right thumb's column (PUSH, BOOST, EASE), clear of the rider, who
+     rides at the bottom centre. Landscape puts it beside PUSH instead. */
+  --ctl-boost-top: calc(var(--ctl-b) + var(--ctl-push) + var(--ctl-gap) + var(--ctl-boost));
+  --ctl-ease-r: calc(var(--ctl-r) + (var(--ctl-push) - var(--ctl-ease)) / 2);
+  --ctl-ease-b: calc(var(--ctl-boost-top) + var(--ctl-gap));
+  /* The top of the right thumb's column, from the bottom of the screen. */
+  --ctl-col-top: calc(var(--ctl-ease-b) + var(--ctl-ease));
 }
 @media (orientation: landscape) {
   #stage.touch {
     --hud-l: max(12px, env(safe-area-inset-left, 0px));
     --hud-r: max(16px, env(safe-area-inset-right, 0px));
-    --hud-you-w: 230px;
+    --hud-you-w: 248px;
     --hud-strip-top: var(--hud-top);
-    --hud-lad-w: 78px;
+    --hud-strip-h: var(--hud-you-h);
+    --hud-you-h: 52px;
+    --hud-lad-w: 72px;
     --hud-below: calc(var(--hud-top) + var(--hud-you-h) + 6px);
+    --ctl-push: 96px;
+    /* EASE beside PUSH: the rider rides in the middle, far from the right edge. */
+    --ctl-ease-r: calc(var(--ctl-r) + var(--ctl-push) + var(--ctl-gap));
+    --ctl-ease-b: calc(var(--ctl-b) + (var(--ctl-push) - var(--ctl-ease)) / 2);
+    --ctl-col-top: var(--ctl-boost-top);
   }
 }
-/* On a phone the place sits left of the tag and the Legs bar, to keep the panel short. */
+/* Safari's own bars can leave a landscape phone under 300px: the right thumb's column shrinks. */
+@media (orientation: landscape) and (max-height: 299px) {
+  #stage.touch {
+    --ctl-push: 84px;
+    --ctl-boost: 80px;
+    --ctl-ease: 56px;
+    --ctl-key: 64px;
+  }
+}
+/*
+ * The you panel: the place, the tag and a chase word on top, the Legs bar with its state word
+ * under them. The word LEGS goes: the bar and its word are the Legs.
+ */
 .touch .hud-you {
   left: var(--hud-l);
   right: auto;
@@ -578,15 +617,17 @@ body {
   top: var(--hud-top);
   width: var(--hud-you-w);
   height: var(--hud-you-h);
-  padding: 5px 10px 6px;
+  padding: 3px 8px 4px;
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto 1fr;
-  column-gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
   row-gap: 3px;
   align-items: center;
 }
-.touch .hud-top {
+.touch .hud-top,
+.touch .hud-you .hud-legs,
+.touch .hud-you .hud-legs-label {
   display: contents;
 }
 .touch .hud-place {
@@ -594,11 +635,11 @@ body {
   grid-row: 1 / span 2;
 }
 .touch .hud-place b {
-  font-size: 28px;
+  font-size: 26px;
 }
 .touch .hud-place span {
   font-size: 14px;
-  margin-left: 3px;
+  margin-left: 2px;
 }
 .touch .hud-flags {
   grid-column: 2;
@@ -607,66 +648,71 @@ body {
   flex-direction: row;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 .touch .hud-tag {
   font-size: 11px;
-  padding: 2px 4px;
+  padding: 1px 4px;
 }
 .touch .hud-penalty {
   font-size: 11px;
 }
-.touch .hud-you .hud-legs {
-  display: grid;
-  grid-column: 2;
-  grid-row: 2;
-  gap: 3px;
-}
-.touch .hud-legs-label {
-  font-size: 12px;
+.touch .hud-legs-label > span:first-child {
+  display: none;
 }
 .touch .hud-chase {
+  grid-column: 3;
+  grid-row: 1;
   font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+}
+.touch .hud-legs-state {
+  grid-column: 3;
+  grid-row: 2;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: right;
+  white-space: nowrap;
 }
 .touch .hud-bar {
+  grid-column: 2;
+  grid-row: 2;
   height: 12px;
 }
+/*
+ * The boost pips on the BOOST button: a row under its label, inside the ring. The HUD layer
+ * paints over the controls and lets every touch through, so a tap on the pips is a tap on BOOST.
+ */
 .touch .hud-pad {
+  --pad-w: calc(var(--ctl-boost) * 0.66);
   position: absolute;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px + 104px + 8px);
-  width: 104px;
-  padding: 4px 6px 5px;
+  right: calc(
+    var(--ctl-r) + (var(--ctl-push) - var(--ctl-boost)) / 2 + (var(--ctl-boost) - var(--pad-w)) / 2
+  );
+  bottom: calc(var(--ctl-boost-top) - var(--ctl-boost) * 0.83);
+  width: var(--pad-w);
+  padding: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.touch .hud-pad .hud-pips {
+  gap: 3px;
 }
 .touch .hud-pad .hud-pips u {
+  box-sizing: border-box;
+  width: 9px;
   height: 9px;
+  flex: none;
 }
-/* Sideways, the button is up by the clock: the pips go under it instead of above. */
-@media (orientation: landscape) {
-  .touch .hud-pad {
-    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px - 36px);
-  }
-}
-
-/*
- * A 320px-wide phone has no room for the sound toggle beside the pause button: it drops under
- * it (so the strip starts a little lower), the minimap goes, and the ladder slims down.
- */
-@media (orientation: portrait) and (max-width: 340px) {
-  #stage.touch {
-    --hud-strip-top: calc(var(--hud-top) + 80px);
-    --hud-map-w: 0px;
-    --hud-lad-w: 92px;
-  }
-  #stage.touch .mute {
-    left: auto;
-    right: var(--hud-r);
-    top: calc(var(--hud-top) + 52px);
-    min-height: 28px;
-    padding-block: 2px;
-  }
+.touch .hud-pad .hud-stack {
+  font-size: 11px;
 }
 
 /*
@@ -748,9 +794,8 @@ body {
 
 .touch .popups {
   top: var(--hud-below);
-  /* The minimap hangs down the left side here, the ladder the right. */
-  padding-inline: calc(var(--hud-l) + var(--hud-map-w) + 8px)
-    calc(var(--hud-r) + var(--hud-lad-w) + 8px);
+  /* The race rail runs down the right edge; the banners have the column left of it. */
+  padding-inline: calc(var(--hud-l) + 8px) calc(var(--hud-r) + var(--hud-lad-w) + 8px);
 }
 .touch .popup {
   max-width: 100%;
@@ -827,6 +872,16 @@ body {
 .bubble button {
   display: block;
   margin: 10px auto 0;
+}
+/* A landscape phone's thumbs hold both bottom corners and the right edge: the bubble keeps to
+   the middle, between the steering pad and the right thumb's EASE, under the top bar. */
+@media (orientation: landscape) {
+  .touch .bubble {
+    top: var(--hud-below);
+    width: min(460px, calc(100% - 2 * (var(--ctl-ease-r) + var(--ctl-ease) + 8px)));
+    font-size: clamp(15px, 4.2vmin, 22px);
+    padding: 10px 14px 12px;
+  }
 }
 /* `display: block` above beats the browser's [hidden]: say it again, or the argued-out
    (and, after the race, the settled) button stays on the page. */
@@ -1241,25 +1296,10 @@ body {
 }
 
 /* ---------- Touch controls ---------- */
-/* The rider is drawn at bottom centre, so the action button lives above the right thumb. */
+/* Placed by src/input/touch.ts from the --ctl-* lengths above. BOOST's label rides high in
+   the ring, so its pips (.hud-pad) have the lower part. */
 #touch .wa-action {
-  left: auto;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 132px);
-  transform: none;
-  --wa-button-size: 104px;
-}
-#touch .wa-action.wa-down {
-  transform: scale(0.94);
-}
-/* Sideways the button sits in the right thumb's push band, so a hint above it reads as the
-   button's label, and on short phones it runs into the clock. Park that hint level with the
-   left one instead, just left of the radar lane (56px) that sits left of the button column
-   (104px button + 16px edge + 8px). */
-@media (orientation: landscape) {
-  #touch .wa-zone-right .wa-push-hint {
-    right: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px + var(--hud-lad-w) + 8px + 12px);
-  }
+  padding-bottom: calc(var(--ctl-boost, 92px) * 0.2);
 }
 
 /* ---------- Sound toggle ---------- */
@@ -1284,27 +1324,13 @@ body {
 }
 /* While racing on a phone the bottom corners are steering zones: park it in the top row,
    beside the you panel (portrait) or the pause button (landscape). */
-.touch .mute {
-  bottom: auto;
-  top: var(--hud-top);
-  left: calc(var(--hud-l) + var(--hud-you-w) + 8px);
-  min-height: 32px;
-  padding: 4px 6px;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-@media (orientation: landscape) {
-  .touch .mute {
-    left: auto;
-    right: calc(var(--hud-r) + 48px + 8px);
-  }
-}
-
 /*
- * Racing on a desktop, sound is not on the HUD: it is in the pause menu (the M key still
- * toggles it). On the title and the results, which have no sound item, the toggle stays.
+ * Racing, sound is not on the HUD: it is in the pause menu (the M key still toggles it), on a
+ * desktop and on a phone alike. On the title and the results, which have no sound item, the
+ * toggle stays; a phone's sits in the bottom corner there (below).
  */
-#stage:not(.touch):not(:has(.screen:not(.pause))) .mute {
+#stage:not(.touch):not(:has(.screen:not(.pause))) .mute,
+#stage.touch:not(:has(.screen)) .mute {
   display: none;
 }
 
@@ -1342,6 +1368,11 @@ body {
 }
 .pause-btn[hidden] {
   display: none;
+}
+/* A phone's top bar: as tall as the you panel beside it. */
+.touch .pause-btn {
+  width: var(--hud-pause);
+  height: var(--hud-you-h);
 }
 .pause-btn i {
   display: block;

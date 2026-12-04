@@ -106,9 +106,56 @@ describe('the sound toggle', () => {
     expect(getComputedStyle(button).display).toBe('none');
   });
 
-  it('stays on a phone, as a plate', () => {
+  it('is not on a phone while racing either: the pause menu has it there too', () => {
     const button = inStage(true);
-    expect(getComputedStyle(button).display).not.toBe('none');
+    expect(getComputedStyle(button).display).toBe('none');
     expect(button.classList.contains('plate')).toBe(true);
+  });
+
+  it('comes back on a phone over the title, the results and the pause menu', () => {
+    const button = inStage(true);
+    const screen = document.createElement('section');
+    button.parentElement!.append(screen);
+    for (const kind of ['screen', 'screen pause']) {
+      screen.className = kind;
+      expect(getComputedStyle(button).display, kind).not.toBe('none');
+    }
+  });
+});
+
+describe('a phone reads at a glance', () => {
+  const touchStage = (): HTMLElement => {
+    const stage = document.createElement('div');
+    stage.id = 'stage';
+    stage.className = 'touch';
+    document.body.append(stage);
+    return stage;
+  };
+
+  it('has no minimap: the course strip says where you are', () => {
+    const stage = touchStage();
+    const readouts = createReadouts({
+      track: loadTrack('slice'),
+      loop: profile.points,
+      kits: ['#ff3d6e', '#1fa6a0'],
+    });
+    stage.append(readouts.root);
+    expect(getComputedStyle(stage.querySelector('.wr-map')!).display).toBe('none');
+  });
+
+  it('draws the boost pips on the BOOST button, not on a box of their own', () => {
+    const stage = touchStage();
+    stage.append(createHud().root);
+    const pad = stage.querySelector('.hud-pad')!;
+    const c = getComputedStyle(pad);
+    expect(c.display).not.toBe('none');
+    expect(c.backgroundColor).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+    expect(c.borderTopStyle).toBe('none');
+  });
+
+  it('keeps the effort plate off the phone: its Legs are in the you panel', () => {
+    const stage = touchStage();
+    stage.append(createHud().root);
+    expect(getComputedStyle(stage.querySelector('.hud-effort')!).display).toBe('none');
   });
 });

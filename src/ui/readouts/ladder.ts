@@ -40,6 +40,8 @@ export interface LadderEntry {
   readonly sub: string;
   /** "−0.9s", "+3.0s", or '' when there is no real gap. */
   readonly gap: string;
+  /** The same gap in signed seconds (+ up the road); NaN when there is no real gap. */
+  readonly seconds: number;
   readonly hasGap: boolean;
   readonly trend: TrendWord;
   /** Lines the whole label takes: the title row, and a second row when there is more to say. */
@@ -92,6 +94,7 @@ export function ladderEntries(
       title: 'You',
       sub: leading ? `leading · ${company}` : company,
       gap: '',
+      seconds: Number.NaN,
       hasGap: false,
       trend: '',
       lines: 2,
@@ -107,6 +110,7 @@ export function ladderEntries(
       title: r.name,
       sub: '',
       gap: signedGap(r.gap),
+      seconds: Number.isFinite(r.gap) ? r.gap : Number.NaN,
       hasGap: Number.isFinite(r.gap),
       trend,
       lines: trend === '' ? 1 : 2,
@@ -135,6 +139,7 @@ export function ladderEntries(
       title: `BUNCH ×${g.size}`,
       sub: '',
       gap: signedGap(g.gap),
+      seconds: Number.isFinite(g.gap) ? g.gap : Number.NaN,
       hasGap: Number.isFinite(g.gap),
       trend,
       // BUNCH ×n over the gap (and the trend beside it): two rows even when steady.
@@ -157,11 +162,30 @@ export function ladderEntries(
     title: 'REF MOTO',
     sub: '',
     gap: '',
+    seconds: Number.NaN,
     hasGap: false,
     trend: '',
     lines: 1,
   });
   return entries;
+}
+
+/**
+ * A phone's ladder is a thin rail read at a glance: the dots say who is where, and only you and
+ * your nearest rival up the road and down it get a label, on one line each. No ref chip.
+ */
+export function phoneEntries(entries: readonly LadderEntry[]): LadderEntry[] {
+  const nearest = (ahead: boolean): LadderEntry | undefined =>
+    entries
+      .filter((e) => e.hasGap && Number.isFinite(e.seconds) && e.seconds >= 0 === ahead)
+      .reduce<LadderEntry | undefined>(
+        (best, e) =>
+          best === undefined || Math.abs(e.seconds) < Math.abs(best.seconds) ? e : best,
+        undefined,
+      );
+  return [entries.find((e) => e.kind === 'you'), nearest(true), nearest(false)]
+    .filter((e) => e !== undefined)
+    .map((e) => ({ ...e, lines: 1 as const }));
 }
 
 export interface LabelInput {

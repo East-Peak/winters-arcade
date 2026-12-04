@@ -14,6 +14,7 @@ import { motoIcon } from './icons';
 import {
   ladderEntries,
   layoutLabels,
+  phoneEntries,
   trendTone,
   type LabelInput,
   type LabelOut,
@@ -273,9 +274,7 @@ export function createRadar(kits: readonly string[]): Radar {
         return g ? (g.y / 100) * laneH + g.k * pitchPx : (YOU_Y / 100) * laneH;
       };
       const held = heldTrends(ladderEntries(situation.groups, riders), nowMs);
-      const entries = compact
-        ? held.filter((e) => e.kind !== 'ref').map((e) => ({ ...e, lines: 1 as const }))
-        : held;
+      const entries = compact ? phoneEntries(held) : held;
       const inputs: LabelInput[] = entries.map((e) => ({
         key: e.key,
         kind: e.kind,
