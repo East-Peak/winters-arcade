@@ -26,7 +26,7 @@ export function sideOf(track: Track, s: number, x: number, z: number): Side {
 }
 
 /** Is this ground taken by something else (a building, the interstate)? */
-export type Clear = (x: number, z: number) => boolean;
+export type Clear = (x: number, z: number, crown?: number) => boolean;
 const never: Clear = () => false;
 
 /** One tree to plant: where, which kind, and the jitter that makes it its own. */
@@ -109,7 +109,7 @@ export function planScatter(
       if (probe.distance < TREE_SHAPES[kind].crown * jitter.scale + HALF_ROAD + CROWN_CLEARANCE) {
         continue;
       }
-      if (keepClear(x, z)) continue;
+      if (keepClear(x, z, TREE_SHAPES[kind].crown * jitter.scale)) continue;
       out.push({ kind, x, y: field.heightAt(x, z) - 0.3, z, s: probe.s, ...jitter });
     }
   }
@@ -199,8 +199,9 @@ export function planOrchard(
         if (thin < 1 && hash2(k, row, 11) >= thin) continue;
         const p = toWorld(track, s, lateral);
         if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
-        if (keepClear(p.x, p.z)) continue;
         const jitter = treeJitter(kind, k, row);
+        const wide = kind === 'orchard' ? stretch.width : 1;
+        if (keepClear(p.x, p.z, TREE_SHAPES[kind].crown * jitter.scale * wide)) continue;
         out.push({
           kind,
           x: p.x,
@@ -242,8 +243,8 @@ export function planWindbreaks(
       const lateral = side * offset;
       const p = toWorld(track, s, lateral);
       if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
-      if (keepClear(p.x, p.z)) continue;
       const jitter = treeJitter('windbreak', n, side);
+      if (keepClear(p.x, p.z, TREE_SHAPES.windbreak.crown * jitter.scale)) continue;
       out.push({
         kind: 'windbreak',
         x: p.x,
@@ -292,7 +293,7 @@ export function planGroves(
         const crowded = placed.some(
           (o) => Math.hypot(o.x - x, o.z - z) < (TREE_SHAPES[o.kind].crown * o.scale + crown) * 0.6,
         );
-        if (crowded || keepClear(x, z)) continue;
+        if (crowded || keepClear(x, z, crown)) continue;
         placed.push({ kind, x, y: field.heightAt(x, z) - 0.3, z, s: probe.s, ...jitter });
       }
       out.push(...placed);
@@ -343,7 +344,7 @@ export function planScrub(
     const z = gz + (hash2(i, j, 22) - 0.5) * SCRUB_SPACING;
     const probe = field.probe(x, z);
     if (probe.distance < SCRUB_KEEP_OUT || probe.distance > 70) continue;
-    if (keepClear(x, z)) continue;
+    if (keepClear(x, z, 1)) continue;
     const density = scrubDensity(table, probe.s);
     if (density <= 0 || hash2(i, j, 23) >= density * 0.3) continue;
     // A clump: three to five mounds within a few metres of the centre.
@@ -353,7 +354,7 @@ export function planScrub(
       const r = m === 0 ? 0 : 1.4 + hash2(i, j * 7 + m, 26) * 1.6;
       const mx = x + Math.cos(angle) * r;
       const mz = z + Math.sin(angle) * r;
-      if (field.probe(mx, mz).distance < SCRUB_KEEP_OUT || keepClear(mx, mz)) continue;
+      if (field.probe(mx, mz).distance < SCRUB_KEEP_OUT || keepClear(mx, mz, 1)) continue;
       out.push({
         kind: 'scrub',
         x: mx,
@@ -393,16 +394,10 @@ export function planCreekTrees(
           const lateral = run.side * (bank + offset);
           const p = toWorld(track, s, lateral);
           if (field.probe(p.x, p.z).distance < ROW_KEEP_OUT) continue;
-          if (keepClear(p.x, p.z)) continue;
           const kind: TreeKind = hash2(n, k, 63) < 0.72 ? 'riparian' : 'valleyOak';
-          out.push({
-            kind,
-            x: p.x,
-            y: field.heightAt(p.x, p.z) - 0.2,
-            z: p.z,
-            s,
-            ...treeJitter(kind, n * 3 + k, 5),
-          });
+          const jitter = treeJitter(kind, n * 3 + k, 5);
+          if (keepClear(p.x, p.z, TREE_SHAPES[kind].crown * jitter.scale)) continue;
+          out.push({ kind, x: p.x, y: field.heightAt(p.x, p.z) - 0.2, z: p.z, s, ...jitter });
         }
       }
     }
