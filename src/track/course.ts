@@ -135,6 +135,11 @@ export interface CourseDefinition {
   readonly taper?: HelpTaper;
   /** The wild cards a race on this course draws at the title (see `wild.ts`); absent means none. */
   readonly wild?: WildData;
+  /**
+   * The bunch races tactically on this course (B4): the race keeps the move and the riders may
+   * answer it. Absent: it does not, and the race is exactly as it was before tactics (the slice).
+   */
+  readonly tactics?: boolean;
 }
 
 /**

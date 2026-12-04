@@ -60,14 +60,17 @@ export function canPush(e: Effort, t: EffortTuning = TUNING.effort): boolean {
   return e.legs > t.pushFloor;
 }
 
+/** What tired Legs do to power: nothing above the threshold, less and less below it. */
+export function fatigueMultiplier(e: Effort, t: EffortTuning = TUNING.effort): number {
+  return e.legs >= t.fatigueThreshold
+    ? 1
+    : t.fatigueFloor + ((1 - t.fatigueFloor) * e.legs) / t.fatigueThreshold;
+}
+
 export function powerMultiplier(e: Effort, t: EffortTuning = TUNING.effort): number {
   const boosting =
     e.attackTimeLeft > 0 ? t.attackPower + t.stackPower * (Math.max(1, e.stack) - 1) : 1;
-  const fatigue =
-    e.legs >= t.fatigueThreshold
-      ? 1
-      : t.fatigueFloor + ((1 - t.fatigueFloor) * e.legs) / t.fatigueThreshold;
-  return boosting * fatigue;
+  return boosting * fatigueMultiplier(e, t);
 }
 
 export interface EffortLoad {

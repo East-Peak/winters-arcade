@@ -5,15 +5,21 @@ import { AI } from '../ai';
 import { GAME } from '../config';
 import type { Control, Memory } from '../types';
 import { comesThrough } from './comesThrough';
-import type { Intent } from './intent';
+import type { Intent, Thought } from './intent';
+import { fieldPace } from './pace';
 import { steerToward, type BrainView } from './view';
 
 /** Each layer is given the lane chosen so far and returns the lane it wants instead (or the same). */
 type LaneLayer = (view: BrainView, lane: number) => number;
 
-/** Wheel-followers sit in the lane of the rider ahead. */
+/**
+ * Wheel-followers sit in the lane of the rider ahead. A rider sent to work (chase, bridge, block)
+ * does not: it keeps its own lane to the wheel, so it can come round on the side it is on.
+ */
 const followWheel: LaneLayer = ({ me, wheel }, lane) =>
-  me.profile.drafts && wheel && wheel.lane !== null ? wheel.lane : lane;
+  me.profile.drafts && wheel && wheel.lane !== null && me.brain.intent === 'ride'
+    ? wheel.lane
+    : lane;
 
 /** The feed zone this rider is heading for: one whose bottle they have not been handed yet. */
 const takeBottle: LaneLayer = ({ me, track }, lane) => {
@@ -90,7 +96,11 @@ interface Sprint {
  * never counted against the script, and it waits its turn behind a scripted press. Memory: `primeAt` (the line decided about) and `primeSprint`
  * (1 while a sprint is still to be pressed).
  */
-export function primeSprint({ me, race, track }: BrainView, scripted = false): Sprint {
+export function primeSprint(
+  { me, race, track }: BrainView,
+  scripted = false,
+  memory: Memory = me.brain.memory,
+): Sprint {
   let front = -Infinity;
   for (const r of race.riders) front = Math.max(front, r.s);
   // Only a prime whose bell has rung is known: the drawn one's place is nothing to a rider before it.
@@ -101,7 +111,6 @@ export function primeSprint({ me, race, track }: BrainView, scripted = false): S
       !race.primesWon.some((w) => w.occurrence === p.occurrence),
   );
   if (!prime) return { press: false };
-  const { memory } = me.brain;
   let known = memory;
   if (memory.primeAt !== prime.at) {
     const sprints =
@@ -120,22 +129,46 @@ export function primeSprint({ me, race, track }: BrainView, scripted = false): S
   return known === memory ? { press } : { press, memory: known };
 }
 
+/** Eases this step if the rider is the one sitting up at the front of the field and above its share of the pace. */
+function sitsUp(view: BrainView, pressing: boolean): boolean {
+  const { index, me, race } = view;
+  if (race.allocation.sitUp !== index || pressing) return false;
+  if (me.effort.attackTimeLeft > 0 || me.windUp > 0) return false;
+  const pace = fieldPace(view);
+  return pace !== null && me.v > GAME.hesitate.share * pace + SIT_MARGIN;
+}
+
+/** It starts to ease again this far (m/s) above its share, so it does not hunt about it. */
+const SIT_MARGIN = 0.1;
+
 /**
- * Today's policy as one rider's brain: ride the lane the layers choose, attack where the script
- * says, and sprint for a prime when the rider's own memory says to. It never hands over to another
- * intent. (Braking is a channel over every intent: see `think`.)
+ * Today's policy for one step: ride the lane the layers choose, attack where the script says, and
+ * sprint for a prime when the rider's own memory says to. Chasing is this same riding with push held.
  */
-export const rideIntent: Intent = {
-  think: (view) => {
-    const lane = rideLane(view);
-    const scripted = attackNow(view);
-    const sprint = primeSprint(view, scripted);
-    const control: Control = {
-      steer: steerToward(view, lane),
-      action: scripted || sprint.press,
-      // A press that is only the sprint is the rider's own; the script keeps its place.
-      ...(sprint.press && { opportunistic: true }),
-    };
-    return sprint.memory ? { control, lane, memory: sprint.memory } : { control, lane };
-  },
-};
+export function ridePlan(
+  view: BrainView,
+  memory: Memory = view.me.brain.memory,
+  channels: { readonly sprint?: boolean; readonly script?: boolean } = {},
+): Thought {
+  const lane = rideLane(view);
+  // The script's attacks wait where a job says so (a block); they fire again when the rider rides.
+  const scripted = channels.script === false ? false : attackNow(view);
+  // A prime sprint is allowed in ride and chase only; its memory is carried through the others.
+  const sprint = channels.sprint === false ? NO_SPRINT : primeSprint(view, scripted, memory);
+  const control: Control = {
+    steer: steerToward(view, lane),
+    action: scripted || sprint.press,
+    // A press that is only the sprint is the rider's own; the script keeps its place.
+    ...(sprint.press && { opportunistic: true }),
+    ...(sitsUp(view, scripted || sprint.press) && { ease: true }),
+  };
+  return sprint.memory ? { control, lane, memory: sprint.memory } : { control, lane };
+}
+
+const NO_SPRINT: Sprint = { press: false };
+
+/**
+ * Today's policy as one rider's brain. It never hands over to another intent by itself: the race's
+ * allocation sends a rider to chase (see `think`). (Braking is a channel over every intent.)
+ */
+export const rideIntent: Intent = { think: (view, memory) => ridePlan(view, memory) };
