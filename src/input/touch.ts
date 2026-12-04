@@ -21,14 +21,22 @@ export function isTouchDevice(win: Window): boolean {
   return (win.navigator?.maxTouchPoints ?? 0) > 0;
 }
 
-const SAFE = {
-  bottom: 'env(safe-area-inset-bottom, 0px)',
-  left: 'env(safe-area-inset-left, 0px)',
-  right: 'env(safe-area-inset-right, 0px)',
-};
-
-/** The steering zones are this fraction of the root's height, from the bottom. */
-const ZONE_HEIGHT = 0.55;
+/*
+ * One job per thumb. The left thumb steers: two arrows side by side in the bottom left corner,
+ * on a pad a little bigger than they are. The right thumb is the effort: a big PUSH button in the
+ * bottom right corner, BOOST straight above it and a smaller EASE beside it (the stylesheet can
+ * move EASE: a portrait phone stacks it on top of BOOST, clear of the rider). The sizes and edges
+ * are custom properties (--ctl-*) that the stage's stylesheet sets per orientation, so the
+ * HUD can keep its own pieces clear of them; the fallbacks here are a portrait phone's.
+ */
+const EDGE_L = 'var(--ctl-l, max(16px, calc(env(safe-area-inset-left, 0px) + 8px)))';
+const EDGE_R = 'var(--ctl-r, max(16px, calc(env(safe-area-inset-right, 0px) + 8px)))';
+const EDGE_B = 'var(--ctl-b, max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px)))';
+const GAP = 'var(--ctl-gap, 10px)';
+const KEY = 'var(--ctl-key, 72px)';
+const PUSH = 'var(--ctl-push, 108px)';
+const BOOST = 'var(--ctl-boost, 92px)';
+const EASE = 'var(--ctl-ease, 64px)';
 
 const STYLE = `
 .wa-controls {
@@ -38,45 +46,53 @@ const STYLE = `
   font-family: var(--wa-font, ui-rounded, "Arial Rounded MT Bold", "Arial Black", system-ui, sans-serif);
 }
 .wa-controls[hidden] { display: none; }
-.wa-zone {
-  position: absolute; bottom: 0; width: 50%; height: ${Math.round(ZONE_HEIGHT * 100)}%; z-index: 1;
-  pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
-  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-}
-.wa-zone-left { left: 0; }
-.wa-zone-right { right: 0; }
-.wa-chevron {
-  position: absolute; bottom: max(20px, calc(${SAFE.bottom} + 12px));
-  font-size: 84px; line-height: 1; font-weight: 900;
-  color: var(--wa-ink, #fff); opacity: 0.28; transition: opacity 80ms, transform 80ms;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-.wa-zone-left .wa-chevron { left: max(20px, calc(${SAFE.left} + 12px)); }
-.wa-zone-right .wa-chevron { right: max(20px, calc(${SAFE.right} + 12px)); }
-.wa-push-hint {
-  position: absolute; top: 14%; font-size: 15px; font-weight: 900; letter-spacing: 0.08em;
-  color: var(--wa-ink, #fff); opacity: 0.4; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-  transition: opacity 80ms, color 80ms;
-}
-.wa-zone-left .wa-push-hint { left: max(20px, calc(${SAFE.left} + 12px)); }
-.wa-zone-right .wa-push-hint { right: max(20px, calc(${SAFE.right} + 12px)); }
-.wa-pushing .wa-push-hint { opacity: 1; color: var(--wa-accent, #ffd21f); }
-.wa-zone.wa-down .wa-chevron { opacity: 0.9; color: var(--wa-accent, #ffd21f); transform: scale(1.12); }
-.wa-action {
-  position: absolute; z-index: 2; pointer-events: auto;
-  left: 50%; bottom: max(24px, calc(${SAFE.bottom} + 16px)); transform: translateX(-50%);
-  width: max(92px, var(--wa-button-size, 112px)); height: max(92px, var(--wa-button-size, 112px)); box-sizing: border-box;
-  border-radius: 50%; padding: 0; margin: 0; appearance: none; -webkit-appearance: none;
-  border: 5px solid var(--wa-ink, #fff); background: rgba(16, 18, 26, 0.62);
-  color: var(--wa-ink, #fff); font: inherit; font-weight: 900;
-  font-size: calc(max(92px, var(--wa-button-size, 112px)) * 0.18);
-  letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+.wa-steer, .wa-push, .wa-ease, .wa-action {
+  position: absolute; z-index: 1; pointer-events: auto; box-sizing: border-box;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.wa-steer {
+  left: 0; bottom: 0;
+  width: calc(${EDGE_L} + ${KEY} * 2 + ${GAP} + 24px);
+  height: calc(${EDGE_B} + ${KEY} + 32px);
+}
+.wa-key {
+  position: absolute; bottom: ${EDGE_B}; width: ${KEY}; height: ${KEY};
+  display: grid; place-items: center; box-sizing: border-box; border-radius: 18px;
+  border: 3px solid rgba(255, 255, 255, 0.5); background: rgba(16, 18, 26, 0.38);
+  color: var(--wa-ink, #fff); font-size: 56px; line-height: 1; font-weight: 900;
+  padding-bottom: 6px; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  transition: background 80ms, color 80ms, transform 80ms;
+}
+.wa-key-left { left: ${EDGE_L}; }
+.wa-key-right { left: calc(${EDGE_L} + ${KEY} + ${GAP}); }
+.wa-key.wa-down { background: var(--wa-accent, #ffd21f); color: #14161c; text-shadow: none; transform: scale(0.94); }
+.wa-push, .wa-ease, .wa-action {
+  display: grid; place-items: center; border-radius: 50%; padding: 0; margin: 0;
+  appearance: none; -webkit-appearance: none;
+  border: 5px solid var(--wa-ink, #fff); background: rgba(16, 18, 26, 0.62);
+  color: var(--wa-ink, #fff); font: inherit; font-weight: 900; letter-spacing: 0.04em;
+  text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   transition: transform 80ms, background 80ms, opacity 120ms;
 }
-.wa-action.wa-down { background: var(--wa-accent, #ffd21f); color: #14161c; text-shadow: none; transform: translateX(-50%) scale(0.94); }
+.wa-push {
+  right: ${EDGE_R}; bottom: ${EDGE_B}; width: ${PUSH}; height: ${PUSH};
+  border-color: var(--wa-accent, #ffd21f); font-size: calc(${PUSH} * 0.2);
+}
+.wa-action {
+  right: calc(${EDGE_R} + (${PUSH} - ${BOOST}) / 2);
+  bottom: calc(${EDGE_B} + ${PUSH} + ${GAP});
+  width: ${BOOST}; height: ${BOOST}; font-size: calc(${BOOST} * 0.18);
+}
+.wa-ease {
+  right: var(--ctl-ease-r, calc(${EDGE_R} + ${PUSH} + ${GAP}));
+  bottom: var(--ctl-ease-b, calc(${EDGE_B} + (${PUSH} - ${EASE}) / 2));
+  width: ${EASE}; height: ${EASE}; border-width: 4px; font-size: calc(${EASE} * 0.22);
+}
+.wa-push.wa-down, .wa-ease.wa-down, .wa-action.wa-down {
+  background: var(--wa-accent, #ffd21f); color: #14161c; text-shadow: none; transform: scale(0.94);
+}
 .wa-action.wa-disabled { opacity: 0.4; }
 `;
 
@@ -104,51 +120,40 @@ function onEvent(
   return () => target.removeEventListener(type, fn, options);
 }
 
-/** A steering finger changes side only after crossing the midpoint by this share of the width. */
-const DEAD_BAND = 0.06;
+/** A steering thumb changes arrow only after crossing the gap between them by this many px. */
+const DEAD_BAND_PX = 8;
 
-interface Held {
-  kind: 'steer' | 'action';
-  side: -1 | 1;
-  /** A steering thumb high in its zone is also pushing on. */
-  push: boolean;
-}
-
-/** The top part of each steering zone, as a fraction of the zone's height, is the push band. */
-const PUSH_BAND = 0.45;
+/** What one finger is doing: it belongs to the control it landed on until it lifts. */
+type Held =
+  { kind: 'steer'; side: -1 | 1 } | { kind: 'push' } | { kind: 'ease' } | { kind: 'action' };
 
 export function createTouchControls(root: HTMLElement): TouchControls {
   const doc = root.ownerDocument;
   const win = doc.defaultView ?? window;
+  const make = (tag: string, className: string, text = ''): HTMLElement => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
 
-  const controls = doc.createElement('div');
-  controls.className = 'wa-controls';
+  const controls = make('div', 'wa-controls');
   const style = doc.createElement('style');
   style.textContent = STYLE;
-  const makeZone = (side: 'left' | 'right', glyph: string) => {
-    const zone = doc.createElement('div');
-    zone.className = `wa-zone wa-zone-${side}`;
-    const chevron = doc.createElement('span');
-    chevron.className = 'wa-chevron';
-    // The top of each zone is the push band: say so where the thumb goes.
-    const hint = doc.createElement('span');
-    hint.className = 'wa-push-hint';
-    hint.textContent = '▲ PUSH';
-    zone.append(hint);
-    chevron.textContent = glyph;
-    chevron.setAttribute('aria-hidden', 'true');
-    zone.append(chevron);
-    return zone;
-  };
-  const zoneLeft = makeZone('left', '‹');
-  const zoneRight = makeZone('right', '›');
+  const keyLeft = make('span', 'wa-key wa-key-left', '‹');
+  const keyRight = make('span', 'wa-key wa-key-right', '›');
+  const steerPad = make('div', 'wa-steer');
+  steerPad.append(keyLeft, keyRight);
+  const pushPad = make('div', 'wa-push', 'PUSH');
+  const easePad = make('div', 'wa-ease', 'EASE');
+  for (const node of [keyLeft, keyRight]) node.setAttribute('aria-hidden', 'true');
   const button = doc.createElement('button');
   button.className = 'wa-action wa-disabled';
   button.type = 'button';
   button.tabIndex = -1;
   button.textContent = '—';
   button.setAttribute('aria-disabled', 'true');
-  controls.append(style, zoneLeft, zoneRight, button);
+  controls.append(style, steerPad, easePad, pushPad, button);
 
   // The overlay is absolutely positioned, so root must be a containing block.
   const restorePosition = win.getComputedStyle(root).position;
@@ -163,21 +168,24 @@ export function createTouchControls(root: HTMLElement): TouchControls {
   let label: ActionLabel | null = null;
   let steer = 0;
 
-  /** Is this height inside the push band at the top of the steering zones? */
-  const inPushBand = (clientY: number): boolean => {
-    const box = root.getBoundingClientRect();
-    const zoneHeight = box.height * ZONE_HEIGHT;
-    const zoneTop = box.top + box.height - zoneHeight;
-    return zoneHeight > 0 && clientY < zoneTop + zoneHeight * PUSH_BAND;
+  /** The middle of the gap between the arrows: left of it steers left. */
+  const splitX = (): number => {
+    const a = keyLeft.getBoundingClientRect();
+    const b = keyRight.getBoundingClientRect();
+    if (a.width > 0 && b.width > 0) return (a.right + b.left) / 2;
+    const pad = steerPad.getBoundingClientRect();
+    return pad.left + pad.width / 2;
   };
+  const holding = (kind: Held['kind']) => [...held.values()].some((h) => h.kind === kind);
   const steeringSide = (side: -1 | 1) =>
     [...held.values()].some((h) => h.kind === 'steer' && h.side === side);
-  const actionHeld = () => [...held.values()].some((h) => h.kind === 'action');
 
   const refresh = () => {
-    zoneLeft.classList.toggle('wa-down', steeringSide(-1));
-    zoneRight.classList.toggle('wa-down', steeringSide(1));
-    button.classList.toggle('wa-down', actionHeld());
+    keyLeft.classList.toggle('wa-down', steeringSide(-1));
+    keyRight.classList.toggle('wa-down', steeringSide(1));
+    pushPad.classList.toggle('wa-down', holding('push'));
+    easePad.classList.toggle('wa-down', holding('ease'));
+    button.classList.toggle('wa-down', holding('action'));
   };
 
   const releaseAll = () => {
@@ -193,7 +201,7 @@ export function createTouchControls(root: HTMLElement): TouchControls {
       if (controls.hidden) return;
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       if (!(ev.target instanceof Element)) return;
-      const pressed = ev.target.closest<HTMLElement>('.wa-action, .wa-zone');
+      const pressed = ev.target.closest<HTMLElement>('.wa-action, .wa-push, .wa-ease, .wa-steer');
       if (!pressed) return;
       ev.preventDefault();
       try {
@@ -202,25 +210,25 @@ export function createTouchControls(root: HTMLElement): TouchControls {
         /* pointer already gone; up/cancel/blur still clean up */
       }
       if (pressed === button) {
-        held.set(ev.pointerId, { kind: 'action', side: 1, push: false });
+        held.set(ev.pointerId, { kind: 'action' });
         spent = label !== null;
         if (spent) action.set(true);
+      } else if (pressed === pushPad) {
+        held.set(ev.pointerId, { kind: 'push' });
+      } else if (pressed === easePad) {
+        held.set(ev.pointerId, { kind: 'ease' });
       } else {
-        const mid = root.getBoundingClientRect();
-        const side = ev.clientX < mid.left + mid.width / 2 ? -1 : 1;
-        held.set(ev.pointerId, { kind: 'steer', side, push: inPushBand(ev.clientY) });
+        held.set(ev.pointerId, { kind: 'steer', side: ev.clientX < splitX() ? -1 : 1 });
       }
       refresh();
     }),
     on(controls, 'pointermove', (ev) => {
+      // Only a steering thumb reacts to sliding, and only by changing arrow.
       const h = held.get(ev.pointerId);
       if (h?.kind !== 'steer') return;
-      h.push = inPushBand(ev.clientY);
-      const r = root.getBoundingClientRect();
-      const offset = ev.clientX - (r.left + r.width / 2);
-      const band = r.width * DEAD_BAND;
-      if (h.side < 0 && offset > band) h.side = 1;
-      else if (h.side > 0 && offset < -band) h.side = -1;
+      const offset = ev.clientX - splitX();
+      if (h.side < 0 && offset > DEAD_BAND_PX) h.side = 1;
+      else if (h.side > 0 && offset < -DEAD_BAND_PX) h.side = -1;
       refresh();
     }),
   );
@@ -230,7 +238,7 @@ export function createTouchControls(root: HTMLElement): TouchControls {
     const h = held.get(ev.pointerId);
     if (!h) return;
     held.delete(ev.pointerId);
-    if (h.kind === 'action' && !actionHeld()) action.set(false);
+    if (h.kind === 'action' && !holding('action')) action.set(false);
     refresh();
   };
   offs.push(on(controls, 'pointerup', onEnd), on(controls, 'pointercancel', onEnd));
@@ -260,10 +268,9 @@ export function createTouchControls(root: HTMLElement): TouchControls {
     poll(dt): InputState {
       const target = steerTarget(steeringSide(-1), steeringSide(1));
       steer = approachSteer(steer, target, dt);
-      // Both thumbs down is the phone's way to ease off: squeeze both brakes.
-      const push = [...held.values()].some((h) => h.kind === 'steer' && h.push);
-      // …unless a thumb is up in the push band: then it is a push, not a squeeze.
-      const ease = steeringSide(-1) && steeringSide(1) && !push;
+      // Both held is an ease: braking beats pedalling, as when the keyboard has both.
+      const ease = holding('ease');
+      const push = holding('push') && !ease;
       controls.classList.toggle('wa-easing', ease);
       controls.classList.toggle('wa-pushing', push);
       return { steer, actionPressed: action.consume(), ease, push };
@@ -274,7 +281,7 @@ export function createTouchControls(root: HTMLElement): TouchControls {
       button.classList.toggle('wa-disabled', next === null);
       button.setAttribute('aria-disabled', String(next === null));
       // A finger that landed on the dark button fires once when it lights up — and only once.
-      if (next !== null && actionHeld() && !spent) {
+      if (next !== null && holding('action') && !spent) {
         spent = true;
         action.set(true);
       }
