@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_STYLE } from './look';
 import { lookOf, PERSON_POSES, PERSON_SCALE, personFigure } from './personBody';
 import { BODY, headLump, NEAR_PARTS, torsoLump } from './personParts';
+import { cheering, posedAt, reaching } from './props/motionKit';
 import { CROWD_BARRIER_TOP } from './props/person';
+import { PropBuilder } from './props/propKit';
 import { LIFE, rigFor } from './riderRound';
 
 /*
@@ -45,6 +47,66 @@ describe('clothes end in hard lines, never a blend into skin', () => {
         }
       }
     }
+  });
+});
+
+describe('arms move as arms', () => {
+  const stretch = (g: BufferGeometry, w: number): number => {
+    const rest = triangles(g);
+    const moved = triangles(g, posedAt(g, w));
+    let worst = 1;
+    rest.forEach((t, i) => {
+      for (let k = 0; k < 3; k++) {
+        const a = t.p[k]!.distanceTo(t.p[(k + 1) % 3]!);
+        const b = moved[i]!.p[k]!.distanceTo(moved[i]!.p[(k + 1) % 3]!);
+        if (a > 1e-4) worst = Math.max(worst, b / a, a / b);
+      }
+    });
+    return worst;
+  };
+
+  it('keeps every edge its own length all the way up: nothing stretches between arm and body', () => {
+    for (const pose of SPECTATORS) {
+      for (const shirt of [0, 1, 4]) {
+        const g = cheering(pose, shirt, shirt, top);
+        for (const w of [0.25, 0.5, 0.75, 1]) {
+          expect(stretch(g, w), `${pose} ${shirt} at ${w}`).toBeLessThan(1.01);
+        }
+      }
+    }
+    const reach = reaching(1, 1, top);
+    for (const w of [0.5, 1]) expect(stretch(reach, w), `reach at ${w}`).toBeLessThan(1.01);
+  });
+
+  it('puts both hands up over the shoulders when he cheers (but a leaning man keeps his on the barrier)', () => {
+    for (const pose of SPECTATORS) {
+      const { joints } = personFigure(pose, 0, 0, top);
+      const g = cheering(pose, 0, 0, top);
+      const up = posedAt(g, 1);
+      const rest = g.getAttribute('position').array;
+      // Each hand: the vertex of its own arm nearest its rest centre, followed into the cheer.
+      for (const [k, hand] of joints.hands.entries()) {
+        let best = 0;
+        let d = Infinity;
+        const [from, to] = joints.arms[k]!;
+        for (let i = from; i < to; i++) {
+          const e = hand.distanceTo(new Vector3(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]));
+          if (e < d) [d, best] = [e, i];
+        }
+        const y = up[best * 3 + 1]!;
+        if (pose === 'leaning') expect(Math.abs(y - rest[best * 3 + 1]!), pose).toBeLessThan(0.01);
+        else expect(y, pose).toBeGreaterThan(joints.shoulders[0].y + 0.3);
+      }
+    }
+  });
+
+  it('carries the bottle in the hand as the handler reaches: the hand and bottle move as one', () => {
+    const g = reaching(1, 1, top);
+    const out = posedAt(g, 1);
+    const rest = g.getAttribute('position').array;
+    let moved = 0;
+    for (let i = 0; i < rest.length; i++) moved = Math.max(moved, Math.abs(out[i]! - rest[i]!));
+    expect(moved).toBeGreaterThan(0.1);
   });
 });
 
@@ -135,5 +197,27 @@ describe("the person stands in the riders' cast", () => {
         pose,
       ).toBe(true);
     }
+  });
+});
+
+describe('a crowd baked into one mesh cheers as each person does on his own', () => {
+  it('turns each arm about its own shoulder wherever the person stands and faces', () => {
+    const g = cheering('standing', 2, 2, top);
+    const b = new PropBuilder();
+    b.at([12, 0.5, -30], 0.8, () => b.placeFigure(g, PERSON_SCALE));
+    const baked = b.bakeFigures()!;
+    const matrix = b.figures[0]!.matrix;
+    const alone = posedAt(g, 0.6);
+    const together = posedAt(baked, 0.6);
+    const v = new Vector3();
+    let worst = 0;
+    for (let i = 0; i < alone.length / 3; i++) {
+      v.set(alone[i * 3]!, alone[i * 3 + 1]!, alone[i * 3 + 2]!).applyMatrix4(matrix);
+      worst = Math.max(
+        worst,
+        v.distanceTo(new Vector3(together[i * 3], together[i * 3 + 1], together[i * 3 + 2])),
+      );
+    }
+    expect(worst).toBeLessThan(1e-4);
   });
 });

@@ -1,4 +1,4 @@
-import { MOTION_NONE } from '../reaction';
+import { MOTION_NONE, TURNS } from '../reaction';
 import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
 import { MeshBuilder, type Vec3 } from '../meshBuilder';
 
@@ -161,6 +161,7 @@ export class PropBuilder extends MeshBuilder {
     const col: number[] = [];
     const idx: number[] = [];
     const mot: number[] = [];
+    const turn: number[] = [];
     // Only the near models carry motion; a tile with none keeps the plain material.
     const moves = !far && !distant && figures.some((f) => f.geometry.hasAttribute('motion'));
     // The friend's photo head: weights of the photographed views and the vertex's own place, as they are.
@@ -185,6 +186,7 @@ export class PropBuilder extends MeshBuilder {
       ];
       normalMatrix.getNormalMatrix(matrix);
       const m = moves ? g.getAttribute('motion') : undefined;
+      const mt = moves ? g.getAttribute('motionTurn') : undefined;
       const pp = photo ? g.getAttribute('photoPos') : undefined;
       // Each figure's own phase, so a crowd does not bounce as one.
       const phase = ((matrix.elements[12]! * 12.9898 + matrix.elements[14]! * 78.233) % 6.2) + 0.05;
@@ -197,9 +199,20 @@ export class PropBuilder extends MeshBuilder {
         if (moves) {
           if (m) {
             const kind = Math.floor(m.getW(i) / 10);
-            v.set(m.getX(i), m.getY(i), m.getZ(i)).applyMatrix3(linear);
+            // A turning part's pivot is a place (it moves with the figure); a displacement only turns and scales.
+            v.set(m.getX(i), m.getY(i), m.getZ(i));
+            if (TURNS(kind)) v.applyMatrix4(matrix);
+            else v.applyMatrix3(linear);
             mot.push(v.x, v.y, v.z, kind * 10 + ((m.getW(i) - kind * 10 + Math.abs(phase)) % 9));
-          } else mot.push(0, 0, 0, MOTION_NONE * 10);
+            // The turn's axis turns with the figure; its length (the angle) stays.
+            v.set(mt?.getX(i) ?? 0, mt?.getY(i) ?? 0, mt?.getZ(i) ?? 0);
+            const angle = v.length();
+            if (angle > 0) v.applyMatrix3(linear).setLength(angle);
+            turn.push(v.x, v.y, v.z);
+          } else {
+            mot.push(0, 0, 0, MOTION_NONE * 10);
+            turn.push(0, 0, 0);
+          }
         }
         v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(matrix);
         pos.push(v.x, v.y, v.z);
@@ -214,7 +227,10 @@ export class PropBuilder extends MeshBuilder {
     out.setAttribute('position', new Float32BufferAttribute(pos, 3));
     out.setAttribute('normal', new Float32BufferAttribute(nor, 3));
     out.setAttribute('color', new Float32BufferAttribute(col, 3));
-    if (moves) out.setAttribute('motion', new Float32BufferAttribute(mot, 4));
+    if (moves) {
+      out.setAttribute('motion', new Float32BufferAttribute(mot, 4));
+      out.setAttribute('motionTurn', new Float32BufferAttribute(turn, 3));
+    }
     if (photo) out.setAttribute('photoPos', new Float32BufferAttribute(photoPos, 3));
     out.setIndex(idx);
     out.computeBoundingSphere();

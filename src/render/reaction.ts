@@ -62,6 +62,12 @@ export function dogAt(playerS: number, run: { from: number; to: number }): DogSt
 
 /** The motion kind of a vertex that does not move (see motionMaterial.ts). */
 export const MOTION_NONE = 9;
+/** The motion kinds of a person reacting: a spectator's cheer and a feed handler's reach. */
+export const MOTION_CHEER = 0;
+export const MOTION_REACH = 1;
+
+/** Whether a motion kind turns a part about a pivot (the reactions) rather than displacing it. */
+export const TURNS = (kind: number): boolean => kind === MOTION_CHEER || kind === MOTION_REACH;
 
 /** The radio mast's red beacon: lit for the first 0.7 s of every 2 s, at time `t` (s). */
 export function beaconLit(t: number): boolean {
