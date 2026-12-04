@@ -142,10 +142,12 @@
 .wr-tactic[data-kind='blocking'] {
   color: var(--gold);
 }
+/* On a phone the panel is too narrow for "BUNCH HESITATING" on one line: two lines at a readable size. */
 .touch .wr-tactic {
-  font-size: 10px;
-  min-height: 13px;
-  line-height: 13px;
+  font-size: 11px;
+  min-height: 24px;
+  line-height: 12px;
+  white-space: normal;
 }
 .wr-rbody {
   position: relative;
