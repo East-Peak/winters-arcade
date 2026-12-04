@@ -1358,7 +1358,8 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
         at(0, bare ? -0.04 : -0.045, bare ? -0.116 : -0.106),
         [
           { t: 0, r: bare ? 0.009 : 0.011, color: skin },
-          { t: 1, r: bare ? 0.015 : 0.007, color: skin },
+          // The tip is a shade darker: from the front it is the nose, not a smooth cheek.
+          { t: 1, r: bare ? 0.015 : 0.007, color: shade(skin, 0.84) },
         ],
         { end: true },
       ),
@@ -1373,7 +1374,8 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
         );
       lump.patch([row(-0.0025), row(0.0025)], () => 0x8c3a30, [0, 0, -1]);
     } else {
-      lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
+      // The mouth: a dark line across the face, wide enough to read at a distance.
+      lump.loft(blobRings(at(0, -0.072, -0.082), [0.027, 0.0045, 0.007], 2, 0x5a2822), 4);
     }
     if (bare) {
       // No glasses on a bare head: a brow facet over each eye, and the eyes a little larger.
@@ -1392,6 +1394,13 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
         );
         lump.loft(blobRings(at(x * 0.03, 0.028, -0.092), [0.014, 0.01, 0.006], 2, 0x2a2018), 5);
       }
+    }
+    // Sideburns: a hint of hair in front of each ear, below the helmet's rim (a rider's; a person has hair).
+    for (const x of hair ? [] : [-1, 1]) {
+      lump.loft(
+        blobRings(at(x * 0.0745, -0.004, -0.05), [0.005, 0.024, 0.014], 2, hair?.color ?? HAIR),
+        4,
+      );
     }
     // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).
     for (const x of [-1, 1]) {
@@ -1674,6 +1683,26 @@ export function glassesLump(kit: Kit): Lump {
     );
   }
   lump.surface(grid, (r) => tint(r / lensRows), [0, 0, -1]);
+  // The frame all round the lens, not only along the top: its lower edge (the W) and a bridge over
+  // the nose, so from the front it reads as sunglasses and not a coloured band.
+  const lower = Array.from({ length: columns + 1 }, (_, c) => {
+    const u = (c / columns) * 2 - 1;
+    return top - bar - (heightAt(Math.abs(u)) - bar);
+  });
+  lump.patch(
+    [
+      lower.map((y, c) => pointAt((c / columns) * 2 - 1, y + 0.006)),
+      lower.map((y, c) => pointAt((c / columns) * 2 - 1, y)),
+    ],
+    () => palette.frame,
+    [0, 0, -1],
+  );
+  const bridgeLow = top - bar - (heightAt(0) - bar);
+  lump.patch(
+    [-0.03, 0.03].map((u) => [pointAt(u, top - bar), pointAt(u, bridgeLow)]),
+    () => palette.frame,
+    [0, 0, -1],
+  );
   // Thin arms from the lens's outer edge back to the ears.
   for (const x of [-1, 1]) {
     const edge = skullAt(0.035);

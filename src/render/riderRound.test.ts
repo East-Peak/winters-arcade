@@ -1,10 +1,12 @@
 import {
+  Color,
   DoubleSide,
   Mesh,
   MeshLambertMaterial,
   MeshToonMaterial,
   PerspectiveCamera,
   Raycaster,
+  SRGBColorSpace,
   Vector3,
   type Object3D,
 } from 'three';
@@ -13,7 +15,7 @@ import { createRider, type RiderActor } from './actors';
 import { KITS } from './palette';
 import { pedalPoint } from './legIk';
 import { labDefaults, POSES, riderView } from '../riderlab/labState';
-import { lerp, rigFor, ROUND_SCALE } from './riderRound';
+import { glassesLump, GLASSES_PALETTES, headLump, lerp, rigFor, ROUND_SCALE } from './riderRound';
 import { poseRider } from './riderPose';
 
 let style = 0;
@@ -49,11 +51,11 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
   });
 
   describe('the round rider model: budget and shading', () => {
-    it('rider plus bike is between 400 and 5,400 triangles, for every kit', () => {
+    it('rider plus bike is between 400 and 5,500 triangles, for every kit', () => {
       for (let kit = 0; kit < KITS.length; kit++) {
         const n = triangles(round(kit, kit === 0));
         expect(n).toBeGreaterThanOrEqual(400);
-        expect(n).toBeLessThanOrEqual(5400);
+        expect(n).toBeLessThanOrEqual(5500);
       }
     });
 
@@ -341,5 +343,39 @@ describe('the style dial', () => {
       createRider(1, false, 'round', 1).lean.scale.x /
         createRider(1, false, 'round', 0).lean.scale.x,
     ).toBeCloseTo(1.3);
+  });
+});
+
+describe('the face, seen from the front', () => {
+  const kit = { jersey: 0xff3d6e, shorts: 0x1d1b22, helmet: 0xffffff };
+  const tris = (g: { index: unknown; getAttribute(n: string): { count: number } }): number =>
+    (g.index ? (g.index as { count: number }).count : g.getAttribute('position').count) / 3;
+
+  it('costs well under 300 triangles over a plain head', () => {
+    const rig = rigFor(0.5);
+    const face =
+      tris(headLump(kit, rig).build()) - tris(headLump(kit, rig, { plain: true }).build());
+    expect(face).toBeGreaterThan(0);
+    expect(face).toBeLessThan(300);
+  });
+
+  it('frames the lens all round, not only along its top: frame-colored faces below the lens too', () => {
+    const geometry = glassesLump(kit).build();
+    const color = geometry.getAttribute('color');
+    const position = geometry.getAttribute('position');
+    const palette = GLASSES_PALETTES.map((p) => new Color().setHex(p.frame, SRGBColorSpace));
+    const frameOf = (i: number): boolean =>
+      palette.some(
+        (f) =>
+          Math.abs(f.r - color.getX(i)) < 0.02 &&
+          Math.abs(f.g - color.getY(i)) < 0.02 &&
+          Math.abs(f.b - color.getZ(i)) < 0.02,
+      );
+    let low = 0;
+    let top = -Infinity;
+    for (let i = 0; i < position.count; i++) top = Math.max(top, position.getY(i));
+    for (let i = 0; i < position.count; i++)
+      if (frameOf(i) && position.getY(i) < top - 0.035) low++;
+    expect(low).toBeGreaterThan(8);
   });
 });

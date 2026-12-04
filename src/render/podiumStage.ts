@@ -316,7 +316,12 @@ export function buildPodiumSet(font: string): PodiumSet {
     numbers.push(digit);
   }
   const geometry = b.build();
-  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const material = new MeshLambertMaterial({
+    vertexColors: true,
+    flatShading: true,
+    // The sun is behind the boxes' fronts, which left gold mustard and silver gray: a glow of their own.
+    emissive: 0x4a4638,
+  });
   group.add(new Mesh(geometry, material), ...numbers);
   return {
     group,
