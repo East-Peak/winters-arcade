@@ -108,6 +108,8 @@ export function sampleReadouts(page, insets) {
       map: box(q('.wr-map')),
       you: box(q('.hud-you')),
       pips: box(q('.hud-pad')),
+      // The tactics line: a chip beside the rail on a phone (only while a move is live).
+      tactic: box(q('.wr-tactic')),
       card: cardShown ? union([q('.wr-card-big'), q('.wr-card-sub')]) : null,
     };
     const other = {
@@ -150,6 +152,8 @@ export function sampleReadouts(page, insets) {
     const wrNames = Object.keys(wr).filter((k) => wr[k]);
     for (let i = 0; i < wrNames.length; i++) {
       for (let j = i + 1; j < wrNames.length; j++) {
+        // On a desktop the tactics line is a row inside the race panel.
+        if (`${wrNames[i]}/${wrNames[j]}` === 'radar/tactic' && !touch) continue;
         const a = area(wr[wrNames[i]], wr[wrNames[j]]);
         if (a > 4) clashes.push(`${wrNames[i]}/${wrNames[j]} ${Math.round(a)}px2`);
       }
@@ -165,7 +169,7 @@ export function sampleReadouts(page, insets) {
         const a = b ? area(p, b) : 0;
         if (a > 4) clashes.push(`popup/${name} ${Math.round(a)}px2`);
       }
-      for (const k of ['road', 'radar', 'you', 'pips', 'map', 'card']) {
+      for (const k of ['road', 'radar', 'you', 'pips', 'map', 'card', 'tactic']) {
         const a = wr[k] ? area(p, wr[k]) : 0;
         if (a > 4)
           clashes.push(

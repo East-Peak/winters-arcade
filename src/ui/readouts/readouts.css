@@ -142,13 +142,6 @@
 .wr-tactic[data-kind='blocking'] {
   color: var(--gold);
 }
-/* On a phone the panel is too narrow for "BUNCH HESITATING" on one line: two lines at a readable size. */
-.touch .wr-tactic {
-  font-size: 11px;
-  min-height: 24px;
-  line-height: 12px;
-  white-space: normal;
-}
 .wr-rbody {
   position: relative;
   flex: 1;
@@ -821,6 +814,26 @@
 .touch .wr-map {
   display: none;
 }
+/*
+ * The tactics line ("BUNCH HESITATING", "CHASE ON · 3", "BLOCKING") is too long for the rail: on a
+ * phone it is a chip hung from the rail's top left corner, under the course strip, on one line.
+ * It shows only while a move is live; the banners start below its row.
+ */
+.touch .wr-tactic {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 6px);
+  min-height: 0;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 14px;
+  overflow: visible;
+  background: var(--plate-bg);
+  color: var(--paper);
+}
+.touch .wr-tactic:empty {
+  display: none;
+}
 /* The climb card: under the banners' slot, left of the rail. */
 .touch .wr-card {
   left: calc(var(--hud-l) + 6px);
@@ -872,7 +885,8 @@
     left: calc(var(--hud-l) + var(--hud-you-w) + 6px);
     right: auto;
     width: max-content;
-    top: var(--hud-below);
+    /* Under the tactics chip's row. */
+    top: calc(var(--hud-below) + 24px);
   }
 }
 

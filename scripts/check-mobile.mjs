@@ -511,6 +511,7 @@ async function checkClearOfControls(page, scope, where) {
       '.wr-radar',
       '.wr-map',
       '.wr-card.wr-show',
+      '.wr-tactic',
       '.pause-btn',
       '.mute',
       '.bubble',

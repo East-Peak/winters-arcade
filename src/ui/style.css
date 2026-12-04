@@ -656,6 +656,7 @@ body {
 }
 .touch .hud-penalty {
   font-size: 11px;
+  white-space: nowrap;
 }
 .touch .hud-legs-label > span:first-child {
   display: none;
@@ -701,6 +702,10 @@ body {
   background: none;
   border: 0;
   box-shadow: none;
+}
+/* The pause menu hides the controls: their pips go with them. */
+.touch .hud-layer.paused .hud-pad {
+  visibility: hidden;
 }
 .touch .hud-pad .hud-pips {
   gap: 3px;
@@ -793,7 +798,8 @@ body {
 }
 
 .touch .popups {
-  top: var(--hud-below);
+  /* Under the row the tactics chip hangs in (readouts.css). */
+  top: calc(var(--hud-below) + 24px);
   /* The race rail runs down the right edge; the banners have the column left of it. */
   padding-inline: calc(var(--hud-l) + 8px) calc(var(--hud-r) + var(--hud-lad-w) + 8px);
 }
