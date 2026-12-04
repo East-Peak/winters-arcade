@@ -1395,13 +1395,6 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
         lump.loft(blobRings(at(x * 0.03, 0.028, -0.092), [0.014, 0.01, 0.006], 2, 0x2a2018), 5);
       }
     }
-    // Sideburns: a hint of hair in front of each ear, below the helmet's rim (a rider's; a person has hair).
-    for (const x of hair ? [] : [-1, 1]) {
-      lump.loft(
-        blobRings(at(x * 0.0745, -0.004, -0.05), [0.005, 0.024, 0.014], 2, hair?.color ?? HAIR),
-        4,
-      );
-    }
     // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).
     for (const x of [-1, 1]) {
       lump.loft(

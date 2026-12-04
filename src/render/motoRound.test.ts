@@ -613,6 +613,33 @@ describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
     expect(v.filter((x) => x < 0.15).length).toBeGreaterThan(12);
   });
 
+  it('has a crisp visor panel: a level lower edge across the front, wrapping back along each side, and a level brow', () => {
+    const helmet = part(moto, 'ref');
+    const pos = helmet.geometry.getAttribute('position');
+    const dark: { x: number; y: number; z: number }[] = [];
+    for (let i = 0; i < pos.count; i++)
+      // Above the neck roll, which is dark too.
+      if (value(helmet, i) < 0.15 && pos.getY(i) > 0.06)
+        dark.push({ x: pos.getX(i), y: pos.getY(i), z: pos.getZ(i) });
+    const lo = Math.min(...dark.map((p) => p.y));
+    const hi = Math.max(...dark.map((p) => p.y));
+    // A band about a third of the shell tall, not a blot over the crown.
+    expect(hi - lo).toBeGreaterThan(0.07);
+    expect(hi - lo).toBeLessThan(0.13);
+    // Both edges are level lines: many vertices share the lowest and the highest height.
+    const lower = dark.filter((p) => p.y < lo + 0.003);
+    const upper = dark.filter((p) => p.y > hi - 0.003);
+    expect(lower.length).toBeGreaterThanOrEqual(10);
+    expect(upper.length).toBeGreaterThanOrEqual(6);
+    // The lower edge runs the width of the face and wraps at least 6 cm back along the sides.
+    expect(Math.max(...lower.map((p) => p.x)) - Math.min(...lower.map((p) => p.x))).toBeGreaterThan(
+      0.18,
+    );
+    expect(Math.max(...lower.map((p) => p.z)) - Math.min(...lower.map((p) => p.z))).toBeGreaterThan(
+      0.06,
+    );
+  });
+
   it("keeps the helmet in proportion: the style dial grows it at most 1.25 times at 0.5 and 1.45 at 1, narrower than the pilot's shoulders", () => {
     const width = (style: number, name: string): number => {
       const m = createRoundMoto(style);
