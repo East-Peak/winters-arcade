@@ -60,6 +60,8 @@ export interface Moto {
   readonly d: number;
   /** Close calls so far: the patrol tightens with each. */
   readonly suspicion: number;
+  /** Race times of the close calls still inside `GAME.moto.closeCallWindow`. */
+  readonly closeCalls: readonly number[];
   /** Within range to bust. */
   readonly watching: boolean;
   /** Seconds of glare left after a close call. */
@@ -85,7 +87,7 @@ export type RaceEvent =
   | { readonly type: 'closeCall' }
   | { readonly type: 'lastKilometre'; readonly occurrence: string }
   | { readonly type: 'crash'; readonly rider: number }
-  | { readonly type: 'bust'; readonly busts: number }
+  | { readonly type: 'bust'; readonly busts: number; readonly cause?: 'repeat' }
   | { readonly type: 'disqualified' }
   | { readonly type: 'released' }
   /** First over the summit; `boost` is false when the winner was already at the carry limit. */

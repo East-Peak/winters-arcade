@@ -217,6 +217,16 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
     });
   });
 
+  it('a bust for a third close call in a minute says so to the ref’s bubble', () => {
+    expect(fx().react({ type: 'bust', busts: 1, cause: 'repeat' }, race(1))).toMatchObject({
+      effects: [
+        { kind: 'track', name: 'bust' },
+        { kind: 'refYell', busts: 1, repeat: true },
+        { kind: 'sound', name: 'bust' },
+      ],
+    });
+  });
+
   it('the KOM: the player gets sound and pop-up; others only when the player is near the top', () => {
     const top = firstOccurrence(track.course, 'kom');
     const komOf = (rider: number) => ({

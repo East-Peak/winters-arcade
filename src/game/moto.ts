@@ -22,7 +22,15 @@ export function patrolOffset(
 
 export function newMoto(playerS: number, t: MotoTuning = GAME.moto): Moto {
   const offset = patrolOffset(playerS, 0, t);
-  return { offset, s: playerS + offset, d: t.lane, suspicion: 0, watching: false, glareLeft: 0 };
+  return {
+    offset,
+    s: playerS + offset,
+    d: t.lane,
+    suspicion: 0,
+    closeCalls: [],
+    watching: false,
+    glareLeft: 0,
+  };
 }
 
 export interface MotoInput {
@@ -47,6 +55,7 @@ export function stepMoto(moto: Moto, input: MotoInput, t: MotoTuning = GAME.moto
     s: playerS + offset,
     d,
     suspicion: moto.suspicion,
+    closeCalls: moto.closeCalls,
     watching: Math.abs(offset) <= TUNING.centerline.motoRange,
     glareLeft: Math.max(0, moto.glareLeft - dt),
   };
@@ -79,7 +88,16 @@ export function glare(moto: Moto, t: MotoTuning = GAME.moto): Moto {
   return { ...moto, glareLeft: t.glareTime };
 }
 
-/** A close call: the ref clocks it, glares, and patrols closer from now on. */
-export function noteCloseCall(moto: Moto, t: MotoTuning = GAME.moto): Moto {
-  return { ...glare(moto, t), suspicion: moto.suspicion + 1 };
+/**
+ * A close call: the ref clocks it, glares, and patrols closer. It goes in the book at race time
+ * `time`; calls older than the window drop out.
+ */
+export function noteCloseCall(moto: Moto, time: number, t: MotoTuning = GAME.moto): Moto {
+  const recent = moto.closeCalls.filter((at) => time - at < t.closeCallWindow);
+  return { ...glare(moto, t), suspicion: moto.suspicion + 1, closeCalls: [...recent, time] };
+}
+
+/** The book is full: the limit's worth of close calls inside the window. */
+export function tooManyCloseCalls(moto: Moto, t: MotoTuning = GAME.moto): boolean {
+  return moto.closeCalls.length >= t.closeCallLimit;
 }

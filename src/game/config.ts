@@ -108,6 +108,9 @@ export const GAME = {
     radioRate: 0.3,
     /** …clean riding lets it go at this much per second, so a pursuit fades in about 12 s… */
     radioDecay: 0.5,
+    /** A close call is a far crossing (over the line more than 0.5 s, ref out of range). This many inside the window is a bust wherever the ref is. */
+    closeCallLimit: 3,
+    closeCallWindow: 60,
     /** …and it never grows past this: the patrol at its tightest is inside bust range. */
     maxSuspicion: 6,
     /** How fast the moto changes its gap to the player, m/s. */

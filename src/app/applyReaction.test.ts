@@ -10,7 +10,7 @@ function ports() {
     },
     tracker: { track: (name) => void log.push(`track:${name}`) },
     bubble: {
-      yell: (n) => void log.push(`yell:${n}`),
+      yell: (n, repeat) => void log.push(repeat ? `yell:${n}:repeat` : `yell:${n}`),
       hide: () => void log.push('bubble:hide'),
     },
     presenter: {
@@ -23,6 +23,12 @@ function ports() {
 }
 
 describe('applying a reaction', () => {
+  it('passes the repeat flag of a yell on to the bubble', () => {
+    const { p, log } = ports();
+    applyReaction({ effects: [{ kind: 'refYell', busts: 1, repeat: true }], popups: [] }, p);
+    expect(log).toEqual(['yell:1:repeat']);
+  });
+
   it('does every effect, in order, then shows the pop-ups', () => {
     const { p, log } = ports();
     applyReaction(

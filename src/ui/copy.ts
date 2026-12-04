@@ -119,6 +119,9 @@ export const REF_YELLS: readonly string[] = [
   'Three?! Hand over the number. And the snacks.',
 ];
 
+/** The ref's line for a bust that came from a third close call inside a minute, not from being caught on the spot. */
+export const REF_YELL_REPEAT = `Three times over that line in a minute! That’s ${PENALTY.amount}, hotshot.`;
+
 /** Tap-to-argue: your excuse, and how well it goes. */
 export const ARGUMENTS: readonly { you: string; ref: string }[] = [
   { you: '“The line moved!”', ref: `Lines don’t move. You moved. ${capital(PENALTY.count)}.` },

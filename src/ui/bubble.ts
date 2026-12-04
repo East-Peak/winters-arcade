@@ -1,10 +1,10 @@
-import { ARGUMENTS, COPY, REF_YELLS } from './copy';
+import { ARGUMENTS, COPY, REF_YELL_REPEAT, REF_YELLS } from './copy';
 import { el } from './dom';
 
 export interface RefBubble {
   readonly root: HTMLElement;
-  /** The moto pulls alongside: the ref yells. `bust` counts from 1. */
-  yell(bust: number): void;
+  /** The moto pulls alongside: the ref yells. `bust` counts from 1; `repeat`: a third close call in a minute. */
+  yell(bust: number, repeat?: boolean): void;
   /** Tap-to-argue: your excuse, and the ref's answer. Does nothing if already argued. */
   argue(): boolean;
   /** The player's race is over: the ref's last line stays, the argument goes. */
@@ -27,11 +27,13 @@ export function createRefBubble(onArgue: () => void): RefBubble {
 
   const api: RefBubble = {
     root,
-    yell(n) {
+    yell(n, repeat = false) {
       bust = n;
       argued = false;
       excuse.textContent = '';
-      line.textContent = REF_YELLS[Math.min(n, REF_YELLS.length) - 1] ?? '';
+      line.textContent = repeat
+        ? REF_YELL_REPEAT
+        : (REF_YELLS[Math.min(n, REF_YELLS.length) - 1] ?? '');
       argueButton.hidden = false;
       root.hidden = false;
     },

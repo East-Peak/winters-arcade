@@ -11,6 +11,13 @@ import { CHECKPOINT_EVERY, type Golden } from './record';
  * Which set of goldens the tests hold the game to. v1 was the game before the brake change
  * (it is in the history, no longer in the tree); v2 is the game with braking, recorded once by
  * the commit that made it, into src/golden/v2.
+ *
+ * One-time exception (owner, 2026-12-04), to "the slice is never re-recorded": the goldens whose
+ * traces moved only because of the ref's suspicion rule (the radio, then the third close call in a
+ * minute) were re-recorded in place, after every fixture was compared and the rest matched exactly:
+ * slice line-crosser-default, line-crosser-varied, sly-line-crosser-default, sly-line-crosser-varied,
+ * first-timer-varied-b, disqualified; winters-v3 disqualified, first-timer-varied(-strong),
+ * sit-in-varied(-northerly). It covers nothing else.
  */
 export const GOLDEN_VERSION = 'v2';
 
