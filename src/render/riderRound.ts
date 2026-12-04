@@ -1164,11 +1164,6 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
     (a: number): number =>
       Math.abs(Math.cos(a)) > 0.78 ? side : body(a);
   const flat = (): number => jersey;
-  // The hem's dip: the jersey reaches lower over the center of the back than at the sides.
-  const hem =
-    (cloth: number) =>
-    (a: number): number =>
-      Math.sin(a) > 0.8 && Math.abs(Math.cos(a)) < 0.45 ? cloth : kit.shorts;
   const ring = (
     y: number,
     rx: number,
@@ -1208,7 +1203,10 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
         // the center back. (Toy: a stripe in the helmet color along it, to read at distance.)
         ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts, 0, 0.3),
         ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts, 0, 0.34),
-        ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], hem(jersey), T[2]![4], 0.3),
+        // Two rings in one place, shorts then jersey: a hard hem all the way round. (One ring painted
+        // part jersey, part shorts blended across its neighbors' triangles into a ragged sawtooth.)
+        ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], kit.shorts, T[2]![4], 0.3),
+        ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], jersey, T[2]![4], 0.3),
         ring(0.07, 0.155, 0.095, -0.009, jersey, 1.5),
         ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat), T[3]![4]),
         ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(flat), T[4]![4]),
