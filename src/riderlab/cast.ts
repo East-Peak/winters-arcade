@@ -25,7 +25,7 @@ import { standDriver } from '../render/props/smoothProps';
 import { CROWD_BARRIER_TOP } from '../render/props/person';
 import { cheering, reaching } from '../render/props/motionKit';
 import { PropBuilder } from '../render/props/propKit';
-import { CHEER, REACH, type ReactionWindow } from '../render/reaction';
+import { CHEER, CLAP_RATE, REACH, type ReactionWindow } from '../render/reaction';
 import { material } from '../render/riderRound';
 
 /*
@@ -199,8 +199,9 @@ export function startCastLab(): void {
       target.z - Math.cos(yaw) * Math.cos(pitch) * dist,
     );
     camera.lookAt(target);
-    // The rider comes along the road (toward -z here) to where the reaction is `w`; the clock is still.
-    setMotion(0, 0, 0, aheadFor(w, s.window), 0, -1);
+    // The rider comes along the road (toward -z here) to where the reaction is `w`; the clock stands where a
+    // clapper's hands are apart.
+    setMotion(Math.PI / CLAP_RATE, 0, 0, aheadFor(w, s.window), 0, -1);
     renderer.render(scene, camera);
     return canvas.toDataURL('image/png');
   };

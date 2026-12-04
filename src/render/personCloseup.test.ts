@@ -78,7 +78,7 @@ describe('arms move as arms', () => {
     for (const w of [0.5, 1]) expect(stretch(reach, w), `reach at ${w}`).toBeLessThan(1.01);
   });
 
-  it('puts both hands up over the shoulders when he cheers (but a leaning man keeps his on the barrier)', () => {
+  it('puts both hands up over the shoulders when he cheers (a leaner keeps his on the barrier, a clapper at his chest)', () => {
     for (const pose of SPECTATORS) {
       const { joints } = personFigure(pose, 0, 0, top);
       const g = cheering(pose, 0, 0, top);
@@ -94,7 +94,9 @@ describe('arms move as arms', () => {
           if (e < d) [d, best] = [e, i];
         }
         const y = up[best * 3 + 1]!;
-        if (pose === 'leaning') expect(Math.abs(y - rest[best * 3 + 1]!), pose).toBeLessThan(0.01);
+        // A leaner keeps his hands on the barrier; a clapper claps at his chest (see below).
+        if (pose === 'leaning' || pose === 'clapping')
+          expect(Math.abs(y - rest[best * 3 + 1]!), pose).toBeLessThan(0.03);
         else expect(y, pose).toBeGreaterThan(joints.shoulders[0].y + 0.3);
       }
     }
@@ -219,5 +221,74 @@ describe('a crowd baked into one mesh cheers as each person does on his own', ()
       );
     }
     expect(worst).toBeLessThan(1e-4);
+  });
+});
+
+describe('a clapper claps at his chest and keeps his face clear', () => {
+  /** The head's box seen from the front: across and up, from the skull's own size at the person's scale. */
+  const headBox = (pose: (typeof SPECTATORS)[number]) => {
+    const { joints } = personFigure(pose, 0, 0, top);
+    const k = BODY.head;
+    return {
+      x: [joints.head.x - 0.09 * k, joints.head.x + 0.09 * k],
+      y: [joints.head.y - 0.115 * k, joints.head.y + 0.125 * k],
+    };
+  };
+  /** Each hand's vertices (within its own length of its rest centre), where `pos` puts them. */
+  const hands = (g: BufferGeometry, pos: ArrayLike<number>, pose: (typeof SPECTATORS)[number]) => {
+    const { joints } = personFigure(pose, 0, 0, top);
+    const rest = g.getAttribute('position');
+    return joints.hands.map((hand, k) => {
+      const [from, to] = joints.arms[k]!;
+      const out: Vector3[] = [];
+      for (let i = from; i < to; i++) {
+        const p = new Vector3(rest.getX(i), rest.getY(i), rest.getZ(i));
+        if (p.distanceTo(hand) < 0.11)
+          out.push(new Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));
+      }
+      return out;
+    });
+  };
+  const handPoints = (
+    g: BufferGeometry,
+    pos: ArrayLike<number>,
+    pose: (typeof SPECTATORS)[number],
+  ) => hands(g, pos, pose).flat();
+
+  it('never puts a hand over the face from the front, at any point of any reaction', () => {
+    for (const pose of SPECTATORS) {
+      const g = cheering(pose, 0, 0, top);
+      const box = headBox(pose);
+      for (const w of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const open of [0, 0.5, 1]) {
+          const over = handPoints(g, posedAt(g, w, open), pose).filter(
+            (p) => p.x > box.x[0]! && p.x < box.x[1]! && p.y > box.y[0]! && p.y < box.y[1]!,
+          );
+          expect(over.length, `${pose} at ${w}, open ${open}`).toBe(0);
+        }
+      }
+    }
+  });
+
+  it('claps in front of the sternum, the hands meeting and parting 15 to 20 cm', () => {
+    const { joints } = personFigure('clapping', 0, 0, top);
+    const g = cheering('clapping', 0, 0, top);
+    const centre = (pos: ArrayLike<number>, k: number): Vector3 => {
+      const pts = hands(g, pos, 'clapping')[k]!;
+      return pts.reduce((a, p) => a.add(p), new Vector3()).divideScalar(pts.length);
+    };
+    const shut = posedAt(g, 1, 0);
+    const wide = posedAt(g, 1, 1);
+    const gap = (pos: ArrayLike<number>): number => centre(pos, 1).x - centre(pos, 0).x;
+    // Figure meters are life meters: the person is 1.8 tall in them.
+    expect(gap(wide) - gap(shut)).toBeGreaterThan(0.15);
+    expect(gap(wide) - gap(shut)).toBeLessThan(0.2);
+    // At the chest: below the chin and above the waist, in front of the body.
+    for (const pos of [shut, wide]) {
+      const c = centre(pos, 0).add(centre(pos, 1)).multiplyScalar(0.5);
+      expect(c.y).toBeLessThan(joints.shoulders[0].y);
+      expect(c.y).toBeGreaterThan(joints.shoulders[0].y - 0.3);
+      expect(c.z).toBeLessThan(joints.shoulders[0].z - 0.2);
+    }
   });
 });
