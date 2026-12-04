@@ -1,7 +1,30 @@
 # Winters Arcade
 
-An arcade interpretation of the Winters Road Race course. Slice 1: Cantelow feed zone → descent.
-Low-poly, N64-style browser cycling game (TypeScript + three.js).
+A browser cycling game in a late-90s console style: an arcade take on a Northern California road
+race. Sit in the bunch, save your legs, time your boosts, stay on your side of the yellow line (the
+ref's moto is watching), and sprint for the line. Runs in desktop Chrome and on phones.
+
+**Play it:** https://norcalracing.bike
+
+This is an unofficial, arcade interpretation of the course. It is not a simulator and is not
+affiliated with any race organizer or governing body.
+
+TypeScript and three.js. Every model is built in code; the racing is a pure, deterministic
+simulation that runs without graphics, so the same race can be replayed exactly and tested headlessly.
+
+## Quick start
+
+```
+npm install
+npm run dev        # the game, with dev aids
+npm run check      # typecheck, lint, format check and the fast tests (about 20 s)
+```
+
+Useful address options on a dev build: `?course=winters` or `?course=slice` picks a course,
+`?play` skips the title, `?s=1300` starts at that lap distance. `?fly` (any build) swaps the chase
+camera for a free one, for looking the world over: WASD and drag to fly, arrows to hop along the road,
+G to type a lap distance, P to save a screenshot named after the place. `?riderlab` and `?vehiclelab`
+open the model viewers.
 
 ## Commands
 
@@ -56,7 +79,7 @@ viewport, a phone GPU's frame rate): those still need a real phone.
 | Bungee, Barlow Condensed (Google Fonts)                                              | SIL Open Font License 1.1 | fetched at run time, with system fallbacks |
 
 There is no third-party art, music or sample data. Every model, texture and banner is
-generated in code (`src/render`), and the soundtrack is original and synthesized
+generated in code (`src/render`), with one exception, the photo head noted under License, and the soundtrack is original and synthesized
 (`src/audio/score.ts`), so there is no asset license manifest to keep. The design spec
 allows CC0 packs (Kenney, Quaternius); if one is ever added, list it in this table with
 its license and source URL before it ships.
@@ -91,3 +114,11 @@ comment at the value:
   `src/sim/tuning.ts` (`feed`), `src/sim/action.ts`.
 - **Third bust:** disqualification (the spec's "joke ending for repeat offenders").
 - **Analytics:** a local tally only (`src/ui/tally.ts`); the private host blocks network calls.
+
+## License
+
+The code is MIT licensed: see [LICENSE](LICENSE).
+
+One character wears a photo head (`src/render/headAtlas.generated.ts`). That image is of a real
+person and is included for this game only: it is not covered by the MIT license, so please leave it
+out of anything you build from this code.
