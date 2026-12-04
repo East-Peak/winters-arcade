@@ -64,7 +64,7 @@ describe("the broken-bike rider's friend head", () => {
       const b = new PropBuilder();
       brokenBikeRider(b, head);
       expect(b.triangleCount, head).toBeGreaterThan(900);
-      expect(b.triangleCount, head).toBeLessThanOrEqual(5000);
+      expect(b.triangleCount, head).toBeLessThanOrEqual(5500);
     }
   });
 

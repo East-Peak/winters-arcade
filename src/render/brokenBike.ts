@@ -8,9 +8,10 @@ import { buildFigure, PERSON_SCALE, POSES, lookOf, type FigureSpec } from './per
 import { friendHead } from './friendHead';
 import { photoHeadGeometry, photoHeadHang } from './photoHead';
 import { Matrix4 } from 'three';
-import { blobRings, Lump } from './lump';
+import { Lump, type Ring } from './lump';
+import { BODY } from './personParts';
 import { DEFAULT_STYLE } from './look';
-import { BIKE, helmetLump, rigFor, ROUND_SCALE, TUBE_RADIUS } from './riderRound';
+import { BIKE, bolder, helmetLump, rigFor, ROUND_SCALE, shade, TUBE_RADIUS } from './riderRound';
 import { PropBuilder } from './props/propKit';
 import { shoulderSurface } from './baleRows';
 import type { SceneryTable } from './sceneryZones';
@@ -373,21 +374,69 @@ export function bikeHalves(
     rear: make(rearHold, REAR_HAND, 'rear'),
   };
 }
-/** The hands, at the riders' world scale: at shoulder height, out to each side and a little forward. */
-const FRONT_HAND: Vec3 = [-0.56 * WORLD_SCALE, 1.5 * WORLD_SCALE, 0.16 * WORLD_SCALE];
-const REAR_HAND: Vec3 = [0.52 * WORLD_SCALE, 1.46 * WORLD_SCALE, 0.16 * WORLD_SCALE];
+/** The hands, at the riders' world scale: a little under the shoulders, out to each side and forward, elbows soft. */
+const FRONT_HAND: Vec3 = [-0.62 * WORLD_SCALE, 1.4 * WORLD_SCALE, 0.24 * WORLD_SCALE];
+const REAR_HAND: Vec3 = [0.6 * WORLD_SCALE, 1.37 * WORLD_SCALE, 0.22 * WORLD_SCALE];
 
 /**
  * The rider who got off: the roadside person (the riders' own body standing up) dressed as a rider:
  * his helmet and glasses, jersey, dark shorts, bare legs and big white shoes, a half of his bike in
  * each hand with the hands on the frame stubs.
  */
-/** A speck inside the neck: the rider's own head is left out and the photo head hung in its place. */
-function neckStub(): Lump {
-  const lump = new Lump();
-  lump.loft(blobRings([0, 0, 0], [0.004, 0.004, 0.004], 1, 0x8a5a44), 4);
-  return lump;
+/**
+ * The jersey's high collar under the photo head, in the head's frame: it rises out of the shoulders and
+ * fills out to wrap the photo head's own wide neck, its rolled top edge (a shade darker) standing just
+ * over that neck's cut end, so the photographed neck runs down into a collar instead of ending in a
+ * block. `bottom` is the cut end's height below the pivot, `shoulders` the torso's shoulder line's.
+ */
+function photoCollar(
+  bottom: number,
+  shoulders: number,
+  size: { x: number; z: number; cz: number },
+  jersey: number,
+): Lump {
+  const rim = shade(jersey, 0.72);
+  const ring = (y: number, rx: number, rz: number, cz: number, color = jersey): Ring => ({
+    c: [0, y, cz],
+    u: [rx, 0, 0],
+    v: [0, 0, rz],
+    color,
+  });
+  const top = bottom + 0.014;
+  const [x, z, cz] = [size.x * 1.05, size.z * 1.05, size.cz];
+  return new Lump().loft(
+    [
+      ring(shoulders - 0.03, 0, 0, 0.004),
+      ring(shoulders - 0.02, 0.15, 0.075, 0.004),
+      ring(shoulders + 0.04, 0.155, 0.115, cz * 0.5),
+      ring(bottom - 0.012, x, z, cz),
+      ring(top, x, z, cz),
+      ring(top, x, z, cz, rim),
+      ring(top, x * 0.9, z * 0.9, cz, rim),
+      ring(top - 0.03, 0, 0, cz, rim),
+    ],
+    12,
+  );
 }
+
+/** The photo head's neck: its cut end's height in the head's frame and its half-width and half-depth (life). */
+const photoNeckEnd = (): { y: number; x: number; z: number; cz: number } => {
+  const g = photoHeadGeometry();
+  const p = g.getAttribute('position');
+  let y = Infinity;
+  for (let i = 0; i < p.count; i++) y = Math.min(y, p.getY(i));
+  let [x, lo, hi] = [0, Infinity, -Infinity];
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) > y + 0.004) continue;
+    x = Math.max(x, Math.abs(p.getX(i)));
+    lo = Math.min(lo, p.getZ(i));
+    hi = Math.max(hi, p.getZ(i));
+  }
+  return { y, x, z: (hi - lo) / 2, cz: (hi + lo) / 2 };
+};
+
+/** The photo head's neck ends (inside the jersey's high collar) this far over the shirt's own collar line, figure meters. */
+const NECK_SHOWS = 0.01;
 
 export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BIKE_HEAD): void {
   const halves = bikeHalves(b);
@@ -420,12 +469,31 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
   };
   const friend = head === 'friend' ? friendHead(RIG) : null;
   const photo = head === 'photo' ? photoHeadHang(RIG) : null;
+  // The photo head sits on its neck in a high collar: its pivot rises until the neck's cut end is at the collar line.
+  const end = photoNeckEnd();
+  const raise = photo ? BODY.collarTop + NECK_SHOWS - end.y * photo.scale - BODY.headY : 0;
   const { geometry, joints } = buildFigure(spec, look, {
-    extras: photo
-      ? { head: { lump: neckStub(), scale: photo.scale, lift: photo.lift } }
-      : friend
-        ? { head: friend }
-        : { helmet: BROKEN_BIKE_KIT.cap },
+    extras: {
+      ...(photo
+        ? {
+            head: {
+              lump: photoCollar(
+                end.y * photo.scale,
+                BODY.shoulderY + 0.02 - BODY.headY - raise,
+                { x: end.x * photo.scale, z: end.z * photo.scale, cz: end.cz * photo.scale },
+                bolder(BROKEN_BIKE_KIT.shirt, RIG.style),
+              ),
+              scale: 1,
+              lift: 0,
+            },
+            headRaise: raise,
+          }
+        : friend
+          ? { head: friend }
+          : { helmet: BROKEN_BIKE_KIT.cap }),
+      // Fists on the frame stubs, palms down over the tubes.
+      grip: { hand: 'fist', palm: [0, -1, 0] },
+    },
   });
   // The photo head is painted in its own material, so he and his head stand in a crowd of their own ('photo').
   b.tag = photo ? 'photo' : 'people';
@@ -441,20 +509,25 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
     b.placeFigure(head, S);
   }
   if (friend || photo) {
-    // The helmet is off: it lies on its side on the ground about half a metre from his feet, away from the road.
-    // Its dark vent stripes (colored facets) show, tipped toward the road.
+    // The helmet is off: set down on the ground on its rim about half a metre from his feet, away from the
+    // road, a little askew, its vents up.
     const lying = helmetLump({ helmet: BROKEN_BIKE_KIT.cap }, 10, 3, true).build();
     lying.applyMatrix4(
       new Matrix4()
         .makeScale(RIG.head, RIG.head, RIG.head)
-        .premultiply(new Matrix4().makeRotationZ(-0.95)),
+        .premultiply(new Matrix4().makeRotationY(0.7))
+        .premultiply(new Matrix4().makeRotationX(0.06)),
     );
     lying.computeBoundingBox();
     const box = lying.boundingBox!;
     // Figure space: the figure is turned half way about y when placed, so away from the road is -x here.
     const away = HELMET_FROM_FEET / S;
     lying.applyMatrix4(
-      new Matrix4().makeTranslation(-(0.13 + away) - (box.max.x + box.min.x) / 2, -box.min.y, 0.05),
+      new Matrix4().makeTranslation(
+        -(0.13 + away) - (box.max.x + box.min.x) / 2,
+        -box.min.y,
+        0.05 - (box.max.z + box.min.z) / 2,
+      ),
     );
     b.placeFigure(lying, S);
   }

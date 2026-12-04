@@ -62,6 +62,9 @@ await withBrowserAndServer(async ({ browser, url }) => {
       if (loaded !== row.who) {
         await page.goto(`${url}?riderlab&cast&who=${row.who}&w=${w}&h=${H}`);
         await page.waitForFunction(() => window.__cast?.ready, null, { timeout: 60_000 });
+        // A first frame starts the textures (the photo head's) loading; give them a moment.
+        await page.evaluate(() => window.__cast.shot('front', 0));
+        await page.waitForTimeout(500);
         loaded = row.who;
       }
       const cells = [];

@@ -261,7 +261,11 @@ export function tractorDriver(far = false): BufferGeometry {
         ],
       };
       const look = { ...lookOf(1), long: true, trousers: PROP.jeans, build: 1, height: 1 };
-      return buildFigure(spec, look, { far: isFar }).geometry;
+      // His fists on the wheel's rim, palms down.
+      return buildFigure(spec, look, {
+        far: isFar,
+        extras: { grip: { hand: 'fist', palm: [0, -1, 0] } },
+      }).geometry;
     };
     driverCache = { near: make(false), far: make(true) };
   }

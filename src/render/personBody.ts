@@ -6,31 +6,38 @@ import { PROP, SHIRTS } from './props/propPalette';
 import { solveArm, type Vec3 } from './legIk';
 import type { Lump } from './lump';
 import {
-  bodyLump,
-  bolder,
+  BODY,
+  type Clothes,
+  FAR_PARTS,
   forearmLump,
-  HEAD_Z,
+  type HandShape,
   headLump,
+  NEAR_PARTS,
+  type PartDetail,
+  SHOE,
+  shinLump,
+  shoeLump,
+  thighLump,
+  torsoLump,
+  upperArmLump,
+} from './personParts';
+import {
+  bolder,
+  headLump as riderHeadLump,
   helmetLump,
   quatFromDown,
   ROUND_SCALE,
   rigFor,
-  SHOULDER,
-  shoeLump,
-  shinLump,
-  thighLump,
-  upperArmLump,
-  type Detail,
-  type HeadHair,
   type Kit,
-  FOREARM,
-  UPPER_ARM,
 } from './riderRound';
 
 /*
- * The roadside person is the rider's own body standing up: the same torso, head, arms, legs and
- * shoes the riders are built from (riderRound.ts), at the same dial, thinned for the distance and
- * assembled upright by rotating the parts at their joints. Dressed in street clothes by color.
+ * The roadside person: a standing body in the riders' cast (their scale, their dial, their light), built
+ * from its own parts (personParts.ts) and assembled upright by placing each part at its joints: the legs
+ * and arms solved to where the pose puts the feet and the hands. Dressed in street clothes by color.
+ *
+ * Each arm (its sleeve, forearm, hand and anything in the hand) is a run of vertices of its own, joined to
+ * nothing else: the reactions turn it whole about its shoulder (props/motionKit.ts).
  */
 
 export const PERSON_POSES = [
@@ -43,24 +50,6 @@ export const PERSON_POSES = [
 ] as const;
 export type PersonPose = (typeof PERSON_POSES)[number];
 
-/** How much of each part a person has: the head and the torso keep their sides; limbs are lighter. */
-export const PERSON_DETAIL = {
-  head: { sides: 10, hairStep: 3 } as Detail,
-  body: { sides: 9, step: 4, band: false } as Detail,
-  arm: { sides: 6, step: 2 } as Detail,
-  leg: { sides: 6, step: 2 } as Detail,
-  shoe: { sides: 8, step: 2 } as Detail,
-};
-
-/** The person seen from far off (past the crowd's far distance): the same shape, a fraction of the sides. */
-export const PERSON_DETAIL_FAR = {
-  head: { sides: 9, step: 2, plain: true } as Detail,
-  body: { sides: 8, step: 4, band: false, coarse: true } as Detail,
-  arm: { sides: 5, step: 2, coarse: true } as Detail,
-  leg: { sides: 5, step: 2, coarse: true } as Detail,
-  shoe: { sides: 6, step: 2 } as Detail,
-};
-
 const RIG = rigFor(DEFAULT_STYLE);
 
 /** A person's clothes, skin and hair, by the shirt index (so a crowd varies). */
@@ -71,6 +60,8 @@ export interface Look {
   /** Long trousers to the shoe; false keeps shorts and bare shins. */
   long: boolean;
   hair: number;
+  /** Hair to the jaw at the back and sides rather than short. */
+  longHair?: boolean;
   cap?: number;
   shoe: number;
   /** Across and up, around the rider's figure. */
@@ -85,6 +76,10 @@ export interface ArmSpec {
   readonly hint: Vec3;
   /** 1 reaches the whole way; less leaves the elbow softly bent. */
   readonly slack?: number;
+  /** Open (the default) or a fist. */
+  readonly hand?: HandShape;
+  /** Which way the palm faces (figure space); the default is in toward the body's middle. */
+  readonly palm?: Vec3;
 }
 
 export interface FigureSpec {
@@ -101,114 +96,100 @@ export interface FigureSpec {
   readonly arms: readonly [ArmSpec, ArmSpec];
   /** A bottle in this hand (0 left, 1 right). */
   readonly bottle?: { hand: 0 | 1; color: number };
-  /** Smiling: a cheering or clapping person. */
+  /** Smiling wide: a cheering or clapping person. */
   readonly smile?: boolean;
   /** The head's own pitch (radians): nodding to the hands, or straight. */
   readonly head?: number;
 }
 
+const DOWN_LEFT: ArmSpec = { rel: [-0.02, -0.52, -0.04], hint: [-0.4, -0.2, 0.9], slack: 0.97 };
+
 export const POSES: Record<PersonPose, FigureSpec> = {
-  // Weight on the left leg, the right foot forward and turned out, the arms loose with a soft elbow.
+  // Weight on the left leg, the right foot forward and turned out a little, the arms loose with a soft elbow.
   standing: {
-    pitch: 0.05,
+    pitch: 0.03,
     drop: 0.02,
     feet: [
-      { x: -0.125, z: 0, turn: 0.15 },
-      { x: 0.135, z: -0.07, turn: -0.4, bend: 0.12 },
+      { x: -0.12, z: 0, turn: 0.12 },
+      { x: 0.13, z: -0.07, turn: -0.22, bend: 0.12 },
     ],
-    arms: [
-      { rel: [-0.02, -0.5, -0.05], hint: [-0.4, -0.2, 0.9], slack: 0.97 },
-      { rel: [0.03, -0.46, -0.14], hint: [0.4, -0.2, 0.9], slack: 0.93 },
-    ],
+    arms: [DOWN_LEFT, { rel: [0.03, -0.49, -0.12], hint: [0.4, -0.2, 0.9], slack: 0.94 }],
   },
-  // The forearms up in front of the chest, the hands together.
+  // The forearms up in front of the chest, the hands together, palm to palm.
   clapping: {
     smile: true,
     pitch: 0.03,
     drop: 0.015,
     feet: [
-      { x: -0.12, z: 0.01, turn: 0.2 },
-      { x: 0.13, z: -0.04, turn: -0.3, bend: 0.08 },
+      { x: -0.12, z: 0.01, turn: 0.15 },
+      { x: 0.13, z: -0.04, turn: -0.2, bend: 0.08 },
     ],
     arms: [
-      { rel: [0.235, -0.1, -0.4], hint: [-1, -0.7, 0], slack: 0.92 },
-      { rel: [-0.235, -0.1, -0.4], hint: [1, -0.7, 0], slack: 0.92 },
+      { rel: [0.142, -0.12, -0.4], hint: [-1, -0.7, 0], slack: 0.92 },
+      { rel: [-0.142, -0.12, -0.4], hint: [1, -0.7, 0], slack: 0.92 },
     ],
   },
   // One arm up with a bent elbow and a fist; the other at the side.
   cheering: {
     smile: true,
-    pitch: 0.1,
+    pitch: 0.06,
     drop: 0.02,
     feet: [
-      { x: -0.12, z: -0.02, turn: 0.3 },
-      { x: 0.14, z: 0.03, turn: -0.35, bend: 0.1 },
+      { x: -0.12, z: -0.02, turn: 0.2 },
+      { x: 0.14, z: 0.03, turn: -0.22, bend: 0.1 },
     ],
-    arms: [
-      { rel: [-0.03, -0.5, -0.02], hint: [-0.3, -0.2, 0.9], slack: 0.97 },
-      { rel: [0.14, 0.5, -0.12], hint: [1, 0.2, 0.7], slack: 0.93 },
-    ],
+    arms: [DOWN_LEFT, { rel: [0.12, 0.5, -0.12], hint: [1, 0.2, 0.7], slack: 0.93, hand: 'fist' }],
   },
   // Both arms up, elbows out, fists above the head.
   cheeringBoth: {
     smile: true,
-    pitch: 0.12,
+    pitch: 0.06,
     drop: 0.015,
     feet: [
-      { x: -0.14, z: 0, turn: 0.35 },
-      { x: 0.14, z: -0.02, turn: -0.35 },
+      { x: -0.14, z: 0, turn: 0.2 },
+      { x: 0.14, z: -0.02, turn: -0.2 },
     ],
     arms: [
-      { rel: [-0.17, 0.5, -0.1], hint: [-1, 0.2, 0.7], slack: 0.93 },
-      { rel: [0.2, 0.46, -0.06], hint: [1, 0.2, 0.7], slack: 0.9 },
+      { rel: [-0.15, 0.5, -0.1], hint: [-1, 0.2, 0.7], slack: 0.93, hand: 'fist' },
+      { rel: [0.18, 0.46, -0.06], hint: [1, 0.2, 0.7], slack: 0.9, hand: 'fist' },
     ],
   },
-  // Tipped forward over the barrier, the forearms resting on its top (set from its height at build).
+  // Tipped forward over the barrier, the forearms resting on its top, palms down (set from its height at build).
   leaning: {
     pitch: -0.18,
     drop: 0.06,
     feet: [
-      { x: -0.12, z: 0.05, turn: 0.2 },
-      { x: 0.13, z: -0.12, turn: -0.2, bend: 0.2 },
+      { x: -0.12, z: 0.05, turn: 0.15 },
+      { x: 0.13, z: -0.12, turn: -0.15, bend: 0.2 },
     ],
     arms: [
-      { abs: [-0.17, 0, -0.4], hint: [-0.6, -0.8, 0.2], slack: 1 },
-      { abs: [0.2, 0, -0.42], hint: [0.6, -0.8, 0.2], slack: 1 },
+      { abs: [-0.15, 0, -0.42], hint: [-0.6, -0.8, 0.2], slack: 1, palm: [0, -1, 0] },
+      { abs: [0.18, 0, -0.44], hint: [0.6, -0.8, 0.2], slack: 1, palm: [0, -1, 0] },
     ],
   },
-  // The road-side (right) arm out ahead and a little down, the bottle in the hand; the left at the side.
+  // The road-side (right) arm out ahead and a little down, a bottle in the fist; the left at the side.
   offering: {
     pitch: 0.0,
     drop: 0.02,
     feet: [
-      { x: -0.12, z: 0.02, turn: 0.3 },
+      { x: -0.12, z: 0.02, turn: 0.2 },
       { x: 0.13, z: -0.1, turn: -0.15, bend: 0.1 },
     ],
     arms: [
-      { rel: [-0.02, -0.5, -0.04], hint: [-0.4, -0.2, 0.9], slack: 0.97 },
-      { rel: [0.04, -0.2, -0.5], hint: [0.5, -0.8, 0.3], slack: 0.95 },
+      DOWN_LEFT,
+      { rel: [0.04, -0.2, -0.5], hint: [0.5, -0.8, 0.3], slack: 0.95, hand: 'fist' },
     ],
     bottle: { hand: 1, color: 0 },
   },
 };
 
-const shoeRest = (() => {
-  const g = shoeLump(RIG, PERSON_DETAIL.shoe).build();
-  g.computeBoundingBox();
-  return -g.boundingBox!.min.y;
-})();
-
 /** The ankle's height over the sole, figure meters. */
-export const ANKLE_HEIGHT = shoeRest;
+export const ANKLE_HEIGHT = SHOE.ankle;
 
 const LEG = RIG.thigh + RIG.shin;
 /** The straight leg is nearly straight; the other has a slight bend at the knee. */
 const STRAIGHT = 0.997;
 const BENT = 0.972;
-
-/** The shoulder joint in torso space (the rider's own). */
-const shoulderLocal = (s: number): Vector3 =>
-  new Vector3(s * SHOULDER.x * RIG.chunkX, SHOULDER.y * RIG.torsoLen, SHOULDER.z * RIG.torsoLen);
 
 const cache = new Map<string, BufferGeometry>();
 const part = (key: string, make: () => Lump): BufferGeometry => {
@@ -225,9 +206,12 @@ class Merge {
   readonly nor: number[] = [];
   readonly col: number[] = [];
   readonly idx: number[] = [];
+  get count(): number {
+    return this.pos.length / 3;
+  }
   add(g: BufferGeometry, m: Matrix4): void {
     const c = g.clone().applyMatrix4(m);
-    const base = this.pos.length / 3;
+    const base = this.count;
     for (const [attr, out] of [
       ['position', this.pos],
       ['normal', this.nor],
@@ -245,8 +229,6 @@ class Merge {
     g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     g.setIndex(this.idx);
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
     return g;
   }
 }
@@ -258,24 +240,45 @@ const at = (v: Vector3 | readonly number[]): Matrix4 => {
 const down = (from: Vector3, to: Vector3): Matrix4 =>
   new Matrix4().compose(from, quatFromDown(to.clone().sub(from)), new Vector3(1, 1, 1));
 
+/**
+ * A limb's frame from `from` to `to` (its -y runs along the limb), turned about the limb so that its +x
+ * faces `palm` as nearly as it can.
+ */
+function limbFrame(from: Vector3, to: Vector3, palm: Vector3): Matrix4 {
+  const y = from.clone().sub(to).normalize();
+  let x = palm.clone().addScaledVector(y, -palm.dot(y));
+  if (x.lengthSq() < 1e-6) x = new Vector3(0, 0, -1).addScaledVector(y, y.z);
+  x.normalize();
+  const z = x.clone().cross(y);
+  return new Matrix4().makeBasis(x, y, z).setPosition(from);
+}
+
 export interface FigureExtras {
   /** The helmet and glasses of a rider who got off (a rider's head kit). */
   readonly helmet?: number;
-  /** Another head in place of the rider's (its lump in the head's frame, scale and lift, see friendHead.ts). */
+  /** Another head in place of the person's (its lump in the head's frame, scale and lift, see friendHead.ts). */
   readonly head?: { lump: Lump; scale: number; lift: number };
   /** Hand targets in the figure's space, overriding the pose's arms. */
   readonly hands?: readonly [Vec3, Vec3];
-  /** Hands held at a bar-like thing: the elbow hints. */
-  readonly bare?: boolean;
+  /** How far the head's pivot rises above a person's (for a bigger head on a longer neck), figure meters. */
+  readonly headRaise?: number;
+  /** A hand shape for both hands, overriding the pose's; and which way the palms face. */
+  readonly grip?: { readonly hand: HandShape; readonly palm: Vec3 };
 }
 
-/** The pose's hands and where they end up, for tests and for placing things in them. */
+/** The pose's joints, for tests and for placing things in the hands; and where each arm's vertices are. */
 export interface FigureJoints {
   readonly hands: readonly [Vector3, Vector3];
   readonly feet: readonly [Vector3, Vector3];
+  /** Each foot's turn out (radians, as placed). */
+  readonly feetTurn: readonly [number, number];
   readonly knees: readonly [Vector3, Vector3];
   readonly head: Vector3;
   readonly shoulders: readonly [Vector3, Vector3];
+  /** Each arm's vertices: the first and one past the last (sleeve, forearm, hand, what it holds). */
+  readonly arms: readonly [readonly [number, number], readonly [number, number]];
+  /** The top of the neck, where a head sits (figure space). */
+  readonly neckTop: Vector3;
 }
 
 /**
@@ -287,20 +290,19 @@ export function buildFigure(
   look: Look,
   options: { barrierTop?: number; extras?: FigureExtras; bottle?: number; far?: boolean } = {},
 ): { geometry: BufferGeometry; joints: FigureJoints } {
-  const rig = { ...RIG, skin: look.skin };
-  const kit: Kit = {
-    jersey: bolder(look.jersey, RIG.style),
-    shorts: bolder(look.trousers, RIG.style),
-    helmet: options.extras?.helmet ?? 0,
+  const D: PartDetail = options.far ? FAR_PARTS : NEAR_PARTS;
+  const clothes: Clothes = {
+    skin: look.skin,
+    shirt: bolder(look.jersey, RIG.style),
+    trousers: bolder(look.trousers, RIG.style),
   };
-  const D = options.far ? PERSON_DETAIL_FAR : PERSON_DETAIL;
   const key = (name: string, extra = ''): string =>
-    `${options.far ? 'far' : 'near'}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.cap ?? 0}|${look.shoe}|${extra}`;
+    `${options.far ? 'far' : 'near'}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${extra}`;
   const m = new Merge();
 
   // The legs: the weight on the straight one, its ankle on its spot and the hip over it; the other
   // foot comes in as far as its knee needs to bend a little.
-  const hipX = (i: number): number => (i === 0 ? -1 : 1) * rig.hipX;
+  const hipX = (i: number): number => (i === 0 ? -1 : 1) * RIG.hipX;
   const dropHip = (i: number, factor: number): number =>
     ANKLE_HEIGHT +
     Math.sqrt(
@@ -328,6 +330,7 @@ export function buildFigure(
   });
   const hips = [0, 1].map((i) => new Vector3(hipX(i), hipY, 0));
   const kneeAt: Vector3[] = [];
+  const sole = look.shoe === PROP_WHITE_SHOE ? 0x9a958c : 0xd8d2c4;
   [0, 1].forEach((i) => {
     const hip = hips[i]!;
     const ankle = feet[i]!;
@@ -341,107 +344,144 @@ export function buildFigure(
     kneeAt.push(knee);
     const ankleAt = new Vector3(...leg.hand);
     m.add(
-      part(key('thigh'), () => thighLump(kit, rig, D.leg, look.long)),
+      part(key('thigh'), () => thighLump(clothes, look.long, RIG.thigh, D)),
       down(hip, knee),
     );
     m.add(
-      part(key('shin'), () => shinLump(rig, D.leg, look.long ? kit.shorts : undefined)),
+      part(key('shin'), () => shinLump(clothes, look.long, SOCK, RIG.shin, D)),
       down(knee, ankleAt),
     );
     m.add(
-      part(key('shoe'), () => shoeLump(rig, D.shoe, look.shoe)),
+      part(key('shoe'), () => shoeLump(look.shoe, sole, D)),
       at(ankleAt).multiply(new Matrix4().makeRotationY(spec.feet[i]!.turn)),
     );
   });
 
   // The torso stands on the pelvis between the hips, tipped by the pose.
   const torso = new Matrix4()
-    .makeTranslation(0, hipY, -0.02)
+    .makeTranslation(0, hipY, 0)
     .multiply(new Matrix4().makeRotationX(spec.pitch));
   m.add(
-    part(key('body'), () => bodyLump(kit, rig, D.body)),
+    part(key('torso'), () => torsoLump(clothes, D)),
     torso,
   );
+
   // The head on its pivot, level against the torso's pitch.
-  const hair: HeadHair = {
-    color: look.hair,
-    ...(look.cap === undefined ? {} : { cap: look.cap }),
-    ...(spec.smile ? { smile: true } : {}),
-  };
   const other = options.extras?.head;
-  const headScale = other?.scale ?? RIG.head;
-  const headLocal = new Matrix4()
-    .makeTranslation(0, RIG.headPivot + (other?.lift ?? 0), HEAD_Z)
-    .multiply(new Matrix4().makeRotationX(-spec.pitch * 0.7 + (spec.head ?? 0)))
-    .multiply(new Matrix4().makeScale(headScale, headScale, headScale));
-  const headMatrix = torso.clone().multiply(headLocal);
-  m.add(
-    other
-      ? part(key('otherhead'), () => other.lump)
-      : part(
-          key(
-            'head',
-            options.extras?.helmet === undefined ? (spec.smile ? 'smile' : 'bare') : 'helmet',
-          ),
-          () => headLump(kit, rig, D.head, options.extras?.helmet === undefined ? hair : undefined),
-        ),
-    headMatrix,
-  );
-  if (options.extras?.helmet !== undefined && !other) {
+  const helmet = options.extras?.helmet;
+  const pivot = new Matrix4()
+    .makeTranslation(0, BODY.headY + (options.extras?.headRaise ?? 0), BODY.headZ)
+    .multiply(new Matrix4().makeRotationX(-spec.pitch * 0.7 + (spec.head ?? 0)));
+  const headMatrix = torso.clone().multiply(pivot);
+  if (other) {
     m.add(
-      part(key('helmet'), () => helmetLump(kit, 8, 3)),
-      headMatrix,
+      // Not cached: each other head is its own lump (the figure that wears it is built once).
+      other.lump.build(),
+      headMatrix
+        .clone()
+        .multiply(at([0, other.lift, 0]))
+        .multiply(new Matrix4().makeScale(other.scale, other.scale, other.scale)),
+    );
+  } else if (helmet !== undefined) {
+    // A rider who got off: the rider's own head, glasses and helmet, at the rider's scale.
+    const kit: Kit = { jersey: clothes.shirt, shorts: clothes.trousers, helmet };
+    const scaled = headMatrix
+      .clone()
+      .multiply(new Matrix4().makeScale(RIG.head, RIG.head, RIG.head));
+    m.add(
+      part(key('riderhead', `${helmet}`), () =>
+        riderHeadLump(
+          kit,
+          { ...RIG, skin: look.skin },
+          options.far ? { sides: 9, step: 2, plain: true } : { sides: 10 },
+        ),
+      ),
+      scaled,
+    );
+    m.add(
+      part(key('helmet', `${helmet}`), () => helmetLump(kit, 8, 3)),
+      scaled,
+    );
+  } else {
+    const hair = {
+      color: look.hair,
+      ...(look.cap === undefined ? {} : { cap: look.cap }),
+      ...(look.longHair ? { long: true } : {}),
+    };
+    m.add(
+      part(key('head', spec.smile ? 'smile' : 'calm'), () =>
+        headLump(look.skin, hair, spec.smile ? 'smile' : 'calm', D),
+      ),
+      headMatrix.clone().multiply(new Matrix4().makeScale(BODY.head, BODY.head, BODY.head)),
     );
   }
 
-  // The arms: each hand to its spot, the elbow bent the way the pose says.
-  const shoulders = [-1, 1].map((s) => shoulderLocal(s).applyMatrix4(torso));
+  // The arms: each hand to its spot, the elbow bent the way the pose says, the palm turned as it says.
+  const shoulders = [-1, 1].map((s) =>
+    new Vector3(s * BODY.shoulderX, BODY.shoulderY, BODY.shoulderZ).applyMatrix4(torso),
+  );
   const hands: Vector3[] = [];
+  const arms: [number, number][] = [];
   [0, 1].forEach((i) => {
     const arm = spec.arms[i]!;
-    const shoulder = shoulders[i]!;
+    const side = i === 0 ? -1 : 1;
+    const from = shoulders[i]!;
     let target: Vec3;
     if (options.extras?.hands) target = options.extras.hands[i]!;
     else if (arm.abs) target = [arm.abs[0], arm.abs[1] || (options.barrierTop ?? 0.7), arm.abs[2]];
-    else target = [shoulder.x + arm.rel![0], shoulder.y + arm.rel![1], shoulder.z + arm.rel![2]];
-    const slack = arm.slack ?? 1;
+    else target = [from.x + arm.rel![0], from.y + arm.rel![1], from.z + arm.rel![2]];
     const to = new Vector3(...target);
-    const from = shoulder;
-    const reach = (UPPER_ARM + FOREARM) * slack;
+    const reach = (BODY.upperArm + BODY.forearm) * (arm.slack ?? 1);
     const d = to.clone().sub(from);
     if (d.length() > reach) to.copy(from).addScaledVector(d.normalize(), reach);
     const sol = solveArm(
       [from.x, from.y, from.z],
       [to.x, to.y, to.z],
-      UPPER_ARM,
-      FOREARM,
+      BODY.upperArm,
+      BODY.forearm,
       arm.hint,
     );
     const elbow = new Vector3(...sol.elbow);
     const hand = new Vector3(...sol.hand);
+    const grip = options.extras?.grip;
+    const palm = grip
+      ? new Vector3(...grip.palm)
+      : arm.palm
+        ? new Vector3(...arm.palm)
+        : new Vector3(-side, 0, 0);
+    const shape: HandShape = grip?.hand ?? arm.hand ?? 'open';
+    const start = m.count;
     m.add(
-      part(key('upper'), () => upperArmLump(kit, rig, D.arm)),
-      down(from, elbow),
+      part(key('upper'), () => upperArmLump(clothes, D)),
+      limbFrame(from, elbow, palm),
     );
+    // The thumb is on the side away from the palm's turn: forward for a hanging arm on either side.
+    const thumb = side as 1 | -1;
+    const fore = limbFrame(elbow, hand, palm);
     m.add(
-      part(key('fore'), () => forearmLump(rig, D.arm)),
-      down(elbow, hand),
+      part(key('fore', `${shape}|${thumb}`), () => forearmLump(look.skin, shape, thumb, D)),
+      fore,
     );
+    if (spec.bottle?.hand === i) {
+      // A bottle (the feed zone's own, a quarter larger to suit the hand) through the fist, along its width.
+      const colors = [0xe8e4d6, 0x2f8fd8, 0xe0a812];
+      const color = colors[(options.bottle ?? spec.bottle.color) % colors.length]!;
+      const k = 1.25;
+      const grip = new Matrix4()
+        .makeTranslation(0.004, -BODY.forearm, 0)
+        .multiply(new Matrix4().makeRotationX(Math.PI / 2))
+        .multiply(new Matrix4().makeScale(k, k, k))
+        .multiply(at([0, -0.075, 0]));
+      m.add(
+        part(`bottle|${options.far ? 'far' : 'near'}|${color}`, () =>
+          bottleLump(color, !options.far),
+        ),
+        fore.clone().multiply(grip),
+      );
+    }
+    arms.push([start, m.count]);
     hands.push(hand);
   });
-
-  if (spec.bottle) {
-    const hand = hands[spec.bottle.hand]!;
-    const colors = [0xe8e4d6, 0x2f8fd8, 0xe0a812];
-    const color = colors[(options.bottle ?? spec.bottle.color) % colors.length]!;
-    // A rounded bottle (the feed zone's own), held upright with the hand around its middle.
-    m.add(
-      part(`bottle|${options.far ? 'far' : 'near'}|${color}`, () =>
-        bottleLump(color, !options.far),
-      ),
-      at([hand.x, hand.y - 0.09, hand.z]),
-    );
-  }
 
   // The build and the height of this person around the rider's figure.
   const geometry = m.build();
@@ -455,9 +495,12 @@ export function buildFigure(
     joints: {
       hands: [sc(hands[0]!), sc(hands[1]!)],
       feet: [sc(feet[0]!), sc(feet[1]!)],
+      feetTurn: [spec.feet[0].turn, spec.feet[1].turn],
       knees: [sc(kneeAt[0]!), sc(kneeAt[1]!)],
       head: sc(new Vector3().setFromMatrixPosition(headMatrix)),
       shoulders: [sc(shoulders[0]!), sc(shoulders[1]!)],
+      arms: [arms[0]!, arms[1]!],
+      neckTop: sc(new Vector3(0, BODY.headY - 0.04, BODY.headZ).applyMatrix4(torso)),
     },
   };
 }
@@ -465,6 +508,8 @@ export function buildFigure(
 /** The riders' own scale in the world: actor, round and the figure's grow. */
 export const PERSON_SCALE = ACTOR_SCALE * ROUND_SCALE * RIG.grow;
 
+const SOCK = 0xf4f2ea;
+const PROP_WHITE_SHOE = 0xfbfbf8;
 const BODY_BUILDS = [
   { height: 1.0, build: 1.0 },
   { height: 1.04, build: 1.05 },
@@ -484,7 +529,8 @@ export function lookOf(shirt: number): Look {
     trousers: k % 2 === 0 ? PROP.jeans : PROP.shorts,
     long: k % 2 === 0,
     hair: HAIRS[k % HAIRS.length] as number,
-    shoe: k % 2 === 0 ? 0x3a3d42 : 0xfbfbf8,
+    ...(k % 3 === 2 ? { longHair: true } : {}),
+    shoe: k % 2 === 0 ? 0x3a3d42 : PROP_WHITE_SHOE,
     build: body.build,
     height: body.height,
   };
