@@ -72,19 +72,19 @@ function build(id: CattleId, near: boolean, pose: CattlePose): Lump {
   const neck: V3[] = up
     ? [
         [0.62, 1.22, 0],
-        [0.95, 1.45, 0],
-        [1.18, 1.55, 0],
+        [0.92, 1.4, 0],
+        [1.1, 1.46, 0],
       ]
     : [
         [0.62, 1.2, 0],
-        [1.0, 0.95, 0],
-        [1.28, 0.64, 0],
+        [0.98, 0.98, 0],
+        [1.2, 0.7, 0],
       ];
   stick(lump, neck[0]!, neck[1]!, 0.22, body, sides);
   stick(lump, neck[1]!, neck[2]!, 0.16, body, sides);
-  const skull: V3 = up ? [1.32, 1.5, 0] : [1.4, 0.5, 0];
-  const nose: V3 = up ? [1.52, 1.36, 0] : [1.5, 0.2, 0];
-  blob(lump, skull, up ? [0.22, 0.15, 0.12] : [0.15, 0.22, 0.12], face, sides, lat);
+  const skull: V3 = up ? [1.26, 1.42, 0] : [1.32, 0.52, 0];
+  const nose: V3 = up ? [1.45, 1.3, 0] : [1.42, 0.2, 0];
+  blob(lump, skull, up ? [0.21, 0.14, 0.125] : [0.15, 0.22, 0.125], face, sides, lat);
   blob(lump, nose, [0.11, 0.09, 0.1], face, sides, lat);
   blob(lump, [nose[0] + 0.06, nose[1] - 0.01, 0], [0.04, 0.06, 0.07], NOSE, 6, 2);
   if (near) {
@@ -111,12 +111,12 @@ function build(id: CattleId, near: boolean, pose: CattlePose): Lump {
   // Four legs set under the body: the fore legs straight down from the shoulder with a knee, the hind legs
   // angled back to the hock and down; the hooves small and dark.
   for (const z of [-0.2, 0.2]) {
-    stick(lump, [0.5, 0.95, z], [0.53, 0.5, z], 0.09, body, leg);
-    stick(lump, [0.53, 0.5, z], [0.5, near ? 0.1 : 0, z], 0.055, body, leg);
-    if (near) blob(lump, [0.5, 0.05, z], [0.075, 0.06, 0.065], HOOF, 6, 2);
-    stick(lump, [-0.7, 1.0, z], [-0.84, 0.5, z], 0.11, body, leg);
-    stick(lump, [-0.84, 0.5, z], [-0.74, near ? 0.1 : 0, z], 0.055, body, leg);
-    if (near) blob(lump, [-0.73, 0.05, z], [0.075, 0.06, 0.065], HOOF, 6, 2);
+    stick(lump, [0.5, 0.95, z], [0.53, 0.5, z], 0.105, body, leg);
+    stick(lump, [0.53, 0.5, z], [0.5, near ? 0.1 : 0, z], 0.065, body, leg);
+    if (near) blob(lump, [0.5, 0.05, z], [0.085, 0.065, 0.075], HOOF, 6, 2);
+    stick(lump, [-0.7, 1.0, z], [-0.84, 0.5, z], 0.125, body, leg);
+    stick(lump, [-0.84, 0.5, z], [-0.74, near ? 0.1 : 0, z], 0.065, body, leg);
+    if (near) blob(lump, [-0.73, 0.05, z], [0.085, 0.065, 0.075], HOOF, 6, 2);
   }
   // The tail hangs from the rump.
   stick(lump, [-0.92, 1.28, 0], [-0.98, 0.7, 0], 0.03, body, 4);

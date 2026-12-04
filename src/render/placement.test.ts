@@ -179,14 +179,25 @@ for (const id of ['winters', 'slice'] as const) {
           if (Math.hypot(hx - o.x, hz - o.z) < 0.9)
             bad.push(`cow s=${c.s.toFixed(0)} head in a cow`);
         }
+        // The whole body, nose to rump, stays off rocks and gear; only the head may reach over the water.
+        const [fx, fz] = [Math.sin(c.yaw), Math.cos(c.yaw)];
         for (const b of [...boulders, ...gear]) {
-          const drinking = /^(stockTank|waterTrough)$/.test(b.id);
-          if (away(b, c.x, c.z) < (drinking ? 1 : 1.2))
-            bad.push(`cow s=${c.s.toFixed(0)} body in ${b.id}`);
-          const [hx, hz] = head(c);
-          if (!drinking && away(b, hx, hz) < 0.4)
-            bad.push(`cow s=${c.s.toFixed(0)} head in ${b.id}`);
+          const water = /^(stockTank|waterTrough)$/.test(b.id);
+          for (const along of [-1, -0.5, 0, 0.5, 0.9, ...(water ? [] : [1.4])])
+            for (const across of [-0.35, 0, 0.35]) {
+              const [x, z] = [c.x + fx * along - fz * across, c.z + fz * along + fx * across];
+              if (away(b, x, z) < 0.05) {
+                bad.push(`cow s=${c.s.toFixed(0)} in ${b.id}`);
+                break;
+              }
+            }
         }
+        // Not stood on a drive, a lane or a wash: that is ground for the road-colored strips.
+        for (const l of lanes)
+          if (away(l, c.x, c.z) < 0.5) {
+            bad.push(`cow s=${c.s.toFixed(0)} on a lane`);
+            break;
+          }
         for (const t of trees) {
           if (Math.hypot(t.x - c.x, t.z - c.z) < 1.8) bad.push(`cow s=${c.s.toFixed(0)} in a tree`);
         }
