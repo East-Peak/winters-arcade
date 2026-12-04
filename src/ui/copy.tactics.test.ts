@@ -3,7 +3,7 @@ import { allyBlockPopup, tacticsText } from './copy';
 
 describe('the words for the move', () => {
   it('names each state of the line in capitals, with the count for a chase', () => {
-    expect(tacticsText({ kind: 'hesitating', working: 0 })).toBe('BUNCH HESITATING');
+    expect(tacticsText({ kind: 'hesitating', working: 0 })).toBe('BUNCH STALLING');
     expect(tacticsText({ kind: 'chase', working: 2 })).toBe('CHASE ON \u00b7 2');
     expect(tacticsText({ kind: 'blocking', working: 1 })).toBe('BLOCKING');
   });
