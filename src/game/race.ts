@@ -42,7 +42,11 @@ import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
+import { readRace } from './raceRead';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
+import { allocate, BLOCK_LAST, NO_ALLOCATION } from './allocation';
+import { raceKey } from './chance';
+import { NO_MOVE, stepMove } from './move';
 import { openMusette } from './musette';
 import { racePrimes } from './racePrimes';
 import { chaseBoost, chaseShare } from './situation';
@@ -125,6 +129,8 @@ export function createRace(
       taken: false,
       readyAt: 0,
     })),
+    move: NO_MOVE,
+    allocation: NO_ALLOCATION,
     events: [],
   };
 }
@@ -272,14 +278,30 @@ function moveRider(
   }
   // Catch-up help for a rider who has lost the wheel ahead (the same for everyone).
   let wheelAhead = Infinity;
-  for (const other of race.riders) {
-    if (other.s > r.s) wheelAhead = Math.min(wheelAhead, other.s - r.s);
+  let wheelIndex = -1;
+  for (let j = 0; j < race.riders.length; j++) {
+    const other = race.riders[j] as Rider;
+    if (other.s > r.s && other.s - r.s < wheelAhead) {
+      wheelAhead = other.s - r.s;
+      wheelIndex = j;
+    }
   }
-  power *= chaseBoost(
-    Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,
-    GAME.chase,
-    chaseShare(track, r.s),
-  );
+  // On a course with tactics, while a move is live the help (B4, ruling 13) does not carry a rider of the field
+  // toward the move: not one whose wheel ahead is a member, and not one already at or ahead of the field's bunch
+  // (whoever is between it and the move). Behind the bunch it still helps a dropped rider back to it.
+  const { members, bunchS } = race.allocation;
+  const behindMove =
+    track.course.tactics === true &&
+    race.move.move !== null &&
+    members[index] !== true &&
+    (members[wheelIndex] === true || r.s >= bunchS);
+  if (!behindMove) {
+    power *= chaseBoost(
+      Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,
+      GAME.chase,
+      chaseShare(track, r.s),
+    );
+  }
   const push = acceleration(
     r.v,
     grade,
@@ -472,6 +494,33 @@ export function fieldControls(
   intents: IntentTable = INTENTS,
 ): Control[] {
   return fieldDecisions(race, player, track, intents).map((d) => d.control);
+}
+
+/**
+ * The move and the jobs, on each whole second of race time: the race read once (never per rider),
+ * the move's transition run once and the field allocated once. Between the seconds they are the
+ * ones the race already holds.
+ */
+function tickTactics(
+  race: Race,
+  riders: readonly Rider[],
+  time: number,
+  blockUntil: number,
+): Pick<Race, 'move' | 'allocation'> {
+  const stepsPerSecond = Math.round(1 / GAME.dt);
+  const step = Math.round(time / GAME.dt);
+  if (step % stepsPerSecond !== 0) return { move: race.move, allocation: race.allocation };
+  const tick = step / stepsPerSecond;
+  const move = stepMove(race.move, readRace({ ...race, riders, time }), tick);
+  const allocation = allocate(
+    race.allocation,
+    riders,
+    move,
+    raceKey(race.wind, race.wild),
+    tick,
+    blockUntil,
+  );
+  return { move, allocation };
 }
 
 /**
@@ -708,10 +757,11 @@ function advance(
     effort: player.effort,
     held: isHeld(player.penalty),
   });
+  const nextTime = race.time + dt;
   return {
     wind: race.wind,
     wild: race.wild,
-    time: race.time + dt,
+    time: nextTime,
     riders,
     moto,
     phase,
@@ -719,6 +769,9 @@ function advance(
     komsTaken,
     primesWon,
     pickups,
+    ...(course.tactics
+      ? tickTactics(race, riders, nextTime, finishLine(course).at - BLOCK_LAST)
+      : { move: race.move, allocation: race.allocation }),
     events,
   };
 }
@@ -746,6 +799,8 @@ export function settleRace(
   maxSeconds: number = settleSeconds(track.course),
   /** Told of every step ridden (the race before it, the race after): a lab's watcher. */
   onStep?: (before: Race, after: Race) => void,
+  /** The intents the rest of the field rides with (the lab's own table, or the shipped one). */
+  intents: IntentTable = INTENTS,
 ): Race {
   let current = race;
   for (let i = 0; i < maxSeconds / GAME.dt; i++) {
@@ -759,7 +814,7 @@ export function settleRace(
         )
       : 0;
     const before = current;
-    current = advance(current, { steer, action: false }, track, false);
+    current = advance(current, { steer, action: false }, track, false, intents);
     onStep?.(before, current);
   }
   const player = race.riders[0];

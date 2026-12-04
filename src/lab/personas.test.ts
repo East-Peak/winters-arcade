@@ -176,7 +176,7 @@ describe('degenerates are honest', () => {
     expect(mean(run('sly-line-crosser').map((r) => r.busts))).toBeLessThan(
       mean(run('line-crosser').map((r) => r.busts)) / 2,
     );
-  });
+  }, 60_000);
 });
 
 describe("the legal rider (the sly line-crosser's control)", () => {

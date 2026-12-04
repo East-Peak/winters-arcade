@@ -152,6 +152,16 @@ export const GAME = {
    * where the course says), 0 is full help everywhere (the lab's "taper off").
    */
   chase: { from: 0.8, full: 1.4, bonus: 1.1, taper: 1 },
+  /**
+   * Hesitation (B4, ruling 18): while a move is live and nobody is chasing or bridging, the front rider
+   * of the field eases (the player's own control, never a speed ceiling) whenever it is faster than
+   * this share of the pace the field would ride in clear air (its free speed, with no draft). A bunch
+   * rides above that pace in each other's wake, so the share is above 1: 1.05 lets the front rider go
+   * only 5% over clear-air pace, which is a little slower than a bunch cruises, and that is what lets
+   * one tired rider up the road stay up the road. Swept in docs/b4-hesitation-sweep.md. Only a course
+   * with tactics; never inside the last 600 m.
+   */
+  hesitate: { share: 1.05 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Wind, on the player's screens. */

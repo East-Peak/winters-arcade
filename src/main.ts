@@ -1,7 +1,7 @@
 import './ui/style.css';
 import { createAudioEngine } from './audio';
 import { SILENT, type AudioPort } from './audioPort';
-import { autopilot } from './app/autopilot';
+import { autopilot, putInFront } from './app/autopilot';
 import {
   bodyDisabled,
   bodyModeFor,
@@ -100,6 +100,9 @@ if (flyby && !fly) installFlybyTitle(stage);
 let scene: GameScene | null = null;
 let easing = false;
 const frozen = DEV_AIDS && params.has('freeze');
+/** Check aid (?probe&attack=2300): the demo rider makes the lone move from that distance. */
+const attackAt = DEV_AIDS && params.has('attack') ? Number(params.get('attack')) : undefined;
+let moveMade = false;
 /** Dev aid: ?wind=225:7 puts a wind (from degrees : metres per second) on every course. */
 const forcedWind = ((): Wind | null => {
   const [from, speed] = (DEV_AIDS ? (params.get('wind') ?? '') : '').split(':').map(Number);
@@ -132,6 +135,8 @@ if (asked && (COURSE_IDS as readonly string[]).includes(asked)) coursePick.set(a
 const { world, readoutsPort, reactions } = createWorlds(
   {
     kits: KITS.map((kit) => cssColor(kit.jersey)),
+    // The helmet is the trim that tells two allies apart on the race panel.
+    trims: KITS.map((kit) => cssColor(kit.helmet)),
     hud,
     touch,
     audio,
@@ -216,8 +221,19 @@ const game = createGame({
       : Math.floor(Math.random() * 0x100000000),
   windFor: (id, seed) => forcedWind ?? pickWind(courseDefinition(id).winds, seed),
   wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
-  advance: (race, control) => stepRace(race, control, world.current.track),
-  autopilot: (race) => autopilot(world.current.track, race),
+  advance: (race, control) => {
+    let racing = race;
+    if (attackAt !== undefined) {
+      if (race.time === 0) moveMade = false;
+      const lead = race.riders.slice(1).reduce((m, r) => Math.max(m, r.s), 0);
+      if (!moveMade && lead >= attackAt) {
+        racing = putInFront(race);
+        moveMade = true;
+      }
+    }
+    return stepRace(racing, control, world.current.track);
+  },
+  autopilot: (race) => autopilot(world.current.track, race, undefined, attackAt),
   finalTable: (race) => {
     const table = results(race, world.current.track);
     // Dev aid: ?place=2 gives the player that finishing place, to look at each prize.

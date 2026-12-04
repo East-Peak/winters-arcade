@@ -59,6 +59,8 @@ export const POLICY = {
   // Cues about nobody, and other riders' news.
   feedAhead: { size: 'toast', priority: 50, expiryMs: 2500, paced: false },
   windUp: { size: 'toast', priority: 30, expiryMs: 1500, paced: false },
+  // The player's ally holds the front for the player's move: news about another rider, a toast.
+  allyBlock: { size: 'toast', priority: 35, expiryMs: 3000, paced: false },
 } as const satisfies Record<string, CalloutRow>;
 
 export type PopupKey = keyof typeof POLICY;

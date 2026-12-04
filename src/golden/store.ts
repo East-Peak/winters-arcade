@@ -17,9 +17,10 @@ export const GOLDEN_VERSION = 'v2';
 /** Each course's goldens live in their own folder, with their own manifest. */
 const GOLDEN_FOLDERS: Readonly<Record<GoldenSet, string>> = {
   slice: GOLDEN_VERSION,
-  // winters-v3: recorded for Goal B3's cups (calm and the three winds). winters-v1 and
-  // winters-v2-wind are retired from the gate and kept on disk.
-  winters: 'winters-v3',
+  // winters-v4: recorded for Goal B4 step 1 (the move, and the tactical state: every step's
+  // intents and memory, every tick's move). winters-v1, winters-v2-wind and winters-v3 are
+  // retired from the gate and kept on disk.
+  winters: 'winters-v4',
 };
 
 /** A folder of goldens: each course has one. */
