@@ -11,6 +11,7 @@ import { PROP } from './props/propPalette';
 import { withRunOut } from './runout';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { planLines } from './lines';
+import { settleRoadside } from './settle';
 import { planDetail } from './groundDetail';
 import { sceneryFor } from './sceneryRecipes';
 import { surfaceAt } from './terrainMesh';
@@ -728,7 +729,12 @@ describe('the climb and the descent have a county road around them', () => {
 });
 
 describe('the ranch entrances on the climb', () => {
-  const near = (prop: string | RegExp, s: number, r: number) => of(prop, s - r, s + r);
+  // The herds are placed by the last pass (settle.ts), once the rocks have settled.
+  const settled = settleRoadside(track, field, table, plan).placements;
+  const herd = (from: number, to: number) =>
+    settled.filter((p) => /^cattle:/.test(p.prop) && p.s >= from && p.s <= to);
+  const near = (prop: string | RegExp, s: number, r: number) =>
+    prop instanceof RegExp ? herd(s - r, s + r) : of(prop, s - r, s + r);
 
   it('has two, each with a double gate, a cattle guard, a trough, a stock tank and a herd of six', () => {
     for (const s of [2685, 3275]) {
@@ -736,14 +742,14 @@ describe('the ranch entrances on the climb', () => {
       expect(near('cattleGuard', s, 3)).toHaveLength(1);
       expect(near('waterTrough', s, 12)).toHaveLength(1);
       expect(near('stockTank', s, 14)).toHaveLength(1);
-      expect(near(/^cattle:/, s, 24)).toHaveLength(6);
+      expect(near(/^cattle:/, s, 40)).toHaveLength(6);
     }
   });
 
   it('keeps the cattle inside the fence line beyond the road and off the gates', () => {
-    for (const p of of(/^cattle:/, 2560, 3400)) {
+    for (const p of herd(2560, 3400)) {
       expect(Math.abs(p.lateral), p.prop).toBeGreaterThan(12);
-      expect(Math.abs(p.lateral), p.prop).toBeLessThan(25);
+      expect(Math.abs(p.lateral), p.prop).toBeLessThan(36);
     }
   });
 

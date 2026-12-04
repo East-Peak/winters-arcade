@@ -72,9 +72,30 @@ export interface Strip {
   readonly shoulder?: number;
 }
 
+/** A ranch entrance: where its gear stands, for the herd to gather round (the herd is placed by `settleRoadside`). */
+export interface Ranch {
+  readonly s: number;
+  readonly side: Side;
+  readonly lateral: number;
+  readonly n: number;
+  readonly tank: Placement | null;
+  readonly trough: Placement | null;
+}
+
+/** A farm track or ranch drive running out from the road: lap distance of its axis, side, lateral range. */
+export interface Drive {
+  readonly s: number;
+  readonly side: Side;
+  readonly from: number;
+  readonly to: number;
+}
+
 export interface RoadsidePlan {
   readonly placements: readonly Placement[];
   readonly footprints: readonly Footprint[];
+  /** The ranches' gear and the farm drives: what the last pass (`settleRoadside`) places herds and the tractor by. */
+  readonly ranches: readonly Ranch[];
+  readonly drives: readonly Drive[];
   readonly highway: HighwayPlan | null;
   readonly strips: readonly Strip[];
   readonly crossings: readonly PowerCrossing[];
@@ -399,6 +420,9 @@ export function planRoadside(
   const roadGaps: { side: Side; from: number; to: number }[] = [];
   const guardStretches: { side: Side; from: number; to: number }[] = [];
   const canals = planCanals(table);
+  // The farm tracks and ranch drives (where a tractor may be parked), and the ranches' gear (where a herd gathers).
+  const drives: Drive[] = [];
+  const ranches: Ranch[] = [];
   const baleRows = pieces(track.course, 'bales');
   const baleRanges = baleRows.map((r) => [r.from, r.to] as const);
   // Homes first: the fences leave gaps at their drives. A home is a house with a shed and a yard oak
@@ -439,6 +463,7 @@ export function planRoadside(
         for (const [from, to] of bands(back + 9, back + 60)) {
           c.strips.push({ s: s - 4, width: 3, side, from, to, color: DIRT });
         }
+        drives.push({ s: s - 4, side, from: back + 9, to: back + 60 });
       }
       gaps.push({ side, s: s - 4, half: 5 });
     }
@@ -514,6 +539,7 @@ export function planRoadside(
       for (const [from, to] of bands(slot.lateral + 3, slot.lateral + 55)) {
         c.strips.push({ s: slot.s, width: 3, side: slot.side, from, to, color: DIRT });
       }
+      drives.push({ s: slot.s, side: slot.side, from: slot.lateral + 3, to: slot.lateral + 55 });
     }
 
     // A hilltop radio mast stands on the uphill side, in a fenced yard, its beacon blinking (moments.ts).
@@ -588,28 +614,17 @@ export function planRoadside(
       for (const k of [-1, 1])
         put(c, 'pipeGate', s + k * 1.85, side, lateral, yawToRoad, { free: true });
       put(c, 'cattleGuard', s, side, lateral + 3.2, yawToRoad, { free: true });
-      put(c, 'waterTrough', s + 9, side, lateral + 7, yawAlong, { free: true });
-      put(c, 'stockTank', s - 11, side, lateral + 14, yawToRoad, { free: true });
+      const trough = put(c, 'waterTrough', s + 9, side, lateral + 7, yawAlong, { free: true });
+      const tank = put(c, 'stockTank', s - 11, side, lateral + 14, yawToRoad, { free: true });
       // The dirt drive runs under both gate leaves, as an apron to each.
       for (const k of [-1, 1]) {
         for (const [from, to] of bands(ROAD_EDGE, lateral + 60)) {
           c.strips.push({ s: s + k * 1.85, width: 3.7, side, from, to, shoulder, color: DIRT });
         }
       }
-      // The herd stands by the fence on both sides of the drive, each turned broadside to the road.
-      const coats = ['cattle:angus', 'cattle:red', 'cattle:hereford'];
-      for (let k = 0; k < 6; k++) {
-        const along = (k < 3 ? -1 : 1) * (6 + hash2(k, n, 75) * 14);
-        put(
-          c,
-          coats[(k + n) % 3]!,
-          s + along,
-          side,
-          lateral + 2.5 + hash2(k, n, 76) * 9,
-          (h, sd) => yawToRoad(h, sd) - PI / 2 + (hash2(k, n, 77) - 0.5) * 0.9,
-          { free: true, reach: 2 },
-        );
-      }
+      drives.push({ s, side, from: ROAD_EDGE, to: lateral + 60 });
+      // The herd is placed in the last pass, once the rocks have settled (see settle.ts).
+      ranches.push({ s, side, lateral, n, tank, trough });
     });
 
     // --- the start: gantry on the road, town blocks, truss bridge
@@ -1023,6 +1038,8 @@ export function planRoadside(
   return {
     placements: c.out,
     footprints: c.feet,
+    ranches,
+    drives,
     highway,
     strips: c.strips,
     crossings: c.crossings,
