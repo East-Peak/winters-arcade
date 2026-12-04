@@ -23,7 +23,10 @@ const parts = [
   ...pick(/<title[\s\S]*?<\/title>/gi, head),
   ...pick(/<meta\b[^>]*\bname=[^>]*>/gi, head),
   // The data: icon exists so the standalone build never asks for /favicon.ico; the host has its own.
-  ...pick(/<link\b[^>]*>/gi, head).filter((tag) => !/\brel="icon"/i.test(tag)),
+  // The home-screen manifest and its icon are files of the hosted site: the artifact has none.
+  ...pick(/<link\b[^>]*>/gi, head).filter(
+    (tag) => !/\brel="(icon|manifest|apple-touch-icon)"/i.test(tag),
+  ),
   ...pick(/<style[\s\S]*?<\/style>/gi, head),
 ];
 // Scripts the bundler leaves in the head go after the body content (module scripts defer anyway).
