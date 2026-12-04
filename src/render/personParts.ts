@@ -277,7 +277,7 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
     // A cap over the hair: its crown stands off all round down to its band, then turns in to the
     // hair under it (a hard line), and the hair goes on down the back.
     const c = 0.015;
-    const edge = 0.03;
+    const edge = 0.044;
     shell = [
       ...rows
         .filter(([y]) => y > edge)
@@ -294,7 +294,7 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
   lump.loft(shell, sides);
   if (capped) {
     // The brim: a curved peak over the brow, top and underside, 7 cm out.
-    const y = 0.034;
+    const y = 0.048;
     const arc = [-0.62, -0.31, 0, 0.31, 0.62].map((k) => Math.PI * 1.5 + k);
     const { rx, rz, cz } = skullAt(y);
     const at = (a: number, reach: number, dy: number): V3 => [
@@ -302,7 +302,7 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
       y + dy,
       cz + Math.sin(a) * (rz + 0.015 + reach),
     ];
-    const top = [arc.map((a) => at(a, -0.004, 0)), arc.map((a) => at(a, 0.07, -0.014))];
+    const top = [arc.map((a) => at(a, -0.004, 0)), arc.map((a) => at(a, 0.07, -0.009))];
     const under = top.map((row) => row.map((p): V3 => [p[0], p[1] - 0.006, p[2]]));
     lump.surface(top, () => hair.cap!, [0, 1, 0]);
     lump.surface(under, () => shade(hair.cap!, 0.7), [0, -1, 0]);
