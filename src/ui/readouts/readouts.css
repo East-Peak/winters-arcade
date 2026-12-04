@@ -817,7 +817,8 @@
 /*
  * The tactics line ("BUNCH HESITATING", "CHASE ON · 3", "BLOCKING") is too long for the rail: on a
  * phone it is a chip hung from the rail's top left corner, under the course strip, on one line.
- * It shows only while a move is live; the banners start below its row.
+ * It shows only while a move is live; the banners and the climb card then start a row lower
+ * (--hud-chip, style.css).
  */
 .touch .wr-tactic {
   position: absolute;
@@ -843,7 +844,7 @@
   display: block;
   text-align: center;
   padding: 4px 8px;
-  top: calc(var(--hud-below) + 72px);
+  top: calc(var(--hud-below) + var(--hud-chip, 0px) + 72px);
 }
 .touch .wr-card-big {
   font-size: 18px;
@@ -885,8 +886,8 @@
     left: calc(var(--hud-l) + var(--hud-you-w) + 6px);
     right: auto;
     width: max-content;
-    /* Under the tactics chip's row. */
-    top: calc(var(--hud-below) + 24px);
+    /* Under the tactics chip's row, when it shows. */
+    top: calc(var(--hud-below) + var(--hud-chip, 0px));
   }
 }
 

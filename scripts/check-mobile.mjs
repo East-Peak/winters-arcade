@@ -1217,7 +1217,8 @@ async function boostSequence(page, scope, press, nap = sleep) {
   const t0 = Date.now();
   await press();
   const popup = await page
-    .locator('.popup', { hasText: /^(Double |Triple )?boost!$/i })
+    // Lit on a launch pad, the pop-up adds what the pad gave (copy.ts boostPopup).
+    .locator('.popup', { hasText: /^(Double |Triple )?boost!( Zone bonus: lasts \S+)?$/i })
     .first()
     .waitFor({ state: 'visible', timeout: 1000 })
     .then(

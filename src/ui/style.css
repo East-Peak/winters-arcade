@@ -797,9 +797,15 @@ body {
   }
 }
 
+#stage.touch {
+  /* The row the tactics chip hangs in under the strip (readouts.css), only while it shows. */
+  --hud-chip: 0px;
+}
+#stage.touch:has(.wr-tactic:not(:empty)) {
+  --hud-chip: 24px;
+}
 .touch .popups {
-  /* Under the row the tactics chip hangs in (readouts.css). */
-  top: calc(var(--hud-below) + 24px);
+  top: calc(var(--hud-below) + var(--hud-chip));
   /* The race rail runs down the right edge; the banners have the column left of it. */
   padding-inline: calc(var(--hud-l) + 8px) calc(var(--hud-r) + var(--hud-lad-w) + 8px);
 }
