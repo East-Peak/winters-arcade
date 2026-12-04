@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
 import { ACTOR_SCALE } from './actors';
 import { DEFAULT_STYLE } from './look';
 import { bottleLump } from './props/feedKit';
@@ -210,17 +210,23 @@ class Merge {
     return this.pos.length / 3;
   }
   add(g: BufferGeometry, m: Matrix4): void {
-    const c = g.clone().applyMatrix4(m);
+    // Straight into the arrays: no clone of the part per placement.
     const base = this.count;
-    for (const [attr, out] of [
-      ['position', this.pos],
-      ['normal', this.nor],
-      ['color', this.col],
-    ] as const) {
-      const a = c.getAttribute(attr);
-      for (let i = 0; i < a.count; i++) out.push(a.getX(i), a.getY(i), a.getZ(i));
+    const normal = new Matrix3().getNormalMatrix(m);
+    const v = new Vector3();
+    const [p, n, c] = [
+      g.getAttribute('position'),
+      g.getAttribute('normal'),
+      g.getAttribute('color'),
+    ];
+    for (let i = 0; i < p.count; i++) {
+      v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(m);
+      this.pos.push(v.x, v.y, v.z);
+      v.set(n.getX(i), n.getY(i), n.getZ(i)).applyMatrix3(normal).normalize();
+      this.nor.push(v.x, v.y, v.z);
+      this.col.push(c.getX(i), c.getY(i), c.getZ(i));
     }
-    const index = c.getIndex()!;
+    const index = g.getIndex()!;
     for (let i = 0; i < index.count; i++) this.idx.push(base + index.getX(i));
   }
   build(): BufferGeometry {
