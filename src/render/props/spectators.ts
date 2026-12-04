@@ -21,40 +21,41 @@ export function spectator(b: PropBuilder, pose: SpectatorPose, shirt: number): v
 }
 
 const family = 'spectator';
+// Sizes are of the person the prop sheet stands at the origin: his place makes him slim and short.
 export const spectatorProps: PropSpec[] = [
   {
     id: 'spectator:standing',
     family,
     budget: 1700,
-    size: [1.0, 2.99, 0.61],
+    size: [0.83, 2.66, 0.58],
     build: (b) => spectator(b, 'standing', 0),
   },
   {
     id: 'spectator:clapping',
     family,
     budget: 1700,
-    size: [0.95, 2.88, 0.94],
+    size: [0.82, 2.67, 0.89],
     build: (b) => spectator(b, 'clapping', 2),
   },
   {
     id: 'spectator:cheering',
     family,
     budget: 1700,
-    size: [1.14, 3.17, 0.68],
+    size: [0.95, 2.8, 0.62],
     build: (b) => spectator(b, 'cheering', 4),
   },
   {
     id: 'spectator:cheeringBoth',
     family,
     budget: 1700,
-    size: [1.41, 3.17, 0.68],
+    size: [1.2, 2.81, 0.61],
     build: (b) => spectator(b, 'cheeringBoth', 6),
   },
   {
     id: 'spectator:leaning',
     family,
     budget: 1700,
-    size: [1.1, 2.78, 1.07],
+    size: [1.03, 2.58, 1.08],
     build: (b) => spectator(b, 'leaning', 8),
   },
   {

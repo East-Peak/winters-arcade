@@ -1,7 +1,7 @@
 import { type BufferGeometry, Color, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STYLE } from './look';
-import { lookOf, PERSON_POSES, PERSON_SCALE, personFigure } from './personBody';
+import { BUILDS, HEIGHTS, lookOf, PERSON_POSES, PERSON_SCALE, personFigure } from './personBody';
 import { BODY, headLump, NEAR_PARTS, torsoLump } from './personParts';
 import { cheering, posedAt, reaching } from './props/motionKit';
 import { CROWD_BARRIER_TOP } from './props/person';
@@ -203,24 +203,58 @@ describe("the person stands in the riders' cast", () => {
 });
 
 describe('a crowd baked into one mesh cheers as each person does on his own', () => {
-  it('turns each arm about its own shoulder wherever the person stands and faces', () => {
-    const g = cheering('standing', 2, 2, top);
-    const b = new PropBuilder();
-    b.at([12, 0.5, -30], 0.8, () => b.placeFigure(g, PERSON_SCALE));
-    const baked = b.bakeFigures()!;
-    const matrix = b.figures[0]!.matrix;
-    const alone = posedAt(g, 0.6);
-    const together = posedAt(baked, 0.6);
-    const v = new Vector3();
-    let worst = 0;
-    for (let i = 0; i < alone.length / 3; i++) {
-      v.set(alone[i * 3]!, alone[i * 3 + 1]!, alone[i * 3 + 2]!).applyMatrix4(matrix);
-      worst = Math.max(
-        worst,
-        v.distanceTo(new Vector3(together[i * 3], together[i * 3 + 1], together[i * 3 + 2])),
-      );
+  it('turns each arm about its own shoulder wherever the person stands and faces, in every build and height', () => {
+    for (const physique of BUILDS) {
+      for (const height of [HEIGHTS[0], 1, HEIGHTS[HEIGHTS.length - 1]!]) {
+        for (const pose of ['standing', 'clapping', 'leaning'] as const) {
+          const g = cheering(pose, 2, 2, top, physique, pose === 'leaning' ? height : 1);
+          const b = new PropBuilder();
+          b.at([12, 0.5, -30], 0.8, () => b.placeFigure(g, PERSON_SCALE * height));
+          const baked = b.bakeFigures()!;
+          const matrix = b.figures[0]!.matrix;
+          const alone = posedAt(g, 0.6, 0.7);
+          const together = posedAt(baked, 0.6, 0.7);
+          const v = new Vector3();
+          let worst = 0;
+          for (let i = 0; i < alone.length / 3; i++) {
+            v.set(alone[i * 3]!, alone[i * 3 + 1]!, alone[i * 3 + 2]!).applyMatrix4(matrix);
+            worst = Math.max(
+              worst,
+              v.distanceTo(new Vector3(together[i * 3], together[i * 3 + 1], together[i * 3 + 2])),
+            );
+          }
+          expect(worst, `${physique.name} ${height} ${pose}`).toBeLessThan(1e-4);
+        }
+      }
     }
-    expect(worst).toBeLessThan(1e-4);
+  });
+
+  it('keeps every build whole as it cheers: no edge stretches, feet on the ground', () => {
+    for (const physique of BUILDS) {
+      const g = cheering('cheeringBoth', 1, 1, top, physique);
+      g.computeBoundingBox();
+      expect(Math.abs(g.boundingBox!.min.y)).toBeLessThan(0.006);
+      const rest = triangles(g);
+      const moved = triangles(g, posedAt(g, 1));
+      let worst = 1;
+      rest.forEach((t, i) => {
+        for (let k = 0; k < 3; k++) {
+          const a = t.p[k]!.distanceTo(t.p[(k + 1) % 3]!);
+          const c = moved[i]!.p[k]!.distanceTo(moved[i]!.p[(k + 1) % 3]!);
+          if (a > 1e-4) worst = Math.max(worst, c / a, a / c);
+        }
+      });
+      expect(worst, physique.name).toBeLessThan(1.01);
+    }
+  });
+
+  it('puts a leaning man of any height and build with his hands on the barrier', () => {
+    for (const physique of BUILDS) {
+      for (const height of HEIGHTS) {
+        const { joints } = personFigure('leaning', 0, 0, top, false, physique, height);
+        for (const hand of joints.hands) expect(Math.abs(hand.y * height - top)).toBeLessThan(0.02);
+      }
+    }
   });
 });
 

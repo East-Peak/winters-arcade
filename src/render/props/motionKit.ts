@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
-import { personFigure, type PersonPose } from '../personBody';
+import { AVERAGE, personFigure, type PersonPose, type Physique } from '../personBody';
 import { MOTION_CHEER, MOTION_CLAP, MOTION_NONE, MOTION_REACH, TURNS } from '../reaction';
 
 /*
@@ -115,11 +115,13 @@ export function cheering(
   shirt: number,
   bottle: number,
   top: number,
+  physique: Physique = AVERAGE,
+  height = 1,
 ): BufferGeometry {
-  const key = `cheer|${pose}|${shirt}|${bottle}|${top}`;
+  const key = `cheer|${pose}|${shirt}|${bottle}|${top}|${physique.name}|${height}`;
   let g = cache.get(key);
   if (g) return g;
-  const { geometry, joints } = personFigure(pose, shirt, bottle, top);
+  const { geometry, joints } = personFigure(pose, shirt, bottle, top, false, physique, height);
   if (pose === 'clapping') {
     // A clapper claps where his hands are, at his chest: each arm swings out about its shoulder until the
     // hands are 17.5 cm apart, and back, on the clock.
@@ -151,11 +153,16 @@ export function cheering(
 }
 
 /** A feed handler who reaches as a rider comes: the offering arm swings out and up toward the lane, bottle and all. */
-export function reaching(shirt: number, bottle: number, top: number): BufferGeometry {
-  const key = `reach|${shirt}|${bottle}|${top}`;
+export function reaching(
+  shirt: number,
+  bottle: number,
+  top: number,
+  physique: Physique = AVERAGE,
+): BufferGeometry {
+  const key = `reach|${shirt}|${bottle}|${top}|${physique.name}`;
   let g = cache.get(key);
   if (g) return g;
-  const { geometry, joints } = personFigure('offering', shirt, bottle, top);
+  const { geometry, joints } = personFigure('offering', shirt, bottle, top, false, physique);
   const now = joints.hands[1].clone().sub(joints.shoulders[1]);
   g = withTurns(geometry, MOTION_REACH, [
     {

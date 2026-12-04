@@ -18,7 +18,14 @@ import { HEMISPHERE, SUN } from '../render/lighting';
 import { DEFAULT_STYLE } from '../render/look';
 import { motionMaterial, setMotion } from '../render/motionMaterial';
 import { PALETTE } from '../render/palette';
-import { PERSON_SCALE, personFigure, type PersonPose } from '../render/personBody';
+import {
+  BUILDS,
+  HEIGHTS,
+  LEGS,
+  PERSON_SCALE,
+  personFigure,
+  type PersonPose,
+} from '../render/personBody';
 import { photoMaterial } from '../render/photoMaterial';
 import { tractorWagonLump } from '../render/props/farmKit';
 import { standDriver } from '../render/props/smoothProps';
@@ -34,7 +41,7 @@ import { material } from '../render/riderRound';
  * for each cell: a view (front, three-quarter, side, back, face) and how far into its reaction the
  * person is (0 at rest, 1 the arms fully up or out), and gets the frame back as a PNG data URL.
  *
- * who: spectator:<pose>:<shirt> | handler:<shirt> | far:<pose>:<shirt> | broken | driver
+ * who: spectator:<pose>:<shirt> | handler:<shirt> | far:<pose>:<shirt> | lineup:<pose> | broken | driver
  */
 
 /** The views of a cell: the camera's turn around the figure (0 is in front of him) and its height. */
@@ -98,6 +105,28 @@ function subject(who: string): Subject {
       face: headOf(pose, shirt, far),
       window: CHEER,
     };
+  }
+  if (kind === 'lineup') {
+    // The same pose across the builds and heights: each build short and tall, the legs varied, side by side.
+    const pose = a as PersonPose;
+    const meshes: Mesh[] = [];
+    BUILDS.forEach((build, i) => {
+      [HEIGHTS[0], HEIGHTS[HEIGHTS.length - 1]!].forEach((height, j) => {
+        const legs = LEGS[(i + j * 2) % LEGS.length]!;
+        const physique = { ...build, name: `${build.name}-${legs}`, legs };
+        const own = pose === 'leaning' ? height : 1;
+        const m = new Mesh(
+          cheering(pose, (i * 2 + j) % 6, 0, top, physique, own),
+          motionMaterial(),
+        );
+        m.scale.setScalar(PERSON_SCALE * height);
+        m.position.x = (i * 2 + j - 3.5) * 1.25;
+        meshes.push(m);
+      });
+    });
+    const frame = new Box3();
+    for (const m of meshes) frame.union(new Box3().setFromObject(m));
+    return { root: meshes, frame, face: new Vector3(0, frame.max.y - 0.3, 0), window: CHEER };
   }
   if (kind === 'handler') {
     const shirt = Number(a ?? 0);
