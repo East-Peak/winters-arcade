@@ -52,6 +52,8 @@ export function fakeRecord(
     shoulderSec: 0,
     draftSec: 20,
     pushSec: 8,
+    lineSec: 0,
+    windSec: 60,
     heldSec: 2,
     stackMax: 1,
     lastBoostOff: 1,

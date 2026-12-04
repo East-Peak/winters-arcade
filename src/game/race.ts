@@ -40,7 +40,7 @@ import { GAME } from './config';
 import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
-import { glare, newMoto, noteCloseCall, stepMoto } from './moto';
+import { glare, newMoto, noteCloseCall, stepMoto, stepSuspicion, tooManyCloseCalls } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { readRace } from './raceRead';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
@@ -593,21 +593,35 @@ function advance(
       dt,
     });
     player = { ...player, centerline: line.state };
-    if (line.event === 'closeCall') {
-      // A lesson is free: the glare and the pop-up, but no tighter patrol for the rest of the race.
-      moto = lesson ? glare(moto) : noteCloseCall(moto);
-      events.push({ type: 'closeCall' });
-    } else if (line.event === 'offense' && !isHeld(player.penalty)) {
+    /** The ref has you: half the speed you were caught at (never so slow you are parked), and a penalty. */
+    const caught = (cause?: 'repeat'): void => {
       const penalty = bust(player.penalty);
-      // Half the speed you were caught at, but never so slow the rider is parked.
       const holdCap = Math.max(GAME.minHoldSpeed, player.v * TUNING.penalty.heldSpeedFactor);
       player = { ...player, penalty, holdCap, v: Math.min(player.v, holdCap) };
-      events.push({ type: 'bust', busts: penalty.busts });
+      events.push({ type: 'bust', busts: penalty.busts, ...(cause && { cause }) });
       if (penalty.disqualified) {
         phase = 'disqualified';
         events.push({ type: 'disqualified' });
       }
+    };
+    if (line.event === 'closeCall') {
+      // A lesson is free: the glare and the pop-up, but no tighter patrol for the rest of the race.
+      moto = lesson ? glare(moto) : noteCloseCall(moto, race.time);
+      events.push({ type: 'closeCall' });
+      // A third close call inside the window is a bust wherever the ref is.
+      if (!lesson && tooManyCloseCalls(moto) && !isHeld(player.penalty)) {
+        caught('repeat');
+        moto = { ...moto, closeCalls: [] };
+      }
+    } else if (line.event === 'offense' && !isHeld(player.penalty)) {
+      caught();
     }
+    // The radio: time over the line with the ref out of range builds suspicion, clean riding lets it go.
+    moto = stepSuspicion(moto, {
+      playerOver: player.d < TUNING.centerline.overLineD,
+      inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
+      dt,
+    });
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
     const was = (before[0] as Rider).s;
     for (const kite of marks.kite) {
