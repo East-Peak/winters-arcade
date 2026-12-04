@@ -224,7 +224,7 @@ function addPoles(tileOf: TileOf, line: Line): void {
         pt.y + PIN_TOP,
         pt.z + crossarm[k]!.z * pin,
       ];
-      stringWire(piece, end(p, i), end(q, i + 1), SAG, 3, PROP.wire, 0.1);
+      stringWire(piece, end(p, i), end(q, i + 1), SAG, 3, PROP.wire, 0.05);
     }
   });
 }
