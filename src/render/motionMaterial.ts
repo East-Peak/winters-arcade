@@ -1,6 +1,6 @@
 import { type MeshToonMaterial, Vector2, Vector4 } from 'three';
 import { DEFAULT_STYLE } from './look';
-import { CHEER, REACH, type ReactionWindow } from './reaction';
+import { CHEER, CLAP_RATE, REACH, type ReactionWindow } from './reaction';
 import { material } from './riderRound';
 
 /*
@@ -12,6 +12,8 @@ import { material } from './riderRound';
  *   1  a feed handler: the part turns the same way, weighed by the reach window;
  *   2  cloth: (x, y, z) is a displacement that swings both ways slowly (bunting, a banner, the washing);
  *   3  a watcher (a cow): the displacement is the head turned toward the rider, weighed like a spectator's;
+ *   4  a clapper: the arms turn about their shoulders like a spectator's, weighed the same, but part and
+ *      meet on the clock (a clap), and the body does not bounce;
  *   9  nothing.
  * A turned part keeps its shape at every weight (an arm swings, it does not stretch), and its normals turn
  * with it.
@@ -73,12 +75,14 @@ float mPhase = motion.w - mKind * 10.0;
 float mW = 0.0;
 float mAngle = 0.0;
 vec3 mAxis = vec3( 0.0, 1.0, 0.0 );
-if ( mKind < 1.5 ) {
-  mW = mWeight( motion.xyz, mKind );
+bool mTurns = mKind < 1.5 || abs( mKind - 4.0 ) < 0.5;
+if ( mTurns ) {
+  mW = mWeight( motion.xyz, mKind < 1.5 ? mKind : 0.0 );
   float turn = length( motionTurn );
   if ( turn > 1e-5 ) {
     mAxis = motionTurn / turn;
-    mAngle = turn * mW;
+    float clap = mKind > 3.5 ? 0.5 - 0.5 * cos( uPlayer.w * ${CLAP_RATE.toFixed(1)} + mPhase ) : 1.0;
+    mAngle = turn * mW * clap;
     objectNormal = turnAbout( objectNormal, mAxis, mAngle );
   }
 }`,
@@ -86,7 +90,7 @@ if ( mKind < 1.5 ) {
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-if ( mKind < 1.5 ) {
+if ( mTurns ) {
   transformed = motion.xyz + turnAbout( transformed - motion.xyz, mAxis, mAngle );
   if ( mKind < 0.5 ) transformed.y += abs( sin( uPlayer.w * 9.0 + mPhase ) ) * 0.06 * mW;
 } else if ( mKind < 2.5 ) {

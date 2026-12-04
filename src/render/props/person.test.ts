@@ -115,16 +115,12 @@ describe("the roadside person stands in the riders' cast", () => {
     }
   });
 
-  it('comes in six looks: four builds, four hair colors, a cap on one in three', () => {
+  it("comes in six looks: three skins, four hair colors, a cap on one in three (the build is the place's)", () => {
     const looks = Array.from({ length: 6 }, (_, k) => lookOf(k));
-    expect(new Set(looks.map((l) => `${l.build}|${l.height}`)).size).toBe(4);
+    expect(new Set(looks.map((l) => l.skin)).size).toBe(3);
     expect(new Set(looks.map((l) => l.hair)).size).toBe(4);
     expect(looks.filter((l) => l.cap !== undefined)).toHaveLength(2);
     expect(looks.map((l) => l.jersey)).toEqual([...SHIRTS]);
-    for (const l of looks) {
-      expect(Math.abs(l.height - 1)).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(l.build - 1)).toBeLessThanOrEqual(0.08);
-    }
   });
 
   it('holds a bottle in the near hand when offering: out ahead of him, a hand off the ground', () => {

@@ -183,10 +183,57 @@ export const POSES: Record<PersonPose, FigureSpec> = {
   },
 };
 
+/**
+ * A person's build: how much wider and deeper the trunk is, how much thicker the limbs, how much broader
+ * the shoulders than the waist, and the legs' length against the rider's (the trunk gives back what the
+ * legs take). The person's height is not here: it is the scale he is placed at (`HEIGHTS`), free.
+ */
+export interface Physique {
+  readonly name: string;
+  readonly across: number;
+  readonly deep: number;
+  readonly limbs: number;
+  readonly shoulders: number;
+  readonly legs: number;
+}
+
+export const AVERAGE: Physique = {
+  name: 'average',
+  across: 1,
+  deep: 1,
+  limbs: 1,
+  shoulders: 1,
+  legs: 1,
+};
+/** The four builds: slim, average, stocky, broad-shouldered. */
+export const BUILDS: readonly Physique[] = [
+  { name: 'slim', across: 0.9, deep: 0.88, limbs: 0.86, shoulders: 1, legs: 1 },
+  AVERAGE,
+  { name: 'stocky', across: 1.1, deep: 1.2, limbs: 1.14, shoulders: 1.02, legs: 1 },
+  { name: 'broad', across: 1.02, deep: 1.04, limbs: 1.08, shoulders: 1.13, legs: 1 },
+];
+/** Leg length against the rider's: a little shorter, the same, a little longer. */
+export const LEGS = [0.95, 1, 1.05] as const;
+/** Heights a person is drawn at, against today's: 0.90 to 1.08 in seven steps. */
+export const HEIGHTS = [0.9, 0.93, 0.96, 0.99, 1.02, 1.05, 1.08] as const;
+
+/** A placed person's body, from a seed (his place): a build, a leg length and a height, stable. */
+export function physiqueOf(seed: number): { physique: Physique; height: number } {
+  let h = Math.imul(seed | 0, 0x9e3779b1) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0;
+  h = (h ^ (h >>> 13)) >>> 0;
+  const build = BUILDS[h % BUILDS.length]!;
+  const legs = LEGS[(h >>> 4) % LEGS.length]!;
+  const height = HEIGHTS[(h >>> 8) % HEIGHTS.length]!;
+  return {
+    physique: legs === 1 ? build : { ...build, name: `${build.name}-${legs}`, legs },
+    height,
+  };
+}
+
 /** The ankle's height over the sole, figure meters. */
 export const ANKLE_HEIGHT = SHOE.ankle;
 
-const LEG = RIG.thigh + RIG.shin;
 /** The straight leg is nearly straight; the other has a slight bend at the knee. */
 const STRAIGHT = 0.997;
 const BENT = 0.972;
@@ -268,6 +315,8 @@ export interface FigureExtras {
   readonly hands?: readonly [Vec3, Vec3];
   /** How far the head's pivot rises above a person's (for a bigger head on a longer neck), figure meters. */
   readonly headRaise?: number;
+  /** How far the shoulders rise (a shrug), figure meters. */
+  readonly shrug?: number;
   /** A hand shape for both hands, overriding the pose's; and which way the palms face. */
   readonly grip?: { readonly hand: HandShape; readonly palm: Vec3 };
 }
@@ -294,8 +343,25 @@ export interface FigureJoints {
 export function buildFigure(
   spec: FigureSpec,
   look: Look,
-  options: { barrierTop?: number; extras?: FigureExtras; bottle?: number; far?: boolean } = {},
+  options: {
+    barrierTop?: number;
+    extras?: FigureExtras;
+    bottle?: number;
+    far?: boolean;
+    /** The body's build and leg length (`AVERAGE` by default). */
+    physique?: Physique;
+    /** Hand spots given in the figure's space (`abs`, the barrier's top) are divided by this: a person drawn
+     * this much taller still puts his hands on them. */
+    height?: number;
+  } = {},
 ): { geometry: BufferGeometry; joints: FigureJoints } {
+  const P = options.physique ?? AVERAGE;
+  const tall = options.height ?? 1;
+  const thighLen = RIG.thigh * P.legs;
+  const shinLen = RIG.shin * P.legs;
+  const LEG = thighLen + shinLen;
+  // A longer leg goes with a shorter trunk, so a build changes the proportions more than the height.
+  const trunk = P.legs ** -0.6;
   const D: PartDetail = options.far ? FAR_PARTS : NEAR_PARTS;
   const clothes: Clothes = {
     skin: look.skin,
@@ -303,7 +369,7 @@ export function buildFigure(
     trousers: bolder(look.trousers, RIG.style),
   };
   const key = (name: string, extra = ''): string =>
-    `${options.far ? 'far' : 'near'}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${extra}`;
+    `${options.far ? 'far' : 'near'}|${P.name}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${extra}`;
   const m = new Merge();
 
   // The legs: the weight on the straight one, its ankle on its spot and the hip over it; the other
@@ -336,12 +402,14 @@ export function buildFigure(
   });
   const hips = [0, 1].map((i) => new Vector3(hipX(i), hipY, 0));
   const kneeAt: Vector3[] = [];
+  // Limbs thicken with the build (in their own frames, across the limb only).
+  const girth = new Matrix4().makeScale(P.limbs, 1, P.limbs);
   const sole = look.shoe === PROP_WHITE_SHOE ? 0x9a958c : 0xd8d2c4;
   [0, 1].forEach((i) => {
     const hip = hips[i]!;
     const ankle = feet[i]!;
     const s = i === 0 ? -1 : 1;
-    const leg = solveArm([hip.x, hip.y, hip.z], [ankle.x, ankle.y, ankle.z], RIG.thigh, RIG.shin, [
+    const leg = solveArm([hip.x, hip.y, hip.z], [ankle.x, ankle.y, ankle.z], thighLen, shinLen, [
       s * 0.12,
       0,
       -1,
@@ -350,12 +418,12 @@ export function buildFigure(
     kneeAt.push(knee);
     const ankleAt = new Vector3(...leg.hand);
     m.add(
-      part(key('thigh'), () => thighLump(clothes, look.long, RIG.thigh, D)),
-      down(hip, knee),
+      part(key('thigh'), () => thighLump(clothes, look.long, thighLen, D)),
+      down(hip, knee).multiply(girth),
     );
     m.add(
-      part(key('shin'), () => shinLump(clothes, look.long, SOCK, RIG.shin, D)),
-      down(knee, ankleAt),
+      part(key('shin'), () => shinLump(clothes, look.long, SOCK, shinLen, D)),
+      down(knee, ankleAt).multiply(girth),
     );
     m.add(
       part(key('shoe'), () => shoeLump(look.shoe, sole, D)),
@@ -364,19 +432,25 @@ export function buildFigure(
   });
 
   // The torso stands on the pelvis between the hips, tipped by the pose.
+  // `torso` places it; `body` also scales it to the build (wider, deeper, its length against the legs').
   const torso = new Matrix4()
     .makeTranslation(0, hipY, 0)
     .multiply(new Matrix4().makeRotationX(spec.pitch));
+  const body = torso.clone().multiply(new Matrix4().makeScale(P.across, trunk, P.deep));
   m.add(
-    part(key('torso'), () => torsoLump(clothes, D)),
-    torso,
+    part(key('torso'), () => torsoLump(clothes, D, P.shoulders)),
+    body,
   );
 
   // The head on its pivot, level against the torso's pitch.
   const other = options.extras?.head;
   const helmet = options.extras?.helmet;
+  // The head sits where the scaled neck ends, at its own size.
+  const neckEnd = new Vector3(0, BODY.headY + (options.extras?.headRaise ?? 0), BODY.headZ)
+    .applyMatrix4(body)
+    .applyMatrix4(torso.clone().invert());
   const pivot = new Matrix4()
-    .makeTranslation(0, BODY.headY + (options.extras?.headRaise ?? 0), BODY.headZ)
+    .makeTranslation(neckEnd.x, neckEnd.y, neckEnd.z)
     .multiply(new Matrix4().makeRotationX(-spec.pitch * 0.7 + (spec.head ?? 0)));
   const headMatrix = torso.clone().multiply(pivot);
   if (other) {
@@ -424,7 +498,9 @@ export function buildFigure(
 
   // The arms: each hand to its spot, the elbow bent the way the pose says, the palm turned as it says.
   const shoulders = [-1, 1].map((s) =>
-    new Vector3(s * BODY.shoulderX, BODY.shoulderY, BODY.shoulderZ).applyMatrix4(torso),
+    new Vector3(s * BODY.shoulderX * P.shoulders, BODY.shoulderY, BODY.shoulderZ).applyMatrix4(
+      body,
+    ),
   );
   const hands: Vector3[] = [];
   const arms: [number, number][] = [];
@@ -434,7 +510,12 @@ export function buildFigure(
     const from = shoulders[i]!;
     let target: Vec3;
     if (options.extras?.hands) target = options.extras.hands[i]!;
-    else if (arm.abs) target = [arm.abs[0], arm.abs[1] || (options.barrierTop ?? 0.7), arm.abs[2]];
+    else if (arm.abs)
+      target = [
+        arm.abs[0] / tall,
+        (arm.abs[1] || (options.barrierTop ?? 0.7)) / tall,
+        arm.abs[2] / tall,
+      ];
     else target = [from.x + arm.rel![0], from.y + arm.rel![1], from.z + arm.rel![2]];
     const to = new Vector3(...target);
     const reach = (BODY.upperArm + BODY.forearm) * (arm.slack ?? 1);
@@ -459,11 +540,12 @@ export function buildFigure(
     const start = m.count;
     m.add(
       part(key('upper'), () => upperArmLump(clothes, D)),
-      limbFrame(from, elbow, palm),
+      limbFrame(from, elbow, palm).multiply(girth),
     );
     // The thumb is on the side away from the palm's turn: forward for a hanging arm on either side.
     const thumb = side as 1 | -1;
-    const fore = limbFrame(elbow, hand, palm);
+    const foreFrame = limbFrame(elbow, hand, palm);
+    const fore = foreFrame.clone().multiply(girth);
     m.add(
       part(key('fore', `${shape}|${thumb}`), () => forearmLump(look.skin, shape, thumb, D)),
       fore,
@@ -482,7 +564,7 @@ export function buildFigure(
         part(`bottle|${options.far ? 'far' : 'near'}|${color}`, () =>
           bottleLump(color, !options.far),
         ),
-        fore.clone().multiply(grip),
+        foreFrame.clone().multiply(grip),
       );
     }
     arms.push([start, m.count]);
@@ -506,7 +588,7 @@ export function buildFigure(
       head: sc(new Vector3().setFromMatrixPosition(headMatrix)),
       shoulders: [sc(shoulders[0]!), sc(shoulders[1]!)],
       arms: [arms[0]!, arms[1]!],
-      neckTop: sc(new Vector3(0, BODY.headY - 0.04, BODY.headZ).applyMatrix4(torso)),
+      neckTop: sc(new Vector3(0, BODY.headY - 0.04, BODY.headZ).applyMatrix4(body)),
     },
   };
 }
@@ -516,19 +598,12 @@ export const PERSON_SCALE = ACTOR_SCALE * ROUND_SCALE * RIG.grow;
 
 const SOCK = 0xf4f2ea;
 const PROP_WHITE_SHOE = 0xfbfbf8;
-const BODY_BUILDS = [
-  { height: 1.0, build: 1.0 },
-  { height: 1.04, build: 1.05 },
-  { height: 0.96, build: 0.95 },
-  { height: 1.0, build: 1.07 },
-] as const;
 const HAIRS = [0x3c2c20, 0x6b4a2c, 0xa8864f, 0xa8532a] as const;
 const SKINS = [RIG.skin, 0xb98260, 0x8f5f45] as const;
 
-/** A person's look from the shirt index: six shirts, four builds, four hair colors, a cap on one in three. */
+/** A person's look from the shirt index: six shirts, three skins, four hair colors, a cap on one in three. */
 export function lookOf(shirt: number): Look {
   const k = ((shirt % SHIRTS.length) + SHIRTS.length) % SHIRTS.length;
-  const body = BODY_BUILDS[k % BODY_BUILDS.length]!;
   const look: Look = {
     skin: SKINS[k % 3 === 2 ? 1 : k % 5 === 4 ? 2 : 0] as number,
     jersey: SHIRTS[k] as number,
@@ -537,26 +612,32 @@ export function lookOf(shirt: number): Look {
     hair: HAIRS[k % HAIRS.length] as number,
     ...(k % 3 === 2 ? { longHair: true } : {}),
     shoe: k % 2 === 0 ? 0x3a3d42 : PROP_WHITE_SHOE,
-    build: body.build,
-    height: body.height,
+    // The body's build and height come from where he stands (`physiqueOf`), not from the shirt.
+    build: 1,
+    height: 1,
   };
   return k % 3 === 1 ? { ...look, cap: SHIRTS[(k + 3) % SHIRTS.length] as number } : look;
 }
 
 const figures = new Map<string, ReturnType<typeof buildFigure>>();
 
-/** The person for a pose and a shirt, at the rider's scale, feet at y = 0, facing -z. Built once. */
+/**
+ * The person for a pose and a shirt, at the rider's scale, feet at y = 0, facing -z. Built once. `height`
+ * is the scale he will be placed at: it only matters where his hands go to fixed spots (a barrier).
+ */
 export function personFigure(
   pose: PersonPose,
   shirt: number,
   bottle = 0,
   barrierTop = 0.7,
   far = false,
+  physique: Physique = AVERAGE,
+  height = 1,
 ) {
-  const key = `${pose}|${shirt}|${bottle}|${barrierTop}|${far}`;
+  const key = `${pose}|${shirt}|${bottle}|${barrierTop}|${far}|${physique.name}|${height}`;
   let f = figures.get(key);
   if (!f) {
-    f = buildFigure(POSES[pose], lookOf(shirt), { barrierTop, bottle, far });
+    f = buildFigure(POSES[pose], lookOf(shirt), { barrierTop, bottle, far, physique, height });
     figures.set(key, f);
   }
   return f;

@@ -40,6 +40,14 @@ const GROUPS = {
   far: POSES.flatMap((pose) =>
     shirts.map((s) => ({ who: `far:${pose}:${s}`, w: 0, label: `far ${pose}, shirt ${s}` })),
   ),
+  // The same pose across the four builds, each short and tall: the crowd's variety.
+  variety: ['standing', 'clapping', 'cheeringBoth', 'leaning'].map((pose) => ({
+    who: `lineup:${pose}`,
+    w: pose === 'standing' || pose === 'leaning' ? 0 : 1,
+    label: `${pose}: slim, average, stocky, broad; each 0.90 and 1.08`,
+    width: 1400,
+    views: ['front', 'back'],
+  })),
   others: [
     { who: 'broken', w: 0, label: 'broken bike', width: 760 },
     { who: 'driver', w: 0, label: 'tractor driver', width: 540 },
@@ -68,7 +76,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
         loaded = row.who;
       }
       const cells = [];
-      for (const view of views) {
+      for (const view of row.views ?? views) {
         const data = await page.evaluate(([v, k]) => window.__cast.shot(v, k), [view, row.w]);
         const file = resolve(
           dir,
@@ -115,7 +123,10 @@ await withBrowserAndServer(async ({ browser, url }) => {
       const htmlFile = resolve(dir, `${name}.html`);
       writeFileSync(htmlFile, html);
       const sheet = await browser.newContext({
-        viewport: { width: views.length * (width + 3) + 3, height: 600 },
+        viewport: {
+          width: Math.max(...these.map((r) => r.cells.length)) * (width + 3) + 3,
+          height: 600,
+        },
       });
       const sp = await sheet.newPage();
       await sp.goto(pathToFileURL(htmlFile).href);

@@ -111,7 +111,7 @@ export interface Clothes {
  * just below the waist, the collar a rib round a hole the neck rises through. Squared shoulders the arms'
  * deltoids sit on.
  */
-export function torsoLump(c: Clothes, d: PartDetail): Lump {
+export function torsoLump(c: Clothes, d: PartDetail, shoulders = 1): Lump {
   const lump = new Lump();
   const { shirt, trousers } = c;
   const rib = shade(shirt, 0.82);
@@ -148,7 +148,15 @@ export function torsoLump(c: Clothes, d: PartDetail): Lump {
       : []),
     boxy([0, 0.47, 0.008], 0, 0, near ? rib : shirt, 1),
   ];
-  lump.loft(rings, d.torso);
+  // Broad shoulders widen the chest's top, from nothing at the waist to all of it at the shoulder line,
+  // and none of it at the collar.
+  const clamp = (x: number): number => Math.min(1, Math.max(0, x));
+  const widened = rings.map((r) => {
+    const y = r.c[1];
+    const k = 1 + (shoulders - 1) * clamp((y - 0.2) / 0.22) * (1 - clamp((y - 0.44) / 0.05));
+    return k === 1 ? r : { ...r, u: [r.u[0] * k, r.u[1], r.u[2]] as V3 };
+  });
+  lump.loft(widened, d.torso);
   // The neck: from inside the chest up into the head, through the collar.
   lump.loft(
     tubeRings(

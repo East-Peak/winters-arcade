@@ -24,12 +24,33 @@ describe('spectators', () => {
     ]);
   });
 
-  it("stand about 2.9 m (the riders' figure at the riders' world scale): a head, torso, legs and shoes", () => {
-    const b = make('standing', 0);
-    const box = boundsOf(b);
-    expect(box.max.y).toBeGreaterThan(2.7);
-    expect(box.max.y).toBeLessThan(3.2);
-    expect(Math.abs(box.min.y)).toBeLessThan(0.01);
+  it("stand about 3 m (the riders' figure at the riders' world scale), 0.90 to 1.08 of it by where they stand", () => {
+    for (let i = 0; i < 40; i++) {
+      const b = new PropBuilder();
+      b.at([i * 3.1, 0, i * 1.7], 0, () => spectator(b, 'standing', 0));
+      const box = boundsOf(b);
+      expect(box.max.y).toBeGreaterThan(3.0 * 0.88);
+      expect(box.max.y).toBeLessThan(3.0 * 1.12);
+      expect(Math.abs(box.min.y)).toBeLessThan(0.01);
+    }
+  });
+
+  it('are people, not copies: heights and builds vary from place to place, the same on every load', () => {
+    const heights = new Set<string>();
+    const builds = new Set<number>();
+    for (let i = 0; i < 60; i++) {
+      const at: [number, number, number] = [i * 2.3, 0, -i * 1.1];
+      const b = new PropBuilder();
+      b.at(at, 0, () => spectator(b, 'standing', 0));
+      const again = new PropBuilder();
+      again.at(at, 0, () => spectator(again, 'standing', 0));
+      const [box, box2] = [boundsOf(b), boundsOf(again)];
+      expect(box.max.y).toBe(box2.max.y);
+      heights.add(box.max.y.toFixed(2));
+      builds.add(Math.round((box.max.x - box.min.x) * 50));
+    }
+    expect(heights.size).toBeGreaterThanOrEqual(5);
+    expect(builds.size).toBeGreaterThanOrEqual(4);
   });
 
   it('wear six different shirt colors', () => {

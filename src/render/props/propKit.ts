@@ -113,6 +113,11 @@ export class PropBuilder extends MeshBuilder {
   /** The tag the next figures placed carry (set it before placing; it stays until it is set again). */
   tag = 'other';
 
+  /** Where the current frame stands on the ground (x, z): a placed thing's own seed. */
+  get place(): { readonly x: number; readonly z: number } {
+    return { x: this.frame.x, z: this.frame.z };
+  }
+
   /** Stand a figure (built facing -z, feet at y = 0) at the current frame, facing the frame's +z. */
   placeFigure(geometry: Geometry, scale: number, far?: Geometry): this {
     const f = this.frame;

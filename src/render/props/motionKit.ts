@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
-import { personFigure, type PersonPose } from '../personBody';
-import { MOTION_CHEER, MOTION_NONE, MOTION_REACH, TURNS } from '../reaction';
+import { AVERAGE, personFigure, type PersonPose, type Physique } from '../personBody';
+import { MOTION_CHEER, MOTION_CLAP, MOTION_NONE, MOTION_REACH, TURNS } from '../reaction';
 
 /*
  * The `motion` attribute of a model (see motionMaterial.ts): per vertex, the kind of motion that drives it
@@ -61,9 +61,10 @@ export function withTurns(g: BufferGeometry, kind: number, turns: readonly Turn[
 
 /**
  * The positions of a turning geometry at weight `w` (0 at rest, 1 the whole reaction), as the shader puts
- * them, without the bounce: for the tests and the cast sheet's numbers.
+ * them, without the bounce: for the tests and the cast sheet's numbers. `open` is where a clapper's clap
+ * is on the clock (0 hands together, 1 apart).
  */
-export function posedAt(g: BufferGeometry, w: number): Float32Array {
+export function posedAt(g: BufferGeometry, w: number, open = 1): Float32Array {
   const p = g.getAttribute('position');
   const m = g.getAttribute('motion');
   const t = g.getAttribute('motionTurn');
@@ -77,7 +78,7 @@ export function posedAt(g: BufferGeometry, w: number): Float32Array {
     const kind = Math.floor(m.getW(i) / 10);
     if (TURNS(kind) && t) {
       axis.set(t.getX(i), t.getY(i), t.getZ(i));
-      const angle = axis.length() * w;
+      const angle = axis.length() * w * (kind === MOTION_CLAP ? open : 1);
       if (angle > 0) {
         pivot.set(m.getX(i), m.getY(i), m.getZ(i));
         q.setFromAxisAngle(axis.normalize(), angle);
@@ -101,9 +102,12 @@ function swing(from: Vector3, to: Vector3, side: number): Vector3 {
 
 const cache = new Map<string, BufferGeometry>();
 
+/** How far apart a clapper's hands go between claps, figure meters (life size). */
+const CLAP_GAP = 0.175;
+
 /**
  * A person who cheers as a rider comes: each arm swings whole about its shoulder until the hand is up
- * over his head (up and a little out; a clapper brings his hands up together). A leaning man keeps his
+ * over his head (up and a little out). A clapper claps at his chest instead, and a leaning man keeps his
  * hands on the barrier and only bounces.
  */
 export function cheering(
@@ -111,21 +115,36 @@ export function cheering(
   shirt: number,
   bottle: number,
   top: number,
+  physique: Physique = AVERAGE,
+  height = 1,
 ): BufferGeometry {
-  const key = `cheer|${pose}|${shirt}|${bottle}|${top}`;
+  const key = `cheer|${pose}|${shirt}|${bottle}|${top}|${physique.name}|${height}`;
   let g = cache.get(key);
   if (g) return g;
-  const { geometry, joints } = personFigure(pose, shirt, bottle, top);
+  const { geometry, joints } = personFigure(pose, shirt, bottle, top, false, physique, height);
+  if (pose === 'clapping') {
+    // A clapper claps where his hands are, at his chest: each arm swings out about its shoulder until the
+    // hands are 17.5 cm apart, and back, on the clock.
+    const claps: Turn[] = ([0, 1] as const).map((i) => {
+      const side = i === 0 ? -1 : 1;
+      const now = joints.hands[i].clone().sub(joints.shoulders[i]);
+      const apart = now
+        .clone()
+        .add(new Vector3(side * CLAP_GAP * 0.5, 0, 0))
+        .setLength(now.length());
+      return { range: joints.arms[i], pivot: joints.shoulders[i], turn: swing(now, apart, side) };
+    });
+    g = withTurns(geometry, MOTION_CLAP, claps);
+    cache.set(key, g);
+    return g;
+  }
   const turns: Turn[] =
     pose === 'leaning'
       ? []
       : ([0, 1] as const).map((i) => {
           const side = i === 0 ? -1 : 1;
           const now = joints.hands[i].clone().sub(joints.shoulders[i]);
-          const to =
-            pose === 'clapping'
-              ? new Vector3(side * 0.12, 1, -0.25)
-              : new Vector3(side * 0.35, 1, -0.2);
+          const to = new Vector3(side * 0.35, 1, -0.2);
           return { range: joints.arms[i], pivot: joints.shoulders[i], turn: swing(now, to, side) };
         });
   g = withTurns(geometry, MOTION_CHEER, turns);
@@ -134,11 +153,16 @@ export function cheering(
 }
 
 /** A feed handler who reaches as a rider comes: the offering arm swings out and up toward the lane, bottle and all. */
-export function reaching(shirt: number, bottle: number, top: number): BufferGeometry {
-  const key = `reach|${shirt}|${bottle}|${top}`;
+export function reaching(
+  shirt: number,
+  bottle: number,
+  top: number,
+  physique: Physique = AVERAGE,
+): BufferGeometry {
+  const key = `reach|${shirt}|${bottle}|${top}|${physique.name}`;
   let g = cache.get(key);
   if (g) return g;
-  const { geometry, joints } = personFigure('offering', shirt, bottle, top);
+  const { geometry, joints } = personFigure('offering', shirt, bottle, top, false, physique);
   const now = joints.hands[1].clone().sub(joints.shoulders[1]);
   g = withTurns(geometry, MOTION_REACH, [
     {
