@@ -102,7 +102,9 @@ describe('what must hold after the ref listens to the radio', () => {
     RACES_TIMEOUT * 2,
   );
 
-  // KNOWN EXPLOIT, reported to the owner and deliberately not retuned: on the 83-second slice a
+  // KNOWN BUG (owner ruling 2026-12-04): this is a bug, not a feature. Do not retune for it here;
+  // the overnight league will take it as its first target.
+  // Reported to the owner and deliberately not retuned: on the 83-second slice a
   // rider that fires every boost from 10 s on (measured, 100 races: 96 % wins against the honest
   // rider's 52 %) beats the field far more than a sixth of the time. This test states the property
   // that should hold; `fails` keeps the suite green until the owner rules, and turns red the day
