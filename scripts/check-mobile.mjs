@@ -421,7 +421,9 @@ async function checkControls(page, scope, insets) {
   const E = boxes.ease;
   const B = boxes.boost;
   const sideBySide = Math.abs(L.t - R.t) < 1 && L.r < R.l && R.l - L.r <= 24;
-  const leftThumb = R.r <= vw * 0.5 && L.b >= vh * 0.75;
+  // The arrows hug the left edge and end before anything of the right thumb's begins (on a 320 px
+  // phone two 72 px arrows pass the midline; they still stop short of EASE and PUSH).
+  const leftThumb = L.l <= vw * 0.1 && R.r < Math.min(P.l, E.l) - 16 && L.b >= vh * 0.75;
   const rightThumb =
     [P, E, B].every((b) => b.l >= vw * 0.5) &&
     P.b >= vh * 0.75 &&
