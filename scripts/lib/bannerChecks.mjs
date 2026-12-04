@@ -136,8 +136,9 @@ function keepOffBoxes() {
     '.wr-map',
     '.wr-radar',
     '.wa-action',
-    '.wa-chevron',
-    '.wa-push-hint',
+    '.wa-key',
+    '.wa-push',
+    '.wa-ease',
   ];
   const parts = sels.flatMap((sel) =>
     [...document.querySelectorAll(sel)]

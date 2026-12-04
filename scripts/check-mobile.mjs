@@ -325,118 +325,237 @@ async function hold(cdp, x, y, ms) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
+/** The thumb controls, by name: the left thumb's two arrows, the right thumb's PUSH, EASE and BOOST. */
+const CONTROLS = {
+  'left arrow': '.wa-key-left',
+  'right arrow': '.wa-key-right',
+  push: '.wa-push',
+  ease: '.wa-ease',
+  boost: '.wa-action',
+};
+/** Every control's box, and its centre as a thumb would press it (CDP coordinates). */
+const controlBoxes = (page) =>
+  page.evaluate((controls) => {
+    const out = {};
+    for (const [name, sel] of Object.entries(controls)) {
+      const b = document.querySelector(sel)?.getBoundingClientRect();
+      if (b && b.width > 0)
+        out[name] = {
+          l: b.left,
+          t: b.top,
+          r: b.right,
+          b: b.bottom,
+          w: b.width,
+          h: b.height,
+          x: b.left + b.width / 2,
+          y: b.top + b.height / 2,
+        };
+    }
+    return out;
+  }, CONTROLS);
+
+/**
+ * One job per thumb: the arrows side by side in the bottom left, PUSH in the bottom right with
+ * BOOST straight above it and EASE beside or above it. Every control a real target (>= 44 px,
+ * the arrows >= 64, BOOST >= 80), inside the safe area, hit-tested at five points, clear of
+ * every other control. BOOST must be wholly on screen and pressable in landscape too.
+ */
 async function checkControls(page, scope, insets) {
-  const r = await page.evaluate(() => {
-    const q = (s) => document.querySelector(s);
+  const r = await page.evaluate((controls) => {
     const box = (e) => {
       const b = e?.getBoundingClientRect();
-      return b && { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height };
+      return b && b.width > 0
+        ? { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }
+        : null;
     };
-    const vw = innerWidth;
-    const vh = innerHeight;
-    const hits = {};
-    // Steering zones are probed in their upper part: the action button sits on top of the right zone's centre.
-    for (const [name, sel, x, y] of [
-      ['left zone', '.wa-zone-left', vw * 0.25, vh * 0.52],
-      ['right zone', '.wa-zone-right', vw * 0.75, vh * 0.52],
-    ]) {
-      hits[name] = !!document.elementFromPoint(x, y)?.closest(sel);
+    const boxes = {};
+    const misses = {};
+    for (const [name, sel] of Object.entries(controls)) {
+      const b = box(document.querySelector(sel));
+      boxes[name] = b;
+      if (!b) continue;
+      // The centre and four points 8 px in from the edges (a circle's corners are not its own).
+      const pts = [
+        [b.l + b.w / 2, b.t + b.h / 2],
+        [b.l + b.w / 2, b.t + 8],
+        [b.l + b.w / 2, b.b - 8],
+        [b.l + 8, b.t + b.h / 2],
+        [b.r - 8, b.t + b.h / 2],
+      ];
+      misses[name] = pts.filter(([x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        // The boost pips are painted on BOOST and let every touch through to it.
+        return !hit?.closest(sel);
+      }).length;
     }
-    const ab = q('.wa-action')?.getBoundingClientRect();
-    hits['action button'] =
-      !!ab &&
-      !!document
-        .elementFromPoint(ab.left + ab.width / 2, ab.top + ab.height / 2)
-        ?.closest('.wa-action');
     return {
-      vw,
-      vh,
-      left: box(q('.wa-zone-left')),
-      right: box(q('.wa-zone-right')),
-      action: box(q('.wa-action')),
-      text: q('.wa-action')?.textContent.trim(),
-      hits,
+      vw: innerWidth,
+      vh: innerHeight,
+      boxes,
+      misses,
+      steer: box(document.querySelector('.wa-steer')),
+      text: document.querySelector('.wa-action')?.textContent.trim(),
     };
-  });
-  const { vw, vh } = r;
-  for (const side of ['left', 'right']) {
-    const z = r[side];
-    const wf = z ? z.w / vw : 0;
-    const hf = z ? z.h / vh : 0;
+  }, CONTROLS);
+  const { vw, vh, boxes } = r;
+  const missing = Object.keys(CONTROLS).filter((k) => !boxes[k]);
+  if (missing.length) return ledger.fail(scope, 'thumb controls present', `missing ${missing}`);
+  const min = { 'left arrow': 64, 'right arrow': 64, push: 80, ease: 44, boost: 80 };
+  const sizes = Object.entries(boxes).map(([k, b]) => `${k} ${round(b.w)}x${round(b.h)}`);
+  ledger.check(
+    Object.entries(boxes).every(([k, b]) => b.w >= min[k] && b.h >= min[k]),
+    scope,
+    'control sizes',
+    `${sizes.join(', ')} (arrows >= 64, PUSH and BOOST >= 80, EASE >= 44)`,
+  );
+  for (const [name, n] of Object.entries(r.misses))
     ledger.check(
-      !!z && wf >= 0.35 && hf >= 0.4,
-      scope,
-      `steering zone ${side}`,
-      `${round(wf * 100)}% w x ${round(hf * 100)}% h of viewport`,
-    );
-  }
-  for (const [name, ok] of Object.entries(r.hits))
-    ledger.check(
-      ok,
+      n === 0,
       scope,
       `hit-test ${name}`,
-      ok ? 'elementFromPoint resolves to the control' : 'something else covers it',
+      n === 0 ? 'five points all resolve to the control' : `${n}/5 points land on something else`,
     );
-  const a = r.action;
-  if (!a) return ledger.fail(scope, 'action button', 'missing .wa-action');
-  const edge = Math.min(a.l, a.t, vw - a.r, vh - a.b);
+  const L = boxes['left arrow'];
+  const R = boxes['right arrow'];
+  const P = boxes.push;
+  const E = boxes.ease;
+  const B = boxes.boost;
+  const sideBySide = Math.abs(L.t - R.t) < 1 && L.r < R.l && R.l - L.r <= 24;
+  const leftThumb = R.r <= vw * 0.5 && L.b >= vh * 0.75;
+  const rightThumb =
+    [P, E, B].every((b) => b.l >= vw * 0.5) &&
+    P.b >= vh * 0.75 &&
+    B.b <= P.t &&
+    Math.abs(B.l + B.w / 2 - (P.l + P.w / 2)) < 1;
+  ledger.check(
+    sideBySide && leftThumb && rightThumb,
+    scope,
+    'one job per thumb (layout)',
+    `arrows ${round(L.l)}-${round(R.r)} x, top ${round(L.t)} (side by side=${sideBySide}, left thumb=${leftThumb}); PUSH ${round(P.l)},${round(P.t)}, BOOST over it ${round(B.l)},${round(B.t)}, EASE ${round(E.l)},${round(E.t)} (right thumb=${rightThumb})`,
+  );
+  const names = Object.keys(boxes);
+  const clashes = [];
+  for (let i = 0; i < names.length; i++)
+    for (let j = i + 1; j < names.length; j++)
+      if (overlapArea(boxes[names[i]], boxes[names[j]]) > 0)
+        clashes.push(`${names[i]}/${names[j]}`);
+  ledger.check(
+    clashes.length === 0,
+    scope,
+    'controls clear of each other',
+    clashes.join(', ') || 'no overlaps',
+  );
+  const edge = Math.min(B.l, B.t, vw - B.r, vh - B.b);
   const rider = { l: vw * 0.35, r: vw * 0.65, t: vh * 0.55, b: vh * 0.95 };
-  const ov = overlapArea(a, rider) / (a.w * a.h);
-  ledger.check(a.w >= 92 && a.h >= 92, scope, 'action size', `${round(a.w)}x${round(a.h)}px`);
-  ledger.check(edge >= 8, scope, 'action edge margin', `${round(edge)}px to nearest edge`);
+  ledger.check(edge >= 8, scope, 'BOOST edge margin', `${round(edge)}px to nearest edge`);
   ledger.check(
     /^(BOOST|ARGUE|—)$/i.test(r.text ?? ''),
     scope,
     'action label',
     JSON.stringify(r.text),
   );
-  ledger.check(
-    ov <= 0.1,
-    scope,
-    'action vs rider area',
-    `${round(ov * 100)}% overlap with centre-bottom rect`,
-  );
-  if (hasInsets(insets)) {
-    const over = Math.max(
-      insets.left - a.l,
-      insets.top - a.t,
-      a.r - (vw - insets.right),
-      a.b - (vh - insets.bottom),
+  for (const [name, b] of [
+    ['BOOST', B],
+    ['PUSH', P],
+    ['EASE', E],
+  ]) {
+    const ov = overlapArea(b, rider) / (b.w * b.h);
+    ledger.check(
+      ov <= 0.1,
+      scope,
+      `${name} vs rider area`,
+      `${round(ov * 100)}% overlap with centre-bottom rect`,
     );
-    ledger.check(over <= 0.5, scope, 'action inside safe area', `${round(over)}px overshoot`);
   }
+  const safe = hasInsets(insets) ? insets : NO_INSETS;
+  const overs = Object.entries(boxes).map(([k, b]) => [
+    k,
+    Math.max(safe.left - b.l, safe.top - b.t, b.r - (vw - safe.right), b.b - (vh - safe.bottom)),
+  ]);
+  const worst = overs.reduce((a, b) => (b[1] > a[1] ? b : a));
+  ledger.check(
+    worst[1] <= 0.5,
+    scope,
+    `controls inside ${hasInsets(insets) ? 'safe area' : 'viewport'}`,
+    `worst ${worst[0]} ${round(worst[1])}px overshoot`,
+  );
+  ledger.check(
+    !!r.steer && r.steer.l <= L.l && r.steer.r >= R.r && r.steer.t <= L.t && r.steer.b >= L.b,
+    scope,
+    'steering pad holds both arrows',
+    r.steer
+      ? `pad ${[r.steer.l, r.steer.t, r.steer.r, r.steer.b].map(Math.round)}`
+      : 'missing .wa-steer',
+  );
 }
 
-/** The two "PUSH" hints in landscape: clear of the BOOST button and of every HUD block (no label that reads as the button's). */
-async function checkPushHints(page, scope) {
-  const r = await page.evaluate(() => {
+/**
+ * Nothing on the screen sits on a control: the HUD blocks, the climb card, the ref's bubble and
+ * every settled banner keep off the arrows, PUSH, EASE and BOOST. The pips are the exception by
+ * design: they are drawn on BOOST, and must sit inside it.
+ */
+async function checkClearOfControls(page, scope, where) {
+  const r = await page.evaluate((controls) => {
+    const shown = (e) => {
+      const b = e.getBoundingClientRect();
+      return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+    };
     const box = (e) => {
       const b = e.getBoundingClientRect();
       return { l: b.left, t: b.top, r: b.right, b: b.bottom };
     };
-    const blockers = ['.wa-action', '.hud-you', '.wr-road', '.mute', '.wr-radar'];
+    const pieces = [];
+    for (const sel of [
+      '.hud-you',
+      '.wr-road',
+      '.wr-radar',
+      '.wr-map',
+      '.wr-card.wr-show',
+      '.pause-btn',
+      '.mute',
+      '.bubble',
+      '.popup',
+    ])
+      for (const e of document.querySelectorAll(sel))
+        if (shown(e)) pieces.push({ name: sel, ...box(e) });
+    const ctl = Object.entries(controls).flatMap(([name, sel]) => {
+      const e = document.querySelector(sel);
+      return e && shown(e) ? [{ name, ...box(e) }] : [];
+    });
+    const pad = document.querySelector('.hud-pad');
+    const boost = document.querySelector('.wa-action');
     return {
-      landscape: innerWidth > innerHeight,
-      hints: [...document.querySelectorAll('.wa-push-hint')].map(box),
-      blockers: Object.fromEntries(
-        blockers.flatMap((sel) => {
-          const e = document.querySelector(sel);
-          return e && e.getBoundingClientRect().width > 0 ? [[sel, box(e)]] : [];
-        }),
-      ),
+      pieces,
+      ctl,
+      pad: pad && shown(pad) ? box(pad) : null,
+      boost: boost && shown(boost) ? box(boost) : null,
     };
-  });
-  if (!r.landscape) return;
+  }, CONTROLS);
   const clashes = [];
-  r.hints.forEach((h, i) => {
-    for (const [sel, b] of Object.entries(r.blockers))
-      if (overlapArea(h, b) > 0) clashes.push(`hint ${i} / ${sel}`);
-  });
+  for (const p of r.pieces)
+    for (const c of r.ctl)
+      if (overlapArea(p, c) > 0) clashes.push(`${p.name}/${c.name} ${round(overlapArea(p, c))}px2`);
   ledger.check(
-    r.hints.length === 2 && clashes.length === 0,
+    r.ctl.length === 5 && clashes.length === 0,
     scope,
-    'PUSH hints clear of BOOST and the HUD',
-    clashes.join('; ') || `${r.hints.length} hints, no overlaps`,
+    `nothing overlaps the controls (${where})`,
+    clashes.join('; ') ||
+      `${r.pieces.length} pieces (${[...new Set(r.pieces.map((p) => p.name))].join(', ')}) clear of ${r.ctl.length} controls`,
+  );
+  const inside =
+    !!r.pad &&
+    !!r.boost &&
+    r.pad.l >= r.boost.l &&
+    r.pad.r <= r.boost.r &&
+    r.pad.t >= r.boost.t &&
+    r.pad.b <= r.boost.b;
+  ledger.check(
+    inside,
+    scope,
+    `boost pips drawn on BOOST (${where})`,
+    r.pad && r.boost
+      ? `pips ${[r.pad.l, r.pad.t, r.pad.r, r.pad.b].map(Math.round)} in BOOST ${[r.boost.l, r.boost.t, r.boost.r, r.boost.b].map(Math.round)}`
+      : 'pips or BOOST not shown',
   );
 }
 
@@ -480,15 +599,26 @@ async function checkHud(page, scope, insets) {
         legsLabel: fs(q('.hud-legs-label span')),
       },
       barH: q('.hud-bar').getBoundingClientRect().height,
+      vw: innerWidth,
+      vh: innerHeight,
     };
   });
   if (!r) return ledger.fail(scope, 'HUD present', 'missing .hud-you/.wr-road');
   reportInside(
     scope,
-    'HUD + sound toggle',
-    await measureInside(page, ['.hud-you', '.wr-road', '.mute'], insets),
+    'HUD top bar',
+    await measureInside(page, ['.hud-you', '.wr-road', '.pause-btn'], insets),
     insets,
     'HUD',
+  );
+  // Read at a glance: no minimap (the strip carries where you are), no sound toggle while racing
+  // (the pause menu has it), and the top bar is one slim band.
+  const top = Math.max(...['you', 'strip', 'pause'].map((k) => r.boxes[k]?.b ?? 0));
+  ledger.check(
+    !r.boxes.sound && !r.boxes.map && top <= r.vh * (r.vh > r.vw ? 0.27 : 0.2),
+    scope,
+    'phone HUD pieces',
+    `sound toggle shown=${!!r.boxes.sound}, minimap shown=${!!r.boxes.map}, top bar ends ${round(top)}px of ${r.vh} (limit ${r.vh > r.vw ? 27 : 20}%)`,
   );
   const small = Object.entries(r.fonts).filter(([, v]) => v < 11);
   ledger.check(
@@ -861,7 +991,7 @@ async function effortAB(browser, url, profile, insets, plan) {
 }
 
 async function measureEffort(page, scope, { pushDown, easeDown, release, touch, ab }) {
-  const how = touch ? 'thumbs in the zones' : 'W / S keys';
+  const how = touch ? 'PUSH / EASE buttons' : 'W / S keys';
   const probeFlag = async (flag) => (await winters(page))?.riders?.[0]?.[flag] === true;
   const abDetail = (r) =>
     `${round(Math.abs(r.gain), 1)} m ${r.gain >= 0 ? 'further on' : 'behind'} the same race with no input after ${round(r.seconds, 1)} s (from race second ${round(r.start, 1)}; nearest wheel ahead in the lane stayed >= ${round(r.room, 0)} m)`;
@@ -975,6 +1105,99 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
       ? `${seen} after ${Date.now() - t0} ms`
       : `still in the bunch within 3 s (state ${JSON.stringify(last?.state)}, label ${JSON.stringify(last?.chip)})`,
   );
+}
+
+/**
+ * Push never steers and steer never pushes: the bug a real phone found, when the push band sat on
+ * top of each steering zone. Each finger here lands on one control, holds, then slides across the
+ * other thumb's controls; what it does must not change. Read from the controls' own state, the
+ * probe's push/ease flags and the rider's lateral position.
+ */
+async function checkOneJobPerThumb(page, scope, cdp, ctl) {
+  const touch = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }],
+    });
+  const state = () =>
+    page.evaluate(() => {
+      const c = document.querySelector('.wa-controls');
+      const me = window.__winters?.riders?.[0];
+      return {
+        d: window.__winters?.d,
+        keys: document.querySelectorAll('.wa-key.wa-down').length,
+        pushing: !!c?.classList.contains('wa-pushing'),
+        easing: !!c?.classList.contains('wa-easing'),
+        probePush: me?.pushing === true,
+        probeEase: me?.easing === true,
+        label: document.querySelector('.hud-legs-state')?.textContent.trim() ?? '',
+      };
+    });
+  /** Land on `from`, hold, slide over `over` (each control's centre), hold; every sample on the way. */
+  const ride = async (from, over) => {
+    const samples = [];
+    await touch('touchStart', from.x, from.y);
+    for (let i = 0; i < 4; i++) {
+      await sleep(150);
+      samples.push(await state());
+    }
+    for (const to of over) {
+      for (let i = 1; i <= 4; i++) {
+        await touch(
+          'touchMove',
+          from.x + ((to.x - from.x) * i) / 4,
+          from.y + ((to.y - from.y) * i) / 4,
+        );
+        await sleep(40);
+      }
+      samples.push(await state());
+      from = to;
+    }
+    await sleep(150);
+    samples.push(await state());
+    await touch('touchEnd');
+    await sleep(250);
+    return samples;
+  };
+
+  /** Back to the middle of the lane between rides, so no ride ends in a bust. */
+  const recentre = async () => {
+    for (const end = Date.now() + 4000; Date.now() < end;) {
+      const { d } = await state();
+      if (d > 2.1) await hold(cdp, ctl['left arrow'].x, ctl['left arrow'].y, 120);
+      else if (d < 1.5) await hold(cdp, ctl['right arrow'].x, ctl['right arrow'].y, 120);
+      else break;
+      await sleep(80);
+    }
+  };
+  await recentre();
+  // A thumb on PUSH that wanders across the arrows: pushing all the way, no arrow lit, no drift.
+  const push = await ride(ctl.push, [ctl.boost, ctl['right arrow'], ctl['left arrow']]);
+  const drift = Math.abs(push.at(-1).d - push[0].d);
+  ledger.check(
+    push.every((x) => x.pushing && x.keys === 0) &&
+      push.slice(2).every((x) => x.probePush) &&
+      drift < 0.3,
+    scope,
+    'push never steers',
+    `${push.length} samples: pushing=${push.map((x) => +x.pushing).join('')}, arrows lit=${push.map((x) => x.keys).join('')}, probe pushing=${push.map((x) => +x.probePush).join('')}, lateral drift ${round(drift, 2)} m (< 0.3)`,
+  );
+  // A thumb on an arrow that wanders onto PUSH, EASE and BOOST: steering all the way, never effort.
+  for (const side of ['left', 'right']) {
+    const from = ctl[`${side} arrow`];
+    const steer = await ride(from, [ctl.ease, ctl.push, ctl.boost]);
+    const effort = steer.filter(
+      (x) => x.pushing || x.easing || x.probePush || x.probeEase || /PUSHING|EASING/.test(x.label),
+    );
+    const moved = steer.at(-1).d - steer[0].d;
+    ledger.check(
+      effort.length === 0 && steer.every((x) => x.keys === 1),
+      scope,
+      `steer never pushes (${side} arrow)`,
+      `${steer.length} samples: arrows lit=${steer.map((x) => x.keys).join('')}, any push/ease seen=${effort.length > 0}${effort[0] ? ` (${JSON.stringify(effort[0])})` : ''}, lateral ${round(moved, 2)} m`,
+    );
+    await recentre();
+  }
 }
 
 /**
@@ -1129,36 +1352,21 @@ async function runProfile(browser, url, profile) {
   // Before the page under test exists: two more races are about to run, and this one must not.
   let ab = null;
   if (profile.easeTest && playthrough) {
-    const { width: w, height: h } = profile.options.viewport;
-    const thumbs =
-      (points) =>
-      async ({ cdp }) =>
-        cdp.send('Input.dispatchTouchEvent', {
+    // The right thumb on PUSH, then on EASE: one finger, one control.
+    const thumbOn =
+      (sel) =>
+      async ({ page, cdp }) => {
+        const b = await page.locator(sel).boundingBox();
+        return cdp.send('Input.dispatchTouchEvent', {
           type: 'touchStart',
-          touchPoints: points.map(([x, y], i) => ({ x, y, id: i + 1 })),
+          touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 }],
         });
+      };
     const lift = async ({ cdp }) =>
       cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const highY = h * (0.45 + 0.55 * 0.2);
     ab = await effortAB(browser, url, profile, profile.insets, [
-      {
-        kind: 'push',
-        seconds: 8,
-        press: thumbs([
-          [w * 0.3, highY],
-          [w * 0.7, highY],
-        ]),
-        release: lift,
-      },
-      {
-        kind: 'ease',
-        seconds: 3,
-        press: thumbs([
-          [w * 0.38, h * 0.85],
-          [w * 0.62, h * 0.85],
-        ]),
-        release: lift,
-      },
+      { kind: 'push', seconds: 8, press: thumbOn('.wa-push'), release: lift },
+      { kind: 'ease', seconds: 3, press: thumbOn('.wa-ease'), release: lift },
     ]);
   }
   const slug = scope.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -1247,7 +1455,7 @@ async function runProfile(browser, url, profile) {
     await shot('2-play');
     await checkNoOverflow(page, scope, 'play');
     await checkControls(page, scope, insets);
-    await checkPushHints(page, scope);
+    await checkClearOfControls(page, scope, 'start');
     await checkHud(page, scope, insets);
     const started = await winters(page);
     reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
@@ -1258,23 +1466,23 @@ async function runProfile(browser, url, profile) {
     });
     await sampleFps(page, scope);
 
-    // Drags that must not scroll, zoom or pan the page: one over the canvas, one over a steering zone.
+    // The thumbs press the controls' centres: the left thumb an arrow, the right PUSH or EASE.
+    const ctl = await controlBoxes(page);
+    // Drags that must not scroll, zoom or pan the page: over the canvas, across the arrows, and
+    // up off PUSH.
     await drag(page, cdp, scope, 'canvas', [vp.w / 2, vp.h * 0.1], [vp.w / 2, vp.h * 0.4]);
     await drag(
       page,
       cdp,
       scope,
-      'steering zone',
-      [vp.w * 0.25, vp.h * 0.6],
-      [vp.w * 0.25, vp.h * 0.9],
+      'steering arrows',
+      [ctl['left arrow'].x, ctl['left arrow'].y],
+      [ctl['right arrow'].x, ctl['right arrow'].y - 40],
     );
-
-    // Steering thumbs sit low in the zones (below the push band) and clear of the action button.
-    const hy = vp.h * 0.85;
-    const xl = vp.w * 0.38;
-    const xr = vp.w * 0.62;
-    // Push band: the top 45% of the zone, which itself is the bottom 55% of the screen.
-    const highY = vp.h * (0.45 + 0.55 * 0.2);
+    await drag(page, cdp, scope, 'PUSH', [ctl.push.x, ctl.push.y], [ctl.push.x, ctl.push.y - 120]);
+    const hy = ctl['left arrow'].y;
+    const xl = ctl['left arrow'].x;
+    const xr = ctl['right arrow'].x;
     const down = (points) =>
       cdp.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
@@ -1283,21 +1491,14 @@ async function runProfile(browser, url, profile) {
     const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     if (profile.easeTest) {
       await measureEffort(page, scope, {
-        pushDown: () =>
-          down([
-            [vp.w * 0.3, highY],
-            [vp.w * 0.7, highY],
-          ]),
-        easeDown: () =>
-          down([
-            [xl, hy],
-            [xr, hy],
-          ]),
+        pushDown: () => down([[ctl.push.x, ctl.push.y]]),
+        easeDown: () => down([[ctl.ease.x, ctl.ease.y]]),
         release: up,
         touch: true,
         ab,
       });
     }
+    await checkOneJobPerThumb(page, scope, cdp, ctl);
     {
       const pips = await readPips(page);
       const c = countPips(pips);
@@ -1309,7 +1510,7 @@ async function runProfile(browser, url, profile) {
       );
     }
 
-    // Steering end to end: a held zone must move the rider laterally.
+    // Steering end to end: a held arrow must move the rider laterally.
     const lateral = async (side) => {
       const d0 = (await winters(page))?.d;
       await hold(cdp, side === 'right' ? xr : xl, hy, 600);
@@ -1321,14 +1522,14 @@ async function runProfile(browser, url, profile) {
     ledger.check(
       right.d0 !== undefined && right.d1 - right.d0 >= 0.5,
       scope,
-      'right zone moves rider right',
+      'right arrow moves rider right',
       `d ${round(right.d0, 2)} -> ${round(right.d1, 2)} m (need +0.5)`,
     );
     const left = await lateral('left');
     ledger.check(
       left.d0 !== undefined && left.d0 - left.d1 >= 0.5,
       scope,
-      'left zone moves rider left',
+      'left arrow moves rider left',
       `d ${round(left.d0, 2)} -> ${round(left.d1, 2)} m (need -0.5)`,
     );
     await cdp.send('Input.dispatchTouchEvent', {
@@ -1337,17 +1538,17 @@ async function runProfile(browser, url, profile) {
     });
     await sleep(150);
     const downWhileHeld = await page.evaluate(() =>
-      document.querySelector('.wa-zone-right')?.classList.contains('wa-down'),
+      document.querySelector('.wa-key-right')?.classList.contains('wa-down'),
     );
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(100);
     const downAfter = await page.evaluate(() =>
-      document.querySelector('.wa-zone-right')?.classList.contains('wa-down'),
+      document.querySelector('.wa-key-right')?.classList.contains('wa-down'),
     );
     ledger.check(
       downWhileHeld === true && downAfter === false,
       scope,
-      'right zone wa-down class',
+      'right arrow wa-down class',
       `while held=${downWhileHeld}, after release=${downAfter}`,
     );
 
@@ -1455,6 +1656,7 @@ async function runProfile(browser, url, profile) {
           insets,
           '.bubble',
         );
+        await checkClearOfControls(page, scope, 'ref bubble up');
       }
       const label = await page.evaluate(() =>
         document.querySelector('.wa-action')?.textContent.trim(),
@@ -1468,6 +1670,7 @@ async function runProfile(browser, url, profile) {
         await steeredWhile(async () => {
           await sleep(400);
           await sampleNow('boost popup');
+          await checkClearOfControls(page, scope, 'boost popup');
           reportInside(
             scope,
             'popups',
@@ -1585,13 +1788,15 @@ async function runProfile(browser, url, profile) {
     await sleep(500);
     const w2 = await winters(page);
     const zoneOk = await page.evaluate(() => {
-      const z = document.querySelector('.wa-zone-left');
+      const z = document.querySelector('.wa-key-left');
       const r = z?.getBoundingClientRect();
       return (
         !!r &&
         r.width > 0 &&
         r.height > 0 &&
-        !!document.elementFromPoint(innerWidth * 0.25, innerHeight * 0.52)?.closest('.wa-zone-left')
+        !!document
+          .elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          ?.closest('.wa-steer')
       );
     });
     ledger.check(
@@ -1606,7 +1811,7 @@ async function runProfile(browser, url, profile) {
       scope,
       'restart works',
       w1 && w2
-        ? `mode ${w1.mode}/${w2.mode}, time ${round(w1.time, 2)} -> ${round(w2.time, 2)} s (<3), s ${round(w1.s)} -> ${round(w2.s)} m, left zone usable=${zoneOk}`
+        ? `mode ${w1.mode}/${w2.mode}, time ${round(w1.time, 2)} -> ${round(w2.time, 2)} s (<3), s ${round(w1.s)} -> ${round(w2.s)} m, left arrow usable=${zoneOk}`
         : 'no probe state',
     );
     await page.waitForTimeout(1700);
@@ -1656,6 +1861,7 @@ async function runProfile(browser, url, profile) {
     if (cardShown) {
       await sleep(600); // the card slides in: let it settle
       await sampleNow('climb card');
+      await checkClearOfControls(page, scope, 'climb card');
     } else {
       ledger.fail(scope, 'readouts sampled [card]', 'the climb card never appeared');
     }

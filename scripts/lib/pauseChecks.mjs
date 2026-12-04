@@ -68,7 +68,9 @@ function measureButton() {
     '.wr-map',
     '.wr-radar',
     '.wa-action',
-    '.wa-zone',
+    '.wa-steer',
+    '.wa-push',
+    '.wa-ease',
   ].flatMap((sel) =>
     [...document.querySelectorAll(sel)]
       .map((e) => ({ sel, ...box(e) }))

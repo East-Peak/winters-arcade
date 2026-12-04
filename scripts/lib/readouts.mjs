@@ -114,8 +114,10 @@ export function sampleReadouts(page, insets) {
       mute: box(q('.mute')),
       pause: box(q('.pause-btn')),
       action: box(q('.wa-action')),
-      'chevron-left': box(q('.wa-zone-left .wa-chevron')),
-      'chevron-right': box(q('.wa-zone-right .wa-chevron')),
+      'left arrow': box(q('.wa-key-left')),
+      'right arrow': box(q('.wa-key-right')),
+      push: box(q('.wa-push')),
+      ease: box(q('.wa-ease')),
     };
     // Pop-ups overshoot in and drift away: only a settled one counts, not its pop-in or fade-out.
     const popups = [...document.querySelectorAll('.popup')]
@@ -152,11 +154,17 @@ export function sampleReadouts(page, insets) {
         if (a > 4) clashes.push(`${wrNames[i]}/${wrNames[j]} ${Math.round(a)}px2`);
       }
       for (const [name, b] of Object.entries(other)) {
+        // A phone draws the boost pips on BOOST itself: that one meeting is the design.
+        if (wrNames[i] === 'pips' && name === 'action' && touch) continue;
         const a = b ? area(wr[wrNames[i]], b) : 0;
         if (a > 4) clashes.push(`${wrNames[i]}/${name} ${Math.round(a)}px2`);
       }
     }
     for (const p of popups) {
+      for (const [name, b] of Object.entries(other)) {
+        const a = b ? area(p, b) : 0;
+        if (a > 4) clashes.push(`popup/${name} ${Math.round(a)}px2`);
+      }
       for (const k of ['road', 'radar', 'you', 'pips', 'map', 'card']) {
         const a = wr[k] ? area(p, wr[k]) : 0;
         if (a > 4)
@@ -198,10 +206,11 @@ export function sampleReadouts(page, insets) {
     };
     const plateLook = look(bare);
     bare.remove();
+    // A phone's boost pips are drawn on the BOOST button, not on a plate of their own.
     const plateBad = [
       '.hud-you',
       '.hud-effort',
-      '.hud-pad',
+      ...(touch ? [] : ['.hud-pad']),
       '.wr-road',
       '.wr-radar',
       '.wr-map',
