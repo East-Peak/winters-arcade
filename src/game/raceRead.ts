@@ -13,6 +13,8 @@ export interface ReadRider {
   readonly isPlayer: boolean;
   readonly s: number;
   readonly v: number;
+  /** Thrown out of the race (a disqualified rider is still listed, but belongs to no tactical group). */
+  readonly disqualified: boolean;
   /** Has crossed the line. A finished rider is still listed, but belongs to no group. */
   readonly finished: boolean;
   /** Index into `groups`, front group first; null once the rider has finished. */
@@ -73,6 +75,7 @@ export function readRace(race: Race): RaceRead {
       s: rider.s,
       v: rider.v,
       finished: rider.finishTime !== null,
+      disqualified: rider.penalty.disqualified,
     }))
     .sort((a, b) => b.s - a.s);
   const groups = cluster(

@@ -1,3 +1,4 @@
+import type { IntentTable } from '../game/brain';
 import { GAME } from '../game/config';
 import {
   createRace,
@@ -18,8 +19,10 @@ import { type Track } from '../track/types';
 import { drawWild, type Wild } from '../track/wild';
 import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
+import { moveControl, moveReady, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
 import { isStyle, makeStyleBot, type StyleId } from './styles';
+import { withWillingness, type Willingness } from './tacticsCount';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
 
@@ -53,7 +56,27 @@ export interface PlayOptions {
    * Nothing happens on a course with no prime.
    */
   readonly front?: { readonly atPrimeBell: true; readonly ahead?: number };
+  /**
+   * Make the lone move (B4): the first step the field's leader reaches `move.at`, the lab rider is
+   * put ahead of it with the stated boosts, lights one and pushes (see `moveRider`).
+   */
+  readonly move?: MoveSpec;
+  /**
+   * How willing the computer riders are to work (B4): their hand-set numbers (`set`, the default),
+   * nobody (`zero`) or everybody (`all`). Only a course with tactics reads them.
+   */
+  readonly willingness?: Willingness;
+  /**
+   * Ride the course with tactics off (default on): no move, no jobs, no alliances, no tactics record:
+   * the race as it was before B4, on the same roster and track. For the proofs that are about the
+   * catch-up help and nothing else.
+   */
+  readonly tactics?: boolean;
+  /** The intents the computer riders ride with (the lab's own table, to take one part of a behavior away); the shipped table when absent. */
+  readonly intents?: IntentTable;
   readonly incident?: IncidentKind;
+  /** Called once, with the race as the lone move is made (after the lab rider is placed). */
+  readonly onMove?: (race: Race) => void;
   /** Called after every step with the race before it and the race after (a check on the ride). */
   readonly onStep?: (before: Race, after: Race) => void;
   /** Race seconds before the race is called off; the course's own cap when absent (tests lower it). */
@@ -157,6 +180,8 @@ export interface RaceRecord {
   readonly primePaid: number;
   /** The rider was put on the front at the first prime's bell (`front` was asked for and happened). */
   readonly fronted: boolean;
+  /** The lab rider made its move (`move` was asked for and the field got that far). */
+  readonly moved: boolean;
   readonly drop?: DropRecord;
   readonly incident?: { readonly how: IncidentHow; readonly fired: boolean };
 }
@@ -170,6 +195,19 @@ const SITUATION_EVERY = 6;
 const FRONT_AHEAD = 12;
 
 const tracks = new Map<CourseId, Track>();
+const untactical = new Map<CourseId, Track>();
+
+/** The course's track with its tactics switched off (cached: a course is looked up by identity). */
+function withoutTactics(id: CourseId | undefined): Track {
+  const key = id ?? DEFAULT_COURSE_ID;
+  let track = untactical.get(key);
+  if (!track) {
+    const base = courseTrack(id);
+    track = { ...base, course: { ...base.course, tactics: false } };
+    untactical.set(key, track);
+  }
+  return track;
+}
 /** The (cached) track for a course: the lab rides the same one all day. */
 export function courseTrack(id: CourseId = DEFAULT_COURSE_ID): Track {
   let track = tracks.get(id);
@@ -217,9 +255,10 @@ export function playRace(options: PlayOptions): RaceRecord {
 }
 
 function ride(options: PlayOptions): RaceRecord {
-  const track = courseTrack(options.course);
+  const track =
+    options.tactics === false ? withoutTactics(options.course) : courseTrack(options.course);
   const { seed, persona } = options;
-  const roster = variedRoster(seed, track.course);
+  const roster = withWillingness(variedRoster(seed, track.course), options.willingness ?? 'set');
   const ids = roster.map((r) => r.id);
   const wild = options.wild ?? drawWild(track.course.wild, seed);
   let race = createRace(track, roster, options.wind, wild);
@@ -281,6 +320,8 @@ function ride(options: PlayOptions): RaceRecord {
     ? (track.course.pieces.find((p) => p.kind === 'prime') as { at: number } | undefined)
     : undefined;
   let fronted = false;
+  let moved = false;
+  const movePhase: MovePhase = { fired: false, spent: false };
 
   const maxSteps = (options.capSeconds ?? raceCapSeconds(track.course)) / GAME.dt;
   for (let step = 0; step < maxSteps && race.phase === 'racing'; step++) {
@@ -314,13 +355,24 @@ function ride(options: PlayOptions): RaceRecord {
         fronted = true;
       }
     }
+    if (options.move && !moved) {
+      const ready = moveReady(race, options.move);
+      if (ready) {
+        race = placeMover(race, options.move);
+        history.length = 0;
+        history.push(race);
+        moved = true;
+        options.onMove?.(race);
+      }
+    }
     if (incident) race = incident.patch(race);
     const seen = history[Math.max(0, history.length - 1 - bot.delaySteps)] as Race;
     const view: BotView = { now: race, seen, track };
-    const base = bot.act(view);
+    const act = bot.act(view);
+    const base = moved ? moveControl(act, race.riders[0] as Rider, movePhase) : act;
     const control = incident ? withIncident(incident, view, base) : base;
     const before = race;
-    race = stepRace(race, control, track);
+    race = stepRace(race, control, track, options.intents);
     options.onStep?.(before, race);
     history.push(race);
     if (history.length > bot.delaySteps + 2) history.shift();
@@ -381,7 +433,9 @@ function ride(options: PlayOptions): RaceRecord {
 
   const timedOut = race.phase === 'racing';
   // Ride the rest of the field to the line first, so a finish is a real crossing wherever it can be.
-  const settled = timedOut ? race : settleRace(race, track, undefined, options.onStep);
+  const settled = timedOut
+    ? race
+    : settleRace(race, track, undefined, options.onStep, options.intents);
   const projected = settled.riders
     .filter((r, i) => r.finishTime === null && !(i === 0 && r.penalty.disqualified))
     .map((r) => r.profile.id);
@@ -447,6 +501,7 @@ function ride(options: PlayOptions): RaceRecord {
     wild,
     primePaid,
     fronted,
+    moved,
   };
   if (drop) {
     const totals = drop.reference.riders.flatMap((i) => {

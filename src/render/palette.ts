@@ -59,12 +59,18 @@ export const PALETTE = {
 /** A colour as CSS: `0xff3d6e` is `#ff3d6e`. */
 export const cssColor = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 
-/** Kit colors: index 0 is always the player. */
+/**
+ * Kit colors by roster index (0 is always the player). An alliance shares one jersey color, so
+ * you can see who rides for whom: you and the Metronome in rose, the Diesel and the Limpet in
+ * teal, the Featherweight and the Rookie in amber. The trim (shorts and helmet) keeps the two of
+ * a pair tellable apart, and the six looks all differ. `src/game/alliances.test.ts` holds the
+ * kits to the roster's alliances.
+ */
 export const KITS: readonly { jersey: number; shorts: number; helmet: number }[] = [
   { jersey: 0xff3d6e, shorts: 0x1d1b22, helmet: 0xffffff },
   { jersey: 0x1fa6a0, shorts: 0x12343a, helmet: 0xf7c81e },
   { jersey: 0xf08a1c, shorts: 0x2a1c12, helmet: 0x2a1c12 },
-  { jersey: 0x6b4fd8, shorts: 0x1c1640, helmet: 0xd9d2ff },
-  { jersey: 0x9bd13a, shorts: 0x243312, helmet: 0x243312 },
-  { jersey: 0x2b4fa8, shorts: 0x101c3d, helmet: 0xf4efe4 },
+  { jersey: 0xff3d6e, shorts: 0xf4efe4, helmet: 0x1d1b22 },
+  { jersey: 0x1fa6a0, shorts: 0xf7c81e, helmet: 0x12343a },
+  { jersey: 0xf08a1c, shorts: 0x8a4a0c, helmet: 0xf4efe4 },
 ];

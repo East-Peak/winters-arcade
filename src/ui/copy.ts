@@ -200,6 +200,21 @@ export const POPUPS = {
   noBoosts: 'No boosts left',
 } as const;
 
+/** The status line under THE RACE while a move is live (B4): what the field is doing about it. */
+export const tacticsText = (line: { readonly kind: string; readonly working: number }): string => {
+  switch (line.kind) {
+    case 'blocking':
+      return 'BLOCKING';
+    case 'chase':
+      return `CHASE ON \u00b7 ${line.working}`;
+    default:
+      return 'BUNCH HESITATING';
+  }
+};
+
+/** The popup the first time the player's ally holds the front for the player's move. */
+export const allyBlockPopup = (name: string): string => `${name} is blocking for you`;
+
 /** The musette's banners: what was in the bag. A full rack still gets the Legs. */
 export const MUSETTE_POPUPS = {
   one: 'MUSETTE: ONE BOOST',

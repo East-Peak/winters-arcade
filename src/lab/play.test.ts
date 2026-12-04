@@ -168,3 +168,64 @@ describe('diagnostics', () => {
     expect(r.bottle).toBe(true);
   });
 });
+
+describe('racing with tactics off', () => {
+  it('rides the full lap as it was before tactics: no move, no jobs, no alliances, no tactics', () => {
+    let seen = 0;
+    playRace({
+      seed: 3,
+      persona: 'competent',
+      course: 'winters',
+      tactics: false,
+      capSeconds: 40,
+      onStep: (_b, a) => {
+        seen++;
+        expect(a.allocation.tick).toBe(-1);
+        expect(a.move.tick).toBe(0);
+        for (const r of a.riders) {
+          expect(r.profile.tactics).toBeUndefined();
+          expect(r.profile.ally).toBeUndefined();
+        }
+      },
+    });
+    expect(seen).toBeGreaterThan(100);
+  });
+
+  it('is the default to have them on', () => {
+    let tick = -1;
+    playRace({
+      seed: 3,
+      persona: 'competent',
+      course: 'winters',
+      capSeconds: 5,
+      onStep: (_b, a) => {
+        tick = a.allocation.tick;
+      },
+    });
+    expect(tick).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('racing with a table of intents of its own', () => {
+  it('rides the riders on it: a field that is told to hold still never moves sideways', () => {
+    const still = { think: () => ({ control: { steer: 0, action: false } }) };
+    const lanes = (intents?: Record<string, typeof still>): number => {
+      let spread = 0;
+      let last: number | null = null;
+      playRace({
+        seed: 4,
+        persona: 'competent',
+        course: 'slice',
+        capSeconds: 20,
+        ...(intents && { intents: { ride: still, ...intents } as never }),
+        onStep: (_b, a) => {
+          const d = a.riders[2]?.d ?? 0;
+          if (last !== null) spread += Math.abs(d - last);
+          last = d;
+        },
+      });
+      return spread;
+    };
+    expect(lanes()).toBeGreaterThan(lanes({}) + 0.01);
+  });
+});

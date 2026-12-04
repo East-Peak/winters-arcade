@@ -16,9 +16,9 @@ import { configFingerprint, pinProblems, readGolden, readManifest, vitestVersion
 
 /**
  * The net under the full lap: a small set of whole races, calm and in each of the course's three
- * winds (each fixture names its wind), kept in one folder (winters-v3, recorded for Goal B3's
- * cups) and held to exact equality like the slice's. winters-v1 (calm) and winters-v2-wind stay
- * on disk, retired from the gate: removing cups changed every full-lap trace. It is not a balance record: it is here to catch an
+ * winds (each fixture names its wind), kept in one folder (winters-v4, recorded for Goal B4's
+ * move and tactical state) and held to exact equality like the slice's. winters-v1 (calm),
+ * winters-v2-wind and winters-v3 stay on disk, retired from the gate: each changed every full-lap trace. It is not a balance record: it is here to catch an
  * accidental change to how the long course rides.
  */
 const pinned = (): string[] =>
@@ -32,7 +32,7 @@ describe('golden races on the full lap', () => {
   it('are recorded for exactly the fixtures there are, on the winters course', () => {
     const manifest = readManifest('winters');
     expect(manifest.course).toBe('winters');
-    expect(manifest.goldenVersion).toBe('winters-v3');
+    expect(manifest.goldenVersion).toBe('winters-v4');
     expect(manifest.checkpointEvery).toBe(CHECKPOINT_EVERY);
     expect(manifest.fixtures).toEqual(WINTERS_FIXTURES.map((f) => f.id));
     expect(WINTERS_FIXTURES.every((f) => f.course === 'winters')).toBe(true);

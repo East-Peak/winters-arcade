@@ -123,6 +123,32 @@
 .wr-up {
   color: var(--gold);
 }
+/* What the field is doing about a live move: one line, always there on the full lap so the road does not jump. */
+.wr-tactic {
+  flex: none;
+  min-height: 15px;
+  font-family: var(--display);
+  font-size: 12px;
+  line-height: 15px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.wr-tactic[data-kind='chase'] {
+  color: var(--hot);
+}
+.wr-tactic[data-kind='blocking'] {
+  color: var(--gold);
+}
+/* On a phone the panel is too narrow for "BUNCH HESITATING" on one line: two lines at a readable size. */
+.touch .wr-tactic {
+  font-size: 11px;
+  min-height: 24px;
+  line-height: 12px;
+  white-space: normal;
+}
 .wr-rbody {
   position: relative;
   flex: 1;

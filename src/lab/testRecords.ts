@@ -70,6 +70,7 @@ export function fakeRecord(
     wild: NO_WILD,
     primePaid: 0,
     fronted: false,
+    moved: false,
     ...over,
   };
 }

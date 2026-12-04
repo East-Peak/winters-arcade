@@ -14,7 +14,7 @@ import { createCard } from './card';
 import type { LoopPoint } from './course';
 import { createMinimap } from './minimap';
 import type { PrimeCall, StripMark } from './marks';
-import { createRadar } from './radar';
+import { createRadar, type Tactic } from './radar';
 import { createRoad } from './road';
 import './readouts.css';
 
@@ -25,6 +25,8 @@ export interface ReadoutsOptions {
   loop: readonly LoopPoint[];
   /** CSS colours by kit index (rider index); index 0 is the player. */
   kits: readonly string[];
+  /** CSS trim colours (shorts or helmet) by kit index, drawn under the jersey color on each dot; none if absent. */
+  trims?: readonly string[];
 }
 
 /** Everything the graphics read in one animation frame. */
@@ -42,6 +44,8 @@ export interface Frame {
   readonly primeCall?: PrimeCall | null;
   /** The boosts the player carries: the strip warns of a pad only to a rider who has one. */
   readonly boosts?: number;
+  /** What the field is doing about a live move (B4); null or absent when there is none. */
+  readonly tactic?: Tactic | null;
 }
 
 export interface Readouts {
@@ -62,8 +66,8 @@ export interface Readouts {
 }
 
 export function createReadouts(options: ReadoutsOptions): Readouts {
-  const { track, loop, kits } = options;
-  const radar = createRadar(kits);
+  const { track, loop, kits, trims } = options;
+  const radar = createRadar(kits, trims, track.course.tactics === true);
   const road = createRoad(track);
   const map = createMinimap(track, loop);
   const card = createCard(track.course.labels.card);
@@ -73,8 +77,11 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
 
   return {
     root,
-    update({ readout, situation, time, marks, primeCall, boosts }, nowMs = performance.now()) {
-      radar.update(situation, readout.riders, nowMs);
+    update(
+      { readout, situation, time, marks, primeCall, boosts, tactic },
+      nowMs = performance.now(),
+    ) {
+      radar.update(situation, readout.riders, nowMs, tactic);
       road.update(readout, time, { marks, primeCall, boosts });
       map.update(readout, marks);
     },

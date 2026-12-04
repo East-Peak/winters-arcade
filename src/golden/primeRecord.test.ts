@@ -17,18 +17,20 @@ describe('the recorder and primes', () => {
       pads: false,
       primes: false,
       wild: false,
+      tactics: false,
     });
     expect(featuresOf(courseDefinition('winters'))).toEqual({
       pads: true,
       primes: true,
       wild: true,
+      tactics: true,
     });
-    expect(checkpointFieldsFor({ pads: false, primes: false, wild: false })).toEqual(
-      CHECKPOINT_FIELDS,
-    );
-    expect(checkpointFieldsFor({ pads: false, primes: true, wild: false }).slice(-1)).toEqual([
-      'primes',
-    ]);
+    expect(
+      checkpointFieldsFor({ pads: false, primes: false, wild: false, tactics: false }),
+    ).toEqual(CHECKPOINT_FIELDS);
+    expect(
+      checkpointFieldsFor({ pads: false, primes: true, wild: false, tactics: false }).slice(-1),
+    ).toEqual(['primes']);
   });
 
   it('leaves a slice recording as it always was: no prime column, no prime state', () => {

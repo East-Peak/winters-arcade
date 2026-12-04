@@ -12,6 +12,7 @@
  * comes back. The state kept is the rules' own: how often each kind of contact is worth
  * saying (the latches) and the sweep judge's verdict on the "clean line".
  */
+import { allyBlocksFor } from '../game/tacticsLine';
 import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '../game/news';
 import { SURPRISE_PRIME_ID } from '../game/racePrimes';
 import type { Race, RaceEvent } from '../game/types';
@@ -22,7 +23,7 @@ import { padTest } from './bodyController';
 import type { Track } from '../track/types';
 import { wallAt } from '../render/baleSpans';
 import { createContactLatch } from '../ui/contact';
-import { bottlePopup, boostPopup, komPopup, POPUPS, primePopup } from '../ui/copy';
+import { allyBlockPopup, bottlePopup, boostPopup, komPopup, POPUPS, primePopup } from '../ui/copy';
 import { createEmptyBoostNag } from '../ui/emptyBoost';
 import type { PopupTone } from '../ui/hud';
 import type { TallyEvent } from '../ui/tally';
@@ -93,6 +94,8 @@ export function createRaceReactions(track: Track): RaceReactions {
   const baleContact = createContactLatch();
   const offRoadContact = createContactLatch();
   const emptyNag = createEmptyBoostNag();
+  /** The player's ally has been said to block for them, this race. */
+  let allyBlockSaid = false;
 
   /** The launch pads, per showing: a boost lit on one says what the pad gave. */
   const onAPad = padTest(track);
@@ -276,6 +279,14 @@ export function createRaceReactions(track: Track): RaceReactions {
     // "Clean line" only for a player who rode the whole sweep on the legal side of the line.
     if (sweep.step(player.s, { overLine, offRoad: player.offRoad }) === true)
       popups.push(say('cleanLine', 'coach', 0, POPUPS.cleanLine));
+    // The first time the player's ally holds the front for the player's own move: said once a race.
+    const ally = allyBlockSaid ? null : allyBlocksFor(race);
+    if (ally !== null) {
+      allyBlockSaid = true;
+      popups.push(
+        say('allyBlock', 'coach', ally, allyBlockPopup(nameOf(race, ally, 'Your ally')), 'cool'),
+      );
+    }
     return popups.length > 0 ? { effects: [], popups } : NOTHING;
   }
 
@@ -311,6 +322,7 @@ export function createRaceReactions(track: Track): RaceReactions {
       baleContact.reset();
       offRoadContact.reset();
       emptyNag.reset();
+      allyBlockSaid = false;
     },
   };
 }

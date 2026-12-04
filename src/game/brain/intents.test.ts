@@ -130,8 +130,8 @@ describe('the intent table', () => {
 });
 
 describe('riding, with memory present but unused', () => {
-  it('is the only intent the table ships with, and every rider starts on it with an empty memory', () => {
-    expect(Object.keys(INTENTS)).toEqual(['ride']);
+  it('ships riding, chasing, bridging and blocking, and every rider starts riding with an empty memory', () => {
+    expect(Object.keys(INTENTS)).toEqual(['ride', 'chase', 'bridge', 'block']);
     expect(field().riders.map((r) => r.brain)).toEqual(field().riders.map(() => newBrain()));
   });
 

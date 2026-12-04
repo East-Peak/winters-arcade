@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRace } from '../game/race';
+import { scene } from '../game/testScene';
 import type { Race, RaceEvent, Rider } from '../game/types';
 import { TUNING } from '../sim';
 import { firstOccurrence, loadTrack } from '../track';
@@ -478,5 +479,61 @@ describe('what a pop-up says about itself, for a director', () => {
         'sittingIn',
       ].sort(),
     );
+  });
+});
+
+describe('the player’s ally blocks for the player (B4)', () => {
+  const winters = loadTrack('winters');
+  const blocking = (time: number, holds = true): Race => {
+    const r = scene(
+      [0, 1, 2, 3, 4, 5].map((i) => ({ s: 1000 - i * 5, d: 1.8, v: 20 })),
+      [],
+      winters,
+    );
+    return {
+      ...r,
+      time,
+      move: {
+        tick: 5,
+        move: { riders: ['you'], since: 2, gap: 4, trend: 0, streak: {} },
+        ended: null,
+      },
+      allocation: {
+        tick: 5,
+        roles: ['ride', 'ride', 'ride', 'block', 'ride', 'ride'],
+        since: [0, 0, 0, 0, 0, 0],
+        rest: [0, 0, 0, 0, 0, 0],
+        passed: [0, 0, 0, 0, 0, 0],
+        sitUp: -1,
+        bunchS: -1,
+        members: [true, false, false, false, false, false],
+      },
+      riders: r.riders.map((x, i) =>
+        i === 3 && holds ? { ...x, brain: { intent: 'block', memory: { hold: 1 } } } : x,
+      ),
+    };
+  };
+
+  it('says "Metronome is blocking for you" once, the first time it holds the front, as a toast about the ally', () => {
+    const reactions = createRaceReactions(winters);
+    expect(reactions.coach(blocking(20, false)).popups).toEqual([]);
+    const first = reactions.coach(blocking(21)).popups;
+    expect(first).toMatchObject([
+      { key: 'allyBlock', rider: 3, text: 'Metronome is blocking for you', tone: 'cool' },
+    ]);
+    expect(reactions.coach(blocking(22)).popups).toEqual([]);
+    expect(reactions.coach(blocking(90)).popups).toEqual([]);
+  });
+
+  it('is said again in a new race', () => {
+    const reactions = createRaceReactions(winters);
+    reactions.coach(blocking(21));
+    reactions.reset();
+    expect(reactions.coach(blocking(21)).popups).toHaveLength(1);
+  });
+
+  it('is never said on the slice, where nobody blocks', () => {
+    const reactions = createRaceReactions(track);
+    expect(reactions.coach(race(30)).popups).toEqual([]);
   });
 });
