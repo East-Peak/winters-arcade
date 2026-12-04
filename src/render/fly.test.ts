@@ -28,11 +28,11 @@ describe('the fly camera moves the way it looks', () => {
     expect(stepFly(level, still, 1)).toEqual(level);
   });
 
-  it('turns with a drag, and cannot look past straight up or down', () => {
-    expect(turnFly(level, 100, 0).yaw).toBeGreaterThan(0.3);
-    expect(turnFly(level, 0, 100).pitch).toBeLessThan(-0.3);
-    expect(turnFly(level, 0, -9000).pitch).toBeLessThanOrEqual(1.5);
-    expect(turnFly(level, 0, 9000).pitch).toBeGreaterThanOrEqual(-1.5);
+  it('drags the world like a hand on it: pull right to look left, pull down to look up, never past straight up or down', () => {
+    expect(turnFly(level, 100, 0).yaw).toBeLessThan(-0.3);
+    expect(turnFly(level, 0, 100).pitch).toBeGreaterThan(0.3);
+    expect(turnFly(level, 0, 9000).pitch).toBeLessThanOrEqual(1.5);
+    expect(turnFly(level, 0, -9000).pitch).toBeGreaterThanOrEqual(-1.5);
   });
 });
 

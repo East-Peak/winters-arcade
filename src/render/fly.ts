@@ -55,12 +55,12 @@ export function stepFly(pose: FlyPose, keys: FlyKeys, dt: number): FlyPose {
   };
 }
 
-/** The pose after a drag of `dx`, `dy` pixels: right turns right, down looks down. */
+/** The pose after a drag of `dx`, `dy` pixels: the hand pulls the world, so right looks left and down looks up. */
 export function turnFly(pose: FlyPose, dx: number, dy: number): FlyPose {
   return {
     ...pose,
-    yaw: pose.yaw + dx * TURN,
-    pitch: Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pose.pitch - dy * TURN)),
+    yaw: pose.yaw - dx * TURN,
+    pitch: Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pose.pitch + dy * TURN)),
   };
 }
 
