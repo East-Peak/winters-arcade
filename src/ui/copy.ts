@@ -205,7 +205,7 @@ export const tacticsText = (line: { readonly kind: string; readonly working: num
     case 'chase':
       return `CHASE ON \u00b7 ${line.working}`;
     default:
-      return 'BUNCH HESITATING';
+      return 'BUNCH STALLING';
   }
 };
 

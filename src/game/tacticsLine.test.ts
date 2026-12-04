@@ -58,7 +58,7 @@ describe('the line under THE RACE while a move is live', () => {
     expect(tacticsLine(race(['diesel'], { 2: 'chase' }, [], slice))).toBeNull();
   });
 
-  it('BUNCH HESITATING while nobody is working', () => {
+  it('BUNCH STALLING while nobody is working', () => {
     expect(tacticsLine(race(['diesel']))).toEqual({ kind: 'hesitating', working: 0 });
   });
 
