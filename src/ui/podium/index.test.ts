@@ -185,15 +185,15 @@ describe('the podium beat', () => {
   it('keeps each name out of sight until the scene says where its box is, then puts it there', () => {
     const { podium } = rig(field(5));
     const first = podium.root.querySelector<HTMLElement>('.wp-slot[data-place="1"]');
-    expect(first?.style.left).toBe('');
+    expect(first?.style.getPropertyValue('--wp-x')).toBe('');
     podium.moveLabels([
       { place: 1, x: 0.25, y: 0.5 },
       { place: 3, x: 0.4, y: 0.6 },
     ]);
-    expect(first?.style.left).toBe('25%');
+    expect(first?.style.getPropertyValue('--wp-x')).toBe('25.00%');
     expect(first?.style.top).toBe('50%');
     const second = podium.root.querySelector<HTMLElement>('.wp-slot[data-place="2"]');
-    expect(second?.style.left).toBe('');
+    expect(second?.style.getPropertyValue('--wp-x')).toBe('');
   });
 
   it('marks the player only when they are on the podium', () => {

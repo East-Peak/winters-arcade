@@ -46,6 +46,13 @@
 }
 .wp-slot {
   position: absolute;
+  font-size: clamp(13px, min(2.6vh, 3.6vw), 22px);
+  /* Under its box, but a name never goes past the safe area: its half width is at most 4.2em. */
+  left: clamp(
+    calc(max(10px, env(safe-area-inset-left, 0px)) + 4.2em),
+    var(--wp-x, 50%),
+    calc(100% - max(10px, env(safe-area-inset-right, 0px)) - 4.2em)
+  );
   transform: translate(-50%, 0);
   display: flex;
   flex-direction: column;
@@ -54,7 +61,7 @@
   /* Until the scene has said where the box is, the name stays out of sight. */
   visibility: hidden;
 }
-.wp-slot[style*='left'] {
+.wp-slot[style*='--wp-x'] {
   visibility: visible;
 }
 .wp-name {
@@ -63,7 +70,7 @@
   font-family: var(--text);
   font-weight: 700;
   text-transform: uppercase;
-  font-size: clamp(13px, min(2.6vh, 3.6vw), 22px);
+  font-size: 1em;
   line-height: 1.3;
   white-space: nowrap;
   color: var(--paper);

@@ -218,7 +218,7 @@ export function createPodium(options: PodiumOptions): Podium {
     slotNodes().forEach((node) => {
       const point = points.find((p) => String(p.place) === node.dataset['place']);
       if (!point) return;
-      node.style.left = `${(point.x * 100).toFixed(2)}%`;
+      node.style.setProperty('--wp-x', `${(point.x * 100).toFixed(2)}%`);
       node.style.top = `${(point.y * 100).toFixed(2)}%`;
     });
   }
