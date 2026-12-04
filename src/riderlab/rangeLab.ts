@@ -30,11 +30,26 @@ export function rangeLab(
   const flat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   let x = 3;
   const placed: { id: string; x: number }[] = [];
-  for (const id of ids) {
+  for (const item of ids) {
+    // `cattle:red#1`: a placement's variant after the id (a cow's pose: 1 grazing).
+    const [id = item, variant] = item.split('#');
     const b = new PropBuilder();
     if (id in SMOOTH_PROPS) {
       b.at([0, 0, 0], 0, () =>
-        plantSmooth(b, { prop: id, x: 0, y: 0, z: 0, yaw: 0, s: 0, lateral: 0 }, []),
+        plantSmooth(
+          b,
+          {
+            prop: id,
+            x: 0,
+            y: 0,
+            z: 0,
+            yaw: 0,
+            s: 0,
+            lateral: 0,
+            ...(variant === undefined ? {} : { variant: Number(variant) }),
+          },
+          [],
+        ),
       );
     } else {
       const spec = PROP_LIBRARY.find((p) => p.id === id);

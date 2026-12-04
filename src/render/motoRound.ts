@@ -174,14 +174,19 @@ function wheel(spec: { r: number; w: number; z: number }, name: string, rig: Rou
     16,
   );
   mesh(tire, group, 'tire', rig.style);
-  // The cast wheel inside the tire: a lighter solid hub disc and a mid-gray rim face.
+  // The cast wheel inside the tire: a solid dished rim that closes the tire on both sides (a flat disc
+  // in the middle left the tire a hoop you could see through), with a lighter hub cap each side.
   const hub = new Lump();
   hub.loft(
     [
-      section(0, 0, HUB),
-      section(0, 0.07, HUB),
-      section(0, 0.075, RIM_FACE),
-      section(0, R - 0.1, RIM_FACE),
+      section(-0.3 * w, 0, HUB),
+      section(-0.3 * w, 0.07, HUB),
+      section(-0.31 * w, 0.075, RIM_FACE),
+      section(-0.43 * w, R - 0.095, RIM_FACE),
+      section(0.43 * w, R - 0.095, RIM_FACE),
+      section(0.31 * w, 0.075, RIM_FACE),
+      section(0.3 * w, 0.07, HUB),
+      section(0.3 * w, 0, HUB),
     ],
     16,
   );
@@ -353,20 +358,24 @@ function tankLump(rig: RoundRig): Lump {
   return lump;
 }
 
-/** The front fender: a thin white shell 0.14 wide, lip at x 1.72, crown 0.67, over the front tire. */
-function fenderLump(): Lump {
+/**
+ * The front fender: a white mudguard that follows the front tire round from ahead of the crown to
+ * behind it, a little wider than the tire, arched over it with a short skirt down each side.
+ */
+function fenderLump(rig: RoundRig): Lump {
   const lump = new Lump();
+  const [ax, ay] = MOTO.anchors.frontAxle;
+  const hw = (FRONT.w * rig.tire) / 2 + 0.025;
   shell(
     lump,
-    [
-      [1.72, 0.44, 0.4, 0.05],
-      [1.66, 0.55, 0.51, 0.07],
-      [1.55, 0.67, 0.63, 0.07],
-      [1.42, 0.62, 0.58, 0.07],
-      [1.28, 0.52, 0.48, 0.07],
-    ],
+    [35, 15, 0, -30, -55].map((deg): [number, number, number, number] => {
+      const a = (deg * Math.PI) / 180;
+      const [x, y] = [ax + (FRONT.r + 0.035) * Math.sin(a), ay + (FRONT.r + 0.035) * Math.cos(a)];
+      return [x, y + 0.02, y - 0.05, hw];
+    }),
     (a) => shade(COLORS.white, 0.85 + 0.2 * Math.sin(a)),
     8,
+    'up',
   );
   return lump;
 }
@@ -890,6 +899,57 @@ function driverLump(rig: RoundRig): Lump {
 }
 
 /**
+ * The visor: its own dark panel a hair proud of the shell, so its edges are crisp lines and not a
+ * smear of vertex colors. It follows the shell's sections from the temples to the nose, between a
+ * level lower edge and a level brow, wrapping back along each side.
+ */
+function visorPanel(
+  lump: Lump,
+  stations: readonly (readonly [number, number, number, number])[],
+  H: number,
+  sc: number,
+): void {
+  const [y0, y1, proud, cols] = [0.42 * H, 0.74 * H, 1.06, 8];
+  /** The shell's section at `s`: top, bottom and half-width, between the stations either side. */
+  const section = (s: number): [number, number, number] => {
+    const i = Math.max(
+      1,
+      stations.findIndex(([at]) => at >= s),
+    );
+    const [a, b] = [stations[i - 1]!, stations[i]!];
+    const t = (s - a[0]) / (b[0] - a[0]);
+    return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+  };
+  // Rows on the shell's own stations, so no shell edge pokes through between them.
+  // The last closes the panel to a point over the nose, so the chin bar's top does not notch it.
+  const grid = [0.195, 0.21, 0.255, 0.29, 0.318, 0.325].map((s) => {
+    const [top, bottom, hw] = section(s);
+    const mid = ((top + bottom) / 2) * H;
+    const ry = ((top - bottom) / 2) * H;
+    // From the lower edge on the right, over the front, to the lower edge on the left.
+    const from = Math.asin(Math.max(-1, Math.min(1, (y0 - mid) / ry)));
+    return Array.from({ length: cols + 1 }, (_, c): V3 => {
+      const a = from + ((Math.PI - 2 * from) * c) / cols;
+      // Above the brow the panel runs level, inside the shell, which hides it.
+      const y = Math.max(y0, Math.min(y1, mid + Math.sin(a) * ry * proud));
+      // A touch forward as well: the sloping face under it is proud of its own sections.
+      return at(Math.cos(a) * hw * sc * proud, y, (0.15 - s) * sc * 0.9 - 0.012 * sc);
+    });
+  });
+  const half = cols / 2;
+  lump.patch(
+    grid.map((row) => row.slice(0, half + 1)),
+    () => COLORS.visor,
+    [1, 0.4, -0.6],
+  );
+  lump.patch(
+    grid.map((row) => row.slice(half)),
+    () => COLORS.visor,
+    [-1, 0.4, -0.6],
+  );
+}
+
+/**
  * A full-face helmet (the reference shell 0.30 long, 0.235 wide, 0.27 high, stylized 1.3 times): a
  * rounded egg widest in its rear third, a dark visor band wrapping across the front, a chin bar,
  * white, with a dark neck roll under it. Lofted back to front so nothing pinches at the crown.
@@ -916,12 +976,7 @@ function helmetLump(rig: RoundRig): Lump {
       c: at(0, mid, (0.15 - s) * sc * 0.9),
       u: at(pole ? 0 : hw * sc, 0, 0),
       v: at(0, pole ? 0 : ry, 0),
-      color: (a: number) => {
-        const y = mid + Math.sin(a) * ry;
-        // The visor: a dark aperture across the front, wrapping a little round each side.
-        if (s >= 0.22 && y > 0.38 * H && y < 0.74 * H) return COLORS.visor;
-        return shade(COLORS.helmet, 0.88 + 0.12 * ((Math.sin(a) + 1) / 2));
-      },
+      color: (a: number) => shade(COLORS.helmet, 0.88 + 0.12 * ((Math.sin(a) + 1) / 2)),
     };
   };
   const first = stations[0]!;
@@ -932,8 +987,9 @@ function helmetLump(rig: RoundRig): Lump {
       ...stations.map(([s, t, b, w]) => ring(s, t, b, w)),
       ring(last[0] + 0.012, last[1], last[2], last[3], true),
     ],
-    10,
+    14,
   );
+  visorPanel(lump, stations, H, sc);
   // The dark neck roll under the shell.
   lump.loft(
     blobRings(at(0, 0.012 * sc, 0.0), [0.1 * sc, 0.012 * sc, 0.1 * sc], 2, COLORS.collar),
@@ -952,7 +1008,7 @@ export function createRoundMoto(style = 0): MotoActor {
   lean.add(wheel(FRONT, 'front wheel', rig), wheel(REAR, 'rear wheel', rig));
   mesh(fairingLump(rig), lean, 'fairing', rig.style);
   mesh(tankLump(rig), lean, 'tank', rig.style);
-  mesh(fenderLump(), lean, 'fender', rig.style);
+  doubleMesh(fenderLump(rig), lean, 'fender', rig.style);
   doubleMesh(screenLump(), lean, 'screen', rig.style);
   mesh(seatLump(), lean, 'seat', rig.style);
   mesh(engineLump(rig), lean, 'engine', rig.style);

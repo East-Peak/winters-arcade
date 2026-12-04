@@ -15,7 +15,7 @@ import {
   tractorWagonLump,
 } from './farmKit';
 import { mailboxClusterLump } from './roadKit';
-import { CATTLE, cattleLump, type CattleId } from './ranchKit';
+import { CATTLE, cattleLump, type CattleId, type CattlePose } from './ranchKit';
 import {
   type Anchor,
   crowdBarrierLump,
@@ -80,6 +80,11 @@ export const SCALED_FLAT: ReadonlySet<string> = new Set([
   'cattleGuard',
   'waterTrough',
   'stockTank',
+  'popupTent:0',
+  'popupTent:1',
+  'popupTent:2',
+  'portaToilet:0',
+  'portaToilet:1',
 ]);
 
 const TAGS: Readonly<Record<string, string>> = {
@@ -153,9 +158,11 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
     b.placeObject(near, [scale, scale, scale], far);
     return;
   }
-  const { near, far } = lazyPair(p.prop, (isNear) =>
+  // A cow's variant is its pose: 0 head up, 1 grazing.
+  const pose: CattlePose = p.variant === 1 ? 'grazing' : 'standing';
+  const { near, far } = lazyPair(`${p.prop}|${pose}`, (isNear) =>
     (CATTLE as readonly string[]).includes(p.prop)
-      ? cattleLump(p.prop as CattleId, isNear)
+      ? cattleLump(p.prop as CattleId, isNear, pose)
       : p.prop === 'laundryLine'
         ? laundryLump(isNear)
         : p.prop === 'windmill'

@@ -5,11 +5,14 @@ import { leanGap } from './props/person';
 import { buildingSeed } from './props/buildingKit';
 import { distanceToRect, furnitureOf, inBlockFrame } from './props/townFurniture';
 import { PROP_LIBRARY } from './props/index';
+import { SCALED_FLAT } from './props/smoothProps';
 import { ASPHALT_COLOR } from './bank';
 import { PROP } from './props/propPalette';
 import { withRunOut } from './runout';
 import { findBends, gameplayAvoid, markerStations, ON_ROAD, planRoadside } from './roadside';
 import { planLines } from './lines';
+import { settleRoadside } from './settle';
+import { planDetail } from './groundDetail';
 import { sceneryFor } from './sceneryRecipes';
 import { surfaceAt } from './terrainMesh';
 import { shoulderAt } from './sceneryZones';
@@ -301,8 +304,7 @@ describe('the straight beside the interstate', () => {
     expect(of('latticeTower', 0, 2000)).toEqual([]);
   });
 
-  it('stands no culvert headwall alone in the open: none on this straight, and elsewhere only at a dry wash with its sandy bed through it', () => {
-    expect(of('culvertHeadwall', 4400, 6000)).toEqual([]);
+  it('stands no culvert headwall alone in the open: each has a ditch running to it or the sandy bed of a dry wash through it', () => {
     for (const h of of('culvertHeadwall')) {
       const bed = plan.strips.filter(
         (s) =>
@@ -310,7 +312,12 @@ describe('the straight beside the interstate', () => {
           Math.sign(s.side) === Math.sign(h.lateral) &&
           Math.abs(s.s - h.s) < 12,
       );
-      expect(bed.length, `bed through the headwall at ${h.s}`).toBeGreaterThan(5);
+      const ditch = planDetail(
+        { track, field, table, strips: plan.strips, clear: () => false },
+        h.s - 30,
+        h.s + 30,
+      ).ditches.length;
+      expect(bed.length > 5 || ditch >= 2, `bed or ditch at ${h.s}`).toBe(true);
     }
   });
 
@@ -578,12 +585,8 @@ describe('the last road: grass, creek trees, orchard, the dam, the canal, the sc
     expect(plan.crossings.some((c) => c.s === 5650)).toBe(true);
   });
 
-  it('has one vineyard block on the right inside the orchard', () => {
-    const vines = of('vineyardBlock');
-    expect(vines).toHaveLength(1);
-    expect(vines[0]!.lateral).toBeGreaterThan(0);
-    expect(vines[0]!.s).toBeGreaterThan(5700);
-    expect(vines[0]!.s).toBeLessThan(5800);
+  it('has no vineyard block among the orchard trees: it read as long green slabs from the race camera', () => {
+    expect(of('vineyardBlock')).toEqual([]);
   });
 
   it('has the diversion dam 40 to 50 m to the left, the canal bridge 120 m before the finish, and the school 40 m left just before the line', () => {
@@ -726,7 +729,12 @@ describe('the climb and the descent have a county road around them', () => {
 });
 
 describe('the ranch entrances on the climb', () => {
-  const near = (prop: string | RegExp, s: number, r: number) => of(prop, s - r, s + r);
+  // The herds are placed by the last pass (settle.ts), once the rocks have settled.
+  const settled = settleRoadside(track, field, table, plan).placements;
+  const herd = (from: number, to: number) =>
+    settled.filter((p) => /^cattle:/.test(p.prop) && p.s >= from && p.s <= to);
+  const near = (prop: string | RegExp, s: number, r: number) =>
+    prop instanceof RegExp ? herd(s - r, s + r) : of(prop, s - r, s + r);
 
   it('has two, each with a double gate, a cattle guard, a trough, a stock tank and a herd of six', () => {
     for (const s of [2685, 3275]) {
@@ -734,14 +742,14 @@ describe('the ranch entrances on the climb', () => {
       expect(near('cattleGuard', s, 3)).toHaveLength(1);
       expect(near('waterTrough', s, 12)).toHaveLength(1);
       expect(near('stockTank', s, 14)).toHaveLength(1);
-      expect(near(/^cattle:/, s, 24)).toHaveLength(6);
+      expect(near(/^cattle:/, s, 40)).toHaveLength(6);
     }
   });
 
   it('keeps the cattle inside the fence line beyond the road and off the gates', () => {
-    for (const p of of(/^cattle:/, 2560, 3400)) {
+    for (const p of herd(2560, 3400)) {
       expect(Math.abs(p.lateral), p.prop).toBeGreaterThan(12);
-      expect(Math.abs(p.lateral), p.prop).toBeLessThan(25);
+      expect(Math.abs(p.lateral), p.prop).toBeLessThan(36);
     }
   });
 
@@ -759,7 +767,7 @@ describe('the landmarks of the empty stretches', () => {
   it('has a radio mast on the climb, well off the road, and a hay barn and a fruit stand on the descent', () => {
     const [mast] = of('radioMast', 2560, 3400);
     expect(mast).toBeDefined();
-    expect(Math.abs(mast!.lateral)).toBeGreaterThan(60);
+    expect(Math.abs(mast!.lateral)).toBeGreaterThan(40);
     expect(of('radioMast')).toHaveLength(1);
     const [barn] = of('hayBarn', 3400, 4300);
     const [stand] = of('fruitStand', 3400, 4300);
@@ -789,6 +797,29 @@ describe('boulders, groves and the dry washes of the empty stretches', () => {
         );
         expect(bed.length, `bed at ${s} side ${side}`).toBeGreaterThan(5);
       }
+    }
+  });
+});
+
+describe('the finish town, where the race camera sees it', () => {
+  it('has four tents and five portable toilets on the outside of the last bend, just behind the barriers, drawn at the riders scale', () => {
+    const tents = of(/^popupTent:/, 5880, 6000);
+    const toilets = of(/^portaToilet:/, 5880, 6000);
+    expect(tents).toHaveLength(4);
+    expect(toilets).toHaveLength(5);
+    for (const p of [...tents, ...toilets]) {
+      expect(p.lateral).toBeGreaterThan(12);
+      expect(p.lateral).toBeLessThan(20);
+      expect(SCALED_FLAT.has(p.prop), p.prop).toBe(true);
+    }
+  });
+
+  it('keeps the orchard trees off the ground the tents and toilets stand on', () => {
+    for (const p of of(/^(popupTent|portaToilet):/, 5880, 6000)) {
+      expect(
+        plan.footprints.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 1),
+        p.prop,
+      ).toBe(true);
     }
   });
 });

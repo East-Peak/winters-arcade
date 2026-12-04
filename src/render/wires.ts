@@ -43,7 +43,7 @@ export function addPowerWires(
         ground(p) + y,
         p.z + fz * along,
       ];
-      stringWire(b, end(right), end(left), SAG, SEGMENTS, PROP.wire, 0.06);
+      stringWire(b, end(right), end(left), SAG, SEGMENTS, PROP.wire, 0.2);
     }
   }
 }

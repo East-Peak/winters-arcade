@@ -27,11 +27,11 @@ function triangles(root: import('three').Object3D): number {
 }
 
 describe('the round moto ref', () => {
-  it('is within 3,640 triangles (3,466 now, about 5% headroom), machine and rider, at every style', () => {
+  it('is within 4,000 triangles (3,824 now, about 5% headroom), machine and rider, at every style', () => {
     for (const style of [0, 0.5, 1]) {
       const n = triangles(createRoundMoto(style).root);
       expect(n).toBeGreaterThan(900);
-      expect(n).toBeLessThanOrEqual(3640);
+      expect(n).toBeLessThanOrEqual(4000);
     }
   });
 
@@ -335,14 +335,38 @@ describe('the moto machine is built to the reference anchors', () => {
     expect(fx1).toBeLessThan(1.62);
   });
 
-  it('has a front fender 0.14 wide, lip at x 1.72, crown 0.67, over the front tire', () => {
+  it('has a front fender wider than the tire, lip near x 1.72, crown 0.67, hugging the front tire', () => {
     const vs = verts(moto, 'fender');
     expect(span(vs, 'x')[1]).toBeGreaterThan(1.68);
     expect(span(vs, 'x')[1]).toBeLessThan(1.78);
     expect(span(vs, 'y')[1]).toBeGreaterThan(0.64);
     expect(span(vs, 'y')[1]).toBeLessThan(0.72);
-    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeGreaterThan(0.12);
-    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeLessThan(0.2);
+    // A mudguard, not a stick: wider than the tire it covers, and it follows the tire round.
+    const tire = moto.root.getObjectByName('front wheel')!.getObjectByName('tire') as Mesh;
+    tire.geometry.computeBoundingBox();
+    const tireWidth = tire.geometry.boundingBox!.getSize(new Vector3()).x;
+    const width = span(vs, 'w')[1] - span(vs, 'w')[0];
+    expect(width).toBeGreaterThan(tireWidth + 0.02);
+    expect(width).toBeLessThan(tireWidth + 0.08);
+    for (const v of vs) {
+      const fromAxle = Math.hypot(v.x - 1.5, v.y - 0.3);
+      expect(fromAxle).toBeGreaterThan(0.27);
+      expect(fromAxle).toBeLessThan(0.4);
+    }
+  });
+
+  it('has solid wheels: the rim closes the tire on both sides, so nothing shows through it', () => {
+    for (const name of ['front wheel', 'rear wheel']) {
+      const wheel = moto.root.getObjectByName(name)!;
+      const tire = wheel.getObjectByName('tire') as Mesh;
+      const hub = wheel.getObjectByName('hub') as Mesh;
+      tire.geometry.computeBoundingBox();
+      hub.geometry.computeBoundingBox();
+      const tireWidth = tire.geometry.boundingBox!.getSize(new Vector3()).x;
+      const hubWidth = hub.geometry.boundingBox!.getSize(new Vector3()).x;
+      expect(hubWidth).toBeGreaterThan(tireWidth * 0.6);
+      expect(hubWidth).toBeLessThan(tireWidth);
+    }
   });
 
   it('has a 0.74 handlebar and mirrors 0.88 to 0.92 across, big black heads about 0.24 x 0.16 on thick stalks', () => {
@@ -611,6 +635,33 @@ describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
     const v = values(helmet);
     expect(v.filter((x) => x > 0.85).length).toBeGreaterThan(v.length * 0.4);
     expect(v.filter((x) => x < 0.15).length).toBeGreaterThan(12);
+  });
+
+  it('has a crisp visor panel: a level lower edge across the front, wrapping back along each side, and a level brow', () => {
+    const helmet = part(moto, 'ref');
+    const pos = helmet.geometry.getAttribute('position');
+    const dark: { x: number; y: number; z: number }[] = [];
+    for (let i = 0; i < pos.count; i++)
+      // Above the neck roll, which is dark too.
+      if (value(helmet, i) < 0.15 && pos.getY(i) > 0.06)
+        dark.push({ x: pos.getX(i), y: pos.getY(i), z: pos.getZ(i) });
+    const lo = Math.min(...dark.map((p) => p.y));
+    const hi = Math.max(...dark.map((p) => p.y));
+    // A band about a third of the shell tall, not a blot over the crown.
+    expect(hi - lo).toBeGreaterThan(0.07);
+    expect(hi - lo).toBeLessThan(0.13);
+    // Both edges are level lines: many vertices share the lowest and the highest height.
+    const lower = dark.filter((p) => p.y < lo + 0.003);
+    const upper = dark.filter((p) => p.y > hi - 0.003);
+    expect(lower.length).toBeGreaterThanOrEqual(10);
+    expect(upper.length).toBeGreaterThanOrEqual(6);
+    // The lower edge runs the width of the face and wraps at least 6 cm back along the sides.
+    expect(Math.max(...lower.map((p) => p.x)) - Math.min(...lower.map((p) => p.x))).toBeGreaterThan(
+      0.18,
+    );
+    expect(Math.max(...lower.map((p) => p.z)) - Math.min(...lower.map((p) => p.z))).toBeGreaterThan(
+      0.06,
+    );
   });
 
   it("keeps the helmet in proportion: the style dial grows it at most 1.25 times at 0.5 and 1.45 at 1, narrower than the pilot's shoulders", () => {

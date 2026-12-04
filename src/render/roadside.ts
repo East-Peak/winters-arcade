@@ -72,9 +72,30 @@ export interface Strip {
   readonly shoulder?: number;
 }
 
+/** A ranch entrance: where its gear stands, for the herd to gather round (the herd is placed by `settleRoadside`). */
+export interface Ranch {
+  readonly s: number;
+  readonly side: Side;
+  readonly lateral: number;
+  readonly n: number;
+  readonly tank: Placement | null;
+  readonly trough: Placement | null;
+}
+
+/** A farm track or ranch drive running out from the road: lap distance of its axis, side, lateral range. */
+export interface Drive {
+  readonly s: number;
+  readonly side: Side;
+  readonly from: number;
+  readonly to: number;
+}
+
 export interface RoadsidePlan {
   readonly placements: readonly Placement[];
   readonly footprints: readonly Footprint[];
+  /** The ranches' gear and the farm drives: what the last pass (`settleRoadside`) places herds and the tractor by. */
+  readonly ranches: readonly Ranch[];
+  readonly drives: readonly Drive[];
   readonly highway: HighwayPlan | null;
   readonly strips: readonly Strip[];
   readonly crossings: readonly PowerCrossing[];
@@ -110,6 +131,8 @@ const FURNITURE_CLEAR = 0.9;
 const PI = Math.PI;
 /** Just over the asphalt's edge (3.5 m from the centerline): where a drive or a side road starts. */
 const ROAD_EDGE = 3.9;
+/** The packed dirt of a field lot. */
+const LOT = 0xb59a6c;
 /** The pale sand of a dry creek bed. */
 const SAND = 0xd4c397;
 /** A dirt farm track. */
@@ -397,6 +420,9 @@ export function planRoadside(
   const roadGaps: { side: Side; from: number; to: number }[] = [];
   const guardStretches: { side: Side; from: number; to: number }[] = [];
   const canals = planCanals(table);
+  // The farm tracks and ranch drives (where a tractor may be parked), and the ranches' gear (where a herd gathers).
+  const drives: Drive[] = [];
+  const ranches: Ranch[] = [];
   const baleRows = pieces(track.course, 'bales');
   const baleRanges = baleRows.map((r) => [r.from, r.to] as const);
   // Homes first: the fences leave gaps at their drives. A home is a house with a shed and a yard oak
@@ -437,6 +463,7 @@ export function planRoadside(
         for (const [from, to] of bands(back + 9, back + 60)) {
           c.strips.push({ s: s - 4, width: 3, side, from, to, color: DIRT });
         }
+        drives.push({ s: s - 4, side, from: back + 9, to: back + 60 });
       }
       gaps.push({ side, s: s - 4, half: 5 });
     }
@@ -469,7 +496,9 @@ export function planRoadside(
       ['county-shield', 'countyShield', yawToRiders],
       ['cattle-crossing', 'cattleCrossing', yawToRiders],
       ['school', 'schoolBuilding', yawToRoad],
-      ['ditch', 'ditchSegment', (h) => yawAlong(h)],
+      ['wheel-line', 'wheelLine', (h) => yawAlong(h)],
+      ['pump-house', 'pumpHouse', yawToRoad],
+      ['water-tower', 'waterTower', yawToRoad],
       ['lamp-post', 'lampPost', yawToRoad],
     ];
     for (const [name, prop, yaw] of simple) {
@@ -510,6 +539,7 @@ export function planRoadside(
       for (const [from, to] of bands(slot.lateral + 3, slot.lateral + 55)) {
         c.strips.push({ s: slot.s, width: 3, side: slot.side, from, to, color: DIRT });
       }
+      drives.push({ s: slot.s, side: slot.side, from: slot.lateral + 3, to: slot.lateral + 55 });
     }
 
     // A hilltop radio mast stands on the uphill side, in a fenced yard, its beacon blinking (moments.ts).
@@ -526,6 +556,55 @@ export function planRoadside(
       }
     }
 
+    // The finish town's field lot: a dirt lot with three rows of parked cars, nose to the road.
+    for (const slot of id('field-lot')) {
+      const lat = slot.lateral;
+      c.strips.push({
+        s: slot.s,
+        width: 44,
+        side: slot.side,
+        from: lat - 5,
+        to: lat + 21,
+        color: LOT,
+        lift: 0.05,
+      });
+      for (let row = 0; row < 3; row++) {
+        for (let k = 0; k < 7; k++) {
+          if (hash2(row, k, 80) < 0.25) continue;
+          put(
+            c,
+            `parkedCar:${Math.floor(hash2(row, k, 81) * 4)}`,
+            slot.s - 18 + k * 6 + (hash2(row, k, 82) - 0.5) * 1.2,
+            slot.side,
+            lat + row * 8,
+            (h, sd) => yawToRoad(h, sd) + (hash2(row, k, 83) - 0.5) * 0.15,
+            { free: true },
+          );
+        }
+      }
+    }
+    // Pop-up tents and portable toilets in a row beside the finish, behind the crowd.
+    for (const slot of id('finish-tents')) {
+      for (let k = 0; k < 4; k++)
+        put(c, `popupTent:${k % 3}`, slot.s + k * 7, slot.side, slot.lateral, yawToRoad, {
+          free: true,
+          reach: 6,
+        });
+    }
+    for (const slot of id('toilets')) {
+      for (let k = 0; k < 5; k++)
+        put(c, `portaToilet:${k % 2}`, slot.s + k * 2.7, slot.side, slot.lateral, yawToRoad, {
+          free: true,
+          reach: 3,
+        });
+    }
+    // Course tape on stakes along both sides, outside the crowd.
+    const tape = setOf(zone, 'course-tape');
+    if (tape?.span) {
+      for (const side of [-1, 1] as const)
+        run(c, 'courseTape', 8, tape.span[0], tape.span[1], side, tape.lateral, [], true);
+    }
+
     // A ranch entrance: a double pipe gate in the fence, a cattle guard and a dirt drive behind it, a trough and a
     // stock tank beside the drive, and a herd by the fence, watching the road.
     id('ranch-entrance').forEach((slot, n) => {
@@ -535,28 +614,17 @@ export function planRoadside(
       for (const k of [-1, 1])
         put(c, 'pipeGate', s + k * 1.85, side, lateral, yawToRoad, { free: true });
       put(c, 'cattleGuard', s, side, lateral + 3.2, yawToRoad, { free: true });
-      put(c, 'waterTrough', s + 9, side, lateral + 7, yawAlong, { free: true });
-      put(c, 'stockTank', s - 11, side, lateral + 14, yawToRoad, { free: true });
+      const trough = put(c, 'waterTrough', s + 9, side, lateral + 7, yawAlong, { free: true });
+      const tank = put(c, 'stockTank', s - 11, side, lateral + 14, yawToRoad, { free: true });
       // The dirt drive runs under both gate leaves, as an apron to each.
       for (const k of [-1, 1]) {
         for (const [from, to] of bands(ROAD_EDGE, lateral + 60)) {
           c.strips.push({ s: s + k * 1.85, width: 3.7, side, from, to, shoulder, color: DIRT });
         }
       }
-      // The herd stands by the fence on both sides of the drive, each turned broadside to the road.
-      const coats = ['cattle:angus', 'cattle:red', 'cattle:hereford'];
-      for (let k = 0; k < 6; k++) {
-        const along = (k < 3 ? -1 : 1) * (6 + hash2(k, n, 75) * 14);
-        put(
-          c,
-          coats[(k + n) % 3]!,
-          s + along,
-          side,
-          lateral + 2.5 + hash2(k, n, 76) * 9,
-          (h, sd) => yawToRoad(h, sd) - PI / 2 + (hash2(k, n, 77) - 0.5) * 0.9,
-          { free: true, reach: 2 },
-        );
-      }
+      drives.push({ s, side, from: ROAD_EDGE, to: lateral + 60 });
+      // The herd is placed in the last pass, once the rocks have settled (see settle.ts).
+      ranches.push({ s, side, lateral, n, tank, trough });
     });
 
     // --- the start: gantry on the road, town blocks, truss bridge
@@ -970,6 +1038,8 @@ export function planRoadside(
   return {
     placements: c.out,
     footprints: c.feet,
+    ranches,
+    drives,
     highway,
     strips: c.strips,
     crossings: c.crossings,

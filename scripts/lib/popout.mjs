@@ -19,10 +19,23 @@ export const FAR_PX = {
   // Trees stand as the far model at any distance (only an orchard's first rows have a near one): the limit only
   // catches a far tree that is huge on screen.
   trees: 120,
+  // The smooth cattle and mailboxes have a far model; the flat roadside things (signs, posts, ranch gear, the stand,
+  // barns, the mast, the water towers, boulders) are one model, so their limits are what the eye may take for a
+  // thing of that size standing in plain view, well past what it is.
+  cattle: 36,
+  mailboxes: 40,
+  signs: 70,
+  posts: 30,
+  ranch: 40,
+  stand: 60,
+  barns: 90,
+  mast: 220,
+  tower: 160,
+  boulders: 70,
 };
 
 /** The kinds that must never flicker between near and far. */
-export const FLICKER_KINDS = ['people', 'photo', 'farm machines', 'buildings'];
+export const FLICKER_KINDS = ['people', 'photo', 'farm machines', 'buildings', 'cattle'];
 
 export const farLimit = (kind) => FAR_PX[kind] ?? 60;
 

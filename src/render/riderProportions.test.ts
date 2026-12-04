@@ -1,4 +1,4 @@
-import { Box3, Color, Mesh, Vector3 } from 'three';
+import { Box3, Color, Mesh, SRGBColorSpace, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { labDefaults, riderView } from '../riderlab/labState';
 import { createRider, type RiderActor } from './actors';
@@ -327,8 +327,9 @@ describe('the face is one egg with one strong feature', () => {
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
       const lum = color.getX(i) + color.getY(i) + color.getZ(i);
-      // Dark vertices below the shield and off the middle would be strap or cleft.
-      if (lum < 0.1 && v.y < -0.04) expect(Math.abs(v.x)).toBeLessThan(0.02);
+      // Dark vertices below the shield and off the middle would be strap or cleft (the mouth line is the one dark mark).
+      const mouth = Math.abs(v.y + 0.072) < 0.014 && Math.abs(v.x) < 0.035;
+      if (lum < 0.1 && v.y < -0.04 && !mouth) expect(Math.abs(v.x)).toBeLessThan(0.02);
     }
   });
 });
@@ -1041,10 +1042,18 @@ describe('the glasses are a big modern one-piece shield', () => {
     const pos = mesh.geometry.getAttribute('position');
     const color = mesh.geometry.getAttribute('color');
     const rows = new Map<number, { n: number; r: number; b: number; y: number }>();
+    const frameColors = GLASSES_PALETTES.map((p) => new Color().setHex(p.frame, SRGBColorSpace));
     for (let i = 0; i < pos.count; i++) {
       const y = pos.getY(i);
       // The lens's middle, not the frame bar or the arms that run on to the ears.
       if (y > HELMET.glassesTop - 0.007 || y < 0.0 || Math.abs(pos.getX(i)) > 0.06) continue;
+      // The frame's lower edge and the bridge are not lens: only the tinted surface is graded.
+      if (
+        frameColors.some(
+          (f) => Math.abs(f.r - color.getX(i)) + Math.abs(f.b - color.getZ(i)) < 0.03,
+        )
+      )
+        continue;
       const key = Math.round(y * 2000);
       const row = rows.get(key) ?? { n: 0, r: 0, b: 0, y };
       row.n++;

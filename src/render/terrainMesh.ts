@@ -1,4 +1,14 @@
-import { BufferAttribute, type BufferGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+  Sphere,
+  Vector3,
+} from 'three';
+import type { BakeJob } from './bakery';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { FOG_FAR } from './cull';
 import { groundColorWith } from './groundPalettes';
@@ -94,11 +104,22 @@ export function softenFacets(geometry: BufferGeometry): BufferGeometry {
   return geometry;
 }
 
+/** The ground's height at a tile's corners may miss its extremes by this much, metres, in a stand-in sphere. */
+const RELIEF_PAD = 160;
+
+/** The cells of a deferred tile that make one unit of the bakery's work. */
+const CELLS_PER_UNIT = 120;
+
 /** Cells a side of one tile: a tile is its own mesh, so the renderer can skip those out of view. */
 export const TERRAIN_TILE = 36;
 
 /** The ground, one mesh per tile of cells (`name` is the tile's column and row). */
-export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Group {
+export function buildTerrainMesh(
+  field: TerrainField,
+  zones: SceneryTable,
+  /** Tiles farther than `radius` metres from this point are left for the bakery (`userData.jobs`); none when absent. */
+  around?: { x: number; z: number; radius: number },
+): Group {
   const { minX, maxX, minZ, maxZ } = field.bounds;
   const cols = Math.ceil((maxX - minX) / CELL);
   const rows = Math.ceil((maxZ - minZ) / CELL);
@@ -115,7 +136,6 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
   };
   const at = (i: number, j: number): Vec3 => [minX + i * CELL, heightOf(i, j), minZ + j * CELL];
 
-  const tiles = new Map<number, MeshBuilder>();
   const face = (
     builder: MeshBuilder,
     a: Vec3,
@@ -158,37 +178,92 @@ export function buildTerrainMesh(field: TerrainField, zones: SceneryTable): Grou
     }
     return w;
   };
+  // The cells of each tile of the terrain box.
+  const byTile = new Map<number, [number, number][]>();
   for (const [i, j] of visibleCells(field)) {
     const tile = Math.floor(j / TERRAIN_TILE) * cols + Math.floor(i / TERRAIN_TILE);
-    let builder = tiles.get(tile);
-    if (!builder) {
-      builder = new MeshBuilder();
-      tiles.set(tile, builder);
-    }
-    const { weights, spread } = blockOf(i, j);
-    const p00 = at(i, j);
-    const p10 = at(i + 1, j);
-    const p01 = at(i, j + 1);
-    const p11 = at(i + 1, j + 1);
-    // Alternate the diagonal so the facets don't comb in one direction.
-    if ((i + j) % 2 === 0) {
-      face(builder, p00, p01, p11, i, j, 0, weights, spread);
-      face(builder, p00, p11, p10, i, j, 1, weights, spread);
-    } else {
-      face(builder, p00, p01, p10, i, j, 0, weights, spread);
-      face(builder, p10, p01, p11, i, j, 1, weights, spread);
-    }
+    const cells = byTile.get(tile);
+    if (cells) cells.push([i, j]);
+    else byTile.set(tile, [[i, j]]);
   }
+  /** Adds the ground of `cells` to `builder`. */
+  const addCells = (builder: MeshBuilder, cells: readonly [number, number][]): void => {
+    for (const [i, j] of cells) {
+      const { weights, spread } = blockOf(i, j);
+      const p00 = at(i, j);
+      const p10 = at(i + 1, j);
+      const p01 = at(i, j + 1);
+      const p11 = at(i + 1, j + 1);
+      // Alternate the diagonal so the facets don't comb in one direction.
+      if ((i + j) % 2 === 0) {
+        face(builder, p00, p01, p11, i, j, 0, weights, spread);
+        face(builder, p00, p11, p10, i, j, 1, weights, spread);
+      } else {
+        face(builder, p00, p01, p10, i, j, 0, weights, spread);
+        face(builder, p10, p01, p11, i, j, 1, weights, spread);
+      }
+    }
+  };
   // Each facet keeps its own normal (so the ground stays faceted), eased toward straight up so that
   // the facets turned from the sun are no longer near-black against the lit ones.
+  const finish = (builder: MeshBuilder): BufferGeometry => softenFacets(builder.build());
+  const buildTile = (cells: readonly [number, number][]): BufferGeometry => {
+    const builder = new MeshBuilder();
+    addCells(builder, cells);
+    return finish(builder);
+  };
   const material = new MeshLambertMaterial({ vertexColors: true });
   const group = new Group();
   group.name = 'terrain';
-  for (const [tile, builder] of tiles) {
-    const mesh = new Mesh(softenFacets(builder.build()), material);
+  const jobs: BakeJob[] = [];
+  const half = (TERRAIN_TILE * CELL) / 2;
+  for (const [tile, cells] of byTile) {
+    const [i0, j0] = cells[0]!;
+    const centreX = minX + (Math.floor(i0 / TERRAIN_TILE) * TERRAIN_TILE + TERRAIN_TILE / 2) * CELL;
+    const centreZ = minZ + (Math.floor(j0 / TERRAIN_TILE) * TERRAIN_TILE + TERRAIN_TILE / 2) * CELL;
+    const eager =
+      !around ||
+      Math.hypot(centreX - around.x, centreZ - around.z) - half * Math.SQRT2 <= around.radius;
+    const mesh = new Mesh(new BufferGeometry(), material);
     mesh.name = `terrain-${tile}`;
     mesh.userData.far = true;
+    if (eager) {
+      mesh.geometry = buildTile(cells);
+    } else {
+      // Empty until the bakery builds it, but with a position attribute (the scene reads every mesh's) and a sphere
+      // that covers the tile (its corners' heights, padded), so the scene culls it as it will the real one.
+      const empty = new BufferGeometry();
+      empty.setAttribute('position', new Float32BufferAttribute([], 3));
+      const hs = [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+        [0, 0],
+      ].map(([dx, dz]) => field.heightAt(centreX + dx! * half, centreZ + dz! * half));
+      const [lo, hi] = [Math.min(...hs), Math.max(...hs)];
+      const centreY = (lo + hi) / 2;
+      empty.boundingSphere = new Sphere(
+        new Vector3(centreX, centreY, centreZ),
+        Math.hypot(half * Math.SQRT2, (hi - lo) / 2 + RELIEF_PAD),
+      );
+      mesh.geometry = empty;
+      // A tile is built in slices of cells, each a small unit of the bakery (a frame is not held up by a whole tile).
+      const builder = new MeshBuilder();
+      const slices: [number, number][][] = [];
+      for (let k = 0; k < cells.length; k += CELLS_PER_UNIT)
+        slices.push(cells.slice(k, k + CELLS_PER_UNIT));
+      jobs.push({
+        centre: new Vector3(centreX, centreY, centreZ),
+        units: slices.map((slice) => () => addCells(builder, slice)),
+        finish: () => {
+          mesh.geometry = finish(builder);
+          mesh.geometry.computeBoundingSphere();
+        },
+      });
+    }
     group.add(mesh);
   }
+  group.userData.jobs = jobs;
   return group;
 }

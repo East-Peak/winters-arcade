@@ -1,5 +1,12 @@
-import { MOTION_NONE } from '../reaction';
-import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
+import { MOTION_NONE, TURNS } from '../reaction';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Matrix3,
+  Matrix4,
+  Vector3,
+} from 'three';
 import { MeshBuilder, type Vec3 } from '../meshBuilder';
 
 /**
@@ -106,6 +113,11 @@ export class PropBuilder extends MeshBuilder {
   /** The tag the next figures placed carry (set it before placing; it stays until it is set again). */
   tag = 'other';
 
+  /** Where the current frame stands on the ground (x, z): a placed thing's own seed. */
+  get place(): { readonly x: number; readonly z: number } {
+    return { x: this.frame.x, z: this.frame.z };
+  }
+
   /** Stand a figure (built facing -z, feet at y = 0) at the current frame, facing the frame's +z. */
   placeFigure(geometry: Geometry, scale: number, far?: Geometry): this {
     const f = this.frame;
@@ -156,67 +168,114 @@ export class PropBuilder extends MeshBuilder {
     figures: readonly Figure[] = this.figures,
   ): BufferGeometry | null {
     if (figures.length === 0) return null;
-    const pos: number[] = [];
-    const nor: number[] = [];
-    const col: number[] = [];
-    const idx: number[] = [];
-    const mot: number[] = [];
-    // Only the near models carry motion; a tile with none keeps the plain material.
-    const moves = !far && !distant && figures.some((f) => f.geometry.hasAttribute('motion'));
-    // The friend's photo head: weights of the photographed views and the vertex's own place, as they are.
-    const photo = !far && !distant && figures.some((f) => f.geometry.hasAttribute('photoPos'));
-    const photoPos: number[] = [];
-    const v = new Vector3();
-    const normalMatrix = new Matrix3();
-    const linear = new Matrix3();
-    for (const figure of figures) {
-      const { matrix } = figure;
-      const g = distant
+    const pick = (figure: Figure): BufferGeometry =>
+      distant
         ? (figure.distant ?? figure.far ?? figure.geometry)
         : far
           ? (figure.far ?? figure.geometry)
           : figure.geometry;
-      const base = pos.length / 3;
-      // Moved straight into the arrays (a clone of every figure's geometry per tile is the cost).
-      const [p, n, c] = [
-        g.getAttribute('position'),
-        g.getAttribute('normal'),
-        g.getAttribute('color'),
-      ];
+    // Only the near models carry motion; a tile with none keeps the plain material.
+    const moves = !far && !distant && figures.some((f) => f.geometry.hasAttribute('motion'));
+    // The friend's photo head: weights of the photographed views and the vertex's own place, as they are.
+    const photo = !far && !distant && figures.some((f) => f.geometry.hasAttribute('photoPos'));
+    // Sized first, then filled straight into typed arrays (this runs for every crowd before it is drawn).
+    let vertices = 0;
+    let indices = 0;
+    for (const figure of figures) {
+      const g = pick(figure);
+      vertices += g.getAttribute('position').count;
+      indices += g.getIndex()!.count;
+    }
+    const pos = new Float32Array(vertices * 3);
+    const nor = new Float32Array(vertices * 3);
+    const col = new Float32Array(vertices * 3);
+    const idx = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+    const mot = moves ? new Float32Array(vertices * 4) : null;
+    const turn = moves ? new Float32Array(vertices * 3) : null;
+    const photoPos = photo ? new Float32Array(vertices * 3) : null;
+    const v = new Vector3();
+    const normalMatrix = new Matrix3();
+    const linear = new Matrix3();
+    let base = 0;
+    let at = 0;
+    for (const figure of figures) {
+      const { matrix } = figure;
+      const g = pick(figure);
+      const p = g.getAttribute('position');
+      const n = g.getAttribute('normal');
+      const c = g.getAttribute('color');
+      const count = p.count;
+      const e = matrix.elements;
       normalMatrix.getNormalMatrix(matrix);
-      const m = moves ? g.getAttribute('motion') : undefined;
-      const pp = photo ? g.getAttribute('photoPos') : undefined;
-      // Each figure's own phase, so a crowd does not bounce as one.
-      const phase = ((matrix.elements[12]! * 12.9898 + matrix.elements[14]! * 78.233) % 6.2) + 0.05;
-      if (m) linear.setFromMatrix4(matrix);
-      for (let i = 0; i < p.count; i++) {
-        if (photo) {
-          if (pp) photoPos.push(pp.getX(i), pp.getY(i), pp.getZ(i));
-          else photoPos.push(0, 0, 0);
+      const nm = normalMatrix.elements;
+      for (let i = 0; i < count; i++) {
+        const o = (base + i) * 3;
+        const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+        pos[o] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!;
+        pos[o + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
+        pos[o + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!;
+        const [a, b, d] = [n.getX(i), n.getY(i), n.getZ(i)];
+        const nx = nm[0]! * a + nm[3]! * b + nm[6]! * d;
+        const ny = nm[1]! * a + nm[4]! * b + nm[7]! * d;
+        const nz = nm[2]! * a + nm[5]! * b + nm[8]! * d;
+        const k = 1 / (Math.hypot(nx, ny, nz) || 1);
+        nor[o] = nx * k;
+        nor[o + 1] = ny * k;
+        nor[o + 2] = nz * k;
+        col[o] = c.getX(i);
+        col[o + 1] = c.getY(i);
+        col[o + 2] = c.getZ(i);
+      }
+      if (photoPos) {
+        const pp = g.getAttribute('photoPos');
+        if (pp)
+          for (let i = 0; i < count; i++)
+            photoPos.set([pp.getX(i), pp.getY(i), pp.getZ(i)], (base + i) * 3);
+      }
+      if (mot && turn) {
+        const m = g.getAttribute('motion');
+        const mt = g.getAttribute('motionTurn');
+        // Each figure's own phase, so a crowd does not bounce as one.
+        const phase = ((e[12]! * 12.9898 + e[14]! * 78.233) % 6.2) + 0.05;
+        if (m) linear.setFromMatrix4(matrix);
+        for (let i = 0; i < count; i++) {
+          const o = base + i;
+          if (!m) {
+            mot.set([0, 0, 0, MOTION_NONE * 10], o * 4);
+            continue;
+          }
+          const kind = Math.floor(m.getW(i) / 10);
+          // A turning part's pivot is a place (it moves with the figure); a displacement only turns and scales.
+          v.set(m.getX(i), m.getY(i), m.getZ(i));
+          if (TURNS(kind)) v.applyMatrix4(matrix);
+          else v.applyMatrix3(linear);
+          mot.set(
+            [v.x, v.y, v.z, kind * 10 + ((m.getW(i) - kind * 10 + Math.abs(phase)) % 9)],
+            o * 4,
+          );
+          // The turn's axis turns with the figure; its length (the angle) stays.
+          if (mt) {
+            v.set(mt.getX(i), mt.getY(i), mt.getZ(i));
+            const angle = v.length();
+            if (angle > 0) v.applyMatrix3(linear).setLength(angle);
+            turn.set([v.x, v.y, v.z], o * 3);
+          }
         }
-        if (moves) {
-          if (m) {
-            const kind = Math.floor(m.getW(i) / 10);
-            v.set(m.getX(i), m.getY(i), m.getZ(i)).applyMatrix3(linear);
-            mot.push(v.x, v.y, v.z, kind * 10 + ((m.getW(i) - kind * 10 + Math.abs(phase)) % 9));
-          } else mot.push(0, 0, 0, MOTION_NONE * 10);
-        }
-        v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(matrix);
-        pos.push(v.x, v.y, v.z);
-        v.set(n.getX(i), n.getY(i), n.getZ(i)).applyMatrix3(normalMatrix).normalize();
-        nor.push(v.x, v.y, v.z);
-        col.push(c.getX(i), c.getY(i), c.getZ(i));
       }
       const index = g.getIndex()!;
-      for (let i = 0; i < index.count; i++) idx.push(base + index.getX(i));
+      for (let i = 0; i < index.count; i++) idx[at++] = base + index.getX(i);
+      base += count;
     }
     const out = new BufferGeometry();
-    out.setAttribute('position', new Float32BufferAttribute(pos, 3));
-    out.setAttribute('normal', new Float32BufferAttribute(nor, 3));
-    out.setAttribute('color', new Float32BufferAttribute(col, 3));
-    if (moves) out.setAttribute('motion', new Float32BufferAttribute(mot, 4));
-    if (photo) out.setAttribute('photoPos', new Float32BufferAttribute(photoPos, 3));
-    out.setIndex(idx);
+    out.setAttribute('position', new BufferAttribute(pos, 3));
+    out.setAttribute('normal', new BufferAttribute(nor, 3));
+    out.setAttribute('color', new BufferAttribute(col, 3));
+    if (mot && turn) {
+      out.setAttribute('motion', new BufferAttribute(mot, 4));
+      out.setAttribute('motionTurn', new BufferAttribute(turn, 3));
+    }
+    if (photoPos) out.setAttribute('photoPos', new BufferAttribute(photoPos, 3));
+    out.setIndex(new BufferAttribute(idx, 1));
     out.computeBoundingSphere();
     return out;
   }

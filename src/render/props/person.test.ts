@@ -3,14 +3,7 @@ import { Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRider } from '../actors';
 import { DEFAULT_STYLE } from '../look';
-import {
-  ANKLE_HEIGHT,
-  PERSON_DETAIL,
-  PERSON_POSES,
-  PERSON_SCALE,
-  lookOf,
-  personFigure,
-} from '../personBody';
+import { ANKLE_HEIGHT, PERSON_POSES, PERSON_SCALE, lookOf, personFigure } from '../personBody';
 import { headLump, LIFE, rigFor } from '../riderRound';
 import { SHIRTS } from './propPalette';
 import { boundsOf } from './propHarness';
@@ -26,39 +19,32 @@ const made = (pose: (typeof PERSON_POSES)[number], shirt: number): PropBuilder =
 };
 const barrierTop = (CROWD_BARRIER_TOP + 0.02) / PERSON_SCALE;
 
-describe("the roadside person is the rider's own body standing up", () => {
+describe("the roadside person stands in the riders' cast", () => {
   it('is drawn at the scale a real rider is drawn at (actor, round and grow)', () => {
     const world = createRider(1, false, 'round', DEFAULT_STYLE).lean.scale.x;
     expect(PERSON_SCALE).toBeCloseTo(world, 9);
   });
 
-  it("has the rider's head: the same lump, its size at the dial (hair stands 2 cm off it)", () => {
+  it("has a head of its own, a little smaller than a rider's at the dial (hair stands off it)", () => {
     const bare = headLump({ jersey: 0, shorts: 0, helmet: 0 }, rig).build();
     bare.computeBoundingBox();
-    const [bw, bh] = [
-      (bare.boundingBox!.max.x - bare.boundingBox!.min.x) * rig.head,
-      (bare.boundingBox!.max.y - bare.boundingBox!.min.y) * rig.head,
-    ];
+    const riderWidth = (bare.boundingBox!.max.x - bare.boundingBox!.min.x) * rig.head;
     const { geometry, joints } = personFigure('standing', 0);
     const pos = geometry.getAttribute('position');
-    let [minX, maxX, maxY] = [1e9, -1e9, -1e9];
+    let [minX, maxX] = [1e9, -1e9];
     for (let i = 0; i < pos.count; i++) {
-      if (pos.getY(i) < joints.head.y - 0.05 * rig.head) continue;
+      if (pos.getY(i) < joints.head.y - 0.02) continue;
       minX = Math.min(minX, pos.getX(i));
       maxX = Math.max(maxX, pos.getX(i));
-      maxY = Math.max(maxY, pos.getY(i));
     }
-    // Hair adds a shell each side; the look scales the whole figure a few percent.
-    const look = lookOf(0);
-    expect(((maxX - minX) / look.build - bw) / bw).toBeLessThan(0.45);
-    expect(Math.abs((maxX - minX) / look.build - bw) / bw).toBeLessThan(0.45);
-    expect(maxY / look.height - joints.head.y / look.height).toBeGreaterThan(bh * 0.4);
+    const width = (maxX - minX) / lookOf(0).build;
+    expect(width).toBeLessThan(riderWidth);
+    expect(width).toBeGreaterThan(riderWidth * 0.75);
   });
 
-  it("has the rider's hand: a sphere of the dial's hand radius at the end of the forearm", () => {
+  it('has a hand at the end of each forearm: about 17 cm from wrist to fingertip, bigger than life', () => {
     const { geometry, joints } = personFigure('standing', 0);
     const pos = geometry.getAttribute('position');
-    const hand = LIFE.hand * rig.hand;
     const look = lookOf(0);
     for (const h of joints.hands) {
       let reach = 0;
@@ -68,10 +54,10 @@ describe("the roadside person is the rider's own body standing up", () => {
           (pos.getY(i) - h.y) / look.height,
           (pos.getZ(i) - h.z) / look.build,
         );
-        // The hand's own skin only: within a hand's width of its center.
-        if (d < hand * 1.15) reach = Math.max(reach, d);
+        if (d < 0.12) reach = Math.max(reach, d);
       }
-      expect(Math.abs(reach - hand) / hand).toBeLessThan(0.16);
+      expect(reach).toBeGreaterThan(LIFE.hand * 1.8);
+      expect(reach).toBeLessThan(0.12);
     }
   });
 
@@ -119,27 +105,22 @@ describe("the roadside person is the rider's own body standing up", () => {
     }
   });
 
-  it('has a few hundred triangles: 400 to 800 in every pose and look', () => {
+  it('spends 1,200 to 1,800 triangles near (the joints, the hems, the face), in every pose and look', () => {
     for (const pose of PERSON_POSES) {
       for (let k = 0; k < 6; k++) {
         const n = made(pose, k).triangleCount;
-        expect(n, `${pose} ${k}`).toBeGreaterThan(400);
-        expect(n, `${pose} ${k}`).toBeLessThanOrEqual(800);
+        expect(n, `${pose} ${k}`).toBeGreaterThan(1200);
+        expect(n, `${pose} ${k}`).toBeLessThanOrEqual(1800);
       }
     }
-    expect(PERSON_DETAIL.head.sides).toBeGreaterThanOrEqual(10);
   });
 
-  it('comes in six looks: four builds, four hair colors, a cap on one in three', () => {
+  it("comes in six looks: three skins, four hair colors, a cap on one in three (the build is the place's)", () => {
     const looks = Array.from({ length: 6 }, (_, k) => lookOf(k));
-    expect(new Set(looks.map((l) => `${l.build}|${l.height}`)).size).toBe(4);
+    expect(new Set(looks.map((l) => l.skin)).size).toBe(3);
     expect(new Set(looks.map((l) => l.hair)).size).toBe(4);
     expect(looks.filter((l) => l.cap !== undefined)).toHaveLength(2);
     expect(looks.map((l) => l.jersey)).toEqual([...SHIRTS]);
-    for (const l of looks) {
-      expect(Math.abs(l.height - 1)).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(l.build - 1)).toBeLessThanOrEqual(0.08);
-    }
   });
 
   it('holds a bottle in the near hand when offering: out ahead of him, a hand off the ground', () => {
@@ -173,8 +154,8 @@ describe('no box figure is left anywhere', () => {
     for (const spec of spectators) {
       const b = new PropBuilder();
       spec.build(b);
-      expect(b.triangleCount).toBeGreaterThan(400);
-      expect(b.triangleCount).toBeLessThan(800);
+      expect(b.triangleCount).toBeGreaterThan(1200);
+      expect(b.triangleCount).toBeLessThan(1800);
     }
   });
 

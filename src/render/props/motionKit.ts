@@ -1,20 +1,14 @@
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
-import { personFigure, type PersonPose } from '../personBody';
-import { MOTION_NONE } from '../reaction';
+import { AVERAGE, personFigure, type PersonPose, type Physique } from '../personBody';
+import { MOTION_CHEER, MOTION_CLAP, MOTION_NONE, MOTION_REACH, TURNS } from '../reaction';
 
 /*
- * The `motion` attribute of a model (see motionMaterial.ts): a displacement per vertex and the kind of
- * motion that drives it. Built once for each model; the scene moves nothing per frame.
+ * The `motion` attribute of a model (see motionMaterial.ts): per vertex, the kind of motion that drives it
+ * and either a displacement (cloth, a cow's head) or the pivot a part turns about, with its turn in
+ * `motionTurn` (a person's arm). Built once for each model; the scene moves nothing per frame.
  */
 
-const KIND_CHEER = 0;
-const KIND_REACH = 1;
 const KIND_CLOTH = 2;
-
-const smooth = (x: number): number => {
-  const t = Math.min(1, Math.max(0, x));
-  return t * t * (3 - 2 * t);
-};
 
 /** A copy of `g` with a `motion` attribute from `delta` (null: this vertex stays). */
 export function withMotion(
@@ -36,78 +30,147 @@ export function withMotion(
   return out;
 }
 
-/** How much of the arm from `shoulder` to `hand` a point belongs to, 0 to 1 (the shoulder joint itself stays). */
-function armWeight(v: Vector3, shoulder: Vector3, hand: Vector3): number {
-  const axis = hand.clone().sub(shoulder);
-  const length = axis.length() || 1;
-  const t = v.clone().sub(shoulder).dot(axis) / (length * length);
-  if (t < 0.02 || t > 1.25) return 0;
-  const across = v.clone().sub(shoulder).addScaledVector(axis, -t).length();
-  const near = 1 - smooth((across - 0.2 * length) / (0.14 * length));
-  return near * smooth((t - 0.08) / 0.3);
+/** One part that turns: its vertices, the pivot it turns about and its full turn (axis times angle). */
+export interface Turn {
+  readonly range: readonly [number, number];
+  readonly pivot: Vector3;
+  readonly turn: Vector3;
+}
+
+/**
+ * A copy of `g` that turns: every vertex carries the kind and a pivot in `motion`, and its turn in
+ * `motionTurn`. The `turns` parts swing whole about their pivots; every other vertex has no turn and its
+ * pivot at the figure's feet (so a cheering person's body bounces with the weight his feet are at).
+ */
+export function withTurns(g: BufferGeometry, kind: number, turns: readonly Turn[]): BufferGeometry {
+  const out = g.clone();
+  const count = g.getAttribute('position').count;
+  const motion = new Float32Array(count * 4);
+  const turn = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) motion[i * 4 + 3] = kind * 10;
+  for (const t of turns) {
+    for (let i = t.range[0]; i < t.range[1]; i++) {
+      motion.set([t.pivot.x, t.pivot.y, t.pivot.z, kind * 10], i * 4);
+      turn.set([t.turn.x, t.turn.y, t.turn.z], i * 3);
+    }
+  }
+  out.setAttribute('motion', new Float32BufferAttribute(motion, 4));
+  out.setAttribute('motionTurn', new Float32BufferAttribute(turn, 3));
+  return out;
+}
+
+/**
+ * The positions of a turning geometry at weight `w` (0 at rest, 1 the whole reaction), as the shader puts
+ * them, without the bounce: for the tests and the cast sheet's numbers. `open` is where a clapper's clap
+ * is on the clock (0 hands together, 1 apart).
+ */
+export function posedAt(g: BufferGeometry, w: number, open = 1): Float32Array {
+  const p = g.getAttribute('position');
+  const m = g.getAttribute('motion');
+  const t = g.getAttribute('motionTurn');
+  const out = new Float32Array(p.count * 3);
+  const v = new Vector3();
+  const pivot = new Vector3();
+  const axis = new Vector3();
+  const q = new Quaternion();
+  for (let i = 0; i < p.count; i++) {
+    v.set(p.getX(i), p.getY(i), p.getZ(i));
+    const kind = Math.floor(m.getW(i) / 10);
+    if (TURNS(kind) && t) {
+      axis.set(t.getX(i), t.getY(i), t.getZ(i));
+      const angle = axis.length() * w * (kind === MOTION_CLAP ? open : 1);
+      if (angle > 0) {
+        pivot.set(m.getX(i), m.getY(i), m.getZ(i));
+        q.setFromAxisAngle(axis.normalize(), angle);
+        v.sub(pivot).applyQuaternion(q).add(pivot);
+      }
+    }
+    out.set([v.x, v.y, v.z], i * 3);
+  }
+  return out;
+}
+
+/** The turn (axis times angle) that swings the direction `from` to `to`; sideways about z when they are opposite. */
+function swing(from: Vector3, to: Vector3, side: number): Vector3 {
+  const a = from.clone().normalize();
+  const b = to.clone().normalize();
+  const angle = Math.acos(Math.max(-1, Math.min(1, a.dot(b))));
+  const axis = a.clone().cross(b);
+  if (axis.length() < 0.05) axis.set(0, 0, side);
+  return axis.normalize().multiplyScalar(angle);
 }
 
 const cache = new Map<string, BufferGeometry>();
 
+/** How far apart a clapper's hands go between claps, figure meters (life size). */
+const CLAP_GAP = 0.175;
+
 /**
- * A person with the arms-up displacement: each arm swings about its shoulder to a cheer (up and a little out).
- * A leaning person keeps his hands on the barrier and only bounces.
+ * A person who cheers as a rider comes: each arm swings whole about its shoulder until the hand is up
+ * over his head (up and a little out). A clapper claps at his chest instead, and a leaning man keeps his
+ * hands on the barrier and only bounces.
  */
 export function cheering(
   pose: PersonPose,
   shirt: number,
   bottle: number,
   top: number,
+  physique: Physique = AVERAGE,
+  height = 1,
 ): BufferGeometry {
-  const key = `cheer|${pose}|${shirt}|${bottle}|${top}`;
+  const key = `cheer|${pose}|${shirt}|${bottle}|${top}|${physique.name}|${height}`;
   let g = cache.get(key);
   if (g) return g;
-  const { geometry, joints } = personFigure(pose, shirt, bottle, top);
-  const swing: Quaternion[] = [];
-  for (const i of [0, 1] as const) {
-    const now = joints.hands[i].clone().sub(joints.shoulders[i]).normalize();
-    const to = new Vector3(i === 0 ? -0.35 : 0.35, 1, -0.2).normalize();
-    const axis = now.clone().cross(to);
-    const q = new Quaternion();
-    if (axis.length() < 0.3)
-      q.setFromAxisAngle(new Vector3(1, 0, 0), Math.acos(Math.max(-1, Math.min(1, now.dot(to)))));
-    else q.setFromUnitVectors(now, to);
-    swing.push(q);
+  const { geometry, joints } = personFigure(pose, shirt, bottle, top, false, physique, height);
+  if (pose === 'clapping') {
+    // A clapper claps where his hands are, at his chest: each arm swings out about its shoulder until the
+    // hands are 17.5 cm apart, and back, on the clock.
+    const claps: Turn[] = ([0, 1] as const).map((i) => {
+      const side = i === 0 ? -1 : 1;
+      const now = joints.hands[i].clone().sub(joints.shoulders[i]);
+      const apart = now
+        .clone()
+        .add(new Vector3(side * CLAP_GAP * 0.5, 0, 0))
+        .setLength(now.length());
+      return { range: joints.arms[i], pivot: joints.shoulders[i], turn: swing(now, apart, side) };
+    });
+    g = withTurns(geometry, MOTION_CLAP, claps);
+    cache.set(key, g);
+    return g;
   }
-  g = withMotion(geometry, KIND_CHEER, (v) => {
-    if (pose === 'leaning') return new Vector3();
-    let best: Vector3 | null = null;
-    let bw = 0;
-    for (const i of [0, 1] as const) {
-      const w = armWeight(v, joints.shoulders[i], joints.hands[i]);
-      if (w > bw) {
-        bw = w;
-        const rel = v.clone().sub(joints.shoulders[i]);
-        best = rel.clone().applyQuaternion(swing[i]!).sub(rel).multiplyScalar(w);
-      }
-    }
-    return best ?? new Vector3();
-  });
+  const turns: Turn[] =
+    pose === 'leaning'
+      ? []
+      : ([0, 1] as const).map((i) => {
+          const side = i === 0 ? -1 : 1;
+          const now = joints.hands[i].clone().sub(joints.shoulders[i]);
+          const to = new Vector3(side * 0.35, 1, -0.2);
+          return { range: joints.arms[i], pivot: joints.shoulders[i], turn: swing(now, to, side) };
+        });
+  g = withTurns(geometry, MOTION_CHEER, turns);
   cache.set(key, g);
   return g;
 }
 
-/** A feed handler with the offering arm reaching out and up: the arm lengthens toward the lane. */
-export function reaching(shirt: number, bottle: number, top: number): BufferGeometry {
-  const key = `reach|${shirt}|${bottle}|${top}`;
+/** A feed handler who reaches as a rider comes: the offering arm swings out and up toward the lane, bottle and all. */
+export function reaching(
+  shirt: number,
+  bottle: number,
+  top: number,
+  physique: Physique = AVERAGE,
+): BufferGeometry {
+  const key = `reach|${shirt}|${bottle}|${top}|${physique.name}`;
   let g = cache.get(key);
   if (g) return g;
-  const { geometry, joints } = personFigure('offering', shirt, bottle, top);
-  g = withMotion(geometry, KIND_REACH, (v) => {
-    for (const i of [0, 1] as const) {
-      const w = armWeight(v, joints.shoulders[i], joints.hands[i]);
-      if (w > 0) {
-        const rel = v.clone().sub(joints.shoulders[i]);
-        return rel.multiplyScalar(0.32 * w).add(new Vector3(0, 0.03 * w, -0.05 * w));
-      }
-    }
-    return new Vector3();
-  });
+  const { geometry, joints } = personFigure('offering', shirt, bottle, top, false, physique);
+  const now = joints.hands[1].clone().sub(joints.shoulders[1]);
+  g = withTurns(geometry, MOTION_REACH, [
+    {
+      range: joints.arms[1],
+      pivot: joints.shoulders[1],
+      turn: swing(now, new Vector3(0.12, 0.3, -1), 1),
+    },
+  ]);
   cache.set(key, g);
   return g;
 }

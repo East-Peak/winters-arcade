@@ -51,6 +51,14 @@ const tap = (key: string): void => {
 };
 
 describe('title screen', () => {
+  it('says above the race buttons that they are the start, in the words for the keys or for a thumb', () => {
+    const keys = titleScreen(handlers());
+    expect(keys.querySelector('.menu-label')?.textContent).toBe(COPY.pickRace);
+    expect(keys.querySelector('.menu-label')?.nextElementSibling?.className).toBe('choices');
+    const thumb = titleScreen({ ...handlers(), touch: true });
+    expect(thumb.querySelector('.menu-label')?.textContent).toBe(COPY.pickRaceTouch);
+  });
+
   it('shows the Register link and the arcade-interpretation label with a link to the real course before play', () => {
     const h = handlers();
     const screen = titleScreen(h);

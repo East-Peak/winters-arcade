@@ -84,7 +84,7 @@ describe('the bale rows of the descent', () => {
     const b = new PropBuilder();
     addBaleRows(() => b, rows);
     expect(b.triangleCount).toBeGreaterThan(500);
-    // Near models (the scene draws the far ones beyond 60 m): the posts and bales are smooth figures.
-    expect(b.triangleCount).toBeLessThan(16000);
+    // Near models (the scene draws the far ones beyond 60 m): the posts and bales are smooth figures, a bale three pressed flakes with cut ends and twine.
+    expect(b.triangleCount).toBeLessThan(24000);
   });
 });

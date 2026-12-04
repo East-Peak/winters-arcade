@@ -22,7 +22,7 @@ import {
   type Object3D,
 } from 'three';
 import { catchWindow } from '../sim';
-import { pieces } from '../track/course';
+import { finishLine, pieces } from '../track/course';
 import { sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
@@ -41,11 +41,25 @@ import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
-import { chooseCrowd, type PersonLod } from './personLod';
-import { Bakery } from './bakery';
+import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
+import { Bakery, type BakeJob } from './bakery';
+import {
+  buildPodiumSet,
+  moodFor,
+  podiumCamera,
+  podiumFraming,
+  poseOnPodium,
+  smooth,
+  standUp,
+  WHOLE,
+  type Framing,
+  type PodiumSet,
+} from './podiumStage';
 
 /** Before the first frame the near models are made within this far of the start, metres; the rest are baked after. */
 const NEAR_AT_START = 150;
+/** The ground is built before the first frame within this many metres of the start (the fog ends at 560 m). */
+const TERRAIN_EAGER = 560;
 /** A slice of baking after each frame, milliseconds. */
 const BAKE_SLICE_MS = 8;
 /** A tile this near the camera counts as near: its near model must be ready before a frame is measured, metres. */
@@ -54,6 +68,8 @@ import { mergeStatic } from './mergeStatic';
 import { withRunOut } from './runout';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
+import { flyTarget, locate, type FlyPose } from './fly';
+import { pictureSize, type Picture } from './picture';
 import { createRoundMoto, MOTO } from './motoRound';
 import { testCameraPose, type TestCamera } from './testCameras';
 import type { FrameView } from './view';
@@ -74,6 +90,8 @@ export interface SceneOptions {
     cam?: TestCamera | null;
     /** The round riders' caricature, 0 (life) to 1 (toy). */
     style?: number;
+    /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Today's picture when absent. */
+    picture?: Picture;
   };
 }
 
@@ -129,6 +147,48 @@ function disposeTree(root: Object3D): void {
   }
 }
 
+/** The fly camera's lens, degrees: a little wider than the chase camera, to take in a scene. */
+const FLY_FOV = 58;
+/** How far past the gantry the podium stands, metres: the camera, down the road from it, never sees the lettering. */
+const PODIUM_BEYOND_LINE = 30;
+
+/** What is baked around the podium before it is shown: how far, metres, and for how long at most, ms. */
+const PODIUM_BAKE_RANGE = 220;
+const PODIUM_BAKE_MS = 900;
+
+export interface PodiumEntry {
+  /** Index of the rider in the race (the actor that stands there). */
+  readonly rider: number;
+  readonly place: 1 | 2 | 3;
+}
+
+/** Where the podium's labels are on screen, 0 to 1 from the top left, one per entry given to `showPodium`. */
+export type LabelSink = (points: readonly { place: number; x: number; y: number }[]) => void;
+
+interface ActivePodium {
+  set: PodiumSet;
+  entries: readonly PodiumEntry[];
+  undo: (() => void)[];
+  hidden: { object: Object3D; visible: boolean }[];
+  startedAt: number | null;
+  /** The framing now, and where it is easing from and to. */
+  framing: Framing;
+  from: Framing;
+  to: Framing;
+  easeFrom: number | null;
+  sink: LabelSink | null;
+  lastLabels: string;
+}
+
+const lerpFraming = (a: Framing, b: Framing, t: number): Framing => ({
+  centre: {
+    x: a.centre.x + (b.centre.x - a.centre.x) * t,
+    y: a.centre.y + (b.centre.y - a.centre.y) * t,
+  },
+  width: a.width + (b.width - a.width) * t,
+  height: a.height + (b.height - a.height) * t,
+});
+
 export class GameScene {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -153,11 +213,15 @@ export class GameScene {
   /** Everything bound to the course: the ground, the road, the scenery, the cups. */
   private courseRoot: Group | null = null;
   private track: Track;
+  private runOutTrack: Track | null = null;
+  private podium: ActivePodium | null = null;
   private built: { course: string; ms: number } | null = null;
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
   private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
   /** The crowds, each in a near and a far version: the distance picks one. */
   private crowds: PersonLod[] = [];
+  /** The flat roadside things the pop-out probe follows, each with the tile mesh that draws it. */
+  private flatProbe: { mesh: Object3D; item: ProbeItem }[] = [];
   private readonly forward = new Vector3();
   /** The near models of the crowds and things far from the start, baked in slices after the first frame. */
   private bakery: Bakery | null = null;
@@ -181,7 +245,7 @@ export class GameScene {
     this.zones = sceneryFor(track.course);
     this.renderer = new WebGLRenderer({
       canvas,
-      antialias: false,
+      antialias: options.look?.picture?.aa ?? false,
       powerPreference: 'high-performance',
     });
     // Phones reclaim the GPU from background tabs. Ask for it back and say so meanwhile.
@@ -242,6 +306,7 @@ export class GameScene {
     root.name = 'course';
     // The world is drawn on the lap and 300 m of road beyond its end, so the road carries on past the line.
     const shown = withRunOut(track);
+    this.runOutTrack = shown;
     const field = createTerrainField(shown);
     this.zones = sceneryFor(track.course);
     // The props first: they know where the roads that join the race road leave its edge line broken.
@@ -251,9 +316,21 @@ export class GameScene {
       nearAround: NEAR_AT_START,
     });
     this.bakery = (props.userData.bakery as Bakery | undefined) ?? null;
+    // The ground within sight of the start is built now; the rest of the lap's ground waits for the bakery.
+    const startAt = toWorld(shown, 0, 0);
+    const terrain = buildTerrainMesh(field, this.zones, {
+      x: startAt.x,
+      z: startAt.z,
+      radius: TERRAIN_EAGER,
+    });
+    const terrainJobs = terrain.userData.jobs as BakeJob[];
+    if (terrainJobs.length > 0) {
+      if (this.bakery) this.bakery.add(terrainJobs);
+      else this.bakery = new Bakery(terrainJobs);
+    }
     this.bakeTotal = this.bakery?.total ?? 0;
     root.add(
-      buildTerrainMesh(field, this.zones),
+      terrain,
       buildRoad(
         shown,
         pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
@@ -278,7 +355,8 @@ export class GameScene {
     const tiles: GameScene['tiles'] = [];
     root.traverse((node) => {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
-      node.geometry.computeBoundingSphere();
+      // A mesh the bakery has yet to fill carries the sphere it will fill: that one stands.
+      if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
       const sphere = node.geometry.boundingSphere;
       // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
       if (sphere) {
@@ -291,6 +369,11 @@ export class GameScene {
     });
     this.tiles = tiles;
     this.crowds = [];
+    this.flatProbe = [];
+    root.traverse((node) => {
+      const found = node.userData.flatProbe as GameScene['flatProbe'] | undefined;
+      if (found) this.flatProbe.push(...found);
+    });
     root.traverse((node) => {
       if (node.userData.personLod) this.crowds.push(node.userData.personLod as PersonLod);
     });
@@ -422,6 +505,28 @@ export class GameScene {
     const [w, h] = [this.renderer.domElement.width, this.renderer.domElement.height];
     const p = new Vector3();
     const eye = this.camera.position;
+    const add = (item: ProbeItem, model: string): void => {
+      if (Math.hypot(item.x - eye.x, item.z - eye.z) > radius) return;
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let k = 0; k < 8; k++) {
+        p.set(
+          item.x + (k & 1 ? 1 : -1) * item.width * 0.5,
+          item.y + (k & 2 ? item.height : 0),
+          item.z + (k & 4 ? 1 : -1) * item.width * 0.5,
+        ).project(this.camera);
+        // Behind the eye (or on its plane) projects to nonsense: the whole box is skipped.
+        if (p.z > 1 || p.z < -1) {
+          out.push({ id: item.id, kind: item.kind, model, box: null });
+          return;
+        }
+        const [sx, sy] = [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
+        x0 = Math.min(x0, sx);
+        y0 = Math.min(y0, sy);
+        x1 = Math.max(x1, sx);
+        y1 = Math.max(y1, sy);
+      }
+      out.push({ id: item.id, kind: item.kind, model, box: [x0, y0, x1, y1] });
+    };
     for (const crowd of this.crowds) {
       if (!crowd.items) continue;
       const model = crowd.near.visible
@@ -431,30 +536,10 @@ export class GameScene {
           : crowd.distant?.visible
             ? 'distant'
             : 'hidden';
-      for (const item of crowd.items) {
-        if (Math.hypot(item.x - eye.x, item.z - eye.z) > radius) continue;
-        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-        let behind = false;
-        for (let k = 0; k < 8; k++) {
-          p.set(
-            item.x + (k & 1 ? 1 : -1) * item.width * 0.5,
-            item.y + (k & 2 ? item.height : 0),
-            item.z + (k & 4 ? 1 : -1) * item.width * 0.5,
-          ).project(this.camera);
-          // Behind the eye (or on its plane) projects to nonsense: the whole box is skipped.
-          if (p.z > 1 || p.z < -1) {
-            behind = true;
-            break;
-          }
-          const [sx, sy] = [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
-          x0 = Math.min(x0, sx);
-          y0 = Math.min(y0, sy);
-          x1 = Math.max(x1, sx);
-          y1 = Math.max(y1, sy);
-        }
-        out.push({ id: item.id, kind: item.kind, model, box: behind ? null : [x0, y0, x1, y1] });
-      }
+      for (const item of crowd.items) add(item, model);
     }
+    // The flat things have one model, drawn with their tile: `near` while the tile is, `hidden` when the scene culls it.
+    for (const { mesh, item } of this.flatProbe) add(item, mesh.visible ? 'near' : 'hidden');
     return out;
   }
 
@@ -474,6 +559,179 @@ export class GameScene {
     return this.lost;
   }
 
+  /**
+   * Stands the riders of `entries` on a podium past the finish and points the camera at it; every
+   * other rider and the ref are put away. Built when asked for, never before the first frame.
+   */
+  showPodium(entries: readonly PodiumEntry[], sink: LabelSink | null = null): void {
+    this.hidePodium();
+    const track = this.runOutTrack;
+    if (!track) return;
+    const set = buildPodiumSet(this.options.font);
+    const line = finishLine(this.track.course).at;
+    const one = { ...track, course: { ...track.course, laps: 1 } };
+    const at = Math.min(
+      one.length - 5,
+      (this.track.course.laps === 1 ? this.track.length : line) + PODIUM_BEYOND_LINE,
+    );
+    const p = toWorld(one, at, 0);
+    set.group.position.set(p.x, p.y, p.z);
+    set.group.rotation.y = -p.heading + Math.PI;
+    this.scene.add(set.group);
+    set.group.updateMatrixWorld(true);
+    this.bakeAround(set.group.position, PODIUM_BAKE_RANGE);
+    const hidden: ActivePodium['hidden'] = [];
+    const stoodUp = new Set(entries.map((e) => e.rider));
+    this.riders.forEach((actor, i) => {
+      if (stoodUp.has(i)) return;
+      hidden.push({ object: actor.root, visible: actor.root.visible });
+      actor.root.visible = false;
+    });
+    if (this.moto) {
+      hidden.push({ object: this.moto.root, visible: this.moto.root.visible });
+      this.moto.root.visible = false;
+    }
+    const undo: (() => void)[] = [];
+    for (const entry of entries) {
+      const actor = this.riders[entry.rider];
+      const stand = set.stand.get(entry.place);
+      if (!actor || !stand) continue;
+      undo.push(standUp(actor));
+      const world = set.group.localToWorld(stand.clone());
+      actor.root.position.copy(world);
+      actor.root.rotation.set(0, set.group.rotation.y, 0);
+      actor.lean.rotation.z = 0;
+    }
+    this.podium = {
+      set,
+      entries,
+      undo,
+      hidden,
+      startedAt: null,
+      framing: WHOLE,
+      from: WHOLE,
+      to: WHOLE,
+      easeFrom: null,
+      sink,
+      lastLabels: '',
+    };
+  }
+
+  /**
+   * The ground and scenery the bakery has not yet reached around `at` are made now, for a bounded
+   * time, so the podium is never shown in front of bare ground (a seek, or a lap ridden at speed).
+   */
+  private bakeAround(at: Vector3, range: number): void {
+    const started = performance.now();
+    while (this.bakery && this.bakery.pendingWithin(at, range) > 0) {
+      if (performance.now() - started > PODIUM_BAKE_MS) break;
+      this.bakery.step(25, at);
+    }
+  }
+
+  /** The podium gives way to the prize card: the picture eases over to the part of the screen left clear. */
+  framePodium(beside: boolean): void {
+    const podium = this.podium;
+    if (!podium) return;
+    podium.from = podium.framing;
+    podium.to = beside ? podiumFraming(this.camera.aspect) : WHOLE;
+    podium.easeFrom = null;
+  }
+
+  /** Back to the race: riders sit on their bikes again, the ref is back, the camera follows the player. */
+  hidePodium(): void {
+    const podium = this.podium;
+    if (!podium) return;
+    this.podium = null;
+    for (const undo of podium.undo) undo();
+    for (const { object, visible } of podium.hidden) object.visible = visible;
+    this.scene.remove(podium.set.group);
+    podium.set.dispose();
+    this.camera.clearViewOffset();
+  }
+
+  /** One frame of the podium: the riders' poses, the camera, and where the labels fall on screen. */
+  private renderPodium(time: number): void {
+    const podium = this.podium as ActivePodium;
+    const track = this.runOutTrack as Track;
+    podium.startedAt ??= time;
+    const t = time - podium.startedAt;
+    if (podium.to !== podium.from) {
+      podium.easeFrom ??= time;
+      const k = smooth((time - podium.easeFrom) / 0.7);
+      podium.framing = lerpFraming(podium.from, podium.to, k);
+      if (k >= 1) podium.from = podium.to;
+    }
+    podium.entries.forEach((entry, i) => {
+      const actor = this.riders[entry.rider];
+      if (actor) poseOnPodium(actor, moodFor(entry.place), t, i * 1.9, entry.place === 2 ? 1 : -1);
+    });
+    const group = podium.set.group;
+    const behind = group.position;
+    const cam = podiumCamera(this.camera.aspect, t);
+    // Down the road from the podium: its own heading is the way the rider models face.
+    const heading = -(group.rotation.y - Math.PI);
+    const back = new Vector3(Math.sin(heading), 0, -Math.cos(heading));
+    const ground = this.roadHeightNear(track, behind, back, cam.distance);
+    this.camera.position.set(
+      behind.x - back.x * cam.distance,
+      ground + cam.height,
+      behind.z - back.z * cam.distance,
+    );
+    this.camera.lookAt(behind.x, behind.y + cam.lookAt, behind.z);
+    if (Math.abs(this.camera.fov - cam.fov) > 0.05) this.camera.fov = cam.fov;
+    const w = Math.max(1, this.renderer.domElement.width);
+    const h = Math.max(1, this.renderer.domElement.height);
+    this.camera.setViewOffset(
+      w,
+      h,
+      -(podium.framing.centre.x - 0.5) * w,
+      -(podium.framing.centre.y - 0.5) * h,
+      w,
+      h,
+    );
+    this.sky.position.copy(this.camera.position);
+    this.setBackdrop(0);
+    this.backdrop.position.set(
+      this.camera.position.x,
+      this.camera.position.y * 0.7,
+      this.camera.position.z,
+    );
+  }
+
+  /** The road's height where the camera stands, so it is a person's height above the tarmac. */
+  private roadHeightNear(track: Track, podiumAt: Vector3, back: Vector3, distance: number): number {
+    const one = { ...track, course: { ...track.course, laps: 1 } };
+    let best = podiumAt.y;
+    let near = Infinity;
+    const x = podiumAt.x - back.x * distance;
+    const z = podiumAt.z - back.z * distance;
+    for (const sample of one.samples) {
+      const d = Math.hypot(sample.x - x, sample.z - z);
+      if (d < near) {
+        near = d;
+        best = sample.y;
+      }
+    }
+    return best;
+  }
+
+  /** Where each label's point on the ground falls on screen, after the frame is drawn. */
+  private sendLabels(): void {
+    const podium = this.podium;
+    if (!podium?.sink) return;
+    const points = podium.entries.map((entry) => {
+      const stand = podium.set.stand.get(entry.place) ?? new Vector3();
+      const world = podium.set.group.localToWorld(new Vector3(stand.x, 0, -1.7));
+      world.project(this.camera);
+      return { place: entry.place, x: (world.x + 1) / 2, y: (1 - world.y) / 2 };
+    });
+    const key = points.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join('|');
+    if (key === podium.lastLabels) return;
+    podium.lastLabels = key;
+    podium.sink(points);
+  }
+
   /** Call when the canvas's CSS size changes. */
   resize(): void {
     const width = Math.max(1, this.canvas.clientWidth);
@@ -482,7 +740,13 @@ export class GameScene {
     const heights = internalHeights(this.options.look?.res ?? null);
     const internalHeight = Math.min(height, aspect < 1 ? heights.portrait : heights.landscape);
     this.renderer.setPixelRatio(1);
-    this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
+    const picture = this.options.look?.picture;
+    // The picture experiment: smooth scaling in place of hard pixels, and the screen's own pixels.
+    this.canvas.style.imageRendering = picture?.smooth ? 'auto' : '';
+    if (picture?.high) {
+      const size = pictureSize(width, height, window.devicePixelRatio || 1);
+      this.renderer.setSize(size.width, size.height, false);
+    } else this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
   }
@@ -494,6 +758,8 @@ export class GameScene {
   cinematic = false;
   /** The title flyby: a director picks the camera each frame from the bunch's own positions. */
   flyby = false;
+  /** The fly camera (`?fly`): when set, the picture is taken from this pose and not from behind the player. */
+  fly: FlyPose | null = null;
   private readonly flybyDirector = createFlybyDirector();
   private shownCinematic = false;
 
@@ -507,7 +773,7 @@ export class GameScene {
     }
     view.riders.forEach((r, i) => {
       const actor = this.riders[i];
-      if (!actor) return;
+      if (!actor || this.podium) return;
       seat(actor.root, track, r.s, r.d);
       poseRider(actor, r, view.time, i * 1.7);
     });
@@ -545,7 +811,7 @@ export class GameScene {
       if (cup) cup.position.y = 1.15 + Math.sin(view.time * 3 + i) * 0.12;
     });
 
-    if (this.moto) {
+    if (this.moto && !this.podium) {
       seat(this.moto.root, track, view.moto.s, view.moto.d);
       this.moto.ref.rotation.y = view.moto.glare * this.motoTurn;
       const flash = view.moto.watching && Math.floor(view.time * 6) % 2 === 0;
@@ -555,7 +821,20 @@ export class GameScene {
     }
 
     const player = view.riders[0];
-    if (player) {
+    if (this.podium) this.renderPodium(view.time);
+    else if (this.fly) {
+      // The fly camera goes where it is put: the sky and the ridges still ride along with it.
+      const look = flyTarget(this.fly);
+      this.camera.position.set(this.fly.x, this.fly.y, this.fly.z);
+      this.camera.lookAt(look.x, look.y, look.z);
+      if (Math.abs(this.camera.fov - FLY_FOV) > 0.05) {
+        this.camera.fov = FLY_FOV;
+        this.camera.updateProjectionMatrix();
+      }
+      this.sky.position.copy(this.camera.position);
+      this.setBackdrop(hillsShare(this.zones, locate(track, this.fly.x, this.fly.z).s));
+      this.backdrop.position.set(this.fly.x, this.fly.y * 0.7, this.fly.z);
+    } else if (player) {
       const cam = this.options.look?.cam;
       const pose = this.flyby
         ? this.flybyDirector.pose(
@@ -617,6 +896,7 @@ export class GameScene {
       if (crowd.distant) crowd.distant.visible = !hidden && shown === crowd.distant;
     }
     this.renderer.render(this.scene, this.camera);
+    this.sendLabels();
     // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.
     if (this.framesDrawn === 1) enableMotion();
     if (this.framesDrawn++ > 0 && this.bakery) {

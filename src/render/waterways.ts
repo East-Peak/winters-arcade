@@ -152,8 +152,8 @@ export function creekChain(track: Track, creek: Creek): WaterChain {
 // ---------------------------------------------------------------- the canal
 
 /** A canal's lined section: the water's half-width at the bottom, the bank's at the top, the lining's height. */
-const BOTTOM = 2;
-const TOP = 6.5;
+const BOTTOM = 1.4;
+const TOP = 3.4;
 const LINING = 0.55;
 /** Half-width of the strip of ground cut level with the canal's top, and where that fades out. */
 export const CANAL_FLAT = 20;

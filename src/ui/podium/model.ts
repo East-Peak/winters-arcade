@@ -1,14 +1,12 @@
 import type { Result } from '../../game/race';
+import { PODIUM_COPY as WORDS } from '../copy';
 import { ordinal } from '../format';
 
 /** What it costs to turn up. Every figure here is the joke, so the receipt is computed from it. */
-export const EXPENSES: readonly { label: string; amount: number }[] = [
-  { label: 'Bike', amount: 9400 },
-  { label: 'Wheels', amount: 2100 },
-  { label: 'Gas', amount: 86 },
-  { label: 'Entry', amount: 62 },
-  { label: 'Coffee', amount: 14 },
-];
+const AMOUNTS = [9400, 2100, 86, 62, 14] as const;
+export const EXPENSES: readonly { label: string; amount: number }[] = WORDS.expenses.map(
+  (label, i) => ({ label, amount: AMOUNTS[i] ?? 0 }),
+);
 
 export type PrizeKind = 'check' | 'socks' | 'walnuts' | 'sock' | 'nothing';
 
@@ -25,24 +23,30 @@ export interface Prize {
 }
 
 function prize(place: number, kind: PrizeKind, name: string, ledger: string, cash = 0): Prize {
-  return { kind, cash, caption: `${ordinal(place)} PLACE WINS…`, name, ledger };
+  return {
+    kind,
+    cash,
+    caption: `${WORDS.placeLine(ordinal(place))} ${WORDS.winsLine}`,
+    name,
+    ledger,
+  };
 }
 
 /** Nothing is handed over, and it is written straight. */
 const LAST_PLACE: Prize = {
   kind: 'nothing',
   cash: 0,
-  caption: '6TH: the satisfaction of finishing.',
+  caption: WORDS.prizes.last.caption,
   name: '',
-  ledger: 'Satisfaction',
+  ledger: WORDS.prizes.last.ledger,
 };
 
 const PRIZES: readonly Prize[] = [
-  prize(1, 'check', 'A novelty check', '+$20', 20),
-  prize(2, 'socks', 'A pair of socks', 'Pair of socks'),
-  prize(3, 'walnuts', 'A bag of Winters walnuts', 'Walnuts'),
-  prize(4, 'sock', 'One sock', 'One sock'),
-  prize(5, 'sock', 'One sock', 'One sock'),
+  prize(1, 'check', WORDS.prizes.check.name, WORDS.prizes.check.ledger, 20),
+  prize(2, 'socks', WORDS.prizes.socks.name, WORDS.prizes.socks.ledger),
+  prize(3, 'walnuts', WORDS.prizes.walnuts.name, WORDS.prizes.walnuts.ledger),
+  prize(4, 'sock', WORDS.prizes.sock.name, WORDS.prizes.sock.ledger),
+  prize(5, 'sock', WORDS.prizes.sock.name, WORDS.prizes.sock.ledger),
   LAST_PLACE,
 ];
 
@@ -82,7 +86,7 @@ export function ledgerFor(place: number): Ledger {
   return {
     lines: [
       ...EXPENSES.map((e) => ({ label: e.label, value: formatMoney(e.amount) })),
-      { label: 'Prize', value: won.ledger },
+      { label: WORDS.prizeLine, value: won.ledger },
     ],
     net,
     netText: formatSigned(net),

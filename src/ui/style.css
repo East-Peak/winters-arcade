@@ -58,6 +58,49 @@ body {
   display: none !important;
 }
 
+/* The fly camera (?fly): only the picture, and a readout that says where the camera is. */
+#stage.fly > :not(#view) {
+  display: none !important;
+}
+#stage.fly #view {
+  cursor: grab;
+}
+.fly-readout {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 50;
+  max-width: min(92vw, 760px);
+  padding: 8px 10px;
+  background: rgba(20, 20, 26, 0.82);
+  color: #f4f1e8;
+  font:
+    13px/1.4 ui-monospace,
+    Menlo,
+    monospace;
+  border-radius: 6px;
+}
+.fly-readout.hidden {
+  display: none;
+}
+.fly-where {
+  font-size: 16px;
+  font-weight: 700;
+}
+.fly-goto {
+  width: 9ch;
+  margin: 6px 0 4px;
+  padding: 2px 6px;
+  background: #f4f1e8;
+  color: #14141a;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+}
+.fly-help {
+  opacity: 0.75;
+}
+
 /* Stacking, bottom to top: view, touch controls, HUD, the ref's bubble, screens, sound toggle. */
 #touch {
   position: absolute;
@@ -1324,9 +1367,17 @@ body {
   justify-content: center;
 }
 
-/* ---------- The flyby's title (?flyby): a lower-third, so the camera shows through ---------- */
+/*
+ * ---------- The title, as the front of a console game ----------
+ * The race runs behind it, shot by the flyby camera (render/flyby.ts keeps its subjects in the
+ * right two thirds of a wide screen, the middle band of a tall one). So the card is not a card:
+ * the logo up in the corner, then a menu down the left edge, on a scrim that fades out to the
+ * picture. The how-to is a panel, closed until asked for.
+ */
 #stage.flyby-title .screen:has(.title-card) {
-  background: none;
+  background:
+    linear-gradient(90deg, rgba(20, 18, 26, 0.62), rgba(20, 18, 26, 0) min(60%, 560px)),
+    linear-gradient(0deg, rgba(20, 18, 26, 0.5), rgba(20, 18, 26, 0) 38%);
   align-items: stretch;
   justify-items: stretch;
   overflow: hidden;
@@ -1335,12 +1386,12 @@ body {
   width: auto;
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 340px) 1fr;
+  grid-template-columns: minmax(0, min(400px, 42vw)) 1fr;
   grid-template-rows: auto 1fr auto auto auto auto auto;
   align-items: end;
   justify-items: stretch;
   text-align: left;
-  gap: 8px;
+  gap: 10px;
   position: relative;
 }
 #stage.flyby-title .title-card > * {
@@ -1355,82 +1406,180 @@ body {
   grid-row: 1;
   align-self: start;
   justify-self: start;
-  font-size: clamp(24px, 6.4vmin, 50px);
+  font-size: clamp(28px, 7.4vmin, 60px);
+}
+#stage.flyby-title .title-card .menu-label {
+  grid-row: 3;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(12px, 2.4vmin, 17px);
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--ink);
 }
 #stage.flyby-title .title-card .choices {
-  grid-row: 3;
+  grid-row: 4;
   width: auto;
-  padding: 8px;
-  gap: 6px;
-  background: rgba(20, 18, 26, 0.5);
-  border-radius: 10px;
+  gap: 8px;
 }
 #stage.flyby-title .title-card .howto-toggle {
-  grid-row: 4;
+  grid-row: 5;
   justify-self: stretch;
-  padding: 6px 12px;
   background: var(--paper);
 }
 #stage.flyby-title .title-card .row {
-  grid-row: 5;
+  grid-row: 6;
   justify-content: flex-start;
 }
 #stage.flyby-title .title-card .wind-line {
-  grid-row: 6;
-  font-size: 13px;
-  text-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.7),
-    0 0 8px rgba(0, 0, 0, 0.5);
+  grid-row: 7;
+  font-size: clamp(13px, 2.3vmin, 16px);
 }
 #stage.flyby-title .title-card .fine {
-  grid-row: 7;
-  font-size: 11px;
+  grid-row: 8;
+  font-size: clamp(11px, 1.9vmin, 13px);
+  text-wrap: pretty;
   text-shadow:
     0 1px 3px rgba(0, 0, 0, 0.8),
     0 0 8px rgba(0, 0, 0, 0.6);
 }
-/* The how-to is a panel beside the buttons, closed until asked for. */
+/* Console menu: the race on offer has a pointer, and the big yellow button is the one to press. */
+#stage.flyby-title .title-card .btn.choice {
+  position: relative;
+  justify-content: flex-start;
+  padding: 8px 14px 8px 38px;
+}
+#stage.flyby-title .title-card .btn.choice::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  margin-top: -9px;
+  border: 9px solid transparent;
+  border-left: 14px solid var(--ink);
+  border-right: 0;
+  visibility: hidden;
+}
+#stage.flyby-title .title-card .btn.choice.selected::before {
+  visibility: visible;
+  animation: title-point 0.9s steps(2) infinite;
+}
+@keyframes title-point {
+  50% {
+    transform: translateX(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage.flyby-title .title-card .btn.choice.selected::before {
+    animation: none;
+  }
+}
+#stage.flyby-title .title-card .choice-name {
+  font-size: clamp(20px, 4.4vmin, 30px);
+}
+#stage.flyby-title .title-card .choice-length {
+  font-size: clamp(13px, 2.4vmin, 18px);
+}
+#stage.flyby-title .title-card .btn.ghost,
+#stage.flyby-title .title-card .btn.link {
+  font-size: clamp(13px, 2.6vmin, 17px);
+  padding: 6px 12px;
+  justify-content: center;
+}
+/* The how-to is a panel beside the menu, closed until asked for. */
 #stage.flyby-title .title-card .howto {
   display: none;
   position: absolute;
-  left: min(360px, 40%);
+  left: min(430px, 44%);
   bottom: 8px;
-  width: min(440px, 56%);
-  font-size: 15px;
-  background: rgba(20, 18, 26, 0.88);
+  width: min(460px, 54%);
+  font-size: clamp(13px, 2.5vmin, 17px);
+  background: rgba(20, 18, 26, 0.9);
 }
 #stage.flyby-title .title-card.howto-open .howto {
   display: grid;
 }
-/* A tall screen: the logo at the top, the buttons at the bottom, the middle left to the camera. */
+/* A tall screen: the logo at the top, the menu at the bottom, the middle left to the camera. */
 @media (max-aspect-ratio: 1 / 1) {
+  #stage.flyby-title .screen:has(.title-card) {
+    background:
+      linear-gradient(180deg, rgba(20, 18, 26, 0.35), rgba(20, 18, 26, 0) 24%),
+      linear-gradient(0deg, rgba(20, 18, 26, 0.78), rgba(20, 18, 26, 0) 52%);
+  }
   #stage.flyby-title .title-card {
     grid-template-columns: 1fr;
+    text-align: center;
   }
   #stage.flyby-title .title-card .logo {
     justify-self: center;
     text-align: center;
+    font-size: clamp(30px, 11.5vw, 64px);
+  }
+  #stage.flyby-title .title-card .menu-label {
+    text-align: center;
+  }
+  #stage.flyby-title .title-card .row {
+    justify-content: center;
   }
   #stage.flyby-title .title-card .howto {
     left: 0;
     right: 0;
     width: auto;
     bottom: auto;
-    top: 25%;
+    top: 22%;
+  }
+  #stage.flyby-title .title-card .wind-line,
+  #stage.flyby-title .title-card .fine {
+    text-align: center;
+  }
+}
+/* A short wide screen (a phone on its side): tighter, smaller type, the how-to over the right side. */
+@media (max-height: 480px) {
+  #stage.flyby-title .title-card {
+    gap: 3px;
+    grid-template-columns: minmax(0, min(360px, 46vw)) 1fr;
+  }
+  #stage.flyby-title .title-card .logo {
+    font-size: clamp(22px, 8vmin, 34px);
+    /* The tilt swings the box's corners out: keep them inside the notch's safe area. */
+    margin: 12px 0 0 6px;
+  }
+  #stage.flyby-title .title-card .btn.ghost,
+  #stage.flyby-title .title-card .btn.link {
+    padding-block: 2px;
+  }
+  #stage.flyby-title .title-card .menu-label {
+    display: none;
+  }
+  #stage.flyby-title .title-card .choices {
+    grid-template-columns: 1fr;
+  }
+  #stage.flyby-title .title-card .btn.choice {
+    padding-block: 3px;
+  }
+  #stage.flyby-title .title-card .wind-line,
+  #stage.flyby-title .title-card .fine {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  #stage.flyby-title .title-card .fine a {
+    padding-block: 0;
+  }
+  #stage.flyby-title .title-card .howto {
+    top: 8px;
+    bottom: 8px;
+    align-content: center;
   }
 }
 
-/* The flyby's buttons are compact: the scene is the point. */
-#stage.flyby-title .title-card .btn {
-  font-size: 15px;
-  padding: 5px 10px;
-}
-#stage.flyby-title .title-card .btn.choice {
-  padding: 4px 10px;
-}
-#stage.flyby-title .title-card .choice-name {
-  font-size: 17px;
-}
-#stage.flyby-title .title-card .choice-length {
-  font-size: 12px;
+/* The results over the podium: on a wide, tall-enough screen the card stands to the right of it. */
+@media (min-aspect-ratio: 23/20) and (min-height: 560px) {
+  .screen.over-podium {
+    justify-items: end;
+    padding-right: max(24px, 5vw);
+    background: linear-gradient(270deg, rgba(20, 18, 26, 0.72), rgba(20, 18, 26, 0) 70%);
+  }
+  .screen.over-podium .card {
+    width: min(100%, 440px);
+  }
 }

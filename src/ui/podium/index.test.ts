@@ -45,13 +45,6 @@ function clock() {
   };
 }
 
-const KITS = Object.fromEntries(
-  ['you', 'a', 'b', 'c', 'd', 'e'].map((id, i) => [
-    id,
-    { jersey: `rgb(${i}, 0, 0)`, shorts: '#111', helmet: '#eee' },
-  ]),
-);
-
 function field(playerPlace: number, over: Record<number, Partial<Result>> = {}): Result[] {
   const ids = ['a', 'b', 'c', 'd', 'e'];
   const others = [...ids];
@@ -91,7 +84,6 @@ function rig(results: Result[], extra: Partial<PodiumOptions> = {}): Rig {
   const onDone = vi.fn();
   const podium = createPodium({
     results,
-    kits: KITS,
     onDone,
     reducedMotion: false,
     timers: clk.timers,
@@ -183,25 +175,25 @@ describe('sequence', () => {
 });
 
 describe('the podium beat', () => {
-  it('stands 2nd left, 1st centre, 3rd right, each with a number and a name', () => {
+  it('names 2nd, 1st and 3rd, each under its own box in the scene', () => {
     const { podium } = rig(field(5));
     const slots = [...podium.root.querySelectorAll<HTMLElement>('.wp-slot')];
     expect(slots.map((s) => s.dataset['place'])).toEqual(['2', '1', '3']);
     expect(slots.map((s) => text(s, '.wp-name'))).toEqual(['Rider b', 'Rider a', 'Rider c']);
-    expect(slots.map((s) => text(s, '.wp-number'))).toEqual(['2', '1', '3']);
   });
 
-  it('dresses each figure in that rider’s kit', () => {
+  it('keeps each name out of sight until the scene says where its box is, then puts it there', () => {
     const { podium } = rig(field(5));
     const first = podium.root.querySelector<HTMLElement>('.wp-slot[data-place="1"]');
-    const jersey = first?.querySelector<HTMLElement>('.wp-jersey');
-    expect(jersey?.style.background).toBe('rgb(1, 0, 0)');
-    expect(first?.querySelector<HTMLElement>('.wp-shorts')?.style.background).toBe(
-      'rgb(17, 17, 17)',
-    );
-    expect(first?.querySelector<HTMLElement>('.wp-helmet')?.style.background).toBe(
-      'rgb(238, 238, 238)',
-    );
+    expect(first?.style.getPropertyValue('--wp-x')).toBe('');
+    podium.moveLabels([
+      { place: 1, x: 0.25, y: 0.5 },
+      { place: 3, x: 0.4, y: 0.6 },
+    ]);
+    expect(first?.style.getPropertyValue('--wp-x')).toBe('25.00%');
+    expect(first?.style.top).toBe('50%');
+    const second = podium.root.querySelector<HTMLElement>('.wp-slot[data-place="2"]');
+    expect(second?.style.getPropertyValue('--wp-x')).toBe('');
   });
 
   it('marks the player only when they are on the podium', () => {
@@ -210,22 +202,35 @@ describe('the podium beat', () => {
       const marked = podium.root.querySelectorAll('.wp-marker');
       expect(marked).toHaveLength(1);
       expect(marked[0]?.closest('.wp-slot')?.getAttribute('data-place')).toBe(String(place));
-    }
-    for (const place of [4, 5, 6]) {
-      expect(rig(field(place)).podium.root.querySelector('.wp-marker')).toBeNull();
+      expect(podium.root.querySelector('.wp-you')).toBeNull();
     }
   });
 
-  it('leaves a box empty when fewer than three finished', () => {
+  it('says where a player off the podium finished, since no box shows them', () => {
+    for (const place of [4, 5, 6]) {
+      const { podium } = rig(field(place));
+      expect(podium.root.querySelector('.wp-marker')).toBeNull();
+      expect(text(podium.root, '.wp-you')).toBe(`You finished ${['4TH', '5TH', '6TH'][place - 4]}`);
+    }
+  });
+
+  it('hides a name when fewer than three finished', () => {
     const dnf = { status: 'dnf', totalTime: null } as const;
     const { podium } = rig(field(1, { 3: dnf, 4: dnf, 5: dnf, 6: dnf }));
-    const third = podium.root.querySelector('.wp-slot[data-place="3"]');
-    expect(third?.querySelector('.wp-figure')).toBeNull();
-    expect(third?.querySelector('.wp-number')?.textContent).toBe('3');
+    const third = podium.root.querySelector<HTMLElement>('.wp-slot[data-place="3"]');
+    expect(third?.hidden).toBe(true);
   });
 
-  it('copes with a rider missing from the kits', () => {
-    expect(() => rig(field(1), { kits: {} })).not.toThrow();
+  it('tells the scene as each beat comes up, so the picture can make room for the card', () => {
+    const beats: number[] = [];
+    const { podium, clk } = rig(field(1), { onBeat: (b) => beats.push(b) });
+    expect(beats).toEqual([1]);
+    clk.advance(DURATIONS.podium);
+    expect(beats).toEqual([1, 2]);
+    clk.advance(INPUT_GRACE);
+    press();
+    expect(beats).toEqual([1, 2, 3]);
+    expect(podium.root.dataset['beat']).toBe('3');
   });
 });
 

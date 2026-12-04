@@ -52,25 +52,18 @@ import {
   type PersonLod,
 } from './personLod';
 import { buildMoments, pickDogRun } from './moments';
+import { flatProbeItems } from './flatProbe';
 import { groundDetailJobs } from './groundDetail';
 import { MAST_TOP } from './props/landmarks';
 import { usePhoto } from './photoMaterial';
 import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
 import { type Figure, PropBuilder } from './props/propKit';
-import { markerStations, planRoadside, type Placement } from './roadside';
+import { markerStations, type Placement } from './roadside';
 import { PALETTE } from './palette';
-import { sceneryFor } from './sceneryRecipes';
+import { planWorld } from './worldPlan';
 import { addCrop, planCrops } from './crops';
-import {
-  planCreekTrees,
-  planOrchard,
-  planGroves,
-  planScatter,
-  planScrub,
-  planWindbreaks,
-  type PlannedTree,
-} from './treePlan';
+import type { PlannedTree } from './treePlan';
 import type { TerrainField } from './terrainField';
 
 /** Metres a side of one tile of trees and props. Small enough that a frame draws little it cannot see (a tile is drawn whole or not at all); the calls this costs are bought back by merging the riders' meshes. */
@@ -143,7 +136,7 @@ function plantProps(
   const specs = new Map(PROP_LIBRARY.map((p) => [p.id, p]));
   for (const p of placements) {
     // The vultures are not in a tile: they circle, so the scene turns them (see buildProps).
-    if (p.prop === 'vulture') continue;
+    if (p.prop === 'vulture' || p.prop === 'tractorDisc') continue;
     const tile = tileOf(p.x, p.z);
     if (p.prop.startsWith('spectator:')) {
       const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
@@ -365,11 +358,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     return tile;
   };
   let traffic: Traffic | null = null;
-  const zones = sceneryFor(course);
   // The props of the library first: the trees keep out of the ground they stand on.
-  const roadside = planRoadside(track, field, zones, options.bales.lateral);
-  const clear = (x: number, z: number): boolean =>
-    roadside.footprints.some((f) => (x - f.x) ** 2 + (z - f.z) ** 2 < f.r * f.r);
+  const { zones, roadside, clear, treeLists } = planWorld(track, field, options.bales.lateral);
   plantProps(tileOf, roadside.placements);
   if (roadside.highway) {
     addHighway(tileOf, field, roadside.highway);
@@ -390,17 +380,8 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     const mid = toWorld(track, strip.s, strip.side * strip.from);
     addStrip(tileOf(mid.x, mid.z), field, track, strip);
   }
-  plant(tileOf, planScatter(field, zones, track, clear), field, zones);
-  // Where no zone plants orchard rows, they still stand along the first feed zone, as they always did.
-  const feed = feeds[0];
-  const orchardSpan = feed ? { from: feed.start - 40, to: feed.end + 150 } : null;
-  plant(tileOf, planOrchard(track, field, zones, orchardSpan, clear), field, zones);
-  plant(tileOf, planWindbreaks(track, field, zones, clear), field, zones);
-  plant(tileOf, planCreekTrees(track, field, zones, clear), field, zones);
-  plant(tileOf, planGroves(track, field, zones, clear), field, zones);
-  plant(tileOf, planScrub(field, zones, track, clear), field, zones);
+  for (const trees of treeLists) plant(tileOf, trees, field, zones);
   for (const crop of planCrops(field, zones, track, clear)) addCrop(tileOf(crop.x, crop.z), crop);
-  const firstFeedEnd = feed?.end ?? 0;
 
   // Feed zones: tents and soigneurs on the right, where the hand-up happens.
   for (const { handUp } of feeds) {
@@ -452,12 +433,11 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   // And, behind the bales on the outside of the descent's hardest left bend, a rider with a broken bike.
   addBrokenBike(tileOf, track, field, zones, options.bales.wall);
 
-  // A tractor and its wagon in the field beside the road after the first feed zone, the smooth kit one.
-  {
-    const p = toWorld(track, firstFeedEnd + 130, -26);
+  // The tractor and its disc harrow, where the plan parked them, the smooth kit one, with its driver.
+  for (const p of roadside.placements.filter((q) => q.prop === 'tractorDisc')) {
     const tile = tileOf(p.x, p.z) as PropBuilder;
     const { near, far } = lazyPair('tractorDisc', (isNear) => tractorDiscLump(isNear));
-    tile.at([p.x, field.heightAt(p.x, p.z), p.z], -p.heading + 0.9, () => {
+    tile.at([p.x, p.y, p.z], p.yaw, () => {
       tile.tag = 'farm machines';
       tile.placeObject(near, PERSON_SCALE, far);
       standDriver(tile);
@@ -500,9 +480,11 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     group.add(traffic.group);
     group.userData.traffic = traffic;
   }
+  const meshOfTile = new Map<PropBuilder, Mesh>();
   for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.buildBase(), material);
     mesh.userData.far = true;
+    meshOfTile.set(tile, mesh);
     group.add(mesh);
     // The smooth things in this tile (people, tents, posts, bales...): the riders' own material, in two
     // versions the scene swaps by distance. The far one is made now, everywhere; the near one now only
@@ -632,6 +614,11 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       addCrowd(photos, PERSON_MARGIN, PEOPLE_NEAR_AT);
     }
   }
+  // What the pop-out probe follows among the flat props: each item with the tile mesh that draws it.
+  group.userData.flatProbe = flatProbeItems(roadside.placements).flatMap((item) => {
+    const mesh = meshOfTile.get(tileOf(item.x, item.z));
+    return mesh ? [{ mesh, item }] : [];
+  });
   // The two things that move along the road: a windmill's wheel and a dog (each one small mesh).
   const moments = buildMoments(
     track,

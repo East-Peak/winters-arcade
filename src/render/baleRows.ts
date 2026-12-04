@@ -123,8 +123,10 @@ export function addBaleRows(
       guardPiece(tileOf(end!.x, end!.z), post!, end!, row.side, i + 1);
     });
     // The bales: rounded corners and twine, a near model and a cheap one (a figure each).
-    const { near, far } = lazyPair('bale', baleLump);
-    for (const bale of row.bales) {
+    // Three tones of straw, so a row is not one color.
+    const tones = [0, 1, 2].map((t) => lazyPair(`bale${t}`, (isNear) => baleLump(isNear, t)));
+    for (const [i, bale] of row.bales.entries()) {
+      const { near, far } = tones[(i * 7 + Math.floor(bale.along)) % 3]!;
       const tile = tileOf(bale.x, bale.z);
       tile.at([bale.x, bale.y, bale.z], bale.yaw, () => {
         tile.tag = 'bales';

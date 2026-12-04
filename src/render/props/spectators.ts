@@ -21,48 +21,49 @@ export function spectator(b: PropBuilder, pose: SpectatorPose, shirt: number): v
 }
 
 const family = 'spectator';
+// Sizes are of the person the prop sheet stands at the origin: his place makes him slim and short.
 export const spectatorProps: PropSpec[] = [
   {
     id: 'spectator:standing',
     family,
-    budget: 780,
-    size: [1.12, 3.12, 0.69],
+    budget: 1700,
+    size: [0.83, 2.66, 0.58],
     build: (b) => spectator(b, 'standing', 0),
   },
   {
     id: 'spectator:clapping',
     family,
-    budget: 780,
-    size: [0.86, 2.98, 1.12],
+    budget: 1700,
+    size: [0.82, 2.67, 0.89],
     build: (b) => spectator(b, 'clapping', 2),
   },
   {
     id: 'spectator:cheering',
     family,
-    budget: 780,
-    size: [1.25, 3.38, 0.73],
+    budget: 1700,
+    size: [0.95, 2.8, 0.62],
     build: (b) => spectator(b, 'cheering', 4),
   },
   {
     id: 'spectator:cheeringBoth',
     family,
-    budget: 780,
-    size: [1.56, 3.38, 0.71],
+    budget: 1700,
+    size: [1.2, 2.81, 0.61],
     build: (b) => spectator(b, 'cheeringBoth', 6),
   },
   {
     id: 'spectator:leaning',
     family,
-    budget: 780,
-    size: [1.27, 2.88, 1.04],
+    budget: 1700,
+    size: [1.03, 2.58, 1.08],
     build: (b) => spectator(b, 'leaning', 8),
   },
   {
     // A one-off, for the prop sheet: the rider on the descent with his bike snapped in two.
     id: 'brokenBikeRider',
     family,
-    budget: 5000,
-    size: [4.1, 3.53, 1.21],
+    budget: 5500,
+    size: [3.95, 3.64, 1.24],
     build: (b) => brokenBikeRider(b),
   },
 ];

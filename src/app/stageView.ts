@@ -1,11 +1,11 @@
 import type { Result } from '../game/race';
-import type { Race } from '../game/types';
 import type { TouchControls } from '../input';
-import { cssColor as css, KITS } from '../render/palette';
+import type { LabelSink, PodiumEntry } from '../render/scene';
 import type { RefBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { PauseButton } from '../ui/pauseButton';
 import { createPodium, type Podium } from '../ui/podium';
+import { podiumSlots } from '../ui/podium/model';
 import type { Readouts } from '../ui/readouts';
 import { pauseScreen, resultsScreen, titleScreen } from '../ui/screens';
 import type { GameView } from './game';
@@ -20,23 +20,17 @@ export interface StageViewParts {
   bubble: Pick<RefBubble, 'hide' | 'settle'>;
   /** A touch device shows thumb controls and the pause button while racing. */
   touchDevice: boolean;
+  /**
+   * The scene's podium, where it has one: the riders stand up on it. The page's labels follow
+   * the points it reports. Absent (a test), the overlay still runs, over whatever is behind.
+   */
+  stage?: {
+    show(entries: readonly PodiumEntry[], sink: LabelSink): void;
+    frame(beside: boolean): void;
+    hide(): void;
+  };
   /** A new race: the HUD painter forgets what it has shown. */
   onNewRace(): void;
-}
-
-/** Kit colours by rider id, as CSS, for the figures on the podium. */
-function podiumKits(of: Race): Record<string, { jersey: string; shorts: string; helmet: string }> {
-  const kits: Record<string, { jersey: string; shorts: string; helmet: string }> = {};
-  of.riders.forEach((rider, i) => {
-    const kit = KITS[i % KITS.length];
-    if (!kit) return;
-    kits[rider.profile.id] = {
-      jersey: css(kit.jersey),
-      shorts: css(kit.shorts),
-      helmet: css(kit.helmet),
-    };
-  });
-  return kits;
 }
 
 /** What each screen change does to the page: which layers show, and what is over the race. */
@@ -47,6 +41,12 @@ export function createStageView(parts: StageViewParts): GameView {
   const dropPodium = (): void => {
     podium?.dispose();
     podium = null;
+  };
+  /** The podium is still standing in the scene (the results go up in front of it). */
+  let stageUp = false;
+  const hideStage = (): void => {
+    stageUp = false;
+    parts.stage?.hide();
   };
   const raceChrome = (on: boolean): void => {
     hud.setVisible(on);
@@ -61,6 +61,7 @@ export function createStageView(parts: StageViewParts): GameView {
   return {
     title(handlers) {
       dropPodium();
+      hideStage();
       raceChrome(false);
       thumbs(false);
       bubble.hide();
@@ -70,6 +71,7 @@ export function createStageView(parts: StageViewParts): GameView {
     },
     race() {
       dropPodium();
+      hideStage();
       screens.replaceChildren();
       bubble.hide();
       raceChrome(true);
@@ -99,12 +101,29 @@ export function createStageView(parts: StageViewParts): GameView {
       bubble.hide();
       dropPodium();
       // The podium is instant, then the numbers.
-      podium = createPodium({ results: table, kits: podiumKits(race), onDone });
-      screens.replaceChildren(podium.root);
+      const made = createPodium({
+        results: table,
+        onDone,
+        onBeat: (beat) => parts.stage?.frame(beat >= 2),
+      });
+      podium = made;
+      screens.replaceChildren(made.root);
+      // Those who finished on the podium stand on it in the scene, in the kits they raced in.
+      const entries = podiumSlots(table).flatMap(({ place, rider }) => {
+        const index = race.riders.findIndex((r) => r.profile.id === rider?.id);
+        return rider && index >= 0 ? [{ rider: index, place }] : [];
+      });
+      if (parts.stage && !made.root.classList.contains('wp-none')) {
+        parts.stage.show(entries, (points) => made.moveLabels(points));
+        stageUp = true;
+      }
     },
     results(table, handlers, best) {
       dropPodium();
-      screens.replaceChildren(resultsScreen(table, handlers, best));
+      const screen = resultsScreen(table, handlers, best);
+      // Over the podium on a wide screen, the results sit to the right of it, as the prize card did.
+      screen.classList.toggle('over-podium', stageUp);
+      screens.replaceChildren(screen);
     },
   };
 }

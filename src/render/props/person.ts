@@ -1,7 +1,14 @@
 import { LIFE, rigFor } from '../riderRound';
 import { DEFAULT_STYLE } from '../look';
 import type { Vec3 } from '../meshBuilder';
-import { PERSON_POSES, PERSON_SCALE, personFigure, type PersonPose } from '../personBody';
+import {
+  HEIGHTS,
+  PERSON_POSES,
+  PERSON_SCALE,
+  personFigure,
+  physiqueOf,
+  type PersonPose,
+} from '../personBody';
 import { cheering, reaching } from './motionKit';
 import { BARRIER } from './streetKit';
 import { type PropBuilder, shadeOf } from './propKit';
@@ -101,7 +108,15 @@ export interface PersonOptions {
   readonly reacts?: 'cheer' | 'reach';
 }
 
-/** A person facing +z in a pose and one of the six shirt looks, as a figure in the rider's own body. */
+/** A seed from a place on the ground: the same spot gives the same person on every load. */
+export function placeSeed(x: number, z: number): number {
+  return (Math.round(x * 4) * 73856093) ^ (Math.round(z * 4) * 19349663);
+}
+
+/**
+ * A person facing +z in a pose and one of the six shirt looks, as a figure in the rider's own body. His
+ * build, leg length and height come from where he stands, so a crowd is people, not copies.
+ */
 export function person(
   b: PropBuilder,
   pose: PersonPose,
@@ -110,16 +125,21 @@ export function person(
 ): void {
   const top = CROWD_BARRIER_TOP / PERSON_SCALE;
   const bottle = options.bottle ?? shirt;
+  const { x, z } = b.place;
+  const { physique, height } = physiqueOf(placeSeed(x, z));
+  // Only a man whose hands go to a fixed spot (the barrier) needs a figure of his own height; the rest
+  // share one and are simply placed taller or shorter.
+  const own = pose === 'leaning' ? height : 1;
   b.tag = 'people';
   b.placeFigure(
     () =>
       options.reacts === 'cheer'
-        ? cheering(pose, shirt, bottle, top)
+        ? cheering(pose, shirt, bottle, top, physique, own)
         : options.reacts === 'reach'
-          ? reaching(shirt, bottle, top)
-          : personFigure(pose, shirt, bottle, top).geometry,
-    PERSON_SCALE,
-    () => personFigure(pose, shirt, bottle, top, true).geometry,
+          ? reaching(shirt, bottle, top, physique)
+          : personFigure(pose, shirt, bottle, top, false, physique, own).geometry,
+    PERSON_SCALE * height,
+    () => personFigure(pose, shirt, bottle, top, true, physique, own).geometry,
   );
 }
 
@@ -131,7 +151,8 @@ export function offeringReach(shirt: number): number {
   const { geometry } = personFigure('offering', shirt);
   geometry.computeBoundingBox();
   const hand = LIFE.hand * rigFor(DEFAULT_STYLE).hand;
-  return Math.max(-geometry.boundingBox!.min.z, hand) * PERSON_SCALE;
+  // The tallest a handler is drawn reaches furthest.
+  return Math.max(-geometry.boundingBox!.min.z, hand) * PERSON_SCALE * HEIGHTS[HEIGHTS.length - 1]!;
 }
 
 /** How far ahead of a leaning person's middle the barrier is (his hands are on it), metres. */

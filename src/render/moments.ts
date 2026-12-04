@@ -24,7 +24,7 @@ import type { TerrainField } from './terrainField';
 
 export interface DogRun {
   readonly side: 1 | -1;
-  /** The fence's distance from the centerline (the dog runs 1 m inside it). */
+  /** The fence's distance from the centerline (the dog runs behind it: see `dogLateral`). */
   readonly lateral: number;
   readonly from: number;
   readonly to: number;
@@ -45,6 +45,9 @@ export function pickDogRun(lines: readonly Line[]): DogRun | null {
   return null;
 }
 
+/** How far from the centerline the dog runs: behind the fence, in its own field, not on the road's verge. */
+export const dogLateral = (run: DogRun): number => run.lateral + 1.2;
+
 interface Path {
   readonly step: number;
   readonly x: Float32Array;
@@ -58,7 +61,7 @@ function pathOf(track: Track, field: TerrainField, run: DogRun): Path {
   const n = Math.ceil((run.to - run.from) / STEP) + 1;
   const [x, y, z] = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
   for (let i = 0; i < n; i++) {
-    const p = toWorld(track, run.from + i * STEP, run.side * (run.lateral - 1.2));
+    const p = toWorld(track, run.from + i * STEP, run.side * dogLateral(run));
     x[i] = p.x;
     z[i] = p.z;
     y[i] = field.heightAt(p.x, p.z);

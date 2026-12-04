@@ -34,6 +34,7 @@ import {
   parseRiderModel,
   parseStyle,
 } from './render/look';
+import { parsePicture } from './render/picture';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
@@ -42,6 +43,7 @@ import { createBodyLayer } from './ui/bodyLayer';
 import { parseEmptySound } from './ui/emptyPush';
 import { createRefBubble } from './ui/bubble';
 import { createBests, createCoursePick } from './ui/courseMemory';
+import { createFlyMode } from './ui/flyMode';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
 import { createPauseButton } from './ui/pauseButton';
@@ -63,6 +65,11 @@ const params = new URLSearchParams(location.search);
  */
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
 const stage = must<HTMLElement>('#stage');
+/**
+ * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
+ * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
+ */
+const fly = params.has('fly') ? createFlyMode(window, stage, Number(params.get('fly')) || 0) : null;
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
 
@@ -89,7 +96,7 @@ const flyby = parseFlyby(params);
 const cam = parseCamera(params, DEV_AIDS);
 /** Dev aid: ?motochase=12 parks the ref's moto 12 m ahead of the player to judge its look. */
 const motoChase = parseMotoChase(params, DEV_AIDS);
-if (flyby) installFlybyTitle(stage);
+if (flyby && !fly) installFlybyTitle(stage);
 let scene: GameScene | null = null;
 let easing = false;
 const frozen = DEV_AIDS && params.has('freeze');
@@ -119,7 +126,7 @@ const forcedWild = (id: CourseId, drawn: Wild): Wild => {
 };
 
 /** `?course=` is a check aid: it also becomes the remembered pick, so a reload keeps it. */
-const asked = DEV_AIDS ? params.get('course') : null;
+const asked = DEV_AIDS || fly ? params.get('course') : null;
 if (asked && (COURSE_IDS as readonly string[]).includes(asked)) coursePick.set(asked as CourseId);
 
 const { world, readoutsPort, reactions } = createWorlds(
@@ -171,7 +178,7 @@ const loop = createFrameLoop({
   poll: (dt) => input.poll(dt),
   step: (polled) => {
     easing = polled.ease;
-    if (!frozen) {
+    if (!frozen && !fly?.held()) {
       game.step({
         steer: polled.steer,
         action: polled.actionPressed,
@@ -211,7 +218,17 @@ const game = createGame({
   wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
   advance: (race, control) => stepRace(race, control, world.current.track),
   autopilot: (race) => autopilot(world.current.track, race),
-  finalTable: (race) => results(race, world.current.track),
+  finalTable: (race) => {
+    const table = results(race, world.current.track);
+    // Dev aid: ?place=2 gives the player that finishing place, to look at each prize.
+    const want = DEV_AIDS ? Number(params.get('place')) : 0;
+    const you = table.findIndex((r) => r.isPlayer);
+    if (!(want >= 1 && want <= table.length) || you < 0) return table;
+    const moved = [...table];
+    const [mine] = moved.splice(you, 1);
+    if (mine) moved.splice(want - 1, 0, mine);
+    return moved.map((r, i) => ({ ...r, place: i + 1 }));
+  },
   reactions,
   audio,
   tracker,
@@ -231,6 +248,11 @@ const game = createGame({
     pauseButton,
     bubble,
     touchDevice,
+    stage: {
+      show: (entries, sink) => scene?.showPodium(entries, sink),
+      frame: (beside) => scene?.framePodium(beside),
+      hide: () => scene?.hidePodium(),
+    },
     onNewRace: () => world.current.painter.reset(),
   }),
   after: (fn, ms) => {
@@ -285,7 +307,9 @@ async function boot(): Promise<void> {
       res: parseResolution(params, DEV_AIDS),
       riders: parseRiderModel(params, DEV_AIDS),
       cam,
-      style: parseStyle(params, DEV_AIDS || flyby),
+      style: parseStyle(params, DEV_AIDS),
+      // `?picture=a|b|c|d` (any build): the same game drawn four ways, to compare edges.
+      picture: parsePicture(params),
     },
   });
   const drawn = scene;
@@ -330,12 +354,14 @@ async function boot(): Promise<void> {
       };
     }
     if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));
-    const flying = flyby && game.screen === 'title';
+    const flying = flyby && !fly && game.screen === 'title';
     drawn.flyby = flying;
-    drawn.cinematic = flying || cam !== null;
+    drawn.fly = fly ? fly.frame(now, track, world.current.courseId) : null;
+    drawn.cinematic = flying || cam !== null || fly !== null;
     stage.classList.toggle('cinematic', drawn.cinematic);
     const view = frameView(game.shown, game.race, alpha, clock.now() / 1000, track);
     drawn.render(motoChase === null ? view : placeMotoAhead(view, motoChase));
+    fly?.afterRender(must<HTMLCanvasElement>('#view'));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows
     // rendering has stopped, whatever else the page still publishes.
     if (probing)

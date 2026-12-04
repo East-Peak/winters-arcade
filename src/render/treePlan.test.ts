@@ -115,8 +115,11 @@ describe('the orchard rows of the full lap', () => {
 });
 
 describe('the windbreaks of the full lap', () => {
-  it('has none: the study shows no hedge rows, and the olive hedge is gone', () => {
-    expect(windbreaks).toEqual([]);
+  it('has none before the valley (the study shows no hedge rows there); the valley has tree lines in its fields, 28 to 40 m out', () => {
+    expect(windbreaks.filter((t) => t.s < 4300)).toEqual([]);
+    const valley = windbreaks.filter((t) => t.s >= 4300);
+    expect(valley.length).toBeGreaterThan(40);
+    for (const t of valley) expect(Math.abs(t.lateral)).toBeGreaterThanOrEqual(28);
   });
 });
 

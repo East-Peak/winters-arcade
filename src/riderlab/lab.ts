@@ -75,6 +75,10 @@ function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 export function startRiderLab(): void {
+  if (new URLSearchParams(location.search).has('cast')) {
+    void import('./cast').then((m) => m.startCastLab());
+    return;
+  }
   if (new URLSearchParams(location.search).has('people')) {
     void import('./people').then((m) => m.startPeopleLab());
     return;

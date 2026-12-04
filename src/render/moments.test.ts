@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Line } from './lines';
-import { pickDogRun } from './moments';
+import { dogLateral, pickDogRun } from './moments';
 
 const line = (kind: Line['kind'], from: number, to: number, side: 1 | -1 = 1): Line => ({
   kind,
@@ -19,7 +19,13 @@ describe('where the dog runs', () => {
     expect(run).toEqual({ side: -1, lateral: 9, from: 812, to: 874 });
   });
 
-  it('keeps inside the fence (nearer the road than its posts)', () => {
+  it('runs on the far side of the fence: at least a metre farther from the road than its posts', () => {
+    const run = pickDogRun([line('rail', 500, 700)])!;
+    expect(dogLateral(run) - run.lateral).toBeGreaterThanOrEqual(1);
+    expect(dogLateral(run) - run.lateral).toBeLessThanOrEqual(2);
+  });
+
+  it('keeps within the length of the fence', () => {
     const run = pickDogRun([line('rail', 500, 700)])!;
     expect(run.to - run.from).toBeGreaterThanOrEqual(60);
     expect(run.from).toBeGreaterThanOrEqual(500);

@@ -47,6 +47,9 @@ export function addBottle(lump: Lump, base: V3, color: number, near = true): voi
         ring(0.004, 0.028, color),
         ring(0.12, 0.034, color),
         ring(0.146, 0.022, color),
+        // The cap screws on with a hard line, not a blend from the bottle's color.
+        ring(0.15, 0.019, color),
+        ring(0.15, 0.019, BOTTLE_CAP),
         ring(0.168, 0.015, BOTTLE_CAP),
         ring(0.186, 0.016, BOTTLE_CAP),
         ring(0.187, 0, BOTTLE_CAP),
@@ -55,6 +58,8 @@ export function addBottle(lump: Lump, base: V3, color: number, near = true): voi
         ring(0, 0, color),
         ring(0.01, 0.033, color),
         ring(0.14, 0.033, color),
+        ring(0.15, 0.02, color),
+        ring(0.15, 0.02, BOTTLE_CAP),
         ring(0.187, 0.015, BOTTLE_CAP),
         ring(0.188, 0, BOTTLE_CAP),
       ];

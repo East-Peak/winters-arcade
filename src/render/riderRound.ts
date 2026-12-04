@@ -427,6 +427,14 @@ export interface RoundJoints {
   ankles: readonly [Object3D, Object3D];
   knees: readonly [Object3D, Object3D];
   hands: readonly [Object3D, Object3D];
+  /** Left then right: the hip pivots, and the arms' two segments (the podium stands the rider up by these). */
+  hips: readonly [Object3D, Object3D];
+  upperArms: readonly [Object3D, Object3D];
+  foreArms: readonly [Object3D, Object3D];
+  /** Everything that is the bike (frame, wheels, cranks) and the pedals: hidden when the rider stands. */
+  bikeParts: readonly Object3D[];
+  /** The head's pivot, which keeps it level whatever the back does. */
+  head: Object3D;
   /** The body mesh (torso, neck, pockets): the pelvis volume is in it. */
   body: Mesh;
   /** Everything that is the rider and not the bike (so a viewer can show the bike alone). */
@@ -1350,7 +1358,8 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
         at(0, bare ? -0.04 : -0.045, bare ? -0.116 : -0.106),
         [
           { t: 0, r: bare ? 0.009 : 0.011, color: skin },
-          { t: 1, r: bare ? 0.015 : 0.007, color: skin },
+          // The tip is a shade darker: from the front it is the nose, not a smooth cheek.
+          { t: 1, r: bare ? 0.015 : 0.0105, color: shade(skin, 0.74) },
         ],
         { end: true },
       ),
@@ -1365,7 +1374,8 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
         );
       lump.patch([row(-0.0025), row(0.0025)], () => 0x8c3a30, [0, 0, -1]);
     } else {
-      lump.loft(blobRings(at(0, -0.072, -0.082), [0.016, 0.003, 0.006], 2, 0x7a3b32), 4);
+      // The mouth: a dark line across the face, wide enough to read at a distance.
+      lump.loft(blobRings(at(0, -0.072, -0.082), [0.03, 0.0075, 0.009], 2, 0x4a1f1a), 4);
     }
     if (bare) {
       // No glasses on a bare head: a brow facet over each eye, and the eyes a little larger.
@@ -1647,7 +1657,7 @@ export function glassesLump(kit: Kit): Lump {
   );
   // The lens: a smooth surface from the bar down to the W-shaped bottom, its tint a three-stop
   // vertex gradient (cool top, a blend through the middle, warm bottom), a little darkened.
-  const dark = (hex: number): number => shade(hex, 0.74);
+  const dark = (hex: number): number => shade(hex, 0.62);
   const stops = [
     dark(palette.top),
     dark(mixHex(palette.top, palette.bottom, 0.5)),
@@ -1666,6 +1676,26 @@ export function glassesLump(kit: Kit): Lump {
     );
   }
   lump.surface(grid, (r) => tint(r / lensRows), [0, 0, -1]);
+  // The frame all round the lens, not only along the top: its lower edge (the W) and a bridge over
+  // the nose, so from the front it reads as sunglasses and not a coloured band.
+  const lower = Array.from({ length: columns + 1 }, (_, c) => {
+    const u = (c / columns) * 2 - 1;
+    return top - bar - (heightAt(Math.abs(u)) - bar);
+  });
+  lump.patch(
+    [
+      lower.map((y, c) => pointAt((c / columns) * 2 - 1, y + 0.006)),
+      lower.map((y, c) => pointAt((c / columns) * 2 - 1, y)),
+    ],
+    () => palette.frame,
+    [0, 0, -1],
+  );
+  const bridgeLow = top - bar - (heightAt(0) - bar);
+  lump.patch(
+    [-0.03, 0.03].map((u) => [pointAt(u, top - bar), pointAt(u, bridgeLow)]),
+    () => palette.frame,
+    [0, 0, -1],
+  );
   // Thin arms from the lens's outer edge back to the ears.
   for (const x of [-1, 1]) {
     const edge = skullAt(0.035);
@@ -2221,6 +2251,11 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       ankles: [ankles[0]!, ankles[1]!],
       knees: [knees[0]!, knees[1]!],
       hands: [hands[0]!, hands[1]!],
+      hips: [hips[0]!, hips[1]!],
+      upperArms: [upperArms[0]!, upperArms[1]!],
+      foreArms: [foreArms[0]!, foreArms[1]!],
+      bikeParts: [bike, ...pedals],
+      head,
       body: bodyMesh,
       riderParts: [torso, ...upperArms, ...foreArms, ...hips, ...knees, ...ankles],
       wheels,
