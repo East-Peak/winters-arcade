@@ -63,7 +63,7 @@ export const spectatorProps: PropSpec[] = [
     id: 'brokenBikeRider',
     family,
     budget: 5500,
-    size: [4.31, 3.52, 1.23],
+    size: [3.95, 3.64, 1.24],
     build: (b) => brokenBikeRider(b),
   },
 ];
