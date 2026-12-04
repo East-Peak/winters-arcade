@@ -263,7 +263,7 @@ export function poseOnPodium(
 
 const CARPET = { width: 9.6, depth: 4.4 };
 /** Box colors by place: gold, silver, bronze. */
-const BOX_COLOR: Record<1 | 2 | 3, number> = { 1: 0xffd84a, 2: 0xf1f4fa, 3: 0xe29a5c };
+const BOX_COLOR: Record<1 | 2 | 3, number> = { 1: 0xffc81e, 2: 0xf1f4fa, 3: 0xe29a5c };
 const INK = 0x1d1b22;
 
 /** A digit for a box's front, drawn once to a small canvas and sampled unfiltered. */
@@ -320,7 +320,7 @@ export function buildPodiumSet(font: string): PodiumSet {
     vertexColors: true,
     flatShading: true,
     // The sun is behind the boxes' fronts, which left gold mustard and silver gray: a glow of their own.
-    emissive: 0x4a4638,
+    emissive: 0x403818,
   });
   group.add(new Mesh(geometry, material), ...numbers);
   return {

@@ -327,8 +327,9 @@ describe('the face is one egg with one strong feature', () => {
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
       const lum = color.getX(i) + color.getY(i) + color.getZ(i);
-      // Dark vertices below the shield and off the middle would be strap or cleft.
-      if (lum < 0.1 && v.y < -0.04) expect(Math.abs(v.x)).toBeLessThan(0.02);
+      // Dark vertices below the shield and off the middle would be strap or cleft (the mouth line is the one dark mark).
+      const mouth = Math.abs(v.y + 0.072) < 0.014 && Math.abs(v.x) < 0.035;
+      if (lum < 0.1 && v.y < -0.04 && !mouth) expect(Math.abs(v.x)).toBeLessThan(0.02);
     }
   });
 });

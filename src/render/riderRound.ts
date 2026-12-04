@@ -1359,7 +1359,7 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
         [
           { t: 0, r: bare ? 0.009 : 0.011, color: skin },
           // The tip is a shade darker: from the front it is the nose, not a smooth cheek.
-          { t: 1, r: bare ? 0.015 : 0.007, color: shade(skin, 0.84) },
+          { t: 1, r: bare ? 0.015 : 0.0105, color: shade(skin, 0.74) },
         ],
         { end: true },
       ),
@@ -1375,7 +1375,7 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
       lump.patch([row(-0.0025), row(0.0025)], () => 0x8c3a30, [0, 0, -1]);
     } else {
       // The mouth: a dark line across the face, wide enough to read at a distance.
-      lump.loft(blobRings(at(0, -0.072, -0.082), [0.027, 0.0045, 0.007], 2, 0x5a2822), 4);
+      lump.loft(blobRings(at(0, -0.072, -0.082), [0.03, 0.0075, 0.009], 2, 0x4a1f1a), 4);
     }
     if (bare) {
       // No glasses on a bare head: a brow facet over each eye, and the eyes a little larger.
@@ -1664,7 +1664,7 @@ export function glassesLump(kit: Kit): Lump {
   );
   // The lens: a smooth surface from the bar down to the W-shaped bottom, its tint a three-stop
   // vertex gradient (cool top, a blend through the middle, warm bottom), a little darkened.
-  const dark = (hex: number): number => shade(hex, 0.74);
+  const dark = (hex: number): number => shade(hex, 0.62);
   const stops = [
     dark(palette.top),
     dark(mixHex(palette.top, palette.bottom, 0.5)),
