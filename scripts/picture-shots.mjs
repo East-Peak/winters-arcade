@@ -1,3 +1,4 @@
+/* global document */
 // Picture experiment shots (display only, not part of any check): the same frozen fly-camera views in
 // each ?picture= version, as the page shows them on a 2x desktop screen.
 // usage: npm run build && node scripts/picture-shots.mjs <out-dir> [--at 5880,2440,820] [--pictures a,b,c,d]
