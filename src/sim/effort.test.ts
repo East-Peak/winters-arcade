@@ -4,6 +4,7 @@ import {
   canAttack,
   canPush,
   drinkBottle,
+  fatigueMultiplier,
   gainMatch,
   newEffort,
   powerMultiplier,
@@ -246,5 +247,21 @@ describe('boosts lit with a duration scale (launch pads)', () => {
     let e = attack(rider({ matches: 5 }));
     e = tickEffort(e, 2, flat);
     expect(attack(e).attackTimeLeft).toBe(T.attackDuration);
+  });
+});
+
+describe('the fatigue part of the power multiplier', () => {
+  it('is what the power multiplier is when nothing is burning, and one with full Legs', () => {
+    for (const legs of [1, 0.9, 0.5, 0.2, 0]) {
+      const e = { ...newEffort(3), legs };
+      expect(fatigueMultiplier(e)).toBe(powerMultiplier(e));
+    }
+    expect(fatigueMultiplier(newEffort(3))).toBe(1);
+  });
+
+  it('ignores a boost that is burning (that is the boost’s part)', () => {
+    const burning = { ...newEffort(3), legs: 0.5, attackTimeLeft: 2, stack: 2 };
+    expect(fatigueMultiplier(burning)).toBe(fatigueMultiplier({ ...burning, attackTimeLeft: 0 }));
+    expect(powerMultiplier(burning)).toBeGreaterThan(fatigueMultiplier(burning));
   });
 });

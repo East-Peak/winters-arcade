@@ -2,6 +2,23 @@ import { finishLine, occurrences, type CourseDefinition } from '../track/course'
 import { GAME } from './config';
 
 /**
+ * How a computer rider answers a move: plain numbers and flags, no code, so the overnight league can
+ * evolve them. The allocation (`allocation.ts`) reads them once a second.
+ */
+export interface Tactics {
+  /** The gap to the move (seconds) at which this rider starts to care. */
+  readonly care: number;
+  /** How willing it is to work, 0 to 1: the chance, each second it could, that it steps up. */
+  readonly willing: number;
+  /** Will it jump across to a move that is a few seconds up the road. */
+  readonly bridges: boolean;
+  /** How long it pulls on the front before it swings off, seconds. */
+  readonly pull: number;
+  /** The Legs under which it gives up the work (0 to 1). */
+  readonly floor: number;
+}
+
+/**
  * The bunch. Fictional riders with harmless quirks — no real names, nobody's expense.
  * `strength` scales power; the player is exactly 1.
  */
@@ -20,6 +37,13 @@ export interface RiderProfile {
   readonly timid?: boolean;
   /** Start slot: 0 is the front of the bunch. */
   readonly slot: number;
+  /**
+   * The alliance this rider rides in, by name (a shared kit color): allies do not chase each other
+   * and block for each other. Only a course with tactics has them; the slice's riders have none.
+   */
+  readonly ally?: string;
+  /** How it answers a move (computer riders, on a course with tactics only). */
+  readonly tactics?: Tactics;
 }
 
 /** A landmark an attack is placed against: the earliest KOM, or the finish line. */
@@ -73,8 +97,10 @@ export function rosterFor(
   plan: readonly RiderPlan[] = ROSTER,
 ): RiderProfile[] {
   // A landmark the course does not have (no KOM) takes its attacks with it: no climb, no attack there.
-  return plan.map(({ attackFrom, attackBy, ...profile }) => ({
+  return plan.map(({ attackFrom, attackBy, ally, tactics, ...profile }) => ({
     ...profile,
+    ...(course.tactics === true && ally !== undefined && { ally }),
+    ...(course.tactics === true && tactics !== undefined && { tactics }),
     attacksAt: placeAttacksOnPads(
       course,
       attackBy.flatMap((by, i) => {
@@ -97,6 +123,9 @@ export const PLAYER_ID = 'you';
  *  - Metronome is steady, two attacks.
  *  - The Limpet sits in all day and stacks three boosts in the sprint (1820, 1850, 1875).
  *  - The Rookie goes early (420, 700): sometimes it sticks.
+ *
+ * Alliances (B4, the full lap only): the player with the Metronome (rose), the Diesel with the
+ * Limpet (teal), the Featherweight with the Rookie (amber). Each pair shares a kit jersey.
  */
 export const ROSTER: readonly RiderPlan[] = [
   {
@@ -109,6 +138,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [],
     takesBottle: false,
     slot: 4,
+    ally: 'rose',
   },
   {
     id: 'diesel',
@@ -120,6 +150,8 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-135],
     takesBottle: true,
     slot: 0,
+    ally: 'teal',
+    tactics: { care: 1.5, willing: 0.6, bridges: true, pull: 12, floor: 0.4 },
   },
   {
     id: 'feather',
@@ -131,6 +163,8 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-460, -90, -130],
     takesBottle: true,
     slot: 1,
+    ally: 'amber',
+    tactics: { care: 3, willing: 0.35, bridges: true, pull: 8, floor: 0.5 },
   },
   {
     id: 'metronome',
@@ -142,6 +176,8 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-270, -140],
     takesBottle: true,
     slot: 2,
+    ally: 'rose',
+    tactics: { care: 2, willing: 0.7, bridges: false, pull: 14, floor: 0.35 },
   },
   {
     id: 'limpet',
@@ -154,6 +190,8 @@ export const ROSTER: readonly RiderPlan[] = [
     takesBottle: true,
     timid: true,
     slot: 3,
+    ally: 'teal',
+    tactics: { care: 4, willing: 0.15, bridges: false, pull: 6, floor: 0.6 },
   },
   {
     id: 'rookie',
@@ -166,5 +204,7 @@ export const ROSTER: readonly RiderPlan[] = [
     takesBottle: false,
     timid: true,
     slot: 5,
+    ally: 'amber',
+    tactics: { care: 3, willing: 0.3, bridges: true, pull: 5, floor: 0.5 },
   },
 ];
