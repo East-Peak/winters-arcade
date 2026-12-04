@@ -24,7 +24,7 @@ export interface FlyMode {
 }
 
 const HELP =
-  'WASD fly · drag look · E/Q up/down · Shift fast · ↑/↓ 50 m along the road · [ ] 500 m · G go to · R race on/off · P screenshot · H hide';
+  'WASD fly · drag look · E/Q up/down · Shift fast · ↑/↓ 50 m along the road · [ ] 500 m · G go to · R race on/off · P screenshot · H hide · 1-4 picture (today, smooth, sharp, sharp + smoothed edges)';
 
 /** Key to the axis it pushes and which way. */
 const AXES: Record<string, readonly ['forward' | 'right' | 'up', 1 | -1]> = {
@@ -38,6 +38,8 @@ const AXES: Record<string, readonly ['forward' | 'right' | 'up', 1 | -1]> = {
   c: ['up', -1],
 };
 const JUMPS: Record<string, number> = { arrowup: 50, arrowdown: -50, ']': 500, '[': -500 };
+/** Keys 1 to 4 reload the page on that picture (edge smoothing is fixed when the page starts), at the same place. */
+const PICTURE_KEYS: Record<string, string> = { '1': 'a', '2': 'b', '3': 'c', '4': 'd' };
 
 export function createFlyMode(win: Window, stage: HTMLElement, startAt: number): FlyMode {
   const doc = win.document;
@@ -68,6 +70,8 @@ export function createFlyMode(win: Window, stage: HTMLElement, startAt: number):
   let last: number | null = null;
   let label = '';
   let name = 'fly.png';
+  let lastS = startAt;
+  const pictureId = (new URL(win.location.href).searchParams.get('picture') ?? 'a').toLowerCase();
 
   const typing = (event: Event): boolean => event.target === goTo;
 
@@ -94,6 +98,12 @@ export function createFlyMode(win: Window, stage: HTMLElement, startAt: number):
       else if (key === 'p') wantShot = true;
       else if (key === 'h') root.classList.toggle('hidden');
       else if (key === 'g') goTo.focus();
+      else if (key in PICTURE_KEYS) {
+        const url = new URL(win.location.href);
+        url.searchParams.set('picture', PICTURE_KEYS[key]!);
+        url.searchParams.set('fly', String(Math.round(lastS)));
+        win.location.assign(url.toString());
+      }
     },
     true,
   );
@@ -156,10 +166,12 @@ export function createFlyMode(win: Window, stage: HTMLElement, startAt: number):
         dt,
       );
       const spot = locate(track, pose.x, pose.z);
+      // A reload on another picture comes back a little short of here, as `overRoad` stands back 12 m.
+      lastS = spot.s + 12;
       const road = overRoad(track, spot.s, 0);
       label = describeFly(course, spot, pose.y - road.y);
-      name = shotName(course, spot);
-      const text = `${label}${raceHeld ? '' : ' · race running'}`;
+      name = shotName(course, spot).replace('.png', `-${pictureId}.png`);
+      const text = `${label} · picture ${pictureId}${raceHeld ? '' : ' · race running'}`;
       if (where.textContent !== text) where.textContent = text;
       return pose;
     },

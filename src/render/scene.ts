@@ -69,6 +69,7 @@ import { withRunOut } from './runout';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { flyTarget, locate, type FlyPose } from './fly';
+import { pictureSize, type Picture } from './picture';
 import { createRoundMoto, MOTO } from './motoRound';
 import { testCameraPose, type TestCamera } from './testCameras';
 import type { FrameView } from './view';
@@ -89,6 +90,8 @@ export interface SceneOptions {
     cam?: TestCamera | null;
     /** The round riders' caricature, 0 (life) to 1 (toy). */
     style?: number;
+    /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Today's picture when absent. */
+    picture?: Picture;
   };
 }
 
@@ -242,7 +245,7 @@ export class GameScene {
     this.zones = sceneryFor(track.course);
     this.renderer = new WebGLRenderer({
       canvas,
-      antialias: false,
+      antialias: options.look?.picture?.aa ?? false,
       powerPreference: 'high-performance',
     });
     // Phones reclaim the GPU from background tabs. Ask for it back and say so meanwhile.
@@ -737,7 +740,13 @@ export class GameScene {
     const heights = internalHeights(this.options.look?.res ?? null);
     const internalHeight = Math.min(height, aspect < 1 ? heights.portrait : heights.landscape);
     this.renderer.setPixelRatio(1);
-    this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
+    const picture = this.options.look?.picture;
+    // The picture experiment: smooth scaling in place of hard pixels, and the screen's own pixels.
+    this.canvas.style.imageRendering = picture?.smooth ? 'auto' : '';
+    if (picture?.high) {
+      const size = pictureSize(width, height, window.devicePixelRatio || 1);
+      this.renderer.setSize(size.width, size.height, false);
+    } else this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
   }

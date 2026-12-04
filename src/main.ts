@@ -34,6 +34,7 @@ import {
   parseRiderModel,
   parseStyle,
 } from './render/look';
+import { parsePicture } from './render/picture';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
@@ -307,6 +308,8 @@ async function boot(): Promise<void> {
       riders: parseRiderModel(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS),
+      // `?picture=a|b|c|d` (any build): the same game drawn four ways, to compare edges.
+      picture: parsePicture(params),
     },
   });
   const drawn = scene;
