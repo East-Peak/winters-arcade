@@ -68,6 +68,7 @@ import { mergeStatic } from './mergeStatic';
 import { withRunOut } from './runout';
 import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
 import { bunchOf, createFlybyDirector } from './flyby';
+import { flyTarget, locate, type FlyPose } from './fly';
 import { createRoundMoto, MOTO } from './motoRound';
 import { testCameraPose, type TestCamera } from './testCameras';
 import type { FrameView } from './view';
@@ -143,6 +144,8 @@ function disposeTree(root: Object3D): void {
   }
 }
 
+/** The fly camera's lens, degrees: a little wider than the chase camera, to take in a scene. */
+const FLY_FOV = 58;
 /** How far past the gantry the podium stands, metres: the camera, down the road from it, never sees the lettering. */
 const PODIUM_BEYOND_LINE = 30;
 
@@ -746,6 +749,8 @@ export class GameScene {
   cinematic = false;
   /** The title flyby: a director picks the camera each frame from the bunch's own positions. */
   flyby = false;
+  /** The fly camera (`?fly`): when set, the picture is taken from this pose and not from behind the player. */
+  fly: FlyPose | null = null;
   private readonly flybyDirector = createFlybyDirector();
   private shownCinematic = false;
 
@@ -808,7 +813,19 @@ export class GameScene {
 
     const player = view.riders[0];
     if (this.podium) this.renderPodium(view.time);
-    else if (player) {
+    else if (this.fly) {
+      // The fly camera goes where it is put: the sky and the ridges still ride along with it.
+      const look = flyTarget(this.fly);
+      this.camera.position.set(this.fly.x, this.fly.y, this.fly.z);
+      this.camera.lookAt(look.x, look.y, look.z);
+      if (Math.abs(this.camera.fov - FLY_FOV) > 0.05) {
+        this.camera.fov = FLY_FOV;
+        this.camera.updateProjectionMatrix();
+      }
+      this.sky.position.copy(this.camera.position);
+      this.setBackdrop(hillsShare(this.zones, locate(track, this.fly.x, this.fly.z).s));
+      this.backdrop.position.set(this.fly.x, this.fly.y * 0.7, this.fly.z);
+    } else if (player) {
       const cam = this.options.look?.cam;
       const pose = this.flyby
         ? this.flybyDirector.pose(

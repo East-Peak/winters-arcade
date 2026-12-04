@@ -58,6 +58,49 @@ body {
   display: none !important;
 }
 
+/* The fly camera (?fly): only the picture, and a readout that says where the camera is. */
+#stage.fly > :not(#view) {
+  display: none !important;
+}
+#stage.fly #view {
+  cursor: grab;
+}
+.fly-readout {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 50;
+  max-width: min(92vw, 760px);
+  padding: 8px 10px;
+  background: rgba(20, 20, 26, 0.82);
+  color: #f4f1e8;
+  font:
+    13px/1.4 ui-monospace,
+    Menlo,
+    monospace;
+  border-radius: 6px;
+}
+.fly-readout.hidden {
+  display: none;
+}
+.fly-where {
+  font-size: 16px;
+  font-weight: 700;
+}
+.fly-goto {
+  width: 9ch;
+  margin: 6px 0 4px;
+  padding: 2px 6px;
+  background: #f4f1e8;
+  color: #14141a;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+}
+.fly-help {
+  opacity: 0.75;
+}
+
 /* Stacking, bottom to top: view, touch controls, HUD, the ref's bubble, screens, sound toggle. */
 #touch {
   position: absolute;
