@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Mesh } from 'three';
+import { Vector3, type Mesh } from 'three';
+import { Bakery, type BakeJob } from './bakery';
+import { toWorld } from '../track/query';
 import { COURSE_IDS, loadTrack } from '../track';
 import { FOG_FAR } from './cull';
 import { withRunOut } from './runout';
@@ -116,5 +118,57 @@ describe('how much the facets vary near the road', () => {
     expect(facetSpread(36)).toBeCloseTo(0.06, 3);
     expect(facetSpread(60)).toBeCloseTo(0.12, 3);
     expect(facetSpread(400)).toBeCloseTo(0.12, 3);
+  });
+});
+
+describe('the terrain built around the start first, the rest by the bakery', () => {
+  const track = loadTrack('winters');
+  const field = createTerrainField(track);
+  const zones = sceneryFor(track.course);
+  const start = toWorld(track, 0, 0);
+  const trianglesOf = (g: { children: unknown[] }): number =>
+    (g.children as Mesh[]).reduce((n, m) => n + m.geometry.getAttribute('position').count / 3, 0);
+
+  it('builds only the tiles near the start at once, leaving the others empty and each with a job', () => {
+    const eager = buildTerrainMesh(field, zones);
+    const lazy = buildTerrainMesh(field, zones, { x: start.x, z: start.z, radius: 760 });
+    const jobs = lazy.userData.jobs as BakeJob[];
+    expect(jobs.length).toBeGreaterThan(5);
+    expect(lazy.children.length).toBe(eager.children.length);
+    expect(trianglesOf(lazy)).toBeGreaterThan(0);
+    expect(trianglesOf(lazy)).toBeLessThan(trianglesOf(eager) * 0.4);
+    expect(eager.userData.jobs ?? []).toEqual([]);
+  });
+
+  it('gives every empty tile a sphere to be culled by, covering the tile it will become', () => {
+    const eager = buildTerrainMesh(field, zones);
+    const lazy = buildTerrainMesh(field, zones, { x: start.x, z: start.z, radius: 760 });
+    const byName = new Map((eager.children as Mesh[]).map((m) => [m.name, m]));
+    for (const m of lazy.children as Mesh[]) {
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      const sphere = m.geometry.boundingSphere!;
+      expect(sphere).not.toBeNull();
+      const real = byName.get(m.name)!.geometry;
+      real.computeBoundingSphere();
+      const r = real.boundingSphere!;
+      // The real tile lies inside the stand-in sphere.
+      expect(sphere.center.distanceTo(r.center) + r.radius).toBeLessThanOrEqual(
+        sphere.radius + 1e-6,
+      );
+    }
+  });
+
+  it('is the same ground once the jobs have run: every tile has the triangles it has when built at once', () => {
+    const eager = buildTerrainMesh(field, zones);
+    const lazy = buildTerrainMesh(field, zones, { x: start.x, z: start.z, radius: 760 });
+    const bakery = new Bakery(lazy.userData.jobs as BakeJob[], () => 0);
+    bakery.step(Infinity, new Vector3(start.x, 0, start.z));
+    expect(bakery.pending).toBe(0);
+    expect(trianglesOf(lazy)).toBe(trianglesOf(eager));
+    const count = (g: { children: unknown[] }): Record<string, number> =>
+      Object.fromEntries(
+        (g.children as Mesh[]).map((m) => [m.name, m.geometry.getAttribute('position').count]),
+      );
+    expect(count(lazy)).toEqual(count(eager));
   });
 });

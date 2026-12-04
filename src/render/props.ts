@@ -52,6 +52,7 @@ import {
   type PersonLod,
 } from './personLod';
 import { buildMoments, pickDogRun } from './moments';
+import { flatProbeItems } from './flatProbe';
 import { groundDetailJobs } from './groundDetail';
 import { MAST_TOP } from './props/landmarks';
 import { usePhoto } from './photoMaterial';
@@ -500,9 +501,11 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     group.add(traffic.group);
     group.userData.traffic = traffic;
   }
+  const meshOfTile = new Map<PropBuilder, Mesh>();
   for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.buildBase(), material);
     mesh.userData.far = true;
+    meshOfTile.set(tile, mesh);
     group.add(mesh);
     // The smooth things in this tile (people, tents, posts, bales...): the riders' own material, in two
     // versions the scene swaps by distance. The far one is made now, everywhere; the near one now only
@@ -632,6 +635,11 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
       addCrowd(photos, PERSON_MARGIN, PEOPLE_NEAR_AT);
     }
   }
+  // What the pop-out probe follows among the flat props: each item with the tile mesh that draws it.
+  group.userData.flatProbe = flatProbeItems(roadside.placements).flatMap((item) => {
+    const mesh = meshOfTile.get(tileOf(item.x, item.z));
+    return mesh ? [{ mesh, item }] : [];
+  });
   // The two things that move along the road: a windmill's wheel and a dog (each one small mesh).
   const moments = buildMoments(
     track,

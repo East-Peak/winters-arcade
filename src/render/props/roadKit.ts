@@ -74,27 +74,36 @@ export function steelPostLump(near = true): Lump {
 }
 
 /** A hay bale, 1 m by 0.5 by 0.5: rounded corners, two bands of twine round it. */
-export function baleLump(near = true): Lump {
+export function baleLump(near = true, tone = 0): Lump {
   const lump = new Lump();
+  const hay = shade(PALETTE.hay, [1, 0.88, 1.08][tone % 3]!);
   // Far, the bale is a four-sided block, so its faces carry the shape: a lit top, a dark underside.
   const faces = (a: number): number =>
-    Math.sin(a) > 0.5
-      ? shade(PALETTE.hay, 1.1)
-      : Math.sin(a) < -0.5
-        ? shade(PALETTE.hay, 0.72)
-        : PALETTE.hay;
-  rbox(lump, [0, 0, 0], [0.5, 0.25, 0.25], near ? PALETTE.hay : faces, {
-    bevel: near ? 0.08 : 0.04,
-    sides: near ? 8 : 4,
-    lite: !near,
-  });
-  const twine = shade(PALETTE.hay, 0.55);
+    Math.sin(a) > 0.5 ? shade(hay, 1.1) : Math.sin(a) < -0.5 ? shade(hay, 0.72) : hay;
+  if (near) {
+    // Three flakes of straw, side by side, in two tones: the bale reads as pressed layers, not one lump.
+    for (let i = 0; i < 3; i++) {
+      const tone = shade(hay, i % 2 === 0 ? 1.05 : 0.92);
+      rbox(lump, [-0.33 + i * 0.33, 0, 0], [0.175, 0.25, 0.25], tone, { bevel: 0.035, sides: 6 });
+    }
+    // The cut ends: a darker face with two pale straw lines across it.
+    for (const x of [-0.505, 0.505]) {
+      rbox(lump, [x, 0, 0], [0.008, 0.215, 0.215], shade(hay, 0.7), { sides: 8, lite: true });
+      for (const y of [-0.08, 0.08]) {
+        const line = { sides: 4, lite: true } as const;
+        rbox(lump, [x * 1.012, y, 0], [0.006, 0.014, 0.18], shade(hay, 1.18), line);
+      }
+    }
+  } else {
+    rbox(lump, [0, 0, 0], [0.5, 0.25, 0.25], faces, { bevel: 0.04, sides: 4, lite: true });
+  }
+  const twine = shade(PALETTE.hay, 0.42);
   for (const x of [-0.2, 0.2]) {
     // A band round the bale: a thin rounded ring a hair bigger than it, across its width.
     rbox(
       lump,
       [x, 0, 0],
-      [0.012, 0.257, 0.257],
+      [0.016, 0.262, 0.262],
       twine,
       near ? { bevel: 0.01, sides: 8, e: 0.35 } : { sides: 4, lite: true },
     );

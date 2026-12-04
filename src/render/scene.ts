@@ -41,8 +41,8 @@ import { buildTerrainMesh } from './terrainMesh';
 import { FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
-import { chooseCrowd, type PersonLod } from './personLod';
-import { Bakery } from './bakery';
+import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
+import { Bakery, type BakeJob } from './bakery';
 import {
   buildPodiumSet,
   moodFor,
@@ -58,6 +58,8 @@ import {
 
 /** Before the first frame the near models are made within this far of the start, metres; the rest are baked after. */
 const NEAR_AT_START = 150;
+/** The ground is built before the first frame within this many metres of the start (the fog ends at 560 m). */
+const TERRAIN_EAGER = 560;
 /** A slice of baking after each frame, milliseconds. */
 const BAKE_SLICE_MS = 8;
 /** A tile this near the camera counts as near: its near model must be ready before a frame is measured, metres. */
@@ -144,6 +146,10 @@ function disposeTree(root: Object3D): void {
 /** How far past the gantry the podium stands, metres: the camera, down the road from it, never sees the lettering. */
 const PODIUM_BEYOND_LINE = 30;
 
+/** What is baked around the podium before it is shown: how far, metres, and for how long at most, ms. */
+const PODIUM_BAKE_RANGE = 220;
+const PODIUM_BAKE_MS = 900;
+
 export interface PodiumEntry {
   /** Index of the rider in the race (the actor that stands there). */
   readonly rider: number;
@@ -208,6 +214,8 @@ export class GameScene {
   private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
   /** The crowds, each in a near and a far version: the distance picks one. */
   private crowds: PersonLod[] = [];
+  /** The flat roadside things the pop-out probe follows, each with the tile mesh that draws it. */
+  private flatProbe: { mesh: Object3D; item: ProbeItem }[] = [];
   private readonly forward = new Vector3();
   /** The near models of the crowds and things far from the start, baked in slices after the first frame. */
   private bakery: Bakery | null = null;
@@ -302,9 +310,21 @@ export class GameScene {
       nearAround: NEAR_AT_START,
     });
     this.bakery = (props.userData.bakery as Bakery | undefined) ?? null;
+    // The ground within sight of the start is built now; the rest of the lap's ground waits for the bakery.
+    const startAt = toWorld(shown, 0, 0);
+    const terrain = buildTerrainMesh(field, this.zones, {
+      x: startAt.x,
+      z: startAt.z,
+      radius: TERRAIN_EAGER,
+    });
+    const terrainJobs = terrain.userData.jobs as BakeJob[];
+    if (terrainJobs.length > 0) {
+      if (this.bakery) this.bakery.add(terrainJobs);
+      else this.bakery = new Bakery(terrainJobs);
+    }
     this.bakeTotal = this.bakery?.total ?? 0;
     root.add(
-      buildTerrainMesh(field, this.zones),
+      terrain,
       buildRoad(
         shown,
         pieces(track.course, 'feed').map((feed) => catchWindow(feed.handUp)),
@@ -329,7 +349,8 @@ export class GameScene {
     const tiles: GameScene['tiles'] = [];
     root.traverse((node) => {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
-      node.geometry.computeBoundingSphere();
+      // A mesh the bakery has yet to fill carries the sphere it will fill: that one stands.
+      if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
       const sphere = node.geometry.boundingSphere;
       // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
       if (sphere) {
@@ -342,6 +363,11 @@ export class GameScene {
     });
     this.tiles = tiles;
     this.crowds = [];
+    this.flatProbe = [];
+    root.traverse((node) => {
+      const found = node.userData.flatProbe as GameScene['flatProbe'] | undefined;
+      if (found) this.flatProbe.push(...found);
+    });
     root.traverse((node) => {
       if (node.userData.personLod) this.crowds.push(node.userData.personLod as PersonLod);
     });
@@ -473,6 +499,28 @@ export class GameScene {
     const [w, h] = [this.renderer.domElement.width, this.renderer.domElement.height];
     const p = new Vector3();
     const eye = this.camera.position;
+    const add = (item: ProbeItem, model: string): void => {
+      if (Math.hypot(item.x - eye.x, item.z - eye.z) > radius) return;
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let k = 0; k < 8; k++) {
+        p.set(
+          item.x + (k & 1 ? 1 : -1) * item.width * 0.5,
+          item.y + (k & 2 ? item.height : 0),
+          item.z + (k & 4 ? 1 : -1) * item.width * 0.5,
+        ).project(this.camera);
+        // Behind the eye (or on its plane) projects to nonsense: the whole box is skipped.
+        if (p.z > 1 || p.z < -1) {
+          out.push({ id: item.id, kind: item.kind, model, box: null });
+          return;
+        }
+        const [sx, sy] = [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
+        x0 = Math.min(x0, sx);
+        y0 = Math.min(y0, sy);
+        x1 = Math.max(x1, sx);
+        y1 = Math.max(y1, sy);
+      }
+      out.push({ id: item.id, kind: item.kind, model, box: [x0, y0, x1, y1] });
+    };
     for (const crowd of this.crowds) {
       if (!crowd.items) continue;
       const model = crowd.near.visible
@@ -482,30 +530,10 @@ export class GameScene {
           : crowd.distant?.visible
             ? 'distant'
             : 'hidden';
-      for (const item of crowd.items) {
-        if (Math.hypot(item.x - eye.x, item.z - eye.z) > radius) continue;
-        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-        let behind = false;
-        for (let k = 0; k < 8; k++) {
-          p.set(
-            item.x + (k & 1 ? 1 : -1) * item.width * 0.5,
-            item.y + (k & 2 ? item.height : 0),
-            item.z + (k & 4 ? 1 : -1) * item.width * 0.5,
-          ).project(this.camera);
-          // Behind the eye (or on its plane) projects to nonsense: the whole box is skipped.
-          if (p.z > 1 || p.z < -1) {
-            behind = true;
-            break;
-          }
-          const [sx, sy] = [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
-          x0 = Math.min(x0, sx);
-          y0 = Math.min(y0, sy);
-          x1 = Math.max(x1, sx);
-          y1 = Math.max(y1, sy);
-        }
-        out.push({ id: item.id, kind: item.kind, model, box: behind ? null : [x0, y0, x1, y1] });
-      }
+      for (const item of crowd.items) add(item, model);
     }
+    // The flat things have one model, drawn with their tile: `near` while the tile is, `hidden` when the scene culls it.
+    for (const { mesh, item } of this.flatProbe) add(item, mesh.visible ? 'near' : 'hidden');
     return out;
   }
 
@@ -545,6 +573,7 @@ export class GameScene {
     set.group.rotation.y = -p.heading + Math.PI;
     this.scene.add(set.group);
     set.group.updateMatrixWorld(true);
+    this.bakeAround(set.group.position, PODIUM_BAKE_RANGE);
     const hidden: ActivePodium['hidden'] = [];
     const stoodUp = new Set(entries.map((e) => e.rider));
     this.riders.forEach((actor, i) => {
@@ -580,6 +609,18 @@ export class GameScene {
       sink,
       lastLabels: '',
     };
+  }
+
+  /**
+   * The ground and scenery the bakery has not yet reached around `at` are made now, for a bounded
+   * time, so the podium is never shown in front of bare ground (a seek, or a lap ridden at speed).
+   */
+  private bakeAround(at: Vector3, range: number): void {
+    const started = performance.now();
+    while (this.bakery && this.bakery.pendingWithin(at, range) > 0) {
+      if (performance.now() - started > PODIUM_BAKE_MS) break;
+      this.bakery.step(25, at);
+    }
   }
 
   /** The podium gives way to the prize card: the picture eases over to the part of the screen left clear. */

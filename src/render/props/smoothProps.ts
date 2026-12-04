@@ -80,6 +80,11 @@ export const SCALED_FLAT: ReadonlySet<string> = new Set([
   'cattleGuard',
   'waterTrough',
   'stockTank',
+  'popupTent:0',
+  'popupTent:1',
+  'popupTent:2',
+  'portaToilet:0',
+  'portaToilet:1',
 ]);
 
 const TAGS: Readonly<Record<string, string>> = {

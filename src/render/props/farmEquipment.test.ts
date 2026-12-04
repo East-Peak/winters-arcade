@@ -79,6 +79,14 @@ describe('standpipe, ditch, culvert', () => {
     expect(countColor(b, 0x1f2912)).toBeGreaterThan(0);
   });
 
+  it('a ditch segment has low, soft banks of the ground tan: no dark wedge slabs a rider reads from the saddle', () => {
+    const b = new PropBuilder();
+    ditchSegment(b, 8);
+    // Banks under 0.4 m, and no face in the bank's dark shade (the old sides).
+    expect(size(b)[1]).toBeLessThan(0.4);
+    expect(countColor(b, PROP.bankDark)).toBe(0);
+  });
+
   it('a culvert headwall has a dark opening in a concrete face', () => {
     const b = new PropBuilder();
     culvertHeadwall(b);

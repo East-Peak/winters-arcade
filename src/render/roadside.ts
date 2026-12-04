@@ -110,6 +110,8 @@ const FURNITURE_CLEAR = 0.9;
 const PI = Math.PI;
 /** Just over the asphalt's edge (3.5 m from the centerline): where a drive or a side road starts. */
 const ROAD_EDGE = 3.9;
+/** The packed dirt of a field lot. */
+const LOT = 0xb59a6c;
 /** The pale sand of a dry creek bed. */
 const SAND = 0xd4c397;
 /** A dirt farm track. */
@@ -469,7 +471,9 @@ export function planRoadside(
       ['county-shield', 'countyShield', yawToRiders],
       ['cattle-crossing', 'cattleCrossing', yawToRiders],
       ['school', 'schoolBuilding', yawToRoad],
-      ['ditch', 'ditchSegment', (h) => yawAlong(h)],
+      ['wheel-line', 'wheelLine', (h) => yawAlong(h)],
+      ['pump-house', 'pumpHouse', yawToRoad],
+      ['water-tower', 'waterTower', yawToRoad],
       ['lamp-post', 'lampPost', yawToRoad],
     ];
     for (const [name, prop, yaw] of simple) {
@@ -524,6 +528,55 @@ export function planRoadside(
       for (const [from, to] of bands(ROAD_EDGE, slot.lateral + 4)) {
         c.strips.push({ s: slot.s, width: 9, side: slot.side, from, to, shoulder });
       }
+    }
+
+    // The finish town's field lot: a dirt lot with three rows of parked cars, nose to the road.
+    for (const slot of id('field-lot')) {
+      const lat = slot.lateral;
+      c.strips.push({
+        s: slot.s,
+        width: 44,
+        side: slot.side,
+        from: lat - 5,
+        to: lat + 21,
+        color: LOT,
+        lift: 0.05,
+      });
+      for (let row = 0; row < 3; row++) {
+        for (let k = 0; k < 7; k++) {
+          if (hash2(row, k, 80) < 0.25) continue;
+          put(
+            c,
+            `parkedCar:${Math.floor(hash2(row, k, 81) * 4)}`,
+            slot.s - 18 + k * 6 + (hash2(row, k, 82) - 0.5) * 1.2,
+            slot.side,
+            lat + row * 8,
+            (h, sd) => yawToRoad(h, sd) + (hash2(row, k, 83) - 0.5) * 0.15,
+            { free: true },
+          );
+        }
+      }
+    }
+    // Pop-up tents and portable toilets in a row beside the finish, behind the crowd.
+    for (const slot of id('finish-tents')) {
+      for (let k = 0; k < 4; k++)
+        put(c, `popupTent:${k % 3}`, slot.s + k * 7, slot.side, slot.lateral, yawToRoad, {
+          free: true,
+          reach: 6,
+        });
+    }
+    for (const slot of id('toilets')) {
+      for (let k = 0; k < 5; k++)
+        put(c, `portaToilet:${k % 2}`, slot.s + k * 2.7, slot.side, slot.lateral, yawToRoad, {
+          free: true,
+          reach: 3,
+        });
+    }
+    // Course tape on stakes along both sides, outside the crowd.
+    const tape = setOf(zone, 'course-tape');
+    if (tape?.span) {
+      for (const side of [-1, 1] as const)
+        run(c, 'courseTape', 8, tape.span[0], tape.span[1], side, tape.lateral, [], true);
     }
 
     // A ranch entrance: a double pipe gate in the fence, a cattle guard and a dirt drive behind it, a trough and a

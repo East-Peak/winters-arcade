@@ -5,7 +5,14 @@ import { withRunOut } from './runout';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
-import { DETAIL_CHUNK, detailChunks, planDetail, TUFT_REACH } from './groundDetail';
+import {
+  DETAIL_CHUNK,
+  detailChunks,
+  PATCH_REACH,
+  planDetail,
+  TIGHT,
+  TUFT_REACH,
+} from './groundDetail';
 
 const track = withRunOut(loadTrack('winters'));
 const field = createTerrainField(track);
@@ -76,10 +83,87 @@ describe('the ground detail of a stretch', () => {
     expect(near[0]!.shade).toBeLessThan(far[0]!.shade);
   });
 
-  it('draws furrows in the farm fields of the valley, in lines 4.5 m apart, and none on the hills', () => {
+  it('draws furrows in the farm fields of the valley, in lines 6 m apart, and none on the hills', () => {
     const valley = plan(4300, 4630);
     expect(valley.rows.length).toBeGreaterThan(20);
     expect(plan(2800, 3050).rows).toEqual([]);
     for (const r of valley.rows) expect(Math.abs(r.lateral)).toBeGreaterThan(12);
+  });
+});
+
+describe('the colour patches of the ground near the road', () => {
+  it('lie within 40 m of the road in hexagons 2 to 6 m across, on both sides, over every 250 m', () => {
+    const d = plan(2800, 3050);
+    expect(d.patches.length).toBeGreaterThan(30);
+    for (const p of d.patches) {
+      const out = shoulderAt(table, p.s).out;
+      expect(Math.abs(p.lateral)).toBeGreaterThanOrEqual(out + 2);
+      expect(Math.abs(p.lateral)).toBeLessThanOrEqual(PATCH_REACH);
+      expect(p.radius).toBeGreaterThanOrEqual(2.2);
+      expect(p.radius).toBeLessThanOrEqual(6);
+    }
+    expect(d.patches.some((p) => p.lateral < 0)).toBe(true);
+    expect(d.patches.some((p) => p.lateral > 0)).toBe(true);
+  });
+
+  it('are in several tones, and none where the ground is cleared', () => {
+    expect(new Set(plan(2800, 3050).patches.map((p) => p.color)).size).toBeGreaterThan(8);
+    expect(plan(2800, 3050, () => true).patches).toEqual([]);
+  });
+
+  it('thickens the tufts: soft low clumps, 2 to 4 to a step of 4 m', () => {
+    const d = plan(2800, 3050);
+    expect(d.tufts.length).toBeGreaterThan(200);
+    for (const t of d.tufts) expect(t.size).toBeLessThanOrEqual(0.6);
+  });
+});
+
+describe('furrows on curves', () => {
+  it('never fan out: where the road bends tightly the rows run along it, never across', () => {
+    const d = plan(4300, 5990);
+    const across = d.rows.filter((r) => r.s1 - r.s0 < 5);
+    expect(across.length).toBeGreaterThan(0);
+    for (const r of across) {
+      const sample = track.samples[Math.round(r.s / track.step)]!;
+      expect(Math.abs(sample.curvature), `across row at ${Math.round(r.s)}`).toBeLessThan(TIGHT);
+    }
+  });
+});
+
+describe('the irrigation ditch of the valley', () => {
+  const d = plan(4300, 4450);
+
+  it('is a continuous channel cut into the ground: water between two low banks, 4 m pieces end to end, on the right', () => {
+    expect(d.ditches.length).toBeGreaterThan(20);
+    const water = d.ditches.filter((r) => r.part === 'water');
+    const banks = d.ditches.filter((r) => r.part === 'bank');
+    expect(water.length).toBeGreaterThan(8);
+    expect(banks.length).toBe(water.length * 2);
+    for (const r of d.ditches) expect(r.side).toBe(1);
+    // End to end: each water piece starts where the last one ended, but at the lane's crossing.
+    const sorted = [...water].sort((a, b) => a.s0 - b.s0);
+    const gaps = sorted
+      .slice(1)
+      .map((r, i) => r.s0 - sorted[i]!.s1)
+      .filter((g) => g > 0.01);
+    expect(gaps.length).toBeLessThanOrEqual(1);
+    if (gaps[0]) expect(gaps[0]).toBeLessThan(10);
+  });
+
+  it('uses the creek water teal, no black, and banks no darker than the ground they lie in', () => {
+    for (const r of d.ditches.filter((q) => q.part === 'water')) expect(r.color).toBe(0x5b8c92);
+    for (const r of d.ditches.filter((q) => q.part === 'bank')) {
+      expect(r.color).not.toBe(0);
+      expect(r.shade).toBeGreaterThanOrEqual(0.88);
+    }
+  });
+
+  it('leaves the farm lane clear: no ditch piece lies across the gate and its drive (a culvert carries the lane over)', () => {
+    const lane = roadside.strips.find((s) => Math.abs(s.s - 4380) < 6 && s.side === 1)!;
+    expect(lane).toBeDefined();
+    for (const r of d.ditches) {
+      const across = r.s1 > lane.s - lane.width / 2 && r.s0 < lane.s + lane.width / 2;
+      expect(across, `ditch ${r.part} across the lane at ${r.s0}`).toBe(false);
+    }
   });
 });

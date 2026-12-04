@@ -9,10 +9,10 @@ import {
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { BakeJob } from './bakery';
-import { fieldAt, groundColorAt, hayKindAt } from './groundPalettes';
+import { fieldAt, groundColorAt } from './groundPalettes';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { hash2 } from './noise';
-import { shoulderAt, zoneWeights, type SceneryTable } from './sceneryZones';
+import { roadsideRuns, shoulderAt, zoneWeights, type SceneryTable } from './sceneryZones';
 import type { Strip } from './roadside';
 import type { TerrainField } from './terrainField';
 import { surfaceAt } from './terrainMesh';
@@ -28,7 +28,10 @@ import { surfaceAt } from './terrainMesh';
 export const DETAIL_CHUNK = 250;
 /** Tufts and flowers grow out to this lateral distance from the road, metres. */
 export const TUFT_REACH = 25;
-const TUFT_STEP = 6;
+const TUFT_STEP = 4;
+/** Colour patches lie out to this lateral distance, metres. */
+export const PATCH_REACH = 40;
+const PATCH_STEP = 9;
 const FLOWER_STEP = 14;
 const VERGE_STEP = 4;
 /** The verge: a darker band at the shoulder's edge, a paler one beyond it (lateral widths, metres). */
@@ -36,15 +39,26 @@ const VERGE_BANDS = [
   { width: 1.4, shade: 0.8 },
   { width: 2.0, shade: 0.9 },
 ] as const;
-const ROW_SPACING = 4.5;
-const ROW_WIDTH = 1.5;
+const ROW_SPACING = 6;
+const ROW_WIDTH = 2.7;
 const ROW_BLOCK = 24;
 const ROW_NEAR = 14;
-const ROW_FAR = 110;
+const ROW_FAR = 150;
+/** The grounds the farm fields lie on. */
+const FARM = new Set(['hayGrain', 'dryPasture']);
+/** Row crops: tomato green, bean green, a gray-green. */
+const CROP_GREEN = [0x6c9a3c, 0x5f8a38, 0x7ba348] as const;
+/** A road bending more than this (1 / radius, per metre: a radius of 400 m) is too tight for rows across it. */
+export const TIGHT = 1 / 400;
 /** Details lie this far above the ground as drawn, metres. */
 const LIFT = 0.12;
 
 const TUFT_TONES = [0xeed592, 0xe2c476, 0xf3e0a6] as const;
+/** What a patch is pulled toward: pale straw, dark earth, bare dirt, a touch of green, dry rust. */
+const PATCH_TINTS = [0xeed9a0, 0x7a5f3a, 0xa8895a, 0x9aa254, 0xb07a48] as const;
+/** The ditch is laid in pieces this long, metres, and holds the creek's own water colour. */
+const DITCH_STEP = 4;
+const DITCH_WATER = 0x5b8c92;
 const FLOWERS = [0xf0c020, 0xf4f0e0, 0x7e55a8, 0xe8761c] as const;
 
 export interface DetailInput {
@@ -92,6 +106,27 @@ export interface DetailPlan {
   readonly tufts: Spot[];
   readonly flowers: Spot[];
   readonly rows: RowStripe[];
+  readonly patches: Patch[];
+  readonly ditches: DitchPiece[];
+}
+/** A piece of the irrigation ditch: the water, or one of its banks, a quad on the ground. */
+export interface DitchPiece {
+  readonly part: 'water' | 'bank';
+  readonly s0: number;
+  readonly s1: number;
+  readonly side: 1 | -1;
+  readonly from: number;
+  readonly to: number;
+  readonly color: number;
+  readonly shade: number;
+}
+export interface Patch {
+  readonly s: number;
+  readonly lateral: number;
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly color: number;
 }
 
 /** The chunks of a lap: [from, to) spans of `DETAIL_CHUNK`, the last running to the end. */
@@ -128,7 +163,14 @@ function onStrip(
 /** Everything the ground shows between laps `from` and `to`: only what lies in that span (a chunk of the lap). */
 export function planDetail(input: DetailInput, from: number, to: number): DetailPlan {
   const { track, table, strips, clear } = input;
-  const plan: DetailPlan = { verges: [], tufts: [], flowers: [], rows: [] };
+  const plan: DetailPlan = {
+    verges: [],
+    tufts: [],
+    flowers: [],
+    rows: [],
+    patches: [],
+    ditches: [],
+  };
   const colorAt = (s: number, x: number, z: number): number => groundColorAt(table, s, x, z, 1);
   const spot = (
     s: number,
@@ -172,14 +214,42 @@ export function planDetail(input: DetailInput, from: number, to: number): Detail
       const base = i * TUFT_STEP;
       if (BARE.has(groundOf(table, base))) continue;
       const out = shoulderAt(table, base).out;
-      const n = hash2(i, side, 52) < 0.3 ? 1 : hash2(i, side, 53) < 0.75 ? 2 : 3;
+      const n = 2 + (hash2(i, side, 52) < 0.5 ? 1 : 0) + (hash2(i, side, 53) < 0.2 ? 1 : 0);
       for (let k = 0; k < n; k++) {
         const s = base + (hash2(i, k + side * 7, 54) - 0.5) * TUFT_STEP;
         if (s < from || s >= to) continue;
-        const lateral = out + 1.8 + hash2(i, k + side * 7, 55) ** 1.6 * (TUFT_REACH - out - 1.8);
-        const tone = TUFT_TONES[Math.floor(hash2(i, k, 56) * TUFT_TONES.length)]!;
-        const t = spot(s, side, lateral, 0.55 + 0.45 * hash2(i, k, 57), tone);
+        const lateral = out + 1.8 + hash2(i, k + side * 7, 55) ** 1.4 * (TUFT_REACH - out - 1.8);
+        const straw = TUFT_TONES[Math.floor(hash2(i, k, 56) * TUFT_TONES.length)]!;
+        const at = toWorld(track, s, side * lateral);
+        // Softer: the straw tone half way to the ground's own.
+        const tone = mixColor(colorAt(s, at.x, at.z), straw, 0.55);
+        const t = spot(s, side, lateral, 0.28 + 0.3 * hash2(i, k, 57), tone);
         if (t) plan.tufts.push(t);
+      }
+    }
+    // Patches of colour on the ground near the road, hexagons of a slightly different tone (paler, darker, bare dirt,
+    // a touch of green), so the 12 m facets are not the first thing the eye reads.
+    for (let i = Math.ceil(from / PATCH_STEP); i * PATCH_STEP < to; i++) {
+      const base = i * PATCH_STEP;
+      if (BARE.has(groundOf(table, base))) continue;
+      const out = shoulderAt(table, base).out;
+      const count = hash2(i, side, 90) < 0.5 ? 1 : 2;
+      for (let k = 0; k < count; k++) {
+        const s = base + hash2(i, k + side * 3, 91) * PATCH_STEP;
+        if (s < from || s >= to) continue;
+        const lateral = out + 2.4 + hash2(i, k + side * 3, 92) ** 1.3 * (PATCH_REACH - out - 2.4);
+        const p = toWorld(track, s, side * lateral);
+        if (clear(p.x, p.z) || onStrip(strips, s, side, lateral - 4, lateral + 4, 1)) continue;
+        const tint = PATCH_TINTS[Math.floor(hash2(i, k + side * 3, 93) * PATCH_TINTS.length)]!;
+        const color = mixColor(colorAt(s, p.x, p.z), tint, 0.18 + 0.3 * hash2(i, k, 94));
+        plan.patches.push({
+          s,
+          lateral: side * lateral,
+          x: p.x,
+          z: p.z,
+          radius: 2.2 + hash2(i, k, 95) * 3.8,
+          color,
+        });
       }
     }
     // Wildflower patches: five to eight blooms of one color in a patch about 4 m across.
@@ -201,22 +271,50 @@ export function planDetail(input: DetailInput, from: number, to: number): Detail
         if (f) plan.flowers.push(f);
       }
     }
-    // Furrows in the farm fields: stubble shows pale lines, bare tilled ground dark ones, in blocks of 24 m, each
-    // field turned its own way (along the road or across it).
+    // The farm fields: tilled ground (dark furrows), stubble (pale lines), row crops (green rows), and fallow (a
+    // paler patch), in blocks of 24 m, each field its own kind and turned its own way (along the road or across it).
     const s0 = Math.floor(from / ROW_BLOCK) * ROW_BLOCK;
     for (let bs = s0; bs < to; bs += ROW_BLOCK) {
       for (let bl = ROW_NEAR; bl < ROW_FAR; bl += ROW_BLOCK) {
         const [sc, lc] = [bs + ROW_BLOCK / 2, bl + ROW_BLOCK / 2];
         if (sc < from || sc >= to) continue;
-        if (groundOf(table, sc) !== 'hayGrain') continue;
+        if (!FARM.has(groundOf(table, sc))) continue;
         const p = toWorld(track, sc, side * lc);
-        const kind = hayKindAt(p.x, p.z);
-        if (kind !== 2 && kind !== 3) continue;
+        const field = fieldAt(p.x, p.z);
+        const h = hash2(field, 0, 67);
+        if (h < 0.15) continue;
         if (clear(p.x, p.z) || onStrip(strips, sc, side, bl, bl + ROW_BLOCK, ROW_BLOCK / 2))
           continue;
-        const along = hash2(fieldAt(p.x, p.z), 0, 66) < 0.5;
-        const shade = kind === 3 ? 0.78 : 1.1;
-        const color = colorAt(sc, p.x, p.z);
+        const ground = colorAt(sc, p.x, p.z);
+        if (h >= 0.82) {
+          // Fallow: the whole block a shade paler.
+          plan.rows.push({
+            s0: bs,
+            s1: bs + ROW_BLOCK,
+            side,
+            l0: bl,
+            l1: bl + ROW_BLOCK,
+            s: sc,
+            lateral: side * lc,
+            color: ground,
+            shade: 1.14,
+          });
+          continue;
+        }
+        const [color, shade] =
+          h < 0.38
+            ? [ground, 0.58]
+            : h < 0.52
+              ? [ground, 1.25]
+              : [CROP_GREEN[Math.floor(hash2(field, 1, 68) * CROP_GREEN.length)]!, 1];
+        // Rows across the road fan out on a bend (their ends spread to the outside): there they run along it.
+        let bend = 0;
+        for (let q = bs; q <= bs + ROW_BLOCK; q += track.step)
+          bend = Math.max(
+            bend,
+            Math.abs(track.samples[Math.round(q / track.step)]?.curvature ?? 0),
+          );
+        const along = bend >= TIGHT || hash2(field, 0, 66) < 0.5;
         if (along) {
           // Lines parallel to the road, at lateral multiples of the spacing.
           for (
@@ -258,15 +356,63 @@ export function planDetail(input: DetailInput, from: number, to: number): Detail
       }
     }
   }
+  // The irrigation ditch: a narrow channel of creek-teal water between two low banks of the ground's own tan, laid in
+  // pieces of 4 m end to end (a lane's crossing is left clear: a culvert carries the lane over it).
+  for (const zone of table.zones) {
+    for (const run of roadsideRuns(zone, 'ditch')) {
+      const [a, b] = [Math.max(run.from, from), Math.min(run.to, to)];
+      for (let s = Math.ceil(a / DITCH_STEP) * DITCH_STEP; s + DITCH_STEP <= b; s += DITCH_STEP) {
+        const l = run.set.lateral;
+        const side = run.side;
+        const mid = s + DITCH_STEP / 2;
+        const p = toWorld(track, mid, side * l);
+        if (clear(p.x, p.z) || onStrip(strips, mid, side, l - 2.4, l + 2.4, DITCH_STEP / 2))
+          continue;
+        const ground = colorAt(mid, p.x, p.z);
+        const piece = { s0: s, s1: s + DITCH_STEP, side };
+        plan.ditches.push({
+          ...piece,
+          part: 'water',
+          from: l - 0.75,
+          to: l + 0.75,
+          color: DITCH_WATER,
+          shade: 1,
+        });
+        plan.ditches.push({
+          ...piece,
+          part: 'bank',
+          from: l - 2.4,
+          to: l - 0.75,
+          color: ground,
+          shade: 0.92,
+        });
+        plan.ditches.push({
+          ...piece,
+          part: 'bank',
+          from: l + 0.75,
+          to: l + 2.4,
+          color: ground,
+          shade: 0.92,
+        });
+      }
+    }
+  }
   return plan;
+}
+
+/** Colour `a` moved `t` of the way to colour `b`. */
+function mixColor(a: number, b: number, t: number): number {
+  const ch = (c: number, sh: number): number => (c >> sh) & 255;
+  const at = (sh: number): number => Math.round(ch(a, sh) + (ch(b, sh) - ch(a, sh)) * t);
+  return (at(16) << 16) | (at(8) << 8) | at(0);
 }
 
 /** The plan as triangles on the ground: bands and furrows as quads, tufts and flowers as little cones. */
 export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput): void {
   const { track, field } = input;
-  const at = (s: number, side: number, lateral: number): Vec3 => {
+  const at = (s: number, side: number, lateral: number, raise = 0): Vec3 => {
     const p = toWorld(track, s, side * lateral);
-    return [p.x, surfaceAt(field, p.x, p.z) + LIFT, p.z];
+    return [p.x, surfaceAt(field, p.x, p.z) + LIFT + raise, p.z];
   };
   const flat = (
     side: number,
@@ -276,26 +422,52 @@ export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput):
     l1: number,
     color: number,
     shade: number,
+    raise = 0,
   ): void => {
-    const [a, c, d, e] = [at(s0, side, l0), at(s0, side, l1), at(s1, side, l1), at(s1, side, l0)];
+    const [a, c, d, e] = [
+      at(s0, side, l0, raise),
+      at(s0, side, l1, raise),
+      at(s1, side, l1, raise),
+      at(s1, side, l0, raise),
+    ];
     // Whichever way round the corners came, the front faces up.
     const ny = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]);
     if (ny >= 0) b.quad(a, c, d, e, color, shade);
     else b.quad(e, d, c, a, color, shade);
   };
   for (const v of plan.verges) flat(v.side, v.s0, v.s1, v.from, v.to, v.color, v.shade);
+  for (const d of plan.ditches)
+    flat(d.side, d.s0, d.s1, d.from, d.to, d.color, d.shade, d.part === 'water' ? 0.05 : 0);
   for (const r of plan.rows) flat(r.side, r.s0, r.s1, r.l0, r.l1, r.color, r.shade);
+  // A patch is a hexagon of six triangles, its corners each a little off round, laid on the ground.
+  for (const p of plan.patches) {
+    const ring: Vec3[] = [];
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + hash2(p.x, p.z, 96) * 6;
+      const r = p.radius * (0.75 + 0.45 * hash2(p.x + k, p.z, 97));
+      const [x, z] = [p.x + Math.cos(a) * r, p.z + Math.sin(a) * r];
+      ring.push([x, surfaceAt(field, x, z) + 0.05, z]);
+    }
+    const centre: Vec3 = [p.x, surfaceAt(field, p.x, p.z) + 0.05, p.z];
+    for (let k = 0; k < 6; k++) {
+      const [a, c] = [ring[k]!, ring[(k + 1) % 6]!];
+      // Facing up whichever way round the ring runs.
+      const ny = (a[2] - centre[2]) * (c[0] - centre[0]) - (a[0] - centre[0]) * (c[2] - centre[2]);
+      if (ny >= 0) b.tri(centre, a, c, p.color);
+      else b.tri(centre, c, a, p.color);
+    }
+  }
   for (const t of plan.tufts) {
     // A clump: four blades of different heights close together.
     const y = surfaceAt(field, t.x, t.z);
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 5; k++) {
       const a = hash2(t.x, t.z, 67 + k) * Math.PI * 2;
       const [dx, dz] = [
         Math.cos(a) * t.size * 0.22 * (k > 0 ? 1 : 0),
         Math.sin(a) * t.size * 0.22 * (k > 0 ? 1 : 0),
       ];
       const h = t.size * (k === 0 ? 1 : 0.7 + 0.25 * hash2(t.x, t.z, 70 + k));
-      b.cone([t.x + dx, y - 0.02, t.z + dz], h * 0.17, 0, h, 3, t.color, a);
+      b.cone([t.x + dx, y - 0.02, t.z + dz], h * 0.26, 0, h, 3, t.color, a);
     }
   }
   for (const f of plan.flowers) {
