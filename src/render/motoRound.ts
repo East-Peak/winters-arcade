@@ -174,14 +174,19 @@ function wheel(spec: { r: number; w: number; z: number }, name: string, rig: Rou
     16,
   );
   mesh(tire, group, 'tire', rig.style);
-  // The cast wheel inside the tire: a lighter solid hub disc and a mid-gray rim face.
+  // The cast wheel inside the tire: a solid dished rim that closes the tire on both sides (a flat disc
+  // in the middle left the tire a hoop you could see through), with a lighter hub cap each side.
   const hub = new Lump();
   hub.loft(
     [
-      section(0, 0, HUB),
-      section(0, 0.07, HUB),
-      section(0, 0.075, RIM_FACE),
-      section(0, R - 0.1, RIM_FACE),
+      section(-0.3 * w, 0, HUB),
+      section(-0.3 * w, 0.07, HUB),
+      section(-0.31 * w, 0.075, RIM_FACE),
+      section(-0.43 * w, R - 0.095, RIM_FACE),
+      section(0.43 * w, R - 0.095, RIM_FACE),
+      section(0.31 * w, 0.075, RIM_FACE),
+      section(0.3 * w, 0.07, HUB),
+      section(0.3 * w, 0, HUB),
     ],
     16,
   );
@@ -353,20 +358,24 @@ function tankLump(rig: RoundRig): Lump {
   return lump;
 }
 
-/** The front fender: a thin white shell 0.14 wide, lip at x 1.72, crown 0.67, over the front tire. */
-function fenderLump(): Lump {
+/**
+ * The front fender: a white mudguard that follows the front tire round from ahead of the crown to
+ * behind it, a little wider than the tire, arched over it with a short skirt down each side.
+ */
+function fenderLump(rig: RoundRig): Lump {
   const lump = new Lump();
+  const [ax, ay] = MOTO.anchors.frontAxle;
+  const hw = (FRONT.w * rig.tire) / 2 + 0.025;
   shell(
     lump,
-    [
-      [1.72, 0.44, 0.4, 0.05],
-      [1.66, 0.55, 0.51, 0.07],
-      [1.55, 0.67, 0.63, 0.07],
-      [1.42, 0.62, 0.58, 0.07],
-      [1.28, 0.52, 0.48, 0.07],
-    ],
+    [35, 15, 0, -30, -55].map((deg): [number, number, number, number] => {
+      const a = (deg * Math.PI) / 180;
+      const [x, y] = [ax + (FRONT.r + 0.035) * Math.sin(a), ay + (FRONT.r + 0.035) * Math.cos(a)];
+      return [x, y + 0.02, y - 0.05, hw];
+    }),
     (a) => shade(COLORS.white, 0.85 + 0.2 * Math.sin(a)),
     8,
+    'up',
   );
   return lump;
 }
@@ -999,7 +1008,7 @@ export function createRoundMoto(style = 0): MotoActor {
   lean.add(wheel(FRONT, 'front wheel', rig), wheel(REAR, 'rear wheel', rig));
   mesh(fairingLump(rig), lean, 'fairing', rig.style);
   mesh(tankLump(rig), lean, 'tank', rig.style);
-  mesh(fenderLump(), lean, 'fender', rig.style);
+  doubleMesh(fenderLump(rig), lean, 'fender', rig.style);
   doubleMesh(screenLump(), lean, 'screen', rig.style);
   mesh(seatLump(), lean, 'seat', rig.style);
   mesh(engineLump(rig), lean, 'engine', rig.style);

@@ -27,11 +27,11 @@ function triangles(root: import('three').Object3D): number {
 }
 
 describe('the round moto ref', () => {
-  it('is within 3,640 triangles (3,466 now, about 5% headroom), machine and rider, at every style', () => {
+  it('is within 4,000 triangles (3,824 now, about 5% headroom), machine and rider, at every style', () => {
     for (const style of [0, 0.5, 1]) {
       const n = triangles(createRoundMoto(style).root);
       expect(n).toBeGreaterThan(900);
-      expect(n).toBeLessThanOrEqual(3640);
+      expect(n).toBeLessThanOrEqual(4000);
     }
   });
 
@@ -335,14 +335,38 @@ describe('the moto machine is built to the reference anchors', () => {
     expect(fx1).toBeLessThan(1.62);
   });
 
-  it('has a front fender 0.14 wide, lip at x 1.72, crown 0.67, over the front tire', () => {
+  it('has a front fender wider than the tire, lip near x 1.72, crown 0.67, hugging the front tire', () => {
     const vs = verts(moto, 'fender');
     expect(span(vs, 'x')[1]).toBeGreaterThan(1.68);
     expect(span(vs, 'x')[1]).toBeLessThan(1.78);
     expect(span(vs, 'y')[1]).toBeGreaterThan(0.64);
     expect(span(vs, 'y')[1]).toBeLessThan(0.72);
-    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeGreaterThan(0.12);
-    expect(span(vs, 'w')[1] - span(vs, 'w')[0]).toBeLessThan(0.2);
+    // A mudguard, not a stick: wider than the tire it covers, and it follows the tire round.
+    const tire = moto.root.getObjectByName('front wheel')!.getObjectByName('tire') as Mesh;
+    tire.geometry.computeBoundingBox();
+    const tireWidth = tire.geometry.boundingBox!.getSize(new Vector3()).x;
+    const width = span(vs, 'w')[1] - span(vs, 'w')[0];
+    expect(width).toBeGreaterThan(tireWidth + 0.02);
+    expect(width).toBeLessThan(tireWidth + 0.08);
+    for (const v of vs) {
+      const fromAxle = Math.hypot(v.x - 1.5, v.y - 0.3);
+      expect(fromAxle).toBeGreaterThan(0.27);
+      expect(fromAxle).toBeLessThan(0.4);
+    }
+  });
+
+  it('has solid wheels: the rim closes the tire on both sides, so nothing shows through it', () => {
+    for (const name of ['front wheel', 'rear wheel']) {
+      const wheel = moto.root.getObjectByName(name)!;
+      const tire = wheel.getObjectByName('tire') as Mesh;
+      const hub = wheel.getObjectByName('hub') as Mesh;
+      tire.geometry.computeBoundingBox();
+      hub.geometry.computeBoundingBox();
+      const tireWidth = tire.geometry.boundingBox!.getSize(new Vector3()).x;
+      const hubWidth = hub.geometry.boundingBox!.getSize(new Vector3()).x;
+      expect(hubWidth).toBeGreaterThan(tireWidth * 0.6);
+      expect(hubWidth).toBeLessThan(tireWidth);
+    }
   });
 
   it('has a 0.74 handlebar and mirrors 0.88 to 0.92 across, big black heads about 0.24 x 0.16 on thick stalks', () => {
