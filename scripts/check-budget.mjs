@@ -31,6 +31,8 @@ await withBrowserAndServer(async ({ browser, url }) => {
   ).newPage();
   page.on('pageerror', (e) => ledger.fail('page', 'no page errors', e.message));
   const worst = { triangles: { at: 0, n: 0 }, calls: { at: 0, n: 0 } };
+  // The frame with the most people in it (near and far), and what they cost: the crowd's own worst case.
+  const crowd = { at: 0, n: 0, kinds: {} };
   let looked = 0;
   for (let s = from; s <= to; s += step) {
     await page.goto(`${url}?probe&play&s=${s}&freeze&seed=1&silent&course=${course}`);
@@ -46,12 +48,23 @@ await withBrowserAndServer(async ({ browser, url }) => {
       worst.breakdown = await page.evaluate(() => window.__winters.breakdown);
     }
     if (frame.calls > worst.calls.n) worst.calls = { at: s, n: frame.calls };
+    const kinds = await page.evaluate(() => window.__winters.breakdown);
+    const people = Object.entries(kinds).filter(([k]) => k.startsWith('people'));
+    const n = people.reduce((a, [, v]) => a + v, 0);
+    if (n > crowd.n) Object.assign(crowd, { at: s, n, kinds: Object.fromEntries(people) });
   }
   ledger.info('budget', 'places looked at', `${looked} (every ${step} m, ${from} to ${to})`);
   // Where the worst frame's triangles are, by kind, biggest first.
   for (const [kind, n] of Object.entries(worst.breakdown ?? {}).sort((a, b) => b[1] - a[1])) {
     ledger.info('budget', `  ${kind}`, `${n}`);
   }
+  ledger.info(
+    'budget',
+    'most people in a frame',
+    `${crowd.n} triangles at ${crowd.at} m (${Object.entries(crowd.kinds)
+      .map(([k, v]) => `${k} ${v}`)
+      .join(', ')})`,
+  );
   ledger.check(
     worst.triangles.n <= MAX_TRIANGLES,
     'budget',
