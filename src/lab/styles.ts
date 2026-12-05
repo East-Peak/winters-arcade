@@ -82,15 +82,17 @@ function wheelSucker(seed: number, flags: AblationFlags): BotInstance {
 
 /** Attacks as soon as it has a boost and every time it has another, and pushes whenever it has Legs. */
 function attacker(seed: number, flags: AblationFlags): BotInstance {
-  /** Seconds before the first attack, and between attacks. */
-  const FIRST = 10;
-  const GAP = 8;
-  let last = FIRST - GAP;
-  const inner = humanBot({ ...COMPETENT, reserve: 0 }, seed, flags);
+  // Seconds before the first attack and between attacks, and the boosts kept for the sprint.
+  const { attackFirst: first, attackGap: gap, attackSave: save } = LAB;
+  let last = first - gap;
+  const inner = humanBot({ ...COMPETENT, reserve: save }, seed, flags);
   return adjusted(inner, (control, view, me) => {
     const t = view.now.time;
     const ready =
-      me.effort.matches > 0 && me.effort.attackTimeLeft === 0 && me.windUp === 0 && t - last >= GAP;
+      me.effort.matches > save &&
+      me.effort.attackTimeLeft === 0 &&
+      me.windUp === 0 &&
+      t - last >= gap;
     if (ready) last = t;
     return {
       ...control,

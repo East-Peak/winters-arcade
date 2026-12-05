@@ -27,7 +27,12 @@ export interface LeagueJob extends Setup {
   readonly seed: number;
   /** `--set` specs in force for these races only. */
   readonly set: readonly string[];
+  /** A variant of the style: more specs on top of `set` (the rider's own policy), and its name in the table. */
+  readonly policy?: readonly string[];
+  readonly as?: string;
 }
+
+const specs = (job: LeagueJob): string[] => [...job.set, ...(job.policy ?? [])];
 
 export interface ToldRace {
   readonly record: RaceRecord;
@@ -47,12 +52,13 @@ function rideOne(job: LeagueJob, index: number): ToldRace {
     ...(job.laps !== undefined && { laps: job.laps }),
   });
   const trace = tracer.trace();
-  return { record, trace, quality: raceQuality(record, trace) };
+  const quality = raceQuality(record, trace);
+  return { record, trace, quality: job.as === undefined ? quality : { ...quality, style: job.as } };
 }
 
 /** Plays one job and scores every race. Pure in the job: thread and order make no difference. */
 export function runLeagueJob(job: LeagueJob, roots: OverrideRoots = realRoots()): RaceQuality[] {
-  return withOverrides(job.set, roots, () => {
+  return withOverrides(specs(job), roots, () => {
     const out: RaceQuality[] = [];
     for (let i = job.from; i < job.to; i++) out.push(rideOne(job, i).quality);
     return out;
@@ -65,5 +71,5 @@ export function tellRace(
   index: number,
   roots: OverrideRoots = realRoots(),
 ): ToldRace {
-  return withOverrides(job.set, roots, () => rideOne(job, index));
+  return withOverrides(specs(job), roots, () => rideOne(job, index));
 }

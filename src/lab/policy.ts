@@ -1,7 +1,10 @@
+import type { RiderProfile } from '../game/roster';
+
 /**
- * How the lab's skilled riders spend their Legs, in one place so a league run can vary it
- * (`--set LAB.…`). Shipped values are the riders as they always rode; the frozen balance targets
- * and the goldens are measured with these and nothing here changes them.
+ * The lab's own switches, in one place so a league run can vary them (`--set LAB.…`). None of this
+ * is the game: it is how the lab's scripted riders ride, and one what-if about a course. Shipped
+ * values are the lab as it always was; the frozen balance targets and the goldens are measured
+ * with these and nothing here changes them.
  */
 export const LAB = {
   /**
@@ -12,9 +15,44 @@ export const LAB = {
   reserve: 0.08,
   /** The same for the attacker style, which pushes whenever it has more Legs than this. */
   attackerReserve: 0.1,
+  /**
+   * When the attacker style lights its boosts: the first at `attackFirst` seconds, then one every
+   * `attackGap` seconds while it holds more than `attackSave` (those it keeps for the sprint).
+   */
+  attackFirst: 10,
+  attackGap: 8,
+  attackSave: 0,
+  /**
+   * A what-if: the slice ridden with the full lap's tactics (`tactics` 1: the riders care about a
+   * move, chase, bridge, block and hesitate, in their alliances). `care` and `willing` scale each
+   * rider's own numbers (how big a gap before it cares, how likely it is to work, never above 1);
+   * `allies` 0 rides it without alliances. Off as shipped, and then none of it is read.
+   */
+  slice: { tactics: 0, care: 1, willing: 1, allies: 1 },
 };
 
 /** A ramps rider that has stopped pushing starts again above this. */
 export function pushRestart(): number {
   return Math.max(0.35, LAB.reserve + 0.15);
+}
+
+/** Is this course ridden with tactics switched on by the lab? Only the slice, only when asked. */
+export function labTactics(course: string): boolean {
+  return course === 'slice' && LAB.slice.tactics === 1;
+}
+
+/** The slice's field under the what-if: each rider's tactics scaled, alliances kept or dropped. */
+export function sliceField(roster: RiderProfile[]): RiderProfile[] {
+  const { care, willing, allies } = LAB.slice;
+  return roster.map(({ ally, tactics, ...rest }) => ({
+    ...rest,
+    ...(allies === 1 && ally !== undefined && { ally }),
+    ...(tactics && {
+      tactics: {
+        ...tactics,
+        care: tactics.care * care,
+        willing: Math.min(1, tactics.willing * willing),
+      },
+    }),
+  }));
 }

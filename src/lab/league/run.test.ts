@@ -50,6 +50,20 @@ describe('a league job', () => {
   }, 60_000);
 });
 
+describe('a variant of a style', () => {
+  it('rides under its own policy on top of the job’s tuning, under its own name', () => {
+    const plain = runLeagueJob(job({ style: 'attacker', to: 2 }));
+    const keeps = runLeagueJob(
+      job({ style: 'attacker', to: 2, as: 'attacker:keeps', policy: ['LAB.attackerReserve=0.9'] }),
+    );
+    expect(keeps.map((q) => q.style)).toEqual(['attacker:keeps', 'attacker:keeps']);
+    expect(keeps.map((q) => q.seed)).toEqual(plain.map((q) => q.seed));
+    expect(keeps).not.toEqual(plain.map((q) => ({ ...q, style: 'attacker:keeps' })));
+    // Nothing of the policy is left behind.
+    expect(runLeagueJob(job({ style: 'attacker', to: 2 }))).toEqual(plain);
+  }, 60_000);
+});
+
 describe('telling one race', () => {
   it('rides that race again and returns its record, its trace and its score', () => {
     const told = tellRace(job({ style: 'attacker' }), 2);

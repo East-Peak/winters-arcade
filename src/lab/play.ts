@@ -21,6 +21,7 @@ import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { moveControl, moveReady, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
+import { labTactics, sliceField } from './policy';
 import { isStyle, makeStyleBot, type StyleId } from './styles';
 import { fieldOf, lapsOf } from './league/field';
 import { withWillingness, type Willingness } from './tacticsCount';
@@ -200,16 +201,16 @@ const SITUATION_EVERY = 6;
 const FRONT_AHEAD = 12;
 
 const tracks = new Map<CourseId, Track>();
-const untactical = new Map<CourseId, Track>();
+const switched = new Map<string, Track>();
 
-/** The course's track with its tactics switched off (cached: a course is looked up by identity). */
-function withoutTactics(id: CourseId | undefined): Track {
-  const key = id ?? DEFAULT_COURSE_ID;
-  let track = untactical.get(key);
+/** The course's track with its tactics switched off or on (cached: a course is looked up by identity). */
+function tacticsTrack(id: CourseId | undefined, on: boolean): Track {
+  const key = `${id ?? DEFAULT_COURSE_ID}:${on}`;
+  let track = switched.get(key);
   if (!track) {
     const base = courseTrack(id);
-    track = { ...base, course: { ...base.course, tactics: false } };
-    untactical.set(key, track);
+    track = { ...base, course: { ...base.course, tactics: on } };
+    switched.set(key, track);
   }
   return track;
 }
@@ -260,13 +261,20 @@ export function playRace(options: PlayOptions): RaceRecord {
 }
 
 function ride(options: PlayOptions): RaceRecord {
+  // The lab's what-if (the slice with tactics) is off as shipped; an explicit `tactics: false` wins.
+  const whatIf = options.tactics !== false && labTactics(options.course ?? DEFAULT_COURSE_ID);
   const track = lapsOf(
-    options.tactics === false ? withoutTactics(options.course) : courseTrack(options.course),
+    options.tactics === false
+      ? tacticsTrack(options.course, false)
+      : whatIf
+        ? tacticsTrack(options.course, true)
+        : courseTrack(options.course),
     options.laps,
   );
   const { seed, persona } = options;
+  const varied = variedRoster(seed, track.course);
   const roster = withWillingness(
-    fieldOf(variedRoster(seed, track.course), options.field),
+    fieldOf(whatIf ? sliceField(varied) : varied, options.field),
     options.willingness ?? 'set',
   );
   const ids = roster.map((r) => r.id);

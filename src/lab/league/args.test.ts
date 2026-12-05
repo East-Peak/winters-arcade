@@ -80,6 +80,18 @@ describe('the league’s command line', () => {
     );
   });
 
+  it('can search under a fixed tuning: every race of the search rides with it', () => {
+    const o = parseLeagueArgs([
+      'search',
+      '--set',
+      'LAB.slice.tactics=1',
+      '--set',
+      'GAME.chase.bonus=1',
+    ]);
+    if (o.command !== 'search') throw new Error('not search');
+    expect(o.night.fixed).toEqual(['LAB.slice.tactics=1', 'GAME.chase.bonus=1']);
+  });
+
   it('never rides on more than four threads, the limit on the shared second Mac', () => {
     expect(() => parseLeagueArgs(['measure', '--workers', '8'])).toThrow(/at most 4/);
   });

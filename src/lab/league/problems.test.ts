@@ -77,6 +77,30 @@ describe('the slice attacker problem', () => {
     expect(loss(0.3)).toBe(loss(0.1));
   });
 
+  it('rides a family of attackers, and counts the fix only against the best of them', () => {
+    const family = problem.cells.filter((c) => c.course === 'slice' && c.style === 'attacker');
+    expect(family.map((c) => c.as ?? c.style)).toEqual(
+      expect.arrayContaining(['attacker', 'attacker:keeps-0.3', 'attacker:keeps-0.5']),
+    );
+    expect(family.length).toBeGreaterThanOrEqual(5);
+    expect(family.find((c) => c.as === 'attacker:keeps-0.3')?.policy).toEqual([
+      'LAB.attackerReserve=0.3',
+    ]);
+    // The script is beaten, but the attacker who keeps some Legs still walks away.
+    const half = [
+      ...change('slice', 'attacker', { winRate: 0.3 }),
+      row('slice', 'attacker:keeps-0.3', { winRate: 0.94 }),
+    ];
+    const verdict = problem.score(half, shipped(), FREE);
+    expect(verdict.violations.join(' ')).toMatch(/attacker:keeps-0\.3 wins 94 % on slice/);
+    expect(verdict.loss).toBeGreaterThan(5);
+    const whole = [
+      ...change('slice', 'attacker', { winRate: 0.3 }),
+      row('slice', 'attacker:keeps-0.3', { winRate: 0.2 }),
+    ];
+    expect(problem.score(whole, shipped(), FREE).violations).toEqual([]);
+  });
+
   it('will not buy the fix with the honest rider’s race', () => {
     const fixed = change('slice', 'attacker', { winRate: 0.3 });
     const worse = fixed.map((r) =>
@@ -141,6 +165,26 @@ describe('the slice attacker problem', () => {
     );
     // 30 % is under the limit for six riders and far over it for twelve.
     expect(problem.score(fixed, twelve, FREE).violations.join(' ')).toMatch(/attacker wins 30 %/);
+  });
+});
+
+describe('the best-attacker problem', () => {
+  const problem = problemById('slice-best-attacker');
+
+  it('turns the search round: the loss is lower the more the attacker wins', () => {
+    expect(problem.cells).toEqual([{ course: 'slice', style: 'attacker' }]);
+    const at = (winRate: number): number =>
+      problem.score([row('slice', 'attacker', { winRate })], [], { knobs: 2, distance: 1 }).loss;
+    expect(at(0.9)).toBeLessThan(at(0.4));
+    expect(at(1)).toBe(0);
+  });
+
+  it('says whether the best attacker found is over the limit', () => {
+    const over = problem.score([row('slice', 'attacker', { winRate: 0.6 })], [], FREE);
+    expect(over.violations.join(' ')).toMatch(/wins 60 % on slice/);
+    expect(
+      problem.score([row('slice', 'attacker', { winRate: 0.2 })], [], FREE).violations,
+    ).toEqual([]);
   });
 });
 

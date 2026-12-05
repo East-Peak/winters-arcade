@@ -222,6 +222,24 @@ describe('a night of the league', () => {
     expect(run.files['README.md']).toContain('3 laps');
   });
 
+  it('rides everything under a fixed tuning when given one, the shipped game and the balance check too', async () => {
+    const { deps, jobs, balanced, told } = fakeDeps();
+    const run = await night(options({ fixed: ['noise=7'], finalists: 1 }), deps);
+    for (const job of jobs) expect(job.set[0]).toBe('noise=7');
+    for (const set of balanced) expect(set[0]).toBe('noise=7');
+    for (const t of told) expect(t.job.set[0]).toBe('noise=7');
+    expect(run.files['README.md']).toContain('noise=7');
+  });
+
+  it('tells a variant’s race under the variant’s own policy', async () => {
+    const { deps, told } = fakeDeps();
+    await night(options({ finalists: 1 }), deps);
+    for (const t of told) {
+      if (t.job.as === undefined) expect(t.job.policy).toBeUndefined();
+      else expect(t.job.policy?.length).toBeGreaterThan(0);
+    }
+  });
+
   it('writes the same files for the same seed, and never the wall clock', async () => {
     const a = await night(options(), fakeDeps().deps);
     const b = await night(options(), fakeDeps().deps);

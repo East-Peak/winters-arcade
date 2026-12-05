@@ -114,16 +114,27 @@ balance checks were 19 of them). 300 candidates and 5 finalists is about two and
 own bigger field, a field above six is the computer riders ridden again under new ids; a course that
 is not a closed loop refuses more than its own laps. Limits scale with the field (`fairLimit`).
 
-**Choosing knobs.** `--knobs path,path` searches only those (`search --knobs
-TUNING.effort.fatigueFloor,LAB.reserve`). Three kinds are in `KNOBS`: numbers of the shipped game;
-options that ship switched off and are there to be tried (`GAME.push.surcharge.*`, the
-continuous-push surcharge: off at `rate` 0, and then bit-identical to the game without it); and
-`LAB.*`, which is not the game at all but how the lab's skilled riders spend their Legs
-(`src/lab/policy.ts`). `LAB.reserve` exists because a rule change can punish a scripted rider for a
-habit a person would drop: search it beside the rule, and read a proposal that needs it as "the bots
-were retaught", which means frozen targets measured with the old habit must be re-recorded.
-`LAB.attackerReserve` does the same for the attacker style: ride a candidate with it raised
-(`measure --set … --set LAB.attackerReserve=0.3`) before believing an exploit is closed.
+**Choosing knobs.** `--knobs path,path` searches only those. Two kinds are in `KNOBS`: numbers of
+the shipped game, and `LAB.*` (`src/lab/policy.ts`), which is not the game at all: how the lab's
+scripted riders ride (`LAB.reserve`, the Legs the skilled riders keep; `LAB.attackerReserve`,
+`LAB.attackFirst`, `LAB.attackGap`, `LAB.attackSave`, the attacker style's policy) and one what-if
+about a course (`LAB.slice.*`). A proposal that needs a `LAB.reserve` change means "the bots were
+retaught": frozen targets measured with the old habit must be re-recorded.
+
+**A fix must beat the best attacker, not one script.** The slice-attacker problem rides a family
+(the script; attackers who keep 0.3 and 0.5 of their Legs; one who staggers its boosts; one who saves
+two for the sprint) and scores the best of them. To look for a stronger one under a proposed fix, turn
+the search round: `search --problem slice-best-attacker --set <the fix> --no-balance --knobs
+LAB.attackerReserve,LAB.attackFirst,LAB.attackGap,LAB.attackSave`. `--set` on a search is a tuning
+every race of the run rides under. A policy it finds that beats the family belongs in `ATTACKERS`
+(`problems.ts`).
+
+**The slice with tactics (a what-if).** `--set LAB.slice.tactics=1` rides the slice with the full
+lap's tactics (the riders care about a move, chase, bridge, block, hesitate, in their alliances);
+`LAB.slice.care` and `LAB.slice.willing` scale each rider's own numbers and `LAB.slice.allies=0`
+drops the alliances. It is a lab switch, off as shipped, and reads nothing on any other course.
+Shipping it would be `tactics: true` in `src/track/courses/slice.ts` (and the scaled numbers in the
+roster), which is the owner's to decide.
 
 ## Seeds and variation
 

@@ -5,7 +5,7 @@ import type { StyleId } from '../styles';
 import { KNOBS, toSpecs, type Knob, type KnobValues } from './knobs';
 import { narrate } from './narrative';
 import { balanceLine, renderPack, type BalanceCheck, type StoryPair } from './pack';
-import { problemById, type Problem } from './problems';
+import { problemById, type Cell, type Problem } from './problems';
 import { leagueTable, renderLeagueTable, rowOf, type LeagueRow, type RaceQuality } from './quality';
 import type { LeagueJob, Setup, ToldRace } from './run';
 import { SHIPPED, scoreOf, search, type Candidate, type Evaluate, type Scored } from './search';
@@ -49,9 +49,9 @@ export function setupText(setup: Omit<Setup, 'course'>): string {
 }
 
 function chunked(
-  cell: { course: CourseId; style: PersonaId | StyleId },
+  cell: Cell | { course: CourseId; style: PersonaId | StyleId },
   races: number,
-  rest: Omit<LeagueJob, 'course' | 'style' | 'from' | 'to'>,
+  rest: Omit<LeagueJob, 'course' | 'style' | 'from' | 'to' | 'as' | 'policy'>,
 ): LeagueJob[] {
   const jobs: LeagueJob[] = [];
   for (let from = 0; from < races; from += CHUNK) {
@@ -94,6 +94,8 @@ export interface NightOptions extends Omit<Setup, 'course'> {
   readonly holdoutRaces: number;
   /** Races for the frozen balance check of each finalist; 0 skips it. */
   readonly balanceRaces: number;
+  /** A tuning every race of the run rides under (the shipped game's too): the ground a search stands on. */
+  readonly fixed?: readonly string[];
 }
 
 export interface Finalist {
@@ -116,11 +118,12 @@ function evaluator(
   problem: Problem,
   seed: number,
   setup: Omit<Setup, 'course'>,
+  fixed: readonly string[],
   deps: NightDeps,
 ): Evaluate {
   const ridden = new Map<string, Promise<RaceQuality[]>>();
   return async (candidate, races) => {
-    const set = toSpecs(candidate.values);
+    const set = [...fixed, ...toSpecs(candidate.values)];
     const chunks = problem.cells.flatMap((cell) =>
       chunked(cell, races, { seed, set, ...sizes(setup) }),
     );
@@ -159,7 +162,10 @@ export async function night(options: NightOptions, deps: NightDeps): Promise<Nig
   const problem = problemById(options.problem);
   const knobs = options.knobs ?? KNOBS;
   const { base } = deps;
-  const setup = setupText(options);
+  const fixed = options.fixed ?? [];
+  const setup = [setupText(options), ...(fixed.length > 0 ? [`under ${fixed.join(' ')}`] : [])]
+    .filter((part) => part !== '')
+    .join(', ');
 
   const found = await search(
     {
@@ -172,12 +178,12 @@ export async function night(options: NightOptions, deps: NightDeps): Promise<Nig
       finalists: options.finalists,
     },
     problem,
-    evaluator(problem, options.seed, options, deps),
+    evaluator(problem, options.seed, options, fixed, deps),
     deps.log,
   );
 
   const holdoutSeed = deriveSeed(options.seed, 'holdout');
-  const fresh = evaluator(problem, holdoutSeed, options, deps);
+  const fresh = evaluator(problem, holdoutSeed, options, fixed, deps);
   deps.log(
     `holdout: the shipped game and ${found.finalists.length} finalists × ${options.holdoutRaces} races, seed ${holdoutSeed}`,
   );
@@ -201,7 +207,7 @@ export async function night(options: NightOptions, deps: NightDeps): Promise<Nig
       const set = toSpecs(scored.candidate.values);
       const [held, balance] = await Promise.all([
         hold(scored.candidate, shippedHoldout),
-        options.balanceRaces > 0 ? deps.balance(set, options.balanceRaces) : null,
+        options.balanceRaces > 0 ? deps.balance([...fixed, ...set], options.balanceRaces) : null,
       ]);
       const finalist: Finalist = {
         set,
@@ -230,13 +236,17 @@ export async function night(options: NightOptions, deps: NightDeps): Promise<Nig
         (r) => r.course === story.race.course && r.style === story.race.style,
       );
       const index = cell.indexOf(story.race);
+      const variant = problem.cells.find(
+        (c) => c.course === story.race.course && (c.as ?? c.style) === story.race.style,
+      );
       const job = (set: readonly string[]): LeagueJob => ({
         course: story.race.course,
-        style: story.race.style as StyleId,
+        style: variant?.style ?? (story.race.style as StyleId),
+        ...(variant?.as !== undefined && { as: variant.as, policy: variant.policy ?? [] }),
         from: index,
         to: index + 1,
         seed: holdoutSeed,
-        set,
+        set: [...fixed, ...set],
         ...sizes(options),
       });
       const [shipped, proposed] = await Promise.all([

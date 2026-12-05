@@ -64,11 +64,13 @@ describe('the knob list', () => {
     expect(KNOBS.map((k) => k.path)).not.toContain('TUNING.effort.attackMatchCost');
   });
 
-  it('holds the options a run can try that ship switched off, and the lab riders’ own policy', () => {
+  it('holds the lab’s own switches beside the game’s numbers: the riders’ policy and the slice’s tactics', () => {
     const paths = KNOBS.map((k) => k.path);
-    expect(paths).toContain('GAME.push.surcharge.rate');
     expect(paths).toContain('LAB.reserve');
-    expect(readKnob('GAME.push.surcharge.rate', realRoots())).toBe(0);
+    expect(paths).toContain('LAB.slice.care');
+    expect(paths).toContain('LAB.slice.willing');
+    expect(paths).toContain('LAB.attackFirst');
+    expect(paths.filter((p) => p.includes('surcharge'))).toEqual([]);
   });
 
   it('reads the shipped values as the base of a search', () => {

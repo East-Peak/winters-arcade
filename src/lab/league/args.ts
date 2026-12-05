@@ -31,7 +31,7 @@ const SEARCH_ONLY = new Set([
   '--no-balance',
   '--knobs',
 ]);
-const MEASURE_ONLY = new Set(['--races', '--course', '--style', '--set']);
+const MEASURE_ONLY = new Set(['--races', '--course', '--style']);
 
 /** Reads `npm run league -- measure|search …`. Anything it does not recognize is an error. */
 export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
@@ -191,6 +191,7 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
       holdoutRaces,
       balanceRaces,
       ...(knobs && { knobs }),
+      ...(set.length > 0 && { fixed: set }),
       ...sizes,
     },
   };
