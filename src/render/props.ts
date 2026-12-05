@@ -60,6 +60,7 @@ import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
 import { type Figure, PropBuilder } from './props/propKit';
 import { markerStations, type Placement } from './roadside';
+import { drawsNothing } from './cull';
 import { PALETTE } from './palette';
 import { planWorld } from './worldPlan';
 import { addCrop, planCrops } from './crops';
@@ -487,7 +488,9 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   const meshOfTile = new Map<PropBuilder, Mesh>();
   for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.buildBase(), material);
-    mesh.userData.far = true;
+    // A tile of trees and people only has nothing flat in it: its base is never drawn.
+    if (drawsNothing(mesh.geometry)) mesh.visible = false;
+    else mesh.userData.far = true;
     meshOfTile.set(tile, mesh);
     group.add(mesh);
     // The smooth things in this tile (people, tents, posts, bales...): the riders' own material, in two

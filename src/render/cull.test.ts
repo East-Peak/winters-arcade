@@ -1,7 +1,7 @@
-import { Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cameraPose, rigForAspect } from './camera';
-import { FOG_FAR, fogHides } from './cull';
+import { drawsNothing, FOG_FAR, fogHides } from './cull';
 import { loadTrack } from '../track';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
@@ -71,4 +71,24 @@ describe('on the slice, at the place a review found terrain culled', () => {
       }
     },
   );
+});
+
+describe('a mesh with nothing in it', () => {
+  it('is known by its geometry: no vertices, or none it would draw', () => {
+    expect(drawsNothing(new BufferGeometry())).toBe(true);
+    const empty = new BufferGeometry();
+    empty.setAttribute('position', new Float32BufferAttribute([], 3));
+    expect(drawsNothing(empty)).toBe(true);
+    const one = new BufferGeometry();
+    one.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+    expect(drawsNothing(one)).toBe(false);
+  });
+
+  it('has a sphere at the origin of the world, which is why it must not be left to the culling', () => {
+    // The lap starts at the origin: an empty mesh would be "in view" from anywhere that looks at the start.
+    const empty = new BufferGeometry();
+    empty.setAttribute('position', new Float32BufferAttribute([], 3));
+    empty.computeBoundingSphere();
+    expect(empty.boundingSphere!.center.length()).toBe(0);
+  });
 });
