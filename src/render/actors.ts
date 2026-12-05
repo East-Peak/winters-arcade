@@ -17,6 +17,7 @@ import {
   type Material,
 } from 'three';
 import { NO_SHELTER, type Shelter } from '../sim';
+import type { Kit } from './kits';
 import type { RiderModel } from './look';
 import type { Posture } from './view';
 import { KITS, PALETTE } from './palette';
@@ -132,20 +133,25 @@ export interface RiderActor {
   rig?: RoundRig;
 }
 
-/** Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. */
+/** The kit a rider wears: the one given, or the palette's kit of a place in the six. */
+const kitOf = (wears: number | Kit): Kit =>
+  typeof wears === 'number'
+    ? (KITS[wears % KITS.length] ?? { jersey: 0xffffff, shorts: 0x222222, helmet: 0xffffff })
+    : wears;
+
+/**
+ * Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. `wears` is a
+ * kit, or a place in the six for that place's kit.
+ */
 export function createRider(
-  kitIndex: number,
+  wears: number | Kit,
   isPlayer: boolean,
   model: RiderModel = 'default',
   style = 0,
 ): RiderActor {
-  if (model === 'fine') return createFineRider(kitIndex, isPlayer);
-  if (model === 'round') return createRoundRider(kitIndex, isPlayer, style);
-  const kit = KITS[kitIndex % KITS.length] ?? {
-    jersey: 0xffffff,
-    shorts: 0x222222,
-    helmet: 0xffffff,
-  };
+  if (model === 'fine') return createFineRider(wears, isPlayer);
+  if (model === 'round') return createRoundRider(wears, isPlayer, style);
+  const kit = kitOf(wears);
   const root = new Group();
   const lean = new Group();
   lean.scale.setScalar(ACTOR_SCALE);
@@ -208,12 +214,8 @@ export function createRider(
 }
 
 /** The smooth-shaded rider and bike (see riderRound.ts), dressed with the same marker, shadow and wake. */
-function createRoundRider(kitIndex: number, isPlayer: boolean, style: number): RiderActor {
-  const kit = KITS[kitIndex % KITS.length] ?? {
-    jersey: 0xffffff,
-    shorts: 0x222222,
-    helmet: 0xffffff,
-  };
+function createRoundRider(wears: number | Kit, isPlayer: boolean, style: number): RiderActor {
+  const kit = kitOf(wears);
   const body = buildRoundBody(kit, style);
   const root = new Group();
   body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE * body.rig.grow);
@@ -287,12 +289,8 @@ function fineWheel(z: number, rim: Material): Group {
  * the default, built from more (still flat-shaded) pieces: a rounded helmet with a visor,
  * jointed arms to the hands on drop bars, thigh, shin and shoe, a real frame, round wheels.
  */
-function createFineRider(kitIndex: number, isPlayer: boolean): RiderActor {
-  const kit = KITS[kitIndex % KITS.length] ?? {
-    jersey: 0xffffff,
-    shorts: 0x222222,
-    helmet: 0xffffff,
-  };
+function createFineRider(wears: number | Kit, isPlayer: boolean): RiderActor {
+  const kit = kitOf(wears);
   const root = new Group();
   const lean = new Group();
   lean.scale.setScalar(ACTOR_SCALE);

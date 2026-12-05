@@ -70,7 +70,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'tempo',
     'Tempo',
-    'violet',
+    'lime',
     1.06,
     1.7,
     [
@@ -82,7 +82,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'yoyo',
     'Yo-Yo',
-    'violet',
+    'lime',
     1.03,
     2.5,
     [
@@ -96,7 +96,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'sprocket',
     'Sprocket',
-    'lime',
+    'cream',
     1.055,
     1.5,
     [
@@ -110,7 +110,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'latebloomer',
     'Late Bloomer',
-    'lime',
+    'cream',
     1.07,
     2.0,
     [
@@ -122,7 +122,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'kettle',
     'The Kettle',
-    'cream',
+    'maroon',
     1.08,
     1.2,
     [['line', -142]],
@@ -132,7 +132,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'halfwheel',
     'Half-Wheel',
-    'cream',
+    'maroon',
     1.04,
     2.3,
     [
@@ -144,7 +144,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'crosswind',
     'Crosswind',
-    'charcoal',
+    'orchid',
     1.065,
     1.9,
     [
@@ -156,7 +156,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'barnacle',
     'The Barnacle',
-    'charcoal',
+    'orchid',
     1.06,
     1.7,
     [
@@ -171,7 +171,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'tailwind',
     'Tailwind',
-    'sky',
+    'lilac',
     1.045,
     2.6,
     [
@@ -184,7 +184,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'elbows',
     'Elbows',
-    'sky',
+    'lilac',
     1.075,
     1.6,
     [
@@ -196,7 +196,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'hinge',
     'The Hinge',
-    'plum',
+    'olive',
     1.05,
     2.2,
     [
@@ -208,7 +208,7 @@ const RESERVES: readonly Reserve[] = [
   reserve(
     'coaster',
     'Coaster',
-    'plum',
+    'olive',
     1.025,
     2.4,
     [

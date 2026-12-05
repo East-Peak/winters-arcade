@@ -70,6 +70,34 @@ export const TICKS = [-10, -5, 5, 10] as const;
 export const CLEAR = 1.5;
 /** A group this size or bigger is drawn two-abreast, zig-zag, at half the height. */
 export const ZIGZAG_FROM = 3;
+/**
+ * When one side of the lane cannot hold its clusters at full size (twenty riders on a phone's short
+ * rail): the clusters first close up to this share of their length, then the space between them
+ * to this many pitches, and only then do the clusters close up further.
+ */
+export const TIGHT = { cluster: 0.5, clear: 0.75 } as const;
+
+/** How the clusters of one side are drawn so that they fit in `room`: their length scale and the space between. */
+export function squeeze(
+  room: number,
+  wanted: number,
+  clusters: number,
+  pitch: number,
+): { scale: number; clear: number } {
+  const need = (scale: number, clear: number): number => wanted * scale + clusters * clear * pitch;
+  if (clusters === 0 || need(1, CLEAR) <= room) return { scale: 1, clear: CLEAR };
+  if (need(TIGHT.cluster, CLEAR) <= room) {
+    return { scale: (room - clusters * CLEAR * pitch) / wanted, clear: CLEAR };
+  }
+  if (need(TIGHT.cluster, TIGHT.clear) <= room) {
+    return {
+      scale: TIGHT.cluster,
+      clear: (room - wanted * TIGHT.cluster) / (clusters * pitch),
+    };
+  }
+  const left = Math.max(0, room - clusters * TIGHT.clear * pitch);
+  return { scale: wanted > 0 ? Math.min(TIGHT.cluster, left / wanted) : 1, clear: TIGHT.clear };
+}
 
 /** Sizes along the lane in percent of its height (pixel size / lane height). */
 export interface LayoutOptions {
@@ -102,21 +130,33 @@ interface Slot {
 
 /**
  * Groups keep their true position. Going outward from you, a group is nudged FURTHER out
- * only if its cluster would come closer than CLEAR pitches to the one before it, and it is
- * pulled in only as far as keeps its last dot on the lane. Nobody is ever pulled toward you
- * to make room.
+ * only if its cluster would come closer than `clear` pitches to the one before it, and it is
+ * pulled in only as far as keeps its last dot, and the clusters beyond it, on the lane.
  */
-function spreadOut(slots: readonly Slot[], start: number, pitch: number): number[] {
+function spreadOut(
+  slots: readonly Slot[],
+  start: number,
+  pitch: number,
+  clear: number = CLEAR,
+): number[] {
   // The outermost dot's centre stays a half dot inside the lane edge.
   const limit = 100 - pitch / 2;
   const pos: number[] = [];
+  // What the clusters still to come need past this one: it is never placed so far out that they fall off.
+  const after: number[] = slots.map(() => 0);
+  for (let i = slots.length - 2; i >= 0; i--) {
+    after[i] = (after[i + 1] as number) + clear * pitch + (slots[i + 1] as Slot).extent;
+  }
   let end = start;
-  for (const s of slots) {
-    const floor = end + CLEAR * pitch;
-    const p = Math.max(floor, Math.min(Math.max(s.at, floor), limit - s.extent));
+  slots.forEach((s, i) => {
+    const floor = end + clear * pitch;
+    const p = Math.max(
+      floor,
+      Math.min(Math.max(s.at, floor), limit - s.extent - (after[i] as number)),
+    );
     pos.push(p);
     end = p + s.extent;
-  }
+  });
   return pos;
 }
 
@@ -189,6 +229,18 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
   /** Lane the groups on one side need past your own group, so they are never pushed off it. */
   const reserve = (side: readonly number[]): number =>
     side.reduce((sum, j) => sum + CLEAR * pitch + reach(j), 0);
+  /** The least they can do with, closed up as far as they go (`TIGHT`). */
+  const reserveTight = (side: readonly number[]): number =>
+    side.reduce((sum, j) => sum + TIGHT.clear * pitch + reach(j) * TIGHT.cluster, 0);
+  /**
+   * The lane your own group may take on one side: what the other groups leave at full size, or, when
+   * that is less than your group needs to stand a step apart, what they leave closed up.
+   */
+  const ownRoom = (half: number, side: readonly number[], count: number): number => {
+    const full = half - reserve(side);
+    const needed = count * ownShare * pitch;
+    return full >= needed ? full : Math.max(full, Math.min(needed, half - reserveTight(side)));
+  };
 
   // Your group: you are fixed. Every rider stands at their real gap on the lane's scale, but
   // never closer than one step (a dot pitch, half of one in a zig-zag) to the one before, and
@@ -200,26 +252,37 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
   const ownShare = share(own);
   const known = new Map((opts.riders ?? []).map((r) => [r.kit, r]));
   const youS = known.get((own.riders[p] as SituationRider).kit)?.s;
-  /** Distance outward from you, in `at` units, of the rider at index `i`, after `prev`. */
-  const outward = (i: number, prev: number, room: number): number => {
+  /**
+   * Distance outward from you, in `at` units, of the rider at index `i`, after `prev`: `step` past
+   * the rider before at the least, and never so far out that the `after` riders still to come
+   * (a step each) would not fit in `room`.
+   */
+  const outward = (i: number, prev: number, room: number, step: number, after: number): number => {
     const r = known.get((own.riders[i] as SituationRider).kit);
-    const floor = prev + ownShare * pitch;
+    const floor = prev + step;
     if (!r || !Number.isFinite(r.gap)) return floor;
     if (onWheel(youS, r.s)) return floor;
     const real = Math.abs(gapToAt(r.gap) - YOU_AT);
-    return Math.max(floor, Math.min(Math.max(real, CLEAR * pitch), room));
+    return Math.max(floor, Math.min(Math.max(real, CLEAR * pitch), room - after * step));
   };
   // Offsets along the lane in `at` units, + down, so ahead of you is negative.
   const offset: number[] = own.riders.map(() => 0);
   const lay = (dir: 1 | -1, room: number): void => {
+    const count = dir === 1 ? p : own.size - 1 - p;
+    if (count === 0) return;
+    // A big bunch on a short lane (twenty riders, a phone on its side): the steps close up so the
+    // last rider is still on the lane.
+    const step = Math.min(ownShare * pitch, Math.max(0, room) / count);
     let prev = 0;
+    let placed = 0;
     for (let i = p - dir; i >= 0 && i < own.size; i -= dir) {
-      prev = outward(i, prev, room);
+      placed++;
+      prev = outward(i, prev, room, step, count - placed);
       offset[i] = -dir * prev;
     }
   };
-  lay(1, 100 - pitch / 2 - YOU_AT - reserve(ahead));
-  lay(-1, YOU_AT - pitch / 2 - reserve(behind));
+  lay(1, ownRoom(100 - pitch / 2 - YOU_AT, ahead, p));
+  lay(-1, ownRoom(YOU_AT - pitch / 2, behind, own.size - 1 - p));
   push(own, YOU_Y, (i) => {
     const d = Math.abs(i - p);
     // Zig-zag: you stay in the middle, neighbours alternate right, left, right...
@@ -252,15 +315,27 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
   const side = (g: RaceGroup, d: number): number =>
     g.size >= ZIGZAG_FROM ? (d % 2 === 0 ? -0.5 : 0.5) : 0;
 
+  // The outermost dot's centre stays a half dot inside the lane edge.
+  const limit = 100 - pitch / 2;
+  const fit = (side: readonly number[], start: number): { scale: number; clear: number } =>
+    squeeze(
+      limit - start,
+      side.reduce((sum, j) => sum + reach(j), 0),
+      side.length,
+      pitch,
+    );
+
+  const up = fit(ahead, ownFront);
   const aheadAt = spreadOut(
-    ahead.map((j) => ({ at: wantAhead(j), extent: reach(j) })),
+    ahead.map((j) => ({ at: wantAhead(j), extent: reach(j) * up.scale })),
     ownFront,
     pitch,
+    up.clear,
   );
   ahead.forEach((j, n) => {
     const g = groups[j] as RaceGroup;
     const at = aheadAt[n] as number;
-    const s = share(g);
+    const s = share(g) * up.scale;
     // Anchored on the rider nearest you (the rear); the rest stand further up the lane.
     push(g, 100 - at, (i) => ({ k: -(g.size - 1 - i) * s, c: side(g, g.size - 1 - i) }));
     placed[j] = {
@@ -273,15 +348,17 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
     };
   });
 
+  const down = fit(behind, 100 - ownBack);
   const behindU = spreadOut(
-    behind.map((j) => ({ at: wantBehind(j), extent: reach(j) })),
+    behind.map((j) => ({ at: wantBehind(j), extent: reach(j) * down.scale })),
     100 - ownBack,
     pitch,
+    down.clear,
   );
   behind.forEach((j, n) => {
     const g = groups[j] as RaceGroup;
     const at = 100 - (behindU[n] as number);
-    const s = share(g);
+    const s = share(g) * down.scale;
     // Anchored on the front rider; the rest trail below.
     push(g, 100 - at, (i) => ({ k: i * s, c: side(g, i) }));
     placed[j] = {
