@@ -30,6 +30,8 @@ const shipped = (): LeagueRow[] => [
   row('slice', 'honest', { winRate: 0.52 }),
   row('slice', 'attacker', { winRate: 0.96 }),
   row('slice', 'wheel-sucker', { winRate: 0.07 }),
+  row('slice', 'expert', { winRate: 0.72 }),
+  row('winters', 'expert', { winRate: 0.42 }),
   row('winters', 'honest', { winRate: 0.24, openRate: 0.6, leadChanges: 20 }),
   row('winters', 'attacker', { winRate: 0.21 }),
   row('winters', 'wheel-sucker', { winRate: 0.1 }),
@@ -57,7 +59,7 @@ describe('the slice attacker problem', () => {
 
   it('scores the shipped game as unsolved, and names the exploit', () => {
     const verdict = problem.score(shipped(), shipped(), FREE);
-    expect(verdict.loss).toBeGreaterThan(5);
+    expect(verdict.loss).toBeGreaterThan(1.5);
     expect(verdict.violations.join(' ')).toMatch(/attacker wins 96 % on slice/);
   });
 
@@ -68,13 +70,20 @@ describe('the slice attacker problem', () => {
     expect(verdict.loss).toBe(0);
   });
 
-  it('prefers the attacker beaten further only while attacking still pays more than riding well', () => {
+  it('holds a scripted style to the expert: no more wins than the expert on the same course, plus three points', () => {
     const loss = (attacker: number): number =>
       problem.score(change('slice', 'attacker', { winRate: attacker }), shipped(), FREE).loss;
-    expect(loss(0.7)).toBeLessThan(loss(0.9));
-    expect(loss(0.6)).toBeGreaterThan(loss(0.5));
-    // Under the share and under the honest rider: no further credit for crushing it.
-    expect(loss(0.3)).toBe(loss(0.1));
+    expect(loss(0.9)).toBeGreaterThan(loss(0.8));
+    expect(loss(0.8)).toBeGreaterThan(0);
+    // The expert wins 72 %: at 75 % and under, the script is not beating the best rider there is.
+    expect(loss(0.75)).toBe(0);
+    expect(loss(0.3)).toBe(0);
+    expect(problem.cells).toContainEqual({ course: 'slice', style: 'expert' });
+    expect(problem.cells).toContainEqual({ course: 'winters', style: 'expert' });
+    const verdict = problem.score(shipped(), shipped(), FREE);
+    expect(verdict.violations.join(' ')).toMatch(
+      /attacker wins 96 % on slice \(the expert wins 72 %\)/,
+    );
   });
 
   it('rides a family of attackers, and counts the fix only against the best of them', () => {
@@ -98,7 +107,7 @@ describe('the slice attacker problem', () => {
     ];
     const verdict = problem.score(half, shipped(), FREE);
     expect(verdict.violations.join(' ')).toMatch(/attacker:keeps-0\.3 wins 94 % on slice/);
-    expect(verdict.loss).toBeGreaterThan(5);
+    expect(verdict.loss).toBeGreaterThan(1);
     const whole = [
       ...change('slice', 'attacker', { winRate: 0.3 }),
       row('slice', 'attacker:keeps-0.3', { winRate: 0.2 }),
@@ -163,8 +172,10 @@ describe('the slice attacker problem', () => {
     expect(verdict.loss).toBe(0);
   });
 
-  it('measures against the field it was ridden with', () => {
-    const twelve = shipped().map((r) => ({ ...r, field: 12 }));
+  it('falls back to 2.1 fair shares of the field when the expert was not ridden', () => {
+    const twelve = shipped()
+      .filter((r) => r.style !== 'expert')
+      .map((r) => ({ ...r, field: 12 }));
     const fixed = twelve.map((r) =>
       r.course === 'slice' && r.style === 'attacker' ? { ...r, winRate: 0.3 } : r,
     );
@@ -177,7 +188,10 @@ describe('the best-attacker problem', () => {
   const problem = problemById('slice-best-attacker');
 
   it('turns the search round: the loss is lower the more the attacker wins', () => {
-    expect(problem.cells).toEqual([{ course: 'slice', style: 'attacker' }]);
+    expect(problem.cells).toEqual([
+      { course: 'slice', style: 'attacker' },
+      { course: 'slice', style: 'expert' },
+    ]);
     const at = (winRate: number): number =>
       problem.score([row('slice', 'attacker', { winRate })], [], { knobs: 2, distance: 1 }).loss;
     expect(at(0.9)).toBeLessThan(at(0.4));

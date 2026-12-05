@@ -21,8 +21,8 @@ import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { moveControl, moveReady, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
-import { labTactics, sliceField } from './policy';
-import { isStyle, makeStyleBot, type StyleId } from './styles';
+import { LAB, labTactics, sliceField } from './policy';
+import { isStyle, lateExpert, makeStyleBot, type StyleId } from './styles';
 import { fieldOf, lapsOf } from './league/field';
 import { withWillingness, type Willingness } from './tacticsCount';
 import { deriveSeed } from './rng';
@@ -290,7 +290,9 @@ function ride(options: PlayOptions): RaceRecord {
   const botSeed = deriveSeed(seed, 'bot', persona);
   const bot = isStyle(persona)
     ? makeStyleBot(persona, botSeed, options.flags ?? {})
-    : makeBot(persona, botSeed, options.flags ?? {});
+    : persona === 'expert' && LAB.expertTiming === 1
+      ? lateExpert(botSeed, options.flags ?? {})
+      : makeBot(persona, botSeed, options.flags ?? {});
   const incident = options.incident ? createIncident(options.incident, track) : null;
   const dropAt = options.drop ? dropDistance(options.drop.at, track) : null;
 

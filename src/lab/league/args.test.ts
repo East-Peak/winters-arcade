@@ -92,6 +92,19 @@ describe('the league’s command line', () => {
     expect(o.night.fixed).toEqual(['LAB.slice.tactics=1', 'GAME.chase.bonus=1']);
   });
 
+  it('can measure the rows of a problem: its whole attacker family, under any tuning', () => {
+    const o = parseLeagueArgs([
+      'measure',
+      '--problem',
+      'slice-attacker',
+      '--set',
+      'GAME.chase.bonus=1',
+    ]);
+    if (o.command !== 'measure') throw new Error('not measure');
+    expect(o.measure.cells?.some((c) => c.as === 'attacker:waits-40')).toBe(true);
+    expect(o.measure.set).toEqual(['GAME.chase.bonus=1']);
+  });
+
   it('never rides on more than four threads, the limit on the shared second Mac', () => {
     expect(() => parseLeagueArgs(['measure', '--workers', '8'])).toThrow(/at most 4/);
   });

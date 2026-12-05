@@ -39,7 +39,9 @@ function fakeDeps(over: Partial<NightDeps> = {}) {
         ? valueOf(job.set, 'fix')
         : job.style === 'honest'
           ? 0.5
-          : 0.1;
+          : job.style === 'expert'
+            ? 0.32
+            : 0.1;
     const won = (i * 7919 + job.seed) % 100 < share * 100;
     const record = fakeRecord(won ? 1 : 3, { persona: job.style, course: job.course, seed: i });
     return { ...raceQuality(record, trace), field: job.field ?? 6 };
@@ -113,6 +115,29 @@ describe('measuring the league', () => {
     // Chunks of eight: 0–8, 8–16, 16–20 for each of the four cells.
     expect(jobs).toHaveLength(12);
     expect(jobs.filter((j) => j.to - j.from === 4)).toHaveLength(4);
+  });
+
+  it('rides a problem’s rows instead when given them, variants under their own names', async () => {
+    const { deps, jobs } = fakeDeps();
+    const run = await measure(
+      {
+        courses: ['slice'],
+        styles: ['honest'],
+        races: 8,
+        seed: 1,
+        set: ['noise=3'],
+        cells: [
+          { course: 'slice', style: 'expert' },
+          { course: 'slice', style: 'attacker', as: 'attacker:late', policy: ['fix=0.5'] },
+        ],
+      },
+      deps,
+    );
+    expect(jobs.map((j) => [j.style, j.as, j.policy, j.set])).toEqual([
+      ['expert', undefined, undefined, ['noise=3']],
+      ['attacker', 'attacker:late', ['fix=0.5'], ['noise=3']],
+    ]);
+    expect(run.table).toHaveLength(2);
   });
 
   it('passes the tuning, the field size and the lap count to every job', async () => {

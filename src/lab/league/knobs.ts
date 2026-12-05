@@ -100,11 +100,25 @@ export const KNOBS: readonly Knob[] = [
     what: 'not a game number: seconds between the attacker style’s boosts',
   },
   {
+    path: 'LAB.attackSitUntil',
+    lo: 0,
+    hi: 1400,
+    step: 200,
+    what: 'not a game number: metres from the line until which the attacker style sits on the wheels',
+  },
+  {
     path: 'LAB.attackSave',
     lo: 0,
     hi: 3,
     step: 1,
     what: 'not a game number: boosts the attacker style keeps for the sprint',
+  },
+  {
+    path: 'GAME.pickups.respawn',
+    lo: 2,
+    hi: 12,
+    step: 2,
+    what: 'seconds before a cup someone took is back on the road',
   },
   {
     path: 'GAME.aiAttackShare',

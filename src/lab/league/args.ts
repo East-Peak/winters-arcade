@@ -21,7 +21,6 @@ export type LeagueArgs =
   | (Common & { readonly command: 'search'; readonly night: NightOptions });
 
 const SEARCH_ONLY = new Set([
-  '--problem',
   '--candidates',
   '--rungs',
   '--keep',
@@ -49,6 +48,7 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
   let styles: (PersonaId | StyleId)[] = [...STYLES];
   const set: string[] = [];
   let problem = 'slice-attacker';
+  let asked = false;
   let candidates = 96;
   let rungs = [16, 48, 144];
   let keep = 1 / 3;
@@ -125,6 +125,7 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
       }
       case '--problem':
         problem = problemById(value()).id;
+        asked = true;
         break;
       case '--candidates':
         candidates = count(0);
@@ -175,7 +176,20 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
     ...(laps !== undefined && { laps }),
   };
   if (command === 'measure') {
-    return { command, workers, out, measure: { races, seed, courses, styles, set, ...sizes } };
+    return {
+      command,
+      workers,
+      out,
+      measure: {
+        races,
+        seed,
+        courses,
+        styles,
+        set,
+        ...(asked && { cells: problemById(problem).cells }),
+        ...sizes,
+      },
+    };
   }
   return {
     command,

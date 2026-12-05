@@ -8,6 +8,7 @@ import { rosterFor } from '../game/roster';
 import type { Race } from '../game/types';
 import { TUNING } from '../sim';
 import { courseTrack } from './play';
+import { finishLine } from '../track/course';
 
 const SEEDS = [0, 1, 2, 3].map((i) => raceSeed(1, i));
 const pushed = (style: 'honest' | 'attacker' | 'expert', set: string[]): number =>
@@ -23,6 +24,10 @@ describe('the lab riders’ Legs policy', () => {
       attackFirst: 10,
       attackGap: 8,
       attackSave: 0,
+      attackSitUntil: 0,
+      attackSkill: 0,
+      attackPush: 1,
+      expertTiming: 0,
       slice: { tactics: 0, care: 1, willing: 1, allies: 1 },
     });
   });
@@ -129,5 +134,58 @@ describe('the slice with the full lap’s tactics', () => {
     expect(scaled.allies.every((a) => a === undefined)).toBe(true);
     // The scales are the slice's: they do nothing while its tactics are off.
     expect(ridden('slice', ['LAB.slice.care=0.5']).record).toEqual(ridden('slice', []).record);
+  }, 60_000);
+});
+
+describe('where the attacker rides', () => {
+  const sheltered = (set: string[]): number =>
+    withOverrides(set, realRoots(), () =>
+      SEEDS.reduce((sum, seed) => sum + playRace({ seed, persona: 'attacker' }).draftSec, 0),
+    );
+
+  it('can sit on the wheels until a distance from the line, and only then go', () => {
+    expect(sheltered(['LAB.attackSitUntil=600'])).toBeGreaterThan(sheltered([]) * 1.5);
+  }, 60_000);
+
+  it('can be built on the expert’s skill, and can leave the pushing to that rider’s own habit', () => {
+    expect(pushed('attacker', ['LAB.attackPush=0'])).toBeLessThan(pushed('attacker', []));
+    const places = (set: string[]): number[] =>
+      withOverrides(set, realRoots(), () =>
+        SEEDS.map((seed) => playRace({ seed, persona: 'attacker' }).totalTime ?? 0),
+      );
+    expect(places(['LAB.attackSkill=1'])).not.toEqual(places([]));
+  }, 60_000);
+});
+
+describe('the expert taught the late attack', () => {
+  /** How far from the line the expert was when it lit its first boost, in one race. */
+  const firstBoost = (set: string[], seed: number): number =>
+    withOverrides(set, realRoots(), () => {
+      let toGo = -1;
+      playRace({
+        seed,
+        persona: 'expert',
+        onStep: (_before: Race, race: Race) => {
+          if (toGo < 0 && race.events.some((e) => e.type === 'attack' && e.rider === 0)) {
+            toGo = finishLine(courseTrack('slice').course).at - race.riders[0]!.s;
+          }
+        },
+      });
+      return toGo;
+    });
+
+  it('is off as shipped: the expert rides as it always did', () => {
+    const plain = playRace({ seed: SEEDS[2] as number, persona: 'expert' });
+    withOverrides(['LAB.expertTiming=0'], realRoots(), () =>
+      expect(playRace({ seed: SEEDS[2] as number, persona: 'expert' })).toEqual(plain),
+    );
+  }, 60_000);
+
+  it('switched on, holds every boost until 1,100 m from the line, then spends them', () => {
+    for (const seed of SEEDS.slice(0, 3)) {
+      const at = firstBoost(['LAB.expertTiming=1'], seed);
+      expect(at).toBeLessThanOrEqual(1100);
+      expect(at).toBeGreaterThan(1000);
+    }
   }, 60_000);
 });

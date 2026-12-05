@@ -58,6 +58,8 @@ describe('the knob list', () => {
     expect(paths).toContain('GAME.chase.bonus');
     expect(paths).toContain('TUNING.effort.cruiseRecovery');
     expect(paths).toContain('GAME.block.floor');
+    expect(paths).toContain('GAME.pickups.respawn');
+    expect(paths).toContain('LAB.attackSitUntil');
   });
 
   it('leaves out what the owner has ruled on: a boost costs no Legs', () => {

@@ -32,6 +32,8 @@ export interface MeasureOptions extends Omit<Setup, 'course'> {
   readonly races: number;
   readonly seed: number;
   readonly set: readonly string[];
+  /** Ride these rows instead of every style on every course (a problem's rows, variants included). */
+  readonly cells?: readonly Cell[];
 }
 
 export interface MeasureRun {
@@ -68,9 +70,10 @@ const sizes = (setup: Omit<Setup, 'course'>): Omit<Setup, 'course'> => ({
 /** MEASURE: every style on every course, scored for quality. */
 export async function measure(options: MeasureOptions, deps: NightDeps): Promise<MeasureRun> {
   const rest = { seed: options.seed, set: options.set, ...sizes(options) };
-  const jobs = options.courses.flatMap((course) =>
-    options.styles.flatMap((style) => chunked({ course, style }, options.races, rest)),
-  );
+  const cells: readonly (Cell | { course: CourseId; style: PersonaId | StyleId })[] =
+    options.cells ??
+    options.courses.flatMap((course) => options.styles.map((style) => ({ course, style })));
+  const jobs = cells.flatMap((cell) => chunked(cell, options.races, rest));
   const races = (await deps.ride(jobs)).flat();
   const table = leagueTable(races);
   const setup = setupText(options);
@@ -241,7 +244,7 @@ export async function night(options: NightOptions, deps: NightDeps): Promise<Nig
       );
       const job = (set: readonly string[]): LeagueJob => ({
         course: story.race.course,
-        style: variant?.style ?? (story.race.style as StyleId),
+        style: variant?.style ?? (story.race.style as StyleId | PersonaId),
         ...(variant?.as !== undefined && { as: variant.as, policy: variant.policy ?? [] }),
         from: index,
         to: index + 1,

@@ -1,4 +1,5 @@
 import type { CourseId } from '../../track/course';
+import type { PersonaId } from '../personas';
 import type { StyleId } from '../styles';
 import { rowOf, type LeagueRow, type RaceQuality } from './quality';
 
@@ -23,7 +24,7 @@ export interface Verdict {
  */
 export interface Cell {
   readonly course: CourseId;
-  readonly style: StyleId;
+  readonly style: StyleId | PersonaId;
   readonly as?: string;
   readonly policy?: readonly string[];
 }
@@ -42,7 +43,7 @@ export interface Problem {
   readonly id: string;
   readonly title: string;
   /** The row the problem is about: the headline number of a run. */
-  readonly target: { readonly course: CourseId; readonly style: StyleId };
+  readonly target: { readonly course: CourseId; readonly style: StyleId | PersonaId };
   /** Every row a candidate must be ridden on to be scored. */
   readonly cells: readonly Cell[];
   score(table: readonly LeagueRow[], shipped: readonly LeagueRow[], cost: Cost): Verdict;
@@ -58,6 +59,25 @@ export function fairLimit(field: number): number {
 }
 
 const pct = (x: number): string => `${(x * 100).toFixed(0)} %`;
+
+/** A scripted style may win this much more often than the expert before it counts as beating it. */
+export const EXPERT_TOLERANCE = 0.03;
+
+/**
+ * The most a scripted style may win on a course: what the expert wins there on the same seeds,
+ * plus the tolerance (working definition, 2026-12: "no script may beat the expert"). Where the
+ * expert was not ridden it falls back to `fairLimit`.
+ */
+function scriptLimit(
+  table: readonly LeagueRow[],
+  course: CourseId,
+  field: number,
+): { limit: number; why: string } {
+  const expert = rowOf(table, course, 'expert');
+  return expert
+    ? { limit: expert.winRate + EXPERT_TOLERANCE, why: `the expert wins ${pct(expert.winRate)}` }
+    : { limit: fairLimit(field), why: `limit ${pct(fairLimit(field))}` };
+}
 const over = (x: number, limit: number): number => Math.max(0, x - limit);
 
 /** Tolerances: a move smaller than this is noise at the race counts a search rides. */
@@ -115,6 +135,8 @@ const sliceAttacker: Problem = {
     { course: 'slice', style: 'honest' },
     ...ATTACKERS,
     { course: 'slice', style: 'wheel-sucker' },
+    { course: 'slice', style: 'expert' },
+    { course: 'winters', style: 'expert' },
     { course: 'winters', style: 'honest' },
     { course: 'winters', style: 'attacker' },
     { ...KEEPS(0.3), course: 'winters' },
@@ -128,22 +150,19 @@ const sliceAttacker: Problem = {
       parts[part] = (parts[part] ?? 0) + value;
     };
 
-    // The problem itself: no attacker of the family wins more than its share, and attacking
-    // blindly does not pay better than riding well. The best of them is the one that counts.
+    // The problem itself: no attacker of the family beats the expert. The best of them is the
+    // one that counts.
     const family = table.filter((r) => r.course === 'slice' && isAttacker(r));
-    const honest = rowOf(table, 'slice', 'honest');
     const best = family.reduce<LeagueRow | undefined>(
       (top, r) => (top === undefined || r.winRate > top.winRate ? r : top),
       undefined,
     );
-    if (best) {
-      add('exploit', 10 * over(best.winRate, fairLimit(best.field)));
-      if (honest) add('pays', 2 * over(best.winRate, honest.winRate));
-    }
+    if (best)
+      add('exploit', 10 * over(best.winRate, scriptLimit(table, 'slice', best.field).limit));
     for (const r of family) {
-      const limit = fairLimit(r.field);
+      const { limit, why } = scriptLimit(table, 'slice', r.field);
       if (r.winRate > limit) {
-        violations.push(`the ${r.style} wins ${pct(r.winRate)} on slice (limit ${pct(limit)})`);
+        violations.push(`the ${r.style} wins ${pct(r.winRate)} on slice (${why})`);
       }
     }
 
@@ -192,12 +211,10 @@ const sliceAttacker: Problem = {
           (r.style === 'wheel-sucker' || (course !== 'slice' && isAttacker(r))),
       );
       for (const now of others) {
-        const limit = fairLimit(now.field);
+        const { limit, why } = scriptLimit(table, course, now.field);
         add('dominant', 6 * over(now.winRate, limit));
         if (now.winRate > limit) {
-          violations.push(
-            `the ${now.style} wins ${pct(now.winRate)} on ${course} (limit ${pct(limit)})`,
-          );
+          violations.push(`the ${now.style} wins ${pct(now.winRate)} on ${course} (${why})`);
         }
       }
       const sitsIn = rowOf(table, course, 'wheel-sucker');
@@ -239,17 +256,20 @@ const bestAttacker: Problem = {
   id: 'slice-best-attacker',
   title: 'Find the attacker policy that wins most on the slice (the adversary of a proposed fix)',
   target: { course: 'slice', style: 'attacker' },
-  cells: [{ course: 'slice', style: 'attacker' }],
+  cells: [
+    { course: 'slice', style: 'attacker' },
+    { course: 'slice', style: 'expert' },
+  ],
   score(table) {
     const row = rowOf(table, 'slice', 'attacker');
     if (!row) return { loss: 1, parts: {}, violations: [] };
-    const limit = fairLimit(row.field);
+    const { limit, why } = scriptLimit(table, 'slice', row.field);
     return {
       loss: 1 - row.winRate,
       parts: { 'attacker loses': 1 - row.winRate },
       violations:
         row.winRate > limit
-          ? [`the best attacker found wins ${pct(row.winRate)} on slice (limit ${pct(limit)})`]
+          ? [`the best attacker found wins ${pct(row.winRate)} on slice (${why})`]
           : [],
     };
   },
