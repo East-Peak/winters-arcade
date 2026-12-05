@@ -10,8 +10,14 @@ export const RIDER_LOD = {
   band: 10,
   /** A field bigger than this draws only its nearest few in full: the frame's draw calls are budgeted. */
   capFrom: 6,
-  /** How many of a big field are drawn in full (and one more may keep it, in the band). */
-  cap: 5,
+  /** How many of a big field come to be drawn in full: the nearest four in sight. */
+  cap: 4,
+  /**
+   * How many places past the cap a rider drawn in full keeps it. So at most six are in full (what
+   * the frame's draw calls allow), and a rider must lose three places to go far: one place of
+   * keeping was not enough for the scramble off a start grid of twenty.
+   */
+  keep: 2,
   /** A rider out of the camera's sight scores this many metres further away than it is. */
   unseen: 1000,
   /**
@@ -22,7 +28,7 @@ export const RIDER_LOD = {
   sightKeep: 3.2,
 } as const;
 
-/** How many riders of a field of `count` may be drawn in full at once (one more may linger in the band). */
+/** How many riders of a field of `count` come to be drawn in full (`keep` more may stay so). */
 export function nearCap(count: number): number {
   return count <= RIDER_LOD.capFrom ? count : RIDER_LOD.cap;
 }
@@ -42,9 +48,9 @@ export function lodScore(distance: number, inView: boolean, isPlayer = false): n
 
 /**
  * Who is drawn in full this frame, given who was and each rider's score. A rider goes far when it
- * is beyond the far distance and half the band, or ranked beyond the cap and one (or out of sight); it comes near
+ * is beyond the far distance and half the band, or ranked `keep` places beyond the cap (or out of sight); it comes near
  * when it is inside the far distance by half the band and ranked inside the cap; in between (the
- * distance band, or the one rank past the cap) it keeps what it had. So no more than `cap + 1`
+ * distance band, or the `keep` ranks past the cap) it keeps what it had. So no more than `cap + keep`
  * are ever near, and a rider at an edge does not flicker.
  */
 export function nextNear(
@@ -60,7 +66,7 @@ export function nextNear(
   order.forEach((i, r) => (rank[i] = r));
   return score.map((d, i) => {
     const r = rank[i]!;
-    if (d > RIDER_LOD.farAt + half || r > cap) return false;
+    if (d > RIDER_LOD.farAt + half || r >= cap + RIDER_LOD.keep) return false;
     if (d < RIDER_LOD.farAt - half && r < cap) return true;
     return was[i] ?? true;
   });

@@ -41,16 +41,16 @@ describe('which riders are drawn in full', () => {
 
   it('draws only the nearest few of a big field in full', () => {
     const cap = nearCap(20);
-    expect(cap).toBe(5);
+    expect(cap).toBe(4);
     const distances = Array.from({ length: 20 }, (_, i) => 16 + i * 1.5);
     const near = nextNear(all(20, true), distances, cap);
-    // The first evaluation of a new race: the nearest `cap`, and the one in the keep band behind them.
-    expect(near.filter(Boolean).length).toBeLessThanOrEqual(cap + 1);
+    // The first evaluation of a new race: the nearest `cap`, and the ones in the keep band behind them.
+    expect(near.filter(Boolean).length).toBeLessThanOrEqual(cap + RIDER_LOD.keep);
     expect(near.slice(0, cap)).toEqual(all(cap, true));
-    expect(near.slice(cap + 1)).toEqual(all(20 - cap - 1, false));
+    expect(near.slice(cap + RIDER_LOD.keep)).toEqual(all(20 - cap - RIDER_LOD.keep, false));
   });
 
-  it('never draws more than the cap and one in full, however the bunch churns', () => {
+  it('never draws more than the cap and its keep band (six of a big field) in full, however the bunch churns', () => {
     const cap = nearCap(20);
     let near = all(20, false);
     let seed = 7;
@@ -63,7 +63,8 @@ describe('which riders are drawn in full', () => {
       for (let i = 0; i < 20; i++)
         distances[i] = Math.max(5, distances[i]! + (random() - 0.5) * 0.6);
       near = nextNear(near, distances, cap);
-      expect(near.filter(Boolean).length).toBeLessThanOrEqual(cap + 1);
+      expect(near.filter(Boolean).length).toBeLessThanOrEqual(cap + RIDER_LOD.keep);
+      expect(cap + RIDER_LOD.keep).toBe(6);
       // The nearest of all is always in full.
       expect(near[distances.indexOf(Math.min(...distances))]).toBe(true);
     }
@@ -86,6 +87,23 @@ describe('which riders are drawn in full', () => {
     // The sixth comes near the first time it is fifth, and from then on both keep what they have.
     expect(changes).toBe(1);
     expect(near.filter(Boolean)).toHaveLength(cap + 1);
+  });
+
+  it('takes a move of three places to flip a rider twice: the scramble off the start grid does not', () => {
+    const cap = 4;
+    const base = [10, 12, 14, 16, 18, 20, 22, 24];
+    let near = nextNear(all(8, false), base, cap);
+    expect(near).toEqual([true, true, true, true, false, false, false, false]);
+    // The fourth rider drops two places and comes back, over and over: it stays in full throughout.
+    let flips = 0;
+    for (let i = 0; i < 50; i++) {
+      const d = [...base];
+      if (i % 2 === 0) d[3] = 21;
+      const next = nextNear(near, d, cap);
+      if (next[3] !== near[3]) flips++;
+      near = next;
+    }
+    expect(flips).toBe(0);
   });
 
   it('is settled by the list alone: the same answer whichever order the riders are listed in', () => {
