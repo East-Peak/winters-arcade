@@ -91,7 +91,12 @@ describe('the slice attacker problem', () => {
     expect(family.map((c) => c.as ?? c.style)).toEqual(
       expect.arrayContaining(['attacker', 'attacker:keeps-0.3', 'attacker:keeps-0.5']),
     );
-    expect(family.length).toBeGreaterThanOrEqual(6);
+    expect(family.length).toBeGreaterThanOrEqual(7);
+    // …and the strongest position policy (round 4): sit on the wheels until 1,000 m out, then go.
+    expect(family.find((c) => c.as === 'attacker:sits-1000')?.policy).toEqual([
+      'LAB.attackSitUntil=1000',
+      'LAB.attackGap=4',
+    ]);
     // The strongest policy an attacker search has found so far (round 3) rides with the family.
     expect(family.find((c) => c.as === 'attacker:waits-40')?.policy).toEqual([
       'LAB.attackFirst=40',

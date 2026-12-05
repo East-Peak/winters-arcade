@@ -131,7 +131,7 @@ function evaluator(
       chunked(cell, races, { seed, set, ...sizes(setup) }),
     );
     const results = chunks.map((job) => {
-      const id = [candidate.key, job.course, job.style, job.from, job.to].join('\u001f');
+      const id = [candidate.key, job.course, job.as ?? job.style, job.from, job.to].join('\u001f');
       let result = ridden.get(id);
       if (!result) {
         result = deps.ride([job]).then((r) => r[0] as RaceQuality[]);

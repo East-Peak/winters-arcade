@@ -89,7 +89,9 @@ export function renderPack(input: PackInput): string {
       .map(([name, v]) => `${name} ${v.toFixed(2)}`)
       .join(', ') || 'nothing';
 
-  const moved = problem.cells.flatMap(({ course, style }) => {
+  const moved = problem.cells.flatMap((cell) => {
+    const { course } = cell;
+    const style = cell.as ?? cell.style;
     const was = rowOf(shippedHoldout.table, course, style);
     const now = rowOf(holdout.table, course, style);
     if (!was || !now) return [];

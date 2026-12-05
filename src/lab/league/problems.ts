@@ -122,6 +122,14 @@ const ATTACKERS: readonly Cell[] = [
     as: 'attacker:waits-40',
     policy: ['LAB.attackFirst=40', 'LAB.attackGap=4'],
   },
+  // Found by the position search under the same rule (80 %): sit on the wheels until 1,000 m
+  // from the line, then a boost every 4 s.
+  {
+    course: 'slice',
+    style: 'attacker',
+    as: 'attacker:sits-1000',
+    policy: ['LAB.attackSitUntil=1000', 'LAB.attackGap=4'],
+  },
 ];
 const isAttacker = (r: LeagueRow): boolean => r.style.startsWith('attacker');
 const COURSES: readonly CourseId[] = ['slice', 'winters'];

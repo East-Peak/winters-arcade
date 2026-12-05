@@ -121,13 +121,25 @@ scripted riders ride (`LAB.reserve`, the Legs the skilled riders keep; `LAB.atta
 about a course (`LAB.slice.*`). A proposal that needs a `LAB.reserve` change means "the bots were
 retaught": frozen targets measured with the old habit must be re-recorded.
 
-**A fix must beat the best attacker, not one script.** The slice-attacker problem rides a family
-(the script; attackers who keep 0.3 and 0.5 of their Legs; one who staggers its boosts; one who saves
-two for the sprint) and scores the best of them. To look for a stronger one under a proposed fix, turn
-the search round: `search --problem slice-best-attacker --set <the fix> --no-balance --knobs
-LAB.attackerReserve,LAB.attackFirst,LAB.attackGap,LAB.attackSave`. `--set` on a search is a tuning
-every race of the run rides under. A policy it finds that beats the family belongs in `ATTACKERS`
-(`problems.ts`).
+**A fix must beat the best attacker, not one script.** The limit is the expert: a scripted style may
+not win more than the expert rider does on the same course and seeds, plus 3 points (working
+definition; without an expert row it falls back to 2.1 fair shares). The slice-attacker problem
+rides a family (the script; attackers who keep 0.3 and 0.5 of their Legs; one who staggers its
+boosts; one who saves two; and the two strongest an attacker search has found: wait 40 s then burn
+everything, and sit on the wheels until 1,000 m out then go) and scores the best of them. To look
+for a stronger one under a proposed fix, turn the search round: `search --problem
+slice-best-attacker --set <the fix> --no-balance --knobs
+LAB.attackSitUntil,LAB.attackerReserve,LAB.attackFirst,LAB.attackGap,LAB.attackSave`. `--set` on a
+search is a tuning every race of the run rides under. A policy it finds that beats the family
+belongs in `ATTACKERS` (`problems.ts`). `measure --problem slice-attacker --set …` rides the whole
+family under any tuning in one table.
+
+**Options that ship off.** `GAME.pickups.leaderTakes` (1 as shipped: any rider takes a cup) has
+experimental values the league can ride: 0 the rider leading the race leaves the cups; 2 only a
+leader clear by `leaderClear` seconds leaves them; 3 and 5 a leader takes one only under, or only
+at or over, `leaderBelow` boosts; 4 nobody takes one with a boost alight. `LAB.expertTiming=1`
+rides the expert persona taught the late attack (hold every boost until 1,100 m from the line, then
+one every 4 s): a slice timing, and poor on the full lap.
 
 **The slice with tactics (a what-if).** `--set LAB.slice.tactics=1` rides the slice with the full
 lap's tactics (the riders care about a move, chase, bridge, block, hesitate, in their alliances);

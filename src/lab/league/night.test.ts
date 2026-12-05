@@ -44,7 +44,7 @@ function fakeDeps(over: Partial<NightDeps> = {}) {
             : 0.1;
     const won = (i * 7919 + job.seed) % 100 < share * 100;
     const record = fakeRecord(won ? 1 : 3, { persona: job.style, course: job.course, seed: i });
-    return { ...raceQuality(record, trace), field: job.field ?? 6 };
+    return { ...raceQuality(record, trace), style: job.as ?? job.style, field: job.field ?? 6 };
   };
   const deps: NightDeps = {
     base: BASE,
@@ -254,6 +254,20 @@ describe('a night of the league', () => {
     for (const set of balanced) expect(set[0]).toBe('noise=7');
     for (const t of told) expect(t.job.set[0]).toBe('noise=7');
     expect(run.files['README.md']).toContain('noise=7');
+  });
+
+  it('rides every variant of a style as its own row, never one in place of another', async () => {
+    const { deps, jobs } = fakeDeps();
+    const run = await night(options({ finalists: 1 }), deps);
+    const ridden = new Set(jobs.filter((j) => j.course === 'slice').map((j) => j.as ?? j.style));
+    for (const name of ['attacker', 'attacker:keeps-0.3', 'attacker:waits-40']) {
+      expect(ridden.has(name), name).toBe(true);
+    }
+    const styles = run.finalists[0]!.holdout.table.map((r) => `${r.course}/${r.style}`);
+    expect(new Set(styles).size).toBe(styles.length);
+    expect(styles).toContain('slice/attacker:waits-40');
+    // The pack's before-and-after names each variant on its own line.
+    expect(run.files['candidate-1.md']).toContain('| slice | attacker:waits-40 |');
   });
 
   it('tells a variant’s race under the variant’s own policy', async () => {
