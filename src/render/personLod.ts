@@ -177,3 +177,26 @@ export function chooseCrowd(lod: PersonLod, distance: number): Mesh {
   // A crowd whose near model is not baked yet shows the far one, never nothing.
   return lod.isFar || !lod.ready ? lod.far : lod.near;
 }
+
+/** More people than this within `CROWD_REACH` metres is two crowds standing together (the finish and the town). */
+export const CROWDED_PEOPLE = 70;
+const CROWD_REACH = 150;
+/** Where the people of such a place go far, metres: sooner than the usual, and still small on screen. */
+export const CROWDED_NEAR_AT = 80;
+
+/**
+ * Where a crowd of people centred at `centre` goes far. Usually `usual`; where more than
+ * `CROWDED_PEOPLE` stand within 150 m (every person on the course is in `everyone`), sooner, so the
+ * farther half of a double crowd is drawn with its far people and the frame keeps inside its budget.
+ */
+export function peopleNearAt(
+  centre: { readonly x: number; readonly z: number },
+  everyone: readonly { readonly x: number; readonly z: number }[],
+  usual: number,
+): number {
+  let near = 0;
+  for (const p of everyone) {
+    if ((p.x - centre.x) ** 2 + (p.z - centre.z) ** 2 <= CROWD_REACH * CROWD_REACH) near++;
+  }
+  return near > CROWDED_PEOPLE ? Math.min(usual, CROWDED_NEAR_AT) : usual;
+}

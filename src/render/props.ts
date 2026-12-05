@@ -45,6 +45,7 @@ import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
 import {
   crowdBounds,
+  peopleNearAt,
   DENSE_NEAR_AT,
   DENSE_TRIANGLES,
   probeItems,
@@ -486,6 +487,14 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     group.userData.traffic = traffic;
   }
   const meshOfTile = new Map<PropBuilder, Mesh>();
+  // Every person on the course, to tell where two crowds stand together.
+  const everyone: { x: number; z: number }[] = [];
+  for (const tile of tiles.values()) {
+    for (const f of tile.figures) {
+      if (f.tag === 'people')
+        everyone.push({ x: f.matrix.elements[12]!, z: f.matrix.elements[14]! });
+    }
+  }
   for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.buildBase(), material);
     // A tile of trees and people only has nothing flat in it: its base is never drawn.
@@ -617,7 +626,10 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         TILE_MARGIN,
         THINGS_NEAR_AT,
       );
-      for (const cell of cells.values()) addCrowd(cell, PERSON_MARGIN, PEOPLE_NEAR_AT);
+      for (const cell of cells.values()) {
+        const b = crowdBounds(cell, PERSON_MARGIN);
+        addCrowd(cell, PERSON_MARGIN, peopleNearAt(b, everyone, PEOPLE_NEAR_AT));
+      }
       addCrowd(photos, PERSON_MARGIN, PEOPLE_NEAR_AT);
     }
   }
