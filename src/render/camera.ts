@@ -24,13 +24,16 @@ export const LANDSCAPE_RIG: CameraRig = {
   fov: 50,
 };
 /**
- * Portrait: the screen is tall, so sit higher and look steeper. That lifts the rider to
- * the middle of the frame, clear of the thumbs and the action button below.
+ * Portrait: the thumbs own the bottom third of a phone held upright, so the rider is framed about
+ * two thirds of the way down, above them. The camera stands as far back as the landscape one and a
+ * little higher, and looks only a short way past the rider: that tips it down far enough to lift
+ * the rider up the screen while the road ahead still shows under the top bars, and it leaves a few
+ * metres of road behind the rider in the picture for the riders on their wheel.
  */
 export const PORTRAIT_RIG: CameraRig = {
-  back: 9,
-  height: 15,
-  lookAhead: 11,
+  back: 12,
+  height: 12,
+  lookAhead: 5.9,
   yawLead: 16,
   lateralFollow: 0.7,
   fov: 62,
