@@ -62,7 +62,12 @@ await withBrowserAndServer(async ({ browser, url }) => {
         }
         throw new Error(`the near models were not baked at ${at} m`);
       }, s);
-      frames.push({ s, objects });
+      // Riders are followed to within 60 m of the line: past it the ones already home stand where they finished
+      // and the player rides through them (in the game the race ends there and the podium takes over).
+      frames.push({
+        s,
+        objects: s > lap - 60 ? objects.filter((o) => o.kind !== 'riders') : objects,
+      });
     }
     const seen = new Set(frames.flatMap((f) => f.objects.map((o) => o.id))).size;
     const found = violations(frames, screen);

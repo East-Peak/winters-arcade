@@ -152,9 +152,9 @@ describe('what a ride followed', () => {
 });
 
 describe('riders are followed too', () => {
-  const tall = [400, 100, 440, 200] as const; // 100 px tall
-  it('lets a far rider be as tall as the nearest one the cap can send far, and no taller', () => {
-    expect(farLimit('riders')).toBe(90);
+  const tall = [400, 100, 440, 260] as const; // 160 px tall
+  it('lets a far rider be as tall as a near one in a tight bunch (the cap sends it far), and no taller', () => {
+    expect(farLimit('riders')).toBe(150);
     expect(farButTall(frame(0, obj('rider 7', 'far', mid, 'riders')), SCREEN)).toEqual([]);
     expect(farButTall(frame(0, obj('rider 7', 'far', tall, 'riders')), SCREEN)).toHaveLength(1);
     expect(farButTall(frame(0, obj('rider 7', 'near', tall, 'riders')), SCREEN)).toEqual([]);

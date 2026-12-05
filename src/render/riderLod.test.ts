@@ -97,6 +97,16 @@ describe('which riders are drawn in full', () => {
 });
 
 describe('the score a rider is ranked by', () => {
+  it('is nothing at all for the player, who is therefore always drawn in full', () => {
+    expect(lodScore(16, 12, true)).toBe(0);
+    // Riders behind the player sit nearer the chase camera than the player does: the player still ranks first.
+    const scores = [
+      lodScore(16, 12, true),
+      ...[11, 12, 12.5, 13, 14, 15, 15.5].map((d) => lodScore(d, 6)),
+    ];
+    expect(nextNear([], scores, 5)[0]).toBe(true);
+  });
+
   it('is the distance from the camera for a rider in front of it', () => {
     expect(lodScore(20, 15)).toBe(20);
   });

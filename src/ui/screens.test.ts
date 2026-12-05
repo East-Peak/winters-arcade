@@ -315,11 +315,11 @@ describe('results screen: the best time on the course', () => {
 });
 
 describe('results screen', () => {
-  it('keeps the board of a field of twenty short: the podium, you and your neighbors, a mark where places are left out', () => {
+  it('keeps the board of a field of twenty as short as the six’s: the podium, the rider ahead of you and you, a mark where places are left out', () => {
     const twenty = Array.from({ length: 20 }, (_, i) => row(i + 1, i + 1 === 12));
     const screen = resultsScreen(twenty, handlers());
     const rows = [...screen.querySelectorAll('.board tr')];
-    expect(rows).toHaveLength(7);
+    expect(rows).toHaveLength(6);
     expect(rows.map((r) => r.querySelector('td')!.textContent)).toEqual([
       '1',
       '2',
@@ -327,7 +327,6 @@ describe('results screen', () => {
       '…',
       '11',
       '12',
-      '13',
     ]);
     expect(rows[3]!.className).toBe('gap');
     expect(rows[5]!.className).toBe('you');

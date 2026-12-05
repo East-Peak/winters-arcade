@@ -32,10 +32,12 @@ export const FAR_PX = {
   mast: 220,
   tower: 160,
   boulders: 70,
-  // A rider is far past 45 m (some 30 px), or when a big field's nearer riders have taken the few places drawn in
-  // full: the nearest a far rider then comes on the chase camera is about 20 m, some 75 px. The far rider is the
-  // near one's own shapes on its own joints, made to be looked at that size (scripts/rider-lod-sheet.mjs).
-  riders: 90,
+  // A rider is far past 45 m (some 30 px). In a field of more than six only the five or six nearest the camera
+  // are drawn in full, so in a tight bunch of twenty the next ones are far riders at up to the size of a near
+  // one: about 125 px on the chase camera. The far rider is the near one's own shapes on its own joints, looked
+  // over at that size and in the sharp picture (scripts/rider-lod-sheet.mjs). The limit catches one drawn bigger
+  // than that: a far rider right under the camera.
+  riders: 150,
 };
 
 /** The kinds that must never flicker between near and far. */

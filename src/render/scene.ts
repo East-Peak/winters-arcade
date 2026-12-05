@@ -562,7 +562,8 @@ export class GameScene {
     }
     // The riders: the near model, or the far one in the pack.
     const models = this.riderModels;
-    this.riders.forEach((actor, i) => {
+    // (Not on the podium: they are on a stage then, not on the road.)
+    (this.podium ? [] : this.riders).forEach((actor, i) => {
       const p = actor.root.position;
       add(
         { id: `rider ${i}`, kind: 'riders', x: p.x, y: p.y, z: p.z, width: 1.2, height: 2.4 },
@@ -970,7 +971,7 @@ export class GameScene {
                 (p.x - eye.x) * this.forward.x +
                 (p.y - eye.y) * this.forward.y +
                 (p.z - eye.z) * this.forward.z;
-              return lodScore(distance[i] as number, ahead);
+              return lodScore(distance[i] as number, ahead, i === 0);
             }),
             nearCap(riders.length),
           )

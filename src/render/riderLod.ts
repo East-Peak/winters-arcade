@@ -24,9 +24,12 @@ export function nearCap(count: number): number {
 /**
  * What a rider is ranked by: its distance from the camera, and for a rider behind the camera
  * (`ahead`, metres along the camera's view, is negative) more, since it cannot be seen until it
- * comes past.
+ * comes past. The player scores nothing: always first, always drawn in full.
  */
-export function lodScore(distance: number, ahead: number): number {
+export function lodScore(distance: number, ahead: number, isPlayer = false): number {
+  // The player is what the picture is of. (On the chase camera the riders behind the player are
+  // nearer the camera than the player is.)
+  if (isPlayer) return 0;
   return distance + RIDER_LOD.behind * Math.max(0, -ahead);
 }
 

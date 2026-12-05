@@ -7,9 +7,9 @@ const shown = (n: number, you: number): (number | '…')[] =>
   boardRows(table(n, you)).map((row) => (row === 'gap' ? '…' : row.place));
 
 describe('the results board for a big field', () => {
-  it('lists the six in full, as it always has', () => {
+  it('lists the six in full, as it always has, and never takes more rows than they do', () => {
     expect(shown(6, 4)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(BOARD_ROWS).toBeGreaterThanOrEqual(6);
+    expect(BOARD_ROWS).toBe(6);
   });
 
   it('lists a field that fits in full', () => {
@@ -17,16 +17,17 @@ describe('the results board for a big field', () => {
   });
 
   it('shows the podium places and the riders either side of you, with the rest left out', () => {
-    expect(shown(20, 9)).toEqual([1, 2, 3, '…', 8, 9, 10]);
-    expect(shown(12, 12)).toEqual([1, 2, 3, 4, '…', 11, 12]);
-    expect(shown(20, 20)).toEqual([1, 2, 3, 4, '…', 19, 20]);
+    expect(shown(20, 9)).toEqual([1, 2, 3, '…', 8, 9]);
+    expect(shown(12, 12)).toEqual([1, 2, 3, '…', 11, 12]);
+    expect(shown(20, 20)).toEqual([1, 2, 3, '…', 19, 20]);
   });
 
   it('runs on down from the top when you are near it', () => {
-    expect(shown(20, 1)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(shown(20, 4)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(shown(20, 6)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(shown(20, 7)).toEqual([1, 2, 3, '…', 6, 7, 8]);
+    expect(shown(20, 1)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shown(20, 4)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shown(20, 5)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shown(20, 6)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shown(20, 7)).toEqual([1, 2, 3, '…', 6, 7]);
   });
 
   it.each([12, 20])(
@@ -48,6 +49,6 @@ describe('the results board for a big field', () => {
   );
 
   it('shows a field with no player from the top', () => {
-    expect(shown(20, 0)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(shown(20, 0)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });
