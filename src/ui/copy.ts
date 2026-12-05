@@ -108,6 +108,9 @@ export const COPY = {
   copied: 'Link copied',
   copyFailed: 'Copy the address from your browser',
   argue: 'ARGUE',
+  /** The key caps on the ref's ARGUE button: Space while the ref has you, Enter once let go. */
+  argueKeyHeld: 'SPACE',
+  argueKeyAfter: 'ENTER',
   /** The sound toggle, on the page and in the pause menu. */
   soundOn: 'Sound on',
   soundOff: 'Sound off',

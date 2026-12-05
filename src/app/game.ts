@@ -86,7 +86,7 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   finalTable(race: Race): readonly Result[];
   reactions: RaceReactions;
   audio: AudioPort;
-  bubble: Pick<RefBubble, 'canArgue' | 'argue' | 'yell' | 'hide'>;
+  bubble: Pick<RefBubble, 'canArgue' | 'argue' | 'yell' | 'release'>;
   /** The start gesture, or a pause, is consumed: held keys and fingers are dropped. */
   input: { flush(): void };
   /**

@@ -11,7 +11,7 @@ function ports() {
     tracker: { track: (name) => void log.push(`track:${name}`) },
     bubble: {
       yell: (n, repeat) => void log.push(repeat ? `yell:${n}:repeat` : `yell:${n}`),
-      hide: () => void log.push('bubble:hide'),
+      release: () => void log.push('bubble:release'),
     },
     presenter: {
       cancel: (reason) => void log.push(`cancel:${reason}`),
@@ -36,7 +36,7 @@ describe('applying a reaction', () => {
         effects: [
           { kind: 'track', name: 'bust' },
           { kind: 'refYell', busts: 2 },
-          { kind: 'refHide' },
+          { kind: 'refRelease' },
           { kind: 'sound', name: 'bust' },
           { kind: 'music', change: 'hurry' },
           { kind: 'clearPopups' },
@@ -51,7 +51,7 @@ describe('applying a reaction', () => {
     expect(log).toEqual([
       'track:bust',
       'yell:2',
-      'bubble:hide',
+      'bubble:release',
       'sound:bust',
       'hurry:true',
       'cancel:dq',
