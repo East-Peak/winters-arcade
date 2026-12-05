@@ -74,10 +74,17 @@ export const GAME = {
     /** A cup someone took is back on the road this many seconds later. */
     respawn: 4,
     /**
-     * 1 (shipped): any rider takes a cup. 0, an option the balance league rides and nothing ships
-     * with: the rider leading the race leaves the cups on the road for the riders behind.
+     * Who may take a cup. 1 (shipped): any rider. The rest are options the balance league rides
+     * and nothing ships with:
+     * 0: the rider leading the race leaves the cups on the road for the riders behind;
+     * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves them;
+     * 3: a leader takes one only when holding fewer than `leaderBelow` boosts;
+     * 4: no rider takes one with a boost alight;
+     * 5: a leader takes one only while holding `leaderBelow` boosts or more.
      */
     leaderTakes: 1,
+    leaderClear: 0.5,
+    leaderBelow: 2,
   },
   /**
    * Hay bales line the outside of sweeps (the course says which rows, and on which side).
