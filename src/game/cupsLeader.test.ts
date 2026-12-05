@@ -161,6 +161,34 @@ describe('mode 6: the leader leaves the cups only until the last KOM of the race
   });
 });
 
+describe('mode 7: past the last KOM only a leader who is clear takes a cup', () => {
+  /** The player leads onto cup `index` of the slice with rider 1 `gap` metres behind, off its line. */
+  const leadsBy = (index: number, gap: number): Race => {
+    const race = createRace(track);
+    const cup = race.pickups[index]!;
+    return {
+      ...race,
+      riders: race.riders.map((r, i) =>
+        i === 0
+          ? { ...r, s: cup.s - 5, d: cup.d, v: 15 }
+          : i === 1
+            ? { ...r, s: cup.s - 5 - gap, d: 3.0, v: 15 }
+            : { ...r, s: cup.s - 150 - i * 5 },
+      ),
+    };
+  };
+
+  it('bars every leader before the top, and after it the leader on the front of a bunch', () => {
+    Object.assign(pickups, { leaderTakes: 7, leaderClear: 2 });
+    // Before the 1,100 m KOM: a leader 100 m clear still leaves the cup.
+    expect(taker(leadsBy(0, 100))).not.toBe(0);
+    // Past it: 100 m at 15 m/s is over six seconds clear, a breakaway, and it may refuel.
+    expect(taker(leadsBy(3, 100))).toBe(0);
+    // Past it with a wheel ten metres behind (0.7 s): the front of a bunch, and the cup stays.
+    expect(taker(leadsBy(3, 10))).not.toBe(0);
+  });
+});
+
 describe('saying which rider a rule kept from a cup', () => {
   /** A third of a second on: the player is on the cup, as the rules just judged it. */
   const onCup = (ahead: number, matches = 1, burning = 0): Race => {

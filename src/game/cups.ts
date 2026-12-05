@@ -38,6 +38,9 @@ export function cupBars(
     if (cupRule === 3) return r.effort.matches >= GAME.pickups.leaderBelow ? 'leader' : null;
     if (cupRule === 5) return r.effort.matches < GAME.pickups.leaderBelow ? 'leader' : null;
     if (cupRule === 6) return r.s < lastKom(course) ? 'leader' : null;
+    if (cupRule === 7) {
+      return r.s < lastKom(course) || clear < GAME.pickups.leaderClear ? 'leader' : null;
+    }
     return 'leader';
   };
 }

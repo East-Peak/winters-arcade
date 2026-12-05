@@ -82,7 +82,9 @@ export const GAME = {
      * 3: a leader takes one only when holding fewer than `leaderBelow` boosts;
      * 4: no rider takes one with a boost alight;
      * 5: a leader takes one only while holding `leaderBelow` boosts or more;
-     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open).
+     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open);
+     * 7: as 0 until the last KOM; past it a leader clear by `leaderClear` seconds or more (a
+     *    breakaway) may take one, and the leader on the front of a bunch still leaves them.
      */
     leaderTakes: 0,
     leaderClear: 0.5,
