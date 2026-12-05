@@ -446,12 +446,15 @@ function createTouches(cdp) {
   };
 }
 
-/** Steer by dragging: down at the region's centre, drag `dir` x 44 px (full lock), hold, lift. */
-async function steerHold(cdp, steer, dir, ms) {
+/** Steer by dragging: down at the region's centre, drag `dir` x 44 px (full lock), hold `ms` (or until `until()`), lift. */
+async function steerHold(cdp, steer, dir, ms, until = null) {
   const t = createTouches(cdp);
   await t.down(91, steer.x, steer.y);
   for (let i = 1; i <= 4; i++) await t.move(91, steer.x + (dir * 44 * i) / 4, steer.y);
-  await sleep(ms);
+  if (until) {
+    // Hold up to `ms`, and let go as soon as `until()` says the steering has done its job.
+    for (const end = Date.now() + ms; Date.now() < end && !(await until());) await sleep(30);
+  } else await sleep(ms);
   await t.up(91);
 }
 
@@ -2138,10 +2141,18 @@ async function runProfile(browser, url, profile) {
     let published = null;
     let courseFailed = false;
     const fills = {};
-    // Keep the rider in the lane: a nudge from whichever side is near the edge.
+    // Keep the rider in the lane: from whichever side is near the edge, steer until the rider is back
+    // in the middle of the lane (at most 1.5 s). A fixed 200 ms nudge is a fixed amount of steering
+    // only while frames come quickly; the touch events wait for frames, so on the high picture's
+    // software-drawn 15 to 30 fps the same nudge came late and short, and the rider crossed the line.
     const steerStep = async (w) => {
-      if (w?.mode === 'racing' && w.d < 1.0) await steerHold(cdp, ctl.steer, 1, 200);
-      else if (w?.mode === 'racing' && w.d > 2.6) await steerHold(cdp, ctl.steer, -1, 200);
+      if (w?.mode !== 'racing') return;
+      const dir = w.d < 1.0 ? 1 : w.d > 2.6 ? -1 : 0;
+      if (dir === 0) return;
+      await steerHold(cdp, ctl.steer, dir, 1500, async () => {
+        const now = await winters(page);
+        return now?.mode !== 'racing' || (dir > 0 ? now.d >= 1.6 : now.d <= 2.1);
+      });
     };
     // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
     const steeredNap = async (ms) => {
