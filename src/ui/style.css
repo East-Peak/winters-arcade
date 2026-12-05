@@ -885,6 +885,18 @@ body {
   display: block;
   margin: 10px auto 0;
 }
+/* A portrait phone's right thumb owns the right edge (PUSH, BOOST and EASE up to mid-screen on a
+   short one): the bubble hangs under the top bar, left of that column, above the arrows. */
+@media (orientation: portrait) {
+  .touch .bubble {
+    top: var(--hud-below);
+    left: var(--hud-l);
+    right: calc(var(--ctl-r) + var(--ctl-push) + 8px);
+    width: auto;
+    transform: rotate(1.5deg);
+    padding: 10px 12px 12px;
+  }
+}
 /* A landscape phone's thumbs hold both bottom corners and the right edge: the bubble keeps to
    the middle, between the steering pad and the right thumb's EASE, under the top bar. */
 @media (orientation: landscape) {

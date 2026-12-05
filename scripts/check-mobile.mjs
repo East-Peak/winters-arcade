@@ -1,7 +1,7 @@
 /* global document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
-//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] (--only desktop runs just the keyboard run)
+//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] [--bubble-only] (--only desktop runs just the keyboard run)
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
 // The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
@@ -58,6 +58,8 @@ const playthrough = !args.includes('--no-playthrough');
 const allowFallbackFonts = args.includes('--allow-fallback-fonts');
 /** Only the pause checks (fast): the played race on each profile is skipped. */
 const pauseOnly = args.includes('--pause-only');
+/** Only the ref-bubble checks (fast): one short race per phone that crosses the line on purpose. */
+const bubbleOnly = args.includes('--bubble-only');
 mkdirSync(OUT, { recursive: true });
 const ledger = createLedger();
 
@@ -1358,6 +1360,76 @@ async function runDesktop(browser, url) {
   }
 }
 
+/**
+ * The ref's bubble on cue: the played race only meets it if it busts, so a short race of its own
+ * holds the left arrow over the yellow line until the ref pulls alongside. Measured as it comes,
+ * then carrying the ref's longest line: inside the safe area, readable, clear of every control.
+ */
+async function checkBubble(browser, url, profile) {
+  const scope = profile.name;
+  const context = await browser.newContext(profile.options);
+  const page = await context.newPage();
+  try {
+    const cdp = await context.newCDPSession(page);
+    if (profile.insets)
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
+    await page.goto(`${url}${forCourse('?probe&play&silent&seed=1&s=500')}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
+      timeout: 30_000,
+    });
+    await sleep(1000);
+    const insets = await insetsOf(page);
+    const ctl = await controlBoxes(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: ctl['left arrow'].x, y: ctl['left arrow'].y, id: 1 }],
+    });
+    const shown = await page
+      .locator('.bubble')
+      .waitFor({ state: 'visible', timeout: 12_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    if (!shown) return ledger.fail(scope, 'ref bubble on cue', 'no bubble within 12 s of crossing');
+    await sleep(500);
+    reportInside(
+      scope,
+      'ref bubble (on cue)',
+      await measureInside(page, ['.bubble'], insets, true),
+      insets,
+      '.bubble',
+    );
+    await checkClearOfControls(page, scope, 'ref bubble on cue');
+    const long = await page.evaluate((text) => {
+      const line = document.querySelector('.bubble > span');
+      if (!line || !text) return null;
+      line.textContent = text;
+      return parseFloat(getComputedStyle(line).fontSize);
+    }, REF_LONGEST);
+    await sleep(100);
+    ledger.check(
+      !!REF_LONGEST && long !== null && long >= 11,
+      scope,
+      'ref bubble longest line readable (on cue)',
+      `${JSON.stringify(REF_LONGEST)} at ${long} px (>= 11)`,
+    );
+    reportInside(
+      scope,
+      'ref bubble, longest line (on cue)',
+      await measureInside(page, ['.bubble'], insets, true),
+      insets,
+      '.bubble',
+    );
+    await checkClearOfControls(page, scope, 'ref bubble on cue, longest line');
+  } catch (e) {
+    ledger.fail(scope, 'ref bubble checks aborted', String(e?.message ?? e).split('\n')[0]);
+  } finally {
+    await context.close();
+  }
+}
+
 async function runProfile(browser, url, profile) {
   const scope = profile.name;
   // Before the page under test exists: two more races are about to run, and this one must not.
@@ -1919,11 +1991,16 @@ await withBrowserAndServer(
     const profiles = PROFILES.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
     for (const profile of profiles) {
       console.log(`\n== ${profile.name} ==`);
+      if (bubbleOnly) {
+        await checkBubble(browser, url, profile);
+        continue;
+      }
       if (!pauseOnly) await runProfile(browser, url, profile);
       if (playthrough || pauseOnly) await checkPauseTouch({ browser, url, profile, ledger });
+      if (playthrough && !pauseOnly) await checkBubble(browser, url, profile);
       if (playthrough || pauseOnly) await checkBanners({ browser, url, profile, ledger });
     }
-    if ((!only || only.toLowerCase() === 'desktop') && (playthrough || pauseOnly)) {
+    if (!bubbleOnly && (!only || only.toLowerCase() === 'desktop') && (playthrough || pauseOnly)) {
       console.log('\n== desktop ==');
       if (!pauseOnly) await runDesktop(browser, url);
       await checkPauseDesktop({ browser, url, ledger });
