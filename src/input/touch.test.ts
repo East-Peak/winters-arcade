@@ -335,6 +335,49 @@ describe('the lifecycle: nothing is ever left held', () => {
   });
 });
 
+describe('a stage that is not laid out yet', () => {
+  it('a zero-size stage (hidden behind a cinematic camera) keeps the last layout, and lays out when it shows', () => {
+    const c = make();
+    size = { w: 0, h: 0 };
+    c.announce();
+    c.setVisible(true);
+    window.dispatchEvent(new Event('resize'));
+    expect(parseFloat(q('.wa-push').style.top)).toBeCloseTo(touchLayout(W, H, NONE).push.t, 6);
+    size = { w: W, h: H - 100 };
+    window.dispatchEvent(new Event('resize'));
+    expect(parseFloat(q('.wa-push').style.top)).toBeCloseTo(
+      touchLayout(W, H - 100, NONE).push.t,
+      6,
+    );
+  });
+  it('watches its own size, so showing after display: none lays it out', () => {
+    const watched: Element[] = [];
+    let fire: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          fire = cb;
+        }
+        observe(el: Element): void {
+          watched.push(el);
+        }
+        disconnect(): void {}
+      },
+    );
+    try {
+      size = { w: 0, h: 0 };
+      make();
+      expect(watched).toContain(root);
+      size = { w: W, h: H };
+      fire?.();
+      expect(parseFloat(q('.wa-push').style.top)).toBeCloseTo(touchLayout(W, H, NONE).push.t, 6);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('what is drawn while steering', () => {
   it('a track at the fixed origin, ±40 px, with the thumb marker and the side lit', () => {
     const c = make();

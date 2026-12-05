@@ -228,6 +228,9 @@ export function createTouchControls(root: HTMLElement, options: TouchOptions = {
   /** Recompute the regions from the stage's size now; returns whether the phone turned. */
   const relayout = (): boolean => {
     const box = root.getBoundingClientRect();
+    // Not laid out (display: none behind a cinematic camera, or not yet attached): keep the last
+    // layout; the size watcher lays it out when it shows.
+    if (!(box.width > 0 && box.height > 0)) return false;
     const was = layout.landscape;
     const hadSize = layout.safe.r > layout.safe.l;
     layout = touchLayout(box.width, box.height, insets(), hand);
@@ -392,6 +395,11 @@ export function createTouchControls(root: HTMLElement, options: TouchOptions = {
     listen(win, 'resize', onResize),
   );
   if (win.visualViewport) offs.push(listen(win.visualViewport, 'resize', onResize));
+  if (typeof ResizeObserver !== 'undefined') {
+    const watcher = new ResizeObserver(onResize);
+    watcher.observe(root);
+    offs.push(() => watcher.disconnect());
+  }
 
   stage.dataset.hand = hand;
   relayout();
