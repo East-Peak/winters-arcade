@@ -34,6 +34,89 @@ seeds on each course against the normal field and prints win rate, mean place, b
 disqualifications, seconds over the line and seconds with no draft. It measures only. The
 properties that must hold are pinned in `styles.test.ts`.
 
+## The league (`npm run league`)
+
+Three layers, each usable alone. All of it lives in `src/lab/league`; `scripts/league.mjs` is only
+threads and files. It measures and proposes: it never edits a tuning number, never calls an outside
+service, and writes only under `league-out/` (git-ignored).
+
+```
+npm run league -- measure                         # every style, both courses, 100 races: a table + JSON
+npm run league -- measure --style honest,attacker --course slice --set TUNING.effort.attackPower=1.5
+npm run league -- search                          # the slice attacker, about an hour on 4 threads
+npm run league -- search --candidates 300 --finalists 5 --seed 2     # a night
+both take: --field N --laps N --workers N (at most 4) --out folder --seed N
+```
+
+**1. Measure** (`quality.ts`, from a `RaceRecord` and the `RaceTrace` that `trace.ts` collects through
+`onStep`). Ten numbers a race:
+
+| number           | definition                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| place            | the rider's classified place (penalties counted, a disqualification last)                                                                                             |
+| busts            | times the ref busted the rider                                                                                                                                        |
+| lead changes     | a different rider takes the front and holds it 0.5 s; from the start until the first rider is across                                                                  |
+| contenders       | riders within 2 s of the leader (leader included) as the leader reaches 1,000 m to go (half distance on a shorter race); gaps are metres over the leader's speed      |
+| decided at       | metres from the line where the first rider across took the lead for good (the whole distance if they led from the start, 0 if they came past in the last half second) |
+| win margin       | second place's classified time minus the winner's                                                                                                                     |
+| podium gap       | third place's classified time minus the winner's                                                                                                                      |
+| bunch, solo, off | the rider's race as three shares that sum to 1: in a group of two or more, alone, and off the back (1.5 s or more behind the group ahead)                             |
+
+The table has one row per course and style: win %, `share` (win rate × field size: 1 is one rider's
+fair share), podium %, mean place, mean lead changes, `open %` (races with three or more contenders),
+the medians of decided-at and the two gaps, the mean state shares, busts a race and DQ %. A scripted
+style may win at most 2.1 shares (`fairLimit`: 35 % of six, the number `styles.test.ts` pins).
+
+**2. Search** (`knobs.ts`, `problems.ts`, `search.ts`). `KNOBS` is the list of numbers a proposal may
+move, each with a safe range and a step; shipped values are read from the game. A `Problem` says which
+rows to ride and scores a table against the shipped game's on the same seeds (lower is better; its
+`violations` are the same thing in words). The search is seeded random search with successive
+halving: N random candidates (one to three knobs each) ride the first rung's races, the best third
+ride the next, and so on; then the best are trimmed (each knob put back if the loss is no worse
+without it, then walked toward its shipped value while the loss is no worse), so what comes out is the
+smallest change found. Same seed, same search, on any thread count.
+
+**3. Judge** (`night.ts`, `pack.ts`, `narrative.ts`). The finalists and the shipped game are ridden
+again on a holdout seed the search never saw, the frozen balance targets are checked under each
+finalist (the same run as `npm run balance -- --check --set …`), and a few races are told as text
+timelines, each seed twice: shipped, then proposed. Output, in `league-out/<problem>-seed<N>/`:
+`README.md` (the ranking), `candidate-N.md` (one evidence pack each), `proposal.json`, `search.json`.
+
+**Reading a pack.** Top to bottom: (1) "Reads as solved on the holdout races" and the frozen targets:
+a candidate that breaks a frozen target is ranked last and is not acceptable as it stands; (2) the
+knob table: is this a number the owner is willing to move at all; (3) before and after: the target
+row must come down, the honest rows must not move, the full lap's open % and lead changes must hold;
+(4) "What the search saw": if the holdout loss is far worse than the search loss, it was a lucky
+pick; (5) the races: does the same seed read like a better race, or just a slower one. Accepting is
+a normal racing change made by hand (the pack's last section lists the steps). Nothing applies itself.
+
+**A night on the second Mac** (read `~/.openclaw/workspace/reference/compute-worker.md` first; four
+threads is the limit there and the script's own):
+
+```
+W=~/.openclaw/workspace/scripts/worker
+$W status && $W claim winters-arcade "league search: slice-attacker, ~N h, 4 threads"   # go on only after "Claimed"
+$W push winters-arcade .                                                                 # the committed HEAD
+ssh tammypais@Matthews-Mac-mini-2.local 'cd ~/jobs/winters-arcade && PATH=~/tools/node/bin:$PATH npm ci'
+ssh tammypais@Matthews-Mac-mini-2.local 'cd ~/jobs/winters-arcade && PATH=~/tools/node/bin:$PATH TMPDIR=$PWD/tmp \
+  nohup caffeinate -i npm run league -- search --candidates 300 --finalists 5 > league.out 2>&1 &'
+ssh tammypais@Matthews-Mac-mini-2.local 'tail -3 ~/jobs/winters-arcade/league.out'     # progress, every 2 min
+scp -r tammypais@Matthews-Mac-mini-2.local:jobs/winters-arcade/league-out .            # when it says "wrote"
+$W release winters-arcade
+```
+
+Cost: a slice race is about 0.06 core-seconds and a full-lap race about 0.4, so one candidate-race
+(all six rows) is about 1.4. The default search (96 candidates, rungs 16/48/144, 3 finalists, 304
+holdout races, three balance checks) is about an hour on four threads; 300 candidates and 5
+finalists is about two and a half.
+
+**Field size and laps.** `--field` and `--laps` go to every race (`field.ts`). Until the game has its
+own bigger field, a field above six is the computer riders ridden again under new ids; a course that
+is not a closed loop refuses more than its own laps. Limits scale with the field (`fairLimit`).
+
+**Not reachable yet.** The blocker's floor (`BLOCK_FLOOR` in `src/game/brain/block.ts`) is a module
+constant, so `--set` cannot move it; it joins `KNOBS` the day it moves into `GAME`.
+
 ## Seeds and variation
 
 - Race `i` has seed `deriveSeed(masterSeed, 'race', i)`. Roster, every bot's sloppiness and
