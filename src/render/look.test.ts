@@ -113,7 +113,7 @@ describe('placeMotoAhead', () => {
   const view = {
     riders: [rider, { ...rider, s: 110, d: 1.5 }, { ...rider, s: 113, d: -0.5 }],
     moto: { s: 190, d: -1.9, watching: true, glare: 0.4 },
-    pickupsTaken: [],
+    cups: [],
     surprise: null,
     speed: 10,
     time: 1,

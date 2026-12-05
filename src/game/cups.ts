@@ -2,6 +2,7 @@ import { TUNING } from '../sim';
 import { anchor, nearestLap, occurrences, type CourseDefinition } from '../track/course';
 import type { Track } from '../track/types';
 import { GAME } from './config';
+import type { CupView } from '../render/view';
 import type { Pickup, Race, Rider } from './types';
 
 /** Why the rule in force keeps a rider from a cup: it leads the race, or it has a boost alight. */
@@ -69,21 +70,28 @@ export function cupLap(
 }
 
 /**
- * The cup on the road that rider `i` is riding over and the rule in force keeps from it, with
- * the reason; null when there is none. A rider already carrying the most it can is not kept from
- * anything by the rule. It reads the race as a step left it, so it agrees with that step's rules.
+ * Does the rule in force keep the cups from rider `i` as the race stands: is it the leader the
+ * rule bars? This is what the picture shows (the player's cups as ghosts) and what the HUD
+ * explains. It is about the leader's rule only: a rider carrying the most it can, one who has
+ * finished, a race that is over and a boost alight (mode 4) are other reasons, not this one.
  */
-export function cupLeftBy(
-  race: Race,
-  track: Track,
-  i: number,
-): { index: number; why: CupBar } | null {
+export function cupsKeptFrom(race: Race, track: Track, i: number): boolean {
   const rider = race.riders[i];
-  if (!rider || rider.effort.matches >= TUNING.effort.maxMatches) return null;
-  const why = cupBars(race.riders, track.course)(rider, i);
-  if (why === null) return null;
-  const index = race.pickups.findIndex(
-    (pickup) => !pickup.taken && cupLap(track.course, track.length, pickup, rider) !== null,
-  );
-  return index < 0 ? null : { index, why };
+  if (!rider || race.phase !== 'racing' || rider.finishTime !== null) return false;
+  if (rider.effort.matches >= TUNING.effort.maxMatches) return false;
+  return cupBars(race.riders, track.course)(rider, i) === 'leader';
+}
+
+/**
+ * How a cup is shown at race time `now`: never hidden. Taken, it is coming back, with how far
+ * along the respawn it is (`GAME.pickups.respawn`, whoever it will be for). On the road it is a
+ * ghost when the rule keeps it from the player (`kept`, see `cupsKeptFrom`) and solid otherwise,
+ * with the seconds since it was put back.
+ */
+export function cupShown(pickup: Pickup, now: number, kept: boolean): CupView {
+  if (pickup.taken) {
+    const left = (pickup.readyAt - now) / GAME.pickups.respawn;
+    return { kind: 'respawning', progress: Math.min(1, Math.max(0, 1 - left)) };
+  }
+  return { kind: kept ? 'ghost' : 'solid', back: now - pickup.readyAt };
 }

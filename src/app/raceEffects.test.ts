@@ -521,12 +521,14 @@ describe('the player’s ally blocks for the player (B4)', () => {
 
   it('says "Metronome is blocking for you" once, the first time it holds the front, as a toast about the ally', () => {
     const reactions = createRaceReactions(winters);
-    expect(reactions.coach(blocking(20, false)).popups).toEqual([]);
-    const first = reactions.coach(blocking(21)).popups;
+    // The player is up the road in a move, so the ghost cups are explained on the first step too.
+    const about = (r: Race) => reactions.coach(r).popups.filter((p) => p.key === 'allyBlock');
+    expect(about(blocking(20, false))).toEqual([]);
+    const first = about(blocking(21));
     expect(first).toMatchObject([
       { key: 'allyBlock', rider: 3, text: 'Metronome is blocking for you', tone: 'cool' },
     ]);
-    expect(reactions.coach(blocking(22)).popups).toEqual([]);
+    expect(about(blocking(22))).toEqual([]);
     expect(reactions.coach(blocking(90)).popups).toEqual([]);
   });
 
@@ -534,7 +536,9 @@ describe('the player’s ally blocks for the player (B4)', () => {
     const reactions = createRaceReactions(winters);
     reactions.coach(blocking(21));
     reactions.reset();
-    expect(reactions.coach(blocking(21)).popups).toHaveLength(1);
+    expect(reactions.coach(blocking(21)).popups.filter((p) => p.key === 'allyBlock')).toHaveLength(
+      1,
+    );
   });
 
   it('is never said on the slice, where nobody blocks', () => {
@@ -543,56 +547,45 @@ describe('the player’s ally blocks for the player (B4)', () => {
   });
 });
 
-describe('the leading player rides over a cup the rule keeps for the chasers', () => {
-  const cups = base.pickups;
-  /** The player on cup `index`, leading the race unless `led` puts rider 1 up the road. */
-  const onCup = (index: number, time: number, player: Partial<Rider> = {}, led = false): Race =>
-    race(
-      time,
-      { s: cups[index]!.s, d: cups[index]!.d, v: 15, ...player },
-      led ? { index: 1, patch: { s: cups[index]!.s + 50 } } : undefined,
-    );
+describe('the cups turn to ghosts for a player the rule keeps them from', () => {
+  /** The player at 500 m: leading the race unless `led` puts rider 1 up the road. */
+  const at500 = (time: number, player: Partial<Rider> = {}, led = false): Race =>
+    race(time, { s: 500, v: 15, ...player }, led ? { index: 1, patch: { s: 550 } } : undefined);
   const said = (r: { popups: readonly { key: string }[] }) => r.popups.map((p) => p.key);
 
-  it('says so once as the player passes it, in a line a phone can hold', () => {
+  it('says why the first time it happens in a race, in a line a phone can hold', () => {
     const fx = createRaceReactions(track);
-    expect(fx.coach(onCup(0, 30)).popups).toMatchObject([
+    // In the bunch: solid cups, nothing to explain.
+    expect(said(fx.coach(at500(20, {}, true)))).toEqual([]);
+    expect(fx.coach(at500(30)).popups).toMatchObject([
       { key: 'cupLeft', source: 'coach', rider: 0, text: POPUPS.cupLeft, tone: 'cool' },
     ]);
-    // Still on the same cup the next steps: nothing more.
-    expect(said(fx.coach(onCup(0, 30.02)))).toEqual([]);
-    expect(said(fx.coach(onCup(0, 30.04)))).toEqual([]);
     // No longer than the longest toast the phone already shows.
     expect(POPUPS.cupLeft.length).toBeLessThanOrEqual(POPUPS.feedAhead.length);
   });
 
-  it('says it at most twice a race, and again in a new race', () => {
+  it('says it once a race, however often the player takes the front, and again in a new race', () => {
     const fx = createRaceReactions(track);
-    expect(said(fx.coach(onCup(0, 30)))).toEqual(['cupLeft']);
-    expect(said(fx.coach(race(40, { s: cups[0]!.s + 100 })))).toEqual([]);
-    expect(said(fx.coach(onCup(1, 50)))).toEqual(['cupLeft']);
-    expect(said(fx.coach(race(55, { s: cups[1]!.s + 100 })))).toEqual([]);
-    expect(said(fx.coach(onCup(2, 60)))).toEqual([]);
+    expect(said(fx.coach(at500(30)))).toEqual(['cupLeft']);
+    expect(said(fx.coach(at500(30.02)))).toEqual([]);
+    expect(said(fx.coach(at500(40, {}, true)))).toEqual([]);
+    expect(said(fx.coach(at500(50)))).toEqual([]);
     fx.reset();
-    expect(said(fx.coach(onCup(2, 5)))).toEqual(['cupLeft']);
+    expect(said(fx.coach(at500(5)))).toEqual(['cupLeft']);
   });
 
-  it('says nothing when the rule did not keep the cup from the player', () => {
+  it('says nothing while the cups are solid', () => {
     const quiet = (r: Race) => expect(said(createRaceReactions(track).coach(r))).toEqual([]);
-    // Not leading: the cup is the player's to take.
-    quiet(onCup(0, 30, {}, true));
-    // The rack is full: the carry limit left it, not the rule.
-    quiet(
-      onCup(0, 30, { effort: { ...base.riders[0]!.effort, matches: TUNING.effort.maxMatches } }),
-    );
+    // The rack is full: the carry limit, not the rule.
+    quiet(at500(30, { effort: { ...base.riders[0]!.effort, matches: TUNING.effort.maxMatches } }));
     // The race is over.
-    quiet({ ...onCup(0, 30), phase: 'finished' });
-    // Another rule: with every rider free to take a cup, nobody was kept from one.
+    quiet({ ...at500(30), phase: 'finished' });
+    // Another rule: with every rider free to take a cup, nothing is kept from anyone.
     const pickups = GAME.pickups as { leaderTakes: number };
     const shipped = pickups.leaderTakes;
     pickups.leaderTakes = 1;
     try {
-      quiet(onCup(0, 30));
+      quiet(at500(30));
     } finally {
       pickups.leaderTakes = shipped;
     }

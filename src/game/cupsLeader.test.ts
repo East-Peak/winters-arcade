@@ -2,12 +2,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadTrack } from '../track/courses';
 import { TUNING } from '../sim';
 import { GAME } from './config';
-import { cupLeftBy } from './cups';
+import { cupShown, cupsKeptFrom } from './cups';
 import { createRace, stepRace } from './race';
 import type { Race } from './types';
 
 const track = loadTrack('slice');
-const pickups = GAME.pickups as { leaderTakes: number; leaderClear: number; leaderBelow: number };
+const pickups = GAME.pickups as {
+  leaderTakes: number;
+  leaderClear: number;
+  leaderBelow: number;
+  respawn: number;
+};
 const shipped = { ...pickups };
 afterEach(() => Object.assign(pickups, shipped));
 
@@ -138,27 +143,6 @@ describe('mode 6: the leader leaves the cups only until the last KOM of the race
     // A rider who is not leading takes one anywhere, as under every leader rule.
     expect(taker(atCup(40))).toBe(0);
   });
-
-  it('is why the leading player was kept from a cup before the top, and says nothing after it', () => {
-    pickups.leaderTakes = 6;
-    const on = (index: number): Race => {
-      let race = leadsOnto(index);
-      for (let i = 0; i < 20; i++) race = stepRace(race, { steer: 0, action: false }, track);
-      return race;
-    };
-    expect(cupLeftBy(on(0), track, 0)).toEqual({ index: 0, why: 'leader' });
-    pickups.leaderTakes = 0;
-    expect(cupLeftBy(on(3), track, 0)).toEqual({ index: 3, why: 'leader' });
-    pickups.leaderTakes = 6;
-    const over = leadsOnto(3);
-    expect(
-      cupLeftBy(
-        { ...over, riders: over.riders.map((r, i) => (i === 0 ? { ...r, s: 1560 } : r)) },
-        track,
-        0,
-      ),
-    ).toBeNull();
-  });
 });
 
 describe('mode 7: past the last KOM only a leader who is clear takes a cup', () => {
@@ -189,40 +173,106 @@ describe('mode 7: past the last KOM only a leader who is clear takes a cup', () 
   });
 });
 
-describe('saying which rider a rule kept from a cup', () => {
-  /** A third of a second on: the player is on the cup, as the rules just judged it. */
-  const onCup = (ahead: number, matches = 1, burning = 0): Race => {
-    let race = atCup(ahead, matches, burning);
-    for (let i = 0; i < 20; i++) race = stepRace(race, { steer: 0, action: false }, track);
-    return race;
-  };
-
-  it('names the cup the leading player rode over and why', () => {
-    expect(cupLeftBy(onCup(-200), track, 0)).toEqual({ index: 0, why: 'leader' });
+describe('whether the rule in force keeps the cups from a rider right now (what the picture shows)', () => {
+  it('keeps them from the rider leading the race, and from nobody else', () => {
+    expect(cupsKeptFrom(atCup(-200), track, 0)).toBe(true);
+    expect(cupsKeptFrom(atCup(-200), track, 1)).toBe(false);
+    expect(cupsKeptFrom(atCup(40), track, 0)).toBe(false);
+    expect(cupsKeptFrom(atCup(40), track, 1)).toBe(true);
   });
 
-  it('says nothing of a rider who is not leading, or who is nowhere near a cup', () => {
-    expect(cupLeftBy(onCup(40), track, 0)).toBeNull();
-    expect(cupLeftBy(onCup(-200), track, 1)).toBeNull();
+  it('is about the rule only: a full rack, a finished rider and a finished race are not kept from anything', () => {
+    expect(cupsKeptFrom(atCup(-200, TUNING.effort.maxMatches), track, 0)).toBe(false);
+    const race = atCup(-200);
+    const home = {
+      ...race,
+      riders: race.riders.map((r, i) => (i === 0 ? { ...r, finishTime: 80 } : r)),
+    };
+    expect(cupsKeptFrom(home, track, 0)).toBe(false);
+    expect(cupsKeptFrom({ ...race, phase: 'finished' }, track, 0)).toBe(false);
+    expect(cupsKeptFrom(race, track, 99)).toBe(false);
   });
 
-  it('says nothing when it was the carry limit, not the rule, that left the cup', () => {
-    expect(cupLeftBy(onCup(-200, TUNING.effort.maxMatches), track, 0)).toBeNull();
-  });
-
-  it('says nothing of a cup that is not on the road', () => {
-    const race = onCup(-200);
-    const gone = { ...race, pickups: race.pickups.map((p) => ({ ...p, taken: true })) };
-    expect(cupLeftBy(gone, track, 0)).toBeNull();
-  });
-
-  it('follows the rule in force: nothing in mode 1, the boost count in mode 3, the flame in mode 4', () => {
+  it('follows the rule in force', () => {
     pickups.leaderTakes = 1;
-    expect(cupLeftBy(onCup(-200), track, 0)).toBeNull();
+    expect(cupsKeptFrom(atCup(-200), track, 0)).toBe(false);
+    Object.assign(pickups, { leaderTakes: 2, leaderClear: 0.5 });
+    expect(cupsKeptFrom(atCup(-200), track, 0)).toBe(true);
+    expect(cupsKeptFrom(atCup(-3), track, 0)).toBe(false);
     Object.assign(pickups, { leaderTakes: 3, leaderBelow: 2 });
-    expect(cupLeftBy(onCup(-200, 1), track, 0)).toBeNull();
-    expect(cupLeftBy(onCup(-200, 2), track, 0)).toEqual({ index: 0, why: 'leader' });
+    expect(cupsKeptFrom(atCup(-200, 1), track, 0)).toBe(false);
+    expect(cupsKeptFrom(atCup(-200, 2), track, 0)).toBe(true);
+    Object.assign(pickups, { leaderTakes: 5, leaderBelow: 2 });
+    expect(cupsKeptFrom(atCup(-200, 1), track, 0)).toBe(true);
+    expect(cupsKeptFrom(atCup(-200, 2), track, 0)).toBe(false);
+    // Mode 4 bars a rider for a boost alight, leading or not: that is not the leader's rule.
     pickups.leaderTakes = 4;
-    expect(cupLeftBy(onCup(40, 1, 3), track, 0)).toEqual({ index: 0, why: 'alight' });
+    expect(cupsKeptFrom(atCup(40, 1, 3), track, 0)).toBe(false);
+    expect(cupsKeptFrom(atCup(-200, 1, 3), track, 0)).toBe(false);
+  });
+
+  it('modes 6 and 7: kept before the last KOM; past it, never (6) or only on the front of a bunch (7)', () => {
+    /** The player leads at `s` with rider 1 `gap` metres behind and the rest far back. */
+    const leads = (s: number, gap: number): Race => {
+      const race = createRace(track);
+      return {
+        ...race,
+        riders: race.riders.map((r, i) =>
+          i === 0 ? { ...r, s, v: 15 } : { ...r, s: i === 1 ? s - gap : s - 300 - i * 5, v: 15 },
+        ),
+      };
+    };
+    pickups.leaderTakes = 6;
+    expect(cupsKeptFrom(leads(900, 100), track, 0)).toBe(true);
+    expect(cupsKeptFrom(leads(1300, 100), track, 0)).toBe(false);
+    Object.assign(pickups, { leaderTakes: 7, leaderClear: 1 });
+    expect(cupsKeptFrom(leads(900, 100), track, 0)).toBe(true);
+    expect(cupsKeptFrom(leads(1300, 100), track, 0)).toBe(false);
+    expect(cupsKeptFrom(leads(1300, 6), track, 0)).toBe(true);
+  });
+});
+
+describe('how a cup is shown: never hidden', () => {
+  const cup = createRace(track).pickups[0]!;
+  const respawn = GAME.pickups.respawn;
+
+  it('on the road it is solid, or a ghost when the rule keeps it from the player', () => {
+    expect(cupShown(cup, 30, false)).toEqual({ kind: 'solid', back: 30 });
+    expect(cupShown(cup, 30, true)).toEqual({ kind: 'ghost', back: 30 });
+  });
+
+  it('taken, it is an outline that fills over the respawn time, whoever it will be for', () => {
+    const taken = { ...cup, taken: true, readyAt: 50 + respawn };
+    expect(cupShown(taken, 50, false)).toEqual({ kind: 'respawning', progress: 0 });
+    expect(cupShown(taken, 50 + respawn / 2, true)).toEqual({ kind: 'respawning', progress: 0.5 });
+    expect(cupShown(taken, 50 + respawn, false)).toEqual({ kind: 'respawning', progress: 1 });
+    // Never outside 0 to 1, whatever the clock says.
+    expect(cupShown(taken, 40, false)).toEqual({ kind: 'respawning', progress: 0 });
+    expect(cupShown(taken, 99, false)).toEqual({ kind: 'respawning', progress: 1 });
+  });
+
+  it('follows the respawn time in force', () => {
+    pickups.respawn = 2;
+    expect(cupShown({ ...cup, taken: true, readyAt: 52 }, 51, false)).toEqual({
+      kind: 'respawning',
+      progress: 0.5,
+    });
+  });
+
+  it('back on the road it says how long ago, so the picture can ease it in: outline, then ghost or solid', () => {
+    const back = { ...cup, taken: false, readyAt: 54 };
+    expect(cupShown(back, 54.1, true)).toEqual({ kind: 'ghost', back: expect.closeTo(0.1, 9) });
+    expect(cupShown(back, 54.1, false)).toEqual({ kind: 'solid', back: expect.closeTo(0.1, 9) });
+  });
+
+  it('is what a real race shows: the step a cup is taken it turns to an outline, and it is back on time', () => {
+    let race = atCup(40);
+    const kinds: string[] = [];
+    for (let i = 0; i < 60 * (respawn + 1); i++) {
+      race = stepRace(race, { steer: 0, action: false }, track);
+      const kind = cupShown(race.pickups[0]!, race.time, false).kind;
+      if (kinds.at(-1) !== kind) kinds.push(kind);
+    }
+    expect(kinds).toEqual(['solid', 'respawning', 'solid']);
   });
 });
