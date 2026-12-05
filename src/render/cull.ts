@@ -27,3 +27,23 @@ export function drawsNothing(geometry: BufferGeometry): boolean {
   const position = geometry.getAttribute('position');
   return !position || position.count === 0;
 }
+
+/** How far behind the start line the first frame's camera can still see, metres. */
+const BEHIND_START = 30;
+
+/**
+ * Could the first frame show a thing at (x, z)? It is taken from behind the riders on the start line,
+ * looking down the road: what stands within `reach` of the line and not behind it. On a circuit the
+ * finish and its crowd stand just behind the line; they are made after the first frame, like the rest
+ * of the lap.
+ */
+export function seenFromStart(
+  start: { readonly x: number; readonly z: number; readonly heading: number },
+  x: number,
+  z: number,
+  reach: number,
+): boolean {
+  const [dx, dz] = [x - start.x, z - start.z];
+  const ahead = dx * Math.sin(start.heading) - dz * Math.cos(start.heading);
+  return ahead > -BEHIND_START && Math.hypot(dx, dz) < reach;
+}

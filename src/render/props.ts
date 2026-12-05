@@ -60,7 +60,7 @@ import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
 import { type Figure, PropBuilder } from './props/propKit';
 import { markerStations, type Placement } from './roadside';
-import { drawsNothing } from './cull';
+import { drawsNothing, seenFromStart } from './cull';
 import { PALETTE } from './palette';
 import { planWorld } from './worldPlan';
 import { addCrop, planCrops } from './crops';
@@ -323,7 +323,7 @@ export interface BaleLook {
 export interface PropOptions {
   /** CSS font-family used for banner lettering. */
   font: string;
-  /** The near models are made before the first frame within this many metres of the start (the rest later). */
+  /** The near models are made before the first frame within this many metres ahead of the start (the rest later). */
   nearAround: number;
   bales: BaleLook;
 }
@@ -594,7 +594,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
             lod.nearAt = DENSE_NEAR_AT;
           lod.ready = true;
         };
-        if (d < options.nearAround) bake();
+        if (seenFromStart(start, bounds.x, bounds.z, options.nearAround)) bake();
         else {
           late.push({
             centre,

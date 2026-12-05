@@ -1,7 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cameraPose, rigForAspect } from './camera';
-import { drawsNothing, FOG_FAR, fogHides } from './cull';
+import { drawsNothing, FOG_FAR, fogHides, seenFromStart } from './cull';
 import { loadTrack } from '../track';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
@@ -90,5 +90,23 @@ describe('a mesh with nothing in it', () => {
     empty.setAttribute('position', new Float32BufferAttribute([], 3));
     empty.computeBoundingSphere();
     expect(empty.boundingSphere!.center.length()).toBe(0);
+  });
+});
+
+describe('what the first frame can see from the start line', () => {
+  // The start looks east: heading 90 degrees, forward is +x.
+  const start = { x: 100, z: 50, heading: Math.PI / 2 };
+
+  it('is what stands within reach ahead of the line, or beside it', () => {
+    expect(seenFromStart(start, 180, 50, 150)).toBe(true);
+    expect(seenFromStart(start, 100, 90, 150)).toBe(true);
+    expect(seenFromStart(start, 260, 50, 150)).toBe(false);
+  });
+
+  it('is not what stands behind the line: on a circuit that is the finish and its crowd, which the bakery makes after the first frame', () => {
+    expect(seenFromStart(start, 40, 50, 150)).toBe(false);
+    expect(seenFromStart(start, 0, 80, 150)).toBe(false);
+    // A little behind still counts: the camera stands a few metres back from the first rider.
+    expect(seenFromStart(start, 80, 50, 150)).toBe(true);
   });
 });
