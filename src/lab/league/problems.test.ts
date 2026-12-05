@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { PROBLEMS, fairLimit, problemById, type Cost } from './problems';
+import type { LeagueRow, RaceQuality } from './quality';
+
+const row = (course: 'slice' | 'winters', style: string, over: Partial<LeagueRow>): LeagueRow => ({
+  course,
+  style,
+  races: 100,
+  field: 6,
+  winRate: 0.2,
+  share: 1.2,
+  podiumRate: 0.6,
+  meanPlace: 3,
+  busts: 0,
+  dqRate: 0,
+  leadChanges: 6,
+  contenders: 3,
+  openRate: 0.6,
+  decidedAt: 300,
+  winMargin: 0.4,
+  podiumGap: 1,
+  bunch: 0.7,
+  solo: 0.2,
+  off: 0.1,
+  ...over,
+});
+
+/** The league as measured before any change: the attacker walks away with the slice. */
+const shipped = (): LeagueRow[] => [
+  row('slice', 'honest', { winRate: 0.52 }),
+  row('slice', 'attacker', { winRate: 0.96 }),
+  row('slice', 'wheel-sucker', { winRate: 0.07 }),
+  row('winters', 'honest', { winRate: 0.24, openRate: 0.6, leadChanges: 20 }),
+  row('winters', 'attacker', { winRate: 0.21 }),
+  row('winters', 'wheel-sucker', { winRate: 0.1 }),
+];
+const change = (course: string, style: string, over: Partial<LeagueRow>): LeagueRow[] =>
+  shipped().map((r) => (r.course === course && r.style === style ? { ...r, ...over } : r));
+const FREE: Cost = { knobs: 0, distance: 0 };
+
+describe('a fair share', () => {
+  it('lets a style win about twice one rider’s share: 35 % of six, 17.5 % of twelve', () => {
+    expect(fairLimit(6)).toBeCloseTo(0.35, 9);
+    expect(fairLimit(12)).toBeCloseTo(0.175, 9);
+  });
+});
+
+describe('the slice attacker problem', () => {
+  const problem = problemById('slice-attacker');
+
+  it('is the first problem the league knows, and says which races it needs', () => {
+    expect(PROBLEMS.map((p) => p.id)).toContain('slice-attacker');
+    expect(problem.cells).toContainEqual({ course: 'slice', style: 'attacker' });
+    expect(problem.cells).toContainEqual({ course: 'winters', style: 'honest' });
+    expect(() => problemById('nope')).toThrow(/nope/);
+  });
+
+  it('scores the shipped game as unsolved, and names the exploit', () => {
+    const verdict = problem.score(shipped(), shipped(), FREE);
+    expect(verdict.loss).toBeGreaterThan(5);
+    expect(verdict.violations.join(' ')).toMatch(/attacker wins 96 % on slice/);
+  });
+
+  it('is solved when the attacker wins no more than its share and nothing else moved', () => {
+    const fixed = change('slice', 'attacker', { winRate: 0.3 });
+    const verdict = problem.score(fixed, shipped(), FREE);
+    expect(verdict.violations).toEqual([]);
+    expect(verdict.loss).toBe(0);
+  });
+
+  it('prefers the attacker beaten further only while attacking still pays more than riding well', () => {
+    const loss = (attacker: number): number =>
+      problem.score(change('slice', 'attacker', { winRate: attacker }), shipped(), FREE).loss;
+    expect(loss(0.7)).toBeLessThan(loss(0.9));
+    expect(loss(0.6)).toBeGreaterThan(loss(0.5));
+    // Under the share and under the honest rider: no further credit for crushing it.
+    expect(loss(0.3)).toBe(loss(0.1));
+  });
+
+  it('will not buy the fix with the honest rider’s race', () => {
+    const fixed = change('slice', 'attacker', { winRate: 0.3 });
+    const worse = fixed.map((r) =>
+      r.course === 'slice' && r.style === 'honest' ? { ...r, winRate: 0.3 } : r,
+    );
+    const verdict = problem.score(worse, shipped(), FREE);
+    expect(verdict.loss).toBeGreaterThan(0.5);
+    expect(verdict.violations.join(' ')).toMatch(/honest.*slice.*52 % to 30 %/);
+    // A few points either way is noise, not harm.
+    const near = fixed.map((r) =>
+      r.course === 'slice' && r.style === 'honest' ? { ...r, winRate: 0.49 } : r,
+    );
+    expect(problem.score(near, shipped(), FREE).loss).toBe(0);
+  });
+
+  it('will not buy it with a less open full lap', () => {
+    const fixed = change('slice', 'attacker', { winRate: 0.3 });
+    const closed = fixed.map((r) =>
+      r.course === 'winters' && r.style === 'honest' ? { ...r, openRate: 0.4 } : r,
+    );
+    const quiet = fixed.map((r) =>
+      r.course === 'winters' && r.style === 'honest' ? { ...r, leadChanges: 12 } : r,
+    );
+    expect(problem.score(closed, shipped(), FREE).violations.join(' ')).toMatch(/winters.*open/);
+    expect(problem.score(quiet, shipped(), FREE).violations.join(' ')).toMatch(/lead changes/);
+  });
+
+  it('will not trade one dominant style for another, nor kill sitting in', () => {
+    const fixed = change('slice', 'attacker', { winRate: 0.3 });
+    const sucker = fixed.map((r) => (r.style === 'wheel-sucker' ? { ...r, winRate: 0.5 } : r));
+    expect(problem.score(sucker, shipped(), FREE).violations.join(' ')).toMatch(/wheel-sucker/);
+    const dead = fixed.map((r) =>
+      r.course === 'winters' && r.style === 'wheel-sucker' ? { ...r, winRate: 0 } : r,
+    );
+    expect(problem.score(dead, shipped(), FREE).loss).toBeGreaterThan(0);
+  });
+
+  it('charges a little for every knob moved, so the smaller of two equal fixes wins', () => {
+    const fixed = change('slice', 'attacker', { winRate: 0.3 });
+    const small = problem.score(fixed, shipped(), { knobs: 1, distance: 0.2 }).loss;
+    const large = problem.score(fixed, shipped(), { knobs: 3, distance: 0.9 }).loss;
+    expect(small).toBeGreaterThan(0);
+    expect(large).toBeGreaterThan(small);
+    // …but never so much that an unsolved problem looks better than a solved one.
+    expect(large).toBeLessThan(problem.score(shipped(), shipped(), FREE).loss);
+  });
+
+  it('scores what it has when a course was not ridden', () => {
+    const sliceOnly = (rows: LeagueRow[]): LeagueRow[] => rows.filter((r) => r.course === 'slice');
+    const verdict = problem.score(
+      sliceOnly(change('slice', 'attacker', { winRate: 0.3 })),
+      sliceOnly(shipped()),
+      FREE,
+    );
+    expect(verdict.loss).toBe(0);
+  });
+
+  it('measures against the field it was ridden with', () => {
+    const twelve = shipped().map((r) => ({ ...r, field: 12 }));
+    const fixed = twelve.map((r) =>
+      r.course === 'slice' && r.style === 'attacker' ? { ...r, winRate: 0.3 } : r,
+    );
+    // 30 % is under the limit for six riders and far over it for twelve.
+    expect(problem.score(fixed, twelve, FREE).violations.join(' ')).toMatch(/attacker wins 30 %/);
+  });
+});
+
+describe('the races a problem asks to be told', () => {
+  const race = (style: string, i: number, over: Partial<RaceQuality>): RaceQuality => ({
+    course: 'slice',
+    style,
+    seed: i,
+    field: 6,
+    place: 3,
+    dq: false,
+    busts: 0,
+    leadChanges: 4,
+    contenders: 3,
+    decidedAt: 300,
+    winMargin: 0.5,
+    podiumGap: 1,
+    bunch: 0.7,
+    solo: 0.2,
+    off: 0.1,
+    ...over,
+  });
+
+  it('are a typical attacker race, the attacker’s most lopsided win and the honest rider’s worst day', () => {
+    const races = [
+      race('attacker', 1, { place: 1, winMargin: 0.3, decidedAt: 200 }),
+      race('attacker', 2, { place: 1, winMargin: 6, decidedAt: 1900 }),
+      race('attacker', 3, { place: 4 }),
+      race('attacker', 4, { place: 3 }),
+      race('attacker', 5, { place: 5 }),
+      race('honest', 6, { place: 2 }),
+      race('honest', 7, { place: 6, off: 0.8 }),
+    ];
+    const stories = problemById('slice-attacker').stories(races);
+    expect(stories.map((s) => [s.label, s.race.seed])).toEqual([
+      ['typical attacker race', 4],
+      ['worst case: the attacker’s biggest win', 2],
+      ['the honest rider’s worst race', 7],
+    ]);
+  });
+
+  it('tells fewer when there is less to tell', () => {
+    const stories = problemById('slice-attacker').stories([race('attacker', 1, { place: 4 })]);
+    expect(stories.map((s) => s.label)).toEqual(['typical attacker race']);
+  });
+});
