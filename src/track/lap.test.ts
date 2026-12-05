@@ -48,18 +48,25 @@ describe('sampleAt over laps', () => {
 
 describe('past the end of a circuit', () => {
   const circuit = loadTrack('winters');
+  const end = sampleAt(circuit, 6000 - 1e-9);
 
-  it('the road runs on into the start of the lap: riders who cross the line ride on round', () => {
-    expect(lapPosition(circuit, 6050)).toBe(50);
+  it('riders who cross the line are drawn riding on round the lap', () => {
     const on = sampleAt(circuit, 6050);
     const first = sampleAt(circuit, 50);
     expect(on.x).toBeCloseTo(first.x, 9);
     expect(on.y).toBeCloseTo(first.y, 9);
     expect(on.z).toBeCloseTo(first.z, 9);
     expect(on.heading - first.heading).toBeCloseTo(2 * Math.PI, 9);
-    expect(on.grade).toBe(first.grade);
-    expect(sectorAt(circuit, 6050).name).toBe('winters-rd');
-    expect(realHeadingAt(circuit, 6050)).toBe(realHeadingAt(circuit, 50));
+    expect(on.s).toBe(50);
+  });
+
+  it('the road is still felt as it was at the line: nobody is racing there', () => {
+    const on = sampleAt(circuit, 6050);
+    expect(on.grade).toBeCloseTo(end.grade, 9);
+    expect(on.curvature).toBeCloseTo(end.curvature, 9);
+    expect(lapPosition(circuit, 6050)).toBe(6000);
+    expect(sectorAt(circuit, 6050).name).toBe('putah-creek');
+    expect(realHeadingAt(circuit, 6050)).toBe(realHeadingAt(circuit, 6000));
   });
 
   it('has no step at the end of the lap, and goes round as often as it is asked', () => {
@@ -67,11 +74,20 @@ describe('past the end of a circuit', () => {
     const after = sampleAt(circuit, 6000 + 1e-6);
     expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(1e-4);
     expect(Math.abs(after.heading - before.heading)).toBeLessThan(1e-4);
-    expect(lapPosition(circuit, 3 * 6000 + 120)).toBeCloseTo(120, 9);
+    expect(sampleAt(circuit, 3 * 6000 + 120).s).toBeCloseTo(120, 9);
     expect(sampleAt(circuit, 2 * 6000 + 120).heading - sampleAt(circuit, 120).heading).toBeCloseTo(
       4 * Math.PI,
       9,
     );
+  });
+
+  it('is the same road on every lap of a race of several, felt and drawn', () => {
+    const three = loadTrack('winters', 3);
+    const again = sampleAt(three, 2 * 6000 + 3210);
+    const once = sampleAt(three, 3210);
+    expect(again.grade).toBe(once.grade);
+    expect(again.curvature).toBe(once.curvature);
+    expect(again.x).toBeCloseTo(once.x, 9);
   });
 });
 

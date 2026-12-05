@@ -7,10 +7,14 @@ export interface Profile {
   readonly heading: number;
   /** Height at the first sample, metres. */
   readonly height: number;
+  /** The curvature and the grade a rider feels at each sample. */
   readonly curvature: readonly number[];
-  /** The grade a rider feels at each sample. */
   readonly grade: readonly number[];
-  /** The slope the road is drawn climbing by, where that is not the grade (a closed lap); absent: the grade. */
+  /**
+   * What the road is drawn turning and climbing by, where that is not what is felt (a closed
+   * lap, `close.ts`); absent: the curvature and the grade.
+   */
+  readonly turn?: readonly number[];
   readonly rise?: readonly number[];
 }
 
@@ -20,6 +24,7 @@ export interface Profile {
  */
 export function rideOut(profile: Profile): TrackSample[] {
   const { step, curvature: kappa, grade } = profile;
+  const turn = profile.turn ?? kappa;
   const rise = profile.rise ?? grade;
   const count = kappa.length;
   const samples: TrackSample[] = [];
@@ -30,7 +35,7 @@ export function rideOut(profile: Profile): TrackSample[] {
   for (let i = 0; i < count; i++) {
     samples.push({ s: i * step, x, y, z, heading, curvature: kappa[i]!, grade: grade[i]! });
     if (i === count - 1) break;
-    const nextHeading = heading + ((kappa[i]! + kappa[i + 1]!) / 2) * step;
+    const nextHeading = heading + ((turn[i]! + turn[i + 1]!) / 2) * step;
     const mid = (heading + nextHeading) / 2;
     x += Math.sin(mid) * step;
     z -= Math.cos(mid) * step;

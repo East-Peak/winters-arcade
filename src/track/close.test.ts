@@ -16,17 +16,21 @@ const lap = (over: Partial<OpenLap> = {}): OpenLap => ({
   ...over,
 });
 
-const ends = (open: OpenLap, closed: { curvature: number[]; rise: number[] }) => {
+const ends = (open: OpenLap, closed: { turn: number[]; rise: number[] }) => {
   const samples = rideOut({
     step: open.step,
     heading: open.startHeading,
     height: 10,
-    curvature: closed.curvature,
+    curvature: open.curvature,
     grade: open.grade,
+    turn: closed.turn,
     rise: closed.rise,
   });
-  // What the legs feel is the grade as given, whatever the picture climbs by.
-  samples.forEach((sample, i) => expect(sample.grade).toBe(open.grade[i]));
+  // What a rider feels is the road as given, whatever the picture turns and climbs by.
+  samples.forEach((sample, i) => {
+    expect(sample.grade).toBe(open.grade[i]);
+    expect(sample.curvature).toBe(open.curvature[i]);
+  });
   const first = samples[0]!;
   const last = samples[samples.length - 1]!;
   return {
@@ -43,7 +47,7 @@ describe('closing a lap', () => {
     const { gap, turn } = ends(open, closed);
     expect(gap).toBeLessThan(1e-6);
     expect(turn).toBeCloseTo(2 * Math.PI, 9);
-    for (const k of closed.curvature) expect(k).toBeCloseTo((2 * Math.PI) / 400, 6);
+    for (const k of closed.turn) expect(k).toBeCloseTo((2 * Math.PI) / 400, 6);
   });
 
   it('keeps the way a lap already turns: a left-hand lap closes to the left', () => {
@@ -58,7 +62,7 @@ describe('closing a lap', () => {
     const free = curvature.map((_, i) => (i >= 28 && i <= 52 ? 0 : 1));
     const open = lap({ curvature, free });
     const closed = closeLap(open);
-    for (let i = 28; i <= 52; i++) expect(closed.curvature[i]).toBe(curvature[i]);
+    for (let i = 28; i <= 52; i++) expect(closed.turn[i]).toBe(curvature[i]);
     expect(ends(open, closed).gap).toBeLessThan(1e-6);
   });
 
@@ -70,7 +74,7 @@ describe('closing a lap', () => {
       maxCurvature: new Array<number>(COUNT).fill(cap),
     });
     const closed = closeLap(open);
-    expect(Math.max(...closed.curvature.map(Math.abs))).toBe(cap);
+    expect(Math.max(...closed.turn.map(Math.abs))).toBe(cap);
     expect(ends(open, closed).gap).toBeLessThan(1e-6);
   });
 
@@ -110,7 +114,7 @@ describe('closing a lap', () => {
   it('does not touch a lap that already closes', () => {
     const round = lap({ curvature: new Array<number>(COUNT).fill((2 * Math.PI) / 400) });
     const closed = closeLap(round);
-    closed.curvature.forEach((k, i) => expect(k).toBeCloseTo(round.curvature[i]!, 12));
+    closed.turn.forEach((k, i) => expect(k).toBeCloseTo(round.curvature[i]!, 12));
     expect(closed.rise).toEqual(round.grade);
   });
 });

@@ -2,12 +2,17 @@ import { rideOut } from './integrate';
 
 /**
  * Closing a lap. A compressed lap does not come back to its start: the caps clip its corners and
- * each sector is squeezed by its own amount, so the turns and the heights no longer add up. This
- * bends the free road by the least it can (least squares, weighted by `free`) until the end of
- * the lap meets its start in place and heading, and lifts the picture of the free road by one
- * small slope until it meets it in height. The grade a rider feels is left as the road data gives
- * it: a game hill that goes up 57 m and comes down 94 has 42 m to give back, and a 1 % drag on
- * every flat would be a different race. Pure numbers; `build.ts` uses it.
+ * each sector is squeezed by its own amount, so the turns and the heights no longer add up (the
+ * full lap ended 2 km from its start, 135 degrees short of a whole turn and 42 m low). This finds
+ * what the road has to be DRAWN turning and climbing by for the end of the lap to meet its start:
+ * the free road is bent by the least that does it (least squares, weighted by `free`) and lifted by
+ * one small slope.
+ *
+ * What a rider FEELS is not touched: the curvature and the grade the simulation reads stay the road
+ * data's. Bending the felt road moved the race (a constant gentle right-hander makes the inside
+ * lane shorter and carries a rider who never steers over the line; 1 % of drag on every flat is a
+ * different lap), and a 700 m radius or a 1 % slope cannot be seen from the saddle. Pure numbers;
+ * `build.ts` uses it.
  */
 export interface OpenLap {
   readonly step: number;
@@ -131,7 +136,7 @@ function closeHeight(lap: OpenLap): number[] {
   return grade.map((g, i) => g + lift * free[i]!);
 }
 
-/** The lap's curvature, changed as little as closes it, and the slope it is drawn climbing by. */
-export function closeLap(lap: OpenLap): { curvature: number[]; rise: number[] } {
-  return { curvature: closePlan(lap), rise: closeHeight(lap) };
+/** What the lap is drawn turning by (its curvature, changed as little as closes it) and climbing by. */
+export function closeLap(lap: OpenLap): { turn: number[]; rise: number[] } {
+  return { turn: closePlan(lap), rise: closeHeight(lap) };
 }

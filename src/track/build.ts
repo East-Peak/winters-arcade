@@ -125,7 +125,8 @@ const smooth = (t: number): number => {
 /**
  * Step 5 for a circuit: the lap is closed (`close.ts`) before it is ridden out. The held stretch
  * and the join itself are not bent; the bending fades in over `FADE` metres either side of them, so
- * the road has no kink. The height closes in the picture only: grades stay the road data's. The closed lap is then turned as a whole to agree with the compass as well
+ * the road has no kink. It closes in the picture only: the curvature and the grade a rider feels
+ * stay the road data's. The closed lap is then turned as a whole to agree with the compass as well
  * as it can (the real road's bearings, taken round the lap), and its last sample is its first.
  */
 function closedLap(
@@ -137,10 +138,10 @@ function closedLap(
   const { step } = open;
   const length = (open.curvature.length - 1) * step;
   const [holdFrom, holdTo] = loop.hold ?? [-Infinity, -Infinity];
-  const curvature = meetAtSeam(open.curvature, SEAM_SAMPLES);
-  // The picture's slope ends as it begins; the grade a rider feels is not eased, or changed at all.
-  const drawn = meetAtSeam(open.grade, SEAM_SAMPLES);
-  const free = curvature.map((_, i) => {
+  // What is drawn ends as it begins; what a rider feels is not eased, or changed at all.
+  const turning = meetAtSeam(open.curvature, SEAM_SAMPLES);
+  const climbing = meetAtSeam(open.grade, SEAM_SAMPLES);
+  const free = turning.map((_, i) => {
     const s = i * step;
     const offHold = Math.max(smooth((holdFrom - s) / FADE), smooth((s - holdTo) / FADE));
     return Math.min(smooth(s / FADE), smooth((length - s) / FADE), offHold);
@@ -148,13 +149,12 @@ function closedLap(
   const closed = closeLap({
     step,
     startHeading: open.heading,
-    curvature,
-    grade: drawn,
+    curvature: turning,
+    grade: climbing,
     maxCurvature: sectorOf.map((sec) => sec.maxCurvature),
     free,
   });
-  const ride = (heading: number): TrackSample[] =>
-    rideOut({ ...open, curvature: closed.curvature, rise: closed.rise, heading });
+  const ride = (heading: number): TrackSample[] => rideOut({ ...open, ...closed, heading });
   let sin = 0;
   let cos = 0;
   ride(open.heading).forEach((sample, i) => {

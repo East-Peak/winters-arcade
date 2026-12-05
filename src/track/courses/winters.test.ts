@@ -317,57 +317,55 @@ describe('the lap as a closed circuit', () => {
     ).toThrow(/closed/);
   });
 
+  /** What the road is drawn turning by between two samples: the change of its heading. */
+  const turnInto = (i: number): number =>
+    (samples[i]!.heading - samples[i - 1]!.heading) / track.step;
+  const slopeInto = (i: number): number => (samples[i]!.y - samples[i - 1]!.y) / track.step;
+  const n = samples.length - 1;
+
   it('has no kink and no step at the join: the turn and the slope of the road run on from the end into the start', () => {
-    expect(last.curvature).toBeCloseTo(first.curvature, 12);
-    const before = samples[samples.length - 2]!;
-    const after = samples[1]!;
-    expect(Math.abs(first.curvature - before.curvature)).toBeLessThan(0.001);
-    expect(Math.abs(after.curvature - first.curvature)).toBeLessThan(0.001);
-    // The slope as drawn, either side of the join.
-    const into = (last.y - before.y) / track.step;
-    const out = (after.y - first.y) / track.step;
-    expect(Math.abs(out - into)).toBeLessThan(0.002);
+    expect(Math.abs(turnInto(1) - turnInto(n))).toBeLessThan(0.001);
+    expect(Math.abs(slopeInto(1) - slopeInto(n))).toBeLessThan(0.002);
   });
 
-  it('leaves every grade a rider feels exactly as the road data gives it', () => {
-    samples.forEach((s, i) => expect(s.grade).toBe(open.samples[i]!.grade));
-  });
-
-  it('closes the 42 m in the picture: the flats are drawn climbing 1.1 % more than they are felt, the held stretch not at all', () => {
-    let most = 0;
-    for (let i = 1; i < samples.length; i++) {
-      const drawn = (samples[i]!.y - samples[i - 1]!.y) / track.step;
-      const felt = (samples[i]!.grade + samples[i - 1]!.grade) / 2;
-      const s = samples[i]!.s;
-      // The last 50 m ease onto the start's slope as well.
-      if (s > SLICE_AT && s <= SLICE_AT + 2000) expect(drawn).toBeCloseTo(felt, 9);
-      else if (s <= 5950) most = Math.max(most, Math.abs(drawn - felt));
-    }
-    expect(most).toBeGreaterThan(0.0105);
-    expect(most).toBeLessThan(0.0115);
-  });
-
-  it('bends the free road only gently: nowhere by more than a 700 m radius', () => {
-    // The last 50 m are eased onto the start's own turn (the real road ends on a street corner in
-    // town, which the lap never rides): they are held to a looser bound of their own.
-    const eased = samples.length - 11;
-    let turn = 0;
-    let seam = 0;
+  it('leaves every curvature and grade a rider feels exactly as the road data gives it', () => {
     samples.forEach((s, i) => {
-      const bent = Math.abs(s.curvature - open.samples[i]!.curvature);
-      if (i > eased) seam = Math.max(seam, bent);
-      else turn = Math.max(turn, bent);
+      expect(s.grade).toBe(open.samples[i]!.grade);
+      expect(s.curvature).toBe(open.samples[i]!.curvature);
     });
-    expect(turn).toBeLessThan(1 / 700);
-    expect(turn).toBeGreaterThan(0);
-    expect(seam).toBeLessThan(1 / 100);
   });
 
-  it('keeps every sample inside its sector caps', () => {
-    for (const s of samples) {
+  it('closes in the picture: the flats are drawn turning by at most a 700 m radius more than they are felt, and climbing 1.1 % more; the held stretch not at all', () => {
+    let turn = 0;
+    let slope = 0;
+    for (let i = 1; i <= n; i++) {
+      const s = samples[i]!.s;
+      const bent = Math.abs(turnInto(i) - (samples[i]!.curvature + samples[i - 1]!.curvature) / 2);
+      const lifted = Math.abs(slopeInto(i) - (samples[i]!.grade + samples[i - 1]!.grade) / 2);
+      if (s > SLICE_AT && s <= SLICE_AT + 2000) {
+        expect(bent).toBeLessThan(1e-12);
+        expect(lifted).toBeLessThan(1e-9);
+      } else if (s <= 5950) {
+        // (The last 50 m ease onto the start's own turn and slope: the real road ends on a street
+        // corner in town, which the lap never rides.)
+        turn = Math.max(turn, bent);
+        slope = Math.max(slope, lifted);
+      } else expect(bent).toBeLessThan(1 / 100);
+    }
+    expect(turn).toBeGreaterThan(1 / 2000);
+    expect(turn).toBeLessThan(1 / 700);
+    expect(slope).toBeGreaterThan(0.0105);
+    expect(slope).toBeLessThan(0.0115);
+  });
+
+  it('keeps what is felt and what is drawn inside the sector caps', () => {
+    for (let i = 1; i <= n; i++) {
+      const s = samples[i]!;
       const sector = winters.sectors.find((sec) => s.s < sec.gameEnd) ?? winters.sectors.at(-1)!;
+      const loosest = Math.max(sector.maxCurvature, 1 / 40);
       expect(Math.abs(s.curvature)).toBeLessThanOrEqual(sector.maxCurvature + 1e-12);
       expect(Math.abs(s.grade)).toBeLessThanOrEqual(sector.maxGrade + 1e-12);
+      expect(Math.abs(turnInto(i))).toBeLessThanOrEqual(loosest + 1e-9);
     }
   });
 
