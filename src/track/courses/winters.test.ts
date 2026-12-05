@@ -317,34 +317,50 @@ describe('the lap as a closed circuit', () => {
     ).toThrow(/closed/);
   });
 
-  it('has no kink and no step at the join: the turn and the grade run on from the end into the start', () => {
+  it('has no kink and no step at the join: the turn and the slope of the road run on from the end into the start', () => {
     expect(last.curvature).toBeCloseTo(first.curvature, 12);
-    expect(last.grade).toBeCloseTo(first.grade, 12);
     const before = samples[samples.length - 2]!;
     const after = samples[1]!;
     expect(Math.abs(first.curvature - before.curvature)).toBeLessThan(0.001);
     expect(Math.abs(after.curvature - first.curvature)).toBeLessThan(0.001);
-    expect(Math.abs(first.grade - before.grade)).toBeLessThan(0.002);
-    expect(Math.abs(after.grade - first.grade)).toBeLessThan(0.002);
+    // The slope as drawn, either side of the join.
+    const into = (last.y - before.y) / track.step;
+    const out = (after.y - first.y) / track.step;
+    expect(Math.abs(out - into)).toBeLessThan(0.002);
   });
 
-  it('bends the free road only gently: nowhere by more than a 700 m radius, or 1.3 % of grade', () => {
+  it('leaves every grade a rider feels exactly as the road data gives it', () => {
+    samples.forEach((s, i) => expect(s.grade).toBe(open.samples[i]!.grade));
+  });
+
+  it('closes the 42 m in the picture: the flats are drawn climbing 1.1 % more than they are felt, the held stretch not at all', () => {
+    let most = 0;
+    for (let i = 1; i < samples.length; i++) {
+      const drawn = (samples[i]!.y - samples[i - 1]!.y) / track.step;
+      const felt = (samples[i]!.grade + samples[i - 1]!.grade) / 2;
+      const s = samples[i]!.s;
+      // The last 50 m ease onto the start's slope as well.
+      if (s > SLICE_AT && s <= SLICE_AT + 2000) expect(drawn).toBeCloseTo(felt, 9);
+      else if (s <= 5950) most = Math.max(most, Math.abs(drawn - felt));
+    }
+    expect(most).toBeGreaterThan(0.0105);
+    expect(most).toBeLessThan(0.0115);
+  });
+
+  it('bends the free road only gently: nowhere by more than a 700 m radius', () => {
     // The last 50 m are eased onto the start's own turn (the real road ends on a street corner in
     // town, which the lap never rides): they are held to a looser bound of their own.
     const eased = samples.length - 11;
     let turn = 0;
     let seam = 0;
-    let grade = 0;
     samples.forEach((s, i) => {
       const bent = Math.abs(s.curvature - open.samples[i]!.curvature);
       if (i > eased) seam = Math.max(seam, bent);
       else turn = Math.max(turn, bent);
-      grade = Math.max(grade, Math.abs(s.grade - open.samples[i]!.grade));
     });
     expect(turn).toBeLessThan(1 / 700);
     expect(turn).toBeGreaterThan(0);
     expect(seam).toBeLessThan(1 / 100);
-    expect(grade).toBeLessThan(0.013);
   });
 
   it('keeps every sample inside its sector caps', () => {

@@ -4,16 +4,18 @@ import { rideOut } from './integrate';
  * Closing a lap. A compressed lap does not come back to its start: the caps clip its corners and
  * each sector is squeezed by its own amount, so the turns and the heights no longer add up. This
  * bends the free road by the least it can (least squares, weighted by `free`) until the end of
- * the lap meets its start in place, heading and height. Pure numbers; `build.ts` uses it.
+ * the lap meets its start in place and heading, and lifts the picture of the free road by one
+ * small slope until it meets it in height. The grade a rider feels is left as the road data gives
+ * it: a game hill that goes up 57 m and comes down 94 has 42 m to give back, and a 1 % drag on
+ * every flat would be a different race. Pure numbers; `build.ts` uses it.
  */
 export interface OpenLap {
   readonly step: number;
   readonly startHeading: number;
   readonly curvature: readonly number[];
   readonly grade: readonly number[];
-  /** The cap at each sample: the closed lap keeps inside them. */
+  /** The curvature cap at each sample: the closed lap keeps inside it. */
   readonly maxCurvature: readonly number[];
-  readonly maxGrade: readonly number[];
   /** How free each sample is to change, 0 (held exactly) to 1. */
   readonly free: readonly number[];
 }
@@ -73,6 +75,8 @@ function closePlan(lap: OpenLap): number[] {
     if (pass === 0) turns = Math.round(turned / (2 * Math.PI)) || (turned < 0 ? -1 : 1);
     const miss = [turns * 2 * Math.PI - turned, -end.x, -end.z];
     const closed = Math.abs(miss[0]!) < DONE && Math.hypot(miss[1]!, miss[2]!) < DONE;
+    // A lap that closes as given is left as it is.
+    if (closed && pass === 0) return kappa;
     // What a little more curvature at a sample does to the end: it turns everything after it.
     const lever = road.map((p) => [1, -(end.z - p.z), end.x - p.x]);
     // A sample at its cap stays there; the rest share the bending by how free they are.
@@ -107,31 +111,27 @@ function closePlan(lap: OpenLap): number[] {
   throw new RangeError('track: the lap cannot be closed inside its curvature caps');
 }
 
+/**
+ * The slope the road is drawn climbing by, so that the lap ends at the height it began: the grade,
+ * plus the same little everywhere the road is free. The grade itself is not touched: the legs feel
+ * the road as its data gives it.
+ */
 function closeHeight(lap: OpenLap): number[] {
-  const { step, free, maxGrade: cap } = lap;
-  const n = lap.grade.length;
-  const rise = (grade: readonly number[]): number => {
+  const { step, free, grade } = lap;
+  const rise = (slope: readonly number[]): number => {
     let y = 0;
-    for (let i = 0; i < n - 1; i++) y += ((grade[i]! + grade[i + 1]!) / 2) * step;
+    for (let i = 0; i < slope.length - 1; i++) y += ((slope[i]! + slope[i + 1]!) / 2) * step;
     return y;
   };
-  if (Math.abs(rise(lap.grade)) < DONE) return [...lap.grade];
-  let lift = 0;
-  let grade = [...lap.grade];
-  for (let pass = 0; pass < PASSES; pass++) {
-    const off = rise(grade);
-    if (Math.abs(off) < DONE) return grade;
-    // The free road still inside its cap shares what is left.
-    const give = grade.map((g, i) => (Math.abs(g) >= cap[i]! ? 0 : free[i]!));
-    const room = rise(give);
-    if (!(room > 0)) break;
-    lift -= off / room;
-    grade = lap.grade.map((g, i) => clamp(g + lift * free[i]!, cap[i]!));
-  }
-  throw new RangeError('track: the lap cannot be closed inside its grade caps');
+  const off = rise(grade);
+  if (Math.abs(off) < DONE) return [...grade];
+  const room = rise(free);
+  if (!(room > 0)) throw new RangeError('track: no road is free to take the height of the lap');
+  const lift = -off / room;
+  return grade.map((g, i) => g + lift * free[i]!);
 }
 
-/** The lap's curvature and grade, changed as little as closes it. */
-export function closeLap(lap: OpenLap): { curvature: number[]; grade: number[] } {
-  return { curvature: closePlan(lap), grade: closeHeight(lap) };
+/** The lap's curvature, changed as little as closes it, and the slope it is drawn climbing by. */
+export function closeLap(lap: OpenLap): { curvature: number[]; rise: number[] } {
+  return { curvature: closePlan(lap), rise: closeHeight(lap) };
 }

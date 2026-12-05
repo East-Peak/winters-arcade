@@ -12,19 +12,21 @@ const lap = (over: Partial<OpenLap> = {}): OpenLap => ({
   curvature: new Array<number>(COUNT).fill(0.009),
   grade: new Array<number>(COUNT).fill(0),
   maxCurvature: new Array<number>(COUNT).fill(1),
-  maxGrade: new Array<number>(COUNT).fill(1),
   free: new Array<number>(COUNT).fill(1),
   ...over,
 });
 
-const ends = (open: OpenLap, closed: { curvature: number[]; grade: number[] }) => {
+const ends = (open: OpenLap, closed: { curvature: number[]; rise: number[] }) => {
   const samples = rideOut({
     step: open.step,
     heading: open.startHeading,
     height: 10,
     curvature: closed.curvature,
-    grade: closed.grade,
+    grade: open.grade,
+    rise: closed.rise,
   });
+  // What the legs feel is the grade as given, whatever the picture climbs by.
+  samples.forEach((sample, i) => expect(sample.grade).toBe(open.grade[i]));
   const first = samples[0]!;
   const last = samples[samples.length - 1]!;
   return {
@@ -77,31 +79,39 @@ describe('closing a lap', () => {
     expect(() => closeLap(open)).toThrow(/cannot be closed/);
   });
 
-  it('brings the height back to where it began, by the same grade over all the free road', () => {
+  it('brings the height back to where it began: the picture climbs by the same little over all the free road', () => {
     const grade = Array.from({ length: COUNT }, (_, i) => (i >= 40 && i <= 60 ? -0.1 : 0));
     const free = grade.map((_, i) => (i >= 38 && i <= 62 ? 0 : 1));
     const open = lap({ grade, free });
     const closed = closeLap(open);
     expect(ends(open, closed).rise).toBeCloseTo(0, 9);
-    for (let i = 38; i <= 62; i++) expect(closed.grade[i]).toBe(grade[i]);
-    const added = closed.grade.filter((_, i) => free[i] === 1);
+    for (let i = 38; i <= 62; i++) expect(closed.rise[i]).toBe(grade[i]);
+    const added = closed.rise.filter((_, i) => free[i] === 1);
     expect(Math.max(...added) - Math.min(...added)).toBeLessThan(1e-12);
     expect(added[0]).toBeGreaterThan(0);
   });
 
-  it('never steepens past a cap, and still comes back level', () => {
-    const grade = Array.from({ length: COUNT }, (_, i) => (i < 20 ? 0.05 : i < 50 ? -0.08 : 0));
-    const open = lap({ grade, maxGrade: new Array<number>(COUNT).fill(0.06) });
-    const closed = closeLap(open);
-    expect(Math.max(...closed.grade)).toBeLessThanOrEqual(0.06);
-    expect(ends(open, closed).rise).toBeCloseTo(0, 9);
+  it('says so when no road is free to take the height', () => {
+    const open = lap({
+      grade: new Array<number>(COUNT).fill(-0.01),
+      free: Array.from({ length: COUNT }, (_, i) => (i === 40 ? 0 : 1)),
+    });
+    expect(() => closeLap(open)).not.toThrow();
+    const held = lap({ grade: new Array<number>(COUNT).fill(-0.01) });
+    expect(() =>
+      closeLap({
+        ...held,
+        curvature: new Array<number>(COUNT).fill((2 * Math.PI) / 400),
+        free: new Array<number>(COUNT).fill(0),
+      }),
+    ).toThrow(/height/);
   });
 
   it('does not touch a lap that already closes', () => {
     const round = lap({ curvature: new Array<number>(COUNT).fill((2 * Math.PI) / 400) });
     const closed = closeLap(round);
     closed.curvature.forEach((k, i) => expect(k).toBeCloseTo(round.curvature[i]!, 12));
-    expect(closed.grade).toEqual(round.grade);
+    expect(closed.rise).toEqual(round.grade);
   });
 });
 
