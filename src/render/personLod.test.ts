@@ -130,10 +130,10 @@ describe('where a crowd of people goes far', () => {
     expect(peopleNearAt(at(0, 0), [], 110)).toBe(110);
   });
 
-  it('is sooner where two crowds stand together: more than seventy people within 150 m', () => {
+  it('is sooner where two crowds stand together: more than twenty-four people within 150 m', () => {
     expect(peopleNearAt(at(0, 0), row(CROWDED_PEOPLE + 1, -60, 2), 110)).toBe(CROWDED_NEAR_AT);
     // People further off than that do not count.
-    const away = [...row(40, -40, 2), ...row(60, 200, 2)];
+    const away = [...row(20, -40, 2), ...row(60, 200, 2)];
     expect(peopleNearAt(at(0, 0), away, 110)).toBe(110);
   });
 

@@ -178,8 +178,12 @@ export function chooseCrowd(lod: PersonLod, distance: number): Mesh {
   return lod.isFar || !lod.ready ? lod.far : lod.near;
 }
 
-/** More people than this within `CROWD_REACH` metres is two crowds standing together (the finish and the town). */
-export const CROWDED_PEOPLE = 70;
+/**
+ * More people than this within `CROWD_REACH` metres is two crowds standing together: the finish and the
+ * town have forty between them (a near person is some 1,500 triangles); the next biggest crowd on the
+ * lap, at the KOM, is eight.
+ */
+export const CROWDED_PEOPLE = 24;
 const CROWD_REACH = 150;
 /** Where the people of such a place go far, metres: sooner than the usual, and still small on screen. */
 export const CROWDED_NEAR_AT = 80;
