@@ -350,8 +350,8 @@ async function boot(): Promise<void> {
       riders: parseRiderModel(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS),
-      // `?picture=a|b|c|d` (any build): the same game drawn four ways, to compare edges.
-      picture: parsePicture(params),
+      // `?picture=a|b|c|d` (any build) overrides the device's default: d on a desktop, a on a touch device.
+      picture: parsePicture(params, touchDevice),
     },
   });
   const drawn = scene;

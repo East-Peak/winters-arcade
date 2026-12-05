@@ -4,15 +4,42 @@ import { parsePicture, pictureSize, PICTURES } from './picture';
 const q = (s: string): URLSearchParams => new URLSearchParams(s);
 
 describe('the picture experiment (?picture=a|b|c|d)', () => {
-  it("is today's picture unless asked: low lines, hard pixels, no edge smoothing", () => {
-    expect(parsePicture(q(''))).toEqual({ id: 'a', high: false, smooth: false, aa: false });
-    expect(parsePicture(q('picture=zzz')).id).toBe('a');
+  it("is today's picture on a touch device unless asked: low lines, hard pixels, no edge smoothing", () => {
+    expect(parsePicture(q(''), true)).toEqual({ id: 'a', high: false, smooth: false, aa: false });
+    expect(parsePicture(q('picture=zzz'), true).id).toBe('a');
+  });
+
+  it("is the screen's own pixels with smoothed edges on a desktop unless asked", () => {
+    expect(parsePicture(q(''), false)).toEqual({ id: 'd', high: true, smooth: true, aa: true });
+    expect(parsePicture(q('picture=zzz'), false).id).toBe('d');
+    expect(parsePicture(q('picture='), false).id).toBe('d');
+  });
+
+  it('lets an explicit ?picture= win on any device', () => {
+    expect(parsePicture(q('picture=a'), false).id).toBe('a');
+    expect(parsePicture(q('picture=C'), false).id).toBe('c');
+    expect(parsePicture(q('picture=d'), true).id).toBe('d');
   });
 
   it('steps one thing at a time: smooth scaling, then high resolution, then edge smoothing', () => {
-    expect(parsePicture(q('picture=b'))).toEqual({ id: 'b', high: false, smooth: true, aa: false });
-    expect(parsePicture(q('picture=c'))).toEqual({ id: 'c', high: true, smooth: true, aa: false });
-    expect(parsePicture(q('picture=D'))).toEqual({ id: 'd', high: true, smooth: true, aa: true });
+    expect(parsePicture(q('picture=b'), true)).toEqual({
+      id: 'b',
+      high: false,
+      smooth: true,
+      aa: false,
+    });
+    expect(parsePicture(q('picture=c'), true)).toEqual({
+      id: 'c',
+      high: true,
+      smooth: true,
+      aa: false,
+    });
+    expect(parsePicture(q('picture=D'), true)).toEqual({
+      id: 'd',
+      high: true,
+      smooth: true,
+      aa: true,
+    });
     expect(PICTURES.map((p) => p.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

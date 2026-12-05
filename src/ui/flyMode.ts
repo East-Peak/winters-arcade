@@ -7,6 +7,8 @@ import {
   turnFly,
   type FlyPose,
 } from '../render/fly';
+import { isTouchDevice } from '../input';
+import { parsePicture } from '../render/picture';
 import type { Track } from '../track';
 
 /**
@@ -71,7 +73,8 @@ export function createFlyMode(win: Window, stage: HTMLElement, startAt: number):
   let label = '';
   let name = 'fly.png';
   let lastS = startAt;
-  const pictureId = (new URL(win.location.href).searchParams.get('picture') ?? 'a').toLowerCase();
+  // The picture the page really drew: the one asked for, else the device's default.
+  const pictureId = parsePicture(new URL(win.location.href).searchParams, isTouchDevice(win)).id;
 
   const typing = (event: Event): boolean => event.target === goTo;
 
