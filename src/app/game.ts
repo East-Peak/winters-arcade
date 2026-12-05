@@ -312,7 +312,7 @@ export function createGame(deps: GameDeps): Game {
       shown = race;
       if (screen === 'racing') {
         let action = control.action;
-        // While the ref has you, the button argues instead.
+        // While the ref's bubble can be argued with, the button argues instead (once).
         if (action && deps.bubble.canArgue && deps.bubble.argue()) {
           audio.event('uiTap');
           action = false;

@@ -1,9 +1,10 @@
 import { UI_TARGETS } from './keyboard';
 
 /**
- * Enter answers the ref while the bubble is open. It is not an input source and never reaches the
- * race: the boost stays on Space and nothing else (see keyboard.ts). `argue` says whether there
- * was anything to argue; only then is the key taken. Returns the way to stop listening.
+ * Enter answers the ref while the bubble can be argued with: a second key beside Space, which is
+ * the one the button names. It is not an input source and never reaches the race: the boost stays
+ * on Space and nothing else (see keyboard.ts). `argue` says whether there was anything to argue;
+ * only then is the key taken. Returns the way to stop listening.
  */
 export function listenForArgueKey(target: Window, argue: () => boolean): () => void {
   const onKeyDown = (ev: KeyboardEvent) => {

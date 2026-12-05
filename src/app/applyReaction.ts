@@ -35,7 +35,7 @@ export function applyReaction(reaction: Reaction, ports: EffectPorts): void {
         ports.bubble.yell(effect.busts, effect.repeat);
         break;
       case 'refRelease':
-        // Let go, not gone: the bubble stays up to be argued with (see ARGUE_WINDOW_MS).
+        // Let go, not gone: with a keyboard the bubble stays to be argued with (ARGUE_WINDOW_MS).
         ports.bubble.release();
         break;
       case 'clearPopups':

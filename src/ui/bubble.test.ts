@@ -64,19 +64,38 @@ describe('how long the ref can be argued with', () => {
     bubble.release();
     wait(2000);
     expect(bubble.root.hidden).toBe(false);
-    expect(bubble.open).toBe(true);
     bubble.root.querySelector('button')!.click();
     expect(onArgue).toHaveBeenCalledOnce();
     expect(bubble.root.querySelector('em')!.textContent).toMatch(/^You: /);
   });
 
-  it('the one button argues only while the ref has you: let go, it boosts again', () => {
-    const { bubble } = timed();
+  it('Space argues for the whole window, held or let go: one key, start to finish', () => {
+    const { bubble, wait } = timed();
     bubble.yell(1);
     expect(bubble.canArgue).toBe(true);
+    wait(1500);
     bubble.release();
+    expect(bubble.canArgue).toBe(true);
+    wait(ARGUE_WINDOW_MS - 1501);
+    expect(bubble.canArgue).toBe(true);
+  });
+
+  it('Space is the boost again once the ref has been answered', () => {
+    const { bubble } = timed();
+    bubble.yell(1);
+    bubble.release();
+    expect(bubble.argue()).toBe(true);
     expect(bubble.canArgue).toBe(false);
-    expect(bubble.open).toBe(true);
+    expect(bubble.argue()).toBe(false);
+  });
+
+  it('Space is the boost again once the window has passed unanswered', () => {
+    const { bubble, wait } = timed();
+    bubble.yell(1);
+    bubble.release();
+    wait(ARGUE_WINDOW_MS);
+    expect(bubble.canArgue).toBe(false);
+    expect(bubble.argue()).toBe(false);
   });
 
   it('goes away by itself when the window has passed, not before', () => {
@@ -87,8 +106,6 @@ describe('how long the ref can be argued with', () => {
     expect(bubble.root.hidden).toBe(false);
     wait(1);
     expect(bubble.root.hidden).toBe(true);
-    expect(bubble.open).toBe(false);
-    expect(bubble.argue()).toBe(false);
   });
 
   it('a late argument still leaves the ref’s answer up long enough to read', () => {
@@ -117,7 +134,6 @@ describe('how long the ref can be argued with', () => {
     wait(4000);
     bubble.yell(2);
     wait(4000);
-    expect(bubble.open).toBe(true);
     expect(bubble.canArgue).toBe(true);
   });
 
@@ -128,18 +144,19 @@ describe('how long the ref can be argued with', () => {
     bubble.release();
     wait(60_000);
     expect(bubble.root.hidden).toBe(false);
-    expect(bubble.open).toBe(false);
+    expect(bubble.canArgue).toBe(false);
   });
 });
 
 describe('on a touch screen the thumb button argues, so the bubble does not linger', () => {
-  it('comes down when the ref lets go, as it always did: the road and the banners are clear', () => {
+  it('comes down when the ref lets go, as it always did: the thumb button boosts again', () => {
     const { bubble } = timed(true);
     bubble.yell(1);
     expect(bubble.canArgue).toBe(true);
     bubble.release();
     expect(bubble.root.hidden).toBe(true);
-    expect(bubble.open).toBe(false);
+    expect(bubble.canArgue).toBe(false);
+    expect(bubble.argue()).toBe(false);
   });
 
   it('a disqualified rider’s bubble still stays to be read', () => {
@@ -154,14 +171,13 @@ describe('on a touch screen the thumb button argues, so the bubble does not ling
 describe('the argue button names its key, where there is a keyboard', () => {
   const cap = (root: HTMLElement) => root.querySelector('button kbd');
 
-  it('Space while the ref has you, Enter once let go', () => {
+  it('says Space, and goes on saying it after the ref lets go', () => {
     const { bubble } = timed();
     bubble.yell(1);
-    expect(cap(bubble.root)!.textContent).toBe(COPY.argueKeyHeld);
+    expect(cap(bubble.root)!.textContent).toBe(COPY.argueKey);
     bubble.release();
-    expect(cap(bubble.root)!.textContent).toBe(COPY.argueKeyAfter);
-    bubble.yell(2);
-    expect(cap(bubble.root)!.textContent).toBe(COPY.argueKeyHeld);
+    expect(cap(bubble.root)!.textContent).toBe(COPY.argueKey);
+    expect(COPY.argueKey).toBe('SPACE');
   });
 
   it('the key cap is for the eye: the button is still read as ARGUE', () => {

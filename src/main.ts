@@ -345,7 +345,7 @@ async function boot(): Promise<void> {
     },
     true,
   );
-  // Enter answers the ref for as long as the bubble is open. It never boosts: that is Space alone.
+  // Enter answers the ref too, for as long as Space does. It never boosts: that is Space alone.
   listenForArgueKey(window, () => {
     if (game.screen !== 'racing' || !bubble.argue()) return false;
     audio.event('uiTap');

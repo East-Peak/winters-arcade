@@ -18,7 +18,7 @@ export interface RefBubble {
   /** Tap-to-argue: your excuse, and the ref's answer. Does nothing if already argued. */
   argue(): boolean;
   /**
-   * The ref lets the rider go: the one button boosts again. The bubble stays to be argued with,
+   * The ref lets the rider go. The bubble stays to be argued with for the rest of its window,
    * except on a touch screen, where it comes down now.
    */
   release(): void;
@@ -27,10 +27,11 @@ export interface RefBubble {
   /** The player's race is over: the ref's last line stays, the argument goes. */
   settle(): void;
   hide(): void;
-  /** The ref has you and has not been answered: the one button (Space, the thumb) argues. */
+  /**
+   * The bubble is up and the ref has not been answered: the one button (Space, the thumb), the
+   * bubble's own button and Enter all argue. Until then Space does not boost.
+   */
   readonly canArgue: boolean;
-  /** Still open to argument, held or let go: the bubble's own button and Enter. */
-  readonly open: boolean;
 }
 
 export interface RefBubbleOptions {
@@ -46,15 +47,16 @@ export interface RefBubbleOptions {
 /** The busted scene's dialogue: one yell, one optional excuse, and it never changes the penalty. */
 export function createRefBubble(onArgue: () => void, options: RefBubbleOptions = {}): RefBubble {
   const now = options.now ?? (() => performance.now());
+  const touch = options.touch === true;
   const who = el('small', '', 'Chief referee');
   const excuse = el('em');
   const line = el('span');
   const argueButton = el('button', 'btn ghost', COPY.argue);
   argueButton.type = 'button';
-  const touch = options.touch === true;
-  const keyCap = touch ? null : el('kbd');
-  if (keyCap) {
-    // For the eye only: a reader hears ARGUE, and the shortcut from the attribute.
+  if (!touch) {
+    // The key cap is for the eye only: a reader hears ARGUE, and the shortcuts from the attribute
+    // (Enter argues too, unnamed: one key, one label).
+    const keyCap = el('kbd', '', COPY.argueKey);
     keyCap.setAttribute('aria-hidden', 'true');
     argueButton.setAttribute('aria-keyshortcuts', 'Space Enter');
     argueButton.append(keyCap);
@@ -63,21 +65,14 @@ export function createRefBubble(onArgue: () => void, options: RefBubbleOptions =
   root.hidden = true;
   let bust = 0;
   let argued = true;
-  let held = false;
   /** When the bubble comes down by itself; null while hidden, and once settled. */
   let until: number | null = null;
-
-  const hold = (on: boolean) => {
-    held = on;
-    if (keyCap) keyCap.textContent = on ? COPY.argueKeyHeld : COPY.argueKeyAfter;
-  };
 
   const api: RefBubble = {
     root,
     yell(n, repeat = false) {
       bust = n;
       argued = false;
-      hold(true);
       until = now() + ARGUE_WINDOW_MS;
       excuse.textContent = '';
       line.textContent = repeat
@@ -87,7 +82,7 @@ export function createRefBubble(onArgue: () => void, options: RefBubbleOptions =
       root.hidden = false;
     },
     argue() {
-      if (!api.open) return false;
+      if (!api.canArgue) return false;
       argued = true;
       if (until !== null) until = Math.max(until, now() + ANSWER_MS);
       const gag = ARGUMENTS[(bust - 1) % ARGUMENTS.length];
@@ -97,7 +92,6 @@ export function createRefBubble(onArgue: () => void, options: RefBubbleOptions =
       return true;
     },
     release() {
-      hold(false);
       // A settled bubble (disqualified) has no time limit, and stays.
       if (touch && until !== null) api.hide();
     },
@@ -115,9 +109,6 @@ export function createRefBubble(onArgue: () => void, options: RefBubbleOptions =
       until = null;
     },
     get canArgue() {
-      return held && api.open;
-    },
-    get open() {
       return !argued && !root.hidden;
     },
   };
