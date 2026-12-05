@@ -102,14 +102,11 @@ describe('what must hold after the ref listens to the radio', () => {
     RACES_TIMEOUT * 2,
   );
 
-  // KNOWN BUG (owner ruling 2026-12-04): this is a bug, not a feature. Do not retune for it here;
-  // the overnight league will take it as its first target.
-  // Reported to the owner and deliberately not retuned: on the 83-second slice a
-  // rider that fires every boost from 10 s on (measured, 100 races: 96 % wins against the honest
-  // rider's 52 %) beats the field far more than a sixth of the time. This test states the property
-  // that should hold; `fails` keeps the suite green until the owner rules, and turns red the day
-  // it is fixed so the marker comes off.
-  it.fails(
+  // Was a known bug (owner ruling 2026-12-04): on the 83-second slice a rider that fires every
+  // boost from 10 s on won 96 % of 100 races against the honest rider's 52 %, by collecting every
+  // cup from the front. The cup rule (the rider leading the race leaves the cups; owner,
+  // 2026-12-05) is the fix, and the `fails` marker that held this place came off with it.
+  it(
     'slice: the attacker wins no more than its share',
     () => {
       const won = mean(races('slice', 24, 'attacker').map((r) => (r.place === 1 ? 1 : 0)));
