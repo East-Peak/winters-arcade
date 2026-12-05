@@ -90,25 +90,25 @@ row must come down, the honest rows must not move, the full lap's open % and lea
 pick; (5) the races: does the same seed read like a better race, or just a slower one. Accepting is
 a normal racing change made by hand (the pack's last section lists the steps). Nothing applies itself.
 
-**A night on the second Mac** (read `~/.openclaw/workspace/reference/compute-worker.md` first; four
-threads is the limit there and the script's own):
+**A night on the second Mac** (read `~/.openclaw/workspace/reference/compute-worker.md` first). The
+repo is public, so the worker keeps its own clone and no claim is needed for a league run; use three
+threads while other builders share the machine (the script never takes more than four):
 
 ```
-W=~/.openclaw/workspace/scripts/worker
-$W status && $W claim winters-arcade "league search: slice-attacker, ~N h, 4 threads"   # go on only after "Claimed"
-$W push winters-arcade .                                                                 # the committed HEAD
-ssh tammypais@Matthews-Mac-mini-2.local 'cd ~/jobs/winters-arcade && PATH=~/tools/node/bin:$PATH npm ci'
-ssh tammypais@Matthews-Mac-mini-2.local 'cd ~/jobs/winters-arcade && PATH=~/tools/node/bin:$PATH TMPDIR=$PWD/tmp \
-  nohup caffeinate -i npm run league -- search --candidates 300 --finalists 5 > league.out 2>&1 &'
-ssh tammypais@Matthews-Mac-mini-2.local 'tail -3 ~/jobs/winters-arcade/league.out'     # progress, every 2 min
-scp -r tammypais@Matthews-Mac-mini-2.local:jobs/winters-arcade/league-out .            # when it says "wrote"
-$W release winters-arcade
+H=tammypais@Matthews-Mac-mini-2.local; D=~/jobs/winters-arcade-league
+git push origin league                                     # the worker rides a pushed commit
+ssh $H "[ -d $D ] || git clone -b league https://github.com/East-Peak/winters-arcade $D"
+ssh $H "cd $D && git fetch && git checkout <sha> && mkdir -p tmp && PATH=~/tools/node/bin:\$PATH npm ci"
+ssh $H "cd $D && export PATH=~/tools/node/bin:\$PATH TMPDIR=\$PWD/tmp && \
+  nohup caffeinate -i npm run league -- search --candidates 300 --finalists 5 --workers 3 > league.out 2>&1 &"
+ssh $H "tail -3 $D/league.out"                             # progress; it says "wrote …" when done
+scp -r $H:jobs/winters-arcade-league/league-out .          # the packs come home; nothing else does
 ```
 
 Cost: a slice race is about 0.06 core-seconds and a full-lap race about 0.4, so one candidate-race
-(all six rows) is about 1.4. The default search (96 candidates, rungs 16/48/144, 3 finalists, 304
-holdout races, three balance checks) is about an hour on four threads; 300 candidates and 5
-finalists is about two and a half.
+(all six rows) is about 1.4. Measured on the second Mac, three threads: 120 candidates, rungs
+16/48/144, 3 finalists, 304 holdout races and three 500-race balance checks took 58 minutes (the
+balance checks were 19 of them). 300 candidates and 5 finalists is about two and a half hours.
 
 **Field size and laps.** `--field` and `--laps` go to every race (`field.ts`). Until the game has its
 own bigger field, a field above six is the computer riders ridden again under new ids; a course that
