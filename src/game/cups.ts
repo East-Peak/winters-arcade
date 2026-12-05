@@ -1,5 +1,5 @@
 import { TUNING } from '../sim';
-import { nearestLap, type CourseDefinition } from '../track/course';
+import { anchor, nearestLap, occurrences, type CourseDefinition } from '../track/course';
 import type { Track } from '../track/types';
 import { GAME } from './config';
 import type { Pickup, Race, Rider } from './types';
@@ -12,7 +12,10 @@ export type CupBar = 'leader' | 'alight';
  * leading the race; 1 bars nobody). Built once a step from the riders as they stand after moving;
  * the answer for a rider is why it is barred, or null when it may take one.
  */
-export function cupBars(riders: readonly Rider[]): (r: Rider, i: number) => CupBar | null {
+export function cupBars(
+  riders: readonly Rider[],
+  course: CourseDefinition,
+): (r: Rider, i: number) => CupBar | null {
   const cupRule: number = GAME.pickups.leaderTakes;
   if (cupRule === 1) return () => null;
   let leading = -1;
@@ -34,8 +37,15 @@ export function cupBars(riders: readonly Rider[]): (r: Rider, i: number) => CupB
     if (cupRule === 2) return clear >= GAME.pickups.leaderClear ? 'leader' : null;
     if (cupRule === 3) return r.effort.matches >= GAME.pickups.leaderBelow ? 'leader' : null;
     if (cupRule === 5) return r.effort.matches < GAME.pickups.leaderBelow ? 'leader' : null;
+    if (cupRule === 6) return r.s < lastKom(course) ? 'leader' : null;
     return 'leader';
   };
+}
+
+/** Where the last KOM of the race is, in race distance; a course without one has no "after it". */
+function lastKom(course: CourseDefinition): number {
+  const last = occurrences(course, 'kom').at(-1);
+  return last ? anchor(last) : Infinity;
 }
 
 /**
@@ -67,7 +77,7 @@ export function cupLeftBy(
 ): { index: number; why: CupBar } | null {
   const rider = race.riders[i];
   if (!rider || rider.effort.matches >= TUNING.effort.maxMatches) return null;
-  const why = cupBars(race.riders)(rider, i);
+  const why = cupBars(race.riders, track.course)(rider, i);
   if (why === null) return null;
   const index = race.pickups.findIndex(
     (pickup) => !pickup.taken && cupLap(track.course, track.length, pickup, rider) !== null,

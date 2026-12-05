@@ -114,6 +114,53 @@ describe('cups and the rider leading the race', () => {
   });
 });
 
+describe('mode 6: the leader leaves the cups only until the last KOM of the race', () => {
+  /** The player leads onto cup `index` of the slice, the field 100 m behind, clear of every other cup. */
+  const leadsOnto = (index: number): Race => {
+    const race = createRace(track);
+    const cup = race.pickups[index]!;
+    return {
+      ...race,
+      riders: race.riders.map((r, i) =>
+        i === 0 ? { ...r, s: cup.s - 5, d: cup.d, v: 15 } : { ...r, s: cup.s - 100 - i * 5 },
+      ),
+    };
+  };
+
+  it('bars the leader on the way up and lets it take a cup once over the top', () => {
+    pickups.leaderTakes = 6;
+    // The slice's KOM is at 1,100 m: three cups before it, two after.
+    expect(track.course.pieces.find((p) => p.kind === 'kom')).toMatchObject({ at: 1100 });
+    expect(taker(leadsOnto(0))).toBe(-1);
+    expect(taker(leadsOnto(2))).toBe(-1);
+    expect(taker(leadsOnto(3))).toBe(0);
+    expect(taker(leadsOnto(4))).toBe(0);
+    // A rider who is not leading takes one anywhere, as under every leader rule.
+    expect(taker(atCup(40))).toBe(0);
+  });
+
+  it('is why the leading player was kept from a cup before the top, and says nothing after it', () => {
+    pickups.leaderTakes = 6;
+    const on = (index: number): Race => {
+      let race = leadsOnto(index);
+      for (let i = 0; i < 20; i++) race = stepRace(race, { steer: 0, action: false }, track);
+      return race;
+    };
+    expect(cupLeftBy(on(0), track, 0)).toEqual({ index: 0, why: 'leader' });
+    pickups.leaderTakes = 0;
+    expect(cupLeftBy(on(3), track, 0)).toEqual({ index: 3, why: 'leader' });
+    pickups.leaderTakes = 6;
+    const over = leadsOnto(3);
+    expect(
+      cupLeftBy(
+        { ...over, riders: over.riders.map((r, i) => (i === 0 ? { ...r, s: 1560 } : r)) },
+        track,
+        0,
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('saying which rider a rule kept from a cup', () => {
   /** A third of a second on: the player is on the cup, as the rules just judged it. */
   const onCup = (ahead: number, matches = 1, burning = 0): Race => {
