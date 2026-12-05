@@ -737,12 +737,20 @@ function advance(
   const { along, across } = GAME.pickups.reach;
   const now = race.time + dt;
   const lapLength = track.length;
+  // The option (off as shipped): the rider leading the race takes no cup.
+  let leading = -1;
+  if (GAME.pickups.leaderTakes !== 1) {
+    riders.forEach((r, i) => {
+      if (r.finishTime === null && (leading < 0 || r.s > (riders[leading] as Rider).s)) leading = i;
+    });
+  }
   const pickups = race.pickups.map((pickup, index) => {
     if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;
     let taker = -1;
     let lap = 0;
     riders.forEach((r, i) => {
       if (i === 0 && !judged) return;
+      if (i === leading) return;
       // A rider already carrying the most they can leaves the cup where it lies.
       if (r.effort.matches >= TUNING.effort.maxMatches) return;
       // The cup is one thing on the road, met once a lap: it is the lap whose showing is nearest.

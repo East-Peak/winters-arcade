@@ -73,6 +73,11 @@ export const GAME = {
     reach: { along: 3, across: 0.85 },
     /** A cup someone took is back on the road this many seconds later. */
     respawn: 4,
+    /**
+     * 1 (shipped): any rider takes a cup. 0, an option the balance league rides and nothing ships
+     * with: the rider leading the race leaves the cups on the road for the riders behind.
+     */
+    leaderTakes: 1,
   },
   /**
    * Hay bales line the outside of sweeps (the course says which rows, and on which side).
