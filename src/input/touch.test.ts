@@ -1,65 +1,59 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTouchControls, isTouchDevice, type TouchControls } from './touch';
+import { createTouchControls, isTouchDevice, type TouchControls, type TouchOptions } from './touch';
+import { touchLayout, type Rect } from './touchLayout';
 
 const W = 400;
 const H = 800;
+const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 let root: HTMLElement;
 let tc: TouchControls | undefined;
+let size = { w: W, h: H };
 
 beforeEach(() => {
+  size = { w: W, h: H };
+  const stage = document.createElement('div');
   root = document.createElement('div');
   root.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: W, height: H, right: W, bottom: H, x: 0, y: 0 }) as DOMRect;
-  document.body.append(root);
+    ({
+      left: 0,
+      top: 0,
+      width: size.w,
+      height: size.h,
+      right: size.w,
+      bottom: size.h,
+      x: 0,
+      y: 0,
+    }) as DOMRect;
+  stage.append(root);
+  document.body.append(stage);
 });
 afterEach(() => {
   tc?.dispose();
   tc = undefined;
-  root.remove();
+  root.parentElement?.remove();
+  vi.useRealTimers();
 });
 
-const rect = (left: number, top: number, width: number, height: number) => () =>
-  ({
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    x: left,
-    y: top,
-  }) as DOMRect;
-
-/*
- * The phone's layout, as the stylesheet would draw it on a 400 x 800 screen:
- *   the steering pad, bottom left, holds the two arrows side by side (‹ at 16…88, › at 98…170);
- *   PUSH is bottom right (276…384), BOOST above it, EASE to its left.
- */
-const SPLIT = 93;
-const LEFT_X = 50;
-const RIGHT_X = 130;
-const PAD_Y = H - 60;
-
-function make(): TouchControls {
-  tc = createTouchControls(root);
-  pad().getBoundingClientRect = rect(0, H - 130, 200, 130);
-  left().getBoundingClientRect = rect(16, H - 88, 72, 72);
-  right().getBoundingClientRect = rect(98, H - 88, 72, 72);
-  push().getBoundingClientRect = rect(276, H - 124, 108, 108);
-  ease().getBoundingClientRect = rect(202, H - 102, 64, 64);
-  button().getBoundingClientRect = rect(284, H - 226, 92, 92);
+function make(options: TouchOptions = {}): TouchControls {
+  tc = createTouchControls(root, options);
+  tc.setVisible(true);
   return tc;
 }
 const q = (sel: string) => root.querySelector<HTMLElement>(sel)!;
+const overlay = () => q('.wa-controls');
+const G = () => touchLayout(size.w, size.h, NONE);
+const mid = (R: Rect): [number, number] => [
+  Math.round((R.l + R.r) / 2),
+  Math.round((R.t + R.b) / 2),
+];
 
 function ptr(
   type: string,
-  target: Element,
   id: number,
   x: number,
-  y = PAD_Y,
-  init: { pointerType?: string; button?: number } = {},
+  y: number,
+  init: { pointerType?: string; button?: number; target?: EventTarget } = {},
 ): Event {
   const e = new MouseEvent(type, {
     bubbles: true,
@@ -70,276 +64,365 @@ function ptr(
   });
   Object.defineProperty(e, 'pointerId', { value: id });
   Object.defineProperty(e, 'pointerType', { value: init.pointerType ?? 'touch' });
-  target.dispatchEvent(e);
+  (init.target ?? overlay()).dispatchEvent(e);
   return e;
 }
-const pad = () => q('.wa-steer');
-const left = () => q('.wa-key-left');
-const right = () => q('.wa-key-right');
-const push = () => q('.wa-push');
-const ease = () => q('.wa-ease');
-const button = () => q('.wa-action');
 const settle = (c: TouchControls) => {
   let s = c.poll(0);
   for (let i = 0; i < 60; i++) s = c.poll(0.05);
   return s;
 };
-const centre = (e: HTMLElement): [number, number] => {
-  const b = e.getBoundingClientRect();
-  return [b.left + b.width / 2, b.top + b.height / 2];
+const NEUTRAL = { steer: 0, actionPressed: false, ease: false, push: false };
+/** A steering thumb at the middle of the steering region, then dragged by dx. */
+const steerBy = (id: number, dx: number) => {
+  const [x, y] = mid(G().steer);
+  ptr('pointerdown', id, x, y);
+  ptr('pointermove', id, x + dx, y - 30);
 };
 
 describe('structure', () => {
-  it('builds one steering pad with two arrows, PUSH, EASE, the action button and one scoped style', () => {
+  it('one overlay takes every touch; four regions drawn exactly where the shared layout says', () => {
     make();
-    expect(pad().contains(left())).toBe(true);
-    expect(pad().contains(right())).toBe(true);
-    expect(left().textContent).toBe('‹');
-    expect(right().textContent).toBe('›');
-    expect(push().textContent).toBe('PUSH');
-    expect(ease().textContent).toBe('EASE');
-    expect(button()).toBeTruthy();
+    const g = G();
+    for (const k of ['steer', 'push', 'ease', 'action'] as const) {
+      const el = q(`.wa-region.wa-${k}`);
+      const n = (v: string) => parseFloat(v);
+      expect(n(el.style.left), k).toBeCloseTo(g[k].l, 6);
+      expect(n(el.style.top), k).toBeCloseTo(g[k].t, 6);
+      expect(n(el.style.width), k).toBeCloseTo(g[k].r - g[k].l, 6);
+      expect(n(el.style.height), k).toBeCloseTo(g[k].b - g[k].t, 6);
+    }
     expect(root.querySelectorAll('style')).toHaveLength(1);
-  });
-  it('shows the action label and a dash when disabled', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    expect(button().textContent).toBe('ATTACK');
-    c.setAction('ARGUE');
-    expect(button().textContent).toBe('ARGUE');
-    c.setAction(null);
-    expect(button().textContent).toBe('—');
-    expect(button().classList.contains('wa-disabled')).toBe(true);
-  });
-  it('one job per thumb: the arrows bottom left, PUSH bottom right with BOOST above it and EASE beside it', () => {
-    make();
     const css = root.querySelector('style')!.textContent!;
+    expect(css).toMatch(/\.wa-controls\s*{[^}]*pointer-events:\s*auto/);
+    expect(css).toMatch(/\.wa-region\s*{[^}]*pointer-events:\s*none/);
     expect(css).toMatch(/touch-action:\s*none/);
     expect(css).toMatch(/-webkit-touch-callout:\s*none/);
-    expect(css).toMatch(/-webkit-tap-highlight-color:\s*transparent/);
-    expect(css).toMatch(/env\(safe-area-inset-bottom/);
-    expect(css).toMatch(/--wa-ink/);
-    expect(css).toMatch(/--wa-accent/);
-    expect(css).toMatch(/--wa-font/);
-    expect(css).toMatch(/\.wa-steer\s*{[^}]*left:\s*0/);
-    expect(css).toMatch(/\.wa-push\s*{[^}]*right:\s*var\(--ctl-r/);
-    expect(css).toMatch(/\.wa-action\s*{[^}]*bottom:\s*calc\(var\(--ctl-b[^;]*--ctl-push/);
-    expect(css).toMatch(
-      /\.wa-ease\s*{[^}]*right:\s*var\(--ctl-ease-r,\s*calc\(var\(--ctl-r[^;]*--ctl-push/,
-    );
+  });
+  it('names every control for assistive technology', () => {
+    make();
+    expect(q('.wa-steer').getAttribute('aria-label')).toMatch(/steer/i);
+    expect(q('.wa-steer').getAttribute('role')).toBe('slider');
+    expect(q('.wa-push').getAttribute('role')).toBe('button');
+    expect(q('.wa-push').getAttribute('aria-label')).toMatch(/push/i);
+    expect(q('.wa-ease').getAttribute('role')).toBe('button');
+    expect(q('.wa-ease').getAttribute('aria-label')).toMatch(/ease/i);
+    expect(q('.wa-action').tagName).toBe('BUTTON');
+  });
+  it('labels PUSH, EASE and the action, and shows a dash when there is nothing to do', () => {
+    const c = make();
+    expect(q('.wa-push').textContent).toBe('PUSH');
+    expect(q('.wa-ease').textContent).toBe('EASE');
+    c.setAction('BOOST');
+    expect(q('.wa-action').textContent).toBe('BOOST');
+    c.setAction(null);
+    expect(q('.wa-action').textContent).toBe('—');
+    expect(q('.wa-action').classList.contains('wa-disabled')).toBe(true);
+  });
+  it('publishes the regions to the stage as --ctl-* lengths, so the HUD keeps clear of them', () => {
+    make();
+    const s = root.parentElement!.style;
+    const g = G();
+    const n = (k: string) => parseFloat(s.getPropertyValue(k));
+    expect(n('--ctl-action-t')).toBeCloseTo(g.action.t, 6);
+    expect(n('--ctl-action-l')).toBeCloseTo(g.action.l, 6);
+    expect(n('--ctl-ease-l')).toBeCloseTo(g.ease.l, 6);
+    expect(n('--ctl-steer-r')).toBeCloseTo(g.steer.r, 6);
+    expect(n('--ctl-ring-action')).toBeCloseTo(g.rings.action, 6);
   });
 });
 
-describe('steering: the left thumb', () => {
-  it('flush drops the smoothed steer: a finger lifted while paused does not steer on after resume', () => {
+describe('steering: drag from where the thumb came down', () => {
+  it('coming down is neutral; 23 px is half, 40 px full lock, vertical ignored', () => {
     const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    for (let i = 0; i < 20; i++) c.poll(0.05);
-    c.flush();
-    ptr('pointerup', left(), 1, LEFT_X);
-    expect(c.poll(0.05).steer).toBe(0);
+    const [x, y] = mid(G().steer);
+    ptr('pointerdown', 1, x, y);
+    expect(settle(c).steer).toBe(0);
+    ptr('pointermove', 1, x, y - 60);
+    expect(settle(c).steer).toBe(0);
+    ptr('pointermove', 1, x + 23, y);
+    expect(settle(c).steer).toBeCloseTo(0.5, 9);
+    ptr('pointermove', 1, x - 40, y + 10);
+    expect(settle(c).steer).toBe(-1);
   });
-  it('the left arrow steers negative over polls; release returns to 0', () => {
+  it('the captured thumb may leave the region, even onto PUSH, and only ever steers', () => {
     const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    const a = c.poll(0.05).steer;
-    const b = c.poll(0.05).steer;
-    expect(a).toBeLessThan(0);
-    expect(b).toBeLessThan(a);
-    ptr('pointerup', left(), 1, LEFT_X);
+    c.setAction('BOOST');
+    const [x, y] = mid(G().steer);
+    ptr('pointerdown', 1, x, y);
+    for (const k of ['push', 'ease', 'action'] as const) {
+      ptr('pointermove', 1, ...mid(G()[k]));
+      const s = settle(c);
+      expect(s.steer, k).toBe(1);
+      expect(s.push || s.ease || s.actionPressed, k).toBe(false);
+    }
+  });
+  it('lets go: release returns to zero', () => {
+    const c = make();
+    steerBy(1, 40);
+    expect(settle(c).steer).toBe(1);
+    ptr('pointerup', 1, 0, 0);
     expect(settle(c).steer).toBe(0);
   });
-  it('the right arrow steers positive', () => {
+  it('a touch on a dead area never steers, even dragged across the steering region', () => {
     const c = make();
-    ptr('pointerdown', right(), 1, RIGHT_X);
-    expect(c.poll(0.1).steer).toBeGreaterThan(0);
+    const g = G();
+    ptr('pointerdown', 1, 20, (g.steer.t + g.steer.b) / 2);
+    ptr('pointermove', 1, ...mid(g.steer));
+    ptr('pointermove', 1, g.steer.r, g.steer.t + 20);
+    expect(settle(c)).toEqual(NEUTRAL);
   });
-  it('the pad around the arrows counts too: the side is which arrow the thumb is nearer', () => {
-    const c = make();
-    ptr('pointerdown', pad(), 1, 4, H - 120);
-    expect(settle(c).steer).toBe(-1);
-    ptr('pointerup', pad(), 1, 4, H - 120);
-    ptr('pointerdown', pad(), 2, 190, H - 10);
-    expect(settle(c).steer).toBe(1);
-  });
-  it('highlights the pressed arrow', () => {
+  it('captures on the one overlay', () => {
     make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    expect(left().classList.contains('wa-down')).toBe(true);
-    expect(right().classList.contains('wa-down')).toBe(false);
-    ptr('pointerup', left(), 1, LEFT_X);
-    expect(left().classList.contains('wa-down')).toBe(false);
+    const calls: number[] = [];
+    overlay().setPointerCapture = (id: number) => void calls.push(id);
+    steerBy(1, 0);
+    ptr('pointerdown', 2, ...mid(G().push));
+    expect(calls).toEqual([1, 2]);
   });
-  it('rocking the thumb across the gap between the arrows flips direction', () => {
+  it('ignores a non-primary mouse button and moves from unknown pointers', () => {
     const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    expect(settle(c).steer).toBe(-1);
-    ptr('pointermove', right(), 1, RIGHT_X);
-    expect(settle(c).steer).toBe(1);
-    expect(right().classList.contains('wa-down')).toBe(true);
-    expect(left().classList.contains('wa-down')).toBe(false);
-  });
-  it('has a dead band around the gap', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointermove', left(), 1, SPLIT + 3);
-    expect(settle(c).steer).toBe(-1);
-    ptr('pointermove', right(), 1, SPLIT + 20);
-    expect(settle(c).steer).toBe(1);
-    ptr('pointermove', left(), 1, SPLIT - 3);
-    expect(settle(c).steer).toBe(1);
-    ptr('pointermove', left(), 1, SPLIT - 20);
-    expect(settle(c).steer).toBe(-1);
-  });
-  it('two fingers on both arrows cancel out', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointerdown', right(), 2, RIGHT_X);
-    expect(settle(c).steer).toBe(0);
-    ptr('pointerup', left(), 1, LEFT_X);
-    expect(settle(c).steer).toBe(1);
-  });
-  it('pointercancel releases', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointercancel', left(), 1, LEFT_X);
-    expect(settle(c).steer).toBe(0);
-  });
-  it('a bubbling lostpointercapture does not drop an active pointer', () => {
-    const c = make();
-    const captured: number[] = [];
-    pad().setPointerCapture = (id: number) => void captured.push(id);
-    ptr('pointerdown', left(), 1, LEFT_X);
-    expect(captured).toEqual([1]);
-    ptr('lostpointercapture', left(), 1, LEFT_X);
-    expect(settle(c).steer).toBe(-1);
-  });
-  it('captures on the control that was pressed', () => {
-    make();
-    const calls: string[] = [];
-    pad().setPointerCapture = () => void calls.push('steer');
-    push().setPointerCapture = () => void calls.push('push');
-    button().setPointerCapture = () => void calls.push('button');
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointerdown', push(), 2, ...centre(push()));
-    ptr('pointerdown', button(), 3, ...centre(button()));
-    expect(calls).toEqual(['steer', 'push', 'button']);
-  });
-  it('window blur releases all pointers', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointerdown', push(), 2, ...centre(push()));
-    window.dispatchEvent(new Event('blur'));
-    const s = settle(c);
-    expect(s.steer).toBe(0);
-    expect(s.push).toBe(false);
-  });
-  it('document visibilitychange to hidden releases all pointers', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
-    expect(settle(c).steer).toBe(0);
-  });
-  it('visibilitychange to visible does not release', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    document.dispatchEvent(new Event('visibilitychange'));
-    expect(settle(c).steer).toBe(-1);
-  });
-  it('a stale pointer moving after re-show is ignored', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    c.setVisible(false);
-    c.setVisible(true);
-    ptr('pointermove', right(), 1, RIGHT_X);
-    expect(settle(c).steer).toBe(0);
-  });
-  it('ignores a non-primary mouse button', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X, PAD_Y, { pointerType: 'mouse', button: 2 });
-    expect(c.poll(0.1).steer).toBe(0);
-    ptr('pointerdown', left(), 2, LEFT_X, PAD_Y, { pointerType: 'mouse', button: 0 });
-    expect(c.poll(0.1).steer).toBeLessThan(0);
-  });
-  it('ignores moves from unknown pointers', () => {
-    const c = make();
-    ptr('pointermove', left(), 9, LEFT_X);
-    expect(c.poll(0.1).steer).toBe(0);
-  });
-  it('a touch on the empty screen does nothing', () => {
-    const c = make();
-    ptr('pointerdown', q('.wa-controls'), 1, W / 2, H / 3);
-    expect(settle(c)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
+    const [x, y] = mid(G().push);
+    ptr('pointerdown', 1, x, y, { pointerType: 'mouse', button: 2 });
+    ptr('pointermove', 9, x, y);
+    expect(settle(c)).toEqual(NEUTRAL);
   });
 });
 
-describe('effort: the right thumb', () => {
-  it('holding PUSH pushes, and only while held', () => {
+describe('effort and action', () => {
+  it('PUSH and EASE are holds; the top classes say which; EASE wins over PUSH', () => {
     const c = make();
-    ptr('pointerdown', push(), 1, ...centre(push()));
-    const s = settle(c);
-    expect(s.push).toBe(true);
-    expect(s.ease).toBe(false);
-    expect(push().classList.contains('wa-down')).toBe(true);
-    expect(q('.wa-controls').classList.contains('wa-pushing')).toBe(true);
-    ptr('pointerup', push(), 1, ...centre(push()));
-    expect(c.poll(0.05).push).toBe(false);
-    expect(q('.wa-controls').classList.contains('wa-pushing')).toBe(false);
+    ptr('pointerdown', 1, ...mid(G().push));
+    expect(c.poll(0.05)).toMatchObject({ push: true, ease: false });
+    expect(overlay().classList.contains('wa-pushing')).toBe(true);
+    expect(q('.wa-push').classList.contains('wa-down')).toBe(true);
+    ptr('pointerdown', 2, ...mid(G().ease));
+    expect(c.poll(0.05)).toMatchObject({ push: false, ease: true });
+    expect(overlay().classList.contains('wa-easing')).toBe(true);
+    expect(overlay().classList.contains('wa-pushing')).toBe(false);
+    ptr('pointerup', 2, 0, 0);
+    ptr('pointerup', 1, 0, 0);
+    expect(c.poll(0.05)).toEqual(NEUTRAL);
   });
-  it('holding EASE eases off, and only while held', () => {
+  it('the 12 px gap between PUSH and EASE is dead', () => {
     const c = make();
-    ptr('pointerdown', ease(), 1, ...centre(ease()));
-    const s = settle(c);
-    expect(s.ease).toBe(true);
-    expect(s.push).toBe(false);
-    expect(q('.wa-controls').classList.contains('wa-easing')).toBe(true);
-    ptr('pointerup', ease(), 1, ...centre(ease()));
-    expect(c.poll(0.05).ease).toBe(false);
-    expect(q('.wa-controls').classList.contains('wa-easing')).toBe(false);
+    const g = G();
+    ptr('pointerdown', 1, (g.push.l + g.push.r) / 2, g.push.b + 6);
+    expect(settle(c)).toEqual(NEUTRAL);
   });
-  it('EASE and PUSH held together is an ease: braking beats pedalling', () => {
+  it('an enabled action fires once on the way down', () => {
     const c = make();
-    ptr('pointerdown', push(), 1, ...centre(push()));
-    ptr('pointerdown', ease(), 2, ...centre(ease()));
-    const s = c.poll(0.05);
-    expect(s.ease).toBe(true);
-    expect(s.push).toBe(false);
+    c.setAction('BOOST');
+    ptr('pointerdown', 1, ...mid(G().action));
+    expect(c.poll(0.05)).toEqual({ ...NEUTRAL, actionPressed: true });
+    expect(c.poll(0.05).actionPressed).toBe(false);
   });
-  it('one thumb steers while the other pushes: the two jobs combine', () => {
+  it('a finger that came down on a dark action never fires, whatever the label does', () => {
     const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointerdown', push(), 2, ...centre(push()));
-    const s = settle(c);
-    expect(s.steer).toBe(-1);
-    expect(s.push).toBe(true);
+    ptr('pointerdown', 1, ...mid(G().action));
+    c.setAction('BOOST');
+    expect(c.poll(0.05).actionPressed).toBe(false);
+    c.setAction('ARGUE');
+    expect(c.poll(0.05).actionPressed).toBe(false);
+    ptr('pointerup', 1, 0, 0);
+    ptr('pointerdown', 2, ...mid(G().action));
+    expect(c.poll(0.05).actionPressed).toBe(true);
   });
-  it('flush drops a boost tap still waiting to be polled', () => {
+  it('a label change never makes a held finger fire again', () => {
     const c = make();
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    c.flush();
+    c.setAction('BOOST');
+    ptr('pointerdown', 1, ...mid(G().action));
+    expect(c.poll(0.05).actionPressed).toBe(true);
+    c.setAction(null);
+    c.setAction('ARGUE');
     expect(c.poll(0.05).actionPressed).toBe(false);
   });
 });
 
-/*
- * The bug a real phone found: the old push band sat on top of each steering zone, so the thumb
- * that pushed was also a steering thumb. Now each touch belongs to the one control it landed on,
- * for as long as it is down, wherever it slides.
- */
-describe('one touch, one job', () => {
-  const others = () => [left(), right(), pad(), push(), ease(), button()];
-  const slideOver = (id: number) => {
-    for (const target of others()) ptr('pointermove', target, id, ...centre(target));
-    for (const [x, y] of [
-      [4, H - 4],
-      [SPLIT, PAD_Y],
-      [W - 4, H - 4],
-      [W / 2, H / 2],
-    ] as const)
-      ptr('pointermove', q('.wa-controls'), id, x, y);
+describe('the lifecycle: nothing is ever left held', () => {
+  const holdAll = (c: TouchControls) => {
+    c.setAction('BOOST');
+    steerBy(1, 40);
+    ptr('pointerdown', 2, ...mid(G().push));
+    ptr('pointerdown', 3, ...mid(G().action));
+    for (let i = 0; i < 20; i++) c.poll(0.05);
   };
+  const cleared = (c: TouchControls) => {
+    expect(c.poll(0)).toEqual(NEUTRAL);
+    // The old fingers are still down; their moves must not bring anything back.
+    ptr('pointermove', 1, 0, 0);
+    ptr('pointermove', 2, ...mid(G().push));
+    expect(settle(c)).toEqual(NEUTRAL);
+    expect(root.querySelectorAll('.wa-down')).toHaveLength(0);
+  };
+  it('window blur', () => {
+    const c = make();
+    holdAll(c);
+    window.dispatchEvent(new Event('blur'));
+    cleared(c);
+  });
+  it('the page going to the background', () => {
+    const c = make();
+    holdAll(c);
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    cleared(c);
+  });
+  it('an orientation change', () => {
+    const c = make();
+    holdAll(c);
+    window.dispatchEvent(new Event('orientationchange'));
+    cleared(c);
+  });
+  it('a resize that turns the phone', () => {
+    const c = make();
+    holdAll(c);
+    size = { w: H, h: W };
+    window.dispatchEvent(new Event('resize'));
+    cleared(c);
+  });
+  it('hiding (pause, results)', () => {
+    const c = make();
+    holdAll(c);
+    c.setVisible(false);
+    c.setVisible(true);
+    cleared(c);
+  });
+  it('a new race or a resume (flush)', () => {
+    const c = make();
+    holdAll(c);
+    c.flush();
+    cleared(c);
+  });
+  it('a pointerup that lands outside the overlay still lets go (window fallback)', () => {
+    const c = make();
+    steerBy(1, 40);
+    settle(c);
+    ptr('pointerup', 1, 0, 0, { target: window });
+    expect(settle(c).steer).toBe(0);
+    ptr('pointerdown', 2, ...mid(G().push));
+    ptr('pointercancel', 2, 0, 0, { target: window });
+    expect(c.poll(0.05).push).toBe(false);
+  });
+  it('an unexpected loss of capture cancels that finger', () => {
+    const c = make();
+    steerBy(1, 40);
+    settle(c);
+    ptr('lostpointercapture', 1, 0, 0);
+    expect(settle(c).steer).toBe(0);
+  });
+  it('the visible page coming back does not clear', () => {
+    const c = make();
+    steerBy(1, 40);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(settle(c).steer).toBe(1);
+  });
+  it('an address-bar resize keeps a live gesture and moves the regions for new touches', () => {
+    const c = make();
+    steerBy(1, 0);
+    ptr('pointerdown', 2, ...mid(G().push));
+    size = { w: W, h: H - 90 };
+    window.dispatchEvent(new Event('resize'));
+    const [x, y] = mid(touchLayout(W, H, NONE).steer);
+    ptr('pointermove', 1, x + 40, y);
+    const s = settle(c);
+    expect(s.steer).toBe(1);
+    expect(s.push).toBe(true);
+    expect(parseFloat(q('.wa-push').style.top)).toBeCloseTo(G().push.t, 6);
+    ptr('pointerdown', 3, ...mid(G().ease));
+    expect(c.poll(0.05).ease).toBe(true);
+  });
+});
+
+describe('what is drawn while steering', () => {
+  it('a track at the fixed origin, ±40 px, with the thumb marker and the side lit', () => {
+    const c = make();
+    const g = G();
+    const [x, y] = mid(g.steer);
+    expect(q('.wa-track').hidden).toBe(true);
+    ptr('pointerdown', 1, x, y);
+    c.poll(0.05);
+    const track = q('.wa-track');
+    expect(track.hidden).toBe(false);
+    expect(parseFloat(track.style.left)).toBeCloseTo(x - g.steer.l - 40, 6);
+    expect(track.style.width).toBe('80px');
+    ptr('pointermove', 1, x + 25, y);
+    c.poll(0.05);
+    expect(q('.wa-thumb').style.left).toBe('65px');
+    expect(track.classList.contains('wa-right')).toBe(true);
+    ptr('pointermove', 1, x - 300, y);
+    c.poll(0.05);
+    expect(q('.wa-thumb').style.left).toBe('0px');
+    expect(track.classList.contains('wa-left')).toBe(true);
+    // The origin stays put however far the thumb goes.
+    expect(parseFloat(track.style.left)).toBeCloseTo(x - g.steer.l - 40, 6);
+    ptr('pointerup', 1, 0, 0);
+    c.poll(0.05);
+    expect(track.hidden).toBe(true);
+  });
+});
+
+describe('the start instruction', () => {
+  it('shows once per race start, and goes on the first touch', () => {
+    vi.useFakeTimers();
+    const c = make();
+    const hint = q('.wa-hint');
+    expect(hint.hidden).toBe(true);
+    c.announce();
+    expect(hint.hidden).toBe(false);
+    expect(hint.textContent).toBe(
+      'Drag left thumb to steer. Hold PUSH; release to cruise. Hold EASE to recover.',
+    );
+    ptr('pointerdown', 1, ...mid(G().push));
+    expect(hint.hidden).toBe(true);
+    // A pause and resume is not a race start.
+    c.setVisible(false);
+    c.setVisible(true);
+    expect(hint.hidden).toBe(true);
+  });
+  it('goes by itself after a few seconds', () => {
+    vi.useFakeTimers();
+    const c = make();
+    c.announce();
+    vi.advanceTimersByTime(5000);
+    expect(q('.wa-hint').hidden).toBe(true);
+  });
+  it('mirrored, it names the right thumb', () => {
+    const c = make({ hand: 'left' });
+    c.announce();
+    expect(q('.wa-hint').textContent).toMatch(/^Drag right thumb to steer\./);
+  });
+});
+
+describe('mirrored (?hand=left)', () => {
+  it('tells the stage which hand steers, so the HUD can mirror too', () => {
+    const c = make({ hand: 'left' });
+    expect(root.parentElement!.dataset.hand).toBe('left');
+    c.dispose();
+    tc = undefined;
+    expect(root.parentElement!.dataset.hand).toBeUndefined();
+    make();
+    expect(root.parentElement!.dataset.hand).toBe('right');
+  });
+  it('draws the steering region on the right and the effort column on the left', () => {
+    make({ hand: 'left' });
+    const m = touchLayout(W, H, NONE, 'left');
+    expect(parseFloat(q('.wa-steer').style.left)).toBeCloseTo(m.steer.l, 6);
+    expect(m.steer.l).toBeGreaterThan(W / 2);
+    expect(m.push.r).toBeLessThan(W / 2);
+  });
+  it('dragging right still steers right', () => {
+    const c = make({ hand: 'left' });
+    const [x, y] = mid(touchLayout(W, H, NONE, 'left').steer);
+    ptr('pointerdown', 1, x, y);
+    ptr('pointermove', 1, x + 40, y);
+    expect(settle(c).steer).toBe(1);
+  });
+});
+
+describe('two arrows instead (?steer=buttons): one touch, one job', () => {
+  const others = () => (['steer', 'push', 'ease', 'action'] as const).map((k) => mid(G()[k]));
   const states = (c: TouchControls) => {
     const seen = { steer: false, push: false, ease: false, action: false };
     for (let i = 0; i < 10; i++) {
@@ -351,212 +434,54 @@ describe('one touch, one job', () => {
     }
     return seen;
   };
-
-  it('a steering thumb never pushes or eases, wherever it lands or slides', () => {
-    for (const [x, y] of [
-      [LEFT_X, PAD_Y],
-      [RIGHT_X, PAD_Y],
-      [LEFT_X, H - 120],
-      [RIGHT_X, H - 120],
-      [196, H - 4],
-    ] as const) {
-      const c = make();
-      c.setAction('ATTACK');
-      ptr('pointerdown', pad(), 1, x, y);
+  it('draws two arrows in the steering region', () => {
+    make({ steer: 'buttons' });
+    expect(q('.wa-key-left').textContent).toBe('‹');
+    expect(q('.wa-key-right').textContent).toBe('›');
+  });
+  it('left half steers left, right half right, at once', () => {
+    const c = make({ steer: 'buttons' });
+    const g = G();
+    const y = (g.steer.t + g.steer.b) / 2;
+    ptr('pointerdown', 1, g.steer.l + 10, y);
+    expect(settle(c).steer).toBe(-1);
+    ptr('pointerup', 1, 0, 0);
+    ptr('pointerdown', 2, g.steer.r - 10, y);
+    expect(settle(c).steer).toBe(1);
+  });
+  it('a steering thumb never pushes, eases or fires, wherever it slides', () => {
+    const c = make({ steer: 'buttons' });
+    c.setAction('BOOST');
+    const g = G();
+    ptr('pointerdown', 1, g.steer.l + 10, (g.steer.t + g.steer.b) / 2);
+    for (const p of others()) ptr('pointermove', 1, ...p);
+    const s = states(c);
+    expect(s).toEqual({ steer: true, push: false, ease: false, action: false });
+  });
+  it('a PUSH, EASE or BOOST thumb never steers, wherever it slides', () => {
+    for (const k of ['push', 'ease', 'action'] as const) {
+      const c = make({ steer: 'buttons' });
+      c.setAction('BOOST');
+      ptr('pointerdown', 1, ...mid(G()[k]));
       const first = states(c);
-      slideOver(1);
+      for (const p of others()) ptr('pointermove', 1, ...p);
       const after = states(c);
-      expect(first, `landed at ${x},${y}`).toEqual({
-        steer: true,
-        push: false,
-        ease: false,
-        action: false,
-      });
-      expect(after.push || after.ease || after.action, `slid from ${x},${y}`).toBe(false);
+      expect(first.steer || after.steer, k).toBe(false);
+      expect(first.push, k).toBe(k === 'push');
+      expect(first.ease, k).toBe(k === 'ease');
+      expect(first.action, k).toBe(k === 'action');
       c.dispose();
       tc = undefined;
     }
   });
-  it('a PUSH thumb never steers, wherever it slides', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', push(), 1, ...centre(push()));
-    slideOver(1);
-    expect(states(c)).toEqual({ steer: false, push: true, ease: false, action: false });
-    expect(settle(c).steer).toBe(0);
-  });
-  it('an EASE thumb never steers or pushes, wherever it slides', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', ease(), 1, ...centre(ease()));
-    slideOver(1);
-    expect(states(c)).toEqual({ steer: false, push: false, ease: true, action: false });
-  });
-  it('a BOOST thumb fires once and never steers, pushes or eases, wherever it slides', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    const first = states(c);
-    slideOver(1);
-    expect(first).toEqual({ steer: false, push: false, ease: false, action: true });
-    expect(states(c)).toEqual({ steer: false, push: false, ease: false, action: false });
-  });
-  it('a steering thumb sliding onto BOOST keeps steering and fires nothing', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointermove', button(), 1, ...centre(button()));
-    const s = settle(c);
-    expect(s.steer).toBe(1);
-    expect(s.actionPressed).toBe(false);
-  });
-});
-
-describe('action button', () => {
-  it('press yields exactly one actionPressed and nothing else', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    expect(c.poll(0.05)).toEqual({ steer: 0, actionPressed: true, ease: false, push: false });
-    expect(c.poll(0.05).actionPressed).toBe(false);
-    ptr('pointerup', button(), 1, ...centre(button()));
-    expect(c.poll(0.05).actionPressed).toBe(false);
-    expect(settle(c).steer).toBe(0);
-  });
-  it('a tap released before the poll is still reported', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    ptr('pointerup', button(), 1, ...centre(button()));
-    expect(c.poll(0.05).actionPressed).toBe(true);
-  });
-  it('can be pressed while steering and pushing with the other fingers', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointerdown', push(), 2, ...centre(push()));
-    ptr('pointerdown', button(), 3, ...centre(button()));
-    const s = c.poll(0.05);
-    expect(s.actionPressed).toBe(true);
-    expect(s.steer).toBeLessThan(0);
-    expect(s.push).toBe(true);
-  });
-  it('does nothing while disabled', () => {
-    const c = make();
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    expect(settle(c)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
-  });
-});
-
-describe('action label changes', () => {
-  it('null to label while the button is already held counts as one press', () => {
-    const c = make();
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    expect(c.poll(0.05).actionPressed).toBe(false);
-    c.setAction('ATTACK');
-    expect(c.poll(0.05).actionPressed).toBe(true);
-    expect(c.poll(0.05).actionPressed).toBe(false);
-  });
-  it('one press per touch: a finger left on the button never fires a second action', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    expect(c.poll(0.05).actionPressed).toBe(true);
-    c.setAction(null);
-    c.setAction('ARGUE');
-    expect(c.poll(0.05).actionPressed).toBe(false);
-    ptr('pointerup', button(), 1, ...centre(button()));
-    ptr('pointerdown', button(), 2, ...centre(button()));
-    expect(c.poll(0.05).actionPressed).toBe(true);
-  });
-  it('repeating the same label every frame while held does not repeat the press', () => {
-    const c = make();
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    expect(c.poll(0.05).actionPressed).toBe(false);
-    for (let i = 0; i < 5; i++) {
-      c.setAction('ATTACK');
-      expect(c.poll(0.05).actionPressed).toBe(i === 0);
-    }
-  });
-  it('shows ARGUE as a label', () => {
-    const c = make();
-    c.setAction('ARGUE');
-    expect(button().textContent).toBe('ARGUE');
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    expect(c.poll(0.05).actionPressed).toBe(true);
-  });
-});
-
-describe('visibility and disposal', () => {
-  it('setVisible(false) hides and releases held pointers', () => {
-    const c = make();
-    ptr('pointerdown', left(), 1, LEFT_X);
-    ptr('pointerdown', push(), 2, ...centre(push()));
-    c.poll(0.1);
-    c.setVisible(false);
-    expect(q('.wa-controls').hidden).toBe(true);
-    const s = settle(c);
-    expect(s.steer).toBe(0);
-    expect(s.push).toBe(false);
-    c.setVisible(true);
-    expect(q('.wa-controls').hidden).toBe(false);
-    expect(c.poll(0.1).steer).toBe(0);
-  });
-  it('setVisible(false) drops a pending press', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    ptr('pointerdown', button(), 1, ...centre(button()));
-    c.setVisible(false);
-    expect(c.poll(0.1).actionPressed).toBe(false);
-  });
-  it('dispose mid-press is clean and later pointer events are inert', () => {
-    const c = make();
-    c.setAction('ATTACK');
-    const z = left();
-    ptr('pointerdown', z, 1, LEFT_X);
-    ptr('pointerdown', button(), 2, ...centre(button()));
-    c.dispose();
-    ptr('pointerup', z, 1, LEFT_X);
-    ptr('pointercancel', z, 2, LEFT_X);
-    expect(c.poll(0.1)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
-    tc = undefined;
-  });
-  it('dispose removes window and document listeners', () => {
-    const winRemoved: string[] = [];
-    const docRemoved: string[] = [];
-    const w = vi
-      .spyOn(window, 'removeEventListener')
-      .mockImplementation((t) => void winRemoved.push(t));
-    const d = vi
-      .spyOn(document, 'removeEventListener')
-      .mockImplementation((t) => void docRemoved.push(t));
-    try {
-      const c2 = createTouchControls(root);
-      c2.dispose();
-    } finally {
-      w.mockRestore();
-      d.mockRestore();
-    }
-    expect(winRemoved).toContain('blur');
-    expect(docRemoved).toContain('visibilitychange');
-  });
-  it('dispose removes the DOM and all listeners', () => {
-    const c = make();
-    const z = left();
-    c.dispose();
-    expect(root.children).toHaveLength(0);
-    ptr('pointerdown', z, 1, LEFT_X);
-    expect(c.poll(0.1).steer).toBe(0);
-    tc = undefined;
-  });
 });
 
 describe('mobile hygiene', () => {
-  it('prevents default on touchstart/touchmove, contextmenu and gesturestart', () => {
+  it('prevents default on touchstart/touchmove, contextmenu, dblclick and gesturestart over the controls', () => {
     make();
-    for (const type of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) {
+    for (const type of ['touchstart', 'touchmove', 'contextmenu', 'dblclick', 'gesturestart']) {
       const e = new Event(type, { bubbles: true, cancelable: true });
-      left().dispatchEvent(e);
+      q('.wa-push').dispatchEvent(e);
       expect(e.defaultPrevented, type).toBe(true);
     }
   });
@@ -582,24 +507,14 @@ describe('mobile hygiene', () => {
       expect(hits.length, t).toBeGreaterThan(0);
       for (const [, o, target] of hits) {
         expect(o).toMatchObject({ passive: false });
-        expect(target).toBe(q('.wa-controls'));
+        expect(target).toBe(overlay());
       }
     }
   });
-  it('stops reacting to touch hygiene events after dispose', () => {
-    const c = make();
-    const z = left();
-    c.dispose();
-    const e = new Event('touchstart', { bubbles: true, cancelable: true });
-    z.dispatchEvent(e);
-    root.dispatchEvent(e);
-    expect(e.defaultPrevented).toBe(false);
-    tc = undefined;
-  });
-  it('never blocks touches on other UI inside root, visible or hidden', () => {
+  it('never blocks touches on other UI inside the stage, visible or hidden', () => {
     const c = make();
     const other = document.createElement('button');
-    root.append(other);
+    root.parentElement!.append(other);
     const touch = (t: Element) => {
       const e = new Event('touchstart', { bubbles: true, cancelable: true });
       t.dispatchEvent(e);
@@ -607,29 +522,36 @@ describe('mobile hygiene', () => {
     };
     expect(touch(other)).toBe(false);
     c.setVisible(false);
-    expect(touch(other)).toBe(false);
-    expect(touch(q('.wa-controls'))).toBe(false);
-    expect(touch(left())).toBe(false);
+    expect(touch(overlay())).toBe(false);
     c.setVisible(true);
-    expect(touch(left())).toBe(true);
+    expect(touch(overlay())).toBe(true);
   });
-});
-
-describe('root positioning', () => {
+  it('dispose removes the DOM, the stage lengths and every listener', () => {
+    const removed: string[] = [];
+    const c = make();
+    const w = vi
+      .spyOn(window, 'removeEventListener')
+      .mockImplementation((t) => void removed.push(t));
+    const o = overlay();
+    try {
+      c.dispose();
+    } finally {
+      w.mockRestore();
+    }
+    tc = undefined;
+    expect(root.children).toHaveLength(0);
+    expect(root.parentElement!.style.getPropertyValue('--ctl-action-t')).toBe('');
+    for (const t of ['blur', 'resize', 'orientationchange', 'pointerup', 'pointercancel'])
+      expect(removed, t).toContain(t);
+    ptr('pointerdown', 1, ...mid(G().push), { target: o });
+    expect(c.poll(0.1)).toEqual(NEUTRAL);
+  });
   it('makes a static root relative and restores it on dispose', () => {
     const c = make();
     expect(root.style.position).toBe('relative');
     c.dispose();
+    tc = undefined;
     expect(root.style.position).toBe('');
-    tc = undefined;
-  });
-  it('leaves an already positioned root alone', () => {
-    root.style.position = 'fixed';
-    const c = make();
-    expect(root.style.position).toBe('fixed');
-    c.dispose();
-    expect(root.style.position).toBe('fixed');
-    tc = undefined;
   });
 });
 

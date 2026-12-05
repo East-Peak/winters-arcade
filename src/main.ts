@@ -77,7 +77,14 @@ const audio: AudioPort = DEV_AIDS && params.has('silent') ? SILENT : createAudio
 const hud = createHud();
 /** Play time: the wall clock with every pause taken out. */
 const clock = createPauseClock(() => performance.now());
-const touch = createTouchControls(must<HTMLElement>('#touch'));
+/**
+ * Touch options, in any build: ?steer=buttons swaps the steering drag for two arrows (to compare on
+ * a phone), and ?hand=left puts steering on the right and the effort controls on the left.
+ */
+const touch = createTouchControls(must<HTMLElement>('#touch'), {
+  steer: params.get('steer') === 'buttons' ? 'buttons' : 'drag',
+  hand: params.get('hand') === 'left' ? 'left' : 'right',
+});
 const input = combineInputs(createKeyboardInput(window), touch);
 const bubble = createRefBubble(() => audio.event('uiTap'));
 const screens = document.createElement('div');

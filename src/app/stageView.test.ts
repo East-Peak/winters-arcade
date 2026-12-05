@@ -12,6 +12,7 @@ function rig(touchDevice: boolean, withStage = false) {
     readouts: vi.fn(),
     reset: vi.fn(),
     touch: vi.fn(),
+    announce: vi.fn(),
     pause: vi.fn(),
     hide: vi.fn(),
     settle: vi.fn(),
@@ -27,7 +28,7 @@ function rig(touchDevice: boolean, withStage = false) {
     screens,
     hud: { setVisible: calls.hud, reset: calls.hudReset },
     readouts: { setVisible: calls.readouts, reset: calls.reset },
-    touch: { setVisible: calls.touch },
+    touch: { setVisible: calls.touch, announce: calls.announce },
     pauseButton: { setVisible: calls.pause },
     bubble: { hide: calls.hide, settle: calls.settle },
     touchDevice,
@@ -75,6 +76,18 @@ describe('the stage as the game changes screen', () => {
     expect(calls.touch).toHaveBeenLastCalledWith(true);
     expect(calls.pause).toHaveBeenLastCalledWith(true);
     expect(calls.fresh).toHaveBeenCalledOnce();
+  });
+
+  it('a new race on a phone shows the start instruction; a resume and a desktop race do not', () => {
+    const phone = rig(true);
+    phone.view.race();
+    expect(phone.calls.announce).toHaveBeenCalledOnce();
+    phone.view.pauseMenu(phone.pause);
+    phone.view.racing();
+    expect(phone.calls.announce).toHaveBeenCalledOnce();
+    const desk = rig(false);
+    desk.view.race();
+    expect(desk.calls.announce).not.toHaveBeenCalled();
   });
 
   it('a new race and the title both make the HUD forget the tag it was holding', () => {

@@ -15,7 +15,7 @@ export interface StageViewParts {
   screens: HTMLElement;
   hud: Pick<Hud, 'setVisible' | 'reset'>;
   readouts: Pick<Readouts, 'setVisible' | 'reset'>;
-  touch: Pick<TouchControls, 'setVisible'>;
+  touch: Pick<TouchControls, 'setVisible' | 'announce'>;
   pauseButton: Pick<PauseButton, 'setVisible'>;
   bubble: Pick<RefBubble, 'hide' | 'settle'>;
   /** A touch device shows thumb controls and the pause button while racing. */
@@ -79,6 +79,8 @@ export function createStageView(parts: StageViewParts): GameView {
       readouts.reset();
       parts.onNewRace();
       thumbs(true);
+      // A race start (not a resume): the one-line instruction for the thumbs.
+      if (touchDevice) touch.announce();
     },
     pauseMenu(handlers) {
       // Hiding the controls lets go of every finger on them.
