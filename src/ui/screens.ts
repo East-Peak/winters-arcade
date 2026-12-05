@@ -1,3 +1,4 @@
+import { boardRows } from './board';
 import type { Result } from '../game/race';
 import type { CourseId, CourseLabels } from '../track/course';
 import { boostText, COPY, DQ, LINKS } from './copy';
@@ -331,7 +332,11 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
 function board(results: readonly Result[]): HTMLTableElement {
   const winner = results[0]?.totalTime ?? null;
   const table = el('table', 'board');
-  for (const r of results) {
+  for (const r of boardRows(results)) {
+    if (r === 'gap') {
+      table.append(el('tr', 'gap', el('td', '', '…'), el('td', ''), el('td', '')));
+      continue;
+    }
     const time =
       r.status === 'dq'
         ? 'DQ'

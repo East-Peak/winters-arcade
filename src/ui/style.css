@@ -1155,6 +1155,13 @@ body {
 .board td:last-child {
   text-align: right;
 }
+/* A big field's board leaves places out: a quiet row of dots stands for them. */
+.board tr.gap td {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1;
+  opacity: 0.6;
+}
 .board tr.you {
   background: var(--gold);
   color: var(--ink);
