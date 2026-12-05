@@ -125,6 +125,11 @@ const REF_LONGEST = /REF_YELL_REPEAT = `([^`]+)`/
   .exec(readFileSync('src/ui/copy.ts', 'utf8'))?.[1]
   ?.replace('${PENALTY.amount}', 'a second');
 
+/** The disqualified results' headline and its line, read from the source of truth. */
+const DQ_COPY = /DQ = \{\s*headline: '([^']+)',\s*body: '([^']+)'/.exec(
+  readFileSync('src/ui/copy.ts', 'utf8'),
+);
+
 /** Runs in the page before any app code: records AudioContexts and frame times. */
 function installProbes() {
   window.__audio = [];
@@ -264,6 +269,51 @@ function reportInside(scope, name, m, insets, what) {
         ? `${m.bad.length}/${m.n} outside, worst ${JSON.stringify(m.bad[0])}`
         : `${m.n} elements inside${hasInsets(insets) ? ' ' + JSON.stringify(insets) : ''}`,
   );
+}
+
+/**
+ * The disqualified results on cue: a run that places never shows them, so the results screen it did
+ * reach is given the headline and line `resultsScreen` builds for a disqualified rider (an `h1.logo`
+ * and a `.blurb` in place of the time), measured, and put back.
+ */
+async function checkDisqualifiedResults(page, scope, fontNote) {
+  if (!DQ_COPY) return ledger.fail(scope, 'results as disqualified', 'no DQ copy found in copy.ts');
+  const swapped = await page.evaluate(([, headline, body]) => {
+    const h1 = document.querySelector('.screen .card h1');
+    const time = document.querySelector('.screen .card .result-time');
+    if (!h1 || !time) return null;
+    const was = { h1: [h1.className, h1.innerHTML], time: [time.className, time.innerHTML] };
+    h1.className = 'logo';
+    h1.textContent = headline;
+    time.className = 'blurb';
+    time.textContent = body;
+    time.dataset.swapped = '1';
+    return was;
+  }, DQ_COPY);
+  if (!swapped)
+    return ledger.fail(scope, 'results as disqualified', 'no headline or time on the results');
+  const m = await measureInside(page, ['.screen .card'], NO_INSETS, true);
+  ledger.check(
+    m.bad.length === 0,
+    scope,
+    `results as disqualified fit viewport${fontNote}`,
+    m.bad.length
+      ? `${m.bad.length}/${m.n} clipped, worst ${JSON.stringify(m.bad[0])}`
+      : `${m.n} elements inside`,
+  );
+  ledger.check(
+    m.spill.length === 0,
+    scope,
+    `results as disqualified no spilled text${fontNote}`,
+    m.spill.length ? JSON.stringify(m.spill.slice(0, 2)) : 'every element holds its content',
+  );
+  await page.evaluate((was) => {
+    const h1 = document.querySelector('.screen .card h1');
+    const time = document.querySelector('.screen .card [data-swapped]');
+    [h1.className, h1.innerHTML] = was.h1;
+    [time.className, time.innerHTML] = was.time;
+    delete time.dataset.swapped;
+  }, swapped);
 }
 
 /** A full-screen menu (title or results): card contents fit the viewport and the safe area, nothing spills, nothing scrolls. */
@@ -2320,6 +2370,8 @@ async function runProfile(browser, url, profile) {
       ledger.check(maxBusts === 0, scope, 'probe-steered run has no busts', `busts=${maxBusts}`);
     await checkNoOverflow(page, scope, 'results');
     await checkScreenFit(page, scope, 'results', insets, fontNote);
+    // A disqualified run has just been measured as it is; any other is measured as one too.
+    if (!dq) await checkDisqualifiedResults(page, scope, fontNote);
     await checkRegister(page, scope, 'results');
     await drag(
       page,
