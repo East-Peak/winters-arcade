@@ -27,7 +27,7 @@ describe('the lab riders’ Legs policy', () => {
       attackSitUntil: 0,
       attackSkill: 0,
       attackPush: 1,
-      expertTiming: 0,
+      expertTiming: 1,
       slice: { tactics: 0, care: 1, willing: 1, allies: 1 },
     });
   });
@@ -78,7 +78,9 @@ describe('the attacker’s boost policy', () => {
 
   it('can wait, stagger and save: three numbers a search can move', () => {
     expect(attacks(['LAB.attackFirst=30']).at[0]).toBeGreaterThanOrEqual(30);
-    const staggered = attacks(['LAB.attackGap=16']).at.filter((t) => t < 50);
+    // The boosts it started with: one lit after a cup can be its rider's own answer, off the timetable.
+    const staggered = attacks(['LAB.attackGap=16']).at.slice(0, TUNING.effort.startMatches);
+    expect(staggered).toHaveLength(TUNING.effort.startMatches);
     for (let i = 1; i < staggered.length; i++) {
       expect((staggered[i] as number) - (staggered[i - 1] as number)).toBeGreaterThanOrEqual(16);
     }
@@ -174,11 +176,31 @@ describe('the expert taught the late attack', () => {
       return toGo;
     });
 
-  it('is off as shipped: the expert rides as it always did', () => {
-    const plain = playRace({ seed: SEEDS[2] as number, persona: 'expert' });
-    withOverrides(['LAB.expertTiming=0'], realRoots(), () =>
-      expect(playRace({ seed: SEEDS[2] as number, persona: 'expert' })).toEqual(plain),
-    );
+  it('is the lab’s expert on the slice as shipped: no boost until 1,100 m from the line', () => {
+    for (const seed of SEEDS.slice(0, 3)) {
+      const at = firstBoost([], seed);
+      expect(at).toBeLessThanOrEqual(1100);
+      expect(at).toBeGreaterThan(1000);
+    }
+  }, 60_000);
+
+  it('is a slice timing: as shipped the full lap’s expert rides as it always did', () => {
+    const ride = (set: string[]) =>
+      withOverrides(set, realRoots(), () =>
+        playRace({ seed: SEEDS[2] as number, persona: 'expert', course: 'winters' }),
+      );
+    const plain = ride(['LAB.expertTiming=0']);
+    expect(ride([])).toEqual(plain);
+    expect(ride(['LAB.expertTiming=2'])).not.toEqual(plain);
+  }, 120_000);
+
+  it('switched off, the slice’s expert spends its boosts as it always did', () => {
+    const plain = (set: string[]) =>
+      withOverrides(set, realRoots(), () =>
+        playRace({ seed: SEEDS[2] as number, persona: 'expert' }),
+      );
+    expect(plain(['LAB.expertTiming=0'])).not.toEqual(plain([]));
+    expect(firstBoost(['LAB.expertTiming=0'], SEEDS[2] as number)).toBeGreaterThan(1100);
   }, 60_000);
 
   it('switched on, holds every boost until 1,100 m from the line, then spends them', () => {

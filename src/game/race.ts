@@ -732,12 +732,13 @@ function advance(
   player = riders[0] as Rider;
   if (player.finishTime !== null && phase === 'racing') phase = 'finished';
 
-  // Boosts on the road. The first rider through takes it, whoever they are, and it comes
-  // back a few seconds later. An AI rider who gets one uses it — with the usual tell.
+  // Boosts on the road. The first rider through who may take it does (the rider leading the race
+  // may not, as shipped), and it comes back a few seconds later. An AI rider who gets one uses
+  // it — with the usual tell.
   const { along, across } = GAME.pickups.reach;
   const now = race.time + dt;
   const lapLength = track.length;
-  // Who may take a cup (GAME.pickups.leaderTakes; 1, the shipped game, bars nobody).
+  // Who may take a cup (GAME.pickups.leaderTakes; 0, the shipped game, bars the leader; 1 nobody).
   const cupRule: number = GAME.pickups.leaderTakes;
   let leading = -1;
   let clear = Infinity;

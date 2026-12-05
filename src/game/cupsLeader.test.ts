@@ -40,20 +40,45 @@ function taker(race: Race): number {
   return -1;
 }
 
+/** Every rider who took the first cup in the next two seconds, in the order they took it. */
+function takers(race: Race): number[] {
+  const took: number[] = [];
+  let r = race;
+  for (let i = 0; i < 120; i++) {
+    r = stepRace(r, { steer: 0, action: false }, track);
+    for (const e of r.events) if (e.type === 'pickup' && e.index === 0) took.push(e.rider);
+  }
+  return took;
+}
+
 describe('cups and the rider leading the race', () => {
-  it('as shipped, the first rider through takes the cup, leading or not', () => {
-    expect(GAME.pickups.leaderTakes).toBe(1);
-    expect(taker(atCup(-200))).toBe(0);
-    expect(taker(atCup(40))).toBe(0);
+  it('as shipped, the leader rides over a cup without taking it and the next rider takes it', () => {
+    // The player leads; rider 1 is ten metres behind on the same line, the rest far back.
+    const race = atCup(-10);
+    const led: Race = {
+      ...race,
+      riders: race.riders.map((r, i) => (i === 1 ? { ...r, d: 2.6 } : r)),
+    };
+    const before = led.riders.map((r) => r.effort.matches);
+    let after = led;
+    for (let i = 0; i < 120; i++) after = stepRace(after, { steer: 0, action: false }, track);
+    expect(takers(led)).toEqual([1]);
+    expect(after.riders[0]!.s).toBeGreaterThan(430 + GAME.pickups.reach.along);
+    expect(after.riders[0]!.effort.matches).toBe(before[0]);
   });
 
-  it('with the option off, the rider leading the race leaves the cup on the road', () => {
-    pickups.leaderTakes = 0;
+  it('as shipped, the rider leading the race leaves the cup on the road', () => {
+    expect(GAME.pickups.leaderTakes).toBe(0);
     expect(taker(atCup(-200))).toBe(-1);
   });
 
   it('and any rider who is not leading still takes it', () => {
-    pickups.leaderTakes = 0;
+    expect(taker(atCup(40))).toBe(0);
+  });
+
+  it('mode 1 (the game before the cup rule): the first rider through takes it, leading or not', () => {
+    pickups.leaderTakes = 1;
+    expect(taker(atCup(-200))).toBe(0);
     expect(taker(atCup(40))).toBe(0);
   });
 

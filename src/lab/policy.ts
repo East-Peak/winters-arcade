@@ -2,9 +2,9 @@ import type { RiderProfile } from '../game/roster';
 
 /**
  * The lab's own switches, in one place so a league run can vary them (`--set LAB.…`). None of this
- * is the game: it is how the lab's scripted riders ride, and one what-if about a course. Shipped
- * values are the lab as it always was; the frozen balance targets and the goldens are measured
- * with these and nothing here changes them.
+ * is the game: it is how the lab's scripted riders ride, and one what-if about a course. The frozen
+ * balance targets are measured with the shipped values; the goldens ride their own recorded players
+ * and read none of this. One value is not the lab as it always was: `expertTiming`, since the cup rule.
  */
 export const LAB = {
   /**
@@ -33,10 +33,12 @@ export const LAB = {
   /** 1: it pushes whenever its Legs are above `attackerReserve`. 0: it pushes as its rider would. */
   attackPush: 1,
   /**
-   * 1: the expert persona is taught the late attack an attacker search found: it holds every
-   * boost until 1,100 m from the line, then lights one every 4 s. 0, as shipped: the expert.
+   * The expert persona taught the late attack an attacker search found: it holds every boost until
+   * 1,100 m from the line, then lights one every 4 s. 1, as shipped: on the slice only (it is a
+   * slice timing, and poor on the full lap). 2: on every course. 0: nowhere, the expert as it was
+   * before the cup rule.
    */
-  expertTiming: 0,
+  expertTiming: 1,
   /**
    * A what-if: the slice ridden with the full lap's tactics (`tactics` 1: the riders care about a
    * move, chase, bridge, block and hesitate, in their alliances). `care` and `willing` scale each
@@ -45,6 +47,11 @@ export const LAB = {
    */
   slice: { tactics: 0, care: 1, willing: 1, allies: 1 },
 };
+
+/** Does the expert ride this course with the late attack? */
+export function lateAttack(course: string): boolean {
+  return LAB.expertTiming === 2 || (LAB.expertTiming === 1 && course === 'slice');
+}
 
 /** A ramps rider that has stopped pushing starts again above this. */
 export function pushRestart(): number {

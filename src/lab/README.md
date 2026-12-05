@@ -134,12 +134,14 @@ search is a tuning every race of the run rides under. A policy it finds that bea
 belongs in `ATTACKERS` (`problems.ts`). `measure --problem slice-attacker --set …` rides the whole
 family under any tuning in one table.
 
-**Options that ship off.** `GAME.pickups.leaderTakes` (1 as shipped: any rider takes a cup) has
-experimental values the league can ride: 0 the rider leading the race leaves the cups; 2 only a
-leader clear by `leaderClear` seconds leaves them; 3 and 5 a leader takes one only under, or only
-at or over, `leaderBelow` boosts; 4 nobody takes one with a boost alight. `LAB.expertTiming=1`
-rides the expert persona taught the late attack (hold every boost until 1,100 m from the line, then
-one every 4 s): a slice timing, and poor on the full lap.
+**The cup rule, and the options beside it.** `GAME.pickups.leaderTakes` ships at 0 (owner,
+2026-12-05, for now): the rider leading the race leaves the cups on the road for the riders behind.
+The league can ride the others: 1 any rider takes a cup (the game before the rule); 2 only a leader
+clear by `leaderClear` seconds leaves them; 3 and 5 a leader takes one only under, or only at or
+over, `leaderBelow` boosts; 4 nobody takes one with a boost alight. With the rule the lab's expert
+is taught the late attack on the slice (`LAB.expertTiming` 1: hold every boost until 1,100 m from
+the line, then one every 4 s). It is a slice timing and poor on the full lap, so the full lap's
+expert rides as before; 2 rides it on every course, 0 on none.
 
 **The slice with tactics (a what-if).** `--set LAB.slice.tactics=1` rides the slice with the full
 lap's tactics (the riders care about a move, chase, bridge, block, hesitate, in their alliances);
