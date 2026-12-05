@@ -112,14 +112,15 @@ describe('the sound toggle', () => {
     expect(button.classList.contains('plate')).toBe(true);
   });
 
-  it('comes back on a phone over the title, the results and the pause menu', () => {
+  it('comes back on a phone over the title and the results, not over the pause menu', () => {
     const button = inStage(true);
     const screen = document.createElement('section');
     button.parentElement!.append(screen);
-    for (const kind of ['screen', 'screen pause']) {
-      screen.className = kind;
-      expect(getComputedStyle(button).display, kind).not.toBe('none');
-    }
+    screen.className = 'screen';
+    expect(getComputedStyle(button).display).not.toBe('none');
+    // The pause menu has its own Sound item: one toggle, not two.
+    screen.className = 'screen pause';
+    expect(getComputedStyle(button).display).toBe('none');
   });
 });
 

@@ -63,6 +63,13 @@ const ledger = createLedger();
 
 /** The Register URL the app is supposed to link to, read from the source of truth. */
 const EXPECTED_REGISTER = /register:\s*'([^']+)'/.exec(readFileSync('src/ui/copy.ts', 'utf8'))?.[1];
+/**
+ * The ref's longest line (a third close call in a minute), read from the source of truth; the
+ * penalty words are "a second" at the tuned one-second penalty.
+ */
+const REF_LONGEST = /REF_YELL_REPEAT = `([^`]+)`/
+  .exec(readFileSync('src/ui/copy.ts', 'utf8'))?.[1]
+  ?.replace('${PENALTY.amount}', 'a second');
 
 /** Runs in the page before any app code: records AudioContexts and frame times. */
 function installProbes() {
@@ -1661,6 +1668,28 @@ async function runProfile(browser, url, profile) {
           '.bubble',
         );
         await checkClearOfControls(page, scope, 'ref bubble up');
+        // The same bubble carrying the ref's longest line: still inside, readable, off the controls.
+        const long = await page.evaluate((text) => {
+          const line = document.querySelector('.bubble > span');
+          if (!line || !text) return null;
+          line.textContent = text;
+          return parseFloat(getComputedStyle(line).fontSize);
+        }, REF_LONGEST);
+        await sleep(100);
+        ledger.check(
+          !!REF_LONGEST && long !== null && long >= 11,
+          scope,
+          'ref bubble longest line readable',
+          `${JSON.stringify(REF_LONGEST)} at ${long} px (>= 11)`,
+        );
+        reportInside(
+          scope,
+          'ref bubble, longest line',
+          await measureInside(page, ['.bubble'], insets, true),
+          insets,
+          '.bubble',
+        );
+        await checkClearOfControls(page, scope, 'ref bubble, longest line');
       }
       const label = await page.evaluate(() =>
         document.querySelector('.wa-action')?.textContent.trim(),

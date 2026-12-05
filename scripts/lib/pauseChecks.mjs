@@ -372,20 +372,28 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
       'a paused race stays silent when the page returns',
       `paused=${quiet?.paused}, audioPaused=${quiet?.audioPaused}`,
     );
-    // The corner toggle works under the menu, and the menu's Sound item follows it.
+    // One sound toggle under the menu: the menu's own item. The corner toggle is hidden, and the
+    // item still works on this tap-started race (its label and the corner's follow it).
     await sleep(MENU_SETTLE_MS);
-    await tapAt('.mute');
+    const corner = await page.evaluate(() => {
+      const m = document.querySelector('.mute');
+      const b = m?.getBoundingClientRect();
+      return !!b && b.width > 0 && b.height > 0;
+    });
+    await tapMenu('Sound');
     await sleep(200);
-    const follows = await page.evaluate(
-      () => document.querySelector('.screen.pause button[aria-pressed]')?.textContent,
-    );
+    const follows = await page.evaluate(() => ({
+      item: document.querySelector('.screen.pause button[aria-pressed]')?.textContent,
+      corner: document.querySelector('.mute')?.textContent,
+    }));
     ledger.check(
-      follows === 'Sound off',
+      !corner && follows.item === 'Sound off' && follows.corner === 'Sound off',
       scope,
-      'menu Sound follows the corner toggle',
-      `menu says "${follows}"`,
+      'one sound toggle under the menu',
+      `corner toggle shown=${corner}; menu item says "${follows.item}", corner label "${follows.corner}"`,
     );
-    await tapAt('.mute');
+    await tapMenu('Sound');
+    await sleep(200);
     // The click that brings the window back must not press a menu item.
     await sleep(MENU_SETTLE_MS);
     const timeBefore = (await probe(page)).time;

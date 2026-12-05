@@ -1337,12 +1337,11 @@ body {
 /* While racing on a phone the bottom corners are steering zones: park it in the top row,
    beside the you panel (portrait) or the pause button (landscape). */
 /*
- * Racing, sound is not on the HUD: it is in the pause menu (the M key still toggles it), on a
- * desktop and on a phone alike. On the title and the results, which have no sound item, the
- * toggle stays; a phone's sits in the bottom corner there (below).
+ * Racing and paused, sound is not on the HUD: it is the pause menu's own item (the M key still
+ * toggles it), on a desktop and on a phone alike. On the title and the results, which have no
+ * sound item, the toggle stays; a phone's sits in the bottom corner there (below).
  */
-#stage:not(.touch):not(:has(.screen:not(.pause))) .mute,
-#stage.touch:not(:has(.screen)) .mute {
+#stage:not(:has(.screen:not(.pause))) .mute {
   display: none;
 }
 
