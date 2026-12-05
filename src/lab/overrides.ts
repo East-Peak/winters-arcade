@@ -1,6 +1,7 @@
 import { AI } from '../game/ai';
 import { GAME } from '../game/config';
 import { ROSTER } from '../game/roster';
+import { LAB } from './policy';
 import { TUNING } from '../sim';
 
 /** The objects `--set` may reach into. Injected so the logic is testable on stand-ins. */
@@ -10,10 +11,12 @@ export interface OverrideRoots {
   ROSTER: object[];
   /** The AI policy's constants (src/game/ai.ts). */
   AI?: object;
+  /** The lab riders' own policy (src/lab/policy.ts): never a rule of the game. */
+  LAB?: object;
 }
 
 export function realRoots(): OverrideRoots {
-  return { GAME, TUNING, AI, ROSTER: ROSTER as unknown as object[] };
+  return { GAME, TUNING, AI, LAB, ROSTER: ROSTER as unknown as object[] };
 }
 
 export interface ParsedOverride {

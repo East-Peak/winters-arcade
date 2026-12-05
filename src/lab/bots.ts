@@ -14,6 +14,7 @@ import {
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import { createRng } from './rng';
+import { LAB, pushRestart } from './policy';
 
 /**
  * What a player at the controls can use. `seen` is the race as it was `delaySteps` ago:
@@ -270,7 +271,7 @@ export function humanBot(skill: Skill, seed: number, flags: AblationFlags = {}):
       } else {
         const sprinting = finish - me.s < 350;
         if (sprinting) pushing = legs > TUNING.effort.pushFloor;
-        else if (grade > 0.05) pushing = pushing ? legs > 0.08 : legs > 0.35;
+        else if (grade > 0.05) pushing = pushing ? legs > LAB.reserve : legs > pushRestart();
         else pushing = false;
         push = pushing;
       }

@@ -3,7 +3,7 @@
 //
 //   npm run league -- measure [--races N] [--seed N] [--course a,b] [--style a,b] [--set path=value]...
 //   npm run league -- search  [--problem id] [--seed N] [--candidates N] [--rungs 16,48,144] [--keep 0.33]
-//                             [--finalists N] [--holdout-races N] [--balance-races N | --no-balance]
+//                             [--finalists N] [--holdout-races N] [--balance-races N | --no-balance] [--knobs path,path]
 //   both: [--field N] [--laps N] [--workers N (at most 4)] [--out folder]
 //
 // It measures and proposes. It never edits a tuning number and never calls an outside service:

@@ -4,6 +4,7 @@ import { finishLine } from '../track/course';
 import type { CourseId } from '../track/course';
 import { humanBot, type AblationFlags, type BotInstance, type BotView, type Skill } from './bots';
 import { SKILLS } from './personas';
+import { LAB } from './policy';
 import type { RaceRecord } from './play';
 
 /**
@@ -26,8 +27,6 @@ const COMPETENT = SKILLS.competent;
 const CROSSER_LANE = -1.5;
 /** The wheel-sucker and the attacker's last dash, m from the line (the competent rider's own). */
 const SPRINT_DISTANCE = 350;
-/** The attacker pushes while its Legs are above this: a hard rider, but not to the last drop. */
-const ATTACKER_PUSH_FLOOR = 0.1;
 
 /** The same rider with its control changed after the fact: a style that is a habit, not a skill. */
 function adjusted(
@@ -96,7 +95,7 @@ function attacker(seed: number, flags: AblationFlags): BotInstance {
     return {
       ...control,
       action: control.action || ready,
-      push: me.effort.legs > ATTACKER_PUSH_FLOOR,
+      push: me.effort.legs > LAB.attackerReserve,
     };
   });
 }

@@ -68,6 +68,18 @@ describe('the league’s command line', () => {
     });
   });
 
+  it('can search a chosen few of the knobs', () => {
+    const o = parseLeagueArgs(['search', '--knobs', 'TUNING.effort.fatigueFloor,LAB.reserve']);
+    if (o.command !== 'search') throw new Error('not search');
+    expect(o.night.knobs?.map((k) => k.path)).toEqual([
+      'TUNING.effort.fatigueFloor',
+      'LAB.reserve',
+    ]);
+    expect(() => parseLeagueArgs(['search', '--knobs', 'GAME.nope'])).toThrow(
+      /unknown knob "GAME.nope"/,
+    );
+  });
+
   it('never rides on more than four threads, the limit on the shared second Mac', () => {
     expect(() => parseLeagueArgs(['measure', '--workers', '8'])).toThrow(/at most 4/);
   });

@@ -114,8 +114,16 @@ balance checks were 19 of them). 300 candidates and 5 finalists is about two and
 own bigger field, a field above six is the computer riders ridden again under new ids; a course that
 is not a closed loop refuses more than its own laps. Limits scale with the field (`fairLimit`).
 
-**Not reachable yet.** The blocker's floor (`BLOCK_FLOOR` in `src/game/brain/block.ts`) is a module
-constant, so `--set` cannot move it; it joins `KNOBS` the day it moves into `GAME`.
+**Choosing knobs.** `--knobs path,path` searches only those (`search --knobs
+TUNING.effort.fatigueFloor,LAB.reserve`). Three kinds are in `KNOBS`: numbers of the shipped game;
+options that ship switched off and are there to be tried (`GAME.push.surcharge.*`, the
+continuous-push surcharge: off at `rate` 0, and then bit-identical to the game without it); and
+`LAB.*`, which is not the game at all but how the lab's skilled riders spend their Legs
+(`src/lab/policy.ts`). `LAB.reserve` exists because a rule change can punish a scripted rider for a
+habit a person would drop: search it beside the rule, and read a proposal that needs it as "the bots
+were retaught", which means frozen targets measured with the old habit must be re-recorded.
+`LAB.attackerReserve` does the same for the attacker style: ride a candidate with it raised
+(`measure --set … --set LAB.attackerReserve=0.3`) before believing an exploit is closed.
 
 ## Seeds and variation
 

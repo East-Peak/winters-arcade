@@ -3,6 +3,7 @@ import type { CourseId } from '../../track/course';
 import { parseOverride } from '../overrides';
 import { PERSONAS, type PersonaId } from '../personas';
 import { STYLES, type StyleId } from '../styles';
+import { KNOBS, type Knob } from './knobs';
 import type { MeasureOptions, NightOptions } from './night';
 import { problemById } from './problems';
 
@@ -28,6 +29,7 @@ const SEARCH_ONLY = new Set([
   '--holdout-races',
   '--balance-races',
   '--no-balance',
+  '--knobs',
 ]);
 const MEASURE_ONLY = new Set(['--races', '--course', '--style', '--set']);
 
@@ -53,6 +55,7 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
   let finalists = 3;
   let holdoutRaces = 304;
   let balanceRaces = 500;
+  let knobs: Knob[] | undefined;
 
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i] as string;
@@ -149,6 +152,16 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
       case '--balance-races':
         balanceRaces = count(1);
         break;
+      case '--knobs':
+        knobs = value()
+          .split(',')
+          .map((path) => {
+            const knob = KNOBS.find((k) => k.path === path);
+            if (!knob)
+              throw new Error(`unknown knob "${path}" (see KNOBS in src/lab/league/knobs.ts)`);
+            return knob;
+          });
+        break;
       case '--no-balance':
         balanceRaces = 0;
         break;
@@ -177,6 +190,7 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
       finalists,
       holdoutRaces,
       balanceRaces,
+      ...(knobs && { knobs }),
       ...sizes,
     },
   };

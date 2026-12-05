@@ -18,9 +18,8 @@ export interface Knob {
 export type KnobValues = Readonly<Record<string, number>>;
 
 /**
- * The knobs a search starts with. Ranges are deliberately narrow: a proposal should read as a
- * retune, not a new game. (The blocker's floor, `BLOCK_FLOOR` in src/game/brain/block.ts, is a
- * constant the lab cannot reach; it joins this list the day it moves into `GAME`.)
+ * The knobs a search may move. Ranges are deliberately narrow: a proposal should read as a
+ * retune, not a new game. Not here by owner ruling: `attackMatchCost` (a boost costs no Legs).
  */
 export const KNOBS: readonly Knob[] = [
   {
@@ -52,6 +51,41 @@ export const KNOBS: readonly Knob[] = [
     what: 'bunch hesitation: how far over clear-air pace the front rides while a move is away (tactics courses)',
   },
   {
+    path: 'GAME.block.floor',
+    lo: 0.75,
+    hi: 0.95,
+    step: 0.025,
+    what: 'block strength: the share of the field’s pace a blocker holding the front slows to (tactics courses)',
+  },
+  {
+    path: 'GAME.push.surcharge.rate',
+    lo: 0,
+    hi: 0.6,
+    step: 0.05,
+    what: 'continuous-push surcharge (shipped off at 0): extra push drain per second of push load beyond `after`',
+  },
+  {
+    path: 'GAME.push.surcharge.after',
+    lo: 1,
+    hi: 8,
+    step: 1,
+    what: 'continuous-push surcharge: seconds of push load that cost nothing extra',
+  },
+  {
+    path: 'GAME.push.surcharge.rest',
+    lo: 0.25,
+    hi: 1.5,
+    step: 0.25,
+    what: 'continuous-push surcharge: seconds of push load let go per second not pushing',
+  },
+  {
+    path: 'LAB.reserve',
+    lo: 0.08,
+    hi: 0.5,
+    step: 0.06,
+    what: 'not a game number: the Legs the lab’s skilled riders keep back on a ramp (how a rider who knows the rule rides)',
+  },
+  {
     path: 'GAME.aiAttackShare',
     lo: 0.9,
     hi: 1.3,
@@ -78,13 +112,6 @@ export const KNOBS: readonly Knob[] = [
     hi: 5,
     step: 0.25,
     what: 'seconds a boost burns',
-  },
-  {
-    path: 'TUNING.effort.attackMatchCost',
-    lo: 0,
-    hi: 0.2,
-    step: 0.02,
-    what: 'attack cost: Legs spent lighting a boost (shipped at 0 by an owner ruling)',
   },
   {
     path: 'TUNING.effort.pushDrain',

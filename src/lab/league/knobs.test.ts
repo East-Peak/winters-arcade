@@ -56,8 +56,19 @@ describe('the knob list', () => {
     const paths = KNOBS.map((k) => k.path);
     expect(paths).toContain('GAME.hesitate.share');
     expect(paths).toContain('GAME.chase.bonus');
-    expect(paths).toContain('TUNING.effort.attackMatchCost');
     expect(paths).toContain('TUNING.effort.cruiseRecovery');
+    expect(paths).toContain('GAME.block.floor');
+  });
+
+  it('leaves out what the owner has ruled on: a boost costs no Legs', () => {
+    expect(KNOBS.map((k) => k.path)).not.toContain('TUNING.effort.attackMatchCost');
+  });
+
+  it('holds the options a run can try that ship switched off, and the lab riders’ own policy', () => {
+    const paths = KNOBS.map((k) => k.path);
+    expect(paths).toContain('GAME.push.surcharge.rate');
+    expect(paths).toContain('LAB.reserve');
+    expect(readKnob('GAME.push.surcharge.rate', realRoots())).toBe(0);
   });
 
   it('reads the shipped values as the base of a search', () => {
