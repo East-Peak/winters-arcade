@@ -1654,6 +1654,17 @@ body {
     bottom: 8px;
     align-content: center;
   }
+  /* No height to spare for a row of its own: the laps stand beside the race they belong to. */
+  #stage.flyby-title .title-card .laps {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: start;
+    justify-self: start;
+    margin-left: 10px;
+  }
+  #stage.flyby-title .title-card.howto-open .laps {
+    visibility: hidden;
+  }
 }
 
 /* The results over the podium: on a wide, tall-enough screen the card stands to the right of it. */

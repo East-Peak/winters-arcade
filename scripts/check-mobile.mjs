@@ -6,7 +6,7 @@
 // The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { forCourse } from './lib/checkCourse.mjs';
+import { CHECK_COURSE, forCourse } from './lib/checkCourse.mjs';
 import { climbCardSeekAt, climbSampleFrom, courseFromProbe, firstKomAt } from './lib/course.mjs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 import { checkBanners, reportBannerLog, watchBanners } from './lib/bannerChecks.mjs';
@@ -55,7 +55,8 @@ const PROFILES = [
 /**
  * Layout-only runs: the start of a race checked on the other layouts the phone code draws. The
  * 844x300 landscape is Safari's bars eating a phone's height; ?hand=left mirrors the controls;
- * ?steer=buttons is the two-arrow steering kept for comparison.
+ * ?steer=buttons is the two-arrow steering kept for comparison; ?laps=3 puts the lap counter on
+ * the strip (its own thumb and bubble runs are skipped: laps change nothing there).
  */
 const LAYOUTS = [
   {
@@ -83,6 +84,21 @@ const LAYOUTS = [
     insets: NOTCH_PORTRAIT,
     query: '&steer=buttons',
     buttons: true,
+  },
+  // A race of three laps: the strip carries the lap counter beside the clock.
+  {
+    name: 'three laps portrait',
+    options: devices['iPhone 13'],
+    insets: NOTCH_PORTRAIT,
+    query: '&laps=3',
+    laps: 3,
+  },
+  {
+    name: 'three laps landscape',
+    options: devices['iPhone 13 landscape'],
+    insets: NOTCH_LANDSCAPE,
+    query: '&laps=3',
+    laps: 3,
   },
 ];
 
@@ -1806,6 +1822,37 @@ async function runLayout(browser, url, layout) {
     await checkClearOfControls(page, scope, 'start');
     await checkHud(page, scope, insets);
     const w = await winters(page);
+    if (layout.laps) {
+      // The counter is on the strip's head, whole, with room between it and its neighbours.
+      const lap = await page.evaluate(() => {
+        const box = (e) => e?.getBoundingClientRect();
+        const [chip, clock, dist, head] = [
+          '.wr-lap',
+          '.wr-clock',
+          '.wr-dist',
+          '.wr-strip-head',
+        ].map((sel) => document.querySelector(sel));
+        return {
+          text: chip?.textContent ?? null,
+          font: chip ? parseFloat(getComputedStyle(chip).fontSize) : 0,
+          afterClock: chip && clock ? box(chip).left - box(clock).right : -1,
+          beforeDist: chip && dist ? box(dist).left - box(chip).right : -1,
+          spill: head ? head.scrollWidth - head.clientWidth : 0,
+        };
+      });
+      ledger.check(
+        lap.text === `LAP 1/${layout.laps}` && w?.course?.laps === layout.laps,
+        scope,
+        'the strip counts the laps',
+        `"${lap.text}", the race is ${w?.course?.laps} laps`,
+      );
+      ledger.check(
+        lap.font >= 11 && lap.afterClock >= 4 && lap.beforeDist >= 4 && lap.spill <= 1,
+        scope,
+        'the lap counter fits the strip head',
+        `${lap.font}px, ${round(lap.afterClock, 1)} px after the clock, ${round(lap.beforeDist, 1)} px before the distance, head spills ${lap.spill} px`,
+      );
+    }
     reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
       s: w?.s ?? 0,
       probe: w,
@@ -1837,6 +1884,7 @@ async function runLayout(browser, url, layout) {
   } finally {
     await context.close();
   }
+  if (layout.laps) return;
   await checkRegionsByTouch(browser, url, layout);
   await checkBubble(browser, url, layout);
 }
@@ -2416,6 +2464,8 @@ await withBrowserAndServer(
     }
     for (const layout of LAYOUTS.filter((l) => l.name.toLowerCase().includes(only.toLowerCase()))) {
       if (!playthrough || pauseOnly || bubbleOnly || touchOnly) break;
+      // Only the full lap is a circuit: the slice is ridden once, whatever is asked.
+      if (layout.laps && CHECK_COURSE !== 'winters') continue;
       console.log(`\n== ${layout.name} ==`);
       await runLayout(browser, url, layout);
     }
