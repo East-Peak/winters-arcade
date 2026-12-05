@@ -115,7 +115,12 @@ export interface CourseLabels {
   /** One sentence under it. */
   readonly blurb: string;
   /** The course picker's choice: a big name, and how long it takes. */
-  readonly choice: { readonly name: string; readonly length: string };
+  readonly choice: {
+    readonly name: string;
+    readonly length: string;
+    /** How long the whole race takes over more laps than one, by the number of laps (a circuit only). */
+    readonly longer?: Readonly<Record<number, string>>;
+  };
   /** The climb card as the rider reaches the climb: its name, and the small print. */
   readonly card: { readonly name: string; readonly facts: string };
 }
@@ -171,7 +176,12 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
     ...course,
     labels: Object.freeze({
       ...course.labels,
-      choice: Object.freeze({ ...course.labels.choice }),
+      choice: Object.freeze({
+        ...course.labels.choice,
+        ...(course.labels.choice.longer && {
+          longer: Object.freeze({ ...course.labels.choice.longer }),
+        }),
+      }),
       card: Object.freeze({ ...course.labels.card }),
     }),
     start: Object.freeze({ ...course.start }),

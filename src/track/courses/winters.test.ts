@@ -396,6 +396,11 @@ describe('the lap as a closed circuit', () => {
     expect(Math.atan2(sin, cos)).toBeCloseTo(0, 6);
   });
 
+  it('says how long the whole race is over two and three laps', () => {
+    expect(winters.labels.choice.longer).toEqual({ 2: 'about 9 minutes', 3: 'about 13 minutes' });
+    expect(slice.labels.choice.longer).toBeUndefined();
+  });
+
   it('closes whatever the number of laps', () => {
     for (const laps of [1, 2, 3]) {
       const built = buildTrack(profile.points, {

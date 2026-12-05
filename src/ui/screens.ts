@@ -274,8 +274,10 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     if (lapsRow) lapsRow.hidden = !on || offered(on).length === 0;
     courses.forEach((course, i) => {
       const count = lapsOf(course);
-      const { length } = course.labels.choice;
-      (lengths[i] as HTMLElement).textContent = count > 1 ? `${count} × ${length}` : length;
+      const { length, longer } = course.labels.choice;
+      // The whole race's time: the course's own words for that many laps.
+      (lengths[i] as HTMLElement).textContent =
+        count > 1 ? `${count} laps · ${longer?.[count] ?? `${count} × ${length}`}` : length;
     });
     lapCounts.forEach((count, i) => {
       const button = lapButtons[i] as HTMLButtonElement;
