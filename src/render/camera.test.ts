@@ -6,6 +6,7 @@ import {
   cameraPose,
   flatRoadDown,
   LANDSCAPE_RIG,
+  PHONE_LANDSCAPE_RIG,
   PORTRAIT_RIG,
   rigForAspect,
   type CameraRig,
@@ -205,4 +206,84 @@ describe('the landscape camera', () => {
       fov: 50,
     });
   });
+});
+
+describe('where the camera puts the rider on a phone held sideways', () => {
+  const insets = { top: 0, right: 47, bottom: 21, left: 47 };
+  const phones = [
+    { name: '844x390', width: 844, height: 390 },
+    { name: '844x300 (browser bars)', width: 844, height: 300 },
+    { name: '750x342', width: 750, height: 342 },
+  ].map((phone) => ({
+    ...phone,
+    aspect: phone.width / phone.height,
+    // The top bar is one row that ends 62 px down (style.css).
+    hud: 62 / phone.height,
+  }));
+
+  it('has a rig of its own: a landscape view no taller than a phone', () => {
+    for (const phone of phones)
+      expect(rigForAspect(phone.aspect, phone.height)).toBe(PHONE_LANDSCAPE_RIG);
+    // A desktop window, wide or ultrawide, and a tablet on its side keep the landscape rig.
+    expect(rigForAspect(1280 / 720, 720)).toBe(LANDSCAPE_RIG);
+    expect(rigForAspect(2560 / 1080, 1080)).toBe(LANDSCAPE_RIG);
+    expect(rigForAspect(1133 / 744, 744)).toBe(LANDSCAPE_RIG);
+    expect(rigForAspect(16 / 9)).toBe(LANDSCAPE_RIG);
+    expect(rigForAspect(390 / 844, 844)).toBe(PORTRAIT_RIG);
+    expect(rigForAspect(320 / 480, 480)).toBe(PORTRAIT_RIG);
+  });
+
+  it('about three quarters of the way down, with the whole bike in the picture', () => {
+    const middle = flatRoadDown(PHONE_LANDSCAPE_RIG, 0, RIDER.middle);
+    expect(middle).toBeGreaterThanOrEqual(0.72);
+    expect(middle).toBeLessThanOrEqual(0.78);
+    expect(flatRoadDown(PHONE_LANDSCAPE_RIG, 0, 0)).toBeLessThanOrEqual(0.82);
+    // The landscape rig a phone had before drew the tires 88% down.
+    expect(flatRoadDown(LANDSCAPE_RIG, 0, 0)).toBeGreaterThan(0.88);
+  });
+
+  it('shows the rider on the wheel behind whole', () => {
+    // Three metres back, tires and all: the rig before cut them off under the bottom edge.
+    expect(flatRoadDown(PHONE_LANDSCAPE_RIG, -3, 0)).toBeLessThanOrEqual(0.96);
+    expect(flatRoadDown(LANDSCAPE_RIG, -3, 0)).toBeGreaterThan(1);
+  });
+
+  it.each(phones)('$name: is not drawn noticeably smaller, and no wider', (phone) => {
+    const before = metreAcross(LANDSCAPE_RIG, phone.aspect);
+    const now = metreAcross(PHONE_LANDSCAPE_RIG, phone.aspect);
+    expect(now).toBeGreaterThanOrEqual(0.93 * before);
+    expect(now).toBeLessThanOrEqual(before);
+  });
+
+  it.each(phones)('$name: 45 m and more of road ahead shows under the top bar', (phone) => {
+    expect(roadAheadBelow(PHONE_LANDSCAPE_RIG, phone.aspect, phone.hud)).toBeGreaterThanOrEqual(45);
+  });
+
+  it.each(phones)(
+    '$name: the rider is between the thumbs wherever on the road they ride, either hand',
+    (phone) => {
+      // Across the road at the rider, as the camera that half-follows them draws it: px from the left.
+      const across = (lateral: number): number => {
+        const pose = cameraPose(flat, AT, lateral, PHONE_LANDSCAPE_RIG);
+        const camera = new PerspectiveCamera(pose.fov, phone.aspect, 0.1, 600);
+        camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+        camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+        camera.updateMatrixWorld();
+        const p = toWorld(flat, AT, lateral);
+        const x = new Vector3(p.x, p.y + RIDER.middle, p.z).project(camera).x;
+        return ((x + 1) / 2) * phone.width;
+      };
+      const half = flat.roadWidth / 2;
+      const shoulder = 0.4 * metreAcross(PHONE_LANDSCAPE_RIG, phone.aspect) * phone.width;
+      const [leftmost, rightmost] = [across(-half) - shoulder, across(half) + shoulder];
+      for (const hand of ['right', 'left'] as const) {
+        const g = touchLayout(phone.width, phone.height, insets, hand);
+        // The race rail stands 64 px wide over EASE, on the side away from the road (readouts.css).
+        const [from, to] =
+          hand === 'right' ? [g.steer.r, g.ease.r - 64] : [g.ease.l + 64, g.steer.l];
+        expect(leftmost).toBeGreaterThanOrEqual(from);
+        expect(rightmost).toBeLessThanOrEqual(to);
+      }
+    },
+  );
 });

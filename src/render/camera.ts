@@ -39,8 +39,21 @@ export const PORTRAIT_RIG: CameraRig = {
   fov: 62,
 };
 
-export function rigForAspect(aspect: number): CameraRig {
-  return aspect < 1 ? PORTRAIT_RIG : LANDSCAPE_RIG;
+/**
+ * A phone held sideways: the screen is short, the thumbs own its bottom corners and the bunch sits
+ * on the player's wheel. The landscape camera, half a metre farther back and looking a shorter way
+ * up the road: tipped down that much, it lifts the rider to about three quarters of the way down
+ * and brings the rider behind into the picture, at nearly the same size.
+ */
+export const PHONE_LANDSCAPE_RIG: CameraRig = { ...LANDSCAPE_RIG, back: 12.5, lookAhead: 7.8 };
+
+/** A landscape view no taller than this, CSS px, is a phone on its side: a tablet's or a desktop's is taller. */
+const PHONE_LANDSCAPE_HEIGHT = 500;
+
+/** The rig for a view of that shape and, when it is known, that height in CSS px. */
+export function rigForAspect(aspect: number, height = Infinity): CameraRig {
+  if (aspect < 1) return PORTRAIT_RIG;
+  return height <= PHONE_LANDSCAPE_HEIGHT ? PHONE_LANDSCAPE_RIG : LANDSCAPE_RIG;
 }
 
 /**
