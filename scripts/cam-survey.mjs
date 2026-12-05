@@ -24,7 +24,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
   for (const cam of CAMS) {
     const file = resolve(dir, `cam-${cam}.png`);
     await page.goto(
-      `${url}?probe&play&s=${s}&freeze&seed=1&course=${course}&silent&res=540&riders=round&cam=${cam}`,
+      `${url}?probe&play&s=${s}&freeze&seed=1&course=${course}&silent&picture=a&res=540&riders=round&cam=${cam}`,
     );
     await page.waitForFunction(() => (window.__wintersRendered ?? 0) >= 8, null, {
       timeout: 60_000,

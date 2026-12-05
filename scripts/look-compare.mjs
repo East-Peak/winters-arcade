@@ -43,7 +43,7 @@ const CPU_RATE = 4;
 
 const riders = (model) => (model === 'default' ? '' : `&riders=${model}`);
 const query = (s, height, model, extra = '') =>
-  `?probe&play&s=${s}&freeze&seed=1&silent&res=${height}${riders(model)}${extra}`;
+  `?probe&play&s=${s}&freeze&seed=1&silent&picture=a&res=${height}${riders(model)}${extra}`;
 const styleOf = (v) => (v.style ? `&style=${v.style}` : '');
 
 async function ready(page, frames = 5) {
@@ -89,7 +89,7 @@ async function frameGaps(browser, url, height, model, extra = '') {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
     await page.goto(
-      `${url}?probe&play&s=${FAR_S}&seed=1&silent&res=${height}${riders(model)}${extra}`,
+      `${url}?probe&play&s=${FAR_S}&seed=1&silent&picture=a&res=${height}${riders(model)}${extra}`,
     );
     await ready(page, 10);
     await page.waitForTimeout(500);

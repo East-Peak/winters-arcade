@@ -203,58 +203,59 @@ async function scrollMetrics(page) {
 }
 
 /**
- * Rendered elements matched by `selectors` (and, with `descend`, everything inside them) that poke outside
- * the viewport shrunk by `insets`, plus (with `descend`) elements whose text spills out of their own box.
+ * Runs in the page (self-contained: it is also sent as source by `bubbleSnapshot`). Rendered elements
+ * matched by `selectors` (and, with `descend`, everything inside them) that poke outside the viewport
+ * shrunk by `insets`, plus (with `descend`) elements whose text spills out of their own box.
  */
-async function measureInside(page, selectors, insets, descend = false) {
-  return page.evaluate(
-    ({ selectors, insets, descend }) => {
-      const vw = innerWidth;
-      const vh = innerHeight;
-      const describe = (e) =>
-        e.tagName.toLowerCase() +
-        (typeof e.className === 'string' && e.className.trim()
-          ? '.' + e.className.trim().split(/\s+/).join('.')
-          : '') +
-        '[' +
-        (e.textContent ?? '').trim().slice(0, 18) +
-        ']';
-      const nodes = [];
-      for (const sel of selectors) {
-        for (const root of document.querySelectorAll(sel)) {
-          nodes.push(root, ...(descend ? root.querySelectorAll('*') : []));
-        }
-      }
-      const rendered = [...new Set(nodes)].filter((e) => {
-        const r = e.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+function insideInPage({ selectors, insets, descend }) {
+  const vw = innerWidth;
+  const vh = innerHeight;
+  const describe = (e) =>
+    e.tagName.toLowerCase() +
+    (typeof e.className === 'string' && e.className.trim()
+      ? '.' + e.className.trim().split(/\s+/).join('.')
+      : '') +
+    '[' +
+    (e.textContent ?? '').trim().slice(0, 18) +
+    ']';
+  const nodes = [];
+  for (const sel of selectors) {
+    for (const root of document.querySelectorAll(sel)) {
+      nodes.push(root, ...(descend ? root.querySelectorAll('*') : []));
+    }
+  }
+  const rendered = [...new Set(nodes)].filter((e) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+  });
+  const bad = [];
+  const spill = [];
+  for (const e of rendered) {
+    const b = e.getBoundingClientRect();
+    const over = Math.max(
+      insets.left - b.left,
+      insets.top - b.top,
+      b.right - (vw - insets.right),
+      b.bottom - (vh - insets.bottom),
+      0,
+    );
+    if (over > 0.5)
+      bad.push({
+        el: describe(e),
+        over: Math.round(over * 10) / 10,
+        box: [b.left, b.top, b.right, b.bottom].map(Math.round),
       });
-      const bad = [];
-      const spill = [];
-      for (const e of rendered) {
-        const b = e.getBoundingClientRect();
-        const over = Math.max(
-          insets.left - b.left,
-          insets.top - b.top,
-          b.right - (vw - insets.right),
-          b.bottom - (vh - insets.bottom),
-          0,
-        );
-        if (over > 0.5)
-          bad.push({
-            el: describe(e),
-            over: Math.round(over * 10) / 10,
-            box: [b.left, b.top, b.right, b.bottom].map(Math.round),
-          });
-        if (descend && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) {
-          spill.push({ el: describe(e), scrollWidth: e.scrollWidth, clientWidth: e.clientWidth });
-        }
-      }
-      bad.sort((a, b) => b.over - a.over);
-      return { bad, spill, n: rendered.length };
-    },
-    { selectors, insets, descend },
-  );
+    if (descend && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) {
+      spill.push({ el: describe(e), scrollWidth: e.scrollWidth, clientWidth: e.clientWidth });
+    }
+  }
+  bad.sort((a, b) => b.over - a.over);
+  return { bad, spill, n: rendered.length };
+}
+
+/** See `insideInPage`. */
+async function measureInside(page, selectors, insets, descend = false) {
+  return page.evaluate(insideInPage, { selectors, insets, descend });
 }
 
 function reportInside(scope, name, m, insets, what) {
@@ -495,12 +496,15 @@ function createTouches(cdp) {
   };
 }
 
-/** Steer by dragging: down at the region's centre, drag `dir` x 44 px (full lock), hold, lift. */
-async function steerHold(cdp, steer, dir, ms) {
+/** Steer by dragging: down at the region's centre, drag `dir` x 44 px (full lock), hold `ms` (or until `until()`), lift. */
+async function steerHold(cdp, steer, dir, ms, until = null) {
   const t = createTouches(cdp);
   await t.down(91, steer.x, steer.y);
   for (let i = 1; i <= 4; i++) await t.move(91, steer.x + (dir * 44 * i) / 4, steer.y);
-  await sleep(ms);
+  if (until) {
+    // Hold up to `ms`, and let go as soon as `until()` says the steering has done its job.
+    for (const end = Date.now() + ms; Date.now() < end && !(await until());) await sleep(30);
+  } else await sleep(ms);
   await t.up(91);
 }
 
@@ -658,50 +662,84 @@ async function checkControls(page, scope, insets, hand = 'right') {
   );
 }
 
+/** Runs in the page (self-contained): every piece of HUD and the four controls, as boxes. */
+function layoutInPage(controls) {
+  const shown = (e) => {
+    const b = e.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+  };
+  const box = (e) => {
+    const b = e.getBoundingClientRect();
+    return { l: b.left, t: b.top, r: b.right, b: b.bottom };
+  };
+  const pieces = [];
+  for (const sel of [
+    '.hud-you',
+    '.wr-road',
+    '.wr-radar',
+    '.wr-map',
+    '.wr-card.wr-show',
+    '.wr-tactic',
+    '.pause-btn',
+    '.mute',
+    '.bubble',
+    '.popup',
+    '.wa-hint',
+  ])
+    for (const e of document.querySelectorAll(sel))
+      if (shown(e)) pieces.push({ name: sel, ...box(e) });
+  const ctl = Object.entries(controls).flatMap(([name, sel]) => {
+    const e = document.querySelector(sel);
+    return e && shown(e) ? [{ name, ...box(e) }] : [];
+  });
+  const pad = document.querySelector('.hud-pad');
+  const boost = document.querySelector('.wa-action');
+  return {
+    pieces,
+    ctl,
+    pad: pad && shown(pad) ? box(pad) : null,
+    boost: boost && shown(boost) ? box(boost) : null,
+  };
+}
+
 /**
  * Nothing on the screen sits on a control: the HUD blocks, the climb card, the ref's bubble, the
  * start instruction and every banner keep off the four thumb regions. The pips are the exception
  * by design: they are drawn inside the action region, and must sit inside it.
  */
 async function checkClearOfControls(page, scope, where) {
-  const r = await page.evaluate((controls) => {
-    const shown = (e) => {
-      const b = e.getBoundingClientRect();
-      return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden';
-    };
-    const box = (e) => {
-      const b = e.getBoundingClientRect();
-      return { l: b.left, t: b.top, r: b.right, b: b.bottom };
-    };
-    const pieces = [];
-    for (const sel of [
-      '.hud-you',
-      '.wr-road',
-      '.wr-radar',
-      '.wr-map',
-      '.wr-card.wr-show',
-      '.wr-tactic',
-      '.pause-btn',
-      '.mute',
-      '.bubble',
-      '.popup',
-      '.wa-hint',
-    ])
-      for (const e of document.querySelectorAll(sel))
-        if (shown(e)) pieces.push({ name: sel, ...box(e) });
-    const ctl = Object.entries(controls).flatMap(([name, sel]) => {
-      const e = document.querySelector(sel);
-      return e && shown(e) ? [{ name, ...box(e) }] : [];
+  reportControlLayout(scope, where, await page.evaluate(layoutInPage, CONTROLS));
+}
+
+/**
+ * The ref's bubble held up for one look: what it measures, then what it measures carrying the ref's
+ * longest line, all inside ONE call in the page. The bubble is up for the 1.5 s of a bust hold, in
+ * race time; a look spread over several round trips to a slow, software-drawn page can find it gone
+ * between the first and the last. `up` is false when it was not rendered at the moment of looking.
+ */
+function bubbleSnapshot(page, insets, longest) {
+  return page.evaluate(`((args) => {
+    const inside = ${insideInPage};
+    const layout = ${layoutInPage};
+    const look = () => ({
+      inside: inside({ selectors: ['.bubble'], insets: args.insets, descend: true }),
+      layout: layout(args.controls),
     });
-    const pad = document.querySelector('.hud-pad');
-    const boost = document.querySelector('.wa-action');
-    return {
-      pieces,
-      ctl,
-      pad: pad && shown(pad) ? box(pad) : null,
-      boost: boost && shown(boost) ? box(boost) : null,
-    };
-  }, CONTROLS);
+    const first = look();
+    if (first.inside.n === 0) return { up: false };
+    const line = document.querySelector('.bubble > span');
+    let longFont = null;
+    let long = null;
+    if (line && args.longest) {
+      line.textContent = args.longest;
+      longFont = parseFloat(getComputedStyle(line).fontSize);
+      long = look();
+    }
+    return { up: true, first, longFont, long };
+  })(${JSON.stringify({ insets, longest, controls: CONTROLS })})`);
+}
+
+function reportControlLayout(scope, where, r) {
   const clashes = [];
   for (const p of r.pieces)
     for (const c of r.ctl)
@@ -2153,10 +2191,18 @@ async function runProfile(browser, url, profile) {
     let published = null;
     let courseFailed = false;
     const fills = {};
-    // Keep the rider in the lane: a nudge from whichever side is near the edge.
+    // Keep the rider in the lane: from whichever side is near the edge, steer until the rider is back
+    // in the middle of the lane (at most 1.5 s). A fixed 200 ms nudge is a fixed amount of steering
+    // only while frames come quickly; the touch events wait for frames, so on the high picture's
+    // software-drawn 15 to 30 fps the same nudge came late and short, and the rider crossed the line.
     const steerStep = async (w) => {
-      if (w?.mode === 'racing' && w.d < 1.0) await steerHold(cdp, ctl.steer, 1, 200);
-      else if (w?.mode === 'racing' && w.d > 2.6) await steerHold(cdp, ctl.steer, -1, 200);
+      if (w?.mode !== 'racing') return;
+      const dir = w.d < 1.0 ? 1 : w.d > 2.6 ? -1 : 0;
+      if (dir === 0) return;
+      await steerHold(cdp, ctl.steer, dir, 1500, async () => {
+        const now = await winters(page);
+        return now?.mode !== 'racing' || (dir > 0 ? now.d >= 1.6 : now.d <= 2.1);
+      });
     };
     // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
     const steeredNap = async (ms) => {
@@ -2232,38 +2278,25 @@ async function runProfile(browser, url, profile) {
         await steerStep(w);
       }
       if (!bubbleChecked && (await page.locator('.bubble').isVisible())) {
-        bubbleChecked = true;
-        await sleep(400);
-        reportInside(
-          scope,
-          'ref bubble',
-          await measureInside(page, ['.bubble'], insets, true),
-          insets,
-          '.bubble',
-        );
-        await checkClearOfControls(page, scope, 'ref bubble up');
-        // The same bubble carrying the ref's longest line: still inside, readable, off the controls.
-        const long = await page.evaluate((text) => {
-          const line = document.querySelector('.bubble > span');
-          if (!line || !text) return null;
-          line.textContent = text;
-          return parseFloat(getComputedStyle(line).fontSize);
-        }, REF_LONGEST);
-        await sleep(100);
-        ledger.check(
-          !!REF_LONGEST && long !== null && long >= 11,
-          scope,
-          'ref bubble longest line readable',
-          `${JSON.stringify(REF_LONGEST)} at ${long} px (>= 11)`,
-        );
-        reportInside(
-          scope,
-          'ref bubble, longest line',
-          await measureInside(page, ['.bubble'], insets, true),
-          insets,
-          '.bubble',
-        );
-        await checkClearOfControls(page, scope, 'ref bubble, longest line');
+        const look = await bubbleSnapshot(page, insets, REF_LONGEST);
+        // Gone again before the look (a bust is held for 1.5 s of race time): wait for the next one.
+        if (look.up) {
+          bubbleChecked = true;
+          reportInside(scope, 'ref bubble', look.first.inside, insets, '.bubble');
+          reportControlLayout(scope, 'ref bubble up', look.first.layout);
+          // The same bubble carrying the ref's longest line: still inside, readable, off the controls.
+          ledger.check(
+            !!REF_LONGEST && look.longFont !== null && look.longFont >= 11,
+            scope,
+            'ref bubble longest line readable',
+            `${JSON.stringify(REF_LONGEST)} at ${look.longFont} px (>= 11)`,
+          );
+          if (look.long) {
+            reportInside(scope, 'ref bubble, longest line', look.long.inside, insets, '.bubble');
+            reportControlLayout(scope, 'ref bubble, longest line', look.long.layout);
+          } else
+            ledger.fail(scope, 'ref bubble, longest line', 'no .bubble > span or no longest line');
+        }
       }
       const label = await page.evaluate(() =>
         document.querySelector('.wa-action')?.textContent.trim(),
