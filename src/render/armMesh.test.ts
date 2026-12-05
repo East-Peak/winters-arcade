@@ -208,10 +208,13 @@ describe('where the cross road joins', () => {
     const far = vertices.filter((v) => t(v) > 41 && t(v) < 60);
     expect(far.length).toBeGreaterThan(10);
     for (const v of far) expect(Math.abs(v.y - surfaceAt(field, v.x, v.z))).toBeLessThan(0.12);
-    // Between, it only ever goes down with distance (to a hand).
+    // Between, it only ever goes down with distance (to a hand): no raised wedge. Past the 40 m it is
+    // the ground's own slope, which climbs gently here with the road it runs beside.
     const centre = vertices.filter(
-      (v) => Math.abs((v.x - arm.ax) * -arm.dz + (v.z - arm.az) * arm.dx) < 0.3 && t(v) > 0,
+      (v) =>
+        Math.abs((v.x - arm.ax) * -arm.dz + (v.z - arm.az) * arm.dx) < 0.3 && t(v) > 0 && t(v) < 40,
     );
+    expect(centre.length).toBeGreaterThan(2);
     const byT = centre.sort((a, b) => t(a) - t(b));
     for (let i = 1; i < byT.length; i++) expect(byT[i]!.y - byT[i - 1]!.y).toBeLessThan(0.1);
   });

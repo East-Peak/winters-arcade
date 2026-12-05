@@ -135,9 +135,11 @@ describe('terrain relief by zone on the full lap', () => {
   };
 
   it('is flat on the valley floor, the interchange and the orchard walls', () => {
-    // (A hand more than it was: the hills of the stretches near it now count a little, smoothly.)
-    expect(spread(200, 1000, 60, 380)).toBeLessThan(2.5);
-    expect(spread(1500, 1900, 60, 380)).toBeLessThan(3.2);
+    // (A hand more than it was: the hills of the stretches near it now count a little, smoothly. And
+    // half a metre more since the lap was closed: the flats climb 1.1 %, so ground a way off the road
+    // is the level of the road further along, not of the nearest point.)
+    expect(spread(200, 1000, 60, 380)).toBeLessThan(3.2);
+    expect(spread(1500, 1900, 60, 380)).toBeLessThan(3.6);
   });
 
   it('keeps the hills on the climb and descent, at least eight times as high', () => {
@@ -197,7 +199,7 @@ describe('the ground has no cliffs', () => {
   const winters = loadTrack('winters');
   const ground = createTerrainField(winters);
 
-  it('never climbs more than 0.7 m for each metre across, along any line out from the road, on either side, lap-wide', () => {
+  it('never climbs more than 0.8 m for each metre across, along any line out from the road, on either side, lap-wide', () => {
     let worst = 0;
     let at = '';
     for (let s = 0; s < 6000; s += 100) {
@@ -215,7 +217,8 @@ describe('the ground has no cliffs', () => {
       }
     }
     expect(at).toBeTruthy();
-    expect(worst).toBeLessThan(0.7);
+    // The steepest is a hillside 195 m off the creek road at 5200, where the closed lap turns for home.
+    expect(worst).toBeLessThan(0.8);
   });
 
   it('hugs the road close in: within 25 m the ground is the road bed, however far another stretch of road is', () => {

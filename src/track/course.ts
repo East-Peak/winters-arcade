@@ -120,12 +120,23 @@ export interface CourseLabels {
   readonly card: { readonly name: string; readonly facts: string };
 }
 
+/**
+ * A course whose lap is a circuit: the builder bends the road, by the least that does it, until
+ * the end of the lap meets its start (`close.ts`). Only a circuit can be raced over several laps.
+ */
+export interface Loop {
+  /** A stretch (lap metres, from and to) kept exactly as the road data gives it. */
+  readonly hold?: readonly [number, number];
+}
+
 export interface CourseDefinition {
   readonly id: CourseId;
   readonly labels: CourseLabels;
   readonly start: StartConfig;
   readonly lesson: LessonConfig;
   readonly laps: number;
+  /** The lap closes on itself; absent means the road runs from a start to an end somewhere else. */
+  readonly loop?: Loop;
   /** The winds a race on this course can have; the race seed picks one. Calm only: no wind. */
   readonly winds: readonly WindOption[];
   /** Contiguous from 0; the last one ends where a lap ends. */
@@ -170,6 +181,11 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
     ),
     sectors: Object.freeze(course.sectors.map((s) => Object.freeze({ ...s }))),
     pieces: Object.freeze(course.pieces.map((p) => Object.freeze({ ...p }))),
+    ...(course.loop && {
+      loop: Object.freeze({
+        ...(course.loop.hold && { hold: Object.freeze([...course.loop.hold] as const) }),
+      }),
+    }),
     ...(course.wild && {
       wild: Object.freeze({
         surprise: Object.freeze(course.wild.surprise.map((s) => Object.freeze({ ...s }))),
@@ -388,6 +404,10 @@ export function validateCourse(course: CourseDefinition): void {
     course.winds.some((o) => !(o.weight > 0) || !(o.wind.speed >= 0))
   ) {
     throw new RangeError('course: list at least one wind, each with a weight above 0 and a speed');
+  }
+  const hold = course.loop?.hold;
+  if (hold && !(hold[0] >= 0 && hold[0] <= hold[1] && hold[1] <= length)) {
+    throw new RangeError(`course: the held stretch must lie within one lap (0 to ${length})`);
   }
   const ids = new Set<string>();
   for (const piece of course.pieces) {

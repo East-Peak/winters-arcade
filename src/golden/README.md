@@ -223,3 +223,11 @@ place along the road. `winters-v3` was re-recorded in the commit that made the s
 that made the musette, and in the commit that taught the lab personas (the player of 3 of its fixtures) to sprint for
 the surprise prime from its bell, each time after all 36 slice traces compared exactly (the slice manifest was not
 re-pinned).
+
+**The closed lap (laps).** The full lap became a circuit: its road is bent, by the least that does it, until the end
+of the lap meets its start (`src/track/close.ts`; the feed, climb and descent are held as they were, the flats take a
+turn of at most a 700 m radius and climb 1.1 % more), and a rider past the line rides on round the lap. Both change
+every full-lap trace, so `winters-v4` was re-recorded in place in that commit, after all 36 slice traces compared
+exactly (the slice manifest did not move: the slice's course is untouched). The fixtures, winds and wild cards are
+the same 18; each dedicated one still holds the event it is named for. A race of two or three laps is not in the
+goldens: `src/lab/wintersLaps.test.ts` rides them and pins what repeats each lap.

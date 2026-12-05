@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COURSE_IDS, courseDefinition, loadTrack, PICKER_ORDER } from '.';
+import { raceDistance } from '../course';
+import { COURSE_IDS, courseDefinition, lapChoices, loadTrack, PICKER_ORDER } from '.';
 
 describe('the course registry', () => {
   it('lists the courses, each definition carrying its own id', () => {
@@ -18,6 +19,34 @@ describe('the course registry', () => {
   it('offers every course on the title once, the full lap first', () => {
     expect([...PICKER_ORDER].sort()).toEqual([...COURSE_IDS].sort());
     expect(PICKER_ORDER[0]).toBe('winters');
+  });
+
+  it('offers a circuit over one, two or three laps, and a road that does not close over one', () => {
+    expect(lapChoices('winters')).toEqual([1, 2, 3]);
+    expect(lapChoices('slice')).toEqual([1]);
+  });
+
+  it('gives the course as it is for one lap, and the same course with more laps when asked', () => {
+    expect(courseDefinition('winters', 1)).toBe(courseDefinition('winters'));
+    const three = courseDefinition('winters', 3);
+    expect(three.laps).toBe(3);
+    expect(raceDistance(three)).toBe(18000);
+    expect({ ...three, laps: 1 }).toEqual({ ...courseDefinition('winters') });
+    expect(Object.isFrozen(three)).toBe(true);
+    // The same object each time: the game keys what it remembers of a course by it.
+    expect(courseDefinition('winters', 3)).toBe(three);
+  });
+
+  it('builds the track of a race of several laps on the very same road', () => {
+    const two = loadTrack('winters', 2);
+    expect(two.course).toBe(courseDefinition('winters', 2));
+    expect(two.samples).toEqual(loadTrack('winters').samples);
+  });
+
+  it('refuses laps a course does not offer', () => {
+    expect(() => courseDefinition('slice', 2)).toThrow(/2 laps/);
+    expect(() => courseDefinition('winters', 4)).toThrow(/4 laps/);
+    expect(() => courseDefinition('winters', 1.5)).toThrow(/laps/);
   });
 
   it('refuses an id it does not know', () => {

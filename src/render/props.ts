@@ -423,8 +423,12 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     arch(group, b, track, at, 'FINISH', PALETTE.bannerFinish, options.font);
   }
   // The flamme rouge: a red arch with the kite hanging under it.
+  // It stands on the final lap only (the scene shows and hides it), so it is a thing of its own.
   for (const { at } of pieces(course, 'kite')) {
-    arch(group, b, track, at, '1 KM TO GO', PALETTE.redKite, options.font);
+    const kite = buildBanner(track, at, '1 KM TO GO', PALETTE.redKite, options.font);
+    kite.name = 'kite';
+    kite.userData.finalLapOnly = true;
+    group.add(kite);
   }
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.

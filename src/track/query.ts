@@ -3,22 +3,31 @@ import type { SectorConfig, Track, TrackSample } from './types';
 
 /**
  * Position along the lap that race distance `s` is at. The seam between two laps wraps to the
- * start of the next; the end of the last lap does not, and nothing wraps before the start.
- * Riders roll on past the line, so everything beyond the last lap's end sits at that end.
+ * start of the next, and nothing wraps before the start. Riders roll on past the line: on a
+ * circuit they ride on round the lap; on a road that ends somewhere else, everything beyond the
+ * last lap's end sits at that end.
  */
 export function lapPosition(track: Track, s: number): number {
   if (!(s > 0)) return 0;
-  const { laps } = track.course;
-  if (laps === 1) return s < track.length ? s : track.length;
-  if (s >= laps * track.length) return track.length;
+  const { laps, loop } = track.course;
+  if (!loop) {
+    if (laps === 1) return s < track.length ? s : track.length;
+    if (s >= laps * track.length) return track.length;
+  }
   return Math.max(0, s - Math.floor(s / track.length) * track.length);
 }
 
-/** Which lap race distance `s` is on (the last lap holds everything past its end). */
+/** Which lap race distance `s` is on (off a circuit, the last lap holds everything past its end). */
 function lapOf(track: Track, s: number): number {
-  const { laps } = track.course;
-  if (laps === 1 || !(s > 0)) return 0;
-  return Math.min(laps - 1, Math.floor(s / track.length));
+  const { laps, loop } = track.course;
+  if (!(s > 0)) return 0;
+  const lap = Math.floor(s / track.length);
+  return loop ? lap : Math.min(laps - 1, lap);
+}
+
+/** Is race distance `s` on the last lap of the race (or past it)? What stands on the final lap only asks. */
+export function onFinalLap(track: Track, s: number): boolean {
+  return s >= (track.course.laps - 1) * track.length;
 }
 
 /**

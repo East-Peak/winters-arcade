@@ -1,6 +1,8 @@
+import { closeLap, meetAtSeam } from './close';
 import { DEFAULT_TRACK_CONFIG } from './courses';
 import { bearing, movingAverage, projectPoints, wrapAngle } from './geometry';
-import { validateCourse } from './course';
+import { validateCourse, type Loop } from './course';
+import { rideOut, type Profile } from './integrate';
 import { assertClosedLoop } from './loop';
 import { findSector } from './sectors';
 import type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';
@@ -112,6 +114,67 @@ function validate(points: readonly CoursePoint[], config: TrackConfig): void {
   }
 }
 
+/** How far the end of a circuit's profile takes to ease onto its start, samples; and how far the bending fades in, metres. */
+const SEAM_SAMPLES = 10;
+const FADE = 100;
+const smooth = (t: number): number => {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+};
+
+/**
+ * Step 5 for a circuit: the lap is closed (`close.ts`) before it is ridden out. The held stretch
+ * and the join itself are not bent; the bending fades in over `FADE` metres either side of them, so
+ * the road has no kink. The closed lap is then turned as a whole to agree with the compass as well
+ * as it can (the real road's bearings, taken round the lap), and its last sample is its first.
+ */
+function closedLap(
+  open: Profile,
+  loop: Loop,
+  sectorOf: readonly SectorConfig[],
+  realHeadings: readonly number[],
+): TrackSample[] {
+  const { step } = open;
+  const length = (open.curvature.length - 1) * step;
+  const [holdFrom, holdTo] = loop.hold ?? [-Infinity, -Infinity];
+  const curvature = meetAtSeam(open.curvature, SEAM_SAMPLES);
+  const grade = meetAtSeam(open.grade, SEAM_SAMPLES);
+  const free = curvature.map((_, i) => {
+    const s = i * step;
+    const offHold = Math.max(smooth((holdFrom - s) / FADE), smooth((s - holdTo) / FADE));
+    return Math.min(smooth(s / FADE), smooth((length - s) / FADE), offHold);
+  });
+  const closed = closeLap({
+    step,
+    startHeading: open.heading,
+    curvature,
+    grade,
+    maxCurvature: sectorOf.map((sec) => sec.maxCurvature),
+    maxGrade: sectorOf.map((sec) => sec.maxGrade),
+    free,
+  });
+  const ride = (heading: number): TrackSample[] => rideOut({ ...open, ...closed, heading });
+  let sin = 0;
+  let cos = 0;
+  ride(open.heading).forEach((sample, i) => {
+    const off = wrapAngle(realHeadings[i]! - sample.heading);
+    sin += Math.sin(off);
+    cos += Math.cos(off);
+  });
+  const samples = ride(open.heading + Math.atan2(sin, cos));
+  const start = samples[0]!;
+  const end = samples[samples.length - 1]!;
+  const turns = Math.round((end.heading - start.heading) / (2 * Math.PI));
+  samples[samples.length - 1] = {
+    ...end,
+    x: start.x,
+    y: start.y,
+    z: start.z,
+    heading: start.heading + turns * 2 * Math.PI,
+  };
+  return samples;
+}
+
 export function buildTrack(
   points: readonly CoursePoint[],
   config: TrackConfig = DEFAULT_TRACK_CONFIG,
@@ -149,21 +212,10 @@ export function buildTrack(
   // Step 5: integrate. Trapezoid for heading/elevation, midpoint heading for position.
   const startHeading = interpAtReal(real.segM, real.heading, first.realStartM, true);
   const startEle = interpAtReal(real.pointM, real.ele, first.realStartM);
-  const samples: TrackSample[] = [];
-  let heading = startHeading;
-  let x = 0;
-  let y = startEle;
-  let z = 0;
-  for (let i = 0; i < count; i++) {
-    samples.push({ s: i * step, x, y, z, heading, curvature: kappa[i]!, grade: grade[i]! });
-    if (i === count - 1) break;
-    const nextHeading = heading + ((kappa[i]! + kappa[i + 1]!) / 2) * step;
-    const mid = (heading + nextHeading) / 2;
-    x += Math.sin(mid) * step;
-    z -= Math.cos(mid) * step;
-    y += ((grade[i]! + grade[i + 1]!) / 2) * step;
-    heading = nextHeading;
-  }
+  const open = { step, heading: startHeading, height: startEle, curvature: kappa, grade };
+  const samples = config.course.loop
+    ? closedLap(open, config.course.loop, sectorOf, realHeadings)
+    : rideOut(open);
 
   const track: Track = {
     length,

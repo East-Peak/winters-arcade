@@ -296,7 +296,11 @@ describe('the table of the full lap, as the open-map study has it', () => {
   });
 
   it('starts downtown on town lots with no orchard, which comes in over about 80 m and stands at the road edge to about 460', () => {
-    for (const s of [10, 40, 70]) expect(rowShare(table, s, 'orchard')).toBeLessThan(0.1);
+    for (const s of [40, 70]) expect(rowShare(table, s, 'orchard')).toBeLessThan(0.1);
+    // The lap is a circuit: over its first 30 m the orchard behind the finish is still giving way to the
+    // town (whose paved lot keeps the trees off it).
+    expect(rowShare(table, 10, 'orchard')).toBeLessThan(0.3);
+    expect(rowShare(table, 30, 'orchard')).toBe(0);
     for (const s of [10, 40]) expect(ground(s)).toBe('townLot');
     expect(rowShare(table, 110, 'orchard')).toBeGreaterThan(0.2);
     expect(rowShare(table, 110, 'orchard')).toBeLessThan(0.8);
@@ -386,5 +390,33 @@ describe('the backdrop share', () => {
     expect(hillsShare(t, 20)).toBe(0);
     expect(hillsShare(t, 180)).toBe(1);
     expect(hillsShare(t, 100)).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe('the zones of a circuit', () => {
+  const round = makeTable(table.zones, 60, true);
+  const w = (s: number): Record<string, number> =>
+    Object.fromEntries(zoneWeights(round, s).map((z) => [z.zone.recipe.id, z.weight]));
+
+  it('blend across the join: the last zone gives way to the first over the blend distance', () => {
+    expect(w(0)['a']).toBeCloseTo(0.5, 6);
+    expect(w(0)['c']).toBeCloseTo(0.5, 6);
+    expect(w(400)).toEqual(w(0));
+    expect(w(390)['a']!).toBeGreaterThan(0);
+    expect(w(390)['a']!).toBeLessThan(0.5);
+    expect(w(10)['c']!).toBeGreaterThan(0);
+    expect(w(10)['c']!).toBeLessThan(0.5);
+    expect(w(31)['c']).toBeUndefined();
+    expect(w(369)['a']).toBeUndefined();
+  });
+
+  it('still sum to one everywhere, and an open table is as it was', () => {
+    for (let s = 0; s <= 400; s += 0.5) {
+      const ws = zoneWeights(round, s);
+      expect(ws.reduce((t, z) => t + z.weight, 0)).toBeCloseTo(1, 9);
+      for (const z of ws) expect(z.weight).toBeGreaterThan(0);
+    }
+    expect(zoneWeights(table, 0)).toEqual([{ zone: table.zones[0], weight: 1 }]);
+    expect(zoneWeights(table, 400)).toEqual([{ zone: table.zones[2], weight: 1 }]);
   });
 });

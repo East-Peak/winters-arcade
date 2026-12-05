@@ -4,8 +4,7 @@ import type { SectorConfig } from '../types';
 import type { WildData } from '../wild';
 
 /**
- * The whole Winters lap, one time round (the loop is not asked to close until a course has more
- * than one lap): the start in town, Winters Rd south across the flats, Allendale, Timm, the
+ * The whole Winters lap, a circuit that closes on its start: the start in town, Winters Rd south across the flats, Allendale, Timm, the
  * corner-4 T onto Cantelow, the feed zone, the Cantelow climb and descent, Pleasants Valley, and
  * Putah Creek Rd to the line. About 6,000 game metres for 40.1 km of road.
  *
@@ -81,6 +80,8 @@ const winters: CourseDefinition = {
   // down the road (two thirds of the way round) and does not hold the lesson open.
   lesson: { freeUntil: 300, quietUntil: 300 },
   laps: 1,
+  // A circuit: the lap closes on the start in town. The stretch the game began with is held as it is.
+  loop: { hold: [SLICE_AT, SLICE_AT + 2000] },
   // The help for a rider off the wheel is full until the feed zone ends, fades to nothing at the KOM.
   taper: { fullUntil: { piece: 'feed', mark: 'end' }, zeroAt: { piece: 'summit' } },
   winds: WINTERS_WINDS,

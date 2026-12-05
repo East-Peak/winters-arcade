@@ -2,23 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { loadTrack, sampleAt, toWorld } from '../track';
 import { RUN_OUT, withRunOut } from './runout';
 
-const track = loadTrack('winters');
+const circuit = loadTrack('winters');
+/** A road that ends somewhere else than it began: the slice. */
+const track = loadTrack('slice');
 
-describe('where the lap ends and begins', () => {
-  it('does not close: the end is about 2 km and 42 m of height from the start, turned 135 degrees', () => {
-    const a = toWorld(track, 0, 0);
-    const b = toWorld(track, track.length, 0);
-    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(2000);
-    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeLessThan(2050);
-    expect(a.y - b.y).toBeGreaterThan(41);
-    expect(a.y - b.y).toBeLessThan(42);
-    const turn = ((((b.heading - a.heading) * 180) / Math.PI) % 360) - 360;
-    expect(turn).toBeGreaterThan(-136);
-    expect(turn).toBeLessThan(-134);
+describe('a circuit', () => {
+  it('has no run-out: the road past the end of the lap is the start of the lap', () => {
+    expect(withRunOut(circuit)).toBe(circuit);
+    const a = toWorld(circuit, 0, 0);
+    const b = toWorld(circuit, circuit.length, 0);
+    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeLessThan(1e-6);
+    expect(b.y).toBeCloseTo(a.y, 6);
   });
 });
 
-describe('the run-out past the line (display only)', () => {
+describe('the run-out past the line of a road that does not close (display only)', () => {
   const shown = withRunOut(track);
   const end = sampleAt(track, track.length);
 
@@ -26,7 +24,7 @@ describe('the run-out past the line (display only)', () => {
     expect(RUN_OUT).toBeGreaterThanOrEqual(300);
     expect(shown.length).toBe(track.length + RUN_OUT);
     expect(shown.samples.length).toBe(track.samples.length + RUN_OUT / track.step);
-    expect(track.length).toBe(6000);
+    expect(track.length).toBe(2000);
     expect(shown.samples.slice(0, track.samples.length)).toEqual(track.samples);
   });
 
