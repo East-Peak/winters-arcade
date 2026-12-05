@@ -14,8 +14,12 @@ export const RIDER_LOD = {
   cap: 5,
   /** A rider out of the camera's sight scores this many metres further away than it is. */
   unseen: 1000,
-  /** A rider counts as in sight while a ball this big about its middle touches the picture, metres: it just holds rider and bike. */
+  /**
+   * A rider counts as in sight while a ball about its middle touches the picture, metres: one that
+   * just holds rider and bike for a far rider, a bigger one for a rider drawn in full.
+   */
   sightRadius: 1.8,
+  sightKeep: 3.2,
 } as const;
 
 /** How many riders of a field of `count` may be drawn in full at once (one more may linger in the band). */
@@ -60,4 +64,13 @@ export function nextNear(
     if (d < RIDER_LOD.farAt - half && r < cap) return true;
     return was[i] ?? true;
   });
+}
+
+/**
+ * The ball a rider is judged in sight by. A rider drawn in full keeps a bigger one, so a rider at
+ * the very edge of the picture (the row beside the player, at the bottom of the chase camera's
+ * view) does not go back and forth as it drifts in and out.
+ */
+export function sightRadius(wasNear: boolean): number {
+  return wasNear ? RIDER_LOD.sightKeep : RIDER_LOD.sightRadius;
 }

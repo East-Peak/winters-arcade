@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lodScore, nearCap, nextNear, RIDER_LOD } from './riderLod';
+import { lodScore, nearCap, nextNear, RIDER_LOD, sightRadius } from './riderLod';
 
 const { farAt, band } = RIDER_LOD;
 const all = (n: number, near: boolean): boolean[] => Array.from({ length: n }, () => near);
@@ -124,5 +124,13 @@ describe('the score a rider is ranked by', () => {
     const near = nextNear([], scores, 5);
     expect(near.slice(1, 4)).toEqual([false, false, false]);
     expect(near.slice(4, 8)).toEqual([true, true, true, true]);
+  });
+});
+
+describe('whether the camera can see a rider', () => {
+  it('is judged by a bigger ball for a rider drawn in full than for a far one: at the edge of the picture it keeps what it has', () => {
+    expect(sightRadius(true)).toBeGreaterThan(sightRadius(false) + 1);
+    // The smaller ball still holds the whole rider and bike (2.3 m long, 2.3 m tall at the game's scale).
+    expect(sightRadius(false)).toBeGreaterThanOrEqual(1.6);
   });
 });

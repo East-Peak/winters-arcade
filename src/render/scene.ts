@@ -75,7 +75,7 @@ import {
   type RiderModel,
 } from './look';
 import { FarPack } from './riderFar';
-import { lodScore, nearCap, nextNear, RIDER_LOD } from './riderLod';
+import { lodScore, nearCap, nextNear, sightRadius } from './riderLod';
 import { material as riderMaterial } from './riderRound';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { flyTarget, locate, type FlyPose } from './fly';
@@ -967,7 +967,7 @@ export class GameScene {
         ? nextNear(
             this.riderNear,
             riders.map((a, i) => {
-              this.riderSight.set(a.root.position, RIDER_LOD.sightRadius);
+              this.riderSight.set(a.root.position, sightRadius(this.riderNear[i] === true));
               this.riderSight.center.y += 1.2;
               return lodScore(
                 distance[i] as number,
