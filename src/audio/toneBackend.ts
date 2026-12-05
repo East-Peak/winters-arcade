@@ -4,6 +4,7 @@
  * by the pure score / oneshots modules and the engine. Not unit-testable in
  * node (no AudioContext), so it is deliberately all configuration.
  */
+import { claimPlayback } from './session';
 import type * as ToneModule from 'tone';
 import type { Backend } from './engine';
 import type { OneShot, OneShotNote, VoiceName } from './oneshots';
@@ -602,13 +603,7 @@ export async function loadToneBackend(): Promise<Backend> {
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) throw new Error('Web Audio is not available');
-  try {
-    // Respect the iOS ringer switch: a muted phone stays quiet.
-    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = 'ambient';
-  } catch {
-    /* not supported */
-  }
+  claimPlayback(navigator);
   const mine = ++attempt;
   const ctx = new Ctor({ latencyHint: 'interactive' });
   pending = ctx;
