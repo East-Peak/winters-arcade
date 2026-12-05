@@ -22,6 +22,7 @@ import { createIncident, withIncident, type IncidentHow, type IncidentKind } fro
 import { moveControl, moveReady, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
 import { isStyle, makeStyleBot, type StyleId } from './styles';
+import { fieldOf, lapsOf } from './league/field';
 import { withWillingness, type Willingness } from './tacticsCount';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
@@ -36,6 +37,10 @@ export interface PlayOptions {
   /** Which course the race is ridden on; the default course when absent. */
   readonly course?: CourseId;
   readonly persona: PersonaId | StyleId;
+  /** Riders in the race, the player included; the shipped field when absent (see `league/field`). */
+  readonly field?: number;
+  /** Laps ridden; the course's own count when absent. Only a closed loop can be ridden again. */
+  readonly laps?: number;
   /** The wind the race is ridden in; calm when absent (every race the lab ever rode before the wind). */
   readonly wind?: Wind;
   /**
@@ -255,10 +260,15 @@ export function playRace(options: PlayOptions): RaceRecord {
 }
 
 function ride(options: PlayOptions): RaceRecord {
-  const track =
-    options.tactics === false ? withoutTactics(options.course) : courseTrack(options.course);
+  const track = lapsOf(
+    options.tactics === false ? withoutTactics(options.course) : courseTrack(options.course),
+    options.laps,
+  );
   const { seed, persona } = options;
-  const roster = withWillingness(variedRoster(seed, track.course), options.willingness ?? 'set');
+  const roster = withWillingness(
+    fieldOf(variedRoster(seed, track.course), options.field),
+    options.willingness ?? 'set',
+  );
   const ids = roster.map((r) => r.id);
   const wild = options.wild ?? drawWild(track.course.wild, seed);
   let race = createRace(track, roster, options.wind, wild);
