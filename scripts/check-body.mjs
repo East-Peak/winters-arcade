@@ -31,6 +31,12 @@ async function open(browser, url, options, query) {
   });
   // Let the layer's easing settle (it runs on presentation time).
   await page.waitForTimeout(2500);
+  // A phone shows its start instruction for a few seconds, in the middle in landscape. It must be
+  // gone before the shots: one that expires between the shot with the layer and the shot without
+  // reads as the layer drawing over the middle.
+  await page.waitForFunction(() => document.querySelector('.wa-hint')?.hidden !== false, null, {
+    timeout: 15_000,
+  });
   return { context, page };
 }
 
