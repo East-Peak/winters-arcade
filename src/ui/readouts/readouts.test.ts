@@ -44,6 +44,7 @@ function readout(order: number[] = [1, 2, 0, 3, 4, 5], over: Partial<Readout> = 
     sector: 'climb',
     toKom: 320,
     toFinish: 1000,
+    lap: 1,
     gapAhead: 1.2,
     offFront: null,
     ...over,
@@ -423,7 +424,9 @@ describe('road ahead', () => {
     const strip = q('.wr-road');
     expect(strip.classList.contains('plate')).toBe(true);
     const head = [...q('.wr-strip-head').children].map((c) => c.className.split(' ')[0]);
-    expect(head).toEqual(['wr-clock', 'wr-dist', 'wr-grade']);
+    expect(head).toEqual(['wr-clock', 'wr-lap', 'wr-dist', 'wr-grade']);
+    // A race of one lap has no lap to count.
+    expect(q('.wr-lap').hidden).toBe(true);
     expect(q('.wr-clock').textContent).toBe('3:42.1');
     for (const part of ['.wr-chart', '.wr-progress'])
       expect(strip.querySelector(part), part).not.toBeNull();
@@ -878,5 +881,19 @@ describe('the status line under THE RACE (B4)', () => {
     const rules = [...css.matchAll(/\.wr-tactic[^{]*\{[^}]*\}/g)].map((m) => m[0]).join('\n');
     expect(rules).toContain('.wr-tactic');
     expect(rules).not.toMatch(/animation|transition/);
+  });
+});
+
+describe('the lap counter on the strip', () => {
+  it('counts the laps of a race of several, beside the clock', () => {
+    const two = loopTrack(2);
+    const readouts = createReadouts({ track: two, loop: profile.points, kits: KITS });
+    const lap = readouts.root.querySelector<HTMLElement>('.wr-lap')!;
+    readouts.update(frame({ readout: readout(undefined, { s: 100, lap: 1 }) }));
+    expect(lap.hidden).toBe(false);
+    expect(lap.textContent).toBe('LAP 1/2');
+    readouts.update(frame({ readout: readout(undefined, { s: 500, lap: 2 }) }));
+    expect(lap.textContent).toBe('LAP 2/2');
+    expect(lap.classList.contains('wr-lap-last')).toBe(true);
   });
 });

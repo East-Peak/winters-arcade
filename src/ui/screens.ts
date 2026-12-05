@@ -13,6 +13,8 @@ export const REPLAY_GRACE_MS = PRESS_SETTLE_MS;
 export interface CourseChoice {
   readonly id: CourseId;
   readonly labels: CourseLabels;
+  /** The numbers of laps it can be raced over; absent or one entry means it is ridden once. */
+  readonly laps?: readonly number[];
 }
 
 export interface ScreenHandlers {
@@ -20,6 +22,10 @@ export interface ScreenHandlers {
   courses: readonly CourseChoice[];
   /** The course picked now (the one remembered, until the player picks another). */
   selected(): CourseId;
+  /** The number of laps picked now (a course that is ridden once ignores it). */
+  laps?(): number;
+  /** Pick a number of laps for the next race. */
+  onLaps?(laps: number): void;
   /** Start a race on this course. */
   onStart(course: CourseId): void;
   onReplay(): void;
@@ -218,13 +224,31 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   const stage = el('p', 'stage-name');
   const blurb = el('p', 'blurb');
   const wind = el('p', 'wind-line');
-  const buttons = courses.map((course) => {
+  // How many laps: a pick of its own, for a course that can be raced over more than one.
+  let laps = handlers.laps?.() ?? 1;
+  const offered = (course: CourseChoice): readonly number[] =>
+    handlers.onLaps && course.laps && course.laps.length > 1 ? course.laps : [];
+  const lapsOf = (course: CourseChoice): number => (offered(course).includes(laps) ? laps : 1);
+  const lengths = courses.map(() => el('span', 'choice-length'));
+  const lapCounts = [...new Set(courses.flatMap(offered))].sort((a, b) => a - b);
+  const lapButtons = lapCounts.map((count) => {
+    const button = el('button', 'btn lap', String(count));
+    button.type = 'button';
+    button.setAttribute('aria-label', `${count} ${count === 1 ? 'lap' : 'laps'}`);
+    button.addEventListener('click', () => pickLaps(count));
+    return button;
+  });
+  const lapsRow =
+    lapCounts.length > 0
+      ? el('div', 'laps', el('span', 'laps-label', COPY.laps), ...lapButtons)
+      : null;
+  const buttons = courses.map((course, i) => {
     const button = el(
       'button',
       'btn choice',
       el('span', 'choice-name', course.labels.choice.name),
       el('span', 'choice-sep', ' · '),
-      el('span', 'choice-length', course.labels.choice.length),
+      lengths[i] as HTMLElement,
     );
     button.type = 'button';
     button.addEventListener('click', () => {
@@ -244,9 +268,33 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       return el('li', '', el('b', '', name), words);
     }),
   );
+  /** The laps row and each race's length, as the pick of course and laps stands. */
+  function showLaps(): void {
+    const on = courses.find((course) => course.id === picked);
+    if (lapsRow) lapsRow.hidden = !on || offered(on).length === 0;
+    courses.forEach((course, i) => {
+      const count = lapsOf(course);
+      const { length } = course.labels.choice;
+      (lengths[i] as HTMLElement).textContent = count > 1 ? `${count} × ${length}` : length;
+    });
+    lapCounts.forEach((count, i) => {
+      const button = lapButtons[i] as HTMLButtonElement;
+      button.classList.toggle('selected', count === laps);
+      button.setAttribute('aria-pressed', String(count === laps));
+      button.disabled = !on || !offered(on).includes(count);
+    });
+  }
+  function pickLaps(count: number): void {
+    const on = courses.find((course) => course.id === picked);
+    if (!on || !offered(on).includes(count)) return;
+    laps = count;
+    handlers.onLaps?.(count);
+    showLaps();
+  }
   /** The course on offer: the highlight, the line and the blurb all follow it. */
   function pick(id: CourseId): void {
     picked = id;
+    showLaps();
     courses.forEach((course, i) => {
       const on = course.id === id;
       const button = buttons[i] as HTMLButtonElement;
@@ -275,6 +323,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       howto,
       el('p', 'menu-label', handlers.touch ? COPY.pickRaceTouch : COPY.pickRace),
       el('div', 'choices', ...buttons),
+      ...(lapsRow ? [lapsRow] : []),
       el('p', 'keys', COPY.keys),
       el('div', 'row', registerLink(handlers)),
       disclaimer(),
@@ -308,6 +357,11 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     if (arrow !== 0) {
       event.preventDefault();
       move(arrow);
+      return;
+    }
+    // A digit picks that many laps, where the course on offer has them.
+    if (/^[1-9]$/.test(event.key)) {
+      pickLaps(Number(event.key));
       return;
     }
     if (event.key !== ' ' && event.key !== 'Enter') return;

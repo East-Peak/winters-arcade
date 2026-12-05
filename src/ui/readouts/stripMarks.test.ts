@@ -32,6 +32,7 @@ const readout = (s: number): Readout => ({
   sector: 'winters-rd',
   toKom: 3000,
   toFinish: 5000,
+  lap: 1,
   gapAhead: null,
   offFront: null,
 });

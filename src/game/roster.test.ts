@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { courseDefinition, finishLine, firstOccurrence, loadTrack } from '../track';
 import { createRace } from './race';
-import { ROSTER, rosterFor } from './roster';
+import { markAt, ROSTER, rosterFor } from './roster';
 
 const slice = courseDefinition('slice');
 
@@ -62,5 +62,20 @@ describe('the roster in course terms', () => {
 
   it('keeps one attack mark per attack point', () => {
     for (const plan of ROSTER) expect(plan.attackFrom).toHaveLength(plan.attackBy.length);
+  });
+});
+
+describe('the roster on a race of several laps', () => {
+  const one = courseDefinition('winters');
+  const three = courseDefinition('winters', 3);
+
+  it('places every scripted attack on the last lap: the climb that decides the race is the last one', () => {
+    expect(markAt(one, 'kom')).toBe(3400);
+    expect(markAt(three, 'kom')).toBe(2 * 6000 + 3400);
+    expect(markAt(three, 'line')).toBe(2 * 6000 + 5985);
+    const single = rosterFor(one);
+    rosterFor(three).forEach((rider, i) => {
+      expect(rider.attacksAt).toEqual(single[i]!.attacksAt.map((at) => at + 12000));
+    });
   });
 });

@@ -57,13 +57,17 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   courses: readonly CourseChoice[];
   /** The course picked first (the one remembered, or the default). */
   initialCourse: CourseId;
+  /** The number of laps picked first (the one remembered); one when absent. */
+  initialLaps?: number;
+  /** Told when the player picks a number of laps on the title (to remember it). */
+  onLaps?(laps: number): void;
   /**
-   * Make the world that course's: the track, the readouts, the scene and everything else bound
-   * to it. Called before a race begins on a different course; `newRace` and `advance` then
-   * ride the new one.
+   * Make the world that course's, over that many laps: the track, the readouts, the scene and
+   * everything else bound to it. Called before a race begins on a different course or over a
+   * different number of laps; `newRace` and `advance` then ride the new one.
    */
-  activate(course: CourseId): void;
-  /** Best times, one per course. */
+  activate(course: CourseId, laps: number): void;
+  /** Best times, one per course and number of laps. */
   bests: Pick<Bests, 'record'>;
   /** A race in `wind` (the one drawn for this visit to the title). */
   newRace(wind: Wind, wild: Wild): Race;
@@ -107,6 +111,8 @@ export interface Game {
   readonly screen: ScreenState;
   /** The course picked: the one being raced, or last raced, or about to be on the title. */
   readonly course: CourseId;
+  /** How many laps the race on it is: the laps picked, where the course offers them, else one. */
+  readonly laps: number;
   /** The race now, and the step before it: frames are drawn between the two. */
   readonly race: Race;
   readonly shown: Race;
@@ -132,6 +138,12 @@ export function createGame(deps: GameDeps): Game {
   const { audio, view, reactions } = deps;
   let screen: ScreenState = 'title';
   let course: CourseId = deps.initialCourse;
+  /** The laps picked on the title, and the laps a course is raced over given that pick. */
+  let pickedLaps = deps.initialLaps ?? 1;
+  const lapsOn = (id: CourseId): number =>
+    deps.courses.find((c) => c.id === id)?.laps?.includes(pickedLaps) ? pickedLaps : 1;
+  /** The laps of the world as it is built now. */
+  let laps = lapsOn(course);
   let seed = deps.drawSeed?.() ?? 0;
   /** The wind this seed gives a course. */
   const windOf = (id: CourseId): Wind => deps.windFor?.(id, seed) ?? CALM;
@@ -153,6 +165,11 @@ export function createGame(deps: GameDeps): Game {
   const handlers: ScreenHandlers = {
     courses: deps.courses,
     selected: () => course,
+    laps: () => pickedLaps,
+    onLaps: (picked) => {
+      pickedLaps = picked;
+      deps.onLaps?.(picked);
+    },
     touch: deps.touch,
     onStart: (picked) => game.start(picked),
     onReplay: () => game.start(),
@@ -228,7 +245,7 @@ export function createGame(deps: GameDeps): Game {
   function bestTime(table: readonly Result[]): BestTime | null {
     const seconds = table.find((r) => r.isPlayer)?.totalTime;
     if (seconds === null || seconds === undefined) return null;
-    const { best, isNew } = deps.bests.record(course, seconds);
+    const { best, isNew } = deps.bests.record(course, seconds, laps);
     return { seconds: best, isNew };
   }
 
@@ -260,6 +277,9 @@ export function createGame(deps: GameDeps): Game {
     get course() {
       return course;
     },
+    get laps() {
+      return laps;
+    },
     get race() {
       return race;
     },
@@ -277,10 +297,13 @@ export function createGame(deps: GameDeps): Game {
     start(picked = course) {
       if (!move('start')) return;
       cancelPending();
-      // A different course is a different world: it is all rebuilt before the race is made.
-      if (picked !== course) {
+      // A different course, or the same over other laps, is a different world: it is all rebuilt
+      // before the race is made.
+      const wanted = lapsOn(picked);
+      if (picked !== course || wanted !== laps) {
         course = picked;
-        deps.activate(picked);
+        laps = wanted;
+        deps.activate(picked, wanted);
       }
       begin('newRace');
     },

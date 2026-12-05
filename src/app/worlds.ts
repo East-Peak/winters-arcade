@@ -46,9 +46,9 @@ export interface Worlds {
   readonly reactions: RaceReactions;
 }
 
-export function createWorlds(deps: WorldDeps, initial: CourseId): Worlds {
-  const build = (courseId: CourseId): World => {
-    const track = loadTrack(courseId);
+export function createWorlds(deps: WorldDeps, initial: CourseId, initialLaps = 1): Worlds {
+  const build = (courseId: CourseId, laps: number): World => {
+    const track = loadTrack(courseId, laps);
     const readouts = createReadouts({
       track,
       loop: courseProfile.points,
@@ -58,6 +58,7 @@ export function createWorlds(deps: WorldDeps, initial: CourseId): Worlds {
     readouts.setVisible(false);
     return {
       courseId,
+      laps,
       track,
       readouts,
       painter: createHudPainter({
@@ -86,6 +87,7 @@ export function createWorlds(deps: WorldDeps, initial: CourseId): Worlds {
       dispose: (old) => old.readouts.dispose(),
     },
     initial,
+    initialLaps,
   );
   return {
     world,

@@ -701,3 +701,76 @@ describe('pause menu', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('title screen: how many laps', () => {
+  const withLaps = (picked = 1) => {
+    let laps = picked;
+    const h = {
+      ...handlers(),
+      courses: (['winters', 'slice'] as const).map((id) => ({
+        id,
+        labels: loadTrack(id).course.labels,
+        laps: id === 'winters' ? [1, 2, 3] : [1],
+      })),
+      laps: () => laps,
+      onLaps: vi.fn((n: number) => void (laps = n)),
+    };
+    return h;
+  };
+  const lapButtons = (screen: HTMLElement): HTMLButtonElement[] => [
+    ...screen.querySelectorAll<HTMLButtonElement>('.laps button'),
+  ];
+
+  it('offers one, two or three laps of a circuit under the races, one picked', () => {
+    const screen = titleScreen(withLaps());
+    const row = screen.querySelector<HTMLElement>('.laps')!;
+    expect(row.previousElementSibling?.className).toBe('choices');
+    expect(row.hidden).toBe(false);
+    expect(row.querySelector('.laps-label')?.textContent).toBe(COPY.laps);
+    expect(lapButtons(screen).map((b) => b.textContent)).toEqual(['1', '2', '3']);
+    expect(lapButtons(screen).map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+  });
+
+  it('picks without starting, and says how long the race now is', () => {
+    const h = withLaps();
+    const screen = titleScreen(h);
+    lapButtons(screen)[2]!.click();
+    expect(h.onLaps).toHaveBeenCalledWith(3);
+    expect(h.onStart).not.toHaveBeenCalled();
+    expect(lapButtons(screen)[2]!.getAttribute('aria-pressed')).toBe('true');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 3 × about 4 minutes');
+    lapButtons(screen)[0]!.click();
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 4 minutes');
+  });
+
+  it('shows the remembered pick, and takes 1, 2 and 3 from the keys', () => {
+    const h = withLaps(2);
+    const screen = titleScreen(h);
+    document.body.replaceChildren(screen);
+    expect(lapButtons(screen)[1]!.getAttribute('aria-pressed')).toBe('true');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 × about 4 minutes');
+    tap('3');
+    expect(h.onLaps).toHaveBeenLastCalledWith(3);
+    tap('7');
+    expect(h.onLaps).toHaveBeenCalledTimes(1);
+    expect(h.onStart).not.toHaveBeenCalled();
+  });
+
+  it('is put away while a course that is ridden once is on offer, and for a game with no laps to pick', () => {
+    const h = withLaps(2);
+    const screen = titleScreen(h);
+    document.body.replaceChildren(screen);
+    tap('ArrowDown');
+    expect(screen.querySelector<HTMLElement>('.laps')!.hidden).toBe(true);
+    expect(choices(screen)[1]!.textContent).toBe('CANTELOW · ninety seconds');
+    tap('2');
+    expect(h.onLaps).not.toHaveBeenCalled();
+    tap('ArrowUp');
+    expect(screen.querySelector<HTMLElement>('.laps')!.hidden).toBe(false);
+    expect(titleScreen(handlers()).querySelector('.laps')).toBeNull();
+  });
+});
