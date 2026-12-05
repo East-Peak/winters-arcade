@@ -30,7 +30,7 @@ export interface TouchLayout {
   readonly action: Rect;
   /**
    * The room the start instruction has: off every region, and in portrait above the rider too.
-   * Portrait hangs it from the top of this; landscape stands it on the bottom.
+   * Portrait hangs it from the top of this; landscape stands it on the bottom, beside the road.
    */
   readonly hint: Rect;
   /** Diameters of the drawn PUSH and BOOST rings, 8 px clear of their regions' edges. */
@@ -111,10 +111,15 @@ export function touchLayout(
     const right = width - Math.max(10, insets.right) - HUD.rail - 6;
     hint = { l, r: Math.max(l + 120, right), t: top, b: top + HINT_ROOM };
   } else {
-    // Between the thumbs, just above the steering region.
-    const between = flip({ l: steer.r + GAP, r: ease.l - GAP, t: 0, b: 0 });
+    // Beside the road, over the steering thumb: the third of the width on the steering side, from
+    // the top bar's own end (style.css), standing 12 px above the steering region and no taller
+    // than the gap under the top bar (one 52 px row).
     const foot = steer.t - GAP;
-    hint = { l: between.l, r: Math.max(between.l + 120, between.r), t: foot - HINT_ROOM, b: foot };
+    const top = Math.max(t + 52, foot - HINT_ROOM);
+    hint =
+      hand === 'left'
+        ? { l: (2 * width) / 3, r: width - Math.max(16, insets.right), t: top, b: foot }
+        : { l: Math.max(12, insets.left), r: width / 3, t: top, b: foot };
   }
   return {
     landscape,

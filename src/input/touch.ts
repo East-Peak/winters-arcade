@@ -258,7 +258,7 @@ export function createTouchControls(root: HTMLElement, options: TouchOptions = {
     placeHint();
     return hadSize && was !== layout.landscape;
   };
-  /** The instruction: under the banners in portrait, between the thumbs in landscape (touchLayout). */
+  /** The instruction: under the banners in portrait, above the steering thumb in landscape (touchLayout). */
   const placeHint = (): void => {
     const { hint: room, landscape } = layout;
     hint.style.top = hint.style.bottom = '';
