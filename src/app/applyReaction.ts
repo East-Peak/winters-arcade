@@ -32,7 +32,7 @@ export function applyReaction(reaction: Reaction, ports: EffectPorts): void {
         ports.tracker.track(effect.name);
         break;
       case 'refYell':
-        ports.bubble.yell(effect.busts);
+        ports.bubble.yell(effect.busts, effect.repeat);
         break;
       case 'refHide':
         ports.bubble.hide();

@@ -12,6 +12,7 @@ describe('the ref arrives for a bust', () => {
       s: 1500 + TUNING.centerline.motoRange,
       d: GAME.moto.lane,
       suspicion: 0,
+      closeCalls: [],
       watching: true,
       glareLeft: 0,
     };

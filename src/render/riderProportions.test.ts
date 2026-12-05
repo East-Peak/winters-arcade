@@ -953,6 +953,34 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
   });
 });
 
+describe('the jersey ends in a clean line', () => {
+  it('has no triangle that blends jersey into shorts: the hem is a hard edge, not a ragged fade', () => {
+    for (const style of [0, 0.5, 1]) {
+      const a = createRider(1, false, 'round', style);
+      let jerseyTriangles = 0;
+      a.root.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        const color = o.geometry.getAttribute('color');
+        const index = o.geometry.getIndex();
+        if (!color || !index) return;
+        // Kit 1 is a teal jersey over near-black shorts: tell them apart by brightness.
+        const kind = (i: number): 'jersey' | 'shorts' | 'other' => {
+          const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+          if (Math.max(r, g, b) < 0.07) return 'shorts';
+          return g > 0.15 && g > 1.8 * r ? 'jersey' : 'other';
+        };
+        for (let t = 0; t < index.count; t += 3) {
+          const kinds = [kind(index.getX(t)), kind(index.getX(t + 1)), kind(index.getX(t + 2))];
+          if (kinds.includes('jersey')) jerseyTriangles++;
+          expect(kinds.includes('jersey') && kinds.includes('shorts')).toBe(false);
+        }
+      });
+      // The test really saw the jersey.
+      expect(jerseyTriangles).toBeGreaterThan(40);
+    }
+  });
+});
+
 describe('the glasses are a big modern one-piece shield', () => {
   const part = (name: string, style = 0): Mesh => {
     const a = createRider(1, false, 'round', style);

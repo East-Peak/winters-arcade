@@ -1,6 +1,7 @@
 import type { CourseId } from '../track/course';
 import type { LabOptions } from './cli';
 import { PERSONAS, type PersonaId } from './personas';
+import type { StyleId } from './styles';
 import { playRace, type RaceRecord } from './play';
 import { deriveSeed } from './rng';
 import { SCENARIOS, scenarioById } from './scenarios';
@@ -43,7 +44,7 @@ export function selection(options: LabOptions): Selection {
 /** A run of races `from` (inclusive) to `to` (exclusive) of one persona or scenario. */
 export interface Job {
   readonly course: CourseId;
-  readonly persona: PersonaId;
+  readonly persona: PersonaId | StyleId;
   readonly scenario?: string;
   readonly from: number;
   readonly to: number;
@@ -96,7 +97,7 @@ export function runJob(job: Job, masterSeed: number): RaceRecord[] {
 }
 
 export interface LabResults {
-  personas: Partial<Record<PersonaId, RaceRecord[]>>;
+  personas: Partial<Record<PersonaId | StyleId, RaceRecord[]>>;
   scenarios: Record<string, RaceRecord[]>;
   /** The undisturbed competent races the scenarios are paired with. */
   baseline: RaceRecord[];

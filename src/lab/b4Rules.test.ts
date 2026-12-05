@@ -99,7 +99,9 @@ describe('finishable', () => {
       for (const seed of FINISH_SEEDS) {
         const sit = time('sit-in', seed, wind);
         expect(sit.timedOut).toBe(false);
-        expect(sit.time as number).toBeLessThan(SIT_IN_BOUND);
+        // The sit-in rider drifts over the yellow line on some seeds and the ref now has it
+        // disqualified (no time): the bound is for the ones that finish, as in the band test above.
+        if (sit.status === 'finished') expect(sit.time as number).toBeLessThan(SIT_IN_BOUND);
         const cut = time('shoulder-cutter', seed, wind);
         expect(cut.time as number).toBeLessThan(SHOULDER_BOUND);
       }
