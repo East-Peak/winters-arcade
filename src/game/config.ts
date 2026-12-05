@@ -60,14 +60,8 @@ export const GAME = {
      */
     maxLoss: 19,
   },
-  /**
-   * Pushing on: this much extra power while held, for as long as the Legs last.
-   * `surcharge` is an option, off as shipped (`rate` 0): pushing drains Legs faster the longer a
-   * rider has pushed without a break. A rider's push load rises a second per second pushed and
-   * falls `rest` seconds per second not pushing; each second of load beyond `after` adds `rate`
-   * times the push drain. The balance league rides it as an alternative; nothing ships with it on.
-   */
-  push: { bonus: 0.35, surcharge: { rate: 0, after: 4, rest: 1 } },
+  /** Pushing on: this much extra power while held, for as long as the Legs last. */
+  push: { bonus: 0.35 },
   /** A blocker holding the front never goes under this share of the pace the field would ride. */
   block: { floor: 0.85 },
   /**

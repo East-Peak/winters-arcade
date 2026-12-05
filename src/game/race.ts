@@ -91,7 +91,6 @@ function startRider(profile: RiderProfile, isPlayer: boolean, start: StartConfig
     draft: 0,
     leader: null,
     draftTime: 0,
-    pushLoad: 0,
     holdCap: null,
     attacksUsed: 0,
     windUp: 0,
@@ -266,13 +265,6 @@ function moveRider(
   // Pushing on is a choice too, and only for as long as there is something to push with.
   const pushing = control.push === true && !easing && !held && canPush(effort);
   effort = tickEffort(effort, dt, { grade, draftReduction: reduction, easing, pushing });
-  const { surcharge } = GAME.push;
-  const rested = r.pushLoad - surcharge.rest * dt;
-  const pushLoad = pushing ? r.pushLoad + dt : rested <= 1e-9 ? 0 : rested; // snap float residue
-  if (pushing && surcharge.rate > 0 && pushLoad > surcharge.after) {
-    const extra = TUNING.effort.pushDrain * surcharge.rate * (pushLoad - surcharge.after) * dt;
-    effort = { ...effort, legs: Math.max(0, effort.legs - extra) };
-  }
   const penalty = tickPenalty(r.penalty, dt);
 
   let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
@@ -371,7 +363,6 @@ function moveRider(
       attacksUsed,
       windUp,
       pushing,
-      pushLoad,
       easing,
       offRoad,
       draft: reduction,

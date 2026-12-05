@@ -36,8 +36,6 @@ export interface Rider {
   readonly leader: number | null;
   /** Seconds of unbroken drafting. */
   readonly draftTime: number;
-  /** Push load, seconds: up a second per second pushed, down `GAME.push.surcharge.rest` per second not. */
-  readonly pushLoad: number;
   /** Speed cap while held by the moto, or null. */
   readonly holdCap: number | null;
   /** How many of this rider's scripted attacks have been spent (AI only). */
