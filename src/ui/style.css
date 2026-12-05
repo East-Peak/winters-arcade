@@ -546,9 +546,10 @@ body {
  *   portrait:  [you panel ........ ] [pause]   then the course strip across: one slim top bar.
  *              The race rail runs down the right edge from under it to above BOOST.
  *   landscape: [you panel] [course strip .......] [pause]: one row. The rail stands over EASE.
- * The controls (src/input/touch.ts): the left thumb's two arrows bottom left; the right thumb's
- * PUSH bottom right, BOOST above it, EASE beside it. No minimap, no sound toggle while racing
- * (it is in the pause menu), no boost box: the pips sit on the BOOST button.
+ * The controls (src/input/touch.ts, touchLayout.ts) publish their regions on the stage as
+ * --ctl-<region>-l/t/r/b (px from the stage's top left) and --ctl-ring-action; the HUD keeps
+ * clear of them. No minimap, no sound toggle while racing (it is in the pause menu), no boost
+ * box: the pips sit inside the action region.
  */
 #stage.touch {
   --hud-top: max(10px, env(safe-area-inset-top, 0px));
@@ -563,22 +564,6 @@ body {
   --hud-lad-w: 76px;
   --hud-strip-top: calc(var(--hud-top) + var(--hud-you-h) + 4px);
   --hud-below: calc(var(--hud-strip-top) + var(--hud-strip-h) + 6px);
-  /* The thumb controls. */
-  --ctl-l: max(16px, calc(env(safe-area-inset-left, 0px) + 8px));
-  --ctl-r: max(16px, calc(env(safe-area-inset-right, 0px) + 8px));
-  --ctl-b: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px));
-  --ctl-gap: 10px;
-  --ctl-key: 72px;
-  --ctl-push: 108px;
-  --ctl-boost: 92px;
-  --ctl-ease: 64px;
-  /* Portrait: EASE tops the right thumb's column (PUSH, BOOST, EASE), clear of the rider, who
-     rides at the bottom centre. Landscape puts it beside PUSH instead. */
-  --ctl-boost-top: calc(var(--ctl-b) + var(--ctl-push) + var(--ctl-gap) + var(--ctl-boost));
-  --ctl-ease-r: calc(var(--ctl-r) + (var(--ctl-push) - var(--ctl-ease)) / 2);
-  --ctl-ease-b: calc(var(--ctl-boost-top) + var(--ctl-gap));
-  /* The top of the right thumb's column, from the bottom of the screen. */
-  --ctl-col-top: calc(var(--ctl-ease-b) + var(--ctl-ease));
 }
 @media (orientation: landscape) {
   #stage.touch {
@@ -588,22 +573,8 @@ body {
     --hud-strip-top: var(--hud-top);
     --hud-strip-h: var(--hud-you-h);
     --hud-you-h: 52px;
-    --hud-lad-w: 72px;
+    --hud-lad-w: 64px;
     --hud-below: calc(var(--hud-top) + var(--hud-you-h) + 6px);
-    --ctl-push: 96px;
-    /* EASE beside PUSH: the rider rides in the middle, far from the right edge. */
-    --ctl-ease-r: calc(var(--ctl-r) + var(--ctl-push) + var(--ctl-gap));
-    --ctl-ease-b: calc(var(--ctl-b) + (var(--ctl-push) - var(--ctl-ease)) / 2);
-    --ctl-col-top: var(--ctl-boost-top);
-  }
-}
-/* Safari's own bars can leave a landscape phone under 300px: the right thumb's column shrinks. */
-@media (orientation: landscape) and (max-height: 299px) {
-  #stage.touch {
-    --ctl-push: 84px;
-    --ctl-boost: 80px;
-    --ctl-ease: 56px;
-    --ctl-key: 64px;
   }
 }
 /*
@@ -687,15 +658,14 @@ body {
  * paints over the controls and lets every touch through, so a tap on the pips is a tap on BOOST.
  */
 .touch .hud-pad {
-  --pad-w: calc(var(--ctl-boost) * 0.66);
+  --pad-w: calc(var(--ctl-ring-action, 64px) * 0.72);
   position: absolute;
-  right: calc(
-    var(--ctl-r) + (var(--ctl-push) - var(--ctl-boost)) / 2 + (var(--ctl-boost) - var(--pad-w)) / 2
-  );
-  bottom: calc(var(--ctl-boost-top) - var(--ctl-boost) * 0.83);
+  left: calc((var(--ctl-action-l) + var(--ctl-action-r)) / 2 - var(--pad-w) / 2);
+  top: calc((var(--ctl-action-t) + var(--ctl-action-b)) / 2 + var(--ctl-ring-action, 64px) * 0.1);
   width: var(--pad-w);
   padding: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 2px;
@@ -708,12 +678,13 @@ body {
   visibility: hidden;
 }
 .touch .hud-pad .hud-pips {
-  gap: 3px;
+  gap: 2px;
 }
 .touch .hud-pad .hud-pips u {
   box-sizing: border-box;
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
+  border-width: 1.5px;
   flex: none;
 }
 .touch .hud-pad .hud-stack {
@@ -842,6 +813,14 @@ body {
     justify-items: start;
   }
 }
+/* Mirrored, the rail stands at the left over EASE: the banners take the right side instead. */
+@media (orientation: landscape) {
+  .touch[data-hand='left'] .popups {
+    left: auto;
+    right: calc(var(--hud-r) + 6px);
+    justify-items: end;
+  }
+}
 
 /* ---------- The ref's speech bubble ---------- */
 .bubble {
@@ -885,24 +864,30 @@ body {
   display: block;
   margin: 10px auto 0;
 }
-/* A portrait phone's right thumb owns the right edge (PUSH, BOOST and EASE up to mid-screen on a
-   short one): the bubble hangs under the top bar, left of that column, above the arrows. */
+/* The ref's bubble keeps off every thumb region. Portrait: under the top bar, beside the effort
+   column (left of it, or right of it mirrored), above the steering region. Landscape: between
+   the steering region and EASE, whichever side each is on. */
 @media (orientation: portrait) {
   .touch .bubble {
     top: var(--hud-below);
     left: var(--hud-l);
-    right: calc(var(--ctl-r) + var(--ctl-push) + 8px);
+    right: calc(100% - var(--ctl-action-l) + 8px);
     width: auto;
     transform: rotate(1.5deg);
     padding: 10px 12px 12px;
   }
+  .touch[data-hand='left'] .bubble {
+    left: calc(var(--ctl-action-r) + 8px);
+    right: var(--hud-r);
+  }
 }
-/* A landscape phone's thumbs hold both bottom corners and the right edge: the bubble keeps to
-   the middle, between the steering pad and the right thumb's EASE, under the top bar. */
 @media (orientation: landscape) {
   .touch .bubble {
     top: var(--hud-below);
-    width: min(460px, calc(100% - 2 * (var(--ctl-ease-r) + var(--ctl-ease) + 8px)));
+    left: calc(min(var(--ctl-steer-r), var(--ctl-ease-r)) + 8px);
+    right: calc(100% - max(var(--ctl-steer-l), var(--ctl-ease-l)) + 8px);
+    width: auto;
+    transform: rotate(1.5deg);
     font-size: clamp(15px, 4.2vmin, 22px);
     padding: 10px 14px 12px;
   }
@@ -1320,10 +1305,10 @@ body {
 }
 
 /* ---------- Touch controls ---------- */
-/* Placed by src/input/touch.ts from the --ctl-* lengths above. BOOST's label rides high in
-   the ring, so its pips (.hud-pad) have the lower part. */
-#touch .wa-action {
-  padding-bottom: calc(var(--ctl-boost, 92px) * 0.2);
+/* Placed by src/input/touch.ts from the shared layout. The action's label rides high in its
+   ring, so its pips (.hud-pad) have the lower part. */
+#touch .wa-action .wa-ring {
+  padding-bottom: calc(var(--ctl-ring-action, 64px) * 0.22);
 }
 
 /* ---------- Sound toggle ---------- */

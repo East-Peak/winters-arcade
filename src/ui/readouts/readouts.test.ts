@@ -727,8 +727,9 @@ describe('ladder: on a phone', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
+        // The first observer watches the lane; the next one only the rail's height (railFits).
         constructor(callback: typeof measured) {
-          measured = callback;
+          measured ??= callback;
         }
         observe(): void {
           measured?.([{ contentRect: { height: heightPx } }]);

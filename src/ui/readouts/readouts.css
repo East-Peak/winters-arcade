@@ -768,11 +768,15 @@
   margin: -5px 0 0 2px;
   border-width: 2.5px;
 }
-/* The rail: portrait, down the right edge from under the top bar to above the thumb's column. */
+/*
+ * The rail: portrait, down the right edge from under the top bar to 12 px above the action
+ * region (the steering region, mirrored, starts lower still). Under 100 px tall it hides
+ * (radar.ts, railFits) rather than squeeze its dots; the tactics chip stays.
+ */
 .touch .wr-radar {
   right: var(--hud-r);
   top: var(--hud-below);
-  bottom: calc(var(--ctl-col-top) + 12px);
+  bottom: calc(100% - var(--ctl-action-t) + 12px);
   height: auto;
   width: var(--hud-lad-w);
   padding: 6px 6px 6px 8px;
@@ -835,6 +839,13 @@
 .touch .wr-tactic:empty {
   display: none;
 }
+/* Too short to read: the rail hides, its tactics chip does not. */
+.touch .wr-radar.wr-cramped {
+  visibility: hidden;
+}
+.touch .wr-radar.wr-cramped .wr-tactic {
+  visibility: visible;
+}
 /* The climb card: under the banners' slot, left of the rail. */
 .touch .wr-card {
   left: calc(var(--hud-l) + 6px);
@@ -878,9 +889,18 @@
     padding: 2px 8px 3px;
     gap: 1px;
   }
+  /* Landscape: the rail stands over EASE, on the side away from the road's centre. */
   .touch .wr-radar {
-    right: calc(var(--ctl-r) + var(--ctl-push) + var(--ctl-gap));
-    bottom: calc(var(--ctl-b) + (var(--ctl-push) + var(--ctl-ease)) / 2 + 10px);
+    right: auto;
+    left: calc(var(--ctl-ease-r) - var(--hud-lad-w));
+    bottom: calc(100% - var(--ctl-ease-t) + 12px);
+  }
+  .touch[data-hand='left'] .wr-radar {
+    left: var(--ctl-ease-l);
+  }
+  .touch[data-hand='left'] .wr-tactic {
+    right: auto;
+    left: calc(100% + 6px);
   }
   .touch .wr-card {
     left: calc(var(--hud-l) + var(--hud-you-w) + 6px);

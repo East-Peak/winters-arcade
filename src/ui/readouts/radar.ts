@@ -153,6 +153,10 @@ function createLabel() {
   };
 }
 
+/** Under this many px tall the rail's dots cannot be read apart: it hides instead (a phone's short screens). */
+export const RAIL_MIN_PX = 100;
+export const railFits = (heightPx: number): boolean => heightPx >= RAIL_MIN_PX;
+
 export function createRadar(
   kits: readonly string[],
   trims: readonly string[] = [],
@@ -217,6 +221,7 @@ export function createRadar(
   setSizes(DEFAULT_LANE_PX, DEFAULT_SIZES);
 
   let observer: ResizeObserver | undefined;
+  let railObserver: ResizeObserver | undefined;
   if (typeof ResizeObserver !== 'undefined') {
     observer = new ResizeObserver((entries) => {
       const height = entries[0]?.contentRect.height ?? 0;
@@ -235,6 +240,11 @@ export function createRadar(
       });
     });
     observer.observe(lane);
+    // The whole rail's height decides whether it shows (visibility only: its size never changes).
+    railObserver = new ResizeObserver(() => {
+      root.classList.toggle('wr-cramped', !railFits(root.getBoundingClientRect().height));
+    });
+    railObserver.observe(root);
   }
 
   /** Trend words, held per label so a rider hovering at the deadband cannot flicker. */
@@ -336,6 +346,7 @@ export function createRadar(
     },
     dispose() {
       observer?.disconnect();
+      railObserver?.disconnect();
     },
   };
 }
