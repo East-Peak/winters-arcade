@@ -43,6 +43,17 @@ export function rigForAspect(aspect: number): CameraRig {
   return aspect < 1 ? PORTRAIT_RIG : LANDSCAPE_RIG;
 }
 
+/**
+ * How far down the screen (0 top, 1 bottom) a rig draws a point `ahead` metres up the road from
+ * the rider and `up` metres above it, on a flat, straight road. The camera does not roll, so this
+ * holds wherever across the road the point is. The phone layout asks it where the rider is.
+ */
+export function flatRoadDown(rig: CameraRig, ahead: number, up: number): number {
+  const pitch = Math.atan2(rig.height - 1, rig.back + rig.lookAhead);
+  const below = Math.atan2(rig.height - up, rig.back + ahead);
+  return 0.5 + Math.tan(below - pitch) / (2 * Math.tan((rig.fov * Math.PI) / 360));
+}
+
 export interface CameraPose {
   position: { x: number; y: number; z: number };
   target: { x: number; y: number; z: number };

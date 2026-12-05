@@ -2,7 +2,14 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { touchLayout } from '../input/touchLayout';
 import { loadTrack, sampleAt, toWorld, type Track } from '../track';
-import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG, rigForAspect, type CameraRig } from './camera';
+import {
+  cameraPose,
+  flatRoadDown,
+  LANDSCAPE_RIG,
+  PORTRAIT_RIG,
+  rigForAspect,
+  type CameraRig,
+} from './camera';
 
 const track = loadTrack('slice');
 
@@ -170,6 +177,20 @@ describe('where the portrait camera puts the rider on a phone', () => {
   it('keeps the riders bunched just behind in the picture', () => {
     // The bottom edge of the screen is at least 5 m behind the rider (the old rig stopped at 2 m).
     expect(down(PORTRAIT_RIG, 390 / 844, -5, 0)).toBeLessThan(1);
+  });
+});
+
+describe('the flat-road rule of thumb the layout uses', () => {
+  it('says where a point is drawn, the same as the camera itself does', () => {
+    for (const rig of [PORTRAIT_RIG, LANDSCAPE_RIG, OLD_PORTRAIT])
+      for (const [ahead, up] of [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [30, 0],
+        [-4, 1],
+      ] as const)
+        expect(flatRoadDown(rig, ahead, up)).toBeCloseTo(down(rig, 0.5, ahead, up), 9);
   });
 });
 

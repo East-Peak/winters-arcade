@@ -28,6 +28,11 @@ export interface TouchLayout {
   readonly push: Rect;
   readonly ease: Rect;
   readonly action: Rect;
+  /**
+   * The room the start instruction has: off every region, and in portrait above the rider too.
+   * Portrait hangs it from the top of this; landscape stands it on the bottom.
+   */
+  readonly hint: Rect;
   /** Diameters of the drawn PUSH and BOOST rings, 8 px clear of their regions' edges. */
   readonly rings: { readonly push: number; readonly action: number };
 }
@@ -36,6 +41,17 @@ export interface TouchLayout {
 export const STEER_INSET = 40;
 /** The dead gap between stacked effort regions. */
 export const GAP = 12;
+
+/** The tallest the start instruction gets: four lines of it, with its padding and border. */
+export const HINT_ROOM = 96;
+/**
+ * What the phone HUD takes in portrait (style.css, readouts.css): the top bar ends 112 px under the
+ * safe top, then a 24 px row for the tactics chip, 72 px of banners and a 50 px climb card; the race
+ * rail is 76 px wide down the right edge, whichever hand steers.
+ */
+const HUD = { bar: 112, banners: 24 + 72 + 50, rail: 76 };
+/** The top of the player's helmet is never higher than this share of a portrait screen (camera.ts). */
+const RIDER_TOP = 0.6;
 
 const clamp = (lo: number, v: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const ring = (R: Rect, most: number): number => Math.min(most, R.r - R.l - 16, R.b - R.t - 16);
@@ -84,6 +100,22 @@ export function touchLayout(
   }
   const flip = (R: Rect): Rect =>
     hand === 'left' ? { l: l + r - R.r, r: l + r - R.l, t: R.t, b: R.b } : R;
+  let hint: Rect;
+  if (!landscape) {
+    // Under the banners and the card where the screen is tall enough for that; always above BOOST
+    // and above the rider, who is on the start line while this is up.
+    const top = Math.max(
+      t + HUD.bar,
+      Math.min(t + HUD.bar + HUD.banners, Math.min(action.t, RIDER_TOP * height) - GAP - HINT_ROOM),
+    );
+    const right = width - Math.max(10, insets.right) - HUD.rail - 6;
+    hint = { l, r: Math.max(l + 120, right), t: top, b: top + HINT_ROOM };
+  } else {
+    // Between the thumbs, just above the steering region.
+    const between = flip({ l: steer.r + GAP, r: ease.l - GAP, t: 0, b: 0 });
+    const foot = steer.t - GAP;
+    hint = { l: between.l, r: Math.max(between.l + 120, between.r), t: foot - HINT_ROOM, b: foot };
+  }
   return {
     landscape,
     safe,
@@ -91,6 +123,7 @@ export function touchLayout(
     push: flip(push),
     ease: flip(ease),
     action: flip(action),
+    hint,
     rings: { push: ring(push, 96), action: ring(action, 80) },
   };
 }

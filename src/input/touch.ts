@@ -258,24 +258,14 @@ export function createTouchControls(root: HTMLElement, options: TouchOptions = {
     placeHint();
     return hadSize && was !== layout.landscape;
   };
-  /** The instruction: above the steering region in portrait, between the thumbs in landscape. */
+  /** The instruction: under the banners in portrait, between the thumbs in landscape (touchLayout). */
   const placeHint = (): void => {
-    const g = layout;
-    hint.style.left = hint.style.right = hint.style.top = hint.style.bottom = hint.style.width = '';
-    const gap = 12;
-    if (!g.landscape) {
-      const col = hand === 'left' ? g.push.r : g.push.l;
-      const width = Math.max(120, Math.abs(col - (hand === 'left' ? g.safe.r : g.safe.l)) - gap);
-      hint.style.width = px(width);
-      hint.style.left = px(hand === 'left' ? g.safe.r - width : g.safe.l);
-      hint.style.bottom = px(root.getBoundingClientRect().height - g.steer.t + gap);
-    } else {
-      const left = hand === 'left' ? g.ease.r + gap : g.steer.r + gap;
-      const right = hand === 'left' ? g.steer.l - gap : g.ease.l - gap;
-      hint.style.left = px(left);
-      hint.style.width = px(Math.max(120, right - left));
-      hint.style.bottom = px(root.getBoundingClientRect().height - g.steer.t + gap);
-    }
+    const { hint: room, landscape } = layout;
+    hint.style.top = hint.style.bottom = '';
+    hint.style.left = px(room.l);
+    hint.style.width = px(room.r - room.l);
+    if (landscape) hint.style.bottom = px(root.getBoundingClientRect().height - room.b);
+    else hint.style.top = px(room.t);
   };
   const hideHint = (): void => {
     hint.hidden = true;

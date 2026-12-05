@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { flatRoadDown, PORTRAIT_RIG } from '../render/camera';
 import {
+  HINT_ROOM,
   STEER_INSET,
   regionAt,
   touchLayout,
@@ -188,5 +190,68 @@ describe('mirrored (?hand=left)', () => {
       expect(m[k].t).toBe(a[k].t);
     }
     expect(m.rings).toEqual(a.rings);
+  });
+});
+
+describe('the start instruction has its own place', () => {
+  const portrait = [
+    ...PHONES.filter(([, w, h]) => w < h),
+    ['iPhone SE (2nd)', 375, 667, { top: 20, right: 0, bottom: 0, left: 0 }] as (typeof PHONES)[0],
+  ];
+  const hands = ['right', 'left'] as const;
+  /** The top of the player's helmet, 2 m up to be safe, as the portrait camera draws it: px down the stage. */
+  const helmet = (height: number): number => flatRoadDown(PORTRAIT_RIG, 0, 2) * height;
+
+  it.each(portrait)(
+    '%s: above the rider, so it never hides the player on the start line',
+    (_, w, h, insets) => {
+      for (const hand of hands) {
+        const g = touchLayout(w, h, insets, hand);
+        expect(g.hint.b - g.hint.t).toBe(HINT_ROOM);
+        expect(g.hint.b).toBeLessThanOrEqual(helmet(h) - 12);
+      }
+    },
+  );
+
+  it.each(portrait)('%s: off every control, 12 px clear above BOOST', (_, w, h, insets) => {
+    for (const hand of hands) {
+      const g = touchLayout(w, h, insets, hand);
+      for (const k of REGIONS) expect(overlap(g.hint, g[k])).toBe(false);
+      expect(g.hint.b).toBeLessThanOrEqual(g.action.t - 12);
+    }
+  });
+
+  it.each(portrait)(
+    '%s: under the top bar, left of the race rail, wide enough for three lines',
+    (_, w, h, insets) => {
+      for (const hand of hands) {
+        const g = touchLayout(w, h, insets, hand);
+        // The top bar ends 112 px under the safe top; the rail is 76 px wide at the right edge (style.css).
+        expect(g.hint.t).toBeGreaterThanOrEqual(g.safe.t + 112);
+        expect(g.hint.l).toBe(g.safe.l);
+        expect(g.hint.r).toBeLessThanOrEqual(w - Math.max(10, insets.right) - 76 - 6);
+        expect(g.hint.r - g.hint.l).toBeGreaterThanOrEqual(200);
+      }
+    },
+  );
+
+  it('on a tall phone starts under the banners and the climb card', () => {
+    // 112 px of top bar, a 24 px chip row, 72 px of banners and a 50 px card under the safe top.
+    const g = touchLayout(390, 844, { top: 47, right: 0, bottom: 34, left: 0 });
+    expect(g.hint.t).toBe(47 + 112 + 24 + 72 + 50);
+  });
+
+  it('in landscape stays where it was: between the thumbs, its foot 12 px above the steering region', () => {
+    const insets = { top: 0, right: 47, bottom: 21, left: 47 };
+    const g = touchLayout(844, 390, insets);
+    expect(g.hint).toEqual({
+      l: g.steer.r + 12,
+      r: g.ease.l - 12,
+      t: g.steer.t - 12 - HINT_ROOM,
+      b: g.steer.t - 12,
+    });
+    const m = touchLayout(844, 390, insets, 'left');
+    expect(m.hint.l).toBe(m.ease.r + 12);
+    expect(m.hint.r).toBe(m.steer.l - 12);
   });
 });
