@@ -12,6 +12,7 @@
  * comes back. The state kept is the rules' own: how often each kind of contact is worth
  * saying (the latches) and the sweep judge's verdict on the "clean line".
  */
+import { cupLeftBy } from '../game/cups';
 import { allyBlocksFor } from '../game/tacticsLine';
 import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '../game/news';
 import { SURPRISE_PRIME_ID } from '../game/racePrimes';
@@ -58,6 +59,8 @@ export interface Reaction {
 }
 
 const NOTHING: Reaction = { effects: [], popups: [] };
+/** How often a race explains the cup a leading player rode over and did not get. */
+const CUP_LEFT_TIMES = 2;
 const sound = (name: SoundName): Effect => ({ kind: 'sound', name });
 const say = (
   key: PopupKey,
@@ -96,6 +99,12 @@ export function createRaceReactions(track: Track): RaceReactions {
   const emptyNag = createEmptyBoostNag();
   /** The player's ally has been said to block for them, this race. */
   let allyBlockSaid = false;
+  /**
+   * The cup the leading player is riding over that the rule keeps for the riders behind (-1 when
+   * none), and how often that has been explained this race: twice is enough to learn it.
+   */
+  let cupLeft = -1;
+  let cupLeftSaid = 0;
 
   /** The launch pads, per showing: a boost lit on one says what the pad gave. */
   const onAPad = padTest(track);
@@ -287,6 +296,15 @@ export function createRaceReactions(track: Track): RaceReactions {
         say('allyBlock', 'coach', ally, allyBlockPopup(nameOf(race, ally, 'Your ally')), 'cool'),
       );
     }
+    // The leading player rode over a cup and it stayed on the road: say why, whatever rule is in
+    // force, and only when that rule is what kept it from them (as the leader).
+    const left = race.phase === 'racing' ? cupLeftBy(race, track, 0) : null;
+    const leftNow = left?.why === 'leader' ? left.index : -1;
+    if (leftNow >= 0 && leftNow !== cupLeft && cupLeftSaid < CUP_LEFT_TIMES) {
+      cupLeftSaid++;
+      popups.push(say('cupLeft', 'coach', 0, POPUPS.cupLeft, 'cool'));
+    }
+    cupLeft = leftNow;
     return popups.length > 0 ? { effects: [], popups } : NOTHING;
   }
 
@@ -323,6 +341,8 @@ export function createRaceReactions(track: Track): RaceReactions {
       offRoadContact.reset();
       emptyNag.reset();
       allyBlockSaid = false;
+      cupLeft = -1;
+      cupLeftSaid = 0;
     },
   };
 }

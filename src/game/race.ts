@@ -23,7 +23,6 @@ import {
 } from '../sim';
 import {
   finishLine,
-  nearestLap,
   occurrenceIndex,
   pieces,
   raceDistance,
@@ -37,6 +36,7 @@ import type { Track } from '../track/types';
 import { NO_WILD, type Wild } from '../track/wild';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
+import { cupBars, cupLap } from './cups';
 import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
@@ -735,51 +735,23 @@ function advance(
   // Boosts on the road. The first rider through who may take it does (the rider leading the race
   // may not, as shipped), and it comes back a few seconds later. An AI rider who gets one uses
   // it — with the usual tell.
-  const { along, across } = GAME.pickups.reach;
   const now = race.time + dt;
   const lapLength = track.length;
   // Who may take a cup (GAME.pickups.leaderTakes; 0, the shipped game, bars the leader; 1 nobody).
-  const cupRule: number = GAME.pickups.leaderTakes;
-  let leading = -1;
-  let clear = Infinity;
-  if (cupRule !== 1) {
-    riders.forEach((r, i) => {
-      if (r.finishTime === null && (leading < 0 || r.s > (riders[leading] as Rider).s)) leading = i;
-    });
-    const front = riders[leading];
-    if (front) {
-      let next = -Infinity;
-      riders.forEach((r, i) => {
-        if (i !== leading && r.finishTime === null && r.s > next) next = r.s;
-      });
-      clear = (front.s - next) / Math.max(front.v, GAME.minHoldSpeed);
-    }
-  }
-  const barred = (r: Rider, i: number): boolean => {
-    if (cupRule === 4) return r.effort.attackTimeLeft > 0;
-    if (i !== leading) return false;
-    if (cupRule === 2) return clear >= GAME.pickups.leaderClear;
-    if (cupRule === 3) return r.effort.matches >= GAME.pickups.leaderBelow;
-    if (cupRule === 5) return r.effort.matches < GAME.pickups.leaderBelow;
-    return true;
-  };
+  const barred = cupBars(riders);
   const pickups = race.pickups.map((pickup, index) => {
     if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;
     let taker = -1;
     let lap = 0;
     riders.forEach((r, i) => {
       if (i === 0 && !judged) return;
-      if (cupRule !== 1 && barred(r, i)) return;
+      if (barred(r, i) !== null) return;
       // A rider already carrying the most they can leaves the cup where it lies.
       if (r.effort.matches >= TUNING.effort.maxMatches) return;
-      // The cup is one thing on the road, met once a lap: it is the lap whose showing is nearest.
-      const nearest = course.laps === 1 ? 0 : nearestLap(course, pickup.s, r.s);
-      const near =
-        Math.abs(pickup.s + nearest * lapLength - r.s) <= along &&
-        Math.abs(pickup.d - r.d) <= across;
-      if (near && (taker < 0 || r.s > (riders[taker] as Rider).s)) {
+      const near = cupLap(course, lapLength, pickup, r);
+      if (near !== null && (taker < 0 || r.s > (riders[taker] as Rider).s)) {
         taker = i;
-        lap = nearest;
+        lap = near;
       }
     });
     if (taker < 0) return pickup;

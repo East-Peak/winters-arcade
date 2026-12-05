@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GAME } from '../game/config';
 import { createRace } from '../game/race';
 import { scene } from '../game/testScene';
 import type { Race, RaceEvent, Rider } from '../game/types';
@@ -312,12 +313,16 @@ describe('the coaching checks', () => {
     ]);
   });
 
+  /** The player in the sweep on the legal side, a rider up the road (so the cups there are the player's to take). */
+  const sweeping = (s: number): Race =>
+    race(s / 10, { s, d: clear }, { index: 1, patch: { s: s + 50 } });
+
   it('praises a clean line once, after a sweep ridden on the legal side', () => {
     const top = firstOccurrence(track.course, 'kom').at;
     const reactions = createRaceReactions(track);
     const said: string[] = [];
     for (let s = top + 100; s <= top + 530; s += 20)
-      reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
+      reactions.coach(sweeping(s)).popups.forEach((p) => said.push(p.text));
     expect(said).toMatchObject([POPUPS.cleanLine]);
   });
 
@@ -328,7 +333,7 @@ describe('the coaching checks', () => {
       const said: string[] = [];
       for (let s = top + 100; s <= top + 530; s += 20) {
         if (s === top + 200) reactions.react({ type: 'closeCall' }, race(s / 10, { s: spoilAt }));
-        reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
+        reactions.coach(sweeping(s)).popups.forEach((p) => said.push(p.text));
       }
       return said;
     };
@@ -342,7 +347,7 @@ describe('the coaching checks', () => {
     reactions.react({ type: 'bust', busts: 1 }, race(1, { s: top + 300 }));
     const said: string[] = [];
     for (let s = top + 100; s <= top + 530; s += 20)
-      reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
+      reactions.coach(sweeping(s)).popups.forEach((p) => said.push(p.text));
     expect(said).toMatchObject([]);
   });
 
@@ -535,5 +540,61 @@ describe('the player’s ally blocks for the player (B4)', () => {
   it('is never said on the slice, where nobody blocks', () => {
     const reactions = createRaceReactions(track);
     expect(reactions.coach(race(30)).popups).toEqual([]);
+  });
+});
+
+describe('the leading player rides over a cup the rule keeps for the chasers', () => {
+  const cups = base.pickups;
+  /** The player on cup `index`, leading the race unless `led` puts rider 1 up the road. */
+  const onCup = (index: number, time: number, player: Partial<Rider> = {}, led = false): Race =>
+    race(
+      time,
+      { s: cups[index]!.s, d: cups[index]!.d, v: 15, ...player },
+      led ? { index: 1, patch: { s: cups[index]!.s + 50 } } : undefined,
+    );
+  const said = (r: { popups: readonly { key: string }[] }) => r.popups.map((p) => p.key);
+
+  it('says so once as the player passes it, in a line a phone can hold', () => {
+    const fx = createRaceReactions(track);
+    expect(fx.coach(onCup(0, 30)).popups).toMatchObject([
+      { key: 'cupLeft', source: 'coach', rider: 0, text: POPUPS.cupLeft, tone: 'cool' },
+    ]);
+    // Still on the same cup the next steps: nothing more.
+    expect(said(fx.coach(onCup(0, 30.02)))).toEqual([]);
+    expect(said(fx.coach(onCup(0, 30.04)))).toEqual([]);
+    // No longer than the longest toast the phone already shows.
+    expect(POPUPS.cupLeft.length).toBeLessThanOrEqual(POPUPS.feedAhead.length);
+  });
+
+  it('says it at most twice a race, and again in a new race', () => {
+    const fx = createRaceReactions(track);
+    expect(said(fx.coach(onCup(0, 30)))).toEqual(['cupLeft']);
+    expect(said(fx.coach(race(40, { s: cups[0]!.s + 100 })))).toEqual([]);
+    expect(said(fx.coach(onCup(1, 50)))).toEqual(['cupLeft']);
+    expect(said(fx.coach(race(55, { s: cups[1]!.s + 100 })))).toEqual([]);
+    expect(said(fx.coach(onCup(2, 60)))).toEqual([]);
+    fx.reset();
+    expect(said(fx.coach(onCup(2, 5)))).toEqual(['cupLeft']);
+  });
+
+  it('says nothing when the rule did not keep the cup from the player', () => {
+    const quiet = (r: Race) => expect(said(createRaceReactions(track).coach(r))).toEqual([]);
+    // Not leading: the cup is the player's to take.
+    quiet(onCup(0, 30, {}, true));
+    // The rack is full: the carry limit left it, not the rule.
+    quiet(
+      onCup(0, 30, { effort: { ...base.riders[0]!.effort, matches: TUNING.effort.maxMatches } }),
+    );
+    // The race is over.
+    quiet({ ...onCup(0, 30), phase: 'finished' });
+    // Another rule: with every rider free to take a cup, nobody was kept from one.
+    const pickups = GAME.pickups as { leaderTakes: number };
+    const shipped = pickups.leaderTakes;
+    pickups.leaderTakes = 1;
+    try {
+      quiet(onCup(0, 30));
+    } finally {
+      pickups.leaderTakes = shipped;
+    }
   });
 });

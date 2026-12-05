@@ -59,6 +59,8 @@ export const POLICY = {
   // Cues about nobody, and other riders' news.
   feedAhead: { size: 'toast', priority: 50, expiryMs: 2500, paced: false },
   windUp: { size: 'toast', priority: 30, expiryMs: 1500, paced: false },
+  // Why the cup the leading player rode over is still on the road: a toast, never over a warning.
+  cupLeft: { size: 'toast', priority: 32, expiryMs: 2000, paced: false },
   // The player's ally holds the front for the player's move: news about another rider, a toast.
   allyBlock: { size: 'toast', priority: 35, expiryMs: 3000, paced: false },
 } as const satisfies Record<string, CalloutRow>;

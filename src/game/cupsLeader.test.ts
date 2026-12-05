@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadTrack } from '../track/courses';
+import { TUNING } from '../sim';
 import { GAME } from './config';
+import { cupLeftBy } from './cups';
 import { createRace, stepRace } from './race';
 import type { Race } from './types';
 
@@ -109,5 +111,43 @@ describe('cups and the rider leading the race', () => {
     expect(taker(atCup(40, 1, 3))).toBe(-1);
     expect(taker(atCup(-200, 1, 3))).toBe(-1);
     expect(taker(atCup(-200, 1))).toBe(0);
+  });
+});
+
+describe('saying which rider a rule kept from a cup', () => {
+  /** A third of a second on: the player is on the cup, as the rules just judged it. */
+  const onCup = (ahead: number, matches = 1, burning = 0): Race => {
+    let race = atCup(ahead, matches, burning);
+    for (let i = 0; i < 20; i++) race = stepRace(race, { steer: 0, action: false }, track);
+    return race;
+  };
+
+  it('names the cup the leading player rode over and why', () => {
+    expect(cupLeftBy(onCup(-200), track, 0)).toEqual({ index: 0, why: 'leader' });
+  });
+
+  it('says nothing of a rider who is not leading, or who is nowhere near a cup', () => {
+    expect(cupLeftBy(onCup(40), track, 0)).toBeNull();
+    expect(cupLeftBy(onCup(-200), track, 1)).toBeNull();
+  });
+
+  it('says nothing when it was the carry limit, not the rule, that left the cup', () => {
+    expect(cupLeftBy(onCup(-200, TUNING.effort.maxMatches), track, 0)).toBeNull();
+  });
+
+  it('says nothing of a cup that is not on the road', () => {
+    const race = onCup(-200);
+    const gone = { ...race, pickups: race.pickups.map((p) => ({ ...p, taken: true })) };
+    expect(cupLeftBy(gone, track, 0)).toBeNull();
+  });
+
+  it('follows the rule in force: nothing in mode 1, the boost count in mode 3, the flame in mode 4', () => {
+    pickups.leaderTakes = 1;
+    expect(cupLeftBy(onCup(-200), track, 0)).toBeNull();
+    Object.assign(pickups, { leaderTakes: 3, leaderBelow: 2 });
+    expect(cupLeftBy(onCup(-200, 1), track, 0)).toBeNull();
+    expect(cupLeftBy(onCup(-200, 2), track, 0)).toEqual({ index: 0, why: 'leader' });
+    pickups.leaderTakes = 4;
+    expect(cupLeftBy(onCup(40, 1, 3), track, 0)).toEqual({ index: 0, why: 'alight' });
   });
 });
