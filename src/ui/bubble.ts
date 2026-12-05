@@ -4,7 +4,8 @@ import { el } from './dom';
 /**
  * How long the bubble can be argued with, from the yell, in play time. The ref's hold is 1.5 s
  * (the sim's, and it stays the sim's); that was too short to reach the button with a mouse, so
- * the bubble outlasts it.
+ * the bubble outlasts it. Not on a touch screen: the thumb button argues there, and on a phone a
+ * lingering bubble covers the road ahead and the banners.
  */
 export const ARGUE_WINDOW_MS = 5000;
 /** The ref's answer stays at least this long, however late the argument came. */
@@ -16,7 +17,10 @@ export interface RefBubble {
   yell(bust: number, repeat?: boolean): void;
   /** Tap-to-argue: your excuse, and the ref's answer. Does nothing if already argued. */
   argue(): boolean;
-  /** The ref lets the rider go: the bubble stays to be argued with, the one button boosts again. */
+  /**
+   * The ref lets the rider go: the one button boosts again. The bubble stays to be argued with,
+   * except on a touch screen, where it comes down now.
+   */
   release(): void;
   /** Every frame: takes the bubble down once its time is up. */
   tick(): void;
@@ -32,8 +36,11 @@ export interface RefBubble {
 export interface RefBubbleOptions {
   /** Play time, ms (the pause-aware clock): a pause does not use the window up. */
   now?: () => number;
-  /** There is a keyboard: the button names the key that argues. Not on a touch screen. */
-  keys?: boolean;
+  /**
+   * A touch screen: the thumb button argues. No key is named on the bubble's button, and the
+   * bubble comes down when the ref lets go.
+   */
+  touch?: boolean;
 }
 
 /** The busted scene's dialogue: one yell, one optional excuse, and it never changes the penalty. */
@@ -44,7 +51,8 @@ export function createRefBubble(onArgue: () => void, options: RefBubbleOptions =
   const line = el('span');
   const argueButton = el('button', 'btn ghost', COPY.argue);
   argueButton.type = 'button';
-  const keyCap = options.keys ? el('kbd') : null;
+  const touch = options.touch === true;
+  const keyCap = touch ? null : el('kbd');
   if (keyCap) {
     // For the eye only: a reader hears ARGUE, and the shortcut from the attribute.
     keyCap.setAttribute('aria-hidden', 'true');
@@ -90,6 +98,8 @@ export function createRefBubble(onArgue: () => void, options: RefBubbleOptions =
     },
     release() {
       hold(false);
+      // A settled bubble (disqualified) has no time limit, and stays.
+      if (touch && until !== null) api.hide();
     },
     tick() {
       if (until !== null && now() >= until) api.hide();

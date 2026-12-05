@@ -45,10 +45,10 @@ describe("the ref's bubble once the player's race is over", () => {
 });
 
 /** A bubble on a clock the test moves by hand (play time, ms). */
-function timed(keys = false) {
+function timed(touch = false) {
   let at = 1000;
   const onArgue = vi.fn();
-  const bubble = createRefBubble(onArgue, { now: () => at, keys });
+  const bubble = createRefBubble(onArgue, { now: () => at, touch });
   return { bubble, onArgue, wait: (ms: number) => ((at += ms), bubble.tick()) };
 }
 
@@ -132,11 +132,30 @@ describe('how long the ref can be argued with', () => {
   });
 });
 
+describe('on a touch screen the thumb button argues, so the bubble does not linger', () => {
+  it('comes down when the ref lets go, as it always did: the road and the banners are clear', () => {
+    const { bubble } = timed(true);
+    bubble.yell(1);
+    expect(bubble.canArgue).toBe(true);
+    bubble.release();
+    expect(bubble.root.hidden).toBe(true);
+    expect(bubble.open).toBe(false);
+  });
+
+  it('a disqualified rider’s bubble still stays to be read', () => {
+    const { bubble } = timed(true);
+    bubble.yell(3);
+    bubble.settle();
+    bubble.release();
+    expect(bubble.root.hidden).toBe(false);
+  });
+});
+
 describe('the argue button names its key, where there is a keyboard', () => {
   const cap = (root: HTMLElement) => root.querySelector('button kbd');
 
   it('Space while the ref has you, Enter once let go', () => {
-    const { bubble } = timed(true);
+    const { bubble } = timed();
     bubble.yell(1);
     expect(cap(bubble.root)!.textContent).toBe(COPY.argueKeyHeld);
     bubble.release();
@@ -146,7 +165,7 @@ describe('the argue button names its key, where there is a keyboard', () => {
   });
 
   it('the key cap is for the eye: the button is still read as ARGUE', () => {
-    const { bubble } = timed(true);
+    const { bubble } = timed();
     bubble.yell(1);
     expect(cap(bubble.root)!.getAttribute('aria-hidden')).toBe('true');
     expect(bubble.root.querySelector('button')!.getAttribute('aria-keyshortcuts')).toBe(
@@ -155,7 +174,7 @@ describe('the argue button names its key, where there is a keyboard', () => {
   });
 
   it('names no key on a touch screen: the thumb button already says ARGUE', () => {
-    const { bubble } = timed(false);
+    const { bubble } = timed(true);
     bubble.yell(1);
     expect(cap(bubble.root)).toBeNull();
     expect(bubble.root.querySelector('button')!.textContent).toBe(COPY.argue);

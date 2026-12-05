@@ -94,7 +94,7 @@ const touch = createTouchControls(must<HTMLElement>('#touch'), {
 const input = combineInputs(createKeyboardInput(window), touch);
 const bubble = createRefBubble(() => audio.event('uiTap'), {
   now: () => clock.now(),
-  keys: !touchDevice,
+  touch: touchDevice,
 });
 const screens = document.createElement('div');
 screens.className = 'screens-layer';

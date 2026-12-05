@@ -826,7 +826,9 @@ body {
 .bubble {
   position: absolute;
   left: 50%;
-  top: 30%;
+  /* Clear of a banner (206px down, see .popups): the bubble outlasts the ref's hold here, and the
+     "back in the race" banner comes up while it is still on screen. */
+  top: max(30%, 280px);
   transform: translateX(-50%) rotate(1.5deg);
   width: min(86vw, 460px);
   box-sizing: border-box;
