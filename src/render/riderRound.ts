@@ -446,6 +446,8 @@ export interface RoundJoints {
 
 export interface RoundBody {
   rig: RoundRig;
+  /** The kit as the figure wears it: the colors given, made bolder with the style. */
+  kit: Kit;
   lean: Group;
   torso: Group;
   legs: readonly [Mesh, Mesh];
@@ -870,6 +872,121 @@ function frameMesh(k = 1): Lump {
   return lump;
 }
 
+/**
+ * The bike of the far rider (`riderFar.ts`), in the bike's own space: the same frame, bars, saddle
+ * and wheels at the same places and sizes, as three-sided tubes and ten-sided wheels, without the
+ * hoods (the hands cover them), the saddle (the rider sits on it), the spokes or the drivetrain.
+ */
+export function farBikeLump(rig: RoundRig): Lump {
+  const k = rig.tube;
+  const f = PALETTE.bike;
+  const lump = new Lump();
+  const v = (p: readonly number[], x = 0): V3 => at(x, p[0]!, p[1]!);
+  const bracket = v(BRACKET);
+  const T = TUBE_RADIUS;
+  rod(lump, v(TOP_TUBE_REAR), v(TOP_TUBE_FRONT), T.top * k, f, 3);
+  rod(lump, bracket, v(DOWN_TUBE_FRONT), T.down * k, f, 4);
+  // The seat tube and the post above it are one line to the saddle.
+  rod(
+    lump,
+    bracket,
+    at(0, SADDLE_TOP[0] - 0.025, SADDLE_TOP[1] - 0.025 / Math.tan(SEAT_ANGLE)),
+    T.seat * k,
+    f,
+    3,
+  );
+  rod(lump, v(HEAD_TUBE_BOTTOM), v(STEERER_TOP), T.top * 1.15 * k, f, 3);
+  rod(lump, v(STEERER_TOP), v(BAR_CLAMP), T.top * 0.8 * k, f, 3);
+  for (const x of [-1, 1]) {
+    const axle = at(x * 0.06, REAR_AXLE[0], REAR_AXLE[1]);
+    rod(lump, at(x * 0.015, BRACKET[0], BRACKET[1]), axle, T.stay * k, f, 3);
+    rod(
+      lump,
+      at(x * 0.012, SEAT_TUBE_TOP[0] - 0.03, SEAT_TUBE_TOP[1] + 0.008),
+      axle,
+      T.stay * k,
+      f,
+      3,
+    );
+    rod(
+      lump,
+      at(x * 0.05, FORK_CROWN_Y, FORK_CROWN_Z),
+      at(x * 0.055, FRONT_AXLE[0], FRONT_AXLE[1]),
+      T.fork * k,
+      f,
+      3,
+    );
+  }
+  // The bar: the tops across the clamp, and each side's bend down to the drop as a few straight runs.
+  rod(
+    lump,
+    at(-BAR_HALF_WIDTH, BAR_CLAMP[0], BAR_CLAMP[1]),
+    at(BAR_HALF_WIDTH, BAR_CLAMP[0], BAR_CLAMP[1]),
+    (TOPS_SECTION[0] / 2) * k,
+    TAPE,
+    4,
+  );
+  const pts = BAR.points;
+  const kept = pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i + 1 < kept.length; i++) {
+      const [a, b] = [kept[i]!, kept[i + 1]!];
+      rod(lump, at(side * a[2], a[0], a[1]), at(side * b[2], b[0], b[1]), 0.0125 * k, TAPE, 3);
+    }
+  }
+  // The wheels: the deep rim and the tire as one closed band of three edges (the rim's inner edge and
+  // the tire's two shoulders), turned about the axle. Round, so they need not turn.
+  const tireDepth = TIRE_DEPTH * rig.tire;
+  const rimInner = WHEEL_R - tireDepth - RIM_DEPTH;
+  const w = 0.0125 * rig.tire;
+  for (const axle of [REAR_AXLE, FRONT_AXLE]) {
+    const section = (x: number, r: number, color: number): Ring => ({
+      c: at(x, axle[0], axle[1]),
+      u: at(0, r, 0),
+      v: at(0, 0, r),
+      color,
+    });
+    lump.loft(
+      [
+        section(0, rimInner, RIM_COLOR),
+        section(-w, WHEEL_R - 0.004, PALETTE.tire),
+        section(w, WHEEL_R - 0.004, PALETTE.tire),
+      ],
+      FAR_WHEEL_SIDES,
+      undefined,
+      true,
+    );
+  }
+  return lump;
+}
+
+/** How many straight edges a far wheel has around. */
+export const FAR_WHEEL_SIDES = 10;
+
+/** The far rider's cranks and chainring, in the crank's own space (it turns with the pedals): two arms and a disc. */
+export function farCrankLump(rig: RoundRig): Lump {
+  const lump = new Lump();
+  const armX = crankArmX(rig.pedalX, rig.shoe);
+  for (const [x, length] of [
+    [-armX, CRANK],
+    [armX, -CRANK],
+  ] as const) {
+    rod(lump, at(x, 0, 0), at(x, length, 0), 0.0125 * rig.tube, CRANK_COLOR, 3);
+  }
+  const ring = (x: number, r: number): Ring => ({
+    c: at(x, 0, 0),
+    u: at(0, r, 0),
+    v: at(0, 0, r),
+    color: CHAINRING_COLOR,
+  });
+  // A thin cone either side of the ring's edge: a disc from the left and from the right.
+  lump.loft(
+    [ring(CHAINRING_X - 0.004, 0), ring(CHAINRING_X, 0.1), ring(CHAINRING_X + 0.004, 0)],
+    6,
+  );
+  return lump;
+}
+
 const CRANK_COLOR = 0x2c2c33;
 const BB_COLOR = 0x24222a;
 const CHAINRING_COLOR = 0x4b4c56;
@@ -1143,12 +1260,20 @@ export interface Detail {
   plain?: boolean;
   /** Joint balls and hands as the thinnest solids. */
   coarse?: boolean;
+  /** When thinning by `step`, keep the rings either side of a change of color: cuffs and sock tops stay crisp. */
+  hems?: boolean;
 }
 
 const thin = (rings: Ring[], d: Detail): Ring[] => {
   const step = d.step ?? 1;
   if (step <= 1) return rings;
-  return rings.filter((_, i) => i % step === 0 || i === rings.length - 1);
+  // A hem is two rings close together, one in each color: with `hems` both stay, or the color
+  // would blend across the whole stretch to the next ring kept.
+  const hem = (i: number): boolean =>
+    d.hems === true &&
+    ((i > 0 && rings[i]!.color !== rings[i - 1]!.color) ||
+      (i + 1 < rings.length && rings[i]!.color !== rings[i + 1]!.color));
+  return rings.filter((_, i) => i % step === 0 || i === rings.length - 1 || hem(i));
 };
 
 /** The body (torso, three-pocket band, neck): one mesh in torso space, no limbs or head. */
@@ -2241,6 +2366,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
 
   return {
     rig,
+    kit,
     lean,
     torso,
     legs: [legMeshes[0]!, legMeshes[1]!],

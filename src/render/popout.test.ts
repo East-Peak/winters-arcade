@@ -150,3 +150,27 @@ describe('what a ride followed', () => {
     expect(kinds.get('trees')).toMatchObject({ objects: 1, far: 1, tallestFar: 0 });
   });
 });
+
+describe('riders are followed too', () => {
+  const tall = [400, 100, 440, 200] as const; // 100 px tall
+  it('lets a far rider be as tall as the nearest one the cap can send far, and no taller', () => {
+    expect(farLimit('riders')).toBe(90);
+    expect(farButTall(frame(0, obj('rider 7', 'far', mid, 'riders')), SCREEN)).toEqual([]);
+    expect(farButTall(frame(0, obj('rider 7', 'far', tall, 'riders')), SCREEN)).toHaveLength(1);
+    expect(farButTall(frame(0, obj('rider 7', 'near', tall, 'riders')), SCREEN)).toEqual([]);
+  });
+
+  it('fails a rider that flips between near and far and back within a few steps', () => {
+    const ride = ['near', 'far', 'near', 'near'].map((model, i) =>
+      frame(i * 5, obj('rider 3', model as Obj['model'], mid, 'riders')),
+    );
+    expect(flickers(ride).map((v) => v.rule)).toEqual(['flicker']);
+  });
+
+  it('passes a rider that goes far once and stays far', () => {
+    const ride = ['near', 'near', 'far', 'far', 'far'].map((model, i) =>
+      frame(i * 5, obj('rider 3', model as Obj['model'], mid, 'riders')),
+    );
+    expect(flickers(ride)).toEqual([]);
+  });
+});

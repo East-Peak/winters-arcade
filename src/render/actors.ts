@@ -51,16 +51,17 @@ function wheel(radius: number, width: number, z: number): Mesh {
   return mesh;
 }
 
+/** The soft dark of a blob shadow: one material per shadow (the far riders' shadows share one, `riderFar.ts`). */
+export const shadowMaterial = (): MeshBasicMaterial =>
+  new MeshBasicMaterial({
+    color: PALETTE.shadow,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+  });
+
 export function blobShadow(radiusX: number, radiusZ: number): Mesh {
-  const mesh = new Mesh(
-    new CircleGeometry(1, 10),
-    new MeshBasicMaterial({
-      color: PALETTE.shadow,
-      transparent: true,
-      opacity: 0.32,
-      depthWrite: false,
-    }),
-  );
+  const mesh = new Mesh(new CircleGeometry(1, 10), shadowMaterial());
   mesh.rotation.x = -Math.PI / 2;
   mesh.scale.set(radiusX, radiusZ, 1);
   mesh.position.y = 0.05;
@@ -115,6 +116,8 @@ export interface RiderActor {
   /** Rolls with the bike into corners. */
   lean: Group;
   legs: readonly [Mesh, Mesh];
+  /** The blob shadow on the road under the rider. */
+  shadow: Mesh;
   wake: Mesh;
   wakeMaterial: MeshBasicMaterial;
   /** The shelter the wake is laid along now (so it is only redrawn when it moves). */
@@ -131,6 +134,8 @@ export interface RiderActor {
   exertion?: { value: number; time: number };
   /** The round model's dimensions at its style (the lab and the tests read them). */
   rig?: RoundRig;
+  /** The round model's kit as it is worn (bolder with the style): the far model is dressed from it. */
+  dressed?: Kit;
 }
 
 /** The kit a rider wears: the one given, or the palette's kit of a place in the six. */
@@ -198,7 +203,8 @@ export function createRider(
     lean.add(marker);
   }
 
-  root.add(blobShadow(0.55, 1.1));
+  const shadow = blobShadow(0.55, 1.1);
+  root.add(shadow);
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
@@ -207,6 +213,7 @@ export function createRider(
     torso,
     lean,
     legs,
+    shadow,
     wake,
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
@@ -232,7 +239,8 @@ function createRoundRider(wears: number | Kit, isPlayer: boolean, style: number)
     marker.name = 'marker';
     body.lean.add(marker);
   }
-  root.add(blobShadow(0.55 * body.rig.grow, 1.1 * body.rig.grow));
+  const shadow = blobShadow(0.55 * body.rig.grow, 1.1 * body.rig.grow);
+  root.add(shadow);
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
@@ -241,11 +249,13 @@ function createRoundRider(wears: number | Kit, isPlayer: boolean, style: number)
     torso: body.torso,
     lean: body.lean,
     legs: body.legs,
+    shadow,
     wake,
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
     pedal: body.pedal,
     rig: body.rig,
+    dressed: body.kit,
     faceCamera: body.faceCamera,
     joints: body.joints,
   };
@@ -375,7 +385,8 @@ function createFineRider(wears: number | Kit, isPlayer: boolean): RiderActor {
     lean.add(marker);
   }
 
-  root.add(blobShadow(0.55, 1.1));
+  const shadow = blobShadow(0.55, 1.1);
+  root.add(shadow);
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
@@ -384,6 +395,7 @@ function createFineRider(wears: number | Kit, isPlayer: boolean): RiderActor {
     torso,
     lean,
     legs,
+    shadow,
     wake,
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },

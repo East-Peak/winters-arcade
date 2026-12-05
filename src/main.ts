@@ -33,6 +33,7 @@ import {
   parseFlyby,
   parseMotoChase,
   placeMotoAhead,
+  parseLod,
   parseResolution,
   parseRiderModel,
   parseStyle,
@@ -349,6 +350,8 @@ async function boot(): Promise<void> {
     look: {
       res: parseResolution(params, DEV_AIDS),
       riders: parseRiderModel(params, DEV_AIDS),
+      // Dev aid: `?lod=near|far` draws every rider as one model, to compare the two.
+      lod: parseLod(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS),
       // `?picture=a|b|c|d` (any build): the same game drawn four ways, to compare edges.
@@ -394,6 +397,7 @@ async function boot(): Promise<void> {
         frame: drawn.lastFrame,
         bakery: drawn.bakeState,
         breakdown: drawn.breakdown(),
+        riderModels: drawn.riderModels,
       };
     }
     if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));

@@ -67,7 +67,16 @@ const BAKE_SLICE_MS = 8;
 export const BAKE_NEAR_RANGE = 130;
 import { mergeStatic } from './mergeStatic';
 import { withRunOut } from './runout';
-import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
+import {
+  DEFAULT_RIDER_MODEL,
+  DEFAULT_STYLE,
+  internalHeights,
+  type RiderLodMode,
+  type RiderModel,
+} from './look';
+import { FarPack } from './riderFar';
+import { lodScore, nearCap, nextNear } from './riderLod';
+import { material as riderMaterial } from './riderRound';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { flyTarget, locate, type FlyPose } from './fly';
 import { pictureSize, type Picture } from './picture';
@@ -90,6 +99,8 @@ export interface SceneOptions {
   look?: {
     res: number | null;
     riders: RiderModel;
+    /** Dev aid: every rider as the near model, or as the far one (the game goes by distance). */
+    lod?: RiderLodMode;
     cam?: TestCamera | null;
     /** The round riders' caricature, 0 (life) to 1 (toy). */
     style?: number;
@@ -203,6 +214,10 @@ export class GameScene {
   private backdropStep = 0;
   private zones: SceneryTable;
   private readonly riders: RiderActor[] = [];
+  /** Which riders are drawn in full (`riderLod.ts`); the rest are in the far pack. */
+  private riderNear: boolean[] = [];
+  /** Every far rider in one mesh: made when the first rider goes far. */
+  private farPack: FarPack | null = null;
   /** The ref's moto; absent for the first frames when `deferActors` is on. */
   private moto: MotoActor | null = null;
   /** Built right after the first frame is presented, when `deferActors` is on. */
@@ -471,6 +486,10 @@ export class GameScene {
       if (!(obj instanceof InstancedMesh) && !this.frustum.intersectsSphere(sphere)) return;
       let n = (g.getIndex()?.count ?? g.getAttribute('position').count) / 3;
       if (obj instanceof InstancedMesh) n *= obj.count;
+      if (obj === this.farPack?.mesh) {
+        add('riders far', this.farPack.triangles);
+        return;
+      }
       let kind = 'other';
       for (let p: Object3D | null = obj; p; p = p.parent) {
         if (['terrain', 'road', 'props', 'traffic', 'backdrop'].includes(p.name)) {
@@ -541,6 +560,15 @@ export class GameScene {
             : 'hidden';
       for (const item of crowd.items) add(item, model);
     }
+    // The riders: the near model, or the far one in the pack.
+    const models = this.riderModels;
+    this.riders.forEach((actor, i) => {
+      const p = actor.root.position;
+      add(
+        { id: `rider ${i}`, kind: 'riders', x: p.x, y: p.y, z: p.z, width: 1.2, height: 2.4 },
+        models[i] as string,
+      );
+    });
     // The flat things have one model, drawn with their tile: `near` while the tile is, `hidden` when the scene culls it.
     for (const { mesh, item } of this.flatProbe) add(item, mesh.visible ? 'near' : 'hidden');
     return out;
@@ -882,6 +910,7 @@ export class GameScene {
     this.frustum.setFromProjectionMatrix(
       this.projView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse),
     );
+    this.chooseRiderModels();
     const sphere = new Sphere();
     for (const crowd of this.crowds) {
       const shown = chooseCrowd(
@@ -917,6 +946,58 @@ export class GameScene {
       // After the next frame has begun, so the first one is already on screen.
       requestAnimationFrame(() => setTimeout(build, 0));
     }
+  }
+
+  /**
+   * Settles, for this frame's camera, which riders are drawn in full and which as far riders
+   * (`riderLod.ts`). A far rider keeps its own draft chevrons on the road: only its body and bike
+   * and its shadow move to the far pack. Only the round model has a far version. On the podium
+   * everyone is drawn in full.
+   */
+  private chooseRiderModels(): void {
+    const riders = this.riders;
+    if (riders.length === 0 || !riders[0]?.dressed) return;
+    const eye = this.camera.position;
+    const distance = riders.map((a) => a.root.position.distanceTo(eye));
+    const mode = this.podium ? 'near' : (this.options.look?.lod ?? 'auto');
+    this.riderNear =
+      mode === 'auto'
+        ? nextNear(
+            this.riderNear,
+            riders.map((a, i) => {
+              const p = a.root.position;
+              const ahead =
+                (p.x - eye.x) * this.forward.x +
+                (p.y - eye.y) * this.forward.y +
+                (p.z - eye.z) * this.forward.z;
+              return lodScore(distance[i] as number, ahead);
+            }),
+            nearCap(riders.length),
+          )
+        : riders.map(() => mode === 'near');
+    const far: RiderActor[] = [];
+    riders.forEach((actor, i) => {
+      const near = this.riderNear[i] !== false;
+      actor.lean.visible = near;
+      actor.shadow.visible = near;
+      if (!near && actor.root.visible) far.push(actor);
+    });
+    if (far.length === 0 && !this.farPack) return;
+    if (!this.farPack) {
+      this.farPack = new FarPack(
+        riders.length,
+        riderMaterial(this.options.look?.style ?? DEFAULT_STYLE),
+      );
+      this.scene.add(this.farPack.mesh, this.farPack.shadows);
+    }
+    this.farPack.draw(far);
+  }
+
+  /** Which model each rider was drawn with last frame, in roster order (the probe reads it). */
+  get riderModels(): ('near' | 'far' | 'hidden')[] {
+    return this.riders.map((actor, i) =>
+      !actor.root.visible ? 'hidden' : this.riderNear[i] === false ? 'far' : 'near',
+    );
   }
 
   /** Swaps the far country's shape when the road has moved a sixteenth of the way from valley to hills. */

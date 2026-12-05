@@ -32,10 +32,14 @@ export const FAR_PX = {
   mast: 220,
   tower: 160,
   boulders: 70,
+  // A rider is far past 45 m (some 30 px), or when a big field's nearer riders have taken the few places drawn in
+  // full: the nearest a far rider then comes on the chase camera is about 20 m, some 75 px. The far rider is the
+  // near one's own shapes on its own joints, made to be looked at that size (scripts/rider-lod-sheet.mjs).
+  riders: 90,
 };
 
 /** The kinds that must never flicker between near and far. */
-export const FLICKER_KINDS = ['people', 'photo', 'farm machines', 'buildings', 'cattle'];
+export const FLICKER_KINDS = ['people', 'photo', 'farm machines', 'buildings', 'cattle', 'riders'];
 
 export const farLimit = (kind) => FAR_PX[kind] ?? 60;
 

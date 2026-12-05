@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { lodScore, nearCap, nextNear, RIDER_LOD } from './riderLod';
+
+const { farAt, band } = RIDER_LOD;
+const all = (n: number, near: boolean): boolean[] => Array.from({ length: n }, () => near);
+
+describe('which riders are drawn in full', () => {
+  it('is everyone, for six riders close to the camera', () => {
+    expect(nextNear(all(6, true), [16, 18, 20, 22, 24, 26], nearCap(6))).toEqual(all(6, true));
+    // ...whatever they were drawn as before.
+    expect(nextNear(all(6, false), [16, 18, 20, 22, 24, 26], nearCap(6))).toEqual(all(6, true));
+  });
+
+  it('never caps the six: only distance sends one of them far', () => {
+    expect(nearCap(6)).toBe(6);
+    expect(nearCap(2)).toBe(2);
+    const near = nextNear(all(6, true), [16, 18, 20, 22, 24, farAt + band], nearCap(6));
+    expect(near).toEqual([true, true, true, true, true, false]);
+  });
+
+  it('goes far past the far distance and comes back inside it, with a band between where it keeps what it was', () => {
+    const one = (was: boolean, d: number): boolean => nextNear([was], [d], 6)[0]!;
+    expect(one(true, farAt + band / 2 + 0.1)).toBe(false);
+    expect(one(false, farAt - band / 2 - 0.1)).toBe(true);
+    for (const d of [farAt - band / 2 + 0.1, farAt, farAt + band / 2 - 0.1]) {
+      expect(one(true, d)).toBe(true);
+      expect(one(false, d)).toBe(false);
+    }
+  });
+
+  it('never flickers for a rider hovering at the far distance', () => {
+    let near = true;
+    let changes = 0;
+    for (let i = 0; i < 200; i++) {
+      const next: boolean = nextNear([near], [farAt + Math.sin(i) * (band / 2 - 0.5)], 6)[0]!;
+      if (next !== near) changes++;
+      near = next;
+    }
+    expect(changes).toBe(0);
+  });
+
+  it('draws only the nearest few of a big field in full', () => {
+    const cap = nearCap(20);
+    expect(cap).toBe(5);
+    const distances = Array.from({ length: 20 }, (_, i) => 16 + i * 1.5);
+    const near = nextNear(all(20, true), distances, cap);
+    // The first evaluation of a new race: the nearest `cap`, and the one in the keep band behind them.
+    expect(near.filter(Boolean).length).toBeLessThanOrEqual(cap + 1);
+    expect(near.slice(0, cap)).toEqual(all(cap, true));
+    expect(near.slice(cap + 1)).toEqual(all(20 - cap - 1, false));
+  });
+
+  it('never draws more than the cap and one in full, however the bunch churns', () => {
+    const cap = nearCap(20);
+    let near = all(20, false);
+    let seed = 7;
+    const random = (): number => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const distances = Array.from({ length: 20 }, (_, i) => 16 + i * 1.2);
+    for (let frame = 0; frame < 2000; frame++) {
+      for (let i = 0; i < 20; i++)
+        distances[i] = Math.max(5, distances[i]! + (random() - 0.5) * 0.6);
+      near = nextNear(near, distances, cap);
+      expect(near.filter(Boolean).length).toBeLessThanOrEqual(cap + 1);
+      // The nearest of all is always in full.
+      expect(near[distances.indexOf(Math.min(...distances))]).toBe(true);
+    }
+  });
+
+  it('holds riders at the edge of the cap: two trading places settle at once and never flip back', () => {
+    const cap = 5;
+    const base = [10, 12, 14, 16, 18, 20, 22, 24];
+    let near = nextNear(all(8, false), base, cap);
+    expect(near).toEqual([true, true, true, true, true, false, false, false]);
+    let changes = 0;
+    for (let i = 0; i < 100; i++) {
+      const d = [...base];
+      // The riders ranked fifth and sixth trade places, back and forth.
+      if (i % 2 === 0) [d[4], d[5]] = [d[5]!, d[4]!];
+      const next = nextNear(near, d, cap);
+      changes += next.filter((v, k) => v !== near[k]).length;
+      near = next;
+    }
+    // The sixth comes near the first time it is fifth, and from then on both keep what they have.
+    expect(changes).toBe(1);
+    expect(near.filter(Boolean)).toHaveLength(cap + 1);
+  });
+
+  it('is settled by the list alone: the same answer whichever order the riders are listed in', () => {
+    const d = [30, 12, 55, 18, 41, 16, 20, 25];
+    const near = nextNear(all(8, true), d, 3);
+    const flipped = nextNear(all(8, true), [...d].reverse(), 3).reverse();
+    expect(flipped).toEqual(near);
+  });
+});
+
+describe('the score a rider is ranked by', () => {
+  it('is the distance from the camera for a rider in front of it', () => {
+    expect(lodScore(20, 15)).toBe(20);
+  });
+
+  it('counts a rider behind the camera as further away, the more the further behind', () => {
+    expect(lodScore(6, -2)).toBeGreaterThan(6);
+    expect(lodScore(12, -10)).toBeGreaterThan(lodScore(6, -2));
+    // Just behind and about to come past: still ahead of a rider well up the road.
+    expect(lodScore(4, -1)).toBeLessThan(lodScore(20, 20));
+  });
+});
