@@ -90,7 +90,7 @@ export interface SceneOptions {
     cam?: TestCamera | null;
     /** The round riders' caricature, 0 (life) to 1 (toy). */
     style?: number;
-    /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Today's picture when absent. */
+    /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Picture a when absent (the labs); the game passes d. */
     picture?: Picture;
   };
 }
