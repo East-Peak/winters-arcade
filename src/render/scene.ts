@@ -75,7 +75,7 @@ import {
   type RiderModel,
 } from './look';
 import { FarPack } from './riderFar';
-import { lodScore, nearCap, nextNear } from './riderLod';
+import { lodScore, nearCap, nextNear, RIDER_LOD } from './riderLod';
 import { material as riderMaterial } from './riderRound';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { flyTarget, locate, type FlyPose } from './fly';
@@ -218,6 +218,7 @@ export class GameScene {
   private riderNear: boolean[] = [];
   /** Every far rider in one mesh: made when the first rider goes far. */
   private farPack: FarPack | null = null;
+  private readonly riderSight = new Sphere();
   /** The ref's moto; absent for the first frames when `deferActors` is on. */
   private moto: MotoActor | null = null;
   /** Built right after the first frame is presented, when `deferActors` is on. */
@@ -966,12 +967,13 @@ export class GameScene {
         ? nextNear(
             this.riderNear,
             riders.map((a, i) => {
-              const p = a.root.position;
-              const ahead =
-                (p.x - eye.x) * this.forward.x +
-                (p.y - eye.y) * this.forward.y +
-                (p.z - eye.z) * this.forward.z;
-              return lodScore(distance[i] as number, ahead, i === 0);
+              this.riderSight.set(a.root.position, RIDER_LOD.sightRadius);
+              this.riderSight.center.y += 1.2;
+              return lodScore(
+                distance[i] as number,
+                this.frustum.intersectsSphere(this.riderSight),
+                i === 0,
+              );
             }),
             nearCap(riders.length),
           )

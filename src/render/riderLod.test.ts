@@ -98,23 +98,31 @@ describe('which riders are drawn in full', () => {
 
 describe('the score a rider is ranked by', () => {
   it('is nothing at all for the player, who is therefore always drawn in full', () => {
-    expect(lodScore(16, 12, true)).toBe(0);
+    expect(lodScore(16, true, true)).toBe(0);
     // Riders behind the player sit nearer the chase camera than the player does: the player still ranks first.
     const scores = [
-      lodScore(16, 12, true),
-      ...[11, 12, 12.5, 13, 14, 15, 15.5].map((d) => lodScore(d, 6)),
+      lodScore(16, true, true),
+      ...[11, 12, 12.5, 13, 14, 15, 15.5].map((d) => lodScore(d, true)),
     ];
     expect(nextNear([], scores, 5)[0]).toBe(true);
   });
 
-  it('is the distance from the camera for a rider in front of it', () => {
-    expect(lodScore(20, 15)).toBe(20);
+  it('is the distance from the camera for a rider the camera can see', () => {
+    expect(lodScore(20, true)).toBe(20);
   });
 
-  it('counts a rider behind the camera as further away, the more the further behind', () => {
-    expect(lodScore(6, -2)).toBeGreaterThan(6);
-    expect(lodScore(12, -10)).toBeGreaterThan(lodScore(6, -2));
-    // Just behind and about to come past: still ahead of a rider well up the road.
-    expect(lodScore(4, -1)).toBeLessThan(lodScore(20, 20));
+  it('puts a rider the camera cannot see behind every rider it can: no place in full is spent off screen', () => {
+    expect(lodScore(6, false)).toBeGreaterThan(lodScore(RIDER_LOD.farAt + RIDER_LOD.band, true));
+    // Nearer ones still rank ahead of further ones among those out of sight.
+    expect(lodScore(6, false)).toBeLessThan(lodScore(12, false));
+    // Under the camera and out of the picture, three riders; in the picture, six: the six get the places.
+    const scores = [
+      lodScore(16, true, true),
+      ...[9, 10, 11].map((d) => lodScore(d, false)),
+      ...[17, 19, 21, 23, 25, 27].map((d) => lodScore(d, true)),
+    ];
+    const near = nextNear([], scores, 5);
+    expect(near.slice(1, 4)).toEqual([false, false, false]);
+    expect(near.slice(4, 8)).toEqual([true, true, true, true]);
   });
 });

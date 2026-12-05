@@ -12,8 +12,10 @@ export const RIDER_LOD = {
   capFrom: 6,
   /** How many of a big field are drawn in full (and one more may keep it, in the band). */
   cap: 5,
-  /** A rider behind the camera scores this many metres further for each metre behind it. */
-  behind: 3,
+  /** A rider out of the camera's sight scores this many metres further away than it is. */
+  unseen: 1000,
+  /** A rider counts as in sight while a ball this big about its middle touches the picture, metres: it just holds rider and bike. */
+  sightRadius: 1.8,
 } as const;
 
 /** How many riders of a field of `count` may be drawn in full at once (one more may linger in the band). */
@@ -22,20 +24,21 @@ export function nearCap(count: number): number {
 }
 
 /**
- * What a rider is ranked by: its distance from the camera, and for a rider behind the camera
- * (`ahead`, metres along the camera's view, is negative) more, since it cannot be seen until it
- * comes past. The player scores nothing: always first, always drawn in full.
+ * What a rider is ranked by: its distance from the camera, and for a rider the camera cannot see
+ * (out of the picture: under the chase camera, behind it, off to the side) far more, so the few
+ * places drawn in full all go to riders on screen. The player scores nothing: always first, always
+ * drawn in full.
  */
-export function lodScore(distance: number, ahead: number, isPlayer = false): number {
+export function lodScore(distance: number, inView: boolean, isPlayer = false): number {
   // The player is what the picture is of. (On the chase camera the riders behind the player are
   // nearer the camera than the player is.)
   if (isPlayer) return 0;
-  return distance + RIDER_LOD.behind * Math.max(0, -ahead);
+  return inView ? distance : distance + RIDER_LOD.unseen;
 }
 
 /**
  * Who is drawn in full this frame, given who was and each rider's score. A rider goes far when it
- * is beyond the far distance and half the band, or ranked beyond the cap and one; it comes near
+ * is beyond the far distance and half the band, or ranked beyond the cap and one (or out of sight); it comes near
  * when it is inside the far distance by half the band and ranked inside the cap; in between (the
  * distance band, or the one rank past the cap) it keeps what it had. So no more than `cap + 1`
  * are ever near, and a rider at an edge does not flicker.
