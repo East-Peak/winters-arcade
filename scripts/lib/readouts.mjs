@@ -115,9 +115,9 @@ export function sampleReadouts(page, insets) {
     const other = {
       mute: box(q('.mute')),
       pause: box(q('.pause-btn')),
+      // The thumb regions (their rectangles are what answers a touch).
       action: box(q('.wa-action')),
-      'left arrow': box(q('.wa-key-left')),
-      'right arrow': box(q('.wa-key-right')),
+      steer: box(q('.wa-steer')),
       push: box(q('.wa-push')),
       ease: box(q('.wa-ease')),
     };

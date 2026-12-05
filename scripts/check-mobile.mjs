@@ -1,7 +1,7 @@
-/* global document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
+/* global Event, document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
-//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] [--bubble-only] (--only desktop runs just the keyboard run)
+//        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] [--bubble-only] [--touch-only] (--only desktop runs just the keyboard run)
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
 // The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
@@ -52,6 +52,40 @@ const PROFILES = [
   },
 ];
 
+/**
+ * Layout-only runs: the start of a race checked on the other layouts the phone code draws. The
+ * 844x300 landscape is Safari's bars eating a phone's height; ?hand=left mirrors the controls;
+ * ?steer=buttons is the two-arrow steering kept for comparison.
+ */
+const LAYOUTS = [
+  {
+    name: 'landscape 844x300',
+    options: { ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 300 } },
+    insets: NOTCH_LANDSCAPE,
+  },
+  {
+    name: 'mirrored portrait',
+    options: devices['iPhone 13'],
+    insets: NOTCH_PORTRAIT,
+    query: '&hand=left',
+    hand: 'left',
+  },
+  {
+    name: 'mirrored landscape',
+    options: devices['iPhone 13 landscape'],
+    insets: NOTCH_LANDSCAPE,
+    query: '&hand=left',
+    hand: 'left',
+  },
+  {
+    name: 'two arrows',
+    options: devices['iPhone 13'],
+    insets: NOTCH_PORTRAIT,
+    query: '&steer=buttons',
+    buttons: true,
+  },
+];
+
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : '';
 const playthrough = !args.includes('--no-playthrough');
@@ -60,6 +94,8 @@ const allowFallbackFonts = args.includes('--allow-fallback-fonts');
 const pauseOnly = args.includes('--pause-only');
 /** Only the ref-bubble checks (fast): one short race per phone that crosses the line on purpose. */
 const bubbleOnly = args.includes('--bubble-only');
+/** Only the thumb checks of their own (fast): the regions by coordinates and the touch lifecycle. */
+const touchOnly = args.includes('--touch-only');
 mkdirSync(OUT, { recursive: true });
 const ledger = createLedger();
 
@@ -334,15 +370,14 @@ async function hold(cdp, x, y, ms) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
-/** The thumb controls, by name: the left thumb's two arrows, the right thumb's PUSH, EASE and BOOST. */
+/** The thumb regions, by name (src/input/touchLayout.ts): their rectangles are what answers a touch. */
 const CONTROLS = {
-  'left arrow': '.wa-key-left',
-  'right arrow': '.wa-key-right',
+  steer: '.wa-steer',
   push: '.wa-push',
   ease: '.wa-ease',
   boost: '.wa-action',
 };
-/** Every control's box, and its centre as a thumb would press it (CDP coordinates). */
+/** Every region's box, and its centre (CDP coordinates). */
 const controlBoxes = (page) =>
   page.evaluate((controls) => {
     const out = {};
@@ -364,12 +399,70 @@ const controlBoxes = (page) =>
   }, CONTROLS);
 
 /**
- * One job per thumb: the arrows side by side in the bottom left, PUSH in the bottom right with
- * BOOST straight above it and EASE beside or above it. Every control a real target (>= 44 px,
- * the arrows >= 64, BOOST >= 80), inside the safe area, hit-tested at five points, clear of
- * every other control. BOOST must be wholly on screen and pressable in landscape too.
+ * Several fingers by CDP, each by id: a touchStart or touchMove carries every finger still down,
+ * a touchEnd the one that lifts (Chromium releases exactly those).
  */
-async function checkControls(page, scope, insets) {
+function createTouches(cdp) {
+  const down = new Map();
+  const all = () => [...down.entries()].map(([id, [x, y]]) => ({ x, y, id }));
+  return {
+    async down(id, x, y) {
+      down.set(id, [x, y]);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: all() });
+    },
+    async move(id, x, y) {
+      down.set(id, [x, y]);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: all() });
+    },
+    async up(id) {
+      const p = down.get(id);
+      if (!p) return;
+      down.delete(id);
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [{ x: p[0], y: p[1], id }],
+      });
+    },
+    async upAll() {
+      for (const id of [...down.keys()]) await this.up(id);
+    },
+  };
+}
+
+/** Steer by dragging: down at the region's centre, drag `dir` x 44 px (full lock), hold, lift. */
+async function steerHold(cdp, steer, dir, ms) {
+  const t = createTouches(cdp);
+  await t.down(91, steer.x, steer.y);
+  for (let i = 1; i <= 4; i++) await t.move(91, steer.x + (dir * 44 * i) / 4, steer.y);
+  await sleep(ms);
+  await t.up(91);
+}
+
+/** What the controls are doing right now, as drawn: which regions are held, and the effort classes. */
+const controlState = (page) =>
+  page.evaluate(() => {
+    const c = document.querySelector('.wa-controls');
+    const held = [...document.querySelectorAll('.wa-region.wa-down')].map((e) =>
+      ['steer', 'push', 'ease', 'action'].find((k) => e.classList.contains(`wa-${k}`)),
+    );
+    return {
+      held,
+      pushing: !!c?.classList.contains('wa-pushing'),
+      easing: !!c?.classList.contains('wa-easing'),
+      probePush: window.__winters?.riders?.[0]?.pushing === true,
+      probeEase: window.__winters?.riders?.[0]?.easing === true,
+      d: window.__winters?.d,
+    };
+  });
+
+/**
+ * One job per thumb, as the shared layout draws it: a steering region on the steering side,
+ * full lock reachable from every start (40 px in from the screen edge); the effort column on the
+ * other side with BOOST above PUSH, EASE below PUSH (portrait) or beside it (landscape), 12 px
+ * dead gaps between them. Every region a real target, inside the safe area, clear of the others;
+ * the drawn rings fit inside their regions and keep off the rider.
+ */
+async function checkControls(page, scope, insets, hand = 'right') {
   const r = await page.evaluate((controls) => {
     const box = (e) => {
       const b = e?.getBoundingClientRect();
@@ -378,71 +471,53 @@ async function checkControls(page, scope, insets) {
         : null;
     };
     const boxes = {};
-    const misses = {};
-    for (const [name, sel] of Object.entries(controls)) {
-      const b = box(document.querySelector(sel));
-      boxes[name] = b;
-      if (!b) continue;
-      // The centre and four points 8 px in from the edges (a circle's corners are not its own).
-      const pts = [
-        [b.l + b.w / 2, b.t + b.h / 2],
-        [b.l + b.w / 2, b.t + 8],
-        [b.l + b.w / 2, b.b - 8],
-        [b.l + 8, b.t + b.h / 2],
-        [b.r - 8, b.t + b.h / 2],
-      ];
-      misses[name] = pts.filter(([x, y]) => {
-        const hit = document.elementFromPoint(x, y);
-        // The boost pips are painted on BOOST and let every touch through to it.
-        return !hit?.closest(sel);
-      }).length;
-    }
+    for (const [name, sel] of Object.entries(controls))
+      boxes[name] = box(document.querySelector(sel));
     return {
       vw: innerWidth,
       vh: innerHeight,
       boxes,
-      misses,
-      steer: box(document.querySelector('.wa-steer')),
+      rings: {
+        push: box(document.querySelector('.wa-push .wa-ring')),
+        boost: box(document.querySelector('.wa-action .wa-ring')),
+        ease: box(document.querySelector('.wa-ease .wa-pill')),
+      },
       text: document.querySelector('.wa-action')?.textContent.trim(),
+      overlay: box(document.querySelector('.wa-controls')),
+      fonts: [...document.querySelectorAll('.wa-ring, .wa-pill, .wa-steer-hint')]
+        .filter((e) => e.getBoundingClientRect().width > 0)
+        .map((e) => parseFloat(getComputedStyle(e).fontSize)),
     };
   }, CONTROLS);
   const { vw, vh, boxes } = r;
   const missing = Object.keys(CONTROLS).filter((k) => !boxes[k]);
-  if (missing.length) return ledger.fail(scope, 'thumb controls present', `missing ${missing}`);
-  const min = { 'left arrow': 64, 'right arrow': 64, push: 80, ease: 44, boost: 80 };
-  const sizes = Object.entries(boxes).map(([k, b]) => `${k} ${round(b.w)}x${round(b.h)}`);
-  ledger.check(
-    Object.entries(boxes).every(([k, b]) => b.w >= min[k] && b.h >= min[k]),
-    scope,
-    'control sizes',
-    `${sizes.join(', ')} (arrows >= 64, PUSH and BOOST >= 80, EASE >= 44)`,
-  );
-  for (const [name, n] of Object.entries(r.misses))
-    ledger.check(
-      n === 0,
-      scope,
-      `hit-test ${name}`,
-      n === 0 ? 'five points all resolve to the control' : `${n}/5 points land on something else`,
-    );
-  const L = boxes['left arrow'];
-  const R = boxes['right arrow'];
+  if (missing.length) return ledger.fail(scope, 'thumb regions present', `missing ${missing}`);
+  const S = boxes.steer;
   const P = boxes.push;
   const E = boxes.ease;
   const B = boxes.boost;
-  const sideBySide = Math.abs(L.t - R.t) < 1 && L.r < R.l && R.l - L.r <= 24;
-  // The arrows hug the left edge and end before anything of the right thumb's begins (on a 320 px
-  // phone two 72 px arrows pass the midline; they still stop short of EASE and PUSH).
-  const leftThumb = L.l <= vw * 0.1 && R.r < Math.min(P.l, E.l) - 16 && L.b >= vh * 0.75;
-  const rightThumb =
-    [P, E, B].every((b) => b.l >= vw * 0.5) &&
-    P.b >= vh * 0.75 &&
-    B.b <= P.t &&
-    Math.abs(B.l + B.w / 2 - (P.l + P.w / 2)) < 1;
   ledger.check(
-    sideBySide && leftThumb && rightThumb,
+    Object.values(boxes).every((b) => b.w >= 44 && b.h >= 44),
+    scope,
+    'region sizes',
+    Object.entries(boxes)
+      .map(([k, b]) => `${k} ${round(b.w)}x${round(b.h)}`)
+      .join(', ') + ' (each >= 44 px)',
+  );
+  const landscape = vw > vh;
+  const left = hand === 'right';
+  const steerSide = left ? S.r <= vw * 0.5 : S.l >= vw * 0.5;
+  const effortSide = [P, E, B].every((b) => (left ? b.l >= vw * 0.5 : b.r <= vw * 0.5));
+  const column = Math.abs(B.l - P.l) < 0.5 && Math.abs(B.r - P.r) < 0.5 && B.b <= P.t - 11.5;
+  const easeOk = landscape
+    ? Math.abs(E.b - P.b) < 0.5 && (left ? E.r <= P.l - 11.5 : E.l >= P.r + 11.5)
+    : Math.abs(E.l - P.l) < 0.5 && E.t >= P.b + 11.5;
+  const reach = S.l - 40 >= -0.5 && S.r + 40 <= vw + 0.5;
+  ledger.check(
+    steerSide && effortSide && column && easeOk && reach && S.b >= vh * 0.8,
     scope,
     'one job per thumb (layout)',
-    `arrows ${round(L.l)}-${round(R.r)} x, top ${round(L.t)} (side by side=${sideBySide}, left thumb=${leftThumb}); PUSH ${round(P.l)},${round(P.t)}, BOOST over it ${round(B.l)},${round(B.t)}, EASE ${round(E.l)},${round(E.t)} (right thumb=${rightThumb})`,
+    `steer ${[S.l, S.t, S.r, S.b].map(Math.round)} (side=${steerSide}, full lock reachable=${reach}); PUSH ${[P.l, P.t, P.r, P.b].map(Math.round)}, BOOST over it with a 12 px gap=${column}, EASE ${[E.l, E.t, E.r, E.b].map(Math.round)} (${landscape ? 'beside' : 'below'} PUSH=${easeOk}); effort side=${effortSide}`,
   );
   const names = Object.keys(boxes);
   const clashes = [];
@@ -453,28 +528,45 @@ async function checkControls(page, scope, insets) {
   ledger.check(
     clashes.length === 0,
     scope,
-    'controls clear of each other',
+    'regions clear of each other',
     clashes.join(', ') || 'no overlaps',
   );
-  const edge = Math.min(B.l, B.t, vw - B.r, vh - B.b);
-  const rider = { l: vw * 0.35, r: vw * 0.65, t: vh * 0.55, b: vh * 0.95 };
-  ledger.check(edge >= 8, scope, 'BOOST edge margin', `${round(edge)}px to nearest edge`);
+  const within = (a, b) =>
+    !!a && a.l >= b.l - 0.5 && a.r <= b.r + 0.5 && a.t >= b.t - 0.5 && a.b <= b.b + 0.5;
+  const rings = [
+    ['PUSH', r.rings.push, P, 8],
+    ['BOOST', r.rings.boost, B, 8],
+    ['EASE', r.rings.ease, E, 2],
+  ];
+  const ringBad = rings.filter(
+    ([, ring, R, pad]) => !within(ring, { l: R.l + pad, t: R.t + pad, r: R.r - pad, b: R.b - pad }),
+  );
+  ledger.check(
+    ringBad.length === 0,
+    scope,
+    'drawn rings inside their regions',
+    ringBad.map(([n]) => n).join(', ') ||
+      rings.map(([n, ring]) => `${n} ${round(ring?.w ?? 0)}x${round(ring?.h ?? 0)}`).join(', '),
+  );
   ledger.check(
     /^(BOOST|ARGUE|—)$/i.test(r.text ?? ''),
     scope,
     'action label',
     JSON.stringify(r.text),
   );
-  for (const [name, b] of [
-    ['BOOST', B],
-    ['PUSH', P],
-    ['EASE', E],
-  ]) {
-    const ov = overlapArea(b, rider) / (b.w * b.h);
+  ledger.check(
+    r.fonts.length >= 3 && r.fonts.every((f) => f >= 11),
+    scope,
+    'control labels readable',
+    `${r.fonts.map((f) => round(f)).join(', ')} px (>= 11)`,
+  );
+  const rider = { l: vw * 0.35, r: vw * 0.65, t: vh * 0.55, b: vh * 0.95 };
+  for (const [name, ring] of rings) {
+    const ov = ring ? overlapArea(ring, rider) / (ring.w * ring.h) : 1;
     ledger.check(
       ov <= 0.1,
       scope,
-      `${name} vs rider area`,
+      `${name} ring vs rider area`,
       `${round(ov * 100)}% overlap with centre-bottom rect`,
     );
   }
@@ -487,23 +579,23 @@ async function checkControls(page, scope, insets) {
   ledger.check(
     worst[1] <= 0.5,
     scope,
-    `controls inside ${hasInsets(insets) ? 'safe area' : 'viewport'}`,
+    `regions inside ${hasInsets(insets) ? 'safe area' : 'viewport'}`,
     `worst ${worst[0]} ${round(worst[1])}px overshoot`,
   );
   ledger.check(
-    !!r.steer && r.steer.l <= L.l && r.steer.r >= R.r && r.steer.t <= L.t && r.steer.b >= L.b,
+    !!r.overlay && r.overlay.w >= vw - 1 && r.overlay.h >= vh - 1,
     scope,
-    'steering pad holds both arrows',
-    r.steer
-      ? `pad ${[r.steer.l, r.steer.t, r.steer.r, r.steer.b].map(Math.round)}`
-      : 'missing .wa-steer',
+    'one overlay takes every touch',
+    r.overlay
+      ? `${round(r.overlay.w)}x${round(r.overlay.h)} of ${vw}x${vh}`
+      : 'missing .wa-controls',
   );
 }
 
 /**
- * Nothing on the screen sits on a control: the HUD blocks, the climb card, the ref's bubble and
- * every settled banner keep off the arrows, PUSH, EASE and BOOST. The pips are the exception by
- * design: they are drawn on BOOST, and must sit inside it.
+ * Nothing on the screen sits on a control: the HUD blocks, the climb card, the ref's bubble, the
+ * start instruction and every banner keep off the four thumb regions. The pips are the exception
+ * by design: they are drawn inside the action region, and must sit inside it.
  */
 async function checkClearOfControls(page, scope, where) {
   const r = await page.evaluate((controls) => {
@@ -527,6 +619,7 @@ async function checkClearOfControls(page, scope, where) {
       '.mute',
       '.bubble',
       '.popup',
+      '.wa-hint',
     ])
       for (const e of document.querySelectorAll(sel))
         if (shown(e)) pieces.push({ name: sel, ...box(e) });
@@ -548,7 +641,7 @@ async function checkClearOfControls(page, scope, where) {
     for (const c of r.ctl)
       if (overlapArea(p, c) > 0) clashes.push(`${p.name}/${c.name} ${round(overlapArea(p, c))}px2`);
   ledger.check(
-    r.ctl.length === 5 && clashes.length === 0,
+    r.ctl.length === 4 && clashes.length === 0,
     scope,
     `nothing overlaps the controls (${where})`,
     clashes.join('; ') ||
@@ -564,7 +657,7 @@ async function checkClearOfControls(page, scope, where) {
   ledger.check(
     inside,
     scope,
-    `boost pips drawn on BOOST (${where})`,
+    `boost pips inside the action region (${where})`,
     r.pad && r.boost
       ? `pips ${[r.pad.l, r.pad.t, r.pad.r, r.pad.b].map(Math.round)} in BOOST ${[r.boost.l, r.boost.t, r.boost.r, r.boost.b].map(Math.round)}`
       : 'pips or BOOST not shown',
@@ -626,11 +719,14 @@ async function checkHud(page, scope, insets) {
   // Read at a glance: no minimap (the strip carries where you are), no sound toggle while racing
   // (the pause menu has it), and the top bar is one slim band.
   const top = Math.max(...['you', 'strip', 'pause'].map((k) => r.boxes[k]?.b ?? 0));
+  // Slim: a portrait bar within 27% of the height; a landscape row within 20%, or 64 px on the
+  // shortest phones (one row cannot be thinner than its text).
+  const topLimit = r.vh > r.vw ? r.vh * 0.27 : Math.max(r.vh * 0.2, 64);
   ledger.check(
-    !r.boxes.sound && !r.boxes.map && top <= r.vh * (r.vh > r.vw ? 0.27 : 0.2),
+    !r.boxes.sound && !r.boxes.map && top <= topLimit,
     scope,
     'phone HUD pieces',
-    `sound toggle shown=${!!r.boxes.sound}, minimap shown=${!!r.boxes.map}, top bar ends ${round(top)}px of ${r.vh} (limit ${r.vh > r.vw ? 27 : 20}%)`,
+    `sound toggle shown=${!!r.boxes.sound}, minimap shown=${!!r.boxes.map}, top bar ends ${round(top)}px of ${r.vh} (limit ${round(topLimit)} px)`,
   );
   const small = Object.entries(r.fonts).filter(([, v]) => v < 11);
   ledger.check(
@@ -1121,92 +1217,83 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
 
 /**
  * Push never steers and steer never pushes: the bug a real phone found, when the push band sat on
- * top of each steering zone. Each finger here lands on one control, holds, then slides across the
- * other thumb's controls; what it does must not change. Read from the controls' own state, the
- * probe's push/ease flags and the rider's lateral position.
+ * top of each steering zone. Each finger here lands in one region, holds, then slides across the
+ * other thumb's regions; what it does must not change. Read from the drawn state, the probe's
+ * push/ease flags, the Legs word and the rider's lateral position.
  */
 async function checkOneJobPerThumb(page, scope, cdp, ctl) {
-  const touch = (type, x, y) =>
-    cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }],
-    });
-  const state = () =>
-    page.evaluate(() => {
-      const c = document.querySelector('.wa-controls');
-      const me = window.__winters?.riders?.[0];
-      return {
-        d: window.__winters?.d,
-        keys: document.querySelectorAll('.wa-key.wa-down').length,
-        pushing: !!c?.classList.contains('wa-pushing'),
-        easing: !!c?.classList.contains('wa-easing'),
-        probePush: me?.pushing === true,
-        probeEase: me?.easing === true,
-        label: document.querySelector('.hud-legs-state')?.textContent.trim() ?? '',
-      };
-    });
-  /** Land on `from`, hold, slide over `over` (each control's centre), hold; every sample on the way. */
-  const ride = async (from, over) => {
+  const t = createTouches(cdp);
+  const state = async () => ({
+    ...(await controlState(page)),
+    label: await legsLabel(page),
+  });
+  /** Land at `from`, hold, slide through `path` (points), hold; every sample on the way. */
+  const ride = async (from, path) => {
     const samples = [];
-    await touch('touchStart', from.x, from.y);
-    for (let i = 0; i < 4; i++) {
+    await t.down(1, from.x, from.y);
+    for (let i = 0; i < 3; i++) {
       await sleep(150);
       samples.push(await state());
     }
-    for (const to of over) {
+    let at = from;
+    for (const to of path) {
       for (let i = 1; i <= 4; i++) {
-        await touch(
-          'touchMove',
-          from.x + ((to.x - from.x) * i) / 4,
-          from.y + ((to.y - from.y) * i) / 4,
-        );
+        await t.move(1, at.x + ((to.x - at.x) * i) / 4, at.y + ((to.y - at.y) * i) / 4);
         await sleep(40);
       }
       samples.push(await state());
-      from = to;
+      at = to;
     }
     await sleep(150);
     samples.push(await state());
-    await touch('touchEnd');
+    await t.up(1);
     await sleep(250);
     return samples;
   };
-
   /** Back to the middle of the lane between rides, so no ride ends in a bust. */
   const recentre = async () => {
     for (const end = Date.now() + 4000; Date.now() < end;) {
       const { d } = await state();
-      if (d > 2.1) await hold(cdp, ctl['left arrow'].x, ctl['left arrow'].y, 120);
-      else if (d < 1.5) await hold(cdp, ctl['right arrow'].x, ctl['right arrow'].y, 120);
+      if (d > 2.1) await steerHold(cdp, ctl.steer, -1, 120);
+      else if (d < 1.5) await steerHold(cdp, ctl.steer, 1, 120);
       else break;
       await sleep(80);
     }
   };
   await recentre();
-  // A thumb on PUSH that wanders across the arrows: pushing all the way, no arrow lit, no drift.
-  const push = await ride(ctl.push, [ctl.boost, ctl['right arrow'], ctl['left arrow']]);
+  // A thumb on PUSH that wanders across the steering region: pushing all the way, never steering.
+  const push = await ride(ctl.push, [
+    ctl.boost,
+    { x: ctl.steer.x + 44, y: ctl.steer.y },
+    { x: ctl.steer.x - 44, y: ctl.steer.y },
+  ]);
   const drift = Math.abs(push.at(-1).d - push[0].d);
   ledger.check(
-    push.every((x) => x.pushing && x.keys === 0) &&
+    push.every((x) => x.pushing && !x.held.includes('steer')) &&
       push.slice(2).every((x) => x.probePush) &&
       drift < 0.3,
     scope,
     'push never steers',
-    `${push.length} samples: pushing=${push.map((x) => +x.pushing).join('')}, arrows lit=${push.map((x) => x.keys).join('')}, probe pushing=${push.map((x) => +x.probePush).join('')}, lateral drift ${round(drift, 2)} m (< 0.3)`,
+    `${push.length} samples: pushing=${push.map((x) => +x.pushing).join('')}, steering held=${push.map((x) => +x.held.includes('steer')).join('')}, probe pushing=${push.map((x) => +x.probePush).join('')}, lateral drift ${round(drift, 2)} m (< 0.3)`,
   );
-  // A thumb on an arrow that wanders onto PUSH, EASE and BOOST: steering all the way, never effort.
-  for (const side of ['left', 'right']) {
-    const from = ctl[`${side} arrow`];
-    const steer = await ride(from, [ctl.ease, ctl.push, ctl.boost]);
+  // A steering thumb that drags one way, then wanders onto EASE, PUSH and BOOST: steering all
+  // the way, never effort.
+  for (const dir of [-1, 1]) {
+    const steer = await ride(ctl.steer, [
+      { x: ctl.steer.x + dir * 44, y: ctl.steer.y },
+      ctl.ease,
+      ctl.push,
+      ctl.boost,
+    ]);
     const effort = steer.filter(
       (x) => x.pushing || x.easing || x.probePush || x.probeEase || /PUSHING|EASING/.test(x.label),
     );
     const moved = steer.at(-1).d - steer[0].d;
     ledger.check(
-      effort.length === 0 && steer.every((x) => x.keys === 1),
+      effort.length === 0 && steer.every((x) => x.held.join() === 'steer'),
       scope,
-      `steer never pushes (${side} arrow)`,
-      `${steer.length} samples: arrows lit=${steer.map((x) => x.keys).join('')}, any push/ease seen=${effort.length > 0}${effort[0] ? ` (${JSON.stringify(effort[0])})` : ''}, lateral ${round(moved, 2)} m`,
+      `steer never pushes (dragged ${dir < 0 ? 'left' : 'right'} first)`,
+      `${steer.length} samples: held=${steer.map((x) => x.held.join('+') || '-').join(' ')}, any push/ease seen=${effort.length > 0}${effort[0] ? ` (${JSON.stringify(effort[0])})` : ''}, lateral ${round(moved, 2)} m`,
     );
     await recentre();
   }
@@ -1362,7 +1449,7 @@ async function runDesktop(browser, url) {
 
 /**
  * The ref's bubble on cue: the played race only meets it if it busts, so a short race of its own
- * holds the left arrow over the yellow line until the ref pulls alongside. Measured as it comes,
+ * steers left over the yellow line until the ref pulls alongside. Measured as it comes,
  * then carrying the ref's longest line: inside the safe area, readable, clear of every control.
  */
 async function checkBubble(browser, url, profile) {
@@ -1373,17 +1460,19 @@ async function checkBubble(browser, url, profile) {
     const cdp = await context.newCDPSession(page);
     if (profile.insets)
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
-    await page.goto(`${url}${forCourse('?probe&play&silent&seed=1&s=500')}`, { waitUntil: 'load' });
+    await page.goto(`${url}${forCourse(`?probe&play&silent&seed=1&s=500${profile.query ?? ''}`)}`, {
+      waitUntil: 'load',
+    });
     await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
       timeout: 30_000,
     });
     await sleep(1000);
     const insets = await insetsOf(page);
     const ctl = await controlBoxes(page);
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: ctl['left arrow'].x, y: ctl['left arrow'].y, id: 1 }],
-    });
+    // Drag to full left lock and hold it there.
+    const t = createTouches(cdp);
+    await t.down(1, ctl.steer.x, ctl.steer.y);
+    for (let i = 1; i <= 4; i++) await t.move(1, ctl.steer.x - 11 * i, ctl.steer.y);
     const shown = await page
       .locator('.bubble')
       .waitFor({ state: 'visible', timeout: 12_000 })
@@ -1391,7 +1480,7 @@ async function checkBubble(browser, url, profile) {
         () => true,
         () => false,
       );
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await t.upAll();
     if (!shown) return ledger.fail(scope, 'ref bubble on cue', 'no bubble within 12 s of crossing');
     await sleep(500);
     reportInside(
@@ -1428,6 +1517,328 @@ async function checkBubble(browser, url, profile) {
   } finally {
     await context.close();
   }
+}
+
+/** A fresh race of its own for a touch check: the profile's viewport, safe areas and query. */
+async function openRace(browser, url, profile, at = 0) {
+  const context = await browser.newContext(profile.options);
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  if (profile.insets)
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
+  const go = async () => {
+    await page.goto(
+      `${url}${forCourse(`?probe&play&silent&seed=1&s=${at}${profile.query ?? ''}`)}`,
+      { waitUntil: 'load' },
+    );
+    await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
+      timeout: 30_000,
+    });
+    await sleep(800);
+  };
+  await go();
+  return { context, page, cdp, go };
+}
+
+const setHiddenPage = (page, hidden) =>
+  page.evaluate((hide) => {
+    const define = (key, value) =>
+      Object.defineProperty(document, key, { configurable: true, get: () => value });
+    define('visibilityState', hide ? 'hidden' : 'visible');
+    define('hidden', hide);
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
+/**
+ * The regions answer real touches by coordinates: 3 px inside each edge of each region does that
+ * region's job, 3 px outside does nothing at all (the gaps, the edge strip and the rest are dead).
+ * Each tap is a real CDP contact; nothing is aimed at an element.
+ */
+async function checkRegionsByTouch(browser, url, profile) {
+  const scope = profile.name;
+  const { context, page, cdp, go } = await openRace(browser, url, profile);
+  try {
+    const t = createTouches(cdp);
+    let ctl = await controlBoxes(page);
+    for (const k of ['steer', 'push', 'ease', 'boost']) {
+      const misses = [];
+      for (const edge of ['left', 'right', 'top', 'bottom']) {
+        for (const side of ['inside', 'outside']) {
+          const R = ctl[k];
+          const d = side === 'inside' ? 3 : -3;
+          const [x, y] = {
+            left: [R.l + d, R.y],
+            right: [R.r - d, R.y],
+            top: [R.x, R.t + d],
+            bottom: [R.x, R.b - d],
+          }[edge];
+          // The action only answers while enabled: a fresh race has boosts in hand.
+          if (k === 'boost' && side === 'inside') {
+            const label = await page.evaluate(
+              () => document.querySelector('.wa-action')?.textContent,
+            );
+            if (label !== 'BOOST') {
+              await go();
+              ctl = await controlBoxes(page);
+            }
+          }
+          await t.down(1, x, y);
+          await sleep(120);
+          const st = await controlState(page);
+          await t.up(1);
+          await sleep(150);
+          const want = k === 'boost' ? 'action' : k;
+          const ok =
+            side === 'inside'
+              ? st.held.join() === want
+              : st.held.length === 0 && !st.pushing && !st.easing;
+          if (!ok)
+            misses.push(
+              `${edge} ${side} (${round(x)},${round(y)}): held=${st.held.join('+') || '-'}`,
+            );
+        }
+      }
+      ledger.check(
+        misses.length === 0,
+        scope,
+        `touch by coordinates: ${k}, both sides of every edge`,
+        misses.join('; ') || '4 edges x inside/outside, 3 px either side',
+      );
+    }
+  } catch (e) {
+    ledger.fail(scope, 'region touch checks aborted', String(e?.message ?? e).split('\n')[0]);
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * Two thumbs through a race's worth of trouble: steering held while the right thumb goes PUSH,
+ * release, BOOST, EASE; turning the phone with both thumbs down; the address bar changing the
+ * height; going to the background and back; a long hold, quick taps and vertical drags.
+ */
+async function checkTouchLifecycle(browser, url, profile) {
+  const scope = profile.name;
+  const { context, page, cdp } = await openRace(browser, url, profile);
+  const vp = profile.options.viewport;
+  try {
+    const t = createTouches(cdp);
+    let ctl = await controlBoxes(page);
+    const lit = async () => countPips(await readPips(page));
+
+    // ---- Steering held while the right thumb cycles ----
+    await t.down(1, ctl.steer.x, ctl.steer.y);
+    await t.move(1, ctl.steer.x + 8, ctl.steer.y);
+    const steps = [];
+    await t.down(2, ctl.push.x, ctl.push.y);
+    await sleep(250);
+    steps.push(['PUSH', await controlState(page)]);
+    await t.up(2);
+    await sleep(250);
+    steps.push(['release', await controlState(page)]);
+    const before = await lit();
+    await t.down(2, ctl.boost.x, ctl.boost.y);
+    await sleep(120);
+    await t.up(2);
+    await sleep(250);
+    const after = await lit();
+    steps.push(['BOOST', await controlState(page)]);
+    await t.down(2, ctl.ease.x, ctl.ease.y);
+    await sleep(250);
+    steps.push(['EASE', await controlState(page)]);
+    await t.upAll();
+    await sleep(250);
+    const want = {
+      PUSH: (s) => s.held.join() === 'steer,push' && s.pushing && !s.easing,
+      release: (s) => s.held.join() === 'steer' && !s.pushing && !s.easing,
+      BOOST: (s) => s.held.join() === 'steer' && !s.pushing,
+      EASE: (s) => s.held.join() === 'steer,ease' && s.easing && !s.pushing,
+    };
+    const bad = steps.filter(([k, s]) => !want[k](s)).map(([k, s]) => `${k}: ${JSON.stringify(s)}`);
+    ledger.check(
+      bad.length === 0 && after.lit === before.lit + 1,
+      scope,
+      'steer held through PUSH, release, BOOST, EASE',
+      bad.join('; ') ||
+        `${steps.map(([k, s]) => `${k}: ${s.held.join('+')}`).join(', ')}; BOOST lit ${before.lit} -> ${after.lit}`,
+    );
+
+    // ---- Turning the phone with both thumbs down ----
+    await t.down(1, ctl.steer.x, ctl.steer.y);
+    await t.move(1, ctl.steer.x + 20, ctl.steer.y);
+    await t.down(2, ctl.push.x, ctl.push.y);
+    await sleep(200);
+    await page.setViewportSize({ width: vp.height, height: vp.width });
+    await sleep(500);
+    const turned = await controlState(page);
+    await t.move(1, ctl.steer.x + 40, ctl.steer.y);
+    await t.move(2, ctl.push.x, ctl.push.y + 5);
+    await sleep(250);
+    const turnedMoved = await controlState(page);
+    await t.upAll();
+    await page.setViewportSize(vp);
+    await sleep(500);
+    ctl = await controlBoxes(page);
+    const clean = (s) => s.held.length === 0 && !s.pushing && !s.easing && !s.probePush;
+    ledger.check(
+      clean(turned) && clean(turnedMoved),
+      scope,
+      'turning the phone lets go of both thumbs',
+      `after the turn ${JSON.stringify(turned)}; the same fingers moving ${JSON.stringify(turnedMoved)}`,
+    );
+
+    // ---- The address bar changes the height (no turn) ----
+    await t.down(1, ctl.steer.x, ctl.steer.y);
+    await t.move(1, ctl.steer.x + 44, ctl.steer.y);
+    await t.down(2, ctl.push.x, ctl.push.y);
+    await sleep(200);
+    const shorter = { width: vp.width, height: vp.height - 70 };
+    await page.setViewportSize(shorter);
+    await sleep(400);
+    const kept = await controlState(page);
+    const moved = await controlBoxes(page);
+    await t.upAll();
+    await page.setViewportSize(vp);
+    await sleep(400);
+    ctl = await controlBoxes(page);
+    ledger.check(
+      kept.held.join() === 'steer,push' && kept.pushing && Math.abs(moved.push.t - ctl.push.t) > 30,
+      scope,
+      'a height change keeps both thumbs and moves the regions',
+      `held ${kept.held.join('+')}, pushing=${kept.pushing}; PUSH top ${round(ctl.push.t)} -> ${round(moved.push.t)} px at ${shorter.height} px tall`,
+    );
+
+    // ---- To the background and back, thumbs still down ----
+    await t.down(1, ctl.steer.x, ctl.steer.y);
+    await t.move(1, ctl.steer.x + 44, ctl.steer.y);
+    await t.down(2, ctl.push.x, ctl.push.y);
+    await sleep(200);
+    await setHiddenPage(page, true);
+    await sleep(300);
+    await setHiddenPage(page, false);
+    await sleep(1200);
+    const menu = await page.locator('.screen.pause button', { hasText: 'Resume' }).boundingBox();
+    // Resume by the pause key: the two old fingers are still down on the controls.
+    if (menu) {
+      await page.keyboard.press('Escape');
+      await sleep(600);
+    }
+    await t.move(1, ctl.steer.x - 44, ctl.steer.y);
+    await t.move(2, ctl.push.x + 4, ctl.push.y);
+    await sleep(300);
+    const resumed = await controlState(page);
+    const running = await page.evaluate(() => window.__winters?.paused === false);
+    await t.upAll();
+    ledger.check(
+      !!menu && running && clean(resumed),
+      scope,
+      'background and back: old fingers never come back',
+      `pause menu ${menu ? 'shown' : 'NOT shown'}, running again=${running}, then ${JSON.stringify(resumed)}`,
+    );
+
+    // ---- A long hold, quick taps, vertical drags: no scroll, selection or doubled action ----
+    await sleep(300);
+    await t.down(1, ctl.push.x, ctl.push.y);
+    await sleep(2500);
+    const longHold = await controlState(page);
+    await t.up(1);
+    const taps0 = await lit();
+    const taps = Math.min(2, taps0.hand);
+    for (let i = 0; i < taps; i++) {
+      await t.down(1, ctl.boost.x, ctl.boost.y);
+      await sleep(70);
+      await t.up(1);
+      await sleep(180);
+    }
+    const taps1 = await lit();
+    const d0 = (await winters(page))?.d;
+    await t.down(1, ctl.steer.x, ctl.steer.y);
+    for (const dy of [-60, 60, -30, 0]) {
+      await t.move(1, ctl.steer.x, ctl.steer.y + dy);
+      await sleep(80);
+    }
+    await sleep(300);
+    const vertical = await controlState(page);
+    await t.up(1);
+    const d1 = (await winters(page))?.d;
+    await t.down(1, ctl.push.x, ctl.push.y);
+    await t.move(1, ctl.push.x, ctl.push.y - 120);
+    await sleep(150);
+    const pushDrag = await controlState(page);
+    await t.up(1);
+    await sleep(150);
+    const page0 = await page.evaluate(() => ({
+      scrollY: window.scrollY,
+      scale: window.visualViewport.scale,
+      selected: String(window.getSelection?.() ?? ''),
+    }));
+    ledger.check(
+      longHold.pushing &&
+        taps1.lit - taps0.lit === taps &&
+        Math.abs((d1 ?? 0) - (d0 ?? 0)) < 0.25 &&
+        vertical.held.join() === 'steer' &&
+        pushDrag.pushing &&
+        page0.scrollY === 0 &&
+        page0.scale === 1 &&
+        page0.selected === '',
+      scope,
+      'long hold, quick taps, vertical drags: one action each, no scroll',
+      `2.5 s hold pushing=${longHold.pushing}; ${taps} taps lit ${taps0.lit} -> ${taps1.lit}; vertical steer drag moved ${round(Math.abs((d1 ?? 0) - (d0 ?? 0)), 2)} m (< 0.25); PUSH dragged up still pushing=${pushDrag.pushing}; scrollY ${page0.scrollY}, scale ${page0.scale}, selection ${JSON.stringify(page0.selected)}`,
+    );
+  } catch (e) {
+    ledger.fail(scope, 'touch lifecycle checks aborted', String(e?.message ?? e).split('\n')[0]);
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * The other layouts (short landscape, mirrored, two arrows): the start screen's layout guarantees,
+ * the regions by coordinates, steering by the probe, and the ref's bubble.
+ */
+async function runLayout(browser, url, layout) {
+  const scope = layout.name;
+  const { context, page, cdp } = await openRace(browser, url, layout);
+  try {
+    const insets = await insetsOf(page);
+    await checkNoOverflow(page, scope, 'play');
+    await checkControls(page, scope, insets, layout.hand ?? 'right');
+    await checkClearOfControls(page, scope, 'start');
+    await checkHud(page, scope, insets);
+    const w = await winters(page);
+    reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
+      s: w?.s ?? 0,
+      probe: w,
+      insets,
+      touchLandscape: layout.options.viewport.width > layout.options.viewport.height,
+    });
+    const ctl = await controlBoxes(page);
+    for (const dir of [1, -1]) {
+      const d0 = (await winters(page))?.d;
+      if (layout.buttons) {
+        await hold(cdp, dir > 0 ? ctl.steer.r - 20 : ctl.steer.l + 20, ctl.steer.y, 600);
+      } else {
+        await steerHold(cdp, ctl.steer, dir, 600);
+      }
+      await sleep(150);
+      const d1 = (await winters(page))?.d;
+      ledger.check(
+        d0 !== undefined && (d1 - d0) * dir >= 0.5,
+        scope,
+        `${layout.buttons ? 'the' : 'dragging'} ${dir > 0 ? 'right' : 'left'}${layout.buttons ? ' arrow' : ''} steers ${dir > 0 ? 'right' : 'left'}`,
+        `d ${round(d0, 2)} -> ${round(d1, 2)} m`,
+      );
+    }
+    await page.screenshot({
+      path: `${OUT}/${scope.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-start.png`,
+    });
+  } catch (e) {
+    ledger.fail(scope, 'layout checks aborted', String(e?.message ?? e).split('\n')[0]);
+  } finally {
+    await context.close();
+  }
+  await checkRegionsByTouch(browser, url, layout);
+  await checkBubble(browser, url, layout);
 }
 
 async function runProfile(browser, url, profile) {
@@ -1558,14 +1969,11 @@ async function runProfile(browser, url, profile) {
       page,
       cdp,
       scope,
-      'steering arrows',
-      [ctl['left arrow'].x, ctl['left arrow'].y],
-      [ctl['right arrow'].x, ctl['right arrow'].y - 40],
+      'steering region',
+      [ctl.steer.x, ctl.steer.y],
+      [ctl.steer.x + 60, ctl.steer.y - 40],
     );
     await drag(page, cdp, scope, 'PUSH', [ctl.push.x, ctl.push.y], [ctl.push.x, ctl.push.y - 120]);
-    const hy = ctl['left arrow'].y;
-    const xl = ctl['left arrow'].x;
-    const xr = ctl['right arrow'].x;
     const down = (points) =>
       cdp.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
@@ -1593,47 +2001,43 @@ async function runProfile(browser, url, profile) {
       );
     }
 
-    // Steering end to end: a held arrow must move the rider laterally.
-    const lateral = async (side) => {
+    // Steering end to end: a drag held at full lock must move the rider laterally.
+    const lateral = async (dir) => {
       const d0 = (await winters(page))?.d;
-      await hold(cdp, side === 'right' ? xr : xl, hy, 600);
+      await steerHold(cdp, ctl.steer, dir, 600);
       await sleep(150);
       const d1 = (await winters(page))?.d;
       return { d0, d1 };
     };
-    const right = await lateral('right');
+    const right = await lateral(1);
     ledger.check(
       right.d0 !== undefined && right.d1 - right.d0 >= 0.5,
       scope,
-      'right arrow moves rider right',
+      'dragging right moves the rider right',
       `d ${round(right.d0, 2)} -> ${round(right.d1, 2)} m (need +0.5)`,
     );
-    const left = await lateral('left');
+    const left = await lateral(-1);
     ledger.check(
       left.d0 !== undefined && left.d0 - left.d1 >= 0.5,
       scope,
-      'left arrow moves rider left',
+      'dragging left moves the rider left',
       `d ${round(left.d0, 2)} -> ${round(left.d1, 2)} m (need -0.5)`,
     );
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: touchPoint(xr, hy),
-    });
-    await sleep(150);
-    const downWhileHeld = await page.evaluate(() =>
-      document.querySelector('.wa-key-right')?.classList.contains('wa-down'),
-    );
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await sleep(100);
-    const downAfter = await page.evaluate(() =>
-      document.querySelector('.wa-key-right')?.classList.contains('wa-down'),
-    );
-    ledger.check(
-      downWhileHeld === true && downAfter === false,
-      scope,
-      'right arrow wa-down class',
-      `while held=${downWhileHeld}, after release=${downAfter}`,
-    );
+    {
+      const t = createTouches(cdp);
+      await t.down(1, ctl.steer.x, ctl.steer.y);
+      await sleep(150);
+      const whileHeld = await controlState(page);
+      await t.up(1);
+      await sleep(100);
+      const after = await controlState(page);
+      ledger.check(
+        whileHeld.held.join() === 'steer' && after.held.length === 0,
+        scope,
+        'steering region shows while held',
+        `while held=${whileHeld.held.join('+') || '-'}, after release=${after.held.join('+') || '-'}`,
+      );
+    }
 
     // ---- Race: keep the rider in the lane, tap BOOST twice, wait for the end screen ----
     const deadline = Date.now() + RUN_TIMEOUT_MS;
@@ -1653,8 +2057,8 @@ async function runProfile(browser, url, profile) {
     const fills = {};
     // Keep the rider in the lane: a nudge from whichever side is near the edge.
     const steerStep = async (w) => {
-      if (w?.mode === 'racing' && w.d < 1.0) await hold(cdp, xr, hy, 200);
-      else if (w?.mode === 'racing' && w.d > 2.6) await hold(cdp, xl, hy, 200);
+      if (w?.mode === 'racing' && w.d < 1.0) await steerHold(cdp, ctl.steer, 1, 200);
+      else if (w?.mode === 'racing' && w.d > 2.6) await steerHold(cdp, ctl.steer, -1, 200);
     };
     // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
     const steeredNap = async (ms) => {
@@ -1893,7 +2297,8 @@ async function runProfile(browser, url, profile) {
     await sleep(500);
     const w2 = await winters(page);
     const zoneOk = await page.evaluate(() => {
-      const z = document.querySelector('.wa-key-left');
+      // The steering region is drawn and the overlay that answers touches is on top of it.
+      const z = document.querySelector('.wa-steer');
       const r = z?.getBoundingClientRect();
       return (
         !!r &&
@@ -1901,7 +2306,7 @@ async function runProfile(browser, url, profile) {
         r.height > 0 &&
         !!document
           .elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-          ?.closest('.wa-steer')
+          ?.closest('.wa-controls')
       );
     });
     ledger.check(
@@ -1916,7 +2321,7 @@ async function runProfile(browser, url, profile) {
       scope,
       'restart works',
       w1 && w2
-        ? `mode ${w1.mode}/${w2.mode}, time ${round(w1.time, 2)} -> ${round(w2.time, 2)} s (<3), s ${round(w1.s)} -> ${round(w2.s)} m, left arrow usable=${zoneOk}`
+        ? `mode ${w1.mode}/${w2.mode}, time ${round(w1.time, 2)} -> ${round(w2.time, 2)} s (<3), s ${round(w1.s)} -> ${round(w2.s)} m, steering region usable=${zoneOk}`
         : 'no probe state',
     );
     await page.waitForTimeout(1700);
@@ -1995,12 +2400,31 @@ await withBrowserAndServer(
         await checkBubble(browser, url, profile);
         continue;
       }
+      if (touchOnly) {
+        await checkRegionsByTouch(browser, url, profile);
+        await checkTouchLifecycle(browser, url, profile);
+        continue;
+      }
       if (!pauseOnly) await runProfile(browser, url, profile);
       if (playthrough || pauseOnly) await checkPauseTouch({ browser, url, profile, ledger });
-      if (playthrough && !pauseOnly) await checkBubble(browser, url, profile);
+      if (playthrough && !pauseOnly) {
+        await checkBubble(browser, url, profile);
+        await checkRegionsByTouch(browser, url, profile);
+        await checkTouchLifecycle(browser, url, profile);
+      }
       if (playthrough || pauseOnly) await checkBanners({ browser, url, profile, ledger });
     }
-    if (!bubbleOnly && (!only || only.toLowerCase() === 'desktop') && (playthrough || pauseOnly)) {
+    for (const layout of LAYOUTS.filter((l) => l.name.toLowerCase().includes(only.toLowerCase()))) {
+      if (!playthrough || pauseOnly || bubbleOnly || touchOnly) break;
+      console.log(`\n== ${layout.name} ==`);
+      await runLayout(browser, url, layout);
+    }
+    if (
+      !bubbleOnly &&
+      !touchOnly &&
+      (!only || only.toLowerCase() === 'desktop') &&
+      (playthrough || pauseOnly)
+    ) {
       console.log('\n== desktop ==');
       if (!pauseOnly) await runDesktop(browser, url);
       await checkPauseDesktop({ browser, url, ledger });

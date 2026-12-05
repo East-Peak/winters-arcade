@@ -136,7 +136,7 @@ function keepOffBoxes() {
     '.wr-map',
     '.wr-radar',
     '.wa-action',
-    '.wa-key',
+    '.wa-steer',
     '.wa-push',
     '.wa-ease',
   ];
