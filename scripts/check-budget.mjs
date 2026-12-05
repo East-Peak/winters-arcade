@@ -3,7 +3,7 @@
 // Triangles and draw calls come from the renderer's own count (the probe's `frame`). A 100 m step
 // missed a 120k peak in the small valley once; the 20 m step does not.
 // usage: npm run check:budget   (builds first; serves dist/ with `vite preview`)
-//        node scripts/check-budget.mjs [--step 20] [--from 0] [--to 5990] [--course winters]
+//        node scripts/check-budget.mjs [--step 20] [--from 0] [--to 5990] [--course winters] [--field 20]
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 import { waitForBake } from './lib/bake.mjs';
 
@@ -22,6 +22,8 @@ const step = Number(arg('step', 20));
 const from = Number(arg('from', 0));
 const to = Number(arg('to', 5990));
 const course = arg('course', 'winters');
+// `--field 20`: the same budget with a bigger field on the road.
+const field = arg('field', '') === '' ? '' : `&field=${arg('field', '')}`;
 
 const ledger = createLedger();
 
@@ -35,7 +37,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
   const crowd = { at: 0, n: 0, kinds: {} };
   let looked = 0;
   for (let s = from; s <= to; s += step) {
-    await page.goto(`${url}?probe&play&s=${s}&freeze&seed=1&silent&course=${course}`);
+    await page.goto(`${url}?probe&play&s=${s}&freeze&seed=1&silent&course=${course}${field}`);
     await page.waitForFunction(() => (window.__wintersRendered ?? 0) >= 6, null, {
       timeout: 90_000,
       polling: 30,

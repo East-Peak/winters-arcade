@@ -32,10 +32,17 @@ export const FAR_PX = {
   mast: 220,
   tower: 160,
   boulders: 70,
+  // A rider is far past 45 m (some 30 px). In a field of more than six only the four to six nearest the camera
+  // are drawn in full, and one that is far stays far until it is among the nearest four (so that nobody flickers),
+  // so in a tight bunch of twenty the fifth and sixth nearest can be far riders as big as near ones: boxes of up
+  // to 160 px were measured on the chase camera (the box is looser than the rider, who is about 125 px). The far
+  // rider is the near one's own shapes on its own joints, looked over at that size and in the sharp picture
+  // (scripts/rider-lod-sheet.mjs). The limit catches one drawn bigger still: a far rider right under the camera.
+  riders: 170,
 };
 
 /** The kinds that must never flicker between near and far. */
-export const FLICKER_KINDS = ['people', 'photo', 'farm machines', 'buildings', 'cattle'];
+export const FLICKER_KINDS = ['people', 'photo', 'farm machines', 'buildings', 'cattle', 'riders'];
 
 export const farLimit = (kind) => FAR_PX[kind] ?? 60;
 

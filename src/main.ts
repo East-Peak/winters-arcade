@@ -20,16 +20,20 @@ import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
 import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
+import { DEFAULT_FIELD, fieldPlan, parseField } from './game/field';
 import { frameView } from './game/frame';
 import { probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
+import { rosterFor } from './game/roster';
 import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
-import { cssColor, KITS } from './render/palette';
+import { kitsFor } from './render/kits';
+import { cssColor } from './render/palette';
 import {
   parseCamera,
   parseFlyby,
   parseMotoChase,
   placeMotoAhead,
+  parseLod,
   parseResolution,
   parseRiderModel,
   parseStyle,
@@ -66,6 +70,12 @@ const params = new URLSearchParams(location.search);
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
 const stage = must<HTMLElement>('#stage');
 /**
+ * `?field=12` or `?field=20` (any build): a bigger field than the six, to try bunch racing. The
+ * riders, their kits, the race panel and the results all follow it; balance has not been run on it.
+ */
+const field = fieldPlan(parseField(params));
+const kits = kitsFor(field);
+/**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
  * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
  */
@@ -93,7 +103,14 @@ const mute = createMuteButton(audio);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
-const bests = createBests(browserStore('winters-arcade.bests'));
+// A best time against a bigger field is kept apart from the six's: they are different races.
+const bests = createBests(
+  browserStore(
+    field.length === DEFAULT_FIELD
+      ? 'winters-arcade.bests'
+      : `winters-arcade.bests.field${field.length}`,
+  ),
+);
 const coursePick = createCoursePick(
   browserStore('winters-arcade.course'),
   PICKER_ORDER[0] ?? COURSE_IDS[0] ?? 'slice',
@@ -153,9 +170,9 @@ const lapsOn = (id: CourseId): number =>
 
 const { world, readoutsPort, reactions } = createWorlds(
   {
-    kits: KITS.map((kit) => cssColor(kit.jersey)),
+    kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
-    trims: KITS.map((kit) => cssColor(kit.helmet)),
+    trims: kits.map((kit) => cssColor(kit.helmet)),
     hud,
     touch,
     audio,
@@ -220,7 +237,7 @@ const presenter = createPresenter({
   view: hud,
   now: () => clock.now(),
   timers: createTimers(),
-  accent: kitAccent,
+  accent: (rider) => kitAccent(rider, kits),
   // A short screen holds a BIG or a toast under the road bar, not both.
   toastsBesideBig: () => window.matchMedia('(min-height: 701px)').matches,
 });
@@ -239,7 +256,10 @@ const game = createGame({
     coursePick.set(id);
   },
   bests,
-  newRace: (wind, wild) => createRace(world.current.track, undefined, wind, wild),
+  newRace: (wind, wild) => {
+    const { track } = world.current;
+    return createRace(track, rosterFor(track.course, field), wind, wild);
+  },
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>
     DEV_AIDS && params.has('seed')
@@ -340,6 +360,7 @@ async function boot(): Promise<void> {
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: game.race.riders.length,
+    kits,
     deferActors: true,
     bales: GAME.bales,
     font: BANNER_FONT,
@@ -348,6 +369,8 @@ async function boot(): Promise<void> {
     look: {
       res: parseResolution(params, DEV_AIDS),
       riders: parseRiderModel(params, DEV_AIDS),
+      // Dev aid: `?lod=near|far` draws every rider as one model, to compare the two.
+      lod: parseLod(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS),
       // `?picture=a|b|c|d` (any build): the same game drawn four ways, to compare edges.
@@ -393,6 +416,7 @@ async function boot(): Promise<void> {
         frame: drawn.lastFrame,
         bakery: drawn.bakeState,
         breakdown: drawn.breakdown(),
+        riderModels: drawn.riderModels,
       };
     }
     if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));

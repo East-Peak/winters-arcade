@@ -220,6 +220,18 @@ export class Lump {
     return this;
   }
 
+  /** Takes in everything `other` holds: the two become one mesh. */
+  add(other: Lump): this {
+    const base = this.positions.length / 3;
+    this.positions.push(...other.positions);
+    this.normals.push(...other.normals);
+    this.colors.push(...other.colors);
+    this.tints.push(...other.tints);
+    this.tinted ||= other.tinted;
+    for (const i of other.indices) this.indices.push(base + i);
+    return this;
+  }
+
   get triangleCount(): number {
     return this.indices.length / 3;
   }

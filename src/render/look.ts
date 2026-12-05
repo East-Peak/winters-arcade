@@ -45,6 +45,15 @@ export function parseRiderModel(params: URLSearchParams, allowed: boolean): Ride
     : DEFAULT_RIDER_MODEL;
 }
 
+/** Which model each rider is drawn with: by distance (the game), or all one way to compare them. */
+export type RiderLodMode = 'auto' | 'near' | 'far';
+
+/** `?lod=near|far` (dev aids only): every rider as the near model, or every rider as the far one. */
+export function parseLod(params: URLSearchParams, allowed: boolean): RiderLodMode {
+  const asked = params.get('lod');
+  return allowed && (asked === 'near' || asked === 'far') ? asked : 'auto';
+}
+
 /** `?cam=side|front|heli|low`: a survey camera in place of the chase camera. Null otherwise. */
 export function parseCamera(params: URLSearchParams, allowed: boolean): TestCamera | null {
   const asked = params.get('cam');
