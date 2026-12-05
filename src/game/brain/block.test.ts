@@ -6,7 +6,7 @@ import { GAME } from '../config';
 import { scene, type Spot } from '../testScene';
 import type { Brain, Race, Rider } from '../types';
 import { comesThrough } from './comesThrough';
-import { BLOCK_FLOOR, createBlockIntent, fieldPace, freeSpeed } from './block';
+import { createBlockIntent, fieldPace, freeSpeed } from './block';
 import { viewOf, type BrainView } from './view';
 import { think } from '.';
 
@@ -121,6 +121,7 @@ describe('hold: on the front, in the lane the chasers use', () => {
   it('stops easing once it is down to the floor: 85% of the pace the field would ride', () => {
     const view = viewOf(ME, holding, track) as BrainView;
     const ref = fieldPace(view) as number;
+    const BLOCK_FLOOR = GAME.block.floor;
     expect(BLOCK_FLOOR).toBe(0.85);
     expect(ref).toBeGreaterThan(5);
     const at = (v: number): Race => ({
@@ -129,6 +130,23 @@ describe('hold: on the front, in the lane the chasers use', () => {
     });
     expect(think(ME, at(BLOCK_FLOOR * ref), track).control.ease).toBeFalsy();
     expect(think(ME, at(BLOCK_FLOOR * ref + 1), track).control.ease).toBe(true);
+  });
+
+  it('reads its floor from GAME, so the balance lab can move it', () => {
+    const view = viewOf(ME, holding, track) as BrainView;
+    const ref = fieldPace(view) as number;
+    const at: Race = {
+      ...holding,
+      riders: holding.riders.map((x, i) => (i === ME ? { ...x, v: 0.9 * ref } : x)),
+    };
+    const block = GAME.block as { floor: number };
+    expect(think(ME, at, track).control.ease).toBe(true);
+    block.floor = 0.95;
+    try {
+      expect(think(ME, at, track).control.ease).toBeFalsy();
+    } finally {
+      block.floor = 0.85;
+    }
   });
 
   it('holds its lane once taken, whatever moves behind it', () => {
