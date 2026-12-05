@@ -52,30 +52,62 @@ export function createCoursePick(store: TallyStore, fallback: CourseId): CourseP
   };
 }
 
-export interface Bests {
-  /** The fastest time (seconds) on a course, or null before one has been set. */
-  best(course: CourseId): number | null;
-  /** A finished race's time: the best afterwards, and whether this was it. */
-  record(course: CourseId, seconds: number): { best: number; isNew: boolean };
+/** The most laps a remembered pick or a best time may be for. */
+const MOST_LAPS = 9;
+
+export interface LapsPick {
+  get(): number;
+  set(laps: number): void;
 }
 
-/** Best times, kept apart for each course. */
+/** The number of laps picked last; one for a first visit. The course decides whether it offers it. */
+export function createLapsPick(store: TallyStore): LapsPick {
+  const stored = readJson(store);
+  let current =
+    typeof stored === 'number' && Number.isInteger(stored) && stored >= 1 && stored <= MOST_LAPS
+      ? stored
+      : 1;
+  return {
+    get: () => current,
+    set(laps) {
+      current = laps;
+      writeJson(store, laps);
+    },
+  };
+}
+
+export interface Bests {
+  /** The fastest time (seconds) on a course over `laps` (one unless said), or null before one has been set. */
+  best(course: CourseId, laps?: number): number | null;
+  /** A finished race's time: the best afterwards, and whether this was it. */
+  record(course: CourseId, seconds: number, laps?: number): { best: number; isNew: boolean };
+}
+
+/** A race of one lap is kept under the course's own name, as it always was; a longer one beside it. */
+const bestKey = (course: CourseId, laps: number): string =>
+  laps === 1 ? course : `${course}@${laps}`;
+
+/** Best times, kept apart for each course and each number of laps. */
 export function createBests(store: TallyStore): Bests {
-  const times: Partial<Record<CourseId, number>> = {};
+  const times: Record<string, number> = {};
   const stored = readJson(store);
   if (typeof stored === 'object' && stored !== null) {
     for (const id of COURSE_IDS) {
-      const value = (stored as Record<string, unknown>)[id];
-      if (typeof value === 'number' && Number.isFinite(value) && value > 0) times[id] = value;
+      for (let laps = 1; laps <= MOST_LAPS; laps++) {
+        const key = bestKey(id, laps);
+        const value = (stored as Record<string, unknown>)[key];
+        if (typeof value === 'number' && Number.isFinite(value) && value > 0) times[key] = value;
+      }
     }
   }
   return {
-    best: (course) => times[course] ?? null,
-    record(course, seconds) {
-      const before = times[course];
+    best: (course, laps = 1) => times[bestKey(course, laps)] ?? null,
+    record(course, seconds, laps = 1) {
+      const key = bestKey(course, laps);
+      const before = times[key];
       const isNew = before === undefined || seconds < before;
       if (isNew) {
-        times[course] = seconds;
+        times[key] = seconds;
         writeJson(store, times);
       }
       return { best: isNew ? seconds : (before as number), isNew };

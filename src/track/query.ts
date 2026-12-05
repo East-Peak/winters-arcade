@@ -5,6 +5,7 @@ import type { SectorConfig, Track, TrackSample } from './types';
  * Position along the lap that race distance `s` is at. The seam between two laps wraps to the
  * start of the next; the end of the last lap does not, and nothing wraps before the start.
  * Riders roll on past the line, so everything beyond the last lap's end sits at that end.
+ * (That is where the road is felt: on a circuit `sampleAt` still draws them riding on round.)
  */
 export function lapPosition(track: Track, s: number): number {
   if (!(s > 0)) return 0;
@@ -21,15 +22,39 @@ function lapOf(track: Track, s: number): number {
   return Math.min(laps - 1, Math.floor(s / track.length));
 }
 
+/** Is race distance `s` on the last lap of the race (or past it)? What stands on the final lap only asks. */
+export function onFinalLap(track: Track, s: number): boolean {
+  return s >= (track.course.laps - 1) * track.length;
+}
+
 /**
  * Sample at race distance `s`, linearly interpolated. `sample.s` is the position along the
  * lap. Heading keeps counting up across laps, so it stays continuous over the seam (a closed
  * lap ends a whole turn on from where it began).
+ *
+ * Past the end of the race a rider is rolling out, not racing. On a road that ends somewhere else
+ * they sit at its end. On a circuit they are drawn riding on round the lap, while the road is
+ * still felt as it was at the line (its curvature and grade there), as on any course.
  */
 export function sampleAt(track: Track, s: number): TrackSample {
   if (Number.isNaN(s)) throw new RangeError('sampleAt: s must be a number, got NaN');
-  const c = lapPosition(track, s);
-  const lap = lapOf(track, s);
+  const { laps, loop } = track.course;
+  const samples = track.samples;
+  const last = samples.length - 1;
+  if (loop && s >= laps * track.length) {
+    const end = samples[last] as TrackSample;
+    const on = placeAt(
+      track,
+      s - Math.floor(s / track.length) * track.length,
+      Math.floor(s / track.length),
+    );
+    return { ...on, curvature: end.curvature, grade: end.grade };
+  }
+  return placeAt(track, lapPosition(track, s), lapOf(track, s));
+}
+
+/** The sample at lap position `c` of lap `lap`. */
+function placeAt(track: Track, c: number, lap: number): TrackSample {
   const samples = track.samples;
   const last = samples.length - 1;
   const turned =

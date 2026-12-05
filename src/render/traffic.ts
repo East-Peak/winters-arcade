@@ -139,6 +139,24 @@ export interface Traffic {
 /** A car's bounding sphere, metres from its center: half its length and a margin. */
 const radiusOf = (kind: VehicleKind): number => SIZES[kind].length / 2 + 0.5;
 
+/**
+ * How far off a car is still drawn, metres. The fog is three quarters solid there (it runs from 90
+ * to 560 m), and a car is a dozen pixels long: past it a car costs its two thousand triangles for a
+ * smudge. From the finishing straight the whole interstate lies beyond it.
+ */
+export const TRAFFIC_SIGHT = 440;
+
+/** Is a car at `pose` near enough to the eye to be drawn? */
+export function inSight(
+  eye: { readonly x: number; readonly y: number; readonly z: number },
+  pose: { readonly x: number; readonly y: number; readonly z: number },
+): boolean {
+  return (
+    (pose.x - eye.x) ** 2 + (pose.y - eye.y) ** 2 + (pose.z - eye.z) ** 2 <=
+    TRAFFIC_SIGHT * TRAFFIC_SIGHT
+  );
+}
+
 export function buildTraffic(points: readonly HighwayPoint[]): Traffic {
   const plan = planTraffic(points);
   const group = new Group();
@@ -187,6 +205,7 @@ export function buildTraffic(points: readonly HighwayPoint[]): Traffic {
         cars.forEach((car, i) => {
           const pose = poseOf(plan, car, time);
           if (camera) {
+            if (!inSight(eye, pose)) return;
             center.center.set(pose.x, pose.y + 1.2 * VEHICLE_SCALE, pose.z);
             center.radius = (radius + 1.2) * pose.scale * VEHICLE_SCALE;
             if (fogHides(eye, forward, center.center, center.radius)) return;

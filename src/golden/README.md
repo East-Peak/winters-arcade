@@ -223,3 +223,13 @@ place along the road. `winters-v3` was re-recorded in the commit that made the s
 that made the musette, and in the commit that taught the lab personas (the player of 3 of its fixtures) to sprint for
 the surprise prime from its bell, each time after all 36 slice traces compared exactly (the slice manifest was not
 re-pinned).
+
+**The closed lap (laps).** The full lap became a circuit, in the picture only: its road is drawn bent, by the least
+that does it, until the end of the lap meets its start, and lifted by one small slope to meet it in height
+(`src/track/close.ts`). The curvature and the grade the simulation reads are still the road data's, sample for sample,
+and past the line the road is still felt as it was at the line, so not one full-lap trace moved: all 18 `winters-v4`
+races and all 36 slice races compare exactly, and only the winters manifest's fingerprint was re-pinned
+(`GOLDEN_COURSE=winters npm run golden:repin`: the course definition gained `loop`). Two earlier tries on the branch
+bent the felt road as well (1.1 % more grade on the flats, then only a turn of a 700 m radius): each moved the lab's
+proofs, which is why what is felt was left alone. A race of two or three laps is not in the goldens:
+`src/lab/wintersLaps.test.ts` rides them and pins what repeats each lap.

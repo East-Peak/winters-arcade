@@ -1,6 +1,6 @@
 import profile from '../../data/course-profile.json';
 import { buildTrack } from '../build';
-import type { CourseDefinition, CourseId } from '../course';
+import { freezeCourse, type CourseDefinition, type CourseId } from '../course';
 import type { CoursePoint, Track, TrackConfig } from '../types';
 import { SLICE_COURSE } from './slice';
 import { WINTERS_COURSE } from './winters';
@@ -22,20 +22,39 @@ export const DEFAULT_COURSE_ID: CourseId = 'slice';
 /** The order the title offers the courses in: the full lap first, and it is the first pick. */
 export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice'];
 
-export function courseDefinition(id: CourseId): CourseDefinition {
+/** How many laps a circuit may be raced over. A road that does not close is ridden once. */
+const CIRCUIT_LAPS: readonly number[] = Object.freeze([1, 2, 3]);
+const ONE_LAP: readonly number[] = Object.freeze([1]);
+
+/** The numbers of laps a course can be raced over; the first is the one it has unless asked. */
+export function lapChoices(id: CourseId): readonly number[] {
+  return courseDefinition(id).loop ? CIRCUIT_LAPS : ONE_LAP;
+}
+
+const longer = new Map<string, CourseDefinition>();
+
+/** A course as the game ships it, or (a circuit only) the same course raced over more laps. */
+export function courseDefinition(id: CourseId, laps?: number): CourseDefinition {
   const course = COURSES[id];
   if (!course) throw new RangeError(`unknown course "${String(id)}"`);
-  return course;
+  if (laps === undefined || laps === course.laps) return course;
+  if (!lapChoices(id).includes(laps)) {
+    throw new RangeError(`course "${id}" is not raced over ${laps} laps`);
+  }
+  const key = `${id}@${laps}`;
+  let made = longer.get(key);
+  if (!made) longer.set(key, (made = freezeCourse({ ...course, laps })));
+  return made;
 }
 
 /** Geometry settings for a course: the grid step, the road, and the (frozen) course itself. */
-export function trackConfig(id: CourseId): TrackConfig {
-  return Object.freeze({ step: 5, roadWidth: 7, course: courseDefinition(id) });
+export function trackConfig(id: CourseId, laps?: number): TrackConfig {
+  return Object.freeze({ step: 5, roadWidth: 7, course: courseDefinition(id, laps) });
 }
 
 export const DEFAULT_TRACK_CONFIG: TrackConfig = trackConfig(DEFAULT_COURSE_ID);
 
 /** The track for a course, built from the whole loop's profile. */
-export function loadTrack(id: CourseId): Track {
-  return buildTrack(profile.points as readonly CoursePoint[], trackConfig(id));
+export function loadTrack(id: CourseId, laps?: number): Track {
+  return buildTrack(profile.points as readonly CoursePoint[], trackConfig(id, laps));
 }

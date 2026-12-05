@@ -179,12 +179,17 @@ export function planOrchard(
     // Blocks of 20 grid steps: a block is wholly planted or wholly bare, thinning tree by tree
     // only where the zone's share is falling away.
     const block = Math.floor(n / ORCHARD_BLOCK);
-    const centre = shares((block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP);
+    // A circuit's last block is judged where the lap still is its own: its middle may lie past the
+    // join, where the zones are already giving way to the first of the lap.
+    const middle = Math.min(
+      (block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP,
+      table.wraps ? track.length - table.blend / 2 : Infinity,
+    );
+    const centre = shares(middle);
     const bound = zoneAt(table, s).recipe.rowSide?.orchard;
     for (const side of [-1, 1] as const) {
       if (bound !== undefined && bound !== side) continue;
-      const sideShare = zoneAt(table, (block + 0.5) * ORCHARD_BLOCK * ORCHARD_GAP).recipe
-        .rowSideShare;
+      const sideShare = zoneAt(table, middle).recipe.rowSideShare;
       if (hash2(block, side, 15) >= centre.total * (sideShare?.[side] ?? 1)) continue;
       const thin = Math.min(1, here.total / Math.max(centre.total, 1e-9));
       const kind = hash2(block, side, 14) * here.total < here.almond ? 'almond' : 'orchard';

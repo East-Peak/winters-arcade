@@ -1,6 +1,6 @@
 export { buildTrack } from './build';
 export { assertClosedLoop, SEAM_TOLERANCE } from './loop';
-export { lapPosition, realHeadingAt, sampleAt, sectorAt, toWorld } from './query';
+export { lapPosition, onFinalLap, realHeadingAt, sampleAt, sectorAt, toWorld } from './query';
 export {
   anchor,
   finishLine,
@@ -43,6 +43,7 @@ export {
   courseDefinition,
   DEFAULT_COURSE_ID,
   DEFAULT_TRACK_CONFIG,
+  lapChoices,
   loadTrack,
   PICKER_ORDER,
   trackConfig,

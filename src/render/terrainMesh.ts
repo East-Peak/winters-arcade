@@ -231,16 +231,14 @@ export function buildTerrainMesh(
       mesh.geometry = buildTile(cells);
     } else {
       // Empty until the bakery builds it, but with a position attribute (the scene reads every mesh's) and a sphere
-      // that covers the tile (its corners' heights, padded), so the scene culls it as it will the real one.
+      // that covers the tile (its heights on a coarse grid, padded), so the scene culls it as it will the real one.
       const empty = new BufferGeometry();
       empty.setAttribute('position', new Float32BufferAttribute([], 3));
-      const hs = [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-        [0, 0],
-      ].map(([dx, dz]) => field.heightAt(centreX + dx! * half, centreZ + dz! * half));
+      // A five by five grid over the tile: a hill inside it is not missed between its corners.
+      const hs: number[] = [];
+      for (let dz = -1; dz <= 1; dz += 0.5)
+        for (let dx = -1; dx <= 1; dx += 0.5)
+          hs.push(field.heightAt(centreX + dx * half, centreZ + dz * half));
       const [lo, hi] = [Math.min(...hs), Math.max(...hs)];
       const centreY = (lo + hi) / 2;
       empty.boundingSphere = new Sphere(

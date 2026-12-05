@@ -481,5 +481,7 @@ export function sceneryFor(course: CourseDefinition): SceneryTable {
   }
   return makeTable(
     WINTERS.map((z, i) => ({ from: WINTERS[i - 1]?.to ?? 0, to: z.to, recipe: z.recipe })),
+    undefined,
+    course.loop !== undefined,
   );
 }

@@ -48,6 +48,10 @@ export interface Road {
 
 export function createRoad(track: Track): Road {
   const clock = el('span', 'wr-clock');
+  // The lap counter: only a race of several laps has one.
+  const { laps } = track.course;
+  const lap = el('span', 'wr-lap');
+  lap.hidden = laps === 1;
   const grade = el('span', 'wr-grade');
   const distLabel = el('span');
   const distValue = el('b');
@@ -118,7 +122,7 @@ export function createRoad(track: Track): Road {
   const root = el(
     'div',
     'plate wr-road',
-    el('div', 'wr-strip-head', clock, dist, grade),
+    el('div', 'wr-strip-head', clock, lap, dist, grade),
     chart,
     progress,
   );
@@ -131,6 +135,12 @@ export function createRoad(track: Track): Road {
     (tenths: number) => tenths,
     (tenths) => formatTime(tenths / 10),
   );
+  const setLap = keyedText(
+    lap,
+    (n: number) => n,
+    (n) => `LAP ${n}/${laps}`,
+  );
+  const setLastLap = flagSetter(lap, 'wr-lap-last');
   const setDistLabel = textSetter(distLabel);
   const setDistValue = textSetter(distValue);
   const setPrime = flagSetter(dist, 'wr-dist-prime');
@@ -200,6 +210,10 @@ export function createRoad(track: Track): Road {
       const marksChanged = stripMarks.sync(marks);
       setClock(Math.max(0, Math.round(time * 10)));
       setGrade(readout.grade);
+      if (laps > 1) {
+        setLap(readout.lap);
+        setLastLap(readout.lap === laps);
+      }
       const tone = gradientTone(readout.grade);
       setHot(tone === 'hot');
       setSky(tone === 'sky');

@@ -4,7 +4,7 @@ import { createRace, type Result } from '../game/race';
 import type { Control, Race, RaceEvent } from '../game/types';
 import type { Wind } from '../sim';
 import type { Wild } from '../track/wild';
-import { loadTrack } from '../track';
+import { lapChoices, loadTrack } from '../track';
 import type { CourseId } from '../track/course';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { createGame, DQ_DELAY_MS, RESULTS_DELAY_MS, type GameDeps, type GameView } from './game';
@@ -15,7 +15,9 @@ const track = tracks.slice;
 const steady: Control = { steer: 0, action: false };
 
 /** A game on fakes: the log is every outward effect, in order. */
-function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } = {}) {
+function rig(
+  opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean; laps?: number } = {},
+) {
   const log: string[] = [];
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
   let races = 0;
@@ -80,15 +82,18 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
     courses: (['winters', 'slice'] as const).map((id) => ({
       id,
       labels: tracks[id].course.labels,
+      laps: lapChoices(id),
     })),
     initialCourse: 'slice',
-    activate: (id) => {
+    ...(opts.laps !== undefined && { initialLaps: opts.laps }),
+    onLaps: (laps) => void log.push(`laps:${laps}`),
+    activate: (id, laps = 1) => {
       course = id;
-      log.push(`activate:${id}`);
+      log.push(laps === 1 ? `activate:${id}` : `activate:${id}:${laps}`);
     },
     bests: {
-      record: (id, seconds) => {
-        log.push(`best:${id}:${seconds}`);
+      record: (id, seconds, laps = 1) => {
+        log.push(laps === 1 ? `best:${id}:${seconds}` : `best:${id}x${laps}:${seconds}`);
         return { best: seconds, isNew: true };
       },
     },
@@ -122,7 +127,10 @@ function rig(opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean } 
       };
     },
     autopilot: () => steady,
-    finalTable: () => [] as Result[],
+    finalTable: () =>
+      opts.laps === undefined
+        ? ([] as Result[])
+        : ([{ isPlayer: true, totalTime: 700 }] as unknown as Result[]),
     reactions: createRaceReactions(track),
     audio,
     tracker: { track: (e) => void log.push(`track:${e}`) },
@@ -786,5 +794,69 @@ describe('the wild cards of a race', () => {
     (r.handlers.pause as PauseHandlers).onQuit();
     r.game.start('winters');
     expect(r.wilds().at(-1)).toEqual({ surprise: 1002, musette: 'legs' });
+  });
+});
+
+describe('the number of laps', () => {
+  it('is one unless picked, and the title offers what each course can be raced over', () => {
+    const { game, handlers } = rig();
+    game.showTitle();
+    expect(game.laps).toBe(1);
+    expect(handlers.screen?.laps?.()).toBe(1);
+    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([[1, 2, 3], [1]]);
+  });
+
+  it('makes the world the picked course over the picked laps before the race is made', () => {
+    const { game, log, handlers } = rig();
+    game.showTitle();
+    handlers.screen?.onLaps?.(3);
+    log.length = 0;
+    handlers.screen?.onStart('winters');
+    expect(game.laps).toBe(3);
+    expect(log.indexOf('activate:winters:3')).toBeGreaterThanOrEqual(0);
+    expect(log.indexOf('activate:winters:3')).toBeLessThan(log.indexOf('race:new:2:winters'));
+  });
+
+  it('is remembered when picked, and a course that is ridden once is ridden once whatever was picked', () => {
+    const { game, log, handlers } = rig();
+    game.showTitle();
+    handlers.screen?.onLaps?.(2);
+    expect(log).toContain('laps:2');
+    expect(handlers.screen?.laps?.()).toBe(2);
+    handlers.screen?.onStart('slice');
+    expect(game.laps).toBe(1);
+    expect(log.filter((l) => l.startsWith('activate'))).toEqual([]);
+  });
+
+  it('rebuilds the world when only the laps change, and not when nothing does', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('winters');
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    r.handlers.screen?.onStart('winters');
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    r.handlers.screen?.onLaps?.(2);
+    r.handlers.screen?.onStart('winters');
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual([
+      'activate:winters',
+      'activate:winters:2',
+    ]);
+  });
+
+  it('starts on the laps it was given, and keeps a best time for that many laps', () => {
+    const r = rig({ laps: 3 });
+    r.game.showTitle();
+    expect(r.handlers.screen?.laps?.()).toBe(3);
+    // The world it was given is the slice, which is ridden once.
+    expect(r.game.laps).toBe(1);
+    r.handlers.screen?.onStart('winters');
+    expect(r.game.laps).toBe(3);
+    r.script({ phase: 'finished' });
+    r.game.step(steady);
+    r.fire(RESULTS_DELAY_MS);
+    r.handlers.podiumDone?.();
+    expect(r.log).toContain('best:wintersx3:700');
   });
 });

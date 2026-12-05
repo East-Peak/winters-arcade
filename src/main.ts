@@ -38,11 +38,11 @@ import { parsePicture } from './render/picture';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
-import { COURSE_IDS, courseDefinition, PICKER_ORDER, type CourseId } from './track';
+import { COURSE_IDS, courseDefinition, lapChoices, PICKER_ORDER, type CourseId } from './track';
 import { createBodyLayer } from './ui/bodyLayer';
 import { parseEmptySound } from './ui/emptyPush';
 import { createRefBubble } from './ui/bubble';
-import { createBests, createCoursePick } from './ui/courseMemory';
+import { createBests, createCoursePick, createLapsPick } from './ui/courseMemory';
 import { createFlyMode } from './ui/flyMode';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
@@ -139,6 +139,18 @@ const forcedWild = (id: CourseId, drawn: Wild): Wild => {
 const asked = DEV_AIDS || fly ? params.get('course') : null;
 if (asked && (COURSE_IDS as readonly string[]).includes(asked)) coursePick.set(asked as CourseId);
 
+/**
+ * How many laps a circuit is raced over: the title's pick, remembered. `?laps=2` picks it too, in
+ * any build (it skips nothing). A course that is ridden once stays one lap whatever is picked.
+ */
+const lapsPick = createLapsPick(browserStore('winters-arcade.laps'));
+const askedLaps = Number(params.get('laps'));
+if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedLaps))) {
+  lapsPick.set(askedLaps);
+}
+const lapsOn = (id: CourseId): number =>
+  lapChoices(id).includes(lapsPick.get()) ? lapsPick.get() : 1;
+
 const { world, readoutsPort, reactions } = createWorlds(
   {
     kits: KITS.map((kit) => cssColor(kit.jersey)),
@@ -151,6 +163,7 @@ const { world, readoutsPort, reactions } = createWorlds(
     scene: () => scene,
   },
   coursePick.get(),
+  lapsOn(coursePick.get()),
 );
 
 /** Cost-check aid (?probe&nobody): no body layer, controller or hook at all. */
@@ -213,10 +226,16 @@ const presenter = createPresenter({
 });
 const game = createGame({
   touch: touchDevice,
-  courses: PICKER_ORDER.map((id) => ({ id, labels: courseDefinition(id).labels })),
+  courses: PICKER_ORDER.map((id) => ({
+    id,
+    labels: courseDefinition(id).labels,
+    laps: lapChoices(id),
+  })),
   initialCourse: world.current.courseId,
-  activate: (id) => {
-    world.activate(id);
+  initialLaps: lapsPick.get(),
+  onLaps: (laps) => lapsPick.set(laps),
+  activate: (id, laps) => {
+    world.activate(id, laps);
     coursePick.set(id);
   },
   bests,

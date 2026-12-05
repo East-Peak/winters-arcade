@@ -23,7 +23,7 @@ import {
 } from 'three';
 import { catchWindow } from '../sim';
 import { finishLine, pieces } from '../track/course';
-import { sampleAt, toWorld } from '../track/query';
+import { onFinalLap, sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
 import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
 import { poseRider, setCinematic } from './riderPose';
@@ -214,6 +214,8 @@ export class GameScene {
   private courseRoot: Group | null = null;
   private track: Track;
   private runOutTrack: Track | null = null;
+  /** What stands on the final lap only (the kilometre kite). */
+  private finalLapOnly: Object3D[] = [];
   private podium: ActivePodium | null = null;
   private built: { course: string; ms: number } | null = null;
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
@@ -301,6 +303,11 @@ export class GameScene {
    * course's was, which is let go. The riders, the ref, the light and the sky stay.
    */
   loadCourse(track: Track): void {
+    // The same road over another number of laps: the world stands as it is.
+    if (this.courseRoot && this.track.course.id === track.course.id) {
+      this.track = track;
+      return;
+    }
     const started = performance.now();
     const root = new Group();
     root.name = 'course';
@@ -376,6 +383,10 @@ export class GameScene {
     });
     root.traverse((node) => {
       if (node.userData.personLod) this.crowds.push(node.userData.personLod as PersonLod);
+    });
+    this.finalLapOnly = [];
+    root.traverse((node) => {
+      if (node.userData.finalLapOnly === true) this.finalLapOnly.push(node);
     });
     this.moments = null;
     root.traverse((node) => {
@@ -570,10 +581,13 @@ export class GameScene {
     const set = buildPodiumSet(this.options.font);
     const line = finishLine(this.track.course).at;
     const one = { ...track, course: { ...track.course, laps: 1 } };
-    const at = Math.min(
-      one.length - 5,
-      (this.track.course.laps === 1 ? this.track.length : line) + PODIUM_BEYOND_LINE,
-    );
+    // On a circuit the road past the line is the start of the lap: the podium stands 30 m on, in town.
+    const at = track.course.loop
+      ? (pieces(track.course, 'finish')[0]?.at ?? track.length) + PODIUM_BEYOND_LINE
+      : Math.min(
+          one.length - 5,
+          (this.track.course.laps === 1 ? this.track.length : line) + PODIUM_BEYOND_LINE,
+        );
     const p = toWorld(one, at, 0);
     set.group.position.set(p.x, p.y, p.z);
     set.group.rotation.y = -p.heading + Math.PI;
@@ -798,6 +812,9 @@ export class GameScene {
       }
     }
     if (lead) this.moments?.update(view.time, lead.s, this.camera);
+    // The kilometre kite is put up for the last lap.
+    const finalLap = !lead || onFinalLap(track, lead.s);
+    for (const thing of this.finalLapOnly) thing.visible = finalLap;
     // Scenery that circles: a turn of the whole mesh, from the clock the pickups already use.
     for (const m of this.spinners) m.rotation.y = view.time * (m.userData.spin as number);
 

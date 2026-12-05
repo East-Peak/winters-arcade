@@ -4,8 +4,7 @@ import type { SectorConfig } from '../types';
 import type { WildData } from '../wild';
 
 /**
- * The whole Winters lap, one time round (the loop is not asked to close until a course has more
- * than one lap): the start in town, Winters Rd south across the flats, Allendale, Timm, the
+ * The whole Winters lap, a circuit that closes on its start: the start in town, Winters Rd south across the flats, Allendale, Timm, the
  * corner-4 T onto Cantelow, the feed zone, the Cantelow climb and descent, Pleasants Valley, and
  * Putah Creek Rd to the line. About 6,000 game metres for 40.1 km of road.
  *
@@ -72,7 +71,12 @@ const winters: CourseDefinition = {
     stage: 'The full lap · Winters Rd to Putah Creek',
     blurb:
       'Town to the line: the flats, the feed zone, Cantelow, Pleasants Valley. About four minutes. Six riders. One referee.',
-    choice: { name: 'THE FULL LAP', length: 'about 4 minutes' },
+    // The whole race over two and three laps, as the lab's bot rides them: 8:34 and 12:55.
+    choice: {
+      name: 'THE FULL LAP',
+      length: 'about 4 minutes',
+      longer: { 2: 'about 9 minutes', 3: 'about 13 minutes' },
+    },
     card: { name: 'CANTELOW', facts: '5 MI · KOM' },
   },
   // A rolling start on the promenade out of town: fresh legs, not yet at race speed.
@@ -81,6 +85,8 @@ const winters: CourseDefinition = {
   // down the road (two thirds of the way round) and does not hold the lesson open.
   lesson: { freeUntil: 300, quietUntil: 300 },
   laps: 1,
+  // A circuit: the lap closes on the start in town. The stretch the game began with is held as it is.
+  loop: { hold: [SLICE_AT, SLICE_AT + 2000] },
   // The help for a rider off the wheel is full until the feed zone ends, fades to nothing at the KOM.
   taper: { fullUntil: { piece: 'feed', mark: 'end' }, zeroAt: { piece: 'summit' } },
   winds: WINTERS_WINDS,

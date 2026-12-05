@@ -46,7 +46,7 @@ export interface RiderProfile {
   readonly tactics?: Tactics;
 }
 
-/** A landmark an attack is placed against: the earliest KOM, or the finish line. */
+/** A landmark an attack is placed against: the earliest KOM of the last lap, or the finish line. */
 export type AttackMark = 'kom' | 'line';
 
 /**
@@ -62,7 +62,10 @@ export type RiderPlan = Omit<RiderProfile, 'attacksAt'> & {
 /** Where a landmark stands on a course, in race distance. */
 export function markAt(course: CourseDefinition, mark: AttackMark): number | null {
   if (mark === 'line') return finishLine(course).at;
-  const tops = occurrences(course, 'kom').map((k) => k.at);
+  // A race of several laps is decided on its last: the script is for that lap's climb.
+  const tops = occurrences(course, 'kom')
+    .filter((k) => k.lap === course.laps - 1)
+    .map((k) => k.at);
   return tops.length === 0 ? null : Math.min(...tops);
 }
 

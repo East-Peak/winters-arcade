@@ -170,6 +170,11 @@ describe('a course of several laps wants a closed loop', () => {
     const slice = loadTrack('slice');
     expect(() => assertClosedLoop(slice)).not.toThrow();
   });
+  it('is asked of a one-lap course that says it is a circuit', () => {
+    const slice = loadTrack('slice');
+    const circuit = { ...slice, course: { ...slice.course, loop: { hold: [0, 0] as const } } };
+    expect(() => assertClosedLoop(circuit)).toThrow(/closed/);
+  });
   it('is asked when a track is built', () => {
     const twoLaps = {
       ...DEFAULT_TRACK_CONFIG,

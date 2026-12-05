@@ -100,6 +100,8 @@ export const COPY = {
   /** Above the race buttons on the title: the buttons are the start. */
   pickRace: 'Pick a race · Space starts it',
   pickRaceTouch: 'Tap a race to start',
+  /** The label of the title's lap picker (a circuit can be raced over one, two or three). */
+  laps: 'Laps',
   keys: 'A / D steer · W push · S ease off · Space boost · M mute',
   replay: 'Race again',
   copyLink: 'Copy link',

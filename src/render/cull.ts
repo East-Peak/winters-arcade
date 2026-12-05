@@ -1,4 +1,4 @@
-import type { Vector3 } from 'three';
+import type { BufferGeometry, Vector3 } from 'three';
 
 /** Where the fog is solid, in metres of camera depth (the scene's `Fog` far plane). */
 export const FOG_FAR = 560;
@@ -15,4 +15,35 @@ export function fogHides(eye: Vector3, forward: Vector3, centre: Vector3, radius
     (centre.y - eye.y) * forward.y +
     (centre.z - eye.z) * forward.z;
   return depth - radius > FOG_FAR;
+}
+
+/**
+ * Has this geometry nothing to draw? The renderer still spends a draw call on a visible mesh with no
+ * vertices, and culls it by a sphere at the origin of the world: where the lap starts, so on a circuit
+ * every such mesh is "in view" all the way down the finishing straight. One that will never be filled
+ * is hidden for good.
+ */
+export function drawsNothing(geometry: BufferGeometry): boolean {
+  const position = geometry.getAttribute('position');
+  return !position || position.count === 0;
+}
+
+/** How far behind the start line the first frame's camera can still see, metres. */
+const BEHIND_START = 30;
+
+/**
+ * Could the first frame show a thing at (x, z)? It is taken from behind the riders on the start line,
+ * looking down the road: what stands within `reach` of the line and not behind it. On a circuit the
+ * finish and its crowd stand just behind the line; they are made after the first frame, like the rest
+ * of the lap.
+ */
+export function seenFromStart(
+  start: { readonly x: number; readonly z: number; readonly heading: number },
+  x: number,
+  z: number,
+  reach: number,
+): boolean {
+  const [dx, dz] = [x - start.x, z - start.z];
+  const ahead = dx * Math.sin(start.heading) - dz * Math.cos(start.heading);
+  return ahead > -BEHIND_START && Math.hypot(dx, dz) < reach;
 }

@@ -45,6 +45,7 @@ import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
 import {
   crowdBounds,
+  peopleNearAt,
   DENSE_NEAR_AT,
   DENSE_TRIANGLES,
   probeItems,
@@ -60,6 +61,7 @@ import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
 import { type Figure, PropBuilder } from './props/propKit';
 import { markerStations, type Placement } from './roadside';
+import { drawsNothing, seenFromStart } from './cull';
 import { PALETTE } from './palette';
 import { planWorld } from './worldPlan';
 import { addCrop, planCrops } from './crops';
@@ -322,7 +324,7 @@ export interface BaleLook {
 export interface PropOptions {
   /** CSS font-family used for banner lettering. */
   font: string;
-  /** The near models are made before the first frame within this many metres of the start (the rest later). */
+  /** The near models are made before the first frame within this many metres ahead of the start (the rest later). */
   nearAround: number;
   bales: BaleLook;
 }
@@ -423,8 +425,12 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     arch(group, b, track, at, 'FINISH', PALETTE.bannerFinish, options.font);
   }
   // The flamme rouge: a red arch with the kite hanging under it.
+  // It stands on the final lap only (the scene shows and hides it), so it is a thing of its own.
   for (const { at } of pieces(course, 'kite')) {
-    arch(group, b, track, at, '1 KM TO GO', PALETTE.redKite, options.font);
+    const kite = buildBanner(track, at, '1 KM TO GO', PALETTE.redKite, options.font);
+    kite.name = 'kite';
+    kite.userData.finalLapOnly = true;
+    group.add(kite);
   }
 
   // Hay bales on the outside of the two big descent sweeps: they draw the corner.
@@ -481,9 +487,19 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     group.userData.traffic = traffic;
   }
   const meshOfTile = new Map<PropBuilder, Mesh>();
+  // Every person on the course, to tell where two crowds stand together.
+  const everyone: { x: number; z: number }[] = [];
+  for (const tile of tiles.values()) {
+    for (const f of tile.figures) {
+      if (f.tag === 'people')
+        everyone.push({ x: f.matrix.elements[12]!, z: f.matrix.elements[14]! });
+    }
+  }
   for (const tile of tiles.values()) {
     const mesh = new Mesh(tile.buildBase(), material);
-    mesh.userData.far = true;
+    // A tile of trees and people only has nothing flat in it: its base is never drawn.
+    if (drawsNothing(mesh.geometry)) mesh.visible = false;
+    else mesh.userData.far = true;
     meshOfTile.set(tile, mesh);
     group.add(mesh);
     // The smooth things in this tile (people, tents, posts, bales...): the riders' own material, in two
@@ -587,7 +603,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
             lod.nearAt = DENSE_NEAR_AT;
           lod.ready = true;
         };
-        if (d < options.nearAround) bake();
+        if (seenFromStart(start, bounds.x, bounds.z, options.nearAround)) bake();
         else {
           late.push({
             centre,
@@ -610,7 +626,10 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         TILE_MARGIN,
         THINGS_NEAR_AT,
       );
-      for (const cell of cells.values()) addCrowd(cell, PERSON_MARGIN, PEOPLE_NEAR_AT);
+      for (const cell of cells.values()) {
+        const b = crowdBounds(cell, PERSON_MARGIN);
+        addCrowd(cell, PERSON_MARGIN, peopleNearAt(b, everyone, PEOPLE_NEAR_AT));
+      }
       addCrowd(photos, PERSON_MARGIN, PEOPLE_NEAR_AT);
     }
   }

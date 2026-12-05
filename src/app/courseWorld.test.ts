@@ -5,6 +5,7 @@ import { createCourseSwitch } from './courseWorld';
 /** A world of parts that each remember which course they were built for. */
 interface FakeWorld {
   readonly courseId: CourseId;
+  readonly laps: number;
   readonly parts: Readonly<Record<string, CourseId>>;
 }
 
@@ -13,10 +14,11 @@ function rig() {
   const mounted: FakeWorld[] = [];
   const world = createCourseSwitch<FakeWorld>(
     {
-      build: (id) => {
-        log.push(`build:${id}`);
+      build: (id, laps) => {
+        log.push(laps === 1 ? `build:${id}` : `build:${id}x${laps}`);
         return {
           courseId: id,
+          laps,
           parts: { track: id, readouts: id, painter: id, reactions: id, scene: id },
         };
       },
@@ -78,5 +80,15 @@ describe('the course switch', () => {
       'dispose:winters',
       'dispose:slice',
     ]);
+  });
+
+  it('builds a new world for the same course over another number of laps, and none for the same again', () => {
+    const { world, log } = rig();
+    log.length = 0;
+    const three = world.activate('winters', 3);
+    expect(three.laps).toBe(3);
+    expect(world.activate('winters', 3)).toBe(three);
+    expect(world.activate('winters').laps).toBe(1);
+    expect(log.filter((l) => l.startsWith('build'))).toEqual(['build:wintersx3', 'build:winters']);
   });
 });

@@ -4,12 +4,12 @@ import type { Track, TrackSample } from '../track/types';
 export const RUN_OUT = 300;
 
 /**
- * The track as the scenery draws it: the lap, then `RUN_OUT` metres straight on along the heading
- * and grade it ended with. The lap does not close (its end is 2 km from its start, 42 m lower and
- * turned 135 degrees), so there is no first stretch to show again. A copy for drawing only; the
- * track the race runs on is not touched.
+ * The track as the scenery draws it. A road that ends somewhere else than it began gets `RUN_OUT`
+ * metres straight on along the heading and grade it ended with (a copy for drawing only; the track
+ * the race runs on is not touched). A circuit needs none: past the end of its lap is its start.
  */
 export function withRunOut(track: Track): Track {
+  if (track.course.loop) return track;
   const last = track.samples[track.samples.length - 1] as TrackSample;
   const [fx, fz] = [Math.sin(last.heading), -Math.cos(last.heading)];
   const extra: TrackSample[] = [];

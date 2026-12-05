@@ -6,8 +6,11 @@ import {
   crowdBounds,
   DENSE_NEAR_AT,
   DISTANT_AT,
+  CROWDED_NEAR_AT,
+  CROWDED_PEOPLE,
   FAR_PERSON_AT,
   FAR_PERSON_HYSTERESIS,
+  peopleNearAt,
   nextFar,
   type PersonLod,
 } from './personLod';
@@ -114,5 +117,29 @@ describe('where a crowd really is', () => {
     expect(chooseCrowd(crowd, Math.max(0, camera.distanceTo(crowd.centre) - b.edge))).toBe(
       crowd.near,
     );
+  });
+});
+
+describe('where a crowd of people goes far', () => {
+  const at = (x: number, z: number) => ({ x, z });
+  const row = (n: number, from: number, gap: number) =>
+    Array.from({ length: n }, (_, i) => at(from + i * gap, 0));
+
+  it('is the usual distance for a crowd of the usual size', () => {
+    expect(peopleNearAt(at(0, 0), row(CROWDED_PEOPLE, -60, 2), 110)).toBe(110);
+    expect(peopleNearAt(at(0, 0), [], 110)).toBe(110);
+  });
+
+  it('is sooner where two crowds stand together: more than twenty-four people within 150 m', () => {
+    expect(peopleNearAt(at(0, 0), row(CROWDED_PEOPLE + 1, -60, 2), 110)).toBe(CROWDED_NEAR_AT);
+    // People further off than that do not count.
+    const away = [...row(20, -40, 2), ...row(60, 200, 2)];
+    expect(peopleNearAt(at(0, 0), away, 110)).toBe(110);
+  });
+
+  it('never moves a crowd further out than it was', () => {
+    expect(peopleNearAt(at(0, 0), row(200, -60, 1), 60)).toBe(60);
+    // Far people 24 px tall on a 540-line picture are 67 m off: the sooner distance keeps clear of that.
+    expect(CROWDED_NEAR_AT).toBeGreaterThanOrEqual(75);
   });
 });

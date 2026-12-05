@@ -38,6 +38,8 @@ export interface Arm {
 
 /** The outer edge of the race road's asphalt, metres from its centerline. */
 export const ASPHALT_EDGE = HALF_WIDTH;
+/** How far from the race road's asphalt the arm takes to settle on the one level of its mouth, metres. */
+const MOUTH_LEVEL_OVER = 8;
 /** The arm comes down from the race road's level to the ground over this many metres from its mouth. */
 export const EASE = 40;
 /** Radius of each corner flare, metres. */
@@ -214,7 +216,14 @@ export function addArm(
     // first 40 m: no step, and no raised wedge, where it joins.
     const t = (x - arm.ax) * arm.dx + (z - arm.az) * arm.dz;
     const w = 1 - smoothstep(0, EASE, t - mouth.start);
-    return [x, y + (mouth.level - y) * w + lift, z];
+    if (w <= 0) return [x, y + lift, z];
+    // Right at the race road it is the level of the nearest point of that road, which climbs along
+    // the mouth; a few metres off it is the one level of the mouth.
+    const reach = roadReach(track, x, z);
+    const own = toWorld(track, reach.s, 0).y;
+    const off = smoothstep(ASPHALT_EDGE + 0.5, ASPHALT_EDGE + MOUTH_LEVEL_OVER, reach.distance);
+    const level = own + (mouth.level - own) * off;
+    return [x, y + (level - y) * w + lift, z];
   };
   const at = (t: number, u: number, lift: number): Vec3 => {
     const [x, z] = point(arm, t, u);

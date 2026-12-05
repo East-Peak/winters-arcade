@@ -63,7 +63,7 @@ export function createTerrainField(
   zones: SceneryTable = sceneryFor(track.course),
 ): TerrainField {
   // The zones' relief mixes over its own, wider blend.
-  const reliefZones = makeTable(zones.zones, RELIEF_BLEND);
+  const reliefZones = makeTable(zones.zones, RELIEF_BLEND, zones.wraps);
   // Zone weights to the metre, worked out once each: the relief of every ground vertex asks.
   const weightCache = new Map<number, readonly ZoneWeight[]>();
   const weightsAt = (s: number): readonly ZoneWeight[] => {

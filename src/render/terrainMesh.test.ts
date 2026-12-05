@@ -71,7 +71,10 @@ describe('the terrain on the full lap', () => {
     const box = Math.ceil((maxX - minX) / TERRAIN_CELL) * Math.ceil((maxZ - minZ) / TERRAIN_CELL);
     const cells = visibleCells(full).length;
     expect(cells).toBeGreaterThan(slice);
-    expect(cells).toBeLessThan(box);
+    // The lap is a circuit under 2.1 km across: the ground reaches from every stretch of it over the
+    // whole of its box, inside and out. (The open road it was before was a corridor in a bigger box.)
+    expect(cells).toBeLessThanOrEqual(box);
+    expect(box * TERRAIN_CELL * TERRAIN_CELL).toBeLessThan(2700 * 1900);
   });
 });
 
@@ -99,15 +102,15 @@ describe('the ground colors on the full lap', () => {
 });
 
 describe('the winters ground, built', () => {
-  it('has the same vertices as before the road index was made faster (364,536 in 49 tiles)', () => {
+  it('has the same vertices whenever it is built (209,304 in 35 tiles: the circuit is more compact than the open road was)', () => {
     const track = loadTrack('winters');
     const field = createTerrainField(withRunOut(track));
     const group = buildTerrainMesh(field, sceneryFor(track.course));
     let verts = 0;
     for (const child of group.children)
       verts += (child as Mesh).geometry.getAttribute('position').count;
-    expect(group.children).toHaveLength(49);
-    expect(verts).toBe(364536);
+    expect(group.children).toHaveLength(35);
+    expect(verts).toBe(209304);
   });
 });
 
@@ -136,7 +139,8 @@ describe('the terrain built around the start first, the rest by the bakery', () 
     expect(jobs.length).toBeGreaterThan(5);
     expect(lazy.children.length).toBe(eager.children.length);
     expect(trianglesOf(lazy)).toBeGreaterThan(0);
-    expect(trianglesOf(lazy)).toBeLessThan(trianglesOf(eager) * 0.4);
+    // Half at most: the lap comes back to its start, so the last of it lies near the first.
+    expect(trianglesOf(lazy)).toBeLessThan(trianglesOf(eager) * 0.5);
     expect(eager.userData.jobs ?? []).toEqual([]);
   });
 
@@ -148,13 +152,21 @@ describe('the terrain built around the start first, the rest by the bakery', () 
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
       const sphere = m.geometry.boundingSphere!;
       expect(sphere).not.toBeNull();
-      const real = byName.get(m.name)!.geometry;
-      real.computeBoundingSphere();
-      const r = real.boundingSphere!;
-      // The real tile lies inside the stand-in sphere.
-      expect(sphere.center.distanceTo(r.center) + r.radius).toBeLessThanOrEqual(
-        sphere.radius + 1e-6,
-      );
+      // Every vertex of the real tile lies inside the stand-in sphere (a tile cut short by the edge
+      // of the ground has its own, off-centre sphere: it is the vertices that must be covered).
+      const position = byName.get(m.name)!.geometry.getAttribute('position');
+      let farthest = 0;
+      for (let i = 0; i < position.count; i++) {
+        farthest = Math.max(
+          farthest,
+          Math.hypot(
+            position.getX(i) - sphere.center.x,
+            position.getY(i) - sphere.center.y,
+            position.getZ(i) - sphere.center.z,
+          ),
+        );
+      }
+      expect(farthest).toBeLessThanOrEqual(sphere.radius + 1e-6);
     }
   });
 

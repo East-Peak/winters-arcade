@@ -75,6 +75,19 @@
   font-size: 26px;
   line-height: 1;
 }
+/* LAP 2/3: beside the clock, in a race of several laps only. Gold on the last. */
+.wr-lap {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-right: auto;
+}
+.wr-lap[hidden] {
+  display: none;
+}
+.wr-lap.wr-lap-last {
+  color: var(--gold);
+}
 .wr-dist {
   font-size: 18px;
   letter-spacing: 0.06em;
@@ -745,6 +758,10 @@
 }
 .touch .wr-grade {
   font-size: 14px;
+}
+.touch .wr-lap {
+  font-size: 11px;
+  letter-spacing: 0.02em;
 }
 .touch .wr-dist {
   font-size: 13px;

@@ -114,6 +114,8 @@ export interface SceneryTable {
   readonly zones: readonly SceneryZone[];
   /** Metres over which one zone gives way to the next, centred on their boundary. */
   readonly blend: number;
+  /** A circuit's table: the last zone gives way to the first across the join, as any two neighbours do. */
+  readonly wraps: boolean;
 }
 
 export interface ZoneWeight {
@@ -124,7 +126,11 @@ export interface ZoneWeight {
 export const DEFAULT_BLEND = 60;
 
 /** Zones must run end to end, each longer than nothing. */
-export function makeTable(zones: readonly SceneryZone[], blend = DEFAULT_BLEND): SceneryTable {
+export function makeTable(
+  zones: readonly SceneryZone[],
+  blend = DEFAULT_BLEND,
+  wraps = false,
+): SceneryTable {
   if (zones.length === 0) throw new RangeError('a scenery table needs a zone');
   zones.forEach((z, i) => {
     if (!(z.to > z.from)) throw new RangeError(`zone ${i} has no length`);
@@ -132,7 +138,7 @@ export function makeTable(zones: readonly SceneryZone[], blend = DEFAULT_BLEND):
     if (prev && prev.to !== z.from)
       throw new RangeError(`zone ${i} does not start where ${i - 1} ends`);
   });
-  return { zones, blend };
+  return { zones, blend, wraps };
 }
 
 /** The zone that holds `s` (the first or last for a distance off either end). */
@@ -147,18 +153,23 @@ export function zoneAt(table: SceneryTable, s: number): SceneryZone {
  * boundary that is one zone whole; across one it is a smooth ramp over `blend` metres.
  */
 export function zoneWeights(table: SceneryTable, s: number): ZoneWeight[] {
-  const { zones, blend } = table;
+  const { zones, blend, wraps } = table;
   const half = blend / 2;
+  const last = zones.length - 1;
+  const end = (zones[last] as SceneryZone).to;
   // How far past each boundary `s` is: 0 before the ramp, 1 after it. Weight i = step(i) - step(i+1).
+  // A circuit has one more boundary, the join: its ramp is half at the start of the lap, half at the end.
   const past = (i: number): number => {
-    if (i <= 0) return 1;
-    if (i >= zones.length) return 0;
+    if (i <= 0) return wraps ? smoothstep(-half, half, s) : 1;
+    if (i > last) return wraps ? smoothstep(end - half, end + half, s) : 0;
     const at = (zones[i] as SceneryZone).from;
     return smoothstep(at - half, at + half, s);
   };
   const out: ZoneWeight[] = [];
   zones.forEach((zone, i) => {
-    const weight = past(i) - past(i + 1);
+    let weight = past(i) - past(i + 1);
+    if (wraps && i === 0) weight += past(last + 1);
+    if (wraps && i === last) weight += 1 - past(0);
     if (weight > 1e-9) out.push({ zone, weight });
   });
   return out;

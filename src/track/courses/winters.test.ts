@@ -10,8 +10,13 @@ import {
   validateCourse,
 } from '../course';
 import { onRoad } from '../../sim';
+import profile from '../../data/course-profile.json';
+import { buildTrack } from '../build';
+import { wrapAngle } from '../geometry';
+import { assertClosedLoop } from '../loop';
 import { realHeadingAt } from '../query';
-import { courseDefinition, loadTrack } from '.';
+import type { CourseDefinition } from '../course';
+import { courseDefinition, loadTrack, trackConfig } from '.';
 import { WINTERS_PLAN } from './winters';
 
 const winters = courseDefinition('winters');
@@ -275,5 +280,135 @@ describe('the surprise prime stretches', () => {
 
   it('has the draw weights of the musette: 6, 3 and 1', () => {
     expect(wild.musette).toEqual({ one: 6, legs: 3, two: 1 });
+  });
+});
+
+/**
+ * The lap is a circuit: the road is bent, by the least that does it, until the end of the lap
+ * meets its start. The stretch the game began with (the feed, the climb, the descent) is held.
+ */
+describe('the lap as a closed circuit', () => {
+  const track = loadTrack('winters');
+  const { samples } = track;
+  const first = samples[0]!;
+  const last = samples[samples.length - 1]!;
+  /** The lap as the road data alone gives it: not asked to close. */
+  const unclosed: CourseDefinition = Object.fromEntries(
+    Object.entries(winters).filter(([key]) => key !== 'loop'),
+  ) as unknown as CourseDefinition;
+  const open = buildTrack(profile.points, { ...trackConfig('winters'), course: unclosed });
+
+  it('ends where it begins: the same place, the same height, one whole turn on', () => {
+    expect(winters.loop).toEqual({ hold: [SLICE_AT, SLICE_AT + 2000] });
+    expect(Math.hypot(last.x - first.x, last.z - first.z)).toBeLessThan(1e-6);
+    expect(Math.abs(last.y - first.y)).toBeLessThan(1e-6);
+    expect(last.heading - first.heading).toBeCloseTo(2 * Math.PI, 9);
+    expect(() => assertClosedLoop(track)).not.toThrow();
+  });
+
+  it('did not close as the road data gives it: 2 km, 42 m of height and 135 degrees short', () => {
+    const a = open.samples[0]!;
+    const b = open.samples[open.samples.length - 1]!;
+    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(2000);
+    expect(a.y - b.y).toBeGreaterThan(41);
+    expect(((b.heading - a.heading) * 180) / Math.PI).toBeCloseTo(225, 0);
+    expect(() =>
+      assertClosedLoop({ ...open, course: { ...open.course, loop: winters.loop! } }),
+    ).toThrow(/closed/);
+  });
+
+  /** What the road is drawn turning by between two samples: the change of its heading. */
+  const turnInto = (i: number): number =>
+    (samples[i]!.heading - samples[i - 1]!.heading) / track.step;
+  const slopeInto = (i: number): number => (samples[i]!.y - samples[i - 1]!.y) / track.step;
+  const n = samples.length - 1;
+
+  it('has no kink and no step at the join: the turn and the slope of the road run on from the end into the start', () => {
+    expect(Math.abs(turnInto(1) - turnInto(n))).toBeLessThan(0.001);
+    expect(Math.abs(slopeInto(1) - slopeInto(n))).toBeLessThan(0.002);
+  });
+
+  it('leaves every curvature and grade a rider feels exactly as the road data gives it', () => {
+    samples.forEach((s, i) => {
+      expect(s.grade).toBe(open.samples[i]!.grade);
+      expect(s.curvature).toBe(open.samples[i]!.curvature);
+    });
+  });
+
+  it('closes in the picture: the flats are drawn turning by at most a 700 m radius more than they are felt, and climbing 1.1 % more; the held stretch not at all', () => {
+    let turn = 0;
+    let slope = 0;
+    for (let i = 1; i <= n; i++) {
+      const s = samples[i]!.s;
+      const bent = Math.abs(turnInto(i) - (samples[i]!.curvature + samples[i - 1]!.curvature) / 2);
+      const lifted = Math.abs(slopeInto(i) - (samples[i]!.grade + samples[i - 1]!.grade) / 2);
+      if (s > SLICE_AT && s <= SLICE_AT + 2000) {
+        expect(bent).toBeLessThan(1e-12);
+        expect(lifted).toBeLessThan(1e-9);
+      } else if (s <= 5950) {
+        // (The last 50 m ease onto the start's own turn and slope: the real road ends on a street
+        // corner in town, which the lap never rides.)
+        turn = Math.max(turn, bent);
+        slope = Math.max(slope, lifted);
+      } else expect(bent).toBeLessThan(1 / 100);
+    }
+    expect(turn).toBeGreaterThan(1 / 2000);
+    expect(turn).toBeLessThan(1 / 700);
+    expect(slope).toBeGreaterThan(0.0105);
+    expect(slope).toBeLessThan(0.0115);
+  });
+
+  it('keeps what is felt and what is drawn inside the sector caps', () => {
+    for (let i = 1; i <= n; i++) {
+      const s = samples[i]!;
+      const sector = winters.sectors.find((sec) => s.s < sec.gameEnd) ?? winters.sectors.at(-1)!;
+      const loosest = Math.max(sector.maxCurvature, 1 / 40);
+      expect(Math.abs(s.curvature)).toBeLessThanOrEqual(sector.maxCurvature + 1e-12);
+      expect(Math.abs(s.grade)).toBeLessThanOrEqual(sector.maxGrade + 1e-12);
+      expect(Math.abs(turnInto(i))).toBeLessThanOrEqual(loosest + 1e-9);
+    }
+  });
+
+  it('never comes back near itself: 200 m clear of any other part of the lap', () => {
+    let nearest = Infinity;
+    for (let i = 0; i < samples.length; i += 2) {
+      for (let j = i + 2; j < samples.length; j += 2) {
+        const along = Math.min(
+          samples[j]!.s - samples[i]!.s,
+          track.length - samples[j]!.s + samples[i]!.s,
+        );
+        if (along < 400) continue;
+        const [a, b] = [samples[i]!, samples[j]!];
+        nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.z - b.z));
+      }
+    }
+    expect(nearest).toBeGreaterThan(200);
+  });
+
+  it('is turned to agree with the compass as well as a closed lap can: no lean either way, taken round the lap', () => {
+    let sin = 0;
+    let cos = 0;
+    samples.forEach((s, i) => {
+      const off = wrapAngle(track.realHeadings[i]! - s.heading);
+      sin += Math.sin(off);
+      cos += Math.cos(off);
+    });
+    expect(Math.atan2(sin, cos)).toBeCloseTo(0, 6);
+  });
+
+  it('says how long the whole race is over two and three laps', () => {
+    expect(winters.labels.choice.longer).toEqual({ 2: 'about 9 minutes', 3: 'about 13 minutes' });
+    expect(slice.labels.choice.longer).toBeUndefined();
+  });
+
+  it('closes whatever the number of laps', () => {
+    for (const laps of [1, 2, 3]) {
+      const built = buildTrack(profile.points, {
+        ...trackConfig('winters'),
+        course: { ...winters, laps },
+      });
+      expect(() => assertClosedLoop(built)).not.toThrow();
+      expect(built.samples).toEqual(samples);
+    }
   });
 });

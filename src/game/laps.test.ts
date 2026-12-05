@@ -155,6 +155,19 @@ describe('a two-lap race on the loop', () => {
     });
   });
 
+  it('says which lap the player is on, from one, and never past the last', () => {
+    const lapAt = (s: number): number => {
+      const race = createRace(track);
+      const riders = race.riders.map((r, i) => (i === 0 ? { ...r, s } : r));
+      return raceReadout({ ...race, riders }, track).lap;
+    };
+    expect(lapAt(0)).toBe(1);
+    expect(lapAt(LAP - 0.01)).toBe(1);
+    expect(lapAt(LAP)).toBe(2);
+    expect(lapAt(FINISH)).toBe(2);
+    expect(lapAt(2 * LAP + 30)).toBe(2);
+  });
+
   it('counts down to the next KOM and to the finish across laps', () => {
     const at = (s: number) => {
       const race = createRace(track);

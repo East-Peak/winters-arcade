@@ -39,6 +39,8 @@ export interface Readout {
   /** Metres to the next KOM banner, or null once over the last. */
   readonly toKom: number | null;
   readonly toFinish: number;
+  /** The lap the player is on, from 1; the last lap holds everything past its end. */
+  readonly lap: number;
   /** Seconds to the next rider up the road, or null when leading. */
   readonly gapAhead: number | null;
   /** The leader, once clear of the next rider by a real gap. */
@@ -115,6 +117,7 @@ export function raceReadout(race: Race, track: Track): Readout {
     sector: sectorAt(track, here).name,
     toKom: top ? top.at - here : null,
     toFinish: Math.max(0, finishLine(track.course).at - here),
+    lap: Math.min(track.course.laps, Math.max(0, Math.floor(here / track.length)) + 1),
     gapAhead: next ? next.gap : null,
     offFront:
       first && lead >= OFF_FRONT_SECONDS

@@ -9,7 +9,14 @@ import { planRoadside } from './roadside';
 import { sceneryFor } from './sceneryRecipes';
 import { createTerrainField } from './terrainField';
 import { withRunOut } from './runout';
-import { buildTraffic, planTraffic, poseOf, VEHICLE_SCALE } from './traffic';
+import {
+  buildTraffic,
+  inSight,
+  planTraffic,
+  poseOf,
+  TRAFFIC_SIGHT,
+  VEHICLE_SCALE,
+} from './traffic';
 import { SIZES } from './vehicles';
 
 const track = withRunOut(loadTrack('winters'));
@@ -156,6 +163,34 @@ describe('only the cars that can be seen are submitted', () => {
     }
     expect(changed).toBeGreaterThan(2);
     expect(Math.max(...counts)).toBeLessThan(traffic.cars.length);
+  });
+
+  it('leaves out a car more than 440 m off, where the fog has all but taken it', () => {
+    const t = buildTraffic(points);
+    const mid = Math.floor(points.length / 2);
+    const camera = cameraAt(mid);
+    const seen = t.update(7, camera);
+    // The same view from 300 m further back along the highway: the nearest cars are still inside the
+    // fog's depth (560 m), but past the sight of a car, so fewer are sent than the fog alone would leave.
+    const within = traffic.cars.filter((car) => {
+      const pose = poseOf(traffic, car, 7);
+      return (
+        Math.hypot(pose.x - camera.position.x, pose.z - camera.position.z) <= TRAFFIC_SIGHT + 10
+      );
+    }).length;
+    expect(TRAFFIC_SIGHT).toBe(440);
+    expect(seen).toBeLessThanOrEqual(within);
+    expect(seen).toBeGreaterThan(0);
+    // A camera high over the highway looking straight down the line sees only what is in sight.
+    for (const car of traffic.cars) {
+      const pose = poseOf(traffic, car, 7);
+      const d = Math.hypot(
+        pose.x - camera.position.x,
+        pose.y - camera.position.y,
+        pose.z - camera.position.z,
+      );
+      if (d > TRAFFIC_SIGHT + 20) expect(inSight(camera.position, pose)).toBe(false);
+    }
   });
 
   it('keeps the draw calls under what they were (eight): empty meshes are skipped', () => {

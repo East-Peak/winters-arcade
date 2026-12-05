@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBests, createCoursePick } from './courseMemory';
+import { createBests, createCoursePick, createLapsPick } from './courseMemory';
 import type { TallyStore } from './tally';
 
 const memory = (initial: string | null = null): TallyStore & { value: string | null } => ({
@@ -68,5 +68,41 @@ describe('best times, one for each course', () => {
     const bests = createBests(broken);
     expect(bests.record('slice', 90)).toEqual({ best: 90, isNew: true });
     expect(bests.best('slice')).toBe(90);
+  });
+});
+
+describe('best times over more than one lap', () => {
+  it('are kept apart from the one-lap best of the same course', () => {
+    const store = memory();
+    const bests = createBests(store);
+    expect(bests.record('winters', 250)).toEqual({ best: 250, isNew: true });
+    expect(bests.record('winters', 760, 3)).toEqual({ best: 760, isNew: true });
+    expect(bests.record('winters', 505, 2)).toEqual({ best: 505, isNew: true });
+    expect(bests.record('winters', 770, 3)).toEqual({ best: 760, isNew: false });
+    expect(bests.best('winters')).toBe(250);
+    const later = createBests(store);
+    expect(later.best('winters')).toBe(250);
+    expect(later.best('winters', 2)).toBe(505);
+    expect(later.best('winters', 3)).toBe(760);
+    expect(later.best('slice', 2)).toBeNull();
+  });
+});
+
+describe('the remembered number of laps', () => {
+  it('is one until another is picked, and the pick after', () => {
+    const store = memory();
+    const laps = createLapsPick(store);
+    expect(laps.get()).toBe(1);
+    laps.set(3);
+    expect(createLapsPick(store).get()).toBe(3);
+  });
+
+  it('ignores anything stored that is not a small whole number, and works without storage', () => {
+    for (const bad of ['"3"', '0', '2.5', '99', 'null', 'x']) {
+      expect(createLapsPick(memory(bad)).get()).toBe(1);
+    }
+    const laps = createLapsPick(broken);
+    laps.set(2);
+    expect(laps.get()).toBe(2);
   });
 });
