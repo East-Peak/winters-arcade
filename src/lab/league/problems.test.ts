@@ -82,7 +82,12 @@ describe('the slice attacker problem', () => {
     expect(family.map((c) => c.as ?? c.style)).toEqual(
       expect.arrayContaining(['attacker', 'attacker:keeps-0.3', 'attacker:keeps-0.5']),
     );
-    expect(family.length).toBeGreaterThanOrEqual(5);
+    expect(family.length).toBeGreaterThanOrEqual(6);
+    // The strongest policy an attacker search has found so far (round 3) rides with the family.
+    expect(family.find((c) => c.as === 'attacker:waits-40')?.policy).toEqual([
+      'LAB.attackFirst=40',
+      'LAB.attackGap=4',
+    ]);
     expect(family.find((c) => c.as === 'attacker:keeps-0.3')?.policy).toEqual([
       'LAB.attackerReserve=0.3',
     ]);

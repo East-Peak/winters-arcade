@@ -94,6 +94,14 @@ const ATTACKERS: readonly Cell[] = [
     as: 'attacker:saves-2',
     policy: ['LAB.attackerReserve=0.3', 'LAB.attackSave=2'],
   },
+  // Found by `slice-best-attacker` under the leader-leaves-cups rule (79 % there, 90 % shipped):
+  // sit in for 40 s, then burn everything every 4 s over the summit.
+  {
+    course: 'slice',
+    style: 'attacker',
+    as: 'attacker:waits-40',
+    policy: ['LAB.attackFirst=40', 'LAB.attackGap=4'],
+  },
 ];
 const isAttacker = (r: LeagueRow): boolean => r.style.startsWith('attacker');
 const COURSES: readonly CourseId[] = ['slice', 'winters'];
