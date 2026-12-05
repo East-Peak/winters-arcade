@@ -1,7 +1,7 @@
 /**
- * The picture experiment (`?picture=a|b|c|d`, any build): the same game drawn four ways, to judge
+ * The picture (`?picture=a|b|c|d`, any build): the same game drawn four ways, to judge
  * how much of "rough edges" is the low, hard-pixel picture and how much is the models. Each step
- * changes one thing: (a) today, (b) the same pixels scaled smoothly, (c) the screen's own pixels,
+ * changes one thing: (a) the old default, (b) the same pixels scaled smoothly, (c) the screen's own pixels,
  * (d) those with the browser's edge smoothing. Edge smoothing is fixed when the page starts, so
  * changing picture means a reload.
  */
@@ -22,9 +22,13 @@ export const PICTURES: readonly Picture[] = [
   { id: 'd', high: true, smooth: true, aa: true },
 ];
 
+/** The picture when none is asked for: the screen's own pixels with smoothed edges, on every device. */
+export const DEFAULT_PICTURE: Picture = PICTURES[3]!;
+
+/** `?picture=a|b|c|d` wins; anything else (or nothing) is the default picture (d). */
 export function parsePicture(params: URLSearchParams): Picture {
   const asked = (params.get('picture') ?? '').toLowerCase();
-  return PICTURES.find((p) => p.id === asked) ?? PICTURES[0]!;
+  return PICTURES.find((p) => p.id === asked) ?? DEFAULT_PICTURE;
 }
 
 const MAX_LINES = 1080;

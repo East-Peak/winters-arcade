@@ -56,7 +56,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
     } else {
       const style = STYLES[Math.floor(i / 6)]?.[1] ?? 0;
       await page.goto(
-        `${url}?probe&play&s=${c.s}&freeze&seed=1&silent&res=540&riders=round&style=${style}&course=winters`,
+        `${url}?probe&play&s=${c.s}&freeze&seed=1&silent&picture=a&res=540&riders=round&style=${style}&course=winters`,
       );
       await page.waitForFunction(() => (window.__wintersRendered ?? 0) >= 6, null, {
         timeout: 60_000,

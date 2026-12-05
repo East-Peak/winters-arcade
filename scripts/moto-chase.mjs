@@ -17,7 +17,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
   const page = await context.newPage();
   for (const style of [0, 0.5, 1]) {
     await page.goto(
-      `${url}?probe&play&s=${s}&freeze&seed=1&silent&res=540&riders=round&style=${style}${near ? '&motochase=12' : ''}`,
+      `${url}?probe&play&s=${s}&freeze&seed=1&silent&picture=a&res=540&riders=round&style=${style}${near ? '&motochase=12' : ''}`,
     );
     await page.waitForFunction(() => (window.__wintersRendered ?? 0) >= 8, null, {
       timeout: 60_000,

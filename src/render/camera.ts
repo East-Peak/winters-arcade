@@ -24,20 +24,47 @@ export const LANDSCAPE_RIG: CameraRig = {
   fov: 50,
 };
 /**
- * Portrait: the screen is tall, so sit higher and look steeper. That lifts the rider to
- * the middle of the frame, clear of the thumbs and the action button below.
+ * Portrait: the thumbs own the bottom third of a phone held upright, so the rider is framed about
+ * two thirds of the way down, above them. The camera stands as far back as the landscape one and a
+ * little higher, and looks only a short way past the rider: that tips it down far enough to lift
+ * the rider up the screen while the road ahead still shows under the top bars, and it leaves a few
+ * metres of road behind the rider in the picture for the riders on their wheel.
  */
 export const PORTRAIT_RIG: CameraRig = {
-  back: 9,
-  height: 15,
-  lookAhead: 11,
+  back: 12,
+  height: 12,
+  lookAhead: 5.9,
   yawLead: 16,
   lateralFollow: 0.7,
   fov: 62,
 };
 
-export function rigForAspect(aspect: number): CameraRig {
-  return aspect < 1 ? PORTRAIT_RIG : LANDSCAPE_RIG;
+/**
+ * A phone held sideways: the screen is short, the thumbs own its bottom corners and the bunch sits
+ * on the player's wheel. The landscape camera, half a metre farther back and looking a shorter way
+ * up the road: tipped down that much, it lifts the rider to about three quarters of the way down
+ * and brings the rider behind into the picture, at nearly the same size.
+ */
+export const PHONE_LANDSCAPE_RIG: CameraRig = { ...LANDSCAPE_RIG, back: 12.5, lookAhead: 7.8 };
+
+/** A landscape view no taller than this, CSS px, is a phone on its side: a tablet's or a desktop's is taller. */
+const PHONE_LANDSCAPE_HEIGHT = 500;
+
+/** The rig for a view of that shape and, when it is known, that height in CSS px. */
+export function rigForAspect(aspect: number, height = Infinity): CameraRig {
+  if (aspect < 1) return PORTRAIT_RIG;
+  return height <= PHONE_LANDSCAPE_HEIGHT ? PHONE_LANDSCAPE_RIG : LANDSCAPE_RIG;
+}
+
+/**
+ * How far down the screen (0 top, 1 bottom) a rig draws a point `ahead` metres up the road from
+ * the rider and `up` metres above it, on a flat, straight road. The camera does not roll, so this
+ * holds wherever across the road the point is. The phone layout asks it where the rider is.
+ */
+export function flatRoadDown(rig: CameraRig, ahead: number, up: number): number {
+  const pitch = Math.atan2(rig.height - 1, rig.back + rig.lookAhead);
+  const below = Math.atan2(rig.height - up, rig.back + ahead);
+  return 0.5 + Math.tan(below - pitch) / (2 * Math.tan((rig.fov * Math.PI) / 360));
 }
 
 export interface CameraPose {
