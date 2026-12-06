@@ -569,7 +569,8 @@ body {
   #stage.touch {
     --hud-l: max(12px, env(safe-area-inset-left, 0px));
     --hud-r: max(16px, env(safe-area-inset-right, 0px));
-    --hud-you-w: 248px;
+    /* 248px on the smallest phones; up to 280px where the screen is wide (the strip gives it up). */
+    --hud-you-w: clamp(248px, calc(100% - 560px), 280px);
     --hud-strip-top: var(--hud-top);
     --hud-strip-h: var(--hud-you-h);
     --hud-you-h: 52px;
@@ -652,6 +653,33 @@ body {
   grid-column: 2;
   grid-row: 2;
   height: 12px;
+}
+/*
+ * Landscape, where the plate is only 248px: "OFF THE BACK", "+1 SEC" and "CHASE +110%" do not
+ * fit side by side at the portrait sizes (the middle column is 1fr, but its nowrap flags cannot
+ * shrink, so they ran under the chase word). Tighter type and gaps make them fit; if some word
+ * still does not, the tag gives way (an ellipsis) rather than draw over its neighbor.
+ */
+@media (orientation: landscape) {
+  .touch .hud-you {
+    column-gap: 6px;
+  }
+  .touch .hud-flags {
+    gap: 4px;
+    overflow: hidden;
+  }
+  .touch .hud-tag {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 10px;
+  }
+  .touch .hud-penalty {
+    flex: none;
+  }
+  .touch .hud-chase {
+    font-size: 10px;
+  }
 }
 /*
  * The boost pips on the BOOST button: a row under its label, inside the ring. The HUD layer
