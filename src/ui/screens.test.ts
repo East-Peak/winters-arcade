@@ -441,7 +441,9 @@ describe('results screen keys', () => {
 describe('pause menu', () => {
   const menu = () => {
     let muted = false;
+    let musicOff = false;
     const changed: (() => void)[] = [];
+    const musicChanged: (() => void)[] = [];
     const h = {
       onResume: vi.fn(),
       onRestart: vi.fn(),
@@ -458,28 +460,46 @@ describe('pause menu', () => {
           return () => void changed.splice(changed.indexOf(cb), 1);
         },
       },
+      music: {
+        label: () => (musicOff ? 'Music off' : 'Music on'),
+        off: () => musicOff,
+        toggle: vi.fn(() => {
+          musicOff = !musicOff;
+          musicChanged.forEach((cb) => cb());
+        }),
+        subscribe: (cb: () => void) => {
+          musicChanged.push(cb);
+          return () => void musicChanged.splice(musicChanged.indexOf(cb), 1);
+        },
+      },
     };
     /** Sound changed by some other route (the M key, the corner button). */
     const soundChangedElsewhere = (): void => {
       muted = !muted;
       changed.forEach((cb) => cb());
     };
+    /** Music changed by some other route. */
+    const musicChangedElsewhere = (): void => {
+      musicOff = !musicOff;
+      musicChanged.forEach((cb) => cb());
+    };
     const screen = pauseScreen(h);
     document.body.append(screen);
     const buttons = [...screen.querySelectorAll('button')];
-    return { h, screen, buttons, soundChangedElsewhere };
+    return { h, screen, buttons, soundChangedElsewhere, musicChangedElsewhere };
   };
   afterEach(() => document.body.replaceChildren());
 
-  it('has Resume, Restart, Sound and Quit to title, in that order, and no other words', () => {
+  it('has Resume, Restart, Sound, Music and Quit to title, in that order, and no other words', () => {
     const { screen, buttons } = menu();
     expect(buttons.map((b) => b.textContent)).toEqual([
       'Resume',
       'Restart',
       'Sound on',
+      'Music on',
       'Quit to title',
     ]);
-    expect(screen.textContent).toBe('ResumeRestartSound onQuit to title');
+    expect(screen.textContent).toBe('ResumeRestartSound onMusic onQuit to title');
     expect(screen.classList.contains('screen')).toBe(true);
     expect(buttons.every((b) => b.classList.contains('btn'))).toBe(true);
   });
@@ -501,11 +521,12 @@ describe('pause menu', () => {
     expect(document.activeElement).toBe(buttons[1]);
     arrow('ArrowDown');
     arrow('ArrowDown');
-    expect(document.activeElement).toBe(buttons[3]);
+    arrow('ArrowDown');
+    expect(document.activeElement).toBe(buttons[4]);
     arrow('ArrowDown');
     expect(document.activeElement).toBe(buttons[0]);
     arrow('ArrowUp');
-    expect(document.activeElement).toBe(buttons[3]);
+    expect(document.activeElement).toBe(buttons[4]);
   });
 
   it('does not let the arrows steer the bike from under the menu', () => {
@@ -527,10 +548,11 @@ describe('pause menu', () => {
     expect(h.onRestart).not.toHaveBeenCalled();
     expect(h.onQuit).not.toHaveBeenCalled();
     expect(h.sound.toggle).not.toHaveBeenCalled();
+    expect(h.music.toggle).not.toHaveBeenCalled();
     vi.advanceTimersByTime(REPLAY_GRACE_MS);
     buttons[0]?.click();
     buttons[1]?.click();
-    buttons[3]?.click();
+    buttons[4]?.click();
     expect(h.onResume).toHaveBeenCalledOnce();
     expect(h.onRestart).toHaveBeenCalledOnce();
     expect(h.onQuit).toHaveBeenCalledOnce();
@@ -602,6 +624,38 @@ describe('pause menu', () => {
     expect(buttons[2]?.textContent).toBe('Sound on');
   });
 
+  it('toggles the music like the sound: says how it is now, keeps the cursor on it', () => {
+    const { h, buttons } = menu();
+    vi.advanceTimersByTime(REPLAY_GRACE_MS);
+    const music = buttons[3] as HTMLButtonElement;
+    expect(music.getAttribute('aria-pressed')).toBe('false');
+    music.focus();
+    music.click();
+    expect(h.music.toggle).toHaveBeenCalledOnce();
+    expect(h.sound.toggle).not.toHaveBeenCalled();
+    expect(music.textContent).toBe('Music off');
+    expect(music.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(music);
+    music.click();
+    expect(music.textContent).toBe('Music on');
+  });
+
+  it('does not answer the Music item before the menu has settled', () => {
+    const { h, buttons } = menu();
+    buttons[3]?.click();
+    expect(h.music.toggle).not.toHaveBeenCalled();
+  });
+
+  it('repaints the Music item when the music is changed some other way, and stops once off the page', () => {
+    const { buttons, screen, musicChangedElsewhere } = menu();
+    musicChangedElsewhere();
+    expect(buttons[3]?.textContent).toBe('Music off');
+    expect(buttons[3]?.getAttribute('aria-pressed')).toBe('true');
+    screen.remove();
+    musicChangedElsewhere();
+    expect(buttons[3]?.textContent).toBe('Music off');
+  });
+
   it('keeps the arrows once focus has left the menu (a click on the backdrop)', () => {
     const { buttons } = menu();
     buttons[0]?.focus();
@@ -669,7 +723,7 @@ describe('pause menu', () => {
     tap(' ');
     vi.advanceTimersByTime(100);
     press('keydown', 'Enter');
-    buttons[3]?.click();
+    buttons[4]?.click();
     expect(h.onQuit).not.toHaveBeenCalled();
   });
 

@@ -51,6 +51,12 @@ function rig(touchDevice: boolean, withStage = false) {
       toggle: vi.fn(),
       subscribe: () => () => undefined,
     },
+    music: {
+      label: () => 'Music on',
+      off: () => false,
+      toggle: vi.fn(),
+      subscribe: () => () => undefined,
+    },
   };
   return { view, screens, calls, handlers, pause, stage };
 }
@@ -110,7 +116,7 @@ describe('the stage as the game changes screen', () => {
     view.race();
     calls.hud.mockClear();
     view.pauseMenu(pause);
-    expect(screens.textContent).toBe('ResumeRestartSound onQuit to title');
+    expect(screens.textContent).toBe('ResumeRestartSound onMusic onQuit to title');
     expect(calls.hud).not.toHaveBeenCalled();
     expect(calls.touch).toHaveBeenLastCalledWith(false);
     expect(calls.pause).toHaveBeenLastCalledWith(false);

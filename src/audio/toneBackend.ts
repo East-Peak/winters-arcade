@@ -195,6 +195,8 @@ class ToneBackend implements Backend {
   private readonly muteGain: ToneModule.Gain;
   private readonly duck: ToneModule.Gain;
   private readonly musicCut: ToneModule.Gain;
+  /** The player's music switch: all seven score parts pass through it; one-shots and the heart do not. */
+  private readonly musicSwitch: ToneModule.Gain;
   private readonly shots: ToneModule.Gain;
   /** The heart's own bus: after the master mute, but outside the duck and the music cut. */
   private readonly heartBus: ToneModule.Gain;
@@ -233,7 +235,8 @@ class ToneBackend implements Backend {
     out.chain(limiter, t.getDestination());
     this.muteGain = this.own(new t.Gain(1)).connect(out);
     this.duck = this.own(new t.Gain(1)).connect(this.muteGain);
-    this.musicCut = this.own(new t.Gain(1)).connect(this.duck);
+    this.musicSwitch = this.own(new t.Gain(1)).connect(this.duck);
+    this.musicCut = this.own(new t.Gain(1)).connect(this.musicSwitch);
     this.shots = this.own(new t.Gain(1)).connect(this.muteGain);
     this.heartBus = this.own(new t.Gain(1)).connect(this.muteGain);
     this.cueBus = this.own(new t.Gain(1)).connect(this.muteGain);
@@ -400,6 +403,10 @@ class ToneBackend implements Backend {
   muteMusic(muted: boolean): void {
     this.musicMuted = muted;
     this.ramp(this.musicCut.gain, muted ? 0 : 1);
+  }
+
+  setMusicOff(off: boolean): void {
+    this.ramp(this.musicSwitch.gain, off ? 0 : 1);
   }
 
   setMuted(muted: boolean): void {

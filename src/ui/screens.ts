@@ -97,19 +97,25 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
 /** The pause menu ignores presses for this long after it appears or the window comes back, ms. */
 export const PAUSE_GRACE_MS = 250;
 
+/** A toggle item of the pause menu: Sound, or Music. */
+export interface PauseToggle {
+  /** The toggle's words for the state it is in now. */
+  label(): string;
+  /** Is it off? */
+  off(): boolean;
+  toggle(): void;
+  /** Told whenever it changes, by any route. */
+  subscribe(onChange: () => void): () => void;
+}
+
 export interface PauseHandlers {
   onResume(): void;
   onRestart(): void;
   onQuit(): void;
-  sound: {
-    /** The toggle's words for the state it is in now. */
-    label(): string;
-    /** Is the sound off? */
-    off(): boolean;
-    toggle(): void;
-    /** Told whenever the sound changes, by any route (this menu, the M key, the corner button). */
-    subscribe(onChange: () => void): () => void;
-  };
+  /** Told whenever the sound changes, by any route (this menu, the M key, the corner button). */
+  sound: PauseToggle;
+  /** The tune alone: its own choice, kept whether or not the sound is on. */
+  music: PauseToggle;
 }
 
 /**
@@ -140,7 +146,7 @@ function listenWhileShown(
 }
 
 /**
- * The pause menu: Resume, Restart, Sound, Quit to title. Arrows move the cursor (the bike
+ * The pause menu: Resume, Restart, Sound, Music, Quit to title. Arrows move the cursor (the bike
  * must not steer from under it), Enter or Space presses the one it is on, and a tap works as
  * on every other screen. Like them it ignores a key still down from the race or a sprinter
  * mashing Space: the menu can appear in the middle of either. The gate is re-armed when the
@@ -158,19 +164,25 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   const resume = button(COPY.resume, gated(handlers.onResume));
   const restart = button(COPY.restart, gated(handlers.onRestart));
   const quit = button(COPY.quit, gated(handlers.onQuit));
-  const sound = button(handlers.sound.label(), () => undefined);
-  const paintSound = (): void => {
-    sound.textContent = handlers.sound.label();
-    sound.setAttribute('aria-pressed', String(handlers.sound.off()));
+  /** A Sound or Music item: its words and aria-pressed follow the handler, whoever changed it. */
+  const toggleItem = (toggle: PauseToggle): HTMLButtonElement => {
+    const item = button(toggle.label(), () => undefined);
+    const paint = (): void => {
+      item.textContent = toggle.label();
+      item.setAttribute('aria-pressed', String(toggle.off()));
+    };
+    item.addEventListener('click', gated(toggle.toggle));
+    paint();
+    const unsubscribe = toggle.subscribe(() => {
+      if (item.isConnected) paint();
+      else unsubscribe();
+    });
+    return item;
   };
-  sound.addEventListener('click', gated(handlers.sound.toggle));
-  paintSound();
-  const buttons = [resume, restart, sound, quit];
+  const sound = toggleItem(handlers.sound);
+  const music = toggleItem(handlers.music);
+  const buttons = [resume, restart, sound, music, quit];
   const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
-  const unsubscribe = handlers.sound.subscribe(() => {
-    if (screen.isConnected) paintSound();
-    else unsubscribe();
-  });
 
   const moveCursor = (step: number): void => {
     const at = buttons.findIndex((b) => b === document.activeElement);

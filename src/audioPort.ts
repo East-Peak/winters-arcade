@@ -34,11 +34,14 @@ export interface AudioPort {
   /** Cancel every heartbeat and empty-press cue still booked (pause, hidden tab, the ref's hold, the finish, Restart). */
   hush(): void;
   setMuted(muted: boolean): void;
+  /** The player turns the music off or back on; every other sound keeps playing. */
+  setMusicOff(off: boolean): void;
   /** The pause menu is up: hold the music, whatever the page's visibility does. */
   setPaused(paused: boolean): void;
   /** Is the music held back right now (the pause menu, or a hidden page)? */
   readonly silenced: boolean;
   readonly muted: boolean;
+  readonly musicOff: boolean;
 }
 
 export const SILENT: AudioPort = {
@@ -52,7 +55,9 @@ export const SILENT: AudioPort = {
   heartbeat: () => undefined,
   hush: () => undefined,
   setMuted: () => undefined,
+  setMusicOff: () => undefined,
   setPaused: () => undefined,
   silenced: false,
   muted: true,
+  musicOff: true,
 };

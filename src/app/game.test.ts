@@ -32,6 +32,7 @@ function rig(
   const startCalls: ((ok: boolean) => void)[] = [];
   const handlers: { screen?: ScreenHandlers; pause?: PauseHandlers; podiumDone?: () => void } = {};
   let muted = false;
+  let musicOff = false;
   const audio: AudioPort = {
     start: vi.fn(() =>
       opts.holdAudio
@@ -47,6 +48,10 @@ function rig(
     setSection: () => undefined,
     event: (name) => void log.push(`sound:${name}`),
     setMuted: (m) => void (muted = m),
+    setMusicOff: (off) => void (musicOff = off),
+    get musicOff() {
+      return musicOff;
+    },
     setPaused: (p) => void log.push(`audio:paused:${p}`),
     silenced: false,
     get muted() {
@@ -165,6 +170,11 @@ function rig(
     },
     toggleSound: () => audio.setMuted(!audio.muted),
     onSoundChange: () => () => undefined,
+    music: {
+      off: () => musicOff,
+      toggle: () => audio.setMusicOff(!musicOff),
+      onChange: () => () => undefined,
+    },
   };
   const game = createGame(deps);
   const fire = (ms: number): void => {
@@ -388,6 +398,20 @@ describe('pause', () => {
     r.clear();
     return r;
   };
+
+  it('offers a Music item beside Sound, that follows the music choice and not the sound', () => {
+    const { game, handlers, audio } = racing();
+    game.pause();
+    const music = handlers.pause?.music;
+    expect(music?.label()).toBe('Music on');
+    expect(music?.off()).toBe(false);
+    music?.toggle();
+    expect(audio.musicOff).toBe(true);
+    expect(audio.muted).toBe(false);
+    expect(music?.label()).toBe('Music off');
+    expect(music?.off()).toBe(true);
+    expect(handlers.pause?.sound.label()).toBe('Sound on');
+  });
 
   it('holds everything: the loop and clocks, the music, the picture; and shows the menu', () => {
     const { game, log } = racing();
