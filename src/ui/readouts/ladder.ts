@@ -6,7 +6,7 @@
 import type { RiderReadout } from '../../game/readout';
 import type { RaceGroup } from '../../game/situation';
 import { onWheel } from './bunch';
-import { formatSeconds } from './format';
+import { formatGap } from './format';
 import type { GapTrend } from './trend';
 
 export type TrendWord = '' | '▲ closing' | '▼ dropping' | "▲ you're gaining" | '▼ pulling away';
@@ -43,15 +43,6 @@ export interface LadderEntry {
   readonly trend: TrendWord;
   /** Lines the whole label takes: the title row, and a second row when there is more to say. */
   readonly lines: 1 | 2;
-}
-
-const MINUS = '−';
-/** Signed seconds: + up the road, − behind; never a signed zero. */
-function signedGap(seconds: number): string {
-  if (!Number.isFinite(seconds)) return '';
-  const text = formatSeconds(seconds);
-  if (Number(text) === 0) return '0.0s';
-  return `${seconds > 0 ? '+' : MINUS}${text}s`;
 }
 
 type LadderRider = Pick<RiderReadout, 'kit' | 'name' | 's' | 'gap' | 'isPlayer'>;
@@ -108,7 +99,7 @@ export function ladderEntries(
       kit: r.kit,
       title: r.name,
       sub: '',
-      gap: signedGap(r.gap),
+      gap: formatGap(r.gap),
       seconds: Number.isFinite(r.gap) ? r.gap : Number.NaN,
       hasGap: Number.isFinite(r.gap),
       trend,
@@ -137,7 +128,7 @@ export function ladderEntries(
       kit: -1,
       title: `BUNCH ×${g.size}`,
       sub: '',
-      gap: signedGap(g.gap),
+      gap: formatGap(g.gap),
       seconds: Number.isFinite(g.gap) ? g.gap : Number.NaN,
       hasGap: Number.isFinite(g.gap),
       trend,

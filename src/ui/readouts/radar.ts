@@ -275,8 +275,9 @@ export function createRadar(
         // While the range eases, a tick the lane no longer reaches waits out of sight.
         const reaches = mark && (mark.t > 0 ? mark.t <= range : -mark.t <= behindReach);
         tick.hide(!reaches);
+        // A tick out of use is blank as well as hidden: nothing (a screen reader, a test) reads its old label.
+        tick.setLabel(mark && reaches ? mark.label : '');
         if (!mark || !reaches) return;
-        tick.setLabel(mark.label);
         tick.top(gapToY(mark.t, range));
       });
       const layout = layoutRadar(situation.groups, {

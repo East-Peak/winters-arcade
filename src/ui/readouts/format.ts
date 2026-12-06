@@ -45,3 +45,18 @@ export function formatSeconds(seconds: number): string {
   if (!Number.isFinite(seconds)) return DASH;
   return (Math.abs(round(seconds * 10)) / 10).toFixed(1);
 }
+
+/**
+ * A gap to you, signed: + up the road, − behind. Under a minute it is seconds with one decimal
+ * ("+12.5s"); from a minute up it is minutes and seconds ("+1:05", "−5:00"), as the tick labels
+ * read, so the longest label stays short. '' when there is no real gap; never a signed zero.
+ */
+export function formatGap(seconds: number): string {
+  if (!Number.isFinite(seconds)) return '';
+  const tenths = Math.abs(round(seconds * 10)) / 10;
+  if (tenths === 0) return '0.0s';
+  const sign = seconds > 0 ? '+' : MINUS;
+  if (tenths < 60) return `${sign}${tenths.toFixed(1)}s`;
+  const whole = Math.round(Math.abs(seconds));
+  return `${sign}${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}

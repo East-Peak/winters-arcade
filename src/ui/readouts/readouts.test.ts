@@ -276,6 +276,28 @@ describe('ladder: dots', () => {
     expect(shown()).toEqual(['15s', '15s', '30s', '30s', '45s']);
   });
 
+  it('leaves no stale text on a tick the range does not use', () => {
+    const far = (time: number): Frame =>
+      frame({
+        time,
+        readout: withGaps({ 1: 100 }),
+        situation: sit({ groups: [grp([1], 100), grp([0], 0)] }),
+      });
+    r.update(frame()); // the 8 s range: five ticks
+    r.update(far(230));
+    r.update(far(231)); // the 180 s range: three ticks (1:00, 1:00, 2:00)
+    const ticks = qa('.wr-tick');
+    expect(ticks.filter((t) => !t.hidden).map((t) => t.textContent)).toHaveLength(3);
+    for (const t of ticks.filter((t) => t.hidden)) expect(t.textContent).toBe('');
+    expect(qa('.wr-tick-label').map((n) => n.textContent)).toEqual([
+      '1:00',
+      '1:00',
+      '2:00',
+      '',
+      '',
+    ]);
+  });
+
   it('moves a far group as its gap closes: 40 s and 24 s are not the same place', () => {
     const at = (time: number, gap: number): number => {
       r.update(
@@ -519,8 +541,8 @@ describe('ladder: beyond the longest range', () => {
     );
     const bunches = qa('.wr-label[data-kind="group"]').filter((l) => !l.hidden);
     expect(bunches.map((l) => l.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-      'BUNCH ×2 +300.0s',
-      'BUNCH ×2 +400.0s',
+      'BUNCH ×2 +5:00',
+      'BUNCH ×2 +6:40',
     ]);
     const top = (l: HTMLElement): number =>
       parseFloat(/translateY\((.*)px\)/.exec(l.style.transform)![1]!);
