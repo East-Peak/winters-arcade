@@ -2,7 +2,13 @@ import { PerspectiveCamera, Vector3, Color, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadTrack, pieces, toWorld } from '../track';
 import { LANE } from './padPaint';
-import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG, type CameraRig } from './camera';
+import {
+  cameraPose,
+  LANDSCAPE_RIG,
+  PHONE_LANDSCAPE_RIG,
+  PORTRAIT_RIG,
+  type CameraRig,
+} from './camera';
 import { PALETTE } from './palette';
 import { primeLine, PRIME_LINE } from './primePaint';
 import { buildRoad } from './roadMesh';
@@ -114,6 +120,13 @@ describe('the prime line as paint on the road', () => {
       expect(phone.inView).toBe(true);
       expect(phone.wide).toBeGreaterThanOrEqual(20);
       expect(phone.tall).toBeGreaterThanOrEqual(6);
+      // A phone on its side is a short screen with a rig of its own, tipped further down: the line
+      // is in view from as far out, drawn no smaller than the landscape rig drew it on that phone.
+      const sideways = seen(PHONE_LANDSCAPE_RIG, 844, 390, RACE_SPEED * 3, which);
+      const before = seen(LANDSCAPE_RIG, 844, 390, RACE_SPEED * 3, which);
+      expect(sideways.inView).toBe(true);
+      expect(sideways.wide).toBeGreaterThanOrEqual(before.wide);
+      expect(sideways.tall).toBeGreaterThanOrEqual(before.tall);
     });
   });
 });

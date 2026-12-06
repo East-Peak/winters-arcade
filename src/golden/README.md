@@ -152,6 +152,13 @@ Neither is automatic.
   directory (history keeps it). v1 was the game before the brake change; v2, recorded by the commit
   that made it, is the game with braking. Re-recording from refactored code defeats the net.
 
+**The cup rule (owner's exception, 2026-12-05).** The cup rule (`GAME.pickups.leaderTakes` 7,
+`leaderClear` 1, `respawn` 2) changes who gets a cup and when it is back, which is in every race.
+All 36 slice traces (`v2`) and all 18 full-lap traces (`winters-v4`) were re-recorded in place by a
+one-off that first compared every fixture exactly with the rule switched off (any rider takes a
+cup, back in 4 s), so nothing else moved. It is the second exception to "the slice is never
+re-recorded" (see `store.ts`) and covers nothing else.
+
 ## Fixtures
 
 Every lab persona as the player, on a varied field and on the shipped roster; a third race for

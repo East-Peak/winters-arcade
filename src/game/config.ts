@@ -62,6 +62,8 @@ export const GAME = {
   },
   /** Pushing on: this much extra power while held, for as long as the Legs last. */
   push: { bonus: 0.35 },
+  /** A blocker holding the front never goes under this share of the pace the field would ride. */
+  block: { floor: 0.85 },
   /**
    * Boosts lying on the road (espresso shots; the course says where): the first rider within
    * `reach` takes it — the player or anyone in the bunch — and it comes back after `respawn` seconds.
@@ -70,7 +72,28 @@ export const GAME = {
   pickups: {
     reach: { along: 3, across: 0.85 },
     /** A cup someone took is back on the road this many seconds later. */
-    respawn: 4,
+    respawn: 2,
+    /**
+     * Who may take a cup. Shipped: mode 7 with `leaderClear` 1 and `respawn` 2, the cup rule.
+     * The owner, 2026-12-05: "Yeah, I adopt the cup rule as is, with the understanding that we
+     * might want to tweak some of this timing and rules and stuff when we run the long-running
+     * scenarios and stuff." So it stays under advisement.
+     * 7: the rider leading the race leaves the cups on the road for the riders behind until it
+     *    is over the last KOM; past it a leader clear of the next rider by `leaderClear` seconds
+     *    or more (a breakaway) may take one, and the leader on the front of a bunch still leaves
+     *    them.
+     * The rest are options the balance league rides and nothing ships with:
+     * 0: the leader leaves the cups, all race long;
+     * 1: any rider (the game before the rule);
+     * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves them;
+     * 3: a leader takes one only when holding fewer than `leaderBelow` boosts;
+     * 4: no rider takes one with a boost alight;
+     * 5: a leader takes one only while holding `leaderBelow` boosts or more;
+     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open).
+     */
+    leaderTakes: 7,
+    leaderClear: 1,
+    leaderBelow: 2,
   },
   /**
    * Hay bales line the outside of sweeps (the course says which rows, and on which side).

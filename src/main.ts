@@ -25,7 +25,13 @@ import { frameView } from './game/frame';
 import { probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
 import { rosterFor } from './game/roster';
-import { combineInputs, createKeyboardInput, createTouchControls, isTouchDevice } from './input';
+import {
+  combineInputs,
+  createKeyboardInput,
+  createTouchControls,
+  isTouchDevice,
+  listenForArgueKey,
+} from './input';
 import { kitsFor } from './render/kits';
 import { cssColor } from './render/palette';
 import {
@@ -96,7 +102,10 @@ const touch = createTouchControls(must<HTMLElement>('#touch'), {
   hand: params.get('hand') === 'left' ? 'left' : 'right',
 });
 const input = combineInputs(createKeyboardInput(window), touch);
-const bubble = createRefBubble(() => audio.event('uiTap'));
+const bubble = createRefBubble(() => audio.event('uiTap'), {
+  now: () => clock.now(),
+  touch: touchDevice,
+});
 const screens = document.createElement('div');
 screens.className = 'screens-layer';
 const mute = createMuteButton(audio);
@@ -356,6 +365,12 @@ async function boot(): Promise<void> {
     },
     true,
   );
+  // Enter answers the ref too, for as long as Space does. It never boosts: that is Space alone.
+  listenForArgueKey(window, () => {
+    if (game.screen !== 'racing' || !bubble.argue()) return false;
+    audio.event('uiTap');
+    return true;
+  });
   watchPageLeave(window, document, game.autoPause);
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
@@ -373,7 +388,7 @@ async function boot(): Promise<void> {
       lod: parseLod(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS),
-      // `?picture=a|b|c|d` (any build): the same game drawn four ways, to compare edges.
+      // `?picture=a|b|c|d` (any build) overrides the default (d).
       picture: parsePicture(params),
     },
   });
@@ -398,6 +413,7 @@ async function boot(): Promise<void> {
     const held = game.screen === 'paused';
     const { track, painter, probed } = world.current;
     if (!held) {
+      bubble.tick();
       painter.paint({ race: game.race, screen: game.screen, easing, canArgue: bubble.canArgue });
     }
     if (probing) {

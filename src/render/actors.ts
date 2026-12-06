@@ -17,6 +17,7 @@ import {
   type Material,
 } from 'three';
 import { NO_SHELTER, type Shelter } from '../sim';
+import type { CupLook } from './cupGhost';
 import type { Kit } from './kits';
 import type { RiderModel } from './look';
 import type { Posture } from './view';
@@ -439,21 +440,43 @@ export function createMoto(): MotoActor {
   return { root, lean, ref, beacon };
 }
 
+/** A cup on the road and the parts of it that change with how it is shown (`cupLook`). */
+export interface PickupActor {
+  readonly root: Group;
+  /** The cup itself, which bobs. */
+  readonly cup: Group;
+  /** Its body: all that is drawn, as an outline, while the cup is away. */
+  readonly body: Mesh<CylinderGeometry, MeshLambertMaterial>;
+  /** The coffee, the handle and the saucer. */
+  readonly rest: readonly Mesh<BoxGeometry | CylinderGeometry, MeshLambertMaterial>[];
+  readonly ring: Mesh<CircleGeometry, MeshBasicMaterial>;
+}
+
+const CUP_HEIGHT = 1.15;
+const CUP_BOB = 0.12;
+
 /**
  * A boost waiting on the road: an espresso cup the size of a helmet, floating at chest
- * height over a gold ring on the tarmac. Ride through it.
+ * height over a gold ring on the tarmac. Ride through it. Its materials are its own and can fade,
+ * so it can be shown as a ghost or coming back with the same few meshes.
  */
-export function createPickup(): Group {
+export function createPickup(): PickupActor {
   const root = new Group();
   const cup = new Group();
-  const body = new Mesh(new CylinderGeometry(0.42, 0.3, 0.6, 8), lambert(PALETTE.tentWhite));
-  const coffee = new Mesh(new CylinderGeometry(0.36, 0.36, 0.06, 8), lambert(PALETTE.trunk));
+  const fades = (color: number): MeshLambertMaterial => {
+    const material = lambert(color);
+    material.transparent = true;
+    return material;
+  };
+  const body = new Mesh(new CylinderGeometry(0.42, 0.3, 0.6, 8), fades(PALETTE.tentWhite));
+  const coffee = new Mesh(new CylinderGeometry(0.36, 0.36, 0.06, 8), fades(PALETTE.trunk));
   coffee.position.y = 0.3;
-  const handle = part(0.12, 0.3, 0.26, lambert(PALETTE.tentWhite), 0.5, 0, 0);
-  const saucer = new Mesh(new CylinderGeometry(0.62, 0.62, 0.06, 8), lambert(PALETTE.yellowLine));
+  const handle = new Mesh(new BoxGeometry(0.12, 0.3, 0.26), fades(PALETTE.tentWhite));
+  handle.position.set(0.5, 0, 0);
+  const saucer = new Mesh(new CylinderGeometry(0.62, 0.62, 0.06, 8), fades(PALETTE.yellowLine));
   saucer.position.y = -0.36;
   cup.add(body, coffee, handle, saucer);
-  cup.position.y = 1.15;
+  cup.position.y = CUP_HEIGHT;
   cup.scale.setScalar(ACTOR_SCALE);
   const ring = new Mesh(
     new CircleGeometry(0.85, 12),
@@ -467,5 +490,22 @@ export function createPickup(): Group {
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06;
   root.add(cup, ring);
-  return root;
+  return { root, cup, body, rest: [coffee, handle, saucer], ring };
+}
+
+/**
+ * Shows a cup as `look` says, turned to `turn` radians and at `bob` (−1…1) of its bob. Away, only
+ * the outline of its body is drawn; a ghost keeps every part, see-through.
+ */
+export function showPickup(actor: PickupActor, look: CupLook, turn: number, bob: number): void {
+  actor.root.rotation.y = turn;
+  actor.cup.position.y = CUP_HEIGHT + bob * CUP_BOB * look.motion;
+  actor.body.material.opacity = look.opacity;
+  actor.body.material.wireframe = look.outline;
+  for (const part of actor.rest) {
+    part.visible = !look.outline;
+    part.material.opacity = look.opacity;
+  }
+  actor.ring.material.opacity = look.ring;
+  actor.ring.scale.setScalar(look.ringScale);
 }

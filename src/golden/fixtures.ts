@@ -158,6 +158,9 @@ const dedicated: Fixture[] = [
       'a bottle-taker in its bottle approach with two cups in reach: the first cup wins the lane over the bottle',
     roster: 'default',
     player: { persona: 'sit-in', seed: 1 },
+    // A rider up the road, off the cups' lines: the bottle-taker starts at the front of the grid,
+    // and the rider leading the race leaves the cups (the cup rule).
+    placements: [{ rider: 2, s: 60, d: -1.5, v: 12 }],
     pickups: [
       { index: 0, s: 40, d: 1.9 },
       { index: 1, s: 45, d: 1.5 },

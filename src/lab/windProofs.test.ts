@@ -97,9 +97,12 @@ describe('the solo cost (matched experiment: same power, same start, same wind, 
       const head = withoutDraft(() => cost('head', speed));
       const tail = withoutDraft(() => cost('tail', speed));
       expect(holds(head), `headwind ${speed}`).toBe(false);
-      expect(Math.abs(head.perKm)).toBeLessThan(0.15);
-      expect(Math.abs(tail.perKm)).toBeLessThan(0.15);
+      // Exactly nothing: the two arms differ in the shelter alone (the experiment's road has no
+      // cups, so who may take one, the cup rule, cannot come into it).
+      expect(head.perKm).toBe(0);
+      expect(tail.perKm).toBe(0);
     }
+    expect(withoutDraft(() => cost('calm', 0)).perKm).toBe(0);
   });
 });
 

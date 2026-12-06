@@ -227,6 +227,7 @@ describe('a rider who stays off the feed side', () => {
 });
 
 describe('the cups on the loop', () => {
+  // Rider 1 leads up the road, off the cup's line: the rider leading the race leaves the cups.
   const staged = (s: number, d: number): Race => {
     const race = createRace(track);
     return {
@@ -234,7 +235,9 @@ describe('the cups on the loop', () => {
       riders: race.riders.map((r, i) =>
         i === 0
           ? { ...r, s, d, v: 16, effort: { ...r.effort, matches: 0 } }
-          : { ...r, s: s - 300 - i * 5, d: 0.8 },
+          : i === 1
+            ? { ...r, s: s + 60, d: 0.8, v: 16 }
+            : { ...r, s: s - 300 - i * 5, d: 0.8 },
       ),
     };
   };
@@ -263,8 +266,9 @@ describe('the cups on the loop', () => {
     expect(race.pickups[1]?.taken).toBe(true);
     const gone = race.time;
     while (race.pickups[1]?.taken) race = stepRace(race, { steer: 0, action: false }, track);
-    expect(race.time - gone).toBeGreaterThan(3);
-    expect(race.time - gone).toBeLessThan(5);
+    // The respawn time in force, to within a step or two.
+    expect(race.time - gone).toBeGreaterThan(GAME.pickups.respawn - 0.1);
+    expect(race.time - gone).toBeLessThan(GAME.pickups.respawn + 0.1);
   });
 });
 
@@ -283,7 +287,10 @@ describe('the AI on the second lap', () => {
       riders: race.riders.map((r, i) =>
         i === 1
           ? { ...r, effort: { ...r.effort, matches: 0 }, v: 16, ...rider }
-          : { ...r, s: 20 + i * 4, d: 0.8 },
+          : i === 2
+            ? // Someone leads up the road: the rider leading the race leaves the cups.
+              { ...r, s: (rider.s ?? 0) + 80, d: 0.8, v: 16 }
+            : { ...r, s: 20 + i * 4, d: 0.8 },
       ),
     };
   };
@@ -353,6 +360,8 @@ describe('a race made from a track names its own cups', () => {
     const laid = { ...race, pickups: race.pickups.map((p, i) => ({ ...p, id: `mine-${i}` })) };
     const staged = placed([
       { s: 676, d: 2.5, v: 16, effort: { ...race.riders[0]!.effort, matches: 0 } },
+      // Someone leads up the road: the rider leading the race leaves the cups.
+      { s: 740, d: 0.8, v: 16 },
     ]);
     const events = eventsOver({ ...staged, pickups: laid.pickups }, 60);
     expect(events.find((e) => e.type === 'pickup')).toMatchObject({ occurrence: 'mine-1#1' });

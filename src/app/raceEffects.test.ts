@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GAME } from '../game/config';
 import { createRace } from '../game/race';
 import { scene } from '../game/testScene';
 import type { Race, RaceEvent, Rider } from '../game/types';
@@ -202,7 +203,7 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
       popups: [{ text: POPUPS.closeCall, tone: 'warn' }],
     });
     expect(fx().react({ type: 'released' }, race(1))).toMatchObject({
-      effects: [{ kind: 'refHide' }, { kind: 'sound', name: 'released' }],
+      effects: [{ kind: 'refRelease' }, { kind: 'sound', name: 'released' }],
       popups: [{ text: POPUPS.released, tone: 'warn' }],
     });
   });
@@ -312,12 +313,16 @@ describe('the coaching checks', () => {
     ]);
   });
 
+  /** The player in the sweep on the legal side, a rider up the road (so the cups there are the player's to take). */
+  const sweeping = (s: number): Race =>
+    race(s / 10, { s, d: clear }, { index: 1, patch: { s: s + 50 } });
+
   it('praises a clean line once, after a sweep ridden on the legal side', () => {
     const top = firstOccurrence(track.course, 'kom').at;
     const reactions = createRaceReactions(track);
     const said: string[] = [];
     for (let s = top + 100; s <= top + 530; s += 20)
-      reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
+      reactions.coach(sweeping(s)).popups.forEach((p) => said.push(p.text));
     expect(said).toMatchObject([POPUPS.cleanLine]);
   });
 
@@ -328,7 +333,7 @@ describe('the coaching checks', () => {
       const said: string[] = [];
       for (let s = top + 100; s <= top + 530; s += 20) {
         if (s === top + 200) reactions.react({ type: 'closeCall' }, race(s / 10, { s: spoilAt }));
-        reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
+        reactions.coach(sweeping(s)).popups.forEach((p) => said.push(p.text));
       }
       return said;
     };
@@ -342,7 +347,7 @@ describe('the coaching checks', () => {
     reactions.react({ type: 'bust', busts: 1 }, race(1, { s: top + 300 }));
     const said: string[] = [];
     for (let s = top + 100; s <= top + 530; s += 20)
-      reactions.coach(race(s / 10, { s, d: clear })).popups.forEach((p) => said.push(p.text));
+      reactions.coach(sweeping(s)).popups.forEach((p) => said.push(p.text));
     expect(said).toMatchObject([]);
   });
 
@@ -516,12 +521,14 @@ describe('the player’s ally blocks for the player (B4)', () => {
 
   it('says "Metronome is blocking for you" once, the first time it holds the front, as a toast about the ally', () => {
     const reactions = createRaceReactions(winters);
-    expect(reactions.coach(blocking(20, false)).popups).toEqual([]);
-    const first = reactions.coach(blocking(21)).popups;
+    // The player is up the road in a move, so the ghost cups are explained on the first step too.
+    const about = (r: Race) => reactions.coach(r).popups.filter((p) => p.key === 'allyBlock');
+    expect(about(blocking(20, false))).toEqual([]);
+    const first = about(blocking(21));
     expect(first).toMatchObject([
       { key: 'allyBlock', rider: 3, text: 'Metronome is blocking for you', tone: 'cool' },
     ]);
-    expect(reactions.coach(blocking(22)).popups).toEqual([]);
+    expect(about(blocking(22))).toEqual([]);
     expect(reactions.coach(blocking(90)).popups).toEqual([]);
   });
 
@@ -529,11 +536,58 @@ describe('the player’s ally blocks for the player (B4)', () => {
     const reactions = createRaceReactions(winters);
     reactions.coach(blocking(21));
     reactions.reset();
-    expect(reactions.coach(blocking(21)).popups).toHaveLength(1);
+    expect(reactions.coach(blocking(21)).popups.filter((p) => p.key === 'allyBlock')).toHaveLength(
+      1,
+    );
   });
 
   it('is never said on the slice, where nobody blocks', () => {
     const reactions = createRaceReactions(track);
     expect(reactions.coach(race(30)).popups).toEqual([]);
+  });
+});
+
+describe('the cups turn to ghosts for a player the rule keeps them from', () => {
+  /** The player at 500 m: leading the race unless `led` puts rider 1 up the road. */
+  const at500 = (time: number, player: Partial<Rider> = {}, led = false): Race =>
+    race(time, { s: 500, v: 15, ...player }, led ? { index: 1, patch: { s: 550 } } : undefined);
+  const said = (r: { popups: readonly { key: string }[] }) => r.popups.map((p) => p.key);
+
+  it('says why the first time it happens in a race, in a line a phone can hold', () => {
+    const fx = createRaceReactions(track);
+    // In the bunch: solid cups, nothing to explain.
+    expect(said(fx.coach(at500(20, {}, true)))).toEqual([]);
+    expect(fx.coach(at500(30)).popups).toMatchObject([
+      { key: 'cupLeft', source: 'coach', rider: 0, text: POPUPS.cupLeft, tone: 'cool' },
+    ]);
+    // No longer than the longest toast the phone already shows.
+    expect(POPUPS.cupLeft.length).toBeLessThanOrEqual(POPUPS.feedAhead.length);
+  });
+
+  it('says it once a race, however often the player takes the front, and again in a new race', () => {
+    const fx = createRaceReactions(track);
+    expect(said(fx.coach(at500(30)))).toEqual(['cupLeft']);
+    expect(said(fx.coach(at500(30.02)))).toEqual([]);
+    expect(said(fx.coach(at500(40, {}, true)))).toEqual([]);
+    expect(said(fx.coach(at500(50)))).toEqual([]);
+    fx.reset();
+    expect(said(fx.coach(at500(5)))).toEqual(['cupLeft']);
+  });
+
+  it('says nothing while the cups are solid', () => {
+    const quiet = (r: Race) => expect(said(createRaceReactions(track).coach(r))).toEqual([]);
+    // The rack is full: the carry limit, not the rule.
+    quiet(at500(30, { effort: { ...base.riders[0]!.effort, matches: TUNING.effort.maxMatches } }));
+    // The race is over.
+    quiet({ ...at500(30), phase: 'finished' });
+    // Another rule: with every rider free to take a cup, nothing is kept from anyone.
+    const pickups = GAME.pickups as { leaderTakes: number };
+    const shipped = pickups.leaderTakes;
+    pickups.leaderTakes = 1;
+    try {
+      quiet(at500(30));
+    } finally {
+      pickups.leaderTakes = shipped;
+    }
   });
 });

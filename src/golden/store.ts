@@ -19,6 +19,12 @@ import { CHECKPOINT_EVERY, type Golden } from './record';
  * sly-line-crosser-default, sly-line-crosser-varied, first-timer-varied-b, disqualified; winters-v4
  * disqualified, first-timer-varied, first-timer-varied-strong, sit-in-varied,
  * sit-in-varied-northerly. It covers nothing else.
+ *
+ * A second one-time exception (owner, 2026-12-05), for the cup rule alone (GAME.pickups: the rider
+ * leading the race leaves the cups until the last KOM, a cup is back in 2 s): who gets a cup, and
+ * when it returns, is in every race, so all 36 slice traces and all 18 of winters-v4 moved and were
+ * re-recorded in place, after every one of the 54 compared exactly with the rule switched off.
+ * It covers nothing else.
  */
 export const GOLDEN_VERSION = 'v2';
 

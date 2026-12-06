@@ -34,6 +34,128 @@ seeds on each course against the normal field and prints win rate, mean place, b
 disqualifications, seconds over the line and seconds with no draft. It measures only. The
 properties that must hold are pinned in `styles.test.ts`.
 
+## The league (`npm run league`)
+
+Three layers, each usable alone. All of it lives in `src/lab/league`; `scripts/league.mjs` is only
+threads and files. It measures and proposes: it never edits a tuning number, never calls an outside
+service, and writes only under `league-out/` (git-ignored).
+
+```
+npm run league -- measure                         # every style, both courses, 100 races: a table + JSON
+npm run league -- measure --style honest,attacker --course slice --set TUNING.effort.attackPower=1.5
+npm run league -- search                          # the slice attacker, about an hour on 4 threads
+npm run league -- search --candidates 300 --finalists 5 --seed 2     # a night
+both take: --field N --laps N --workers N (at most 4) --out folder --seed N
+```
+
+**1. Measure** (`quality.ts`, from a `RaceRecord` and the `RaceTrace` that `trace.ts` collects through
+`onStep`). Ten numbers a race:
+
+| number           | definition                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| place            | the rider's classified place (penalties counted, a disqualification last)                                                                                             |
+| busts            | times the ref busted the rider                                                                                                                                        |
+| lead changes     | a different rider takes the front and holds it 0.5 s; from the start until the first rider is across                                                                  |
+| contenders       | riders within 2 s of the leader (leader included) as the leader reaches 1,000 m to go (half distance on a shorter race); gaps are metres over the leader's speed      |
+| decided at       | metres from the line where the first rider across took the lead for good (the whole distance if they led from the start, 0 if they came past in the last half second) |
+| win margin       | second place's classified time minus the winner's                                                                                                                     |
+| podium gap       | third place's classified time minus the winner's                                                                                                                      |
+| bunch, solo, off | the rider's race as three shares that sum to 1: in a group of two or more, alone, and off the back (1.5 s or more behind the group ahead)                             |
+
+The table has one row per course and style: win %, `share` (win rate × field size: 1 is one rider's
+fair share), podium %, mean place, mean lead changes, `open %` (races with three or more contenders),
+the medians of decided-at and the two gaps, the mean state shares, busts a race and DQ %. A scripted
+style may win at most 2.1 shares (`fairLimit`: 35 % of six, the number `styles.test.ts` pins).
+
+**2. Search** (`knobs.ts`, `problems.ts`, `search.ts`). `KNOBS` is the list of numbers a proposal may
+move, each with a safe range and a step; shipped values are read from the game. A `Problem` says which
+rows to ride and scores a table against the shipped game's on the same seeds (lower is better; its
+`violations` are the same thing in words). The search is seeded random search with successive
+halving: N random candidates (one to three knobs each) ride the first rung's races, the best third
+ride the next, and so on; then the best are trimmed (each knob put back if the loss is no worse
+without it, then walked toward its shipped value while the loss is no worse), so what comes out is the
+smallest change found. Same seed, same search, on any thread count.
+
+**3. Judge** (`night.ts`, `pack.ts`, `narrative.ts`). The finalists and the shipped game are ridden
+again on a holdout seed the search never saw, the frozen balance targets are checked under each
+finalist (the same run as `npm run balance -- --check --set …`), and a few races are told as text
+timelines, each seed twice: shipped, then proposed. Output, in `league-out/<problem>-seed<N>/`:
+`README.md` (the ranking), `candidate-N.md` (one evidence pack each), `proposal.json`, `search.json`.
+
+**Reading a pack.** Top to bottom: (1) "Reads as solved on the holdout races" and the frozen targets:
+a candidate that breaks a frozen target is ranked last and is not acceptable as it stands; (2) the
+knob table: is this a number the owner is willing to move at all; (3) before and after: the target
+row must come down, the honest rows must not move, the full lap's open % and lead changes must hold;
+(4) "What the search saw": if the holdout loss is far worse than the search loss, it was a lucky
+pick; (5) the races: does the same seed read like a better race, or just a slower one. Accepting is
+a normal racing change made by hand (the pack's last section lists the steps). Nothing applies itself.
+
+**A night on the second Mac** (read `~/.openclaw/workspace/reference/compute-worker.md` first). The
+repo is public, so the worker keeps its own clone and no claim is needed for a league run; use three
+threads while other builders share the machine (the script never takes more than four):
+
+```
+H=tammypais@Matthews-Mac-mini-2.local; D=~/jobs/winters-arcade-league
+git push origin league                                     # the worker rides a pushed commit
+ssh $H "[ -d $D ] || git clone -b league https://github.com/East-Peak/winters-arcade $D"
+ssh $H "cd $D && git fetch && git checkout <sha> && mkdir -p tmp && PATH=~/tools/node/bin:\$PATH npm ci"
+ssh $H "cd $D && export PATH=~/tools/node/bin:\$PATH TMPDIR=\$PWD/tmp && \
+  nohup caffeinate -i npm run league -- search --candidates 300 --finalists 5 --workers 3 > league.out 2>&1 &"
+ssh $H "tail -3 $D/league.out"                             # progress; it says "wrote …" when done
+scp -r $H:jobs/winters-arcade-league/league-out .          # the packs come home; nothing else does
+```
+
+Cost: a slice race is about 0.06 core-seconds and a full-lap race about 0.4, so one candidate-race
+(all six rows) is about 1.4. Measured on the second Mac, three threads: 120 candidates, rungs
+16/48/144, 3 finalists, 304 holdout races and three 500-race balance checks took 58 minutes (the
+balance checks were 19 of them). 300 candidates and 5 finalists is about two and a half hours.
+
+**Field size and laps.** `--field` and `--laps` go to every race (`field.ts`). Until the game has its
+own bigger field, a field above six is the computer riders ridden again under new ids; a course that
+is not a closed loop refuses more than its own laps. Limits scale with the field (`fairLimit`).
+
+**Choosing knobs.** `--knobs path,path` searches only those. Two kinds are in `KNOBS`: numbers of
+the shipped game, and `LAB.*` (`src/lab/policy.ts`), which is not the game at all: how the lab's
+scripted riders ride (`LAB.reserve`, the Legs the skilled riders keep; `LAB.attackerReserve`,
+`LAB.attackFirst`, `LAB.attackGap`, `LAB.attackSave`, the attacker style's policy) and one what-if
+about a course (`LAB.slice.*`). A proposal that needs a `LAB.reserve` change means "the bots were
+retaught": frozen targets measured with the old habit must be re-recorded.
+
+**A fix must beat the best attacker, not one script.** The limit is the expert: a scripted style may
+not win more than the expert rider does on the same course and seeds, plus 3 points (working
+definition; without an expert row it falls back to 2.1 fair shares). The slice-attacker problem
+rides a family (the script; attackers who keep 0.3 and 0.5 of their Legs; one who staggers its
+boosts; one who saves two; and the two strongest an attacker search has found: wait 40 s then burn
+everything, and sit on the wheels until 1,000 m out then go) and scores the best of them. To look
+for a stronger one under a proposed fix, turn the search round: `search --problem
+slice-best-attacker --set <the fix> --no-balance --knobs
+LAB.attackSitUntil,LAB.attackerReserve,LAB.attackFirst,LAB.attackGap,LAB.attackSave`. `--set` on a
+search is a tuning every race of the run rides under. A policy it finds that beats the family
+belongs in `ATTACKERS` (`problems.ts`). `measure --problem slice-attacker --set …` rides the whole
+family under any tuning in one table.
+
+**The cup rule, and the options beside it.** `GAME.pickups.leaderTakes` ships at 7 with
+`leaderClear` 1 and `respawn` 2 (adopted by the owner on 2026-12-05, to be revisited after the
+long-running scenarios): the rider leading the race leaves the cups on the road for the riders
+behind until the last KOM; past it a leader clear of the next rider by a second or more (a
+breakaway) may take one, and the leader on the front of a bunch still leaves them. The league can
+ride the others: 0 the leader leaves the cups all race long; 1 any rider takes a cup (the game
+before the rule); 2 only a leader clear by `leaderClear` seconds leaves them; 3 and 5 a leader takes
+one only under, or only at or over, `leaderBelow` boosts; 4 nobody takes one with a boost alight; 6
+the leader leaves them only until the last KOM. With the rule the lab's expert is taught the late
+attack on the slice (`LAB.expertTiming` 1: hold every boost until 1,100 m from the line, then one
+every 4 s). It is a slice timing and poor on the full lap, so the full lap's expert rides as before
+(it stacks its sprint); 2 rides it on every course, 0 on none. The wind's matched experiment
+(`soloCost`) opens the cups to every rider: a rider alone is leading, so under the rule its two
+arms would differ in cups as well as in shelter.
+
+**The slice with tactics (a what-if).** `--set LAB.slice.tactics=1` rides the slice with the full
+lap's tactics (the riders care about a move, chase, bridge, block, hesitate, in their alliances);
+`LAB.slice.care` and `LAB.slice.willing` scale each rider's own numbers and `LAB.slice.allies=0`
+drops the alliances. It is a lab switch, off as shipped, and reads nothing on any other course.
+Shipping it would be `tactics: true` in `src/track/courses/slice.ts` (and the scaled numbers in the
+roster), which is the owner's to decide.
+
 ## Seeds and variation
 
 - Race `i` has seed `deriveSeed(masterSeed, 'race', i)`. Roster, every bot's sloppiness and

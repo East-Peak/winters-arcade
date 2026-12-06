@@ -8,7 +8,7 @@ import type { Reaction } from './raceEffects';
 export interface EffectPorts {
   audio: Pick<AudioPort, 'event' | 'setHurry'>;
   tracker: { track(event: TallyEvent): void };
-  bubble: Pick<RefBubble, 'yell' | 'hide'>;
+  bubble: Pick<RefBubble, 'yell' | 'release'>;
   /**
    * How the words reach the screen, and the only way they are taken back. A callout director
    * takes this slot; the effects above stay immediate.
@@ -34,8 +34,9 @@ export function applyReaction(reaction: Reaction, ports: EffectPorts): void {
       case 'refYell':
         ports.bubble.yell(effect.busts, effect.repeat);
         break;
-      case 'refHide':
-        ports.bubble.hide();
+      case 'refRelease':
+        // Let go, not gone: with a keyboard the bubble stays to be argued with (ARGUE_WINDOW_MS).
+        ports.bubble.release();
         break;
       case 'clearPopups':
         ports.presenter.cancel('dq');

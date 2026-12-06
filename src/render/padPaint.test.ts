@@ -1,7 +1,13 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadTrack, pieces, toWorld } from '../track';
-import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG, type CameraRig } from './camera';
+import {
+  cameraPose,
+  LANDSCAPE_RIG,
+  PHONE_LANDSCAPE_RIG,
+  PORTRAIT_RIG,
+  type CameraRig,
+} from './camera';
 import { ARM_TRAIL, LANE, padArms, PITCH, STRIPE } from './padPaint';
 import { PALETTE } from './palette';
 import { buildRoad } from './roadMesh';
@@ -136,5 +142,12 @@ describe('the pad as paint on the road', () => {
     expect(phone.allInView).toBe(true);
     expect(phone.tall).toBeGreaterThanOrEqual(30);
     expect(phone.nearWide).toBeGreaterThanOrEqual(15);
+    // A phone on its side is a short screen with a rig of its own, tipped further down: the whole
+    // pad is still in view from there, drawn no smaller than the landscape rig drew it on that phone.
+    const sideways = seen(PHONE_LANDSCAPE_RIG, 844, 390, out);
+    const before = seen(LANDSCAPE_RIG, 844, 390, out);
+    expect(sideways.allInView).toBe(true);
+    expect(sideways.tall).toBeGreaterThanOrEqual(before.tall);
+    expect(sideways.nearWide).toBeGreaterThanOrEqual(before.nearWide);
   });
 });

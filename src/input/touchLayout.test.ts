@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { flatRoadDown, PORTRAIT_RIG } from '../render/camera';
 import {
+  HINT_ROOM,
   STEER_INSET,
   regionAt,
   touchLayout,
@@ -189,4 +191,96 @@ describe('mirrored (?hand=left)', () => {
     }
     expect(m.rings).toEqual(a.rings);
   });
+});
+
+describe('the start instruction has its own place', () => {
+  const portrait = [
+    ...PHONES.filter(([, w, h]) => w < h),
+    ['iPhone SE (2nd)', 375, 667, { top: 20, right: 0, bottom: 0, left: 0 }] as (typeof PHONES)[0],
+  ];
+  const hands = ['right', 'left'] as const;
+  /** The top of the player's helmet, 2 m up to be safe, as the portrait camera draws it: px down the stage. */
+  const helmet = (height: number): number => flatRoadDown(PORTRAIT_RIG, 0, 2) * height;
+
+  it.each(portrait)(
+    '%s: above the rider, so it never hides the player on the start line',
+    (_, w, h, insets) => {
+      for (const hand of hands) {
+        const g = touchLayout(w, h, insets, hand);
+        expect(g.hint.b - g.hint.t).toBe(HINT_ROOM);
+        expect(g.hint.b).toBeLessThanOrEqual(helmet(h) - 12);
+      }
+    },
+  );
+
+  it.each(portrait)('%s: off every control, 12 px clear above BOOST', (_, w, h, insets) => {
+    for (const hand of hands) {
+      const g = touchLayout(w, h, insets, hand);
+      for (const k of REGIONS) expect(overlap(g.hint, g[k])).toBe(false);
+      expect(g.hint.b).toBeLessThanOrEqual(g.action.t - 12);
+    }
+  });
+
+  it.each(portrait)(
+    '%s: under the top bar, left of the race rail, wide enough for three lines',
+    (_, w, h, insets) => {
+      for (const hand of hands) {
+        const g = touchLayout(w, h, insets, hand);
+        // The top bar ends 112 px under the safe top; the rail is 76 px wide at the right edge (style.css).
+        expect(g.hint.t).toBeGreaterThanOrEqual(g.safe.t + 112);
+        expect(g.hint.l).toBe(g.safe.l);
+        expect(g.hint.r).toBeLessThanOrEqual(w - Math.max(10, insets.right) - 76 - 6);
+        expect(g.hint.r - g.hint.l).toBeGreaterThanOrEqual(200);
+      }
+    },
+  );
+
+  it('on a tall phone starts under the banners and the climb card', () => {
+    // 112 px of top bar, a 24 px chip row, 72 px of banners and a 50 px card under the safe top.
+    const g = touchLayout(390, 844, { top: 47, right: 0, bottom: 34, left: 0 });
+    expect(g.hint.t).toBe(47 + 112 + 24 + 72 + 50);
+  });
+});
+
+describe('the start instruction in landscape stands off the road', () => {
+  const landscape = PHONES.filter(([, w, h]) => w > h);
+  const hands = ['right', 'left'] as const;
+  /** The race rail in landscape (readouts.css): 64 px wide over EASE, from under the top bar to 12 px above it. */
+  const rail = (g: TouchLayout, hand: 'right' | 'left'): Rect => {
+    const left = hand === 'left' ? g.ease.l : g.ease.r - 64;
+    return { l: left, r: left + 64, t: g.safe.t + 58, b: g.ease.t - 12 };
+  };
+
+  it.each(landscape)(
+    '%s: beside the road on the steering side, never over the middle third',
+    (_, w, h, insets) => {
+      for (const hand of hands) {
+        const g = touchLayout(w, h, insets, hand);
+        const steeringLeft = g.steer.l < w / 2;
+        if (steeringLeft) expect(g.hint.r).toBeLessThanOrEqual(w / 3);
+        else expect(g.hint.l).toBeGreaterThanOrEqual((2 * w) / 3);
+        expect(g.hint.r - g.hint.l).toBeGreaterThanOrEqual(200);
+        // Inside the screen's safe sides, where the top bar's own ends are (style.css).
+        expect(g.hint.l).toBeGreaterThanOrEqual(Math.max(12, insets.left));
+        expect(g.hint.r).toBeLessThanOrEqual(w - Math.max(16, insets.right));
+      }
+    },
+  );
+
+  it.each(landscape)(
+    '%s: above the steering region, under the top bar, off every control and the rail',
+    (_, w, h, insets) => {
+      for (const hand of hands) {
+        const g = touchLayout(w, h, insets, hand);
+        for (const k of REGIONS) expect(overlap(g.hint, g[k])).toBe(false);
+        expect(overlap(g.hint, rail(g, hand))).toBe(false);
+        expect(g.hint.b).toBe(g.steer.t - 12);
+        // The top bar is one 52 px row under the safe top.
+        expect(g.hint.t).toBeGreaterThanOrEqual(g.safe.t + 52);
+        // Three lines of the instruction and its box are 77 px: the shortest screen still holds them.
+        expect(g.hint.b - g.hint.t).toBeGreaterThanOrEqual(77);
+        expect(g.hint.b - g.hint.t).toBeLessThanOrEqual(HINT_ROOM);
+      }
+    },
+  );
 });

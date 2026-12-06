@@ -108,6 +108,8 @@ export const COPY = {
   copied: 'Link copied',
   copyFailed: 'Copy the address from your browser',
   argue: 'ARGUE',
+  /** The key cap on the ref's ARGUE button (keyboards only): Space argues while the bubble can be argued with. */
+  argueKey: 'SPACE',
   /** The sound toggle, on the page and in the pause menu. */
   soundOn: 'Sound on',
   soundOff: 'Sound off',
@@ -179,6 +181,8 @@ export const POPUPS = {
   /** By how many boosts are alight. */
   boost: ['Boost!', 'Double boost!', 'Triple boost!'],
   pickup: 'Espresso! +1 boost',
+  /** The cups ahead have turned to ghosts: the rule keeps them from the rider leading the race. */
+  cupLeft: 'Leading · cups are for the chasers',
   sittingIn: 'Sitting in · legs coming back',
   closeCall: 'Over the yellow line · close call',
   released: `${PENALTY.plus} · back in the race`,

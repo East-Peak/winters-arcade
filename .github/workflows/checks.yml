@@ -1,0 +1,74 @@
+# Heavy checks on a GitHub runner, started by hand only (Actions tab, or `gh workflow run checks.yml`).
+# Nothing here runs on a push: the repo's rule is that checks run where they can change what ships.
+# No secrets, read-only token, short artifact retention. Timing budgets (check:load) are not run
+# here: they are set for the Macs and mean nothing on a shared runner.
+name: checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to check
+        required: true
+        default: main
+      check:
+        description: Which check to run
+        required: true
+        type: choice
+        options:
+          - verify
+          - check:screen
+          - check:mobile
+          - check:phone
+          - check:popout
+          - check:budget
+          - test:race
+          - balance
+      args:
+        description: Extra arguments after `--` (for example `--field 20`)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ inputs.ref }}-${{ inputs.check }}-${{ inputs.args }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: ${{ inputs.check }} ${{ inputs.args }} @ ${{ inputs.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Browser for the on-screen checks
+        if: startsWith(inputs.check, 'check:') || inputs.check == 'verify'
+        run: npx playwright install --with-deps chromium
+      - name: Run
+        env:
+          CHECK: ${{ inputs.check }}
+          ARGS: ${{ inputs.args }}
+        run: |
+          set -o pipefail
+          if [ "$CHECK" = balance ]; then set -- --check $ARGS; else set -- $ARGS; fi
+          npm run "$CHECK" -- "$@" 2>&1 | tee check.log
+      - name: Keep the log and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.run_id }}-log
+          path: |
+            check.log
+            check-output/
+          retention-days: 3
+          if-no-files-found: ignore

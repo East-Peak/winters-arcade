@@ -138,7 +138,7 @@ function rig(
       canArgue: opts.canArgue ?? false,
       argue: () => true,
       yell: () => undefined,
-      hide: () => void log.push('bubble:hide'),
+      release: () => void log.push('bubble:release'),
     },
     presenter: {
       present: (p, at) => void log.push(`popup:${p.text}@${at}`),

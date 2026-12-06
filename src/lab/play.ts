@@ -21,7 +21,9 @@ import type { AblationFlags, BotView } from './bots';
 import { createIncident, withIncident, type IncidentHow, type IncidentKind } from './incidents';
 import { moveControl, moveReady, placeMover, type MovePhase, type MoveSpec } from './moveRider';
 import { makeBot, type PersonaId } from './personas';
-import { isStyle, makeStyleBot, type StyleId } from './styles';
+import { labTactics, lateAttack, sliceField } from './policy';
+import { isStyle, lateExpert, makeStyleBot, type StyleId } from './styles';
+import { fieldOf, lapsOf } from './league/field';
 import { withWillingness, type Willingness } from './tacticsCount';
 import { deriveSeed } from './rng';
 import { variedRoster } from './variation';
@@ -36,6 +38,10 @@ export interface PlayOptions {
   /** Which course the race is ridden on; the default course when absent. */
   readonly course?: CourseId;
   readonly persona: PersonaId | StyleId;
+  /** Riders in the race, the player included; the shipped field when absent (see `league/field`). */
+  readonly field?: number;
+  /** Laps ridden; the course's own count when absent. Only a closed loop can be ridden again. */
+  readonly laps?: number;
   /** The wind the race is ridden in; calm when absent (every race the lab ever rode before the wind). */
   readonly wind?: Wind;
   /**
@@ -195,16 +201,16 @@ const SITUATION_EVERY = 6;
 const FRONT_AHEAD = 12;
 
 const tracks = new Map<CourseId, Track>();
-const untactical = new Map<CourseId, Track>();
+const switched = new Map<string, Track>();
 
-/** The course's track with its tactics switched off (cached: a course is looked up by identity). */
-function withoutTactics(id: CourseId | undefined): Track {
-  const key = id ?? DEFAULT_COURSE_ID;
-  let track = untactical.get(key);
+/** The course's track with its tactics switched off or on (cached: a course is looked up by identity). */
+function tacticsTrack(id: CourseId | undefined, on: boolean): Track {
+  const key = `${id ?? DEFAULT_COURSE_ID}:${on}`;
+  let track = switched.get(key);
   if (!track) {
     const base = courseTrack(id);
-    track = { ...base, course: { ...base.course, tactics: false } };
-    untactical.set(key, track);
+    track = { ...base, course: { ...base.course, tactics: on } };
+    switched.set(key, track);
   }
   return track;
 }
@@ -255,10 +261,22 @@ export function playRace(options: PlayOptions): RaceRecord {
 }
 
 function ride(options: PlayOptions): RaceRecord {
-  const track =
-    options.tactics === false ? withoutTactics(options.course) : courseTrack(options.course);
+  // The lab's what-if (the slice with tactics) is off as shipped; an explicit `tactics: false` wins.
+  const whatIf = options.tactics !== false && labTactics(options.course ?? DEFAULT_COURSE_ID);
+  const track = lapsOf(
+    options.tactics === false
+      ? tacticsTrack(options.course, false)
+      : whatIf
+        ? tacticsTrack(options.course, true)
+        : courseTrack(options.course),
+    options.laps,
+  );
   const { seed, persona } = options;
-  const roster = withWillingness(variedRoster(seed, track.course), options.willingness ?? 'set');
+  const varied = variedRoster(seed, track.course);
+  const roster = withWillingness(
+    fieldOf(whatIf ? sliceField(varied) : varied, options.field),
+    options.willingness ?? 'set',
+  );
   const ids = roster.map((r) => r.id);
   const wild = options.wild ?? drawWild(track.course.wild, seed);
   let race = createRace(track, roster, options.wind, wild);
@@ -272,7 +290,9 @@ function ride(options: PlayOptions): RaceRecord {
   const botSeed = deriveSeed(seed, 'bot', persona);
   const bot = isStyle(persona)
     ? makeStyleBot(persona, botSeed, options.flags ?? {})
-    : makeBot(persona, botSeed, options.flags ?? {});
+    : persona === 'expert' && lateAttack(track.course.id)
+      ? lateExpert(botSeed, options.flags ?? {})
+      : makeBot(persona, botSeed, options.flags ?? {});
   const incident = options.incident ? createIncident(options.incident, track) : null;
   const dropAt = options.drop ? dropDistance(options.drop.at, track) : null;
 

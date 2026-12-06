@@ -9,7 +9,7 @@ import {
 const LEFT = new Set(['arrowleft', 'a']);
 const RIGHT = new Set(['arrowright', 'd']);
 /** Keys aimed at these keep their native behaviour (menus, forms, links). */
-const UI_TARGETS =
+export const UI_TARGETS =
   'input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"])';
 /** The boost is on Space and nothing else: it must never fire by accident. */
 const ACTION = new Set([' ', 'spacebar']);
