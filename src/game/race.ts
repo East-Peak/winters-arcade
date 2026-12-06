@@ -23,7 +23,6 @@ import {
 } from '../sim';
 import {
   finishLine,
-  nearestLap,
   occurrenceIndex,
   pieces,
   raceDistance,
@@ -37,6 +36,7 @@ import type { Track } from '../track/types';
 import { NO_WILD, type Wild } from '../track/wild';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
+import { cupBars, cupLap } from './cups';
 import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
@@ -732,27 +732,26 @@ function advance(
   player = riders[0] as Rider;
   if (player.finishTime !== null && phase === 'racing') phase = 'finished';
 
-  // Boosts on the road. The first rider through takes it, whoever they are, and it comes
-  // back a few seconds later. An AI rider who gets one uses it — with the usual tell.
-  const { along, across } = GAME.pickups.reach;
+  // Boosts on the road. The first rider through who may take it does (the rider leading the race
+  // may not, as shipped), and it comes back a few seconds later. An AI rider who gets one uses
+  // it — with the usual tell.
   const now = race.time + dt;
   const lapLength = track.length;
+  // Who may take a cup: the cup rule (GAME.pickups.leaderTakes, see `cupBars`).
+  const barred = cupBars(riders, course);
   const pickups = race.pickups.map((pickup, index) => {
     if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;
     let taker = -1;
     let lap = 0;
     riders.forEach((r, i) => {
       if (i === 0 && !judged) return;
+      if (barred(r, i) !== null) return;
       // A rider already carrying the most they can leaves the cup where it lies.
       if (r.effort.matches >= TUNING.effort.maxMatches) return;
-      // The cup is one thing on the road, met once a lap: it is the lap whose showing is nearest.
-      const nearest = course.laps === 1 ? 0 : nearestLap(course, pickup.s, r.s);
-      const near =
-        Math.abs(pickup.s + nearest * lapLength - r.s) <= along &&
-        Math.abs(pickup.d - r.d) <= across;
-      if (near && (taker < 0 || r.s > (riders[taker] as Rider).s)) {
+      const near = cupLap(course, lapLength, pickup, r);
+      if (near !== null && (taker < 0 || r.s > (riders[taker] as Rider).s)) {
         taker = i;
-        lap = nearest;
+        lap = near;
       }
     });
     if (taker < 0) return pickup;

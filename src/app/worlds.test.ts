@@ -101,7 +101,12 @@ function wire() {
     reactions,
     audio,
     tracker: { track: () => undefined },
-    bubble: { canArgue: false, argue: () => false, yell: () => undefined, hide: () => undefined },
+    bubble: {
+      canArgue: false,
+      argue: () => false,
+      yell: () => undefined,
+      release: () => undefined,
+    },
     presenter: {
       present: () => undefined,
       cancel: () => undefined,

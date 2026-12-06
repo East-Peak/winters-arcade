@@ -4,6 +4,7 @@ import { finishLine } from '../track/course';
 import type { CourseId } from '../track/course';
 import { humanBot, type AblationFlags, type BotInstance, type BotView, type Skill } from './bots';
 import { SKILLS } from './personas';
+import { LAB } from './policy';
 import type { RaceRecord } from './play';
 
 /**
@@ -26,8 +27,6 @@ const COMPETENT = SKILLS.competent;
 const CROSSER_LANE = -1.5;
 /** The wheel-sucker and the attacker's last dash, m from the line (the competent rider's own). */
 const SPRINT_DISTANCE = 350;
-/** The attacker pushes while its Legs are above this: a hard rider, but not to the last drop. */
-const ATTACKER_PUSH_FLOOR = 0.1;
 
 /** The same rider with its control changed after the fact: a style that is a habit, not a skill. */
 function adjusted(
@@ -81,23 +80,82 @@ function wheelSucker(seed: number, flags: AblationFlags): BotInstance {
   }));
 }
 
-/** Attacks as soon as it has a boost and every time it has another, and pushes whenever it has Legs. */
+/**
+ * Attacks as soon as it has a boost and every time it has another, and pushes whenever it has
+ * Legs. Its timetable, its reserve, where it rides and the rider it is built on are the lab's
+ * policy (`LAB.attack…`), so a search can look for the attacker that wins most.
+ */
 function attacker(seed: number, flags: AblationFlags): BotInstance {
-  /** Seconds before the first attack, and between attacks. */
-  const FIRST = 10;
-  const GAP = 8;
-  let last = FIRST - GAP;
-  const inner = humanBot({ ...COMPETENT, reserve: 0 }, seed, flags);
+  // Seconds before the first attack and between attacks, and the boosts kept for the sprint.
+  const { attackFirst: first, attackGap: gap, attackSave: save, attackSitUntil: sitUntil } = LAB;
+  const base = LAB.attackSkill === 1 ? SKILLS.expert : COMPETENT;
+  const pushAll = LAB.attackPush === 1;
+  let last = first - gap;
+  const goer = humanBot({ ...base, reserve: save }, seed, flags);
+  const sitter =
+    sitUntil > 0
+      ? humanBot(
+          {
+            ...base,
+            wheel: { ...(base.wheel as NonNullable<Skill['wheel']>), holdOut: Infinity },
+            boost: 'sprint',
+            reserve: TUNING.effort.maxMatches,
+            kom: false,
+            primes: null,
+          },
+          seed,
+          flags,
+        )
+      : null;
+  return {
+    delaySteps: goer.delaySteps,
+    act: (view) => {
+      const me = view.now.riders[0] as Rider;
+      const t = view.now.time;
+      const idle = me.effort.attackTimeLeft === 0 && me.windUp === 0;
+      if (sitter !== null && toLine(view, me) > sitUntil) {
+        const control = sitter.act(view);
+        const full = idle && me.effort.matches >= TUNING.effort.maxMatches;
+        if (full) last = t;
+        return { ...control, action: control.action || full };
+      }
+      const control = goer.act(view);
+      const ready = me.effort.matches > save && idle && t - last >= gap;
+      if (ready) last = t;
+      return {
+        ...control,
+        action: control.action || ready,
+        push: pushAll ? me.effort.legs > LAB.attackerReserve : control.push === true,
+      };
+    },
+  };
+}
+
+/** The late attack an attacker search found, in course terms: from this far out, a boost every few seconds. */
+const LATE_FROM = 1100;
+const LATE_GAP = 4;
+
+/**
+ * The expert taught the late attack (`LAB.expertTiming`): it rides as the expert does but holds
+ * every boost until `LATE_FROM` metres from the line, then lights one every `LATE_GAP` seconds.
+ */
+export function lateExpert(seed: number, flags: AblationFlags = {}): BotInstance {
+  const inner = humanBot(
+    { ...SKILLS.expert, reserve: TUNING.effort.maxMatches, kom: false, primes: null },
+    seed,
+    flags,
+  );
+  let last = -Infinity;
   return adjusted(inner, (control, view, me) => {
+    if (toLine(view, me) > LATE_FROM) return { ...control, action: false };
     const t = view.now.time;
     const ready =
-      me.effort.matches > 0 && me.effort.attackTimeLeft === 0 && me.windUp === 0 && t - last >= GAP;
+      me.effort.matches > 0 &&
+      me.effort.attackTimeLeft === 0 &&
+      me.windUp === 0 &&
+      t - last >= LATE_GAP;
     if (ready) last = t;
-    return {
-      ...control,
-      action: control.action || ready,
-      push: me.effort.legs > ATTACKER_PUSH_FLOOR,
-    };
+    return { ...control, action: control.action || ready };
   });
 }
 

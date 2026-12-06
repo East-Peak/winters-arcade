@@ -47,12 +47,21 @@ export interface MotoView {
   glare: number;
 }
 
+/**
+ * How a cup is shown. On the road it is `solid`, or a `ghost` while the cup rule keeps it from the
+ * player; `back` is the seconds since it was last put back (it eases in). Taken, it is
+ * `respawning`: `progress` runs 0 to 1 over the respawn time.
+ */
+export type CupView =
+  | { readonly kind: 'solid' | 'ghost'; readonly back: number }
+  | { readonly kind: 'respawning'; readonly progress: number };
+
 export interface FrameView {
   /** Index 0 is the player. */
   riders: readonly RiderView[];
   moto: MotoView;
-  /** For each boost pick-up on the road, in order: has it been taken? */
-  pickupsTaken: readonly boolean[];
+  /** For each boost pick-up on the road, in order: how it is shown. A cup is never hidden. */
+  cups: readonly CupView[];
   /** Where the surprise prime's line is, once its bell has rung; null before (and in a race with none). */
   surprise: number | null;
   /** The player's speed, m/s: widens the view as the road gets fast. */

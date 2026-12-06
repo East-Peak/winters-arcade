@@ -29,6 +29,12 @@ function staged(patches: readonly Partial<Rider>[]): Race {
   };
 }
 
+/**
+ * A rider leading up the road, off the cups' lines: the rider leading the race leaves the cups, so
+ * a test about a rider taking one puts somebody ahead of it.
+ */
+const upTheRoad = (from: number): Partial<Rider> => ({ s: from + 40, d: -0.6, v: 16 });
+
 function runUntil(
   race: Race,
   policy: (r: Race) => Control,
@@ -870,7 +876,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
 
   it('are picked up by riding over one on the road, once', () => {
     const first = pieces(courseDefinition('slice'), 'cup')[0]!;
-    let race = staged([{ s: first.at - 6, d: first.d, v: 16 }]);
+    let race = staged([{ s: first.at - 6, d: first.d, v: 16 }, upTheRoad(first.at)]);
     const before = race.riders[0]!.effort.matches;
     let picked = 0;
     for (let i = 0; i < 90; i++) {
@@ -938,6 +944,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
     const base = staged([
       { s: first.at - 9, d: first.d, v: 16 },
       { s: first.at - 6, d: first.d, v: 16 },
+      upTheRoad(first.at),
     ]);
     let race: Race = {
       ...base,
@@ -1024,6 +1031,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
     let race = staged([
       { s: cup.at - 14, d: cup.d, v: 16 },
       { s: cup.at - 6, d: cup.d, v: 16 },
+      upTheRoad(cup.at),
     ]);
     const mine = race.riders[0]!.effort.matches;
     const takers: number[] = [];
@@ -1036,7 +1044,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
   });
 
   it('comes back a few seconds later, for the next rider through', () => {
-    let race = staged([{ s: cup.at - 6, d: cup.d, v: 16 }]);
+    let race = staged([{ s: cup.at - 6, d: cup.d, v: 16 }, upTheRoad(cup.at)]);
     for (let i = 0; i < 60; i++) race = stepRace(race, IDLE, track);
     expect(race.pickups[0]!.taken).toBe(true);
     const gone = race.time;
@@ -1050,6 +1058,7 @@ describe('espresso for everyone, Mario Kart rules', () => {
     let race = staged([
       { s: 1, d: 3, v: 0.1 },
       { s: cup.at - 6, d: cup.d, v: 16 },
+      upTheRoad(cup.at),
     ]);
     const log: string[] = [];
     for (let i = 0; i < 240; i++) {

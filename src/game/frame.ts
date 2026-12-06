@@ -4,6 +4,7 @@ import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import { exertionOfEffort } from '../render/exertion';
 import { GAME } from './config';
+import { cupShown, cupsKeptFrom } from './cups';
 import { rungSurprise } from './racePrimes';
 import { effortState } from './readout';
 import { sheltersOf } from './shelters';
@@ -34,6 +35,8 @@ export function frameView(
   const heat = player ? player.draft / TUNING.draft.maxReduction : 0;
   const nearLine = player !== undefined && player.d < 0.5;
   const shelters = sheltersOf(curr, track);
+  // The cup rule keeps the cups from the player as things stand: they are drawn as ghosts.
+  const kept = cupsKeptFrom(curr, track, 0);
   return {
     riders: curr.riders.map((r, i) => {
       const was = prev.riders[i] ?? r;
@@ -58,7 +61,7 @@ export function frameView(
       watching: curr.moto.watching,
       glare: curr.moto.glareLeft > 0 ? 1 : curr.moto.watching && nearLine ? 0.6 : 0,
     },
-    pickupsTaken: curr.pickups.map((p) => p.taken),
+    cups: curr.pickups.map((p) => cupShown(p, curr.time, kept)),
     surprise: rungSurprise(curr),
     speed: player?.v ?? 0,
     time,

@@ -25,7 +25,16 @@ import { catchWindow } from '../sim';
 import { finishLine, pieces } from '../track/course';
 import { onFinalLap, sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
-import { createMoto, createPickup, createRider, type MotoActor, type RiderActor } from './actors';
+import {
+  createMoto,
+  createPickup,
+  createRider,
+  showPickup,
+  type MotoActor,
+  type PickupActor,
+  type RiderActor,
+} from './actors';
+import { cupLook, easeGhost } from './cupGhost';
 import { poseRider, setCinematic } from './riderPose';
 import { cameraPose, rigForAspect } from './camera';
 import { backdropGeometry, buildBackdrop } from './backdrop';
@@ -207,7 +216,11 @@ export class GameScene {
   /** How far the moto rider's helmet turns to glare: a real neck's 80 degrees on the round model. */
   private motoTurn = 1.9;
   private lost = false;
-  private pickups: Object3D[] = [];
+  private pickups: PickupActor[] = [];
+  /** The cups between solid (0) and ghost (1), eased; each cup's own turn; the clock they were last drawn at. */
+  private cupGhost = 0;
+  private cupTurns: number[] = [];
+  private cupClock = 0;
   /** The surprise prime's line and banner, up from its bell until the race or the course changes. */
   private surprise: { at: number; group: Group } | null = null;
   /** Everything bound to the course: the ground, the road, the scenery, the cups. */
@@ -345,13 +358,13 @@ export class GameScene {
       ),
       props,
     );
-    const pickups: Object3D[] = [];
+    const pickups: PickupActor[] = [];
     for (const cup of pieces(track.course, 'cup')) {
       const pickup = createPickup();
       const p = toWorld(track, cup.at, cup.d);
-      pickup.position.set(p.x, p.y, p.z);
+      pickup.root.position.set(p.x, p.y, p.z);
       pickups.push(pickup);
-      root.add(pickup);
+      root.add(pickup.root);
     }
     if (this.courseRoot) {
       this.scene.remove(this.courseRoot);
@@ -400,6 +413,8 @@ export class GameScene {
     this.scene.add(root);
     this.courseRoot = root;
     this.pickups = pickups;
+    this.cupGhost = 0;
+    this.cupTurns = pickups.map((_, i) => i);
     this.track = track;
     this.built = { course: track.course.id, ms: performance.now() - started };
   }
@@ -824,12 +839,18 @@ export class GameScene {
 
     this.showSurprise(view.surprise);
 
+    // The cups: solid, ghosts while the cup rule keeps them from the player, an outline while away.
+    const cupDt = Math.min(0.1, Math.max(0, view.time - this.cupClock));
+    this.cupClock = view.time;
+    // With every cup away there is nothing to say either way: the blend holds.
+    const onRoad = view.cups.find((cup) => cup.kind !== 'respawning');
+    if (onRoad) this.cupGhost = easeGhost(this.cupGhost, onRoad.kind === 'ghost', cupDt);
     this.pickups.forEach((pickup, i) => {
-      pickup.visible = view.pickupsTaken[i] !== true;
+      const look = cupLook(view.cups[i] ?? { kind: 'solid', back: Infinity }, this.cupGhost);
       // A slow spin and a bob, so it reads as something to ride through.
-      pickup.rotation.y = view.time * 2.4 + i;
-      const cup = pickup.children[0];
-      if (cup) cup.position.y = 1.15 + Math.sin(view.time * 3 + i) * 0.12;
+      const turn = (this.cupTurns[i] ?? i) + cupDt * 2.4 * look.motion;
+      this.cupTurns[i] = turn;
+      showPickup(pickup, look, turn, Math.sin(view.time * 3 + i));
     });
 
     if (this.moto && !this.podium) {

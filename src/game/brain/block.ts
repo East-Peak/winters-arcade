@@ -1,3 +1,4 @@
+import { GAME } from '../config';
 import type { Memory, Rider } from '../types';
 import type { Intent } from './intent';
 import { fieldPace } from './pace';
@@ -5,8 +6,6 @@ import { ridePlan } from './ride';
 import type { BrainView } from './view';
 import { steerToward } from './view';
 
-/** A blocker holding the front never goes under this share of the pace the field would ride. */
-export const BLOCK_FLOOR = 0.85;
 /** It starts to ease again this far (m/s) above the floor, so the floor is never crossed. */
 const EASE_MARGIN = 0.3;
 /** Riders this far behind (m) are the ones whose lane the blocker holds. */
@@ -76,7 +75,7 @@ export function createBlockIntent({ ease: easing = true, position = true }: Bloc
       }
       const lane = memory.hold === 1 ? (memory.lane as number) : chasersLane(view);
       const pace = fieldPace(view);
-      const ease = easing && pace !== null && me.v > BLOCK_FLOOR * pace + EASE_MARGIN;
+      const ease = easing && pace !== null && me.v > GAME.block.floor * pace + EASE_MARGIN;
       const held: Memory = memory.hold === 1 ? carried : { ...carried, hold: 1, lane };
       return {
         control: { steer: steerToward(view, lane), action: false, ...(ease && { ease: true }) },

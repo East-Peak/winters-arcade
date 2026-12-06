@@ -37,7 +37,7 @@ function script() {
   const ports: EffectPorts = {
     audio: { event: () => undefined, setHurry: () => undefined },
     tracker: { track: () => undefined },
-    bubble: { yell: () => undefined, hide: () => undefined },
+    bubble: { yell: () => undefined, release: () => undefined },
     presenter,
     now: () => clock.now(),
   };

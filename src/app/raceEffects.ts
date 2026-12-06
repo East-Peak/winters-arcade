@@ -12,6 +12,7 @@
  * comes back. The state kept is the rules' own: how often each kind of contact is worth
  * saying (the latches) and the sweep judge's verdict on the "clean line".
  */
+import { cupsKeptFrom } from '../game/cups';
 import { allyBlocksFor } from '../game/tacticsLine';
 import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '../game/news';
 import { SURPRISE_PRIME_ID } from '../game/racePrimes';
@@ -34,7 +35,7 @@ export type Effect =
   | { readonly kind: 'music'; readonly change: 'hurry' }
   | { readonly kind: 'track'; readonly name: TallyEvent }
   | { readonly kind: 'refYell'; readonly busts: number; readonly repeat?: true }
-  | { readonly kind: 'refHide' }
+  | { readonly kind: 'refRelease' }
   /** Every pop-up off the screen at once: a disqualification says nothing else. */
   | { readonly kind: 'clearPopups' };
 
@@ -96,6 +97,8 @@ export function createRaceReactions(track: Track): RaceReactions {
   const emptyNag = createEmptyBoostNag();
   /** The player's ally has been said to block for them, this race. */
   let allyBlockSaid = false;
+  /** Why the cups turned to ghosts has been explained, this race: the first time is enough. */
+  let cupLeftSaid = false;
 
   /** The launch pads, per showing: a boost lit on one says what the pad gave. */
   const onAPad = padTest(track);
@@ -216,7 +219,7 @@ export function createRaceReactions(track: Track): RaceReactions {
         };
       case 'released':
         return {
-          effects: [{ kind: 'refHide' }, sound('released')],
+          effects: [{ kind: 'refRelease' }, sound('released')],
           popups: [say('released', 'race', 0, POPUPS.released, 'warn')],
         };
       case 'kom':
@@ -287,6 +290,12 @@ export function createRaceReactions(track: Track): RaceReactions {
         say('allyBlock', 'coach', ally, allyBlockPopup(nameOf(race, ally, 'Your ally')), 'cool'),
       );
     }
+    // The cups turn to ghosts the moment the rule in force keeps them from the player (leading
+    // the race, as shipped): the first time in a race, say why.
+    if (!cupLeftSaid && cupsKeptFrom(race, track, 0)) {
+      cupLeftSaid = true;
+      popups.push(say('cupLeft', 'coach', 0, POPUPS.cupLeft, 'cool'));
+    }
     return popups.length > 0 ? { effects: [], popups } : NOTHING;
   }
 
@@ -323,6 +332,7 @@ export function createRaceReactions(track: Track): RaceReactions {
       offRoadContact.reset();
       emptyNag.reset();
       allyBlockSaid = false;
+      cupLeftSaid = false;
     },
   };
 }

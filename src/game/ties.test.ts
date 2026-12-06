@@ -79,6 +79,8 @@ describe('a tie for a pick-up', () => {
         PLAYER_FAR_BACK,
         { s: 300, d: 2.0, v: 12, profile: twin },
         { s: 300, d: 2.7, v: 12, profile: twin },
+        // Someone leads up the road: the rider leading the race leaves the cups.
+        { s: 400, d: 0.5, v: 12 },
       ],
       [{ s: 302, d: 2.35 }],
     );

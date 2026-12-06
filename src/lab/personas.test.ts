@@ -6,6 +6,7 @@ import type { AblationFlags } from './bots';
 import { HUMAN_PERSONAS, PERSONAS, makeBot } from './personas';
 import { playRace } from './play';
 import { raceSeed } from './plan';
+import { LAB } from './policy';
 
 const track = loadTrack('slice');
 const seeds = Array.from({ length: 16 }, (_, i) => i);
@@ -150,14 +151,25 @@ describe('riding a wheel properly', () => {
     expect(mean(run('competent').map((r) => r.draftSec))).toBeGreaterThan(8);
   });
 
-  it('times the sprint: competent burns its boosts one after another, expert stacks', () => {
-    const competent = run('competent');
-    const expert = run('expert');
-    expect(mean(competent.map((r) => r.stackMax))).toBeLessThan(1.5);
+  // The expert's own sprint is the stack. Since the cup rule the lab's expert rides it on the full
+  // lap only: on the slice it is taught the late attack (`LAB.expertTiming` 1, the next test). So
+  // the stack is held where the expert still rides it, with the numbers it was always held to.
+  it('times the sprint: competent burns its boosts one after another, expert stacks (the full lap)', () => {
+    const lap = (persona: (typeof PERSONAS)[number]) =>
+      seedsHere.map((seed) => playRace({ seed, persona, course: 'winters' }));
+    for (const competent of [run('competent'), lap('competent')]) {
+      expect(mean(competent.map((r) => r.stackMax))).toBeLessThan(1.5);
+      // The last boost runs out close to the line, not ten seconds before it.
+      expect(mean(competent.map((r) => r.lastBoostOff))).toBeLessThan(2.5);
+    }
+    const expert = lap('expert');
     expect(mean(expert.map((r) => r.stackMax))).toBeGreaterThan(2.5);
-    // The last boost runs out close to the line, not ten seconds before it.
-    expect(mean(competent.map((r) => r.lastBoostOff))).toBeLessThan(2.5);
     expect(mean(expert.map((r) => r.lastBoostOff))).toBeLessThan(2.5);
+  }, 120_000);
+
+  it('on the slice the expert is taught the late attack: one boost at a time, never a stack', () => {
+    expect(LAB.expertTiming).toBe(1);
+    expect(mean(run('expert').map((r) => r.stackMax))).toBe(1);
   });
 });
 

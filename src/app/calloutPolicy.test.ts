@@ -21,6 +21,12 @@ describe('the callout policy', () => {
     }
   });
 
+  it("gives the ghost cups' one explanation of a race time to wait out a run of banners", () => {
+    // It is said once a race; on a short phone a toast waits for every BIG, and one toast shows
+    // at a time. Dropped, it is never said again, and it stays true while the player leads.
+    expect(POLICY.cupLeft.expiryMs).toBeGreaterThanOrEqual(4 * BANNER_MS);
+  });
+
   it('is BIG for another rider only on the prime row (a prime winner is named to the player)', () => {
     const anyRider = Object.entries(POLICY)
       .filter(([, row]) => 'bigForAnyRider' in row)

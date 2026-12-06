@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
+import { GAME } from './config';
 import { frameView } from './frame';
 import { createRace, stepRace } from './race';
 
@@ -22,6 +23,25 @@ describe('frameView', () => {
       expect(r.d).toBeCloseTo((a.riders[i]!.d + b.riders[i]!.d) / 2, 12);
     });
     expect(mid.moto.s).toBeCloseTo((a.moto.s + b.moto.s) / 2, 12);
+  });
+
+  it('says how each cup is shown: solid, a ghost while the rule keeps it from the player, an outline while it is away', () => {
+    // On the grid the player is fifth of six: the cups are theirs to take.
+    expect(frameView(a, b, 1, 0, track).cups.map((c) => c.kind)).toEqual(
+      b.pickups.map(() => 'solid'),
+    );
+    const led = { ...b, riders: b.riders.map((r, i) => (i === 0 ? { ...r, s: 500 } : r)) };
+    const gone = {
+      ...led,
+      pickups: led.pickups.map((p, i) =>
+        i === 1 ? { ...p, taken: true, readyAt: led.time + 1 } : p,
+      ),
+    };
+    const cups = frameView(gone, gone, 1, 0, track).cups;
+    expect(cups.map((c) => c.kind)).toEqual(['ghost', 'respawning', 'ghost', 'ghost', 'ghost']);
+    expect(cups[1]).toMatchObject({ progress: 1 - 1 / GAME.pickups.respawn });
+    const over = frameView(led, { ...led, phase: 'finished' }, 1, 0, track).cups;
+    expect(over.every((c) => c.kind === 'solid')).toBe(true);
   });
 
   it('does not blend across a restart or a jump', () => {
