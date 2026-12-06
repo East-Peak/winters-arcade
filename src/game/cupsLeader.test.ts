@@ -74,8 +74,8 @@ describe('cups and the rider leading the race', () => {
     expect(after.riders[0]!.effort.matches).toBe(before[0]);
   });
 
-  it('as shipped, the rider leading the race leaves the cup on the road', () => {
-    expect(GAME.pickups.leaderTakes).toBe(0);
+  it('as shipped (the owner adopted it on 2026-12-05): the leader leaves the cups until the last KOM, a cup is back in 2 s', () => {
+    expect(GAME.pickups).toMatchObject({ leaderTakes: 7, leaderClear: 1, respawn: 2 });
     expect(taker(atCup(-200))).toBe(-1);
   });
 

@@ -737,7 +737,7 @@ function advance(
   // it — with the usual tell.
   const now = race.time + dt;
   const lapLength = track.length;
-  // Who may take a cup (GAME.pickups.leaderTakes; 0, the shipped game, bars the leader; 1 nobody).
+  // Who may take a cup: the cup rule (GAME.pickups.leaderTakes, see `cupBars`).
   const barred = cupBars(riders, course);
   const pickups = race.pickups.map((pickup, index) => {
     if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;

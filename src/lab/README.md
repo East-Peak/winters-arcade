@@ -134,14 +134,20 @@ search is a tuning every race of the run rides under. A policy it finds that bea
 belongs in `ATTACKERS` (`problems.ts`). `measure --problem slice-attacker --set …` rides the whole
 family under any tuning in one table.
 
-**The cup rule, and the options beside it.** `GAME.pickups.leaderTakes` ships at 0 (owner,
-2026-12-05, for now): the rider leading the race leaves the cups on the road for the riders behind.
-The league can ride the others: 1 any rider takes a cup (the game before the rule); 2 only a leader
-clear by `leaderClear` seconds leaves them; 3 and 5 a leader takes one only under, or only at or
-over, `leaderBelow` boosts; 4 nobody takes one with a boost alight. With the rule the lab's expert
-is taught the late attack on the slice (`LAB.expertTiming` 1: hold every boost until 1,100 m from
-the line, then one every 4 s). It is a slice timing and poor on the full lap, so the full lap's
-expert rides as before; 2 rides it on every course, 0 on none.
+**The cup rule, and the options beside it.** `GAME.pickups.leaderTakes` ships at 7 with
+`leaderClear` 1 and `respawn` 2 (adopted by the owner on 2026-12-05, to be revisited after the
+long-running scenarios): the rider leading the race leaves the cups on the road for the riders
+behind until the last KOM; past it a leader clear of the next rider by a second or more (a
+breakaway) may take one, and the leader on the front of a bunch still leaves them. The league can
+ride the others: 0 the leader leaves the cups all race long; 1 any rider takes a cup (the game
+before the rule); 2 only a leader clear by `leaderClear` seconds leaves them; 3 and 5 a leader takes
+one only under, or only at or over, `leaderBelow` boosts; 4 nobody takes one with a boost alight; 6
+the leader leaves them only until the last KOM. With the rule the lab's expert is taught the late
+attack on the slice (`LAB.expertTiming` 1: hold every boost until 1,100 m from the line, then one
+every 4 s). It is a slice timing and poor on the full lap, so the full lap's expert rides as before
+(it stacks its sprint); 2 rides it on every course, 0 on none. The wind's matched experiment
+(`soloCost`) opens the cups to every rider: a rider alone is leading, so under the rule its two
+arms would differ in cups as well as in shelter.
 
 **The slice with tactics (a what-if).** `--set LAB.slice.tactics=1` rides the slice with the full
 lap's tactics (the riders care about a move, chase, bridge, block, hesitate, in their alliances);

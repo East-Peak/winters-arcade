@@ -266,8 +266,9 @@ describe('the cups on the loop', () => {
     expect(race.pickups[1]?.taken).toBe(true);
     const gone = race.time;
     while (race.pickups[1]?.taken) race = stepRace(race, { steer: 0, action: false }, track);
-    expect(race.time - gone).toBeGreaterThan(3);
-    expect(race.time - gone).toBeLessThan(5);
+    // The respawn time in force, to within a step or two.
+    expect(race.time - gone).toBeGreaterThan(GAME.pickups.respawn - 0.1);
+    expect(race.time - gone).toBeLessThan(GAME.pickups.respawn + 0.1);
   });
 });
 

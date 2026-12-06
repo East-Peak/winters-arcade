@@ -72,22 +72,27 @@ export const GAME = {
   pickups: {
     reach: { along: 3, across: 0.85 },
     /** A cup someone took is back on the road this many seconds later. */
-    respawn: 4,
+    respawn: 2,
     /**
-     * Who may take a cup. 0 (shipped, the cup rule: owner, 2026-12-05, for now and kept under
-     * advisement): the rider leading the race leaves the cups on the road for the riders behind.
+     * Who may take a cup. Shipped: mode 7 with `leaderClear` 1 and `respawn` 2, the cup rule.
+     * The owner, 2026-12-05: "Yeah, I adopt the cup rule as is, with the understanding that we
+     * might want to tweak some of this timing and rules and stuff when we run the long-running
+     * scenarios and stuff." So it stays under advisement.
+     * 7: the rider leading the race leaves the cups on the road for the riders behind until it
+     *    is over the last KOM; past it a leader clear of the next rider by `leaderClear` seconds
+     *    or more (a breakaway) may take one, and the leader on the front of a bunch still leaves
+     *    them.
      * The rest are options the balance league rides and nothing ships with:
+     * 0: the leader leaves the cups, all race long;
      * 1: any rider (the game before the rule);
      * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves them;
      * 3: a leader takes one only when holding fewer than `leaderBelow` boosts;
      * 4: no rider takes one with a boost alight;
      * 5: a leader takes one only while holding `leaderBelow` boosts or more;
-     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open);
-     * 7: as 0 until the last KOM; past it a leader clear by `leaderClear` seconds or more (a
-     *    breakaway) may take one, and the leader on the front of a bunch still leaves them.
+     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open).
      */
-    leaderTakes: 0,
-    leaderClear: 0.5,
+    leaderTakes: 7,
+    leaderClear: 1,
     leaderBelow: 2,
   },
   /**
