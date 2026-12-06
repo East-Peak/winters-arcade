@@ -203,7 +203,7 @@ describe('race events -> immediate effects, apart from the pop-up', () => {
       popups: [{ text: POPUPS.closeCall, tone: 'warn' }],
     });
     expect(fx().react({ type: 'released' }, race(1))).toMatchObject({
-      effects: [{ kind: 'refHide' }, { kind: 'sound', name: 'released' }],
+      effects: [{ kind: 'refRelease' }, { kind: 'sound', name: 'released' }],
       popups: [{ text: POPUPS.released, tone: 'warn' }],
     });
   });

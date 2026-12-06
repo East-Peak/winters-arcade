@@ -35,7 +35,7 @@ export type Effect =
   | { readonly kind: 'music'; readonly change: 'hurry' }
   | { readonly kind: 'track'; readonly name: TallyEvent }
   | { readonly kind: 'refYell'; readonly busts: number; readonly repeat?: true }
-  | { readonly kind: 'refHide' }
+  | { readonly kind: 'refRelease' }
   /** Every pop-up off the screen at once: a disqualification says nothing else. */
   | { readonly kind: 'clearPopups' };
 
@@ -219,7 +219,7 @@ export function createRaceReactions(track: Track): RaceReactions {
         };
       case 'released':
         return {
-          effects: [{ kind: 'refHide' }, sound('released')],
+          effects: [{ kind: 'refRelease' }, sound('released')],
           popups: [say('released', 'race', 0, POPUPS.released, 'warn')],
         };
       case 'kom':

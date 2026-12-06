@@ -108,6 +108,8 @@ export const COPY = {
   copied: 'Link copied',
   copyFailed: 'Copy the address from your browser',
   argue: 'ARGUE',
+  /** The key cap on the ref's ARGUE button (keyboards only): Space argues while the bubble can be argued with. */
+  argueKey: 'SPACE',
   /** The sound toggle, on the page and in the pause menu. */
   soundOn: 'Sound on',
   soundOff: 'Sound off',
