@@ -871,6 +871,18 @@ describe('the Feedback button', () => {
     expect(COPY.feedback).toBe('Feedback');
   });
 
+  it('wears its own color class on the title, the results and the pause menu', () => {
+    const onFeedback = vi.fn();
+    const screens = [
+      titleScreen({ ...handlers(), onFeedback }),
+      resultsScreen(table, { ...handlers(), onFeedback }),
+      pauseScreen(pauseHandlers(onFeedback)),
+    ];
+    for (const screen of screens) {
+      expect(feedbackButton(screen)?.classList.contains('feedback-btn')).toBe(true);
+    }
+  });
+
   it('is on the title only when there is a handler, and calls it once', () => {
     expect(feedbackButton(titleScreen(handlers()))).toBeUndefined();
     const onFeedback = vi.fn();

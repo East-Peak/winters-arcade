@@ -92,7 +92,7 @@ const optional = <T>(node: T | null): T[] => (node ? [node] : []);
 function feedbackLink(handlers: ScreenHandlers): HTMLButtonElement | null {
   const { onFeedback } = handlers;
   if (!onFeedback) return null;
-  const node = el('button', 'btn ghost', COPY.feedback);
+  const node = el('button', 'btn ghost feedback-btn', COPY.feedback);
   node.type = 'button';
   node.addEventListener('click', () => onFeedback());
   return node;
@@ -199,6 +199,7 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   const music = toggleItem(handlers.music);
   const { onFeedback } = handlers;
   const feedback = onFeedback ? button(COPY.feedback, gated(onFeedback)) : null;
+  feedback?.classList.add('feedback-btn');
   const buttons = [resume, restart, sound, music, ...optional(feedback), quit];
   const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
 
