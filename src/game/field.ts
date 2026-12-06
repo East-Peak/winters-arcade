@@ -1,4 +1,4 @@
-import { ROSTER, type RiderPlan, type Tactics } from './roster';
+import { ROSTER, type Abilities, type RiderPlan, type Tactics } from './roster';
 
 /**
  * The size of the field. The shipped game is the six of `ROSTER`; `?field=12` and `?field=20` add
@@ -12,11 +12,19 @@ export const FIELD_SIZES = [DEFAULT_FIELD, 12, MAX_FIELD] as const;
 
 type Reserve = Omit<RiderPlan, 'slot'>;
 
+const ab = (climb: number, flat: number, sprint: number, endurance: number): Abilities => ({
+  climb,
+  flat,
+  sprint,
+  endurance,
+});
+
 const reserve = (
   id: string,
   name: string,
   ally: string,
   strength: number,
+  abilities: Abilities,
   lane: number,
   attacks: readonly (readonly ['kom' | 'line', number])[],
   tactics: Tactics,
@@ -25,6 +33,7 @@ const reserve = (
   id,
   name,
   strength,
+  abilities,
   lane,
   drafts: traits.drafts ?? true,
   attackFrom: attacks.map(([from]) => from),
@@ -49,6 +58,7 @@ const RESERVES: readonly Reserve[] = [
     'The Anvil',
     'cobalt',
     1.09,
+    ab(0.95, 1.07, 0.97, 1.01),
     1.4,
     [['line', -150]],
     { care: 1.5, willing: 0.65, bridges: false, pull: 13, floor: 0.4 },
@@ -59,6 +69,7 @@ const RESERVES: readonly Reserve[] = [
     'Switchback',
     'cobalt',
     1.05,
+    ab(1.09, 0.95, 0.97, 0.99),
     2.1,
     [
       ['kom', -420],
@@ -72,6 +83,7 @@ const RESERVES: readonly Reserve[] = [
     'Tempo',
     'lime',
     1.06,
+    ab(1.0, 1.03, 0.95, 1.01),
     1.7,
     [
       ['kom', -240],
@@ -84,6 +96,7 @@ const RESERVES: readonly Reserve[] = [
     'Yo-Yo',
     'lime',
     1.03,
+    ab(1.04, 0.99, 0.99, 0.98),
     2.5,
     [
       ['kom', -620],
@@ -98,6 +111,7 @@ const RESERVES: readonly Reserve[] = [
     'Sprocket',
     'cream',
     1.055,
+    ab(0.95, 0.97, 1.08, 0.99),
     1.5,
     [
       ['kom', -60],
@@ -112,6 +126,7 @@ const RESERVES: readonly Reserve[] = [
     'Late Bloomer',
     'cream',
     1.07,
+    ab(0.97, 0.99, 1.04, 1.02),
     2.0,
     [
       ['line', -175],
@@ -124,6 +139,7 @@ const RESERVES: readonly Reserve[] = [
     'The Kettle',
     'maroon',
     1.08,
+    ab(0.95, 1.09, 0.97, 1.0),
     1.2,
     [['line', -142]],
     { care: 1.5, willing: 0.6, bridges: true, pull: 12, floor: 0.4 },
@@ -134,6 +150,7 @@ const RESERVES: readonly Reserve[] = [
     'Half-Wheel',
     'maroon',
     1.04,
+    ab(1.02, 1.01, 0.98, 1.03),
     2.3,
     [
       ['kom', -300],
@@ -146,6 +163,7 @@ const RESERVES: readonly Reserve[] = [
     'Crosswind',
     'orchid',
     1.065,
+    ab(0.99, 1.03, 0.98, 1.04),
     1.9,
     [
       ['kom', -180],
@@ -158,6 +176,7 @@ const RESERVES: readonly Reserve[] = [
     'The Barnacle',
     'orchid',
     1.06,
+    ab(0.96, 0.96, 1.09, 0.99),
     1.7,
     [
       ['kom', -30],
@@ -173,6 +192,7 @@ const RESERVES: readonly Reserve[] = [
     'Tailwind',
     'lilac',
     1.045,
+    ab(1.06, 0.98, 0.98, 0.98),
     2.6,
     [
       ['kom', -520],
@@ -186,6 +206,7 @@ const RESERVES: readonly Reserve[] = [
     'Elbows',
     'lilac',
     1.075,
+    ab(0.97, 0.97, 1.05, 0.98),
     1.6,
     [
       ['line', -190],
@@ -198,6 +219,7 @@ const RESERVES: readonly Reserve[] = [
     'The Hinge',
     'olive',
     1.05,
+    ab(1.04, 0.97, 0.97, 1.01),
     2.2,
     [
       ['kom', -360],
@@ -210,6 +232,7 @@ const RESERVES: readonly Reserve[] = [
     'Coaster',
     'olive',
     1.025,
+    ab(1.01, 0.99, 0.98, 0.95),
     2.4,
     [
       ['kom', -700],

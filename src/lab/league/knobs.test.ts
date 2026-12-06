@@ -62,6 +62,16 @@ describe('the knob list', () => {
     expect(paths).toContain('LAB.attackSitUntil');
   });
 
+  it('holds the riders’ abilities: the switch (0 or 1) and the spread (0 to 2), shipped off', () => {
+    const roots = realRoots();
+    const on = KNOBS.find((k) => k.path === 'GAME.abilities.on');
+    const spread = KNOBS.find((k) => k.path === 'GAME.abilities.spread');
+    expect([on?.lo, on?.hi, on?.step]).toEqual([0, 1, 1]);
+    expect([spread?.lo, spread?.hi]).toEqual([0, 2]);
+    expect(readKnob('GAME.abilities.on', roots)).toBe(0);
+    expect(readKnob('GAME.abilities.spread', roots)).toBe(1);
+  });
+
   it('leaves out what the owner has ruled on: a boost costs no Legs', () => {
     expect(KNOBS.map((k) => k.path)).not.toContain('TUNING.effort.attackMatchCost');
   });

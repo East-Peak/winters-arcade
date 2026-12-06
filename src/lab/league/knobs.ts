@@ -121,6 +121,20 @@ export const KNOBS: readonly Knob[] = [
     what: 'seconds before a cup someone took is back on the road',
   },
   {
+    path: 'GAME.abilities.on',
+    lo: 0,
+    hi: 1,
+    step: 1,
+    what: 'riders with character: 1 gives each computer rider its climb, flat, sprint and endurance abilities (shipped off)',
+  },
+  {
+    path: 'GAME.abilities.spread',
+    lo: 0,
+    hi: 2,
+    step: 0.25,
+    what: 'riders with character: how far each ability sits from 1 (0 is the same as off, 2 doubles it; only counts with the switch on)',
+  },
+  {
     path: 'GAME.aiAttackShare',
     lo: 0.9,
     hi: 1.3,
