@@ -422,7 +422,7 @@ const FIN_LINE = finale(
   'dryPasture',
   [
     { id: 'school', every: 0, side: -1, lateral: 39, at: [5545] },
-    { id: 'crowd', every: 8.25, side: 0, lateral: 11, span: [5505, 5540] },
+    { id: 'crowd', every: 4, side: 0, lateral: 11, span: [5505, 5540] },
     { id: 'barrier-run', every: 0, side: 0, lateral: 11, span: [5540, 5620] },
     { id: 'course-tape', every: 0, side: 0, lateral: 13.5, span: [5505, 5540] },
     { id: 'finish-tents', every: 0, side: 1, lateral: 16, at: [5508] },

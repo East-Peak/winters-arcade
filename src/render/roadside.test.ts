@@ -620,10 +620,11 @@ describe('the last road: grass, creek trees, orchard, the dam, the canal, the sc
 
   it('has spectators and barriers on both sides of the last 35 m, from the canal bridge to the line', () => {
     const crowd = of(/^spectator:/, 5500, 5545);
-    expect(crowd.length).toBeGreaterThanOrEqual(8);
+    // The stretch is a third as long as the old finish straight: the crowd stands closer, not thinner.
+    expect(crowd.length).toBeGreaterThanOrEqual(16);
     expect(crowd.length).toBeLessThanOrEqual(27);
     for (const side of [-1, 1]) {
-      expect(crowd.filter((p) => Math.sign(p.lateral) === side).length).toBeGreaterThanOrEqual(4);
+      expect(crowd.filter((p) => Math.sign(p.lateral) === side).length).toBeGreaterThanOrEqual(8);
     }
     expect(of('crowdBarrier', 5500, 5545).length).toBeGreaterThan(4);
     // None on the bridge itself, nor beyond the line.
