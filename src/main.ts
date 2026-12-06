@@ -25,7 +25,7 @@ import { frameView } from './game/frame';
 import { probeState } from './game/probe';
 import { raceFacts } from './app/raceFacts';
 import { createErrorLog } from './feedback/errorLog';
-import { openFeedback } from './feedback/open';
+import { feedbackOpen, openFeedback } from './feedback/open';
 import type { SnapshotSource } from './feedback/snapshot';
 import { createRace, results, stepRace } from './game/race';
 import {
@@ -368,21 +368,19 @@ function feedbackSource(): SnapshotSource {
 }
 
 /**
- * The Feedback button: the form opens over whatever screen it was pressed on. That screen is made
- * inert meanwhile, so its own keys and focus handling leave the form alone; a pause stays a pause.
+ * The Feedback button: the form opens over whatever screen it was pressed on. The page behind it
+ * is made inert meanwhile (see open.ts), so its keys and focus handling leave the form alone; a
+ * pause stays a pause.
  */
 function openFeedbackForm(): void {
   const drawn = scene;
-  screens.inert = true;
   void openFeedback({
     snapshot: feedbackSource,
     ...(drawn && {
       frame: { renderNow: () => drawn.renderNow(), canvas: must<HTMLCanvasElement>('#view') },
     }),
     errors: errorLog,
-    onClose: () => {
-      screens.inert = false;
-    },
+    onClose: () => undefined,
   });
 }
 
@@ -407,8 +405,8 @@ async function boot(): Promise<void> {
   window.addEventListener(
     'keydown',
     (event) => {
-      // The feedback form's keys are the form's: P, Escape and M are letters there.
-      if (event.target instanceof Element && event.target.closest('.feedback')) return;
+      // While the feedback form is open its keys are its own: P, Escape and M are letters there.
+      if (feedbackOpen()) return;
       if (isPauseKey(event)) {
         event.preventDefault();
         event.stopImmediatePropagation();

@@ -2,7 +2,7 @@ import { el } from '../ui/dom';
 import { captureFrame, type FrameSource } from './capture';
 import './feedback.css';
 import type { FeedbackContext } from './open';
-import { newReportId, type Report } from './report';
+import { LIMITS, newReportId, type Report } from './report';
 import { sendReport, type SendResult } from './send';
 import { buildSnapshot } from './snapshot';
 
@@ -36,9 +36,13 @@ function privacyLink(): HTMLAnchorElement {
 export interface FormDeps {
   send?: typeof sendReport;
   now?: () => number;
+  /** Waits this many ms (injected so a test need not). */
+  wait?: (ms: number) => Promise<void>;
   copy?: (text: string) => Promise<void>;
   capture?: (frame: FrameSource) => string | null;
 }
+
+const TABBABLE = 'a[href], button, input, textarea, select, [tabindex]';
 
 type Phase = 'editing' | 'sending' | 'failed' | 'off' | 'done';
 
@@ -60,6 +64,8 @@ export function mountFeedbackForm(
 ): { close(): void } {
   const send = deps.send ?? sendReport;
   const now = deps.now ?? (() => performance.now());
+  const wait =
+    deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const copy = deps.copy ?? copyToClipboard;
   const capture = deps.capture ?? captureFrame;
 
@@ -67,7 +73,6 @@ export function mountFeedbackForm(
   const image = ctx.frame ? capture(ctx.frame) : null;
   const snapshot = buildSnapshot(ctx.snapshot());
   const openedAt = now();
-  const reportId = newReportId();
   const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const message = el('textarea', 'fb-input fb-message');
@@ -167,13 +172,16 @@ export function mountFeedbackForm(
     if (phase === 'failed' || phase === 'off') {
       buttons.push(action(WORDS.copy, true, () => void copy(text()).catch(() => undefined)));
     }
-    buttons.push(action(phase === 'done' ? WORDS.close : WORDS.cancel, true, close));
+    const closer = action(phase === 'done' ? WORDS.close : WORDS.cancel, true, close);
+    closer.classList.add('fb-close');
+    buttons.push(closer);
     actions.replaceChildren(...buttons);
   };
 
-  const report = (): Report => {
+  /** The report as the form stands now, with an id of its own. */
+  const buildReport = (): Report => {
     const made: Report = {
-      id: reportId,
+      id: newReportId(),
       message: text(),
       snapshot,
       errors: ctx.errors.list(),
@@ -186,19 +194,32 @@ export function mountFeedbackForm(
     return made;
   };
 
+  /** The report that did not get through: Try again sends exactly this, until the player edits. */
+  let unsent: Report | null = null;
+
   async function submit(): Promise<void> {
     if (text() === '' || phase === 'sending' || phase === 'done') return;
     phase = 'sending';
     paint();
+    // The server quietly drops a report from a form open under the minimum: never send one early.
+    const early = LIMITS.minOpenMs - (now() - openedAt);
+    if (early > 0) await wait(early);
+    if (closed) return;
+    const report = unsent ?? buildReport();
+    unsent = report;
     let result: SendResult;
     try {
-      result = await send(report());
+      result = await send(report);
     } catch {
       result = { ok: false, reason: 'network' };
     }
     if (closed) return;
+    if (result.ok) unsent = null;
     phase = result.ok ? 'done' : result.reason === 'off' ? 'off' : 'failed';
     paint();
+    // Keyboard and screen reader users follow the focus: to Close when it is over, else to their words.
+    if (phase === 'done') actions.querySelector<HTMLElement>('.fb-close')?.focus();
+    else message.focus({ preventScroll: true });
   }
 
   function close(): void {
@@ -214,15 +235,39 @@ export function mountFeedbackForm(
     void submit();
   });
   message.addEventListener('input', paint);
+  // An edit makes the next send a new report.
+  const edited = (): void => void (unsent = null);
+  for (const control of [message, contact]) control.addEventListener('input', edited);
+  shot.addEventListener('change', edited);
   // Typing is the form's: nothing it hears goes on to the game's keys, the pause key or the title's.
   for (const type of ['keydown', 'keyup', 'keypress'] as const) {
     screen.addEventListener(type, (event) => {
       event.stopPropagation();
-      if (type === 'keydown' && (event as KeyboardEvent).key === 'Escape') {
+      if (type !== 'keydown') return;
+      const key = event as KeyboardEvent;
+      if (key.key === 'Escape') {
         event.preventDefault();
         close();
-      }
+      } else if (key.key === 'Tab') keepTabInside(key);
     });
+  }
+
+  /** Tab and Shift+Tab go round the form's own controls and never out to the page behind it. */
+  function keepTabInside(event: KeyboardEvent): void {
+    const stops = [...screen.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+      (node) => !node.hasAttribute('disabled') && node.tabIndex >= 0 && !node.closest('[hidden]'),
+    );
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (!first || !last) return event.preventDefault();
+    const at = document.activeElement;
+    if (event.shiftKey && (at === first || !screen.contains(at))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (at === last || !screen.contains(at))) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   paint();

@@ -19,6 +19,13 @@ function setup(opts: { results?: SendResult[]; shot?: string | null; withFrame?:
   });
   const copy = vi.fn(async () => undefined);
   let clock = 1000;
+  const waits: number[] = [];
+  let hook: ((ms: number) => Promise<void>) | null = null;
+  const wait = async (ms: number): Promise<void> => {
+    if (hook) return hook(ms);
+    waits.push(ms);
+    clock += ms;
+  };
   const onClose = vi.fn();
   const errors = createErrorLog();
   errors.record(new Error('earlier trouble'));
@@ -41,6 +48,7 @@ function setup(opts: { results?: SendResult[]; shot?: string | null; withFrame?:
     send,
     copy,
     now: () => clock,
+    wait,
     capture: () => (opts.shot === undefined ? SHOT : opts.shot),
   });
   const q = <T extends HTMLElement>(selector: string): T => root.querySelector<T>(selector)!;
@@ -65,11 +73,14 @@ function setup(opts: { results?: SendResult[]; shot?: string | null; withFrame?:
     sent,
     copy,
     onClose,
+    errors,
+    waits,
     button,
     type,
     q,
     submit,
     tick: (ms: number) => (clock += ms),
+    waitHook: (fn: (ms: number) => Promise<void>) => void (hook = fn),
   };
 }
 
@@ -249,6 +260,147 @@ describe('the feedback form', () => {
     expect(document.activeElement).toBe(t.q('textarea'));
     t.form.close();
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe('retrying and editing', () => {
+  it('resends the identical report on Try again, even if an error was recorded in between', async () => {
+    const t = setup({ results: [{ ok: false, reason: 'network' }, { ok: true }] });
+    t.type('hello');
+    await t.submit();
+    await vi.waitFor(() => expect(t.button('Try again')).toBeDefined());
+    t.errors.record(new Error('a newer problem'));
+    t.tick(3000);
+    t.button('Try again')?.click();
+    await vi.waitFor(() => expect(t.send).toHaveBeenCalledTimes(2));
+    expect(t.sent[1]).toEqual(t.sent[0]);
+    expect(t.sent[1]?.errors).toEqual(['Error: earlier trouble']);
+  });
+
+  it.each([
+    ['the message', (t: ReturnType<typeof setup>) => t.type('hello, changed')],
+    [
+      'the contact',
+      (t: ReturnType<typeof setup>) => {
+        const box = t.q<HTMLInputElement>('input[type=email]');
+        box.value = 'me@example.com';
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+    ],
+    [
+      'the screenshot box',
+      (t: ReturnType<typeof setup>) => {
+        const box = t.q<HTMLInputElement>('input[type=checkbox]');
+        box.checked = false;
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+    ],
+  ])('sends a new report with a new id after an edit of %s', async (_name, edit) => {
+    const t = setup({ results: [{ ok: false, reason: 'network' }, { ok: true }] });
+    t.type('hello');
+    await t.submit();
+    await vi.waitFor(() => expect(t.button('Try again')).toBeDefined());
+    edit(t);
+    t.button('Try again')?.click();
+    await vi.waitFor(() => expect(t.send).toHaveBeenCalledTimes(2));
+    expect(t.sent[1]?.id).not.toBe(t.sent[0]?.id);
+    expect(t.sent[1]?.id).toMatch(/^[a-z2-9]{8}$/);
+  });
+});
+
+describe('a send that is too early', () => {
+  it('waits out the rest of the minimum open time, saying Sending…, then sends', async () => {
+    const t = setup();
+    let release: () => void = () => undefined;
+    t.waits.length = 0;
+    t.type('hello');
+    t.tick(500);
+    // Hold the wait open to see the form while it waits.
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    t.waitHook(async (ms) => {
+      t.waits.push(ms);
+      await gate;
+      t.tick(ms);
+    });
+    t.button('Send')?.click();
+    await vi.waitFor(() => expect(t.waits).toEqual([1500]));
+    expect(t.root.textContent).toContain('Sending…');
+    expect(t.send).not.toHaveBeenCalled();
+    release();
+    await vi.waitFor(() => expect(t.send).toHaveBeenCalledOnce());
+    expect(t.sent[0]?.openMs).toBeGreaterThanOrEqual(2000);
+  });
+
+  it('does not wait when the form has been open long enough', async () => {
+    const t = setup();
+    t.type('hello');
+    await t.submit();
+    expect(t.waits).toEqual([]);
+  });
+
+  it('waits for Enter in the contact box too', async () => {
+    const t = setup();
+    t.type('hello');
+    t.q<HTMLFormElement>('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(t.send).toHaveBeenCalledOnce());
+    expect(t.waits).toEqual([2000]);
+  });
+});
+
+describe('keyboard and focus', () => {
+  const tab = (target: Element, shiftKey = false): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey,
+      bubbles: true,
+      cancelable: true,
+    });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  it('wraps Tab from the last control to the first', () => {
+    const t = setup();
+    t.type('hello');
+    const last = t.button('Cancel')!;
+    last.focus();
+    const event = tab(last);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(t.q('textarea'));
+  });
+
+  it('wraps Shift+Tab from the first control to the last', () => {
+    const t = setup();
+    t.type('hello');
+    const first = t.q('textarea');
+    first.focus();
+    const event = tab(first, true);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(t.button('Cancel'));
+  });
+
+  it('leaves Tab alone in the middle of the form', () => {
+    const t = setup();
+    t.type('hello');
+    const mid = t.q('input[type=email]');
+    mid.focus();
+    expect(tab(mid).defaultPrevented).toBe(false);
+  });
+
+  it('puts focus back in the text box after a failure', async () => {
+    const t = setup({ results: [{ ok: false, reason: 'network' }] });
+    t.type('hello');
+    await t.submit();
+    await vi.waitFor(() => expect(t.button('Try again')).toBeDefined());
+    expect(document.activeElement).toBe(t.q('textarea'));
+  });
+
+  it('puts focus on Close after success', async () => {
+    const t = setup();
+    t.type('hello');
+    await t.submit();
+    await vi.waitFor(() => expect(t.button('Close')).toBeDefined());
+    expect(document.activeElement).toBe(t.button('Close'));
   });
 });
 
