@@ -268,10 +268,8 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       return el('li', '', el('b', '', name), words);
     }),
   );
-  /** The laps row and each race's length, as the pick of course and laps stands. */
+  /** Each race's length and the lap buttons, as the pick of laps stands. The row is always in view. */
   function showLaps(): void {
-    const on = courses.find((course) => course.id === picked);
-    if (lapsRow) lapsRow.hidden = !on || offered(on).length === 0;
     courses.forEach((course, i) => {
       const count = lapsOf(course);
       const { length, longer } = course.labels.choice;
@@ -283,15 +281,20 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       const button = lapButtons[i] as HTMLButtonElement;
       button.classList.toggle('selected', count === laps);
       button.setAttribute('aria-pressed', String(count === laps));
-      button.disabled = !on || !offered(on).includes(count);
     });
   }
+  /** Laps belong to a circuit: a pick made while another course is on offer moves the offer to it. */
   function pickLaps(count: number): void {
     const on = courses.find((course) => course.id === picked);
-    if (!on || !offered(on).includes(count)) return;
+    const circuit =
+      on && offered(on).includes(count)
+        ? on
+        : courses.find((course) => offered(course).includes(count));
+    if (!circuit) return;
     laps = count;
     handlers.onLaps?.(count);
-    showLaps();
+    if (circuit.id === picked) showLaps();
+    else pick(circuit.id);
   }
   /** The course on offer: the highlight, the line and the blurb all follow it. */
   function pick(id: CourseId): void {
@@ -361,7 +364,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       move(arrow);
       return;
     }
-    // A digit picks that many laps, where the course on offer has them.
+    // A digit picks that many laps of the circuit.
     if (/^[1-9]$/.test(event.key)) {
       pickLaps(Number(event.key));
       return;

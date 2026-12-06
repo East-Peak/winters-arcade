@@ -760,17 +760,27 @@ describe('title screen: how many laps', () => {
     expect(h.onStart).not.toHaveBeenCalled();
   });
 
-  it('is put away while a course that is ridden once is on offer, and for a game with no laps to pick', () => {
-    const h = withLaps(2);
+  it('stays in view while a course that is ridden once is on offer, and a pick there moves to the circuit', () => {
+    const h = withLaps(1);
     const screen = titleScreen(h);
     document.body.replaceChildren(screen);
     tap('ArrowDown');
-    expect(screen.querySelector<HTMLElement>('.laps')!.hidden).toBe(true);
-    expect(choices(screen)[1]!.textContent).toBe('CANTELOW · ninety seconds');
-    tap('2');
-    expect(h.onLaps).not.toHaveBeenCalled();
-    tap('ArrowUp');
     expect(screen.querySelector<HTMLElement>('.laps')!.hidden).toBe(false);
+    expect(lapButtons(screen).every((b) => !b.disabled)).toBe(true);
+    expect(choices(screen)[1]!.textContent).toBe('CANTELOW · ninety seconds');
+    lapButtons(screen)[1]!.click();
+    expect(h.onLaps).toHaveBeenLastCalledWith(2);
+    expect(h.onStart).not.toHaveBeenCalled();
+    expect(choices(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(choices(screen)[1]!.getAttribute('aria-pressed')).toBe('false');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 laps · about 9 minutes');
+    tap('ArrowDown');
+    tap('3');
+    expect(h.onLaps).toHaveBeenLastCalledWith(3);
+    expect(choices(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('is absent from a game with no laps to pick', () => {
     expect(titleScreen(handlers()).querySelector('.laps')).toBeNull();
   });
 });
