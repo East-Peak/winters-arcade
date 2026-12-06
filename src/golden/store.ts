@@ -36,7 +36,8 @@ import { CHECKPOINT_EVERY, type Golden } from './record';
  * places 5,200 and 5,340 became 3,850 and 3,890, the valley's stretch having closed when the line moved to
  * 5,540) and the words of the full lap's laps card ("about 8" and "about 12 minutes"), which are part of the
  * course fingerprint. It covers nothing else. (Later in the review: bottle-or-cup's rider 6 was moved again,
- * to the back of the grid, because the first placement started inside two bump boxes.)
+ * to the back of the grid, because the first placement started inside two bump boxes; and the sly line-crosser
+ * persona gained a margin from the ref, which moved its two traces. Only those three traces changed.)
  */
 export const GOLDEN_VERSION = 'v2';
 

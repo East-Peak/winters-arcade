@@ -169,7 +169,9 @@ change in how a race is ridden: the fixtures' premises (`kom-and-pickup` puts ri
 `bottle-or-cup` moves rider 6 out of the front row, later to the back of the grid so nobody starts inside a bump
 box, which a test now holds for every fixture; the full lap's surprise places 5,200 and 5,340 became 3,850 and
 3,890, the valley's stretch having closed when the line moved to 5,540) and the words of the full lap's laps card
-("about 8" and "about 12 minutes"), which are part of the course fingerprint. It covers nothing else.
+("about 8" and "about 12 minutes"), which are part of the course fingerprint. It covers nothing else. (Afterwards, in review, three traces were re-recorded again: `bottle-or-cup`, whose rider 6
+moved to the back of the grid, and the two `sly-line-crosser` ones, whose persona gained a margin from the ref;
+the other 51 compared exactly.)
 
 ## Fixtures
 
