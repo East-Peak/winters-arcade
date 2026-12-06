@@ -350,7 +350,7 @@ async function boot(): Promise<void> {
       riders: parseRiderModel(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS),
-      // `?picture=a|b|c|d` (any build): the same game drawn four ways, to compare edges.
+      // `?picture=a|b|c|d` (any build) overrides the default (d).
       picture: parsePicture(params),
     },
   });

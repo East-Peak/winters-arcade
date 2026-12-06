@@ -99,7 +99,7 @@ export interface SceneOptions {
     cam?: TestCamera | null;
     /** The round riders' caricature, 0 (life) to 1 (toy). */
     style?: number;
-    /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Today's picture when absent. */
+    /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Picture a when absent (the labs); the game passes d. */
     picture?: Picture;
   };
 }
@@ -777,8 +777,12 @@ export class GameScene {
       this.renderer.setSize(size.width, size.height, false);
     } else this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
     this.camera.aspect = aspect;
+    this.viewHeight = height;
     this.camera.updateProjectionMatrix();
   }
+
+  /** The canvas's height in CSS px: a short landscape view is a phone on its side, with a rig of its own. */
+  private viewHeight = Infinity;
 
   /**
    * Cinematic cameras: no player marker, no wake chevrons (the page hides the HUD itself). Set by
@@ -887,7 +891,12 @@ export class GameScene {
           )
         : cam
           ? testCameraPose(track, cam, player.s, player.d)
-          : cameraPose(track, player.s, player.d, rigForAspect(this.camera.aspect));
+          : cameraPose(
+              track,
+              player.s,
+              player.d,
+              rigForAspect(this.camera.aspect, this.viewHeight),
+            );
       this.camera.position.set(pose.position.x, pose.position.y, pose.position.z);
       this.camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
       // Speed opens the lens a little: the descent should feel faster than the climb.

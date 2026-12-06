@@ -939,6 +939,11 @@ body {
     0 -4px 0 var(--ink),
     0 9px 0 var(--hot);
 }
+/* The results' one-word headline ("Disqualified") is wider than the race's name in two lines:
+   its box is the word, or the word spills out of it on a narrow phone. */
+.card:not(.title-card) > .logo {
+  max-width: none;
+}
 .logo span {
   display: block;
   margin-top: 0.25em;
