@@ -6,22 +6,33 @@ export interface ErrorLog {
   attach(target: Pick<Window, 'addEventListener'>): void;
 }
 
-const URL_WITH_TAIL = /\bhttps?:\/\/[^\s)"'<>]+/g;
 const EMAIL = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[^\s@<>()"',;:]+/g;
+/** A query string (a "?" with key=value pairs after it) runs to the end of its word, fragment included. */
+const QUERY = /\?[^\s=]*=\S*/g;
+/** A "#fragment" on a path or address; a "#" after a space ("Error #5") is just a number sign. */
+const FRAGMENT = /(?<=[\w/.\-~%])#\S*/g;
 
-/** One line for a report: what it says, with web addresses cut to their path and no email address. */
-function describe(err: unknown): string {
-  let line: string;
+/** What an error says, and no more: name and message of an error-like value, a string as is, else its kind. */
+function said(err: unknown): string {
   try {
-    line = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-    if (typeof err === 'object' && err !== null && !(err instanceof Error)) {
-      line = JSON.stringify(err) ?? line;
+    if (typeof err === 'string') return err;
+    if (typeof err === 'object' && err !== null && 'message' in err) {
+      const { name, message } = err as { name?: unknown; message?: unknown };
+      if (typeof message === 'string') {
+        return `${typeof name === 'string' && name ? name : 'Error'}: ${message}`;
+      }
     }
   } catch {
-    line = 'unprintable error';
+    // A property that throws is not worth reading.
   }
-  return line
-    .replace(URL_WITH_TAIL, (url) => url.replace(/[?#].*$/, ''))
+  return `non-error value (${typeof err})`;
+}
+
+/** One line for a report: no query strings or fragments, no email address, within the cap. */
+function describe(err: unknown): string {
+  return said(err)
+    .replace(QUERY, '')
+    .replace(FRAGMENT, '')
     .replace(EMAIL, '[email]')
     .replace(/\s+/g, ' ')
     .slice(0, LIMITS.errorChars);

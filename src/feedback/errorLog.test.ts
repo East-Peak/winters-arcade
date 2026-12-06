@@ -37,28 +37,65 @@ describe('createErrorLog', () => {
     expect(entry).not.toContain('example.com');
   });
 
-  it('records values that are not errors without throwing', () => {
+  it('strips queries and fragments from relative URLs and paths too', () => {
     const log = createErrorLog();
-    expect(() => {
-      log.record('plain words');
-      log.record({ code: 7 });
-      log.record(undefined);
-      log.record(null);
-      log.record(Symbol('s'));
-    }).not.toThrow();
-    expect(log.list()).toHaveLength(5);
-    expect(log.list()[0]).toBe('plain words');
+    log.record(new Error('at /assets/app.js?v=3&token=abc line 4'));
+    log.record(new Error('at assets/app.js?token=abc#frag'));
+    log.record(new Error('at /play/#/race/12'));
+    log.record(new Error('Error #5 happened. Really?'));
+    expect(log.list()).toEqual([
+      'Error: at /assets/app.js line 4',
+      'Error: at assets/app.js',
+      'Error: at /play/',
+      'Error: Error #5 happened. Really?',
+    ]);
   });
 
-  it('survives an object that cannot be turned into text', () => {
+  it('records a string as it is', () => {
+    const log = createErrorLog();
+    log.record('plain words');
+    expect(log.list()).toEqual(['plain words']);
+  });
+
+  it('records an error-like object by its name and message only', () => {
+    const log = createErrorLog();
+    log.record({ name: 'FetchError', message: 'no route', userAgent: 'Mozilla/5.0 secret', x: 1 });
+    log.record({ message: 'just words' });
+    expect(log.list()).toEqual(['FetchError: no route', 'Error: just words']);
+    expect(log.list().join()).not.toContain('Mozilla');
+  });
+
+  it('never stringifies other values: it says only what kind they were', () => {
+    const log = createErrorLog();
+    log.record({ code: 7, userAgent: 'Mozilla/5.0 secret' });
+    log.record(undefined);
+    log.record(null);
+    log.record(42);
+    log.record(Symbol('s'));
+    expect(log.list()).toEqual([
+      'non-error value (object)',
+      'non-error value (undefined)',
+      'non-error value (object)',
+      'non-error value (number)',
+      'non-error value (symbol)',
+    ]);
+  });
+
+  it('survives an object whose properties throw', () => {
     const log = createErrorLog();
     const hostile = {
-      toString() {
+      get message(): string {
         throw new Error('no');
       },
     };
     expect(() => log.record(hostile)).not.toThrow();
     expect(log.list()).toHaveLength(1);
+  });
+
+  it('cleans a plain string too', () => {
+    const log = createErrorLog();
+    log.record('mail me at someone@example.com via https://example.com/a?x=1');
+    expect(log.list()).toEqual(['mail me at [email] via https://example.com/a']);
   });
 
   it('records error and unhandledrejection events once attached', () => {
