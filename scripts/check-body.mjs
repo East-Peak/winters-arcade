@@ -6,6 +6,7 @@
 // screenshot with the layer and one without differ only where the layer draws.
 import { devices } from 'playwright';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 /** The middle of the view that must stay clear, as a share of each side. */
 const MIDDLE = 0.6;
@@ -37,6 +38,9 @@ async function open(browser, url, options, query) {
   await page.waitForFunction(() => document.querySelector('.wa-hint')?.hidden !== false, null, {
     timeout: 15_000,
   });
+  // The same goes for the game's own messages: the race is frozen but they run on real time, and
+  // one that comes or goes between the two shots reads as the layer drawing over the middle.
+  await page.addStyleTag({ content: '.popups{visibility:hidden !important}' });
   return { context, page };
 }
 
@@ -62,6 +66,8 @@ function compare(page, a, b, box, vw) {
       };
       let diff = 0;
       let total = 0;
+      // Where the changed pixels sit (CSS px), so a failure says what part of the screen moved.
+      const at = { l: Infinity, t: Infinity, r: -1, b: -1 };
       for (let y = box.t; y < box.b; y++) {
         for (let x = box.l; x < box.r; x++) {
           const i = (y * pa.w + x) * 4;
@@ -71,10 +77,20 @@ function compare(page, a, b, box, vw) {
             Math.abs(pa.data[i + 2] - pb.data[i + 2]),
           );
           total += 1;
-          if (d > changed) diff += 1;
+          if (d > changed) {
+            diff += 1;
+            at.l = Math.min(at.l, x);
+            at.r = Math.max(at.r, x);
+            at.t = Math.min(at.t, y);
+            at.b = Math.max(at.b, y);
+          }
         }
       }
-      return { diff, total };
+      const where =
+        diff > 0
+          ? `x ${Math.round(at.l / k)}-${Math.round(at.r / k)}, y ${Math.round(at.t / k)}-${Math.round(at.b / k)}`
+          : 'nowhere';
+      return { diff, total, where };
     },
     { a, b, box, vw, changed: CHANGED },
   );
@@ -143,8 +159,15 @@ async function main({ browser, url }) {
           mid.diff <= allowed,
           scope,
           'middle 60% clear',
-          `${mid.diff} of ${mid.total} px changed (allowed ${Math.round(allowed)})`,
+          `${mid.diff} of ${mid.total} px changed (allowed ${Math.round(allowed)}) at ${mid.where}; noise at ${noise.where}`,
         );
+        if (mid.diff > allowed) {
+          // Keep both shots: the pair shows what moved between them.
+          const name = `body-${scope.replace(/\W+/g, '-')}-${WORST.indexOf(query)}`;
+          await mkdir('check-output', { recursive: true });
+          await writeFile(`check-output/${name}-with.png`, Buffer.from(withLayer, 'base64'));
+          await writeFile(`check-output/${name}-without.png`, Buffer.from(without, 'base64'));
+        }
         ledger.check(
           all.diff > 0.05 * all.total,
           scope,
