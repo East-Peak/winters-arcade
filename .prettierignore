@@ -9,3 +9,4 @@ src/golden/winters-v*/
 .claude
 check-output
 src/render/props/animals.generated.ts
+.vercel

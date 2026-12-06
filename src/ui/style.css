@@ -1684,6 +1684,16 @@ body {
   #stage.flyby-title .title-card .btn.link {
     padding-block: 2px;
   }
+  /* No height for a second line of buttons: Register and Feedback share one, a little smaller. */
+  #stage.flyby-title .title-card .row {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #stage.flyby-title .title-card .row .btn {
+    font-size: 12px;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
   #stage.flyby-title .title-card .menu-label {
     display: none;
   }

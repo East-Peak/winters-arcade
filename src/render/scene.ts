@@ -622,6 +622,14 @@ export class GameScene {
   }
 
   /**
+   * Draws the scene once more exactly as the last frame left it: nothing moves, nothing is baked,
+   * no label is sent. A screenshot calls it so the canvas can be copied in the same call.
+   */
+  renderNow(): void {
+    if (!this.lost) this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
    * Stands the riders of `entries` on a podium past the finish and points the camera at it; every
    * other rider and the ref are put away. Built when asked for, never before the first frame.
    */
