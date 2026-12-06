@@ -211,17 +211,16 @@ function expertWins(): TargetDef {
     target: `${pct(EXPERT_FLOOR)} – ${pct(EXPERT_CEILING)}, and at least ${(EXPERT_EDGE * 100).toFixed(1)} points over the competent rider`,
     measure: (s) => {
       const expert = persona(s, 'expert');
-      if (!expert) return null;
+      // The edge over the competent rider is half the claim: without that run it is not measured, so the
+      // target is not run (a skip, which --check counts as a failure), never a pass on the floor alone.
       const competent = persona(s, 'competent');
-      const edge = competent ? expert.winRate - competent.winRate : undefined;
+      if (!expert || !competent) return null;
+      const edge = expert.winRate - competent.winRate;
       const x = expert.winRate;
       return {
-        measured: `${pct(x)}${edge === undefined ? '' : `, ${(edge * 100).toFixed(1)} points over the competent rider`}`,
-        pass:
-          x >= EXPERT_FLOOR &&
-          x <= EXPERT_CEILING &&
-          (edge === undefined || edge >= EXPERT_EDGE - 1e-9),
-        values: { value: x, edge: edge ?? NaN },
+        measured: `${pct(x)}, ${(edge * 100).toFixed(1)} points over the competent rider`,
+        pass: x >= EXPERT_FLOOR && x <= EXPERT_CEILING && edge >= EXPERT_EDGE - 1e-9,
+        values: { value: x, edge },
       };
     },
   };
@@ -455,8 +454,10 @@ function fieldTarget(id: string, label: string, side: 'min' | 'max'): TargetDef 
  * Release at twelve riders: three enforced targets MISS and are left enforced, because they look like
  * balance problems, not changes of fact (the owner decides): `field.min` (five of the eleven computer
  * riders win 0.7 to 4.1 % of the races the player does not; four of the five are reserves nobody has
- * balanced), `mech.cups` (no cups costs the competent bot +0.02 s and 9.0 points of win rate; at six
- * riders it is 22 points under the old cup rule and 9.0 under the new one, at twelve 7.4 and 9.0) and `back.summit4` (a rider dropped 4 s at the summit is back in
+ * balanced), `mech.cups` (it wants no cups to cost the competent bot 0.5 to 4 s or at least 10 points of
+ * win rate; at twelve riders it costs 0.02 s and 9.0 points. What the cups are worth in win-rate points:
+ * with six riders 22 under the old cup rule and 9.0 under the new one, with twelve 7.4 under the old rule
+ * and 9.0 under the new one) and `back.summit4` (a rider dropped 4 s at the summit is back in
  * 19.6 % of races; 75.4 % with six riders on the same tuning). `casual.podium` and `skill.expertWins`
  * were restated for the field size; see the notes above them.
  */

@@ -138,6 +138,15 @@ describe('the targets', () => {
     );
   });
 
+  it('does not pass the expert unmeasured against the competent rider: with no competent run it is not run', () => {
+    const w = good();
+    delete w.personas.competent;
+    const r = byId(w);
+    expect(r['skill.expertWins']!.status).toBe('SKIP');
+    // And --check counts it as a failure to measure, not as a pass.
+    expect(unmeasuredEnforced(evaluateTargets(w)).map((t) => t.id)).toContain('skill.expertWins');
+  });
+
   it('the expert must win often but never every time', () => {
     const w = good();
     w.personas.expert = persona({ winRate: 1 });
