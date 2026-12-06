@@ -8,7 +8,15 @@ import { balanceLine, renderPack, type BalanceCheck, type StoryPair } from './pa
 import { problemById, type Cell, type Problem } from './problems';
 import { leagueTable, renderLeagueTable, rowOf, type LeagueRow, type RaceQuality } from './quality';
 import type { LeagueJob, Setup, ToldRace } from './run';
-import { SHIPPED, scoreOf, search, type Candidate, type Evaluate, type Scored } from './search';
+import {
+  SHIPPED,
+  scoreOf,
+  search,
+  type Candidate,
+  type Evaluate,
+  type Scored,
+  type Shard,
+} from './search';
 
 /** Races per job: small enough to share the threads evenly, large enough to be worth a message. */
 export const CHUNK = 8;
@@ -93,6 +101,8 @@ export interface NightOptions extends Omit<Setup, 'course'> {
   readonly rungs: readonly number[];
   readonly keep: number;
   readonly finalists: number;
+  /** Ride only this slice of the candidates (see `shardOf`); the holdout and balance checks are its finalists' own. */
+  readonly shard?: Shard;
   /** Races per cell on the holdout seed, for the shipped game and each finalist. */
   readonly holdoutRaces: number;
   /** Races for the frozen balance check of each finalist; 0 skips it. */
@@ -179,6 +189,7 @@ export async function night(options: NightOptions, deps: NightDeps): Promise<Nig
       rungs: options.rungs,
       keep: options.keep,
       finalists: options.finalists,
+      ...(options.shard && { shard: options.shard }),
     },
     problem,
     evaluator(problem, options.seed, options, fixed, deps),
@@ -283,6 +294,7 @@ export async function night(options: NightOptions, deps: NightDeps): Promise<Nig
     finalists: options.finalists,
     holdoutRaces: options.holdoutRaces,
     balanceRaces: options.balanceRaces,
+    shard: options.shard ?? null,
   };
   files['proposal.json'] = json({
     problem: problem.id,

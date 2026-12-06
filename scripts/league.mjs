@@ -6,11 +6,25 @@
 //                             [--finalists N] [--holdout-races N] [--balance-races N | --no-balance] [--knobs path,path]
 //                             [--set path=value]... (a tuning every race of the search rides under)
 //   both: [--field N] [--laps N] [--workers N (at most 4)] [--out folder]
+//   npm run league -- merge <shard folder>... [--out folder]
+//
+// A problem names its own field, laps and knobs (`--problem winters-pack12` rides 12 riders, 1 lap
+// and the chase and bunch-pace knobs); --field, --laps and --knobs override them.
+//
+// Splitting one search across N machines (each machine, i = 1..N; same flags, same --seed):
+//   npm run league -- search --problem winters-pack12 --candidates 48 --shard i/N --out league-out
+//   Every shard proposes the same list from the seed and rides every N-th candidate (successive
+//   halving and the trim happen inside the shard), then rides the shipped game and its finalists
+//   on the same holdout seed. It writes <problem>-seed<S>-...-shard<i>of<N>/ under --out.
+//   Copy the N folders to one place and rank their finalists together:
+//   npm run league -- merge league-out/*-shard*of<N> --out league-out
+//   merge refuses shards that were not the same search, and names any shard that is missing.
+//   Without --shard a search rides whole. --shard i/N with N = 1 is the whole search too.
 //
 // It measures and proposes. It never edits a tuning number and never calls an outside service:
 // what it finds is written under the output folder (git-ignored) and nowhere else.
 // The logic is TypeScript in src/lab/league (pure, tested); this file is threads, files and the clock.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -99,6 +113,27 @@ try {
   const knobs = await server.ssrLoadModule('/src/lab/league/knobs.ts');
   const overrides = await server.ssrLoadModule('/src/lab/overrides.ts');
   const cli = await server.ssrLoadModule('/src/lab/cli.ts');
+  if (process.argv[2] === 'merge') {
+    const merge = await server.ssrLoadModule('/src/lab/league/merge.ts');
+    const rest = process.argv.slice(3);
+    const at = rest.indexOf('--out');
+    const out = at >= 0 ? rest.splice(at, 2)[1] : 'league-out';
+    if (!out || rest.length === 0)
+      throw new Error('merge: give the shard folders, then --out folder');
+    const shards = rest.map((dir) => ({
+      dir,
+      proposal: JSON.parse(readFileSync(join(dir, 'proposal.json'), 'utf8')),
+    }));
+    const merged = merge.mergeShards(shards);
+    const first = shards[0].proposal;
+    const folder = resolve(out, `${first.problem}-seed${first.seed}-merged`);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'README.md'), merged.text);
+    console.log(merged.text);
+    log(`wrote README.md to ${folder}`);
+    await server.close();
+    process.exit(0);
+  }
   const options = args.parseLeagueArgs(process.argv.slice(2));
   const roots = overrides.realRoots();
   // An unknown --set path must stop the run before any thread starts.
@@ -132,7 +167,9 @@ try {
     log,
   };
 
-  const sizes = (o) => `${o.field ? `-field${o.field}` : ''}${o.laps ? `-laps${o.laps}` : ''}`;
+  const sizes = (o) =>
+    `${o.field ? `-field${o.field}` : ''}${o.laps ? `-laps${o.laps}` : ''}` +
+    (o.shard ? `-shard${o.shard.index}of${o.shard.of}` : '');
   let folder;
   let files;
   if (options.command === 'measure') {
