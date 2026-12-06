@@ -37,6 +37,9 @@ async function open(browser, url, options, query) {
   await page.waitForFunction(() => document.querySelector('.wa-hint')?.hidden !== false, null, {
     timeout: 15_000,
   });
+  // The same goes for the game's own messages: the race is frozen but they run on real time, and
+  // one that comes or goes between the two shots reads as the layer drawing over the middle.
+  await page.addStyleTag({ content: '.popups{visibility:hidden !important}' });
   return { context, page };
 }
 
