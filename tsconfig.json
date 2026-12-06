@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "vite.config.ts", "vite.artifact.config.ts", "vitest.config.ts"]
+  "include": ["src", "api", "vite.config.ts", "vite.artifact.config.ts", "vitest.config.ts"]
 }
