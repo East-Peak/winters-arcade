@@ -519,8 +519,8 @@ describe('ladder: beyond the longest range', () => {
     );
     const bunches = qa('.wr-label[data-kind="group"]').filter((l) => !l.hidden);
     expect(bunches.map((l) => l.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-      'BUNCH ×2 +300.0s',
-      'BUNCH ×2 +400.0s',
+      'BUNCH ×2 +5:00',
+      'BUNCH ×2 +6:40',
     ]);
     const top = (l: HTMLElement): number =>
       parseFloat(/translateY\((.*)px\)/.exec(l.style.transform)![1]!);
