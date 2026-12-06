@@ -65,6 +65,8 @@ function compare(page, a, b, box, vw) {
       };
       let diff = 0;
       let total = 0;
+      // Where the changed pixels sit (CSS px), so a failure says what part of the screen moved.
+      const at = { l: Infinity, t: Infinity, r: -1, b: -1 };
       for (let y = box.t; y < box.b; y++) {
         for (let x = box.l; x < box.r; x++) {
           const i = (y * pa.w + x) * 4;
@@ -74,10 +76,20 @@ function compare(page, a, b, box, vw) {
             Math.abs(pa.data[i + 2] - pb.data[i + 2]),
           );
           total += 1;
-          if (d > changed) diff += 1;
+          if (d > changed) {
+            diff += 1;
+            at.l = Math.min(at.l, x);
+            at.r = Math.max(at.r, x);
+            at.t = Math.min(at.t, y);
+            at.b = Math.max(at.b, y);
+          }
         }
       }
-      return { diff, total };
+      const where =
+        diff > 0
+          ? `x ${Math.round(at.l / k)}-${Math.round(at.r / k)}, y ${Math.round(at.t / k)}-${Math.round(at.b / k)}`
+          : 'nowhere';
+      return { diff, total, where };
     },
     { a, b, box, vw, changed: CHANGED },
   );
@@ -146,7 +158,7 @@ async function main({ browser, url }) {
           mid.diff <= allowed,
           scope,
           'middle 60% clear',
-          `${mid.diff} of ${mid.total} px changed (allowed ${Math.round(allowed)})`,
+          `${mid.diff} of ${mid.total} px changed (allowed ${Math.round(allowed)}) at ${mid.where}; noise at ${noise.where}`,
         );
         ledger.check(
           all.diff > 0.05 * all.total,
