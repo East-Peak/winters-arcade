@@ -91,10 +91,14 @@ export function midiToFreq(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 
-/** Scale degree (any integer; 7 = octave up) to midi, given the midi of degree 0. */
-export function degreeToMidi(degree: number, tonic: number): number {
+/** Scale degree (any integer; 7 = octave up) to midi, given the midi of degree 0 (and the scale, mixolydian unless told). */
+export function degreeToMidi(
+  degree: number,
+  tonic: number,
+  scale: readonly number[] = MIXOLYDIAN,
+): number {
   const octave = Math.floor(degree / 7);
-  return tonic + octave * 12 + MIXOLYDIAN[degree - octave * 7]!;
+  return tonic + octave * 12 + scale[degree - octave * 7]!;
 }
 
 // --- the tune ------------------------------------------------------------
