@@ -86,11 +86,22 @@ describe('the attacker’s boost policy', () => {
     expect(waited.filter((t) => t < 30).length).toBeLessThan(
       attacks([]).at.filter((t) => t < 30).length,
     );
-    // The timetable's own boosts keep the gap (10.02 s, then 26.03 s, 16.01 s on). The third (30.03 s) is the
-    // rider answering an attack, off the timetable, 4 s after: with eleven rivals someone attacks early. So
-    // the gap is asked of the first two, and the wider gap thins the boosts: 3 by 30.5 s against 4.
-    const staggered = attacks(['LAB.attackGap=16']).at;
-    expect((staggered[1] as number) - (staggered[0] as number)).toBeGreaterThanOrEqual(16);
+    // The timetable's boosts sit at the first one plus whole gaps (a step's rounding adds 0.01 s each). A boost
+    // anywhere else is off the timetable: the rider answering an attack (30.03 s: with eleven rivals someone
+    // attacks early), or a timetable boost held back until the rider is idle again. Measured on this seed: the
+    // grid boosts are at 10.02, 26.03 and 74.03 s. Every consecutive pair of them keeps the gap, not only the
+    // first, and the wider gap thins the boosts: 3 by 30.5 s against 4 on the default.
+    const GAP = 16;
+    const staggered = attacks([`LAB.attackGap=${GAP}`]).at;
+    const first = staggered[0] as number;
+    const timetable = staggered.filter((t) => {
+      const k = Math.round((t - first) / GAP);
+      return Math.abs(t - (first + k * GAP)) <= 0.1;
+    });
+    expect(timetable.length, JSON.stringify(staggered)).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < timetable.length; i++) {
+      expect((timetable[i] as number) - (timetable[i - 1] as number)).toBeGreaterThanOrEqual(GAP);
+    }
     expect(staggered.filter((t) => t < 30.5).length).toBeLessThan(
       attacks([]).at.filter((t) => t < 30.5).length,
     );
