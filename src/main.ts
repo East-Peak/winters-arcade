@@ -60,6 +60,7 @@ import { createFlyMode } from './ui/flyMode';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
 import { createMusicChoice } from './ui/musicChoice';
+import { createOffChoice } from './ui/offChoice';
 import { createPauseButton } from './ui/pauseButton';
 import { trackKeys } from './ui/pressGate';
 import { createPauseClock, createTimers } from './ui/timers';
@@ -119,7 +120,9 @@ const bubble = createRefBubble(() => audio.event('uiTap'), {
 });
 const screens = document.createElement('div');
 screens.className = 'screens-layer';
-const mute = createMuteButton(audio);
+const mute = createMuteButton(
+  createOffChoice(browserStore('winters-arcade.sound-off'), (off) => audio.setMuted(off)),
+);
 const music = createMusicChoice(browserStore('winters-arcade.music-off'), audio);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());

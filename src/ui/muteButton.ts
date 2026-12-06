@@ -1,6 +1,6 @@
-import type { AudioPort } from '../audioPort';
 import { COPY } from './copy';
 import { el } from './dom';
+import type { OffChoice } from './offChoice';
 
 export interface MuteButton {
   readonly root: HTMLButtonElement;
@@ -11,16 +11,16 @@ export interface MuteButton {
 }
 
 /** The sound toggle in the corner of the stage (the M key clicks it). */
-export function createMuteButton(audio: Pick<AudioPort, 'muted' | 'setMuted'>): MuteButton {
+export function createMuteButton(sound: Pick<OffChoice, 'off' | 'toggle'>): MuteButton {
   const root = el('button', 'plate mute');
   root.type = 'button';
   const paint = (): void => {
-    root.textContent = audio.muted ? COPY.soundOff : COPY.soundOn;
-    root.setAttribute('aria-pressed', String(audio.muted));
+    root.textContent = sound.off() ? COPY.soundOff : COPY.soundOn;
+    root.setAttribute('aria-pressed', String(sound.off()));
   };
   const listeners = new Set<() => void>();
   const toggle = (): void => {
-    audio.setMuted(!audio.muted);
+    sound.toggle();
     paint();
     for (const listener of [...listeners]) listener();
   };
