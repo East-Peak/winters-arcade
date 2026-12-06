@@ -86,12 +86,14 @@ describe('the attacker’s boost policy', () => {
     expect(waited.filter((t) => t < 30).length).toBeLessThan(
       attacks([]).at.filter((t) => t < 30).length,
     );
-    // The boosts it started with: one lit after a cup can be its rider's own answer, off the timetable.
-    const staggered = attacks(['LAB.attackGap=16']).at.slice(0, TUNING.effort.startMatches);
-    expect(staggered).toHaveLength(TUNING.effort.startMatches);
-    for (let i = 1; i < staggered.length; i++) {
-      expect((staggered[i] as number) - (staggered[i - 1] as number)).toBeGreaterThanOrEqual(16);
-    }
+    // The timetable's own boosts keep the gap (10.02 s, then 26.03 s, 16.01 s on). The third (30.03 s) is the
+    // rider answering an attack, off the timetable, 4 s after: with eleven rivals someone attacks early. So
+    // the gap is asked of the first two, and the wider gap thins the boosts: 3 by 30.5 s against 4.
+    const staggered = attacks(['LAB.attackGap=16']).at;
+    expect((staggered[1] as number) - (staggered[0] as number)).toBeGreaterThanOrEqual(16);
+    expect(staggered.filter((t) => t < 30.5).length).toBeLessThan(
+      attacks([]).at.filter((t) => t < 30.5).length,
+    );
     expect(attacks(['LAB.attackSave=2']).fewest).toBeGreaterThanOrEqual(2);
     expect(TUNING.effort.startMatches).toBeGreaterThan(2);
   }, 60_000);
