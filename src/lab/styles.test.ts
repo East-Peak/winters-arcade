@@ -10,8 +10,14 @@ const SEEDS = Array.from({ length: 6 }, (_, i) => raceSeed(1, i));
 const ride = (style: StyleId, seed: number): RaceRecord => playRace({ seed, persona: style });
 
 describe('the riding styles', () => {
-  it('are the honest baseline and three scripted exploit probes', () => {
-    expect([...STYLES]).toEqual(['honest', 'shelter-crosser', 'wheel-sucker', 'attacker']);
+  it('are the honest baseline, three scripted exploit probes and the careless crosser', () => {
+    expect([...STYLES]).toEqual([
+      'honest',
+      'shelter-crosser',
+      'wheel-sucker',
+      'attacker',
+      'occasional-crosser',
+    ]);
     for (const style of STYLES) expect(isStyle(style)).toBe(true);
     expect(isStyle('competent')).toBe(false);
   });

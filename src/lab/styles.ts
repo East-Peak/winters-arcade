@@ -3,7 +3,7 @@ import { TUNING } from '../sim';
 import { finishLine } from '../track/course';
 import type { CourseId } from '../track/course';
 import { humanBot, type AblationFlags, type BotInstance, type BotView, type Skill } from './bots';
-import { SKILLS } from './personas';
+import { SKILLS, occasionalCrosser } from './personas';
 import { LAB } from './policy';
 import type { RaceRecord } from './play';
 
@@ -13,10 +13,19 @@ import type { RaceRecord } from './play';
  * question is never "is it good?" but "does bending the rules this way pay?". Run them with
  * `npm run styles`; the tests pin what must hold.
  *
+ * `occasional-crosser` is a careless human, not a probe: an honest race with a drift left of the
+ * line about twice a minute, made without a look at the ref (see `personas.ts`).
+ *
  * `shelter-crosser` is not the lab's older `line-crosser` persona (which ignores the ref and
  * rides left of the line wherever that is shorter): it also crosses to sit in a wheel's shelter.
  */
-export const STYLES = ['honest', 'shelter-crosser', 'wheel-sucker', 'attacker'] as const;
+export const STYLES = [
+  'honest',
+  'shelter-crosser',
+  'wheel-sucker',
+  'attacker',
+  'occasional-crosser',
+] as const;
 export type StyleId = (typeof STYLES)[number];
 
 export const isStyle = (id: string): id is StyleId => (STYLES as readonly string[]).includes(id);
@@ -170,6 +179,8 @@ export function makeStyleBot(style: StyleId, seed: number, flags: AblationFlags 
       return wheelSucker(seed, flags);
     case 'attacker':
       return attacker(seed, flags);
+    case 'occasional-crosser':
+      return occasionalCrosser(seed, flags);
   }
 }
 
