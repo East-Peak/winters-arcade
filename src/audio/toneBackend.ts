@@ -10,7 +10,8 @@ import type { Backend } from './engine';
 import type { OneShot, OneShotNote, VoiceName } from './oneshots';
 import { heartPair } from './heartbeat';
 import { claimVoice, startTracker } from './voicePool';
-import { LOOP_STEPS, noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
+import { noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
+import { TUNES, type Tune, type TuneId } from './tune';
 
 type Tone = typeof ToneModule;
 type Voice = ToneModule.FMSynth | ToneModule.MembraneSynth;
@@ -40,6 +41,9 @@ interface FmPatch {
   /** How long the FM brightness takes to settle, in seconds. */
   modDecay: number;
   db: number;
+  /** Carrier and modulator waves; a sine carrier under a square modulator unless a tune says so. */
+  carrier?: 'sine' | 'triangle' | 'square' | 'sawtooth' | 'fatsawtooth';
+  modulator?: 'sine' | 'triangle' | 'square' | 'sawtooth';
 }
 
 const patch = (p: FmPatch) => p;
@@ -170,6 +174,118 @@ const FM_PATCHES = {
   }),
 } satisfies Record<string, FmPatch>;
 
+interface NoiseSpec {
+  decay: number;
+  highpass: number;
+  db: number;
+  /** Above zero, the burst holds until the note ends and is then cut short: a gated sound. */
+  sustain?: number;
+}
+
+/** What each tune plays its music on. Tune a's values are the original patches, unchanged. */
+interface Kit {
+  bass: FmPatch;
+  lead: FmPatch;
+  arp: FmPatch;
+  /** The lead goes through a chorus. */
+  chorus: boolean;
+  kick: { pitchDecay: number; octaves: number; decay: number; db: number };
+  snare: NoiseSpec;
+  hat: NoiseSpec;
+}
+
+const KITS: Record<TuneId, Kit> = {
+  a: {
+    bass: FM_PATCHES.bass,
+    lead: FM_PATCHES.lead,
+    arp: FM_PATCHES.arp,
+    chorus: false,
+    kick: { pitchDecay: 0.04, octaves: 5, decay: 0.22, db: -4 },
+    snare: { decay: 0.13, highpass: 1500, db: -14 },
+    hat: { decay: 0.03, highpass: 8000, db: -26 },
+  },
+  // Bright and 1980s: a detuned saw lead under a chorus, a snappy saw bass, a gated snare.
+  b: {
+    bass: patch({
+      harmonicity: 1,
+      modulationIndex: 2,
+      attack: 0.002,
+      decay: 0.07,
+      sustain: 0.2,
+      release: 0.03,
+      modDecay: 0.05,
+      db: -7,
+      carrier: 'sawtooth',
+    }),
+    lead: patch({
+      harmonicity: 1,
+      modulationIndex: 1.2,
+      attack: 0.008,
+      decay: 0.2,
+      sustain: 0.55,
+      release: 0.15,
+      modDecay: 0.25,
+      db: -14,
+      carrier: 'fatsawtooth',
+    }),
+    arp: patch({
+      harmonicity: 3,
+      modulationIndex: 3,
+      attack: 0.002,
+      decay: 0.09,
+      sustain: 0,
+      release: 0.05,
+      modDecay: 0.07,
+      db: -19,
+    }),
+    chorus: true,
+    kick: { pitchDecay: 0.03, octaves: 7, decay: 0.2, db: -3 },
+    // The held burst is kept short and low: at full length it read as static over the tune.
+    snare: { decay: 0.05, highpass: 1400, db: -19, sustain: 0.3 },
+    hat: { decay: 0.025, highpass: 9000, db: -30 },
+  },
+  // Playful and 1990s: a round plucky bass, a square-ish lead, short bright saw stabs, busy tight hats.
+  c: {
+    bass: patch({
+      harmonicity: 1,
+      modulationIndex: 1.5,
+      attack: 0.002,
+      decay: 0.08,
+      sustain: 0.05,
+      release: 0.04,
+      modDecay: 0.05,
+      db: -5,
+      carrier: 'triangle',
+    }),
+    lead: patch({
+      harmonicity: 1,
+      modulationIndex: 2,
+      attack: 0.005,
+      decay: 0.15,
+      sustain: 0.5,
+      release: 0.08,
+      modDecay: 0.15,
+      db: -14,
+      carrier: 'square',
+    }),
+    arp: patch({
+      harmonicity: 1,
+      modulationIndex: 5,
+      attack: 0.006,
+      decay: 0.07,
+      sustain: 0.2,
+      release: 0.03,
+      modDecay: 0.08,
+      db: -18,
+      carrier: 'sawtooth',
+    }),
+    chorus: false,
+    kick: { pitchDecay: 0.035, octaves: 5, decay: 0.18, db: -4 },
+    snare: { decay: 0.1, highpass: 1800, db: -13 },
+    hat: { decay: 0.02, highpass: 9000, db: -28 },
+  },
+};
+
 /** One-shot voice -> FM patch (peep is a whistle without the vibrato) and polyphony. */
 const VOICES: Record<
   Exclude<VoiceName, 'thump'>,
@@ -226,9 +342,13 @@ class ToneBackend implements Backend {
   private musicMuted = false;
   private paused = false;
 
-  constructor(t: Tone, ctx: AudioContext) {
+  private readonly tune: Tune;
+
+  constructor(t: Tone, ctx: AudioContext, tune: Tune) {
     this.t = t;
     this.ctx = ctx;
+    this.tune = tune;
+    const kit = KITS[tune.id];
 
     const out = this.own(new t.Gain(t.dbToGain(MASTER_DB)));
     const limiter = this.own(new t.Limiter(LIMITER_DB));
@@ -241,21 +361,21 @@ class ToneBackend implements Backend {
     this.heartBus = this.own(new t.Gain(1)).connect(this.muteGain);
     this.cueBus = this.own(new t.Gain(1)).connect(this.muteGain);
 
-    this.bass = this.fm(FM_PATCHES.bass, this.musicCut);
-    this.lead = this.fm(FM_PATCHES.lead, this.musicCut);
-    this.arp = this.fm(FM_PATCHES.arp, this.musicCut);
-    this.arpDouble = this.fm(FM_PATCHES.arp, this.musicCut);
+    this.bass = this.fm(kit.bass, this.musicCut);
+    this.lead = this.fm(kit.lead, kit.chorus ? this.chorus() : this.musicCut);
+    this.arp = this.fm(kit.arp, this.musicCut);
+    this.arpDouble = this.fm(kit.arp, this.musicCut);
 
     this.kick = this.own(
       new t.MembraneSynth({
-        pitchDecay: 0.04,
-        octaves: 5,
-        envelope: { attack: 0.001, decay: 0.22, sustain: 0, release: 0.05 },
-        volume: -4,
+        pitchDecay: kit.kick.pitchDecay,
+        octaves: kit.kick.octaves,
+        envelope: { attack: 0.001, decay: kit.kick.decay, sustain: 0, release: 0.05 },
+        volume: kit.kick.db,
       }),
     ).connect(this.musicCut);
-    this.snare = this.noise(0.13, 1500, -14);
-    this.hat = this.noise(0.03, 8000, -26);
+    this.snare = this.noise(kit.snare);
+    this.hat = this.noise(kit.hat);
   }
 
   // --- construction helpers ------------------------------------------------
@@ -270,8 +390,8 @@ class ToneBackend implements Backend {
       new this.t.FMSynth({
         harmonicity: p.harmonicity,
         modulationIndex: p.modulationIndex,
-        oscillator: { type: 'sine' },
-        modulation: { type: 'square' },
+        oscillator: { type: p.carrier ?? 'sine' },
+        modulation: { type: p.modulator ?? 'square' },
         envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
         modulationEnvelope: {
           attack: p.attack,
@@ -286,15 +406,25 @@ class ToneBackend implements Backend {
     return synth;
   }
 
-  private noise(decay: number, highpass: number, db: number): ToneModule.NoiseSynth {
+  /** A chorus in front of the music bus; the lead plugs into it. */
+  private chorus(): ToneModule.Chorus {
+    const chorus = this.own(
+      new this.t.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.6, wet: 0.5 }),
+    );
+    chorus.start();
+    chorus.connect(this.musicCut);
+    return chorus;
+  }
+
+  private noise(spec: NoiseSpec): ToneModule.NoiseSynth {
     const synth = this.own(
       new this.t.NoiseSynth({
         noise: { type: 'white' },
-        envelope: { attack: 0.001, decay, sustain: 0, release: 0.02 },
-        volume: db,
+        envelope: { attack: 0.001, decay: spec.decay, sustain: spec.sustain ?? 0, release: 0.02 },
+        volume: spec.db,
       }),
     );
-    synth.chain(this.own(new this.t.Filter(highpass, 'highpass')), this.musicCut);
+    synth.chain(this.own(new this.t.Filter(spec.highpass, 'highpass')), this.musicCut);
     return synth;
   }
 
@@ -322,7 +452,7 @@ class ToneBackend implements Backend {
     for (const e of events) part.add(`${e.time * st}i`, e);
     part.loop = true;
     part.loopStart = 0;
-    part.loopEnd = `${LOOP_STEPS * st}i`;
+    part.loopEnd = `${this.tune.loopSteps * st}i`;
     part.start(0);
     this.part = part;
 
@@ -605,7 +735,7 @@ export function nudgeContext(): void {
  * caller's user gesture: the AudioContext is created and nudged awake there,
  * because iOS will not unlock one created or resumed after an await.
  */
-export async function loadToneBackend(): Promise<Backend> {
+export async function loadToneBackend(tune: Tune = TUNES.a): Promise<Backend> {
   const Ctor =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -627,7 +757,7 @@ export async function loadToneBackend(): Promise<Backend> {
     Tone.setContext(ctx, true);
     await Tone.start();
     if (mine !== attempt) throw new Error('superseded');
-    return new ToneBackend(Tone, ctx);
+    return new ToneBackend(Tone, ctx, tune);
   } catch (err) {
     ctx.close().catch(() => {});
     throw err;

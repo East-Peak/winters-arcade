@@ -3,6 +3,7 @@
  * loaded lazily: nothing here touches the AudioContext until `start()`.
  */
 import { loadToneBackend, nudgeContext } from './toneBackend';
+import { TUNES, type TuneId } from './tune';
 import { createEngine, type AudioEngine, type Visibility } from './engine';
 
 export type { AudioEngine } from './engine';
@@ -16,10 +17,11 @@ const documentVisibility: Visibility = {
   },
 };
 
-export function createAudioEngine(): AudioEngine {
+export function createAudioEngine(tune: TuneId = 'a'): AudioEngine {
   return createEngine({
+    tune: TUNES[tune],
     // Runs synchronously inside the tap-to-start gesture; tone itself is imported lazily within.
-    loadBackend: loadToneBackend,
+    loadBackend: () => loadToneBackend(TUNES[tune]),
     nudge: nudgeContext,
     visibility: documentVisibility,
   });

@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEngine, type Backend, type EngineDeps } from './engine';
 import { expandLoop, HURRY_BPM, targetBpm } from './score';
 import { oneShot } from './oneshots';
+import { expandLoopB } from './scoreB';
+import { expandLoopC } from './scoreC';
+import { TUNES } from './tune';
 
 function fakeBackend() {
   const calls: string[] = [];
@@ -687,5 +690,36 @@ describe('the music choice (music off keeps every other sound)', () => {
     engine.setMusicOff(false);
     expect(backend.calls).not.toContain('stopLoop');
     expect(backend.calls).not.toContain('scheduleLoop');
+  });
+});
+
+describe('tune b', () => {
+  it('schedules its own loop at its own tempos, and hurries at its own pace', async () => {
+    const { engine, backend, advance } = await started({ tune: TUNES.b });
+    engine.startMusic();
+    expect(backend.loop).toEqual(expandLoopB());
+    expect(backend.bpm).toBe(124);
+    engine.setHurry(true);
+    for (let i = 0; i < 400; i++) {
+      advance(0.1);
+      engine.setTerrain(0);
+    }
+    expect(backend.bpm).toBe(TUNES.b.hurryBpm);
+  });
+
+  it('leaves tune a alone when no tune is given', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    expect(backend.loop).toEqual(expandLoop());
+    expect(backend.bpm).toBe(targetBpm(0));
+  });
+});
+
+describe('tune c', () => {
+  it('schedules its own loop at its own flat tempo', async () => {
+    const { engine, backend } = await started({ tune: TUNES.c });
+    engine.startMusic();
+    expect(backend.loop).toEqual(expandLoopC());
+    expect(backend.bpm).toBe(150);
   });
 });

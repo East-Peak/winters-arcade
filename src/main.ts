@@ -1,5 +1,6 @@
 import './ui/style.css';
 import { createAudioEngine } from './audio';
+import { parseTune } from './audio/tune';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot, putInFront } from './app/autopilot';
 import {
@@ -82,7 +83,9 @@ const fly = params.has('fly') ? createFlyMode(window, stage, Number(params.get('
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
 
-const audio: AudioPort = DEV_AIDS && params.has('silent') ? SILENT : createAudioEngine();
+/** `?tune=a|b|c` (any build) picks the music; no parameter is tune a. */
+const audio: AudioPort =
+  DEV_AIDS && params.has('silent') ? SILENT : createAudioEngine(parseTune(params));
 const hud = createHud();
 /** Play time: the wall clock with every pause taken out. */
 const clock = createPauseClock(() => performance.now());
