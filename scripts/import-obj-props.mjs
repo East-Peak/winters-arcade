@@ -12,8 +12,11 @@ const ANIMALS = {
   sheep: { file: 'Sheep', length: 1.2 },
   pig: { file: 'Pig', length: 1.3 },
   llama: { file: 'Llama', height: 1.7 },
-  pug: { file: 'Pug', length: 0.55 },
+  pug: { file: 'Pug', height: 0.3 },
 };
+
+/** The far stand-in of each animal is its own model with the vertices clustered on a grid, this many triangles. */
+const FAR = { min: 60, max: 120 };
 
 const folder = process.argv[2];
 if (!folder) {
@@ -26,10 +29,11 @@ for (const [name, { file, ...target }] of Object.entries(ANIMALS)) {
     readFileSync(join(folder, `${file}.obj`), 'utf8'),
     readFileSync(join(folder, `${file}.mtl`), 'utf8'),
     target,
+    FAR,
   );
   built[name] = a;
   console.log(
-    `${name}: ${a.tris.length / 3} triangles, size ${a.size.join(' x ')} m, ${a.flipped ? 'turned round to face +z' : 'already facing +z'}`,
+    `${name}: ${a.tris.length / 3} triangles, size ${a.size.join(' x ')} m, ${a.far.tris.length / 3} far (cell ${a.far.cell} mm), ${a.flipped ? 'turned round to face +z' : 'already facing +z'}`,
   );
 }
 const out = new URL('../src/render/props/animals.generated.ts', import.meta.url);

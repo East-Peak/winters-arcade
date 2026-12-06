@@ -37,14 +37,16 @@ describe('the animals', () => {
     ]);
   });
 
-  it('stated sizes are the real ones: a cow and a horse 2.4 m long, a sheep 1.2 m, a pig 1.3 m, a llama 1.7 m tall, a pug 0.55 m', () => {
+  it('stated sizes are the real ones: a cow and a horse 2.4 m long, a sheep 1.2 m, a pig 1.3 m, a llama 1.7 m tall, a pug 0.3 m tall', () => {
     const size = (id: string): readonly number[] => animalProps.find((p) => p.id === id)!.size;
     expect(size('cow')[2]).toBeCloseTo(2.4, 1);
     expect(size('horse')[2]).toBeCloseTo(2.4, 1);
     expect(size('sheepDetail')[2]).toBeCloseTo(1.2, 1);
     expect(size('pig')[2]).toBeCloseTo(1.3, 1);
     expect(size('llama')[1]).toBeCloseTo(1.7, 1);
-    expect(size('dog')[2]).toBeCloseTo(0.55, 2);
+    expect(size('dog')[1]).toBeCloseTo(0.3, 2);
+    // A pug is longer than it is tall.
+    expect(size('dog')[2]).toBeGreaterThan(size('dog')[1]!);
   });
 
   it('have a palette color for every color of their data, and no two are the same', () => {

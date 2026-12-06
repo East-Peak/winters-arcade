@@ -65,7 +65,7 @@ export const sheepDetail = (b: PropBuilder): void => draw(b, 'sheep');
 export const pig = (b: PropBuilder): void => draw(b, 'pig');
 /** A brown llama with a cream patch: 1.7 m to the top of its head. */
 export const llama = (b: PropBuilder): void => draw(b, 'llama');
-/** A fawn pug with a dark face: 0.55 m long. */
+/** A fawn pug with a dark face: 0.3 m tall, 0.4 m long. */
 export const dog = (b: PropBuilder): void => draw(b, 'pug');
 
 const family = 'animals';

@@ -6,6 +6,7 @@ import {
   normalizeVertices,
   parseMtl,
   parseObj,
+  simplify,
   srgbHex,
   triangulate,
 } from '../../../scripts/lib/objProps.mjs';
@@ -230,5 +231,81 @@ describe('emitModule', () => {
     expect(text.endsWith('\n')).toBe(true);
     // Deterministic: the same input gives the same text.
     expect(emitModule({ cow: a }, 'Some Pack')).toBe(text);
+  });
+});
+
+/** A flat sheet of 12 x 12 quads (288 triangles, 100 mm apart) lying on y = 0, its left half color 0 and right half 1. */
+function sheet(): { positions: number[]; tris: number[]; triColor: number[] } {
+  const n = 13;
+  const positions: number[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) positions.push(i * 100, 0, j * 100);
+  const tris: number[] = [];
+  const triColor: number[] = [];
+  for (let j = 0; j < n - 1; j++)
+    for (let i = 0; i < n - 1; i++) {
+      const [a, b, c, d] = [j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i];
+      tris.push(a, c, b, a, d, c);
+      triColor.push(i < 6 ? 0 : 1, i < 6 ? 0 : 1);
+    }
+  return { positions, tris, triColor };
+}
+
+describe('simplify', () => {
+  it('clusters vertices on a coarse grid until the triangle count is in range, and says the cell it used', () => {
+    const far = simplify(sheet(), { min: 20, max: 80 });
+    expect(far.tris.length / 3).toBeGreaterThanOrEqual(20);
+    expect(far.tris.length / 3).toBeLessThanOrEqual(80);
+    expect(far.cell).toBeGreaterThan(100);
+    expect(far.positions.length / 3).toBeLessThan(169);
+  });
+
+  it('keeps both color regions, one color per triangle, indices inside the list', () => {
+    const far = simplify(sheet(), { min: 20, max: 80 });
+    expect(far.triColor).toHaveLength(far.tris.length / 3);
+    expect(new Set(far.triColor)).toEqual(new Set([0, 1]));
+    expect(Math.max(...far.tris)).toBeLessThan(far.positions.length / 3);
+  });
+
+  it('keeps the winding (the sheet still faces one way), and no triangle twice or collapsed', () => {
+    const far = simplify(sheet(), { min: 20, max: 80 });
+    const seen = new Set<string>();
+    for (let t = 0; t < far.tris.length; t += 3) {
+      const [a, b, c] = [far.tris[t]!, far.tris[t + 1]!, far.tris[t + 2]!];
+      expect(new Set([a, b, c]).size).toBe(3);
+      const key = [a, b, c].sort((x, y) => x - y).join(',');
+      expect(seen.has(key)).toBe(false);
+      seen.add(key);
+      const p = (i: number): number[] => far.positions.slice(i * 3, i * 3 + 3);
+      const [pa, pb, pc] = [p(a), p(b), p(c)];
+      const ny = (pb[2]! - pa[2]!) * (pc[0]! - pa[0]!) - (pb[0]! - pa[0]!) * (pc[2]! - pa[2]!);
+      expect(ny).toBeGreaterThan(0);
+    }
+  });
+
+  it('stands the result on y = 0 and refuses a range no cell size reaches', () => {
+    const lifted = sheet();
+    for (let i = 1; i < lifted.positions.length; i += 3) lifted.positions[i] = 400;
+    const far = simplify(lifted, { min: 20, max: 80 });
+    expect(Math.min(...far.positions.filter((_, i) => i % 3 === 1))).toBe(0);
+    expect(() => simplify(sheet(), { min: 500, max: 600 })).toThrow(/range/);
+  });
+});
+
+describe('buildAnimal far model', () => {
+  it('carries a simplified copy of the same animal, in the same colors', () => {
+    const grid = sheet();
+    const verts: string[] = [];
+    for (let i = 0; i < grid.positions.length; i += 3)
+      verts.push(
+        `v ${grid.positions[i]! / 100} ${grid.positions[i + 1]! / 100} ${grid.positions[i + 2]! / 100}`,
+      );
+    const faces: string[] = [];
+    for (let t = 0; t < grid.tris.length; t += 3)
+      faces.push(`f ${grid.tris[t]! + 1} ${grid.tris[t + 1]! + 1} ${grid.tris[t + 2]! + 1}`);
+    const obj = `${verts.join('\n')}\nusemtl Hide\n${faces.join('\n')}\n`;
+    const a = buildAnimal(obj, MTL, { length: 1.2 }, { min: 20, max: 80 });
+    expect(a.far!.tris.length / 3).toBeLessThanOrEqual(80);
+    expect(a.far!.tris.length).toBeLessThan(a.tris.length);
+    expect(emitModule({ x: a }, 'p')).toContain('far:');
   });
 });

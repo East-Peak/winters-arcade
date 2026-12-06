@@ -107,8 +107,74 @@ export function normalizeVertices(vertices, target) {
   };
 }
 
+/**
+ * A coarser copy of a model, by vertex clustering: vertices that fall in the same cell of a grid (`cell` mm) become one
+ * (their mean), triangles that collapse or repeat are dropped, and each survivor keeps its color and its winding. The cell
+ * is the one that leaves the most triangles within `max` (and at least `min`). The result stands on y = 0 again.
+ */
+export function simplify({ positions, tris, triColor }, { min, max }) {
+  const count = positions.length / 3;
+  const at = (i, axis) => positions[i * 3 + axis];
+  const run = (cell) => {
+    const slots = new Map();
+    const owner = [];
+    const sums = [];
+    for (let i = 0; i < count; i++) {
+      const key = [0, 1, 2].map((a) => Math.floor(at(i, a) / cell)).join(',');
+      let slot = slots.get(key);
+      if (slot === undefined) {
+        slot = sums.length;
+        slots.set(key, slot);
+        sums.push([0, 0, 0, 0]);
+      }
+      owner.push(slot);
+      for (let a = 0; a < 3; a++) sums[slot][a] += at(i, a);
+      sums[slot][3]++;
+    }
+    const seen = new Set();
+    const keep = [];
+    const color = [];
+    for (let t = 0; t < tris.length / 3; t++) {
+      const ids = [0, 1, 2].map((k) => owner[tris[t * 3 + k]]);
+      if (new Set(ids).size < 3) continue;
+      const key = [...ids].sort((a, b) => a - b).join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      keep.push(...ids);
+      color.push(triColor[t]);
+    }
+    return { sums, keep, color };
+  };
+  let best = null;
+  let cell = 0;
+  for (let c = 20; c <= 600; c += 5) {
+    const r = run(c);
+    const n = r.keep.length / 3;
+    if (n <= max && n >= min && (best === null || n > best.keep.length / 3)) {
+      best = r;
+      cell = c;
+    }
+  }
+  if (best === null)
+    throw new RangeError(`no cell size gives ${min} to ${max} triangles (the range)`);
+  // Only the vertices a triangle still uses, renumbered.
+  const used = [...new Set(best.keep)].sort((a, b) => a - b);
+  const slot = new Map(used.map((id, i) => [id, i]));
+  const out = used.flatMap((id) => {
+    const [x, y, z, n] = best.sums[id];
+    return [Math.round(x / n), Math.round(y / n), Math.round(z / n)];
+  });
+  const floor = Math.min(...out.filter((_, i) => i % 3 === 1));
+  return {
+    positions: out.map((v, i) => (i % 3 === 1 ? v - floor : v)),
+    tris: best.keep.map((id) => slot.get(id)),
+    triColor: best.color,
+    cell,
+  };
+}
+
 /** One animal from its files: millimeter positions, triangle indices, a color index per triangle, sRGB colors. */
-export function buildAnimal(objText, mtlText, target) {
+export function buildAnimal(objText, mtlText, target, farRange) {
   const { vertices, faces } = parseObj(objText);
   const materials = parseMtl(mtlText);
   const tris = triangulate(faces);
@@ -137,7 +203,7 @@ export function buildAnimal(objText, mtlText, target) {
     const v = positions.filter((_, i) => i % 3 === axis);
     return (Math.max(...v) - Math.min(...v)) / 1000;
   };
-  return {
+  const model = {
     positions,
     tris: tris.flatMap((t) => t.ids.map((id) => slot.get(id))),
     triColor,
@@ -146,6 +212,9 @@ export function buildAnimal(objText, mtlText, target) {
     flipped,
     scale,
   };
+  return farRange
+    ? { ...model, far: simplify({ positions, tris: model.tris, triColor }, farRange) }
+    : model;
 }
 
 /** The generated TypeScript module: each animal by name, as plain arrays. */
@@ -154,7 +223,7 @@ export function emitModule(animals, source) {
   const body = Object.entries(animals)
     .map(
       ([name, a]) =>
-        `  ${name}: {\n    size: ${list(a.size)},\n    colors: ${list(a.colors.map((c) => `0x${c.toString(16).padStart(6, '0')}`))},\n    positions: ${list(a.positions)},\n    tris: ${list(a.tris)},\n    triColor: ${list(a.triColor)},\n  },`,
+        `  ${name}: {\n    size: ${list(a.size)},\n    colors: ${list(a.colors.map((c) => `0x${c.toString(16).padStart(6, '0')}`))},\n    positions: ${list(a.positions)},\n    tris: ${list(a.tris)},\n    triColor: ${list(a.triColor)},${a.far ? `\n    far: { positions: ${list(a.far.positions)}, tris: ${list(a.far.tris)}, triColor: ${list(a.far.triColor)} },` : ''}\n  },`,
     )
     .join('\n');
   return `
@@ -162,13 +231,19 @@ export function emitModule(animals, source) {
 // Source: ${source}, license Creative Commons Zero 1.0 (public domain); see ASSETS.md.
 // Meters, origin at ground contact, centered in x and z, front facing +z. positions are millimeters
 // (x, y, z per vertex), tris are vertex indices (three per triangle), triColor indexes colors (0xRRGGBB).
+// far is a coarser copy made by clustering the vertices on a grid.
 
-export interface AnimalData {
-  readonly size: readonly [number, number, number];
-  readonly colors: readonly number[];
+export interface AnimalMesh {
   readonly positions: readonly number[];
   readonly tris: readonly number[];
   readonly triColor: readonly number[];
+}
+
+export interface AnimalData extends AnimalMesh {
+  readonly size: readonly [number, number, number];
+  readonly colors: readonly number[];
+  /** A simplified copy of the same animal for the far distance (vertex clustering), in the same colors. */
+  readonly far?: AnimalMesh;
 }
 
 export const ANIMAL_DATA: Readonly<Record<string, AnimalData>> = {

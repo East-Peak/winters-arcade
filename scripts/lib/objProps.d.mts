@@ -15,7 +15,18 @@ export interface BuiltAnimal {
   size: Vec;
   flipped: boolean;
   scale: number;
+  far?: Mesh & { cell: number };
 }
+export interface Mesh {
+  positions: number[];
+  tris: number[];
+  triColor: number[];
+}
+export interface Range {
+  min: number;
+  max: number;
+}
+export function simplify(model: Mesh, range: Range): Mesh & { cell: number };
 export function parseMtl(text: string): Record<string, Vec>;
 export function parseObj(text: string): { vertices: Vec[]; faces: ObjFace[] };
 export function triangulate(faces: ObjFace[]): ObjFace[];
@@ -25,5 +36,10 @@ export function normalizeVertices(
   vertices: readonly (readonly number[])[],
   target: Target,
 ): { vertices: number[][]; flipped: boolean; scale: number };
-export function buildAnimal(objText: string, mtlText: string, target: Target): BuiltAnimal;
+export function buildAnimal(
+  objText: string,
+  mtlText: string,
+  target: Target,
+  farRange?: Range,
+): BuiltAnimal;
 export function emitModule(animals: Record<string, BuiltAnimal>, source: string): string;
