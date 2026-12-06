@@ -1,12 +1,13 @@
-const FONT_CSS =
+/** Also preloaded from index.html (same URL, so the browser reuses that fetch): keep the two in step. */
+export const FONT_CSS =
   'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bungee&display=swap';
 export const BANNER_FONT = "'Bungee', Impact, 'Arial Black', sans-serif";
 /** How long to wait for the banner typeface before drawing the course with the fallback. */
-const FONT_WAIT_MS = 1200;
+const FONT_WAIT_MS = 600;
 
 /**
- * The display faces are a nicety: fetched without blocking first paint, with fallbacks
- * in the CSS. Resolves once the stylesheet has arrived (or failed).
+ * The display faces are a nicety: index.html preloads the stylesheet while the bundle downloads,
+ * so this usually finds it already there; fallbacks in the CSS cover the rest. Resolves once the stylesheet has arrived (or failed).
  */
 function loadStylesheet(): Promise<void> {
   return new Promise((resolve) => {
