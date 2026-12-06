@@ -1,7 +1,8 @@
 /**
  * The race ladder's maths. The lane is a vertical ruler of time gaps at the right edge, front
  * of the race UP, and every dot stands at its true gap: equal seconds are equal distance, ahead
- * or behind. Positions are percent down the lane (`y`).
+ * or behind. The scale is linear at any moment; its range (zoom.ts) steps to fit the race.
+ * Positions are percent down the lane (`y`).
  */
 import type { RaceGroup } from '../../game/situation';
 import { TUNING } from '../../sim';
@@ -11,22 +12,23 @@ export const YOU_Y = 62;
 const YOU_AT = 100 - YOU_Y;
 /** Dots keep this far (percent) from either end of the lane. */
 export const EDGE = 3;
-/** Seconds the lane shows behind you: all the room under you, which sets the scale. */
-export const BEHIND_S = 10;
-/** Percent of the lane for one second of gap, the same up the road and down it. */
-export const PCT_PER_S = (YOU_AT - EDGE) / BEHIND_S;
-/** Seconds the lane shows up the road, on that same scale (about 17). A gap beyond it pins to the end. */
-export const AHEAD_S = (100 - EDGE - YOU_AT) / PCT_PER_S;
+/** Percent of the lane above you, and below you, that gaps can use. */
+export const AHEAD_ROOM = 100 - EDGE - YOU_AT;
+export const BEHIND_ROOM = YOU_AT - EDGE;
 
-/** Time gap (+ ahead, − behind) → percent up from the bottom of the lane. */
-function gapToAt(t: number): number {
+/**
+ * Time gap (+ ahead, − behind) → percent up from the bottom of the lane. `range` is the seconds
+ * from you to the top of the lane; the same seconds-per-percent holds below you, so the lane
+ * shows BEHIND_ROOM / AHEAD_ROOM as many seconds behind. A gap beyond either end pins to it.
+ */
+function gapToAt(t: number, range: number): number {
   if (!Number.isFinite(t)) return YOU_AT;
-  return Math.min(100 - EDGE, Math.max(EDGE, YOU_AT + t * PCT_PER_S));
+  return Math.min(100 - EDGE, Math.max(EDGE, YOU_AT + (t * AHEAD_ROOM) / range));
 }
 
 /** Time gap (+ ahead, − behind) → percent down the lane: ahead is toward the top. */
-export function gapToY(t: number): number {
-  return 100 - gapToAt(t);
+export function gapToY(t: number, range: number): number {
+  return 100 - gapToAt(t, range);
 }
 
 /** On your wheel: close enough along the road to be in your draft, so drawn against you. */
@@ -58,15 +60,14 @@ export interface GroupPlacement {
   readonly own: boolean;
 }
 
-/** Ticks every 5 s: 10 s behind, 15 s ahead. */
-export const TICKS = [-10, -5, 5, 10, 15] as const;
-
 /** Sizes along the lane in percent of its height (pixel size / lane height). */
 export interface LayoutOptions {
   /** One dot pitch, which a pill's length is counted in. */
   readonly pitch: number;
   /** Just the ref's striped box, which must stay inside the lane. */
   readonly motoBox: number;
+  /** Seconds from you to the top of the lane (see zoom.ts). */
+  readonly range: number;
   /** The ref's gap, on the same ruler as everyone. */
   readonly motoGap?: number;
   readonly riders?: readonly {
@@ -83,8 +84,18 @@ export interface RadarLayout {
   readonly motoY: number;
 }
 
+/** A rider's gap as drawn: their own when known, else their group's. NaN when neither is a number. */
+export function riderGap(
+  kit: number,
+  group: RaceGroup,
+  known: ReadonlyMap<number, { readonly gap: number }>,
+): number {
+  const own = known.get(kit)?.gap;
+  return own !== undefined && Number.isFinite(own) ? own : group.gap;
+}
+
 export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): RadarLayout {
-  const none: RadarLayout = { dots: [], groups: [], motoY: gapToY(opts.motoGap ?? 0) };
+  const none: RadarLayout = { dots: [], groups: [], motoY: gapToY(opts.motoGap ?? 0, opts.range) };
   const mine = groups.findIndex((g) => g.hasPlayer);
   const own = groups[mine];
   if (!own) return none;
@@ -93,7 +104,7 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
 
   /** A gap with no real number has no true place: it pins to the end of the lane on its side. */
   const place = (gap: number, up: boolean): number =>
-    Number.isFinite(gap) ? gapToY(gap) : up ? EDGE : 100 - EDGE;
+    Number.isFinite(gap) ? gapToY(gap, opts.range) : up ? EDGE : 100 - EDGE;
 
   const dots: DotPlacement[] = [];
   const placed: GroupPlacement[] = [];
@@ -102,8 +113,7 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
     // Each rider stands at their own gap; one with none known stands at the group's.
     const ys = g.riders.map((r) => {
       if (r.isPlayer) return YOU_Y;
-      const theirs = known.get(r.kit)?.gap;
-      return place(theirs !== undefined && Number.isFinite(theirs) ? theirs : g.gap, up);
+      return place(riderGap(r.kit, g, known), up);
     });
     g.riders.forEach((r, i) =>
       dots.push({
@@ -131,6 +141,6 @@ export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): 
   });
 
   const half = opts.motoBox / 2;
-  const motoY = Math.min(100 - half, Math.max(half, gapToY(opts.motoGap ?? 0)));
+  const motoY = Math.min(100 - half, Math.max(half, gapToY(opts.motoGap ?? 0, opts.range)));
   return { dots, groups: placed, motoY };
 }

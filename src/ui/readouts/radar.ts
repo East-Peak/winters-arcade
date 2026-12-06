@@ -7,7 +7,7 @@
 import type { RiderReadout } from '../../game/readout';
 import type { Situation } from '../../game/situation';
 import { el } from '../dom';
-import { gapToY, layoutRadar, TICKS, YOU_Y } from './bunch';
+import { AHEAD_ROOM, BEHIND_ROOM, gapToY, layoutRadar, riderGap, YOU_Y } from './bunch';
 import { attrSetter, flagSetter, hiddenSetter, numVarSetter, pinSetter, textSetter } from './cache';
 import { motoIcon } from './icons';
 import {
@@ -20,6 +20,7 @@ import {
   type LadderEntry,
 } from './ladder';
 import { createGapHistory } from './trend';
+import { createZoom, ticksFor } from './zoom';
 
 /** The one line about the move under THE RACE: its words and what kind of thing it says. */
 export interface Tactic {
@@ -44,8 +45,20 @@ export interface Radar {
 const LEADER_PX = 8;
 
 /** Until the lane has been measured (once, by a ResizeObserver) assume these CSS sizes. */
+const MAX_TICKS = 5;
 const DEFAULT_LANE_PX = 400;
 const DEFAULT_SIZES = { pitch: 12, box: 9, line: 18, pad: 2, lines: 2 } as const;
+
+/** Sets `top` in percent, writing only when it moves a tenth. */
+function topSetter(node: HTMLElement): (pct: number) => void {
+  let last = Number.NaN;
+  return (pct) => {
+    const q = Math.round(pct * 10) / 10;
+    if (q === last) return;
+    last = q;
+    node.style.top = `${q}%`;
+  };
+}
 
 function createDot(colour: string, isYou: boolean, trim?: string) {
   const body = el('i', 'wr-rdot-body');
@@ -156,15 +169,12 @@ export function createRadar(
   trims: readonly string[] = [],
   tactics = false,
 ): Radar {
-  const ticks = TICKS.map((t) => {
-    const tick = el(
-      'span',
-      'wr-tick',
-      el('i', 'wr-tick-line'),
-      el('b', 'wr-tick-label', `${Math.abs(t)}s`),
-    );
-    tick.style.top = `${gapToY(t)}%`;
-    return tick;
+  // The most ticks any range puts on the lane (both sides); each is moved and relabeled as the range changes.
+  const ticks = Array.from({ length: MAX_TICKS }, () => {
+    const line = el('i', 'wr-tick-line');
+    const label = el('b', 'wr-tick-label');
+    const root = el('span', 'wr-tick', line, label);
+    return { root, hide: hiddenSetter(root), setLabel: textSetter(label), top: topSetter(root) };
   });
   const pills = kits.map(createPill);
   const dots = kits.map((colour, kit) => createDot(colour, kit === 0, trims[kit]));
@@ -175,7 +185,7 @@ export function createRadar(
   const lane = el(
     'div',
     'wr-rlane',
-    ...ticks,
+    ...ticks.map((t) => t.root),
     ...pills.map((p) => p.root),
     // You are drawn after the rivals, and the ref after everyone.
     ...dots.slice(1).map((d) => d.root),
@@ -243,13 +253,34 @@ export function createRadar(
 
   /** Every rider's gap to you over the last few race seconds: the trend words come from it. */
   const history = createGapHistory();
+  /** How far the lane reaches: it steps to fit the farthest rider (see zoom.ts). */
+  const zoom = createZoom();
 
   return {
     root,
     update(situation, riders, time, tactic) {
       for (const r of riders) history.record(r.kit, time, r.gap);
       if (tactics) tacticLine.set(tactic);
+      const known = new Map(riders.map((r) => [r.kit, r]));
+      const range = zoom.update(
+        time,
+        situation.groups.flatMap((g) =>
+          g.riders.filter((r) => !r.isPlayer).map((r) => riderGap(r.kit, g, known)),
+        ),
+      );
+      const marks = ticksFor(zoom.target());
+      const behindReach = (range * BEHIND_ROOM) / AHEAD_ROOM;
+      ticks.forEach((tick, i) => {
+        const mark = marks[i];
+        // While the range eases, a tick the lane no longer reaches waits out of sight.
+        const reaches = mark && (mark.t > 0 ? mark.t <= range : -mark.t <= behindReach);
+        tick.hide(!reaches);
+        if (!mark || !reaches) return;
+        tick.setLabel(mark.label);
+        tick.top(gapToY(mark.t, range));
+      });
       const layout = layoutRadar(situation.groups, {
+        range,
         pitch: sizes.pitch,
         motoBox: sizes.motoBox,
         motoGap: situation.moto.gap,
@@ -321,6 +352,7 @@ export function createRadar(
     reset() {
       setWatching(false);
       history.clear();
+      zoom.reset();
       for (const dot of dots) dot.windUp(false);
     },
     dispose() {

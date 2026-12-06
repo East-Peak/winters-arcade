@@ -80,8 +80,25 @@ describe('ladderEntries', () => {
   const did = (kit: number): GapTrend => (kit === 4 ? 'closing' : kit === 0 ? 'steady' : 'opening');
   const entries = ladderEntries(groups, riders, did);
 
-  it('is you, then the groups, then the lone riders, then the ref, nearest first', () => {
-    expect(entries.map((e) => e.kind)).toEqual(['you', 'group', 'lone', 'ref']);
+  it('is you, the nearest up the road, the nearest behind, the ref, then everyone else', () => {
+    // Nobody is up the road here: you, the chaser, the ref, then the bunch.
+    expect(entries.map((e) => e.kind)).toEqual(['you', 'lone', 'ref', 'group']);
+  });
+
+  it('puts the nearest neighbour each way ahead of the ref and of farther groups', () => {
+    const e = ladderEntries(
+      [group([1], 9), group([2, 3], 2), group([0], 0), group([4, 5], -1), group([6], -6)],
+      [
+        rider(0, 0),
+        rider(1, 9),
+        rider(2, 2),
+        rider(3, 2.4),
+        rider(4, -1),
+        rider(5, -1.3),
+        rider(6, -6),
+      ],
+    );
+    expect(e.map((x) => x.key)).toEqual(['you', 'g2', 'g4', 'ref', 'k6', 'k1']);
   });
 
   it('names you, with where you are', () => {
@@ -129,7 +146,12 @@ describe('ladderEntries', () => {
   });
 
   it('puts the ref last, as a chip', () => {
-    expect(entries[3]).toMatchObject({ kind: 'ref', title: 'REF MOTO', hasGap: false, lines: 1 });
+    expect(entries.find((e) => e.kind === 'ref')).toMatchObject({
+      kind: 'ref',
+      title: 'REF MOTO',
+      hasGap: false,
+      lines: 1,
+    });
   });
 
   it('signs a gap up the road with a plus, and leaves the trend out when steady', () => {
@@ -258,16 +280,31 @@ describe('layoutLabels', () => {
     expect(by(out, 'l').mode).toBe('gap');
   });
 
-  it('never ends a label more than half its height toward you: no room means a label goes', () => {
+  it('moves a label toward you only for the labels stacked beyond it at the same end', () => {
+    // Two groups at the lane's end: both stay, stacked, the nearer one eased in by the other's height.
     const out = layoutLabels(
       [input('you', 'you', 248), input('a', 'group', 380), input('b', 'group', 390)],
       SIZE,
     );
-    for (const o of out.filter((x) => x.mode !== 'none' && x.key !== 'you')) {
-      const dot = o.key === 'a' ? 380 : 390;
-      expect(dot - o.centre).toBeLessThanOrEqual(o.height / 2 + 1e-9);
-    }
-    expect(by(out, 'b').mode).toBe('none');
+    expect(by(out, 'a').mode).toBe('full');
+    expect(by(out, 'b').mode).toBe('full');
+    expect(by(out, 'b').top).toBeGreaterThanOrEqual(by(out, 'a').top + heightOf(2) - 1e-9);
+    expect(by(out, 'b').top + heightOf(2)).toBeLessThanOrEqual(SIZE.laneH + 1e-9);
+    // A lone label with nothing beyond it still never ends more than half its height toward you.
+    const one = layoutLabels([input('you', 'you', 248), input('a', 'group', 395)], SIZE);
+    expect(395 - by(one, 'a').centre).toBeLessThanOrEqual(heightOf(2) / 2 + 1e-9);
+  });
+
+  it('shows two groups at the same end with equal gaps, one above the other', () => {
+    const out = layoutLabels(
+      [input('you', 'you', 248), input('a', 'group', 12), input('b', 'group', 12)],
+      SIZE,
+    );
+    expect(by(out, 'a').mode).toBe('full');
+    expect(by(out, 'b').mode).toBe('full');
+    expect(Math.abs(by(out, 'a').top - by(out, 'b').top)).toBeGreaterThanOrEqual(
+      heightOf(2) - 1e-9,
+    );
   });
 
   it('with six lone riders: five full labels, the sixth the gap alone, the rest nothing', () => {

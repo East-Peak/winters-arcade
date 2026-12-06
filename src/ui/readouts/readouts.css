@@ -201,11 +201,6 @@
   color: #b7b0c0;
 }
 
-/* The 10 s behind sits at the lane's end, under the 5 s: its label goes under its line, not over it. */
-.wr-tick:first-child .wr-tick-label {
-  top: 3px;
-}
-
 /* Pin layers fill the lane; JS moves them with percentage transforms of their own box. */
 .wr-pin {
   position: absolute;

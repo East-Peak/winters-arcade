@@ -151,8 +151,22 @@ export function ladderEntries(
         ? (groups[e.groupIndex]?.gap ?? Number.NaN)
         : (byKit.get(e.kit)?.gap ?? Number.NaN),
     );
-  entries.push(...pills.sort((a, b) => gapOf(a) - gapOf(b)));
-  entries.push(...singles.sort((a, b) => gapOf(a) - gapOf(b)));
+  const rest = [
+    ...pills.sort((a, b) => gapOf(a) - gapOf(b)),
+    ...singles.sort((a, b) => gapOf(a) - gapOf(b)),
+  ];
+  // Priority, which is what survives a crowded lane: you, the nearest label up the road and the
+  // nearest down it, the ref, then everyone else (groups before lone riders, nearest first).
+  const nearest = (up: boolean): LadderEntry | undefined =>
+    rest
+      .filter((e) => Number.isFinite(e.seconds) && e.seconds >= 0 === up)
+      .reduce<LadderEntry | undefined>(
+        (best, e) =>
+          best === undefined || Math.abs(e.seconds) < Math.abs(best.seconds) ? e : best,
+        undefined,
+      );
+  const near = [nearest(true), nearest(false)].filter((e) => e !== undefined);
+  entries.push(...near);
   entries.push({
     key: 'ref',
     kind: 'ref',
@@ -166,6 +180,7 @@ export function ladderEntries(
     trend: '',
     lines: 1,
   });
+  entries.push(...rest.filter((e) => !near.includes(e)));
   return entries;
 }
 
@@ -314,13 +329,27 @@ export function layoutLabels(inputs: readonly LabelInput[], size: LabelSize): La
     });
   };
   // Held inside the lane, a label may sit up to half its height toward you (hanging off the lane
-  // end); further than that there is no room for it, and it is never pulled in closer.
+  // end), plus the height of the labels stacked beyond it on its side (they are what pushes it in:
+  // groups pinned at the same end); further than that there is no room, and it is never pulled in
+  // closer. Its leader line still points at the dot.
   const pulledIn = (): boolean =>
     inputs.some((l, i) => {
       if (i === youAt || modes[i] === 'none') return false;
       const centre = (placed.tops[i] as number) + (placed.h[i] as number) / 2;
       const toward = l.y < pivotY ? centre - l.y : l.y - centre;
-      return toward > (placed.h[i] as number) / 2 + EPS;
+      const reach = (j: number): number => Math.abs(yOf(j) - pivotY);
+      const beyond = inputs.reduce(
+        (sum, other, j) =>
+          j !== i &&
+          j !== youAt &&
+          modes[j] !== 'none' &&
+          other.y < pivotY === l.y < pivotY &&
+          reach(j) >= reach(i)
+            ? sum + (placed.h[j] as number)
+            : sum,
+        0,
+      );
+      return toward > (placed.h[i] as number) / 2 + beyond + EPS;
     });
   while (touching() || pulledIn()) {
     const drop = modes

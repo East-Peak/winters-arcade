@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceGroup, SituationRider } from '../../game/situation';
 import {
-  AHEAD_S,
-  BEHIND_S,
+  AHEAD_ROOM,
+  BEHIND_ROOM,
   EDGE,
   gapToY,
   layoutRadar,
-  PCT_PER_S,
-  TICKS,
   YOU_Y,
   type RadarLayout,
 } from './bunch';
+
+/** The range the layout tests run at, and what one second is worth on it. */
+const RANGE = 20;
+const PCT_PER_S = AHEAD_ROOM / RANGE;
+const gy = (t: number): number => gapToY(t, RANGE);
 
 const rider = (kit: number, over: Partial<SituationRider> = {}): SituationRider => ({
   kit,
@@ -27,44 +30,47 @@ const group = (kits: number[], gap: number, over: Partial<RaceGroup> = {}): Race
   ...over,
 });
 
-describe('gapToY: a ruler of seconds', () => {
+describe('gapToY: a ruler of seconds at any range', () => {
   it('puts the player at 62% down, ahead toward the top and behind toward the bottom', () => {
-    expect(gapToY(0)).toBe(YOU_Y);
+    for (const range of [3, 20, 180]) {
+      expect(gapToY(0, range)).toBe(YOU_Y);
+      expect(gapToY(range / 10, range)).toBeLessThan(YOU_Y);
+      expect(gapToY(-range / 10, range)).toBeGreaterThan(YOU_Y);
+    }
     expect(YOU_Y).toBe(62);
-    expect(gapToY(2)).toBeLessThan(YOU_Y);
-    expect(gapToY(-2)).toBeGreaterThan(YOU_Y);
   });
 
   it('is linear: equal seconds are equal distance, ahead or behind', () => {
+    const range = 20;
+    const per = AHEAD_ROOM / range;
     for (const t of [0.5, 1, 3, 7, 10]) {
-      expect(YOU_Y - gapToY(t)).toBeCloseTo(t * PCT_PER_S, 9);
-      expect(gapToY(-t) - YOU_Y).toBeCloseTo(t * PCT_PER_S, 9);
+      expect(YOU_Y - gapToY(t, range)).toBeCloseTo(t * per, 9);
+      expect(gapToY(-t, range) - YOU_Y).toBeCloseTo(t * per, 9);
     }
-    expect(gapToY(8) - gapToY(12)).toBeCloseTo(4 * PCT_PER_S, 9);
-    expect(gapToY(1) - gapToY(2)).toBeCloseTo(gapToY(9) - gapToY(10), 9);
+    expect(gapToY(8, range) - gapToY(12, range)).toBeCloseTo(4 * per, 9);
+    expect(gapToY(1, range) - gapToY(2, range)).toBeCloseTo(
+      gapToY(9, range) - gapToY(10, range),
+      9,
+    );
   });
 
-  it('covers 10 s behind and about 17 s ahead before it pins to the lane ends', () => {
-    expect(BEHIND_S).toBe(10);
-    expect(AHEAD_S).toBeGreaterThanOrEqual(15);
-    expect(gapToY(-BEHIND_S)).toBeCloseTo(100 - EDGE, 9);
-    expect(gapToY(AHEAD_S)).toBeCloseTo(EDGE, 9);
-    expect(gapToY(15)).toBeGreaterThan(EDGE);
+  it('puts the range at the top of the lane, and the same scale below you reaches 35/59 as far', () => {
+    for (const range of [3, 8, 20, 60, 180]) {
+      expect(gapToY(range, range)).toBeCloseTo(EDGE, 9);
+      expect(gapToY(-(range * BEHIND_ROOM) / AHEAD_ROOM, range)).toBeCloseTo(100 - EDGE, 9);
+    }
   });
 
   it('pins a gap beyond the range to the lane end, and tolerates a non-number', () => {
-    expect(gapToY(60)).toBeCloseTo(EDGE, 9);
-    expect(gapToY(1e6)).toBeCloseTo(EDGE, 9);
-    expect(gapToY(-60)).toBeCloseTo(100 - EDGE, 9);
-    expect(gapToY(NaN)).toBe(YOU_Y);
+    expect(gapToY(60, 20)).toBeCloseTo(EDGE, 9);
+    expect(gapToY(1e6, 20)).toBeCloseTo(EDGE, 9);
+    expect(gapToY(-60, 20)).toBeCloseTo(100 - EDGE, 9);
+    expect(gapToY(NaN, 20)).toBe(YOU_Y);
   });
 
-  it('ticks at 5, 10 and 15 s ahead and 5 and 10 s behind, all on the lane', () => {
-    expect(TICKS).toEqual([-10, -5, 5, 10, 15]);
-    for (const t of TICKS) {
-      expect(gapToY(t)).toBeGreaterThanOrEqual(EDGE - 1e-9);
-      expect(gapToY(t)).toBeLessThanOrEqual(100 - EDGE + 1e-9);
-    }
+  it('zooms: the same gap sits further from you at a smaller range', () => {
+    expect(YOU_Y - gapToY(2, 3)).toBeGreaterThan(YOU_Y - gapToY(2, 8));
+    expect(YOU_Y - gapToY(2, 8)).toBeGreaterThan(YOU_Y - gapToY(2, 20));
   });
 });
 
@@ -73,6 +79,7 @@ const lane = (height: number, pitch: number) => ({
   height,
   pitch: (pitch / height) * 100,
   motoBox: (9 / height) * 100,
+  range: RANGE,
 });
 const DESK = lane(520, 12);
 const LAND = lane(217, 11);
@@ -87,7 +94,7 @@ describe('layoutRadar: every dot at its true gap', () => {
 
   it('draws a group 7.6 s up the road at 7.6 s on the ruler', () => {
     const l = layoutRadar([group([1], 7.6), group([0], 0)], DESK);
-    expect(yOf(l, 1)).toBeCloseTo(gapToY(7.6), 9);
+    expect(yOf(l, 1)).toBeCloseTo(gy(7.6), 9);
   });
 
   it('moves a closing group by exactly the seconds it closed, 7.6 s to 2.8 s', () => {
@@ -103,21 +110,21 @@ describe('layoutRadar: every dot at its true gap', () => {
     const riders = [at(1, 5.8), at(2, 5.4), at(5, 5), at(0, 0), at(3, -3), at(4, -3.5)];
     const groups = [group([1, 2, 5], 5), group([0], 0), group([3, 4], -3)];
     const l = layoutRadar(groups, { ...DESK, riders });
-    for (const r of riders) expect(yOf(l, r.kit)).toBeCloseTo(gapToY(r.gap), 9);
-    expect(l.groups[0]!.y).toBeCloseTo(gapToY(5), 9);
-    expect(l.groups[2]!.y).toBeCloseTo(gapToY(-3), 9);
+    for (const r of riders) expect(yOf(l, r.kit)).toBeCloseTo(gy(r.gap), 9);
+    expect(l.groups[0]!.y).toBeCloseTo(gy(5), 9);
+    expect(l.groups[2]!.y).toBeCloseTo(gy(-3), 9);
   });
 
   it('puts every rider of a group at the group gap when their own gaps are not known', () => {
     const l = layoutRadar([group([1, 2], 4), group([0], 0)], DESK);
-    expect(yOf(l, 1)).toBeCloseTo(gapToY(4), 9);
-    expect(yOf(l, 2)).toBeCloseTo(gapToY(4), 9);
+    expect(yOf(l, 1)).toBeCloseTo(gy(4), 9);
+    expect(yOf(l, 2)).toBeCloseTo(gy(4), 9);
   });
 
   it('does not push groups apart: two groups 0.3 s apart sit 0.3 s apart and may overlap', () => {
     const l = layoutRadar([group([1], 5.3), group([3], 5), group([0], 0)], LAND);
-    expect(yOf(l, 3)).toBeCloseTo(gapToY(5), 9);
-    expect(yOf(l, 1)).toBeCloseTo(gapToY(5.3), 9);
+    expect(yOf(l, 3)).toBeCloseTo(gy(5), 9);
+    expect(yOf(l, 1)).toBeCloseTo(gy(5.3), 9);
     expect(yOf(l, 3) - yOf(l, 1)).toBeCloseTo(0.3 * PCT_PER_S, 9);
   });
 
@@ -128,16 +135,16 @@ describe('layoutRadar: every dot at its true gap', () => {
           [group([1], a + 1), group([3], a), group([0, 5], 0), group([4], -a)],
           ln,
         );
-        expect(yOf(l, 1)).toBeCloseTo(gapToY(a + 1), 9);
-        expect(yOf(l, 3)).toBeCloseTo(gapToY(a), 9);
-        expect(yOf(l, 4)).toBeCloseTo(gapToY(-a), 9);
+        expect(yOf(l, 1)).toBeCloseTo(gy(a + 1), 9);
+        expect(yOf(l, 3)).toBeCloseTo(gy(a), 9);
+        expect(yOf(l, 4)).toBeCloseTo(gy(-a), 9);
       }
     }
   });
 
-  it('pins a group far beyond the range to the top end, above the 15 s tick', () => {
+  it('pins a group far beyond the range to the top end, above the 15 s mark', () => {
     const l = layoutRadar([group([1], 60), group([0], 0)], DESK);
-    expect(yOf(l, 1)).toBeLessThan(gapToY(15));
+    expect(yOf(l, 1)).toBeLessThan(gy(15));
     expect(yOf(l, 1)).toBeCloseTo(EDGE, 9);
   });
 
@@ -167,8 +174,8 @@ describe('layoutRadar: your own group at real gaps', () => {
   it('draws a chaser 0.9 s back at 0.9 s on the ruler', () => {
     const riders = [at(0, 0), at(1, -0.9), at(2, -2.2)];
     const l = layoutRadar([group([0, 1], 0), group([2], -2.2)], { ...DESK, riders });
-    expect(yOf(l, 1)).toBeCloseTo(gapToY(-0.9), 9);
-    expect(yOf(l, 2)).toBeCloseTo(gapToY(-2.2), 9);
+    expect(yOf(l, 1)).toBeCloseTo(gy(-0.9), 9);
+    expect(yOf(l, 2)).toBeCloseTo(gy(-2.2), 9);
   });
 
   it('draws a rider on your wheel against your dot, as touching as the truth is', () => {
@@ -196,6 +203,39 @@ describe('layoutRadar: your own group at real gaps', () => {
   });
 });
 
+describe('layoutRadar: zoomed in on a bunch', () => {
+  it('separates riders 0.2 s apart by about a dot at the 3 s range', () => {
+    const kits = [1, 2, 0, 3, 4];
+    const riders = kits.map((k, i) => at(k, (2 - i) * 0.2));
+    const l = layoutRadar([group(kits, 0)], { ...DESK, range: 3, riders });
+    const ys = kits.map((k) => yOf(l, k));
+    for (let i = 1; i < ys.length; i++) {
+      const apart = ((ys[i]! - ys[i - 1]!) / 100) * DESK.height;
+      expect(apart).toBeGreaterThanOrEqual(10 - 1e-6); // one dot is about 10 px
+    }
+    expect(ys[2]).toBe(YOU_Y);
+  });
+
+  it('draws the same bunch tighter at a wider range, still at true gaps', () => {
+    const riders = [at(1, 0.4), at(0, 0)];
+    const near = layoutRadar([group([1, 0], 0)], { ...DESK, range: 3, riders });
+    const wide = layoutRadar([group([1, 0], 0)], { ...DESK, range: 60, riders });
+    expect(YOU_Y - yOf(near, 1)).toBeCloseTo(0.4 * (AHEAD_ROOM / 3), 9);
+    expect(YOU_Y - yOf(wide, 1)).toBeCloseTo(0.4 * (AHEAD_ROOM / 60), 9);
+  });
+
+  it('keeps two groups pinned at the same end as two groups, both at the lane end', () => {
+    const l = layoutRadar([group([1], 400), group([2, 3], 300), group([0], 0)], {
+      ...DESK,
+      range: 180,
+    });
+    expect(yOf(l, 1)).toBeCloseTo(EDGE, 9);
+    expect(yOf(l, 2)).toBeCloseTo(EDGE, 9);
+    expect(l.groups[0]!.y).toBeCloseTo(EDGE, 9);
+    expect(l.groups[1]!.y).toBeCloseTo(EDGE, 9);
+  });
+});
+
 describe('layoutRadar: the ref', () => {
   it('draws the ref at its own true gap, whatever dots are near', () => {
     for (const gap of [-8, -3, 0, 0.5, 2, 4, 12]) {
@@ -204,7 +244,7 @@ describe('layoutRadar: the ref', () => {
         motoGap: gap,
         riders: [at(1, 4), at(0, 0)],
       });
-      expect(l.motoY).toBeCloseTo(gapToY(gap), 9);
+      expect(l.motoY).toBeCloseTo(gy(gap), 9);
     }
   });
 
@@ -254,9 +294,9 @@ describe('layoutRadar: what the ladder labels need', () => {
     const riders = [at(1, 3), at(2, 4), at(0, 0)];
     const l = layoutRadar([group([2, 1], 3), group([0], 0)], { ...DESK, riders });
     const g = l.groups[0]!;
-    expect(g.y).toBeCloseTo(gapToY(3), 9);
+    expect(g.y).toBeCloseTo(gy(3), 9);
     // the far rider is up the lane (smaller y), so the centre is above the anchor
-    expect(g.y + g.k * DESK.pitch).toBeCloseTo((gapToY(3) + gapToY(4)) / 2, 9);
+    expect(g.y + g.k * DESK.pitch).toBeCloseTo((gy(3) + gy(4)) / 2, 9);
   });
 
   it('puts a pill round a foreign group of two or more, and round yours only if all are on your wheel', () => {

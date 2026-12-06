@@ -9,7 +9,7 @@ import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
 import { finishLine, firstOccurrence, lapLength, loadTrack, pieces } from '../../track';
 import { CALM } from '../../sim';
-import { gapToY, PCT_PER_S, YOU_Y } from './bunch';
+import { AHEAD_ROOM, gapToY, YOU_Y } from './bunch';
 import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
 import { createReadouts, type Frame, type Readouts } from './index';
 import { MAP_BOX } from './minimap';
@@ -180,8 +180,8 @@ describe('ladder: dots', () => {
     const dot = (kit: number): HTMLElement =>
       qa('.wr-radar .wr-rdot')[[1, 2, 3, 4, 5, 0].indexOf(kit)]!;
     const y = (kit: number): number => parseFloat(dot(kit).style.transform.split(', ')[1]!);
-    expect(y(1)).toBeCloseTo(gapToY(4), 1);
-    expect(y(2)).toBeCloseTo(gapToY(-3), 1);
+    expect(y(1)).toBeCloseTo(gapToY(4, 8), 1);
+    expect(y(2)).toBeCloseTo(gapToY(-3, 8), 1);
     expect(y(1)).toBeLessThan(YOU_Y);
   });
 
@@ -191,7 +191,9 @@ describe('ladder: dots', () => {
     const byKit = (kit: number): HTMLElement => dots[[1, 2, 3, 4, 5, 0].indexOf(kit)]!;
     const y = (kit: number): number => parseFloat(byKit(kit).style.transform.split(', ')[1]!);
     const gaps: Record<number, number> = { 1: 2.4, 2: 1.2, 0: 0, 3: -1.2, 4: -2.4, 5: -3.6 };
-    for (const kit of [1, 2, 0, 3, 4, 5]) expect(y(kit)).toBeCloseTo(gapToY(gaps[kit]!), 1);
+    // (a pin rounds to a tenth of a percent)
+    for (const kit of [1, 2, 0, 3, 4, 5])
+      expect(Math.abs(y(kit) - gapToY(gaps[kit]!, 8))).toBeLessThanOrEqual(0.05 + 1e-9);
     for (const kit of [0, 1, 2, 3, 4, 5]) {
       expect(byKit(kit).style.getPropertyValue('--k')).toBe('');
       expect(byKit(kit).style.getPropertyValue('--c')).toBe('');
@@ -241,16 +243,53 @@ describe('ladder: dots', () => {
     );
     const shown = qa('.wr-pill').filter((p) => !p.hidden);
     expect(shown).toHaveLength(1);
-    // The pill is as long as its riders' true gaps: 1 s of the lane, in 12 px pitches of a 400 px lane.
-    expect(parseFloat(shown[0]!.style.getPropertyValue('--span'))).toBeCloseTo(PCT_PER_S / 3, 6);
+    // The pill is as long as its riders' true gaps: 1 s of the 8 s lane, in 12 px pitches of a 400 px lane.
+    expect(parseFloat(shown[0]!.style.getPropertyValue('--span'))).toBeCloseTo(
+      AHEAD_ROOM / 8 / 3,
+      6,
+    );
   });
 
-  it('has a tick every 5 s: 10 s behind and 15 s ahead, and no others', () => {
-    expect(
-      qa('.wr-tick-label')
-        .map((t) => t.textContent)
-        .sort(),
-    ).toEqual(['10s', '10s', '15s', '5s', '5s']);
+  it('has the ticks of the range the race fits, both sides, and no others', () => {
+    r.update(frame()); // a bunch from 2.4 s ahead to 3.6 s behind: the 8 s range
+    const shown = (): string[] =>
+      qa('.wr-tick')
+        .filter((t) => !t.hidden)
+        .map((t) => t.textContent!)
+        .sort();
+    expect(shown()).toEqual(['2s', '2s', '4s', '4s', '6s']);
+    // A group 24 s up the road zooms out at once; the ticks follow to the 60 s range.
+    r.update(
+      frame({
+        time: 230,
+        readout: withGaps({ 1: 24 }),
+        situation: sit({ groups: [grp([1], 24), grp([0], 0)] }),
+      }),
+    );
+    r.update(
+      frame({
+        time: 231,
+        readout: withGaps({ 1: 24 }),
+        situation: sit({ groups: [grp([1], 24), grp([0], 0)] }),
+      }),
+    );
+    expect(shown()).toEqual(['15s', '15s', '30s', '30s', '45s']);
+  });
+
+  it('moves a far group as its gap closes: 40 s and 24 s are not the same place', () => {
+    const at = (time: number, gap: number): number => {
+      r.update(
+        frame({
+          time,
+          readout: withGaps({ 1: gap }),
+          situation: sit({ groups: [grp([1], gap), grp([0], 0)] }),
+        }),
+      );
+      return parseFloat(qa('.wr-radar .wr-rdot')[0]!.style.transform.split(', ')[1]!);
+    };
+    const far = at(0, 40);
+    const nearer = at(0.1, 24);
+    expect(nearer).toBeGreaterThan(far + 5);
   });
 });
 
@@ -314,11 +353,12 @@ describe('ladder: labels', () => {
 
   it("renders the mockup's labels: You, The Limpet −0.9s ▲ and BUNCH ×4 −2.2s", () => {
     ride(4, { closing: 0.3 });
+    // You, the nearest behind, the ref, then the rest.
     expect(shown().map(words)).toEqual([
       'You leading · alone',
-      'BUNCH ×4 −2.2s ▼ dropping',
       'The Limpet −0.9s ▲ closing',
       'REF MOTO',
+      'BUNCH ×4 −2.2s ▼ dropping',
     ]);
   });
 
@@ -327,23 +367,28 @@ describe('ladder: labels', () => {
     expect(words(limpet())).toBe('The Limpet −1.4s');
   });
 
-  it('puts each label level with its dot: the lane is 400 px tall with no measuring', () => {
+  it('keeps YOU, the chaser, the ref and the bunch readable: none of their labels touch', () => {
     ride(4, { closing: 0.3 });
-    const [you, bunch, chaser] = shown();
-    // Two lines of 18 px and 2 px of padding: 38 px tall, centred on the dot.
-    expect(top(you!) + 19).toBeCloseTo((YOU_Y / 100) * 400, 0);
-    // The chaser's dot is 0.9 s back, 12.6 px under yours: too close for a label of its own, so
-    // its label is eased down below yours, with a leader to the dot, which stays at the true gap.
-    expect(dotY(4)).toBeCloseTo(gapToY(-0.9), 1);
-    expect(top(chaser!)).toBeCloseTo(top(you!) + 38, 6);
-    expect(chaser!.querySelector<HTMLElement>('.wr-leader')!.hidden).toBe(false);
-    // (a lone rider's label that had to move shortens to one line, 20 px)
-    expect(top(bunch!)).toBeGreaterThanOrEqual(top(chaser!) + 20 - 1e-9);
+    const tops = shown().map(top);
+    expect(dotY(4)).toBeCloseTo(gapToY(-0.9, 8), 1);
+    expect(tops.every(Number.isFinite)).toBe(true);
+    // Two lines are 38 px and one line 20 px: sorted by top, each clears the one before.
+    const heights = shown().map((l) =>
+      l.getAttribute('data-mode') === 'gap' ? 20 : words(l).includes('REF') ? 20 : 38,
+    );
+    const order = tops.map((_, i) => i).sort((x, y) => tops[x]! - tops[y]!);
+    order.slice(1).forEach((i, n) => {
+      const before = order[n]!;
+      expect(tops[i]!).toBeGreaterThanOrEqual(tops[before]! + heights[before]! - 1e-9);
+    });
+    expect(tops).toHaveLength(4);
+    // YOU is level with its dot.
+    expect(top(shown()[0]!) + 19).toBeCloseTo((YOU_Y / 100) * 400, 0);
   });
 
   it('colours the trend by what it means to you: closing is bad news, dropping is good', () => {
     ride(4, { closing: 0.3 });
-    const [, bunch, chaser] = shown();
+    const [, chaser, , bunch] = shown();
     expect(chaser!.getAttribute('data-tone')).toBe('bad');
     expect(bunch!.getAttribute('data-tone')).toBe('good');
     expect(chaser!.getAttribute('data-kind')).toBe('lone');
@@ -389,7 +434,7 @@ describe('ladder: labels', () => {
         situation: sit({ groups, behind: null, moto: { gap: 8, watching: false } }),
       }),
     );
-    const [, near, far] = shown();
+    const [, near, , far] = shown();
     expect(words(near!)).toContain('BUNCH ×2 +3.0s');
     expect(words(far!)).toContain('BUNCH ×2 +3.2s');
     expect(top(near!) - top(far!)).toBeGreaterThanOrEqual(38 - 1e-9);
@@ -423,6 +468,69 @@ describe('ladder: labels', () => {
         .filter((l) => !l.hidden)
         .map(words),
     ).toEqual(['REF MOTO']);
+  });
+});
+
+describe('ladder: a bunch 1.7 s up the road', () => {
+  it('zooms to the 3 s range so YOU, the bunch and the ref all have a label of their own', () => {
+    r.update(
+      frame({
+        readout: withGaps({ 1: 1.7, 2: 1.8, 3: 1.9, 4: 0.2, 5: -0.2 }),
+        situation: sit({
+          groups: [grp([1, 2, 3], 1.7), grp([4, 0, 5], 0)],
+          moto: { gap: 1.2, watching: false },
+        }),
+      }),
+    );
+    const top = (l: HTMLElement): number =>
+      parseFloat(/translateY\((.*)px\)/.exec(l.style.transform)![1]!);
+    const shown = qa('.wr-label').filter((l) => !l.hidden);
+    // (the two riders either side of you are not on your wheel by the metre, so they get labels too)
+    const kinds = shown.map((l) => l.getAttribute('data-kind'));
+    for (const kind of ['you', 'group', 'ref']) expect(kinds).toContain(kind);
+    const rows = shown
+      .map((l) => ({
+        top: top(l),
+        h: l.getAttribute('data-kind') === 'ref' || l.getAttribute('data-mode') === 'gap' ? 20 : 38,
+      }))
+      .sort((a, b) => a.top - b.top);
+    rows
+      .slice(1)
+      .forEach((row, n) =>
+        expect(row.top).toBeGreaterThanOrEqual(rows[n]!.top + rows[n]!.h - 1e-9),
+      );
+    // Your own bunch, 0.2 s either side of you, is three dots a dot apart, not one blob.
+    const y = (kit: number): number =>
+      parseFloat(
+        qa('.wr-radar .wr-rdot')[[1, 2, 3, 4, 5, 0].indexOf(kit)]!.style.transform.split(', ')[1]!,
+      );
+    expect(((y(5) - y(4)) / 100) * 400).toBeGreaterThanOrEqual(2 * 10 - 1);
+    expect(y(0) - y(4)).toBeGreaterThan(0);
+  });
+});
+
+describe('ladder: beyond the longest range', () => {
+  it('shows every group pinned at the same end, one label above the next, each with its real gap', () => {
+    r.update(
+      frame({
+        readout: withGaps({ 1: 300, 2: 305, 3: 400, 4: 405 }),
+        situation: sit({ groups: [grp([3, 4], 400), grp([1, 2], 300), grp([0], 0)] }),
+      }),
+    );
+    const bunches = qa('.wr-label[data-kind="group"]').filter((l) => !l.hidden);
+    expect(bunches.map((l) => l.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+      'BUNCH ×2 +300.0s',
+      'BUNCH ×2 +400.0s',
+    ]);
+    const top = (l: HTMLElement): number =>
+      parseFloat(/translateY\((.*)px\)/.exec(l.style.transform)![1]!);
+    expect(Math.abs(top(bunches[0]!) - top(bunches[1]!))).toBeGreaterThanOrEqual(38 - 1e-9);
+    // Both dots are at the end of the lane; neither is lost under the other's label.
+    const ys = qa('.wr-radar .wr-rdot')
+      .filter((d) => !d.hidden && !d.classList.contains('wr-you'))
+      .map((d) => parseFloat(d.style.transform.split(', ')[1]!));
+    expect(ys).toHaveLength(4);
+    for (const y of ys) expect(y).toBeCloseTo(3, 1);
   });
 });
 
