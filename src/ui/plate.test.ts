@@ -52,7 +52,10 @@ beforeAll(() => {
     loop: profile.points,
     kits: ['#ff3d6e', '#1fa6a0'],
   });
-  const mute = createMuteButton({ muted: false, setMuted: () => undefined });
+  const mute = createMuteButton({
+    off: () => false,
+    toggle: () => undefined,
+  });
   const pause = createPauseButton(() => undefined);
   document.body.append(hud.root, readouts.root, mute.root, pause.root);
 });
@@ -86,7 +89,10 @@ describe('the sound toggle', () => {
     const stage = document.createElement('div');
     stage.id = 'stage';
     stage.classList.toggle('touch', touch);
-    const button = createMuteButton({ muted: false, setMuted: () => undefined }).root;
+    const button = createMuteButton({
+      off: () => false,
+      toggle: () => undefined,
+    }).root;
     stage.append(button);
     document.body.append(stage);
     return button;
