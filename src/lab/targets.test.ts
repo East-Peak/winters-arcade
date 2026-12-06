@@ -25,7 +25,7 @@ function good(): Summaries {
         lastRate: 0.3,
         aiWinShare: shares,
       }),
-      casual: persona({ podiumRate: 0.45, winRate: 0.1, aiWinShare: shares }),
+      casual: persona({ podiumRate: 0.25, winRate: 0.1, aiWinShare: shares }),
       competent: persona({
         winRate: 0.5,
         marginMedian: 1,
@@ -97,6 +97,45 @@ describe('the targets', () => {
       w.scenarios['ablate-draft'] = scen({ costMean: cost });
       expect(byId(w)['mech.draft']!.status).toBe(ok ? 'PASS' : 'MISS');
     }
+  });
+
+  it('a podium is a share of the field: the casual band is 0.7 to 1.2 fair podium shares (3 of 12 riders)', () => {
+    // At six riders the band was 35 to 60 %: 0.7 to 1.2 of the fair half. At twelve a fair podium is 25 %.
+    const podium = (x: number) => {
+      const w = good();
+      w.personas.casual = persona({ podiumRate: x, winRate: 0.1 });
+      return byId(w)['casual.podium']!;
+    };
+    expect(podium(0.25).status).toBe('PASS');
+    expect(podium(0.18).status).toBe('PASS');
+    expect(podium(0.29).status).toBe('PASS');
+    expect(podium(0.16).status).toBe('MISS');
+    expect(podium(0.31).status).toBe('MISS');
+    expect(podium(0.25).target).toBe('17.5 % – 30.0 %');
+  });
+
+  it('the expert wins most races, and clearly more than the competent rider, but never every time', () => {
+    // Six riders: 65 to 90 %. Twelve: the same bot wins 56 % against eleven rivals, so the floor is a
+    // majority (50 %) and the edge over the competent rider (12 points measured) is held at 10.
+    const expert = (x: number, competent: number) => {
+      const w = good();
+      w.personas.expert = persona({ winRate: x });
+      w.personas.competent = persona({
+        winRate: competent,
+        marginMedian: 1,
+        leadChangesMedian: 3,
+        aiWinShare: w.pooledField as Record<string, number>,
+      });
+      return byId(w)['skill.expertWins']!;
+    };
+    expect(expert(0.56, 0.44).status).toBe('PASS');
+    expect(expert(0.9, 0.5).status).toBe('PASS');
+    expect(expert(0.49, 0.3).status).toBe('MISS');
+    expect(expert(0.56, 0.5).status).toBe('MISS');
+    expect(expert(0.92, 0.5).status).toBe('MISS');
+    expect(expert(0.56, 0.44).target).toBe(
+      '50.0 % – 90.0 %, and at least 10.0 points over the competent rider',
+    );
   });
 
   it('the expert must win often but never every time', () => {

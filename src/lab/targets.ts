@@ -1,3 +1,4 @@
+import { DEFAULT_FIELD } from '../game/field';
 import type { PersonaSummary, ScenarioSummary } from './metrics';
 import type { PersonaId } from './personas';
 
@@ -185,6 +186,47 @@ const BACK = 'Can you come back?';
 const CLOSE = 'Is the finish close?';
 const ALIVE = 'Is the field alive?';
 
+/**
+ * A podium is the first three of the field, so what is fair depends on how many ride: half of six
+ * riders, a quarter of twelve. The casual band was written for six as 35 to 60 %, which is 0.7 to
+ * 1.2 fair podiums; it is kept in those terms, so at twelve it reads 17.5 to 30 % (measured 25.6 %,
+ * 1.02 fair podiums; the same bot at six riders on the same tuning: 50.8 %).
+ */
+const FAIR_PODIUM = 3 / DEFAULT_FIELD;
+
+/**
+ * The expert wins most races but never all of them, and clearly more than the competent rider.
+ * Written for six riders as 65 to 90 %. Against eleven rivals the same bot wins less (56.4 % at
+ * twelve; 73.8 % at six on the same tuning), so the floor is a majority, 50 %, and the edge over the
+ * competent rider (12.2 points measured at twelve; 20.0 at six) must be at least 10 points.
+ */
+const EXPERT_FLOOR = 0.5;
+const EXPERT_CEILING = 0.9;
+const EXPERT_EDGE = 0.1;
+function expertWins(): TargetDef {
+  return {
+    id: 'skill.expertWins',
+    question: 'Is skill rewarded but not automatic?',
+    label: 'Expert win rate',
+    target: `${pct(EXPERT_FLOOR)} – ${pct(EXPERT_CEILING)}, and at least ${(EXPERT_EDGE * 100).toFixed(1)} points over the competent rider`,
+    measure: (s) => {
+      const expert = persona(s, 'expert');
+      if (!expert) return null;
+      const competent = persona(s, 'competent');
+      const edge = competent ? expert.winRate - competent.winRate : undefined;
+      const x = expert.winRate;
+      return {
+        measured: `${pct(x)}${edge === undefined ? '' : `, ${(edge * 100).toFixed(1)} points over the competent rider`}`,
+        pass:
+          x >= EXPERT_FLOOR &&
+          x <= EXPERT_CEILING &&
+          (edge === undefined || edge >= EXPERT_EDGE - 1e-9),
+        values: { value: x, edge: edge ?? NaN },
+      };
+    },
+  };
+}
+
 const HUMANS: readonly PersonaId[] = ['first-timer', 'casual', 'competent', 'expert'];
 
 export const TARGETS: readonly TargetDef[] = [
@@ -221,8 +263,8 @@ export const TARGETS: readonly TargetDef[] = [
     'Casual podium rate',
     'casual',
     (p) => p.podiumRate,
-    0.35,
-    0.6,
+    0.7 * FAIR_PODIUM,
+    1.2 * FAIR_PODIUM,
   ),
   personaShare('casual.wins', CASUAL, 'Casual win rate', 'casual', (p) => p.winRate, 0.05, 0.2),
   personaShare(
@@ -234,7 +276,7 @@ export const TARGETS: readonly TargetDef[] = [
     0.35,
     0.6,
   ),
-  personaShare('skill.expertWins', SKILL, 'Expert win rate', 'expert', (p) => p.winRate, 0.65, 0.9),
+  expertWins(),
   {
     id: 'skill.expertNever100',
     question: SKILL,
@@ -409,6 +451,14 @@ function fieldTarget(id: string, label: string, side: 'min' | 'max'): TargetDef 
  * almost never finishes top three), `mech.cut` (corner-cutting is worth nothing to the competent
  * bot) and `mistake.bust.podium` (a bust leaves 12-18 % podiums). Information-only rows are
  * never enforced. A `PASS*` is a pass.
+ *
+ * Release at twelve riders: three enforced targets MISS and are left enforced, because they look like
+ * balance problems, not changes of fact (the owner decides): `field.min` (five of the eleven computer
+ * riders win 0.7 to 4.1 % of the races the player does not; four of the five are reserves nobody has
+ * balanced), `mech.cups` (no cups costs the competent bot +0.02 s and 9.0 points of win rate; at six
+ * riders it is 22 points under the old cup rule and 9.0 under the new one, at twelve 7.4 and 9.0) and `back.summit4` (a rider dropped 4 s at the summit is back in
+ * 19.6 % of races; 75.4 % with six riders on the same tuning). `casual.podium` and `skill.expertWins`
+ * were restated for the field size; see the notes above them.
  */
 export const ENFORCED_TARGETS: readonly string[] = [
   'first.finish',

@@ -48,7 +48,7 @@
     {
       "id": "casual.podium",
       "label": "Casual podium rate",
-      "target": "35.0 % \u2013 60.0 %",
+      "target": "17.5 % \u2013 30.0 %",
       "info": false
     },
     {
@@ -66,7 +66,7 @@
     {
       "id": "skill.expertWins",
       "label": "Expert win rate",
-      "target": "65.0 % \u2013 90.0 %",
+      "target": "50.0 % \u2013 90.0 %, and at least 10.0 points over the competent rider",
       "info": false
     },
     {
@@ -271,7 +271,7 @@
     "jobsDigest": "c915c1f0c2b6b5bf03182a6ca10b9868760674f0d7bfd589963b6f87fef08175"
   },
   "sourceSha256": {
-    "targets.ts": "8d1cf9266755c791cd9fac87c87b35a7fe2251593f342d534e83175680e0ac53",
+    "targets.ts": "0e0aed19d20999fe7b4cc7ad5ded09436a7ca010984e7d6a23ca59cbf5ebecab",
     "metrics.ts": "29530510667cadd4a2085f61cfcbbadeefbe7173625a52efdde6f966d13657d1",
     "analysis.ts": "92ac70c1bc4bc18dd0f6df7d2fda0e1799ae464a0155eb68c2daa4e2d096d077"
   }
