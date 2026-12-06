@@ -291,7 +291,7 @@ export function createRaceReactions(track: Track): RaceReactions {
       );
     }
     // The cups turn to ghosts the moment the rule in force keeps them from the player (leading
-    // the race, as shipped): the first time in a race, say why.
+    // the race and clear of the field, as shipped): the first time in a race, say why.
     if (!cupLeftSaid && cupsKeptFrom(race, track, 0)) {
       cupLeftSaid = true;
       popups.push(say('cupLeft', 'coach', 0, POPUPS.cupLeft, 'cool'));

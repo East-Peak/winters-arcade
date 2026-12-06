@@ -59,9 +59,9 @@ function takers(race: Race): number[] {
 }
 
 describe('cups and the rider leading the race', () => {
-  it('as shipped, the leader rides over a cup without taking it and the next rider takes it', () => {
-    // The player leads; rider 1 is ten metres behind on the same line, the rest far back.
-    const race = atCup(-10);
+  it('as shipped, a leader clear of the field rides over a cup without taking it', () => {
+    // The player leads; rider 1 is two hundred metres behind on the same line, the rest far back.
+    const race = atCup(-200);
     const led: Race = {
       ...race,
       riders: race.riders.map((r, i) => (i === 1 ? { ...r, d: 2.6 } : r)),
@@ -69,14 +69,23 @@ describe('cups and the rider leading the race', () => {
     const before = led.riders.map((r) => r.effort.matches);
     let after = led;
     for (let i = 0; i < 120; i++) after = stepRace(after, { steer: 0, action: false }, track);
-    expect(takers(led)).toEqual([1]);
+    expect(takers(led)).toEqual([]);
     expect(after.riders[0]!.s).toBeGreaterThan(430 + GAME.pickups.reach.along);
     expect(after.riders[0]!.effort.matches).toBe(before[0]);
+    expect(taker(atCup(-200))).toBe(-1);
   });
 
-  it('as shipped (the owner adopted it on 2026-12-05): the leader leaves the cups until the last KOM, a cup is back in 2 s', () => {
-    expect(GAME.pickups).toMatchObject({ leaderTakes: 7, leaderClear: 1, respawn: 2 });
-    expect(taker(atCup(-200))).toBe(-1);
+  it('as shipped, cups are open in groups: the rider on the front with the field on its wheel takes one', () => {
+    // Ten metres behind at 15 m/s is two thirds of a second: together, not clear.
+    expect(taker(atCup(-10))).toBe(0);
+    expect(taker(atCup(-3))).toBe(0);
+  });
+
+  it('as shipped (open in groups, adopted for the release): the leader leaves the cups only when a second clear, a cup is back in 2 s', () => {
+    expect(GAME.pickups).toMatchObject({ leaderTakes: 2, leaderClear: 1, respawn: 2 });
+    // A second at 15 m/s is fifteen metres.
+    expect(taker(atCup(-20))).toBe(-1);
+    expect(taker(atCup(-12))).toBe(0);
   });
 
   it('and any rider who is not leading still takes it', () => {
@@ -174,8 +183,10 @@ describe('mode 7: past the last KOM only a leader who is clear takes a cup', () 
 });
 
 describe('whether the rule in force keeps the cups from a rider right now (what the picture shows)', () => {
-  it('keeps them from the rider leading the race, and from nobody else', () => {
+  it('keeps them from the rider leading the race while it is clear of the field, and from nobody else', () => {
     expect(cupsKeptFrom(atCup(-200), track, 0)).toBe(true);
+    // On the front with the field on its wheel, the cups are open to it.
+    expect(cupsKeptFrom(atCup(-10), track, 0)).toBe(false);
     expect(cupsKeptFrom(atCup(-200), track, 1)).toBe(false);
     expect(cupsKeptFrom(atCup(40), track, 0)).toBe(false);
     expect(cupsKeptFrom(atCup(40), track, 1)).toBe(true);

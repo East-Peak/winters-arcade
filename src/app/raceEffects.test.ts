@@ -574,6 +574,16 @@ describe('the cups turn to ghosts for a player the rule keeps them from', () => 
     expect(said(fx.coach(at500(5)))).toEqual(['cupLeft']);
   });
 
+  it('says the cups are gone because the player is clear of the field, not because it leads', () => {
+    expect(POPUPS.cupLeft).toMatch(/clear/i);
+    expect(POPUPS.cupLeft).not.toMatch(/leading/i);
+  });
+
+  it('says nothing while the player leads with the field on its wheel: the cups are open in groups', () => {
+    const together = race(30, { s: 500, v: 15 }, { index: 1, patch: { s: 495, v: 15 } });
+    expect(said(createRaceReactions(track).coach(together))).toEqual([]);
+  });
+
   it('says nothing while the cups are solid', () => {
     const quiet = (r: Race) => expect(said(createRaceReactions(track).coach(r))).toEqual([]);
     // The rack is full: the carry limit, not the rule.
