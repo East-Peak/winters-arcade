@@ -15,6 +15,9 @@ import { raceSituation } from '../game/situation';
 const SAMPLE_EVERY = 10;
 const track = courseTrack('slice');
 
+/** The fixtures in which the field was, at some sample, in more than one group. */
+const split = new Set<string>();
+
 describe('the HUD situation, on every golden fixture', () => {
   it.each(FIXTURES)('$id reads exactly as the frozen reference does', (fixture) => {
     const different: number[] = [];
@@ -30,8 +33,15 @@ describe('the HUD situation, on every golden fixture', () => {
       },
     });
     expect(different).toEqual([]);
-    // It looked at a real race: plenty of samples, and not only a single bunch.
+    // It looked at a real race: plenty of samples.
     expect(sampled).toBeGreaterThan(50);
-    expect(manyGroups).toBeGreaterThan(0);
+    if (manyGroups > 0) split.add(fixture.id);
+  });
+
+  // Not only a single bunch, as a whole: every fixture used to split at some sample. With twelve riders
+  // and the catch-up help from 0.45 s two of the 36 never do (competent-varied and legal-rider-default
+  // stay in one group from start to finish), so the claim is about the set, and it holds for 34 of 36.
+  it('looked at real races: all but two of the fixtures split into groups at some sample', () => {
+    expect(split.size).toBeGreaterThanOrEqual(FIXTURES.length - 2);
   });
 });

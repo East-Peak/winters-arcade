@@ -159,8 +159,12 @@ const dedicated: Fixture[] = [
     roster: 'default',
     player: { persona: 'sit-in', seed: 1 },
     // A rider up the road, off the cups' lines: the bottle-taker starts at the front of the grid,
-    // and the rider leading the race leaves the cups (the cup rule).
-    placements: [{ rider: 2, s: 60, d: -1.5, v: 12 }],
+    // and the rider leading the race leaves the cups (the cup rule). With twelve riders rider 6 shares the
+    // front row, on the cups' side of the road and the quicker of the two, so it is put in the second row.
+    placements: [
+      { rider: 2, s: 60, d: -1.5, v: 12 },
+      { rider: 6, s: 14, d: 2.3 },
+    ],
     pickups: [
       { index: 0, s: 40, d: 1.9 },
       { index: 1, s: 45, d: 1.5 },
@@ -173,7 +177,12 @@ const dedicated: Fixture[] = [
       'an AI rider crosses the summit and rides through a cup in the same step: the kom, then the pickup, in one step',
     roster: 'default',
     player: { persona: 'sit-in', seed: 1 },
-    placements: [{ rider: 2, s: TOP - 0.05, d: 2.0, v: 14, matches: 0 }],
+    // The cup rule leaves the cups only to a leader clear of the next rider by 0.3 s: rider 1 is put 2 m
+    // behind (0.14 s), a lane away from the cup, so rider 2 is with the field and takes the cup.
+    placements: [
+      { rider: 2, s: TOP - 0.05, d: 2.0, v: 14, matches: 0 },
+      { rider: 1, s: TOP - 2.05, d: 0.8, v: 14 },
+    ],
     pickups: [{ index: 0, s: TOP + 0.5, d: 2.0 }],
   },
   {
@@ -330,16 +339,17 @@ const WIND_RACES: readonly Fixture[] = [
 
 /**
  * The wild cards the full lap's fixtures name, in turn (never drawn): every musette, and six
- * surprise places in all three stretches (Timm, the descent's run-out, the valley). Fixture n takes
+ * surprise places in all three stretches (Timm, the descent's run-out, the descent between its bales; the
+ * valley's was closed when the line moved to 5,540). Fixture n takes
  * place n mod 6, so each of the 18 rides one of them.
  */
 const WILD_CARDS: readonly Wild[] = [
   { surprise: 1800, musette: 'one' },
   { surprise: 4260, musette: 'legs' },
-  { surprise: 5200, musette: 'two' },
+  { surprise: 3850, musette: 'two' },
   { surprise: 1700, musette: 'legs' },
   { surprise: 4240, musette: 'two' },
-  { surprise: 5340, musette: 'one' },
+  { surprise: 3890, musette: 'one' },
 ];
 const named = (list: readonly Fixture[], first: number): readonly Fixture[] =>
   list.map((f, i) => ({ ...f, wild: WILD_CARDS[(first + i) % WILD_CARDS.length] as Wild }));
