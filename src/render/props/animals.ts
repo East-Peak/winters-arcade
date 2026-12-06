@@ -1,7 +1,8 @@
 import { type BufferGeometry, Vector3 } from 'three';
 import type { Vec3 } from '../meshBuilder';
 import { withMotion } from './motionKit';
-import { ANIMAL_DATA, type AnimalData } from './animals.generated';
+import { ANIMAL_DATA, type AnimalMesh } from './animals.generated';
+import type { CattleId } from './ranchKit';
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
 import { nth, PropBuilder, shadeOf } from './propKit';
@@ -22,19 +23,27 @@ export const ANIMAL_COLORS: Readonly<Record<string, readonly number[]>> = {
   pug: [PROP.pugFawn, PROP.pugDark],
 };
 
-const point = (data: AnimalData, i: number): Vec3 => [
+const point = (data: AnimalMesh, i: number): Vec3 => [
   nth(data.positions, i * 3) / 1000,
   nth(data.positions, i * 3 + 1) / 1000,
   nth(data.positions, i * 3 + 2) / 1000,
 ];
 
+/** What `drawAnimal` may change: draw the far copy instead of the full model, or wear other colors than the default ones. */
+export interface DrawOptions {
+  readonly far?: boolean;
+  readonly colors?: readonly number[];
+}
+
 /** Draw the animal `name` of the generated data, each triangle lit by the way it faces; a flat sliver is left out. */
-function draw(b: PropBuilder, name: string): void {
+export function drawAnimal(b: PropBuilder, name: string, options: DrawOptions = {}): void {
   const data = ANIMAL_DATA[name];
-  const colors = ANIMAL_COLORS[name];
+  const colors = options.colors ?? ANIMAL_COLORS[name];
   if (!data || !colors) throw new RangeError(`no animal ${name}`);
-  for (let t = 0; t < data.tris.length / 3; t++) {
-    const [p, q, r] = [0, 1, 2].map((k) => point(data, nth(data.tris, t * 3 + k)));
+  const mesh = options.far ? data.far : data;
+  if (!mesh) throw new RangeError(`no far model of ${name}`);
+  for (let t = 0; t < mesh.tris.length / 3; t++) {
+    const [p, q, r] = [0, 1, 2].map((k) => point(mesh, nth(mesh.tris, t * 3 + k)));
     const [a, c, d] = [p!, q!, r!];
     const u: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     const v: Vec3 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
@@ -49,11 +58,23 @@ function draw(b: PropBuilder, name: string): void {
       a,
       c,
       d,
-      nth(colors, nth(data.triColor, t)),
+      nth(colors, nth(mesh.triColor, t)),
       shadeOf([n[0] / length, n[1] / length, n[2] / length]),
     );
   }
 }
+
+const draw = (b: PropBuilder, name: string): void => drawAnimal(b, name);
+
+/**
+ * The cow's three coats (the pack's own black and white, a brown, and a rust with white), in the order of the data's
+ * colors: body, markings, nose. They are the range cattle's three ids, so the herd's variety is the herd's own.
+ */
+export const CATTLE_COATS: Readonly<Record<CattleId, readonly number[]>> = {
+  'cattle:angus': [PROP.cowWhite, PROP.cowBlack, PROP.cowPink],
+  'cattle:red': [0x7b3d24, 0x3c1f14, 0xb98f86],
+  'cattle:hereford': [0x9a4a26, 0xece4d2, 0xc48a80],
+};
 
 /** A cow, black and white with a pink nose and udder: 2.4 m nose to tail. */
 export const cow = (b: PropBuilder): void => draw(b, 'cow');
@@ -118,4 +139,29 @@ export function headTurned(g: BufferGeometry, name: keyof typeof HEADS): BufferG
     );
     return turned.sub(rel);
   });
+}
+
+/** How far a grazing head is pitched down about the neck's base, radians. */
+const LOWER = 1.4;
+
+/**
+ * A copy of `g` (a cow, with its motion) whose head and neck are pitched down to the grass about the neck's base, weighted
+ * as the turn is (see `headTurned`). The motion keeps the weights of the raised head, so call this after `headTurned`.
+ */
+export function headLowered(g: BufferGeometry, name: keyof typeof HEADS): BufferGeometry {
+  const { pivot, from, above } = HEADS[name];
+  const out = g.clone();
+  const p = out.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    if (y <= above) continue;
+    const w = smooth01((p.getZ(i) - from) / 0.4);
+    if (w <= 0) continue;
+    const a = LOWER * w;
+    const [ry, rz] = [y - pivot.y, p.getZ(i) - pivot.z];
+    p.setY(i, pivot.y + ry * Math.cos(a) - rz * Math.sin(a));
+    p.setZ(i, pivot.z + ry * Math.sin(a) + rz * Math.cos(a));
+  }
+  out.computeVertexNormals();
+  return out;
 }

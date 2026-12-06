@@ -230,7 +230,7 @@ export function planHerd(g: Ground, r: Ranch): Placement[] {
 
 /**
  * A ranch's detailed animals, close to the road where the riders pass: two horses and a llama just inside the
- * fence, turned toward the road, and a cow at the herd's nearest edge (the ranch on the right also has two sheep). Each
+ * fence, turned toward the road (the ranch on the right also has two sheep; the herd's cows are the pack's cow too). Each
  * stands where there is room, off the gear, rocks, lanes, fences and the herd, trying places in a fixed order.
  */
 export function planHeroes(g: Ground, r: Ranch, herd: readonly Placement[]): Placement[] {
@@ -239,11 +239,10 @@ export function planHeroes(g: Ground, r: Ranch, herd: readonly Placement[]): Pla
     { prop: 'horse', from: 3.5, to: 6, road: true },
     { prop: 'horse', from: 3.5, to: 6, road: true },
     { prop: 'llama', from: 3.5, to: 6, road: true },
-    { prop: 'cow', from: 6, to: 12, road: false },
     ...(r.side > 0
       ? [
-          { prop: 'sheepDetail', from: 4, to: 9, road: true },
-          { prop: 'sheepDetail', from: 4, to: 9, road: true },
+          { prop: 'sheep', from: 4, to: 9, road: true },
+          { prop: 'sheep', from: 4, to: 9, road: true },
         ]
       : []),
   ];

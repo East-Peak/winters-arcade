@@ -997,22 +997,6 @@ export function planRoadside(
     id('sheep-flock')
       .filter((p) => p.side > 0)
       .forEach((slot) => {
-        // Two detailed sheep at the flock's near edge, the road side of the cheap ones.
-        for (const [k, along] of [
-          [0, -6],
-          [1, 5],
-        ] as const)
-          put(
-            c,
-            'sheepDetail',
-            slot.s + along,
-            1,
-            slot.lateral - 2.5,
-            (h) => yawAlong(h) + k * 2.1,
-            {
-              free: true,
-            },
-          );
         for (let k = 0; k < 7; k++) {
           put(
             c,

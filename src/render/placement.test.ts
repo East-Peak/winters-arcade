@@ -55,8 +55,8 @@ const OPEN =
   /^(tractorDisc|parkedCar|popupTent|portaToilet|haulingTruck|tractorWagon|wheelLine|hayStack)/;
 const BOULDER = /^(boulderCluster|rockOutcrop)/;
 const COW = /^cattle:/;
-/** The detailed animals: a few close to the road, never a herd. */
-const HERO = /^(cow|horse|llama|pig|dog|sheepDetail)$/;
+/** The pack animals that are not herd cattle: a few close to the road. */
+const HERO = /^(horse|llama|pig|dog|sheep)$/;
 const TRUNK = 1;
 
 const stripBox = (track: ReturnType<typeof loadTrack>, s: Strip): Box => {
@@ -235,14 +235,13 @@ for (const id of ['winters', 'slice'] as const) {
       expect(bad).toEqual([]);
     });
 
-    it('places the detailed animals sparingly, a few of each kind where the roads pass a ranch or a farmhouse', () => {
+    it('places the pack’s horses, llamas, sheep, pigs and dogs sparingly, a few of each kind where the roads pass a ranch or a farmhouse', () => {
       const count = (kind: string): number => heroes.filter((h) => h.prop === kind).length;
       // The short course has no ranch and no farmhouse yard.
       if (id === 'slice') return expect(heroes).toEqual([]);
       expect(count('horse')).toBeGreaterThanOrEqual(3);
       expect(count('llama')).toBeGreaterThanOrEqual(1);
-      expect(count('cow')).toBeGreaterThanOrEqual(1);
-      expect(count('sheepDetail')).toBeGreaterThanOrEqual(1);
+      expect(count('sheep')).toBeGreaterThanOrEqual(1);
       expect(count('pig')).toBeGreaterThanOrEqual(2);
       expect(count('dog')).toBeGreaterThanOrEqual(1);
       expect(heroes.length).toBeLessThanOrEqual(24);
@@ -306,7 +305,7 @@ for (const id of ['winters', 'slice'] as const) {
       expect(report(bad), `${bad.length} overlaps`).toEqual([]);
     });
 
-    it('stands a detailed cow, horse or llama at the ranch, turned toward the road, not into the pasture', () => {
+    it('stands a horse or llama at the ranch, turned toward the road, not into the pasture', () => {
       const bad: string[] = [];
       for (const h of heroes.filter((q) => /^(horse|llama)$/.test(q.prop))) {
         const toRoad = Math.atan2(toWorld(track, h.s, 0).x - h.x, toWorld(track, h.s, 0).z - h.z);

@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three';
+import { Box3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_DATA } from './animals.generated';
 import {
@@ -15,6 +15,7 @@ import {
 import { boundsOf, centroidOfColor, countColor, describeProps } from './propHarness';
 import { PropBuilder } from './propKit';
 import { PROP } from './propPalette';
+import { CATTLE } from './ranchKit';
 import { flatGeometry, plantSmooth, SMOOTH_PROPS } from './smoothProps';
 
 describeProps('animals', animalProps);
@@ -138,7 +139,7 @@ describe('the cow and horse at the road', () => {
     }
   });
 
-  it('stand in the scene as smooth figures with that motion near, the same model far', () => {
+  it('stand in the scene as smooth figures with that motion near, a far copy of the same animal without it', () => {
     for (const name of ['cow', 'horse'] as const) {
       expect(SMOOTH_PROPS[name], name).toBe(1);
       const b = new PropBuilder();
@@ -147,7 +148,79 @@ describe('the cow and horse at the road', () => {
       const figure = b.figures[0]!;
       expect(figure.geometry.hasAttribute('motion'), name).toBe(true);
       expect(figure.far?.hasAttribute('motion'), name).toBe(false);
-      expect(figure.far?.getIndex()?.count).toBe(figure.geometry.getIndex()?.count);
+      expect(figure.far!.getIndex()!.count).toBeLessThan(figure.geometry.getIndex()!.count / 5);
     }
+  });
+});
+
+describe('the pack animals as the scene’s cattle, sheep and horses', () => {
+  const stand = (prop: string, variant?: number): PropBuilder => {
+    const b = new PropBuilder();
+    plantSmooth(
+      b,
+      {
+        prop,
+        x: 0,
+        y: 0,
+        z: 0,
+        yaw: 0,
+        s: 0,
+        lateral: 12,
+        ...(variant === undefined ? {} : { variant }),
+      },
+      [],
+    );
+    return b;
+  };
+  const tris = (g: BufferGeometry | undefined): number => (g?.getIndex()?.count ?? 0) / 3;
+  const box = (g: BufferGeometry): Box3 =>
+    new Box3().setFromBufferAttribute(g.getAttribute('position') as never);
+
+  it('draw every cattle placement as the pack cow, near, and a 60 to 120 triangle copy of it, far', () => {
+    for (const id of CATTLE) {
+      const b = stand(id);
+      expect(b.figures, id).toHaveLength(1);
+      const f = b.figures[0]!;
+      expect(tris(f.geometry), id).toBeGreaterThan(700);
+      expect(tris(f.far), id).toBeGreaterThanOrEqual(60);
+      expect(tris(f.far), id).toBeLessThanOrEqual(120);
+      // 2.6 m nose to tail at the riders' scale, as the cattle it replaces; the far copy is the same animal's size.
+      const [near, far] = [box(f.geometry), box(f.far!)];
+      expect((near.max.z - near.min.z) * f.scale).toBeCloseTo(2.6, 1);
+      expect(Math.abs(far.max.z - far.min.z - (near.max.z - near.min.z))).toBeLessThan(0.3);
+      expect(Math.abs(far.min.y)).toBeLessThan(0.01);
+      expect(f.geometry.hasAttribute('motion'), id).toBe(true);
+      expect(f.far!.hasAttribute('motion'), id).toBe(false);
+    }
+  });
+
+  it('give the three coats three looks, and a grazing cow its head down', () => {
+    const sum = (id: string): string =>
+      Array.from(stand(id).figures[0]!.geometry.getAttribute('color').array).slice(0, 4000).join();
+    expect(new Set(CATTLE.map(sum)).size).toBe(3);
+    // The head and neck are the vertices that carry the turn: how high they stand on average.
+    const headTop = (g: BufferGeometry): number => {
+      const [p, m] = [g.getAttribute('position'), g.getAttribute('motion')];
+      let [sum, n] = [0, 0];
+      for (let i = 0; i < p.count; i++)
+        if (Math.hypot(m.getX(i), m.getY(i), m.getZ(i)) > 0) {
+          sum += p.getY(i);
+          n++;
+        }
+      return sum / n;
+    };
+    const up = headTop(stand('cattle:red', 0).figures[0]!.geometry);
+    const down = headTop(stand('cattle:red', 1).figures[0]!.geometry);
+    expect(down).toBeLessThan(up - 0.15);
+  });
+
+  it('draw every sheep as the pack sheep with a far copy, and the horse with one too', () => {
+    const sheep = stand('sheep').figures[0]!;
+    expect(tris(sheep.geometry)).toBeGreaterThan(550);
+    expect(tris(sheep.far)).toBeGreaterThanOrEqual(60);
+    expect(tris(sheep.far)).toBeLessThanOrEqual(120);
+    const horse = stand('horse').figures[0]!;
+    expect(tris(horse.far)).toBeLessThanOrEqual(120);
+    expect(tris(horse.far)).toBeGreaterThanOrEqual(60);
   });
 });
