@@ -22,6 +22,13 @@ describe('createAudioEngine', () => {
     engine.dispose();
   });
 
+  it('stays silent for tune c too', async () => {
+    const engine = createAudioEngine('c');
+    engine.startMusic();
+    expect(await engine.start()).toBe(false);
+    engine.dispose();
+  });
+
   it('never imports tone statically, so it stays out of the initial chunk', () => {
     const files = readdirSync(__dirname).filter(
       (f) => f.endsWith('.ts') && !f.endsWith('.test.ts'),

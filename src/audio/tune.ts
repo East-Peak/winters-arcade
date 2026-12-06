@@ -3,9 +3,10 @@
  * and the Tone backend picks synth patches by id.
  */
 import { HURRY_BPM, LOOP_STEPS, expandLoop, targetBpm, type ScoreEvent } from './score';
+import { LOOP_STEPS_C, expandLoopC, hurryBpmC, targetBpmC } from './scoreC';
 import { LOOP_STEPS_B, expandLoopB, hurryBpmB, targetBpmB } from './scoreB';
 
-export type TuneId = 'a' | 'b';
+export type TuneId = 'a' | 'b' | 'c';
 
 export interface Tune {
   id: TuneId;
@@ -25,9 +26,17 @@ export const TUNES: Record<TuneId, Tune> = {
     targetBpm: targetBpmB,
     hurryBpm: hurryBpmB(),
   },
+  c: {
+    id: 'c',
+    expandLoop: expandLoopC,
+    loopSteps: LOOP_STEPS_C,
+    targetBpm: targetBpmC,
+    hurryBpm: hurryBpmC(),
+  },
 };
 
-/** `?tune=a|b` (any build) picks the tune; anything else (or nothing) is tune a. */
+/** `?tune=a|b|c` (any build) picks the tune; anything else (or nothing) is tune a. */
 export function parseTune(params: URLSearchParams): TuneId {
-  return (params.get('tune') ?? '').toLowerCase() === 'b' ? 'b' : 'a';
+  const asked = (params.get('tune') ?? '').toLowerCase();
+  return asked === 'b' || asked === 'c' ? asked : 'a';
 }

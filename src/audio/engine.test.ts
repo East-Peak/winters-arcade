@@ -3,6 +3,7 @@ import { createEngine, type Backend, type EngineDeps } from './engine';
 import { expandLoop, HURRY_BPM, targetBpm } from './score';
 import { oneShot } from './oneshots';
 import { expandLoopB } from './scoreB';
+import { expandLoopC } from './scoreC';
 import { TUNES } from './tune';
 
 function fakeBackend() {
@@ -664,5 +665,14 @@ describe('tune b', () => {
     engine.startMusic();
     expect(backend.loop).toEqual(expandLoop());
     expect(backend.bpm).toBe(targetBpm(0));
+  });
+});
+
+describe('tune c', () => {
+  it('schedules its own loop at its own flat tempo', async () => {
+    const { engine, backend } = await started({ tune: TUNES.c });
+    engine.startMusic();
+    expect(backend.loop).toEqual(expandLoopC());
+    expect(backend.bpm).toBe(150);
   });
 });

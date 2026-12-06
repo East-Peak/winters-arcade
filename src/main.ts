@@ -80,7 +80,7 @@ const fly = params.has('fly') ? createFlyMode(window, stage, Number(params.get('
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
 
-/** `?tune=a|b` (any build) picks the music; no parameter is tune a. */
+/** `?tune=a|b|c` (any build) picks the music; no parameter is tune a. */
 const audio: AudioPort =
   DEV_AIDS && params.has('silent') ? SILENT : createAudioEngine(parseTune(params));
 const hud = createHud();

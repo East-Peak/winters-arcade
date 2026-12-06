@@ -243,6 +243,46 @@ const KITS: Record<TuneId, Kit> = {
     snare: { decay: 0.05, highpass: 1000, db: -12, sustain: 0.6 },
     hat: { decay: 0.025, highpass: 9000, db: -26 },
   },
+  // Playful and 1990s: a round plucky bass, a square-ish lead, short bright saw stabs, busy tight hats.
+  c: {
+    bass: patch({
+      harmonicity: 1,
+      modulationIndex: 1.5,
+      attack: 0.002,
+      decay: 0.08,
+      sustain: 0.05,
+      release: 0.04,
+      modDecay: 0.05,
+      db: -5,
+      carrier: 'triangle',
+    }),
+    lead: patch({
+      harmonicity: 1,
+      modulationIndex: 2,
+      attack: 0.005,
+      decay: 0.15,
+      sustain: 0.5,
+      release: 0.08,
+      modDecay: 0.15,
+      db: -14,
+      carrier: 'square',
+    }),
+    arp: patch({
+      harmonicity: 1,
+      modulationIndex: 5,
+      attack: 0.006,
+      decay: 0.07,
+      sustain: 0.2,
+      release: 0.03,
+      modDecay: 0.08,
+      db: -18,
+      carrier: 'sawtooth',
+    }),
+    chorus: false,
+    kick: { pitchDecay: 0.035, octaves: 5, decay: 0.18, db: -4 },
+    snare: { decay: 0.1, highpass: 1800, db: -13 },
+    hat: { decay: 0.02, highpass: 9000, db: -28 },
+  },
 };
 
 /** One-shot voice -> FM patch (peep is a whistle without the vibrato) and polyphony. */
