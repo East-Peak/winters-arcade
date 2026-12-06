@@ -135,6 +135,13 @@ export const KNOBS: readonly Knob[] = [
     what: 'riders with character: how far each ability sits from 1 (0 is the same as off, 2 doubles it; only counts with the switch on)',
   },
   {
+    path: 'GAME.abilities.shift',
+    lo: -0.12,
+    hi: 0.04,
+    step: 0.02,
+    what: 'riders with character: added to every ability after the spread (negative makes a specialist weaker everywhere it is not special; only counts with the switch on)',
+  },
+  {
     path: 'GAME.aiAttackShare',
     lo: 0.9,
     hi: 1.3,

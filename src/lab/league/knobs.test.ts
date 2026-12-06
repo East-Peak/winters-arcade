@@ -70,6 +70,9 @@ describe('the knob list', () => {
     expect([spread?.lo, spread?.hi]).toEqual([0, 2]);
     expect(readKnob('GAME.abilities.on', roots)).toBe(0);
     expect(readKnob('GAME.abilities.spread', roots)).toBe(1);
+    const shift = KNOBS.find((k) => k.path === 'GAME.abilities.shift');
+    expect([shift?.lo, shift?.hi, shift?.step]).toEqual([-0.12, 0.04, 0.02]);
+    expect(readKnob('GAME.abilities.shift', roots)).toBe(0);
   });
 
   it('leaves out what the owner has ruled on: a boost costs no Legs', () => {

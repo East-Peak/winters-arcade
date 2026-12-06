@@ -280,7 +280,12 @@ function moveRider(
     draftReduction: reduction,
     easing,
     pushing,
-    endurance: enduranceScale(r.profile, GAME.abilities.on, GAME.abilities.spread),
+    endurance: enduranceScale(
+      r.profile,
+      GAME.abilities.on,
+      GAME.abilities.spread,
+      GAME.abilities.shift,
+    ),
   });
   const penalty = tickPenalty(r.penalty, dt);
 

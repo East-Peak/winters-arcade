@@ -33,7 +33,7 @@ const ctx = (grade: number, sprinting = false, on = 1, spread = 1) => ({
 
 describe('the shipped switch', () => {
   it('is off, at full spread', () => {
-    expect(GAME.abilities).toEqual({ on: 0, spread: 1 });
+    expect(GAME.abilities).toEqual({ on: 0, spread: 1, shift: 0 });
   });
 });
 
@@ -77,6 +77,45 @@ describe('abilityFactor', () => {
     for (const grade of [-0.03, 0.025, 0.08]) {
       expect(abilityFactor(climber, ctx(grade, true, 1, 0))).toBe(1);
     }
+  });
+});
+
+describe('shift', () => {
+  const shifted = (grade: number, shift: number, sprinting = false, on = 1, spread = 1) => ({
+    ...ctx(grade, sprinting, on, spread),
+    shift,
+  });
+  it('at 0 is the same as no shift', () => {
+    for (const grade of [-0.03, 0.025, 0.08]) {
+      expect(abilityFactor(climber, shifted(grade, 0, true))).toBe(
+        abilityFactor(climber, ctx(grade, true)),
+      );
+    }
+  });
+  it('lowers each terrain ability, so a 1.10 climber at -0.08 is 1.02 up and 0.86 on the flat', () => {
+    expect(abilityFactor(climber, shifted(0.08, -0.08))).toBeCloseTo(1.02, 12);
+    expect(abilityFactor(climber, shifted(0, -0.08))).toBeCloseTo(0.86, 12);
+  });
+  it('applies to the sprint too', () => {
+    expect(abilityFactor(sprinter, shifted(0, -0.08, true))).toBeCloseTo(0.92 * 1.02, 12);
+  });
+  it('applies to endurance, through enduranceScale', () => {
+    const tough: RiderProfile = {
+      ...base,
+      abilities: { climb: 1, flat: 1, sprint: 1, endurance: 1.08 },
+    };
+    expect(enduranceScale(tough, 1, 1, 0)).toBeCloseTo(1.08, 12);
+    expect(enduranceScale(tough, 1, 1, -0.08)).toBeCloseTo(1, 12);
+    expect(enduranceScale(tough, 1, 0, -0.08)).toBeCloseTo(0.92, 12);
+  });
+  it('is ignored when off, and for a rider with no abilities', () => {
+    expect(abilityFactor(climber, shifted(0.08, -0.08, true, 0))).toBe(1);
+    expect(abilityFactor(base, shifted(0.08, -0.08, true))).toBe(1);
+    expect(enduranceScale(base, 1, 1, -0.08)).toBe(1);
+  });
+  it('with spread 0 gives 1 + shift for a rider with abilities', () => {
+    expect(abilityFactor(climber, shifted(0.08, -0.05, false, 1, 0))).toBeCloseTo(0.95, 12);
+    expect(abilityFactor(climber, shifted(0, -0.05, true, 1, 0))).toBeCloseTo(0.95 * 0.95, 12);
   });
 });
 
