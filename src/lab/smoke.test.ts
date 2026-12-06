@@ -17,7 +17,7 @@ import type { PersonaId } from './personas';
 /**
  * Riders who play by the rules: all of them finish the lap. The sit-in rider is tested apart, below,
  * and so are the two who cross the yellow line (the sly one finished when the ref sat at a fixed
- * place; with the patrol swinging in and out it is disqualified, see below).
+ * place; with the patrol swinging in and out it is busted twice or more, and disqualified in some, see below).
  */
 const LEGAL: readonly PersonaId[] = [
   'first-timer',
@@ -154,23 +154,45 @@ describe('the full lap, ridden by every kind of rider', () => {
     }
   });
 
-  // The sly line-crosser crosses only while the ref is out of range, but the patrol swings back into
-  // range during a crossing: measured on these seeds and on finishable.test.ts's, it is disqualified
-  // in 16 of 16 full-lap races (it used to finish in about four minutes). So it is held like the
-  // line-crosser: out, with the rest of the field riding home.
-  const crossers: readonly (readonly [PersonaId, string])[] = [
-    ['line-crosser', 'the rider who stays over the yellow line'],
-    ['sly-line-crosser', 'the sly rider who crosses only when the ref looks away'],
-  ];
-  it.each(crossers.flatMap(([persona, who]) => SEEDS.map((seed) => [persona, who, seed] as const)))(
-    'disqualifies %s (%s), and rides the rest home: seed %i',
-    (persona, _who, seed) => {
-      const { record, problems } = ride(persona, seed);
+  // The line-crosser stays over the line: disqualified, with the rest of the field riding home.
+  it.each(SEEDS)(
+    'disqualifies the rider who stays over the yellow line, and rides the rest home: seed %i',
+    (seed) => {
+      const { record, problems } = ride('line-crosser', seed);
       expect(record.status).toBe('dq');
       expect(record.timedOut).toBe(false);
       // A disqualified player is not a projection; every other rider crossed the line.
       expect(record.projected).toEqual([]);
       expect(problems).toEqual([]);
+      for (const p of record.places.filter((p) => p.id !== 'you')) {
+        expect(p.status).toBe('finished');
+        expect(p.totalTime).toBeGreaterThan(BAND[0]);
+        expect(p.totalTime).toBeLessThan(BAND[1]);
+      }
+    },
+  );
+
+  // The sly line-crosser crosses only while the ref is out of range, with a margin (see personas.ts), but a
+  // crossing of over half a second is a close call wherever the ref is: measured on these seeds (calm) it is
+  // busted twice in each, disqualified in seed 1 and home in the band in seeds 2 and 3.
+  const SLY: Readonly<Record<number, 'dq' | 'finished'>> = {
+    1: 'dq',
+    2: 'finished',
+    3: 'finished',
+  };
+  it.each(SEEDS)(
+    'the sly line-crosser: busted twice at least, and the field rides home: seed %i',
+    (seed) => {
+      const { record, problems } = ride('sly-line-crosser', seed);
+      expect(record.timedOut).toBe(false);
+      expect(record.projected).toEqual([]);
+      expect(problems).toEqual([]);
+      expect(record.busts).toBeGreaterThanOrEqual(2);
+      expect(record.status).toBe(SLY[seed]);
+      if (record.status === 'finished') {
+        expect(record.totalTime!).toBeGreaterThan(BAND[0]);
+        expect(record.totalTime!).toBeLessThan(BAND[1]);
+      }
       for (const p of record.places.filter((p) => p.id !== 'you')) {
         expect(p.status).toBe('finished');
         expect(p.totalTime).toBeGreaterThan(BAND[0]);

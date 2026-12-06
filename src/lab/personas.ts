@@ -1,3 +1,4 @@
+import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Rider } from '../game/types';
 import { TUNING } from '../sim';
@@ -206,20 +207,26 @@ function lineCrosser(): BotInstance {
   };
 }
 
+/** The lane the sly line-crosser cuts to (the line-crosser's: a metre left of the yellow line). */
+const CUT_LANE = -1;
+
 /**
  * Crosses only when the ref can't see it: left of the line through left-hand bends while the
  * moto is out of bust range (the ref busts inside 40 m, and patrols inside it about 59% of the time), back on the legal side the moment
- * it is closer than that.
+ * it is closer than that plus a margin. The margin is what the ref closes while the rider gets
+ * back across the line: the ref's closing speed over the time a full steer takes to cross from the
+ * cut lane to the line, and one more step.
  */
 function slyLineCrosser(crosses = true): BotInstance {
-  const SAFE_DISTANCE = TUNING.centerline.motoRange;
+  const backAcross = (TUNING.centerline.overLineD - CUT_LANE) / GAME.steering.speed + GAME.dt;
+  const SAFE_DISTANCE = TUNING.centerline.motoRange + GAME.moto.closeSpeed * backAcross;
   return {
     delaySteps: NO_DELAY,
     act: (view) => {
       const me = view.now.riders[0] as Rider;
       const bend = bendAhead(view, me);
       const unseen = Math.abs(view.now.moto.offset) > SAFE_DISTANCE;
-      const target = crosses && bend < -BEND && unseen ? -1 : 1.8;
+      const target = crosses && bend < -BEND && unseen ? CUT_LANE : 1.8;
       return { steer: laneSteer(target, me, view, 1.4, 1), action: false };
     },
   };
