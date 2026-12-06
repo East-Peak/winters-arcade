@@ -37,7 +37,7 @@ function sameHost(origin: string, host: string | null): boolean {
  * only reads the request and writes the reply. Answers never carry the recipient or the key.
  */
 export async function handleFeedback(
-  req: { method: string; origin: string | null; host: string | null; bodyText: string },
+  req: { method: string; origin: string | null; host: string | null; bodyText: string | null },
   env: Env,
   send: Send,
 ): Promise<Reply> {
@@ -45,7 +45,10 @@ export async function handleFeedback(
   const { RESEND_API_KEY: key, FEEDBACK_TO: to, FEEDBACK_FROM: from } = env;
   if (switchedOff(env.FEEDBACK_OFF) || !key || !to || !from) return fail(503, 'off');
   if (req.origin !== null && !sameHost(req.origin, req.host)) return fail(403, 'origin');
-  if (Buffer.byteLength(req.bodyText) > LIMITS.bodyBytes) return fail(413, 'size');
+  // A null body is one the reader refused to keep: it was over the cap.
+  if (req.bodyText === null || Buffer.byteLength(req.bodyText) > LIMITS.bodyBytes) {
+    return fail(413, 'size');
+  }
   let raw: unknown;
   try {
     raw = JSON.parse(req.bodyText);

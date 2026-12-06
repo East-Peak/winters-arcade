@@ -77,6 +77,13 @@ describe('handleFeedback', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('answers a body the reader said was too big (null) with 413, without parsing', async () => {
+    const send = okSend();
+    const reply = await handleFeedback(request({ bodyText: null }), ENV, send);
+    expect(reply.status).toBe(413);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('counts bytes, not characters, against the cap', async () => {
     const reply = await handleFeedback(
       request({ bodyText: 'é'.repeat(LIMITS.bodyBytes / 2 + 1) }),
