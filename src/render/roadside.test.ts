@@ -273,10 +273,11 @@ describe('the start', () => {
     ).toEqual([]);
   });
 
-  it('keeps the town at the start only: no brick blocks, lamp posts or truss bridge in the last 600 m, or past 150 m at all', () => {
+  it('keeps the town at the start only: no brick blocks, lamp posts or truss bridge in the last 600 m before the line, nor on the road from the line on to town, or past 150 m at all', () => {
     for (const p of of(/Storefront|roundedCorner|^lampPost$|^trussBridge/))
       expect(p.s).toBeLessThan(150);
-    expect(of(/Storefront|roundedCorner|^lampPost$|^trussBridge/, 5400)).toEqual([]);
+    const line = pieces(track.course, 'finish')[0]!.at;
+    expect(of(/Storefront|roundedCorner|^lampPost$|^trussBridge/, line - 600)).toEqual([]);
     expect(of(/^trussBridge/)).toEqual([]);
   });
 
@@ -579,42 +580,55 @@ describe('the run-out past the finish', () => {
 describe('the last road: grass, creek trees, orchard, the dam, the canal, the school', () => {
   const finish = pieces(track.course, 'finish')[0]!.at;
 
-  it('has a transmission line over the road at about 5650, with its wires', () => {
-    const towers = of('latticeTower', 5600, 5700);
+  it('has a transmission line over the road at 5567 (the real 115 kV line), with its wires', () => {
+    const towers = of('latticeTower', 5520, 5620);
     expect(towers).toHaveLength(2);
-    expect(plan.crossings.some((c) => c.s === 5650)).toBe(true);
+    expect(plan.crossings.some((c) => c.s === 5567)).toBe(true);
   });
 
   it('has no vineyard block among the orchard trees: it read as long green slabs from the race camera', () => {
     expect(of('vineyardBlock')).toEqual([]);
   });
 
-  it('has the diversion dam 40 to 50 m to the left, the canal bridge 120 m before the finish, and the school 40 m left just before the line', () => {
+  it('has the diversion dam 40 to 50 m to the left of the canal bridge, which is 50 m before the line, and the school 39 m left just past the line', () => {
     const [dam] = of('diversionDam');
     expect(dam).toBeDefined();
     expect(dam!.lateral).toBeLessThan(-40);
     expect(dam!.lateral).toBeGreaterThan(-50);
-    const [canal] = plan.canals.filter((c) => c.s > 5700);
-    expect(finish - canal!.s).toBeGreaterThan(100);
-    expect(finish - canal!.s).toBeLessThan(140);
+    const [canal] = plan.canals.filter((c) => c.s > 5400);
+    // The Putah South Canal crosses at 5490, the real place; the line is 50 m on.
+    expect(canal!.s).toBe(5490);
+    expect(finish - canal!.s).toBe(50);
+    expect(Math.abs(dam!.s - canal!.s)).toBeLessThan(10);
     // The dam is on the left, and the channel ends at its pool.
     expect(canal!.leftEnd).toBe('dam');
-    expect(of('concreteBridge', 5800, 5985)).toHaveLength(1);
+    expect(of('concreteBridge', 5440, 5540)).toHaveLength(1);
     const [school] = of('schoolBuilding');
-    expect(finish - school!.s).toBeGreaterThan(20);
-    expect(finish - school!.s).toBeLessThan(80);
-    // Close enough to be in frame from the chase camera at 5930 to 5960: 30 to 40 m left.
-    expect(school!.lateral).toBeGreaterThan(-40);
-    expect(school!.lateral).toBeLessThan(-30);
+    expect(school!.s).toBe(5545);
+    expect(school!.lateral).toBeCloseTo(-39, 0);
     expect(of('sheep')).toEqual([]);
     expect(of('mileMarker', 4300, 6000)).toEqual([]);
   });
 
-  it('has 20 to 27 spectators and barriers along the last 120 m', () => {
-    const crowd = of(/^spectator:/, 5860, 5990);
-    expect(crowd.length).toBeGreaterThanOrEqual(20);
+  it('keeps nothing of the finish where it stood when the line was at the end of the lap', () => {
+    const was = (p: { prop: string }) =>
+      /^(spectator|crowdBarrier|courseTape|popupTent|portaToilet|parkedCar|schoolBuilding|diversionDam)/.test(
+        p.prop,
+      );
+    expect(plan.placements.filter((p) => was(p) && p.s > 5700)).toEqual([]);
+  });
+
+  it('has spectators and barriers on both sides of the last 35 m, from the canal bridge to the line', () => {
+    const crowd = of(/^spectator:/, 5500, 5545);
+    expect(crowd.length).toBeGreaterThanOrEqual(8);
     expect(crowd.length).toBeLessThanOrEqual(27);
-    expect(of('crowdBarrier', 5860, 5990).length).toBeGreaterThan(10);
+    for (const side of [-1, 1]) {
+      expect(crowd.filter((p) => Math.sign(p.lateral) === side).length).toBeGreaterThanOrEqual(4);
+    }
+    expect(of('crowdBarrier', 5500, 5545).length).toBeGreaterThan(4);
+    // None on the bridge itself, nor beyond the line.
+    expect(of(/^spectator:/, 0, 5499).filter((p) => p.s > 5470)).toEqual([]);
+    expect(of(/^spectator:/, finish + 5)).toEqual([]);
   });
 });
 
@@ -802,9 +816,9 @@ describe('boulders, groves and the dry washes of the empty stretches', () => {
 });
 
 describe('the finish town, where the race camera sees it', () => {
-  it('has four tents and five portable toilets on the outside of the last bend, just behind the barriers, drawn at the riders scale', () => {
-    const tents = of(/^popupTent:/, 5880, 6000);
-    const toilets = of(/^portaToilet:/, 5880, 6000);
+  it('has four tents and five portable toilets at the line, just behind the barriers, drawn at the riders scale', () => {
+    const tents = of(/^popupTent:/, 5500, 5560);
+    const toilets = of(/^portaToilet:/, 5500, 5560);
     expect(tents).toHaveLength(4);
     expect(toilets).toHaveLength(5);
     for (const p of [...tents, ...toilets]) {
@@ -815,7 +829,7 @@ describe('the finish town, where the race camera sees it', () => {
   });
 
   it('keeps the orchard trees off the ground the tents and toilets stand on', () => {
-    for (const p of of(/^(popupTent|portaToilet):/, 5880, 6000)) {
+    for (const p of of(/^(popupTent|portaToilet):/, 5500, 5560)) {
       expect(
         plan.footprints.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 1),
         p.prop,

@@ -616,11 +616,13 @@ describe('road ahead', () => {
 
   it('draws the course progress line with ticks at the feed, KOM and finish', () => {
     r.update(frame({ readout: readout(undefined, { s: 500 }) }));
-    expect(q('.wr-progress-fill').style.width).toBe('25%');
+    // The bar is the race, which ends at the line (1985 m), not at the end of the lap (2000 m).
+    const race = SLICE_MARKS.finish;
+    expect(q('.wr-progress-fill').style.width).toBe('25.2%');
     const ticks = qa('.wr-progress-tick').map((t) => parseFloat(t.style.left));
-    expect(ticks[0]).toBeCloseTo((SLICE_MARKS.feedHandUp / track.length) * 100, 3);
-    expect(ticks[1]).toBeCloseTo((SLICE_MARKS.summit / track.length) * 100, 3);
-    expect(ticks[2]).toBeCloseTo((SLICE_MARKS.finish / track.length) * 100, 3);
+    expect(ticks[0]).toBeCloseTo((SLICE_MARKS.feedHandUp / race) * 100, 3);
+    expect(ticks[1]).toBeCloseTo((SLICE_MARKS.summit / race) * 100, 3);
+    expect(ticks[2]).toBeCloseTo(100, 3);
   });
 
   it('redraws the terrain only after the rider has moved 5 m', () => {
@@ -987,12 +989,13 @@ describe('on a course of two laps', () => {
 
   it('fills the progress line over the whole race, and ticks every zone, KOM and the finish', () => {
     r.update(frame({ readout: readout(undefined, { s: 400 }) }));
-    expect(q('.wr-progress-fill').style.width).toBe('50%');
+    // The race ends at the line (790 m of the 800 m of road), where the bar is full.
+    expect(q('.wr-progress-fill').style.width).toBe('50.6%');
     const ticks = qa('.wr-progress-tick').map((t) => parseFloat(t.style.left));
     // four feed zones, four KOMs, one finish
     expect(ticks).toHaveLength(9);
-    expect(ticks[0]).toBeCloseTo((40 / 800) * 100, 3);
-    expect(ticks[ticks.length - 1]).toBeCloseTo((790 / 800) * 100, 3);
+    expect(ticks[0]).toBeCloseTo((40 / 790) * 100, 3);
+    expect(ticks[ticks.length - 1]).toBeCloseTo(100, 3);
   });
 });
 

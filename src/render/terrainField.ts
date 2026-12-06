@@ -1,6 +1,6 @@
 import type { Track, TrackSample } from '../track/types';
 import { hillNoise, smoothstep } from './noise';
-import { canalCut, creekCut, planCanals, planCreeks } from './waterways';
+import { canalCut, creekCut, planCanals, planCreeks, WATER_REACH } from './waterways';
 import { sceneryFor } from './sceneryRecipes';
 import {
   makeTable,
@@ -130,7 +130,7 @@ export function createTerrainField(
       relief += (smooth.relief - relief) * k;
     }
     let height = roadY - options.roadbedDrop + rise * hills * options.hillHeight * relief;
-    if (distance < 130) {
+    if (distance < WATER_REACH) {
       // Water: a creek's shallow bed is cut into the ground, and a canal's strip is cut down to its lining's top.
       const lateral =
         (x - sample.x) * Math.cos(sample.heading) + (z - sample.z) * Math.sin(sample.heading);

@@ -215,9 +215,27 @@ export function lapLength(course: CourseDefinition): number {
   return (course.sectors[course.sectors.length - 1] as SectorConfig).gameEnd;
 }
 
-/** Race distance from the first start to the last lap's end. */
-export function raceDistance(course: CourseDefinition): number {
+/** The road under the whole race, whole laps: where the road a race is drawn and timed on ends, which is not where the line stands. */
+export function roadLength(course: CourseDefinition): number {
   return course.laps * lapLength(course);
+}
+
+/**
+ * Race distance from the first start to the line of the final lap. The line need not stand at the
+ * end of the lap (on the full lap it is 460 m short of town): every lap but the last is ridden whole.
+ */
+export function raceDistance(course: CourseDefinition): number {
+  return finishLine(course).at;
+}
+
+/**
+ * The lap a rider at race distance `s` is on, from 1. A lap ends where the line stands, so it is
+ * the number of times the line has been crossed, plus one; the last lap holds everything past it.
+ */
+export function lapNumber(course: CourseDefinition, s: number): number {
+  const line = (pieces(course, 'finish')[0] as Finish).at;
+  const crossed = s < line ? 0 : Math.floor((s - line) / lapLength(course)) + 1;
+  return Math.min(course.laps, crossed + 1);
 }
 
 /** Where a landmark stands, in lap metres. Throws on a piece or mark the course does not have. */
@@ -383,7 +401,7 @@ export function realSpan(course: CourseDefinition): readonly [number, number] {
   return [first.realStartM, last.realEndM];
 }
 
-/** The line a race is won at: the finish of the final lap. */
+/** The line a race is won at: the finish of the final lap (the same place on the road on every lap). */
 export function finishLine(course: CourseDefinition): Occurrence<'finish'> {
   return occurrences(course, 'finish')[0] as Occurrence<'finish'>;
 }

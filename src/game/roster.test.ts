@@ -72,7 +72,7 @@ describe('the roster on a race of several laps', () => {
   it('places every scripted attack on the last lap: the climb that decides the race is the last one', () => {
     expect(markAt(one, 'kom')).toBe(3400);
     expect(markAt(three, 'kom')).toBe(2 * 6000 + 3400);
-    expect(markAt(three, 'line')).toBe(2 * 6000 + 5985);
+    expect(markAt(three, 'line')).toBe(2 * 6000 + 5540);
     const single = rosterFor(one);
     rosterFor(three).forEach((rider, i) => {
       expect(rider.attacksAt).toEqual(single[i]!.attacksAt.map((at) => at + 12000));

@@ -103,7 +103,7 @@ describe('what the first frame can see from the start line', () => {
     expect(seenFromStart(start, 260, 50, 150)).toBe(false);
   });
 
-  it('is not what stands behind the line: on a circuit that is the finish and its crowd, which the bakery makes after the first frame', () => {
+  it('is not what stands behind the line: on a circuit that is the end of the lap, which the bakery makes after the first frame', () => {
     expect(seenFromStart(start, 40, 50, 150)).toBe(false);
     expect(seenFromStart(start, 0, 80, 150)).toBe(false);
     // A little behind still counts: the camera stands a few metres back from the first rider.

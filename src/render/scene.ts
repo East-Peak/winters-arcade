@@ -632,7 +632,7 @@ export class GameScene {
     const set = buildPodiumSet(this.options.font);
     const line = finishLine(this.track.course).at;
     const one = { ...track, course: { ...track.course, laps: 1 } };
-    // On a circuit the road past the line is the start of the lap: the podium stands 30 m on, in town.
+    // On a circuit the road goes on past the line (5540 on the full lap, the school and the orchard, then town): the podium stands 30 m on.
     const at = track.course.loop
       ? (pieces(track.course, 'finish')[0]?.at ?? track.length) + PODIUM_BEYOND_LINE
       : Math.min(

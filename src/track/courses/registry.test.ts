@@ -30,7 +30,8 @@ describe('the course registry', () => {
     expect(courseDefinition('winters', 1)).toBe(courseDefinition('winters'));
     const three = courseDefinition('winters', 3);
     expect(three.laps).toBe(3);
-    expect(raceDistance(three)).toBe(18000);
+    // Two whole laps, then the third to the line (5540 m of its 6000).
+    expect(raceDistance(three)).toBe(2 * 6000 + 5540);
     expect({ ...three, laps: 1 }).toEqual({ ...courseDefinition('winters') });
     expect(Object.isFrozen(three)).toBe(true);
     // The same object each time: the game keys what it remembers of a course by it.

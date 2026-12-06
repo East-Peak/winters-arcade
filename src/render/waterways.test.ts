@@ -10,6 +10,7 @@ import {
   addCreek,
   bridgeLaps,
   canalChain,
+  canalCut,
   canalWater,
   creekChain,
   creekCut,
@@ -105,6 +106,26 @@ describe('the canals of the full lap', () => {
       expect(at(dx, 0) - dam.y).toBeLessThan(0.9);
       expect(at(dx, -3) - dam.y).toBeLessThan(0.9);
       expect(at(dx, 8)).toBeLessThanOrEqual(canalWater(track, canal.s));
+    }
+  });
+
+  it('ends the cut where the channel ends without a wall: it fades out over the next 40 m, at both ends', () => {
+    for (const canal of plan.canals) {
+      const weightAt = (lateral: number): number =>
+        canalCut(track, plan.canals, canal.s, lateral)?.weight ?? 0;
+      for (const [edge, sign] of [
+        [canal.right, 1],
+        [canal.left + (canal.leftEnd === 'dam' ? POOL + 14 : 0), -1],
+      ] as const) {
+        expect(weightAt(sign * (edge - 10))).toBeCloseTo(1, 6);
+        let last = weightAt(sign * (edge + 6));
+        for (let d = edge + 11; d <= edge + 60; d += 5) {
+          const w = weightAt(sign * d);
+          expect(last - w, `${sign * d} m`).toBeLessThan(0.3);
+          last = w;
+        }
+        expect(last).toBe(0);
+      }
     }
   });
 

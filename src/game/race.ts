@@ -25,7 +25,7 @@ import {
   finishLine,
   occurrenceIndex,
   pieces,
-  raceDistance,
+  roadLength,
   type CourseDefinition,
   type StartConfig,
   type Occurrence,
@@ -70,11 +70,11 @@ const SETTLE = { seconds: 240, perMetres: 2000 } as const;
  * 400 on the 2000 m slice, scaled to the course.
  */
 export function raceCapSeconds(course: CourseDefinition): number {
-  return (400 * raceDistance(course)) / 2000;
+  return (400 * roadLength(course)) / 2000;
 }
 
 export function settleSeconds(course: CourseDefinition): number {
-  return (SETTLE.seconds * raceDistance(course)) / SETTLE.perMetres;
+  return (SETTLE.seconds * roadLength(course)) / SETTLE.perMetres;
 }
 
 function startRider(

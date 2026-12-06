@@ -142,7 +142,7 @@ const radiusOf = (kind: VehicleKind): number => SIZES[kind].length / 2 + 0.5;
 /**
  * How far off a car is still drawn, metres. The fog is three quarters solid there (it runs from 90
  * to 560 m), and a car is a dozen pixels long: past it a car costs its two thousand triangles for a
- * smudge. From the finishing straight the whole interstate lies beyond it.
+ * smudge. From the last road, at the line, the whole interstate lies beyond it.
  */
 export const TRAFFIC_SIGHT = 440;
 
