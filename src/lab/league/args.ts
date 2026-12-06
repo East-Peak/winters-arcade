@@ -6,6 +6,7 @@ import { STYLES, type StyleId } from '../styles';
 import { KNOBS, type Knob } from './knobs';
 import type { MeasureOptions, NightOptions } from './night';
 import { problemById } from './problems';
+import type { Shard } from './search';
 
 /** The most threads a league run uses: the limit for one job on the shared second Mac. */
 export const MAX_WORKERS = 4;
@@ -29,6 +30,7 @@ const SEARCH_ONLY = new Set([
   '--balance-races',
   '--no-balance',
   '--knobs',
+  '--shard',
 ]);
 const MEASURE_ONLY = new Set(['--races', '--course', '--style']);
 
@@ -56,6 +58,7 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
   let holdoutRaces = 304;
   let balanceRaces = 500;
   let knobs: Knob[] | undefined;
+  let shard: Shard | undefined;
 
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i] as string;
@@ -163,6 +166,16 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
             return knob;
           });
         break;
+      case '--shard': {
+        const raw = value();
+        const [index, of] = raw.split('/').map(Number) as [number, number];
+        const whole = (n: number): boolean => Number.isInteger(n) && n >= 1;
+        if (!/^\d+\/\d+$/.test(raw) || !whole(index) || !whole(of) || index > of) {
+          throw new Error(`--shard needs i/n with 1 <= i <= n, like 2/4, got "${raw}"`);
+        }
+        shard = { index, of };
+        break;
+      }
       case '--no-balance':
         balanceRaces = 0;
         break;
@@ -171,6 +184,11 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
     }
   }
 
+  // A problem names the field and laps it is about; the command line overrides either.
+  const own = problemById(problem);
+  field ??= own.setup?.field;
+  laps ??= own.setup?.laps;
+  knobs ??= own.knobs?.map((path) => KNOBS.find((k) => k.path === path) as Knob);
   const sizes = {
     ...(field !== undefined && { field }),
     ...(laps !== undefined && { laps }),
@@ -205,6 +223,7 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
       holdoutRaces,
       balanceRaces,
       ...(knobs && { knobs }),
+      ...(shard && { shard }),
       ...(set.length > 0 && { fixed: set }),
       ...sizes,
     },

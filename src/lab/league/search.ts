@@ -50,6 +50,17 @@ export function propose(
   return [...out.values()];
 }
 
+/** One slice of a search: slice `index` (from 1) of `of`. */
+export interface Shard {
+  readonly index: number;
+  readonly of: number;
+}
+
+/** The items dealt to a shard, round-robin: every item rides in exactly one shard of `of`. */
+export function shardOf<T>(items: readonly T[], shard?: Shard): T[] {
+  return shard ? items.filter((_, i) => i % shard.of === shard.index - 1) : [...items];
+}
+
 /** A candidate after `races` races of every cell: its league table and what the problem makes of it. */
 export interface Scored {
   readonly candidate: Candidate;
@@ -71,6 +82,11 @@ export interface SearchConfig {
   readonly keep: number;
   /** How many trimmed candidates to hand back. */
   readonly finalists: number;
+  /**
+   * Ride only this slice of the proposals (the proposals themselves come from the whole seed, so
+   * every shard sees the same list and takes its own part). Halving and trim happen inside it.
+   */
+  readonly shard?: Shard;
 }
 
 /** Rides `races` races of every cell of the problem under a candidate, the same seeds for all. */
@@ -142,11 +158,9 @@ export async function search(
     return scored;
   };
 
-  let alive = propose(
-    createRng(deriveSeed(config.seed, 'propose')),
-    knobs,
-    base,
-    config.candidates,
+  let alive = shardOf(
+    propose(createRng(deriveSeed(config.seed, 'propose')), knobs, base, config.candidates),
+    config.shard,
   );
   const rungs: { races: number; scored: Scored[] }[] = [];
   for (const [i, races] of config.rungs.entries()) {

@@ -3,7 +3,7 @@ import { createRng } from '../rng';
 import { feasible, grid, type Knob, type KnobValues } from './knobs';
 import { problemById } from './problems';
 import type { RaceQuality } from './quality';
-import { candidateOf, propose, search, type Candidate, type SearchConfig } from './search';
+import { candidateOf, propose, search, shardOf, type Candidate, type SearchConfig } from './search';
 
 const knob = (path: string, lo: number, hi: number, step: number): Knob => ({
   path,
@@ -183,5 +183,30 @@ describe('the search', () => {
     await search(config(), problem, fakeGame(), (line) => lines.push(line));
     expect(lines.join('\n')).toMatch(/rung 1 of 3: 60 candidates × 10 races/);
     expect(lines.join('\n')).toMatch(/trim/);
+  });
+});
+
+describe('a shard of a search', () => {
+  const list = Array.from({ length: 10 }, (_, i) => i);
+
+  it('deals the candidates out round-robin: every one rides in exactly one shard', () => {
+    expect(shardOf(list, { index: 1, of: 3 })).toEqual([0, 3, 6, 9]);
+    expect(shardOf(list, { index: 2, of: 3 })).toEqual([1, 4, 7]);
+    expect(shardOf(list, { index: 3, of: 3 })).toEqual([2, 5, 8]);
+    expect(shardOf(list, { index: 1, of: 1 })).toEqual(list);
+    expect(shardOf(list)).toEqual(list);
+  });
+
+  it('rides only its own slice of the same proposals, so the shards together are the whole first rung', async () => {
+    const whole = await search(config(), problem, fakeGame());
+    const keys = (r: typeof whole): string[] => r.rungs[0]!.scored.map((s) => s.candidate.key);
+    const parts = await Promise.all(
+      [1, 2, 3].map((index) => search(config({ shard: { index, of: 3 } }), problem, fakeGame())),
+    );
+    expect(parts.map((p) => p.rungs[0]!.scored.length)).toEqual([20, 20, 20]);
+    expect(parts.flatMap(keys).sort()).toEqual(keys(whole).sort());
+    // Same seeds for every shard: the shipped game scores the same on each, so losses compare.
+    expect(new Set(parts.map((p) => p.shipped.verdict.loss)).size).toBe(1);
+    expect(parts[0]!.shipped.verdict.loss).toBe(whole.shipped.verdict.loss);
   });
 });
