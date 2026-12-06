@@ -251,3 +251,36 @@ describe('the feedback form', () => {
     expect(document.activeElement).toBe(opener);
   });
 });
+
+describe('the privacy link', () => {
+  it('sits in the notice and opens the privacy note in a new tab', () => {
+    const { root } = setupForLink();
+    const link = root.querySelector<HTMLAnchorElement>('p.fine a');
+    expect(link?.textContent).toBe('Privacy');
+    expect(link?.getAttribute('href')).toBe('/privacy.html');
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener');
+  });
+});
+
+function setupForLink(): { root: HTMLElement } {
+  const root = document.createElement('div');
+  document.body.append(root);
+  mountFeedbackForm(
+    root,
+    {
+      snapshot: () => ({
+        build: 'b1',
+        screen: 'title',
+        userAgent: 'who knows',
+        viewport: [800, 600],
+        dpr: 1,
+        input: 'keys',
+      }),
+      errors: createErrorLog(),
+      onClose: () => undefined,
+    },
+    { capture: () => null },
+  );
+  return { root };
+}

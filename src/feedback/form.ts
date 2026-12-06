@@ -24,6 +24,15 @@ export const WORDS = {
   copy: 'Copy my text',
 } as const;
 
+/** The short privacy note, in a new tab so the player's half-written text stays put. */
+function privacyLink(): HTMLAnchorElement {
+  return Object.assign(el('a', '', 'Privacy'), {
+    href: '/privacy.html',
+    target: '_blank',
+    rel: 'noopener',
+  });
+}
+
 export interface FormDeps {
   send?: typeof sendReport;
   now?: () => number;
@@ -112,7 +121,7 @@ export function mountFeedbackForm(
           ),
         ]
       : []),
-    el('p', 'fine', WORDS.notice),
+    el('p', 'fine', WORDS.notice, ' ', privacyLink()),
     el('div', 'fb-trap', trap),
   );
   fields.querySelector('.fb-trap')?.setAttribute('aria-hidden', 'true');
