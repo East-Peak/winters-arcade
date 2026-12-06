@@ -159,6 +159,13 @@ one-off that first compared every fixture exactly with the rule switched off (an
 cup, back in 4 s), so nothing else moved. It is the second exception to "the slice is never
 re-recorded" (see `store.ts`) and covers nothing else.
 
+**The release re-record (owner's exception, 2026-12-06).** Twelve riders by default, the finish at 5,540 m, the
+ref's patrol and bust range (40 m), the cup rule `leaderTakes` 2 with `leaderClear` 0.3 s, and the catch-up help
+from 0.45 s move every race, so all 36 slice traces (`v2`) and all 18 full-lap traces (`winters-v4`) were
+recorded afresh, once, on the second Mac (Apple Silicon, the pinned Node and Vitest). The slice guard in
+`golden/course.ts` was lifted for that one run only and is back in the tree. It is the third exception to "the
+slice is never re-recorded" (see `store.ts`) and covers nothing else.
+
 ## Fixtures
 
 Every lab persona as the player, on a varied field and on the shipped roster; a third race for
