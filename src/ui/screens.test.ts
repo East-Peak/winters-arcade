@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
-import { pauseScreen, REPLAY_GRACE_MS, resultsScreen, titleScreen } from './screens';
+import {
+  PAUSE_GRACE_MS,
+  pauseScreen,
+  REPLAY_GRACE_MS,
+  resultsScreen,
+  titleScreen,
+} from './screens';
 import { loadTrack } from '../track';
 import { COPY, LINKS } from './copy';
 import { PRESS_SETTLE_MS, trackKeys } from './pressGate';
@@ -836,5 +842,71 @@ describe('title screen: how many laps', () => {
 
   it('is absent from a game with no laps to pick', () => {
     expect(titleScreen(handlers()).querySelector('.laps')).toBeNull();
+  });
+});
+
+describe('the Feedback button', () => {
+  const feedbackButton = (screen: HTMLElement): HTMLButtonElement | undefined =>
+    [...screen.querySelectorAll('button')].find((b) => b.textContent === COPY.feedback);
+  const pauseHandlers = (onFeedback?: () => void) => ({
+    onResume: vi.fn(),
+    onRestart: vi.fn(),
+    onQuit: vi.fn(),
+    ...(onFeedback ? { onFeedback } : {}),
+    sound: {
+      label: () => 'Sound on',
+      off: () => false,
+      toggle: vi.fn(),
+      subscribe: () => () => {},
+    },
+    music: {
+      label: () => 'Music on',
+      off: () => false,
+      toggle: vi.fn(),
+      subscribe: () => () => {},
+    },
+  });
+
+  it('says Feedback', () => {
+    expect(COPY.feedback).toBe('Feedback');
+  });
+
+  it('is on the title only when there is a handler, and calls it once', () => {
+    expect(feedbackButton(titleScreen(handlers()))).toBeUndefined();
+    const onFeedback = vi.fn();
+    const screen = titleScreen({ ...handlers(), onFeedback });
+    feedbackButton(screen)?.click();
+    expect(onFeedback).toHaveBeenCalledOnce();
+  });
+
+  it('is on the results only when there is a handler, and calls it once', () => {
+    expect(feedbackButton(resultsScreen(table, handlers()))).toBeUndefined();
+    const onFeedback = vi.fn();
+    const screen = resultsScreen(table, { ...handlers(), onFeedback });
+    feedbackButton(screen)?.click();
+    expect(onFeedback).toHaveBeenCalledOnce();
+  });
+
+  it('is on the pause menu only when there is a handler, and calls it once', () => {
+    expect(feedbackButton(pauseScreen(pauseHandlers()))).toBeUndefined();
+    const onFeedback = vi.fn();
+    const screen = pauseScreen(pauseHandlers(onFeedback));
+    document.body.append(screen);
+    vi.advanceTimersByTime(PAUSE_GRACE_MS);
+    feedbackButton(screen)?.click();
+    expect(onFeedback).toHaveBeenCalledOnce();
+    screen.remove();
+  });
+
+  it('sits between Music and Quit on the pause menu', () => {
+    const screen = pauseScreen(pauseHandlers(vi.fn()));
+    expect([...screen.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Resume',
+      'Restart',
+      'Sound on',
+      'Music on',
+      'Feedback',
+      'Quit to title',
+    ]);
   });
 });

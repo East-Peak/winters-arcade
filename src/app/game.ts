@@ -97,6 +97,8 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
     step(before: Race, after: Race, pushHeld: boolean): void;
     reset(): void;
   };
+  /** Open the feedback form; the title, the pause menu and the results show a button for it when given. */
+  onFeedback?(): void;
   /** The frame loop, the HUD, the clocks. */
   pausables: readonly Pausable[];
   view: GameView;
@@ -124,6 +126,8 @@ export interface Game {
   readonly shown: Race;
   /** The wind of the course picked, for this seed. */
   readonly wind: Wind;
+  /** The seed this race's wind and wild cards were drawn from. */
+  readonly seed: number;
   showTitle(): void;
   /** Start (or restart from the results) a race, on `course` or the one already picked. */
   start(course?: CourseId): void;
@@ -180,12 +184,14 @@ export function createGame(deps: GameDeps): Game {
     onStart: (picked) => game.start(picked),
     onReplay: () => game.start(),
     onRegister: () => deps.tracker.track('register'),
+    ...(deps.onFeedback && { onFeedback: deps.onFeedback }),
     windLine: (id) => windLine(windOf(id)),
   };
   const pauseHandlers: PauseHandlers = {
     onResume: () => game.resume(),
     onRestart: restart,
     onQuit: quit,
+    ...(deps.onFeedback && { onFeedback: deps.onFeedback }),
     sound: {
       label: () => (audio.muted ? COPY.soundOff : COPY.soundOn),
       off: () => audio.muted,
@@ -300,6 +306,9 @@ export function createGame(deps: GameDeps): Game {
     },
     get wind() {
       return windOf(course);
+    },
+    get seed() {
+      return seed;
     },
 
     showTitle() {

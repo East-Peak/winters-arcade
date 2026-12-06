@@ -16,7 +16,13 @@ const steady: Control = { steer: 0, action: false };
 
 /** A game on fakes: the log is every outward effect, in order. */
 function rig(
-  opts: { canArgue?: boolean; empty?: boolean; holdAudio?: boolean; laps?: number } = {},
+  opts: {
+    canArgue?: boolean;
+    empty?: boolean;
+    holdAudio?: boolean;
+    laps?: number;
+    onFeedback?: () => void;
+  } = {},
 ) {
   const log: string[] = [];
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
@@ -163,6 +169,7 @@ function rig(
       { pause: () => void log.push('pause:p2'), resume: () => void log.push('resume:p2') },
     ],
     view,
+    ...(opts.onFeedback && { onFeedback: opts.onFeedback }),
     after: (fn, ms) => {
       const t = { fn, ms, live: true };
       timers.push(t);
@@ -882,5 +889,44 @@ describe('the number of laps', () => {
     r.fire(RESULTS_DELAY_MS);
     r.handlers.podiumDone?.();
     expect(r.log).toContain('best:wintersx3:700');
+  });
+});
+
+describe('the feedback button and the race seed', () => {
+  it('hands the same feedback handler to the title, the pause menu and the results', () => {
+    const onFeedback = vi.fn();
+    const r = rig({ onFeedback });
+    r.game.showTitle();
+    r.handlers.screen?.onFeedback?.();
+    r.handlers.screen?.onStart('slice');
+    r.game.pause();
+    r.handlers.pause?.onFeedback?.();
+    expect(onFeedback).toHaveBeenCalledTimes(2);
+    r.game.resume();
+    r.script({ phase: 'finished' });
+    r.game.step(steady);
+    r.fire(RESULTS_DELAY_MS);
+    r.handlers.podiumDone?.();
+    r.handlers.screen?.onFeedback?.();
+    expect(onFeedback).toHaveBeenCalledTimes(3);
+  });
+
+  it('offers no handler when none was given', () => {
+    const r = rig();
+    r.game.showTitle();
+    expect(r.handlers.screen?.onFeedback).toBeUndefined();
+    r.game.start();
+    r.game.pause();
+    expect(r.handlers.pause?.onFeedback).toBeUndefined();
+  });
+
+  it('says the seed the race was drawn from, and draws another at the title', () => {
+    const r = rig();
+    const first = r.game.seed;
+    expect(first).toBe(1);
+    r.game.start();
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    expect(r.game.seed).toBe(first + 1);
   });
 });

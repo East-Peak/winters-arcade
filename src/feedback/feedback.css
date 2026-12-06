@@ -1,0 +1,125 @@
+/*
+ * The feedback form: the game's own screen and card (style.css), with fields in the same
+ * thick-ink, paper-and-gold language as its buttons. It sits above every other screen, and it
+ * scrolls (with its buttons kept in reach) when a phone's keyboard takes the lower half.
+ */
+.feedback {
+  position: fixed;
+  z-index: 40;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: pan-y;
+}
+.feedback-card {
+  text-align: left;
+  justify-items: stretch;
+}
+.fb-title {
+  font-family: var(--display);
+  font-size: clamp(26px, 6vmin, 44px);
+  line-height: 0.95;
+  margin: 0;
+  color: var(--gold);
+  text-shadow:
+    0 3px 0 var(--ink),
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 -3px 0 var(--ink);
+}
+.fb-fields {
+  display: grid;
+  gap: clamp(8px, 2vmin, 14px);
+}
+.fb-fields[hidden] {
+  display: none;
+}
+.fb-field {
+  display: grid;
+  gap: 4px;
+}
+.fb-label {
+  font-family: var(--display);
+  font-size: clamp(14px, 2.8vmin, 20px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fb-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  font-family: var(--text);
+  /* 16px or more: a smaller field makes a phone zoom the page when it is tapped. */
+  font-size: max(16px, clamp(18px, 3.2vmin, 22px));
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.fb-message {
+  resize: vertical;
+  min-height: 7em;
+}
+.fb-input:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: 2px;
+}
+.fb-input:disabled {
+  opacity: 0.7;
+}
+.fb-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: clamp(15px, 2.9vmin, 20px);
+}
+.fb-check input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--gold);
+}
+.fb-shot {
+  grid-column: 2;
+  width: min(100%, 220px);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.feedback .fine {
+  text-align: left;
+  text-wrap: pretty;
+}
+.fb-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-weight: 800;
+  font-size: clamp(16px, 3.2vmin, 22px);
+  text-shadow: 0 2px 0 var(--ink);
+}
+.fb-status:empty {
+  display: none;
+}
+.fb-actions {
+  justify-content: flex-start;
+  /* The buttons stay in reach while the fields scroll under a phone's keyboard. */
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0 10px;
+  background: linear-gradient(rgba(29, 27, 34, 0), rgba(29, 27, 34, 0.9) 30%);
+}
+.fb-actions .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Off the page, not hidden by display: a bot fills what it can reach, a person never meets it. */
+.fb-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

@@ -30,6 +30,8 @@ export interface ScreenHandlers {
   onStart(course: CourseId): void;
   onReplay(): void;
   onRegister(): void;
+  /** Open the feedback form; the title and the results show a Feedback button only when it is given. */
+  onFeedback?(): void;
   /** A touch device: show the thumb controls in the how-to instead of the keys. */
   touch?: boolean;
   /** Today's wind on a course, as the title says it ("Wind: southwest, breezy"); none when absent. */
@@ -84,6 +86,18 @@ function copyLinkButton(): HTMLButtonElement {
   return button;
 }
 
+const optional = <T>(node: T | null): T[] => (node ? [node] : []);
+
+/** The quiet Feedback button of the title and the results. */
+function feedbackLink(handlers: ScreenHandlers): HTMLButtonElement | null {
+  const { onFeedback } = handlers;
+  if (!onFeedback) return null;
+  const node = el('button', 'btn ghost', COPY.feedback);
+  node.type = 'button';
+  node.addEventListener('click', () => onFeedback());
+  return node;
+}
+
 /** Anything a key press means something to when it has focus. */
 const INTERACTIVE = 'a, button, input, select, textarea, [tabindex]';
 
@@ -112,6 +126,8 @@ export interface PauseHandlers {
   onResume(): void;
   onRestart(): void;
   onQuit(): void;
+  /** Open the feedback form; the menu shows a Feedback item only when it is given. */
+  onFeedback?(): void;
   /** Told whenever the sound changes, by any route (this menu, the M key, the corner button). */
   sound: PauseToggle;
   /** The tune alone: its own choice, kept whether or not the sound is on. */
@@ -181,7 +197,9 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   };
   const sound = toggleItem(handlers.sound);
   const music = toggleItem(handlers.music);
-  const buttons = [resume, restart, sound, music, quit];
+  const { onFeedback } = handlers;
+  const feedback = onFeedback ? button(COPY.feedback, gated(onFeedback)) : null;
+  const buttons = [resume, restart, sound, music, ...optional(feedback), quit];
   const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
 
   const moveCursor = (step: number): void => {
@@ -342,7 +360,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       el('div', 'choices', ...buttons),
       ...(lapsRow ? [lapsRow] : []),
       el('p', 'keys', COPY.keys),
-      el('div', 'row', registerLink(handlers)),
+      el('div', 'row', registerLink(handlers), ...optional(feedbackLink(handlers))),
       disclaimer(),
     ),
   );
@@ -462,7 +480,13 @@ export function resultsScreen(
         : []),
       board(results),
       replay,
-      el('div', 'row', registerLink(handlers), copyLinkButton()),
+      el(
+        'div',
+        'row',
+        registerLink(handlers),
+        copyLinkButton(),
+        ...optional(feedbackLink(handlers)),
+      ),
       disclaimer(),
     ),
   );

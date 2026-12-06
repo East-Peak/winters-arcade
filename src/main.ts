@@ -23,6 +23,10 @@ import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
 import { frameView } from './game/frame';
 import { probeState } from './game/probe';
+import { raceFacts } from './app/raceFacts';
+import { createErrorLog } from './feedback/errorLog';
+import { openFeedback } from './feedback/open';
+import type { SnapshotSource } from './feedback/snapshot';
 import { createRace, results, stepRace } from './game/race';
 import {
   combineInputs,
@@ -67,6 +71,9 @@ function must<T extends Element>(selector: string): T {
   return node;
 }
 
+/** The game's own last few errors, for a feedback report. Listening starts before anything else can fail. */
+const errorLog = createErrorLog();
+errorLog.attach(window);
 const params = new URLSearchParams(location.search);
 /**
  * Check and screenshot aids (?play, ?s=, ?freeze, ?silent, ?course=) work in development and, in
@@ -300,6 +307,7 @@ const game = createGame({
   now: () => clock.now(),
   input,
   ...(bodyOff ? {} : { body }),
+  onFeedback: openFeedbackForm,
   pausables: bodyOff
     ? [loop, clock, presenter, readoutsPort]
     : [loop, clock, presenter, readoutsPort, body],
@@ -328,6 +336,56 @@ const game = createGame({
 });
 pauseGame = () => game.pause();
 
+/** Frame times (ms) of the last two seconds of racing: a report says how the game was running. */
+const frameTimes: number[] = [];
+const FRAME_TIMES_KEPT = 120;
+
+const SCREEN_NAMES: Record<typeof game.screen, SnapshotSource['screen']> = {
+  title: 'title',
+  racing: 'race',
+  paused: 'pause',
+  finishing: 'results',
+  disqualified: 'results',
+  podium: 'results',
+  results: 'results',
+};
+
+/** Everything a feedback report may say about the page and the race, read now and changed by nothing. */
+function feedbackSource(): SnapshotSource {
+  const race =
+    game.screen === 'title' ? undefined : raceFacts(game.race, game.course, game.seed, GAME.dt);
+  return {
+    build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev',
+    screen: SCREEN_NAMES[game.screen],
+    userAgent: navigator.userAgent,
+    viewport: [window.innerWidth, window.innerHeight],
+    dpr: window.devicePixelRatio || 1,
+    input: touchDevice ? 'touch' : 'keys',
+    ...(race && { race }),
+    frameTimesMs: frameTimes,
+    settings: { sound: !audio.muted, music: !music.off(), laps: game.laps },
+  };
+}
+
+/**
+ * The Feedback button: the form opens over whatever screen it was pressed on. That screen is made
+ * inert meanwhile, so its own keys and focus handling leave the form alone; a pause stays a pause.
+ */
+function openFeedbackForm(): void {
+  const drawn = scene;
+  screens.inert = true;
+  void openFeedback({
+    snapshot: feedbackSource,
+    ...(drawn && {
+      frame: { renderNow: () => drawn.renderNow(), canvas: must<HTMLCanvasElement>('#view') },
+    }),
+    errors: errorLog,
+    onClose: () => {
+      screens.inert = false;
+    },
+  });
+}
+
 /**
  * Check aid (?probe): publishes the player's state each frame so automated checks can
  * assert that input really moves the rider and that a restart really starts a new race.
@@ -349,6 +407,8 @@ async function boot(): Promise<void> {
   window.addEventListener(
     'keydown',
     (event) => {
+      // The feedback form's keys are the form's: P, Escape and M are letters there.
+      if (event.target instanceof Element && event.target.closest('.feedback')) return;
       if (isPauseKey(event)) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -440,6 +500,10 @@ async function boot(): Promise<void> {
       lookBackOn,
       Math.min(0.1, (now - lastFrameAt) / 1000),
     );
+    if (game.screen === 'racing' && lastFrameAt > 0) {
+      frameTimes.push(now - lastFrameAt);
+      if (frameTimes.length > FRAME_TIMES_KEPT) frameTimes.shift();
+    }
     lastFrameAt = now;
     drawn.lookBack = lookBackAmount;
     stage.classList.toggle('cinematic', drawn.cinematic);

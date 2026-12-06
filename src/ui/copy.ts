@@ -123,6 +123,8 @@ export const COPY = {
   resume: 'Resume',
   restart: 'Restart',
   quit: 'Quit to title',
+  /** The button, on the title, the pause menu and the results, that opens the feedback form. */
+  feedback: 'Feedback',
 } as const;
 
 /** The podium after the finish: the prize table, the receipt and the buttons. */
