@@ -580,7 +580,8 @@ describe('the cups turn to ghosts for a player the rule keeps them from', () => 
   });
 
   it('says nothing while the player leads with the field on its wheel: the cups are open in groups', () => {
-    const together = race(30, { s: 500, v: 15 }, { index: 1, patch: { s: 495, v: 15 } });
+    // 2 m back at 15 m/s is 0.13 s: inside the 0.3 s `leaderClear` (it was 5 m at a 1 s rule).
+    const together = race(30, { s: 500, v: 15 }, { index: 1, patch: { s: 498, v: 15 } });
     expect(said(createRaceReactions(track).coach(together))).toEqual([]);
   });
 

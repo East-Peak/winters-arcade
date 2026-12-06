@@ -744,10 +744,11 @@ describe('catch-up help', () => {
   it('gives none to a rider who is in the bunch', () => {
     const flat = 150;
     // A rider just up the road in another lane: no draft from them, and no chase bonus either.
+    // 8 m at 20 m/s is 0.4 s, inside the 0.45 s the help waits for (12 m, 0.6 s, was inside the old 0.8 s).
     const near = stepRace(
       staged([
         { s: flat, d: 0.8, v: 20 },
-        { s: flat + 12, d: 2.9, v: 20 },
+        { s: flat + 8, d: 2.9, v: 20 },
       ]),
       IDLE,
       track,

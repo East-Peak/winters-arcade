@@ -33,7 +33,7 @@ export const KNOBS: readonly Knob[] = [
     path: 'GAME.chase.from',
     lo: 0.4,
     hi: 1.2,
-    step: 0.1,
+    step: 0.05,
     what: 'catch-up help: seconds off the wheel before any help arrives',
   },
   {
