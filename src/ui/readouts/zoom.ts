@@ -12,6 +12,12 @@ export const RANGES = [3, 8, 20, 60, 180] as const;
 export const HEADROOM = 1.15;
 /** Everything must have fitted the smaller range this long (race seconds) before it zooms in. */
 export const ZOOM_IN_AFTER_S = 3;
+/**
+ * Zooming in needs clear room: the farthest rider must fill at most this share of the smaller
+ * range (HEADROOM already keeps 15% off the edge; this keeps a further margin). Zooming out
+ * stays immediate at the edge, so a gap hovering there cannot step out, in, out again.
+ */
+export const ZOOM_IN_FILL = 0.8;
 /** A change of range eases over this long (race seconds). */
 export const EASE_S = 0.4;
 
@@ -30,6 +36,9 @@ const rangeFor = (need: number): number =>
 
 /** The smallest range that holds the farthest rider on either side with 15% to spare. */
 export const fitRange = (gaps: readonly number[]): number => rangeFor(farthest(gaps));
+
+/** The range everything would fit with ZOOM_IN_FILL to spare: what zooming in is judged on. */
+const roomyRange = (need: number): number => rangeFor(need / ZOOM_IN_FILL);
 
 const STEPS: Record<number, readonly number[]> = {
   3: [1, 2],
@@ -102,6 +111,7 @@ export function createZoom(): Zoom {
       lastTime = time;
       const need = farthest(gaps);
       const fit = rangeFor(need);
+      const roomy = roomyRange(need);
       if (Number.isNaN(target)) {
         target = from = fit;
         changedAt = time;
@@ -110,12 +120,12 @@ export function createZoom(): Zoom {
       if (fit > target) {
         retarget(fit, time);
         calm = null;
-      } else if (fit < target) {
+      } else if (roomy < target) {
         calm = calm
           ? { since: calm.since, need: Math.max(calm.need, need) }
           : { since: time, need };
         if (time - calm.since >= ZOOM_IN_AFTER_S) {
-          const smaller = rangeFor(calm.need);
+          const smaller = roomyRange(calm.need);
           if (smaller < target) retarget(smaller, time);
           calm = null;
         }

@@ -9,6 +9,7 @@ import {
   tickLabel,
   ticksFor,
   ZOOM_IN_AFTER_S,
+  ZOOM_IN_FILL,
 } from './zoom';
 
 describe('fitRange', () => {
@@ -138,5 +139,35 @@ describe('createZoom', () => {
     z.update(10, [40]);
     z.reset();
     expect(z.update(11, [1])).toBe(3);
+  });
+
+  it('does not flap when a gap hovers around the edge of a range', () => {
+    // 8 s holds a gap up to 8 / HEADROOM = 6.96 s. This one wanders 6.8 to 7.1 s, slowly enough
+    // to spend more than 3 s at a time under the edge.
+    const z = createZoom();
+    let changes = 0;
+    let last = Number.NaN;
+    for (let t = 0; t <= 60; t += 0.1) {
+      const gap = 6.95 + 0.15 * Math.sin((2 * Math.PI * t) / 16);
+      z.update(t, [gap]);
+      if (z.target() !== last) {
+        if (!Number.isNaN(last)) changes += 1;
+        last = z.target();
+      }
+    }
+    expect(changes).toBeLessThanOrEqual(1);
+  });
+
+  it('zooms in only when everything fits the smaller range with room to spare', () => {
+    expect(ZOOM_IN_FILL).toBe(0.8);
+    // 6 s needs 6.9 of the 8 s range: fits, but not with 20% spare, so it stays out on 20.
+    const z = createZoom();
+    z.update(0, [15]);
+    expect(z.target()).toBe(20);
+    for (let t = 1; t <= 10; t += 0.5) z.update(t, [6]);
+    expect(z.target()).toBe(20);
+    // 5 s needs 5.75 of 8, and 5.75 / 0.8 = 7.2 still fits: zooms in.
+    for (let t = 11; t <= 20; t += 0.5) z.update(t, [5]);
+    expect(z.target()).toBe(8);
   });
 });
