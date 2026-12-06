@@ -5,12 +5,10 @@
  * `start()` has succeeded, and none of them can throw into the game.
  */
 import { oneShot, type AudioEventName, type OneShot } from './oneshots';
+import { TUNES, type Tune } from './tune';
 import {
   easeBpm,
-  HURRY_BPM,
-  expandLoop,
   layersFor,
-  targetBpm,
   terrainMode,
   type Layers,
   type ScoreEvent,
@@ -54,6 +52,8 @@ export interface EngineDeps {
   nudge?: () => void;
   /** Give up on a load that never settles (a stuck resume) after this long. Default 1500. */
   startTimeoutMs?: number;
+  /** Which tune: its loop and tempos. Default tune a. */
+  tune?: Tune;
   /** Seconds. */
   now?: () => number;
   visibility?: Visibility;
@@ -91,6 +91,7 @@ const MAX_DT = 0.25;
 
 export function createEngine(deps: EngineDeps): AudioEngine {
   const now = deps.now ?? (() => performance.now() / 1000);
+  const tune = deps.tune ?? TUNES.a;
 
   let backend: Backend | null = null;
   let starting: Promise<boolean> | null = null;
@@ -115,7 +116,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   let grade = 0;
   let hurry = false;
   let mode: TerrainMode = 'flat';
-  let bpm = targetBpm(0);
+  let bpm = tune.targetBpm(0);
   let sentBpm = NaN;
   let lastTime: number | null = null;
 
@@ -233,14 +234,14 @@ export function createEngine(deps: EngineDeps): AudioEngine {
         lift = 0;
         key = 0;
         hurry = false;
-        bpm = targetBpm(grade);
+        bpm = tune.targetBpm(grade);
         mode = terrainMode(grade);
         music = 'playing';
         sendBpm(b);
         b.setLayers(layersFor(mode));
         b.setTranspose(0);
         b.muteMusic(false);
-        b.scheduleLoop(expandLoop());
+        b.scheduleLoop(tune.expandLoop());
       });
     },
 
@@ -258,7 +259,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       const dt = lastTime === null ? 0 : Math.min(Math.max(t - lastTime, 0), MAX_DT);
       lastTime = t;
       guarded((b) => {
-        const target = hurry ? HURRY_BPM : targetBpm(g);
+        const target = hurry ? tune.hurryBpm : tune.targetBpm(g);
         bpm = music === 'stopped' ? target : easeBpm(bpm, target, dt);
         sendBpm(b);
         const next = terrainMode(g);
