@@ -27,6 +27,7 @@
     "b4:measure": "node scripts/b4-measure.mjs",
     "check:mobile": "npm run build && node scripts/check-mobile.mjs",
     "ride-sheets": "npm run build && node scripts/ride-sheets.mjs",
+    "check:phone": "npm run build && node scripts/check-phone-smoke.mjs",
     "check:budget": "npm run build && node scripts/check-budget.mjs",
     "check:popout": "npm run build && node scripts/check-popout.mjs",
     "check:load": "npm run build && node scripts/check-load.mjs && node scripts/check-body-load.mjs",
