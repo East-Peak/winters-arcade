@@ -6,15 +6,17 @@ import { cameraPose, type CameraPose, type CameraRig } from './camera';
 export type LookBackScreen = ScreenState;
 
 /**
- * The glance back: from over the rider's shoulder, looking down the course. The rider is not in the
- * picture, and nor is anyone in front of them: in a bunch, a camera up the road looked at the riders
- * ahead and hid the ones behind.
+ * The glance back: from above the rider, looking down the course. The rider is not in the picture,
+ * and nor is anyone in front of them: in a bunch, a camera up the road looked at the riders ahead
+ * and hid the ones behind. It stands above head height because at eye level a rider on the wheel
+ * filled half the frame; from here a wheel two metres back passes under the picture and the gaps
+ * behind it are plain.
  */
 export const LOOK_BACK = {
-  /** How far behind the rider's middle the camera stands, metres: about over the back wheel. */
-  behind: 0.5,
-  /** How high it stands above the road, metres: a rider's eye line, so a wheel two metres back is in frame. */
-  height: 1.9,
+  /** How far behind the rider's middle the camera stands, metres. */
+  behind: 0.3,
+  /** How high it stands above the road, metres: over the heads of the riders on the wheel. */
+  height: 3.4,
   /** How far back down the road it looks, metres: with the lens, about ten seconds of road is in frame. */
   lookBehind: 30,
   /** The lens, degrees: wider than the chase camera's landscape, so the road behind reaches the frame's edge. */
@@ -57,7 +59,7 @@ function behind(track: Track, s: number, back: number, lateral: number) {
 /**
  * The camera `blend` of the way from the chase view (0) to the look-back view (1). The same road
  * following as the chase camera, with the same yaw: the camera comes forward to just behind the
- * rider, drops to their eye line, and the point it looks at moves from up the road to down it. It
+ * rider, a little above head height, and the point it looks at moves from up the road to down it. It
  * never passes through the rider.
  */
 export function lookBackPose(
