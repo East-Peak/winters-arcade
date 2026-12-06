@@ -6,6 +6,7 @@
 // screenshot with the layer and one without differ only where the layer draws.
 import { devices } from 'playwright';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 /** The middle of the view that must stay clear, as a share of each side. */
 const MIDDLE = 0.6;
@@ -160,6 +161,13 @@ async function main({ browser, url }) {
           'middle 60% clear',
           `${mid.diff} of ${mid.total} px changed (allowed ${Math.round(allowed)}) at ${mid.where}; noise at ${noise.where}`,
         );
+        if (mid.diff > allowed) {
+          // Keep both shots: the pair shows what moved between them.
+          const name = `body-${scope.replace(/\W+/g, '-')}-${WORST.indexOf(query)}`;
+          await mkdir('check-output', { recursive: true });
+          await writeFile(`check-output/${name}-with.png`, Buffer.from(withLayer, 'base64'));
+          await writeFile(`check-output/${name}-without.png`, Buffer.from(without, 'base64'));
+        }
         ledger.check(
           all.diff > 0.05 * all.total,
           scope,
