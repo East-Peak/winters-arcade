@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRace, results, settleRace, stepRace } from '../game/race';
 import type { Race, RaceEvent } from '../game/types';
-import { loadTrack, sampleAt } from '../track';
+import { finishLine, loadTrack, sampleAt } from '../track';
 import { makeBot } from './personas';
 
 /*
@@ -43,10 +43,12 @@ const of = <T extends RaceEvent['type']>(events: RaceEvent[], type: T) =>
 describe.each([1, 2, 3])('the full lap over %i lap(s)', (laps) => {
   const { race, events, jump } = ride(laps);
   const track = loadTrack('winters', laps);
+  // The line is read from the course, not typed: it is 5,540 m into the last 6,000 m lap (it was 5,985).
+  const line = finishLine(track.course).at;
 
   it('is ridden to the line by the player, and by everyone once the race is settled', () => {
     expect(race.phase).toBe('finished');
-    expect(race.riders[0]!.s).toBeGreaterThanOrEqual((laps - 1) * 6000 + 5985);
+    expect(race.riders[0]!.s).toBeGreaterThanOrEqual(line);
     const table = results(settleRace(race, track), track);
     expect(table.every((r) => r.status === 'finished' && r.totalTime !== null)).toBe(true);
   });
@@ -88,7 +90,7 @@ describe.each([1, 2, 3])('the full lap over %i lap(s)', (laps) => {
     expect(firstFinish).toBeGreaterThan(events.findIndex((e) => e.type === 'kom'));
     expect(of(events, 'finish').length).toBeGreaterThanOrEqual(1);
     for (const r of race.riders) {
-      if (r.finishTime !== null) expect(r.s).toBeGreaterThanOrEqual((laps - 1) * 6000 + 5985);
+      if (r.finishTime !== null) expect(r.s).toBeGreaterThanOrEqual(line);
     }
   });
 });

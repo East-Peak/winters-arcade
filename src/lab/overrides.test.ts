@@ -138,13 +138,20 @@ describe('the braking numbers', () => {
         profile: { drafts: false, takesBottle: false, attacksAt: [], strength: 0.45, lane: 2 },
       },
     ]);
-    // Where the rider is a few steps into the contact: the softer the limit, the more speed it keeps.
-    const lost = (): number => {
+    // The rider's speed on each of the first 45 steps: the softer the limit, the more speed it keeps
+    // as the contact begins. (It was read at step 45 alone; with the field and catch-up changes of
+    // the release both limits have settled on the wheel's pace by then, 7.10 m/s either way. Steps 40
+    // to 44 still differ: 19.85 against 20.22 m/s at step 40.)
+    const lost = (): number[] => {
       let race = start;
-      for (let i = 0; i < 45; i++) race = stepRace(race, { steer: 0, action: false }, straight);
-      return race.riders[0]?.v ?? 0;
+      const speeds: number[] = [];
+      for (let i = 0; i < 45; i++) {
+        race = stepRace(race, { steer: 0, action: false }, straight);
+        speeds.push(race.riders[0]?.v ?? 0);
+      }
+      return speeds;
     };
     const normal = lost();
-    setting(['AI.contactDecel=8'], () => expect(lost()).not.toBe(normal));
+    setting(['AI.contactDecel=8'], () => expect(lost()).not.toEqual(normal));
   });
 });

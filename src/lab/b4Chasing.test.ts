@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_FIELD } from '../game/field';
 import { chaseCost, FRESH, type ChaseCost } from './b4Proofs';
 import { studyWinds } from './moveStudy';
 
@@ -78,8 +79,11 @@ describe('chasing costs', () => {
     'reports whole-race placing for the record (never a gate): both are real places',
     () => {
       for (const r of results) {
+        // A place is within the field: twelve riders now (it was six).
         expect(r.place.work).toBeGreaterThanOrEqual(1);
-        expect(r.place.sit).toBeLessThanOrEqual(6);
+        expect(r.place.work).toBeLessThanOrEqual(DEFAULT_FIELD);
+        expect(r.place.sit).toBeGreaterThanOrEqual(1);
+        expect(r.place.sit).toBeLessThanOrEqual(DEFAULT_FIELD);
       }
     },
     SLOW,

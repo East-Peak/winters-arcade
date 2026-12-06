@@ -228,12 +228,14 @@ describe('riding the real race', () => {
   it('rides a job under a tuning and puts the tuning back', () => {
     const roots = realRoots();
     const tuning = roots.TUNING as { centerline: { motoRange: number } };
+    const shipped = tuning.centerline.motoRange;
+    expect(shipped).toBe(40);
     const rs = rideCrossingJob(
       { ...job, from: 0, to: 2, set: ['TUNING.centerline.motoRange=30'] },
       roots,
     );
     expect(rs.map((r) => r.index)).toEqual([0, 1]);
-    expect(tuning.centerline.motoRange).toBe(60);
+    expect(tuning.centerline.motoRange).toBe(shipped);
     const narrow = rs[0]!.crossing.inRangeSeconds / rs[0]!.crossing.raceSeconds;
     const wide = rideCrossingRace(job, 0).crossing;
     expect(narrow).toBeLessThan(wide.inRangeSeconds / wide.raceSeconds);
