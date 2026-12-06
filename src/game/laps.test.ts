@@ -161,8 +161,10 @@ describe('a two-lap race on the loop', () => {
       const riders = race.riders.map((r, i) => (i === 0 ? { ...r, s } : r));
       return raceReadout({ ...race, riders }, track).lap;
     };
+    // A lap ends at the line (390 in the lap), not at the seam back to the start (400).
     expect(lapAt(0)).toBe(1);
-    expect(lapAt(LAP - 0.01)).toBe(1);
+    expect(lapAt(LAP - 10.01)).toBe(1);
+    expect(lapAt(LAP - 10)).toBe(2);
     expect(lapAt(LAP)).toBe(2);
     expect(lapAt(FINISH)).toBe(2);
     expect(lapAt(2 * LAP + 30)).toBe(2);

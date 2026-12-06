@@ -6,7 +6,9 @@ import type { WildData } from '../wild';
 /**
  * The whole Winters lap, a circuit that closes on its start: the start in town, Winters Rd south across the flats, Allendale, Timm, the
  * corner-4 T onto Cantelow, the feed zone, the Cantelow climb and descent, Pleasants Valley, and
- * Putah Creek Rd to the line. About 6,000 game metres for 40.1 km of road.
+ * Putah Creek Rd to the line, 50 m past the canal bridge, at the school. About 6,000 game metres
+ * for 40.1 km of road. The line stands 460 m short of town: a race of N laps is N-1 whole laps and
+ * then the road to the line, and every lap but the last rides on past it into town.
  *
  * The feed, climb and descent sectors are the slice's, with the same real-to-game mapping (the
  * part of the lap the game began with rides the same), moved down the road by SLICE_AT.
@@ -41,8 +43,8 @@ const WINTERS_WINDS: readonly WindOption[] = [
 /**
  * The wild cards (B3): the surprise prime stands somewhere in one of these stretches (lap metres),
  * drawn by length; the musette's weights are 6, 3 and 1 in ten. Every stretch keeps off the climb
- * (2600 to 3400), outside the last 600 m (finish 5985, so 5385), 400 m or more from the set primes
- * (1200 and 4700), 30 m off any pad, and at least 300 m after the start so its bell can ring. The
+ * (2600 to 3400), outside the last 600 m (the line is 5540, so 4940), 400 m or more from the set
+ * primes (1200 and 4700), 30 m off any pad, and at least 300 m after the start so its bell can ring. The
  * course test computes all of that from these numbers.
  */
 const WINTERS_WILD: WildData = {
@@ -51,8 +53,10 @@ const WINTERS_WILD: WildData = {
     { from: 1650, to: 1950 },
     // The descent's run-out: past the second row of bales (ends 4200), before the valley prime's 400 m.
     { from: 4220, to: 4300 },
-    // The valley and the creek road, between the second prime's 400 m and the last 600 m.
-    { from: 5120, to: 5380 },
+    // The descent between its two rows of bales (3750 and 3960). The valley and the creek road are
+    // closed to it now: the line is 5540, so the last 600 m begin at 4940, and the second prime's
+    // 400 m run to 5100. (This replaces the stretch 5120 to 5380, which lay inside the last 600 m.)
+    { from: 3790, to: 3920 },
   ],
   musette: { one: 6, legs: 3, two: 1 },
 };
@@ -158,7 +162,7 @@ const winters: CourseDefinition = {
       realEndM: 32500,
       maxCurvature: 1 / 60,
     }),
-    // Putah Creek Rd east along the creek, over the canal, to the line.
+    // Putah Creek Rd east along the creek, over the canal, past the line (5540) and on to town.
     flat({
       name: 'putah-creek',
       gameStart: 5200,
@@ -207,9 +211,11 @@ const winters: CourseDefinition = {
     { kind: 'cup', id: 'cup-valley-1', at: 4950, d: 0.3 },
     // Added (ruling 5): 4700 to 5585 was two 20 s gaps in the northerly with one cup in the middle.
     { kind: 'cup', id: 'cup-valley-2', at: 5290, d: 0.3 },
-    // Fifteen seconds out, which is what "1 km to go" feels like on this compressed course.
-    { kind: 'kite', id: 'kite', at: 5585 },
-    { kind: 'finish', id: 'finish', at: 5985 },
+    // 400 m out (fifteen seconds), which is what "1 km to go" feels like on this compressed course.
+    { kind: 'kite', id: 'kite', at: 5140 },
+    // On Putah Creek Rd, 50 m past the Putah South Canal bridge (5490), at the school. The road goes on
+    // 460 m to town and closes the loop: every lap crosses the line here and only the last stops.
+    { kind: 'finish', id: 'finish', at: 5540 },
   ],
 };
 

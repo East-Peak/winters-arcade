@@ -1,7 +1,7 @@
 /** Road ahead: the next 400 m as a banded area chart, plus the course progress line. */
 import type { Readout } from '../../game/readout';
 import { roadAhead, type RoadAhead } from '../../game/situation';
-import { anchor, occurrences, raceDistance } from '../../track/course';
+import { anchor, occurrences, raceDistance, roadLength } from '../../track/course';
 import { type Track } from '../../track/types';
 import { el } from '../dom';
 import { flagSetter, hiddenSetter, keyedText, pinSetter, textSetter } from './cache';
@@ -108,7 +108,9 @@ export function createRoad(track: Track): Road {
     chart.style.setProperty(`--wr-band-${band}`, colour);
 
   const fill = el('i', 'wr-progress-fill');
+  // The bar fills to the line; the road under the chart runs on past it to the end of the laps.
   const total = raceDistance(track.course);
+  const roadEnd = roadLength(track.course);
   const ticks = (['feed', 'kom', 'finish'] as const)
     .flatMap((kind) => occurrences(track.course, kind).map(anchor))
     .map((s) => {
@@ -165,7 +167,7 @@ export function createRoad(track: Track): Road {
     }
     slices.forEach((slice, i) => {
       // Past the end of the course there is no road, so no fill.
-      const { y, height } = sliceLive(readout.s, i, total)
+      const { y, height } = sliceLive(readout.s, i, roadEnd)
         ? sliceRect(ys, i)
         : { y: 100, height: 0 };
       if (lastY[i] !== y) {

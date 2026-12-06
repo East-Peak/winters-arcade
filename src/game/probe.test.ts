@@ -11,7 +11,8 @@ describe('the course on the probe', () => {
     expect(slice).toEqual({
       laps: 1,
       lapLength: 2000,
-      raceDistance: 2000,
+      // The race is the way to the line (15 m short of the lap's end), not the whole lap.
+      raceDistance: 1985,
       feeds: [{ id: 'feed#0', start: 0, handUp: 150, end: 300 }],
       koms: [{ id: 'summit#0', at: 1100 }],
       kites: [{ id: 'kite#0', at: 1585 }],
@@ -21,7 +22,7 @@ describe('the course on the probe', () => {
 
   it('lists every lap’s showing of a two-lap course, the finish and kite on the last lap only', () => {
     const two = probeCourse(loopTrack(2));
-    expect(two.raceDistance).toBe(800);
+    expect(two.raceDistance).toBe(790);
     expect(two.feeds.map((f) => f.id)).toEqual(['feed-a#0', 'feed-b#0', 'feed-a#1', 'feed-b#1']);
     expect(two.koms.map((k) => k.at)).toEqual([120, 330, 520, 730]);
     expect(two.kites).toEqual([{ id: 'kite#1', at: 700 }]);

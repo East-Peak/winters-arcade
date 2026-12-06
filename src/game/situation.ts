@@ -1,4 +1,4 @@
-import { anchor, helpTaper, occurrences, raceDistance } from '../track/course';
+import { anchor, helpTaper, occurrences, roadLength } from '../track/course';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import { GAME } from './config';
@@ -203,7 +203,8 @@ export interface RoadAhead {
  * scrolls toward them, so a ramp is on screen before it is under the wheels.
  */
 export function roadAhead(track: Track, s: number, span: number, steps: number): RoadAhead {
-  const total = raceDistance(track.course);
+  // The road goes on past the line (a circuit's, into town): the preview ends where the road does.
+  const total = roadLength(track.course);
   const from = Math.min(Math.max(0, s), total);
   const reach = Math.min(span, total - from);
   const base = sampleAt(track, from).y;

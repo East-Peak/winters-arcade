@@ -8,6 +8,7 @@ export {
   freezeCourse,
   helpTaper,
   lapLength,
+  lapNumber,
   nearestLap,
   nextAhead,
   nextShowingAhead,
@@ -17,6 +18,7 @@ export {
   pieces,
   raceDistance,
   realSpan,
+  roadLength,
   validateCourse,
 } from './course';
 export type {

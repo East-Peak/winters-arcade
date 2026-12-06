@@ -3,6 +3,7 @@ import {
   finishLine,
   firstOccurrence,
   lapLength,
+  lapNumber,
   occurrences,
   pieces,
   raceDistance,
@@ -58,7 +59,8 @@ describe('the winters course', () => {
     expect(() => validateCourse(winters)).not.toThrow();
     expect(winters.laps).toBe(1);
     expect(lapLength(winters)).toBe(6000);
-    expect(raceDistance(winters)).toBe(6000);
+    // The race is run to the line, on Putah Creek Rd just past the canal, not to the end of the loop.
+    expect(raceDistance(winters)).toBe(5540);
     // The whole loop, start to the line just before it closes.
     expect(realSpan(winters)).toEqual([0, 40100]);
   });
@@ -90,9 +92,31 @@ describe('the winters course', () => {
     expect(feed.end).toBeLessThan(summit.at);
     expect(summit.at).toBeLessThan(kite.at);
     expect(kite.at).toBeLessThan(finish.at);
-    // The red kite stands fifteen seconds out, as on the slice; the line is at the end of the lap.
+    // The red kite stands fifteen seconds out, as on the slice.
     expect(finish.at - kite.at).toBe(finishLine(slice).at - firstOccurrence(slice, 'kite').at);
-    expect(lapLength(winters) - finish.at).toBe(lapLength(slice) - finishLine(slice).at);
+    // Unlike the slice, the line is not at the end of the lap: it stands 50 m past the canal bridge
+    // (5490), at the school, and the 460 m from there back to town is ridden on every lap but the last.
+    expect(finish.at).toBe(5540);
+    expect(lapLength(winters) - finish.at).toBe(460);
+  });
+
+  it('races N laps as N-1 whole laps and then the road to the line, crossing the line at the same place each lap', () => {
+    const three = courseDefinition('winters', 3);
+    expect(raceDistance(three)).toBe(2 * 6000 + 5540);
+    expect(finishLine(three).at).toBe(raceDistance(three));
+    // The laps are counted at the line: lap two begins at 5540, three at 11540, and the last holds the rest.
+    for (const [s, lap] of [
+      [5539, 1],
+      [5540, 2],
+      [6000, 2],
+      [11539, 2],
+      [11540, 3],
+      [17540, 3],
+    ] as const) {
+      expect(lapNumber(three, s), `at ${s} m`).toBe(lap);
+    }
+    // The kite stands on the last lap only, 400 m before the line.
+    expect(occurrences(three, 'kite').map((k) => k.at)).toEqual([2 * 6000 + 5140]);
   });
 
   it('starts fresh, with the lesson on the first 300 m', () => {

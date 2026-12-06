@@ -109,7 +109,7 @@ describe('the full lap, ridden by every kind of rider', () => {
   it('is the winters course, six riders, a lap of about 6,000 m', () => {
     const { track } = ride('competent', 1);
     expect(track.course.id).toBe('winters');
-    expect(raceDistance(courseDefinition('winters'))).toBe(6000);
+    expect(raceDistance(courseDefinition('winters'))).toBe(5540);
   });
 
   describe.each(LEGAL)('%s', (persona) => {
