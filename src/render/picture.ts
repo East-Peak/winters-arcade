@@ -32,19 +32,33 @@ export function parsePicture(params: URLSearchParams): Picture {
 }
 
 const MAX_LINES = 1080;
-/** A desktop's ceiling, and a phone's (a phone is a screen under 500 points on its short side). */
+/** A desktop's ceiling. */
 const MAX_PIXELS = 2_100_000;
-const PHONE_PIXELS = 750_000;
+/** A phone's ceiling unless asked (a phone is a screen under 500 points on its short side). */
+export const PHONE_PIXELS = 1_500_000;
+const MIN_PHONE_PIXELS = 375_000;
 
-/** The high picture's size for a canvas `cssWidth` by `cssHeight` points on a screen of `dpr` pixels a point. */
+/** `?pixels=750` (any build): the phone's ceiling in thousands of pixels, to compare levels on a real phone. */
+export function parsePhonePixels(params: URLSearchParams): number {
+  const asked = Number.parseInt(params.get('pixels') ?? '', 10);
+  if (!Number.isFinite(asked)) return PHONE_PIXELS;
+  return Math.min(MAX_PIXELS, Math.max(MIN_PHONE_PIXELS, asked * 1000));
+}
+
+/**
+ * The high picture's size for a canvas `cssWidth` by `cssHeight` points on a screen of `dpr` pixels a point.
+ * The short side never passes 1080 lines, so a phone held upright is as sharp as one on its side.
+ */
 export function pictureSize(
   cssWidth: number,
   cssHeight: number,
   dpr: number,
+  phonePixels: number = PHONE_PIXELS,
 ): { width: number; height: number } {
   const aspect = cssWidth / cssHeight;
-  const budget = Math.min(cssWidth, cssHeight) < 500 ? PHONE_PIXELS : MAX_PIXELS;
-  let height = Math.min(MAX_LINES, cssHeight * dpr, (cssWidth * dpr) / aspect);
+  const budget = Math.min(cssWidth, cssHeight) < 500 ? phonePixels : MAX_PIXELS;
+  const lines = aspect < 1 ? MAX_LINES / aspect : MAX_LINES;
+  let height = Math.min(lines, cssHeight * dpr);
   if (height * height * aspect > budget) height = Math.sqrt(budget / aspect);
   height = Math.floor(height);
   return { width: Math.floor(height * aspect), height };

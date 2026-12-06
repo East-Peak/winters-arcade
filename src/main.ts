@@ -40,7 +40,7 @@ import {
   parseRiderModel,
   parseStyle,
 } from './render/look';
-import { parsePicture } from './render/picture';
+import { parsePhonePixels, parsePicture } from './render/picture';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
@@ -367,6 +367,8 @@ async function boot(): Promise<void> {
       style: parseStyle(params, DEV_AIDS),
       // `?picture=a|b|c|d` (any build) overrides the default (d).
       picture: parsePicture(params),
+      // `?pixels=750` (any build): a phone's pixel ceiling in thousands, to compare levels.
+      phonePixels: parsePhonePixels(params),
     },
   });
   const drawn = scene;
