@@ -10,6 +10,11 @@
   user-select: text;
   touch-action: pan-y;
 }
+/* The page behind is inert while the form is up (open.ts); its menus step out of view so the
+   form reads cleanly over the scene instead of over a stack of buttons. */
+[inert] .screen {
+  visibility: hidden;
+}
 .feedback-card {
   text-align: left;
   justify-items: stretch;
