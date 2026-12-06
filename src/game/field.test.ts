@@ -1,13 +1,36 @@
 import { describe, expect, it } from 'vitest';
+import { loadTrack } from '../track';
 import { courseDefinition } from '../track/courses';
-import { DEFAULT_FIELD, fieldPlan, FIELD_SIZES, MAX_FIELD, parseField } from './field';
+import { createRace } from './race';
+import {
+  DEFAULT_FIELD,
+  fieldPlan,
+  FIELD_SIZES,
+  MAX_FIELD,
+  MIN_FIELD,
+  parseField,
+  shippedRoster,
+  bestsKey,
+  riderCount,
+} from './field';
 import { PLAYER_ID, ROSTER, rosterFor } from './roster';
 
 describe('the field', () => {
-  it('is the shipped six by default, untouched', () => {
-    expect(DEFAULT_FIELD).toBe(ROSTER.length);
-    expect(fieldPlan(DEFAULT_FIELD)).toBe(ROSTER);
-    expect(fieldPlan()).toBe(ROSTER);
+  it('is twelve riders by default', () => {
+    expect(DEFAULT_FIELD).toBe(12);
+    expect(fieldPlan()).toEqual(fieldPlan(12));
+    expect(fieldPlan()).toHaveLength(12);
+  });
+
+  it('is what a race is ridden with unless it is given a roster', () => {
+    const track = loadTrack('slice');
+    expect(shippedRoster(track.course).map((r) => r.id)).toEqual(fieldPlan(12).map((r) => r.id));
+    expect(createRace(track).riders).toHaveLength(12);
+  });
+
+  it('keeps the six of the roster as the smallest field, untouched', () => {
+    expect(MIN_FIELD).toBe(ROSTER.length);
+    expect(fieldPlan(MIN_FIELD)).toBe(ROSTER);
   });
 
   it.each([8, 12, 20])(
@@ -83,17 +106,45 @@ describe('the field', () => {
   });
 });
 
+describe('how a course says how many ride', () => {
+  it('fills the count into a blurb, in words, for any size of field', () => {
+    expect(riderCount('Ninety seconds. {riders} riders. One referee.', 12)).toBe(
+      'Ninety seconds. Twelve riders. One referee.',
+    );
+    expect(riderCount('{riders} riders.', 6)).toBe('Six riders.');
+    expect(riderCount('{riders} riders.', 20)).toBe('Twenty riders.');
+    expect(FIELD_SIZES.map((n) => riderCount('{riders}', n))).toEqual(['Six', 'Twelve', 'Twenty']);
+  });
+
+  it('is what every course of the game says, so no blurb carries a number of its own', () => {
+    for (const id of ['winters', 'slice'] as const) {
+      const { blurb } = courseDefinition(id).labels;
+      expect(blurb, id).toContain('{riders} riders');
+      expect(riderCount(blurb, DEFAULT_FIELD), id).toContain('Twelve riders');
+    }
+  });
+});
+
+describe('the best times of a field', () => {
+  it("keep the six's own store, as ever, and a store apart for every other size", () => {
+    expect(bestsKey(6)).toBe('winters-arcade.bests');
+    expect(bestsKey(12)).toBe('winters-arcade.bests.field12');
+    expect(bestsKey(20)).toBe('winters-arcade.bests.field20');
+  });
+});
+
 describe('?field=', () => {
   const field = (query: string): number => parseField(new URLSearchParams(query));
 
-  it('is six unless asked', () => {
-    expect(field('')).toBe(6);
-    expect(field('field=')).toBe(6);
-    expect(field('field=lots')).toBe(6);
+  it('is twelve unless asked', () => {
+    expect(field('')).toBe(12);
+    expect(field('field=')).toBe(12);
+    expect(field('field=lots')).toBe(12);
   });
 
   it('takes the sizes on offer', () => {
     expect(FIELD_SIZES).toEqual([6, 12, 20]);
+    expect(field('field=6')).toBe(6);
     expect(field('field=12')).toBe(12);
     expect(field('field=20')).toBe(20);
   });

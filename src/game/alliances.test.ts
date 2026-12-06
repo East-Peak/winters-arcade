@@ -18,10 +18,10 @@ describe('alliances (B4)', () => {
   });
 
   it('go with the roster on the full lap and are not there on the slice', () => {
-    expect(rosterFor(courseDefinition('winters')).map((r) => r.ally)).toEqual(
+    expect(rosterFor(courseDefinition('winters'), ROSTER).map((r) => r.ally)).toEqual(
       ROSTER.map((r) => r.ally),
     );
-    for (const rider of rosterFor(courseDefinition('slice'))) {
+    for (const rider of rosterFor(courseDefinition('slice'), ROSTER)) {
       expect('ally' in rider, rider.id).toBe(false);
     }
   });

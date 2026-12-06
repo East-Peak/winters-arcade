@@ -1,3 +1,4 @@
+import { DEFAULT_FIELD } from '../game/field';
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../sim';
@@ -35,10 +36,12 @@ describe('playRace', () => {
     expect(playRace({ seed: 4, persona: 'competent' })).not.toEqual(a);
   });
 
-  it('classifies all six riders with penalties counted, winner first', () => {
+  it('classifies every rider of the shipped field with penalties counted, winner first', () => {
     const r = playRace({ seed: 1, persona: 'competent' });
-    expect(r.places).toHaveLength(6);
-    expect(r.places.map((p) => p.place)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(r.places).toHaveLength(DEFAULT_FIELD);
+    expect(r.places.map((p) => p.place)).toEqual(
+      Array.from({ length: DEFAULT_FIELD }, (_, i) => i + 1),
+    );
     const times = r.places.map((p) => p.totalTime ?? Infinity);
     expect([...times].sort((a, b) => a - b)).toEqual(times);
     expect(r.winnerId).toBe(r.places[0]!.id);
@@ -56,8 +59,8 @@ describe('playRace', () => {
 
   it('tallies the whole race: boosts, cups, lead changes, time in each state', () => {
     const r = playRace({ seed: 5, persona: 'competent' });
-    expect(r.boosts).toHaveLength(6);
-    expect(r.cups).toHaveLength(6);
+    expect(r.boosts).toHaveLength(DEFAULT_FIELD);
+    expect(r.cups).toHaveLength(DEFAULT_FIELD);
     expect(r.leadChanges).toBeGreaterThanOrEqual(0);
     const seconds = r.secBunch + r.secSolo + r.secOff;
     expect(seconds).toBeGreaterThan(60);

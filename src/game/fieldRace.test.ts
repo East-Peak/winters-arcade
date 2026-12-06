@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sixRiders } from './testScene';
 import { loadTrack } from '../track';
 import { fieldPlan } from './field';
 import { gridSpot } from './grid';
@@ -28,7 +29,7 @@ describe('a race with a bigger field', () => {
   it('starts the six where they always did', () => {
     const track = loadTrack('winters');
     const { leaderS, rowGap } = track.course.start;
-    for (const rider of createRace(track).riders) {
+    for (const rider of createRace(track, sixRiders(track)).riders) {
       expect(rider.s).toBe(leaderS - rider.profile.slot * rowGap);
       expect(rider.d).toBe(rider.profile.slot % 2 === 0 ? 1.3 : 2.3);
     }

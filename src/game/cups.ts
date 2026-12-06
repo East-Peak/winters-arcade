@@ -5,12 +5,13 @@ import { GAME } from './config';
 import type { CupView } from '../render/view';
 import type { Pickup, Race, Rider } from './types';
 
-/** Why the rule in force keeps a rider from a cup: it leads the race, or it has a boost alight. */
+/** Why the rule in force keeps a rider from a cup: it leads the race (clear, as shipped), or it has a boost alight. */
 export type CupBar = 'leader' | 'alight';
 
 /**
- * Who may take a cup this step (`GAME.pickups.leaderTakes`; 0, the shipped game, bars the rider
- * leading the race; 1 bars nobody). Built once a step from the riders as they stand after moving;
+ * Who may take a cup this step (`GAME.pickups.leaderTakes`; 2, the shipped game, bars the rider
+ * leading the race only when it is clear of the next rider by `leaderClear` seconds: the cups are
+ * open to a rider on the front of a group; 1 bars nobody). Built once a step from the riders as they stand after moving;
  * the answer for a rider is why it is barred, or null when it may take one.
  */
 export function cupBars(
@@ -71,7 +72,7 @@ export function cupLap(
 
 /**
  * Does the rule in force keep the cups from rider `i` as the race stands: is it the leader the
- * rule bars? This is what the picture shows (the player's cups as ghosts) and what the HUD
+ * rule bars (as shipped, one clear of the next rider by `leaderClear` seconds)? This is what the picture shows (the player's cups as ghosts) and what the HUD
  * explains. It is about the leader's rule only: a rider carrying the most it can, one who has
  * finished, a race that is over and a boost alight (mode 4) are other reasons, not this one.
  */

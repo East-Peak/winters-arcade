@@ -74,24 +74,25 @@ export const GAME = {
     /** A cup someone took is back on the road this many seconds later. */
     respawn: 2,
     /**
-     * Who may take a cup. Shipped: mode 7 with `leaderClear` 1 and `respawn` 2, the cup rule.
-     * The owner, 2026-12-05: "Yeah, I adopt the cup rule as is, with the understanding that we
-     * might want to tweak some of this timing and rules and stuff when we run the long-running
-     * scenarios and stuff." So it stays under advisement.
-     * 7: the rider leading the race leaves the cups on the road for the riders behind until it
-     *    is over the last KOM; past it a leader clear of the next rider by `leaderClear` seconds
-     *    or more (a breakaway) may take one, and the leader on the front of a bunch still leaves
-     *    them.
+     * Who may take a cup. Shipped: mode 2 with `leaderClear` 1 and `respawn` 2, the cups open in groups.
+     * The owner's ruling for this release: when riders are together the cups stay open to the
+     * rider on the front, so riders are pushed to lead; only a rider who is off the front and
+     * away loses them, so staying away is not fed. The number (seconds) may move in a later
+     * tuning pass.
+     * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves the cups
+     *    on the road for the riders behind; a leader with the field on its wheel takes one.
      * The rest are options the balance league rides and nothing ships with:
      * 0: the leader leaves the cups, all race long;
      * 1: any rider (the game before the rule);
-     * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves them;
      * 3: a leader takes one only when holding fewer than `leaderBelow` boosts;
      * 4: no rider takes one with a boost alight;
      * 5: a leader takes one only while holding `leaderBelow` boosts or more;
-     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open).
+     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open);
+     * 7: the leader leaves them until the last KOM; past it the leader leaves them unless it is
+     *    clear of the next rider by `leaderClear` seconds or more (the rule of 2026-12-05, set
+     *    aside for 2).
      */
-    leaderTakes: 7,
+    leaderTakes: 2,
     leaderClear: 1,
     leaderBelow: 2,
   },

@@ -1,4 +1,5 @@
-import { placeAttacksOnPads, rosterFor, type RiderProfile } from '../game/roster';
+import { shippedRoster } from '../game/field';
+import { placeAttacksOnPads, type RiderProfile } from '../game/roster';
 import { finishLine, type CourseDefinition } from '../track/course';
 import { createRng, deriveSeed } from './rng';
 
@@ -22,7 +23,7 @@ const WILD_SWAP = 0.1;
 export function variedRoster(seed: number, course: CourseDefinition): RiderProfile[] {
   const rng = createRng(deriveSeed(seed, 'roster'));
   const sprintLimit = finishLine(course).at - SPRINT_MARGIN;
-  const shipped = rosterFor(course);
+  const shipped = shippedRoster(course);
 
   const order = shipped
     .map((_, i) => i)

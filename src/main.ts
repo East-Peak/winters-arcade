@@ -21,7 +21,7 @@ import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
 import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
-import { DEFAULT_FIELD, fieldPlan, parseField } from './game/field';
+import { bestsKey, fieldPlan, parseField, riderCount } from './game/field';
 import { frameView } from './game/frame';
 import { probeState } from './game/probe';
 import { createRace, results, stepRace } from './game/race';
@@ -52,6 +52,7 @@ import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
 import { COURSE_IDS, courseDefinition, lapChoices, PICKER_ORDER, type CourseId } from './track';
+import type { CourseLabels } from './track/course';
 import { createBodyLayer } from './ui/bodyLayer';
 import { parseEmptySound } from './ui/emptyPush';
 import { createRefBubble } from './ui/bubble';
@@ -81,8 +82,8 @@ const params = new URLSearchParams(location.search);
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
 const stage = must<HTMLElement>('#stage');
 /**
- * `?field=12` or `?field=20` (any build): a bigger field than the six, to try bunch racing. The
- * riders, their kits, the race panel and the results all follow it; balance has not been run on it.
+ * The field: twelve riders, or `?field=6` or `?field=20` (any build). The riders, their kits, the
+ * race panel and the results all follow it; balance has not been run on any size but the six.
  */
 const field = fieldPlan(parseField(params));
 const kits = kitsFor(field);
@@ -127,14 +128,8 @@ const music = createMusicChoice(browserStore('winters-arcade.music-off'), audio)
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
-// A best time against a bigger field is kept apart from the six's: they are different races.
-const bests = createBests(
-  browserStore(
-    field.length === DEFAULT_FIELD
-      ? 'winters-arcade.bests'
-      : `winters-arcade.bests.field${field.length}`,
-  ),
-);
+// A best time is kept apart for each size of field: they are different races.
+const bests = createBests(browserStore(bestsKey(field.length)));
 const coursePick = createCoursePick(
   browserStore('winters-arcade.course'),
   PICKER_ORDER[0] ?? COURSE_IDS[0] ?? 'slice',
@@ -265,11 +260,16 @@ const presenter = createPresenter({
   // A short screen holds a BIG or a toast under the road bar, not both.
   toastsBesideBig: () => window.matchMedia('(min-height: 701px)').matches,
 });
+/** What the title says of a course: its labels, with the blurb counting the riders of this field. */
+const titleLabels = (labels: CourseLabels): CourseLabels => ({
+  ...labels,
+  blurb: riderCount(labels.blurb, field.length),
+});
 const game = createGame({
   touch: touchDevice,
   courses: PICKER_ORDER.map((id) => ({
     id,
-    labels: courseDefinition(id).labels,
+    labels: titleLabels(courseDefinition(id).labels),
     laps: lapChoices(id),
   })),
   initialCourse: world.current.courseId,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Allocation, Role } from '../game/allocation';
 import { createTacticsCounter, withWillingness } from './tacticsCount';
-import { rosterFor } from '../game/roster';
+import { rosterFor, ROSTER } from '../game/roster';
 import { courseDefinition } from '../track/courses';
 
 const at = (tick: number, roles: Role[]): Allocation => ({
@@ -87,7 +87,7 @@ describe('counting what the bunch does', () => {
 });
 
 describe('the lab’s willingness arms', () => {
-  const roster = rosterFor(courseDefinition('winters'));
+  const roster = rosterFor(courseDefinition('winters'), ROSTER);
   const willing = (mode: 'set' | 'zero' | 'all') =>
     withWillingness(roster, mode).map((r) => r.tactics?.willing);
 
