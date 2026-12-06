@@ -40,6 +40,24 @@ function withChase<T>(bonus: number, fn: () => T): T {
   }
 }
 
+/**
+ * Run `fn` with every rider free to take a cup, and put the cup rule back. The matched experiment
+ * compares a rider alone with the same rider in a bunch, and a rider alone is leading: under the
+ * cup rule (the leader leaves the cups) the two arms would differ in who gets a cup as well as in
+ * the shelter, and the difference would be counted as shelter. With the cups open to all, the
+ * arms differ in the shelter alone: with the draft off they come out exactly level.
+ */
+function withCupsOpen<T>(fn: () => T): T {
+  const pickups = GAME.pickups as { leaderTakes: number };
+  const saved = pickups.leaderTakes;
+  pickups.leaderTakes = 1;
+  try {
+    return fn();
+  } finally {
+    pickups.leaderTakes = saved;
+  }
+}
+
 /** A plain rider of strength 1, the same for every rider in a matched experiment. */
 function plainProfile(track: Track, i: number): RiderProfile {
   return {
@@ -83,7 +101,7 @@ interface Ride {
  * more riders of the same strength ride ahead (4, 8 and 12 m), wheel-followers under the game's own
  * rules (shelter, rotation, braking): the rider is sheltered in a bunch of four. Without it the rider
  * is alone. Both arms ride the same wind at the same power from the same start, nothing pinned
- * and nothing clamped: whatever the shelter is worth is whatever the rules give it.
+ * and nothing clamped (`soloCost` opens the cups to every rider, see `withCupsOpen`): whatever the shelter is worth is whatever the rules give it.
  */
 function ride(
   track: Track,
@@ -164,8 +182,8 @@ export function soloCost(
   length: number,
   chase = 0,
 ): SoloCost {
-  const solo = ride(track, wind, from, length, false, chase);
-  const sheltered = ride(track, wind, from, length, true, chase);
+  const solo = withCupsOpen(() => ride(track, wind, from, length, false, chase));
+  const sheltered = withCupsOpen(() => ride(track, wind, from, length, true, chase));
   return {
     solo: solo.seconds,
     sheltered: sheltered.seconds,
