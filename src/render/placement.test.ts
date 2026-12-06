@@ -55,6 +55,8 @@ const OPEN =
   /^(tractorDisc|parkedCar|popupTent|portaToilet|haulingTruck|tractorWagon|wheelLine|hayStack)/;
 const BOULDER = /^(boulderCluster|rockOutcrop)/;
 const COW = /^cattle:/;
+/** The detailed animals: a few close to the road, never a herd. */
+const HERO = /^(cow|horse|llama|pig|dog|sheepDetail)$/;
 const TRUNK = 1;
 
 const stripBox = (track: ReturnType<typeof loadTrack>, s: Strip): Box => {
@@ -79,6 +81,7 @@ for (const id of ['winters', 'slice'] as const) {
     const things = placements.filter((p) => SIZES.has(p.prop) && !SMALL.test(p.prop)).map(boxOf);
     const boulders = placements.filter((p) => BOULDER.test(p.prop)).map(boxOf);
     const cows = placements.filter((p) => COW.test(p.prop));
+    const heroes = placements.filter((p) => HERO.test(p.prop));
     // A stock tank is a 3 m round tank (its pipe is the rest of its box): a cow's room is the round one.
     const gear = things.map((b) =>
       b.id === 'stockTank' ? { ...b, hx: 1.5, hz: 1.5, round: true } : b,
@@ -228,6 +231,87 @@ for (const id of ['winters', 'slice'] as const) {
         const off = Math.abs(Math.atan2(Math.sin(toward - c.yaw), Math.cos(toward - c.yaw)));
         const headAway = away(near, c.x + Math.sin(c.yaw) * 1.4, c.z + Math.cos(c.yaw) * 1.4);
         if (off > 0.6 || headAway > 0.9) bad.push(`cow s=${c.s.toFixed(0)} at ${near.id}`);
+      }
+      expect(bad).toEqual([]);
+    });
+
+    it('places the detailed animals sparingly, a few of each kind where the roads pass a ranch or a farmhouse', () => {
+      const count = (kind: string): number => heroes.filter((h) => h.prop === kind).length;
+      // The short course has no ranch and no farmhouse yard.
+      if (id === 'slice') return expect(heroes).toEqual([]);
+      expect(count('horse')).toBeGreaterThanOrEqual(3);
+      expect(count('llama')).toBeGreaterThanOrEqual(1);
+      expect(count('cow')).toBeGreaterThanOrEqual(1);
+      expect(count('sheepDetail')).toBeGreaterThanOrEqual(1);
+      expect(count('pig')).toBeGreaterThanOrEqual(2);
+      expect(count('dog')).toBeGreaterThanOrEqual(1);
+      expect(heroes.length).toBeLessThanOrEqual(24);
+    });
+
+    it('never stands a detailed animal on the road or its shoulder, on a lane, a drive or a wash, or in a fence', () => {
+      const bad: string[] = [];
+      for (const h of heroes) {
+        if (Math.abs(h.lateral) < 10) bad.push(`${h.prop} s=${h.s.toFixed(0)} on the road's edge`);
+        for (const l of lanes)
+          if (away(l, h.x, h.z) < 0.5) {
+            bad.push(`${h.prop} s=${h.s.toFixed(0)} on a lane`);
+            break;
+          }
+        for (const l of world.roadside.lines.filter((q) => q.kind !== 'pole'))
+          for (let k = 0; k + 1 < l.points.length; k++) {
+            const [a, b] = [l.points[k]!, l.points[k + 1]!];
+            const [dx, dz] = [b.x - a.x, b.z - a.z];
+            const t = Math.max(
+              0,
+              Math.min(1, ((h.x - a.x) * dx + (h.z - a.z) * dz) / (dx * dx + dz * dz || 1)),
+            );
+            if (Math.hypot(a.x + dx * t - h.x, a.z + dz * t - h.z) < 1.3) {
+              bad.push(`${h.prop} s=${h.s.toFixed(0)} in a fence`);
+              break;
+            }
+          }
+      }
+      expect(report(bad), `${bad.length} overlaps`).toEqual([]);
+    });
+
+    it('keeps a detailed animal out of every other prop, rock, cow and tree, and apart from the others', () => {
+      const bad: string[] = [];
+      const body = (h: Placement): [number, number][] => {
+        const [hx, hz] = [SIZES.get(h.prop)![0] / 2, SIZES.get(h.prop)![2] / 2];
+        const [fx, fz] = [Math.sin(h.yaw), Math.cos(h.yaw)];
+        return [-1, -0.5, 0, 0.5, 1].flatMap((a) =>
+          [-1, 0, 1].map((c): [number, number] => [
+            h.x + fx * a * hz - fz * c * hx,
+            h.z + fz * a * hz + fx * c * hx,
+          ]),
+        );
+      };
+      heroes.forEach((h, i) => {
+        for (const [x, z] of body(h)) {
+          const hit = [...boulders, ...things.filter((t) => !HERO.test(t.id))].find(
+            (b) => away(b, x, z) < 0.05,
+          );
+          if (hit) {
+            bad.push(`${h.prop} s=${h.s.toFixed(0)} in ${hit.id}`);
+            break;
+          }
+        }
+        for (const o of [...heroes.slice(i + 1), ...cows])
+          if (Math.hypot(h.x - o.x, h.z - o.z) < 1.6)
+            bad.push(`${h.prop} s=${h.s.toFixed(0)} inside ${o.prop}`);
+        for (const t of trees)
+          if (Math.hypot(t.x - h.x, t.z - h.z) < 1.5)
+            bad.push(`${h.prop} s=${h.s.toFixed(0)} in a tree`);
+      });
+      expect(report(bad), `${bad.length} overlaps`).toEqual([]);
+    });
+
+    it('stands a detailed cow, horse or llama at the ranch, turned toward the road, not into the pasture', () => {
+      const bad: string[] = [];
+      for (const h of heroes.filter((q) => /^(horse|llama)$/.test(q.prop))) {
+        const toRoad = Math.atan2(toWorld(track, h.s, 0).x - h.x, toWorld(track, h.s, 0).z - h.z);
+        const off = Math.abs(Math.atan2(Math.sin(toRoad - h.yaw), Math.cos(toRoad - h.yaw)));
+        if (off > 1) bad.push(`${h.prop} s=${h.s.toFixed(0)} turned away from the road`);
       }
       expect(bad).toEqual([]);
     });

@@ -451,6 +451,16 @@ export function planRoadside(
       // is on flat ground in the yard of the next farmhouse, near the road.
       if (n === 1) put(c, 'windmill', s + 20, side, 19, yawToRiders, { reach: 6 });
       if (n === 7) put(c, 'laundryLine', s + 6, side, 14, yawToRoad, { reach: 5 });
+      // The farmhouse with the oak at the front has a dog in its yard, by the house on the near side of the drive;
+      // the first of them also keeps pigs, three, at the side of the house on the far side.
+      if (n % 8 === 3) put(c, 'dog', s + 3, side, back - 9, (h, sd) => yawToRoad(h, sd) + 0.6);
+      if (n === 3)
+        for (const [along, out, turn] of [
+          [8.5, -2, 0.4],
+          [10.4, -3.4, 2.4],
+          [9.2, -5.0, 4.4],
+        ] as const)
+          put(c, 'pig', s + along, side, back + out, (h, sd) => yawToRoad(h, sd) + turn);
       // The drive runs from the asphalt's edge, over the shoulder, to the house; the mailbox stands
       // at the shoulder's edge beside it.
       const out = shoulderAt(table, s - 4).out;
@@ -987,6 +997,22 @@ export function planRoadside(
     id('sheep-flock')
       .filter((p) => p.side > 0)
       .forEach((slot) => {
+        // Two detailed sheep at the flock's near edge, the road side of the cheap ones.
+        for (const [k, along] of [
+          [0, -6],
+          [1, 5],
+        ] as const)
+          put(
+            c,
+            'sheepDetail',
+            slot.s + along,
+            1,
+            slot.lateral - 2.5,
+            (h) => yawAlong(h) + k * 2.1,
+            {
+              free: true,
+            },
+          );
         for (let k = 0; k < 7; k++) {
           put(
             c,
