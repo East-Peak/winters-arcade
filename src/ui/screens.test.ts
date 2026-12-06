@@ -315,6 +315,25 @@ describe('results screen: the best time on the course', () => {
 });
 
 describe('results screen', () => {
+  it('keeps the board of a field of twenty as short as the six’s: the podium, the rider ahead of you and you, a mark where places are left out', () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => row(i + 1, i + 1 === 12));
+    const screen = resultsScreen(twenty, handlers());
+    const rows = [...screen.querySelectorAll('.board tr')];
+    expect(rows).toHaveLength(6);
+    expect(rows.map((r) => r.querySelector('td')!.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '…',
+      '11',
+      '12',
+    ]);
+    expect(rows[3]!.className).toBe('gap');
+    expect(rows[5]!.className).toBe('you');
+    // Times are still quoted against the winner.
+    expect(rows[5]!.lastElementChild!.textContent).toBe('+11.0');
+  });
+
   it('shows placing, time, penalties, Replay, Register and copy link', () => {
     const screen = resultsScreen(table, handlers());
     expect(screen.querySelector('h1')!.textContent).toBe('2ND');

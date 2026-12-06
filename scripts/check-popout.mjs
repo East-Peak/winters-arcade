@@ -6,7 +6,7 @@
 // still wholly on screen, a FAR model drawn taller on screen than its kind's limit, and a person, vehicle or
 // building that FLICKERS between near and far. Reported by course, s and object id.
 // usage: npm run check:popout   (builds first)  or  node scripts/check-popout.mjs [--step 5] [--course winters,slice]
-//        [--from 0] [--to <lap length - 10>] [--width 960] [--height 540] [--show 40]
+//        [--from 0] [--to <lap length - 10>] [--width 960] [--height 540] [--show 40] [--field 20]
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 import { waitForBake } from './lib/bake.mjs';
 import { summary, violations } from './lib/popout.mjs';
@@ -22,6 +22,8 @@ const toArg = arg('to', '');
 const width = Number(arg('width', 960));
 const height = Number(arg('height', 540));
 const show = Number(arg('show', 40));
+// `--field 20`: ride with a bigger field (the riders are followed like everything else).
+const field = arg('field', '') === '' ? '' : `&field=${arg('field', '')}`;
 
 const ledger = createLedger();
 const started = Date.now();
@@ -30,7 +32,7 @@ await withBrowserAndServer(async ({ browser, url }) => {
   for (const course of courses) {
     const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
     page.on('pageerror', (e) => ledger.fail(course, 'no page errors', e.message));
-    await page.goto(`${url}?probe&play&s=${from}&freeze&seed=1&silent&course=${course}`);
+    await page.goto(`${url}?probe&play&s=${from}&freeze&seed=1&silent&course=${course}${field}`);
     await page.waitForFunction(() => (window.__wintersRendered ?? 0) >= 6, null, {
       timeout: 90_000,
       polling: 30,
@@ -60,7 +62,12 @@ await withBrowserAndServer(async ({ browser, url }) => {
         }
         throw new Error(`the near models were not baked at ${at} m`);
       }, s);
-      frames.push({ s, objects });
+      // Riders are followed to within 60 m of the line: past it the ones already home stand where they finished
+      // and the player rides through them (in the game the race ends there and the podium takes over).
+      frames.push({
+        s,
+        objects: s > lap - 60 ? objects.filter((o) => o.kind !== 'riders') : objects,
+      });
     }
     const seen = new Set(frames.flatMap((f) => f.objects.map((o) => o.id))).size;
     const found = violations(frames, screen);

@@ -2379,7 +2379,7 @@ async function runProfile(browser, url, profile) {
       document.querySelector('.screen .card h1')?.textContent.trim(),
     );
     const dq = /disqualified/i.test(place ?? '');
-    const placed = /^[1-6](ST|ND|RD|TH)$/i.test(place ?? '');
+    const placed = /^\d{1,2}(ST|ND|RD|TH)$/i.test(place ?? '');
     if (dq) ledger.info(scope, 'podium', 'none expected: the rider was disqualified');
     else
       ledger.check(

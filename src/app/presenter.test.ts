@@ -220,4 +220,10 @@ describe('the presenter in front of the director', () => {
   it('a toast for a rider past the last kit still wears a kit', () => {
     expect(kitAccent(KITS.length + 1)).toBe(kitAccent(1));
   });
+
+  it("is the jersey of the field's own kits when the field is bigger than the six", () => {
+    const field = [...KITS, { jersey: 0x2f5fe0, shorts: 0, helmet: 0xffffff }];
+    expect(kitAccent(6, field)).toBe('#2f5fe0');
+    expect(kitAccent(1, field)).toBe(kitAccent(1));
+  });
 });

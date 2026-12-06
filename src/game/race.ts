@@ -40,6 +40,7 @@ import { cupBars, cupLap } from './cups';
 import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
+import { gridSpot } from './grid';
 import { glare, newMoto, noteCloseCall, stepMoto, stepSuspicion, tooManyCloseCalls } from './moto';
 import { rosterFor, type RiderProfile } from './roster';
 import { readRace } from './raceRead';
@@ -75,12 +76,16 @@ export function settleSeconds(course: CourseDefinition): number {
   return (SETTLE.seconds * raceDistance(course)) / SETTLE.perMetres;
 }
 
-function startRider(profile: RiderProfile, isPlayer: boolean, start: StartConfig): Rider {
+function startRider(
+  profile: RiderProfile,
+  isPlayer: boolean,
+  start: StartConfig,
+  count: number,
+): Rider {
   return {
     profile,
     isPlayer,
-    s: start.leaderS - profile.slot * start.rowGap,
-    d: profile.slot % 2 === 0 ? 1.3 : 2.3,
+    ...gridSpot(profile.slot, count, start),
     v: start.speed,
     effort: { ...newEffort(), legs: start.legs },
     penalty: newPenalty(),
@@ -103,14 +108,19 @@ function startRider(profile: RiderProfile, isPlayer: boolean, start: StartConfig
   };
 }
 
-/** A rolling start: six riders already moving through the feed zone, the player mid-bunch. */
+/**
+ * A rolling start: the field already moving through the feed zone, the player mid-bunch. The six
+ * start in a staggered file; a bigger field (`field.ts`) in rows of two or three (`grid.ts`).
+ */
 export function createRace(
   track: Track,
   roster: readonly RiderProfile[] = rosterFor(track.course),
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
 ): Race {
-  const riders = roster.map((profile, i) => startRider(profile, i === 0, track.course.start));
+  const riders = roster.map((profile, i) =>
+    startRider(profile, i === 0, track.course.start, roster.length),
+  );
   const player = riders[0];
   return {
     wind,
