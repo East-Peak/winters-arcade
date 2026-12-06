@@ -32,9 +32,10 @@ const pairs: WorthRow[] = studyWinds().flatMap((wind) =>
 
 /*
  * OWNER RULING NEEDED (the release, twelve riders). The block's worth fell with the bigger field: on the
- * fresh seeds it adds +0.075 s to the move's gap after 30 s (bound 0.15; +0.033 s before the catch-up help
- * began at 0.45 s; +0.23 s with six riders). It looks like a game problem, not a changed fact, so the claim is
- * kept and marked, not loosened: `it.fails` keeps the suite green while saying so.
+ * fresh seeds (320 pairs) it adds +0.075 s to the move's gap after 30 s, standard error 0.083 (bound 0.15
+ * and more than 3 standard errors; +0.033 s before the catch-up help began at 0.45 s; +0.23 s with six
+ * riders). It looks like a game problem, not a changed fact, so the claim is not loosened: the number is
+ * PINNED below, so that it getting worse fails and it recovering past the bound says to restore the claim.
  */
 describe('blocking matters', () => {
   it(
@@ -45,13 +46,15 @@ describe('blocking matters', () => {
     SLOW,
   );
 
-  it.fails(
-    'known gap (twelve riders): the block adds more than half a second to the move’s gap after 30 s',
+  it(
+    'OWNER RULING NEEDED: the block adds +0.075 s to the move’s gap after 30 s (ruling: over half a second; bound 0.15 s); pinned so a change is seen',
     () => {
       const worth = summarizeWorth(pairs);
-      expect(worth.margin.block).toBeGreaterThanOrEqual(BLOCK_MARGIN_MIN);
-      // and not by luck: the margin is several standard errors from nothing
-      expect(worth.margin.block / worth.standardError).toBeGreaterThan(3);
+      expect(pairs.length).toBeGreaterThan(280);
+      expect(worth.margin.block, 'worse than measured').toBeGreaterThanOrEqual(0.07);
+      expect(worth.margin.block, 'back at the bound: restore the plain claim').toBeLessThan(
+        BLOCK_MARGIN_MIN,
+      );
     },
     SLOW,
   );

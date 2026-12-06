@@ -105,20 +105,25 @@ const SURPRISE_KINDS: readonly PointKind[] = ['surprise-bell', 'surprise-prime']
 /*
  * OWNER RULING NEEDED (the release, twelve riders). One lap of 32 is over the 20 s ruling, by a tenth: calm,
  * seed 8, from the valley prime's bell (4,400 m) to its line (4,700 m), 20.1 s. Every other lap is under. The
- * bound is the owner's, and the bell's distance is course data, so neither is moved here: `it.fails` keeps
- * the suite green while saying so. With the catch-up help starting at 0.8 s it was four laps, 22.0 to 25.2 s.
+ * bound is the owner's, and the bell's distance is course data, so neither is moved here: the violation list
+ * is pinned to exactly that one lap, so that a second lap, or that lap getting longer, fails. With the
+ * catch-up help starting at 0.8 s it was four laps, 22.0 to 25.2 s.
  */
+// (wind 0/0 is calm)
+const KNOWN_VIOLATION = '0/0 seed 8: prime-bell prime-valley 4400 to prime prime-valley 4700';
+const describeViolations = (all: readonly Lap[]): string[] =>
+  violations(all).map((l) => `${l.wind} seed ${l.seed}: ${l.longest.from} to ${l.longest.to}`);
+
 describe('something to decide: no stretch of the competent rider’s lap longer than 20 s', () => {
-  it.fails(
-    'known gap (twelve riders, one lap of 32 by 0.1 s): zero violations over calm and the three winds, several seeds',
+  it(
+    'OWNER RULING NEEDED: one lap of 32 is over 20 s, by 0.1 s (calm, seed 8, the valley prime bell to its line); pinned to exactly that lap',
     () => {
       const all = laps();
       if (process.env.DECISIONS_REPORT)
         writeFileSync(process.env.DECISIONS_REPORT, JSON.stringify(all, null, 1));
       expect(all).toHaveLength(WINDS.length * SEEDS.length);
-      expect(
-        violations(all).map((l) => `${l.wind} seed ${l.seed}: ${JSON.stringify(l.longest)}`),
-      ).toEqual([]);
+      expect(describeViolations(all)).toEqual([KNOWN_VIOLATION]);
+      expect(violations(all)[0]!.longest.seconds, 'longer than measured').toBeLessThanOrEqual(20.2);
     },
     SLOW,
   );
@@ -141,14 +146,15 @@ describe('something to decide: no stretch of the competent rider’s lap longer 
 });
 
 describe('the surprise prime is never what closes a gap', () => {
-  // Fails for the same lap as above (the valley prime's bell to its line, 20.1 s, calm, seed 8).
-  it.fails(
-    'known gap (twelve riders, one lap of 32 by 0.1 s): zero violations with its bell and line left out of the list, on every lap (so it holds wherever it was drawn)',
+  // The same lap as above (the valley prime's bell to its line, 20.1 s, calm, seed 8): the surprise prime is
+  // not what closes any gap, and the one lap over is not its doing either.
+  it(
+    'OWNER RULING NEEDED: with its bell and line left out of the list the violations are exactly the one known lap (the valley prime, 20.1 s), on every lap (so it holds wherever it was drawn)',
     () => {
       const all = laps(SURPRISE_KINDS);
-      expect(
-        violations(all).map((l) => `${l.wind} seed ${l.seed}: ${JSON.stringify(l.longest)}`),
-      ).toEqual([]);
+      expect(all).toHaveLength(WINDS.length * SEEDS.length);
+      expect(describeViolations(all)).toEqual([KNOWN_VIOLATION]);
+      expect(violations(all)[0]!.longest.seconds, 'longer than measured').toBeLessThanOrEqual(20.2);
     },
     SLOW,
   );

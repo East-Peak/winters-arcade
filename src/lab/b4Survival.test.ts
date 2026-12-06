@@ -23,12 +23,11 @@ const WORK_IN_15_MIN = 0.9;
 
 /*
  * OWNER RULING NEEDED (the release, twelve riders). Three claims below stopped being true with the bigger
- * field, and look like a game problem, not a changed fact: the lone move no longer lives. Measured on the
- * fresh seeds (4 winds x 40), the three-boost move at the taper stays away in 0 of 160 races (band 10 to 70 %;
- * 1.9 % before the catch-up help began at 0.45 s), past the KOM in 7.5 % (2.5 % before), and nobody chases
- * or bridges for 5 s after it forms in 2.8 % of races (needs 4 %; it was met at 0.8 s). `it.fails` keeps the
- * suite green while saying so; when the owner decides (a different band, or a number that lets a move live),
- * these become plain tests again. The controls below still hold.
+ * field, and look like a game problem, not a changed fact: the lone move no longer lives. Each is PINNED at
+ * the number measured on the fresh seeds (4 winds x 40) with the bound that fails if it gets worse, and with
+ * the bound that fails if it recovers into the ruled band (then restore the plain claim). When the owner
+ * decides (a different band, or a number that lets a move live) these become the plain tests again.
+ * The controls below still hold.
  */
 const rows = (place: 'flats' | 'taper' | 'pastKom', willing: Willingness): MoveRow[] =>
   WINDS.flatMap((wind) => FRESH.map((seed) => rideMove(seed, place, wind, false, willing)));
@@ -40,25 +39,28 @@ describe('a move can live and can die', () => {
   const taper = rows('taper', 'set');
   const past = rows('pastKom', 'set');
 
-  it.fails(
-    'known gap (twelve riders): at the taper it stays away in 10% to 70% of races over the four winds',
+  it(
+    'OWNER RULING NEEDED: the three-boost move at the taper stays away in 0 of 160 races (ruling band 10 to 70 %); pinned so a change is seen',
     () => {
-      const s = share(taper, away);
-      expect(
-        s,
-        `taper ${JSON.stringify(WINDS.map((w) => [w.name, taper.filter((r) => r.wind === w.name && away(r)).length]))}`,
-      ).toBeGreaterThanOrEqual(BAND[0]);
-      expect(s).toBeLessThanOrEqual(BAND[1]);
+      expect(taper).toHaveLength(WINDS.length * FRESH.length);
+      const kept = taper.filter(away).length;
+      const byWind = JSON.stringify(
+        WINDS.map((w) => [w.name, taper.filter((r) => r.wind === w.name && away(r)).length]),
+      );
+      // It cannot get worse than none; any move that stays away is a recovery, and 16 of 160 is the band.
+      expect(kept, byWind).toBeLessThanOrEqual(0);
+      expect(kept / taper.length).toBeLessThan(BAND[0]);
     },
     SLOW,
   );
 
-  it.fails(
-    'known gap (twelve riders): past the KOM it does too',
+  it(
+    'OWNER RULING NEEDED: the three-boost move past the KOM stays away in 12 of 160 races, 7.5 % (ruling band 10 to 70 %); pinned so a change is seen',
     () => {
-      const s = share(past, away);
-      expect(s).toBeGreaterThanOrEqual(BAND[0]);
-      expect(s).toBeLessThanOrEqual(BAND[1]);
+      expect(past).toHaveLength(WINDS.length * FRESH.length);
+      const kept = past.filter(away).length;
+      expect(kept, 'worse than measured').toBeGreaterThanOrEqual(12);
+      expect(kept / past.length, 'into the band: restore the plain claim').toBeLessThan(BAND[0]);
     },
     SLOW,
   );
@@ -75,14 +77,14 @@ describe('a move can live and can die', () => {
   describe('4. the bunch can hesitate, and then goes to work', () => {
     const formed = [...taper, ...past].filter((r) => r.formedAfter !== null);
 
-    it.fails(
-      'known gap (twelve riders): in some races nobody chases or bridges for 5 s after the move forms',
-      () => {
-        expect(formed.length).toBeGreaterThan(300);
-        const hesitated = share(formed, (r) => r.workAfter === null || r.workAfter > 5);
-        expect(hesitated).toBeGreaterThanOrEqual(NO_WORK_IN_5_MIN);
-      },
-    );
+    it('OWNER RULING NEEDED: nobody chases or bridges for 5 s after the move forms in 9 of 320 races, 2.8 % (ruling: at least 4 %); pinned so a change is seen', () => {
+      expect(formed.length).toBeGreaterThan(300);
+      const hesitated = formed.filter((r) => r.workAfter === null || r.workAfter > 5).length;
+      expect(hesitated, 'worse than measured').toBeGreaterThanOrEqual(9);
+      expect(hesitated / formed.length, 'into the ruling: restore the plain claim').toBeLessThan(
+        NO_WORK_IN_5_MIN,
+      );
+    });
 
     it('and in most the work starts inside 15 s', () => {
       expect(
