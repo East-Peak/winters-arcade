@@ -5,7 +5,7 @@ import { GAME } from './config';
 import { ROSTER, rosterFor } from './roster';
 import { courseDefinition } from '../track';
 
-const SHIPPED = rosterFor(courseDefinition('slice'));
+const SHIPPED = rosterFor(courseDefinition('slice'), ROSTER);
 
 /**
  * The numbers that carry the game's balance, pinned at their shipped values. Changing one is a

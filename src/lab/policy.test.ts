@@ -4,7 +4,7 @@ import { realRoots } from './overrides';
 import { raceSeed } from './plan';
 import { playRace } from './play';
 import { LAB } from './policy';
-import { rosterFor } from '../game/roster';
+import { shippedRoster } from '../game/field';
 import type { Race } from '../game/types';
 import { TUNING } from '../sim';
 import { courseTrack } from './play';
@@ -119,14 +119,14 @@ describe('the slice with the full lap’s tactics', () => {
   it('switches them on for the slice only: the riders care, and jobs are handed out', () => {
     const on = ridden('slice', ['LAB.slice.tactics=1']);
     expect(on.jobs).toBe(true);
-    const lap = rosterFor(courseTrack('winters').course);
+    const lap = shippedRoster(courseTrack('winters').course);
     expect(on.cares.slice(1)).toEqual(lap.slice(1).map((r) => r.tactics?.care));
     expect(on.allies.slice(1)).toEqual(lap.slice(1).map((r) => r.ally));
     expect(ridden('winters', ['LAB.slice.tactics=1']).record).toEqual(ridden('winters', []).record);
   }, 60_000);
 
   it('scales how soon the riders care and how willing they are, and can ride without alliances', () => {
-    const lap = rosterFor(courseTrack('winters').course);
+    const lap = shippedRoster(courseTrack('winters').course);
     const scaled = ridden('slice', [
       'LAB.slice.tactics=1',
       'LAB.slice.care=0.5',

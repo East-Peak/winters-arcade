@@ -5,7 +5,7 @@ import { realHeadingAt } from '../track/query';
 import { GAME } from './config';
 import { acceleration } from './dynamics';
 import { createRace, stepRace } from './race';
-import { rosterFor } from './roster';
+import { rosterFor, ROSTER } from './roster';
 import type { Race } from './types';
 
 const t = GAME.dynamics;
@@ -40,7 +40,7 @@ describe('a whole race in the wind', () => {
   const track = loadTrack('winters');
   const heading = (realHeadingAt(track, 26) * 180) / Math.PI;
   const ride = (wind: Wind, steps: number): Race => {
-    let race = createRace(track, rosterFor(track.course), wind);
+    let race = createRace(track, rosterFor(track.course, ROSTER), wind);
     for (let i = 0; i < steps; i++) race = stepRace(race, { steer: 0, action: false }, track);
     return race;
   };
@@ -57,7 +57,7 @@ describe('a whole race in the wind', () => {
   });
   it('a wind straight across the road does not slow a rider alone on it', () => {
     const solo = (wind: Wind): number => {
-      let race = createRace(track, rosterFor(track.course).slice(0, 1), wind);
+      let race = createRace(track, rosterFor(track.course, ROSTER).slice(0, 1), wind);
       for (let i = 0; i < 300; i++) race = stepRace(race, { steer: 0, action: false }, track);
       return race.riders[0]?.v ?? 0;
     };
@@ -75,7 +75,7 @@ describe('the wind can never beat pedaling', () => {
     const course = courseDefinition('winters');
     const steepest = Math.max(...course.sectors.map((s) => s.maxGrade));
     const strongest = Math.max(...course.winds.map((o) => o.wind.speed));
-    for (const profile of rosterFor(course)) {
+    for (const profile of rosterFor(course, ROSTER)) {
       let v = 12;
       for (let i = 0; i < 20000; i++) {
         v = Math.max(0, v + acceleration(v, steepest, profile.strength, 0, t, strongest) * GAME.dt);

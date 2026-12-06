@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { createRace } from '../game/race';
-import { rosterFor } from '../game/roster';
+import { shippedRoster } from '../game/field';
 import type { RaceEvent } from '../game/types';
 import { PERSONAS } from '../lab/personas';
 import { TUNING } from '../sim';
@@ -23,7 +23,7 @@ import {
 
 const fixtureById = (id: string): Fixture => FIXTURES.find((f) => f.id === id) as Fixture;
 const stored = (id: string): Golden => readGolden(id);
-const SHIPPED = rosterFor(courseDefinition('slice'));
+const SHIPPED = shippedRoster(courseDefinition('slice'));
 
 /** Why the goldens cannot be compared here, if they cannot: the Node, the Vitest, the numbers. */
 const pinned = (): string[] =>

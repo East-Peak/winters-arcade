@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { rosterFor } from '../../game/roster';
+import { DEFAULT_FIELD } from '../../game/field';
+import { rosterFor, ROSTER } from '../../game/roster';
 import { courseTrack, playRace } from '../play';
 import { fieldOf, lapsOf } from './field';
 
 const track = courseTrack('slice');
-const shipped = rosterFor(track.course);
+const shipped = rosterFor(track.course, ROSTER);
 
 describe('the field at a chosen size', () => {
   it('is the shipped roster when no size, or its own size, is asked for', () => {
@@ -59,8 +60,8 @@ describe('a lab race with a field size', () => {
     }
   }, 60_000);
 
-  it('rides the race it always rode when no size is given', () => {
+  it('rides the shipped field when no size is given', () => {
     const plain = playRace({ seed: 11, persona: 'honest' });
-    expect(playRace({ seed: 11, persona: 'honest', field: 6 })).toEqual(plain);
+    expect(playRace({ seed: 11, persona: 'honest', field: DEFAULT_FIELD })).toEqual(plain);
   }, 60_000);
 });

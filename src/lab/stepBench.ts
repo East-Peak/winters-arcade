@@ -12,7 +12,7 @@ import { raceKey } from '../game/chance';
 import { NO_MOVE, stepMove } from '../game/move';
 import { createRace, stepRace } from '../game/race';
 import { readRace } from '../game/raceRead';
-import { rosterFor } from '../game/roster';
+import { shippedRoster } from '../game/field';
 import { scene } from '../game/testScene';
 import type { Race, Rider } from '../game/types';
 import { finishLine } from '../track/course';
@@ -27,7 +27,7 @@ export function runStepBench(steps: number = BENCH_STEPS): number {
   const track = courseTrack('winters');
   const wind = courseDefinition('winters').winds[0]?.wind ?? CALM;
   const bot = makeBot('competent', 1);
-  let race: Race = createRace(track, rosterFor(track.course), wind);
+  let race: Race = createRace(track, shippedRoster(track.course), wind);
   for (let i = 0; i < steps && race.phase === 'racing'; i++) {
     const control = bot.act({ now: race, seen: race, track });
     race = stepRace(race, control, track);
@@ -43,7 +43,7 @@ export function runStepBench(steps: number = BENCH_STEPS): number {
 export function tickBench(steps = 600): (calls: number) => number {
   const track = courseTrack('winters');
   const bot = makeBot('competent', 1);
-  let race: Race = createRace(track, rosterFor(track.course), CALM);
+  let race: Race = createRace(track, shippedRoster(track.course), CALM);
   for (let i = 0; i < steps; i++) {
     race = stepRace(race, bot.act({ now: race, seen: race, track }), track);
   }
@@ -108,7 +108,7 @@ export function runWorkload(name: WorkloadName, steps: number = BENCH_STEPS): Wo
     name === 'idle'
       ? createRace(
           track,
-          rosterFor(track.course),
+          shippedRoster(track.course),
           courseDefinition('winters').winds[0]?.wind ?? CALM,
         )
       : movingField(name);

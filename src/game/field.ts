@@ -1,14 +1,24 @@
-import { ROSTER, type Abilities, type RiderPlan, type Tactics } from './roster';
+import type { CourseDefinition } from '../track/course';
+import {
+  ROSTER,
+  rosterFor,
+  type Abilities,
+  type RiderPlan,
+  type RiderProfile,
+  type Tactics,
+} from './roster';
 
 /**
- * The size of the field. The shipped game is the six of `ROSTER`; `?field=12` and `?field=20` add
- * riders from `RESERVES` behind them, two at a time (each pair is an alliance in one jersey).
- * Nothing here changes the six: `fieldPlan(6)` is `ROSTER` itself.
+ * The size of the field. The shipped game is twelve riders: the six of `ROSTER` and six from
+ * `RESERVES` behind them, added two at a time (each pair is an alliance in one jersey). `?field=6`
+ * is the six alone and `?field=20` the biggest field. Nothing here changes the six:
+ * `fieldPlan(6)` is `ROSTER` itself.
  */
-export const DEFAULT_FIELD = ROSTER.length;
+export const MIN_FIELD = ROSTER.length;
+export const DEFAULT_FIELD = 12;
 export const MAX_FIELD = 20;
 /** The sizes `?field=` offers. */
-export const FIELD_SIZES = [DEFAULT_FIELD, 12, MAX_FIELD] as const;
+export const FIELD_SIZES = [MIN_FIELD, DEFAULT_FIELD, MAX_FIELD] as const;
 
 type Reserve = Omit<RiderPlan, 'slot'>;
 
@@ -253,16 +263,16 @@ const SIX_REACH = 0.75;
 /**
  * The field of `size` riders: the six, then the reserves, with start slots dealt through the whole
  * grid (the six keep their own order among themselves, the reserves theirs). Sizes are even, from
- * six to twenty; the default is `ROSTER` itself, not a copy.
+ * six to twenty, twelve by default; six is `ROSTER` itself, not a copy.
  */
 export function fieldPlan(size: number = DEFAULT_FIELD): readonly RiderPlan[] {
-  if (!Number.isInteger(size) || size % 2 !== 0 || size < DEFAULT_FIELD || size > MAX_FIELD) {
+  if (!Number.isInteger(size) || size % 2 !== 0 || size < MIN_FIELD || size > MAX_FIELD) {
     throw new RangeError(
-      `field: ${size} riders is not a field (even, ${DEFAULT_FIELD} to ${MAX_FIELD})`,
+      `field: ${size} riders is not a field (even, ${MIN_FIELD} to ${MAX_FIELD})`,
     );
   }
-  if (size === DEFAULT_FIELD) return ROSTER;
-  const added = RESERVES.slice(0, size - DEFAULT_FIELD);
+  if (size === MIN_FIELD) return ROSTER;
+  const added = RESERVES.slice(0, size - MIN_FIELD);
   const keyed = [
     ...ROSTER.map((rider) => ({ rider, key: ((rider.slot + 0.5) / ROSTER.length) * SIX_REACH })),
     ...added.map((rider, j) => ({ rider, key: (j + 0.5) / added.length })),
@@ -271,11 +281,28 @@ export function fieldPlan(size: number = DEFAULT_FIELD): readonly RiderPlan[] {
   return keyed.map((entry) => ({ ...entry.rider, slot: grid.indexOf(entry) }));
 }
 
-/** `?field=12` or `?field=20`: the size asked for, or the nearest on offer; six without it. */
+/** `?field=6`, `=12` or `=20`: the size asked for, or the nearest on offer; twelve without it. */
 export function parseField(params: URLSearchParams): number {
   const asked = Number(params.get('field') ?? '');
   if (!Number.isFinite(asked) || asked <= 0) return DEFAULT_FIELD;
   return FIELD_SIZES.reduce((best, size) =>
     Math.abs(size - asked) < Math.abs(best - asked) ? size : best,
   );
+}
+
+/** The field the game ships, ridden on `course`: `DEFAULT_FIELD` riders with their attacks placed. */
+export function shippedRoster(course: CourseDefinition): RiderProfile[] {
+  return rosterFor(course, fieldPlan());
+}
+
+/** Where the best times of a field of `size` are kept: the six's keep their old store. */
+export function bestsKey(size: number): string {
+  return size === MIN_FIELD ? 'winters-arcade.bests' : `winters-arcade.bests.field${size}`;
+}
+
+const COUNTS = ['Six', 'Eight', 'Ten', 'Twelve', 'Fourteen', 'Sixteen', 'Eighteen', 'Twenty'];
+
+/** A course's blurb for a field of `size`: its `{riders}` is the count in words ("Twelve riders."). */
+export function riderCount(blurb: string, size: number): string {
+  return blurb.replace('{riders}', COUNTS[(size - MIN_FIELD) / 2] ?? String(size));
 }

@@ -1,7 +1,7 @@
 import { GAME } from '../game/config';
 import { createRace, fieldControls, raceCapSeconds, stepRace } from '../game/race';
 import { newMoto } from '../game/moto';
-import { rosterFor } from '../game/roster';
+import { shippedRoster } from '../game/field';
 import type { Control, Race, Rider } from '../game/types';
 import { variedRoster } from '../lab/variation';
 import { courseTrack } from '../lab/play';
@@ -36,7 +36,7 @@ export interface Run {
 function startingRace(fixture: Fixture, track: Track): Race {
   const base =
     fixture.roster === 'default'
-      ? rosterFor(track.course)
+      ? shippedRoster(track.course)
       : variedRoster(fixture.roster.varied, track.course);
   const roster = base.map((profile, i) => {
     const edit = fixture.attackPoints?.find((a) => a.rider === i);

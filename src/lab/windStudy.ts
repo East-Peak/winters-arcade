@@ -5,7 +5,7 @@
 import { GAME } from '../game/config';
 import { acceleration, clamp, holdLaneSteer } from '../game/dynamics';
 import { createRace, stepRace } from '../game/race';
-import { rosterFor, type RiderProfile } from '../game/roster';
+import { ROSTER, rosterFor, type RiderProfile } from '../game/roster';
 import { sheltersOf, windAt } from '../game/shelters';
 import type { Control, Race, Rider } from '../game/types';
 import { TUNING, type Wind } from '../sim';
@@ -61,7 +61,7 @@ function withCupsOpen<T>(fn: () => T): T {
 /** A plain rider of strength 1, the same for every rider in a matched experiment. */
 function plainProfile(track: Track, i: number): RiderProfile {
   return {
-    ...(rosterFor(track.course)[i % 6] as RiderProfile),
+    ...(rosterFor(track.course, ROSTER)[i % 6] as RiderProfile),
     strength: 1,
     drafts: false,
     lane: LANE,

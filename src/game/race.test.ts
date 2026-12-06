@@ -1,4 +1,5 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
+import { sixRiders } from './testScene';
 import { describe, expect, it } from 'vitest';
 import { TUNING } from '../sim';
 import { loadTrack, sampleAt } from '../track';
@@ -82,7 +83,7 @@ interface Run {
 }
 
 function run(policy: Policy, maxSeconds = 200): Run {
-  let race = createRace(track);
+  let race = createRace(track, sixRiders(track));
   const events: RaceEvent[] = [];
   let minAiLateral = Infinity;
   let overlaps = 0;
@@ -305,14 +306,14 @@ describe('repeat offenders', () => {
 
 describe('the start', () => {
   it('puts the player mid-bunch with a wake to ride into', () => {
-    const race = createRace(track);
+    const race = createRace(track, sixRiders(track));
     expect(race.riders).toHaveLength(6);
     expect(livePlace(race)).toBeGreaterThanOrEqual(3);
     expect(race.riders.every((r) => r.d > 0)).toBe(true);
   });
 
   it('makes the button the boost from the first step, feed zone or not', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     race = stepRace(race, { steer: 0, action: false }, track);
     expect(race.action).toBe('attack');
   });

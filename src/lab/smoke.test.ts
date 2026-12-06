@@ -1,3 +1,4 @@
+import { DEFAULT_FIELD } from '../game/field';
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import type { Race } from '../game/types';
@@ -106,7 +107,7 @@ const finishTimes = (r: RaceRecord): number[] =>
   r.places.flatMap((p) => (p.totalTime === null ? [] : [p.totalTime]));
 
 describe('the full lap, ridden by every kind of rider', () => {
-  it('is the winters course, six riders, a lap of about 6,000 m', () => {
+  it('is the winters course, the shipped field, a lap of about 6,000 m', () => {
     const { track } = ride('competent', 1);
     expect(track.course.id).toBe('winters');
     expect(raceDistance(courseDefinition('winters'))).toBe(6000);
@@ -175,7 +176,7 @@ describe('the smoke test can fail', () => {
   it('says so when the race is called off before the line, and which finishes were projected', () => {
     const { record } = ride('competent', 1, { capSeconds: 60 });
     expect(record.timedOut).toBe(true);
-    expect(record.projected.length).toBe(6);
+    expect(record.projected.length).toBe(DEFAULT_FIELD);
   });
 
   it('looks at every number of a rider, not a few, and at the field after the player is done', () => {

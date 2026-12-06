@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRace } from '../game/race';
-import { scene } from '../game/testScene';
+import { scene, sixRiders } from '../game/testScene';
 import type { Race, Rider } from '../game/types';
 import { firstOccurrence, loadTrack } from '../track';
 import { createHudPainter } from './hudPaint';
 
 const track = loadTrack('slice');
-const base = createRace(track);
+const base = createRace(track, sixRiders(track));
 const at = (s: number): Race => ({
   ...base,
   riders: base.riders.map((r, i) => (i === 0 ? ({ ...r, s } as Rider) : r)),

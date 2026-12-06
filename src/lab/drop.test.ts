@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME } from '../game/config';
 import { createRace } from '../game/race';
+import { sixRiders } from '../game/testScene';
 import type { Race, Rider } from '../game/types';
 import { loadTrack } from '../track';
 import { dropPlayer, droppedGroupGap } from './drop';
@@ -9,7 +10,7 @@ const track = loadTrack('slice');
 
 /** A race with every rider placed by hand: `at[i]` = [s, d, v]. */
 function placed(at: readonly (readonly [number, number, number])[]): Race {
-  const race = createRace(track);
+  const race = createRace(track, sixRiders(track));
   return {
     ...race,
     riders: race.riders.map((r, i) => {

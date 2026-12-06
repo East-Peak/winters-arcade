@@ -5,7 +5,7 @@ import { freezeCourse, type SetPiece } from '../track/course';
 import { loopTrack } from '../test/loopCourse';
 import { GAME } from './config';
 import { createRace, stepRace } from './race';
-import { rosterFor } from './roster';
+import { rosterFor, ROSTER } from './roster';
 import { scene } from './testScene';
 import type { Race, RaceEvent } from './types';
 
@@ -194,7 +194,7 @@ describe('a prime', () => {
       scene([BACK, { s: LINE - 0.1, d: 1.0, v: 20, matches: 2, profile: twin }], [], track),
     );
     expect(won.primesWon).toHaveLength(1);
-    expect(createRace(track, rosterFor(track.course)).primesWon).toEqual([]);
+    expect(createRace(track, rosterFor(track.course, ROSTER)).primesWon).toEqual([]);
   });
 });
 
@@ -205,7 +205,7 @@ describe('a prime on a course with laps', () => {
 
   it('is awarded once a lap, each showing under its own name', () => {
     const at = (s: number, matches: number): Race => {
-      const race = createRace(loop, rosterFor(loop.course));
+      const race = createRace(loop, rosterFor(loop.course, ROSTER));
       return {
         ...race,
         riders: race.riders.map((r, i) =>
@@ -242,7 +242,7 @@ describe('the order of events in one step', () => {
     (GAME.prime as { announce: number }).announce = 100;
     try {
       const place = (s: number): Race => {
-        const race = createRace(loop, rosterFor(loop.course));
+        const race = createRace(loop, rosterFor(loop.course, ROSTER));
         return {
           ...race,
           riders: race.riders.map((r, i) =>

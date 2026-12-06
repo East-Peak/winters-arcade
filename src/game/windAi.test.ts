@@ -7,7 +7,7 @@ import { comesThrough } from './brain/comesThrough';
 import { viewOf } from './brain/view';
 import { GAME } from './config';
 import { createRace, stepRace } from './race';
-import { rosterFor } from './roster';
+import { rosterFor, ROSTER } from './roster';
 import type { Race, Rider } from './types';
 
 const track = loadTrack('winters');
@@ -19,7 +19,7 @@ const crossWind = (speed: number, towardRight: boolean): Wind => ({
   speed,
 });
 
-const roster = rosterFor(track.course);
+const roster = rosterFor(track.course, ROSTER);
 /** The leader: a rider who never drafts, so he never sits on anyone's wheel. */
 const LEADER = roster.findIndex((p, i) => i > 0 && !p.drafts);
 /** The wheel-followers, in roster order (never the player). */

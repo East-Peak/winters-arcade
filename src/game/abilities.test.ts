@@ -179,7 +179,7 @@ describe('the rosters', () => {
   });
 
   it('carries the abilities through rosterFor', () => {
-    const rider = rosterFor(loadTrack('slice').course).find((r) => r.id === 'feather');
+    const rider = rosterFor(loadTrack('slice').course, ROSTER).find((r) => r.id === 'feather');
     expect(rider?.abilities).toBe(ROSTER.find((r) => r.id === 'feather')?.abilities);
   });
 
@@ -198,7 +198,7 @@ describe('in a race', () => {
     for (let i = 0; i < steps; i++) race = stepRace(race, { steer: 0, action: false }, track);
     return race.riders.map((r) => [r.s, r.v, r.effort.legs]);
   };
-  const withAbilities = rosterFor(track.course);
+  const withAbilities = rosterFor(track.course, ROSTER);
   const without = withAbilities.map((r) => {
     const copy: { abilities?: unknown } = { ...r };
     delete copy.abilities;

@@ -109,10 +109,7 @@ export function placeAttacksOnPads(
 }
 
 /** The roster ridden on `course`: every attack placed against that course's landmarks. */
-export function rosterFor(
-  course: CourseDefinition,
-  plan: readonly RiderPlan[] = ROSTER,
-): RiderProfile[] {
+export function rosterFor(course: CourseDefinition, plan: readonly RiderPlan[]): RiderProfile[] {
   // A landmark the course does not have (no KOM) takes its attacks with it: no climb, no attack there.
   return plan.map(({ attackFrom, attackBy, ally, tactics, ...profile }) => ({
     ...profile,

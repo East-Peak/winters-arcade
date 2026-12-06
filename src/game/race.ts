@@ -43,7 +43,8 @@ import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
 import { gridSpot } from './grid';
 import { glare, newMoto, noteCloseCall, stepMoto, stepSuspicion, tooManyCloseCalls } from './moto';
-import { rosterFor, type RiderProfile } from './roster';
+import { shippedRoster } from './field';
+import type { RiderProfile } from './roster';
 import { readRace } from './raceRead';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
 import { allocate, BLOCK_LAST, NO_ALLOCATION } from './allocation';
@@ -115,7 +116,7 @@ function startRider(
  */
 export function createRace(
   track: Track,
-  roster: readonly RiderProfile[] = rosterFor(track.course),
+  roster: readonly RiderProfile[] = shippedRoster(track.course),
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
 ): Race {
