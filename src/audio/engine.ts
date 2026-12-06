@@ -27,6 +27,11 @@ export interface Backend {
   setTranspose(semitones: number): void;
   /** Instant silence (or return) of all music parts; the loop keeps its place. */
   muteMusic(muted: boolean): void;
+  /**
+   * The player's own choice: the tune off, every other sound kept. Its own bus, apart from
+   * the bust cut, so neither undoes the other; the loop keeps its place.
+   */
+  setMusicOff(off: boolean): void;
   /** Master mute. */
   setMuted(muted: boolean): void;
   trigger(shot: OneShot): void;
@@ -73,6 +78,8 @@ export interface AudioEngine {
   /** Cancel every heartbeat still booked. */
   hush(): void;
   setMuted(muted: boolean): void;
+  /** The player turns the music off (or back on); effects, heartbeat and callouts play on. */
+  setMusicOff(off: boolean): void;
   /**
    * The game is held (the pause menu). This outranks the page: a hidden tab coming back
    * does not wake the music while the game says it is paused.
@@ -81,6 +88,7 @@ export interface AudioEngine {
   /** Is the music held back right now (the game's pause, or a hidden page)? For the probe. */
   readonly silenced: boolean;
   readonly muted: boolean;
+  readonly musicOff: boolean;
   dispose(): void;
 }
 
@@ -98,6 +106,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   let unsubscribe: (() => void) | null = null;
 
   let muted = false;
+  let musicOff = false;
   /** The game's own pause; the page being hidden is a second, separate reason to be quiet. */
   let held = false;
   let silenced = false;
@@ -195,6 +204,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
           backend = loaded;
           guarded((b) => {
             if (muted) b.setMuted(true);
+            if (musicOff) b.setMusicOff(true);
             if (held || deps.visibility?.hidden()) b.setPaused(true);
           });
           unsubscribe = deps.visibility?.subscribe(syncPaused) ?? null;
@@ -207,6 +217,9 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   const engine: AudioEngine = {
     get muted() {
       return muted;
+    },
+    get musicOff() {
+      return musicOff;
     },
     get silenced() {
       return silenced;
@@ -338,6 +351,11 @@ export function createEngine(deps: EngineDeps): AudioEngine {
     setMuted(m) {
       muted = m;
       guarded((b) => b.setMuted(m));
+    },
+
+    setMusicOff(off) {
+      musicOff = off;
+      guarded((b) => b.setMusicOff(off));
     },
 
     setPaused(paused) {

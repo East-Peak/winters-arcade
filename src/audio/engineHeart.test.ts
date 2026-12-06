@@ -12,6 +12,7 @@ function fake() {
     setLayers: noop,
     setTranspose: noop,
     muteMusic: noop,
+    setMusicOff: noop,
     setMuted: noop,
     trigger: (shot) => void log.push(`shot:${shot.name}`),
     nextBar: noop,

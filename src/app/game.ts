@@ -105,6 +105,12 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   toggleSound(): void;
   /** Told whenever the sound changes, by any route. */
   onSoundChange(listener: () => void): () => void;
+  /** The pause menu's Music item: the player's own choice, remembered between visits. */
+  music: {
+    off(): boolean;
+    toggle(): void;
+    onChange(listener: () => void): () => void;
+  };
 }
 
 export interface Game {
@@ -185,6 +191,12 @@ export function createGame(deps: GameDeps): Game {
       off: () => audio.muted,
       toggle: deps.toggleSound,
       subscribe: deps.onSoundChange,
+    },
+    music: {
+      label: () => (deps.music.off() ? COPY.musicOff : COPY.musicOn),
+      off: deps.music.off,
+      toggle: deps.music.toggle,
+      subscribe: deps.music.onChange,
     },
   };
   const effects: EffectPorts = { ...deps };

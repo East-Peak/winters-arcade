@@ -182,9 +182,10 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
       buttons
         .map((b) => b.text)
         .join('|')
-        .replace('Sound on', 'Sound') === 'Resume|Restart|Sound|Quit to title',
+        .replace('Sound on', 'Sound')
+        .replace('Music on', 'Music') === 'Resume|Restart|Sound|Music|Quit to title',
       scope,
-      'pause menu has exactly the four items',
+      'pause menu has exactly the five items',
       buttons.map((b) => b.text).join(' | '),
     );
     const small = buttons.filter((b) => b.h < MIN_TARGET);
@@ -196,7 +197,7 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
         b.b > (profile.options.viewport?.height ?? 0) - insets.bottom + 0.5,
     );
     ledger.check(
-      small.length === 0 && outside.length === 0 && buttons.length === 4,
+      small.length === 0 && outside.length === 0 && buttons.length === 5,
       scope,
       'pause menu fits and every item is 44 px tall',
       small.length || outside.length

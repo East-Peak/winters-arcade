@@ -73,6 +73,8 @@ function wire() {
     setSection: () => undefined,
     event: () => undefined,
     setMuted: (m) => void (muted = m),
+    setMusicOff: () => undefined,
+    musicOff: false,
     setPaused: () => undefined,
     silenced: false,
     get muted() {
@@ -120,6 +122,7 @@ function wire() {
     after: () => () => undefined,
     toggleSound: () => undefined,
     onSoundChange: () => () => undefined,
+    music: { off: () => false, toggle: () => undefined, onChange: () => () => undefined },
   });
   game.showTitle();
 

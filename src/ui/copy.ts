@@ -113,7 +113,10 @@ export const COPY = {
   /** The sound toggle, on the page and in the pause menu. */
   soundOn: 'Sound on',
   soundOff: 'Sound off',
-  /** The pause menu: these four are all of it. */
+  /** The music toggle in the pause menu: the tune only; effects and callouts play on. */
+  musicOn: 'Music on',
+  musicOff: 'Music off',
+  /** The pause menu: these five are all of it. */
   /** Not on screen: the name a screen reader gives the two-bar pause button. */
   pause: 'Pause',
   resume: 'Resume',

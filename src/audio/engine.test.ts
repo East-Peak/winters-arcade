@@ -38,6 +38,7 @@ function fakeBackend() {
     },
     setTranspose: (s) => void calls.push(`transpose:${s}`),
     muteMusic: (m) => void calls.push(`music:${m ? 'mute' : 'unmute'}`),
+    setMusicOff: (m) => void calls.push(`musicOff:${m ? 'on' : 'off'}`),
     setMuted: (m) => void calls.push(`master:${m ? 'mute' : 'unmute'}`),
     trigger(shot) {
       if (b.throwOnTrigger) throw new Error('boom');
@@ -640,5 +641,51 @@ describe('the last kilometre', () => {
     advance(1);
     engine.setTerrain(6);
     expect(backend.bpm).toBe(targetBpm(6));
+  });
+});
+
+describe('the music choice (music off keeps every other sound)', () => {
+  it('is remembered before start() and handed to the backend the moment it loads', async () => {
+    const { engine, backend } = setup();
+    engine.setMusicOff(true);
+    expect(engine.musicOff).toBe(true);
+    expect(backend.calls).toEqual([]);
+    await engine.start();
+    expect(backend.calls).toContain('musicOff:on');
+  });
+
+  it('does not touch the backend at start when the music is left on', async () => {
+    const { engine, backend } = setup();
+    await engine.start();
+    expect(backend.calls.some((c) => c.startsWith('musicOff:'))).toBe(false);
+  });
+
+  it('tells the backend each change, and leaves the loop and the master mute alone', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    backend.calls.length = 0;
+    engine.setMusicOff(true);
+    engine.setMusicOff(false);
+    expect(backend.calls).toEqual(['musicOff:on', 'musicOff:off']);
+    expect(engine.musicOff).toBe(false);
+    expect(engine.muted).toBe(false);
+  });
+
+  it('still plays one-shots and the heartbeat with the music off', async () => {
+    const { engine, backend } = await started();
+    engine.setMusicOff(true);
+    engine.event('grab');
+    expect(backend.calls).toContain('trigger:grab');
+    expect(engine.silenced).toBe(false);
+  });
+
+  it('never stops or reschedules the loop: the tune keeps its place and is only unheard', async () => {
+    const { engine, backend } = await started();
+    engine.startMusic();
+    backend.calls.length = 0;
+    engine.setMusicOff(true);
+    engine.setMusicOff(false);
+    expect(backend.calls).not.toContain('stopLoop');
+    expect(backend.calls).not.toContain('scheduleLoop');
   });
 });
