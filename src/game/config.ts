@@ -198,6 +198,15 @@ export const GAME = {
    * with tactics; never inside the last 600 m.
    */
   hesitate: { share: 1.05 },
+  /**
+   * Riders with character (abilities.ts): each computer rider's `abilities` (climb, flat, sprint,
+   * endurance, each near 1) scale its strength by the road, and its Legs by its endurance. `on` 0
+   * ships: every race is as it was with no abilities at all. `spread` stretches or shrinks every
+   * ability about 1 (0 is the same as off, 2 doubles each one's distance from 1); `shift` is then
+   * added to every ability (negative: a specialist is defined by its weaknesses). Numbers, so the
+   * league's `--set` can drive them.
+   */
+  abilities: { on: 0, spread: 1, shift: 0 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Wind, on the player's screens. */

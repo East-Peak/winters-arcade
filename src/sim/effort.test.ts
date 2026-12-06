@@ -265,3 +265,28 @@ describe('the fatigue part of the power multiplier', () => {
     expect(powerMultiplier(burning)).toBeGreaterThan(fatigueMultiplier(burning));
   });
 });
+
+describe('endurance', () => {
+  const climbing = { grade: 0.2, draftReduction: 0 } as const;
+
+  it('leaves the Legs exactly as they were at 1, or when not given', () => {
+    const a = tickEffort(rider({ legs: 0.5 }), 1, climbing);
+    expect(tickEffort(rider({ legs: 0.5 }), 1, { ...climbing, endurance: 1 })).toEqual(a);
+  });
+
+  it('slows the drain of a rider with more of it, and speeds the drain of one with less', () => {
+    const plain = tickEffort(rider({ legs: 0.5 }), 1, climbing).legs;
+    expect(
+      tickEffort(rider({ legs: 0.5 }), 1, { ...climbing, endurance: 1.1 }).legs,
+    ).toBeGreaterThan(plain);
+    expect(tickEffort(rider({ legs: 0.5 }), 1, { ...climbing, endurance: 0.9 }).legs).toBeLessThan(
+      plain,
+    );
+  });
+
+  it('does not touch recovery', () => {
+    const tired = rider({ legs: 0.5 });
+    const plain = tickEffort(tired, 1, flat).legs;
+    expect(tickEffort(tired, 1, { ...flat, endurance: 1.1 }).legs).toBe(plain);
+  });
+});

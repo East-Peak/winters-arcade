@@ -37,6 +37,7 @@ import { NO_WILD, type Wild } from '../track/wild';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
 import { cupBars, cupLap } from './cups';
+import { abilityAt, enduranceScale } from './abilities';
 import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
@@ -274,7 +275,18 @@ function moveRider(
   const easing = control.ease === true && !held;
   // Pushing on is a choice too, and only for as long as there is something to push with.
   const pushing = control.push === true && !easing && !held && canPush(effort);
-  effort = tickEffort(effort, dt, { grade, draftReduction: reduction, easing, pushing });
+  effort = tickEffort(effort, dt, {
+    grade,
+    draftReduction: reduction,
+    easing,
+    pushing,
+    endurance: enduranceScale(
+      r.profile,
+      GAME.abilities.on,
+      GAME.abilities.spread,
+      GAME.abilities.shift,
+    ),
+  });
   const penalty = tickPenalty(r.penalty, dt);
 
   let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
@@ -315,7 +327,9 @@ function moveRider(
   const push = acceleration(
     r.v,
     grade,
-    easing ? 0 : r.profile.strength * power,
+    easing
+      ? 0
+      : r.profile.strength * abilityAt(r.profile, track, r.s, effort.attackTimeLeft, grade) * power,
     reduction,
     GAME.dynamics,
     headwind,
