@@ -1,9 +1,21 @@
+import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_DATA } from './animals.generated';
-import { ANIMAL_COLORS, animalProps, cow, dog, horse, llama, pig, sheepDetail } from './animals';
+import {
+  ANIMAL_COLORS,
+  animalProps,
+  cow,
+  dog,
+  headTurned,
+  horse,
+  llama,
+  pig,
+  sheepDetail,
+} from './animals';
 import { boundsOf, centroidOfColor, countColor, describeProps } from './propHarness';
 import { PropBuilder } from './propKit';
 import { PROP } from './propPalette';
+import { flatGeometry, plantSmooth, SMOOTH_PROPS } from './smoothProps';
 
 describeProps('animals', animalProps);
 
@@ -90,5 +102,50 @@ describe('the animals', () => {
 
   it('keep the dark of a sheep’s face where its head is, at the front', () => {
     expect(centroidOfColor(drawn(sheepDetail), PROP.sheepFace)[2]).toBeGreaterThan(0);
+  });
+});
+
+describe('the cow and horse at the road', () => {
+  const geometryOf = (name: 'cow' | 'horse'): BufferGeometry =>
+    flatGeometry(name === 'cow' ? cow : horse);
+
+  it('turn their heads, as the range cattle do: only the head and neck move, toward +x', () => {
+    for (const name of ['cow', 'horse'] as const) {
+      const base = geometryOf(name);
+      const g = headTurned(base, name);
+      const motion = g.getAttribute('motion');
+      const p = g.getAttribute('position');
+      expect(motion.count, name).toBe(p.count);
+      let moving = 0;
+      for (let i = 0; i < p.count; i++) {
+        const [dx, dy, dz] = [motion.getX(i), motion.getY(i), motion.getZ(i)];
+        const reach = Math.hypot(dx, dy, dz);
+        if (reach > 0) {
+          moving++;
+          // Only the head end moves, and never a leg or the back.
+          expect(p.getZ(i), name).toBeGreaterThan(0.4);
+          expect(p.getY(i), name).toBeGreaterThan(0.7);
+          expect(reach, name).toBeLessThan(0.8);
+        }
+      }
+      expect(moving, name).toBeGreaterThan(20);
+      // The nose goes to the +x side.
+      let nose = 0;
+      for (let i = 0; i < p.count; i++) if (p.getZ(i) > p.getZ(nose)) nose = i;
+      expect(motion.getX(nose), name).toBeGreaterThan(0.2);
+    }
+  });
+
+  it('stand in the scene as smooth figures with that motion near, the same model far', () => {
+    for (const name of ['cow', 'horse'] as const) {
+      expect(SMOOTH_PROPS[name], name).toBe(1);
+      const b = new PropBuilder();
+      plantSmooth(b, { prop: name, x: 0, y: 0, z: 0, yaw: 0, s: 0, lateral: 12 }, []);
+      expect(b.figures, name).toHaveLength(1);
+      const figure = b.figures[0]!;
+      expect(figure.geometry.hasAttribute('motion'), name).toBe(true);
+      expect(figure.far?.hasAttribute('motion'), name).toBe(false);
+      expect(figure.far?.getIndex()?.count).toBe(figure.geometry.getIndex()?.count);
+    }
   });
 });

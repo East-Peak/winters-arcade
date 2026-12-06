@@ -1,4 +1,6 @@
+import { type BufferGeometry, Vector3 } from 'three';
 import type { Vec3 } from '../meshBuilder';
+import { withMotion } from './motionKit';
 import { ANIMAL_DATA, type AnimalData } from './animals.generated';
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
@@ -83,3 +85,37 @@ export const animalProps: PropSpec[] = [
   spec('llama', 'llama', 670, llama),
   spec('dog', 'pug', 650, dog),
 ];
+
+/** Where a head turns from and how far along z it reaches: the neck's base, the first z the turn takes hold, the lowest y it does. */
+const HEADS = {
+  cow: { pivot: new Vector3(0, 1.15, 0.5), from: 0.55, above: 0.75 },
+  horse: { pivot: new Vector3(0, 1.4, 0.45), from: 0.5, above: 1.05 },
+} as const;
+/** How far the head turns toward +x, radians: the range cattle's (see ranchKit.ts). */
+const TURN = 1.0;
+
+const smooth01 = (x: number): number => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * A copy of `g` (a cow or a horse, flat-shaded as an indexed geometry) whose head and neck carry the motion of kind 3,
+ * the same as the range cattle's: the head swings about the neck's base to the +x side, toward the rider as he comes up.
+ * Legs and body stay.
+ */
+export function headTurned(g: BufferGeometry, name: keyof typeof HEADS): BufferGeometry {
+  const { pivot, from, above } = HEADS[name];
+  return withMotion(g, 3, (v) => {
+    const w = v.y > above ? smooth01((v.z - from) / 0.4) : 0;
+    if (w <= 0) return null;
+    const rel = v.clone().sub(pivot);
+    const a = TURN * w;
+    const turned = new Vector3(
+      rel.x * Math.cos(a) + rel.z * Math.sin(a),
+      rel.y,
+      -rel.x * Math.sin(a) + rel.z * Math.cos(a),
+    );
+    return turned.sub(rel);
+  });
+}
