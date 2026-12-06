@@ -5,6 +5,7 @@
 // The page is held on a frozen scene with the display pinned (?probe&legs=&stack=), so a
 // screenshot with the layer and one without differ only where the layer draws.
 import { devices } from 'playwright';
+import { waitForBake } from './lib/bake.mjs';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 
@@ -38,9 +39,13 @@ async function open(browser, url, options, query) {
   await page.waitForFunction(() => document.querySelector('.wa-hint')?.hidden !== false, null, {
     timeout: 15_000,
   });
-  // The same goes for the game's own messages: the race is frozen but they run on real time, and
-  // one that comes or goes between the two shots reads as the layer drawing over the middle.
-  await page.addStyleTag({ content: '.popups{visibility:hidden !important}' });
+  // The ground and scenery away from the start are built in slices after the first frame. On a slow
+  // machine a piece that arrives between the two shots reads as the layer drawing over the middle,
+  // so the shots wait for all of it (the near pieces must come; the rest get a bounded wait).
+  await waitForBake(page, 'the layer shots');
+  await page
+    .waitForFunction(() => window.__winters?.bakery?.pending === 0, null, { timeout: 90_000 })
+    .catch(() => {});
   return { context, page };
 }
 
