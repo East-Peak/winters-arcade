@@ -79,7 +79,9 @@ export const GAME = {
      * rider on the front, so riders are pushed to lead; only a rider who is off the front and
      * away loses them, so staying away is not fed. `leaderClear` is 0.3 s: at 1 s the rule fed a solo
      * attacker on the short course (the attacker style won 71-83 % of races); at 0.3 s it wins 20-26 %
-     * (the rule before it: 22 %), the honest rider 43-48 %, and the full lap is unchanged.
+     * (the rule before it: 22 %), the honest rider 43-48 %. On the full lap it moves little: in the league (300
+     * races, seed 1, 12 riders, `chase.from` 0.5) the honest rider's win share is 1.60 at 1 s and 1.68 at 0.3 s,
+     * and the time off the back is 16 % at both.
      * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves the cups
      *    on the road for the riders behind; a leader with the field on its wheel takes one.
      * The rest are options the balance league rides and nothing ships with:

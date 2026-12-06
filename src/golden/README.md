@@ -164,7 +164,12 @@ ref's patrol and bust range (40 m), the cup rule `leaderTakes` 2 with `leaderCle
 from 0.45 s move every race, so all 36 slice traces (`v2`) and all 18 full-lap traces (`winters-v4`) were
 recorded afresh, once, on the second Mac (Apple Silicon, the pinned Node and Vitest). The slice guard in
 `golden/course.ts` was lifted for that one run only and is back in the tree. It is the third exception to "the
-slice is never re-recorded" (see `store.ts`) and covers nothing else.
+slice is never re-recorded" (see `store.ts`). The same recording absorbed what changed in its inputs, none of it a
+change in how a race is ridden: the fixtures' premises (`kom-and-pickup` puts rider 1 2 m behind rider 2;
+`bottle-or-cup` moves rider 6 out of the front row, later to the back of the grid so nobody starts inside a bump
+box, which a test now holds for every fixture; the full lap's surprise places 5,200 and 5,340 became 3,850 and
+3,890, the valley's stretch having closed when the line moved to 5,540) and the words of the full lap's laps card
+("about 8" and "about 12 minutes"), which are part of the course fingerprint. It covers nothing else.
 
 ## Fixtures
 

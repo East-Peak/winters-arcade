@@ -259,7 +259,7 @@ describe('how you ride decides where you finish', () => {
   it('racecraft with well-paced pushing is on the podium, and beats racecraft alone', () => {
     const both = run(racecraftAndPush);
     // With braking (v2) the field no longer hands this one scripted race to the policy by a
-    // whisker: it wins it or comes second. The lab's competent-wins target (56 to 59 %) is what
+    // whisker: it wins it or comes second. The lab's competent-wins target (35 to 60 %; measured 44.2 % at twelve riders) is what
     // holds the claim that racecraft wins.
     expect(placeOf(both)).toBeLessThanOrEqual(2);
     expect(totalOf(both)).toBeLessThan(totalOf(run(skilled)));
