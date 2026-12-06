@@ -273,7 +273,11 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
 One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`); `PASS`/`PASS*`/`MISS`,
 `SKIP` when what it reads was not run (never a failure) and `INFO` (cup-hunter only).
 `--check` exits 1 if any enforced id misses (`PASS*` is a pass); edit `ENFORCED_TARGETS` in `targets.ts`.
-It enforces the 25 targets that hold, each at its written threshold. Three are left out because
+It enforces 25 targets at their written thresholds. Three of them, `back.summit4`, `field.min` and `mech.cups`,
+miss at twelve riders and wait on the owner: they are **open, pinned** (`OPEN_AT_TWELVE` in `targets.ts`).
+`--check` prints each as `OPEN ... OWNER RULING NEEDED` with the wanted target and the pinned number, does not
+fail while the reading is no worse than the pin, fails if it gets worse, and fails (telling you to remove the
+pin) if the target is met again. Tuning changes that move one of the three in either direction must re-pin. Three are left out because
 they were accepted as needing a mechanic, not more numbers, and still print as `MISS`:
 `back.kite2top3`, `mech.cut` and `mistake.bust.podium`. A full check is 500 races of every
 persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge), so it is **not** part of

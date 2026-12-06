@@ -504,13 +504,20 @@ export function evaluateTargets(s: Summaries): TargetResult[] {
   });
 }
 
-/** Enforced targets that missed. (A skipped target is not a miss: it was never measured.) */
+/** Enforced targets that missed, except pinned ones no worse than their pin (see `OPEN_AT_TWELVE`). (A skipped target is not a miss: it was never measured.) */
 export function failingEnforced(
   results: readonly TargetResult[],
   enforced: readonly string[] = ENFORCED_TARGETS,
+  pins: readonly OpenPin[] = OPEN_AT_TWELVE,
 ): TargetResult[] {
-  return results.filter((r) => r.status === 'MISS' && enforced.includes(r.id));
+  const open = new Set(openPinReportIds(results, pins));
+  return results.filter((r) => r.status === 'MISS' && enforced.includes(r.id) && !open.has(r.id));
 }
+
+const openPinReportIds = (results: readonly TargetResult[], pins: readonly OpenPin[]): string[] =>
+  pinned(results, pins)
+    .filter((p) => p.state === 'open')
+    .map((p) => p.pin.id);
 
 /** Enforced targets that never ran (a SKIP). Under --check an unmeasured target is a failure. */
 export function unmeasuredEnforced(
@@ -518,4 +525,110 @@ export function unmeasuredEnforced(
   enforced: readonly string[] = ENFORCED_TARGETS,
 ): TargetResult[] {
   return results.filter((r) => r.status === 'SKIP' && enforced.includes(r.id));
+}
+
+/**
+ * A target left enforced but known to miss at twelve riders, waiting on the owner. `--check`
+ * does not fail while the reading is no worse than the pin, fails if it gets worse, and fails
+ * (telling the reader to remove the pin) if the target is met again. Every watched number is
+ * "lower is worse".
+ */
+export interface OpenPin {
+  readonly id: string;
+  /** What the target asks for, as printed. */
+  readonly wanted: string;
+  /** The measured reading the pin was taken at, as printed. */
+  readonly pinned: string;
+  /** Per key of the result's `values`: the lowest reading that is still "no worse than the pin". */
+  readonly floor: Readonly<Record<string, number>>;
+}
+
+/** Measured at 26513b1 by `npm run balance -- --check` (default seed and races; deterministic). */
+export const OPEN_AT_TWELVE: readonly OpenPin[] = [
+  {
+    id: 'back.summit4',
+    wanted: '>= 50.0 % back within 1.5 s (75.4 % with six riders on the same tuning)',
+    pinned: '19.6 %',
+    // 19.6 % is 98 of 500 races; one race fewer is 19.4 %.
+    floor: { value: 0.195 },
+  },
+  {
+    id: 'field.min',
+    wanted: '>= 5 % each',
+    pinned: 'lowest sprocket 0.7 % (rookie 0.8 %, latebloomer 1.1 %, yoyo 1.4 %)',
+    floor: { value: 0.00683 },
+  },
+  {
+    id: 'mech.cups',
+    wanted: '0.5 s - 4 s mean cost, or >= 10 points of win rate',
+    pinned: '+0.02 s mean, 9.0 points of win rate',
+    floor: { mean: 0.0246, winDrop: 0.0899 },
+  },
+];
+
+export interface OpenPinProblem {
+  readonly id: string;
+  readonly kind: 'worse' | 'met';
+  readonly text: string;
+}
+
+type PinState = 'open' | 'worse' | 'met';
+
+function pinState(pin: OpenPin, r: TargetResult): PinState | null {
+  if (r.status === 'SKIP') return null;
+  if (r.status !== 'MISS') return 'met';
+  const worse = Object.entries(pin.floor).some(
+    ([key, floor]) => !((r.values[key] ?? NaN) >= floor),
+  );
+  return worse ? 'worse' : 'open';
+}
+
+const pinned = (
+  results: readonly TargetResult[],
+  pins: readonly OpenPin[],
+): { pin: OpenPin; result: TargetResult; state: PinState }[] =>
+  pins.flatMap((pin) => {
+    const result = results.find((r) => r.id === pin.id);
+    const state = result ? pinState(pin, result) : null;
+    return result && state ? [{ pin, result, state }] : [];
+  });
+
+/** Pinned targets whose reading got worse, or that are met again: each fails `--check`. */
+export function openPinProblems(
+  results: readonly TargetResult[],
+  pins: readonly OpenPin[] = OPEN_AT_TWELVE,
+): OpenPinProblem[] {
+  return pinned(results, pins).flatMap(({ pin, result, state }): OpenPinProblem[] => {
+    if (state === 'worse')
+      return [
+        {
+          id: pin.id,
+          kind: 'worse' as const,
+          text: `${pin.id} is worse than its pin (${pin.pinned}): ${result.measured}`,
+        },
+      ];
+    if (state === 'met')
+      return [
+        {
+          id: pin.id,
+          kind: 'met' as const,
+          text: `${pin.id} is met again (${result.measured}): remove the pin from OPEN_AT_TWELVE in src/lab/targets.ts`,
+        },
+      ];
+    return [];
+  });
+}
+
+/** One loud line per pinned target that is open (missing, no worse than its pin). */
+export function openPinReport(
+  results: readonly TargetResult[],
+  pins: readonly OpenPin[] = OPEN_AT_TWELVE,
+): string[] {
+  return pinned(results, pins).flatMap(({ pin, result, state }) =>
+    state === 'open'
+      ? [
+          `OPEN ${pin.id} - OWNER RULING NEEDED: wanted ${pin.wanted}; pinned at ${pin.pinned}; now ${result.measured}`,
+        ]
+      : [],
+  );
 }

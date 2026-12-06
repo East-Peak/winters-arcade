@@ -6,6 +6,8 @@ import { SCENARIOS } from './scenarios';
 import {
   ENFORCED_TARGETS,
   failingEnforced,
+  openPinProblems,
+  openPinReport,
   unmeasuredEnforced,
   type TargetResult,
 } from './targets';
@@ -64,6 +66,8 @@ function targetsTable(targets: readonly TargetResult[]): string {
     '',
     `${count('PASS')} PASS, ${moved ? `${moved} PASS on a moved target, ` : ''}${count('MISS')} MISS, ${count('SKIP')} not run, ${count('INFO')} info-only.`,
     `--check enforces ${ENFORCED_TARGETS.length} ids (ENFORCED_TARGETS in src/lab/targets.ts); enforced misses now: ${missing.length}${missing.length ? ` (${missing.map((m) => m.id).join(', ')})` : ''}.`,
+    ...openPinReport(targets).flatMap((line) => ['', line]),
+    ...openPinProblems(targets).flatMap((p) => ['', `PIN FAILS --check: ${p.text}`]),
     ...(unmeasured.length
       ? [
           `--check also fails on enforced targets that were not measured (${unmeasured.length}): ${unmeasured.map((m) => m.id).join(', ')}.`,

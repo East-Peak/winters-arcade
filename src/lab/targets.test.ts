@@ -4,7 +4,10 @@ import {
   ENFORCED_TARGETS,
   TARGETS,
   evaluateTargets,
+  OPEN_AT_TWELVE,
   failingEnforced,
+  openPinProblems,
+  openPinReport,
   unmeasuredEnforced,
   type Summaries,
 } from './targets';
@@ -246,5 +249,115 @@ describe('mech.cups: cups matter by time or by denial', () => {
     expect(r.status).toBe('MISS');
     expect(r.measured).toContain('+0.20 s');
     expect(r.measured).toContain('-5.0 points');
+  });
+});
+
+describe('open at twelve riders: OWNER RULING NEEDED', () => {
+  const IDS = ['back.summit4', 'field.min', 'mech.cups'];
+  const pin = (id: string) => OPEN_AT_TWELVE.find((p) => p.id === id)!;
+  /** `x` is how far from the pin the reading sits: 0 = at the pin, negative = worse. */
+  const world = (x: number): Summaries => {
+    const w = good();
+    // 1e-6 keeps x = 0 clear of floating-point fuzz at the floor itself.
+    const at = (id: string, key: string) => pin(id).floor[key]! + x + 1e-6;
+    w.scenarios['drop-4-summit'] = scen({ drop: { backWithinRate: at('back.summit4', 'value') } });
+    w.pooledField = {
+      diesel: 0.2,
+      feather: 0.2,
+      metronome: 0.2,
+      limpet: 0.2,
+      rookie: at('field.min', 'value'),
+    };
+    w.personas.competent = persona({ ...w.personas.competent, winRate: 0.5 });
+    w.scenarios['ablate-cups'] = scen({
+      costMean: at('mech.cups', 'mean'),
+      winRate: 0.5 - at('mech.cups', 'winDrop'),
+    });
+    return w;
+  };
+  const results = (x: number) => evaluateTargets(world(x));
+
+  it('pins exactly the three ids, and they stay enforced', () => {
+    expect(OPEN_AT_TWELVE.map((p) => p.id).sort()).toEqual(IDS);
+    for (const id of IDS) expect(ENFORCED_TARGETS).toContain(id);
+  });
+
+  it('(b) at the pin the three miss but do not fail the check', () => {
+    const r = results(0);
+    for (const id of IDS) expect(r.find((t) => t.id === id)!.status).toBe('MISS');
+    expect(failingEnforced(r)).toEqual([]);
+    expect(openPinProblems(r)).toEqual([]);
+  });
+
+  it('(b) a reading better than the pin, still short of the target, does not fail', () => {
+    const r = results(0.01);
+    expect(failingEnforced(r)).toEqual([]);
+    expect(openPinProblems(r)).toEqual([]);
+  });
+
+  it('(c) worse than the pin fails, one id at a time', () => {
+    const r = results(-0.001);
+    expect(
+      failingEnforced(r)
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(IDS);
+    const w = world(0);
+    w.pooledField = { ...w.pooledField!, rookie: pin('field.min').floor.value! - 0.001 };
+    expect(failingEnforced(evaluateTargets(w)).map((t) => t.id)).toEqual(['field.min']);
+  });
+
+  it('(c) a cups reading worse on either number fails', () => {
+    for (const key of ['mean', 'winDrop']) {
+      const w = world(0);
+      const c = pin('mech.cups').floor;
+      w.scenarios['ablate-cups'] = scen({
+        costMean: c.mean! + 1e-6 - (key === 'mean' ? 0.001 : 0),
+        winRate: 0.5 - (c.winDrop! + 1e-6 - (key === 'winDrop' ? 0.001 : 0)),
+      });
+      expect(failingEnforced(evaluateTargets(w)).map((t) => t.id)).toEqual(['mech.cups']);
+    }
+  });
+
+  it('(d) a target that is met again fails the check and says to remove the pin', () => {
+    const w = good();
+    const problems = openPinProblems(evaluateTargets(w));
+    expect(problems.map((p) => p.id).sort()).toEqual(IDS);
+    for (const p of problems) {
+      expect(p.kind).toBe('met');
+      expect(p.text).toMatch(/remove the pin/i);
+      expect(p.text).toContain(p.id);
+    }
+  });
+
+  it('(d) one target met while the others stay open fails for that one only', () => {
+    const w = world(0);
+    w.scenarios['drop-4-summit'] = scen({ drop: { backWithinRate: 0.5 } });
+    const problems = openPinProblems(evaluateTargets(w));
+    expect(problems.map((p) => p.id)).toEqual(['back.summit4']);
+  });
+
+  it('(a) prints each as OPEN with the wanted target and the pinned number', () => {
+    const lines = openPinReport(results(0));
+    expect(lines).toHaveLength(3);
+    for (const id of IDS) {
+      const line = lines.find((l) => l.includes(id))!;
+      expect(line).toContain('OPEN');
+      expect(line).toContain('OWNER RULING NEEDED');
+      expect(line).toContain(pin(id).wanted);
+      expect(line).toContain(pin(id).pinned);
+    }
+  });
+
+  it('prints nothing for a pin that is not open (met or worse is a failure line, not an OPEN line)', () => {
+    expect(openPinReport(evaluateTargets(good()))).toEqual([]);
+  });
+
+  it('an unmeasured pinned id is not open: it stays an unmeasured failure', () => {
+    const w = world(0);
+    delete w.scenarios['ablate-cups'];
+    const r = evaluateTargets(w);
+    expect(openPinProblems(r)).toEqual([]);
+    expect(unmeasuredEnforced(r).map((t) => t.id)).toContain('mech.cups');
   });
 });
