@@ -353,7 +353,9 @@ const SCREEN_NAMES: Record<typeof game.screen, SnapshotSource['screen']> = {
 /** Everything a feedback report may say about the page and the race, read now and changed by nothing. */
 function feedbackSource(): SnapshotSource {
   const race =
-    game.screen === 'title' ? undefined : raceFacts(game.race, game.course, game.seed, GAME.dt);
+    game.screen === 'title'
+      ? undefined
+      : raceFacts(game.race, world.current.track, game.course, game.seed, GAME.dt);
   return {
     build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev',
     screen: SCREEN_NAMES[game.screen],

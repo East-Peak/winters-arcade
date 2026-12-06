@@ -76,6 +76,30 @@ describe('composeEmail', () => {
     expect(facts).toContain('TypeError: x is not a function');
   });
 
+  it('has a readable line for each group fact that is present', () => {
+    const snapshot = {
+      ...report().snapshot,
+      groupSize: 3,
+      groupsAhead: 1,
+      groupsBehind: 2,
+      aheadSize: 4,
+      behindSize: 1,
+      refGapS: -2.5,
+      refWatching: true,
+    };
+    const { text } = composeEmail(report({ snapshot }));
+    expect(text).toContain('Group: 3 riders');
+    expect(text).toContain('Groups ahead: 1 (next has 4)');
+    expect(text).toContain('Groups behind: 2 (next has 1)');
+    expect(text).toContain('Ref gap: -2.5 s (watching)');
+  });
+
+  it('has no group lines when the snapshot has no group facts', () => {
+    const { text } = composeEmail(report());
+    expect(text).not.toContain('Group');
+    expect(text).not.toContain('Ref gap');
+  });
+
   it('puts no HTML in the body', () => {
     const { text } = composeEmail(report());
     expect(text).not.toMatch(/<\/?(html|body|div|p|br)\b/i);

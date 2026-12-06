@@ -30,6 +30,16 @@ export interface Snapshot {
   gapAheadS?: number;
   gapBehindS?: number;
   busts?: number;
+  /** Riders in the player's group, and how many groups are up and down the road (the HUD's own read). */
+  groupSize?: number;
+  groupsAhead?: number;
+  groupsBehind?: number;
+  /** Riders in the next group up the road, and in the next one behind. */
+  aheadSize?: number;
+  behindSize?: number;
+  /** Seconds to the ref's moto, negative when it is behind; and whether it is watching. */
+  refGapS?: number;
+  refWatching?: boolean;
   input: InputKind;
   browser: string;
   os: string;
@@ -113,6 +123,11 @@ const OPTIONAL_NUMBERS = [
   'busts',
 ] as const;
 
+/** The counts of riders and groups: whole numbers, never more than a field could hold. */
+const COUNTS = ['groupSize', 'groupsAhead', 'groupsBehind', 'aheadSize', 'behindSize'] as const;
+const MAX_COUNT = 1000;
+const MAX_REF_GAP_S = 3600;
+
 function cleanSnapshot(raw: unknown): Snapshot | null {
   if (!isBag(raw) || own(raw, 'v') !== 1) return null;
   const build = own(raw, 'build');
@@ -142,6 +157,16 @@ function cleanSnapshot(raw: unknown): Snapshot | null {
     const value = own(raw, key);
     if (num(value)) snapshot[key] = value;
   }
+  for (const key of COUNTS) {
+    const value = own(raw, key);
+    if (num(value) && Number.isInteger(value) && value >= 0 && value <= MAX_COUNT) {
+      snapshot[key] = value;
+    }
+  }
+  const refGap = own(raw, 'refGapS');
+  if (num(refGap) && Math.abs(refGap) <= MAX_REF_GAP_S) snapshot.refGapS = refGap;
+  const watching = own(raw, 'refWatching');
+  if (typeof watching === 'boolean') snapshot.refWatching = watching;
   const frame = own(raw, 'frameMs');
   if (isBag(frame) && num(own(frame, 'median')) && num(own(frame, 'worst'))) {
     snapshot.frameMs = {

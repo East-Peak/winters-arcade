@@ -33,6 +33,18 @@ function factLines(s: Snapshot): string[] {
   if (s.gapAheadS !== undefined) lines.push(`Gap ahead: ${s.gapAheadS} s`);
   if (s.gapBehindS !== undefined) lines.push(`Gap behind: ${s.gapBehindS} s`);
   if (s.busts !== undefined) lines.push(`Ref busts: ${s.busts}`);
+  if (s.groupSize !== undefined) lines.push(`Group: ${s.groupSize} riders`);
+  const next = (size: number | undefined): string =>
+    size === undefined ? '' : ` (next has ${size})`;
+  if (s.groupsAhead !== undefined) lines.push(`Groups ahead: ${s.groupsAhead}${next(s.aheadSize)}`);
+  if (s.groupsBehind !== undefined) {
+    lines.push(`Groups behind: ${s.groupsBehind}${next(s.behindSize)}`);
+  }
+  if (s.refGapS !== undefined) {
+    const watching =
+      s.refWatching === undefined ? '' : s.refWatching ? ' (watching)' : ' (not watching)';
+    lines.push(`Ref gap: ${s.refGapS} s${watching}`);
+  }
   lines.push(`Input: ${s.input}`, `Browser: ${s.browser}`, `System: ${s.os}`);
   lines.push(`Viewport: ${s.viewport[0]} x ${s.viewport[1]} at ${s.dpr}x`);
   if (s.frameMs) {

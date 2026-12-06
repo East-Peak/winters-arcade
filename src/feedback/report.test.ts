@@ -140,6 +140,66 @@ describe('validateReport', () => {
   });
 });
 
+describe('the group fields of the snapshot', () => {
+  const withSnapshot = (extra: Record<string, unknown>): unknown => ({
+    ...good(),
+    snapshot: { ...(good().snapshot as object), ...extra },
+  });
+  const snapshotOf = (raw: unknown) => {
+    const verdict = validateReport(raw);
+    if (verdict.ok !== true) throw new Error('not valid');
+    return verdict.report.snapshot as unknown as Record<string, unknown>;
+  };
+
+  it('keeps finite, sensible group numbers and the ref facts', () => {
+    const kept = snapshotOf(
+      withSnapshot({
+        groupSize: 3,
+        groupsAhead: 1,
+        groupsBehind: 2,
+        aheadSize: 4,
+        behindSize: 1,
+        refGapS: -2.5,
+        refWatching: true,
+      }),
+    );
+    expect(kept).toMatchObject({
+      groupSize: 3,
+      groupsAhead: 1,
+      groupsBehind: 2,
+      aheadSize: 4,
+      behindSize: 1,
+      refGapS: -2.5,
+      refWatching: true,
+    });
+  });
+
+  it('drops values that are not finite numbers, out of bounds, or the wrong type', () => {
+    const kept = snapshotOf(
+      withSnapshot({
+        groupSize: Infinity,
+        groupsAhead: -1,
+        groupsBehind: 'two',
+        aheadSize: 100_000,
+        behindSize: NaN,
+        refGapS: 1e9,
+        refWatching: 'yes',
+      }),
+    );
+    for (const key of [
+      'groupSize',
+      'groupsAhead',
+      'groupsBehind',
+      'aheadSize',
+      'behindSize',
+      'refGapS',
+      'refWatching',
+    ]) {
+      expect(key in kept).toBe(false);
+    }
+  });
+});
+
 describe('newReportId', () => {
   it('is 8 characters from a-z and 2-9', () => {
     expect(newReportId()).toMatch(/^[a-z2-9]{8}$/);

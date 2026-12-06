@@ -119,6 +119,59 @@ describe('buildSnapshot', () => {
     expect('gapBehindS' in snap).toBe(false);
   });
 
+  it('carries the group facts, rounding the ref gap to 0.1 s', () => {
+    const snap = buildSnapshot(
+      source({
+        race: {
+          course: 'slice',
+          seed: 1,
+          tick: 0,
+          distanceM: 0,
+          position: 2,
+          fieldSize: 8,
+          busts: 0,
+          groupSize: 3,
+          groupsAhead: 1,
+          groupsBehind: 2,
+          aheadSize: 2,
+          behindSize: 1,
+          refGapS: -2.46,
+          refWatching: false,
+        },
+      }),
+    );
+    expect(snap).toMatchObject({
+      groupSize: 3,
+      groupsAhead: 1,
+      groupsBehind: 2,
+      aheadSize: 2,
+      behindSize: 1,
+      refGapS: -2.5,
+      refWatching: false,
+    });
+  });
+
+  it('leaves out group facts it was not given', () => {
+    const snap: Record<string, unknown> = {
+      ...buildSnapshot(
+        source({
+          race: {
+            course: 'slice',
+            seed: 1,
+            tick: 0,
+            distanceM: 0,
+            position: 1,
+            fieldSize: 8,
+            busts: 0,
+          },
+        }),
+      ),
+    };
+    for (const key of ['groupSize', 'aheadSize', 'behindSize', 'refGapS', 'refWatching']) {
+      expect(key in snap).toBe(false);
+    }
+  });
+
   it('summarizes frame times as median and worst, to 0.1 ms', () => {
     expect(buildSnapshot(source({ frameTimesMs: [16.04, 33.37, 16.66] })).frameMs).toEqual({
       median: 16.7,

@@ -18,6 +18,13 @@ export interface SnapshotSource {
     gapAheadS?: number;
     gapBehindS?: number;
     busts: number;
+    groupSize?: number;
+    groupsAhead?: number;
+    groupsBehind?: number;
+    aheadSize?: number;
+    behindSize?: number;
+    refGapS?: number;
+    refWatching?: boolean;
   };
   frameTimesMs?: readonly number[];
   settings?: Record<string, string | number | boolean>;
@@ -90,6 +97,18 @@ export function buildSnapshot(src: SnapshotSource): Snapshot {
     if (race.gapAheadS !== undefined) snapshot.gapAheadS = tenth(race.gapAheadS);
     if (race.gapBehindS !== undefined) snapshot.gapBehindS = tenth(race.gapBehindS);
     snapshot.busts = race.busts;
+    for (const key of [
+      'groupSize',
+      'groupsAhead',
+      'groupsBehind',
+      'aheadSize',
+      'behindSize',
+    ] as const) {
+      const value = race[key];
+      if (value !== undefined) snapshot[key] = value;
+    }
+    if (race.refGapS !== undefined) snapshot.refGapS = tenth(race.refGapS);
+    if (race.refWatching !== undefined) snapshot.refWatching = race.refWatching;
   }
   const frames = frameSummary(src.frameTimesMs ?? []);
   if (frames) snapshot.frameMs = frames;
