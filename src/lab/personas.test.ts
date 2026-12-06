@@ -3,7 +3,7 @@ import { GAME } from '../game/config';
 import { createRace } from '../game/race';
 import { loadTrack } from '../track';
 import type { AblationFlags } from './bots';
-import { HUMAN_PERSONAS, PERSONAS, makeBot } from './personas';
+import { HUMAN_PERSONAS, PERSONAS, driftSchedule, makeBot, occasionalCrosser } from './personas';
 import { playRace } from './play';
 import { raceSeed } from './plan';
 import { LAB } from './policy';
@@ -198,6 +198,58 @@ describe("the legal rider (the sly line-crosser's control)", () => {
     );
     expect(mean(rs.map((r) => r.busts))).toBe(0);
   });
+});
+
+describe('the occasional crosser (a careless human, not a probe of the ref)', () => {
+  const MINUTE = 60;
+  const windows = (seed: number, minutes = 20) => driftSchedule(seed, minutes * MINUTE);
+
+  it('drifts about twice a minute, holding the steer left for about 1.75 s (1.5 s over the line)', () => {
+    const all = Array.from({ length: 12 }, (_, seed) => windows(seed));
+    const perMinute = mean(all.map((w) => w.length / 20));
+    expect(perMinute).toBeGreaterThan(1.8);
+    expect(perMinute).toBeLessThan(2.2);
+    const lengths = all.flatMap((w) => w.map((d) => d.seconds));
+    expect(mean(lengths)).toBeGreaterThan(1.6);
+    expect(mean(lengths)).toBeLessThan(1.9);
+  });
+
+  it('is jittered, ordered, apart, and the same for the same seed', () => {
+    const a = windows(3);
+    expect(windows(3)).toEqual(a);
+    expect(windows(4)).not.toEqual(a);
+    const gaps = a.slice(1).map((d, i) => d.at - (a[i]!.at + a[i]!.seconds));
+    expect(gaps.every((g) => g > 5)).toBe(true);
+    expect(new Set(gaps.map((g) => g.toFixed(2))).size).toBeGreaterThan(gaps.length / 2);
+  });
+
+  it('never looks at the ref: the same control wherever the moto is', () => {
+    const track = loadTrack('slice');
+    const race = createRace(track);
+    const [first] = windows(5);
+    for (const t of [first!.at + 0.1, first!.at + 40]) {
+      const at = (offset: number) => {
+        const bot = occasionalCrosser(5);
+        const now = {
+          ...race,
+          time: t,
+          moto: { ...race.moto, offset, s: (race.riders[0]?.s ?? 0) + offset },
+        };
+        return bot.act({ now, seen: now, track });
+      };
+      expect(at(500)).toEqual(at(0));
+      expect(at(-30)).toEqual(at(30));
+    }
+  });
+
+  it('rides an honest race between drifts, and goes over the line in the drifts', () => {
+    const rs = Array.from({ length: 6 }, (_, i) =>
+      playRace({ seed: raceSeed(1, i), persona: 'occasional-crosser', course: 'winters' }),
+    );
+    expect(mean(rs.map((r) => r.lineSec))).toBeGreaterThan(0.5);
+    expect(mean(rs.map((r) => r.shoulderSec))).toBeLessThan(1);
+    expect(rs.every((r) => r.timedOut === false)).toBe(true);
+  }, 60_000);
 });
 
 describe('ablations are done through the controls', () => {

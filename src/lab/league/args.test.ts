@@ -8,7 +8,13 @@ describe('the league’s command line', () => {
     if (o.command !== 'measure') throw new Error('not measure');
     expect(o.measure).toMatchObject({ races: 100, seed: 1, set: [] });
     expect(o.measure.courses).toEqual(['slice', 'winters']);
-    expect(o.measure.styles).toEqual(['honest', 'shelter-crosser', 'wheel-sucker', 'attacker']);
+    expect(o.measure.styles).toEqual([
+      'honest',
+      'shelter-crosser',
+      'wheel-sucker',
+      'attacker',
+      'occasional-crosser',
+    ]);
     expect(o.measure.field).toBeUndefined();
     expect(o.measure.laps).toBeUndefined();
   });
