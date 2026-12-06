@@ -59,6 +59,13 @@ describe.each([1, 2, 3])('the full lap over %i lap(s)', (laps) => {
     expect(time).toBeLessThan(laps * 360);
   });
 
+  it('is what the choice card says: about as many minutes as the bot rides it in', () => {
+    // 3:50, 8:00 and 12:13 for seed 7 in calm air (8:34 and 12:55 when the lap ended at 5,985 m).
+    const { choice } = track.course.labels;
+    const words = laps === 1 ? choice.length : choice.longer![laps];
+    expect(words).toBe(`about ${Math.round(race.riders[0]!.finishTime! / 60)} minutes`);
+  });
+
   it('never jumps: the join is ridden like any other metre of road', () => {
     // 30 m/s for one sixtieth of a second is half a metre.
     expect(jump).toBeLessThan(0.7);

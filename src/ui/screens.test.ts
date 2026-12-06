@@ -815,7 +815,7 @@ describe('title screen: how many laps', () => {
     expect(h.onLaps).toHaveBeenCalledWith(3);
     expect(h.onStart).not.toHaveBeenCalled();
     expect(lapButtons(screen)[2]!.getAttribute('aria-pressed')).toBe('true');
-    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 3 laps · about 13 minutes');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 3 laps · about 12 minutes');
     lapButtons(screen)[0]!.click();
     expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 4 minutes');
   });
@@ -825,7 +825,7 @@ describe('title screen: how many laps', () => {
     const screen = titleScreen(h);
     document.body.replaceChildren(screen);
     expect(lapButtons(screen)[1]!.getAttribute('aria-pressed')).toBe('true');
-    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 laps · about 9 minutes');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 laps · about 8 minutes');
     tap('3');
     expect(h.onLaps).toHaveBeenLastCalledWith(3);
     tap('7');
@@ -846,7 +846,7 @@ describe('title screen: how many laps', () => {
     expect(h.onStart).not.toHaveBeenCalled();
     expect(choices(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(choices(screen)[1]!.getAttribute('aria-pressed')).toBe('false');
-    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 laps · about 9 minutes');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 laps · about 8 minutes');
     tap('ArrowDown');
     tap('3');
     expect(h.onLaps).toHaveBeenLastCalledWith(3);

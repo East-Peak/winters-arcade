@@ -421,7 +421,7 @@ describe('the lap as a closed circuit', () => {
   });
 
   it('says how long the whole race is over two and three laps', () => {
-    expect(winters.labels.choice.longer).toEqual({ 2: 'about 9 minutes', 3: 'about 13 minutes' });
+    expect(winters.labels.choice.longer).toEqual({ 2: 'about 8 minutes', 3: 'about 12 minutes' });
     expect(slice.labels.choice.longer).toBeUndefined();
   });
 

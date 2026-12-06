@@ -75,11 +75,11 @@ const winters: CourseDefinition = {
     stage: 'The full lap · Winters Rd to Putah Creek',
     blurb:
       'Town to the line: the flats, the feed zone, Cantelow, Pleasants Valley. About four minutes. {riders} riders. One referee.',
-    // The whole race over two and three laps, as the lab's bot rides them: 8:34 and 12:55.
+    // The whole race over two and three laps, as the lab's bot rides them (src/lab/wintersLaps.test.ts pins the words to its times): 8:00 and 12:13, with the finish line at 5,540 m (they were 8:34 and 12:55 with it at 5,985).
     choice: {
       name: 'THE FULL LAP',
       length: 'about 4 minutes',
-      longer: { 2: 'about 9 minutes', 3: 'about 13 minutes' },
+      longer: { 2: 'about 8 minutes', 3: 'about 12 minutes' },
     },
     card: { name: 'CANTELOW', facts: '5 MI · KOM' },
   },
