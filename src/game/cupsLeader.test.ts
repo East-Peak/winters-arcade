@@ -83,9 +83,13 @@ describe('cups and the rider leading the race', () => {
 
   it('as shipped (open in groups, adopted for the release): the leader leaves the cups only when 0.3 s clear, a cup is back in 2 s', () => {
     expect(GAME.pickups).toMatchObject({ leaderTakes: 2, leaderClear: 0.3, respawn: 2 });
-    // 0.3 s at 15 m/s is 4.5 m: a wheel 6 m back (0.4 s) is clear, one 3 m back (0.2 s) is on the leader's wheel.
-    expect(taker(atCup(-6))).not.toBe(0);
-    expect(taker(atCup(-3))).toBe(0);
+    // 0.3 s at 15 m/s (the speed atCup sets) is 4.5 m: a wheel 5 m back is clear, one 4 m back is on the
+    // leader's wheel, and 200 m back is far clear. The leader leaves the cup in both clear cases; at 5 m the
+    // rider behind reaches it inside the second and takes it (rider 1), at 200 m nobody does.
+    const metres = GAME.pickups.leaderClear * 15;
+    expect(taker(atCup(-Math.floor(metres)))).toBe(0);
+    expect(taker(atCup(-Math.ceil(metres)))).toBe(1);
+    expect(taker(atCup(-200))).toBe(-1);
   });
 
   it('and any rider who is not leading still takes it', () => {
