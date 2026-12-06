@@ -46,7 +46,7 @@ describe('look-back pose', () => {
     }
   });
 
-  it('at full blend stands just behind the rider, over their shoulder, looking back down the road', () => {
+  it('at full blend stands over the rider, above head height, looking back down the road', () => {
     for (const s of [50, 700, 1340]) {
       const pose = lookBackPose(track, s, 1.8, LANDSCAPE_RIG, 1);
       const rider = toWorld(track, s, 1.8);
@@ -74,6 +74,8 @@ describe('look-back pose', () => {
     const chaser = screenOf(lens(500), 420, 1, 0);
     expect(Math.abs(chaser.x)).toBeLessThan(1);
     expect(Math.abs(chaser.y)).toBeLessThan(1);
+    // A rider on the wheel passes under the picture: at eye level one filled half the frame.
+    expect(pose.position.y - rider.y).toBeGreaterThan(3);
     // And one two seconds back.
     const near = screenOf(lens(500), 480, 1, 0);
     expect(Math.abs(near.x)).toBeLessThan(1);
