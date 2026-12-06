@@ -160,10 +160,11 @@ const dedicated: Fixture[] = [
     player: { persona: 'sit-in', seed: 1 },
     // A rider up the road, off the cups' lines: the bottle-taker starts at the front of the grid,
     // and the rider leading the race leaves the cups (the cup rule). With twelve riders rider 6 shares the
-    // front row, on the cups' side of the road and the quicker of the two, so it is put in the second row.
+    // front row, on the cups' side of the road and the quicker of the two, so it is put at the back of the
+    // grid (a row behind rider 11 at 9 m, in the cups' lane): clear of every other rider by more than a bump.
     placements: [
       { rider: 2, s: 60, d: -1.5, v: 12 },
-      { rider: 6, s: 14, d: 2.3 },
+      { rider: 6, s: 5.6, d: 2.3 },
     ],
     pickups: [
       { index: 0, s: 40, d: 1.9 },

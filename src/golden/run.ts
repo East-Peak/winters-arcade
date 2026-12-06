@@ -33,7 +33,7 @@ export interface Run {
   readonly timedOut: boolean;
 }
 
-function startingRace(fixture: Fixture, track: Track): Race {
+export function startingRace(fixture: Fixture, track: Track): Race {
   const base =
     fixture.roster === 'default'
       ? shippedRoster(track.course)
