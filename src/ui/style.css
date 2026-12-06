@@ -1164,6 +1164,11 @@ body {
   display: inline-flex;
   align-items: center;
 }
+/* Feedback wears the teal of the primes: not the gold of the menu, not Register's pink. */
+.btn.feedback-btn {
+  background: var(--prime);
+  color: var(--ink);
+}
 .btn.link {
   background: var(--hot);
   color: var(--paper);
