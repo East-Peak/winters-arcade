@@ -24,8 +24,10 @@ const parts = [
   ...pick(/<meta\b[^>]*\bname=[^>]*>/gi, head),
   // The data: icon exists so the standalone build never asks for /favicon.ico; the host has its own.
   // The home-screen manifest and its icon are files of the hosted site: the artifact has none.
+  // The font preconnect/preload hints are the hosted site's speed-up: the artifact keeps loading
+  // the fonts from script, as before, and makes no new request.
   ...pick(/<link\b[^>]*>/gi, head).filter(
-    (tag) => !/\brel="(icon|manifest|apple-touch-icon)"/i.test(tag),
+    (tag) => !/\brel="(icon|manifest|apple-touch-icon|preconnect|preload)"/i.test(tag),
   ),
   ...pick(/<style[\s\S]*?<\/style>/gi, head),
 ];
