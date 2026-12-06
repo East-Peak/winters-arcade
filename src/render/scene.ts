@@ -36,7 +36,8 @@ import {
 } from './actors';
 import { cupLook, easeGhost } from './cupGhost';
 import { poseRider, setCinematic } from './riderPose';
-import { cameraPose, rigForAspect } from './camera';
+import { rigForAspect } from './camera';
+import { lookBackPose } from './lookBack';
 import { backdropGeometry, buildBackdrop } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
@@ -800,6 +801,11 @@ export class GameScene {
   flyby = false;
   /** The fly camera (`?fly`): when set, the picture is taken from this pose and not from behind the player. */
   fly: FlyPose | null = null;
+  /**
+   * How far the camera has turned to look back down the course, 0 (the chase view) to 1. Set by the
+   * page, which owns the key and the easing; the cinematic cameras ignore it.
+   */
+  lookBack = 0;
   private readonly flybyDirector = createFlybyDirector();
   private shownCinematic = false;
 
@@ -827,13 +833,15 @@ export class GameScene {
       const root = this.riders[0]?.root;
       if (root) {
         this.camera.getWorldDirection(this.forward);
+        // The cloth and the crowd take the road's direction from the camera: turned round, it points back down the road.
+        const road = this.lookBack > 0.5 ? -1 : 1;
         setMotion(
           view.time,
           root.position.x,
           root.position.y,
           root.position.z,
-          this.forward.x,
-          this.forward.z,
+          this.forward.x * road,
+          this.forward.z * road,
         );
       }
     }
@@ -898,11 +906,12 @@ export class GameScene {
           )
         : cam
           ? testCameraPose(track, cam, player.s, player.d)
-          : cameraPose(
+          : lookBackPose(
               track,
               player.s,
               player.d,
               rigForAspect(this.camera.aspect, this.viewHeight),
+              this.lookBack,
             );
       this.camera.position.set(pose.position.x, pose.position.y, pose.position.z);
       this.camera.lookAt(pose.target.x, pose.target.y, pose.target.z);

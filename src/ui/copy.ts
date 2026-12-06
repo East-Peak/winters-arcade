@@ -86,6 +86,7 @@ export const COPY = {
     ['Push', 'Hold W to go harder. It spends Legs, and Legs recover.'],
     ['Boost', boostText('winters', false)],
     ['Ease off', 'Hold S to drop back and recover faster.'],
+    ['Look back', 'Hold Shift or C.'],
     ['The yellow line', `Cross it while the ref’s beacon is flashing and it’s ${PENALTY.amount}.`],
   ],
   howToTouch: [

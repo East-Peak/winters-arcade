@@ -16,6 +16,38 @@ function key(type: 'keydown' | 'keyup', k: string, init: KeyboardEventInit = {})
 }
 
 describe('keyboard input', () => {
+  it('keeps every key working with Shift held (the look-back key): W/A/S/D, arrows, Space', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'Shift', { shiftKey: true });
+    key('keydown', 'W', { shiftKey: true });
+    expect(input.poll(0.016).push).toBe(true);
+    key('keyup', 'W', { shiftKey: true });
+    expect(input.poll(0.016).push).toBe(false);
+    key('keydown', 'S', { shiftKey: true });
+    expect(input.poll(0.016).ease).toBe(true);
+    key('keyup', 'S', { shiftKey: true });
+    key('keydown', 'A', { shiftKey: true });
+    expect(input.poll(0.1).steer).toBeLessThan(0);
+    // Shift let go first, then the letter comes up as lower case: the key is not left stuck.
+    key('keyup', 'Shift');
+    key('keyup', 'a');
+    for (let i = 0; i < 20; i++) input.poll(0.05);
+    expect(input.poll(0.05).steer).toBe(0);
+    key('keydown', 'Shift', { shiftKey: true });
+    key('keydown', 'ArrowUp', { shiftKey: true });
+    expect(input.poll(0.016).push).toBe(true);
+    key('keyup', 'ArrowUp', { shiftKey: true });
+    key('keydown', ' ', { shiftKey: true });
+    expect(input.poll(0.016).actionPressed).toBe(true);
+    key('keyup', ' ', { shiftKey: true });
+  });
+  it('does not mistake Shift or C for a race key', () => {
+    input = createKeyboardInput(window);
+    key('keydown', 'Shift', { shiftKey: true });
+    key('keydown', 'c', { shiftKey: true });
+    expect(input.poll(0.016)).toEqual({ steer: 0, actionPressed: false, ease: false, push: false });
+  });
+
   it('steers left and right, smoothed', () => {
     input = createKeyboardInput(window);
     key('keydown', 'ArrowLeft');

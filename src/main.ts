@@ -30,6 +30,7 @@ import {
   isTouchDevice,
   listenForArgueKey,
 } from './input';
+import { createLookBackKey } from './input/lookBackKey';
 import { cssColor, KITS } from './render/palette';
 import {
   parseCamera,
@@ -41,6 +42,7 @@ import {
   parseStyle,
 } from './render/look';
 import { parsePhonePixels, parsePicture } from './render/picture';
+import { lookBackWanted, stepLookBack } from './render/lookBack';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
@@ -92,6 +94,11 @@ const touch = createTouchControls(must<HTMLElement>('#touch'), {
   hand: params.get('hand') === 'left' ? 'left' : 'right',
 });
 const input = combineInputs(createKeyboardInput(window), touch);
+// Hold Shift or C to glance behind: a display key, read by the frame, never an input to the race.
+const lookKey = createLookBackKey(window, document);
+let lookBackOn = false;
+let lookBackAmount = 0;
+let lastFrameAt = 0;
 const bubble = createRefBubble(() => audio.event('uiTap'), {
   now: () => clock.now(),
   touch: touchDevice,
@@ -407,6 +414,8 @@ async function boot(): Promise<void> {
       // The scene is there (the frame is being drawn) and says which course it was built for.
       (window as unknown as { __winters?: object }).__winters = {
         ...state,
+        lookBack: lookBackOn,
+        lookBackAmount,
         scene: drawn.courseBuild,
         frame: drawn.lastFrame,
         bakery: drawn.bakeState,
@@ -418,6 +427,15 @@ async function boot(): Promise<void> {
     drawn.flyby = flying;
     drawn.fly = fly ? fly.frame(now, track, world.current.courseId) : null;
     drawn.cinematic = flying || cam !== null || fly !== null;
+    // The glance back: the key, only while a race is ridden, eased on the frame clock (the pause menu holds the race, not this).
+    lookBackOn = lookBackWanted(lookKey.held(), game.screen, drawn.cinematic);
+    lookBackAmount = stepLookBack(
+      lookBackAmount,
+      lookBackOn,
+      Math.min(0.1, (now - lastFrameAt) / 1000),
+    );
+    lastFrameAt = now;
+    drawn.lookBack = lookBackAmount;
     stage.classList.toggle('cinematic', drawn.cinematic);
     const view = frameView(game.shown, game.race, alpha, clock.now() / 1000, track);
     drawn.render(motoChase === null ? view : placeMotoAhead(view, motoChase));
