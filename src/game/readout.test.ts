@@ -152,6 +152,14 @@ describe('raceReadout', () => {
     expect(out.moto.s).toBe(race.moto.s);
     expect(out.moto.watching).toBe(race.moto.watching);
   });
+
+  it('carries a moto that is behind the player as it is, not clamped ahead', () => {
+    const race = stepRace(createRace(track), IDLE, track);
+    const behind = { ...race, moto: { ...race.moto, s: race.riders[0]!.s - 30, watching: true } };
+    const out = raceReadout(behind, track);
+    expect(out.moto.s).toBeLessThan(behind.riders[0]!.s);
+    expect(out.moto.watching).toBe(true);
+  });
 });
 
 describe('place agrees everywhere', () => {

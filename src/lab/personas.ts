@@ -1,5 +1,6 @@
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Rider } from '../game/types';
+import { TUNING } from '../sim';
 import { nextShowingAhead } from '../track/course';
 import { sampleAt } from '../track/query';
 import { humanBot, type AblationFlags, type BotInstance, type BotView, type Skill } from './bots';
@@ -206,11 +207,11 @@ function lineCrosser(): BotInstance {
 
 /**
  * Crosses only when the ref can't see it: left of the line through left-hand bends while the
- * moto is more than 80 m away (the ref busts inside 60 m), back on the legal side the moment
+ * moto is out of bust range (the ref busts inside 60 m, and now patrols inside it almost always), back on the legal side the moment
  * it is closer than that.
  */
 function slyLineCrosser(crosses = true): BotInstance {
-  const SAFE_DISTANCE = 80;
+  const SAFE_DISTANCE = TUNING.centerline.motoRange;
   return {
     delaySteps: NO_DELAY,
     act: (view) => {

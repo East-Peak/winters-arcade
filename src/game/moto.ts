@@ -6,18 +6,20 @@ import type { Moto } from './types';
 type MotoTuning = { readonly [K in keyof typeof GAME.moto]: number };
 
 /**
- * Where the ref's patrol wants to be, as a gap ahead of the player. It swings in and
- * out along the course, so sometimes the ref is on top of you and sometimes up the
- * road — and the player can see which. Every close call tightens the patrol: suspicion
- * is shown by the moto getting closer, never by a meter.
+ * Where the ref's patrol wants to be, as an offset from the player: positive is up the road,
+ * negative is behind. It swings from ahead to behind and back along the course, so the player
+ * sees the ref come and go. Every close call tightens the patrol (suspicion is shown by the moto
+ * getting closer, never by a meter): the whole band closes on the player.
  */
 export function patrolOffset(
   playerS: number,
   suspicion: number,
   t: MotoTuning = GAME.moto,
 ): number {
-  const swing = Math.sin((2 * Math.PI * playerS) / t.period + t.phase) * t.swing;
-  return Math.max(t.minAhead, t.cruiseAhead + swing - suspicion * t.suspicionStep);
+  const tight = clamp(suspicion / t.maxSuspicion, 0, 1);
+  const centre = t.cruiseOffset + (t.tightOffset - t.cruiseOffset) * tight;
+  const swing = t.swing + (t.tightSwing - t.swing) * tight;
+  return centre + Math.sin((2 * Math.PI * playerS) / t.period + t.phase) * swing;
 }
 
 export function newMoto(playerS: number, t: MotoTuning = GAME.moto): Moto {

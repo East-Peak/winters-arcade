@@ -113,26 +113,35 @@ export const GAME = {
   moto: {
     /** The moto's own lane: left of the yellow line, where a ref can see the whole bunch. */
     lane: -1.9,
-    /** Normal patrol: this far ahead of the player, swinging ± `swing` over `period` metres. */
-    cruiseAhead: 74,
-    swing: 36,
+    /**
+     * Normal patrol: the ref rides with the race like a real moto, `cruiseOffset` metres ahead of
+     * the player on average, swinging ± `swing` over `period` metres. Positive is up the road,
+     * negative is behind the player (seen with the look-back view). At zero suspicion that is
+     * +62 m to -42 m: in range about nine tenths of the cycle, in front for about half of it.
+     */
+    cruiseOffset: 10,
+    swing: 52,
     period: 640,
-    /** Patrol phase, chosen so the moto is in range through the descent's left sweep. */
-    phase: -1.4,
-    /** Each close call brings the patrol this much closer… */
-    suspicionStep: 14,
-    /** …down to this. */
-    minAhead: 24,
+    /** Patrol phase: the race starts with the ref a little way up the road. */
+    phase: 0.5,
+    /**
+     * Each close call tightens the patrol (suspicion is shown by the moto, never by a meter): the
+     * band closes on the player, from the cruise band toward `tightOffset` ± `tightSwing`, which
+     * it reaches at `maxSuspicion`. It still passes through the player's position, so the ref is
+     * never more than `tightOffset + tightSwing` away.
+     */
+    tightOffset: 0,
+    tightSwing: 20,
     /**
      * The radio: other riders and the follow car tell the ref who is riding the line. Time spent
      * over it while the ref is out of range raises suspicion by this much per second (a close call
      * is one unit)…
      */
     radioRate: 0.3,
-    /** …clean riding lets it go at this much per second, so a pursuit fades in about 12 s… */
-    radioDecay: 0.5,
-    /** A close call is a far crossing (over the line more than 0.5 s, ref out of range). This many inside the window is a bust wherever the ref is. */
-    closeCallLimit: 3,
+    /** …clean riding lets it go at this much per second, so a pursuit fades in about 20 s… */
+    radioDecay: 0.3,
+    /** A close call is a far crossing (over the line more than 0.5 s, ref out of range). This many inside the window is a bust wherever the ref is: the second one. */
+    closeCallLimit: 2,
     closeCallWindow: 60,
     /** …and it never grows past this: the patrol at its tightest is inside bust range. */
     maxSuspicion: 6,

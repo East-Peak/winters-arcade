@@ -120,6 +120,14 @@ describe('raceSituation: who is together, who is away, who is off the back', () 
     expect(s.moto.watching).toBe(true);
   });
 
+  it('places a ref who has dropped back behind the player at a negative gap, still watching', () => {
+    const race = at([1000, 1004, 1008, 1012, 1016, 1020]);
+    const s = raceSituation({ ...race, moto: { ...race.moto, s: 960, watching: true } }, track);
+    expect(s.moto.gap).toBeLessThan(0);
+    expect(s.moto.gap).toBeCloseTo(-2, 6);
+    expect(s.moto.watching).toBe(true);
+  });
+
   it('orders riders within a group front first and carries their effort for the dots', () => {
     const s = raceSituation(at([1000, 1004, 996, 1002, 400, 300]), track);
     const group = s.groups.find((g) => g.hasPlayer)!;

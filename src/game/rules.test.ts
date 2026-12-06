@@ -430,6 +430,22 @@ describe('rules the bunch depends on, pinned at race level', () => {
     }
   });
 
+  it('patrols both sides of the player over a minute, always in its own lane left of the line', () => {
+    let race = createRace(track);
+    let ahead = false;
+    let behind = false;
+    for (let i = 0; i < 70 / GAME.dt; i++) {
+      race = stepRace(race, holdLane(1.8)(race), track);
+      if (race.moto.offset > 5) ahead = true;
+      if (race.moto.offset < -5) behind = true;
+      expect(race.moto.s - race.riders[0]!.s).toBeCloseTo(race.moto.offset, 9);
+      expect(race.moto.watching).toBe(Math.abs(race.moto.offset) <= TUNING.centerline.motoRange);
+      expect(race.moto.d).toBeLessThan(TUNING.centerline.overLineD);
+    }
+    expect(ahead).toBe(true);
+    expect(behind).toBe(true);
+  });
+
   it('a close call makes the ref suspicious, and a suspicious ref patrols closer', () => {
     // Far from the ref on the climb (the feed zone is a free lesson): over the line is a close call.
     let race = createRace(track);
@@ -438,7 +454,7 @@ describe('rules the bunch depends on, pinned at race level', () => {
       before = race.moto.suspicion;
       const far =
         race.riders[0]!.s > SLICE_MARKS.feedEnd + 5 &&
-        Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
+        race.moto.offset > TUNING.centerline.motoRange + 1;
       race = stepRace(race, holdLane(far ? -2.4 : 1.8)(race), track);
       if (race.events.some((e) => e.type === 'closeCall')) break;
     }
