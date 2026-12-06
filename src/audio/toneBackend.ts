@@ -240,8 +240,9 @@ const KITS: Record<TuneId, Kit> = {
     }),
     chorus: true,
     kick: { pitchDecay: 0.03, octaves: 7, decay: 0.2, db: -3 },
-    snare: { decay: 0.05, highpass: 1000, db: -12, sustain: 0.6 },
-    hat: { decay: 0.025, highpass: 9000, db: -26 },
+    // The held burst is kept short and low: at full length it read as static over the tune.
+    snare: { decay: 0.05, highpass: 1400, db: -19, sustain: 0.3 },
+    hat: { decay: 0.025, highpass: 9000, db: -30 },
   },
   // Playful and 1990s: a round plucky bass, a square-ish lead, short bright saw stabs, busy tight hats.
   c: {
