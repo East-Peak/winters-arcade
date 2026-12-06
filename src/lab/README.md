@@ -214,7 +214,7 @@ gain 1, no lean. **shoulder-cutter** rides d = +4 m (the dirt) on the inside of 
 (curvature > 0.002) and a legal 1.8 m everywhere else: never over the line, never the outside shoulder. **cup-hunter** steers for the next cup
 ahead whatever its lane, presses whenever it holds a boost, no push. **line-crosser** rides
 d = −1 m through left bends, 1.8 m otherwise, ignores the ref. **sly-line-crosser** does the same
-only while the moto is more than 80 m away (the ref busts inside 60 m) and is back on the legal side
+only while the moto is out of bust range, more than `TUNING.centerline.motoRange` (40 m) away, and is back on the legal side
 when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the two. **legal-rider** is the sly line-crosser that never crosses; run on the same seeds it is the control for the info row `degen.slygain` (what crossing unseen is worth, in seconds and podium rate).
 
 ## Metrics (`metrics.ts`)

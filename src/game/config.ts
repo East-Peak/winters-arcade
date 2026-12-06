@@ -118,7 +118,7 @@ export const GAME = {
      * Normal patrol: the ref rides with the race like a real moto, `cruiseOffset` metres ahead of
      * the player on average, swinging ± `swing` over `period` metres. Positive is up the road,
      * negative is behind the player (seen with the look-back view). At zero suspicion that is
-     * +62 m to -42 m: in range about nine tenths of the cycle, in front for about half of it.
+     * +62 m to -42 m: in range (40 m) about 59% of the cycle, in front for about half of it.
      */
     cruiseOffset: 10,
     swing: 52,
@@ -150,7 +150,7 @@ export const GAME = {
     closeSpeed: 16,
     /**
      * …and how fast it drops back to a rider it has just busted. 80 m/s (was 48): from the
-     * furthest range a bust can happen (60 m) the ref is alongside in under a second, well inside
+     * furthest range a bust can happen (40 m) the ref is alongside in half a second, well inside
      * the 1.5 s hold, so the bubble and the ref's scene always have time to play.
      */
     bustCloseSpeed: 80,

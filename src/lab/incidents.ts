@@ -23,8 +23,8 @@ export interface Incident {
 
 /** How far into the descent the bot starts looking for its moment, m past the summit. */
 const START_AFTER_SUMMIT = 120;
-/** The moto must be at least this close for the bust to be certain (the range is 60 m). */
-const SAFE_MOTO_RANGE = 45;
+/** The moto must be at least this close for the bust to be certain (the range is 40 m). */
+const SAFE_MOTO_RANGE = 35;
 /** Where the bust attempt gives up and the sim's own bust() is applied instead: this far before the line, m. */
 const GIVE_UP_BEFORE_FINISH = 85;
 const OVER_THE_LINE = -1;

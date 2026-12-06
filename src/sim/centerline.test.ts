@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bust, isHeld, newPenalty, tickPenalty } from './penalty';
+import { TUNING } from './tuning';
 import { stepCenterline, type CenterlineState } from './centerline';
 
 const fresh: CenterlineState = Object.freeze({ timeOver: 0, reported: 'none' });
@@ -85,9 +86,13 @@ describe('stepCenterline', () => {
       expect(stepCenterline(s, { d: -1, motoDistance: 10, dt })).toEqual({ state: s, event: null });
     }
   });
-  it('moto at exactly 60 m counts as in range; 60.01 m is a closeCall', () => {
-    expect(run(fresh, 8, { d: -1, motoDistance: 60, dt: 0.1 }).events).toEqual(['offense']);
-    expect(run(fresh, 8, { d: -1, motoDistance: 60.01, dt: 0.1 }).events).toEqual(['closeCall']);
+  it('moto at exactly motoRange counts as in range; just beyond it is a closeCall', () => {
+    const edge = TUNING.centerline.motoRange;
+    expect(edge).toBe(40);
+    expect(run(fresh, 8, { d: -1, motoDistance: edge, dt: 0.1 }).events).toEqual(['offense']);
+    expect(run(fresh, 8, { d: -1, motoDistance: edge + 0.01, dt: 0.1 }).events).toEqual([
+      'closeCall',
+    ]);
   });
   it('treats a moto behind (negative distance) by magnitude', () => {
     expect(run(fresh, 8, { d: -1, motoDistance: -30, dt: 0.1 }).events).toEqual(['offense']);

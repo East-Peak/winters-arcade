@@ -171,10 +171,15 @@ describe('a second close call inside a minute is a bust, wherever the ref is', (
   });
 
   /**
-   * Dips over the line (1 s, so it is a close call) the moment the ref is out of range ahead. The
-   * far end of the patrol is narrow, so an earlier close call is seeded into the book `ago` seconds back.
+   * Dips over the line the moment the ref is out of range ahead (1 s by default: a close call, and
+   * short enough that the ref is still out of range when it ends). The far end of the patrol is
+   * narrow, so an earlier close call is seeded into the book `ago` seconds back. A longer dip
+   * outlasts the ref's time out of range: it swings in and busts the crossing.
    */
-  function dippingRider(ago: number): { race: Race; bustAt: number; far: boolean; dipAt: number } {
+  function dippingRider(
+    ago: number,
+    dipSeconds = 1,
+  ): { race: Race; bustAt: number; far: boolean; dipAt: number } {
     // Already on the line, a few metres before the patrol's peak: the crossing is judged out of range.
     const s0 = FARTHEST_S - 10;
     const start: Race = { ...scene([{ s: s0, d: OVER, v: 11 }], [], track), moto: newMoto(s0) };
@@ -190,7 +195,7 @@ describe('a second close call inside a minute is a bust, wherever the ref is', (
         over = true;
       } else if (dipAt < 0) {
         dipAt = t;
-        dipping = 1;
+        dipping = dipSeconds;
         over = true;
       }
       const before = race.moto.offset;
@@ -204,10 +209,14 @@ describe('a second close call inside a minute is a bust, wherever the ref is', (
   }
 
   it('a far crossing with a close call already in the book is a repeat bust; with none it is not', () => {
+    // With no close call in the book, a short far dip is only a close call: no bust at all.
     const none = dippingRider(Infinity);
     expect(none.dipAt).toBeGreaterThanOrEqual(0);
-    // The close call tightens the patrol, so the ref closes in and busts the long crossing: not a repeat.
-    expect(none.race.events.find((e) => e.type === 'bust')).not.toHaveProperty('cause');
+    expect(none.bustAt).toBe(-1);
+    // A long one is busted by the ref swinging into range: an ordinary bust, not a repeat.
+    const long = dippingRider(Infinity, 8);
+    expect(long.race.events.find((e) => e.type === 'bust')).not.toHaveProperty('cause');
+    expect(long.race.events.find((e) => e.type === 'bust')).toBeDefined();
     const second = dippingRider(20);
     expect(second.dipAt).toBeGreaterThanOrEqual(0);
     expect(second.bustAt).toBeGreaterThanOrEqual(second.dipAt);
@@ -218,9 +227,15 @@ describe('a second close call inside a minute is a bust, wherever the ref is', (
   });
 
   it('two close calls more than a minute apart are not a repeat bust', () => {
+    // The same short far dip that is a repeat bust at 20 s is only a close call at 61 s.
     const slow = dippingRider(WINDOW + 1);
     expect(slow.dipAt).toBeGreaterThanOrEqual(0);
-    expect(slow.race.events.find((e) => e.type === 'bust')).not.toHaveProperty('cause');
+    expect(slow.bustAt).toBe(-1);
+    // And a long one is busted by the ref coming into range, not as a repeat.
+    const long = dippingRider(WINDOW + 1, 8);
+    const bust = long.race.events.find((e) => e.type === 'bust');
+    expect(bust).toBeDefined();
+    expect(bust).not.toHaveProperty('cause');
   });
 
   it('one long crossing at the far end is busted by the ref swinging into range, not as a repeat', () => {
@@ -233,10 +248,11 @@ describe('a second close call inside a minute is a bust, wherever the ref is', (
       const bust = race.events.find((e) => e.type === 'bust');
       if (bust) first = { t: i * GAME.dt, cause: (bust as { cause?: unknown }).cause };
     }
-    // The patrol is in range almost always, so a long crossing is caught within seconds.
+    // The ref is out of range only near the peak (the patrol is in range about 59% of the cycle),
+    // so a long crossing is caught within seconds: it measures 4.2 s from the peak to the range edge.
     expect(closeCalls).toBeLessThanOrEqual(1);
     expect(first).not.toBeNull();
     expect(first!.cause).toBeUndefined();
-    expect(first!.t).toBeLessThan(4);
+    expect(first!.t).toBeLessThan(6);
   });
 });

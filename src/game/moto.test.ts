@@ -46,9 +46,10 @@ describe('the ref patrols both sides of the player', () => {
     expect(Math.min(...offsets)).toBeLessThan(-30);
   });
 
-  it('is in bust range nearly all of the cycle at zero suspicion', () => {
-    const inRange = cycle(0).filter((o) => Math.abs(o) <= range).length;
-    expect(inRange / GAME.moto.period).toBeGreaterThanOrEqual(0.9);
+  it('is in bust range a bit under 60% of the cycle at zero suspicion, out of it the rest', () => {
+    const share = cycle(0).filter((o) => Math.abs(o) <= range).length / GAME.moto.period;
+    expect(share).toBeGreaterThanOrEqual(0.55);
+    expect(share).toBeLessThanOrEqual(0.62);
   });
 
   it('is up the road, in the forward view, for about half of the cycle', () => {

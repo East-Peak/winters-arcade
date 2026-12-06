@@ -208,7 +208,7 @@ function lineCrosser(): BotInstance {
 
 /**
  * Crosses only when the ref can't see it: left of the line through left-hand bends while the
- * moto is out of bust range (the ref busts inside 60 m, and now patrols inside it almost always), back on the legal side the moment
+ * moto is out of bust range (the ref busts inside 40 m, and patrols inside it about 59% of the time), back on the legal side the moment
  * it is closer than that.
  */
 function slyLineCrosser(crosses = true): BotInstance {

@@ -91,7 +91,9 @@ export const TUNING = {
   centerline: {
     overLineD: -0.3,
     offenseTime: 0.5,
-    motoRange: 60,
+    // 40 m, not 60: the patrol swings +62 m to -42 m, so at 40 the ref is in range about 59% of
+    // the time (91% at 60) and a careless crosser gets a free close call on ~17-25% of crossings.
+    motoRange: 40,
   },
   penalty: {
     // Balance round 1: a bust cost 8.5 s and never podiumed. Held 1.5 s (the ref has to arrive
