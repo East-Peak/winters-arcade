@@ -37,8 +37,8 @@ import type { Lump } from './lump';
  * rotors, the chain and derailleur, the hoods and the saddle.
  *
  * All the far riders are one mesh (`FarPack`): each frame every far rider's parts are placed by
- * their joints into one buffer, so twenty riders cost one draw call (and one more for their
- * shadows), where each near rider costs some two dozen.
+ * their joints into one buffer, so twenty riders cost one draw call (and one more for every
+ * rider's shadow, near ones too), where each near rider costs some two dozen.
  */
 
 /** The most triangles a far rider may be: a few hundred. */
@@ -186,6 +186,25 @@ export class FarPack {
     return this.buffers;
   }
 
+  /**
+   * Lay a blob shadow under exactly these riders, far or near (none: no shadows). They are all one
+   * instanced draw, so a near rider's own shadow mesh is a draw call saved.
+   */
+  shade(actors: readonly RiderActor[]): void {
+    if (actors.length > this.capacity) {
+      throw new RangeError(
+        `far pack: ${actors.length} shadows in a pack made for ${this.capacity}`,
+      );
+    }
+    this.shadows.visible = actors.length > 0;
+    this.shadows.count = actors.length;
+    actors.forEach((actor, slot) => {
+      actor.root.updateMatrixWorld(true);
+      this.shadows.setMatrixAt(slot, actor.shadow.matrixWorld);
+    });
+    this.shadows.instanceMatrix.needsUpdate = true;
+  }
+
   /** Draw exactly these riders as far riders this frame (none: the pack draws nothing). */
   draw(actors: readonly RiderActor[]): void {
     if (actors.length > this.capacity) {
@@ -193,8 +212,6 @@ export class FarPack {
     }
     const shown = actors.length > 0;
     this.mesh.visible = shown;
-    this.shadows.visible = shown;
-    this.shadows.count = actors.length;
     if (!shown) {
       this.mesh.geometry.setDrawRange(0, 0);
       this.drawn = 0;
@@ -246,12 +263,10 @@ export class FarPack {
         this.slots[slot] = actor;
         dressed = true;
       }
-      this.shadows.setMatrixAt(slot, actor.shadow.matrixWorld);
     });
     buffers.position.needsUpdate = true;
     buffers.normal.needsUpdate = true;
     if (dressed) buffers.color.needsUpdate = true;
-    this.shadows.instanceMatrix.needsUpdate = true;
     this.mesh.geometry.setDrawRange(0, actors.length * buffers.indices);
     this.drawn = (actors.length * buffers.indices) / 3;
   }

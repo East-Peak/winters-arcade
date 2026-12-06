@@ -17,5 +17,7 @@ export const CHECK_COURSE = named ?? process.env.CHECK_COURSE ?? 'winters';
 const CHECK_WIND = process.env.CHECK_WIND;
 /** `CHECK_FIELD=20` plays every page load with a bigger field (`?field=`); without it, the six. */
 const CHECK_FIELD = process.env.CHECK_FIELD;
+/** How many riders the checks should expect on the road: the field asked for, else the default six. */
+export const CHECK_FIELD_SIZE = Number(CHECK_FIELD) || 6;
 export const forCourse = (query) =>
   `${query}&course=${CHECK_COURSE}${CHECK_WIND ? `&wind=${CHECK_WIND}` : ''}${CHECK_FIELD ? `&field=${CHECK_FIELD}` : ''}`;

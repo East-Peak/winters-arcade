@@ -1029,10 +1029,12 @@ export class GameScene {
     riders.forEach((actor, i) => {
       const near = this.riderNear[i] !== false;
       actor.lean.visible = near;
-      actor.shadow.visible = near;
       if (!near && actor.root.visible) far.push(actor);
     });
-    if (far.length === 0 && !this.farPack) return;
+    // With a far pack the shadows of all the riders are drawn in its one call; without, each near rider's own.
+    const packed = far.length > 0 || this.farPack !== null;
+    riders.forEach((actor, i) => (actor.shadow.visible = !packed && this.riderNear[i] !== false));
+    if (!packed) return;
     if (!this.farPack) {
       this.farPack = new FarPack(
         riders.length,
@@ -1041,6 +1043,7 @@ export class GameScene {
       this.scene.add(this.farPack.mesh, this.farPack.shadows);
     }
     this.farPack.draw(far);
+    this.farPack.shade(riders.filter((actor) => actor.root.visible));
   }
 
   /** Which model each rider was drawn with last frame, in roster order (the probe reads it). */

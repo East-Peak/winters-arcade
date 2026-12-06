@@ -174,6 +174,7 @@ describe('the far pack: every far rider in one mesh', () => {
     const pack = new FarPack(3, material0);
     expect(pack.mesh.material).toBe(material0);
     pack.draw([]);
+    pack.shade([]);
     expect(pack.mesh.visible).toBe(false);
     expect(pack.shadows.visible).toBe(false);
     expect(pack.triangles).toBe(0);
@@ -185,10 +186,8 @@ describe('the far pack: every far rider in one mesh', () => {
     expect(pack.mesh.visible).toBe(true);
     expect(pack.mesh.geometry.drawRange).toEqual({ start: 0, count: 2 * each });
     expect(pack.triangles).toBe((2 * each) / 3);
-    expect(pack.shadows.count).toBe(2);
     pack.draw([c]);
     expect(pack.mesh.geometry.drawRange.count).toBe(each);
-    expect(pack.shadows.count).toBe(1);
   });
 
   it('puts each rider where it is in the world', () => {
@@ -232,13 +231,29 @@ describe('the far pack: every far rider in one mesh', () => {
     expect(swapped.slice(half)).toEqual(first.slice(0, half));
   });
 
-  it('lays a shadow under each far rider, where the rider’s own would be', () => {
+  it('lays a shadow under each rider it is given, far or near, where the rider’s own would be', () => {
     const pack = new FarPack(2, material0);
-    pack.draw([b]);
+    pack.shade([b]);
     b.root.updateMatrixWorld(true);
+    expect(pack.shadows.visible).toBe(true);
+    expect(pack.shadows.count).toBe(1);
     expect([...pack.shadows.instanceMatrix.array].slice(0, 16)).toEqual([
       ...Float32Array.from(b.shadow.matrixWorld.elements),
     ]);
+    pack.shade([a, b]);
+    expect(pack.shadows.count).toBe(2);
+  });
+
+  it('draws every shadow in one call, so a near rider’s own blob shadow is not a call of its own', () => {
+    const pack = new FarPack(3, material0);
+    pack.shade([a, b, c]);
+    expect(pack.shadows.count).toBe(3);
+    pack.draw([a]);
+    expect(pack.shadows.count).toBe(3);
+  });
+
+  it('holds no more shadows than it was made for', () => {
+    expect(() => new FarPack(1, material0).shade([a, b])).toThrow(RangeError);
   });
 
   it('holds no more riders than it was made for', () => {
