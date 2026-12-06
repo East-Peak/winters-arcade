@@ -19,6 +19,7 @@ on:
           - verify
           - check:screen
           - check:mobile
+          - check:phone
           - check:popout
           - check:budget
           - test:race
