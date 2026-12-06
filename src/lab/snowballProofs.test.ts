@@ -160,12 +160,13 @@ describe('no snowball: the first prime does not decide the race', () => {
   );
 
   it(
-    'control: a prize of three boosts against none is worth the whole 10 points of the check',
+    'recorded measurement: a prize of three boosts against none is worth exactly 10 points (35 wins of 100 against 25), no margin over the check',
     () => {
       const { three, zero } = threeVsZero();
       // Measured 2026-11-27 with six riders: 51 wins of 100 against 34 of 100, 17 points, so it broke the
-      // check. With twelve riders a prize wins a smaller share of the race: 35 against 25, 10 points exactly.
-      expect(lead(three, zero)).toBeGreaterThanOrEqual(TEN_POINTS);
+      // check. With twelve riders a prize wins a smaller share of the race: 35 against 25. This is a record, not
+      // a control: it has no margin, so it cannot show the gate can fail; the five-boost control below does.
+      expect(lead(three, zero)).toBeCloseTo(TEN_POINTS, 6);
     },
     SLOW,
   );
