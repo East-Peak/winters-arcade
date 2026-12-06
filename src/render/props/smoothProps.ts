@@ -15,7 +15,8 @@ import {
   tractorWagonLump,
 } from './farmKit';
 import { mailboxClusterLump } from './roadKit';
-import { CATTLE, cattleLump, type CattleId, type CattlePose } from './ranchKit';
+import { CATTLE_COATS, drawAnimal, headLowered, headTurned } from './animals';
+import { CATTLE, type CattleId, type CattlePose } from './ranchKit';
 import {
   type Anchor,
   crowdBarrierLump,
@@ -31,6 +32,8 @@ import {
  */
 
 const S = PERSON_SCALE;
+/** The range cattle are 2.6 m nose to tail: the pack's 2.4 m cow, scaled up to that. */
+const COW_SCALE = 2.6 / 2.4;
 
 /** The props drawn smooth, and the scale each is drawn at. */
 export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
@@ -59,7 +62,12 @@ export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
   laundryLine: S,
   windmill: 1,
   // Range cattle, at the riders' scale: the head turns to watch the rider.
-  ...Object.fromEntries(CATTLE.map((id) => [id, S])),
+  ...Object.fromEntries(CATTLE.map((id) => [id, COW_SCALE])),
+  // The pack's cow and horse (the hero ones at the ranch fence), the pack's sheep: at real size, the heads of the first two
+  // turn to the rider like the cattle's.
+  cow: 1,
+  horse: 1,
+  sheep: 1,
 };
 
 /** The flat props drawn at the riders' scale (their frame is scaled; they stay crisp, flat-shaded). */
@@ -97,6 +105,9 @@ const TAGS: Readonly<Record<string, string>> = {
   laundryLine: 'life',
   windmill: 'life',
   ...Object.fromEntries(CATTLE.map((id) => [id, 'cattle'])),
+  cow: 'animals',
+  horse: 'animals',
+  sheep: 'animals',
 };
 
 /** How far from a gantry a lamp post still gets a string of bunting to it, metres. */
@@ -115,6 +126,25 @@ export function flatGeometry(draw: (b: PropBuilder) => void): BufferGeometry {
   g.setIndex(Array.from({ length: n }, (_, i) => i));
   g.computeVertexNormals();
   return g;
+}
+
+/**
+ * The pack's cow, horse or sheep: the full model near (the cow's and horse's head turns, motion kind 3, and a grazing cow's
+ * head is down), its clustered copy far, in the coat of the cattle id.
+ */
+function packLump(prop: string, near: boolean, pose: CattlePose): { build(): BufferGeometry } {
+  const name = prop === 'sheep' || prop === 'horse' ? prop : 'cow';
+  const colors = CATTLE_COATS[prop as CattleId];
+  return {
+    build: () => {
+      const g = flatGeometry((fb) =>
+        drawAnimal(fb, name, { far: !near, ...(colors ? { colors } : {}) }),
+      );
+      if (!near || name === 'sheep') return g;
+      const turned = headTurned(g, name);
+      return pose === 'grazing' && name === 'cow' ? headLowered(turned, name) : turned;
+    },
+  };
 }
 
 export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placement[]): void {
@@ -161,8 +191,8 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
   // A cow's variant is its pose: 0 head up, 1 grazing.
   const pose: CattlePose = p.variant === 1 ? 'grazing' : 'standing';
   const { near, far } = lazyPair(`${p.prop}|${pose}`, (isNear) =>
-    (CATTLE as readonly string[]).includes(p.prop)
-      ? cattleLump(p.prop as CattleId, isNear, pose)
+    (CATTLE as readonly string[]).includes(p.prop) || ['cow', 'horse', 'sheep'].includes(p.prop)
+      ? packLump(p.prop, isNear, pose)
       : p.prop === 'laundryLine'
         ? laundryLump(isNear)
         : p.prop === 'windmill'

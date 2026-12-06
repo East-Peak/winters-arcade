@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { PERSON_SCALE } from '../personBody';
 import type { BufferGeometry } from 'three';
 import { BACK_LINE, CATTLE, cattleLump, type CattlePose } from './ranchKit';
 import { SMOOTH_PROPS } from './smoothProps';
 import { PROP_LIBRARY } from './index';
 
 describe('the cattle', () => {
-  it('are three smooth props at the riders scale, each with a flat stand-in in the library', () => {
+  it('are three smooth props, each with a flat stand-in in the library, drawn as the pack cow scaled to 2.6 m', () => {
     for (const id of CATTLE) {
-      expect(SMOOTH_PROPS[id], id).toBe(PERSON_SCALE);
+      expect(SMOOTH_PROPS[id], id).toBeCloseTo(2.6 / 2.4, 9);
       expect(
         PROP_LIBRARY.some((p) => p.id === id),
         id,

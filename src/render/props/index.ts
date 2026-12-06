@@ -1,3 +1,4 @@
+import { animalProps } from './animals';
 import { farmBuildingProps } from './farmBuildings';
 import { farmEquipmentProps } from './farmEquipment';
 import { fenceProps } from './fences';
@@ -33,4 +34,5 @@ export const PROP_LIBRARY: readonly PropSpec[] = [
   ...ranchProps,
   ...landmarkProps,
   ...fieldProps,
+  ...animalProps,
 ];

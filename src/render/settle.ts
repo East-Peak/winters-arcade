@@ -228,6 +228,44 @@ export function planHerd(g: Ground, r: Ranch): Placement[] {
   return herd;
 }
 
+/**
+ * A ranch's detailed animals, close to the road where the riders pass: two horses and a llama just inside the
+ * fence, turned toward the road (the ranch on the right also has two sheep; the herd's cows are the pack's cow too). Each
+ * stands where there is room, off the gear, rocks, lanes, fences and the herd, trying places in a fixed order.
+ */
+export function planHeroes(g: Ground, r: Ranch, herd: readonly Placement[]): Placement[] {
+  const out: Placement[] = [];
+  const wanted: readonly { prop: string; from: number; to: number; road: boolean }[] = [
+    { prop: 'horse', from: 3.5, to: 6, road: true },
+    { prop: 'horse', from: 3.5, to: 6, road: true },
+    { prop: 'llama', from: 3.5, to: 6, road: true },
+    ...(r.side > 0
+      ? [
+          { prop: 'sheep', from: 4, to: 9, road: true },
+          { prop: 'sheep', from: 4, to: 9, road: true },
+        ]
+      : []),
+  ];
+  wanted.forEach((want, w) => {
+    for (let k = 0; k < 160; k++) {
+      const along = (hash2(k, r.n * 8 + w, 85) < 0.5 ? -1 : 1) * (12 + hash2(k, w, 86) * 28);
+      const l = r.lateral + want.from + hash2(k, w, 87) * (want.to - want.from);
+      const at = toWorld(g.track, r.s + along, r.side * l);
+      const yaw = want.road
+        ? Math.atan2(
+            toWorld(g.track, r.s + along, 0).x - at.x,
+            toWorld(g.track, r.s + along, 0).z - at.z,
+          ) +
+          (hash2(k, w, 88) - 0.5) * 0.8
+        : hash2(k, w, 89) * Math.PI * 2;
+      if (!room(g, [...herd, ...out], at.x, at.z, yaw)) continue;
+      out.push(standAt(g, want.prop, at.x, at.z, yaw, r.s + along, r.side * l));
+      return;
+    }
+  });
+  return out;
+}
+
 /** Is (x, z) open ground for a tractor: off lanes, gear, rocks and cows by a body's length? */
 export function openFor(
   g: Ground,
@@ -284,9 +322,15 @@ export function settleRoadside(
   const g = ground([...fixed, ...rocks]);
   const cows: Placement[] = [];
   for (const ranch of plan.ranches) {
-    for (const cow of planHerd(g, ranch)) {
+    const herd = planHerd(g, ranch);
+    for (const cow of herd) {
       cows.push(cow);
       feet.push({ x: cow.x, z: cow.z, r: 2.4 });
+    }
+    // The detailed animals by the fence stand apart from the herd; the tractor keeps off them as off the cows.
+    for (const hero of planHeroes(g, ranch, herd)) {
+      cows.push(hero);
+      feet.push({ x: hero.x, z: hero.z, r: 2.4 });
     }
   }
   out.push(...cows);
