@@ -101,6 +101,8 @@ export interface SceneOptions {
     style?: number;
     /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Picture a when absent (the labs); the game passes d. */
     picture?: Picture;
+    /** A phone's pixel ceiling (`?pixels=`); the default ceiling when absent. */
+    phonePixels?: number;
   };
 }
 
@@ -773,7 +775,12 @@ export class GameScene {
     // The picture experiment: smooth scaling in place of hard pixels, and the screen's own pixels.
     this.canvas.style.imageRendering = picture?.smooth ? 'auto' : '';
     if (picture?.high) {
-      const size = pictureSize(width, height, window.devicePixelRatio || 1);
+      const size = pictureSize(
+        width,
+        height,
+        window.devicePixelRatio || 1,
+        this.options.look?.phonePixels,
+      );
       this.renderer.setSize(size.width, size.height, false);
     } else this.renderer.setSize(Math.round(internalHeight * aspect), internalHeight, false);
     this.camera.aspect = aspect;
