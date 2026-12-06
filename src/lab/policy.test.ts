@@ -77,7 +77,15 @@ describe('the attacker’s boost policy', () => {
   }, 60_000);
 
   it('can wait, stagger and save: three numbers a search can move', () => {
-    expect(attacks(['LAB.attackFirst=30']).at[0]).toBeGreaterThanOrEqual(30);
+    // The timetable's first boost moves from 10 s to 30 s. A boost before it is the rider answering an
+    // attack, off the timetable: with eleven rivals someone attacks early (one at 19.55 s on this seed),
+    // so the first boost is no longer the timetable's. The default has three on the timetable before 30 s
+    // (10, 18, 26); waiting leaves one (the answer) and puts the timetable's first at 30.03 s.
+    const waited = attacks(['LAB.attackFirst=30']).at;
+    expect(waited.some((t) => t >= 30 && t < 31)).toBe(true);
+    expect(waited.filter((t) => t < 30).length).toBeLessThan(
+      attacks([]).at.filter((t) => t < 30).length,
+    );
     // The boosts it started with: one lit after a cup can be its rider's own answer, off the timetable.
     const staggered = attacks(['LAB.attackGap=16']).at.slice(0, TUNING.effort.startMatches);
     expect(staggered).toHaveLength(TUNING.effort.startMatches);

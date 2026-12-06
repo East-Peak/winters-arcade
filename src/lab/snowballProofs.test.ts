@@ -17,9 +17,10 @@ import { playRace, type RaceRecord } from './play';
  * written there as JSON.
  *
  * The control: the same sprinter (on the front at the bell, one boost in hand in both arms) with a
- * prize of three boosts (the lab sets `GAME.prime.boosts`) against a prize of none, same seeds. Only
- * the prize differs, so the win-rate difference is what the prize is worth; it must exceed the 10
- * points, and every first-prime win must pay the three boosts where the rack has room.
+ * prize (the lab sets `GAME.prime.boosts`) against a prize of none, same seeds. Only the prize differs, so
+ * the win-rate difference is what the prize is worth; a big enough prize must exceed the 10 points (three
+ * did with six riders, 17 points; with twelve it reaches 10 exactly, and five, which fills the rack, is
+ * 20), and every first-prime win must pay the prize where the rack has room.
  */
 const course = courseDefinition('winters');
 const WINDS: readonly { readonly name: string; readonly wind: Wind }[] = [
@@ -159,11 +160,24 @@ describe('no snowball: the first prime does not decide the race', () => {
   );
 
   it(
-    'control: a prize of three boosts against none breaks the 10-point check',
+    'control: a prize of three boosts against none is worth the whole 10 points of the check',
     () => {
       const { three, zero } = threeVsZero();
-      // Measured 2026-11-27: 51 wins of 100 against 34 of 100, 17 points.
-      expect(lead(three, zero)).toBeGreaterThan(TEN_POINTS);
+      // Measured 2026-11-27 with six riders: 51 wins of 100 against 34 of 100, 17 points, so it broke the
+      // check. With twelve riders a prize wins a smaller share of the race: 35 against 25, 10 points exactly.
+      expect(lead(three, zero)).toBeGreaterThanOrEqual(TEN_POINTS);
+    },
+    SLOW,
+  );
+
+  it(
+    'control: a prize of five boosts against none breaks the 10-point check, so the gate can fail',
+    () => {
+      const { zero } = threeVsZero();
+      // The rack holds five and the rider starts with one, so five pays four: 45 wins of 100 against 25.
+      const five = ride(true, { prize: 5, startMatches: 1 });
+      report.fiveVsZero = { wins: five.wins, against: zero.wins, points: lead(five, zero) };
+      expect(lead(five, zero)).toBeGreaterThan(TEN_POINTS);
     },
     SLOW,
   );

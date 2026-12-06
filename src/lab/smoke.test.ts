@@ -14,7 +14,11 @@ import type { PersonaId } from './personas';
  * time a lap should take, and no step of the ride has a number out of its mind.
  */
 
-/** Riders who play by the rules: all of them finish the lap. The sit-in rider is tested apart, below. */
+/**
+ * Riders who play by the rules: all of them finish the lap. The sit-in rider is tested apart, below,
+ * and so are the two who cross the yellow line (the sly one finished when the ref sat at a fixed
+ * place; with the patrol swinging in and out it is disqualified, see below).
+ */
 const LEGAL: readonly PersonaId[] = [
   'first-timer',
   'casual',
@@ -24,7 +28,6 @@ const LEGAL: readonly PersonaId[] = [
   'shoulder-cutter',
   'cup-hunter',
   'legal-rider',
-  'sly-line-crosser',
 ];
 const SEEDS = [1, 2, 3] as const;
 /** The lap takes between three and a half and five and a half minutes (legal finishers). */
@@ -92,7 +95,7 @@ function watcher(riderCount: number) {
 
 function ride(persona: PersonaId, seed: number, over: Partial<PlayOptions> = {}) {
   const track = courseTrack('winters');
-  const watch = watcher(6);
+  const watch = watcher(DEFAULT_FIELD);
   const record = playRace({
     seed,
     persona,
@@ -124,16 +127,13 @@ describe('the full lap, ridden by every kind of rider', () => {
       // Nothing wrong at any step: finite numbers, nobody backwards, nobody leaping, nobody stuck.
       expect(problems).toEqual([]);
       // The lap takes between 3.5 and 5.5 minutes, for the player and for the whole field.
-      // (The shoulder-cutter's band is the known gap in finishable.test.ts.)
-      if (persona === 'shoulder-cutter') return;
+      // (The shoulder-cutter is held to it too: it rides 309 to 328 s now, it was out of the band, 336 to 353 s.)
       for (const t of finishTimes(record)) {
         expect(t).toBeGreaterThan(BAND[0]);
         expect(t).toBeLessThan(BAND[1]);
       }
     });
   });
-
-  // The shoulder-cutter's band (a known gap, marked) is held in finishable.test.ts with the other bands.
 
   // The sit-in rider is deliberately passive (it never steers), so the 210-330 s band is not asked of
   // it: it gets its own bound and really has to finish. It takes about 441 s because the corners
@@ -154,10 +154,18 @@ describe('the full lap, ridden by every kind of rider', () => {
     }
   });
 
-  it.each(SEEDS)(
-    'disqualifies the rider who stays over the yellow line, and rides the rest home: seed %i',
-    (seed) => {
-      const { record, problems } = ride('line-crosser', seed);
+  // The sly line-crosser crosses only while the ref is out of range, but the patrol swings back into
+  // range during a crossing: measured on these seeds and on finishable.test.ts's, it is disqualified
+  // in 16 of 16 full-lap races (it used to finish in about four minutes). So it is held like the
+  // line-crosser: out, with the rest of the field riding home.
+  const crossers: readonly (readonly [PersonaId, string])[] = [
+    ['line-crosser', 'the rider who stays over the yellow line'],
+    ['sly-line-crosser', 'the sly rider who crosses only when the ref looks away'],
+  ];
+  it.each(crossers.flatMap(([persona, who]) => SEEDS.map((seed) => [persona, who, seed] as const)))(
+    'disqualifies %s (%s), and rides the rest home: seed %i',
+    (persona, _who, seed) => {
+      const { record, problems } = ride(persona, seed);
       expect(record.status).toBe('dq');
       expect(record.timedOut).toBe(false);
       // A disqualified player is not a projection; every other rider crossed the line.

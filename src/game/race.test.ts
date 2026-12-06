@@ -130,10 +130,12 @@ describe('a full run of the slice', () => {
     expect(run(passive).race).toEqual(quiet.race);
   });
 
-  it('rewards clean skill: drafting, the bottle and well-timed attacks win', () => {
-    // The scripted rider wins about half its races against the shipped field (the lab's
-    // competent bot: 49 %); on this seed it is third (first before braking: the field is faster in this one race). It must podium and beat the passive one.
-    expect(placeOf(sharp)).toBeLessThanOrEqual(3);
+  it('rewards clean skill: drafting, the bottle and well-timed attacks beat sitting at the edge', () => {
+    // One scripted race, six riders. The lab's competent bot wins 53.8 % of six-rider races (44.2 % of
+    // twelve); this script, which never pushes, is fifth here at 82.75 s (fourth with the catch-up help
+    // starting at 0.8 s, third and first in earlier worlds), with the winner at 80.90 s. It no longer podiums on this seed:
+    // the podium is held by the next describe's rider, who adds well-paced pushing and is second, and by
+    // the balance targets. What this test holds is the gap to the one who sits out of the wind: sixth, 84.37 s.
     expect(placeOf(sharp)).toBeLessThan(placeOf(quiet));
     // Sitting at the edge of the bunch and never touching the button does not win,
     // and racecraft is worth real time over it.

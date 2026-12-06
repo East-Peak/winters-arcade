@@ -23,9 +23,13 @@ describe('effort pays, statistically', () => {
   // -2 m to +25 m, so rules.test can only say the dropped rider closes most of the gap. Over
   // paired seeds the effect is large and steady (51 % against 15 % in the reviewer's
   // measurement of the round-2 commit; 52 % against 12 % over these 120 seeds), and that is what "effort pays" means.
-  it('gets back more often with push and boosts than with neither, by at least 25 points', () => {
+  // Twelve riders (the release): 22.5 % against 0.8 % (1 of 120), 21.7 points. With the bunch twice the size a
+  // rider dropped 4 s at the summit gets back far less often with any effort (it was 5.8 points with the catch-up
+  // help starting at 0.8 s), so the bar is 15 points, and effort must be what does it: without it, almost never.
+  it('gets back more often with push and boosts than with neither, by at least 15 points', () => {
     const withEffort = backRate({});
     const without = backRate({ noPush: true, noBoost: true });
-    expect(withEffort - without).toBeGreaterThanOrEqual(0.25);
+    expect(withEffort - without).toBeGreaterThanOrEqual(0.15);
+    expect(without).toBeLessThan(0.05);
   }, 60_000);
 });

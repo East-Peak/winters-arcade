@@ -73,13 +73,20 @@ describe('the personas and the primes', () => {
     'control: told to ignore primes, the same rider on the front with boosts to spare sprints for fewer of them',
     () => {
       // On the front at the bell, five boosts in hand: it has everything the habit asks for.
+      // What the habit leaves is a boost exactly `sprintLead` (60 m) before the line. A boost anywhere in the
+      // last 90 m is not its mark: with eleven rivals some attack just ahead of the prime and the rider
+      // answers (5 of 12 seeds when ignoring: 10 to 32 m out), or lights for another reason (58, 56, 61, 65 m).
+      // So the control counts the habit's own distance, 54 to 66 m out: all 12 seeds when sprinting, 4 of 12
+      // (58, 61, 56, 65 m) when told to ignore primes.
+      const sprintMark = (s: number): boolean =>
+        Math.abs(primes[0]!.at - s - GAME.prime.sprintLead) <= 6;
       const count = (flags: AblationFlags): number =>
         SEEDS.filter((seed) =>
           ignitions('competent', seed, {
             flags,
             front: { atPrimeBell: true },
             start: { matches: 5 },
-          }).some((s) => nearLine(s, primes[0]!.at)),
+          }).some(sprintMark),
         ).length;
       const sprints = count({});
       const ignores = count({ prime: 'ignore' });
