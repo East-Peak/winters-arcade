@@ -76,16 +76,16 @@ describe('cups and the rider leading the race', () => {
   });
 
   it('as shipped, cups are open in groups: the rider on the front with the field on its wheel takes one', () => {
-    // Ten metres behind at 15 m/s is two thirds of a second: together, not clear.
-    expect(taker(atCup(-10))).toBe(0);
+    // Three metres behind at 15 m/s is 0.2 s, inside the 0.3 s the rule needs: together, not clear.
     expect(taker(atCup(-3))).toBe(0);
+    expect(taker(atCup(-1))).toBe(0);
   });
 
-  it('as shipped (open in groups, adopted for the release): the leader leaves the cups only when a second clear, a cup is back in 2 s', () => {
-    expect(GAME.pickups).toMatchObject({ leaderTakes: 2, leaderClear: 1, respawn: 2 });
-    // A second at 15 m/s is fifteen metres.
-    expect(taker(atCup(-20))).toBe(-1);
-    expect(taker(atCup(-12))).toBe(0);
+  it('as shipped (open in groups, adopted for the release): the leader leaves the cups only when 0.3 s clear, a cup is back in 2 s', () => {
+    expect(GAME.pickups).toMatchObject({ leaderTakes: 2, leaderClear: 0.3, respawn: 2 });
+    // 0.3 s at 15 m/s is 4.5 m: a wheel 6 m back (0.4 s) is clear, one 3 m back (0.2 s) is on the leader's wheel.
+    expect(taker(atCup(-6))).not.toBe(0);
+    expect(taker(atCup(-3))).toBe(0);
   });
 
   it('and any rider who is not leading still takes it', () => {
@@ -186,7 +186,7 @@ describe('whether the rule in force keeps the cups from a rider right now (what 
   it('keeps them from the rider leading the race while it is clear of the field, and from nobody else', () => {
     expect(cupsKeptFrom(atCup(-200), track, 0)).toBe(true);
     // On the front with the field on its wheel, the cups are open to it.
-    expect(cupsKeptFrom(atCup(-10), track, 0)).toBe(false);
+    expect(cupsKeptFrom(atCup(-3), track, 0)).toBe(false);
     expect(cupsKeptFrom(atCup(-200), track, 1)).toBe(false);
     expect(cupsKeptFrom(atCup(40), track, 0)).toBe(false);
     expect(cupsKeptFrom(atCup(40), track, 1)).toBe(true);

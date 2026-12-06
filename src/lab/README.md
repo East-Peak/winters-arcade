@@ -135,9 +135,9 @@ belongs in `ATTACKERS` (`problems.ts`). `measure --problem slice-attacker --set 
 family under any tuning in one table.
 
 **The cup rule, and the options beside it.** `GAME.pickups.leaderTakes` ships at 2 with
-`leaderClear` 1 and `respawn` 2 (the owner's ruling for the release: cups open in groups; the number
+`leaderClear` 0.3 (1 fed a solo attacker on the slice: 71-83 % wins, against 20-26 % at 0.3) and `respawn` 2 (the owner's ruling for the release: cups open in groups; the number
 may move in a later tuning pass): when riders are together the cups stay open to the rider on the
-front, so riders are pushed to lead; only a leader clear of the next rider by a second or more loses
+front, so riders are pushed to lead; only a leader clear of the next rider by 0.3 s or more loses
 them, so staying away is not fed. The league can ride the others: 0 the leader leaves the cups all
 race long; 1 any rider takes a cup (the game before the rule); 3 and 5 a leader takes one only
 under, or only at or over, `leaderBelow` boosts; 4 nobody takes one with a boost alight; 6 the

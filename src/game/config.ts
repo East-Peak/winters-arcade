@@ -74,11 +74,12 @@ export const GAME = {
     /** A cup someone took is back on the road this many seconds later. */
     respawn: 2,
     /**
-     * Who may take a cup. Shipped: mode 2 with `leaderClear` 1 and `respawn` 2, the cups open in groups.
+     * Who may take a cup. Shipped: mode 2 with `leaderClear` 0.3 and `respawn` 2, the cups open in groups.
      * The owner's ruling for this release: when riders are together the cups stay open to the
      * rider on the front, so riders are pushed to lead; only a rider who is off the front and
-     * away loses them, so staying away is not fed. The number (seconds) may move in a later
-     * tuning pass.
+     * away loses them, so staying away is not fed. `leaderClear` is 0.3 s: at 1 s the rule fed a solo
+     * attacker on the short course (the attacker style won 71-83 % of races); at 0.3 s it wins 20-26 %
+     * (the rule before it: 22 %), the honest rider 43-48 %, and the full lap is unchanged.
      * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves the cups
      *    on the road for the riders behind; a leader with the field on its wheel takes one.
      * The rest are options the balance league rides and nothing ships with:
@@ -93,7 +94,7 @@ export const GAME = {
      *    aside for 2).
      */
     leaderTakes: 2,
-    leaderClear: 1,
+    leaderClear: 0.3,
     leaderBelow: 2,
   },
   /**
@@ -194,10 +195,14 @@ export const GAME = {
    * nearly all drag). A dropped rider now gets up to double power (+110%) from 1.4 s back: help that
    * brings you back into range of the wheel, where the draft and your own effort take over.
    * (Pushing while dropped adds little on the climb: the help does the closing there.)
+   * Release tuning, at 12 riders and the full lap (300 races, two seeds): `from` 0.8 -> 0.45 took the
+   * honest rider's win share from 0.68 to 1.52 / 1.60 (target 1.6), time off the back from 40 % to
+   * 14 / 15 % (target 16 %), left the race open into the last km in 88 %, and a line-crosser is
+   * still disqualified in 100 %.
    * `taper` is how much of the course's own taper applies: 1 follows the course (the help fades
    * where the course says), 0 is full help everywhere (the lab's "taper off").
    */
-  chase: { from: 0.8, full: 1.4, bonus: 1.1, taper: 1 },
+  chase: { from: 0.45, full: 1.4, bonus: 1.1, taper: 1 },
   /**
    * Hesitation (B4, ruling 18): while a move is live and nobody is chasing or bridging, the front rider
    * of the field eases (the player's own control, never a speed ceiling) whenever it is faster than
