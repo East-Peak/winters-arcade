@@ -46,7 +46,7 @@ describe('look-back pose', () => {
     }
   });
 
-  it('at full blend stands ahead of the rider, low, looking back down the road', () => {
+  it('at full blend stands just behind the rider, over their shoulder, looking back down the road', () => {
     for (const s of [50, 700, 1340]) {
       const pose = lookBackPose(track, s, 1.8, LANDSCAPE_RIG, 1);
       const rider = toWorld(track, s, 1.8);
@@ -55,28 +55,33 @@ describe('look-back pose', () => {
       const ahead =
         (pose.position.x - rider.x) * forward.x + (pose.position.z - rider.z) * forward.z;
       const looks = (pose.target.x - rider.x) * forward.x + (pose.target.z - rider.z) * forward.z;
-      expect(ahead).toBeGreaterThan(3);
+      // Behind the rider, so neither they nor a rider in front of them is in the way.
+      expect(ahead).toBeLessThan(-0.2);
+      expect(ahead).toBeGreaterThan(-2);
       expect(looks).toBeLessThan(-15);
       expect(pose.position.y - rider.y).toBeGreaterThan(1.5);
       expect(pose.position.y - rider.y).toBeLessThan(5);
     }
   });
 
-  it('draws the player low in the frame and a chaser eight seconds back still in it', () => {
-    const camera = lens(500);
-    const rider = screenOf(camera, 500, 1, 0);
-    expect(rider.y).toBeLessThan(-0.2);
-    expect(Math.abs(rider.x)).toBeLessThan(0.1);
+  it('leaves the player out of the frame and has a chaser eight seconds back in it', () => {
+    const pose = lookBackPose(track, 500, 1, LANDSCAPE_RIG, 1);
+    const rider = toWorld(track, 500, 1);
+    const view = { x: pose.target.x - pose.position.x, z: pose.target.z - pose.position.z };
+    const toRider = { x: rider.x - pose.position.x, z: rider.z - pose.position.z };
+    expect(view.x * toRider.x + view.z * toRider.z).toBeLessThan(0);
     // Ten metres a second for eight seconds.
-    const chaser = screenOf(camera, 420, 1, 0);
+    const chaser = screenOf(lens(500), 420, 1, 0);
     expect(Math.abs(chaser.x)).toBeLessThan(1);
     expect(Math.abs(chaser.y)).toBeLessThan(1);
-    expect(chaser.y).toBeGreaterThan(rider.y);
+    // And one two seconds back.
+    const near = screenOf(lens(500), 480, 1, 0);
+    expect(Math.abs(near.x)).toBeLessThan(1);
+    expect(Math.abs(near.y)).toBeLessThan(1);
   });
 
   it('keeps the road behind in view on a phone held upright too', () => {
     const camera = lens(500, PORTRAIT_RIG, 390 / 844);
-    expect(screenOf(camera, 500, 1, 0).y).toBeLessThan(0);
     const far = screenOf(camera, 440, 1, 0);
     expect(Math.abs(far.y)).toBeLessThan(1);
   });
@@ -87,8 +92,8 @@ describe('look-back pose', () => {
     const chase = cameraPose(track, s, 0, LANDSCAPE_RIG);
     const rider = toWorld(track, s, 0);
     const yaw = (p: { x: number; z: number }) => Math.atan2(p.x - rider.x, rider.z - p.z);
-    // The camera stands on the same side of the rider's line as the chase camera's yaw leads.
-    const lead = yaw(chase.position) + Math.PI - yaw(pose.position);
+    // The camera stays on the chase camera's side of the rider, on the same line.
+    const lead = yaw(chase.position) - yaw(pose.position);
     expect(Math.abs(Math.sin(lead / 2))).toBeLessThan(0.2);
   });
 
@@ -109,7 +114,7 @@ describe('look-back pose', () => {
       const pose = lookBackPose(flat, 500, 0, LANDSCAPE_RIG, t);
       expect(
         Math.hypot(pose.position.x - rider.x, pose.position.z - rider.z, pose.position.y - 1),
-      ).toBeGreaterThan(3);
+      ).toBeGreaterThan(0.9);
     }
   });
 });
