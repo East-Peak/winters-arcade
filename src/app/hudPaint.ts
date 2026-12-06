@@ -110,22 +110,19 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
       // While the ref has you, the one button argues — on the phone's button too.
       deps.touch.setAction(action === 'argue' ? 'ARGUE' : action === 'attack' ? 'BOOST' : null);
       const marks = marksFor(rungSurprise(race));
-      deps.readouts.update(
-        {
-          readout: raceReadout(race, track),
-          situation,
-          time: player.finishTime ?? race.time,
-          marks,
-          primeCall: primeCall(marks, {
-            s: player.s,
-            lead: race.riders.reduce((m, r) => Math.max(m, r.s), -Infinity),
-            won: race.primesWon.map((w) => w.occurrence),
-          }),
-          boosts: effort.matches,
-          tactic: tacticOf(race),
-        },
-        deps.now(),
-      );
+      deps.readouts.update({
+        readout: raceReadout(race, track),
+        situation,
+        time: player.finishTime ?? race.time,
+        marks,
+        primeCall: primeCall(marks, {
+          s: player.s,
+          lead: race.riders.reduce((m, r) => Math.max(m, r.s), -Infinity),
+          won: race.primesWon.map((w) => w.occurrence),
+        }),
+        boosts: effort.matches,
+        tactic: tacticOf(race),
+      });
       if (!climbCardShown && mode === 'racing' && player.s >= firstFeedEnd) {
         climbCardShown = true;
         deps.readouts.showClimbCard();

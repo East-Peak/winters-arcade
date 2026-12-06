@@ -9,7 +9,7 @@ import type { EffortState, Readout, RiderReadout } from '../../game/readout';
 import type { NeighbourGap, RaceGroup, Situation, SituationRider } from '../../game/situation';
 import { finishLine, firstOccurrence, lapLength, loadTrack, pieces } from '../../track';
 import { CALM } from '../../sim';
-import { gapToY, YOU_Y } from './bunch';
+import { gapToY, PCT_PER_S, YOU_Y } from './bunch';
 import { fitOutline, gameToRealMetres, pointAtRealMetres, toPoints } from './course';
 import { createReadouts, type Frame, type Readouts } from './index';
 import { MAP_BOX } from './minimap';
@@ -88,6 +88,15 @@ const frame = (over: { readout?: Readout; situation?: Situation; time?: number }
   situation: over.situation ?? BUNCH,
 });
 
+/** The readout with these riders' gaps (kit to seconds), the rest as `readout` makes them. */
+const withGaps = (gaps: Record<number, number>): Readout => {
+  const base = readout();
+  return {
+    ...base,
+    riders: base.riders.map((x) => (x.kit in gaps ? { ...x, gap: gaps[x.kit] as number } : x)),
+  };
+};
+
 let r: Readouts;
 const q = <T extends Element = HTMLElement>(sel: string): T => {
   const node = r.root.querySelector<T>(sel);
@@ -161,7 +170,12 @@ describe('ladder: dots', () => {
   });
 
   it('fixes the player at 62% down and puts a rival up the road above, behind below', () => {
-    r.update(frame({ situation: sit({ groups: [grp([1], 4), grp([0], 0), grp([2], -3)] }) }));
+    r.update(
+      frame({
+        readout: withGaps({ 1: 4, 2: -3 }),
+        situation: sit({ groups: [grp([1], 4), grp([0], 0), grp([2], -3)] }),
+      }),
+    );
     expect(tr('.wr-rdot.wr-you')).toBe(`translate(0%, ${YOU_Y}%)`);
     const dot = (kit: number): HTMLElement =>
       qa('.wr-radar .wr-rdot')[[1, 2, 3, 4, 5, 0].indexOf(kit)]!;
@@ -171,23 +185,17 @@ describe('ladder: dots', () => {
     expect(y(1)).toBeLessThan(YOU_Y);
   });
 
-  it('draws a six-rider bunch two-abreast: columns alternate, front highest', () => {
+  it('puts each rider of a bunch at their own true gap, front highest, with no slots or columns', () => {
     r.update(frame());
     const dots = qa('.wr-radar .wr-rdot');
     const byKit = (kit: number): HTMLElement => dots[[1, 2, 3, 4, 5, 0].indexOf(kit)]!;
-    const k = (kit: number): number => parseFloat(byKit(kit).style.getPropertyValue('--k'));
-    const order = [1, 2, 0, 3, 4, 5]; // front first, as the bunch is listed
-    for (let i = 1; i < order.length; i++) expect(k(order[i]!)).toBeGreaterThan(k(order[i - 1]!));
-    expect(byKit(0).style.getPropertyValue('--c')).toBe('0');
-    expect(
-      new Set(order.filter((x) => x).map((x) => byKit(x).style.getPropertyValue('--c'))),
-    ).toEqual(new Set(['1', '-1']));
-  });
-
-  it('spaces the riders of a bunch by pitch index', () => {
-    r.update(frame());
-    const ks = qa('.wr-radar .wr-rdot').map((d) => d.style.getPropertyValue('--k'));
-    expect(new Set(ks).size).toBe(6);
+    const y = (kit: number): number => parseFloat(byKit(kit).style.transform.split(', ')[1]!);
+    const gaps: Record<number, number> = { 1: 2.4, 2: 1.2, 0: 0, 3: -1.2, 4: -2.4, 5: -3.6 };
+    for (const kit of [1, 2, 0, 3, 4, 5]) expect(y(kit)).toBeCloseTo(gapToY(gaps[kit]!), 1);
+    for (const kit of [0, 1, 2, 3, 4, 5]) {
+      expect(byKit(kit).style.getPropertyValue('--k')).toBe('');
+      expect(byKit(kit).style.getPropertyValue('--c')).toBe('');
+    }
   });
 
   it('flags the spark for effort rivet and the flash for a wind-up', () => {
@@ -225,32 +233,51 @@ describe('ladder: dots', () => {
   });
 
   it('puts one pill round each rival group of two or more, and none round a lone rider', () => {
-    r.update(frame({ situation: sit({ groups: [grp([1, 2, 3], 5), grp([0], 0), grp([4], -3)] }) }));
+    r.update(
+      frame({
+        readout: withGaps({ 1: 6, 2: 5.5, 3: 5, 4: -3 }),
+        situation: sit({ groups: [grp([1, 2, 3], 5), grp([0], 0), grp([4], -3)] }),
+      }),
+    );
     const shown = qa('.wr-pill').filter((p) => !p.hidden);
     expect(shown).toHaveLength(1);
-    expect(shown[0]!.style.getPropertyValue('--span')).toBe('1');
+    // The pill is as long as its riders' true gaps: 1 s of the lane, in 12 px pitches of a 400 px lane.
+    expect(parseFloat(shown[0]!.style.getPropertyValue('--span'))).toBeCloseTo(PCT_PER_S / 3, 6);
   });
 
-  it('has the 5 s and 10 s ticks on the lane, and no others', () => {
+  it('has a tick every 5 s: 10 s behind and 15 s ahead, and no others', () => {
     expect(
       qa('.wr-tick-label')
         .map((t) => t.textContent)
         .sort(),
-    ).toEqual(['10s', '10s', '5s', '5s']);
+    ).toEqual(['10s', '10s', '15s', '5s', '5s']);
   });
 });
 
 describe('ladder: labels', () => {
-  /** The approved mockup: you lead alone, a chaser 0.9 s back, a bunch of four at 2.2 s. */
-  const mock = (over: { chaserV?: number; bunchV?: number } = {}): Frame => {
-    const gaps: Record<number, number> = { 0: 0, 4: -0.9, 1: -2.2, 2: -2.5, 3: -2.9, 5: -3.2 };
+  /**
+   * The approved mockup at race time `time`: you lead alone, a chaser 0.9 s back, a bunch of four
+   * at 2.2 s. With `closing` the gaps drift toward those values at that many s per s (the chaser
+   * comes up to you, the bunch falls back), which is what each did over the last seconds. Speeds
+   * are whatever the test says, whatever the gaps did.
+   */
+  const mock = (time: number, over: { closing?: number; chaserV?: number } = {}): Frame => {
+    const drift = (over.closing ?? 0) * (4 - time);
+    const gaps: Record<number, number> = {
+      0: 0,
+      4: -0.9 - drift,
+      1: -2.2 + drift,
+      2: -2.5 + drift,
+      3: -2.9 + drift,
+      5: -3.2 + drift,
+    };
     const speeds: Record<number, number> = {
       0: 15,
-      4: over.chaserV ?? 16,
-      1: over.bunchV ?? 14,
-      2: 14,
-      3: 14,
-      5: 14,
+      4: over.chaserV ?? 15,
+      1: 15,
+      2: 15,
+      3: 15,
+      5: 15,
     };
     const riders = [0, 4, 1, 2, 3, 5].map((kit, i) =>
       rider(kit, i + 1, {
@@ -261,12 +288,19 @@ describe('ladder: labels', () => {
       }),
     );
     return frame({
+      time,
       readout: { ...readout(), riders },
       situation: sit({
-        groups: [grp([0], 0), grp([4], -0.9), grp([1, 2, 3, 5], -2.2)],
+        groups: [grp([0], 0), grp([4], gaps[4]!), grp([1, 2, 3, 5], gaps[1]!)],
         behind: near(0.9, 'steady'),
+        // The ref is well up the road, out of the way of the labels.
+        moto: { gap: 6, watching: false },
       }),
     });
+  };
+  /** Every quarter second of race time from 0 to `to`, as the HUD would paint it. */
+  const ride = (to: number, over: Parameters<typeof mock>[1] = {}): void => {
+    for (let t = 0; t <= to + 1e-9; t += 0.25) r.update(mock(t, over));
   };
   const shown = (): HTMLElement[] => qa('.wr-label').filter((l) => !l.hidden);
   const words = (l: HTMLElement): string => (l.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -276,9 +310,10 @@ describe('ladder: labels', () => {
     parseFloat(
       qa('.wr-radar .wr-rdot')[[1, 2, 3, 4, 5, 0].indexOf(kit)]!.style.transform.split(', ')[1]!,
     );
+  const limpet = (): HTMLElement => shown().find((l) => words(l).startsWith('The Limpet'))!;
 
   it("renders the mockup's labels: You, The Limpet −0.9s ▲ and BUNCH ×4 −2.2s", () => {
-    r.update(mock(), 0);
+    ride(4, { closing: 0.3 });
     expect(shown().map(words)).toEqual([
       'You leading · alone',
       'BUNCH ×4 −2.2s ▼ dropping',
@@ -287,29 +322,39 @@ describe('ladder: labels', () => {
     ]);
   });
 
+  it('says nothing about a trend before three race seconds of the gap have been seen', () => {
+    ride(2.5, { closing: 0.3 });
+    expect(words(limpet())).toBe('The Limpet −1.4s');
+  });
+
   it('puts each label level with its dot: the lane is 400 px tall with no measuring', () => {
-    r.update(mock(), 0);
-    const [you, , limpet] = shown();
+    ride(4, { closing: 0.3 });
+    const [you, bunch, chaser] = shown();
     // Two lines of 18 px and 2 px of padding: 38 px tall, centred on the dot.
     expect(top(you!) + 19).toBeCloseTo((YOU_Y / 100) * 400, 0);
-    expect(top(limpet!) + 19).toBeCloseTo((dotY(4) / 100) * 400, 0);
+    // The chaser's dot is 0.9 s back, 12.6 px under yours: too close for a label of its own, so
+    // its label is eased down below yours, with a leader to the dot, which stays at the true gap.
+    expect(dotY(4)).toBeCloseTo(gapToY(-0.9), 1);
+    expect(top(chaser!)).toBeCloseTo(top(you!) + 38, 6);
+    expect(chaser!.querySelector<HTMLElement>('.wr-leader')!.hidden).toBe(false);
+    // (a lone rider's label that had to move shortens to one line, 20 px)
+    expect(top(bunch!)).toBeGreaterThanOrEqual(top(chaser!) + 20 - 1e-9);
   });
 
   it('colours the trend by what it means to you: closing is bad news, dropping is good', () => {
-    r.update(mock(), 0);
-    const [, bunch, limpet] = shown();
-    expect(limpet!.getAttribute('data-tone')).toBe('bad');
+    ride(4, { closing: 0.3 });
+    const [, bunch, chaser] = shown();
+    expect(chaser!.getAttribute('data-tone')).toBe('bad');
     expect(bunch!.getAttribute('data-tone')).toBe('good');
-    expect(limpet!.getAttribute('data-kind')).toBe('lone');
+    expect(chaser!.getAttribute('data-kind')).toBe('lone');
     expect(bunch!.getAttribute('data-kind')).toBe('group');
   });
 
   it('says nothing about a steady rider: no arrow, no word, a one-line label', () => {
-    r.update(mock({ chaserV: 15.1 }), 0);
-    const limpet = shown().find((l) => words(l).startsWith('The Limpet'))!;
-    expect(words(limpet)).toBe('The Limpet −0.9s');
+    ride(4);
+    expect(words(limpet())).toBe('The Limpet −0.9s');
     // An empty trend row is hidden, not left as an empty grid row that makes the label two lines.
-    expect(limpet.querySelector<HTMLElement>('.wr-label-trend')!.hidden).toBe(true);
+    expect(limpet().querySelector<HTMLElement>('.wr-label-trend')!.hidden).toBe(true);
     expect(
       shown()
         .find((l) => words(l).startsWith('You'))!
@@ -317,14 +362,19 @@ describe('ladder: labels', () => {
     ).toBe(false);
   });
 
-  it('holds a change of trend for 500 ms so the word cannot flicker', () => {
-    r.update(mock({ chaserV: 16 }), 0);
-    r.update(mock({ chaserV: 14 }), 100);
-    r.update(mock({ chaserV: 14 }), 599);
-    const limpet = (): string => words(shown().find((l) => words(l).startsWith('The Limpet'))!);
-    expect(limpet()).toBe('The Limpet −0.9s ▲ closing');
-    r.update(mock({ chaserV: 14 }), 600);
-    expect(limpet()).toBe('The Limpet −0.9s ▼ dropping');
+  it('does not say closing because a rider is faster: only the gap counts', () => {
+    ride(4, { chaserV: 19 });
+    expect(words(limpet())).toBe('The Limpet −0.9s');
+    r.reset();
+    ride(4, { closing: 0.3, chaserV: 11 });
+    expect(words(limpet())).toBe('The Limpet −0.9s ▲ closing');
+  });
+
+  it('starts the trend over on a new race', () => {
+    ride(4, { closing: 0.3 });
+    r.reset();
+    r.update(mock(4, { closing: 0.3 }));
+    expect(words(limpet())).toBe('The Limpet −0.9s');
   });
 
   it('keeps crowded labels apart, the one nearer you where its dot is and the other eased away', () => {
@@ -334,11 +384,13 @@ describe('ladder: labels', () => {
       rider(kit, i + 1, { gap: kit === 0 ? 0 : kit < 3 ? 3.2 : 3, v: kit === 0 ? 15 : 14 }),
     );
     r.update(
-      frame({ readout: { ...readout(), riders }, situation: sit({ groups, behind: null }) }),
-      0,
+      frame({
+        readout: { ...readout(), riders },
+        situation: sit({ groups, behind: null, moto: { gap: 8, watching: false } }),
+      }),
     );
     const [, near, far] = shown();
-    expect(words(near!)).toContain("BUNCH ×2 +3.0s ▲ you're gaining");
+    expect(words(near!)).toContain('BUNCH ×2 +3.0s');
     expect(words(far!)).toContain('BUNCH ×2 +3.2s');
     expect(top(near!) - top(far!)).toBeGreaterThanOrEqual(38 - 1e-9);
     expect(near!.querySelector<HTMLElement>('.wr-leader')!.hidden).toBe(true);
@@ -358,15 +410,14 @@ describe('ladder: labels', () => {
         readout: { ...readout(), riders },
         situation: sit({ groups: [grp([0, 4, 1, 2, 3, 5], 0)] }),
       }),
-      0,
     );
     expect(shown().map(words)).toEqual(['You with 5', 'The Limpet −0.9s', 'REF MOTO']);
   });
 
   it('never prints NaN, and hides every label that has no home', () => {
-    r.update(mock(), 0);
+    r.update(mock(0));
     expect(r.root.textContent).not.toContain('NaN');
-    r.update(frame({ situation: sit({ groups: [] }) }), 0);
+    r.update(frame({ situation: sit({ groups: [] }) }));
     expect(
       qa('.wr-label')
         .filter((l) => !l.hidden)
@@ -624,7 +675,7 @@ describe('reset and visibility', () => {
       away: true,
       moto: { gap: 1, watching: true },
     });
-    r.update(frame({ situation: away }), 0);
+    r.update(frame({ situation: away }));
     r.reset();
     expect(q('.wr-card').classList.contains('wr-show')).toBe(false);
     expect(q('.wr-moto').classList.contains('wr-watching')).toBe(false);
@@ -672,7 +723,7 @@ describe('performance', () => {
 
   it('writes nothing when the same frame comes in twice', () => {
     const f = busy(7);
-    r.update(f, 0);
+    r.update(f);
     const watcher = new MutationObserver(() => {});
     watcher.observe(r.root, {
       subtree: true,
@@ -680,18 +731,18 @@ describe('performance', () => {
       attributes: true,
       characterData: true,
     });
-    r.update(f, 16);
-    r.update({ ...f }, 32);
+    r.update(f);
+    r.update({ ...f });
     expect(watcher.takeRecords()).toHaveLength(0);
     watcher.disconnect();
   });
 
   it('creates and removes no nodes over 200 changing frames (40 slices are reused)', () => {
-    r.update(busy(0), 0);
+    r.update(busy(0));
     const count = r.root.querySelectorAll('*').length;
     const watcher = new MutationObserver(() => {});
     watcher.observe(r.root, { subtree: true, childList: true });
-    for (let i = 1; i <= 200; i++) r.update(busy(i), i * 16);
+    for (let i = 1; i <= 200; i++) r.update(busy(i));
     expect(watcher.takeRecords()).toHaveLength(0);
     expect(r.root.querySelectorAll('*').length).toBe(count);
     expect(qa('.wr-slice')).toHaveLength(40);
@@ -761,7 +812,7 @@ describe('ladder: on a phone', () => {
 
   it('draws one-line labels (gap and arrow) and no ref chip when the CSS says so', () => {
     measure(300, 1);
-    r.update(frame({ readout: { ...readout(), riders }, situation: split }), 0);
+    r.update(frame({ readout: { ...readout(), riders }, situation: split }));
     expect(qa('.wr-label[data-kind="ref"]').filter((l) => !l.hidden)).toHaveLength(0);
     const tops = labels().map((l) =>
       parseFloat(/translateY\((.*)px\)/.exec(l.style.transform)![1]!),
@@ -772,7 +823,11 @@ describe('ladder: on a phone', () => {
   });
 
   it('splits the trend into its arrow and its word, so a phone can drop the word', () => {
-    r.update(frame({ readout: { ...readout(), riders }, situation: split }), 0);
+    // The rider up the road is getting further away: 0.8 s more over four race seconds.
+    for (let t = 0; t <= 4 + 1e-9; t += 0.25) {
+      const now = riders.map((x) => (x.kit === 1 ? { ...x, gap: 5 + 0.2 * t } : x));
+      r.update(frame({ time: t, readout: { ...readout(), riders: now }, situation: split }));
+    }
     const trend = qa('.wr-label[data-kind="lone"] .wr-label-trend')[0]!;
     expect(trend.querySelector('.wr-arrow')!.textContent).toBe('▼');
     expect(trend.querySelector('.wr-word')!.textContent).toBe('pulling away');

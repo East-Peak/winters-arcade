@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceGroup, SituationRider } from '../../game/situation';
 import {
-  CLEAR,
+  AHEAD_S,
+  BEHIND_S,
   EDGE,
-  gapOffset,
   gapToY,
-  TICKS,
   layoutRadar,
+  PCT_PER_S,
+  TICKS,
   YOU_Y,
   type RadarLayout,
 } from './bunch';
-import { TUNING } from '../../sim';
 
 const rider = (kit: number, over: Partial<SituationRider> = {}): SituationRider => ({
   kit,
@@ -27,120 +27,125 @@ const group = (kits: number[], gap: number, over: Partial<RaceGroup> = {}): Race
   ...over,
 });
 
-describe('gapOffset', () => {
-  it('is 0 at 0, monotonic, never reaches the half-length', () => {
-    expect(gapOffset(0, 60)).toBe(0);
-    let last = 0;
-    for (const t of [0.5, 1, 2, 5, 10, 30]) {
-      const v = gapOffset(t, 60);
-      expect(v).toBeGreaterThan(last);
-      expect(v).toBeLessThanOrEqual(60);
-      last = v;
-    }
-  });
-  it('has the same shape either side and tolerates non-finite input', () => {
-    expect(gapOffset(-3, 40)).toBeCloseTo(-gapOffset(3, 40), 9);
-    expect(gapOffset(2.5, 100)).toBeCloseTo(100 * (1 - Math.exp(-1)), 9);
-    expect(gapOffset(NaN, 40)).toBe(0);
-  });
-});
-
-describe('gapToY', () => {
+describe('gapToY: a ruler of seconds', () => {
   it('puts the player at 62% down, ahead toward the top and behind toward the bottom', () => {
     expect(gapToY(0)).toBe(YOU_Y);
     expect(YOU_Y).toBe(62);
     expect(gapToY(2)).toBeLessThan(YOU_Y);
     expect(gapToY(-2)).toBeGreaterThan(YOU_Y);
   });
-  it('is monotonic: the further ahead, the higher', () => {
-    let last = gapToY(-30);
-    for (const t of [-10, -5, -1, 0, 1, 5, 10, 30]) {
-      expect(gapToY(t)).toBeLessThan(last);
-      last = gapToY(t);
+
+  it('is linear: equal seconds are equal distance, ahead or behind', () => {
+    for (const t of [0.5, 1, 3, 7, 10]) {
+      expect(YOU_Y - gapToY(t)).toBeCloseTo(t * PCT_PER_S, 9);
+      expect(gapToY(-t) - YOU_Y).toBeCloseTo(t * PCT_PER_S, 9);
     }
+    expect(gapToY(8) - gapToY(12)).toBeCloseTo(4 * PCT_PER_S, 9);
+    expect(gapToY(1) - gapToY(2)).toBeCloseTo(gapToY(9) - gapToY(10), 9);
   });
-  it('stays inside the lane, with more room ahead than behind', () => {
-    expect(gapToY(1e6)).toBeGreaterThanOrEqual(EDGE - 1e-9);
-    expect(gapToY(-1e6)).toBeLessThanOrEqual(100 - EDGE + 1e-9);
-    expect(YOU_Y - gapToY(5)).toBeGreaterThan(gapToY(-5) - YOU_Y);
+
+  it('covers 10 s behind and about 17 s ahead before it pins to the lane ends', () => {
+    expect(BEHIND_S).toBe(10);
+    expect(AHEAD_S).toBeGreaterThanOrEqual(15);
+    expect(gapToY(-BEHIND_S)).toBeCloseTo(100 - EDGE, 9);
+    expect(gapToY(AHEAD_S)).toBeCloseTo(EDGE, 9);
+    expect(gapToY(15)).toBeGreaterThan(EDGE);
+  });
+
+  it('pins a gap beyond the range to the lane end, and tolerates a non-number', () => {
+    expect(gapToY(60)).toBeCloseTo(EDGE, 9);
+    expect(gapToY(1e6)).toBeCloseTo(EDGE, 9);
+    expect(gapToY(-60)).toBeCloseTo(100 - EDGE, 9);
+    expect(gapToY(NaN)).toBe(YOU_Y);
+  });
+
+  it('ticks at 5, 10 and 15 s ahead and 5 and 10 s behind, all on the lane', () => {
+    expect(TICKS).toEqual([-10, -5, 5, 10, 15]);
+    for (const t of TICKS) {
+      expect(gapToY(t)).toBeGreaterThanOrEqual(EDGE - 1e-9);
+      expect(gapToY(t)).toBeLessThanOrEqual(100 - EDGE + 1e-9);
+    }
   });
 });
 
 /** A lane `height` px tall with a `pitch` px dot pitch, as the options the layout takes. */
-const lane = (height: number, pitch: number, zz: number, dot: number, you: number) => ({
+const lane = (height: number, pitch: number) => ({
   height,
-  pitchPx: pitch,
-  zz,
-  dot,
-  you,
   pitch: (pitch / height) * 100,
   motoBox: (9 / height) * 100,
 });
-const DESK = lane(520, 12, 11, 10, 14);
-const LAND = lane(217, 11, 10, 9, 12);
-const yOf = (l: RadarLayout, kit: number, pitch: number): number => {
-  const d = l.dots.find((x) => x.kit === kit)!;
-  return d.y + d.k * pitch;
-};
+const DESK = lane(520, 12);
+const LAND = lane(217, 11);
+const yOf = (l: RadarLayout, kit: number): number => l.dots.find((x) => x.kit === kit)!.y;
+const at = (kit: number, gap: number, metres = gap * 15) => ({ kit, gap, s: 1000 + metres });
 
-describe('layoutRadar: true positions', () => {
-  it('anchors your group on the fixed YOU dot with riders ahead above, zig-zag from three up', () => {
+describe('layoutRadar: every dot at its true gap', () => {
+  it('fixes your dot at YOU_Y', () => {
     const l = layoutRadar([group([3, 0, 4], 0)], DESK);
-    const d = new Map(l.dots.map((x) => [x.kit, x]));
-    expect(d.get(0)).toMatchObject({ y: YOU_Y, k: 0, c: 0, isPlayer: true });
-    expect(d.get(3)!.k).toBe(-0.5);
-    expect(d.get(4)!.k).toBe(0.5);
-    expect(Math.abs(d.get(3)!.c)).toBe(1);
-    expect(d.get(3)!.c).toBe(d.get(4)!.c); // first neighbour each way shares a side
+    expect(l.dots.find((d) => d.isPlayer)!.y).toBe(YOU_Y);
   });
 
-  it('stacks a pair straight, one pitch apart', () => {
-    const l = layoutRadar([group([1, 0], 0)], DESK);
-    const d = new Map(l.dots.map((x) => [x.kit, x]));
-    expect(d.get(1)).toMatchObject({ k: -1, c: 0 });
-  });
-
-  it('draws a group 7.6 s up the road at its true place', () => {
+  it('draws a group 7.6 s up the road at 7.6 s on the ruler', () => {
     const l = layoutRadar([group([1], 7.6), group([0], 0)], DESK);
-    expect(Math.abs(yOf(l, 1, DESK.pitch) - gapToY(7.6))).toBeLessThan(1);
+    expect(yOf(l, 1)).toBeCloseTo(gapToY(7.6), 9);
   });
 
-  it('moves a closing group monotonically toward you at every step, 7.6 s to 2.8 s', () => {
-    let last = -Infinity;
-    for (let gap = 7.6; gap >= 2.8 - 1e-9; gap -= 0.2) {
-      const l = layoutRadar([group([1, 2, 3, 4], gap), group([0, 5], 0)], DESK);
-      const y = yOf(l, 4, DESK.pitch); // the rear (nearest) rider of the group ahead
-      expect(y).toBeGreaterThan(last);
-      last = y;
+  it('moves a closing group by exactly the seconds it closed, 7.6 s to 2.8 s', () => {
+    let last = layoutRadar([group([1], 7.6), group([0], 0)], DESK);
+    for (let gap = 7.4; gap >= 2.8 - 1e-9; gap -= 0.2) {
+      const l = layoutRadar([group([1], gap), group([0], 0)], DESK);
+      expect(yOf(l, 1) - yOf(last, 1)).toBeCloseTo(0.2 * PCT_PER_S, 9);
+      last = l;
     }
   });
 
-  it('lays a group ahead out from its rear rider up, and one behind from its front rider down', () => {
-    const l = layoutRadar([group([1, 2, 5], 4), group([0], 0), group([3, 4], -3)], DESK);
-    const d = new Map(l.dots.map((x) => [x.kit, x]));
-    expect(d.get(5)!.k + 0).toBe(0);
-    expect(d.get(2)!.k).toBe(-0.5);
-    expect(d.get(1)!.k).toBe(-1);
-    expect(Math.abs(d.get(5)!.c)).toBe(0.5);
-    expect(d.get(2)!.c).toBe(-d.get(5)!.c);
-    expect(d.get(3)!.y).toBeCloseTo(gapToY(-3), 6);
-    expect(d.get(3)!.k + 0).toBe(0);
-    expect(d.get(4)!.k).toBe(1);
-    expect(l.groups[0]).toMatchObject({ size: 3, own: false, k: -0.5 });
-    expect(l.groups[2]).toMatchObject({ size: 2, own: false, k: 0.5 });
+  it('puts each rider of a group at their own gap, and the group anchor at its nearest', () => {
+    const riders = [at(1, 5.8), at(2, 5.4), at(5, 5), at(0, 0), at(3, -3), at(4, -3.5)];
+    const groups = [group([1, 2, 5], 5), group([0], 0), group([3, 4], -3)];
+    const l = layoutRadar(groups, { ...DESK, riders });
+    for (const r of riders) expect(yOf(l, r.kit)).toBeCloseTo(gapToY(r.gap), 9);
+    expect(l.groups[0]!.y).toBeCloseTo(gapToY(5), 9);
+    expect(l.groups[2]!.y).toBeCloseTo(gapToY(-3), 9);
   });
 
-  it('draws a group 3 s behind an away player at its true place', () => {
-    const l = layoutRadar([group([0], 0), group([1, 2], -3)], DESK);
-    expect(Math.abs(l.dots.find((d) => d.kit === 1)!.y - gapToY(-3))).toBeLessThan(1);
+  it('puts every rider of a group at the group gap when their own gaps are not known', () => {
+    const l = layoutRadar([group([1, 2], 4), group([0], 0)], DESK);
+    expect(yOf(l, 1)).toBeCloseTo(gapToY(4), 9);
+    expect(yOf(l, 2)).toBeCloseTo(gapToY(4), 9);
   });
 
-  it('pins a group far beyond the end near the top, above the 5 s tick', () => {
+  it('does not push groups apart: two groups 0.3 s apart sit 0.3 s apart and may overlap', () => {
+    const l = layoutRadar([group([1], 5.3), group([3], 5), group([0], 0)], LAND);
+    expect(yOf(l, 3)).toBeCloseTo(gapToY(5), 9);
+    expect(yOf(l, 1)).toBeCloseTo(gapToY(5.3), 9);
+    expect(yOf(l, 3) - yOf(l, 1)).toBeCloseTo(0.3 * PCT_PER_S, 9);
+  });
+
+  it('keeps the true distances across a sweep of gaps', () => {
+    for (const ln of [DESK, LAND]) {
+      for (let a = 1.2; a < 9; a += 0.7) {
+        const l = layoutRadar(
+          [group([1], a + 1), group([3], a), group([0, 5], 0), group([4], -a)],
+          ln,
+        );
+        expect(yOf(l, 1)).toBeCloseTo(gapToY(a + 1), 9);
+        expect(yOf(l, 3)).toBeCloseTo(gapToY(a), 9);
+        expect(yOf(l, 4)).toBeCloseTo(gapToY(-a), 9);
+      }
+    }
+  });
+
+  it('pins a group far beyond the range to the top end, above the 15 s tick', () => {
     const l = layoutRadar([group([1], 60), group([0], 0)], DESK);
-    const y = yOf(l, 1, DESK.pitch);
-    expect(y).toBeLessThan(gapToY(5));
-    expect(y).toBeGreaterThanOrEqual(DESK.pitch / 2 - 1e-9);
-    expect(y).toBeLessThan(EDGE + 1);
+    expect(yOf(l, 1)).toBeLessThan(gapToY(15));
+    expect(yOf(l, 1)).toBeCloseTo(EDGE, 9);
+  });
+
+  it('pins a group with no real gap to the end of the lane on its side of the road', () => {
+    const l = layoutRadar([group([1], 6), group([2], NaN), group([0], 0), group([3], NaN)], LAND);
+    for (const d of l.dots) expect(Number.isFinite(d.y)).toBe(true);
+    expect(yOf(l, 2)).toBeCloseTo(EDGE, 9);
+    expect(yOf(l, 3)).toBeCloseTo(100 - EDGE, 9);
   });
 
   it('carries effort flags onto the dots, and survives having no player group', () => {
@@ -156,204 +161,72 @@ describe('layoutRadar: true positions', () => {
     expect(d.get(0)!.rivet).toBe(false);
     expect(layoutRadar([group([1], 3)], DESK).dots).toEqual([]);
   });
-
-  it('never merges or moves clusters because of a non-finite gap', () => {
-    const l = layoutRadar([group([1], 6), group([2], NaN), group([0], 0), group([3], -3)], LAND);
-    for (const d of l.dots) expect(Number.isFinite(d.y)).toBe(true);
-    expect(yOf(l, 1, LAND.pitch)).toBeLessThan(yOf(l, 2, LAND.pitch));
-    expect(yOf(l, 2, LAND.pitch)).toBeLessThan(YOU_Y);
-  });
 });
-
-/** Overlap test in pixels, including the zig-zag columns. */
-const overlaps = (l: RadarLayout, lanePx: ReturnType<typeof lane>): string[] => {
-  const px = l.dots.map((d) => ({
-    kit: d.kit,
-    x: d.c * lanePx.zz,
-    y: (d.y / 100) * lanePx.height + d.k * lanePx.pitchPx,
-    r: (d.isPlayer ? lanePx.you : lanePx.dot) / 2,
-  }));
-  const bad: string[] = [];
-  for (const a of px)
-    for (const b of px)
-      if (a.kit < b.kit && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r - 1e-6)
-        bad.push(`${a.kit}/${b.kit}`);
-  return bad;
-};
 
 describe('layoutRadar: your own group at real gaps', () => {
-  const at = (kit: number, gap: number, metres: number) => ({ kit, gap, s: 1000 + metres });
-
-  it('draws a lone chaser 0.9 s back at its real gap, clear of YOU, not tucked', () => {
-    const riders = [at(0, 0, 0), at(1, -0.9, -18), at(2, -2.2, -44)];
+  it('draws a chaser 0.9 s back at 0.9 s on the ruler', () => {
+    const riders = [at(0, 0), at(1, -0.9), at(2, -2.2)];
     const l = layoutRadar([group([0, 1], 0), group([2], -2.2)], { ...DESK, riders });
-    const chaser = yOf(l, 1, DESK.pitch);
-    expect(chaser).toBeCloseTo(gapToY(-0.9), 6);
-    expect(chaser - YOU_Y).toBeGreaterThanOrEqual(CLEAR * DESK.pitch - 1e-9);
+    expect(yOf(l, 1)).toBeCloseTo(gapToY(-0.9), 9);
+    expect(yOf(l, 2)).toBeCloseTo(gapToY(-2.2), 9);
   });
 
-  it('tucks a rider within the draft range directly against YOU', () => {
-    const { maxGap } = TUNING.draft;
-    const riders = [at(0, 0, 0), at(1, -0.4, -(maxGap - 0.5))];
+  it('draws a rider on your wheel against your dot, as touching as the truth is', () => {
+    const riders = [at(0, 0), at(1, -0.1)];
     const l = layoutRadar([group([0, 1], 0)], { ...DESK, riders });
-    expect(l.dots.find((d) => d.kit === 1)).toMatchObject({ y: YOU_Y, k: 1, c: 0 });
+    expect(Math.abs(yOf(l, 1) - YOU_Y)).toBeCloseTo(0.1 * PCT_PER_S, 9);
+    expect(Math.abs(yOf(l, 1) - YOU_Y)).toBeLessThan(DESK.pitch / 2);
   });
 
-  it('does not tuck a rider just beyond the draft range', () => {
-    const { maxGap } = TUNING.draft;
-    const riders = [at(0, 0, 0), at(1, -0.6, -(maxGap + 0.5))];
-    const l = layoutRadar([group([0, 1], 0)], { ...DESK, riders });
-    expect(yOf(l, 1, DESK.pitch) - YOU_Y).toBeGreaterThanOrEqual(CLEAR * DESK.pitch - 1e-9);
-  });
-
-  it('tucks a wheel you are sitting on, above you', () => {
-    const riders = [at(1, 0.3, 6), at(0, 0, 0)];
+  it('draws a wheel you are sitting on above you, by its true gap', () => {
+    const riders = [at(1, 0.3), at(0, 0)];
     const l = layoutRadar([group([1, 0], 0)], { ...DESK, riders });
-    expect(l.dots.find((d) => d.kit === 1)).toMatchObject({ y: YOU_Y, k: -1 });
+    expect(YOU_Y - yOf(l, 1)).toBeCloseTo(0.3 * PCT_PER_S, 9);
   });
 
-  it('keeps a tight bunch at near-zero gaps from overlapping, on both lanes', () => {
-    for (const ln of [DESK, LAND]) {
-      const kits = [1, 2, 3, 0, 4, 5];
-      const riders = kits.map((k, i) => at(k, (3 - i) * 0.01, (3 - i) * 0.2));
-      const l = layoutRadar([group(kits, 0)], { ...ln, riders });
-      expect(overlaps(l, ln)).toEqual([]);
-    }
+  it('puts a rider with no known gap on your dot', () => {
+    const l = layoutRadar([group([0, 1], 0)], DESK);
+    expect(yOf(l, 1)).toBe(YOU_Y);
   });
 
-  it('keeps a stretched own group from pushing the groups behind it off the lane', () => {
-    const kits = [0, 1, 2, 3];
-    const riders = [at(0, 0, 0), at(1, -1, -20), at(2, -2, -40), at(3, -3, -60)].concat([
-      at(4, -4.1, -82),
-      at(5, -4.2, -84),
-    ]);
-    const l = layoutRadar([group(kits, 0), group([4, 5], -4.1)], { ...LAND, riders });
-    const last = Math.max(...l.dots.map((d) => d.y + d.k * LAND.pitch));
-    expect(last).toBeLessThanOrEqual(100 - LAND.pitch / 2 + 1e-9);
-  });
-
-  it('pushes the next group out past a stretched own group, never into it', () => {
-    const riders = [at(0, 0, 0), at(1, -0.9, -18), at(2, -2.2, -44)];
+  it('puts the next group where its gap says, even when your own group is stretched', () => {
+    const riders = [at(0, 0), at(1, -0.9), at(2, -2.2)];
     const l = layoutRadar([group([0, 1], 0), group([2], -2.2)], { ...DESK, riders });
-    expect(yOf(l, 2, DESK.pitch) - yOf(l, 1, DESK.pitch)).toBeGreaterThanOrEqual(
-      CLEAR * DESK.pitch - 1e-9,
-    );
-  });
-});
-
-describe('layoutRadar: nudging apart only when clusters would collide', () => {
-  it('keeps two groups 0.3 s apart as two clusters with 1.5 pitches between them', () => {
-    const l = layoutRadar([group([1, 2], 5.3), group([3, 4], 5), group([0], 0)], LAND);
-    const nearTop = Math.min(yOf(l, 3, LAND.pitch), yOf(l, 4, LAND.pitch));
-    const farBottom = Math.max(yOf(l, 1, LAND.pitch), yOf(l, 2, LAND.pitch));
-    expect(nearTop - farBottom).toBeGreaterThanOrEqual(CLEAR * LAND.pitch - 1e-9);
-  });
-
-  it('nudges the farther group outward, never the nearer one toward you', () => {
-    const l = layoutRadar([group([1], 5.3), group([3], 5), group([0], 0)], LAND);
-    expect(yOf(l, 3, LAND.pitch)).toBeCloseTo(gapToY(5), 6);
-    expect(yOf(l, 1, LAND.pitch)).toBeLessThan(gapToY(5.3));
-  });
-
-  it('keeps groups at their true place when they are clear of each other', () => {
-    const l = layoutRadar([group([1], 9), group([2], 4), group([0], 0), group([3], -5)], DESK);
-    expect(yOf(l, 2, DESK.pitch)).toBeCloseTo(gapToY(4), 6);
-    expect(yOf(l, 1, DESK.pitch)).toBeCloseTo(gapToY(9), 6);
-    expect(yOf(l, 3, DESK.pitch)).toBeCloseTo(gapToY(-5), 6);
-  });
-
-  it('draws six riders in one bunch two-abreast without overlap, front highest', () => {
-    for (const ln of [DESK, LAND]) {
-      const l = layoutRadar([group([1, 2, 3, 0, 4, 5], 0)], ln);
-      expect(overlaps(l, ln)).toEqual([]);
-      const ys = [1, 2, 3, 0, 4, 5].map((k) => yOf(l, k, ln.pitch));
-      for (let i = 1; i < ys.length; i++) expect(ys[i]!).toBeGreaterThan(ys[i - 1]!);
-      // two-abreast: five gaps cost about 2.5 pitches, not 5
-      expect(ys[5]! - ys[0]!).toBeCloseTo(2.5 * ln.pitch, 6);
-    }
-  });
-
-  it('never overlaps dots of any group across a sweep of gaps and sizes', () => {
-    for (const ln of [DESK, LAND]) {
-      for (let a = 1.2; a < 14; a += 0.7) {
-        for (let b = 0.2; b < 3; b += 0.4) {
-          const groups = [
-            group([1, 2], a + b + 1),
-            group([3], a),
-            group([0, 5], 0),
-            group([4], -a),
-          ];
-          expect(overlaps(layoutRadar(groups, ln), ln)).toEqual([]);
-        }
-      }
-    }
-  });
-
-  it('keeps the running order: groups further up the road sit higher', () => {
-    const l = layoutRadar([group([1], 9), group([2], 9.1), group([0], 0)], LAND);
-    expect(yOf(l, 1, LAND.pitch)).toBeLessThan(yOf(l, 2, LAND.pitch));
-    expect(yOf(l, 2, LAND.pitch)).toBeLessThan(YOU_Y);
+    expect(yOf(l, 2) - yOf(l, 1)).toBeCloseTo(1.3 * PCT_PER_S, 9);
   });
 });
 
 describe('layoutRadar: the ref', () => {
-  const gaps = (kits: number[], gap: number): { kit: number; gap: number }[] =>
-    kits.map((kit) => ({ kit, gap }));
-
-  it('draws a ref 0.5 s ahead of a six-rider bunch above its front dot', () => {
-    const riders = [
-      { kit: 1, gap: 0.4 },
-      { kit: 2, gap: 0.3 },
-      { kit: 3, gap: 0.1 },
-      { kit: 0, gap: 0 },
-      { kit: 4, gap: -0.2 },
-      { kit: 5, gap: -0.4 },
-    ];
-    const l = layoutRadar([group([1, 2, 3, 0, 4, 5], 0)], { ...DESK, motoGap: 0.5, riders });
-    const front = Math.min(...l.dots.map((d) => d.y + d.k * DESK.pitch));
-    expect(l.motoY).toBeLessThan(front);
-  });
-
-  it('draws a ref between two groups between their dots', () => {
-    const groups = [group([1], 4), group([0], 0)];
-    const l = layoutRadar(groups, {
-      ...DESK,
-      motoGap: 2,
-      riders: [...gaps([1], 4), ...gaps([0], 0)],
-    });
-    expect(l.motoY).toBeLessThan(YOU_Y);
-    expect(l.motoY).toBeGreaterThan(yOf(l, 1, DESK.pitch));
-  });
-
-  it('draws a ref behind everyone below the last rider, and keeps its box in the lane', () => {
-    const groups = [group([0], 0), group([1], -3)];
-    const riders = [...gaps([0], 0), ...gaps([1], -3)];
-    const behind = layoutRadar(groups, { ...DESK, motoGap: -8, riders });
-    expect(behind.motoY).toBeGreaterThan(yOf(behind, 1, DESK.pitch));
-    expect(behind.motoY).toBeLessThanOrEqual(100 - DESK.motoBox / 2);
-    const far = layoutRadar(groups, { ...DESK, motoGap: 1e6, riders });
-    expect(far.motoY).toBeGreaterThanOrEqual(DESK.motoBox / 2);
-    const farLand = layoutRadar(groups, { ...LAND, motoGap: 1e6, riders });
-    expect(farLand.motoY - LAND.motoBox / 2).toBeGreaterThanOrEqual(-1e-9);
+  it('draws the ref at its own true gap, whatever dots are near', () => {
+    for (const gap of [-8, -3, 0, 0.5, 2, 4, 12]) {
+      const l = layoutRadar([group([1], 4), group([0], 0)], {
+        ...DESK,
+        motoGap: gap,
+        riders: [at(1, 4), at(0, 0)],
+      });
+      expect(l.motoY).toBeCloseTo(gapToY(gap), 9);
+    }
   });
 
   it('keeps the ref on the right side of every dot across a sweep', () => {
-    const riders = [
-      { kit: 1, gap: 6 },
-      { kit: 2, gap: 5.6 },
-      { kit: 0, gap: 0 },
-      { kit: 3, gap: 0.5 },
-      { kit: 4, gap: -4 },
-    ];
+    const riders = [at(1, 6), at(2, 5.6), at(0, 0), at(3, 0.5), at(4, -4)];
     const groups = [group([1, 2], 5.6), group([3, 0], 0), group([4], -4)];
     for (let m = -8; m <= 9; m += 0.25) {
       const l = layoutRadar(groups, { ...LAND, motoGap: m, riders });
       for (const r of riders) {
-        const y = yOf(l, r.kit, LAND.pitch);
+        const y = yOf(l, r.kit);
         if (m > r.gap + 1e-9) expect(l.motoY).toBeLessThanOrEqual(y + 1e-9);
         if (m < r.gap - 1e-9) expect(l.motoY).toBeGreaterThanOrEqual(y - 1e-9);
       }
     }
+  });
+
+  it('keeps its box inside the lane when far away, behind or ahead', () => {
+    const groups = [group([0], 0), group([1], -3)];
+    const far = layoutRadar(groups, { ...DESK, motoGap: 1e6 });
+    expect(far.motoY).toBeGreaterThanOrEqual(DESK.motoBox / 2);
+    const behind = layoutRadar(groups, { ...LAND, motoGap: -1e6 });
+    expect(behind.motoY).toBeLessThanOrEqual(100 - LAND.motoBox / 2);
   });
 });
 
@@ -366,28 +239,36 @@ describe('layoutRadar: what the ladder labels need', () => {
     expect(layoutRadar([group([0], 0)], DESK).dots[0]!.lone).toBe(false);
   });
 
-  it('gives each group its span in pitches: a pair is one apart, a zig-zag bunch half a pitch a rider', () => {
-    const l = layoutRadar([group([1, 2], 3), group([0], 0), group([3, 4, 5, 6], -4)], DESK);
-    expect(l.groups.map((g) => g.span)).toEqual([1, 0, 1.5]);
+  it('gives each group the length of its dots on the lane, in pitches', () => {
+    const riders = [at(1, 3), at(2, 4), at(0, 0), at(3, -4), at(4, -4.5)];
+    const l = layoutRadar([group([1, 2], 3), group([0], 0), group([3, 4], -4)], {
+      ...DESK,
+      riders,
+    });
+    expect(l.groups[0]!.span).toBeCloseTo((1 * PCT_PER_S) / DESK.pitch, 9);
+    expect(l.groups[1]!.span).toBe(0);
+    expect(l.groups[2]!.span).toBeCloseTo((0.5 * PCT_PER_S) / DESK.pitch, 9);
+  });
+
+  it('centres a group on the middle of its dots, anchored on its nearest rider', () => {
+    const riders = [at(1, 3), at(2, 4), at(0, 0)];
+    const l = layoutRadar([group([2, 1], 3), group([0], 0)], { ...DESK, riders });
+    const g = l.groups[0]!;
+    expect(g.y).toBeCloseTo(gapToY(3), 9);
+    // the far rider is up the lane (smaller y), so the centre is above the anchor
+    expect(g.y + g.k * DESK.pitch).toBeCloseTo((gapToY(3) + gapToY(4)) / 2, 9);
   });
 
   it('puts a pill round a foreign group of two or more, and round yours only if all are on your wheel', () => {
-    const near = [
-      { kit: 0, gap: 0, s: 1000 },
-      { kit: 1, gap: 0.05, s: 1001 },
-    ];
+    const near = [at(0, 0, 0), at(1, 0.05, 1)];
     const tucked = layoutRadar([group([1, 0], 0)], { ...DESK, riders: near });
     expect(tucked.groups[0]!.pill).toBe(true);
     const spread = layoutRadar([group([1, 0], 0)], {
       ...DESK,
-      riders: [near[0]!, { kit: 1, gap: 0.9, s: 1018 }],
+      riders: [near[0]!, at(1, 0.9, 18)],
     });
     expect(spread.groups[0]!.pill).toBe(false);
     const apart = layoutRadar([group([2, 3], 3), group([0], 0), group([4], -3)], DESK);
     expect(apart.groups.map((g) => g.pill)).toEqual([true, false, false]);
-  });
-
-  it('ticks at 5 s and 10 s, each way', () => {
-    expect(TICKS).toEqual([-10, -5, 5, 10]);
   });
 });

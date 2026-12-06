@@ -201,7 +201,7 @@
   color: #b7b0c0;
 }
 
-/* The 10 s behind sits close under the 5 s: its label goes under its line, not over it. */
+/* The 10 s behind sits at the lane's end, under the 5 s: its label goes under its line, not over it. */
 .wr-tick:first-child .wr-tick-label {
   top: 3px;
 }
@@ -234,16 +234,14 @@
   top: 0;
   width: var(--wr-dot);
   height: var(--wr-dot);
-  margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-dot) / 2) 0 0
-    calc(var(--c, 0) * var(--wr-zz) - var(--wr-dot) / 2);
+  margin: calc(var(--wr-dot) / -2) 0 0 calc(var(--wr-dot) / -2);
   border: 2px solid var(--ink);
   border-radius: 50%;
 }
 .wr-rdot.wr-lone .wr-rdot-body {
   width: var(--wr-lone);
   height: var(--wr-lone);
-  margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-lone) / 2) 0 0
-    calc(var(--c, 0) * var(--wr-zz) - var(--wr-lone) / 2);
+  margin: calc(var(--wr-lone) / -2) 0 0 calc(var(--wr-lone) / -2);
 }
 /* You: the largest dot, in the paper border and a ring. */
 .wr-rdot.wr-you {
@@ -252,8 +250,7 @@
 .wr-rdot.wr-you .wr-rdot-body {
   width: var(--wr-you);
   height: var(--wr-you);
-  margin: calc(var(--k, 0) * var(--wr-pitch) - var(--wr-you) / 2) 0 0
-    calc(var(--c, 0) * var(--wr-zz) - var(--wr-you) / 2);
+  margin: calc(var(--wr-you) / -2) 0 0 calc(var(--wr-you) / -2);
   border: 3px solid var(--paper);
   outline: 2px solid var(--hot);
   outline-offset: 2px;

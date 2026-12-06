@@ -4,26 +4,23 @@
  * only away from you, and a label that has slid far enough gets a leader line back to its dot.
  */
 import type { RiderReadout } from '../../game/readout';
-import { TREND_DEADBAND, type RaceGroup } from '../../game/situation';
+import type { RaceGroup } from '../../game/situation';
 import { onWheel } from './bunch';
 import { formatSeconds } from './format';
+import type { GapTrend } from './trend';
 
 export type TrendWord = '' | '▲ closing' | '▼ dropping' | "▲ you're gaining" | '▼ pulling away';
 
 /**
- * What the gap between a rider and you is doing, in words. Behind you the rider is closing
- * or dropping; ahead of you, you are gaining or they are pulling away. Steady, inside the
- * same deadband the banners use, says nothing.
+ * What the gap between a rider and you did, in words (see trend.ts). Behind you the rider is
+ * closing or dropping; ahead of you, you are gaining or they are pulling away. Steady says
+ * nothing.
  */
-export function trendWord(gap: number, theirSpeed: number, yourSpeed: number): TrendWord {
-  if (!Number.isFinite(gap) || !Number.isFinite(theirSpeed) || !Number.isFinite(yourSpeed))
-    return '';
+export function trendWord(gap: number, trend: GapTrend): TrendWord {
+  if (!Number.isFinite(gap) || trend === 'steady') return '';
   const behind = gap < 0;
-  // Positive: the gap between you is shrinking.
-  const shrinking = behind ? theirSpeed - yourSpeed : yourSpeed - theirSpeed;
-  if (shrinking > TREND_DEADBAND) return behind ? '▲ closing' : "▲ you're gaining";
-  if (shrinking < -TREND_DEADBAND) return behind ? '▼ dropping' : '▼ pulling away';
-  return '';
+  if (trend === 'closing') return behind ? '▲ closing' : "▲ you're gaining";
+  return behind ? '▼ dropping' : '▼ pulling away';
 }
 
 export type LabelKind = 'you' | 'group' | 'lone' | 'ref';
@@ -57,7 +54,7 @@ function signedGap(seconds: number): string {
   return `${seconds > 0 ? '+' : MINUS}${text}s`;
 }
 
-type LadderRider = Pick<RiderReadout, 'kit' | 'name' | 'v' | 's' | 'gap' | 'isPlayer'>;
+type LadderRider = Pick<RiderReadout, 'kit' | 'name' | 's' | 'gap' | 'isPlayer'>;
 
 const nearness = (gap: number): number => (Number.isFinite(gap) ? Math.abs(gap) : Infinity);
 
@@ -77,10 +74,12 @@ export function trendTone(trend: TrendWord): 'bad' | 'good' | '' {
 export function ladderEntries(
   groups: readonly RaceGroup[],
   riders: readonly LadderRider[],
+  /** What a rider's gap to you has been doing; the default claims nothing. */
+  trendOf: (kit: number) => GapTrend = () => 'steady',
 ): LadderEntry[] {
   const byKit = new Map(riders.map((r) => [r.kit, r]));
+  const meS = riders.find((r) => r.isPlayer)?.s;
   const mine = groups.findIndex((g) => g.hasPlayer);
-  const me = riders.find((r) => r.isPlayer);
   const entries: LadderEntry[] = [];
   const own = groups[mine];
   if (own) {
@@ -101,7 +100,7 @@ export function ladderEntries(
     });
   }
   const lone = (groupIndex: number, r: LadderRider): LadderEntry => {
-    const trend = trendWord(r.gap, r.v, me?.v ?? Number.NaN);
+    const trend = trendWord(r.gap, trendOf(r.kit));
     return {
       key: `k${r.kit}`,
       kind: 'lone',
@@ -122,7 +121,7 @@ export function ladderEntries(
     const members = g.riders.map((r) => byKit.get(r.kit)).filter((r) => r !== undefined);
     if (g.hasPlayer) {
       for (const r of members)
-        if (!r.isPlayer && !onWheel(me?.s, r.s)) singles.push(lone(groupIndex, r));
+        if (!r.isPlayer && !onWheel(meS, r.s)) singles.push(lone(groupIndex, r));
       return;
     }
     const nearest = members.reduce<LadderRider | undefined>(
@@ -130,7 +129,7 @@ export function ladderEntries(
       undefined,
     );
     if (g.size === 1 && nearest) return void singles.push(lone(groupIndex, nearest));
-    const trend = trendWord(g.gap, nearest?.v ?? Number.NaN, me?.v ?? Number.NaN);
+    const trend = trendWord(g.gap, nearest ? trendOf(nearest.kit) : 'steady');
     pills.push({
       key: `g${nearest?.kit ?? groupIndex}`,
       kind: 'group',

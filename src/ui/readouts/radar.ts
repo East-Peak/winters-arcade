@@ -9,7 +9,6 @@ import type { Situation } from '../../game/situation';
 import { el } from '../dom';
 import { gapToY, layoutRadar, TICKS, YOU_Y } from './bunch';
 import { attrSetter, flagSetter, hiddenSetter, numVarSetter, pinSetter, textSetter } from './cache';
-import { holdKey, type Held } from './hold';
 import { motoIcon } from './icons';
 import {
   ladderEntries,
@@ -19,8 +18,8 @@ import {
   type LabelInput,
   type LabelOut,
   type LadderEntry,
-  type TrendWord,
 } from './ladder';
+import { createGapHistory } from './trend';
 
 /** The one line about the move under THE RACE: its words and what kind of thing it says. */
 export interface Tactic {
@@ -33,7 +32,7 @@ export interface Radar {
   update(
     situation: Situation,
     riders: readonly RiderReadout[],
-    nowMs: number,
+    time: number,
     tactic?: Tactic | null,
   ): void;
   reset(): void;
@@ -41,9 +40,6 @@ export interface Radar {
   dispose(): void;
 }
 
-const NO_TREND: Held<TrendWord> = { shown: null, pending: null, since: 0 };
-/** A label's trend must hold this long before it changes, so it cannot flicker. */
-const TREND_HOLD_MS = 500;
 /** A label moved this far from its dot gets a leader line. */
 const LEADER_PX = 8;
 
@@ -61,8 +57,6 @@ function createDot(colour: string, isYou: boolean, trim?: string) {
     root,
     pin: pinSetter(root),
     hide: hiddenSetter(root),
-    k: numVarSetter(root, '--k'),
-    c: numVarSetter(root, '--c'),
     rivet: flagSetter(root, 'wr-rivet'),
     windUp: flagSetter(root, 'wr-windup'),
     lone: flagSetter(root, 'wr-lone'),
@@ -247,26 +241,13 @@ export function createRadar(
     railObserver.observe(root);
   }
 
-  /** Trend words, held per label so a rider hovering at the deadband cannot flicker. */
-  let trends = new Map<string, Held<TrendWord>>();
-  const heldTrends = (entries: readonly LadderEntry[], nowMs: number): LadderEntry[] => {
-    const next = new Map<string, Held<TrendWord>>();
-    const out = entries.map((e) => {
-      if (e.kind !== 'lone' && e.kind !== 'group') return e;
-      const held = holdKey(trends.get(e.key) ?? NO_TREND, e.trend, nowMs, TREND_HOLD_MS);
-      next.set(e.key, held);
-      const trend = held.shown ?? e.trend;
-      return trend === e.trend
-        ? e
-        : { ...e, trend, lines: trend === '' ? (1 as const) : (2 as const) };
-    });
-    trends = next;
-    return out;
-  };
+  /** Every rider's gap to you over the last few race seconds: the trend words come from it. */
+  const history = createGapHistory();
 
   return {
     root,
-    update(situation, riders, nowMs, tactic) {
+    update(situation, riders, time, tactic) {
+      for (const r of riders) history.record(r.kit, time, r.gap);
       if (tactics) tacticLine.set(tactic);
       const layout = layoutRadar(situation.groups, {
         pitch: sizes.pitch,
@@ -282,8 +263,6 @@ export function createRadar(
         seen[d.kit] = 1;
         dot.hide(false);
         dot.pin(0, d.y);
-        dot.k(d.k);
-        dot.c(d.c);
         dot.rivet(d.rivet);
         dot.windUp(d.windUp);
         dot.lone(d.lone);
@@ -312,13 +291,13 @@ export function createRadar(
         if (e.kind === 'you') return (YOU_Y / 100) * laneH;
         if (e.kind === 'lone') {
           const d = layout.dots.find((x) => x.kit === e.kit);
-          if (d) return (d.y / 100) * laneH + d.k * pitchPx;
+          if (d) return (d.y / 100) * laneH;
         }
         const g = layout.groups[e.groupIndex];
         return g ? (g.y / 100) * laneH + g.k * pitchPx : (YOU_Y / 100) * laneH;
       };
-      const held = heldTrends(ladderEntries(situation.groups, riders), nowMs);
-      const entries = compact ? phoneEntries(held) : held;
+      const full = ladderEntries(situation.groups, riders, history.trend);
+      const entries = compact ? phoneEntries(full) : full;
       const inputs: LabelInput[] = entries.map((e) => ({
         key: e.key,
         kind: e.kind,
@@ -341,7 +320,7 @@ export function createRadar(
     },
     reset() {
       setWatching(false);
-      trends = new Map();
+      history.clear();
       for (const dot of dots) dot.windUp(false);
     },
     dispose() {

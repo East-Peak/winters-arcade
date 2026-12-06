@@ -51,8 +51,8 @@ export interface Frame {
 export interface Readouts {
   /** One absolutely-positioned, pointer-events:none layer; append it to the stage. */
   readonly root: HTMLElement;
-  /** Every animation frame. `nowMs` is for tests; it defaults to `performance.now()`. */
-  update(frame: Frame, nowMs?: number): void;
+  /** Every animation frame. */
+  update(frame: Frame): void;
   /** Slide the climb card in for about three seconds. */
   showClimbCard(): void;
   /** The pause menu is up: the climb card's hold stops running down. */
@@ -77,11 +77,8 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
 
   return {
     root,
-    update(
-      { readout, situation, time, marks, primeCall, boosts, tactic },
-      nowMs = performance.now(),
-    ) {
-      radar.update(situation, readout.riders, nowMs, tactic);
+    update({ readout, situation, time, marks, primeCall, boosts, tactic }) {
+      radar.update(situation, readout.riders, time, tactic);
       road.update(readout, time, { marks, primeCall, boosts });
       map.update(readout, marks);
     },

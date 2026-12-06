@@ -1,9 +1,9 @@
 /**
- * Bunch-radar maths. The radar is a vertical lane at the right edge, front of the race UP.
- * Positions are percent down the lane (`y`); inside the layout everything is worked in `at`,
- * percent up from the bottom, so "further ahead" is simply "larger".
+ * The race ladder's maths. The lane is a vertical ruler of time gaps at the right edge, front
+ * of the race UP, and every dot stands at its true gap: equal seconds are equal distance, ahead
+ * or behind. Positions are percent down the lane (`y`).
  */
-import type { RaceGroup, SituationRider } from '../../game/situation';
+import type { RaceGroup } from '../../game/situation';
 import { TUNING } from '../../sim';
 
 /** The player sits here, in percent down the lane: more room ahead than behind. */
@@ -11,20 +11,17 @@ export const YOU_Y = 62;
 const YOU_AT = 100 - YOU_Y;
 /** Dots keep this far (percent) from either end of the lane. */
 export const EDGE = 3;
-/** Gap time over which the lane's scale bends: offset = half × (1 − exp(−|t| / SCALE_S)). */
-export const SCALE_S = 2.5;
-const AHEAD_HALF = 100 - EDGE - YOU_AT;
-const BEHIND_HALF = YOU_AT - EDGE;
-
-/** Signed offset for a time gap, compressed so the bunch spreads and far groups still fit. */
-export function gapOffset(t: number, half: number): number {
-  if (!Number.isFinite(t)) return 0;
-  return Math.sign(t) * (1 - Math.exp(-Math.abs(t) / SCALE_S)) * half;
-}
+/** Seconds the lane shows behind you: all the room under you, which sets the scale. */
+export const BEHIND_S = 10;
+/** Percent of the lane for one second of gap, the same up the road and down it. */
+export const PCT_PER_S = (YOU_AT - EDGE) / BEHIND_S;
+/** Seconds the lane shows up the road, on that same scale (about 17). A gap beyond it pins to the end. */
+export const AHEAD_S = (100 - EDGE - YOU_AT) / PCT_PER_S;
 
 /** Time gap (+ ahead, − behind) → percent up from the bottom of the lane. */
 function gapToAt(t: number): number {
-  return t >= 0 ? YOU_AT + gapOffset(t, AHEAD_HALF) : YOU_AT + gapOffset(t, BEHIND_HALF);
+  if (!Number.isFinite(t)) return YOU_AT;
+  return Math.min(100 - EDGE, Math.max(EDGE, YOU_AT + t * PCT_PER_S));
 }
 
 /** Time gap (+ ahead, − behind) → percent down the lane: ahead is toward the top. */
@@ -40,12 +37,8 @@ export function onWheel(youS: number | undefined, s: number | undefined): boolea
 export interface DotPlacement {
   readonly kit: number;
   readonly isPlayer: boolean;
-  /** Group anchor, percent down the lane. */
+  /** Where the rider stands at their own true gap, percent down the lane. */
   readonly y: number;
-  /** Offset from the anchor along the lane in dot pitches (a pixel pitch set in CSS), + down. */
-  readonly k: number;
-  /** Column across the lane in zig-zag widths (a pixel width set in CSS): 0 is the centre. */
-  readonly c: number;
   readonly rivet: boolean;
   readonly windUp: boolean;
   /** A rival alone in their group: drawn bigger, since there is no pill around them. */
@@ -53,31 +46,28 @@ export interface DotPlacement {
 }
 
 export interface GroupPlacement {
+  /** The group's anchor: its nearest rider's true gap (yours for your own group), percent down. */
   readonly y: number;
-  /** Offset of the group's centre from its anchor, in pitches, + down. */
+  /** Offset of the middle of its dots from the anchor, in dot pitches, + down. */
   readonly k: number;
   readonly size: number;
-  /** Length of the cluster from its first dot to its last, in pitches. */
+  /** Length of the cluster from its first dot to its last, in dot pitches. */
   readonly span: number;
   /** A pill fits round it: two or more riders together. Your own group only when all are on your wheel. */
   readonly pill: boolean;
   readonly own: boolean;
 }
 
-/** Ticks at ±5 s and ±10 s. */
-export const TICKS = [-10, -5, 5, 10] as const;
-/** Clear space between two clusters, centre to centre, in dot pitches. */
-export const CLEAR = 1.5;
-/** A group this size or bigger is drawn two-abreast, zig-zag, at half the height. */
-export const ZIGZAG_FROM = 3;
+/** Ticks every 5 s: 10 s behind, 15 s ahead. */
+export const TICKS = [-10, -5, 5, 10, 15] as const;
 
 /** Sizes along the lane in percent of its height (pixel size / lane height). */
 export interface LayoutOptions {
-  /** One dot pitch. */
+  /** One dot pitch, which a pill's length is counted in. */
   readonly pitch: number;
   /** Just the ref's striped box, which must stay inside the lane. */
   readonly motoBox: number;
-  /** The ref's gap, and every rider's gap, to place the ref among the dots. */
+  /** The ref's gap, on the same ruler as everyone. */
   readonly motoGap?: number;
   readonly riders?: readonly {
     readonly kit: number;
@@ -93,207 +83,54 @@ export interface RadarLayout {
   readonly motoY: number;
 }
 
-interface Slot {
-  /** Where the group wants to anchor, in the side's outward coordinate (true time gap). */
-  readonly at: number;
-  /** How far its dots reach outward from the anchor. */
-  readonly extent: number;
-}
-
-/**
- * Groups keep their true position. Going outward from you, a group is nudged FURTHER out
- * only if its cluster would come closer than CLEAR pitches to the one before it, and it is
- * pulled in only as far as keeps its last dot on the lane. Nobody is ever pulled toward you
- * to make room.
- */
-function spreadOut(slots: readonly Slot[], start: number, pitch: number): number[] {
-  // The outermost dot's centre stays a half dot inside the lane edge.
-  const limit = 100 - pitch / 2;
-  const pos: number[] = [];
-  let end = start;
-  for (const s of slots) {
-    const floor = end + CLEAR * pitch;
-    const p = Math.max(floor, Math.min(Math.max(s.at, floor), limit - s.extent));
-    pos.push(p);
-    end = p + s.extent;
-  }
-  return pos;
-}
-
-/** Find the ref among the drawn riders, interpolating its gap between the ones either side. */
-function motoPosition(
-  gap: number,
-  box: number,
-  riders: LayoutOptions['riders'],
-  dots: readonly DotPlacement[],
-  pitch: number,
-): number {
-  const knots: { t: number; at: number }[] = [];
-  for (const r of riders ?? []) {
-    const d = dots.find((dot) => dot.kit === r.kit);
-    if (d && Number.isFinite(r.gap)) knots.push({ t: r.gap, at: 100 - (d.y + d.k * pitch) });
-  }
-  const clamp = (a: number): number => Math.min(100 - box / 2, Math.max(box / 2, a));
-  if (knots.length === 0 || !Number.isFinite(gap)) return 100 - clamp(gapToAt(gap));
-  knots.sort((a, b) => a.t - b.t || a.at - b.at);
-  const first = knots[0] as { t: number; at: number };
-  const last = knots[knots.length - 1] as { t: number; at: number };
-  if (gap <= first.t) return 100 - clamp(first.at + gapToAt(gap) - gapToAt(first.t));
-  if (gap >= last.t) return 100 - clamp(last.at + gapToAt(gap) - gapToAt(last.t));
-  let i = 0;
-  while (i + 1 < knots.length && (knots[i + 1] as { t: number }).t <= gap) i++;
-  const a = knots[i] as { t: number; at: number };
-  const b = knots[i + 1] as { t: number; at: number };
-  return 100 - clamp(a.at + ((b.at - a.at) * (gap - a.t)) / (b.t - a.t));
-}
-
 export function layoutRadar(groups: readonly RaceGroup[], opts: LayoutOptions): RadarLayout {
-  const none: RadarLayout = {
-    dots: [],
-    groups: [],
-    motoY: gapToY(opts.motoGap ?? 0),
-  };
+  const none: RadarLayout = { dots: [], groups: [], motoY: gapToY(opts.motoGap ?? 0) };
   const mine = groups.findIndex((g) => g.hasPlayer);
   const own = groups[mine];
   if (!own) return none;
-  const pitch = opts.pitch;
-  /** Spacing between neighbours inside a cluster, as a share of a pitch: zig-zag halves it. */
-  const share = (g: RaceGroup): number => (g.size >= ZIGZAG_FROM ? 0.5 : 1);
+  const known = new Map((opts.riders ?? []).map((r) => [r.kit, r]));
+  const youS = known.get(own.riders.find((r) => r.isPlayer)?.kit ?? -1)?.s;
+
+  /** A gap with no real number has no true place: it pins to the end of the lane on its side. */
+  const place = (gap: number, up: boolean): number =>
+    Number.isFinite(gap) ? gapToY(gap) : up ? EDGE : 100 - EDGE;
 
   const dots: DotPlacement[] = [];
   const placed: GroupPlacement[] = [];
-  const push = (g: RaceGroup, y: number, place: (i: number) => { k: number; c: number }): void => {
-    g.riders.forEach((r, i) => {
-      const { k, c } = place(i);
+  groups.forEach((g, index) => {
+    const up = index < mine;
+    // Each rider stands at their own gap; one with none known stands at the group's.
+    const ys = g.riders.map((r) => {
+      if (r.isPlayer) return YOU_Y;
+      const theirs = known.get(r.kit)?.gap;
+      return place(theirs !== undefined && Number.isFinite(theirs) ? theirs : g.gap, up);
+    });
+    g.riders.forEach((r, i) =>
       dots.push({
         kit: r.kit,
         isPlayer: r.isPlayer,
-        y,
-        k,
-        c,
+        y: ys[i] as number,
         rivet: r.effort === 'rivet',
         windUp: r.windUp,
         lone: g.size === 1 && !r.isPlayer,
-      });
-    });
-  };
-
-  const ahead: number[] = [];
-  for (let j = mine - 1; j >= 0; j--) ahead.push(j);
-  const behind: number[] = [];
-  for (let j = mine + 1; j < groups.length; j++) behind.push(j);
-  const reach = (j: number): number => {
-    const g = groups[j] as RaceGroup;
-    return (g.size - 1) * share(g) * pitch;
-  };
-  /** Lane the groups on one side need past your own group, so they are never pushed off it. */
-  const reserve = (side: readonly number[]): number =>
-    side.reduce((sum, j) => sum + CLEAR * pitch + reach(j), 0);
-
-  // Your group: you are fixed. Every rider stands at their real gap on the lane's scale, but
-  // never closer than one step (a dot pitch, half of one in a zig-zag) to the one before, and
-  // only a rider inside the draft range is drawn on a wheel; the rest keep CLEAR pitches off.
-  const p = Math.max(
-    0,
-    own.riders.findIndex((r) => r.isPlayer),
-  );
-  const ownShare = share(own);
-  const known = new Map((opts.riders ?? []).map((r) => [r.kit, r]));
-  const youS = known.get((own.riders[p] as SituationRider).kit)?.s;
-  /** Distance outward from you, in `at` units, of the rider at index `i`, after `prev`. */
-  const outward = (i: number, prev: number, room: number): number => {
-    const r = known.get((own.riders[i] as SituationRider).kit);
-    const floor = prev + ownShare * pitch;
-    if (!r || !Number.isFinite(r.gap)) return floor;
-    if (onWheel(youS, r.s)) return floor;
-    const real = Math.abs(gapToAt(r.gap) - YOU_AT);
-    return Math.max(floor, Math.min(Math.max(real, CLEAR * pitch), room));
-  };
-  // Offsets along the lane in `at` units, + down, so ahead of you is negative.
-  const offset: number[] = own.riders.map(() => 0);
-  const lay = (dir: 1 | -1, room: number): void => {
-    let prev = 0;
-    for (let i = p - dir; i >= 0 && i < own.size; i -= dir) {
-      prev = outward(i, prev, room);
-      offset[i] = -dir * prev;
-    }
-  };
-  lay(1, 100 - pitch / 2 - YOU_AT - reserve(ahead));
-  lay(-1, YOU_AT - pitch / 2 - reserve(behind));
-  push(own, YOU_Y, (i) => {
-    const d = Math.abs(i - p);
-    // Zig-zag: you stay in the middle, neighbours alternate right, left, right...
-    const c = own.size >= ZIGZAG_FROM && d > 0 ? (d % 2 === 1 ? 1 : -1) : 0;
-    return { k: (offset[i] as number) / pitch, c };
-  });
-  const ownReachAhead = -Math.min(...offset);
-  const ownReachBehind = Math.max(...offset);
-  placed[mine] = {
-    y: YOU_Y,
-    k: (ownReachBehind - ownReachAhead) / 2 / pitch,
-    size: own.size,
-    span: (ownReachBehind + ownReachAhead) / pitch,
-    pill:
-      own.size >= 2 && own.riders.every((r, i) => i === p || onWheel(youS, known.get(r.kit)?.s)),
-    own: true,
-  };
-  const ownFront = YOU_AT + ownReachAhead;
-  const ownBack = YOU_AT - ownReachBehind;
-
-  // A non-finite gap has no true place: it just takes the next free one.
-  const wantAhead = (j: number): number => {
-    const g = (groups[j] as RaceGroup).gap;
-    return Number.isFinite(g) ? gapToAt(g) : -Infinity;
-  };
-  const wantBehind = (j: number): number => {
-    const g = (groups[j] as RaceGroup).gap;
-    return Number.isFinite(g) ? 100 - gapToAt(g) : -Infinity;
-  };
-  const side = (g: RaceGroup, d: number): number =>
-    g.size >= ZIGZAG_FROM ? (d % 2 === 0 ? -0.5 : 0.5) : 0;
-
-  const aheadAt = spreadOut(
-    ahead.map((j) => ({ at: wantAhead(j), extent: reach(j) })),
-    ownFront,
-    pitch,
-  );
-  ahead.forEach((j, n) => {
-    const g = groups[j] as RaceGroup;
-    const at = aheadAt[n] as number;
-    const s = share(g);
-    // Anchored on the rider nearest you (the rear); the rest stand further up the lane.
-    push(g, 100 - at, (i) => ({ k: -(g.size - 1 - i) * s, c: side(g, g.size - 1 - i) }));
-    placed[j] = {
-      y: 100 - at,
-      k: (-(g.size - 1) / 2) * s,
+      }),
+    );
+    const top = Math.min(...ys);
+    const bottom = Math.max(...ys);
+    const anchor = g.hasPlayer ? YOU_Y : place(g.gap, up);
+    placed[index] = {
+      y: anchor,
+      k: ((top + bottom) / 2 - anchor) / opts.pitch,
       size: g.size,
-      span: (g.size - 1) * s,
-      pill: g.size >= 2,
-      own: false,
+      span: (bottom - top) / opts.pitch,
+      pill: g.hasPlayer
+        ? g.size >= 2 && g.riders.every((r) => r.isPlayer || onWheel(youS, known.get(r.kit)?.s))
+        : g.size >= 2,
+      own: g.hasPlayer,
     };
   });
 
-  const behindU = spreadOut(
-    behind.map((j) => ({ at: wantBehind(j), extent: reach(j) })),
-    100 - ownBack,
-    pitch,
-  );
-  behind.forEach((j, n) => {
-    const g = groups[j] as RaceGroup;
-    const at = 100 - (behindU[n] as number);
-    const s = share(g);
-    // Anchored on the front rider; the rest trail below.
-    push(g, 100 - at, (i) => ({ k: i * s, c: side(g, i) }));
-    placed[j] = {
-      y: 100 - at,
-      k: ((g.size - 1) / 2) * s,
-      size: g.size,
-      span: (g.size - 1) * s,
-      pill: g.size >= 2,
-      own: false,
-    };
-  });
-
-  const motoY = motoPosition(opts.motoGap ?? 0, opts.motoBox, opts.riders, dots, pitch);
+  const half = opts.motoBox / 2;
+  const motoY = Math.min(100 - half, Math.max(half, gapToY(opts.motoGap ?? 0)));
   return { dots, groups: placed, motoY };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RiderReadout } from '../../game/readout';
 import type { RaceGroup } from '../../game/situation';
+import type { GapTrend } from './trend';
 import {
   ladderEntries,
   layoutLabels,
@@ -37,28 +38,20 @@ const group = (kits: number[], gap: number): RaceGroup => ({
 });
 
 describe('trendWord', () => {
-  it('behind you: closing if they are faster than you, dropping if slower', () => {
-    expect(trendWord(-1, 16, 15)).toBe('▲ closing');
-    expect(trendWord(-1, 14, 15)).toBe('▼ dropping');
+  it('behind you: a shrinking gap is closing, a growing one is dropping', () => {
+    expect(trendWord(-1, 'closing')).toBe('▲ closing');
+    expect(trendWord(-1, 'opening')).toBe('▼ dropping');
   });
 
-  it('ahead of you: you are gaining if you are faster, they are pulling away if not', () => {
-    expect(trendWord(1, 14, 15)).toBe("▲ you're gaining");
-    expect(trendWord(1, 16, 15)).toBe('▼ pulling away');
+  it('ahead of you: a shrinking gap is you gaining, a growing one is them pulling away', () => {
+    expect(trendWord(1, 'closing')).toBe("▲ you're gaining");
+    expect(trendWord(1, 'opening')).toBe('▼ pulling away');
   });
 
-  it('says nothing inside the 0.3 m/s deadband, on either side', () => {
-    for (const gap of [-1, 1]) {
-      expect(trendWord(gap, 15.29, 15)).toBe('');
-      expect(trendWord(gap, 14.71, 15)).toBe('');
-    }
-    expect(trendWord(-1, 15.31, 15)).toBe('▲ closing');
-    expect(trendWord(1, 14.69, 15)).toBe("▲ you're gaining");
-  });
-
-  it('says nothing for a gap or speed that is not a number', () => {
-    expect(trendWord(Number.NaN, 16, 15)).toBe('');
-    expect(trendWord(-1, Number.NaN, 15)).toBe('');
+  it('says nothing when the gap is steady, and nothing for a gap that is not a number', () => {
+    expect(trendWord(-1, 'steady')).toBe('');
+    expect(trendWord(1, 'steady')).toBe('');
+    expect(trendWord(Number.NaN, 'closing')).toBe('');
   });
 });
 
@@ -83,7 +76,9 @@ describe('ladderEntries', () => {
     rider(3, -2.9, 14),
     rider(5, -3.2, 14),
   ];
-  const entries = ladderEntries(groups, riders);
+  // What each rider's gap did over the window: the chaser closed, the bunch fell away.
+  const did = (kit: number): GapTrend => (kit === 4 ? 'closing' : kit === 0 ? 'steady' : 'opening');
+  const entries = ladderEntries(groups, riders, did);
 
   it('is you, then the groups, then the lone riders, then the ref, nearest first', () => {
     expect(entries.map((e) => e.kind)).toEqual(['you', 'group', 'lone', 'ref']);
@@ -123,6 +118,16 @@ describe('ladderEntries', () => {
     expect(steady.find((e) => e.kind === 'group')).toMatchObject({ trend: '', lines: 2 });
   });
 
+  it('takes the trend from the gap, never from the speeds: a faster rider whose gap held is steady', () => {
+    const e = ladderEntries(groups, riders, () => 'steady');
+    expect(e.filter((x) => x.kind !== 'you' && x.kind !== 'ref').map((x) => x.trend)).toEqual([
+      '',
+      '',
+    ]);
+    // With no history to ask, nothing is claimed.
+    expect(ladderEntries(groups, riders).map((x) => x.trend)).toEqual(['', '', '', '']);
+  });
+
   it('puts the ref last, as a chip', () => {
     expect(entries[3]).toMatchObject({ kind: 'ref', title: 'REF MOTO', hasGap: false, lines: 1 });
   });
@@ -143,6 +148,7 @@ describe('ladderEntries', () => {
     const e = ladderEntries(
       [own],
       [rider(0, 0, 15, 1000), rider(1, -0.1, 15, 998.5), rider(4, -0.9, 16, 986.5)],
+      did,
     );
     expect(e.filter((x) => x.kind === 'lone').map((x) => [x.title, x.gap, x.trend])).toEqual([
       ['The Limpet', '−0.9s', '▲ closing'],
