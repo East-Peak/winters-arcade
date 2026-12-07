@@ -917,6 +917,10 @@
   .touch .wr-label {
     font-size: 11px;
   }
+  /* The lane is 22px here: the tick numbers use the rail's side padding to stay left of the dots. */
+  .touch .wr-tick-label {
+    left: -2px;
+  }
   .touch[data-hand='left'] .wr-radar {
     left: var(--ctl-ease-l);
   }

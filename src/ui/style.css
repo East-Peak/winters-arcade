@@ -684,8 +684,10 @@ body {
     grid-row: 2;
     line-height: 1;
   }
+  /* With a penalty the place gives up its second row: tighter lines keep the plate's height. */
   .touch .hud-you:has(.hud-penalty:not(:empty)) .hud-place {
     grid-row: 1;
+    line-height: 1;
   }
 }
 /*
