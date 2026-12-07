@@ -204,7 +204,7 @@ export const GAME = {
    * `taper` is how much of the course's own taper applies: 1 follows the course (the help fades
    * where the course says), 0 is full help everywhere (the lab's "taper off").
    */
-  chase: { from: 0.45, full: 1.4, bonus: 1.1, taper: 1 },
+  chase: { from: 0.2, full: 1.4, bonus: 1.8, taper: 1 },
   /**
    * Hesitation (B4, ruling 18): while a move is live and nobody is chasing or bridging, the front rider
    * of the field eases (the player's own control, never a speed ceiling) whenever it is faster than

@@ -52,6 +52,11 @@ export interface RiderProfile {
   /** Start slot: 0 is the front of the bunch. */
   readonly slot: number;
   /**
+   * Where the rider lines up in a field bigger than six, from 0 (the front) to 1 (the back); the
+   * grid is dealt in this order (`fieldPlan`). The six on their own use `slot`.
+   */
+  readonly start?: number;
+  /**
    * The alliance this rider rides in, by name (a shared kit color): allies do not chase each other
    * and block for each other. Only a course with tactics has them; the slice's riders have none.
    */
@@ -152,6 +157,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [],
     takesBottle: false,
     slot: 4,
+    start: 0.6,
     ally: 'rose',
   },
   {
@@ -165,6 +171,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-135],
     takesBottle: true,
     slot: 0,
+    start: 0.92,
     ally: 'teal',
     tactics: { care: 1.5, willing: 0.6, bridges: true, pull: 12, floor: 0.4 },
   },
@@ -179,6 +186,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-460, -90, -130],
     takesBottle: true,
     slot: 1,
+    start: 0.36,
     ally: 'amber',
     tactics: { care: 3, willing: 0.35, bridges: true, pull: 8, floor: 0.5 },
   },
@@ -193,6 +201,7 @@ export const ROSTER: readonly RiderPlan[] = [
     attackBy: [-270, -140],
     takesBottle: true,
     slot: 2,
+    start: 0.28,
     ally: 'rose',
     tactics: { care: 2, willing: 0.7, bridges: false, pull: 14, floor: 0.35 },
   },
@@ -208,6 +217,7 @@ export const ROSTER: readonly RiderPlan[] = [
     takesBottle: true,
     timid: true,
     slot: 3,
+    start: 0.52,
     ally: 'teal',
     tactics: { care: 4, willing: 0.15, bridges: false, pull: 6, floor: 0.6 },
   },
@@ -223,6 +233,7 @@ export const ROSTER: readonly RiderPlan[] = [
     takesBottle: false,
     timid: true,
     slot: 5,
+    start: 0.12,
     ally: 'amber',
     tactics: { care: 3, willing: 0.3, bridges: true, pull: 5, floor: 0.5 },
   },

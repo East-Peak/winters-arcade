@@ -20,7 +20,7 @@ export const MAX_FIELD = 20;
 /** The sizes `?field=` offers. */
 export const FIELD_SIZES = [MIN_FIELD, DEFAULT_FIELD, MAX_FIELD] as const;
 
-type Reserve = Omit<RiderPlan, 'slot'>;
+type Reserve = Omit<RiderPlan, 'slot'> & { readonly start: number };
 
 const ab = (climb: number, flat: number, sprint: number, endurance: number): Abilities => ({
   climb,
@@ -33,6 +33,7 @@ const reserve = (
   id: string,
   name: string,
   ally: string,
+  start: number,
   strength: number,
   abilities: Abilities,
   lane: number,
@@ -50,6 +51,7 @@ const reserve = (
   attackBy: attacks.map(([, by]) => by),
   takesBottle: traits.takesBottle ?? true,
   ...(traits.timid && { timid: true }),
+  start,
   ally,
   tactics,
 });
@@ -67,7 +69,8 @@ export const RESERVES: readonly Reserve[] = [
     'anvil',
     'The Anvil',
     'cobalt',
-    1.09,
+    0.84,
+    1.075,
     ab(0.95, 1.07, 0.97, 1.01),
     1.4,
     [['line', -150]],
@@ -78,7 +81,8 @@ export const RESERVES: readonly Reserve[] = [
     'switchback',
     'Switchback',
     'cobalt',
-    1.05,
+    0.68,
+    1.09,
     ab(1.09, 0.95, 0.97, 0.99),
     2.1,
     [
@@ -92,11 +96,12 @@ export const RESERVES: readonly Reserve[] = [
     'tempo',
     'Tempo',
     'lime',
-    1.06,
+    0.44,
+    1.075,
     ab(1.0, 1.03, 0.95, 1.01),
     1.7,
     [
-      ['kom', -240],
+      ['kom', -560],
       ['line', -145],
     ],
     { care: 2, willing: 0.7, bridges: false, pull: 14, floor: 0.35 },
@@ -105,7 +110,8 @@ export const RESERVES: readonly Reserve[] = [
     'yoyo',
     'Yo-Yo',
     'lime',
-    1.03,
+    0.04,
+    1.019,
     ab(1.04, 0.99, 0.99, 0.98),
     2.5,
     [
@@ -120,7 +126,8 @@ export const RESERVES: readonly Reserve[] = [
     'sprocket',
     'Sprocket',
     'cream',
-    1.055,
+    0.2,
+    1.019,
     ab(0.95, 0.97, 1.08, 0.99),
     1.5,
     [
@@ -135,12 +142,14 @@ export const RESERVES: readonly Reserve[] = [
     'latebloomer',
     'Late Bloomer',
     'cream',
-    1.07,
+    0.76,
+    1.097,
     ab(0.97, 0.99, 1.04, 1.02),
     2.0,
     [
+      ['kom', -140],
+      ['kom', -45],
       ['line', -175],
-      ['line', -138],
     ],
     { care: 2.5, willing: 0.5, bridges: true, pull: 10, floor: 0.45 },
   ),
@@ -148,6 +157,7 @@ export const RESERVES: readonly Reserve[] = [
     'kettle',
     'The Kettle',
     'maroon',
+    0.64,
     1.08,
     ab(0.95, 1.09, 0.97, 1.0),
     1.2,
@@ -159,6 +169,7 @@ export const RESERVES: readonly Reserve[] = [
     'halfwheel',
     'Half-Wheel',
     'maroon',
+    0.16,
     1.04,
     ab(1.02, 1.01, 0.98, 1.03),
     2.3,
@@ -172,6 +183,7 @@ export const RESERVES: readonly Reserve[] = [
     'crosswind',
     'Crosswind',
     'orchid',
+    0.4,
     1.065,
     ab(0.99, 1.03, 0.98, 1.04),
     1.9,
@@ -185,6 +197,7 @@ export const RESERVES: readonly Reserve[] = [
     'barnacle',
     'The Barnacle',
     'orchid',
+    0.48,
     1.06,
     ab(0.96, 0.96, 1.09, 0.99),
     1.7,
@@ -201,6 +214,7 @@ export const RESERVES: readonly Reserve[] = [
     'tailwind',
     'Tailwind',
     'lilac',
+    0.24,
     1.045,
     ab(1.06, 0.98, 0.98, 0.98),
     2.6,
@@ -215,6 +229,7 @@ export const RESERVES: readonly Reserve[] = [
     'elbows',
     'Elbows',
     'lilac',
+    0.56,
     1.075,
     ab(0.97, 0.97, 1.05, 0.98),
     1.6,
@@ -228,6 +243,7 @@ export const RESERVES: readonly Reserve[] = [
     'hinge',
     'The Hinge',
     'olive',
+    0.32,
     1.05,
     ab(1.04, 0.97, 0.97, 1.01),
     2.2,
@@ -241,6 +257,7 @@ export const RESERVES: readonly Reserve[] = [
     'coaster',
     'Coaster',
     'olive',
+    0.08,
     1.025,
     ab(1.01, 0.99, 0.98, 0.95),
     2.4,
@@ -255,15 +272,16 @@ export const RESERVES: readonly Reserve[] = [
 ];
 
 /**
- * How far back the six start in a bigger field, as a share of the grid: they keep their order and
- * spread through the front three quarters, which leaves the player just behind the middle.
- */
-const SIX_REACH = 0.75;
-
-/**
- * The field of `size` riders: the six, then the reserves, with start slots dealt through the whole
- * grid (the six keep their own order among themselves, the reserves theirs). Sizes are even, from
- * six to twenty, twelve by default; six is `ROSTER` itself, not a copy.
+ * The field of `size` riders: the six, then the reserves, lined up on the grid in the order of each
+ * rider's own `start` (front to back). Sizes are even, from six to twenty, twelve by default; six is
+ * `ROSTER` itself, not a copy, and starts as it always did.
+ *
+ * The order is a handicap, not a ranking of strength: from the grid a rider in the first rows is on
+ * the front of the climb with clear road, and one in the last rows cannot get past a bunch strung
+ * out up the hill. Dealt in the old order (the six where they have always started, the reserves
+ * through the back) the three riders at the back won 0.7 to 1.4 % of the races the player did not,
+ * and the two at the front 19 and 22 %. So the strongest riders start at the back and the weak
+ * ones, who go early on the climb, at the front; the player stays just behind the middle.
  */
 export function fieldPlan(size: number = DEFAULT_FIELD): readonly RiderPlan[] {
   if (!Number.isInteger(size) || size % 2 !== 0 || size < MIN_FIELD || size > MAX_FIELD) {
@@ -272,13 +290,9 @@ export function fieldPlan(size: number = DEFAULT_FIELD): readonly RiderPlan[] {
     );
   }
   if (size === MIN_FIELD) return ROSTER;
-  const added = RESERVES.slice(0, size - MIN_FIELD);
-  const keyed = [
-    ...ROSTER.map((rider) => ({ rider, key: ((rider.slot + 0.5) / ROSTER.length) * SIX_REACH })),
-    ...added.map((rider, j) => ({ rider, key: (j + 0.5) / added.length })),
-  ];
-  const grid = [...keyed].sort((a, b) => a.key - b.key);
-  return keyed.map((entry) => ({ ...entry.rider, slot: grid.indexOf(entry) }));
+  const riders = [...ROSTER, ...RESERVES.slice(0, size - MIN_FIELD)];
+  const grid = [...riders].sort((a, b) => (a.start ?? NaN) - (b.start ?? NaN));
+  return riders.map((rider) => ({ ...rider, slot: grid.indexOf(rider) }));
 }
 
 /** `?field=6`, `=12` or `=20`: the size asked for, or the nearest on offer; twelve without it. */
