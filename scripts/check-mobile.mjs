@@ -18,10 +18,10 @@ const RUN_TIMEOUT_MS = 8 * 60_000;
 const FPS_SAMPLE_MS = 5000;
 // Where the game calls a rider over the yellow line (TUNING.centerline.overLineD).
 const YELLOW_LINE_D = -0.3;
-// The probe rider's lane: it steers right below LANE_LOW and lets go at LANE_BACK. Early enough that
+// The probe rider's lane: it steers back to LANE_CENTRE once it is, or is heading, below LANE_LOW or above 2.6. Early enough that
 // the fast right-hander's drift (over a metre before a touch lands) never takes it across the line.
 const LANE_LOW = 1.4;
-const LANE_BACK = 2.0;
+const LANE_CENTRE = 1.9;
 // Steering takes frames to land and the corner keeps pushing meanwhile, so the probe looks this far
 // ahead (seconds of its own sideways speed) before it decides it is near the edge.
 const LANE_LOOKAHEAD_S = 0.8;
@@ -514,6 +514,32 @@ async function steerHold(cdp, steer, dir, ms, until = null) {
     // Hold up to `ms`, and let go as soon as `until()` says the steering has done its job.
     for (const end = Date.now() + ms; Date.now() < end && !(await until());) await sleep(30);
   } else await sleep(ms);
+  await t.up(91);
+}
+
+/**
+ * Steer back to `target` with the thumb kept down: its drag follows the error each time `read()` says
+ * where the rider is (the drag is the steering: dead centre 6 px, full lock 40 px), so it eases off as it
+ * arrives instead of swinging past. Lets go within `tolerance` m of the target, when `read()` gives null
+ * (not racing), or after `ms`.
+ */
+async function steerToLane(cdp, steer, read, target, ms, tolerance = 0.2) {
+  const DEAD = 6;
+  const FULL = 40;
+  const GAIN = 1.2; // full lock at 0.8 m off
+  const t = createTouches(cdp);
+  await t.down(91, steer.x, steer.y);
+  for (const end = Date.now() + ms; Date.now() < end;) {
+    const d = await read();
+    if (d === null || Math.abs(target - d) <= tolerance) break;
+    const u = Math.max(-1, Math.min(1, (target - d) * GAIN));
+    await t.move(
+      91,
+      steer.x + Math.sign(u) * (DEAD + 2 + Math.abs(u) * (FULL - DEAD - 2)),
+      steer.y,
+    );
+    await sleep(20);
+  }
   await t.up(91);
 }
 
@@ -2214,12 +2240,17 @@ async function runProfile(browser, url, profile) {
       const gap = last ? w.time - last.time : 0;
       const speed = gap > 0 && gap < 0.5 ? (w.d - last.d) / gap : 0;
       const ahead = w.d + LANE_LOOKAHEAD_S * speed;
-      const dir = w.d < LANE_LOW || ahead < LANE_LOW ? 1 : w.d > 2.6 || ahead > 2.6 ? -1 : 0;
-      if (dir === 0) return;
-      await steerHold(cdp, ctl.steer, dir, 1500, async () => {
-        const now = await winters(page);
-        return now?.mode !== 'racing' || (dir > 0 ? now.d >= LANE_BACK : now.d <= 2.1);
-      });
+      if (w.d >= LANE_LOW && ahead >= LANE_LOW && w.d <= 2.6 && ahead <= 2.6) return;
+      await steerToLane(
+        cdp,
+        ctl.steer,
+        async () => {
+          const now = await winters(page);
+          return now?.mode === 'racing' ? now.d : null;
+        },
+        LANE_CENTRE,
+        1500,
+      );
       lastLane = null; // the sideways speed it had before this correction says nothing now
     };
     // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
