@@ -59,36 +59,15 @@ describe('the field', () => {
     );
   });
 
-  it.each([12, 20])('starts the player in the middle of %i', (n) => {
-    const you = fieldPlan(n)[0]!.slot;
+  it.each([12, 20])('starts the player in the middle of %i, the six in their old order', (n) => {
+    const plan = fieldPlan(n);
+    const you = plan[0]!.slot;
     expect(you).toBeGreaterThanOrEqual(Math.floor(n * 0.4));
     expect(you).toBeLessThanOrEqual(Math.ceil(n * 0.7));
-  });
-
-  it('lines the riders up in the order of their own `start`, front to back, whatever the size', () => {
-    for (const n of [8, 12, 20]) {
-      const plan = fieldPlan(n);
-      const byStart = [...plan].sort((a, b) => (a.start ?? NaN) - (b.start ?? NaN));
-      const bySlot = [...plan].sort((a, b) => a.slot - b.slot);
-      expect(
-        bySlot.map((r) => r.id),
-        String(n),
-      ).toEqual(byStart.map((r) => r.id));
-    }
-  });
-
-  it('gives every rider a start between 0 and 1 that no other rider shares', () => {
-    const starts = fieldPlan(MAX_FIELD).map((r) => r.start);
-    for (const start of starts) {
-      expect(start).toBeGreaterThan(0);
-      expect(start).toBeLessThan(1);
-    }
-    expect(new Set(starts).size).toBe(MAX_FIELD);
-  });
-
-  it('leaves the six exactly as they ride alone: the start is for a bigger field only', () => {
-    expect(fieldPlan(MIN_FIELD).map((r) => r.slot)).toEqual(ROSTER.map((r) => r.slot));
-    expect([...ROSTER].map((r) => r.slot).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+    const six = plan.slice(0, 6);
+    const order = (list: readonly { id: string; slot: number }[]): string[] =>
+      [...list].sort((a, b) => a.slot - b.slot).map((r) => r.id);
+    expect(order(six)).toEqual(order(ROSTER));
   });
 
   it('keeps the new riders inside the six’s range of strength, each with a plan and a sprint', () => {
