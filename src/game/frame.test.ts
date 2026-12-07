@@ -48,7 +48,14 @@ describe('frameView', () => {
       ),
     };
     const cups = frameView(gone, gone, 1, 0, track).cups;
-    expect(cups.map((c) => c.kind)).toEqual(['ghost', 'respawning', 'ghost', 'ghost', 'ghost', 'ghost']);
+    expect(cups.map((c) => c.kind)).toEqual([
+      'ghost',
+      'respawning',
+      'ghost',
+      'ghost',
+      'ghost',
+      'ghost',
+    ]);
     expect(cups[1]).toMatchObject({ progress: 1 - 1 / GAME.pickups.respawn });
     const over = frameView(led, { ...led, phase: 'finished' }, 1, 0, track).cups;
     expect(over.every((c) => c.kind === 'solid')).toBe(true);
