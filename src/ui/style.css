@@ -1639,6 +1639,16 @@ body {
     text-align: center;
   }
 }
+/* The smallest tall phones: Register and Feedback take two lines here, so the logo and the gaps
+   give that height back and the title still needs no scrolling. */
+@media (max-aspect-ratio: 1 / 1) and (max-height: 620px) {
+  #stage.flyby-title .title-card {
+    gap: 4px;
+  }
+  #stage.flyby-title .title-card .logo {
+    font-size: 30px;
+  }
+}
 /* A short wide screen (a phone on its side): tighter, smaller type, the how-to over the right side. */
 @media (max-height: 480px) {
   #stage.flyby-title .title-card {
