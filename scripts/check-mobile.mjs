@@ -2108,6 +2108,16 @@ async function runProfile(browser, url, profile) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await page.locator('.hud-you').waitFor({ state: 'visible', timeout: 10_000 });
     await page.waitForTimeout(2000);
+    // Read on every frame in the page itself, so the seconds the loop spends steering or sampling are covered.
+    await page.evaluate(() => {
+      window.__lowest = { d: Infinity, s: 0 };
+      const tick = () => {
+        const w = window.__winters;
+        if (w?.mode === 'racing' && w.d < window.__lowest.d) window.__lowest = { d: w.d, s: w.s };
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
     const after = await audioStates(page);
     ledger.check(
       after.includes('running'),
@@ -2211,6 +2221,14 @@ async function runProfile(browser, url, profile) {
     }
 
     // ---- Race: keep the rider in the lane, tap BOOST twice, wait for the end screen ----
+    {
+      const at = await winters(page);
+      ledger.info(
+        scope,
+        'race loop starts',
+        `t=${round(at?.time ?? 0, 1)} s, s=${round(at?.s ?? 0)}, d=${round(at?.d ?? 0, 2)}, busts so far ${at?.busts}`,
+      );
+    }
     const deadline = Date.now() + RUN_TIMEOUT_MS;
     const results = page.getByRole('button', { name: /race again/i });
     let attackTapped = false;
@@ -2219,16 +2237,6 @@ async function runProfile(browser, url, profile) {
     let bubbleChecked = false;
     let maxBusts = 0;
     // The lowest lateral position the probe reached while racing: a legal rider never crosses the yellow line.
-    // Read on every frame in the page itself, so the seconds the loop spends steering or sampling are covered.
-    await page.evaluate(() => {
-      window.__lowest = { d: Infinity, s: 0 };
-      const tick = () => {
-        const w = window.__winters;
-        if (w?.mode === 'racing' && w.d < window.__lowest.d) window.__lowest = { d: w.d, s: w.s };
-        requestAnimationFrame(tick);
-      };
-      tick();
-    });
     let overAt = null;
     let podiumDone = false;
     const sampled = { climb: false, descent: false };
