@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AI } from '../game/ai';
 import { aiControl } from '../game/brain';
+import { RESERVES, fieldPlan } from '../game/field';
 import { stepRace } from '../game/race';
 import { scene } from '../game/testScene';
 import { loadTrack } from '../track';
@@ -153,5 +154,28 @@ describe('the braking numbers', () => {
     };
     const normal = lost();
     setting(['AI.contactDecel=8'], () => expect(lost()).not.toEqual(normal));
+  });
+});
+
+describe('the reserve riders', () => {
+  it('are reachable through ROSTER, by id, so a field of twelve can be tuned', () => {
+    const roster = realRoots().ROSTER as { id: string }[];
+    expect(roster.map((r) => r.id)).toEqual(
+      expect.arrayContaining(['diesel', 'sprocket', 'tempo']),
+    );
+    expect(new Set(roster.map((r) => r.id)).size).toBe(roster.length);
+  });
+
+  it('change the field the game builds, and only for the run', () => {
+    const before = fieldPlan(12).find((r) => r.id === 'sprocket')?.strength;
+    const original = RESERVES.find((r) => r.id === 'sprocket')?.strength;
+    applyOverrides(['ROSTER.sprocket.strength=1.01'], realRoots());
+    try {
+      expect(fieldPlan(12).find((r) => r.id === 'sprocket')?.strength).toBe(1.01);
+      expect(fieldPlan(6).some((r) => r.id === 'sprocket')).toBe(false);
+    } finally {
+      applyOverrides([`ROSTER.sprocket.strength=${original}`], realRoots());
+    }
+    expect(fieldPlan(12).find((r) => r.id === 'sprocket')?.strength).toBe(before);
   });
 });

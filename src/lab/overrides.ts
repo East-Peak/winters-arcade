@@ -1,5 +1,6 @@
 import { AI } from '../game/ai';
 import { GAME } from '../game/config';
+import { RESERVES } from '../game/field';
 import { ROSTER } from '../game/roster';
 import { LAB } from './policy';
 import { TUNING } from '../sim';
@@ -16,7 +17,8 @@ export interface OverrideRoots {
 }
 
 export function realRoots(): OverrideRoots {
-  return { GAME, TUNING, AI, LAB, ROSTER: ROSTER as unknown as object[] };
+  // The six and the six-plus reserves a field of twelve or more adds: `ROSTER.sprocket.strength=1.06` reaches either.
+  return { GAME, TUNING, AI, LAB, ROSTER: [...ROSTER, ...RESERVES] as unknown as object[] };
 }
 
 export interface ParsedOverride {

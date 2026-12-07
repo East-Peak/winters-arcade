@@ -62,7 +62,7 @@ const reserve = (
  * the sprint, and the eager who go too early. Balance has not been run on these: the numbers are a
  * first field to race against, for the league to tune.
  */
-const RESERVES: readonly Reserve[] = [
+export const RESERVES: readonly Reserve[] = [
   reserve(
     'anvil',
     'The Anvil',
