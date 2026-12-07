@@ -26,6 +26,12 @@ const knob = (path: string, lo: number, hi: number, step: number): Knob => ({
 });
 
 describe('reading a knob', () => {
+  it('finds a rider of the roster by its id, as `--set` does', () => {
+    const roots = { ...standIn(), ROSTER: [{ id: 'sprocket', strength: 1.055 }] };
+    expect(readKnob('ROSTER.sprocket.strength', roots)).toBe(1.055);
+    expect(() => readKnob('ROSTER.nobody.strength', roots)).toThrow(/nobody/);
+  });
+
   it('follows the same paths `--set` writes', () => {
     expect(readKnob('GAME.chase.bonus', standIn())).toBe(1.1);
     expect(readKnob('TUNING.effort.attackPower', standIn())).toBe(1.6);

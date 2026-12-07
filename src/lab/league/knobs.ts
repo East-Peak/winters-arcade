@@ -1,4 +1,4 @@
-import { applyOverrides, type OverrideRoots } from '../overrides';
+import { applyOverrides, step, type OverrideRoots } from '../overrides';
 
 /**
  * A number of the game the league may propose to change: where it lives (the path `--set` takes),
@@ -207,10 +207,11 @@ export function readKnob(path: string, roots: OverrideRoots): number {
   }
   let node: unknown = roots[rootName as keyof OverrideRoots];
   for (const key of rest) {
-    if (typeof node !== 'object' || node === null || !(key in node)) {
+    try {
+      node = step(node, key, path);
+    } catch {
       throw new Error(`knob ${path}: unknown path segment "${key}"`);
     }
-    node = (node as Record<string, unknown>)[key];
   }
   if (typeof node !== 'number') throw new Error(`knob ${path}: does not end on a number`);
   return node;

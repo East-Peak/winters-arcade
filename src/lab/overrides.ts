@@ -41,7 +41,8 @@ export function parseOverride(spec: string): ParsedOverride {
 
 type Bag = Record<string, unknown>;
 
-function step(node: unknown, key: string, whole: string): unknown {
+/** One step of a `--set` path: a key of an object, or (in a list) a rider's id or an index. */
+export function step(node: unknown, key: string, whole: string): unknown {
   if (Array.isArray(node)) {
     const byId = node.find((e) => typeof e === 'object' && e !== null && (e as Bag).id === key);
     if (byId !== undefined) return byId;
