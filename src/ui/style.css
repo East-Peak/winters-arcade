@@ -662,23 +662,30 @@ body {
  */
 @media (orientation: landscape) {
   .touch .hud-you {
-    column-gap: 6px;
+    column-gap: 4px;
+    padding-inline: 6px;
   }
+  /* The tag and the penalty take their own grid cells: the penalty sits under the place. */
   .touch .hud-flags {
-    gap: 4px;
-    overflow: hidden;
+    display: contents;
   }
   .touch .hud-tag {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 10px;
+    padding-inline: 3px;
   }
   .touch .hud-penalty {
-    flex: none;
+    grid-column: 1;
+    grid-row: 2;
+    line-height: 1;
   }
-  .touch .hud-chase {
-    font-size: 10px;
+  .touch .hud-you:has(.hud-penalty:not(:empty)) .hud-place {
+    grid-row: 1;
   }
 }
 /*
@@ -1672,6 +1679,12 @@ body {
   #stage.flyby-title .title-card .wind-line,
   #stage.flyby-title .title-card .fine {
     text-align: center;
+  }
+}
+/* A short tall screen (a 320x568 phone): Register and Feedback stack, so the menu gives up some air. */
+@media (max-height: 620px) {
+  #stage.flyby-title .title-card {
+    gap: 6px;
   }
 }
 /* A short wide screen (a phone on its side): tighter, smaller type, the how-to over the right side. */

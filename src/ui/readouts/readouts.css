@@ -797,8 +797,8 @@
 /* The scale stays readable: small tick numbers inside the lane, above their line, under the dots. */
 .touch .wr-tick-label {
   left: 1px;
-  top: -10px;
-  font-size: 9px;
+  top: -12px;
+  font-size: 11px;
 }
 .touch .wr-moto-box {
   width: 12px;
