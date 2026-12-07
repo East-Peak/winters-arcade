@@ -17,10 +17,20 @@ function lookKeyOf(ev: KeyboardEvent): 'shift' | 'c' | null {
  * Tracks the look-back keys on `win`. Like the race keys: a key aimed at a form or a link is its
  * own, Ctrl, Meta or Alt turns it into a shortcut, and losing focus, hiding the page or Cmd going
  * down (macOS swallows the keyups) lets go. Keys are not swallowed: Shift and C keep their meaning.
+ *
+ * A browser does not always deliver Shift's keyup (the release lands on another window, a system
+ * shortcut takes it, a keyboard drops it under several held keys), and the view then stayed looking
+ * back with no way round. Every key and pointer event says whether Shift is down, so any one that
+ * says it is not lets Shift go: with a steering key held that is within one key repeat.
  */
 export function createLookBackKey(win: Window, doc: Document): LookBackKey {
   const down = new Set<string>();
+  /** An event that says Shift is up lets it go, whatever happened to its keyup. */
+  const syncShift = (ev: KeyboardEvent | MouseEvent) => {
+    if (!ev.shiftKey) down.delete('shift');
+  };
   const onKeyDown = (ev: KeyboardEvent) => {
+    syncShift(ev);
     if (typeof ev.key === 'string' && ev.key.toLowerCase() === 'meta') {
       down.clear();
       return;
@@ -31,6 +41,7 @@ export function createLookBackKey(win: Window, doc: Document): LookBackKey {
     down.add(key);
   };
   const onKeyUp = (ev: KeyboardEvent) => {
+    syncShift(ev);
     const key = lookKeyOf(ev);
     if (key) down.delete(key);
   };
@@ -41,6 +52,8 @@ export function createLookBackKey(win: Window, doc: Document): LookBackKey {
   win.addEventListener('keydown', onKeyDown);
   win.addEventListener('keyup', onKeyUp);
   win.addEventListener('blur', release);
+  win.addEventListener('pointermove', syncShift);
+  win.addEventListener('pointerdown', syncShift);
   doc.addEventListener('visibilitychange', onVisibility);
   return {
     held: () => down.size > 0,
@@ -48,6 +61,8 @@ export function createLookBackKey(win: Window, doc: Document): LookBackKey {
       win.removeEventListener('keydown', onKeyDown);
       win.removeEventListener('keyup', onKeyUp);
       win.removeEventListener('blur', release);
+      win.removeEventListener('pointermove', syncShift);
+      win.removeEventListener('pointerdown', syncShift);
       doc.removeEventListener('visibilitychange', onVisibility);
       down.clear();
     },
