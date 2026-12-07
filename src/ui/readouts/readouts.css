@@ -722,6 +722,8 @@
   --wr-safe-l: var(--hud-l);
   --wr-safe-r: var(--hud-r);
   --wr-lane-w: 26px;
+  /* Room left of the lane for the tick numbers (right-aligned, "1:00" at 11px), so no dot ever covers one. */
+  --wr-tick-gutter: 20px;
   --wr-pitch: 11px;
   --wr-zz: 9px;
   --wr-dot: 9px;
@@ -787,16 +789,17 @@
   top: var(--hud-below);
   bottom: calc(100% - var(--ctl-action-t) + 12px);
   height: auto;
-  width: var(--hud-lad-w);
-  padding: 6px 3px 6px 8px;
+  width: calc(var(--hud-lad-w) + var(--wr-tick-gutter));
+  padding: 6px 3px 6px calc(8px + var(--wr-tick-gutter));
   gap: 0;
 }
 .touch .wr-radar-head {
   display: none;
 }
-/* The scale stays readable: small tick numbers inside the lane, above their line, under the dots. */
+/* The scale stays readable: tick numbers in the gutter left of the lane, above their line. */
 .touch .wr-tick-label {
-  left: 1px;
+  left: auto;
+  right: calc(100% - 5px);
   top: -12px;
   font-size: 11px;
 }
@@ -863,7 +866,7 @@
 /* The climb card: under the banners' slot, left of the rail. */
 .touch .wr-card {
   left: calc(var(--hud-l) + 6px);
-  right: calc(var(--hud-r) + var(--hud-lad-w) + 6px);
+  right: calc(var(--hud-r) + var(--hud-lad-w) + var(--wr-tick-gutter) + 6px);
   width: auto;
   margin-inline: 0;
   display: block;
@@ -906,20 +909,16 @@
   /* Landscape: the rail stands over EASE, on the side away from the road's centre. */
   .touch .wr-radar {
     right: auto;
-    left: calc(var(--ctl-ease-r) - var(--hud-lad-w));
+    left: calc(var(--ctl-ease-r) - var(--hud-lad-w) - var(--wr-tick-gutter));
     bottom: calc(100% - var(--ctl-ease-t) + 12px);
     /* The rail is only 64px: the gap label ("+22.7s", "−10:00") needs every pixel to stay inside it. */
-    padding-inline: 4px 3px;
+    padding-inline: calc(4px + var(--wr-tick-gutter)) 3px;
   }
   .touch .wr-labels {
     inset: 0 0 0 calc(var(--wr-lane-w) + 2px);
   }
   .touch .wr-label {
     font-size: 11px;
-  }
-  /* The lane is 22px here: the tick numbers use the rail's side padding to stay left of the dots. */
-  .touch .wr-tick-label {
-    left: -2px;
   }
   .touch[data-hand='left'] .wr-radar {
     left: var(--ctl-ease-l);
