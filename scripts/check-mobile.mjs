@@ -1,4 +1,4 @@
-/* global Event, document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
+/* global Event, document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL, requestAnimationFrame */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] [--bubble-only] [--touch-only] (--only desktop runs just the keyboard run)
@@ -2219,7 +2219,16 @@ async function runProfile(browser, url, profile) {
     let bubbleChecked = false;
     let maxBusts = 0;
     // The lowest lateral position the probe reached while racing: a legal rider never crosses the yellow line.
-    let minD = Infinity;
+    // Read on every frame in the page itself, so the seconds the loop spends steering or sampling are covered.
+    await page.evaluate(() => {
+      window.__lowest = { d: Infinity, s: 0 };
+      const tick = () => {
+        const w = window.__winters;
+        if (w?.mode === 'racing' && w.d < window.__lowest.d) window.__lowest = { d: w.d, s: w.s };
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
     let overAt = null;
     let podiumDone = false;
     const sampled = { climb: false, descent: false };
@@ -2325,7 +2334,6 @@ async function runProfile(browser, url, profile) {
         if (w.busts > maxBusts)
           ledger.info(scope, 'bust', `s=${round(w.s)} d=${round(w.d, 2)} t=${round(w.time, 1)} s`);
         maxBusts = Math.max(maxBusts, w.busts);
-        if (w.mode === 'racing') minD = Math.min(minD, w.d);
         await steerStep(w);
       }
       if (!bubbleChecked && (await page.locator('.bubble').isVisible())) {
@@ -2453,11 +2461,12 @@ async function runProfile(browser, url, profile) {
     if (profile.mustPlace) {
       ledger.check(maxBusts === 0, scope, 'probe-steered run has no busts', `busts=${maxBusts}`);
       // The premise of the check above, measured directly: the probe rode a legal line all the way.
+      const lowest = await page.evaluate(() => window.__lowest);
       ledger.check(
-        minD > YELLOW_LINE_D,
+        lowest.d > YELLOW_LINE_D,
         scope,
         'probe never crosses the yellow line',
-        `lowest d ${round(minD, 2)} m over the run (must stay above ${YELLOW_LINE_D})`,
+        `lowest d ${round(lowest.d, 2)} m (at s ${round(lowest.s)}) over the run, read every frame (must stay above ${YELLOW_LINE_D})`,
       );
     }
     await checkNoOverflow(page, scope, 'results');
