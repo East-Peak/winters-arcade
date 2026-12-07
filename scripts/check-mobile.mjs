@@ -2314,10 +2314,11 @@ async function runProfile(browser, url, profile) {
           // No KOM to sample around: the failure above is the result.
         } else if (!sampled.climb && w.s >= climbFrom && w.s < komAt - 100) {
           sampled.climb = true;
-          await sampleNow('climb');
+          // Steered while it is read: the sample takes seconds and the road does not wait.
+          await steeredWhile(() => sampleNow('climb'));
         } else if (!sampled.descent && w.s >= komAt + 200) {
           sampled.descent = true;
-          await sampleNow('descent');
+          await steeredWhile(() => sampleNow('descent'));
         }
       }
       if (w) {
