@@ -36,12 +36,14 @@ function atCup(ahead: number, matches = 1, burning = 0): Race {
     ),
   };
 }
-/** Who took the first cup within a second, or -1. */
-function taker(race: Race): number {
+/** Who took cup `index` (the first when not named) within a second, or -1. */
+function taker(race: Race, index?: number): number {
   let r = race;
   for (let i = 0; i < 60; i++) {
     r = stepRace(r, { steer: 0, action: false }, track);
-    const pickup = r.events.find((e) => e.type === 'pickup');
+    const pickup = r.events.find(
+      (e) => e.type === 'pickup' && (index === undefined || e.index === index),
+    );
     if (pickup && pickup.type === 'pickup') return pickup.rider;
   }
   return -1;
@@ -147,12 +149,12 @@ describe('mode 6: the leader leaves the cups only until the last KOM of the race
 
   it('bars the leader on the way up and lets it take a cup once over the top', () => {
     pickups.leaderTakes = 6;
-    // The slice's KOM is at 1,100 m: three cups before it, two after.
+    // The slice's KOM is at 1,100 m: three cups before it, three after.
     expect(track.course.pieces.find((p) => p.kind === 'kom')).toMatchObject({ at: 1100 });
-    expect(taker(leadsOnto(0))).toBe(-1);
-    expect(taker(leadsOnto(2))).toBe(-1);
-    expect(taker(leadsOnto(3))).toBe(0);
-    expect(taker(leadsOnto(4))).toBe(0);
+    expect(taker(leadsOnto(0), 0)).toBe(-1);
+    expect(taker(leadsOnto(2), 2)).toBe(-1);
+    expect(taker(leadsOnto(3), 3)).toBe(0);
+    expect(taker(leadsOnto(5), 5)).toBe(0);
     // A rider who is not leading takes one anywhere, as under every leader rule.
     expect(taker(atCup(40))).toBe(0);
   });
@@ -178,11 +180,11 @@ describe('mode 7: past the last KOM only a leader who is clear takes a cup', () 
   it('bars every leader before the top, and after it the leader on the front of a bunch', () => {
     Object.assign(pickups, { leaderTakes: 7, leaderClear: 2 });
     // Before the 1,100 m KOM: a leader 100 m clear still leaves the cup.
-    expect(taker(leadsBy(0, 100))).not.toBe(0);
+    expect(taker(leadsBy(0, 100), 0)).not.toBe(0);
     // Past it: 100 m at 15 m/s is over six seconds clear, a breakaway, and it may refuel.
-    expect(taker(leadsBy(3, 100))).toBe(0);
+    expect(taker(leadsBy(3, 100), 3)).toBe(0);
     // Past it with a wheel ten metres behind (0.7 s): the front of a bunch, and the cup stays.
-    expect(taker(leadsBy(3, 10))).not.toBe(0);
+    expect(taker(leadsBy(3, 10), 3)).not.toBe(0);
   });
 });
 
