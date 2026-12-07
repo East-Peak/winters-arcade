@@ -2234,12 +2234,15 @@ async function runProfile(browser, url, profile) {
     // Steering end to end: a drag held at full lock must move the rider laterally.
     const lateral = async (dir) => {
       const d0 = (await winters(page))?.d;
-      await steerHold(cdp, ctl.steer, dir, 600);
+      // Let go once it has moved 0.8 m (the check wants 0.5): a held full lock goes 3 m or more, over the line.
+      await steerHold(cdp, ctl.steer, dir, 600, async () => {
+        const now = (await winters(page))?.d;
+        return now === undefined || d0 === undefined || Math.abs(now - d0) >= 0.8;
+      });
       await sleep(150);
       const d1 = (await winters(page))?.d;
       return { d0, d1 };
     };
-    // Right first, then left: the left drag lands back near mid-lane, not over the yellow line.
     const right = await lateral(1);
     ledger.check(
       right.d0 !== undefined && right.d1 - right.d0 >= 0.5,
