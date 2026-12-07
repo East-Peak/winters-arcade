@@ -6,6 +6,7 @@ import { PERSONAS, type PersonaId } from './personas';
 import { assemble, planJobs, runJob, selection, type Job, type LabResults } from './plan';
 import type { RaceRecord } from './play';
 import { renderReport } from './report';
+import { SCENARIOS } from './scenarios';
 import {
   ENFORCED_TARGETS,
   evaluateTargets,
@@ -26,6 +27,8 @@ export interface LabOptions {
   /** null = every persona. */
   personas: PersonaId[] | null;
   only: Only;
+  /** null = the family `only` picks; else just these scenarios (and the personas named, none by default). */
+  scenarios: string[] | null;
   set: string[];
   json: string | null;
   /** Put every race record in the JSON, not just the summaries. */
@@ -42,6 +45,7 @@ export function defaultOptions(): LabOptions {
     seed: 1,
     personas: null,
     only: 'all',
+    scenarios: null,
     set: [],
     json: null,
     raw: false,
@@ -98,6 +102,18 @@ export function parseArgs(argv: readonly string[]): LabOptions {
           throw new Error(`--only must be one of ${ONLY.join(', ')}, got "${v}"`);
         }
         o.only = v as Only;
+        break;
+      }
+      case '--scenario': {
+        const ids = value().split(',');
+        for (const id of ids) {
+          if (!SCENARIOS.some((s) => s.id === id)) {
+            throw new Error(
+              `unknown scenario "${id}" (one of ${SCENARIOS.map((s) => s.id).join(', ')})`,
+            );
+          }
+        }
+        o.scenarios = ids;
         break;
       }
       case '--course': {

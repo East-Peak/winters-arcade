@@ -34,6 +34,15 @@ describe('selection', () => {
     expect(s.scenarios).not.toContain('drop-2-500');
   });
 
+  it('--scenario runs just those scenarios, and only the personas asked for', () => {
+    const s = selection(opts({ scenarios: ['drop-4-summit'] }));
+    expect(s.scenarios).toEqual(['drop-4-summit']);
+    expect(s.personas).toEqual([]);
+    expect(selection(opts({ scenarios: ['bust'], personas: ['casual'] })).personas).toEqual([
+      'casual',
+    ]);
+  });
+
   it('--persona restricts the personas that are run and reported', () => {
     expect(selection(opts({ personas: ['casual', 'expert'] })).personas).toEqual([
       'casual',

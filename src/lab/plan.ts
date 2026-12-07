@@ -29,6 +29,9 @@ export interface Selection {
 export function selection(options: LabOptions): Selection {
   const wanted = options.personas ?? [...PERSONAS];
   const all = SCENARIOS.map((s) => s.id);
+  if (options.scenarios !== null) {
+    return { personas: options.personas ?? [], scenarios: [...options.scenarios] };
+  }
   switch (options.only) {
     case 'personas':
       return { personas: wanted, scenarios: [] };

@@ -7,6 +7,7 @@ unchanged). No game code was touched.
 ```
 npm run balance                                   # everything, 500 races each, ~2 min on 8 threads
 npm run balance -- --only targets                 # just what the targets table reads
+npm run balance -- --scenario drop-4-summit,ablate-cups   # just those scenarios (and any --persona named)
 npm run balance -- --races 100 --seed 7           # quicker / another seed
 npm run balance -- --persona casual,expert --only personas
 npm run balance -- --set GAME.chase.bonus=0.6 --set TUNING.draft.maxReduction=0.35 \

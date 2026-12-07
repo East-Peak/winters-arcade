@@ -60,6 +60,15 @@ describe('parseArgs', () => {
     });
   });
 
+  it('--scenario names the scenarios to run, and refuses one that does not exist', () => {
+    expect(parseArgs(['--scenario', 'drop-4-summit,ablate-cups']).scenarios).toEqual([
+      'drop-4-summit',
+      'ablate-cups',
+    ]);
+    expect(defaultOptions().scenarios).toBeNull();
+    expect(() => parseArgs(['--scenario', 'nope'])).toThrow(/unknown scenario/i);
+  });
+
   it('fails loudly on anything it does not know', () => {
     expect(() => parseArgs(['--bogus'])).toThrow(/unknown option/i);
     expect(() => parseArgs(['--races'])).toThrow(/needs a value/i);
