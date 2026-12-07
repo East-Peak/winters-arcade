@@ -20,8 +20,11 @@ const FPS_SAMPLE_MS = 5000;
 const YELLOW_LINE_D = -0.3;
 // The probe rider's lane: it steers right below LANE_LOW and lets go at LANE_BACK. Early enough that
 // the fast right-hander's drift (over a metre before a touch lands) never takes it across the line.
-const LANE_LOW = 1.6;
+const LANE_LOW = 1.4;
 const LANE_BACK = 2.0;
+// Steering takes frames to land and the corner keeps pushing meanwhile, so the probe looks this far
+// ahead (seconds of its own sideways speed) before it decides it is near the edge.
+const LANE_LOOKAHEAD_S = 0.8;
 const IG_UA_SUFFIX =
   ' Instagram 330.0.0.12.113 (iPhone14,5; iOS 16_6; en_US; en-US; scale=3.00; 1170x2532; 570000000)';
 
@@ -2203,14 +2206,21 @@ async function runProfile(browser, url, profile) {
     // in the middle of the lane (at most 1.5 s). A fixed 200 ms nudge is a fixed amount of steering
     // only while frames come quickly; the touch events wait for frames, so on the high picture's
     // software-drawn 15 to 30 fps the same nudge came late and short, and the rider crossed the line.
+    let lastLane = null;
     const steerStep = async (w) => {
       if (w?.mode !== 'racing') return;
-      const dir = w.d < LANE_LOW ? 1 : w.d > 2.6 ? -1 : 0;
+      const last = lastLane;
+      lastLane = { d: w.d, time: w.time };
+      const gap = last ? w.time - last.time : 0;
+      const speed = gap > 0 && gap < 0.5 ? (w.d - last.d) / gap : 0;
+      const ahead = w.d + LANE_LOOKAHEAD_S * speed;
+      const dir = w.d < LANE_LOW || ahead < LANE_LOW ? 1 : w.d > 2.6 || ahead > 2.6 ? -1 : 0;
       if (dir === 0) return;
       await steerHold(cdp, ctl.steer, dir, 1500, async () => {
         const now = await winters(page);
         return now?.mode !== 'racing' || (dir > 0 ? now.d >= LANE_BACK : now.d <= 2.1);
       });
+      lastLane = null; // the sideways speed it had before this correction says nothing now
     };
     // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
     const steeredNap = async (ms) => {
