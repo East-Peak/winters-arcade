@@ -70,11 +70,8 @@ const slice: CourseDefinition = {
     { kind: 'cup', id: 'cup-1', at: 430, d: 2.6 },
     { kind: 'cup', id: 'cup-2', at: 760, d: 0.9 },
     { kind: 'cup', id: 'cup-3', at: 985, d: 2.2 },
-    // Added for the twelve-rider release (balance): with five cups removing them cost the competent bot 9.0
-    // points of win rate; with this one on the descent, where the boosts have been spent, it costs more.
-    { kind: 'cup', id: 'cup-4', at: 1450, d: 2.4 },
-    { kind: 'cup', id: 'cup-5', at: 1560, d: 1.0 },
-    { kind: 'cup', id: 'cup-6', at: 1770, d: 2.7 },
+    { kind: 'cup', id: 'cup-4', at: 1560, d: 1.0 },
+    { kind: 'cup', id: 'cup-5', at: 1770, d: 2.7 },
     // Hay bales line the outside of the two big descent sweeps.
     { kind: 'bales', id: 'bales-1', from: 1220, to: 1450, side: 1 },
     { kind: 'bales', id: 'bales-2', from: 1660, to: 1900, side: -1 },
