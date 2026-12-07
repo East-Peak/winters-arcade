@@ -16,6 +16,12 @@ import { reportReadouts, reportWords, sampleReadouts, sampleWords } from './lib/
 const OUT = 'check-output';
 const RUN_TIMEOUT_MS = 8 * 60_000;
 const FPS_SAMPLE_MS = 5000;
+// Where the game calls a rider over the yellow line (TUNING.centerline.overLineD).
+const YELLOW_LINE_D = -0.3;
+// The probe rider's lane: it steers right below LANE_LOW and lets go at LANE_BACK. Early enough that
+// the fast right-hander's drift (over a metre before a touch lands) never takes it across the line.
+const LANE_LOW = 1.6;
+const LANE_BACK = 2.0;
 const IG_UA_SUFFIX =
   ' Instagram 330.0.0.12.113 (iPhone14,5; iOS 16_6; en_US; en-US; scale=3.00; 1170x2532; 570000000)';
 
@@ -2183,6 +2189,8 @@ async function runProfile(browser, url, profile) {
     let burnChecked = false;
     let bubbleChecked = false;
     let maxBusts = 0;
+    // The lowest lateral position the probe reached while racing: a legal rider never crosses the yellow line.
+    let minD = Infinity;
     let overAt = null;
     let podiumDone = false;
     const sampled = { climb: false, descent: false };
@@ -2197,11 +2205,11 @@ async function runProfile(browser, url, profile) {
     // software-drawn 15 to 30 fps the same nudge came late and short, and the rider crossed the line.
     const steerStep = async (w) => {
       if (w?.mode !== 'racing') return;
-      const dir = w.d < 1.0 ? 1 : w.d > 2.6 ? -1 : 0;
+      const dir = w.d < LANE_LOW ? 1 : w.d > 2.6 ? -1 : 0;
       if (dir === 0) return;
       await steerHold(cdp, ctl.steer, dir, 1500, async () => {
         const now = await winters(page);
-        return now?.mode !== 'racing' || (dir > 0 ? now.d >= 1.6 : now.d <= 2.1);
+        return now?.mode !== 'racing' || (dir > 0 ? now.d >= LANE_BACK : now.d <= 2.1);
       });
     };
     // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
@@ -2275,6 +2283,7 @@ async function runProfile(browser, url, profile) {
         if (w.busts > maxBusts)
           ledger.info(scope, 'bust', `s=${round(w.s)} d=${round(w.d, 2)} t=${round(w.time, 1)} s`);
         maxBusts = Math.max(maxBusts, w.busts);
+        if (w.mode === 'racing') minD = Math.min(minD, w.d);
         await steerStep(w);
       }
       if (!bubbleChecked && (await page.locator('.bubble').isVisible())) {
@@ -2399,8 +2408,16 @@ async function runProfile(browser, url, profile) {
       'results show a place',
       `${JSON.stringify(place)}${profile.mustPlace ? ' (steered by probe: a placing is required here)' : ''}`,
     );
-    if (profile.mustPlace)
+    if (profile.mustPlace) {
       ledger.check(maxBusts === 0, scope, 'probe-steered run has no busts', `busts=${maxBusts}`);
+      // The premise of the check above, measured directly: the probe rode a legal line all the way.
+      ledger.check(
+        minD > YELLOW_LINE_D,
+        scope,
+        'probe never crosses the yellow line',
+        `lowest d ${round(minD, 2)} m over the run (must stay above ${YELLOW_LINE_D})`,
+      );
+    }
     await checkNoOverflow(page, scope, 'results');
     await checkScreenFit(page, scope, 'results', insets, fontNote);
     // A disqualified run has just been measured as it is; any other is measured as one too.
