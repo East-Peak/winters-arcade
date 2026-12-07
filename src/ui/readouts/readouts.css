@@ -722,8 +722,8 @@
   --wr-safe-l: var(--hud-l);
   --wr-safe-r: var(--hud-r);
   --wr-lane-w: 26px;
-  /* Room left of the lane for the tick numbers (right-aligned, "1:00" at 11px), so no dot ever covers one. */
-  --wr-tick-gutter: 20px;
+  /* Room left of the lane for the tick numbers (right-aligned, "1:00" is 19px at 11px), so no dot ever covers one. The rail's own padding supplies the rest. */
+  --wr-tick-gutter: 12px;
   --wr-pitch: 11px;
   --wr-zz: 9px;
   --wr-dot: 9px;
@@ -789,7 +789,7 @@
   top: var(--hud-below);
   bottom: calc(100% - var(--ctl-action-t) + 12px);
   height: auto;
-  width: calc(var(--hud-lad-w) + var(--wr-tick-gutter));
+  width: var(--hud-lad-w);
   padding: 6px 3px 6px calc(8px + var(--wr-tick-gutter));
   gap: 0;
 }
@@ -866,7 +866,7 @@
 /* The climb card: under the banners' slot, left of the rail. */
 .touch .wr-card {
   left: calc(var(--hud-l) + 6px);
-  right: calc(var(--hud-r) + var(--hud-lad-w) + var(--wr-tick-gutter) + 6px);
+  right: calc(var(--hud-r) + var(--hud-lad-w) + 6px);
   width: auto;
   margin-inline: 0;
   display: block;
@@ -895,6 +895,7 @@
 @media (orientation: landscape) {
   .touch .wr-root {
     --wr-lane-w: 22px;
+    --wr-tick-gutter: 16px;
     --wr-zz: 8px;
     --wr-dot: 8px;
     --wr-lone: 11px;
@@ -909,7 +910,7 @@
   /* Landscape: the rail stands over EASE, on the side away from the road's centre. */
   .touch .wr-radar {
     right: auto;
-    left: calc(var(--ctl-ease-r) - var(--hud-lad-w) - var(--wr-tick-gutter));
+    left: calc(var(--ctl-ease-r) - var(--hud-lad-w));
     bottom: calc(100% - var(--ctl-ease-t) + 12px);
     /* The rail is only 64px: the gap label ("+22.7s", "−10:00") needs every pixel to stay inside it. */
     padding-inline: calc(4px + var(--wr-tick-gutter)) 3px;

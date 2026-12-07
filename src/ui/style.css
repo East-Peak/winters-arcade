@@ -561,7 +561,8 @@ body {
   --hud-strip-h: 54px;
   /* The minimap is gone on phones; the race rail is this wide. */
   --hud-map-w: 0px;
-  --hud-lad-w: 76px;
+  /* The race rail: 12px of tick-number gutter (readouts.css, --wr-tick-gutter) and the lane with its labels. */
+  --hud-lad-w: 88px;
   --hud-strip-top: calc(var(--hud-top) + var(--hud-you-h) + 4px);
   --hud-below: calc(var(--hud-strip-top) + var(--hud-strip-h) + 6px);
 }
@@ -574,7 +575,7 @@ body {
     --hud-strip-top: var(--hud-top);
     --hud-strip-h: var(--hud-you-h);
     --hud-you-h: 52px;
-    --hud-lad-w: 64px;
+    --hud-lad-w: 80px;
     --hud-below: calc(var(--hud-top) + var(--hud-you-h) + 6px);
   }
 }
