@@ -1420,8 +1420,13 @@ async function checkOneJobPerThumb(page, scope, cdp, ctl) {
   // A steering thumb that drags one way, then wanders onto EASE, PUSH and BOOST: steering all
   // the way, never effort.
   for (const dir of [-1, 1]) {
+    // A gentle drag (12 px: a fifth of full lock, about 1 m/s) and, going left, from well over to the right:
+    // the ride lasts a couple of seconds, and full lock would carry the rider over the yellow line.
+    if (dir < 0) {
+      await steerToLane(cdp, ctl.steer, async () => (await state()).d ?? null, 3.4, 3000, 0.25);
+    }
     const steer = await ride(ctl.steer, [
-      { x: ctl.steer.x + dir * 44, y: ctl.steer.y },
+      { x: ctl.steer.x + dir * 12, y: ctl.steer.y },
       ctl.ease,
       ctl.push,
       ctl.boost,
