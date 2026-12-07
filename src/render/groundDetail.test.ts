@@ -5,9 +5,15 @@ import { withRunOut } from './runout';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
 import { createTerrainField } from './terrainField';
+import { MeshBuilder } from './meshBuilder';
 import {
+  addDetail,
+  addGrowth,
   DETAIL_CHUNK,
   detailChunks,
+  GROWTH_PIECES,
+  GROWTH_REACH,
+  growthSpans,
   PATCH_REACH,
   planDetail,
   TIGHT,
@@ -165,5 +171,51 @@ describe('the irrigation ditch of the valley', () => {
       const across = r.s1 > lane.s - lane.width / 2 && r.s0 < lane.s + lane.width / 2;
       expect(across, `ditch ${r.part} across the lane at ${r.s0}`).toBe(false);
     }
+  });
+});
+
+describe('the growth layer: tufts and flowers drawn apart from the flat ground', () => {
+  const input = { track, field, table, strips: roadside.strips, clear: avoid };
+  const triangles = (b: MeshBuilder): number => b.build().getAttribute('position').count / 3;
+
+  it('keeps tufts and flowers out of the flat ground mesh', () => {
+    const d = plan(2800, 3050);
+    const flat = new MeshBuilder();
+    addDetail(flat, d, input);
+    const bare = new MeshBuilder();
+    addDetail(bare, { ...d, tufts: [], flowers: [] }, input);
+    expect(triangles(flat)).toBe(triangles(bare));
+  });
+
+  it('draws every tuft and flower once in the pieces of a chunk, none twice', () => {
+    const d = plan(2800, 3050);
+    const whole = new MeshBuilder();
+    addGrowth(whole, d.tufts, d.flowers, input);
+    let sum = 0;
+    for (const [a, b] of growthSpans(2800, 3050)) {
+      const piece = new MeshBuilder();
+      addGrowth(
+        piece,
+        d.tufts.filter((t) => t.s >= a && t.s < b),
+        d.flowers.filter((f) => f.s >= a && f.s < b),
+        input,
+      );
+      sum += triangles(piece);
+    }
+    expect(triangles(whole)).toBeGreaterThan(1000);
+    expect(sum).toBe(triangles(whole));
+  });
+
+  it('cuts a chunk into equal pieces that meet end to end and cover it whole', () => {
+    const spans = growthSpans(2800, 3050);
+    expect(spans.length).toBe(GROWTH_PIECES);
+    expect(spans[0]![0]).toBe(2800);
+    expect(spans[spans.length - 1]![1]).toBe(3050);
+    for (let i = 1; i < spans.length; i++) expect(spans[i]![0]).toBe(spans[i - 1]![1]);
+  });
+
+  it('is not drawn beyond a reach where a 0.3 m tuft is under a pixel', () => {
+    expect(GROWTH_REACH).toBeGreaterThanOrEqual(150);
+    expect(GROWTH_REACH).toBeLessThanOrEqual(300);
   });
 });

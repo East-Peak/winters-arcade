@@ -26,6 +26,12 @@ import { surfaceAt } from './terrainMesh';
 
 /** A chunk is this many metres of the lap (its own mesh: one draw call, culled whole). */
 export const DETAIL_CHUNK = 250;
+/**
+ * Tufts and flowers (0.3 to 0.6 m) are left undrawn beyond this distance from the camera, metres: past it they are
+ * under a pixel and only cost triangles. They are drawn in this many pieces to a chunk, each culled on its own.
+ */
+export const GROWTH_REACH = 200;
+export const GROWTH_PIECES = 4;
 /** Tufts and flowers grow out to this lateral distance from the road, metres. */
 export const TUFT_REACH = 25;
 const TUFT_STEP = 4;
@@ -407,7 +413,7 @@ function mixColor(a: number, b: number, t: number): number {
   return (at(16) << 16) | (at(8) << 8) | at(0);
 }
 
-/** The plan as triangles on the ground: bands and furrows as quads, tufts and flowers as little cones. */
+/** The flat ground of the plan as triangles: bands, furrows and patches (the tufts and flowers are `addGrowth`). */
 export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput): void {
   const { track, field } = input;
   const at = (s: number, side: number, lateral: number, raise = 0): Vec3 => {
@@ -457,8 +463,27 @@ export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput):
       else b.tri(centre, c, a, p.color);
     }
   }
-  for (const t of plan.tufts) {
-    // A clump: four blades of different heights close together.
+}
+
+/** The spans [from, to) of the pieces a chunk's growth is drawn in. */
+export function growthSpans(from: number, to: number): [number, number][] {
+  const step = (to - from) / GROWTH_PIECES;
+  return Array.from({ length: GROWTH_PIECES }, (_, k) => [
+    k === 0 ? from : from + k * step,
+    k === GROWTH_PIECES - 1 ? to : from + (k + 1) * step,
+  ]);
+}
+
+/** Tufts as clumps of little cones and flowers as single ones, standing on the ground. */
+export function addGrowth(
+  b: MeshBuilder,
+  tufts: readonly Spot[],
+  flowers: readonly Spot[],
+  input: DetailInput,
+): void {
+  const { field } = input;
+  for (const t of tufts) {
+    // A clump: five blades of different heights close together.
     const y = surfaceAt(field, t.x, t.z);
     for (let k = 0; k < 5; k++) {
       const a = hash2(t.x, t.z, 67 + k) * Math.PI * 2;
@@ -470,15 +495,17 @@ export function addDetail(b: MeshBuilder, plan: DetailPlan, input: DetailInput):
       b.cone([t.x + dx, y - 0.02, t.z + dz], h * 0.26, 0, h, 3, t.color, a);
     }
   }
-  for (const f of plan.flowers) {
+  for (const f of flowers) {
     const y = surfaceAt(field, f.x, f.z);
     b.cone([f.x, y - 0.02, f.z], f.size * 0.45, 0, f.size, 4, f.color, hash2(f.x, f.z, 68) * 3);
   }
 }
 
 /**
- * The ground detail of a lap as a mesh to a chunk, each filled by the bakery after the first frame (the planning
- * and the triangles both wait): nothing of it costs the first frame, and the scene culls a chunk by its sphere.
+ * The ground detail of a lap as meshes to a chunk, each filled by the bakery after the first frame (the planning
+ * and the triangles both wait): nothing of it costs the first frame, and the scene culls a mesh by its sphere. The
+ * flat ground is one mesh to a chunk; the tufts and flowers are `GROWTH_PIECES` more, which the scene leaves out
+ * past `GROWTH_REACH` of the camera.
  */
 export function groundDetailJobs(
   input: DetailInput,
@@ -487,22 +514,30 @@ export function groundDetailJobs(
 ): BakeJob[] {
   return detailChunks(input.track.length).map(({ from, to }) => {
     const mid = toWorld(input.track, Math.min(from + DETAIL_CHUNK / 2, input.track.length), 0);
+    const centre = new Vector3(mid.x, mid.y, mid.z);
     // Empty until baked, but with a position attribute (the scene reads every mesh's) and a sphere to be culled by.
-    const empty = new BufferGeometry();
-    empty.setAttribute('position', new Float32BufferAttribute([], 3));
-    const mesh = new Mesh(empty, material);
-    mesh.name = 'ground-detail';
-    mesh.userData.far = true;
-    // Where the chunk will be, so the scene can cull it before it is built.
-    mesh.geometry.boundingSphere = new Sphere(
-      new Vector3(mid.x, mid.y, mid.z),
-      DETAIL_CHUNK / 2 + ROW_FAR + 40,
+    const placeholder = (name: string, radius: number, reach?: number): Mesh => {
+      const empty = new BufferGeometry();
+      empty.setAttribute('position', new Float32BufferAttribute([], 3));
+      const mesh = new Mesh(empty, material);
+      mesh.name = name;
+      mesh.userData.far = true;
+      if (reach !== undefined) mesh.userData.reach = reach;
+      // Where the mesh will be, so the scene can cull it before it is built.
+      mesh.geometry.boundingSphere = new Sphere(centre.clone(), radius);
+      group.add(mesh);
+      return mesh;
+    };
+    const flatMesh = placeholder('ground-detail', DETAIL_CHUNK / 2 + ROW_FAR + 40);
+    const spans = growthSpans(from, to);
+    const growthMeshes = spans.map(() =>
+      placeholder('ground-growth', DETAIL_CHUNK / 2 + TUFT_REACH + 40, GROWTH_REACH),
     );
-    group.add(mesh);
     let plan: DetailPlan | null = null;
-    let built: BufferGeometry | null = null;
+    let flat: BufferGeometry | null = null;
+    const growth: BufferGeometry[] = [];
     return {
-      centre: new Vector3(mid.x, mid.y, mid.z),
+      centre,
       units: [
         () => {
           plan = planDetail(input, from, to);
@@ -510,12 +545,26 @@ export function groundDetailJobs(
         () => {
           const b = new MeshBuilder();
           addDetail(b, plan!, input);
-          built = b.build();
+          flat = b.build();
         },
+        ...spans.map(([a, z], k) => () => {
+          const b = new MeshBuilder();
+          addGrowth(
+            b,
+            plan!.tufts.filter((t) => t.s >= a && t.s < z),
+            plan!.flowers.filter((f) => f.s >= a && f.s < z),
+            input,
+          );
+          growth[k] = b.build();
+        }),
       ],
       finish: () => {
-        mesh.geometry = built!;
-        mesh.geometry.computeBoundingSphere();
+        flatMesh.geometry = flat!;
+        flatMesh.geometry.computeBoundingSphere();
+        growthMeshes.forEach((mesh, k) => {
+          mesh.geometry = growth[k]!;
+          mesh.geometry.computeBoundingSphere();
+        });
       },
     };
   });

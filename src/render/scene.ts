@@ -49,7 +49,7 @@ import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
-import { FOG_FAR, fogHides } from './cull';
+import { beyondReach, FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
@@ -254,7 +254,8 @@ export class GameScene {
   private podium: ActivePodium | null = null;
   private built: { course: string; ms: number } | null = null;
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
-  private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
+  private tiles: { mesh: Mesh; reach: number | undefined }[] = [];
+  private readonly tileCentre = new Vector3();
   /** The crowds, each in a near and a far version: the distance picks one. */
   private crowds: PersonLod[] = [];
   /** The flat roadside things the pop-out probe follows, each with the tile mesh that draws it. */
@@ -397,16 +398,12 @@ export class GameScene {
     const tiles: GameScene['tiles'] = [];
     root.traverse((node) => {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
-      // A mesh the bakery has yet to fill carries the sphere it will fill: that one stands.
+      // A mesh the bakery has yet to fill carries the sphere it will fill; each frame reads the geometry's current one,
+      // so a mesh that is baked is culled by its own tight bound from then on.
       if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
-      const sphere = node.geometry.boundingSphere;
-      // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
-      if (sphere) {
-        tiles.push({
-          mesh: node,
-          centre: sphere.center.clone().add(node.position),
-          r: sphere.radius,
-        });
+      if (node.geometry.boundingSphere) {
+        const reach = node.userData.reach as number | undefined;
+        tiles.push({ mesh: node, reach });
       }
     });
     this.tiles = tiles;
@@ -977,7 +974,16 @@ export class GameScene {
     // The fog is solid at FOG_FAR of depth: a tile wholly deeper than that is not drawn.
     this.camera.getWorldDirection(this.forward);
     for (const tile of this.tiles) {
-      tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
+      const sphere = tile.mesh.geometry.boundingSphere;
+      if (!sphere) continue;
+      // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
+      const centre = this.tileCentre.copy(sphere.center).add(tile.mesh.position);
+      tile.mesh.visible =
+        !fogHides(this.camera.position, this.forward, centre, sphere.radius) &&
+        !(
+          tile.reach !== undefined &&
+          beyondReach(this.camera.position, centre, sphere.radius, tile.reach)
+        );
     }
     this.camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(
