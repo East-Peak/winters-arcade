@@ -526,7 +526,9 @@ async function steerHold(cdp, steer, dir, ms, until = null) {
 async function steerToLane(cdp, steer, read, target, ms, tolerance = 0.2) {
   const DEAD = 6;
   const FULL = 40;
-  const GAIN = 1.2; // full lock at 0.8 m off
+  // Sideways speed per metre off the lane is GAIN x 5.4 m/s. Frames and touch events lag by a third of a
+  // second or more on the software renderer, so the loop only stays calm below about 3 per second.
+  const GAIN = 0.35; // full lock at 2.9 m off
   const t = createTouches(cdp);
   await t.down(91, steer.x, steer.y);
   for (const end = Date.now() + ms; Date.now() < end;) {
