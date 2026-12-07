@@ -29,6 +29,8 @@ export interface LabOptions {
   only: Only;
   /** null = the family `only` picks; else just these scenarios (and the personas named, none by default). */
   scenarios: string[] | null;
+  /** Riders in every race, the player included; null = the shipped field. */
+  field: number | null;
   set: string[];
   json: string | null;
   /** Put every race record in the JSON, not just the summaries. */
@@ -46,6 +48,7 @@ export function defaultOptions(): LabOptions {
     personas: null,
     only: 'all',
     scenarios: null,
+    field: null,
     set: [],
     json: null,
     raw: false,
@@ -104,6 +107,9 @@ export function parseArgs(argv: readonly string[]): LabOptions {
         o.only = v as Only;
         break;
       }
+      case '--field':
+        o.field = count(2);
+        break;
       case '--scenario': {
         const ids = value().split(',');
         for (const id of ids) {

@@ -51,6 +51,20 @@ describe('selection', () => {
   });
 });
 
+describe('--field', () => {
+  it('rides every job at that field size, and none at the shipped size without it', () => {
+    expect(
+      planJobs(opts({ races: 5, field: 6, only: 'personas' })).every((j) => j.field === 6),
+    ).toBe(true);
+    expect(planJobs(opts({ races: 5, only: 'personas' })).some((j) => 'field' in j)).toBe(false);
+  });
+
+  it('a six-rider job races six riders', () => {
+    const [record] = runJob({ course: 'slice', persona: 'competent', from: 0, to: 1, field: 6 }, 1);
+    expect(record?.ids).toHaveLength(6);
+  });
+});
+
 describe('planJobs', () => {
   it('always adds the competent baseline when a scenario is run, and splits into chunks', () => {
     const jobs = planJobs(opts({ races: 25, only: 'scenarios' }), 10);
