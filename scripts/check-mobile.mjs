@@ -2118,133 +2118,8 @@ async function runProfile(browser, url, profile) {
       };
       tick();
     });
-    const after = await audioStates(page);
-    ledger.check(
-      after.includes('running'),
-      scope,
-      'audio running 2 s after first tap',
-      after.length
-        ? `${after.length} context(s): [${after.join(', ')}] (autoplay policy: user-gesture-required)`
-        : 'NO AudioContext was created',
-    );
-    await shot('2-play');
-    await checkNoOverflow(page, scope, 'play');
-    await checkControls(page, scope, insets);
-    await checkClearOfControls(page, scope, 'start');
-    await checkHud(page, scope, insets);
-    const started = await winters(page);
-    reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
-      s: started?.s ?? 0,
-      probe: started,
-      insets,
-      touchLandscape: !!profile.landscape,
-    });
-    await sampleFps(page, scope);
-
     // The thumbs press the controls' centres: the left thumb an arrow, the right PUSH or EASE.
     const ctl = await controlBoxes(page);
-    // Drags that must not scroll, zoom or pan the page: over the canvas, across the arrows, and
-    // up off PUSH.
-    await drag(page, cdp, scope, 'canvas', [vp.w / 2, vp.h * 0.1], [vp.w / 2, vp.h * 0.4]);
-    await drag(
-      page,
-      cdp,
-      scope,
-      'steering region',
-      [ctl.steer.x, ctl.steer.y],
-      [ctl.steer.x + 60, ctl.steer.y - 40],
-    );
-    await drag(page, cdp, scope, 'PUSH', [ctl.push.x, ctl.push.y], [ctl.push.x, ctl.push.y - 120]);
-    const down = (points) =>
-      cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: points.map(([x, y], i) => ({ x, y, id: i + 1 })),
-      });
-    const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    if (profile.easeTest) {
-      await measureEffort(page, scope, {
-        pushDown: () => down([[ctl.push.x, ctl.push.y]]),
-        easeDown: () => down([[ctl.ease.x, ctl.ease.y]]),
-        release: up,
-        touch: true,
-        ab,
-      });
-    }
-    await checkOneJobPerThumb(page, scope, cdp, ctl);
-    {
-      const pips = await readPips(page);
-      const c = countPips(pips);
-      ledger.check(
-        pips.length === 5,
-        scope,
-        'boost pips: five slots',
-        `pips ${JSON.stringify(pips)}; in hand ${c.hand}, lit ${c.lit}`,
-      );
-    }
-
-    // Steering end to end: a drag held at full lock must move the rider laterally.
-    const lateral = async (dir) => {
-      const d0 = (await winters(page))?.d;
-      await steerHold(cdp, ctl.steer, dir, 600);
-      await sleep(150);
-      const d1 = (await winters(page))?.d;
-      return { d0, d1 };
-    };
-    const right = await lateral(1);
-    ledger.check(
-      right.d0 !== undefined && right.d1 - right.d0 >= 0.5,
-      scope,
-      'dragging right moves the rider right',
-      `d ${round(right.d0, 2)} -> ${round(right.d1, 2)} m (need +0.5)`,
-    );
-    const left = await lateral(-1);
-    ledger.check(
-      left.d0 !== undefined && left.d0 - left.d1 >= 0.5,
-      scope,
-      'dragging left moves the rider left',
-      `d ${round(left.d0, 2)} -> ${round(left.d1, 2)} m (need -0.5)`,
-    );
-    {
-      const t = createTouches(cdp);
-      await t.down(1, ctl.steer.x, ctl.steer.y);
-      await sleep(150);
-      const whileHeld = await controlState(page);
-      await t.up(1);
-      await sleep(100);
-      const after = await controlState(page);
-      ledger.check(
-        whileHeld.held.join() === 'steer' && after.held.length === 0,
-        scope,
-        'steering region shows while held',
-        `while held=${whileHeld.held.join('+') || '-'}, after release=${after.held.join('+') || '-'}`,
-      );
-    }
-
-    // ---- Race: keep the rider in the lane, tap BOOST twice, wait for the end screen ----
-    {
-      const at = await winters(page);
-      ledger.info(
-        scope,
-        'race loop starts',
-        `t=${round(at?.time ?? 0, 1)} s, s=${round(at?.s ?? 0)}, d=${round(at?.d ?? 0, 2)}, busts so far ${at?.busts}`,
-      );
-    }
-    const deadline = Date.now() + RUN_TIMEOUT_MS;
-    const results = page.getByRole('button', { name: /race again/i });
-    let attackTapped = false;
-    let boostFrom = null;
-    let burnChecked = false;
-    let bubbleChecked = false;
-    let maxBusts = 0;
-    // The lowest lateral position the probe reached while racing: a legal rider never crosses the yellow line.
-    let overAt = null;
-    let podiumDone = false;
-    const sampled = { climb: false, descent: false };
-    let komAt = null;
-    let climbFrom = null;
-    let published = null;
-    let courseFailed = false;
-    const fills = {};
     // Keep the rider in the lane: from whichever side is near the edge, steer until the rider is back
     // in the middle of the lane (at most 1.5 s). A fixed 200 ms nudge is a fixed amount of steering
     // only while frames come quickly; the touch events wait for frames, so on the high picture's
@@ -2287,6 +2162,138 @@ async function runProfile(browser, url, profile) {
       }
       return running;
     };
+    const after = await audioStates(page);
+    ledger.check(
+      after.includes('running'),
+      scope,
+      'audio running 2 s after first tap',
+      after.length
+        ? `${after.length} context(s): [${after.join(', ')}] (autoplay policy: user-gesture-required)`
+        : 'NO AudioContext was created',
+    );
+    // The race is already running, so the rider keeps its lane through everything that only looks.
+    await steeredWhile(async () => {
+      await shot('2-play');
+      await checkNoOverflow(page, scope, 'play');
+      await checkControls(page, scope, insets);
+      await checkClearOfControls(page, scope, 'start');
+      await checkHud(page, scope, insets);
+    });
+    const started = await winters(page);
+    reportReadouts(ledger, scope, 'start', await steeredWhile(() => sampleReadouts(page, insets)), {
+      s: started?.s ?? 0,
+      probe: started,
+      insets,
+      touchLandscape: !!profile.landscape,
+    });
+    await steeredWhile(() => sampleFps(page, scope));
+
+    // Drags that must not scroll, zoom or pan the page: over the canvas, across the arrows, and
+    // up off PUSH.
+    await drag(page, cdp, scope, 'canvas', [vp.w / 2, vp.h * 0.1], [vp.w / 2, vp.h * 0.4]);
+    await drag(
+      page,
+      cdp,
+      scope,
+      'steering region',
+      [ctl.steer.x, ctl.steer.y],
+      [ctl.steer.x + 60, ctl.steer.y - 40],
+    );
+    await drag(page, cdp, scope, 'PUSH', [ctl.push.x, ctl.push.y], [ctl.push.x, ctl.push.y - 120]);
+    const down = (points) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: points.map(([x, y], i) => ({ x, y, id: i + 1 })),
+      });
+    const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    if (profile.easeTest) {
+      await measureEffort(page, scope, {
+        pushDown: () => down([[ctl.push.x, ctl.push.y]]),
+        easeDown: () => down([[ctl.ease.x, ctl.ease.y]]),
+        release: up,
+        touch: true,
+        ab,
+      });
+    }
+    await steerStep(await winters(page));
+    await checkOneJobPerThumb(page, scope, cdp, ctl);
+    await steerStep(await winters(page));
+    {
+      const pips = await readPips(page);
+      const c = countPips(pips);
+      ledger.check(
+        pips.length === 5,
+        scope,
+        'boost pips: five slots',
+        `pips ${JSON.stringify(pips)}; in hand ${c.hand}, lit ${c.lit}`,
+      );
+    }
+
+    // Steering end to end: a drag held at full lock must move the rider laterally.
+    const lateral = async (dir) => {
+      const d0 = (await winters(page))?.d;
+      await steerHold(cdp, ctl.steer, dir, 600);
+      await sleep(150);
+      const d1 = (await winters(page))?.d;
+      return { d0, d1 };
+    };
+    const right = await lateral(1);
+    await steerStep(await winters(page));
+    ledger.check(
+      right.d0 !== undefined && right.d1 - right.d0 >= 0.5,
+      scope,
+      'dragging right moves the rider right',
+      `d ${round(right.d0, 2)} -> ${round(right.d1, 2)} m (need +0.5)`,
+    );
+    const left = await lateral(-1);
+    ledger.check(
+      left.d0 !== undefined && left.d0 - left.d1 >= 0.5,
+      scope,
+      'dragging left moves the rider left',
+      `d ${round(left.d0, 2)} -> ${round(left.d1, 2)} m (need -0.5)`,
+    );
+    await steerStep(await winters(page));
+    {
+      const t = createTouches(cdp);
+      await t.down(1, ctl.steer.x, ctl.steer.y);
+      await sleep(150);
+      const whileHeld = await controlState(page);
+      await t.up(1);
+      await sleep(100);
+      const after = await controlState(page);
+      ledger.check(
+        whileHeld.held.join() === 'steer' && after.held.length === 0,
+        scope,
+        'steering region shows while held',
+        `while held=${whileHeld.held.join('+') || '-'}, after release=${after.held.join('+') || '-'}`,
+      );
+    }
+
+    // ---- Race: keep the rider in the lane, tap BOOST twice, wait for the end screen ----
+    {
+      const at = await winters(page);
+      ledger.info(
+        scope,
+        'race loop starts',
+        `t=${round(at?.time ?? 0, 1)} s, s=${round(at?.s ?? 0)}, d=${round(at?.d ?? 0, 2)}, busts so far ${at?.busts}`,
+      );
+    }
+    const deadline = Date.now() + RUN_TIMEOUT_MS;
+    const results = page.getByRole('button', { name: /race again/i });
+    let attackTapped = false;
+    let boostFrom = null;
+    let burnChecked = false;
+    let bubbleChecked = false;
+    let maxBusts = 0;
+    // The lowest lateral position the probe reached while racing: a legal rider never crosses the yellow line.
+    let overAt = null;
+    let podiumDone = false;
+    const sampled = { climb: false, descent: false };
+    let komAt = null;
+    let climbFrom = null;
+    let published = null;
+    let courseFailed = false;
+    const fills = {};
     const sampleNow = async (label) => {
       const d = await sampleReadouts(page, insets);
       const probe = await winters(page);
