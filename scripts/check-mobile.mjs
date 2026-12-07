@@ -2239,8 +2239,8 @@ async function runProfile(browser, url, profile) {
       const d1 = (await winters(page))?.d;
       return { d0, d1 };
     };
+    // Right first, then left: the left drag lands back near mid-lane, not over the yellow line.
     const right = await lateral(1);
-    await steerStep(await winters(page));
     ledger.check(
       right.d0 !== undefined && right.d1 - right.d0 >= 0.5,
       scope,
