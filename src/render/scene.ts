@@ -53,7 +53,7 @@ import { beyondReach, FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
-import { Bakery, type BakeJob } from './bakery';
+import { Bakery, bakesThisFrame, type BakeJob } from './bakery';
 import {
   buildPodiumSet,
   moodFor,
@@ -268,6 +268,9 @@ export class GameScene {
   private readonly frustum = new Frustum();
   private readonly projView = new Matrix4();
   private bakeNear = 0;
+  /** When the last frame was drawn, and how many frames in a row have gone without a bake slice. */
+  private lastDrawnAt = 0;
+  private bakeSkipped = 0;
   /** The longest bake unit seen, kept once the bakery is gone. */
   private bakeLongest = 0;
   private bakeLongestWas = '';
@@ -1021,8 +1024,14 @@ export class GameScene {
     this.sendLabels();
     // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.
     if (this.framesDrawn === 1) enableMotion();
+    const drawnAt = performance.now();
+    const gap = this.lastDrawnAt === 0 ? 0 : drawnAt - this.lastDrawnAt;
+    this.lastDrawnAt = drawnAt;
     if (this.framesDrawn++ > 0 && this.bakery) {
-      this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
+      if (bakesThisFrame(gap, this.bakeSkipped)) {
+        this.bakeSkipped = 0;
+        this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
+      } else this.bakeSkipped++;
       if (this.bakery.pending === 0) {
         this.bakeLongest = this.bakery.longestUnitMs;
         this.bakeLongestWas = this.bakery.longestWas;

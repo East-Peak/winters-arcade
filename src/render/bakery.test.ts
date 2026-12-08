@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { Bakery, type BakeJob } from './bakery';
+import { Bakery, bakesThisFrame, LONG_FRAME_MS, MAX_SKIPPED_FRAMES, type BakeJob } from './bakery';
 
 /** A clock the work itself moves: each unit costs what it says. */
 function world(costs: number[][], finishCost = 1) {
@@ -95,5 +95,31 @@ describe('a bakery given more jobs later', () => {
     bakery.step(1000, new Vector3(50, 0, 0));
     expect(log[0]).toBe('x.0');
     expect(bakery.pending).toBe(0);
+  });
+});
+
+describe('when a frame leaves room for baking', () => {
+  it('bakes after a frame that came in time, and skips one that ran long', () => {
+    expect(bakesThisFrame(16.7, 0)).toBe(true);
+    expect(bakesThisFrame(LONG_FRAME_MS, 0)).toBe(true);
+    expect(bakesThisFrame(33.4, 0)).toBe(false);
+    expect(bakesThisFrame(50, 2)).toBe(false);
+  });
+
+  it('never starves: of any run of long frames, at least one in every few bakes', () => {
+    let skipped = 0;
+    let baked = 0;
+    for (let frame = 0; frame < 400; frame++) {
+      if (bakesThisFrame(120, skipped)) {
+        baked++;
+        skipped = 0;
+      } else skipped++;
+    }
+    expect(MAX_SKIPPED_FRAMES).toBeLessThanOrEqual(4);
+    expect(baked).toBe(Math.floor(400 / (MAX_SKIPPED_FRAMES + 1)));
+  });
+
+  it('bakes a frame with no gap to judge (the first one after a load)', () => {
+    expect(bakesThisFrame(0, 0)).toBe(true);
   });
 });

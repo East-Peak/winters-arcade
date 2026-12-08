@@ -16,6 +16,20 @@ export interface BakeJob {
   readonly finish: () => void;
 }
 
+/** A frame that came after a gap longer than this, ms, is one that already ran long: it leaves no room for baking. */
+export const LONG_FRAME_MS = 24;
+/** At most this many frames in a row go without a bake slice, however long they run, so a bake can never starve. */
+export const MAX_SKIPPED_FRAMES = 3;
+
+/**
+ * Does the frame that has just been drawn make room for a bake slice? Not after a frame that ran long (the gap
+ * since the one before is over `LONG_FRAME_MS`): a slow phone would only have the slice added to a frame that is
+ * already late. But never more than `MAX_SKIPPED_FRAMES` frames in a row, so the bake still finishes.
+ */
+export function bakesThisFrame(gapMs: number, skipped: number): boolean {
+  return gapMs <= LONG_FRAME_MS || skipped >= MAX_SKIPPED_FRAMES;
+}
+
 /** Behind the rider, a job waits this much longer than one the same distance ahead, metres. */
 const BEHIND = 300;
 
