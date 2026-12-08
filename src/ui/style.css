@@ -1094,7 +1094,11 @@ body {
   display: grid;
   gap: 10px;
   width: min(100%, 520px);
-  /* More events than the space holds: the list scrolls in its own box, and the buttons below stay in view. */
+}
+/* More events than the space holds (five or more): the list scrolls in its own box, and the buttons
+   below stay in view. A short list is no scroll box: the room the box needs for the picked row's
+   outline reaches 4 px past the card on each side, which a phone counts as spilled. */
+.choices:has(> .btn.choice:nth-of-type(5)) {
   max-height: min(40vh, 300px);
   overflow-y: auto;
   overscroll-behavior: contain;

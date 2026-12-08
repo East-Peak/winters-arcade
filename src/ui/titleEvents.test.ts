@@ -245,9 +245,11 @@ describe('the title keys across events, variants and laps', () => {
 describe('a list of events longer than the space', () => {
   it('scrolls inside its own box, and keeps the picked row in view', () => {
     const css = readFileSync('src/ui/style.css', 'utf8');
-    const rule = /\n\.choices \{[^}]*\}/.exec(css)![0];
+    // Only a long list is a scroll box: the box's room for the outline would spill 4 px past the card on a phone.
+    const rule = /\n\.choices:has\(> \.btn\.choice:nth-of-type\(5\)\) \{[^}]*\}/.exec(css)![0];
     expect(rule).toMatch(/max-height:/);
     expect(rule).toMatch(/overflow-y: auto/);
+    expect(/\n\.choices \{[^}]*\}/.exec(css)![0]).not.toMatch(/margin: -4px|overflow-y/);
     const spy = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = spy;
     const s = titleScreen(game());

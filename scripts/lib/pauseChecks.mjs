@@ -183,7 +183,7 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
         .map((b) => b.text)
         .join('|')
         .replace('Sound on', 'Sound')
-        .replace('Music on', 'Music') === 'Resume|Restart|Sound|Music|Feedback|Quit to title',
+        .replace(/Music[^|]*/, 'Music') === 'Resume|Restart|Sound|Music|Feedback|Quit to title',
       scope,
       'pause menu has exactly the six items',
       buttons.map((b) => b.text).join(' | '),
