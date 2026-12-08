@@ -93,6 +93,12 @@ describe('execute --check', () => {
     expect(run.text).toContain('mistake.bust.cost');
   });
 
+  it('prints, and puts in the JSON, enforced ids that have no usable result', async () => {
+    const options = { ...defaultOptions(), races: 1, only: 'personas' as const, check: true };
+    const run = await execute(options, inlineRunner(options));
+    expect(run.json).toHaveProperty('enforcedInvalid', []);
+  });
+
   it('without --check the same run exits 0', async () => {
     const options = { ...defaultOptions(), races: 1, only: 'personas' as const };
     expect((await execute(options, inlineRunner(options))).exitCode).toBe(0);

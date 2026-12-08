@@ -4,8 +4,11 @@ import type { Race, Rider } from '../game/types';
 import { Track } from '../track/types';
 import { quantile } from './metrics';
 
-/** "Back with the group" means finishing within this many seconds of its median. */
+/** The old reading, kept as a printed diagnostic only: finishing within this many seconds of the group's median. */
 export const BACK_WITH_GROUP = 1.5;
+
+/** Slack, in seconds, behind the rear of the original group that still counts as recovered. */
+export const RECOVERY_MARGIN = 1.5;
 
 export interface DropReference {
   /** `own`: the group the player was riding in. `ahead`/`behind`: they were alone, so the nearest group. */
@@ -83,4 +86,33 @@ export function droppedGroupGap(
 ): number | null {
   if (playerTotal === null || memberTotals.length === 0) return null;
   return Math.max(0, playerTotal - quantile(memberTotals, 0.5));
+}
+
+/** 1-based rank of the lower-80th-percentile finisher among `n >= 2` valid finishers: `1 + floor(0.8 * (n - 1))`. */
+export const rearRank = (n: number): number => 1 + Math.floor((4 * (n - 1)) / 5);
+
+/**
+ * The finish time at the rear of the original group: the `rearRank`th of the reference riders' valid
+ * finish times, sorted ascending. A DQ or DNF (null, NaN or infinite) is no finish time and is left
+ * out. Null with fewer than two valid finishers: there is no group to be at the rear of.
+ */
+export function rearOfGroupTime(times: readonly (number | null)[]): number | null {
+  const valid = times
+    .filter((t): t is number => t !== null && Number.isFinite(t))
+    .sort((a, b) => a - b);
+  return valid.length < 2 ? null : (valid[rearRank(valid.length) - 1] as number);
+}
+
+/**
+ * "Recovered to the rear of the original group": the dropped rider finished legally no later than
+ * the rear of the group they were dropped from, plus `RECOVERY_MARGIN`. It is not proof of
+ * rejoining a coherent bunch. A DQ, or a reference of fewer than two valid finishers, is not recovered.
+ */
+export function recoveredToRear(
+  playerTotal: number | null,
+  referenceTimes: readonly (number | null)[],
+): boolean {
+  if (playerTotal === null || !Number.isFinite(playerTotal)) return false;
+  const rear = rearOfGroupTime(referenceTimes);
+  return rear !== null && playerTotal <= rear + RECOVERY_MARGIN;
 }

@@ -49,6 +49,12 @@ describe('renderReport', () => {
     expect(text).toContain('one bust on the descent');
   });
 
+  it('prints the drop table with the recovery rate, the thin-reference count and the old median reading', () => {
+    expect(text).toContain('recovered to the rear of the original group');
+    expect(text).toMatch(/thin ref/);
+    expect(text).toMatch(/old median/);
+  });
+
   it("prints each ablation's change in win and podium rate beside its time cost", () => {
     expect(text).toMatch(/Δ win/);
     expect(text).toMatch(/Δ podium/);
@@ -102,8 +108,10 @@ describe('renderReport: targets open at twelve riders', () => {
       expect(text).toContain(`OPEN ${p.id}`);
       expect(text).toContain(p.wanted);
       expect(text).toContain(p.pinned);
+      expect(text).toContain(`follow-up: ${p.followUp}`);
     }
-    expect(text).toContain('OWNER RULING NEEDED');
+    expect(text).toContain('ACCEPTED EXCEPTION (2026-12-07, twelve riders)');
+    expect(text).not.toContain('OWNER RULING NEEDED');
   });
 
   it('says to remove the pin when a pinned target is met again', () => {

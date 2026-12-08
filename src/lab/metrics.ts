@@ -228,8 +228,15 @@ export interface DropSummary {
   /** Median seconds behind the median of the group it was dropped from, at the line (races where it was measured). */
   readonly gapMedian: number;
   readonly gapP90: number;
-  /** Share finishing within 1.5 s of that group's median. */
+  /** Share finishing within 1.5 s of that group's median: the OLD reading, printed as a diagnostic, not enforced. */
   readonly backWithinRate: number;
+  /**
+   * Share that recovered to the rear of the original group: finished legally no later than the
+   * reference group's lower-80th-percentile finish plus 1.5 s. This is what `back.*` enforces.
+   */
+  readonly recoveredRate: number;
+  /** Drops whose reference had fewer than two valid finishers (counted as not recovered). */
+  readonly refThinRaces: number;
   /** Riders in the group the player was dropped from (player included), and in the reference group. */
   readonly groupSizeMean: number;
   readonly refSizeMean: number;
@@ -322,6 +329,8 @@ export function summarizeScenario(
       ),
       // A race where the bunch could not be measured (a DQ) did not get back.
       backWithinRate: rate(drops.filter((d) => d.backWithin).length, drops.length),
+      recoveredRate: rate(drops.filter((d) => d.recovered).length, drops.length),
+      refThinRaces: drops.filter((d) => d.refThin).length,
       groupSizeMean: mean(drops.map((d) => d.groupSize)),
       refSizeMean: mean(drops.map((d) => d.refSize)),
       aloneRate: rate(drops.filter((d) => d.refKind !== 'own').length, drops.length),

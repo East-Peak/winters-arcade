@@ -121,13 +121,44 @@ describe('summarizeScenario', () => {
           refKind: 'own' as const,
           refSize: 4,
           backWithin: gap !== null && gap <= 1.5,
+          recovered: gap !== null && gap <= 4,
+          refThin: false,
         },
       });
     const s = summarizeScenario(base, [drop(0.5), drop(3)]);
     expect(s.drop!.backWithinRate).toBe(0.5);
+    expect(s.drop!.recoveredRate).toBe(1);
+    expect(s.drop!.refThinRaces).toBe(0);
     expect(s.drop!.gapMedian).toBe(1.75);
     expect(s.drop!.refSizeMean).toBe(4);
     expect(s.drop!.groupSizeMean).toBe(5);
     expect(s.drop!.aloneRate).toBe(0);
+  });
+
+  it('counts a thin reference (fewer than two valid finishers) as not recovered, and reports how many', () => {
+    const drop = (recovered: boolean, refThin: boolean) =>
+      fakeRecord(4, {
+        drop: {
+          time: 0,
+          from: 0,
+          playerS: 0,
+          gapSeconds: 4,
+          groupSize: 2,
+          bunchGap: 0,
+          refKind: 'own' as const,
+          refSize: 1,
+          backWithin: true,
+          recovered,
+          refThin,
+        },
+      });
+    const s = summarizeScenario(base, [
+      drop(true, false),
+      drop(false, true),
+      drop(false, false),
+      drop(false, true),
+    ]);
+    expect(s.drop!.recoveredRate).toBe(0.25);
+    expect(s.drop!.refThinRaces).toBe(2);
   });
 });

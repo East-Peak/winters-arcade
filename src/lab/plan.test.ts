@@ -124,7 +124,7 @@ describe('--only targets', () => {
     const results = evaluateTargets({
       personas: Object.fromEntries(PERSONAS.map((id) => [id, p])),
       scenarios: Object.fromEntries(
-        [...TARGET_SCENARIOS, 'sly-gain'].map((id) => [id, { ...sc, drop: { backWithinRate: 1 } }]),
+        [...TARGET_SCENARIOS, 'sly-gain'].map((id) => [id, { ...sc, drop: { recoveredRate: 1 } }]),
       ),
       pooledField: { diesel: 0.2 },
     } as never);

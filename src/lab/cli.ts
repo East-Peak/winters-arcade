@@ -11,6 +11,7 @@ import {
   ENFORCED_TARGETS,
   evaluateTargets,
   failingEnforced,
+  invalidEnforced,
   openPinProblems,
   openPinReport,
   unmeasuredEnforced,
@@ -177,6 +178,7 @@ export async function execute(
   const targets = evaluateTargets(analysis.summaries);
   const misses = failingEnforced(targets);
   const unmeasured = unmeasuredEnforced(targets);
+  const invalid = invalidEnforced(targets);
   const pinProblems = openPinProblems(targets);
   const text = renderReport({
     options,
@@ -192,6 +194,7 @@ export async function execute(
     enforced: ENFORCED_TARGETS,
     enforcedMisses: misses.map((m) => m.id),
     enforcedUnmeasured: unmeasured.map((m) => m.id),
+    enforcedInvalid: invalid.map((m) => m.id),
     openPins: openPinReport(targets),
     openPinProblems: pinProblems,
     personas: analysis.summaries.personas,
@@ -206,7 +209,8 @@ export async function execute(
     targets,
     analysis,
     exitCode:
-      options.check && (misses.length > 0 || unmeasured.length > 0 || pinProblems.length > 0)
+      options.check &&
+      (misses.length > 0 || unmeasured.length > 0 || invalid.length > 0 || pinProblems.length > 0)
         ? 1
         : 0,
   };
