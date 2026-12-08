@@ -11,6 +11,16 @@ export interface KindRow {
   readonly musicLift: number;
 }
 
+/*
+ * How the densities were fitted (game metres per real metre), from the sectors Winters and the
+ * Cantelow slice ship:
+ *   rolling / false-flat  0.123  the five Winters flats pooled: 3,700 game m for 30,060 real m
+ *                                 (each ships between 0.105 and 0.147).
+ *   climb / kicker        0.121  the Cantelow climb: 800 game m for 6,598 real m. The only shipped
+ *                                 climb, so a short climb is a straight-line reading of it.
+ *   descent               0.26   a judgment: see below.
+ * Every sector is its real length times its kind's density, so length tracks the road.
+ */
 const ROLLING: KindRow = {
   // Winters' flats: 3,700 game metres for 30,060 real.
   density: 0.123,
@@ -50,8 +60,16 @@ export const KIND_TABLE: Readonly<Record<SectionKind, KindRow>> = {
   },
 };
 
-/** The shortest sector Winters ships (Allendale and the feed). A short section gets this, not a few metres. */
-export const MIN_SECTOR_GAME_M = 300;
+/**
+ * The shortest sector the table will make. Game length follows real length by the density of the
+ * kind, so a 417 m kicker (0.121 a metre: 50 game m) is far shorter than a 1.6 km climb (190); this
+ * floor only stops a sliver. Winters' shortest ships at 300, but those are flats and a feed: the
+ * floor is a third of that. The engine has not yet been shown a sector this short (a check owed).
+ */
+export const MIN_SECTOR_GAME_M = 100;
+
+/** The sector that ends at the feed zone holds the 300 m feed piece, as Winters' own feed sector does. */
+export const FEED_SECTOR_MIN_GAME_M = 300;
 
 /** One sector per section, contiguous in game and real metres. Game lengths round to ten metres. */
 export function buildSectors(facts: Facts): SectorConfig[] {
@@ -59,10 +77,8 @@ export function buildSectors(facts: Facts): SectorConfig[] {
   let game = 0;
   for (const s of facts.sections) {
     const row = KIND_TABLE[s.kind];
-    const length = Math.max(
-      MIN_SECTOR_GAME_M,
-      Math.round(((s.toM - s.fromM) * row.density) / 10) * 10,
-    );
+    const floor = Math.abs(s.toM - facts.feedM) < 1 ? FEED_SECTOR_MIN_GAME_M : MIN_SECTOR_GAME_M;
+    const length = Math.max(floor, Math.round(((s.toM - s.fromM) * row.density) / 10) * 10);
     sectors.push({
       name: s.id,
       gameStart: game,
@@ -78,6 +94,17 @@ export function buildSectors(facts: Facts): SectorConfig[] {
     game += length;
   }
   return sectors;
+}
+
+/** How sector length is set, in words, for the report. Read from the table, so it cannot drift. */
+export function lengthRuleLines(): string[] {
+  const d = (k: SectionKind): string => String(KIND_TABLE[k].density);
+  return [
+    `Game length of a sector is its real length times a density for its kind, rounded to ten metres, with a floor of ${MIN_SECTOR_GAME_M} game metres (${FEED_SECTOR_MIN_GAME_M} for the sector that ends at the feed zone, which holds the feed piece).`,
+    `Rolling and false flat: ${d('rolling')} game metres per real metre, the five Winters flats pooled (3,700 game m for 30,060 real m; each ships between 0.105 and 0.147).`,
+    `Climb and kicker: ${d('climb')} game metres per real metre, the Cantelow climb (800 game m for 6,598 real m). It is the only shipped climb, so a short climb is a straight-line reading of it.`,
+    `Descent: ${d('descent')} game metres per real metre, a judgment between the flats (${d('rolling')}) and Cantelow's showcase descent (0.559, 900 game m for 1,609 real m), so a long descent cannot take half a lap.`,
+  ];
 }
 
 type Axis = 'real' | 'game';

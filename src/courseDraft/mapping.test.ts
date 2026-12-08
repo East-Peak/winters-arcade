@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import berkeley from '../../courses-src/berkeley-hills/course.json';
 import { WINTERS_COURSE } from '../track/courses/winters';
-import { KIND_TABLE, MIN_SECTOR_GAME_M, buildSectors, gameToReal, realToGame } from './mapping';
+import {
+  FEED_SECTOR_MIN_GAME_M,
+  KIND_TABLE,
+  MIN_SECTOR_GAME_M,
+  buildSectors,
+  gameToReal,
+  realToGame,
+} from './mapping';
 import { parseSource, resolveFacts } from './source';
 
 const facts = resolveFacts(parseSource(berkeley), 30116);
@@ -48,9 +55,9 @@ describe('the table by kind', () => {
     );
   });
 
-  it('shortest sector is the shortest Winters ships', () => {
-    expect(MIN_SECTOR_GAME_M).toBe(
-      Math.min(...WINTERS_COURSE.sectors.map((s) => s.gameEnd - s.gameStart)),
+  it('keeps the shortest sector well under the shortest Winters ships, so a kicker can be short', () => {
+    expect(MIN_SECTOR_GAME_M).toBeLessThanOrEqual(
+      Math.min(...WINTERS_COURSE.sectors.map((s) => s.gameEnd - s.gameStart)) / 2,
     );
   });
 });
@@ -88,6 +95,39 @@ describe('buildSectors', () => {
   it('gives a short kicker the minimum rather than a few metres', () => {
     const baby = sectors.find((s) => s.name === 'baby-bear')!;
     expect(baby.gameEnd - baby.gameStart).toBe(MIN_SECTOR_GAME_M);
+  });
+
+  it('sizes sectors of one kind by their real length: Papa Bear over Mama Bear over Baby Bear', () => {
+    const len = (name: string) => {
+      const s = sectors.find((x) => x.name === name)!;
+      return s.gameEnd - s.gameStart;
+    };
+    expect(len('papa-bear')).toBeGreaterThan(len('mama-bear'));
+    expect(len('mama-bear')).toBeGreaterThan(len('baby-bear'));
+    // A 417 m kicker is clearly shorter than a 1.6 km climb.
+    expect(len('baby-bear')).toBeLessThanOrEqual(len('papa-bear') * 0.6);
+    // The long climb takes the game length its density says (0.121 a metre), to the nearest ten.
+    expect(len('castro-ranch-road')).toBe(Math.round((3692 * KIND_TABLE.climb.density) / 10) * 10);
+  });
+
+  it('no longer sets the four short Berkeley sections to one length', () => {
+    const lens = ['bear-creek-road', 'mama-bear', 'papa-bear', 'baby-bear'].map((n) => {
+      const s = sectors.find((x) => x.name === n)!;
+      return s.gameEnd - s.gameStart;
+    });
+    expect(new Set(lens).size).toBe(4);
+  });
+
+  it('gives the sector that ends at the feed zone room for the 300 m feed piece', () => {
+    const feedSector = sectors.find((s) => s.realEndM === Math.round(facts.feedM))!;
+    expect(feedSector.gameEnd - feedSector.gameStart).toBeGreaterThanOrEqual(
+      FEED_SECTOR_MIN_GAME_M,
+    );
+    const short = buildSectors({
+      ...facts,
+      feedM: facts.sections[0]!.toM,
+    });
+    expect(short[0]!.gameEnd - short[0]!.gameStart).toBeGreaterThanOrEqual(FEED_SECTOR_MIN_GAME_M);
   });
 });
 

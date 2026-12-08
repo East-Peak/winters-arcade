@@ -185,6 +185,8 @@ export interface ReportInput {
   readonly flags: readonly string[];
   /** Choices the rules made that a person should know of. */
   readonly notes?: readonly string[];
+  /** How sector lengths were set, one line each. */
+  readonly lengthRule?: readonly string[];
 }
 
 /** The report as markdown, the course beside the baseline. Deterministic: no dates. */
@@ -196,6 +198,7 @@ export function renderReport({
   rows,
   flags,
   notes = [],
+  lengthRule = [],
 }: ReportInput): string {
   const metrics: [string, (c: Card) => string][] = [
     ['Lap length, game metres', (c) => String(c.lapGameM)],
@@ -230,6 +233,9 @@ export function renderReport({
     ...(flags.length ? flags.map((f) => `- ${f}`) : ['- None.']),
     '',
     ...(notes.length ? ['## Notes', '', ...notes.map((n) => `- ${n}`), ''] : []),
+    ...(lengthRule.length
+      ? ['## How sector lengths are set', '', ...lengthRule.map((n) => `- ${n}`), '']
+      : []),
     '## Sectors',
     '',
     '| Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |',

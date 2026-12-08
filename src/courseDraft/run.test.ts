@@ -99,7 +99,15 @@ describe('runDraft on the shipped Winters course', () => {
   it('sets Berkeley beside Winters as shipped', () => {
     const berkeleyOut = runDraft({ ...berkeley, baseline });
     expect(berkeleyOut['report.md']).toContain('Winters (as shipped)');
-    expect(berkeleyOut['report.md']).toContain('| Lap length, game metres | 5180 | 6000 |');
+    expect(berkeleyOut['report.md']).toContain('| Lap length, game metres | 4710 | 6000 |');
+  });
+
+  it('states the densities and how they were fitted in the report', () => {
+    const text = runDraft({ ...berkeley, baseline })['report.md'] as string;
+    expect(text).toContain('## How sector lengths are set');
+    expect(text).toMatch(/Climb and kicker: 0\.121 game metres per real metre/);
+    expect(text).toMatch(/Cantelow climb/);
+    expect(text).toMatch(/floor of 100 game metres/);
   });
 
   it('refuses a baseline that has no shipped course', () => {

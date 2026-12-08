@@ -1,6 +1,7 @@
 import { compareToShipped } from './compare';
 import { compileDraft } from './compile';
 import { lapTrack, parseGpx } from './gpx';
+import { lengthRuleLines } from './mapping';
 import { flagsOf, makeCard, renderReport, sectorRows, type Card } from './report';
 import { resample } from './resample';
 import { renderReview } from './review';
@@ -62,6 +63,7 @@ export function runDraft(input: RunInput): Record<string, string> {
       rows,
       flags,
       notes: draft.notes,
+      lengthRule: lengthRuleLines(),
       ...(baseline && input.baseline && { baseline, baselineName: input.baseline.name }),
     }),
     'review.html': renderReview({

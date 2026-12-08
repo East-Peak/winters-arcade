@@ -107,8 +107,8 @@ describe('flagsOf', () => {
       row('long', 4000, 500),
     ];
     const text = flagsOf(card, rows, pieces, undefined).join('\n');
-    expect(text).toMatch(/baby-bear.*minimum \(300 m\)/);
-    expect(text).toMatch(/papa-bear.*minimum \(300 m\)/);
+    expect(text).toMatch(new RegExp(`baby-bear.*minimum \\(${MIN_SECTOR_GAME_M} m\\)`));
+    expect(text).toMatch(new RegExp(`papa-bear.*minimum \\(${MIN_SECTOR_GAME_M} m\\)`));
     expect(text).not.toMatch(/long.*minimum/);
     expect(text).toMatch(
       /baby-bear \(417 real m\) and papa-bear \(1,605 real m\) come out the same length/,
