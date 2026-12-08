@@ -4,9 +4,9 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 | Figure | Berkeley Hills Road Race (draft) | Winters (as shipped) |
 |---|---|---|
-| Lap length, game metres | 4710 | 6000 |
+| Lap length, game metres | 5230 | 6000 |
 | Lap length, real metres | 30116 | 40100 |
-| Estimated lap time (distance over a fixed 25 m/s) | 3:08 | 4:00 |
+| Estimated lap time (distance over a fixed 25 m/s) | 3:29 | 4:00 |
 | Share of the lap climbing (3 % over 300 m) | 15.1 % | 9.5 % |
 | Climbing, real metres | 470.9 | 427.2 |
 | Longest stretch with no decision, game metres | 600 | 1300 |
@@ -16,8 +16,7 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 ## Flags
 
 - Sector Over the top to Happy Valley Road: the grade cap flattens it (real max 7.0 % scaled past the cap, shown as 6.0 %).
-- Sector Baby Bear sits at the minimum (100 m) for 417 real m of road.
-- The finish (3400 m) is 1310 m short of the lap line (4710 m): the engine's separate finish must carry it.
+- The finish (3870 m) is 1360 m short of the lap line (5230 m): the engine's separate finish must carry it.
 
 ## Notes
 
@@ -25,20 +24,23 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 ## Race lengths
 
-The finish is short of the lap line, so N times up Papa Bear is N minus 1 laps plus the distance to the finish (3400 game m). Time is distance over a fixed 25 m/s, not a ridden time.
+The finish is short of the lap line, so N times up Papa Bear is N minus 1 laps plus the distance to the finish (3870 game m). Time is distance over a fixed 25 m/s, not a ridden time.
 
 | Race | Game metres | Estimated time |
 |---|---|---|
-| 1 time up Papa Bear | 3400 | 2:16 |
-| 2 times up Papa Bear | 8110 | 5:24 |
-| 3 times up Papa Bear | 12820 | 8:33 |
+| 1 time up Papa Bear | 3870 | 2:35 |
+| 2 times up Papa Bear | 9100 | 6:04 |
+| 3 times up Papa Bear | 14330 | 9:33 |
 
 ## How sector lengths are set
 
 - Game length of a sector is its real length times a density for its kind, rounded to ten metres, with a floor of 100 game metres (300 for the sector that ends at the feed zone, which holds the feed piece).
 - Rolling and false flat: 0.123 game metres per real metre, the five Winters flats pooled (3,700 game m for 30,060 real m; each ships between 0.105 and 0.147).
 - Climb and kicker: 0.121 game metres per real metre, the Cantelow climb (800 game m for 6,598 real m). It is the only shipped climb, so a short climb is a straight-line reading of it.
+- Floors by climb rank, in game metres, for a climb listed in course.json: decisive 500, named 300, kicker 150. A climb's sector takes the density length or its floor, whichever is larger; a climb's own gameLengthM in course.json replaces both.
+- What the engine needs (src/track/build.ts): a sector is a positive span in whole steps of 5 m (the engine's 5 m step is set in src/track/courses/index.ts), contiguous, and the lap a multiple of the step; it blurs each seam over about 25 m (5 samples) and holds every sample to its own sector's caps. It assumes no minimum length beyond that, so the 100 m floor here is a drawing choice, not an engine limit.
 - Descent: 0.26 game metres per real metre, a judgment between the flats (0.123) and Cantelow's showcase descent (0.559, 900 game m for 1,609 real m), so a long descent cannot take half a lap.
+- Lengthened by a floor: Mama Bear: 140 by density, 300 as a named climb; Papa Bear and the finish: 190 by density, 500 as a decisive climb; Baby Bear: 100 by density, 150 as a named kicker.
 
 ## Sectors
 
@@ -49,8 +51,8 @@ The finish is short of the lap line, so N times up Papa Bear is N minus 1 laps p
 | Castro Ranch Road | 3692 | 450 | 0.4 % | 8.9 % | 15.1 % |
 | Alhambra Valley Road | 4334 | 530 | 1.1 % | 2.3 % | 3.5 % |
 | Bear Creek Road | 2408 | 300 | 1.8 % | 2.8 % | 4.3 % |
-| Mama Bear | 1124 | 140 | 6.5 % | 8.0 % | 13.7 % |
+| Mama Bear | 1124 | 300 | 6.5 % | 8.0 % | 13.7 % |
 | Over the top to Happy Valley Road | 3211 | 390 | -1.2 % | 7.0 % | 6.0 % (capped) |
-| Papa Bear and the finish | 1605 | 190 | 6.1 % | 8.1 % | 13.8 % |
+| Papa Bear and the finish | 1605 | 500 | 6.1 % | 8.1 % | 13.8 % |
 | Descent past Briones Reservoir | 4656 | 1210 | -4.0 % | 3.2 % | 4.8 % |
-| Baby Bear | 417 | 100 | 6.7 % | 8.2 % | 13.9 % |
+| Baby Bear | 417 | 150 | 6.7 % | 8.2 % | 13.9 % |

@@ -2,7 +2,7 @@
   "generator": "course-draft/1",
   "inputs": {
     "routeSha256": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4",
-    "courseSha256": "907a55ad2de2923cad50286bc8c160b7031e3772724bd169f83125975aebfa26"
+    "courseSha256": "1d472c00794ed1a92f7f967d63f9f109193d7990caf3c937fbcd0cf0b2030cc3"
   },
   "id": "winters",
   "event": {
@@ -123,6 +123,15 @@
       "gradeScale": 1.2,
       "maxGrade": 0.06,
       "musicLift": 0
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "feed",
+      "name": "Feed zone",
+      "densityM": 100,
+      "gameM": 300,
+      "floor": "feed piece"
     }
   ],
   "pieces": [

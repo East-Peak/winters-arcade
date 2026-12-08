@@ -2,7 +2,7 @@
   "generator": "course-draft/1",
   "inputs": {
     "routeSha256": "152004173fee7e297911708ad41d7d7653211b87290314db72f4c6ff856d98ce",
-    "courseSha256": "585f389c54580c95ba2883de838bf437a9dd2dee37680aeec6a2cbb872344675"
+    "courseSha256": "ebc62e8050725b699d447a494771ec0cd3df1810afcde6647c2cb80e2e0d2d99"
   },
   "id": "berkeley-hills",
   "event": {
@@ -14,7 +14,7 @@
   },
   "direction": "clockwise",
   "lapRealM": 30116,
-  "lapGameM": 4710,
+  "lapGameM": 5230,
   "sectors": [
     {
       "name": "san-pablo-dam-road",
@@ -79,7 +79,7 @@
     {
       "name": "mama-bear",
       "gameStart": 2680,
-      "gameEnd": 2820,
+      "gameEnd": 2980,
       "realStartM": 19103,
       "realEndM": 20227,
       "turnScale": 0.5,
@@ -90,8 +90,8 @@
     },
     {
       "name": "happy-valley",
-      "gameStart": 2820,
-      "gameEnd": 3210,
+      "gameStart": 2980,
+      "gameEnd": 3370,
       "realStartM": 20227,
       "realEndM": 23438,
       "turnScale": 1,
@@ -102,8 +102,8 @@
     },
     {
       "name": "papa-bear",
-      "gameStart": 3210,
-      "gameEnd": 3400,
+      "gameStart": 3370,
+      "gameEnd": 3870,
       "realStartM": 23438,
       "realEndM": 25043,
       "turnScale": 0.5,
@@ -114,8 +114,8 @@
     },
     {
       "name": "briones-descent",
-      "gameStart": 3400,
-      "gameEnd": 4610,
+      "gameStart": 3870,
+      "gameEnd": 5080,
       "realStartM": 25043,
       "realEndM": 29699,
       "turnScale": 1,
@@ -126,8 +126,8 @@
     },
     {
       "name": "baby-bear",
-      "gameStart": 4610,
-      "gameEnd": 4710,
+      "gameStart": 5080,
+      "gameEnd": 5230,
       "realStartM": 29699,
       "realEndM": 30116,
       "turnScale": 0.5,
@@ -135,6 +135,29 @@
       "gradeScale": 1.7,
       "maxGrade": 0.16,
       "musicLift": 0
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "mama-bear",
+      "name": "Mama Bear",
+      "densityM": 140,
+      "gameM": 300,
+      "floor": "named climb"
+    },
+    {
+      "id": "papa-bear",
+      "name": "Papa Bear and the finish",
+      "densityM": 190,
+      "gameM": 500,
+      "floor": "decisive climb"
+    },
+    {
+      "id": "baby-bear",
+      "name": "Baby Bear",
+      "densityM": 100,
+      "gameM": 150,
+      "floor": "named kicker"
     }
   ],
   "pieces": [
@@ -187,36 +210,36 @@
     {
       "kind": "kom",
       "id": "summit",
-      "at": 2820,
+      "at": 2980,
       "label": "KOM · MAMA BEAR"
     },
     {
       "kind": "feed",
       "id": "feed",
-      "start": 2910,
-      "handUp": 3060,
-      "end": 3210
+      "start": 3070,
+      "handUp": 3220,
+      "end": 3370
     },
     {
       "kind": "kite",
       "id": "kite",
-      "at": 3000
+      "at": 3470
     },
     {
       "kind": "pad",
       "id": "pad-climb",
-      "from": 3250,
-      "to": 3350
+      "from": 3530,
+      "to": 3630
     },
     {
       "kind": "finish",
       "id": "finish",
-      "at": 3400
+      "at": 3870
     },
     {
       "kind": "cup",
       "id": "cup-5",
-      "at": 3860,
+      "at": 3980,
       "d": 2.8
     },
     {
@@ -224,6 +247,12 @@
       "id": "cup-6",
       "at": 4460,
       "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5060,
+      "d": 2.8
     }
   ],
   "sections": [
@@ -296,6 +325,12 @@
       "name": "Papa Bear",
       "footM": 23437.82515991471,
       "summitM": 25043.155650319826
+    },
+    {
+      "id": "baby-bear",
+      "name": "Baby Bear",
+      "footM": 29698.614072494667,
+      "summitM": 30116
     }
   ],
   "landmarks": [
@@ -317,8 +352,8 @@
   ],
   "finish": {
     "realM": 25043.155650319826,
-    "gameM": 3400,
-    "lapLineGameM": 4710
+    "gameM": 3870,
+    "lapLineGameM": 5230
   },
   "corners": [
     {
@@ -338,12 +373,12 @@
     },
     {
       "realM": 26500,
-      "gameM": 3779,
+      "gameM": 4249,
       "turnDeg": -72
     },
     {
       "realM": 29800,
-      "gameM": 4634,
+      "gameM": 5116,
       "turnDeg": 86
     }
   ],
@@ -354,11 +389,11 @@
     },
     "finish": {
       "realM": 25043.155650319826,
-      "gameM": 3400
+      "gameM": 3870
     },
     "feed": {
       "realM": 23437.82515991471,
-      "gameM": 3210
+      "gameM": 3370
     },
     "section:san-pablo-dam-road:start": {
       "realM": 0,
@@ -406,39 +441,39 @@
     },
     "section:mama-bear:end": {
       "realM": 20227.164179104475,
-      "gameM": 2820
+      "gameM": 2980
     },
     "section:happy-valley:start": {
       "realM": 20227.164179104475,
-      "gameM": 2820
+      "gameM": 2980
     },
     "section:happy-valley:end": {
       "realM": 23437.82515991471,
-      "gameM": 3210
+      "gameM": 3370
     },
     "section:papa-bear:start": {
       "realM": 23437.82515991471,
-      "gameM": 3210
+      "gameM": 3370
     },
     "section:papa-bear:end": {
       "realM": 25043.155650319826,
-      "gameM": 3400
+      "gameM": 3870
     },
     "section:briones-descent:start": {
       "realM": 25043.155650319826,
-      "gameM": 3400
+      "gameM": 3870
     },
     "section:briones-descent:end": {
       "realM": 29698.614072494667,
-      "gameM": 4610
+      "gameM": 5080
     },
     "section:baby-bear:start": {
       "realM": 29698.614072494667,
-      "gameM": 4610
+      "gameM": 5080
     },
     "section:baby-bear:end": {
       "realM": 30116,
-      "gameM": 4710
+      "gameM": 5230
     },
     "climb:castro-ranch:foot": {
       "realM": 8668.784648187633,
@@ -454,23 +489,31 @@
     },
     "climb:mama-bear:summit": {
       "realM": 20227.164179104475,
-      "gameM": 2820
+      "gameM": 2980
     },
     "climb:papa-bear:foot": {
       "realM": 23437.82515991471,
-      "gameM": 3210
+      "gameM": 3370
     },
     "climb:papa-bear:summit": {
       "realM": 25043.155650319826,
-      "gameM": 3400
+      "gameM": 3870
+    },
+    "climb:baby-bear:foot": {
+      "realM": 29698.614072494667,
+      "gameM": 5080
+    },
+    "climb:baby-bear:summit": {
+      "realM": 30116,
+      "gameM": 5230
     },
     "landmark:briones-dam": {
       "realM": 26487.953091684434,
-      "gameM": 3776
+      "gameM": 4246
     },
     "landmark:finish-banner": {
       "realM": 25043.155650319826,
-      "gameM": 3400
+      "gameM": 3870
     },
     "junction:castro-ranch-road": {
       "realM": 8668.784648187633,
