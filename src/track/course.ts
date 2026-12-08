@@ -485,6 +485,15 @@ export function validateCourse(course: CourseDefinition): void {
     const zero = landmarkAt(course, course.taper.zeroAt);
     if (!(full < zero)) throw new RangeError('course: the taper must fall after it is full');
   }
+  if (course.decisive) {
+    const { piece, mark } = course.decisive;
+    const found = course.pieces.find((p) => p.id === piece) as Record<string, unknown> | undefined;
+    if (!found || typeof found[mark ?? 'at'] !== 'number') {
+      throw new RangeError(
+        `course: decisive names "${piece}"${mark ? ` (${mark})` : ''}, which the course does not have`,
+      );
+    }
+  }
   if (pieces(course, 'finish').length !== 1) {
     throw new RangeError('course: exactly one finish is required');
   }

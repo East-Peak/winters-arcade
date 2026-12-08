@@ -84,8 +84,7 @@ export type RiderPlan = Omit<RiderProfile, 'attacksAt'> & {
 export function markAt(course: CourseDefinition, mark: AttackMark): number | null {
   if (mark === 'line') return finishLine(course).at;
   // A course may name the place its big climb is decided at (a finish on the summit): the last lap's showing of it.
-  const named = course.decisive && decisiveAt(course, course.decisive);
-  if (named !== null && named !== undefined) return named;
+  if (course.decisive) return decisiveAt(course, course.decisive);
   // A race of several laps is decided on its last: the script is for that lap's climb.
   const tops = occurrences(course, 'kom')
     .filter((k) => k.lap === course.laps - 1)
@@ -93,13 +92,9 @@ export function markAt(course: CourseDefinition, mark: AttackMark): number | nul
   return tops.length === 0 ? null : Math.min(...tops);
 }
 
-/** A named landmark on the last lap, or null when the course has no such piece. */
-function decisiveAt(course: CourseDefinition, landmark: Landmark): number | null {
-  try {
-    return landmarkAt(course, landmark) + (course.laps - 1) * lapLength(course);
-  } catch {
-    return null;
-  }
+/** A named landmark on the last lap. A course naming a place it does not have fails `validateCourse`. */
+function decisiveAt(course: CourseDefinition, landmark: Landmark): number {
+  return landmarkAt(course, landmark) + (course.laps - 1) * lapLength(course);
 }
 
 /** How far before a pad an attack is still moved onto it, metres. */

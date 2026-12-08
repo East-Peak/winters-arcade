@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { courseDefinition } from '../track';
+import { courseDefinition, validateCourse } from '../track';
 import { markAt, rosterFor, ROSTER } from './roster';
 
 const winters = courseDefinition('winters');
@@ -17,8 +17,14 @@ describe('where the riders scripts place their decisive attacks', () => {
     expect(markAt({ ...named, laps: 3 }, 'kom')).toBe(2 * lap + 5540);
   });
 
-  it('falls back to the KOM when the course names a piece it does not have', () => {
-    expect(markAt({ ...winters, decisive: { piece: 'nowhere' } }, 'kom')).toBe(3400);
+  it('is refused by validateCourse when the course names a piece or mark it does not have', () => {
+    expect(() => validateCourse({ ...winters, decisive: { piece: 'nowhere' } })).toThrow(
+      /decisive.*"nowhere"/,
+    );
+    expect(() =>
+      validateCourse({ ...winters, decisive: { piece: 'finish', mark: 'start' } }),
+    ).toThrow(/decisive/);
+    expect(() => validateCourse({ ...winters, decisive: { piece: 'finish' } })).not.toThrow();
   });
 
   it('puts the climb attacks of the roster against that place', () => {
