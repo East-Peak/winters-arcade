@@ -1391,12 +1391,17 @@ async function checkOneJobPerThumb(page, scope, cdp, ctl) {
     await sleep(250);
     return samples;
   };
-  /** Back to the middle of the lane between rides, so no ride ends in a bust. */
+  /**
+   * Back to the right of the lane between rides, so no ride ends in a bust. A ride holds a thumb off the
+   * steering for a second or two, and a right-hand bend (around s 440 and s 545 on winters) carries an
+   * unsteered rider to the left by 2 m or more: from the middle of the lane (1.5 to 2.1) that was over the
+   * yellow line, from 2.4 to 3.0 it is not.
+   */
   const recentre = async () => {
     for (const end = Date.now() + 4000; Date.now() < end;) {
       const { d } = await state();
-      if (d > 2.1) await steerHold(cdp, ctl.steer, -1, 120);
-      else if (d < 1.5) await steerHold(cdp, ctl.steer, 1, 120);
+      if (d > 3.0) await steerHold(cdp, ctl.steer, -1, 120);
+      else if (d < 2.4) await steerHold(cdp, ctl.steer, 1, 120);
       else break;
       await sleep(80);
     }
