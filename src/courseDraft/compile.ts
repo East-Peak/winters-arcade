@@ -1,6 +1,6 @@
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
-import { CORNER_DEG, findCorners } from './corners';
+import { findCorners } from './corners';
 import { chooseKomClimb } from './kom';
 import { buildSectors, realToGame } from './mapping';
 import { applyOverrides } from './overrides';
@@ -93,8 +93,9 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     if (last && last[1] === s.gameStart) last[1] = s.gameEnd;
     else stretches.push([s.gameStart, s.gameEnd]);
   }
-  const corners = findCorners(road)
-    .filter((c) => Math.abs(c.turnDeg) >= CORNER_DEG && c.atM < facts.lapM)
+  const marked = facts.junctions.map((j) => j.atM);
+  const corners = findCorners(road, marked)
+    .filter((c) => c.atM < facts.lapM)
     .map((c) => ({ realM: c.atM, gameM: toGame(c.atM), turnDeg: Math.round(c.turnDeg) }));
 
   const { pieces: stock, skipped } = placeStock({

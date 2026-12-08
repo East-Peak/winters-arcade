@@ -55,6 +55,19 @@ describe('compileDraft on the Berkeley Hills files', () => {
     expect(draft.skipped.join('\n')).not.toMatch(/pad-climb/);
   });
 
+  it('counts the Castro Ranch Road turn as a corner, though it measures under 60 degrees', () => {
+    const castro = draft.anchors['junction:castro-ranch-road']!;
+    const near = draft.corners.filter((c) => Math.abs(c.realM - castro.realM) <= 200);
+    expect(near).toHaveLength(1);
+    expect(Math.abs(near[0]!.turnDeg)).toBeLessThan(60);
+    expect(Math.abs(near[0]!.turnDeg)).toBeGreaterThan(40);
+    // The corners at the other two marked junctions were already found, and stay single.
+    for (const id of ['alhambra-valley-road', 'bear-creek-road']) {
+      const at = draft.anchors[`junction:${id}`]!.realM;
+      expect(draft.corners.filter((c) => Math.abs(c.realM - at) <= 200)).toHaveLength(1);
+    }
+  });
+
   it('places two primes on the rolling stretches, 400 m from the feed, KOM and finish', () => {
     const primes = draft.pieces.filter((p) => p.kind === 'prime') as { at: number }[];
     expect(primes).toHaveLength(2);

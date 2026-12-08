@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WINTERS_COURSE } from '../track/courses/winters';
+import { CORNER_DEG, findCorners } from './corners';
 import { runDraft } from './run';
 import type { RoadFile } from './types';
 
@@ -103,6 +104,13 @@ describe('runDraft on the shipped Winters course', () => {
     };
     expect(draft.pieces.filter((p) => p.kind === 'pad').map((p) => p.id)).toContain('pad-climb');
     expect(draft.skipped.join('\n')).not.toMatch(/pad-climb|pad-1/);
+  });
+
+  it('finds the same corners on Winters as the finder alone: no gentle bend is a corner', () => {
+    const draft = JSON.parse(out['draft.json'] as string) as { corners: unknown[] };
+    const alone = findCorners(road).filter((c) => c.atM < road.length_m);
+    expect(draft.corners).toHaveLength(alone.length);
+    expect(alone.every((c) => Math.abs(c.turnDeg) >= CORNER_DEG)).toBe(true);
   });
 
   it('sets Berkeley beside Winters as shipped', () => {

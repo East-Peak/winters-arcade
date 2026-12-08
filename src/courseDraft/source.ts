@@ -40,6 +40,13 @@ export interface Landmark extends Sourced {
   readonly at: number;
   readonly note?: string;
 }
+/** A marked turn at a road junction: a corner whatever angle the route measures. */
+export interface Junction extends Sourced {
+  readonly id: string;
+  readonly name: string;
+  readonly at: number;
+  readonly note?: string;
+}
 export interface Place extends Sourced {
   readonly name: string;
   readonly at: number;
@@ -111,6 +118,8 @@ export interface CourseSource {
   readonly sections: readonly Section[];
   readonly climbs: readonly Climb[];
   readonly landmarks: readonly Landmark[];
+  /** Turns the course file marks as junctions; none if it marks none. */
+  readonly junctions: readonly Junction[];
   readonly event: EventCard;
   readonly overrides: readonly Override[];
   readonly shipped?: Shipped;
@@ -194,13 +203,19 @@ export function parseSource(raw: unknown): CourseSource {
     sourced(l, `landmark "${id}"`);
     within(num(l, 'at', `landmark "${id}"`), `landmark "${id}"`);
   }
+  for (const j of list(src['junctions'] ?? [], 'junctions')) {
+    const id = str(j, 'id', 'a junction');
+    str(j, 'name', `junction "${id}"`);
+    sourced(j, `junction "${id}"`);
+    within(num(j, 'at', `junction "${id}"`), `junction "${id}"`);
+  }
   const event = obj(src['event'], 'event');
   for (const key of ['name', 'promoter', 'place']) str(event, key, 'event');
   // A proof course may have no date or link to give; the review sheet leaves them out.
   for (const key of ['since', 'link'])
     if (typeof event[key] !== 'string') fail(`event needs a "${key}" text`);
   list(src['overrides'] ?? [], 'overrides');
-  return { overrides: [], ...src } as unknown as CourseSource;
+  return { overrides: [], junctions: [], ...src } as unknown as CourseSource;
 }
 
 /** The facts in real route metres, with every named feature a hand touch may anchor to. */
@@ -225,6 +240,7 @@ export interface Facts {
     main: boolean;
   }[];
   readonly landmarks: readonly { id: string; name: string; atM: number }[];
+  readonly junctions: readonly { id: string; name: string; atM: number }[];
   /** Named places along the lap, real metres: "finish", "climb:papa-bear:foot", "section:mama-bear:end". */
   readonly features: Readonly<Record<string, number>>;
 }
@@ -253,6 +269,7 @@ export function resolveFacts(src: CourseSource, routeLengthM: number): Facts {
     main: c.main === true,
   }));
   const landmarks = src.landmarks.map((l) => ({ id: l.id, name: l.name, atM: m(l.at) }));
+  const junctions = src.junctions.map((j) => ({ id: j.id, name: j.name, atM: m(j.at) }));
   const features: Record<string, number> = {
     start: m(src.start.at),
     finish: m(src.finish.at),
@@ -267,6 +284,7 @@ export function resolveFacts(src: CourseSource, routeLengthM: number): Facts {
     features[`climb:${c.id}:summit`] = c.summitM;
   }
   for (const l of landmarks) features[`landmark:${l.id}`] = l.atM;
+  for (const j of junctions) features[`junction:${j.id}`] = j.atM;
   return {
     id: src.id,
     lapM,
@@ -276,6 +294,7 @@ export function resolveFacts(src: CourseSource, routeLengthM: number): Facts {
     sections,
     climbs,
     landmarks,
+    junctions,
     features,
   };
 }

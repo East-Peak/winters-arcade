@@ -57,6 +57,43 @@ describe('findCorners', () => {
     expect(findCorners(roadOf(bend))).toEqual([]);
   });
 
+  describe('a marked junction turn', () => {
+    // A 49 degree turn at 400 m, about what the Castro Ranch Road turn measures at 100 m steps.
+    const gentle = roadOf([
+      [0, 4],
+      [49, 6],
+    ]);
+
+    it('is a corner whatever the angle, where the finder alone sees none', () => {
+      expect(findCorners(gentle)).toEqual([]);
+      const [corner] = findCorners(gentle, [400]);
+      expect(corner!.atM).toBe(400);
+      expect(corner!.turnDeg).toBeCloseTo(49, 0);
+    });
+
+    it('is found from a mark some way off, within 200 m', () => {
+      expect(findCorners(gentle, [550])).toHaveLength(1);
+      expect(findCorners(gentle, [900])).toEqual([]);
+    });
+
+    it('does not double a corner the finder already has', () => {
+      const square = roadOf([
+        [0, 4],
+        [90, 6],
+      ]);
+      expect(findCorners(square, [400, 350])).toHaveLength(1);
+    });
+
+    it('does not turn a gentle bend into a corner on its own', () => {
+      const bend: [number, number][] = Array.from(
+        { length: 12 },
+        (_, i) => [i * 15, 1] as [number, number],
+      );
+      expect(findCorners(roadOf(bend))).toEqual([]);
+      expect(findCorners(roadOf(bend), [])).toEqual([]);
+    });
+  });
+
   it('keeps two corners apart', () => {
     const corners = findCorners(
       roadOf([

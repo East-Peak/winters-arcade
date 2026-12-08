@@ -155,6 +155,27 @@
       "source": "course-page"
     }
   ],
+  "junctions": [
+    {
+      "id": "castro-ranch-road",
+      "name": "Right onto Castro Ranch Road",
+      "at": 5.4,
+      "source": "course-page",
+      "note": "A marked turn: the route measures about 49 degrees at 100 m steps, under the finder's 60, but it is a junction."
+    },
+    {
+      "id": "alhambra-valley-road",
+      "name": "Right onto Alhambra Valley Road",
+      "at": 7.7,
+      "source": "course-page"
+    },
+    {
+      "id": "bear-creek-road",
+      "name": "Right onto Bear Creek Road",
+      "at": 10.4,
+      "source": "course-page"
+    }
+  ],
   "event": {
     "name": "Berkeley Hills Road Race",
     "promoter": "Berkeley Bicycle Club",

@@ -35,6 +35,28 @@ describe('parseSource', () => {
     for (const f of facts) expect(Object.keys(src.sources)).toContain(f.source);
   });
 
+  it('reads the marked junction turns, each with a source, in lap metres', () => {
+    const src = parseSource(berkeley);
+    expect(src.junctions.map((j) => j.id)).toEqual([
+      'castro-ranch-road',
+      'alhambra-valley-road',
+      'bear-creek-road',
+    ]);
+    for (const j of src.junctions) expect(Object.keys(src.sources)).toContain(j.source);
+    const f = resolveFacts(src, 30116);
+    expect(f.junctions[0]!.atM).toBeCloseTo((5.4 / 18.76) * 30116, 0);
+    expect(f.features['junction:castro-ranch-road']).toBe(f.junctions[0]!.atM);
+  });
+
+  it('takes a course file with no junctions, and refuses one outside the lap', () => {
+    const none = clone();
+    delete none['junctions'];
+    expect(parseSource(none).junctions).toEqual([]);
+    const bad = clone();
+    bad.junctions[0].at = 99;
+    expect(() => parseSource(bad)).toThrow(/junction "castro-ranch-road"/);
+  });
+
   it('rejects a section with a gap before it', () => {
     const bad = clone();
     bad.sections[3].from = 8.0;
