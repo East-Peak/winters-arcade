@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { WINTERS_COURSE } from '../track/courses/winters';
+import { courseDefinition } from '../track/courses';
+
+const wintersCourse = courseDefinition('winters');
 import { CORNER_DEG, findCorners } from './corners';
 import { runDraft } from './run';
 import type { RoadFile } from './types';
@@ -16,9 +18,10 @@ const berkeley = {
 describe('runDraft on Berkeley Hills', () => {
   const out = runDraft(berkeley);
 
-  it('writes the four files, named', () => {
+  it('writes the five files, named', () => {
     expect(Object.keys(out).sort()).toEqual([
       'draft.json',
+      'game.json',
       'report.md',
       'review.html',
       'road.json',
@@ -31,6 +34,13 @@ describe('runDraft on Berkeley Hills', () => {
     expect(road.step_m).toBe(100);
     expect(road.points[1].m).toBe(100);
     expect(Object.keys(road.points[0])).toEqual(['lat', 'lon', 'm', 'ele']);
+  });
+
+  it('writes the game data the course in the game is built from', () => {
+    const game = JSON.parse(out['game.json'] as string);
+    expect(game.about.promoter).toBe('Berkeley Bicycle Club');
+    expect(game.sectors).toEqual(JSON.parse(out['draft.json'] as string).sectors);
+    expect(game.decisive).toEqual({ piece: 'finish' });
   });
 
   it('writes the same bytes on every run', () => {
@@ -68,7 +78,7 @@ describe('runDraft on the shipped Winters course', () => {
 
   it('keeps the written-down course equal to the one the game ships', () => {
     const shipped = JSON.parse(
-      JSON.stringify({ sectors: WINTERS_COURSE.sectors, pieces: WINTERS_COURSE.pieces }),
+      JSON.stringify({ sectors: wintersCourse.sectors, pieces: wintersCourse.pieces }),
     );
     expect(wintersJson.shipped).toEqual(shipped);
   });

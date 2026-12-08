@@ -1,3 +1,4 @@
+import { adaptDraft } from './adapt';
 import { compareToShipped } from './compare';
 import { compileDraft } from './compile';
 import { lapTrack, parseGpx } from './gpx';
@@ -82,7 +83,11 @@ export function runDraft(input: RunInput): Record<string, string> {
       }),
     }),
   };
-  if (gpx) out['road.json'] = json(road);
+  // A course made from a route file is a new course for the game: its road and its game data.
+  if (gpx) {
+    out['road.json'] = json(road);
+    out['game.json'] = json(adaptDraft(draft), 2);
+  }
   if (source.shipped) {
     out['compare.md'] = compareToShipped({
       title: source.event.name,

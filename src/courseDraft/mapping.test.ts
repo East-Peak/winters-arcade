@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import berkeley from '../../courses-src/berkeley-hills/course.json';
-import { WINTERS_COURSE } from '../track/courses/winters';
+import { courseDefinition } from '../track/courses';
+
+const wintersCourse = courseDefinition('winters');
 import {
   FEED_SECTOR_MIN_GAME_M,
   KIND_TABLE,
@@ -28,7 +30,7 @@ const road = resample(lapTrack(parseGpx(gpx), 'Berkeley Hills Road Race, one lap
 
 const facts = resolveFacts(parseSource(berkeley), 30116);
 const sectors = buildSectors(facts, road);
-const wintersSector = (name: string) => WINTERS_COURSE.sectors.find((s) => s.name === name)!;
+const wintersSector = (name: string) => wintersCourse.sectors.find((s) => s.name === name)!;
 
 describe('the table by kind', () => {
   it('matches the Winters flats: game metres per real metre, and the scales', () => {
@@ -72,7 +74,7 @@ describe('the table by kind', () => {
 
   it('keeps the shortest sector well under the shortest Winters ships, so a kicker can be short', () => {
     expect(MIN_SECTOR_GAME_M).toBeLessThanOrEqual(
-      Math.min(...WINTERS_COURSE.sectors.map((s) => s.gameEnd - s.gameStart)) / 2,
+      Math.min(...wintersCourse.sectors.map((s) => s.gameEnd - s.gameStart)) / 2,
     );
   });
 });

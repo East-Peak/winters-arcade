@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SetPiece } from '../track/course';
-import { WINTERS_COURSE } from '../track/courses/winters';
+import { courseDefinition } from '../track/courses';
+
+const wintersCourse = courseDefinition('winters');
 import { KITE_BEFORE_FINISH, pieceLabel, placePieces, placeStock, type Placement } from './pieces';
 
 const base: Placement = {
@@ -27,7 +29,7 @@ describe('the fixed pieces', () => {
 
   it('shows the kite is the same distance out on Winters', () => {
     const at = (kind: string) =>
-      (WINTERS_COURSE.pieces.find((p) => p.kind === kind) as { at: number }).at;
+      (wintersCourse.pieces.find((p) => p.kind === kind) as { at: number }).at;
     expect(at('finish') - at('kite')).toBe(KITE_BEFORE_FINISH);
   });
 

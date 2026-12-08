@@ -1,0 +1,242 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "152004173fee7e297911708ad41d7d7653211b87290314db72f4c6ff856d98ce",
+    "courseSha256": "ebc62e8050725b699d447a494771ec0cd3df1810afcde6647c2cb80e2e0d2d99"
+  },
+  "id": "berkeley-hills",
+  "about": {
+    "event": "Berkeley Hills Road Race",
+    "promoter": "Berkeley Bicycle Club",
+    "place": "Orinda, CA",
+    "since": "since 1957",
+    "link": "https://berkeleyomnium.com/berkeley-hills-road-race",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Berkeley Hills Road Race · Orinda, CA",
+  "blurb": "Papa Bear to the line. Put on by the Berkeley Bicycle Club, Orinda, CA, since 1957. {riders} riders. One referee.",
+  "card": {
+    "name": "PAPA BEAR",
+    "facts": "1 MI · FINISH"
+  },
+  "sectors": [
+    {
+      "name": "san-pablo-dam-road",
+      "gameStart": 0,
+      "gameEnd": 770,
+      "realStartM": 0,
+      "realEndM": 6261,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "dam-road-descent",
+      "gameStart": 770,
+      "gameEnd": 1400,
+      "realStartM": 6261,
+      "realEndM": 8669,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "castro-ranch-road",
+      "gameStart": 1400,
+      "gameEnd": 1850,
+      "realStartM": 8669,
+      "realEndM": 12361,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "alhambra-valley-road",
+      "gameStart": 1850,
+      "gameEnd": 2380,
+      "realStartM": 12361,
+      "realEndM": 16695,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "bear-creek-road",
+      "gameStart": 2380,
+      "gameEnd": 2680,
+      "realStartM": 16695,
+      "realEndM": 19103,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mama-bear",
+      "gameStart": 2680,
+      "gameEnd": 2980,
+      "realStartM": 19103,
+      "realEndM": 20227,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "happy-valley",
+      "gameStart": 2980,
+      "gameEnd": 3370,
+      "realStartM": 20227,
+      "realEndM": 23438,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "papa-bear",
+      "gameStart": 3370,
+      "gameEnd": 3870,
+      "realStartM": 23438,
+      "realEndM": 25043,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "briones-descent",
+      "gameStart": 3870,
+      "gameEnd": 5080,
+      "realStartM": 25043,
+      "realEndM": 29699,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "baby-bear",
+      "gameStart": 5080,
+      "gameEnd": 5230,
+      "realStartM": 29699,
+      "realEndM": 30116,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 390
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 860,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2060,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 2270
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2660,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 2980,
+      "label": "KOM · MAMA BEAR"
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3070,
+      "handUp": 3220,
+      "end": 3370
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 3470
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 3530,
+      "to": 3630
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 3870
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3980,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 4460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5060,
+      "d": 2.8
+    }
+  ],
+  "decisive": {
+    "piece": "finish"
+  }
+}
