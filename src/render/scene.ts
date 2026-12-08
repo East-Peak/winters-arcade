@@ -57,6 +57,7 @@ import {
   podiumCamera,
   podiumFraming,
   poseOnPodium,
+  screenSpan,
   smooth,
   standUp,
   WHOLE,
@@ -772,6 +773,30 @@ export class GameScene {
       }
     }
     return best;
+  }
+
+  /**
+   * A check aid: how big the podium stands on the screen now, in CSS pixels. A rider is measured
+   * as a 1.8 m person on the box; `tile` is the shortest partner tile's height, when the wall has any.
+   */
+  podiumMetrics(): { riders: { place: number; px: number }[]; tile: number | null } | null {
+    const podium = this.podium;
+    if (!podium) return null;
+    this.camera.updateMatrixWorld(true);
+    const height = this.canvas.clientHeight;
+    const group = podium.set.group;
+    const riders = podium.entries.map((entry) => {
+      const stand = podium.set.stand.get(entry.place) ?? new Vector3();
+      const feet = group.localToWorld(stand.clone());
+      const head = group.localToWorld(stand.clone().add(new Vector3(0, 1.8, 0)));
+      return { place: entry.place, px: screenSpan(this.camera, feet, head, height) };
+    });
+    const tiles = (podium.set.tiles ?? []).map((tile) => {
+      const low = group.localToWorld(tile.at.clone().add(new Vector3(0, -tile.height / 2, 0)));
+      const high = group.localToWorld(tile.at.clone().add(new Vector3(0, tile.height / 2, 0)));
+      return screenSpan(this.camera, low, high, height);
+    });
+    return { riders, tile: tiles.length > 0 ? Math.min(...tiles) : null };
   }
 
   /** Where each label's point on the ground falls on screen, after the frame is drawn. */

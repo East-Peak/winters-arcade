@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRider } from './actors';
 import {
@@ -7,6 +7,7 @@ import {
   podiumFraming,
   podiumPlan,
   poseOnPodium,
+  screenSpan,
   standUp,
   PODIUM_TOP,
   WALL_Z,
@@ -200,4 +201,27 @@ describe('the sponsor wall', () => {
       expect(roof).toBeLessThanOrEqual(top);
     },
   );
+});
+
+describe('how big something stands on the screen', () => {
+  it('measures a 1 m rod, upright at a known distance, in CSS pixels', () => {
+    const camera = new PerspectiveCamera(40, 1.6, 0.1, 100);
+    camera.position.set(0, 1, 10);
+    camera.lookAt(0, 1, 0);
+    camera.updateMatrixWorld(true);
+    camera.updateProjectionMatrix();
+    const px = screenSpan(camera, new Vector3(0, 0.5, 0), new Vector3(0, 1.5, 0), 800);
+    // At 10 m the view is 2 * 10 * tan(20 degrees) = 7.28 m high over 800 px.
+    expect(px).toBeCloseTo(800 / (2 * 10 * Math.tan((20 * Math.PI) / 180)), 1);
+  });
+
+  it('is the same whichever end comes first', () => {
+    const camera = new PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.set(0, 1, 8);
+    camera.lookAt(0, 1, 0);
+    camera.updateMatrixWorld(true);
+    const a = new Vector3(0, 0, 0);
+    const b = new Vector3(0, 2, 0);
+    expect(screenSpan(camera, a, b, 600)).toBeCloseTo(screenSpan(camera, b, a, 600), 6);
+  });
 });

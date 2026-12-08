@@ -11,6 +11,7 @@ import {
   Box3,
   Vector3,
   type Object3D,
+  type PerspectiveCamera,
 } from 'three';
 import type { RiderActor } from './actors';
 import { solveArm, type Vec3 } from './legIk';
@@ -115,6 +116,21 @@ export const smooth = (x: number): number => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
 };
+
+/**
+ * How tall the span `a` to `b` stands on the screen, in CSS pixels, for a canvas `height` pixels
+ * high. A measuring aid for the checks: what "bigger" is measured in. The camera's matrices must be current.
+ */
+export function screenSpan(
+  camera: PerspectiveCamera,
+  a: Vector3,
+  b: Vector3,
+  height: number,
+): number {
+  const top = a.clone().project(camera);
+  const bottom = b.clone().project(camera);
+  return (Math.abs(top.y - bottom.y) / 2) * height;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Standing the riders up
@@ -295,6 +311,8 @@ export interface PodiumSet {
   readonly group: Group;
   /** Where a rider's soles go, by place, in the group's space. */
   readonly stand: ReadonlyMap<number, Vector3>;
+  /** The partner tiles of the wall (middle, height in metres), in the group's space: for the checks to measure. */
+  readonly tiles?: readonly { readonly at: Vector3; readonly height: number }[];
   dispose(): void;
 }
 
