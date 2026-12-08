@@ -58,6 +58,8 @@ describe('season calendar', () => {
   it('uses the available course outlines for the corresponding races', () => {
     const expectedRings = {
       'winters-criterium': 'winters-criterium',
+      'golden-state-circuit-race': 'golden-state-circuit-race',
+      'oakland-grand-prix': 'oakland-grand-prix',
       'winters-road-race': 'winters',
       'berkeley-hills-road-race': 'berkeley-hills',
       'pescadero-coastal-classic': 'pescadero',
@@ -90,8 +92,8 @@ describe('season calendar', () => {
       if (race.ringId !== null) expect(courseIds, race.id).toContain(race.ringId);
     }
   });
-  it('lists the 16 races still missing course outlines', () => {
-    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(16);
+  it('lists the 14 races still missing course outlines', () => {
+    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(14);
     expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual([
       'cantua-creek-road-race',
       'snelling-road-race',
