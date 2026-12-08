@@ -25,7 +25,7 @@ const shapes = {
   },
 };
 // The finish of each course, for a bunch that is carried there.
-const FINISH = { slice: 1950, winters: 5500 };
+const FINISH = { slice: 1950, winters: 5500, berkeley: 3840 };
 
 const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
