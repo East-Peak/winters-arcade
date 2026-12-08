@@ -1,4 +1,4 @@
-/* The club's sponsors: a quiet text button in a corner of its mount point, and a panel over it. */
+/* The club's sponsors: a button in a corner of its mount point, and a panel over it. */
 .club-sponsors-btn {
   position: absolute;
   right: max(12px, env(safe-area-inset-right, 0px));
@@ -10,15 +10,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--paper);
-  background: transparent;
-  border: 0;
   padding: 6px 10px;
   min-height: 32px;
   cursor: pointer;
   touch-action: manipulation;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 .club-sponsors-dim {
   position: absolute;
