@@ -796,4 +796,22 @@ describe('changing the tune', () => {
     expect(await engine.start()).toBe(true);
     expect(made.map((m) => m.tune)).toEqual(['a', 'b']);
   });
+
+  it('begins the replacement load at once, inside the gesture, when start() finds a load for another tune pending', async () => {
+    const { engine, made } = swapping();
+    const first = engine.start();
+    engine.setTune('b');
+    const second = engine.start();
+    // Synchronously, before any await: still inside the tap.
+    expect(made.map((m) => m.tune)).toEqual(['a', 'b']);
+    expect(await first).toBe(false);
+    expect(await second).toBe(true);
+    // The stale load was let go once, and its late completion did not touch the replacement.
+    expect(count(made[0]!.backend.calls, 'dispose')).toBe(1);
+    expect(count(made[1]!.backend.calls, 'dispose')).toBe(0);
+    engine.startMusic();
+    expect(made[1]!.backend.loop).toEqual(expandLoopB());
+    expect(await engine.start()).toBe(true);
+    expect(made).toHaveLength(2);
+  });
 });

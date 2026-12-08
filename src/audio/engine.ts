@@ -176,17 +176,25 @@ export function createEngine(deps: EngineDeps): AudioEngine {
     if (!muted) b.trigger(oneShot(name, key));
   };
 
+  let attemptGen = 0;
+  let attemptTune: Tune = tune;
+  let cancelAttempt: (() => void) | null = null;
+
   /** One bounded try at loading the backend; a stuck load resolves false and frees the next tap to retry. */
   const attempt = (): Promise<boolean> =>
     new Promise((resolve) => {
       let settled = false;
+      // A later attempt (another tune asked for) replaces this one: only the live one may clear `starting`.
+      const gen = ++attemptGen;
       const finish = (ok: boolean) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        starting = null;
+        if (gen === attemptGen) starting = null;
         resolve(ok);
       };
+      cancelAttempt = () => finish(false);
+      attemptTune = tune;
       const timer = setTimeout(() => finish(false), deps.startTimeoutMs ?? 1500);
       const abandon = (late: Backend) => {
         try {
@@ -206,7 +214,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       }
       loading.then(
         (loaded) => {
-          if (settled || disposed || backend) return abandon(loaded);
+          if (settled || disposed || backend || gen !== attemptGen) return abandon(loaded);
           // Another tune was asked for while this one loaded: it is the wrong one; the next tap loads the right.
           if (loadingTune !== wanted) {
             abandon(loaded);
@@ -266,6 +274,12 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       }
       if (backend && wanted !== tune) retire(backend);
       if (backend) return Promise.resolve(true);
+      // A load still pending for another tune is the wrong one: let it go (its late result is
+      // abandoned) and begin the right one now, inside this gesture.
+      if (starting && attemptTune !== wanted) {
+        cancelAttempt?.();
+        starting = null;
+      }
       if (!starting) tune = wanted;
       starting ??= attempt();
       return starting;
