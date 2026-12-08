@@ -181,6 +181,21 @@ describe('the sponsor atlas in the club look', () => {
       });
   });
 
+  it("sets a near-square logo once with the sponsor's name beside it, and repeats the wide ones", () => {
+    // Achieve (1.24), Reserve (1.52) and Cassette Fit (1.33) are narrower than 2 to 1.
+    for (const key of ['sponsor2', 'partner1', 'partner2', 'feed1', 'feed2']) {
+      const r = row(key);
+      expect(r.style, key).toBe('tile');
+      expect(r.beside, key).toBe(true);
+      // The name beside it is in the sponsor's own colors.
+      expect(r.own, key).toEqual(sponsorColors(club, r.text));
+    }
+    // A wide logo, a roomy tile, the arch's single tile and the van's stay as they were.
+    for (const key of ['sponsor1', 'partner0', 'partner5', 'feed5', 'by2', 'sponsorTile1']) {
+      expect(row(key).beside, key).toBeUndefined();
+    }
+  });
+
   it('names each logo from the roster, and RacelineIQ, with no file, is lettered', () => {
     expect(row('sponsor0').logo).toBeUndefined();
     expect(row('sponsor0').style).toBe('name');

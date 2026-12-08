@@ -4,7 +4,7 @@ import { rosterFor, type Roster } from '../track/courses/sponsors';
 import { signGeometry } from './sponsorMesh';
 import { atlasLayout, sponsorColors } from './sponsorAtlas';
 import { COURSE_LOGOS } from './courseAtlas.generated';
-import { PX_PER_M, tilesIn } from './sponsorLook';
+import { besideIn, PX_PER_M, tilesIn } from './sponsorLook';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG } from './camera';
 import { flybyPose } from './flyby';
@@ -469,10 +469,16 @@ describe('what a board shows, judged from 25 m', () => {
   /** The drawn height of a logo on a quad, in screen pixels at the judging distance, and the share of the face's width the logos cover. */
   const logoOn = (q: Sign['quads'][number]) => {
     const row = rowOfQuad(q);
-    const tiles = tilesIn({ width: row.width, height: row.height }, row.aspect!);
+    const scale = q.height / row.height;
     const [shape, fill] = COURSE_LOGOS[row.logo!]!;
-    const height = q.height * (tiles.height / row.height) * fill;
-    const width = Math.min(height * shape, q.height * (tiles.width / row.height));
+    if (row.beside) {
+      // Once, whole at the board's height; the sponsor's name fills the rest of the face.
+      const { tile } = besideIn({ width: row.width, height: row.height }, row.aspect!);
+      return { px: tile.height * scale * fill * PX_PER_M, coverage: 1 };
+    }
+    const tiles = tilesIn({ width: row.width, height: row.height }, row.aspect!);
+    const height = tiles.height * scale * fill;
+    const width = Math.min(height * shape, tiles.width * scale);
     return { px: height * PX_PER_M, coverage: (tiles.count * width) / q.width };
   };
 

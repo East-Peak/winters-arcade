@@ -7,14 +7,16 @@ import {
 } from 'three';
 import type { Roster } from '../track/courses/sponsors';
 import artworkUrl from './brand/course-atlas.webp?url';
-import { COURSE_COLORS, COURSE_RECTS } from './courseAtlas.generated';
+import { COURSE_COLORS, COURSE_LOGOS, COURSE_RECTS } from './courseAtlas.generated';
 import { cssColor, PALETTE } from './palette';
 import {
   BANNER_ASPECT,
+  besideIn,
   boardLook,
   type BoardType,
   FACE_ASPECT,
   faceOf,
+  showsBeside,
   tileAspect,
   tilesIn,
   TILE_ASPECT,
@@ -65,6 +67,10 @@ export interface AtlasRow {
   readonly aspect?: number;
   /** The thin rule of a lettered `name` row: the sponsor's accent. */
   readonly accent?: number;
+  /** A `tile` row whose logo stands once at the left with the sponsor's name lettered beside it (a near-square logo). */
+  readonly beside?: boolean;
+  /** The sponsor's own colors, for the name set beside a logo. */
+  readonly own?: { readonly bg: number; readonly fg: number; readonly accent: number };
   /** A line before the name, in the lemon accent ("PRESENTED BY"). */
   readonly lead?: string;
   /** The name of this row's logo in the course atlas artwork; none, and the tile is lettered. */
@@ -183,6 +189,10 @@ export function atlasLayout(roster: Roster): AtlasLayout {
         style: 'tile',
         aspect,
         ...logoOf(name),
+        // A near-square logo stands once, with the sponsor's name beside it, not repeated along the panel.
+        ...(showsBeside(type, COURSE_LOGOS[roster.logos[name]!]?.[0] ?? Infinity)
+          ? { beside: true, own: sponsorColors(roster, name) }
+          : {}),
       };
     }
     const own = sponsorColors(roster, name);
@@ -417,12 +427,40 @@ function drawPresenter(
   ctx.textAlign = 'center';
 }
 
-/** The tiles of a `tile` row: each the logo as it is on its own cream, side by side in the deep frame. */
-function drawTiles(ctx: CanvasRenderingContext2D, row: AtlasRow, art: Artwork | null): void {
+/** The tiles of a `tile` row: each the logo as it is on its own cream, side by side in the deep frame; or once, with the name beside it. */
+function drawTiles(
+  ctx: CanvasRenderingContext2D,
+  row: AtlasRow,
+  art: Artwork | null,
+  font: string,
+): void {
   const rect = row.logo ? art?.rects[row.logo] : undefined;
   // Until the artwork comes the frame stands empty: a flat club-green board.
   if (!art || !rect || !row.aspect) return;
-  const tiles = tilesIn({ width: row.width, height: row.height }, row.aspect);
+  const face = { width: row.width, height: row.height };
+  if (row.beside && row.own) {
+    const { tile, name } = besideIn(face, row.aspect);
+    ctx.drawImage(
+      art.image,
+      rect[0],
+      rect[1],
+      rect[2],
+      rect[3],
+      row.x + tile.x,
+      row.y + tile.y,
+      tile.width,
+      tile.height,
+    );
+    drawNameIn(
+      ctx,
+      { x: row.x + name.x, y: row.y + name.y, width: name.width, height: name.height },
+      row.text,
+      row.own,
+      font,
+    );
+    return;
+  }
+  const tiles = tilesIn(face, row.aspect);
   const y = row.y + (row.height - tiles.height) / 2;
   for (let k = 0; k < tiles.count; k++) {
     const x = row.x + tiles.frame + k * (tiles.width + tiles.gap);
@@ -443,36 +481,46 @@ export function lines(text: string): readonly (readonly string[])[] {
   return [[text], [words.slice(0, best).join(' '), words.slice(best).join(' ')]];
 }
 
-/** A sponsor's name in the game's banner font on the sponsor's own ground, in its ink, with a thin rule in its accent. */
-function drawName(ctx: CanvasRenderingContext2D, row: AtlasRow, font: string): void {
-  const rule = Math.max(2, row.height * 0.04);
-  ctx.strokeStyle = cssColor(row.accent ?? row.fg);
+/** A sponsor's name in the game's banner font, on the sponsor's own ground in its ink, with a thin rule in its accent, filling `box`. */
+function drawNameIn(
+  ctx: CanvasRenderingContext2D,
+  box: { x: number; y: number; width: number; height: number },
+  text: string,
+  colors: { bg: number; fg: number; accent: number },
+  font: string,
+): void {
+  ctx.fillStyle = cssColor(colors.bg);
+  ctx.fillRect(box.x, box.y, box.width, box.height);
+  const rule = Math.max(2, box.height * 0.04);
+  ctx.strokeStyle = cssColor(colors.accent);
   ctx.lineWidth = rule;
   ctx.strokeRect(
-    row.x + rule * 1.5,
-    row.y + rule * 1.5,
-    row.width - rule * 3,
-    row.height - rule * 3,
+    box.x + rule * 1.5,
+    box.y + rule * 1.5,
+    box.width - rule * 3,
+    box.height - rule * 3,
   );
   // Whichever setting letters larger: a long name on a thin strip is better on two lines.
   let best: { size: number; rows: readonly string[] } | null = null;
-  for (const rows of lines(row.text)) {
+  for (const rows of lines(text)) {
     const cap =
-      (row.height * (rows.length === 1 ? 0.62 : 0.8)) / (rows.length === 1 ? 1 : rows.length * 1.1);
+      (box.height * (rows.length === 1 ? 0.62 : 0.8)) / (rows.length === 1 ? 1 : rows.length * 1.1);
     let size = cap;
-    for (const text of rows) {
+    for (const line of rows) {
       ctx.font = `${size}px ${font}`;
-      size = Math.min(size, (size * row.width * 0.88) / Math.max(1, ctx.measureText(text).width));
+      size = Math.min(size, (size * box.width * 0.88) / Math.max(1, ctx.measureText(line).width));
     }
     if (!best || size > best.size) best = { size, rows };
   }
   if (!best) return;
-  ctx.font = `${best.size}px ${font}`;
-  ctx.fillStyle = cssColor(row.fg);
-  const step = best.size * 1.1;
-  best.rows.forEach((text, i) => {
-    const y = row.y + row.height / 2 + (i - (best!.rows.length - 1) / 2) * step + best!.size * 0.04;
-    ctx.fillText(text, row.x + row.width / 2, y);
+  const chosen = best;
+  ctx.font = `${chosen.size}px ${font}`;
+  ctx.fillStyle = cssColor(colors.fg);
+  const step = chosen.size * 1.1;
+  chosen.rows.forEach((line, i) => {
+    const y =
+      box.y + box.height / 2 + (i - (chosen.rows.length - 1) / 2) * step + chosen.size * 0.04;
+    ctx.fillText(line, box.x + box.width / 2, y);
   });
 }
 
@@ -497,11 +545,17 @@ export function drawAtlas(
       continue;
     }
     if (layout.palette && row.style === 'tile') {
-      drawTiles(ctx, row, art);
+      drawTiles(ctx, row, art, font);
       continue;
     }
     if (layout.palette && row.style === 'name') {
-      drawName(ctx, row, font);
+      drawNameIn(
+        ctx,
+        row,
+        row.text,
+        { bg: row.bg, fg: row.fg, accent: row.accent ?? row.fg },
+        font,
+      );
       continue;
     }
     const rule = Math.max(2, row.height * 0.035);

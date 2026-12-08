@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { COURSE_LOGOS } from './courseAtlas.generated';
 import { rosterFor } from '../track/courses/sponsors';
 import {
   BOARD_TYPES,
+  besideIn,
   boardLook,
   faceOf,
   logoDrawn,
@@ -9,6 +11,7 @@ import {
   nameCap,
   PX_PER_M,
   READABLE,
+  showsBeside,
   tileAspect,
   tilesIn,
 } from './sponsorLook';
@@ -50,7 +53,7 @@ describe('which boards show a logo and which letter the name', () => {
         expect(boardLook(type, club, name, high), `${type} ${name}`).toBe('name');
     // Or when the logo's shape leaves it too small a share of the board's width.
     const wide = { px: 14, width: 0.95 };
-    expect(boardLook('barrier', club, 'AchievePTC', wide)).toBe('name');
+    expect(boardLook('barrier', club, 'One Wealth Advisors', wide)).toBe('name');
   });
 
   it('has neither for a roster with no club look', () => {
@@ -77,5 +80,41 @@ describe('which boards show a logo and which letter the name', () => {
   it('puts letters of a lettered name at a measured height, larger on two lines when the strip is thin', () => {
     const feed = faceOf('feed', 4);
     expect(nameCap(feed, 'Letrigo')).toBeGreaterThan(nameCap(feed, 'Hummingbird Fuels'));
+  });
+
+  it('draws a near-square logo once with the name lettered beside it, not repeated along a panel', () => {
+    const shapeOf = (key: string): number => COURSE_LOGOS[key]![0];
+    // Narrower than about 2 to 1: Achieve, Reserve, Cassette Fit. Wider ones are repeated as before.
+    expect(shapeOf('achieve-training-coaching')).toBeLessThan(2);
+    expect(shapeOf('one-wealth-advisors')).toBeGreaterThan(2);
+    expect(showsBeside('barrier', shapeOf('achieve-training-coaching'))).toBe(true);
+    expect(showsBeside('roadside', shapeOf('reserve'))).toBe(true);
+    expect(showsBeside('partnerBarrier', shapeOf('cassette-fit-studio'))).toBe(true);
+    expect(showsBeside('feed', shapeOf('reserve'))).toBe(true);
+    expect(showsBeside('barrier', shapeOf('one-wealth-advisors'))).toBe(false);
+    // An arch's tile and the van's are single already.
+    expect(showsBeside('arch', shapeOf('achieve-training-coaching'))).toBe(false);
+    expect(showsBeside('van', shapeOf('reserve'))).toBe(false);
+  });
+
+  it('puts the logo tile at the left, whole at the board height, and the name in the room to its right', () => {
+    for (const type of ['barrier', 'roadside', 'feed'] as const) {
+      const face = faceOf(type, 4);
+      const { tile, name, frame } = besideIn(face, 1.6);
+      expect(tile.height).toBeCloseTo(face.height - 2 * frame, 9);
+      expect(tile.width / tile.height).toBeCloseTo(1.6, 9);
+      expect(tile.x).toBeCloseTo(frame, 9);
+      expect(name.x).toBeGreaterThan(tile.x + tile.width);
+      expect(name.x + name.width).toBeCloseTo(face.width - frame, 9);
+      expect(name.height).toBeCloseTo(tile.height, 9);
+    }
+  });
+
+  it('counts the logo and its name as the whole board, and draws the logo at the full board height', () => {
+    const repeated = logoDrawn('barrier', club, 'One Wealth Advisors')!;
+    const beside = logoDrawn('barrier', club, 'AchievePTC')!;
+    expect(beside.coverage).toBe(1);
+    expect(beside.px).toBeGreaterThanOrEqual(READABLE.px);
+    expect(beside.px).toBeGreaterThan(repeated.px);
   });
 });

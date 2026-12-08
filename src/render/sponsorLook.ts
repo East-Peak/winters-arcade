@@ -90,6 +90,30 @@ export function tilesIn(
   return { count, width, height: Math.min(inner.height, width / aspect), gap: frame, frame };
 }
 
+/** A logo narrower than this (wide over high) is not repeated along a panel: it stands once, with the name beside it. */
+export const BESIDE_SHAPE = 2;
+
+/** Whether a logo of this shape stands once with the name lettered beside it on this kind of board (the arch's and the van's tiles are single already). */
+export const showsBeside = (type: BoardType, shape: number): boolean =>
+  type !== 'arch' && type !== 'van' && shape < BESIDE_SHAPE;
+
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A face set with the logo's tile once at the left, whole at the board's height, and the room to its right for the name. */
+export function besideIn(face: Face, aspect: number): { tile: Box; name: Box; frame: number } {
+  const frame = face.height * FRAME;
+  const height = face.height - 2 * frame;
+  const width = Math.min(height * aspect, (face.width - 3 * frame) / 2);
+  const tile = { x: frame, y: frame, width, height };
+  const x = frame + width + frame;
+  return { tile, name: { x, y: frame, width: face.width - frame - x, height }, frame };
+}
+
 /** What a logo is drawn at on a face of this kind: its height in metres, and the share of the face's width the logos cover. */
 export function logoDrawn(
   type: BoardType,
@@ -101,8 +125,13 @@ export function logoDrawn(
   if (!key || !info) return null;
   const aspect = tileAspect(roster, name);
   const face = faceOf(type, aspect);
-  const tiles = tilesIn(face, aspect);
   const [shape, fill] = info;
+  if (showsBeside(type, shape)) {
+    // Once, at the board's height; the name fills the rest of the face.
+    const height = besideIn(face, aspect).tile.height * fill;
+    return { height, coverage: 1, px: height * PX_PER_M };
+  }
+  const tiles = tilesIn(face, aspect);
   const height = tiles.height * fill;
   const width = Math.min(height * shape, tiles.width);
   return { height, coverage: (tiles.count * width) / face.width, px: height * PX_PER_M };
