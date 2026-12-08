@@ -1,15 +1,21 @@
 import type { CoursePoint } from '../track/types';
 
+export type RingShape = 'loop' | 'out-and-back' | 'point-to-point';
+
 export interface CourseRing {
-  /** Real road distance, including the closing gap, in meters. */
+  readonly shape?: RingShape;
+  readonly source?: 'route' | 'compiled';
+  /** Real distance in meters; compiled loops include the closing gap. */
   readonly lapM: number;
-  /** Highest minus lowest smoothed, sampled elevation, in meters. */
+  /** Compiled: smoothed height range. Routed: total ascent, in meters. */
   readonly climbM: number;
-  /** East, south, and meters above the smoothed low point. Closure is implied. */
+  /** East, south, and meters above the smoothed low point. Closure is implied only for loops (the legacy default). */
   readonly points: readonly [number, number, number][];
 }
 
 export interface RingOptions {
+  /** Open lines include both endpoints and clamp smoothing at their ends. */
+  readonly closed?: boolean;
   /** Number of evenly spaced samples; at least three. Default: 240. */
   readonly points?: number;
   /** Full width of the circular moving average, in meters. Zero disables it. */
@@ -42,13 +48,25 @@ export function courseRing(road: readonly CoursePoint[], opts: RingOptions = {})
   const last = road[road.length - 1]!;
   const latitudes = road.map((p) => p.lat);
   const longitudes = road.map((p) => p.lon);
-  const lat0 = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
-  const lon0 = (Math.min(...longitudes) + Math.max(...longitudes)) / 2;
+  const midpoint = (values: readonly number[]): number => {
+    let low = Infinity;
+    let high = -Infinity;
+    for (const value of values) {
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+    return (low + high) / 2;
+  };
+  const lat0 = midpoint(latitudes);
+  const lon0 = midpoint(longitudes);
   const eastScale = DEGREE_M * Math.cos((lat0 * Math.PI) / 180);
-  const closingM = Math.hypot(
-    (last.lon - first.lon) * DEGREE_M * Math.cos(((last.lat + first.lat) * Math.PI) / 360),
-    (last.lat - first.lat) * DEGREE_M,
-  );
+  const closed = opts.closed ?? true;
+  const closingM = closed
+    ? Math.hypot(
+        (last.lon - first.lon) * DEGREE_M * Math.cos(((last.lat + first.lat) * Math.PI) / 360),
+        (last.lat - first.lat) * DEGREE_M,
+      )
+    : 0;
   const lapM = last.m + closingM;
   const windowM = opts.smoothM ?? lapM * 0.008;
   if (!Number.isFinite(windowM) || windowM < 0 || windowM > lapM) {
@@ -64,7 +82,7 @@ export function courseRing(road: readonly CoursePoint[], opts: RingOptions = {})
   if (closingM > 0) {
     distances.push(lapM);
     values.push([...values[0]!]);
-  } else {
+  } else if (closed) {
     values[values.length - 1] = [...values[0]!];
   }
 
@@ -77,7 +95,7 @@ export function courseRing(road: readonly CoursePoint[], opts: RingOptions = {})
       );
     }
     const at = (m: number, integrate: boolean): number => {
-      const t = wrap(m, lapM);
+      const t = closed ? wrap(m, lapM) : Math.max(0, Math.min(lapM, m));
       let low = 0;
       let high = distances.length - 1;
       while (high - low > 1) {
@@ -89,17 +107,17 @@ export function courseRing(road: readonly CoursePoint[], opts: RingOptions = {})
       const a = values[low]![axis];
       const slope = (values[high]![axis] - a) / (distances[high]! - distances[low]!);
       return integrate
-        ? Math.floor(m / lapM) * prefix[prefix.length - 1]! +
+        ? (closed ? Math.floor(m / lapM) * prefix[prefix.length - 1]! : 0) +
             prefix[low]! +
             a * d +
             (slope * d * d) / 2
         : a + slope * d;
     };
     return Array.from({ length: count }, (_, i) => {
-      const m = (i * lapM) / count;
-      return windowM === 0
-        ? at(m, false)
-        : (at(m + windowM / 2, true) - at(m - windowM / 2, true)) / windowM;
+      const m = (i * lapM) / (closed ? count : count - 1);
+      const lo = closed ? m - windowM / 2 : Math.max(0, m - windowM / 2);
+      const hi = closed ? m + windowM / 2 : Math.min(lapM, m + windowM / 2);
+      return windowM === 0 ? at(m, false) : (at(hi, true) - at(lo, true)) / (hi - lo);
     });
   };
   const x = sampleAxis(0);
@@ -112,6 +130,7 @@ export function courseRing(road: readonly CoursePoint[], opts: RingOptions = {})
   const bottom = Math.min(...z);
   const tenth = (v: number): number => Math.round(v * 10) / 10 || 0;
   return {
+    source: 'compiled',
     lapM,
     climbM: Math.max(...z) - bottom,
     points: x.map((v, i) => [

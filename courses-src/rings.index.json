@@ -1,0 +1,24 @@
+{
+  "courses": [
+    {
+      "id": "berkeley-hills",
+      "name": "Berkeley Hills Road Race",
+      "shape": "loop",
+      "lapM": 30116.42308748981,
+      "climbM": 237.17446431972223,
+      "source": "compiled",
+      "maxHeightM": 237
+    },
+    {
+      "id": "pescadero",
+      "name": "Pescadero Coastal Classic, classic lap",
+      "shape": "loop",
+      "lapM": 44393.307826755496,
+      "climbM": 308.44019198588944,
+      "source": "compiled",
+      "maxHeightM": 308
+    }
+  ],
+  "maxClimbM": 308.44019198588944,
+  "maxHeightM": 308
+}
