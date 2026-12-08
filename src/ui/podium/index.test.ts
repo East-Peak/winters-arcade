@@ -191,7 +191,9 @@ describe('the podium beat', () => {
       { place: 3, x: 0.4, y: 0.6 },
     ]);
     expect(first?.style.getPropertyValue('--wp-x')).toBe('25.00%');
-    expect(first?.style.top).toBe('50%');
+    // The height goes in a variable: the style sheet keeps the name above the bottom safe area.
+    expect(first?.style.getPropertyValue('--wp-y')).toBe('50.00%');
+    expect(first?.style.top).toBe('');
     const second = podium.root.querySelector<HTMLElement>('.wp-slot[data-place="2"]');
     expect(second?.style.getPropertyValue('--wp-x')).toBe('');
   });
