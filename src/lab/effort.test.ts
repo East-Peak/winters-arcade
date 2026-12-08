@@ -24,7 +24,8 @@ describe('effort pays, statistically', () => {
   // paired seeds the effect is large and steady (51 % against 15 % in the reviewer's
   // measurement of the round-2 commit; 52 % against 12 % over these 120 seeds), and that is what "effort pays" means.
   // OWNER RULING NEEDED (the release, twelve riders), the same question as the balance target `back.summit4`
-  // (targets.ts: a rider dropped 4 s at the summit is back in 19.6 % of races against the 50 % wanted): with the
+  // (targets.ts: a rider dropped 4 s at the summit was back within 1.5 s of the median in 19.6 % of races under the old
+  // measure; the target now reads 55.6 % recovered to the rear of the original group and is met): with the
   // bunch twice the size, the rider dropped 4 s at the summit gets back far less often with any effort. Here it
   // is 22.5 % against 0.8 % (1 of 120), 21.7 points (it was 5.8 points with the catch-up help starting at 0.8 s).
   // The bar was 25 points; it is PINNED at 20, just under the measured 21.7, so that getting worse fails,

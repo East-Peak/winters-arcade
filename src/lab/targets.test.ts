@@ -253,15 +253,14 @@ describe('mech.cups: cups matter by time or by denial', () => {
   });
 });
 
-describe('open at twelve riders: OWNER RULING NEEDED', () => {
-  const IDS = ['back.summit4', 'field.min', 'mech.cups'];
+describe('open at twelve riders: ACCEPTED EXCEPTION', () => {
+  const IDS = ['field.min', 'mech.cups'];
   const pin = (id: string) => OPEN_AT_TWELVE.find((p) => p.id === id)!;
   /** `x` is how far from the pin the reading sits: 0 = at the pin, negative = worse. */
   const world = (x: number): Summaries => {
     const w = good();
     // 1e-6 keeps x = 0 clear of floating-point fuzz at the floor itself.
     const at = (id: string, key: string) => pin(id).floor[key]! + x + 1e-6;
-    w.scenarios['drop-4-summit'] = scen({ drop: { recoveredRate: at('back.summit4', 'value') } });
     w.pooledField = {
       diesel: 0.2,
       feather: 0.2,
@@ -278,12 +277,12 @@ describe('open at twelve riders: OWNER RULING NEEDED', () => {
   };
   const results = (x: number) => evaluateTargets(world(x));
 
-  it('pins exactly the three ids, and they stay enforced', () => {
+  it('pins exactly the two ids, and they stay enforced', () => {
     expect(OPEN_AT_TWELVE.map((p) => p.id).sort()).toEqual(IDS);
     for (const id of IDS) expect(ENFORCED_TARGETS).toContain(id);
   });
 
-  it('(b) at the pin the three miss but do not fail the check', () => {
+  it('(b) at the pin the two miss but do not fail the check', () => {
     const r = results(0);
     for (const id of IDS) expect(r.find((t) => t.id === id)!.status).toBe('MISS');
     expect(failingEnforced(r)).toEqual([]);
@@ -331,11 +330,19 @@ describe('open at twelve riders: OWNER RULING NEEDED', () => {
     }
   });
 
-  it('(d) one target met while the others stay open fails for that one only', () => {
+  it('(d) one target met while the other stays open fails for that one only', () => {
     const w = world(0);
-    w.scenarios['drop-4-summit'] = scen({ drop: { recoveredRate: 0.5 } });
+    w.pooledField = { diesel: 0.2, feather: 0.2, metronome: 0.2, limpet: 0.2, rookie: 0.2 };
     const problems = openPinProblems(evaluateTargets(w));
-    expect(problems.map((p) => p.id)).toEqual(['back.summit4']);
+    expect(problems.map((p) => p.id)).toEqual(['field.min']);
+  });
+
+  it('back.summit4 is enforced for real: no pin, and under 50 % fails the check', () => {
+    expect(ENFORCED_TARGETS).toContain('back.summit4');
+    expect(OPEN_AT_TWELVE.map((p) => p.id)).not.toContain('back.summit4');
+    const w = good();
+    w.scenarios['drop-4-summit'] = scen({ drop: { recoveredRate: 0.49 } });
+    expect(failingEnforced(evaluateTargets(w)).map((t) => t.id)).toContain('back.summit4');
   });
 
   it('(b) a cups mean cost above 4 s with the win rate still short is not "improved": it fails', () => {
@@ -349,14 +356,21 @@ describe('open at twelve riders: OWNER RULING NEEDED', () => {
 
   it('(a) prints each as OPEN with the wanted target and the pinned number', () => {
     const lines = openPinReport(results(0));
-    expect(lines).toHaveLength(3);
+    expect(lines).toHaveLength(2);
     for (const id of IDS) {
       const line = lines.find((l) => l.includes(id))!;
       expect(line).toContain('OPEN');
-      expect(line).toContain('OWNER RULING NEEDED');
+      expect(line).toContain('ACCEPTED EXCEPTION (2026-12-07, twelve riders)');
+      expect(line).not.toContain('OWNER RULING NEEDED');
+      expect(line).toContain(`follow-up: ${pin(id).followUp}`);
       expect(line).toContain(pin(id).wanted);
       expect(line).toContain(pin(id).pinned);
     }
+  });
+
+  it('names the follow-ups', () => {
+    expect(pin('field.min').followUp).toBe('start-order fairness + field retune');
+    expect(pin('mech.cups').followUp).toBe('cup value at twelve riders');
   });
 
   it('prints nothing for a pin that is not open (met or worse is a failure line, not an OPEN line)', () => {

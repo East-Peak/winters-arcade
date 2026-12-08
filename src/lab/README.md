@@ -279,13 +279,16 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
 One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`); `PASS`/`PASS*`/`MISS`,
 `SKIP` when what it reads was not run (never a failure) and `INFO` (cup-hunter only).
 `--check` exits 1 if any enforced id misses (`PASS*` is a pass); edit `ENFORCED_TARGETS` in `targets.ts`.
-It enforces 25 targets at their written thresholds. Three of them, `back.summit4`, `field.min` and `mech.cups`,
-miss at twelve riders and wait on the owner: they are **open, pinned** (`OPEN_AT_TWELVE` in `targets.ts`).
-`--check` prints each as `OPEN ... OWNER RULING NEEDED` with the wanted target and the pinned number, does not
+It enforces 25 targets at their written thresholds. Two of them, `field.min` and `mech.cups`,
+miss at twelve riders and ship as accepted exceptions (2026-12-07) at their unchanged thresholds: they are **open, pinned** (`OPEN_AT_TWELVE` in `targets.ts`),
+each with a named follow-up (`start-order fairness + field retune`, `cup value at twelve riders`).
+`back.summit4` and `back.p500x8` were restated on 2026-12-07 to the rear-of-group measure and are enforced for real:
+measured at 500 races, 55.6 % and 92.8 % (the old median readings, kept as a diagnostic, were 19.6 % and 68.6 %).
+`--check` prints each pin as `OPEN ... ACCEPTED EXCEPTION (2026-12-07, twelve riders)` with the wanted target, the pinned number and the follow-up, does not
 fail while the reading is no worse than the pin (a partial improvement that still misses passes without re-pinning),
 fails if it gets worse (a pin may also carry a `ceiling`: `mech.cups` mean cost above 4 s counts as worse, not improved),
 and fails (telling you to remove the pin) if the target is met. Tuning changes that make a pinned
-reading worse must be fixed or re-pinned by the owner. `--check` also fails when an enforced id has no result, or a result
+reading worse must be fixed or re-pinned. `--check` also fails when an enforced id has no result, or a result
 that is not a finite number (`invalidEnforced`). Three are left out because
 they were accepted as needing a mechanic, not more numbers, and still print as `MISS`:
 `back.kite2top3`, `mech.cut` and `mistake.bust.podium`. A full check is 500 races of every

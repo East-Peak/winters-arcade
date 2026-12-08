@@ -463,15 +463,16 @@ function fieldTarget(id: string, label: string, side: 'min' | 'max'): TargetDef 
  * bot) and `mistake.bust.podium` (a bust leaves 12-18 % podiums). Information-only rows are
  * never enforced. A `PASS*` is a pass.
  *
- * Release at twelve riders: three enforced targets MISS and are left enforced, because they look like
- * balance problems, not changes of fact (the owner decides): `field.min` (five of the eleven computer
- * riders win 0.7 to 4.1 % of the races the player does not; four of the five are reserves nobody has
- * balanced), `mech.cups` (it wants the competent bot avoiding cups to cost it 0.5 to 4 s or at least 10 points of
- * win rate; at twelve riders it costs 0.02 s and 9.0 points. What the cups are worth in win-rate points:
- * with six riders 22 under the old cup rule and 9.0 under the new one, with twelve 7.4 under the old rule
- * and 9.0 under the new one) and `back.summit4` (a rider dropped 4 s at the summit was back within 1.5 s of the
- * reference median in 19.6 % of races, 75.4 % with six riders on the same tuning; both `back.*` targets
- * now read "recovered to the rear of the original group" instead, and that reading is not yet measured). `casual.podium` and `skill.expertWins`
+ * Release at twelve riders: two enforced targets MISS and ship as accepted exceptions (2026-12-07, the
+ * owner deferred to Claude and Codex, who agreed), each with a named follow-up and its threshold unchanged:
+ * `field.min` (five of the eleven computer riders win 0.7 to 4.1 % of the races the player does not; four of
+ * the five are reserves nobody has balanced) and `mech.cups` (it wants the competent bot avoiding cups to cost
+ * it 0.5 to 4 s or at least 10 points of win rate; at twelve riders it costs 0.02 s and 9.0 points. What the
+ * cups are worth in win-rate points: with six riders 22 under the old cup rule and 9.0 under the new one,
+ * with twelve 7.4 under the old rule and 9.0 under the new one). `back.summit4` and `back.p500x8` were
+ * restated on 2026-12-07 to "recovered to the rear of the original group" and measured at 500 races:
+ * 55.6 % (old median reading 19.6 %) and 92.8 % (old 68.6 %), so both are enforced for real, unpinned.
+ * `casual.podium` and `skill.expertWins`
  * were restated for the field size; see the notes above them.
  */
 export const ENFORCED_TARGETS: readonly string[] = [
@@ -565,7 +566,8 @@ export function unmeasuredEnforced(
 }
 
 /**
- * A target left enforced but known to miss at twelve riders, waiting on the owner. `--check`
+ * A target left enforced but known to miss at twelve riders: an accepted exception (2026-12-07),
+ * with a named follow-up. `--check`
  * does not fail while the reading is no worse than the pin, fails if it gets worse, and fails
  * (telling the reader to remove the pin) if the target is met again. Every watched number is
  * "lower is worse".
@@ -578,24 +580,14 @@ export interface OpenPin {
   readonly pinned: string;
   /** Per key of the result's `values`: the lowest reading that is still "no worse than the pin". */
   readonly floor: Readonly<Record<string, number>>;
+  /** The named follow-up that will revisit this exception, printed with it. */
+  readonly followUp: string;
   /** Per key: the highest reading still "no worse than the pin" (a number past the target's own upper bound is not an improvement). */
   readonly ceiling?: Readonly<Record<string, number>>;
 }
 
-/** Measured at 26513b1 by `npm run balance -- --check` (default seed and races; deterministic). */
+/** Measured by `npm run balance -- --check` (default seed and races; deterministic). */
 export const OPEN_AT_TWELVE: readonly OpenPin[] = [
-  {
-    id: 'back.summit4',
-    wanted: '>= 50.0 % recovered to the rear of the original group',
-    // TODO: awaiting the measurement of the recovery measure (recovered to the rear of the original
-    // group: lower-80th-percentile reference finish + 1.5 s). Once it is measured, remove this whole
-    // entry if the target is met (--check says so), or re-pin `pinned` and `floor` to the new reading.
-    // The numbers below are the OLD measure (within 1.5 s of the reference median: 19.6 %, 75.4 % with
-    // six riders on the same tuning); the new measure is more lenient, so it should read at or above them.
-    pinned: '19.6 % (old median measure, not yet re-measured)',
-    // 19.6 % is 98 of 500 races; one race fewer is 19.4 %.
-    floor: { value: 0.195 },
-  },
   {
     // Cause: the start slot. The mean finishing place follows the grid slot (slot 0 3.1, slot 11 9.6)
     // and the first four slots take 64 % of the computer wins, so the reserves on the back rows
@@ -603,6 +595,7 @@ export const OPEN_AT_TWELVE: readonly OpenPin[] = [
     id: 'field.min',
     wanted: '>= 5 % each',
     pinned: 'lowest sprocket 0.7 % (rookie 0.8 %, latebloomer 1.1 %, yoyo 1.4 %)',
+    followUp: 'start-order fairness + field retune',
     floor: { value: 0.00683 },
   },
   {
@@ -612,6 +605,7 @@ export const OPEN_AT_TWELVE: readonly OpenPin[] = [
     id: 'mech.cups',
     wanted: '0.5 s - 4 s mean cost, or >= 10 points of win rate',
     pinned: '+0.02 s mean, 9.0 points of win rate',
+    followUp: 'cup value at twelve riders',
     floor: { mean: 0.0246, winDrop: 0.0899 },
     // A mean cost above the target's 4 s is not "improved": it is a different failure, so it fails.
     ceiling: { mean: 4 },
@@ -680,7 +674,7 @@ export function openPinReport(
   return pinned(results, pins).flatMap(({ pin, result, state }) =>
     state === 'open'
       ? [
-          `OPEN ${pin.id} - OWNER RULING NEEDED: wanted ${pin.wanted}; pinned at ${pin.pinned}; now ${result.measured}`,
+          `OPEN ${pin.id} - ACCEPTED EXCEPTION (2026-12-07, twelve riders): wanted ${pin.wanted}; pinned at ${pin.pinned}; now ${result.measured}; follow-up: ${pin.followUp}`,
         ]
       : [],
   );

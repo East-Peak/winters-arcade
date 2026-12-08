@@ -108,8 +108,10 @@ describe('renderReport: targets open at twelve riders', () => {
       expect(text).toContain(`OPEN ${p.id}`);
       expect(text).toContain(p.wanted);
       expect(text).toContain(p.pinned);
+      expect(text).toContain(`follow-up: ${p.followUp}`);
     }
-    expect(text).toContain('OWNER RULING NEEDED');
+    expect(text).toContain('ACCEPTED EXCEPTION (2026-12-07, twelve riders)');
+    expect(text).not.toContain('OWNER RULING NEEDED');
   });
 
   it('says to remove the pin when a pinned target is met again', () => {
