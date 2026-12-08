@@ -7,7 +7,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "cal-aggie-criterium",
     "group": "season"
   },
   {
@@ -18,7 +18,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "uc-davis-flatlands-circuit",
     "group": "season"
   },
   {
@@ -40,7 +40,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "copper-valley-circuit-race",
     "group": "season"
   },
   {
@@ -62,7 +62,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "sgw-land-park-criterium",
     "group": "season"
   },
   {
@@ -84,7 +84,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "cats-hill-classic",
     "group": "season"
   },
   {
@@ -95,7 +95,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "santa-cruz-classic-criterium",
     "group": "season"
   },
   {
@@ -128,7 +128,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "berkeley-streets-criterium",
     "group": "season"
   },
   {
@@ -161,7 +161,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "winchester-circuit-race",
     "group": "season"
   },
   {
@@ -183,12 +183,12 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "dash-for-cash",
     "group": "season"
   },
   {
     "id": "helen-pool-fourth-of-july-criterium",
-    "name": "Helen Pool Fourth Of July Criterium",
+    "name": "Helen Pool 4th of July Criterium",
     "kind": "criterium",
     "month": null,
     "day": null,
@@ -227,18 +227,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
-    "group": "season"
-  },
-  {
-    "id": "winters-criterium",
-    "name": "Winters Criterium",
-    "kind": "criterium",
-    "month": null,
-    "day": null,
-    "registrationLink": null,
-    "courseId": null,
-    "ringId": null,
+    "ringId": "shea-center-criterium",
     "group": "season"
   },
   {
@@ -260,7 +249,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "sand-city-criterium",
     "group": "season"
   },
   {
@@ -271,7 +260,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "il-giro-di-san-francisco",
     "group": "season"
   },
   {
@@ -293,7 +282,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "nevada-city",
     "group": "bring-it-back"
   },
   {
@@ -304,7 +293,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "cherry-pie",
     "group": "bring-it-back"
   },
   {
@@ -392,7 +381,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "burlingame",
     "group": "bring-it-back"
   },
   {
@@ -403,18 +392,18 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "watsonville",
     "group": "bring-it-back"
   },
   {
     "id": "early-birds",
     "name": "Early Birds",
-    "kind": null,
+    "kind": "criterium",
     "month": null,
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "early-birds",
     "group": "tutorial"
   }
 ]

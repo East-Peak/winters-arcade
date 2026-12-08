@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { calendar, validateCalendar } from './calendar';
+import rings from '../../courses-src/rings.index.json';
 
 describe('season calendar', () => {
-  it('seeds only the requested 38 races with unknown facts left null', () => {
-    expect(calendar).toHaveLength(38);
-    expect(calendar.filter((r) => r.group === 'season')).toHaveLength(26);
+  it('seeds only the requested 37 races with unknown facts left null', () => {
+    expect(calendar).toHaveLength(37);
+    expect(calendar.filter((r) => r.group === 'season')).toHaveLength(25);
     expect(calendar.filter((r) => r.group === 'bring-it-back')).toHaveLength(11);
     expect(calendar.filter((r) => r.group === 'tutorial').map((r) => r.id)).toEqual([
       'early-birds',
@@ -20,6 +21,85 @@ describe('season calendar', () => {
       'berkeley-hills',
     );
     expect(validateCalendar(calendar)).toEqual(calendar);
+  });
+  it('keeps the renamed Fourth of July criterium in its original position', () => {
+    const index = calendar.findIndex((r) => r.id === 'helen-pool-fourth-of-july-criterium');
+    expect(index).toBeGreaterThan(0);
+    expect(calendar[index - 1]?.id).toBe('dash-for-cash');
+    expect(calendar[index + 1]?.id).toBe('pescadero-coastal-classic');
+    expect(calendar[index]).toEqual({
+      id: 'helen-pool-fourth-of-july-criterium',
+      name: 'Helen Pool 4th of July Criterium',
+      kind: 'criterium',
+      month: null,
+      day: null,
+      registrationLink: null,
+      courseId: null,
+      ringId: null,
+      group: 'season',
+    });
+    expect(calendar.some((r) => r.id === 'winters-criterium')).toBe(false);
+  });
+  it('uses the available course outlines for the corresponding races', () => {
+    const expectedRings = {
+      'winters-road-race': 'winters',
+      'berkeley-hills-road-race': 'berkeley-hills',
+      'pescadero-coastal-classic': 'pescadero',
+      'cherry-pie-criterium': 'cherry-pie',
+      'nevada-city-classic': 'nevada-city',
+      'burlingame-criterium': 'burlingame',
+      'watsonville-criterium': 'watsonville',
+      'early-birds': 'early-birds',
+      'cal-aggie-criterium': 'cal-aggie-criterium',
+      'sgw-land-park-criterium': 'sgw-land-park-criterium',
+      'cats-hill-classic': 'cats-hill-classic',
+      'santa-cruz-classic-criterium': 'santa-cruz-classic-criterium',
+      'berkeley-streets-criterium': 'berkeley-streets-criterium',
+      'uc-davis-flatlands-circuit': 'uc-davis-flatlands-circuit',
+      'copper-valley-circuit-race': 'copper-valley-circuit-race',
+      'winchester-circuit-race': 'winchester-circuit-race',
+      'dash-for-cash': 'dash-for-cash',
+      'shea-center-criterium': 'shea-center-criterium',
+      'sand-city-criterium': 'sand-city-criterium',
+      'il-giro-di-san-francisco': 'il-giro-di-san-francisco',
+    };
+    expect(
+      Object.fromEntries(calendar.filter((r) => r.ringId !== null).map((r) => [r.id, r.ringId])),
+    ).toEqual(expectedRings);
+  });
+  it('references an indexed course for every non-null ring', () => {
+    const courseIds = rings.courses.map((course) => course.id);
+    for (const race of calendar) {
+      if (race.ringId !== null) expect(courseIds, race.id).toContain(race.ringId);
+    }
+  });
+  it('lists the races still missing course outlines', () => {
+    expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual([
+      'cantua-creek-road-race',
+      'snelling-road-race',
+      'bariani-road-race',
+      'copperopolis-road-race',
+      'golden-state-criterium',
+      'golden-state-circuit-race',
+      'regalado-road-race',
+      'helen-pool-fourth-of-july-criterium',
+      'patterson-pass-road-race',
+      'oakland-grand-prix',
+      'mount-hamilton-classic',
+      'tour-de-nez',
+      'san-francisco-grand-prix',
+      'pine-flat-road-race',
+      'san-ardo-road-race',
+      'henleyville-road-race',
+      'brisbane-criterium',
+    ]);
+  });
+  it('uses the Early Birds criterium as the tutorial', () => {
+    expect(calendar.find((r) => r.id === 'early-birds')).toMatchObject({
+      group: 'tutorial',
+      kind: 'criterium',
+      ringId: 'early-birds',
+    });
   });
   it.each([
     { id: 'Bad ID' },

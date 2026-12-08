@@ -47,14 +47,14 @@ describe('picker navigation and filters', () => {
   it('preserves the highlight when possible and chooses the closest survivor otherwise', () => {
     const s = createPicker();
     expect(id(step(s, { type: 'set-filter', filter: 'road' }))).toBe(FEATURED_RACE_ID);
-    expect(id(step(s, { type: 'set-filter', filter: 'criterium' }))).toBe('winters-criterium');
+    expect(id(step(s, { type: 'set-filter', filter: 'criterium' }))).toBe('shea-center-criterium');
     const playable = step(s, { type: 'set-filter', filter: 'playable' }, context);
     expect(playable.visible.map((r) => r.id)).toEqual([FEATURED_RACE_ID]);
     expect(jump(playable, berkeley)).toEqual(playable);
     expect(
       step(s, { type: 'set-filter', filter: 'circuit' }).visible.every((r) => r.kind === 'circuit'),
     ).toBe(true);
-    expect(step(playable, { type: 'set-filter', filter: 'all' }).visible).toHaveLength(38);
+    expect(step(playable, { type: 'set-filter', filter: 'all' }).visible).toHaveLength(37);
   });
   it('handles empty filters and restores the anchor after clearing one', () => {
     const races: Race[] = [{ ...calendar[0]!, id: 'only', kind: 'road' }];
