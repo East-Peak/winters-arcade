@@ -3,10 +3,10 @@ import { calendar, validateCalendar } from './calendar';
 import rings from '../../courses-src/rings.index.json';
 
 describe('season calendar', () => {
-  it('seeds only the requested 38 races with unknown facts left null', () => {
-    expect(calendar).toHaveLength(38);
+  it('seeds only the requested 37 races with unknown facts left null', () => {
+    expect(calendar).toHaveLength(37);
     expect(calendar.filter((r) => r.group === 'season')).toHaveLength(26);
-    expect(calendar.filter((r) => r.group === 'bring-it-back')).toHaveLength(11);
+    expect(calendar.filter((r) => r.group === 'bring-it-back')).toHaveLength(10);
     expect(calendar.filter((r) => r.group === 'tutorial').map((r) => r.id)).toEqual([
       'early-birds',
     ]);
@@ -93,8 +93,8 @@ describe('season calendar', () => {
       if (race.ringId !== null) expect(courseIds, race.id).toContain(race.ringId);
     }
   });
-  it('lists the 13 races still missing course outlines', () => {
-    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(13);
+  it('lists the 12 races still missing course outlines', () => {
+    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(12);
     expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual([
       'cantua-creek-road-race',
       'snelling-road-race',
@@ -108,7 +108,6 @@ describe('season calendar', () => {
       'pine-flat-road-race',
       'san-ardo-road-race',
       'henleyville-road-race',
-      'brisbane-criterium',
     ]);
   });
   it('uses the Early Birds criterium as the tutorial', () => {

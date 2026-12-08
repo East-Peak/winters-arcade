@@ -374,17 +374,6 @@
     "group": "bring-it-back"
   },
   {
-    "id": "brisbane-criterium",
-    "name": "Brisbane Criterium",
-    "kind": "criterium",
-    "month": null,
-    "day": null,
-    "registrationLink": null,
-    "courseId": null,
-    "ringId": null,
-    "group": "bring-it-back"
-  },
-  {
     "id": "burlingame-criterium",
     "name": "Burlingame Criterium",
     "kind": "criterium",

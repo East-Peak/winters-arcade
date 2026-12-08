@@ -54,7 +54,7 @@ describe('picker navigation and filters', () => {
     expect(
       step(s, { type: 'set-filter', filter: 'circuit' }).visible.every((r) => r.kind === 'circuit'),
     ).toBe(true);
-    expect(step(playable, { type: 'set-filter', filter: 'all' }).visible).toHaveLength(38);
+    expect(step(playable, { type: 'set-filter', filter: 'all' }).visible).toHaveLength(37);
   });
   it('handles empty filters and restores the anchor after clearing one', () => {
     const races: Race[] = [{ ...calendar[0]!, id: 'only', kind: 'road' }];
