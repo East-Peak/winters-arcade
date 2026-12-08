@@ -5,7 +5,7 @@
  * `start()` has succeeded, and none of them can throw into the game.
  */
 import { oneShot, type AudioEventName, type OneShot } from './oneshots';
-import { TUNES, type Tune } from './tune';
+import { TUNES, type Tune, type TuneId } from './tune';
 import {
   easeBpm,
   layersFor,
@@ -52,7 +52,7 @@ export interface Visibility {
 
 export interface EngineDeps {
   /** Called synchronously from `start()`, i.e. still inside the user gesture. */
-  loadBackend: () => Promise<Backend>;
+  loadBackend: (tune: Tune) => Promise<Backend>;
   /** Re-wake the context while a load is pending or failed; called on every start(), in the gesture. */
   nudge?: () => void;
   /** Give up on a load that never settles (a stuck resume) after this long. Default 1500. */
@@ -78,6 +78,8 @@ export interface AudioEngine {
   /** Cancel every heartbeat still booked. */
   hush(): void;
   setMuted(muted: boolean): void;
+  /** The tune the next race plays (see `start`): the music already playing is left as it is. */
+  setTune(id: TuneId): void;
   /** The player turns the music off (or back on); effects, heartbeat and callouts play on. */
   setMusicOff(off: boolean): void;
   /**
@@ -99,7 +101,9 @@ const MAX_DT = 0.25;
 
 export function createEngine(deps: EngineDeps): AudioEngine {
   const now = deps.now ?? (() => performance.now() / 1000);
-  const tune = deps.tune ?? TUNES.a;
+  /** The tune the loaded backend has (or the next load will have), and the one asked for since. */
+  let tune = deps.tune ?? TUNES.a;
+  let wanted = tune;
 
   let backend: Backend | null = null;
   let starting: Promise<boolean> | null = null;
@@ -192,9 +196,10 @@ export function createEngine(deps: EngineDeps): AudioEngine {
         }
       };
       let loading: Promise<Backend>;
+      const loadingTune = tune;
       try {
         // Runs synchronously here, still inside the tap that called start().
-        loading = deps.loadBackend();
+        loading = deps.loadBackend(loadingTune);
       } catch {
         finish(false);
         return;
@@ -202,6 +207,11 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       loading.then(
         (loaded) => {
           if (settled || disposed || backend) return abandon(loaded);
+          // Another tune was asked for while this one loaded: it is the wrong one; the next tap loads the right.
+          if (loadingTune !== wanted) {
+            abandon(loaded);
+            return finish(false);
+          }
           backend = loaded;
           guarded((b) => {
             if (muted) b.setMuted(true);
@@ -214,6 +224,25 @@ export function createEngine(deps: EngineDeps): AudioEngine {
         () => finish(false),
       );
     });
+
+  /** Lets go of the backend of the old tune, whole: its music stopped, its context closed. The next load is the new tune's. */
+  const retire = (old: Backend): void => {
+    haltMusic(old);
+    unsubscribe?.();
+    unsubscribe = null;
+    backend = null;
+    starting = null;
+    loopGen++;
+    music = 'stopped';
+    tune = wanted;
+    bpm = tune.targetBpm(grade);
+    sentBpm = NaN;
+    try {
+      old.dispose();
+    } catch {
+      /* already gone */
+    }
+  };
 
   const engine: AudioEngine = {
     get muted() {
@@ -235,7 +264,9 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       } catch {
         /* best effort */
       }
+      if (backend && wanted !== tune) retire(backend);
       if (backend) return Promise.resolve(true);
+      if (!starting) tune = wanted;
       starting ??= attempt();
       return starting;
     },
@@ -352,6 +383,11 @@ export function createEngine(deps: EngineDeps): AudioEngine {
     setMuted(m) {
       muted = m;
       guarded((b) => b.setMuted(m));
+    },
+
+    setTune(id) {
+      // On a live engine this waits for the next start(): the music playing is not touched.
+      wanted = TUNES[id];
     },
 
     setMusicOff(off) {

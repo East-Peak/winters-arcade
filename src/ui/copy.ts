@@ -141,6 +141,9 @@ export const COPY = {
   /** The music toggle in the pause menu: the tune only; effects and callouts play on. */
   musicOn: 'Music on',
   musicOff: 'Music off',
+  /** The music choice's other words: the course's own tune (the default), and the three tunes by a plain name. */
+  musicCourse: 'Music: course',
+  musicTune: { a: 'Music: tune A', b: 'Music: tune B', c: 'Music: tune C' },
   /** The pause menu: these five are all of it. */
   /** Not on screen: the name a screen reader gives the two-bar pause button. */
   pause: 'Pause',

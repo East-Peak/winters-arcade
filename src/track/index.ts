@@ -50,6 +50,7 @@ export {
   lapChoices,
   loadTrack,
   PICKER_ORDER,
+  courseTune,
   pickerEvent,
   type PickerEvent,
   trackConfig,

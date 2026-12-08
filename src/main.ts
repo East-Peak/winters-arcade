@@ -1,6 +1,6 @@
 import './ui/style.css';
 import { createAudioEngine } from './audio';
-import { parseTune } from './audio/tune';
+import { askedTune, parseTune } from './audio/tune';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot, putInFront } from './app/autopilot';
 import {
@@ -58,6 +58,7 @@ import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
 import {
   COURSE_IDS,
   courseDefinition,
+  courseTune,
   lapChoices,
   PICKER_ORDER,
   pickerEvent,
@@ -72,6 +73,7 @@ import { createFlyMode } from './ui/flyMode';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
 import { createMusicChoice } from './ui/musicChoice';
+import { createMusicPick } from './ui/musicPick';
 import { createOffChoice } from './ui/offChoice';
 import { createPauseButton } from './ui/pauseButton';
 import { trackKeys } from './ui/pressGate';
@@ -138,7 +140,11 @@ screens.className = 'screens-layer';
 const mute = createMuteButton(
   createOffChoice(browserStore('winters-arcade.sound-off'), (off) => audio.setMuted(off)),
 );
-const music = createMusicChoice(browserStore('winters-arcade.music-off'), audio);
+const music = createMusicPick(
+  createMusicChoice(browserStore('winters-arcade.music-off'), audio),
+  browserStore('winters-arcade.music-tune'),
+  askedTune(params),
+);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
@@ -367,6 +373,7 @@ const game = createGame({
   toggleSound: mute.toggle,
   onSoundChange: mute.onChange,
   music,
+  tuneOf: courseTune,
 });
 pauseGame = () => game.pause();
 

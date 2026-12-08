@@ -40,3 +40,12 @@ export function parseTune(params: URLSearchParams): TuneId {
   const asked = (params.get('tune') ?? '').toLowerCase();
   return asked === 'b' || asked === 'c' ? asked : 'a';
 }
+
+/** Every tune, in the order the music choice lists them. */
+export const TUNE_IDS: readonly TuneId[] = ['a', 'b', 'c'];
+
+/** `?tune=a|b|c` asked for a tune: it wins over the course's and the player's pick. Null when it is absent. */
+export function askedTune(params: URLSearchParams): TuneId | null {
+  const asked = (params.get('tune') ?? '').toLowerCase();
+  return asked === 'a' || asked === 'b' || asked === 'c' ? asked : null;
+}

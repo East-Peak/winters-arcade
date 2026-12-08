@@ -5,6 +5,7 @@ import { raceDistance } from '../course';
 import {
   COURSE_IDS,
   COURSES_WITH_TARGETS,
+  courseTune,
   courseDefinition,
   lapChoices,
   loadTrack,
@@ -84,5 +85,16 @@ describe('course names stay inside the registry', () => {
       /SLICE_COURSE|WINTERS_COURSE|loadSliceTrack|\bsliceTrack\b/.test(readFileSync(f, 'utf8')),
     );
     expect(offenders.map((f) => f.slice(root.length))).toEqual([]);
+  });
+});
+
+describe('the tune of each course', () => {
+  it('is tune a for Winters and Cantelow as ever, tune b for Berkeley, and not in the course data', () => {
+    expect((['winters', 'slice', 'berkeley'] as const).map((id) => courseTune(id))).toEqual([
+      'a',
+      'a',
+      'b',
+    ]);
+    for (const id of COURSE_IDS) expect(Object.keys(courseDefinition(id))).not.toContain('tune');
   });
 });

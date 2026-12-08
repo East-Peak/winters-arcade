@@ -9,6 +9,18 @@ import type { CourseId } from '../track/course';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { createGame, DQ_DELAY_MS, RESULTS_DELAY_MS, type GameDeps, type GameView } from './game';
 import { createRaceReactions } from './raceEffects';
+import { COPY } from '../ui/copy';
+import { createMusicPick } from '../ui/musicPick';
+import { createOffChoice } from '../ui/offChoice';
+import { courseTune } from '../track';
+
+const memoryStore = () => {
+  let value: string | null = null;
+  return {
+    read: () => value,
+    write: (v: string) => void (value = v),
+  };
+};
 
 const tracks = {
   slice: loadTrack('slice'),
@@ -58,6 +70,7 @@ function rig(
     setSection: () => undefined,
     event: (name) => void log.push(`sound:${name}`),
     setMuted: (m) => void (muted = m),
+    setTune: (tune) => void log.push(`tune:${tune}`),
     setMusicOff: (off) => void (musicOff = off),
     get musicOff() {
       return musicOff;
@@ -182,11 +195,11 @@ function rig(
     },
     toggleSound: () => audio.setMuted(!audio.muted),
     onSoundChange: () => () => undefined,
-    music: {
-      off: () => musicOff,
-      toggle: () => audio.setMusicOff(!musicOff),
-      onChange: () => () => undefined,
-    },
+    music: createMusicPick(
+      createOffChoice(memoryStore(), (off) => audio.setMusicOff(off)),
+      memoryStore(),
+    ),
+    tuneOf: courseTune,
   };
   const game = createGame(deps);
   const fire = (ms: number): void => {
@@ -415,12 +428,16 @@ describe('pause', () => {
     const { game, handlers, audio } = racing();
     game.pause();
     const music = handlers.pause?.music;
-    expect(music?.label()).toBe('Music on');
+    expect(music?.label()).toBe(COPY.musicCourse);
     expect(music?.off()).toBe(false);
+    // The course's own tune, then each other tune, then off.
+    music?.toggle();
+    expect(music?.label()).toBe(COPY.musicTune.b);
+    music?.toggle();
     music?.toggle();
     expect(audio.musicOff).toBe(true);
     expect(audio.muted).toBe(false);
-    expect(music?.label()).toBe('Music off');
+    expect(music?.label()).toBe(COPY.musicOff);
     expect(music?.off()).toBe(true);
     expect(handlers.pause?.sound.label()).toBe('Sound on');
   });
@@ -769,6 +786,45 @@ describe('the world behind the title follows the highlighted course', () => {
     r.game.showTitle();
     const line = r.handlers.screen!.windLine!;
     expect(line('winters')).not.toBe(line('berkeley'));
+  });
+});
+
+describe('the music of each course', () => {
+  const tunes = (log: string[]) => log.filter((l) => l.startsWith('tune:'));
+
+  it('is the course’s own tune at the start of a race: a for Cantelow, b for Berkeley', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('slice');
+    expect(tunes(r.log)).toEqual(['tune:a']);
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    r.clear();
+    r.handlers.screen?.onStart('berkeley');
+    expect(tunes(r.log)).toEqual(['tune:b']);
+  });
+
+  it('is the player’s pick on every course, told to the engine at once and played from the next start', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('slice');
+    r.game.pause();
+    r.clear();
+    r.handlers.pause?.music.toggle();
+    expect(tunes(r.log)).toEqual(['tune:b']);
+    r.handlers.pause?.onQuit();
+    r.clear();
+    r.handlers.screen?.onStart('berkeley');
+    expect(tunes(r.log)).toEqual(['tune:b']);
+    r.game.pause();
+    r.handlers.pause?.music.toggle();
+    r.game.resume();
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    r.clear();
+    r.handlers.screen?.onStart('slice');
+    // Picked on Berkeley, whose own tune is b: the next after it is a.
+    expect(tunes(r.log)).toEqual(['tune:a']);
   });
 });
 

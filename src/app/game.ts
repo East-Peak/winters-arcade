@@ -4,6 +4,7 @@
  * the sound, the tally, the timers) come in through `GameDeps`, so a test runs a whole
  * game, pauses and all, on fakes.
  */
+import type { TuneId } from '../audio/tune';
 import type { AudioPort } from '../audioPort';
 import type { Result } from '../game/race';
 import type { Control, Race } from '../game/types';
@@ -113,9 +114,16 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   /** The pause menu's Music item: the player's own choice, remembered between visits. */
   music: {
     off(): boolean;
-    toggle(): void;
+    /** The pause menu's words for the choice as it stands. */
+    label(): string;
+    /** Step to the next choice, from a course whose own tune is `own`. */
+    cycle(own: TuneId): void;
+    /** The tune to play on a course whose own tune is `own`. */
+    tuneFor(own: TuneId): TuneId;
     onChange(listener: () => void): () => void;
   };
+  /** The tune a course plays unless the player picks another. Absent: tune a. */
+  tuneOf?(course: CourseId): TuneId;
 }
 
 export interface Game {
@@ -209,13 +217,18 @@ export function createGame(deps: GameDeps): Game {
       subscribe: deps.onSoundChange,
     },
     music: {
-      label: () => (deps.music.off() ? COPY.musicOff : COPY.musicOn),
+      label: () => deps.music.label(),
       off: deps.music.off,
-      toggle: deps.music.toggle,
+      toggle: () => deps.music.cycle(ownTune()),
       subscribe: deps.music.onChange,
     },
   };
   const effects: EffectPorts = { ...deps };
+  /** The tune of the course on offer, and the tune that plays on it: the player's pick, or its own. */
+  const ownTune = (): TuneId => deps.tuneOf?.(course) ?? 'a';
+  const tuneNow = (): TuneId => deps.music.tuneFor(ownTune());
+  // A change in the pause menu reaches the engine at once and plays from the next start (Restart, or a new race).
+  deps.music.onChange(() => audio.setTune(tuneNow()));
 
   /**
    * Everything still pending from the last race: the results timer, the music. Done before the
@@ -268,6 +281,7 @@ export function createGame(deps: GameDeps): Game {
     reactions.reset();
     deps.body?.reset();
     view.race();
+    audio.setTune(tuneNow());
     game.wakeAudio();
   }
 

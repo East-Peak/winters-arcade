@@ -68,6 +68,23 @@ export function pickerEvent(id: CourseId): PickerEvent | undefined {
   return PICKER_EVENTS[id];
 }
 
+/**
+ * The tune each course plays unless the player picks another. Kept here, not in the course
+ * definitions, which the goldens fingerprint. Berkeley uses tune b until one is written for it.
+ */
+/** A tune's name, as the audio module spells them (the track code does not import it). */
+type TuneName = 'a' | 'b' | 'c';
+const COURSE_TUNES: Readonly<Record<string, TuneName>> = Object.freeze({
+  winters: 'a',
+  slice: 'a',
+  berkeley: 'b',
+});
+
+/** The tune a course plays by default. */
+export function courseTune(id: CourseId): TuneName {
+  return COURSE_TUNES[id] ?? 'a';
+}
+
 /** How many laps a circuit may be raced over. A road that does not close is ridden once. */
 const CIRCUIT_LAPS: readonly number[] = Object.freeze([1, 2, 3]);
 const ONE_LAP: readonly number[] = Object.freeze([1]);

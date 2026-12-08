@@ -723,3 +723,77 @@ describe('tune c', () => {
     expect(backend.bpm).toBe(150);
   });
 });
+
+describe('changing the tune', () => {
+  /** An engine whose every load makes a new backend and notes which tune it was asked for. */
+  function swapping() {
+    const made: { backend: ReturnType<typeof fakeBackend>; tune: string }[] = [];
+    const engine = createEngine({
+      loadBackend: async (tune) => {
+        const backend = fakeBackend();
+        made.push({ backend, tune: tune.id });
+        return backend;
+      },
+    });
+    return { engine, made };
+  }
+
+  it('before the first start loads the backend for the tune asked for, and plays its loop', async () => {
+    const { engine, made } = swapping();
+    engine.setTune('b');
+    await engine.start();
+    expect(made.map((m) => m.tune)).toEqual(['b']);
+    engine.startMusic();
+    expect(made[0]!.backend.loop).toEqual(expandLoopB());
+  });
+
+  it('on a live engine waits for the next start: nothing changes under the music that is playing', async () => {
+    const { engine, made } = swapping();
+    await engine.start();
+    engine.startMusic();
+    made[0]!.backend.calls.length = 0;
+    engine.setTune('c');
+    expect(made[0]!.backend.calls).toEqual([]);
+    expect(made).toHaveLength(1);
+  });
+
+  it('at the next start lets go of the old backend once, loads the new tune, and plays only it', async () => {
+    const { engine, made } = swapping();
+    await engine.start();
+    engine.startMusic();
+    engine.setMuted(true);
+    engine.setMusicOff(true);
+    engine.setTune('c');
+    expect(await engine.start()).toBe(true);
+    expect(made.map((m) => m.tune)).toEqual(['a', 'c']);
+    const [old, fresh] = [made[0]!.backend, made[1]!.backend];
+    expect(count(old.calls, 'dispose')).toBe(1);
+    expect(old.calls.indexOf('stopLoop')).toBeLessThan(old.calls.indexOf('dispose'));
+    // The new backend has the player's sound choices, and no music of the old tune.
+    expect(fresh.calls).toEqual(expect.arrayContaining(['master:mute', 'musicOff:on']));
+    engine.startMusic();
+    expect(fresh.loop).toEqual(expandLoopC());
+    expect(count(old.calls, 'scheduleLoop')).toBe(1);
+  });
+
+  it('does nothing for the tune it already plays, and loads once for several asks', async () => {
+    const { engine, made } = swapping();
+    await engine.start();
+    engine.setTune('a');
+    await engine.start();
+    engine.setTune('b');
+    engine.setTune('c');
+    await engine.start();
+    expect(made.map((m) => m.tune)).toEqual(['a', 'c']);
+  });
+
+  it('abandons a load that was for the old tune, and the next start loads the right one', async () => {
+    const { engine, made } = swapping();
+    const first = engine.start();
+    engine.setTune('b');
+    expect(await first).toBe(false);
+    expect(count(made[0]!.backend.calls, 'dispose')).toBe(1);
+    expect(await engine.start()).toBe(true);
+    expect(made.map((m) => m.tune)).toEqual(['a', 'b']);
+  });
+});
