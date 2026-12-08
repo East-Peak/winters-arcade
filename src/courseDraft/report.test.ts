@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import { MIN_SECTOR_GAME_M } from './mapping';
-import { REFERENCE_SPEED_MS, flagsOf, makeCard, renderReport, sectorRows } from './report';
+import {
+  REFERENCE_SPEED_MS,
+  flagsOf,
+  makeCard,
+  raceLengths,
+  renderReport,
+  sectorRows,
+} from './report';
 import type { RoadFile } from './types';
 
 /** 21 points, 100 m apart: 5 % up for 1,000 m, then flat. */
@@ -185,5 +192,45 @@ describe('renderReport', () => {
     expect(md).toContain('| Lap length, game metres | 800 | 6000 |');
     expect(md).toContain('- one flag');
     expect(md.endsWith('\n')).toBe(true);
+  });
+});
+
+describe('raceLengths', () => {
+  it('is the laps before the last, plus the way to the finish, at the reference speed', () => {
+    const rows = raceLengths(5000, 3400);
+    expect(rows.map((r) => r.times)).toEqual([1, 2, 3]);
+    expect(rows.map((r) => r.gameM)).toEqual([3400, 8400, 13400]);
+    expect(rows[0]!.seconds).toBeCloseTo(3400 / REFERENCE_SPEED_MS, 9);
+    expect(rows[2]!.seconds).toBeCloseTo(13400 / REFERENCE_SPEED_MS, 9);
+  });
+
+  it('is whole laps when the finish is on the lap line', () => {
+    expect(raceLengths(6000, 6000).map((r) => r.gameM)).toEqual([6000, 12000, 18000]);
+  });
+});
+
+describe('the race lengths table', () => {
+  const card = { ...makeCard(road, sectors, pieces), lapGameM: 5000 };
+  const text = (finishClimb?: string) =>
+    renderReport({
+      title: 'T',
+      card,
+      rows: [],
+      flags: [],
+      races: { finishGameM: 3400, climbName: finishClimb },
+    });
+
+  it('names the climb, and gives game metres and time for 1, 2 and 3 times up it', () => {
+    const t = text('Papa Bear');
+    expect(t).toContain('## Race lengths');
+    expect(t).toMatch(/N minus 1 laps plus the distance to the finish/i);
+    expect(t).toContain('| 1 time up Papa Bear | 3400 | 2:16 |');
+    expect(t).toContain('| 2 times up Papa Bear | 8400 | 5:36 |');
+    expect(t).toContain('| 3 times up Papa Bear | 13400 | 8:56 |');
+  });
+
+  it('counts laps when the finish is not on a climb, and is left out with no finish given', () => {
+    expect(text()).toContain('| 2 laps | 8400 | 5:36 |');
+    expect(renderReport({ title: 'T', card, rows: [], flags: [] })).not.toContain('Race lengths');
   });
 });

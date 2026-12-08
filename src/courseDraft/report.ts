@@ -27,6 +27,24 @@ export interface Card {
   readonly steepestGameGrade: number;
 }
 
+export interface RaceLength {
+  readonly times: number;
+  readonly gameM: number;
+  readonly seconds: number;
+}
+
+/**
+ * A race of 1, 2 or 3 times up the finish: the finish is short of the lap line, so N times is
+ * N minus 1 whole laps plus the distance from the start to the finish. Time is distance over the
+ * fixed reference speed, as everywhere in the report.
+ */
+export function raceLengths(lapGameM: number, finishGameM: number): RaceLength[] {
+  return [1, 2, 3].map((times) => {
+    const gameM = (times - 1) * lapGameM + finishGameM;
+    return { times, gameM, seconds: gameM / REFERENCE_SPEED_MS };
+  });
+}
+
 export interface SectorRow {
   readonly name: string;
   /** What a person calls the sector: the section's own name. */
@@ -180,6 +198,8 @@ export interface ReportInput {
   readonly notes?: readonly string[];
   /** How sector lengths were set, one line each. */
   readonly lengthRule?: readonly string[];
+  /** Where the race is won, for the race lengths table; left out, no table. */
+  readonly races?: { readonly finishGameM: number; readonly climbName?: string | undefined };
 }
 
 /** The report as markdown, the course beside the baseline. Deterministic: no dates. */
@@ -192,6 +212,7 @@ export function renderReport({
   flags,
   notes = [],
   lengthRule = [],
+  races,
 }: ReportInput): string {
   const metrics: [string, (c: Card) => string][] = [
     ['Lap length, game metres', (c) => String(c.lapGameM)],
@@ -226,6 +247,21 @@ export function renderReport({
     ...(flags.length ? flags.map((f) => `- ${f}`) : ['- None.']),
     '',
     ...(notes.length ? ['## Notes', '', ...notes.map((n) => `- ${n}`), ''] : []),
+    ...(races
+      ? [
+          '## Race lengths',
+          '',
+          `The finish is short of the lap line, so N times up ${races.climbName ?? 'the lap'} is N minus 1 laps plus the distance to the finish (${races.finishGameM} game m). Time is distance over a fixed ${REFERENCE_SPEED_MS} m/s, not a ridden time.`,
+          '',
+          '| Race | Game metres | Estimated time |',
+          '|---|---|---|',
+          ...raceLengths(card.lapGameM, races.finishGameM).map(
+            (r) =>
+              `| ${r.times} ${races.climbName ? (r.times === 1 ? 'time' : 'times') + ' up ' + races.climbName : r.times === 1 ? 'lap' : 'laps'} | ${r.gameM} | ${clock(r.seconds)} |`,
+          ),
+          '',
+        ]
+      : []),
     ...(lengthRule.length
       ? ['## How sector lengths are set', '', ...lengthRule.map((n) => `- ${n}`), '']
       : []),

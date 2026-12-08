@@ -58,6 +58,8 @@ export function runDraft(input: RunInput): Record<string, string> {
     ...draft.skipped.map((s) => `Not placed by the rules: ${s}.`),
   ];
   const title = source.event.name;
+  // The climb the finish stands on, if it stands on one: a finish within 100 m of a summit.
+  const finishClimb = draft.climbs.find((c) => Math.abs(c.summitM - draft.finish.realM) <= 100);
 
   const out: Record<string, string> = {
     'draft.json': json(draft, 2),
@@ -68,6 +70,7 @@ export function runDraft(input: RunInput): Record<string, string> {
       flags,
       notes: draft.notes,
       lengthRule: lengthRuleLines(),
+      races: { finishGameM: draft.finish.gameM, climbName: finishClimb?.name },
       ...(baseline && input.baseline && { baseline, baselineName: input.baseline.name }),
     }),
     'review.html': renderReview({

@@ -119,6 +119,23 @@ describe('runDraft on the shipped Winters course', () => {
     expect(berkeleyOut['report.md']).toContain('| Lap length, game metres | 4710 | 6000 |');
   });
 
+  it('gives the race lengths for 1, 2 and 3 times up Papa Bear, the finish being short of the lap line', () => {
+    const text = runDraft({ ...berkeley, baseline })['report.md'] as string;
+    const draft = JSON.parse(runDraft(berkeley)['draft.json'] as string) as {
+      lapGameM: number;
+      finish: { gameM: number };
+    };
+    const at = (n: number) => (n - 1) * draft.lapGameM + draft.finish.gameM;
+    expect(text).toContain('## Race lengths');
+    for (const n of [1, 2, 3]) {
+      expect(text).toContain(`| ${n} ${n === 1 ? 'time' : 'times'} up Papa Bear | ${at(n)} |`);
+    }
+  });
+
+  it('counts laps, not climbs, for Winters, whose finish is on no summit', () => {
+    expect(out['report.md']).toMatch(/\| 2 laps \| \d+ \| \d+:\d\d \|/);
+  });
+
   it('states the densities and how they were fitted in the report', () => {
     const text = runDraft({ ...berkeley, baseline })['report.md'] as string;
     expect(text).toContain('## How sector lengths are set');
