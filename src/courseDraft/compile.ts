@@ -5,10 +5,12 @@ import { chooseKomClimb } from './kom';
 import { buildSectors, realToGame } from './mapping';
 import { applyOverrides } from './overrides';
 import { placeStock, positionOf } from './pieces';
-import { resolveFacts, type CourseSource, type EventCard } from './source';
+import { resolveFacts, type CourseSource, type EventCard, type SectionKind } from './source';
 import type { RoadFile } from './types';
 
 /** Bump when a rule changes, so a draft says which compiler wrote it. */
+const METRES_PER_MILE = 1609.344;
+
 export const GENERATOR = 'course-draft/1';
 
 export interface CompileInput {
@@ -33,6 +35,12 @@ export interface Draft {
   readonly skipped: readonly string[];
   /** Choices the rules made that a person should know of. */
   readonly notes: readonly string[];
+  /** The sections the sectors came from, with the names and kinds a person reads. */
+  readonly sections: readonly { id: string; name: string; kind: SectionKind }[];
+  readonly climbs: readonly { id: string; name: string; footM: number; summitM: number }[];
+  readonly landmarks: readonly { id: string; name: string; realM: number }[];
+  /** Real metres in one of the course's own miles: the organizer's mile stretched over the measured route. */
+  readonly metresPerMile: number;
   /** Where the race is won. It need not be the lap line. */
   readonly finish: {
     readonly realM: number;
@@ -101,6 +109,10 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     lapGameM,
     sectors,
     pieces,
+    sections: facts.sections.map(({ id, name, kind }) => ({ id, name, kind })),
+    climbs: facts.climbs.map(({ id, name, footM, summitM }) => ({ id, name, footM, summitM })),
+    landmarks: facts.landmarks.map((l) => ({ id: l.id, name: l.name, realM: l.atM })),
+    metresPerMile: source.units === 'miles' ? facts.lapM / source.route.lapLength : METRES_PER_MILE,
     skipped,
     notes: kom.note ? [kom.note] : [],
     finish: { realM: facts.finishM, gameM: toGame(facts.finishM), lapLineGameM: lapGameM },

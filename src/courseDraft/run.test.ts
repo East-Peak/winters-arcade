@@ -40,6 +40,12 @@ describe('runDraft on Berkeley Hills', () => {
     for (const text of Object.values(out)) expect(text.endsWith('\n')).toBe(true);
   });
 
+  it('notes in the report that the KOM moved off the finish, instead of flagging a collision', () => {
+    expect(out['report.md']).toContain('## Notes');
+    expect(out['report.md']).toMatch(/The KOM is on Mama Bear/);
+    expect(out['report.md']).not.toMatch(/KOM \(.*within 100 m of the finish/);
+  });
+
   it('names the course in the report and the page', () => {
     expect(out['report.md']).toContain('Berkeley Hills Road Race');
     expect(out['review.html']).toContain('Map data © OpenStreetMap contributors');

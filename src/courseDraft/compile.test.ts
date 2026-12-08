@@ -63,6 +63,21 @@ describe('compileDraft on the Berkeley Hills files', () => {
     for (const c of draft.corners) expect(c.gameM).toBeGreaterThanOrEqual(0);
   });
 
+  it('carries the names a person reads on the review sheet', () => {
+    expect(draft.sections).toHaveLength(10);
+    expect(draft.sections[5]).toMatchObject({ id: 'mama-bear', name: 'Mama Bear', kind: 'climb' });
+    expect(draft.climbs.map((c) => c.name)).toEqual([
+      'Castro Ranch Road',
+      'Mama Bear',
+      'Papa Bear',
+    ]);
+    expect(draft.landmarks.map((l) => l.name)).toEqual(['Briones Dam', 'Finish banner']);
+  });
+
+  it('knows how many metres the organizer miles take along the route', () => {
+    expect(draft.metresPerMile).toBeCloseTo(30116 / 18.76, 3);
+  });
+
   it('records the generator and the hashes of its inputs, and names the event', () => {
     expect(draft.generator).toBe(GENERATOR);
     expect(draft.inputs).toEqual({ routeSha256: 'r', courseSha256: 'c' });

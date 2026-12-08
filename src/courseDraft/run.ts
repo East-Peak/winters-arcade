@@ -53,7 +53,6 @@ export function runDraft(input: RunInput): Record<string, string> {
     ...draft.skipped.map((s) => `Not placed by the rules: ${s}.`),
   ];
   const title = source.event.name;
-  const kinds = Object.fromEntries(source.sections.map((s) => [s.id, s.kind]));
 
   const out: Record<string, string> = {
     'draft.json': json(draft, 2),
@@ -62,12 +61,12 @@ export function runDraft(input: RunInput): Record<string, string> {
       card,
       rows,
       flags,
+      notes: draft.notes,
       ...(baseline && input.baseline && { baseline, baselineName: input.baseline.name }),
     }),
     'review.html': renderReview({
       draft,
       road,
-      kinds,
       flags,
       ...(!gpx && {
         credit: "Road: the game's shipped road file (its source is not recorded here).",

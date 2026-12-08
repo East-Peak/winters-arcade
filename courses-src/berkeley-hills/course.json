@@ -143,14 +143,14 @@
   "landmarks": [
     {
       "id": "briones-dam",
-      "name": "Briones Reservoir and dam",
+      "name": "Briones Dam",
       "at": 16.5,
       "source": "course-page",
       "note": "The organizer places Briones Reservoir beside Papa Bear and its descent (15.6 to 18.5); the exact spot of the dam is a hand touch to set from the map."
     },
     {
       "id": "finish-banner",
-      "name": "Finish banner on Papa Bear",
+      "name": "Finish banner",
       "at": 15.6,
       "source": "course-page"
     }
