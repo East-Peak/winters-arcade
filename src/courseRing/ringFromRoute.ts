@@ -8,11 +8,16 @@ export const MAX_ROUTE_BYTES = 8_000_000;
 export function parseRouteGpx(text: string): Elevated[] {
   if (new TextEncoder().encode(text).byteLength > MAX_ROUTE_BYTES)
     throw new Error('route GPX exceeds 8 MB');
-  const [prefix, suffix] = toGpx([]).split(' <trk><name>lap</name><trkseg>\n');
-  const start = prefix! + ' <trk><name>lap</name><trkseg>\n';
-  if (!text.startsWith(start) || !text.endsWith(suffix!))
+  // The creator and the description may differ (a traced lap says where it came from); nothing else may.
+  const suffix = toGpx([]).split(' <trk><name>lap</name><trkseg>\n')[1]!;
+  const head =
+    /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<gpx version="1\.1" creator="[\w .-]{1,60}" xmlns="http:\/\/www\.topografix\.com\/GPX\/1\/1">\n <metadata><desc>[^<>&]{0,600}<\/desc><\/metadata>\n <trk><name>lap<\/name><trkseg>\n/.exec(
+      text,
+    );
+  if (!head || !text.endsWith(suffix))
     throw new Error('expected course:route GPX with one elevated track');
-  let body = text.slice(start.length, -suffix!.length);
+  const start = head[0];
+  let body = text.slice(start.length, -suffix.length);
   const number = '-?\\d+(?:\\.\\d+)?';
   const point = new RegExp(
     `^\\s*<trkpt lat="(${number})" lon="(${number})"><ele>(${number})</ele></trkpt>`,

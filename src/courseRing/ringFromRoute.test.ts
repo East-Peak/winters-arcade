@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { assemble, toGpx, totals } from '../courseRoute/route';
-import { ringFromRoute } from './ringFromRoute';
+import { parseRouteGpx, ringFromRoute } from './ringFromRoute';
 import { courseRing } from './courseRing';
 import { makeRoute } from '../courseSheet/geo';
 
@@ -65,4 +65,20 @@ it('handles dense tracks below the byte cap without argument-count overflow', ()
 it('reports recorded distance even when loop endpoints have a gap', () => {
   const ring = ringFromRoute(toGpx(line), 'loop');
   expect(ring.lapM).toBeCloseTo(totals(line).miles * 1609.344);
+});
+
+it('accepts a traced lap whose creator and description differ from the router output', () => {
+  const routed = toGpx([
+    { lat: 38.27, lon: -122.27, ele: 7 },
+    { lat: 38.271, lon: -122.27, ele: 8 },
+    { lat: 38.271, lon: -122.271, ele: 9 },
+  ]);
+  const traced = routed
+    .replace(/creator="[^"]*"/, 'creator="course-route-script"')
+    .replace(/<desc>[^<]*<\/desc>/, '<desc>Traced lap, one of several. Heights as given.</desc>');
+  expect(traced).not.toBe(routed);
+  expect(parseRouteGpx(traced)).toEqual(parseRouteGpx(routed));
+  expect(() => parseRouteGpx(traced.replace('<desc>', '<desc><script>'))).toThrow(
+    'expected course:route GPX',
+  );
 });
