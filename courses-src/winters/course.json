@@ -125,14 +125,19 @@
   "overrides": [],
   "compareNotes": [
     {
-      "about": "Lap length (5,530 against 6,000 game metres)",
+      "about": "Lap length (5,400 against 6,000 game metres)",
       "verdict": "hand touch",
-      "note": "The sum of the sector differences below. Inside the report's 0.75 to 1.33 band; Winters' per-sector lengths were set by hand to hit about four minutes."
+      "note": "The sum of the sector differences below, 0.90 of the shipped lap and inside the report's 0.75 to 1.33 band. Winters' per-sector lengths were set by hand to hit about four minutes; the draft's follow the road by kind."
     },
     {
-      "about": "winters-rd, timm, pleasants-valley, putah-creek lengths (and the early cup and pad, 43 and 74 m off)",
+      "about": "winters-rd, allendale, timm, pleasants-valley, putah-creek lengths (and the early cup and pad, 43 and 74 m off)",
       "verdict": "hand touch",
-      "note": "The table's one density for flat roads (0.123) is the pool of Winters' flats; each flat sector ships at its own density (0.105 to 0.147). Record the author's per-sector length as an override. The early cup and pad sit at fixed game metres (260, 450), so they land off when winters-rd is shorter."
+      "note": "The table's one density for flat roads (0.123) is the pool of Winters' flats; each ships at its own density (0.105 to 0.147). The draft is 180, 20 and 70 m short on the first three and 130 m long on the last two. Record the author's per-sector length as an override. The early cup and pad sit at fixed game metres (260, 450), so they land off when winters-rd is shorter."
+    },
+    {
+      "about": "cantelow-foot length (190 against 300)",
+      "verdict": "hand touch",
+      "note": "Winters gives the 1,511 m road in to the feed zone 300 game metres (0.20 a metre) so the corner-4 T and the pad after it have room. The draft sizes it at the flat density, 190, and no longer pads a short sector up to 300. A rule could give a sector holding a sharp corner a floor; one course cannot say."
     },
     {
       "about": "descent length (420 against 900)",
@@ -145,19 +150,24 @@
       "note": "Winters uses 1/60 on four flats and 1/40 on the three with corners. The table takes 1/60. A rule could read it from the corners in the section, once a second course shows whether that is the cause."
     },
     {
+      "about": "Grade scale: climb 1.5 against 3.2; timm and cantelow-foot 1.3, putah-creek 1.2, against 1.5",
+      "verdict": "hand touch",
+      "note": "Winters ships plain table scales and caps its steepest stretches (the climb's 10.1 % reaches the 16 % cap at 3.2; timm, cantelow-foot and putah-creek reach the 6 % cap). The draft brings each scale down only far enough to keep the steepest 300 m under the cap, so the climb shows 15.2 %. Record the shipped 3.2 as an override if the capped feel is to stay."
+    },
+    {
       "about": "pad-corner (corner-4 exit pad)",
       "verdict": "hand touch",
-      "note": "The design places pads away from corners; this one sits 50 m after the T. A possible rule: a pad after a sharp corner that ends a long straight (this one follows 2.3 km)."
+      "note": "The design places pads away from corners; this one sits 50 m after the T. A possible rule: a pad after a sharp corner that ends a long straight (this one follows 2.3 km). The draft puts a pad-2 at 4,500 where Winters has none."
     },
     {
-      "about": "pad-cantelow and pad-1 not placed",
-      "verdict": "rule",
-      "note": "The Cantelow climb has a sharp corner every 40 to 160 game metres, so no 100 m stretch stays 30 m clear of every corner within the 300 m search. Fix: let a pad on a climb ignore corners, or measure clearance in real metres."
+      "about": "pad-cantelow",
+      "verdict": "ok",
+      "note": "Climb-aware clearance places it: the draft's climb pad stands at the same place on the road as the shipped one (difference 0). A pad on a climb ignores corners, which come every 40 to 160 game metres there."
     },
     {
-      "about": "prime-flats, prime-valley (draft primes 1,180 and 4,550 game m)",
+      "about": "prime-flats (+97), prime-valley (draft 4,420 game m, 522 m past where Winters has it)",
       "verdict": "hand touch",
-      "note": "The prime rule puts one in the middle of each of the two longest rolling stretches (0 to 2,050, and 3,570 to 5,530 in draft metres). Ships: 1,200 (1,020 in draft metres, 160 m before the draft's) and 4,700 (4,028 in draft metres, 522 m before it): Winters puts the valley prime early in its stretch, 400 m into it, to leave room before the kite. A rule could place it a fixed distance after the stretch starts; two courses will say."
+      "note": "The prime rule puts one in the middle of each of the two longest rolling stretches. Winters puts the valley prime early in its stretch, 400 m into it, to leave room before the kite. A rule could place it a fixed distance after the stretch starts; two courses will say."
     },
     {
       "about": "bales-1, bales-2 (no bales)",
@@ -165,7 +175,7 @@
       "note": "Hay bales line the outside of the two big descent sweeps. A rule could put a bale row on the outside of each sharp corner inside a descent sector; none exists yet."
     },
     {
-      "about": "cups (draft 6 of 8; the nearest pairs are 63 and 130 m off)",
+      "about": "cups (draft 5 of 8; the nearest pairs are 43, 63 and 140 m off)",
       "verdict": "hand touch",
       "note": "Spacing every 600 m is a fair stock rule. Winters' cups are placed for wind exposure and dead time (some 0.3 m from the yellow line on purpose); the draft alternates 2.8 and 0.3 m."
     },
@@ -180,9 +190,9 @@
       "note": "Both are 400 game metres before the finish. The difference is how the same 400 m reads in the draft's own metres, where the last sectors are shorter."
     },
     {
-      "about": "Grade cap flags (timm, cantelow-foot, climb, putah-creek)",
+      "about": "Corners",
       "verdict": "ok",
-      "note": "The draft caps the same sectors as the shipped table does; the report flags it for a course without a ridden reference."
+      "note": "The finder still finds the same 24 corners on the Winters road; no gentle bend is a corner, and Winters marks no junctions."
     }
   ],
   "shipped": {
