@@ -53,6 +53,13 @@ describe('the bakery', () => {
     expect(log.filter((l) => l.endsWith('!'))).toEqual(['1!', '2!', '0!']);
   });
 
+  it('reports the longest unit or finish it has run, so a check can see what a slice can overrun by', () => {
+    const { bakery } = world(costs, 1);
+    expect(bakery.longestUnitMs).toBe(0);
+    bakery.step(1000, new Vector3(0, 0, 0));
+    expect(bakery.longestUnitMs).toBe(heavy);
+  });
+
   it('does nothing when nothing is left', () => {
     const { bakery } = world([]);
     expect(bakery.step(8, new Vector3())).toBe(0);

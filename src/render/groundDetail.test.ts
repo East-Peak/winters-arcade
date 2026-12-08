@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { planRoadside } from './roadside';
@@ -8,7 +9,9 @@ import { createTerrainField } from './terrainField';
 import { MeshBuilder } from './meshBuilder';
 import {
   addDetail,
+  addDetailStep,
   addGrowth,
+  FLAT_STEPS,
   DETAIL_CHUNK,
   detailChunks,
   GROWTH_PIECES,
@@ -16,6 +19,7 @@ import {
   growthSpans,
   PATCH_REACH,
   planDetail,
+  planDetailSteps,
   TIGHT,
   TUFT_REACH,
 } from './groundDetail';
@@ -217,5 +221,47 @@ describe('the growth layer: tufts and flowers drawn apart from the flat ground',
   it('is not drawn beyond a reach where a 0.3 m tuft is under a pixel', () => {
     expect(GROWTH_REACH).toBeGreaterThanOrEqual(100);
     expect(GROWTH_REACH).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('the ground detail in steps the bakery can stop between', () => {
+  const input = { track, field, table, strips: roadside.strips, clear: avoid };
+
+  it('fills the plan in many small steps that together make the plan in one piece', () => {
+    // SHA-1 of the plan JSON as the one-piece planner made it (the version before the split).
+    const oneShot: Record<number, string> = {
+      300: '0687951b50dabdb27b3a4ad30b7b5cf5f6676f6e',
+      2800: '059447487b91812f5af5fb68a6b3c2ba955de14c',
+      4300: '896ecd816a453a29ec10a1ec398120b711899af4',
+    };
+    for (const [from, hash] of Object.entries(oneShot).map(([f, h]) => [Number(f), h] as const)) {
+      const { plan, steps } = planDetailSteps(input, from, from + DETAIL_CHUNK);
+      expect(steps.length).toBeGreaterThanOrEqual(10);
+      expect(plan.tufts).toEqual([]);
+      for (const step of steps) step();
+      expect(createHash('sha1').update(JSON.stringify(plan)).digest('hex')).toBe(hash);
+    }
+  });
+
+  it('lays the flat ground down in steps that make the same triangles in the same order', () => {
+    const d = plan(4300, 4550);
+    const whole = new MeshBuilder();
+    addDetail(whole, d, input);
+    const parts = new MeshBuilder();
+    for (let k = 0; k < FLAT_STEPS; k++) addDetailStep(parts, d, input, k);
+    const [a, b] = [whole.build(), parts.build()];
+    expect(Array.from(b.getAttribute('position').array)).toEqual(
+      Array.from(a.getAttribute('position').array),
+    );
+    expect(a.getAttribute('position').count).toBeGreaterThan(300);
+    // No step carries the whole of it: the furrows are shared out.
+    const biggest = Math.max(
+      ...Array.from({ length: FLAT_STEPS }, (_, k) => {
+        const one = new MeshBuilder();
+        addDetailStep(one, d, input, k);
+        return one.build().getAttribute('position').count;
+      }),
+    );
+    expect(biggest).toBeLessThan(a.getAttribute('position').count * 0.5);
   });
 });

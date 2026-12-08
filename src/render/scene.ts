@@ -268,6 +268,8 @@ export class GameScene {
   private readonly frustum = new Frustum();
   private readonly projView = new Matrix4();
   private bakeNear = 0;
+  /** The longest bake unit seen, kept once the bakery is gone. */
+  private bakeLongest = 0;
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
   /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
@@ -465,12 +467,13 @@ export class GameScene {
    * Where the near models stand: tiles still to bake, how many are done, and how many of the pending
    * are within the near range of the camera (a check waits for that to be 0 before it counts triangles).
    */
-  get bakeState(): { pending: number; done: number; pendingNear: number } {
+  get bakeState(): { pending: number; done: number; pendingNear: number; longestUnitMs: number } {
     const pending = this.bakery?.pending ?? 0;
     return {
       pending,
       done: this.bakeTotal - pending,
       pendingNear: this.bakery ? this.bakeNear : 0,
+      longestUnitMs: this.bakery?.longestUnitMs ?? this.bakeLongest,
     };
   }
 
@@ -1013,6 +1016,7 @@ export class GameScene {
     if (this.framesDrawn++ > 0 && this.bakery) {
       this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
       if (this.bakery.pending === 0) {
+        this.bakeLongest = this.bakery.longestUnitMs;
         this.bakeNear = 0;
         this.bakery = null;
       } else {
