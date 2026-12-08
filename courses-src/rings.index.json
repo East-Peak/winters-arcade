@@ -91,6 +91,15 @@
       "maxHeightM": 4
     },
     {
+      "id": "helen-pool-fourth-of-july-criterium",
+      "name": "Helen Pool 4th of July Criterium",
+      "shape": "loop",
+      "lapM": 1177.0728854724662,
+      "climbM": 1.5000000000000002,
+      "source": "route",
+      "maxHeightM": 1
+    },
+    {
       "id": "il-giro-di-san-francisco",
       "name": "Il Giro di San Francisco",
       "shape": "loop",
