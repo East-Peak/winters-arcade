@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack, toWorld } from '../track';
+import { groundColor } from './groundPalettes';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { roadsideSlots, zoneAt } from './sceneryZones';
@@ -43,6 +44,12 @@ describe('Pescadero landscape', () => {
     expect(
       Math.abs(atmosphereAt(track.course, 400).far - atmosphereAt(track.course, 401).far),
     ).toBeLessThan(10);
+  });
+  it('shows sandy bluff faces beneath green coastal fields', () => {
+    const flat = groundColor('coastalFields', 0, 0, 1);
+    const cliff = groundColor('coastalFields', 0, 0, 0.4);
+    expect((flat >> 8) & 255).toBeGreaterThan((flat >> 16) & 255);
+    expect((cliff >> 16) & 255).toBeGreaterThan((cliff >> 8) & 255);
   });
   it('starts among green farms and a small cluster of rural homes', () => {
     const table = sceneryFor(track.course);

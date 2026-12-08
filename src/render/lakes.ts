@@ -401,7 +401,8 @@ export function addLakes(tileOf: (x: number, z: number) => PropBuilder, track: T
         p.lake.id === 'pacific' ? 0x447f91 : PROP.water,
       );
       // The shore band, a little over the water so the two do not fight.
-      const band = (sp: LakeSpan): number => Math.min(SHORE_BAND, (far(sp) - sp.near) / 2);
+      const band = (sp: LakeSpan): number =>
+        Math.min(p.lake.id === 'pacific' ? 3 : SHORE_BAND, (far(sp) - sp.near) / 2);
       facing(
         tile,
         [
@@ -413,6 +414,25 @@ export function addLakes(tileOf: (x: number, z: number) => PropBuilder, track: T
         up,
         p.lake.id === 'pacific' ? 0xe0ede3 : SHORE_COLOR,
       );
+      if (p.lake.id === 'pacific') {
+        // Two low-cost breakers, broken into staggered crests rather than a solid white beach.
+        for (const offset of [12, 28]) {
+          if (hash2(i, offset, 91) < 0.22) continue;
+          const da = a.near + offset + Math.sin(s0 / 45) * 3;
+          const db = b.near + offset + Math.sin(s1 / 45) * 3;
+          facing(
+            tile,
+            [
+              point(s0, da, y0 + 0.08),
+              point(s1, db, y1 + 0.08),
+              point(s1, db + 1.5, y1 + 0.08),
+              point(s0, da + 1.5, y0 + 0.08),
+            ],
+            up,
+            0xb9d9d5,
+          );
+        }
+      }
     }
   }
 }

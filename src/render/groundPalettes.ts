@@ -106,7 +106,8 @@ export function hayKindAt(x: number, z: number): number {
 
 /** The color of ground of palette `id` at (x, z), on a face whose normal's up component is `slopeY`. */
 export function groundColor(id: GroundId, x: number, z: number, slopeY: number): number {
-  if (id === 'coastalFields') return GROUND_COLORS.coastalFields[Math.abs(fieldAt(x, z)) % 3]!;
+  if (id === 'coastalFields')
+    return slopeY < STEEP ? 0xb5a78b : GROUND_COLORS.coastalFields[Math.abs(fieldAt(x, z)) % 3]!;
   if (id === 'fieldPatchwork') return fieldColor(x, z, slopeY);
   if (id === 'hayGrain') {
     const palette = GROUND_COLORS.hayGrain;
