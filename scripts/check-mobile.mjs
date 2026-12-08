@@ -180,6 +180,24 @@ function installProbes() {
 
 const round = (n, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * After a control is released: the same 300 ms as ever, and then at least three frames drawn since
+ * the release. A released control clears on the game's next frame, so on a machine that draws a
+ * frame in under 100 ms this is the 300 ms alone; on a slow runner 300 ms can be less than one
+ * frame, and the check would read the label before the game had a chance to change it. If the
+ * frames never come, it returns after 5 s and the check that follows judges what is on screen.
+ */
+async function settleAfterRelease(page, sinceFrame) {
+  await sleep(300);
+  await page
+    .waitForFunction((n) => (window.__wintersRendered ?? 0) >= n + 3, sinceFrame, {
+      timeout: 5_000,
+      polling: 30,
+    })
+    .catch(() => {});
+}
+const drawnFrames = (page) => page.evaluate(() => window.__wintersRendered ?? 0);
 const hasInsets = (i) => Object.values(i).some((v) => v > 0);
 
 async function insetsOf(page) {
@@ -1256,6 +1274,7 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
   await sleep(1300);
   const legsB = await legsPercent(page);
   await release();
+  const releasedAtFrame = await drawnFrames(page);
   // A push is worth ~0.8 m/s on average over 8 s in the sim (1.4 m/s by the end): ~6 m. A push that
   // does nothing is worth 0 m exactly, and a rider held by a wheel little more.
   ledger.check(
@@ -1276,7 +1295,7 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
     `push shows while held (${how})`,
     `Legs label ${JSON.stringify(pushLabel)}${touch ? `, .wa-controls.wa-pushing=${pushClass}` : ''}, probe pushing=${pushFlag}`,
   );
-  await sleep(300);
+  await settleAfterRelease(page, releasedAtFrame);
   const afterPush = await legsLabel(page);
   ledger.check(
     !/PUSHING/.test(afterPush) &&
@@ -1298,6 +1317,7 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
   await sleep(1300);
   const legsD = await legsPercent(page);
   await release();
+  const easeReleasedAtFrame = await drawnFrames(page);
   ledger.check(
     ab.ease.gain <= -EASE_MIN_METRES && ab.ease.flagSeen,
     scope,
@@ -1316,7 +1336,7 @@ async function measureEffort(page, scope, { pushDown, easeDown, release, touch, 
     `ease off shows while held (${how})`,
     `Legs label ${JSON.stringify(easeLabel)}${touch ? `, .wa-controls.wa-easing=${easeClass}` : ''}, probe easing=${easeFlag}`,
   );
-  await sleep(300);
+  await settleAfterRelease(page, easeReleasedAtFrame);
   const afterEase = await legsLabel(page);
   ledger.check(
     !/EASING/.test(afterEase) &&
