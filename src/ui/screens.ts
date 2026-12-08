@@ -387,6 +387,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     });
     return button;
   });
+  const choices = el('div', 'choices', ...buttons);
   // The BOOST row says where boosts come from on the course on offer, so it follows the pick.
   let boostRow: Text | null = null;
   // The first showing is the course already on offer: only a later move is a highlight to follow.
@@ -450,6 +451,9 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       button.classList.toggle('selected', on);
       button.setAttribute('aria-pressed', String(on));
     });
+    // The options line stands under the highlighted event's own row, so it reads as that event's.
+    if (lapsRow)
+      choices.insertBefore(lapsRow, (buttons[groups.indexOf(group)] as Element).nextSibling);
     for (const v of variantButtons) {
       v.button.hidden = v.group !== group;
       v.button.classList.toggle('selected', v.course.id === id);
@@ -476,8 +480,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       wind,
       howto,
       el('p', 'menu-label', handlers.touch ? COPY.pickRaceTouch : COPY.pickRace),
-      el('div', 'choices', ...buttons),
-      ...(lapsRow ? [lapsRow] : []),
+      choices,
       el('p', 'keys', COPY.keys),
       el('div', 'row', real.register, ...optional(feedbackLink(handlers))),
       real.fine,

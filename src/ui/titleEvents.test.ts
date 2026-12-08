@@ -42,6 +42,11 @@ const variants = (s: HTMLElement) => [
 const lapBtns = (s: HTMLElement) => [
   ...s.querySelectorAll<HTMLButtonElement>('.laps button.lap:not(.variant)'),
 ];
+/** What follows what inside the list: each row by its place, and the options line. */
+const order = (s: HTMLElement): string[] =>
+  [...s.querySelector('.choices')!.children].map((c) =>
+    c.classList.contains('laps') ? 'laps' : `row:${rows(s).indexOf(c as HTMLButtonElement)}`,
+  );
 const pressed = (bs: HTMLElement[]) => bs.map((b) => b.getAttribute('aria-pressed'));
 
 let untrack: () => void;
@@ -85,12 +90,52 @@ describe('the title picks an event, then a variant and laps on one line', () => 
     expect(rows(s)[0]!.querySelector('.choice-length')!.textContent).toBe('about 4 minutes');
   });
 
-  it('has exactly one line under the rows, in the place the laps row was', () => {
+  it("has exactly one options line, the highlighted event's own, under its row", () => {
     const s = titleScreen(game());
-    const lines = s.querySelectorAll('.laps');
-    expect(lines).toHaveLength(1);
-    expect(lines[0]!.previousElementSibling?.className).toBe('choices');
-    expect(lines[0]!.nextElementSibling?.className).toBe('keys');
+    expect(s.querySelectorAll('.laps')).toHaveLength(1);
+    // Winters highlighted: its row, its options line, then Berkeley's row.
+    expect(order(s)).toEqual(['row:0', 'laps', 'row:1']);
+    expect(s.querySelector('.laps')!.previousElementSibling).toBe(rows(s)[0]);
+    expect(s.querySelector('.laps')!.parentElement!.className).toBe('choices');
+  });
+
+  it('moves the line to the row that is highlighted, and shows Winters variants only under Winters', () => {
+    const s = shown(game());
+    tap('ArrowDown');
+    expect(order(s)).toEqual(['row:0', 'row:1', 'laps']);
+    expect(variants(s)).toEqual([]);
+    expect(lapBtns(s).map((b) => b.textContent)).toEqual(['1', '2', '3']);
+    tap('ArrowUp');
+    expect(order(s)).toEqual(['row:0', 'laps', 'row:1']);
+    expect(variants(s).map((b) => b.textContent)).toEqual(['FULL LAP', 'CANTELOW']);
+  });
+
+  it('opens on the remembered event, with the line under it', () => {
+    expect(order(titleScreen(game('berkeley')))).toEqual(['row:0', 'row:1', 'laps']);
+  });
+
+  it('indents the line under its row, and gives back the gap the card would have added', () => {
+    const css = readFileSync('src/ui/style.css', 'utf8');
+    expect(css).toMatch(/\.choices \.laps \{[^}]*margin-left: 14px/);
+    // On the smallest tall phones the card's own gap is 4 px: the line takes no more than that
+    // between rows, so the title is no taller than with the line below the list.
+    expect(css).toMatch(/max-height: 620px\)[\s\S]*?\.choices \.laps \{[^}]*margin-block: -4px/);
+  });
+
+  it('fits the narrowest phone: set in 10 px, with narrower lap buttons, at 320 px', () => {
+    const css = readFileSync('src/ui/style.css', 'utf8');
+    const narrow = /max-width: 360px\) \{[\s\S]*?\n\}\n/.exec(css)![0];
+    expect(narrow).toMatch(/\.choices \.laps \{\s*margin-left: 10px/);
+    expect(narrow).toMatch(/\.btn\.lap:not\(\.variant\) \{\s*min-width: 30px/);
+  });
+
+  it('on a phone on its side, stands beside its row and takes no height', () => {
+    const css = readFileSync('src/ui/style.css', 'utf8');
+    const side =
+      /max-height: 480px\) \{\s*#stage\.flyby-title \.title-card \{\s*gap: 3px[\s\S]*?\n\}\n/.exec(
+        css,
+      )![0];
+    expect(side).toMatch(/\.choices \.laps \{[^}]*grid-column: 2[^}]*height: 0/);
   });
 
   it('shows the variants of the picked event, and the laps it allows', () => {
