@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "pescadero",
+  "units": "miles",
+  "race": { "date": "07-17", "hours": [8, 14] },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08: the classic lap (Stage Road, La Honda Road, Pescadero Road, Pescadero Creek Road), road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "club-page": "altovelo.org/pescadero-rr (the organizer's race page), read 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 27.59,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "event": {
+    "name": "Pescadero Coastal Classic",
+    "promoter": "Alto Velo",
+    "place": "Pescadero, CA",
+    "link": "https://www.altovelo.org/pescadero-rr",
+    "source": "club-page"
+  }
+}
