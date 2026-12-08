@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "snelling",
+  "units": "miles",
+  "race": { "date": "02-27", "hours": [8, 14] },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_7f829624fd8d4a6583d39d0c398b3a85.pdf, read 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 11.97,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "event": {
+    "name": "Snelling Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "place": "Snelling, CA",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_7f829624fd8d4a6583d39d0c398b3a85.pdf",
+    "source": "flyer"
+  }
+}
