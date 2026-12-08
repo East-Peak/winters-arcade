@@ -1627,6 +1627,10 @@ body {
   width: auto;
   justify-content: flex-start;
 }
+/* Inside the list the line follows its own row in the document's order, not a fixed row of the card. */
+#stage.flyby-title .title-card .choices .laps {
+  grid-row: auto;
+}
 #stage.flyby-title .title-card .laps-label {
   color: var(--gold);
   text-shadow: 0 2px 0 var(--ink);
