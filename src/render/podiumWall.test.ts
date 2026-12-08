@@ -142,17 +142,16 @@ describe.each([
     );
   });
 
-  it('keeps the header and the three sponsors in the part of the wall the screen always shows', () => {
+  it('keeps the header, and the middle of each of the three sponsors, in the part of the wall the screen always shows', () => {
     const items = wallLayout(FULL, view)!.items;
     const topOf = Math.max(...items.map((i) => box(i).t));
     expect(topOf).toBeLessThanOrEqual(view.top);
     const core = items.filter((i) => i.kind !== 'tile' || i.tier === 'sponsor');
     const first = new Map<string, WallItem>();
     for (const i of core) if (!first.has(i.text ?? '')) first.set(i.text ?? '', i);
-    for (const i of first.values()) {
-      expect(box(i).l, i.text).toBeGreaterThanOrEqual(-view.halfWidth - 1e-9);
-      expect(box(i).r, i.text).toBeLessThanOrEqual(view.halfWidth + 1e-9);
-    }
+    // A name is shown when the middle of its tile is: the logo sits in the middle of the tile.
+    for (const i of first.values())
+      expect(Math.abs(i.x), i.text).toBeLessThanOrEqual(view.halfWidth);
   });
 });
 

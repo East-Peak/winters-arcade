@@ -130,8 +130,13 @@ export function wallLayout(roster: Roster | null, view: WallView): WallLayout | 
   let cursor = top - (roster.brand ? (names === 0 ? 1.5 : 1) : 0.62) - 0.2;
   if (roster.sponsors.length > 0) {
     const y = cursor - SPONSOR.h / 2;
-    // The winner stands in front of the middle: the first sponsors go either side of it.
-    const order = [-1, 1, 0, -2, 2].map((k) => k * SPONSOR.pitch);
+    // The winner stands in front of the middle. A tall screen shows the row above the riders' heads,
+    // so a tile may stand there; a wide one has the row behind the winner's head, so the first
+    // sponsors go either side of the middle, and the third is at the edge of what is shown.
+    const order =
+      view.shape === 'tall'
+        ? [-1, 1, 0, -2, 2].map((k) => k * SPONSOR.pitch)
+        : [-0.5, 0.5, -1.5, 1.5].map((k) => k * (SPONSOR.pitch - 0.2));
     order.forEach((x, i) => {
       const name = roster.sponsors[i % roster.sponsors.length] as string;
       items.push(tileOf('sponsor', name, roster, x, y, SPONSOR.h));

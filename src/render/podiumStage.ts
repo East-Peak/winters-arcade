@@ -79,12 +79,12 @@ export const WHOLE: Framing = { centre: { x: 0.5, y: 0.45 }, width: 0.9, height:
  */
 export function podiumFraming(aspect: number): Framing {
   return aspect >= 1.15
-    ? { centre: { x: 0.31, y: 0.47 }, width: 0.56, height: 0.94 }
+    ? { centre: { x: 0.31, y: 0.5 }, width: 0.56, height: 0.94 }
     : { centre: { x: 0.5, y: 0.3 }, width: 0.92, height: 0.5 };
 }
 
 /** The tallest the picture gets, metres: the winner's raised hands and marker above, and the carpet and name tags below. */
-export const PICTURE_HEIGHT = 5.6;
+export const PICTURE_HEIGHT = 5.5;
 
 export interface PodiumCamera {
   /** Down the road from the podium, metres. */
@@ -109,7 +109,7 @@ export function podiumCamera(aspect: number, t = 0): PodiumCamera {
   const forHeight = PICTURE_HEIGHT / (2 * tan * frame.height);
   const distance = Math.max(forWidth, forHeight);
   const push = 0.07 * distance * Math.min(1, Math.max(0, t) / 8);
-  return { distance: distance - push, height: 1.7, lookAt: 2.4, fov };
+  return { distance: distance - push, height: 1.7, lookAt: 2.0, fov };
 }
 
 /** What the screen shows of the wall, in metres from the podium's middle (camera right is +) and up from the road. */

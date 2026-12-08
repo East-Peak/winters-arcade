@@ -1774,12 +1774,11 @@ body {
 @media (max-aspect-ratio: 23/20), (min-aspect-ratio: 23/20) and (max-height: 559px) {
   .screen.over-podium {
     align-content: end;
-    padding-block: 8px;
-    background: linear-gradient(
-      rgba(20, 18, 26, 0),
-      rgba(20, 18, 26, 0.55) 30%,
-      rgba(20, 18, 26, 0.85)
-    );
+    padding-block: 8px 52px;
+    background: linear-gradient(rgba(20, 18, 26, 0) 45%, rgba(20, 18, 26, 0.8) 62%);
+  }
+  .screen.over-podium .board {
+    background: rgba(29, 27, 34, 0.94);
   }
   .screen.over-podium .card {
     grid-template-columns: auto 1fr;

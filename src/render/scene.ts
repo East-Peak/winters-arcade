@@ -819,7 +819,7 @@ export class GameScene {
     if (!podium?.sink) return;
     const points = podium.entries.map((entry) => {
       const stand = podium.set.stand.get(entry.place) ?? new Vector3();
-      const world = podium.set.group.localToWorld(new Vector3(stand.x, 0, -1.7));
+      const world = podium.set.group.localToWorld(new Vector3(stand.x, 0, -1.3));
       world.project(this.camera);
       return { place: entry.place, x: (world.x + 1) / 2, y: (1 - world.y) / 2 };
     });
