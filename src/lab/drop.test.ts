@@ -4,7 +4,14 @@ import { createRace } from '../game/race';
 import { sixRiders } from '../game/testScene';
 import type { Race, Rider } from '../game/types';
 import { loadTrack } from '../track';
-import { dropPlayer, droppedGroupGap } from './drop';
+import {
+  dropPlayer,
+  droppedGroupGap,
+  RECOVERY_MARGIN,
+  recoveredToRear,
+  rearOfGroupTime,
+  rearRank,
+} from './drop';
 
 const track = loadTrack('slice');
 
@@ -104,5 +111,60 @@ describe('droppedGroupGap', () => {
 
   it('is null for a disqualified player, who is never back', () => {
     expect(droppedGroupGap(null, [84, 85])).toBeNull();
+  });
+});
+
+describe('rearRank: the 1-based rank of the lower-80th-percentile reference finisher', () => {
+  it('is 1 + floor(0.8 * (n - 1))', () => {
+    expect(rearRank(2)).toBe(1);
+    expect(rearRank(3)).toBe(2);
+    expect(rearRank(5)).toBe(4);
+    expect(rearRank(6)).toBe(5);
+    expect(rearRank(11)).toBe(9);
+  });
+});
+
+describe('rearOfGroupTime', () => {
+  it('picks the time at that rank of the sorted reference finish times', () => {
+    expect(rearOfGroupTime([90, 80])).toBe(80);
+    expect(rearOfGroupTime([83, 80, 81])).toBe(81);
+    expect(rearOfGroupTime([84, 80, 81, 82, 83])).toBe(83);
+    expect(rearOfGroupTime([80, 81, 82, 83, 84, 85])).toBe(84);
+    expect(rearOfGroupTime(Array.from({ length: 11 }, (_, i) => 80 + i))).toBe(88);
+  });
+
+  it('is not moved by one very late straggler', () => {
+    expect(rearOfGroupTime([80, 81, 82, 83, 400])).toBe(83);
+  });
+
+  it('is null with fewer than two valid finishers', () => {
+    expect(rearOfGroupTime([])).toBeNull();
+    expect(rearOfGroupTime([80])).toBeNull();
+  });
+
+  it('ignores DQ and DNF times (null, NaN, Infinity)', () => {
+    expect(rearOfGroupTime([80, null, 82, Number.NaN, Infinity, 81])).toBe(81);
+    expect(rearOfGroupTime([80, null, Infinity])).toBeNull();
+  });
+});
+
+describe('recoveredToRear', () => {
+  const group = [80, 81, 82, 83, 84];
+  it('is true for a legal finish no later than the rear time plus the margin', () => {
+    expect(RECOVERY_MARGIN).toBe(1.5);
+    expect(recoveredToRear(83 + RECOVERY_MARGIN, group)).toBe(true);
+    expect(recoveredToRear(83 + RECOVERY_MARGIN + 0.01, group)).toBe(false);
+    expect(recoveredToRear(70, group)).toBe(true);
+  });
+
+  it('is never true for a disqualified player, or a reference of fewer than two', () => {
+    expect(recoveredToRear(null, group)).toBe(false);
+    expect(recoveredToRear(Number.NaN, group)).toBe(false);
+    expect(recoveredToRear(80, [80])).toBe(false);
+    expect(recoveredToRear(80, [])).toBe(false);
+  });
+
+  it('one straggler in the reference does not let a far-back rider pass', () => {
+    expect(recoveredToRear(120, [80, 81, 82, 83, 400])).toBe(false);
   });
 });
