@@ -20,13 +20,14 @@ import type { CoursePoint, SectorConfig } from '../types';
 export const BERKELEY_ROAD: readonly CoursePoint[] = road.points;
 
 /**
- * The winds a race here can have: the westerly that comes in off the Bay and over the ridge is
- * the common one, a stronger day of it, and the northerly. To be confirmed with a local: this
- * table is the one place to change it.
+ * The winds a race here can have. Ten years of hourly weather around April 17, eight to one
+ * (the course sheet, `npm run course:sheet berkeley-hills`): the wind comes from the southwest
+ * in six race hours of ten and from the northern quarter in two, so most of the lap is ridden
+ * in a crosswind. The strengths are the game's own, set for how the race rides.
  */
 const BERKELEY_WINDS: readonly WindOption[] = [
-  { wind: { from: 270, speed: 4 }, weight: 6 },
-  { wind: { from: 270, speed: 7 }, weight: 2 },
+  { wind: { from: 225, speed: 4 }, weight: 6 },
+  { wind: { from: 225, speed: 7 }, weight: 2 },
   { wind: { from: 0, speed: 4 }, weight: 2 },
 ];
 

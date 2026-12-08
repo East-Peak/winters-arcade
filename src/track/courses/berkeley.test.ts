@@ -110,6 +110,17 @@ describe('the Berkeley Hills course', () => {
   });
 });
 
+describe('the winds of Berkeley Hills', () => {
+  it('blow from the southwest most days, the way ten Aprils of weather say, and from the north the rest', () => {
+    const winds = courseDefinition('berkeley').winds ?? [];
+    const total = winds.reduce((sum, w) => sum + w.weight, 0);
+    const share = (from: number) =>
+      winds.filter((w) => w.wind.from === from).reduce((sum, w) => sum + w.weight, 0) / total;
+    expect(share(225)).toBe(0.8);
+    expect(share(0)).toBe(0.2);
+  });
+});
+
 describe('the reservoirs of Berkeley Hills', () => {
   const [san, briones] = berkeley.water!;
 
