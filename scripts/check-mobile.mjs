@@ -1,4 +1,4 @@
-/* global Event, document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL */
+/* global Event, document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL, requestAnimationFrame */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] [--bubble-only] [--touch-only] (--only desktop runs just the keyboard run)
@@ -16,6 +16,15 @@ import { reportReadouts, reportWords, sampleReadouts, sampleWords } from './lib/
 const OUT = 'check-output';
 const RUN_TIMEOUT_MS = 8 * 60_000;
 const FPS_SAMPLE_MS = 5000;
+// Where the game calls a rider over the yellow line (TUNING.centerline.overLineD).
+const YELLOW_LINE_D = -0.3;
+// The probe rider's lane: it steers back to LANE_CENTRE once it is, or is heading, below LANE_LOW or above 2.6. Early enough that
+// the fast right-hander's drift (over a metre before a touch lands) never takes it across the line.
+const LANE_LOW = 1.4;
+const LANE_CENTRE = 1.9;
+// Steering takes frames to land and the corner keeps pushing meanwhile, so the probe looks this far
+// ahead (seconds of its own sideways speed) before it decides it is near the edge.
+const LANE_LOOKAHEAD_S = 0.8;
 const IG_UA_SUFFIX =
   ' Instagram 330.0.0.12.113 (iPhone14,5; iOS 16_6; en_US; en-US; scale=3.00; 1170x2532; 570000000)';
 
@@ -505,6 +514,34 @@ async function steerHold(cdp, steer, dir, ms, until = null) {
     // Hold up to `ms`, and let go as soon as `until()` says the steering has done its job.
     for (const end = Date.now() + ms; Date.now() < end && !(await until());) await sleep(30);
   } else await sleep(ms);
+  await t.up(91);
+}
+
+/**
+ * Steer back to `target` with the thumb kept down: its drag follows the error each time `read()` says
+ * where the rider is (the drag is the steering: dead centre 6 px, full lock 40 px), so it eases off as it
+ * arrives instead of swinging past. Lets go within `tolerance` m of the target, when `read()` gives null
+ * (not racing), or after `ms`.
+ */
+async function steerToLane(cdp, steer, read, target, ms, tolerance = 0.2) {
+  const DEAD = 6;
+  const FULL = 40;
+  // Sideways speed per metre off the lane is GAIN x 5.4 m/s. Frames and touch events lag by a third of a
+  // second or more on the software renderer, so the loop only stays calm below about 3 per second.
+  const GAIN = 0.35; // full lock at 2.9 m off
+  const t = createTouches(cdp);
+  await t.down(91, steer.x, steer.y);
+  for (const end = Date.now() + ms; Date.now() < end;) {
+    const d = await read();
+    if (d === null || Math.abs(target - d) <= tolerance) break;
+    const u = Math.max(-1, Math.min(1, (target - d) * GAIN));
+    await t.move(
+      91,
+      steer.x + Math.sign(u) * (DEAD + 2 + Math.abs(u) * (FULL - DEAD - 2)),
+      steer.y,
+    );
+    await sleep(20);
+  }
   await t.up(91);
 }
 
@@ -1354,12 +1391,17 @@ async function checkOneJobPerThumb(page, scope, cdp, ctl) {
     await sleep(250);
     return samples;
   };
-  /** Back to the middle of the lane between rides, so no ride ends in a bust. */
+  /**
+   * Back to the right of the lane between rides, so no ride ends in a bust. A ride holds a thumb off the
+   * steering for a second or two, and a right-hand bend (around s 440 and s 545 on winters) carries an
+   * unsteered rider to the left by 2 m or more: from the middle of the lane (1.5 to 2.1) that was over the
+   * yellow line, from 2.4 to 3.0 it is not.
+   */
   const recentre = async () => {
     for (const end = Date.now() + 4000; Date.now() < end;) {
       const { d } = await state();
-      if (d > 2.1) await steerHold(cdp, ctl.steer, -1, 120);
-      else if (d < 1.5) await steerHold(cdp, ctl.steer, 1, 120);
+      if (d > 3.0) await steerHold(cdp, ctl.steer, -1, 120);
+      else if (d < 2.4) await steerHold(cdp, ctl.steer, 1, 120);
       else break;
       await sleep(80);
     }
@@ -1383,8 +1425,13 @@ async function checkOneJobPerThumb(page, scope, cdp, ctl) {
   // A steering thumb that drags one way, then wanders onto EASE, PUSH and BOOST: steering all
   // the way, never effort.
   for (const dir of [-1, 1]) {
+    // A gentle drag (12 px: a fifth of full lock, about 1 m/s) and, going left, from well over to the right:
+    // the ride lasts a couple of seconds, and full lock would carry the rider over the yellow line.
+    if (dir < 0) {
+      await steerToLane(cdp, ctl.steer, async () => (await state()).d ?? null, 3.4, 3000, 0.25);
+    }
     const steer = await ride(ctl.steer, [
-      { x: ctl.steer.x + dir * 44, y: ctl.steer.y },
+      { x: ctl.steer.x + dir * 12, y: ctl.steer.y },
       ctl.ease,
       ctl.push,
       ctl.boost,
@@ -2073,6 +2120,60 @@ async function runProfile(browser, url, profile) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await page.locator('.hud-you').waitFor({ state: 'visible', timeout: 10_000 });
     await page.waitForTimeout(2000);
+    // Read on every frame in the page itself, so the seconds the loop spends steering or sampling are covered.
+    await page.evaluate(() => {
+      window.__lowest = { d: Infinity, s: 0 };
+      const tick = () => {
+        const w = window.__winters;
+        if (w?.mode === 'racing' && w.d < window.__lowest.d) window.__lowest = { d: w.d, s: w.s };
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    // The thumbs press the controls' centres: the left thumb an arrow, the right PUSH or EASE.
+    const ctl = await controlBoxes(page);
+    // Keep the rider in the lane: from whichever side is near the edge, steer until the rider is back
+    // in the middle of the lane (at most 1.5 s). A fixed 200 ms nudge is a fixed amount of steering
+    // only while frames come quickly; the touch events wait for frames, so on the high picture's
+    // software-drawn 15 to 30 fps the same nudge came late and short, and the rider crossed the line.
+    let lastLane = null;
+    const steerStep = async (w) => {
+      if (w?.mode !== 'racing') return;
+      const last = lastLane;
+      lastLane = { d: w.d, time: w.time };
+      const gap = last ? w.time - last.time : 0;
+      const speed = gap > 0 && gap < 0.5 ? (w.d - last.d) / gap : 0;
+      const ahead = w.d + LANE_LOOKAHEAD_S * speed;
+      if (w.d >= LANE_LOW && ahead >= LANE_LOW && w.d <= 2.6 && ahead <= 2.6) return;
+      await steerToLane(
+        cdp,
+        ctl.steer,
+        async () => {
+          const now = await winters(page);
+          return now?.mode === 'racing' ? now.d : null;
+        },
+        LANE_CENTRE,
+        1500,
+      );
+      lastLane = null; // the sideways speed it had before this correction says nothing now
+    };
+    // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
+    const steeredNap = async (ms) => {
+      for (const end = Date.now() + ms; Date.now() < end;) {
+        await steerStep(await winters(page));
+        await sleep(50);
+      }
+    };
+    // Page work that needs no touch (readouts, screenshots) runs while the loop above steers.
+    const steeredWhile = async (work) => {
+      let done = false;
+      const running = work().finally(() => (done = true));
+      while (!done) {
+        await steerStep(await winters(page));
+        await sleep(50);
+      }
+      return running;
+    };
     const after = await audioStates(page);
     ledger.check(
       after.includes('running'),
@@ -2082,22 +2183,23 @@ async function runProfile(browser, url, profile) {
         ? `${after.length} context(s): [${after.join(', ')}] (autoplay policy: user-gesture-required)`
         : 'NO AudioContext was created',
     );
-    await shot('2-play');
-    await checkNoOverflow(page, scope, 'play');
-    await checkControls(page, scope, insets);
-    await checkClearOfControls(page, scope, 'start');
-    await checkHud(page, scope, insets);
+    // The race is already running, so the rider keeps its lane through everything that only looks.
+    await steeredWhile(async () => {
+      await shot('2-play');
+      await checkNoOverflow(page, scope, 'play');
+      await checkControls(page, scope, insets);
+      await checkClearOfControls(page, scope, 'start');
+      await checkHud(page, scope, insets);
+    });
     const started = await winters(page);
-    reportReadouts(ledger, scope, 'start', await sampleReadouts(page, insets), {
+    reportReadouts(ledger, scope, 'start', await steeredWhile(() => sampleReadouts(page, insets)), {
       s: started?.s ?? 0,
       probe: started,
       insets,
       touchLandscape: !!profile.landscape,
     });
-    await sampleFps(page, scope);
+    await steeredWhile(() => sampleFps(page, scope));
 
-    // The thumbs press the controls' centres: the left thumb an arrow, the right PUSH or EASE.
-    const ctl = await controlBoxes(page);
     // Drags that must not scroll, zoom or pan the page: over the canvas, across the arrows, and
     // up off PUSH.
     await drag(page, cdp, scope, 'canvas', [vp.w / 2, vp.h * 0.1], [vp.w / 2, vp.h * 0.4]);
@@ -2125,7 +2227,9 @@ async function runProfile(browser, url, profile) {
         ab,
       });
     }
+    await steerStep(await winters(page));
     await checkOneJobPerThumb(page, scope, cdp, ctl);
+    await steerStep(await winters(page));
     {
       const pips = await readPips(page);
       const c = countPips(pips);
@@ -2140,7 +2244,11 @@ async function runProfile(browser, url, profile) {
     // Steering end to end: a drag held at full lock must move the rider laterally.
     const lateral = async (dir) => {
       const d0 = (await winters(page))?.d;
-      await steerHold(cdp, ctl.steer, dir, 600);
+      // Let go once it has moved 0.8 m (the check wants 0.5): a held full lock goes 3 m or more, over the line.
+      await steerHold(cdp, ctl.steer, dir, 600, async () => {
+        const now = (await winters(page))?.d;
+        return now === undefined || d0 === undefined || Math.abs(now - d0) >= 0.8;
+      });
       await sleep(150);
       const d1 = (await winters(page))?.d;
       return { d0, d1 };
@@ -2159,6 +2267,7 @@ async function runProfile(browser, url, profile) {
       'dragging left moves the rider left',
       `d ${round(left.d0, 2)} -> ${round(left.d1, 2)} m (need -0.5)`,
     );
+    await steerStep(await winters(page));
     {
       const t = createTouches(cdp);
       await t.down(1, ctl.steer.x, ctl.steer.y);
@@ -2176,6 +2285,14 @@ async function runProfile(browser, url, profile) {
     }
 
     // ---- Race: keep the rider in the lane, tap BOOST twice, wait for the end screen ----
+    {
+      const at = await winters(page);
+      ledger.info(
+        scope,
+        'race loop starts',
+        `t=${round(at?.time ?? 0, 1)} s, s=${round(at?.s ?? 0)}, d=${round(at?.d ?? 0, 2)}, busts so far ${at?.busts}`,
+      );
+    }
     const deadline = Date.now() + RUN_TIMEOUT_MS;
     const results = page.getByRole('button', { name: /race again/i });
     let attackTapped = false;
@@ -2183,6 +2300,7 @@ async function runProfile(browser, url, profile) {
     let burnChecked = false;
     let bubbleChecked = false;
     let maxBusts = 0;
+    // The lowest lateral position the probe reached while racing: a legal rider never crosses the yellow line.
     let overAt = null;
     let podiumDone = false;
     const sampled = { climb: false, descent: false };
@@ -2191,36 +2309,6 @@ async function runProfile(browser, url, profile) {
     let published = null;
     let courseFailed = false;
     const fills = {};
-    // Keep the rider in the lane: from whichever side is near the edge, steer until the rider is back
-    // in the middle of the lane (at most 1.5 s). A fixed 200 ms nudge is a fixed amount of steering
-    // only while frames come quickly; the touch events wait for frames, so on the high picture's
-    // software-drawn 15 to 30 fps the same nudge came late and short, and the rider crossed the line.
-    const steerStep = async (w) => {
-      if (w?.mode !== 'racing') return;
-      const dir = w.d < 1.0 ? 1 : w.d > 2.6 ? -1 : 0;
-      if (dir === 0) return;
-      await steerHold(cdp, ctl.steer, dir, 1500, async () => {
-        const now = await winters(page);
-        return now?.mode !== 'racing' || (dir > 0 ? now.d >= 1.6 : now.d <= 2.1);
-      });
-    };
-    // A wait that keeps steering: nobody is at the controls otherwise, and the road does not wait.
-    const steeredNap = async (ms) => {
-      for (const end = Date.now() + ms; Date.now() < end;) {
-        await steerStep(await winters(page));
-        await sleep(50);
-      }
-    };
-    // Page work that needs no touch (readouts, screenshots) runs while the loop above steers.
-    const steeredWhile = async (work) => {
-      let done = false;
-      const running = work().finally(() => (done = true));
-      while (!done) {
-        await steerStep(await winters(page));
-        await sleep(50);
-      }
-      return running;
-    };
     const sampleNow = async (label) => {
       const d = await sampleReadouts(page, insets);
       const probe = await winters(page);
@@ -2265,10 +2353,11 @@ async function runProfile(browser, url, profile) {
           // No KOM to sample around: the failure above is the result.
         } else if (!sampled.climb && w.s >= climbFrom && w.s < komAt - 100) {
           sampled.climb = true;
-          await sampleNow('climb');
+          // Steered while it is read: the sample takes seconds and the road does not wait.
+          await steeredWhile(() => sampleNow('climb'));
         } else if (!sampled.descent && w.s >= komAt + 200) {
           sampled.descent = true;
-          await sampleNow('descent');
+          await steeredWhile(() => sampleNow('descent'));
         }
       }
       if (w) {
@@ -2399,8 +2488,17 @@ async function runProfile(browser, url, profile) {
       'results show a place',
       `${JSON.stringify(place)}${profile.mustPlace ? ' (steered by probe: a placing is required here)' : ''}`,
     );
-    if (profile.mustPlace)
+    if (profile.mustPlace) {
       ledger.check(maxBusts === 0, scope, 'probe-steered run has no busts', `busts=${maxBusts}`);
+      // The premise of the check above, measured directly: the probe rode a legal line all the way.
+      const lowest = await page.evaluate(() => window.__lowest);
+      ledger.check(
+        lowest.d > YELLOW_LINE_D,
+        scope,
+        'probe never crosses the yellow line',
+        `lowest d ${round(lowest.d, 2)} m (at s ${round(lowest.s)}) over the run, read every frame (must stay above ${YELLOW_LINE_D})`,
+      );
+    }
     await checkNoOverflow(page, scope, 'results');
     await checkScreenFit(page, scope, 'results', insets, fontNote);
     // A disqualified run has just been measured as it is; any other is measured as one too.

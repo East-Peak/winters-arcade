@@ -38,15 +38,19 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Winters" />
     <meta name="theme-color" content="#1d1b22" />
-    <!-- Start the display-font fetch now, in parallel with the bundle. The stylesheet is only
-         preloaded (never render-blocking); src/app/fonts.ts adds it once the code runs and the
-         browser reuses this fetch. If Google Fonts is blocked or offline the page uses fallbacks. -->
+    <!-- Start the display-font fetch now, in parallel with the bundle. The stylesheet is on a media
+         type that never blocks the first paint; when it arrives it is switched on and the banner
+         face is asked for, so the font file downloads while the code does and the first frame finds it
+         there. src/app/fonts.ts reuses this link. If Google Fonts is blocked or offline the page uses
+         fallbacks. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="preload"
-      as="style"
+      rel="stylesheet"
+      media="print"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bungee&display=swap"
+      onload="this.media = 'all'; document.fonts &amp;&amp; document.fonts.load('32px Bungee')"
+      onerror="this.dataset.failed = '1'"
     />
   </head>
   <body>
@@ -56,5 +60,18 @@
     </div>
     <script type="module" src="/src/main.ts"></script>
     <script defer src="/_vercel/insights/script.js"></script>
+    <!-- Wakes the graphics process now, while the code downloads: the first WebGL context of a cold
+         start takes a few hundred milliseconds, and the game's own would wait for them. This one is
+         thrown away at once. -->
+    <script>
+      try {
+        const gl = document.createElement('canvas').getContext('webgl', {
+          powerPreference: 'high-performance',
+        });
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // No WebGL here: the game says so itself.
+      }
+    </script>
   </body>
 </html>

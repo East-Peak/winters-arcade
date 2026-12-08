@@ -32,15 +32,26 @@ describe('index.html', () => {
     expect(
       has(/\brel="preconnect"[^>]*\bhref="https:\/\/fonts\.gstatic\.com"[^>]*\bcrossorigin/i),
     ).toBe(true);
-    // A preload, not a stylesheet link: it fetches now without blocking the first paint.
-    expect(
-      has(
-        new RegExp(
-          `\\brel="preload"[^>]*\\bas="style"[^>]*\\bhref="${FONT_CSS.replace(/[?.+]/g, '\\$&')}"`,
-          'i',
-        ),
-      ),
-    ).toBe(true);
+    // The stylesheet itself, on a media type that never blocks the first paint, switched on when it
+    // arrives; that moment also asks for the banner face, so its file is fetched before the code
+    // runs and the first frame finds it there.
+    const sheet = links.find((tag) => tag.includes(FONT_CSS));
+    expect(sheet).toMatch(/\brel="stylesheet"/i);
+    expect(sheet).toMatch(/\bmedia="print"/i);
+    expect(sheet).toMatch(/\bonload="[^"]*media\s*=\s*'all'[^"]*"/i);
+    expect(sheet).toMatch(/\bonload="[^"]*document\.fonts[^"]*load\([^"]*Bungee/i);
+  });
+
+  it('wakes the graphics process while the code downloads, with a context it throws away', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const moduleAt = html.indexOf('<script type="module"');
+    const inline = /<script>([^<]*)<\/script>/i.exec(html.slice(moduleAt));
+    // After the module tag, so the download is already under way when the page stops to wait.
+    expect(moduleAt).toBeGreaterThan(-1);
+    expect(inline?.[1]).toMatch(/createElement\('canvas'\)/);
+    expect(inline?.[1]).toMatch(/getContext\('webgl'/);
+    expect(inline?.[1]).toMatch(/WEBGL_lose_context/);
+    expect(inline?.[1]).toMatch(/try\s*\{/);
   });
 });
 

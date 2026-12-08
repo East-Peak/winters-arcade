@@ -49,11 +49,11 @@ import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
-import { FOG_FAR, fogHides } from './cull';
+import { beyondReach, FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
-import { Bakery, type BakeJob } from './bakery';
+import { Bakery, bakesThisFrame, type BakeJob } from './bakery';
 import {
   buildPodiumSet,
   moodFor,
@@ -254,7 +254,8 @@ export class GameScene {
   private podium: ActivePodium | null = null;
   private built: { course: string; ms: number } | null = null;
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
-  private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
+  private tiles: { mesh: Mesh; reach: number | undefined }[] = [];
+  private readonly tileCentre = new Vector3();
   /** The crowds, each in a near and a far version: the distance picks one. */
   private crowds: PersonLod[] = [];
   /** The flat roadside things the pop-out probe follows, each with the tile mesh that draws it. */
@@ -267,6 +268,12 @@ export class GameScene {
   private readonly frustum = new Frustum();
   private readonly projView = new Matrix4();
   private bakeNear = 0;
+  /** When the last frame was drawn, and how many frames in a row have gone without a bake slice. */
+  private lastDrawnAt = 0;
+  private bakeSkipped = 0;
+  /** The longest bake unit seen, kept once the bakery is gone. */
+  private bakeLongest = 0;
+  private bakeLongestWas = '';
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
   /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
@@ -397,16 +404,12 @@ export class GameScene {
     const tiles: GameScene['tiles'] = [];
     root.traverse((node) => {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
-      // A mesh the bakery has yet to fill carries the sphere it will fill: that one stands.
+      // A mesh the bakery has yet to fill carries the sphere it will fill; each frame reads the geometry's current one,
+      // so a mesh that is baked is culled by its own tight bound from then on.
       if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
-      const sphere = node.geometry.boundingSphere;
-      // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
-      if (sphere) {
-        tiles.push({
-          mesh: node,
-          centre: sphere.center.clone().add(node.position),
-          r: sphere.radius,
-        });
+      if (node.geometry.boundingSphere) {
+        const reach = node.userData.reach as number | undefined;
+        tiles.push({ mesh: node, reach });
       }
     });
     this.tiles = tiles;
@@ -468,12 +471,20 @@ export class GameScene {
    * Where the near models stand: tiles still to bake, how many are done, and how many of the pending
    * are within the near range of the camera (a check waits for that to be 0 before it counts triangles).
    */
-  get bakeState(): { pending: number; done: number; pendingNear: number } {
+  get bakeState(): {
+    pending: number;
+    done: number;
+    pendingNear: number;
+    longestUnitMs: number;
+    longestWas: string;
+  } {
     const pending = this.bakery?.pending ?? 0;
     return {
       pending,
       done: this.bakeTotal - pending,
       pendingNear: this.bakery ? this.bakeNear : 0,
+      longestUnitMs: this.bakery?.longestUnitMs ?? this.bakeLongest,
+      longestWas: this.bakery?.longestWas ?? this.bakeLongestWas,
     };
   }
 
@@ -977,7 +988,16 @@ export class GameScene {
     // The fog is solid at FOG_FAR of depth: a tile wholly deeper than that is not drawn.
     this.camera.getWorldDirection(this.forward);
     for (const tile of this.tiles) {
-      tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
+      const sphere = tile.mesh.geometry.boundingSphere;
+      if (!sphere) continue;
+      // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
+      const centre = this.tileCentre.copy(sphere.center).add(tile.mesh.position);
+      tile.mesh.visible =
+        !fogHides(this.camera.position, this.forward, centre, sphere.radius) &&
+        !(
+          tile.reach !== undefined &&
+          beyondReach(this.camera.position, centre, sphere.radius, tile.reach)
+        );
     }
     this.camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(
@@ -1004,9 +1024,17 @@ export class GameScene {
     this.sendLabels();
     // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.
     if (this.framesDrawn === 1) enableMotion();
+    const drawnAt = performance.now();
+    const gap = this.lastDrawnAt === 0 ? 0 : drawnAt - this.lastDrawnAt;
+    this.lastDrawnAt = drawnAt;
     if (this.framesDrawn++ > 0 && this.bakery) {
-      this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
+      if (bakesThisFrame(gap, this.bakeSkipped)) {
+        this.bakeSkipped = 0;
+        this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
+      } else this.bakeSkipped++;
       if (this.bakery.pending === 0) {
+        this.bakeLongest = this.bakery.longestUnitMs;
+        this.bakeLongestWas = this.bakery.longestWas;
         this.bakeNear = 0;
         this.bakery = null;
       } else {

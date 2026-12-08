@@ -18,6 +18,14 @@ export function fogHides(eye: Vector3, forward: Vector3, centre: Vector3, radius
 }
 
 /**
+ * Is a sphere wholly farther from the eye than `reach`? Plain distance, in any direction: for what is too small
+ * to see past a certain range (a tuft of grass), not for what the fog hides.
+ */
+export function beyondReach(eye: Vector3, centre: Vector3, radius: number, reach: number): boolean {
+  return eye.distanceTo(centre) - radius > reach;
+}
+
+/**
  * Has this geometry nothing to draw? The renderer still spends a draw call on a visible mesh with no
  * vertices, and culls it by a sphere at the origin of the world: where the lap starts, so on a circuit
  * every such mesh is "in view" all the way down the road into town. One that will never be filled
