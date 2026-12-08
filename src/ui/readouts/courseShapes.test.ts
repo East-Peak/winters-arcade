@@ -38,7 +38,7 @@ describe('new shapes on the minimap and HUD', () => {
     expect(root.querySelector<HTMLElement>('.wr-lap')!.hidden).toBe(true);
   });
   it('shows lap 40/40 and puts the player at the same map location each lap', () => {
-    const { track, road } = compileShape('criterium', 40, true);
+    const { track, road } = compileShape('criterium', 40);
     const readouts = createReadouts({ track, loop: road.points, kits: [] });
     const race = createRace(track, sixRiders(track));
     const update = (s: number) => {

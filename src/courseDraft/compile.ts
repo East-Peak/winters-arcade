@@ -1,5 +1,6 @@
 import type { Lake, SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
+import { compileGeometry, vertexCorners, type CompiledGeometry } from './geometry';
 import { findCorners } from './corners';
 import { chooseKomClimb } from './kom';
 import { buildSectors, realToGame, sectorLengths, type SectorLength } from './mapping';
@@ -24,6 +25,9 @@ export interface CompileInput {
 export interface Draft {
   /** Absent means a closed real outline, independent of the playable road. */
   readonly outlineClosed?: false;
+  readonly kind?: CourseSource['kind'];
+  readonly shape?: CourseSource['shape'];
+  readonly geometry?: CompiledGeometry;
   readonly generator: string;
   readonly inputs: { readonly routeSha256: string; readonly courseSha256: string };
   readonly id: string;
@@ -57,6 +61,7 @@ export interface Draft {
     readonly realM: number;
     readonly gameM: number;
     readonly turnDeg: number;
+    readonly targetSpeed?: number;
   }[];
   /** Every named feature a hand touch may anchor to. */
   readonly anchors: Readonly<Record<string, { readonly realM: number; readonly gameM: number }>>;
@@ -83,7 +88,19 @@ function climbRanges(
 /** The draft course: sectors from the table, stock pieces by rule, then the hand touches. Deterministic. */
 export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const facts = resolveFacts(source, road.length_m);
-  const sectors = buildSectors(facts, road);
+  const precise = source.kind === 'criterium' || source.shape === 'out-and-back';
+  const sectors = buildSectors(facts, road).map((s) =>
+    precise
+      ? {
+          ...s,
+          gameStart: facts.sections.find((section) => section.id === s.name)!.fromM,
+          gameEnd: facts.sections.find((section) => section.id === s.name)!.toM,
+          turnScale: 1,
+          gradeScale: 1,
+          maxCurvature: 1 / 4,
+        }
+      : s,
+  );
   const toGame = (realM: number): number => Math.round(realToGame(sectors, realM));
   const lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
 
@@ -100,22 +117,49 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     else stretches.push([s.gameStart, s.gameEnd]);
   }
   const marked = facts.junctions.map((j) => j.atM);
-  const corners = findCorners(road, marked)
+  const geometry = precise ? compileGeometry(road, source.shape === 'loop', lapGameM) : undefined;
+  const corners = (
+    precise ? vertexCorners(road, source.shape === 'loop') : findCorners(road, marked)
+  )
     .filter((c) => c.atM < facts.lapM)
-    .map((c) => ({ realM: c.atM, gameM: toGame(c.atM), turnDeg: Math.round(c.turnDeg) }));
+    .map((c) => {
+      let gameM = 0;
+      const arc = geometry?.pieces.find((piece) => {
+        if (piece.realM === c.atM) return true;
+        gameM += piece.length;
+        return false;
+      });
+      return {
+        realM: c.atM,
+        gameM: arc ? gameM + arc.length / 2 : toGame(c.atM),
+        turnDeg: Math.round(c.turnDeg),
+        ...(arc && {
+          targetSpeed: Math.min(
+            Math.abs(c.turnDeg) >= 170 ? 3.5 : 7,
+            Math.sqrt(3 / Math.abs(arc.curvature)),
+          ),
+        }),
+      };
+    });
 
-  const { pieces: stock, skipped } = placeStock({
-    lap: lapGameM,
-    finish: toGame(facts.finishM),
-    feedEnd: toGame(facts.feedM),
-    ...(kom && {
-      kom: { at: toGame(kom.climb.summitM), label: `KOM · ${kom.climb.name.toUpperCase()}` },
-    }),
-    ...(main && { mainFoot: toGame(main.footM) }),
-    corners: corners.map((c) => c.gameM),
-    stretches,
-    climbs: climbRanges(sectors, kinds),
-  });
+  const { pieces: stock, skipped } =
+    source.kind === 'criterium'
+      ? {
+          pieces: [{ kind: 'finish' as const, id: 'finish', at: toGame(facts.finishM) }],
+          skipped: [],
+        }
+      : placeStock({
+          lap: lapGameM,
+          finish: toGame(facts.finishM),
+          feedEnd: toGame(facts.feedM),
+          ...(kom && {
+            kom: { at: toGame(kom.climb.summitM), label: `KOM · ${kom.climb.name.toUpperCase()}` },
+          }),
+          ...(main && { mainFoot: toGame(main.footM) }),
+          corners: corners.map((c) => c.gameM),
+          stretches,
+          climbs: climbRanges(sectors, kinds),
+        });
 
   const gameAt = (name: string): number => {
     const real = facts.features[name];
@@ -129,6 +173,9 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const { name, promoter, place, since, link } = source.event;
   return {
     generator: GENERATOR,
+    ...(source.kind && { kind: source.kind }),
+    ...(source.shape && { shape: source.shape }),
+    ...(geometry && { geometry }),
     ...(!source.route.closed && { outlineClosed: false as const }),
     inputs: { routeSha256: hashes.route, courseSha256: hashes.course },
     id: source.id,
@@ -137,7 +184,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     lapRealM: facts.lapM,
     lapGameM,
     sectors,
-    lengthened: sectorLengths(facts).filter((l) => l.floor !== undefined),
+    lengthened: precise ? [] : sectorLengths(facts).filter((l) => l.floor !== undefined),
     pieces,
     water: source.water.map((w) => ({
       id: w.id,

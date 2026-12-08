@@ -8,7 +8,7 @@ describe('new course shapes through GPX, road.json, game.json and buildTrack', (
   it('compiles a flat criterium without inventing a climb or a KOM', () => {
     expect(() => parseSource(shapeInput('criterium').source)).not.toThrow();
     const { course, game, draft } = draftShape('criterium', 10);
-    expect(draft.lapGameM).toBe(140);
+    expect(draft.lapGameM).toBe(1100);
     expect(game.pieces.some((p) => p.kind === 'kom')).toBe(false);
     expect(game.decisive).toBeNull();
     expect(game.card.facts).not.toContain('KOM');
@@ -39,9 +39,7 @@ describe('new course shapes through GPX, road.json, game.json and buildTrack', (
   });
 });
 
-// TODO: Decide criterium compression. Recommend 1:1 real/game distance, then tune corner sampling.
-// The current 1.1 km route becomes 140 game meters, too short to close at a 60 m radius.
-it.fails('builds the default compiled criterium without a test-only scale override', () => {
+it('builds the default compiled criterium without a test-only scale override', () => {
   expect(() => compileShape('criterium', 10)).not.toThrow();
 });
 
@@ -71,39 +69,33 @@ it('records the 1,900 m climb before compression and keeps sectors contiguous', 
   expect(draft.sectors[0]!.gameEnd).toBe(draft.sectors[1]!.gameStart);
 });
 
-// TODO: Turnaround riding needs an explicit design. Recommend a separated, low-speed
-// hairpin with a defined radius and no overlap between opposing traffic. The compiler sees
-// the reversal, but capped integrated curvature does not bring the game road back home.
-it.fails('returns the out-and-back game road to its start without circuit closure bending', () => {
+it('returns the out-and-back game road to its start without circuit closure bending', () => {
   const { track } = compileShape('out-and-back');
   const a = track.samples[0]!;
   const b = track.samples.at(-1)!;
   expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(10);
 });
 
-// TODO: Recommend finer route sampling for criteriums and corner-local smoothing; do not
-// change the shared 100 m / five-sample rules until corner radii and speeds are chosen.
-it.fails('preserves each right-angle corner on the short criterium', () => {
+it('preserves each right-angle corner on the short criterium', () => {
   const { draft } = draftShape('criterium');
   expect(
     draft.corners.filter((c) => Math.abs(c.turnDeg) >= 75 && Math.abs(c.turnDeg) <= 105),
   ).toHaveLength(6);
 });
 
-it.fails('preserves the criterium hairpin through 100 m route sampling', () => {
+it('preserves the criterium hairpin before distance sampling', () => {
   expect(draftShape('criterium').draft.corners.some((c) => Math.abs(c.turnDeg) >= 170)).toBe(true);
 });
 
-it('keeps the exploratory criterium rideable under the current curvature cap', () => {
-  const { track } = compileShape('criterium', 10, true);
+it('keeps the criterium closed and within its compiled curvature cap', () => {
+  const { track } = compileShape('criterium', 10);
   const peak = Math.max(...track.samples.map((s) => Math.abs(s.curvature)));
   expect(peak).toBeGreaterThan(0);
-  expect(peak).toBeLessThanOrEqual(1 / 60);
+  expect(peak).toBeLessThanOrEqual(1 / 4);
   expect(track.samples.at(-1)).toMatchObject({ x: track.samples[0]!.x, z: track.samples[0]!.z });
 });
 
-// TODO: The same corner-preservation decision must cover the small and crowded limits.
-it.fails.each([
+it.each([
   { length: 900, corners: 4 as const },
   { length: 1800, corners: 16 as const },
 ])('retains $corners right-angle corners on a $length m criterium', (variant) => {
@@ -113,20 +105,39 @@ it.fails.each([
   ).toHaveLength(variant.corners);
 });
 
-// TODO: Decide criterium furniture. Recommend a lap bell/countdown instead of the road-race
-// kilometer kite, and no automatic feed zone. Today the 400 m kite is clamped to the start.
-it.skip('omits automatic road-race kite and feed pieces on a criterium', () => {
+it('omits automatic road-race kite and feed pieces on a criterium', () => {
   expect(
     draftShape('criterium').game.pieces.filter((p) => p.kind === 'kite' || p.kind === 'feed'),
   ).toEqual([]);
 });
 
-// TODO: Choose the playable corner radius and smoothing distance. A 100 m neighborhood
-// around the first 90-degree corner should turn substantially, not spread across most of a lap.
-it.fails('retains the first 90-degree turn locally in the exploratory game road', () => {
-  const { track } = compileShape('criterium', 10, true);
+it('retains the first 90-degree turn locally in the compiled game road', () => {
+  const { track } = compileShape('criterium', 10);
   const turn = track.samples
     .filter((s) => s.s >= 75 && s.s < 175)
     .reduce((sum, s) => sum + s.curvature * track.step, 0);
   expect((Math.abs(turn) * 180) / Math.PI).toBeGreaterThanOrEqual(75);
+});
+
+it('exports finite corner speeds and an explicit slow, separated turnaround', () => {
+  const crit = draftShape('criterium');
+  expect(crit.game.corners).toEqual(crit.draft.corners);
+  expect(
+    crit.draft.corners.every((c) => Number.isFinite(c.targetSpeed) && c.targetSpeed! > 0),
+  ).toBe(true);
+  const { game, track, course, output } = compileShape('out-and-back');
+  expect(JSON.parse(output['ring.json']!).shape).toBe('out-and-back');
+  expect(course.loop).toBeUndefined();
+  const turn = game.corners!.find((c) => Math.abs(c.turnDeg) >= 170)!;
+  expect(turn.targetSpeed).toBeLessThanOrEqual(5);
+  const a = track.samples[20]!;
+  const b = track.samples.at(-21)!;
+  expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(track.roadWidth);
+  expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(10);
+});
+
+it('describes the precise shape rules instead of road compression in its report', () => {
+  const { output } = draftShape('criterium');
+  expect(output['report.md']).toContain('1:1');
+  expect(output['report.md']).not.toContain('0.123');
 });

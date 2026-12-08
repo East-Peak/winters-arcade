@@ -1,3 +1,4 @@
+import type { RingShape } from '../courseRing/courseRing';
 import type { SetPiece } from '../track/course';
 
 /**
@@ -125,6 +126,8 @@ export interface CompareNote {
 
 export interface CourseSource {
   readonly schema: 1;
+  readonly kind?: 'road' | 'criterium';
+  readonly shape?: RingShape;
   readonly id: string;
   readonly units: 'miles' | 'meters';
   readonly sources: Readonly<Record<string, string>>;
@@ -182,6 +185,17 @@ export function parseSource(raw: unknown): CourseSource {
   if (src['schema'] !== 1) fail('schema must be 1');
   const units = src['units'];
   if (units !== 'miles' && units !== 'meters') fail('units must be "miles" or "meters"');
+  if (src['kind'] !== undefined && !['road', 'criterium'].includes(String(src['kind'])))
+    fail('invalid course kind');
+  if (
+    src['shape'] !== undefined &&
+    !['loop', 'out-and-back', 'point-to-point'].includes(String(src['shape']))
+  )
+    fail('invalid course shape');
+  if (src['kind'] === 'criterium' && src['shape'] !== 'loop') fail('a criterium needs loop shape');
+  const closed = obj(src['route'], 'route')['closed'];
+  if (src['shape'] !== undefined && closed !== (src['shape'] !== 'point-to-point'))
+    fail('shape and route.closed disagree');
   const sources = obj(src['sources'], 'sources');
   const lap = num(obj(src['route'], 'route'), 'lapLength', 'route');
   const sourced = (o: Obj, what: string): void => {

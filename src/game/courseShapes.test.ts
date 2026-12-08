@@ -17,8 +17,7 @@ describe.each([
   ['point-to-point', 1],
 ] as const)('%s over %i laps', (shape: CourseShape, laps) => {
   it('rides to a real finish, counts every lap and keeps sectors and readouts finite', () => {
-    // Exploratory 1:1 criterium only: the compiler's default failure is covered separately.
-    const { track } = compileShape(shape, laps, shape === 'criterium');
+    const { track } = compileShape(shape, laps);
     const { course } = track;
     const finish = finishLine(course).at;
     let race = createRace(track, sixRiders(track));
@@ -71,7 +70,7 @@ describe.each([
     expect(crossings).toBe(laps - 1);
     expect(sectors).toEqual(new Set(course.sectors.map((s) => s.name)));
     expect(occurrences(course, 'finish')).toHaveLength(1);
-    expect(occurrences(course, 'feed')).toHaveLength(laps);
+    expect(occurrences(course, 'feed')).toHaveLength(shape === 'criterium' ? 0 : laps);
     expect(lapPosition(track, laps * track.length)).toBe(track.length);
     const settled = settleRace(race, track);
     expect(settled.riders.every((r) => r.finishTime !== null)).toBe(true);
@@ -79,10 +78,14 @@ describe.each([
 });
 
 it('applies taper only on the final criterium lap, including lap 40', () => {
-  const { course, track } = compileShape('criterium', 40, true);
+  const { course, track } = compileShape('criterium', 40);
   const tapered = {
     ...course,
-    taper: { fullUntil: { piece: 'feed', mark: 'end' as const }, zeroAt: { piece: 'finish' } },
+    pieces: [
+      ...course.pieces,
+      { kind: 'prime' as const, id: 'taper-start', at: track.length * 0.75 },
+    ],
+    taper: { fullUntil: { piece: 'taper-start' }, zeroAt: { piece: 'finish' } },
   };
   expect(helpTaper(tapered, 38 * track.length + track.length * 0.9)).toBe(1);
   expect(helpTaper(tapered, 39 * track.length + track.length * 0.9)).toBeLessThan(1);

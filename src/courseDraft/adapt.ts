@@ -11,6 +11,10 @@ import { OSM_CREDIT } from './review';
 export interface GameCourseData {
   /** Pass to readouts with the road points; absent keeps the existing closed outline. */
   readonly outlineClosed?: false;
+  readonly kind?: Draft['kind'];
+  readonly shape?: Draft['shape'];
+  readonly corners?: Draft['corners'];
+  readonly geometry?: Draft['geometry'];
   readonly generator: string;
   readonly inputs: Draft['inputs'];
   readonly id: string;
@@ -73,6 +77,9 @@ export function adaptDraft(draft: Draft): GameCourseData {
   const decisive: Landmark | null = onFinish ? { piece: 'finish' } : kom ? { piece: kom.id } : null;
   return {
     generator: draft.generator,
+    ...(draft.kind && { kind: draft.kind }),
+    ...(draft.shape && { shape: draft.shape }),
+    ...(draft.geometry && { geometry: draft.geometry, corners: draft.corners }),
     ...(draft.outlineClosed === false && { outlineClosed: false as const }),
     inputs: draft.inputs,
     id: draft.id,

@@ -5,7 +5,7 @@ import type { Draft } from '../courseDraft/compile';
 import type { GameCourseData } from '../courseDraft/adapt';
 import type { CourseSource } from '../courseDraft/source';
 import type { RoadFile } from '../courseDraft/types';
-import { buildTrack } from '../track/build';
+import { buildCompiledTrack } from '../courseDraft/build';
 import type { CourseDefinition } from '../track/course';
 
 const DEGREE_M = (Math.PI * 6371008.8) / 180;
@@ -57,6 +57,8 @@ export function shapeInput(shape: CourseShape, criterium?: { length: number; cor
   const source: CourseSource = {
     schema: 1,
     id: shape,
+    kind: shape === 'criterium' ? 'criterium' : 'road',
+    shape: shape === 'criterium' ? 'loop' : shape,
     units: 'meters',
     sources: { synthetic: 'Synthetic geometry' },
     route: {
@@ -145,33 +147,11 @@ export function draftShape(
   return { output, road, game, draft, course };
 }
 
-/** Test-only experiment, not a compiler policy: preserve the real lap length. */
-export function compileShape(shape: CourseShape, laps = 1, uncompressed = false) {
+/** Build the serialized compiler output through the production adapter. */
+export function compileShape(shape: CourseShape, laps = 1) {
   const data = draftShape(shape, laps);
-  const scale = uncompressed ? data.draft.lapRealM / data.draft.lapGameM : 1;
-  const course: CourseDefinition = !uncompressed
-    ? data.course
-    : {
-        ...data.course,
-        sectors: data.course.sectors.map((s) => ({
-          ...s,
-          gameStart: s.gameStart * scale,
-          gameEnd: s.gameEnd * scale,
-        })),
-        pieces: data.course.pieces.map(
-          (p) =>
-            Object.fromEntries(
-              Object.entries(p).map(([key, value]) =>
-                ['at', 'from', 'to', 'start', 'handUp', 'end'].includes(key)
-                  ? [key, (value as number) * scale]
-                  : [key, value],
-              ),
-            ) as unknown as CourseDefinition['pieces'][number],
-        ),
-      };
   return {
     ...data,
-    course,
-    track: buildTrack(data.road.points, { course, step: 5, roadWidth: 7 }),
+    track: buildCompiledTrack(data.road, data.game, { course: data.course, step: 5, roadWidth: 7 }),
   };
 }

@@ -32,3 +32,19 @@ describe('the checked-in course files', () => {
     });
   }
 });
+
+// Recompile in memory: never replace a checked-in artifact to make this proof pass.
+describe.each(['berkeley-hills', 'pescadero'])('%s road compatibility', (id) => {
+  it('regenerates byte-identical game.json and road.json', () => {
+    const course = file(`courses-src/${id}/course.json`);
+    const route = file(`courses-src/${id}/route.gpx`);
+    const output = runDraft({
+      courseJson: JSON.parse(course.toString('utf8')) as unknown,
+      route: { kind: 'gpx', text: route.toString('utf8') },
+      hashes: { route: sha256(route), course: sha256(course) },
+    });
+    for (const name of ['game.json', 'road.json']) {
+      expect(Buffer.from(output[name]!)).toEqual(file(`courses-src/${id}/out/${name}`));
+    }
+  });
+});

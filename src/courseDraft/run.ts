@@ -5,7 +5,7 @@ import { compileDraft } from './compile';
 import { lapTrack, parseGpx } from './gpx';
 import { lengthRuleLines } from './mapping';
 import { flagsOf, makeCard, renderReport, sectorRows, type Card } from './report';
-import { resample } from './resample';
+import { distanceM, resample } from './resample';
 import { renderReview } from './review';
 import { parseSource } from './source';
 import type { RoadFile } from './types';
@@ -35,15 +35,27 @@ const json = (v: unknown, indent?: number): string => `${JSON.stringify(v, null,
 export function runDraft(input: RunInput): Record<string, string> {
   const source = parseSource(input.courseJson);
   const gpx = input.route.kind === 'gpx';
-  const road =
+  const precise = source.kind === 'criterium' || source.shape === 'out-and-back';
+  let road =
     input.route.kind === 'gpx'
       ? resample(
           lapTrack(parseGpx(input.route.text), source.route.track ?? '').points,
-          STEP_M,
-          !source.route.closed,
+          precise ? 5 : STEP_M,
+          precise || !source.route.closed,
         )
       : input.route.road;
 
+  if (precise && input.route.kind === 'gpx') {
+    const route = lapTrack(parseGpx(input.route.text), source.route.track ?? '').points;
+    let m = 0;
+    const vertices = route
+      .map((p, i) => {
+        if (i) m += distanceM(route[i - 1]!, p);
+        return { ...p, m };
+      })
+      .filter((p, i, all) => i === 0 || p.m > all[i - 1]!.m);
+    road = { ...road, vertices };
+  }
   const draft = compileDraft({ source, road, hashes: input.hashes });
   const card = makeCard(road, draft.sectors, draft.pieces);
   const rows = sectorRows(
@@ -71,7 +83,8 @@ export function runDraft(input: RunInput): Record<string, string> {
     'draft.json': json(draft, 2),
     'ring.json': json({
       ...courseRing(road.points, { closed: source.route.closed }),
-      ...(!source.route.closed && { shape: 'point-to-point' as const }),
+      ...(source.shape && { shape: source.shape }),
+      ...(!source.shape && !source.route.closed && { shape: 'point-to-point' as const }),
     }),
     'report.md': renderReport({
       title,
@@ -79,7 +92,11 @@ export function runDraft(input: RunInput): Record<string, string> {
       rows,
       flags,
       notes: draft.notes,
-      lengthRule: lengthRuleLines(draft.lengthened),
+      lengthRule: precise
+        ? [
+            'Game distance is 1:1 with real distance. Corners use local circular arcs with target speeds; opposing directions use separated lanes. No circuit-closure bend is applied.',
+          ]
+        : lengthRuleLines(draft.lengthened),
       races: { finishGameM: draft.finish.gameM, climbName: finishClimb?.name },
       ...(baseline && input.baseline && { baseline, baselineName: input.baseline.name }),
     }),

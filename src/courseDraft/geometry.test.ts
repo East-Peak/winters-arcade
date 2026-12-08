@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import { compileShape, draftShape, shapeInput } from '../test/courseShapes';
+import { compileGeometry, sampleGeometry } from './geometry';
+import { buildCompiledTrack } from './build';
+import { parseSource } from './source';
+
+describe.each(['criterium', 'out-and-back'] as const)('%s geometry', (shape) => {
+  it('moves continuously at unit speed with no corner teleports', () => {
+    const { game, road } = draftShape(shape);
+    const samples = sampleGeometry(game.geometry!, road.points, 1);
+    for (const [i, p] of samples.entries()) {
+      if (!i) continue;
+      const a = samples[i - 1]!;
+      expect(Math.hypot(p.x - a.x, p.z - a.z)).toBeLessThanOrEqual(1.00001);
+      expect(Math.hypot(p.x - a.x, p.z - a.z)).toBeGreaterThan(0.99);
+    }
+  });
+  it('rejects a geometry/course length mismatch', () => {
+    const { road, game, course } = draftShape(shape);
+    const sectors = course.sectors.map((s) => ({ ...s, gameEnd: s.gameEnd + 5 }));
+    expect(() =>
+      buildCompiledTrack(road, game, { course: { ...course, sectors }, step: 5, roadWidth: 7 }),
+    ).toThrow();
+  });
+});
+
+it('keeps the crowded and seam corners continuous', () => {
+  for (const corners of [4, 16] as const) {
+    const { game, road } = draftShape('criterium', 10, {
+      length: corners === 4 ? 900 : 1800,
+      corners,
+    });
+    const samples = sampleGeometry(game.geometry!, road.points, 1);
+    for (let i = 1; i < samples.length; i++) {
+      expect(
+        Math.hypot(samples[i]!.x - samples[i - 1]!.x, samples[i]!.z - samples[i - 1]!.z),
+      ).toBeLessThanOrEqual(1.00001);
+    }
+  }
+});
+
+it('rejects a mislabeled out-and-back that does not retrace its route', () => {
+  const { road } = draftShape('out-and-back');
+  const vertices = road.vertices!.map((v, i) => (i === 2 ? { ...v, lat: v.lat + 0.01 } : v));
+  expect(() => compileGeometry({ ...road, vertices }, false, 10000)).toThrow(/retrace/);
+});
+
+it('rejects contradictory shape and closed metadata', () => {
+  const { source } = shapeInput('criterium');
+  expect(() => parseSource({ ...source, route: { ...source.route, closed: false } })).toThrow();
+});
+
+it('needs no scale override and exposes slow hairpin targets', () => {
+  const { track, game } = compileShape('criterium', 40);
+  expect(track.length).toBe(1100);
+  expect(
+    game.corners!.filter((c) => Math.abs(c.turnDeg) >= 170).every((c) => c.targetSpeed! <= 5),
+  ).toBe(true);
+});
+
+it('keeps a 179-degree hairpin local in either direction', () => {
+  const degree = (Math.PI * 6371008.8) / 180;
+  for (const sign of [-1, 1]) {
+    const xy = [
+      [0, 0],
+      [100, 0],
+      [0, sign * 1.745],
+      [-100, sign * 1.745],
+      [-100, -100],
+      [0, -100],
+      [0, 0],
+    ];
+    const points = xy.map(([x, y], i) => ({
+      lon: x! / degree,
+      lat: y! / degree,
+      ele: 0,
+      m: i * 100,
+    }));
+    const geometry = compileGeometry(
+      { points, vertices: points, length_m: 600, step_m: 100 },
+      true,
+      600,
+    );
+    const samples = sampleGeometry(geometry, points, 1);
+    expect(Math.max(...samples.map((p) => p.x))).toBeLessThan(150);
+    expect(Math.min(...samples.map((p) => p.x))).toBeGreaterThan(-150);
+    for (let i = 1; i < samples.length; i++)
+      expect(
+        Math.hypot(samples[i]!.x - samples[i - 1]!.x, samples[i]!.z - samples[i - 1]!.z),
+      ).toBeLessThanOrEqual(1.00001);
+  }
+});
+
+it('builds a 1,101 m criterium at 1:1 scale', () => {
+  const { game, road, course } = draftShape('criterium', 1, { length: 1101, corners: 4 });
+  const track = buildCompiledTrack(road, game, { course, step: 5, roadWidth: 7 });
+  expect(track.length).toBe(1101);
+  expect(track.samples.at(-1)!.s).toBe(1101);
+  expect(track.step).toBeLessThanOrEqual(5);
+});
+
+it('places every corner target on the center of its compiled arc', () => {
+  const { game } = draftShape('criterium', 1, { length: 1800, corners: 16 });
+  for (const corner of game.corners!) {
+    let at = 0;
+    const arc = game.geometry!.pieces.find((piece) => {
+      const center = at + piece.length / 2;
+      at += piece.length;
+      return piece.curvature !== 0 && Math.abs(center - corner.gameM) < 0.001;
+    });
+    expect(arc).toBeDefined();
+    expect(corner.targetSpeed! ** 2 * Math.abs(arc!.curvature)).toBeLessThanOrEqual(3.001);
+  }
+});
+
+it('keeps successive nearly reversed turns on a bounded separated line', () => {
+  const degree = (Math.PI * 6371008.8) / 180;
+  const xy = [
+    [0, 0],
+    [100, 0],
+    [0, 1.745],
+    [100, 1.745],
+    [150, 100],
+    [-100, 100],
+    [0, 0],
+  ];
+  const points = xy.map(([x, y], i) => ({
+    lon: x! / degree,
+    lat: y! / degree,
+    ele: 0,
+    m: i * 100,
+  }));
+  const geometry = compileGeometry(
+    { points, vertices: points, length_m: 600, step_m: 100 },
+    true,
+    600,
+  );
+  const samples = sampleGeometry(geometry, points, 1);
+  expect(Math.max(...samples.map((p) => Math.hypot(p.x, p.z)))).toBeLessThan(250);
+  for (let i = 1; i < samples.length; i++)
+    expect(
+      Math.hypot(samples[i]!.x - samples[i - 1]!.x, samples[i]!.z - samples[i - 1]!.z),
+    ).toBeLessThanOrEqual(1.00001);
+});
+
+it('rejects a corner whose offset intersection cannot fit its neighboring segments', () => {
+  const degree = (Math.PI * 6371008.8) / 180;
+  const points = [
+    [0, 0],
+    [10, 0],
+    [0.18, 1.91],
+    [-20, 30],
+    [0, 0],
+  ].map(([x, y], i) => ({
+    lon: x! / degree,
+    lat: y! / degree,
+    ele: 0,
+    m: i * 10,
+  }));
+  expect(() =>
+    compileGeometry({ points, vertices: points, length_m: 40, step_m: 10 }, true, 40),
+  ).toThrow(/room/);
+});
+
+it('reports unamplified grades for the 1:1 out-and-back geometry', () => {
+  const { game } = draftShape('out-and-back');
+  expect(game.sectors.every((s) => s.gradeScale === 1)).toBe(true);
+});
+
+it('allows dense straight route vertices without mistaking lane width for a long miter', () => {
+  const degree = (Math.PI * 6371008.8) / 180;
+  const x = [0, 5, 10, 15, 20, 15, 10, 5, 0];
+  const points = x.map((v, i) => ({ lon: v / degree, lat: 0, ele: 0, m: i * 5 }));
+  expect(() =>
+    compileGeometry({ points, vertices: points, length_m: 40, step_m: 5 }, false, 40),
+  ).not.toThrow();
+});
