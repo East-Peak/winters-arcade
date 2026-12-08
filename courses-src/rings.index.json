@@ -100,6 +100,15 @@
       "maxHeightM": 4
     },
     {
+      "id": "golden-state-criterium",
+      "name": "Golden State Criterium",
+      "shape": "loop",
+      "lapM": 1338.4979866781937,
+      "climbM": 10.79999999999999,
+      "source": "route",
+      "maxHeightM": 3
+    },
+    {
       "id": "helen-pool-fourth-of-july-criterium",
       "name": "Helen Pool 4th of July Criterium",
       "shape": "loop",
