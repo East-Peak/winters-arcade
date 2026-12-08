@@ -1,0 +1,10 @@
+{
+  "name": "Cantua Creek Road Race, out and back",
+  "shape": "out-and-back",
+  "waypoints": [
+    [36.28162, -120.30068],
+    [36.31032, -120.30455],
+    [36.35562, -120.32012],
+    [36.4345, -120.39451]
+  ]
+}
