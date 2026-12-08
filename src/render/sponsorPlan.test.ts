@@ -4,6 +4,7 @@ import { rosterFor } from '../track/courses/sponsors';
 import { atlasLayout } from './sponsorAtlas';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG } from './camera';
+import { flybyPose } from './flyby';
 import { gridSpot } from '../game/grid';
 import { distanceTo, obstaclesOf } from './keepOut';
 import { PERSON_SCALE } from './personBody';
@@ -120,47 +121,33 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     }
   });
 
-  it('puts the presenter on both faces of the gantry banner, above the riders and over its white band', () => {
+  it('stands a lettered board on top of the gantry truss: the presenter on both faces, seven metres wide, a metre tall, clear of the band and the bunting', () => {
     const [gantry, ...more] = kind('gantry');
     expect(more).toEqual([]);
     expect(gantry!.quads).toHaveLength(2);
     const [front, back] = gantry!.quads as [Sign['quads'][number], Sign['quads'][number]];
-    expect(front.row).toBe('band');
-    expect(back.row).toBe('band');
+    expect(front.row).toBe('gantry');
+    expect(back.row).toBe('gantry');
     const [a, b] = [normalOf(front), normalOf(back)];
     expect(a[0] * b[0] + a[1] * b[1]).toBeCloseTo(-1, 6);
     const g = input.placements.find((p) => p.prop === 'startGantry')!;
-    expect(front.y - g.y).toBeGreaterThan(6.5);
-    // The band is 7.2 m by 0.36: the line fills most of its width and all of its height.
-    expect(front.width).toBeLessThanOrEqual(7.2);
-    expect(front.width).toBeGreaterThan(6.4);
-    expect(front.height).toBeGreaterThan(0.32);
-    const band = atlasLayout(roster).rows.find((r) => r.key === 'band')!;
-    expect(front.height * band.size).toBeGreaterThanOrEqual(0.36);
-    // Clear of the cloth when it sways (up to 0.1 m, its own bulge 0.02, on a face 0.1 from the middle): 8 cm proud.
+    // The gantry's white band tops out at 7.5 m (its red edge at 7.4): the board stands on it, not over it.
+    expect(front.y - front.height / 2 - g.y).toBeGreaterThanOrEqual(7.5);
+    expect(front.width).toBeGreaterThanOrEqual(6.8);
+    expect(front.width).toBeLessThanOrEqual(8);
+    expect(front.height).toBeGreaterThanOrEqual(0.85);
+    expect(front.height).toBeLessThanOrEqual(1.1);
+    // Both faces at least 8 cm off the gantry's plane.
     const along = [Math.sin(g.yaw), Math.cos(g.yaw)] as const;
     for (const q of [front, back]) {
       const off = Math.abs((q.x - g.x) * along[0] + (q.z - g.z) * along[1]);
-      expect(off).toBeGreaterThanOrEqual(0.1 + 0.02 + 0.1 + 0.08);
+      expect(off).toBeGreaterThanOrEqual(0.08);
     }
-  });
-
-  it('strings one banner, the presenter, across Main Street beyond the gantry, high, with letters about half a metre', () => {
-    const banners = kind('street');
-    expect(banners).toHaveLength(1);
-    const g = input.placements.find((p) => p.prop === 'startGantry')!;
-    const [banner] = banners;
-    expect(banner!.at.s).toBeGreaterThan(g.s);
-    expect(banner!.quads.map((q) => q.row)).toEqual(['street', 'street']);
-    const road = toWorld(track, banner!.at.s, 0);
-    const row = atlasLayout(roster).rows.find((r) => r.key === 'street')!;
-    for (const q of banner!.quads) {
-      expect(q.y - road.y).toBeGreaterThan(5);
-      expect(q.width).toBeGreaterThan(12);
-      expect(Math.hypot(q.x - road.x, q.z - road.z)).toBeLessThan(2.5);
-      // The em of the lettering: about half a metre.
-      expect(q.height * row.size).toBeGreaterThan(0.4);
-      expect(q.height * row.size).toBeLessThan(0.65);
+    // It stands on two short posts that reach down to the white board's top.
+    expect(gantry!.posts).toHaveLength(2);
+    for (const post of gantry!.posts) {
+      expect(post.y0 - g.y).toBeLessThanOrEqual(7.5);
+      expect(post.y1 - g.y).toBeGreaterThanOrEqual(7.5);
     }
   });
 
@@ -325,7 +312,7 @@ describe('the title shot and the start of the race', () => {
         const p = v.clone().project(camera);
         return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z >= -1 && p.z <= 1;
       };
-      for (const sign of plan.signs.filter((x) => ['street', 'gantry', 'arch'].includes(x.kind))) {
+      for (const sign of plan.signs.filter((x) => ['gantry', 'arch'].includes(x.kind))) {
         for (const q of sign.quads) {
           // Any part in view: sample the face on a grid.
           const seen = [0, 0.25, 0.5, 0.75, 1].some((u) =>
@@ -349,4 +336,80 @@ describe('the title shot and the start of the race', () => {
       }
     },
   );
+});
+
+describe('the title picture: the side-on roadside shot across Main Street', () => {
+  const windows = [
+    ['a desktop window', 1444 / 840],
+    ['a wide window', 2.2],
+    ['a phone upright', 390 / 844],
+  ] as const;
+
+  /** The camera of the roadside shot with the bunch's middle `anchor` metres along: every spot the demo bunch can put it near the start. */
+  const cameraAt = (anchor: number, aspect: number): PerspectiveCamera => {
+    const pose = flybyPose(
+      track,
+      'roadside',
+      0,
+      {
+        leader: { s: anchor, d: 0 },
+        tail: { s: anchor, d: 0 },
+        center: { s: anchor, d: 0 },
+        v: 12,
+      },
+      { anchorS: anchor },
+      aspect,
+    );
+    const camera = new PerspectiveCamera(pose.fov, aspect, 0.1, 3000);
+    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+    camera.updateMatrixWorld(true);
+    return camera;
+  };
+  // The demo bunch starts on the grid (its middle about 14 to 26 m along, riding 10 to 12 m/s) and the shot stands where it will be half way through: about 50 to 62 m.
+  const anchors = [50, 53, 56, 59, 62];
+
+  /** Points over a face, edge to edge, as they land in the frame (x, y in -1..1; z beyond 1 or below -1 is out of the view). */
+  const samples = (q: Sign['quads'][number]): Vector3[] =>
+    [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].flatMap((u) =>
+      [0, 0.5, 1].map(
+        (v) =>
+          new Vector3(
+            q.x + q.ax * q.width * (u - 0.5),
+            q.y + q.height * (v - 0.5),
+            q.z + q.az * q.width * (u - 0.5),
+          ),
+      ),
+    );
+  const inFrame = (camera: PerspectiveCamera, v: Vector3): boolean => {
+    const p = v.clone().project(camera);
+    return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z >= -1 && p.z <= 1;
+  };
+
+  it.each(windows)('shows no part of the gantry board in the frame, on %s', (_n, aspect) => {
+    for (const anchor of anchors) {
+      const camera = cameraAt(anchor, aspect);
+      for (const sign of kind('gantry'))
+        for (const q of sign.quads)
+          expect(
+            samples(q).some((v) => inFrame(camera, v)),
+            `the gantry board shows with the bunch at ${anchor}`,
+          ).toBe(false);
+    }
+  });
+
+  it.each(windows)('shows every barrier board whole or not at all, on %s', (_n, aspect) => {
+    for (const anchor of anchors) {
+      const camera = cameraAt(anchor, aspect);
+      for (const sign of kind('barrier'))
+        for (const q of sign.quads) {
+          const pts = samples(q);
+          const seen = pts.filter((v) => inFrame(camera, v)).length;
+          expect(
+            seen === 0 || seen === pts.length,
+            `the barrier board at ${sign.at.s.toFixed(0)} is cropped with the bunch at ${anchor}`,
+          ).toBe(true);
+        }
+    }
+  });
 });

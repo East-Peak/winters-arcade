@@ -2,7 +2,7 @@ import { pieces, type CourseDefinition } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Roster } from '../track/courses/sponsors';
 import type { Track } from '../track/types';
-import { BAND_ASPECT, BANNER_ASPECT, FACE_ASPECT, type RowKey } from './sponsorAtlas';
+import { BANNER_ASPECT, FACE_ASPECT, type RowKey } from './sponsorAtlas';
 import { distanceTo, obstaclesOf, type Obstacle } from './keepOut';
 import { PERSON_SCALE } from './personBody';
 import { SIZES } from './vehicles';
@@ -41,7 +41,7 @@ export interface Post {
   readonly size: number;
 }
 
-export type SignKind = 'barrier' | 'gantry' | 'street' | 'arch' | 'feed' | 'roadside' | 'van';
+export type SignKind = 'barrier' | 'gantry' | 'arch' | 'feed' | 'roadside' | 'van';
 
 export interface Sign {
   readonly kind: SignKind;
@@ -124,11 +124,6 @@ const partnerRow = (roster: Roster, i: number): RowKey =>
 
 // ---------------------------------------------------------------------------------------------
 // Faces
-
-const unit = (x: number, z: number): V2 => {
-  const n = Math.hypot(x, z) || 1;
-  return [x / n, z / n];
-};
 
 /** A face at (x, y, z) whose front looks along `n` (a unit vector on the ground). */
 function face(
@@ -256,16 +251,16 @@ function clearOf(input: PlanInput): (x: number, z: number, r: number) => boolean
 const S = PERSON_SCALE;
 
 /**
- * The crowd barriers carry boards: the three sponsors in turn on the downtown barriers (three a side, near
- * the gantry), and the presenter and a sponsor in turn on the finish straight (two a side).
+ * The crowd barriers carry boards: the three sponsors in turn on the downtown barriers (three a side, on the
+ * stretch before the gantry: the title's side-on shot stands past it, and none is cut by its frame), and the presenter and a sponsor in turn on the finish straight (two a side).
  */
 function barrierSigns(input: PlanInput): Sign[] {
   const { track, roster, placements } = input;
   const anchors = [
     ...placements
       .filter((p) => p.prop === 'startGantry')
-      .map((p) => ({ s: p.s, per: 3, town: true })),
-    ...pieces(track.course, 'finish').map((f) => ({ s: f.at, per: 2, town: false })),
+      .map((p) => ({ s: p.s, per: 3, town: true, to: -6 })),
+    ...pieces(track.course, 'finish').map((f) => ({ s: f.at, per: 2, town: false, to: 30 })),
   ].sort((a, b) => a.s - b.s);
   const barriers = placements.filter((p) => p.prop === 'crowdBarrier');
   const n = roster.sponsors.length;
@@ -276,7 +271,8 @@ function barrierSigns(input: PlanInput): Sign[] {
       .flatMap((side) => {
         const near = barriers
           .filter(
-            (p) => Math.sign(p.lateral) === side && p.s >= anchor.s - 70 && p.s <= anchor.s + 30,
+            (p) =>
+              Math.sign(p.lateral) === side && p.s >= anchor.s - 70 && p.s <= anchor.s + anchor.to,
           )
           .sort((a, b) => a.s - b.s);
         return Array.from(
@@ -309,79 +305,40 @@ function barrierSigns(input: PlanInput): Sign[] {
   return out;
 }
 
-/** The presenter in the white band of the gantry's banner, on both faces, clear of the cloth as it sways. */
+/**
+ * The presenter on a board standing on the start gantry's truss, on both faces: it stands on the white board
+ * (which tops out at 7.5 m) on two short posts, so the bunting and the board's own lettering stay clear.
+ */
 function gantrySigns(input: PlanInput): Sign[] {
   return input.placements
     .filter((p) => p.prop === 'startGantry')
     .map((g) => {
       const along: V2 = [Math.sin(g.yaw), Math.cos(g.yaw)];
-      // The banner's middle band (the gantry is drawn at its own size): 7.06 m up, over a sag of 7 cm.
-      const y = g.y + 7.03;
-      const width = 7;
-      const height = width / BAND_ASPECT;
+      const across: V2 = [Math.cos(g.yaw), -Math.sin(g.yaw)];
+      const width = 7.6;
+      const height = width / FACE_ASPECT;
+      const base = g.y + 7.5;
+      const y = base + height / 2;
       const at = (d: number): V2 => [g.x + along[0] * d, g.z + along[1] * d];
-      // The cloth is 0.1 from the middle, bulges 0.02 and swings up to 0.1: the lettering stands 0.08 clear of all that.
-      const [fx, fz] = at(0.32);
-      const [bx, bz] = at(-0.32);
+      // A hand and a bit off the gantry's plane each way, so neither face fights the other.
+      const [fx, fz] = at(0.09);
+      const [bx, bz] = at(-0.09);
       return {
         kind: 'gantry' as const,
         at: { x: g.x, z: g.z, s: g.s },
         quads: [
-          face('band', fx, y, fz, along, width, height),
-          face('band', bx, y, bz, [-along[0], -along[1]], width, height),
+          face('gantry', fx, y, fz, along, width, height),
+          face('gantry', bx, y, bz, [-along[0], -along[1]], width, height),
         ],
-        posts: [],
+        posts: [-1, 1].map((k): Post => ({
+          x: g.x + across[0] * k * 3.2,
+          z: g.z + across[1] * k * 3.2,
+          y0: base - 0.05,
+          y1: base + 0.1,
+          size: 0.12,
+        })),
       };
     });
-}
-
-/** One banner strung across Main Street from lamp to lamp, beyond the gantry as the riders come to it: the presenter, high up. */
-function streetSigns(input: PlanInput): Sign[] {
-  const { track, placements } = input;
-  const gantry = placements.find((p) => p.prop === 'startGantry');
-  if (!gantry) return [];
-  const lamps = placements.filter((p) => p.prop === 'lampPost');
-  const pair = lamps
-    .filter((l) => l.lateral < 0)
-    .flatMap((l) => {
-      const mate = lamps
-        .filter((r) => r.lateral > 0 && Math.abs(r.s - l.s) <= 4)
-        .sort((a, b) => Math.abs(a.s - l.s) - Math.abs(b.s - l.s))[0];
-      return mate ? [{ s: (l.s + mate.s) / 2, left: l, right: mate }] : [];
-    })
-    .sort((a, b) => a.s - b.s)
-    .find((p) => p.s >= gantry.s + 8);
-  if (!pair) return [];
-  const { left, right } = pair;
-  const chord = unit(right.x - left.x, right.z - left.z);
-  const back = backAlong(toWorld(track, pair.s, 0).heading);
-  // Its front looks back down the road, whichever way the pair was found.
-  const front: V2 = [-chord[1], chord[0]];
-  const n: V2 = front[0] * back[0] + front[1] * back[1] >= 0 ? front : [-front[0], -front[1]];
-  const mid = [(left.x + right.x) / 2, (left.z + right.z) / 2] as const;
-  // Short of the lamps' lanterns at both ends, and up under them.
-  const width = Math.hypot(right.x - left.x, right.z - left.z) - 1.4;
-  const y = (left.y + right.y) / 2 + 3.6 * S;
-  const height = width / BANNER_ASPECT;
-  return [
-    {
-      kind: 'street',
-      at: { x: mid[0], z: mid[1], s: pair.s },
-      quads: [
-        face('street', mid[0] + n[0] * 0.06, y, mid[1] + n[1] * 0.06, n, width, height),
-        face(
-          'street',
-          mid[0] - n[0] * 0.06,
-          y,
-          mid[1] - n[1] * 0.06,
-          [-n[0], -n[1]],
-          width,
-          height,
-        ),
-      ],
-      posts: [],
-    },
-  ];
 }
 
 /** The strip under an arch's own board (9.5 m wide, hung at 5.2 m): both faces, a hair clear of the board's. */
@@ -575,7 +532,6 @@ export function planSigns(input: PlanInput): SignPlan {
     signs: [
       ...barrierSigns(input),
       ...gantrySigns(input),
-      ...streetSigns(input),
       ...archSigns(input),
       ...feed.signs,
       ...roadsideSigns(input, clear, feed.used),

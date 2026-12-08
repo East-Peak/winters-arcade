@@ -18,8 +18,7 @@ import { cssColor, PALETTE } from './palette';
 /** Rows of the atlas. A sponsor row is `sponsor0`, `sponsor1`... in the order of the roster. */
 export type RowKey =
   | 'presenter'
-  | 'band'
-  | 'street'
+  | 'gantry'
   | 'post'
   | 'back'
   | 'byPresenter'
@@ -49,11 +48,9 @@ export interface AtlasLayout {
 }
 
 export const ATLAS_WIDTH = 1024;
-/** A board face is eight times wider than it is tall (a partner's strip too, at half the width); a street banner, the gantry's band or a "presented by" strip sixteen. */
+/** A board face is eight times wider than it is tall (a partner's strip too, at half the width) (the gantry's board too); a "presented by" strip sixteen. */
 export const FACE_ASPECT = 8;
 export const BANNER_ASPECT = 16;
-/** The gantry's white band is a long, thin strip: twenty to one, so its lettering can fill it. */
-export const BAND_ASPECT = 20;
 const HALF = ATLAS_WIDTH / 2;
 
 const SPONSOR_COLORS = [PALETTE.tentBlue, PALETTE.bannerPrime, PALETTE.tentRed] as const;
@@ -64,7 +61,6 @@ const PRESENTED_BY = 'PRESENTED BY';
 export function atlasLayout(roster: Roster): AtlasLayout {
   const face = ATLAS_WIDTH / FACE_ASPECT;
   const banner = ATLAS_WIDTH / BANNER_ASPECT;
-  const band = Math.round(ATLAS_WIDTH / BAND_ASPECT);
   const presenter = roster.presenter.toUpperCase();
   const sponsorColor = (i: number): number => SPONSOR_COLORS[i % SPONSOR_COLORS.length] as number;
   type Spec = Omit<AtlasRow, 'x' | 'y' | 'width'> & { half?: boolean };
@@ -85,23 +81,14 @@ export function atlasLayout(roster: Roster): AtlasLayout {
       fg: PALETTE.tentWhite,
       size: 0.6,
     })),
-    // The gantry's band: the lettering is as tall as the band is.
+    // The gantry's board: the name large on dark, readable from the grid.
     {
-      key: 'band',
+      key: 'gantry',
       text: presenter,
-      height: band,
-      bg: PALETTE.tentWhite,
-      fg: PALETTE.tentRed,
-      size: 1.05,
-    },
-    // The street banner: a long cloth with the name in the middle of it, not filling it.
-    {
-      key: 'street',
-      text: presenter,
-      height: banner,
+      height: face,
       bg: PALETTE.bannerFinish,
       fg: PALETTE.yellowLine,
-      size: 0.5,
+      size: 0.8,
     },
     {
       key: 'byPresenter',

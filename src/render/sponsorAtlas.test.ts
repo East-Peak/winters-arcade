@@ -1,27 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { rosterFor } from '../track/courses/sponsors';
-import {
-  ATLAS_WIDTH,
-  atlasLayout,
-  BAND_ASPECT,
-  BANNER_ASPECT,
-  FACE_ASPECT,
-  rowUv,
-} from './sponsorAtlas';
+import { ATLAS_WIDTH, atlasLayout, BANNER_ASPECT, FACE_ASPECT, rowUv } from './sponsorAtlas';
 
 const roster = rosterFor('winters')!;
 const layout = atlasLayout(roster);
 const row = (key: string) => layout.rows.find((r) => r.key === key)!;
 
 describe('the sponsor atlas', () => {
-  it('is one small texture with a strip for the presenter, each sponsor, the banners and two swatches', () => {
+  it('is one small texture with a strip for the presenter, each sponsor, the gantry board, the strips and two swatches', () => {
     expect(layout.rows.map((r) => r.key)).toEqual([
       'presenter',
       'sponsor0',
       'sponsor1',
       'sponsor2',
-      'band',
-      'street',
+      'gantry',
       'byPresenter',
       'by0',
       'by1',
@@ -62,13 +54,12 @@ describe('the sponsor atlas', () => {
     expect(layout.width / row('sponsor1').height).toBe(FACE_ASPECT);
     expect(row('partner3').width / row('partner3').height).toBe(FACE_ASPECT);
     expect(layout.width / row('by1').height).toBe(BANNER_ASPECT);
-    expect(layout.width / row('street').height).toBe(BANNER_ASPECT);
-    expect(layout.width / row('band').height).toBeCloseTo(BAND_ASPECT, 0);
+    expect(layout.width / row('gantry').height).toBe(FACE_ASPECT);
   });
 
   it('reads the names as the roster spells them, the presenter in capitals', () => {
     expect(row('presenter').text).toBe('DOLCE VITA CYCLING');
-    expect(row('street').text).toBe('DOLCE VITA CYCLING');
+    expect(row('gantry').text).toBe('DOLCE VITA CYCLING');
     expect(row('sponsor0').text).toBe('RacelineIQ');
     expect(row('sponsor1').text).toBe('One Wealth Advisors');
     expect(row('sponsor2').text).toBe('AchievePTC');
