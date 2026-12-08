@@ -119,6 +119,13 @@ export function nearestOnSegment(p: XY, a: XY, b: XY): { dist: number; at: XY; t
   return { dist: Math.hypot(at[0] - p[0], at[1] - p[1]), at, t };
 }
 
+/** Which side of a road heading `headingDeg` (from `from`) the point `to` lies on, in plane metres. */
+export function sideOf(headingDeg: number, from: XY, to: XY): Side {
+  const hx = Math.sin(rad(headingDeg));
+  const hy = Math.cos(rad(headingDeg));
+  return hx * (to[1] - from[1]) - hy * (to[0] - from[0]) > 0 ? 'left' : 'right';
+}
+
 /** Closest approach of a point to a polyline. */
 export function nearestOnLine(p: XY, line: readonly XY[]): { dist: number; at: XY | null } {
   let best: { dist: number; at: XY | null } = { dist: Infinity, at: null };

@@ -10,6 +10,7 @@ import {
   offsetPoint,
   pointAt,
   pointInRings,
+  sideOf,
   resampleRoute,
   samplePoints,
 } from './geo';
@@ -118,5 +119,15 @@ describe('sample points', () => {
     const pts = samplePoints(east, 1000);
     expect(pts[0]?.heading).toBeCloseTo(90, 1);
     expect(pts).toHaveLength(3);
+  });
+});
+
+describe('side of the road', () => {
+  it('reads left and right against the direction of travel', () => {
+    // heading east (90 degrees): north is on the left, south on the right
+    expect(sideOf(90, [0, 0], [0, 100])).toBe('left');
+    expect(sideOf(90, [0, 0], [0, -100])).toBe('right');
+    // heading north (0 degrees): west is on the left
+    expect(sideOf(0, [0, 0], [-100, 0])).toBe('left');
   });
 });

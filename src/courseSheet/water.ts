@@ -5,6 +5,7 @@ import {
   pointInRings,
   resampleRoute,
   ringArea,
+  sideOf,
   bearingAt,
   type Plane,
   type RouteLine,
@@ -90,7 +91,7 @@ export interface WaterRow {
 }
 
 /** Splits sorted route metres into runs wherever the gap exceeds 500 m. */
-function runs(sorted: readonly number[]): [number, number][] {
+export function runs(sorted: readonly number[]): [number, number][] {
   const out: [number, number][] = [];
   for (const s of sorted) {
     const last = out[out.length - 1];
@@ -146,9 +147,7 @@ export function buildWater(
           const n = nearestOnLine(smp.xy, sh);
           if (n.at && n.dist < d) {
             d = n.dist;
-            const hx = Math.sin((smp.heading * Math.PI) / 180);
-            const hy = Math.cos((smp.heading * Math.PI) / 180);
-            side = hx * (n.at[1] - smp.xy[1]) - hy * (n.at[0] - smp.xy[0]) > 0 ? 'left' : 'right';
+            side = sideOf(smp.heading, smp.xy, n.at);
           }
         }
       }
