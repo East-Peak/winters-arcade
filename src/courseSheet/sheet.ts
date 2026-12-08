@@ -1,0 +1,587 @@
+/**
+ * The course sheet: conditions and landmarks for one course, gathered from free public data.
+ * Every network read goes through the fetcher, so a rebuild can run from the cache alone.
+ * A part that cannot be gathered is marked `unavailable` with the reason; the rest still builds.
+ */
+import { parseGpx } from '../courseDraft/gpx';
+import type { Fetcher } from './fetchCache';
+import {
+  aroundLine,
+  OVERPASS_MIRRORS,
+  overpassBody,
+  parseReduced,
+  reduceOverpass,
+  type ReducedElement,
+} from './overpass';
+import {
+  makePlane,
+  makeRoute,
+  pointAt,
+  resampleRoute,
+  samplePoints,
+  locateOnRoute,
+  type LatLon,
+  type Plane,
+  type RouteLine,
+} from './geo';
+import {
+  buildLandmarks,
+  farQuery,
+  nearQuery,
+  railQuery,
+  reduceWikidata,
+  wikidataUrl,
+  type CommonsPhoto,
+  type LandmarkList,
+  type WikidataRow,
+} from './landmarks';
+import {
+  commonsGeosearchUrl,
+  commonsInfoUrl,
+  commonsPageUrl,
+  isFreeLicense,
+  reduceGeosearch,
+  reduceImageInfo,
+} from './commons';
+import { buildRoads, roadsQuery, type Stretch } from './roads';
+import { sunFacts, type SunFacts } from './sun';
+import {
+  LANDCOVER_LAYER,
+  mrlcUrl,
+  planStretches,
+  reduceRaster,
+  sampleSites,
+  summarizeSide,
+  treeCacheIdentity,
+  TCC_LAYER,
+  SITES_PER_SIDE,
+  type SideSummary,
+} from './trees';
+import {
+  archiveUrl,
+  classifyWind,
+  dayRecords,
+  localizeHourly,
+  windowDays,
+  meanHeadwindMph,
+  reduceArchive,
+  summarizeWeather,
+  windowHours,
+  type DayRecord,
+  type Hourly,
+  type WeatherSummary,
+  type WindAgainstHeading,
+} from './weather';
+import { buildWater, waterQuery, type WaterRow } from './water';
+
+export const POINT_SPACING_M = 500;
+export const AERIAL_STRETCH_M = 2000;
+
+export interface Race {
+  readonly date: string;
+  readonly hours: readonly [number, number];
+  readonly afternoon: readonly [number, number];
+  readonly zone: string;
+}
+
+/** The race block of course.json, with the command line's date taking precedence. */
+export function raceFromCourse(course: unknown, dateOverride: string | undefined): Race {
+  const r = ((course as { race?: Record<string, unknown> } | null)?.race ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const date = dateOverride ?? r['date'];
+  if (typeof date !== 'string' || !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) {
+    throw new Error('race date must be MM-DD (course.json race.date or --date)');
+  }
+  const hours = r['hours'];
+  const ok = (h: unknown): h is [number, number] =>
+    Array.isArray(h) &&
+    h.length === 2 &&
+    h.every((v) => Number.isInteger(v) && v >= 0 && v <= 23) &&
+    (h[0] as number) <= (h[1] as number);
+  if (!ok(hours))
+    throw new Error(
+      'race hours must be [first, last] local hours, first <= last (course.json race.hours)',
+    );
+  const afternoon = r['afternoon'] === undefined ? ([13, 18] as [number, number]) : r['afternoon'];
+  if (!ok(afternoon)) throw new Error('race afternoon must be [first, last] local hours');
+  return {
+    date,
+    hours,
+    afternoon,
+    zone: typeof r['zone'] === 'string' ? r['zone'] : 'America/Los_Angeles',
+  };
+}
+
+export interface ByHand {
+  start: unknown;
+  finish: unknown;
+  climbs: unknown[];
+  notes: unknown[];
+  easterEggs: unknown[];
+  [key: string]: unknown;
+}
+
+/** What a person has written in the sheet stays; empty places are added for what is missing. */
+export function preserveByHand(previous: unknown): ByHand {
+  const old = (previous as { byHand?: unknown } | null | undefined)?.byHand;
+  const kept =
+    old && typeof old === 'object' && !Array.isArray(old) ? (old as Record<string, unknown>) : {};
+  return {
+    start: null,
+    finish: null,
+    climbs: [],
+    notes: [],
+    easterEggs: [],
+    ...kept,
+  };
+}
+
+export interface Box {
+  readonly west: number;
+  readonly east: number;
+  readonly south: number;
+  readonly north: number;
+}
+
+/** A public-domain aerial photo of a box, from the USGS National Map (NAIP). */
+export function naipUrl(b: Box): string {
+  const mid = (b.south + b.north) / 2;
+  const w = (b.east - b.west) * 111320 * Math.cos((mid * Math.PI) / 180);
+  const h = (b.north - b.south) * 110574;
+  const height = Math.max(300, Math.min(1400, Math.round((1000 * h) / w)));
+  const q = new URLSearchParams({
+    bbox: [b.west, b.south, b.east, b.north].map((v) => v.toFixed(5)).join(','),
+    bboxSR: '4326',
+    imageSR: '4326',
+    size: `1000,${height}`,
+    format: 'jpg',
+    f: 'image',
+  });
+  return `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?${q.toString().replace(/%2C/g, ',')}`;
+}
+
+export interface AerialRow {
+  readonly fromM: number;
+  readonly toM: number;
+  readonly url: string;
+}
+
+/** One link per stretch; the pictures themselves are never stored. */
+export function aerialStretches(pts: readonly LatLon[], stretchM: number): AerialRow[] {
+  const route = makeRoute(pts);
+  const rows: AerialRow[] = [];
+  for (let from = 0; from < route.length; from += stretchM) {
+    const to = Math.min(route.length, from + stretchM);
+    const here: LatLon[] = [];
+    for (let s = from; s < to; s += 100) here.push(pointAt(route, s));
+    here.push(pointAt(route, to));
+    const mid = here.reduce((a, p) => a + p.lat, 0) / here.length;
+    const dLat = 150 / 110574;
+    const dLon = 150 / (111320 * Math.cos((mid * Math.PI) / 180));
+    let box: Box = {
+      west: Math.min(...here.map((p) => p.lon)) - dLon,
+      east: Math.max(...here.map((p) => p.lon)) + dLon,
+      south: Math.min(...here.map((p) => p.lat)) - dLat,
+      north: Math.max(...here.map((p) => p.lat)) + dLat,
+    };
+    const minLon = 1000 / (111320 * Math.cos((mid * Math.PI) / 180));
+    const minLat = 1000 / 110574;
+    if (box.east - box.west < minLon) {
+      const c = (box.east + box.west) / 2;
+      box = { ...box, west: c - minLon / 2, east: c + minLon / 2 };
+    }
+    if (box.north - box.south < minLat) {
+      const c = (box.north + box.south) / 2;
+      box = { ...box, south: c - minLat / 2, north: c + minLat / 2 };
+    }
+    rows.push({ fromM: Math.round(from), toM: Math.round(to), url: naipUrl(box) });
+  }
+  return rows;
+}
+
+export interface Credit {
+  readonly source: string;
+  readonly license: string;
+  readonly credit: string;
+  readonly url: string;
+  readonly usedFor: string;
+}
+
+export const CREDITS: readonly Credit[] = [
+  {
+    source: 'Open-Meteo',
+    license: 'CC BY 4.0; the free API is for non-commercial use',
+    credit: 'Weather data by Open-Meteo.com',
+    url: 'https://open-meteo.com/',
+    usedFor: 'ten years of hourly wind, temperature and rain',
+  },
+  {
+    source: 'NLCD',
+    license: 'Public domain',
+    credit: 'USGS / MRLC NLCD 2021',
+    url: 'https://www.mrlc.gov/',
+    usedFor: 'tree canopy and land cover beside the road',
+  },
+  {
+    source: 'NAIP',
+    license: 'Public domain',
+    credit: 'USGS, USDA, The National Map: Orthoimagery',
+    url: 'https://www.usgs.gov/the-national-map-data-delivery',
+    usedFor: 'aerial photo links (not stored)',
+  },
+  {
+    source: 'OpenStreetMap',
+    license: 'Open Database License 1.0',
+    credit: 'Map data © OpenStreetMap contributors',
+    url: 'https://www.openstreetmap.org/copyright',
+    usedFor: 'water, roads, landmarks',
+  },
+  {
+    source: 'Wikidata',
+    license: 'CC0',
+    credit: 'Wikidata',
+    url: 'https://www.wikidata.org/',
+    usedFor: 'landmark names and links',
+  },
+  {
+    source: 'Wikimedia Commons',
+    license: "Each photo's own license",
+    credit: 'Links only; the author and the license are on the linked page',
+    url: 'https://commons.wikimedia.org/',
+    usedFor: 'photo references (links only; photos are not stored or shipped)',
+  },
+];
+
+type Part<T> = T | { unavailable: string };
+const unavailable = (e: unknown): { unavailable: string } => ({
+  unavailable: e instanceof Error ? e.message : String(e),
+});
+async function part<T>(fn: () => Promise<T>): Promise<Part<T>> {
+  try {
+    return await fn();
+  } catch (e) {
+    return unavailable(e);
+  }
+}
+const ok = <T>(p: Part<T>): p is T => !(p && typeof p === 'object' && 'unavailable' in p);
+
+const r5 = (v: number): number => Math.round(v * 1e5) / 1e5;
+
+interface WeatherPart extends WeatherSummary {
+  readonly source: string;
+  readonly location: LatLon;
+  readonly years: readonly number[];
+  readonly window: string;
+  readonly rainDayThresholdMm: number;
+}
+interface WindPoint {
+  readonly race: WindAgainstHeading & { headwindMph: number | null };
+  readonly afternoon: WindAgainstHeading & { headwindMph: number | null };
+}
+interface TreePoint {
+  readonly left: SideSummary;
+  readonly right: SideSummary;
+}
+export interface SheetPoint {
+  readonly i: number;
+  readonly atM: number;
+  readonly lat: number;
+  readonly lon: number;
+  readonly headingDeg: number;
+  wind?: WindPoint;
+  trees?: TreePoint;
+}
+
+export interface Sheet {
+  readonly schema: 1;
+  readonly course: string;
+  /** The race's display name from course.json, when it has one. */
+  readonly name: string | null;
+  readonly race: Race;
+  readonly route: {
+    readonly lengthM: number;
+    readonly spacingM: number;
+    readonly points: number;
+    readonly centroid: LatLon;
+  };
+  readonly weather: Part<WeatherPart>;
+  readonly sun: SunFacts;
+  readonly trees: Part<{ source: string; method: string }>;
+  readonly points: SheetPoint[];
+  readonly water: Part<WaterRow[]>;
+  readonly roads: Part<Stretch[]>;
+  readonly landmarks: Part<LandmarkList>;
+  readonly aerial: AerialRow[];
+  readonly credits: readonly Credit[];
+  readonly byHand: ByHand;
+}
+
+export interface BuildInput {
+  readonly courseId: string;
+  readonly displayName?: string;
+  readonly gpx: string;
+  /** The track to read when the file holds several (a rollout and a lap); else the longest. */
+  readonly track?: string;
+  readonly race: Race;
+  /** The last year of the ten read for weather. */
+  readonly throughYear: number;
+  readonly fetcher: Fetcher;
+  /** The sheet as it was, if any, so what a person wrote in byHand stays. */
+  readonly previous: unknown;
+}
+
+export async function buildSheet(input: BuildInput): Promise<Sheet> {
+  const { fetcher, race } = input;
+  const tracks = parseGpx(input.gpx).filter((t) => t.points.length > 1);
+  const track =
+    input.track === undefined
+      ? tracks.sort((a, b) => b.points.length - a.points.length)[0]
+      : tracks.find((t) => t.name === input.track);
+  if (!track) {
+    throw new Error(
+      `the route file has no track ${input.track === undefined ? 'with points' : `named "${input.track}"`}`,
+    );
+  }
+  const pts: LatLon[] = track.points.map((p) => ({ lat: p.lat, lon: p.lon }));
+  const route = makeRoute(pts);
+  const centroid = {
+    lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length,
+    lon: pts.reduce((a, p) => a + p.lon, 0) / pts.length,
+  };
+  const plane = makePlane(centroid.lat, centroid.lon);
+  const samples = samplePoints(route, POINT_SPACING_M);
+  const points: SheetPoint[] = samples.map((p, i) => ({
+    i,
+    atM: Math.round(p.s),
+    lat: r5(p.lat),
+    lon: r5(p.lon),
+    headingDeg: Math.round(p.heading),
+  }));
+
+  const gathered = await part(() => gatherWeather(fetcher, race, centroid, input.throughYear));
+  let weatherData: Part<WeatherPart>;
+  if (ok(gathered)) {
+    const { raceHours, afternoonHours, ...summary } = gathered;
+    weatherData = summary;
+    points.forEach((pt, i) => {
+      const heading = (samples[i] as { heading: number }).heading;
+      const at = (w: typeof summary.windows.race, hours: ReturnType<typeof windowHours>) =>
+        w.prevailing
+          ? {
+              ...classifyWind(heading, w.prevailing.deg),
+              headwindMph: ((v) => (v === null ? null : Math.round(v * 10) / 10))(
+                meanHeadwindMph(heading, hours),
+              ),
+            }
+          : null;
+      const race_ = at(summary.windows.race, raceHours);
+      const aft = at(summary.windows.afternoon, afternoonHours);
+      if (race_ && aft) pt.wind = { race: race_, afternoon: aft };
+    });
+  } else {
+    weatherData = gathered;
+  }
+
+  const trees = await part(async () => {
+    const per = await gatherTrees(fetcher, route, samples);
+    per.forEach((t, i) => ((points[i] as SheetPoint).trees = t));
+    return {
+      source:
+        'USGS / MRLC NLCD 2021 tree canopy (v2021-4) and land cover, through the MRLC map service',
+      method: `Canopy percent read at 40 m and 80 m off each side of the road, at five places within 200 m of each point (${SITES_PER_SIDE} readings per side); the road pixel itself is not used.`,
+    };
+  });
+
+  const overpass = async (query: string): Promise<ReducedElement[]> =>
+    parseReduced(
+      await fetcher.request({
+        service: 'overpass',
+        url: OVERPASS_MIRRORS[0],
+        mirrors: OVERPASS_MIRRORS,
+        body: overpassBody(query),
+        identity: query,
+        reduce: reduceOverpass,
+      }),
+    );
+  const line500 = aroundLine(resampleRoute(route, 500));
+  const line100 = aroundLine(resampleRoute(route, 100));
+
+  const water = await part(async () =>
+    buildWater(route, plane, await overpass(waterQuery(line500))),
+  );
+  const roads = await part(async () =>
+    buildRoads(route, plane, await overpass(roadsQuery(line100))),
+  );
+  const landmarks = await part(() => gatherLandmarks(fetcher, overpass, route, plane, line500));
+
+  const meanLat = centroid.lat;
+  const start = race.hours[0];
+  const sun = sunFacts(meanLat, centroid.lon, input.throughYear + 1, race.date, start, race.zone);
+
+  return {
+    schema: 1,
+    course: input.courseId,
+    name: input.displayName ?? null,
+    race,
+    route: {
+      lengthM: Math.round(route.length),
+      spacingM: POINT_SPACING_M,
+      points: points.length,
+      centroid: { lat: r5(centroid.lat), lon: r5(centroid.lon) },
+    },
+    weather: weatherData,
+    sun,
+    trees,
+    points,
+    water,
+    roads,
+    landmarks,
+    aerial: aerialStretches(pts, AERIAL_STRETCH_M),
+    credits: CREDITS,
+    byHand: preserveByHand(input.previous),
+  };
+}
+
+// ---------------------------------------------------------------- the parts
+
+async function gatherWeather(
+  fetcher: Fetcher,
+  race: Race,
+  c: LatLon,
+  throughYear: number,
+): Promise<
+  WeatherPart & {
+    raceHours: ReturnType<typeof windowHours>;
+    afternoonHours: ReturnType<typeof windowHours>;
+  }
+> {
+  const years = Array.from({ length: 10 }, (_, i) => throughYear - 9 + i);
+  const days: DayRecord[] = [];
+  for (const y of years) {
+    const text = await fetcher.request({
+      service: 'weather',
+      url: archiveUrl(c.lat, c.lon, y, race.date),
+      reduce: reduceArchive,
+    });
+    const local = dayRecords(localizeHourly(JSON.parse(text) as Hourly, race.zone));
+    days.push(...windowDays(local, `${y}-${race.date}`, 3));
+  }
+  const summary = summarizeWeather(days, { race: race.hours, afternoon: race.afternoon });
+  return {
+    source:
+      'Open-Meteo historical archive (archive-api.open-meteo.com): reanalysis, grid cells of roughly 10 km, so ridge and valley winds are smoothed',
+    location: { lat: Math.round(c.lat * 1000) / 1000, lon: Math.round(c.lon * 1000) / 1000 },
+    years,
+    window: `${race.date} plus or minus 3 days`,
+    rainDayThresholdMm: 0.25,
+    ...summary,
+    raceHours: windowHours(days, race.hours),
+    afternoonHours: windowHours(days, race.afternoon),
+  };
+}
+
+async function gatherTrees(
+  fetcher: Fetcher,
+  route: RouteLine,
+  samples: ReturnType<typeof samplePoints>,
+): Promise<TreePoint[]> {
+  const out: TreePoint[] = new Array(samples.length);
+  for (const st of planStretches(route, POINT_SPACING_M, AERIAL_STRETCH_M)) {
+    const groups = st.pointIndexes.map((i) => {
+      const p = samples[i] as (typeof samples)[number];
+      return sampleSites(route, p.s);
+    });
+    const read = async (
+      layer: string,
+      kind: 'canopy' | 'landcover',
+    ): Promise<(number | null)[][]> =>
+      JSON.parse(
+        await fetcher.request({
+          service: 'mrlc',
+          url: mrlcUrl(layer, st.grid),
+          identity: treeCacheIdentity(mrlcUrl(layer, st.grid), groups, kind),
+          reduce: (raw) => reduceRaster(raw, st.grid, groups, kind),
+        }),
+      ) as (number | null)[][];
+    const canopy = await read(TCC_LAYER, 'canopy');
+    const cover = await read(LANDCOVER_LAYER, 'landcover');
+    st.pointIndexes.forEach((pi, k) => {
+      const cv = canopy[k] ?? [];
+      const lc = cover[k] ?? [];
+      out[pi] = {
+        left: summarizeSide(cv.slice(0, SITES_PER_SIDE), lc.slice(0, SITES_PER_SIDE)),
+        right: summarizeSide(cv.slice(SITES_PER_SIDE), lc.slice(SITES_PER_SIDE)),
+      };
+    });
+  }
+  return out;
+}
+
+async function gatherLandmarks(
+  fetcher: Fetcher,
+  overpass: (q: string) => Promise<ReducedElement[]>,
+  route: RouteLine,
+  plane: Plane,
+  line500: string,
+): Promise<LandmarkList> {
+  const near = await overpass(nearQuery(line500));
+  const far = await overpass(farQuery(line500));
+  const rail = await overpass(railQuery(line500));
+  // A feature seen by both queries keeps its full outline from the near one.
+  const byKey = new Map<string, ReducedElement>();
+  for (const e of [...far, ...rail, ...near]) byKey.set(`${e.type}/${e.id}`, e);
+  const wikidata = JSON.parse(
+    await fetcher.request({ service: 'wikidata', url: wikidataUrl(route), reduce: reduceWikidata }),
+  ) as WikidataRow[];
+  // Photos are reference only: if that service refuses us, the landmarks still stand.
+  let photos: CommonsPhoto[] = [];
+  let photosUnavailable: string | undefined;
+  try {
+    photos = await gatherPhotos(fetcher, route, plane);
+  } catch (e) {
+    photosUnavailable = e instanceof Error ? e.message : String(e);
+  }
+  const list = buildLandmarks({ route, plane }, [...byKey.values()], wikidata, photos);
+  return photosUnavailable === undefined ? list : { ...list, photosUnavailable };
+}
+
+async function gatherPhotos(
+  fetcher: Fetcher,
+  route: RouteLine,
+  plane: Plane,
+): Promise<CommonsPhoto[]> {
+  const found = new Map<number, [number, number]>();
+  for (const p of resampleRoute(route, 1500)) {
+    const rows = JSON.parse(
+      await fetcher.request({
+        service: 'commons',
+        url: commonsGeosearchUrl(p),
+        reduce: reduceGeosearch,
+      }),
+    ) as [number, number, number][];
+    for (const [id, lat, lon] of rows) found.set(id, [lat, lon]);
+  }
+  const near = [...found]
+    .filter(([, [lat, lon]]) => locateOnRoute(route, plane, { lat, lon }).dist <= 300)
+    .sort((a, b) => a[0] - b[0]);
+  const licenses: Record<string, string> = {};
+  for (let i = 0; i < near.length; i += 40) {
+    const ids = near.slice(i, i + 40).map((n) => n[0]);
+    Object.assign(
+      licenses,
+      JSON.parse(
+        await fetcher.request({
+          service: 'commons',
+          url: commonsInfoUrl(ids),
+          reduce: reduceImageInfo,
+        }),
+      ),
+    );
+  }
+  return near.map(([id, [lat, lon]]) => {
+    const license = licenses[String(id)] ?? '';
+    return { lat, lon, page: commonsPageUrl(id), license, free: isFreeLicense(license) };
+  });
+}
