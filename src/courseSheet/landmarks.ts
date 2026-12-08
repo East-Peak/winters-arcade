@@ -1,3 +1,4 @@
+import { layerQuery } from './layerSpecs';
 /**
  * Landmarks along the route from OpenStreetMap, Wikidata and Wikimedia Commons: what a rider
  * would notice, with distance along the route, distance from the road and side. Noise the
@@ -291,55 +292,16 @@ export function osmCandidates(elements: readonly ReducedElement[], ctx: Ctx): Ca
 
 /** Things near the route: everything a rider could pass within 300 m. */
 export function nearQuery(line: string): string {
-  const a = `around:300,${line}`;
-  const filters = [
-    '["man_made"~"water_tower|tower|silo|windmill|bridge|dam|mast|chimney|storage_tank|water_works|water_well|lighthouse|communications_tower|pumping_station"]',
-    '["power"="generator"]',
-    '["waterway"="dam"]',
-    '["bridge"]["highway"]',
-    '["tunnel"]["highway"]',
-    '["railway"~"station|halt|level_crossing"]',
-    '["historic"]',
-    '["tourism"~"viewpoint|attraction|picnic_site|camp_site|museum"]',
-    '["highway"="trailhead"]',
-    '["amenity"~"place_of_worship|school|fire_station|fuel|restaurant|cafe|pub|bar|community_centre|townhall|library|police|hospital"]',
-    '["shop"]',
-    '["building"~"barn|farm|church|stable|chapel|cathedral|greenhouse|farm_auxiliary|silo"]',
-    '["building"]["name"]',
-    '["natural"~"peak|cliff|rock|saddle|spring"]',
-    '["natural"="water"]["water"="reservoir"]',
-    '["landuse"~"orchard|vineyard|cemetery|quarry"]',
-    '["leisure"~"park|golf_course|nature_reserve|stadium|sports_centre"]',
-    '["boundary"~"protected_area|national_park"]',
-    '["barrier"~"cattle_grid|toll_booth"]',
-    '["place"~"town|village|hamlet|suburb|neighbourhood|locality"]',
-    '["wikidata"]',
-  ];
-  const body = filters.map((f) => `nwr(${a})${f};`).join('');
-  return `[out:json][timeout:180];(${body})->.a;(way.a;rel.a;);out geom tags;node.a;out body;`;
+  return layerQuery('near', line);
 }
 
 export function railQuery(line: string): string {
-  return `[out:json][timeout:180];way(around:300,${line})["railway"~"^(rail|light_rail)$"];out tags geom;`;
+  return layerQuery('rail', line);
 }
 
 /** Tall or large things that show from up to 2 km away. */
 export function farQuery(line: string): string {
-  const a = `around:2000,${line}`;
-  const filters = [
-    '["man_made"~"water_tower|tower|mast|chimney|silo|communications_tower|dam|windmill"]',
-    '["power"="generator"]["generator:source"="wind"]',
-    '["natural"~"peak|saddle"]',
-    '["place"~"town|village|hamlet|suburb"]',
-    '["tourism"~"attraction|viewpoint"]',
-    '["leisure"~"golf_course|nature_reserve"]["name"]',
-    '["boundary"~"protected_area|national_park"]["name"]',
-    '["natural"="water"]["water"="reservoir"]',
-    '["waterway"="dam"]',
-    '["historic"]["name"]',
-    '["wikidata"]["name"]',
-  ];
-  return `[out:json][timeout:180];(${filters.map((f) => `nwr(${a})${f};`).join('')});out center tags;`;
+  return layerQuery('far', line);
 }
 
 // ---------------------------------------------------------------- Wikidata

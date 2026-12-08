@@ -1,3 +1,4 @@
+import { layerQuery } from './layerSpecs';
 /**
  * The road under the route (OpenStreetMap): name, class, and surface, smoothness, lanes and width
  * only where tagged. A tag the map lacks is null, meaning unknown; nothing is defaulted.
@@ -19,7 +20,7 @@ export const SAMPLE_STEP_M = 50;
 export const MIN_STRETCH_M = 100;
 
 export function roadsQuery(line: string): string {
-  return `[out:json][timeout:180];way["highway"](around:30,${line});out tags geom;`;
+  return layerQuery('roads', line);
 }
 
 export interface Stretch {

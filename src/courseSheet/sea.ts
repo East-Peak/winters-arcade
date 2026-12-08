@@ -1,3 +1,4 @@
+import { layerQuery } from './layerSpecs';
 /**
  * Where the sea is near the road. In OpenStreetMap the sea is not a polygon: it is the
  * `natural=coastline` ways, so this part reads those and measures distance to the shore.
@@ -23,7 +24,7 @@ export const SEA_RANGE_M = 5000;
 export const SEA_NEAR_M = 3000;
 
 export function seaQuery(line: string): string {
-  return `[out:json][timeout:180];way["natural"="coastline"](around:${SEA_RANGE_M},${line});out tags geom;`;
+  return layerQuery('sea', line);
 }
 
 export interface SeaPart {

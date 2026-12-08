@@ -1,4 +1,4 @@
-// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing]`.
+// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]`.
 // Reads courses-src/<id>/route.gpx and the race block of course.json, gathers conditions and
 // landmarks from free public data, and writes courses-src/<id>/out/sheet.json and sheet.html.
 // All the logic is in src/courseSheet (pure, tested). This file only does file and network IO.
@@ -18,11 +18,11 @@ const option = (name) => {
   return i < 0 ? undefined : args[i + 1];
 };
 const id = args.find(
-  (a, i) => !a.startsWith('--') && !['--date', '--through'].includes(args[i - 1] ?? ''),
+  (a, i) => !a.startsWith('--') && !['--date', '--through', '--seed'].includes(args[i - 1] ?? ''),
 );
 if (!id || !/^[a-z0-9-]+$/.test(id)) {
   console.error(
-    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing]',
+    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]',
   );
   process.exit(2);
 }
@@ -71,6 +71,47 @@ try {
   const { readCapped } = await server.ssrLoadModule('/src/courseSheet/readCapped.ts');
   const { renderSheetHtml } = await server.ssrLoadModule('/src/courseSheet/sheetHtml.ts');
 
+  const cache = {
+    read: (key) => {
+      const p = resolve(cacheDir, key);
+      return existsSync(p) ? readFileSync(p, 'utf8') : undefined;
+    },
+    write: (key, text) => {
+      mkdirSync(cacheDir, { recursive: true });
+      writeFileSync(resolve(cacheDir, key), text);
+    },
+  };
+
+  const provenancePath = resolve(cacheDir, 'extract-sources.json');
+  const extractSources = existsSync(provenancePath)
+    ? JSON.parse(readFileSync(provenancePath, 'utf8'))
+    : [];
+  const writeCache = cache.write;
+  cache.write = (key, text) => {
+    writeCache(key, text);
+    const index = extractSources.findIndex((source) => source.key === key);
+    if (index >= 0) extractSources.splice(index, 1);
+  };
+  if (flag('--seed')) {
+    const seedDir = option('--seed');
+    if (!seedDir || seedDir.startsWith('--')) throw new Error('--seed requires a directory');
+    const { createExtractCourse, seedLayers } = await server.ssrLoadModule(
+      '/src/courseSheet/extract.ts',
+    );
+    const { readSeedFile } = await server.ssrLoadModule('/src/courseSheet/extractFiles.ts');
+    const metaBytes = readSeedFile(resolve(seedDir, 'meta.json'), 65536);
+    if (!metaBytes) throw new Error('Seed requires meta.json');
+    const meta = JSON.parse(new globalThis.TextDecoder().decode(metaBytes));
+    const added = seedLayers(
+      createExtractCourse(id, gpx, course.route.track),
+      (layer) => readSeedFile(resolve(seedDir, id, `${layer}.json`)),
+      meta,
+      cache,
+    );
+    extractSources.push(...added);
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(provenancePath, JSON.stringify(extractSources));
+  }
   const fetcher = createFetcher({
     // A POST when there is a body (Overpass), otherwise a GET. Only the request itself is sent.
     fetchImpl: async (url, init) => {
@@ -96,16 +137,7 @@ try {
           ),
       };
     },
-    cache: {
-      read: (key) => {
-        const p = resolve(cacheDir, key);
-        return existsSync(p) ? readFileSync(p, 'utf8') : undefined;
-      },
-      write: (key, text) => {
-        mkdirSync(cacheDir, { recursive: true });
-        writeFileSync(resolve(cacheDir, key), text);
-      },
-    },
+    cache,
     sleep: (ms) => wait(ms),
     now: () => Date.now(),
     offline,
@@ -135,8 +167,10 @@ try {
     fetcher,
     previous,
     onlyMissing,
+    extractSources,
   });
 
+  if (existsSync(provenancePath)) writeFileSync(provenancePath, JSON.stringify(extractSources));
   mkdirSync(outDir, { recursive: true });
   writeFileSync(sheetPath, `${JSON.stringify(sheet, null, 1)}\n`);
   writeFileSync(resolve(outDir, 'sheet.html'), renderSheetHtml(sheet));

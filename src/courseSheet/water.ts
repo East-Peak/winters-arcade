@@ -1,3 +1,4 @@
+import { layerQuery } from './layerSpecs';
 /** Named water within a kilometer of the route (OpenStreetMap), merged by water body. */
 import {
   joinRings,
@@ -18,11 +19,7 @@ export const WATER_RANGE_M = 1000;
 export const MIN_UNNAMED_AREA_M2 = 20000;
 
 export function waterQuery(line: string): string {
-  const a = `around:${WATER_RANGE_M},${line}`;
-  return (
-    `[out:json][timeout:180];(way["natural"="water"](${a});rel["natural"="water"](${a});` +
-    `way["waterway"~"^(river|canal)$"](${a});way["natural"="coastline"](${a}););out tags geom;`
-  );
+  return layerQuery('water', line);
 }
 
 interface Feature {

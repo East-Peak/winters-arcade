@@ -3,7 +3,7 @@
  * Every network read goes through the fetcher, so a rebuild can run from the cache alone.
  * A part that cannot be gathered is marked `unavailable` with the reason; the rest still builds.
  */
-import { parseGpx } from '../courseDraft/gpx';
+import { routePoints, queryCacheKey, type ExtractSource } from './extract';
 import type { Fetcher } from './fetchCache';
 import {
   aroundLine,
@@ -301,6 +301,7 @@ export interface SheetPoint {
 }
 
 export interface Sheet {
+  readonly extractSources?: readonly ExtractSource[];
   readonly schema: 1;
   /** Retained even when weather fails, so recovery uses the same cache keys. */
   readonly throughYear?: number;
@@ -338,6 +339,7 @@ export function sheetResult(sheet: Sheet, strict: boolean): { lines: string[]; e
 }
 
 export interface BuildInput {
+  readonly extractSources?: readonly ExtractSource[];
   readonly courseId: string;
   readonly displayName?: string;
   readonly gpx: string;
@@ -367,17 +369,7 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
   if (previousYear !== undefined && previousYear !== input.throughYear) {
     throw new Error('--only-missing requires the same weather year');
   }
-  const tracks = parseGpx(input.gpx).filter((t) => t.points.length > 1);
-  const track =
-    input.track === undefined
-      ? tracks.sort((a, b) => b.points.length - a.points.length)[0]
-      : tracks.find((t) => t.name === input.track);
-  if (!track) {
-    throw new Error(
-      `the route file has no track ${input.track === undefined ? 'with points' : `named "${input.track}"`}`,
-    );
-  }
-  const pts: LatLon[] = track.points.map((p) => ({ lat: p.lat, lon: p.lon }));
+  const pts = routePoints(input.gpx, input.track);
   const route = makeRoute(pts);
   const centroid = {
     lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length,
@@ -460,8 +452,12 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     }),
   );
 
-  const overpass = async (query: string): Promise<ReducedElement[]> =>
-    parseReduced(
+  const usedSources = new Map<string, ExtractSource>(
+    (previous?.extractSources ?? []).map((s) => [s.key, s]),
+  );
+  const overpass = async (query: string): Promise<ReducedElement[]> => {
+    usedSources.delete(queryCacheKey(query));
+    const result = parseReduced(
       await fetcher.request({
         service: 'overpass',
         url: OVERPASS_MIRRORS[0],
@@ -471,6 +467,10 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
         reduce: reduceOverpass,
       }),
     );
+    const source = input.extractSources?.find((s) => s.key === queryCacheKey(query));
+    if (source) usedSources.set(source.key, source);
+    return result;
+  };
   const line500 = aroundLine(resampleRoute(route, 500));
   const line100 = aroundLine(resampleRoute(route, 100));
 
@@ -497,6 +497,7 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
   const sun = sunFacts(meanLat, centroid.lon, input.throughYear + 1, race.date, start, race.zone);
 
   return {
+    ...(usedSources.size ? { extractSources: [...usedSources.values()] } : {}),
     schema: 1,
     throughYear: input.throughYear,
     course: input.courseId,
@@ -517,7 +518,16 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     roads,
     landmarks,
     aerial: aerialStretches(pts, AERIAL_STRETCH_M),
-    credits: CREDITS,
+    credits: [
+      ...CREDITS,
+      ...[...usedSources.values()].map((source) => ({
+        source: `OpenStreetMap extract: ${source.file}`,
+        license: 'ODbL',
+        credit: 'OpenStreetMap contributors',
+        url: 'https://www.openstreetmap.org/copyright',
+        usedFor: `${source.layer}; extract file timestamp ${source.timestamp}`,
+      })),
+    ],
     byHand: preserveByHand(input.previous),
   };
 }

@@ -25,6 +25,23 @@ vi.mock('vite', () => ({
   createServer: async () => ({
     close: io.close,
     ssrLoadModule: async (path: string) => {
+      if (path.endsWith('extractFiles.ts'))
+        return {
+          readSeedFile: () =>
+            new TextEncoder().encode('{"file":"region.osm","timestamp":"2026-12-08T00:00:00Z"}'),
+        };
+      if (path.endsWith('extract.ts'))
+        return {
+          createExtractCourse: () => ({}),
+          seedLayers: () => [
+            {
+              layer: 'water',
+              file: 'region.osm',
+              timestamp: '2026-12-08T00:00:00Z',
+              key: 'overpass-test.json',
+            },
+          ],
+        };
       if (path.endsWith('fetchCache.ts'))
         return {
           createFetcher: (deps: unknown) => {
@@ -107,4 +124,47 @@ it('passes the retry timeout to fetch and cancels failed response bodies', async
   expect(cancel).toHaveBeenCalledOnce();
   expect(result.status).toBe(503);
   expect(deps.userAgent).toBe('course-sheet/1.0 (offline course build script)');
+});
+
+it('accepts --seed before the id and passes extract provenance to the sheet', async () => {
+  vi.resetModules();
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    '--seed',
+    '/seed',
+    'test-course',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  expect(io.input).toMatchObject({
+    courseId: 'test-course',
+    extractSources: [
+      {
+        layer: 'water',
+        file: 'region.osm',
+        timestamp: '2026-12-08T00:00:00Z',
+        key: 'overpass-test.json',
+      },
+    ],
+  });
+});
+
+it('invalidates the same provenance array passed to the sheet when cache contents change', async () => {
+  vi.resetModules();
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    'test-course',
+    '--seed',
+    '/seed',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  const input = io.input as { extractSources: unknown[] };
+  const deps = io.fetchDeps as import('./fetchCache').FetcherDeps;
+  deps.cache.write('overpass-test.json', '[]');
+  expect(input.extractSources).toEqual([]);
 });
