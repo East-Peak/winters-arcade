@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { rosterFor } from '../track/courses/sponsors';
-import { ATLAS_WIDTH, atlasLayout, BANNER_ASPECT, FACE_ASPECT, rowUv } from './sponsorAtlas';
+import {
+  ATLAS_WIDTH,
+  atlasLayout,
+  BAND_ASPECT,
+  BANNER_ASPECT,
+  FACE_ASPECT,
+  rowUv,
+} from './sponsorAtlas';
 
 const roster = rosterFor('winters')!;
 const layout = atlasLayout(roster);
@@ -15,7 +22,6 @@ describe('the sponsor atlas', () => {
       'sponsor2',
       'band',
       'street',
-      'streetSponsors',
       'byPresenter',
       'by0',
       'by1',
@@ -57,7 +63,7 @@ describe('the sponsor atlas', () => {
     expect(row('partner3').width / row('partner3').height).toBe(FACE_ASPECT);
     expect(layout.width / row('by1').height).toBe(BANNER_ASPECT);
     expect(layout.width / row('street').height).toBe(BANNER_ASPECT);
-    expect(layout.width / row('band').height).toBe(BANNER_ASPECT);
+    expect(layout.width / row('band').height).toBeCloseTo(BAND_ASPECT, 0);
   });
 
   it('reads the names as the roster spells them, the presenter in capitals', () => {
@@ -67,10 +73,10 @@ describe('the sponsor atlas', () => {
     expect(row('sponsor1').text).toBe('One Wealth Advisors');
     expect(row('sponsor2').text).toBe('AchievePTC');
     expect(row('byPresenter').text).toBe('PRESENTED BY DOLCE VITA CYCLING');
-    expect(row('by0').text).toBe('PRESENTED BY RACELINEIQ');
+    expect(row('by0').text).toBe('RacelineIQ');
+    expect(row('by1').text).toBe('One Wealth Advisors');
     expect(row('partner0').text).toBe('Pink Puffin Bicycles');
     expect(row('partner4').text).toBe('Stromm Cycles');
-    expect(row('streetSponsors').text).toBe('RacelineIQ · One Wealth Advisors · AchievePTC');
   });
 
   it('keeps the texture rectangles inside their own rows, so a strip never shows its neighbor', () => {

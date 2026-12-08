@@ -20,7 +20,6 @@ export type RowKey =
   | 'presenter'
   | 'band'
   | 'street'
-  | 'streetSponsors'
   | 'post'
   | 'back'
   | 'byPresenter'
@@ -39,6 +38,8 @@ export interface AtlasRow {
   readonly height: number;
   readonly bg: number;
   readonly fg: number;
+  /** The lettering's size (the font's em) as a share of the row's height. */
+  readonly size: number;
 }
 
 export interface AtlasLayout {
@@ -51,6 +52,8 @@ export const ATLAS_WIDTH = 1024;
 /** A board face is eight times wider than it is tall (a partner's strip too, at half the width); a street banner, the gantry's band or a "presented by" strip sixteen. */
 export const FACE_ASPECT = 8;
 export const BANNER_ASPECT = 16;
+/** The gantry's white band is a long, thin strip: twenty to one, so its lettering can fill it. */
+export const BAND_ASPECT = 20;
 const HALF = ATLAS_WIDTH / 2;
 
 const SPONSOR_COLORS = [PALETTE.tentBlue, PALETTE.bannerPrime, PALETTE.tentRed] as const;
@@ -61,6 +64,7 @@ const PRESENTED_BY = 'PRESENTED BY';
 export function atlasLayout(roster: Roster): AtlasLayout {
   const face = ATLAS_WIDTH / FACE_ASPECT;
   const banner = ATLAS_WIDTH / BANNER_ASPECT;
+  const band = Math.round(ATLAS_WIDTH / BAND_ASPECT);
   const presenter = roster.presenter.toUpperCase();
   const sponsorColor = (i: number): number => SPONSOR_COLORS[i % SPONSOR_COLORS.length] as number;
   type Spec = Omit<AtlasRow, 'x' | 'y' | 'width'> & { half?: boolean };
@@ -71,6 +75,7 @@ export function atlasLayout(roster: Roster): AtlasLayout {
       height: face,
       bg: PALETTE.bannerFinish,
       fg: PALETTE.yellowLine,
+      size: 0.6,
     },
     ...roster.sponsors.map((name, i): Spec => ({
       key: `sponsor${i}`,
@@ -78,21 +83,25 @@ export function atlasLayout(roster: Roster): AtlasLayout {
       height: face,
       bg: sponsorColor(i),
       fg: PALETTE.tentWhite,
+      size: 0.6,
     })),
-    { key: 'band', text: presenter, height: banner, bg: PALETTE.tentWhite, fg: PALETTE.tentRed },
+    // The gantry's band: the lettering is as tall as the band is.
+    {
+      key: 'band',
+      text: presenter,
+      height: band,
+      bg: PALETTE.tentWhite,
+      fg: PALETTE.tentRed,
+      size: 1.05,
+    },
+    // The street banner: a long cloth with the name in the middle of it, not filling it.
     {
       key: 'street',
       text: presenter,
       height: banner,
       bg: PALETTE.bannerFinish,
       fg: PALETTE.yellowLine,
-    },
-    {
-      key: 'streetSponsors',
-      text: roster.sponsors.join(' · '),
-      height: banner,
-      bg: PALETTE.tentWhite,
-      fg: PALETTE.bannerFinish,
+      size: 0.5,
     },
     {
       key: 'byPresenter',
@@ -100,13 +109,16 @@ export function atlasLayout(roster: Roster): AtlasLayout {
       height: banner,
       bg: PALETTE.bannerFinish,
       fg: PALETTE.yellowLine,
+      size: 0.6,
     },
     ...roster.sponsors.map((name, i): Spec => ({
+      // Just the sponsor's name, at about three fifths of the height of the big word over it.
       key: `by${i}`,
-      text: `${PRESENTED_BY} ${name.toUpperCase()}`,
+      text: name,
       height: banner,
       bg: sponsorColor(i),
       fg: PALETTE.tentWhite,
+      size: 1,
     })),
     ...roster.partners.map((name, i): Spec => ({
       key: `partner${i}`,
@@ -114,10 +126,18 @@ export function atlasLayout(roster: Roster): AtlasLayout {
       height: face / 2,
       bg: PALETTE.tentWhite,
       fg: PALETTE.bannerFinish,
+      size: 0.6,
       half: true,
     })),
-    { key: 'post', text: '', height: 16, bg: PALETTE.post, fg: PALETTE.post },
-    { key: 'back', text: '', height: 16, bg: PALETTE.bannerFinish, fg: PALETTE.bannerFinish },
+    { key: 'post', text: '', height: 16, bg: PALETTE.post, fg: PALETTE.post, size: 0 },
+    {
+      key: 'back',
+      text: '',
+      height: 16,
+      bg: PALETTE.bannerFinish,
+      fg: PALETTE.bannerFinish,
+      size: 0,
+    },
   ];
   const rows: AtlasRow[] = [];
   let y = 0;
@@ -176,7 +196,7 @@ export function drawAtlas(ctx: CanvasRenderingContext2D, layout: AtlasLayout, fo
       row.width - rule * 3.6,
       row.height - rule * 3.6,
     );
-    let size = row.height * 0.6;
+    let size = row.height * row.size;
     ctx.font = `${size}px ${font}`;
     const fit = (row.width * 0.88) / Math.max(1, ctx.measureText(row.text).width);
     if (fit < 1) {

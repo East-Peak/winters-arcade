@@ -2,6 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadTrack, pieces, toWorld } from '../track';
 import { rosterFor } from '../track/courses/sponsors';
 import { atlasLayout } from './sponsorAtlas';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG } from './camera';
+import { gridSpot } from '../game/grid';
 import { distanceTo, obstaclesOf } from './keepOut';
 import { PERSON_SCALE } from './personBody';
 import { withRunOut } from './runout';
@@ -42,8 +45,8 @@ describe('where the sponsor boards stand on the Winters lap', () => {
   it('puts about a dozen boards on the lap (the strips under arches and feed boards are extra), and a bare course gets none', () => {
     const boards = plan.signs.filter((s) => s.kind !== 'arch' && s.kind !== 'feed');
     expect(boards.length).toBeGreaterThanOrEqual(8);
-    expect(boards.length).toBeLessThanOrEqual(14);
-    expect(plan.signs.length).toBeLessThanOrEqual(20);
+    expect(boards.length).toBeLessThanOrEqual(16);
+    expect(plan.signs.length).toBeLessThanOrEqual(24);
     const bare = planSigns({ ...input, track: loadTrack('slice'), placements: [], trees: [] });
     expect(bare.signs.filter((s) => s.kind === 'barrier')).toEqual([]);
   });
@@ -61,9 +64,8 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     }
   });
 
-  it('letters crowd barriers at the start and at the finish, alternating the presenter and a sponsor', () => {
+  it('letters the downtown barriers with the three sponsors in turn, three boards a side, and the finish straight with the presenter and a sponsor', () => {
     const boards = kind('barrier');
-    expect(boards.length).toBeGreaterThanOrEqual(5);
     const gantry = input.placements.find((p) => p.prop === 'startGantry')!;
     const line = pieces(track.course, 'finish')[0]!.at;
     for (const b of boards) {
@@ -77,10 +79,27 @@ describe('where the sponsor boards stand on the Winters lap', () => {
         ),
       ).toBe(true);
     }
-    const order = [...boards].sort((a, b) => a.at.s - b.at.s || a.at.x - b.at.x);
-    const faces = order.map((b) => b.quads[0]!.row);
+    const town = boards.filter((b) => Math.abs(b.at.s - gantry.s) < 100);
+    const finish = boards.filter((b) => Math.abs(b.at.s - line) < 100);
+    expect(town).toHaveLength(6);
+    // Three a side.
+    const sideOf = (b: Sign): number => {
+      const road = toWorld(track, b.at.s, 0);
+      const q = b.quads[0]!;
+      return Math.sign(
+        (q.x - road.x) * Math.cos(road.heading) + (q.z - road.z) * Math.sin(road.heading),
+      );
+    };
+    expect(town.filter((b) => sideOf(b) > 0)).toHaveLength(3);
+    expect(town.filter((b) => sideOf(b) < 0)).toHaveLength(3);
+    const ordered = [...town].sort((a, b) => a.at.s - b.at.s).map((b) => b.quads[0]!.row);
+    expect(new Set(ordered)).toEqual(new Set(['sponsor0', 'sponsor1', 'sponsor2']));
+    ordered.forEach((r, i) => i > 0 && expect(r).not.toBe(ordered[i - 1]));
+    const faces = finish.map((b) => b.quads[0]!.row);
     expect(faces.filter((r) => r === 'presenter').length).toBeGreaterThanOrEqual(2);
-    expect(new Set(faces.filter((r) => r !== 'presenter')).size).toBeGreaterThanOrEqual(2);
+    expect(faces.some((r) => r.startsWith('sponsor'))).toBe(true);
+    // Every board the size of the finish ones, which read well.
+    expect(new Set(boards.map((b) => b.quads[0]!.width.toFixed(3))).size).toBe(1);
   });
 
   it('turns every barrier board to the road and holds it just off the barrier, low, in front of the banner', () => {
@@ -91,6 +110,13 @@ describe('where the sponsor boards stand on the Winters lap', () => {
       expect(n[0] * (road.x - q.x) + n[1] * (road.z - q.z)).toBeGreaterThan(0);
       expect(q.y - toWorld(track, b.at.s, 0).y).toBeLessThan(3);
       expect(q.height).toBeLessThan(1.4 * PERSON_SCALE);
+      // At least 8 cm proud of the barrier's own banner (a hand thick: 0.022 of the riders' size from its middle).
+      const barrier = input.placements.find(
+        (p) =>
+          p.prop === 'crowdBarrier' && Math.hypot(p.x - b.at.x, p.z - b.at.z) < 6 * PERSON_SCALE,
+      )!;
+      const proud = n[0] * (q.x - barrier.x) + n[1] * (q.z - barrier.z) - 0.022 * PERSON_SCALE;
+      expect(proud).toBeGreaterThanOrEqual(0.08);
     }
   });
 
@@ -105,24 +131,36 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     expect(a[0] * b[0] + a[1] * b[1]).toBeCloseTo(-1, 6);
     const g = input.placements.find((p) => p.prop === 'startGantry')!;
     expect(front.y - g.y).toBeGreaterThan(6.5);
-    expect(front.width).toBeLessThan(7.2);
-    expect(Math.hypot(front.x - g.x, front.z - g.z)).toBeLessThan(0.5);
+    // The band is 7.2 m by 0.36: the line fills most of its width and all of its height.
+    expect(front.width).toBeLessThanOrEqual(7.2);
+    expect(front.width).toBeGreaterThan(6.4);
+    expect(front.height).toBeGreaterThan(0.32);
+    const band = atlasLayout(roster).rows.find((r) => r.key === 'band')!;
+    expect(front.height * band.size).toBeGreaterThanOrEqual(0.36);
+    // Clear of the cloth when it sways (up to 0.1 m, its own bulge 0.02, on a face 0.1 from the middle): 8 cm proud.
+    const along = [Math.sin(g.yaw), Math.cos(g.yaw)] as const;
+    for (const q of [front, back]) {
+      const off = Math.abs((q.x - g.x) * along[0] + (q.z - g.z) * along[1]);
+      expect(off).toBeGreaterThanOrEqual(0.1 + 0.02 + 0.1 + 0.08);
+    }
   });
 
-  it('strings the sponsors across Main Street before the gantry and the presenter after it, over the road', () => {
+  it('strings one banner, the presenter, across Main Street beyond the gantry, high, with letters about half a metre', () => {
     const banners = kind('street');
-    expect(banners.map((b) => b.quads[0]!.row)).toEqual(['streetSponsors', 'street']);
+    expect(banners).toHaveLength(1);
     const g = input.placements.find((p) => p.prop === 'startGantry')!;
-    expect(banners[0]!.at.s).toBeLessThan(g.s);
-    expect(banners[1]!.at.s).toBeGreaterThan(g.s);
-    for (const b of banners) {
-      expect(b.quads).toHaveLength(2);
-      const road = toWorld(track, b.at.s, 0);
-      for (const q of b.quads) {
-        expect(q.y - road.y).toBeGreaterThan(4.5);
-        expect(q.width).toBeGreaterThan(12);
-        expect(Math.hypot(q.x - road.x, q.z - road.z)).toBeLessThan(2.5);
-      }
+    const [banner] = banners;
+    expect(banner!.at.s).toBeGreaterThan(g.s);
+    expect(banner!.quads.map((q) => q.row)).toEqual(['street', 'street']);
+    const road = toWorld(track, banner!.at.s, 0);
+    const row = atlasLayout(roster).rows.find((r) => r.key === 'street')!;
+    for (const q of banner!.quads) {
+      expect(q.y - road.y).toBeGreaterThan(5);
+      expect(q.width).toBeGreaterThan(12);
+      expect(Math.hypot(q.x - road.x, q.z - road.z)).toBeLessThan(2.5);
+      // The em of the lettering: about half a metre.
+      expect(q.height * row.size).toBeGreaterThan(0.4);
+      expect(q.height * row.size).toBeLessThan(0.65);
     }
   });
 
@@ -137,8 +175,30 @@ describe('where the sponsor boards stand on the Winters lap', () => {
         expect(q.y - road.y).toBeGreaterThan(3.6);
         expect(q.y - road.y).toBeLessThan(4.45);
         expect(q.width).toBeLessThanOrEqual(9.5);
+        // Clear of the board's two faces (0.04 either side of the road's line) by 8 cm and more.
+        const h = toWorld(track, a.at.s, 0).heading;
+        const off = Math.abs((q.x - road.x) * -Math.sin(h) + (q.z - road.z) * Math.cos(h));
+        expect(off - 0.04).toBeGreaterThanOrEqual(0.08);
       }
     });
+  });
+
+  it('letters just the sponsor on the prime and summit strips, at about three fifths of the big word, and keeps "presented by" on the finish', () => {
+    const atlas = atlasLayout(roster);
+    const bigWord = 0.62 * 1.5;
+    const lines = archLines(track.course, roster);
+    for (const line of lines.filter((l) => l.kind === 'prime' || l.kind === 'kom')) {
+      const row = atlas.rows.find((r) => r.key === line.row)!;
+      expect(row.text).not.toMatch(/PRESENTED/);
+      expect(roster.sponsors).toContain(row.text);
+      const arch = kind('arch').find((a) => a.at.s === line.at)!;
+      const em = arch.quads[0]!.height * row.size;
+      expect(em / bigWord).toBeGreaterThan(0.5);
+      expect(em / bigWord).toBeLessThan(0.7);
+    }
+    const finish = lines.find((l) => l.kind === 'finish')!;
+    const text = atlas.rows.find((r) => r.key === finish.row)!.text;
+    expect(text).toBe('PRESENTED BY DOLCE VITA CYCLING');
   });
 
   it('hangs a partner strip under each of the feed zone boards, a different partner to each', () => {
@@ -230,4 +290,63 @@ describe('whose name goes where', () => {
     expect(archLines(track.course, none).map((l) => l.row)).toEqual(['byPresenter']);
     expect(surpriseLine(none, 5)).toBeNull();
   });
+});
+
+describe('the title shot and the start of the race', () => {
+  // The player rides from slot 4 of 6: the title's demo rider and the race's start picture.
+  const spot = gridSpot(4, 6, track.course.start);
+  const shots = [
+    ['a desktop window', 1444 / 840, LANDSCAPE_RIG],
+    ['a wide window', 2.2, LANDSCAPE_RIG],
+    ['a phone upright', 390 / 844, PORTRAIT_RIG],
+  ] as const;
+
+  const corners = (q: Sign['quads'][number]): Vector3[] =>
+    [-1, 1].flatMap((sx) =>
+      [-1, 1].map(
+        (sy) =>
+          new Vector3(
+            q.x + q.ax * q.width * 0.5 * sx,
+            q.y + q.height * 0.5 * sy,
+            q.z + q.az * q.width * 0.5 * sx,
+          ),
+      ),
+    );
+
+  it.each(shots)(
+    'shows no overhead banner or strip cropped by the frame, and none nearer than 40 m, on %s',
+    (_name, aspect, rig) => {
+      const pose = cameraPose(track, spot.s, spot.d, rig);
+      const camera = new PerspectiveCamera(pose.fov, aspect, 0.1, 3000);
+      camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+      camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+      camera.updateMatrixWorld(true);
+      const inside = (v: Vector3): boolean => {
+        const p = v.clone().project(camera);
+        return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z >= -1 && p.z <= 1;
+      };
+      for (const sign of plan.signs.filter((x) => ['street', 'gantry', 'arch'].includes(x.kind))) {
+        for (const q of sign.quads) {
+          // Any part in view: sample the face on a grid.
+          const seen = [0, 0.25, 0.5, 0.75, 1].some((u) =>
+            [0, 0.5, 1].some((v) =>
+              inside(
+                new Vector3(
+                  q.x + q.ax * q.width * (u - 0.5),
+                  q.y + q.height * (v - 0.5),
+                  q.z + q.az * q.width * (u - 0.5),
+                ),
+              ),
+            ),
+          );
+          if (!seen) continue;
+          expect(corners(q).every(inside), `${sign.kind} at ${sign.at.s} is cropped`).toBe(true);
+          if (sign.kind !== 'gantry') {
+            const nearest = Math.min(...corners(q).map((c) => c.distanceTo(camera.position)));
+            expect(nearest, `${sign.kind} at ${sign.at.s} is near`).toBeGreaterThanOrEqual(40);
+          }
+        }
+      }
+    },
+  );
 });

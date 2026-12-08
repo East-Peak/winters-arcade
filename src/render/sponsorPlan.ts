@@ -2,7 +2,7 @@ import { pieces, type CourseDefinition } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Roster } from '../track/courses/sponsors';
 import type { Track } from '../track/types';
-import { BANNER_ASPECT, FACE_ASPECT, type RowKey } from './sponsorAtlas';
+import { BAND_ASPECT, BANNER_ASPECT, FACE_ASPECT, type RowKey } from './sponsorAtlas';
 import { distanceTo, obstaclesOf, type Obstacle } from './keepOut';
 import { PERSON_SCALE } from './personBody';
 import { SIZES } from './vehicles';
@@ -255,46 +255,56 @@ function clearOf(input: PlanInput): (x: number, z: number, r: number) => boolean
 
 const S = PERSON_SCALE;
 
-/** The crowd barriers near the start gantry (one a side) and the finish (two a side) carry boards, the presenter and a sponsor in turn. */
+/**
+ * The crowd barriers carry boards: the three sponsors in turn on the downtown barriers (three a side, near
+ * the gantry), and the presenter and a sponsor in turn on the finish straight (two a side).
+ */
 function barrierSigns(input: PlanInput): Sign[] {
   const { track, roster, placements } = input;
   const anchors = [
-    ...placements.filter((p) => p.prop === 'startGantry').map((p) => ({ s: p.s, per: 1 })),
-    ...pieces(track.course, 'finish').map((f) => ({ s: f.at, per: 2 })),
+    ...placements
+      .filter((p) => p.prop === 'startGantry')
+      .map((p) => ({ s: p.s, per: 3, town: true })),
+    ...pieces(track.course, 'finish').map((f) => ({ s: f.at, per: 2, town: false })),
   ].sort((a, b) => a.s - b.s);
   const barriers = placements.filter((p) => p.prop === 'crowdBarrier');
   const n = roster.sponsors.length;
   const out: Sign[] = [];
-  let count = 0;
   for (const anchor of anchors) {
-    for (const side of [1, -1] as const) {
-      const near = barriers
-        .filter(
-          (p) => Math.sign(p.lateral) === side && p.s >= anchor.s - 70 && p.s <= anchor.s + 30,
-        )
-        .sort((a, b) => a.s - b.s);
-      for (let k = 0; k < Math.min(anchor.per, near.length); k++) {
-        const p = near[Math.floor(((k + 0.5) * near.length) / anchor.per)] as Placement;
-        const row: RowKey = count % 2 === 0 || n === 0 ? 'presenter' : `sponsor${(count >> 1) % n}`;
-        count++;
-        const along: V2 = [Math.sin(p.yaw), Math.cos(p.yaw)];
-        const across: V2 = [Math.cos(p.yaw), -Math.sin(p.yaw)];
-        const road = toWorld(track, p.s, 0);
-        const sign = (road.x - p.x) * across[0] + (road.z - p.z) * across[1] >= 0 ? 1 : -1;
-        const nn: V2 = [across[0] * sign, across[1] * sign];
-        // Just off the barrier's banner (a hand thick, so its face is a hair out), over most of its length.
-        const off = 0.022 * S + 0.03;
-        const x = p.x + along[0] * 2.5 * S + nn[0] * off;
-        const z = p.z + along[1] * 2.5 * S + nn[1] * off;
-        const width = 4.7 * S;
-        out.push({
-          kind: 'barrier',
-          at: { x, z, s: p.s },
-          quads: [face(row, x, p.y + 0.46 * S, z, nn, width, width / FACE_ASPECT)],
-          posts: [],
-        });
-      }
-    }
+    // Evenly spread along each side, then taken in order down the road.
+    const picks = ([1, -1] as const)
+      .flatMap((side) => {
+        const near = barriers
+          .filter(
+            (p) => Math.sign(p.lateral) === side && p.s >= anchor.s - 70 && p.s <= anchor.s + 30,
+          )
+          .sort((a, b) => a.s - b.s);
+        return Array.from(
+          { length: Math.min(anchor.per, near.length) },
+          (_, k) => near[Math.floor(((k + 0.5) * near.length) / anchor.per)] as Placement,
+        );
+      })
+      .sort((a, b) => a.s - b.s);
+    picks.forEach((p, i) => {
+      const sponsor: RowKey = n === 0 ? 'presenter' : `sponsor${(anchor.town ? i : i >> 1) % n}`;
+      const row: RowKey = anchor.town || i % 2 === 1 ? sponsor : 'presenter';
+      const along: V2 = [Math.sin(p.yaw), Math.cos(p.yaw)];
+      const across: V2 = [Math.cos(p.yaw), -Math.sin(p.yaw)];
+      const road = toWorld(track, p.s, 0);
+      const sign = (road.x - p.x) * across[0] + (road.z - p.z) * across[1] >= 0 ? 1 : -1;
+      const nn: V2 = [across[0] * sign, across[1] * sign];
+      // Off the barrier's banner (a hand thick) by more than the depth buffer can mistake, over most of its length.
+      const off = 0.022 * S + 0.09;
+      const x = p.x + along[0] * 2.5 * S + nn[0] * off;
+      const z = p.z + along[1] * 2.5 * S + nn[1] * off;
+      const width = 4.7 * S;
+      out.push({
+        kind: 'barrier',
+        at: { x, z, s: p.s },
+        quads: [face(row, x, p.y + 0.46 * S, z, nn, width, width / FACE_ASPECT)],
+        posts: [],
+      });
+    });
   }
   return out;
 }
@@ -307,11 +317,12 @@ function gantrySigns(input: PlanInput): Sign[] {
       const along: V2 = [Math.sin(g.yaw), Math.cos(g.yaw)];
       // The banner's middle band (the gantry is drawn at its own size): 7.06 m up, over a sag of 7 cm.
       const y = g.y + 7.03;
-      const width = 5.76;
-      const height = width / BANNER_ASPECT;
+      const width = 7;
+      const height = width / BAND_ASPECT;
       const at = (d: number): V2 => [g.x + along[0] * d, g.z + along[1] * d];
-      const [fx, fz] = at(0.24);
-      const [bx, bz] = at(-0.14);
+      // The cloth is 0.1 from the middle, bulges 0.02 and swings up to 0.1: the lettering stands 0.08 clear of all that.
+      const [fx, fz] = at(0.32);
+      const [bx, bz] = at(-0.32);
       return {
         kind: 'gantry' as const,
         at: { x: g.x, z: g.z, s: g.s },
@@ -324,13 +335,13 @@ function gantrySigns(input: PlanInput): Sign[] {
     });
 }
 
-/** Banners strung across Main Street from lamp to lamp: the sponsors before the gantry, the presenter after it. */
+/** One banner strung across Main Street from lamp to lamp, beyond the gantry as the riders come to it: the presenter, high up. */
 function streetSigns(input: PlanInput): Sign[] {
   const { track, placements } = input;
   const gantry = placements.find((p) => p.prop === 'startGantry');
   if (!gantry) return [];
   const lamps = placements.filter((p) => p.prop === 'lampPost');
-  const pairs = lamps
+  const pair = lamps
     .filter((l) => l.lateral < 0)
     .flatMap((l) => {
       const mate = lamps
@@ -338,34 +349,39 @@ function streetSigns(input: PlanInput): Sign[] {
         .sort((a, b) => Math.abs(a.s - l.s) - Math.abs(b.s - l.s))[0];
       return mate ? [{ s: (l.s + mate.s) / 2, left: l, right: mate }] : [];
     })
-    .sort((a, b) => a.s - b.s);
-  const before = pairs.filter((p) => p.s <= gantry.s - 10).at(-1);
-  const after = pairs.find((p) => p.s >= gantry.s + 8);
-  const banners = [
-    before && { pair: before, row: 'streetSponsors' as const },
-    after && { pair: after, row: 'street' as const },
-  ].flatMap((b) => b ?? []);
-  return banners.map(({ pair, row }) => {
-    const { left, right } = pair;
-    const chord = unit(right.x - left.x, right.z - left.z);
-    const back = backAlong(toWorld(track, pair.s, 0).heading);
-    // Its front looks back down the road, whichever way the pair was found.
-    const front: V2 = [-chord[1], chord[0]];
-    const n: V2 = front[0] * back[0] + front[1] * back[1] >= 0 ? front : [-front[0], -front[1]];
-    const mid = [(left.x + right.x) / 2, (left.z + right.z) / 2] as const;
-    const width = Math.hypot(right.x - left.x, right.z - left.z) - 0.8;
-    const y = (left.y + right.y) / 2 + 3 * S;
-    const height = width / BANNER_ASPECT;
-    return {
-      kind: 'street' as const,
+    .sort((a, b) => a.s - b.s)
+    .find((p) => p.s >= gantry.s + 8);
+  if (!pair) return [];
+  const { left, right } = pair;
+  const chord = unit(right.x - left.x, right.z - left.z);
+  const back = backAlong(toWorld(track, pair.s, 0).heading);
+  // Its front looks back down the road, whichever way the pair was found.
+  const front: V2 = [-chord[1], chord[0]];
+  const n: V2 = front[0] * back[0] + front[1] * back[1] >= 0 ? front : [-front[0], -front[1]];
+  const mid = [(left.x + right.x) / 2, (left.z + right.z) / 2] as const;
+  // Short of the lamps' lanterns at both ends, and up under them.
+  const width = Math.hypot(right.x - left.x, right.z - left.z) - 1.4;
+  const y = (left.y + right.y) / 2 + 3.6 * S;
+  const height = width / BANNER_ASPECT;
+  return [
+    {
+      kind: 'street',
       at: { x: mid[0], z: mid[1], s: pair.s },
       quads: [
-        face(row, mid[0] + n[0] * 0.05, y, mid[1] + n[1] * 0.05, n, width, height),
-        face(row, mid[0] - n[0] * 0.05, y, mid[1] - n[1] * 0.05, [-n[0], -n[1]], width, height),
+        face('street', mid[0] + n[0] * 0.06, y, mid[1] + n[1] * 0.06, n, width, height),
+        face(
+          'street',
+          mid[0] - n[0] * 0.06,
+          y,
+          mid[1] - n[1] * 0.06,
+          [-n[0], -n[1]],
+          width,
+          height,
+        ),
       ],
       posts: [],
-    };
-  });
+    },
+  ];
 }
 
 /** The strip under an arch's own board (9.5 m wide, hung at 5.2 m): both faces, a hair clear of the board's. */
@@ -377,8 +393,8 @@ export function archFaces(track: Track, at: number, row: RowKey): Quad[] {
   // Under the board's lower edge (5.2 - 0.75).
   const y = p.y + 4.14;
   return [
-    face(row, p.x + n[0] * 0.05, y, p.z + n[1] * 0.05, n, width, height),
-    face(row, p.x - n[0] * 0.05, y, p.z - n[1] * 0.05, [-n[0], -n[1]], width, height),
+    face(row, p.x + n[0] * 0.13, y, p.z + n[1] * 0.13, n, width, height),
+    face(row, p.x - n[0] * 0.13, y, p.z - n[1] * 0.13, [-n[0], -n[1]], width, height),
   ];
 }
 
