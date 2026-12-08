@@ -128,7 +128,7 @@ try {
   writeFileSync(resolve(outDir, 'sheet.html'), renderSheetHtml(sheet));
   const size = readdirSync(cacheDir).length;
   console.log(`wrote ${relative(root, sheetPath)} and sheet.html (${size} cached responses)`);
-  for (const name of ['weather', 'trees', 'water', 'roads', 'landmarks']) {
+  for (const name of ['weather', 'trees', 'water', 'sea', 'roads', 'landmarks']) {
     const part = sheet[name];
     if (part && typeof part === 'object' && 'unavailable' in part)
       console.log(`UNAVAILABLE ${name}: ${part.unavailable}`);

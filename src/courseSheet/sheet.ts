@@ -72,6 +72,7 @@ import {
   type WeatherSummary,
   type WindAgainstHeading,
 } from './weather';
+import { buildSea, seaQuery, type SeaPart } from './sea';
 import { buildWater, waterQuery, type WaterRow } from './water';
 
 export const POINT_SPACING_M = 500;
@@ -292,6 +293,8 @@ export interface SheetPoint {
   readonly headingDeg: number;
   wind?: WindPoint;
   trees?: TreePoint;
+  /** Meters to the nearest coastline, null beyond 5 km; absent when the course has no sea. */
+  seaM?: number | null;
 }
 
 export interface Sheet {
@@ -311,6 +314,8 @@ export interface Sheet {
   readonly trees: Part<{ source: string; method: string }>;
   readonly points: SheetPoint[];
   readonly water: Part<WaterRow[]>;
+  /** Null when no coastline lies within 5 km of the road. */
+  readonly sea: Part<SeaPart | null>;
   readonly roads: Part<Stretch[]>;
   readonly landmarks: Part<LandmarkList>;
   readonly aerial: AerialRow[];
@@ -411,6 +416,12 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
   const water = await part(async () =>
     buildWater(route, plane, await overpass(waterQuery(line500))),
   );
+  const sea = await part(async () => {
+    const built = buildSea(route, plane, await overpass(seaQuery(line500)), POINT_SPACING_M);
+    // Without a sea the points stay as they were, so a course far from one keeps its old sheet.
+    built.seaM?.forEach((m, i) => ((points[i] as SheetPoint).seaM = m));
+    return built.sea;
+  });
   const roads = await part(async () =>
     buildRoads(route, plane, await overpass(roadsQuery(line100))),
   );
@@ -436,6 +447,7 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     trees,
     points,
     water,
+    sea,
     roads,
     landmarks,
     aerial: aerialStretches(pts, AERIAL_STRETCH_M),

@@ -271,4 +271,60 @@ describe('the whole sheet', () => {
     expect(sheet.points[0]?.wind).toBeUndefined();
     expect(sheet.points[0]?.trees).toBeDefined();
   });
+  describe('the sea', () => {
+    const build = (fetcher: Fetcher) =>
+      buildSheet({
+        courseId: 'x',
+        gpx: GPX,
+        race,
+        throughYear: 2025,
+        fetcher,
+        previous: undefined,
+      });
+    const isSea = (spec: RequestSpec): boolean => (spec.identity ?? '').includes('around:5000');
+    it('is null, with no per-point field, when there is no coastline', async () => {
+      const sheet = await build(stub().fetcher);
+      expect(sheet.sea).toBeNull();
+      expect(sheet.points[0]).not.toHaveProperty('seaM');
+    });
+    it('reports the shore and a distance at each point', async () => {
+      const { fetcher } = stub();
+      const shore: Fetcher = {
+        async request(spec) {
+          if (isSea(spec)) {
+            return JSON.stringify([
+              {
+                type: 'way',
+                id: 9,
+                tags: { natural: 'coastline' },
+                geom: [
+                  [9.99, 19.9],
+                  [9.99, 20.2],
+                ],
+              },
+            ]);
+          }
+          return fetcher.request(spec);
+        },
+      };
+      const sheet = await build(shore);
+      expect(sheet.sea).toMatchObject({ side: 'right' });
+      expect(sheet.sea).not.toHaveProperty('unavailable');
+      expect(sheet.points.every((p) => typeof p.seaM === 'number')).toBe(true);
+      expect(sheet.points[0]?.seaM).toBeGreaterThan(1000);
+    });
+    it('is unavailable with a reason when only that request fails', async () => {
+      const { fetcher } = stub();
+      const down: Fetcher = {
+        async request(spec) {
+          if (isSea(spec)) throw new Error('overpass: all attempts failed');
+          return fetcher.request(spec);
+        },
+      };
+      const sheet = await build(down);
+      expect(sheet.sea).toEqual({ unavailable: 'overpass: all attempts failed' });
+      expect(sheet.points[0]).not.toHaveProperty('seaM');
+      expect(sheet.water).toBeInstanceOf(Array);
+    });
+  });
 });
