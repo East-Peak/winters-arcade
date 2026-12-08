@@ -71,7 +71,7 @@ export interface Framing {
 }
 
 /** The whole screen, for the first beat, with no card over it. */
-export const WHOLE: Framing = { centre: { x: 0.5, y: 0.45 }, width: 0.9, height: 0.82 };
+export const WHOLE: Framing = { centre: { x: 0.5, y: 0.5 }, width: 0.9, height: 0.9 };
 
 /**
  * Where the podium stands once the prize card is up: a wide screen has the card on the right
@@ -79,7 +79,7 @@ export const WHOLE: Framing = { centre: { x: 0.5, y: 0.45 }, width: 0.9, height:
  */
 export function podiumFraming(aspect: number): Framing {
   return aspect >= 1.15
-    ? { centre: { x: 0.31, y: 0.5 }, width: 0.56, height: 0.94 }
+    ? { centre: { x: 0.31, y: 0.5 }, width: 0.56, height: 0.96 }
     : { centre: { x: 0.5, y: 0.3 }, width: 0.92, height: 0.5 };
 }
 
@@ -96,6 +96,9 @@ export interface PodiumCamera {
   readonly fov: number;
 }
 
+/** How much of the distance the slow push in takes off, over 8 seconds. */
+const PUSH = 0.05;
+
 /**
  * The camera that has the podium inside `framing`: back far enough for its width, or its height.
  * `t` is seconds into the shot: a slow push in, because a still picture reads as a frozen one.
@@ -104,11 +107,12 @@ export function podiumCamera(aspect: number, t = 0): PodiumCamera {
   const fov = 40;
   const frame = podiumFraming(aspect);
   const tan = Math.tan((fov * Math.PI) / 360);
-  const half = Math.max(...podiumPlan().map((s) => Math.abs(s.x) + s.width / 2)) + 0.35;
+  const half = Math.max(...podiumPlan().map((s) => Math.abs(s.x) + s.width / 2)) + 0.2;
   const forWidth = half / (tan * aspect * frame.width);
   const forHeight = PICTURE_HEIGHT / (2 * tan * frame.height);
-  const distance = Math.max(forWidth, forHeight);
-  const push = 0.07 * distance * Math.min(1, Math.max(0, t) / 8);
+  // The push in is part of the shot: the picture fits the zone at its end, so it only ever gets looser.
+  const distance = Math.max(forWidth, forHeight) / (1 - PUSH);
+  const push = PUSH * distance * Math.min(1, Math.max(0, t) / 8);
   return { distance: distance - push, height: 1.7, lookAt: 2.0, fov };
 }
 
@@ -149,7 +153,7 @@ export function wallView(aspect: number): WallView {
   const toCard = wide ? (CARD_FROM - frame.centre.x) / (1 - frame.centre.x) : 1;
   return {
     shape: wide ? 'wide' : 'tall',
-    top: window.top - 0.05,
+    top: window.top - 0.15,
     halfWidth: Math.min(-window.left, window.right * toCard) - 0.15,
   };
 }

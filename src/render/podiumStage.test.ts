@@ -240,6 +240,20 @@ describe('the picture is bigger than it was', () => {
   });
 });
 
+describe('the push in', () => {
+  it.each([390 / 844, 844 / 390, 1400 / 870, 21 / 9])(
+    'keeps the picture inside its zone to the very end of the push (aspect %f)',
+    (aspect) => {
+      const { distance, fov } = podiumCamera(aspect, 8);
+      const frame = podiumFraming(aspect);
+      const tan = Math.tan((fov * Math.PI) / 360);
+      expect(PICTURE_HEIGHT).toBeLessThanOrEqual(2 * distance * tan * frame.height + 1e-9);
+      const half = Math.max(...podiumPlan().map((s) => Math.abs(s.x) + s.width / 2));
+      expect(half).toBeLessThanOrEqual(distance * tan * aspect * frame.width + 1e-9);
+    },
+  );
+});
+
 describe('the carpet on the road', () => {
   // The paint is drawn a little above the road and pulled toward the camera by its polygon offset.
   // The carpet is a solid thing lying on the road, so it must stand clear of the paint by more than
