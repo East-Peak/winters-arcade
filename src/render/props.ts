@@ -59,6 +59,7 @@ import { MAST_TOP } from './props/landmarks';
 import { usePhoto } from './photoMaterial';
 import { useMotion } from './motionMaterial';
 import { material as riderMaterial } from './riderRound';
+import { vertexLit } from './vertexLit';
 import { type Figure, PropBuilder } from './props/propKit';
 import { markerStations, type Placement } from './roadside';
 import { drawsNothing, seenFromStart } from './cull';
@@ -458,7 +459,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
     }
   }
 
-  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const material = vertexLit(new MeshLambertMaterial({ vertexColors: true }));
   group.add(new Mesh(b.build(), material));
   // The verge, the tufts, the flowers and the furrows: laid over the ground after the first frame.
   late.push(
