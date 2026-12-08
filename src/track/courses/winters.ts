@@ -1,3 +1,4 @@
+import { DOLCE_VITA } from './presenters';
 import { freezeCourse, type CourseDefinition } from '../course';
 import type { WindOption } from '../../sim/wind';
 import type { SectorConfig } from '../types';
@@ -96,6 +97,7 @@ const winters: CourseDefinition = {
   winds: WINTERS_WINDS,
   wild: WINTERS_WILD,
   tactics: true,
+  presenter: DOLCE_VITA,
   sectors: [
     // Winters Rd south: the long flat, parallel to the interstate.
     flat({
