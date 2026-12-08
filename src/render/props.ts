@@ -65,6 +65,10 @@ import { type Figure, PropBuilder } from './props/propKit';
 import { markerStations, type Placement } from './roadside';
 import { drawsNothing, seenFromStart } from './cull';
 import { PALETTE } from './palette';
+import { rosterFor } from '../track/courses/sponsors';
+import { archFaces, archLines, planSigns } from './sponsorPlan';
+import { buildSponsorSigns, sponsorAtlas, stripMesh, type SponsorAtlas } from './sponsorMesh';
+import type { RowKey } from './sponsorAtlas';
 import { planWorld } from './worldPlan';
 import { addCrop, planCrops } from './crops';
 import type { PlannedTree } from './treePlan';
@@ -300,18 +304,23 @@ function arch(
   group.add(front, back);
 }
 
-/** A lone lettered arch over the road at `s` (the surprise prime's banner, put up at its bell). */
+/**
+ * A lone lettered arch over the road at `s` (the kite, and the surprise prime's banner, put up at its bell),
+ * with a sponsor's "presented by" strip under it when it is given one (a row of the shared sponsor atlas).
+ */
 export function buildBanner(
   track: Track,
   s: number,
   text: string,
   bg: number,
   font: string,
+  line?: { readonly row: RowKey; readonly atlas: SponsorAtlas },
 ): Group {
   const group = new Group();
   group.name = 'banner';
   const b = new MeshBuilder();
   arch(group, b, track, s, text, bg, font);
+  if (line) group.add(stripMesh(archFaces(track, s, line.row, line.atlas.layout), line.atlas));
   group.add(
     new Mesh(b.build(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
   );
@@ -432,8 +441,19 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   }
   // The flamme rouge: a red arch with the kite hanging under it.
   // It stands on the final lap only (the scene shows and hides it), so it is a thing of its own.
+  const roster = rosterFor(course.id);
+  const atlas = roster ? sponsorAtlas(roster, options.font) : null;
+  const lines = roster ? archLines(course, roster) : [];
   for (const { at } of pieces(course, 'kite')) {
-    const kite = buildBanner(track, at, '1 KM TO GO', PALETTE.redKite, options.font);
+    const row = lines.find((l) => l.kind === 'kite' && l.at === at)?.row;
+    const kite = buildBanner(
+      track,
+      at,
+      '1 KM TO GO',
+      PALETTE.redKite,
+      options.font,
+      atlas && row ? { row, atlas } : undefined,
+    );
     kite.name = 'kite';
     kite.userData.finalLapOnly = true;
     group.add(kite);
@@ -466,6 +486,20 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
 
   const material = vertexLit(new MeshLambertMaterial({ vertexColors: true }));
   group.add(new Mesh(b.build(), material));
+  // The sponsors' names: one mesh for every board and strip of the lap, one texture, and the parked van.
+  if (roster && atlas) {
+    const signs = planSigns({
+      track,
+      roster,
+      placements: roadside.placements,
+      strips: roadside.strips,
+      footprints: roadside.footprints,
+      roadGaps: roadside.roadGaps,
+      trees: treeLists.flat(),
+      groundAt: (x, z) => surfaceAt(field, x, z) - 0.05,
+    });
+    group.add(buildSponsorSigns(signs, atlas, PERSON_SCALE));
+  }
   // The verge, the tufts, the flowers and the furrows: laid over the ground after the first frame.
   late.push(
     ...groundDetailJobs(

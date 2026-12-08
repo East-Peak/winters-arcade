@@ -492,6 +492,7 @@ async function boot(): Promise<void> {
     (window as unknown as { __wintersDebug?: object }).__wintersDebug = {
       seek: (s: number) => game.seek(s),
       objects: () => drawn.probeObjects(),
+      podium: () => drawn.podiumMetrics(),
     };
   }
   window.addEventListener('resize', () => drawn.resize());

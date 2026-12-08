@@ -18,6 +18,9 @@ import {
   type Object3D,
 } from 'three';
 import { catchWindow } from '../sim';
+import { rosterFor } from '../track/courses/sponsors';
+import { sponsorAtlas } from './sponsorMesh';
+import { surpriseLine } from './sponsorPlan';
 import { finishLine, pieces } from '../track/course';
 import { onFinalLap, sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
@@ -56,6 +59,7 @@ import {
   podiumCamera,
   podiumFraming,
   poseOnPodium,
+  screenSpan,
   smooth,
   standUp,
   WHOLE,
@@ -129,17 +133,21 @@ function seat(object: Object3D, track: Track, s: number, d: number): void {
   object.rotation.x = Math.atan(sampleAt(track, s).grade);
 }
 
-/** Lets go of the GPU memory of everything under `root` (geometry, materials, board textures). */
-function disposeTree(root: Object3D): void {
+/** Lets go of the GPU memory of everything under `root` (geometry, instance buffers, materials, board textures). */
+export function disposeTree(root: Object3D): void {
   const materials = new Set<Material>();
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     node.geometry.dispose();
+    // An instanced mesh holds buffers of its own (one matrix, perhaps one color, per instance).
+    if (node instanceof InstancedMesh) node.dispose();
     for (const m of Array.isArray(node.material) ? node.material : [node.material]) {
       materials.add(m);
     }
   });
   for (const m of materials) {
+    // The sponsor atlas is shared by everything that letters a name: it outlives any one banner.
+    if (m.userData.shared === true) continue;
     const { map } = m as Material & { map?: Texture | null };
     map?.dispose();
     m.dispose();
@@ -432,9 +440,18 @@ export class GameScene {
     if (at === null) return;
     const group = new Group();
     group.name = 'surprise-prime';
+    const roster = rosterFor(this.track.course.id);
+    const row = roster ? surpriseLine(roster, at) : null;
     group.add(
       buildPrimeBand(this.track, at),
-      buildBanner(this.track, at, 'PRIME', PALETTE.bannerPrime, this.options.font),
+      buildBanner(
+        this.track,
+        at,
+        'PRIME',
+        PALETTE.bannerPrime,
+        this.options.font,
+        roster && row ? { row, atlas: sponsorAtlas(roster, this.options.font) } : undefined,
+      ),
     );
     this.scene.add(group);
     this.surprise = { at, group };
@@ -621,7 +638,7 @@ export class GameScene {
     this.hidePodium();
     const track = this.runOutTrack;
     if (!track) return;
-    const set = buildPodiumSet(this.options.font);
+    const set = buildPodiumSet(this.options.font, rosterFor(this.track.course.id));
     const line = finishLine(this.track.course).at;
     const one = { ...track, course: { ...track.course, laps: 1 } };
     // On a circuit the road goes on past the line (5540 on the full lap, the school and the orchard, then town): the podium stands 30 m on.
@@ -771,6 +788,30 @@ export class GameScene {
       }
     }
     return best;
+  }
+
+  /**
+   * A check aid: how big the podium stands on the screen now, in CSS pixels. A rider is measured
+   * as a 1.8 m person on the box; `tile` is the shortest partner tile's height, when the wall has any.
+   */
+  podiumMetrics(): { riders: { place: number; px: number }[]; tile: number | null } | null {
+    const podium = this.podium;
+    if (!podium) return null;
+    this.camera.updateMatrixWorld(true);
+    const height = this.canvas.clientHeight;
+    const group = podium.set.group;
+    const riders = podium.entries.map((entry) => {
+      const stand = podium.set.stand.get(entry.place) ?? new Vector3();
+      const feet = group.localToWorld(stand.clone());
+      const head = group.localToWorld(stand.clone().add(new Vector3(0, 1.8, 0)));
+      return { place: entry.place, px: screenSpan(this.camera, feet, head, height) };
+    });
+    const tiles = (podium.set.tiles ?? []).map((tile) => {
+      const low = group.localToWorld(tile.at.clone().add(new Vector3(0, -tile.height / 2, 0)));
+      const high = group.localToWorld(tile.at.clone().add(new Vector3(0, tile.height / 2, 0)));
+      return screenSpan(this.camera, low, high, height);
+    });
+    return { riders, tile: tiles.length > 0 ? Math.min(...tiles) : null };
   }
 
   /** Where each label's point on the ground falls on screen, after the frame is drawn. */
