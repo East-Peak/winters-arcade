@@ -19,6 +19,8 @@ import {
 } from 'three';
 import { catchWindow } from '../sim';
 import { rosterFor } from '../track/courses/sponsors';
+import { sponsorAtlas } from './sponsorMesh';
+import { surpriseLine } from './sponsorPlan';
 import { finishLine, pieces } from '../track/course';
 import { onFinalLap, sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
@@ -141,6 +143,8 @@ function disposeTree(root: Object3D): void {
     }
   });
   for (const m of materials) {
+    // The sponsor atlas is shared by everything that letters a name: it outlives any one banner.
+    if (m.userData.shared === true) continue;
     const { map } = m as Material & { map?: Texture | null };
     map?.dispose();
     m.dispose();
@@ -433,9 +437,18 @@ export class GameScene {
     if (at === null) return;
     const group = new Group();
     group.name = 'surprise-prime';
+    const roster = rosterFor(this.track.course.id);
+    const row = roster ? surpriseLine(roster, at) : null;
     group.add(
       buildPrimeBand(this.track, at),
-      buildBanner(this.track, at, 'PRIME', PALETTE.bannerPrime, this.options.font),
+      buildBanner(
+        this.track,
+        at,
+        'PRIME',
+        PALETTE.bannerPrime,
+        this.options.font,
+        roster && row ? { row, atlas: sponsorAtlas(roster, this.options.font) } : undefined,
+      ),
     );
     this.scene.add(group);
     this.surprise = { at, group };
