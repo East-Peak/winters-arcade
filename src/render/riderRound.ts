@@ -1536,8 +1536,8 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
  * where each runs, in degrees from the right with 90 on top, and where each starts).
  */
 const RIM: readonly (readonly [number, number])[] = [
-  [-0.105, 0.0642],
-  [-0.07, 0.06],
+  [-0.095, 0.0605],
+  [-0.07, 0.0585],
   [-0.035, 0.056],
   [0.012, 0.048],
   [0.05, 0.038],
@@ -1560,20 +1560,21 @@ const rimAt = (z: number): number => {
 /**
  * The helmet shell's stations front to back: z, the crown's height and half the width. The plan
  * outline is a true egg: an ellipse arc at the front (the nose), a longer one at the back, widest
- * (0.20) 40% of the way from the front. The crown is a dome peaking 55% of the way back.
+ * (0.20) about a third of the way from the front. The low crown sits over the skull; the
+ * longer rear arc descends toward the nape.
  */
 const SHELL: readonly (readonly [number, number, number])[] = (() => {
-  const widest = 0.0038; // z of the widest point
+  const widest = 0.014; // z of the widest point
   const front = 0.1088; // the front arc's length
-  const rear = 0.1725; // the rear arc's length
+  const rear = 0.2025; // the rear arc's length
   const half = 0.1;
-  const peakZ = 0.049;
+  const peakZ = 0.04;
   const zf = widest - front * 0.995;
   const zr = widest + rear * 0.995;
   const crown = (z: number): number =>
     z < peakZ
-      ? 0.082 + (0.135 - 0.082) * Math.sin(((z - zf) / (peakZ - zf)) * (Math.PI / 2))
-      : 0.05 + (0.135 - 0.05) * Math.cos(((z - peakZ) / (zr - peakZ)) * (Math.PI / 2));
+      ? 0.072 + (0.122 - 0.072) * Math.sin(((z - zf) / (peakZ - zf)) * (Math.PI / 2)) ** 0.7
+      : 0.036 + (0.122 - 0.036) * Math.cos(((z - peakZ) / (zr - peakZ)) * (Math.PI / 2));
   const along = [0.995, 0.97, 0.92, 0.85, 0.75, 0.6, 0.4, 0.2, 0];
   const out: [number, number, number][] = [];
   for (const u of along) {
@@ -1616,8 +1617,8 @@ export const HELMET = {
   mouth: -0.072,
   glassesTop: 0.056,
   skullTop: 0.115,
-  front: { y: 0.0642, z: -0.105 },
-  rear: { y: 0.02, z: 0.175 },
+  front: { y: 0.0605, z: -0.095 },
+  rear: { y: 0.02, z: 0.216 },
   rimAt,
   strapWidth: 0.004,
   vents: VENTS,
@@ -1626,7 +1627,7 @@ export const HELMET = {
 const HELMET_DARK = 0x14141a;
 
 /**
- * A modern aero road helmet that wraps the skull, an egg: widest (0.20) 40% of the way back from
+ * A low road helmet that wraps the skull, an egg: widest (0.20) a third of the way back from
  * the front, tapering to a rounded 0.15 brow and a rounded 0.13 tail. From behind it is a smooth dome
  * widest a third of the way up, the rim tucked in about 1 cm. Lofted front to back so nothing pinches
  * at the crown. A thin (about 1.2 cm) near-black rim band runs round the edge; three tapered vent
@@ -1927,19 +1928,21 @@ export function thighLump(kit: Kit, rig: RoundRig, d: Detail = {}, trousers = fa
   const R = LIMB_RADIUS;
   // Long trousers keep the cloth to the knee; shorts end in the cuff.
   const below = trousers ? kit.shorts : rig.skin;
-  // Muscle, not a pipe: 17 cm thick at the top, a fuller front (the quad) a third of the way down,
-  // tapering to 11 above the knee. The shorts end in a clean cuff on the mid-thigh: a lip, then skin.
-  // The top is a cone that sits inside the pelvis. Radii are [front-back, side to side].
+  // The shorts follow the pelvis scaling, not the exaggerated lower limbs. A shallow hip
+  // section tapers sideways toward the cuff; only the quad grows forward below the hip.
+  // Full-radius hip rings used to form wide rear lobes when rotated into the seated pose.
+  // Radii are [front-back, side to side]; the knee still matches the shin joint.
+  const P = rig.pelvis;
   lump.loft(
     thin(
       tubeRings(
         at(0, 0, 0),
         at(0, -rig.thigh, 0),
         [
-          { t: 0, r: [(R.thigh + 0.003) * L, R.thigh * L], color: kit.shorts },
-          { t: 0.3, r: [(R.thigh + 0.008) * L, (R.thigh - 0.004) * L], color: kit.shorts },
-          { t: 0.62, r: [0.07 * L, 0.066 * L], color: kit.shorts },
-          { t: 0.645, r: [0.065 * L, 0.061 * L], color: below },
+          { t: 0, r: [0.05 * P, 0.062 * P], color: kit.shorts },
+          { t: 0.3, r: [0.06 * P, 0.059 * P], color: kit.shorts },
+          { t: 0.62, r: [0.058 * P, 0.055 * P], color: kit.shorts },
+          { t: 0.645, r: [0.054 * P, 0.052 * P], color: below },
           { t: 1, r: [R.thighKnee * L, R.thighKnee * L], color: below },
         ],
         { start: 'shallow' },
