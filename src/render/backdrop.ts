@@ -1,7 +1,7 @@
 import { BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { addHorizonLandmarks } from './horizonLandmarks';
-import { hash2 } from './noise';
+import { hash2, smoothstep } from './noise';
 import { PALETTE } from './palette';
 
 /** Radius of the sky dome, metres: the backdrop and the clouds stand inside it. */
@@ -71,7 +71,20 @@ export function layerAt(index: number, blend: number): RidgeLayer {
 }
 
 /** Height of ridge layer `layer` along compass `bearing`, metres: tall to the west, flat to the east (valley), or high all round (hills). */
-export function ridgeHeight(layer: number, bearing: number, blend = 0): number {
+export interface CoastalHorizon {
+  readonly amount: number;
+  readonly bearing: number;
+}
+
+const seaShare = (bearing: number, coast?: CoastalHorizon): number =>
+  coast ? coast.amount * smoothstep(-0.2, 0.4, Math.cos(bearing - coast.bearing)) : 0;
+
+export function ridgeHeight(
+  layer: number,
+  bearing: number,
+  blend = 0,
+  coast?: CoastalHorizon,
+): number {
   const { peak, floor } = layerAt(layer, blend);
   const amp = floor + (peak - floor) * westness(bearing);
   const shape =
@@ -79,7 +92,7 @@ export function ridgeHeight(layer: number, bearing: number, blend = 0): number {
     0.25 * Math.sin(5 * bearing + 1.3 + layer * 2) +
     0.2 * Math.sin(11 * bearing + layer * 2.1) +
     0.12 * Math.sin(17 * bearing + layer * 4.3);
-  return Math.max(0, amp * shape);
+  return lerp(Math.max(0, amp * shape), -8, seaShare(bearing, coast));
 }
 
 export interface CloudPlan {
@@ -107,7 +120,7 @@ function crestAt(index: number, bearing: number, blend: number): number {
   return ridgeHeight(index, bearing, blend) * (0.75 + 0.5 * hash2(col, index, 62));
 }
 
-function addRidge(b: MeshBuilder, index: number, blend: number): void {
+function addRidge(b: MeshBuilder, index: number, blend: number, coast?: CoastalHorizon): void {
   const layer = layerAt(index, blend);
   const at = (col: number, y: number): Vec3 => {
     const angle = (col / COLUMNS) * Math.PI * 2;
@@ -125,8 +138,21 @@ function addRidge(b: MeshBuilder, index: number, blend: number): void {
     const next = col + 1;
     const [c0, c1] = [crest(col), crest(next)];
     const shoulder = (c: number): number => FOOT + (c - FOOT) * 0.5;
-    b.quad(at(col, FOOT), at(next, FOOT), at(next, shoulder(c1)), at(col, shoulder(c0)), foot);
-    b.quad(at(col, shoulder(c0)), at(next, shoulder(c1)), at(next, c1), at(col, c0), layer.top);
+    const sea = seaShare(((col + 0.5) / COLUMNS) * Math.PI * 2, coast);
+    b.quad(
+      at(col, FOOT),
+      at(next, FOOT),
+      at(next, shoulder(c1)),
+      at(col, shoulder(c0)),
+      lerpColor(foot, 0x9ebfc1, sea),
+    );
+    b.quad(
+      at(col, shoulder(c0)),
+      at(next, shoulder(c1)),
+      at(next, c1),
+      at(col, c0),
+      lerpColor(layer.top, 0x7fa7b0, sea),
+    );
   }
 }
 
@@ -162,12 +188,13 @@ function addCloud(b: MeshBuilder, plan: CloudPlan): void {
 }
 
 /** The geometry of the far country at `blend` (0 valley, 1 hills): the ridges, the horizon landmarks and the clouds. */
-export function backdropGeometry(blend: number): BufferGeometry {
+export function backdropGeometry(blend: number, coast?: CoastalHorizon): BufferGeometry {
   const b = new MeshBuilder();
-  addRidge(b, 2, blend);
-  addRidge(b, 1, blend);
-  addRidge(b, 0, blend);
-  addHorizonLandmarks(b, (bearing) => crestAt(0, bearing, blend), layerAt(0, blend).radius);
+  addRidge(b, 2, blend, coast);
+  addRidge(b, 1, blend, coast);
+  addRidge(b, 0, blend, coast);
+  if (!coast)
+    addHorizonLandmarks(b, (bearing) => crestAt(0, bearing, blend), layerAt(0, blend).radius);
   for (const cloud of cloudPlan()) addCloud(b, cloud);
   return b.build();
 }

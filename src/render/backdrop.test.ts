@@ -202,3 +202,22 @@ describe('the horizon landmarks', () => {
     expect(HORIZON.filter((h) => h.kind === 'oak').length).toBeGreaterThanOrEqual(12);
   });
 });
+
+describe('the coastal horizon', () => {
+  it('lowers only the ocean-facing ridge, blending without hiding the clouds or inland country', () => {
+    const sea = -Math.PI / 2;
+    const normal = ridgeHeight(0, sea, 0);
+    expect(ridgeHeight(0, sea, 0, { amount: 1, bearing: sea })).toBe(-8);
+    expect(ridgeHeight(0, sea, 0, { amount: 0.5, bearing: sea })).toBeCloseTo((normal - 8) / 2);
+    expect(ridgeHeight(0, sea + Math.PI, 0, { amount: 1, bearing: sea })).toBe(
+      ridgeHeight(0, sea + Math.PI, 0),
+    );
+    const clouds = (g: ReturnType<typeof backdropGeometry>) => {
+      const p = g.getAttribute('position');
+      return Array.from(p.array).slice(-cloudPlan().length * 16 * 3 * 3);
+    };
+    expect(clouds(backdropGeometry(0, { amount: 1, bearing: sea }))).toEqual(
+      clouds(backdropGeometry(0, { amount: 0, bearing: sea })),
+    );
+  });
+});

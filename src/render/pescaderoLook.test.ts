@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadTrack, toWorld } from '../track';
+import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { roadsideSlots, zoneAt } from './sceneryZones';
 import { planLakes, levelAt, lakeFrames, lakeGroundAt, inLakeAt } from './lakes';
@@ -19,6 +20,15 @@ describe('Pescadero landscape', () => {
       expect(lakeGroundAt(lakeFrames(track), p.x, p.z, p.y)).toBeLessThan(levelAt(sea, s));
     }
     expect(planLakes(loadTrack('winters'))).toEqual([]);
+  });
+  it('keeps every road shoulder above the ocean cut, including nearby inland roads', () => {
+    const field = createTerrainField(track);
+    for (let s = 0; s < track.length; s += 20) {
+      for (const lateral of [-4, 0, 4]) {
+        const p = toWorld(track, s, lateral);
+        expect(field.heightAt(p.x, p.z), `${s} m, ${lateral} m`).toBeGreaterThan(p.y - 2);
+      }
+    }
   });
   it('keeps coastal mist and forest shade off the open ridge and other courses', () => {
     const coast = atmosphereAt(track.course, 2500);
