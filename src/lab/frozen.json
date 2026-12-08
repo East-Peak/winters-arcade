@@ -219,7 +219,9 @@
       "json": null,
       "raw": false,
       "check": true,
-      "workers": 0
+      "workers": 0,
+      "scenarios": null,
+      "field": null
     },
     "selection": {
       "personas": [
