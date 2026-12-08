@@ -21,6 +21,7 @@ import { addBaleRows, planBaleRows } from './baleRows';
 import { addFurniture, addHandlers, planFeedZone } from './feedZone';
 import { addLine } from './lineMesh';
 import { buildTraffic, type Traffic } from './traffic';
+import { addLakes } from './lakes';
 import { addCanal, addCreek } from './waterways';
 import { addPowerWires } from './wires';
 import { addStrip } from './strips';
@@ -379,6 +380,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   for (const line of roadside.lines) addLine(tileOf, line);
   for (const creek of roadside.creeks) addCreek(tileOf, field, track, creek);
   for (const canal of roadside.canals) addCanal(tileOf, field, track, canal);
+  addLakes(tileOf, track);
   for (const junction of roadside.junctions)
     addArm(tileOf, field, track, junction.road, junction.mouth);
   for (const end of roadside.deadEnds) addArm(tileOf, field, track, end.road, end.mouth);
