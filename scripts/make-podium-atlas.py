@@ -11,7 +11,7 @@ where everything sits, src/render/podiumAtlas.generated.ts. Needs Pillow and rsv
 """
 import io, json, subprocess
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'brand-src'
@@ -55,7 +55,7 @@ def main():
         cells[key] = (tile(key), col * (TILE[0] + GUTTER), row * (TILE[1] + GUTTER))
     y = (len(PARTNERS) + per_row - 1) // per_row * (TILE[1] + GUTTER)
     mark = svg('dvr-cream.svg', 640)
-    wave = Image.open(SRC / 'club' / 'wave-tight.webp').convert('RGBA').resize((800, 500), Image.LANCZOS)
+    wave = Image.open(SRC / 'club' / 'wave-tight.webp').convert('RGBA').filter(ImageFilter.GaussianBlur(2.2)).resize((400, 250), Image.LANCZOS)
     cells['mark'] = (mark, 0, y)
     cells['wave'] = (wave, mark.width + GUTTER * 4, y)
     height = y + max(mark.height, wave.height)

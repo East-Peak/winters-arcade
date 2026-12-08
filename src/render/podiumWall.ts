@@ -124,10 +124,10 @@ function header(roster: Roster, view: WallView, top: number, scale: number): Wal
 export function wallLayout(roster: Roster | null, view: WallView): WallLayout | null {
   if (!roster) return null;
   const names = roster.sponsors.length + roster.partners.length;
-  const top = Math.min(view.top - 0.25, 5.9);
+  const top = view.top;
   const items = header(roster, view, top, names === 0 ? 1.5 : 1);
   if (names === 0) return { items };
-  let cursor = top - (roster.brand ? 1 : 0.62) - 0.3;
+  let cursor = top - (roster.brand ? (names === 0 ? 1.5 : 1) : 0.62) - 0.2;
   if (roster.sponsors.length > 0) {
     const y = cursor - SPONSOR.h / 2;
     // The winner stands in front of the middle: the first sponsors go either side of it.
@@ -258,7 +258,7 @@ export function paintWall(
   const wave = ATLAS_RECTS['wave'];
   if (art && wave) {
     // Tone on tone: the wave is laid over the ground, not on it.
-    ctx.globalAlpha = 0.6;
+    ctx.globalAlpha = 0.5;
     ctx.drawImage(art, wave[0], wave[1], wave[2], wave[3], 0, 0, pw, ph);
     ctx.globalAlpha = 1;
   }

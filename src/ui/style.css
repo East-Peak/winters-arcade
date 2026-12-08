@@ -1765,3 +1765,77 @@ body {
     width: min(100%, 440px);
   }
 }
+
+/*
+ * The results over the podium where the card cannot stand beside it (a tall screen, or a wide one too
+ * short for the 440 px card): the card is kept compact and low (portrait) or to the right (a phone on
+ * its side), so no rider is covered. The podium picture keeps the part of the screen the prize card had.
+ */
+@media (max-aspect-ratio: 23/20), (min-aspect-ratio: 23/20) and (max-height: 559px) {
+  .screen.over-podium {
+    align-content: end;
+    padding-block: 8px;
+    background: linear-gradient(
+      rgba(20, 18, 26, 0),
+      rgba(20, 18, 26, 0.55) 30%,
+      rgba(20, 18, 26, 0.85)
+    );
+  }
+  .screen.over-podium .card {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 5px;
+    gap: 5px 14px;
+  }
+  .screen.over-podium .card > * {
+    grid-column: 1 / -1;
+  }
+  .screen.over-podium .place-big {
+    grid-column: 1;
+    font-size: 44px;
+    line-height: 1;
+  }
+  .screen.over-podium .result-time {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0;
+    font-size: 20px;
+  }
+  .screen.over-podium .best {
+    font-size: 12px;
+    line-height: 1;
+  }
+  .screen.over-podium .board {
+    font-size: 14px;
+  }
+  .screen.over-podium .board td {
+    padding-block: 0;
+  }
+  .screen.over-podium .btn {
+    padding-block: 3px;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  .screen.over-podium .row {
+    gap: 8px;
+  }
+  .screen.over-podium .fine {
+    font-size: 11px;
+    line-height: 1.2;
+    margin: 0;
+  }
+}
+@media (min-aspect-ratio: 23/20) and (max-height: 559px) {
+  .screen.over-podium {
+    justify-items: end;
+    align-content: center;
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    background: linear-gradient(270deg, rgba(20, 18, 26, 0.72), rgba(20, 18, 26, 0) 70%);
+  }
+  .screen.over-podium .card {
+    width: min(100%, 37vw);
+  }
+  .screen.over-podium .row {
+    flex-wrap: wrap;
+  }
+}
