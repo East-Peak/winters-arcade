@@ -32,6 +32,14 @@ export function courseRoad(id: CourseId): readonly CoursePoint[] {
 
 export const COURSE_IDS: readonly CourseId[] = Object.keys(COURSES) as CourseId[];
 
+/**
+ * The courses the balance targets and the league are set for. A tool that measures "every course"
+ * by default takes these; a course not listed (Berkeley, for now) is still measured when named.
+ */
+export const COURSES_WITH_TARGETS: readonly CourseId[] = COURSE_IDS.filter(
+  (id) => id !== 'berkeley',
+);
+
 /** The course a bare `buildTrack` call rides, and the one the lab and goldens use unless told otherwise. */
 export const DEFAULT_COURSE_ID: CourseId = 'slice';
 

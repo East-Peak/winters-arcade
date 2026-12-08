@@ -1,4 +1,4 @@
-import { COURSE_IDS } from '../../track/courses';
+import { COURSE_IDS, COURSES_WITH_TARGETS } from '../../track/courses';
 import type { CourseId } from '../../track/course';
 import { parseOverride } from '../overrides';
 import { PERSONAS, type PersonaId } from '../personas';
@@ -46,9 +46,8 @@ export function parseLeagueArgs(argv: readonly string[]): LeagueArgs {
   let field: number | undefined;
   let laps: number | undefined;
   let races = 100;
-  // Berkeley has no enforced targets yet: the default league measures the two courses that do.
-  // `--course berkeley` still names it.
-  let courses: CourseId[] = COURSE_IDS.filter((id) => id !== 'berkeley');
+  // The default league measures the courses that have targets; `--course berkeley` still names it.
+  let courses: CourseId[] = [...COURSES_WITH_TARGETS];
   let styles: (PersonaId | StyleId)[] = [...STYLES];
   const set: string[] = [];
   let problem = 'slice-attacker';

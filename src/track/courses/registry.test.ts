@@ -2,7 +2,14 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { raceDistance } from '../course';
-import { COURSE_IDS, courseDefinition, lapChoices, loadTrack, PICKER_ORDER } from '.';
+import {
+  COURSE_IDS,
+  COURSES_WITH_TARGETS,
+  courseDefinition,
+  lapChoices,
+  loadTrack,
+  PICKER_ORDER,
+} from '.';
 
 describe('the course registry', () => {
   it('lists the courses, each definition carrying its own id', () => {
@@ -14,6 +21,12 @@ describe('the course registry', () => {
     const track = loadTrack('slice');
     expect(track.course).toBe(courseDefinition('slice'));
     expect(track.length).toBe(2000);
+  });
+
+  it('names the courses the balance targets are set for: all but Berkeley, which can still be named', () => {
+    expect(COURSES_WITH_TARGETS).toEqual(['slice', 'winters']);
+    for (const id of COURSES_WITH_TARGETS) expect(COURSE_IDS).toContain(id);
+    expect(COURSE_IDS).toContain('berkeley');
   });
 
   it('offers every course on the title once, the full lap first', () => {

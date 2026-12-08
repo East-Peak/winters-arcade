@@ -42,6 +42,7 @@ export type {
 } from './course';
 export {
   COURSE_IDS,
+  COURSES_WITH_TARGETS,
   courseDefinition,
   courseRoad,
   DEFAULT_COURSE_ID,
