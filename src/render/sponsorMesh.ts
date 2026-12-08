@@ -103,12 +103,13 @@ export function signGeometry(signs: readonly Faces[], layout: AtlasLayout): Buff
         p.z + dz,
       ];
       const swatch = [mid, mid, mid, mid] as const;
-      // Four sides (outward-facing, counter-clockwise from outside) and the top.
-      corners([at(-r, lo, -r), at(r, lo, -r), at(r, hi, -r), at(-r, hi, -r)], swatch);
-      corners([at(r, lo, -r), at(r, lo, r), at(r, hi, r), at(r, hi, -r)], swatch);
-      corners([at(r, lo, r), at(-r, lo, r), at(-r, hi, r), at(r, hi, r)], swatch);
-      corners([at(-r, lo, r), at(-r, lo, -r), at(-r, hi, -r), at(-r, hi, r)], swatch);
-      corners([at(-r, hi, -r), at(r, hi, -r), at(r, hi, r), at(-r, hi, r)], swatch);
+      // Four sides and the top: the corners are listed one way round and wound the other, so each face looks outward.
+      const wall = (c: [number, number, number][]): void => corners(c.reverse(), swatch);
+      wall([at(-r, lo, -r), at(r, lo, -r), at(r, hi, -r), at(-r, hi, -r)]);
+      wall([at(r, lo, -r), at(r, lo, r), at(r, hi, r), at(r, hi, -r)]);
+      wall([at(r, lo, r), at(-r, lo, r), at(-r, hi, r), at(r, hi, r)]);
+      wall([at(-r, lo, r), at(-r, lo, -r), at(-r, hi, -r), at(-r, hi, r)]);
+      wall([at(-r, hi, -r), at(r, hi, -r), at(r, hi, r), at(-r, hi, r)]);
     }
   }
   const g = new BufferGeometry();

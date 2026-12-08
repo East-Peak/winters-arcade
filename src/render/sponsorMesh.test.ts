@@ -77,4 +77,23 @@ describe('the geometry of the sponsor signs', () => {
     const g = signGeometry([{ quads: [quad()], posts: [post] }], layout);
     expect(g.boundingSphere!.radius).toBeGreaterThan(2);
   });
+
+  it("winds every face of a post so it looks outward, away from the post's own middle", () => {
+    const g = signGeometry([{ quads: [], posts: [post] }], layout);
+    const at = (i: number): Vector3 =>
+      new Vector3(
+        g.getAttribute('position').getX(i),
+        g.getAttribute('position').getY(i),
+        g.getAttribute('position').getZ(i),
+      );
+    const middle = new Vector3(post.x, (post.y0 + post.y1) / 2, post.z);
+    const index = g.index!;
+    expect(index.count).toBe(30);
+    for (let t = 0; t < index.count; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => at(index.getX(t + k)));
+      const normal = b!.clone().sub(a!).cross(c!.clone().sub(a!));
+      const centre = a!.clone().add(b!).add(c!).divideScalar(3);
+      expect(normal.dot(centre.sub(middle)), `triangle ${t / 3}`).toBeGreaterThan(0);
+    }
+  });
 });
