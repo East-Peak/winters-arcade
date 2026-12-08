@@ -47,7 +47,7 @@ function tile(roster: Roster, name: string, tier: 'sponsor' | 'partner'): HTMLEl
 /** Puts the Sponsors button into `mount`; the panel opens over `mount` too, so it must be positioned. */
 export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
   const roster = clubSponsors();
-  const button = el('button', 'club-sponsors-btn', COPY.sponsors);
+  const button = el('button', 'plate club-sponsors-btn', COPY.sponsors);
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'false');
