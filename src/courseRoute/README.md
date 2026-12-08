@@ -42,3 +42,52 @@ recipe and cache together to preserve reproducibility. GPX has one track named
 `lap`, six-decimal coordinates, and elevations in meters to one decimal place.
 Printed distance and positive elevation gain use that serialized precision, with
 no elevation smoothing; climb can differ with sampling density and terrain data.
+
+## Trace a supplied recording or route
+
+```sh
+npm run course:trace copper-circuit -- --from recording.gpx --name "Copper Circuit" --note "Supplied shared route"
+```
+
+This local tool writes `courses-src/<id>/route.gpx`, `recipe.json`, and `SOURCES.md`.
+It does not request routing or elevation services. Any existing output file requires
+`--force`. The recipe is a thinned reference copy (at most 100 waypoints), **not an
+input to re-run through `course:route`**: routing would change the traced line.
+
+The importer accepts one continuous GPX track segment or route, up to 20 MB.
+Only latitude, longitude, and optional elevation survive. Metadata, names,
+authors, links, timestamps, and extensions are discarded. XML declarations and
+comments are ignored; DTDs and custom entities are rejected. Multiple segments
+are rejected rather than joined across an unrecorded gap. Processing is bounded to 1,000,000
+detection samples and 10 million simplification comparisons; overly complex
+geometry fails explicitly. Output must also fit the downstream 8 MB GPX limit.
+
+For repeated loops, nearby returns in the same direction after at least 300 m
+vote for a lap distance. Sparse edges are interpolated to 5 m first so returns
+can match even when the original samples fall at different positions. The tool lists complete laps and their lengths, then
+chooses an interior lap closest to the median length (ties favor the middle).
+Use `--lap N` to select a listed lap, numbered from 1. Lead-ins and incomplete
+trailing laps are excluded when repetition is detected. Without repetition,
+the whole recording is used: endpoints within 30 m imply a loop, otherwise a
+point-to-point. Lap detection is a geometric heuristic; check the reported count
+and length, especially with crossings, sparse samples, or GPS drift.
+
+Use `--shape loop|out-and-back|point-to-point` to override the shape. Explicit
+out-and-back and point-to-point inputs use the whole recording. A loop must end
+within 30 m of its start; the seam is interpolated at the same spacing as the lap.
+An out-and-back recording must include both directions, return within 30 m, and
+retrace the outbound line within 20 m at matching distances. Its outbound half
+is cleaned and mirrored exactly to satisfy the course ring format.
+
+Stationary samples within 0.5 m are removed. Light smoothing moves each interior
+sample by at most 0.75 m; simplification allows another 0.6 m of lateral error
+and 0.25 m of elevation error. Corners are retained and edges subdivided to at
+most 10 m spacing. Elevations come from the supplied file and are interpolated;
+missing values become zero with a warning in the report and sources. Direction
+uses signed area for loops; open routes and out-and-backs report “not applicable.”
+Reported length and height range use the serialized GPX precision.
+
+`--name` sets the recipe name; `--note` supplies the provenance text in
+`SOURCES.md`. Neither value is taken from input metadata, and the input filename
+is not copied into generated files. With no name or note, neutral defaults are
+used. Keep private information out of these explicit options.

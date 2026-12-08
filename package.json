@@ -27,6 +27,7 @@
     "balance": "node scripts/balance.mjs",
     "course:draft": "node scripts/course-draft.mjs",
     "course:ring": "node scripts/course-ring.mjs",
+    "course:trace": "node scripts/course-trace.mjs",
     "course:route": "node scripts/course-route.mjs",
     "course:extract-job": "node scripts/course-extract-job.mjs",
     "course:sheet": "node scripts/course-sheet.mjs",
