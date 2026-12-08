@@ -107,6 +107,7 @@
     {
       "id": "cantelow",
       "name": "Cantelow",
+      "rank": "decisive",
       "foot": 15933,
       "summit": 22531,
       "main": true,

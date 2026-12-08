@@ -2,9 +2,30 @@ import { describe, expect, it } from 'vitest';
 import { chooseKomClimb } from './kom';
 
 const climbs = [
-  { id: 'castro', name: 'Castro Ranch Road', footM: 100, summitM: 300, main: false },
-  { id: 'mama', name: 'Mama Bear', footM: 1000, summitM: 1200, main: false },
-  { id: 'papa', name: 'Papa Bear', footM: 2000, summitM: 2500, main: true },
+  {
+    id: 'castro',
+    name: 'Castro Ranch Road',
+    footM: 100,
+    summitM: 300,
+    main: false,
+    rank: 'named' as const,
+  },
+  {
+    id: 'mama',
+    name: 'Mama Bear',
+    footM: 1000,
+    summitM: 1200,
+    main: false,
+    rank: 'named' as const,
+  },
+  {
+    id: 'papa',
+    name: 'Papa Bear',
+    footM: 2000,
+    summitM: 2500,
+    main: true,
+    rank: 'decisive' as const,
+  },
 ];
 
 describe('chooseKomClimb', () => {

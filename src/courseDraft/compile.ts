@@ -2,7 +2,7 @@ import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import { findCorners } from './corners';
 import { chooseKomClimb } from './kom';
-import { buildSectors, realToGame } from './mapping';
+import { buildSectors, realToGame, sectorLengths, type SectorLength } from './mapping';
 import { applyOverrides } from './overrides';
 import { placeStock, positionOf } from './pieces';
 import { resolveFacts, type CourseSource, type EventCard, type SectionKind } from './source';
@@ -30,6 +30,8 @@ export interface Draft {
   readonly lapRealM: number;
   readonly lapGameM: number;
   readonly sectors: readonly SectorConfig[];
+  /** The sectors a floor (a climb's rank, the feed piece) made longer than the density gives. */
+  readonly lengthened: readonly SectorLength[];
   readonly pieces: readonly SetPiece[];
   /** What the rules could not place, and why. */
   readonly skipped: readonly string[];
@@ -128,6 +130,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     lapRealM: facts.lapM,
     lapGameM,
     sectors,
+    lengthened: sectorLengths(facts).filter((l) => l.floor !== undefined),
     pieces,
     sections: facts.sections.map(({ id, name, kind }) => ({ id, name, kind })),
     climbs: facts.climbs.map(({ id, name, footM, summitM }) => ({ id, name, footM, summitM })),

@@ -57,6 +57,33 @@ describe('parseSource', () => {
     expect(() => parseSource(bad)).toThrow(/junction "castro-ranch-road"/);
   });
 
+  it('reads the rank of each climb, and a hand-set game length', () => {
+    const src = parseSource(berkeley);
+    const rank = Object.fromEntries(src.climbs.map((c) => [c.id, c.rank]));
+    expect(rank).toEqual({
+      'castro-ranch': 'named',
+      'mama-bear': 'named',
+      'papa-bear': 'decisive',
+      'baby-bear': 'kicker',
+    });
+    const f = resolveFacts(src, 30116);
+    expect(f.climbs.find((c) => c.id === 'papa-bear')!.rank).toBe('decisive');
+    const set = clone();
+    set.climbs[2].gameLengthM = 640;
+    expect(resolveFacts(parseSource(set), 30116).climbs[2]!.gameLengthM).toBe(640);
+  });
+
+  it('rejects a rank it does not know, and a game length the engine cannot ride', () => {
+    const bad = clone();
+    bad.climbs[0].rank = 'epic';
+    expect(() => parseSource(bad)).toThrow(/climb "castro-ranch".*rank/);
+    for (const v of [0, -50, 123]) {
+      const len = clone();
+      len.climbs[0].gameLengthM = v;
+      expect(() => parseSource(len)).toThrow(/gameLengthM/);
+    }
+  });
+
   it('rejects a section with a gap before it', () => {
     const bad = clone();
     bad.sections[3].from = 8.0;

@@ -69,7 +69,7 @@ export function runDraft(input: RunInput): Record<string, string> {
       rows,
       flags,
       notes: draft.notes,
-      lengthRule: lengthRuleLines(),
+      lengthRule: lengthRuleLines(draft.lengthened),
       races: { finishGameM: draft.finish.gameM, climbName: finishClimb?.name },
       ...(baseline && input.baseline && { baseline, baselineName: input.baseline.name }),
     }),

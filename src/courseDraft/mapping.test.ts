@@ -6,10 +6,14 @@ import {
   FEED_SECTOR_MIN_GAME_M,
   KIND_TABLE,
   MIN_SECTOR_GAME_M,
+  RANK_FLOOR_GAME_M,
+  sectorLengths,
   buildSectors,
   gameToReal,
   realToGame,
 } from './mapping';
+import wintersJson from '../../courses-src/winters/course.json';
+import wintersRoad from '../data/course-profile.json';
 import { lapTrack, parseGpx } from './gpx';
 import { steepestUphill } from './grades';
 import { resample } from './resample';
@@ -103,9 +107,74 @@ describe('buildSectors', () => {
     expect(descent).toMatchObject({ turnScale: 1, maxCurvature: 1 / 70, musicLift: 2 });
   });
 
-  it('gives a short kicker the minimum rather than a few metres', () => {
-    const baby = sectors.find((s) => s.name === 'baby-bear')!;
+  it('gives a short sector with no rank the minimum rather than a few metres', () => {
+    const noRank = { ...facts, climbs: facts.climbs.filter((c) => c.id !== 'baby-bear') };
+    const baby = buildSectors(noRank, road).find((s) => s.name === 'baby-bear')!;
     expect(baby.gameEnd - baby.gameStart).toBe(MIN_SECTOR_GAME_M);
+  });
+
+  it('gives a climb a floor by rank: decisive 500, named 300, kicker 150', () => {
+    expect(RANK_FLOOR_GAME_M).toEqual({ decisive: 500, named: 300, kicker: 150 });
+    const len = (name: string) => {
+      const s = sectors.find((x) => x.name === name)!;
+      return s.gameEnd - s.gameStart;
+    };
+    expect(len('papa-bear')).toBe(500);
+    expect(len('mama-bear')).toBe(300);
+    expect(len('baby-bear')).toBe(150);
+  });
+
+  it('takes the density length where it is longer than the floor', () => {
+    const castro = sectors.find((s) => s.name === 'castro-ranch-road')!;
+    expect(castro.gameEnd - castro.gameStart).toBe(450);
+  });
+
+  it('lets a hand-set gameLengthM on a climb set the length outright', () => {
+    const set = {
+      ...facts,
+      climbs: facts.climbs.map((c) => (c.id === 'papa-bear' ? { ...c, gameLengthM: 640 } : c)),
+    };
+    const papa = buildSectors(set, road).find((s) => s.name === 'papa-bear')!;
+    expect(papa.gameEnd - papa.gameStart).toBe(640);
+    const short = {
+      ...facts,
+      climbs: facts.climbs.map((c) => (c.id === 'papa-bear' ? { ...c, gameLengthM: 200 } : c)),
+    };
+    const p2 = buildSectors(short, road).find((s) => s.name === 'papa-bear')!;
+    expect(p2.gameEnd - p2.gameStart).toBe(200);
+  });
+
+  it('matches a climb to the section it lies in, though their ids differ', () => {
+    const lens = sectorLengths(facts);
+    // Castro Ranch Road is a named climb, but its density length (450) is over the 300 floor.
+    expect(lens.find((l) => l.id === 'castro-ranch-road')).toMatchObject({
+      densityM: 450,
+      gameM: 450,
+    });
+    expect(lens.find((l) => l.id === 'castro-ranch-road')!.floor).toBeUndefined();
+    expect(lens.find((l) => l.id === 'papa-bear')).toMatchObject({
+      densityM: 190,
+      gameM: 500,
+      floor: 'decisive climb',
+    });
+    expect(lens.find((l) => l.id === 'baby-bear')).toMatchObject({
+      densityM: 100,
+      gameM: 150,
+      floor: 'named kicker',
+    });
+    expect(lens.find((l) => l.id === 'san-pablo-dam-road')!.floor).toBeUndefined();
+  });
+
+  it('shows no floor on Winters: the Cantelow climb is 800 and the feed 300, as shipped', () => {
+    const wf = resolveFacts(parseSource(wintersJson), 40100);
+    const ws = buildSectors(wf, wintersRoad);
+    const len = (name: string) => {
+      const s = ws.find((x) => x.name === name)!;
+      return s.gameEnd - s.gameStart;
+    };
+    expect(len('climb')).toBe(800);
+    expect(len('feed')).toBe(300);
+    expect(sectorLengths(wf).find((l) => l.id === 'climb')!.floor).toBeUndefined();
   });
 
   it('sizes sectors of one kind by their real length: Papa Bear over Mama Bear over Baby Bear', () => {
@@ -121,12 +190,12 @@ describe('buildSectors', () => {
     expect(len('castro-ranch-road')).toBe(Math.round((3692 * KIND_TABLE.climb.density) / 10) * 10);
   });
 
-  it('no longer sets the four short Berkeley sections to one length', () => {
-    const lens = ['bear-creek-road', 'mama-bear', 'papa-bear', 'baby-bear'].map((n) => {
+  it('no longer sets the short Berkeley climbs to one length', () => {
+    const lens = ['mama-bear', 'papa-bear', 'baby-bear'].map((n) => {
       const s = sectors.find((x) => x.name === n)!;
       return s.gameEnd - s.gameStart;
     });
-    expect(new Set(lens).size).toBe(4);
+    expect(new Set(lens).size).toBe(3);
   });
 
   it('gives the sector that ends at the feed zone room for the 300 m feed piece', () => {

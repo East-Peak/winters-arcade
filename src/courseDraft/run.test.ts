@@ -116,7 +116,7 @@ describe('runDraft on the shipped Winters course', () => {
   it('sets Berkeley beside Winters as shipped', () => {
     const berkeleyOut = runDraft({ ...berkeley, baseline });
     expect(berkeleyOut['report.md']).toContain('Winters (as shipped)');
-    expect(berkeleyOut['report.md']).toContain('| Lap length, game metres | 4710 | 6000 |');
+    expect(berkeleyOut['report.md']).toContain('| Lap length, game metres | 5230 | 6000 |');
   });
 
   it('gives the race lengths for 1, 2 and 3 times up Papa Bear, the finish being short of the lap line', () => {
@@ -142,6 +142,25 @@ describe('runDraft on the shipped Winters course', () => {
     expect(text).toMatch(/Climb and kicker: 0\.121 game metres per real metre/);
     expect(text).toMatch(/Cantelow climb/);
     expect(text).toMatch(/floor of 100 game metres/);
+    expect(text).toMatch(/decisive 500, named 300, kicker 150/);
+    expect(text).toMatch(/gameLengthM/);
+    // The engine reading: no real minimum, only a positive span in whole steps.
+    expect(text).toMatch(/engine.*5 m step/i);
+  });
+
+  it('lists every sector a floor lengthened, with its density length beside it', () => {
+    const text = runDraft({ ...berkeley, baseline })['report.md'] as string;
+    expect(text).toContain('Lengthened by a floor:');
+    expect(text).toContain('Papa Bear and the finish: 190 by density, 500 as a decisive climb');
+    expect(text).toContain('Mama Bear: 140 by density, 300 as a named climb');
+    expect(text).toContain('Baby Bear: 100 by density, 150 as a named kicker');
+    expect(text).not.toMatch(/Castro Ranch Road: \d+ by density/);
+  });
+
+  it('lengthens only the feed sector on Winters, where Cantelow is already 800', () => {
+    const text = out['report.md'] as string;
+    expect(text).toContain('Feed zone: 100 by density, 300 as a feed piece');
+    expect(text).not.toMatch(/Cantelow climb: \d+ by density/);
   });
 
   it('refuses a baseline that has no shipped course', () => {

@@ -68,6 +68,14 @@ describe('compileDraft on the Berkeley Hills files', () => {
     }
   });
 
+  it('records the sectors a floor lengthened, with the density length', () => {
+    expect(draft.lengthened.map((l) => [l.id, l.densityM, l.gameM, l.floor])).toEqual([
+      ['mama-bear', 140, 300, 'named climb'],
+      ['papa-bear', 190, 500, 'decisive climb'],
+      ['baby-bear', 100, 150, 'named kicker'],
+    ]);
+  });
+
   it('places two primes on the rolling stretches, 400 m from the feed, KOM and finish', () => {
     const primes = draft.pieces.filter((p) => p.kind === 'prime') as { at: number }[];
     expect(primes).toHaveLength(2);
@@ -94,6 +102,7 @@ describe('compileDraft on the Berkeley Hills files', () => {
       'Castro Ranch Road',
       'Mama Bear',
       'Papa Bear',
+      'Baby Bear',
     ]);
     expect(draft.landmarks.map((l) => l.name)).toEqual(['Briones Dam', 'Finish banner']);
   });

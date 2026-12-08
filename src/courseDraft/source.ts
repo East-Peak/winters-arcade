@@ -25,6 +25,9 @@ export interface Section extends Sourced {
   readonly kind: SectionKind;
   readonly note?: string;
 }
+export type ClimbRank = 'decisive' | 'named' | 'kicker';
+export const CLIMB_RANKS: readonly ClimbRank[] = ['decisive', 'named', 'kicker'];
+
 export interface Climb extends Sourced {
   readonly id: string;
   readonly name: string;
@@ -32,6 +35,10 @@ export interface Climb extends Sourced {
   readonly summit: number;
   /** The decisive climb: the KOM stands at its top. */
   readonly main?: boolean;
+  /** How much of a race the climb is: sets the floor on its game length. Absent: named. */
+  readonly rank?: ClimbRank;
+  /** A hand-set game length for the climb's sector, which replaces the density and the floor. */
+  readonly gameLengthM?: number;
   readonly note?: string;
 }
 export interface Landmark extends Sourced {
@@ -195,6 +202,13 @@ export function parseSource(raw: unknown): CourseSource {
     sourced(c, `climb "${id}"`);
     within(num(c, 'foot', `climb "${id}"`), `climb "${id}" foot`);
     within(num(c, 'summit', `climb "${id}"`), `climb "${id}" summit`);
+    if (c['rank'] !== undefined && !CLIMB_RANKS.includes(c['rank'] as ClimbRank))
+      fail(`climb "${id}" has rank "${String(c['rank'])}"; use decisive, named or kicker`);
+    if (c['gameLengthM'] !== undefined) {
+      const g = c['gameLengthM'];
+      if (typeof g !== 'number' || !(g > 0) || g % 5 !== 0)
+        fail(`climb "${id}" needs a "gameLengthM" that is a positive multiple of 5`);
+    }
   }
   if (climbs.filter((c) => c['main'] === true).length !== 1)
     fail('exactly one climb must be the main climb');
@@ -238,6 +252,8 @@ export interface Facts {
     footM: number;
     summitM: number;
     main: boolean;
+    rank: ClimbRank;
+    gameLengthM?: number;
   }[];
   readonly landmarks: readonly { id: string; name: string; atM: number }[];
   readonly junctions: readonly { id: string; name: string; atM: number }[];
@@ -267,6 +283,8 @@ export function resolveFacts(src: CourseSource, routeLengthM: number): Facts {
     footM: m(c.foot),
     summitM: m(c.summit),
     main: c.main === true,
+    rank: c.rank ?? 'named',
+    ...(c.gameLengthM !== undefined && { gameLengthM: c.gameLengthM }),
   }));
   const landmarks = src.landmarks.map((l) => ({ id: l.id, name: l.name, atM: m(l.at) }));
   const junctions = src.junctions.map((j) => ({ id: j.id, name: j.name, atM: m(j.at) }));

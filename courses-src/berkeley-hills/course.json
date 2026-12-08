@@ -118,6 +118,7 @@
     {
       "id": "castro-ranch",
       "name": "Castro Ranch Road",
+      "rank": "named",
       "foot": 5.4,
       "summit": 7.0,
       "source": "course-page",
@@ -126,6 +127,7 @@
     {
       "id": "mama-bear",
       "name": "Mama Bear",
+      "rank": "named",
       "foot": 11.9,
       "summit": 12.6,
       "source": "course-page"
@@ -133,11 +135,21 @@
     {
       "id": "papa-bear",
       "name": "Papa Bear",
+      "rank": "decisive",
       "foot": 14.6,
       "summit": 15.6,
       "main": true,
       "source": "course-page",
       "note": "Decisive climb: the race report says it is usually decided here, and the finish is near its top."
+    },
+    {
+      "id": "baby-bear",
+      "name": "Baby Bear",
+      "rank": "kicker",
+      "foot": 18.5,
+      "summit": 18.76,
+      "source": "course-page",
+      "note": "The organizer's last section, +90 ft in 0.3 mi back up to the dam road; a short kicker, listed so its sector gets the kicker floor."
     }
   ],
   "landmarks": [
