@@ -40,8 +40,8 @@
       "id": "cal-aggie-criterium",
       "name": "Cal Aggie Criterium",
       "shape": "loop",
-      "lapM": 1604.3994394458778,
-      "climbM": 4.8999999999999995,
+      "lapM": 1812.7160247921145,
+      "climbM": 7.000000000000002,
       "source": "route",
       "maxHeightM": 3
     },
@@ -139,8 +139,8 @@
       "id": "sgw-land-park-criterium",
       "name": "SGW Land Park Criterium",
       "shape": "loop",
-      "lapM": 1604.3994394458778,
-      "climbM": 4.8999999999999995,
+      "lapM": 1812.7160247921145,
+      "climbM": 7.000000000000002,
       "source": "route",
       "maxHeightM": 3
     },
