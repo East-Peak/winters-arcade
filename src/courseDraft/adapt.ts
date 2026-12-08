@@ -9,6 +9,8 @@ import { OSM_CREDIT } from './review';
  * winds, how long a race takes) stays with whoever puts the course in the game.
  */
 export interface GameCourseData {
+  /** Pass to readouts with the road points; absent keeps the existing closed outline. */
+  readonly outlineClosed?: false;
   readonly generator: string;
   readonly inputs: Draft['inputs'];
   readonly id: string;
@@ -67,10 +69,11 @@ export function adaptDraft(draft: Draft): GameCourseData {
         );
   const climb = onFinish ?? onKom;
   const miles = climb ? oneDecimal((climb.summitM - climb.footM) / draft.metresPerMile) : '';
-  const tail = onFinish ? 'FINISH' : 'KOM';
+  const tail = onFinish || !kom ? 'FINISH' : 'KOM';
   const decisive: Landmark | null = onFinish ? { piece: 'finish' } : kom ? { piece: kom.id } : null;
   return {
     generator: draft.generator,
+    ...(draft.outlineClosed === false && { outlineClosed: false as const }),
     inputs: draft.inputs,
     id: draft.id,
     about: {

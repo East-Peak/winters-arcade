@@ -36,10 +36,11 @@ export function toPoints(loop: readonly LoopPoint[]): LocalPoint[] {
 const mod = (a: number, n: number): number => ((a % n) + n) % n;
 
 /** Length of the loop, closing the gap from the last point back to the first. */
-export function loopLength(loop: readonly LoopPoint[]): number {
+export function loopLength(loop: readonly LoopPoint[], closed = true): number {
   const last = loop[loop.length - 1];
   const first = loop[0];
   if (!last || !first) return 0;
+  if (!closed) return last.m;
   const [a, b] = projectPoints([last, first]) as [LocalPoint, LocalPoint];
   return last.m + Math.hypot(a.x - b.x, a.n - b.n);
 }
@@ -50,10 +51,11 @@ export function pointAtRealMetres(
   pts: readonly LocalPoint[],
   m: number,
   L: number = loopLength(loop),
+  closed = true,
 ): LocalPoint {
   const first = pts[0];
   if (!first || L <= 0) return { x: 0, n: 0 };
-  const at = mod(m, L);
+  const at = closed ? mod(m, L) : Math.max(0, Math.min(L, m));
   let a = 0;
   let b = loop.length - 1;
   if (at >= (loop[b] as LoopPoint).m) a = b;
@@ -79,8 +81,18 @@ export function sliceSegment(
   fromM: number,
   toM: number,
   L: number = loopLength(loop),
+  closed = true,
 ): LocalPoint[] {
   if (L <= 0) return [];
+  if (!closed) {
+    const from = Math.max(0, Math.min(L, fromM));
+    const to = Math.max(from, Math.min(L, toM));
+    return [
+      pointAtRealMetres(loop, pts, from, L, false),
+      ...loop.flatMap((p, i) => (p.m > from && p.m < to ? [pts[i]!] : [])),
+      pointAtRealMetres(loop, pts, to, L, false),
+    ];
+  }
   const start = mod(fromM, L);
   const span = toM - fromM >= L ? L : mod(toM - fromM, L);
   const inside = loop

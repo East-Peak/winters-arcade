@@ -1,6 +1,6 @@
 /** Corner minimap: the real loop, the part the course covers in gold, its marks, and the player. */
 import type { Readout } from '../../game/readout';
-import { firstOccurrence, lapLength, pieces, realSpan } from '../../track/course';
+import { lapLength, pieces, realSpan } from '../../track/course';
 import { lapPosition } from '../../track/query';
 import { type Track } from '../../track/types';
 import { el } from '../dom';
@@ -35,19 +35,20 @@ const polyline = (pts: readonly ScreenPoint[]): string =>
 /** Start and finish closer than this (box units) are one mark: a lap that comes back to its start. */
 const MARKS_TOGETHER = 6;
 
-export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap {
+export function createMinimap(track: Track, loop: readonly LoopPoint[], closed = true): Minimap {
   const { course } = track;
   const slice = realSpan(course);
   const pts = toPoints(loop);
-  const length = loopLength(loop);
+  const length = loopLength(loop, closed);
   const fit = fitOutline(pts, MAP_BOX);
   // The loop is closed back to its first point so the seam is not left open.
-  const outline = pts.length > 0 ? [...fit.points, fit.points[0] as ScreenPoint] : [];
-  const sliced = sliceSegment(loop, pts, slice[0], slice[1], length).map(fit.map);
+  const outline =
+    closed && pts.length > 0 ? [...fit.points, fit.points[0] as ScreenPoint] : fit.points;
+  const sliced = sliceSegment(loop, pts, slice[0], slice[1], length, closed).map(fit.map);
 
   // Where the course starts, its feed zone and its line, on the same outline.
   const markAt = (s: number): ScreenPoint =>
-    fit.map(pointAtRealMetres(loop, pts, gameToRealMetres(course.sectors, s), length));
+    fit.map(pointAtRealMetres(loop, pts, gameToRealMetres(course.sectors, s), length, closed));
   const mark = (kind: string, at: ScreenPoint, r: number): SVGElement =>
     svg('circle', { class: `wr-map-mark wr-map-${kind}`, r, cx: round(at.x), cy: round(at.y) });
   const first = markAt(0);
@@ -57,10 +58,10 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
     pts.length === 0
       ? []
       : [
-          ...(Math.hypot(first.x - last.x, first.y - last.y) < MARKS_TOGETHER
+          ...(closed && Math.hypot(first.x - last.x, first.y - last.y) < MARKS_TOGETHER
             ? []
             : [mark('start', first, 3.4)]),
-          mark('feed', markAt(firstOccurrence(course, 'feed').handUp), 3),
+          ...pieces(course, 'feed').map((feed) => mark('feed', markAt(feed.handUp), 3)),
           mark('finish', last, 4),
         ];
 
@@ -75,7 +76,8 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
     placed.clear();
     if (pts.length === 0) return;
     for (const m of list) {
-      const lap = (m.kind === 'pad' ? m.from + (m.to - m.from) / 2 : m.at) % lapLength(course);
+      const distance = m.kind === 'pad' ? m.from + (m.to - m.from) / 2 : m.at;
+      const lap = closed ? distance % lapLength(course) : distance;
       const node = mark(m.kind, markAt(lap), 2.8);
       placed.set(m.id, node);
       you.before(node);
@@ -108,7 +110,7 @@ export function createMinimap(track: Track, loop: readonly LoopPoint[]): Minimap
       syncMarks(list);
       if (pts.length === 0) return;
       const metres = gameToRealMetres(track.course.sectors, lapPosition(track, readout.s));
-      const at = fit.map(pointAtRealMetres(loop, pts, metres, length));
+      const at = fit.map(pointAtRealMetres(loop, pts, metres, length, closed));
       setX(round(at.x));
       setY(round(at.y));
     },

@@ -22,6 +22,8 @@ export interface CompileInput {
 }
 
 export interface Draft {
+  /** Absent means a closed real outline, independent of the playable road. */
+  readonly outlineClosed?: false;
   readonly generator: string;
   readonly inputs: { readonly routeSha256: string; readonly courseSha256: string };
   readonly id: string;
@@ -86,8 +88,8 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
 
   const main = facts.climbs.find((c) => c.main);
-  if (!main) throw new RangeError('course: no main climb');
-  const kom = chooseKomClimb(facts.climbs, facts.finishM);
+  if (facts.climbs.length > 0 && !main) throw new RangeError('course: no main climb');
+  const kom = main ? chooseKomClimb(facts.climbs, facts.finishM) : undefined;
   const kinds = new Map(facts.sections.map((s) => [s.id, s.kind]));
   const stretches: [number, number][] = [];
   for (const s of sectors) {
@@ -106,8 +108,10 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     lap: lapGameM,
     finish: toGame(facts.finishM),
     feedEnd: toGame(facts.feedM),
-    kom: { at: toGame(kom.climb.summitM), label: `KOM · ${kom.climb.name.toUpperCase()}` },
-    mainFoot: toGame(main.footM),
+    ...(kom && {
+      kom: { at: toGame(kom.climb.summitM), label: `KOM · ${kom.climb.name.toUpperCase()}` },
+    }),
+    ...(main && { mainFoot: toGame(main.footM) }),
     corners: corners.map((c) => c.gameM),
     stretches,
     climbs: climbRanges(sectors, kinds),
@@ -125,6 +129,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const { name, promoter, place, since, link } = source.event;
   return {
     generator: GENERATOR,
+    ...(!source.route.closed && { outlineClosed: false as const }),
     inputs: { routeSha256: hashes.route, courseSha256: hashes.course },
     id: source.id,
     event: { name, promoter, place, since, link },
@@ -147,7 +152,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     landmarks: facts.landmarks.map((l) => ({ id: l.id, name: l.name, realM: l.atM })),
     metresPerMile: source.units === 'miles' ? facts.lapM / source.route.lapLength : METRES_PER_MILE,
     skipped,
-    notes: kom.note ? [kom.note] : [],
+    notes: kom?.note ? [kom.note] : [],
     finish: { realM: facts.finishM, gameM: toGame(facts.finishM), lapLineGameM: lapGameM },
     corners,
     anchors: Object.fromEntries(

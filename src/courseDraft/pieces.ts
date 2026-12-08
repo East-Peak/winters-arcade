@@ -6,9 +6,9 @@ export interface Placement {
   readonly finish: number;
   /** The feed zone ends here: the foot of the climb it feeds. */
   readonly feedEnd: number;
-  readonly kom: { readonly at: number; readonly label: string };
+  readonly kom?: { readonly at: number; readonly label: string };
   /** The foot of the main climb. */
-  readonly mainFoot: number;
+  readonly mainFoot?: number;
   /** Sharp corners, game metres. */
   readonly corners: readonly number[];
   /** The rolling stretches (neither climb nor descent) as game-metre ranges, adjoining sections joined. */
@@ -100,12 +100,21 @@ export function placeStock(input: Placement): Stock {
     kind: 'feed',
     id: 'feed',
     start: Math.max(0, feedEnd - FEED_LENGTH),
-    handUp: Math.max(0, feedEnd - FEED_LENGTH) + FEED_LENGTH / 2,
+    handUp: (Math.max(0, feedEnd - FEED_LENGTH) + feedEnd) / 2,
     end: feedEnd,
   };
   const fixed: SetPiece[] = [
     feed,
-    { kind: 'kom', id: 'summit', at: Math.round(input.kom.at), label: input.kom.label },
+    ...(input.kom
+      ? [
+          {
+            kind: 'kom' as const,
+            id: 'summit',
+            at: Math.round(input.kom.at),
+            label: input.kom.label,
+          },
+        ]
+      : []),
     { kind: 'kite', id: 'kite', at: Math.max(0, finishAt - KITE_BEFORE_FINISH) },
     { kind: 'finish', id: 'finish', at: finishAt },
   ];
@@ -115,7 +124,7 @@ export function placeStock(input: Placement): Stock {
   // Primes: the middle of the longest rolling stretches, moved along the stretch until clear.
   const primeClear = (at: number): boolean =>
     (at <= feed.start - PRIME_CLEAR || at >= feed.end + PRIME_CLEAR) &&
-    Math.abs(at - input.kom.at) >= PRIME_CLEAR &&
+    (!input.kom || Math.abs(at - input.kom.at) >= PRIME_CLEAR) &&
     Math.abs(at - finishAt) >= PRIME_CLEAR;
   const primeAts: number[] = [];
   const longest = [...input.stretches].sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
@@ -149,7 +158,7 @@ export function placeStock(input: Placement): Stock {
       range[1] <= (climbPad ? finishAt - FINISH_PAD_CLEAR : kite) &&
       !overlaps(range, [kite, kite], CUP_PIECE_CLEAR) &&
       !overlaps(range, [feed.start, feed.end], FEED_CLEAR) &&
-      !overlaps(range, [input.kom.at, input.kom.at], CUP_PIECE_CLEAR) &&
+      (!input.kom || !overlaps(range, [input.kom.at, input.kom.at], CUP_PIECE_CLEAR)) &&
       (onClimb(range) || !input.corners.some((c) => overlaps(range, [c, c], PAD_CORNER_CLEAR))) &&
       !primeAts.some((p) => overlaps(range, [p, p], PRIME_PAD_CLEAR)) &&
       !pads.some((p) => p.kind === 'pad' && overlaps(range, [p.from, p.to], PAD_GAP))
@@ -172,7 +181,7 @@ export function placeStock(input: Placement): Stock {
     );
   };
   addPad('pad-early', EARLY_PAD_AT);
-  addPad('pad-climb', input.mainFoot + CLIMB_PAD_AFTER, true);
+  if (input.mainFoot !== undefined) addPad('pad-climb', input.mainFoot + CLIMB_PAD_AFTER, true);
   for (let k = 1; EARLY_PAD_AT + k * PAD_SPACING < kite; k++) {
     const from = EARLY_PAD_AT + k * PAD_SPACING;
     if (pads.some((p) => p.kind === 'pad' && Math.abs(p.from - from) < PAD_APART)) continue;
@@ -185,7 +194,9 @@ export function placeStock(input: Placement): Stock {
       (p as { from: number }).from - CUP_PIECE_CLEAR,
       (p as { to: number }).to + CUP_PIECE_CLEAR,
     ]),
-    [input.kom.at - CUP_PIECE_CLEAR, input.kom.at + CUP_PIECE_CLEAR],
+    ...(input.kom
+      ? [[input.kom.at - CUP_PIECE_CLEAR, input.kom.at + CUP_PIECE_CLEAR] as const]
+      : []),
     [
       finishAt - KITE_BEFORE_FINISH - CUP_PIECE_CLEAR,
       finishAt - KITE_BEFORE_FINISH + CUP_PIECE_CLEAR,

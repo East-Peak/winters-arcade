@@ -37,7 +37,11 @@ export function runDraft(input: RunInput): Record<string, string> {
   const gpx = input.route.kind === 'gpx';
   const road =
     input.route.kind === 'gpx'
-      ? resample(lapTrack(parseGpx(input.route.text), source.route.track ?? '').points, STEP_M)
+      ? resample(
+          lapTrack(parseGpx(input.route.text), source.route.track ?? '').points,
+          STEP_M,
+          !source.route.closed,
+        )
       : input.route.road;
 
   const draft = compileDraft({ source, road, hashes: input.hashes });
@@ -65,7 +69,7 @@ export function runDraft(input: RunInput): Record<string, string> {
 
   const out: Record<string, string> = {
     'draft.json': json(draft, 2),
-    'ring.json': json(courseRing(road.points)),
+    'ring.json': json(courseRing(road.points, { closed: source.route.closed })),
     'report.md': renderReport({
       title,
       card,

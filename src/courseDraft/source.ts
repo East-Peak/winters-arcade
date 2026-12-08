@@ -228,7 +228,7 @@ export function parseSource(raw: unknown): CourseSource {
         fail(`climb "${id}" needs a "gameLengthM" that is a positive multiple of 5`);
     }
   }
-  if (climbs.filter((c) => c['main'] === true).length !== 1)
+  if (climbs.length > 0 && climbs.filter((c) => c['main'] === true).length !== 1)
     fail('exactly one climb must be the main climb');
   for (const l of list(src['landmarks'], 'landmarks')) {
     const id = str(l, 'id', 'a landmark');

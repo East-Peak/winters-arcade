@@ -24,10 +24,12 @@ const round = (v: number, places: number): number => {
 /**
  * The route laid out as a road file: a point every `stepM` metres along it, position and height
  * interpolated between the recorded points. Heights are required; repeated points are dropped.
+ * With preserveEnd, the exact endpoint is retained at the rounded route length.
  */
 export function resample(
   route: readonly (GpxPoint & { readonly ele: number })[],
   stepM: number,
+  preserveEnd = false,
 ): RoadFile {
   const points: (GpxPoint & { readonly ele: number })[] = [];
   const along: number[] = [];
@@ -56,5 +58,17 @@ export function resample(
       ele: round(a.ele + (b.ele - a.ele) * t, 1),
     });
   }
-  return { length_m: Math.round(total), step_m: stepM, points: out };
+  const length = Math.round(total);
+  if (preserveEnd) {
+    const end = points[points.length - 1]!;
+    const endpoint = {
+      lat: round(end.lat, 6),
+      lon: round(end.lon, 6),
+      ele: round(end.ele, 1),
+      m: length,
+    };
+    if (out[out.length - 1]!.m === length) out[out.length - 1] = endpoint;
+    else out.push(endpoint);
+  }
+  return { length_m: length, step_m: stepM, points: out };
 }
