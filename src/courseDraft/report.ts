@@ -2,7 +2,7 @@ import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import { MIN_SECTOR_GAME_M } from './mapping';
 import { pieceLabel } from './pieces';
-import { WINDOW_STEPS, steepestUphill, windows } from './grades';
+import { steepestUphill, windows } from './grades';
 import type { RoadFile } from './types';
 
 /**
