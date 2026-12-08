@@ -42,3 +42,27 @@ describe('visitor counts', () => {
     );
   });
 });
+
+describe('being found in search', () => {
+  const read = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
+
+  it('the page names its one true address', () => {
+    expect(read('../index.html')).toMatch(
+      /<link\s+rel="canonical"\s+href="https:\/\/norcalracing\.bike\/"\s*\/>/i,
+    );
+  });
+
+  it('robots.txt lets crawlers in and points at the sitemap', () => {
+    const robots = read('../public/robots.txt');
+    expect(robots).toMatch(/^User-agent: \*$/m);
+    expect(robots).toMatch(/^Allow: \/$/m);
+    expect(robots).toMatch(/^Sitemap: https:\/\/norcalracing\.bike\/sitemap\.xml$/m);
+  });
+
+  it('the sitemap lists the game and the privacy page', () => {
+    const locs = [...read('../public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (m) => m[1],
+    );
+    expect(locs).toEqual(['https://norcalracing.bike/', 'https://norcalracing.bike/privacy.html']);
+  });
+});
