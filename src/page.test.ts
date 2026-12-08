@@ -23,3 +23,22 @@ describe('index.html', () => {
     expect(existsSync(new URL('../public/share.jpg', import.meta.url))).toBe(true);
   });
 });
+
+describe('visitor counts', () => {
+  const sameOriginScript = /<script\b[^>]*\bdefer\b[^>]*\bsrc="\/_vercel\/insights\/script\.js"/i;
+
+  it.each(['../index.html', '../public/privacy.html'])(
+    '%s loads the cookie-free counter',
+    (file) => {
+      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toMatch(sameOriginScript);
+    },
+  );
+
+  it('the privacy page says so under Playing, as its own paragraph', () => {
+    const html = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
+    const playing = html.split('<h2>Playing</h2>')[1]?.split('<h2>')[0] ?? '';
+    expect(playing).toMatch(
+      /<p>\s*The site counts page visits without cookies and without identifying anyone\.\s*<\/p>/,
+    );
+  });
+});
