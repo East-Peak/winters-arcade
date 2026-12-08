@@ -307,7 +307,7 @@ function barrierSigns(input: PlanInput, firstPartner: number): Sign[] {
         ? n === 0
           ? 'presenter'
           : `sponsor${i % n}`
-        : i % 3 === 0
+        : i % 3 === 0 || roster.partners.length === 0
           ? 'presenter'
           : partnerRow(roster, firstPartner + partnerAt++);
       const along: V2 = [Math.sin(p.yaw), Math.cos(p.yaw)];
@@ -422,7 +422,8 @@ function feedSigns(input: PlanInput, firstPartner: number): { signs: Sign[]; use
   const { track, roster } = input;
   const signs: Sign[] = [];
   let i = firstPartner;
-  for (const feed of pieces(track.course, 'feed')) {
+  // With no partners there is nothing to hang.
+  for (const feed of roster.partners.length === 0 ? [] : pieces(track.course, 'feed')) {
     for (const s of [feed.handUp - 90, feed.handUp + 70]) {
       const p = toWorld(track, s, 5.6);
       const n = backAlong(p.heading);
@@ -462,6 +463,8 @@ function roadsideSigns(
     ...pieces(course, 'kite').map((p) => p.at),
   ].sort((a, b) => a - b);
   const out: Sign[] = [];
+  // A board is the presenter over a partner: with no partners there are none.
+  if (roster.partners.length === 0) return out;
   anchors.forEach((anchor, k) => {
     const spot = findSpot(input, clear, anchor, [1, -1], 3, { from: 30, to: 120 });
     if (!spot) return;

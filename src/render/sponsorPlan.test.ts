@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadTrack, pieces, toWorld } from '../track';
-import { rosterFor } from '../track/courses/sponsors';
+import { rosterFor, type Roster } from '../track/courses/sponsors';
+import { signGeometry } from './sponsorMesh';
 import { atlasLayout, sponsorColors } from './sponsorAtlas';
 import { COURSE_LOGOS } from './courseAtlas.generated';
 import { PX_PER_M, tilesIn } from './sponsorLook';
@@ -513,5 +514,34 @@ describe('what a board shows, judged from 25 m', () => {
     for (const sign of bareplan.signs)
       for (const q of sign.quads)
         expect(plainLayout.rows.find((r) => r.key === q.row)!.style).toBeUndefined();
+  });
+});
+
+describe('a roster with few names', () => {
+  const few: readonly [string, Roster][] = [
+    ['no sponsors and no partners', { presenter: roster.presenter, sponsors: [], partners: [] }],
+    ['no partners', { presenter: roster.presenter, sponsors: roster.sponsors, partners: [] }],
+    ['no sponsors', { presenter: roster.presenter, sponsors: [], partners: roster.partners }],
+    [
+      'one sponsor and one partner',
+      { presenter: roster.presenter, sponsors: ['One'], partners: ['Two'] },
+    ],
+    ['the club look and no names', { ...roster, sponsors: [], partners: [] }],
+    [
+      'the club look and one of each',
+      { ...roster, sponsors: roster.sponsors.slice(0, 1), partners: roster.partners.slice(0, 1) },
+    ],
+  ];
+
+  it.each(few)('asks for no row the atlas does not have: %s', (_name, small) => {
+    const sparse = planSigns({ ...input, roster: small });
+    const layout = atlasLayout(small);
+    expect(() => signGeometry(sparse.signs, layout)).not.toThrow();
+    for (const sign of sparse.signs)
+      for (const q of sign.quads)
+        expect(
+          layout.rows.some((r) => r.key === q.row),
+          q.row,
+        ).toBe(true);
   });
 });
