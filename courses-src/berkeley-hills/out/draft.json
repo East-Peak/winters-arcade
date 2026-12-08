@@ -1,0 +1,381 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "152004173fee7e297911708ad41d7d7653211b87290314db72f4c6ff856d98ce",
+    "courseSha256": "a57ee7e5b82ef3acfd4d8edb5416caa84ce884e8d78989718cac011e84d86f9b"
+  },
+  "id": "berkeley-hills",
+  "event": {
+    "name": "Berkeley Hills Road Race",
+    "promoter": "Berkeley Bicycle Club",
+    "place": "Orinda, CA",
+    "since": "since 1957",
+    "link": "https://berkeleyomnium.com/berkeley-hills-road-race"
+  },
+  "direction": "clockwise",
+  "lapRealM": 30116,
+  "lapGameM": 5180,
+  "sectors": [
+    {
+      "name": "san-pablo-dam-road",
+      "gameStart": 0,
+      "gameEnd": 770,
+      "realStartM": 0,
+      "realEndM": 6261,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "dam-road-descent",
+      "gameStart": 770,
+      "gameEnd": 1400,
+      "realStartM": 6261,
+      "realEndM": 8669,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "castro-ranch-road",
+      "gameStart": 1400,
+      "gameEnd": 1850,
+      "realStartM": 8669,
+      "realEndM": 12361,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "alhambra-valley-road",
+      "gameStart": 1850,
+      "gameEnd": 2380,
+      "realStartM": 12361,
+      "realEndM": 16695,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "bear-creek-road",
+      "gameStart": 2380,
+      "gameEnd": 2680,
+      "realStartM": 16695,
+      "realEndM": 19103,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mama-bear",
+      "gameStart": 2680,
+      "gameEnd": 2980,
+      "realStartM": 19103,
+      "realEndM": 20227,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "happy-valley",
+      "gameStart": 2980,
+      "gameEnd": 3370,
+      "realStartM": 20227,
+      "realEndM": 23438,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "papa-bear",
+      "gameStart": 3370,
+      "gameEnd": 3670,
+      "realStartM": 23438,
+      "realEndM": 25043,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "briones-descent",
+      "gameStart": 3670,
+      "gameEnd": 4880,
+      "realStartM": 25043,
+      "realEndM": 29699,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "baby-bear",
+      "gameStart": 4880,
+      "gameEnd": 5180,
+      "realStartM": 29699,
+      "realEndM": 30116,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1460,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2060,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 2660,
+      "d": 2.8
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3070,
+      "handUp": 3220,
+      "end": 3370
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 3270
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 3670
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 3670,
+      "label": "KOM · PAPA BEAR"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 3860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 4460,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 5060,
+      "d": 0.3
+    }
+  ],
+  "skipped": [
+    "pad-climb: no clear 100 m within 300 m of 3410"
+  ],
+  "finish": {
+    "realM": 25043.155650319826,
+    "gameM": 3670,
+    "lapLineGameM": 5180
+  },
+  "corners": [
+    {
+      "realM": 12400,
+      "gameM": 1855,
+      "turnDeg": 82
+    },
+    {
+      "realM": 16800,
+      "gameM": 2393,
+      "turnDeg": 83
+    },
+    {
+      "realM": 26500,
+      "gameM": 4049,
+      "turnDeg": -72
+    },
+    {
+      "realM": 29800,
+      "gameM": 4953,
+      "turnDeg": 86
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 25043.155650319826,
+      "gameM": 3670
+    },
+    "feed": {
+      "realM": 23437.82515991471,
+      "gameM": 3370
+    },
+    "section:san-pablo-dam-road:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:san-pablo-dam-road:end": {
+      "realM": 6260.788912579957,
+      "gameM": 770
+    },
+    "section:dam-road-descent:start": {
+      "realM": 6260.788912579957,
+      "gameM": 770
+    },
+    "section:dam-road-descent:end": {
+      "realM": 8668.784648187633,
+      "gameM": 1400
+    },
+    "section:castro-ranch-road:start": {
+      "realM": 8668.784648187633,
+      "gameM": 1400
+    },
+    "section:castro-ranch-road:end": {
+      "realM": 12361.044776119403,
+      "gameM": 1850
+    },
+    "section:alhambra-valley-road:start": {
+      "realM": 12361.044776119403,
+      "gameM": 1850
+    },
+    "section:alhambra-valley-road:end": {
+      "realM": 16695.43710021322,
+      "gameM": 2380
+    },
+    "section:bear-creek-road:start": {
+      "realM": 16695.43710021322,
+      "gameM": 2380
+    },
+    "section:bear-creek-road:end": {
+      "realM": 19103.432835820895,
+      "gameM": 2680
+    },
+    "section:mama-bear:start": {
+      "realM": 19103.432835820895,
+      "gameM": 2680
+    },
+    "section:mama-bear:end": {
+      "realM": 20227.164179104475,
+      "gameM": 2980
+    },
+    "section:happy-valley:start": {
+      "realM": 20227.164179104475,
+      "gameM": 2980
+    },
+    "section:happy-valley:end": {
+      "realM": 23437.82515991471,
+      "gameM": 3370
+    },
+    "section:papa-bear:start": {
+      "realM": 23437.82515991471,
+      "gameM": 3370
+    },
+    "section:papa-bear:end": {
+      "realM": 25043.155650319826,
+      "gameM": 3670
+    },
+    "section:briones-descent:start": {
+      "realM": 25043.155650319826,
+      "gameM": 3670
+    },
+    "section:briones-descent:end": {
+      "realM": 29698.614072494667,
+      "gameM": 4880
+    },
+    "section:baby-bear:start": {
+      "realM": 29698.614072494667,
+      "gameM": 4880
+    },
+    "section:baby-bear:end": {
+      "realM": 30116,
+      "gameM": 5180
+    },
+    "climb:castro-ranch:foot": {
+      "realM": 8668.784648187633,
+      "gameM": 1400
+    },
+    "climb:castro-ranch:summit": {
+      "realM": 11237.313432835821,
+      "gameM": 1713
+    },
+    "climb:mama-bear:foot": {
+      "realM": 19103.432835820895,
+      "gameM": 2680
+    },
+    "climb:mama-bear:summit": {
+      "realM": 20227.164179104475,
+      "gameM": 2980
+    },
+    "climb:papa-bear:foot": {
+      "realM": 23437.82515991471,
+      "gameM": 3370
+    },
+    "climb:papa-bear:summit": {
+      "realM": 25043.155650319826,
+      "gameM": 3670
+    },
+    "landmark:briones-dam": {
+      "realM": 26487.953091684434,
+      "gameM": 4046
+    },
+    "landmark:finish-banner": {
+      "realM": 25043.155650319826,
+      "gameM": 3670
+    }
+  }
+}

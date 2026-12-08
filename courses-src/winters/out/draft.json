@@ -1,0 +1,426 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4",
+    "courseSha256": "b8776209973739a767f3c8e12fd7bd819d3f43ae6a93e2b44055eb20542b7458"
+  },
+  "id": "winters",
+  "event": {
+    "name": "Winters Road Race",
+    "promoter": "Not recorded (proof run on the shipped course)",
+    "place": "Winters, CA",
+    "since": "",
+    "link": ""
+  },
+  "direction": "as the shipped road runs",
+  "lapRealM": 40100,
+  "lapGameM": 5530,
+  "sectors": [
+    {
+      "name": "winters-rd",
+      "gameStart": 0,
+      "gameEnd": 920,
+      "realStartM": 0,
+      "realEndM": 7500,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "allendale",
+      "gameStart": 920,
+      "gameEnd": 1220,
+      "realStartM": 7500,
+      "realEndM": 9800,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "timm",
+      "gameStart": 1220,
+      "gameEnd": 1750,
+      "realStartM": 9800,
+      "realEndM": 14100,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cantelow-foot",
+      "gameStart": 1750,
+      "gameEnd": 2050,
+      "realStartM": 14100,
+      "realEndM": 15611,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "feed",
+      "gameStart": 2050,
+      "gameEnd": 2350,
+      "realStartM": 15611,
+      "realEndM": 15933,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "climb",
+      "gameStart": 2350,
+      "gameEnd": 3150,
+      "realStartM": 15933,
+      "realEndM": 22531,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "descent",
+      "gameStart": 3150,
+      "gameEnd": 3570,
+      "realStartM": 22531,
+      "realEndM": 24140,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "pleasants-valley",
+      "gameStart": 3570,
+      "gameEnd": 4600,
+      "realStartM": 24140,
+      "realEndM": 32500,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "putah-creek",
+      "gameStart": 4600,
+      "gameEnd": 5530,
+      "realStartM": 32500,
+      "realEndM": 40100,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1510,
+      "d": 2.8
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 2050,
+      "handUp": 2200,
+      "end": 2350
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2780,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 3150,
+      "label": "KOM · CANTELOW"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3320,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 3860,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-2",
+      "from": 4470,
+      "to": 4570
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 5113
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 5513
+    }
+  ],
+  "skipped": [
+    "pad-climb: no clear 100 m within 300 m of 2390",
+    "pad-1: no clear 100 m within 300 m of 2450"
+  ],
+  "finish": {
+    "realM": 39958,
+    "gameM": 5513,
+    "lapLineGameM": 5530
+  },
+  "corners": [
+    {
+      "realM": 7600,
+      "gameM": 933,
+      "turnDeg": 85
+    },
+    {
+      "realM": 9800,
+      "gameM": 1220,
+      "turnDeg": -90
+    },
+    {
+      "realM": 11500,
+      "gameM": 1430,
+      "turnDeg": -92
+    },
+    {
+      "realM": 11800,
+      "gameM": 1467,
+      "turnDeg": 74
+    },
+    {
+      "realM": 14100,
+      "gameM": 1750,
+      "turnDeg": 89
+    },
+    {
+      "realM": 16600,
+      "gameM": 2431,
+      "turnDeg": -65
+    },
+    {
+      "realM": 17900,
+      "gameM": 2588,
+      "turnDeg": 75
+    },
+    {
+      "realM": 18800,
+      "gameM": 2698,
+      "turnDeg": -70
+    },
+    {
+      "realM": 19100,
+      "gameM": 2734,
+      "turnDeg": 92
+    },
+    {
+      "realM": 19900,
+      "gameM": 2831,
+      "turnDeg": -83
+    },
+    {
+      "realM": 21200,
+      "gameM": 2989,
+      "turnDeg": -66
+    },
+    {
+      "realM": 22400,
+      "gameM": 3134,
+      "turnDeg": 141
+    },
+    {
+      "realM": 22700,
+      "gameM": 3194,
+      "turnDeg": 93
+    },
+    {
+      "realM": 23000,
+      "gameM": 3272,
+      "turnDeg": -144
+    },
+    {
+      "realM": 23500,
+      "gameM": 3403,
+      "turnDeg": -73
+    },
+    {
+      "realM": 23800,
+      "gameM": 3481,
+      "turnDeg": 94
+    },
+    {
+      "realM": 24300,
+      "gameM": 3590,
+      "turnDeg": 71
+    },
+    {
+      "realM": 29500,
+      "gameM": 4230,
+      "turnDeg": 79
+    },
+    {
+      "realM": 31200,
+      "gameM": 4440,
+      "turnDeg": -85
+    },
+    {
+      "realM": 32500,
+      "gameM": 4600,
+      "turnDeg": 75
+    },
+    {
+      "realM": 37500,
+      "gameM": 5212,
+      "turnDeg": -89
+    },
+    {
+      "realM": 38000,
+      "gameM": 5273,
+      "turnDeg": 68
+    },
+    {
+      "realM": 39200,
+      "gameM": 5420,
+      "turnDeg": -84
+    },
+    {
+      "realM": 39700,
+      "gameM": 5481,
+      "turnDeg": 80
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 39958,
+      "gameM": 5513
+    },
+    "feed": {
+      "realM": 15933,
+      "gameM": 2350
+    },
+    "section:winters-rd:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:winters-rd:end": {
+      "realM": 7500,
+      "gameM": 920
+    },
+    "section:allendale:start": {
+      "realM": 7500,
+      "gameM": 920
+    },
+    "section:allendale:end": {
+      "realM": 9800,
+      "gameM": 1220
+    },
+    "section:timm:start": {
+      "realM": 9800,
+      "gameM": 1220
+    },
+    "section:timm:end": {
+      "realM": 14100,
+      "gameM": 1750
+    },
+    "section:cantelow-foot:start": {
+      "realM": 14100,
+      "gameM": 1750
+    },
+    "section:cantelow-foot:end": {
+      "realM": 15611,
+      "gameM": 2050
+    },
+    "section:feed:start": {
+      "realM": 15611,
+      "gameM": 2050
+    },
+    "section:feed:end": {
+      "realM": 15933,
+      "gameM": 2350
+    },
+    "section:climb:start": {
+      "realM": 15933,
+      "gameM": 2350
+    },
+    "section:climb:end": {
+      "realM": 22531,
+      "gameM": 3150
+    },
+    "section:descent:start": {
+      "realM": 22531,
+      "gameM": 3150
+    },
+    "section:descent:end": {
+      "realM": 24140,
+      "gameM": 3570
+    },
+    "section:pleasants-valley:start": {
+      "realM": 24140,
+      "gameM": 3570
+    },
+    "section:pleasants-valley:end": {
+      "realM": 32500,
+      "gameM": 4600
+    },
+    "section:putah-creek:start": {
+      "realM": 32500,
+      "gameM": 4600
+    },
+    "section:putah-creek:end": {
+      "realM": 40100,
+      "gameM": 5530
+    },
+    "climb:cantelow:foot": {
+      "realM": 15933,
+      "gameM": 2350
+    },
+    "climb:cantelow:summit": {
+      "realM": 22531,
+      "gameM": 3150
+    }
+  }
+}
