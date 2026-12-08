@@ -4,7 +4,7 @@ import { groundColor } from './groundPalettes';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { roadsideSlots, zoneAt } from './sceneryZones';
-import { planLakes, levelAt, lakeFrames, lakeGroundAt, inLakeAt } from './lakes';
+import { planLakes, levelAt, lakeFrames, lakeGroundAt, inLakeAt, lakeSpanAt } from './lakes';
 import { atmosphereAt } from './pescaderoLook';
 import { treeLump, treeDistantLump } from './props/treeKit';
 
@@ -21,6 +21,15 @@ describe('Pescadero landscape', () => {
       expect(lakeGroundAt(lakeFrames(track), p.x, p.z, p.y)).toBeLessThan(levelAt(sea, s));
     }
     expect(planLakes(loadTrack('winters'))).toEqual([]);
+  });
+  it('curves the coastline out of sight at both ends instead of exposing a rectangular water edge', () => {
+    const sea = planLakes(track).find((p) => p.lake.id === 'pacific')!.lake;
+    for (const s of [sea.from, sea.to]) {
+      const span = lakeSpanAt(sea, s)!;
+      expect(span.near).toBeGreaterThan(700);
+      expect(span.far - span.near).toBeLessThan(40);
+    }
+    expect(lakeSpanAt(sea, 2500)!.near).toBeLessThan(40);
   });
   it('keeps every road shoulder above the ocean cut, including nearby inland roads', () => {
     const field = createTerrainField(track);
