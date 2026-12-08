@@ -1,0 +1,97 @@
+import type { SetPiece } from '../track/course';
+import type { SectorConfig } from '../track/types';
+import { CORNER_DEG, findCorners } from './corners';
+import { buildSectors, realToGame } from './mapping';
+import { applyOverrides } from './overrides';
+import { placePieces, positionOf } from './pieces';
+import { resolveFacts, type CourseSource, type EventCard } from './source';
+import type { RoadFile } from './types';
+
+/** Bump when a rule changes, so a draft says which compiler wrote it. */
+export const GENERATOR = 'course-draft/1';
+
+export interface CompileInput {
+  readonly source: CourseSource;
+  /** The road the sectors map onto: the lap resampled from the route, or a shipped road file. */
+  readonly road: RoadFile;
+  /** SHA-256 of the route file and of the course file, as hex. */
+  readonly hashes: { readonly route: string; readonly course: string };
+}
+
+export interface Draft {
+  readonly generator: string;
+  readonly inputs: { readonly routeSha256: string; readonly courseSha256: string };
+  readonly id: string;
+  readonly event: Omit<EventCard, 'source'>;
+  readonly direction: string;
+  readonly lapRealM: number;
+  readonly lapGameM: number;
+  readonly sectors: readonly SectorConfig[];
+  readonly pieces: readonly SetPiece[];
+  /** Where the race is won. It need not be the lap line. */
+  readonly finish: {
+    readonly realM: number;
+    readonly gameM: number;
+    readonly lapLineGameM: number;
+  };
+  readonly corners: readonly {
+    readonly realM: number;
+    readonly gameM: number;
+    readonly turnDeg: number;
+  }[];
+  /** Every named feature a hand touch may anchor to. */
+  readonly anchors: Readonly<Record<string, { readonly realM: number; readonly gameM: number }>>;
+}
+
+/** The draft course: sectors from the table, stock pieces by rule, then the hand touches. Deterministic. */
+export function compileDraft({ source, road, hashes }: CompileInput): Draft {
+  const facts = resolveFacts(source, road.length_m);
+  const sectors = buildSectors(facts);
+  const toGame = (realM: number): number => Math.round(realToGame(sectors, realM));
+  const lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
+
+  const main = facts.climbs.find((c) => c.main);
+  if (!main) throw new RangeError('course: no main climb');
+  const corners = findCorners(road)
+    .filter((c) => Math.abs(c.turnDeg) >= CORNER_DEG && c.atM < facts.lapM)
+    .map((c) => ({ realM: c.atM, gameM: toGame(c.atM), turnDeg: Math.round(c.turnDeg) }));
+
+  const stock = placePieces({
+    lap: lapGameM,
+    finish: toGame(facts.finishM),
+    feedEnd: toGame(facts.feedM),
+    kom: { at: toGame(main.summitM), label: `KOM · ${main.name.toUpperCase()}` },
+    mainFoot: toGame(main.footM),
+    corners: corners.map((c) => c.gameM),
+  });
+
+  const gameAt = (name: string): number => {
+    const real = facts.features[name];
+    if (real === undefined) throw new RangeError(`override: no feature "${name}"`);
+    return toGame(real);
+  };
+  const pieces = applyOverrides(stock, source.overrides, gameAt).sort(
+    (a, b) => positionOf(a) - positionOf(b) || a.id.localeCompare(b.id),
+  );
+
+  const { name, promoter, place, since, link } = source.event;
+  return {
+    generator: GENERATOR,
+    inputs: { routeSha256: hashes.route, courseSha256: hashes.course },
+    id: source.id,
+    event: { name, promoter, place, since, link },
+    direction: source.route.direction,
+    lapRealM: facts.lapM,
+    lapGameM,
+    sectors,
+    pieces,
+    finish: { realM: facts.finishM, gameM: toGame(facts.finishM), lapLineGameM: lapGameM },
+    corners,
+    anchors: Object.fromEntries(
+      Object.entries(facts.features).map(([name, realM]) => [
+        name,
+        { realM, gameM: toGame(realM) },
+      ]),
+    ),
+  };
+}

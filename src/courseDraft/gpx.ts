@@ -7,6 +7,7 @@ export interface GpxPoint {
   readonly lon: number;
   readonly ele?: number;
 }
+export type HeightPoint = GpxPoint & { readonly ele: number };
 export interface GpxTrack {
   readonly name: string;
   readonly points: readonly GpxPoint[];
@@ -57,11 +58,15 @@ export function parseGpx(xml: string): GpxTrack[] {
 }
 
 /** The named track, which must carry a height on every point. */
-export function lapTrack(tracks: readonly GpxTrack[], name: string): GpxTrack {
+export function lapTrack(
+  tracks: readonly GpxTrack[],
+  name: string,
+): { readonly name: string; readonly points: readonly HeightPoint[] } {
   const track = tracks.find((t) => t.name === name);
   if (!track) throw new RangeError(`gpx: no track named "${name}"`);
-  if (track.points.some((p) => p.ele === undefined)) {
+  const points = track.points.filter((p): p is HeightPoint => p.ele !== undefined);
+  if (points.length !== track.points.length) {
     throw new RangeError(`gpx: track "${name}" has points without a height`);
   }
-  return track;
+  return { name, points };
 }

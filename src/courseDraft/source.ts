@@ -1,3 +1,5 @@
+import type { SetPiece } from '../track/course';
+
 /**
  * The hand-written course file (`courses-src/<id>/course.json`): the facts a person read off
  * the organizer's pages, each with a source note, and the hand touches anchored to named features.
@@ -82,11 +84,7 @@ export interface Shipped {
     readonly maxGrade: number;
     readonly musicLift: number;
   }[];
-  readonly pieces: readonly {
-    readonly kind: string;
-    readonly id: string;
-    readonly [k: string]: unknown;
-  }[];
+  readonly pieces: readonly SetPiece[];
 }
 
 export interface CompareNote {
@@ -197,7 +195,10 @@ export function parseSource(raw: unknown): CourseSource {
     within(num(l, 'at', `landmark "${id}"`), `landmark "${id}"`);
   }
   const event = obj(src['event'], 'event');
-  for (const key of ['name', 'promoter', 'place', 'since', 'link']) str(event, key, 'event');
+  for (const key of ['name', 'promoter', 'place']) str(event, key, 'event');
+  // A proof course may have no date or link to give; the review sheet leaves them out.
+  for (const key of ['since', 'link'])
+    if (typeof event[key] !== 'string') fail(`event needs a "${key}" text`);
   list(src['overrides'] ?? [], 'overrides');
   return { overrides: [], ...src } as unknown as CourseSource;
 }

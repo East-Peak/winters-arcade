@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import type { SetPiece } from '../track/course';
+import type { SectorConfig } from '../track/types';
+import { REFERENCE_SPEED_MS, flagsOf, makeCard, renderReport, sectorRows } from './report';
+import type { RoadFile } from './types';
+
+/** 21 points, 100 m apart: 5 % up for 1,000 m, then flat. */
+const road: RoadFile = {
+  length_m: 2000,
+  step_m: 100,
+  points: Array.from({ length: 21 }, (_, i) => ({
+    lat: 37,
+    lon: -122 + i * 0.001,
+    m: i * 100,
+    ele: Math.min(i, 10) * 5,
+  })),
+};
+const sector = (over: Partial<SectorConfig>): SectorConfig => ({
+  name: 's',
+  gameStart: 0,
+  gameEnd: 400,
+  realStartM: 0,
+  realEndM: 1000,
+  turnScale: 0.5,
+  maxCurvature: 1 / 35,
+  gradeScale: 3.2,
+  maxGrade: 0.16,
+  musicLift: 0,
+  ...over,
+});
+const sectors = [
+  sector({ name: 'up', maxGrade: 0.12 }),
+  sector({
+    name: 'flat',
+    gameStart: 400,
+    gameEnd: 800,
+    realStartM: 1000,
+    realEndM: 2000,
+    gradeScale: 1.5,
+    maxGrade: 0.06,
+  }),
+];
+const pieces: SetPiece[] = [
+  { kind: 'cup', id: 'c', at: 100, d: 1 },
+  { kind: 'kom', id: 'summit', at: 400, label: 'KOM' },
+  { kind: 'finish', id: 'finish', at: 790 },
+  { kind: 'bales', id: 'b', from: 500, to: 600, side: 1 },
+];
+
+describe('makeCard', () => {
+  const card = makeCard(road, sectors, pieces);
+
+  it('measures the lap in game and real metres and times it at the reference speed', () => {
+    expect(card.lapGameM).toBe(800);
+    expect(card.lapRealM).toBe(2000);
+    expect(card.estLapSeconds).toBeCloseTo(800 / REFERENCE_SPEED_MS, 6);
+  });
+
+  it('counts the share of the lap that climbs (3 % over 300 m) and the climbing', () => {
+    expect(card.climbingShare).toBeCloseTo(0.5, 6);
+    expect(card.climbGainM).toBe(50);
+  });
+
+  it('finds the longest stretch with no decision, scenery not counting', () => {
+    // anchors: 0, 100, 400, 790, 800: the gap from 400 to 790 is the longest, 390.
+    expect(card.longestGapM).toBe(390);
+    expect(card.longestGapBetween).toEqual(['kom summit', 'finish finish']);
+  });
+
+  it('reads the steepest game grade after the scale and the cap', () => {
+    expect(card.steepestGameGrade).toBeCloseTo(0.12, 6);
+  });
+});
+
+describe('sectorRows', () => {
+  it('lists each sector with its real and game grade, and says when the cap flattened it', () => {
+    const [up, flat] = sectorRows(road, sectors);
+    expect(up).toMatchObject({ name: 'up', realMaxGrade: 0.05, capped: true });
+    expect(up!.gameMaxGrade).toBeCloseTo(0.12, 6);
+    expect(flat).toMatchObject({ name: 'flat', realMaxGrade: 0, capped: false });
+  });
+});
+
+describe('flagsOf', () => {
+  const card = makeCard(road, sectors, pieces);
+
+  it('flags a grade the cap flattened', () => {
+    expect(flagsOf(card, sectorRows(road, sectors), pieces, undefined).join('\n')).toMatch(
+      /up.*cap/,
+    );
+  });
+
+  it('flags a KOM within 100 m of the finish', () => {
+    const close: SetPiece[] = [
+      ...pieces.slice(0, 1),
+      { kind: 'kom', id: 'summit', at: 750, label: 'K' },
+      ...pieces.slice(2),
+    ];
+    const flags = flagsOf(makeCard(road, sectors, close), [], close, undefined);
+    expect(flags.join('\n')).toMatch(/KOM.*finish/);
+  });
+
+  it('says the finish is not at the lap line when it is not', () => {
+    const short: SetPiece[] = [{ kind: 'finish', id: 'finish', at: 700 }];
+    expect(flagsOf(card, [], short, undefined).join('\n')).toMatch(/lap line/);
+    expect(flagsOf(card, [], pieces, undefined).join('\n')).not.toMatch(/lap line/);
+  });
+
+  it('flags a lap far from the baseline length and a long gap against the baseline gap', () => {
+    const baseline = { ...card, lapGameM: 3000, longestGapM: 100 };
+    const text = flagsOf(card, [], pieces, baseline).join('\n');
+    expect(text).toMatch(/lap length/);
+    expect(text).toMatch(/longest stretch/);
+  });
+
+  it('has nothing to say about a card that matches its baseline', () => {
+    const clean: SetPiece[] = [
+      { kind: 'cup', id: 'c', at: 400, d: 1 },
+      { kind: 'finish', id: 'finish', at: 800 },
+    ];
+    const ok = makeCard(road, [sector({ gameEnd: 800, maxGrade: 0.5 })], clean);
+    expect(flagsOf(ok, [], clean, ok)).toEqual([]);
+  });
+});
+
+describe('renderReport', () => {
+  it('sets the course beside the baseline', () => {
+    const card = makeCard(road, sectors, pieces);
+    const md = renderReport({
+      title: 'Test',
+      card,
+      baselineName: 'Winters',
+      baseline: { ...card, lapGameM: 6000 },
+      rows: sectorRows(road, sectors),
+      flags: ['one flag'],
+    });
+    expect(md).toContain('| Lap length, game metres | 800 | 6000 |');
+    expect(md).toContain('- one flag');
+    expect(md.endsWith('\n')).toBe(true);
+  });
+});
