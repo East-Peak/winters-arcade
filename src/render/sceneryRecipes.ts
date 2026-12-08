@@ -41,11 +41,11 @@ const EAST_BAY_OAKS: ZoneRecipe = recipe({
   backdrop: 'hills',
 });
 
-/** TODO: gray pines and riparian trees stand in for redwoods; fog remains the scene's global fog. */
+/** Cool, shaded redwood groves on the climbs and inland descents. */
 const PESCADERO_FOREST: ZoneRecipe = recipe({
   id: 'pescadero-forest',
-  ground: 'springGrass',
-  trees: { density: 1.4, mix: { grayPine: 4, riparian: 2, foothillOak: 1 }, spring: true },
+  ground: 'redwoodFloor',
+  trees: { density: 1.6, mix: { redwood: 12, riparian: 1 } },
   rows: {},
   scrub: 0.5,
   shoulder: { color: 0xb8a88f, out: 6.5 },
@@ -53,17 +53,19 @@ const PESCADERO_FOREST: ZoneRecipe = recipe({
   backdrop: 'hills',
 });
 
-/** TODO: the existing valley backdrop leaves the ocean view unrepresented. */
+/** Green coastal farms; the ocean is drawn by the water pass. */
 const PESCADERO_FARMLAND: ZoneRecipe = recipe({
   id: 'pescadero-farmland',
-  ground: 'fieldPatchwork',
+  ground: 'coastalFields',
   trees: { density: 0.15, mix: { riparian: 2, valleyOak: 1 }, spring: true },
   rows: {},
   relief: { mult: 0.35, reach: 250 },
   shoulder: { color: 0xb9aa98, out: 8.5 },
   roadside: [
     { id: 'wire-fence', every: 18, side: 0, lateral: 11 },
-    { id: 'hay-stack', every: 350, side: 1, lateral: 38 },
+    { id: 'home', every: 0, side: -1, lateral: 25, at: [18, 70, 130] },
+    { id: 'home', every: 0, side: 1, lateral: 27, at: [42, 105, 175] },
+    { id: 'barn', every: 0, side: 1, lateral: 44, at: [250] },
   ],
   backdrop: 'valley',
 });

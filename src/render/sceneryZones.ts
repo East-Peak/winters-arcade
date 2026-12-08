@@ -8,6 +8,7 @@ export const TREE_KINDS = [
   'valleyOak',
   'foothillOak',
   'grayPine',
+  'redwood',
   'riparian',
   'windbreak',
   'silverSnag',
@@ -54,6 +55,8 @@ export type BackdropId = 'valley' | 'hills';
 
 /** Which ground palette a zone paints (the terrain colors it by zone). */
 export type GroundId =
+  | 'coastalFields'
+  | 'redwoodFloor'
   | 'dryGold'
   | 'dryPasture'
   | 'townLot'

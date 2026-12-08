@@ -6,6 +6,7 @@ import type { PropBuilder } from './props/propKit';
 import { PROP } from './props/propPalette';
 import type { Clear } from './treePlan';
 import { facing } from './waterways';
+import { PACIFIC } from './pescaderoLook';
 
 /*
  * Reservoirs beside the road: a flat water surface below the road, the ground cut down to meet it,
@@ -121,11 +122,15 @@ const plans = new WeakMap<Track, readonly LakePlan[]>();
 export function planLakes(track: Track): readonly LakePlan[] {
   const cached = plans.get(track);
   if (cached) return cached;
-  const out = (track.course.water ?? []).map(sceneryLake).map((lake) => {
+  const water = (track.course.water ?? []).map(sceneryLake);
+  if (track.course.id === 'pescadero') water.push(PACIFIC);
+  const out = water.map((lake) => {
     const n = Math.max(1, Math.ceil((lake.to - lake.from) / STEP));
     const at = Array.from({ length: n + 1 }, (_, i) => Math.min(lake.to, lake.from + i * STEP));
     const road = at.map((s) => toWorld(track, s, 0).y);
-    return { lake, at, levels: lakeLevels(road, STEP), road };
+    const levels =
+      lake.id === 'pacific' ? road.map(() => Math.min(...road) - 12) : lakeLevels(road, STEP);
+    return { lake, at, levels, road };
   });
   plans.set(track, out);
   return out;
@@ -393,7 +398,7 @@ export function addLakes(tileOf: (x: number, z: number) => PropBuilder, track: T
           point(s0, far(a), y0),
         ],
         up,
-        PROP.water,
+        p.lake.id === 'pacific' ? 0x447f91 : PROP.water,
       );
       // The shore band, a little over the water so the two do not fight.
       const band = (sp: LakeSpan): number => Math.min(SHORE_BAND, (far(sp) - sp.near) / 2);
@@ -406,7 +411,7 @@ export function addLakes(tileOf: (x: number, z: number) => PropBuilder, track: T
           point(s0, a.near + band(a), y0 + 0.06),
         ],
         up,
-        SHORE_COLOR,
+        p.lake.id === 'pacific' ? 0xe0ede3 : SHORE_COLOR,
       );
     }
   }

@@ -8,6 +8,8 @@ import { zoneWeights, type GroundId, type SceneryTable, type ZoneWeight } from '
  * course's colors (late August), lifted a little so riders still read against them.
  */
 export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
+  coastalFields: [0x628b55, 0x81a565, 0x4b7547, 0x687558],
+  redwoodFloor: [0x35483a, 0x425844, 0x293c32, 0x4c4c3d],
   // Dry gold grass: the look the game began with.
   dryGold: [PALETTE.grassGold, PALETTE.grassPale, PALETTE.grassDeep, PALETTE.grassShadow],
   // Bare orchard floor: dusty green-brown dirt, gravel dust, shade.
@@ -104,6 +106,7 @@ export function hayKindAt(x: number, z: number): number {
 
 /** The color of ground of palette `id` at (x, z), on a face whose normal's up component is `slopeY`. */
 export function groundColor(id: GroundId, x: number, z: number, slopeY: number): number {
+  if (id === 'coastalFields') return GROUND_COLORS.coastalFields[Math.abs(fieldAt(x, z)) % 3]!;
   if (id === 'fieldPatchwork') return fieldColor(x, z, slopeY);
   if (id === 'hayGrain') {
     const palette = GROUND_COLORS.hayGrain;

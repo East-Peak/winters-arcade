@@ -43,6 +43,7 @@ import { backdropGeometry, buildBackdrop } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
 import { HEMISPHERE, SUN } from './lighting';
+import { atmosphereAt } from './pescaderoLook';
 import type { Traffic } from './traffic';
 import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
@@ -204,6 +205,7 @@ export class GameScene {
   private readonly sky = skyDome();
   /** The far ridges and clouds: beyond the fog, carried with the camera like the sky. */
   private readonly backdrop = buildBackdrop();
+  private readonly sun = new DirectionalLight(SUN.color, SUN.intensity);
   /** The blend of valley and hills the backdrop is drawn at, in sixteenths. */
   private backdropStep = 0;
   private zones: SceneryTable;
@@ -288,9 +290,8 @@ export class GameScene {
     this.scene.add(this.sky, this.backdrop);
 
     this.scene.add(new HemisphereLight(HEMISPHERE.sky, HEMISPHERE.ground, HEMISPHERE.intensity));
-    const sun = new DirectionalLight(SUN.color, SUN.intensity);
-    sun.position.set(...SUN.direction);
-    this.scene.add(sun);
+    this.sun.position.set(...SUN.direction);
+    this.scene.add(this.sun);
 
     this.loadCourse(track);
 
@@ -1003,6 +1004,14 @@ export class GameScene {
       }
       this.sky.position.copy(this.camera.position);
       this.setBackdrop(hillsShare(this.zones, player.s));
+      const air = atmosphereAt(track.course, player.s);
+      const fog = this.scene.fog as Fog;
+      fog.color.setHex(air.color);
+      fog.near = air.near;
+      fog.far = air.far;
+      this.sun.intensity = SUN.intensity * air.sun;
+      // No enclosing ridge across the ocean horizon.
+      this.backdrop.visible = air.coast < 0.5;
       // The ridges keep their distance but not all the camera's height: climbing still shows the world fall away.
       this.backdrop.position.set(
         this.camera.position.x,
