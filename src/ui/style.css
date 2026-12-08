@@ -1777,9 +1777,6 @@ body {
     padding-block: 8px 52px;
     background: linear-gradient(rgba(20, 18, 26, 0) 45%, rgba(20, 18, 26, 0.8) 62%);
   }
-  .screen.over-podium .board {
-    background: rgba(29, 27, 34, 0.94);
-  }
   .screen.over-podium .card {
     grid-template-columns: auto 1fr;
     align-items: center;
@@ -1827,7 +1824,8 @@ body {
 @media (min-aspect-ratio: 23/20) and (max-height: 559px) {
   .screen.over-podium {
     justify-items: end;
-    align-content: center;
+    align-content: safe center;
+    padding-block: 6px;
     padding-right: max(14px, env(safe-area-inset-right, 0px));
     background: linear-gradient(270deg, rgba(20, 18, 26, 0.72), rgba(20, 18, 26, 0) 70%);
   }
@@ -1837,4 +1835,18 @@ body {
   .screen.over-podium .row {
     flex-wrap: wrap;
   }
+  .screen.over-podium .place-big {
+    font-size: 34px;
+  }
+  .screen.over-podium .result-time {
+    font-size: 17px;
+  }
+  .screen.over-podium .board {
+    font-size: 13px;
+  }
+}
+
+/* Whatever stands behind it, the board of the results stays readable. */
+.screen.over-podium .board {
+  background: rgba(29, 27, 34, 0.94);
 }
