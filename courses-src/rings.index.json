@@ -19,6 +19,96 @@
       "maxHeightM": 237
     },
     {
+      "id": "berkeley-streets-criterium",
+      "name": "Berkeley Streets Criterium",
+      "shape": "loop",
+      "lapM": 974.1719206414468,
+      "climbM": 11.399999999999999,
+      "source": "route",
+      "maxHeightM": 11
+    },
+    {
+      "id": "burlingame",
+      "name": "Burlingame Criterium, original downtown loop",
+      "shape": "loop",
+      "lapM": 1382.0555489200062,
+      "climbM": 3.5000000000000018,
+      "source": "route",
+      "maxHeightM": 2
+    },
+    {
+      "id": "cal-aggie-criterium",
+      "name": "Cal Aggie Criterium",
+      "shape": "loop",
+      "lapM": 1604.3994394458778,
+      "climbM": 4.8999999999999995,
+      "source": "route",
+      "maxHeightM": 3
+    },
+    {
+      "id": "cats-hill-classic",
+      "name": "Los Gatos Roofing Cat's Hill Classic",
+      "shape": "loop",
+      "lapM": 1469.3808274656071,
+      "climbM": 25.099999999999994,
+      "source": "route",
+      "maxHeightM": 18
+    },
+    {
+      "id": "cherry-pie",
+      "name": "Cherry Pie Criterium",
+      "shape": "loop",
+      "lapM": 1916.1406765910638,
+      "climbM": 8.6,
+      "source": "route",
+      "maxHeightM": 5
+    },
+    {
+      "id": "copper-valley-circuit-race",
+      "name": "Copper Valley Circuit Race",
+      "shape": "out-and-back",
+      "lapM": 9024.669524982173,
+      "climbM": 75.69999999999982,
+      "source": "route",
+      "maxHeightM": 20
+    },
+    {
+      "id": "dash-for-cash",
+      "name": "Dash for Cash",
+      "shape": "loop",
+      "lapM": 1343.9821518084093,
+      "climbM": 2.30000000000004,
+      "source": "route",
+      "maxHeightM": 0
+    },
+    {
+      "id": "early-birds",
+      "name": "Early Bird Training Criterium",
+      "shape": "loop",
+      "lapM": 1134.01462318118,
+      "climbM": 5.899999999999978,
+      "source": "route",
+      "maxHeightM": 4
+    },
+    {
+      "id": "il-giro-di-san-francisco",
+      "name": "Il Giro di San Francisco",
+      "shape": "loop",
+      "lapM": 1230.0876909421154,
+      "climbM": 11.100000000000001,
+      "source": "route",
+      "maxHeightM": 9
+    },
+    {
+      "id": "nevada-city",
+      "name": "Nevada City Classic",
+      "shape": "loop",
+      "lapM": 1728.7405025577032,
+      "climbM": 59.30000000000007,
+      "source": "route",
+      "maxHeightM": 27
+    },
+    {
       "id": "pescadero",
       "name": "Pescadero Coastal Classic, classic lap",
       "shape": "loop",
@@ -28,6 +118,42 @@
       "maxHeightM": 308
     },
     {
+      "id": "sand-city-criterium",
+      "name": "Sand City Criterium",
+      "shape": "loop",
+      "lapM": 1122.455413222803,
+      "climbM": 10.700000000000001,
+      "source": "route",
+      "maxHeightM": 7
+    },
+    {
+      "id": "santa-cruz-classic-criterium",
+      "name": "Santa Cruz Classic Criterium",
+      "shape": "loop",
+      "lapM": 1304.7324364136944,
+      "climbM": 16.8,
+      "source": "route",
+      "maxHeightM": 14
+    },
+    {
+      "id": "sgw-land-park-criterium",
+      "name": "SGW Land Park Criterium",
+      "shape": "loop",
+      "lapM": 1604.3994394458778,
+      "climbM": 4.8999999999999995,
+      "source": "route",
+      "maxHeightM": 3
+    },
+    {
+      "id": "shea-center-criterium",
+      "name": "Shea Center Criterium",
+      "shape": "loop",
+      "lapM": 1002.0582552176745,
+      "climbM": 4.999999999999987,
+      "source": "route",
+      "maxHeightM": 4
+    },
+    {
       "id": "slice",
       "name": "slice",
       "shape": "loop",
@@ -35,6 +161,33 @@
       "climbM": 207.6221731016908,
       "source": "compiled",
       "maxHeightM": 208
+    },
+    {
+      "id": "uc-davis-flatlands-circuit",
+      "name": "UC Davis Flatlands Circuit Race",
+      "shape": "loop",
+      "lapM": 6628.000962290982,
+      "climbM": 9.79999999999999,
+      "source": "route",
+      "maxHeightM": 5
+    },
+    {
+      "id": "watsonville",
+      "name": "Watsonville Criterium",
+      "shape": "loop",
+      "lapM": 1107.5217472748482,
+      "climbM": 7.0000000000000036,
+      "source": "route",
+      "maxHeightM": 6
+    },
+    {
+      "id": "winchester-circuit-race",
+      "name": "Winchester Circuit Race",
+      "shape": "loop",
+      "lapM": 7161.647193494602,
+      "climbM": 217.39999999999986,
+      "source": "route",
+      "maxHeightM": 105
     },
     {
       "id": "winters",
