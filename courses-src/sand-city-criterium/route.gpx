@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="course-route" xmlns="http://www.topografix.com/GPX/1/1">
+ <metadata><desc>Road line: OpenStreetMap contributors (ODbL) via OSRM. Heights: USGS 3D Elevation Program (public domain).</desc></metadata>
+ <trk><name>lap</name><trkseg>
+  <trkpt lat="36.612263" lon="-121.849700"><ele>6.1</ele></trkpt>
+  <trkpt lat="36.612268" lon="-121.849980"><ele>6.2</ele></trkpt>
+  <trkpt lat="36.612272" lon="-121.850260"><ele>6.2</ele></trkpt>
+  <trkpt lat="36.612277" lon="-121.850540"><ele>6.3</ele></trkpt>
+  <trkpt lat="36.612282" lon="-121.850820"><ele>6.3</ele></trkpt>
+  <trkpt lat="36.612287" lon="-121.851100"><ele>6.5</ele></trkpt>
+  <trkpt lat="36.612291" lon="-121.851380"><ele>6.6</ele></trkpt>
+  <trkpt lat="36.612295" lon="-121.851660"><ele>6.7</ele></trkpt>
+  <trkpt lat="36.612300" lon="-121.851940"><ele>6.6</ele></trkpt>
+  <trkpt lat="36.612163" lon="-121.852049"><ele>7.0</ele></trkpt>
+  <trkpt lat="36.611938" lon="-121.852053"><ele>7.6</ele></trkpt>
+  <trkpt lat="36.611751" lon="-121.852103"><ele>7.6</ele></trkpt>
+  <trkpt lat="36.611756" lon="-121.852383"><ele>6.7</ele></trkpt>
+  <trkpt lat="36.611761" lon="-121.852663"><ele>6.8</ele></trkpt>
+  <trkpt lat="36.611767" lon="-121.852943"><ele>7.2</ele></trkpt>
+  <trkpt lat="36.611772" lon="-121.853223"><ele>7.6</ele></trkpt>
+  <trkpt lat="36.611778" lon="-121.853503"><ele>7.9</ele></trkpt>
+  <trkpt lat="36.611931" lon="-121.853590"><ele>7.8</ele></trkpt>
+  <trkpt lat="36.612156" lon="-121.853583"><ele>7.3</ele></trkpt>
+  <trkpt lat="36.612334" lon="-121.853522"><ele>6.8</ele></trkpt>
+  <trkpt lat="36.612328" lon="-121.853242"><ele>6.1</ele></trkpt>
+  <trkpt lat="36.612321" lon="-121.852962"><ele>5.6</ele></trkpt>
+  <trkpt lat="36.612315" lon="-121.852682"><ele>5.4</ele></trkpt>
+  <trkpt lat="36.612309" lon="-121.852402"><ele>5.5</ele></trkpt>
+  <trkpt lat="36.612303" lon="-121.852122"><ele>6.2</ele></trkpt>
+  <trkpt lat="36.612467" lon="-121.852041"><ele>6.1</ele></trkpt>
+  <trkpt lat="36.612692" lon="-121.852033"><ele>6.1</ele></trkpt>
+  <trkpt lat="36.612916" lon="-121.852025"><ele>7.0</ele></trkpt>
+  <trkpt lat="36.613141" lon="-121.852018"><ele>8.7</ele></trkpt>
+  <trkpt lat="36.613197" lon="-121.851747"><ele>9.3</ele></trkpt>
+  <trkpt lat="36.613251" lon="-121.851476"><ele>10.3</ele></trkpt>
+  <trkpt lat="36.613306" lon="-121.851204"><ele>11.2</ele></trkpt>
+  <trkpt lat="36.613361" lon="-121.850933"><ele>12.2</ele></trkpt>
+  <trkpt lat="36.613417" lon="-121.850661"><ele>12.9</ele></trkpt>
+  <trkpt lat="36.613367" lon="-121.850488"><ele>12.8</ele></trkpt>
+  <trkpt lat="36.613142" lon="-121.850494"><ele>10.9</ele></trkpt>
+  <trkpt lat="36.612917" lon="-121.850500"><ele>7.7</ele></trkpt>
+  <trkpt lat="36.612820" lon="-121.850340"><ele>7.0</ele></trkpt>
+  <trkpt lat="36.612815" lon="-121.850060"><ele>6.6</ele></trkpt>
+  <trkpt lat="36.612809" lon="-121.849780"><ele>6.4</ele></trkpt>
+  <trkpt lat="36.612804" lon="-121.849500"><ele>6.1</ele></trkpt>
+  <trkpt lat="36.612799" lon="-121.849220"><ele>6.0</ele></trkpt>
+  <trkpt lat="36.612777" lon="-121.848961"><ele>6.0</ele></trkpt>
+  <trkpt lat="36.612552" lon="-121.848968"><ele>6.0</ele></trkpt>
+  <trkpt lat="36.612327" lon="-121.848974"><ele>5.9</ele></trkpt>
+  <trkpt lat="36.612254" lon="-121.849161"><ele>5.8</ele></trkpt>
+  <trkpt lat="36.612258" lon="-121.849441"><ele>6.0</ele></trkpt>
+  <trkpt lat="36.612263" lon="-121.849700"><ele>6.1</ele></trkpt>
+ </trkseg></trk>
+</gpx>
