@@ -1589,3 +1589,41 @@ describe('the lowered helmet covers the head without a bill', () => {
     }
   });
 });
+
+describe('the helmet front and ear coverage', () => {
+  for (const [sides, step] of [
+    [20, 1],
+    [6, 4],
+  ]) {
+    it(`stays within 1 cm of the forehead at each height, ${sides} sides`, () => {
+      const geometry = helmetLump({ helmet: 0xffffff }, sides, step, true).build();
+      const pos = geometry.getAttribute('position');
+      let checked = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (pos.getZ(i) >= -0.06 || y < 0.06 || y > 0.095) continue;
+        // The head's forehead profile narrows from 9 cm to 6.6 cm over this height band.
+        const foreheadZ = -(0.09 + ((y - 0.06) / 0.035) * (0.066 - 0.09));
+        expect.soft(foreheadZ - pos.getZ(i)).toBeLessThanOrEqual(0.01);
+        checked++;
+      }
+      expect(checked).toBeGreaterThan(5);
+      geometry.dispose();
+    });
+
+    it(`brings both side surfaces within 5 mm above the ear line, ${sides} sides`, () => {
+      const geometry = helmetLump({ helmet: 0xffffff }, sides, step, true).build();
+      const pos = geometry.getAttribute('position');
+      for (const side of [-1, 1]) {
+        let bottom = Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          if (side * pos.getX(i) > 0.075 && Math.abs(pos.getZ(i) - HELMET.ear.z) < 0.005)
+            bottom = Math.min(bottom, pos.getY(i));
+        }
+        expect(bottom - HELMET.ear.top).toBeLessThanOrEqual(0.005);
+        expect(bottom - HELMET.ear.top).toBeGreaterThanOrEqual(-0.004);
+      }
+      geometry.dispose();
+    });
+  }
+});

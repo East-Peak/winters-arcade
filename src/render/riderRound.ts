@@ -1538,9 +1538,9 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
 const RIM: readonly (readonly [number, number])[] = [
   [-0.095, 0.0605],
   [-0.07, 0.0585],
-  [-0.035, 0.056],
-  [0.012, 0.048],
-  [0.05, 0.038],
+  [-0.035, 0.05],
+  [0.012, 0.041],
+  [0.05, 0.034],
   [0.09, 0.028],
   [0.125, 0.022],
   [0.15, 0.02],
@@ -1573,7 +1573,11 @@ const SHELL: readonly (readonly [number, number, number])[] = (() => {
   const zr = widest + rear * 0.995;
   const crown = (z: number): number =>
     z < peakZ
-      ? 0.072 + (0.122 - 0.072) * Math.sin(((z - zf) / (peakZ - zf)) * (Math.PI / 2)) ** 0.7
+      ? Math.min(
+          0.072 + (0.122 - 0.072) * Math.sin(((z - zf) / (peakZ - zf)) * (Math.PI / 2)) ** 0.7,
+          // Follow the forehead's slope into the brow; leave room for the raised vent strips.
+          0.06 + ((z + 0.097) / 0.024) * 0.035,
+        )
       : 0.036 + (0.122 - 0.036) * Math.cos(((z - peakZ) / (zr - peakZ)) * (Math.PI / 2));
   const along = [0.995, 0.97, 0.92, 0.85, 0.75, 0.6, 0.4, 0.2, 0];
   const out: [number, number, number][] = [];
