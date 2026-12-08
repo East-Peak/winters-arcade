@@ -5,6 +5,30 @@ import type { CourseId } from '../course';
  * partners with it. Lettering only; the game draws each name in its own banner font and palette.
  * Pure data, keyed by course, so a different race can carry different names later.
  */
+/** The colors of a club, as CSS hex. The podium's backdrop and boxes are painted from them. */
+export interface ClubPalette {
+  /** The ground of the backdrop. */
+  readonly deep: string;
+  readonly forest: string;
+  readonly green: string;
+  /** Tiles, numerals, the mark. */
+  readonly cream: string;
+  /** The two accents, used sparingly. */
+  readonly pink: string;
+  readonly lemon: string;
+}
+
+/** What the podium's backdrop says about the club that puts the race on. */
+export interface Brand {
+  /** The race, as it is lettered: "Winters Road Race". */
+  readonly event: string;
+  /** The line before the club's name: "Presented by". */
+  readonly credit?: string;
+  /** The club's mark, a name of the podium's artwork. */
+  readonly mark: string;
+  readonly palette: ClubPalette;
+}
+
 export interface Roster {
   /** Most prominent everywhere. */
   readonly presenter: string;
@@ -12,6 +36,10 @@ export interface Roster {
   readonly sponsors: readonly string[];
   /** The third tier, drawn smaller. */
   readonly partners: readonly string[];
+  /** The club's colors and mark for the podium's backdrop; absent, the backdrop is neutral. */
+  readonly brand?: Brand;
+  /** Which name has which logo file (a name of the podium's artwork); a name without one is lettered. */
+  readonly logos?: Readonly<Record<string, string>>;
 }
 
 const freezeRoster = (r: Roster): Roster =>
@@ -19,6 +47,10 @@ const freezeRoster = (r: Roster): Roster =>
     presenter: r.presenter,
     sponsors: Object.freeze([...r.sponsors]),
     partners: Object.freeze([...r.partners]),
+    ...(r.brand && {
+      brand: Object.freeze({ ...r.brand, palette: Object.freeze({ ...r.brand.palette }) }),
+    }),
+    ...(r.logos && { logos: Object.freeze({ ...r.logos }) }),
   });
 
 const WINTERS_ROSTER = freezeRoster({
@@ -30,7 +62,37 @@ const WINTERS_ROSTER = freezeRoster({
     'Cassette Fit Studio',
     'Clubhouse Velo',
     'Stromm Cycles',
+    'Letrigo',
+    'Hummingbird Fuels',
+    'Redwood Cycle House',
   ],
+  // The club's own colors (from its site). The marks and logos are the club's partner slide's.
+  brand: {
+    event: 'Winters Road Race',
+    credit: 'Presented by',
+    mark: 'mark',
+    palette: {
+      deep: '#00210f',
+      forest: '#034424',
+      green: '#036a3b',
+      cream: '#f5f0e6',
+      pink: '#ff96d3',
+      lemon: '#fbdf12',
+    },
+  },
+  // RacelineIQ publishes no logo file: it is lettered, never drawn up.
+  logos: {
+    'One Wealth Advisors': 'one-wealth-advisors',
+    AchievePTC: 'achieve-training-coaching',
+    'Pink Puffin Bicycles': 'pink-puffin-bicycles',
+    'Reserve Wheels': 'reserve',
+    'Cassette Fit Studio': 'cassette-fit-studio',
+    'Clubhouse Velo': 'clubhouse-velo',
+    'Stromm Cycles': 'stromm-cycles',
+    Letrigo: 'letrigo',
+    'Hummingbird Fuels': 'hummingbird-fuels',
+    'Redwood Cycle House': 'redwood-cycle-house',
+  },
 });
 
 /** The Cantelow cut is a piece of the Winters course, so it carries the Winters event's names. */
