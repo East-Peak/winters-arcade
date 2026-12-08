@@ -3,6 +3,7 @@ import { buildTrack } from '../build';
 import { freezeCourse, type CourseDefinition, type CourseId } from '../course';
 import type { CoursePoint, Track, TrackConfig } from '../types';
 import { BERKELEY_COURSE, BERKELEY_ROAD } from './berkeley';
+import { PESCADERO_COURSE, PESCADERO_ROAD } from './pescadero';
 import { SLICE_COURSE } from './slice';
 import { WINTERS_COURSE } from './winters';
 
@@ -14,6 +15,7 @@ const COURSES: Readonly<Record<CourseId, CourseDefinition>> = {
   slice: SLICE_COURSE,
   winters: WINTERS_COURSE,
   berkeley: BERKELEY_COURSE,
+  pescadero: PESCADERO_COURSE,
 };
 
 /** The road each course is built on: the shipped loop for the first two, the compiler's own for the rest. */
@@ -21,6 +23,7 @@ const ROADS: Readonly<Record<CourseId, readonly CoursePoint[]>> = {
   slice: profile.points,
   winters: profile.points,
   berkeley: BERKELEY_ROAD,
+  pescadero: PESCADERO_ROAD,
 };
 
 /** The road points a course is built on. */
@@ -34,17 +37,17 @@ export const COURSE_IDS: readonly CourseId[] = Object.keys(COURSES) as CourseId[
 
 /**
  * The courses the balance targets and the league are set for. A tool that measures "every course"
- * by default takes these; a course not listed (Berkeley, for now) is still measured when named.
+ * by default takes these; a course not listed (Berkeley and Pescadero, for now) is still measured when named.
  */
 export const COURSES_WITH_TARGETS: readonly CourseId[] = COURSE_IDS.filter(
-  (id) => id !== 'berkeley',
+  (id) => id !== 'berkeley' && id !== 'pescadero',
 );
 
 /** The course a bare `buildTrack` call rides, and the one the lab and goldens use unless told otherwise. */
 export const DEFAULT_COURSE_ID: CourseId = 'slice';
 
-/** The order the title offers the courses in: the full lap first (it is the first pick), the Cantelow cut, then Berkeley. */
-export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice', 'berkeley'];
+/** The order the title offers the courses in: the full lap first (it is the first pick), the Cantelow cut, then Berkeley and Pescadero. */
+export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice', 'berkeley', 'pescadero'];
 
 /**
  * The title's event for each course: courses naming the same event are one row there, told apart by
@@ -63,6 +66,7 @@ const PICKER_EVENTS: Readonly<Record<string, PickerEvent>> = Object.freeze({
   winters: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'FULL LAP', featured: true }),
   slice: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'CANTELOW', featured: true }),
   berkeley: Object.freeze({ id: 'berkeley-hills', name: 'BERKELEY HILLS' }),
+  pescadero: Object.freeze({ id: 'pescadero', name: 'PESCADERO' }),
 });
 
 /** The course a first visit starts on: the featured event's first course, else the first in the picker. */
@@ -87,6 +91,7 @@ const COURSE_TUNES: Readonly<Record<string, TuneName>> = Object.freeze({
   winters: 'a',
   slice: 'a',
   berkeley: 'b',
+  pescadero: 'b',
 });
 
 /** The tune a course plays by default. */

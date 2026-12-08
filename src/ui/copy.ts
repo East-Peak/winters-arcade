@@ -69,7 +69,7 @@ export function realRace(about?: CourseAbout): {
   return {
     register: LINKS.register,
     course: about.link,
-    fine: `An arcade interpretation of the ${about.event} course, put on by the ${about.promoter} (${about.place}, ${about.since}) — not course guidance.`,
+    fine: `An arcade interpretation of the ${about.event} course, put on by the ${about.promoter} (${[about.place, about.since].filter(Boolean).join(', ')}) — not course guidance.`,
     credit: about.credit,
   };
 }
@@ -79,6 +79,7 @@ const BOOST_WHERE: Readonly<Record<CourseId, string>> = {
   winters: 'the feed, primes, KOM and a few risky cups',
   slice: 'the feed, KOM and the cups',
   berkeley: 'the feed, primes, KOM and a few risky cups',
+  pescadero: 'the feed, primes, KOM and a few risky cups',
 };
 
 /** How much longer a boost lit on a launch pad lasts, as the game says it: "1.5x". */
@@ -92,6 +93,7 @@ const BOOST_ZONES: Readonly<Record<CourseId, string>> = {
   winters: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
   slice: '',
   berkeley: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
+  pescadero: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
 };
 
 /** The title's BOOST line for a course, for the keys or for the thumb button. */

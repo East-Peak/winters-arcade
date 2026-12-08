@@ -47,6 +47,11 @@ const order = (s: HTMLElement): string[] =>
   [...s.querySelector('.choices')!.children].map((c) =>
     c.classList.contains('laps') ? 'laps' : `row:${rows(s).indexOf(c as HTMLButtonElement)}`,
   );
+// Count events from the input data, not from the rendered rows being checked.
+const eventIds = [...new Set(PICKER_ORDER.map((id) => pickerEvent(id)!.id))];
+const optionsOrder = (selected: number) =>
+  eventIds.flatMap((_, i) => (i === selected ? [`row:${i}`, 'laps'] : [`row:${i}`]));
+const selectedRow = (selected: number) => eventIds.map((_, i) => String(i === selected));
 const pressed = (bs: HTMLElement[]) => bs.map((b) => b.getAttribute('aria-pressed'));
 
 let untrack: () => void;
@@ -69,13 +74,18 @@ const tap = (key: string) => {
 };
 
 describe('the courses are grouped into events by their own data', () => {
-  it('puts the full lap and Cantelow in one event, Berkeley in another', () => {
-    const [w, s, b] = (['winters', 'slice', 'berkeley'] as const).map((id) => pickerEvent(id));
+  it('puts the full lap and Cantelow in one event, Berkeley and Pescadero in their own', () => {
+    const [w, s, b, p] = (['winters', 'slice', 'berkeley', 'pescadero'] as const).map((id) =>
+      pickerEvent(id),
+    );
     expect(w).toMatchObject({ name: 'WINTERS', variant: 'FULL LAP' });
     expect(s).toMatchObject({ name: 'WINTERS', variant: 'CANTELOW' });
     expect(w!.id).toBe(s!.id);
     expect(b).toMatchObject({ name: 'BERKELEY HILLS' });
     expect(b!.id).not.toBe(w!.id);
+    expect(p).toMatchObject({ name: 'PESCADERO' });
+    expect(p!.id).not.toBe(w!.id);
+    expect(p!.id).not.toBe(b!.id);
   });
 });
 
@@ -85,6 +95,7 @@ describe('the title picks an event, then a variant and laps on one line', () => 
     expect(rows(s).map((b) => b.querySelector('.choice-name')!.textContent)).toEqual([
       'WINTERS',
       'BERKELEY HILLS',
+      'PESCADERO',
     ]);
     expect(rows(s)[0]!.textContent).toBe('WINTERS · about 4 minutesFeatured');
     expect(rows(s)[0]!.querySelector('.choice-length')!.textContent).toBe('about 4 minutes');
@@ -93,8 +104,8 @@ describe('the title picks an event, then a variant and laps on one line', () => 
   it("has exactly one options line, the highlighted event's own, under its row", () => {
     const s = titleScreen(game());
     expect(s.querySelectorAll('.laps')).toHaveLength(1);
-    // Winters highlighted: its row, its options line, then Berkeley's row.
-    expect(order(s)).toEqual(['row:0', 'laps', 'row:1']);
+    // The options follow the highlighted row, before all remaining event rows.
+    expect(order(s)).toEqual(optionsOrder(0));
     expect(s.querySelector('.laps')!.previousElementSibling).toBe(rows(s)[0]);
     expect(s.querySelector('.laps')!.parentElement!.className).toBe('choices');
   });
@@ -102,16 +113,16 @@ describe('the title picks an event, then a variant and laps on one line', () => 
   it('moves the line to the row that is highlighted, and shows Winters variants only under Winters', () => {
     const s = shown(game());
     tap('ArrowDown');
-    expect(order(s)).toEqual(['row:0', 'row:1', 'laps']);
+    expect(order(s)).toEqual(optionsOrder(1));
     expect(variants(s)).toEqual([]);
     expect(lapBtns(s).map((b) => b.textContent)).toEqual(['1', '2', '3']);
     tap('ArrowUp');
-    expect(order(s)).toEqual(['row:0', 'laps', 'row:1']);
+    expect(order(s)).toEqual(optionsOrder(0));
     expect(variants(s).map((b) => b.textContent)).toEqual(['FULL LAP', 'CANTELOW']);
   });
 
   it('opens on the remembered event, with the line under it', () => {
-    expect(order(titleScreen(game('berkeley')))).toEqual(['row:0', 'row:1', 'laps']);
+    expect(order(titleScreen(game('berkeley')))).toEqual(optionsOrder(1));
   });
 
   it('indents the line under its row, and gives back the gap the card would have added', () => {
@@ -148,13 +159,13 @@ describe('the title picks an event, then a variant and laps on one line', () => 
   it('shows no variants for an event with one, and its laps alone', () => {
     const s = titleScreen(game('berkeley'));
     expect(variants(s)).toEqual([]);
-    expect(rows(s).map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(pressed(rows(s))).toEqual(selectedRow(1));
     expect(lapBtns(s).map((b) => b.textContent)).toEqual(['1', '2', '3']);
   });
 
   it('restores the remembered course: its event, and its variant', () => {
     const s = titleScreen(game('slice'));
-    expect(rows(s).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(pressed(rows(s))).toEqual(selectedRow(0));
     expect(pressed(variants(s))).toEqual(['false', 'true']);
     expect(rows(s)[0]!.querySelector('.choice-length')!.textContent).toBe('ninety seconds');
   });
@@ -185,7 +196,7 @@ describe('the title picks an event, then a variant and laps on one line', () => 
     const s = shown(game());
     variants(s)[1]!.click();
     tap('ArrowDown');
-    expect(rows(s).map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(pressed(rows(s))).toEqual(selectedRow(1));
     tap('ArrowUp');
     expect(pressed(variants(s))).toEqual(['false', 'true']);
   });
@@ -199,6 +210,7 @@ describe('the featured event', () => {
     expect(rows(s).map((b) => b.querySelector('.choice-tag')?.textContent ?? null)).toEqual([
       COPY.featured,
       null,
+      null,
     ]);
   });
 
@@ -206,6 +218,7 @@ describe('the featured event', () => {
     expect(pickerEvent('winters')?.featured).toBe(true);
     expect(pickerEvent('slice')?.featured).toBe(true);
     expect(pickerEvent('berkeley')?.featured).toBeUndefined();
+    expect(pickerEvent('pescadero')?.featured).toBeUndefined();
   });
 
   it('takes no width from a row that is meant to hold one line: the tag is small and goes at 320 px', () => {
@@ -224,11 +237,18 @@ describe('the title keys across events, variants and laps', () => {
     tap('ArrowLeft');
     expect(pressed(variants(s))).toEqual(['true', 'false']);
     tap('ArrowDown');
-    expect(rows(s).map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(pressed(rows(s))).toEqual(selectedRow(1));
     tap('3');
     expect(h.onLaps).toHaveBeenCalledWith(3);
-    tap('ArrowDown');
-    expect(rows(s).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    // Visit every remaining event and wrap to the first, then do the reverse.
+    for (let i = 2; i <= eventIds.length; i++) {
+      tap('ArrowDown');
+      expect(pressed(rows(s))).toEqual(selectedRow(i % eventIds.length));
+    }
+    for (let i = eventIds.length - 1; i >= 0; i--) {
+      tap('ArrowUp');
+      expect(pressed(rows(s))).toEqual(selectedRow(i));
+    }
   });
 
   it('starts the picked variant on Space', () => {
@@ -258,15 +278,20 @@ describe('a list of events longer than the space', () => {
     expect(spy).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
-  it('adds a third event as a row, with no new layout code', () => {
+  it('adds a fourth event as a row, with no new layout code', () => {
     const base = game();
-    const extra = { ...base.courses[2]!, id: 'berkeley' as CourseId };
-    const event = { id: 'third', name: 'THIRD RACE' };
+    const extra = base.courses.find((c) => c.id === 'berkeley')!;
+    const event = { id: 'fourth', name: 'FOURTH RACE' };
     const s = titleScreen({
       ...base,
-      courses: [...base.courses, { ...extra, id: 'third' as CourseId, event }],
+      courses: [...base.courses, { ...extra, id: 'fourth' as CourseId, event }],
     });
-    expect(rows(s)).toHaveLength(3);
+    expect(rows(s).map((b) => b.querySelector('.choice-name')!.textContent)).toEqual([
+      'WINTERS',
+      'BERKELEY HILLS',
+      'PESCADERO',
+      'FOURTH RACE',
+    ]);
     expect(s.querySelectorAll('.laps')).toHaveLength(1);
   });
 });

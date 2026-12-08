@@ -26,6 +26,7 @@ const tracks = {
   slice: loadTrack('slice'),
   winters: loadTrack('winters'),
   berkeley: loadTrack('berkeley'),
+  pescadero: loadTrack('pescadero'),
 };
 const track = tracks.slice;
 const steady: Control = { steer: 0, action: false };
@@ -107,7 +108,7 @@ function rig(
   const bodyLog: string[] = [];
   const deps: GameDeps = {
     touch: false,
-    courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
+    courses: (['winters', 'slice', 'berkeley', 'pescadero'] as const).map((id) => ({
       id,
       labels: tracks[id].course.labels,
       laps: lapChoices(id),
@@ -839,7 +840,12 @@ describe('the course picked', () => {
     game.showTitle();
     expect(game.course).toBe('slice');
     expect(handlers.screen?.selected()).toBe('slice');
-    expect(handlers.screen?.courses.map((c) => c.id)).toEqual(['winters', 'slice', 'berkeley']);
+    expect(handlers.screen?.courses.map((c) => c.id)).toEqual([
+      'winters',
+      'slice',
+      'berkeley',
+      'pescadero',
+    ]);
   });
 
   it('makes the world the picked course before the race is made on it', () => {
@@ -970,14 +976,19 @@ describe('the number of laps', () => {
     game.showTitle();
     expect(game.laps).toBe(1);
     expect(handlers.screen?.laps?.()).toBe(1);
-    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([[1, 2, 3], [1], [1, 2, 3]]);
+    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([
+      [1, 2, 3],
+      [1],
+      [1, 2, 3],
+      [1, 2, 3],
+    ]);
   });
 
-  it('gives a course its own default until the player picks: Berkeley over two laps, the rest one', () => {
+  it('gives a course its own default until the player picks: Berkeley and Pescadero over two laps, the rest one', () => {
     const { game, log, handlers } = rig();
     game.showTitle();
     expect(handlers.screen?.lapsChosen?.()).toBe(false);
-    expect(handlers.screen?.courses.map((c) => c.defaultLaps)).toEqual([1, 1, 2]);
+    expect(handlers.screen?.courses.map((c) => c.defaultLaps)).toEqual([1, 1, 2, 2]);
     handlers.screen?.onStart('berkeley');
     expect(game.laps).toBe(2);
     expect(log).toContain('activate:berkeley:2');

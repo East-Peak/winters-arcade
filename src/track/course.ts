@@ -98,7 +98,7 @@ export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
 /** The courses the game ships. Add one here, and in `courses/index.ts`. */
-export type CourseId = 'slice' | 'winters' | 'berkeley';
+export type CourseId = 'slice' | 'winters' | 'berkeley' | 'pescadero';
 
 /** How a race on the course begins: a rolling start, the riders already moving. */
 export interface StartConfig {

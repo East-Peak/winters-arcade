@@ -50,6 +50,8 @@ const GOLDEN_FOLDERS: Readonly<Record<GoldenSet, string>> = {
   winters: 'winters-v4',
   // Berkeley has no goldens yet: no race of it is recorded, and `courseFromEnv` refuses to name it.
   berkeley: 'berkeley-none',
+  // Pescadero follows Berkeley: no recordings and no golden updates.
+  pescadero: 'pescadero-none',
 };
 
 /** A folder of goldens: each course has one. */
