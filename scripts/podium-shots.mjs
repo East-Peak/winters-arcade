@@ -24,8 +24,9 @@ const shapes = {
     hasTouch: true,
   },
 };
-// The finish of each course, for a bunch that is carried there.
-const FINISH = { slice: 1950, winters: 5500, berkeley: 3840 };
+// Just short of each course's finish at its default laps, for a bunch that is carried there.
+// Berkeley is two laps: one whole lap (5,230 m) and the road to the line (3,870 m).
+const FINISH = { slice: 1950, winters: 5500, berkeley: 9070 };
 
 const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
