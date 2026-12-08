@@ -16,6 +16,8 @@ import type { RiderActor } from './actors';
 import { solveArm, type Vec3 } from './legIk';
 import { MeshBuilder } from './meshBuilder';
 import { PALETTE } from './palette';
+import { buildWall, WALL } from './podiumWall';
+import type { Roster } from '../track/courses/sponsors';
 import { FOREARM, quatFromDown, SHOULDER, UPPER_ARM } from './riderRound';
 
 /*
@@ -262,6 +264,8 @@ export function poseOnPodium(
 // The podium itself
 
 const CARPET = { width: 9.6, depth: 4.4 };
+/** The sponsor wall stands just behind the carpet's back edge (the carpet's middle is 0.2 toward the camera), metres. */
+export const WALL_Z = CARPET.depth / 2 - 0.2 + 0.1;
 /** Box colors by place: gold, silver, bronze. */
 const BOX_COLOR: Record<1 | 2 | 3, number> = { 1: 0xffc81e, 2: 0xf1f4fa, 3: 0xe29a5c };
 const INK = 0x1d1b22;
@@ -294,8 +298,11 @@ export interface PodiumSet {
   dispose(): void;
 }
 
-/** The boxes, their numbers and the carpet, at the origin of their own space. */
-export function buildPodiumSet(font: string): PodiumSet {
+/**
+ * The boxes, their numbers and the carpet, at the origin of their own space, and (when the event
+ * has a roster) the sponsor wall behind them.
+ */
+export function buildPodiumSet(font: string, roster: Roster | null = null): PodiumSet {
   const group = new Group();
   const b = new MeshBuilder();
   b.box([0, 0.03, -0.2], [CARPET.width, 0.06, CARPET.depth], PALETTE.tentRed);
@@ -323,12 +330,20 @@ export function buildPodiumSet(font: string): PodiumSet {
     emissive: 0x403818,
   });
   group.add(new Mesh(geometry, material), ...numbers);
+  // The set faces the camera turned half way round, and a plane faces +z: turn the wall too, so its lettering reads from the camera's side.
+  const wall = roster ? buildWall(roster, font) : null;
+  if (wall) {
+    wall.mesh.position.set(0, WALL.height / 2, WALL_Z);
+    wall.mesh.rotation.y = Math.PI;
+    group.add(wall.mesh);
+  }
   return {
     group,
     stand,
     dispose() {
       geometry.dispose();
       material.dispose();
+      wall?.dispose();
       for (const digit of numbers) {
         digit.geometry.dispose();
         const m = digit.material as MeshBasicMaterial;

@@ -18,6 +18,7 @@ import {
   type Object3D,
 } from 'three';
 import { catchWindow } from '../sim';
+import { rosterFor } from '../track/courses/sponsors';
 import { finishLine, pieces } from '../track/course';
 import { onFinalLap, sampleAt, toWorld } from '../track/query';
 import { type Track } from '../track/types';
@@ -621,7 +622,7 @@ export class GameScene {
     this.hidePodium();
     const track = this.runOutTrack;
     if (!track) return;
-    const set = buildPodiumSet(this.options.font);
+    const set = buildPodiumSet(this.options.font, rosterFor(this.track.course.id));
     const line = finishLine(this.track.course).at;
     const one = { ...track, course: { ...track.course, laps: 1 } };
     // On a circuit the road goes on past the line (5540 on the full lap, the school and the orchard, then town): the podium stands 30 m on.
