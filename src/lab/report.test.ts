@@ -49,6 +49,12 @@ describe('renderReport', () => {
     expect(text).toContain('one bust on the descent');
   });
 
+  it('prints the drop table with the recovery rate, the thin-reference count and the old median reading', () => {
+    expect(text).toContain('recovered to the rear of the original group');
+    expect(text).toMatch(/thin ref/);
+    expect(text).toMatch(/old median/);
+  });
+
   it("prints each ablation's change in win and podium rate beside its time cost", () => {
     expect(text).toMatch(/Δ win/);
     expect(text).toMatch(/Δ podium/);

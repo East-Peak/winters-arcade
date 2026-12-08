@@ -6,6 +6,7 @@ import {
   evaluateTargets,
   OPEN_AT_TWELVE,
   failingEnforced,
+  invalidEnforced,
   openPinProblems,
   openPinReport,
   unmeasuredEnforced,
@@ -43,8 +44,8 @@ function good(): Summaries {
       'cup-hunter': persona({ winRate: 0.01 }),
     },
     scenarios: {
-      'drop-4-summit': scen({ drop: { backWithinRate: 0.6 } }),
-      'drop-8-500': scen({ drop: { backWithinRate: 0.4 } }),
+      'drop-4-summit': scen({ drop: { recoveredRate: 0.6 } }),
+      'drop-8-500': scen({ drop: { recoveredRate: 0.4 } }),
       'drop-2-kite': scen({ podiumRate: 0.4 }),
       'ablate-draft': scen({ costMean: 2 }),
       'ablate-push': scen({ costMean: 2 }),
@@ -260,7 +261,7 @@ describe('open at twelve riders: OWNER RULING NEEDED', () => {
     const w = good();
     // 1e-6 keeps x = 0 clear of floating-point fuzz at the floor itself.
     const at = (id: string, key: string) => pin(id).floor[key]! + x + 1e-6;
-    w.scenarios['drop-4-summit'] = scen({ drop: { backWithinRate: at('back.summit4', 'value') } });
+    w.scenarios['drop-4-summit'] = scen({ drop: { recoveredRate: at('back.summit4', 'value') } });
     w.pooledField = {
       diesel: 0.2,
       feather: 0.2,
@@ -332,9 +333,18 @@ describe('open at twelve riders: OWNER RULING NEEDED', () => {
 
   it('(d) one target met while the others stay open fails for that one only', () => {
     const w = world(0);
-    w.scenarios['drop-4-summit'] = scen({ drop: { backWithinRate: 0.5 } });
+    w.scenarios['drop-4-summit'] = scen({ drop: { recoveredRate: 0.5 } });
     const problems = openPinProblems(evaluateTargets(w));
     expect(problems.map((p) => p.id)).toEqual(['back.summit4']);
+  });
+
+  it('(b) a cups mean cost above 4 s with the win rate still short is not "improved": it fails', () => {
+    const w = world(0);
+    w.scenarios['ablate-cups'] = scen({
+      costMean: 4.5,
+      winRate: 0.5 - pin('mech.cups').floor.winDrop! - 1e-6,
+    });
+    expect(failingEnforced(evaluateTargets(w)).map((t) => t.id)).toEqual(['mech.cups']);
   });
 
   it('(a) prints each as OPEN with the wanted target and the pinned number', () => {
@@ -359,5 +369,51 @@ describe('open at twelve riders: OWNER RULING NEEDED', () => {
     const r = evaluateTargets(w);
     expect(openPinProblems(r)).toEqual([]);
     expect(unmeasuredEnforced(r).map((t) => t.id)).toContain('mech.cups');
+  });
+});
+
+describe('invalidEnforced: an enforced id with no usable result fails --check', () => {
+  it('is empty when every enforced target has a finite result', () => {
+    expect(invalidEnforced(evaluateTargets(good()))).toEqual([]);
+  });
+
+  it('names an enforced id that has no result at all', () => {
+    const results = evaluateTargets(good()).filter((r) => r.id !== 'close.margin');
+    expect(invalidEnforced(results).map((p) => p.id)).toEqual(['close.margin']);
+    expect(invalidEnforced(results)[0]!.text).toMatch(/no result/i);
+  });
+
+  it('names an enforced result whose number is not finite', () => {
+    const results = evaluateTargets(good()).map((r) =>
+      r.id === 'close.margin' ? { ...r, values: { value: Number.NaN } } : r,
+    );
+    expect(invalidEnforced(results).map((p) => p.id)).toEqual(['close.margin']);
+    const inf = evaluateTargets(good()).map((r) =>
+      r.id === 'close.lead' ? { ...r, values: { median: Infinity } } : r,
+    );
+    expect(invalidEnforced(inf).map((p) => p.id)).toEqual(['close.lead']);
+  });
+
+  it('does not count a target that was not run (that is the unmeasured failure) or one not enforced', () => {
+    const w = good();
+    delete w.scenarios.bale;
+    expect(invalidEnforced(evaluateTargets(w))).toEqual([]);
+    const results = evaluateTargets(good()).map((r) =>
+      r.id === 'mech.cut' ? { ...r, values: { mean: Number.NaN } } : r,
+    );
+    expect(invalidEnforced(results)).toEqual([]);
+  });
+
+  it('a reading that is optional and absent is left out of values, not stored as NaN', () => {
+    const w = good();
+    delete w.personas.competent;
+    const cups = evaluateTargets(w).find((r) => r.id === 'mech.cups')!;
+    expect(Object.values(cups.values).every(Number.isFinite)).toBe(true);
+    const lc = evaluateTargets(w).find((r) => r.id === 'degen.linecrosser')!;
+    expect(Object.values(lc.values).every(Number.isFinite)).toBe(true);
+    delete w.personas['line-crosser'];
+    w.personas['sly-line-crosser'] = persona({ winRate: 0 });
+    const lc2 = evaluateTargets(w).find((r) => r.id === 'degen.linecrosser')!;
+    expect(Object.values(lc2.values).every(Number.isFinite)).toBe(true);
   });
 });

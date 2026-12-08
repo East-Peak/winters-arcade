@@ -113,13 +113,13 @@
     },
     {
       "id": "back.summit4",
-      "label": "Dropped 4 s at the summit: back within 1.5 s of the bunch",
+      "label": "Dropped 4 s at the summit: recovered to the rear of the original group",
       "target": "\u2265 50.0 %",
       "info": false
     },
     {
       "id": "back.p500x8",
-      "label": "Dropped 8 s at 500 m: back within 1.5 s of the bunch",
+      "label": "Dropped 8 s at 500 m: recovered to the rear of the original group",
       "target": "\u2265 30.0 %",
       "info": false
     },
@@ -173,7 +173,7 @@
     },
     {
       "id": "mech.cups",
-      "label": "No cups costs the competent bot",
+      "label": "Avoiding cups costs the competent bot",
       "target": "0.5 s \u2013 4 s (mean) or \u2265 10 points of win rate",
       "info": false
     },
@@ -271,8 +271,8 @@
     "jobsDigest": "c915c1f0c2b6b5bf03182a6ca10b9868760674f0d7bfd589963b6f87fef08175"
   },
   "sourceSha256": {
-    "targets.ts": "031d9a74b933c0f62420e5854a64088170bb35ca62072b9845cb47eba5c9d283",
-    "metrics.ts": "29530510667cadd4a2085f61cfcbbadeefbe7173625a52efdde6f966d13657d1",
+    "targets.ts": "272d9ecab188ed99db3ed018d7f3db22539ef1fc60d8c9e59027c21bcde332a1",
+    "metrics.ts": "63bffc80288f60397870e8b164889e72bd823b1be2331f338653b0e1ae07bc13",
     "analysis.ts": "92ac70c1bc4bc18dd0f6df7d2fda0e1799ae464a0155eb68c2daa4e2d096d077"
   }
 }

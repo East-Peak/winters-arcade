@@ -9,7 +9,7 @@ import {
   type Result,
 } from '../game/race';
 import { raceSituation } from '../game/situation';
-import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer } from './drop';
+import { BACK_WITH_GROUP, droppedGroupGap, dropPlayer, recoveredToRear } from './drop';
 import { createLeadTracker } from './leadChanges';
 import type { Race, Rider } from '../game/types';
 import { TUNING, type Wind } from '../sim';
@@ -116,7 +116,15 @@ export interface DropRecord {
   readonly refSize: number;
   /** Seconds behind the median finish of the reference group (0 if ahead of it); null for a DQ. */
   readonly bunchGap: number | null;
+  /** The old reading (printed only): within 1.5 s of that median. */
   readonly backWithin: boolean;
+  /**
+   * Recovered to the rear of the original group: finished legally no later than the reference
+   * group's lower-80th-percentile finish plus 1.5 s (see `recoveredToRear`). The enforced reading.
+   */
+  readonly recovered: boolean;
+  /** Fewer than two valid reference finishers: nothing to recover to, counted as not recovered. */
+  readonly refThin: boolean;
 }
 
 export interface RaceRecord {
@@ -541,6 +549,8 @@ function ride(options: PlayOptions): RaceRecord {
         refSize: drop.reference.riders.length,
         bunchGap: gap,
         backWithin: gap !== null && gap <= BACK_WITH_GROUP,
+        recovered: recoveredToRear(mine.totalTime, totals),
+        refThin: totals.length < 2,
       },
     };
   }

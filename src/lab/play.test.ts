@@ -91,6 +91,15 @@ describe('dropping the player', () => {
     expect(r.drop!.refSize).toBeGreaterThanOrEqual(1);
   });
 
+  it('says whether the dropped rider recovered to the rear of the original group', () => {
+    const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 2, at: 'kite' } });
+    expect(typeof r.drop!.recovered).toBe('boolean');
+    expect(typeof r.drop!.refThin).toBe('boolean');
+    // A reference of fewer than two valid finishers is never "recovered".
+    if (r.drop!.refThin) expect(r.drop!.recovered).toBe(false);
+    if (r.drop!.recovered) expect(r.drop!.bunchGap).not.toBeNull();
+  });
+
   it('puts the red kite 400 m before the line', () => {
     const r = playRace({ seed: 7, persona: 'competent', drop: { seconds: 2, at: 'kite' } });
     expect(r.drop!.from).toBeGreaterThanOrEqual(SLICE_MARKS.kite);
