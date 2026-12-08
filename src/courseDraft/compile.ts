@@ -56,6 +56,24 @@ export interface Draft {
   readonly anchors: Readonly<Record<string, { readonly realM: number; readonly gameM: number }>>;
 }
 
+const isClimbKind = (kind: SectionKind | undefined): boolean =>
+  kind === 'climb' || kind === 'kicker';
+
+/** The climb and kicker sectors as game-metre ranges, adjoining ones joined. */
+function climbRanges(
+  sectors: readonly SectorConfig[],
+  kinds: ReadonlyMap<string, SectionKind>,
+): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const s of sectors) {
+    if (!isClimbKind(kinds.get(s.name))) continue;
+    const last = ranges[ranges.length - 1];
+    if (last && last[1] === s.gameStart) last[1] = s.gameEnd;
+    else ranges.push([s.gameStart, s.gameEnd]);
+  }
+  return ranges;
+}
+
 /** The draft course: sectors from the table, stock pieces by rule, then the hand touches. Deterministic. */
 export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const facts = resolveFacts(source, road.length_m);
@@ -87,6 +105,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     mainFoot: toGame(main.footM),
     corners: corners.map((c) => c.gameM),
     stretches,
+    climbs: climbRanges(sectors, kinds),
   });
 
   const gameAt = (name: string): number => {

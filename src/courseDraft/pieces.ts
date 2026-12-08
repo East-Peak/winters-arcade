@@ -13,6 +13,12 @@ export interface Placement {
   readonly corners: readonly number[];
   /** The rolling stretches (neither climb nor descent) as game-metre ranges, adjoining sections joined. */
   readonly stretches: readonly (readonly [number, number])[];
+  /**
+   * The climbs (climb and kicker sectors) as game-metre ranges. On a climb the game road is
+   * compressed eight to one, so a corner comes every 40 to 160 m and no pad could stand 30 m clear
+   * of every one: a pad on a climb stands among its corners. Absent: none.
+   */
+  readonly climbs?: readonly (readonly [number, number])[];
 }
 
 /** The kilometre kite stands this far before the line: fifteen seconds out, as on Winters and Cantelow. */
@@ -28,6 +34,8 @@ const PAD_SPACING = 2000;
 const PAD_APART = 600;
 const PAD_GAP = 50;
 const PAD_CORNER_CLEAR = 30;
+/** A pad ends this far before the line. */
+const FINISH_PAD_CLEAR = 30;
 const PAD_NUDGE = 10;
 const PAD_NUDGE_MAX = 300;
 const FEED_CLEAR = 40;
@@ -111,21 +119,28 @@ export function placeStock(input: Placement): Stock {
   const primes: SetPiece[] = primeAts.map((at, i) => ({ kind: 'prime', id: `prime-${i + 1}`, at }));
 
   const pads: SetPiece[] = [];
-  const padFits = (from: number): boolean => {
+  const onClimb = (range: Range): boolean =>
+    (input.climbs ?? []).some(([a, b]) => range[0] >= a && range[1] <= b);
+  /**
+   * The climb pad is the one pad that may stand past the kite: a finish on the climb's top puts the
+   * kite in the approach, and the pad is the climb's own. It still ends before the line.
+   */
+  const padFits = (from: number, climbPad = false): boolean => {
     const range: Range = [from, from + PAD_LENGTH];
     return (
-      range[1] <= kite &&
+      range[1] <= (climbPad ? finishAt - FINISH_PAD_CLEAR : kite) &&
+      !overlaps(range, [kite, kite], CUP_PIECE_CLEAR) &&
       !overlaps(range, [feed.start, feed.end], FEED_CLEAR) &&
       !overlaps(range, [input.kom.at, input.kom.at], CUP_PIECE_CLEAR) &&
-      !input.corners.some((c) => overlaps(range, [c, c], PAD_CORNER_CLEAR)) &&
+      (onClimb(range) || !input.corners.some((c) => overlaps(range, [c, c], PAD_CORNER_CLEAR))) &&
       !primeAts.some((p) => overlaps(range, [p, p], PRIME_PAD_CLEAR)) &&
       !pads.some((p) => p.kind === 'pad' && overlaps(range, [p.from, p.to], PAD_GAP))
     );
   };
   /** Lays a pad at `from`, moving it on down the road until it fits. */
-  const addPad = (id: string, from: number): void => {
+  const addPad = (id: string, from: number, climbPad = false): void => {
     for (let moved = 0; moved <= PAD_NUDGE_MAX; moved += PAD_NUDGE) {
-      if (!padFits(Math.round(from) + moved)) continue;
+      if (!padFits(Math.round(from) + moved, climbPad)) continue;
       pads.push({
         kind: 'pad',
         id,
@@ -139,7 +154,7 @@ export function placeStock(input: Placement): Stock {
     );
   };
   addPad('pad-early', EARLY_PAD_AT);
-  addPad('pad-climb', input.mainFoot + CLIMB_PAD_AFTER);
+  addPad('pad-climb', input.mainFoot + CLIMB_PAD_AFTER, true);
   for (let k = 1; EARLY_PAD_AT + k * PAD_SPACING < kite; k++) {
     const from = EARLY_PAD_AT + k * PAD_SPACING;
     if (pads.some((p) => p.kind === 'pad' && Math.abs(p.from - from) < PAD_APART)) continue;

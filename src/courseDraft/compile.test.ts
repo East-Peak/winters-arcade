@@ -44,6 +44,17 @@ describe('compileDraft on the Berkeley Hills files', () => {
     expect(draft.notes.join('\n')).toMatch(/KOM is on Mama Bear/);
   });
 
+  it('places the climb pad on Papa Bear, where the finish climb leaves no room before the kite', () => {
+    const pad = draft.pieces.find((p) => p.kind === 'pad' && p.id === 'pad-climb') as {
+      from: number;
+      to: number;
+    };
+    const papa = draft.sectors.find((s) => s.name === 'papa-bear')!;
+    expect(pad.from).toBeGreaterThanOrEqual(papa.gameStart);
+    expect(pad.to).toBeLessThan(draft.finish.gameM);
+    expect(draft.skipped.join('\n')).not.toMatch(/pad-climb/);
+  });
+
   it('places two primes on the rolling stretches, 400 m from the feed, KOM and finish', () => {
     const primes = draft.pieces.filter((p) => p.kind === 'prime') as { at: number }[];
     expect(primes).toHaveLength(2);

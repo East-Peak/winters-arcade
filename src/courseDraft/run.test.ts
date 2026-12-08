@@ -96,6 +96,15 @@ describe('runDraft on the shipped Winters course', () => {
     expect(draft.pieces.filter((p) => p.kind === 'prime')).toHaveLength(2);
   });
 
+  it('places the Cantelow pads, which sit among the corners of the climb', () => {
+    const draft = JSON.parse(out['draft.json'] as string) as {
+      pieces: { kind: string; id: string }[];
+      skipped: string[];
+    };
+    expect(draft.pieces.filter((p) => p.kind === 'pad').map((p) => p.id)).toContain('pad-climb');
+    expect(draft.skipped.join('\n')).not.toMatch(/pad-climb|pad-1/);
+  });
+
   it('sets Berkeley beside Winters as shipped', () => {
     const berkeleyOut = runDraft({ ...berkeley, baseline });
     expect(berkeleyOut['report.md']).toContain('Winters (as shipped)');

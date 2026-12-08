@@ -52,6 +52,40 @@ describe('pads', () => {
     expect(pads()).toContainEqual({ kind: 'pad', id: 'pad-climb', from: 2640, to: 2740 });
   });
 
+  it('lets the climb pad stand among corners on a climb, where a corner comes every 40 to 160 m', () => {
+    const corners = Array.from({ length: 17 }, (_, i) => 2600 + i * 50);
+    const crowded = { ...base, corners };
+    expect(pads(crowded).map((p) => p.id)).not.toContain('pad-climb');
+    expect(pads({ ...crowded, climbs: [[2600, 3400]] })).toContainEqual({
+      kind: 'pad',
+      id: 'pad-climb',
+      from: 2640,
+      to: 2740,
+    });
+  });
+
+  it('keeps the corner clearance away from a climb, even when a climb is given', () => {
+    const list = pads({ ...base, corners: [480], climbs: [[2600, 3400]] });
+    const early = list.find((p) => p.id === 'pad-early')!;
+    expect(early.from).toBeGreaterThan(480 + 30 - 100);
+    expect(early.from).not.toBe(450);
+  });
+
+  it('puts the climb pad on a finish climb, after the kite that stands in the approach', () => {
+    // The finish stands on the climb's top (foot 2600, finish 2790): the kite is 400 m before it.
+    const finishClimb = {
+      ...base,
+      lap: 3200,
+      finish: 2790,
+      kom: { at: 2300, label: 'K' },
+      climbs: [[2600, 2790]] as [number, number][],
+      stretches: [[0, 2000]] as [number, number][],
+    };
+    const climb = pads(finishClimb).find((p) => p.id === 'pad-climb')!;
+    expect(climb).toMatchObject({ from: 2640, to: 2740 });
+    expect(climb.to).toBeLessThan(2790);
+  });
+
   it('then stands them at a set spacing, not within 600 m of another', () => {
     const list = pads({ ...base, mainFoot: 2600, feedEnd: 2600 });
     expect(list.map((p) => p.id)).toEqual(['pad-early', 'pad-climb', 'pad-2']);
