@@ -133,12 +133,14 @@ function seat(object: Object3D, track: Track, s: number, d: number): void {
   object.rotation.x = Math.atan(sampleAt(track, s).grade);
 }
 
-/** Lets go of the GPU memory of everything under `root` (geometry, materials, board textures). */
-function disposeTree(root: Object3D): void {
+/** Lets go of the GPU memory of everything under `root` (geometry, instance buffers, materials, board textures). */
+export function disposeTree(root: Object3D): void {
   const materials = new Set<Material>();
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     node.geometry.dispose();
+    // An instanced mesh holds buffers of its own (one matrix, perhaps one color, per instance).
+    if (node instanceof InstancedMesh) node.dispose();
     for (const m of Array.isArray(node.material) ? node.material : [node.material]) {
       materials.add(m);
     }
