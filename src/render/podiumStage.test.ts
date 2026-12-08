@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRider } from './actors';
 import {
@@ -10,8 +10,10 @@ import {
   standUp,
   PODIUM_TOP,
   WALL_Z,
+  WHOLE,
+  type Framing,
 } from './podiumStage';
-import { WALL, wallCells } from './podiumWall';
+import { LEG, WALL, wallCells } from './podiumWall';
 import { rosterFor } from '../track/courses/sponsors';
 
 const rider = () => createRider(1, false, 'round', 0.5);
@@ -169,35 +171,106 @@ describe('posing on the podium', () => {
   });
 });
 
-describe('the sponsor wall', () => {
-  const tan = Math.tan((40 * Math.PI) / 360);
-  const widths = [390 / 844, 844 / 390, 1280 / 800, 16 / 9, 21 / 9];
+describe('the sponsor backdrop', () => {
+  const aspects = [0.46, 0.75, 1.33, 1.78, 2.33];
+  const frames = (aspect: number) =>
+    [
+      ['the whole screen', WHOLE],
+      ['the card beside it', podiumFraming(aspect)],
+    ] as const;
+
+  /** A point of podium space (x as the camera sees it, y up, z away from it) as the screen sees it at `t` seconds, framed as the scene frames it: x and y from -1 to 1. */
+  function onScreen(aspect: number, t: number, frame: Framing, p: [number, number, number]) {
+    const cam = podiumCamera(aspect, t);
+    const camera = new PerspectiveCamera(cam.fov, aspect, 0.1, 1000);
+    camera.position.set(0, cam.height, -cam.distance);
+    camera.lookAt(0, cam.lookAt, 0);
+    const [w, h] = [1000 * aspect, 1000];
+    camera.setViewOffset(w, h, -(frame.centre.x - 0.5) * w, -(frame.centre.y - 0.5) * h, w, h);
+    camera.updateMatrixWorld(true);
+    return new Vector3(...p).project(camera);
+  }
+
+  /** How high the winner's raised hands get, metres above the road. */
+  function winnersReach(): number {
+    const actor = rider();
+    standUp(actor);
+    let high = 0;
+    for (let t = 0; t < 3; t += 0.05) {
+      poseOnPodium(actor, 'cheer', t, 0);
+      actor.root.updateMatrixWorld(true);
+      for (const hand of actor.joints!.hands)
+        high = Math.max(high, hand.getWorldPosition(new Vector3()).y);
+    }
+    return PODIUM_TOP + high;
+  }
 
   it('stands behind the boxes and the carpet, never through them', () => {
-    const boxBack = Math.max(...podiumPlan().map(() => 1.9 / 2));
-    expect(WALL_Z).toBeGreaterThan(boxBack);
+    expect(WALL_Z).toBeGreaterThan(1.9 / 2);
     expect(WALL_Z).toBeGreaterThanOrEqual(4.4 / 2 - 0.2);
   });
 
-  it.each(widths)(
-    'fills the picture from side to side at aspect %f, even when the camera is farthest',
-    (aspect) => {
-      const { distance } = podiumCamera(aspect, 0);
-      const half = (distance + WALL_Z) * tan * aspect;
-      expect(WALL.width / 2).toBeGreaterThanOrEqual(half);
-    },
-  );
+  it('stands on legs beside the boxes, down to the road', () => {
+    const half = Math.max(...podiumPlan().map((s) => s.x + s.width / 2));
+    expect(LEG.x - LEG.size / 2).toBeGreaterThan(half);
+    expect(LEG.x + LEG.size / 2).toBeLessThan(WALL.width / 2);
+    expect(WALL.bottom).toBeGreaterThan(0.5);
+  });
 
-  it.each(widths.filter((a) => a >= 1.15))(
-    'has its lettering inside what a wide screen (aspect %f) shows of it, the camera pushed all the way in',
-    (aspect) => {
-      const { distance } = podiumCamera(aspect, 8);
-      const frame = podiumFraming(aspect);
-      // From the camera's own height, up by the share of the screen above the middle of the picture.
-      const shown = (distance + WALL_Z) * 2 * tan;
-      const top = 2.2 + frame.centre.y * shown;
-      const roof = Math.max(...wallCells(rosterFor('winters')!).map((c) => c.y + c.height / 2));
-      expect(roof).toBeLessThanOrEqual(top);
-    },
-  );
+  describe.each(aspects)('at aspect %f', (aspect) => {
+    it.each(frames(aspect))(
+      'has both edges and all the lettering in the picture, %s, whatever the push',
+      (_name, frame) => {
+        const cells = wallCells(rosterFor('winters')!);
+        for (const t of [0, 4, 8]) {
+          const corners: [number, number, number][] = [
+            [-WALL.width / 2, WALL.bottom, WALL_Z],
+            [WALL.width / 2, WALL.bottom, WALL_Z],
+            [-WALL.width / 2, WALL.top, WALL_Z],
+            [WALL.width / 2, WALL.top, WALL_Z],
+          ];
+          for (const c of cells) {
+            // Wall x runs from the camera's left, podium x from its middle.
+            for (const sx of [-1, 1]) {
+              for (const sy of [-1, 1]) {
+                corners.push([
+                  c.x - WALL.width / 2 + (sx * c.width) / 2,
+                  c.y + (sy * c.height) / 2,
+                  WALL_Z,
+                ]);
+              }
+            }
+          }
+          for (const p of corners) {
+            const v = onScreen(aspect, t, frame, p);
+            expect(Math.abs(v.x), `x of ${p} at ${t}s`).toBeLessThan(0.99);
+            expect(Math.abs(v.y), `y of ${p} at ${t}s`).toBeLessThan(0.99);
+          }
+        }
+      },
+    );
+
+    it.each(frames(aspect))(
+      'shows scenery either side of it on a wide screen, %s',
+      (_name, frame) => {
+        if (aspect < 1.15) return;
+        const edge = (side: number) =>
+          onScreen(aspect, 8, frame, [side * (WALL.width / 2), WALL.top, WALL_Z]).x;
+        expect(edge(-1)).toBeGreaterThan(-0.99);
+        expect(edge(1)).toBeLessThan(0.99);
+      },
+    );
+
+    it.each(frames(aspect))(
+      "holds the presenter above the winner's raised hands, %s",
+      (_name, frame) => {
+        const [title] = wallCells(rosterFor('winters')!).filter((c) => c.tier === 'presenter');
+        for (const t of [0, 8]) {
+          const hands = onScreen(aspect, t, frame, [0, winnersReach(), 0]);
+          const letters = onScreen(aspect, t, frame, [0, title!.y - title!.cap / 2, WALL_Z]);
+          expect(letters.y).toBeGreaterThan(hands.y);
+        }
+      },
+    );
+  });
 });

@@ -16,7 +16,7 @@ import type { RiderActor } from './actors';
 import { solveArm, type Vec3 } from './legIk';
 import { MeshBuilder } from './meshBuilder';
 import { PALETTE } from './palette';
-import { buildWall, WALL } from './podiumWall';
+import { buildWall, LEG, WALL } from './podiumWall';
 import type { Roster } from '../track/courses/sponsors';
 import { FOREARM, quatFromDown, SHOULDER, UPPER_ARM } from './riderRound';
 
@@ -322,6 +322,17 @@ export function buildPodiumSet(font: string, roster: Roster | null = null): Podi
     digit.rotation.y = Math.PI;
     numbers.push(digit);
   }
+  if (roster) {
+    // The board stands on two legs beside the boxes, in a thin dark frame, so it reads as a board and not a building.
+    const [z, rail] = [WALL_Z + 0.08, 0.12];
+    const mid = (WALL.top + WALL.bottom) / 2;
+    b.box([0, WALL.top + rail / 2, z], [WALL.width + 2 * rail, rail, 0.14], INK);
+    b.box([0, WALL.bottom - rail / 2, z], [WALL.width + 2 * rail, rail, 0.14], INK);
+    for (const side of [-1, 1]) {
+      b.box([side * (WALL.width / 2 + rail / 2), mid, z], [rail, WALL.height, 0.14], INK);
+      b.box([side * LEG.x, WALL.bottom / 2, z + 0.02], [LEG.size, WALL.bottom, LEG.size], INK);
+    }
+  }
   const geometry = b.build();
   const material = new MeshLambertMaterial({
     vertexColors: true,
@@ -333,7 +344,7 @@ export function buildPodiumSet(font: string, roster: Roster | null = null): Podi
   // The set faces the camera turned half way round, and a plane faces +z: turn the wall too, so its lettering reads from the camera's side.
   const wall = roster ? buildWall(roster, font) : null;
   if (wall) {
-    wall.mesh.position.set(0, WALL.height / 2, WALL_Z);
+    wall.mesh.position.set(0, (WALL.bottom + WALL.top) / 2, WALL_Z);
     wall.mesh.rotation.y = Math.PI;
     group.add(wall.mesh);
   }
