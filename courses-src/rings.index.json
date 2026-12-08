@@ -91,6 +91,15 @@
       "maxHeightM": 4
     },
     {
+      "id": "golden-state-circuit-race",
+      "name": "Golden State Circuit Race",
+      "shape": "loop",
+      "lapM": 3434.3091616036463,
+      "climbM": 8.600000000000001,
+      "source": "route",
+      "maxHeightM": 4
+    },
+    {
       "id": "helen-pool-fourth-of-july-criterium",
       "name": "Helen Pool 4th of July Criterium",
       "shape": "loop",
