@@ -6,8 +6,21 @@ import {
   type Texture,
 } from 'three';
 import type { Roster } from '../track/courses/sponsors';
-import { COURSE_RECTS } from './courseAtlas.generated';
+import { COURSE_COLORS, COURSE_RECTS } from './courseAtlas.generated';
 import { cssColor, PALETTE } from './palette';
+import {
+  BANNER_ASPECT,
+  boardLook,
+  type BoardType,
+  FACE_ASPECT,
+  faceOf,
+  tileAspect,
+  tilesIn,
+  TILE_ASPECT,
+} from './sponsorLook';
+
+/** The pixel height of an arch tile's strip. */
+const ARCH_ROW = 96;
 
 /*
  * Every sponsor board on the course, in one small canvas: a stack of lettered strips, each one a
@@ -20,14 +33,14 @@ import { cssColor, PALETTE } from './palette';
 export type RowKey =
   | 'presenter'
   | 'gantry'
-  | 'presenterBar'
   | 'post'
   | 'back'
   | 'byPresenter'
   | `sponsor${number}`
   | `sponsorTile${number}`
   | `by${number}`
-  | `partner${number}`;
+  | `partner${number}`
+  | `feed${number}`;
 
 export interface AtlasRow {
   readonly key: RowKey;
@@ -46,7 +59,11 @@ export interface AtlasRow {
    * The club's look, when the roster has one: a `presenter` row has the club's mark and its name on the deep ground, a
    * `tile` row a cream tile with a partner's logo (or its name, lettered, when it has none) in a deep frame. Absent: plain.
    */
-  readonly style?: 'presenter' | 'tile';
+  readonly style?: 'presenter' | 'tile' | 'name';
+  /** The tile's shape, wide over high (a `tile` row). */
+  readonly aspect?: number;
+  /** The thin rule of a lettered `name` row: the sponsor's accent. */
+  readonly accent?: number;
   /** A line before the name, in the lemon accent ("PRESENTED BY"). */
   readonly lead?: string;
   /** The name of this row's logo in the course atlas artwork; none, and the tile is lettered. */
@@ -74,14 +91,8 @@ export interface AtlasLayout {
 }
 
 export const ATLAS_WIDTH = 1024;
-/** A board face is eight times wider than it is tall (a partner's strip too, at half the width) (the gantry's board too); a "presented by" strip sixteen. A partner's tile, in the club's look, is four. */
-export const FACE_ASPECT = 8;
-export const BANNER_ASPECT = 16;
-/** A logo's tile is four wide to one high, whatever the board it stands on. */
-export const TILE_ASPECT = 4;
+export { BANNER_ASPECT, FACE_ASPECT, TILE_ASPECT };
 const HALF = ATLAS_WIDTH / 2;
-/** The height of a half-width tile strip: four to one. */
-const TILE_HEIGHT = HALF / TILE_ASPECT;
 
 const SPONSOR_COLORS = [PALETTE.tentBlue, PALETTE.bannerPrime, PALETTE.tentRed] as const;
 
@@ -92,9 +103,23 @@ const hex = (css: string): number => parseInt(css.replace('#', ''), 16);
 /** The aspect of a partner's strip: a tile in the club's look, a half-width strip eight to one in the plain one. */
 export const partnerAspect = (roster: Roster): number => (roster.brand ? TILE_ASPECT : FACE_ASPECT);
 
-type Spec = Omit<AtlasRow, 'x' | 'y' | 'width'> & { half?: boolean };
+/** A sponsor's own colors (ground, ink, accent), from the generated table; a name with none gets a plain dark ink on cream. */
+export function sponsorColors(
+  roster: Roster,
+  name: string,
+): { bg: number; fg: number; accent: number } {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const [bg, fg, accent] = COURSE_COLORS[roster.logos?.[name] ?? slug] ?? [
+    '#f5f0e6',
+    '#1c1c1c',
+    '#7a7a7a',
+  ];
+  return { bg: hex(bg), fg: hex(fg), accent: hex(accent) };
+}
 
-/** The rows for a roster: full-width strips top to bottom, the partners two to a line at the foot. */
+type Spec = Omit<AtlasRow, 'x' | 'y' | 'width'> & { width?: number };
+
+/** The rows for a roster, packed in lines: full-width strips, and the tiles of the names side by side. */
 export function atlasLayout(roster: Roster): AtlasLayout {
   const face = ATLAS_WIDTH / FACE_ASPECT;
   const banner = ATLAS_WIDTH / BANNER_ASPECT;
@@ -129,23 +154,44 @@ export function atlasLayout(roster: Roster): AtlasLayout {
     style: 'presenter',
     ...extra,
   });
-  /** A tile strip: a name's logo on cream in a deep frame. */
-  const tile = (
+  /**
+   * The strip a sponsor or partner has on one kind of board in the club's look: its logo on cream tiles in a deep frame
+   * when the measurement says the logo reads there, else its name lettered in its own colors. `width` is the strip's
+   * pixels across (its height is its width over the face's shape).
+   */
+  const named = (
     key: AtlasRow['key'],
     name: string,
-    height: number,
-    extra: Partial<Spec>,
-  ): Spec => ({
-    key,
-    text: name,
-    height,
-    bg: palette!.deep,
-    fg: palette!.deep,
-    size: 0.5,
-    style: 'tile',
-    ...logoOf(name),
-    ...extra,
-  });
+    type: BoardType,
+    look: 'logo' | 'name',
+    width: number,
+  ): Spec => {
+    const aspect = tileAspect(roster, name);
+    const shape = faceOf(type, aspect);
+    const height = Math.round((width * shape.height) / shape.width);
+    // A name with no logo file is always lettered.
+    if (look === 'logo' && roster.logos?.[name]) {
+      return {
+        key,
+        text: name,
+        width,
+        height,
+        bg: palette!.deep,
+        fg: palette!.deep,
+        size: 0,
+        style: 'tile',
+        aspect,
+        ...logoOf(name),
+      };
+    }
+    const own = sponsorColors(roster, name);
+    return { key, text: name, width, height, ...own, size: 0.5, style: 'name' };
+  };
+  const look = (type: BoardType, name: string): 'logo' | 'name' =>
+    boardLook(type, roster, name) ?? 'logo';
+  // A partner's tile stands on the roadside boards and on the finish straight's: it shows the logo where both read.
+  const partnerLook = (name: string): 'logo' | 'name' =>
+    look('roadside', name) === 'logo' && look('partnerBarrier', name) === 'logo' ? 'logo' : 'name';
   const specs: Spec[] = [
     palette
       ? presenterRow('presenter', face, 0.55, {})
@@ -159,7 +205,7 @@ export function atlasLayout(roster: Roster): AtlasLayout {
         },
     ...roster.sponsors.map((name, i): Spec =>
       palette
-        ? tile(`sponsor${i}`, name, face, {})
+        ? named(`sponsor${i}`, name, 'barrier', look('barrier', name), ATLAS_WIDTH)
         : {
             key: `sponsor${i}`,
             text: name,
@@ -180,10 +226,8 @@ export function atlasLayout(roster: Roster): AtlasLayout {
           fg: PALETTE.yellowLine,
           size: 0.8,
         },
-    // The thin strip over a roadside board's tile (the club's look only).
-    ...(palette ? [presenterRow('presenterBar', banner, 0.62, {})] : []),
     palette
-      ? presenterRow('byPresenter', banner, 0.62, { text: presenter, lead: PRESENTED_BY })
+      ? presenterRow('byPresenter', banner, 0.7, { text: presenter, lead: PRESENTED_BY })
       : {
           key: 'byPresenter',
           text: `${PRESENTED_BY} ${presenter}`,
@@ -192,38 +236,53 @@ export function atlasLayout(roster: Roster): AtlasLayout {
           fg: PALETTE.yellowLine,
           size: 0.6,
         },
-    ...roster.sponsors.map((name, i): Spec =>
-      palette
-        ? tile(`by${i}`, name, banner, {})
-        : {
-            // Just the sponsor's name, at about three fifths of the height of the big word over it.
-            key: `by${i}`,
-            text: name,
-            height: banner,
-            bg: sponsorColor(i),
-            fg: PALETTE.tentWhite,
-            size: 1,
-          },
-    ),
-    // The tiles of the sponsors, for the boards that carry one over a partner's (the van's).
+    ...roster.sponsors.map((name, i): Spec => {
+      if (!palette) {
+        return {
+          // Just the sponsor's name, at about three fifths of the height of the big word over it.
+          key: `by${i}`,
+          text: name,
+          height: banner,
+          bg: sponsorColor(i),
+          fg: PALETTE.tentWhite,
+          size: 1,
+        };
+      }
+      // The arch's tile is as wide as its logo's shape needs, so each strip is its own width.
+      const shape = faceOf('arch', tileAspect(roster, name));
+      return named(
+        `by${i}`,
+        name,
+        'arch',
+        look('arch', name),
+        Math.round((ARCH_ROW * shape.width) / shape.height),
+      );
+    }),
+    // The sponsors' tiles for the board that carries one over a partner's (the van's).
     ...(palette
       ? roster.sponsors.map((name, i): Spec =>
-          tile(`sponsorTile${i}`, name, TILE_HEIGHT, { half: true }),
+          named(`sponsorTile${i}`, name, 'van', look('van', name), HALF),
         )
       : []),
     ...roster.partners.map((name, i): Spec =>
       palette
-        ? tile(`partner${i}`, name, TILE_HEIGHT, { half: true })
+        ? named(`partner${i}`, name, 'roadside', partnerLook(name), HALF)
         : {
             key: `partner${i}`,
             text: name,
+            width: HALF,
             height: face / 2,
             bg: PALETTE.tentWhite,
             fg: PALETTE.bannerFinish,
             size: 0.6,
-            half: true,
           },
     ),
+    // The thin strips under the feed zone's boards: a quarter of the width.
+    ...(palette
+      ? roster.partners.map((name, i): Spec =>
+          named(`feed${i}`, name, 'feed', look('feed', name), ATLAS_WIDTH / 4),
+        )
+      : []),
     {
       key: 'post',
       text: '',
@@ -242,29 +301,22 @@ export function atlasLayout(roster: Roster): AtlasLayout {
     },
   ];
   const rows: AtlasRow[] = [];
+  // Left to right along a line; a new line when the next strip will not fit or is a different height.
+  let x = 0;
   let y = 0;
-  // A half row waits for a partner to share its line: where that line is, how tall, and whether one is open.
-  let open = false;
   let lineHeight = 0;
-  for (const { half, ...rest } of specs) {
-    if (half) {
-      rows.push({ ...rest, x: open ? HALF : 0, y, width: HALF });
-      lineHeight = rest.height;
-      if (open) y += lineHeight;
-      open = !open;
-      continue;
-    }
-    if (open) {
+  for (const { width = ATLAS_WIDTH, ...rest } of specs) {
+    if (x > 0 && (x + width > ATLAS_WIDTH || rest.height !== lineHeight)) {
       y += lineHeight;
-      open = false;
+      x = 0;
     }
-    rows.push({ ...rest, x: 0, y, width: ATLAS_WIDTH });
-    y += rest.height;
+    rows.push({ ...rest, x, y, width });
+    lineHeight = rest.height;
+    x += width;
   }
-  if (open) y += lineHeight;
   return {
     width: ATLAS_WIDTH,
-    height: y,
+    height: y + lineHeight,
     rows,
     ...(palette && roster.brand ? { palette, mark: roster.brand.mark } : {}),
   };
@@ -292,21 +344,8 @@ export interface Artwork {
   readonly rects: Readonly<Record<string, readonly [number, number, number, number]>>;
 }
 
-/** The share of a strip's height a tile takes (the deep frame is the rest), and of a presenter strip the mark takes. */
-const TILE_FILL = 0.84;
+/** The share of a presenter strip's height the mark takes. */
 const MARK_FILL = 0.74;
-
-/** Where a tile stands in its row: four to one, centered. */
-export function tileRect(row: AtlasRow): { x: number; y: number; width: number; height: number } {
-  const height = row.height * TILE_FILL;
-  const width = Math.min(row.width * 0.96, height * TILE_ASPECT);
-  return {
-    x: row.x + (row.width - width) / 2,
-    y: row.y + (row.height - height) / 2,
-    width,
-    height,
-  };
-}
 
 /** Lettering fitted to `room` wide: shrunk if it will not fit, never grown. Returns its size. */
 function fitted(
@@ -377,27 +416,63 @@ function drawPresenter(
   ctx.textAlign = 'center';
 }
 
-/** A tile: cream in the deep frame, the logo on it as it is (or, with no logo file, the name lettered). */
-function drawTile(
-  ctx: CanvasRenderingContext2D,
-  row: AtlasRow,
-  palette: AtlasPalette,
-  art: Artwork | null,
-  font: string,
-): void {
-  const t = tileRect(row);
+/** The tiles of a `tile` row: each the logo as it is on its own cream, side by side in the deep frame. */
+function drawTiles(ctx: CanvasRenderingContext2D, row: AtlasRow, art: Artwork | null): void {
   const rect = row.logo ? art?.rects[row.logo] : undefined;
-  if (row.logo) {
-    // Until the artwork comes the frame stands empty: a flat club-green board.
-    if (!art || !rect) return;
-    ctx.drawImage(art.image, rect[0], rect[1], rect[2], rect[3], t.x, t.y, t.width, t.height);
-    return;
+  // Until the artwork comes the frame stands empty: a flat club-green board.
+  if (!art || !rect || !row.aspect) return;
+  const tiles = tilesIn({ width: row.width, height: row.height }, row.aspect);
+  const y = row.y + (row.height - tiles.height) / 2;
+  for (let k = 0; k < tiles.count; k++) {
+    const x = row.x + tiles.frame + k * (tiles.width + tiles.gap);
+    ctx.drawImage(art.image, rect[0], rect[1], rect[2], rect[3], x, y, tiles.width, tiles.height);
   }
-  ctx.fillStyle = cssColor(palette.cream);
-  ctx.fillRect(t.x, t.y, t.width, t.height);
-  const size = fitted(ctx, row.text, t.height * 0.5, t.width * 0.88, font);
-  ctx.fillStyle = cssColor(palette.deep);
-  ctx.fillText(row.text, t.x + t.width / 2, t.y + t.height / 2 + size * 0.04);
+}
+
+/** The ways to set a name: one line, or two split at the space nearest the middle. */
+export function lines(text: string): readonly (readonly string[])[] {
+  const words = text.split(' ');
+  if (words.length < 2) return [[text]];
+  let best = 1;
+  for (let i = 1; i < words.length; i++) {
+    const at = (n: number): number =>
+      Math.abs(words.slice(0, n).join(' ').length - text.length / 2);
+    if (at(i) < at(best)) best = i;
+  }
+  return [[text], [words.slice(0, best).join(' '), words.slice(best).join(' ')]];
+}
+
+/** A sponsor's name in the game's banner font on the sponsor's own ground, in its ink, with a thin rule in its accent. */
+function drawName(ctx: CanvasRenderingContext2D, row: AtlasRow, font: string): void {
+  const rule = Math.max(2, row.height * 0.04);
+  ctx.strokeStyle = cssColor(row.accent ?? row.fg);
+  ctx.lineWidth = rule;
+  ctx.strokeRect(
+    row.x + rule * 1.5,
+    row.y + rule * 1.5,
+    row.width - rule * 3,
+    row.height - rule * 3,
+  );
+  // Whichever setting letters larger: a long name on a thin strip is better on two lines.
+  let best: { size: number; rows: readonly string[] } | null = null;
+  for (const rows of lines(row.text)) {
+    const cap =
+      (row.height * (rows.length === 1 ? 0.62 : 0.8)) / (rows.length === 1 ? 1 : rows.length * 1.1);
+    let size = cap;
+    for (const text of rows) {
+      ctx.font = `${size}px ${font}`;
+      size = Math.min(size, (size * row.width * 0.88) / Math.max(1, ctx.measureText(text).width));
+    }
+    if (!best || size > best.size) best = { size, rows };
+  }
+  if (!best) return;
+  ctx.font = `${best.size}px ${font}`;
+  ctx.fillStyle = cssColor(row.fg);
+  const step = best.size * 1.1;
+  best.rows.forEach((text, i) => {
+    const y = row.y + row.height / 2 + (i - (best!.rows.length - 1) / 2) * step + best!.size * 0.04;
+    ctx.fillText(text, row.x + row.width / 2, y);
+  });
 }
 
 /**
@@ -421,7 +496,11 @@ export function drawAtlas(
       continue;
     }
     if (layout.palette && row.style === 'tile') {
-      drawTile(ctx, row, layout.palette, art, font);
+      drawTiles(ctx, row, art);
+      continue;
+    }
+    if (layout.palette && row.style === 'name') {
+      drawName(ctx, row, font);
       continue;
     }
     const rule = Math.max(2, row.height * 0.035);

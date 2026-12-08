@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadTrack, pieces, toWorld } from '../track';
 import { rosterFor } from '../track/courses/sponsors';
-import { atlasLayout } from './sponsorAtlas';
+import { atlasLayout, sponsorColors } from './sponsorAtlas';
+import { COURSE_LOGOS } from './courseAtlas.generated';
+import { PX_PER_M, tilesIn } from './sponsorLook';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { cameraPose, LANDSCAPE_RIG, PORTRAIT_RIG } from './camera';
 import { flybyPose } from './flyby';
@@ -200,8 +202,12 @@ describe('where the sponsor boards stand on the Winters lap', () => {
   it('hangs a partner strip under each of the feed zone boards, a different partner to each', () => {
     const feeds = kind('feed');
     expect(feeds).toHaveLength(2);
-    expect(feeds.map((f) => f.quads[0]!.row)).toEqual(['partner0', 'partner1']);
-    // A tile four to one in the club's look; eight to one in the plain one.
+    expect(feeds.map((f) => f.quads[0]!.row)).toEqual(['feed0', 'feed1']);
+    expect(bareplan.signs.filter((s) => s.kind === 'feed').map((f) => f.quads[0]!.row)).toEqual([
+      'partner0',
+      'partner1',
+    ]);
+    // A strip four to one in the club's look; eight to one in the plain one.
     for (const f of feeds) expect(f.quads[0]!.width / f.quads[0]!.height).toBeCloseTo(4, 6);
     for (const f of bareplan.signs.filter((s) => s.kind === 'feed'))
       expect(f.quads[0]!.width / f.quads[0]!.height).toBeCloseTo(8, 6);
@@ -213,8 +219,9 @@ describe('where the sponsor boards stand on the Winters lap', () => {
       (a) => a.quads[0]!.row.startsWith('by') && a.quads[0]!.row !== 'byPresenter',
     )) {
       const row = atlas.rows.find((r) => r.key === arch.quads[0]!.row)!;
-      expect(row.style).toBe('tile');
-      expect(arch.quads[0]!.height).toBeGreaterThanOrEqual(0.5);
+      // A sponsor with a logo that reads there shows it; the others letter their names, in their own colors.
+      expect(row.style).toBe(roster.logos?.[row.text] ? 'tile' : 'name');
+      expect(arch.quads[0]!.height).toBeCloseTo(1.05, 6);
     }
   });
 
@@ -225,7 +232,7 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     boards.forEach((b, i) => {
       expect(b.at.s).toBeLessThan(anchors[i]!);
       expect(anchors[i]! - b.at.s).toBeLessThan(125);
-      expect(b.quads.map((q) => q.row)).toEqual(['presenterBar', `partner${i + 2}`, 'back']);
+      expect(b.quads.map((q) => q.row)).toEqual(['presenter', `partner${i + 2}`, 'back']);
     });
   });
 
@@ -262,7 +269,7 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     const [vans] = kind('van');
     expect(vans!.at.s).toBeGreaterThan(line - 130);
     expect(vans!.at.s).toBeLessThan(line + 10);
-    expect(vans!.quads.map((q) => q.row)).toEqual(['presenterBar', 'sponsorTile0', 'back']);
+    expect(vans!.quads.map((q) => q.row)).toEqual(['presenter', 'sponsorTile0', 'back']);
     expect(bareplan.signs.find((s) => s.kind === 'van')!.quads.map((q) => q.row)).toEqual([
       'presenter',
       'sponsor0',
@@ -452,5 +459,59 @@ describe('every name on the lap', () => {
     for (const name of [...roster.sponsors, ...roster.partners])
       expect(seen.has(name), name).toBe(true);
     expect([...seen].some((t) => t.includes(roster.presenter.toUpperCase()))).toBe(true);
+  });
+});
+
+describe('what a board shows, judged from 25 m', () => {
+  const layout = atlasLayout(roster);
+  const rowOfQuad = (q: Sign['quads'][number]) => layout.rows.find((r) => r.key === q.row)!;
+  /** The drawn height of a logo on a quad, in screen pixels at the judging distance, and the share of the face's width the logos cover. */
+  const logoOn = (q: Sign['quads'][number]) => {
+    const row = rowOfQuad(q);
+    const tiles = tilesIn({ width: row.width, height: row.height }, row.aspect!);
+    const [shape, fill] = COURSE_LOGOS[row.logo!]!;
+    const height = q.height * (tiles.height / row.height) * fill;
+    const width = Math.min(height * shape, q.height * (tiles.width / row.height));
+    return { px: height * PX_PER_M, coverage: (tiles.count * width) / q.width };
+  };
+
+  it('draws every logo on the lap at least 14 px tall from 25 m, and across at least 40% of its board', () => {
+    let seen = 0;
+    for (const sign of plan.signs)
+      for (const q of sign.quads) {
+        if (rowOfQuad(q).style !== 'tile') continue;
+        const { px, coverage } = logoOn(q);
+        expect(px, `${sign.kind} ${q.row}`).toBeGreaterThanOrEqual(14 - 0.05);
+        expect(coverage, `${sign.kind} ${q.row}`).toBeGreaterThanOrEqual(0.4);
+        seen++;
+      }
+    expect(seen).toBeGreaterThan(10);
+  });
+
+  it('letters a name in its sponsor colors, ink 4.5 to 1 on the ground, wherever its logo would not read', () => {
+    const lum = (c: number): number => {
+      const lin = (v: number): number =>
+        v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
+      return 0.2126 * lin((c >> 16) & 255) + 0.7152 * lin((c >> 8) & 255) + 0.0722 * lin(c & 255);
+    };
+    for (const name of [...roster.sponsors, ...roster.partners]) {
+      const { bg, fg } = sponsorColors(roster, name);
+      const [hi, lo] = [Math.max(lum(bg), lum(fg)), Math.min(lum(bg), lum(fg))];
+      expect((hi + 0.05) / (lo + 0.05), name).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const sign of plan.signs)
+      for (const q of sign.quads) {
+        const row = rowOfQuad(q);
+        if (row.style !== 'name') continue;
+        const own = sponsorColors(roster, row.text);
+        expect([row.bg, row.fg]).toEqual([own.bg, own.fg]);
+      }
+  });
+
+  it('keeps the plain look lettered, with no tile on any face', () => {
+    const plainLayout = atlasLayout(bare);
+    for (const sign of bareplan.signs)
+      for (const q of sign.quads)
+        expect(plainLayout.rows.find((r) => r.key === q.row)!.style).toBeUndefined();
   });
 });

@@ -7,10 +7,12 @@ import {
   BANNER_ASPECT,
   FACE_ASPECT,
   partnerAspect,
+  lines,
   rowUv,
+  sponsorColors,
   TILE_ASPECT,
-  tileRect,
 } from './sponsorAtlas';
+import { boardLook, faceOf, tileAspect, tilesIn } from './sponsorLook';
 
 const club = rosterFor('winters')!;
 // The same names with no club look: what a course with no brand gets.
@@ -119,7 +121,7 @@ describe('the sponsor atlas in the club look', () => {
   const row = rowOf(layout);
   const hex = (css: string): number => parseInt(css.slice(1), 16);
 
-  it('takes every color from the roster palette', () => {
+  it('takes the club colors from the roster palette, and each sponsor its own', () => {
     const palette = club.brand!.palette;
     expect(layout.palette).toEqual({
       deep: hex(palette.deep),
@@ -129,56 +131,98 @@ describe('the sponsor atlas in the club look', () => {
       pink: hex(palette.pink),
       lemon: hex(palette.lemon),
     });
-    const allowed = new Set(Object.values(layout.palette!));
+    const clubs = new Set(Object.values(layout.palette!));
     for (const r of layout.rows) {
-      expect(allowed.has(r.bg), `${r.key} ground`).toBe(true);
-      expect(allowed.has(r.fg), `${r.key} ink`).toBe(true);
+      if (r.style === 'name') {
+        // A lettered name is in its own sponsor's colors, not the club's and not the game's.
+        const own = sponsorColors(club, r.text);
+        expect([r.bg, r.fg, r.accent], r.key).toEqual([own.bg, own.fg, own.accent]);
+      } else {
+        expect(clubs.has(r.bg), `${r.key} ground`).toBe(true);
+        expect(clubs.has(r.fg), `${r.key} ink`).toBe(true);
+      }
     }
     expect(layout.mark).toBe(club.brand!.mark);
   });
 
-  it('has a presenter strip with the mark on deep green, thin strips for the boards and a tile for every name', () => {
+  it('has a presenter strip with the mark on deep green and a strip of every name for every kind of board that carries it', () => {
     expect(row('presenter').style).toBe('presenter');
     expect(row('gantry').style).toBe('presenter');
-    expect(row('presenterBar').style).toBe('presenter');
     expect(row('byPresenter').lead).toBe('PRESENTED BY');
     expect(row('byPresenter').text).toBe('DOLCE VITA CYCLING');
     expect(row('presenter').bg).toBe(layout.palette!.deep);
-    expect(layout.width / row('presenterBar').height).toBe(BANNER_ASPECT);
+    expect(layout.width / row('byPresenter').height).toBe(BANNER_ASPECT);
     for (const [i, name] of club.sponsors.entries()) {
-      for (const key of [`sponsor${i}`, `by${i}`, `sponsorTile${i}`]) {
-        expect(row(key).style, key).toBe('tile');
-        expect(row(key).text, key).toBe(name);
-      }
+      for (const key of [`sponsor${i}`, `by${i}`, `sponsorTile${i}`])
+        expect(row(key).text).toBe(name);
     }
     for (const [i, name] of club.partners.entries()) {
-      expect(row(`partner${i}`).style).toBe('tile');
       expect(row(`partner${i}`).text).toBe(name);
+      expect(row(`feed${i}`).text).toBe(name);
     }
+  });
+
+  it('shows a logo where it reads on that board and letters the name in its own colors where it does not', () => {
+    const kinds = [
+      ['barrier', 'sponsor', club.sponsors],
+      ['arch', 'by', club.sponsors],
+      ['van', 'sponsorTile', club.sponsors],
+      ['roadside', 'partner', club.partners],
+      ['feed', 'feed', club.partners],
+    ] as const;
+    for (const [type, prefix, names] of kinds)
+      names.forEach((name, i) => {
+        const r = row(`${prefix}${i}`);
+        expect(r.style, `${type} ${name}`).toBe(
+          boardLook(type, club, name) === 'logo' ? 'tile' : 'name',
+        );
+        // RacelineIQ has no file, so it is the one lettered everywhere.
+        expect(r.style === 'name', `${type} ${name}`).toBe(name === 'RacelineIQ');
+      });
   });
 
   it('names each logo from the roster, and RacelineIQ, with no file, is lettered', () => {
     expect(row('sponsor0').logo).toBeUndefined();
+    expect(row('sponsor0').style).toBe('name');
     expect(row('sponsor1').logo).toBe('one-wealth-advisors');
     expect(row('by2').logo).toBe('achieve-training-coaching');
-    expect(row('partner7').logo).toBe('redwood-cycle-house');
     for (const r of layout.rows) {
       if (r.logo) expect(COURSE_RECTS[r.logo], r.logo).toBeDefined();
     }
     expect(COURSE_RECTS[club.brand!.mark]).toBeDefined();
   });
 
-  it('makes a partner a tile four to one, and a tile sit four to one, centered, in its strip', () => {
+  it('shapes a tile to its logo and sets as many side by side as keep it whole at the board height', () => {
     expect(partnerAspect(club)).toBe(TILE_ASPECT);
-    expect(row('partner3').width / row('partner3').height).toBe(TILE_ASPECT);
-    for (const key of ['sponsor1', 'by1', 'partner3', 'sponsorTile2']) {
-      const r = row(key);
-      const t = tileRect(r);
-      expect(t.width / t.height).toBeCloseTo(TILE_ASPECT, 6);
-      expect(t.x - r.x).toBeCloseTo(r.x + r.width - (t.x + t.width), 6);
-      expect(t.y - r.y).toBeCloseTo(r.y + r.height - (t.y + t.height), 6);
-      expect(t.height).toBeLessThan(r.height);
+    for (const name of [...club.sponsors, ...club.partners]) {
+      expect(tileAspect(club, name)).toBeGreaterThanOrEqual(1.6);
+      expect(tileAspect(club, name)).toBeLessThanOrEqual(4.5);
     }
+    // A wide logo stands once on a barrier panel's half; a squarer one is repeated across it.
+    const wide = tilesIn(faceOf('barrier', 4.5), 4.5);
+    const square = tilesIn(faceOf('barrier', 1.6), 1.6);
+    expect(wide.count).toBe(2);
+    expect(square.count).toBeGreaterThanOrEqual(5);
+    for (const t of [wide, square]) {
+      expect(t.height).toBeLessThanOrEqual(faceOf('barrier', 1).height * (1 - 0.12) + 1e-9);
+      // No large green fields: the tiles fill the face to its frame, across.
+      expect(t.count * t.width + (t.count - 1) * t.gap + 2 * t.frame).toBeCloseTo(
+        faceOf('barrier', 1).width,
+        6,
+      );
+    }
+    // The arch's own tile is exactly one.
+    for (const name of club.sponsors) {
+      expect(tilesIn(faceOf('arch', tileAspect(club, name)), tileAspect(club, name)).count).toBe(1);
+    }
+  });
+
+  it('sets a name on two lines when that letters it larger, and one when there is one word', () => {
+    expect(lines('Letrigo')).toEqual([['Letrigo']]);
+    expect(lines('Cassette Fit Studio')).toEqual([
+      ['Cassette Fit Studio'],
+      ['Cassette', 'Fit Studio'],
+    ]);
   });
 
   it('packs without overlap in a texture no taller than 2048', () => {

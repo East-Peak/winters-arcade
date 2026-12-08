@@ -316,7 +316,7 @@ export function buildBanner(
   group.name = 'banner';
   const b = new MeshBuilder();
   arch(group, b, track, s, text, bg, font);
-  if (line) group.add(stripMesh(archFaces(track, s, line.row), line.atlas));
+  if (line) group.add(stripMesh(archFaces(track, s, line.row, line.atlas.layout), line.atlas));
   group.add(
     new Mesh(b.build(), new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
   );

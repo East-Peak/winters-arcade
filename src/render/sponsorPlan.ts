@@ -2,7 +2,10 @@ import { pieces, type CourseDefinition } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Roster } from '../track/courses/sponsors';
 import type { Track } from '../track/types';
+import { faceOf } from './sponsorLook';
 import {
+  atlasLayout,
+  type AtlasLayout,
   BANNER_ASPECT,
   FACE_ASPECT,
   partnerAspect,
@@ -124,6 +127,10 @@ export function surpriseLine(roster: Roster, at: number): RowKey | null {
   return n === 0 ? null : (`by${Math.floor(at / 10) % n}` as RowKey);
 }
 
+/** The strip of the `i`th partner under a feed zone board: its own thin tile in the club's look, else the partner's strip. */
+const feedRow = (roster: Roster, i: number): RowKey =>
+  roster.brand ? `feed${i % Math.max(1, roster.partners.length)}` : partnerRow(roster, i);
+
 /** The partner of the `i`th partner board of the lap, counted in lap order. */
 const partnerRow = (roster: Roster, i: number): RowKey =>
   `partner${i % Math.max(1, roster.partners.length)}`;
@@ -165,10 +172,10 @@ function board(
   spread: number = BOARD.width / 2 - 0.5,
 ): { quads: Quad[]; posts: Post[] } {
   const { width, post } = BOARD;
-  // The club's look: a thin strip of the presenter over a tile four to one; the plain one, two strips of a half each.
+  // The club's look: the presenter's strip (0.55 m) over a tile four to one; the plain one, two strips of a half each.
   const styled = roster.brand !== undefined;
-  const top: RowKey = styled ? 'presenterBar' : 'presenter';
-  const topHeight = styled ? width / BANNER_ASPECT : BOARD.height / 2;
+  const top: RowKey = 'presenter';
+  const topHeight = BOARD.height / 2;
   const bottomHeight = styled ? width / TILE_ASPECT : BOARD.height / 2;
   const height = topHeight + bottomHeight;
   const across: V2 = [n[1], -n[0]];
@@ -312,14 +319,26 @@ function barrierSigns(input: PlanInput, firstPartner: number): Sign[] {
       const off = 0.022 * S + 0.09;
       const x = p.x + along[0] * 2.5 * S + nn[0] * off;
       const z = p.z + along[1] * 2.5 * S + nn[1] * off;
-      // A partner's board is its own shape (a tile four to one in the club's look), as tall as the others.
-      const aspect = row.startsWith('partner') ? partnerAspect(roster) : FACE_ASPECT;
+      // A partner's board is its own shape (a tile four to one in the club's look, two side by side across the barrier), as tall as the others.
+      const partner = row.startsWith('partner');
       const height = (4.7 * S) / FACE_ASPECT;
-      const width = height * aspect;
+      const width = height * (partner ? partnerAspect(roster) : FACE_ASPECT);
+      const copies = partner && roster.brand ? [-1, 1] : [0];
       out.push({
         kind: 'barrier',
         at: { x, z, s: p.s },
-        quads: [face(row, x, p.y + 0.46 * S, z, nn, width, height)],
+        quads: copies.map((k) => {
+          const slide = k * (width / 2 + 0.04);
+          return face(
+            row,
+            x + along[0] * slide,
+            p.y + 0.46 * S,
+            z + along[1] * slide,
+            nn,
+            width,
+            height,
+          );
+        }),
         posts: [],
       });
     });
@@ -363,14 +382,19 @@ function gantrySigns(input: PlanInput): Sign[] {
     });
 }
 
-/** The strip under an arch's own board (9.5 m wide, hung at 5.2 m): both faces, a hair clear of the board's. */
-export function archFaces(track: Track, at: number, row: RowKey): Quad[] {
+/**
+ * The strip under an arch's own board (9.5 m wide, its lower edge 4.45 m up): both faces, a hair clear of the board's.
+ * The plain look has a thin strip (8.8 m by 0.55 m); in the club's look a sponsor's tile is 1.05 m high (70% of the
+ * board's 1.5 m), as wide as its shape needs, hung centered under it.
+ */
+export function archFaces(track: Track, at: number, row: RowKey, layout: AtlasLayout): Quad[] {
   const p = toWorld(track, at, 0);
   const n = backAlong(p.heading);
-  const width = 8.8;
-  const height = width / BANNER_ASPECT;
-  // Under the board's lower edge (5.2 - 0.75).
-  const y = p.y + 4.14;
+  const strip = layout.rows.find((r) => r.key === row);
+  const tall = strip?.style === 'tile' || strip?.style === 'name';
+  const height = tall ? 1.05 : 8.8 / BANNER_ASPECT;
+  const width = tall && strip ? (height * strip.width) / strip.height : 8.8;
+  const y = p.y + 4.42 - height / 2;
   return [
     face(row, p.x + n[0] * 0.13, y, p.z + n[1] * 0.13, n, width, height),
     face(row, p.x - n[0] * 0.13, y, p.z - n[1] * 0.13, [-n[0], -n[1]], width, height),
@@ -378,7 +402,7 @@ export function archFaces(track: Track, at: number, row: RowKey): Quad[] {
 }
 
 /** A "presented by" strip under each arch across the road (the kite has its own banner, which carries its own). */
-function archSigns(input: PlanInput): Sign[] {
+function archSigns(input: PlanInput, layout: AtlasLayout): Sign[] {
   const { track, roster } = input;
   return archLines(track.course, roster)
     .filter((line) => line.kind !== 'kite')
@@ -387,7 +411,7 @@ function archSigns(input: PlanInput): Sign[] {
       return {
         kind: 'arch' as const,
         at: { x: p.x, z: p.z, s: line.at },
-        quads: archFaces(track, line.at, line.row),
+        quads: archFaces(track, line.at, line.row, layout),
         posts: [],
       };
     });
@@ -402,19 +426,20 @@ function feedSigns(input: PlanInput, firstPartner: number): { signs: Sign[]; use
     for (const s of [feed.handUp - 90, feed.handUp + 70]) {
       const p = toWorld(track, s, 5.6);
       const n = backAlong(p.heading);
-      const width = 2.4;
+      const { width, height } = faceOf('feed', TILE_ASPECT);
       signs.push({
         kind: 'feed',
         at: { x: p.x, z: p.z, s },
         quads: [
           face(
-            partnerRow(roster, i++),
+            feedRow(roster, i++),
             p.x + n[0] * 0.12,
-            p.y + 1.78,
+            p.y + 1.4,
             p.z + n[1] * 0.12,
             n,
             width,
-            width / partnerAspect(roster),
+            // The plain look's half-width strip is eight to one: the same width, half as tall.
+            roster.brand ? height : width / partnerAspect(roster),
           ),
         ],
         posts: [],
@@ -548,6 +573,7 @@ function vanSign(
 /** Every sponsor sign of a lap, from the roster and the lap's own plan. */
 export function planSigns(input: PlanInput): SignPlan {
   const clear = clearOf(input);
+  const layout = atlasLayout(input.roster);
   const feed = feedSigns(input, 0);
   const roadside = roadsideSigns(input, clear, feed.used);
   const parked = vanSign(input, clear);
@@ -555,7 +581,7 @@ export function planSigns(input: PlanInput): SignPlan {
     signs: [
       ...barrierSigns(input, feed.used + roadside.length),
       ...gantrySigns(input),
-      ...archSigns(input),
+      ...archSigns(input, layout),
       ...feed.signs,
       ...roadside,
       ...(parked ? [parked.sign] : []),
