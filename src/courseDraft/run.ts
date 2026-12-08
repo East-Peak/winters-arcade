@@ -1,3 +1,4 @@
+import { courseRing } from '../courseRing/courseRing';
 import { adaptDraft } from './adapt';
 import { compareToShipped } from './compare';
 import { compileDraft } from './compile';
@@ -64,6 +65,7 @@ export function runDraft(input: RunInput): Record<string, string> {
 
   const out: Record<string, string> = {
     'draft.json': json(draft, 2),
+    'ring.json': json(courseRing(road.points)),
     'report.md': renderReport({
       title,
       card,

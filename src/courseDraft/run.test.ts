@@ -1,3 +1,4 @@
+import { courseRing } from '../courseRing/courseRing';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { courseDefinition } from '../track/courses';
@@ -18,12 +19,13 @@ const berkeley = {
 describe('runDraft on Berkeley Hills', () => {
   const out = runDraft(berkeley);
 
-  it('writes the five files, named', () => {
+  it('writes the six files, named', () => {
     expect(Object.keys(out).sort()).toEqual([
       'draft.json',
       'game.json',
       'report.md',
       'review.html',
+      'ring.json',
       'road.json',
     ]);
   });
@@ -34,6 +36,11 @@ describe('runDraft on Berkeley Hills', () => {
     expect(road.step_m).toBe(100);
     expect(road.points[1].m).toBe(100);
     expect(Object.keys(road.points[0])).toEqual(['lat', 'lon', 'm', 'ele']);
+  });
+
+  it('writes ring data from the compiled road', () => {
+    const road = JSON.parse(out['road.json'] as string) as RoadFile;
+    expect(JSON.parse(out['ring.json'] as string)).toEqual(courseRing(road.points));
   });
 
   it('writes the game data the course in the game is built from', () => {
@@ -89,6 +96,7 @@ describe('runDraft on the shipped Winters course', () => {
       'draft.json',
       'report.md',
       'review.html',
+      'ring.json',
     ]);
     expect(out['compare.md']).toContain('## Reading');
     expect(out['review.html']).not.toContain('OpenStreetMap');
