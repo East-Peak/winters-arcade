@@ -65,7 +65,7 @@ describe('makeCard', () => {
   it('finds the longest stretch with no decision, scenery not counting', () => {
     // anchors: 0, 100, 400, 790, 800: the gap from 400 to 790 is the longest, 390.
     expect(card.longestGapM).toBe(390);
-    expect(card.longestGapBetween).toEqual(['kom summit', 'finish finish']);
+    expect(card.longestGapBetween).toEqual(['KOM', 'Finish']);
   });
 
   it('reads the steepest game grade after the scale and the cap', () => {
@@ -80,10 +80,26 @@ describe('sectorRows', () => {
     expect(up!.gameMaxGrade).toBeCloseTo(0.12, 6);
     expect(flat).toMatchObject({ name: 'flat', realMaxGrade: 0, capped: false });
   });
+
+  it('carries the display name of each sector, falling back to its id', () => {
+    const [up, flat] = sectorRows(road, sectors, { up: 'The Big Climb' });
+    expect(up!.label).toBe('The Big Climb');
+    expect(flat!.label).toBe('flat');
+  });
 });
 
 describe('flagsOf', () => {
   const card = makeCard(road, sectors, pieces);
+
+  it('names sectors and pieces by display name in flags and in the gap line', () => {
+    const rows = sectorRows(road, sectors, { up: 'The Big Climb' });
+    const flags = flagsOf(card, rows, pieces, undefined).join('\n');
+    expect(flags).toMatch(/The Big Climb.*cap/);
+    expect(flags).not.toMatch(/\bup\b/);
+    const text = renderReport({ title: 'T', card, rows, flags: [] });
+    expect(text).toMatch(/Longest gap lies between \| (Cup|Lap start|KOM|Finish)/);
+    expect(text).not.toMatch(/cup c\b/);
+  });
 
   it('flags a grade the cap flattened', () => {
     expect(flagsOf(card, sectorRows(road, sectors), pieces, undefined).join('\n')).toMatch(
@@ -100,6 +116,7 @@ describe('flagsOf', () => {
       realMaxGrade: 0,
       gameMaxGrade: 0,
       capped: false,
+      label: name,
     });
     const rows = [
       row('baby-bear', 417, MIN_SECTOR_GAME_M),

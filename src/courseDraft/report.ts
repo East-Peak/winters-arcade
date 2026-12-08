@@ -1,6 +1,7 @@
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import { MIN_SECTOR_GAME_M } from './mapping';
+import { pieceLabel } from './pieces';
 import { WINDOW_STEPS, steepestUphill, windows } from './grades';
 import type { RoadFile } from './types';
 
@@ -28,6 +29,8 @@ export interface Card {
 
 export interface SectorRow {
   readonly name: string;
+  /** What a person calls the sector: the section's own name. */
+  readonly label: string;
   readonly realM: number;
   readonly gameM: number;
   readonly realMeanGrade: number;
@@ -47,12 +50,17 @@ function heightAt(road: RoadFile, m: number): number {
   return a.ele + ((b.ele - a.ele) * (m - a.m)) / (b.m - a.m);
 }
 
-export function sectorRows(road: RoadFile, sectors: readonly SectorConfig[]): SectorRow[] {
+export function sectorRows(
+  road: RoadFile,
+  sectors: readonly SectorConfig[],
+  labels: Readonly<Record<string, string>> = {},
+): SectorRow[] {
   return sectors.map((s) => {
     const realMax = steepestUphill(road, s.realStartM, s.realEndM);
     const gameMax = Math.min(s.maxGrade, s.gradeScale * realMax);
     return {
       name: s.name,
+      label: labels[s.name] ?? s.name,
       realM: s.realEndM - s.realStartM,
       gameM: s.gameEnd - s.gameStart,
       realMeanGrade:
@@ -80,13 +88,11 @@ export function makeCard(
     .slice(1)
     .reduce((sum, pt, i) => sum + Math.max(0, pt.ele - (road.points[i] as { ele: number }).ele), 0);
   const stops: { at: number; name: string }[] = [
-    { at: 0, name: 'lap start' },
-    ...pieces
-      .filter((p) => p.kind !== 'bales')
-      .map((p) => ({ at: marks(p), name: `${p.kind} ${p.id}` })),
-    { at: lapGameM, name: 'lap end' },
+    { at: 0, name: 'Lap start' },
+    ...pieces.filter((p) => p.kind !== 'bales').map((p) => ({ at: marks(p), name: pieceLabel(p) })),
+    { at: lapGameM, name: 'Lap end' },
   ].sort((a, b) => a.at - b.at);
-  let gap = { size: 0, between: ['lap start', 'lap end'] as [string, string] };
+  let gap = { size: 0, between: ['Lap start', 'Lap end'] as [string, string] };
   stops.slice(1).forEach((s, i) => {
     const from = stops[i] as (typeof stops)[number];
     if (s.at - from.at > gap.size) gap = { size: s.at - from.at, between: [from.name, s.name] };
@@ -114,18 +120,18 @@ export function flagsOf(
   for (const r of rows) {
     if (r.capped) {
       flags.push(
-        `Sector ${r.name}: the grade cap flattens it (real max ${pct(r.realMaxGrade)} scaled past the cap, shown as ${pct(r.gameMaxGrade)}).`,
+        `Sector ${r.label}: the grade cap flattens it (real max ${pct(r.realMaxGrade)} scaled past the cap, shown as ${pct(r.gameMaxGrade)}).`,
       );
     }
   }
   const atMinimum = rows.filter((r) => r.gameM === MIN_SECTOR_GAME_M);
   for (const r of atMinimum) {
     flags.push(
-      `Sector ${r.name} sits at the minimum (${MIN_SECTOR_GAME_M} m) for ${metres(r.realM)} real m of road.`,
+      `Sector ${r.label} sits at the minimum (${MIN_SECTOR_GAME_M} m) for ${metres(r.realM)} real m of road.`,
     );
   }
   if (new Set(atMinimum.map((r) => r.realM)).size > 1) {
-    const list = atMinimum.map((r) => `${r.name} (${metres(r.realM)} real m)`);
+    const list = atMinimum.map((r) => `${r.label} (${metres(r.realM)} real m)`);
     flags.push(
       `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]} come out the same length, ${MIN_SECTOR_GAME_M} game m, though the road differs.`,
     );
@@ -204,7 +210,7 @@ export function renderReport({
   );
   const sectorLines = rows.map(
     (r) =>
-      `| ${r.name} | ${r.realM} | ${r.gameM} | ${pct(r.realMeanGrade)} | ${pct(r.realMaxGrade)} | ${pct(r.gameMaxGrade)}${r.capped ? ' (capped)' : ''} |`,
+      `| ${r.label} | ${r.realM} | ${r.gameM} | ${pct(r.realMeanGrade)} | ${pct(r.realMaxGrade)} | ${pct(r.gameMaxGrade)}${r.capped ? ' (capped)' : ''} |`,
   );
   return [
     `# Report card: ${title}`,

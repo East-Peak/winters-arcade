@@ -64,6 +64,24 @@ const overlaps = (a: Range, b: Range, gap: number): boolean =>
 export const positionOf = (p: SetPiece): number =>
   p.kind === 'feed' ? p.start : p.kind === 'pad' || p.kind === 'bales' ? p.from : p.at;
 
+const LABELS: Readonly<Record<string, string>> = {
+  'pad-climb': 'Climb pad',
+  'pad-early': 'Early pad',
+  feed: 'Feed zone',
+  summit: 'KOM',
+  finish: 'Finish',
+  kite: 'Kite',
+};
+
+/** A piece's name for a person: "Climb pad", "Cup 3", "Prime 1", not its id. */
+export function pieceLabel(p: SetPiece): string {
+  const named = LABELS[p.id];
+  if (named) return named;
+  const kind = p.kind.charAt(0).toUpperCase() + p.kind.slice(1);
+  const rest = p.id.startsWith(`${p.kind}-`) ? p.id.slice(p.kind.length + 1) : p.id;
+  return `${kind} ${rest.replaceAll('-', ' ')}`;
+}
+
 export interface Stock {
   readonly pieces: SetPiece[];
   /** What the rules could not place, and why. */
@@ -150,7 +168,7 @@ export function placeStock(input: Placement): Stock {
       return;
     }
     skipped.push(
-      `${id}: no clear ${PAD_LENGTH} m within ${PAD_NUDGE_MAX} m of ${Math.round(from)}`,
+      `${pieceLabel({ kind: 'pad', id, from: 0, to: 0 })}: no clear ${PAD_LENGTH} m within ${PAD_NUDGE_MAX} m of ${Math.round(from)}`,
     );
   };
   addPad('pad-early', EARLY_PAD_AT);

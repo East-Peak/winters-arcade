@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SetPiece } from '../track/course';
 import { WINTERS_COURSE } from '../track/courses/winters';
-import { KITE_BEFORE_FINISH, placePieces, placeStock, type Placement } from './pieces';
+import { KITE_BEFORE_FINISH, pieceLabel, placePieces, placeStock, type Placement } from './pieces';
 
 const base: Placement = {
   lap: 6000,
@@ -166,7 +166,8 @@ describe('placeStock', () => {
     // A corner every 100 m leaves no clear stretch for a pad within reach.
     const corners = Array.from({ length: 60 }, (_, i) => i * 100);
     const { skipped } = placeStock({ ...base, corners });
-    expect(skipped.join('\n')).toMatch(/pad-early.*no clear/);
+    expect(skipped.join('\n')).toMatch(/Early pad.*no clear/);
+    expect(skipped.join('\n')).not.toMatch(/pad-early/);
   });
 
   it('has nothing to say when everything fits', () => {
@@ -236,5 +237,19 @@ describe('primes', () => {
         expect(prime.at <= a - 60 || prime.at >= b + 60).toBe(true);
       }
     }
+  });
+});
+
+describe('pieceLabel', () => {
+  it('names a piece for a person, not by its id', () => {
+    expect(pieceLabel({ kind: 'pad', id: 'pad-climb', from: 0, to: 100 })).toBe('Climb pad');
+    expect(pieceLabel({ kind: 'pad', id: 'pad-early', from: 0, to: 100 })).toBe('Early pad');
+    expect(pieceLabel({ kind: 'pad', id: 'pad-2', from: 0, to: 100 })).toBe('Pad 2');
+    expect(pieceLabel({ kind: 'cup', id: 'cup-flats-1', at: 0, d: 1 })).toBe('Cup flats 1');
+    expect(pieceLabel({ kind: 'prime', id: 'prime-1', at: 0 })).toBe('Prime 1');
+    expect(pieceLabel({ kind: 'feed', id: 'feed', start: 0, handUp: 1, end: 2 })).toBe('Feed zone');
+    expect(pieceLabel({ kind: 'kom', id: 'summit', at: 0, label: 'K' })).toBe('KOM');
+    expect(pieceLabel({ kind: 'finish', id: 'finish', at: 0 })).toBe('Finish');
+    expect(pieceLabel({ kind: 'kite', id: 'kite', at: 0 })).toBe('Kite');
   });
 });

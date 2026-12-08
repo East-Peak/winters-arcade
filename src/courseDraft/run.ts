@@ -40,7 +40,11 @@ export function runDraft(input: RunInput): Record<string, string> {
 
   const draft = compileDraft({ source, road, hashes: input.hashes });
   const card = makeCard(road, draft.sectors, draft.pieces);
-  const rows = sectorRows(road, draft.sectors);
+  const rows = sectorRows(
+    road,
+    draft.sectors,
+    Object.fromEntries(draft.sections.map((s) => [s.id, s.name])),
+  );
 
   let baseline: Card | undefined;
   if (input.baseline) {
