@@ -1,7 +1,13 @@
 import game from '../../../courses-src/berkeley-hills/out/game.json';
 import road from '../../../courses-src/berkeley-hills/out/road.json';
 import type { WindOption } from '../../sim/wind';
-import { freezeCourse, type CourseDefinition, type Landmark, type SetPiece } from '../course';
+import {
+  freezeCourse,
+  type CourseDefinition,
+  type Lake,
+  type Landmark,
+  type SetPiece,
+} from '../course';
 import type { CoursePoint, SectorConfig } from '../types';
 
 /**
@@ -51,6 +57,8 @@ const berkeley: CourseDefinition = {
   ...(game.decisive && { decisive: game.decisive as Landmark }),
   sectors: game.sectors as readonly SectorConfig[],
   pieces: game.pieces as readonly SetPiece[],
+  // San Pablo and Briones Reservoirs, from the map outlines (course.json `water`).
+  water: game.water as readonly Lake[],
 };
 
 export const BERKELEY_COURSE: CourseDefinition = freezeCourse(berkeley);

@@ -18,6 +18,41 @@ const hashes = { route: 'r', course: 'c' };
 const kindOf = Object.fromEntries(source.sections.map((s) => [s.id, s.kind]));
 const draft = compileDraft({ source, road, hashes });
 
+describe('the water of the draft', () => {
+  it('maps each reservoir’s stretch and shore rows from route metres to game metres, distances as they are', () => {
+    expect(draft.water.map((w) => w.id)).toEqual(['san-pablo-reservoir', 'briones-reservoir']);
+    for (const [i, lake] of draft.water.entries()) {
+      const given = source.water[i]!;
+      expect(lake.side).toBe(given.side);
+      expect(lake.shore).toHaveLength(given.shore.length);
+      lake.shore.forEach(([s, near, far], k) => {
+        const [, realNear, realFar] = given.shore[k]!;
+        expect([near, far]).toEqual([realNear, realFar]);
+        expect(s).toBeGreaterThanOrEqual(lake.from);
+        expect(s).toBeLessThanOrEqual(lake.to);
+        if (k > 0) expect(s).toBeGreaterThan(lake.shore[k - 1]![0]);
+      });
+      expect(lake.from).toBe(lake.shore[0]![0]);
+      expect(lake.to).toBe(lake.shore.at(-1)![0]);
+    }
+  });
+
+  it('keeps San Pablo Reservoir along the first sectors, and Briones along Papa Bear and the descent', () => {
+    const [san, briones] = draft.water;
+    expect(san!.from).toBeLessThan(120);
+    expect(san!.to).toBeLessThan(draft.sectors.find((s) => s.name === 'dam-road-descent')!.gameEnd);
+    const papa = draft.sectors.find((s) => s.name === 'papa-bear')!;
+    const descent = draft.sectors.find((s) => s.name === 'briones-descent')!;
+    expect(briones!.from).toBeGreaterThanOrEqual(papa.gameStart - 60);
+    expect(briones!.to).toBeLessThanOrEqual(descent.gameEnd);
+    expect(draft.water.every((w) => w.to <= draft.lapGameM)).toBe(true);
+  });
+
+  it('has none when the course file has none', () => {
+    expect(compileDraft({ source: { ...source, water: [] }, road, hashes }).water).toEqual([]);
+  });
+});
+
 describe('compileDraft on the Berkeley Hills files', () => {
   it('proposes one sector per section, over the whole lap', () => {
     expect(draft.sectors.map((s) => s.name)).toEqual(source.sections.map((s) => s.id));

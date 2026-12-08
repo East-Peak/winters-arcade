@@ -24,7 +24,11 @@ const draft = JSON.parse(read('draft.json')) as {
   sectors: unknown[];
   pieces: { id: string }[];
 };
-const game = JSON.parse(read('game.json')) as { pieces: unknown[]; sectors: unknown[] };
+const game = JSON.parse(read('game.json')) as {
+  pieces: unknown[];
+  sectors: unknown[];
+  water: unknown[];
+};
 
 const berkeley = courseDefinition('berkeley');
 
@@ -36,6 +40,7 @@ describe('the Berkeley Hills course', () => {
     expect(berkeley.loop).toBeDefined();
     expect(berkeley.sectors).toEqual(game.sectors);
     expect(berkeley.pieces).toEqual(game.pieces);
+    expect(berkeley.water).toEqual(game.water);
     expect(lapLength(berkeley)).toBe(draft.lapGameM);
   });
 
@@ -102,6 +107,53 @@ describe('the Berkeley Hills course', () => {
     expect(occurrences(three, 'kom')).toHaveLength(3);
     expect(occurrences(three, 'feed')).toHaveLength(3);
     expect(occurrences(three, 'finish')).toHaveLength(1);
+  });
+});
+
+describe('the reservoirs of Berkeley Hills', () => {
+  const [san, briones] = berkeley.water!;
+
+  it('are San Pablo and Briones, on the right of the road, along the stretches the map puts them', () => {
+    expect(berkeley.water!.map((l) => l.name)).toEqual([
+      'San Pablo Reservoir',
+      'Briones Reservoir',
+    ]);
+    expect(berkeley.water!.every((l) => l.side === 'right')).toBe(true);
+    // San Pablo from the start of the lap along the dam road; Briones beside Papa Bear and the descent.
+    expect(san!.from).toBeLessThan(120);
+    expect(briones!.from).toBeGreaterThan(3200);
+    expect(briones!.to).toBeLessThan(lapLength(berkeley));
+  });
+
+  it('stand clear of the road: every near shore is further than the road’s own width, the far shore beyond', () => {
+    for (const lake of berkeley.water!) {
+      for (const [, near, far] of lake.shore) {
+        expect(near).toBeGreaterThanOrEqual(40);
+        expect(far).toBeGreaterThan(near);
+      }
+    }
+  });
+
+  it('are refused by validateCourse when they run off the lap or out of order', () => {
+    const lake = berkeley.water![0]!;
+    const bad = (w: object) => () => validateCourse({ ...berkeley, water: [{ ...lake, ...w }] });
+    expect(bad({})).not.toThrow();
+    expect(bad({ to: lapLength(berkeley) + 10 })).toThrow(/water "san-pablo-reservoir"/);
+    expect(bad({ side: 'under' })).toThrow(/side/);
+    expect(bad({ shore: [...lake.shore].reverse() })).toThrow(/in order/);
+    expect(
+      bad({
+        shore: [
+          [lake.from, 90, 60],
+          [lake.to, 90, 160],
+        ],
+      }),
+    ).toThrow(/far shore/);
+  });
+
+  it('are in no other course', () => {
+    expect(courseDefinition('winters').water).toBeUndefined();
+    expect(courseDefinition('slice').water).toBeUndefined();
   });
 });
 

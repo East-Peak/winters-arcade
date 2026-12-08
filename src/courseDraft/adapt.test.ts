@@ -64,6 +64,28 @@ function sector(
   };
 }
 
+describe('adaptDraft water', () => {
+  const lake = {
+    id: 'pond',
+    name: 'The Pond',
+    side: 'right',
+    from: 100,
+    to: 300,
+    shore: [
+      [100, 50, 150],
+      [300, 80, 200],
+    ],
+  } as const;
+
+  it('carries the water over as it is', () => {
+    expect(adaptDraft(draft({ water: [lake] })).water).toEqual([lake]);
+  });
+
+  it('has none when the draft has none', () => {
+    expect(adaptDraft(draft({ water: [] })).water).toEqual([]);
+  });
+});
+
 describe('adaptDraft', () => {
   it('carries the sectors and pieces over untouched', () => {
     const d = draft();

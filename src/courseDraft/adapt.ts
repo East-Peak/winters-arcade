@@ -1,4 +1,4 @@
-import type { Landmark, SetPiece } from '../track/course';
+import type { Lake, Landmark, SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import type { Draft } from './compile';
 import { OSM_CREDIT } from './review';
@@ -28,6 +28,8 @@ export interface GameCourseData {
   readonly card: { readonly name: string; readonly facts: string };
   readonly sectors: readonly SectorConfig[];
   readonly pieces: readonly SetPiece[];
+  /** Reservoirs and lakes beside the road, game metres. */
+  readonly water: readonly Lake[];
   /**
    * The place the computer riders' decisive attacks are placed against: the finish when it stands
    * on a summit, else the KOM; null when the course has neither.
@@ -86,6 +88,7 @@ export function adaptDraft(draft: Draft): GameCourseData {
       : { name: event.name.toUpperCase(), facts: tail },
     sectors: draft.sectors,
     pieces: draft.pieces,
+    water: draft.water,
     decisive,
   };
 }

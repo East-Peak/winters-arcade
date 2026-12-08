@@ -101,6 +101,22 @@ export interface Shipped {
   readonly pieces: readonly SetPiece[];
 }
 
+/**
+ * A body of open water beside the road, from a map outline: the stretch of route it lies along,
+ * the side, and at places along it how far the near and the far shore are from the road. Every
+ * length is in route metres, whatever the file's units.
+ */
+export interface Water extends Sourced {
+  readonly id: string;
+  readonly name: string;
+  readonly side: 'left' | 'right';
+  readonly from: number;
+  readonly to: number;
+  /** [route metre, metres to the near shore, metres to the far shore], in route order. */
+  readonly shore: readonly (readonly [number, number, number])[];
+  readonly note?: string;
+}
+
 export interface CompareNote {
   readonly about: string;
   readonly verdict: 'rule' | 'hand touch' | 'ok';
@@ -129,6 +145,8 @@ export interface CourseSource {
   readonly junctions: readonly Junction[];
   readonly event: EventCard;
   readonly overrides: readonly Override[];
+  /** Lakes and reservoirs beside the road; none if the file has none. */
+  readonly water: readonly Water[];
   readonly shipped?: Shipped;
   readonly compareNotes?: readonly CompareNote[];
 }
@@ -229,7 +247,35 @@ export function parseSource(raw: unknown): CourseSource {
   for (const key of ['since', 'link'])
     if (typeof event[key] !== 'string') fail(`event needs a "${key}" text`);
   list(src['overrides'] ?? [], 'overrides');
-  return { overrides: [], junctions: [], ...src } as unknown as CourseSource;
+  for (const w of list(src['water'] ?? [], 'water')) {
+    const id = str(w, 'id', 'a body of water');
+    const what = `water "${id}"`;
+    str(w, 'name', what);
+    sourced(w, what);
+    if (w['side'] !== 'left' && w['side'] !== 'right') fail(`${what} needs a side, left or right`);
+    const [from, to] = [num(w, 'from', what), num(w, 'to', what)];
+    if (!(to > from)) fail(`${what} ends before it starts`);
+    if (!Array.isArray(w['shore']) || w['shore'].length < 2)
+      fail(`${what} needs a shore of two rows or more`);
+    let last = -Infinity;
+    for (const [i, row] of (w['shore'] as unknown[]).entries()) {
+      const r = row as unknown[];
+      if (
+        !Array.isArray(r) ||
+        r.length !== 3 ||
+        !r.every((v) => typeof v === 'number' && Number.isFinite(v))
+      ) {
+        fail(`${what} shore row ${i} must be three numbers (route metre, near shore, far shore)`);
+      }
+      const [m, near, far] = r as [number, number, number];
+      if (m < from || m > to) fail(`${what} shore row ${i} lies off its stretch`);
+      if (m <= last) fail(`${what} shore rows must be in order`);
+      if (!(near >= 0)) fail(`${what} shore row ${i} has a near shore below 0`);
+      if (!(far > near)) fail(`${what} shore row ${i}: the far shore must be beyond the near one`);
+      last = m;
+    }
+  }
+  return { overrides: [], junctions: [], water: [], ...src } as unknown as CourseSource;
 }
 
 /** The facts in real route metres, with every named feature a hand touch may anchor to. */

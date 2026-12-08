@@ -1,4 +1,4 @@
-import type { SetPiece } from '../track/course';
+import type { Lake, SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import { findCorners } from './corners';
 import { chooseKomClimb } from './kom';
@@ -33,6 +33,8 @@ export interface Draft {
   /** The sectors a floor (a climb's rank, the feed piece) made longer than the density gives. */
   readonly lengthened: readonly SectorLength[];
   readonly pieces: readonly SetPiece[];
+  /** Reservoirs and lakes beside the road, in game metres; none if the course file has none. */
+  readonly water: readonly Lake[];
   /** What the rules could not place, and why. */
   readonly skipped: readonly string[];
   /** Choices the rules made that a person should know of. */
@@ -132,6 +134,14 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     sectors,
     lengthened: sectorLengths(facts).filter((l) => l.floor !== undefined),
     pieces,
+    water: source.water.map((w) => ({
+      id: w.id,
+      name: w.name,
+      side: w.side,
+      from: toGame(w.from),
+      to: toGame(w.to),
+      shore: w.shore.map(([m, near, far]) => [toGame(m), near, far] as const),
+    })),
     sections: facts.sections.map(({ id, name, kind }) => ({ id, name, kind })),
     climbs: facts.climbs.map(({ id, name, footM, summitM }) => ({ id, name, footM, summitM })),
     landmarks: facts.landmarks.map((l) => ({ id: l.id, name: l.name, realM: l.atM })),

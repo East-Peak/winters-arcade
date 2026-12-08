@@ -124,6 +124,47 @@ describe('parseSource', () => {
   });
 });
 
+describe('water', () => {
+  it('reads the reservoirs: a stretch of route, the side, and the shore at each place along it', () => {
+    const { water } = parseSource(berkeley);
+    expect(water.map((w) => w.id)).toEqual(['san-pablo-reservoir', 'briones-reservoir']);
+    const san = water[0]!;
+    expect(san).toMatchObject({ name: 'San Pablo Reservoir', side: 'right', from: 500, to: 7500 });
+    expect(san.shore[0]).toEqual([500, 600, 800]);
+    expect(san.shore.at(-1)![0]).toBe(7500);
+  });
+
+  it('gives each body a source the file declares, and takes a file with no water', () => {
+    const c = clone();
+    c.water[0].source = 'nowhere';
+    expect(() => parseSource(c)).toThrow(/water "san-pablo-reservoir" cites source "nowhere"/);
+    const none = clone();
+    delete none.water;
+    expect(parseSource(none).water).toEqual([]);
+  });
+
+  it('refuses a side that is not left or right, a stretch that runs backward, and a shore off the stretch', () => {
+    const side = clone();
+    side.water[0].side = 'under';
+    expect(() => parseSource(side)).toThrow(/side/);
+    const back = clone();
+    back.water[0].to = 100;
+    expect(() => parseSource(back)).toThrow(/ends before it starts/);
+    const off = clone();
+    off.water[0].shore[1][0] = 9000;
+    expect(() => parseSource(off)).toThrow(/shore/);
+    const order = clone();
+    order.water[0].shore[2][0] = 650;
+    expect(() => parseSource(order)).toThrow(/in order/);
+  });
+
+  it('refuses a far shore that is not beyond the near one', () => {
+    const c = clone();
+    c.water[1].shore[3][2] = c.water[1].shore[3][1];
+    expect(() => parseSource(c)).toThrow(/far shore/);
+  });
+});
+
 describe('resolveFacts', () => {
   const facts = resolveFacts(parseSource(berkeley), 30116);
 

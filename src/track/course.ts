@@ -62,6 +62,21 @@ export interface Finish {
   readonly at: number;
 }
 
+/**
+ * A body of open water beside the road (a reservoir): the stretch of lap it lies along (lap
+ * metres), the side of the road, and, at places along the stretch, how far the near shore and the
+ * far shore are from the road's centerline (metres). Scenery only: nothing in a race reads it.
+ */
+export interface Lake {
+  readonly id: string;
+  readonly name: string;
+  readonly side: 'left' | 'right';
+  readonly from: number;
+  readonly to: number;
+  /** [lap metre, metres to the near shore, metres to the far shore], in order from `from` to `to`. */
+  readonly shore: readonly (readonly [number, number, number])[];
+}
+
 /** A place named by a piece of the course: its id, and which mark of it (a piece with one place needs none). */
 export interface Landmark {
   readonly piece: string;
@@ -180,6 +195,8 @@ export interface CourseDefinition {
    * Absent, or naming a piece the course does not have: the earliest KOM, as always.
    */
   readonly decisive?: Landmark;
+  /** Reservoirs and lakes beside the road, drawn as scenery; absent means none. */
+  readonly water?: readonly Lake[];
 }
 
 /**
@@ -226,6 +243,16 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
         surprise: Object.freeze(course.wild.surprise.map((s) => Object.freeze({ ...s }))),
         musette: Object.freeze({ ...course.wild.musette }),
       }),
+    }),
+    ...(course.water && {
+      water: Object.freeze(
+        course.water.map((l) =>
+          Object.freeze({
+            ...l,
+            shore: Object.freeze(l.shore.map((r) => Object.freeze([...r] as const))),
+          }),
+        ),
+      ),
     }),
     ...(course.decisive && { decisive: Object.freeze({ ...course.decisive }) }),
     ...(course.taper && {
@@ -484,6 +511,25 @@ export function validateCourse(course: CourseDefinition): void {
     const full = landmarkAt(course, course.taper.fullUntil);
     const zero = landmarkAt(course, course.taper.zeroAt);
     if (!(full < zero)) throw new RangeError('course: the taper must fall after it is full');
+  }
+  for (const lake of course.water ?? []) {
+    const what = `course: water "${lake.id}"`;
+    if (lake.side !== 'left' && lake.side !== 'right') {
+      throw new RangeError(`${what} needs a side, left or right`);
+    }
+    if (!(lake.from >= 0 && lake.from < lake.to && lake.to <= length)) {
+      throw new RangeError(`${what} must lie within one lap (0 to ${length}), from before to`);
+    }
+    let last = -Infinity;
+    for (const [at, near, far] of lake.shore) {
+      if (!(at >= lake.from && at <= lake.to && at > last)) {
+        throw new RangeError(`${what} has its shore rows off the stretch or not in order`);
+      }
+      if (!(near >= 0 && far > near)) {
+        throw new RangeError(`${what} needs the far shore beyond the near one`);
+      }
+      last = at;
+    }
   }
   if (course.decisive) {
     const { piece, mark } = course.decisive;
