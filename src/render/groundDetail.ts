@@ -30,7 +30,7 @@ export const DETAIL_CHUNK = 250;
  * Tufts and flowers (0.3 to 0.6 m) are left undrawn beyond this distance from the camera, metres: past it they are
  * under a pixel and only cost triangles. They are drawn in this many pieces to a chunk, each culled on its own.
  */
-export const GROWTH_REACH = 200;
+export const GROWTH_REACH = 130;
 export const GROWTH_PIECES = 4;
 /** Tufts and flowers grow out to this lateral distance from the road, metres. */
 export const TUFT_REACH = 25;

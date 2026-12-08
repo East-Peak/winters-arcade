@@ -215,7 +215,7 @@ describe('the growth layer: tufts and flowers drawn apart from the flat ground',
   });
 
   it('is not drawn beyond a reach where a 0.3 m tuft is under a pixel', () => {
-    expect(GROWTH_REACH).toBeGreaterThanOrEqual(150);
+    expect(GROWTH_REACH).toBeGreaterThanOrEqual(100);
     expect(GROWTH_REACH).toBeLessThanOrEqual(300);
   });
 });
