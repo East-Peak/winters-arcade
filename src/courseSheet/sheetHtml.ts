@@ -58,6 +58,17 @@ const isGone = (p: unknown): p is { unavailable: string } =>
 const num = (v: number | null | undefined, unit = ''): string =>
   v == null ? 'unknown' : `${v}${unit}`;
 
+/** Distance to the coast, by band: within 1 km, within 3 km, within 5 km. Nearer is darker. */
+const SEA_BANDS: readonly { maxM: number; label: string; color: string }[] = [
+  { maxM: 1000, label: 'sea under 1 km', color: '#1f5f99' },
+  { maxM: 3000, label: 'sea 1 to 3 km', color: '#6fa5d0' },
+  { maxM: 5000, label: 'sea 3 to 5 km', color: '#c4d9ea' },
+];
+const seaBand = (m: number): (typeof SEA_BANDS)[number] | undefined =>
+  SEA_BANDS.find((b) => m <= b.maxM);
+const hasSea = (sheet: Sheet): sheet is Sheet & { sea: NonNullable<Sheet['sea']> & object } =>
+  !!sheet.sea && !isGone(sheet.sea);
+
 const DENSITY_COLOR: Record<string, string> = {
   bare: '#ece7d6',
   sparse: '#d3dca6',
@@ -147,6 +158,15 @@ function stripChart(sheet: Sheet): string {
           : null,
     },
   ];
+  if (hasSea(sheet)) {
+    rows.push({
+      label: 'Sea',
+      color: (p) => {
+        const band = p.seaM == null ? undefined : seaBand(p.seaM);
+        return p.seaM == null || !band ? null : [band.color, `${band.label} (${p.seaM} m)`];
+      },
+    });
+  }
   const cells = rows
     .map(
       (row, ri) =>
@@ -169,7 +189,11 @@ function stripChart(sheet: Sheet): string {
       `<text x="${x(m).toFixed(1)}" y="${rows.length * rowH + 18}" text-anchor="middle" font-size="10" fill="#666">${(m / 1609.344).toFixed(0)} mi</text>`,
     );
   }
-  const legend = [...Object.entries(DENSITY_COLOR), ...Object.entries(WIND_COLOR)]
+  const legend = [
+    ...Object.entries(DENSITY_COLOR),
+    ...Object.entries(WIND_COLOR),
+    ...(hasSea(sheet) ? SEA_BANDS.map((b) => [b.label, b.color] as const) : []),
+  ]
     .map(([k, v]) => `<span class="sw"><i style="background:${v}"></i>${k}</span>`)
     .join(' ');
   return `<svg viewBox="0 0 ${left + width + 10} ${rows.length * rowH + 26}" width="100%" role="img" aria-label="Tree density each side and wind against the heading, along the route">${cells}${ticks.join('')}</svg><p class="legend">${legend}</p>`;
@@ -186,6 +210,19 @@ function windCounts(sheet: Sheet, key: 'race' | 'afternoon'): string {
   return n === 0
     ? 'unknown'
     : `${counts['headwind']} head, ${counts['tailwind']} tail, ${counts['crosswind']} cross of ${n} points`;
+}
+
+const mile = (m: number): string => (m / 1609.344).toFixed(1);
+
+/** One Conditions line; empty when the course has no sea. */
+function seaLine(sheet: Sheet): string {
+  if (isGone(sheet.sea)) return `<li><b>Sea</b>: unavailable: ${e(sheet.sea.unavailable)}</li>\n`;
+  if (!hasSea(sheet)) return '';
+  const s = sheet.sea;
+  const where = s.spans.length
+    ? s.spans.map(([a, b]) => `mile ${mile(a)} to ${mile(b)}`).join('; ')
+    : 'no stretch within 3 km';
+  return `<li><b>Sea</b>: ${(s.nearestM / 1000).toFixed(1)} km at the nearest, on the ${e(s.side)}, ${where}</li>\n`;
 }
 
 function headline(sheet: Sheet): string {
@@ -212,7 +249,7 @@ function headline(sheet: Sheet): string {
 <li><b>Sun</b>: sunrise ${sheet.sun.sunrise ?? 'unknown'}; at ${sheet.sun.atStart.hour}:00 it stands ${sheet.sun.atStart.elevationDeg} degrees up, bearing ${sheet.sun.atStart.azimuthDeg} degrees</li>
 <li><b>Trees, left</b>: ${treeWords('left')}</li>
 <li><b>Trees, right</b>: ${treeWords('right')}</li>
-<li><b>Route</b>: ${miles(sheet.route.lengthM)} (${sheet.route.lengthM} m)</li>
+${seaLine(sheet)}<li><b>Route</b>: ${miles(sheet.route.lengthM)} (${sheet.route.lengthM} m)</li>
 </ul>`;
 }
 

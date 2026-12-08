@@ -255,4 +255,54 @@ describe('the review page', () => {
     expect(out).toContain('unavailable');
     expect(out).toContain('overpass: down');
   });
+  describe('the sea', () => {
+    const withSea = {
+      ...sheet,
+      sea: {
+        nearestM: 1234,
+        atM: 805,
+        side: 'left',
+        spans: [
+          [0, 1609],
+          [4828, 6437],
+        ],
+      },
+      points: (sheet as unknown as { points: object[] }).points.map((p, i) => ({
+        ...p,
+        seaM: [1234, 2500, i === 2 ? null : 4800][i],
+      })),
+    } as unknown as Sheet;
+    const out = renderSheetHtml(withSea);
+    it('adds one line to the conditions and one row to the strip', () => {
+      expect(out).toContain(
+        '<li><b>Sea</b>: 1.2 km at the nearest, on the left, mile 0.0 to 1.0; mile 3.0 to 4.0</li>',
+      );
+      expect((out.match(/<rect class="cell"/g) ?? []).length).toBe(12);
+      expect(out).toContain('>Sea</text>');
+    });
+    it('leaves both out when the course has no sea', () => {
+      for (const none of [null, undefined]) {
+        const plain = renderSheetHtml({ ...sheet, sea: none } as unknown as Sheet);
+        expect(plain).not.toContain('<b>Sea</b>');
+        expect(plain).not.toContain('>Sea</text>');
+        expect((plain.match(/<rect class="cell"/g) ?? []).length).toBe(9);
+      }
+    });
+    it('says why when the sea could not be read, escaped', () => {
+      const gone = renderSheetHtml({
+        ...sheet,
+        sea: { unavailable: 'overpass <down>' },
+      } as unknown as Sheet);
+      expect(gone).toContain('<b>Sea</b>: unavailable: overpass &lt;down&gt;');
+      expect(gone).not.toContain('<down>');
+      expect((gone.match(/<rect class="cell"/g) ?? []).length).toBe(9);
+    });
+    it('says so when no stretch is within 3 km', () => {
+      const far = renderSheetHtml({
+        ...sheet,
+        sea: { nearestM: 4100, atM: 0, side: 'right', spans: [] },
+      } as unknown as Sheet);
+      expect(far).toContain('4.1 km at the nearest, on the right, no stretch within 3 km');
+    });
+  });
 });
