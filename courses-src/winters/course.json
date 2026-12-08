@@ -20,9 +20,9 @@
   },
   "finish": {
     "name": "The line on Putah Creek Rd",
-    "at": 39958,
+    "at": 35730,
     "source": "shipped",
-    "note": "Game metre 5985 of 6000, mapped back to real metres."
+    "note": "Game metre 5540 of 6000 (50 m past the canal bridge, 460 m short of town), mapped back to real metres."
   },
   "feedZone": {
     "name": "Foot of the Cantelow climb",
@@ -414,12 +414,12 @@
       {
         "kind": "kite",
         "id": "kite",
-        "at": 5585
+        "at": 5140
       },
       {
         "kind": "finish",
         "id": "finish",
-        "at": 5985
+        "at": 5540
       }
     ]
   }

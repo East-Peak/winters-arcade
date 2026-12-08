@@ -15,17 +15,18 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 ## Flags
 
-- The finish (5383 m) is 17 m short of the lap line (5400 m): the engine's separate finish must carry it.
+- The finish (4865 m) is 535 m short of the lap line (5400 m): the engine's separate finish must carry it.
+- Not placed by the rules: Pad 2: no clear 100 m within 300 m of 4450.
 
 ## Race lengths
 
-The finish is short of the lap line, so N times up the lap is N minus 1 laps plus the distance to the finish (5383 game m). Time is distance over a fixed 25 m/s, not a ridden time.
+The finish is short of the lap line, so N times up the lap is N minus 1 laps plus the distance to the finish (4865 game m). Time is distance over a fixed 25 m/s, not a ridden time.
 
 | Race | Game metres | Estimated time |
 |---|---|---|
-| 1 lap | 5383 | 3:35 |
-| 2 laps | 10783 | 7:11 |
-| 3 laps | 16183 | 10:47 |
+| 1 lap | 4865 | 3:15 |
+| 2 laps | 10265 | 6:51 |
+| 3 laps | 15665 | 10:27 |
 
 ## How sector lengths are set
 

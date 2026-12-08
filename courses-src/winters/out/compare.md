@@ -30,8 +30,9 @@ Each difference is a rule to fix or a hand touch to record.
 | pad | pad-cantelow | 2640 | 2260 | 2260 | 0 |
 | cup | cup-1 | 2900 | 2520 | 2660 | +140 |
 | kom | summit | 3400 | 3020 | 3020 | 0 |
-| kite | kite | 5585 | 4918 | 4983 | +65 |
-| finish | finish | 5985 | 5383 | 5383 | 0 |
+| cup | cup-valley-2 | 5290 | 4575 | 4580 | +5 |
+| kite | kite | 5140 | 4401 | 4465 | +64 |
+| finish | finish | 5540 | 4865 | 4865 | 0 |
 | cup | cup-flats-4 | 800 | 669 | none within 150 m | |
 | cup | cup-flats-2 | 1500 | 1288 | none within 150 m | |
 | pad | pad-corner | 2050 | 1762 | none within 150 m | |
@@ -40,11 +41,9 @@ Each difference is a rule to fix or a hand touch to record.
 | bales | bales-2 | 3960 | 3281 | none within 150 m | |
 | prime | prime-valley | 4700 | 3898 | none within 150 m | |
 | cup | cup-valley-1 | 4950 | 4184 | none within 150 m | |
-| cup | cup-valley-2 | 5290 | 4575 | none within 150 m | |
 | cup | cup-2 (draft only) | | | 860 | |
 | cup | cup-5 (draft only) | | | 3860 | |
 | prime | prime-2 (draft only) | | | 4420 | |
-| pad | pad-2 (draft only) | | | 4500 | |
 
 ## Reading
 
