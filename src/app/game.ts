@@ -149,9 +149,13 @@ export function createGame(deps: GameDeps): Game {
   let screen: ScreenState = 'title';
   let course: CourseId = deps.initialCourse;
   /** The laps picked on the title, and the laps a course is raced over given that pick. */
-  let pickedLaps = deps.initialLaps ?? 1;
-  const lapsOn = (id: CourseId): number =>
-    deps.courses.find((c) => c.id === id)?.laps?.includes(pickedLaps) ? pickedLaps : 1;
+  let pickedLaps: number | null = deps.initialLaps ?? null;
+  /** Until the player picks, a course is raced over its own default number of laps (one unless it says). */
+  const lapsOn = (id: CourseId): number => {
+    const choice = deps.courses.find((c) => c.id === id);
+    const want = pickedLaps ?? choice?.defaultLaps ?? 1;
+    return choice?.laps?.includes(want) ? want : 1;
+  };
   /** The laps of the world as it is built now. */
   let laps = lapsOn(course);
   let seed = deps.drawSeed?.() ?? 0;
@@ -175,7 +179,8 @@ export function createGame(deps: GameDeps): Game {
   const handlers: ScreenHandlers = {
     courses: deps.courses,
     selected: () => course,
-    laps: () => pickedLaps,
+    laps: () => pickedLaps ?? deps.courses.find((c) => c.id === course)?.defaultLaps ?? 1,
+    lapsChosen: () => pickedLaps !== null,
     onLaps: (picked) => {
       pickedLaps = picked;
       deps.onLaps?.(picked);

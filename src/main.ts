@@ -191,8 +191,10 @@ const askedLaps = Number(params.get('laps'));
 if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedLaps))) {
   lapsPick.set(askedLaps);
 }
-const lapsOn = (id: CourseId): number =>
-  lapChoices(id).includes(lapsPick.get()) ? lapsPick.get() : 1;
+const lapsOn = (id: CourseId): number => {
+  const want = lapsPick.chosen() ? lapsPick.get() : courseDefinition(id).laps;
+  return lapChoices(id).includes(want) ? want : 1;
+};
 
 const { world, readoutsPort, reactions } = createWorlds(
   {
@@ -278,9 +280,10 @@ const game = createGame({
     id,
     labels: titleLabels(courseDefinition(id).labels),
     laps: lapChoices(id),
+    defaultLaps: courseDefinition(id).laps,
   })),
   initialCourse: world.current.courseId,
-  initialLaps: lapsPick.get(),
+  ...(lapsPick.chosen() && { initialLaps: lapsPick.get() }),
   onLaps: (laps) => lapsPick.set(laps),
   activate: (id, laps) => {
     world.activate(id, laps);

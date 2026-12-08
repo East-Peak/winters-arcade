@@ -33,6 +33,15 @@ const handlers = () => ({
   onReplay: vi.fn(),
   onRegister: vi.fn(),
 });
+const threeCourses = (selected: 'winters' | 'slice' | 'berkeley') => ({
+  ...handlers(),
+  courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
+    id,
+    labels: loadTrack(id).course.labels,
+  })),
+  selected: () => selected,
+});
+const berkeleyAbout = loadTrack('berkeley').course.labels.about!;
 const choices = (screen: HTMLElement): HTMLButtonElement[] => [
   ...screen.querySelectorAll<HTMLButtonElement>('button.choice'),
 ];
@@ -57,6 +66,52 @@ const tap = (key: string): void => {
 };
 
 describe('title screen', () => {
+  describe('the real race, by course', () => {
+    const real = (screen: HTMLElement) => ({
+      register: screen.querySelector<HTMLAnchorElement>('a.btn.link')!.href,
+      fine: screen.querySelector('.fine')!,
+    });
+
+    it('names the club and links the event own page when Berkeley is on offer, with the map credit', () => {
+      const { register, fine } = real(titleScreen(threeCourses('berkeley')));
+      expect(register).toBe(berkeleyAbout.link);
+      expect(fine.textContent).toContain(berkeleyAbout.promoter);
+      expect(fine.textContent).toContain('Berkeley Hills Road Race');
+      expect(fine.textContent).toMatch(/not course guidance/);
+      expect(fine.textContent).toContain('Map data © OpenStreetMap contributors');
+      expect(fine.querySelector<HTMLAnchorElement>('a')!.href).toBe(berkeleyAbout.link);
+    });
+
+    it('keeps Winters links and words exactly as they were, with no map credit', () => {
+      const { register, fine } = real(titleScreen(threeCourses('winters')));
+      expect(register).toBe(LINKS.register);
+      expect(fine.textContent).toBe(`${COPY.disclaimer} ${COPY.courseLink}.`);
+      expect(fine.querySelector<HTMLAnchorElement>('a')!.href).toBe(LINKS.course);
+    });
+
+    it('follows the pick: arrowing from Winters to Berkeley and back swaps the links', () => {
+      const screen = titleScreen(threeCourses('winters'));
+      document.body.append(screen);
+      tap('ArrowDown');
+      tap('ArrowDown');
+      expect(real(screen).register).toBe(berkeleyAbout.link);
+      expect(real(screen).fine.textContent).toContain(berkeleyAbout.promoter);
+      tap('ArrowUp');
+      tap('ArrowUp');
+      expect(real(screen).register).toBe(LINKS.register);
+      expect(real(screen).fine.textContent).not.toContain('OpenStreetMap');
+      screen.remove();
+    });
+
+    it('says the same on the results of a Berkeley race', () => {
+      const screen = resultsScreen(table, threeCourses('berkeley'));
+      const { register, fine } = real(screen);
+      expect(register).toBe(berkeleyAbout.link);
+      expect(fine.textContent).toContain(berkeleyAbout.promoter);
+      expect(fine.textContent).toContain('Map data © OpenStreetMap contributors');
+    });
+  });
+
   it('says above the race buttons that they are the start, in the words for the keys or for a thumb', () => {
     const keys = titleScreen(handlers());
     expect(keys.querySelector('.menu-label')?.textContent).toBe(COPY.pickRace);
@@ -857,6 +912,58 @@ describe('title screen: how many laps', () => {
     tap('3');
     expect(h.onLaps).toHaveBeenLastCalledWith(3);
     expect(choices(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  describe('a course with its own default number of laps', () => {
+    const berkeleyLaps = (chosen: boolean, picked = 1) => {
+      let laps = picked;
+      let pickedByPlayer = chosen;
+      return {
+        ...handlers(),
+        courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
+          id,
+          labels: loadTrack(id).course.labels,
+          laps: id === 'slice' ? [1] : [1, 2, 3],
+          defaultLaps: id === 'berkeley' ? 2 : 1,
+        })),
+        selected: () => 'berkeley' as const,
+        laps: () => laps,
+        lapsChosen: () => pickedByPlayer,
+        onLaps: vi.fn((n: number) => {
+          laps = n;
+          pickedByPlayer = true;
+        }),
+      };
+    };
+
+    it('shows Berkeley over two laps until the player picks, and the others over one', () => {
+      const screen = titleScreen(berkeleyLaps(false));
+      expect(lapButtons(screen).map((b) => b.getAttribute('aria-pressed'))).toEqual([
+        'false',
+        'true',
+        'false',
+      ]);
+      expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · 2 laps · about 6 minutes');
+      expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 4 minutes');
+    });
+
+    it('follows the pick from Winters to Berkeley: one lap there, two here, until the player picks', () => {
+      const h = { ...berkeleyLaps(false), selected: () => 'winters' as const };
+      const screen = titleScreen(h);
+      document.body.replaceChildren(screen);
+      expect(lapButtons(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
+      tap('ArrowDown');
+      tap('ArrowDown');
+      expect(lapButtons(screen)[1]!.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('keeps the player pick once made, on every course', () => {
+      const screen = titleScreen(berkeleyLaps(true, 1));
+      expect(lapButtons(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
+      expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · about 3 minutes');
+      lapButtons(screen)[2]!.click();
+      expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · 3 laps · about 10 minutes');
+    });
   });
 
   it('is absent from a game with no laps to pick', () => {

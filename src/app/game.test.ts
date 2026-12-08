@@ -10,7 +10,11 @@ import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { createGame, DQ_DELAY_MS, RESULTS_DELAY_MS, type GameDeps, type GameView } from './game';
 import { createRaceReactions } from './raceEffects';
 
-const tracks = { slice: loadTrack('slice'), winters: loadTrack('winters') };
+const tracks = {
+  slice: loadTrack('slice'),
+  winters: loadTrack('winters'),
+  berkeley: loadTrack('berkeley'),
+};
 const track = tracks.slice;
 const steady: Control = { steer: 0, action: false };
 
@@ -90,10 +94,11 @@ function rig(
   const bodyLog: string[] = [];
   const deps: GameDeps = {
     touch: false,
-    courses: (['winters', 'slice'] as const).map((id) => ({
+    courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
       id,
       labels: tracks[id].course.labels,
       laps: lapChoices(id),
+      defaultLaps: tracks[id].course.laps,
     })),
     initialCourse: 'slice',
     ...(opts.laps !== undefined && { initialLaps: opts.laps }),
@@ -703,7 +708,7 @@ describe('the course picked', () => {
     game.showTitle();
     expect(game.course).toBe('slice');
     expect(handlers.screen?.selected()).toBe('slice');
-    expect(handlers.screen?.courses.map((c) => c.id)).toEqual(['winters', 'slice']);
+    expect(handlers.screen?.courses.map((c) => c.id)).toEqual(['winters', 'slice', 'berkeley']);
   });
 
   it('makes the world the picked course before the race is made on it', () => {
@@ -834,7 +839,30 @@ describe('the number of laps', () => {
     game.showTitle();
     expect(game.laps).toBe(1);
     expect(handlers.screen?.laps?.()).toBe(1);
-    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([[1, 2, 3], [1]]);
+    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([[1, 2, 3], [1], [1, 2, 3]]);
+  });
+
+  it('gives a course its own default until the player picks: Berkeley over two laps, the rest one', () => {
+    const { game, log, handlers } = rig();
+    game.showTitle();
+    expect(handlers.screen?.lapsChosen?.()).toBe(false);
+    expect(handlers.screen?.courses.map((c) => c.defaultLaps)).toEqual([1, 1, 2]);
+    handlers.screen?.onStart('berkeley');
+    expect(game.laps).toBe(2);
+    expect(log).toContain('activate:berkeley:2');
+    game.pause();
+    handlers.pause?.onQuit();
+    handlers.screen?.onStart('winters');
+    expect(game.laps).toBe(1);
+  });
+
+  it('keeps what the player picked over any course default', () => {
+    const { game, handlers } = rig();
+    game.showTitle();
+    handlers.screen?.onLaps?.(1);
+    expect(handlers.screen?.lapsChosen?.()).toBe(true);
+    handlers.screen?.onStart('berkeley');
+    expect(game.laps).toBe(1);
   });
 
   it('makes the world the picked course over the picked laps before the race is made', () => {
