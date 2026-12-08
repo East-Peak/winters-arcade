@@ -1,5 +1,6 @@
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
+import { gameToReal, realToGame } from './mapping';
 import { positionOf } from './pieces';
 import type { CompareNote } from './source';
 
@@ -38,8 +39,24 @@ export function matchPieces(
   return { pairs, missing, extra: draft.filter((d) => !used.has(d)) };
 }
 
+/** The same piece with every mark sent through `f`. */
+function remap(p: SetPiece, f: (g: number) => number): SetPiece {
+  switch (p.kind) {
+    case 'feed':
+      return { ...p, start: f(p.start), handUp: f(p.handUp), end: f(p.end) };
+    case 'pad':
+    case 'bales':
+      return { ...p, from: f(p.from), to: f(p.to) };
+    default:
+      return { ...p, at: f(p.at) };
+  }
+}
+
 const SCALES = ['turnScale', 'maxCurvature', 'gradeScale', 'maxGrade', 'musicLift'] as const;
 const PIECE_REACH = 150;
+/** A curvature cap reads as the radius it stands for (1/60), not a long decimal. */
+const scale = (key: (typeof SCALES)[number], v: number): string =>
+  key === 'maxCurvature' ? `1/${Math.round(1 / v)}` : String(v);
 
 export interface CompareInput {
   readonly title: string;
@@ -66,19 +83,28 @@ export function compareToShipped({ title, draft, shipped, notes = [] }: CompareI
       return `| ${s.name} | none | ${s.gameStart} to ${s.gameEnd} | | ${s.gameEnd - s.gameStart} | | missing in the draft |`;
     const dl = d.gameEnd - d.gameStart;
     const sl = s.gameEnd - s.gameStart;
-    const diffs = SCALES.filter((k) => d[k] !== s[k]).map((k) => `${k} ${d[k]} against ${s[k]}`);
+    const diffs = SCALES.filter((k) => d[k] !== s[k]).map(
+      (k) => `${k} ${scale(k, d[k])} against ${scale(k, s[k])}`,
+    );
     return `| ${s.name} | ${d.gameStart} to ${d.gameEnd} | ${s.gameStart} to ${s.gameEnd} | ${dl} | ${sl} | ${signed(dl - sl)} | ${diffs.join('; ') || 'same'} |`;
   });
-  const match = matchPieces(shipped.pieces, draft.pieces, PIECE_REACH);
+  // Same place on the road, not the same game metre: sectors of another length shift everything after them.
+  const inDraft = (g: number): number =>
+    Math.round(realToGame(draft.sectors, gameToReal(shipped.sectors, g)));
+  const there = new Map(shipped.pieces.map((p) => [p, remap(p, inDraft)]));
+  const match = matchPieces([...there.values()], draft.pieces, PIECE_REACH);
+  const original = (p: SetPiece): SetPiece =>
+    shipped.pieces.find((s) => there.get(s) === p) as SetPiece;
   const pieceRows = [
     ...match.pairs.map(
       (p) =>
-        `| ${p.shipped.kind} | ${p.shipped.id} | ${cell(p.shipped)} | ${cell(p.draft)} | ${signed(p.delta)} |`,
+        `| ${p.shipped.kind} | ${p.shipped.id} | ${cell(original(p.shipped))} | ${cell(p.shipped)} | ${cell(p.draft)} | ${signed(p.delta)} |`,
     ),
     ...match.missing.map(
-      (p) => `| ${p.kind} | ${p.id} | ${cell(p)} | none within ${PIECE_REACH} m | |`,
+      (p) =>
+        `| ${p.kind} | ${p.id} | ${cell(original(p))} | ${cell(p)} | none within ${PIECE_REACH} m | |`,
     ),
-    ...match.extra.map((p) => `| ${p.kind} | ${p.id} (draft only) | | ${cell(p)} | |`),
+    ...match.extra.map((p) => `| ${p.kind} | ${p.id} (draft only) | | | ${cell(p)} | |`),
   ];
   return [
     `# ${title}: the draft against what ships`,
@@ -93,10 +119,10 @@ export function compareToShipped({ title, draft, shipped, notes = [] }: CompareI
     '|---|---|---|---|---|---|---|',
     ...sectorRows,
     '',
-    `## Pieces (a draft piece pairs with a shipped one of its kind within ${PIECE_REACH} m)`,
+    `## Pieces (a draft piece pairs with a shipped one of its kind within ${PIECE_REACH} m of the same place on the road)`,
     '',
-    '| Kind | Piece | Ships at | Draft at | Difference |',
-    '|---|---|---|---|---|',
+    '| Kind | Piece | Ships at | Same place, in draft metres | Draft at | Difference |',
+    '|---|---|---|---|---|---|',
     ...pieceRows,
     '',
     ...(notes.length

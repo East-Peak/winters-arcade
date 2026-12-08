@@ -49,6 +49,10 @@ describe('compileDraft on the Berkeley Hills files', () => {
     expect(draft.event.promoter).toBe('Berkeley Bicycle Club');
   });
 
+  it('lists what the rules could not place, as text', () => {
+    expect(draft.skipped.every((s) => typeof s === 'string')).toBe(true);
+  });
+
   it('gives the same bytes every time', () => {
     expect(JSON.stringify(compileDraft({ source, road, hashes }))).toBe(JSON.stringify(draft));
   });

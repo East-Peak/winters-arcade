@@ -48,7 +48,10 @@ export function runDraft(input: RunInput): Record<string, string> {
       throw new RangeError(`baseline "${input.baseline.name}" has no shipped course to read`);
     baseline = makeCard(input.baseline.road, shipped.sectors, shipped.pieces);
   }
-  const flags = flagsOf(card, rows, draft.pieces, baseline);
+  const flags = [
+    ...flagsOf(card, rows, draft.pieces, baseline),
+    ...draft.skipped.map((s) => `Not placed by the rules: ${s}.`),
+  ];
   const title = source.event.name;
   const kinds = Object.fromEntries(source.sections.map((s) => [s.id, s.kind]));
 

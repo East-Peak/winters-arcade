@@ -3,7 +3,7 @@ import type { SectorConfig } from '../track/types';
 import { CORNER_DEG, findCorners } from './corners';
 import { buildSectors, realToGame } from './mapping';
 import { applyOverrides } from './overrides';
-import { placePieces, positionOf } from './pieces';
+import { placeStock, positionOf } from './pieces';
 import { resolveFacts, type CourseSource, type EventCard } from './source';
 import type { RoadFile } from './types';
 
@@ -28,6 +28,8 @@ export interface Draft {
   readonly lapGameM: number;
   readonly sectors: readonly SectorConfig[];
   readonly pieces: readonly SetPiece[];
+  /** What the rules could not place, and why. */
+  readonly skipped: readonly string[];
   /** Where the race is won. It need not be the lap line. */
   readonly finish: {
     readonly realM: number;
@@ -56,7 +58,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     .filter((c) => Math.abs(c.turnDeg) >= CORNER_DEG && c.atM < facts.lapM)
     .map((c) => ({ realM: c.atM, gameM: toGame(c.atM), turnDeg: Math.round(c.turnDeg) }));
 
-  const stock = placePieces({
+  const { pieces: stock, skipped } = placeStock({
     lap: lapGameM,
     finish: toGame(facts.finishM),
     feedEnd: toGame(facts.feedM),
@@ -85,6 +87,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     lapGameM,
     sectors,
     pieces,
+    skipped,
     finish: { realM: facts.finishM, gameM: toGame(facts.finishM), lapLineGameM: lapGameM },
     corners,
     anchors: Object.fromEntries(

@@ -19,10 +19,15 @@ const FEED_LENGTH = 300;
 const PAD_LENGTH = 100;
 /** The early pad is where Winters has its own, on the opening road. */
 const EARLY_PAD_AT = 450;
-/** A corner's pad starts this far past the corner (Winters' corner 4: 50), the climb's past the feed (40). */
-const CORNER_PAD_AFTER = 50;
+/** The climb's pad starts this far past the feed (Winters: 40). */
 const CLIMB_PAD_AFTER = 40;
+/** Winters' three pads over 6,000 m: the rest stand at this spacing along the lap, never within PAD_APART of another. */
+const PAD_SPACING = 2000;
+const PAD_APART = 600;
 const PAD_GAP = 50;
+const PAD_CORNER_CLEAR = 30;
+const PAD_NUDGE = 10;
+const PAD_NUDGE_MAX = 300;
 const FEED_CLEAR = 40;
 const CUP_FIRST = 260;
 /** Winters' eight cups over a 6,000 m lap stand a little over 700 m apart; its other pieces fill the gaps. */
@@ -42,8 +47,18 @@ const overlaps = (a: Range, b: Range, gap: number): boolean =>
 export const positionOf = (p: SetPiece): number =>
   p.kind === 'feed' ? p.start : p.kind === 'pad' || p.kind === 'bales' ? p.from : p.at;
 
+export interface Stock {
+  readonly pieces: SetPiece[];
+  /** What the rules could not place, and why. */
+  readonly skipped: string[];
+}
+
 /** The stock pieces of a lap, placed by rule, sorted along it. The rules propose; a person approves. */
-export function placePieces(input: Placement): SetPiece[] {
+export const placePieces = (input: Placement): SetPiece[] => placeStock(input).pieces;
+
+/** The same, with a note for each piece the rules had to leave out. */
+export function placeStock(input: Placement): Stock {
+  const skipped: string[] = [];
   const finishAt = Math.round(input.finish);
   const feedEnd = Math.round(input.feedEnd);
   const feed: SetPiece = {
@@ -60,18 +75,41 @@ export function placePieces(input: Placement): SetPiece[] {
     { kind: 'finish', id: 'finish', at: finishAt },
   ];
 
+  const kite = finishAt - KITE_BEFORE_FINISH;
   const pads: SetPiece[] = [];
+  const padFits = (from: number): boolean => {
+    const range: Range = [from, from + PAD_LENGTH];
+    return (
+      range[1] <= kite &&
+      !overlaps(range, [feed.start, feed.end], FEED_CLEAR) &&
+      !overlaps(range, [input.kom.at, input.kom.at], CUP_PIECE_CLEAR) &&
+      !input.corners.some((c) => overlaps(range, [c, c], PAD_CORNER_CLEAR)) &&
+      !pads.some((p) => p.kind === 'pad' && overlaps(range, [p.from, p.to], PAD_GAP))
+    );
+  };
+  /** Lays a pad at `from`, moving it on down the road until it fits. */
   const addPad = (id: string, from: number): void => {
-    const range: Range = [Math.round(from), Math.round(from) + PAD_LENGTH];
-    if (range[1] > input.lap) return;
-    if (overlaps(range, [feed.start, feed.end], FEED_CLEAR)) return;
-    if (overlaps(range, [finishAt - KITE_BEFORE_FINISH, finishAt], 0)) return;
-    if (pads.some((p) => p.kind === 'pad' && overlaps(range, [p.from, p.to], PAD_GAP))) return;
-    pads.push({ kind: 'pad', id, from: range[0], to: range[1] });
+    for (let moved = 0; moved <= PAD_NUDGE_MAX; moved += PAD_NUDGE) {
+      if (!padFits(Math.round(from) + moved)) continue;
+      pads.push({
+        kind: 'pad',
+        id,
+        from: Math.round(from) + moved,
+        to: Math.round(from) + moved + PAD_LENGTH,
+      });
+      return;
+    }
+    skipped.push(
+      `${id}: no clear ${PAD_LENGTH} m within ${PAD_NUDGE_MAX} m of ${Math.round(from)}`,
+    );
   };
   addPad('pad-early', EARLY_PAD_AT);
-  input.corners.forEach((c, i) => addPad(`pad-corner-${i + 1}`, c + CORNER_PAD_AFTER));
   addPad('pad-climb', input.mainFoot + CLIMB_PAD_AFTER);
+  for (let k = 1; EARLY_PAD_AT + k * PAD_SPACING < kite; k++) {
+    const from = EARLY_PAD_AT + k * PAD_SPACING;
+    if (pads.some((p) => p.kind === 'pad' && Math.abs(p.from - from) < PAD_APART)) continue;
+    addPad(`pad-${k}`, from);
+  }
 
   const occupied: Range[] = [
     [feed.start - FEED_CLEAR, feed.end + FEED_CLEAR],
@@ -92,8 +130,8 @@ export function placePieces(input: Placement): SetPiece[] {
 
   const cups: SetPiece[] = [];
   for (let at = CUP_FIRST; at < input.lap; at += CUP_SPACING) {
-    for (let moved = 0; moved <= CUP_NUDGE_MAX; moved += CUP_NUDGE) {
-      if (at + moved >= input.lap) break;
+    // A cup that finds no room is dropped without a note: cups are filler, and the next one follows.
+    for (let moved = 0; moved <= CUP_NUDGE_MAX && at + moved < input.lap; moved += CUP_NUDGE) {
       if (!free(at + moved)) continue;
       const n = cups.length + 1;
       cups.push({
@@ -106,7 +144,8 @@ export function placePieces(input: Placement): SetPiece[] {
     }
   }
 
-  return [...fixed, ...pads, ...cups].sort(
+  const pieces = [...fixed, ...pads, ...cups].sort(
     (a, b) => positionOf(a) - positionOf(b) || a.id.localeCompare(b.id),
   );
+  return { pieces, skipped };
 }

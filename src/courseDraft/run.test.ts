@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { WINTERS_COURSE } from '../track/courses/winters';
 import { runDraft } from './run';
+import type { RoadFile } from './types';
 
 const read = (name: string) =>
   readFileSync(new URL('../../courses-src/' + name, import.meta.url), 'utf8');
@@ -41,5 +43,53 @@ describe('runDraft on Berkeley Hills', () => {
   it('names the course in the report and the page', () => {
     expect(out['report.md']).toContain('Berkeley Hills Road Race');
     expect(out['review.html']).toContain('Map data © OpenStreetMap contributors');
+  });
+});
+
+describe('runDraft on the shipped Winters course', () => {
+  const wintersJson = JSON.parse(read('winters/course.json')) as { shipped: unknown };
+  const road = JSON.parse(
+    readFileSync(new URL('../data/course-profile.json', import.meta.url), 'utf8'),
+  ) as RoadFile;
+  const baseline = { name: 'Winters (as shipped)', courseJson: wintersJson, road };
+  const out = runDraft({
+    courseJson: wintersJson,
+    route: { kind: 'road', road },
+    hashes: { route: 'r', course: 'c' },
+    baseline,
+  });
+
+  it('keeps the written-down course equal to the one the game ships', () => {
+    const shipped = JSON.parse(
+      JSON.stringify({ sectors: WINTERS_COURSE.sectors, pieces: WINTERS_COURSE.pieces }),
+    );
+    expect(wintersJson.shipped).toEqual(shipped);
+  });
+
+  it('writes the comparison, the report and the page, and no road file', () => {
+    expect(Object.keys(out).sort()).toEqual([
+      'compare.md',
+      'draft.json',
+      'report.md',
+      'review.html',
+    ]);
+    expect(out['compare.md']).toContain('## Reading');
+    expect(out['review.html']).not.toContain('OpenStreetMap');
+  });
+
+  it('puts the shipped Winters figures beside the draft in the report', () => {
+    expect(out['report.md']).toContain('| Lap length, game metres | 5');
+    expect(out['report.md']).toContain('| 6000 |');
+  });
+
+  it('sets Berkeley beside Winters as shipped', () => {
+    const berkeleyOut = runDraft({ ...berkeley, baseline });
+    expect(berkeleyOut['report.md']).toContain('Winters (as shipped)');
+    expect(berkeleyOut['report.md']).toContain('| Lap length, game metres | 5180 | 6000 |');
+  });
+
+  it('refuses a baseline that has no shipped course', () => {
+    const bare = { ...baseline, courseJson: { ...wintersJson, shipped: undefined } };
+    expect(() => runDraft({ ...berkeley, baseline: bare })).toThrow(/no shipped course/);
   });
 });

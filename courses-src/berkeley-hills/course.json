@@ -32,25 +32,128 @@
     "source": "course-page"
   },
   "sections": [
-    { "id": "san-pablo-dam-road", "name": "Start and San Pablo Dam Road", "from": 0.0, "to": 3.9, "kind": "rolling", "source": "course-page" },
-    { "id": "dam-road-descent", "name": "San Pablo Dam Road descent", "from": 3.9, "to": 5.4, "kind": "descent", "source": "course-page" },
-    { "id": "castro-ranch-road", "name": "Castro Ranch Road", "from": 5.4, "to": 7.7, "kind": "climb", "source": "course-page" },
-    { "id": "alhambra-valley-road", "name": "Alhambra Valley Road", "from": 7.7, "to": 10.4, "kind": "false-flat", "source": "course-page" },
-    { "id": "bear-creek-road", "name": "Bear Creek Road", "from": 10.4, "to": 11.9, "kind": "rolling", "source": "course-page" },
-    { "id": "mama-bear", "name": "Mama Bear", "from": 11.9, "to": 12.6, "kind": "climb", "source": "course-page" },
-    { "id": "happy-valley", "name": "Over the top to Happy Valley Road", "from": 12.6, "to": 14.6, "kind": "rolling", "source": "course-page" },
-    { "id": "papa-bear", "name": "Papa Bear and the finish", "from": 14.6, "to": 15.6, "kind": "climb", "source": "course-page" },
-    { "id": "briones-descent", "name": "Descent past Briones Reservoir", "from": 15.6, "to": 18.5, "kind": "descent", "source": "course-page" },
-    { "id": "baby-bear", "name": "Baby Bear", "from": 18.5, "to": 18.76, "kind": "kicker", "source": "course-page", "note": "The organizer lists this section as ending at 18.8; clipped to the 18.76-mile lap." }
+    {
+      "id": "san-pablo-dam-road",
+      "name": "Start and San Pablo Dam Road",
+      "from": 0.0,
+      "to": 3.9,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "dam-road-descent",
+      "name": "San Pablo Dam Road descent",
+      "from": 3.9,
+      "to": 5.4,
+      "kind": "descent",
+      "source": "course-page"
+    },
+    {
+      "id": "castro-ranch-road",
+      "name": "Castro Ranch Road",
+      "from": 5.4,
+      "to": 7.7,
+      "kind": "climb",
+      "source": "course-page"
+    },
+    {
+      "id": "alhambra-valley-road",
+      "name": "Alhambra Valley Road",
+      "from": 7.7,
+      "to": 10.4,
+      "kind": "false-flat",
+      "source": "course-page"
+    },
+    {
+      "id": "bear-creek-road",
+      "name": "Bear Creek Road",
+      "from": 10.4,
+      "to": 11.9,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "mama-bear",
+      "name": "Mama Bear",
+      "from": 11.9,
+      "to": 12.6,
+      "kind": "climb",
+      "source": "course-page"
+    },
+    {
+      "id": "happy-valley",
+      "name": "Over the top to Happy Valley Road",
+      "from": 12.6,
+      "to": 14.6,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "papa-bear",
+      "name": "Papa Bear and the finish",
+      "from": 14.6,
+      "to": 15.6,
+      "kind": "climb",
+      "source": "course-page"
+    },
+    {
+      "id": "briones-descent",
+      "name": "Descent past Briones Reservoir",
+      "from": 15.6,
+      "to": 18.5,
+      "kind": "descent",
+      "source": "course-page"
+    },
+    {
+      "id": "baby-bear",
+      "name": "Baby Bear",
+      "from": 18.5,
+      "to": 18.76,
+      "kind": "kicker",
+      "source": "course-page",
+      "note": "The organizer lists this section as ending at 18.8; clipped to the 18.76-mile lap."
+    }
   ],
   "climbs": [
-    { "id": "castro-ranch", "name": "Castro Ranch Road", "foot": 5.4, "summit": 7.0, "source": "course-page", "note": "High point of the road at mile 7.0; the steepest 300 m of the lap (8.7 %) is here." },
-    { "id": "mama-bear", "name": "Mama Bear", "foot": 11.9, "summit": 12.6, "source": "course-page" },
-    { "id": "papa-bear", "name": "Papa Bear", "foot": 14.6, "summit": 15.6, "main": true, "source": "course-page", "note": "Decisive climb: the race report says it is usually decided here, and the finish is near its top." }
+    {
+      "id": "castro-ranch",
+      "name": "Castro Ranch Road",
+      "foot": 5.4,
+      "summit": 7.0,
+      "source": "course-page",
+      "note": "High point of the road at mile 7.0; the steepest 300 m of the lap (8.7 %) is here."
+    },
+    {
+      "id": "mama-bear",
+      "name": "Mama Bear",
+      "foot": 11.9,
+      "summit": 12.6,
+      "source": "course-page"
+    },
+    {
+      "id": "papa-bear",
+      "name": "Papa Bear",
+      "foot": 14.6,
+      "summit": 15.6,
+      "main": true,
+      "source": "course-page",
+      "note": "Decisive climb: the race report says it is usually decided here, and the finish is near its top."
+    }
   ],
   "landmarks": [
-    { "id": "briones-dam", "name": "Briones Reservoir and dam", "at": 16.5, "source": "course-page", "note": "The organizer places Briones Reservoir beside Papa Bear and its descent (15.6 to 18.5); the exact spot of the dam is a hand touch to set from the map." },
-    { "id": "finish-banner", "name": "Finish banner on Papa Bear", "at": 15.6, "source": "course-page" }
+    {
+      "id": "briones-dam",
+      "name": "Briones Reservoir and dam",
+      "at": 16.5,
+      "source": "course-page",
+      "note": "The organizer places Briones Reservoir beside Papa Bear and its descent (15.6 to 18.5); the exact spot of the dam is a hand touch to set from the map."
+    },
+    {
+      "id": "finish-banner",
+      "name": "Finish banner on Papa Bear",
+      "at": 15.6,
+      "source": "course-page"
+    }
   ],
   "event": {
     "name": "Berkeley Hills Road Race",

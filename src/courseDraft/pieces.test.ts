@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SetPiece } from '../track/course';
 import { WINTERS_COURSE } from '../track/courses/winters';
-import { KITE_BEFORE_FINISH, placePieces, type Placement } from './pieces';
+import { KITE_BEFORE_FINISH, placePieces, placeStock, type Placement } from './pieces';
 
 const base: Placement = {
   lap: 6000,
@@ -37,29 +37,42 @@ describe('the fixed pieces', () => {
 });
 
 describe('pads', () => {
+  const pads = (input: Placement = base) =>
+    of('pad', input) as { id: string; from: number; to: number }[];
+
   it('lays one early on the opening road, 100 m long', () => {
-    expect(of('pad')).toContainEqual({ kind: 'pad', id: 'pad-early', from: 450, to: 550 });
+    expect(pads()).toContainEqual({ kind: 'pad', id: 'pad-early', from: 450, to: 550 });
   });
 
   it('lays one past the feed, at the foot of the main climb, as Winters does', () => {
-    expect(of('pad')).toContainEqual({ kind: 'pad', id: 'pad-climb', from: 2640, to: 2740 });
+    expect(pads()).toContainEqual({ kind: 'pad', id: 'pad-climb', from: 2640, to: 2740 });
   });
 
-  it('lays one fifty metres after each sharp corner', () => {
-    const pads = of('pad', { ...base, corners: [1000, 4800] });
-    expect(pads).toContainEqual({ kind: 'pad', id: 'pad-corner-1', from: 1050, to: 1150 });
-    expect(pads).toContainEqual({ kind: 'pad', id: 'pad-corner-2', from: 4850, to: 4950 });
+  it('then stands them at a set spacing, not within 600 m of another', () => {
+    const list = pads({ ...base, mainFoot: 2600, feedEnd: 2600 });
+    expect(list.map((p) => p.id)).toEqual(['pad-early', 'pad-climb', 'pad-2']);
+    expect(list[2]!.from).toBe(4450);
+    list.slice(1).forEach((p, i) => expect(p.from - list[i]!.from).toBeGreaterThanOrEqual(600));
   });
 
-  it('drops a corner pad that would lie on the feed zone', () => {
-    const ids = of('pad', { ...base, corners: [2400] }).map((p) => p.id);
-    expect(ids).not.toContain('pad-corner-1');
+  it('keep clear of corners, moving on down the road when they must', () => {
+    const list = pads({ ...base, corners: [480] });
+    const early = list.find((p) => p.id === 'pad-early')!;
+    expect(early.from).toBeGreaterThanOrEqual(510);
+    for (const p of list)
+      for (const c of [480]) expect(c <= p.from - 30 || c >= p.to + 30).toBe(true);
   });
 
-  it('never lets two pads touch', () => {
-    const pads = of('pad', { ...base, corners: [400, 480] }) as { from: number; to: number }[];
-    pads.sort((a, b) => a.from - b.from);
-    pads.slice(1).forEach((p, i) => expect(p.from - pads[i]!.to).toBeGreaterThanOrEqual(50));
+  it('keep off the feed zone and out of the run to the line', () => {
+    for (const p of pads({ ...base, feedEnd: 2300 })) {
+      expect(p.to < 2000 - 40 || p.from > 2300 + 40).toBe(true);
+      expect(p.to).toBeLessThanOrEqual(5585);
+    }
+  });
+
+  it('never let two pads touch', () => {
+    const list = pads();
+    list.slice(1).forEach((p, i) => expect(p.from - list[i]!.to).toBeGreaterThanOrEqual(50));
   });
 });
 
@@ -107,5 +120,22 @@ describe('the set', () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(placePieces({ ...base, corners: [1000] })));
     const pos = a.map((p) => (p.kind === 'feed' ? p.start : 'from' in p ? p.from : p.at));
     expect(pos).toEqual([...pos].sort((x, y) => x - y));
+  });
+});
+
+describe('placeStock', () => {
+  it('says which pieces the rules could not place', () => {
+    // A corner every 100 m leaves no clear stretch for a pad within reach.
+    const corners = Array.from({ length: 60 }, (_, i) => i * 100);
+    const { skipped } = placeStock({ ...base, corners });
+    expect(skipped.join('\n')).toMatch(/pad-early.*no clear/);
+  });
+
+  it('has nothing to say when everything fits', () => {
+    expect(placeStock(base).skipped).toEqual([]);
+  });
+
+  it('returns the same pieces as placePieces', () => {
+    expect(placeStock(base).pieces).toEqual(placePieces(base));
   });
 });

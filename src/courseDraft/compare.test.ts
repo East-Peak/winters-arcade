@@ -46,13 +46,20 @@ describe('matchPieces', () => {
 });
 
 describe('compareToShipped', () => {
+  // The same road (real 0 to 6300 m), laid out in fewer game metres by the draft.
   const shipped = {
     sectors: [sec('a', 0, 300), sec('b', 300, 900)],
-    pieces: [{ kind: 'finish', id: 'finish', at: 880 } as SetPiece],
+    pieces: [
+      { kind: 'cup', id: 'c', at: 600, d: 1 },
+      { kind: 'finish', id: 'finish', at: 880 },
+    ] as SetPiece[],
   };
   const draft = {
-    sectors: [sec('a', 0, 300), sec('b', 300, 800, { gradeScale: 3.2 })],
-    pieces: [{ kind: 'finish', id: 'finish', at: 790 } as SetPiece],
+    sectors: [sec('a', 0, 300), sec('b', 300, 800, { gradeScale: 3.2, realEndM: 6300 })],
+    pieces: [
+      { kind: 'cup', id: 'x', at: 520, d: 1 },
+      { kind: 'finish', id: 'finish', at: 790 },
+    ] as SetPiece[],
   };
   const md = compareToShipped({
     title: 'Winters',
@@ -68,9 +75,24 @@ describe('compareToShipped', () => {
     expect(md).toContain('| a | 0 to 300 | 0 to 300 | 300 | 300 | 0 | same |');
   });
 
-  it('gives the lap lengths and the piece differences', () => {
+  it('writes a curvature cap as the radius it stands for', () => {
+    const out = compareToShipped({
+      title: 'T',
+      draft: { sectors: [sec('a', 0, 300, { maxCurvature: 1 / 60 })], pieces: [] },
+      shipped: { sectors: [sec('a', 0, 300, { maxCurvature: 1 / 40 })], pieces: [] },
+    });
+    expect(out).toContain('maxCurvature 1/60 against 1/40');
+  });
+
+  it('gives the lap lengths', () => {
     expect(md).toContain('Lap length: draft 800 game metres, ships 900.');
-    expect(md).toContain('| finish | finish | 880 | 790 | -90 |');
+  });
+
+  it('compares pieces at the same place on the road, not at the same game metre', () => {
+    // Shipped finish 880 is real 6160 m, which is game 783 in the draft: the draft's 790 is 7 m on.
+    expect(md).toContain('| finish | finish | 880 | 783 | 790 | +7 |');
+    // The cup: shipped 600 is real 4200 m, halfway along sector b, which is game 550 in the draft.
+    expect(md).toContain('| cup | c | 600 | 550 | 520 | -30 |');
   });
 
   it('carries the reading of each difference, with its verdict', () => {

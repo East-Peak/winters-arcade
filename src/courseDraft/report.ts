@@ -190,8 +190,8 @@ export function renderReport({
     ['Steepest game grade', (c) => pct(c.steepestGameGrade)],
   ];
   const head = baseline
-    ? `| Figure | ${title} | ${baselineName ?? 'Baseline'} |\n|---|---|---|`
-    : `| Figure | ${title} |\n|---|---|`;
+    ? `| Figure | ${title} (draft) | ${baselineName ?? 'Baseline'} |\n|---|---|---|`
+    : `| Figure | ${title} (draft) |\n|---|---|`;
   const lines = metrics.map(([name, f]) =>
     baseline ? `| ${name} | ${f(card)} | ${f(baseline)} |` : `| ${name} | ${f(card)} |`,
   );
