@@ -1,6 +1,7 @@
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import { CORNER_DEG, findCorners } from './corners';
+import { chooseKomClimb } from './kom';
 import { buildSectors, realToGame } from './mapping';
 import { applyOverrides } from './overrides';
 import { placeStock, positionOf } from './pieces';
@@ -30,6 +31,8 @@ export interface Draft {
   readonly pieces: readonly SetPiece[];
   /** What the rules could not place, and why. */
   readonly skipped: readonly string[];
+  /** Choices the rules made that a person should know of. */
+  readonly notes: readonly string[];
   /** Where the race is won. It need not be the lap line. */
   readonly finish: {
     readonly realM: number;
@@ -54,6 +57,16 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
 
   const main = facts.climbs.find((c) => c.main);
   if (!main) throw new RangeError('course: no main climb');
+  const kom = chooseKomClimb(facts.climbs, facts.finishM);
+  const kinds = new Map(facts.sections.map((s) => [s.id, s.kind]));
+  const stretches: [number, number][] = [];
+  for (const s of sectors) {
+    const kind = kinds.get(s.name);
+    if (kind !== 'rolling' && kind !== 'false-flat') continue;
+    const last = stretches[stretches.length - 1];
+    if (last && last[1] === s.gameStart) last[1] = s.gameEnd;
+    else stretches.push([s.gameStart, s.gameEnd]);
+  }
   const corners = findCorners(road)
     .filter((c) => Math.abs(c.turnDeg) >= CORNER_DEG && c.atM < facts.lapM)
     .map((c) => ({ realM: c.atM, gameM: toGame(c.atM), turnDeg: Math.round(c.turnDeg) }));
@@ -62,9 +75,10 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     lap: lapGameM,
     finish: toGame(facts.finishM),
     feedEnd: toGame(facts.feedM),
-    kom: { at: toGame(main.summitM), label: `KOM · ${main.name.toUpperCase()}` },
+    kom: { at: toGame(kom.climb.summitM), label: `KOM · ${kom.climb.name.toUpperCase()}` },
     mainFoot: toGame(main.footM),
     corners: corners.map((c) => c.gameM),
+    stretches,
   });
 
   const gameAt = (name: string): number => {
@@ -88,6 +102,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     sectors,
     pieces,
     skipped,
+    notes: kom.note ? [kom.note] : [],
     finish: { realM: facts.finishM, gameM: toGame(facts.finishM), lapLineGameM: lapGameM },
     corners,
     anchors: Object.fromEntries(

@@ -1,5 +1,6 @@
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
+import { MIN_SECTOR_GAME_M } from './mapping';
 import type { RoadFile } from './types';
 
 /**
@@ -130,6 +131,18 @@ export function flagsOf(
       );
     }
   }
+  const atMinimum = rows.filter((r) => r.gameM === MIN_SECTOR_GAME_M);
+  for (const r of atMinimum) {
+    flags.push(
+      `Sector ${r.name} sits at the minimum (${MIN_SECTOR_GAME_M} m) for ${metres(r.realM)} real m of road.`,
+    );
+  }
+  if (new Set(atMinimum.map((r) => r.realM)).size > 1) {
+    const list = atMinimum.map((r) => `${r.name} (${metres(r.realM)} real m)`);
+    flags.push(
+      `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]} come out the same length, ${MIN_SECTOR_GAME_M} game m, though the road differs.`,
+    );
+  }
   const finish = pieces.find((p) => p.kind === 'finish') as { at: number } | undefined;
   const kom = pieces.find((p) => p.kind === 'kom') as { at: number; id: string } | undefined;
   if (finish && kom && Math.abs(finish.at - kom.at) < KOM_FINISH_CLEAR) {
@@ -158,6 +171,7 @@ export function flagsOf(
   return flags;
 }
 
+const metres = (m: number): string => m.toLocaleString('en-US');
 const pct = (g: number): string => `${(g * 100).toFixed(1)} %`;
 const clock = (s: number): string =>
   `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -169,6 +183,8 @@ export interface ReportInput {
   readonly baseline?: Card;
   readonly rows: readonly SectorRow[];
   readonly flags: readonly string[];
+  /** Choices the rules made that a person should know of. */
+  readonly notes?: readonly string[];
 }
 
 /** The report as markdown, the course beside the baseline. Deterministic: no dates. */
@@ -179,6 +195,7 @@ export function renderReport({
   baseline,
   rows,
   flags,
+  notes = [],
 }: ReportInput): string {
   const metrics: [string, (c: Card) => string][] = [
     ['Lap length, game metres', (c) => String(c.lapGameM)],
@@ -212,6 +229,7 @@ export function renderReport({
     '',
     ...(flags.length ? flags.map((f) => `- ${f}`) : ['- None.']),
     '',
+    ...(notes.length ? ['## Notes', '', ...notes.map((n) => `- ${n}`), ''] : []),
     '## Sectors',
     '',
     '| Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |',

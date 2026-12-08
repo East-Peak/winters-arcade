@@ -155,9 +155,9 @@
       "note": "The Cantelow climb has a sharp corner every 40 to 160 game metres, so no 100 m stretch stays 30 m clear of every corner within the 300 m search. Fix: let a pad on a climb ignore corners, or measure clearance in real metres."
     },
     {
-      "about": "prime-flats, prime-valley (no primes)",
-      "verdict": "rule",
-      "note": "The first version places none. Shipped primes stand at 20 % and 78 % of the lap (1,200 and 4,700 of 6,000): a rule to add, after the feed zone and clear of the KOM and the kite."
+      "about": "prime-flats, prime-valley (draft primes 1,180 and 4,550 game m)",
+      "verdict": "hand touch",
+      "note": "The prime rule puts one in the middle of each of the two longest rolling stretches (0 to 2,050, and 3,570 to 5,530 in draft metres). Ships: 1,200 (1,020 in draft metres, 160 m before the draft's) and 4,700 (4,028 in draft metres, 522 m before it): Winters puts the valley prime early in its stretch, 400 m into it, to leave room before the kite. A rule could place it a fixed distance after the stretch starts; two courses will say."
     },
     {
       "about": "bales-1, bales-2 (no bales)",

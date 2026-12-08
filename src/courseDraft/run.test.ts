@@ -82,6 +82,14 @@ describe('runDraft on the shipped Winters course', () => {
     expect(out['report.md']).toContain('| 6000 |');
   });
 
+  it('keeps the KOM on Cantelow for Winters, where the finish is not on a summit, and places two primes', () => {
+    const draft = JSON.parse(out['draft.json'] as string) as {
+      pieces: { kind: string; label?: string }[];
+    };
+    expect(draft.pieces.find((p) => p.kind === 'kom')?.label).toBe('KOM · CANTELOW');
+    expect(draft.pieces.filter((p) => p.kind === 'prime')).toHaveLength(2);
+  });
+
   it('sets Berkeley beside Winters as shipped', () => {
     const berkeleyOut = runDraft({ ...berkeley, baseline });
     expect(berkeleyOut['report.md']).toContain('Winters (as shipped)');

@@ -11,6 +11,8 @@ export interface Placement {
   readonly mainFoot: number;
   /** Sharp corners, game metres. */
   readonly corners: readonly number[];
+  /** The rolling stretches (neither climb nor descent) as game-metre ranges, adjoining sections joined. */
+  readonly stretches: readonly (readonly [number, number])[];
 }
 
 /** The kilometre kite stands this far before the line: fifteen seconds out, as on Winters and Cantelow. */
@@ -38,6 +40,13 @@ const CUP_NUDGE = 10;
 const CUP_NUDGE_MAX = 120;
 const CUP_PIECE_CLEAR = 60;
 const CUP_FINISH_CLEAR = 100;
+/** Winters has two primes a lap. Each stands this far from the feed zone, the KOM and the finish. */
+const PRIME_COUNT = 2;
+const PRIME_CLEAR = 400;
+const PRIME_STEP = 10;
+/** A cup keeps this far from a prime (Winters' own plan: 150); a pad this far. */
+const PRIME_CUP_CLEAR = 150;
+const PRIME_PAD_CLEAR = 60;
 
 type Range = readonly [number, number];
 const overlaps = (a: Range, b: Range, gap: number): boolean =>
@@ -76,6 +85,31 @@ export function placeStock(input: Placement): Stock {
   ];
 
   const kite = finishAt - KITE_BEFORE_FINISH;
+
+  // Primes: the middle of the longest rolling stretches, moved along the stretch until clear.
+  const primeClear = (at: number): boolean =>
+    (at <= feed.start - PRIME_CLEAR || at >= feed.end + PRIME_CLEAR) &&
+    Math.abs(at - input.kom.at) >= PRIME_CLEAR &&
+    Math.abs(at - finishAt) >= PRIME_CLEAR;
+  const primeAts: number[] = [];
+  const longest = [...input.stretches].sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
+  for (const [from, to] of longest) {
+    if (primeAts.length === PRIME_COUNT) break;
+    const mid = Math.round((from + to) / 2 / PRIME_STEP) * PRIME_STEP;
+    for (let d = 0; mid - d >= from || mid + d <= to; d += PRIME_STEP) {
+      const at = [mid + d, mid - d].find((x) => x >= from && x <= to && primeClear(x));
+      if (at !== undefined) {
+        primeAts.push(at);
+        break;
+      }
+    }
+  }
+  if (primeAts.length < PRIME_COUNT) {
+    skipped.push(`prime: room for ${primeAts.length} of ${PRIME_COUNT} in the rolling stretches`);
+  }
+  primeAts.sort((a, b) => a - b);
+  const primes: SetPiece[] = primeAts.map((at, i) => ({ kind: 'prime', id: `prime-${i + 1}`, at }));
+
   const pads: SetPiece[] = [];
   const padFits = (from: number): boolean => {
     const range: Range = [from, from + PAD_LENGTH];
@@ -84,6 +118,7 @@ export function placeStock(input: Placement): Stock {
       !overlaps(range, [feed.start, feed.end], FEED_CLEAR) &&
       !overlaps(range, [input.kom.at, input.kom.at], CUP_PIECE_CLEAR) &&
       !input.corners.some((c) => overlaps(range, [c, c], PAD_CORNER_CLEAR)) &&
+      !primeAts.some((p) => overlaps(range, [p, p], PRIME_PAD_CLEAR)) &&
       !pads.some((p) => p.kind === 'pad' && overlaps(range, [p.from, p.to], PAD_GAP))
     );
   };
@@ -123,6 +158,7 @@ export function placeStock(input: Placement): Stock {
       finishAt - KITE_BEFORE_FINISH + CUP_PIECE_CLEAR,
     ],
     [finishAt - CUP_FINISH_CLEAR, finishAt + CUP_FINISH_CLEAR],
+    ...primeAts.map((p): Range => [p - PRIME_CUP_CLEAR, p + PRIME_CUP_CLEAR]),
   ];
   const free = (at: number): boolean =>
     !occupied.some(([a, b]) => at >= a && at <= b) &&
@@ -144,7 +180,7 @@ export function placeStock(input: Placement): Stock {
     }
   }
 
-  const pieces = [...fixed, ...pads, ...cups].sort(
+  const pieces = [...fixed, ...primes, ...pads, ...cups].sort(
     (a, b) => positionOf(a) - positionOf(b) || a.id.localeCompare(b.id),
   );
   return { pieces, skipped };

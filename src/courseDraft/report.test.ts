@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
+import { MIN_SECTOR_GAME_M } from './mapping';
 import { REFERENCE_SPEED_MS, flagsOf, makeCard, renderReport, sectorRows } from './report';
 import type { RoadFile } from './types';
 
@@ -90,6 +91,30 @@ describe('flagsOf', () => {
     );
   });
 
+  it('flags every sector sitting at the minimum length, and the ones of unequal road that come out the same', () => {
+    const row = (name: string, realM: number, gameM: number) => ({
+      name,
+      realM,
+      gameM,
+      realMeanGrade: 0,
+      realMaxGrade: 0,
+      gameMaxGrade: 0,
+      capped: false,
+    });
+    const rows = [
+      row('baby-bear', 417, MIN_SECTOR_GAME_M),
+      row('papa-bear', 1605, MIN_SECTOR_GAME_M),
+      row('long', 4000, 500),
+    ];
+    const text = flagsOf(card, rows, pieces, undefined).join('\n');
+    expect(text).toMatch(/baby-bear.*minimum \(300 m\)/);
+    expect(text).toMatch(/papa-bear.*minimum \(300 m\)/);
+    expect(text).not.toMatch(/long.*minimum/);
+    expect(text).toMatch(
+      /baby-bear \(417 real m\) and papa-bear \(1,605 real m\) come out the same length/,
+    );
+  });
+
   it('flags a KOM within 100 m of the finish', () => {
     const close: SetPiece[] = [
       ...pieces.slice(0, 1),
@@ -124,6 +149,12 @@ describe('flagsOf', () => {
 });
 
 describe('renderReport', () => {
+  it('lists the notes the rules made', () => {
+    const card = makeCard(road, sectors, pieces);
+    const md = renderReport({ title: 'T', card, rows: [], flags: [], notes: ['The KOM moved.'] });
+    expect(md).toContain('## Notes\n\n- The KOM moved.');
+  });
+
   it('sets the course beside the baseline', () => {
     const card = makeCard(road, sectors, pieces);
     const md = renderReport({

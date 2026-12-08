@@ -15,6 +15,7 @@ const road = resample(
   100,
 );
 const hashes = { route: 'r', course: 'c' };
+const kindOf = Object.fromEntries(source.sections.map((s) => [s.id, s.kind]));
 const draft = compileDraft({ source, road, hashes });
 
 describe('compileDraft on the Berkeley Hills files', () => {
@@ -29,13 +30,32 @@ describe('compileDraft on the Berkeley Hills files', () => {
     expect(draft.finish.realM).toBeCloseTo((15.6 / 18.76) * road.length_m, 0);
   });
 
-  it('ends the feed zone at the foot of Papa Bear and stands the KOM at its top', () => {
+  it('ends the feed zone at the foot of Papa Bear', () => {
     const feed = draft.pieces.find((p) => p.kind === 'feed') as { end: number };
     const papa = draft.sectors.find((s) => s.name === 'papa-bear')!;
     expect(feed.end).toBe(papa.gameStart);
+  });
+
+  it('moves the KOM to Mama Bear, because the finish stands on the top of Papa Bear, and says so', () => {
     const kom = draft.pieces.find((p) => p.kind === 'kom') as { at: number; label: string };
-    expect(kom.label).toBe('KOM · PAPA BEAR');
-    expect(kom.at).toBeCloseTo(papa.gameEnd, -1);
+    const mama = draft.sectors.find((s) => s.name === 'mama-bear')!;
+    expect(kom.label).toBe('KOM · MAMA BEAR');
+    expect(kom.at).toBeCloseTo(mama.gameEnd, -1);
+    expect(draft.notes.join('\n')).toMatch(/KOM is on Mama Bear/);
+  });
+
+  it('places two primes on the rolling stretches, 400 m from the feed, KOM and finish', () => {
+    const primes = draft.pieces.filter((p) => p.kind === 'prime') as { at: number }[];
+    expect(primes).toHaveLength(2);
+    const feed = draft.pieces.find((p) => p.kind === 'feed') as { start: number; end: number };
+    const kom = draft.pieces.find((p) => p.kind === 'kom') as { at: number };
+    for (const p of primes) {
+      expect(p.at <= feed.start - 400 || p.at >= feed.end + 400).toBe(true);
+      expect(Math.abs(p.at - kom.at)).toBeGreaterThanOrEqual(400);
+      expect(Math.abs(p.at - draft.finish.gameM)).toBeGreaterThanOrEqual(400);
+      const sector = draft.sectors.find((s) => p.at >= s.gameStart && p.at < s.gameEnd)!;
+      expect(['climb', 'descent', 'kicker']).not.toContain(kindOf[sector.name]);
+    }
   });
 
   it('finds the corners on the real road and keeps them in game metres', () => {

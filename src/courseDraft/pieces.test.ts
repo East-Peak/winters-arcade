@@ -10,6 +10,10 @@ const base: Placement = {
   kom: { at: 3400, label: 'KOM · CANTELOW' },
   mainFoot: 2600,
   corners: [],
+  stretches: [
+    [0, 2000],
+    [4300, 6000],
+  ],
 };
 const of = (kind: SetPiece['kind'], input: Placement = base) =>
   placePieces(input).filter((p) => p.kind === kind);
@@ -81,7 +85,7 @@ describe('cups', () => {
     of('cup', input) as { at: number; d: number; id: string }[];
 
   it('stand every 600 m from 260 and alternate between the yellow line and the outside edge', () => {
-    const list = cups();
+    const list = cups({ ...base, stretches: [] });
     expect(list[0]).toMatchObject({ id: 'cup-1', at: 260, d: 2.8 });
     expect(list[1]).toMatchObject({ id: 'cup-2', at: 860, d: 0.3 });
   });
@@ -137,5 +141,66 @@ describe('placeStock', () => {
 
   it('returns the same pieces as placePieces', () => {
     expect(placeStock(base).pieces).toEqual(placePieces(base));
+  });
+});
+
+describe('primes', () => {
+  const primes = (input: Placement = base) => of('prime', input) as { id: string; at: number }[];
+
+  it('puts two per lap, in the middle of the two longest rolling stretches', () => {
+    expect(primes()).toEqual([
+      { kind: 'prime', id: 'prime-1', at: 1000 },
+      { kind: 'prime', id: 'prime-2', at: 5150 },
+    ]);
+  });
+
+  it('takes the longest stretches, not the first two', () => {
+    const list = primes({
+      ...base,
+      stretches: [
+        [0, 200],
+        [300, 1500],
+        [3500, 3700],
+        [4300, 6000],
+      ],
+    });
+    expect(list.map((p) => p.at)).toEqual([900, 5150]);
+  });
+
+  it('keeps 400 m from the feed zone, the KOM and the finish, moving along the stretch when it must', () => {
+    const list = primes({
+      ...base,
+      stretches: [
+        [0, 2900],
+        [4300, 6400],
+      ],
+      finish: 5985,
+    });
+    for (const p of list) {
+      expect(p.at <= 2300 - 400 || p.at >= 2600 + 400).toBe(true);
+      expect(Math.abs(p.at - 3400)).toBeGreaterThanOrEqual(400);
+      expect(Math.abs(p.at - 5985)).toBeGreaterThanOrEqual(400);
+    }
+    expect(list).toHaveLength(2);
+  });
+
+  it('falls to the next stretch when none of a long one is clear, and says so when it cannot place two', () => {
+    const { pieces, skipped } = placeStock({ ...base, stretches: [[2000, 2900]] });
+    expect(pieces.filter((p) => p.kind === 'prime')).toHaveLength(0);
+    expect(skipped.join('\n')).toMatch(/prime/);
+  });
+
+  it('is kept clear of by cups (150 m) and pads (60 m)', () => {
+    const all = placePieces(base);
+    const at = (p: SetPiece) => (p.kind === 'pad' ? [p.from, p.to] : [(p as { at: number }).at]);
+    for (const prime of primes()) {
+      for (const c of all.filter((p) => p.kind === 'cup')) {
+        expect(Math.abs((c as { at: number }).at - prime.at)).toBeGreaterThanOrEqual(150);
+      }
+      for (const pad of all.filter((p) => p.kind === 'pad')) {
+        const [a, b] = at(pad) as [number, number];
+        expect(prime.at <= a - 60 || prime.at >= b + 60).toBe(true);
+      }
+    }
   });
 });
