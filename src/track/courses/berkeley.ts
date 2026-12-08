@@ -58,7 +58,7 @@ const berkeley: CourseDefinition = {
   sectors: game.sectors as readonly SectorConfig[],
   pieces: game.pieces as readonly SetPiece[],
   // San Pablo and Briones Reservoirs, from the map outlines (course.json `water`).
-  water: game.water as readonly Lake[],
+  water: game.water as unknown as readonly Lake[],
 };
 
 export const BERKELEY_COURSE: CourseDefinition = freezeCourse(berkeley);
