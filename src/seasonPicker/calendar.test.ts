@@ -3,9 +3,9 @@ import { calendar, validateCalendar } from './calendar';
 import rings from '../../courses-src/rings.index.json';
 
 describe('season calendar', () => {
-  it('seeds only the requested 37 races with unknown facts left null', () => {
-    expect(calendar).toHaveLength(37);
-    expect(calendar.filter((r) => r.group === 'season')).toHaveLength(25);
+  it('seeds only the requested 38 races with unknown facts left null', () => {
+    expect(calendar).toHaveLength(38);
+    expect(calendar.filter((r) => r.group === 'season')).toHaveLength(26);
     expect(calendar.filter((r) => r.group === 'bring-it-back')).toHaveLength(11);
     expect(calendar.filter((r) => r.group === 'tutorial').map((r) => r.id)).toEqual([
       'early-birds',
@@ -35,13 +35,29 @@ describe('season calendar', () => {
       day: null,
       registrationLink: null,
       courseId: null,
-      ringId: null,
+      ringId: 'helen-pool-fourth-of-july-criterium',
       group: 'season',
     });
-    expect(calendar.some((r) => r.id === 'winters-criterium')).toBe(false);
+  });
+  it('places Winters Criterium immediately before Winters Road Race', () => {
+    const index = calendar.findIndex((r) => r.id === 'winters-criterium');
+    expect(index).toBeGreaterThan(0);
+    expect(calendar[index + 1]?.id).toBe('winters-road-race');
+    expect(calendar[index]).toEqual({
+      id: 'winters-criterium',
+      name: 'Winters Criterium',
+      kind: 'criterium',
+      month: null,
+      day: null,
+      registrationLink: null,
+      courseId: null,
+      ringId: 'winters-criterium',
+      group: 'season',
+    });
   });
   it('uses the available course outlines for the corresponding races', () => {
     const expectedRings = {
+      'winters-criterium': 'winters-criterium',
       'winters-road-race': 'winters',
       'berkeley-hills-road-race': 'berkeley-hills',
       'pescadero-coastal-classic': 'pescadero',
@@ -59,6 +75,7 @@ describe('season calendar', () => {
       'copper-valley-circuit-race': 'copper-valley-circuit-race',
       'winchester-circuit-race': 'winchester-circuit-race',
       'dash-for-cash': 'dash-for-cash',
+      'helen-pool-fourth-of-july-criterium': 'helen-pool-fourth-of-july-criterium',
       'shea-center-criterium': 'shea-center-criterium',
       'sand-city-criterium': 'sand-city-criterium',
       'il-giro-di-san-francisco': 'il-giro-di-san-francisco',
@@ -73,7 +90,8 @@ describe('season calendar', () => {
       if (race.ringId !== null) expect(courseIds, race.id).toContain(race.ringId);
     }
   });
-  it('lists the races still missing course outlines', () => {
+  it('lists the 16 races still missing course outlines', () => {
+    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(16);
     expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual([
       'cantua-creek-road-race',
       'snelling-road-race',
@@ -82,7 +100,6 @@ describe('season calendar', () => {
       'golden-state-criterium',
       'golden-state-circuit-race',
       'regalado-road-race',
-      'helen-pool-fourth-of-july-criterium',
       'patterson-pass-road-race',
       'oakland-grand-prix',
       'mount-hamilton-classic',

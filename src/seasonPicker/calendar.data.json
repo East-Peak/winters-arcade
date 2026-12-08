@@ -194,7 +194,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "helen-pool-fourth-of-july-criterium",
     "group": "season"
   },
   {
@@ -228,6 +228,17 @@
     "registrationLink": null,
     "courseId": null,
     "ringId": "shea-center-criterium",
+    "group": "season"
+  },
+  {
+    "id": "winters-criterium",
+    "name": "Winters Criterium",
+    "kind": "criterium",
+    "month": null,
+    "day": null,
+    "registrationLink": null,
+    "courseId": null,
+    "ringId": "winters-criterium",
     "group": "season"
   },
   {
