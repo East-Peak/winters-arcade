@@ -1089,3 +1089,54 @@ describe('the Feedback button', () => {
     ]);
   });
 });
+
+describe("the title's Sponsors button", () => {
+  const sponsorsButton = (screen: HTMLElement): HTMLButtonElement | undefined =>
+    [...screen.querySelectorAll('button')].find((b) => b.textContent === COPY.sponsors);
+
+  it('is a corner button of the screen itself, in no row of the card, so it takes no height', () => {
+    const screen = titleScreen(handlers());
+    const button = sponsorsButton(screen)!;
+    expect(COPY.sponsors).toBe('Sponsors');
+    expect(button.parentElement).toBe(screen);
+    expect(screen.querySelector('.title-card')!.contains(button)).toBe(false);
+  });
+
+  it("lists the club's sponsors, the same whichever race is picked", () => {
+    const names = (id: 'winters' | 'slice' | 'berkeley') => {
+      const screen = titleScreen({
+        ...handlers(),
+        courses: (['winters', 'slice', 'berkeley'] as const).map((c) => ({
+          id: c,
+          labels: perCourse(c),
+        })),
+        selected: () => id,
+      });
+      document.body.append(screen);
+      sponsorsButton(screen)!.click();
+      const heading = screen.querySelector('.club-sponsors-heading')!.textContent;
+      const tiles = [...screen.querySelectorAll<HTMLElement>('[data-name]')].map(
+        (t) => t.dataset['name'],
+      );
+      screen.remove();
+      return { heading, tiles };
+    };
+    const winters = names('winters');
+    expect(winters.heading).toBe('Dolce Vita Cycling sponsors');
+    expect(winters.tiles).toHaveLength(11);
+    expect(names('slice')).toEqual(winters);
+    expect(names('berkeley')).toEqual(winters);
+  });
+
+  it('keeps the title from starting a race on keys pressed in the panel', () => {
+    const h = handlers();
+    const screen = titleScreen(h);
+    document.body.append(screen);
+    sponsorsButton(screen)!.click();
+    screen
+      .querySelector('[role="dialog"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(h.onStart).not.toHaveBeenCalled();
+    screen.remove();
+  });
+});

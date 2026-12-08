@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CourseId } from '../course';
 import { COURSE_IDS } from '.';
-import { allNames, rosterFor } from './sponsors';
+import { allNames, clubSponsors, rosterFor } from './sponsors';
 
 describe('the sponsor rosters', () => {
   it('names the Winters presenter, sponsors and partners, spelled exactly', () => {
@@ -58,12 +58,27 @@ describe('the sponsor rosters', () => {
     expect(rosterFor('nowhere' as CourseId)).toBeNull();
   });
 
-  it("covers the Winters event, and gives another club's race no roster (it carries no boards)", () => {
-    const winters: readonly CourseId[] = ['winters', 'slice'];
-    for (const id of COURSE_IDS) {
-      if (winters.includes(id)) expect(rosterFor(id)).not.toBeNull();
-      else expect(rosterFor(id)).toBeNull();
-    }
+  it('gives every shipped course a roster', () => {
+    for (const id of COURSE_IDS) expect(rosterFor(id), id).not.toBeNull();
+  });
+
+  it("credits Berkeley's race to the club that promotes it, and to nobody else", () => {
+    const berkeley = rosterFor('berkeley')!;
+    expect(berkeley.presenter).toBe('Berkeley Bicycle Club');
+    expect(berkeley.sponsors).toEqual([]);
+    expect(berkeley.partners).toEqual([]);
+    expect(berkeley.logos).toBeUndefined();
+    expect(berkeley.brand).toBeUndefined();
+  });
+
+  it("shares no name with the Winters club's roster", () => {
+    const winters = new Set(allNames(rosterFor('winters')!));
+    for (const name of allNames(rosterFor('berkeley')!)) expect(winters.has(name)).toBe(false);
+  });
+
+  it("names Dolce Vita Cycling's own sponsors apart from any course, as the Winters roster", () => {
+    expect(clubSponsors()).toBe(rosterFor('winters'));
+    expect(clubSponsors().presenter).toBe('Dolce Vita Cycling');
   });
 
   it('lists every name once, the presenter first, and no name outside the three tiers', () => {

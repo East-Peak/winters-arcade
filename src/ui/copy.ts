@@ -159,6 +159,10 @@ export const COPY = {
   quit: 'Quit to title',
   /** The button, on the title, the pause menu and the results, that opens the feedback form. */
   feedback: 'Feedback',
+  /** The title's quiet button for the club's own sponsors, and its panel's heading and close. */
+  sponsors: 'Sponsors',
+  close: 'Close',
+  clubSponsors: (club: string): string => `${club} sponsors`,
 } as const;
 
 /** The podium after the finish: the prize table, the receipt and the buttons. */
