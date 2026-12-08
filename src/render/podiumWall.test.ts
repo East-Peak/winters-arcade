@@ -55,6 +55,13 @@ describe.each([
     expect(layout.items.map((i) => i.text)).toEqual(['Lone Club']);
   });
 
+  it("letters Berkeley's promoting club alone on the wall: its name, no mark, no tiles", () => {
+    const layout = wallLayout(rosterFor('berkeley'), view)!;
+    expect(layout.items.map((i) => i.text)).toEqual(['Berkeley Bicycle Club']);
+    expect(layout.items.every((i) => i.kind === 'event')).toBe(true);
+    expect(tiles(layout.items)).toHaveLength(0);
+  });
+
   it('shows every sponsor and partner of the roster at least once', () => {
     const shown = new Set(tiles(wallLayout(FULL, view)!.items).map((i) => i.text));
     for (const name of [...FULL.sponsors, ...FULL.partners])

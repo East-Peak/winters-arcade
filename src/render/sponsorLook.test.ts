@@ -118,3 +118,19 @@ describe('which boards show a logo and which letter the name', () => {
     expect(beside.px).toBeGreaterThan(repeated.px);
   });
 });
+
+describe("a roster that is only a club's name", () => {
+  const only = rosterFor('berkeley')!;
+
+  it('carries no names on any kind of board, so nothing is lettered for a sponsor', () => {
+    for (const type of BOARD_TYPES) expect(namesOn(type, only), type).toEqual([]);
+  });
+
+  it('has no logo and no look for the club name', () => {
+    for (const type of BOARD_TYPES) {
+      expect(logoDrawn(type, only, only.presenter)).toBeNull();
+      expect(boardLook(type, only, only.presenter)).toBeNull();
+    }
+    expect(tileAspect(only, only.presenter)).toBeGreaterThan(0);
+  });
+});

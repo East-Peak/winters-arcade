@@ -95,10 +95,21 @@ const WINTERS_ROSTER = freezeRoster({
   },
 });
 
+/**
+ * Berkeley's race is put on by another club: it credits that club and no one else. The club's sponsors are
+ * not this race's, and we hold no artwork of the club's, so there is no brand or logo to draw.
+ */
+const BERKELEY_ROSTER = freezeRoster({
+  presenter: 'Berkeley Bicycle Club',
+  sponsors: [],
+  partners: [],
+});
+
 /** The Cantelow cut is a piece of the Winters course, so it carries the Winters event's names. */
 const ROSTERS: Readonly<Partial<Record<CourseId, Roster>>> = {
   winters: WINTERS_ROSTER,
   slice: WINTERS_ROSTER,
+  berkeley: BERKELEY_ROSTER,
 };
 
 /** The roster of the event a course is raced in, or null when it has none (and shows no boards). */

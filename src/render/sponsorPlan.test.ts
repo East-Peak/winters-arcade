@@ -551,3 +551,58 @@ describe('a roster with few names', () => {
         ).toBe(true);
   });
 });
+
+describe("a roster that is only a club's name (Berkeley's race)", () => {
+  const club = rosterFor('berkeley')!;
+  const berkeley = withRunOut(loadTrack('berkeley'));
+  const bfield = createTerrainField(berkeley);
+  const bworld = planWorld(berkeley, bfield, 1.5);
+  const binput = {
+    track: berkeley,
+    roster: club,
+    placements: bworld.roadside.placements,
+    strips: bworld.roadside.strips,
+    footprints: bworld.roadside.footprints,
+    roadGaps: bworld.roadside.roadGaps,
+    trees: bworld.treeLists.flat(),
+    groundAt: (x: number, z: number) => surfaceAt(bfield, x, z) - 0.05,
+  };
+  const bplan = planSigns(binput);
+  const layout = atlasLayout(club);
+  const credit = new Set(['presenter', 'gantry', 'byPresenter', 'back', 'post']);
+
+  it('has an atlas of the club name and the two swatches, and no row for a sponsor or partner', () => {
+    expect(layout.rows.every((r) => credit.has(r.key))).toBe(true);
+    expect(layout.rows.filter((r) => r.text !== '').map((r) => r.text)).toEqual(
+      expect.arrayContaining(['BERKELEY BICYCLE CLUB']),
+    );
+    for (const r of layout.rows) {
+      expect(r.text).not.toMatch(/undefined|NaN/);
+      expect([r.x, r.y, r.width, r.height].every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it('letters only the club on every face, and fills no sponsor or partner place', () => {
+    expect(bplan.signs.length).toBeGreaterThan(0);
+    for (const sign of bplan.signs)
+      for (const q of sign.quads) {
+        expect(credit.has(q.row), q.row).toBe(true);
+        expect([q.x, q.y, q.z, q.width, q.height].every(Number.isFinite)).toBe(true);
+      }
+  });
+
+  it('hangs no strip under a prime, the summit or the kite, and one under the finish', () => {
+    const lines = archLines(berkeley.course, club);
+    expect(lines.map((l) => l.row)).toEqual(lines.map(() => 'byPresenter'));
+    expect(lines.map((l) => l.kind)).toEqual(pieces(berkeley.course, 'finish').map(() => 'finish'));
+    expect(surpriseLine(club, 40)).toBeNull();
+  });
+
+  it('has no feed-zone strips and no roadside boards', () => {
+    expect(bplan.signs.filter((s) => s.kind === 'feed' || s.kind === 'roadside')).toEqual([]);
+  });
+
+  it('builds geometry from the plan without a missing row', () => {
+    expect(() => signGeometry(bplan.signs, layout)).not.toThrow();
+  });
+});
