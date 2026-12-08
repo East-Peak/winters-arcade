@@ -6,6 +6,7 @@ import {
   type Texture,
 } from 'three';
 import type { Roster } from '../track/courses/sponsors';
+import artworkUrl from './brand/course-atlas.webp?url';
 import { COURSE_COLORS, COURSE_RECTS } from './courseAtlas.generated';
 import { cssColor, PALETTE } from './palette';
 import {
@@ -530,7 +531,8 @@ export function loadArtwork(): Promise<Artwork | null> {
           const image = new Image();
           image.onload = () => resolve({ image, rects: COURSE_RECTS });
           image.onerror = () => resolve(null);
-          image.src = `${import.meta.env.BASE_URL}brand/course-atlas.webp`;
+          // Imported, so the hosted build ships it as a cached file and the single-file artifact embeds it.
+          image.src = artworkUrl;
         });
   return artwork;
 }

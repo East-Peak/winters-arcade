@@ -5,7 +5,8 @@ import { COURSE_IDS } from '../track/courses';
 import { rosterFor } from '../track/courses/sponsors';
 import { COURSE_COLORS, COURSE_LOGOS, COURSE_RECTS, COURSE_SIZE } from './courseAtlas.generated';
 
-const FILE = join(__dirname, '..', '..', 'public', 'brand', 'course-atlas.webp');
+// Beside the code that imports it, not in public/: both builds (and the single-file artifact) carry what is imported.
+const FILE = join(__dirname, 'brand', 'course-atlas.webp');
 
 describe('the course atlas', () => {
   it('is one small file, no wider than 2048 px, and says so itself', () => {
