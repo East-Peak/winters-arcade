@@ -1,0 +1,795 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "15d376b96b4401223a5aa7fd229e8a7fc00ba88949217790a581b7ed367733ee",
+    "courseSha256": "6a7bfc9376f97a0494499dc5689689aed8a55a952ff64252a82cfc677069c493"
+  },
+  "id": "pescadero",
+  "event": {
+    "name": "Pescadero Coastal Classic",
+    "promoter": "Alto Velo",
+    "place": "Pescadero, CA",
+    "since": "",
+    "link": "https://www.altovelo.org/pescadero-rr"
+  },
+  "direction": "clockwise",
+  "lapRealM": 44393,
+  "lapGameM": 7580,
+  "sectors": [
+    {
+      "name": "stage-road-out",
+      "gameStart": 0,
+      "gameEnd": 400,
+      "realStartM": 0,
+      "realEndM": 3218,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stage-road-first-climb",
+      "gameStart": 400,
+      "gameEnd": 700,
+      "realStartM": 3218,
+      "realEndM": 5422,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "stage-road-descent",
+      "gameStart": 700,
+      "gameEnd": 1170,
+      "realStartM": 5422,
+      "realEndM": 7241,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "stage-road-second-climb",
+      "gameStart": 1170,
+      "gameEnd": 1470,
+      "realStartM": 7241,
+      "realEndM": 8447,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "san-gregorio-descent",
+      "gameStart": 1470,
+      "gameEnd": 2200,
+      "realStartM": 8447,
+      "realEndM": 11263,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "highway-84",
+      "gameStart": 2200,
+      "gameEnd": 3700,
+      "realStartM": 11263,
+      "realEndM": 23492,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "pescadero-road",
+      "gameStart": 3700,
+      "gameEnd": 3930,
+      "realStartM": 23492,
+      "realEndM": 25342,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "haskins-hill",
+      "gameStart": 3930,
+      "gameEnd": 4430,
+      "realStartM": 25342,
+      "realEndM": 27884,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "loma-mar-descent",
+      "gameStart": 4430,
+      "gameEnd": 6550,
+      "realStartM": 27884,
+      "realEndM": 36042,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "pescadero-creek-valley",
+      "gameStart": 6550,
+      "gameEnd": 7580,
+      "realStartM": 36042,
+      "realEndM": 44393,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "stage-road-first-climb",
+      "name": "First Stage Road climb",
+      "densityM": 270,
+      "gameM": 300,
+      "floor": "named climb"
+    },
+    {
+      "id": "stage-road-second-climb",
+      "name": "Second Stage Road climb",
+      "densityM": 150,
+      "gameM": 300,
+      "floor": "named climb"
+    },
+    {
+      "id": "haskins-hill",
+      "name": "Haskins Hill",
+      "densityM": 310,
+      "gameM": 500,
+      "floor": "decisive climb"
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 870,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 1470,
+      "label": "KOM · STAGE ROAD, SECOND CLIMB"
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2510,
+      "to": 2610
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2680,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 3060
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 3260,
+      "d": 0.3
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3460,
+      "handUp": 3610,
+      "end": 3760
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3860,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 4030
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 4090,
+      "to": 4190
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 4430
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 4560,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5180,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 5670,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-9",
+      "at": 6260,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-10",
+      "at": 6860,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 7070
+    },
+    {
+      "kind": "cup",
+      "id": "cup-11",
+      "at": 7460,
+      "d": 2.8
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "stage-road-out",
+      "name": "Stage Road out of town",
+      "kind": "rolling"
+    },
+    {
+      "id": "stage-road-first-climb",
+      "name": "First Stage Road climb",
+      "kind": "climb"
+    },
+    {
+      "id": "stage-road-descent",
+      "name": "Descent",
+      "kind": "descent"
+    },
+    {
+      "id": "stage-road-second-climb",
+      "name": "Second Stage Road climb",
+      "kind": "climb"
+    },
+    {
+      "id": "san-gregorio-descent",
+      "name": "Descent to San Gregorio",
+      "kind": "descent"
+    },
+    {
+      "id": "highway-84",
+      "name": "Highway 84 to La Honda",
+      "kind": "false-flat"
+    },
+    {
+      "id": "pescadero-road",
+      "name": "Pescadero Road to the foot of Haskins",
+      "kind": "rolling"
+    },
+    {
+      "id": "haskins-hill",
+      "name": "Haskins Hill",
+      "kind": "climb"
+    },
+    {
+      "id": "loma-mar-descent",
+      "name": "Descent through Loma Mar",
+      "kind": "descent"
+    },
+    {
+      "id": "pescadero-creek-valley",
+      "name": "Pescadero Creek valley back to town",
+      "kind": "false-flat"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "stage-road-first-climb",
+      "name": "Stage Road, first climb",
+      "footM": 3218.0500181225084,
+      "summitM": 5422.414280536427
+    },
+    {
+      "id": "stage-road-second-climb",
+      "name": "Stage Road, second climb",
+      "footM": 7240.6125407756435,
+      "summitM": 8447.381297571585
+    },
+    {
+      "id": "haskins-hill",
+      "name": "Haskins Hill",
+      "footM": 25342.143892714754,
+      "summitM": 27884.403407031532
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "finish-banner",
+      "name": "Finish banner",
+      "realM": 27884.403407031532
+    },
+    {
+      "id": "san-gregorio-store",
+      "name": "San Gregorio General Store",
+      "realM": 11263.17506342878
+    },
+    {
+      "id": "eucalyptus-tunnel",
+      "name": "Eucalyptus tunnel on Stage Road",
+      "realM": 3057.1475172163828
+    },
+    {
+      "id": "creek-bridge",
+      "name": "Old creek bridge with concrete rails",
+      "realM": 37972.9902138456
+    },
+    {
+      "id": "pescadero-high-school",
+      "name": "Pescadero High School",
+      "realM": 41834.650235592606
+    }
+  ],
+  "metresPerMile": 1609.0250090612542,
+  "skipped": [],
+  "notes": [
+    "The KOM is on Stage Road, second climb, the previous climb, because the finish stands on the summit of Haskins Hill."
+  ],
+  "finish": {
+    "realM": 27884.403407031532,
+    "gameM": 4430,
+    "lapLineGameM": 7580
+  },
+  "corners": [
+    {
+      "realM": 3300,
+      "gameM": 411,
+      "turnDeg": -86
+    },
+    {
+      "realM": 3900,
+      "gameM": 493,
+      "turnDeg": -98
+    },
+    {
+      "realM": 4300,
+      "gameM": 547,
+      "turnDeg": -93
+    },
+    {
+      "realM": 4600,
+      "gameM": 588,
+      "turnDeg": 122
+    },
+    {
+      "realM": 5900,
+      "gameM": 824,
+      "turnDeg": 172
+    },
+    {
+      "realM": 6300,
+      "gameM": 927,
+      "turnDeg": -84
+    },
+    {
+      "realM": 6600,
+      "gameM": 1004,
+      "turnDeg": 82
+    },
+    {
+      "realM": 7100,
+      "gameM": 1134,
+      "turnDeg": -127
+    },
+    {
+      "realM": 7600,
+      "gameM": 1259,
+      "turnDeg": -134
+    },
+    {
+      "realM": 8200,
+      "gameM": 1409,
+      "turnDeg": -96
+    },
+    {
+      "realM": 8400,
+      "gameM": 1458,
+      "turnDeg": 88
+    },
+    {
+      "realM": 8700,
+      "gameM": 1536,
+      "turnDeg": -111
+    },
+    {
+      "realM": 9000,
+      "gameM": 1613,
+      "turnDeg": 96
+    },
+    {
+      "realM": 9300,
+      "gameM": 1691,
+      "turnDeg": -90
+    },
+    {
+      "realM": 10300,
+      "gameM": 1950,
+      "turnDeg": 68
+    },
+    {
+      "realM": 10700,
+      "gameM": 2054,
+      "turnDeg": -70
+    },
+    {
+      "realM": 11000,
+      "gameM": 2132,
+      "turnDeg": 72
+    },
+    {
+      "realM": 11100,
+      "gameM": 2158,
+      "turnDeg": 54
+    },
+    {
+      "realM": 13500,
+      "gameM": 2474,
+      "turnDeg": 65
+    },
+    {
+      "realM": 17000,
+      "gameM": 2904,
+      "turnDeg": 65
+    },
+    {
+      "realM": 20900,
+      "gameM": 3382,
+      "turnDeg": 89
+    },
+    {
+      "realM": 21300,
+      "gameM": 3431,
+      "turnDeg": -100
+    },
+    {
+      "realM": 21600,
+      "gameM": 3468,
+      "turnDeg": 106
+    },
+    {
+      "realM": 22000,
+      "gameM": 3517,
+      "turnDeg": -90
+    },
+    {
+      "realM": 22900,
+      "gameM": 3627,
+      "turnDeg": -75
+    },
+    {
+      "realM": 23200,
+      "gameM": 3664,
+      "turnDeg": -100
+    },
+    {
+      "realM": 23500,
+      "gameM": 3701,
+      "turnDeg": 126
+    },
+    {
+      "realM": 25300,
+      "gameM": 3925,
+      "turnDeg": 153
+    },
+    {
+      "realM": 25500,
+      "gameM": 3961,
+      "turnDeg": -164
+    },
+    {
+      "realM": 26200,
+      "gameM": 4099,
+      "turnDeg": 134
+    },
+    {
+      "realM": 27300,
+      "gameM": 4315,
+      "turnDeg": -61
+    },
+    {
+      "realM": 27600,
+      "gameM": 4374,
+      "turnDeg": -100
+    },
+    {
+      "realM": 28200,
+      "gameM": 4512,
+      "turnDeg": 99
+    },
+    {
+      "realM": 28600,
+      "gameM": 4616,
+      "turnDeg": -145
+    },
+    {
+      "realM": 28800,
+      "gameM": 4668,
+      "turnDeg": 124
+    },
+    {
+      "realM": 29000,
+      "gameM": 4720,
+      "turnDeg": -123
+    },
+    {
+      "realM": 29600,
+      "gameM": 4876,
+      "turnDeg": 87
+    },
+    {
+      "realM": 30400,
+      "gameM": 5084,
+      "turnDeg": 175
+    },
+    {
+      "realM": 30600,
+      "gameM": 5136,
+      "turnDeg": -177
+    },
+    {
+      "realM": 32500,
+      "gameM": 5630,
+      "turnDeg": -70
+    },
+    {
+      "realM": 32900,
+      "gameM": 5733,
+      "turnDeg": 66
+    },
+    {
+      "realM": 33800,
+      "gameM": 5967,
+      "turnDeg": -74
+    },
+    {
+      "realM": 35300,
+      "gameM": 6357,
+      "turnDeg": 132
+    },
+    {
+      "realM": 36200,
+      "gameM": 6569,
+      "turnDeg": -106
+    },
+    {
+      "realM": 36800,
+      "gameM": 6643,
+      "turnDeg": -82
+    },
+    {
+      "realM": 39000,
+      "gameM": 6915,
+      "turnDeg": -66
+    },
+    {
+      "realM": 39300,
+      "gameM": 6952,
+      "turnDeg": 83
+    },
+    {
+      "realM": 41100,
+      "gameM": 7174,
+      "turnDeg": 66
+    },
+    {
+      "realM": 41900,
+      "gameM": 7273,
+      "turnDeg": 64
+    },
+    {
+      "realM": 42500,
+      "gameM": 7347,
+      "turnDeg": -81
+    },
+    {
+      "realM": 44100,
+      "gameM": 7544,
+      "turnDeg": 94
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 27884.403407031532,
+      "gameM": 4430
+    },
+    "feed": {
+      "realM": 23974.472635012688,
+      "gameM": 3760
+    },
+    "section:stage-road-out:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:stage-road-out:end": {
+      "realM": 3218.0500181225084,
+      "gameM": 400
+    },
+    "section:stage-road-first-climb:start": {
+      "realM": 3218.0500181225084,
+      "gameM": 400
+    },
+    "section:stage-road-first-climb:end": {
+      "realM": 5422.414280536427,
+      "gameM": 700
+    },
+    "section:stage-road-descent:start": {
+      "realM": 5422.414280536427,
+      "gameM": 700
+    },
+    "section:stage-road-descent:end": {
+      "realM": 7240.6125407756435,
+      "gameM": 1170
+    },
+    "section:stage-road-second-climb:start": {
+      "realM": 7240.6125407756435,
+      "gameM": 1170
+    },
+    "section:stage-road-second-climb:end": {
+      "realM": 8447.381297571585,
+      "gameM": 1470
+    },
+    "section:san-gregorio-descent:start": {
+      "realM": 8447.381297571585,
+      "gameM": 1470
+    },
+    "section:san-gregorio-descent:end": {
+      "realM": 11263.17506342878,
+      "gameM": 2200
+    },
+    "section:highway-84:start": {
+      "realM": 11263.17506342878,
+      "gameM": 2200
+    },
+    "section:highway-84:end": {
+      "realM": 23491.76513229431,
+      "gameM": 3700
+    },
+    "section:pescadero-road:start": {
+      "realM": 23491.76513229431,
+      "gameM": 3700
+    },
+    "section:pescadero-road:end": {
+      "realM": 25342.143892714754,
+      "gameM": 3930
+    },
+    "section:haskins-hill:start": {
+      "realM": 25342.143892714754,
+      "gameM": 3930
+    },
+    "section:haskins-hill:end": {
+      "realM": 27884.403407031532,
+      "gameM": 4430
+    },
+    "section:loma-mar-descent:start": {
+      "realM": 27884.403407031532,
+      "gameM": 4430
+    },
+    "section:loma-mar-descent:end": {
+      "realM": 36042.16020297209,
+      "gameM": 6550
+    },
+    "section:pescadero-creek-valley:start": {
+      "realM": 36042.16020297209,
+      "gameM": 6550
+    },
+    "section:pescadero-creek-valley:end": {
+      "realM": 44393,
+      "gameM": 7580
+    },
+    "climb:stage-road-first-climb:foot": {
+      "realM": 3218.0500181225084,
+      "gameM": 400
+    },
+    "climb:stage-road-first-climb:summit": {
+      "realM": 5422.414280536427,
+      "gameM": 700
+    },
+    "climb:stage-road-second-climb:foot": {
+      "realM": 7240.6125407756435,
+      "gameM": 1170
+    },
+    "climb:stage-road-second-climb:summit": {
+      "realM": 8447.381297571585,
+      "gameM": 1470
+    },
+    "climb:haskins-hill:foot": {
+      "realM": 25342.143892714754,
+      "gameM": 3930
+    },
+    "climb:haskins-hill:summit": {
+      "realM": 27884.403407031532,
+      "gameM": 4430
+    },
+    "landmark:finish-banner": {
+      "realM": 27884.403407031532,
+      "gameM": 4430
+    },
+    "landmark:san-gregorio-store": {
+      "realM": 11263.17506342878,
+      "gameM": 2200
+    },
+    "landmark:eucalyptus-tunnel": {
+      "realM": 3057.1475172163828,
+      "gameM": 380
+    },
+    "landmark:creek-bridge": {
+      "realM": 37972.9902138456,
+      "gameM": 6788
+    },
+    "landmark:pescadero-high-school": {
+      "realM": 41834.650235592606,
+      "gameM": 7264
+    },
+    "junction:highway-84": {
+      "realM": 11263.17506342878,
+      "gameM": 2200
+    },
+    "junction:pescadero-road": {
+      "realM": 23491.76513229431,
+      "gameM": 3700
+    }
+  }
+}

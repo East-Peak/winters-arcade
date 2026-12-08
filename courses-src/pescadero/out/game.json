@@ -1,0 +1,267 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "15d376b96b4401223a5aa7fd229e8a7fc00ba88949217790a581b7ed367733ee",
+    "courseSha256": "6a7bfc9376f97a0494499dc5689689aed8a55a952ff64252a82cfc677069c493"
+  },
+  "id": "pescadero",
+  "about": {
+    "event": "Pescadero Coastal Classic",
+    "promoter": "Alto Velo",
+    "place": "Pescadero, CA",
+    "since": "",
+    "link": "https://www.altovelo.org/pescadero-rr",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Pescadero Coastal Classic · Pescadero, CA",
+  "blurb": "Haskins Hill to the line. Put on by the Alto Velo, Pescadero, CA, . {riders} riders. One referee.",
+  "card": {
+    "name": "HASKINS HILL",
+    "facts": "1.6 MI · FINISH"
+  },
+  "sectors": [
+    {
+      "name": "stage-road-out",
+      "gameStart": 0,
+      "gameEnd": 400,
+      "realStartM": 0,
+      "realEndM": 3218,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stage-road-first-climb",
+      "gameStart": 400,
+      "gameEnd": 700,
+      "realStartM": 3218,
+      "realEndM": 5422,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "stage-road-descent",
+      "gameStart": 700,
+      "gameEnd": 1170,
+      "realStartM": 5422,
+      "realEndM": 7241,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "stage-road-second-climb",
+      "gameStart": 1170,
+      "gameEnd": 1470,
+      "realStartM": 7241,
+      "realEndM": 8447,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "san-gregorio-descent",
+      "gameStart": 1470,
+      "gameEnd": 2200,
+      "realStartM": 8447,
+      "realEndM": 11263,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "highway-84",
+      "gameStart": 2200,
+      "gameEnd": 3700,
+      "realStartM": 11263,
+      "realEndM": 23492,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "pescadero-road",
+      "gameStart": 3700,
+      "gameEnd": 3930,
+      "realStartM": 23492,
+      "realEndM": 25342,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "haskins-hill",
+      "gameStart": 3930,
+      "gameEnd": 4430,
+      "realStartM": 25342,
+      "realEndM": 27884,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "loma-mar-descent",
+      "gameStart": 4430,
+      "gameEnd": 6550,
+      "realStartM": 27884,
+      "realEndM": 36042,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "pescadero-creek-valley",
+      "gameStart": 6550,
+      "gameEnd": 7580,
+      "realStartM": 36042,
+      "realEndM": 44393,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 870,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 1470,
+      "label": "KOM · STAGE ROAD, SECOND CLIMB"
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2510,
+      "to": 2610
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2680,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 3060
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 3260,
+      "d": 0.3
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3460,
+      "handUp": 3610,
+      "end": 3760
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3860,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 4030
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 4090,
+      "to": 4190
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 4430
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 4560,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5180,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 5670,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-9",
+      "at": 6260,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-10",
+      "at": 6860,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 7070
+    },
+    {
+      "kind": "cup",
+      "id": "cup-11",
+      "at": 7460,
+      "d": 2.8
+    }
+  ],
+  "water": [],
+  "decisive": {
+    "piece": "finish"
+  }
+}

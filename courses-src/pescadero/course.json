@@ -2,10 +2,16 @@
   "schema": 1,
   "id": "pescadero",
   "units": "miles",
-  "race": { "date": "07-17", "hours": [8, 14] },
+  "race": {
+    "date": "07-17",
+    "hours": [8, 14]
+  },
   "sources": {
     "gpx": "route.gpx, built 2026-12-08: the classic lap (Stage Road, La Honda Road, Pescadero Road, Pescadero Creek Road), road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
-    "club-page": "altovelo.org/pescadero-rr (the organizer's race page), read 2026-12-08"
+    "club-page": "altovelo.org/pescadero-rr (the organizer's race page), read 2026-12-08",
+    "lore": "race reports and the organizer's page, summarized 2026-12-08",
+    "drive": "aerial photos and street-level views, 2026-12-08",
+    "gpx-heights": "heights read from route.gpx at the cue miles, checked 2026-12-08"
   },
   "route": {
     "file": "route.gpx",
@@ -15,11 +21,194 @@
     "closed": true,
     "source": "gpx"
   },
+  "start": {
+    "name": "Stage Road in Pescadero",
+    "at": 0,
+    "source": "drive"
+  },
+  "finish": {
+    "name": "Top of Haskins Hill",
+    "at": 17.33,
+    "source": "lore",
+    "note": "The real race finishes here on the last lap, short of the lap line. Placed at the file's high point (17.33 mi), not the 17.25 given."
+  },
+  "feedZone": {
+    "name": "Pescadero Road, just after the turn off Highway 84",
+    "at": 14.9,
+    "source": "lore",
+    "note": "Lore puts the neutral feed just after the right turn onto Pescadero Road; the exact spot is unconfirmed, so this is the middle of 14.8 to 15.0."
+  },
+  "sections": [
+    {
+      "id": "stage-road-out",
+      "name": "Stage Road out of town",
+      "from": 0,
+      "to": 2.0,
+      "kind": "rolling",
+      "source": "drive"
+    },
+    {
+      "id": "stage-road-first-climb",
+      "name": "First Stage Road climb",
+      "from": 2.0,
+      "to": 3.37,
+      "kind": "climb",
+      "source": "drive",
+      "note": "Given as 2.0 to 3.25. The file's high point on this climb is 3.37 mi (435 ft; 411 ft at 3.25), so the climb ends and the descent starts at 3.37."
+    },
+    {
+      "id": "stage-road-descent",
+      "name": "Descent",
+      "from": 3.37,
+      "to": 4.5,
+      "kind": "descent",
+      "source": "drive"
+    },
+    {
+      "id": "stage-road-second-climb",
+      "name": "Second Stage Road climb",
+      "from": 4.5,
+      "to": 5.25,
+      "kind": "climb",
+      "source": "drive"
+    },
+    {
+      "id": "san-gregorio-descent",
+      "name": "Descent to San Gregorio",
+      "from": 5.25,
+      "to": 7.0,
+      "kind": "descent",
+      "source": "drive"
+    },
+    {
+      "id": "highway-84",
+      "name": "Highway 84 to La Honda",
+      "from": 7.0,
+      "to": 14.6,
+      "kind": "false-flat",
+      "source": "drive"
+    },
+    {
+      "id": "pescadero-road",
+      "name": "Pescadero Road to the foot of Haskins",
+      "from": 14.6,
+      "to": 15.75,
+      "kind": "rolling",
+      "source": "drive"
+    },
+    {
+      "id": "haskins-hill",
+      "name": "Haskins Hill",
+      "from": 15.75,
+      "to": 17.33,
+      "kind": "climb",
+      "source": "drive",
+      "note": "Given as 15.75 to 17.25. The file's high point is 17.33 mi (1,057 ft; 1,049 ft at 17.25), so the climb ends and the descent starts at 17.33."
+    },
+    {
+      "id": "loma-mar-descent",
+      "name": "Descent through Loma Mar",
+      "from": 17.33,
+      "to": 22.4,
+      "kind": "descent",
+      "source": "drive",
+      "note": "Given as 17.25 to 22.4; starts at the file's Haskins high point, 17.33."
+    },
+    {
+      "id": "pescadero-creek-valley",
+      "name": "Pescadero Creek valley back to town",
+      "from": 22.4,
+      "to": 27.59,
+      "kind": "false-flat",
+      "source": "drive",
+      "note": "The file falls 129 ft to 36 ft over this stretch, about 0.3 % down with small bumps and no real climb: false flat."
+    }
+  ],
+  "climbs": [
+    {
+      "id": "stage-road-first-climb",
+      "name": "Stage Road, first climb",
+      "rank": "named",
+      "foot": 2.0,
+      "summit": 3.37,
+      "source": "gpx-heights",
+      "note": "Summit given as 3.25; the file's high point is 3.37 mi (435 ft), so it is 3.37."
+    },
+    {
+      "id": "stage-road-second-climb",
+      "name": "Stage Road, second climb",
+      "rank": "named",
+      "foot": 4.5,
+      "summit": 5.25,
+      "source": "gpx-heights",
+      "note": "The file's high point is at 5.25 mi (433 ft), as given."
+    },
+    {
+      "id": "haskins-hill",
+      "name": "Haskins Hill",
+      "rank": "decisive",
+      "foot": 15.75,
+      "summit": 17.33,
+      "main": true,
+      "source": "lore",
+      "note": "Decisive climb: every race report says the race is decided here, and the finish is at the top. Summit given as 17.25; the file's high point is 17.33 mi (1,057 ft), so it is 17.33. The file climbs 568 ft from 15.75 to 17.33."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "finish-banner",
+      "name": "Finish banner",
+      "at": 17.33,
+      "source": "lore"
+    },
+    {
+      "id": "san-gregorio-store",
+      "name": "San Gregorio General Store",
+      "at": 7.0,
+      "source": "drive"
+    },
+    {
+      "id": "eucalyptus-tunnel",
+      "name": "Eucalyptus tunnel on Stage Road",
+      "at": 1.9,
+      "source": "drive"
+    },
+    {
+      "id": "creek-bridge",
+      "name": "Old creek bridge with concrete rails",
+      "at": 23.6,
+      "source": "drive"
+    },
+    {
+      "id": "pescadero-high-school",
+      "name": "Pescadero High School",
+      "at": 26.0,
+      "source": "drive"
+    }
+  ],
+  "junctions": [
+    {
+      "id": "highway-84",
+      "name": "Right onto Highway 84 at San Gregorio",
+      "at": 7.0,
+      "source": "drive",
+      "note": "Not confirmed by the file's bearing at 7.0: the route heads north-northeast (about 25 to 40 degrees) both before and after 7.0, and its heading only swings right, about 60 degrees to the east, between 7.4 and 7.7. The 7.0 position is the file's low point (40 ft) and the street-level view of the corner, so it stays at 7.0."
+    },
+    {
+      "id": "pescadero-road",
+      "name": "Right onto Pescadero Road at La Honda",
+      "at": 14.6,
+      "source": "drive",
+      "note": "Measured: the route turns about 83 degrees right at 14.6 (300 m windows; about 117 degrees at 100 m steps near 14.55), from a heading of about 65 to about 147."
+    }
+  ],
   "event": {
     "name": "Pescadero Coastal Classic",
     "promoter": "Alto Velo",
     "place": "Pescadero, CA",
     "link": "https://www.altovelo.org/pescadero-rr",
-    "source": "club-page"
-  }
+    "source": "club-page",
+    "since": ""
+  },
+  "overrides": []
 }
