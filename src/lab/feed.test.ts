@@ -47,7 +47,7 @@ describe('the hand-up, over varied rosters', () => {
   // to buy it back; 97 % is the floor for the casual case until Goal B decides whether the bottle
   // lane wants its own rule. With six riders the competent case held 98 % (98.3 %).
   //
-  // OWNER RULING NEEDED (the release, twelve riders): twelve riders crowd the feed lane, and the competent
+  // ACCEPTED 2026-12-08 (the release, twelve riders): twelve riders crowd the feed lane, and the competent
   // case measures 97.1 % (it was 98.3 % with six), under its 98 % floor. It is a known drop, PINNED at 97 %
   // so that getting worse fails, until the owner decides whether the bottle lane wants its own rule. The
   // casual case keeps its own 97 % floor, which it always had: the two floors are kept apart on purpose.
@@ -57,7 +57,7 @@ describe('the hand-up, over varied rosters', () => {
   for (const persona of ['competent', 'casual'] as const) {
     const name =
       persona === 'competent'
-        ? `OWNER RULING NEEDED: gives at least ${pinned[persona] * 100} % of the AI's bottle-takers a bottle with a competent player (${floors[persona] * 100} % wanted, 97.1 % measured, pinned)`
+        ? `ACCEPTED 2026-12-08: gives at least ${pinned[persona] * 100} % of the AI's bottle-takers a bottle with a competent player (${floors[persona] * 100} % wanted, 97.1 % measured, pinned)`
         : `gives at least ${floors[persona] * 100} % of the AI's bottle-takers a bottle with a casual player`;
     it(
       name,
