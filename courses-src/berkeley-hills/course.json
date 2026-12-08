@@ -2,6 +2,7 @@
   "schema": 1,
   "id": "berkeley-hills",
   "units": "miles",
+  "race": { "date": "04-17", "hours": [8, 13] },
   "sources": {
     "course-page": "berkeleyomnium.com/berkeley-hills-road-race/course (the organizer's course page), fetched 2026-12-07",
     "gpx": "berkeleyomnium.com/courses/bhrr.gpx (one-lap route, OpenStreetMap roads, USGS 3D Elevation Program heights), fetched 2026-12-07",

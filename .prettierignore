@@ -13,3 +13,5 @@ src/render/props/animals.generated.ts
 # The course compiler writes these, the same bytes every run (src/courseDraft/fresh.test.ts).
 courses-src/*/out/
 src/render/courseAtlas.generated.ts
+# Cached source responses for the course sheet: reduced JSON written by scripts/course-sheet.mjs.
+courses-src/*/cache/
