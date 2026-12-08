@@ -43,3 +43,46 @@ describe('index.html', () => {
     ).toBe(true);
   });
 });
+
+describe('visitor counts', () => {
+  const sameOriginScript = /<script\b[^>]*\bdefer\b[^>]*\bsrc="\/_vercel\/insights\/script\.js"/i;
+
+  it.each(['../index.html', '../public/privacy.html'])(
+    '%s loads the cookie-free counter',
+    (file) => {
+      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toMatch(sameOriginScript);
+    },
+  );
+
+  it('the privacy page says so under Playing, as its own paragraph', () => {
+    const html = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
+    const playing = html.split('<h2>Playing</h2>')[1]?.split('<h2>')[0] ?? '';
+    expect(playing).toMatch(
+      /<p>\s*The site counts page visits without cookies and without identifying anyone\.\s*<\/p>/,
+    );
+  });
+});
+
+describe('being found in search', () => {
+  const read = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
+
+  it('the page names its one true address', () => {
+    expect(read('../index.html')).toMatch(
+      /<link\s+rel="canonical"\s+href="https:\/\/norcalracing\.bike\/"\s*\/>/i,
+    );
+  });
+
+  it('robots.txt lets crawlers in and points at the sitemap', () => {
+    const robots = read('../public/robots.txt');
+    expect(robots).toMatch(/^User-agent: \*$/m);
+    expect(robots).toMatch(/^Allow: \/$/m);
+    expect(robots).toMatch(/^Sitemap: https:\/\/norcalracing\.bike\/sitemap\.xml$/m);
+  });
+
+  it('the sitemap lists the game and the privacy page', () => {
+    const locs = [...read('../public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (m) => m[1],
+    );
+    expect(locs).toEqual(['https://norcalracing.bike/', 'https://norcalracing.bike/privacy.html']);
+  });
+});
