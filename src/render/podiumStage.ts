@@ -79,12 +79,12 @@ export const WHOLE: Framing = { centre: { x: 0.5, y: 0.5 }, width: 0.9, height: 
  */
 export function podiumFraming(aspect: number): Framing {
   return aspect >= 1.15
-    ? { centre: { x: 0.31, y: 0.5 }, width: 0.56, height: 0.96 }
+    ? { centre: { x: 0.31, y: 0.5 }, width: 0.56, height: 0.98 }
     : { centre: { x: 0.5, y: 0.3 }, width: 0.92, height: 0.5 };
 }
 
 /** The tallest the picture gets, metres: the winner's raised hands and marker above, and the carpet and name tags below. */
-export const PICTURE_HEIGHT = 5.5;
+export const PICTURE_HEIGHT = 6.6;
 
 export interface PodiumCamera {
   /** Down the road from the podium, metres. */
@@ -95,6 +95,12 @@ export interface PodiumCamera {
   /** Vertical field of view, degrees. */
   readonly fov: number;
 }
+
+/** The camera's height above the road, and what it looks at above the road at the podium, metres. */
+const CAMERA_HEIGHT = 1.7;
+const LOOK_AT = 2.5;
+/** How high the winner's hands reach above the soles at the top of the cheer, metres (a test measures the pose). */
+export const CHEER_REACH = 3.35;
 
 /** How much of the distance the slow push in takes off, over 8 seconds. */
 const PUSH = 0.05;
@@ -113,7 +119,7 @@ export function podiumCamera(aspect: number, t = 0): PodiumCamera {
   // The push in is part of the shot: the picture fits the zone at its end, so it only ever gets looser.
   const distance = Math.max(forWidth, forHeight) / (1 - PUSH);
   const push = PUSH * distance * Math.min(1, Math.max(0, t) / 8);
-  return { distance: distance - push, height: 1.7, lookAt: 2.0, fov };
+  return { distance: distance - push, height: CAMERA_HEIGHT, lookAt: LOOK_AT, fov };
 }
 
 /** What the screen shows of the wall, in metres from the podium's middle (camera right is +) and up from the road. */
@@ -145,6 +151,13 @@ export function wallWindow(aspect: number, t = 0): WallWindow {
 /** The prize card covers the right 40% of a wide screen: the wall's lettering stays left of it. */
 const CARD_FROM = 0.6;
 
+/** Where the winner's raised hands stand on the wall, seen from the camera: the wall is further off, so they stand higher on it. */
+function handsOnWall(aspect: number, t: number): number {
+  const { distance, height } = podiumCamera(aspect, t);
+  const hands = CARPET_TOP + PODIUM_TOP + CHEER_REACH;
+  return height + (hands - height) * ((distance + WALL_Z) / distance);
+}
+
 /** The part of the wall the layout may use: what is shown, and, on a wide screen, not what the card covers. */
 export function wallView(aspect: number): WallView {
   const window = wallWindow(aspect, 8);
@@ -153,7 +166,9 @@ export function wallView(aspect: number): WallView {
   const toCard = wide ? (CARD_FROM - frame.centre.x) / (1 - frame.centre.x) : 1;
   return {
     shape: wide ? 'wide' : 'tall',
-    top: window.top - 0.15,
+    top: window.top - 0.12,
+    // The hands are highest, on the wall, when the camera is nearest (the end of the push in).
+    floor: Math.max(handsOnWall(aspect, 0), handsOnWall(aspect, 8)) + 0.1,
     halfWidth: Math.min(-window.left, window.right * toCard) - 0.15,
   };
 }

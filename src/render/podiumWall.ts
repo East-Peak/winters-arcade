@@ -28,7 +28,11 @@ export const WALL = { width: 16, height: 10, pixels: { width: 2048, height: 1280
 export interface WallView {
   /** A wide screen shows less above the riders than a tall one: the layout stacks to this. */
   readonly shape: 'wide' | 'tall';
+  /** The highest point of the wall that is shown, with the camera pushed all the way in. */
   readonly top: number;
+  /** The header band stands on this: above the winner's raised hands as the camera sees them. */
+  readonly floor: number;
+  /** Tiles stay inside this, either side of the middle: every one is whole on the screen. */
   readonly halfWidth: number;
 }
 
@@ -55,46 +59,27 @@ export interface WallLayout {
 /** The tile's shape: the atlas's partner tile is 360 x 200. */
 const ASPECT = 360 / 200;
 const MARK_ASPECT = 640 / 287;
-const SPONSOR = { h: 1.15, pitch: 2.5, columns: 5 } as const;
-const PARTNER = { h: 1.0, pitch: 1.9 } as const;
-const GAP = 0.2;
+/** Tiles across the part of the wall that is shown; a row between has one fewer, shifted half a tile. */
+const COLUMNS = 5;
+const ROW_GAP = 0.08;
+/** The grid stops here: below it the boxes stand in front of the wall. */
+const GRID_FLOOR = 1.35;
+const HEADER = 0.9;
+const CLUB_HEADER = 1.4;
 
-const tileOf = (
-  tier: 'sponsor' | 'partner',
-  name: string,
-  roster: Roster,
-  x: number,
-  y: number,
-  h: number,
-): WallItem => ({
-  kind: 'tile',
-  tier,
-  text: name,
-  logo: roster.logos?.[name] ?? null,
-  x,
-  y,
-  w: h * ASPECT,
-  h,
-});
-
-/** `count` slots a pitch apart, ordered from the middle outward (left of the middle first). */
-const slots = (count: number, pitch: number): number[] => {
-  const xs = Array.from({ length: count }, (_, k) => (k - (count - 1) / 2) * pitch);
-  return xs.sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
-};
-
-/** The mark, the race and the club, across the top of the part of the wall that is shown. */
-function header(roster: Roster, view: WallView, top: number, scale: number): WallItem[] {
-  const height = 1.0 * scale;
-  const y = top - height / 2;
+/** The mark, the race and the club, in a band standing on `floor`. */
+function header(roster: Roster, view: WallView, height: number): WallItem[] {
+  const y = view.floor + height / 2;
   const half = view.halfWidth - 0.1;
   const { brand } = roster;
   const name = brand?.credit ? `${brand.credit} ${roster.presenter}` : roster.presenter;
-  if (!brand)
+  if (!brand) {
     return [{ kind: 'event', text: roster.presenter, x: 0, y, w: half * 2, h: height * 0.62 }];
+  }
   const markW = height * MARK_ASPECT;
   const textFrom = -half + markW + 0.4;
   const textW = half - textFrom;
+  const top = view.floor + height;
   return [
     { kind: 'mark', text: brand.mark, x: -half + markW / 2, y, w: markW, h: height },
     {
@@ -117,45 +102,42 @@ function header(roster: Roster, view: WallView, top: number, scale: number): Wal
 }
 
 /**
- * Everything on the wall, or null for a race with no roster (it keeps its plain backdrop). Items
- * are listed from the middle of the wall outward, so the first of a name is the one nearest the
- * riders. Sponsors stand on the row under the header, larger; the partners on the rows under them.
+ * Everything on the wall, or null for a race with no roster (it keeps its plain backdrop). The
+ * header band stands on `view.floor`, above the winner's raised hands. Under it is a step-and-repeat:
+ * a grid of small tiles, every name coming round again and again so one of its tiles is always
+ * clear of the riders; rows alternate between a full row and a row of one fewer, shifted half a
+ * tile. The grid is as wide as the screen shows, so no tile is cut at the edge of it.
  */
 export function wallLayout(roster: Roster | null, view: WallView): WallLayout | null {
   if (!roster) return null;
-  const names = roster.sponsors.length + roster.partners.length;
-  const top = view.top;
-  const items = header(roster, view, top, names === 0 ? 1.5 : 1);
-  if (names === 0) return { items };
-  let cursor = top - (roster.brand ? (names === 0 ? 1.5 : 1) : 0.62) - 0.2;
-  if (roster.sponsors.length > 0) {
-    const y = cursor - SPONSOR.h / 2;
-    // The winner stands in front of the middle. A tall screen shows the row above the riders' heads,
-    // so a tile may stand there; a wide one has the row behind the winner's head, so the first
-    // sponsors go either side of the middle, and the third is at the edge of what is shown.
-    const order =
-      view.shape === 'tall'
-        ? [-1, 1, 0, -2, 2].map((k) => k * SPONSOR.pitch)
-        : [-0.5, 0.5, -1.5, 1.5].map((k) => k * (SPONSOR.pitch - 0.2));
-    order.forEach((x, i) => {
-      const name = roster.sponsors[i % roster.sponsors.length] as string;
-      items.push(tileOf('sponsor', name, roster, x, y, SPONSOR.h));
-    });
-    cursor = y - SPONSOR.h / 2 - GAP;
-  }
-  const partners = roster.partners;
-  if (partners.length > 0) {
-    // Tall: rows of four under one another; wide: one long row, the first four in the middle.
-    const perRow = view.shape === 'tall' ? 4 : partners.length;
-    for (let from = 0; from < partners.length; from += perRow) {
-      const row = partners.slice(from, from + perRow);
-      const y = cursor - PARTNER.h / 2;
-      slots(perRow, PARTNER.pitch)
-        .slice(0, row.length)
-        .forEach((x, i) =>
-          items.push(tileOf('partner', row[i] as string, roster, x, y, PARTNER.h)),
-        );
-      cursor = y - PARTNER.h / 2 - GAP;
+  const names = [...roster.sponsors, ...roster.partners];
+  const height = names.length === 0 ? CLUB_HEADER : roster.brand ? HEADER : 0.55;
+  const items = header(roster, view, height);
+  if (names.length === 0) return { items };
+  const pitch = (view.halfWidth * 2) / COLUMNS;
+  const w = pitch * 0.9;
+  const h = w / ASPECT;
+  const rowPitch = h + ROW_GAP;
+  // Enough rows for every name to come round twice, as many as there is wall for.
+  const wanted = Math.ceil((names.length * 2) / (COLUMNS - 0.5));
+  const room = Math.floor((view.floor - 0.12 - GRID_FLOOR) / rowPitch);
+  const rows = Math.max(1, Math.min(wanted, room));
+  let next = 0;
+  for (let r = 0; r < rows; r++) {
+    const across = r % 2 === 0 ? COLUMNS : COLUMNS - 1;
+    const y = view.floor - 0.12 - h / 2 - r * rowPitch;
+    for (let c = 0; c < across; c++) {
+      const name = names[next++ % names.length] as string;
+      items.push({
+        kind: 'tile',
+        tier: roster.sponsors.includes(name) ? 'sponsor' : 'partner',
+        text: name,
+        logo: roster.logos?.[name] ?? null,
+        x: (c - (across - 1) / 2) * pitch,
+        y,
+        w,
+        h,
+      });
     }
   }
   return { items };

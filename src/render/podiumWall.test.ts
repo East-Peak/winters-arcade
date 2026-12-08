@@ -10,8 +10,8 @@ import {
 } from './podiumWall';
 import { PALETTE } from './palette';
 
-const WIDE: WallView = { shape: 'wide', top: 5.7, halfWidth: 3.7 };
-const TALL: WallView = { shape: 'tall', top: 9.4, halfWidth: 3.85 };
+const WIDE: WallView = { shape: 'wide', top: 6.3, floor: 5.2, halfWidth: 3.3 };
+const TALL: WallView = { shape: 'tall', top: 6.6, floor: 5.2, halfWidth: 3.05 };
 const FULL = rosterFor('winters') as Roster;
 const brand = FULL.brand as NonNullable<Roster['brand']>;
 /** A club that has told us its colors and mark, and has no sponsors yet. */
@@ -75,38 +75,63 @@ describe.each([
     );
   });
 
-  it('makes every tile of a tier the same size, sponsors larger, and the logos not stretched', () => {
+  it('repeats: every sponsor and partner appears at least twice, and no name twice in a row', () => {
     const all = tiles(wallLayout(FULL, view)!.items);
-    const size = (tier: string) => [
-      ...new Set(
-        all.filter((i) => i.tier === tier).map((i) => `${i.w.toFixed(3)}x${i.h.toFixed(3)}`),
-      ),
-    ];
-    expect(size('sponsor')).toHaveLength(1);
-    expect(size('partner')).toHaveLength(1);
-    const s = all.find((i) => i.tier === 'sponsor') as WallItem;
-    const p = all.find((i) => i.tier === 'partner') as WallItem;
-    expect(s.h).toBeGreaterThan(p.h);
-    // The tile is the shape of the atlas's tile (360 x 200), whatever its size.
-    expect(s.w / s.h).toBeCloseTo(1.8, 2);
-    expect(p.w / p.h).toBeCloseTo(1.8, 2);
+    const count = new Map<string, number>();
+    for (const t of all) count.set(t.text ?? '', (count.get(t.text ?? '') ?? 0) + 1);
+    for (const name of [...FULL.sponsors, ...FULL.partners]) {
+      expect(count.get(name) ?? 0, name).toBeGreaterThanOrEqual(2);
+    }
+    // Neither beside nor above the same name.
+    const rows = [...new Set(all.map((t) => t.y.toFixed(3)))].sort().reverse();
+    rows.forEach((y, r) => {
+      const row = all.filter((t) => t.y.toFixed(3) === y).sort((p, q) => p.x - q.x);
+      row.slice(1).forEach((t, i) => expect(t.text).not.toBe(row[i]!.text));
+      const below = all.filter((t) => t.y.toFixed(3) === rows[r + 1]);
+      for (const t of row) {
+        const under = below.find((u) => Math.abs(u.x - t.x) < t.w / 2);
+        if (under) expect(under.text).not.toBe(t.text);
+      }
+    });
+  });
+
+  it('keeps every tile one size and the shape of its logo tile, so no logo is stretched', () => {
+    const all = tiles(wallLayout(FULL, view)!.items);
+    expect(new Set(all.map((t) => `${t.w.toFixed(3)}x${t.h.toFixed(3)}`)).size).toBe(1);
+    expect(all[0]!.w / all[0]!.h).toBeCloseTo(1.8, 2);
+  });
+
+  it('staggers the rows: a row of tiles is shifted half a tile against the one above', () => {
+    const all = tiles(wallLayout(FULL, view)!.items);
+    const rows = [...new Set(all.map((t) => t.y.toFixed(3)))].sort().reverse();
+    const xs = (y: string) => all.filter((t) => t.y.toFixed(3) === y).map((t) => t.x);
+    rows.slice(1).forEach((y, i) => {
+      const above = xs(rows[i] as string);
+      const here = xs(y);
+      expect(here.length).not.toBe(above.length);
+      for (const x of here) expect(above.every((a) => Math.abs(a - x) > 0.1)).toBe(true);
+    });
   });
 
   it('spaces the tiles of a row evenly, with a gap between them', () => {
     const all = tiles(wallLayout(FULL, view)!.items);
-    for (const tier of ['sponsor', 'partner']) {
-      const rows = new Map<string, WallItem[]>();
-      for (const t of all.filter((i) => i.tier === tier)) {
-        rows.set(t.y.toFixed(3), [...(rows.get(t.y.toFixed(3)) ?? []), t]);
+    const rows = new Map<string, WallItem[]>();
+    for (const t of all) rows.set(t.y.toFixed(3), [...(rows.get(t.y.toFixed(3)) ?? []), t]);
+    for (const row of rows.values()) {
+      const xs = row.map((t) => t.x).sort((a, b) => a - b);
+      const gaps = xs.slice(1).map((x, i) => x - (xs[i] as number));
+      for (const g of gaps) {
+        expect(g).toBeCloseTo(gaps[0] as number, 6);
+        expect(g).toBeGreaterThan(row[0]!.w);
       }
-      for (const row of rows.values()) {
-        const xs = row.map((t) => t.x).sort((a, b) => a - b);
-        const gaps = xs.slice(1).map((x, i) => x - (xs[i] as number));
-        for (const g of gaps) {
-          expect(g).toBeCloseTo(gaps[0] as number, 6);
-          expect(g).toBeGreaterThan(row[0]!.w);
-        }
-      }
+    }
+  });
+
+  it('keeps every tile whole: inside the wall, and inside what the screen shows of it', () => {
+    for (const t of tiles(wallLayout(FULL, view)!.items)) {
+      expect(box(t).l, t.text).toBeGreaterThanOrEqual(-view.halfWidth);
+      expect(box(t).r, t.text).toBeLessThanOrEqual(view.halfWidth);
+      expect(box(t).r, t.text).toBeLessThanOrEqual(WALL.width / 2);
     }
   });
 
@@ -129,41 +154,12 @@ describe.each([
     );
   });
 
-  it('puts the header above the sponsors and the sponsors above the partners', () => {
+  it('puts the header band above the floor it is given, and the tiles below it', () => {
     const items = wallLayout(FULL, view)!.items;
-    const low = (pred: (i: WallItem) => boolean) =>
-      Math.min(...items.filter(pred).map((i) => box(i).b));
-    const high = (pred: (i: WallItem) => boolean) =>
-      Math.max(...items.filter(pred).map((i) => box(i).t));
-    const head = (i: WallItem) => i.kind !== 'tile';
-    expect(low(head)).toBeGreaterThanOrEqual(high((i) => i.tier === 'sponsor'));
-    expect(low((i) => i.tier === 'sponsor')).toBeGreaterThanOrEqual(
-      high((i) => i.tier === 'partner'),
-    );
-  });
-
-  it('keeps the header, and the middle of each of the three sponsors, in the part of the wall the screen always shows', () => {
-    const items = wallLayout(FULL, view)!.items;
-    const topOf = Math.max(...items.map((i) => box(i).t));
-    expect(topOf).toBeLessThanOrEqual(view.top);
-    const core = items.filter((i) => i.kind !== 'tile' || i.tier === 'sponsor');
-    const first = new Map<string, WallItem>();
-    for (const i of core) if (!first.has(i.text ?? '')) first.set(i.text ?? '', i);
-    // A name is shown when the middle of its tile is: the logo sits in the middle of the tile.
-    for (const i of first.values())
-      expect(Math.abs(i.x), i.text).toBeLessThanOrEqual(view.halfWidth);
-  });
-});
-
-describe('the wall layout on a tall screen', () => {
-  it('keeps all eleven names inside the width of the screen', () => {
-    const items = tiles(wallLayout(FULL, TALL)!.items);
-    const seen = new Set<string>();
-    for (const i of items) {
-      if (box(i).l >= -TALL.halfWidth - 1e-9 && box(i).r <= TALL.halfWidth + 1e-9)
-        seen.add(i.text ?? '');
-    }
-    expect([...seen].sort()).toEqual([...FULL.sponsors, ...FULL.partners].sort());
+    const head = items.filter((i) => i.kind !== 'tile');
+    expect(Math.min(...head.map((i) => box(i).b))).toBeGreaterThanOrEqual(view.floor - 1e-9);
+    expect(Math.max(...tiles(items).map((i) => box(i).t))).toBeLessThanOrEqual(view.floor);
+    expect(Math.max(...items.map((i) => box(i).t))).toBeLessThanOrEqual(view.top);
   });
 });
 
