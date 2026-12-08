@@ -118,6 +118,15 @@
       "maxHeightM": 27
     },
     {
+      "id": "oakland-grand-prix",
+      "name": "Oakland Grand Prix",
+      "shape": "loop",
+      "lapM": 1029.0884541813305,
+      "climbM": 7.199999999999997,
+      "source": "route",
+      "maxHeightM": 4
+    },
+    {
       "id": "pescadero",
       "name": "Pescadero Coastal Classic, classic lap",
       "shape": "loop",
