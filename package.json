@@ -26,6 +26,7 @@
     "size": "node scripts/check-size.mjs",
     "balance": "node scripts/balance.mjs",
     "course:draft": "node scripts/course-draft.mjs",
+    "course:route": "node scripts/course-route.mjs",
     "course:sheet": "node scripts/course-sheet.mjs",
     "styles": "node scripts/styles.mjs",
     "league": "node scripts/league.mjs",
