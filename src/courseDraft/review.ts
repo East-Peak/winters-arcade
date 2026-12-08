@@ -105,7 +105,12 @@ function mapSvg({ draft, road }: ReviewInput): string {
     (p, i) =>
       `<g class="mark ${p.cls}" data-real-m="${Math.round(p.real)}"><circle cx="${n((markers[i] as Marker).x)}" cy="${n((markers[i] as Marker).y)}" r="4.5"/></g>`,
   );
-  const placedLabels = layoutLabels(markers, MAP, obstacles);
+  const placedLabels = layoutLabels(
+    markers,
+    MAP,
+    obstacles,
+    road.points.map((p) => at(p)),
+  );
   const arrowAts = placeArrows(ARROWS, draft.lapRealM, xy, [
     ...obstacles,
     ...placedLabels.map((l) => l.box),

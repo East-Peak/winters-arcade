@@ -168,3 +168,52 @@ describe('placeArrows', () => {
     expect(placeArrows(4, 1000, at, [label])).toEqual(placeArrows(4, 1000, at, [label]));
   });
 });
+
+describe('layoutLabels and the route', () => {
+  const bounds = { w: 640, h: 440 };
+  const inBox = (b: Box, p: { x: number; y: number }): boolean =>
+    p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+  /** Points every 2 px along a polyline. */
+  const dense = (pts: readonly { x: number; y: number }[]) =>
+    pts.slice(1).flatMap((b, i) => {
+      const a = pts[i]!;
+      const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+      return Array.from({ length: n + 1 }, (_, k) => ({
+        x: a.x + ((b.x - a.x) * k) / n,
+        y: a.y + ((b.y - a.y) * k) / n,
+      }));
+    });
+
+  it('never lays a label across the route line', () => {
+    const route = [
+      { x: 100, y: 200 },
+      { x: 560, y: 200 },
+    ];
+    const [l] = layoutLabels(
+      [{ x: 300, y: 200, text: 'Finish · Finish banner' }],
+      bounds,
+      [],
+      route,
+    );
+    for (const p of dense(route)) expect(inBox(l!.box, p)).toBe(false);
+    expect(l!.leader).not.toBeNull();
+    expect(Math.abs(l!.ty - 204)).toBeLessThanOrEqual(30);
+  });
+
+  it('prefers the side of its marker away from the road', () => {
+    // The road leaves the marker up and to the right; the right-hand label would sit beside it.
+    const route = [
+      { x: 300, y: 200 },
+      { x: 400, y: 100 },
+    ];
+    const [l] = layoutLabels([{ x: 300, y: 200, text: 'Briones Dam' }], bounds, [], route);
+    expect(l!.anchor).toBe('end');
+    for (const p of dense(route)) expect(inBox(l!.box, p)).toBe(false);
+  });
+
+  it('is unchanged with no route given', () => {
+    const [l] = layoutLabels([{ x: 300, y: 200, text: 'Feed' }], bounds);
+    expect(l!.anchor).toBe('start');
+    expect(l!.leader).toBeNull();
+  });
+});

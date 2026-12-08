@@ -163,6 +163,37 @@ describe('renderReview', () => {
     for (const a of arrows) for (const o of [...labels, ...dots]) expect(hit(a, o)).toBe(false);
   });
 
+  it('keeps every label off the route line', () => {
+    const html = renderReview({ draft, road, flags: [] });
+    const map = html.slice(html.indexOf('<svg class="map"'), html.indexOf('</svg>'));
+    const route = [...map.matchAll(/<polyline points="([^"]+)"/g)].flatMap((m) => {
+      const xy = m[1]!.split(' ').map((p) => p.split(',').map(Number) as [number, number]);
+      return xy.slice(1).flatMap((b, i) => {
+        const a = xy[i]!;
+        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+        return Array.from({ length: n + 1 }, (_, k) => ({
+          x: a[0] + ((b[0] - a[0]) * k) / n,
+          y: a[1] + ((b[1] - a[1]) * k) / n,
+        }));
+      });
+    });
+    const labels = [
+      ...map.matchAll(
+        /<text class="label" x="([\d.]+)" y="([\d.]+)" text-anchor="(\w+)">([^<]*)</g,
+      ),
+    ];
+    expect(labels.length).toBeGreaterThan(0);
+    for (const m of labels) {
+      const w = m[4]!.length * CHAR_W;
+      const x0 = m[3] === 'end' ? Number(m[1]) - w : Number(m[1]);
+      const box = { x0, y0: Number(m[2]) - 10, x1: x0 + w, y1: Number(m[2]) + 2 };
+      const onRoute = route.some(
+        (p) => p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1,
+      );
+      expect(onRoute, m[4]).toBe(false);
+    }
+  });
+
   it('gives markers that sit together one label', () => {
     // The KOM (game 200 is real 1600) and nothing else near: separate. The finish banner is not here.
     expect(html).toContain('>KOM<');

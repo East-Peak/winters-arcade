@@ -62,6 +62,32 @@ const ARROW_HALF = 9;
 
 const hit = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
+/** A label box within this many px of the route line is "beside the road". */
+const ROUTE_NEAR = 5;
+/** Tries (nearest first) a beside-the-road label must beat; one try is one step of the search. */
+const NEAR_ROUTE_COST = 6;
+
+/** Points every 2 px or less along a polyline, so a box test needs no segment arithmetic. */
+function densify(
+  pts: readonly { readonly x: number; readonly y: number }[],
+): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1] as { x: number; y: number };
+    const b = pts[i] as { x: number; y: number };
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+    for (let k = 0; k <= n; k++) {
+      out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+    }
+  }
+  return out;
+}
+const touches = (line: readonly { x: number; y: number }[], b: Box, margin: number): boolean =>
+  line.some(
+    (p) =>
+      p.x >= b.x0 - margin && p.x <= b.x1 + margin && p.y >= b.y0 - margin && p.y <= b.y1 + margin,
+  );
+
 /**
  * One label per cluster of markers (texts joined with " · "), each placed beside its marker where
  * it overlaps no other label, no marker dot, no obstacle, and stays inside the picture.
@@ -70,7 +96,9 @@ export function layoutLabels(
   markers: readonly Marker[],
   bounds: { readonly w: number; readonly h: number },
   obstacles: readonly Box[] = [],
+  route: readonly { readonly x: number; readonly y: number }[] = [],
 ): PlacedLabel[] {
+  const line = densify(route);
   const clusters: { x: number; y: number; texts: string[] }[] = [];
   for (const m of markers) {
     const near = clusters.find((c) => Math.hypot(c.x - m.x, c.y - m.y) <= CLUSTER_PX);
@@ -109,10 +137,17 @@ export function layoutLabels(
     };
     const inside = (b: Box): boolean =>
       b.x0 >= 0 && b.x1 <= bounds.w && b.y0 >= 0 && b.y1 <= bounds.h;
+    // Nearest to the marker wins, but a label beside the road costs more than one away from it.
+    const cost = (l: PlacedLabel, order: number): number =>
+      order + (touches(line, l.box, ROUTE_NEAR) ? NEAR_ROUTE_COST : 0);
     const chosen =
       tries
-        .map(([a, dy]) => candidate(a, dy))
-        .find((l) => inside(l.box) && !taken.some((t) => hit(l.box, t))) ?? candidate('start', 0);
+        .map(([a, dy], order) => ({ l: candidate(a, dy), order }))
+        .filter(
+          ({ l }) => inside(l.box) && !taken.some((t) => hit(l.box, t)) && !touches(line, l.box, 0),
+        )
+        .sort((a, b) => cost(a.l, a.order) - cost(b.l, b.order) || a.order - b.order)[0]?.l ??
+      candidate('start', 0);
     taken.push(chosen.box);
     return chosen;
   });
