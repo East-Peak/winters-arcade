@@ -1,6 +1,7 @@
 import type { SetPiece } from '../track/course';
 import type { SectorConfig } from '../track/types';
 import { MIN_SECTOR_GAME_M } from './mapping';
+import { WINDOW_STEPS, steepestUphill, windows } from './grades';
 import type { RoadFile } from './types';
 
 /**
@@ -10,7 +11,6 @@ import type { RoadFile } from './types';
 export const REFERENCE_SPEED_MS = 25;
 /** A road reads as climbing where it gains this much over 300 m. */
 const CLIMB_GRADE = 0.03;
-const WINDOW_STEPS = 3;
 const KOM_FINISH_CLEAR = 100;
 const LAP_RATIO: readonly [number, number] = [0.75, 1.33];
 const GAP_RATIO = 1.25;
@@ -37,15 +37,6 @@ export interface SectorRow {
   readonly capped: boolean;
 }
 
-/** Uphill grade (rise over run) over each 300 m window that starts at a road point, with where it starts. */
-function windows(road: RoadFile): { m: number; grade: number }[] {
-  const p = road.points;
-  return p.slice(0, Math.max(0, p.length - WINDOW_STEPS)).map((a, i) => {
-    const b = p[i + WINDOW_STEPS] as (typeof p)[number];
-    return { m: a.m, grade: (b.ele - a.ele) / (b.m - a.m) };
-  });
-}
-
 function heightAt(road: RoadFile, m: number): number {
   const p = road.points;
   const last = p[p.length - 1] as (typeof p)[number];
@@ -57,12 +48,8 @@ function heightAt(road: RoadFile, m: number): number {
 }
 
 export function sectorRows(road: RoadFile, sectors: readonly SectorConfig[]): SectorRow[] {
-  const all = windows(road);
   return sectors.map((s) => {
-    const inside = all.filter(
-      (w) => w.m >= s.realStartM && w.m + WINDOW_STEPS * road.step_m <= s.realEndM,
-    );
-    const realMax = Math.max(0, ...inside.map((w) => w.grade));
+    const realMax = steepestUphill(road, s.realStartM, s.realEndM);
     const gameMax = Math.min(s.maxGrade, s.gradeScale * realMax);
     return {
       name: s.name,

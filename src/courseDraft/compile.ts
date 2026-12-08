@@ -59,7 +59,7 @@ export interface Draft {
 /** The draft course: sectors from the table, stock pieces by rule, then the hand touches. Deterministic. */
 export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const facts = resolveFacts(source, road.length_m);
-  const sectors = buildSectors(facts);
+  const sectors = buildSectors(facts, road);
   const toGame = (realM: number): number => Math.round(realToGame(sectors, realM));
   const lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
 

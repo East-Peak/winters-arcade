@@ -1,5 +1,7 @@
 import type { SectorConfig } from '../track/types';
+import { steepestUphill } from './grades';
 import type { Facts, SectionKind } from './source';
+import type { RoadFile } from './types';
 
 /** What a section kind becomes as a sector: how many game metres a real metre gets, and the scales. */
 export interface KindRow {
@@ -71,8 +73,34 @@ export const MIN_SECTOR_GAME_M = 100;
 /** The sector that ends at the feed zone holds the 300 m feed piece, as Winters' own feed sector does. */
 export const FEED_SECTOR_MIN_GAME_M = 300;
 
-/** One sector per section, contiguous in game and real metres. Game lengths round to ten metres. */
-export function buildSectors(facts: Facts): SectorConfig[] {
+/** A sector's steepest stretch is aimed this far under its grade cap, so it is shown, not flattened. */
+const CAP_HEADROOM = 0.95;
+
+/**
+ * The grade scale for a steepness: the table's, brought down only as far as keeps the steepest 300 m
+ * under the cap, to a tenth, and never under 1 (the road itself). Winters' shipped scales (3.2 on a
+ * climb, 1.5 elsewhere) are plain table values with no such fit: Cantelow's own 10.1 % reaches the
+ * 16 % cap at 3.2, as every steep climb does.
+ */
+function fitScale(row: KindRow, steepest: number): number {
+  if (steepest <= 0) return row.gradeScale;
+  const room = Math.floor(((CAP_HEADROOM * row.maxGrade) / steepest) * 10) / 10;
+  return Math.max(1, Math.min(row.gradeScale, room));
+}
+
+/** Climbs and kickers share one scale, so the order of steepness between them is the road's. */
+const CLIMBING: readonly SectionKind[] = ['climb', 'kicker'];
+
+/**
+ * One sector per section, contiguous in game and real metres. Game lengths round to ten metres.
+ * The grade scale is chosen per sector from the road: one shared scale for every climb (the
+ * steepest of them lands under the cap), the table's scale brought down for any other sector that
+ * would reach its cap.
+ */
+export function buildSectors(facts: Facts, road: RoadFile): SectorConfig[] {
+  const steepest = (s: Facts['sections'][number]): number => steepestUphill(road, s.fromM, s.toM);
+  const climbing = facts.sections.filter((s) => CLIMBING.includes(s.kind));
+  const climbScale = fitScale(KIND_TABLE.climb, Math.max(0, ...climbing.map(steepest)));
   const sectors: SectorConfig[] = [];
   let game = 0;
   for (const s of facts.sections) {
@@ -87,7 +115,7 @@ export function buildSectors(facts: Facts): SectorConfig[] {
       realEndM: Math.round(s.toM),
       turnScale: row.turnScale,
       maxCurvature: row.maxCurvature,
-      gradeScale: row.gradeScale,
+      gradeScale: CLIMBING.includes(s.kind) ? climbScale : fitScale(row, steepest(s)),
       maxGrade: row.maxGrade,
       musicLift: row.musicLift,
     });

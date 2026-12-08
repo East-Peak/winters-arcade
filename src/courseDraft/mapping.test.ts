@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import berkeley from '../../courses-src/berkeley-hills/course.json';
 import { WINTERS_COURSE } from '../track/courses/winters';
@@ -9,10 +10,20 @@ import {
   gameToReal,
   realToGame,
 } from './mapping';
+import { lapTrack, parseGpx } from './gpx';
+import { steepestUphill } from './grades';
+import { resample } from './resample';
 import { parseSource, resolveFacts } from './source';
+import type { RoadFile } from './types';
+
+const gpx = readFileSync(
+  new URL('../../courses-src/berkeley-hills/route.gpx', import.meta.url),
+  'utf8',
+);
+const road = resample(lapTrack(parseGpx(gpx), 'Berkeley Hills Road Race, one lap').points, 100);
 
 const facts = resolveFacts(parseSource(berkeley), 30116);
-const sectors = buildSectors(facts);
+const sectors = buildSectors(facts, road);
 const wintersSector = (name: string) => WINTERS_COURSE.sectors.find((s) => s.name === name)!;
 
 describe('the table by kind', () => {
@@ -87,7 +98,7 @@ describe('buildSectors', () => {
 
   it('takes the scales from the kind of the section', () => {
     const mama = sectors.find((s) => s.name === 'mama-bear')!;
-    expect(mama).toMatchObject({ turnScale: 0.5, gradeScale: 3.2, maxGrade: 0.16 });
+    expect(mama).toMatchObject({ turnScale: 0.5, maxGrade: 0.16 });
     const descent = sectors.find((s) => s.name === 'briones-descent')!;
     expect(descent).toMatchObject({ turnScale: 1, maxCurvature: 1 / 70, musicLift: 2 });
   });
@@ -123,11 +134,51 @@ describe('buildSectors', () => {
     expect(feedSector.gameEnd - feedSector.gameStart).toBeGreaterThanOrEqual(
       FEED_SECTOR_MIN_GAME_M,
     );
-    const short = buildSectors({
-      ...facts,
-      feedM: facts.sections[0]!.toM,
-    });
+    const short = buildSectors({ ...facts, feedM: facts.sections[0]!.toM }, road);
     expect(short[0]!.gameEnd - short[0]!.gameStart).toBeGreaterThanOrEqual(FEED_SECTOR_MIN_GAME_M);
+  });
+});
+
+describe('grade scale by sector', () => {
+  const byName = (n: string) => sectors.find((s) => s.name === n)!;
+  const realMax = (n: string) => {
+    const s = byName(n);
+    return steepestUphill(road, s.realStartM, s.realEndM);
+  };
+  const climbs = ['castro-ranch-road', 'mama-bear', 'papa-bear', 'baby-bear'];
+
+  it('lands every Berkeley climb under the grade cap, none flattened to it', () => {
+    for (const n of climbs) {
+      const s = byName(n);
+      expect(s.gradeScale * realMax(n)).toBeLessThan(s.maxGrade);
+    }
+  });
+
+  it('keeps the order of steepness between the climbs true to the road', () => {
+    const shown = (n: string) => byName(n).gradeScale * realMax(n);
+    const byRoad = [...climbs].sort((a, b) => realMax(a) - realMax(b));
+    const byGame = [...climbs].sort((a, b) => shown(a) - shown(b));
+    expect(byGame).toEqual(byRoad);
+    expect(new Set(climbs.map((n) => shown(n).toFixed(3))).size).toBe(climbs.length);
+  });
+
+  it('never goes above the table scale, nor below the road itself', () => {
+    for (const s of sectors) {
+      const row = KIND_TABLE[facts.sections.find((x) => x.id === s.name)!.kind];
+      expect(s.gradeScale).toBeLessThanOrEqual(row.gradeScale);
+      expect(s.gradeScale).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('keeps the table scale where the road is gentle enough already', () => {
+    const flat: RoadFile = {
+      ...road,
+      points: road.points.map((p) => ({ ...p, ele: 100 + p.m * 0.01 })),
+    };
+    for (const s of buildSectors(facts, flat)) {
+      const row = KIND_TABLE[facts.sections.find((x) => x.id === s.name)!.kind];
+      expect(s.gradeScale).toBe(row.gradeScale);
+    }
   });
 });
 
