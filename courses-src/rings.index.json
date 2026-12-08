@@ -235,6 +235,15 @@
       "maxHeightM": 108
     },
     {
+      "id": "san-francisco-grand-prix",
+      "name": "San Francisco Grand Prix",
+      "shape": "loop",
+      "lapM": 15551.819705505022,
+      "climbM": 257.09999999999985,
+      "source": "route",
+      "maxHeightM": 75
+    },
+    {
       "id": "sand-city-criterium",
       "name": "Sand City Criterium",
       "shape": "loop",
