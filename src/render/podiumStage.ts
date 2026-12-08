@@ -168,7 +168,7 @@ export function wallView(aspect: number): WallView {
     shape: wide ? 'wide' : 'tall',
     top: window.top - 0.12,
     // The hands are highest, on the wall, when the camera is nearest (the end of the push in).
-    floor: Math.max(handsOnWall(aspect, 0), handsOnWall(aspect, 8)) + 0.1,
+    floor: Math.max(handsOnWall(aspect, 0), handsOnWall(aspect, 8)) + 0.3,
     halfWidth: Math.min(-window.left, window.right * toCard) - 0.15,
   };
 }
@@ -330,12 +330,9 @@ export function poseOnPodium(
     fore.position.copy(elbow);
     fore.quaternion.copy(quatFromDown(new Vector3(...arm.hand).sub(elbow)));
   });
-  // The player's marker rides above the head, bobbing.
+  // The player's marker stays hidden: it would cover the race title, and the name tag says who is who.
   const marker = actor.lean.getObjectByName('marker');
-  if (marker) {
-    marker.visible = true;
-    marker.position.y = hipY + 1.15 + Math.sin(t * 5 + phase) * 0.06;
-  }
+  if (marker) marker.visible = false;
 }
 
 // ---------------------------------------------------------------------------------------------

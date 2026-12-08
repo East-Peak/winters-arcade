@@ -212,6 +212,14 @@ describe('the sponsor wall', () => {
     },
   );
 
+  it('does not draw the overhead marker on the podium: the name tag says which rider is the player', () => {
+    const actor = createRider(1, true, 'round', 0.5);
+    expect(actor.lean.getObjectByName('marker')).toBeDefined();
+    standUp(actor);
+    poseOnPodium(actor, 'cheer', 0.3, 0);
+    expect(actor.lean.getObjectByName('marker')?.visible ?? false).toBe(false);
+  });
+
   it.each(widths)(
     'puts the header band above the raised hands of the cheering winner, as the camera sees them (aspect %f)',
     (aspect) => {
@@ -232,13 +240,13 @@ describe('the sponsor wall', () => {
       const bottom = Math.min(
         ...layout.items.filter((i) => i.kind !== 'tile').map((i) => i.y - i.h / 2),
       );
-      expect(bottom).toBeGreaterThan(hands);
+      expect(bottom).toBeGreaterThan(hands + 0.15);
       // A wall behind the riders magnifies them about the camera's height: seen from there, their
       // hands stand higher on it. The band clears them at every moment of the push in.
       for (const t of [0, 8]) {
         const { distance, height } = podiumCamera(aspect, t);
         const onWall = height + (hands - height) * ((distance + WALL_Z) / distance);
-        expect(bottom, `t=${t}`).toBeGreaterThan(onWall);
+        expect(bottom, `t=${t}`).toBeGreaterThan(onWall + 0.15);
       }
     },
   );
