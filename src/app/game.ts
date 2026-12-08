@@ -20,6 +20,9 @@ import type { Presenter } from './presenter';
 import type { RaceReactions, Reaction } from './raceEffects';
 import { isLegal, nextScreen, type ScreenEvent, type ScreenState } from './screenFlow';
 
+/** The title's world follows the highlight once it has rested this long, ms. */
+export const PREVIEW_REST_MS = 350;
+
 /** The results appear this long after the line (or the third whistle). */
 export const RESULTS_DELAY_MS = 900;
 /** A disqualification lingers longer, so the ref's last line can be read. */
@@ -168,6 +171,7 @@ export function createGame(deps: GameDeps): Game {
   let runs = 0;
   let audioReady = false;
   let cancelDelay: (() => void) | null = null;
+  let cancelPreview: (() => void) | null = null;
 
   /** Take `event` if this screen has a use for it. */
   const move = (event: ScreenEvent): boolean => {
@@ -191,6 +195,7 @@ export function createGame(deps: GameDeps): Game {
     onRegister: () => deps.tracker.track('register'),
     ...(deps.onFeedback && { onFeedback: deps.onFeedback }),
     windLine: (id) => windLine(windOf(id)),
+    onHighlight: (id) => previewCourse(id),
   };
   const pauseHandlers: PauseHandlers = {
     onResume: () => game.resume(),
@@ -221,6 +226,27 @@ export function createGame(deps: GameDeps): Game {
     cancelDelay = null;
     audio.stopMusic();
     audioReady = false;
+  }
+
+  /**
+   * The world behind the title is the course the highlight rests on: a highlight that has stood
+   * this long brings the world to it, so moving through a list builds none on the way.
+   */
+  function previewCourse(id: CourseId): void {
+    cancelPreview?.();
+    cancelPreview = null;
+    if (screen !== 'title' || (id === course && lapsOn(id) === laps)) return;
+    cancelPreview = deps.after(() => {
+      cancelPreview = null;
+      const wanted = lapsOn(id);
+      if (screen !== 'title' || (id === course && wanted === laps)) return;
+      course = id;
+      laps = wanted;
+      deps.activate(id, wanted);
+      // The demo rider behind the title is on the new road.
+      race = deps.newRace(windOf(course), wildOf(course));
+      shown = race;
+    }, PREVIEW_REST_MS);
   }
 
   /** The pause menu is going away, whichever way: clocks and sound go again, held input is dropped. */
@@ -322,6 +348,8 @@ export function createGame(deps: GameDeps): Game {
 
     start(picked = course) {
       if (!move('start')) return;
+      cancelPreview?.();
+      cancelPreview = null;
       cancelPending();
       // A different course, or the same over other laps, is a different world: it is all rebuilt
       // before the race is made.

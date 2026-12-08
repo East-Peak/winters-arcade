@@ -34,6 +34,8 @@ export interface ScreenHandlers {
   lapsChosen?(): boolean;
   /** Pick a number of laps for the next race. */
   onLaps?(laps: number): void;
+  /** The course now highlighted moved (not the first showing): the game may bring its world to it once it rests. */
+  onHighlight?(course: CourseId): void;
   /** Start a race on this course. */
   onStart(course: CourseId): void;
   onReplay(): void;
@@ -364,6 +366,8 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   });
   // The BOOST row says where boosts come from on the course on offer, so it follows the pick.
   let boostRow: Text | null = null;
+  // The first showing is the course already on offer: only a later move is a highlight to follow.
+  let titleReady = false;
   const howto = el(
     'ul',
     'howto',
@@ -412,6 +416,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   /** The course on offer: the highlight, the line and the blurb all follow it. */
   function pick(id: CourseId): void {
     picked = id;
+    if (titleReady) handlers.onHighlight?.(id);
     const group = groupOf(id);
     group.active = id;
     real.paint(id);
@@ -435,6 +440,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     if (boostRow) boostRow.data = boostText(id, handlers.touch === true);
   }
   pick(picked);
+  titleReady = true;
   const screen = el(
     'section',
     'screen',

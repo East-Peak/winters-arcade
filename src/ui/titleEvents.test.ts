@@ -197,3 +197,42 @@ describe('a list of events longer than the space', () => {
     expect(s.querySelectorAll('.laps')).toHaveLength(1);
   });
 });
+
+describe('the small print follows the highlight', () => {
+  const wind = (s: HTMLElement) => s.querySelector('.wind-line')!.textContent;
+
+  it('asks for the wind again at every move across events and variants, and says the course on offer', () => {
+    const windLine = vi.fn((id: CourseId) => `Wind: ${id}`);
+    const onHighlight = vi.fn();
+    const s = shown(game('winters', { windLine, onHighlight }));
+    expect(wind(s)).toBe('Wind: winters');
+    tap('ArrowRight');
+    expect(wind(s)).toBe('Wind: slice');
+    tap('ArrowDown');
+    expect(wind(s)).toBe('Wind: berkeley');
+    tap('ArrowUp');
+    expect(wind(s)).toBe('Wind: slice');
+    rows(s)[1]!.click();
+    expect(windLine.mock.calls.map((c) => c[0])).toEqual([
+      'winters',
+      'slice',
+      'berkeley',
+      'slice',
+      'berkeley',
+    ]);
+  });
+
+  it('tells the game each course highlighted, so the world behind can follow', () => {
+    const onHighlight = vi.fn();
+    const s = shown(game('winters', { onHighlight }));
+    tap('ArrowRight');
+    tap('ArrowDown');
+    variantsClick(s);
+    expect(onHighlight.mock.calls.map((c) => c[0])).toEqual(['slice', 'berkeley']);
+  });
+});
+
+const variantsClick = (s: HTMLElement): void => {
+  // Berkeley has no variants; a lap tap that stays on it does not move the highlight.
+  s.querySelector<HTMLButtonElement>('.laps button.lap:not(.variant)')!.click();
+};

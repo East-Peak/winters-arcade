@@ -697,6 +697,81 @@ describe('how the controller drives the effects and the words', () => {
   });
 });
 
+describe('the world behind the title follows the highlighted course', () => {
+  const highlight = (r: ReturnType<typeof rig>, id: CourseId) =>
+    r.handlers.screen?.onHighlight?.(id);
+
+  it('is rebuilt to the highlighted course once it has rested 350 ms, not before', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.clear();
+    highlight(r, 'berkeley');
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual([]);
+    r.fire(350);
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual(['activate:berkeley:2']);
+    expect(r.game.course).toBe('berkeley');
+    // The demo rider behind the title is a new one, on the new course.
+    expect(r.log).toContain('race:new:2:berkeley');
+  });
+
+  it('builds only the course the highlight rests on, when it moves through a list', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.clear();
+    highlight(r, 'winters');
+    highlight(r, 'berkeley');
+    expect(r.live()).toBe(1);
+    r.fire(350);
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual(['activate:berkeley:2']);
+  });
+
+  it('builds nothing for the course it already has, and drops a wait it no longer needs', () => {
+    const r = rig();
+    r.game.showTitle();
+    highlight(r, 'berkeley');
+    highlight(r, 'slice');
+    expect(r.live()).toBe(0);
+  });
+
+  it('builds the right course exactly once when a race is started during the wait', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.clear();
+    highlight(r, 'berkeley');
+    r.handlers.screen?.onStart('berkeley');
+    expect(r.live()).toBe(0);
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual(['activate:berkeley:2']);
+    expect(r.game.course).toBe('berkeley');
+  });
+
+  it('builds nothing after the title is left, and nothing for a highlight made then', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('slice');
+    r.clear();
+    highlight(r, 'berkeley');
+    expect(r.live()).toBe(0);
+    expect(r.log).toEqual([]);
+  });
+
+  it('then starts that course without building it again', () => {
+    const r = rig();
+    r.game.showTitle();
+    highlight(r, 'winters');
+    r.fire(350);
+    r.clear();
+    r.handlers.screen?.onStart('winters');
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual([]);
+  });
+
+  it('asks for the wind of the highlighted course each time', () => {
+    const r = rig();
+    r.game.showTitle();
+    const line = r.handlers.screen!.windLine!;
+    expect(line('winters')).not.toBe(line('berkeley'));
+  });
+});
+
 describe('the course picked', () => {
   /** The cups on the road are the course's own: a race made on another course shows it. */
   const cups = (race: Race): number => race.pickups.length;
