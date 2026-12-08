@@ -1961,9 +1961,86 @@
    }
   }
  ],
- "water": {
-  "unavailable": "overpass: all attempts failed for https://overpass-api.de/api/interpreter (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": "Paulsell Lateral Canal",
+   "kind": "canal",
+   "nearestM": 11,
+   "atM": 4800,
+   "side": "right",
+   "fromM": 3700,
+   "toM": 11700,
+   "spans": [
+    [
+     3700,
+     11700
+    ]
+   ],
+   "ids": [
+    "w1097780652",
+    "w1097780653",
+    "w1097780654",
+    "w1097780656",
+    "w1097780660",
+    "w1097780661",
+    "w1097780662",
+    "w1097780663",
+    "w1097780664",
+    "w1097780665",
+    "w1097780666",
+    "w1097780667",
+    "w1097780668",
+    "w1097780669",
+    "w1097780670",
+    "w1097780671",
+    "w1097780672",
+    "w1097780673",
+    "w1097780676",
+    "w1124908951",
+    "w1124908952"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "reservoir",
+   "nearestM": 727,
+   "atM": 23400,
+   "side": "left",
+   "fromM": 23100,
+   "toM": 23700,
+   "spans": [
+    [
+     23100,
+     23700
+    ]
+   ],
+   "ids": [
+    "w343594854"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "pond",
+   "nearestM": 552,
+   "atM": 25500,
+   "side": "right",
+   "fromM": 19600,
+   "toM": 26400,
+   "spans": [
+    [
+     19600,
+     20200
+    ],
+    [
+     24700,
+     26400
+    ]
+   ],
+   "ids": [
+    "w342882397"
+   ]
+  }
+ ],
  "sea": {
   "unavailable": "overpass: all attempts failed for https://overpass-api.de/api/interpreter (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
  },
