@@ -199,7 +199,11 @@ export interface ReportInput {
   /** How sector lengths were set, one line each. */
   readonly lengthRule?: readonly string[];
   /** Where the race is won, for the race lengths table; left out, no table. */
-  readonly races?: { readonly finishGameM: number; readonly climbName?: string | undefined };
+  readonly races?: {
+    readonly finishGameM: number;
+    readonly onePass?: boolean;
+    readonly climbName?: string | undefined;
+  };
 }
 
 /** The report as markdown, the course beside the baseline. Deterministic: no dates. */
@@ -251,14 +255,18 @@ export function renderReport({
       ? [
           '## Race lengths',
           '',
-          `The finish is short of the lap line, so N times up ${races.climbName ?? 'the lap'} is N minus 1 laps plus the distance to the finish (${races.finishGameM} game m). Time is distance over a fixed ${REFERENCE_SPEED_MS} m/s, not a ridden time.`,
+          races.onePass
+            ? 'One pass from the start to the far finish.'
+            : `The finish is short of the lap line, so N times up ${races.climbName ?? 'the lap'} is N minus 1 laps plus the distance to the finish (${races.finishGameM} game m). Time is distance over a fixed ${REFERENCE_SPEED_MS} m/s, not a ridden time.`,
           '',
           '| Race | Game metres | Estimated time |',
           '|---|---|---|',
-          ...raceLengths(card.lapGameM, races.finishGameM).map(
-            (r) =>
-              `| ${r.times} ${races.climbName ? (r.times === 1 ? 'time' : 'times') + ' up ' + races.climbName : r.times === 1 ? 'lap' : 'laps'} | ${r.gameM} | ${clock(r.seconds)} |`,
-          ),
+          ...raceLengths(card.lapGameM, races.finishGameM)
+            .filter((r) => !races.onePass || r.times === 1)
+            .map(
+              (r) =>
+                `| ${races.onePass ? '1 pass' : `${r.times} ${races.climbName ? (r.times === 1 ? 'time' : 'times') + ' up ' + races.climbName : r.times === 1 ? 'lap' : 'laps'}`} | ${r.gameM} | ${clock(r.seconds)} |`,
+            ),
           '',
         ]
       : []),

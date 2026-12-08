@@ -602,3 +602,10 @@ describe('the cups turn to ghosts for a player the rule keeps them from', () => 
     }
   });
 });
+
+it('routes the final-lap event to the existing bell cue without a popup', () => {
+  expect(createRaceReactions(track).react({ type: 'finalLapBell' }, base)).toEqual({
+    effects: [{ kind: 'sound', name: 'bell' }],
+    popups: [],
+  });
+});

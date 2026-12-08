@@ -309,3 +309,30 @@ const variantsClick = (s: HTMLElement): void => {
   // Berkeley has no variants; a lap tap that stays on it does not move the highlight.
   s.querySelector<HTMLButtonElement>('.laps button.lap:not(.variant)')!.click();
 };
+
+it('offers no lap controls or digit shortcut for a point-to-point selection', () => {
+  const h = game('winters');
+  h.courses = h.courses.map((c) =>
+    c.id === 'winters' ? { ...c, shape: 'point-to-point' as const } : c,
+  );
+  const s = shown(h);
+  expect(s.querySelectorAll('.laps .lap:not(.variant), .laps-label')).toHaveLength(0);
+  tap('3');
+  expect(h.onLaps).not.toHaveBeenCalled();
+  tap('ArrowDown');
+  expect(s.querySelectorAll('.laps .lap:not(.variant)')).toHaveLength(3);
+  tap('3');
+  expect(h.onLaps).toHaveBeenCalledWith(3);
+});
+
+it('removes the options row when a point-to-point event has no variants', () => {
+  const h = game('berkeley');
+  h.courses = h.courses.map((c) =>
+    c.id === 'berkeley' ? { ...c, shape: 'point-to-point' as const } : c,
+  );
+  const s = shown(h);
+  expect(s.querySelector('.laps')).toBeNull();
+  tap('ArrowUp');
+  expect(s.querySelector('.laps')).not.toBeNull();
+  expect(s.querySelectorAll('.laps .lap:not(.variant)')).toHaveLength(3);
+});

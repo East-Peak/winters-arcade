@@ -37,6 +37,7 @@ function rig(
     empty?: boolean;
     holdAudio?: boolean;
     laps?: number;
+    pointToPoint?: CourseId;
     onFeedback?: () => void;
   } = {},
 ) {
@@ -109,8 +110,9 @@ function rig(
     touch: false,
     courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
       id,
+      ...(opts.pointToPoint === id && { shape: 'point-to-point' as const }),
       labels: tracks[id].course.labels,
-      laps: lapChoices(id),
+      laps: opts.pointToPoint === id ? [1, 2, 3] : lapChoices(id),
       defaultLaps: tracks[id].course.laps,
     })),
     initialCourse: 'slice',
@@ -1088,4 +1090,25 @@ describe('the feedback button and the race seed', () => {
     r.handlers.pause?.onQuit();
     expect(r.game.seed).toBe(first + 1);
   });
+});
+
+it('ignores remembered laps and direct lap settings for a point-to-point course', () => {
+  const { game, handlers, log } = rig({ pointToPoint: 'slice', laps: 3 });
+  game.showTitle();
+  expect(handlers.screen?.laps?.()).toBe(1);
+  handlers.screen?.onLaps?.(2);
+  expect(log).not.toContain('laps:2');
+  handlers.screen?.onStart('slice');
+  expect(game.laps).toBe(1);
+});
+
+it('checks lap settings against the highlighted course before the preview timer fires', () => {
+  const { game, handlers, log } = rig({ pointToPoint: 'slice' });
+  game.showTitle();
+  handlers.screen?.onHighlight?.('winters');
+  handlers.screen?.onLaps?.(3);
+  expect(log).toContain('laps:3');
+  handlers.screen?.onHighlight?.('slice');
+  handlers.screen?.onLaps?.(2);
+  expect(log).not.toContain('laps:2');
 });

@@ -37,7 +37,7 @@ describe('new shapes on the minimap and HUD', () => {
     expect(location(root, '.wr-map-start')).not.toEqual(location(root, '.wr-map-finish'));
     expect(root.querySelector<HTMLElement>('.wr-lap')!.hidden).toBe(true);
   });
-  it('shows lap 40/40 and puts the player at the same map location each lap', () => {
+  it('shows one lap to go and puts the player at the same map location each lap', () => {
     const { track, road } = compileShape('criterium', 40);
     const readouts = createReadouts({ track, loop: road.points, kits: [] });
     const race = createRace(track, sixRiders(track));
@@ -51,8 +51,10 @@ describe('new shapes on the minimap and HUD', () => {
       return location(readouts.root, '.wr-map-you');
     };
     const first = update(100);
+    expect(readouts.root.querySelector('.wr-strip-head')!.children).toHaveLength(4);
+    expect(readouts.root.querySelector('.wr-lap')!.textContent).toBe('40 LAPS TO GO');
     expect(update(39 * track.length + 100)).toEqual(first);
-    expect(readouts.root.querySelector('.wr-lap')!.textContent).toBe('LAP 40/40');
+    expect(readouts.root.querySelector('.wr-lap')!.textContent).toBe('1 LAP TO GO');
   });
   it('puts both out-and-back legs on the same real road, with the turnaround at the far end', () => {
     const { track, road } = compileShape('out-and-back');
@@ -104,4 +106,22 @@ it('keeps an outbound-only out-and-back outline open', () => {
   const points = map.root.querySelector('.wr-map-loop')!.getAttribute('points')!.split(' ');
   expect(points).toHaveLength(outbound.length);
   expect(points[0]).not.toBe(points.at(-1));
+});
+
+it('shows a one-lap criterium countdown in the existing slot through the finish', () => {
+  const { track, road } = compileShape('criterium');
+  const readouts = createReadouts({ track, loop: road.points, kits: [] });
+  const race = createRace(track, sixRiders(track));
+  for (const s of [0, track.length]) {
+    const at = { ...race, riders: race.riders.map((r) => ({ ...r, s })) };
+    readouts.update({
+      time: 1,
+      readout: raceReadout(at, track),
+      situation: raceSituation(at, track),
+    });
+    const lap = readouts.root.querySelector<HTMLElement>('.wr-lap')!;
+    expect(lap.hidden).toBe(false);
+    expect(lap.textContent).toBe(s === 0 ? '1 LAP TO GO' : '0 LAPS TO GO');
+    expect(readouts.root.querySelector('.wr-strip-head')!.children).toHaveLength(4);
+  }
 });

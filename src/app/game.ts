@@ -159,11 +159,13 @@ export function createGame(deps: GameDeps): Game {
   const { audio, view, reactions } = deps;
   let screen: ScreenState = 'title';
   let course: CourseId = deps.initialCourse;
+  let highlightedCourse = course;
   /** The laps picked on the title, and the laps a course is raced over given that pick. */
   let pickedLaps: number | null = deps.initialLaps ?? null;
   /** Until the player picks, a course is raced over its own default number of laps (one unless it says). */
   const lapsOn = (id: CourseId): number => {
     const choice = deps.courses.find((c) => c.id === id);
+    if (choice?.shape === 'point-to-point') return 1;
     const want = pickedLaps ?? choice?.defaultLaps ?? 1;
     return choice?.laps?.includes(want) ? want : 1;
   };
@@ -191,9 +193,13 @@ export function createGame(deps: GameDeps): Game {
   const handlers: ScreenHandlers = {
     courses: deps.courses,
     selected: () => course,
-    laps: () => pickedLaps ?? deps.courses.find((c) => c.id === course)?.defaultLaps ?? 1,
+    laps: () =>
+      deps.courses.find((c) => c.id === highlightedCourse)?.shape === 'point-to-point'
+        ? 1
+        : (pickedLaps ?? deps.courses.find((c) => c.id === course)?.defaultLaps ?? 1),
     lapsChosen: () => pickedLaps !== null,
     onLaps: (picked) => {
+      if (deps.courses.find((c) => c.id === highlightedCourse)?.shape === 'point-to-point') return;
       pickedLaps = picked;
       deps.onLaps?.(picked);
     },
@@ -203,7 +209,10 @@ export function createGame(deps: GameDeps): Game {
     onRegister: () => deps.tracker.track('register'),
     ...(deps.onFeedback && { onFeedback: deps.onFeedback }),
     windLine: (id) => windLine(windOf(id)),
-    onHighlight: (id) => previewCourse(id),
+    onHighlight: (id) => {
+      highlightedCourse = id;
+      previewCourse(id);
+    },
   };
   const pauseHandlers: PauseHandlers = {
     onResume: () => game.resume(),
@@ -301,6 +310,7 @@ export function createGame(deps: GameDeps): Game {
     seed = deps.drawSeed?.() ?? seed;
     race = deps.newRace(windOf(course), wildOf(course));
     shown = race;
+    highlightedCourse = course;
     view.title(handlers);
   }
 
@@ -357,6 +367,7 @@ export function createGame(deps: GameDeps): Game {
     },
 
     showTitle() {
+      highlightedCourse = course;
       view.title(handlers);
     },
 

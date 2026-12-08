@@ -1,3 +1,4 @@
+import { courseRules, lapReadout } from '../../game/courseRules';
 /** Road ahead: the next 400 m as a banded area chart, plus the course progress line. */
 import type { Readout } from '../../game/readout';
 import { roadAhead, type RoadAhead } from '../../game/situation';
@@ -48,10 +49,12 @@ export interface Road {
 
 export function createRoad(track: Track): Road {
   const clock = el('span', 'wr-clock');
-  // The lap counter: only a race of several laps has one.
+  // Road races count multiple laps; criteriums count down even a single lap.
   const { laps } = track.course;
   const lap = el('span', 'wr-lap');
-  lap.hidden = laps === 1;
+  lap.hidden =
+    courseRules(track.course).shape === 'point-to-point' ||
+    (laps === 1 && courseRules(track.course).kind !== 'criterium');
   const grade = el('span', 'wr-grade');
   const distLabel = el('span');
   const distValue = el('b');
@@ -137,11 +140,7 @@ export function createRoad(track: Track): Road {
     (tenths: number) => tenths,
     (tenths) => formatTime(tenths / 10),
   );
-  const setLap = keyedText(
-    lap,
-    (n: number) => n,
-    (n) => `LAP ${n}/${laps}`,
-  );
+  const setLap = textSetter(lap);
   const setLastLap = flagSetter(lap, 'wr-lap-last');
   const setDistLabel = textSetter(distLabel);
   const setDistValue = textSetter(distValue);
@@ -212,8 +211,12 @@ export function createRoad(track: Track): Road {
       const marksChanged = stripMarks.sync(marks);
       setClock(Math.max(0, Math.round(time * 10)));
       setGrade(readout.grade);
-      if (laps > 1) {
-        setLap(readout.lap);
+      if (!lap.hidden) {
+        setLap(
+          courseRules(track.course).kind === 'criterium'
+            ? lapReadout(track.course, readout.s)
+            : `LAP ${readout.lap}/${laps}`,
+        );
         setLastLap(readout.lap === laps);
       }
       const tone = gradientTone(readout.grade);

@@ -1,3 +1,4 @@
+import type { CourseRules } from '../game/courseRules';
 import { boardRows } from './board';
 import type { Result } from '../game/race';
 import type { CourseId, CourseLabels } from '../track/course';
@@ -12,7 +13,7 @@ import { createPressGate, PRESS_SETTLE_MS } from './pressGate';
 export const REPLAY_GRACE_MS = PRESS_SETTLE_MS;
 
 /** A course on the title screen: what it is called and says of itself. */
-export interface CourseChoice {
+export interface CourseChoice extends CourseRules {
   readonly id: CourseId;
   /** The event it is offered under: courses naming the same event are one row, told apart by their variant. Absent: a row of its own. */
   readonly event?:
@@ -317,7 +318,9 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   let laps = handlers.laps?.() ?? 1;
   let chosen = handlers.lapsChosen?.() ?? true;
   const offered = (course: CourseChoice): readonly number[] =>
-    handlers.onLaps && course.laps && course.laps.length > 1 ? course.laps : [];
+    course.shape !== 'point-to-point' && handlers.onLaps && course.laps && course.laps.length > 1
+      ? course.laps
+      : [];
   const lapsOf = (course: CourseChoice): number => {
     const want = chosen ? laps : (course.defaultLaps ?? 1);
     return offered(course).includes(want) ? want : 1;
@@ -362,13 +365,14 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
           return { group, course, button };
         }),
   );
+  const lapLabel = lapCounts.length > 0 ? el('span', 'laps-label', COPY.laps) : null;
   const lapsRow =
     lapCounts.length > 0 || variantButtons.length > 0
       ? el(
           'div',
           variantButtons.length > 0 ? 'laps with-variants' : 'laps',
           ...variantButtons.map((v) => v.button),
-          ...(lapCounts.length > 0 ? [el('span', 'laps-label', COPY.laps)] : []),
+          ...(lapLabel ? [lapLabel] : []),
           ...lapButtons,
         )
       : null;
@@ -413,10 +417,16 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
         count > 1 ? (longer?.[count] ?? `${count} × ${length}`) : length;
     });
     const on = courses.find((course) => course.id === picked);
+    const noLaps = on?.shape === 'point-to-point';
+    // Detach lap controls: the button CSS overrides the browser's hidden styling.
+    if (noLaps) lapLabel?.remove();
+    else if (lapLabel && !lapLabel.parentNode) lapsRow?.append(lapLabel);
     lapCounts.forEach((count, i) => {
       const button = lapButtons[i] as HTMLButtonElement;
       // The buttons say the laps of the course on offer; one it cannot be ridden over is dimmed
       // (a tap on it moves to a course that can).
+      if (noLaps) button.remove();
+      else if (!button.parentNode) lapsRow?.append(button);
       const shown = on ? lapsOf(on) : laps;
       button.classList.toggle('selected', count === shown);
       button.classList.toggle('off', !!on && count > 1 && !offered(on).includes(count));
@@ -426,6 +436,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   /** Laps belong to a circuit: a pick made while another course is on offer moves the offer to it, in its own event first. */
   function pickLaps(count: number): void {
     const on = courses.find((course) => course.id === picked);
+    if (on?.shape === 'point-to-point') return;
     const circuit =
       on && offered(on).includes(count)
         ? on
@@ -453,8 +464,11 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       button.setAttribute('aria-pressed', String(on));
     });
     // The options line stands under the highlighted event's own row, so it reads as that event's.
-    if (lapsRow)
-      choices.insertBefore(lapsRow, (buttons[groups.indexOf(group)] as Element).nextSibling);
+    if (lapsRow) {
+      if (courseOn(group).shape === 'point-to-point' && group.courses.length === 1)
+        lapsRow.remove();
+      else choices.insertBefore(lapsRow, (buttons[groups.indexOf(group)] as Element).nextSibling);
+    }
     for (const v of variantButtons) {
       v.button.hidden = v.group !== group;
       v.button.classList.toggle('selected', v.course.id === id);

@@ -1,3 +1,4 @@
+import { courseRules, startsFinalLap } from './courseRules';
 import {
   attack,
   canPush,
@@ -120,6 +121,8 @@ export function createRace(
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
 ): Race {
+  if (courseRules(track.course).shape === 'point-to-point' && track.course.laps !== 1)
+    throw new RangeError('point-to-point races require one pass');
   const riders = roster.map((profile, i) =>
     startRider(profile, i === 0, track.course.start, roster.length),
   );
@@ -715,6 +718,9 @@ function advance(
   const lead = (r: readonly Rider[]) => r.reduce((m, x) => Math.max(m, x.s), -Infinity);
   const leadBefore = lead(before);
   const leadAfter = lead(riders);
+  const finalLapBell =
+    !race.finalLapBellRung && startsFinalLap(course, leadBefore, leadAfter, race.time);
+  if (finalLapBell) events.push({ type: 'finalLapBell' });
   for (const prime of primes) {
     if (crossing(leadBefore, leadAfter, prime.at - GAME.prime.announce) !== null) {
       events.push({ type: 'primeAhead', occurrence: prime.occurrence });
@@ -800,6 +806,7 @@ function advance(
     wind: race.wind,
     wild: race.wild,
     time: nextTime,
+    ...((race.finalLapBellRung || finalLapBell) && { finalLapBellRung: true }),
     riders,
     moto,
     phase,
