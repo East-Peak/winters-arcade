@@ -6,7 +6,7 @@ import { COURSE_IDS, courseDefinition, lapChoices, loadTrack, PICKER_ORDER } fro
 
 describe('the course registry', () => {
   it('lists the courses, each definition carrying its own id', () => {
-    expect(COURSE_IDS).toEqual(['slice', 'winters']);
+    expect(COURSE_IDS).toEqual(['slice', 'winters', 'berkeley']);
     for (const id of COURSE_IDS) expect(courseDefinition(id).id).toBe(id);
   });
 

@@ -83,7 +83,7 @@ export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
 /** The courses the game ships. Add one here, and in `courses/index.ts`. */
-export type CourseId = 'slice' | 'winters';
+export type CourseId = 'slice' | 'winters' | 'berkeley';
 
 /** How a race on the course begins: a rolling start, the riders already moving. */
 export interface StartConfig {
@@ -108,6 +108,22 @@ export interface LessonConfig {
   readonly quietUntil: number;
 }
 
+/**
+ * The real race a course is made after: who puts it on, where its own page is, and the credit its
+ * road data asks for. A course without it (Winters) has the game's own links and words.
+ */
+export interface CourseAbout {
+  readonly event: string;
+  /** The club that puts the race on. */
+  readonly promoter: string;
+  readonly place: string;
+  readonly since: string;
+  /** The event's own page: where "the real race" leads. */
+  readonly link: string;
+  /** The credit line the road data's license asks for, shown with the small print. */
+  readonly credit: string;
+}
+
 /** What the screens say about a course. Every word of it comes from here. */
 export interface CourseLabels {
   /** The title screen's line under the logo. */
@@ -123,6 +139,8 @@ export interface CourseLabels {
   };
   /** The climb card as the rider reaches the climb: its name, and the small print. */
   readonly card: { readonly name: string; readonly facts: string };
+  /** The real race and who runs it; absent for a course whose links are the game's own. */
+  readonly about?: CourseAbout;
 }
 
 /**
@@ -156,6 +174,12 @@ export interface CourseDefinition {
    * answer it. Absent: it does not, and the race is exactly as it was before tactics (the slice).
    */
   readonly tactics?: boolean;
+  /**
+   * Where the computer riders' decisive attacks are placed (their script's "kom" mark), when that
+   * is not the first KOM: a course whose finish stands on its big climb names the finish.
+   * Absent, or naming a piece the course does not have: the earliest KOM, as always.
+   */
+  readonly decisive?: Landmark;
 }
 
 /**
@@ -183,6 +207,7 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
         }),
       }),
       card: Object.freeze({ ...course.labels.card }),
+      ...(course.labels.about && { about: Object.freeze({ ...course.labels.about }) }),
     }),
     start: Object.freeze({ ...course.start }),
     lesson: Object.freeze({ ...course.lesson }),
@@ -202,6 +227,7 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
         musette: Object.freeze({ ...course.wild.musette }),
       }),
     }),
+    ...(course.decisive && { decisive: Object.freeze({ ...course.decisive }) }),
     ...(course.taper && {
       taper: Object.freeze({
         fullUntil: Object.freeze({ ...course.taper.fullUntil }),
@@ -239,7 +265,7 @@ export function lapNumber(course: CourseDefinition, s: number): number {
 }
 
 /** Where a landmark stands, in lap metres. Throws on a piece or mark the course does not have. */
-function landmarkAt(course: CourseDefinition, { piece, mark }: Landmark): number {
+export function landmarkAt(course: CourseDefinition, { piece, mark }: Landmark): number {
   const found = course.pieces.find((p) => p.id === piece);
   if (!found) throw new RangeError(`course: taper names "${piece}", which is not a piece`);
   const at = (found as unknown as Record<string, unknown>)[mark ?? 'at'];

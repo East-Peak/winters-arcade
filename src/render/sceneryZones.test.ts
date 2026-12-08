@@ -378,6 +378,19 @@ describe('the table of the slice', () => {
   });
 });
 
+describe('the table of Berkeley Hills', () => {
+  const table = sceneryFor(courseDefinition('berkeley'));
+
+  it('is one zone of dry hill grass under foothill and valley oaks, not the slice’s gold', () => {
+    expect(table.zones).toHaveLength(1);
+    const { recipe: r } = table.zones[0]!;
+    expect(r.id).toBe('east-bay-oaks');
+    expect(r.ground).toBe('hillGrass');
+    expect(Object.keys(r.trees.mix).sort()).toEqual(['foothillOak', 'grayPine', 'valleyOak']);
+    expect(r.backdrop).toBe('hills');
+  });
+});
+
 describe('the backdrop share', () => {
   const t = makeTable(
     [

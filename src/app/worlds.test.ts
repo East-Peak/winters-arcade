@@ -4,11 +4,10 @@ import type { AudioPort } from '../audioPort';
 import { createRace } from '../game/race';
 import { probeState } from '../game/probe';
 import { GameScene } from '../render/scene';
-import { loadTrack, pieces, raceDistance, type CourseId } from '../track';
+import { courseRoad, loadTrack, pieces, raceDistance, type CourseId } from '../track';
 import { createHud } from '../ui/hud';
 import { createReadouts } from '../ui/readouts';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
-import profile from '../data/course-profile.json';
 import { createGame, type GameView } from './game';
 import { createWorlds } from './worlds';
 
@@ -26,11 +25,11 @@ vi.mock('three', async (original) => {
   return { ...three, WebGLRenderer: StubRenderer };
 });
 
-const IDS: readonly CourseId[] = ['winters', 'slice'];
+const IDS: readonly CourseId[] = ['winters', 'slice', 'berkeley'];
 const cups = (id: CourseId): number => pieces(loadTrack(id).course, 'cup').length;
 /** How many points the gold of a fresh minimap has: a mark of which course a readout was built for. */
 const goldPoints = (id: CourseId): number => {
-  const readouts = createReadouts({ track: loadTrack(id), loop: profile.points, kits: ['#f00'] });
+  const readouts = createReadouts({ track: loadTrack(id), loop: courseRoad(id), kits: ['#f00'] });
   return readouts.root.querySelector('.wr-map-slice')!.getAttribute('points')!.split(' ').length;
 };
 
@@ -183,6 +182,22 @@ describe('one course in the scene, the HUD, the race and the probe, through the 
     game.pause();
     handlers.pause!.onRestart();
     expect(identities(), 'after a restart on the full lap').toEqual(expected('winters'));
+  });
+
+  it('goes to Berkeley and back: its own road under the minimap, its own pieces in the race', () => {
+    const { game, handlers, identities, expected } = wire();
+    handlers.screen!.onStart('berkeley');
+    expect(game.screen).toBe('racing');
+    // This wiring activates a course over one lap (its default is two): the probe rides one.
+    expect(identities()).toEqual({
+      ...expected('berkeley'),
+      probeLap: raceDistance(loadTrack('berkeley', 1).course),
+    });
+    expect(goldPoints('berkeley')).not.toBe(goldPoints('winters'));
+    game.pause();
+    handlers.pause!.onQuit();
+    handlers.screen!.onStart('winters');
+    expect(identities()).toEqual(expected('winters'));
   });
 
   it('tells the scene to load the course it is switched to, and the identity check notices if it did not', () => {

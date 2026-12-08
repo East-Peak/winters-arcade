@@ -1,7 +1,7 @@
 import { GAME } from '../game/config';
 import { TUNING } from '../sim';
 import type { Musette } from '../track/wild';
-import type { CourseId } from '../track/course';
+import type { CourseAbout, CourseId } from '../track/course';
 
 /** The ref's penalty, worded so the copy always says what the rules do. */
 export function penaltyWords(seconds: number): {
@@ -50,10 +50,33 @@ export const LINKS = {
   play: 'https://claude.ai/artifact/Kygy26pKv72MUtUdznr6Js',
 } as const;
 
+/**
+ * What the screens say of the real race behind a course, and where they send you: the game's own
+ * words and Winters links for a course with no `about`; for one with it, the event's own page, the
+ * club that puts it on, and the credit the road data asks for (`credit` is null when none is owed).
+ */
+export function realRace(about?: CourseAbout): {
+  readonly register: string;
+  readonly course: string;
+  readonly fine: string;
+  readonly credit: string | null;
+} {
+  if (!about) {
+    return { register: LINKS.register, course: LINKS.course, fine: COPY.disclaimer, credit: null };
+  }
+  return {
+    register: about.link,
+    course: about.link,
+    fine: `An arcade interpretation of the ${about.event} course, put on by the ${about.promoter} (${about.place}, ${about.since}) — not course guidance.`,
+    credit: about.credit,
+  };
+}
+
 /** Where boosts come from, by course: the title's BOOST line says it, so it is true of that course. */
 const BOOST_WHERE: Readonly<Record<CourseId, string>> = {
   winters: 'the feed, primes, KOM and a few risky cups',
   slice: 'the feed, KOM and the cups',
+  berkeley: 'the feed, primes, KOM and a few risky cups',
 };
 
 /** How much longer a boost lit on a launch pad lasts, as the game says it: "1.5x". */
@@ -66,6 +89,7 @@ export const PAD_GAIN = `${GAME.pad.boostScale}x`;
 const BOOST_ZONES: Readonly<Record<CourseId, string>> = {
   winters: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
   slice: '',
+  berkeley: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
 };
 
 /** The title's BOOST line for a course, for the keys or for the thumb button. */

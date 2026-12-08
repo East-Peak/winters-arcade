@@ -2,6 +2,7 @@ import profile from '../../data/course-profile.json';
 import { buildTrack } from '../build';
 import { freezeCourse, type CourseDefinition, type CourseId } from '../course';
 import type { CoursePoint, Track, TrackConfig } from '../types';
+import { BERKELEY_COURSE, BERKELEY_ROAD } from './berkeley';
 import { SLICE_COURSE } from './slice';
 import { WINTERS_COURSE } from './winters';
 
@@ -12,15 +13,30 @@ import { WINTERS_COURSE } from './winters';
 const COURSES: Readonly<Record<CourseId, CourseDefinition>> = {
   slice: SLICE_COURSE,
   winters: WINTERS_COURSE,
+  berkeley: BERKELEY_COURSE,
 };
+
+/** The road each course is built on: the shipped loop for the first two, the compiler's own for the rest. */
+const ROADS: Readonly<Record<CourseId, readonly CoursePoint[]>> = {
+  slice: profile.points,
+  winters: profile.points,
+  berkeley: BERKELEY_ROAD,
+};
+
+/** The road points a course is built on. */
+export function courseRoad(id: CourseId): readonly CoursePoint[] {
+  const road = ROADS[id];
+  if (!road) throw new RangeError(`unknown course "${String(id)}"`);
+  return road;
+}
 
 export const COURSE_IDS: readonly CourseId[] = Object.keys(COURSES) as CourseId[];
 
 /** The course a bare `buildTrack` call rides, and the one the lab and goldens use unless told otherwise. */
 export const DEFAULT_COURSE_ID: CourseId = 'slice';
 
-/** The order the title offers the courses in: the full lap first, and it is the first pick. */
-export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice'];
+/** The order the title offers the courses in: the full lap first (it is the first pick), the Cantelow cut, then Berkeley. */
+export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice', 'berkeley'];
 
 /** How many laps a circuit may be raced over. A road that does not close is ridden once. */
 const CIRCUIT_LAPS: readonly number[] = Object.freeze([1, 2, 3]);
@@ -54,7 +70,7 @@ export function trackConfig(id: CourseId, laps?: number): TrackConfig {
 
 export const DEFAULT_TRACK_CONFIG: TrackConfig = trackConfig(DEFAULT_COURSE_ID);
 
-/** The track for a course, built from the whole loop's profile. */
+/** The track for a course, built from its own road. */
 export function loadTrack(id: CourseId, laps?: number): Track {
-  return buildTrack(profile.points as readonly CoursePoint[], trackConfig(id, laps));
+  return buildTrack(courseRoad(id), trackConfig(id, laps));
 }

@@ -11,6 +11,9 @@ export function courseFromEnv(env: NodeJS.ProcessEnv = process.env): GoldenSet {
   if (!(COURSE_IDS as readonly string[]).includes(named)) {
     throw new Error(`GOLDEN_COURSE "${named}" is not a course (one of ${COURSE_IDS.join(', ')})`);
   }
+  if (named === 'berkeley') {
+    throw new Error('GOLDEN_COURSE "berkeley" has no goldens yet: none is recorded for it');
+  }
   return named as GoldenSet;
 }
 

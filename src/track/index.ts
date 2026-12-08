@@ -43,6 +43,7 @@ export type {
 export {
   COURSE_IDS,
   courseDefinition,
+  courseRoad,
   DEFAULT_COURSE_ID,
   DEFAULT_TRACK_CONFIG,
   lapChoices,
