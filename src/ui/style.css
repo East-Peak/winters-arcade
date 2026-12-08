@@ -1094,6 +1094,13 @@ body {
   display: grid;
   gap: 10px;
   width: min(100%, 520px);
+  /* More events than the space holds: the list scrolls in its own box, and the buttons below stay in view. */
+  max-height: min(40vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the picked row's outline, which the box would clip. */
+  padding: 4px;
+  margin: -4px;
 }
 .btn.choice {
   display: flex;
@@ -1151,6 +1158,30 @@ body {
   font-size: clamp(18px, 3.6vmin, 24px);
   background: var(--paper);
   box-shadow: 0 4px 0 var(--ink);
+}
+.btn.lap.off:not(.selected) {
+  opacity: 0.45;
+}
+/* Variants and laps on one line: narrower buttons, so the whole line fits the narrowest phone (288 px of card). */
+.laps.with-variants {
+  gap: 4px;
+}
+.laps.with-variants .laps-label {
+  display: none;
+}
+.btn.lap.variant {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: clamp(12px, 3.4vmin, 16px);
+  white-space: nowrap;
+}
+.laps.with-variants .btn.lap:not(.variant) {
+  min-width: 34px;
+  padding-inline: 4px;
+}
+.btn.lap.variant[hidden] {
+  display: none;
 }
 .btn.lap.selected {
   background: var(--gold);
@@ -1692,6 +1723,20 @@ body {
   }
   #stage.flyby-title .title-card .logo {
     font-size: 30px;
+  }
+}
+/* The narrowest phones (320 px: 288 of card, 244 inside a row after the pointer): the longest row,
+   BERKELEY HILLS with its time, is 232 px at these sizes (Bungee 16 px name, Barlow 12 px time), so
+   no row takes a second line and the list is no taller than two lines of buttons. */
+@media (max-width: 360px) {
+  #stage.flyby-title .title-card .btn.choice {
+    padding-left: 30px;
+  }
+  #stage.flyby-title .title-card .choice-name {
+    font-size: 16px;
+  }
+  #stage.flyby-title .title-card .choice-length {
+    font-size: 12px;
   }
 }
 /* A short wide screen (a phone on its side): tighter, smaller type, the how-to over the right side. */

@@ -41,6 +41,7 @@ const berkeley: CourseDefinition = {
       length: 'about 3 minutes',
       longer: { 2: 'about 6 minutes', 3: 'about 10 minutes' },
     },
+    event: { id: 'berkeley-hills', name: 'BERKELEY HILLS' },
     card: game.card,
     about: game.about,
   },

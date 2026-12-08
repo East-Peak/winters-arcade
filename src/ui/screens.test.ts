@@ -12,6 +12,13 @@ import { loadTrack } from '../track';
 import { COPY, LINKS } from './copy';
 import { PRESS_SETTLE_MS, trackKeys } from './pressGate';
 
+/** A course's labels as its own picker row: these tests are of a title that offers each course by itself (titleEvents.test.ts groups them). */
+const perCourse = (id: 'winters' | 'slice' | 'berkeley') => {
+  const { event, ...labels } = loadTrack(id).course.labels;
+  void event;
+  return labels;
+};
+
 const row = (place: number, isPlayer: boolean, extra: Partial<Result> = {}): Result => ({
   id: `r${place}`,
   name: isPlayer ? 'You' : `Rider ${place}`,
@@ -26,7 +33,7 @@ const table = [row(1, false), row(2, true, { penaltySeconds: 5 }), row(3, false)
 const handlers = () => ({
   courses: (['winters', 'slice'] as const).map((id) => ({
     id,
-    labels: loadTrack(id).course.labels,
+    labels: perCourse(id),
   })),
   selected: () => 'winters' as const,
   onStart: vi.fn(),
@@ -37,7 +44,7 @@ const threeCourses = (selected: 'winters' | 'slice' | 'berkeley') => ({
   ...handlers(),
   courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
     id,
-    labels: loadTrack(id).course.labels,
+    labels: perCourse(id),
   })),
   selected: () => selected,
 });
@@ -843,7 +850,7 @@ describe('title screen: how many laps', () => {
       ...handlers(),
       courses: (['winters', 'slice'] as const).map((id) => ({
         id,
-        labels: loadTrack(id).course.labels,
+        labels: perCourse(id),
         laps: id === 'winters' ? [1, 2, 3] : [1],
       })),
       laps: () => laps,
@@ -876,7 +883,7 @@ describe('title screen: how many laps', () => {
     expect(h.onLaps).toHaveBeenCalledWith(3);
     expect(h.onStart).not.toHaveBeenCalled();
     expect(lapButtons(screen)[2]!.getAttribute('aria-pressed')).toBe('true');
-    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 3 laps · about 12 minutes');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 12 minutes');
     lapButtons(screen)[0]!.click();
     expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 4 minutes');
   });
@@ -886,7 +893,7 @@ describe('title screen: how many laps', () => {
     const screen = titleScreen(h);
     document.body.replaceChildren(screen);
     expect(lapButtons(screen)[1]!.getAttribute('aria-pressed')).toBe('true');
-    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 laps · about 8 minutes');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 8 minutes');
     tap('3');
     expect(h.onLaps).toHaveBeenLastCalledWith(3);
     tap('7');
@@ -907,7 +914,7 @@ describe('title screen: how many laps', () => {
     expect(h.onStart).not.toHaveBeenCalled();
     expect(choices(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(choices(screen)[1]!.getAttribute('aria-pressed')).toBe('false');
-    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · 2 laps · about 8 minutes');
+    expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 8 minutes');
     tap('ArrowDown');
     tap('3');
     expect(h.onLaps).toHaveBeenLastCalledWith(3);
@@ -922,7 +929,7 @@ describe('title screen: how many laps', () => {
         ...handlers(),
         courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
           id,
-          labels: loadTrack(id).course.labels,
+          labels: perCourse(id),
           laps: id === 'slice' ? [1] : [1, 2, 3],
           defaultLaps: id === 'berkeley' ? 2 : 1,
         })),
@@ -943,7 +950,7 @@ describe('title screen: how many laps', () => {
         'true',
         'false',
       ]);
-      expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · 2 laps · about 6 minutes');
+      expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · about 6 minutes');
       expect(choices(screen)[0]!.textContent).toBe('THE FULL LAP · about 4 minutes');
     });
 
@@ -962,7 +969,7 @@ describe('title screen: how many laps', () => {
       expect(lapButtons(screen)[0]!.getAttribute('aria-pressed')).toBe('true');
       expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · about 3 minutes');
       lapButtons(screen)[2]!.click();
-      expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · 3 laps · about 10 minutes');
+      expect(choices(screen)[2]!.textContent).toBe('BERKELEY HILLS · about 10 minutes');
     });
   });
 
