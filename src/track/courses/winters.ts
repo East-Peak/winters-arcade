@@ -81,7 +81,6 @@ const winters: CourseDefinition = {
       length: 'about 4 minutes',
       longer: { 2: 'about 8 minutes', 3: 'about 12 minutes' },
     },
-    event: { id: 'winters', name: 'WINTERS', variant: 'FULL LAP' },
     card: { name: 'CANTELOW', facts: '5 MI · KOM' },
   },
   // A rolling start on the promenade out of town: fresh legs, not yet at race speed.

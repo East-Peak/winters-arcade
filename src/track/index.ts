@@ -50,6 +50,8 @@ export {
   lapChoices,
   loadTrack,
   PICKER_ORDER,
+  pickerEvent,
+  type PickerEvent,
   trackConfig,
 } from './courses';
 export type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';

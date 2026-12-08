@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PICKER_ORDER, courseDefinition, lapChoices } from '../track';
+import { PICKER_ORDER, courseDefinition, lapChoices, pickerEvent } from '../track';
 import type { CourseId } from '../track/course';
 import { trackKeys } from './pressGate';
 import { titleScreen, type ScreenHandlers } from './screens';
@@ -13,6 +13,7 @@ const game = (picked: CourseId = 'winters', over: Partial<ScreenHandlers> = {}) 
     courses: PICKER_ORDER.map((id) => ({
       id,
       labels: courseDefinition(id).labels,
+      ...(pickerEvent(id) && { event: pickerEvent(id) }),
       laps: lapChoices(id),
       defaultLaps: courseDefinition(id).laps,
     })),
@@ -63,9 +64,7 @@ const tap = (key: string) => {
 
 describe('the courses are grouped into events by their own data', () => {
   it('puts the full lap and Cantelow in one event, Berkeley in another', () => {
-    const [w, s, b] = (['winters', 'slice', 'berkeley'] as const).map(
-      (id) => courseDefinition(id).labels.event,
-    );
+    const [w, s, b] = (['winters', 'slice', 'berkeley'] as const).map((id) => pickerEvent(id));
     expect(w).toMatchObject({ name: 'WINTERS', variant: 'FULL LAP' });
     expect(s).toMatchObject({ name: 'WINTERS', variant: 'CANTELOW' });
     expect(w!.id).toBe(s!.id);
@@ -189,10 +188,10 @@ describe('a list of events longer than the space', () => {
   it('adds a third event as a row, with no new layout code', () => {
     const base = game();
     const extra = { ...base.courses[2]!, id: 'berkeley' as CourseId };
-    const labels = { ...extra.labels, event: { id: 'third', name: 'THIRD RACE' } };
+    const event = { id: 'third', name: 'THIRD RACE' };
     const s = titleScreen({
       ...base,
-      courses: [...base.courses, { ...extra, id: 'third' as CourseId, labels }],
+      courses: [...base.courses, { ...extra, id: 'third' as CourseId, event }],
     });
     expect(rows(s)).toHaveLength(3);
     expect(s.querySelectorAll('.laps')).toHaveLength(1);

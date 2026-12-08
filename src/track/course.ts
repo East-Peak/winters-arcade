@@ -152,17 +152,6 @@ export interface CourseLabels {
     /** How long the whole race takes over more laps than one, by the number of laps (a circuit only). */
     readonly longer?: Readonly<Record<number, string>>;
   };
-  /**
-   * The event this course belongs to, for the title's picker: courses that name the same event are
-   * one row there (the event's name), told apart by their `variant`; absent means the course is an
-   * event of its own, named by its choice.
-   */
-  readonly event?: {
-    readonly id: string;
-    readonly name: string;
-    /** What this course is called among the event's, on the picker's line; absent: its choice's name. */
-    readonly variant?: string;
-  };
   /** The climb card as the rider reaches the climb: its name, and the small print. */
   readonly card: { readonly name: string; readonly facts: string };
   /** The real race and who runs it; absent for a course whose links are the game's own. */
@@ -235,7 +224,6 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
         }),
       }),
       card: Object.freeze({ ...course.labels.card }),
-      ...(course.labels.event && { event: Object.freeze({ ...course.labels.event }) }),
       ...(course.labels.about && { about: Object.freeze({ ...course.labels.about }) }),
     }),
     start: Object.freeze({ ...course.start }),

@@ -46,6 +46,28 @@ export const DEFAULT_COURSE_ID: CourseId = 'slice';
 /** The order the title offers the courses in: the full lap first (it is the first pick), the Cantelow cut, then Berkeley. */
 export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice', 'berkeley'];
 
+/**
+ * The title's event for each course: courses naming the same event are one row there, told apart by
+ * their variant. Cantelow is a cut of the Winters race, so it is grouped under it; it stays its own
+ * course in every other way. Kept here, not in the course definitions, which the goldens fingerprint.
+ */
+export interface PickerEvent {
+  readonly id: string;
+  readonly name: string;
+  /** What the course is called among its event's, on the picker's line; absent: its choice's name. */
+  readonly variant?: string;
+}
+const PICKER_EVENTS: Readonly<Record<string, PickerEvent>> = Object.freeze({
+  winters: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'FULL LAP' }),
+  slice: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'CANTELOW' }),
+  berkeley: Object.freeze({ id: 'berkeley-hills', name: 'BERKELEY HILLS' }),
+});
+
+/** The event a course is offered under on the title. */
+export function pickerEvent(id: CourseId): PickerEvent | undefined {
+  return PICKER_EVENTS[id];
+}
+
 /** How many laps a circuit may be raced over. A road that does not close is ridden once. */
 const CIRCUIT_LAPS: readonly number[] = Object.freeze([1, 2, 3]);
 const ONE_LAP: readonly number[] = Object.freeze([1]);

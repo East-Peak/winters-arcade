@@ -12,11 +12,9 @@ import { loadTrack } from '../track';
 import { COPY, LINKS } from './copy';
 import { PRESS_SETTLE_MS, trackKeys } from './pressGate';
 
-/** A course's labels as its own picker row: these tests are of a title that offers each course by itself (titleEvents.test.ts groups them). */
+/** A course's labels, offered as a row of its own: these tests are of a title with no events (titleEvents.test.ts groups them). */
 const perCourse = (id: 'winters' | 'slice' | 'berkeley') => {
-  const { event, ...labels } = loadTrack(id).course.labels;
-  void event;
-  return labels;
+  return loadTrack(id).course.labels;
 };
 
 const row = (place: number, isPlayer: boolean, extra: Partial<Result> = {}): Result => ({

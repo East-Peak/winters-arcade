@@ -55,7 +55,14 @@ import { lookBackWanted, stepLookBack } from './render/lookBack';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
-import { COURSE_IDS, courseDefinition, lapChoices, PICKER_ORDER, type CourseId } from './track';
+import {
+  COURSE_IDS,
+  courseDefinition,
+  lapChoices,
+  PICKER_ORDER,
+  pickerEvent,
+  type CourseId,
+} from './track';
 import type { CourseLabels } from './track/course';
 import { createBodyLayer } from './ui/bodyLayer';
 import { parseEmptySound } from './ui/emptyPush';
@@ -279,6 +286,7 @@ const game = createGame({
   courses: PICKER_ORDER.map((id) => ({
     id,
     labels: titleLabels(courseDefinition(id).labels),
+    ...(pickerEvent(id) && { event: pickerEvent(id) }),
     laps: lapChoices(id),
     defaultLaps: courseDefinition(id).laps,
   })),

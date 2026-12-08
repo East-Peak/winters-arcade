@@ -13,6 +13,9 @@ export const REPLAY_GRACE_MS = PRESS_SETTLE_MS;
 /** A course on the title screen: what it is called and says of itself. */
 export interface CourseChoice {
   readonly id: CourseId;
+  /** The event it is offered under: courses naming the same event are one row, told apart by their variant. Absent: a row of its own. */
+  readonly event?:
+    { readonly id: string; readonly name: string; readonly variant?: string } | undefined;
   readonly labels: CourseLabels;
   /** The numbers of laps it can be raced over; absent or one entry means it is ridden once. */
   readonly laps?: readonly number[];
@@ -276,7 +279,7 @@ interface EventGroup {
 
 /** What a course is called among its event's: its variant, or its choice's name. */
 const variantName = (course: CourseChoice): string =>
-  course.labels.event?.variant ?? course.labels.choice.name;
+  course.event?.variant ?? course.labels.choice.name;
 
 /** Before play: what this is, which course to ride, how to play, and the link to the real race. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
@@ -298,13 +301,13 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   // The picker offers events: courses that name the same event are one row, told apart on the line below.
   const groups: EventGroup[] = [];
   for (const course of courses) {
-    const id = course.labels.event?.id ?? course.id;
+    const id = course.event?.id ?? course.id;
     const group = groups.find((g) => g.id === id);
     if (group) group.courses.push(course);
     else {
       groups.push({
         id,
-        name: course.labels.event?.name ?? course.labels.choice.name,
+        name: course.event?.name ?? course.labels.choice.name,
         courses: [course],
         active: course.id,
       });
