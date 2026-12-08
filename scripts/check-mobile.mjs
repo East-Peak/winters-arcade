@@ -302,7 +302,7 @@ function reportInside(scope, name, m, insets, what) {
 /**
  * The disqualified results on cue: a run that places never shows them, so the results screen it did
  * reach is given the headline and line `resultsScreen` builds for a disqualified rider (an `h1.logo`
- * and a `.blurb` in place of the time), measured, and put back.
+ * and a `.blurb` in place of the time) as the plain results (no podium behind them), measured, and put back.
  */
 async function checkDisqualifiedResults(page, scope, fontNote) {
   if (!DQ_COPY) return ledger.fail(scope, 'results as disqualified', 'no DQ copy found in copy.ts');
@@ -310,7 +310,14 @@ async function checkDisqualifiedResults(page, scope, fontNote) {
     const h1 = document.querySelector('.screen .card h1');
     const time = document.querySelector('.screen .card .result-time');
     if (!h1 || !time) return null;
-    const was = { h1: [h1.className, h1.innerHTML], time: [time.className, time.innerHTML] };
+    // A disqualified rider gets no ceremony, so the real screen is never the narrow card beside the podium.
+    const screen = document.querySelector('.screen');
+    const was = {
+      h1: [h1.className, h1.innerHTML],
+      time: [time.className, time.innerHTML],
+      over: screen.classList.contains('over-podium'),
+    };
+    screen.classList.remove('over-podium');
     h1.className = 'logo';
     h1.textContent = headline;
     time.className = 'blurb';
@@ -341,6 +348,7 @@ async function checkDisqualifiedResults(page, scope, fontNote) {
     [h1.className, h1.innerHTML] = was.h1;
     [time.className, time.innerHTML] = was.time;
     delete time.dataset.swapped;
+    document.querySelector('.screen').classList.toggle('over-podium', was.over);
   }, swapped);
 }
 
