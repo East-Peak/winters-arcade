@@ -22,7 +22,7 @@
   --wr-you: 22px;
   --wr-moto-box: 9px;
   --wr-label-line: 18px;
-  --wr-label-pad: 2px;
+  --wr-label-pad: 4px;
   /* The course strip: top centre, between the you panel and the ladder. */
   --wr-edge-t: max(24px, env(safe-area-inset-top, 0px));
   --wr-road-top: var(--wr-edge-t);
@@ -716,12 +716,14 @@
  * --ctl-*), and this layer lays its pieces out from those. The course strip is the bottom half
  * of the top bar (portrait) or its middle (landscape). The ladder is a thin rail of dots with
  * gap numbers for the nearest rival ahead and behind only (radar.ts, phoneEntries): no head, no
- * tick numbers, no names. No minimap: the course strip carries where you are.
+ * names; small tick numbers keep the scale readable. No minimap: the course strip carries where you are.
  */
 .touch .wr-root {
   --wr-safe-l: var(--hud-l);
   --wr-safe-r: var(--hud-r);
   --wr-lane-w: 26px;
+  /* Room left of the lane for the tick numbers (right-aligned, "1:00" is 19px at 11px), so no dot ever covers one. The rail's own padding supplies the rest. */
+  --wr-tick-gutter: 12px;
   --wr-pitch: 11px;
   --wr-zz: 9px;
   --wr-dot: 9px;
@@ -788,12 +790,18 @@
   bottom: calc(100% - var(--ctl-action-t) + 12px);
   height: auto;
   width: var(--hud-lad-w);
-  padding: 6px 6px 6px 8px;
+  padding: 6px 3px 6px calc(8px + var(--wr-tick-gutter));
   gap: 0;
 }
-.touch .wr-radar-head,
-.touch .wr-tick-label {
+.touch .wr-radar-head {
   display: none;
+}
+/* The scale stays readable: tick numbers in the gutter left of the lane, above their line. */
+.touch .wr-tick-label {
+  left: auto;
+  right: calc(100% - 5px);
+  top: -12px;
+  font-size: 11px;
 }
 .touch .wr-moto-box {
   width: 12px;
@@ -887,6 +895,7 @@
 @media (orientation: landscape) {
   .touch .wr-root {
     --wr-lane-w: 22px;
+    --wr-tick-gutter: 16px;
     --wr-zz: 8px;
     --wr-dot: 8px;
     --wr-lone: 11px;
@@ -903,6 +912,14 @@
     right: auto;
     left: calc(var(--ctl-ease-r) - var(--hud-lad-w));
     bottom: calc(100% - var(--ctl-ease-t) + 12px);
+    /* The rail is only 64px: the gap label ("+22.7s", "−10:00") needs every pixel to stay inside it. */
+    padding-inline: calc(4px + var(--wr-tick-gutter)) 3px;
+  }
+  .touch .wr-labels {
+    inset: 0 0 0 calc(var(--wr-lane-w) + 2px);
+  }
+  .touch .wr-label {
+    font-size: 11px;
   }
   .touch[data-hand='left'] .wr-radar {
     left: var(--ctl-ease-l);

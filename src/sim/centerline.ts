@@ -18,7 +18,7 @@ const EPS = 1e-9;
  * in lane decays the clock at 1 s/s (floored at 0) and the report only clears when
  * it reaches 0, so dithering over the line is still punished. The first step where
  * timeOver exceeds offenseTime (0.5 s) decides the event from the moto's distance
- * AT THAT MOMENT (|distance| <= 60 m is an offense, else a closeCall); being in
+ * AT THAT MOMENT (|distance| <= motoRange (40 m) is an offense, else a closeCall); being in
  * range for the whole 0.5 s is not required, so a moto arriving mid-excursion
  * busts at once. A closeCall may upgrade to an offense later in the same
  * excursion. After an offense the detector re-arms (clock 0, report 'none'), so

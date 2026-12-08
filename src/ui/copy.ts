@@ -187,8 +187,8 @@ export const POPUPS = {
   /** By how many boosts are alight. */
   boost: ['Boost!', 'Double boost!', 'Triple boost!'],
   pickup: 'Espresso! +1 boost',
-  /** The cups ahead have turned to ghosts: the rule keeps them from the rider leading the race. */
-  cupLeft: 'Leading · cups are for the chasers',
+  /** The cups ahead have turned to ghosts: the rule keeps them from the rider who leads clear of the field. */
+  cupLeft: 'Clear · cups are for the chasers',
   sittingIn: 'Sitting in · legs coming back',
   closeCall: 'Over the yellow line · close call',
   released: `${PENALTY.plus} · back in the race`,

@@ -8,7 +8,13 @@ describe('the league’s command line', () => {
     if (o.command !== 'measure') throw new Error('not measure');
     expect(o.measure).toMatchObject({ races: 100, seed: 1, set: [] });
     expect(o.measure.courses).toEqual(['slice', 'winters']);
-    expect(o.measure.styles).toEqual(['honest', 'shelter-crosser', 'wheel-sucker', 'attacker']);
+    expect(o.measure.styles).toEqual([
+      'honest',
+      'shelter-crosser',
+      'wheel-sucker',
+      'attacker',
+      'occasional-crosser',
+    ]);
     expect(o.measure.field).toBeUndefined();
     expect(o.measure.laps).toBeUndefined();
   });
@@ -103,6 +109,43 @@ describe('the league’s command line', () => {
     if (o.command !== 'measure') throw new Error('not measure');
     expect(o.measure.cells?.some((c) => c.as === 'attacker:waits-40')).toBe(true);
     expect(o.measure.set).toEqual(['GAME.chase.bonus=1']);
+  });
+
+  it('rides a problem’s own field, laps and knobs unless the command line says otherwise', () => {
+    const o = parseLeagueArgs(['search', '--problem', 'winters-pack12']);
+    if (o.command !== 'search') throw new Error('not search');
+    expect(o.night).toMatchObject({ problem: 'winters-pack12', field: 12, laps: 1 });
+    expect(o.night.knobs?.map((k) => k.path)).toEqual([
+      'GAME.chase.bonus',
+      'GAME.chase.from',
+      'GAME.chase.full',
+      'GAME.hesitate.share',
+      'GAME.block.floor',
+      'GAME.aiAttackShare',
+    ]);
+    const own = parseLeagueArgs(
+      'search --problem winters-pack12 --field 8 --laps 2 --knobs GAME.chase.bonus'.split(' '),
+    );
+    if (own.command !== 'search') throw new Error('not search');
+    expect(own.night).toMatchObject({ field: 8, laps: 2 });
+    expect(own.night.knobs?.map((k) => k.path)).toEqual(['GAME.chase.bonus']);
+    const m = parseLeagueArgs(['measure', '--problem', 'winters-pack12']);
+    if (m.command !== 'measure') throw new Error('not measure');
+    expect(m.measure).toMatchObject({ field: 12, laps: 1 });
+    expect(m.measure.cells?.map((c) => c.style)).toContain('shelter-crosser');
+  });
+
+  it('takes one slice of a search: --shard i/n', () => {
+    const o = parseLeagueArgs(['search', '--shard', '2/4']);
+    if (o.command !== 'search') throw new Error('not search');
+    expect(o.night.shard).toEqual({ index: 2, of: 4 });
+    const whole = parseLeagueArgs(['search']);
+    if (whole.command !== 'search') throw new Error('not search');
+    expect(whole.night.shard).toBeUndefined();
+    for (const bad of ['0/4', '5/4', '2', '2/0', 'a/b', '1.5/4']) {
+      expect(() => parseLeagueArgs(['search', '--shard', bad]), bad).toThrow(/--shard needs/);
+    }
+    expect(() => parseLeagueArgs(['measure', '--shard', '1/2'])).toThrow(/only for search/);
   });
 
   it('never rides on more than four threads, the limit on the shared second Mac', () => {

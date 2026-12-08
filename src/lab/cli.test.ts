@@ -60,6 +60,21 @@ describe('parseArgs', () => {
     });
   });
 
+  it('--scenario names the scenarios to run, and refuses one that does not exist', () => {
+    expect(parseArgs(['--scenario', 'drop-4-summit,ablate-cups']).scenarios).toEqual([
+      'drop-4-summit',
+      'ablate-cups',
+    ]);
+    expect(defaultOptions().scenarios).toBeNull();
+    expect(() => parseArgs(['--scenario', 'nope'])).toThrow(/unknown scenario/i);
+  });
+
+  it('--field sets the riders in the race, the shipped twelve without it', () => {
+    expect(defaultOptions().field).toBeNull();
+    expect(parseArgs(['--field', '6']).field).toBe(6);
+    expect(() => parseArgs(['--field', '1'])).toThrow(/positive integer/i);
+  });
+
   it('fails loudly on anything it does not know', () => {
     expect(() => parseArgs(['--bogus'])).toThrow(/unknown option/i);
     expect(() => parseArgs(['--races'])).toThrow(/needs a value/i);
@@ -76,6 +91,12 @@ describe('execute --check', () => {
     expect(run.exitCode).toBe(1);
     expect(run.text).toContain('not measured');
     expect(run.text).toContain('mistake.bust.cost');
+  });
+
+  it('prints, and puts in the JSON, enforced ids that have no usable result', async () => {
+    const options = { ...defaultOptions(), races: 1, only: 'personas' as const, check: true };
+    const run = await execute(options, inlineRunner(options));
+    expect(run.json).toHaveProperty('enforcedInvalid', []);
   });
 
   it('without --check the same run exits 0', async () => {

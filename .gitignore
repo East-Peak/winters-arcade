@@ -5,4 +5,5 @@ coverage
 .DS_Store
 check-output
 league-out
+sweep-out
 .vercel

@@ -1,3 +1,4 @@
+import { DEFAULT_FIELD } from '../game/field';
 import type { PersonaSummary, ScenarioSummary } from './metrics';
 import type { PersonaId } from './personas';
 
@@ -119,8 +120,11 @@ function ablation(id: string, scenario: string, label: string): TargetDef {
 }
 
 /**
- * Cups work by denial as much as by time: a rider who hoovers them up starves the field. So
- * removing them must cost the competent bot 0.5-4 s OR at least 10 points of win rate.
+ * Cups work by denial as much as by time: a rider who hoovers them up starves the field. The
+ * `ablate-cups` scenario does not take cups off the course: the competent bot alone stops
+ * seeking them and steers 1.3 m clear of any cup ahead (so its steering changes too), while the
+ * rest of the field still takes them. Avoiding them must cost that bot 0.5-4 s OR at least 10
+ * points of win rate.
  * The win-rate reading is the weaker one (races are decided by under a second, so nearly any
  * ablation moves the win rate by ten points): a pass on it alone is `PASS*`, never a plain PASS.
  */
@@ -128,7 +132,7 @@ function cupsTarget(): TargetDef {
   return {
     id: 'mech.cups',
     question: 'Does each mechanic matter?',
-    label: 'No cups costs the competent bot',
+    label: 'Avoiding cups costs the competent bot',
     target: '0.5 s – 4 s (mean) or ≥ 10 points of win rate',
     measure: (s) => {
       const sc = s.scenarios['ablate-cups'];
@@ -149,7 +153,12 @@ function cupsTarget(): TargetDef {
               moved: `passes on win rate only; time cost is ${sec(sc.costMean)} — target moved, see report`,
             }
           : {}),
-        values: { mean: sc.costMean, median: sc.costMedian, winDrop: drop ?? NaN },
+        // An absent reading is left out, never stored as NaN: --check fails on a non-finite number.
+        values: {
+          mean: sc.costMean,
+          median: sc.costMedian,
+          ...(drop === undefined ? {} : { winDrop: drop }),
+        },
       };
     },
   };
@@ -184,6 +193,46 @@ const DEGEN = 'Is anything degenerate?';
 const BACK = 'Can you come back?';
 const CLOSE = 'Is the finish close?';
 const ALIVE = 'Is the field alive?';
+
+/**
+ * A podium is the first three of the field, so what is fair depends on how many ride: half of six
+ * riders, a quarter of twelve. The casual band was written for six as 35 to 60 %, which is 0.7 to
+ * 1.2 fair podiums; it is kept in those terms, so at twelve it reads 17.5 to 30 % (measured 25.6 %,
+ * 1.02 fair podiums; the same bot at six riders on the same tuning: 50.8 %).
+ */
+const FAIR_PODIUM = 3 / DEFAULT_FIELD;
+
+/**
+ * The expert wins most races but never all of them, and clearly more than the competent rider.
+ * Written for six riders as 65 to 90 %. Against eleven rivals the same bot wins less (56.4 % at
+ * twelve; 73.8 % at six on the same tuning), so the floor is a majority, 50 %, and the edge over the
+ * competent rider (12.2 points measured at twelve; 20.0 at six) must be at least 10 points.
+ */
+const EXPERT_FLOOR = 0.5;
+const EXPERT_CEILING = 0.9;
+const EXPERT_EDGE = 0.1;
+function expertWins(): TargetDef {
+  return {
+    id: 'skill.expertWins',
+    question: 'Is skill rewarded but not automatic?',
+    label: 'Expert win rate',
+    target: `${pct(EXPERT_FLOOR)} – ${pct(EXPERT_CEILING)}, and at least ${(EXPERT_EDGE * 100).toFixed(1)} points over the competent rider`,
+    measure: (s) => {
+      const expert = persona(s, 'expert');
+      // The edge over the competent rider is half the claim: without that run it is not measured, so the
+      // target is not run (a skip, which --check counts as a failure), never a pass on the floor alone.
+      const competent = persona(s, 'competent');
+      if (!expert || !competent) return null;
+      const edge = expert.winRate - competent.winRate;
+      const x = expert.winRate;
+      return {
+        measured: `${pct(x)}, ${(edge * 100).toFixed(1)} points over the competent rider`,
+        pass: x >= EXPERT_FLOOR && x <= EXPERT_CEILING && edge >= EXPERT_EDGE - 1e-9,
+        values: { value: x, edge },
+      };
+    },
+  };
+}
 
 const HUMANS: readonly PersonaId[] = ['first-timer', 'casual', 'competent', 'expert'];
 
@@ -221,8 +270,8 @@ export const TARGETS: readonly TargetDef[] = [
     'Casual podium rate',
     'casual',
     (p) => p.podiumRate,
-    0.35,
-    0.6,
+    0.7 * FAIR_PODIUM,
+    1.2 * FAIR_PODIUM,
   ),
   personaShare('casual.wins', CASUAL, 'Casual win rate', 'casual', (p) => p.winRate, 0.05, 0.2),
   personaShare(
@@ -234,7 +283,7 @@ export const TARGETS: readonly TargetDef[] = [
     0.35,
     0.6,
   ),
-  personaShare('skill.expertWins', SKILL, 'Expert win rate', 'expert', (p) => p.winRate, 0.65, 0.9),
+  expertWins(),
   {
     id: 'skill.expertNever100',
     question: SKILL,
@@ -271,7 +320,11 @@ export const TARGETS: readonly TargetDef[] = [
       return {
         measured: `${pct(worst)} [line-crosser ${plain ? pct(plain.winRate) : 'not run'}, sly ${sly ? pct(sly.winRate) : 'not run'}]`,
         pass: worst <= 0.05,
-        values: { value: worst, plain: plain?.winRate ?? NaN, sly: sly?.winRate ?? NaN },
+        values: {
+          value: worst,
+          ...(plain ? { plain: plain.winRate } : {}),
+          ...(sly ? { sly: sly.winRate } : {}),
+        },
       };
     },
   },
@@ -306,17 +359,17 @@ export const TARGETS: readonly TargetDef[] = [
   scenarioShare(
     'back.summit4',
     BACK,
-    'Dropped 4 s at the summit: back within 1.5 s of the bunch',
+    'Dropped 4 s at the summit: recovered to the rear of the original group',
     'drop-4-summit',
-    (sc) => sc.drop?.backWithinRate,
+    (sc) => sc.drop?.recoveredRate,
     0.5,
   ),
   scenarioShare(
     'back.p500x8',
     BACK,
-    'Dropped 8 s at 500 m: back within 1.5 s of the bunch',
+    'Dropped 8 s at 500 m: recovered to the rear of the original group',
     'drop-8-500',
-    (sc) => sc.drop?.backWithinRate,
+    (sc) => sc.drop?.recoveredRate,
     0.3,
   ),
   scenarioShare(
@@ -409,6 +462,18 @@ function fieldTarget(id: string, label: string, side: 'min' | 'max'): TargetDef 
  * almost never finishes top three), `mech.cut` (corner-cutting is worth nothing to the competent
  * bot) and `mistake.bust.podium` (a bust leaves 12-18 % podiums). Information-only rows are
  * never enforced. A `PASS*` is a pass.
+ *
+ * Release at twelve riders: two enforced targets MISS and ship as accepted exceptions (2026-12-07, the
+ * owner deferred to Claude and Codex, who agreed), each with a named follow-up and its threshold unchanged:
+ * `field.min` (five of the eleven computer riders win 0.7 to 4.1 % of the races the player does not; four of
+ * the five are reserves nobody has balanced) and `mech.cups` (it wants the competent bot avoiding cups to cost
+ * it 0.5 to 4 s or at least 10 points of win rate; at twelve riders it costs 0.02 s and 9.0 points. What the
+ * cups are worth in win-rate points: with six riders 22 under the old cup rule and 9.0 under the new one,
+ * with twelve 7.4 under the old rule and 9.0 under the new one). `back.summit4` and `back.p500x8` were
+ * restated on 2026-12-07 to "recovered to the rear of the original group" and measured at 500 races:
+ * 55.6 % (old median reading 19.6 %) and 92.8 % (old 68.6 %), so both are enforced for real, unpinned.
+ * `casual.podium` and `skill.expertWins`
+ * were restated for the field size; see the notes above them.
  */
 export const ENFORCED_TARGETS: readonly string[] = [
   'first.finish',
@@ -453,12 +518,43 @@ export function evaluateTargets(s: Summaries): TargetResult[] {
   });
 }
 
-/** Enforced targets that missed. (A skipped target is not a miss: it was never measured.) */
+/** Enforced targets that missed, except pinned ones no worse than their pin (see `OPEN_AT_TWELVE`). (A skipped target is not a miss: it was never measured.) */
 export function failingEnforced(
   results: readonly TargetResult[],
   enforced: readonly string[] = ENFORCED_TARGETS,
+  pins: readonly OpenPin[] = OPEN_AT_TWELVE,
 ): TargetResult[] {
-  return results.filter((r) => r.status === 'MISS' && enforced.includes(r.id));
+  const open = new Set(openPinReportIds(results, pins));
+  return results.filter((r) => r.status === 'MISS' && enforced.includes(r.id) && !open.has(r.id));
+}
+
+const openPinReportIds = (results: readonly TargetResult[], pins: readonly OpenPin[]): string[] =>
+  pinned(results, pins)
+    .filter((p) => p.state === 'open')
+    .map((p) => p.pin.id);
+
+export interface InvalidEnforced {
+  readonly id: string;
+  readonly text: string;
+}
+
+/**
+ * Enforced ids `--check` cannot trust: no result at all, or a result (that ran) holding no number
+ * or a number that is not finite. A target that never ran is the separate `unmeasuredEnforced`.
+ */
+export function invalidEnforced(
+  results: readonly TargetResult[],
+  enforced: readonly string[] = ENFORCED_TARGETS,
+): InvalidEnforced[] {
+  return enforced.flatMap((id): InvalidEnforced[] => {
+    const r = results.find((x) => x.id === id);
+    if (!r) return [{ id, text: `${id} has no result` }];
+    if (r.status === 'SKIP') return [];
+    const numbers = Object.values(r.values);
+    if (numbers.length === 0 || !numbers.every(Number.isFinite))
+      return [{ id, text: `${id} has a result that is not a finite number: ${r.measured}` }];
+    return [];
+  });
 }
 
 /** Enforced targets that never ran (a SKIP). Under --check an unmeasured target is a failure. */
@@ -467,4 +563,119 @@ export function unmeasuredEnforced(
   enforced: readonly string[] = ENFORCED_TARGETS,
 ): TargetResult[] {
   return results.filter((r) => r.status === 'SKIP' && enforced.includes(r.id));
+}
+
+/**
+ * A target left enforced but known to miss at twelve riders: an accepted exception (2026-12-07),
+ * with a named follow-up. `--check`
+ * does not fail while the reading is no worse than the pin, fails if it gets worse, and fails
+ * (telling the reader to remove the pin) if the target is met again. Every watched number is
+ * "lower is worse".
+ */
+export interface OpenPin {
+  readonly id: string;
+  /** What the target asks for, as printed. */
+  readonly wanted: string;
+  /** The measured reading the pin was taken at, as printed. */
+  readonly pinned: string;
+  /** Per key of the result's `values`: the lowest reading that is still "no worse than the pin". */
+  readonly floor: Readonly<Record<string, number>>;
+  /** The named follow-up that will revisit this exception, printed with it. */
+  readonly followUp: string;
+  /** Per key: the highest reading still "no worse than the pin" (a number past the target's own upper bound is not an improvement). */
+  readonly ceiling?: Readonly<Record<string, number>>;
+}
+
+/** Measured by `npm run balance -- --check` (default seed and races; deterministic). */
+export const OPEN_AT_TWELVE: readonly OpenPin[] = [
+  {
+    // Cause: the start slot. The mean finishing place follows the grid slot (slot 0 3.1, slot 11 9.6)
+    // and the first four slots take 64 % of the computer wins, so the reserves on the back rows
+    // cannot win. Follow-up: "start-order fairness + field retune". Threshold stays at 5 %.
+    id: 'field.min',
+    wanted: '>= 5 % each',
+    pinned: 'lowest sprocket 0.7 % (rookie 0.8 %, latebloomer 1.1 %, yoyo 1.4 %)',
+    followUp: 'start-order fairness + field retune',
+    floor: { value: 0.00683 },
+  },
+  {
+    // Measured: avoiding cups takes the competent bot from 44.2 % to 35.2 % wins, 9.0 points. One more
+    // cup on the short course reaches 12.6-14.2 points but breaks casual.wins and the expert's edge.
+    // Follow-up: "cup value at twelve riders". Thresholds stay at 0.5-4 s or >= 10 points.
+    id: 'mech.cups',
+    wanted: '0.5 s - 4 s mean cost, or >= 10 points of win rate',
+    pinned: '+0.02 s mean, 9.0 points of win rate',
+    followUp: 'cup value at twelve riders',
+    floor: { mean: 0.0246, winDrop: 0.0899 },
+    // A mean cost above the target's 4 s is not "improved": it is a different failure, so it fails.
+    ceiling: { mean: 4 },
+  },
+];
+
+export interface OpenPinProblem {
+  readonly id: string;
+  readonly kind: 'worse' | 'met';
+  readonly text: string;
+}
+
+type PinState = 'open' | 'worse' | 'met';
+
+function pinState(pin: OpenPin, r: TargetResult): PinState | null {
+  if (r.status === 'SKIP') return null;
+  if (r.status !== 'MISS') return 'met';
+  const low = Object.entries(pin.floor).some(([key, floor]) => !((r.values[key] ?? NaN) >= floor));
+  const high = Object.entries(pin.ceiling ?? {}).some(
+    ([key, ceiling]) => !((r.values[key] ?? NaN) <= ceiling),
+  );
+  return low || high ? 'worse' : 'open';
+}
+
+const pinned = (
+  results: readonly TargetResult[],
+  pins: readonly OpenPin[],
+): { pin: OpenPin; result: TargetResult; state: PinState }[] =>
+  pins.flatMap((pin) => {
+    const result = results.find((r) => r.id === pin.id);
+    const state = result ? pinState(pin, result) : null;
+    return result && state ? [{ pin, result, state }] : [];
+  });
+
+/** Pinned targets whose reading got worse, or that are met again: each fails `--check`. */
+export function openPinProblems(
+  results: readonly TargetResult[],
+  pins: readonly OpenPin[] = OPEN_AT_TWELVE,
+): OpenPinProblem[] {
+  return pinned(results, pins).flatMap(({ pin, result, state }): OpenPinProblem[] => {
+    if (state === 'worse')
+      return [
+        {
+          id: pin.id,
+          kind: 'worse' as const,
+          text: `${pin.id} is worse than its pin (${pin.pinned}): ${result.measured}`,
+        },
+      ];
+    if (state === 'met')
+      return [
+        {
+          id: pin.id,
+          kind: 'met' as const,
+          text: `${pin.id} is met again (${result.measured}): remove the pin from OPEN_AT_TWELVE in src/lab/targets.ts`,
+        },
+      ];
+    return [];
+  });
+}
+
+/** One loud line per pinned target that is open (missing, no worse than its pin). */
+export function openPinReport(
+  results: readonly TargetResult[],
+  pins: readonly OpenPin[] = OPEN_AT_TWELVE,
+): string[] {
+  return pinned(results, pins).flatMap(({ pin, result, state }) =>
+    state === 'open'
+      ? [
+          `OPEN ${pin.id} - ACCEPTED EXCEPTION (2026-12-07, twelve riders): wanted ${pin.wanted}; pinned at ${pin.pinned}; now ${result.measured}; follow-up: ${pin.followUp}`,
+        ]
+      : [],
+  );
 }

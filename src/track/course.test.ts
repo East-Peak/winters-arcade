@@ -9,6 +9,7 @@ import {
   finishLine,
   firstOccurrence,
   lapLength,
+  lapNumber,
   nextAhead,
   occurrences,
   pieces,
@@ -24,7 +25,8 @@ describe('the slice course', () => {
   it('is one lap of 2000 m with the numbers the game has always had', () => {
     expect(courseDefinition('slice').laps).toBe(1);
     expect(lapLength(courseDefinition('slice'))).toBe(2000);
-    expect(raceDistance(courseDefinition('slice'))).toBe(2000);
+    // The race ends at the line, which stands 15 m before the lap's end.
+    expect(raceDistance(courseDefinition('slice'))).toBe(1985);
     expect(
       occurrences(courseDefinition('slice'), 'feed').map((f) => [f.start, f.handUp, f.end]),
     ).toEqual([[0, 150, 300]]);
@@ -77,6 +79,23 @@ describe('occurrences over laps', () => {
     expect(occurrences(two, 'kite').map((k) => k.at)).toEqual([700]);
     expect(finishLine(two).at).toBe(790);
     expect(finishLine(loopCourse(1)).at).toBe(390);
+  });
+
+  it('runs a race to the line, not to the end of the last lap', () => {
+    expect(raceDistance(loopCourse(1))).toBe(390);
+    expect(raceDistance(two)).toBe(790);
+    expect(raceDistance(two)).toBe(finishLine(two).at);
+  });
+
+  it('counts the laps by the line: the first lap ends where the line stands, and the last holds the rest', () => {
+    expect(lapNumber(two, 0)).toBe(1);
+    expect(lapNumber(two, 389.9)).toBe(1);
+    expect(lapNumber(two, 390)).toBe(2);
+    expect(lapNumber(two, 790)).toBe(2);
+    expect(lapNumber(two, 1200)).toBe(2);
+    expect(lapNumber(loopCourse(1), 5000)).toBe(1);
+    expect(lapNumber(loopCourse(3), 790)).toBe(3);
+    expect(lapNumber(loopCourse(3), 789.9)).toBe(2);
   });
 
   it('finds the next showing of a kind ahead, across the seam', () => {

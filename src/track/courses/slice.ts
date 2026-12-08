@@ -9,7 +9,7 @@ const slice: CourseDefinition = {
   id: 'slice',
   labels: {
     stage: 'Stage 1 · Cantelow',
-    blurb: 'Feed zone to the foot of the descent. Ninety seconds. Six riders. One referee.',
+    blurb: 'Feed zone to the foot of the descent. Ninety seconds. {riders} riders. One referee.',
     choice: { name: 'CANTELOW', length: 'ninety seconds' },
     card: { name: 'CANTELOW', facts: '5 MI · KOM' },
   },

@@ -1,5 +1,6 @@
 import { fatigueMultiplier } from '../../sim';
 import { sampleAt } from '../../track/query';
+import { abilityAt } from '../abilities';
 import { GAME } from '../config';
 import { acceleration } from '../dynamics';
 import { windAt } from '../shelters';
@@ -33,16 +34,19 @@ export function freeSpeed(strength: number, grade: number, headwind: number): nu
 export function fieldPace(view: BrainView): number | null {
   const { index, race, track, me } = view;
   const { members } = race.allocation;
+  const { grade } = sampleAt(track, me.s);
   let sum = 0;
   let n = 0;
   // A plain loop and no objects made: this runs every step for a rider sitting up or blocking.
   for (let j = 0; j < race.riders.length; j++) {
     const r = race.riders[j] as Rider;
     if (j === index || members[j] === true || r.finishTime !== null) continue;
-    sum += r.profile.strength * fatigueMultiplier(r.effort);
+    sum +=
+      r.profile.strength *
+      abilityAt(r.profile, track, me.s, r.effort.attackTimeLeft, grade) *
+      fatigueMultiplier(r.effort);
     n++;
   }
   if (n === 0) return null;
-  const { grade } = sampleAt(track, me.s);
   return freeSpeed(sum / n, grade, windAt(race, track, me.s).head);
 }

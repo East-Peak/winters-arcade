@@ -24,14 +24,15 @@ import { variedRoster } from './variation';
  * set to a path, the numbers are also written there as JSON.
  *
  * The experiment. A real field rides a real race (a varied roster from the seed, the course's own
- * wind). When the median computer rider (the third of five by distance) crosses the drop place, the
+ * wind). When the third computer rider from the front (by distance; the third of eleven in the default field) crosses the drop place, the
  * main bunch is the group that rider is in (riders within a second of the next wheel); the NAMED bunch
  * rider is the last rider of that group (the wheel a dropped rider reaches first), fixed for the race,
  * and the lab rider is put exactly three seconds behind it (metres over its speed). In the early
  * half the dropped rider is the ordinary competent persona, riding as it would: it drafts, pushes
  * and may boost. In the late half and its control it is the lab's scripted rider: it holds a lane clear of every
- * cup, of every wheel and of every wake, and never presses the button, so it neither boosts nor drafts
- * (the run counts both, and the proof requires zero). "Regains the bunch" is being within the
+ * cup, of every wheel and of every wake, and never presses the button, so it does not boost, and it drafts only
+ * as a wake it cannot avoid (the run counts both: zero boosts; at most one second of wake if it regained the
+ * bunch, twelve seconds if it did not, see `draftAllowed`). "Regains the bunch" is being within the
  * draft's reach (`TUNING.draft.maxGap`, 10 m, ahead or behind) of the named rider for five seconds
  * running, at any time before the finish. It is not a finishing-time margin.
  */
@@ -272,8 +273,18 @@ function dropped(
 
 /** How far from three seconds the gap as built may be: it is built exactly, so this is only rounding. */
 const GAP_TOLERANCE = 0.01;
-/** A wake a second's worth at most: no lane is always free of one. */
-const DRAFT_TOLERANCE = 60;
+/**
+ * The wake a rider may sit in, by what it did. A rider who regained the bunch is held to one second (60 steps):
+ * a wake is the one thing that could have carried it back, so it must not have had one. A rider who did not
+ * regain it may have twelve seconds (720 steps): no lane is always free of a wake, and with twelve riders there
+ * are stragglers between the dropped rider and the bunch whose wheels it passes (measured 65 to 670 steps in 14 of
+ * the 32 laps the suite rides, the worst 11.2 s behind a rider who is himself behind the bunch). A wake that did
+ * not bring the rider back cannot help the claim "it does not get back", so the wider allowance is only given there.
+ */
+const DRAFT_IF_REGAINED = 60;
+const DRAFT_IF_NOT = 720;
+const draftAllowed = (o: Pick<Outcome, 'regained'>): number =>
+  o.regained ? DRAFT_IF_REGAINED : DRAFT_IF_NOT;
 
 /**
  * The premises of a late arm (the taper on, and the control with it off), each checked the same
@@ -287,10 +298,35 @@ function lateProblems(arm: readonly Outcome[]): string[] {
     if (Math.abs(o.gap - GAP_SECONDS) > GAP_TOLERANCE) bad.push(`gap ${o.gap}`);
     if (o.from < KOM) bad.push(`drop starts at ${o.from}, before the KOM`);
     if (o.boosts !== 0) bad.push(`${o.boosts} boosts`);
-    if (o.drafting > DRAFT_TOLERANCE) bad.push(`drafted ${o.drafting} steps`);
+    if (o.drafting > draftAllowed(o)) bad.push(`drafted ${o.drafting} steps`);
     return bad.length > 0 ? [`${o.wind} seed ${o.seed}: ${bad.join(', ')}`] : [];
   });
 }
+
+describe('the wake allowance', () => {
+  const rider = (regained: boolean, drafting: number): Outcome => ({
+    seed: 1,
+    wind: 'calm',
+    named: 'x',
+    bunch: 4,
+    from: KOM + 50,
+    at: KOM + 100,
+    gap: GAP_SECONDS,
+    regained,
+    regainedAt: regained ? 6000 : null,
+    drafting,
+    boosts: 0,
+    closest: 20,
+    closestSeconds: 1,
+  });
+
+  it('is one second for a rider who regained the bunch, and twelve for one who did not', () => {
+    expect(lateProblems([rider(true, 60)])).toEqual([]);
+    expect(lateProblems([rider(true, 61)])).toHaveLength(1);
+    expect(lateProblems([rider(false, 720)])).toEqual([]);
+    expect(lateProblems([rider(false, 721)])).toHaveLength(1);
+  });
+});
 
 const field = (dropAt: number, by: Rides = 'scripted', tactics = false): Outcome[] =>
   WINDS.flatMap((wind) => SEEDS.map((seed) => dropped(seed, wind, dropAt, by, tactics)));
@@ -334,7 +370,7 @@ describe(
     let taperOff: Outcome[] | undefined;
     const off = (): Outcome[] => (taperOff ??= withTaperOff(() => field(LATE_AT)));
 
-    it('the experiment is what it says: a real 3 s gap on the right side of its line; the late rider neither drafts nor boosts', () => {
+    it('the experiment is what it says: a real 3 s gap on the right side of its line; the late rider does not boost and drafts only within its wake allowance', () => {
       for (const o of early)
         expect(Math.abs(o.gap - GAP_SECONDS)).toBeLessThanOrEqual(GAP_TOLERANCE);
       expect(lateProblems(late)).toEqual([]);

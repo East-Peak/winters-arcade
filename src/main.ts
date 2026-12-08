@@ -21,6 +21,7 @@ import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
 import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
+import { bestsKey, fieldPlan, parseField, riderCount } from './game/field';
 import { frameView } from './game/frame';
 import { probeState } from './game/probe';
 import { raceFacts } from './app/raceFacts';
@@ -28,6 +29,7 @@ import { createErrorLog } from './feedback/errorLog';
 import { feedbackOpen, openFeedback } from './feedback/open';
 import type { SnapshotSource } from './feedback/snapshot';
 import { createRace, results, stepRace } from './game/race';
+import { rosterFor } from './game/roster';
 import {
   combineInputs,
   createKeyboardInput,
@@ -36,12 +38,14 @@ import {
   listenForArgueKey,
 } from './input';
 import { createLookBackKey } from './input/lookBackKey';
-import { cssColor, KITS } from './render/palette';
+import { kitsFor } from './render/kits';
+import { cssColor } from './render/palette';
 import {
   parseCamera,
   parseFlyby,
   parseMotoChase,
   placeMotoAhead,
+  parseLod,
   parseResolution,
   parseRiderModel,
   parseStyle,
@@ -52,6 +56,7 @@ import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
 import { COURSE_IDS, courseDefinition, lapChoices, PICKER_ORDER, type CourseId } from './track';
+import type { CourseLabels } from './track/course';
 import { createBodyLayer } from './ui/bodyLayer';
 import { parseEmptySound } from './ui/emptyPush';
 import { createRefBubble } from './ui/bubble';
@@ -60,6 +65,7 @@ import { createFlyMode } from './ui/flyMode';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
 import { createMusicChoice } from './ui/musicChoice';
+import { createOffChoice } from './ui/offChoice';
 import { createPauseButton } from './ui/pauseButton';
 import { trackKeys } from './ui/pressGate';
 import { createPauseClock, createTimers } from './ui/timers';
@@ -82,6 +88,12 @@ const params = new URLSearchParams(location.search);
  */
 const DEV_AIDS = import.meta.env.DEV || params.has('probe');
 const stage = must<HTMLElement>('#stage');
+/**
+ * The field: twelve riders, or `?field=6` or `?field=20` (any build). The riders, their kits, the
+ * race panel and the results all follow it; balance has not been run on any size but the six.
+ */
+const field = fieldPlan(parseField(params));
+const kits = kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
  * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
@@ -116,12 +128,15 @@ const bubble = createRefBubble(() => audio.event('uiTap'), {
 });
 const screens = document.createElement('div');
 screens.className = 'screens-layer';
-const mute = createMuteButton(audio);
+const mute = createMuteButton(
+  createOffChoice(browserStore('winters-arcade.sound-off'), (off) => audio.setMuted(off)),
+);
 const music = createMusicChoice(browserStore('winters-arcade.music-off'), audio);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
-const bests = createBests(browserStore('winters-arcade.bests'));
+// A best time is kept apart for each size of field: they are different races.
+const bests = createBests(browserStore(bestsKey(field.length)));
 const coursePick = createCoursePick(
   browserStore('winters-arcade.course'),
   PICKER_ORDER[0] ?? COURSE_IDS[0] ?? 'slice',
@@ -181,9 +196,9 @@ const lapsOn = (id: CourseId): number =>
 
 const { world, readoutsPort, reactions } = createWorlds(
   {
-    kits: KITS.map((kit) => cssColor(kit.jersey)),
+    kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
-    trims: KITS.map((kit) => cssColor(kit.helmet)),
+    trims: kits.map((kit) => cssColor(kit.helmet)),
     hud,
     touch,
     audio,
@@ -248,15 +263,20 @@ const presenter = createPresenter({
   view: hud,
   now: () => clock.now(),
   timers: createTimers(),
-  accent: kitAccent,
+  accent: (rider) => kitAccent(rider, kits),
   // A short screen holds a BIG or a toast under the road bar, not both.
   toastsBesideBig: () => window.matchMedia('(min-height: 701px)').matches,
+});
+/** What the title says of a course: its labels, with the blurb counting the riders of this field. */
+const titleLabels = (labels: CourseLabels): CourseLabels => ({
+  ...labels,
+  blurb: riderCount(labels.blurb, field.length),
 });
 const game = createGame({
   touch: touchDevice,
   courses: PICKER_ORDER.map((id) => ({
     id,
-    labels: courseDefinition(id).labels,
+    labels: titleLabels(courseDefinition(id).labels),
     laps: lapChoices(id),
   })),
   initialCourse: world.current.courseId,
@@ -267,7 +287,10 @@ const game = createGame({
     coursePick.set(id);
   },
   bests,
-  newRace: (wind, wild) => createRace(world.current.track, undefined, wind, wild),
+  newRace: (wind, wild) => {
+    const { track } = world.current;
+    return createRace(track, rosterFor(track.course, field), wind, wild);
+  },
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>
     DEV_AIDS && params.has('seed')
@@ -428,6 +451,7 @@ async function boot(): Promise<void> {
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: game.race.riders.length,
+    kits,
     deferActors: true,
     bales: GAME.bales,
     font: BANNER_FONT,
@@ -436,6 +460,8 @@ async function boot(): Promise<void> {
     look: {
       res: parseResolution(params, DEV_AIDS),
       riders: parseRiderModel(params, DEV_AIDS),
+      // Dev aid: `?lod=near|far` draws every rider as one model, to compare the two.
+      lod: parseLod(params, DEV_AIDS),
       cam,
       style: parseStyle(params, DEV_AIDS),
       // `?picture=a|b|c|d` (any build) overrides the default (d).
@@ -486,6 +512,7 @@ async function boot(): Promise<void> {
         frame: drawn.lastFrame,
         bakery: drawn.bakeState,
         breakdown: drawn.breakdown(),
+        riderModels: drawn.riderModels,
       };
     }
     if (!held && !bodyOff) body.frame(clock.now(), bodyModeFor(game.screen));

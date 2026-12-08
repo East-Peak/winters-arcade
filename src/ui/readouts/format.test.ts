@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceParts, formatGradient, formatSeconds, gradientTone } from './format';
+import { distanceParts, formatGap, formatGradient, formatSeconds, gradientTone } from './format';
 
 describe('formatGradient', () => {
   it('writes a signed whole percent', () => {
@@ -73,5 +73,36 @@ describe('formatSeconds', () => {
     expect(formatSeconds(0.05)).toBe('0.1');
     expect(formatSeconds(-0.05)).toBe('0.1');
     expect(formatSeconds(NaN)).toBe('\u2014');
+  });
+});
+
+describe('formatGap', () => {
+  it('is signed seconds with one decimal under a minute, + up the road and − behind', () => {
+    expect(formatGap(12.5)).toBe('+12.5s');
+    expect(formatGap(-0.9)).toBe('\u22120.9s');
+    expect(formatGap(59.94)).toBe('+59.9s');
+    expect(formatGap(-59.94)).toBe('\u221259.9s');
+  });
+  it('never shows a signed zero', () => {
+    expect(formatGap(0)).toBe('0.0s');
+    expect(formatGap(-0)).toBe('0.0s');
+    expect(formatGap(0.04)).toBe('0.0s');
+    expect(formatGap(-0.04)).toBe('0.0s');
+  });
+  it('reads minutes and seconds from a minute up, like the tick labels', () => {
+    expect(formatGap(60)).toBe('+1:00');
+    expect(formatGap(65)).toBe('+1:05');
+    expect(formatGap(-300)).toBe('\u22125:00');
+    expect(formatGap(300)).toBe('+5:00');
+    expect(formatGap(-125.4)).toBe('\u22122:05');
+  });
+  it('rolls a gap that rounds to a minute into minutes, never "60.0s" or "1:60"', () => {
+    expect(formatGap(59.96)).toBe('+1:00');
+    expect(formatGap(-59.96)).toBe('\u22121:00');
+    expect(formatGap(119.6)).toBe('+2:00');
+  });
+  it('is an empty string when there is no real gap', () => {
+    expect(formatGap(NaN)).toBe('');
+    expect(formatGap(Infinity)).toBe('');
   });
 });

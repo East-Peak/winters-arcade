@@ -561,7 +561,8 @@ body {
   --hud-strip-h: 54px;
   /* The minimap is gone on phones; the race rail is this wide. */
   --hud-map-w: 0px;
-  --hud-lad-w: 76px;
+  /* The race rail: 12px of tick-number gutter (readouts.css, --wr-tick-gutter) and the lane with its labels. */
+  --hud-lad-w: 88px;
   --hud-strip-top: calc(var(--hud-top) + var(--hud-you-h) + 4px);
   --hud-below: calc(var(--hud-strip-top) + var(--hud-strip-h) + 6px);
 }
@@ -569,11 +570,12 @@ body {
   #stage.touch {
     --hud-l: max(12px, env(safe-area-inset-left, 0px));
     --hud-r: max(16px, env(safe-area-inset-right, 0px));
-    --hud-you-w: 248px;
+    /* 248px on the smallest phones; up to 280px where the screen is wide (the strip gives it up). */
+    --hud-you-w: clamp(248px, calc(100% - 560px), 280px);
     --hud-strip-top: var(--hud-top);
     --hud-strip-h: var(--hud-you-h);
     --hud-you-h: 52px;
-    --hud-lad-w: 64px;
+    --hud-lad-w: 80px;
     --hud-below: calc(var(--hud-top) + var(--hud-you-h) + 6px);
   }
 }
@@ -652,6 +654,42 @@ body {
   grid-column: 2;
   grid-row: 2;
   height: 12px;
+}
+/*
+ * Landscape, where the plate is only 248px: "OFF THE BACK", "+1 SEC" and "CHASE +110%" do not
+ * fit side by side at the portrait sizes (the middle column is 1fr, but its nowrap flags cannot
+ * shrink, so they ran under the chase word). Tighter type and gaps make them fit; if some word
+ * still does not, the tag gives way (an ellipsis) rather than draw over its neighbor.
+ */
+@media (orientation: landscape) {
+  .touch .hud-you {
+    column-gap: 4px;
+    padding-inline: 6px;
+  }
+  /* The tag and the penalty take their own grid cells: the penalty sits under the place. */
+  .touch .hud-flags {
+    display: contents;
+  }
+  .touch .hud-tag {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline: 3px;
+  }
+  .touch .hud-penalty {
+    grid-column: 1;
+    grid-row: 2;
+    line-height: 1;
+  }
+  /* With a penalty the place gives up its second row: tighter lines keep the plate's height. */
+  .touch .hud-you:has(.hud-penalty:not(:empty)) .hud-place {
+    grid-row: 1;
+    line-height: 0.7;
+  }
 }
 /*
  * The boost pips on the BOOST button: a row under its label, inside the ring. The HUD layer
@@ -1210,6 +1248,13 @@ body {
 }
 .board td:last-child {
   text-align: right;
+}
+/* A big field's board leaves places out: a quiet row of dots stands for them. */
+.board tr.gap td {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1;
+  opacity: 0.6;
 }
 .board tr.you {
   background: var(--gold);

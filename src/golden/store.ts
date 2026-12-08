@@ -25,6 +25,19 @@ import { CHECKPOINT_EVERY, type Golden } from './record';
  * when it returns, is in every race, so all 36 slice traces and all 18 of winters-v4 moved and were
  * re-recorded in place, after every one of the 54 compared exactly with the rule switched off.
  * It covers nothing else.
+ *
+ * A third one-time exception (owner, 2026-12-06: "you can re-record whatever you want"), for the release: the
+ * field of twelve riders, the finish at 5,540 m, the ref's patrol and bust range of 40 m, the cup rule
+ * `leaderTakes` 2 with `leaderClear` 0.3 s and the catch-up help from 0.45 s. Together they move every race,
+ * so all 36 slice traces and all 18 of winters-v4 were recorded afresh, once, on the second Mac, with the
+ * slice guard of `golden:update` lifted for the run (the guard stays in the tree). The same recording absorbed
+ * what changed in its inputs, none of it a change in how a race is ridden: the fixtures' premises (kom-and-pickup
+ * puts rider 1 2 m behind rider 2; bottle-or-cup moves rider 6 out of the front row; the full lap's surprise
+ * places 5,200 and 5,340 became 3,850 and 3,890, the valley's stretch having closed when the line moved to
+ * 5,540) and the words of the full lap's laps card ("about 8" and "about 12 minutes"), which are part of the
+ * course fingerprint. It covers nothing else. (Later in the review: bottle-or-cup's rider 6 was moved again,
+ * to the back of the grid, because the first placement started inside two bump boxes; and the sly line-crosser
+ * persona gained a margin from the ref, which moved its two traces. Only those three traces changed.)
  */
 export const GOLDEN_VERSION = 'v2';
 

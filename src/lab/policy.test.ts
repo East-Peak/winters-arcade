@@ -4,7 +4,7 @@ import { realRoots } from './overrides';
 import { raceSeed } from './plan';
 import { playRace } from './play';
 import { LAB } from './policy';
-import { rosterFor } from '../game/roster';
+import { shippedRoster } from '../game/field';
 import type { Race } from '../game/types';
 import { TUNING } from '../sim';
 import { courseTrack } from './play';
@@ -77,13 +77,34 @@ describe('the attacker’s boost policy', () => {
   }, 60_000);
 
   it('can wait, stagger and save: three numbers a search can move', () => {
-    expect(attacks(['LAB.attackFirst=30']).at[0]).toBeGreaterThanOrEqual(30);
-    // The boosts it started with: one lit after a cup can be its rider's own answer, off the timetable.
-    const staggered = attacks(['LAB.attackGap=16']).at.slice(0, TUNING.effort.startMatches);
-    expect(staggered).toHaveLength(TUNING.effort.startMatches);
-    for (let i = 1; i < staggered.length; i++) {
-      expect((staggered[i] as number) - (staggered[i - 1] as number)).toBeGreaterThanOrEqual(16);
+    // The timetable's first boost moves from 10 s to 30 s. A boost before it is the rider answering an
+    // attack, off the timetable: with eleven rivals someone attacks early (one at 19.55 s on this seed),
+    // so the first boost is no longer the timetable's. The default has three on the timetable before 30 s
+    // (10, 18, 26); waiting leaves one (the answer) and puts the timetable's first at 30.03 s.
+    const waited = attacks(['LAB.attackFirst=30']).at;
+    expect(waited.some((t) => t >= 30 && t < 31)).toBe(true);
+    expect(waited.filter((t) => t < 30).length).toBeLessThan(
+      attacks([]).at.filter((t) => t < 30).length,
+    );
+    // The timetable's boosts sit at the first one plus whole gaps (a step's rounding adds 0.01 s each). A boost
+    // anywhere else is off the timetable: the rider answering an attack (30.03 s: with eleven rivals someone
+    // attacks early), or a timetable boost held back until the rider is idle again. Measured on this seed: the
+    // grid boosts are at 10.02, 26.03 and 74.03 s. Every consecutive pair of them keeps the gap, not only the
+    // first, and the wider gap thins the boosts: 3 by 30.5 s against 4 on the default.
+    const GAP = 16;
+    const staggered = attacks([`LAB.attackGap=${GAP}`]).at;
+    const first = staggered[0] as number;
+    const timetable = staggered.filter((t) => {
+      const k = Math.round((t - first) / GAP);
+      return Math.abs(t - (first + k * GAP)) <= 0.1;
+    });
+    expect(timetable.length, JSON.stringify(staggered)).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < timetable.length; i++) {
+      expect((timetable[i] as number) - (timetable[i - 1] as number)).toBeGreaterThanOrEqual(GAP);
     }
+    expect(staggered.filter((t) => t < 30.5).length).toBeLessThan(
+      attacks([]).at.filter((t) => t < 30.5).length,
+    );
     expect(attacks(['LAB.attackSave=2']).fewest).toBeGreaterThanOrEqual(2);
     expect(TUNING.effort.startMatches).toBeGreaterThan(2);
   }, 60_000);
@@ -119,14 +140,14 @@ describe('the slice with the full lap’s tactics', () => {
   it('switches them on for the slice only: the riders care, and jobs are handed out', () => {
     const on = ridden('slice', ['LAB.slice.tactics=1']);
     expect(on.jobs).toBe(true);
-    const lap = rosterFor(courseTrack('winters').course);
+    const lap = shippedRoster(courseTrack('winters').course);
     expect(on.cares.slice(1)).toEqual(lap.slice(1).map((r) => r.tactics?.care));
     expect(on.allies.slice(1)).toEqual(lap.slice(1).map((r) => r.ally));
     expect(ridden('winters', ['LAB.slice.tactics=1']).record).toEqual(ridden('winters', []).record);
   }, 60_000);
 
   it('scales how soon the riders care and how willing they are, and can ride without alliances', () => {
-    const lap = rosterFor(courseTrack('winters').course);
+    const lap = shippedRoster(courseTrack('winters').course);
     const scaled = ridden('slice', [
       'LAB.slice.tactics=1',
       'LAB.slice.care=0.5',

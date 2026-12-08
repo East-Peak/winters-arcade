@@ -15,6 +15,7 @@ import { groundColorWith } from './groundPalettes';
 import { hash2 } from './noise';
 import { zoneWeights, type SceneryTable, type ZoneWeight } from './sceneryZones';
 import type { TerrainField } from './terrainField';
+import { vertexLit } from './vertexLit';
 
 export const TERRAIN_CELL = 12;
 const CELL = TERRAIN_CELL;
@@ -212,7 +213,7 @@ export function buildTerrainMesh(
     addCells(builder, cells);
     return finish(builder);
   };
-  const material = new MeshLambertMaterial({ vertexColors: true });
+  const material = vertexLit(new MeshLambertMaterial({ vertexColors: true }));
   const group = new Group();
   group.name = 'terrain';
   const jobs: BakeJob[] = [];

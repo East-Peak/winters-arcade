@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AI } from '../game/ai';
 import { aiControl } from '../game/brain';
+import { RESERVES, fieldPlan } from '../game/field';
 import { stepRace } from '../game/race';
 import { scene } from '../game/testScene';
 import { loadTrack } from '../track';
@@ -138,13 +139,43 @@ describe('the braking numbers', () => {
         profile: { drafts: false, takesBottle: false, attacksAt: [], strength: 0.45, lane: 2 },
       },
     ]);
-    // Where the rider is a few steps into the contact: the softer the limit, the more speed it keeps.
-    const lost = (): number => {
+    // The rider's speed on each of the first 45 steps: the softer the limit, the more speed it keeps
+    // as the contact begins. (It was read at step 45 alone; with the field and catch-up changes of
+    // the release both limits have settled on the wheel's pace by then, 7.10 m/s either way. Steps 40
+    // to 44 still differ: 19.85 against 20.22 m/s at step 40.)
+    const lost = (): number[] => {
       let race = start;
-      for (let i = 0; i < 45; i++) race = stepRace(race, { steer: 0, action: false }, straight);
-      return race.riders[0]?.v ?? 0;
+      const speeds: number[] = [];
+      for (let i = 0; i < 45; i++) {
+        race = stepRace(race, { steer: 0, action: false }, straight);
+        speeds.push(race.riders[0]?.v ?? 0);
+      }
+      return speeds;
     };
     const normal = lost();
-    setting(['AI.contactDecel=8'], () => expect(lost()).not.toBe(normal));
+    setting(['AI.contactDecel=8'], () => expect(lost()).not.toEqual(normal));
+  });
+});
+
+describe('the reserve riders', () => {
+  it('are reachable through ROSTER, by id, so a field of twelve can be tuned', () => {
+    const roster = realRoots().ROSTER as { id: string }[];
+    expect(roster.map((r) => r.id)).toEqual(
+      expect.arrayContaining(['diesel', 'sprocket', 'tempo']),
+    );
+    expect(new Set(roster.map((r) => r.id)).size).toBe(roster.length);
+  });
+
+  it('change the field the game builds, and only for the run', () => {
+    const before = fieldPlan(12).find((r) => r.id === 'sprocket')?.strength;
+    const original = RESERVES.find((r) => r.id === 'sprocket')?.strength;
+    applyOverrides(['ROSTER.sprocket.strength=1.01'], realRoots());
+    try {
+      expect(fieldPlan(12).find((r) => r.id === 'sprocket')?.strength).toBe(1.01);
+      expect(fieldPlan(6).some((r) => r.id === 'sprocket')).toBe(false);
+    } finally {
+      applyOverrides([`ROSTER.sprocket.strength=${original}`], realRoots());
+    }
+    expect(fieldPlan(12).find((r) => r.id === 'sprocket')?.strength).toBe(before);
   });
 });

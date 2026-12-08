@@ -18,7 +18,7 @@ afterEach(() => {
 
 /** A race with rider `i` at `s`, holding `matches`, optionally already winding up. */
 function setup(i: number, s: number, extra: { windUp?: number; matches?: number } = {}): Race {
-  const race = createRace(track, rosterFor(track.course));
+  const race = createRace(track, rosterFor(track.course, ROSTER));
   return {
     ...race,
     riders: race.riders.map((r, k) =>
@@ -118,7 +118,7 @@ describe("a computer rider's script and the pads", () => {
   });
 
   it("puts the shipped Rookie's early attack on the foot of Cantelow, the only one in reach", () => {
-    const roster = rosterFor(winters);
+    const roster = rosterFor(winters, ROSTER);
     const rookie = roster.find((r) => r.id === 'rookie')!;
     expect(rookie.attacksAt[0]).toBe(target(pads[2]!));
     for (const rider of roster)
@@ -129,7 +129,7 @@ describe("a computer rider's script and the pads", () => {
       }
     // Slice scripts are exactly what the plan resolves to, as they always were.
     const slice = courseDefinition('slice');
-    expect(rosterFor(slice).map((r) => r.attacksAt)).toEqual(
+    expect(rosterFor(slice, ROSTER).map((r) => r.attacksAt)).toEqual(
       rosterFor(slice, ROSTER).map((r) => r.attacksAt),
     );
   });

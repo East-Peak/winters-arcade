@@ -19,6 +19,18 @@ export interface Tactics {
 }
 
 /**
+ * What a computer rider is good at, each a multiplier near 1 (about 0.90 to 1.12): `climb` and `flat`
+ * scale its strength by the gradient, `sprint` while it sprints for the line, `endurance` how slowly
+ * its Legs drain. They only count with `GAME.abilities.on`, and a field's riders average 1.
+ */
+export interface Abilities {
+  readonly climb: number;
+  readonly flat: number;
+  readonly sprint: number;
+  readonly endurance: number;
+}
+
+/**
  * The bunch. Fictional riders with harmless quirks — no real names, nobody's expense.
  * `strength` scales power; the player is exactly 1.
  */
@@ -26,6 +38,8 @@ export interface RiderProfile {
   readonly id: string;
   readonly name: string;
   readonly strength: number;
+  /** What it is good at (computer riders; the player has none, so it is exactly 1 everywhere). */
+  readonly abilities?: Abilities;
   /** Preferred lateral position in the lane, metres right of the yellow line. */
   readonly lane: number;
   /** Sits on wheels when there is one to sit on. */
@@ -95,10 +109,7 @@ export function placeAttacksOnPads(
 }
 
 /** The roster ridden on `course`: every attack placed against that course's landmarks. */
-export function rosterFor(
-  course: CourseDefinition,
-  plan: readonly RiderPlan[] = ROSTER,
-): RiderProfile[] {
+export function rosterFor(course: CourseDefinition, plan: readonly RiderPlan[]): RiderProfile[] {
   // A landmark the course does not have (no KOM) takes its attacks with it: no climb, no attack there.
   return plan.map(({ attackFrom, attackBy, ally, tactics, ...profile }) => ({
     ...profile,
@@ -147,6 +158,7 @@ export const ROSTER: readonly RiderPlan[] = [
     id: 'diesel',
     name: 'The Diesel',
     strength: 1.097,
+    abilities: { climb: 0.94, flat: 1.08, sprint: 0.96, endurance: 1.02 },
     lane: 1.3,
     drafts: false,
     attackFrom: ['line'],
@@ -160,6 +172,7 @@ export const ROSTER: readonly RiderPlan[] = [
     id: 'feather',
     name: 'Featherweight',
     strength: 1.053,
+    abilities: { climb: 1.1, flat: 0.94, sprint: 0.96, endurance: 1.0 },
     lane: 2.2,
     drafts: true,
     attackFrom: ['kom', 'kom', 'line'],
@@ -173,6 +186,7 @@ export const ROSTER: readonly RiderPlan[] = [
     id: 'metronome',
     name: 'Metronome',
     strength: 1.063,
+    abilities: { climb: 0.99, flat: 1.02, sprint: 0.94, endurance: 1.08 },
     lane: 1.6,
     drafts: true,
     attackFrom: ['kom', 'line'],
@@ -186,6 +200,7 @@ export const ROSTER: readonly RiderPlan[] = [
     id: 'limpet',
     name: 'The Limpet',
     strength: 1.063,
+    abilities: { climb: 0.96, flat: 0.96, sprint: 1.1, endurance: 0.99 },
     lane: 1.8,
     drafts: true,
     attackFrom: ['kom', 'line', 'line', 'line'],
@@ -200,6 +215,7 @@ export const ROSTER: readonly RiderPlan[] = [
     id: 'rookie',
     name: 'Rookie',
     strength: 1.019,
+    abilities: { climb: 1.01, flat: 1.0, sprint: 1.04, endurance: 0.91 },
     lane: 2.4,
     drafts: true,
     attackFrom: ['kom', 'kom', 'line'],

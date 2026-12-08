@@ -1,13 +1,15 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
 import { describe, expect, it } from 'vitest';
-import { ROSTER, rosterFor } from '../game/roster';
+import { DEFAULT_FIELD, fieldPlan, shippedRoster } from '../game/field';
 import { GAME } from '../game/config';
 import { courseDefinition, pieces } from '../track';
 import { variedRoster } from './variation';
 
 const FINISH = SLICE_MARKS.finish;
 const SLICE = courseDefinition('slice');
-const SHIPPED = rosterFor(SLICE);
+/** The field the game ships: what a varied race starts from. */
+const FIELD = fieldPlan();
+const SHIPPED = shippedRoster(SLICE);
 
 describe('variedRoster', () => {
   it('is the same for the same seed and different for another', () => {
@@ -18,8 +20,8 @@ describe('variedRoster', () => {
   it('keeps the player first and unchanged apart from the start slot', () => {
     for (let seed = 0; seed < 50; seed++) {
       const roster = variedRoster(seed, SLICE);
-      expect(roster).toHaveLength(ROSTER.length);
-      expect(roster.map((r) => r.id)).toEqual(ROSTER.map((r) => r.id));
+      expect(roster).toHaveLength(DEFAULT_FIELD);
+      expect(roster.map((r) => r.id)).toEqual(FIELD.map((r) => r.id));
       const player = roster[0]!;
       expect(player.strength).toBe(1);
       expect(player.attacksAt).toEqual([]);
@@ -31,7 +33,7 @@ describe('variedRoster', () => {
     for (let seed = 0; seed < 100; seed++) {
       variedRoster(seed, SLICE).forEach((r, i) => {
         if (i === 0) return;
-        const base = ROSTER[i]!.strength;
+        const base = FIELD[i]!.strength;
         expect(Math.abs(r.strength / base - 1)).toBeLessThanOrEqual(0.015 + 1e-12);
         if (r.strength !== base) moved = true;
       });
@@ -59,9 +61,11 @@ describe('variedRoster', () => {
     const n = 400;
     for (let seed = 0; seed < n; seed++) {
       const roster = variedRoster(seed, SLICE);
-      expect(roster.map((r) => r.slot).sort()).toEqual([0, 1, 2, 3, 4, 5]);
-      if (roster[0]!.slot === ROSTER[0]!.slot) player++;
-      if (roster.every((r, i) => r.slot === ROSTER[i]!.slot)) identity++;
+      expect(roster.map((r) => r.slot).sort((a, b) => a - b)).toEqual(
+        Array.from({ length: DEFAULT_FIELD }, (_, i) => i),
+      );
+      if (roster[0]!.slot === FIELD[0]!.slot) player++;
+      if (roster.every((r, i) => r.slot === FIELD[i]!.slot)) identity++;
     }
     // Varied, but mostly small swaps: the player often keeps their slot, the grid rarely repeats.
     expect(player / n).toBeGreaterThan(0.25);
@@ -93,7 +97,7 @@ describe('variedRoster on a course with launch pads', () => {
   });
 
   it('still jitters the attacks that no pad reaches, and keeps each script the same length', () => {
-    const shipped = rosterFor(winters);
+    const shipped = shippedRoster(winters);
     const roster = variedRoster(7, winters);
     roster.forEach((r, i) => expect(r.attacksAt).toHaveLength(shipped[i]!.attacksAt.length));
     const feather = roster.find((r) => r.id === 'feather')!;

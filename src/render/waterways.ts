@@ -158,6 +158,10 @@ const LINING = 0.55;
 /** Half-width of the strip of ground cut level with the canal's top, and where that fades out. */
 export const CANAL_FLAT = 20;
 export const CANAL_FADE = 32;
+/** Past the end of a channel the cut fades out over this many metres, so the ground does not stop in a wall. */
+const CANAL_END_FADE = 40;
+/** How far from the road any water cuts the ground: a canal's 110 m of channel, 6 m of bank and the fade past them. */
+export const WATER_REACH = 160;
 
 /** A canal across the road at lap `s`: how far it runs each way, what each end is. */
 export interface Canal {
@@ -224,10 +228,13 @@ export function canalCut(
     if (along > CANAL_FADE + 2) continue;
     // The cut runs on past a dam's pool to the weir and a little below it, so the dam stands on the ground.
     const reachLeft = canal.leftEnd === 'dam' ? canal.left + POOL + 14 : canal.left + 6;
-    if (lateral < -reachLeft || lateral > canal.right + 6) continue;
+    const past = lateral < 0 ? -lateral - reachLeft : lateral - (canal.right + 6);
+    if (past > CANAL_END_FADE) continue;
     // The road's own bed is left as it is: the channel passes under it.
     const weight =
-      (1 - smoothstep(CANAL_FLAT, CANAL_FADE, along)) * smoothstep(7, 11, Math.abs(lateral));
+      (1 - smoothstep(CANAL_FLAT, CANAL_FADE, along)) *
+      smoothstep(7, 11, Math.abs(lateral)) *
+      (1 - smoothstep(0, CANAL_END_FADE, past));
     // Cut a hand below the channel's bed, so the drawn ground is never above its water.
     return { level: canalTop(track, canal.s) - LINING - 0.25, weight };
   }

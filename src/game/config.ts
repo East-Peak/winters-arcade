@@ -74,25 +74,29 @@ export const GAME = {
     /** A cup someone took is back on the road this many seconds later. */
     respawn: 2,
     /**
-     * Who may take a cup. Shipped: mode 7 with `leaderClear` 1 and `respawn` 2, the cup rule.
-     * The owner, 2026-12-05: "Yeah, I adopt the cup rule as is, with the understanding that we
-     * might want to tweak some of this timing and rules and stuff when we run the long-running
-     * scenarios and stuff." So it stays under advisement.
-     * 7: the rider leading the race leaves the cups on the road for the riders behind until it
-     *    is over the last KOM; past it a leader clear of the next rider by `leaderClear` seconds
-     *    or more (a breakaway) may take one, and the leader on the front of a bunch still leaves
-     *    them.
+     * Who may take a cup. Shipped: mode 2 with `leaderClear` 0.3 and `respawn` 2, the cups open in groups.
+     * The owner's ruling for this release: when riders are together the cups stay open to the
+     * rider on the front, so riders are pushed to lead; only a rider who is off the front and
+     * away loses them, so staying away is not fed. `leaderClear` is 0.3 s: at 1 s the rule fed a solo
+     * attacker on the short course (the attacker style won 71-83 % of races); at 0.3 s it wins 20-26 %
+     * (the rule before it: 22 %), the honest rider 43-48 %. On the full lap it moves little: in the league (300
+     * races, seed 1, 12 riders, `chase.from` 0.5) the honest rider's win share is 1.60 at 1 s and 1.68 at 0.3 s,
+     * and the time off the back is 16 % at both.
+     * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves the cups
+     *    on the road for the riders behind; a leader with the field on its wheel takes one.
      * The rest are options the balance league rides and nothing ships with:
      * 0: the leader leaves the cups, all race long;
      * 1: any rider (the game before the rule);
-     * 2: only a leader clear of the next rider by `leaderClear` seconds or more leaves them;
      * 3: a leader takes one only when holding fewer than `leaderBelow` boosts;
      * 4: no rider takes one with a boost alight;
      * 5: a leader takes one only while holding `leaderBelow` boosts or more;
-     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open).
+     * 6: the leader leaves them only until it is over the last KOM of the race (the run-in is open);
+     * 7: the leader leaves them until the last KOM; past it the leader leaves them unless it is
+     *    clear of the next rider by `leaderClear` seconds or more (the rule of 2026-12-05, set
+     *    aside for 2).
      */
-    leaderTakes: 7,
-    leaderClear: 1,
+    leaderTakes: 2,
+    leaderClear: 0.3,
     leaderBelow: 2,
   },
   /**
@@ -113,26 +117,35 @@ export const GAME = {
   moto: {
     /** The moto's own lane: left of the yellow line, where a ref can see the whole bunch. */
     lane: -1.9,
-    /** Normal patrol: this far ahead of the player, swinging ± `swing` over `period` metres. */
-    cruiseAhead: 74,
-    swing: 36,
+    /**
+     * Normal patrol: the ref rides with the race like a real moto, `cruiseOffset` metres ahead of
+     * the player on average, swinging ± `swing` over `period` metres. Positive is up the road,
+     * negative is behind the player (seen with the look-back view). At zero suspicion that is
+     * +62 m to -42 m: in range (40 m) about 59% of the cycle, in front for about half of it.
+     */
+    cruiseOffset: 10,
+    swing: 52,
     period: 640,
-    /** Patrol phase, chosen so the moto is in range through the descent's left sweep. */
-    phase: -1.4,
-    /** Each close call brings the patrol this much closer… */
-    suspicionStep: 14,
-    /** …down to this. */
-    minAhead: 24,
+    /** Patrol phase: the race starts with the ref a little way up the road. */
+    phase: 0.5,
+    /**
+     * Each close call tightens the patrol (suspicion is shown by the moto, never by a meter): the
+     * band closes on the player, from the cruise band toward `tightOffset` ± `tightSwing`, which
+     * it reaches at `maxSuspicion`. It still passes through the player's position, so the ref is
+     * never more than `tightOffset + tightSwing` away.
+     */
+    tightOffset: 0,
+    tightSwing: 20,
     /**
      * The radio: other riders and the follow car tell the ref who is riding the line. Time spent
      * over it while the ref is out of range raises suspicion by this much per second (a close call
      * is one unit)…
      */
     radioRate: 0.3,
-    /** …clean riding lets it go at this much per second, so a pursuit fades in about 12 s… */
-    radioDecay: 0.5,
-    /** A close call is a far crossing (over the line more than 0.5 s, ref out of range). This many inside the window is a bust wherever the ref is. */
-    closeCallLimit: 3,
+    /** …clean riding lets it go at this much per second, so a pursuit fades in about 20 s… */
+    radioDecay: 0.3,
+    /** A close call is a far crossing (over the line more than 0.5 s, ref out of range). This many inside the window is a bust wherever the ref is: the second one. */
+    closeCallLimit: 2,
     closeCallWindow: 60,
     /** …and it never grows past this: the patrol at its tightest is inside bust range. */
     maxSuspicion: 6,
@@ -140,7 +153,7 @@ export const GAME = {
     closeSpeed: 16,
     /**
      * …and how fast it drops back to a rider it has just busted. 80 m/s (was 48): from the
-     * furthest range a bust can happen (60 m) the ref is alongside in under a second, well inside
+     * furthest range a bust can happen (40 m) the ref is alongside in half a second, well inside
      * the 1.5 s hold, so the bubble and the ref's scene always have time to play.
      */
     bustCloseSpeed: 80,
@@ -184,10 +197,14 @@ export const GAME = {
    * nearly all drag). A dropped rider now gets up to double power (+110%) from 1.4 s back: help that
    * brings you back into range of the wheel, where the draft and your own effort take over.
    * (Pushing while dropped adds little on the climb: the help does the closing there.)
+   * Release tuning, at 12 riders and the full lap (300 races, two seeds): `from` 0.8 -> 0.45 took the
+   * honest rider's win share from 0.68 to 1.52 / 1.60 (target 1.6), time off the back from 40 % to
+   * 14 / 15 % (target 16 %), left the race open into the last km in 88 %, and a line-crosser is
+   * still disqualified in 100 %.
    * `taper` is how much of the course's own taper applies: 1 follows the course (the help fades
    * where the course says), 0 is full help everywhere (the lab's "taper off").
    */
-  chase: { from: 0.8, full: 1.4, bonus: 1.1, taper: 1 },
+  chase: { from: 0.45, full: 1.4, bonus: 1.1, taper: 1 },
   /**
    * Hesitation (B4, ruling 18): while a move is live and nobody is chasing or bridging, the front rider
    * of the field eases (the player's own control, never a speed ceiling) whenever it is faster than
@@ -198,6 +215,15 @@ export const GAME = {
    * with tactics; never inside the last 600 m.
    */
   hesitate: { share: 1.05 },
+  /**
+   * Riders with character (abilities.ts): each computer rider's `abilities` (climb, flat, sprint,
+   * endurance, each near 1) scale its strength by the road, and its Legs by its endurance. `on` 0
+   * ships: every race is as it was with no abilities at all. `spread` stretches or shrinks every
+   * ability about 1 (0 is the same as off, 2 doubles each one's distance from 1); `shift` is then
+   * added to every ability (negative: a specialist is defined by its weaknesses). Numbers, so the
+   * league's `--set` can drive them.
+   */
+  abilities: { on: 0, spread: 1, shift: 0 },
   /** A busted rider is never held slower than this, m/s. */
   minHoldSpeed: 5,
   /** Wind, on the player's screens. */

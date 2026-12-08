@@ -1,4 +1,5 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
+import { sixRiders } from './testScene';
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { GAME } from './config';
@@ -10,7 +11,7 @@ const track = loadTrack('slice');
 
 /** Riders placed by hand at speed 20 m/s unless stated; index 0 is the player. */
 function at(positions: readonly (Partial<Rider> | number)[]): Race {
-  const race = createRace(track);
+  const race = createRace(track, sixRiders(track));
   return {
     ...race,
     riders: race.riders.map((r, i) => {
@@ -117,6 +118,14 @@ describe('raceSituation: who is together, who is away, who is off the back', () 
     const race = at([1000, 1004, 1008, 1012, 1016, 1020]);
     const s = raceSituation({ ...race, moto: { ...race.moto, s: 1050, watching: true } }, track);
     expect(s.moto.gap).toBeCloseTo(2.5, 6);
+    expect(s.moto.watching).toBe(true);
+  });
+
+  it('places a ref who has dropped back behind the player at a negative gap, still watching', () => {
+    const race = at([1000, 1004, 1008, 1012, 1016, 1020]);
+    const s = raceSituation({ ...race, moto: { ...race.moto, s: 960, watching: true } }, track);
+    expect(s.moto.gap).toBeLessThan(0);
+    expect(s.moto.gap).toBeCloseTo(-2, 6);
     expect(s.moto.watching).toBe(true);
   });
 

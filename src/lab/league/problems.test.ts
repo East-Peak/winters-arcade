@@ -255,3 +255,162 @@ describe('the races a problem asks to be told', () => {
     expect(stories.map((s) => s.label)).toEqual(['typical attacker race']);
   });
 });
+
+describe('the winters twelve-rider problem', () => {
+  const problem = problemById('winters-pack12');
+  const at12 = (style: string, over: Partial<LeagueRow>): LeagueRow =>
+    row('winters', style, { field: 12, ...over });
+  /** The league as measured: the bunch rides away from an honest rider. */
+  const baseline = (): LeagueRow[] => [
+    at12('honest', { winRate: 0.08, share: 0.96, off: 0.4, openRate: 0.48 }),
+    at12('wheel-sucker', { winRate: 0.027, share: 0.32, off: 0.39 }),
+    at12('attacker', { winRate: 0.047, share: 0.56, off: 0.22 }),
+    at12('shelter-crosser', { winRate: 0, share: 0, dqRate: 1 }),
+  ];
+  const tweak = (style: string, over: Partial<LeagueRow>): LeagueRow[] =>
+    baseline().map((r) => (r.style === style ? { ...r, ...over } : r));
+  /** A fix that reads like the six-rider race: off the back 16 %, share 1.6, nothing else moved. */
+  const solved = (): LeagueRow[] =>
+    tweak('honest', { winRate: 0.133, share: 1.6, off: 0.16, openRate: 0.55 });
+  const loss = (table: LeagueRow[], cost: Cost = FREE): number =>
+    problem.score(table, baseline(), cost).loss;
+
+  it('rides the honest rider and the three other styles on winters, twelve riders, one lap', () => {
+    expect(problem.target).toEqual({ course: 'winters', style: 'honest' });
+    expect(problem.cells).toEqual([
+      { course: 'winters', style: 'honest' },
+      { course: 'winters', style: 'wheel-sucker' },
+      { course: 'winters', style: 'attacker' },
+      { course: 'winters', style: 'shelter-crosser' },
+    ]);
+    expect(problem.setup).toEqual({ field: 12, laps: 1 });
+  });
+
+  it('searches the chase and bunch-pace knobs by default', () => {
+    expect(problem.knobs).toEqual([
+      'GAME.chase.bonus',
+      'GAME.chase.from',
+      'GAME.chase.full',
+      'GAME.hesitate.share',
+      'GAME.block.floor',
+      'GAME.aiAttackShare',
+    ]);
+  });
+
+  it('scores the shipped game as unsolved, and says how', () => {
+    const verdict = problem.score(baseline(), baseline(), FREE);
+    expect(verdict.loss).toBeGreaterThan(1);
+    expect(verdict.violations.join(' ')).toMatch(/off the back 40 %/);
+    expect(verdict.violations.join(' ')).toMatch(/share of fair is 0\.96/);
+  });
+
+  it('is solved at 16 % off the back and a share of 1.6, for free', () => {
+    const verdict = problem.score(solved(), baseline(), FREE);
+    expect(verdict.violations).toEqual([]);
+    expect(verdict.loss).toBe(0);
+  });
+
+  it('prefers a fix the nearer it gets, on both numbers', () => {
+    const off = (x: number): number => loss(tweak('honest', { off: x, share: 1.6 }));
+    expect(off(0.4)).toBeGreaterThan(off(0.25));
+    expect(off(0.25)).toBeGreaterThan(off(0.16));
+    const share = (x: number): number => loss(tweak('honest', { off: 0.16, share: x }));
+    expect(share(0.96)).toBeGreaterThan(share(1.3));
+    expect(share(1.3)).toBeGreaterThan(share(1.6));
+    // Over the mark is no better than under it: a bunch that lets the honest rider win is another game.
+    expect(share(2.4)).toBeGreaterThan(share(1.9));
+  });
+
+  it('rejects a fix that lets the wheel-sucker win as much as the honest rider, or 0.8 of a share', () => {
+    const sucker = (share: number): LeagueRow[] =>
+      solved().map((r) => (r.style === 'wheel-sucker' ? { ...r, share } : r));
+    expect(problem.score(sucker(1.6), baseline(), FREE).violations.join(' ')).toMatch(
+      /wheel-sucker/,
+    );
+    expect(problem.score(sucker(0.85), baseline(), FREE).violations.join(' ')).toMatch(
+      /wheel-sucker/,
+    );
+    expect(problem.score(sucker(0.7), baseline(), FREE).violations).toEqual([]);
+    // Below 0.8 but above a weak honest rider's share still fails: sitting in must stay behind honest.
+    const weak = tweak('honest', { share: 0.6, off: 0.16 }).map((r) =>
+      r.style === 'wheel-sucker' ? { ...r, share: 0.7 } : r,
+    );
+    expect(problem.score(weak, baseline(), FREE).violations.join(' ')).toMatch(/wheel-sucker/);
+    expect(loss(sucker(1.6))).toBeGreaterThan(loss(baseline()));
+  });
+
+  it('rejects a fix that makes the attacker a cheat code: 1.3 shares or more', () => {
+    const attacker = (share: number): LeagueRow[] =>
+      solved().map((r) => (r.style === 'attacker' ? { ...r, share } : r));
+    expect(problem.score(attacker(1.2), baseline(), FREE).violations).toEqual([]);
+    expect(problem.score(attacker(1.4), baseline(), FREE).violations.join(' ')).toMatch(
+      /attacker.*1\.40/,
+    );
+    expect(loss(attacker(1.4))).toBeGreaterThan(loss(baseline()));
+  });
+
+  it('rejects a fix that lets the line-crosser get away with it: disqualified under 85 % of races', () => {
+    const crosser = (dqRate: number): LeagueRow[] =>
+      solved().map((r) => (r.style === 'shelter-crosser' ? { ...r, dqRate } : r));
+    expect(problem.score(crosser(0.85), baseline(), FREE).violations).toEqual([]);
+    expect(problem.score(crosser(0.7), baseline(), FREE).violations.join(' ')).toMatch(
+      /shelter-crosser.*70 %/,
+    );
+    expect(loss(crosser(0.7))).toBeGreaterThan(loss(baseline()));
+  });
+
+  it('rejects a fix that closes the last kilometre: races open under 48 %', () => {
+    const open = (openRate: number): LeagueRow[] => tweak('honest', { ...solved()[0], openRate });
+    expect(problem.score(open(0.48), baseline(), FREE).violations).toEqual([]);
+    expect(problem.score(open(0.4), baseline(), FREE).violations.join(' ')).toMatch(
+      /only 40 % of races are open/,
+    );
+    expect(loss(open(0.4))).toBeGreaterThan(loss(baseline()));
+  });
+
+  it('scores what it has when a style was not ridden', () => {
+    const honestOnly = solved().filter((r) => r.style === 'honest');
+    expect(problem.score(honestOnly, baseline(), FREE).loss).toBe(0);
+    expect(problem.score([], [], FREE).loss).toBe(0);
+  });
+
+  it('charges a little for every knob moved, never more than an unsolved game costs', () => {
+    const small = loss(solved(), { knobs: 1, distance: 0.2 });
+    const large = loss(solved(), { knobs: 3, distance: 0.9 });
+    expect(small).toBeGreaterThan(0);
+    expect(large).toBeGreaterThan(small);
+    expect(large).toBeLessThan(loss(baseline()));
+  });
+
+  it('tells the honest rider’s worst race and a typical one', () => {
+    const race = (i: number, off: number): RaceQuality => ({
+      course: 'winters',
+      style: 'honest',
+      seed: i,
+      field: 12,
+      place: 6,
+      dq: false,
+      busts: 0,
+      leadChanges: 4,
+      contenders: 3,
+      decidedAt: 300,
+      winMargin: 0.5,
+      podiumGap: 1,
+      bunch: 0.5,
+      solo: 0.1,
+      off,
+    });
+    const stories = problem.stories([race(1, 0.1), race(2, 0.9), race(3, 0.4)]);
+    expect(stories.map((s) => [s.label, s.race.seed])).toEqual([
+      ['a typical honest race', 3],
+      ['the honest rider’s worst race', 2],
+    ]);
+  });
+});
+
+describe('a problem’s own defaults', () => {
+  it('only the twelve-rider problem sets a field, laps and knobs', () => {
+    expect(problemById('slice-attacker').setup).toBeUndefined();
+    expect(problemById('slice-attacker').knobs).toBeUndefined();
+  });
+});

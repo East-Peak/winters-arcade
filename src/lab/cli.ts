@@ -6,10 +6,14 @@ import { PERSONAS, type PersonaId } from './personas';
 import { assemble, planJobs, runJob, selection, type Job, type LabResults } from './plan';
 import type { RaceRecord } from './play';
 import { renderReport } from './report';
+import { SCENARIOS } from './scenarios';
 import {
   ENFORCED_TARGETS,
   evaluateTargets,
   failingEnforced,
+  invalidEnforced,
+  openPinProblems,
+  openPinReport,
   unmeasuredEnforced,
   type TargetResult,
 } from './targets';
@@ -24,6 +28,10 @@ export interface LabOptions {
   /** null = every persona. */
   personas: PersonaId[] | null;
   only: Only;
+  /** null = the family `only` picks; else just these scenarios (and the personas named, none by default). */
+  scenarios: string[] | null;
+  /** Riders in every race, the player included; null = the shipped field. */
+  field: number | null;
   set: string[];
   json: string | null;
   /** Put every race record in the JSON, not just the summaries. */
@@ -40,6 +48,8 @@ export function defaultOptions(): LabOptions {
     seed: 1,
     personas: null,
     only: 'all',
+    scenarios: null,
+    field: null,
     set: [],
     json: null,
     raw: false,
@@ -98,6 +108,21 @@ export function parseArgs(argv: readonly string[]): LabOptions {
         o.only = v as Only;
         break;
       }
+      case '--field':
+        o.field = count(2);
+        break;
+      case '--scenario': {
+        const ids = value().split(',');
+        for (const id of ids) {
+          if (!SCENARIOS.some((s) => s.id === id)) {
+            throw new Error(
+              `unknown scenario "${id}" (one of ${SCENARIOS.map((s) => s.id).join(', ')})`,
+            );
+          }
+        }
+        o.scenarios = ids;
+        break;
+      }
       case '--course': {
         const v = value();
         if (!(COURSE_IDS as readonly string[]).includes(v)) {
@@ -153,6 +178,8 @@ export async function execute(
   const targets = evaluateTargets(analysis.summaries);
   const misses = failingEnforced(targets);
   const unmeasured = unmeasuredEnforced(targets);
+  const invalid = invalidEnforced(targets);
+  const pinProblems = openPinProblems(targets);
   const text = renderReport({
     options,
     analysis,
@@ -167,6 +194,9 @@ export async function execute(
     enforced: ENFORCED_TARGETS,
     enforcedMisses: misses.map((m) => m.id),
     enforcedUnmeasured: unmeasured.map((m) => m.id),
+    enforcedInvalid: invalid.map((m) => m.id),
+    openPins: openPinReport(targets),
+    openPinProblems: pinProblems,
     personas: analysis.summaries.personas,
     scenarios: analysis.summaries.scenarios,
     baseline: analysis.baseline,
@@ -178,7 +208,11 @@ export async function execute(
     json,
     targets,
     analysis,
-    exitCode: options.check && (misses.length > 0 || unmeasured.length > 0) ? 1 : 0,
+    exitCode:
+      options.check &&
+      (misses.length > 0 || unmeasured.length > 0 || invalid.length > 0 || pinProblems.length > 0)
+        ? 1
+        : 0,
   };
 }
 

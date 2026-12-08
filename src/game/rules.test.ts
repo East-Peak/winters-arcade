@@ -1,4 +1,5 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
+import { sixRiders } from './testScene';
 import { describe, expect, it } from 'vitest';
 import { isHeld, TUNING } from '../sim';
 import { loadTrack, pieces, courseDefinition } from '../track';
@@ -16,7 +17,7 @@ const IDLE: Control = { steer: 0, action: false, ease: false };
 
 /** A race with the first riders placed by hand and everyone else parked far behind. */
 function staged(patches: readonly Partial<Rider>[]): Race {
-  const race = createRace(track);
+  const race = createRace(track, sixRiders(track));
   return {
     ...race,
     riders: race.riders.map((r, i) => ({
@@ -136,7 +137,7 @@ describe('getting busted', () => {
   const lawless = holdLane(-2.6);
 
   it('caps speed at 50% from the very next step and for the whole hold', () => {
-    let race = runUntil(createRace(track), lawless, (_, events) =>
+    let race = runUntil(createRace(track, sixRiders(track)), lawless, (_, events) =>
       events.some((e) => e.type === 'bust'),
     );
     const cap = race.riders[0]!.holdCap!;
@@ -152,7 +153,7 @@ describe('getting busted', () => {
   });
 
   it('only happens while the beacon says the ref is watching', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let busts = 0;
     for (let i = 0; i < 120 / GAME.dt && race.phase === 'racing'; i++) {
       const watchingBefore = race.moto.watching;
@@ -169,7 +170,7 @@ describe('getting busted', () => {
   });
 
   it('brings the moto alongside before the hold ends', () => {
-    let race = runUntil(createRace(track), lawless, (_, events) =>
+    let race = runUntil(createRace(track, sixRiders(track)), lawless, (_, events) =>
       events.some((e) => e.type === 'bust'),
     );
     race = runUntil(race, holdLane(1.8), (_, events) => events.some((e) => e.type === 'released'));
@@ -179,7 +180,7 @@ describe('getting busted', () => {
   });
 
   it('shepherds a held rider back to the legal side of the line', () => {
-    let race = runUntil(createRace(track), lawless, (_, events) =>
+    let race = runUntil(createRace(track, sixRiders(track)), lawless, (_, events) =>
       events.some((e) => e.type === 'bust'),
     );
     race = runUntil(race, lawless, (_, events) => events.some((e) => e.type === 'released'));
@@ -191,7 +192,7 @@ describe('the feed zone is a free lesson', () => {
   const FEED_END = SLICE_MARKS.feedEnd;
   /** The player at `s`, over the line, with the ref close behind the lesson. */
   const lawlessAt = (s: number): Race => {
-    const race = createRace(track);
+    const race = createRace(track, sixRiders(track));
     return {
       ...race,
       riders: race.riders.map((r, i) => (i === 0 ? { ...r, s, d: -1.2, v: 12 } : r)),
@@ -270,7 +271,7 @@ describe('riders holding each other up', () => {
   });
 
   it('never moves any rider backward over a whole race, and keeps the order of riders in the same lane', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let worst = 0;
     for (let i = 0; i < 100 / GAME.dt && race.phase === 'racing'; i++) {
       const before = race.riders;
@@ -322,7 +323,7 @@ describe('a shut door opens', () => {
   });
 
   it('never deadlocks two AI riders alongside each other', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let stuck = 0;
     let worst = 0;
     while (race.phase === 'racing' && race.time < 110) {
@@ -354,7 +355,7 @@ describe('a shut door opens', () => {
 
 describe('the AI bunch', () => {
   it('rides smoothly: no rider chatters left-right behind a wheel', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     const reversals = race.riders.map(() => 0);
     const lastSign = race.riders.map(() => 0);
     const lastD = race.riders.map((r) => r.d);
@@ -408,7 +409,7 @@ describe('rules the bunch depends on, pinned at race level', () => {
 
   it('the hold is exactly half the speed you were busted at, from the bust step on', () => {
     const lawless = holdLane(-2.6);
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let speedBefore = 0;
     for (let i = 0; i < 60 / GAME.dt; i++) {
       speedBefore = race.riders[0]!.v;
@@ -422,7 +423,7 @@ describe('rules the bunch depends on, pinned at race level', () => {
   });
 
   it('positions the moto from where the player is now, not where they were', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     for (let i = 0; i < 600; i++) {
       race = stepRace(race, holdLane(1.8)(race), track);
       expect(race.moto.s - race.riders[0]!.s).toBeCloseTo(race.moto.offset, 9);
@@ -430,15 +431,31 @@ describe('rules the bunch depends on, pinned at race level', () => {
     }
   });
 
+  it('patrols both sides of the player over a minute, always in its own lane left of the line', () => {
+    let race = createRace(track, sixRiders(track));
+    let ahead = false;
+    let behind = false;
+    for (let i = 0; i < 70 / GAME.dt; i++) {
+      race = stepRace(race, holdLane(1.8)(race), track);
+      if (race.moto.offset > 5) ahead = true;
+      if (race.moto.offset < -5) behind = true;
+      expect(race.moto.s - race.riders[0]!.s).toBeCloseTo(race.moto.offset, 9);
+      expect(race.moto.watching).toBe(Math.abs(race.moto.offset) <= TUNING.centerline.motoRange);
+      expect(race.moto.d).toBeLessThan(TUNING.centerline.overLineD);
+    }
+    expect(ahead).toBe(true);
+    expect(behind).toBe(true);
+  });
+
   it('a close call makes the ref suspicious, and a suspicious ref patrols closer', () => {
     // Far from the ref on the climb (the feed zone is a free lesson): over the line is a close call.
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let before = 0;
     for (let i = 0; i < 120 / GAME.dt && race.phase === 'racing'; i++) {
       before = race.moto.suspicion;
       const far =
         race.riders[0]!.s > SLICE_MARKS.feedEnd + 5 &&
-        Math.abs(race.moto.offset) > TUNING.centerline.motoRange + 8;
+        race.moto.offset > TUNING.centerline.motoRange + 1;
       race = stepRace(race, holdLane(far ? -2.4 : 1.8)(race), track);
       if (race.events.some((e) => e.type === 'closeCall')) break;
     }
@@ -473,7 +490,7 @@ describe('rules the bunch depends on, pinned at race level', () => {
   });
 
   it('announces sitting in once per spell in the wheels, not every step', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let last = -Infinity;
     let count = 0;
     while (race.phase === 'racing' && race.time < 60) {
@@ -494,7 +511,7 @@ describe('rules the bunch depends on, pinned at race level', () => {
   });
 
   it('gives AI riders only the attacks their script and their matches allow', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     const attacks = race.riders.map(() => 0);
     const cups = race.riders.map(() => 0);
     while (race.phase === 'racing' && race.time < 120) {
@@ -516,7 +533,7 @@ describe('rules the bunch depends on, pinned at race level', () => {
 
 describe('edges of the classification and the hold', () => {
   it('still races everyone to the line when the player is thrown out early', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     while (race.phase === 'racing') race = stepRace(race, { steer: -1, action: false }, track);
     expect(race.phase).toBe('disqualified');
     // Thrown out as early as the rules now allow: the feed zone itself is a free lesson.
@@ -601,7 +618,7 @@ describe('final-audit pins', () => {
   });
 
   it('never has an AI rider take a bottle it does not want, even with an attack scripted in the feed zone', () => {
-    const base = createRace(track);
+    const base = createRace(track, sixRiders(track));
     const eager = {
       ...base,
       riders: base.riders.map((r, i) =>
@@ -625,7 +642,7 @@ describe('final-audit pins', () => {
   });
 
   it('does not hand the win to a rider who sits in the bunch and never presses the button', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     while (race.phase === 'racing' && race.time < 150)
       race = stepRace(race, holdLane(1.8)(race), track);
     expect(race.phase).toBe('finished');
@@ -727,10 +744,11 @@ describe('catch-up help', () => {
   it('gives none to a rider who is in the bunch', () => {
     const flat = 150;
     // A rider just up the road in another lane: no draft from them, and no chase bonus either.
+    // 8 m at 20 m/s is 0.4 s, inside the 0.45 s the help waits for (12 m, 0.6 s, was inside the old 0.8 s).
     const near = stepRace(
       staged([
         { s: flat, d: 0.8, v: 20 },
-        { s: flat + 12, d: 2.9, v: 20 },
+        { s: flat + 8, d: 2.9, v: 20 },
       ]),
       IDLE,
       track,
@@ -744,7 +762,7 @@ describe('catch-up help', () => {
     const tail = (r: Race): number =>
       Math.min(...r.riders.slice(1).map((x) => x.s)) - r.riders[0]!.s;
     const dropThenRide = (push: boolean): { dropped: number; atSummit: number } => {
-      let race = createRace(track);
+      let race = createRace(track, sixRiders(track));
       // Ease off for five seconds in the feed zone to get dropped, then ride.
       for (let i = 0; i < 300; i++) {
         race = stepRace(
@@ -897,7 +915,7 @@ describe('boosts: only on purpose, stackable, earned back on the road', () => {
   });
 
   it('are all back on the road for a new race, in the legal lane, clear of the feed and the finish', () => {
-    const race = createRace(track);
+    const race = createRace(track, sixRiders(track));
     expect(race.pickups).toHaveLength(pieces(courseDefinition('slice'), 'cup').length);
     for (const p of race.pickups) {
       expect(p.taken).toBe(false);
@@ -999,7 +1017,7 @@ describe('running wide', () => {
   });
 
   it('a corner carries a rider who does not steer outward, but never off the road on the climb', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let widest = 0;
     let leftmost = Infinity;
     while (race.phase === 'racing' && race.riders[0]!.s < SUMMIT) {
@@ -1013,7 +1031,7 @@ describe('running wide', () => {
   });
 
   it('keeps the AI bunch on the tarmac all race', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let off = 0;
     while (race.phase === 'racing' && race.time < 120) {
       race = stepRace(race, holdLane(1.8)(race), track);

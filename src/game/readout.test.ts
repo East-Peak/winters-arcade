@@ -1,4 +1,5 @@
 import { SLICE_MARKS } from '../test/sliceMarks';
+import { sixRiders } from './testScene';
 import { describe, expect, it } from 'vitest';
 import { loadTrack } from '../track';
 import { GAME } from './config';
@@ -10,7 +11,7 @@ const track = loadTrack('slice');
 const IDLE = { steer: 0, action: false };
 
 function staged(patches: readonly Partial<Rider>[]): Race {
-  const race = createRace(track);
+  const race = createRace(track, sixRiders(track));
   return {
     ...race,
     riders: race.riders.map((r, i) => ({
@@ -22,7 +23,7 @@ function staged(patches: readonly Partial<Rider>[]): Race {
 
 describe('telegraphed attacks', () => {
   it('winds up for about a second before an AI attack lands, every time', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     const windUpStarted = new Map<number, number>();
     const leads: number[] = [];
     while (race.phase === 'racing' && race.time < 120) {
@@ -48,7 +49,7 @@ describe('telegraphed attacks', () => {
   });
 
   it('announces the wind-up as an event, so the game can call it', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     let seen = 0;
     while (race.phase === 'racing' && race.time < 120) {
       race = stepRace(race, { steer: (3.05 - race.riders[0]!.d) * 1.5, action: false }, track);
@@ -58,7 +59,7 @@ describe('telegraphed attacks', () => {
   });
 
   it('never delays the player: their attack is instant', () => {
-    let race = createRace(track);
+    let race = createRace(track, sixRiders(track));
     // Well past the feed zone, where the button means attack.
     for (let i = 0; i < 900; i++)
       race = stepRace(race, { steer: (1.8 - race.riders[0]!.d) * 1.5, action: false }, track);
@@ -70,7 +71,7 @@ describe('telegraphed attacks', () => {
 });
 
 describe('effortState', () => {
-  const base = createRace(track).riders[1]!;
+  const base = createRace(track, sixRiders(track)).riders[1]!;
   it('reads cruising in the wheels, working in the wind on a climb, on the rivet when attacking or empty', () => {
     expect(effortState({ ...base, draft: 0.25 }, 0.02)).toBe('cruising');
     expect(effortState({ ...base, draft: 0 }, 0.08)).toBe('working');
@@ -147,10 +148,18 @@ describe('raceReadout', () => {
   });
 
   it('carries the moto, so the strip can show where the ref is', () => {
-    const race = stepRace(createRace(track), IDLE, track);
+    const race = stepRace(createRace(track, sixRiders(track)), IDLE, track);
     const out = raceReadout(race, track);
     expect(out.moto.s).toBe(race.moto.s);
     expect(out.moto.watching).toBe(race.moto.watching);
+  });
+
+  it('carries a moto that is behind the player as it is, not clamped ahead', () => {
+    const race = stepRace(createRace(track, sixRiders(track)), IDLE, track);
+    const behind = { ...race, moto: { ...race.moto, s: race.riders[0]!.s - 30, watching: true } };
+    const out = raceReadout(behind, track);
+    expect(out.moto.s).toBeLessThan(behind.riders[0]!.s);
+    expect(out.moto.watching).toBe(true);
   });
 });
 

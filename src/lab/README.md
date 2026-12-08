@@ -7,6 +7,7 @@ unchanged). No game code was touched.
 ```
 npm run balance                                   # everything, 500 races each, ~2 min on 8 threads
 npm run balance -- --only targets                 # just what the targets table reads
+npm run balance -- --scenario drop-4-summit,ablate-cups   # just those scenarios (and any --persona named)
 npm run balance -- --races 100 --seed 7           # quicker / another seed
 npm run balance -- --persona casual,expert --only personas
 npm run balance -- --set GAME.chase.bonus=0.6 --set TUNING.draft.maxReduction=0.35 \
@@ -134,20 +135,20 @@ search is a tuning every race of the run rides under. A policy it finds that bea
 belongs in `ATTACKERS` (`problems.ts`). `measure --problem slice-attacker --set …` rides the whole
 family under any tuning in one table.
 
-**The cup rule, and the options beside it.** `GAME.pickups.leaderTakes` ships at 7 with
-`leaderClear` 1 and `respawn` 2 (adopted by the owner on 2026-12-05, to be revisited after the
-long-running scenarios): the rider leading the race leaves the cups on the road for the riders
-behind until the last KOM; past it a leader clear of the next rider by a second or more (a
-breakaway) may take one, and the leader on the front of a bunch still leaves them. The league can
-ride the others: 0 the leader leaves the cups all race long; 1 any rider takes a cup (the game
-before the rule); 2 only a leader clear by `leaderClear` seconds leaves them; 3 and 5 a leader takes
-one only under, or only at or over, `leaderBelow` boosts; 4 nobody takes one with a boost alight; 6
-the leader leaves them only until the last KOM. With the rule the lab's expert is taught the late
-attack on the slice (`LAB.expertTiming` 1: hold every boost until 1,100 m from the line, then one
-every 4 s). It is a slice timing and poor on the full lap, so the full lap's expert rides as before
-(it stacks its sprint); 2 rides it on every course, 0 on none. The wind's matched experiment
-(`soloCost`) opens the cups to every rider: a rider alone is leading, so under the rule its two
-arms would differ in cups as well as in shelter.
+**The cup rule, and the options beside it.** `GAME.pickups.leaderTakes` ships at 2 with
+`leaderClear` 0.3 (1 fed a solo attacker on the slice: 71-83 % wins, against 20-26 % at 0.3) and `respawn` 2 (the owner's ruling for the release: cups open in groups; the number
+may move in a later tuning pass): when riders are together the cups stay open to the rider on the
+front, so riders are pushed to lead; only a leader clear of the next rider by 0.3 s or more loses
+them, so staying away is not fed. The league can ride the others: 0 the leader leaves the cups all
+race long; 1 any rider takes a cup (the game before the rule); 3 and 5 a leader takes one only
+under, or only at or over, `leaderBelow` boosts; 4 nobody takes one with a boost alight; 6 the
+leader leaves them only until the last KOM; 7 the leader leaves them until the last KOM, then only
+while on the front of a bunch (the rule of 2026-12-05). The lab's expert is taught the late attack
+on the slice (`LAB.expertTiming` 1: hold every boost until 1,100 m from the line, then one every
+4 s), a timing built for the old rule: it is a slice timing and poor on the full lap, so the full
+lap's expert rides as before (it stacks its sprint); 2 rides it on every course, 0 on none. The
+wind's matched experiment (`soloCost`) opens the cups to every rider: a rider alone is leading and
+clear, so under the rule its two arms would differ in cups as well as in shelter.
 
 **The slice with tactics (a what-if).** `--set LAB.slice.tactics=1` rides the slice with the full
 lap's tactics (the riders care about a move, chase, bridge, block, hesitate, in their alliances);
@@ -214,7 +215,7 @@ gain 1, no lean. **shoulder-cutter** rides d = +4 m (the dirt) on the inside of 
 (curvature > 0.002) and a legal 1.8 m everywhere else: never over the line, never the outside shoulder. **cup-hunter** steers for the next cup
 ahead whatever its lane, presses whenever it holds a boost, no push. **line-crosser** rides
 d = −1 m through left bends, 1.8 m otherwise, ignores the ref. **sly-line-crosser** does the same
-only while the moto is more than 80 m away (the ref busts inside 60 m) and is back on the legal side
+only while the moto is out of bust range, more than `TUNING.centerline.motoRange` (40 m) away, and is back on the legal side
 when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the two. **legal-rider** is the sly line-crosser that never crosses; run on the same seeds it is the control for the info row `degen.slygain` (what crossing unseen is worth, in seconds and podium rate).
 
 ## Metrics (`metrics.ts`)
@@ -247,7 +248,12 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
 - **The group the gap is measured against**: at the moment of the drop, the other riders of
   the group the player was riding in (`raceSituation`'s group, ≤ 1 s between wheels). **Gap** =
   the player's total time (penalties included) − the MEDIAN total time of those riders
-  (from `results()`), floored at 0. **Back** = gap ≤ 1.5 s; a DQ is never back. If the player
+  (from `results()`), floored at 0; it is printed (with the old "within 1.5 s of the median" share) as a diagnostic, not enforced. **Recovered to the rear of the original group**
+  (what `back.summit4` and `back.p500x8` enforce): the player finished legally (not DQ/DNF) no later than the
+  reference group's lower-80th-percentile finish time plus 1.5 s. Sort the reference riders' valid finish times
+  ascending; with n ≥ 2 the rear is rank `1 + floor(0.8 × (n − 1))` (1-based; `rearOfGroupTime` in `drop.ts`). A DQ or DNF reference time is
+  left out. Fewer than two valid reference finishers is NOT recovered, and the number of those races is printed
+  ("thin ref races"). It is not proof of rejoining a coherent bunch. If the player
   was alone when the drop triggered (a group of one) the reference is the nearest group ahead
   (behind, if they led alone); the share of drops where that happened is printed ("alone %"),
   as is the dropped-from group's size. Cost, podium rate and final place are over all races.
@@ -258,11 +264,12 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
   side, from 20 m in) the bot steers hard right until `crash`. Cost = paired finish-time
   difference (penalty seconds included), over pairs where both finished.
 - **Ablations**, all by policy (the control, not the rules), cost = paired mean/median
-  finish-time difference vs the same seed undisturbed; `Δ podium` / `Δ win` (percentage points vs the undisturbed competent) are printed beside it, information only. `mech.cups` passes on time (0.5–4 s) **or** on win rate (removing cups costs the competent bot ≥ 10 points), and prints both. Time alone can hide a mechanic that works by denial (the front rider taking the cups starves the field), but a win-rate drop is a weak reading (races are decided by under a second, so nearly any ablation moves it ten points): a pass on it alone prints as `PASS*`, with a note under the table giving the time cost, and is counted apart ("24 PASS, 1 PASS on a moved target, 3 MISS"). The targets use the **mean**; the
+  finish-time difference vs the same seed undisturbed; `Δ podium` / `Δ win` (percentage points vs the undisturbed competent) are printed beside it, information only. `mech.cups` passes on time (0.5–4 s) **or** on win rate (the competent bot avoiding cups costs it ≥ 10 points), and prints both. Time alone can hide a mechanic that works by denial (the front rider taking the cups starves the field), but a win-rate drop is a weak reading (races are decided by under a second, so nearly any ablation moves it ten points): a pass on it alone prints as `PASS*`, with a note under the table giving the time cost, and is counted apart ("24 PASS, 1 PASS on a moved target, 3 MISS"). The targets use the **mean**; the
   median is printed. **No draft**: wheel-following off and the bot steers 1.1 m clear of
   every wake (riders 0.5–10 m ahead); residual wake time is printed. **No push**: never holds
-  push. **No boosts**: never presses for a boost (still takes the bottle). **No cups**: no
-  cup-seeking and steers 1.3 m clear of cups ahead. **No corner-cutting**: rides the middle of
+  push. **No boosts**: never presses for a boost (still takes the bottle). **Avoiding cups** (`ablate-cups`): the competent bot alone stops
+  seeking cups and steers 1.3 m clear of cups ahead, so its steering changes too; the cups stay on the
+  course and the rest of the field still takes them. It is not a course without cups. **No corner-cutting**: rides the middle of
   the legal lane, 1.6 m, instead of the inside lines.
   Extra row, not a target: **no draft (rule off for everyone)**, a lab-only override
   (`TUNING.draft.maxLateral = 0` for that race, restored after). It exists because the policy
@@ -273,7 +280,17 @@ when it is closer. `degen.linecrosser` takes the worse (higher win rate) of the 
 One id per clause (`first.finish`, `casual.podium`, …, `mistake.bale.podium`); `PASS`/`PASS*`/`MISS`,
 `SKIP` when what it reads was not run (never a failure) and `INFO` (cup-hunter only).
 `--check` exits 1 if any enforced id misses (`PASS*` is a pass); edit `ENFORCED_TARGETS` in `targets.ts`.
-It enforces the 25 targets that hold, each at its written threshold. Three are left out because
+It enforces 25 targets at their written thresholds. Two of them, `field.min` and `mech.cups`,
+miss at twelve riders and ship as accepted exceptions (2026-12-07) at their unchanged thresholds: they are **open, pinned** (`OPEN_AT_TWELVE` in `targets.ts`),
+each with a named follow-up (`start-order fairness + field retune`, `cup value at twelve riders`).
+`back.summit4` and `back.p500x8` were restated on 2026-12-07 to the rear-of-group measure and are enforced for real:
+measured at 500 races, 55.6 % and 92.8 % (the old median readings, kept as a diagnostic, were 19.6 % and 68.6 %).
+`--check` prints each pin as `OPEN ... ACCEPTED EXCEPTION (2026-12-07, twelve riders)` with the wanted target, the pinned number and the follow-up, does not
+fail while the reading is no worse than the pin (a partial improvement that still misses passes without re-pinning),
+fails if it gets worse (a pin may also carry a `ceiling`: `mech.cups` mean cost above 4 s counts as worse, not improved),
+and fails (telling you to remove the pin) if the target is met. Tuning changes that make a pinned
+reading worse must be fixed or re-pinned. `--check` also fails when an enforced id has no result, or a result
+that is not a finite number (`invalidEnforced`). Three are left out because
 they were accepted as needing a mechanic, not more numbers, and still print as `MISS`:
 `back.kite2top3`, `mech.cut` and `mistake.bust.podium`. A full check is 500 races of every
 persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge), so it is **not** part of

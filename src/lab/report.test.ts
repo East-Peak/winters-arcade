@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyse } from './analysis';
 import { defaultOptions } from './cli';
 import { renderReport, renderTable } from './report';
-import { evaluateTargets } from './targets';
+import { OPEN_AT_TWELVE, evaluateTargets, type TargetResult } from './targets';
 import { fakeRecord } from './testRecords';
 
 describe('renderTable', () => {
@@ -49,6 +49,12 @@ describe('renderReport', () => {
     expect(text).toContain('one bust on the descent');
   });
 
+  it('prints the drop table with the recovery rate, the thin-reference count and the old median reading', () => {
+    expect(text).toContain('recovered to the rear of the original group');
+    expect(text).toMatch(/thin ref/);
+    expect(text).toMatch(/old median/);
+  });
+
   it("prints each ablation's change in win and podium rate beside its time cost", () => {
     expect(text).toMatch(/Δ win/);
     expect(text).toMatch(/Δ podium/);
@@ -85,5 +91,32 @@ describe('renderReport', () => {
       targets: evaluateTargets(analysis.summaries),
     });
     expect(plain).toMatch(/overrides\s*none/);
+  });
+});
+
+describe('renderReport: targets open at twelve riders', () => {
+  const analysis = analyse({ personas: {}, scenarios: {}, baseline: [fakeRecord(1)] });
+  const row = (id: string, status: TargetResult['status'], values: Record<string, number>) =>
+    ({ id, question: 'q', label: id, target: 't', measured: 'm', status, values }) as TargetResult;
+  const render = (targets: TargetResult[]) =>
+    renderReport({ options: { ...defaultOptions(), check: true }, analysis, targets });
+  const atPin = OPEN_AT_TWELVE.map((p) => row(p.id, 'MISS', p.floor));
+
+  it('prints each open pin loudly, with the wanted target and the pinned number', () => {
+    const text = render(atPin);
+    for (const p of OPEN_AT_TWELVE) {
+      expect(text).toContain(`OPEN ${p.id}`);
+      expect(text).toContain(p.wanted);
+      expect(text).toContain(p.pinned);
+      expect(text).toContain(`follow-up: ${p.followUp}`);
+    }
+    expect(text).toContain('ACCEPTED EXCEPTION (2026-12-07, twelve riders)');
+    expect(text).not.toContain('OWNER RULING NEEDED');
+  });
+
+  it('says to remove the pin when a pinned target is met again', () => {
+    const text = render(OPEN_AT_TWELVE.map((p) => row(p.id, 'PASS', p.floor)));
+    expect(text).toMatch(/remove the pin/i);
+    expect(text).not.toContain('OPEN back.summit4');
   });
 });

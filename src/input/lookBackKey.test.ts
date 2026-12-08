@@ -93,6 +93,37 @@ describe('look-back key', () => {
     expect(look.held()).toBe(false);
   });
 
+  it('lets go of Shift when a later key says Shift is up (a keyup the browser never delivered)', () => {
+    look = createLookBackKey(window, document);
+    key('keydown', 'Shift', { code: 'ShiftLeft', shiftKey: true });
+    // Still down: another key pressed with Shift held reports it.
+    key('keydown', 'ArrowUp', { shiftKey: true });
+    expect(look.held()).toBe(true);
+    // The keyup for Shift is lost. The next key event without Shift proves it is up.
+    key('keydown', 'ArrowUp', { shiftKey: false });
+    expect(look.held()).toBe(false);
+  });
+
+  it('lets go of Shift on a lost keyup when a key is released or the pointer moves without it', () => {
+    look = createLookBackKey(window, document);
+    key('keydown', 'Shift', { shiftKey: true });
+    key('keyup', 'ArrowLeft', { shiftKey: false });
+    expect(look.held()).toBe(false);
+    key('keydown', 'Shift', { shiftKey: true });
+    window.dispatchEvent(new MouseEvent('pointermove', { shiftKey: false }));
+    expect(look.held()).toBe(false);
+  });
+
+  it('a lost Shift keyup does not let go of C, and C held does not hide that Shift is up', () => {
+    look = createLookBackKey(window, document);
+    key('keydown', 'Shift', { shiftKey: true });
+    key('keydown', 'C', { shiftKey: true });
+    key('keydown', 'c', { shiftKey: false });
+    expect(look.held()).toBe(true);
+    key('keyup', 'c');
+    expect(look.held()).toBe(false);
+  });
+
   it('does not swallow the keys: Shift and C keep their native behaviour', () => {
     look = createLookBackKey(window, document);
     expect(key('keydown', 'c').defaultPrevented).toBe(false);

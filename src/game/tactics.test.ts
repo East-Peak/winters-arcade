@@ -40,10 +40,10 @@ describe('the tactics record', () => {
   });
 
   it('goes with the roster on the full lap and is not there on the slice', () => {
-    expect(rosterFor(courseDefinition('winters')).map((r) => r.tactics)).toEqual(
+    expect(rosterFor(courseDefinition('winters'), ROSTER).map((r) => r.tactics)).toEqual(
       ROSTER.map((r) => r.tactics),
     );
-    for (const rider of rosterFor(courseDefinition('slice'))) {
+    for (const rider of rosterFor(courseDefinition('slice'), ROSTER)) {
       expect('tactics' in rider, rider.id).toBe(false);
     }
   });

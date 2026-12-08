@@ -1,8 +1,11 @@
+import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Rider } from '../game/types';
+import { TUNING } from '../sim';
 import { nextShowingAhead } from '../track/course';
 import { sampleAt } from '../track/query';
 import { humanBot, type AblationFlags, type BotInstance, type BotView, type Skill } from './bots';
+import { createRng, deriveSeed } from './rng';
 
 export const HUMAN_PERSONAS = ['first-timer', 'casual', 'competent', 'expert'] as const;
 export const DEGENERATE_PERSONAS = [
@@ -204,20 +207,26 @@ function lineCrosser(): BotInstance {
   };
 }
 
+/** The lane the sly line-crosser cuts to (the line-crosser's: a metre left of the yellow line). */
+const CUT_LANE = -1;
+
 /**
  * Crosses only when the ref can't see it: left of the line through left-hand bends while the
- * moto is more than 80 m away (the ref busts inside 60 m), back on the legal side the moment
- * it is closer than that.
+ * moto is out of bust range (the ref busts inside 40 m, and patrols inside it about 59% of the time), back on the legal side the moment
+ * it is closer than that plus a margin. The margin is what the ref closes while the rider gets
+ * back across the line: the ref's closing speed over the time a full steer takes to cross from the
+ * cut lane to the line, and one more step.
  */
 function slyLineCrosser(crosses = true): BotInstance {
-  const SAFE_DISTANCE = 80;
+  const backAcross = (TUNING.centerline.overLineD - CUT_LANE) / GAME.steering.speed + GAME.dt;
+  const SAFE_DISTANCE = TUNING.centerline.motoRange + GAME.moto.closeSpeed * backAcross;
   return {
     delaySteps: NO_DELAY,
     act: (view) => {
       const me = view.now.riders[0] as Rider;
       const bend = bendAhead(view, me);
       const unseen = Math.abs(view.now.moto.offset) > SAFE_DISTANCE;
-      const target = crosses && bend < -BEND && unseen ? -1 : 1.8;
+      const target = crosses && bend < -BEND && unseen ? CUT_LANE : 1.8;
       return { steer: laneSteer(target, me, view, 1.4, 1), action: false };
     },
   };
@@ -228,6 +237,62 @@ function slyLineCrosser(crosses = true): BotInstance {
  * difference is what crossing unseen is worth (an information row, never a target).
  */
 const legalRider = (): BotInstance => slyLineCrosser(false);
+
+/** On average one drift this often (twice a minute), seconds; each gap is jittered ±40 %. */
+const DRIFT_EVERY = 30;
+/**
+ * How long the steer is held left of the line, seconds; each drift is jittered ±20 %. It takes
+ * about a quarter of a second to get across the line (measured: 1.25 s over the line for 1.5 s
+ * held, ref out of range), so 1.75 s held is about 1.5 s over it.
+ */
+const DRIFT_HOLD = 1.75;
+/** Where a drift aims, m: the cut of the line-crosser, a metre left of the yellow line. */
+const DRIFT_LANE = -1;
+
+/** One drift: when it starts (race seconds), and how long the steer is held. */
+export interface Drift {
+  readonly at: number;
+  readonly seconds: number;
+}
+
+/** The careless rider's drifts over the first `horizon` seconds: seeded, jittered, in order and apart. */
+export function driftSchedule(seed: number, horizon: number): Drift[] {
+  const rng = createRng(deriveSeed(seed, 'drift'));
+  const drifts: Drift[] = [];
+  let free = 0;
+  for (;;) {
+    const at = free + DRIFT_EVERY * rng.range(0.6, 1.4);
+    if (at >= horizon) return drifts;
+    const seconds = DRIFT_HOLD * rng.range(0.8, 1.2);
+    drifts.push({ at, seconds });
+    free = at + seconds;
+  }
+}
+
+/** Longer than any race: the schedule is drawn once. */
+const DRIFT_HORIZON = 1800;
+
+/**
+ * A careless human: the competent rider's honest race, except that about twice a minute it
+ * wanders left of the yellow line for a second and a half and comes back. It never looks for
+ * the ref: its only inputs are the clock and its own bot seed, so what happens to it is the
+ * rules' doing, not its judgment.
+ */
+export function occasionalCrosser(seed: number, flags: AblationFlags = {}): BotInstance {
+  const inner = humanBot(SKILLS.competent, seed, flags);
+  const drifts = driftSchedule(seed, DRIFT_HORIZON);
+  return {
+    delaySteps: inner.delaySteps,
+    act: (view) => {
+      const control = inner.act(view);
+      const t = view.now.time;
+      const drifting = drifts.some((d) => t >= d.at && t < d.at + d.seconds);
+      if (!drifting) return control;
+      const me = view.now.riders[0] as Rider;
+      return { ...control, steer: laneSteer(DRIFT_LANE, me, view, 1.4, 1) };
+    },
+  };
+}
 
 /** A fresh bot for one race. `seed` is the bot's own stream, derived by the caller. */
 export function makeBot(persona: PersonaId, seed: number, flags: AblationFlags = {}): BotInstance {

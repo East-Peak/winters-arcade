@@ -1,7 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cameraPose, rigForAspect } from './camera';
-import { drawsNothing, FOG_FAR, fogHides, seenFromStart } from './cull';
+import { beyondReach, drawsNothing, FOG_FAR, fogHides, seenFromStart } from './cull';
 import { loadTrack } from '../track';
 import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
@@ -103,10 +103,26 @@ describe('what the first frame can see from the start line', () => {
     expect(seenFromStart(start, 260, 50, 150)).toBe(false);
   });
 
-  it('is not what stands behind the line: on a circuit that is the finish and its crowd, which the bakery makes after the first frame', () => {
+  it('is not what stands behind the line: on a circuit that is the end of the lap, which the bakery makes after the first frame', () => {
     expect(seenFromStart(start, 40, 50, 150)).toBe(false);
     expect(seenFromStart(start, 0, 80, 150)).toBe(false);
     // A little behind still counts: the camera stands a few metres back from the first rider.
     expect(seenFromStart(start, 80, 50, 150)).toBe(true);
+  });
+});
+
+describe('what is too far away to show', () => {
+  const eye = new Vector3(0, 10, 0);
+
+  it('hides a sphere only if its nearest point is past the reach, in any direction', () => {
+    expect(beyondReach(eye, new Vector3(300, 10, 0), 50, 200)).toBe(true);
+    expect(beyondReach(eye, new Vector3(240, 10, 0), 50, 200)).toBe(false);
+    // To the side and behind counts the same: this is distance, not depth.
+    expect(beyondReach(eye, new Vector3(0, 10, -300), 50, 200)).toBe(true);
+    expect(beyondReach(eye, new Vector3(0, 10, -240), 50, 200)).toBe(false);
+  });
+
+  it('never hides a sphere the eye is inside', () => {
+    expect(beyondReach(eye, new Vector3(5, 10, 0), 100, 20)).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import type { AudioPort } from '../audioPort';
 import { createRace } from '../game/race';
 import { probeState } from '../game/probe';
 import { GameScene } from '../render/scene';
-import { loadTrack, pieces, type CourseId } from '../track';
+import { loadTrack, pieces, raceDistance, type CourseId } from '../track';
 import { createHud } from '../ui/hud';
 import { createReadouts } from '../ui/readouts';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
@@ -145,7 +145,7 @@ function wire() {
     scene: id,
     race: cups(id),
     probe: id,
-    probeLap: loadTrack(id).length,
+    probeLap: raceDistance(loadTrack(id).course),
     hud: goldPoints(id),
     page: 1,
   });

@@ -1,5 +1,4 @@
 import {
-  BackSide,
   Color,
   DirectionalLight,
   Frustum,
@@ -9,11 +8,8 @@ import {
   Fog,
   HemisphereLight,
   Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
-  SphereGeometry,
-  Float32BufferAttribute,
   WebGLRenderer,
   Group,
   Material,
@@ -35,6 +31,7 @@ import {
   type RiderActor,
 } from './actors';
 import { cupLook, easeGhost } from './cupGhost';
+import type { Kit } from './kits';
 import { poseRider, setCinematic } from './riderPose';
 import { rigForAspect } from './camera';
 import { lookBackPose } from './lookBack';
@@ -48,11 +45,11 @@ import { createTerrainField } from './terrainField';
 import { sceneryFor } from './sceneryRecipes';
 import { hillsShare, type SceneryTable } from './sceneryZones';
 import { buildTerrainMesh } from './terrainMesh';
-import { FOG_FAR, fogHides } from './cull';
+import { beyondReach, FOG_FAR, fogHides } from './cull';
 import type { Moments } from './moments';
 import { enableMotion, setMotion } from './motionMaterial';
 import { chooseCrowd, type PersonLod, type ProbeItem } from './personLod';
-import { Bakery, type BakeJob } from './bakery';
+import { Bakery, bakesThisFrame, type BakeJob } from './bakery';
 import {
   buildPodiumSet,
   moodFor,
@@ -75,8 +72,18 @@ const BAKE_SLICE_MS = 8;
 /** A tile this near the camera counts as near: its near model must be ready before a frame is measured, metres. */
 export const BAKE_NEAR_RANGE = 130;
 import { mergeStatic } from './mergeStatic';
+import { skyDome } from './skyDome';
 import { withRunOut } from './runout';
-import { DEFAULT_RIDER_MODEL, DEFAULT_STYLE, internalHeights, type RiderModel } from './look';
+import {
+  DEFAULT_RIDER_MODEL,
+  DEFAULT_STYLE,
+  internalHeights,
+  type RiderLodMode,
+  type RiderModel,
+} from './look';
+import { FarPack } from './riderFar';
+import { lodScore, nearCap, nextNear, sightRadius } from './riderLod';
+import { material as riderMaterial } from './riderRound';
 import { bunchOf, createFlybyDirector } from './flyby';
 import { flyTarget, locate, type FlyPose } from './fly';
 import { pictureSize, type Picture } from './picture';
@@ -88,6 +95,8 @@ import type { FrameView } from './view';
 
 export interface SceneOptions {
   riderCount: number;
+  /** What each rider wears, in roster order; without it, the six kits of the palette by place. */
+  kits?: readonly Kit[];
   /** Build the bunch and the ref right after the first frame is presented, not before it. */
   deferActors?: boolean;
   bales: BaleLook;
@@ -97,6 +106,8 @@ export interface SceneOptions {
   look?: {
     res: number | null;
     riders: RiderModel;
+    /** Dev aid: every rider as the near model, or as the far one (the game goes by distance). */
+    lod?: RiderLodMode;
     cam?: TestCamera | null;
     /** The round riders' caricature, 0 (life) to 1 (toy). */
     style?: number;
@@ -105,30 +116,6 @@ export interface SceneOptions {
     /** A phone's pixel ceiling (`?pixels=`); the default ceiling when absent. */
     phonePixels?: number;
   };
-}
-
-function skyDome(): Mesh {
-  const geometry = new SphereGeometry(900, 16, 8);
-  const top = new Color(PALETTE.skyTop);
-  const horizon = new Color(PALETTE.skyHorizon);
-  const wash = new Color(PALETTE.skyWash);
-  const position = geometry.getAttribute('position');
-  const colors: number[] = [];
-  const c = new Color();
-  for (let i = 0; i < position.count; i++) {
-    const height = Math.max(0, position.getY(i) / 900);
-    // Cream haze at the horizon, through a pale wash, to hot blue overhead.
-    if (height < 0.1) c.copy(horizon).lerp(wash, height / 0.1);
-    else c.copy(wash).lerp(top, Math.min(1, (height - 0.1) / 0.3));
-    colors.push(c.r, c.g, c.b);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  const mesh = new Mesh(
-    geometry,
-    new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }),
-  );
-  mesh.renderOrder = -1;
-  return mesh;
 }
 
 /** Places an actor on the road: position, yaw with the road, pitch with the grade. */
@@ -212,6 +199,11 @@ export class GameScene {
   private backdropStep = 0;
   private zones: SceneryTable;
   private readonly riders: RiderActor[] = [];
+  /** Which riders are drawn in full (`riderLod.ts`); the rest are in the far pack. */
+  private riderNear: boolean[] = [];
+  /** Every far rider in one mesh: made when the first rider goes far. */
+  private farPack: FarPack | null = null;
+  private readonly riderSight = new Sphere();
   /** The ref's moto; absent for the first frames when `deferActors` is on. */
   private moto: MotoActor | null = null;
   /** Built right after the first frame is presented, when `deferActors` is on. */
@@ -235,7 +227,8 @@ export class GameScene {
   private podium: ActivePodium | null = null;
   private built: { course: string; ms: number } | null = null;
   /** The tiles of ground, road and trees that are left out once they are in the fog's far side. */
-  private tiles: { mesh: Object3D; centre: Vector3; r: number }[] = [];
+  private tiles: { mesh: Mesh; reach: number | undefined }[] = [];
+  private readonly tileCentre = new Vector3();
   /** The crowds, each in a near and a far version: the distance picks one. */
   private crowds: PersonLod[] = [];
   /** The flat roadside things the pop-out probe follows, each with the tile mesh that draws it. */
@@ -248,6 +241,12 @@ export class GameScene {
   private readonly frustum = new Frustum();
   private readonly projView = new Matrix4();
   private bakeNear = 0;
+  /** When the last frame was drawn, and how many frames in a row have gone without a bake slice. */
+  private lastDrawnAt = 0;
+  private bakeSkipped = 0;
+  /** The longest bake unit seen, kept once the bakery is gone. */
+  private bakeLongest = 0;
+  private bakeLongestWas = '';
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
   /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
@@ -289,7 +288,7 @@ export class GameScene {
     const model = options.look?.riders ?? DEFAULT_RIDER_MODEL;
     const style = options.look?.style ?? DEFAULT_STYLE;
     const addRider = (i: number): void => {
-      const rider = createRider(i, i === 0, model, style);
+      const rider = createRider(options.kits?.[i] ?? i, i === 0, model, style);
       mergeStatic(rider.root);
       if (this.shownCinematic) setCinematic(rider, true);
       this.riders.push(rider);
@@ -378,16 +377,12 @@ export class GameScene {
     const tiles: GameScene['tiles'] = [];
     root.traverse((node) => {
       if (!(node instanceof Mesh) || node.userData.far !== true) return;
-      // A mesh the bakery has yet to fill carries the sphere it will fill: that one stands.
+      // A mesh the bakery has yet to fill carries the sphere it will fill; each frame reads the geometry's current one,
+      // so a mesh that is baked is culled by its own tight bound from then on.
       if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
-      const sphere = node.geometry.boundingSphere;
-      // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
-      if (sphere) {
-        tiles.push({
-          mesh: node,
-          centre: sphere.center.clone().add(node.position),
-          r: sphere.radius,
-        });
+      if (node.geometry.boundingSphere) {
+        const reach = node.userData.reach as number | undefined;
+        tiles.push({ mesh: node, reach });
       }
     });
     this.tiles = tiles;
@@ -449,12 +444,20 @@ export class GameScene {
    * Where the near models stand: tiles still to bake, how many are done, and how many of the pending
    * are within the near range of the camera (a check waits for that to be 0 before it counts triangles).
    */
-  get bakeState(): { pending: number; done: number; pendingNear: number } {
+  get bakeState(): {
+    pending: number;
+    done: number;
+    pendingNear: number;
+    longestUnitMs: number;
+    longestWas: string;
+  } {
     const pending = this.bakery?.pending ?? 0;
     return {
       pending,
       done: this.bakeTotal - pending,
       pendingNear: this.bakery ? this.bakeNear : 0,
+      longestUnitMs: this.bakery?.longestUnitMs ?? this.bakeLongest,
+      longestWas: this.bakery?.longestWas ?? this.bakeLongestWas,
     };
   }
 
@@ -497,6 +500,10 @@ export class GameScene {
       if (!(obj instanceof InstancedMesh) && !this.frustum.intersectsSphere(sphere)) return;
       let n = (g.getIndex()?.count ?? g.getAttribute('position').count) / 3;
       if (obj instanceof InstancedMesh) n *= obj.count;
+      if (obj === this.farPack?.mesh) {
+        add('riders far', this.farPack.triangles);
+        return;
+      }
       let kind = 'other';
       for (let p: Object3D | null = obj; p; p = p.parent) {
         if (['terrain', 'road', 'props', 'traffic', 'backdrop'].includes(p.name)) {
@@ -567,6 +574,16 @@ export class GameScene {
             : 'hidden';
       for (const item of crowd.items) add(item, model);
     }
+    // The riders: the near model, or the far one in the pack.
+    const models = this.riderModels;
+    // (Not on the podium: they are on a stage then, not on the road.)
+    (this.podium ? [] : this.riders).forEach((actor, i) => {
+      const p = actor.root.position;
+      add(
+        { id: `rider ${i}`, kind: 'riders', x: p.x, y: p.y, z: p.z, width: 1.2, height: 2.4 },
+        models[i] as string,
+      );
+    });
     // The flat things have one model, drawn with their tile: `near` while the tile is, `hidden` when the scene culls it.
     for (const { mesh, item } of this.flatProbe) add(item, mesh.visible ? 'near' : 'hidden');
     return out;
@@ -607,7 +624,7 @@ export class GameScene {
     const set = buildPodiumSet(this.options.font);
     const line = finishLine(this.track.course).at;
     const one = { ...track, course: { ...track.course, laps: 1 } };
-    // On a circuit the road past the line is the start of the lap: the podium stands 30 m on, in town.
+    // On a circuit the road goes on past the line (5540 on the full lap, the school and the orchard, then town): the podium stands 30 m on.
     const at = track.course.loop
       ? (pieces(track.course, 'finish')[0]?.at ?? track.length) + PODIUM_BEYOND_LINE
       : Math.min(
@@ -944,12 +961,22 @@ export class GameScene {
     // The fog is solid at FOG_FAR of depth: a tile wholly deeper than that is not drawn.
     this.camera.getWorldDirection(this.forward);
     for (const tile of this.tiles) {
-      tile.mesh.visible = !fogHides(this.camera.position, this.forward, tile.centre, tile.r);
+      const sphere = tile.mesh.geometry.boundingSphere;
+      if (!sphere) continue;
+      // A mesh that has been moved (the vultures' ring) is culled where it stands, not at the origin.
+      const centre = this.tileCentre.copy(sphere.center).add(tile.mesh.position);
+      tile.mesh.visible =
+        !fogHides(this.camera.position, this.forward, centre, sphere.radius) &&
+        !(
+          tile.reach !== undefined &&
+          beyondReach(this.camera.position, centre, sphere.radius, tile.reach)
+        );
     }
     this.camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(
       this.projView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse),
     );
+    this.chooseRiderModels();
     const sphere = new Sphere();
     for (const crowd of this.crowds) {
       const shown = chooseCrowd(
@@ -970,9 +997,17 @@ export class GameScene {
     this.sendLabels();
     // Once a frame is on screen, a few milliseconds a frame go to the near models still to bake.
     if (this.framesDrawn === 1) enableMotion();
+    const drawnAt = performance.now();
+    const gap = this.lastDrawnAt === 0 ? 0 : drawnAt - this.lastDrawnAt;
+    this.lastDrawnAt = drawnAt;
     if (this.framesDrawn++ > 0 && this.bakery) {
-      this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
+      if (bakesThisFrame(gap, this.bakeSkipped)) {
+        this.bakeSkipped = 0;
+        this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
+      } else this.bakeSkipped++;
       if (this.bakery.pending === 0) {
+        this.bakeLongest = this.bakery.longestUnitMs;
+        this.bakeLongestWas = this.bakery.longestWas;
         this.bakeNear = 0;
         this.bakery = null;
       } else {
@@ -985,6 +1020,62 @@ export class GameScene {
       // After the next frame has begun, so the first one is already on screen.
       requestAnimationFrame(() => setTimeout(build, 0));
     }
+  }
+
+  /**
+   * Settles, for this frame's camera, which riders are drawn in full and which as far riders
+   * (`riderLod.ts`). A far rider keeps its own draft chevrons on the road: only its body and bike
+   * and its shadow move to the far pack. Only the round model has a far version. On the podium
+   * everyone is drawn in full.
+   */
+  private chooseRiderModels(): void {
+    const riders = this.riders;
+    if (riders.length === 0 || !riders[0]?.dressed) return;
+    const eye = this.camera.position;
+    const distance = riders.map((a) => a.root.position.distanceTo(eye));
+    const mode = this.podium ? 'near' : (this.options.look?.lod ?? 'auto');
+    this.riderNear =
+      mode === 'auto'
+        ? nextNear(
+            this.riderNear,
+            riders.map((a, i) => {
+              this.riderSight.set(a.root.position, sightRadius(this.riderNear[i] === true));
+              this.riderSight.center.y += 1.2;
+              return lodScore(
+                distance[i] as number,
+                this.frustum.intersectsSphere(this.riderSight),
+                i === 0,
+              );
+            }),
+            nearCap(riders.length),
+          )
+        : riders.map(() => mode === 'near');
+    const far: RiderActor[] = [];
+    riders.forEach((actor, i) => {
+      const near = this.riderNear[i] !== false;
+      actor.lean.visible = near;
+      if (!near && actor.root.visible) far.push(actor);
+    });
+    // With a far pack the shadows of all the riders are drawn in its one call; without, each near rider's own.
+    const packed = far.length > 0 || this.farPack !== null;
+    riders.forEach((actor, i) => (actor.shadow.visible = !packed && this.riderNear[i] !== false));
+    if (!packed) return;
+    if (!this.farPack) {
+      this.farPack = new FarPack(
+        riders.length,
+        riderMaterial(this.options.look?.style ?? DEFAULT_STYLE),
+      );
+      this.scene.add(this.farPack.mesh, this.farPack.shadows);
+    }
+    this.farPack.draw(far);
+    this.farPack.shade(riders.filter((actor) => actor.root.visible));
+  }
+
+  /** Which model each rider was drawn with last frame, in roster order (the probe reads it). */
+  get riderModels(): ('near' | 'far' | 'hidden')[] {
+    return this.riders.map((actor, i) =>
+      !actor.root.visible ? 'hidden' : this.riderNear[i] === false ? 'far' : 'near',
+    );
   }
 
   /** Swaps the far country's shape when the road has moved a sixteenth of the way from valley to hills. */

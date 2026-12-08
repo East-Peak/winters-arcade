@@ -208,12 +208,13 @@ describe('the creek trees', () => {
     expect(long.filter((t) => t.kind === 'riparian').length).toBeGreaterThan(long.length * 0.5);
   });
 
-  it('stand along the creek and by the dam, none where no water runs (5240 to 5790)', () => {
-    expect(creekTrees.filter((t) => t.s >= 5240 && t.s <= 5790)).toEqual([]);
+  it('stand along the creek and by the dam, none where no water runs (5240 to 5365, and past the dam)', () => {
+    expect(creekTrees.filter((t) => t.s >= 5240 && t.s <= 5365)).toEqual([]);
+    expect(creekTrees.filter((t) => t.s >= 5495)).toEqual([]);
     for (const t of creekTrees) {
       const inside = [
         [4640, 5234],
-        [5800, 5866],
+        [5380, 5478],
       ].some(([a, b]) => t.s >= a! - 15 && t.s <= b! + 15);
       expect(inside).toBe(true);
     }
@@ -232,19 +233,25 @@ describe('the orchard at the finish', () => {
   const at = (side: number, from: number, to: number) =>
     rows.filter((t) => t.s >= from && t.s <= to && Math.sign(t.lateral) === side);
 
-  it('starts just past the canal bridge on both sides and runs through the finish line to the end of the lap', () => {
-    expect(at(1, 5870, 5999).length).toBeGreaterThan(40);
-    expect(at(-1, 5870, 5912).length).toBeGreaterThan(4);
-    expect(at(-1, 5972, 5999).length).toBeGreaterThan(5);
-    expect(at(1, 5870, 5900).length).toBeGreaterThan(8);
+  it('starts just past the school and the line (5547) on both sides, and runs on to the town at the end of the lap', () => {
+    expect(at(1, 5550, 5999).length).toBeGreaterThan(40);
+    expect(at(-1, 5550, 5999).length).toBeGreaterThan(40);
+    // None at the line and the canal: the crowd, the tents and the open ground there.
+    expect(at(1, 5400, 5545)).toEqual([]);
+    expect(at(-1, 5400, 5545)).toEqual([]);
+  });
+
+  it('thins out over the last 74 m as the road comes back into town', () => {
+    const per = (from: number, to: number) => at(1, from, to).length + at(-1, from, to).length;
+    expect(per(5926, 5963)).toBeGreaterThan(per(5963, 6000));
   });
 
   it('leaves the school and its yard on the left clear of trees', () => {
-    expect(at(-1, 5925, 5952).filter((t) => Math.abs(t.lateral) < 50)).toEqual([]);
+    expect(at(-1, 5518, 5572).filter((t) => Math.abs(t.lateral) < 50)).toEqual([]);
   });
 
   it('keeps a line of creek trees on the left by the dam, before the bridge', () => {
-    const creek = planCreekTrees(track, field, table).filter((t) => t.s >= 5800 && t.s <= 5866);
+    const creek = planCreekTrees(track, field, table).filter((t) => t.s >= 5368 && t.s <= 5490);
     expect(creek.length).toBeGreaterThanOrEqual(3);
     for (const t of creek) expect(sideOf(track, t.s, t.x, t.z)).toBe(-1);
   });

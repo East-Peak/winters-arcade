@@ -25,7 +25,7 @@ import {
   finishLine,
   occurrenceIndex,
   pieces,
-  raceDistance,
+  roadLength,
   type CourseDefinition,
   type StartConfig,
   type Occurrence,
@@ -37,11 +37,14 @@ import { NO_WILD, type Wild } from '../track/wild';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
 import { GAME } from './config';
 import { cupBars, cupLap } from './cups';
+import { abilityAt, enduranceScale } from './abilities';
 import { AI } from './ai';
 import { ceilingBehind, type Look } from './brake';
 import { acceleration, clamp, cornerDrift, holdLaneSteer } from './dynamics';
+import { gridSpot } from './grid';
 import { glare, newMoto, noteCloseCall, stepMoto, stepSuspicion, tooManyCloseCalls } from './moto';
-import { rosterFor, type RiderProfile } from './roster';
+import { shippedRoster } from './field';
+import type { RiderProfile } from './roster';
 import { readRace } from './raceRead';
 import { crosswindMark, sheltersOf, windAt } from './shelters';
 import { allocate, BLOCK_LAST, NO_ALLOCATION } from './allocation';
@@ -68,19 +71,23 @@ const SETTLE = { seconds: 240, perMetres: 2000 } as const;
  * 400 on the 2000 m slice, scaled to the course.
  */
 export function raceCapSeconds(course: CourseDefinition): number {
-  return (400 * raceDistance(course)) / 2000;
+  return (400 * roadLength(course)) / 2000;
 }
 
 export function settleSeconds(course: CourseDefinition): number {
-  return (SETTLE.seconds * raceDistance(course)) / SETTLE.perMetres;
+  return (SETTLE.seconds * roadLength(course)) / SETTLE.perMetres;
 }
 
-function startRider(profile: RiderProfile, isPlayer: boolean, start: StartConfig): Rider {
+function startRider(
+  profile: RiderProfile,
+  isPlayer: boolean,
+  start: StartConfig,
+  count: number,
+): Rider {
   return {
     profile,
     isPlayer,
-    s: start.leaderS - profile.slot * start.rowGap,
-    d: profile.slot % 2 === 0 ? 1.3 : 2.3,
+    ...gridSpot(profile.slot, count, start),
     v: start.speed,
     effort: { ...newEffort(), legs: start.legs },
     penalty: newPenalty(),
@@ -103,14 +110,19 @@ function startRider(profile: RiderProfile, isPlayer: boolean, start: StartConfig
   };
 }
 
-/** A rolling start: six riders already moving through the feed zone, the player mid-bunch. */
+/**
+ * A rolling start: the field already moving through the feed zone, the player mid-bunch. The six
+ * start in a staggered file; a bigger field (`field.ts`) in rows of two or three (`grid.ts`).
+ */
 export function createRace(
   track: Track,
-  roster: readonly RiderProfile[] = rosterFor(track.course),
+  roster: readonly RiderProfile[] = shippedRoster(track.course),
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
 ): Race {
-  const riders = roster.map((profile, i) => startRider(profile, i === 0, track.course.start));
+  const riders = roster.map((profile, i) =>
+    startRider(profile, i === 0, track.course.start, roster.length),
+  );
   const player = riders[0];
   return {
     wind,
@@ -264,7 +276,18 @@ function moveRider(
   const easing = control.ease === true && !held;
   // Pushing on is a choice too, and only for as long as there is something to push with.
   const pushing = control.push === true && !easing && !held && canPush(effort);
-  effort = tickEffort(effort, dt, { grade, draftReduction: reduction, easing, pushing });
+  effort = tickEffort(effort, dt, {
+    grade,
+    draftReduction: reduction,
+    easing,
+    pushing,
+    endurance: enduranceScale(
+      r.profile,
+      GAME.abilities.on,
+      GAME.abilities.spread,
+      GAME.abilities.shift,
+    ),
+  });
   const penalty = tickPenalty(r.penalty, dt);
 
   let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
@@ -305,7 +328,9 @@ function moveRider(
   const push = acceleration(
     r.v,
     grade,
-    easing ? 0 : r.profile.strength * power,
+    easing
+      ? 0
+      : r.profile.strength * abilityAt(r.profile, track, r.s, effort.attackTimeLeft, grade) * power,
     reduction,
     GAME.dynamics,
     headwind,

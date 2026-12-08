@@ -8,6 +8,7 @@ import { primeLine } from './primePaint';
 import { PALETTE } from './palette';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt, type SceneryTable } from './sceneryZones';
+import { vertexLit } from './vertexLit';
 
 export const HALF_WIDTH = 3.5;
 export const SHOULDER_DROP = 0.9;
@@ -155,7 +156,7 @@ export function buildRoad(
 
   const group = new Group();
   group.name = 'road';
-  const asphaltMaterial = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const asphaltMaterial = vertexLit(new MeshLambertMaterial({ vertexColors: true }));
   for (const [key, builder] of asphalts) {
     const mesh = new Mesh(builder.build(), asphaltMaterial);
     mesh.name = `asphalt-${key}`;

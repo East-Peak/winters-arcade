@@ -3,7 +3,7 @@ import { CALM, pickWind } from '../sim';
 import { NO_WILD } from '../track/wild';
 import { courseDefinition, loadTrack } from '../track/courses';
 import { createRace } from './race';
-import { rosterFor } from './roster';
+import { rosterFor, ROSTER } from './roster';
 
 describe('wind in the race setup', () => {
   it('lists only calm for the slice, so its races cannot change', () => {
@@ -25,7 +25,7 @@ describe('wind in the race setup', () => {
     const track = loadTrack('winters');
     expect(createRace(track).wind).toBe(CALM);
     const wind = { from: 270, speed: 4 };
-    expect(createRace(track, rosterFor(track.course), wind).wind).toBe(wind);
+    expect(createRace(track, rosterFor(track.course, ROSTER), wind).wind).toBe(wind);
   });
   it('draws the same wind for the same seed, and the slice always draws calm', () => {
     const winters = courseDefinition('winters').winds;
@@ -39,6 +39,6 @@ describe('wild cards in the race setup', () => {
     const track = loadTrack('winters');
     expect(createRace(track).wild).toBe(NO_WILD);
     const wild = { surprise: 4240, musette: 'two' as const };
-    expect(createRace(track, rosterFor(track.course), CALM, wild).wild).toBe(wild);
+    expect(createRace(track, rosterFor(track.course, ROSTER), CALM, wild).wild).toBe(wild);
   });
 });

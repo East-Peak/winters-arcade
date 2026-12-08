@@ -38,9 +38,12 @@ export interface PresenterDeps {
   voice?(line: string): void;
 }
 
-/** A rider's jersey as CSS: index 0 is the player. */
-export function kitAccent(rider: number): string | undefined {
-  const kit = KITS[rider % KITS.length];
+/** A rider's jersey as CSS: index 0 is the player. `kits` is the field's, when it is not the six. */
+export function kitAccent(
+  rider: number,
+  kits: readonly { readonly jersey: number }[] = KITS,
+): string | undefined {
+  const kit = kits[rider % kits.length];
   return kit && cssColor(kit.jersey);
 }
 

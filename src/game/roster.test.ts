@@ -7,7 +7,7 @@ const slice = courseDefinition('slice');
 
 describe('the roster in course terms', () => {
   it('resolves, on the slice, to the attack points the game has always had', () => {
-    expect(rosterFor(slice).map((r) => [r.id, r.attacksAt])).toEqual([
+    expect(rosterFor(slice, ROSTER).map((r) => [r.id, r.attacksAt])).toEqual([
       ['you', []],
       ['diesel', [1850]],
       ['feather', [640, 1010, 1855]],
@@ -24,8 +24,8 @@ describe('the roster in course terms', () => {
         p.kind === 'kom' || p.kind === 'finish' ? { ...p, at: p.at + 1000 } : p,
       ),
     };
-    const moved = rosterFor(longer);
-    rosterFor(slice).forEach((rider, i) => {
+    const moved = rosterFor(longer, ROSTER);
+    rosterFor(slice, ROSTER).forEach((rider, i) => {
       rider.attacksAt.forEach((at, k) => {
         expect(moved[i]!.attacksAt[k]).toBe(at + 1000);
       });
@@ -41,14 +41,14 @@ describe('the roster in course terms', () => {
       ...slice,
       pieces: [late, ...slice.pieces],
     };
-    expect(rosterFor(listedBackwards).map((r) => r.attacksAt)).toEqual(
-      rosterFor(slice).map((r) => r.attacksAt),
+    expect(rosterFor(listedBackwards, ROSTER).map((r) => r.attacksAt)).toEqual(
+      rosterFor(slice, ROSTER).map((r) => r.attacksAt),
     );
   });
 
   it('on a course with no KOM drops the climb attacks, keeps the sprint, and builds a race', () => {
     const flat = { ...slice, pieces: slice.pieces.filter((p) => p.kind !== 'kom') };
-    const riders = rosterFor(flat);
+    const riders = rosterFor(flat, ROSTER);
     expect(riders.map((r) => [r.id, r.attacksAt])).toEqual([
       ['you', []],
       ['diesel', [1850]],
@@ -72,9 +72,9 @@ describe('the roster on a race of several laps', () => {
   it('places every scripted attack on the last lap: the climb that decides the race is the last one', () => {
     expect(markAt(one, 'kom')).toBe(3400);
     expect(markAt(three, 'kom')).toBe(2 * 6000 + 3400);
-    expect(markAt(three, 'line')).toBe(2 * 6000 + 5985);
-    const single = rosterFor(one);
-    rosterFor(three).forEach((rider, i) => {
+    expect(markAt(three, 'line')).toBe(2 * 6000 + 5540);
+    const single = rosterFor(one, ROSTER);
+    rosterFor(three, ROSTER).forEach((rider, i) => {
       expect(rider.attacksAt).toEqual(single[i]!.attacksAt.map((at) => at + 12000));
     });
   });

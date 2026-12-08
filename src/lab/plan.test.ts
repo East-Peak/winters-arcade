@@ -34,11 +34,34 @@ describe('selection', () => {
     expect(s.scenarios).not.toContain('drop-2-500');
   });
 
+  it('--scenario runs just those scenarios, and only the personas asked for', () => {
+    const s = selection(opts({ scenarios: ['drop-4-summit'] }));
+    expect(s.scenarios).toEqual(['drop-4-summit']);
+    expect(s.personas).toEqual([]);
+    expect(selection(opts({ scenarios: ['bust'], personas: ['casual'] })).personas).toEqual([
+      'casual',
+    ]);
+  });
+
   it('--persona restricts the personas that are run and reported', () => {
     expect(selection(opts({ personas: ['casual', 'expert'] })).personas).toEqual([
       'casual',
       'expert',
     ]);
+  });
+});
+
+describe('--field', () => {
+  it('rides every job at that field size, and none at the shipped size without it', () => {
+    expect(
+      planJobs(opts({ races: 5, field: 6, only: 'personas' })).every((j) => j.field === 6),
+    ).toBe(true);
+    expect(planJobs(opts({ races: 5, only: 'personas' })).some((j) => 'field' in j)).toBe(false);
+  });
+
+  it('a six-rider job races six riders', () => {
+    const [record] = runJob({ course: 'slice', persona: 'competent', from: 0, to: 1, field: 6 }, 1);
+    expect(record?.ids).toHaveLength(6);
   });
 });
 
@@ -101,7 +124,7 @@ describe('--only targets', () => {
     const results = evaluateTargets({
       personas: Object.fromEntries(PERSONAS.map((id) => [id, p])),
       scenarios: Object.fromEntries(
-        [...TARGET_SCENARIOS, 'sly-gain'].map((id) => [id, { ...sc, drop: { backWithinRate: 1 } }]),
+        [...TARGET_SCENARIOS, 'sly-gain'].map((id) => [id, { ...sc, drop: { recoveredRate: 1 } }]),
       ),
       pooledField: { diesel: 0.2 },
     } as never);

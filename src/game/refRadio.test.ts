@@ -88,10 +88,11 @@ describe('the radio: time over the line while the ref is far builds suspicion', 
     expect(closest).toBeLessThanOrEqual(MOTO_RANGE);
   });
 
-  it('decays from the cap to nothing in 10 to 15 seconds of clean riding', () => {
+  it('decays from the cap to nothing in 15 to 25 seconds of clean riding', () => {
     const seconds = GAME.moto.maxSuspicion / GAME.moto.radioDecay;
-    expect(seconds).toBeGreaterThanOrEqual(10);
-    expect(seconds).toBeLessThanOrEqual(15);
+    expect(GAME.moto.radioDecay).toBe(0.3);
+    expect(seconds).toBeGreaterThanOrEqual(15);
+    expect(seconds).toBeLessThanOrEqual(25);
   });
 });
 
@@ -117,7 +118,7 @@ describe('persistent line-crossers are caught (real sim, rider alone on the road
   });
 
   it('a quick dip over the line now and then, with the ref far, builds nothing lasting', () => {
-    // At most one dip of 0.8 s in 35 s (three inside a minute is a bust of its own), and only while the ref is more than 80 m off.
+    // A dip of 0.8 s no more than once in 65 s (two inside a minute is a bust of its own), and only while the ref is out of range ahead.
     let lastDip = -Infinity;
     let dipping = 0;
     const r = ride(alone(600), 400, (t, race) => {
@@ -125,7 +126,7 @@ describe('persistent line-crossers are caught (real sim, rider alone on the road
         dipping -= GAME.dt;
         return true;
       }
-      if (t - lastDip >= 35 && Math.abs(race.moto.offset) > 80) {
+      if (t - lastDip >= 65 && race.moto.offset > MOTO_RANGE + 1) {
         lastDip = t;
         dipping = 0.8;
         return true;
@@ -138,30 +139,29 @@ describe('persistent line-crossers are caught (real sim, rider alone on the road
   });
 
   it('clean riding after a pursuit lets the ref drift back out', () => {
-    let race = alone(FARTHEST_S);
-    for (let i = 0; i < 6 / GAME.dt; i++) race = stepRace(race, lane(race, OVER), track);
-    expect(race.moto.suspicion).toBeGreaterThan(2);
-    for (let i = 0; i < 15 / GAME.dt && race.phase === 'racing'; i++) {
+    // Suspicion builds only while the ref is out of range, which is rare now: start it wary.
+    const start = alone(FARTHEST_S);
+    let race: Race = { ...start, moto: { ...start.moto, suspicion: GAME.moto.maxSuspicion } };
+    for (let i = 0; i < 25 / GAME.dt && race.phase === 'racing'; i++) {
       race = stepRace(race, lane(race, LEGAL), track);
     }
     expect(race.moto.suspicion).toBe(0);
   });
 });
 
-describe('a third close call inside a minute is a bust, wherever the ref is', () => {
+describe('a second close call inside a minute is a bust, wherever the ref is', () => {
   const { closeCallWindow: WINDOW, closeCallLimit: LIMIT } = GAME.moto;
 
   it('counts close calls in a sliding window and forgets old ones', () => {
     expect(WINDOW).toBe(60);
-    expect(LIMIT).toBe(3);
+    expect(LIMIT).toBe(2);
     let moto = newMoto(0);
     moto = noteCloseCall(moto, 0);
-    moto = noteCloseCall(moto, 30);
     expect(tooManyCloseCalls(moto)).toBe(false);
     expect(tooManyCloseCalls(noteCloseCall(moto, 59.9))).toBe(true);
-    // The first has aged out by 61 s: two in the window, not three.
+    // The first has aged out by 61 s: one in the window, not two.
     expect(tooManyCloseCalls(noteCloseCall(moto, 61))).toBe(false);
-    expect(noteCloseCall(moto, 61).closeCalls).toEqual([30, 61]);
+    expect(noteCloseCall(moto, 61).closeCalls).toEqual([61]);
   });
 
   it('a close call is still one unit of suspicion and a glare', () => {
@@ -170,14 +170,21 @@ describe('a third close call inside a minute is a bust, wherever the ref is', ()
     expect(next.glareLeft).toBeGreaterThan(0);
   });
 
-  /** Dips over the line (1 s, so each is a close call) whenever the ref is far and 6 s have passed. */
+  /**
+   * Dips over the line the moment the ref is out of range ahead (1 s by default: a close call, and
+   * short enough that the ref is still out of range when it ends). The far end of the patrol is
+   * narrow, so an earlier close call is seeded into the book `ago` seconds back. A longer dip
+   * outlasts the ref's time out of range: it swings in and busts the crossing.
+   */
   function dippingRider(
-    start: Race,
-    dips: number,
-    gap = 6,
-  ): { race: Race; bustAt: number; far: boolean; dipsAt: number[] } {
-    let race = start;
-    const dipsAt: number[] = [];
+    ago: number,
+    dipSeconds = 1,
+  ): { race: Race; bustAt: number; far: boolean; dipAt: number } {
+    // Already on the line, a few metres before the patrol's peak: the crossing is judged out of range.
+    const s0 = FARTHEST_S - 10;
+    const start: Race = { ...scene([{ s: s0, d: OVER, v: 11 }], [], track), moto: newMoto(s0) };
+    let race: Race = { ...start, moto: { ...start.moto, closeCalls: [start.time - ago] } };
+    let dipAt = -1;
     let dipping = 0;
     let far = false;
     for (let i = 0; i < 120 / GAME.dt && race.phase === 'racing'; i++) {
@@ -186,46 +193,52 @@ describe('a third close call inside a minute is a bust, wherever the ref is', ()
       if (dipping > 0) {
         dipping -= GAME.dt;
         over = true;
-      } else if (
-        dipsAt.length < dips &&
-        (dipsAt.length === 0 || t - (dipsAt.at(-1) as number) >= gap) &&
-        Math.abs(race.moto.offset) > MOTO_RANGE + 12
-      ) {
-        dipsAt.push(t);
-        dipping = 1;
+      } else if (dipAt < 0) {
+        dipAt = t;
+        dipping = dipSeconds;
         over = true;
       }
       const before = race.moto.offset;
       race = stepRace(race, lane(race, over ? OVER : LEGAL), track);
       if (race.events.some((e) => e.type === 'bust')) {
         far = Math.abs(before) > MOTO_RANGE;
-        return { race, bustAt: t, far, dipsAt };
+        return { race, bustAt: t, far, dipAt };
       }
     }
-    return { race, bustAt: -1, far, dipsAt };
+    return { race, bustAt: -1, far, dipAt };
   }
 
-  it('the third dip inside a minute is busted with the ref out of range; two are not', () => {
-    const two = dippingRider(alone(FARTHEST_S), 2);
-    expect(two.bustAt).toBe(-1);
-    const three = dippingRider(alone(FARTHEST_S), 3);
-    expect(three.dipsAt.length).toBe(3);
-    expect(three.dipsAt[2]! - three.dipsAt[0]!).toBeLessThan(WINDOW);
-    expect(three.bustAt).toBeGreaterThanOrEqual(three.dipsAt[2]!);
-    expect(three.bustAt).toBeLessThan(three.dipsAt[2]! + 2);
-    expect(three.far).toBe(true);
-    const bust = three.race.events.find((e) => e.type === 'bust');
+  it('a far crossing with a close call already in the book is a repeat bust; with none it is not', () => {
+    // With no close call in the book, a short far dip is only a close call: no bust at all.
+    const none = dippingRider(Infinity);
+    expect(none.dipAt).toBeGreaterThanOrEqual(0);
+    expect(none.bustAt).toBe(-1);
+    // A long one is busted by the ref swinging into range: an ordinary bust, not a repeat.
+    const long = dippingRider(Infinity, 8);
+    expect(long.race.events.find((e) => e.type === 'bust')).not.toHaveProperty('cause');
+    expect(long.race.events.find((e) => e.type === 'bust')).toBeDefined();
+    const second = dippingRider(20);
+    expect(second.dipAt).toBeGreaterThanOrEqual(0);
+    expect(second.bustAt).toBeGreaterThanOrEqual(second.dipAt);
+    expect(second.bustAt).toBeLessThan(second.dipAt + 2);
+    expect(second.far).toBe(true);
+    const bust = second.race.events.find((e) => e.type === 'bust');
     expect(bust).toMatchObject({ type: 'bust', busts: 1, cause: 'repeat' });
   });
 
-  it('three dips more than a minute apart are not a bust', () => {
-    const slow = dippingRider(alone(FARTHEST_S), 3, 31);
-    expect(slow.dipsAt.length).toBe(3);
-    expect(slow.dipsAt[2]! - slow.dipsAt[0]!).toBeGreaterThanOrEqual(WINDOW);
+  it('two close calls more than a minute apart are not a repeat bust', () => {
+    // The same short far dip that is a repeat bust at 20 s is only a close call at 61 s.
+    const slow = dippingRider(WINDOW + 1);
+    expect(slow.dipAt).toBeGreaterThanOrEqual(0);
     expect(slow.bustAt).toBe(-1);
+    // And a long one is busted by the ref coming into range, not as a repeat.
+    const long = dippingRider(WINDOW + 1, 8);
+    const bust = long.race.events.find((e) => e.type === 'bust');
+    expect(bust).toBeDefined();
+    expect(bust).not.toHaveProperty('cause');
   });
 
-  it('one long crossing is one close call, and is busted by the ref arriving, as before', () => {
+  it('one long crossing at the far end is busted by the ref swinging into range, not as a repeat', () => {
     let race = alone(FARTHEST_S);
     let closeCalls = 0;
     let first: { t: number; cause: unknown } | null = null;
@@ -235,10 +248,11 @@ describe('a third close call inside a minute is a bust, wherever the ref is', ()
       const bust = race.events.find((e) => e.type === 'bust');
       if (bust) first = { t: i * GAME.dt, cause: (bust as { cause?: unknown }).cause };
     }
-    expect(closeCalls).toBe(1);
+    // The ref is out of range only near the peak (the patrol is in range about 59% of the cycle),
+    // so a long crossing is caught within seconds: it measures 4.2 s from the peak to the range edge.
+    expect(closeCalls).toBeLessThanOrEqual(1);
     expect(first).not.toBeNull();
     expect(first!.cause).toBeUndefined();
-    expect(first!.t).toBeGreaterThan(5);
-    expect(first!.t).toBeLessThan(7);
+    expect(first!.t).toBeLessThan(6);
   });
 });

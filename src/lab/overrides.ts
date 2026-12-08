@@ -1,5 +1,6 @@
 import { AI } from '../game/ai';
 import { GAME } from '../game/config';
+import { RESERVES } from '../game/field';
 import { ROSTER } from '../game/roster';
 import { LAB } from './policy';
 import { TUNING } from '../sim';
@@ -16,7 +17,8 @@ export interface OverrideRoots {
 }
 
 export function realRoots(): OverrideRoots {
-  return { GAME, TUNING, AI, LAB, ROSTER: ROSTER as unknown as object[] };
+  // The six and the six-plus reserves a field of twelve or more adds: `ROSTER.sprocket.strength=1.06` reaches either.
+  return { GAME, TUNING, AI, LAB, ROSTER: [...ROSTER, ...RESERVES] as unknown as object[] };
 }
 
 export interface ParsedOverride {
@@ -39,7 +41,8 @@ export function parseOverride(spec: string): ParsedOverride {
 
 type Bag = Record<string, unknown>;
 
-function step(node: unknown, key: string, whole: string): unknown {
+/** One step of a `--set` path: a key of an object, or (in a list) a rider's id or an index. */
+export function step(node: unknown, key: string, whole: string): unknown {
   if (Array.isArray(node)) {
     const byId = node.find((e) => typeof e === 'object' && e !== null && (e as Bag).id === key);
     if (byId !== undefined) return byId;

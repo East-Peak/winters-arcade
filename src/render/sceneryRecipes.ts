@@ -394,7 +394,15 @@ const FIN_OPEN = finale(
 const FIN_CREEK = finale(
   'creek-trees',
   'dryPasture',
-  [POLES_RIGHT(5240, 5540), { id: 'water-tower', every: 0, side: 1, lateral: 90, at: [5440] }],
+  [
+    POLES_RIGHT(5240, 5540),
+    { id: 'water-tower', every: 0, side: 1, lateral: 90, at: [5440] },
+    // The creek's tall trees stand on the left, the creek 20 m away, up to the dam.
+    { id: 'creek-trees', every: 0, side: -1, lateral: 20, span: [5380, 5478] },
+    // The Putah South Canal crosses under the road at 5490, the diversion dam 44 m to the left of the bridge.
+    { id: 'canal', every: 0, side: 0, lateral: 0, at: [5490] },
+    { id: 'diversion-dam', every: 0, side: -1, lateral: 44, at: [5491] },
+  ],
   {
     rows: { windbreak: 0.5 },
     // No water runs here (the creek ends at its last bridge, 5219): a few trees on the left, scattered.
@@ -405,43 +413,39 @@ const FIN_CREEK = finale(
     },
   },
 );
+/**
+ * The line, 50 m past the canal bridge, at the school: the crowd and the course tape on both sides
+ * up to it, the tents and a field lot on the right behind them, the barriers on for 80 m beyond.
+ */
+const FIN_LINE = finale(
+  'school-line',
+  'dryPasture',
+  [
+    { id: 'school', every: 0, side: -1, lateral: 39, at: [5545] },
+    { id: 'crowd', every: 4, side: 0, lateral: 11, span: [5505, 5540] },
+    { id: 'barrier-run', every: 0, side: 0, lateral: 11, span: [5540, 5620] },
+    { id: 'course-tape', every: 0, side: 0, lateral: 13.5, span: [5505, 5540] },
+    { id: 'finish-tents', every: 0, side: 1, lateral: 16, at: [5508] },
+    { id: 'toilets', every: 0, side: 1, lateral: 16, at: [5538] },
+    // The school's field lot: parked cars on a dirt lot, to the right behind the tents.
+    { id: 'field-lot', every: 0, side: 1, lateral: 26, at: [5546] },
+  ],
+  { trees: { density: 0.05, mix: { valleyOak: 1 } } },
+);
+/** Orchard on both sides from the line to the town's edge, under the 115 kV line (5567). */
 const FIN_ORCHARD = finale(
   'canal-orchard',
   'orchardFloor',
-  [{ id: 'power-crossing', every: 0, side: 0, lateral: 0, at: [5650] }],
+  [{ id: 'power-crossing', every: 0, side: 0, lateral: 0, at: [5567] }],
   { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
 );
-/** By the dam, before the canal: the creek's trees stand on the left again. */
-const FIN_DAM = finale(
-  'dam-creek',
-  'dryPasture',
-  [
-    { id: 'creek-trees', every: 0, side: -1, lateral: 34, span: [5800, 5866] },
-    // The field lot for the finish: parked cars on a dirt lot, to the right behind the fence.
-    { id: 'field-lot', every: 0, side: 1, lateral: 26, at: [5845] },
-  ],
-  {
-    rows: { orchard: 1 },
-    rowSide: { orchard: 1 },
-    trees: { density: 0.05, mix: { valleyOak: 1 } },
-  },
-);
-/** Past the canal bridge to the line: orchard on both sides behind the crowd, the dam, the school and its yard. */
-const FIN_LINE = finale(
-  'school-orchard',
-  'orchardFloor',
-  [
-    { id: 'diversion-dam', every: 0, side: -1, lateral: 44, at: [5866] },
-    { id: 'canal', every: 0, side: 0, lateral: 0, at: [5865] },
-    { id: 'school', every: 0, side: -1, lateral: 31, at: [5940] },
-    { id: 'crowd', every: 8.25, side: 0, lateral: 11, span: [5880, 5984] },
-    { id: 'barrier-run', every: 0, side: 0, lateral: 11, span: [5984, 6070] },
-    { id: 'course-tape', every: 0, side: 0, lateral: 13.5, span: [5880, 5984] },
-    { id: 'finish-tents', every: 0, side: 1, lateral: 16, at: [5900] },
-    { id: 'toilets', every: 0, side: 1, lateral: 16, at: [5945] },
-  ],
-  { rows: { orchard: 1 }, trees: { density: 0.05, mix: { valleyOak: 1 } } },
-);
+/** The orchard thins as the road comes back into town: the lap's end joins its start (TOWN_EDGE, run the other way). */
+const FIN_TOWN = finale('town-approach', 'orchardFloor', [], {
+  rows: { orchard: 1 },
+  rowsEnd: { orchard: 0.4 },
+  rowsFade: 74,
+  trees: { density: 0.1, mix: { valleyOak: 1 } },
+});
 
 /** The lap in game meters, in road order. */
 const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] = [
@@ -463,10 +467,9 @@ const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] =
   { to: 5234, recipe: PV_CREEK },
   { to: 5368, recipe: FIN_OPEN },
   { to: 5505, recipe: FIN_CREEK },
-  { to: 5540, recipe: FIN_OPEN },
-  { to: 5820, recipe: FIN_ORCHARD },
-  { to: 5865, recipe: FIN_DAM },
-  { to: 6000, recipe: FIN_LINE },
+  { to: 5547, recipe: FIN_LINE },
+  { to: 5926, recipe: FIN_ORCHARD },
+  { to: 6000, recipe: FIN_TOWN },
 ];
 
 /** The scenery table of a course; a course with no table here is one zone of today's look. */

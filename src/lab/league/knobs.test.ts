@@ -26,6 +26,12 @@ const knob = (path: string, lo: number, hi: number, step: number): Knob => ({
 });
 
 describe('reading a knob', () => {
+  it('finds a rider of the roster by its id, as `--set` does', () => {
+    const roots = { ...standIn(), ROSTER: [{ id: 'sprocket', strength: 1.055 }] };
+    expect(readKnob('ROSTER.sprocket.strength', roots)).toBe(1.055);
+    expect(() => readKnob('ROSTER.nobody.strength', roots)).toThrow(/nobody/);
+  });
+
   it('follows the same paths `--set` writes', () => {
     expect(readKnob('GAME.chase.bonus', standIn())).toBe(1.1);
     expect(readKnob('TUNING.effort.attackPower', standIn())).toBe(1.6);
@@ -60,6 +66,19 @@ describe('the knob list', () => {
     expect(paths).toContain('GAME.block.floor');
     expect(paths).toContain('GAME.pickups.respawn');
     expect(paths).toContain('LAB.attackSitUntil');
+  });
+
+  it('holds the riders’ abilities: the switch (0 or 1) and the spread (0 to 2), shipped off', () => {
+    const roots = realRoots();
+    const on = KNOBS.find((k) => k.path === 'GAME.abilities.on');
+    const spread = KNOBS.find((k) => k.path === 'GAME.abilities.spread');
+    expect([on?.lo, on?.hi, on?.step]).toEqual([0, 1, 1]);
+    expect([spread?.lo, spread?.hi]).toEqual([0, 2]);
+    expect(readKnob('GAME.abilities.on', roots)).toBe(0);
+    expect(readKnob('GAME.abilities.spread', roots)).toBe(1);
+    const shift = KNOBS.find((k) => k.path === 'GAME.abilities.shift');
+    expect([shift?.lo, shift?.hi, shift?.step]).toEqual([-0.12, 0.04, 0.02]);
+    expect(readKnob('GAME.abilities.shift', roots)).toBe(0);
   });
 
   it('leaves out what the owner has ruled on: a boost costs no Legs', () => {

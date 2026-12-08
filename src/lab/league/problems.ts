@@ -46,6 +46,10 @@ export interface Problem {
   readonly target: { readonly course: CourseId; readonly style: StyleId | PersonaId };
   /** Every row a candidate must be ridden on to be scored. */
   readonly cells: readonly Cell[];
+  /** The field and laps a run of this problem rides unless the command line says otherwise. */
+  readonly setup?: { readonly field?: number; readonly laps?: number };
+  /** The knob paths a search of this problem moves unless `--knobs` says otherwise (the league's whole list when absent). */
+  readonly knobs?: readonly string[];
   score(table: readonly LeagueRow[], shipped: readonly LeagueRow[], cost: Cost): Verdict;
   stories(races: readonly RaceQuality[]): Story[];
 }
@@ -284,7 +288,129 @@ const bestAttacker: Problem = {
   stories: (races) => sliceAttacker.stories(races).slice(0, 2),
 };
 
-export const PROBLEMS: readonly Problem[] = [sliceAttacker, bestAttacker];
+/**
+ * Targets for twelve riders on one full lap, taken from the six-rider race the owner likes: the
+ * honest rider off the back 16 % of the time (it is 40 % at twelve) and winning 1.6 fair shares.
+ */
+const PACK12_OFF = 0.16;
+const PACK12_SHARE = 1.6;
+/** Tolerances: inside them the number counts as reached. */
+const PACK12_OFF_NOISE = 0.03;
+const PACK12_SHARE_NOISE = 0.15;
+/** The guards: a candidate that breaks one is worse than the shipped game, however well it does on the targets. */
+const SUCKER_SHARE = 0.8;
+const ATTACKER_SHARE = 1.3;
+const CROSSER_DQ = 0.85;
+const OPEN_FLOOR = 0.48;
+/** A broken guard costs this much outright, plus its overshoot: more than any unsolved target can. */
+const GUARD = 5;
+const guard = (excess: number): number => (excess > 1e-9 ? GUARD + 20 * excess : 0);
+
+const wintersPack12: Problem = {
+  id: 'winters-pack12',
+  title:
+    'At twelve riders on the full lap the bunch rides away from an honest rider: it should feel like six',
+  target: { course: 'winters', style: 'honest' },
+  cells: [
+    { course: 'winters', style: 'honest' },
+    { course: 'winters', style: 'wheel-sucker' },
+    { course: 'winters', style: 'attacker' },
+    { course: 'winters', style: 'shelter-crosser' },
+  ],
+  setup: { field: 12, laps: 1 },
+  knobs: [
+    'GAME.chase.bonus',
+    'GAME.chase.from',
+    'GAME.chase.full',
+    'GAME.hesitate.share',
+    'GAME.block.floor',
+    'GAME.aiAttackShare',
+  ],
+
+  score(table, _shipped, cost) {
+    const parts: Record<string, number> = {};
+    const violations: string[] = [];
+    const add = (part: string, value: number): void => {
+      if (value > 0) parts[part] = (parts[part] ?? 0) + value;
+    };
+    const honest = rowOf(table, 'winters', 'honest');
+
+    // The problem: the honest rider's race looks like six riders' (a loss only past the noise).
+    if (honest) {
+      add('off the back', 6 * over(honest.off, PACK12_OFF));
+      if (honest.off > PACK12_OFF + PACK12_OFF_NOISE) {
+        violations.push(
+          `the honest rider is off the back ${pct(honest.off)} of the time (aim ${pct(PACK12_OFF)})`,
+        );
+      }
+      const missed = Math.abs(honest.share - PACK12_SHARE);
+      add('share of fair', 2 * over(missed, 0.05));
+      if (missed > PACK12_SHARE_NOISE) {
+        violations.push(
+          `the honest rider’s share of fair is ${honest.share.toFixed(2)} (aim ${PACK12_SHARE.toFixed(1)})`,
+        );
+      }
+    }
+
+    // The guards.
+    const sucker = rowOf(table, 'winters', 'wheel-sucker');
+    if (sucker) {
+      const limit = Math.min(SUCKER_SHARE, honest ? honest.share : SUCKER_SHARE);
+      add('wheel-sucker', guard(sucker.share - limit));
+      if (sucker.share > limit + 1e-9) {
+        violations.push(
+          `the wheel-sucker wins ${sucker.share.toFixed(2)} share of fair (under ${limit.toFixed(2)}, and behind the honest rider)`,
+        );
+      }
+    }
+    const attacker = rowOf(table, 'winters', 'attacker');
+    if (attacker) {
+      add('attacker', guard(attacker.share - ATTACKER_SHARE));
+      if (attacker.share >= ATTACKER_SHARE) {
+        violations.push(
+          `the attacker wins ${attacker.share.toFixed(2)} share of fair (under ${ATTACKER_SHARE.toFixed(1)})`,
+        );
+      }
+    }
+    const crosser = rowOf(table, 'winters', 'shelter-crosser');
+    if (crosser) {
+      add('line-crosser', guard(CROSSER_DQ - crosser.dqRate));
+      if (crosser.dqRate < CROSSER_DQ - 1e-9) {
+        violations.push(
+          `the shelter-crosser is disqualified in only ${pct(crosser.dqRate)} of races (at least ${pct(CROSSER_DQ)})`,
+        );
+      }
+    }
+    if (honest) {
+      add('open', guard(OPEN_FLOOR - honest.openRate));
+      if (honest.openRate < OPEN_FLOOR - 1e-9) {
+        violations.push(
+          `only ${pct(honest.openRate)} of races are open into the last kilometre (at least ${pct(OPEN_FLOOR)})`,
+        );
+      }
+    }
+
+    add('size', 0.02 * cost.knobs + 0.1 * cost.distance);
+    const loss = Object.values(parts).reduce((sum, x) => sum + x, 0);
+    return { loss, parts, violations };
+  },
+
+  stories(races) {
+    const honest = races
+      .filter((r) => r.course === 'winters' && r.style === 'honest')
+      .sort((a, b) => a.off - b.off || a.seed - b.seed);
+    const typical = honest[Math.floor(honest.length / 2)];
+    const out: Story[] = [];
+    if (typical) out.push({ label: 'a typical honest race', race: typical });
+    const worst = honest[honest.length - 1];
+    if (worst && worst !== typical) {
+      out.push({ label: 'the honest rider’s worst race', race: worst });
+    }
+    return out;
+  },
+};
+
+export const PROBLEMS: readonly Problem[] = [sliceAttacker, bestAttacker, wintersPack12];
 
 export function problemById(id: string): Problem {
   const problem = PROBLEMS.find((p) => p.id === id);

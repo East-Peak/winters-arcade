@@ -71,7 +71,7 @@ export const SCENARIOS: readonly Scenario[] = [
   ablation('ablate-draft', { noDraft: true }, 'no draft'),
   ablation('ablate-push', { noPush: true }, 'no push'),
   ablation('ablate-boost', { noBoost: true }, 'no boosts'),
-  ablation('ablate-cups', { noCups: true }, 'no cups'),
+  ablation('ablate-cups', { noCups: true }, 'avoiding cups (competent bot only)'),
   ablation('ablate-cut', { noCut: true }, 'no corner-cutting'),
   ruleOverride('ablate-draft-rule', { noDraft: true }, 'no draft (rule off for everyone)'),
 ];

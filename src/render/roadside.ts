@@ -566,7 +566,7 @@ export function planRoadside(
       }
     }
 
-    // The finish town's field lot: a dirt lot with three rows of parked cars, nose to the road.
+    // The school's field lot, by the finish: a dirt lot with three rows of parked cars, nose to the road.
     for (const slot of id('field-lot')) {
       const lat = slot.lateral;
       c.strips.push({

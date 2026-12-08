@@ -1,5 +1,6 @@
 /* global document, innerWidth, innerHeight, getComputedStyle */
 // Page-side measurements and reporting for the race readouts (.wr-*) and the podium (.wp-*).
+import { CHECK_FIELD_SIZE } from './checkCourse.mjs';
 import { courseFromProbe, expectedDistanceLabel } from './course.mjs';
 
 const round = (n, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
@@ -337,7 +338,7 @@ export function reportReadouts(
       d.dist.startsWith(flipped) ||
       /^((BOOST ZONE IN|PRIME IN) \d+ m|BOOST NOW )/.test(d.dist));
   ledger.check(
-    d.rdots === 6 &&
+    d.rdots === CHECK_FIELD_SIZE &&
       d.youDots === 1 &&
       d.moto &&
       Math.abs((d.youAt ?? -99) - 62) <= 2 &&
@@ -345,7 +346,7 @@ export function reportReadouts(
       !d.listPresent,
     scope,
     `radar truth ${at}`,
-    `rider dots=${d.rdots} (6), you=${d.youDots}, you at ${round(d.youAt ?? NaN)}% down the lane (62 +-2), state ${JSON.stringify(d.state)}, moto=${d.moto}, .wr-list present=${d.listPresent} (must be false)`,
+    `rider dots=${d.rdots} (${CHECK_FIELD_SIZE}), you=${d.youDots}, you at ${round(d.youAt ?? NaN)}% down the lane (62 +-2), state ${JSON.stringify(d.state)}, moto=${d.moto}, .wr-list present=${d.listPresent} (must be false)`,
   );
   ledger.check(
     d.plateBad.length === 0,

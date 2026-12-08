@@ -6,6 +6,9 @@ import { SCENARIOS } from './scenarios';
 import {
   ENFORCED_TARGETS,
   failingEnforced,
+  invalidEnforced,
+  openPinProblems,
+  openPinReport,
   unmeasuredEnforced,
   type TargetResult,
 } from './targets';
@@ -56,6 +59,7 @@ function targetsTable(targets: readonly TargetResult[]): string {
   const count = (s: string) => targets.filter((t) => t.status === s).length;
   const missing = failingEnforced(targets);
   const unmeasured = unmeasuredEnforced(targets);
+  const invalid = invalidEnforced(targets);
   const moved = count('PASS*');
   const notes = targets.flatMap((t) => (t.note ? [`${t.id}: ${t.note}`] : []));
   return [
@@ -64,6 +68,9 @@ function targetsTable(targets: readonly TargetResult[]): string {
     '',
     `${count('PASS')} PASS, ${moved ? `${moved} PASS on a moved target, ` : ''}${count('MISS')} MISS, ${count('SKIP')} not run, ${count('INFO')} info-only.`,
     `--check enforces ${ENFORCED_TARGETS.length} ids (ENFORCED_TARGETS in src/lab/targets.ts); enforced misses now: ${missing.length}${missing.length ? ` (${missing.map((m) => m.id).join(', ')})` : ''}.`,
+    ...openPinReport(targets).flatMap((line) => ['', line]),
+    ...openPinProblems(targets).flatMap((p) => ['', `PIN FAILS --check: ${p.text}`]),
+    ...invalid.flatMap((p) => ['', `--check FAILS: ${p.text}`]),
     ...(unmeasured.length
       ? [
           `--check also fails on enforced targets that were not measured (${unmeasured.length}): ${unmeasured.map((m) => m.id).join(', ')}.`,
@@ -250,16 +257,19 @@ function scenarioTables(analysis: Analysis): string {
   const drops = of('drop');
   if (drops.length) {
     parts.push(
-      'Dropped (competent bot; set back X s behind the tail of its group when it first reaches the place; gap = finish behind the MEDIAN of the group it was dropped from)',
+      'Dropped (competent bot; set back X s behind the tail of its group when it first reaches the place; gap = finish behind the MEDIAN of the group it was dropped from, printed as a diagnostic; recovered = finished legally no later than the lower-80th-percentile finish of that group + 1.5 s, fewer than two valid reference finishers counts as not recovered)',
       renderTable(
         [
           'scenario',
           'n',
           'gap set s',
+          'bunch size',
+          'alone %',
           'gap to bunch med s',
           'p90 s',
-          'back ≤1.5 s %',
-          'bunch size',
+          'recovered to the rear of the original group %',
+          'thin ref races',
+          'old median ≤1.5 s %',
           'podium %',
           'win %',
           'mean place',
@@ -273,13 +283,15 @@ function scenarioTables(analysis: Analysis): string {
           pc(sum.drop?.aloneRate),
           num(sum.drop?.gapMedian, 2),
           num(sum.drop?.gapP90, 2),
+          pc(sum.drop?.recoveredRate),
+          String(sum.drop?.refThinRaces ?? '-'),
           pc(sum.drop?.backWithinRate),
           pc(sum.podiumRate),
           pc(sum.winRate),
           num(sum.placeMean, 2),
           signed(sum.costMean),
         ]),
-        ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
+        ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'],
       ),
       '',
     );

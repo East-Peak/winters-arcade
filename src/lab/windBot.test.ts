@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRace, stepRace } from '../game/race';
-import { rosterFor } from '../game/roster';
+import { rosterFor, ROSTER } from '../game/roster';
 import type { Race, Rider } from '../game/types';
 import { loadTrack } from '../track/courses';
 import { realHeadingAt } from '../track/query';
@@ -9,7 +9,7 @@ import { makeBot } from './personas';
 const track = loadTrack('winters');
 const LEAD_S = 500;
 const heading = realHeadingAt(track, LEAD_S);
-const roster = rosterFor(track.course);
+const roster = rosterFor(track.course, ROSTER);
 /** Diesel (lane 1.3) leads when the shelter is to his right; feather (lane 2.2) when it is to his left. */
 const leaderFor = (towardRight: boolean): number =>
   roster.findIndex((p) => p.id === (towardRight ? 'diesel' : 'feather'));

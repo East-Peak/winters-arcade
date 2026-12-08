@@ -80,6 +80,11 @@ export interface EffortLoad {
   readonly easing?: boolean;
   /** Pushing on: the one thing that really spends Legs. */
   readonly pushing?: boolean;
+  /**
+   * How much slower the Legs drain (above 1) or faster (below 1): a rider's endurance. Only a
+   * drain is scaled, never recovery. Missing is 1, which changes nothing.
+   */
+  readonly endurance?: number;
 }
 
 /**
@@ -114,6 +119,7 @@ export function tickEffort(
     const gentle = Math.max(0, 1 - Math.max(0, load.grade) / t.draftRecoveryMaxGrade);
     rate = t.cruiseRecovery + t.draftRecovery * draftRatio * gentle - climb;
   }
+  if (rate < 0 && load.endurance !== undefined) rate /= load.endurance;
   const legs = Math.min(1, Math.max(0, e.legs + rate * dt));
   return { ...e, legs, attackTimeLeft, stack: attackTimeLeft > 0 ? e.stack : 0 };
 }

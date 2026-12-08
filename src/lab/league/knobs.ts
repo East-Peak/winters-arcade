@@ -1,4 +1,4 @@
-import { applyOverrides, type OverrideRoots } from '../overrides';
+import { applyOverrides, step, type OverrideRoots } from '../overrides';
 
 /**
  * A number of the game the league may propose to change: where it lives (the path `--set` takes),
@@ -33,7 +33,7 @@ export const KNOBS: readonly Knob[] = [
     path: 'GAME.chase.from',
     lo: 0.4,
     hi: 1.2,
-    step: 0.1,
+    step: 0.05,
     what: 'catch-up help: seconds off the wheel before any help arrives',
   },
   {
@@ -121,6 +121,27 @@ export const KNOBS: readonly Knob[] = [
     what: 'seconds before a cup someone took is back on the road',
   },
   {
+    path: 'GAME.abilities.on',
+    lo: 0,
+    hi: 1,
+    step: 1,
+    what: 'riders with character: 1 gives each computer rider its climb, flat, sprint and endurance abilities (shipped off)',
+  },
+  {
+    path: 'GAME.abilities.spread',
+    lo: 0,
+    hi: 2,
+    step: 0.25,
+    what: 'riders with character: how far each ability sits from 1 (0 is the same as off, 2 doubles it; only counts with the switch on)',
+  },
+  {
+    path: 'GAME.abilities.shift',
+    lo: -0.12,
+    hi: 0.04,
+    step: 0.02,
+    what: 'riders with character: added to every ability after the spread (negative makes a specialist weaker everywhere it is not special; only counts with the switch on)',
+  },
+  {
     path: 'GAME.aiAttackShare',
     lo: 0.9,
     hi: 1.3,
@@ -186,10 +207,11 @@ export function readKnob(path: string, roots: OverrideRoots): number {
   }
   let node: unknown = roots[rootName as keyof OverrideRoots];
   for (const key of rest) {
-    if (typeof node !== 'object' || node === null || !(key in node)) {
+    try {
+      node = step(node, key, path);
+    } catch {
       throw new Error(`knob ${path}: unknown path segment "${key}"`);
     }
-    node = (node as Record<string, unknown>)[key];
   }
   if (typeof node !== 'number') throw new Error(`knob ${path}: does not end on a number`);
   return node;

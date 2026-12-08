@@ -25,6 +25,16 @@ describe('frameView', () => {
     expect(mid.moto.s).toBeCloseTo((a.moto.s + b.moto.s) / 2, 12);
   });
 
+  it('keeps a ref who is behind the player behind them, blended, and still watching', () => {
+    const behind = (race: typeof a, back: number) => ({
+      ...race,
+      moto: { ...race.moto, s: race.riders[0]!.s - back, watching: true },
+    });
+    const view = frameView(behind(a, 30), behind(b, 34), 0.5, 0, track);
+    expect(view.moto.s).toBeLessThan(view.riders[0]!.s);
+    expect(view.moto.watching).toBe(true);
+  });
+
   it('says how each cup is shown: solid, a ghost while the rule keeps it from the player, an outline while it is away', () => {
     // On the grid the player is fifth of six: the cups are theirs to take.
     expect(frameView(a, b, 1, 0, track).cups.map((c) => c.kind)).toEqual(

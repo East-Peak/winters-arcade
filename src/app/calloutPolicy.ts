@@ -59,7 +59,7 @@ export const POLICY = {
   // Cues about nobody, and other riders' news.
   feedAhead: { size: 'toast', priority: 50, expiryMs: 2500, paced: false },
   windUp: { size: 'toast', priority: 30, expiryMs: 1500, paced: false },
-  // Why the cups ahead of a leading player turned to ghosts: a toast, never over a warning. It is
+  // Why the cups ahead of a player clear of the field turned to ghosts: a toast, never over a warning. It is
   // said once a race, so it may wait out a run of banners (on a short phone a toast waits for
   // every BIG): it is still true, and dropped it would never be said.
   cupLeft: { size: 'toast', priority: 32, expiryMs: 5000, paced: false },

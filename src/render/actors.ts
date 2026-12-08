@@ -18,6 +18,7 @@ import {
 } from 'three';
 import { NO_SHELTER, type Shelter } from '../sim';
 import type { CupLook } from './cupGhost';
+import type { Kit } from './kits';
 import type { RiderModel } from './look';
 import type { Posture } from './view';
 import { KITS, PALETTE } from './palette';
@@ -51,16 +52,17 @@ function wheel(radius: number, width: number, z: number): Mesh {
   return mesh;
 }
 
+/** The soft dark of a blob shadow: one material per shadow (the far riders' shadows share one, `riderFar.ts`). */
+export const shadowMaterial = (): MeshBasicMaterial =>
+  new MeshBasicMaterial({
+    color: PALETTE.shadow,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+  });
+
 export function blobShadow(radiusX: number, radiusZ: number): Mesh {
-  const mesh = new Mesh(
-    new CircleGeometry(1, 10),
-    new MeshBasicMaterial({
-      color: PALETTE.shadow,
-      transparent: true,
-      opacity: 0.32,
-      depthWrite: false,
-    }),
-  );
+  const mesh = new Mesh(new CircleGeometry(1, 10), shadowMaterial());
   mesh.rotation.x = -Math.PI / 2;
   mesh.scale.set(radiusX, radiusZ, 1);
   mesh.position.y = 0.05;
@@ -115,6 +117,8 @@ export interface RiderActor {
   /** Rolls with the bike into corners. */
   lean: Group;
   legs: readonly [Mesh, Mesh];
+  /** The blob shadow on the road under the rider. */
+  shadow: Mesh;
   wake: Mesh;
   wakeMaterial: MeshBasicMaterial;
   /** The shelter the wake is laid along now (so it is only redrawn when it moves). */
@@ -131,22 +135,29 @@ export interface RiderActor {
   exertion?: { value: number; time: number };
   /** The round model's dimensions at its style (the lab and the tests read them). */
   rig?: RoundRig;
+  /** The round model's kit as it is worn (bolder with the style): the far model is dressed from it. */
+  dressed?: Kit;
 }
 
-/** Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. */
+/** The kit a rider wears: the one given, or the palette's kit of a place in the six. */
+const kitOf = (wears: number | Kit): Kit =>
+  typeof wears === 'number'
+    ? (KITS[wears % KITS.length] ?? { jersey: 0xffffff, shorts: 0x222222, helmet: 0xffffff })
+    : wears;
+
+/**
+ * Model space: forward is −Z, up is +Y, origin on the road under the bottom bracket. `wears` is a
+ * kit, or a place in the six for that place's kit.
+ */
 export function createRider(
-  kitIndex: number,
+  wears: number | Kit,
   isPlayer: boolean,
   model: RiderModel = 'default',
   style = 0,
 ): RiderActor {
-  if (model === 'fine') return createFineRider(kitIndex, isPlayer);
-  if (model === 'round') return createRoundRider(kitIndex, isPlayer, style);
-  const kit = KITS[kitIndex % KITS.length] ?? {
-    jersey: 0xffffff,
-    shorts: 0x222222,
-    helmet: 0xffffff,
-  };
+  if (model === 'fine') return createFineRider(wears, isPlayer);
+  if (model === 'round') return createRoundRider(wears, isPlayer, style);
+  const kit = kitOf(wears);
   const root = new Group();
   const lean = new Group();
   lean.scale.setScalar(ACTOR_SCALE);
@@ -193,7 +204,8 @@ export function createRider(
     lean.add(marker);
   }
 
-  root.add(blobShadow(0.55, 1.1));
+  const shadow = blobShadow(0.55, 1.1);
+  root.add(shadow);
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
@@ -202,6 +214,7 @@ export function createRider(
     torso,
     lean,
     legs,
+    shadow,
     wake,
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
@@ -209,12 +222,8 @@ export function createRider(
 }
 
 /** The smooth-shaded rider and bike (see riderRound.ts), dressed with the same marker, shadow and wake. */
-function createRoundRider(kitIndex: number, isPlayer: boolean, style: number): RiderActor {
-  const kit = KITS[kitIndex % KITS.length] ?? {
-    jersey: 0xffffff,
-    shorts: 0x222222,
-    helmet: 0xffffff,
-  };
+function createRoundRider(wears: number | Kit, isPlayer: boolean, style: number): RiderActor {
+  const kit = kitOf(wears);
   const body = buildRoundBody(kit, style);
   const root = new Group();
   body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE * body.rig.grow);
@@ -231,7 +240,8 @@ function createRoundRider(kitIndex: number, isPlayer: boolean, style: number): R
     marker.name = 'marker';
     body.lean.add(marker);
   }
-  root.add(blobShadow(0.55 * body.rig.grow, 1.1 * body.rig.grow));
+  const shadow = blobShadow(0.55 * body.rig.grow, 1.1 * body.rig.grow);
+  root.add(shadow);
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
@@ -240,11 +250,13 @@ function createRoundRider(kitIndex: number, isPlayer: boolean, style: number): R
     torso: body.torso,
     lean: body.lean,
     legs: body.legs,
+    shadow,
     wake,
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
     pedal: body.pedal,
     rig: body.rig,
+    dressed: body.kit,
     faceCamera: body.faceCamera,
     joints: body.joints,
   };
@@ -288,12 +300,8 @@ function fineWheel(z: number, rim: Material): Group {
  * the default, built from more (still flat-shaded) pieces: a rounded helmet with a visor,
  * jointed arms to the hands on drop bars, thigh, shin and shoe, a real frame, round wheels.
  */
-function createFineRider(kitIndex: number, isPlayer: boolean): RiderActor {
-  const kit = KITS[kitIndex % KITS.length] ?? {
-    jersey: 0xffffff,
-    shorts: 0x222222,
-    helmet: 0xffffff,
-  };
+function createFineRider(wears: number | Kit, isPlayer: boolean): RiderActor {
+  const kit = kitOf(wears);
   const root = new Group();
   const lean = new Group();
   lean.scale.setScalar(ACTOR_SCALE);
@@ -378,7 +386,8 @@ function createFineRider(kitIndex: number, isPlayer: boolean): RiderActor {
     lean.add(marker);
   }
 
-  root.add(blobShadow(0.55, 1.1));
+  const shadow = blobShadow(0.55, 1.1);
+  root.add(shadow);
   const wake = wakeStrip();
   wake.visible = !isPlayer;
   root.add(wake);
@@ -387,6 +396,7 @@ function createFineRider(kitIndex: number, isPlayer: boolean): RiderActor {
     torso,
     lean,
     legs,
+    shadow,
     wake,
     wakeMaterial: wake.material as MeshBasicMaterial,
     wakeShape: { shear: 0, length: 1 },
