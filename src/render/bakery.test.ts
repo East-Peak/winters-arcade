@@ -58,6 +58,7 @@ describe('the bakery', () => {
     expect(bakery.longestUnitMs).toBe(0);
     bakery.step(1000, new Vector3(0, 0, 0));
     expect(bakery.longestUnitMs).toBe(heavy);
+    expect(bakery.longestWas).toMatch(/^unit 1 of 4 at /);
   });
 
   it('does nothing when nothing is left', () => {

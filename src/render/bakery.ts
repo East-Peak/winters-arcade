@@ -24,6 +24,8 @@ export class Bakery {
   private jobCount: number;
   /** The longest single unit (or finish) run so far, ms: a slice can run over its budget by this much. */
   longestUnitMs = 0;
+  /** Which it was: `unit 3 of 12` or `finish of 12`, with the job's centre, for a trace. */
+  longestWas = '';
 
   /** How many jobs there have been (those added later included). */
   get total(): number {
@@ -80,7 +82,7 @@ export class Bakery {
       const i = this.next(from, forward);
       const entry = this.queue[i]!;
       const unit = entry.job.units[entry.done];
-      const began = this.now();
+      const [began, index] = [this.now(), entry.done];
       if (unit) {
         unit();
         entry.done++;
@@ -88,7 +90,12 @@ export class Bakery {
         entry.job.finish();
         this.queue.splice(i, 1);
       }
-      this.longestUnitMs = Math.max(this.longestUnitMs, this.now() - began);
+      const took = this.now() - began;
+      if (took > this.longestUnitMs) {
+        this.longestUnitMs = took;
+        const [n, c] = [entry.job.units.length, entry.job.centre];
+        this.longestWas = `${unit ? `unit ${index} of ${n}` : `finish of ${n}`} at ${Math.round(c.x)},${Math.round(c.z)}`;
+      }
     }
     return this.now() - start;
   }

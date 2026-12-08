@@ -270,6 +270,7 @@ export class GameScene {
   private bakeNear = 0;
   /** The longest bake unit seen, kept once the bakery is gone. */
   private bakeLongest = 0;
+  private bakeLongestWas = '';
   /** Scenery that turns with the frame clock (the vultures' circle). */
   private spinners: Object3D[] = [];
   /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
@@ -467,13 +468,20 @@ export class GameScene {
    * Where the near models stand: tiles still to bake, how many are done, and how many of the pending
    * are within the near range of the camera (a check waits for that to be 0 before it counts triangles).
    */
-  get bakeState(): { pending: number; done: number; pendingNear: number; longestUnitMs: number } {
+  get bakeState(): {
+    pending: number;
+    done: number;
+    pendingNear: number;
+    longestUnitMs: number;
+    longestWas: string;
+  } {
     const pending = this.bakery?.pending ?? 0;
     return {
       pending,
       done: this.bakeTotal - pending,
       pendingNear: this.bakery ? this.bakeNear : 0,
       longestUnitMs: this.bakery?.longestUnitMs ?? this.bakeLongest,
+      longestWas: this.bakery?.longestWas ?? this.bakeLongestWas,
     };
   }
 
@@ -1017,6 +1025,7 @@ export class GameScene {
       this.bakery.step(BAKE_SLICE_MS, this.camera.position, this.forward);
       if (this.bakery.pending === 0) {
         this.bakeLongest = this.bakery.longestUnitMs;
+        this.bakeLongestWas = this.bakery.longestWas;
         this.bakeNear = 0;
         this.bakery = null;
       } else {
