@@ -6,6 +6,7 @@
  * asked for the dots view instead, and the ladder carries who is where, how far, and how hard
  * each rider is going on every layout.
  */
+import type { RingShape } from '../../courseRing/courseRing';
 import type { Readout } from '../../game/readout';
 import type { Situation } from '../../game/situation';
 import { Track } from '../../track/types';
@@ -23,8 +24,8 @@ export interface ReadoutsOptions {
   track: Track;
   /** The real course loop for the minimap (course-profile.json points). */
   loop: readonly LoopPoint[];
-  /** Whether the supplied real outline closes; independent of the playable slice. Default: true. */
-  outlineClosed?: boolean;
+  /** Shape of the supplied real outline; independent of the playable slice. Default: loop. */
+  outlineShape?: RingShape;
   /** CSS colours by kit index (rider index); index 0 is the player. */
   kits: readonly string[];
   /** CSS trim colours (shorts or helmet) by kit index, drawn under the jersey color on each dot; none if absent. */
@@ -71,7 +72,7 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
   const { track, loop, kits, trims } = options;
   const radar = createRadar(kits, trims, track.course.tactics === true);
   const road = createRoad(track);
-  const map = createMinimap(track, loop, options.outlineClosed);
+  const map = createMinimap(track, loop, options.outlineShape);
   const card = createCard(track.course.labels.card);
 
   const root = el('div', 'wr-root', radar.root, road.root, map.root, card.root);

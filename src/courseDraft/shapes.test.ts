@@ -29,7 +29,8 @@ describe('new course shapes through GPX, road.json, game.json and buildTrack', (
     const { output, road, track, game } = compileShape('point-to-point');
     expect(game.outlineClosed).toBe(false);
     const ring = JSON.parse(output['ring.json']!);
-    expect(ring.closed).toBe(false);
+    expect(ring.shape).toBe('point-to-point');
+    expect(ring.source).toBe('compiled');
     expect(ring.lapM).toBe(road.length_m);
     expect(ring.points[0][2]).toBe(0);
     expect(ring.points.at(-1)[2]).toBe(0);

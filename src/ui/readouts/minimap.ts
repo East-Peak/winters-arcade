@@ -1,4 +1,5 @@
 /** Corner minimap: the real loop, the part the course covers in gold, its marks, and the player. */
+import type { RingShape } from '../../courseRing/courseRing';
 import type { Readout } from '../../game/readout';
 import { lapLength, pieces, realSpan } from '../../track/course';
 import { lapPosition } from '../../track/query';
@@ -35,7 +36,12 @@ const polyline = (pts: readonly ScreenPoint[]): string =>
 /** Start and finish closer than this (box units) are one mark: a lap that comes back to its start. */
 const MARKS_TOGETHER = 6;
 
-export function createMinimap(track: Track, loop: readonly LoopPoint[], closed = true): Minimap {
+export function createMinimap(
+  track: Track,
+  loop: readonly LoopPoint[],
+  shape: RingShape = 'loop',
+): Minimap {
+  const closed = shape === 'loop';
   const { course } = track;
   const slice = realSpan(course);
   const pts = toPoints(loop);

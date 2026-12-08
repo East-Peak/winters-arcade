@@ -22,8 +22,10 @@ leg. Climb uses `courseRoute/totals` (currently the sum of positive elevation
 changes, without smoothing). A visual loop seam does not add to recorded distance.
 Legacy compiled `climbM` remains the smoothed height range for compatibility.
 
-`--index` also writes `courses-src/rings.index.json` from every saved ring,
-including courses not named in the command. Each entry includes `maxHeightM`;
+`--index` writes `courses-src/rings.index.json` from every shipped compiled road and
+saved ring, including courses not named in the command. Compiled roads take precedence,
+matching `ringFor`, so Winters and the Cantelow slice are included without saved rings.
+Use `npm run course:ring -- --index` to refresh only the index. Each entry includes `maxHeightM`;
 the top-level `maxHeightM` supplies a shared vertical scale. Names prefer
 `recipe.json`, then `course.json`, then the folder id. Top-level `maxClimbM`
 retains each source's climb semantics described above.

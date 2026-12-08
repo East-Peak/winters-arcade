@@ -117,13 +117,27 @@ it.each(['winters', 'berkeley'] as const)('ringFor(%s) preserves the real height
   expect(Math.max(...ring.points.map((p) => Math.hypot(p[0], p[1])))).toBeCloseTo(100, 0);
 });
 
-it('does not wrap grade across open endpoints', () => {
-  const open: CourseRing = {
-    closed: false,
-    lapM: 1000,
+it.each(['point-to-point', 'out-and-back'] as const)(
+  'does not wrap grade across %s endpoints',
+  (shape) => {
+    const open: CourseRing = {
+      shape,
+      lapM: 1000,
+      climbM: 100,
+      points: Array.from({ length: 11 }, (_, i) => [i, 0, i * 10]),
+    };
+    expect(ringGrade(open, 0)).toBeCloseTo(0.1);
+    expect(ringGrade(open, 10)).toBeCloseTo(0.1);
+  },
+);
+
+it('uses outbound distance for grades on a routed out-and-back ring', () => {
+  const ring: CourseRing = {
+    shape: 'out-and-back',
+    source: 'route',
+    lapM: 2000,
     climbM: 100,
     points: Array.from({ length: 11 }, (_, i) => [i, 0, i * 10]),
   };
-  expect(ringGrade(open, 0)).toBeCloseTo(0.1);
-  expect(ringGrade(open, 10)).toBeCloseTo(0.1);
+  for (const i of [0, 5, 10]) expect(ringGrade(ring, i)).toBeCloseTo(0.1);
 });

@@ -1,6 +1,15 @@
 {
   "courses": [
     {
+      "id": "berkeley",
+      "name": "berkeley",
+      "shape": "loop",
+      "lapM": 30116.42308748981,
+      "climbM": 237.17446431971877,
+      "source": "compiled",
+      "maxHeightM": 237
+    },
+    {
       "id": "berkeley-hills",
       "name": "Berkeley Hills Road Race",
       "shape": "loop",
@@ -17,6 +26,24 @@
       "climbM": 308.44019198588944,
       "source": "compiled",
       "maxHeightM": 308
+    },
+    {
+      "id": "slice",
+      "name": "slice",
+      "shape": "loop",
+      "lapM": 40114.963342495,
+      "climbM": 207.6221731016908,
+      "source": "compiled",
+      "maxHeightM": 208
+    },
+    {
+      "id": "winters",
+      "name": "Winters Road Race",
+      "shape": "loop",
+      "lapM": 40114.963342495,
+      "climbM": 207.6221731016908,
+      "source": "compiled",
+      "maxHeightM": 208
     }
   ],
   "maxClimbM": 308.44019198588944,

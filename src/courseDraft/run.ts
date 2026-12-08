@@ -69,7 +69,10 @@ export function runDraft(input: RunInput): Record<string, string> {
 
   const out: Record<string, string> = {
     'draft.json': json(draft, 2),
-    'ring.json': json(courseRing(road.points, { closed: source.route.closed })),
+    'ring.json': json({
+      ...courseRing(road.points, { closed: source.route.closed }),
+      ...(!source.route.closed && { shape: 'point-to-point' as const }),
+    }),
     'report.md': renderReport({
       title,
       card,

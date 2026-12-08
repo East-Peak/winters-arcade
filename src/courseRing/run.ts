@@ -1,3 +1,5 @@
+import { COURSE_IDS } from '../track/courses';
+import { ringFor } from './ringFor';
 import type { CourseRing, RingShape } from './courseRing';
 import { ringFromRoute } from './ringFromRoute';
 import { ringIndex, type IndexedRing } from './ringIndex';
@@ -19,7 +21,7 @@ export function runRings(args: readonly string[], files: RingFiles): string[] {
   if (
     args.some((a) => a.startsWith('--') && !['--all', '--force', '--index'].includes(a)) ||
     ids.some((id) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) ||
-    (all ? ids.length > 0 : ids.length === 0)
+    (all ? ids.length > 0 : ids.length === 0 && !index)
   )
     throw new Error(usage);
   const readJson = (path: string) => {
@@ -57,9 +59,11 @@ export function runRings(args: readonly string[], files: RingFiles): string[] {
   }
   if (index) {
     const entries: IndexedRing[] = [];
-    for (const id of files.ids()) {
-      const ring = readJson(`${id}/out/ring.json`) as CourseRing | undefined;
-      if (ring) entries.push({ id, ...metadata(id), ring });
+    for (const id of new Set([...files.ids(), ...COURSE_IDS])) {
+      const saved = readJson(`${id}/out/ring.json`) as CourseRing | undefined;
+      if (saved || (COURSE_IDS as readonly string[]).includes(id)) {
+        entries.push({ id, ...metadata(id), ring: ringFor(id, saved ? { [id]: saved } : {}) });
+      }
     }
     files.write('rings.index.json', json(ringIndex(entries)));
   }

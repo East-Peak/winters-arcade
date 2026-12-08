@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import saved from '../../courses-src/pescadero/out/ring.json';
+import { COURSE_IDS } from '../track/courses';
 import { ringIndex } from './ringIndex';
 import { runRings } from './run';
 import { toGpx } from '../courseRoute/route';
@@ -85,7 +86,7 @@ it('writes routed rings and a complete index; protects legacy/compiled rings, su
   expect(lines).toContain('empty skipped: no route.gpx or ring.json');
   expect(lines.join('\n')).toContain('ridge point-to-point 1.11 km 20 m route');
   expect(files['bay/out/ring.json']).toBe(before);
-  expect(JSON.parse(files['rings.index.json']!).courses).toHaveLength(2);
+  expect(JSON.parse(files['rings.index.json']!).courses).toHaveLength(2 + COURSE_IDS.length);
   files['ridge/route.gpx'] = gpx.replace('20.0', '40.0');
   runRings(['ridge'], io);
   expect(JSON.parse(files['ridge/out/ring.json']!).climbM).toBeCloseTo(40);
@@ -95,4 +96,37 @@ it('writes routed rings and a complete index; protects legacy/compiled rings, su
   for (const args of [[], ['../outside'], ['--wat'], ['--all', 'ridge']])
     expect(() => runRings(args, io)).toThrow(/usage/);
   expect(() => runRings(['absent'], io)).toThrow(/route.gpx/);
+});
+
+it('indexes every compiled course without saved files and prefers compiled roads over saved rings', () => {
+  const files: Record<string, string> = {
+    'winters/course.json': JSON.stringify({ event: { name: 'Winters Road Race' } }),
+    'berkeley/out/ring.json': JSON.stringify(ring),
+    'ridge/out/ring.json': JSON.stringify({ ...ring, source: 'route' }),
+  };
+  const writes: string[] = [];
+  runRings(['--index'], {
+    ids: () => ['winters', 'berkeley', 'ridge'],
+    read: (path) => files[path],
+    write: (path, text) => {
+      files[path] = text;
+      writes.push(path);
+    },
+  });
+  expect(writes).toEqual(['rings.index.json']);
+  const result = JSON.parse(files['rings.index.json']!);
+  expect(result.courses.map((c: { id: string }) => c.id)).toEqual([...COURSE_IDS, 'ridge'].sort());
+  for (const id of COURSE_IDS) {
+    const compiled = ringFor(id);
+    expect(result.courses.find((c: { id: string }) => c.id === id)).toMatchObject({
+      source: 'compiled',
+      lapM: compiled.lapM,
+      climbM: compiled.climbM,
+      maxHeightM: Math.max(...compiled.points.map((p) => p[2])),
+    });
+  }
+  expect(result.courses.find((c: { id: string }) => c.id === 'winters').name).toBe(
+    'Winters Road Race',
+  );
+  expect(result.courses.find((c: { id: string }) => c.id === 'ridge').source).toBe('route');
 });

@@ -141,11 +141,22 @@ export function courseRing(road: readonly CoursePoint[], opts: RingOptions = {})
   };
 }
 
-/** Rise/run over three neighbors on each side (fewer for small rings), wrapping at the seam. */
+/** Rise/run over nearby samples, wrapping loops and clamping open endpoints. */
 export function ringGrade(ring: CourseRing, i: number): number {
   const n = ring.points.length;
   const reach = Math.min(3, Math.floor((n - 1) / 2));
   if (reach < 1 || ring.lapM <= 0) return 0;
+  if (ring.shape !== undefined && ring.shape !== 'loop') {
+    const at = Math.max(0, Math.min(n - 1, i));
+    const before = Math.max(0, at - reach);
+    const after = Math.min(n - 1, at + reach);
+    // Routed out-and-backs draw only the outbound leg but report the full trip distance.
+    const length =
+      ring.source === 'route' && ring.shape === 'out-and-back' ? ring.lapM / 2 : ring.lapM;
+    return (
+      (ring.points[after]![2] - ring.points[before]![2]) / (((after - before) * length) / (n - 1))
+    );
+  }
   const before = ring.points[wrap(i - reach, n)]!;
   const after = ring.points[wrap(i + reach, n)]!;
   return (after[2] - before[2]) / ((2 * reach * ring.lapM) / n);

@@ -15,12 +15,12 @@ const location = (root: HTMLElement, cls: string) => {
 
 describe('new shapes on the minimap and HUD', () => {
   it('draws an open point-to-point outline and keeps the player at the distant finish', () => {
-    const { track, road, game } = compileShape('point-to-point');
+    const { track, road, output } = compileShape('point-to-point');
     const readouts = createReadouts({
       track,
       loop: road.points,
       kits: [],
-      outlineClosed: game.outlineClosed ?? true,
+      outlineShape: JSON.parse(output['ring.json']!).shape,
     });
     const root = readouts.root;
     const outline = root.querySelector('.wr-map-loop')!.getAttribute('points')!.split(' ');
@@ -73,7 +73,7 @@ describe('new shapes on the minimap and HUD', () => {
       ...track,
       course: { ...track.course, pieces: track.course.pieces.filter((p) => p.kind !== 'feed') },
     };
-    const map = createMinimap(bare, road.points, false);
+    const map = createMinimap(bare, road.points, 'point-to-point');
     expect(map.root.querySelector('.wr-map-feed')).toBeNull();
   });
 });
@@ -85,14 +85,23 @@ it('retains distinct start and finish marks on an open route with nearby endpoin
     { m: 50000, lat: 0, lon: 0.45 },
     { m: 100000, lat: 0.001, lon: 0 },
   ];
-  const map = createMinimap(track, outline, false);
+  const map = createMinimap(track, outline, 'point-to-point');
   expect(map.root.querySelector('.wr-map-start')).not.toBeNull();
 });
 
 it('does not wrap an open-route mark at the endpoint back to the start', () => {
   const { track, road } = compileShape('point-to-point');
-  const map = createMinimap(track, road.points, false);
+  const map = createMinimap(track, road.points, 'point-to-point');
   const race = createRace(track, sixRiders(track));
   map.update(raceReadout(race, track), [{ kind: 'prime', id: 'endpoint', at: track.length }]);
   expect(location(map.root, '.wr-map-prime')).toEqual(location(map.root, '.wr-map-finish'));
+});
+
+it('keeps an outbound-only out-and-back outline open', () => {
+  const { track, road } = compileShape('out-and-back');
+  const outbound = road.points.filter((p) => p.m <= 5000);
+  const map = createMinimap(track, outbound, 'out-and-back');
+  const points = map.root.querySelector('.wr-map-loop')!.getAttribute('points')!.split(' ');
+  expect(points).toHaveLength(outbound.length);
+  expect(points[0]).not.toBe(points.at(-1));
 });
