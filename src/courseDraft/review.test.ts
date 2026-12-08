@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft } from './compile';
+import { CHAR_W, type Box } from './mapview';
 import { pointAt, renderReview } from './review';
 import type { RoadFile } from './types';
 
@@ -124,6 +125,42 @@ describe('renderReview', () => {
 
   it('draws the feed marker at the feed zone anchor, not at its hand-up', () => {
     expect(mark('feed')![1]).toBe('1100');
+  });
+
+  it('keeps every direction arrow clear of every label and marker dot', () => {
+    const html = renderReview({ draft, road, flags: [] });
+    const box = (points: string): Box => {
+      const xy = points.split(' ').map((p) => p.split(',').map(Number) as [number, number]);
+      const xs = xy.map((p) => p[0]);
+      const ys = xy.map((p) => p[1]);
+      return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+    };
+    const arrows = [...html.matchAll(/<polygon class="arrow" points="([^"]+)"/g)].map((m) =>
+      box(m[1]!),
+    );
+    const labels = [
+      ...html.matchAll(
+        /<text class="label" x="([\d.]+)" y="([\d.]+)" text-anchor="(\w+)">([^<]*)</g,
+      ),
+    ].map((m) => {
+      const w = m[4]!.length * CHAR_W;
+      const x = Number(m[1]);
+      const x0 = m[3] === 'end' ? x - w : x;
+      return { x0, y0: Number(m[2]) - 10, x1: x0 + w, y1: Number(m[2]) + 2 };
+    });
+    const dots = [
+      ...html.matchAll(/<g class="mark [^"]*"[^>]*><circle cx="([\d.]+)" cy="([\d.]+)"/g),
+    ].map((m) => ({
+      x0: Number(m[1]) - 4.5,
+      y0: Number(m[2]) - 4.5,
+      x1: Number(m[1]) + 4.5,
+      y1: Number(m[2]) + 4.5,
+    }));
+    expect(arrows.length).toBeGreaterThanOrEqual(2);
+    expect(labels.length).toBeGreaterThan(0);
+    const hit = (a: Box, b: Box): boolean =>
+      a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    for (const a of arrows) for (const o of [...labels, ...dots]) expect(hit(a, o)).toBe(false);
   });
 
   it('gives markers that sit together one label', () => {

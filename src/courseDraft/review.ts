@@ -1,7 +1,7 @@
 import type { SetPiece } from '../track/course';
 import type { Draft } from './compile';
 import { gameToReal } from './mapping';
-import { layoutLabels, projector, type Box, type Marker } from './mapview';
+import { layoutLabels, placeArrows, projector, type Box, type Marker } from './mapview';
 import { positionOf } from './pieces';
 import type { RoadFile } from './types';
 
@@ -72,19 +72,6 @@ function mapSvg({ draft, road }: ReviewInput): string {
     return `<polyline points="${line}" fill="none" stroke="${color(kindOf(draft, s.name))}" stroke-width="3" stroke-linecap="round"><title>${esc(draft.sections.find((c) => c.id === s.name)?.name ?? s.name)}</title></polyline>`;
   });
 
-  const arrows = Array.from({ length: ARROWS }, (_, k) => {
-    const m = (draft.lapRealM * (k + 0.5)) / ARROWS;
-    const [a, b, p] = [xy(m - 60), xy(m + 60), xy(m)];
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
-    const pts = [
-      [p.x + ux * 7, p.y + uy * 7],
-      [p.x - ux * 5 - uy * 5, p.y - uy * 5 + ux * 5],
-      [p.x - ux * 5 + uy * 5, p.y - uy * 5 - ux * 5],
-    ];
-    return `<polygon class="arrow" points="${pts.map(([x, y]) => `${n(x as number)},${n(y as number)}`).join(' ')}"/>`;
-  });
-
   const ticks: string[] = [];
   const step = TICK_MILES * draft.metresPerMile;
   for (let m = step; m < draft.lapRealM; m += step) {
@@ -118,9 +105,27 @@ function mapSvg({ draft, road }: ReviewInput): string {
     (p, i) =>
       `<g class="mark ${p.cls}" data-real-m="${Math.round(p.real)}"><circle cx="${n((markers[i] as Marker).x)}" cy="${n((markers[i] as Marker).y)}" r="4.5"/></g>`,
   );
-  const labels = layoutLabels(markers, MAP, obstacles).map(
+  const placedLabels = layoutLabels(markers, MAP, obstacles);
+  const arrowAts = placeArrows(ARROWS, draft.lapRealM, xy, [
+    ...obstacles,
+    ...placedLabels.map((l) => l.box),
+    ...markers.map((q) => ({ x0: q.x - 6, y0: q.y - 6, x1: q.x + 6, y1: q.y + 6 })),
+  ]);
+  const arrows = arrowAts.map((m) => {
+    const [a, b, p] = [xy(m - 60), xy(m + 60), xy(m)];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
+    const pts = [
+      [p.x + ux * 7, p.y + uy * 7],
+      [p.x - ux * 5 - uy * 5, p.y - uy * 5 + ux * 5],
+      [p.x - ux * 5 + uy * 5, p.y - uy * 5 - ux * 5],
+    ];
+    return `<polygon class="arrow" points="${pts.map(([x, y]) => `${n(x as number)},${n(y as number)}`).join(' ')}"/>`;
+  });
+
+  const labels = placedLabels.map(
     (l) =>
-      `<text class="label" x="${n(l.tx)}" y="${n(l.ty)}" text-anchor="${l.anchor}">${esc(l.text)}</text>`,
+      `${l.leader ? `<line class="leader" x1="${n(l.leader.x1)}" y1="${n(l.leader.y1)}" x2="${n(l.leader.x2)}" y2="${n(l.leader.y2)}"/>` : ''}<text class="label" x="${n(l.tx)}" y="${n(l.ty)}" text-anchor="${l.anchor}">${esc(l.text)}</text>`,
   );
 
   return `<svg class="map" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="The real route drawn as a plain line map"><g class="route">${lines.join('')}</g>${arrows.join('')}${ticks.join('')}${badges.join('')}${dots.join('')}${labels.join('')}</svg>`;
@@ -232,7 +237,7 @@ h1{font-size:22px;margin:0}h2{font-size:15px;margin:22px 0 6px}svg{width:100%;he
 svg text{font-size:10px;fill:#333}.mapwrap{display:flex;gap:12px;align-items:flex-start}.mapwrap svg{flex:1 1 640px}.key{flex:0 0 250px;font-size:12px}
 .key ul,.key ol{margin:6px 0;padding:0;list-style:none}.key li{margin:2px 0}.sw{display:inline-block;width:14px;height:6px;margin-right:6px;vertical-align:middle}
 .key li span:not(.sw){color:#666}.arrow{fill:#222;stroke:#fff;stroke-width:1}.badge circle{fill:#fff;stroke:#222}.badge text{font-weight:bold}
-.mark circle{fill:#222;stroke:#fff}.mark.finish circle{fill:#b5483a}.mark.feed circle{fill:#3f7fb0}.mark.kom circle{fill:#c9792b}.label{font-size:11px;font-weight:bold}
+.mark circle{fill:#222;stroke:#fff}.mark.finish circle{fill:#b5483a}.mark.feed circle{fill:#3f7fb0}.mark.kom circle{fill:#c9792b}.label{font-size:11px;font-weight:bold}.leader{stroke:#555;stroke-width:0.8}
 .piece rect,.piece circle,.piece polygon{fill:#444}.piece.feed rect{fill:#3f7fb0}.piece.pad rect{fill:#c9792b}.piece.kom polygon{fill:#b5483a}.piece.finish rect,.piece.kite rect{fill:#b5483a}
 .card{border:1px solid #ccc;padding:10px 14px;background:#fff}.card p{margin:2px 0}.credit{margin-top:24px;font-size:12px;color:#555}`;
 

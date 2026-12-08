@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutLabels, projector, type Box } from './mapview';
+import { layoutLabels, placeArrows, projector, type Box } from './mapview';
 
 describe('projector', () => {
   it('keeps true proportions: a degree of longitude is shortened by the cosine of the latitude', () => {
@@ -98,5 +98,73 @@ describe('layoutLabels', () => {
       { x: 20, y: 40, text: 'B' },
     ];
     expect(JSON.stringify(layoutLabels(m, bounds))).toBe(JSON.stringify(layoutLabels(m, bounds)));
+  });
+});
+
+describe('layoutLabels leader lines', () => {
+  const bounds = { w: 640, h: 440 };
+
+  it('draws no leader for a label that sits beside its marker', () => {
+    const [l] = layoutLabels([{ x: 300, y: 200, text: 'Feed' }], bounds);
+    expect(l!.leader).toBeNull();
+  });
+
+  it('draws a thin leader from the marker to the label when the label had to move', () => {
+    // The space right beside the dot, on both sides, is taken.
+    const wall: Box[] = [
+      { x0: 280, y0: 188, x1: 340, y1: 212 },
+      { x0: 240, y0: 188, x1: 296, y1: 212 },
+    ];
+    const [l] = layoutLabels([{ x: 300, y: 200, text: 'Finish · Finish banner' }], bounds, wall);
+    expect(l!.leader).not.toBeNull();
+    const { x1, y1, x2, y2 } = l!.leader!;
+    expect([x1, y1]).toEqual([300, 200]);
+    // It ends on the label's box, not out in empty space.
+    const b = l!.box;
+    expect(x2).toBeGreaterThanOrEqual(b.x0 - 1);
+    expect(x2).toBeLessThanOrEqual(b.x1 + 1);
+    expect(y2).toBeGreaterThanOrEqual(b.y0 - 1);
+    expect(y2).toBeLessThanOrEqual(b.y1 + 1);
+  });
+
+  it('keeps a moved label near its marker', () => {
+    const wall: Box[] = [
+      { x0: 280, y0: 188, x1: 340, y1: 212 },
+      { x0: 240, y0: 188, x1: 296, y1: 212 },
+    ];
+    const [l] = layoutLabels([{ x: 300, y: 200, text: 'Finish · Finish banner' }], bounds, wall);
+    expect(Math.abs(l!.ty - 4 - 200)).toBeLessThanOrEqual(30);
+  });
+});
+
+describe('placeArrows', () => {
+  // A straight road 1,000 px long, one pixel to the metre.
+  const at = (m: number) => ({ x: m, y: 50 });
+  const hit = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const boxOf = (m: number): Box => ({ x0: m - 9, y0: 41, x1: m + 9, y1: 59 });
+
+  it('spreads arrows evenly along the lap when nothing is in the way', () => {
+    expect(placeArrows(4, 1000, at, [])).toEqual([125, 375, 625, 875]);
+  });
+
+  it('moves an arrow off a label, along the road, and never onto it', () => {
+    const label: Box = { x0: 100, y0: 40, x1: 180, y1: 60 };
+    const ms = placeArrows(4, 1000, at, [label]);
+    expect(ms).toHaveLength(4);
+    for (const m of ms) expect(hit(boxOf(m), label)).toBe(false);
+    expect(ms[0]).not.toBe(125);
+    expect(ms[0]).toBeLessThan(250);
+  });
+
+  it('drops an arrow rather than lay it on a label when its whole stretch is covered', () => {
+    const wall: Box = { x0: 0, y0: 40, x1: 260, y1: 60 };
+    const ms = placeArrows(4, 1000, at, [wall]);
+    expect(ms).toHaveLength(3);
+    for (const m of ms) expect(hit(boxOf(m), wall)).toBe(false);
+  });
+
+  it('is the same every time', () => {
+    const label: Box = { x0: 100, y0: 40, x1: 180, y1: 60 };
+    expect(placeArrows(4, 1000, at, [label])).toEqual(placeArrows(4, 1000, at, [label]));
   });
 });
