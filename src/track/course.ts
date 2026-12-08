@@ -134,39 +134,6 @@ export interface Loop {
   readonly hold?: readonly [number, number];
 }
 
-/** The colors of a club, as CSS hex: the podium backdrop and its boxes are painted from them. */
-export interface PresenterPalette {
-  /** The ground of the backdrop. */
-  readonly deep: string;
-  readonly forest: string;
-  readonly green: string;
-  /** Tiles, numerals, the mark. */
-  readonly cream: string;
-  /** Accents, used sparingly. */
-  readonly pink: string;
-  readonly lemon: string;
-}
-
-/**
- * The club that puts a race on: what the podium's backdrop says. Pure data per course. A race's
- * own organizer gets the full treatment (mark, name, partners); another race credits only the
- * club that puts it on, so its `partners` is absent. Marks and partners are names of artwork the
- * renderer holds (`render/podiumAtlas`), never artwork itself.
- */
-export interface Presenter {
-  /** The club, as it is lettered: "Dolce Vita Cycling". */
-  readonly name: string;
-  /** The race, as it is lettered: "Winters Road Race". */
-  readonly event: string;
-  readonly palette: PresenterPalette;
-  /** The club's mark or lockup, by name. */
-  readonly mark: string;
-  /** The line before the club's name: "Presented by". */
-  readonly credit?: string;
-  /** The partners' logos, by name, in the order they are laid out. */
-  readonly partners?: readonly string[];
-}
-
 export interface CourseDefinition {
   readonly id: CourseId;
   readonly labels: CourseLabels;
@@ -189,8 +156,6 @@ export interface CourseDefinition {
    * answer it. Absent: it does not, and the race is exactly as it was before tactics (the slice).
    */
   readonly tactics?: boolean;
-  /** Who puts the race on, for the podium's backdrop; absent means a plain backdrop. */
-  readonly presenter?: Presenter;
 }
 
 /**
@@ -204,15 +169,6 @@ export type Occurrence<K extends PieceKind = PieceKind> = PieceOf<K> & {
 
 /** Pieces that stand on the final lap only. */
 const FINAL_LAP_ONLY: ReadonlySet<PieceKind> = new Set(['kite', 'finish']);
-
-/** A deep-frozen copy of a presenter. */
-export function freezePresenter(presenter: Presenter): Presenter {
-  return Object.freeze({
-    ...presenter,
-    palette: Object.freeze({ ...presenter.palette }),
-    ...(presenter.partners && { partners: Object.freeze([...presenter.partners]) }),
-  });
-}
 
 /** A deep-frozen copy, so a shared course cannot be edited by a consumer. */
 export function freezeCourse(course: CourseDefinition): CourseDefinition {
@@ -246,7 +202,6 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
         musette: Object.freeze({ ...course.wild.musette }),
       }),
     }),
-    ...(course.presenter && { presenter: freezePresenter(course.presenter) }),
     ...(course.taper && {
       taper: Object.freeze({
         fullUntil: Object.freeze({ ...course.taper.fullUntil }),

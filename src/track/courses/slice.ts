@@ -1,5 +1,4 @@
 import { CALM } from '../../sim/wind';
-import { DOLCE_VITA } from './presenters';
 import { freezeCourse, type CourseDefinition } from '../course';
 
 /**
@@ -23,7 +22,6 @@ const slice: CourseDefinition = {
   laps: 1,
   // No wind on the slice: its races must never change.
   winds: [{ wind: CALM, weight: 1 }],
-  presenter: DOLCE_VITA,
   sectors: [
     {
       name: 'feed',
