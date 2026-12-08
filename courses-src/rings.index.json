@@ -197,6 +197,15 @@
       "climbM": 207.6221731016908,
       "source": "compiled",
       "maxHeightM": 208
+    },
+    {
+      "id": "winters-criterium",
+      "name": "Winters Criterium",
+      "shape": "loop",
+      "lapM": 915.4647914985287,
+      "climbM": 1.999999999999993,
+      "source": "route",
+      "maxHeightM": 1
     }
   ],
   "maxClimbM": 308.44019198588944,
