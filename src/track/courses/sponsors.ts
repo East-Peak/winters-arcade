@@ -117,6 +117,14 @@ export function rosterFor(id: CourseId): Roster | null {
   return ROSTERS[id] ?? null;
 }
 
+/**
+ * Dolce Vita Cycling's own sponsors, the club that makes this game and puts on the Winters Road Race. They
+ * are the club's, not any course's: a screen that lists them asks for them by this name, whatever race is chosen.
+ */
+export function clubSponsors(): Roster {
+  return WINTERS_ROSTER;
+}
+
 /** Every name of a roster, the presenter first, then the sponsors, then the partners. */
 export function allNames(roster: Roster): readonly string[] {
   return [roster.presenter, ...roster.sponsors, ...roster.partners];

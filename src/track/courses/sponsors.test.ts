@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CourseId } from '../course';
 import { COURSE_IDS } from '.';
-import { allNames, rosterFor } from './sponsors';
+import { allNames, clubSponsors, rosterFor } from './sponsors';
 
 describe('the sponsor rosters', () => {
   it('names the Winters presenter, sponsors and partners, spelled exactly', () => {
@@ -74,6 +74,11 @@ describe('the sponsor rosters', () => {
   it("shares no name with the Winters club's roster", () => {
     const winters = new Set(allNames(rosterFor('winters')!));
     for (const name of allNames(rosterFor('berkeley')!)) expect(winters.has(name)).toBe(false);
+  });
+
+  it("names Dolce Vita Cycling's own sponsors apart from any course, as the Winters roster", () => {
+    expect(clubSponsors()).toBe(rosterFor('winters'));
+    expect(clubSponsors().presenter).toBe('Dolce Vita Cycling');
   });
 
   it('lists every name once, the presenter first, and no name outside the three tiers', () => {

@@ -3,6 +3,7 @@ import type { Result } from '../game/race';
 import type { CourseId, CourseLabels } from '../track/course';
 import { boostText, COPY, DQ, LINKS, realRace } from './copy';
 import type { BestTime } from './courseMemory';
+import { mountClubSponsors } from './clubSponsors';
 import { el } from './dom';
 import { formatGap, formatTime, ordinal } from './format';
 import { createPressGate, PRESS_SETTLE_MS } from './pressGate';
@@ -486,6 +487,8 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       real.fine,
     ),
   );
+  // The club's sponsors: a button in the screen's own corner, off the card, so the title is no taller.
+  mountClubSponsors(screen);
   // Arrows move the pick; Space and Enter start it, but never from a key that was already down
   // on the way in, and never while the player is still mashing.
   // The arrows move the pick, so arrow-then-Enter is a choice; mashing Space is not.

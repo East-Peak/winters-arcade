@@ -1,0 +1,101 @@
+/* The club's sponsors: a quiet text button in a corner of its mount point, and a panel over it. */
+.club-sponsors-btn {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  font-family: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: transparent;
+  border: 0;
+  padding: 6px 10px;
+  min-height: 32px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.club-sponsors-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 12px;
+  background: rgba(20, 18, 26, 0.72);
+}
+.club-sponsors {
+  --club-deep: #00210f;
+  --club-cream: #f5f0e6;
+  --club-lemon: #fbdf12;
+  box-sizing: border-box;
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 14px;
+  background: var(--club-deep);
+  color: var(--club-cream);
+  border: 3px solid var(--club-cream);
+}
+.club-sponsors-heading {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(16px, 3.6vmin, 24px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--club-lemon);
+  text-align: center;
+}
+.club-sponsors-tier {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.club-sponsors-tile {
+  box-sizing: border-box;
+  aspect-ratio: 360 / 200;
+  background-repeat: no-repeat;
+  background-color: var(--club-cream);
+}
+.club-sponsors-tier[data-tier='sponsor'] .club-sponsors-tile {
+  width: clamp(96px, 28vmin, 150px);
+}
+.club-sponsors-tier[data-tier='partner'] .club-sponsors-tile {
+  width: clamp(64px, 18vmin, 100px);
+}
+.club-sponsors-tile.lettered {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  color: var(--club-deep);
+  font-family: var(--display);
+  font-size: clamp(11px, 2.6vmin, 17px);
+  text-align: center;
+}
+.club-sponsors-close {
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--club-deep);
+  background: var(--club-cream);
+  border: 0;
+  padding: 6px 18px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.club-sponsors-close:focus-visible,
+.club-sponsors-btn:focus-visible {
+  outline: 3px solid var(--club-lemon, #fbdf12);
+  outline-offset: 2px;
+}
