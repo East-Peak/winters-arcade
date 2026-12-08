@@ -5,10 +5,9 @@
  * pause menu and the game hold, which always reach the live world. `main.ts` and the tests wire
  * the same thing.
  */
-import courseProfile from '../data/course-profile.json';
 import { probeCourse } from '../game/probe';
 import type { GameScene } from '../render/scene';
-import { loadTrack, type CourseId, type Track } from '../track';
+import { courseRoad, loadTrack, type CourseId, type Track } from '../track';
 import type { Hud } from '../ui/hud';
 import { createReadouts, type Readouts } from '../ui/readouts';
 import { createCourseSwitch, type CourseBound, type CourseSwitch } from './courseWorld';
@@ -51,7 +50,7 @@ export function createWorlds(deps: WorldDeps, initial: CourseId, initialLaps = 1
     const track = loadTrack(courseId, laps);
     const readouts = createReadouts({
       track,
-      loop: courseProfile.points,
+      loop: courseRoad(courseId),
       kits: deps.kits,
       ...(deps.trims && { trims: deps.trims }),
     });

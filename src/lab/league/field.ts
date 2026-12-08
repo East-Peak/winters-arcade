@@ -1,8 +1,7 @@
-import profile from '../../data/course-profile.json';
 import type { RiderProfile } from '../../game/roster';
 import { buildTrack } from '../../track/build';
-import { trackConfig } from '../../track/courses';
-import type { CoursePoint, Track } from '../../track/types';
+import { courseRoad, trackConfig } from '../../track/courses';
+import type { Track } from '../../track/types';
 
 /**
  * The league's two size parameters, as the lab can ride them today.
@@ -43,7 +42,7 @@ export function lapsOf(track: Track, laps: number | undefined): Track {
   let built = relapped.get(key);
   if (!built) {
     const config = trackConfig(track.course.id);
-    built = buildTrack(profile.points as readonly CoursePoint[], {
+    built = buildTrack(courseRoad(track.course.id), {
       ...config,
       course: { ...track.course, laps },
     });

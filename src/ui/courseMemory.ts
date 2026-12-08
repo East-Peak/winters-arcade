@@ -57,20 +57,24 @@ const MOST_LAPS = 9;
 
 export interface LapsPick {
   get(): number;
+  /** Has a number of laps ever been picked? Until then a course has the laps of its own default. */
+  chosen(): boolean;
   set(laps: number): void;
 }
 
 /** The number of laps picked last; one for a first visit. The course decides whether it offers it. */
 export function createLapsPick(store: TallyStore): LapsPick {
   const stored = readJson(store);
-  let current =
-    typeof stored === 'number' && Number.isInteger(stored) && stored >= 1 && stored <= MOST_LAPS
-      ? stored
-      : 1;
+  const remembered =
+    typeof stored === 'number' && Number.isInteger(stored) && stored >= 1 && stored <= MOST_LAPS;
+  let current = remembered ? stored : 1;
+  let chosen = remembered;
   return {
     get: () => current,
+    chosen: () => chosen,
     set(laps) {
       current = laps;
+      chosen = true;
       writeJson(store, laps);
     },
   };

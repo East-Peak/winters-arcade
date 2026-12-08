@@ -1,7 +1,7 @@
 import { GAME } from '../game/config';
 import { TUNING } from '../sim';
 import type { Musette } from '../track/wild';
-import type { CourseId } from '../track/course';
+import type { CourseAbout, CourseId } from '../track/course';
 
 /** The ref's penalty, worded so the copy always says what the rules do. */
 export function penaltyWords(seconds: number): {
@@ -50,10 +50,35 @@ export const LINKS = {
   play: 'https://claude.ai/artifact/Kygy26pKv72MUtUdznr6Js',
 } as const;
 
+/**
+ * What the screens say of the real race behind a course, and where they send you: the game's own
+ * words and Winters links for a course with no `about`; for one with it, the event's own page (the
+ * course link), the club that puts it on, and the credit the road data asks for (`credit` is null
+ * when none is owed). The register link is Winters' for every course.
+ */
+export function realRace(about?: CourseAbout): {
+  readonly register: string;
+  readonly course: string;
+  readonly fine: string;
+  readonly credit: string | null;
+} {
+  // Register is always the Winters Road Race's, whichever race is on offer: it is the owner's own.
+  if (!about) {
+    return { register: LINKS.register, course: LINKS.course, fine: COPY.disclaimer, credit: null };
+  }
+  return {
+    register: LINKS.register,
+    course: about.link,
+    fine: `An arcade interpretation of the ${about.event} course, put on by the ${about.promoter} (${about.place}, ${about.since}) — not course guidance.`,
+    credit: about.credit,
+  };
+}
+
 /** Where boosts come from, by course: the title's BOOST line says it, so it is true of that course. */
 const BOOST_WHERE: Readonly<Record<CourseId, string>> = {
   winters: 'the feed, primes, KOM and a few risky cups',
   slice: 'the feed, KOM and the cups',
+  berkeley: 'the feed, primes, KOM and a few risky cups',
 };
 
 /** How much longer a boost lit on a launch pad lasts, as the game says it: "1.5x". */
@@ -66,6 +91,7 @@ export const PAD_GAIN = `${GAME.pad.boostScale}x`;
 const BOOST_ZONES: Readonly<Record<CourseId, string>> = {
   winters: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
   slice: '',
+  berkeley: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
 };
 
 /** The title's BOOST line for a course, for the keys or for the thumb button. */
@@ -80,7 +106,12 @@ export const COPY = {
   best: 'Best on this course',
   newBest: 'A new best on this course',
   courseLink: 'See the real course',
-  registerCta: 'Register for the real race',
+  /** The pink button, on every course: it is always the Winters Road Race (the short form fits a 320 px phone). */
+  registerCta: 'Register: Winters Road Race',
+  /** The quiet link under it on another race's results: that race's own page. */
+  aboutRace: (event: string): string => `About the ${event}`,
+  /** The tag on the picker's featured event. */
+  featured: 'Featured',
   howTo: [
     ['Steer', 'Sit in a rider’s wake — the blue chevrons — and your legs come back.'],
     ['Push', 'Hold W to go harder. It spends Legs, and Legs recover.'],
@@ -117,6 +148,9 @@ export const COPY = {
   /** The music toggle in the pause menu: the tune only; effects and callouts play on. */
   musicOn: 'Music on',
   musicOff: 'Music off',
+  /** The music choice's other words: the course's own tune (the default), and the three tunes by a plain name. */
+  musicCourse: 'Music: course',
+  musicTune: { a: 'Music: tune A', b: 'Music: tune B', c: 'Music: tune C' },
   /** The pause menu: these five are all of it. */
   /** Not on screen: the name a screen reader gives the two-bar pause button. */
   pause: 'Pause',

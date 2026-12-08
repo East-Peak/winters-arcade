@@ -21,6 +21,7 @@ import { addBaleRows, planBaleRows } from './baleRows';
 import { addFurniture, addHandlers, planFeedZone } from './feedZone';
 import { addLine } from './lineMesh';
 import { buildTraffic, type Traffic } from './traffic';
+import { addLakes } from './lakes';
 import { addCanal, addCreek } from './waterways';
 import { addPowerWires } from './wires';
 import { addStrip } from './strips';
@@ -39,7 +40,7 @@ import { TREE_SHAPES } from './trees';
 import { groundColorAt } from './groundPalettes';
 import { surfaceAt } from './terrainMesh';
 import { hash2 } from './noise';
-import type { SceneryTable } from './sceneryZones';
+import { zoneAt, type SceneryTable } from './sceneryZones';
 import type { Vec3 } from './meshBuilder';
 import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
@@ -185,11 +186,14 @@ function plant(
     const reach = NEAR_TREE_REACH[t.kind] ?? 0;
     const close = field.probe(t.x, t.z).distance < reach;
     const seed = 1 + (Math.floor(Math.abs(t.yaw) * 1000) % 3);
-    const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}`, (isNear) =>
-      treeLump(t.kind, t.variant, seed, isNear),
+    // A zone in spring leaf has its oaks in the fresher green; the key gains a mark only then.
+    const spring = zoneAt(zones, t.s).recipe.trees.spring === true;
+    const mark = spring ? '|spring' : '';
+    const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}${mark}`, (isNear) =>
+      treeLump(t.kind, t.variant, seed, isNear, spring),
     );
-    const { near: distant } = lazyPair(`treeDistant|${t.kind}|${t.variant}|${seed}`, () =>
-      treeDistantLump(t.kind, t.variant, seed),
+    const { near: distant } = lazyPair(`treeDistant|${t.kind}|${t.variant}|${seed}${mark}`, () =>
+      treeDistantLump(t.kind, t.variant, seed, spring),
     );
     const sw = t.scale * (t.stretch?.width ?? 1);
     const sh = t.scale * (t.stretch?.height ?? 1);
@@ -376,6 +380,7 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   for (const line of roadside.lines) addLine(tileOf, line);
   for (const creek of roadside.creeks) addCreek(tileOf, field, track, creek);
   for (const canal of roadside.canals) addCanal(tileOf, field, track, canal);
+  addLakes(tileOf, track);
   for (const junction of roadside.junctions)
     addArm(tileOf, field, track, junction.road, junction.mouth);
   for (const end of roadside.deadEnds) addArm(tileOf, field, track, end.road, end.mouth);

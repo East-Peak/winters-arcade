@@ -1,7 +1,7 @@
 import { boardRows } from './board';
 import type { Result } from '../game/race';
 import type { CourseId, CourseLabels } from '../track/course';
-import { boostText, COPY, DQ, LINKS } from './copy';
+import { boostText, COPY, DQ, LINKS, realRace } from './copy';
 import type { BestTime } from './courseMemory';
 import { el } from './dom';
 import { formatGap, formatTime, ordinal } from './format';
@@ -13,9 +13,20 @@ export const REPLAY_GRACE_MS = PRESS_SETTLE_MS;
 /** A course on the title screen: what it is called and says of itself. */
 export interface CourseChoice {
   readonly id: CourseId;
+  /** The event it is offered under: courses naming the same event are one row, told apart by their variant. Absent: a row of its own. */
+  readonly event?:
+    | {
+        readonly id: string;
+        readonly name: string;
+        readonly variant?: string;
+        readonly featured?: boolean;
+      }
+    | undefined;
   readonly labels: CourseLabels;
   /** The numbers of laps it can be raced over; absent or one entry means it is ridden once. */
   readonly laps?: readonly number[];
+  /** The laps it is raced over until the player picks a number: absent means one. */
+  readonly defaultLaps?: number;
 }
 
 export interface ScreenHandlers {
@@ -25,8 +36,12 @@ export interface ScreenHandlers {
   selected(): CourseId;
   /** The number of laps picked now (a course that is ridden once ignores it). */
   laps?(): number;
+  /** Has the player picked a number of laps? If not, each course shows its own default. Absent means yes. */
+  lapsChosen?(): boolean;
   /** Pick a number of laps for the next race. */
   onLaps?(laps: number): void;
+  /** The course now highlighted moved (not the first showing): the game may bring its world to it once it rests. */
+  onHighlight?(course: CourseId): void;
   /** Start a race on this course. */
   onStart(course: CourseId): void;
   onReplay(): void;
@@ -37,15 +52,6 @@ export interface ScreenHandlers {
   touch?: boolean;
   /** Today's wind on a course, as the title says it ("Wind: southwest, breezy"); none when absent. */
   windLine?(course: CourseId): string;
-}
-
-function registerLink(handlers: ScreenHandlers): HTMLAnchorElement {
-  const link = el('a', 'btn link', COPY.registerCta);
-  link.href = LINKS.register;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.addEventListener('click', () => handlers.onRegister());
-  return link;
 }
 
 /** Inside a host frame the page's own address is a sandbox URL nobody can open: share the public one. */
@@ -59,13 +65,48 @@ function shareUrl(): string {
   return framed ? LINKS.play : location.href;
 }
 
-/** The label and the way out to the real thing, together: this is a game, the course is over there. */
-function disclaimer(): HTMLElement {
+/**
+ * The way out to the real race, and the small print that says this is a game: the Register link
+ * and the arcade-interpretation line. Both follow the course on offer (`paint`): the game's own
+ * words and the Winters links, or the event's own page and the club that puts it on.
+ */
+function realRaceNodes(handlers: ScreenHandlers): {
+  readonly register: HTMLAnchorElement;
+  /** The quiet link to the picked race's own page; hidden when it is the Winters Road Race itself. */
+  readonly about: HTMLElement;
+  readonly fine: HTMLElement;
+  paint(id: CourseId): void;
+} {
+  const register = el('a', 'btn link', COPY.registerCta);
+  register.target = '_blank';
+  register.rel = 'noopener';
+  register.href = realRace().register;
+  register.addEventListener('click', () => handlers.onRegister());
+  const aboutLink = el('a', '');
+  aboutLink.target = '_blank';
+  aboutLink.rel = 'noopener';
+  const about = el('p', 'about-race', aboutLink);
   const link = el('a', '', COPY.courseLink);
-  link.href = LINKS.course;
   link.target = '_blank';
   link.rel = 'noopener';
-  return el('p', 'fine', COPY.disclaimer, ' ', link, '.');
+  const text = document.createTextNode('');
+  const credit = document.createTextNode('');
+  const fine = el('p', 'fine', text, ' ', link, '.', credit);
+  const paint = (id: CourseId): void => {
+    const event = handlers.courses.find((c) => c.id === id)?.labels.about;
+    const real = realRace(event);
+    // Register stays the Winters Road Race's; the race on offer has its own small link.
+    about.hidden = !event;
+    if (event) {
+      aboutLink.href = real.course;
+      aboutLink.textContent = COPY.aboutRace(event.event);
+    }
+    link.href = real.course;
+    text.data = real.fine;
+    credit.data = real.credit === null ? '' : ` ${real.credit}`;
+  };
+  paint(handlers.selected());
+  return { register, about, fine, paint };
 }
 
 function copyLinkButton(): HTMLButtonElement {
@@ -249,6 +290,20 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   return screen;
 }
 
+/** An event on the title: the courses that share it, and the one on offer in it. */
+interface EventGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly courses: CourseChoice[];
+  /** The event is the one the game puts first: its row says so. */
+  readonly featured: boolean;
+  active: CourseId;
+}
+
+/** What a course is called among its event's: its variant, or its choice's name. */
+const variantName = (course: CourseChoice): string =>
+  course.event?.variant ?? course.labels.choice.name;
+
 /** Before play: what this is, which course to ride, how to play, and the link to the real race. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   const { courses } = handlers;
@@ -257,11 +312,36 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   const blurb = el('p', 'blurb');
   const wind = el('p', 'wind-line');
   // How many laps: a pick of its own, for a course that can be raced over more than one.
+  const real = realRaceNodes(handlers);
   let laps = handlers.laps?.() ?? 1;
+  let chosen = handlers.lapsChosen?.() ?? true;
   const offered = (course: CourseChoice): readonly number[] =>
     handlers.onLaps && course.laps && course.laps.length > 1 ? course.laps : [];
-  const lapsOf = (course: CourseChoice): number => (offered(course).includes(laps) ? laps : 1);
-  const lengths = courses.map(() => el('span', 'choice-length'));
+  const lapsOf = (course: CourseChoice): number => {
+    const want = chosen ? laps : (course.defaultLaps ?? 1);
+    return offered(course).includes(want) ? want : 1;
+  };
+  // The picker offers events: courses that name the same event are one row, told apart on the line below.
+  const groups: EventGroup[] = [];
+  for (const course of courses) {
+    const id = course.event?.id ?? course.id;
+    const group = groups.find((g) => g.id === id);
+    if (group) group.courses.push(course);
+    else {
+      groups.push({
+        id,
+        name: course.event?.name ?? course.labels.choice.name,
+        courses: [course],
+        featured: course.event?.featured === true,
+        active: course.id,
+      });
+    }
+  }
+  const groupOf = (id: CourseId): EventGroup =>
+    groups.find((g) => g.courses.some((c) => c.id === id)) as EventGroup;
+  const courseOn = (group: EventGroup): CourseChoice =>
+    group.courses.find((c) => c.id === group.active) as CourseChoice;
+  const lengths = groups.map(() => el('span', 'choice-length'));
   const lapCounts = [...new Set(courses.flatMap(offered))].sort((a, b) => a - b);
   const lapButtons = lapCounts.map((count) => {
     const button = el('button', 'btn lap', String(count));
@@ -270,27 +350,47 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     button.addEventListener('click', () => pickLaps(count));
     return button;
   });
+  // The variants of an event with more than one, a button each; only the picked event's are shown.
+  const variantButtons = groups.flatMap((group) =>
+    group.courses.length < 2
+      ? []
+      : group.courses.map((course) => {
+          const button = el('button', 'btn lap variant', variantName(course));
+          button.type = 'button';
+          button.addEventListener('click', () => pick(course.id));
+          return { group, course, button };
+        }),
+  );
   const lapsRow =
-    lapCounts.length > 0
-      ? el('div', 'laps', el('span', 'laps-label', COPY.laps), ...lapButtons)
+    lapCounts.length > 0 || variantButtons.length > 0
+      ? el(
+          'div',
+          variantButtons.length > 0 ? 'laps with-variants' : 'laps',
+          ...variantButtons.map((v) => v.button),
+          ...(lapCounts.length > 0 ? [el('span', 'laps-label', COPY.laps)] : []),
+          ...lapButtons,
+        )
       : null;
-  const buttons = courses.map((course, i) => {
+  const buttons = groups.map((group, i) => {
     const button = el(
       'button',
       'btn choice',
-      el('span', 'choice-name', course.labels.choice.name),
+      el('span', 'choice-name', group.name),
       el('span', 'choice-sep', ' · '),
       lengths[i] as HTMLElement,
+      ...(group.featured ? [el('span', 'choice-tag', COPY.featured)] : []),
     );
     button.type = 'button';
     button.addEventListener('click', () => {
-      pick(course.id);
-      handlers.onStart(course.id);
+      pick(group.active);
+      handlers.onStart(group.active);
     });
     return button;
   });
   // The BOOST row says where boosts come from on the course on offer, so it follows the pick.
   let boostRow: Text | null = null;
+  // The first showing is the course already on offer: only a later move is a highlight to follow.
+  let titleReady = false;
   const howto = el(
     'ul',
     'howto',
@@ -300,30 +400,38 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       return el('li', '', el('b', '', name), words);
     }),
   );
-  /** Each race's length and the lap buttons, as the pick of laps stands. The row is always in view. */
+  /** Each event's length and the lap buttons, as the pick of laps stands. The line is always in view. */
   function showLaps(): void {
-    courses.forEach((course, i) => {
+    groups.forEach((group, i) => {
+      const course = courseOn(group);
       const count = lapsOf(course);
       const { length, longer } = course.labels.choice;
-      // The whole race's time: the course's own words for that many laps.
+      // The whole race's time: the course's own words for that many laps (the laps themselves are the line below's).
       (lengths[i] as HTMLElement).textContent =
-        count > 1 ? `${count} laps · ${longer?.[count] ?? `${count} × ${length}`}` : length;
+        count > 1 ? (longer?.[count] ?? `${count} × ${length}`) : length;
     });
+    const on = courses.find((course) => course.id === picked);
     lapCounts.forEach((count, i) => {
       const button = lapButtons[i] as HTMLButtonElement;
-      button.classList.toggle('selected', count === laps);
-      button.setAttribute('aria-pressed', String(count === laps));
+      // The buttons say the laps of the course on offer; one it cannot be ridden over is dimmed
+      // (a tap on it moves to a course that can).
+      const shown = on ? lapsOf(on) : laps;
+      button.classList.toggle('selected', count === shown);
+      button.classList.toggle('off', !!on && count > 1 && !offered(on).includes(count));
+      button.setAttribute('aria-pressed', String(count === shown));
     });
   }
-  /** Laps belong to a circuit: a pick made while another course is on offer moves the offer to it. */
+  /** Laps belong to a circuit: a pick made while another course is on offer moves the offer to it, in its own event first. */
   function pickLaps(count: number): void {
     const on = courses.find((course) => course.id === picked);
     const circuit =
       on && offered(on).includes(count)
         ? on
-        : courses.find((course) => offered(course).includes(count));
+        : (on && groupOf(on.id).courses.find((course) => offered(course).includes(count))) ||
+          courses.find((course) => offered(course).includes(count));
     if (!circuit) return;
     laps = count;
+    chosen = true;
     handlers.onLaps?.(count);
     if (circuit.id === picked) showLaps();
     else pick(circuit.id);
@@ -331,22 +439,31 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   /** The course on offer: the highlight, the line and the blurb all follow it. */
   function pick(id: CourseId): void {
     picked = id;
+    if (titleReady) handlers.onHighlight?.(id);
+    const group = groupOf(id);
+    group.active = id;
+    real.paint(id);
     showLaps();
-    courses.forEach((course, i) => {
-      const on = course.id === id;
+    groups.forEach((g, i) => {
+      const on = g === group;
       const button = buttons[i] as HTMLButtonElement;
       button.classList.toggle('selected', on);
       button.setAttribute('aria-pressed', String(on));
-      if (on) {
-        stage.textContent = course.labels.stage;
-        blurb.textContent = course.labels.blurb;
-        wind.textContent = handlers.windLine?.(id) ?? '';
-        wind.hidden = wind.textContent === '';
-        if (boostRow) boostRow.data = boostText(id, handlers.touch === true);
-      }
     });
+    for (const v of variantButtons) {
+      v.button.hidden = v.group !== group;
+      v.button.classList.toggle('selected', v.course.id === id);
+      v.button.setAttribute('aria-pressed', String(v.course.id === id));
+    }
+    const course = courseOn(group);
+    stage.textContent = course.labels.stage;
+    blurb.textContent = course.labels.blurb;
+    wind.textContent = handlers.windLine?.(id) ?? '';
+    wind.hidden = wind.textContent === '';
+    if (boostRow) boostRow.data = boostText(id, handlers.touch === true);
   }
   pick(picked);
+  titleReady = true;
   const screen = el(
     'section',
     'screen',
@@ -362,8 +479,8 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       el('div', 'choices', ...buttons),
       ...(lapsRow ? [lapsRow] : []),
       el('p', 'keys', COPY.keys),
-      el('div', 'row', registerLink(handlers), ...optional(feedbackLink(handlers))),
-      disclaimer(),
+      el('div', 'row', real.register, ...optional(feedbackLink(handlers))),
+      real.fine,
     ),
   );
   // Arrows move the pick; Space and Enter start it, but never from a key that was already down
@@ -371,13 +488,24 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   // The arrows move the pick, so arrow-then-Enter is a choice; mashing Space is not.
   const gate = createPressGate({ mashKey: /^(Space| )$/ });
   let wasShown = false;
+  /** Up and down: to the next event, on the variant it was last left on. */
   const move = (step: number): void => {
-    const at = courses.findIndex((course) => course.id === picked);
-    const next = courses[(at + step + courses.length) % courses.length];
+    const at = groups.indexOf(groupOf(picked));
+    const next = groups[(at + step + groups.length) % groups.length];
     if (!next) return;
-    pick(next.id);
+    pick(next.active);
+    const row = buttons[groups.indexOf(next)] as HTMLButtonElement;
     const focused = buttons.findIndex((b) => b === document.activeElement);
-    if (focused >= 0) buttons[courses.indexOf(next)]?.focus({ preventScroll: true });
+    if (focused >= 0) row.focus({ preventScroll: true });
+    // A list longer than its box scrolls inside it: the picked row stays in view.
+    if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+  };
+  /** Left and right: to the next variant of the event; an event with only one has none, so they move as up and down. */
+  const moveAcross = (step: number): void => {
+    const { courses: variants } = groupOf(picked);
+    if (variants.length < 2) return move(step);
+    const at = variants.findIndex((c) => c.id === picked);
+    pick((variants[(at + step + variants.length) % variants.length] as CourseChoice).id);
   };
   const onKey = (event: KeyboardEvent): void => {
     if (!screen.isConnected) {
@@ -386,14 +514,12 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     }
     wasShown = true;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const arrow = ['ArrowDown', 'ArrowRight'].includes(event.key)
-      ? 1
-      : ['ArrowUp', 'ArrowLeft'].includes(event.key)
-        ? -1
-        : 0;
-    if (arrow !== 0) {
+    const across = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    const arrow = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (arrow !== 0 || across !== 0) {
       event.preventDefault();
-      move(arrow);
+      if (arrow !== 0) move(arrow);
+      else moveAcross(across);
       return;
     }
     // A digit picks that many laps of the circuit.
@@ -412,8 +538,8 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
     // Also stops a focused button turning the same key into a second start.
     event.preventDefault();
     window.removeEventListener('keydown', onKey);
-    const course = focusedChoice >= 0 ? courses[focusedChoice] : undefined;
-    handlers.onStart(course ? course.id : picked);
+    const group = focusedChoice >= 0 ? groups[focusedChoice] : undefined;
+    handlers.onStart(group ? group.active : picked);
   };
   window.addEventListener('keydown', onKey);
   return screen;
@@ -473,6 +599,7 @@ export function resultsScreen(
   const replay = button(COPY.replay, () => {
     if (gate.open()) handlers.onReplay();
   });
+  const real = realRaceNodes(handlers);
   const screen = el(
     'section',
     'screen',
@@ -486,14 +613,9 @@ export function resultsScreen(
         : []),
       board(results),
       replay,
-      el(
-        'div',
-        'row',
-        registerLink(handlers),
-        copyLinkButton(),
-        ...optional(feedbackLink(handlers)),
-      ),
-      disclaimer(),
+      el('div', 'row', real.register, copyLinkButton(), ...optional(feedbackLink(handlers))),
+      real.about,
+      real.fine,
     ),
   );
   queueMicrotask(() => replay.focus({ preventScroll: true }));

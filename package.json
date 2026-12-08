@@ -25,6 +25,7 @@
     "format:check": "prettier --check .",
     "size": "node scripts/check-size.mjs",
     "balance": "node scripts/balance.mjs",
+    "course:draft": "node scripts/course-draft.mjs",
     "styles": "node scripts/styles.mjs",
     "league": "node scripts/league.mjs",
     "b4:measure": "node scripts/b4-measure.mjs",

@@ -1,0 +1,160 @@
+import type { Lake, SetPiece } from '../track/course';
+import type { SectorConfig } from '../track/types';
+import { findCorners } from './corners';
+import { chooseKomClimb } from './kom';
+import { buildSectors, realToGame, sectorLengths, type SectorLength } from './mapping';
+import { applyOverrides } from './overrides';
+import { placeStock, positionOf } from './pieces';
+import { resolveFacts, type CourseSource, type EventCard, type SectionKind } from './source';
+import type { RoadFile } from './types';
+
+/** Bump when a rule changes, so a draft says which compiler wrote it. */
+const METRES_PER_MILE = 1609.344;
+
+export const GENERATOR = 'course-draft/1';
+
+export interface CompileInput {
+  readonly source: CourseSource;
+  /** The road the sectors map onto: the lap resampled from the route, or a shipped road file. */
+  readonly road: RoadFile;
+  /** SHA-256 of the route file and of the course file, as hex. */
+  readonly hashes: { readonly route: string; readonly course: string };
+}
+
+export interface Draft {
+  readonly generator: string;
+  readonly inputs: { readonly routeSha256: string; readonly courseSha256: string };
+  readonly id: string;
+  readonly event: Omit<EventCard, 'source'>;
+  readonly direction: string;
+  readonly lapRealM: number;
+  readonly lapGameM: number;
+  readonly sectors: readonly SectorConfig[];
+  /** The sectors a floor (a climb's rank, the feed piece) made longer than the density gives. */
+  readonly lengthened: readonly SectorLength[];
+  readonly pieces: readonly SetPiece[];
+  /** Reservoirs and lakes beside the road, in game metres; none if the course file has none. */
+  readonly water: readonly Lake[];
+  /** What the rules could not place, and why. */
+  readonly skipped: readonly string[];
+  /** Choices the rules made that a person should know of. */
+  readonly notes: readonly string[];
+  /** The sections the sectors came from, with the names and kinds a person reads. */
+  readonly sections: readonly { id: string; name: string; kind: SectionKind }[];
+  readonly climbs: readonly { id: string; name: string; footM: number; summitM: number }[];
+  readonly landmarks: readonly { id: string; name: string; realM: number }[];
+  /** Real metres in one of the course's own miles: the organizer's mile stretched over the measured route. */
+  readonly metresPerMile: number;
+  /** Where the race is won. It need not be the lap line. */
+  readonly finish: {
+    readonly realM: number;
+    readonly gameM: number;
+    readonly lapLineGameM: number;
+  };
+  readonly corners: readonly {
+    readonly realM: number;
+    readonly gameM: number;
+    readonly turnDeg: number;
+  }[];
+  /** Every named feature a hand touch may anchor to. */
+  readonly anchors: Readonly<Record<string, { readonly realM: number; readonly gameM: number }>>;
+}
+
+const isClimbKind = (kind: SectionKind | undefined): boolean =>
+  kind === 'climb' || kind === 'kicker';
+
+/** The climb and kicker sectors as game-metre ranges, adjoining ones joined. */
+function climbRanges(
+  sectors: readonly SectorConfig[],
+  kinds: ReadonlyMap<string, SectionKind>,
+): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const s of sectors) {
+    if (!isClimbKind(kinds.get(s.name))) continue;
+    const last = ranges[ranges.length - 1];
+    if (last && last[1] === s.gameStart) last[1] = s.gameEnd;
+    else ranges.push([s.gameStart, s.gameEnd]);
+  }
+  return ranges;
+}
+
+/** The draft course: sectors from the table, stock pieces by rule, then the hand touches. Deterministic. */
+export function compileDraft({ source, road, hashes }: CompileInput): Draft {
+  const facts = resolveFacts(source, road.length_m);
+  const sectors = buildSectors(facts, road);
+  const toGame = (realM: number): number => Math.round(realToGame(sectors, realM));
+  const lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
+
+  const main = facts.climbs.find((c) => c.main);
+  if (!main) throw new RangeError('course: no main climb');
+  const kom = chooseKomClimb(facts.climbs, facts.finishM);
+  const kinds = new Map(facts.sections.map((s) => [s.id, s.kind]));
+  const stretches: [number, number][] = [];
+  for (const s of sectors) {
+    const kind = kinds.get(s.name);
+    if (kind !== 'rolling' && kind !== 'false-flat') continue;
+    const last = stretches[stretches.length - 1];
+    if (last && last[1] === s.gameStart) last[1] = s.gameEnd;
+    else stretches.push([s.gameStart, s.gameEnd]);
+  }
+  const marked = facts.junctions.map((j) => j.atM);
+  const corners = findCorners(road, marked)
+    .filter((c) => c.atM < facts.lapM)
+    .map((c) => ({ realM: c.atM, gameM: toGame(c.atM), turnDeg: Math.round(c.turnDeg) }));
+
+  const { pieces: stock, skipped } = placeStock({
+    lap: lapGameM,
+    finish: toGame(facts.finishM),
+    feedEnd: toGame(facts.feedM),
+    kom: { at: toGame(kom.climb.summitM), label: `KOM · ${kom.climb.name.toUpperCase()}` },
+    mainFoot: toGame(main.footM),
+    corners: corners.map((c) => c.gameM),
+    stretches,
+    climbs: climbRanges(sectors, kinds),
+  });
+
+  const gameAt = (name: string): number => {
+    const real = facts.features[name];
+    if (real === undefined) throw new RangeError(`override: no feature "${name}"`);
+    return toGame(real);
+  };
+  const pieces = applyOverrides(stock, source.overrides, gameAt).sort(
+    (a, b) => positionOf(a) - positionOf(b) || a.id.localeCompare(b.id),
+  );
+
+  const { name, promoter, place, since, link } = source.event;
+  return {
+    generator: GENERATOR,
+    inputs: { routeSha256: hashes.route, courseSha256: hashes.course },
+    id: source.id,
+    event: { name, promoter, place, since, link },
+    direction: source.route.direction,
+    lapRealM: facts.lapM,
+    lapGameM,
+    sectors,
+    lengthened: sectorLengths(facts).filter((l) => l.floor !== undefined),
+    pieces,
+    water: source.water.map((w) => ({
+      id: w.id,
+      name: w.name,
+      side: w.side,
+      from: toGame(w.from),
+      to: toGame(w.to),
+      shore: w.shore.map(([m, near, far]) => [toGame(m), near, far] as const),
+    })),
+    sections: facts.sections.map(({ id, name, kind }) => ({ id, name, kind })),
+    climbs: facts.climbs.map(({ id, name, footM, summitM }) => ({ id, name, footM, summitM })),
+    landmarks: facts.landmarks.map((l) => ({ id: l.id, name: l.name, realM: l.atM })),
+    metresPerMile: source.units === 'miles' ? facts.lapM / source.route.lapLength : METRES_PER_MILE,
+    skipped,
+    notes: kom.note ? [kom.note] : [],
+    finish: { realM: facts.finishM, gameM: toGame(facts.finishM), lapLineGameM: lapGameM },
+    corners,
+    anchors: Object.fromEntries(
+      Object.entries(facts.features).map(([name, realM]) => [
+        name,
+        { realM, gameM: toGame(realM) },
+      ]),
+    ),
+  };
+}

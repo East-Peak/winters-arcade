@@ -97,6 +97,16 @@ describe('the remembered number of laps', () => {
     expect(createLapsPick(store).get()).toBe(3);
   });
 
+  it('says whether a pick was ever made, so a course can have its own default until then', () => {
+    const store = memory();
+    const laps = createLapsPick(store);
+    expect(laps.chosen()).toBe(false);
+    laps.set(1);
+    expect(laps.chosen()).toBe(true);
+    expect(createLapsPick(store).chosen()).toBe(true);
+    expect(createLapsPick(memory('"3"')).chosen()).toBe(false);
+  });
+
   it('ignores anything stored that is not a small whole number, and works without storage', () => {
     for (const bad of ['"3"', '0', '2.5', '99', 'null', 'x']) {
       expect(createLapsPick(memory(bad)).get()).toBe(1);

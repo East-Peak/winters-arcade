@@ -2,6 +2,7 @@ import profile from '../../data/course-profile.json';
 import { buildTrack } from '../build';
 import { freezeCourse, type CourseDefinition, type CourseId } from '../course';
 import type { CoursePoint, Track, TrackConfig } from '../types';
+import { BERKELEY_COURSE, BERKELEY_ROAD } from './berkeley';
 import { SLICE_COURSE } from './slice';
 import { WINTERS_COURSE } from './winters';
 
@@ -12,15 +13,86 @@ import { WINTERS_COURSE } from './winters';
 const COURSES: Readonly<Record<CourseId, CourseDefinition>> = {
   slice: SLICE_COURSE,
   winters: WINTERS_COURSE,
+  berkeley: BERKELEY_COURSE,
 };
 
+/** The road each course is built on: the shipped loop for the first two, the compiler's own for the rest. */
+const ROADS: Readonly<Record<CourseId, readonly CoursePoint[]>> = {
+  slice: profile.points,
+  winters: profile.points,
+  berkeley: BERKELEY_ROAD,
+};
+
+/** The road points a course is built on. */
+export function courseRoad(id: CourseId): readonly CoursePoint[] {
+  const road = ROADS[id];
+  if (!road) throw new RangeError(`unknown course "${String(id)}"`);
+  return road;
+}
+
 export const COURSE_IDS: readonly CourseId[] = Object.keys(COURSES) as CourseId[];
+
+/**
+ * The courses the balance targets and the league are set for. A tool that measures "every course"
+ * by default takes these; a course not listed (Berkeley, for now) is still measured when named.
+ */
+export const COURSES_WITH_TARGETS: readonly CourseId[] = COURSE_IDS.filter(
+  (id) => id !== 'berkeley',
+);
 
 /** The course a bare `buildTrack` call rides, and the one the lab and goldens use unless told otherwise. */
 export const DEFAULT_COURSE_ID: CourseId = 'slice';
 
-/** The order the title offers the courses in: the full lap first, and it is the first pick. */
-export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice'];
+/** The order the title offers the courses in: the full lap first (it is the first pick), the Cantelow cut, then Berkeley. */
+export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice', 'berkeley'];
+
+/**
+ * The title's event for each course: courses naming the same event are one row there, told apart by
+ * their variant. Cantelow is a cut of the Winters race, so it is grouped under it; it stays its own
+ * course in every other way. Kept here, not in the course definitions, which the goldens fingerprint.
+ */
+export interface PickerEvent {
+  readonly id: string;
+  readonly name: string;
+  /** What the course is called among its event's, on the picker's line; absent: its choice's name. */
+  readonly variant?: string;
+  /** The event the game puts first and picks for a first visit: the owner's own race. */
+  readonly featured?: boolean;
+}
+const PICKER_EVENTS: Readonly<Record<string, PickerEvent>> = Object.freeze({
+  winters: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'FULL LAP', featured: true }),
+  slice: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'CANTELOW', featured: true }),
+  berkeley: Object.freeze({ id: 'berkeley-hills', name: 'BERKELEY HILLS' }),
+});
+
+/** The course a first visit starts on: the featured event's first course, else the first in the picker. */
+export function featuredCourse(): CourseId {
+  return (
+    PICKER_ORDER.find((id) => PICKER_EVENTS[id]?.featured === true) ?? (PICKER_ORDER[0] as CourseId)
+  );
+}
+
+/** The event a course is offered under on the title. */
+export function pickerEvent(id: CourseId): PickerEvent | undefined {
+  return PICKER_EVENTS[id];
+}
+
+/**
+ * The tune each course plays unless the player picks another. Kept here, not in the course
+ * definitions, which the goldens fingerprint. Berkeley uses tune b until one is written for it.
+ */
+/** A tune's name, as the audio module spells them (the track code does not import it). */
+type TuneName = 'a' | 'b' | 'c';
+const COURSE_TUNES: Readonly<Record<string, TuneName>> = Object.freeze({
+  winters: 'a',
+  slice: 'a',
+  berkeley: 'b',
+});
+
+/** The tune a course plays by default. */
+export function courseTune(id: CourseId): TuneName {
+  return COURSE_TUNES[id] ?? 'a';
+}
 
 /** How many laps a circuit may be raced over. A road that does not close is ridden once. */
 const CIRCUIT_LAPS: readonly number[] = Object.freeze([1, 2, 3]);
@@ -54,7 +126,7 @@ export function trackConfig(id: CourseId, laps?: number): TrackConfig {
 
 export const DEFAULT_TRACK_CONFIG: TrackConfig = trackConfig(DEFAULT_COURSE_ID);
 
-/** The track for a course, built from the whole loop's profile. */
+/** The track for a course, built from its own road. */
 export function loadTrack(id: CourseId, laps?: number): Track {
-  return buildTrack(profile.points as readonly CoursePoint[], trackConfig(id, laps));
+  return buildTrack(courseRoad(id), trackConfig(id, laps));
 }

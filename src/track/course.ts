@@ -62,6 +62,21 @@ export interface Finish {
   readonly at: number;
 }
 
+/**
+ * A body of open water beside the road (a reservoir): the stretch of lap it lies along (lap
+ * metres), the side of the road, and, at places along the stretch, how far the near shore and the
+ * far shore are from the road's centerline (metres). Scenery only: nothing in a race reads it.
+ */
+export interface Lake {
+  readonly id: string;
+  readonly name: string;
+  readonly side: 'left' | 'right';
+  readonly from: number;
+  readonly to: number;
+  /** [lap metre, metres to the near shore, metres to the far shore], in order from `from` to `to`. */
+  readonly shore: readonly (readonly [number, number, number])[];
+}
+
 /** A place named by a piece of the course: its id, and which mark of it (a piece with one place needs none). */
 export interface Landmark {
   readonly piece: string;
@@ -83,7 +98,7 @@ export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
 /** The courses the game ships. Add one here, and in `courses/index.ts`. */
-export type CourseId = 'slice' | 'winters';
+export type CourseId = 'slice' | 'winters' | 'berkeley';
 
 /** How a race on the course begins: a rolling start, the riders already moving. */
 export interface StartConfig {
@@ -108,6 +123,22 @@ export interface LessonConfig {
   readonly quietUntil: number;
 }
 
+/**
+ * The real race a course is made after: who puts it on, where its own page is, and the credit its
+ * road data asks for. A course without it (Winters) has the game's own links and words.
+ */
+export interface CourseAbout {
+  readonly event: string;
+  /** The club that puts the race on. */
+  readonly promoter: string;
+  readonly place: string;
+  readonly since: string;
+  /** The event's own page: where "the real race" leads. */
+  readonly link: string;
+  /** The credit line the road data's license asks for, shown with the small print. */
+  readonly credit: string;
+}
+
 /** What the screens say about a course. Every word of it comes from here. */
 export interface CourseLabels {
   /** The title screen's line under the logo. */
@@ -123,6 +154,8 @@ export interface CourseLabels {
   };
   /** The climb card as the rider reaches the climb: its name, and the small print. */
   readonly card: { readonly name: string; readonly facts: string };
+  /** The real race and who runs it; absent for a course whose links are the game's own. */
+  readonly about?: CourseAbout;
 }
 
 /**
@@ -156,6 +189,14 @@ export interface CourseDefinition {
    * answer it. Absent: it does not, and the race is exactly as it was before tactics (the slice).
    */
   readonly tactics?: boolean;
+  /**
+   * Where the computer riders' decisive attacks are placed (their script's "kom" mark), when that
+   * is not the first KOM: a course whose finish stands on its big climb names the finish.
+   * Absent, or naming a piece the course does not have: the earliest KOM, as always.
+   */
+  readonly decisive?: Landmark;
+  /** Reservoirs and lakes beside the road, drawn as scenery; absent means none. */
+  readonly water?: readonly Lake[];
 }
 
 /**
@@ -183,6 +224,7 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
         }),
       }),
       card: Object.freeze({ ...course.labels.card }),
+      ...(course.labels.about && { about: Object.freeze({ ...course.labels.about }) }),
     }),
     start: Object.freeze({ ...course.start }),
     lesson: Object.freeze({ ...course.lesson }),
@@ -202,6 +244,17 @@ export function freezeCourse(course: CourseDefinition): CourseDefinition {
         musette: Object.freeze({ ...course.wild.musette }),
       }),
     }),
+    ...(course.water && {
+      water: Object.freeze(
+        course.water.map((l) =>
+          Object.freeze({
+            ...l,
+            shore: Object.freeze(l.shore.map((r) => Object.freeze([...r] as const))),
+          }),
+        ),
+      ),
+    }),
+    ...(course.decisive && { decisive: Object.freeze({ ...course.decisive }) }),
     ...(course.taper && {
       taper: Object.freeze({
         fullUntil: Object.freeze({ ...course.taper.fullUntil }),
@@ -239,7 +292,7 @@ export function lapNumber(course: CourseDefinition, s: number): number {
 }
 
 /** Where a landmark stands, in lap metres. Throws on a piece or mark the course does not have. */
-function landmarkAt(course: CourseDefinition, { piece, mark }: Landmark): number {
+export function landmarkAt(course: CourseDefinition, { piece, mark }: Landmark): number {
   const found = course.pieces.find((p) => p.id === piece);
   if (!found) throw new RangeError(`course: taper names "${piece}", which is not a piece`);
   const at = (found as unknown as Record<string, unknown>)[mark ?? 'at'];
@@ -458,6 +511,34 @@ export function validateCourse(course: CourseDefinition): void {
     const full = landmarkAt(course, course.taper.fullUntil);
     const zero = landmarkAt(course, course.taper.zeroAt);
     if (!(full < zero)) throw new RangeError('course: the taper must fall after it is full');
+  }
+  for (const lake of course.water ?? []) {
+    const what = `course: water "${lake.id}"`;
+    if (lake.side !== 'left' && lake.side !== 'right') {
+      throw new RangeError(`${what} needs a side, left or right`);
+    }
+    if (!(lake.from >= 0 && lake.from < lake.to && lake.to <= length)) {
+      throw new RangeError(`${what} must lie within one lap (0 to ${length}), from before to`);
+    }
+    let last = -Infinity;
+    for (const [at, near, far] of lake.shore) {
+      if (!(at >= lake.from && at <= lake.to && at > last)) {
+        throw new RangeError(`${what} has its shore rows off the stretch or not in order`);
+      }
+      if (!(near >= 0 && far > near)) {
+        throw new RangeError(`${what} needs the far shore beyond the near one`);
+      }
+      last = at;
+    }
+  }
+  if (course.decisive) {
+    const { piece, mark } = course.decisive;
+    const found = course.pieces.find((p) => p.id === piece) as Record<string, unknown> | undefined;
+    if (!found || typeof found[mark ?? 'at'] !== 'number') {
+      throw new RangeError(
+        `course: decisive names "${piece}"${mark ? ` (${mark})` : ''}, which the course does not have`,
+      );
+    }
   }
   if (pieces(course, 'finish').length !== 1) {
     throw new RangeError('course: exactly one finish is required');

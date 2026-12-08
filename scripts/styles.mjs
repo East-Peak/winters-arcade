@@ -35,9 +35,9 @@ const server = await createServer({
 
 try {
   const { STYLES, styleRows, renderStyleTable } = await server.ssrLoadModule('/src/lab/styles.ts');
-  const { COURSE_IDS } = await server.ssrLoadModule('/src/track/index.ts');
+  const { COURSE_IDS, COURSES_WITH_TARGETS } = await server.ssrLoadModule('/src/track/index.ts');
   if (!Number.isInteger(races) || races < 1) throw new Error('--races needs a positive integer');
-  const courses = flag('--course', null)?.split(',') ?? [...COURSE_IDS];
+  const courses = flag('--course', null)?.split(',') ?? [...COURSES_WITH_TARGETS];
   const styles = flag('--style', null)?.split(',') ?? [...STYLES];
   for (const c of courses) if (!COURSE_IDS.includes(c)) throw new Error(`unknown course "${c}"`);
   for (const s of styles) if (!STYLES.includes(s)) throw new Error(`unknown style "${s}"`);

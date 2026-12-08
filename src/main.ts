@@ -1,6 +1,6 @@
 import './ui/style.css';
 import { createAudioEngine } from './audio';
-import { parseTune } from './audio/tune';
+import { askedTune, parseTune } from './audio/tune';
 import { SILENT, type AudioPort } from './audioPort';
 import { autopilot, putInFront } from './app/autopilot';
 import {
@@ -55,7 +55,16 @@ import { lookBackWanted, stepLookBack } from './render/lookBack';
 import { GameScene } from './render/scene';
 import { pickWind, TUNING, type Wind } from './sim';
 import { drawWild, MUSETTES, type Musette, type Wild } from './track/wild';
-import { COURSE_IDS, courseDefinition, lapChoices, PICKER_ORDER, type CourseId } from './track';
+import {
+  COURSE_IDS,
+  courseDefinition,
+  courseTune,
+  featuredCourse,
+  lapChoices,
+  PICKER_ORDER,
+  pickerEvent,
+  type CourseId,
+} from './track';
 import type { CourseLabels } from './track/course';
 import { createBodyLayer } from './ui/bodyLayer';
 import { parseEmptySound } from './ui/emptyPush';
@@ -65,6 +74,7 @@ import { createFlyMode } from './ui/flyMode';
 import { createHud } from './ui/hud';
 import { createMuteButton } from './ui/muteButton';
 import { createMusicChoice } from './ui/musicChoice';
+import { createMusicPick } from './ui/musicPick';
 import { createOffChoice } from './ui/offChoice';
 import { createPauseButton } from './ui/pauseButton';
 import { trackKeys } from './ui/pressGate';
@@ -131,16 +141,17 @@ screens.className = 'screens-layer';
 const mute = createMuteButton(
   createOffChoice(browserStore('winters-arcade.sound-off'), (off) => audio.setMuted(off)),
 );
-const music = createMusicChoice(browserStore('winters-arcade.music-off'), audio);
+const music = createMusicPick(
+  createMusicChoice(browserStore('winters-arcade.music-off'), audio),
+  browserStore('winters-arcade.music-tune'),
+  askedTune(params),
+);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
 const bests = createBests(browserStore(bestsKey(field.length)));
-const coursePick = createCoursePick(
-  browserStore('winters-arcade.course'),
-  PICKER_ORDER[0] ?? COURSE_IDS[0] ?? 'slice',
-);
+const coursePick = createCoursePick(browserStore('winters-arcade.course'), featuredCourse());
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
 const flyby = parseFlyby(params);
 const cam = parseCamera(params, DEV_AIDS);
@@ -191,8 +202,10 @@ const askedLaps = Number(params.get('laps'));
 if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedLaps))) {
   lapsPick.set(askedLaps);
 }
-const lapsOn = (id: CourseId): number =>
-  lapChoices(id).includes(lapsPick.get()) ? lapsPick.get() : 1;
+const lapsOn = (id: CourseId): number => {
+  const want = lapsPick.chosen() ? lapsPick.get() : courseDefinition(id).laps;
+  return lapChoices(id).includes(want) ? want : 1;
+};
 
 const { world, readoutsPort, reactions } = createWorlds(
   {
@@ -277,10 +290,12 @@ const game = createGame({
   courses: PICKER_ORDER.map((id) => ({
     id,
     labels: titleLabels(courseDefinition(id).labels),
+    ...(pickerEvent(id) && { event: pickerEvent(id) }),
     laps: lapChoices(id),
+    defaultLaps: courseDefinition(id).laps,
   })),
   initialCourse: world.current.courseId,
-  initialLaps: lapsPick.get(),
+  ...(lapsPick.chosen() && { initialLaps: lapsPick.get() }),
   onLaps: (laps) => lapsPick.set(laps),
   activate: (id, laps) => {
     world.activate(id, laps);
@@ -356,6 +371,7 @@ const game = createGame({
   toggleSound: mute.toggle,
   onSoundChange: mute.onChange,
   music,
+  tuneOf: courseTune,
 });
 pauseGame = () => game.pause();
 

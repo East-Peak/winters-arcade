@@ -1,0 +1,587 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "152004173fee7e297911708ad41d7d7653211b87290314db72f4c6ff856d98ce",
+    "courseSha256": "e43020cd2adf797e95d6f0c6991bf699b768cc1b0aa2494167542fa65acf94a5"
+  },
+  "id": "berkeley-hills",
+  "about": {
+    "event": "Berkeley Hills Road Race",
+    "promoter": "Berkeley Bicycle Club",
+    "place": "Orinda, CA",
+    "since": "since 1957",
+    "link": "https://berkeleyomnium.com/berkeley-hills-road-race",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Berkeley Hills Road Race · Orinda, CA",
+  "blurb": "Papa Bear to the line. Put on by the Berkeley Bicycle Club, Orinda, CA, since 1957. {riders} riders. One referee.",
+  "card": {
+    "name": "PAPA BEAR",
+    "facts": "1 MI · FINISH"
+  },
+  "sectors": [
+    {
+      "name": "san-pablo-dam-road",
+      "gameStart": 0,
+      "gameEnd": 770,
+      "realStartM": 0,
+      "realEndM": 6261,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "dam-road-descent",
+      "gameStart": 770,
+      "gameEnd": 1400,
+      "realStartM": 6261,
+      "realEndM": 8669,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "castro-ranch-road",
+      "gameStart": 1400,
+      "gameEnd": 1850,
+      "realStartM": 8669,
+      "realEndM": 12361,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "alhambra-valley-road",
+      "gameStart": 1850,
+      "gameEnd": 2380,
+      "realStartM": 12361,
+      "realEndM": 16695,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "bear-creek-road",
+      "gameStart": 2380,
+      "gameEnd": 2680,
+      "realStartM": 16695,
+      "realEndM": 19103,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mama-bear",
+      "gameStart": 2680,
+      "gameEnd": 2980,
+      "realStartM": 19103,
+      "realEndM": 20227,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "happy-valley",
+      "gameStart": 2980,
+      "gameEnd": 3370,
+      "realStartM": 20227,
+      "realEndM": 23438,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "papa-bear",
+      "gameStart": 3370,
+      "gameEnd": 3870,
+      "realStartM": 23438,
+      "realEndM": 25043,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "briones-descent",
+      "gameStart": 3870,
+      "gameEnd": 5080,
+      "realStartM": 25043,
+      "realEndM": 29699,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "baby-bear",
+      "gameStart": 5080,
+      "gameEnd": 5230,
+      "realStartM": 29699,
+      "realEndM": 30116,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.7,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 390
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 860,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2060,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 2270
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2660,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 2980,
+      "label": "KOM · MAMA BEAR"
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3070,
+      "handUp": 3220,
+      "end": 3370
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 3470
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 3530,
+      "to": 3630
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 3870
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3980,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 4460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5060,
+      "d": 2.8
+    }
+  ],
+  "water": [
+    {
+      "id": "san-pablo-reservoir",
+      "name": "San Pablo Reservoir",
+      "side": "right",
+      "from": 61,
+      "to": 1094,
+      "shore": [
+        [
+          61,
+          600,
+          800
+        ],
+        [
+          86,
+          400,
+          600
+        ],
+        [
+          111,
+          260,
+          460
+        ],
+        [
+          135,
+          190,
+          310
+        ],
+        [
+          160,
+          160,
+          290
+        ],
+        [
+          184,
+          270,
+          490
+        ],
+        [
+          209,
+          320,
+          470
+        ],
+        [
+          234,
+          260,
+          380
+        ],
+        [
+          258,
+          250,
+          600
+        ],
+        [
+          283,
+          310,
+          580
+        ],
+        [
+          307,
+          290,
+          590
+        ],
+        [
+          332,
+          230,
+          580
+        ],
+        [
+          357,
+          200,
+          630
+        ],
+        [
+          381,
+          190,
+          540
+        ],
+        [
+          406,
+          220,
+          810
+        ],
+        [
+          430,
+          250,
+          370
+        ],
+        [
+          455,
+          280,
+          730
+        ],
+        [
+          480,
+          230,
+          430
+        ],
+        [
+          504,
+          150,
+          700
+        ],
+        [
+          529,
+          130,
+          730
+        ],
+        [
+          553,
+          180,
+          780
+        ],
+        [
+          578,
+          100,
+          700
+        ],
+        [
+          603,
+          130,
+          730
+        ],
+        [
+          627,
+          190,
+          790
+        ],
+        [
+          652,
+          170,
+          770
+        ],
+        [
+          676,
+          160,
+          760
+        ],
+        [
+          701,
+          200,
+          800
+        ],
+        [
+          726,
+          260,
+          380
+        ],
+        [
+          750,
+          230,
+          830
+        ],
+        [
+          780,
+          170,
+          770
+        ],
+        [
+          833,
+          140,
+          680
+        ],
+        [
+          885,
+          80,
+          620
+        ],
+        [
+          937,
+          80,
+          550
+        ],
+        [
+          990,
+          150,
+          350
+        ],
+        [
+          1042,
+          350,
+          550
+        ],
+        [
+          1094,
+          510,
+          710
+        ]
+      ]
+    },
+    {
+      "id": "briones-reservoir",
+      "name": "Briones Reservoir",
+      "side": "right",
+      "from": 3329,
+      "to": 4820,
+      "shore": [
+        [
+          3329,
+          570,
+          770
+        ],
+        [
+          3353,
+          430,
+          630
+        ],
+        [
+          3389,
+          320,
+          520
+        ],
+        [
+          3452,
+          290,
+          490
+        ],
+        [
+          3514,
+          240,
+          360
+        ],
+        [
+          3576,
+          270,
+          500
+        ],
+        [
+          3639,
+          380,
+          500
+        ],
+        [
+          3701,
+          410,
+          570
+        ],
+        [
+          3763,
+          360,
+          640
+        ],
+        [
+          3825,
+          320,
+          580
+        ],
+        [
+          3885,
+          290,
+          610
+        ],
+        [
+          3937,
+          270,
+          600
+        ],
+        [
+          3989,
+          240,
+          610
+        ],
+        [
+          4041,
+          180,
+          710
+        ],
+        [
+          4093,
+          170,
+          690
+        ],
+        [
+          4145,
+          220,
+          590
+        ],
+        [
+          4197,
+          220,
+          580
+        ],
+        [
+          4249,
+          280,
+          480
+        ],
+        [
+          4301,
+          210,
+          330
+        ],
+        [
+          4353,
+          200,
+          370
+        ],
+        [
+          4405,
+          160,
+          760
+        ],
+        [
+          4457,
+          190,
+          390
+        ],
+        [
+          4509,
+          120,
+          720
+        ],
+        [
+          4561,
+          190,
+          790
+        ],
+        [
+          4612,
+          220,
+          820
+        ],
+        [
+          4664,
+          250,
+          450
+        ],
+        [
+          4716,
+          330,
+          930
+        ],
+        [
+          4768,
+          330,
+          860
+        ],
+        [
+          4820,
+          430,
+          580
+        ]
+      ]
+    }
+  ],
+  "decisive": {
+    "piece": "finish"
+  }
+}

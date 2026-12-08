@@ -2,11 +2,19 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { raceDistance } from '../course';
-import { COURSE_IDS, courseDefinition, lapChoices, loadTrack, PICKER_ORDER } from '.';
+import {
+  COURSE_IDS,
+  COURSES_WITH_TARGETS,
+  courseTune,
+  courseDefinition,
+  lapChoices,
+  loadTrack,
+  PICKER_ORDER,
+} from '.';
 
 describe('the course registry', () => {
   it('lists the courses, each definition carrying its own id', () => {
-    expect(COURSE_IDS).toEqual(['slice', 'winters']);
+    expect(COURSE_IDS).toEqual(['slice', 'winters', 'berkeley']);
     for (const id of COURSE_IDS) expect(courseDefinition(id).id).toBe(id);
   });
 
@@ -14,6 +22,12 @@ describe('the course registry', () => {
     const track = loadTrack('slice');
     expect(track.course).toBe(courseDefinition('slice'));
     expect(track.length).toBe(2000);
+  });
+
+  it('names the courses the balance targets are set for: all but Berkeley, which can still be named', () => {
+    expect(COURSES_WITH_TARGETS).toEqual(['slice', 'winters']);
+    for (const id of COURSES_WITH_TARGETS) expect(COURSE_IDS).toContain(id);
+    expect(COURSE_IDS).toContain('berkeley');
   });
 
   it('offers every course on the title once, the full lap first', () => {
@@ -71,5 +85,16 @@ describe('course names stay inside the registry', () => {
       /SLICE_COURSE|WINTERS_COURSE|loadSliceTrack|\bsliceTrack\b/.test(readFileSync(f, 'utf8')),
     );
     expect(offenders.map((f) => f.slice(root.length))).toEqual([]);
+  });
+});
+
+describe('the tune of each course', () => {
+  it('is tune a for Winters and Cantelow as ever, tune b for Berkeley, and not in the course data', () => {
+    expect((['winters', 'slice', 'berkeley'] as const).map((id) => courseTune(id))).toEqual([
+      'a',
+      'a',
+      'b',
+    ]);
+    for (const id of COURSE_IDS) expect(Object.keys(courseDefinition(id))).not.toContain('tune');
   });
 });

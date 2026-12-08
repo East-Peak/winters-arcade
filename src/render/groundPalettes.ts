@@ -15,6 +15,9 @@ export const GROUND_COLORS: Readonly<Record<GroundId, readonly number[]>> = {
   // Hill grass, with darker gullies in the folds.
   // [base, pale, deep, steep, gully band]
   hillGrass: [0xd2a84e, 0xe3bd62, 0xbc9a46, 0xb08c44, 0xaf8a40],
+  // Hill grass in spring (Berkeley Hills): fresh green, a paler green, deep green in the folds.
+  // [base, pale, deep, steep, gully band]
+  springGrass: [0x6f9a3a, 0x86ae4a, 0x5a8530, 0x6b7f3c, 0x4b7229],
   // Open dry pasture: gold grass, a paler gold, patches of bare tan, the steep faces.
   dryPasture: [0xcfa857, 0xdcb868, 0xbf9a64, 0xaa8847],
   // The town's lots and sidewalks: dusty tan, a paler tan, worn concrete, the steep faces.
@@ -114,7 +117,7 @@ export function groundColor(id: GroundId, x: number, z: number, slopeY: number):
     number,
   ];
   if (slopeY < STEEP) return steep;
-  if (id === 'hillGrass') {
+  if (id === 'hillGrass' || id === 'springGrass') {
     // Gullies run down the slope as dark bands, wandering with the noise.
     const along = (x * 0.8 + z * 0.6) / 48 + valueNoise(x / 80, z / 80, 9) * 1.4;
     if (along - Math.floor(along) < 0.14) return gully;

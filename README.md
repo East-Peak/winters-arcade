@@ -20,7 +20,7 @@ npm run dev        # the game, with dev aids
 npm run check      # typecheck, lint, format check and the fast tests (about 20 s)
 ```
 
-Useful address options on a dev build: `?course=winters` or `?course=slice` picks a course,
+Useful address options on a dev build: `?course=winters`, `?course=slice` or `?course=berkeley` (the Berkeley Hills Road Race, built by the course compiler; `npm run course:draft berkeley-hills` rewrites its files) picks a course,
 `?play` skips the title, `?s=1300` starts at that lap distance. `?fly` (any build) swaps the chase
 camera for a free one, for looking the world over: WASD and drag to fly, arrows to hop along the road,
 G to type a lap distance, P to save a screenshot named after the place. `?riderlab` and `?vehiclelab`

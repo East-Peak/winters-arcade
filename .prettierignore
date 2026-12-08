@@ -10,3 +10,5 @@ src/golden/winters-v*/
 check-output
 src/render/props/animals.generated.ts
 .vercel
+# The course compiler writes these, the same bytes every run (src/courseDraft/fresh.test.ts).
+courses-src/*/out/

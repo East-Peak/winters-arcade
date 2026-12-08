@@ -345,6 +345,27 @@ export function addTree(
   });
 }
 
+/**
+ * The oaks in spring leaf, for a zone that asks for it (`trees.spring`): the same trees in a
+ * fresher, darker green. A kind not listed looks as it always does.
+ */
+export const SPRING_LOOKS: Readonly<Partial<Record<TreeKind, Look>>> = {
+  valleyOak: {
+    trunk: 0x4a3622,
+    tints: [
+      { top: 0x4c8a34, under: 0x24481f },
+      { top: 0x427d2e, under: 0x1f401b },
+    ],
+  },
+  foothillOak: {
+    trunk: 0x5e4a34,
+    tints: [
+      { top: 0x5a9640, under: 0x2f5a27 },
+      { top: 0x4e8a38, under: 0x2a5023 },
+    ],
+  },
+};
+
 /** The scale, yaw and tint of the tree at grid place (i, j): the same place always draws the same tree. */
 export function treeJitter(
   kind: TreeKind,

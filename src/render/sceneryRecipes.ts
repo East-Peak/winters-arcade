@@ -25,6 +25,22 @@ const ROLLING: ZoneRecipe = recipe({
   backdrop: 'hills',
 });
 
+/**
+ * Berkeley Hills in spring, when the race is run: the East Bay hills green, with darker folds,
+ * foothill and valley oaks in fresh leaf scattered thin, a few pines. One zone for the whole lap.
+ * The reservoirs are the course's own water (`course.water`), not part of the zone.
+ */
+const EAST_BAY_OAKS: ZoneRecipe = recipe({
+  id: 'east-bay-oaks',
+  ground: 'springGrass',
+  trees: { density: 0.8, mix: { foothillOak: 3, valleyOak: 2, grayPine: 0.2 }, spring: true },
+  rows: {},
+  scrub: 0.4,
+  shoulder: { color: 0xc09b60, out: 8 },
+  roadside: [],
+  backdrop: 'hills',
+});
+
 /*
  * The full lap, from the open-map study of the real roads (OpenStreetMap and the USDA cropland
  * layer, late August). Zones are cut at game meters, read from the study's row-per-100-m data; a
@@ -474,6 +490,13 @@ const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] =
 
 /** The scenery table of a course; a course with no table here is one zone of today's look. */
 export function sceneryFor(course: CourseDefinition): SceneryTable {
+  if (course.id === 'berkeley') {
+    return makeTable(
+      [{ from: 0, to: lapLength(course), recipe: EAST_BAY_OAKS }],
+      undefined,
+      course.loop !== undefined,
+    );
+  }
   if (course.id !== 'winters') {
     return makeTable([{ from: 0, to: lapLength(course), recipe: ROLLING }]);
   }

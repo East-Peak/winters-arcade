@@ -48,6 +48,8 @@ const GOLDEN_FOLDERS: Readonly<Record<GoldenSet, string>> = {
   // intents and memory, every tick's move). winters-v1, winters-v2-wind and winters-v3 are
   // retired from the gate and kept on disk.
   winters: 'winters-v4',
+  // Berkeley has no goldens yet: no race of it is recorded, and `courseFromEnv` refuses to name it.
+  berkeley: 'berkeley-none',
 };
 
 /** A folder of goldens: each course has one. */

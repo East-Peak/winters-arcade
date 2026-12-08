@@ -9,8 +9,24 @@ import type { CourseId } from '../track/course';
 import type { PauseHandlers, ScreenHandlers } from '../ui/screens';
 import { createGame, DQ_DELAY_MS, RESULTS_DELAY_MS, type GameDeps, type GameView } from './game';
 import { createRaceReactions } from './raceEffects';
+import { COPY } from '../ui/copy';
+import { createMusicPick } from '../ui/musicPick';
+import { createOffChoice } from '../ui/offChoice';
+import { courseTune } from '../track';
 
-const tracks = { slice: loadTrack('slice'), winters: loadTrack('winters') };
+const memoryStore = () => {
+  let value: string | null = null;
+  return {
+    read: () => value,
+    write: (v: string) => void (value = v),
+  };
+};
+
+const tracks = {
+  slice: loadTrack('slice'),
+  winters: loadTrack('winters'),
+  berkeley: loadTrack('berkeley'),
+};
 const track = tracks.slice;
 const steady: Control = { steer: 0, action: false };
 
@@ -54,6 +70,7 @@ function rig(
     setSection: () => undefined,
     event: (name) => void log.push(`sound:${name}`),
     setMuted: (m) => void (muted = m),
+    setTune: (tune) => void log.push(`tune:${tune}`),
     setMusicOff: (off) => void (musicOff = off),
     get musicOff() {
       return musicOff;
@@ -90,10 +107,11 @@ function rig(
   const bodyLog: string[] = [];
   const deps: GameDeps = {
     touch: false,
-    courses: (['winters', 'slice'] as const).map((id) => ({
+    courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
       id,
       labels: tracks[id].course.labels,
       laps: lapChoices(id),
+      defaultLaps: tracks[id].course.laps,
     })),
     initialCourse: 'slice',
     ...(opts.laps !== undefined && { initialLaps: opts.laps }),
@@ -177,11 +195,11 @@ function rig(
     },
     toggleSound: () => audio.setMuted(!audio.muted),
     onSoundChange: () => () => undefined,
-    music: {
-      off: () => musicOff,
-      toggle: () => audio.setMusicOff(!musicOff),
-      onChange: () => () => undefined,
-    },
+    music: createMusicPick(
+      createOffChoice(memoryStore(), (off) => audio.setMusicOff(off)),
+      memoryStore(),
+    ),
+    tuneOf: courseTune,
   };
   const game = createGame(deps);
   const fire = (ms: number): void => {
@@ -410,12 +428,16 @@ describe('pause', () => {
     const { game, handlers, audio } = racing();
     game.pause();
     const music = handlers.pause?.music;
-    expect(music?.label()).toBe('Music on');
+    expect(music?.label()).toBe(COPY.musicCourse);
     expect(music?.off()).toBe(false);
+    // The course's own tune, then each other tune, then off.
+    music?.toggle();
+    expect(music?.label()).toBe(COPY.musicTune.b);
+    music?.toggle();
     music?.toggle();
     expect(audio.musicOff).toBe(true);
     expect(audio.muted).toBe(false);
-    expect(music?.label()).toBe('Music off');
+    expect(music?.label()).toBe(COPY.musicOff);
     expect(music?.off()).toBe(true);
     expect(handlers.pause?.sound.label()).toBe('Sound on');
   });
@@ -692,6 +714,120 @@ describe('how the controller drives the effects and the words', () => {
   });
 });
 
+describe('the world behind the title follows the highlighted course', () => {
+  const highlight = (r: ReturnType<typeof rig>, id: CourseId) =>
+    r.handlers.screen?.onHighlight?.(id);
+
+  it('is rebuilt to the highlighted course once it has rested 350 ms, not before', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.clear();
+    highlight(r, 'berkeley');
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual([]);
+    r.fire(350);
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual(['activate:berkeley:2']);
+    expect(r.game.course).toBe('berkeley');
+    // The demo rider behind the title is a new one, on the new course.
+    expect(r.log).toContain('race:new:2:berkeley');
+  });
+
+  it('builds only the course the highlight rests on, when it moves through a list', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.clear();
+    highlight(r, 'winters');
+    highlight(r, 'berkeley');
+    expect(r.live()).toBe(1);
+    r.fire(350);
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual(['activate:berkeley:2']);
+  });
+
+  it('builds nothing for the course it already has, and drops a wait it no longer needs', () => {
+    const r = rig();
+    r.game.showTitle();
+    highlight(r, 'berkeley');
+    highlight(r, 'slice');
+    expect(r.live()).toBe(0);
+  });
+
+  it('builds the right course exactly once when a race is started during the wait', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.clear();
+    highlight(r, 'berkeley');
+    r.handlers.screen?.onStart('berkeley');
+    expect(r.live()).toBe(0);
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual(['activate:berkeley:2']);
+    expect(r.game.course).toBe('berkeley');
+  });
+
+  it('builds nothing after the title is left, and nothing for a highlight made then', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('slice');
+    r.clear();
+    highlight(r, 'berkeley');
+    expect(r.live()).toBe(0);
+    expect(r.log).toEqual([]);
+  });
+
+  it('then starts that course without building it again', () => {
+    const r = rig();
+    r.game.showTitle();
+    highlight(r, 'winters');
+    r.fire(350);
+    r.clear();
+    r.handlers.screen?.onStart('winters');
+    expect(r.log.filter((l) => l.startsWith('activate'))).toEqual([]);
+  });
+
+  it('asks for the wind of the highlighted course each time', () => {
+    const r = rig();
+    r.game.showTitle();
+    const line = r.handlers.screen!.windLine!;
+    expect(line('winters')).not.toBe(line('berkeley'));
+  });
+});
+
+describe('the music of each course', () => {
+  const tunes = (log: string[]) => log.filter((l) => l.startsWith('tune:'));
+
+  it('is the course’s own tune at the start of a race: a for Cantelow, b for Berkeley', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('slice');
+    expect(tunes(r.log)).toEqual(['tune:a']);
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    r.clear();
+    r.handlers.screen?.onStart('berkeley');
+    expect(tunes(r.log)).toEqual(['tune:b']);
+  });
+
+  it('is the player’s pick on every course, told to the engine at once and played from the next start', () => {
+    const r = rig();
+    r.game.showTitle();
+    r.handlers.screen?.onStart('slice');
+    r.game.pause();
+    r.clear();
+    r.handlers.pause?.music.toggle();
+    expect(tunes(r.log)).toEqual(['tune:b']);
+    r.handlers.pause?.onQuit();
+    r.clear();
+    r.handlers.screen?.onStart('berkeley');
+    expect(tunes(r.log)).toEqual(['tune:b']);
+    r.game.pause();
+    r.handlers.pause?.music.toggle();
+    r.game.resume();
+    r.game.pause();
+    r.handlers.pause?.onQuit();
+    r.clear();
+    r.handlers.screen?.onStart('slice');
+    // Picked on Berkeley, whose own tune is b: the next after it is a.
+    expect(tunes(r.log)).toEqual(['tune:a']);
+  });
+});
+
 describe('the course picked', () => {
   /** The cups on the road are the course's own: a race made on another course shows it. */
   const cups = (race: Race): number => race.pickups.length;
@@ -703,7 +839,7 @@ describe('the course picked', () => {
     game.showTitle();
     expect(game.course).toBe('slice');
     expect(handlers.screen?.selected()).toBe('slice');
-    expect(handlers.screen?.courses.map((c) => c.id)).toEqual(['winters', 'slice']);
+    expect(handlers.screen?.courses.map((c) => c.id)).toEqual(['winters', 'slice', 'berkeley']);
   });
 
   it('makes the world the picked course before the race is made on it', () => {
@@ -834,7 +970,30 @@ describe('the number of laps', () => {
     game.showTitle();
     expect(game.laps).toBe(1);
     expect(handlers.screen?.laps?.()).toBe(1);
-    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([[1, 2, 3], [1]]);
+    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([[1, 2, 3], [1], [1, 2, 3]]);
+  });
+
+  it('gives a course its own default until the player picks: Berkeley over two laps, the rest one', () => {
+    const { game, log, handlers } = rig();
+    game.showTitle();
+    expect(handlers.screen?.lapsChosen?.()).toBe(false);
+    expect(handlers.screen?.courses.map((c) => c.defaultLaps)).toEqual([1, 1, 2]);
+    handlers.screen?.onStart('berkeley');
+    expect(game.laps).toBe(2);
+    expect(log).toContain('activate:berkeley:2');
+    game.pause();
+    handlers.pause?.onQuit();
+    handlers.screen?.onStart('winters');
+    expect(game.laps).toBe(1);
+  });
+
+  it('keeps what the player picked over any course default', () => {
+    const { game, handlers } = rig();
+    game.showTitle();
+    handlers.screen?.onLaps?.(1);
+    expect(handlers.screen?.lapsChosen?.()).toBe(true);
+    handlers.screen?.onStart('berkeley');
+    expect(game.laps).toBe(1);
   });
 
   it('makes the world the picked course over the picked laps before the race is made', () => {

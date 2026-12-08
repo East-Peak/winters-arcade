@@ -65,6 +65,14 @@ const PATCH_TINTS = [0xeed9a0, 0x7a5f3a, 0xa8895a, 0x9aa254, 0xb07a48] as const;
 /** The ditch is laid in pieces this long, metres, and holds the creek's own water colour. */
 const DITCH_STEP = 4;
 const DITCH_WATER = 0x5b8c92;
+/** The same in spring (the ground is `springGrass`): fresh green tufts, patches of green, earth and buttercup. */
+const SPRING_TUFT_TONES = [0x8bb552, 0x7aa545, 0x9cc060] as const;
+const SPRING_PATCH_TINTS = [0x9cc060, 0x4f7430, 0x8a7a4a, 0x7fae50, 0xd9d070] as const;
+/** The share of flower places that bloom: a dry summer's, and a spring's. */
+const FLOWER_SHARE = 0.42;
+const SPRING_FLOWER_SHARE = 0.7;
+const isSpring = (table: SceneryTable, s: number): boolean =>
+  zoneWeights(table, s)[0]?.zone.recipe.ground === 'springGrass';
 const FLOWERS = [0xf0c020, 0xf4f0e0, 0x7e55a8, 0xe8761c] as const;
 
 export interface DetailInput {
@@ -237,7 +245,8 @@ export function planDetailSteps(
           const s = base + (hash2(i, k + side * 7, 54) - 0.5) * TUFT_STEP;
           if (s < from || s >= to) continue;
           const lateral = out + 1.8 + hash2(i, k + side * 7, 55) ** 1.4 * (TUFT_REACH - out - 1.8);
-          const straw = TUFT_TONES[Math.floor(hash2(i, k, 56) * TUFT_TONES.length)]!;
+          const tones = isSpring(table, base) ? SPRING_TUFT_TONES : TUFT_TONES;
+          const straw = tones[Math.floor(hash2(i, k, 56) * tones.length)]!;
           const at = toWorld(track, s, side * lateral);
           // Softer: the straw tone half way to the ground's own.
           const tone = mixColor(colorAt(s, at.x, at.z), straw, 0.55);
@@ -260,7 +269,8 @@ export function planDetailSteps(
           const lateral = out + 2.4 + hash2(i, k + side * 3, 92) ** 1.3 * (PATCH_REACH - out - 2.4);
           const p = toWorld(track, s, side * lateral);
           if (clear(p.x, p.z) || onStrip(strips, s, side, lateral - 4, lateral + 4, 1)) continue;
-          const tint = PATCH_TINTS[Math.floor(hash2(i, k + side * 3, 93) * PATCH_TINTS.length)]!;
+          const tints = isSpring(table, base) ? SPRING_PATCH_TINTS : PATCH_TINTS;
+          const tint = tints[Math.floor(hash2(i, k + side * 3, 93) * tints.length)]!;
           const color = mixColor(colorAt(s, p.x, p.z), tint, 0.18 + 0.3 * hash2(i, k, 94));
           plan.patches.push({
             s,
@@ -277,7 +287,8 @@ export function planDetailSteps(
       // Wildflower patches: five to eight blooms of one color in a patch about 4 m across.
       for (let i = Math.ceil(from / FLOWER_STEP); i * FLOWER_STEP < to; i++) {
         const base = i * FLOWER_STEP;
-        if (BARE.has(groundOf(table, base)) || hash2(i, side, 58) > 0.42) continue;
+        const share = isSpring(table, base) ? SPRING_FLOWER_SHARE : FLOWER_SHARE;
+        if (BARE.has(groundOf(table, base)) || hash2(i, side, 58) > share) continue;
         const out = shoulderAt(table, base).out;
         const centre = out + 3 + hash2(i, side, 59) * (TUFT_REACH - out - 6);
         const color = FLOWERS[Math.floor(hash2(i, side, 60) * FLOWERS.length)]!;

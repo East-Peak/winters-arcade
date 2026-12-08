@@ -4,6 +4,7 @@
  * the sound, the tally, the timers) come in through `GameDeps`, so a test runs a whole
  * game, pauses and all, on fakes.
  */
+import type { TuneId } from '../audio/tune';
 import type { AudioPort } from '../audioPort';
 import type { Result } from '../game/race';
 import type { Control, Race } from '../game/types';
@@ -19,6 +20,9 @@ import { applyReaction, type EffectPorts } from './applyReaction';
 import type { Presenter } from './presenter';
 import type { RaceReactions, Reaction } from './raceEffects';
 import { isLegal, nextScreen, type ScreenEvent, type ScreenState } from './screenFlow';
+
+/** The title's world follows the highlight once it has rested this long, ms. */
+export const PREVIEW_REST_MS = 350;
 
 /** The results appear this long after the line (or the third whistle). */
 export const RESULTS_DELAY_MS = 900;
@@ -110,9 +114,16 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   /** The pause menu's Music item: the player's own choice, remembered between visits. */
   music: {
     off(): boolean;
-    toggle(): void;
+    /** The pause menu's words for the choice as it stands. */
+    label(): string;
+    /** Step to the next choice, from a course whose own tune is `own`. */
+    cycle(own: TuneId): void;
+    /** The tune to play on a course whose own tune is `own`. */
+    tuneFor(own: TuneId): TuneId;
     onChange(listener: () => void): () => void;
   };
+  /** The tune a course plays unless the player picks another. Absent: tune a. */
+  tuneOf?(course: CourseId): TuneId;
 }
 
 export interface Game {
@@ -149,9 +160,13 @@ export function createGame(deps: GameDeps): Game {
   let screen: ScreenState = 'title';
   let course: CourseId = deps.initialCourse;
   /** The laps picked on the title, and the laps a course is raced over given that pick. */
-  let pickedLaps = deps.initialLaps ?? 1;
-  const lapsOn = (id: CourseId): number =>
-    deps.courses.find((c) => c.id === id)?.laps?.includes(pickedLaps) ? pickedLaps : 1;
+  let pickedLaps: number | null = deps.initialLaps ?? null;
+  /** Until the player picks, a course is raced over its own default number of laps (one unless it says). */
+  const lapsOn = (id: CourseId): number => {
+    const choice = deps.courses.find((c) => c.id === id);
+    const want = pickedLaps ?? choice?.defaultLaps ?? 1;
+    return choice?.laps?.includes(want) ? want : 1;
+  };
   /** The laps of the world as it is built now. */
   let laps = lapsOn(course);
   let seed = deps.drawSeed?.() ?? 0;
@@ -164,6 +179,7 @@ export function createGame(deps: GameDeps): Game {
   let runs = 0;
   let audioReady = false;
   let cancelDelay: (() => void) | null = null;
+  let cancelPreview: (() => void) | null = null;
 
   /** Take `event` if this screen has a use for it. */
   const move = (event: ScreenEvent): boolean => {
@@ -175,7 +191,8 @@ export function createGame(deps: GameDeps): Game {
   const handlers: ScreenHandlers = {
     courses: deps.courses,
     selected: () => course,
-    laps: () => pickedLaps,
+    laps: () => pickedLaps ?? deps.courses.find((c) => c.id === course)?.defaultLaps ?? 1,
+    lapsChosen: () => pickedLaps !== null,
     onLaps: (picked) => {
       pickedLaps = picked;
       deps.onLaps?.(picked);
@@ -186,6 +203,7 @@ export function createGame(deps: GameDeps): Game {
     onRegister: () => deps.tracker.track('register'),
     ...(deps.onFeedback && { onFeedback: deps.onFeedback }),
     windLine: (id) => windLine(windOf(id)),
+    onHighlight: (id) => previewCourse(id),
   };
   const pauseHandlers: PauseHandlers = {
     onResume: () => game.resume(),
@@ -199,13 +217,18 @@ export function createGame(deps: GameDeps): Game {
       subscribe: deps.onSoundChange,
     },
     music: {
-      label: () => (deps.music.off() ? COPY.musicOff : COPY.musicOn),
+      label: () => deps.music.label(),
       off: deps.music.off,
-      toggle: deps.music.toggle,
+      toggle: () => deps.music.cycle(ownTune()),
       subscribe: deps.music.onChange,
     },
   };
   const effects: EffectPorts = { ...deps };
+  /** The tune of the course on offer, and the tune that plays on it: the player's pick, or its own. */
+  const ownTune = (): TuneId => deps.tuneOf?.(course) ?? 'a';
+  const tuneNow = (): TuneId => deps.music.tuneFor(ownTune());
+  // A change in the pause menu reaches the engine at once and plays from the next start (Restart, or a new race).
+  deps.music.onChange(() => audio.setTune(tuneNow()));
 
   /**
    * Everything still pending from the last race: the results timer, the music. Done before the
@@ -216,6 +239,27 @@ export function createGame(deps: GameDeps): Game {
     cancelDelay = null;
     audio.stopMusic();
     audioReady = false;
+  }
+
+  /**
+   * The world behind the title is the course the highlight rests on: a highlight that has stood
+   * this long brings the world to it, so moving through a list builds none on the way.
+   */
+  function previewCourse(id: CourseId): void {
+    cancelPreview?.();
+    cancelPreview = null;
+    if (screen !== 'title' || (id === course && lapsOn(id) === laps)) return;
+    cancelPreview = deps.after(() => {
+      cancelPreview = null;
+      const wanted = lapsOn(id);
+      if (screen !== 'title' || (id === course && wanted === laps)) return;
+      course = id;
+      laps = wanted;
+      deps.activate(id, wanted);
+      // The demo rider behind the title is on the new road.
+      race = deps.newRace(windOf(course), wildOf(course));
+      shown = race;
+    }, PREVIEW_REST_MS);
   }
 
   /** The pause menu is going away, whichever way: clocks and sound go again, held input is dropped. */
@@ -237,6 +281,7 @@ export function createGame(deps: GameDeps): Game {
     reactions.reset();
     deps.body?.reset();
     view.race();
+    audio.setTune(tuneNow());
     game.wakeAudio();
   }
 
@@ -317,6 +362,8 @@ export function createGame(deps: GameDeps): Game {
 
     start(picked = course) {
       if (!move('start')) return;
+      cancelPreview?.();
+      cancelPreview = null;
       cancelPending();
       // A different course, or the same over other laps, is a different world: it is all rebuilt
       // before the race is made.

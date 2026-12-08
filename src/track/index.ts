@@ -42,12 +42,18 @@ export type {
 } from './course';
 export {
   COURSE_IDS,
+  COURSES_WITH_TARGETS,
   courseDefinition,
+  courseRoad,
   DEFAULT_COURSE_ID,
   DEFAULT_TRACK_CONFIG,
   lapChoices,
   loadTrack,
   PICKER_ORDER,
+  courseTune,
+  featuredCourse,
+  pickerEvent,
+  type PickerEvent,
   trackConfig,
 } from './courses';
 export type { CoursePoint, SectorConfig, Track, TrackConfig, TrackSample } from './types';

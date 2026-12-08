@@ -1,5 +1,6 @@
 import type { Track, TrackSample } from '../track/types';
 import { hillNoise, smoothstep } from './noise';
+import { lakeGroundAt, lakeFrames } from './lakes';
 import { canalCut, creekCut, planCanals, planCreeks, WATER_REACH } from './waterways';
 import { sceneryFor } from './sceneryRecipes';
 import {
@@ -107,6 +108,8 @@ export function createTerrainField(
 
   const creeks = planCreeks(zones);
   const canals = planCanals(zones);
+  // Reservoirs: the ground is cut down to the water, out to the far shore (past the water reach).
+  const lakes = lakeFrames(track);
 
   const heightAt = (x: number, z: number): number => {
     const near = index.nearest(x, z);
@@ -138,6 +141,7 @@ export function createTerrainField(
       const canal = canalCut(track, canals, sample.s, lateral);
       if (canal && height > canal.level) height -= (height - canal.level) * canal.weight;
     }
+    if (!lakes.empty) height = lakeGroundAt(lakes, x, z, height);
     return height;
   };
 

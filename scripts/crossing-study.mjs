@@ -53,12 +53,12 @@ const server = await createServer({
 
 try {
   const study = await server.ssrLoadModule('/src/lab/crossingStudy.ts');
-  const { COURSE_IDS } = await server.ssrLoadModule('/src/track/index.ts');
+  const { COURSE_IDS, COURSES_WITH_TARGETS } = await server.ssrLoadModule('/src/track/index.ts');
   const { STYLES } = await server.ssrLoadModule('/src/lab/styles.ts');
   const { PERSONAS } = await server.ssrLoadModule('/src/lab/personas.ts');
   const { realRoots } = await server.ssrLoadModule('/src/lab/overrides.ts');
   const { withOverrides } = await server.ssrLoadModule('/src/lab/league/knobs.ts');
-  const courses = flag('--course', null)?.split(',') ?? [...COURSE_IDS];
+  const courses = flag('--course', null)?.split(',') ?? [...COURSES_WITH_TARGETS];
   const styles = flag('--style', null)?.split(',') ?? [...STYLES];
   for (const c of courses) if (!COURSE_IDS.includes(c)) throw new Error(`unknown course "${c}"`);
   for (const s of styles) {

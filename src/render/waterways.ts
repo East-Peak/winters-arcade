@@ -253,7 +253,7 @@ export function canalChain(track: Track, canal: Canal): WaterChain {
 }
 
 /** A quad whose front faces the way `hint` points, whichever way round the corners came. */
-function facing(
+export function facing(
   tile: PropBuilder,
   q: readonly [Vec3, Vec3, Vec3, Vec3],
   hint: Vec3,

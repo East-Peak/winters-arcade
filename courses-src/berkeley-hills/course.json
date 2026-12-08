@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "id": "berkeley-hills",
+  "units": "miles",
+  "sources": {
+    "course-page": "berkeleyomnium.com/berkeley-hills-road-race/course (the organizer's course page), fetched 2026-12-07",
+    "gpx": "berkeleyomnium.com/courses/bhrr.gpx (one-lap route, OpenStreetMap roads, USGS 3D Elevation Program heights), fetched 2026-12-07",
+    "club-page": "berkeleyomnium.com/berkeley-hills-road-race (the organizer's race page), fetched 2026-12-07",
+    "gpx-heights": "heights read from route.gpx at the organizer's cue miles, checked 2026-12-07",
+    "water-osm": "OpenStreetMap, ways 618115099 (San Pablo Reservoir) and 619903443 (Briones Reservoir), natural=water, read 2026-12-08 through an Overpass mirror (database of 2026-12-08T13:45:24Z). Map data © OpenStreetMap contributors, Open Database License 1.0. Each shore row is worked from the outline: the route metre (the lap of the resampled route, 0 to its length), the distance from the road to the near shore, and to the far shore (the lake's width along the line out at right angles to the road, kept between 120 and 600 m, and 200 m where that line does not cross the lake)."
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "Berkeley Hills Road Race, one lap",
+    "lapLength": 18.76,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "course-page"
+  },
+  "start": {
+    "name": "San Pablo Dam Road at Bear Creek Road",
+    "at": 0,
+    "source": "course-page"
+  },
+  "finish": {
+    "name": "Bear Creek Road near the top of Papa Bear",
+    "at": 15.6,
+    "source": "course-page"
+  },
+  "feedZone": {
+    "name": "Foot of Papa Bear, near Happy Valley Road",
+    "at": 14.6,
+    "source": "course-page"
+  },
+  "sections": [
+    {
+      "id": "san-pablo-dam-road",
+      "name": "Start and San Pablo Dam Road",
+      "from": 0.0,
+      "to": 3.9,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "dam-road-descent",
+      "name": "San Pablo Dam Road descent",
+      "from": 3.9,
+      "to": 5.4,
+      "kind": "descent",
+      "source": "course-page"
+    },
+    {
+      "id": "castro-ranch-road",
+      "name": "Castro Ranch Road",
+      "from": 5.4,
+      "to": 7.7,
+      "kind": "climb",
+      "source": "course-page"
+    },
+    {
+      "id": "alhambra-valley-road",
+      "name": "Alhambra Valley Road",
+      "from": 7.7,
+      "to": 10.4,
+      "kind": "false-flat",
+      "source": "course-page"
+    },
+    {
+      "id": "bear-creek-road",
+      "name": "Bear Creek Road",
+      "from": 10.4,
+      "to": 11.9,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "mama-bear",
+      "name": "Mama Bear",
+      "from": 11.9,
+      "to": 12.6,
+      "kind": "climb",
+      "source": "course-page"
+    },
+    {
+      "id": "happy-valley",
+      "name": "Over the top to Happy Valley Road",
+      "from": 12.6,
+      "to": 14.6,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "papa-bear",
+      "name": "Papa Bear and the finish",
+      "from": 14.6,
+      "to": 15.6,
+      "kind": "climb",
+      "source": "course-page"
+    },
+    {
+      "id": "briones-descent",
+      "name": "Descent past Briones Reservoir",
+      "from": 15.6,
+      "to": 18.5,
+      "kind": "descent",
+      "source": "course-page"
+    },
+    {
+      "id": "baby-bear",
+      "name": "Baby Bear",
+      "from": 18.5,
+      "to": 18.76,
+      "kind": "kicker",
+      "source": "course-page",
+      "note": "The organizer lists this section as ending at 18.8; clipped to the 18.76-mile lap."
+    }
+  ],
+  "climbs": [
+    {
+      "id": "castro-ranch",
+      "name": "Castro Ranch Road",
+      "rank": "named",
+      "foot": 5.4,
+      "summit": 7.0,
+      "source": "course-page",
+      "note": "High point of the road at mile 7.0; the steepest 300 m of the lap (8.7 %) is here."
+    },
+    {
+      "id": "mama-bear",
+      "name": "Mama Bear",
+      "rank": "named",
+      "foot": 11.9,
+      "summit": 12.6,
+      "source": "course-page"
+    },
+    {
+      "id": "papa-bear",
+      "name": "Papa Bear",
+      "rank": "decisive",
+      "foot": 14.6,
+      "summit": 15.6,
+      "main": true,
+      "source": "course-page",
+      "note": "Decisive climb: the race report says it is usually decided here, and the finish is near its top."
+    },
+    {
+      "id": "baby-bear",
+      "name": "Baby Bear",
+      "rank": "kicker",
+      "foot": 18.5,
+      "summit": 18.76,
+      "source": "course-page",
+      "note": "The organizer's last section, +90 ft in 0.3 mi back up to the dam road; a short kicker, listed so its sector gets the kicker floor."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "briones-dam",
+      "name": "Briones Dam",
+      "at": 16.5,
+      "source": "course-page",
+      "note": "The organizer places Briones Reservoir beside Papa Bear and its descent (15.6 to 18.5); the exact spot of the dam is a hand touch to set from the map."
+    },
+    {
+      "id": "finish-banner",
+      "name": "Finish banner",
+      "at": 15.6,
+      "source": "course-page"
+    }
+  ],
+  "junctions": [
+    {
+      "id": "castro-ranch-road",
+      "name": "Right onto Castro Ranch Road",
+      "at": 5.4,
+      "source": "course-page",
+      "note": "A marked turn: the route measures about 49 degrees at 100 m steps, under the finder's 60, but it is a junction."
+    },
+    {
+      "id": "alhambra-valley-road",
+      "name": "Right onto Alhambra Valley Road",
+      "at": 7.7,
+      "source": "course-page"
+    },
+    {
+      "id": "bear-creek-road",
+      "name": "Right onto Bear Creek Road",
+      "at": 10.4,
+      "source": "course-page"
+    }
+  ],
+  "event": {
+    "name": "Berkeley Hills Road Race",
+    "promoter": "Berkeley Bicycle Club",
+    "place": "Orinda, CA",
+    "since": "since 1957",
+    "link": "https://berkeleyomnium.com/berkeley-hills-road-race",
+    "source": "club-page"
+  },
+  "overrides": [],
+  "water": [
+    {
+      "id": "san-pablo-reservoir",
+      "name": "San Pablo Reservoir",
+      "side": "right",
+      "from": 500,
+      "to": 7500,
+      "shore": [
+        [500, 600, 800],
+        [700, 400, 600],
+        [900, 260, 460],
+        [1100, 190, 310],
+        [1300, 160, 290],
+        [1500, 270, 490],
+        [1700, 320, 470],
+        [1900, 260, 380],
+        [2100, 250, 600],
+        [2300, 310, 580],
+        [2500, 290, 590],
+        [2700, 230, 580],
+        [2900, 200, 630],
+        [3100, 190, 540],
+        [3300, 220, 810],
+        [3500, 250, 370],
+        [3700, 280, 730],
+        [3900, 230, 430],
+        [4100, 150, 700],
+        [4300, 130, 730],
+        [4500, 180, 780],
+        [4700, 100, 700],
+        [4900, 130, 730],
+        [5100, 190, 790],
+        [5300, 170, 770],
+        [5500, 160, 760],
+        [5700, 200, 800],
+        [5900, 260, 380],
+        [6100, 230, 830],
+        [6300, 170, 770],
+        [6500, 140, 680],
+        [6700, 80, 620],
+        [6900, 80, 550],
+        [7100, 150, 350],
+        [7300, 350, 550],
+        [7500, 510, 710]
+      ],
+      "source": "water-osm",
+      "note": "Route metres, not miles. Lies on the right of the road in the direction of the race. The stretch is where the road is within 600 m of the shore."
+    },
+    {
+      "id": "briones-reservoir",
+      "name": "Briones Reservoir",
+      "side": "right",
+      "from": 23100,
+      "to": 28700,
+      "shore": [
+        [23100, 570, 770],
+        [23300, 430, 630],
+        [23500, 320, 520],
+        [23700, 290, 490],
+        [23900, 240, 360],
+        [24100, 270, 500],
+        [24300, 380, 500],
+        [24500, 410, 570],
+        [24700, 360, 640],
+        [24900, 320, 580],
+        [25100, 290, 610],
+        [25300, 270, 600],
+        [25500, 240, 610],
+        [25700, 180, 710],
+        [25900, 170, 690],
+        [26100, 220, 590],
+        [26300, 220, 580],
+        [26500, 280, 480],
+        [26700, 210, 330],
+        [26900, 200, 370],
+        [27100, 160, 760],
+        [27300, 190, 390],
+        [27500, 120, 720],
+        [27700, 190, 790],
+        [27900, 220, 820],
+        [28100, 250, 450],
+        [28300, 330, 930],
+        [28500, 330, 860],
+        [28700, 430, 580]
+      ],
+      "source": "water-osm",
+      "note": "Route metres, not miles. Right of the road. The stretch is where the road is within 600 m of the shore; two short stretches further back (about 20.2 and 21.8 km, 490 m or more away) are left out."
+    }
+  ]
+}

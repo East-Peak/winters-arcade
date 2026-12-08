@@ -1,3 +1,5 @@
+import type { TuneId } from './audio/tune';
+
 /** What the game asks of sound: the narrow face of the engine in src/audio, and a silent stand-in. */
 export type SoundName =
   | 'grab'
@@ -34,6 +36,8 @@ export interface AudioPort {
   /** Cancel every heartbeat and empty-press cue still booked (pause, hidden tab, the ref's hold, the finish, Restart). */
   hush(): void;
   setMuted(muted: boolean): void;
+  /** The tune the next race plays; the music already playing is left as it is. */
+  setTune(tune: TuneId): void;
   /** The player turns the music off or back on; every other sound keeps playing. */
   setMusicOff(off: boolean): void;
   /** The pause menu is up: hold the music, whatever the page's visibility does. */
@@ -55,6 +59,7 @@ export const SILENT: AudioPort = {
   heartbeat: () => undefined,
   hush: () => undefined,
   setMuted: () => undefined,
+  setTune: () => undefined,
   setMusicOff: () => undefined,
   setPaused: () => undefined,
   silenced: false,

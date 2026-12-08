@@ -21,7 +21,7 @@ export function createAudioEngine(tune: TuneId = 'a'): AudioEngine {
   return createEngine({
     tune: TUNES[tune],
     // Runs synchronously inside the tap-to-start gesture; tone itself is imported lazily within.
-    loadBackend: () => loadToneBackend(TUNES[tune]),
+    loadBackend: (t) => loadToneBackend(t),
     nudge: nudgeContext,
     visibility: documentVisibility,
   });
