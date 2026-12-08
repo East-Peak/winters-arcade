@@ -2,7 +2,7 @@
   "generator": "course-draft/1",
   "inputs": {
     "routeSha256": "930f89fe826f8378c752ccb1c40eef4b4ebc03018c205618ed98df115ac5bff4",
-    "courseSha256": "b8776209973739a767f3c8e12fd7bd819d3f43ae6a93e2b44055eb20542b7458"
+    "courseSha256": "794c451c39286e9514d6e210955c21fbb07a05fc919c18f72c0760022b711c75"
   },
   "id": "winters",
   "event": {
@@ -145,6 +145,11 @@
       "d": 0.3
     },
     {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 1180
+    },
+    {
       "kind": "cup",
       "id": "cup-3",
       "at": 1510,
@@ -182,10 +187,15 @@
       "d": 0.3
     },
     {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 4550
+    },
+    {
       "kind": "pad",
       "id": "pad-2",
-      "from": 4470,
-      "to": 4570
+      "from": 4630,
+      "to": 4730
     },
     {
       "kind": "kite",
@@ -198,10 +208,68 @@
       "at": 5513
     }
   ],
+  "sections": [
+    {
+      "id": "winters-rd",
+      "name": "Winters Rd south",
+      "kind": "rolling"
+    },
+    {
+      "id": "allendale",
+      "name": "Allendale",
+      "kind": "rolling"
+    },
+    {
+      "id": "timm",
+      "name": "Timm",
+      "kind": "rolling"
+    },
+    {
+      "id": "cantelow-foot",
+      "name": "Foot of Cantelow",
+      "kind": "rolling"
+    },
+    {
+      "id": "feed",
+      "name": "Feed zone",
+      "kind": "rolling"
+    },
+    {
+      "id": "climb",
+      "name": "Cantelow climb",
+      "kind": "climb"
+    },
+    {
+      "id": "descent",
+      "name": "Cantelow descent",
+      "kind": "descent"
+    },
+    {
+      "id": "pleasants-valley",
+      "name": "Pleasants Valley",
+      "kind": "rolling"
+    },
+    {
+      "id": "putah-creek",
+      "name": "Putah Creek Rd",
+      "kind": "rolling"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "cantelow",
+      "name": "Cantelow",
+      "footM": 15933,
+      "summitM": 22531
+    }
+  ],
+  "landmarks": [],
+  "metresPerMile": 1609.344,
   "skipped": [
     "pad-climb: no clear 100 m within 300 m of 2390",
     "pad-1: no clear 100 m within 300 m of 2450"
   ],
+  "notes": [],
   "finish": {
     "realM": 39958,
     "gameM": 5513,

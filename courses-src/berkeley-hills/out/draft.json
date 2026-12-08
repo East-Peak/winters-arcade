@@ -2,7 +2,7 @@
   "generator": "course-draft/1",
   "inputs": {
     "routeSha256": "152004173fee7e297911708ad41d7d7653211b87290314db72f4c6ff856d98ce",
-    "courseSha256": "a57ee7e5b82ef3acfd4d8edb5416caa84ce884e8d78989718cac011e84d86f9b"
+    "courseSha256": "253eb5e22703dacddfe59687453ec155e9b3f578dd48a85e19042e0d21386ea9"
   },
   "id": "berkeley-hills",
   "event": {
@@ -139,10 +139,9 @@
   ],
   "pieces": [
     {
-      "kind": "cup",
-      "id": "cup-1",
-      "at": 260,
-      "d": 2.8
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 390
     },
     {
       "kind": "pad",
@@ -152,21 +151,26 @@
     },
     {
       "kind": "cup",
-      "id": "cup-2",
+      "id": "cup-1",
       "at": 860,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
       "d": 0.3
     },
     {
       "kind": "cup",
       "id": "cup-3",
-      "at": 1460,
+      "at": 2060,
       "d": 2.8
     },
     {
-      "kind": "cup",
-      "id": "cup-4",
-      "at": 2060,
-      "d": 0.3
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 2270
     },
     {
       "kind": "pad",
@@ -176,9 +180,15 @@
     },
     {
       "kind": "cup",
-      "id": "cup-5",
+      "id": "cup-4",
       "at": 2660,
-      "d": 2.8
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 2980,
+      "label": "KOM · MAMA BEAR"
     },
     {
       "kind": "feed",
@@ -198,32 +208,114 @@
       "at": 3670
     },
     {
-      "kind": "kom",
-      "id": "summit",
-      "at": 3670,
-      "label": "KOM · PAPA BEAR"
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3860,
+      "d": 2.8
     },
     {
       "kind": "cup",
       "id": "cup-6",
-      "at": 3860,
+      "at": 4460,
       "d": 0.3
     },
     {
       "kind": "cup",
       "id": "cup-7",
-      "at": 4460,
-      "d": 2.8
-    },
-    {
-      "kind": "cup",
-      "id": "cup-8",
       "at": 5060,
-      "d": 0.3
+      "d": 2.8
     }
   ],
+  "sections": [
+    {
+      "id": "san-pablo-dam-road",
+      "name": "Start and San Pablo Dam Road",
+      "kind": "rolling"
+    },
+    {
+      "id": "dam-road-descent",
+      "name": "San Pablo Dam Road descent",
+      "kind": "descent"
+    },
+    {
+      "id": "castro-ranch-road",
+      "name": "Castro Ranch Road",
+      "kind": "climb"
+    },
+    {
+      "id": "alhambra-valley-road",
+      "name": "Alhambra Valley Road",
+      "kind": "false-flat"
+    },
+    {
+      "id": "bear-creek-road",
+      "name": "Bear Creek Road",
+      "kind": "rolling"
+    },
+    {
+      "id": "mama-bear",
+      "name": "Mama Bear",
+      "kind": "climb"
+    },
+    {
+      "id": "happy-valley",
+      "name": "Over the top to Happy Valley Road",
+      "kind": "rolling"
+    },
+    {
+      "id": "papa-bear",
+      "name": "Papa Bear and the finish",
+      "kind": "climb"
+    },
+    {
+      "id": "briones-descent",
+      "name": "Descent past Briones Reservoir",
+      "kind": "descent"
+    },
+    {
+      "id": "baby-bear",
+      "name": "Baby Bear",
+      "kind": "kicker"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "castro-ranch",
+      "name": "Castro Ranch Road",
+      "footM": 8668.784648187633,
+      "summitM": 11237.313432835821
+    },
+    {
+      "id": "mama-bear",
+      "name": "Mama Bear",
+      "footM": 19103.432835820895,
+      "summitM": 20227.164179104475
+    },
+    {
+      "id": "papa-bear",
+      "name": "Papa Bear",
+      "footM": 23437.82515991471,
+      "summitM": 25043.155650319826
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "briones-dam",
+      "name": "Briones Dam",
+      "realM": 26487.953091684434
+    },
+    {
+      "id": "finish-banner",
+      "name": "Finish banner",
+      "realM": 25043.155650319826
+    }
+  ],
+  "metresPerMile": 1605.3304904051172,
   "skipped": [
     "pad-climb: no clear 100 m within 300 m of 3410"
+  ],
+  "notes": [
+    "The KOM is on Mama Bear, the previous climb, because the finish stands on the summit of Papa Bear."
   ],
   "finish": {
     "realM": 25043.155650319826,

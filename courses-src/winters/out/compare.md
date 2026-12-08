@@ -42,9 +42,11 @@ Each difference is a rule to fix or a hand touch to record.
 | cup | cup-valley-1 | 4950 | 4314 | none within 150 m | |
 | cup | cup-valley-2 | 5290 | 4705 | none within 150 m | |
 | cup | cup-2 (draft only) | | | 860 | |
+| prime | prime-1 (draft only) | | | 1180 | |
 | cup | cup-5 (draft only) | | | 3320 | |
 | cup | cup-6 (draft only) | | | 3860 | |
-| pad | pad-2 (draft only) | | | 4470 | |
+| prime | prime-2 (draft only) | | | 4550 | |
+| pad | pad-2 (draft only) | | | 4630 | |
 
 ## Reading
 
@@ -56,7 +58,7 @@ Each difference is a rule to fix or a hand touch to record.
 | allendale, timm, cantelow-foot maxCurvature (1/60 against 1/40) | hand touch | Winters uses 1/60 on four flats and 1/40 on the three with corners. The table takes 1/60. A rule could read it from the corners in the section, once a second course shows whether that is the cause. |
 | pad-corner (corner-4 exit pad) | hand touch | The design places pads away from corners; this one sits 50 m after the T. A possible rule: a pad after a sharp corner that ends a long straight (this one follows 2.3 km). |
 | pad-cantelow and pad-1 not placed | rule | The Cantelow climb has a sharp corner every 40 to 160 game metres, so no 100 m stretch stays 30 m clear of every corner within the 300 m search. Fix: let a pad on a climb ignore corners, or measure clearance in real metres. |
-| prime-flats, prime-valley (no primes) | rule | The first version places none. Shipped primes stand at 20 % and 78 % of the lap (1,200 and 4,700 of 6,000): a rule to add, after the feed zone and clear of the KOM and the kite. |
+| prime-flats, prime-valley (draft primes 1,180 and 4,550 game m) | hand touch | The prime rule puts one in the middle of each of the two longest rolling stretches (0 to 2,050, and 3,570 to 5,530 in draft metres). Ships: 1,200 (1,020 in draft metres, 160 m before the draft's) and 4,700 (4,028 in draft metres, 522 m before it): Winters puts the valley prime early in its stretch, 400 m into it, to leave room before the kite. A rule could place it a fixed distance after the stretch starts; two courses will say. |
 | bales-1, bales-2 (no bales) | hand touch | Hay bales line the outside of the two big descent sweeps. A rule could put a bale row on the outside of each sharp corner inside a descent sector; none exists yet. |
 | cups (draft 6 of 8; the nearest pairs are 63 and 130 m off) | hand touch | Spacing every 600 m is a fair stock rule. Winters' cups are placed for wind exposure and dead time (some 0.3 m from the yellow line on purpose); the draft alternates 2.8 and 0.3 m. |
 | feed, KOM, finish | ok | Land on the same place on the road as shipped (difference 0). |

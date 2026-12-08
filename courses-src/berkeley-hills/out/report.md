@@ -11,7 +11,7 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 | Climbing, real metres | 470.9 | 427.2 |
 | Longest stretch with no decision, game metres | 600 | 1300 |
 | Steepest game grade | 16.0 % | 16.0 % |
-| Longest gap lies between | cup cup-2 and cup cup-3 | kom summit and prime prime-valley |
+| Longest gap lies between | cup cup-1 and cup cup-2 | kom summit and prime prime-valley |
 
 ## Flags
 
@@ -20,9 +20,17 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 - Sector happy-valley: the grade cap flattens it (real max 7.0 % scaled past the cap, shown as 6.0 %).
 - Sector papa-bear: the grade cap flattens it (real max 8.1 % scaled past the cap, shown as 16.0 %).
 - Sector baby-bear: the grade cap flattens it (real max 8.2 % scaled past the cap, shown as 16.0 %).
-- The KOM (3670 m) stands within 100 m of the finish (3670 m): a hand touch decides which one the last climb shows.
+- Sector bear-creek-road sits at the minimum (300 m) for 2,408 real m of road.
+- Sector mama-bear sits at the minimum (300 m) for 1,124 real m of road.
+- Sector papa-bear sits at the minimum (300 m) for 1,605 real m of road.
+- Sector baby-bear sits at the minimum (300 m) for 417 real m of road.
+- bear-creek-road (2,408 real m), mama-bear (1,124 real m), papa-bear (1,605 real m) and baby-bear (417 real m) come out the same length, 300 game m, though the road differs.
 - The finish (3670 m) is 1510 m short of the lap line (5180 m): the engine's separate finish must carry it.
 - Not placed by the rules: pad-climb: no clear 100 m within 300 m of 3410.
+
+## Notes
+
+- The KOM is on Mama Bear, the previous climb, because the finish stands on the summit of Papa Bear.
 
 ## Sectors
 

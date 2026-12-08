@@ -19,6 +19,10 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 - Sector cantelow-foot: the grade cap flattens it (real max 4.2 % scaled past the cap, shown as 6.0 %).
 - Sector climb: the grade cap flattens it (real max 10.1 % scaled past the cap, shown as 16.0 %).
 - Sector putah-creek: the grade cap flattens it (real max 4.6 % scaled past the cap, shown as 6.0 %).
+- Sector allendale sits at the minimum (300 m) for 2,300 real m of road.
+- Sector cantelow-foot sits at the minimum (300 m) for 1,511 real m of road.
+- Sector feed sits at the minimum (300 m) for 322 real m of road.
+- allendale (2,300 real m), cantelow-foot (1,511 real m) and feed (322 real m) come out the same length, 300 game m, though the road differs.
 - The finish (5513 m) is 17 m short of the lap line (5530 m): the engine's separate finish must carry it.
 - Not placed by the rules: pad-climb: no clear 100 m within 300 m of 2390.
 - Not placed by the rules: pad-1: no clear 100 m within 300 m of 2450.
