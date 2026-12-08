@@ -176,7 +176,8 @@
      "density": "bare",
      "landCover": "Developed, open space"
     }
-   }
+   },
+   "seaM": 2734
   },
   {
    "i": 1,
@@ -209,7 +210,8 @@
      "density": "bare",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2608
   },
   {
    "i": 2,
@@ -242,7 +244,8 @@
      "density": "scattered",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2412
   },
   {
    "i": 3,
@@ -275,7 +278,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 2253
   },
   {
    "i": 4,
@@ -308,7 +312,8 @@
      "density": "bare",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2181
   },
   {
    "i": 5,
@@ -341,7 +346,8 @@
      "density": "bare",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2317
   },
   {
    "i": 6,
@@ -374,7 +380,8 @@
      "density": "bare",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2654
   },
   {
    "i": 7,
@@ -407,7 +414,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2759
   },
   {
    "i": 8,
@@ -440,7 +448,8 @@
      "density": "scattered",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2693
   },
   {
    "i": 9,
@@ -473,7 +482,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2392
   },
   {
    "i": 10,
@@ -506,7 +516,8 @@
      "density": "bare",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2236
   },
   {
    "i": 11,
@@ -539,7 +550,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 2056
   },
   {
    "i": 12,
@@ -572,7 +584,8 @@
      "density": "wooded",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 1846
   },
   {
    "i": 13,
@@ -605,7 +618,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 1928
   },
   {
    "i": 14,
@@ -638,7 +652,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 2252
   },
   {
    "i": 15,
@@ -671,7 +686,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 1983
   },
   {
    "i": 16,
@@ -704,7 +720,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 1771
   },
   {
    "i": 17,
@@ -737,7 +754,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 1690
   },
   {
    "i": 18,
@@ -770,7 +788,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 1610
   },
   {
    "i": 19,
@@ -803,7 +822,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 1512
   },
   {
    "i": 20,
@@ -836,7 +856,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 1135
   },
   {
    "i": 21,
@@ -869,7 +890,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 1305
   },
   {
    "i": 22,
@@ -902,7 +924,8 @@
      "density": "scattered",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": 1308
   },
   {
    "i": 23,
@@ -935,7 +958,8 @@
      "density": "sparse",
      "landCover": "Cultivated crops"
     }
-   }
+   },
+   "seaM": 1525
   },
   {
    "i": 24,
@@ -968,7 +992,8 @@
      "density": "bare",
      "landCover": "Cultivated crops"
     }
-   }
+   },
+   "seaM": 1765
   },
   {
    "i": 25,
@@ -1001,7 +1026,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": 2229
   },
   {
    "i": 26,
@@ -1034,7 +1060,8 @@
      "density": "bare",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": 2711
   },
   {
    "i": 27,
@@ -1067,7 +1094,8 @@
      "density": "bare",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": 3192
   },
   {
    "i": 28,
@@ -1100,7 +1128,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": 3582
   },
   {
    "i": 29,
@@ -1133,7 +1162,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": 4077
   },
   {
    "i": 30,
@@ -1166,7 +1196,8 @@
      "density": "bare",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": 4536
   },
   {
    "i": 31,
@@ -1199,7 +1230,8 @@
      "density": "bare",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 32,
@@ -1232,7 +1264,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 33,
@@ -1265,7 +1298,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 34,
@@ -1298,7 +1332,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 35,
@@ -1331,7 +1366,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 36,
@@ -1364,7 +1400,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 37,
@@ -1397,7 +1434,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 38,
@@ -1430,7 +1468,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 39,
@@ -1463,7 +1502,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 40,
@@ -1496,7 +1536,8 @@
      "density": "wooded",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 41,
@@ -1529,7 +1570,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 42,
@@ -1562,7 +1604,8 @@
      "density": "wooded",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 43,
@@ -1595,7 +1638,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 44,
@@ -1628,7 +1672,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 45,
@@ -1661,7 +1706,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 46,
@@ -1694,7 +1740,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 47,
@@ -1727,7 +1774,8 @@
      "density": "wooded",
      "landCover": "Developed, open space"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 48,
@@ -1760,7 +1808,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 49,
@@ -1793,7 +1842,8 @@
      "density": "wooded",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 50,
@@ -1826,7 +1876,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 51,
@@ -1859,7 +1910,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 52,
@@ -1892,7 +1944,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 53,
@@ -1925,7 +1978,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 54,
@@ -1958,7 +2012,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 55,
@@ -1991,7 +2046,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 56,
@@ -2024,7 +2080,8 @@
      "density": "scattered",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 57,
@@ -2057,7 +2114,8 @@
      "density": "wooded",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 58,
@@ -2090,7 +2148,8 @@
      "density": "wooded",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 59,
@@ -2123,7 +2182,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 60,
@@ -2156,7 +2216,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 61,
@@ -2189,7 +2250,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 62,
@@ -2222,7 +2284,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 63,
@@ -2255,7 +2318,8 @@
      "density": "wooded",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 64,
@@ -2288,7 +2352,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 65,
@@ -2321,7 +2386,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 66,
@@ -2354,7 +2420,8 @@
      "density": "wooded",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 67,
@@ -2387,7 +2454,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 68,
@@ -2420,7 +2488,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 69,
@@ -2453,7 +2522,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 70,
@@ -2486,7 +2556,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 71,
@@ -2519,7 +2590,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 72,
@@ -2552,7 +2624,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 73,
@@ -2585,7 +2658,8 @@
      "density": "dense",
      "landCover": "Evergreen forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 74,
@@ -2618,7 +2692,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 75,
@@ -2651,7 +2726,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 76,
@@ -2684,7 +2760,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 77,
@@ -2717,7 +2794,8 @@
      "density": "sparse",
      "landCover": "Grassland/herbaceous"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 78,
@@ -2750,7 +2828,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 79,
@@ -2783,7 +2862,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 80,
@@ -2816,7 +2896,8 @@
      "density": "wooded",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 81,
@@ -2849,7 +2930,8 @@
      "density": "wooded",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 82,
@@ -2882,7 +2964,8 @@
      "density": "wooded",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": null
   },
   {
    "i": 83,
@@ -2915,7 +2998,8 @@
      "density": "scattered",
      "landCover": "Mixed forest"
     }
-   }
+   },
+   "seaM": 4863
   },
   {
    "i": 84,
@@ -2948,7 +3032,8 @@
      "density": "scattered",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 4431
   },
   {
    "i": 85,
@@ -2981,7 +3066,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 4189
   },
   {
    "i": 86,
@@ -3014,7 +3100,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 3709
   },
   {
    "i": 87,
@@ -3047,7 +3134,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 3283
   },
   {
    "i": 88,
@@ -3080,7 +3168,8 @@
      "density": "sparse",
      "landCover": "Shrub/scrub"
     }
-   }
+   },
+   "seaM": 2844
   },
   {
    "i": 89,
@@ -3113,7 +3202,8 @@
      "density": "sparse",
      "landCover": "Developed, open space"
     }
-   }
+   },
+   "seaM": 2734
   }
  ],
  "water": [
@@ -3172,6 +3262,21 @@
    ]
   }
  ],
+ "sea": {
+  "nearestM": 1123,
+  "atM": 10200,
+  "side": "left",
+  "spans": [
+   [
+    0,
+    13200
+   ],
+   [
+    43900,
+    44393
+   ]
+  ]
+ },
  "roads": [
   {
    "fromM": 0,
