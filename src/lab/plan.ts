@@ -29,6 +29,9 @@ export interface Selection {
 export function selection(options: LabOptions): Selection {
   const wanted = options.personas ?? [...PERSONAS];
   const all = SCENARIOS.map((s) => s.id);
+  if (options.scenarios !== null) {
+    return { personas: options.personas ?? [], scenarios: [...options.scenarios] };
+  }
   switch (options.only) {
     case 'personas':
       return { personas: wanted, scenarios: [] };
@@ -48,6 +51,8 @@ export interface Job {
   readonly scenario?: string;
   readonly from: number;
   readonly to: number;
+  /** Riders in the race, the player included; the shipped field when absent. */
+  readonly field?: number;
 }
 
 export const DEFAULT_CHUNK = 20;
@@ -74,10 +79,11 @@ export function planJobs(
     const jobs: Job[] = [];
     for (let from = 0; from < options.races; from += chunk) {
       const to = Math.min(options.races, from + chunk);
+      const field = options.field === null ? {} : { field: options.field };
       jobs.push(
         t.scenario
-          ? { ...t, scenario: t.scenario, course: options.course, from, to }
-          : { persona: t.persona, course: options.course, from, to },
+          ? { ...t, scenario: t.scenario, course: options.course, from, to, ...field }
+          : { persona: t.persona, course: options.course, from, to, ...field },
       );
     }
     return jobs;
@@ -91,7 +97,7 @@ export function runJob(job: Job, masterSeed: number): RaceRecord[] {
   for (let i = job.from; i < job.to; i++) {
     const seed = raceSeed(masterSeed, i);
     const options = scenario ? scenario.options(seed) : { seed, persona: job.persona };
-    out.push(playRace({ ...options, course: job.course }));
+    out.push(playRace({ ...options, course: job.course, ...(job.field && { field: job.field }) }));
   }
   return out;
 }
