@@ -10,3 +10,4 @@ src/golden/winters-v*/
 check-output
 src/render/props/animals.generated.ts
 .vercel
+src/render/courseAtlas.generated.ts
