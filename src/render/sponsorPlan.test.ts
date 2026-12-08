@@ -31,9 +31,14 @@ const input = {
   groundAt: (x: number, z: number) => surfaceAt(field, x, z) - 0.05,
 };
 
+/** The same names with no club look: the lettered, red-blue-teal boards a course with no brand gets. */
+const bare = { presenter: roster.presenter, sponsors: roster.sponsors, partners: roster.partners };
+
 let plan: SignPlan;
+let bareplan: SignPlan;
 beforeAll(() => {
   plan = planSigns(input);
+  bareplan = planSigns({ ...input, roster: bare });
 });
 
 const kind = (k: Sign['kind']): Sign[] => plan.signs.filter((s) => s.kind === k);
@@ -65,7 +70,7 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     }
   });
 
-  it('letters the downtown barriers with the three sponsors in turn, three boards a side, and the finish straight with the presenter and a sponsor', () => {
+  it('letters the downtown barriers with the three sponsors in turn, three boards a side, and the finish straight with the presenter and the partners', () => {
     const boards = kind('barrier');
     const gantry = input.placements.find((p) => p.prop === 'startGantry')!;
     const line = pieces(track.course, 'finish')[0]!.at;
@@ -96,11 +101,15 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     const ordered = [...town].sort((a, b) => a.at.s - b.at.s).map((b) => b.quads[0]!.row);
     expect(new Set(ordered)).toEqual(new Set(['sponsor0', 'sponsor1', 'sponsor2']));
     ordered.forEach((r, i) => i > 0 && expect(r).not.toBe(ordered[i - 1]));
-    const faces = finish.map((b) => b.quads[0]!.row);
-    expect(faces.filter((r) => r === 'presenter').length).toBeGreaterThanOrEqual(2);
-    expect(faces.some((r) => r.startsWith('sponsor'))).toBe(true);
-    // Every board the size of the finish ones, which read well.
-    expect(new Set(boards.map((b) => b.quads[0]!.width.toFixed(3))).size).toBe(1);
+    const faces = [...finish].sort((a, b) => a.at.s - b.at.s).map((b) => b.quads[0]!.row);
+    expect(faces.filter((r) => r === 'presenter')).toHaveLength(2);
+    expect(faces.filter((r) => r.startsWith('partner'))).toHaveLength(4);
+    // Every board as tall as the finish ones, which read well; a partner's tile is four to one.
+    expect(new Set(boards.map((b) => b.quads[0]!.height.toFixed(3))).size).toBe(1);
+    for (const b of boards) {
+      const q = b.quads[0]!;
+      expect(q.width / q.height).toBeCloseTo(q.row.startsWith('partner') ? 4 : 8, 6);
+    }
   });
 
   it('turns every barrier board to the road and holds it just off the barrier, low, in front of the banner', () => {
@@ -170,15 +179,15 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     });
   });
 
-  it('letters just the sponsor on the prime and summit strips, at about three fifths of the big word, and keeps "presented by" on the finish', () => {
-    const atlas = atlasLayout(roster);
+  it('letters just the sponsor on the prime and summit strips of a plain course, at about three fifths of the big word, and keeps "presented by" on the finish', () => {
+    const atlas = atlasLayout(bare);
     const bigWord = 0.62 * 1.5;
-    const lines = archLines(track.course, roster);
+    const lines = archLines(track.course, bare);
     for (const line of lines.filter((l) => l.kind === 'prime' || l.kind === 'kom')) {
       const row = atlas.rows.find((r) => r.key === line.row)!;
       expect(row.text).not.toMatch(/PRESENTED/);
       expect(roster.sponsors).toContain(row.text);
-      const arch = kind('arch').find((a) => a.at.s === line.at)!;
+      const arch = bareplan.signs.filter((s) => s.kind === 'arch').find((a) => a.at.s === line.at)!;
       const em = arch.quads[0]!.height * row.size;
       expect(em / bigWord).toBeGreaterThan(0.5);
       expect(em / bigWord).toBeLessThan(0.7);
@@ -192,6 +201,21 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     const feeds = kind('feed');
     expect(feeds).toHaveLength(2);
     expect(feeds.map((f) => f.quads[0]!.row)).toEqual(['partner0', 'partner1']);
+    // A tile four to one in the club's look; eight to one in the plain one.
+    for (const f of feeds) expect(f.quads[0]!.width / f.quads[0]!.height).toBeCloseTo(4, 6);
+    for (const f of bareplan.signs.filter((s) => s.kind === 'feed'))
+      expect(f.quads[0]!.width / f.quads[0]!.height).toBeCloseTo(8, 6);
+  });
+
+  it('shows the sponsors on the prime and summit strips as their tiles, in the club look', () => {
+    const atlas = atlasLayout(roster);
+    for (const arch of kind('arch').filter(
+      (a) => a.quads[0]!.row.startsWith('by') && a.quads[0]!.row !== 'byPresenter',
+    )) {
+      const row = atlas.rows.find((r) => r.key === arch.quads[0]!.row)!;
+      expect(row.style).toBe('tile');
+      expect(arch.quads[0]!.height).toBeGreaterThanOrEqual(0.5);
+    }
   });
 
   it('stands two boards before the summit and the kite, the presenter over the next partners', () => {
@@ -201,7 +225,7 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     boards.forEach((b, i) => {
       expect(b.at.s).toBeLessThan(anchors[i]!);
       expect(anchors[i]! - b.at.s).toBeLessThan(125);
-      expect(b.quads.map((q) => q.row)).toEqual(['presenter', `partner${i + 2}`, 'back']);
+      expect(b.quads.map((q) => q.row)).toEqual(['presenterBar', `partner${i + 2}`, 'back']);
     });
   });
 
@@ -238,7 +262,12 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     const [vans] = kind('van');
     expect(vans!.at.s).toBeGreaterThan(line - 130);
     expect(vans!.at.s).toBeLessThan(line + 10);
-    expect(vans!.quads[0]!.row).toBe('presenter');
+    expect(vans!.quads.map((q) => q.row)).toEqual(['presenterBar', 'sponsorTile0', 'back']);
+    expect(bareplan.signs.find((s) => s.kind === 'van')!.quads.map((q) => q.row)).toEqual([
+      'presenter',
+      'sponsor0',
+      'back',
+    ]);
     expect(offRoad(van!.x, van!.z)).toBeGreaterThan(12);
   });
 
@@ -411,5 +440,17 @@ describe('the title picture: the side-on roadside shot across Main Street', () =
           ).toBe(true);
         }
     }
+  });
+});
+
+describe('every name on the lap', () => {
+  it('lettered or pictured: the presenter, all three sponsors and all eight partners stand on some board', () => {
+    const layout = atlasLayout(roster);
+    const seen = new Set(
+      plan.signs.flatMap((s) => s.quads.map((q) => layout.rows.find((r) => r.key === q.row)!.text)),
+    );
+    for (const name of [...roster.sponsors, ...roster.partners])
+      expect(seen.has(name), name).toBe(true);
+    expect([...seen].some((t) => t.includes(roster.presenter.toUpperCase()))).toBe(true);
   });
 });

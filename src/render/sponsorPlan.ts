@@ -2,7 +2,13 @@ import { pieces, type CourseDefinition } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Roster } from '../track/courses/sponsors';
 import type { Track } from '../track/types';
-import { BANNER_ASPECT, FACE_ASPECT, type RowKey } from './sponsorAtlas';
+import {
+  BANNER_ASPECT,
+  FACE_ASPECT,
+  partnerAspect,
+  TILE_ASPECT,
+  type RowKey,
+} from './sponsorAtlas';
 import { distanceTo, obstaclesOf, type Obstacle } from './keepOut';
 import { PERSON_SCALE } from './personBody';
 import { SIZES } from './vehicles';
@@ -151,14 +157,20 @@ const BOARD = { width: 4.4, height: 1.1, post: 0.16, clearance: 2.15 } as const;
 function board(
   at: { x: number; z: number },
   n: V2,
-  top: RowKey,
+  roster: Roster,
   bottom: RowKey,
   foot: (x: number, z: number) => number,
   clearance: number,
   /** How far each post stands from the middle, across the board's face. */
   spread: number = BOARD.width / 2 - 0.5,
 ): { quads: Quad[]; posts: Post[] } {
-  const { width, height, post } = BOARD;
+  const { width, post } = BOARD;
+  // The club's look: a thin strip of the presenter over a tile four to one; the plain one, two strips of a half each.
+  const styled = roster.brand !== undefined;
+  const top: RowKey = styled ? 'presenterBar' : 'presenter';
+  const topHeight = styled ? width / BANNER_ASPECT : BOARD.height / 2;
+  const bottomHeight = styled ? width / TILE_ASPECT : BOARD.height / 2;
+  const height = topHeight + bottomHeight;
   const across: V2 = [n[1], -n[0]];
   const spots = [-1, 1].map((k): V2 => [
     at.x + across[0] * k * spread - n[0] * 0.12,
@@ -166,11 +178,10 @@ function board(
   ]);
   const feet = spots.map(([x, z]) => foot(x, z));
   const lift = Math.max(...feet) + clearance;
-  const strip = height / 2;
   const y = lift + height / 2;
   const quads = [
-    face(top, at.x, y + strip / 2, at.z, n, width, strip),
-    face(bottom, at.x, y - strip / 2, at.z, n, width, strip),
+    face(top, at.x, lift + bottomHeight + topHeight / 2, at.z, n, width, topHeight),
+    face(bottom, at.x, lift + bottomHeight / 2, at.z, n, width, bottomHeight),
     // The back is a plain ink board, a hair behind the front, looking the other way.
     face('back', at.x - n[0] * 0.04, y, at.z - n[1] * 0.04, [-n[0], -n[1]], width, height),
   ];
@@ -252,19 +263,21 @@ const S = PERSON_SCALE;
 
 /**
  * The crowd barriers carry boards: the three sponsors in turn on the downtown barriers (three a side, on the
- * stretch before the gantry: the title's side-on shot stands past it, and none is cut by its frame), and the presenter and a sponsor in turn on the finish straight (two a side).
+ * stretch before the gantry: the title's side-on shot stands past it, and none is cut by its frame), and the presenter
+ * and partners on the finish straight (three a side: a presenter board to every two partners, so all eight show).
  */
-function barrierSigns(input: PlanInput): Sign[] {
+function barrierSigns(input: PlanInput, firstPartner: number): Sign[] {
   const { track, roster, placements } = input;
   const anchors = [
     ...placements
       .filter((p) => p.prop === 'startGantry')
       .map((p) => ({ s: p.s, per: 3, town: true, to: -6 })),
-    ...pieces(track.course, 'finish').map((f) => ({ s: f.at, per: 2, town: false, to: 30 })),
+    ...pieces(track.course, 'finish').map((f) => ({ s: f.at, per: 3, town: false, to: 30 })),
   ].sort((a, b) => a.s - b.s);
   const barriers = placements.filter((p) => p.prop === 'crowdBarrier');
   const n = roster.sponsors.length;
   const out: Sign[] = [];
+  let partnerAt = 0;
   for (const anchor of anchors) {
     // Evenly spread along each side, then taken in order down the road.
     const picks = ([1, -1] as const)
@@ -282,8 +295,14 @@ function barrierSigns(input: PlanInput): Sign[] {
       })
       .sort((a, b) => a.s - b.s);
     picks.forEach((p, i) => {
-      const sponsor: RowKey = n === 0 ? 'presenter' : `sponsor${(anchor.town ? i : i >> 1) % n}`;
-      const row: RowKey = anchor.town || i % 2 === 1 ? sponsor : 'presenter';
+      // Downtown, the sponsors in turn; on the finish straight, a presenter board to two partners.
+      const row: RowKey = anchor.town
+        ? n === 0
+          ? 'presenter'
+          : `sponsor${i % n}`
+        : i % 3 === 0
+          ? 'presenter'
+          : partnerRow(roster, firstPartner + partnerAt++);
       const along: V2 = [Math.sin(p.yaw), Math.cos(p.yaw)];
       const across: V2 = [Math.cos(p.yaw), -Math.sin(p.yaw)];
       const road = toWorld(track, p.s, 0);
@@ -293,11 +312,14 @@ function barrierSigns(input: PlanInput): Sign[] {
       const off = 0.022 * S + 0.09;
       const x = p.x + along[0] * 2.5 * S + nn[0] * off;
       const z = p.z + along[1] * 2.5 * S + nn[1] * off;
-      const width = 4.7 * S;
+      // A partner's board is its own shape (a tile four to one in the club's look), as tall as the others.
+      const aspect = row.startsWith('partner') ? partnerAspect(roster) : FACE_ASPECT;
+      const height = (4.7 * S) / FACE_ASPECT;
+      const width = height * aspect;
       out.push({
         kind: 'barrier',
         at: { x, z, s: p.s },
-        quads: [face(row, x, p.y + 0.46 * S, z, nn, width, width / FACE_ASPECT)],
+        quads: [face(row, x, p.y + 0.46 * S, z, nn, width, height)],
         posts: [],
       });
     });
@@ -392,7 +414,7 @@ function feedSigns(input: PlanInput, firstPartner: number): { signs: Sign[]; use
             p.z + n[1] * 0.12,
             n,
             width,
-            width / FACE_ASPECT,
+            width / partnerAspect(roster),
           ),
         ],
         posts: [],
@@ -423,7 +445,7 @@ function roadsideSigns(
     const { quads, posts } = board(
       spot,
       n,
-      'presenter',
+      roster,
       partnerRow(roster, firstPartner + k),
       (x, z) => input.groundAt(x, z) - 0.1,
       BOARD.clearance,
@@ -510,8 +532,8 @@ function vanSign(
   const { quads, posts } = board(
     spot,
     n,
-    'presenter',
-    roster.sponsors.length > 0 ? 'sponsor0' : 'presenter',
+    roster,
+    roster.sponsors.length === 0 ? 'presenter' : roster.brand ? 'sponsorTile0' : 'sponsor0',
     () => spot.ground + roof,
     0.85,
     // The posts stand inside the roof's width (1.95 m at the riders' size).
@@ -527,14 +549,15 @@ function vanSign(
 export function planSigns(input: PlanInput): SignPlan {
   const clear = clearOf(input);
   const feed = feedSigns(input, 0);
+  const roadside = roadsideSigns(input, clear, feed.used);
   const parked = vanSign(input, clear);
   return {
     signs: [
-      ...barrierSigns(input),
+      ...barrierSigns(input, feed.used + roadside.length),
       ...gantrySigns(input),
       ...archSigns(input),
       ...feed.signs,
-      ...roadsideSigns(input, clear, feed.used),
+      ...roadside,
       ...(parked ? [parked.sign] : []),
     ],
     van: parked?.van ?? null,
