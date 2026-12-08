@@ -39,7 +39,7 @@ import { TREE_SHAPES } from './trees';
 import { groundColorAt } from './groundPalettes';
 import { surfaceAt } from './terrainMesh';
 import { hash2 } from './noise';
-import type { SceneryTable } from './sceneryZones';
+import { zoneAt, type SceneryTable } from './sceneryZones';
 import type { Vec3 } from './meshBuilder';
 import type { TreeKind } from './sceneryZones';
 import { DEFAULT_STYLE } from './look';
@@ -185,11 +185,14 @@ function plant(
     const reach = NEAR_TREE_REACH[t.kind] ?? 0;
     const close = field.probe(t.x, t.z).distance < reach;
     const seed = 1 + (Math.floor(Math.abs(t.yaw) * 1000) % 3);
-    const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}`, (isNear) =>
-      treeLump(t.kind, t.variant, seed, isNear),
+    // A zone in spring leaf has its oaks in the fresher green; the key gains a mark only then.
+    const spring = zoneAt(zones, t.s).recipe.trees.spring === true;
+    const mark = spring ? '|spring' : '';
+    const { near, far } = lazyPair(`tree|${t.kind}|${t.variant}|${seed}${mark}`, (isNear) =>
+      treeLump(t.kind, t.variant, seed, isNear, spring),
     );
-    const { near: distant } = lazyPair(`treeDistant|${t.kind}|${t.variant}|${seed}`, () =>
-      treeDistantLump(t.kind, t.variant, seed),
+    const { near: distant } = lazyPair(`treeDistant|${t.kind}|${t.variant}|${seed}${mark}`, () =>
+      treeDistantLump(t.kind, t.variant, seed, spring),
     );
     const sw = t.scale * (t.stretch?.width ?? 1);
     const sh = t.scale * (t.stretch?.height ?? 1);

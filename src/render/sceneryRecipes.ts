@@ -26,14 +26,14 @@ const ROLLING: ZoneRecipe = recipe({
 });
 
 /**
- * Berkeley Hills: the dry East Bay hills in late summer, hill grass gold with darker folds, foothill
- * and valley oaks scattered thin, a few pines. One zone for the whole lap. (No reservoir: the
- * scenery has a creek channel but no open water, and Briones Reservoir is not built by hand here.)
+ * Berkeley Hills in spring, when the race is run: the East Bay hills green, with darker folds,
+ * foothill and valley oaks in fresh leaf scattered thin, a few pines. One zone for the whole lap.
+ * The reservoirs are the course's own water (`course.water`), not part of the zone.
  */
 const EAST_BAY_OAKS: ZoneRecipe = recipe({
   id: 'east-bay-oaks',
-  ground: 'hillGrass',
-  trees: { density: 0.8, mix: { foothillOak: 3, valleyOak: 2, grayPine: 0.2 } },
+  ground: 'springGrass',
+  trees: { density: 0.8, mix: { foothillOak: 3, valleyOak: 2, grayPine: 0.2 }, spring: true },
   rows: {},
   scrub: 0.4,
   shoulder: { color: 0xc09b60, out: 8 },

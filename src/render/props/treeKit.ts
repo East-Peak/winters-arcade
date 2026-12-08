@@ -1,7 +1,7 @@
 import { Lump, tubeRings, type Ring, type V3 } from '../lump';
 import { hash2 } from '../noise';
 import type { TreeKind } from '../sceneryZones';
-import { LOOKS, type Tint } from '../trees';
+import { LOOKS, SPRING_LOOKS, type Tint } from '../trees';
 
 /*
  * The trees along the road: a trunk with taper and a few visible limbs, a crown of overlapping rounded
@@ -155,9 +155,15 @@ function whitewash(c: Ctx, base: number, height: number): void {
 }
 
 /** The lump of one kind of tree at its own size, a near model or a far one. `seed` makes the same kind different. */
-export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = true): Lump {
+export function treeLump(
+  kind: TreeKind,
+  variant: 0 | 1,
+  seed: number,
+  near = true,
+  spring = false,
+): Lump {
   const lump = new Lump();
-  const look = LOOKS[kind];
+  const look = (spring && SPRING_LOOKS[kind]) || LOOKS[kind];
   const c: Ctx = { lump, tint: look.tints[variant], trunk: look.trunk, seed, near };
   switch (kind) {
     case 'valleyOak':
@@ -329,9 +335,14 @@ export function treeLump(kind: TreeKind, variant: 0 | 1, seed: number, near = tr
  * The cheapest tree, for the far distance: a four-sided trunk and one or two big coarse blobs of the crown's
  * own colours and size, a few dozen triangles. It stands where the tree does and is as tall and as wide.
  */
-export function treeDistantLump(kind: TreeKind, variant: 0 | 1, seed: number): Lump {
+export function treeDistantLump(
+  kind: TreeKind,
+  variant: 0 | 1,
+  seed: number,
+  spring = false,
+): Lump {
   const lump = new Lump();
-  const look = LOOKS[kind];
+  const look = (spring && SPRING_LOOKS[kind]) || LOOKS[kind];
   const c: Ctx = {
     lump,
     tint: look.tints[variant],

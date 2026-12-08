@@ -60,7 +60,9 @@ export type GroundId =
   | 'hayGrain'
   | 'orchardFloor'
   | 'fieldPatchwork'
-  | 'hillGrass';
+  | 'hillGrass'
+  // Hill grass in spring: green, with the same darker folds (Berkeley Hills).
+  | 'springGrass';
 
 /**
  * What one stretch of road looks like, as data: easy to retune, nothing in it a renderer has to
@@ -76,6 +78,8 @@ export interface ZoneRecipe {
     readonly mix: Readonly<Partial<Record<TreeKind, number>>>;
     /** Kinds that grow on one side of the road only (the creek's trees are on the left). */
     readonly sideOnly?: Readonly<Partial<Record<TreeKind, Side>>>;
+    /** The oaks are in spring leaf: the fresher green looks of `SPRING_LOOKS`. Absent: as always. */
+    readonly spring?: boolean;
   };
   /** Rows and lines: 0 to 1, how much of the ground they take. */
   readonly rows: Readonly<Partial<Record<RowKind, number>>>;
