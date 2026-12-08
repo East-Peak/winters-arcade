@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "pine-flat",
+  "units": "miles",
+  "race": { "date": "02-14", "hours": [8, 14] },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_67611d83625246a1a11ad280540fe4c7.pdf, read 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 64.96,
+    "direction": "out-and-back",
+    "closed": false,
+    "source": "gpx"
+  },
+  "event": {
+    "name": "Pine Flat Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "place": "Sanger, CA",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_67611d83625246a1a11ad280540fe4c7.pdf",
+    "source": "flyer"
+  }
+}
