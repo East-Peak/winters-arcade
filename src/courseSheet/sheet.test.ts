@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Fetcher, RequestSpec } from './fetchCache';
+import { createFetcher, type Fetcher, type RequestSpec } from './fetchCache';
 import { aerialStretches, buildSheet, naipUrl, preserveByHand, raceFromCourse } from './sheet';
 
 describe('what stays when the sheet is rebuilt', () => {
@@ -268,6 +268,7 @@ describe('the whole sheet', () => {
       previous: undefined,
     });
     expect(sheet.weather).toEqual({ unavailable: 'weather: all attempts failed' });
+    expect(sheet.throughYear).toBe(2025);
     expect(sheet.points[0]?.wind).toBeUndefined();
     expect(sheet.points[0]?.trees).toBeDefined();
   });
@@ -327,4 +328,110 @@ describe('the whole sheet', () => {
       expect(sheet.water).toBeInstanceOf(Array);
     });
   });
+});
+
+describe('missing-layer recovery', () => {
+  const base = {
+    courseId: 'x',
+    gpx: GPX,
+    race: {
+      date: '04-17',
+      hours: [8, 13] as [number, number],
+      afternoon: [13, 18] as [number, number],
+      zone: 'UTC',
+    },
+    throughYear: 2025,
+    previous: undefined,
+  };
+  it('retains complete layers and point data and fetches only the failed layer', async () => {
+    const previous = await buildSheet({ ...base, fetcher: stub().fetcher });
+    const broken = { ...previous, water: { unavailable: 'server down' } };
+    const next = stub();
+    const sheet = await buildSheet({
+      ...base,
+      previous: broken,
+      onlyMissing: true,
+      fetcher: next.fetcher,
+    });
+    expect(next.asked).toHaveLength(1);
+    expect(next.asked[0]?.service).toBe('overpass');
+    expect(sheet).toEqual(previous);
+    await expect(
+      buildSheet({
+        ...base,
+        previous: sheet,
+        throughYear: 2026,
+        onlyMissing: true,
+        fetcher: next.fetcher,
+      }),
+    ).rejects.toThrow(/year/);
+    const quiet = stub();
+    await buildSheet({ ...base, previous: sheet, onlyMissing: true, fetcher: quiet.fetcher });
+    expect(quiet.asked).toEqual([]);
+  });
+  it('requires a previous sheet before recovery', async () => {
+    await expect(
+      buildSheet({ ...base, onlyMissing: true, fetcher: stub().fetcher }),
+    ).rejects.toThrow(/previous sheet/);
+  });
+});
+
+it('recovers a partially cached map layer without fetching its successful queries again', async () => {
+  const store = new Map<string, string>();
+  const calls: string[] = [];
+  let down = true;
+  let clock = 0;
+  const maps = createFetcher({
+    fetchImpl: async (_url, init) => {
+      calls.push(init.body!);
+      if (down && calls.length >= 5) throw new Error('server down');
+      return {
+        ok: true,
+        status: 200,
+        bytes: async () => new TextEncoder().encode('{"elements":[]}'),
+      };
+    },
+    cache: {
+      read: (key) => store.get(key),
+      write: (key, value) => {
+        store.set(key, value);
+      },
+    },
+    sleep: async (ms) => {
+      clock += ms;
+    },
+    now: () => clock,
+    offline: false,
+    userAgent: 'test',
+    pauseMs: {},
+    retries: 1,
+    backoffMs: 100,
+  });
+  const other = stub().fetcher;
+  const input = {
+    courseId: 'x',
+    gpx: GPX,
+    race: {
+      date: '04-17',
+      hours: [8, 13] as [number, number],
+      afternoon: [13, 18] as [number, number],
+      zone: 'UTC',
+    },
+    throughYear: 2025,
+    fetcher: {
+      request: (spec: RequestSpec) => (spec.service === 'overpass' ? maps : other).request(spec),
+    },
+    previous: undefined,
+  };
+  const previous = await buildSheet(input);
+  expect(previous.landmarks).toMatchObject({ unavailable: expect.stringContaining('server down') });
+  expect(store.size).toBe(4);
+  const cachedQueries = calls.slice(0, 4);
+  calls.length = 0;
+  down = false;
+  const recovered = await buildSheet({ ...input, previous, onlyMissing: true });
+  expect(recovered.landmarks).not.toHaveProperty('unavailable');
+  expect(calls).toHaveLength(2);
+  expect(calls.some((query) => cachedQueries.includes(query))).toBe(false);
+  expect(store.size).toBe(6);
 });

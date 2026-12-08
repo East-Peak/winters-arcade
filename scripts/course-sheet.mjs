@@ -1,8 +1,8 @@
-// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY]`.
+// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing]`.
 // Reads courses-src/<id>/route.gpx and the race block of course.json, gathers conditions and
 // landmarks from free public data, and writes courses-src/<id>/out/sheet.json and sheet.html.
 // All the logic is in src/courseSheet (pure, tested). This file only does file and network IO.
-// Every response is cached under courses-src/<id>/cache/sheet/, so --offline rebuilds from the
+// Every successful response is cached under courses-src/<id>/cache/sheet/, so --offline rebuilds from the
 // cache alone and gives the same bytes. Only coordinates and dates are ever sent out.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
@@ -22,10 +22,17 @@ const id = args.find(
 );
 if (!id || !/^[a-z0-9-]+$/.test(id)) {
   console.error(
-    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY]',
+    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing]',
   );
   process.exit(2);
 }
+// --strict writes both outputs, then exits 3 if any of the six data layers is unavailable.
+// Normal mode exits 0 for incomplete sheets. Optional photo references remain nonfatal.
+// --only-missing requires an existing sheet with the same route and race settings. Complete
+// layers and point data stay; missing layers reuse successful cached responses before fetching.
+// Combine with --offline to retry from cache alone. Map queries get at most four attempts,
+// rotating only through the existing hosts, with 5/10/20-second backoff and a two-minute budget.
+const onlyMissing = flag('--only-missing');
 const offline = flag('--offline');
 // Largest response read from each service, in bytes (the Overpass answers are the big ones).
 const MAX_BYTES = {
@@ -58,7 +65,9 @@ const server = await createServer({
 });
 try {
   const { createFetcher } = await server.ssrLoadModule('/src/courseSheet/fetchCache.ts');
-  const { buildSheet, raceFromCourse } = await server.ssrLoadModule('/src/courseSheet/sheet.ts');
+  const { buildSheet, raceFromCourse, sheetResult } = await server.ssrLoadModule(
+    '/src/courseSheet/sheet.ts',
+  );
   const { readCapped } = await server.ssrLoadModule('/src/courseSheet/readCapped.ts');
   const { renderSheetHtml } = await server.ssrLoadModule('/src/courseSheet/sheetHtml.ts');
 
@@ -72,8 +81,9 @@ try {
             ? init.headers
             : { ...init.headers, 'Content-Type': 'application/x-www-form-urlencoded' },
         body: init.body,
-        signal: globalThis.AbortSignal.timeout(200_000),
+        signal: globalThis.AbortSignal.timeout(init.timeoutMs),
       });
+      if (!res.ok) await res.body?.cancel();
       return {
         ok: res.ok,
         status: res.status,
@@ -108,9 +118,12 @@ try {
   const race = raceFromCourse(course, option('--date'));
   // Ten years ending last year; a rebuild from the cache keeps the years the sheet was made with.
   const years = previous?.weather?.years;
+  const previousYear = previous?.throughYear ?? years?.[years.length - 1];
   const throughYear = Number(
     option('--through') ??
-      (offline && years ? years[years.length - 1] : new Date().getFullYear() - 1),
+      ((offline || onlyMissing) && previousYear !== undefined
+        ? previousYear
+        : new Date().getFullYear() - 1),
   );
   const sheet = await buildSheet({
     courseId: id,
@@ -121,18 +134,17 @@ try {
     throughYear,
     fetcher,
     previous,
+    onlyMissing,
   });
 
   mkdirSync(outDir, { recursive: true });
   writeFileSync(sheetPath, `${JSON.stringify(sheet, null, 1)}\n`);
   writeFileSync(resolve(outDir, 'sheet.html'), renderSheetHtml(sheet));
-  const size = readdirSync(cacheDir).length;
+  const size = existsSync(cacheDir) ? readdirSync(cacheDir).length : 0;
   console.log(`wrote ${relative(root, sheetPath)} and sheet.html (${size} cached responses)`);
-  for (const name of ['weather', 'trees', 'water', 'sea', 'roads', 'landmarks']) {
-    const part = sheet[name];
-    if (part && typeof part === 'object' && 'unavailable' in part)
-      console.log(`UNAVAILABLE ${name}: ${part.unavailable}`);
-  }
+  const result = sheetResult(sheet, flag('--strict'));
+  for (const line of result.lines) console.log(line);
+  process.exitCode = result.exitCode;
 } finally {
   await server.close();
 }

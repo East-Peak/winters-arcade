@@ -1,7 +1,7 @@
 /**
  * The only door to the network for the course sheet. One request at a time, a pause between
- * requests to the same service, retries with growing backoff, mirrors tried in order, and every
- * answer stored as reduced text so a rebuild can run from the cache alone (`offline`).
+ * requests to the same service, retries with growing backoff, mirrors tried in order, and each
+ * successful answer stored as reduced text so a rebuild can run from the cache alone (`offline`).
  * Nothing but the request itself leaves the machine, and the User-Agent carries no names.
  */
 import { createHash } from 'node:crypto';
@@ -13,7 +13,13 @@ export interface FetchResponse {
 }
 export type FetchLike = (
   url: string,
-  init: { headers: Record<string, string>; body?: string | undefined; service: string },
+  init: {
+    headers: Record<string, string>;
+    body?: string | undefined;
+    service: string;
+    /** The adapter must enforce this timeout through the response body read. */
+    timeoutMs: number;
+  },
 ) => Promise<FetchResponse>;
 
 export interface FetcherDeps {
@@ -28,7 +34,7 @@ export interface FetcherDeps {
   readonly userAgent: string;
   /** Minimum gap in milliseconds between live requests, per service. */
   readonly pauseMs: Readonly<Record<string, number>>;
-  /** Attempts per mirror. */
+  /** Total attempts for map queries; attempts per mirror for other services. */
   readonly retries: number;
   readonly backoffMs: number;
 }
@@ -66,35 +72,54 @@ export function createFetcher(deps: FetcherDeps): Fetcher {
     }
   }
 
-  return {
-    async request(spec) {
-      const key = cacheKey(spec.service, spec.identity ?? spec.url, spec.body ?? '');
-      const hit = deps.cache.read(key);
-      if (hit !== undefined) return hit;
-      if (deps.offline) throw new Error(`${spec.service}: offline and not cached (${spec.url})`);
-      const mirrors = spec.mirrors ?? [spec.url];
-      let last = 'no attempt made';
-      for (const url of mirrors) {
-        for (let attempt = 0; attempt < deps.retries; attempt++) {
-          await pause(spec.service);
-          lastAt.set(spec.service, deps.now());
-          try {
-            const res = await deps.fetchImpl(url, {
-              headers: { 'User-Agent': deps.userAgent },
-              body: spec.body,
-              service: spec.service,
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const text = spec.reduce(await res.bytes());
-            deps.cache.write(key, text);
-            return text;
-          } catch (e) {
-            last = e instanceof Error ? e.message : String(e);
-            if (attempt + 1 < deps.retries) await deps.sleep(deps.backoffMs * 2 ** attempt);
-          }
-        }
+  let queue = Promise.resolve();
+
+  async function request(spec: RequestSpec): Promise<string> {
+    const key = cacheKey(spec.service, spec.identity ?? spec.url, spec.body ?? '');
+    const hit = deps.cache.read(key);
+    if (hit !== undefined) return hit;
+    if (deps.offline) throw new Error(`${spec.service}: offline and not cached (${spec.url})`);
+    const mirrors = spec.mirrors ?? [spec.url];
+    let last = 'no attempt made';
+    const mapQuery = spec.service === 'overpass';
+    const deadline = mapQuery ? deps.now() + 120_000 : Infinity;
+    const attempts = mapQuery ? deps.retries : deps.retries * mirrors.length;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const url =
+        mirrors[mapQuery ? attempt % mirrors.length : Math.floor(attempt / deps.retries)]!;
+      if (attempt > 0) {
+        const delay = deps.backoffMs * 2 ** ((attempt - 1) % deps.retries);
+        if (deps.now() + delay >= deadline) break;
+        await deps.sleep(delay);
       }
-      throw new Error(`${spec.service}: all attempts failed for ${spec.url} (last: ${last})`);
+      await pause(spec.service);
+      if (deps.now() >= deadline) break;
+      lastAt.set(spec.service, deps.now());
+      try {
+        const res = await deps.fetchImpl(url, {
+          headers: { 'User-Agent': deps.userAgent },
+          body: spec.body,
+          service: spec.service,
+          timeoutMs: mapQuery ? Math.min(30_000, deadline - deps.now()) : 200_000,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = spec.reduce(await res.bytes());
+        deps.cache.write(key, text);
+        return text;
+      } catch (e) {
+        last = e instanceof Error ? e.message : String(e);
+      }
+    }
+    throw new Error(`${spec.service}: all attempts failed for ${spec.url} (last: ${last})`);
+  }
+  return {
+    request(spec) {
+      const result = queue.then(() => request(spec));
+      queue = result.then(
+        () => {},
+        () => {},
+      );
+      return result;
     },
   };
 }

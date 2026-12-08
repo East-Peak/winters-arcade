@@ -255,6 +255,9 @@ export const CREDITS: readonly Credit[] = [
   },
 ];
 
+export const LAYER_NAMES = ['weather', 'trees', 'water', 'sea', 'roads', 'landmarks'] as const;
+type LayerName = (typeof LAYER_NAMES)[number];
+
 type Part<T> = T | { unavailable: string };
 const unavailable = (e: unknown): { unavailable: string } => ({
   unavailable: e instanceof Error ? e.message : String(e),
@@ -299,6 +302,8 @@ export interface SheetPoint {
 
 export interface Sheet {
   readonly schema: 1;
+  /** Retained even when weather fails, so recovery uses the same cache keys. */
+  readonly throughYear?: number;
   readonly course: string;
   /** The race's display name from course.json, when it has one. */
   readonly name: string | null;
@@ -323,6 +328,15 @@ export interface Sheet {
   readonly byHand: ByHand;
 }
 
+/** Missing layers keep the existing { unavailable: reason } representation in sheet.json. */
+export function sheetResult(sheet: Sheet, strict: boolean): { lines: string[]; exitCode: number } {
+  const lines = LAYER_NAMES.flatMap((name) => {
+    const value = sheet[name];
+    return !ok(value) ? [`MISSING ${name}: ${value.unavailable.replace(/\s+/g, ' ').trim()}`] : [];
+  });
+  return { lines, exitCode: strict && lines.length > 0 ? 3 : 0 };
+}
+
 export interface BuildInput {
   readonly courseId: string;
   readonly displayName?: string;
@@ -335,10 +349,24 @@ export interface BuildInput {
   readonly fetcher: Fetcher;
   /** The sheet as it was, if any, so what a person wrote in byHand stays. */
   readonly previous: unknown;
+  readonly onlyMissing?: boolean;
 }
 
 export async function buildSheet(input: BuildInput): Promise<Sheet> {
   const { fetcher, race } = input;
+  const previous = input.onlyMissing ? (input.previous as Sheet | undefined) : undefined;
+  if (
+    input.onlyMissing &&
+    (!previous || previous.schema !== 1 || previous.course !== input.courseId)
+  ) {
+    throw new Error('--only-missing requires a previous sheet for this course');
+  }
+  const previousYear =
+    previous?.throughYear ??
+    (previous && ok(previous.weather) ? previous.weather.years.at(-1) : undefined);
+  if (previousYear !== undefined && previousYear !== input.throughYear) {
+    throw new Error('--only-missing requires the same weather year');
+  }
   const tracks = parseGpx(input.gpx).filter((t) => t.points.length > 1);
   const track =
     input.track === undefined
@@ -365,39 +393,72 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     headingDeg: Math.round(p.heading),
   }));
 
-  const gathered = await part(() => gatherWeather(fetcher, race, centroid, input.throughYear));
-  let weatherData: Part<WeatherPart>;
-  if (ok(gathered)) {
-    const { raceHours, afternoonHours, ...summary } = gathered;
-    weatherData = summary;
-    points.forEach((pt, i) => {
-      const heading = (samples[i] as { heading: number }).heading;
-      const at = (w: typeof summary.windows.race, hours: ReturnType<typeof windowHours>) =>
-        w.prevailing
-          ? {
-              ...classifyWind(heading, w.prevailing.deg),
-              headwindMph: ((v) => (v === null ? null : Math.round(v * 10) / 10))(
-                meanHeadwindMph(heading, hours),
-              ),
-            }
-          : null;
-      const race_ = at(summary.windows.race, raceHours);
-      const aft = at(summary.windows.afternoon, afternoonHours);
-      if (race_ && aft) pt.wind = { race: race_, afternoon: aft };
+  if (
+    previous &&
+    (JSON.stringify(previous.race) !== JSON.stringify(race) ||
+      previous.points.length !== points.length ||
+      points.some((p, i) => {
+        const old = previous.points[i]!;
+        return (
+          p.lat !== old.lat ||
+          p.lon !== old.lon ||
+          p.atM !== old.atM ||
+          p.headingDeg !== old.headingDeg
+        );
+      }))
+  )
+    throw new Error('--only-missing requires the same route and race settings');
+  const layer = async <K extends LayerName>(
+    name: K,
+    fn: () => Promise<Sheet[K]>,
+  ): Promise<Sheet[K]> => {
+    if (previous && ok(previous[name])) return previous[name];
+    return fn();
+  };
+  if (previous) {
+    points.forEach((p, i) => {
+      const old = previous.points[i]!;
+      if (ok(previous.weather) && old.wind) p.wind = old.wind;
+      if (ok(previous.trees) && old.trees) p.trees = old.trees;
+      if (ok(previous.sea) && old.seaM !== undefined) p.seaM = old.seaM;
     });
-  } else {
-    weatherData = gathered;
   }
+  const weatherData = await layer('weather', async () => {
+    const gathered = await part(() => gatherWeather(fetcher, race, centroid, input.throughYear));
+    if (ok(gathered)) {
+      const { raceHours, afternoonHours, ...summary } = gathered;
 
-  const trees = await part(async () => {
-    const per = await gatherTrees(fetcher, route, samples);
-    per.forEach((t, i) => ((points[i] as SheetPoint).trees = t));
-    return {
-      source:
-        'USGS / MRLC NLCD 2021 tree canopy (v2021-4) and land cover, through the MRLC map service',
-      method: `Canopy percent read at 40 m and 80 m off each side of the road, at five places within 200 m of each point (${SITES_PER_SIDE} readings per side); the road pixel itself is not used.`,
-    };
+      points.forEach((pt, i) => {
+        const heading = (samples[i] as { heading: number }).heading;
+        const at = (w: typeof summary.windows.race, hours: ReturnType<typeof windowHours>) =>
+          w.prevailing
+            ? {
+                ...classifyWind(heading, w.prevailing.deg),
+                headwindMph: ((v) => (v === null ? null : Math.round(v * 10) / 10))(
+                  meanHeadwindMph(heading, hours),
+                ),
+              }
+            : null;
+        const race_ = at(summary.windows.race, raceHours);
+        const aft = at(summary.windows.afternoon, afternoonHours);
+        if (race_ && aft) pt.wind = { race: race_, afternoon: aft };
+      });
+      return summary;
+    }
+    return gathered;
   });
+
+  const trees = await layer('trees', () =>
+    part(async () => {
+      const per = await gatherTrees(fetcher, route, samples);
+      per.forEach((t, i) => ((points[i] as SheetPoint).trees = t));
+      return {
+        source:
+          'USGS / MRLC NLCD 2021 tree canopy (v2021-4) and land cover, through the MRLC map service',
+        method: `Canopy percent read at 40 m and 80 m off each side of the road, at five places within 200 m of each point (${SITES_PER_SIDE} readings per side); the road pixel itself is not used.`,
+      };
+    }),
+  );
 
   const overpass = async (query: string): Promise<ReducedElement[]> =>
     parseReduced(
@@ -413,19 +474,23 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
   const line500 = aroundLine(resampleRoute(route, 500));
   const line100 = aroundLine(resampleRoute(route, 100));
 
-  const water = await part(async () =>
-    buildWater(route, plane, await overpass(waterQuery(line500))),
+  const water = await layer('water', () =>
+    part(async () => buildWater(route, plane, await overpass(waterQuery(line500)))),
   );
-  const sea = await part(async () => {
-    const built = buildSea(route, plane, await overpass(seaQuery(line500)), POINT_SPACING_M);
-    // Without a sea the points stay as they were, so a course far from one keeps its old sheet.
-    built.seaM?.forEach((m, i) => ((points[i] as SheetPoint).seaM = m));
-    return built.sea;
-  });
-  const roads = await part(async () =>
-    buildRoads(route, plane, await overpass(roadsQuery(line100))),
+  const sea = await layer('sea', () =>
+    part(async () => {
+      const built = buildSea(route, plane, await overpass(seaQuery(line500)), POINT_SPACING_M);
+      // Without a sea the points stay as they were, so a course far from one keeps its old sheet.
+      built.seaM?.forEach((m, i) => ((points[i] as SheetPoint).seaM = m));
+      return built.sea;
+    }),
   );
-  const landmarks = await part(() => gatherLandmarks(fetcher, overpass, route, plane, line500));
+  const roads = await layer('roads', () =>
+    part(async () => buildRoads(route, plane, await overpass(roadsQuery(line100)))),
+  );
+  const landmarks = await layer('landmarks', () =>
+    part(() => gatherLandmarks(fetcher, overpass, route, plane, line500)),
+  );
 
   const meanLat = centroid.lat;
   const start = race.hours[0];
@@ -433,6 +498,7 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
 
   return {
     schema: 1,
+    throughYear: input.throughYear,
     course: input.courseId,
     name: input.displayName ?? null,
     race,
