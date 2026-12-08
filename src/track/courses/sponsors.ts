@@ -32,6 +32,8 @@ export interface Brand {
 export interface Roster {
   /** Most prominent everywhere. */
   readonly presenter: string;
+  /** The race's name, for a roster with no brand to say it; the podium's wall letters it over the presenter. */
+  readonly event?: string;
   /** The second tier. */
   readonly sponsors: readonly string[];
   /** The third tier, drawn smaller. */
@@ -45,6 +47,7 @@ export interface Roster {
 const freezeRoster = (r: Roster): Roster =>
   Object.freeze({
     presenter: r.presenter,
+    ...(r.event && { event: r.event }),
     sponsors: Object.freeze([...r.sponsors]),
     partners: Object.freeze([...r.partners]),
     ...(r.brand && {
@@ -101,6 +104,7 @@ const WINTERS_ROSTER = freezeRoster({
  */
 const BERKELEY_ROSTER = freezeRoster({
   presenter: 'Berkeley Bicycle Club',
+  event: 'Berkeley Hills Road Race',
   sponsors: [],
   partners: [],
 });

@@ -73,13 +73,28 @@ function header(roster: Roster, view: WallView, height: number): WallItem[] {
   const half = view.halfWidth - 0.1;
   const { brand } = roster;
   const name = brand?.credit ? `${brand.credit} ${roster.presenter}` : roster.presenter;
+  const top = view.floor + height;
   if (!brand) {
-    return [{ kind: 'event', text: roster.presenter, x: 0, y, w: half * 2, h: height * 0.62 }];
+    const w = half * 2;
+    if (!roster.event) {
+      return [{ kind: 'event', text: roster.presenter, x: 0, y, w, h: height * 0.62 }];
+    }
+    // No mark to stand beside: the race across the wall, the club that puts it on under it.
+    return [
+      { kind: 'event', text: roster.event, x: 0, y: top - height * 0.33, w, h: height * 0.62 },
+      {
+        kind: 'tag',
+        text: `Presented by ${roster.presenter}`,
+        x: 0,
+        y: top - height * 0.84,
+        w: w * 0.7,
+        h: height * 0.3,
+      },
+    ];
   }
   const markW = height * MARK_ASPECT;
   const textFrom = -half + markW + 0.4;
   const textW = half - textFrom;
-  const top = view.floor + height;
   return [
     { kind: 'mark', text: brand.mark, x: -half + markW / 2, y, w: markW, h: height },
     {
@@ -111,7 +126,13 @@ function header(roster: Roster, view: WallView, height: number): WallItem[] {
 export function wallLayout(roster: Roster | null, view: WallView): WallLayout | null {
   if (!roster) return null;
   const names = [...roster.sponsors, ...roster.partners];
-  const height = names.length === 0 ? CLUB_HEADER : roster.brand ? HEADER : 0.55;
+  // A header with the wall to itself stands taller, as far as the screen shows the wall.
+  const height =
+    names.length === 0
+      ? Math.min(CLUB_HEADER, view.top - view.floor)
+      : roster.brand
+        ? HEADER
+        : 0.55;
   const items = header(roster, view, height);
   if (names.length === 0) return { items };
   const pitch = (view.halfWidth * 2) / COLUMNS;

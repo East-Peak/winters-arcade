@@ -55,11 +55,27 @@ describe.each([
     expect(layout.items.map((i) => i.text)).toEqual(['Lone Club']);
   });
 
-  it("letters Berkeley's promoting club alone on the wall: its name, no mark, no tiles", () => {
+  it("names Berkeley's race over the club that puts it on: no mark, no tiles", () => {
     const layout = wallLayout(rosterFor('berkeley'), view)!;
-    expect(layout.items.map((i) => i.text)).toEqual(['Berkeley Bicycle Club']);
-    expect(layout.items.every((i) => i.kind === 'event')).toBe(true);
+    expect(layout.items.map((i) => [i.kind, i.text])).toEqual([
+      ['event', 'Berkeley Hills Road Race'],
+      ['tag', 'Presented by Berkeley Bicycle Club'],
+    ]);
     expect(tiles(layout.items)).toHaveLength(0);
+  });
+
+  it.each([
+    ['a lone club', { presenter: 'Lone Club', sponsors: [], partners: [] }],
+    ['Berkeley', rosterFor('berkeley')!],
+    ['a club with a brand', CLUB_ONLY],
+  ])('keeps the header of %s on the part of the wall the screen shows', (_who, roster) => {
+    const items = wallLayout(roster, view)!.items;
+    expect(Math.min(...items.map((i) => box(i).b))).toBeGreaterThanOrEqual(view.floor - 1e-9);
+    expect(Math.max(...items.map((i) => box(i).t))).toBeLessThanOrEqual(view.top + 1e-9);
+    const [first, second] = items;
+    if (first && second && first.kind === 'event' && second.kind === 'tag') {
+      expect(box(second).t).toBeLessThanOrEqual(box(first).b);
+    }
   });
 
   it('shows every sponsor and partner of the roster at least once', () => {
