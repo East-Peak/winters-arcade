@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PICKER_ORDER, courseDefinition, lapChoices, pickerEvent } from '../track';
+import { PICKER_ORDER, courseDefinition, featuredCourse, lapChoices, pickerEvent } from '../track';
 import type { CourseId } from '../track/course';
+import { COPY } from './copy';
 import { trackKeys } from './pressGate';
 import { titleScreen, type ScreenHandlers } from './screens';
 
@@ -80,7 +81,8 @@ describe('the title picks an event, then a variant and laps on one line', () => 
       'WINTERS',
       'BERKELEY HILLS',
     ]);
-    expect(rows(s)[0]!.textContent).toBe('WINTERS · about 4 minutes');
+    expect(rows(s)[0]!.textContent).toBe('WINTERS · about 4 minutesFeatured');
+    expect(rows(s)[0]!.querySelector('.choice-length')!.textContent).toBe('about 4 minutes');
   });
 
   it('has exactly one line under the rows, in the place the laps row was', () => {
@@ -109,7 +111,7 @@ describe('the title picks an event, then a variant and laps on one line', () => 
     const s = titleScreen(game('slice'));
     expect(rows(s).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
     expect(pressed(variants(s))).toEqual(['false', 'true']);
-    expect(rows(s)[0]!.textContent).toBe('WINTERS · ninety seconds');
+    expect(rows(s)[0]!.querySelector('.choice-length')!.textContent).toBe('ninety seconds');
   });
 
   it('picks a variant without starting, and the row then starts that variant', () => {
@@ -131,7 +133,7 @@ describe('the title picks an event, then a variant and laps on one line', () => 
     lapBtns(s)[1]!.click();
     expect(h.onLaps).toHaveBeenCalledWith(2);
     expect(pressed(variants(s))).toEqual(['true', 'false']);
-    expect(rows(s)[0]!.textContent).toBe('WINTERS · about 8 minutes');
+    expect(rows(s)[0]!.querySelector('.choice-length')!.textContent).toBe('about 8 minutes');
   });
 
   it('keeps the rider on the variant a player left an event on', () => {
@@ -141,6 +143,30 @@ describe('the title picks an event, then a variant and laps on one line', () => 
     expect(rows(s).map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     tap('ArrowUp');
     expect(pressed(variants(s))).toEqual(['false', 'true']);
+  });
+});
+
+describe('the featured event', () => {
+  it('is Winters: first in the picker, the pick of a first visit, and the one row with a tag', () => {
+    expect(PICKER_ORDER[0]).toBe('winters');
+    expect(featuredCourse()).toBe('winters');
+    const s = titleScreen(game());
+    expect(rows(s).map((b) => b.querySelector('.choice-tag')?.textContent ?? null)).toEqual([
+      COPY.featured,
+      null,
+    ]);
+  });
+
+  it('is data in the registry, not a course name in the screen code', () => {
+    expect(pickerEvent('winters')?.featured).toBe(true);
+    expect(pickerEvent('slice')?.featured).toBe(true);
+    expect(pickerEvent('berkeley')?.featured).toBeUndefined();
+  });
+
+  it('takes no width from a row that is meant to hold one line: the tag is small and goes at 320 px', () => {
+    const css = readFileSync('src/ui/style.css', 'utf8');
+    expect(css).toMatch(/\.choice-tag \{[^}]*font-size: 10px/);
+    expect(css).toMatch(/max-width: 360px\)[\s\S]*?\.choice-tag \{\s*display: none/);
   });
 });
 

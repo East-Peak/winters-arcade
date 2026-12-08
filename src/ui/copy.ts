@@ -52,8 +52,9 @@ export const LINKS = {
 
 /**
  * What the screens say of the real race behind a course, and where they send you: the game's own
- * words and Winters links for a course with no `about`; for one with it, the event's own page, the
- * club that puts it on, and the credit the road data asks for (`credit` is null when none is owed).
+ * words and Winters links for a course with no `about`; for one with it, the event's own page (the
+ * course link), the club that puts it on, and the credit the road data asks for (`credit` is null
+ * when none is owed). The register link is Winters' for every course.
  */
 export function realRace(about?: CourseAbout): {
   readonly register: string;
@@ -61,11 +62,12 @@ export function realRace(about?: CourseAbout): {
   readonly fine: string;
   readonly credit: string | null;
 } {
+  // Register is always the Winters Road Race's, whichever race is on offer: it is the owner's own.
   if (!about) {
     return { register: LINKS.register, course: LINKS.course, fine: COPY.disclaimer, credit: null };
   }
   return {
-    register: about.link,
+    register: LINKS.register,
     course: about.link,
     fine: `An arcade interpretation of the ${about.event} course, put on by the ${about.promoter} (${about.place}, ${about.since}) — not course guidance.`,
     credit: about.credit,
@@ -104,7 +106,12 @@ export const COPY = {
   best: 'Best on this course',
   newBest: 'A new best on this course',
   courseLink: 'See the real course',
-  registerCta: 'Register for the real race',
+  /** The pink button, on every course: it is always the Winters Road Race (the short form fits a 320 px phone). */
+  registerCta: 'Register: Winters Road Race',
+  /** The quiet link under it on another race's results: that race's own page. */
+  aboutRace: (event: string): string => `About the ${event}`,
+  /** The tag on the picker's featured event. */
+  featured: 'Featured',
   howTo: [
     ['Steer', 'Sit in a rider’s wake — the blue chevrons — and your legs come back.'],
     ['Push', 'Hold W to go harder. It spends Legs, and Legs recover.'],

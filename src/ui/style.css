@@ -1133,6 +1133,31 @@ body {
   font-weight: 700;
   font-size: clamp(14px, 2.8vmin, 20px);
 }
+/* The picker's featured event says so: a small tag after its time (about 71 px with its gap). */
+.choice-tag {
+  align-self: center;
+  font-family: var(--display);
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  background: var(--hot);
+  color: var(--paper);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* On another race's results: a quiet line to that race's own page, under Register. */
+.about-race {
+  margin: 0;
+  font-family: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.1;
+}
+.about-race a {
+  color: var(--paper);
+  text-decoration: underline;
+}
 /* How many laps: three small buttons under the races, for a course that is a circuit. */
 .laps {
   display: flex;
@@ -1655,11 +1680,14 @@ body {
     animation: none;
   }
 }
+/* Rows are one line at every size: BERKELEY HILLS with its longest time is 13 times the name's size
+   plus a 10 px gap (24 px name, 15 px time: 322 px, and 378 px inside the menu's 430 px column after
+   the pointer), so the name stops growing at 24 px and the time at 15 px. */
 #stage.flyby-title .title-card .choice-name {
-  font-size: clamp(20px, 4.4vmin, 30px);
+  font-size: clamp(20px, 4.4vmin, 24px);
 }
 #stage.flyby-title .title-card .choice-length {
-  font-size: clamp(13px, 2.4vmin, 18px);
+  font-size: clamp(13px, 2.4vmin, 15px);
 }
 #stage.flyby-title .title-card .btn.ghost,
 #stage.flyby-title .title-card .btn.link {
@@ -1703,6 +1731,11 @@ body {
   #stage.flyby-title .title-card .row {
     justify-content: center;
   }
+  /* REGISTER: WINTERS ROAD RACE (205 px at 12 px) and Feedback share a line on a 390 px phone: 349 of 358. */
+  #stage.flyby-title .title-card .row .btn.link {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
   #stage.flyby-title .title-card .howto {
     left: 0;
     right: 0;
@@ -1737,6 +1770,10 @@ body {
   }
   #stage.flyby-title .title-card .choice-length {
     font-size: 12px;
+  }
+  /* No room for the tag beside WINTERS and its time here. */
+  .choice-tag {
+    display: none;
   }
 }
 /* A short wide screen (a phone on its side): tighter, smaller type, the how-to over the right side. */

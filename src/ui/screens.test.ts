@@ -79,7 +79,8 @@ describe('title screen', () => {
 
     it('names the club and links the event own page when Berkeley is on offer, with the map credit', () => {
       const { register, fine } = real(titleScreen(threeCourses('berkeley')));
-      expect(register).toBe(berkeleyAbout.link);
+      // Register is always the Winters Road Race's; the small print is Berkeley's own.
+      expect(register).toBe(LINKS.register);
       expect(fine.textContent).toContain(berkeleyAbout.promoter);
       expect(fine.textContent).toContain('Berkeley Hills Road Race');
       expect(fine.textContent).toMatch(/not course guidance/);
@@ -99,7 +100,7 @@ describe('title screen', () => {
       document.body.append(screen);
       tap('ArrowDown');
       tap('ArrowDown');
-      expect(real(screen).register).toBe(berkeleyAbout.link);
+      expect(real(screen).register).toBe(LINKS.register);
       expect(real(screen).fine.textContent).toContain(berkeleyAbout.promoter);
       tap('ArrowUp');
       tap('ArrowUp');
@@ -108,10 +109,45 @@ describe('title screen', () => {
       screen.remove();
     });
 
+    it('keeps Register the Winters Road Race for every course, by name, and tracks it as ever', () => {
+      for (const id of ['winters', 'slice', 'berkeley'] as const) {
+        const h = { ...threeCourses(id), onRegister: vi.fn() };
+        for (const screen of [titleScreen(h), resultsScreen(table, h)]) {
+          const a = screen.querySelector<HTMLAnchorElement>('a.btn.link')!;
+          expect(a.href).toBe(LINKS.register);
+          expect(a.textContent).toBe(COPY.registerCta);
+          a.addEventListener('click', (e) => e.preventDefault());
+          a.click();
+        }
+        expect(h.onRegister).toHaveBeenCalledTimes(2);
+      }
+      expect(COPY.registerCta).toMatch(/Winters Road Race/);
+    });
+
+    it('leaves a Winters results screen as it was, but for the button’s words', () => {
+      const screen = resultsScreen(table, threeCourses('winters'));
+      expect(screen.querySelector('.about-race')!.hasAttribute('hidden')).toBe(true);
+      expect(screen.querySelector('.fine')!.textContent).toBe(
+        `${COPY.disclaimer} ${COPY.courseLink}.`,
+      );
+    });
+
+    it('gives another race’s results a quiet link to its own page under Register', () => {
+      const screen = resultsScreen(table, threeCourses('berkeley'));
+      const about = screen.querySelector<HTMLElement>('.about-race')!;
+      expect(about.hidden).toBe(false);
+      const a = about.querySelector('a')!;
+      expect(a.textContent).toBe('About the Berkeley Hills Road Race');
+      expect(a.href).toBe(berkeleyAbout.link);
+      expect(a.target).toBe('_blank');
+      const row = screen.querySelector('.row')!;
+      expect(row.nextElementSibling).toBe(about);
+    });
+
     it('says the same on the results of a Berkeley race', () => {
       const screen = resultsScreen(table, threeCourses('berkeley'));
       const { register, fine } = real(screen);
-      expect(register).toBe(berkeleyAbout.link);
+      expect(register).toBe(LINKS.register);
       expect(fine.textContent).toContain(berkeleyAbout.promoter);
       expect(fine.textContent).toContain('Map data © OpenStreetMap contributors');
     });
@@ -407,9 +443,7 @@ describe('results screen', () => {
     expect(screen.querySelectorAll('.board tr')).toHaveLength(3);
     expect(screen.querySelector('.board tr.you')!.textContent).toContain('+5s');
     const labels = [...screen.querySelectorAll('button, a')].map((n) => n.textContent);
-    expect(labels).toEqual(
-      expect.arrayContaining(['Race again', 'Register for the real race', 'Copy link']),
-    );
+    expect(labels).toEqual(expect.arrayContaining(['Race again', COPY.registerCta, 'Copy link']));
     expect(screen.querySelector('.fine')!.textContent).toMatch(/not course guidance/i);
   });
 

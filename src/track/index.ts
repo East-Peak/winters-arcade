@@ -51,6 +51,7 @@ export {
   loadTrack,
   PICKER_ORDER,
   courseTune,
+  featuredCourse,
   pickerEvent,
   type PickerEvent,
   trackConfig,

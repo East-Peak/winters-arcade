@@ -15,7 +15,13 @@ export interface CourseChoice {
   readonly id: CourseId;
   /** The event it is offered under: courses naming the same event are one row, told apart by their variant. Absent: a row of its own. */
   readonly event?:
-    { readonly id: string; readonly name: string; readonly variant?: string } | undefined;
+    | {
+        readonly id: string;
+        readonly name: string;
+        readonly variant?: string;
+        readonly featured?: boolean;
+      }
+    | undefined;
   readonly labels: CourseLabels;
   /** The numbers of laps it can be raced over; absent or one entry means it is ridden once. */
   readonly laps?: readonly number[];
@@ -66,13 +72,20 @@ function shareUrl(): string {
  */
 function realRaceNodes(handlers: ScreenHandlers): {
   readonly register: HTMLAnchorElement;
+  /** The quiet link to the picked race's own page; hidden when it is the Winters Road Race itself. */
+  readonly about: HTMLElement;
   readonly fine: HTMLElement;
   paint(id: CourseId): void;
 } {
   const register = el('a', 'btn link', COPY.registerCta);
   register.target = '_blank';
   register.rel = 'noopener';
+  register.href = realRace().register;
   register.addEventListener('click', () => handlers.onRegister());
+  const aboutLink = el('a', '');
+  aboutLink.target = '_blank';
+  aboutLink.rel = 'noopener';
+  const about = el('p', 'about-race', aboutLink);
   const link = el('a', '', COPY.courseLink);
   link.target = '_blank';
   link.rel = 'noopener';
@@ -80,14 +93,20 @@ function realRaceNodes(handlers: ScreenHandlers): {
   const credit = document.createTextNode('');
   const fine = el('p', 'fine', text, ' ', link, '.', credit);
   const paint = (id: CourseId): void => {
-    const real = realRace(handlers.courses.find((c) => c.id === id)?.labels.about);
-    register.href = real.register;
+    const event = handlers.courses.find((c) => c.id === id)?.labels.about;
+    const real = realRace(event);
+    // Register stays the Winters Road Race's; the race on offer has its own small link.
+    about.hidden = !event;
+    if (event) {
+      aboutLink.href = real.course;
+      aboutLink.textContent = COPY.aboutRace(event.event);
+    }
     link.href = real.course;
     text.data = real.fine;
     credit.data = real.credit === null ? '' : ` ${real.credit}`;
   };
   paint(handlers.selected());
-  return { register, fine, paint };
+  return { register, about, fine, paint };
 }
 
 function copyLinkButton(): HTMLButtonElement {
@@ -276,6 +295,8 @@ interface EventGroup {
   readonly id: string;
   readonly name: string;
   readonly courses: CourseChoice[];
+  /** The event is the one the game puts first: its row says so. */
+  readonly featured: boolean;
   active: CourseId;
 }
 
@@ -311,6 +332,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
         id,
         name: course.event?.name ?? course.labels.choice.name,
         courses: [course],
+        featured: course.event?.featured === true,
         active: course.id,
       });
     }
@@ -356,6 +378,7 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
       el('span', 'choice-name', group.name),
       el('span', 'choice-sep', ' · '),
       lengths[i] as HTMLElement,
+      ...(group.featured ? [el('span', 'choice-tag', COPY.featured)] : []),
     );
     button.type = 'button';
     button.addEventListener('click', () => {
@@ -591,6 +614,7 @@ export function resultsScreen(
       board(results),
       replay,
       el('div', 'row', real.register, copyLinkButton(), ...optional(feedbackLink(handlers))),
+      real.about,
       real.fine,
     ),
   );

@@ -59,6 +59,7 @@ import {
   COURSE_IDS,
   courseDefinition,
   courseTune,
+  featuredCourse,
   lapChoices,
   PICKER_ORDER,
   pickerEvent,
@@ -150,10 +151,7 @@ const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
 const bests = createBests(browserStore(bestsKey(field.length)));
-const coursePick = createCoursePick(
-  browserStore('winters-arcade.course'),
-  PICKER_ORDER[0] ?? COURSE_IDS[0] ?? 'slice',
-);
+const coursePick = createCoursePick(browserStore('winters-arcade.course'), featuredCourse());
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
 const flyby = parseFlyby(params);
 const cam = parseCamera(params, DEV_AIDS);

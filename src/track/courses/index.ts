@@ -56,12 +56,21 @@ export interface PickerEvent {
   readonly name: string;
   /** What the course is called among its event's, on the picker's line; absent: its choice's name. */
   readonly variant?: string;
+  /** The event the game puts first and picks for a first visit: the owner's own race. */
+  readonly featured?: boolean;
 }
 const PICKER_EVENTS: Readonly<Record<string, PickerEvent>> = Object.freeze({
-  winters: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'FULL LAP' }),
-  slice: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'CANTELOW' }),
+  winters: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'FULL LAP', featured: true }),
+  slice: Object.freeze({ id: 'winters', name: 'WINTERS', variant: 'CANTELOW', featured: true }),
   berkeley: Object.freeze({ id: 'berkeley-hills', name: 'BERKELEY HILLS' }),
 });
+
+/** The course a first visit starts on: the featured event's first course, else the first in the picker. */
+export function featuredCourse(): CourseId {
+  return (
+    PICKER_ORDER.find((id) => PICKER_EVENTS[id]?.featured === true) ?? (PICKER_ORDER[0] as CourseId)
+  );
+}
 
 /** The event a course is offered under on the title. */
 export function pickerEvent(id: CourseId): PickerEvent | undefined {
