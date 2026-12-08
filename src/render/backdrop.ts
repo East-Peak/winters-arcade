@@ -3,6 +3,7 @@ import { MeshBuilder, type Vec3 } from './meshBuilder';
 import { addHorizonLandmarks } from './horizonLandmarks';
 import { hash2, smoothstep } from './noise';
 import { PALETTE } from './palette';
+import { PACIFIC_HAZE } from './pescaderoLook';
 
 /** Radius of the sky dome, metres: the backdrop and the clouds stand inside it. */
 export const SKY_RADIUS = 900;
@@ -144,14 +145,14 @@ function addRidge(b: MeshBuilder, index: number, blend: number, coast?: CoastalH
       at(next, FOOT),
       at(next, shoulder(c1)),
       at(col, shoulder(c0)),
-      lerpColor(foot, 0x9ebfc1, sea),
+      lerpColor(foot, PACIFIC_HAZE, sea),
     );
     b.quad(
       at(col, shoulder(c0)),
       at(next, shoulder(c1)),
       at(next, c1),
       at(col, c0),
-      lerpColor(layer.top, 0x7fa7b0, sea),
+      lerpColor(layer.top, PACIFIC_HAZE, sea),
     );
   }
 }

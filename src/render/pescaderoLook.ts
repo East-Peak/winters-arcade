@@ -26,6 +26,8 @@ export const PACIFIC: Lake = {
   ],
 };
 
+export const PACIFIC_HAZE = 0xb5c9cb;
+
 const CLEAR = { color: PALETTE.fog, near: 90, far: FOG_FAR, sun: 1, coast: 0 };
 const blendColor = (a: number, b: number, k: number): number => {
   const c = (shift: number) =>
@@ -60,7 +62,7 @@ export function atmosphereAt(course: CourseDefinition, distance: number) {
   );
   const strength = Math.max(coast, forest);
   return {
-    color: blendColor(CLEAR.color, forest > coast ? 0x9baea7 : 0xb5c9cb, strength),
+    color: blendColor(CLEAR.color, forest > coast ? 0x9baea7 : PACIFIC_HAZE, strength),
     near: 90 - 65 * strength,
     far: FOG_FAR - 170 * coast - 300 * forest,
     sun: 1 - 0.35 * coast - 0.78 * forest,
