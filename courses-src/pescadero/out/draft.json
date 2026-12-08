@@ -2,7 +2,7 @@
   "generator": "course-draft/1",
   "inputs": {
     "routeSha256": "15d376b96b4401223a5aa7fd229e8a7fc00ba88949217790a581b7ed367733ee",
-    "courseSha256": "6a7bfc9376f97a0494499dc5689689aed8a55a952ff64252a82cfc677069c493"
+    "courseSha256": "cba10301d0b4f84288fb5113c8a961e1ca98284efb20bc3a0945fb8f1620dd1d"
   },
   "id": "pescadero",
   "event": {
@@ -356,7 +356,7 @@
     {
       "id": "finish-banner",
       "name": "Finish banner",
-      "realM": 27884.403407031532
+      "realM": 11424.077564334904
     },
     {
       "id": "san-gregorio-store",
@@ -764,8 +764,8 @@
       "gameM": 4430
     },
     "landmark:finish-banner": {
-      "realM": 27884.403407031532,
-      "gameM": 4430
+      "realM": 11424.077564334904,
+      "gameM": 2220
     },
     "landmark:san-gregorio-store": {
       "realM": 11263.17506342878,

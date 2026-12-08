@@ -103,7 +103,7 @@
       "to": 17.33,
       "kind": "climb",
       "source": "drive",
-      "note": "Given as 15.75 to 17.25. The file's high point is 17.33 mi (1,057 ft; 1,049 ft at 17.25), so the climb ends and the descent starts at 17.33."
+      "note": "Placed where the road line changes name from Stage Road to La Honda Road (Highway 84), 7.08 miles into the file. The corner is a shallow one: the heading only swings east between miles 7.4 and 7.7."
     },
     {
       "id": "loma-mar-descent",
@@ -158,7 +158,7 @@
     {
       "id": "finish-banner",
       "name": "Finish banner",
-      "at": 17.33,
+      "at": 7.1,
       "source": "lore"
     },
     {
