@@ -46,6 +46,15 @@
       "maxHeightM": 3
     },
     {
+      "id": "cantua-creek",
+      "name": "Cantua Creek Road Race, out and back",
+      "shape": "out-and-back",
+      "lapM": 41820.93104284366,
+      "climbM": 302.0999999999998,
+      "source": "route",
+      "maxHeightM": 104
+    },
+    {
       "id": "cats-hill-classic",
       "name": "Los Gatos Roofing Cat's Hill Classic",
       "shape": "loop",
@@ -154,6 +163,24 @@
       "maxHeightM": 308
     },
     {
+      "id": "pine-flat",
+      "name": "Pine Flat Road Race, as raced",
+      "shape": "point-to-point",
+      "lapM": 104545.53695155801,
+      "climbM": 1612.8000000000031,
+      "source": "route",
+      "maxHeightM": 462
+    },
+    {
+      "id": "regalado",
+      "name": "Regalado Road Race, clockwise loop",
+      "shape": "loop",
+      "lapM": 26990.621774591353,
+      "climbM": 236.1999999999997,
+      "source": "route",
+      "maxHeightM": 42
+    },
+    {
       "id": "sand-city-criterium",
       "name": "Sand City Criterium",
       "shape": "loop",
@@ -197,6 +224,15 @@
       "climbM": 207.6221731016908,
       "source": "compiled",
       "maxHeightM": 208
+    },
+    {
+      "id": "snelling",
+      "name": "Snelling Road Race, clockwise lap",
+      "shape": "loop",
+      "lapM": 19269.943540680055,
+      "climbM": 145.9999999999999,
+      "source": "route",
+      "maxHeightM": 35
     },
     {
       "id": "uc-davis-flatlands-circuit",
@@ -244,6 +280,6 @@
       "maxHeightM": 1
     }
   ],
-  "maxClimbM": 308.44019198588944,
-  "maxHeightM": 308
+  "maxClimbM": 1612.8000000000031,
+  "maxHeightM": 462
 }

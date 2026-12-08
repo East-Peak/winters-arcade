@@ -29,7 +29,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "cantua-creek",
     "group": "season"
   },
   {
@@ -51,7 +51,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "snelling",
     "group": "season"
   },
   {
@@ -172,7 +172,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "regalado",
     "group": "season"
   },
   {
@@ -348,7 +348,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "pine-flat",
     "group": "bring-it-back"
   },
   {
