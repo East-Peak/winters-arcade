@@ -10,9 +10,15 @@ import {
   screenSpan,
   standUp,
   PODIUM_TOP,
+  wallView,
+  wallWindow,
+  CARPET_TOP,
+  CARPET_OFFSET,
+  PICTURE_HEIGHT,
   WALL_Z,
 } from './podiumStage';
-import { WALL, wallCells } from './podiumWall';
+import { PAINT_LIFT, PAINT_OFFSET } from './roadMesh';
+import { wallLayout } from './podiumWall';
 import { rosterFor } from '../track/courses/sponsors';
 
 const rider = () => createRider(1, false, 'round', 0.5);
@@ -85,7 +91,7 @@ describe('the camera', () => {
     const visibleHalfWidth = distance * Math.tan((fov * Math.PI) / 360) * aspect;
     expect(half).toBeLessThanOrEqual(visibleHalfWidth * frame.width);
     const visibleHeight = 2 * distance * Math.tan((fov * Math.PI) / 360);
-    expect(6.6).toBeLessThanOrEqual(visibleHeight * frame.height);
+    expect(PICTURE_HEIGHT).toBeLessThanOrEqual(visibleHeight * frame.height);
   });
 
   it('sits on the road side of the gantry: nearer than the podium by the distance it keeps', () => {
@@ -171,7 +177,6 @@ describe('posing on the podium', () => {
 });
 
 describe('the sponsor wall', () => {
-  const tan = Math.tan((40 * Math.PI) / 360);
   const widths = [390 / 844, 844 / 390, 1280 / 800, 16 / 9, 21 / 9];
 
   it('stands behind the boxes and the carpet, never through them', () => {
@@ -180,27 +185,74 @@ describe('the sponsor wall', () => {
     expect(WALL_Z).toBeGreaterThanOrEqual(4.4 / 2 - 0.2);
   });
 
+  // The wall is 16 m wide, and the ground behind it (90 m by 40 m) carries on from its edges.
   it.each(widths)(
-    'fills the picture from side to side at aspect %f, even when the camera is farthest',
+    'has the wall and its ground behind the whole picture at aspect %f, the camera pushed all the way in',
     (aspect) => {
-      const { distance } = podiumCamera(aspect, 0);
-      const half = (distance + WALL_Z) * tan * aspect;
-      expect(WALL.width / 2).toBeGreaterThanOrEqual(half);
+      const shown = wallWindow(aspect, 8);
+      expect(-shown.left).toBeLessThanOrEqual(45);
+      expect(shown.right).toBeLessThanOrEqual(45);
+      expect(shown.top).toBeLessThanOrEqual(30);
+      expect(shown.bottom).toBeGreaterThanOrEqual(-10);
     },
   );
 
-  it.each(widths.filter((a) => a >= 1.15))(
-    'has its lettering inside what a wide screen (aspect %f) shows of it, the camera pushed all the way in',
+  it.each(widths)(
+    'has its header and sponsors inside what the screen shows of the wall (aspect %f), the camera pushed all the way in',
     (aspect) => {
-      const { distance } = podiumCamera(aspect, 8);
-      const frame = podiumFraming(aspect);
-      // From the camera's own height, up by the share of the screen above the middle of the picture.
-      const shown = (distance + WALL_Z) * 2 * tan;
-      const top = 2.2 + frame.centre.y * shown;
-      const roof = Math.max(...wallCells(rosterFor('winters')!).map((c) => c.y + c.height / 2));
-      expect(roof).toBeLessThanOrEqual(top);
+      const view = wallView(aspect);
+      const window = wallWindow(aspect, 8);
+      expect(view.top).toBeLessThanOrEqual(window.top);
+      expect(view.halfWidth).toBeLessThanOrEqual(Math.min(-window.left, window.right));
+      const layout = wallLayout(rosterFor('winters'), view)!;
+      expect(Math.max(...layout.items.map((i) => i.y + i.h / 2))).toBeLessThanOrEqual(window.top);
     },
   );
+
+  it('shows a tall screen more above the riders than a wide one', () => {
+    expect(wallWindow(390 / 844, 8).top).toBeGreaterThan(wallWindow(1280 / 800, 8).top);
+  });
+});
+
+describe('the picture is bigger than it was', () => {
+  // How much of the screen's height a 1.8 m rider fills, with the prize card up. It was 0.203 on a
+  // laptop, 0.228 on a phone on its side and 0.100 on a phone upright.
+  const fill = (aspect: number): number => {
+    const { distance, fov } = podiumCamera(aspect);
+    return 1.8 / (2 * distance * Math.tan((fov * Math.PI) / 360));
+  };
+  it.each([
+    ['a laptop', 1400 / 870, 0.203],
+    ['a phone on its side', 844 / 390, 0.228],
+    ['a phone upright', 390 / 844, 0.1],
+  ])('fills at least 30%% more of the screen than before on %s', (_name, aspect, before) => {
+    expect(fill(aspect)).toBeGreaterThanOrEqual(before * 1.3);
+  });
+
+  it('still has the picture inside the zone it is given', () => {
+    for (const aspect of [390 / 844, 844 / 390, 1400 / 870, 21 / 9]) {
+      const { distance, fov } = podiumCamera(aspect);
+      const frame = podiumFraming(aspect);
+      expect(PICTURE_HEIGHT).toBeLessThanOrEqual(
+        2 * distance * Math.tan((fov * Math.PI) / 360) * frame.height + 1e-9,
+      );
+    }
+  });
+});
+
+describe('the carpet on the road', () => {
+  // The paint is drawn a little above the road and pulled toward the camera by its polygon offset.
+  // The carpet is a solid thing lying on the road, so it must stand clear of the paint by more than
+  // the road's fall across it (3.4 cm over the carpet's depth at the finish of the Cantelow cut) and
+  // be pulled toward the camera by the same offset: then no paint shows over it, at any distance.
+  it('has its top well above the paint, past the fall of the road across it', () => {
+    expect(CARPET_TOP - PAINT_LIFT).toBeGreaterThanOrEqual(0.08);
+  });
+
+  it('is pulled toward the camera by the paint offset, no less', () => {
+    expect(CARPET_OFFSET.factor).toBeLessThanOrEqual(PAINT_OFFSET.factor);
+    expect(CARPET_OFFSET.units).toBeLessThanOrEqual(PAINT_OFFSET.units);
+  });
 });
 
 describe('how big something stands on the screen', () => {
