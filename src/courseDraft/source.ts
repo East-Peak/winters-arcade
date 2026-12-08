@@ -61,6 +61,8 @@ export interface Place extends Sourced {
 export interface EventCard extends Sourced {
   readonly name: string;
   readonly promoter: string;
+  /** Defaults to "the"; an empty string omits the article. */
+  readonly promoterArticle?: string;
   readonly place: string;
   readonly since: string;
   readonly link: string;
@@ -243,6 +245,12 @@ export function parseSource(raw: unknown): CourseSource {
   }
   const event = obj(src['event'], 'event');
   for (const key of ['name', 'promoter', 'place']) str(event, key, 'event');
+  if (
+    event['promoterArticle'] !== undefined &&
+    event['promoterArticle'] !== '' &&
+    event['promoterArticle'] !== 'the'
+  )
+    fail('event promoterArticle must be "the" or empty');
   // A proof course may have no date or link to give; the review sheet leaves them out.
   for (const key of ['since', 'link'])
     if (typeof event[key] !== 'string') fail(`event needs a "${key}" text`);

@@ -1,4 +1,4 @@
-import { finishLine, lapNumber, nextAhead } from '../track/course';
+import { finishLine, lapNumber, occurrences } from '../track/course';
 import { sampleAt, sectorAt } from '../track/query';
 import { type Track } from '../track/types';
 import type { Wind } from '../sim';
@@ -107,7 +107,8 @@ export function raceReadout(race: Race, track: Track): Readout {
     first && second
       ? (first.rider.s - second.rider.s) / Math.max(second.rider.v, GAP_MIN_SPEED)
       : 0;
-  const top = nextAhead(track.course, 'kom', here);
+  // Include the line itself: the HUD reads zero under the gantry before moving to the next KOM.
+  const top = occurrences(track.course, 'kom').find((o) => o.at >= here);
   return {
     wind: race.wind,
     riders,

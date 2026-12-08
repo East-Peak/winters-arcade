@@ -131,6 +131,8 @@ export interface CourseAbout {
   readonly event: string;
   /** The club that puts the race on. */
   readonly promoter: string;
+  /** Defaults to "the"; an empty string omits the article. */
+  readonly promoterArticle?: string;
   readonly place: string;
   readonly since: string;
   /** The event's own page: where "the real race" leads. */

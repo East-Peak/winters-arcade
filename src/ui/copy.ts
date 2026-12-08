@@ -69,7 +69,7 @@ export function realRace(about?: CourseAbout): {
   return {
     register: LINKS.register,
     course: about.link,
-    fine: `An arcade interpretation of the ${about.event} course, put on by the ${about.promoter} (${[about.place, about.since].filter(Boolean).join(', ')}) — not course guidance.`,
+    fine: `An arcade interpretation of the ${about.event} course, put on by ${[about.promoterArticle ?? 'the', about.promoter].filter(Boolean).join(' ')} (${[about.place, about.since].filter(Boolean).join(', ')}) — not course guidance.`,
     credit: about.credit,
   };
 }
