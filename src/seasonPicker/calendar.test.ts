@@ -58,6 +58,12 @@ describe('season calendar', () => {
   it('uses the available course outlines for the corresponding races', () => {
     const expectedRings = {
       'winters-criterium': 'winters-criterium',
+      'bariani-road-race': 'bariani',
+      'copperopolis-road-race': 'copperopolis',
+      'patterson-pass-road-race': 'patterson-pass',
+      'mount-hamilton-classic': 'mount-hamilton',
+      'san-ardo-road-race': 'san-ardo',
+      'henleyville-road-race': 'henleyville',
       'cantua-creek-road-race': 'cantua-creek',
       'snelling-road-race': 'snelling',
       'regalado-road-race': 'regalado',
@@ -97,17 +103,11 @@ describe('season calendar', () => {
       if (race.ringId !== null) expect(courseIds, race.id).toContain(race.ringId);
     }
   });
-  it('lists the 8 races still missing course outlines', () => {
-    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(8);
+  it('lists the 2 races still missing course outlines', () => {
+    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(2);
     expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual([
-      'bariani-road-race',
-      'copperopolis-road-race',
-      'patterson-pass-road-race',
-      'mount-hamilton-classic',
       'tour-de-nez',
       'san-francisco-grand-prix',
-      'san-ardo-road-race',
-      'henleyville-road-race',
     ]);
   });
   it('uses the Early Birds criterium as the tutorial', () => {

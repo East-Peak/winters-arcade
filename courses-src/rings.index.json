@@ -1,6 +1,15 @@
 {
   "courses": [
     {
+      "id": "bariani",
+      "name": "Bariani Road Race",
+      "shape": "loop",
+      "lapM": 32529.02476323836,
+      "climbM": 193.1999999999999,
+      "source": "route",
+      "maxHeightM": 59
+    },
+    {
       "id": "berkeley",
       "name": "berkeley",
       "shape": "loop",
@@ -82,6 +91,15 @@
       "maxHeightM": 20
     },
     {
+      "id": "copperopolis",
+      "name": "Copperopolis Road Race",
+      "shape": "loop",
+      "lapM": 35368.159582855784,
+      "climbM": 592.7000000000004,
+      "source": "route",
+      "maxHeightM": 326
+    },
+    {
       "id": "dash-for-cash",
       "name": "Dash for Cash",
       "shape": "loop",
@@ -127,6 +145,15 @@
       "maxHeightM": 1
     },
     {
+      "id": "henleyville",
+      "name": "Henleyville Road Race",
+      "shape": "loop",
+      "lapM": 28840.972128249607,
+      "climbM": 107.59999999999981,
+      "source": "route",
+      "maxHeightM": 60
+    },
+    {
       "id": "il-giro-di-san-francisco",
       "name": "Il Giro di San Francisco",
       "shape": "loop",
@@ -134,6 +161,15 @@
       "climbM": 11.100000000000001,
       "source": "route",
       "maxHeightM": 9
+    },
+    {
+      "id": "mount-hamilton",
+      "name": "Mount Hamilton Road Race",
+      "shape": "point-to-point",
+      "lapM": 98374.48165356014,
+      "climbM": 2111.999999999991,
+      "source": "route",
+      "maxHeightM": 1215
     },
     {
       "id": "nevada-city",
@@ -152,6 +188,15 @@
       "climbM": 7.199999999999997,
       "source": "route",
       "maxHeightM": 4
+    },
+    {
+      "id": "patterson-pass",
+      "name": "Patterson Pass Road Race",
+      "shape": "loop",
+      "lapM": 39243.35868496689,
+      "climbM": 692.5000000000009,
+      "source": "route",
+      "maxHeightM": 409
     },
     {
       "id": "pescadero",
@@ -179,6 +224,15 @@
       "climbM": 236.1999999999997,
       "source": "route",
       "maxHeightM": 42
+    },
+    {
+      "id": "san-ardo",
+      "name": "San Ardo Road Race",
+      "shape": "loop",
+      "lapM": 36634.135241291326,
+      "climbM": 268.9000000000002,
+      "source": "route",
+      "maxHeightM": 108
     },
     {
       "id": "sand-city-criterium",
@@ -280,6 +334,6 @@
       "maxHeightM": 1
     }
   ],
-  "maxClimbM": 1612.8000000000031,
-  "maxHeightM": 462
+  "maxClimbM": 2111.999999999991,
+  "maxHeightM": 1215
 }

@@ -73,7 +73,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "bariani",
     "group": "season"
   },
   {
@@ -106,7 +106,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "copperopolis",
     "group": "season"
   },
   {
@@ -216,7 +216,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "patterson-pass",
     "group": "season"
   },
   {
@@ -315,7 +315,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "mount-hamilton",
     "group": "bring-it-back"
   },
   {
@@ -359,7 +359,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "san-ardo",
     "group": "bring-it-back"
   },
   {
@@ -370,7 +370,7 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "henleyville",
     "group": "bring-it-back"
   },
   {
