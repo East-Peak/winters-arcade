@@ -897,7 +897,9 @@ describe('title screen: how many laps', () => {
   it('offers one, two or three laps of a circuit under the races, one picked', () => {
     const screen = titleScreen(withLaps());
     const row = screen.querySelector<HTMLElement>('.laps')!;
-    expect(row.previousElementSibling?.className).toBe('choices');
+    // Under the highlighted race's own row.
+    expect(row.parentElement?.className).toBe('choices');
+    expect(row.previousElementSibling?.classList.contains('selected')).toBe(true);
     expect(row.hidden).toBe(false);
     expect(row.querySelector('.laps-label')?.textContent).toBe(COPY.laps);
     expect(lapButtons(screen).map((b) => b.textContent)).toEqual(['1', '2', '3']);

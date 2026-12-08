@@ -1187,6 +1187,10 @@ body {
 .btn.lap.off:not(.selected) {
   opacity: 0.45;
 }
+/* The options line stands under the highlighted event's row, set in from it. */
+.choices .laps {
+  margin-left: 14px;
+}
 /* Variants and laps on one line: narrower buttons, so the whole line fits the narrowest phone (288 px of card). */
 .laps.with-variants {
   gap: 4px;
@@ -1757,6 +1761,10 @@ body {
   #stage.flyby-title .title-card .logo {
     font-size: 30px;
   }
+  /* The card's gap is 4 px here, and the line used to follow the list at that gap: it takes no more between rows. */
+  #stage.flyby-title .title-card .choices .laps {
+    margin-block: -4px;
+  }
 }
 /* The narrowest phones (320 px: 288 of card, 244 inside a row after the pointer): the longest row,
    BERKELEY HILLS with its time, is 232 px at these sizes (Bungee 16 px name, Barlow 12 px time), so
@@ -1770,6 +1778,13 @@ body {
   }
   #stage.flyby-title .title-card .choice-length {
     font-size: 12px;
+  }
+  /* The options line is 279 px at its widest: set in 10 px, with lap buttons 30 wide, it is 277 of the 288. */
+  #stage.flyby-title .title-card .choices .laps {
+    margin-left: 10px;
+  }
+  .laps.with-variants .btn.lap:not(.variant) {
+    min-width: 30px;
   }
   /* No room for the tag beside WINTERS and its time here. */
   .choice-tag {
@@ -1823,13 +1838,27 @@ body {
     bottom: 8px;
     align-content: center;
   }
-  /* No height to spare for a row of its own: the laps stand beside the race they belong to. */
-  #stage.flyby-title .title-card .laps {
+  /* No height to spare for a line of its own: the list spans both columns, the rows keep the first,
+     and the options line stands in the second beside its row. It has no height of its own (its
+     buttons hang below the row's top), so the rows are no taller than without it; the padding
+     below the list, taken back by the margin, keeps the last row's line out of the scroll. */
+  #stage.flyby-title .title-card .choices {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, min(360px, 46vw)) 1fr;
+    column-gap: 3px;
+    padding-bottom: 19px;
+    margin-bottom: -19px;
+  }
+  #stage.flyby-title .title-card .choices .btn.choice {
+    grid-column: 1;
+  }
+  #stage.flyby-title .title-card .choices .laps {
     grid-column: 2;
-    grid-row: 4;
     align-self: start;
+    align-items: flex-start;
     justify-self: start;
-    margin-left: 10px;
+    height: 0;
+    margin: 0 0 0 10px;
   }
   #stage.flyby-title .title-card.howto-open .laps {
     visibility: hidden;
