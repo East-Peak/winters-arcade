@@ -34,8 +34,9 @@ export function atmosphereAt(course: CourseDefinition, distance: number) {
   if (course.id !== 'pescadero') return CLEAR;
   const s = ((distance % lapLength(course)) + lapLength(course)) % lapLength(course);
   const coast = smoothstep(1850, 2050, s) * (1 - smoothstep(3150, 3400, s));
-  const forest = Math.max(
-    ...course.sectors
+  const forest = Math.min(
+    1,
+    course.sectors
       .filter((z) =>
         [
           'stage-road-first-climb',
@@ -50,7 +51,8 @@ export function atmosphereAt(course: CourseDefinition, distance: number) {
         (z) =>
           smoothstep(z.gameStart - 60, z.gameStart + 60, s) *
           (1 - smoothstep(z.gameEnd - 60, z.gameEnd + 60, s)),
-      ),
+      )
+      .reduce((sum, weight) => sum + weight, 0),
   );
   const strength = Math.max(coast, forest);
   return {

@@ -45,6 +45,10 @@ describe('Pescadero landscape', () => {
       Math.abs(atmosphereAt(track.course, 400).far - atmosphereAt(track.course, 401).far),
     ).toBeLessThan(10);
   });
+  it('keeps the same shade where two redwood sectors meet', () => {
+    expect(atmosphereAt(track.course, 700).sun).toBeCloseTo(atmosphereAt(track.course, 550).sun);
+    expect(atmosphereAt(track.course, 3930).far).toBeCloseTo(atmosphereAt(track.course, 4200).far);
+  });
   it('shows sandy bluff faces beneath green coastal fields', () => {
     const flat = groundColor('coastalFields', 0, 0, 1);
     const cliff = groundColor('coastalFields', 0, 0, 0.4);
