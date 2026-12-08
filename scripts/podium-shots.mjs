@@ -1,7 +1,7 @@
 /* global window, document */
 // Dev aid: the after-race podium on screen, in the three shapes, with how big it stands (pixels).
 // usage: node scripts/podium-shots.mjs <outDir> <label> [baseUrl] [course]
-//   writes <outDir>/<label>-<shape>-<beat>.png and <outDir>/<label>-metrics.json
+//   writes <outDir>/<label>-<shape>-<n>.png (1 podium, 2 prize, 3 pushed in, 4 receipt, 5 results) and <outDir>/<label>-metrics.json
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -55,6 +55,18 @@ for (const [shape, options] of Object.entries(shapes)) {
   await page.waitForTimeout(6000);
   await page.screenshot({ path: `${outDir}/${label}-${shape}-3.png` });
   at.pushed = await read();
+  // The receipt, then the results card that stands over the podium.
+  await page.waitForTimeout(700);
+  await page.locator('.wp-next').click();
+  await beat(3);
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: `${outDir}/${label}-${shape}-4.png` });
+  await page.waitForTimeout(700);
+  await page.locator('.wp-next').click();
+  await page.waitForSelector('.screen.over-podium, .screen .card', { timeout: 20_000 });
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${outDir}/${label}-${shape}-5.png` });
+  at.results = await read();
   metrics[shape] = at;
   await context.close();
 }
