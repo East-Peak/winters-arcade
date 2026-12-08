@@ -58,8 +58,12 @@ describe('the sponsor rosters', () => {
     expect(rosterFor('nowhere' as CourseId)).toBeNull();
   });
 
-  it('covers every course the game ships', () => {
-    for (const id of COURSE_IDS) expect(rosterFor(id)).not.toBeNull();
+  it("covers the Winters event, and gives another club's race no roster (it carries no boards)", () => {
+    const winters: readonly CourseId[] = ['winters', 'slice'];
+    for (const id of COURSE_IDS) {
+      if (winters.includes(id)) expect(rosterFor(id)).not.toBeNull();
+      else expect(rosterFor(id)).toBeNull();
+    }
   });
 
   it('lists every name once, the presenter first, and no name outside the three tiers', () => {
