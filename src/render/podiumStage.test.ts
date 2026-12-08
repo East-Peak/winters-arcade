@@ -10,9 +10,16 @@ import {
   screenSpan,
   standUp,
   PODIUM_TOP,
+  wallView,
+  wallWindow,
+  CARPET_TOP,
+  CHEER_REACH,
+  CARPET_OFFSET,
+  PICTURE_HEIGHT,
   WALL_Z,
 } from './podiumStage';
-import { WALL, wallCells } from './podiumWall';
+import { PAINT_LIFT, PAINT_OFFSET } from './roadMesh';
+import { wallLayout } from './podiumWall';
 import { rosterFor } from '../track/courses/sponsors';
 
 const rider = () => createRider(1, false, 'round', 0.5);
@@ -85,7 +92,7 @@ describe('the camera', () => {
     const visibleHalfWidth = distance * Math.tan((fov * Math.PI) / 360) * aspect;
     expect(half).toBeLessThanOrEqual(visibleHalfWidth * frame.width);
     const visibleHeight = 2 * distance * Math.tan((fov * Math.PI) / 360);
-    expect(6.6).toBeLessThanOrEqual(visibleHeight * frame.height);
+    expect(PICTURE_HEIGHT).toBeLessThanOrEqual(visibleHeight * frame.height);
   });
 
   it('sits on the road side of the gantry: nearer than the podium by the distance it keeps', () => {
@@ -171,7 +178,6 @@ describe('posing on the podium', () => {
 });
 
 describe('the sponsor wall', () => {
-  const tan = Math.tan((40 * Math.PI) / 360);
   const widths = [390 / 844, 844 / 390, 1280 / 800, 16 / 9, 21 / 9];
 
   it('stands behind the boxes and the carpet, never through them', () => {
@@ -180,27 +186,129 @@ describe('the sponsor wall', () => {
     expect(WALL_Z).toBeGreaterThanOrEqual(4.4 / 2 - 0.2);
   });
 
+  // The wall is 16 m wide, and the ground behind it (90 m by 40 m) carries on from its edges.
   it.each(widths)(
-    'fills the picture from side to side at aspect %f, even when the camera is farthest',
+    'has the wall and its ground behind the whole picture at aspect %f, the camera pushed all the way in',
     (aspect) => {
-      const { distance } = podiumCamera(aspect, 0);
-      const half = (distance + WALL_Z) * tan * aspect;
-      expect(WALL.width / 2).toBeGreaterThanOrEqual(half);
+      const shown = wallWindow(aspect, 8);
+      expect(-shown.left).toBeLessThanOrEqual(45);
+      expect(shown.right).toBeLessThanOrEqual(45);
+      expect(shown.top).toBeLessThanOrEqual(30);
+      expect(shown.bottom).toBeGreaterThanOrEqual(-10);
     },
   );
 
-  it.each(widths.filter((a) => a >= 1.15))(
-    'has its lettering inside what a wide screen (aspect %f) shows of it, the camera pushed all the way in',
+  it.each(widths)(
+    'has the whole wall layout inside what the screen shows of it, at every moment of the push (aspect %f)',
     (aspect) => {
-      const { distance } = podiumCamera(aspect, 8);
-      const frame = podiumFraming(aspect);
-      // From the camera's own height, up by the share of the screen above the middle of the picture.
-      const shown = (distance + WALL_Z) * 2 * tan;
-      const top = 2.2 + frame.centre.y * shown;
-      const roof = Math.max(...wallCells(rosterFor('winters')!).map((c) => c.y + c.height / 2));
-      expect(roof).toBeLessThanOrEqual(top);
+      const layout = wallLayout(rosterFor('winters'), wallView(aspect))!;
+      const roof = Math.max(...layout.items.map((i) => i.y + i.h / 2));
+      for (const t of [0, 2, 4, 6, 8]) expect(roof).toBeLessThanOrEqual(wallWindow(aspect, t).top);
+      const view = wallView(aspect);
+      for (const t of [0, 8]) {
+        const shown = wallWindow(aspect, t);
+        expect(view.halfWidth).toBeLessThanOrEqual(Math.min(-shown.left, shown.right));
+      }
     },
   );
+
+  it('does not draw the overhead marker on the podium: the name tag says which rider is the player', () => {
+    const actor = createRider(1, true, 'round', 0.5);
+    expect(actor.lean.getObjectByName('marker')).toBeDefined();
+    standUp(actor);
+    poseOnPodium(actor, 'cheer', 0.3, 0);
+    expect(actor.lean.getObjectByName('marker')?.visible ?? false).toBe(false);
+  });
+
+  it.each(widths)(
+    'puts the header band above the raised hands of the cheering winner, as the camera sees them (aspect %f)',
+    (aspect) => {
+      // The hands at the top of the cheer, in metres above the winner's soles, over a whole stretch of it.
+      const actor = rider();
+      standUp(actor);
+      let reach = 0;
+      for (let t = 0; t < 4; t += 0.02) {
+        poseOnPodium(actor, 'cheer', t, 0);
+        actor.root.updateMatrixWorld(true);
+        for (const hand of actor.joints!.hands) {
+          reach = Math.max(reach, hand.getWorldPosition(new Vector3()).y - actor.root.position.y);
+        }
+      }
+      expect(reach).toBeLessThanOrEqual(CHEER_REACH);
+      const hands = CARPET_TOP + PODIUM_TOP + reach;
+      const layout = wallLayout(rosterFor('winters'), wallView(aspect))!;
+      const bottom = Math.min(
+        ...layout.items.filter((i) => i.kind !== 'tile').map((i) => i.y - i.h / 2),
+      );
+      expect(bottom).toBeGreaterThan(hands + 0.15);
+      // A wall behind the riders magnifies them about the camera's height: seen from there, their
+      // hands stand higher on it. The band clears them at every moment of the push in.
+      for (const t of [0, 8]) {
+        const { distance, height } = podiumCamera(aspect, t);
+        const onWall = height + (hands - height) * ((distance + WALL_Z) / distance);
+        expect(bottom, `t=${t}`).toBeGreaterThan(onWall + 0.15);
+      }
+    },
+  );
+
+  it('shows a tall screen more above the riders than a wide one', () => {
+    expect(wallWindow(390 / 844, 8).top).toBeGreaterThan(wallWindow(1280 / 800, 8).top);
+  });
+});
+
+describe('the picture is bigger than it was', () => {
+  // How much of the screen's height a 1.8 m rider fills, with the prize card up. It was 0.203 on a
+  // laptop, 0.228 on a phone on its side and 0.100 on a phone upright.
+  const fill = (aspect: number): number => {
+    const { distance, fov } = podiumCamera(aspect);
+    return 1.8 / (2 * distance * Math.tan((fov * Math.PI) / 360));
+  };
+  it.each([
+    ['a laptop', 1400 / 870, 0.203],
+    ['a phone on its side', 844 / 390, 0.228],
+    ['a phone upright', 390 / 844, 0.1],
+  ])('fills at least 10%% more of the screen than before on %s', (_name, aspect, before) => {
+    expect(fill(aspect)).toBeGreaterThanOrEqual(before * 1.1);
+  });
+
+  it('still has the picture inside the zone it is given', () => {
+    for (const aspect of [390 / 844, 844 / 390, 1400 / 870, 21 / 9]) {
+      const { distance, fov } = podiumCamera(aspect);
+      const frame = podiumFraming(aspect);
+      expect(PICTURE_HEIGHT).toBeLessThanOrEqual(
+        2 * distance * Math.tan((fov * Math.PI) / 360) * frame.height + 1e-9,
+      );
+    }
+  });
+});
+
+describe('the push in', () => {
+  it.each([390 / 844, 844 / 390, 1400 / 870, 21 / 9])(
+    'keeps the picture inside its zone to the very end of the push (aspect %f)',
+    (aspect) => {
+      const { distance, fov } = podiumCamera(aspect, 8);
+      const frame = podiumFraming(aspect);
+      const tan = Math.tan((fov * Math.PI) / 360);
+      expect(PICTURE_HEIGHT).toBeLessThanOrEqual(2 * distance * tan * frame.height + 1e-9);
+      const half = Math.max(...podiumPlan().map((s) => Math.abs(s.x) + s.width / 2));
+      expect(half).toBeLessThanOrEqual(distance * tan * aspect * frame.width + 1e-9);
+    },
+  );
+});
+
+describe('the carpet on the road', () => {
+  // The paint is drawn a little above the road and pulled toward the camera by its polygon offset.
+  // The carpet is a solid thing lying on the road, so it must stand clear of the paint by more than
+  // the road's fall across it (3.4 cm over the carpet's depth at the finish of the Cantelow cut) and
+  // be pulled toward the camera by the same offset: then no paint shows over it, at any distance.
+  it('has its top well above the paint, past the fall of the road across it', () => {
+    expect(CARPET_TOP - PAINT_LIFT).toBeGreaterThanOrEqual(0.08);
+  });
+
+  it('is pulled toward the camera by the paint offset, no less', () => {
+    expect(CARPET_OFFSET.factor).toBeLessThanOrEqual(PAINT_OFFSET.factor);
+    expect(CARPET_OFFSET.units).toBeLessThanOrEqual(PAINT_OFFSET.units);
+  });
 });
 
 describe('how big something stands on the screen', () => {

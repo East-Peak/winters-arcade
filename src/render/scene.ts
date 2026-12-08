@@ -18,6 +18,7 @@ import {
   type Object3D,
 } from 'three';
 import { catchWindow } from '../sim';
+import { podiumArt } from './podiumArt';
 import { rosterFor } from '../track/courses/sponsors';
 import { sponsorAtlas } from './sponsorMesh';
 import { surpriseLine } from './sponsorPlan';
@@ -630,6 +631,11 @@ export class GameScene {
     if (!this.lost) this.renderer.render(this.scene, this.camera);
   }
 
+  /** Fetches the podium's artwork now (it is small, and not needed before a race is run). Safe to call again. */
+  warmPodium(): void {
+    void podiumArt.load();
+  }
+
   /**
    * Stands the riders of `entries` on a podium past the finish and points the camera at it; every
    * other rider and the ref are put away. Built when asked for, never before the first frame.
@@ -638,7 +644,15 @@ export class GameScene {
     this.hidePodium();
     const track = this.runOutTrack;
     if (!track) return;
-    const set = buildPodiumSet(this.options.font, rosterFor(this.track.course.id));
+    const roster = rosterFor(this.track.course.id);
+    const set = buildPodiumSet(this.options.font, roster, this.camera.aspect, podiumArt.ready());
+    // The wall's artwork is fetched once, after the first frame; if it is not here yet, the wall
+    // stands with lettered tiles and is painted again the moment it arrives.
+    if (roster && !podiumArt.ready()) {
+      void podiumArt.load().then((art) => {
+        if (art && this.podium?.set === set) set.paintWall(art);
+      });
+    }
     const line = finishLine(this.track.course).at;
     const one = { ...track, course: { ...track.course, laps: 1 } };
     // On a circuit the road goes on past the line (5540 on the full lap, the school and the orchard, then town): the podium stands 30 m on.
@@ -820,7 +834,7 @@ export class GameScene {
     if (!podium?.sink) return;
     const points = podium.entries.map((entry) => {
       const stand = podium.set.stand.get(entry.place) ?? new Vector3();
-      const world = podium.set.group.localToWorld(new Vector3(stand.x, 0, -1.7));
+      const world = podium.set.group.localToWorld(new Vector3(stand.x, 0, -1.3));
       world.project(this.camera);
       return { place: entry.place, x: (world.x + 1) / 2, y: (1 - world.y) / 2 };
     });

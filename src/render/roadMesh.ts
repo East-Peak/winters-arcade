@@ -12,7 +12,13 @@ import { vertexLit } from './vertexLit';
 
 export const HALF_WIDTH = 3.5;
 export const SHOULDER_DROP = 0.9;
-const PAINT_LIFT = 0.04;
+/** How far above the road the paint lies, metres. */
+export const PAINT_LIFT = 0.04;
+/**
+ * The paint is also pulled toward the camera, so a grazing view of a far road never lets the tarmac
+ * win over it. Anything solid that lies on the road (the podium's carpet) takes the same offset.
+ */
+export const PAINT_OFFSET = { factor: -2, units: -2 } as const;
 
 function point(track: Track, s: number, lateral: number, lift = 0): Vec3 {
   const p = toWorld(track, s, lateral);
@@ -51,8 +57,8 @@ export function buildPrimeBand(track: Track, at: number): Mesh {
     new MeshBasicMaterial({
       vertexColors: true,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
+      polygonOffsetFactor: PAINT_OFFSET.factor,
+      polygonOffsetUnits: PAINT_OFFSET.units,
     }),
   );
   mesh.name = 'surprise-prime-line';
@@ -166,8 +172,8 @@ export function buildRoad(
   const paintMaterial = new MeshBasicMaterial({
     vertexColors: true,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: PAINT_OFFSET.factor,
+    polygonOffsetUnits: PAINT_OFFSET.units,
   });
   for (const [key, builder] of paints) {
     const mesh = new Mesh(builder.build(), paintMaterial);

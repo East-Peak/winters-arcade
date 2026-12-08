@@ -16,8 +16,8 @@ import {
 import type { RiderActor } from './actors';
 import { solveArm, type Vec3 } from './legIk';
 import { MeshBuilder } from './meshBuilder';
-import { PALETTE } from './palette';
-import { buildWall, WALL } from './podiumWall';
+import { buildWall, podiumStyle, WALL, type Wall, type WallView } from './podiumWall';
+import { PAINT_OFFSET } from './roadMesh';
 import type { Roster } from '../track/courses/sponsors';
 import { FOREARM, quatFromDown, SHOULDER, UPPER_ARM } from './riderRound';
 
@@ -41,7 +41,8 @@ export interface PodiumPlan {
   readonly depth: number;
 }
 
-const BOX = { width: 2.3, depth: 1.9, gap: 0.2 } as const;
+/** A box fits one rider, and the three stand close: the picture is as big as the boxes are small. */
+const BOX = { width: 1.6, depth: 1.5, gap: 0.15 } as const;
 const STEP = BOX.width + BOX.gap;
 
 export const PODIUM_TOP = 1.5;
@@ -70,7 +71,7 @@ export interface Framing {
 }
 
 /** The whole screen, for the first beat, with no card over it. */
-export const WHOLE: Framing = { centre: { x: 0.5, y: 0.45 }, width: 0.9, height: 0.82 };
+export const WHOLE: Framing = { centre: { x: 0.5, y: 0.5 }, width: 0.9, height: 0.9 };
 
 /**
  * Where the podium stands once the prize card is up: a wide screen has the card on the right
@@ -78,12 +79,12 @@ export const WHOLE: Framing = { centre: { x: 0.5, y: 0.45 }, width: 0.9, height:
  */
 export function podiumFraming(aspect: number): Framing {
   return aspect >= 1.15
-    ? { centre: { x: 0.3, y: 0.45 }, width: 0.54, height: 0.8 }
+    ? { centre: { x: 0.31, y: 0.5 }, width: 0.56, height: 0.98 }
     : { centre: { x: 0.5, y: 0.3 }, width: 0.92, height: 0.5 };
 }
 
 /** The tallest the picture gets, metres: the winner's raised hands and marker above, and the carpet and name tags below. */
-const PICTURE_HEIGHT = 6.6;
+export const PICTURE_HEIGHT = 6.6;
 
 export interface PodiumCamera {
   /** Down the road from the podium, metres. */
@@ -95,6 +96,15 @@ export interface PodiumCamera {
   readonly fov: number;
 }
 
+/** The camera's height above the road, and what it looks at above the road at the podium, metres. */
+const CAMERA_HEIGHT = 1.7;
+const LOOK_AT = 2.5;
+/** How high the winner's hands reach above the soles at the top of the cheer, metres (a test measures the pose). */
+export const CHEER_REACH = 3.35;
+
+/** How much of the distance the slow push in takes off, over 8 seconds. */
+const PUSH = 0.05;
+
 /**
  * The camera that has the podium inside `framing`: back far enough for its width, or its height.
  * `t` is seconds into the shot: a slow push in, because a still picture reads as a frozen one.
@@ -103,12 +113,64 @@ export function podiumCamera(aspect: number, t = 0): PodiumCamera {
   const fov = 40;
   const frame = podiumFraming(aspect);
   const tan = Math.tan((fov * Math.PI) / 360);
-  const half = Math.max(...podiumPlan().map((s) => Math.abs(s.x) + s.width / 2)) + 0.35;
+  const half = Math.max(...podiumPlan().map((s) => Math.abs(s.x) + s.width / 2)) + 0.2;
   const forWidth = half / (tan * aspect * frame.width);
   const forHeight = PICTURE_HEIGHT / (2 * tan * frame.height);
-  const distance = Math.max(forWidth, forHeight);
-  const push = 0.07 * distance * Math.min(1, Math.max(0, t) / 8);
-  return { distance: distance - push, height: 1.7, lookAt: 2.2, fov };
+  // The push in is part of the shot: the picture fits the zone at its end, so it only ever gets looser.
+  const distance = Math.max(forWidth, forHeight) / (1 - PUSH);
+  const push = PUSH * distance * Math.min(1, Math.max(0, t) / 8);
+  return { distance: distance - push, height: CAMERA_HEIGHT, lookAt: LOOK_AT, fov };
+}
+
+/** What the screen shows of the wall, in metres from the podium's middle (camera right is +) and up from the road. */
+export interface WallWindow {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** The part of the wall the screen shows `t` seconds into the shot, with the prize card up (the least it ever shows). */
+export function wallWindow(aspect: number, t = 0): WallWindow {
+  const cam = podiumCamera(aspect, t);
+  const frame = podiumFraming(aspect);
+  const scale = 2 * Math.tan((cam.fov * Math.PI) / 360);
+  // The wall stands this far down the road from the camera (the set's middle is `distance` away).
+  const depth = cam.distance + WALL_Z;
+  const pitch = Math.atan2(cam.lookAt - cam.height, cam.distance);
+  const up = (rise: number): number =>
+    cam.height + depth * Math.tan(pitch + Math.atan(rise * scale));
+  return {
+    left: -frame.centre.x * scale * aspect * depth,
+    right: (1 - frame.centre.x) * scale * aspect * depth,
+    top: up(frame.centre.y),
+    bottom: up(-(1 - frame.centre.y)),
+  };
+}
+
+/** The prize card covers the right 40% of a wide screen: the wall's lettering stays left of it. */
+const CARD_FROM = 0.6;
+
+/** Where the winner's raised hands stand on the wall, seen from the camera: the wall is further off, so they stand higher on it. */
+function handsOnWall(aspect: number, t: number): number {
+  const { distance, height } = podiumCamera(aspect, t);
+  const hands = CARPET_TOP + PODIUM_TOP + CHEER_REACH;
+  return height + (hands - height) * ((distance + WALL_Z) / distance);
+}
+
+/** The part of the wall the layout may use: what is shown, and, on a wide screen, not what the card covers. */
+export function wallView(aspect: number): WallView {
+  const window = wallWindow(aspect, 8);
+  const wide = aspect >= 1.15;
+  const frame = podiumFraming(aspect);
+  const toCard = wide ? (CARD_FROM - frame.centre.x) / (1 - frame.centre.x) : 1;
+  return {
+    shape: wide ? 'wide' : 'tall',
+    top: window.top - 0.12,
+    // The hands are highest, on the wall, when the camera is nearest (the end of the push in).
+    floor: Math.max(handsOnWall(aspect, 0), handsOnWall(aspect, 8)) + 0.3,
+    halfWidth: Math.min(-window.left, window.right * toCard) - 0.15,
+  };
 }
 
 /** Easing for the camera and the framing: slow in, slow out. */
@@ -268,26 +330,30 @@ export function poseOnPodium(
     fore.position.copy(elbow);
     fore.quaternion.copy(quatFromDown(new Vector3(...arm.hand).sub(elbow)));
   });
-  // The player's marker rides above the head, bobbing.
+  // The player's marker stays hidden: it would cover the race title, and the name tag says who is who.
   const marker = actor.lean.getObjectByName('marker');
-  if (marker) {
-    marker.visible = true;
-    marker.position.y = hipY + 1.15 + Math.sin(t * 5 + phase) * 0.06;
-  }
+  if (marker) marker.visible = false;
 }
 
 // ---------------------------------------------------------------------------------------------
 // The podium itself
 
 const CARPET = { width: 9.6, depth: 4.4 };
+/** The carpet is a slab on the road: its top this far above the road at its middle, and it goes this far under. */
+export const CARPET_TOP = 0.14;
+const CARPET_UNDER = 0.1;
+/**
+ * The carpet is pulled toward the camera as far as the road's paint is. The paint is drawn a little
+ * above the road, and pulled forward by this offset, which at a grazing view of a far road is
+ * worth tens of centimeters: a carpet only 6 cm thick lost to it, and the lines showed over the carpet.
+ * Alike offsets cancel, and the carpet's top stands clear of the paint by more than the road's fall.
+ */
+export const CARPET_OFFSET = PAINT_OFFSET;
 /** The sponsor wall stands just behind the carpet's back edge (the carpet's middle is 0.2 toward the camera), metres. */
 export const WALL_Z = CARPET.depth / 2 - 0.2 + 0.1;
-/** Box colors by place: gold, silver, bronze. */
-const BOX_COLOR: Record<1 | 2 | 3, number> = { 1: 0xffc81e, 2: 0xf1f4fa, 3: 0xe29a5c };
-const INK = 0x1d1b22;
 
 /** A digit for a box's front, drawn once to a small canvas and sampled unfiltered. */
-function numeral(place: number, font: string): Mesh {
+function numeral(place: number, font: string, color: string): Mesh {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -295,7 +361,7 @@ function numeral(place: number, font: string): Mesh {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `56px ${font}`;
-    ctx.fillStyle = `#${INK.toString(16).padStart(6, '0')}`;
+    ctx.fillStyle = color;
     ctx.fillText(String(place), 32, 36);
   }
   const texture = new CanvasTexture(canvas);
@@ -313,54 +379,111 @@ export interface PodiumSet {
   readonly stand: ReadonlyMap<number, Vector3>;
   /** The partner tiles of the wall (middle, height in metres), in the group's space: for the checks to measure. */
   readonly tiles?: readonly { readonly at: Vector3; readonly height: number }[];
+  /** The wall's artwork has arrived: paint it. A no-op for a podium with no wall. */
+  paintWall(art: CanvasImageSource): void;
   dispose(): void;
 }
 
 /**
  * The boxes, their numbers and the carpet, at the origin of their own space, and (when the event
- * has a roster) the sponsor wall behind them.
+ * has a roster) the club's wall behind them. `aspect` is the screen's: it says how much of the wall shows.
+ * `art` is the atlas, when it has already been loaded.
  */
-export function buildPodiumSet(font: string, roster: Roster | null = null): PodiumSet {
+export function buildPodiumSet(
+  font: string,
+  roster: Roster | null = null,
+  aspect = 16 / 9,
+  art: CanvasImageSource | null = null,
+): PodiumSet {
   const group = new Group();
+  const style = podiumStyle(roster);
   const b = new MeshBuilder();
-  b.box([0, 0.03, -0.2], [CARPET.width, 0.06, CARPET.depth], PALETTE.tentRed);
+  const mat = new MeshBuilder();
+  // The carpet: a slab lying on the road, with a thin border of its own on top.
+  const slab = CARPET_TOP + CARPET_UNDER;
+  mat.box(
+    [0, (CARPET_TOP - CARPET_UNDER) / 2, -0.2],
+    [CARPET.width, slab, CARPET.depth],
+    style.carpet,
+  );
+  if (style.trim !== null) {
+    const inset = 0.3;
+    const edge = 0.1;
+    const w = CARPET.width - inset * 2;
+    const d = CARPET.depth - inset * 2;
+    const y = CARPET_TOP + 0.005;
+    mat.box([0, y, -0.2 - d / 2], [w, 0.01, edge], style.trim);
+    mat.box([0, y, -0.2 + d / 2], [w, 0.01, edge], style.trim);
+    mat.box([-w / 2, y, -0.2], [edge, 0.01, d], style.trim);
+    mat.box([w / 2, y, -0.2], [edge, 0.01, d], style.trim);
+  }
   const stand = new Map<number, Vector3>();
   const numbers: Mesh[] = [];
   // The set stands facing the camera, turned half way round: what the camera sees on its left is +x here.
   for (const plan of podiumPlan()) {
     const slot = { ...plan, x: -plan.x };
-    b.box([slot.x, slot.top / 2, 0], [slot.width, slot.top, slot.depth], BOX_COLOR[plan.place]);
-    // A dark lip round the top, so the edge reads against the sky and the rider's shoes.
-    b.box([slot.x, slot.top - 0.04, 0], [slot.width + 0.1, 0.08, slot.depth + 0.1], INK);
-    stand.set(plan.place, new Vector3(slot.x, slot.top, 0));
-    const digit = numeral(plan.place, font);
+    const top = CARPET_TOP + slot.top;
+    b.box(
+      [slot.x, CARPET_TOP + slot.top / 2, 0],
+      [slot.width, slot.top, slot.depth],
+      style.box[plan.place],
+    );
+    // A lip round the top, so the edge reads against the wall and the rider's shoes.
+    b.box(
+      [slot.x, top - 0.04, 0],
+      [slot.width + 0.1, 0.08, slot.depth + 0.1],
+      style.lip[plan.place],
+    );
+    stand.set(plan.place, new Vector3(slot.x, top, 0));
+    const digit = numeral(plan.place, font, style.numeral);
     const size = Math.min(slot.top * 0.62, 0.9);
     digit.scale.set(size, size, 1);
-    digit.position.set(slot.x, slot.top * 0.46, -slot.depth / 2 - 0.02);
+    digit.position.set(slot.x, CARPET_TOP + slot.top * 0.46, -slot.depth / 2 - 0.02);
     digit.rotation.y = Math.PI;
     numbers.push(digit);
   }
   const geometry = b.build();
+  const carpetGeometry = mat.build();
   const material = new MeshLambertMaterial({
     vertexColors: true,
     flatShading: true,
     // The sun is behind the boxes' fronts, which left gold mustard and silver gray: a glow of their own.
-    emissive: 0x403818,
+    emissive: style.emissive,
   });
-  group.add(new Mesh(geometry, material), ...numbers);
-  // The set faces the camera turned half way round, and a plane faces +z: turn the wall too, so its lettering reads from the camera's side.
-  const wall = roster ? buildWall(roster, font) : null;
+  const carpetMaterial = new MeshLambertMaterial({
+    vertexColors: true,
+    flatShading: true,
+    emissive: style.emissive,
+    polygonOffset: true,
+    polygonOffsetFactor: CARPET_OFFSET.factor,
+    polygonOffsetUnits: CARPET_OFFSET.units,
+  });
+  const carpet = new Mesh(carpetGeometry, carpetMaterial);
+  carpet.name = 'podium-carpet';
+  group.add(carpet, new Mesh(geometry, material), ...numbers);
+  // The set faces the camera turned half way round, and a plane faces +z: turn the wall too, so it reads from the camera's side.
+  const wall: Wall | null = roster ? buildWall(roster, wallView(aspect), font, art) : null;
   if (wall) {
     wall.mesh.position.set(0, WALL.height / 2, WALL_Z);
     wall.mesh.rotation.y = Math.PI;
-    group.add(wall.mesh);
+    wall.backing.position.set(0, 10, WALL_Z + 0.05);
+    wall.backing.rotation.y = Math.PI;
+    group.add(wall.backing, wall.mesh);
   }
+  const tiles = wall?.tiles.map((t) => ({
+    at: new Vector3(-t.x, t.y, WALL_Z),
+    height: t.h,
+  }));
   return {
     group,
     stand,
+    ...(tiles && { tiles }),
+    paintWall: (image) => wall?.paint(image),
     dispose() {
       geometry.dispose();
+      carpetGeometry.dispose();
       material.dispose();
+      carpetMaterial.dispose();
       wall?.dispose();
       for (const digit of numbers) {
         digit.geometry.dispose();

@@ -362,7 +362,11 @@ const game = createGame({
       frame: (beside) => scene?.framePodium(beside),
       hide: () => scene?.hidePodium(),
     },
-    onNewRace: () => world.current.painter.reset(),
+    onNewRace: () => {
+      world.current.painter.reset();
+      // The podium's artwork is small and wanted only at the end of the race: fetch it a while after it begins.
+      setTimeout(() => scene?.warmPodium(), 3000);
+    },
   }),
   after: (fn, ms) => {
     const handle = setTimeout(fn, ms);
