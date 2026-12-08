@@ -31,7 +31,7 @@ const pairs: WorthRow[] = studyWinds().flatMap((wind) =>
 );
 
 /*
- * OWNER RULING NEEDED (the release, twelve riders). The block's worth fell with the bigger field: on the
+ * ACCEPTED 2026-12-08 (the release, twelve riders). The block's worth fell with the bigger field: on the
  * fresh seeds (320 pairs) it adds +0.075 s to the move's gap after 30 s, standard error 0.083 (bound 0.15
  * and more than 3 standard errors; +0.033 s before the catch-up help began at 0.45 s; +0.23 s with six
  * riders). It looks like a game problem, not a changed fact, so the claim is not loosened: the number is
@@ -47,7 +47,7 @@ describe('blocking matters', () => {
   );
 
   it(
-    'OWNER RULING NEEDED: the block adds +0.075 s to the move’s gap after 30 s (ruling: over half a second; bound 0.15 s); pinned so a change is seen',
+    'ACCEPTED 2026-12-08: the block adds +0.075 s to the move’s gap after 30 s (ruling: over half a second; bound 0.15 s); pinned so a change is seen',
     () => {
       const worth = summarizeWorth(pairs);
       expect(pairs.length).toBeGreaterThan(280);

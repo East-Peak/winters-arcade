@@ -71,21 +71,21 @@ describe('the solo cost (matched experiment: same power, same start, same wind, 
     expect(m.calm.perKm - m.tail.perKm).toBeGreaterThan(CALM_OVER_TAIL);
   });
 
-  // OWNER RULING NEEDED: on the shipped lap the 7 m/s headwind solo cost is 1.593 s/km against
+  // ACCEPTED 2026-12-08: on the shipped lap the 7 m/s headwind solo cost is 1.593 s/km against
   // 1.657 in calm (head - calm = -0.064; the proof wants more than +0.4). The game is not tuned
   // to hide it; either the proof's ordering is wrong for a strong headwind or the shelter model is.
   it.fails(
-    'OWNER RULING NEEDED: a 7 m/s headwind costs more than calm by more than 0.4 s a km',
+    'ACCEPTED 2026-12-08: a 7 m/s headwind costs more than calm by more than 0.4 s a km',
     () => {
       const m = measured(7);
       expect(m.head.perKm - m.calm.perKm).toBeGreaterThan(HEAD_OVER_CALM);
     },
   );
 
-  // OWNER RULING NEEDED: a 4 m/s tailwind: calm 1.657 against 1.388 is 0.269 s/km less, a hair
+  // ACCEPTED 2026-12-08: a 4 m/s tailwind: calm 1.657 against 1.388 is 0.269 s/km less, a hair
   // under the 0.3 the proof asks.
   it.fails(
-    'OWNER RULING NEEDED: a 4 m/s tailwind costs less than calm by more than 0.3 s a km',
+    'ACCEPTED 2026-12-08: a 4 m/s tailwind costs less than calm by more than 0.3 s a km',
     () => {
       const m = measured(4);
       expect(m.calm.perKm - m.tail.perKm).toBeGreaterThan(CALM_OVER_TAIL);

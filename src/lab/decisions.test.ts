@@ -103,7 +103,7 @@ describe('a bell is met when it rings', () => {
 const SURPRISE_KINDS: readonly PointKind[] = ['surprise-bell', 'surprise-prime'];
 
 /*
- * OWNER RULING NEEDED (the release, twelve riders). One lap of 32 is over the 20 s ruling, by a tenth: calm,
+ * ACCEPTED 2026-12-08 (the release, twelve riders). One lap of 32 is over the 20 s ruling, by a tenth: calm,
  * seed 8, from the valley prime's bell (4,400 m) to its line (4,700 m), 20.1 s. Every other lap is under. The
  * bound is the owner's, and the bell's distance is course data, so neither is moved here: the violation list
  * is pinned to exactly that one lap, so that a second lap, or that lap getting longer, fails. With the
@@ -116,7 +116,7 @@ const describeViolations = (all: readonly Lap[]): string[] =>
 
 describe('something to decide: no stretch of the competent rider’s lap longer than 20 s', () => {
   it(
-    'OWNER RULING NEEDED: one lap of 32 is over 20 s, by 0.1 s (calm, seed 8, the valley prime bell to its line); pinned to exactly that lap',
+    'ACCEPTED 2026-12-08: one lap of 32 is over 20 s, by 0.1 s (calm, seed 8, the valley prime bell to its line); pinned to exactly that lap',
     () => {
       const all = laps();
       if (process.env.DECISIONS_REPORT)
@@ -149,7 +149,7 @@ describe('the surprise prime is never what closes a gap', () => {
   // The same lap as above (the valley prime's bell to its line, 20.1 s, calm, seed 8): the surprise prime is
   // not what closes any gap, and the one lap over is not its doing either.
   it(
-    'OWNER RULING NEEDED: with its bell and line left out of the list the violations are exactly the one known lap (the valley prime, 20.1 s), on every lap (so it holds wherever it was drawn)',
+    'ACCEPTED 2026-12-08: with its bell and line left out of the list the violations are exactly the one known lap (the valley prime, 20.1 s), on every lap (so it holds wherever it was drawn)',
     () => {
       const all = laps(SURPRISE_KINDS);
       expect(all).toHaveLength(WINDS.length * SEEDS.length);

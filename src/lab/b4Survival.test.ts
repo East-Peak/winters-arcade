@@ -22,11 +22,12 @@ const NO_WORK_IN_5_MIN = 0.04;
 const WORK_IN_15_MIN = 0.9;
 
 /*
- * OWNER RULING NEEDED (the release, twelve riders). Three claims below stopped being true with the bigger
+ * ACCEPTED 2026-12-08 (the release, twelve riders). Three claims below stopped being true with the bigger
  * field, and look like a game problem, not a changed fact: the lone move no longer lives. Each is PINNED at
  * the number measured on the fresh seeds (4 winds x 40) with the bound that fails if it gets worse, and with
- * the bound that fails if it recovers into the ruled band (then restore the plain claim). When the owner
- * decides (a different band, or a number that lets a move live) these become the plain tests again.
+ * the bound that fails if it recovers into the ruled band (then restore the plain claim). Stuart
+ * deferred the call on 2026-12-08: the release ships as measured (a lone move rarely working is acceptable),
+ * and a number that lets a move live belongs to the field retune; these become the plain tests again then.
  * The controls below still hold.
  */
 const rows = (place: 'flats' | 'taper' | 'pastKom', willing: Willingness): MoveRow[] =>
@@ -40,7 +41,7 @@ describe('a move can live and can die', () => {
   const past = rows('pastKom', 'set');
 
   it(
-    'OWNER RULING NEEDED: the three-boost move at the taper stays away in 0 of 160 races (ruling band 10 to 70 %); pinned so a change is seen',
+    'ACCEPTED 2026-12-08: the three-boost move at the taper stays away in 0 of 160 races (ruling band 10 to 70 %); pinned so a change is seen',
     () => {
       expect(taper).toHaveLength(WINDS.length * FRESH.length);
       const kept = taper.filter(away).length;
@@ -55,7 +56,7 @@ describe('a move can live and can die', () => {
   );
 
   it(
-    'OWNER RULING NEEDED: the three-boost move past the KOM stays away in 12 of 160 races, 7.5 % (ruling band 10 to 70 %); pinned so a change is seen',
+    'ACCEPTED 2026-12-08: the three-boost move past the KOM stays away in 12 of 160 races, 7.5 % (ruling band 10 to 70 %); pinned so a change is seen',
     () => {
       expect(past).toHaveLength(WINDS.length * FRESH.length);
       const kept = past.filter(away).length;
@@ -77,7 +78,7 @@ describe('a move can live and can die', () => {
   describe('4. the bunch can hesitate, and then goes to work', () => {
     const formed = [...taper, ...past].filter((r) => r.formedAfter !== null);
 
-    it('OWNER RULING NEEDED: nobody chases or bridges for 5 s after the move forms in 9 of 320 races, 2.8 % (ruling: at least 4 %); pinned so a change is seen', () => {
+    it('ACCEPTED 2026-12-08: nobody chases or bridges for 5 s after the move forms in 9 of 320 races, 2.8 % (ruling: at least 4 %); pinned so a change is seen', () => {
       expect(formed.length).toBeGreaterThan(300);
       const hesitated = formed.filter((r) => r.workAfter === null || r.workAfter > 5).length;
       expect(hesitated, 'worse than measured').toBeGreaterThanOrEqual(9);

@@ -23,6 +23,9 @@ describe('the sponsor atlas', () => {
       'partner2',
       'partner3',
       'partner4',
+      'partner5',
+      'partner6',
+      'partner7',
       'post',
       'back',
     ]);
