@@ -293,6 +293,10 @@
 .season-help {
   position: relative;
 }
+/* A closed panel takes no space at all: browsers that only hide its paint still lay it out. */
+.season-help:not([open]) .season-help-panel {
+  display: none;
+}
 .season-help-panel {
   position: absolute;
   bottom: 100%;
