@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "dash-for-cash",
+  "units": "miles",
+  "race": {
+    "date": "06-12"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads and USGS 3D Elevation Program heights (Map data © OpenStreetMap contributors, Open Database License 1.0; USGS data public domain), checked 2026-12-09",
+    "listing": "2026 race listing on trainerday.com and the 2007 Hacienda announcement, per SOURCES.md; corner order inferred from the two named streets and the road shape",
+    "calendar": "NCNCA event page for 2027, per the calendar research notes of 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.835,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "listing"
+  },
+  "start": {
+    "name": "Franklin Drive near Stoneridge Drive",
+    "at": 0,
+    "source": "listing"
+  },
+  "finish": {
+    "name": "Franklin Drive near Stoneridge Drive, the line",
+    "at": 0.835,
+    "source": "listing"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "franklin-drive",
+      "name": "Franklin Drive",
+      "from": 0,
+      "to": 0.248,
+      "kind": "rolling",
+      "source": "listing"
+    },
+    {
+      "id": "franklin-east-leg",
+      "name": "Franklin Drive east leg",
+      "from": 0.248,
+      "to": 0.417,
+      "kind": "rolling",
+      "source": "listing"
+    },
+    {
+      "id": "johnson-drive",
+      "name": "Johnson Drive",
+      "from": 0.417,
+      "to": 0.835,
+      "kind": "rolling",
+      "source": "listing"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Dash for Cash",
+    "promoter": "Christian Cycling",
+    "promoterArticle": "",
+    "place": "Pleasanton, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/dash-for-cash-6/",
+    "source": "calendar"
+  },
+  "overrides": []
+}

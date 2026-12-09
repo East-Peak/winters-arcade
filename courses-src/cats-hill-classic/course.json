@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "cats-hill-classic",
+  "units": "miles",
+  "race": {
+    "date": "03-20"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads and USGS 3D Elevation Program heights (Map data © OpenStreetMap contributors, Open Database License 1.0; USGS data public domain), checked 2026-12-09",
+    "course-map": "the organizer's course map (catshill.org/maps.html), arrows read by eye, per SOURCES.md",
+    "lore": "race reports and the organizer history page (catshill.org/catshist.html), summarized in the calendar research notes of 2026-12-08",
+    "calendar": "NCNCA event page for 2027, per the calendar research notes of 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.913,
+    "direction": "The route runs as the arrows on the organizer map show; Nicholson Avenue is climbed",
+    "closed": true,
+    "source": "course-map"
+  },
+  "start": {
+    "name": "Tait Avenue",
+    "at": 0,
+    "source": "course-map"
+  },
+  "finish": {
+    "name": "Tait Avenue, the line",
+    "at": 0.913,
+    "source": "course-map"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "finish-straight",
+      "name": "Finish straight",
+      "from": 0,
+      "to": 0.135,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "bean-massol",
+      "name": "Bean Avenue and Massol Avenue",
+      "from": 0.135,
+      "to": 0.331,
+      "kind": "false-flat",
+      "source": "course-map"
+    },
+    {
+      "id": "nicholson-avenue",
+      "name": "Nicholson Avenue",
+      "from": 0.331,
+      "to": 0.513,
+      "kind": "climb",
+      "source": "lore"
+    },
+    {
+      "id": "top-of-the-hill",
+      "name": "Over the top",
+      "from": 0.513,
+      "to": 0.634,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "descent-to-tait",
+      "name": "Descent back toward Tait Avenue",
+      "from": 0.634,
+      "to": 0.836,
+      "kind": "descent",
+      "source": "gpx"
+    },
+    {
+      "id": "tait-to-the-line",
+      "name": "Tait Avenue to the line",
+      "from": 0.836,
+      "to": 0.913,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "nicholson-avenue",
+      "name": "Nicholson Avenue",
+      "rank": "decisive",
+      "foot": 0.331,
+      "summit": 0.513,
+      "main": true,
+      "source": "lore",
+      "note": "The hill every lap; published as a short wall of 12 to 23 percent depending on the source. Foot and summit are read from the file (rises about 16 m from 0.331 to 0.513 mi, steepest in the first 100 m), so the game grade is the file's, not the published one."
+    }
+  ],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Los Gatos Roofing Cat's Hill Classic",
+    "promoter": "San Jose Bicycle Club",
+    "place": "Los Gatos, CA",
+    "since": "since 1974",
+    "link": "https://ncnca.org/event/los-gatos-roofing-cats-hill-classic/",
+    "source": "calendar"
+  },
+  "overrides": []
+}
