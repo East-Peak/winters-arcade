@@ -211,3 +211,11 @@ it('carries an explicit empty promoter article into the draft', () => {
     promoterArticle: '',
   });
 });
+
+it('carries the optional dedication into the draft event', () => {
+  const dedication = 'In honor of our community';
+  expect(
+    compileDraft({ source: { ...source, event: { ...source.event, dedication } }, road, hashes })
+      .event,
+  ).toMatchObject({ dedication });
+});

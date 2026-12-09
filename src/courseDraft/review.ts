@@ -257,7 +257,7 @@ export function renderReview(input: ReviewInput): string {
 <body>
 <h1>${esc(e.name)}: course draft review</h1>
 <p>Draft by ${esc(draft.generator)}. One lap ${thousands(draft.lapRealM)} real metres, ${draft.lapGameM} game metres.</p>
-<div class="card"><p><strong>${esc(e.name)}</strong></p><p>Put on by ${esc([e.promoter, e.place, e.since].filter(Boolean).join(', '))}.</p>${e.link ? `<p><a href="${esc(e.link)}">${esc(e.link)}</a></p>` : ''}</div>
+<div class="card"><p><strong>${esc(e.name)}</strong></p><p>Put on by ${esc([e.promoter, e.place, e.since].filter(Boolean).join(', '))}.</p>${e.dedication !== undefined ? `<p>${esc(e.dedication)}</p>` : ''}${e.link ? `<p><a href="${esc(e.link)}">${esc(e.link)}</a></p>` : ''}</div>
 <h2>The real route</h2>
 <div class="mapwrap">${mapSvg(input)}${keyHtml(draft)}</div>
 <h2>Height profile</h2>

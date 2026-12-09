@@ -150,3 +150,12 @@ it('carries an empty promoter article to the game and uses it in the blurb', () 
     'Second Climb to the line. Put on by Hills Bicycle Club, Hilltown, CA, since 1960. {riders} riders. One referee.',
   );
 });
+
+it('carries dedication onto cards with and without a climb', () => {
+  const dedication = 'In honor of our community';
+  for (const climbs of [draft().climbs, []]) {
+    const d = draft({ climbs, event: { ...draft().event, dedication } });
+    expect(adaptDraft(d).card).toMatchObject({ dedication });
+  }
+  expect(adaptDraft(draft()).card).not.toHaveProperty('dedication');
+});

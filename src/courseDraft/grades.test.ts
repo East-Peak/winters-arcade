@@ -35,3 +35,32 @@ describe('steepestUphill', () => {
     expect(steepestUphill(roadOf([-5, -5, -5, -5]), 0, 400)).toBe(0);
   });
 });
+
+// A short elevation spike must be averaged across the full distance.
+it.each([5, 40, 100])('uses 300 meters at %i meter sampling', (step) => {
+  const points = Array.from({ length: Math.floor(600 / step) + 1 }, (_, i) => ({
+    lat: 0,
+    lon: 0,
+    m: i * step,
+    ele: Math.min(i * step, 100) * 0.18,
+  }));
+  const road = { length_m: 600, step_m: step, points };
+  expect(windows(road)[0]).toEqual({ m: 0, grade: 0.06 });
+  expect(steepestUphill(road, 0, 299)).toBe(0);
+  expect(steepestUphill(road, 0, 300)).toBe(0.06);
+  expect(windows(road).every((w) => w.m + 300 <= points.at(-1)!.m)).toBe(true);
+});
+
+it('interpolates the endpoint using actual uneven point distances', () => {
+  const points = [
+    [0, 0],
+    [80, 8],
+    [250, 25],
+    [350, 45],
+    [410, 45],
+  ].map(([m, ele]) => ({ lat: 0, lon: 0, m: m!, ele: ele! }));
+  expect(windows({ length_m: 410, step_m: 5, points })).toEqual([
+    { m: 0, grade: 35 / 300 },
+    { m: 80, grade: 37 / 300 },
+  ]);
+});

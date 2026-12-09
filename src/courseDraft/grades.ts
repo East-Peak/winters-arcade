@@ -1,24 +1,34 @@
 import type { RoadFile } from './types';
 
-/** A road reads as steep over this run: three 100 m steps. */
-export const WINDOW_STEPS = 3;
+/** Distance over which the road reads as steep, independent of sample spacing. */
+export const WINDOW_M = 300;
 
-/** Uphill grade (rise over run) over each 300 m window that starts at a road point, with where it starts. */
+/** Uphill grade over each full 300 m window starting at a road point. */
 export function windows(road: RoadFile): { m: number; grade: number }[] {
   const p = road.points;
-  return p.slice(0, Math.max(0, p.length - WINDOW_STEPS)).map((a, i) => {
-    const b = p[i + WINDOW_STEPS] as (typeof p)[number];
-    return { m: a.m, grade: (b.ele - a.ele) / (b.m - a.m) };
-  });
+  const result: { m: number; grade: number }[] = [];
+  let end = 1;
+  for (const a of p) {
+    const target = a.m + WINDOW_M;
+    while (end < p.length && p[end]!.m < target) end++;
+    if (end >= p.length) break;
+    const b = p[end]!;
+    const before = p[end - 1]!;
+    const ele =
+      b.m === target
+        ? b.ele
+        : before.ele + (b.ele - before.ele) * ((target - before.m) / (b.m - before.m));
+    result.push({ m: a.m, grade: (ele - a.ele) / WINDOW_M });
+  }
+  return result;
 }
 
 /** The steepest uphill 300 m window that lies wholly inside [fromM, toM]; zero if none climbs or none fits. */
 export function steepestUphill(road: RoadFile, fromM: number, toM: number): number {
-  const reach = WINDOW_STEPS * road.step_m;
   return Math.max(
     0,
     ...windows(road)
-      .filter((w) => w.m >= fromM && w.m + reach <= toM)
+      .filter((w) => w.m >= fromM && w.m + WINDOW_M <= toM)
       .map((w) => w.grade),
   );
 }

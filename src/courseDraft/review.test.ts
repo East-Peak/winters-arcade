@@ -246,3 +246,11 @@ describe('renderReview', () => {
     expect(renderReview(input)).toBe(html);
   });
 });
+
+it('shows the optional dedication as escaped text', () => {
+  const page = renderReview({
+    ...input,
+    draft: { ...draft, event: { ...draft.event, dedication: 'Honor <community> & friends' } },
+  });
+  expect(page).toContain('<p>Honor &lt;community&gt; &amp; friends</p>');
+});
