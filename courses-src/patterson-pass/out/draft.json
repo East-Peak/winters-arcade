@@ -1,0 +1,570 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "03ac4bfecc81769ef730f9734e5f340fa5423c7fa52c27aae0f2d64e1ebd8b5d",
+    "courseSha256": "0c90e1e0a2ffec0e555b63023502e7518926a30cbbc0bd370ce3fc81000268fd"
+  },
+  "id": "patterson-pass",
+  "event": {
+    "name": "Patterson Pass Road Race",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Tracy, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/patterson-pass-road-race-6/"
+  },
+  "direction": "clockwise",
+  "lapRealM": 39243,
+  "lapGameM": 6310,
+  "sectors": [
+    {
+      "name": "midway-start",
+      "gameStart": 0,
+      "gameEnd": 100,
+      "realStartM": 0,
+      "realEndM": 804,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "patterson-pass-climb",
+      "gameStart": 100,
+      "gameEnd": 970,
+      "realStartM": 804,
+      "realEndM": 8029,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.3,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "west-descent",
+      "gameStart": 970,
+      "gameEnd": 2650,
+      "realStartM": 8029,
+      "realEndM": 14481,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "flynn-approach",
+      "gameStart": 2650,
+      "gameEnd": 2990,
+      "realStartM": 14481,
+      "realEndM": 17264,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "flynn-climb",
+      "gameStart": 2990,
+      "gameEnd": 3530,
+      "realStartM": 17264,
+      "realEndM": 21721,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.3,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "carroll-descent",
+      "gameStart": 3530,
+      "gameEnd": 4020,
+      "realStartM": 21721,
+      "realEndM": 23604,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "altamont-pass-road",
+      "gameStart": 4020,
+      "gameEnd": 4380,
+      "realStartM": 23604,
+      "realEndM": 26548,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "grant-line-road",
+      "gameStart": 4380,
+      "gameEnd": 5370,
+      "realStartM": 26548,
+      "realEndM": 34561,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "midway-flat",
+      "gameStart": 5370,
+      "gameEnd": 5470,
+      "realStartM": 34561,
+      "realEndM": 35398,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "midway-climb",
+      "gameStart": 5470,
+      "gameEnd": 5770,
+      "realStartM": 35398,
+      "realEndM": 37167,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.3,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "midway-home",
+      "gameStart": 5770,
+      "gameEnd": 6310,
+      "realStartM": 37167,
+      "realEndM": 39243,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "midway-climb",
+      "name": "Midway Road climb to the line",
+      "densityM": 210,
+      "gameM": 300,
+      "floor": "named climb"
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 91,
+      "handUp": 241,
+      "end": 391
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 860,
+      "d": 2.8
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 970,
+      "label": "KOM · PATTERSON PASS"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2060,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 2820
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 3260,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3860,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-2",
+      "from": 4450,
+      "to": 4550
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 4750
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 5060,
+      "d": 0.3
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 5370
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5660,
+      "d": 2.8
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 5770
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 6260,
+      "d": 0.3
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "midway-start",
+      "name": "Start and Patterson Pass Road",
+      "kind": "rolling"
+    },
+    {
+      "id": "patterson-pass-climb",
+      "name": "Patterson Pass climb",
+      "kind": "climb"
+    },
+    {
+      "id": "west-descent",
+      "name": "Fast descent west from the pass",
+      "kind": "descent"
+    },
+    {
+      "id": "flynn-approach",
+      "name": "Right turn north and the run to Flynn Road",
+      "kind": "rolling"
+    },
+    {
+      "id": "flynn-climb",
+      "name": "Flynn Road climb",
+      "kind": "climb"
+    },
+    {
+      "id": "carroll-descent",
+      "name": "Top of Flynn and the descent toward Carroll Road",
+      "kind": "descent"
+    },
+    {
+      "id": "altamont-pass-road",
+      "name": "Carroll Road and Altamont Pass Road",
+      "kind": "rolling"
+    },
+    {
+      "id": "grant-line-road",
+      "name": "Grant Line Road east, the tailwind run",
+      "kind": "false-flat"
+    },
+    {
+      "id": "midway-flat",
+      "name": "Midway Road south",
+      "kind": "rolling"
+    },
+    {
+      "id": "midway-climb",
+      "name": "Midway Road climb to the line",
+      "kind": "climb"
+    },
+    {
+      "id": "midway-home",
+      "name": "Past the line down Midway Road",
+      "kind": "descent"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "patterson-pass-climb",
+      "name": "Patterson Pass",
+      "footM": 804.489544895449,
+      "summitM": 8028.805658056581
+    },
+    {
+      "id": "flynn-climb",
+      "name": "Flynn Road",
+      "footM": 17264.345633456334,
+      "summitM": 21721.21771217712
+    },
+    {
+      "id": "midway-climb",
+      "name": "The finish climb",
+      "footM": 35397.539975399755,
+      "summitM": 37167.41697416974
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "substation",
+      "name": "Electrical substation at the start",
+      "realM": 0
+    },
+    {
+      "id": "wind-farm-summit",
+      "name": "Wind turbines at the top of Patterson Pass",
+      "realM": 8028.805658056581
+    }
+  ],
+  "metresPerMile": 1608.979089790898,
+  "skipped": [
+    "Climb pad: no clear 100 m within 300 m of 140"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 37167.41697416974,
+    "gameM": 5770,
+    "lapLineGameM": 6310
+  },
+  "corners": [
+    {
+      "realM": 800,
+      "gameM": 100,
+      "turnDeg": -83
+    },
+    {
+      "realM": 3700,
+      "gameM": 449,
+      "turnDeg": -80
+    },
+    {
+      "realM": 4500,
+      "gameM": 545,
+      "turnDeg": 61
+    },
+    {
+      "realM": 14500,
+      "gameM": 2652,
+      "turnDeg": 73
+    },
+    {
+      "realM": 16700,
+      "gameM": 2921,
+      "turnDeg": -84
+    },
+    {
+      "realM": 17300,
+      "gameM": 2994,
+      "turnDeg": 136
+    },
+    {
+      "realM": 21700,
+      "gameM": 3527,
+      "turnDeg": 184
+    },
+    {
+      "realM": 22100,
+      "gameM": 3629,
+      "turnDeg": -73
+    },
+    {
+      "realM": 23600,
+      "gameM": 4019,
+      "turnDeg": 50
+    },
+    {
+      "realM": 34600,
+      "gameM": 5375,
+      "turnDeg": 49
+    },
+    {
+      "realM": 37700,
+      "gameM": 5909,
+      "turnDeg": -84
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 37167.41697416974,
+      "gameM": 5770
+    },
+    "feed": {
+      "realM": 3217.958179581796,
+      "gameM": 391
+    },
+    "section:midway-start:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:midway-start:end": {
+      "realM": 804.489544895449,
+      "gameM": 100
+    },
+    "section:patterson-pass-climb:start": {
+      "realM": 804.489544895449,
+      "gameM": 100
+    },
+    "section:patterson-pass-climb:end": {
+      "realM": 8028.805658056581,
+      "gameM": 970
+    },
+    "section:west-descent:start": {
+      "realM": 8028.805658056581,
+      "gameM": 970
+    },
+    "section:west-descent:end": {
+      "realM": 14480.81180811808,
+      "gameM": 2650
+    },
+    "section:flynn-approach:start": {
+      "realM": 14480.81180811808,
+      "gameM": 2650
+    },
+    "section:flynn-approach:end": {
+      "realM": 17264.345633456334,
+      "gameM": 2990
+    },
+    "section:flynn-climb:start": {
+      "realM": 17264.345633456334,
+      "gameM": 2990
+    },
+    "section:flynn-climb:end": {
+      "realM": 21721.21771217712,
+      "gameM": 3530
+    },
+    "section:carroll-descent:start": {
+      "realM": 21721.21771217712,
+      "gameM": 3530
+    },
+    "section:carroll-descent:end": {
+      "realM": 23603.723247232472,
+      "gameM": 4020
+    },
+    "section:altamont-pass-road:start": {
+      "realM": 23603.723247232472,
+      "gameM": 4020
+    },
+    "section:altamont-pass-road:end": {
+      "realM": 26548.154981549815,
+      "gameM": 4380
+    },
+    "section:grant-line-road:start": {
+      "realM": 26548.154981549815,
+      "gameM": 4380
+    },
+    "section:grant-line-road:end": {
+      "realM": 34560.87084870849,
+      "gameM": 5370
+    },
+    "section:midway-flat:start": {
+      "realM": 34560.87084870849,
+      "gameM": 5370
+    },
+    "section:midway-flat:end": {
+      "realM": 35397.539975399755,
+      "gameM": 5470
+    },
+    "section:midway-climb:start": {
+      "realM": 35397.539975399755,
+      "gameM": 5470
+    },
+    "section:midway-climb:end": {
+      "realM": 37167.41697416974,
+      "gameM": 5770
+    },
+    "section:midway-home:start": {
+      "realM": 37167.41697416974,
+      "gameM": 5770
+    },
+    "section:midway-home:end": {
+      "realM": 39243,
+      "gameM": 6310
+    },
+    "climb:patterson-pass-climb:foot": {
+      "realM": 804.489544895449,
+      "gameM": 100
+    },
+    "climb:patterson-pass-climb:summit": {
+      "realM": 8028.805658056581,
+      "gameM": 970
+    },
+    "climb:flynn-climb:foot": {
+      "realM": 17264.345633456334,
+      "gameM": 2990
+    },
+    "climb:flynn-climb:summit": {
+      "realM": 21721.21771217712,
+      "gameM": 3530
+    },
+    "climb:midway-climb:foot": {
+      "realM": 35397.539975399755,
+      "gameM": 5470
+    },
+    "climb:midway-climb:summit": {
+      "realM": 37167.41697416974,
+      "gameM": 5770
+    },
+    "landmark:substation": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "landmark:wind-farm-summit": {
+      "realM": 8028.805658056581,
+      "gameM": 970
+    },
+    "junction:flynn-road": {
+      "realM": 14480.81180811808,
+      "gameM": 2650
+    },
+    "junction:flynn-top": {
+      "realM": 21689.038130381305,
+      "gameM": 3526
+    },
+    "junction:altamont-pass-road": {
+      "realM": 23603.723247232472,
+      "gameM": 4020
+    },
+    "junction:midway-road": {
+      "realM": 34560.87084870849,
+      "gameM": 5370
+    }
+  }
+}
