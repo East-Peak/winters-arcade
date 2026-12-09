@@ -1,3 +1,4 @@
+import game from '../../../courses-src/pescadero/out/game.json';
 import type { CourseId } from '../course';
 
 /**
@@ -114,6 +115,12 @@ const ROSTERS: Readonly<Partial<Record<CourseId, Roster>>> = {
   winters: WINTERS_ROSTER,
   slice: WINTERS_ROSTER,
   berkeley: BERKELEY_ROSTER,
+  pescadero: freezeRoster({
+    presenter: game.about.promoter,
+    event: game.about.event,
+    sponsors: [],
+    partners: [],
+  }),
 };
 
 /** The roster of the event a course is raced in, or null when it has none (and shows no boards). */

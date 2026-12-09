@@ -201,3 +201,15 @@ describe('resolveFacts', () => {
     expect(f.features['finish']).toBe(900);
   });
 });
+
+it('accepts an optional promoter article and rejects other values', () => {
+  const src = clone();
+  src.event.promoterArticle = '';
+  expect(parseSource(src).event).toMatchObject({ promoterArticle: '' });
+  src.event.promoterArticle = 'the';
+  expect(parseSource(src).event).toMatchObject({ promoterArticle: 'the' });
+  for (const bad of [false, 1, null, 'a']) {
+    src.event.promoterArticle = bad;
+    expect(() => parseSource(src)).toThrow(/promoterArticle/);
+  }
+});

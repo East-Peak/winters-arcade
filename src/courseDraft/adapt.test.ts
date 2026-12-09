@@ -133,3 +133,20 @@ describe('adaptDraft', () => {
     expect(adaptDraft(none).decisive).toBeNull();
   });
 });
+
+it('omits the year separator when the event has no year', () => {
+  const d = draft();
+  expect(adaptDraft({ ...d, event: { ...d.event, since: '' } }).blurb).toBe(
+    'Second Climb to the line. Put on by the Hills Bicycle Club, Hilltown, CA. {riders} riders. One referee.',
+  );
+});
+
+it('carries an empty promoter article to the game and uses it in the blurb', () => {
+  const d = draft();
+  const event = { ...d.event, promoterArticle: '' as const };
+  const out = adaptDraft({ ...d, event });
+  expect(out.about).toMatchObject({ promoterArticle: '' });
+  expect(out.blurb).toBe(
+    'Second Climb to the line. Put on by Hills Bicycle Club, Hilltown, CA, since 1960. {riders} riders. One referee.',
+  );
+});

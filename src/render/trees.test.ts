@@ -32,6 +32,7 @@ describe('the tree shapes', () => {
     valleyOak: [30, 80],
     foothillOak: [30, 80],
     grayPine: [30, 60],
+    redwood: [30, 80],
     riparian: [30, 60],
     windbreak: [30, 60],
     silverSnag: [8, 30],

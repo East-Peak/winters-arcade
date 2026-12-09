@@ -22,6 +22,8 @@ export interface GameCourseData {
   readonly about: {
     readonly event: string;
     readonly promoter: string;
+    /** Defaults to "the"; an empty string omits the article. */
+    readonly promoterArticle?: string;
     readonly place: string;
     readonly since: string;
     readonly link: string;
@@ -86,13 +88,14 @@ export function adaptDraft(draft: Draft): GameCourseData {
     about: {
       event: event.name,
       promoter: event.promoter,
+      ...(event.promoterArticle !== undefined && { promoterArticle: event.promoterArticle }),
       place: event.place,
       since: event.since,
       link: event.link,
       credit: OSM_CREDIT,
     },
     stage: `${event.name} · ${event.place}`,
-    blurb: `${onFinish ? `${onFinish.name} to the line. ` : ''}Put on by the ${event.promoter}, ${event.place}, ${event.since}. {riders} riders. One referee.`,
+    blurb: `${onFinish ? `${onFinish.name} to the line. ` : ''}Put on by ${[event.promoterArticle ?? 'the', event.promoter].filter(Boolean).join(' ')}, ${[event.place, event.since].filter(Boolean).join(', ')}. {riders} riders. One referee.`,
     card: climb
       ? { name: climb.name.toUpperCase(), facts: `${miles} MI · ${tail}` }
       : { name: event.name.toUpperCase(), facts: tail },

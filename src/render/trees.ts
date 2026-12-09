@@ -22,6 +22,7 @@ export const TREE_SHAPES: Readonly<Record<TreeKind, TreeShape>> = {
   almond: { scale: [0.95, 1.1], height: [4.55, 5.3], crown: 2.2 },
   valleyOak: { scale: [0.97, 1.45], height: [10.3, 15.4], crown: 7.5 },
   foothillOak: { scale: [1.0, 1.4], height: [6.4, 9.0], crown: 4.5 },
+  redwood: { scale: [0.85, 1.2], height: [27.2, 38.4], crown: 4.3 },
   grayPine: { scale: [0.8, 1.2], height: [8.05, 12.1], crown: 2.3 },
   riparian: { scale: [0.8, 1.1], height: [12, 16.5], crown: 2.8 },
   windbreak: { scale: [0.85, 1.15], height: [11.9, 16.1], crown: 1.8 },
@@ -61,6 +62,13 @@ export const LOOKS: Readonly<Record<TreeKind, Look>> = {
     tints: [
       { top: 0x8aaa5a, under: 0x536834 },
       { top: 0x7c9c52, under: 0x485c2f },
+    ],
+  },
+  redwood: {
+    trunk: 0x49352e,
+    tints: [
+      { top: 0x315b48, under: 0x142b24 },
+      { top: 0x3c6251, under: 0x1b322a },
     ],
   },
   // Gray pine: thin and wispy, silver-blue.
@@ -196,6 +204,7 @@ interface Plan {
 }
 
 const PLANS: Readonly<Record<TreeKind, Plan>> = {
+  redwood: { trunk: [0.85, 24, 6], lumps: [lump([0, 22, 0], 4, 10, 7, SPINDLE, 0.1)] },
   // A walnut: round, wide and a little flattened, on a short stout trunk.
   orchard: { trunk: [0.35, 2.4, 4], lumps: [lump([0, 3.4, 0], 3, 1.9, 7, ROUND3, 0.12)] },
   // An almond: smaller and more upright than the walnut.

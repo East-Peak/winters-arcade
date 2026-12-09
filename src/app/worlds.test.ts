@@ -25,7 +25,7 @@ vi.mock('three', async (original) => {
   return { ...three, WebGLRenderer: StubRenderer };
 });
 
-const IDS: readonly CourseId[] = ['winters', 'slice', 'berkeley'];
+const IDS: readonly CourseId[] = ['winters', 'slice', 'berkeley', 'pescadero'];
 const cups = (id: CourseId): number => pieces(loadTrack(id).course, 'cup').length;
 /** How many points the gold of a fresh minimap has: a mark of which course a readout was built for. */
 const goldPoints = (id: CourseId): number => {
@@ -191,21 +191,24 @@ describe('one course in the scene, the HUD, the race and the probe, through the 
     expect(identities(), 'after a restart on the full lap').toEqual(expected('winters'));
   });
 
-  it('goes to Berkeley and back: its own road under the minimap, its own pieces in the race', () => {
-    const { game, handlers, identities, expected } = wire();
-    handlers.screen!.onStart('berkeley');
-    expect(game.screen).toBe('racing');
-    // This wiring activates a course over one lap (its default is two): the probe rides one.
-    expect(identities()).toEqual({
-      ...expected('berkeley'),
-      probeLap: raceDistance(loadTrack('berkeley', 1).course),
-    });
-    expect(goldPoints('berkeley')).not.toBe(goldPoints('winters'));
-    game.pause();
-    handlers.pause!.onQuit();
-    handlers.screen!.onStart('winters');
-    expect(identities()).toEqual(expected('winters'));
-  });
+  it.each(['berkeley', 'pescadero'] as const)(
+    'goes to %s and back: its own road under the minimap, its own pieces in the race',
+    (id) => {
+      const { game, handlers, identities, expected } = wire();
+      handlers.screen!.onStart(id);
+      expect(game.screen).toBe('racing');
+      // This wiring activates a course over one lap (its default is two): the probe rides one.
+      expect(identities()).toEqual({
+        ...expected(id),
+        probeLap: raceDistance(loadTrack(id, 1).course),
+      });
+      expect(goldPoints(id)).not.toBe(goldPoints('winters'));
+      game.pause();
+      handlers.pause!.onQuit();
+      handlers.screen!.onStart('winters');
+      expect(identities()).toEqual(expected('winters'));
+    },
+  );
 
   it('tells the scene to load the course it is switched to, and the identity check notices if it did not', () => {
     const { game, handlers, identities, expected, scene } = wire();
