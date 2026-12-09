@@ -7,3 +7,4 @@
 - Event page: https://ncnca.org/event/winchester-circuit-race-8/
 - Ring geometry and its length from OpenStreetMap API map data (https://api.openstreetmap.org).
 - Doubt: flyer names only Winchester Club Dr; waypoints follow that street's ring in OSM. Parking at 1100 Sugar Pine Rd (rollout) is not in the route.
+- Route repair (2026-12-09): the last vertex before the lap line sat 1 m short of it and made a 30 degree jog the compiler rejects for lack of room. That one point was removed from route.gpx; the lap length is unchanged. The original file is in git history.

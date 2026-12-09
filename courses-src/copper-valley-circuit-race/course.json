@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "kind": "road",
+  "shape": "out-and-back",
+  "id": "copper-valley-circuit-race",
+  "units": "miles",
+  "race": {
+    "date": "02-21",
+    "hours": [8, 14]
+  },
+  "sources": {
+    "gpx": "route.gpx: one out-and-back lap routed from OpenStreetMap roads through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "the organizer's 2026 flyer (Velo Promo): west from the Town Square on Tower St, left onto Little John Road, 2 3/4 miles out and 2 3/4 miles back with hairpin turnarounds at each end, finish on Little John about 500 m from parking, as recorded in the folder's SOURCES.md and the research notes",
+    "event-page": "ncnca.org/event/copper-valley-circuit-race-7/ (the NCNCA event page: Sun Feb 21, 2027), read 2026-12-08",
+    "gpx-profile": "turnaround position and heights read from route.gpx, 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 5.4,
+    "direction": "out-and-back",
+    "closed": true,
+    "source": "gpx",
+    "note": "Routed lap 5.40 mi against 5.5 mi published (2.75 mi each way). The router left a back-and-forth spur near the start (about 0.1 mi each way); route.gpx has it removed, which took the lap from 5.61 mi to 5.40 mi."
+  },
+  "start": {
+    "name": "Copper Town Square, Tower St",
+    "at": 0,
+    "source": "flyer"
+  },
+  "finish": {
+    "name": "Little John Road, near the start",
+    "at": 5.4,
+    "source": "flyer",
+    "note": "The flyer puts the finish on Little John Road about 500 m from parking and gives no finish type. The finish stands at the end of the lap, back by the start."
+  },
+  "feedZone": {
+    "name": "No feed zone (circuit race)",
+    "at": 0,
+    "source": "flyer",
+    "note": "The flyer gives no feed zone; the compiler is asked for none and this entry is never used."
+  },
+  "sections": [
+    {
+      "id": "little-john-road-out",
+      "name": "Out on Little John Road",
+      "from": 0,
+      "to": 2.6,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "Well paved, rolling, divided road; the file stays between about 900 and 965 ft."
+    },
+    {
+      "id": "hairpin-turnaround",
+      "name": "Hairpin turnaround",
+      "from": 2.6,
+      "to": 2.8,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "The file's turnaround is at 2.70 mi."
+    },
+    {
+      "id": "little-john-road-back",
+      "name": "Back on Little John Road",
+      "from": 2.8,
+      "to": 5.4,
+      "kind": "rolling",
+      "source": "flyer"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Copper Valley Circuit Race",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Copperopolis, CA",
+    "link": "https://ncnca.org/event/copper-valley-circuit-race-7/",
+    "source": "event-page",
+    "since": ""
+  },
+  "overrides": [
+    {
+      "op": "remove",
+      "id": "feed",
+      "note": "The flyer gives no feed zone for this race, so the stock feed zone is not placed."
+    }
+  ]
+}

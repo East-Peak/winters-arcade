@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "golden-state-circuit-race",
+  "units": "miles",
+  "race": {
+    "date": "05-02",
+    "hours": [8, 14]
+  },
+  "sources": {
+    "gpx": "route.gpx: one lap traced from a ride recording of the race that the owner supplied (not routed); points and heights as recorded",
+    "event-page": "ncnca.org/event/golden-state-race-series-circuit-4/ (the NCNCA event page: Sun May 2, 2027, 11000 Cobblerock Dr, Rancho Cordova), read 2026-12-08",
+    "gpx-profile": "turn positions and heights read from route.gpx, 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 2.13,
+    "direction": "counter-clockwise",
+    "closed": true,
+    "source": "gpx",
+    "note": "The traced lap is 2.13 mi; the 2026 press summary in the research notes gives about 2.3 mi."
+  },
+  "start": {
+    "name": "Cobblerock Dr, Rancho Cordova",
+    "at": 0,
+    "source": "event-page",
+    "note": "The event page gives 11000 Cobblerock Dr as the start and finish address; where the traced lap begins on it is not confirmed."
+  },
+  "finish": {
+    "name": "Finish line at the lap line",
+    "at": 2.13,
+    "source": "gpx",
+    "note": "No source gives the finish type or the length of the finish straight. The finish stands at the lap line."
+  },
+  "feedZone": {
+    "name": "No feed zone (circuit race)",
+    "at": 0,
+    "source": "event-page",
+    "note": "A circuit race has no feed zone; the compiler places none and this entry is never used."
+  },
+  "sections": [
+    {
+      "id": "first-stretch",
+      "name": "Start and first turns",
+      "from": 0,
+      "to": 0.35,
+      "kind": "false-flat",
+      "source": "gpx-profile",
+      "note": "Ends after the file's first three turns (about 53, 51 and 52 degrees)."
+    },
+    {
+      "id": "second-stretch",
+      "name": "Second stretch",
+      "from": 0.35,
+      "to": 0.71,
+      "kind": "false-flat",
+      "source": "gpx-profile"
+    },
+    {
+      "id": "third-stretch",
+      "name": "Third stretch",
+      "from": 0.71,
+      "to": 1.06,
+      "kind": "false-flat",
+      "source": "gpx-profile"
+    },
+    {
+      "id": "bends",
+      "name": "Run of bends",
+      "from": 1.06,
+      "to": 1.62,
+      "kind": "false-flat",
+      "source": "gpx-profile",
+      "note": "Three turns of about 54, 53 and 54 degrees between 1.06 and 1.17 mi."
+    },
+    {
+      "id": "finish-straight",
+      "name": "Finish straight",
+      "from": 1.62,
+      "to": 2.13,
+      "kind": "false-flat",
+      "source": "gpx-profile",
+      "note": "After the file's last turn of about 57 degrees at 1.62 mi."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Golden State Race Series Circuit Race",
+    "promoter": "Rio Strada Racing",
+    "promoterArticle": "",
+    "place": "Rancho Cordova, CA",
+    "link": "https://ncnca.org/event/golden-state-race-series-circuit-4/",
+    "source": "event-page",
+    "since": ""
+  },
+  "overrides": []
+}
