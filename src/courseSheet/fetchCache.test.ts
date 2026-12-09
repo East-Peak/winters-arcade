@@ -244,3 +244,33 @@ it('retries map queries across only the supplied hosts and reuses the successful
   expect(r.calls.map((c) => c.url)).toEqual(['a', 'b']);
   expect(r.sleeps).toEqual([100]);
 });
+
+it('stops live requests for the course after two failures by one service, but keeps cache usable', async () => {
+  let calls = 0;
+  const fetcher = createFetcher({
+    fetchImpl: async () => {
+      calls++;
+      return bad(503);
+    },
+    cache: {
+      read: (key) => (key === cacheKey('weather', 'cached', '') ? 'cached' : undefined),
+      write: () => {},
+    },
+    sleep: async () => {},
+    now: () => 0,
+    offline: false,
+    userAgent: 'test',
+    pauseMs: {},
+    retries: 4,
+    backoffMs: 0,
+    maxFailuresPerService: 2,
+  });
+  await expect(fetcher.request({ service: 'overpass', url: 'a', reduce: text })).rejects.toThrow(
+    /two|2/,
+  );
+  await expect(fetcher.request({ service: 'weather', url: 'b', reduce: text })).rejects.toThrow(
+    /stopped/,
+  );
+  expect(await fetcher.request({ service: 'weather', url: 'cached', reduce: text })).toBe('cached');
+  expect(calls).toBe(2);
+});

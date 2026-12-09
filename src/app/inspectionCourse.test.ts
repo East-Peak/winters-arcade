@@ -79,3 +79,39 @@ it('keeps the fly HUD usable if the lazy catalog chunk fails', async () => {
   expect(ids).toEqual(COURSE_IDS);
   expect(note).toHaveBeenCalledTimes(1);
 });
+
+it('registers a default city look when the requested course has no summary or sheet', async () => {
+  const { registeredLook, defaultScenery } = await import('../render/defaultLook');
+  const { game, road } = draftShape('criterium');
+  const data = buildCompiledCourse('no-sheet-crit', game, road);
+  expect(
+    await resolveInspectionCourse(
+      new URLSearchParams('fly&course=no-sheet-crit'),
+      false,
+      'winters',
+      async () => data,
+    ),
+  ).toBe('no-sheet-crit');
+  expect(registeredLook('no-sheet-crit')).toMatchObject({
+    biome: 'city-streets',
+    season: 'unknown',
+  });
+  expect(defaultScenery(data.course)!.zones.at(-1)!.to).toBe(game.sectors.at(-1)!.gameEnd);
+});
+
+it('uses inspection lap defaults unless a valid URL override is supplied', async () => {
+  const { inspectionLaps } = await import('./inspectionCourse');
+  for (const shape of ['criterium', 'out-and-back', 'point-to-point'] as const) {
+    const { game, road } = draftShape(shape);
+    const id = `lap-default-${shape}`;
+    await resolveInspectionCourse(
+      new URLSearchParams(`fly&course=${id}`),
+      false,
+      'winters',
+      async () => buildCompiledCourse(id, game, road),
+    );
+    expect(inspectionLaps(id, null)).toBe(shape === 'criterium' ? 3 : 1);
+    expect(inspectionLaps(id, 2)).toBe(shape === 'criterium' ? 2 : 1);
+    expect(inspectionLaps(id, 99)).toBe(shape === 'criterium' ? 3 : 1);
+  }
+});

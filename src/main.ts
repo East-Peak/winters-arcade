@@ -2,6 +2,7 @@ import {
   inspectableCourseIds,
   loadReleasedCourses,
   resolveInspectionCourse,
+  inspectionLaps,
 } from './app/inspectionCourse';
 import { createTitleMusic } from './audio/titleMusic';
 import { listenForGlobalShortcuts } from './ui/globalShortcuts';
@@ -215,6 +216,7 @@ if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedL
   lapsPick.set(askedLaps);
 }
 const lapsOn = (id: CourseId): number => {
+  if (!COURSE_IDS.includes(id)) return inspectionLaps(id, params.has('laps') ? askedLaps : null);
   const want = lapsPick.chosen() ? lapsPick.get() : courseDefinition(id).laps;
   return lapChoices(id).includes(want) ? want : 1;
 };
@@ -315,7 +317,9 @@ const game = createGame({
     },
   }),
   initialCourse: world.current.courseId,
-  ...(lapsPick.chosen() && { initialLaps: lapsPick.get() }),
+  ...(!COURSE_IDS.includes(initialCourse)
+    ? { initialLaps: lapsOn(initialCourse) }
+    : lapsPick.chosen() && { initialLaps: lapsPick.get() }),
   onLaps: (laps) => lapsPick.set(laps),
   activate: (id, laps) => {
     world.activate(id, laps);

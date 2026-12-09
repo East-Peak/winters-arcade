@@ -33,7 +33,9 @@ describe.each(['criterium', 'out-and-back', 'point-to-point'] as const)('%s', (s
     const { game, road } = draftShape(shape);
     const result = buildCompiledCourse(shape, game, road);
     expect(result.course.id).toBe(shape);
-    expect(result.course.laps).toBe(1);
+    expect(result.course.laps).toBe(shape === 'criterium' ? 3 : 1);
+    expect(result.course.kind).toBe(game.kind);
+    expect(result.course.shape).toBe(game.shape);
     expect(Boolean(result.course.loop)).toBe(shape === 'criterium');
     expect(result.build(1).samples.every((s) => Object.values(s).every(Number.isFinite))).toBe(
       true,

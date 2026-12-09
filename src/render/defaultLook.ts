@@ -9,8 +9,12 @@ const looks = new Map<string, CourseLook>();
  * Never call from src/track: the simulation's dependency graph must stay render-free.
  * Registration is startup-only: existing terrain/lake caches are not hot-reloaded.
  */
-export function registerCourseLook(id: string, sheet: unknown, courseJson: unknown): void {
-  if (!handmade.has(id)) looks.set(id, lookForCourse(id, sheet, courseJson));
+export function registerCourseLook(
+  id: string,
+  ...data: [look: CourseLook] | [sheet: unknown, courseJson: unknown]
+): void {
+  if (!handmade.has(id))
+    looks.set(id, data.length === 1 ? data[0] : lookForCourse(id, data[0], data[1]));
 }
 export function registeredLook(id: string): CourseLook | undefined {
   return handmade.has(id) ? undefined : looks.get(id);
@@ -39,7 +43,7 @@ function zoneRecipe(look: CourseLook, stretch: LookStretch, from: number, to: nu
       ? 'redwoodFloor'
       : green
         ? 'springGrass'
-        : look.season === 'transition'
+        : look.season === 'transition' || look.season === 'unknown'
           ? 'hayGrain'
           : b === 'valley-farmland' && stretch.crops
             ? 'fieldPatchwork'

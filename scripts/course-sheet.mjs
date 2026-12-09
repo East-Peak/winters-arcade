@@ -30,8 +30,8 @@ if (!id || !/^[a-z0-9-]+$/.test(id)) {
 // Normal mode exits 0 for incomplete sheets. Optional photo references remain nonfatal.
 // --only-missing requires an existing sheet with the same route and race settings. Complete
 // layers and point data stay; missing layers reuse successful cached responses before fetching.
-// Combine with --offline to retry from cache alone. Map queries get at most four attempts,
-// rotating only through the existing hosts, with 5/10/20-second backoff and a two-minute budget.
+// Combine with --offline to retry from cache alone. Live fetching stops after two failures from any one service,
+// rotating through existing map hosts with a five-second backoff. Cached responses remain usable.
 const onlyMissing = flag('--only-missing');
 const offline = flag('--offline');
 // Largest response read from each service, in bytes (the Overpass answers are the big ones).
@@ -60,7 +60,7 @@ const server = await createServer({
   root,
   logLevel: 'error',
   appType: 'custom',
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 try {
@@ -143,7 +143,8 @@ try {
     offline,
     userAgent: 'course-sheet/1.0 (offline course build script)',
     pauseMs: { weather: 1000, mrlc: 1000, overpass: 3000, wikidata: 2000, commons: 8000 },
-    retries: 4,
+    retries: 2,
+    maxFailuresPerService: 2,
     backoffMs: 5000,
   });
 

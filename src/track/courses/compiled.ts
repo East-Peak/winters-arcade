@@ -9,7 +9,7 @@ export type CompiledGame = GameCourseData &
   Partial<Pick<CourseDefinition, 'start' | 'lesson' | 'laps' | 'winds' | 'taper'>>;
 
 export interface CompiledCourse {
-  readonly course: CourseDefinition;
+  readonly course: CourseDefinition & Pick<CompiledGame, 'kind' | 'shape'>;
   readonly road: RoadFile;
   readonly outlineShape: 'loop' | 'out-and-back' | 'point-to-point';
   build(laps: number): Track;
@@ -38,6 +38,8 @@ export function buildCompiledCourse(
       : undefined);
   const course = freezeCourse({
     id,
+    ...(game.kind && { kind: game.kind }),
+    ...(game.shape && { shape: game.shape }),
     labels: {
       stage: game.stage,
       blurb: game.blurb,
@@ -50,7 +52,7 @@ export function buildCompiledCourse(
       freeUntil: Math.min(300, length / 4),
       quietUntil: Math.min(300, length / 4),
     },
-    laps: loop ? (game.laps ?? 1) : 1,
+    laps: loop ? (game.laps ?? (game.kind === 'criterium' ? 3 : 1)) : 1,
     ...(loop && { loop: {} }),
     ...(taper && { taper }),
     winds: game.winds ?? [{ wind: { from: 0, speed: 0 }, weight: 1 }],

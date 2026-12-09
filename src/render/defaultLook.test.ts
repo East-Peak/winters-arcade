@@ -55,3 +55,21 @@ describe('render-only default adapter', () => {
     expect(water.every((w) => w.to > w.from && w.shore.length === 3)).toBe(true);
   });
 });
+
+it('accepts the compact look directly and uses a neutral ground for unknown season', async () => {
+  const { lookForCourse } = await import('./courseLook');
+  const { registeredLook } = await import('./defaultLook');
+  const look = lookForCourse('preview', undefined, {});
+  registerCourseLook('preview', look);
+  expect(registeredLook('preview')).toEqual(look);
+  expect(defaultScenery(preview())!.zones[0]!.recipe.ground).toBe('hayGrain');
+});
+
+it('retains the three-argument fallback when both survey inputs are absent', async () => {
+  const { registeredLook } = await import('./defaultLook');
+  registerCourseLook('empty-survey', undefined, undefined);
+  expect(registeredLook('empty-survey')).toMatchObject({
+    biome: 'dry-foothill-oak',
+    season: 'unknown',
+  });
+});

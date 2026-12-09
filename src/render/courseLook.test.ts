@@ -83,3 +83,16 @@ it('keeps pasture/hay free of row crops while cultivated stretches use the field
   expect(look.stretches.find((s) => s.fromM === pasture.atM)!.crops).toBe(false);
   expect(look.stretches.some((s) => s.crops)).toBe(true);
 });
+
+it.each([undefined, {}])('uses a neutral season and city biome without a sheet: %s', (missing) => {
+  expect(
+    lookForCourse('crit', missing, { kind: 'criterium', race: { date: '07-01' } }),
+  ).toMatchObject({
+    biome: 'city-streets',
+    season: 'unknown',
+    water: [],
+  });
+});
+it('uses a neutral season when neither source provides a date', () => {
+  expect(lookForCourse('road', { route: { lengthM: 1000 } }, {}).season).toBe('unknown');
+});

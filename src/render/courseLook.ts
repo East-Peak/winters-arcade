@@ -52,7 +52,8 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
   const s = obj(sheet),
     c = obj(courseJson);
   const lengthM = Math.max(1, num(obj(s.route).lengthM, 1));
-  const date = str(obj(c.race).date) || str(obj(s.race).date);
+  const date = Object.keys(s).length ? str(obj(c.race).date) || str(obj(s.race).date) : '';
+  // Without a sheet, keep the season neutral even when course metadata has a date.
   const month = Number(date.match(/^(?:\d{4}-)?(\d{2})-\d{2}$/)?.[1]);
   const season =
     month === 12 || (month >= 1 && month <= 4)
@@ -156,4 +157,33 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
           : null,
     },
   };
+}
+
+/** Build-time summary: discard survey detail and coalesce equal neighboring recipes. */
+export function summarizeCourseLook(
+  id: string,
+  sheet: unknown,
+  courseJson: unknown,
+  routeLengthM: number,
+): CourseLook {
+  const look = lookForCourse(id, sheet, courseJson);
+  if (!Object.keys(obj(sheet)).length) {
+    look.lengthM = Math.max(1, routeLengthM);
+    look.stretches[0]!.toM = look.lengthM;
+  }
+  const stretches: LookStretch[] = [];
+  for (const stretch of look.stretches) {
+    const previous = stretches.at(-1);
+    if (
+      previous &&
+      previous.toM === stretch.fromM &&
+      previous.biome === stretch.biome &&
+      previous.density === stretch.density &&
+      previous.orchard === stretch.orchard &&
+      previous.crops === stretch.crops
+    )
+      previous.toM = stretch.toM;
+    else stretches.push({ ...stretch });
+  }
+  return { ...look, stretches };
 }

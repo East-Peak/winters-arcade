@@ -40,7 +40,9 @@
     "check:budget": "npm run build && node scripts/check-budget.mjs",
     "check:popout": "npm run build && node scripts/check-popout.mjs",
     "check:load": "npm run build && node scripts/check-load.mjs && node scripts/check-body-load.mjs",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run build:artifact && npm run size"
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run build:artifact && npm run size",
+    "courses:status": "node scripts/courses-status.mjs",
+    "courses:looks": "node scripts/courses-looks.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

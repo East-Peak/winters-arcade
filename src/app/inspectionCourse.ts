@@ -1,4 +1,4 @@
-import { COURSE_IDS, registerCompiledCourse } from '../track/courses';
+import { COURSE_IDS, registerCompiledCourse, courseDefinition, lapChoices } from '../track/courses';
 import type { CompiledCourse } from '../track/courses/compiled';
 
 const loadCompiled = async (id: string): Promise<CompiledCourse | undefined> =>
@@ -23,6 +23,7 @@ export async function resolveInspectionCourse(
   try {
     const compiled = await load(id);
     if (compiled) {
+      await (await import('./inspectionLook')).registerInspectionLook(compiled);
       registerCompiledCourse(compiled);
       return id;
     }
@@ -52,6 +53,14 @@ export async function loadReleasedCourses(): Promise<void> {
     if (['slice', 'winters', 'berkeley', 'pescadero'].includes(id)) continue;
     const compiled = await loadCompiled(id);
     if (!compiled) throw new Error(`Released course "${id}" has no compiled output`);
+    await (await import('./inspectionLook')).registerInspectionLook(compiled);
     registerCompiledCourse(compiled);
   }
+}
+
+/** Inspection ignores saved public-picker laps; only an explicit, valid URL overrides its default. */
+export function inspectionLaps(id: string, requested: number | null): number {
+  return requested !== null && lapChoices(id).includes(requested)
+    ? requested
+    : courseDefinition(id).laps;
 }
