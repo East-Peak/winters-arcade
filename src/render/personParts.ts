@@ -1,3 +1,5 @@
+import { eyewear, mustache } from './faceAccessories';
+import type { GlassesStyle, FacialHair } from './riderAppearance';
 import { Color, Matrix4 } from 'three';
 import { blobRings, Lump, type Ring, type Stop, tubeRings, type V3 } from './lump';
 import {
@@ -329,6 +331,10 @@ export interface Hair {
   readonly long?: boolean;
   readonly face?: number;
   readonly sunglasses?: boolean;
+  readonly glasses?: GlassesStyle;
+  readonly facialHair?: FacialHair;
+  readonly frame?: number;
+  readonly lens?: number;
 }
 
 export type Expression = 'calm' | 'smile';
@@ -342,11 +348,22 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
   const lump = new Lump();
   const sides = d.head;
   const capped = hair.cap !== undefined;
+  const facial = (y: number, a: number): number =>
+    (hair.facialHair === 'beard' || hair.facialHair === 'stubble') &&
+    y < (hair.facialHair === 'beard' ? -0.05 : -0.078) &&
+    Math.sin(a) < 0.35
+      ? hair.color
+      : skin;
   if (!d.features) {
     // Far, the face is too small to draw: an egg, hair (or cap) over skin with a hard line at the brow.
     const at = (y: number, color: number): Ring => {
       const { rx, rz, cz } = skullAt(y);
-      return { c: [0, y, cz], u: [rx, 0, 0], v: [0, 0, rz], color };
+      return {
+        c: [0, y, cz],
+        u: [rx, 0, 0],
+        v: [0, 0, rz],
+        color: color === skin ? (a) => facial(y, a) : color,
+      };
     };
     const top = capped ? hair.cap! : hair.color;
     if (capped) {
@@ -380,7 +397,12 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
     );
   }
   lump.loft(
-    SKULL.map(([y, rx, rz, cz]) => ({ c: [0, y, cz], u: [rx, 0, 0], v: [0, 0, rz], color: skin })),
+    SKULL.map(([y, rx, rz, cz]) => ({
+      c: [0, y, cz],
+      u: [rx, 0, 0],
+      v: [0, 0, rz],
+      color: (a) => facial(y, a),
+    })),
     sides,
   );
 
@@ -462,8 +484,8 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
         { c: [ex, ey, ez + 0.004], u: [0, 0, 0], v: [0, 0, 0], color: dark },
         {
           c: [ex, ey, ez],
-          u: [hair.sunglasses ? 0.023 : 0.009, 0, 0],
-          v: [0, hair.sunglasses ? 0.014 : 0.0045, 0],
+          u: [hair.sunglasses && !hair.glasses ? 0.023 : 0.009, 0, 0],
+          v: [0, hair.sunglasses && !hair.glasses ? 0.014 : 0.0045, 0],
           color: dark,
         },
         { c: [ex, ey, ez - 0.0035], u: [0, 0, 0], v: [0, 0, 0], color: dark },
@@ -484,7 +506,11 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
     // The ears: their top at the brows, their middle at the eyes.
     lump.loft(blobRings([x * 0.077, 0.008, 0.008], [0.011, 0.024, 0.017], 2, shade(skin, 0.94)), 4);
   }
-  if (hair.sunglasses) {
+  if (hair.glasses) {
+    lump.add(eyewear(hair.glasses, hair.frame ?? 0x222222, hair.lens ?? 0, false, 1));
+    lump.add(mustache(hair.facialHair ?? 'none', hair.color));
+  }
+  if (hair.sunglasses && !hair.glasses) {
     for (const side of [-1, 1]) {
       const xs = [side * 0.009, side * 0.052];
       lump.patch(

@@ -15,7 +15,12 @@ import {
   WebGLRenderer,
   type Group,
 } from 'three';
-import { buildSheetModel, faceSheetCamera, measureModel } from './modelSheetModels';
+import {
+  arrangeSheetModel,
+  buildSheetModel,
+  faceSheetCamera,
+  measureModel,
+} from './modelSheetModels';
 import {
   frameModel,
   MODEL_CAMERAS,
@@ -91,6 +96,9 @@ export function startModelSheet(): void {
       string,
       { center: number[]; size: number[]; direction: [number, number, number] }
     > = {
+      'hip-profile': { center: [0, 1.18, 0.14], size: [0.55, 0.65, 0.75], direction: [1, 0.04, 0] },
+      'hands-left': { center: [0, 0.9, -0.43], size: [0.48, 0.28, 0.34], direction: [-1, 0.5, -1] },
+      'hands-right': { center: [0, 0.9, -0.43], size: [0.48, 0.28, 0.34], direction: [1, 0.5, -1] },
       drivetrain: { center: [0.05, 0.28, 0.28], size: [0.35, 0.46, 0.75], direction: [1, 0.12, 0] },
       cockpit: {
         center: [0, BIKE.hood[0], BIKE.hood[1]],
@@ -134,6 +142,8 @@ export function startModelSheet(): void {
       bounds = measureModel(model).bounds;
       current = entry;
     }
+    arrangeSheetModel(model!, entry, view);
+    bounds = measureModel(model!).bounds;
     const detail = close(view);
     const base = MODEL_CAMERAS.find((c) => c.id === view);
     const fit = frameModel(detail?.box ?? bounds, detail?.direction ?? base!.direction, 1100 / 850);

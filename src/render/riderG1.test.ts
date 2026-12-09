@@ -56,7 +56,7 @@ it('G1 style table records mild legs, slim upper body and toy extremities', () =
     calf: 1.05,
     arm: 1,
     hand: 1.3,
-    shoe: 1.3,
+    shoe: 1.15,
   });
   expect(rigFor(0.5).chunkX).toBe(1);
   expect(rigFor(0.5).chunkZ).toBe(1);

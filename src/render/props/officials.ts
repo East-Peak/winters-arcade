@@ -47,7 +47,8 @@ function buildOfficial(role: OfficialRole, far: boolean) {
     ],
   };
   const look = {
-    ...lookOf(0),
+    ...lookOf(role === 'judge' ? 0 : role === 'marshal' ? 5 : 7),
+    longHair: false,
     jersey: 0x293b53,
     trousers: 0x31343b,
     long: role !== 'referee',

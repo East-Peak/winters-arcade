@@ -1,4 +1,10 @@
-import { appearanceHelmet, LENS_TINTS, type RiderAppearance } from './riderAppearance';
+import { eyewear, mustache } from './faceAccessories';
+import {
+  appearanceHelmet,
+  appearanceFrame,
+  LENS_TINTS,
+  type RiderAppearance,
+} from './riderAppearance';
 import {
   type BufferGeometry,
   CircleGeometry,
@@ -91,7 +97,7 @@ export const TUBE_RADIUS = { down: 0.027, top: 0.0185, seat: 0.0215, stay: 0.010
 export const RACER_STYLE = {
   head: 1.3,
   hand: 1.3,
-  shoe: 1.3,
+  shoe: 1.15,
   quad: 1.15,
   calf: 1.05,
   glute: 1.1,
@@ -114,7 +120,7 @@ export const LIMB_RADIUS = {
 };
 
 /** The hip joint, about 9 cm above the saddle top and 6 cm behind its middle (the back two thirds). */
-export const HIP: Point = [SADDLE_TOP[0] + 0.09, SADDLE_TOP[1] + 0.02];
+export const HIP: Point = [SADDLE_TOP[0] + 0.09, SADDLE_TOP[1]];
 /**
  * Rider and bike are drawn this much larger than the game's 1.3 actor scale, together and
  * uniformly (nothing is fattened): so the bunch reads from the high chase camera.
@@ -126,7 +132,7 @@ const ANKLE_BACK = 0.08;
 /** The wheels turn this many times as fast as the crank: cosmetic, kept low so spokes do not alias. */
 const WHEEL_PER_CRANK = 1.5;
 
-// The pelvis is centred 2 cm ahead of the hip joint, so the rump stays within 6 cm behind it.
+// The pelvis is centered 2 cm ahead of the hip joint; the rear hem wraps the glute volume.
 const TORSO_POSITION = new Vector3(0, HIP[0], HIP[1] - 0.02);
 const TORSO_PITCH = -0.95;
 const SHOULDER_X = 0.17; // shoulder joints 0.34 apart: narrow, rolled forward and down
@@ -210,7 +216,7 @@ function barPath(): {
   points.push([end[0], end[1], DROP_HALF_WIDTH]);
   const drop: [number, number] = [(tailStart[0] + end[0]) / 2, (tailStart[1] + end[1]) / 2];
   // The hand sits on the hood's body behind the horn, its wrist level with the bar top.
-  const hand: [number, number] = [BAR_CLAMP[0] + 0.018, BAR_CLAMP[1] - 0.045];
+  const hand: [number, number] = [BAR_CLAMP[0] + 0.045, BAR_CLAMP[1] - 0.045];
   return { points, hoodStart, hoodFront, hand, drop, tailEnd: end, radius };
 }
 const BAR = barPath();
@@ -843,7 +849,7 @@ function frameMesh(k = 1, bikeScale = 1): Lump {
       const dy = next[0] - prev[0];
       const dz = next[1] - prev[1];
       const len = Math.hypot(dy, dz) || 1;
-      const r = 0.0125 * k;
+      const r = 0.015;
       // The ring lies across the bar: u along x, v perpendicular in the side plane.
       return {
         c: at(side * half, y, z),
@@ -1297,11 +1303,11 @@ const fall = (f: number, style: number): number => 1 - (1 - f) * (1 - 0.5 * styl
  * and broader shoulders. Rounded ovals throughout.
  */
 const TORSO: readonly [number, number, number, number, number][] = [
-  [-0.03, 0.132, 0.108, 0.004, 0],
-  [0.0, 0.15, 0.12, 0.004, 0],
-  [0.04, 0.146, 0.108, -0.002, 1],
-  [0.12, 0.14, 0.089, -0.008, 2],
-  [0.2, 0.135, 0.092, -0.012, 3],
+  [-0.03, 0.132, 0.105, 0.004, 0],
+  [0.0, 0.15, 0.112, 0.004, 0],
+  [0.04, 0.146, 0.111, 0.002, 1],
+  [0.12, 0.14, 0.105, -0.002, 2],
+  [0.2, 0.135, 0.105, -0.006, 3],
   [0.36, 0.16, 0.113, -0.048, 13],
   [0.48, 0.212, 0.095, -0.095, 20],
 ];
@@ -1385,7 +1391,6 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
     cz: number,
     color: Ring['color'],
     roll = 0,
-    cleft = 0,
   ): Ring => {
     // The ring lies square to the curved spine: its depth axis tilts with the roll.
     const t = (roll * Math.PI) / 180;
@@ -1395,33 +1400,22 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
       u: at(rx * chunkAt(y, rig).x, 0, 0),
       v: at(0, depth * Math.sin(t), depth * Math.cos(t)),
       color,
-      // The seat: a soft cleft down the middle of the back, so the rump is two lobes.
-      ...(cleft > 0
-        ? {
-            shape: (a: number): readonly [number, number] => {
-              const back = Math.exp(-(((a - Math.PI / 2) / 0.3) ** 2));
-              return [Math.cos(a), Math.sin(a) * (1 - cleft * back)];
-            },
-          }
-        : {}),
     };
   };
   const T = TORSO;
   lump.loft(
     thin(
       [
-        ring(-0.05, 0, 0, -0.006, kit.shorts),
-        ring(-0.047, 0.07, 0.05, -0.008, kit.shorts),
-        ring(-0.039, 0.108, 0.065, -0.012, kit.shorts),
-        // The hem follows the body: snug, just above the widest part of the rump, dipping a little at
-        // the center back. (Toy: a stripe in the helmet color along it, to read at distance.)
-        ring(T[0]![0], T[0]![1], T[0]![2], T[0]![3], kit.shorts, 0, 0.3),
-        ring(T[1]![0], T[1]![1], T[1]![2], T[1]![3], kit.shorts, 0, 0.34),
-        // Two rings in one place, shorts then jersey: a hard hem all the way round. (One ring painted
-        // part jersey, part shorts blended across its neighbors' triangles into a ragged sawtooth.)
-        ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], kit.shorts, T[2]![4], 0.3),
-        ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], jersey, T[2]![4], 0.3),
-        ring(0.07, 0.143, 0.103, -0.01, jersey, 1.5),
+        ring(-0.08, 0, 0, -0.006, kit.shorts),
+        ring(-0.074, 0.105, 0.025, -0.006, kit.shorts),
+        ring(-0.065, 0.12, 0.045, -0.008, kit.shorts, -15),
+        ring(-0.045, 0.14, 0.08, -0.002, kit.shorts, -15),
+        // One tilted seam drops over the lower back, higher at the front of the bibs.
+        // Duplicated rings give a crisp color boundary without a stepped silhouette.
+        ring(-0.016, 0.148, 0.115, -0.006, kit.shorts, -15),
+        ring(-0.016, 0.148, 0.115, -0.006, jersey, -15),
+        ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], jersey, T[2]![4]),
+        ring(0.07, 0.143, 0.109, 0, jersey, 1.5),
         ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], () => jersey, T[3]![4]),
         ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], () => jersey, T[4]![4]),
         ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], (a) => back(a), T[5]![4]),
@@ -1547,9 +1541,12 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     [-0.115, 0, 0, -0.028],
   ];
   const look = hair ? undefined : rig.appearance;
+  lump.add(mustache(look?.facialHair ?? 'none', look?.hair ?? HAIR, d.plain));
   const hairColor = hair?.cap ?? hair?.color ?? look?.hair ?? HAIR;
   const hairOrSkin = (y: number) => (a: number) =>
-    look?.beard && y < -0.055 && Math.sin(a) < 0.35
+    (look?.facialHair === 'beard' || look?.facialHair === 'stubble') &&
+    y < (look.facialHair === 'stubble' ? -0.085 : -0.055) &&
+    Math.sin(a) < 0.35
       ? hairColor
       : look?.hairShape !== 'none' && y > -0.04 && Math.sin(a) > 0.45
         ? hairColor
@@ -1645,7 +1642,7 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
       // The mouth: a dark line across the face, wide enough to read at a distance.
       lump.loft(blobRings(at(0, -0.072, -0.082), [0.024, 0.003, 0.004], 2, 0x4a1f1a), 4);
     }
-    if (bare) {
+    if (bare || look?.glasses === 'none') {
       // No glasses on a bare head: a brow facet over each eye, and the eyes a little larger.
       for (const x of [-1, 1]) {
         lump.loft(
@@ -1827,152 +1824,15 @@ export function helmetLump(
 }
 
 /** Lens and frame colors: a dark shield shading subtly from a cool top to a neutral bottom, and a frame color. */
-export const GLASSES_PALETTES = [
-  { top: 0x263444, bottom: 0x29262a, frame: 0x14141a },
-  { top: 0x223b48, bottom: 0x30292b, frame: 0x14141a },
-  { top: 0x303746, bottom: 0x30282c, frame: 0x14141a },
-  { top: 0x253d43, bottom: 0x302b2a, frame: 0x14141a },
-] as const;
+export const GLASSES_PALETTES = LENS_TINTS;
 
-/** The skull's half-width and half-depth at height y (the egg's profile), for hugging it. */
-const skullAt = (y: number): { rx: number; rz: number } => {
-  const profile = [
-    [0.115, 0.0, 0.0],
-    [0.095, 0.055, 0.066],
-    [0.06, 0.073, 0.09],
-    [0.02, 0.0775, 0.095],
-    [-0.02, 0.075, 0.092],
-    [-0.055, 0.064, 0.08],
-  ] as const;
-  for (let i = 0; i + 1 < profile.length; i++) {
-    const a = profile[i]!;
-    const b = profile[i + 1]!;
-    if (y >= b[0]) {
-      const t = (a[0] - y) / (a[0] - b[0]);
-      return { rx: a[1] + (b[1] - a[1]) * t, rz: a[2] + (b[2] - a[2]) * t };
-    }
-  }
-  return { rx: 0.064, rz: 0.08 };
-};
-
-/**
- * The glasses: a big one-piece wraparound shield, 14.5 cm across and 6 cm tall at the outer thirds,
- * 4.5 cm over the nose, its top nearly level and its bottom a wide W (down over each cheek, up at
- * the nose and the outer corners). A 6 mm frame bar along the top, a mirror tint shading from a cool
- * top to a warm bottom, thin arms back to the ears. Generic: no logos, no brand shapes.
- */
-export function glassesLump(kit: Kit, coarse = false, lens?: number): Lump {
-  const lump = new Lump();
-  const palette =
-    lens === undefined
-      ? GLASSES_PALETTES[Math.abs((kit.helmet >> 3) ^ kit.jersey) % GLASSES_PALETTES.length]!
-      : LENS_TINTS[lens]!;
-  if (coarse)
-    return lump.patch(
-      [
-        [at(-0.079, 0.05, -0.065), at(0, 0.056, -0.102), at(0.079, 0.05, -0.065)],
-        [at(-0.079, 0.005, -0.065), at(0, 0.008, -0.102), at(0.079, 0.005, -0.065)],
-      ],
-      () => shade(palette.top, 0.62),
-      [0, 0, -1],
-    );
-  const mixHex = (a: number, b: number, t: number): number =>
-    new Color()
-      .setHex(a, SRGBColorSpace)
-      .lerp(new Color().setHex(b, SRGBColorSpace), t)
-      .getHex(SRGBColorSpace);
-  const top = HELMET.glassesTop;
-  const bar = 0.006;
-  const reach = 64; // degrees each side of the front: wraps to the temples
-  const columns = 14;
-  // Lens height by distance from the middle: shallow over the nose, deepest over the cheeks.
-  const heights: readonly (readonly [number, number])[] = [
-    [0, 0.045],
-    [0.2, 0.047],
-    [0.4, 0.053],
-    [0.6, 0.059],
-    [0.8, 0.059],
-    [1, 0.05],
-  ];
-  const heightAt = (u: number): number => {
-    for (let i = 0; i + 1 < heights.length; i++) {
-      const a = heights[i]!;
-      const b = heights[i + 1]!;
-      if (u <= b[0]) return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]);
-    }
-    return heights[heights.length - 1]![1];
-  };
-  const lensRows = 10;
-
-  const pointAt = (u: number, y: number): V3 => {
-    const theta = (u * reach * Math.PI) / 180;
-    const { rx, rz } = skullAt(y);
-    return at((rx + 0.009) * Math.sin(theta), y, -(rz + 0.009) * Math.cos(theta));
-  };
-  // The frame bar along the top: one flat-colored band.
-  const bandY = [top, top - bar];
-  lump.patch(
-    bandY.map((y) =>
-      Array.from({ length: columns + 1 }, (_, c) => pointAt((c / columns) * 2 - 1, y)),
-    ),
-    () => palette.frame,
-    [0, 0, -1],
+export function glassesLump(kit: Kit, coarse = false, lens = 0, look?: RiderAppearance): Lump {
+  return eyewear(
+    look?.glasses ?? 'shield',
+    look ? appearanceFrame(look, kitAccent(kit)) : 0x14141a,
+    lens,
+    coarse,
   );
-  // The lens: a smooth surface from the bar down to the W-shaped bottom, its tint a three-stop
-  // vertex gradient (cool top, a blend through the middle, warm bottom), a little darkened.
-  const dark = (hex: number): number => shade(hex, 0.62);
-  const stops = [
-    dark(palette.top),
-    dark(mixHex(palette.top, palette.bottom, 0.5)),
-    dark(palette.bottom),
-  ];
-  const tint = (t: number): number =>
-    t < 0.5 ? mixHex(stops[0]!, stops[1]!, t * 2) : mixHex(stops[1]!, stops[2]!, (t - 0.5) * 2);
-  const grid: V3[][] = [];
-  for (let r = 0; r <= lensRows; r++) {
-    grid.push(
-      Array.from({ length: columns + 1 }, (_, c) => {
-        const u = (c / columns) * 2 - 1;
-        const h = heightAt(Math.abs(u));
-        return pointAt(u, top - bar - (r / lensRows) * (h - bar));
-      }),
-    );
-  }
-  lump.surface(grid, (r) => tint(r / lensRows), [0, 0, -1]);
-  // The frame all round the lens, not only along the top: its lower edge (the W) and a bridge over
-  // the nose, so from the front it reads as sunglasses and not a coloured band.
-  const lower = Array.from({ length: columns + 1 }, (_, c) => {
-    const u = (c / columns) * 2 - 1;
-    return top - bar - (heightAt(Math.abs(u)) - bar);
-  });
-  lump.patch(
-    [
-      lower.map((y, c) => pointAt((c / columns) * 2 - 1, y + 0.006)),
-      lower.map((y, c) => pointAt((c / columns) * 2 - 1, y)),
-    ],
-    () => palette.frame,
-    [0, 0, -1],
-  );
-  const bridgeLow = top - bar - (heightAt(0) - bar);
-  lump.patch(
-    [-0.03, 0.03].map((u) => [pointAt(u, top - bar), pointAt(u, bridgeLow)]),
-    () => palette.frame,
-    [0, 0, -1],
-  );
-  // Thin arms from the lens's outer edge back to the ears.
-  for (const x of [-1, 1]) {
-    const edge = skullAt(0.035);
-    const theta = (reach * Math.PI) / 180;
-    rod(
-      lump,
-      at(x * (edge.rx + 0.009) * Math.sin(theta), 0.035, -(edge.rz + 0.009) * Math.cos(theta)),
-      at(x * 0.0785, 0.032, HELMET.ear.z - 0.002),
-      0.0025,
-      palette.frame,
-      4,
-    );
-  }
-  return lump;
 }
 
 /**
@@ -2043,7 +1903,12 @@ export function upperArmLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
 }
 
 /** An elbow ball, a forearm tapering to the wrist, and a smooth ball of a hand over the hood. */
-export function forearmLump(rig: RoundRig, d: Detail = {}, openHand: -1 | 0 | 1 = 0): Lump {
+export function forearmLump(
+  rig: RoundRig,
+  d: Detail = {},
+  openHand: -1 | 0 | 1 = 0,
+  thumbSide = 1,
+): Lump {
   const lump = new Lump();
   const L = lerp(1, 1 + 2 * (RACER_STYLE.arm - 1), rig.style);
   const R = LIMB_RADIUS;
@@ -2097,34 +1962,35 @@ export function forearmLump(rig: RoundRig, d: Detail = {}, openHand: -1 | 0 | 1 
     lump.loft(
       blobRings(
         at(0, -FOREARM + 0.008 * h, -0.005 * h),
-        [0.045 * h, 0.032 * h, 0.026 * h],
+        [0.035 * h, 0.038 * h, 0.018 * h],
         d.coarse ? 2 : 4,
         rig.skin,
       ),
       d.sides ?? 8,
     );
-    lump.loft(
-      tubeRings(
-        at(0, -FOREARM - 0.02 * h, 0.012 * h),
-        at(0, -FOREARM - 0.023 * h, 0.048 * h),
-        [
-          { t: 0, r: [0.024 * h, 0.033 * h], color: rig.skin },
-          { t: 1, r: [0.018 * h, 0.028 * h], color: rig.skin },
-        ],
-        { start: 'shallow', end: true },
-      ),
-      d.sides ?? 8,
-    );
+    // A mitten bends once at the knuckles, with a rounded pad resting over the blade.
+    const fingers: Ring[] = [
+      [-0.02, 0.006, 0.03, 0.01],
+      [-0.038, 0.024, 0.03, 0.011],
+      [-0.033, 0.039, 0.026, 0.008],
+      [-0.03, 0.045, 0, 0],
+    ].map(([y, z, w, r]) => ({
+      c: [0, -FOREARM + y! * h, z! * h],
+      u: [w! * h, 0, 0],
+      v: [0, r! * h, 0],
+      color: rig.skin,
+    }));
+    lump.loft(fingers, d.sides ?? 8);
   }
   if (!openHand) {
     const h = rig.hand;
     lump.loft(
       tubeRings(
-        at(0.035 * h, -FOREARM + 0.012 * h, 0),
-        at(0.052 * h, -FOREARM - 0.012 * h, 0.026 * h),
+        at(thumbSide * 0.035 * h, -FOREARM + 0.012 * h, 0),
+        at(thumbSide * 0.047 * h, -FOREARM - 0.006 * h, 0.02 * h),
         [
-          { t: 0, r: 0.014 * h, color: rig.skin },
-          { t: 1, r: 0.011 * h, color: rig.skin },
+          { t: 0, r: 0.011 * h, color: rig.skin },
+          { t: 1, r: 0.009 * h, color: rig.skin },
         ],
         { end: true },
       ),
@@ -2149,8 +2015,8 @@ export function thighLump(kit: Kit, rig: RoundRig, d: Detail = {}, trousers = fa
         at(0, 0, 0),
         at(0, -rig.thigh, 0),
         [
-          { t: 0, r: [R.thigh * 0.88 * L, R.thigh * 0.88 * L], color: kit.shorts },
-          { t: 0.3, r: R.thigh * L, color: kit.shorts },
+          { t: 0, r: [R.thigh * 0.5 * L, R.thigh * 0.5 * L], color: kit.shorts },
+          { t: 0.15, r: R.thigh * L, color: kit.shorts },
           { t: 0.5, r: R.thigh * 0.97 * L, color: kit.shorts },
           { t: 0.7, r: R.thigh * 0.81 * L, color: kit.shorts },
           { t: 0.7, r: R.thigh * 0.81 * L, color: kitAccent(kit) },
@@ -2158,11 +2024,11 @@ export function thighLump(kit: Kit, rig: RoundRig, d: Detail = {}, trousers = fa
           { t: 0.8, r: R.thigh * 0.74 * L, color: below },
           { t: 1, r: R.thighKnee * RACER_STYLE.joint, color: below },
         ],
-        { start: 'shallow' },
+        { start: d.coarse ? 'shallow' : 'dome' },
       ),
       d,
     ),
-    d.sides ?? 8,
+    d.sides ?? 12,
   );
   return lump;
 }
@@ -2217,8 +2083,8 @@ export function shoeLump(
       ring(0.025, 0.0274, 0.046),
       ring(-0.04, 0.0274, 0.0504),
       ring(-0.08, 0.022, 0.049),
-      ring(-0.15, 0.005, 0.039),
-      ring(-0.19, -0.012, 0.022),
+      ring(-0.15, -0.012, 0.032),
+      ring(-0.19, -0.03, 0.015),
       ring(-0.2, -0.045, 0),
     ].filter((_, i) => !d.coarse || [0, 1, 3, 5, 7].includes(i)),
     d.sides ?? 8,
@@ -2355,7 +2221,7 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
   mesh(headLump(kit, rig), head, 'head', rig.style);
   mesh(helmetLump(kit), head, 'helmet', rig.style);
   part('straps', `${rig.skin}`, () => strapsLump(rig.skin), head);
-  mesh(glassesLump(kit, false, appearance?.lens), head, 'glasses', rig.style, true);
+  mesh(glassesLump(kit, false, appearance?.lens, appearance), head, 'glasses', rig.style, true);
   part('cradle', '', cradleLump, head);
   torso.add(head);
   lean.add(torso);
@@ -2363,7 +2229,6 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
   const sides = [-1, 1] as const;
   const armGeometry = {
     upper: upperArmLump(kit, rig).build(),
-    fore: shared(`forearm|${rig.style}|${rig.skin}`, () => forearmLump(rig)),
   };
   const upperArms: Mesh[] = [];
   const foreArms: Mesh[] = [];
@@ -2371,7 +2236,12 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
   const armMaterial = material(rig.style);
   for (let i = 0; i < sides.length; i++) {
     const upper = new Mesh(armGeometry.upper, armMaterial);
-    const fore = new Mesh(armGeometry.fore, armMaterial);
+    const fore = new Mesh(
+      shared(`forearm|${rig.style}|${rig.skin}|${sides[i]}`, () =>
+        forearmLump(rig, {}, 0, -sides[i]!),
+      ),
+      armMaterial,
+    );
     const hand = new Object3D();
     hand.position.set(0, -FOREARM, 0);
     fore.add(hand);

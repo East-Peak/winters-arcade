@@ -35,13 +35,13 @@ describe('render-only racer appearance', () => {
       ).toBeGreaterThanOrEqual(3);
     }
   });
-  it('shares the palette with roadside look variants and keeps roughly 20% facial hair', () => {
+  it('shares the palette with roadside look variants and keeps roughly 30% facial hair', () => {
     expect(SKIN_TONES).toHaveLength(8);
     expect(HAIR_COLORS).toHaveLength(6);
     const looks = Array.from({ length: 1000 }, (_, i) => appearanceFor(`person-${i}`));
-    const beards = looks.filter((look) => look.beard).length;
-    expect(beards).toBeGreaterThan(150);
-    expect(beards).toBeLessThan(250);
+    const beards = looks.filter((look) => look.facialHair !== 'none').length;
+    expect(beards).toBeGreaterThan(250);
+    expect(beards).toBeLessThan(350);
     for (let i = 0; i < 24; i++) {
       expect(SKIN_TONES).toContain(lookOf(i).skin);
       expect(HAIR_COLORS).toContain(lookOf(i).hair);

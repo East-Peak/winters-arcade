@@ -11,15 +11,16 @@ toy-like joints, bold flat-shaded shapes. Not a bobblehead, not realistic.
 
 ## Where the exaggeration goes
 
-| Part                   | Scale against a real rider | Note                                      |
-| ---------------------- | -------------------------- | ----------------------------------------- |
-| Head                   | about 1.3x                 | Down from the old 1.5x                    |
-| Thighs                 | about 1.15x girth          | Fit racer, mild toy exaggeration          |
-| Glutes                 | about 1.1x                 | Hips about shoulder width                 |
-| Calves                 | about 1.05x girth          | Always clearly thinner than the thigh     |
-| Knees, ankles, wrists  | 1.0x or less               | Narrow joints make the masses read        |
-| Hands and shoes        | about 1.3x to 1.4x         | Shoes long and low, never tall            |
-| Shoulders, chest, arms | 1.0x                       | A racer's slim upper body, no bodybuilder |
+| Part                   | Scale against a real rider | Note                                       |
+| ---------------------- | -------------------------- | ------------------------------------------ |
+| Head                   | about 1.3x                 | Down from the old 1.5x                     |
+| Thighs                 | about 1.15x girth          | Fit racer, mild toy exaggeration           |
+| Glutes                 | about 1.1x                 | Hips about shoulder width                  |
+| Calves                 | about 1.05x girth          | Always clearly thinner than the thigh      |
+| Knees, ankles, wrists  | 1.0x or less               | Narrow joints make the masses read         |
+| Hands                  | about 1.3x                 | Shaped palms and wrapping fingers          |
+| Shoes                  | about 1.15x                | Tapered road toe, thin sole, pedal contact |
+| Shoulders, chest, arms | 1.0x                       | A racer's slim upper body, no bodybuilder  |
 
 Mass order, top to bottom of the leg, in every pose and body type:
 hips and glutes, then mid-thigh, then calf, then knee, then ankle.
@@ -33,7 +34,7 @@ hips and glutes, then mid-thigh, then calf, then knee, then ankle.
 - Shoes: low profile, white by default, two dials.
 - Helmet: rounded, a few large vents, front edge just above the brows, sides
   to the top of the ears, straps. No pointed tail.
-- Glasses: one-piece shield under the helmet brim.
+- Glasses: seeded wrap shield, half-frame sport pair, rimless shield or square retro frame; coordinated black, white, accent or gray frames, smoke/blue/rose/light-gray lenses, about 10% bare eyes. Facial hair about 30%: about 15% chevron or handlebar mustaches, with separate stubble and beard options in hair color.
 - Bars: narrow, clearly narrower than the shoulders, hoods turned inward,
   forearms close together.
 - Hoods: low and short, in line with the bar top; the reference picture's hoods are too tall.

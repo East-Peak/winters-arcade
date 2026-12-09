@@ -1,3 +1,9 @@
+import {
+  appearanceFor,
+  appearanceFrame,
+  type GlassesStyle,
+  type FacialHair,
+} from './riderAppearance';
 import { SKIN_TONES, HAIR_COLORS } from './riderAppearance';
 import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Ray, Vector3 } from 'three';
 import { ACTOR_SCALE } from './actors';
@@ -68,6 +74,10 @@ export interface Look {
   shoe: number;
   face?: number;
   sunglasses?: boolean;
+  glasses?: GlassesStyle;
+  facialHair?: FacialHair;
+  frame?: number;
+  lens?: number;
   hoodie?: boolean;
   vest?: boolean;
   polo?: boolean;
@@ -416,7 +426,7 @@ export function buildFigure(
     trousers: bolder(look.trousers, RIG.style),
   };
   const key = (name: string, extra = ''): string =>
-    `${options.far ? 'far' : 'near'}|${options.cycling ?? false}|${P.name}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${look.face}|${look.sunglasses}|${look.hoodie}|${look.vest}|${look.polo}|${extra}`;
+    `${options.far ? 'far' : 'near'}|${options.cycling ?? false}|${P.name}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${look.face}|${look.sunglasses}|${look.glasses}|${look.facialHair}|${look.frame}|${look.lens}|${look.hoodie}|${look.vest}|${look.polo}|${extra}`;
   const m = new Merge();
 
   // The legs: the weight on the straight one, its ankle on its spot and the hip over it; the other
@@ -552,6 +562,14 @@ export function buildFigure(
       color: look.hair,
       face: look.face ?? 0,
       sunglasses: look.sunglasses ?? false,
+      ...(look.glasses
+        ? {
+            glasses: look.glasses,
+            facialHair: look.facialHair ?? 'none',
+            frame: look.frame ?? 0x222222,
+            lens: look.lens ?? 0,
+          }
+        : {}),
       ...(look.cap === undefined ? {} : { cap: look.cap }),
       ...(look.longHair ? { long: true } : {}),
     };
@@ -753,9 +771,14 @@ const SOCK = 0xf4f2ea;
 const PROP_WHITE_SHOE = 0xfbfbf8;
 
 /** A person's look from the shirt index: six shirts, eight skins, six hair colors, a cap on one in three. */
-export function lookOf(shirt: number): Look {
+export function lookOf(shirt: number, variant = 0): Look {
   const k = ((shirt % SHIRTS.length) + SHIRTS.length) % SHIRTS.length;
+  const appearance = appearanceFor(`fan-${shirt + variant * SHIRTS.length}`);
   const look: Look = {
+    glasses: shirt % 3 === 1 ? appearance.glasses : 'none',
+    facialHair: appearance.facialHair,
+    frame: appearanceFrame(appearance, SHIRTS[k]!),
+    lens: appearance.lens,
     skin: SKIN_TONES[(((shirt * 3) % SKIN_TONES.length) + SKIN_TONES.length) % SKIN_TONES.length]!,
     jersey: SHIRTS[k] as number,
     trousers: k % 2 === 0 ? PROP.jeans : PROP.shorts,
@@ -791,7 +814,13 @@ export function personFigure(
   const key = `${pose}|${shirt}|${bottle}|${barrierTop}|${far}|${physique.name}|${height}`;
   let f = figures.get(key);
   if (!f) {
-    f = buildFigure(POSES[pose], lookOf(shirt), { barrierTop, bottle, far, physique, height });
+    f = buildFigure(POSES[pose], lookOf(shirt, PERSON_POSES.indexOf(pose)), {
+      barrierTop,
+      bottle,
+      far,
+      physique,
+      height,
+    });
     figures.set(key, f);
   }
   return f;

@@ -27,7 +27,7 @@ export const spectatorProps: PropSpec[] = [
     id: 'spectator:standing',
     family,
     budget: 1700,
-    size: [0.83, 2.66, 0.62],
+    size: [0.83, 2.66, 0.56],
     build: (b) => spectator(b, 'standing', 0),
   },
   {
@@ -41,14 +41,14 @@ export const spectatorProps: PropSpec[] = [
     id: 'spectator:cheering',
     family,
     budget: 1700,
-    size: [0.95, 2.81, 0.67],
+    size: [0.95, 2.81, 0.63],
     build: (b) => spectator(b, 'cheering', 4),
   },
   {
     id: 'spectator:cheeringBoth',
     family,
     budget: 1700,
-    size: [1.2, 2.81, 0.67],
+    size: [1.2, 2.81, 0.62],
     build: (b) => spectator(b, 'cheeringBoth', 6),
   },
   {

@@ -1,4 +1,4 @@
-import { appearanceForField } from './riderAppearance';
+import { appearanceFor, appearanceForField } from './riderAppearance';
 import {
   Box3,
   BufferAttribute,
@@ -71,11 +71,31 @@ export function measureModel(root: Object3D) {
 /** Production builders only. The generic roadside head is an explicit protected-asset exclusion. */
 export function buildSheetModel(entry: ModelEntry): Group {
   const root = new Group();
-  if (entry.kind === 'variety') {
+  if (entry.kind === 'faces') {
+    const candidates = Array.from({ length: 1000 }, (_, i) => appearanceFor(`face-${i}`));
+    const looks = ['shield', 'sport', 'rimless', 'retro', 'none', 'shield'].map((glasses, i) =>
+      candidates.find(
+        (l) =>
+          l.glasses === glasses &&
+          (i === 0 ? l.facialHair === 'chevron' : i === 1 ? l.facialHair === 'handlebar' : true),
+      )!,
+    );
+    for (const [i, look] of looks.entries()) {
+      const actor = createRider(i, false, 'round', DEFAULT_STYLE, look);
+      const head = actor.joints!.head.clone(true);
+      head.position.set(((i % 3) - 1) * 0.38, Math.floor(i / 3) * 0.4, 0);
+      head.rotation.set(0, 0, 0);
+      root.add(head);
+    }
+  } else if (entry.kind === 'variety') {
     const looks = appearanceForField(Array.from({ length: 12 }, (_, i) => `rider-${i}`));
     const actors = [...looks.values()].map((look, i) => {
       const actor = createRider(i, false, 'round', DEFAULT_STYLE, look);
-      actor.lean.position.x = (i - 5.5) * 1.25;
+      actor.lean.position.set(
+        ((i % 6) - 2.5) * 1.1 + Math.floor(i / 6) * 0.55,
+        0,
+        Math.floor(i / 6) * 2.6,
+      );
       root.add(actor.lean);
       return actor;
     });
@@ -262,4 +282,18 @@ export function buildSheetModel(entry: ModelEntry): Group {
   });
   root.updateWorldMatrix(true, true);
   return root;
+}
+
+/** Arrange the side sheet as an echelon before measuring its camera fit. */
+export function arrangeSheetModel(root: Group, entry: ModelEntry, view: string): void {
+  if (entry.kind !== 'variety') return;
+  const side = view === 'left' || view === 'right';
+  root.children.forEach((r, i) =>
+    r.position.set(
+      ((i % 6) - 2.5) * 1.1 + Math.floor(i / 6) * 0.55,
+      0,
+      side ? (i - 5.5) * 3.1 : Math.floor(i / 6) * 2.6,
+    ),
+  );
+  root.updateMatrixWorld(true);
 }

@@ -475,7 +475,11 @@ async function boot(): Promise<void> {
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: game.race.riders.length,
-    riderAppearances: game.race.riders.map((r) => riderLooks.get(r.profile.id)!),
+    riderAppearances: (() => {
+      const ids = game.race.riders.map((r) => r.profile.id);
+      const looks = appearanceForField(ids, riderLooks);
+      return ids.map((id) => looks.get(id)!);
+    })(),
     kits,
     deferActors: true,
     bales: GAME.bales,

@@ -88,10 +88,12 @@ export function farParts(actor: RiderActor): readonly FarPart[] {
     const lump = headLump(kit, rig, FAR.head);
     return lump
       .add(helmetLump(kit, FAR_HELMET.sides, FAR_HELMET.step, true))
-      .add(glassesLump(kit, true, rig.appearance?.lens));
+      .add(glassesLump(kit, true, rig.appearance?.lens, rig.appearance));
   });
   const upperArm = one(`upper arm|${worn}`, () => upperArmLump(kit, rig, FAR.arm));
-  const forearm = one(`forearm|${style}|${rig.skin}`, () => forearmLump(rig, FAR.arm));
+  const forearms = [1, -1].map((side) =>
+    one(`forearm|${style}|${rig.skin}|${side}`, () => forearmLump(rig, FAR.arm, 0, side)),
+  );
   const thigh = one(`thigh|${worn}`, () => thighLump(kit, rig, FAR.leg));
   const shin = one(`shin|${style}|${rig.skin}|${rig.appearance?.sock}`, () =>
     shinLump(rig, FAR.leg),
@@ -103,7 +105,7 @@ export function farParts(actor: RiderActor): readonly FarPart[] {
     { geometry: one(`body|${worn}`, () => bodyLump(kit, rig, FAR.torso)), node: actor.torso },
     { geometry: head, node: joints.head },
     ...joints.upperArms.map((node) => ({ geometry: upperArm, node })),
-    ...joints.foreArms.map((node) => ({ geometry: forearm, node })),
+    ...joints.foreArms.map((node, i) => ({ geometry: forearms[i]!, node })),
     ...joints.hips.map((node) => ({ geometry: thigh, node })),
     ...joints.knees.map((node) => ({ geometry: shin, node })),
     ...joints.ankles.map((node) => ({ geometry: shoe, node })),

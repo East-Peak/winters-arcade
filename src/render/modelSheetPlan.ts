@@ -19,6 +19,7 @@ export interface ModelEntry {
   id: string;
   kind:
     | 'variety'
+    | 'faces'
     | 'racer'
     | 'part'
     | 'person'
@@ -220,7 +221,7 @@ for (const far of [false, true])
     far,
   });
 
-entries.push({ id: 'variety', kind: 'variety' });
+entries.push({ id: 'variety', kind: 'variety' }, { id: 'faces', kind: 'faces' });
 
 export const MODEL_ENTRIES: readonly ModelEntry[] = entries;
 
@@ -270,10 +271,11 @@ export function viewsFor(entry: ModelEntry): string[] {
     'bars-levers': ['cockpit'],
     'saddle-post': ['saddle-hips-low'],
   };
+  if (entry.kind === 'faces') return ['front', 'front-three-quarter'];
   return [
     ...MODEL_CAMERAS.map((c) => c.id),
     ...(entry.kind === 'racer'
-      ? detail.bike!
+      ? [...detail.bike!, 'hip-profile', 'hands-left', 'hands-right']
       : entry.kind === 'part'
         ? (detail[entry.part ?? ''] ?? [])
         : []),

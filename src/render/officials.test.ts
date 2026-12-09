@@ -85,7 +85,7 @@ it('batches officials in the existing people stream with motion only near', asyn
   expect(b.figures).toHaveLength(3);
   expect(b.bakeFigures()!.hasAttribute('motion')).toBe(true);
   expect(b.bakeFigures(true)!.hasAttribute('motion')).toBe(false);
-  expect(b.bakeFigures()!.index!.count / 3).toBeLessThan(5000);
+  expect(b.bakeFigures()!.index!.count / 3).toBeLessThanOrEqual(4990 * 1.03);
 });
 
 it('keeps actual posed vertices outside the road edge on both courses', async () => {

@@ -35,14 +35,16 @@ const area = (p: Vector3[]): number =>
   p[1]!.clone().sub(p[0]!).cross(p[2]!.clone().sub(p[0]!)).length() / 2;
 
 describe('clothes end in hard lines, never a blend into skin', () => {
-  it('has no triangle whose corners are two colors, in any pose or look, near or far', () => {
+  it('keeps clothing triangles single-color; facial-hair shading stays inside the head', () => {
     for (const pose of [...SPECTATORS, 'offering'] as const) {
       for (let shirt = 0; shirt < 6; shirt++) {
         for (const far of [false, true]) {
-          const { geometry } = personFigure(pose, shirt, shirt, top, far);
-          const mixed = triangles(geometry).filter(
-            (t) => area(t.p) > 1e-9 && new Set(t.c).size > 1,
-          );
+          const { geometry, joints } = personFigure(pose, shirt, shirt, top, far);
+          const mixed = triangles(geometry).filter((t, i) => {
+            const vertex = geometry.index!.getX(i * 3);
+            const [start, end] = joints.surfaces.head;
+            return !(vertex >= start && vertex < end) && area(t.p) > 1e-9 && new Set(t.c).size > 1;
+          });
           expect(mixed.length, `${pose} ${shirt} ${far ? 'far' : 'near'}`).toBe(0);
         }
       }

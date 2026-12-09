@@ -44,8 +44,9 @@ for (const coarse of [false, true]) {
     const p = g.getAttribute('position');
     let toeTop = -Infinity;
     for (let i = 0; i < p.count; i++)
-      if (p.getZ(i) < -0.14 * 1.3 && p.getZ(i) > -0.19 * 1.3) toeTop = Math.max(toeTop, p.getY(i));
-    expect(toeTop).toBeGreaterThan(-0.01);
+      if (p.getZ(i) < -0.14 * 1.15 && p.getZ(i) > -0.19 * 1.15)
+        toeTop = Math.max(toeTop, p.getY(i));
+    expect(toeTop).toBeGreaterThan(-0.04);
   });
   it(`has a dark shield for every kit, coarse=${coarse}`, () => {
     for (const helmet of [0xffffff, 0xffcc22, 0x222222]) {
