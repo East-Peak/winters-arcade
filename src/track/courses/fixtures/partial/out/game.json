@@ -1,0 +1,48 @@
+{
+  "id": "ready",
+  "shape": "point-to-point",
+  "kind": "road",
+  "outlineClosed": false,
+  "stage": "Fixture course",
+  "blurb": "Synthetic inspection fixture",
+  "about": {
+    "event": "Fixture course",
+    "promoter": "Test club",
+    "place": "Test course",
+    "since": "",
+    "link": "",
+    "credit": ""
+  },
+  "card": {
+    "name": "FINISH",
+    "facts": ""
+  },
+  "sectors": [
+    {
+      "name": "flat",
+      "gameStart": 0,
+      "gameEnd": 100,
+      "realStartM": 0,
+      "realEndM": 100,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.14,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 100
+    }
+  ],
+  "water": [],
+  "decisive": null,
+  "generator": "fixture",
+  "inputs": {
+    "routeSha256": "fixture",
+    "courseSha256": "fixture"
+  }
+}

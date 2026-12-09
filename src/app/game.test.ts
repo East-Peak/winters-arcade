@@ -34,6 +34,7 @@ const steady: Control = { steer: 0, action: false };
 /** A game on fakes: the log is every outward effect, in order. */
 function rig(
   opts: {
+    inspection?: boolean;
     canArgue?: boolean;
     empty?: boolean;
     holdAudio?: boolean;
@@ -109,13 +110,18 @@ function rig(
   const bodyLog: string[] = [];
   const deps: GameDeps = {
     touch: false,
-    courses: (['winters', 'slice', 'berkeley', 'pescadero'] as const).map((id) => ({
-      id,
-      ...(opts.pointToPoint === id && { shape: 'point-to-point' as const }),
-      labels: tracks[id].course.labels,
-      laps: opts.pointToPoint === id ? [1, 2, 3] : lapChoices(id),
-      defaultLaps: tracks[id].course.laps,
-    })),
+    courses: (['winters', 'slice', 'berkeley', 'pescadero'] as const)
+      .filter((id) => !opts.inspection || id !== 'slice')
+      .map((id) => ({
+        id,
+        ...(opts.pointToPoint === id && { shape: 'point-to-point' as const }),
+        labels: tracks[id].course.labels,
+        laps: opts.pointToPoint === id ? [1, 2, 3] : lapChoices(id),
+        defaultLaps: tracks[id].course.laps,
+      })),
+    ...(opts.inspection && {
+      inspection: { id: 'slice', labels: track.course.labels, laps: [1, 10], defaultLaps: 10 },
+    }),
     initialCourse: 'slice',
     ...(opts.laps !== undefined && { initialLaps: opts.laps }),
     onLaps: (laps) => void log.push(`laps:${laps}`),
@@ -138,7 +144,7 @@ function rig(
       if (wild) wilds.push(wild);
       races += 1;
       log.push(`race:new:${races}:${course}`);
-      const fresh = createRace(tracks[course]);
+      const fresh = createRace(tracks[course as keyof typeof tracks]);
       if (!opts.empty) return { ...fresh, time: 0 };
       // A rider with no boosts in hand, for the "No boosts left" reminder.
       const [me, ...rest] = fresh.riders;
@@ -1140,4 +1146,13 @@ it('returns from results to the picker, while Quit returns to the landing menu',
   r.game.pause();
   r.handlers.pause?.onQuit();
   expect(r.handlers.screen?.titleEntry).toBe('menu');
+});
+
+it('rides inspection laps without offering the course on the title', () => {
+  const { game, handlers } = rig({ inspection: true });
+  expect(game.laps).toBe(10);
+  game.showTitle();
+  expect(handlers.screen!.courses.some((c) => c.id === 'slice')).toBe(false);
+  game.start('slice');
+  expect(game.laps).toBe(10);
 });

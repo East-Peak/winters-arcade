@@ -1,3 +1,8 @@
+import {
+  inspectableCourseIds,
+  loadReleasedCourses,
+  resolveInspectionCourse,
+} from './app/inspectionCourse';
 import { createTitleMusic } from './audio/titleMusic';
 import { listenForGlobalShortcuts } from './ui/globalShortcuts';
 import './ui/style.css';
@@ -110,7 +115,10 @@ const kits = kitsFor(field);
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
  * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
  */
-const fly = params.has('fly') ? createFlyMode(window, stage, Number(params.get('fly')) || 0) : null;
+await loadReleasedCourses();
+const fly = params.has('fly')
+  ? createFlyMode(window, stage, Number(params.get('fly')) || 0, await inspectableCourseIds())
+  : null;
 const touchDevice = isTouchDevice(window);
 stage.classList.toggle('touch', touchDevice);
 
@@ -193,9 +201,9 @@ const forcedWild = (id: CourseId, drawn: Wild): Wild => {
   };
 };
 
-/** `?course=` is a check aid: it also becomes the remembered pick, so a reload keeps it. */
-const asked = DEV_AIDS || fly ? params.get('course') : null;
-if (asked && (COURSE_IDS as readonly string[]).includes(asked)) coursePick.set(asked as CourseId);
+const initialCourse = await resolveInspectionCourse(params, DEV_AIDS, coursePick.get());
+// Only released picks persist; inspection never leaks into the next ordinary visit.
+if (COURSE_IDS.includes(initialCourse)) coursePick.set(initialCourse);
 
 /**
  * How many laps a circuit is raced over: the title's pick, remembered. `?laps=2` picks it too, in
@@ -222,8 +230,8 @@ const { world, readoutsPort, reactions } = createWorlds(
     now: () => clock.now(),
     scene: () => scene,
   },
-  coursePick.get(),
-  lapsOn(coursePick.get()),
+  initialCourse,
+  lapsOn(initialCourse),
 );
 
 /** Cost-check aid (?probe&nobody): no body layer, controller or hook at all. */
@@ -298,12 +306,20 @@ const game = createGame({
     laps: lapChoices(id),
     defaultLaps: courseDefinition(id).laps,
   })),
+  ...(!COURSE_IDS.includes(initialCourse) && {
+    inspection: {
+      id: initialCourse,
+      labels: courseDefinition(initialCourse).labels,
+      laps: lapChoices(initialCourse),
+      defaultLaps: courseDefinition(initialCourse).laps,
+    },
+  }),
   initialCourse: world.current.courseId,
   ...(lapsPick.chosen() && { initialLaps: lapsPick.get() }),
   onLaps: (laps) => lapsPick.set(laps),
   activate: (id, laps) => {
     world.activate(id, laps);
-    coursePick.set(id);
+    if (COURSE_IDS.includes(id)) coursePick.set(id);
   },
   bests,
   newRace: (wind, wild) => {
@@ -448,7 +464,9 @@ if (probing) {
 async function boot(): Promise<void> {
   // Before any screen: they ask which keys were already down when they appeared.
   trackKeys(window);
-  game.showTitle();
+  // Inspection never mounts the public title, whose highlight can replace the requested world.
+  if (fly || !COURSE_IDS.includes(initialCourse)) game.start(initialCourse);
+  else game.showTitle();
   stage.addEventListener('pointerup', game.wakeAudio);
   // Capture, and the pause key goes no further: a page the game is embedded in can take the
   // keyboard when it sees Esc, and then the key that opened the menu could not close it.

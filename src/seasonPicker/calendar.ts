@@ -1,3 +1,5 @@
+import { RELEASED_COURSE_IDS } from '../track/courses/released';
+import { releasedCalendarCourse } from './releases';
 import { courseDefinition } from '../track/courses';
 import { placeholderBlurbs } from './blurbs.placeholder';
 import data from './calendar.data.json';
@@ -37,7 +39,7 @@ export function validateCalendar(value: unknown): readonly Race[] {
       throw new TypeError('Invalid kind');
     if (!['season', 'bring-it-back', 'tutorial'].includes(r.group as string))
       throw new TypeError('Invalid group');
-    if (![null, 'winters', 'slice', 'berkeley', 'pescadero'].includes(r.courseId as string | null))
+    if (![null, ...RELEASED_COURSE_IDS].includes(r.courseId as string | null))
       throw new TypeError('Invalid course id');
     if (r.ringId !== null && (typeof r.ringId !== 'string' || !r.ringId))
       throw new TypeError('Invalid ring id');
@@ -89,6 +91,7 @@ export const ownerBlurbCourseIds: readonly CourseId[] = ['pescadero'];
 export const calendar = validateCalendar(
   data.map((r) => ({
     ...r,
+    courseId: releasedCalendarCourse(r),
     blurb:
       (ownerBlurbCourseIds.includes(r.courseId as CourseId)
         ? courseDefinition(r.courseId as CourseId).labels.blurb

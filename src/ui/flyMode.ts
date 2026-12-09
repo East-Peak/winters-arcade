@@ -25,7 +25,7 @@ export interface FlyMode {
 }
 
 const HELP =
-  'WASD fly · drag look · E/Q up/down · Shift fast · ↑/↓ 50 m along the road · [ ] 500 m · G go to · R race on/off · P screenshot · H hide · 1-4 picture (today, smooth, sharp, sharp + smoothed edges)';
+  'WASD fly · drag look · E/Q up/down · Shift fast · ↑/↓ 50 m along the road · [ ] 500 m · G go to · R race on/off · P screenshot · H hide · L courses · 1-4 picture (today, smooth, sharp, sharp + smoothed edges)';
 
 /** Key to the axis it pushes and which way. */
 const AXES: Record<string, readonly ['forward' | 'right' | 'up', 1 | -1]> = {
@@ -42,7 +42,12 @@ const JUMPS: Record<string, number> = { arrowup: 50, arrowdown: -50, ']': 500, '
 /** Keys 1 to 4 reload the page on that picture (edge smoothing is fixed when the page starts), at the same place. */
 const PICTURE_KEYS: Record<string, string> = { '1': 'a', '2': 'b', '3': 'c', '4': 'd' };
 
-export function createFlyMode(win: Window, stage: HTMLElement, startAt: number): FlyMode {
+export function createFlyMode(
+  win: Window,
+  stage: HTMLElement,
+  startAt: number,
+  courseIds: readonly string[] = [],
+): FlyMode {
   const doc = win.document;
   stage.classList.add('fly');
 
@@ -59,7 +64,30 @@ export function createFlyMode(win: Window, stage: HTMLElement, startAt: number):
   goTo.inputMode = 'numeric';
   goTo.placeholder = 'go to m';
   goTo.setAttribute('aria-label', 'Go to lap distance, meters');
-  root.append(where, goTo, help);
+  const toggle = doc.createElement('button');
+  toggle.className = 'fly-course-toggle';
+  toggle.textContent = 'Courses (L)';
+  const list = doc.createElement('nav');
+  list.className = 'fly-courses';
+  list.setAttribute('aria-label', 'Inspectable courses');
+  list.hidden = true;
+  const toggleList = () => {
+    list.hidden = !list.hidden;
+    toggle.setAttribute('aria-expanded', String(!list.hidden));
+  };
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.addEventListener('click', toggleList);
+  for (const id of courseIds) {
+    const link = doc.createElement('a');
+    const url = new URL(win.location.href);
+    url.searchParams.set('fly', '');
+    url.searchParams.set('course', id);
+    url.searchParams.delete('laps');
+    link.href = url.toString();
+    link.textContent = id;
+    list.append(link);
+  }
+  root.append(where, goTo, toggle, list, help);
   doc.body.append(root);
 
   const down = new Set<string>();
@@ -93,12 +121,22 @@ export function createFlyMode(win: Window, stage: HTMLElement, startAt: number):
         } else if (key === 'escape') goTo.blur();
         return;
       }
+      // Let the browser focus and activate the inspector's links and button.
+      if (
+        key === 'tab' ||
+        ((key === 'enter' || key === ' ') &&
+          event.target instanceof Element &&
+          event.target.closest('a,button') &&
+          root.contains(event.target))
+      )
+        return;
       event.preventDefault();
       if (key in AXES || key === 'shift') down.add(key);
       else if (key in JUMPS) jump += JUMPS[key]!;
       else if (key === 'r') raceHeld = !raceHeld;
       else if (key === 'p') wantShot = true;
       else if (key === 'h') root.classList.toggle('hidden');
+      else if (key === 'l') toggleList();
       else if (key === 'g') goTo.focus();
       else if (key in PICTURE_KEYS) {
         const url = new URL(win.location.href);
@@ -171,7 +209,7 @@ export function createFlyMode(win: Window, stage: HTMLElement, startAt: number):
       // A reload on another picture comes back a little short of here, as `overRoad` stands back 12 m.
       lastS = spot.s + 12;
       const road = overRoad(track, spot.s, 0);
-      label = describeFly(course, spot, pose.y - road.y);
+      label = `${track.course.labels.choice.name} · ${describeFly(course, spot, pose.y - road.y)}`;
       name = shotName(course, spot).replace('.png', `-${pictureId}.png`);
       const text = `${label} · picture ${pictureId}${raceHeld ? '' : ' · race running'}`;
       if (where.textContent !== text) where.textContent = text;

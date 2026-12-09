@@ -60,6 +60,8 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   touch: boolean;
   /** Every course on offer, in the order the title shows them. */
   courses: readonly CourseChoice[];
+  /** Explicit URL inspection settings, never offered by the title. */
+  inspection?: CourseChoice;
   /** The course picked first (the one remembered, or the default). */
   initialCourse: CourseId;
   /** The number of laps picked first (the one remembered); one when absent. */
@@ -165,7 +167,9 @@ export function createGame(deps: GameDeps): Game {
   let pickedLaps: number | null = deps.initialLaps ?? null;
   /** Until the player picks, a course is raced over its own default number of laps (one unless it says). */
   const lapsOn = (id: CourseId): number => {
-    const choice = deps.courses.find((c) => c.id === id);
+    const choice =
+      deps.courses.find((c) => c.id === id) ??
+      (deps.inspection?.id === id ? deps.inspection : undefined);
     if (choice?.shape === 'point-to-point') return 1;
     const want = pickedLaps ?? choice?.defaultLaps ?? 1;
     return choice?.laps?.includes(want) ? want : 1;

@@ -1,3 +1,4 @@
+import { courseDefinition, lapChoices } from '../track/courses';
 import { calendar, FEATURED_RACE_ID, type Race, type RaceKind } from './calendar';
 import { raceState, type PlayerProgress, type UnlockRules } from './state';
 import type { CourseId } from '../track/course';
@@ -79,7 +80,7 @@ export function createPicker(
     ordered[0];
   const selections = Object.fromEntries(
     ordered.flatMap((r) => {
-      const first = r.courseId === null ? undefined : options[r.courseId][0];
+      const first = r.courseId === null ? undefined : courseOptions(r)[0];
       return first ? [[r.id, { variant: first.variant, laps: first.defaultLaps }]] : [];
     }),
   );
@@ -185,14 +186,14 @@ export function reducePicker(
       const availability = raceState(race, context.progress, context.rules);
       if (availability !== 'playable') return { ...result(state), reason: availability };
       const selection = state.selections[race.id]!;
-      const option = options[race.courseId!].find((o) => o.variant === selection.variant)!;
+      const option = courseOptions(race).find((o) => o.variant === selection.variant)!;
       return { ...result(state), start: { ...selection, courseId: option.courseId } };
     }
     case 'set-variant':
     case 'set-laps': {
       if (!race || race.courseId === null) return result(state);
       const selected = state.selections[race.id]!;
-      const option = options[race.courseId].find(
+      const option = courseOptions(race).find(
         (o) => o.variant === (action.type === 'set-variant' ? action.variant : selected.variant),
       );
       if (!option) return result(state);
@@ -213,5 +214,15 @@ export function reducePicker(
 
 /** The same options used by the reducer, exposed for the title controls. */
 export function courseOptions(race: Race): readonly CourseOption[] {
-  return race.courseId === null ? [] : options[race.courseId];
+  if (race.courseId === null) return [];
+  return (
+    options[race.courseId] ?? [
+      {
+        variant: null,
+        courseId: race.courseId,
+        laps: lapChoices(race.courseId),
+        defaultLaps: courseDefinition(race.courseId).laps,
+      },
+    ]
+  );
 }

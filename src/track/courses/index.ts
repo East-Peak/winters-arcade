@@ -1,3 +1,5 @@
+import type { CompiledCourse } from './compiled';
+import { RELEASED_COURSE_IDS } from './released';
 import profile from '../../data/course-profile.json';
 import { buildTrack } from '../build';
 import { freezeCourse, type CourseDefinition, type CourseId } from '../course';
@@ -26,28 +28,41 @@ const ROADS: Readonly<Record<CourseId, readonly CoursePoint[]>> = {
   pescadero: PESCADERO_ROAD,
 };
 
+const compiled = new Map<CourseId, CompiledCourse>();
+
+/** Admit an already validated, explicitly requested draft without changing public lists. */
+export function registerCompiledCourse(value: CompiledCourse): void {
+  if (Object.hasOwn(COURSES, value.course.id)) return;
+  compiled.set(value.course.id, value);
+}
+
+export function courseOutlineShape(id: CourseId): 'loop' | 'out-and-back' | 'point-to-point' {
+  return compiled.get(id)?.outlineShape ?? 'loop';
+}
+
 /** The road points a course is built on. */
 export function courseRoad(id: CourseId): readonly CoursePoint[] {
-  const road = ROADS[id];
+  const road = Object.hasOwn(ROADS, id) ? ROADS[id] : compiled.get(id)?.road.points;
   if (!road) throw new RangeError(`unknown course "${String(id)}"`);
   return road;
 }
 
-export const COURSE_IDS: readonly CourseId[] = Object.keys(COURSES) as CourseId[];
+export const COURSE_IDS: readonly CourseId[] = RELEASED_COURSE_IDS;
 
 /**
  * The courses the balance targets and the league are set for. A tool that measures "every course"
  * by default takes these; a course not listed (Berkeley and Pescadero, for now) is still measured when named.
  */
-export const COURSES_WITH_TARGETS: readonly CourseId[] = COURSE_IDS.filter(
-  (id) => id !== 'berkeley' && id !== 'pescadero',
-);
+export const COURSES_WITH_TARGETS: readonly CourseId[] = Object.freeze(['slice', 'winters']);
 
 /** The course a bare `buildTrack` call rides, and the one the lab and goldens use unless told otherwise. */
 export const DEFAULT_COURSE_ID: CourseId = 'slice';
 
 /** The order the title offers the courses in: the full lap first (it is the first pick), the Cantelow cut, then Berkeley and Pescadero. */
-export const PICKER_ORDER: readonly CourseId[] = ['winters', 'slice', 'berkeley', 'pescadero'];
+export const PICKER_ORDER: readonly CourseId[] = Object.freeze([
+  'winters',
+  ...COURSE_IDS.filter((id) => id !== 'winters'),
+]);
 
 /**
  * The title's event for each course: courses naming the same event are one row there, told apart by
@@ -105,14 +120,16 @@ const ONE_LAP: readonly number[] = Object.freeze([1]);
 
 /** The numbers of laps a course can be raced over; the first is the one it has unless asked. */
 export function lapChoices(id: CourseId): readonly number[] {
-  return courseDefinition(id).loop ? CIRCUIT_LAPS : ONE_LAP;
+  const course = courseDefinition(id);
+  if (!course.loop) return ONE_LAP;
+  return CIRCUIT_LAPS.includes(course.laps) ? CIRCUIT_LAPS : [...CIRCUIT_LAPS, course.laps];
 }
 
 const longer = new Map<string, CourseDefinition>();
 
 /** A course as the game ships it, or (a circuit only) the same course raced over more laps. */
 export function courseDefinition(id: CourseId, laps?: number): CourseDefinition {
-  const course = COURSES[id];
+  const course = Object.hasOwn(COURSES, id) ? COURSES[id] : compiled.get(id)?.course;
   if (!course) throw new RangeError(`unknown course "${String(id)}"`);
   if (laps === undefined || laps === course.laps) return course;
   if (!lapChoices(id).includes(laps)) {
@@ -133,5 +150,6 @@ export const DEFAULT_TRACK_CONFIG: TrackConfig = trackConfig(DEFAULT_COURSE_ID);
 
 /** The track for a course, built from its own road. */
 export function loadTrack(id: CourseId, laps?: number): Track {
-  return buildTrack(courseRoad(id), trackConfig(id, laps));
+  const config = trackConfig(id, laps);
+  return compiled.get(id)?.build(config.course.laps) ?? buildTrack(courseRoad(id), config);
 }

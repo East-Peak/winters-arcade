@@ -97,8 +97,8 @@ export type SetPiece = FeedZone | Kom | Kite | BaleRow | Pad | Prime | Cup | Fin
 export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
-/** The courses the game ships. Add one here, and in `courses/index.ts`. */
-export type CourseId = 'slice' | 'winters' | 'berkeley' | 'pescadero';
+/** A shipped or explicitly loaded inspection course. Public availability lives in courses/released.ts. */
+export type CourseId = string;
 
 /** How a race on the course begins: a rolling start, the riders already moving. */
 export interface StartConfig {

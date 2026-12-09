@@ -76,7 +76,7 @@ export interface Manifest {
   readonly fixtures: readonly string[];
 }
 
-const directoryOf = (set: GoldenSet): string => join(__dirname, GOLDEN_FOLDERS[set]);
+const directoryOf = (set: GoldenSet): string => join(__dirname, GOLDEN_FOLDERS[set]!);
 const goldenPath = (id: string, set: GoldenSet): string => join(directoryOf(set), `${id}.json`);
 const manifestPath = (set: GoldenSet): string => join(directoryOf(set), 'manifest.json');
 
@@ -115,7 +115,7 @@ export function currentManifest(
   const course = courseOf(set);
   return {
     course,
-    goldenVersion: GOLDEN_FOLDERS[set],
+    goldenVersion: GOLDEN_FOLDERS[set]!,
     node: process.version,
     vitest: vitestVersion(),
     checkpointEvery: CHECKPOINT_EVERY,

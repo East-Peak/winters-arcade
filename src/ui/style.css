@@ -101,6 +101,22 @@ body {
   opacity: 0.75;
 }
 
+.fly-course-toggle {
+  min-height: 44px;
+  margin: 4px 8px;
+  padding: 6px 12px;
+  font: inherit;
+}
+.fly-courses {
+  max-height: 40vh;
+  overflow: auto;
+}
+.fly-courses a {
+  display: block;
+  padding: 12px 8px;
+  color: inherit;
+}
+
 /* Stacking, bottom to top: view, touch controls, HUD, the ref's bubble, screens, sound toggle. */
 #touch {
   position: absolute;

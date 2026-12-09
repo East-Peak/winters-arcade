@@ -1,3 +1,4 @@
+import { courseOutlineShape } from '../track/courses';
 /**
  * The course-bound half of the page's wiring: the world (track, readouts, HUD painter, reactions,
  * probe course) built for a course, how it is swapped on a switch (the readouts take the old ones'
@@ -51,6 +52,7 @@ export function createWorlds(deps: WorldDeps, initial: CourseId, initialLaps = 1
     const readouts = createReadouts({
       track,
       loop: courseRoad(courseId),
+      outlineShape: courseOutlineShape(courseId),
       kits: deps.kits,
       ...(deps.trims && { trims: deps.trims }),
     });
