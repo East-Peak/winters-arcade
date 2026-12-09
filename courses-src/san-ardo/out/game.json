@@ -1,0 +1,179 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "9b26d7c92ee77138178f7372f4149f1925a7fa7f6862890d392f502f3d38d45e",
+    "courseSha256": "e33831da7ff94af93c6bc4a22136806fb979dbe44a6a4db75d78d1726644e550"
+  },
+  "id": "san-ardo",
+  "about": {
+    "event": "San Ardo Road Race",
+    "promoter": "Velo Promo and Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "San Ardo, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_94069e1bb77a4112a531e116de8ae86b.pdf",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "San Ardo Road Race · San Ardo, CA",
+  "blurb": "Put on by Velo Promo and Golden Chain Cyclists, San Ardo, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "PARIS VALLEY ROAD CLIMB",
+    "facts": "1.5 MI · KOM"
+  },
+  "sectors": [
+    {
+      "name": "start-cattlemans",
+      "gameStart": 0,
+      "gameEnd": 100,
+      "realStartM": 0,
+      "realEndM": 579,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "paris-valley-climb",
+      "gameStart": 100,
+      "gameEnd": 600,
+      "realStartM": 579,
+      "realEndM": 3058,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "paris-valley-rollers",
+      "gameStart": 600,
+      "gameEnd": 1250,
+      "realStartM": 3058,
+      "realEndM": 8370,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "paris-valley-north",
+      "gameStart": 1250,
+      "gameEnd": 2120,
+      "realStartM": 8370,
+      "realEndM": 15452,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "lockwood-san-lucas",
+      "gameStart": 2120,
+      "gameEnd": 2680,
+      "realStartM": 15452,
+      "realEndM": 20039,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cattlemans-return",
+      "gameStart": 2680,
+      "gameEnd": 4660,
+      "realStartM": 20039,
+      "realEndM": 36151,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "into-town",
+      "gameStart": 4660,
+      "gameEnd": 4760,
+      "realStartM": 36151,
+      "realEndM": 36634,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 0
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 140,
+      "to": 240
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 292
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 600,
+      "label": "KOM · PARIS VALLEY ROAD CLIMB"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 880,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2060,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 2680
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 3260,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3860,
+      "d": 2.8
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 4360,
+      "handUp": 4510,
+      "end": 4660
+    }
+  ],
+  "water": [],
+  "decisive": {
+    "piece": "summit"
+  }
+}
