@@ -488,7 +488,7 @@ const photoNeckEnd = (): { y: number; x: number; z: number; cz: number } => {
   return { y, x, z: (hi - lo) / 2, cz: (hi + lo) / 2 };
 };
 
-export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BIKE_HEAD): void {
+export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BIKE_HEAD) {
   const halves = bikeHalves(b);
   const S = PERSON_SCALE;
   // The figure faces -z and is turned to face +z when placed: its x and z are his reversed.
@@ -598,6 +598,7 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
     SCUFF,
     5,
   );
+  return joints;
 }
 
 /**

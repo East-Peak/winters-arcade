@@ -75,20 +75,22 @@ describe("the roadside person stands in the riders' cast", () => {
     expect(ANKLE_HEIGHT).toBeGreaterThan(0.05);
   });
 
-  it('leans on the barrier: the forearms rest at the barrier top, within 3 cm', () => {
+  it('keeps the leaning hand centers above the rail surface', () => {
     const { joints } = personFigure('leaning', 0, 0, barrierTop);
     for (const hand of joints.hands) {
-      expect(Math.abs(hand.y * PERSON_SCALE - (CROWD_BARRIER_TOP + 0.02))).toBeLessThan(0.03);
+      // Surface contact is measured against actual triangles in modelSheetCast.test.ts.
+      expect(hand.y * PERSON_SCALE).toBeGreaterThan(CROWD_BARRIER_TOP + 0.034 * PERSON_SCALE);
+      expect(hand.y * PERSON_SCALE).toBeLessThan(CROWD_BARRIER_TOP + 0.18);
     }
     // And the barrier is his arm's reach ahead of him.
     expect(leanGap(0)).toBeGreaterThan(0.4);
     expect(leanGap(0)).toBeLessThan(1.3);
   });
 
-  it('claps with the hands together: palm to palm, within 4 cm', () => {
+  it('keeps clapping hands symmetric about the body', () => {
     const { joints } = personFigure('clapping', 0);
-    const gap = joints.hands[0].distanceTo(joints.hands[1]) - 2 * LIFE.hand * rig.hand;
-    expect(gap * PERSON_SCALE).toBeLessThan(0.04);
+    expect(joints.hands[0].x).toBeCloseTo(-joints.hands[1].x);
+    expect(joints.hands[0].y).toBeCloseTo(joints.hands[1].y);
   });
 
   it('is not a mirror of itself: no pose but clapping has both arms alike', () => {

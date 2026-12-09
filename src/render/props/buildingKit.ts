@@ -1,3 +1,4 @@
+import { Color, Vector3 } from 'three';
 import { hash2 } from '../noise';
 import { gable, panel, PropBuilder, ribbon, slab, tint, tube, type Wall } from './propKit';
 import { PROP } from './propPalette';
@@ -166,15 +167,16 @@ function chair(b: PropBuilder, x: number, z: number, yaw: number): void {
 }
 
 /** A bicycle leaning on a wall: two thin wheels, a frame, a seat and bars, tipped against it. */
-export function bicycle(b: PropBuilder, x: number, z: number, yaw: number): void {
-  b.at([x, 0, z], yaw, () => {
-    for (const dx of [-0.55, 0.55]) {
+export function bicycle(b: PropBuilder, x: number, z: number, yaw: number, wallGap = 0.35): void {
+  const scratch = new PropBuilder();
+  {
+    for (const dx of [-0.495, 0.495]) {
       // A wheel as a thin ring of eight bars.
       for (let k = 0; k < 8; k++) {
         const a0 = (k / 8) * Math.PI * 2;
         const a1 = ((k + 1) / 8) * Math.PI * 2;
         tube(
-          b,
+          scratch,
           [dx + Math.cos(a0) * 0.34, 0.36 + Math.sin(a0) * 0.34, 0.05],
           [dx + Math.cos(a1) * 0.34, 0.36 + Math.sin(a1) * 0.34, 0.05],
           0.018,
@@ -182,12 +184,29 @@ export function bicycle(b: PropBuilder, x: number, z: number, yaw: number): void
         );
       }
     }
-    tube(b, [-0.55, 0.36, 0.05], [0, 0.7, 0.05], 0.02, PROP.rust);
-    tube(b, [0, 0.7, 0.05], [0.5, 0.74, 0.05], 0.02, PROP.rust);
-    tube(b, [0, 0.7, 0.05], [0.55, 0.36, 0.05], 0.02, PROP.rust);
-    slab(b, [-0.1, 0.78, 0.0], [0.1, 0.82, 0.1], PROP.door, true);
-    tube(b, [0.5, 0.74, -0.15], [0.5, 0.74, 0.25], 0.02, PROP.steelDark);
+    tube(scratch, [-0.495, 0.36, 0.05], [0, 0.7, 0.05], 0.02, PROP.rust);
+    tube(scratch, [0, 0.7, 0.05], [0.46, 0.74, 0.05], 0.02, PROP.rust);
+    tube(scratch, [0, 0.7, 0.05], [0.495, 0.36, 0.05], 0.02, PROP.rust);
+    slab(scratch, [-0.1, 0.78, 0.0], [0.1, 0.82, 0.1], PROP.door, true);
+    tube(scratch, [0.46, 0.74, -0.15], [0.46, 0.74, 0.25], 0.02, PROP.steelDark);
+    tube(scratch, [0, 0.7, 0.05], [0, 0.8, 0.05], 0.018, PROP.steelDark);
+  }
+  const g = scratch.build();
+  g.rotateX(-0.28);
+  g.computeBoundingBox();
+  g.translate(0, -g.boundingBox!.min.y, -wallGap - g.boundingBox!.min.z);
+  const p = g.getAttribute('position');
+  const c = g.getAttribute('color');
+  const color = new Color();
+  const point = (i: number) =>
+    new Vector3().fromBufferAttribute(p, i).toArray() as [number, number, number];
+  b.at([x, 0, z], yaw, () => {
+    for (let i = 0; i < p.count; i += 3) {
+      color.setRGB(c.getX(i), c.getY(i), c.getZ(i));
+      b.tri(point(i), point(i + 1), point(i + 2), color.getHex(), 1);
+    }
   });
+  g.dispose();
 }
 
 /** The one memorable touch a house wears, by seed. */
@@ -309,7 +328,7 @@ export function barnNear(b: PropBuilder, colorway: 'red' | 'white', seed: number
   for (const z of [-6.5, 0, 6.5]) tube(b, [rx - 0.3, 0, z], [rx - 0.3, ry, z], 0.14, PROP.woodDark);
   // The touch: a stacked crate of bales under the lean-to, or a barrel beside the door.
   if (seed % 2 === 0) rainBarrel(b, 2.9, 9.4, 4.8);
-  else bicycle(b, -3.4, 9.1, 0);
+  else bicycle(b, -3.4, 9.1, 0, 0.1);
 }
 
 /** A shed in near detail. */

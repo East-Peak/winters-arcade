@@ -34,7 +34,7 @@ export const spectatorProps: PropSpec[] = [
     id: 'spectator:clapping',
     family,
     budget: 1700,
-    size: [0.82, 2.67, 0.89],
+    size: [0.95, 2.67, 0.89],
     build: (b) => spectator(b, 'clapping', 2),
   },
   {

@@ -570,7 +570,7 @@ export function shoeLump(upper: number, sole: number, d: PartDetail): Lump {
   if (near) {
     // The sole: a slab under it, a little wider, square in section, with its own hard edge.
     const slab = (k: number, half: number): Ring => ({
-      c: [0, y0 + 0.011, z(k)],
+      c: [0, y0 + 0.012, z(k)],
       u: [half * Math.SQRT2, 0, 0],
       v: [0, 0.012 * Math.SQRT2, 0],
       color: sole,

@@ -97,7 +97,7 @@ export function buildSheetModel(entry: ModelEntry): Group {
     }
     const mesh = smooth(geometry);
     mesh.scale.setScalar(PERSON_SCALE * height);
-    if (entry.bounce) mesh.position.y = 0.06; // Peak world-space bounce in motionMaterial.ts.
+    if (entry.bounce && entry.pose !== 'leaning') mesh.position.y = 0.06; // Peak world-space bounce in motionMaterial.ts.
     root.add(mesh);
   } else if (entry.kind === 'tractor') {
     const mesh = smooth(tractorDriver(entry.far));

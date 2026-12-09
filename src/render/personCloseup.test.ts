@@ -248,11 +248,15 @@ describe('a crowd baked into one mesh cheers as each person does on his own', ()
     }
   });
 
-  it('puts a leaning man of any height and build with his hands on the barrier', () => {
+  it('keeps leaning hand targets at the fixed rail depth for any height and build', () => {
     for (const physique of BUILDS) {
       for (const height of HEIGHTS) {
         const { joints } = personFigure('leaning', 0, 0, top, false, physique, height);
-        for (const hand of joints.hands) expect(Math.abs(hand.y * height - top)).toBeLessThan(0.02);
+        // Palm/rail contact itself is measured from triangle surfaces in modelSheetCast.test.ts.
+        for (const hand of joints.hands) {
+          expect(hand.y * height - top).toBeGreaterThan(0.034);
+          expect(hand.z * height).toBeCloseTo(-0.42, 6);
+        }
       }
     }
   });

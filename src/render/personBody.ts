@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Ray, Vector3 } from 'three';
 import { ACTOR_SCALE } from './actors';
 import { DEFAULT_STYLE } from './look';
 import { bottleLump } from './props/feedKit';
@@ -164,7 +164,7 @@ export const POSES: Record<PersonPose, FigureSpec> = {
     ],
     arms: [
       { abs: [-0.15, 0, -0.42], hint: [-0.6, -0.8, 0.2], slack: 1, palm: [0, -1, 0] },
-      { abs: [0.18, 0, -0.44], hint: [0.6, -0.8, 0.2], slack: 1, palm: [0, -1, 0] },
+      { abs: [0.18, 0, -0.42], hint: [0.6, -0.8, 0.2], slack: 1, palm: [0, -1, 0] },
     ],
   },
   // The road-side (right) arm out ahead and a little down, a bottle in the fist; the left at the side.
@@ -306,6 +306,36 @@ function limbFrame(from: Vector3, to: Vector3, palm: Vector3): Matrix4 {
   return new Matrix4().makeBasis(x, y, z).setPosition(from);
 }
 
+/** Lowest triangle hit under a vertical contact line, in the supplied placement frame. */
+function surfaceBottom(
+  g: BufferGeometry,
+  matrix: Matrix4,
+  x: number,
+  z: number,
+  transformed?: Vector3[],
+): number {
+  const p = g.getAttribute('position');
+  const index = g.index!;
+  const vertices =
+    transformed ??
+    Array.from({ length: p.count }, (_, k) =>
+      new Vector3().fromBufferAttribute(p, k).applyMatrix4(matrix),
+    );
+  const ray = new Ray(new Vector3(x, 10, z), new Vector3(0, -1, 0));
+  let bottom = Infinity;
+  for (let k = 0; k < index.count; k += 3) {
+    const hit = ray.intersectTriangle(
+      vertices[index.getX(k)]!,
+      vertices[index.getX(k + 1)]!,
+      vertices[index.getX(k + 2)]!,
+      false,
+      new Vector3(),
+    );
+    if (hit) bottom = Math.min(bottom, hit.y);
+  }
+  return bottom;
+}
+
 export interface FigureExtras {
   /** The helmet and glasses of a rider who got off (a rider's head kit). */
   readonly helmet?: number;
@@ -324,6 +354,7 @@ export interface FigureExtras {
 /** The pose's joints, for tests and for placing things in the hands; and where each arm's vertices are. */
 export interface FigureJoints {
   readonly hands: readonly [Vector3, Vector3];
+  readonly elbows: readonly [Vector3, Vector3];
   readonly feet: readonly [Vector3, Vector3];
   /** Each foot's turn out (radians, as placed). */
   readonly feetTurn: readonly [number, number];
@@ -334,6 +365,8 @@ export interface FigureJoints {
   readonly arms: readonly [readonly [number, number], readonly [number, number]];
   /** The top of the neck, where a head sits (figure space). */
   readonly neckTop: Vector3;
+  /** Surface ranges for contact and collision inspection (no extra draw parts). */
+  readonly surfaces: { torso: readonly [number, number]; head: readonly [number, number] };
 }
 
 /**
@@ -345,6 +378,8 @@ export function buildFigure(
   look: Look,
   options: {
     barrierTop?: number;
+    /** Cushion top above the footplate; solves the existing pelvis surface onto it. */
+    seatHeight?: number;
     extras?: FigureExtras;
     bottle?: number;
     far?: boolean;
@@ -385,10 +420,24 @@ export function buildFigure(
     );
   const bentOne = spec.feet.findIndex((f) => f.bend !== undefined);
   const support = bentOne === 0 ? 1 : 0;
-  const hipY =
+  let hipY =
     (bentOne < 0
       ? Math.min(dropHip(0, STRAIGHT), dropHip(1, STRAIGHT))
       : dropHip(support, STRAIGHT)) - spec.drop;
+  if (options.seatHeight !== undefined) {
+    const frame = new Matrix4()
+      .makeTranslation(0, hipY, 0)
+      .multiply(new Matrix4().makeRotationX(spec.pitch))
+      .multiply(new Matrix4().makeScale(P.across, trunk, P.deep));
+    const pelvis = part(key('torso'), () => torsoLump(clothes, D, P.shoulders)).getAttribute(
+      'position',
+    );
+    let bottom = Infinity;
+    for (let i = 0; i < pelvis.count; i++) {
+      bottom = Math.min(bottom, new Vector3().fromBufferAttribute(pelvis, i).applyMatrix4(frame).y);
+    }
+    hipY += options.seatHeight - bottom;
+  }
   const feet = spec.feet.map((f, i) => {
     let z = f.z;
     if (i === bentOne) {
@@ -437,11 +486,13 @@ export function buildFigure(
     .makeTranslation(0, hipY, 0)
     .multiply(new Matrix4().makeRotationX(spec.pitch));
   const body = torso.clone().multiply(new Matrix4().makeScale(P.across, trunk, P.deep));
+  const torsoStart = m.count;
   m.add(
     part(key('torso'), () => torsoLump(clothes, D, P.shoulders)),
     body,
   );
 
+  const torsoEnd = m.count;
   // The head on its pivot, level against the torso's pitch.
   const other = options.extras?.head;
   const helmet = options.extras?.helmet;
@@ -496,6 +547,7 @@ export function buildFigure(
     );
   }
 
+  const headEnd = m.count;
   // The arms: each hand to its spot, the elbow bent the way the pose says, the palm turned as it says.
   const shoulders = [-1, 1].map((s) =>
     new Vector3(s * BODY.shoulderX * P.shoulders, BODY.shoulderY, BODY.shoulderZ).applyMatrix4(
@@ -503,6 +555,7 @@ export function buildFigure(
     ),
   );
   const hands: Vector3[] = [];
+  const elbows: Vector3[] = [];
   const arms: [number, number][] = [];
   [0, 1].forEach((i) => {
     const arm = spec.arms[i]!;
@@ -521,35 +574,76 @@ export function buildFigure(
     const reach = (BODY.upperArm + BODY.forearm) * (arm.slack ?? 1);
     const d = to.clone().sub(from);
     if (d.length() > reach) to.copy(from).addScaledVector(d.normalize(), reach);
-    const sol = solveArm(
-      [from.x, from.y, from.z],
-      [to.x, to.y, to.z],
-      BODY.upperArm,
-      BODY.forearm,
-      arm.hint,
-    );
-    const elbow = new Vector3(...sol.elbow);
-    const hand = new Vector3(...sol.hand);
     const grip = options.extras?.grip;
-    const palm = grip
-      ? new Vector3(...grip.palm)
-      : arm.palm
-        ? new Vector3(...arm.palm)
-        : new Vector3(-side, 0, 0);
+    const palm = new Vector3(...(grip?.palm ?? arm.palm ?? [-side, 0, 0]));
     const shape: HandShape = grip?.hand ?? arm.hand ?? 'open';
+    const thumb = side as 1 | -1;
+    const forePart = part(key('fore', `${shape}|${thumb}`), () =>
+      forearmLump(look.skin, shape, thumb, D),
+    );
+    const solve = () => {
+      const sol = solveArm(
+        from.toArray() as Vec3,
+        to.toArray() as Vec3,
+        BODY.upperArm,
+        BODY.forearm,
+        arm.hint,
+      );
+      const elbow = new Vector3(...sol.elbow);
+      const hand = new Vector3(...sol.hand);
+      return { elbow, hand, frame: limbFrame(elbow, hand, palm) };
+    };
+    let solved = solve();
+    // Fit the existing hand surface, not its center, to its support. This runs once per cached
+    // figure; the topology, limb lengths and chunky hand proportions stay unchanged.
+    if (spec === POSES.clapping || spec === POSES.leaning) {
+      const p = forePart.getAttribute('position');
+      for (let iteration = 0; iteration < 20; iteration++) {
+        const frame = solved.frame.clone().multiply(girth);
+        const vertices = Array.from({ length: p.count }, (_, k) =>
+          new Vector3().fromBufferAttribute(p, k).applyMatrix4(frame),
+        );
+        let error: number;
+        if (spec === POSES.clapping) {
+          const inner = vertices
+            .filter((_, k) => p.getY(k) < -BODY.wrist - 0.001)
+            .map((v) => v.x * side);
+          error = Math.min(...inner);
+          to.x -= side * error;
+        } else {
+          // Support across the rail's faceted crown, not just under the hand's center:
+          // a sloping palm must not cut through the far edge after its center touches.
+          const r = options.far ? 0.045 : 0.034;
+          error = Infinity;
+          for (const dx of [-0.025, 0, 0.025])
+            for (let k = -7; k <= 7; k++) {
+              const dz = (k * r) / 8;
+              const rise = options.far
+                ? r - Math.abs(dz)
+                : Math.min(r / 2, r - Math.abs(dz)) * Math.sqrt(3);
+              const bottom = surfaceBottom(
+                forePart,
+                frame,
+                to.x + dx / tall,
+                (arm.abs![2] + dz) / tall,
+                vertices,
+              );
+              error = Math.min(error, bottom - ((options.barrierTop ?? 0.7) + rise) / tall);
+            }
+          if (!Number.isFinite(error)) break;
+          to.y -= error;
+        }
+        solved = solve();
+        if (Math.abs(error) < 1e-7) break;
+      }
+    }
+    const { elbow, hand, frame: foreFrame } = solved;
     const start = m.count;
     m.add(
       part(key('upper'), () => upperArmLump(clothes, D)),
       limbFrame(from, elbow, palm).multiply(girth),
     );
-    // The thumb is on the side away from the palm's turn: forward for a hanging arm on either side.
-    const thumb = side as 1 | -1;
-    const foreFrame = limbFrame(elbow, hand, palm);
-    const fore = foreFrame.clone().multiply(girth);
-    m.add(
-      part(key('fore', `${shape}|${thumb}`), () => forearmLump(look.skin, shape, thumb, D)),
-      fore,
-    );
+    m.add(forePart, foreFrame.clone().multiply(girth));
     if (spec.bottle?.hand === i) {
       // A bottle (the feed zone's own, a quarter larger to suit the hand) through the fist, along its width.
       const colors = [0xe8e4d6, 0x2f8fd8, 0xe0a812];
@@ -569,6 +663,7 @@ export function buildFigure(
     }
     arms.push([start, m.count]);
     hands.push(hand);
+    elbows.push(elbow);
   });
 
   // The build and the height of this person around the rider's figure.
@@ -582,12 +677,14 @@ export function buildFigure(
     geometry,
     joints: {
       hands: [sc(hands[0]!), sc(hands[1]!)],
+      elbows: [sc(elbows[0]!), sc(elbows[1]!)],
       feet: [sc(feet[0]!), sc(feet[1]!)],
       feetTurn: [spec.feet[0].turn, spec.feet[1].turn],
       knees: [sc(kneeAt[0]!), sc(kneeAt[1]!)],
       head: sc(new Vector3().setFromMatrixPosition(headMatrix)),
       shoulders: [sc(shoulders[0]!), sc(shoulders[1]!)],
       arms: [arms[0]!, arms[1]!],
+      surfaces: { torso: [torsoStart, torsoEnd], head: [torsoEnd, headEnd] },
       neckTop: sc(new Vector3(0, BODY.headY - 0.04, BODY.headZ).applyMatrix4(body)),
     },
   };

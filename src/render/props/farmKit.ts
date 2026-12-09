@@ -132,6 +132,11 @@ function tractor(lump: Lump, near: boolean): void {
       stick(lump, [1.6, 0.78, z], [1.6, 1.12, z], 0.018, 0x2a2b2e, 4);
     rbox(lump, [0.35, 1.38, 0], [0.4, 0.1, 0.2], tintDown(GREEN), { sides: 6, lite: true });
   }
+  if (!near) {
+    // Keep the driver's held support at the far LOD too.
+    stick(lump, [0.25, 1.1, 0], [0.05, 1.72, 0], 0.035, DARK, 4);
+    blob(lump, [0.03, 1.77, 0], [0.19, 0.03, 0.19], PROP.tireBlack, 6, 2);
+  }
   // Exhaust stack up from the hood, with a cap.
   stick(lump, [1.1, 1.3, 0.16], [1.1, 2.15, 0.16], 0.05, DARK, near ? 6 : 4);
   if (near) blob(lump, [1.1, 2.19, 0.16], [0.08, 0.03, 0.08], DARK, 6, 2);
@@ -235,7 +240,7 @@ export function tractorDiscLump(near = true): { build(): BufferGeometry } {
 }
 
 /** Where the seat is, and the footplate under it, in the tractor's own life metres (forward is +x). */
-export const TRACTOR_SEAT = { x: -0.5, footY: 1.1 } as const;
+export const TRACTOR_SEAT = { x: -0.5, footY: 1.14 } as const;
 
 let driverCache: { near: BufferGeometry; far: BufferGeometry } | null = null;
 
@@ -244,31 +249,31 @@ let driverCache: { near: BufferGeometry; far: BufferGeometry } | null = null;
  * footplate and both hands on the steering wheel, in a cap. Feet at y = 0, facing -z like every person
  * (the placement turns him round). In life metres (stand him at the rider scale).
  */
+export function tractorDriverFigure(far = false) {
+  const spec: FigureSpec = {
+    ...POSES.standing,
+    pitch: -0.25,
+    drop: 0.47,
+    feet: [
+      { x: -0.14, z: -0.3, turn: 0.1 },
+      { x: 0.14, z: -0.3, turn: -0.1 },
+    ],
+    arms: [
+      { abs: [-0.19, 0.63, -0.53], hint: [-0.5, -0.4, 0.2] },
+      { abs: [0.19, 0.63, -0.53], hint: [0.5, -0.4, 0.2] },
+    ],
+  };
+  const look = { ...lookOf(1), long: true, trousers: PROP.jeans, build: 1, height: 1 };
+  // His fists on the wheel's rim, palms down.
+  return buildFigure(spec, look, {
+    far,
+    seatHeight: 1.56 - TRACTOR_SEAT.footY,
+    extras: { grip: { hand: 'fist', palm: [0, -1, 0] } },
+  });
+}
+
 export function tractorDriver(far = false): BufferGeometry {
-  if (!driverCache) {
-    const make = (isFar: boolean): BufferGeometry => {
-      const spec: FigureSpec = {
-        ...POSES.standing,
-        pitch: 0.12,
-        drop: 0.47,
-        feet: [
-          { x: -0.14, z: -0.3, turn: 0.1 },
-          { x: 0.14, z: -0.3, turn: -0.1 },
-        ],
-        arms: [
-          { abs: [-0.17, 0.72, -0.56], hint: [-0.5, -0.4, 0.2] },
-          { abs: [0.17, 0.72, -0.56], hint: [0.5, -0.4, 0.2] },
-        ],
-      };
-      const look = { ...lookOf(1), long: true, trousers: PROP.jeans, build: 1, height: 1 };
-      // His fists on the wheel's rim, palms down.
-      return buildFigure(spec, look, {
-        far: isFar,
-        extras: { grip: { hand: 'fist', palm: [0, -1, 0] } },
-      }).geometry;
-    };
-    driverCache = { near: make(false), far: make(true) };
-  }
+  driverCache ??= { near: tractorDriverFigure().geometry, far: tractorDriverFigure(true).geometry };
   return far ? driverCache.far : driverCache.near;
 }
 

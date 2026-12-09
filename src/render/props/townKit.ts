@@ -258,17 +258,30 @@ export function wholeBike(b: PropBuilder, x: number, z: number, yaw: number): vo
   ];
   const mid = (halves.front.hand[0] + halves.rear.hand[0]) / 2;
   const colour = new Color();
-  // The bike's length is about 1.8 m at the rider's scale: centre it on its own middle, wheels on the ground.
+  // Joining the cut tubes leaves one axle slightly high. Level the joined bike as a rigid
+  // assembly, then seat its actual tire vertices; do not lower just one disconnected half.
+  const dx = halves.front.wheel[0] + gap[0] - halves.rear.wheel[0];
+  const dy = halves.front.wheel[1] + gap[1] - halves.rear.wheel[1];
+  const angle = -Math.atan(dy / dx);
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const point = (i: number, front: boolean): Vec3 => {
+    const px = pos.getX(i) + (front ? gap[0] : 0);
+    const py = pos.getY(i) + (front ? gap[1] : 0);
+    return [px * cos - py * sin, px * sin + py * cos, pos.getZ(i) + (front ? gap[2] : 0)];
+  };
   let lowest = Infinity;
-  for (let i = 0; i < pos.count; i++) lowest = Math.min(lowest, pos.getY(i));
+  for (let i = 0; i < pos.count; i += 3) {
+    const front = pos.getX(i) < mid;
+    for (let k = 0; k < 3; k++) lowest = Math.min(lowest, point(i + k, front)[1]);
+  }
   b.at([x, 0, z], yaw, () => {
     for (let i = 0; i + 2 < pos.count; i += 3) {
       const front = pos.getX(i) < mid;
-      const p = (k: number): Vec3 => [
-        pos.getX(i + k) + (front ? gap[0] : 0),
-        pos.getY(i + k) + (front ? gap[1] : 0) - lowest,
-        pos.getZ(i + k) + (front ? gap[2] : 0),
-      ];
+      const p = (k: number): Vec3 => {
+        const v = point(i + k, front);
+        return [v[0], v[1] - lowest, v[2]];
+      };
       colour.setRGB(col.getX(i), col.getY(i), col.getZ(i));
       b.tri(p(0), p(1), p(2), colour.getHex(), 1);
     }
