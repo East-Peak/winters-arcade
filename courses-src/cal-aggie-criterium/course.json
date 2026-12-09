@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "cal-aggie-criterium",
+  "units": "miles",
+  "race": {
+    "date": "01-23",
+    "hours": [8, 14]
+  },
+  "sources": {
+    "gpx": "route.gpx: one lap of the William Land Park circuit traced from a ride recording of the Cal Aggie Criterium that the owner supplied (not routed); points and heights as recorded",
+    "event-page": "ncnca.org/event/cal-aggie-criterium-2/ (the NCNCA event page: Sat Jan 23, 2027, William Land Park), read 2026-12-08",
+    "lap-report": "Alto Velo race report of the 2024 Land Park Criterium (about 1.1 mi lap), as summarized in the 2026-12-08 research notes",
+    "gpx-profile": "turn positions and heights read from route.gpx, 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1.13,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "East leg beside Freeport Blvd, William Land Park",
+    "at": 0,
+    "source": "event-page",
+    "note": "The NCNCA page puts registration at the south end of the park near Sutterville Rd and Freeport Blvd; the start and finish stand where the traced lap begins, which the sources place on the east leg beside Freeport Blvd."
+  },
+  "finish": {
+    "name": "Finish line at the lap line",
+    "at": 1.13,
+    "source": "gpx",
+    "note": "The finish stands at the lap line. The sources do not give its exact spot or the length of the finish straight."
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "event-page",
+    "note": "Criteriums have no feed zone; the compiler places none and this entry is never used."
+  },
+  "sections": [
+    {
+      "id": "start-straight",
+      "name": "Start straight",
+      "from": 0,
+      "to": 0.18,
+      "kind": "false-flat",
+      "source": "gpx-profile",
+      "note": "Ends at the first corner (a right of about 55 degrees at 0.18 mi in the file)."
+    },
+    {
+      "id": "long-stretch",
+      "name": "Long stretch",
+      "from": 0.18,
+      "to": 0.96,
+      "kind": "false-flat",
+      "source": "gpx-profile",
+      "note": "The lap is flat: the file's heights stay within 9 ft (about 3 m)."
+    },
+    {
+      "id": "final-corners",
+      "name": "Final corners and finish straight",
+      "from": 0.96,
+      "to": 1.13,
+      "kind": "false-flat",
+      "source": "gpx-profile",
+      "note": "A left of about 61 degrees at 0.96 mi, then a right of about 67 degrees at 1.01 mi, then the straight to the line."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Cal Aggie Criterium",
+    "promoter": "UC Davis",
+    "promoterArticle": "",
+    "place": "Sacramento, CA",
+    "link": "https://ncnca.org/event/cal-aggie-criterium-2/",
+    "source": "event-page",
+    "since": ""
+  },
+  "overrides": []
+}
