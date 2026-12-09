@@ -27,3 +27,13 @@ describe('the sky dome', () => {
     expect(rim).toBeGreaterThan(8);
   });
 });
+
+it('can recolor the existing dome for a default look and restore the original palette', async () => {
+  const { colorSky } = await import('./skyDome');
+  const mesh = skyDome();
+  const before = Array.from(mesh.geometry.getAttribute('color').array);
+  colorSky(mesh, { skyTop: 0x789aaa, skyWash: 0xaabbcc, skyHorizon: 0xb5c9cb });
+  expect(Array.from(mesh.geometry.getAttribute('color').array)).not.toEqual(before);
+  colorSky(mesh);
+  expect(Array.from(mesh.geometry.getAttribute('color').array)).toEqual(before);
+});

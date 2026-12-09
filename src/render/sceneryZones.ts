@@ -102,6 +102,8 @@ export interface ZoneRecipe {
   readonly relief?: { readonly mult: number; readonly reach: number };
   /** Low scrub mounds: 0 none, 1 thick. */
   readonly scrub?: number;
+  /** Existing field-crop kit, independent of seasonal ground tint. */
+  readonly crops?: boolean;
   /** Rows that are planted on one side of the road only. */
   readonly rowSide?: Readonly<Partial<Record<RowKind, Side>>>;
   /** A side's share of the rows' ground, on top of the zone's share (the right side's orchard comes in parts). */

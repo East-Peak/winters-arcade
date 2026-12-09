@@ -1,3 +1,4 @@
+import { defaultWater } from './defaultLook';
 import { toWorld } from '../track/query';
 import type { Lake } from '../track/course';
 import type { Track } from '../track/types';
@@ -122,7 +123,9 @@ const plans = new WeakMap<Track, readonly LakePlan[]>();
 export function planLakes(track: Track): readonly LakePlan[] {
   const cached = plans.get(track);
   if (cached) return cached;
-  const water = (track.course.water ?? []).map(sceneryLake);
+  const water = track.course.water?.length
+    ? track.course.water.map(sceneryLake)
+    : defaultWater(track.course);
   if (track.course.id === 'pescadero') water.push(PACIFIC);
   const out = water.map((lake) => {
     const n = Math.max(1, Math.ceil((lake.to - lake.from) / STEP));

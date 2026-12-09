@@ -1,0 +1,57 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { courseDefinition, loadTrack } from '../track/courses';
+import { registerCourseLook, defaultScenery, defaultWater } from './defaultLook';
+import { sceneryFor } from './sceneryRecipes';
+import { atmosphereAt } from './pescaderoLook';
+import { planLakes } from './lakes';
+import type { CourseDefinition } from '../track/course';
+const sheet = JSON.parse(readFileSync('courses-src/berkeley-hills/out/sheet.json', 'utf8'));
+const preview = (): CourseDefinition => ({
+  ...courseDefinition('berkeley'),
+  id: 'preview' as CourseDefinition['id'],
+});
+
+describe('render-only default adapter', () => {
+  it.each(['winters', 'slice', 'berkeley', 'pescadero'] as const)(
+    'preserves the shipped %s look even if registered',
+    (id) => {
+      const course = courseDefinition(id);
+      const before = {
+        zones: sceneryFor(course),
+        air: atmosphereAt(course, 2500),
+        water: planLakes(loadTrack(id)),
+      };
+      registerCourseLook(id, sheet, { kind: 'criterium' });
+      expect({
+        zones: sceneryFor(course),
+        air: atmosphereAt(course, 2500),
+        water: planLakes(loadTrack(id)),
+      }).toEqual(before);
+      expect(defaultScenery(course)).toBeUndefined();
+    },
+  );
+  it('wires zones and atmosphere without changing the course', () => {
+    const course = preview();
+    const before = JSON.stringify(course);
+    registerCourseLook('preview', sheet, { kind: 'criterium' });
+    const table = sceneryFor(course);
+    expect(table).toEqual(defaultScenery(course));
+    expect(table.zones.every((z) => z.recipe.ground === 'townLot')).toBe(true);
+    expect(table.zones[0]!.recipe.roadside.map((p) => p.id)).toContain('barrier-run');
+    expect(table.zones[0]!.recipe.roadside.map((p) => p.id)).toContain('apron');
+    expect(atmosphereAt(course, 0).sun).toBeLessThan(1);
+    expect(JSON.stringify(course)).toBe(before);
+  });
+  it('maps real distance through each sector, and preserves separate water spans', () => {
+    const course = preview();
+    registerCourseLook('preview', sheet, {});
+    const table = defaultScenery(course)!;
+    expect(table.zones[0]!.from).toBe(0);
+    expect(table.zones.at(-1)!.to).toBe(course.sectors.at(-1)!.gameEnd);
+    expect(table.zones.every((z, i) => i === 0 || z.from === table.zones[i - 1]!.to)).toBe(true);
+    const water = defaultWater(course);
+    expect(water.length).toBeGreaterThan(1);
+    expect(water.every((w) => w.to > w.from && w.shore.length === 3)).toBe(true);
+  });
+});

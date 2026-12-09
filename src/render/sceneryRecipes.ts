@@ -1,3 +1,4 @@
+import { defaultScenery } from './defaultLook';
 import { lapLength, type CourseDefinition } from '../track/course';
 import {
   makeTable,
@@ -528,6 +529,8 @@ const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] =
 
 /** The scenery table of a course; a course with no table here is one zone of today's look. */
 export function sceneryFor(course: CourseDefinition): SceneryTable {
+  const compiled = defaultScenery(course);
+  if (compiled) return compiled;
   if (course.id === 'pescadero') {
     return makeTable(
       course.sectors.map((sector) => ({
