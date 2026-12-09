@@ -362,6 +362,7 @@ export function seasonTitle(
           (c) => c.id === (option?.courseId ?? race.courseId) && ownerBlurbCourseIds.includes(c.id),
         )?.labels.blurb || race.blurb,
       ),
+      ...(race.dedication ? [el('p', 'race-dedication', race.dedication)] : []),
       links,
       controls,
     );

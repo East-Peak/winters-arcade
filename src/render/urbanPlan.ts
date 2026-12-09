@@ -79,6 +79,7 @@ export function planUrban(
     placements: Placement[] = [];
   if (!style) return { buildings, placements };
   const city = style === 'city-streets';
+  const airport = style === 'airport-flat-open';
   const wrap = (s: number) => ((s % track.length) + track.length) % track.length;
   const distance = (a: number, b: number) => {
     const d = Math.abs(wrap(a) - wrap(b));
@@ -87,7 +88,7 @@ export function planUrban(
   const bends = track.samples.filter((p) => Math.abs(p.curvature) > 0.008);
   const clearCorner = (s: number, half: number) =>
     corners.every((c) => distance(s, c.gameM) >= 24 + half) &&
-    bends.every((c) => distance(s, c.s) >= 12 + half);
+    (!city || bends.every((c) => distance(s, c.s) >= 12 + half));
   const seed = [...track.course.id].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 0);
   const place = (prop: string, s: number, side: number, lateral: number): Placement => {
     const p = toWorld(track, wrap(s), side * lateral);
@@ -101,9 +102,9 @@ export function planUrban(
       yaw: Math.atan2(-side * Math.cos(p.heading), -side * Math.sin(p.heading)),
     };
   };
-  const step = city ? 17.5 : 70;
+  const step = city ? 17.5 : airport ? 900 : 60;
   for (let s = step / 2; s < track.length; s += step) {
-    for (const side of [-1, 1]) {
+    for (const side of airport ? [Math.round(s / step) % 2 ? 1 : -1] : [-1, 1]) {
       const hx = city ? 8.5 : 17.5,
         hz = city ? 10.5 : 15;
       if (!clearCorner(s, hx)) continue;
@@ -116,7 +117,7 @@ export function planUrban(
             : 'officeBlock',
           s,
           side,
-          city ? 18.5 : 40,
+          city ? 18.5 : 30,
         ),
         hx,
         hz,
@@ -155,15 +156,17 @@ export function planUrban(
     if (roadClear(track, box, 0.3) && buildings.every((b) => !boxesOverlap(box, b)))
       placements.push(p);
   };
-  for (let s = 20; s < track.length; s += city ? 48 : 100) {
+  for (let s = 20; s < track.length; s += city ? 48 : airport ? 150 : 42) {
     if (!clearCorner(s, 1)) continue;
-    for (const side of [-1, 1]) furniture('lampPost', s, side, 6.5, 0.5, 0.5);
-    if (clearCorner(s + 12, 3)) furniture('yardTree', s + 12, 1, city ? 6.8 : 22, 0.8, 0.8);
+    if (city) for (const side of [-1, 1]) furniture('lampPost', s, side, 6.5, 0.5, 0.5);
+    if (clearCorner(s + 12, 3))
+      for (const side of city || airport ? [1] : [-1, 1])
+        furniture('yardTree', s + 12, side, city ? 6.8 : 11, city ? 0.8 : 3, city ? 0.8 : 3);
   }
   const finish = wrap(pieces(track.course, 'finish')[0]!.at);
   for (let s = 0; s < track.length; s += 5 * actorScale) {
     const corner = corners.find((c) => distance(s, c.gameM) < 20);
-    const bend = bends.find((c) => distance(s, c.s) < 10);
+    const bend = city ? bends.find((c) => distance(s, c.s) < 10) : undefined;
     for (const side of [-1, 1]) {
       const outside = corner ? -Math.sign(corner.turnDeg) : bend ? -Math.sign(bend.curvature) : 0;
       if (distance(s, finish) < 65 || side === outside)

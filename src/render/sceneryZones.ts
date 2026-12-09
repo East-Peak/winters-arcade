@@ -76,6 +76,8 @@ export type GroundId =
 export interface ZoneRecipe {
   readonly id: string;
   readonly ground: GroundId;
+  /** Maintained lawn: terrain color without wild tufts or dirt verge bands. */
+  readonly mown?: boolean;
   readonly trees: {
     /** Scattered trees: 1 is the old density, 0 none. */
     readonly density: number;

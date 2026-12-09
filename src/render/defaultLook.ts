@@ -16,7 +16,6 @@ export function registerUrbanCorners(
 const business = new Set([
   'golden-state-criterium',
   'golden-state-circuit-race',
-  'uc-davis-flatlands-circuit',
   'dash-for-cash',
   'shea-center-criterium',
 ]);
@@ -24,6 +23,7 @@ export type UrbanStyle = 'city-streets' | 'business-park' | 'airport-flat-open';
 export function urbanStyle(course: CourseDefinition): UrbanStyle | undefined {
   const look = registeredLook(course.id);
   if (!look) return undefined;
+  if (course.id === 'uc-davis-flatlands-circuit') return 'airport-flat-open';
   if (business.has(course.id)) return 'business-park';
   return ['city-streets', 'business-park', 'airport-flat-open'].includes(look.biome)
     ? (look.biome as 'city-streets' | 'business-park' | 'airport-flat-open')
@@ -57,7 +57,12 @@ function gameAt(course: CourseDefinition, real: number): number {
 }
 
 function zoneRecipe(look: CourseLook, stretch: LookStretch): ZoneRecipe {
-  const b = business.has(look.id) ? 'business-park' : stretch.biome;
+  const b =
+    look.id === 'uc-davis-flatlands-circuit'
+      ? 'airport-flat-open'
+      : business.has(look.id)
+        ? 'business-park'
+        : stretch.biome;
   const urban = b === 'city-streets' || b === 'business-park' || b === 'airport-flat-open';
   const flat = urban || b === 'valley-farmland';
   const forest = b === 'redwood' || b === 'wooded-foothill-pine';
@@ -65,7 +70,9 @@ function zoneRecipe(look: CourseLook, stretch: LookStretch): ZoneRecipe {
   const ground = urban
     ? b === 'city-streets'
       ? 'cityPaving'
-      : 'parkingPaving'
+      : look.season === 'gold'
+        ? 'dryPasture'
+        : 'springGrass'
     : b === 'redwood'
       ? 'redwoodFloor'
       : green
@@ -86,6 +93,7 @@ function zoneRecipe(look: CourseLook, stretch: LookStretch): ZoneRecipe {
   return {
     id: `default-${b}`,
     ground,
+    ...(b === 'business-park' ? { mown: true } : {}),
     trees: {
       density: urban ? 0 : Math.min(1.2, stretch.density),
       spring: green,

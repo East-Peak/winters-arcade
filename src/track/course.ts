@@ -155,7 +155,7 @@ export interface CourseLabels {
     readonly longer?: Readonly<Record<number, string>>;
   };
   /** The climb card as the rider reaches the climb: its name, and the small print. */
-  readonly card: { readonly name: string; readonly facts: string };
+  readonly card: { readonly name: string; readonly facts: string; readonly dedication?: string };
   /** The real race and who runs it; absent for a course whose links are the game's own. */
   readonly about?: CourseAbout;
 }

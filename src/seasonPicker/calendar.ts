@@ -1,3 +1,4 @@
+import { card as memorialCard } from '../../courses-src/regalado/out/game.json';
 import { RELEASED_COURSE_IDS } from '../track/courses/released';
 import { releasedCalendarCourse } from './releases';
 import { courseDefinition } from '../track/courses';
@@ -17,6 +18,7 @@ export interface Race {
   readonly promoter: string | null;
   readonly infoLink: string | null;
   readonly blurb: string;
+  readonly dedication?: string;
   readonly registrationLink: string | null;
   readonly courseId: CourseId | null;
   readonly ringId: string | null;
@@ -92,6 +94,7 @@ export const calendar = validateCalendar(
   data.map((r) => ({
     ...r,
     courseId: releasedCalendarCourse(r),
+    ...(r.ringId === 'regalado' && { dedication: memorialCard.dedication }),
     blurb:
       (ownerBlurbCourseIds.includes(r.courseId as CourseId)
         ? courseDefinition(r.courseId as CourseId).labels.blurb

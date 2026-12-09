@@ -22,6 +22,10 @@ export function createCard(labels: CourseLabels['card']): ClimbCard {
     el('div', 'wr-card-big', labels.name),
     el('div', 'wr-card-sub', labels.facts),
   );
+  if (labels.dedication) {
+    root.classList.add('wr-card-with-dedication');
+    root.append(el('div', 'wr-card-dedication', labels.dedication));
+  }
   const shown = flagSetter(root, 'wr-show');
   const timers = createTimers();
   const hide = (): void => {

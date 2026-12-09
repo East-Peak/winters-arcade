@@ -613,3 +613,13 @@ it('keeps the placeholder blurb for unapproved course variants', () => {
     'Orchards, heat and the Cantelow climb.',
   );
 });
+
+it('shows the approved dedication below the calendar blurb and clears it on navigation', async () => {
+  const { default: compiled } = await import('../../courses-src/regalado/out/game.json');
+  const s = titleScreen(game());
+  jump(s, 'regalado-road-race');
+  expect(s.querySelector('.race-dedication')?.textContent).toBe(compiled.card.dedication);
+  expect(s.querySelector('.race-blurb')?.nextElementSibling?.className).toBe('race-dedication');
+  jump(s, 'winters-road-race');
+  expect(s.querySelector('.race-dedication')).toBeNull();
+});

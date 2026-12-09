@@ -379,6 +379,25 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
   // The props of the library first: the trees keep out of the ground they stand on.
   const { zones, roadside, clear, treeLists } = planWorld(track, field, options.bales.lateral);
   plantProps(tileOf, roadside.placements);
+  const memorial = roadside.placements.find((p) => p.prop === 'dedicationPlinth');
+  if (memorial && course.labels.card.dedication) {
+    const plaque = makeBoard(
+      course.labels.card.dedication,
+      3.6,
+      0.42,
+      0x777872,
+      0xf5f3e9,
+      options.font,
+    );
+    plaque.name = 'dedication-plaque';
+    plaque.rotation.y = memorial.yaw;
+    plaque.position.set(
+      memorial.x + Math.sin(memorial.yaw) * 0.51,
+      memorial.y + 0.65,
+      memorial.z + Math.cos(memorial.yaw) * 0.51,
+    );
+    group.add(plaque);
+  }
   if (roadside.highway) {
     addHighway(tileOf, field, roadside.highway);
     addArm(tileOf, field, track, roadside.highway.crossRoad);

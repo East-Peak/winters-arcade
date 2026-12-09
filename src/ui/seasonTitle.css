@@ -684,3 +684,14 @@
     height: 44px;
   }
 }
+
+.race-dedication {
+  font-size: 14px;
+  font-style: italic;
+  white-space: normal;
+}
+@media (max-width: 600px), (max-height: 660px) {
+  .race-dedication {
+    display: none;
+  }
+}

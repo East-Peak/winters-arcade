@@ -30,7 +30,9 @@ describe('compiled urban street plans', () => {
       registerCourseLook(id, read(id, 'out/look'));
       const plan = planUrban(track, urbanStyle(track.course), game.corners);
       expect(plan).toEqual(planUrban(track, urbanStyle(track.course), game.corners));
-      expect(plan.buildings.length).toBeGreaterThan(8);
+      expect(plan.buildings.length).toBeGreaterThan(
+        urbanStyle(track.course) === 'airport-flat-open' ? 2 : 8,
+      );
       expect(plan.buildings.some((p) => p.lateral < 0)).toBe(true);
       expect(plan.buildings.some((p) => p.lateral > 0)).toBe(true);
       for (const p of plan.buildings) {
@@ -46,7 +48,9 @@ describe('compiled urban street plans', () => {
           expect(boxesOverlap(plan.buildings[i]!, b)).toBe(false);
       expect(plan.placements.some((p) => p.prop === 'startGantry')).toBe(false);
       expect(plan.placements.some((p) => p.prop === 'crowdBarrier')).toBe(true);
-      expect(plan.placements.some((p) => p.prop === 'lampPost')).toBe(true);
+      expect(plan.placements.some((p) => p.prop === 'lampPost')).toBe(
+        urbanStyle(track.course) === 'city-streets',
+      );
     },
   );
   it.each([
@@ -59,10 +63,12 @@ describe('compiled urban street plans', () => {
     const game = read(id, 'out/game');
     const track = buildCompiledCourse(id, game, read(id, 'out/road')).build(1);
     registerCourseLook(id, read(id, 'out/look'));
-    expect(urbanStyle(track.course)).toBe('business-park');
+    expect(urbanStyle(track.course)).toBe(
+      id === 'uc-davis-flatlands-circuit' ? 'airport-flat-open' : 'business-park',
+    );
     expect(
       planUrban(track, urbanStyle(track.course), game.corners).buildings.every(
-        (p) => p.prop === 'officeBlock' && Math.abs(p.lateral) >= 40,
+        (p) => p.prop === 'officeBlock' && Math.abs(p.lateral) === 30,
       ),
     ).toBe(true);
   });
@@ -119,4 +125,15 @@ it('aligns barrier runs with the road, rather than pointing them into it', () =>
       ),
     ).toBeLessThan(0.15);
   }
+});
+
+it('keeps downtown street trees on their existing side', () => {
+  const id = 'cats-hill-classic';
+  const game = read(id, 'out/game');
+  const track = buildCompiledCourse(id, game, read(id, 'out/road')).build(1);
+  const trees = planUrban(track, 'city-streets', game.corners).placements.filter(
+    (p) => p.prop === 'yardTree',
+  );
+  expect(trees.length).toBeGreaterThan(0);
+  expect(trees.every((p) => p.lateral > 0)).toBe(true);
 });

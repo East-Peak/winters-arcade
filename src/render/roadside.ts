@@ -1,3 +1,4 @@
+import { planDedication } from './dedication';
 import { planUrban } from './urbanPlan';
 import { urbanStyle, urbanCorners } from './defaultLook';
 import { pieces } from '../track/course';
@@ -1062,6 +1063,11 @@ export function planRoadside(
       c.out.push(onLot ? { ...p, y: surfaceAt(field, p.x, p.z) } : p);
     }
     c.feet.push(...town.buildings.map((p) => ({ x: p.x, z: p.z, r: Math.hypot(p.hx, p.hz) })));
+  }
+  const memorial = planDedication(track);
+  if (memorial) {
+    c.out.push({ ...memorial, y: surfaceAt(field, memorial.x, memorial.z) });
+    c.feet.push({ x: memorial.x, z: memorial.z, r: 2.2 });
   }
   return {
     placements: c.out,

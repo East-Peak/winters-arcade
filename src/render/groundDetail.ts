@@ -155,6 +155,10 @@ const groundOf = (table: SceneryTable, s: number): string =>
   zoneWeights(table, s)[0]?.zone.recipe.ground ?? 'dryGold';
 /** Grounds that carry no detail: the shaded orchard floor and the town's lots. */
 const BARE = new Set(['orchardFloor', 'townLot', 'cityPaving', 'parkingPaving']);
+const bareAt = (table: SceneryTable, s: number): boolean => {
+  const recipe = zoneWeights(table, s)[0]?.zone.recipe;
+  return recipe?.mown === true || BARE.has(recipe?.ground ?? 'dryGold');
+};
 
 /** What lies on the ground in (s, side, lateral span): a drive or a track laid down. */
 function onStrip(
@@ -210,7 +214,7 @@ export function planDetailSteps(
     steps.push(() => {
       // The soft verge, in runs of 8 m.
       for (let s = Math.ceil(from / VERGE_STEP) * VERGE_STEP; s < to; s += VERGE_STEP) {
-        if (BARE.has(groundOf(table, s + VERGE_STEP / 2))) continue;
+        if (bareAt(table, s + VERGE_STEP / 2)) continue;
         const out = shoulderAt(table, s + VERGE_STEP / 2).out;
         let l = out;
         VERGE_BANDS.forEach(({ width, shade }, band) => {
@@ -238,7 +242,7 @@ export function planDetailSteps(
       // Dry-grass tufts, thick near the road and thinning out to 25 m.
       for (let i = Math.ceil(from / TUFT_STEP); i * TUFT_STEP < to; i++) {
         const base = i * TUFT_STEP;
-        if (BARE.has(groundOf(table, base))) continue;
+        if (bareAt(table, base)) continue;
         const out = shoulderAt(table, base).out;
         const n = 2 + (hash2(i, side, 52) < 0.5 ? 1 : 0) + (hash2(i, side, 53) < 0.2 ? 1 : 0);
         for (let k = 0; k < n; k++) {
@@ -260,7 +264,7 @@ export function planDetailSteps(
       // a touch of green), so the 12 m facets are not the first thing the eye reads.
       for (let i = Math.ceil(from / PATCH_STEP); i * PATCH_STEP < to; i++) {
         const base = i * PATCH_STEP;
-        if (BARE.has(groundOf(table, base))) continue;
+        if (bareAt(table, base)) continue;
         const out = shoulderAt(table, base).out;
         const count = hash2(i, side, 90) < 0.5 ? 1 : 2;
         for (let k = 0; k < count; k++) {
@@ -288,7 +292,7 @@ export function planDetailSteps(
       for (let i = Math.ceil(from / FLOWER_STEP); i * FLOWER_STEP < to; i++) {
         const base = i * FLOWER_STEP;
         const share = isSpring(table, base) ? SPRING_FLOWER_SHARE : FLOWER_SHARE;
-        if (BARE.has(groundOf(table, base)) || hash2(i, side, 58) > share) continue;
+        if (bareAt(table, base) || hash2(i, side, 58) > share) continue;
         const out = shoulderAt(table, base).out;
         const centre = out + 3 + hash2(i, side, 59) * (TUFT_REACH - out - 6);
         const color = FLOWERS[Math.floor(hash2(i, side, 60) * FLOWERS.length)]!;
@@ -313,7 +317,7 @@ export function planDetailSteps(
         for (let bl = ROW_NEAR; bl < ROW_FAR; bl += ROW_BLOCK) {
           const [sc, lc] = [bs + ROW_BLOCK / 2, bl + ROW_BLOCK / 2];
           if (sc < from || sc >= to) continue;
-          if (!FARM.has(groundOf(table, sc))) continue;
+          if (bareAt(table, sc) || !FARM.has(groundOf(table, sc))) continue;
           const p = toWorld(track, sc, side * lc);
           const field = fieldAt(p.x, p.z);
           const h = hash2(field, 0, 67);
