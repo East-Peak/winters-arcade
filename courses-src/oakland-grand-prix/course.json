@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "oakland-grand-prix",
+  "units": "meters",
+  "race": {
+    "date": "09-19"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap traced as the point-by-point median of 14 laps of a ride recording of the race (supplied by the owner); heights are the recording's. See SOURCES.md.",
+    "calendar-notes": "2027 date, promoter, event page and the 2027 venue (Franklin St and 21st St, Oakland) from the NCNCA event list, in the winters-arcade-calendar research notes (calendar-2027.json, criteriums.md), 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1029.1,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Downtown Oakland, near Franklin Street and 21st Street",
+    "at": 0,
+    "source": "calendar-notes",
+    "note": "Only the venue area is sourced; no street list or finish position is published."
+  },
+  "finish": {
+    "name": "Start and finish line",
+    "at": 1029.1,
+    "source": "gpx",
+    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed."
+  },
+  "feedZone": {
+    "name": "None on a criterium",
+    "at": 0,
+    "source": "gpx",
+    "note": "Required by the course file format; a criterium has no feed zone and the compiler places none."
+  },
+  "sections": [
+    {
+      "id": "stretch-1",
+      "name": "First stretch",
+      "from": 0,
+      "to": 440,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "stretch-2",
+      "name": "Second stretch",
+      "from": 440,
+      "to": 560,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "stretch-3",
+      "name": "Third stretch",
+      "from": 560,
+      "to": 960,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "stretch-4",
+      "name": "Last stretch to the line",
+      "from": 960,
+      "to": 1029.1,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Oakland Grand Prix",
+    "promoter": "KaiVelo and Velo Promo",
+    "promoterArticle": "",
+    "place": "Oakland, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/oakland-grand-prix-6/",
+    "source": "calendar-notes"
+  },
+  "overrides": []
+}
