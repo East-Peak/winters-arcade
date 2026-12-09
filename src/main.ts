@@ -1,3 +1,4 @@
+import { createTitleMusic } from './audio/titleMusic';
 import { listenForGlobalShortcuts } from './ui/globalShortcuts';
 import './ui/style.css';
 import { createAudioEngine } from './audio';
@@ -142,11 +143,13 @@ screens.className = 'screens-layer';
 const mute = createMuteButton(
   createOffChoice(browserStore('winters-arcade.sound-off'), (off) => audio.setMuted(off)),
 );
+const musicChoice = createMusicChoice(browserStore('winters-arcade.music-off'), audio);
 const music = createMusicPick(
-  createMusicChoice(browserStore('winters-arcade.music-off'), audio),
+  musicChoice,
   browserStore('winters-arcade.music-tune'),
   askedTune(params),
 );
+const titleMusic = createTitleMusic(audio, musicChoice);
 let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
@@ -351,6 +354,7 @@ const game = createGame({
     ? [loop, clock, presenter, readoutsPort]
     : [loop, clock, presenter, readoutsPort, body],
   view: createStageView({
+    titleMusic,
     screens,
     hud,
     readouts: readoutsPort,
@@ -462,7 +466,10 @@ async function boot(): Promise<void> {
     audio.event('uiTap');
     return true;
   });
-  watchPageLeave(window, document, game.autoPause);
+  watchPageLeave(window, document, () => {
+    titleMusic.suspend();
+    game.autoPause();
+  });
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: game.race.riders.length,
@@ -522,6 +529,12 @@ async function boot(): Promise<void> {
       // The scene is there (the frame is being drawn) and says which course it was built for.
       (window as unknown as { __winters?: object }).__winters = {
         ...state,
+        music: {
+          state: audio.musicState ?? 'stopped',
+          off: audio.musicOff,
+          silenced: audio.silenced,
+          muted: audio.muted,
+        },
         lookBack: lookBackOn,
         lookBackAmount,
         scene: drawn.courseBuild,

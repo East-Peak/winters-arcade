@@ -1,4 +1,4 @@
-import { howToOpen } from './howToCard';
+import { overlayOpen } from './overlay';
 import { listenForPause } from '../app/pageEvents';
 import type { ScreenState } from '../app/screenFlow';
 
@@ -11,7 +11,7 @@ export function listenForGlobalShortcuts(
   wake: () => void,
   feedbackOpen: () => boolean,
 ): () => void {
-  const blocked = () => feedbackOpen() || howToOpen();
+  const blocked = () => feedbackOpen() || overlayOpen();
   const stopPause = listenForPause(win, state, pause, blocked);
   const onKey = (event: KeyboardEvent) => {
     if (blocked()) return;

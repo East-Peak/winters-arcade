@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendar, validateCalendar } from './calendar';
+import { calendar, ownerBlurbCourseIds, validateCalendar } from './calendar';
 import rings from '../../courses-src/rings.index.json';
 
 describe('season calendar', () => {
@@ -317,7 +317,7 @@ it('matches all 26 season facts from the owner ROWS table', () => {
       'Alto Velo',
       'https://ncnca.org/event/avrt-pescadero-road-race-3/',
       null,
-      'Coast, redwoods and a summit finish on Haskins Hill.',
+      'Come for the eye bleeding climb, stay for the garlic bread.',
     ],
     [
       8,
@@ -427,4 +427,8 @@ it('uses the mock race types for every season entry', () => {
     'criterium',
     'criterium',
   ]);
+});
+
+it('only allows Pescadero to supply owner-written course blurbs', () => {
+  expect(ownerBlurbCourseIds).toEqual(['pescadero']);
 });

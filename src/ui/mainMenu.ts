@@ -1,7 +1,7 @@
 import { uiSound, type UiSound } from '../seasonPicker/navigation';
 import { createMenu, menuItems, reduceMenu, type MenuAction } from '../seasonPicker/menu';
 import { sponsorRail } from './clubSponsors';
-import { howToOpen } from './howToCard';
+import { overlayOpen } from './overlay';
 import { el } from './dom';
 import { menuCopy } from './menuCopy.placeholder';
 import './mainMenu.css';
@@ -13,6 +13,7 @@ export function mountMainMenu(
   onSound?: (sound: UiSound) => void,
   onBack?: () => void,
   entry: 'menu' | 'picker' = 'menu',
+  onView?: (view: 'menu' | 'picker') => void,
 ): void {
   let state = createMenu();
   if (entry === 'picker') state = reduceMenu(state, { type: 'select' });
@@ -61,6 +62,7 @@ export function mountMainMenu(
     for (const part of pickerParts) part.hidden = showing;
     items.forEach((item, i) => item.setAttribute('aria-current', String(i === state.selected)));
     status.textContent = state.status;
+    onView?.(state.view);
   }
   function act(action: MenuAction, keyboard = false): void {
     const before = state.view;
@@ -86,7 +88,7 @@ export function mountMainMenu(
   const onKey = (e: KeyboardEvent): void => {
     if (
       !screen.isConnected ||
-      howToOpen() ||
+      overlayOpen() ||
       screen.querySelector('[role="dialog"]') ||
       e.ctrlKey ||
       e.metaKey ||

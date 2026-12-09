@@ -102,7 +102,12 @@ describe("the club's sponsors panel", () => {
   it('closes on a press of the dim around it', () => {
     const { host, button } = mount();
     button.click();
-    host.querySelector<HTMLElement>('.club-sponsors-dim')!.click();
+    const layer = host.querySelector<HTMLElement>('.club-sponsors-dim')!;
+    layer.click();
+    expect(host.querySelector('[role="dialog"]')).not.toBeNull();
+    layer.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    layer.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    layer.click();
     expect(host.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -218,4 +223,15 @@ describe('sponsor destinations', () => {
         expect(SPONSOR_LINKS[name]).toBeUndefined();
     }
   });
+});
+
+it('keeps a panel open when a backdrop press ends on its card', () => {
+  const { host, button } = mount();
+  button.click();
+  const layer = host.querySelector<HTMLElement>('.club-sponsors-dim')!;
+  const panel = host.querySelector<HTMLElement>('.club-sponsors')!;
+  layer.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  panel.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  layer.click();
+  expect(panel.isConnected).toBe(true);
 });

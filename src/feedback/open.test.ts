@@ -57,3 +57,15 @@ describe('openFeedback', () => {
     expect(root.isConnected).toBe(false);
   });
 });
+
+it('restores the opener from before the lazy import, even if focus moves during loading', async () => {
+  const opener = document.createElement('button'),
+    other = document.createElement('button');
+  document.body.append(opener, other);
+  opener.focus();
+  const opening = openFeedback(context(() => undefined));
+  other.focus();
+  await opening;
+  document.querySelector<HTMLButtonElement>('.fb-close')!.click();
+  expect(document.activeElement).toBe(opener);
+});

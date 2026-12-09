@@ -1,3 +1,4 @@
+import { courseDefinition } from '../track/courses';
 import { placeholderBlurbs } from './blurbs.placeholder';
 import data from './calendar.data.json';
 import type { CourseId } from '../track/course';
@@ -82,7 +83,18 @@ export function validateCalendar(value: unknown): readonly Race[] {
   return value as Race[];
 }
 
+/** Only these courses have owner-written picker copy. */
+export const ownerBlurbCourseIds: readonly CourseId[] = ['pescadero'];
+
 export const calendar = validateCalendar(
-  data.map((r) => ({ ...r, blurb: placeholderBlurbs[r.id] ?? '' })),
+  data.map((r) => ({
+    ...r,
+    blurb:
+      (ownerBlurbCourseIds.includes(r.courseId as CourseId)
+        ? courseDefinition(r.courseId as CourseId).labels.blurb
+        : '') ||
+      placeholderBlurbs[r.id] ||
+      '',
+  })),
 );
 export const FEATURED_RACE_ID = 'winters-road-race';

@@ -16,6 +16,9 @@ import {
 } from './score';
 
 export interface Backend {
+  /** Replace synth nodes while retaining the gesture-unlocked AudioContext. */
+  replaceTune?(tune: Tune): Backend;
+  setMusicLevel?(db: number, seconds: number): void;
   /** Start the loop from the top, replacing any loop already scheduled. */
   scheduleLoop(events: readonly ScoreEvent[]): void;
   stopLoop(): void;
@@ -65,6 +68,8 @@ export interface EngineDeps {
 }
 
 export interface AudioEngine {
+  setMusicLevel(db: number, seconds: number): void;
+  readonly musicState: MusicState;
   start(): Promise<boolean>;
   startMusic(): void;
   stopMusic(): void;
@@ -110,6 +115,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   let disposed = false;
   let unsubscribe: (() => void) | null = null;
 
+  let level = 0;
   let muted = false;
   let musicOff = false;
   /** The game's own pause; the page being hidden is a second, separate reason to be quiet. */
@@ -222,6 +228,7 @@ export function createEngine(deps: EngineDeps): AudioEngine {
           }
           backend = loaded;
           guarded((b) => {
+            b.setMusicLevel?.(level, 0);
             if (muted) b.setMuted(true);
             if (musicOff) b.setMusicOff(true);
             if (held || deps.visibility?.hidden()) b.setPaused(true);
@@ -253,6 +260,13 @@ export function createEngine(deps: EngineDeps): AudioEngine {
   };
 
   const engine: AudioEngine = {
+    get musicState() {
+      return music;
+    },
+    setMusicLevel(db, seconds) {
+      level = db;
+      guarded((b) => b.setMusicLevel?.(db, seconds));
+    },
     get muted() {
       return muted;
     },
@@ -272,7 +286,23 @@ export function createEngine(deps: EngineDeps): AudioEngine {
       } catch {
         /* best effort */
       }
-      if (backend && wanted !== tune) retire(backend);
+      if (backend && wanted !== tune) {
+        if (backend.replaceTune) {
+          try {
+            haltMusic(backend);
+            backend = backend.replaceTune(wanted);
+            tune = wanted;
+            bpm = tune.targetBpm(grade);
+            sentBpm = NaN;
+            backend.setMusicLevel?.(level, 0);
+            backend.setMuted(muted);
+            backend.setMusicOff(musicOff);
+            backend.setPaused(held || (deps.visibility?.hidden() ?? false));
+          } catch {
+            retire(backend);
+          }
+        } else retire(backend);
+      }
       if (backend) return Promise.resolve(true);
       // A load still pending for another tune is the wrong one: let it go (its late result is
       // abandoned) and begin the right one now, inside this gesture.

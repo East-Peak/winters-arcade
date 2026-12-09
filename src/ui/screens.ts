@@ -1,3 +1,5 @@
+import type { TitleMusic } from '../audio/titleMusic';
+import { overlayOpen } from './overlay';
 import type { UiSound } from '../seasonPicker/navigation';
 import type { CourseRules } from '../game/courseRules';
 import { seasonTitle } from './seasonTitle';
@@ -34,6 +36,7 @@ export interface CourseChoice extends CourseRules {
 }
 
 export interface ScreenHandlers {
+  titleMusic?: TitleMusic;
   titleEntry?: 'menu' | 'picker';
   onChangeRace?(): void;
   onUiSound?(sound: UiSound): void;
@@ -197,6 +200,7 @@ function listenWhileShown(
         return;
       }
       wasShown = true;
+      if (type === 'keydown' && overlayOpen()) return;
       fn(event);
     };
     return [target, type, heard] as const;

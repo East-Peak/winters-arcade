@@ -436,3 +436,38 @@ function setupForLink(): { root: HTMLElement } {
   );
   return { root };
 }
+
+it('dismisses only an empty form after both press and release on the backdrop', () => {
+  const f = setup();
+  const layer = f.q<HTMLElement>('.feedback');
+  const press = (node: HTMLElement) =>
+    node.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  layer.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  layer.click();
+  expect(f.onClose).not.toHaveBeenCalled();
+  press(f.q('form'));
+  layer.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  layer.click();
+  expect(f.onClose).not.toHaveBeenCalled();
+  f.type('draft');
+  press(layer);
+  layer.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  layer.click();
+  expect(f.onClose).not.toHaveBeenCalled();
+  f.type('');
+  f.q<HTMLInputElement>('#fb-contact').value = 'a@b.com';
+  press(layer);
+  layer.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  layer.click();
+  expect(f.onClose).not.toHaveBeenCalled();
+  f.q<HTMLInputElement>('#fb-contact').value = '';
+  press(layer);
+  layer.dispatchEvent(new Event('pointercancel'));
+  layer.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  layer.click();
+  expect(f.onClose).not.toHaveBeenCalled();
+  press(layer);
+  layer.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  layer.click();
+  expect(f.onClose).toHaveBeenCalledOnce();
+});

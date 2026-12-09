@@ -318,6 +318,7 @@ class ToneBackend implements Backend {
   private readonly nodes: ToneModule.ToneAudioNode[] = [];
 
   private readonly muteGain: ToneModule.Gain;
+  private readonly musicLevel: ToneModule.Gain;
   private readonly duck: ToneModule.Gain;
   private readonly musicCut: ToneModule.Gain;
   /** The player's music switch: all seven score parts pass through it; one-shots and the heart do not. */
@@ -364,7 +365,8 @@ class ToneBackend implements Backend {
     out.chain(limiter, t.getDestination());
     this.muteGain = this.own(new t.Gain(1)).connect(out);
     this.duck = this.own(new t.Gain(1)).connect(this.muteGain);
-    this.musicSwitch = this.own(new t.Gain(1)).connect(this.duck);
+    this.musicLevel = this.own(new t.Gain(1)).connect(this.duck);
+    this.musicSwitch = this.own(new t.Gain(1)).connect(this.musicLevel);
     this.musicCut = this.own(new t.Gain(1)).connect(this.musicSwitch);
     this.shots = this.own(new t.Gain(1)).connect(this.muteGain);
     this.heartBus = this.own(new t.Gain(1)).connect(this.muteGain);
@@ -544,6 +546,13 @@ class ToneBackend implements Backend {
     this.ramp(this.musicCut.gain, muted ? 0 : 1);
   }
 
+  setMusicLevel(db: number, seconds: number): void {
+    const at = this.ctx.currentTime;
+    const gain = this.musicLevel.gain;
+    gain.cancelAndHoldAtTime(at);
+    gain.linearRampToValueAtTime(10 ** (db / 20), at + seconds);
+  }
+
   setMusicOff(off: boolean): void {
     this.ramp(this.musicSwitch.gain, off ? 0 : 1);
   }
@@ -719,7 +728,7 @@ class ToneBackend implements Backend {
     this.ctx.resume().catch(() => {});
   }
 
-  dispose(): void {
+  private disposeNodes(): void {
     try {
       this.hush();
     } catch {
@@ -737,6 +746,15 @@ class ToneBackend implements Backend {
         /* already disposed */
       }
     }
+  }
+
+  replaceTune(tune: Tune): Backend {
+    this.disposeNodes();
+    return new ToneBackend(this.t, this.ctx, tune);
+  }
+
+  dispose(): void {
+    this.disposeNodes();
     // Disposing Tone's context closes the raw one too; nothing may be left running.
     try {
       if (this.t.getContext().rawContext === this.ctx) {

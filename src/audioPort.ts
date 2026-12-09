@@ -25,6 +25,9 @@ export type SoundName =
 
 export interface AudioPort {
   start(): Promise<boolean>;
+  /** Title attenuation/fades on a separate music bus; omitted by silent adapters. */
+  setMusicLevel?(db: number, seconds: number): void;
+  readonly musicState?: 'stopped' | 'playing' | 'cut';
   startMusic(): void;
   stopMusic(): void;
   setTerrain(grade: number): void;

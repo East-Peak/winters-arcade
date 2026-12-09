@@ -663,6 +663,7 @@ describe("the title's Sponsors button", () => {
 it('offers Change race on results by button and Escape', () => {
   const onChangeRace = vi.fn();
   const s = resultsScreen(table, { ...handlers(), onChangeRace });
+  expect(s.querySelector('.screen-close')).toBeNull();
   document.body.append(s);
   const change = [...s.querySelectorAll('button')].find((b) => b.textContent === 'Change race')!;
   expect(change).toBeDefined();
@@ -705,4 +706,19 @@ it('keeps exactly six pause actions with Feedback available', () => {
     'Feedback',
     'Quit to title',
   ]);
+});
+
+it('results ignores window Escape while another modal is open', () => {
+  const onChangeRace = vi.fn();
+  const s = resultsScreen(table, { ...handlers(), onChangeRace });
+  expect(s.querySelector('.screen-close')).toBeNull();
+  document.body.append(s);
+  const modal = document.createElement('div');
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  document.body.append(modal);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  expect(onChangeRace).not.toHaveBeenCalled();
+  modal.remove();
+  s.remove();
 });

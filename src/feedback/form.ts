@@ -1,3 +1,4 @@
+import { dismissOutside } from '../ui/overlay';
 import { el } from '../ui/dom';
 import { captureFrame, type FrameSource } from './capture';
 import './feedback.css';
@@ -73,7 +74,8 @@ export function mountFeedbackForm(
   const image = ctx.frame ? capture(ctx.frame) : null;
   const snapshot = buildSnapshot(ctx.snapshot());
   const openedAt = now();
-  const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const before =
+    ctx.opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
   const message = el('textarea', 'fb-input fb-message');
   message.maxLength = 4000;
@@ -229,6 +231,12 @@ export function mountFeedbackForm(
     ctx.onClose();
     if (before?.isConnected) before.focus({ preventScroll: true });
   }
+
+  dismissOutside(
+    screen,
+    close,
+    () => message.value === '' && contact.value === '' && phase !== 'sending',
+  );
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();

@@ -1,3 +1,5 @@
+import { ownerBlurbCourseIds } from '../seasonPicker/calendar';
+import { courseTune } from '../track/courses';
 import {
   calendarGroups,
   jumpTarget,
@@ -6,12 +8,13 @@ import {
   uiSound,
   type CalendarJump,
 } from '../seasonPicker/navigation';
-import { createHowToCard, howToOpen } from './howToCard';
+import { createHowToCard } from './howToCard';
+import { overlayOpen } from './overlay';
 import { mountMainMenu } from './mainMenu';
 import type { ScreenHandlers } from './screens';
 import { el } from './dom';
 import { ATLAS_RECTS, ATLAS_SIZE } from '../render/podiumAtlas.generated';
-import { LINKS } from './copy';
+import { COPY, LINKS } from './copy';
 import { createPressGate } from './pressGate';
 import {
   courseOptions,
@@ -121,7 +124,10 @@ export function seasonTitle(
   next.setAttribute('aria-label', 'Next race');
   previous.classList.add('race-previous');
   next.classList.add('race-next');
-  const random = button('⚄ RANDOM', 'race-random', chooseRandom);
+  const random = button('', 'race-random', chooseRandom);
+  const dice = el('span', 'race-dice');
+  dice.setAttribute('aria-hidden', 'true');
+  random.append(dice, document.createTextNode(COPY.random));
   random.setAttribute('aria-label', 'Random playable race');
   const navigation = el('div', 'race-navigation', previous, count, random, next);
   const hint = el('p', 'race-key-hint', '← → RACE   ↑ ↓ MONTH   R RANDOM   ENTER PLAY   ESC MENU');
@@ -139,6 +145,26 @@ export function seasonTitle(
     el('div', 'season-footer', help.trigger, footer),
   );
   const screen = el('section', 'screen season-screen', card, help.dialog);
+  const music = handlers.titleMusic;
+  const musicButton = button('♪', 'title-music', () => music?.choice.toggle());
+  musicButton.setAttribute('aria-label', COPY.music);
+  const paintMusic = () => musicButton.setAttribute('aria-pressed', String(!music?.choice.off()));
+  paintMusic();
+  const unsubscribeMusic = music?.choice.onChange(paintMusic);
+  if (music) screen.querySelector('.season-footer')!.append(musicButton);
+  let titleView: 'menu' | 'picker' = handlers.titleEntry ?? 'menu';
+  const previewMusic = () => {
+    const race = highlightedRace(state)!;
+    const selected = courseOptions(race).find(
+      (o) => o.variant === state.selections[race.id]?.variant,
+    );
+    music?.select(titleView, selected ? courseTune(selected.courseId) : undefined);
+  };
+  const gesture = () => {
+    if (screen.isConnected && !overlayOpen()) music?.gesture();
+  };
+  screen.addEventListener('pointerdown', gesture, true);
+  window.addEventListener('keydown', gesture, true);
   const outline = mountOutline(screen, canvas);
   const groups = calendarGroups(state.visible);
   const tickButtons = state.visible.map((race, index) => {
@@ -216,6 +242,7 @@ export function seasonTitle(
     if (!start) return;
     savePicker(state, storage);
     handlers.onLaps?.(selectedShape() === 'point-to-point' ? 1 : start.laps);
+    music?.leave();
     handlers.onStart(start.courseId);
   }
   function act(action: PickerAction, riffle = false): void {
@@ -328,7 +355,13 @@ export function seasonTitle(
       tags,
       el('h2', 'race-name', race.name),
       el('p', 'race-place', presentation.place),
-      el('p', 'race-blurb', race.blurb),
+      el(
+        'p',
+        'race-blurb',
+        handlers.courses.find(
+          (c) => c.id === (option?.courseId ?? race.courseId) && ownerBlurbCourseIds.includes(c.id),
+        )?.labels.blurb || race.blurb,
+      ),
       links,
       controls,
     );
@@ -342,6 +375,7 @@ export function seasonTitle(
       if (changed || course !== handlers.selected()) handlers.onHighlight?.(course);
     }
     help.update(course);
+    previewMusic();
     count.textContent = `${state.highlightedIndex + 1} / ${state.visible.length}`;
     tickButtons.forEach((b, i) => {
       b.setAttribute('aria-current', String(i === state.highlightedIndex));
@@ -354,7 +388,7 @@ export function seasonTitle(
   const onKey = (e: KeyboardEvent): void => {
     if (
       !screen.isConnected ||
-      howToOpen() ||
+      overlayOpen() ||
       screen.classList.contains('menu-visible') ||
       screen.querySelector('[role="dialog"]') ||
       e.ctrlKey ||
@@ -408,6 +442,8 @@ export function seasonTitle(
   const observer = new MutationObserver(() => {
     if (screen.isConnected) return;
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('keydown', gesture, true);
+    unsubscribeMusic?.();
     cancelRiffle();
     outline.stop();
     help.dispose();
@@ -417,6 +453,8 @@ export function seasonTitle(
     if (screen.isConnected) observer.observe(screen.parentNode!, { childList: true });
     else {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', gesture, true);
+      unsubscribeMusic?.();
       cancelRiffle();
       outline.stop();
       help.dispose();
@@ -471,6 +509,10 @@ export function seasonTitle(
     handlers.onUiSound,
     cancelRiffle,
     handlers.titleEntry,
+    (view) => {
+      titleView = view;
+      previewMusic();
+    },
   );
   return screen;
 }

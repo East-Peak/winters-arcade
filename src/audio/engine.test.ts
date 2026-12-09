@@ -815,3 +815,40 @@ describe('changing the tune', () => {
     expect(made).toHaveLength(2);
   });
 });
+
+it('applies the title music level on load and restores the race level independently of the switch', async () => {
+  const b = { ...fakeBackend(), setMusicLevel: vi.fn() };
+  const e = createEngine({ loadBackend: async () => b });
+  e.setMusicLevel(-8, 0);
+  await e.start();
+  e.startMusic();
+  expect(b.setMusicLevel).toHaveBeenLastCalledWith(-8, 0);
+  expect(e.musicState).toBe('playing');
+  e.setMusicLevel(-Infinity, 0.15);
+  expect(b.setMusicLevel).toHaveBeenLastCalledWith(-Infinity, 0.15);
+  e.setMusicLevel(0, 0);
+  expect(b.setMusicLevel).toHaveBeenLastCalledWith(0, 0);
+  e.stopMusic();
+  expect(e.musicState).toBe('stopped');
+});
+
+it('reuses the unlocked backend context for a settled tune swap and reapplies bus settings', async () => {
+  const next = Object.assign(fakeBackend(), { setMusicLevel: vi.fn() });
+  const first = { ...fakeBackend(), replaceTune: vi.fn(() => next) };
+  const loadBackend = vi.fn(async () => first);
+  const e = createEngine({ loadBackend });
+  await e.start();
+  e.startMusic();
+  e.setMusicLevel(-8, 0);
+  e.setMuted(true);
+  e.setMusicOff(true);
+  e.setPaused(true);
+  e.setTune('b');
+  await e.start();
+  e.startMusic();
+  expect(loadBackend).toHaveBeenCalledOnce();
+  expect(first.replaceTune).toHaveBeenCalledWith(TUNES.b);
+  expect(next.loop).toEqual(expandLoopB());
+  expect(next.setMusicLevel).toHaveBeenCalledWith(-8, 0);
+  expect(next.calls).toEqual(expect.arrayContaining(['master:mute', 'musicOff:on', 'paused:true']));
+});

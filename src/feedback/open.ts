@@ -4,6 +4,8 @@ import type { SnapshotSource } from './snapshot';
 
 /** What the page lends the form: its facts, its picture, its errors, and a way to say it is closed. */
 export interface FeedbackContext {
+  /** Captured before loading the form, so focus cannot drift during the import. */
+  opener?: HTMLElement | null;
   snapshot(): SnapshotSource;
   frame?: FrameSource;
   errors: ErrorLog;
@@ -36,6 +38,7 @@ function inertBeside(keep: Element): () => void {
 export async function openFeedback(ctx: FeedbackContext): Promise<void> {
   if (isOpen) return;
   isOpen = true;
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const root = document.createElement('div');
   let restore = (): void => undefined;
   const done = (): void => {
@@ -43,11 +46,12 @@ export async function openFeedback(ctx: FeedbackContext): Promise<void> {
     root.remove();
     isOpen = false;
     ctx.onClose();
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
   };
   try {
     const { mountFeedbackForm } = await import('./form');
     document.body.append(root);
-    mountFeedbackForm(root, { ...ctx, onClose: done });
+    mountFeedbackForm(root, { ...ctx, opener, onClose: done });
     restore = inertBeside(root);
   } catch {
     // The form could not be fetched (offline): the page stays as it was.

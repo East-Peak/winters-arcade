@@ -503,3 +503,34 @@
   border: 2px solid var(--ink);
   border-radius: 50%;
 }
+
+/* Desktop: the card has room, so the pictures are the lesson and the words are captions. */
+@media (min-width: 761px) and (min-height: 481px) {
+  #stage .season-screen .season-help-panel {
+    width: min(980px, calc(100vw - 24px));
+    height: min(720px, calc(100dvh - 24px));
+  }
+  .howto-columns {
+    grid-template-columns: 410px minmax(0, 1fr);
+  }
+  .howto-keyboard {
+    zoom: 1.2;
+  }
+  .howto-lesson {
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: 20px;
+    min-height: 78px;
+  }
+  .howto-picture {
+    zoom: 1.75;
+  }
+  .howto-labels {
+    font-size: 20px;
+  }
+  .howto-labels strong {
+    font: 20px/1.1 var(--display);
+  }
+  .howto-lessons {
+    gap: 10px;
+  }
+}

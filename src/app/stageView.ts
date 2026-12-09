@@ -1,3 +1,4 @@
+import type { TitleMusic } from '../audio/titleMusic';
 import type { Result } from '../game/race';
 import type { TouchControls } from '../input';
 import type { LabelSink, PodiumEntry } from '../render/scene';
@@ -11,6 +12,7 @@ import { pauseScreen, resultsScreen, titleScreen } from '../ui/screens';
 import type { GameView } from './game';
 
 export interface StageViewParts {
+  titleMusic?: TitleMusic;
   /** Where screens go: the title, the pause menu, the podium, the results. */
   screens: HTMLElement;
   hud: Pick<Hud, 'setVisible' | 'reset'>;
@@ -67,9 +69,12 @@ export function createStageView(parts: StageViewParts): GameView {
       bubble.hide();
       hud.reset();
       readouts.reset();
-      screens.replaceChildren(titleScreen(handlers));
+      screens.replaceChildren(
+        titleScreen({ ...handlers, ...(parts.titleMusic && { titleMusic: parts.titleMusic }) }),
+      );
     },
     race() {
+      parts.titleMusic?.leave();
       dropPodium();
       hideStage();
       screens.replaceChildren();

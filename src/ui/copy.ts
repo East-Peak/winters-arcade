@@ -103,6 +103,8 @@ export const boostText = (course: CourseId, touch: boolean): string =>
   `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. Win them at ${BOOST_WHERE[course]}.${touch ? '' : BOOST_ZONES[course]}`;
 
 export const COPY = {
+  music: 'Music',
+  random: 'RANDOM',
   title: 'Winters Road Race: The Game',
   /** The title logo: the race in the big letters, the tag line under it. */
   logo: { race: 'Winters Road Race', tag: 'The Game' },

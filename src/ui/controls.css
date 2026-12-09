@@ -19,6 +19,7 @@
     .lap-choice,
     .race-random,
     .race-menu,
+    .title-music,
     .race-info,
     .race-register,
     .club-sponsors-btn,
@@ -52,6 +53,7 @@
     .lap-choice,
     .race-random,
     .race-menu,
+    .title-music,
     .race-info,
     .race-register,
     .club-sponsors-btn,
@@ -157,4 +159,14 @@
 /* The old title's help toggle has no place here: the footer's How to play replaces it. */
 #stage .season-screen .season-card > .howto-toggle {
   display: none !important;
+}
+
+#stage .season-screen .season-card .title-music {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+#stage .season-screen .title-music[aria-pressed='false'] {
+  text-decoration: line-through;
 }

@@ -306,28 +306,48 @@
 }
 @media (min-width: 901px) and (min-height: 481px) {
   .season-heading {
-    padding-right: 100px;
+    padding-right: 64px;
   }
-  .race-stage {
-    margin-inline: 72px;
+  .season-screen:not(.menu-visible) .race-stage {
+    margin: 0;
   }
-  .race-navigation {
-    display: contents;
+  .season-screen:not(.menu-visible) .race-navigation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px auto 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    height: 44px;
   }
-  .race-navigation .race-arrow {
-    position: absolute;
-    top: 230px;
+  .season-screen .race-navigation .race-menu {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
   }
-  .race-navigation .race-previous {
-    left: 0;
+  .season-screen .race-navigation .race-previous {
+    grid-column: 2;
+    grid-row: 1;
   }
-  .race-navigation .race-next {
-    right: 0;
+  .season-screen .race-navigation .race-count {
+    grid-column: 3;
+    grid-row: 1;
   }
-  .race-count {
-    position: absolute;
-    right: 0;
-    top: 8px;
+  .season-screen .race-navigation .race-next {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .season-screen .race-navigation .race-random {
+    grid-column: 5;
+    grid-row: 1;
+    justify-self: end;
+    height: 44px;
+  }
+  .season-screen .race-navigation .race-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  .season-screen:not(.menu-visible) .race-outline {
+    height: clamp(240px, 38vh, 340px);
   }
 }
 /* Compact controls share a single footer row, including Sponsors. The full CTA wraps. */
@@ -586,5 +606,81 @@
   }
   .menu-visible .season-heading .presenter {
     margin-top: 8px;
+  }
+}
+
+/* Keep the colon's trailing text space inside its atomic inline box. */
+.season-screen:not(.menu-visible) .season-heading .title-colon {
+  white-space: pre;
+}
+
+.title-music {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.race-dice {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0.5em;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at 25% 25%, currentColor 0 1.5px, transparent 2px),
+    radial-gradient(circle at 75% 25%, currentColor 0 1.5px, transparent 2px),
+    radial-gradient(circle at 50% 50%, currentColor 0 1.5px, transparent 2px),
+    radial-gradient(circle at 25% 75%, currentColor 0 1.5px, transparent 2px),
+    radial-gradient(circle at 75% 75%, currentColor 0 1.5px, transparent 2px);
+}
+@keyframes dice-roll {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-18deg);
+  }
+  70% {
+    transform: rotate(18deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .race-random:hover .race-dice {
+    animation: dice-roll 200ms ease-in-out;
+  }
+  .race-random[aria-busy='true'] .race-dice {
+    animation: dice-roll 200ms ease-in-out infinite;
+  }
+}
+@media (max-width: 900px), (max-height: 480px) {
+  .title-music {
+    position: static;
+    grid-column: 5;
+    grid-row: 1;
+  }
+  .season-footer:has(.title-music) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto 44px;
+  }
+}
+
+@media (min-width: 901px) and (min-height: 481px) {
+  .menu-visible .season-footer:has(.title-music) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  }
+  .menu-visible .title-music {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    height: 44px;
+  }
+  .menu-visible .season-footer:has(.title-music) .title-extras {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  #stage .menu-visible .title-extras .btn {
+    height: 44px;
   }
 }

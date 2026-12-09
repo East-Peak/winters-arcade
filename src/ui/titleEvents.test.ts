@@ -521,3 +521,95 @@ it('uses option blips for variant/lap changes and a back blip for MENU', () => {
   click(s, '.race-menu');
   expect(onUiSound).toHaveBeenLastCalledWith('uiBack');
 });
+
+it('wires first title gestures, course previews, the shared music switch, and race handoff', async () => {
+  const h = game();
+  let off = false;
+  const listeners = new Set<() => void>();
+  const music = {
+    select: vi.fn(),
+    gesture: vi.fn(),
+    leave: vi.fn(),
+    suspend: vi.fn(),
+    choice: {
+      off: () => off,
+      toggle: () => {
+        off = !off;
+        listeners.forEach((fn) => fn());
+      },
+      onChange: (fn: () => void) => {
+        listeners.add(fn);
+        return () => {
+          listeners.delete(fn);
+        };
+      },
+    },
+  };
+  h.titleMusic = music;
+  const s = mainTitleScreen(h);
+  document.body.append(s);
+  expect(music.select).toHaveBeenLastCalledWith('menu', 'a');
+  s.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  expect(music.gesture).toHaveBeenCalledOnce();
+  const toggle = s.querySelector<HTMLButtonElement>('.title-music')!;
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  toggle.click();
+  expect(off).toBe(true);
+  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  click(s, '[data-menu-id="single-race"]');
+  jump(s, 'berkeley-hills-road-race');
+  expect(music.select).toHaveBeenLastCalledWith('picker', 'b');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+  expect(music.select).toHaveBeenLastCalledWith('picker', undefined);
+  jump(s, 'pescadero-coastal-classic');
+  expect(s.querySelector('.race-blurb')?.textContent).toBe(
+    'Come for the eye bleeding climb, stay for the garlic bread.',
+  );
+  click(s, '.race-play');
+  expect(music.leave).toHaveBeenCalledOnce();
+});
+
+it('assembled title and capture listeners isolate Sponsors, then restore navigation and focus', async () => {
+  const { listenForGlobalShortcuts } = await import('./globalShortcuts');
+  const h = game(),
+    s = titleScreen(h);
+  document.body.append(s);
+  const mute = vi.fn(),
+    wake = vi.fn(),
+    pause = vi.fn();
+  const stop = listenForGlobalShortcuts(
+    window,
+    () => 'title',
+    pause,
+    mute,
+    wake,
+    () => false,
+  );
+  try {
+    const before = name(s);
+    click(s, '.club-sponsors-btn');
+    const panel = s.querySelector<HTMLElement>('[role="dialog"]')!;
+    for (const key of ['m', 'p', 'ArrowRight', 'r', 'Enter', ' '])
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    expect(mute).not.toHaveBeenCalled();
+    expect(wake).not.toHaveBeenCalled();
+    expect(pause).not.toHaveBeenCalled();
+    expect(name(s)).toBe(before);
+    expect(h.onStart).not.toHaveBeenCalled();
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.activeElement).toBe(s.querySelector('.club-sponsors-btn'));
+    expect(s.classList.contains('menu-visible')).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(name(s)).not.toBe(before);
+  } finally {
+    stop();
+  }
+});
+
+it('keeps the placeholder blurb for unapproved course variants', () => {
+  const s = titleScreen(game());
+  click(s, '[data-variant="cantelow"]');
+  expect(s.querySelector('.race-blurb')?.textContent).toBe(
+    'Orchards, heat and the Cantelow climb.',
+  );
+});

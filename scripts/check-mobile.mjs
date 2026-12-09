@@ -2194,6 +2194,28 @@ async function runProfile(browser, url, profile) {
       'title gesture unlocks audio',
       unlocked.join(', '),
     );
+    const titleMusic = await page.evaluate(() => window.__winters?.music);
+    ledger.check(
+      titleMusic?.state === 'playing' &&
+        !titleMusic.off &&
+        !titleMusic.silenced &&
+        !titleMusic.muted,
+      scope,
+      'title music playing after gesture',
+      JSON.stringify(titleMusic),
+    );
+    await page.locator('.title-music').click();
+    await page.waitForTimeout(100);
+    const musicOff = await page.evaluate(() => window.__winters?.music);
+    ledger.check(
+      musicOff?.off === true &&
+        musicOff.state === 'stopped' &&
+        (await page.locator('.title-music').getAttribute('aria-pressed')) === 'false',
+      scope,
+      'title music toggle silences music',
+      JSON.stringify(musicOff),
+    );
+    await page.locator('.title-music').click();
     await page.keyboard.press('Escape');
     ledger.check(
       await page.locator('.menu-visible').isVisible(),

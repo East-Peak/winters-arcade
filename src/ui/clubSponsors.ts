@@ -1,3 +1,4 @@
+import { dismissOutside } from './overlay';
 import { ATLAS_RECTS, ATLAS_SIZE } from '../render/podiumAtlas.generated';
 import { clubSponsors, type Roster } from '../track/courses/sponsors';
 import { COPY, LINKS } from './copy';
@@ -115,9 +116,7 @@ export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
       for (const [key, value] of Object.entries(palette))
         panel.style.setProperty(`--club-${key}`, value);
     const layer = el('div', 'club-sponsors-dim', panel);
-    layer.addEventListener('click', (event) => {
-      if (event.target === layer) close();
-    });
+    dismissOutside(layer, close);
     // Its keys are its own while it is open: the screen behind never hears them.
     layer.addEventListener('keydown', (event) => {
       event.stopPropagation();
@@ -136,6 +135,7 @@ export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
         }
       }
     });
+    layer.addEventListener('keyup', (event) => event.stopPropagation());
     dim = layer;
     mount.append(layer);
     button.setAttribute('aria-expanded', 'true');
