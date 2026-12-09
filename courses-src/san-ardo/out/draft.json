@@ -1,0 +1,371 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "9b26d7c92ee77138178f7372f4149f1925a7fa7f6862890d392f502f3d38d45e",
+    "courseSha256": "e33831da7ff94af93c6bc4a22136806fb979dbe44a6a4db75d78d1726644e550"
+  },
+  "id": "san-ardo",
+  "event": {
+    "name": "San Ardo Road Race",
+    "promoter": "Velo Promo and Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "San Ardo, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_94069e1bb77a4112a531e116de8ae86b.pdf"
+  },
+  "direction": "clockwise",
+  "lapRealM": 36634,
+  "lapGameM": 4760,
+  "sectors": [
+    {
+      "name": "start-cattlemans",
+      "gameStart": 0,
+      "gameEnd": 100,
+      "realStartM": 0,
+      "realEndM": 579,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "paris-valley-climb",
+      "gameStart": 100,
+      "gameEnd": 600,
+      "realStartM": 579,
+      "realEndM": 3058,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "paris-valley-rollers",
+      "gameStart": 600,
+      "gameEnd": 1250,
+      "realStartM": 3058,
+      "realEndM": 8370,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "paris-valley-north",
+      "gameStart": 1250,
+      "gameEnd": 2120,
+      "realStartM": 8370,
+      "realEndM": 15452,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "lockwood-san-lucas",
+      "gameStart": 2120,
+      "gameEnd": 2680,
+      "realStartM": 15452,
+      "realEndM": 20039,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cattlemans-return",
+      "gameStart": 2680,
+      "gameEnd": 4660,
+      "realStartM": 20039,
+      "realEndM": 36151,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "into-town",
+      "gameStart": 4660,
+      "gameEnd": 4760,
+      "realStartM": 36151,
+      "realEndM": 36634,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "paris-valley-climb",
+      "name": "Paris Valley Road, the finish drag and the rise beyond",
+      "densityM": 300,
+      "gameM": 500,
+      "floor": "decisive climb"
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 0
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 140,
+      "to": 240
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 292
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 600,
+      "label": "KOM · PARIS VALLEY ROAD CLIMB"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 880,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2060,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 2680
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 3260,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3860,
+      "d": 2.8
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 4360,
+      "handUp": 4510,
+      "end": 4660
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "start-cattlemans",
+      "name": "Start and Cattlemans Road to the river",
+      "kind": "rolling"
+    },
+    {
+      "id": "paris-valley-climb",
+      "name": "Paris Valley Road, the finish drag and the rise beyond",
+      "kind": "climb"
+    },
+    {
+      "id": "paris-valley-rollers",
+      "name": "Paris Valley Road, rollers",
+      "kind": "rolling"
+    },
+    {
+      "id": "paris-valley-north",
+      "name": "Paris Valley Road, north",
+      "kind": "false-flat"
+    },
+    {
+      "id": "lockwood-san-lucas",
+      "name": "Lockwood-San Lucas Road and Highway 198, the north end",
+      "kind": "rolling"
+    },
+    {
+      "id": "cattlemans-return",
+      "name": "Cattlemans Road south, the long return",
+      "kind": "false-flat"
+    },
+    {
+      "id": "into-town",
+      "name": "Into San Ardo",
+      "kind": "rolling"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "paris-valley-climb",
+      "name": "Paris Valley Road climb",
+      "footM": 579.4481546572935,
+      "summitM": 3058.198594024604
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "salinas-river",
+      "name": "Salinas River crossing",
+      "realM": 579.4481546572935
+    },
+    {
+      "id": "highway-198-bridge",
+      "name": "Bridge at the north end, Highway 198",
+      "realM": 19636.85413005272
+    }
+  ],
+  "metresPerMile": 1609.5782073813707,
+  "skipped": [
+    "prime: room for 1 of 2 in the rolling stretches",
+    "Early pad: no clear 100 m within 300 m of 450"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 1529.099297012302,
+    "gameM": 292,
+    "lapLineGameM": 4760
+  },
+  "corners": [
+    {
+      "realM": 2600,
+      "gameM": 508,
+      "turnDeg": 65
+    },
+    {
+      "realM": 3000,
+      "gameM": 588,
+      "turnDeg": -67
+    },
+    {
+      "realM": 4100,
+      "gameM": 728,
+      "turnDeg": 78
+    },
+    {
+      "realM": 5000,
+      "gameM": 838,
+      "turnDeg": -72
+    },
+    {
+      "realM": 17600,
+      "gameM": 2382,
+      "turnDeg": 88
+    },
+    {
+      "realM": 20100,
+      "gameM": 2687,
+      "turnDeg": 77
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 1529.099297012302,
+      "gameM": 292
+    },
+    "feed": {
+      "realM": 36151.12653778559,
+      "gameM": 4660
+    },
+    "section:start-cattlemans:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:start-cattlemans:end": {
+      "realM": 579.4481546572935,
+      "gameM": 100
+    },
+    "section:paris-valley-climb:start": {
+      "realM": 579.4481546572935,
+      "gameM": 100
+    },
+    "section:paris-valley-climb:end": {
+      "realM": 3058.198594024604,
+      "gameM": 600
+    },
+    "section:paris-valley-rollers:start": {
+      "realM": 3058.198594024604,
+      "gameM": 600
+    },
+    "section:paris-valley-rollers:end": {
+      "realM": 8369.806678383127,
+      "gameM": 1250
+    },
+    "section:paris-valley-north:start": {
+      "realM": 8369.806678383127,
+      "gameM": 1250
+    },
+    "section:paris-valley-north:end": {
+      "realM": 15451.950790861158,
+      "gameM": 2120
+    },
+    "section:lockwood-san-lucas:start": {
+      "realM": 15451.950790861158,
+      "gameM": 2120
+    },
+    "section:lockwood-san-lucas:end": {
+      "realM": 20039.248681898065,
+      "gameM": 2680
+    },
+    "section:cattlemans-return:start": {
+      "realM": 20039.248681898065,
+      "gameM": 2680
+    },
+    "section:cattlemans-return:end": {
+      "realM": 36151.12653778559,
+      "gameM": 4660
+    },
+    "section:into-town:start": {
+      "realM": 36151.12653778559,
+      "gameM": 4660
+    },
+    "section:into-town:end": {
+      "realM": 36634,
+      "gameM": 4760
+    },
+    "climb:paris-valley-climb:foot": {
+      "realM": 579.4481546572935,
+      "gameM": 100
+    },
+    "climb:paris-valley-climb:summit": {
+      "realM": 3058.198594024604,
+      "gameM": 600
+    },
+    "landmark:salinas-river": {
+      "realM": 579.4481546572935,
+      "gameM": 100
+    },
+    "landmark:highway-198-bridge": {
+      "realM": 19636.85413005272,
+      "gameM": 2631
+    },
+    "junction:cattlemans-road": {
+      "realM": 20039.248681898065,
+      "gameM": 2680
+    }
+  }
+}
