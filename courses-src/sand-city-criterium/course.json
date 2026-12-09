@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "sand-city-criterium",
+  "units": "meters",
+  "race": {
+    "date": "09-05"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads (Map data © OpenStreetMap contributors, Open Database License 1.0) with heights from the USGS 3D Elevation Program (public domain); built 2026-12-08. Streets in the organizer's street-name map: Ortiz Ave, Contra Costa St, Elder Ave, Catalina St, Ortiz Ave, Contra Costa St, California Ave, Hickory St, Redwood Ave, Holly St, back to Ortiz Ave (2023 map image; the map has no arrows, so the direction is ours). See SOURCES.md.",
+    "organizer-page": "mbrt.bike/sand-city-crit/ (the organizer's page: just over 1 km, 10 turns), read 2026-12-08",
+    "calendar-notes": "2027 date and promoter from the NCNCA event list, in the winters-arcade-calendar research notes (calendar-2027.json, criteriums.md), 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1122.5,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Ortiz Avenue, Sand City",
+    "at": 0,
+    "source": "gpx",
+    "note": "The organizer's start and finish are on Ortiz Ave (SOURCES.md); the street number differs between notes (625 and 591), so none is given here."
+  },
+  "finish": {
+    "name": "Start and finish line on Ortiz Avenue",
+    "at": 1122.5,
+    "source": "gpx",
+    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed."
+  },
+  "feedZone": {
+    "name": "None on a criterium",
+    "at": 0,
+    "source": "gpx",
+    "note": "Required by the course file format; a criterium has no feed zone and the compiler places none."
+  },
+  "sections": [
+    {
+      "id": "finish-straight",
+      "name": "Finish straight to Turn 1",
+      "from": 0,
+      "to": 264,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "early-turns",
+      "name": "Turns 1 to 4",
+      "from": 264,
+      "to": 579,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "mid-lap-rise",
+      "name": "Mid-lap rise",
+      "from": 579,
+      "to": 815,
+      "kind": "climb",
+      "source": "gpx",
+      "note": "The file climbs from 6 m to 13 m between about 600 m and 800 m (6.7 % over the steepest 300 m). The calendar research notes cite a 6 to 8 percent mid-lap climb from a 2022 race report; the organizer page does not mention a hill."
+    },
+    {
+      "id": "drop-after-rise",
+      "name": "Drop after the rise",
+      "from": 815,
+      "to": 1006,
+      "kind": "descent",
+      "source": "gpx"
+    },
+    {
+      "id": "last-turns",
+      "name": "Last turns to the line",
+      "from": 1006,
+      "to": 1122.5,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Montage Wellness Sand City Criterium",
+    "promoter": "Monterey Bay Racing Team",
+    "promoterArticle": "the",
+    "place": "Sand City, CA",
+    "since": "",
+    "link": "https://mbrt.bike/sand-city-crit/",
+    "source": "organizer-page"
+  },
+  "overrides": []
+}
