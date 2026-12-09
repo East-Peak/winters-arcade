@@ -1,10 +1,12 @@
 import { writeFileSync } from 'node:fs';
-import { Box3, Color, Mesh, MeshLambertMaterial, Ray, Triangle, Vector3 } from 'three';
+import { Box3, Color, FrontSide, Mesh, MeshLambertMaterial, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { motoHelmet } from './motoHelmet';
 import { createRoundMoto } from './motoRound';
 
 const smoked = new Color(0x0a101b);
+const ventColor = new Color(0x151820);
+const trimColor = new Color(0x1c1d22);
 function faces(style: number, far: boolean) {
   const g = motoHelmet(style, far).build();
   const p = g.getAttribute('position');
@@ -18,6 +20,8 @@ function faces(style: number, far: boolean) {
       visor:
         vertices.every((v) => v.y > 0.12 * 1.1 * (1 + 0.2 * style)) &&
         ids.every((i) => c.getX(i) < 0.01 && c.getY(i) < 0.01),
+      vent: ids.every((i) => Math.abs(c.getX(i) - ventColor.r) < 1e-7),
+      trim: ids.every((i) => Math.abs(c.getX(i) - trimColor.r) < 1e-7),
       shell: ids.every((i) => c.getX(i) > 0.5),
     };
   });
@@ -69,11 +73,11 @@ function triangleDistance(a: Triangle, b: Triangle): number {
 
 // Orthographic projection of front-facing triangles, with a depth buffer: count
 // the union, never the hidden white faces underneath the visor or back faces.
-function projection(fs: ReturnType<typeof faces>, side: boolean) {
+function projection(fs: ReturnType<typeof faces>, side: boolean, sign = 1) {
   const n = 160;
   const points = fs.flatMap((f) => [f.triangle.a, f.triangle.b, f.triangle.c]);
   const horizontal = (p: Vector3) => (side ? p.z : p.x);
-  const depth = (p: Vector3) => (side ? -p.x : p.z);
+  const depth = (p: Vector3) => (side ? -sign * p.x : p.z);
   const lo = Math.min(...points.map(horizontal));
   const hi = Math.max(...points.map(horizontal));
   const top = Math.max(...points.map((p) => p.y));
@@ -81,7 +85,7 @@ function projection(fs: ReturnType<typeof faces>, side: boolean) {
   const mask = new Uint8Array(n * n);
   for (const f of fs) {
     const normal = f.triangle.getNormal(new Vector3());
-    if ((side ? normal.x : -normal.z) <= 0) continue;
+    if ((side ? sign * normal.x : -normal.z) <= 0) continue;
     const projected = [f.triangle.a, f.triangle.b, f.triangle.c].map(
       (p) => new Vector3(horizontal(p), p.y, 0),
     );
@@ -99,7 +103,7 @@ function projection(fs: ReturnType<typeof faces>, side: boolean) {
         const k = y * n + x;
         if (d < depths[k]!) {
           depths[k] = d;
-          mask[k] = f.visor ? 2 : 1;
+          mask[k] = f.visor ? 2 : f.vent ? 3 : f.trim ? 4 : 1;
         }
       }
   }
@@ -112,6 +116,9 @@ function projection(fs: ReturnType<typeof faces>, side: boolean) {
     longest = Math.max(longest, run);
   }
   return {
+    areas: [2, 3, 4].map(
+      (id) => (mask.filter((v) => v === id).length * ((hi - lo) * top)) / (n * n),
+    ),
     fraction: visible.length / mask.filter((v) => v > 0).length,
     length: longest / n,
   };
@@ -120,6 +127,26 @@ function projection(fs: ReturnType<typeof faces>, side: boolean) {
 for (const style of [0, 0.5, 1])
   for (const far of [false, true]) {
     describe(`visor style=${style} far=${far}`, () => {
+      it('has outward-wound trim and symmetric visible visor, vent and trim on both sides', () => {
+        const fs = faces(style, far);
+        const left = projection(fs, true, -1);
+        const right = projection(fs, true, 1);
+        for (let i = 0; i < 3; i++) {
+          expect(left.areas[i]).toBeGreaterThan(0);
+          expect(
+            Math.abs(left.areas[i]! - right.areas[i]!) / Math.max(left.areas[i]!, right.areas[i]!),
+          ).toBeLessThanOrEqual(0.02);
+        }
+        expect(left.length).toBeGreaterThanOrEqual(0.3);
+        expect(right.length).toBeGreaterThanOrEqual(0.3);
+        for (const { triangle: t } of fs.filter((f) => f.trim)) {
+          const center = t.getMidpoint(new Vector3());
+          const outward = new Vector3(center.x, 0, center.z);
+          const normal = t.getNormal(new Vector3());
+          if (Math.abs(normal.y) < 0.99) expect(normal.dot(outward)).toBeGreaterThan(0);
+          else expect(normal.y).toBeLessThan(0); // The collar cap faces down.
+        }
+      });
       it('uses blue-black on every visor face vertex', () => {
         const visor = faces(style, far).filter((f) => f.visor);
         expect(visor.length).toBeGreaterThan(0);
@@ -138,6 +165,7 @@ for (const style of [0, 0.5, 1])
             JSON.stringify({
               front: projection(fs, false),
               side: projection(fs, true),
+              left: projection(fs, true, -1),
               triangles: fs.length,
             }),
           );
@@ -170,6 +198,7 @@ for (const style of [0, 0.5, 1])
 
 it('renders the vertex colors on the actual motorcycle helmet', () => {
   const helmet = createRoundMoto(0.5).ref.getObjectByName('ref') as Mesh;
+  expect((helmet.material as MeshLambertMaterial).side).toBe(FrontSide);
   expect((helmet.material as MeshLambertMaterial).vertexColors).toBe(true);
 });
 

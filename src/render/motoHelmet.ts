@@ -46,12 +46,13 @@ export function motoHelmet(style: number, far = false): Lump {
     },
     color,
   });
-  // Flat neck roll meets the jacket collar exactly, and joins the shell at its rim.
+  // Start at the rim so the first loft step has vertical progress: a coplanar
+  // cap-first step cannot determine outward winding in Lump.loft.
   lump.loft(
     [
-      ring([0, 0, 0, 0], 0x1c1d22),
-      ring([0, 0.078, 0.078, 0.078], 0x1c1d22),
       ring(sections[0], 0x1c1d22),
+      ring([0, 0.078, 0.078, 0.078], 0x1c1d22),
+      ring([0, 0, 0, 0], 0x1c1d22),
     ],
     sides,
   );
