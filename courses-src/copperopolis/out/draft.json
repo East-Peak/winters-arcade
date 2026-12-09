@@ -1,0 +1,486 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "c8c511914deac353ec6c67d23b8925e800ff8de68c0aa3a6245f76da71709cf2",
+    "courseSha256": "5463aa4b6e96a06046c66fdf63873be6e553443bb76001c00fbde3c181ecdb90"
+  },
+  "id": "copperopolis",
+  "event": {
+    "name": "Copperopolis Road Race",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Milton, CA",
+    "since": "",
+    "link": ""
+  },
+  "direction": "counterclockwise",
+  "lapRealM": 35368,
+  "lapGameM": 5400,
+  "sectors": [
+    {
+      "name": "milton-road-approach",
+      "gameStart": 0,
+      "gameEnd": 400,
+      "realStartM": 0,
+      "realEndM": 3218,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "rock-creek-climb",
+      "gameStart": 400,
+      "gameEnd": 1260,
+      "realStartM": 3218,
+      "realEndM": 10298,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "plateau-east",
+      "gameStart": 1260,
+      "gameEnd": 2180,
+      "realStartM": 10298,
+      "realEndM": 17781,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "plateau-west",
+      "gameStart": 2180,
+      "gameEnd": 3260,
+      "realStartM": 17781,
+      "realEndM": 26550,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.4,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "short-climb",
+      "gameStart": 3260,
+      "gameEnd": 3560,
+      "realStartM": 26550,
+      "realEndM": 28240,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "descent",
+      "gameStart": 3560,
+      "gameEnd": 5000,
+      "realStartM": 28240,
+      "realEndM": 33791,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "hunt-road-drag",
+      "gameStart": 5000,
+      "gameEnd": 5100,
+      "realStartM": 33791,
+      "realEndM": 34226,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "hunt-road-to-milton",
+      "gameStart": 5100,
+      "gameEnd": 5400,
+      "realStartM": 34226,
+      "realEndM": 35368,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "short-climb",
+      "name": "The short climb",
+      "densityM": 200,
+      "gameM": 300,
+      "floor": "named climb"
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 100,
+      "handUp": 250,
+      "end": 400
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 600,
+      "to": 700
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 960,
+      "d": 2.8
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 1260,
+      "label": "KOM · ROCK CREEK CLIMB"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2060,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 2260
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2720,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3260,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 3860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 4460,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 4700
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 5100
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "milton-road-approach",
+      "name": "Milton Road and the approach",
+      "kind": "rolling"
+    },
+    {
+      "id": "rock-creek-climb",
+      "name": "Rock Creek Road climb",
+      "kind": "climb"
+    },
+    {
+      "id": "plateau-east",
+      "name": "Salt Spring Valley plateau east",
+      "kind": "rolling"
+    },
+    {
+      "id": "plateau-west",
+      "name": "Plateau rollers back west",
+      "kind": "rolling"
+    },
+    {
+      "id": "short-climb",
+      "name": "The short climb",
+      "kind": "climb"
+    },
+    {
+      "id": "descent",
+      "name": "The fast, twisty descent",
+      "kind": "descent"
+    },
+    {
+      "id": "hunt-road-drag",
+      "name": "Hunt Road drag to the line",
+      "kind": "kicker"
+    },
+    {
+      "id": "hunt-road-to-milton",
+      "name": "Past the line into Milton",
+      "kind": "descent"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "rock-creek-climb",
+      "name": "Rock Creek climb",
+      "footM": 3218.198362147407,
+      "summitM": 10298.234758871702
+    },
+    {
+      "id": "short-climb",
+      "name": "The short climb",
+      "footM": 26550.136487716107,
+      "summitM": 28239.690627843498
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "salt-spring-valley-reservoir",
+      "name": "Salt Spring Valley Reservoir",
+      "realM": 10298.234758871702
+    }
+  ],
+  "metresPerMile": 1609.0991810737034,
+  "skipped": [
+    "prime: room for 1 of 2 in the rolling stretches",
+    "Pad 2: no clear 100 m within 300 m of 4450"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 34225.539581437675,
+    "gameM": 5100,
+    "lapLineGameM": 5400
+  },
+  "corners": [
+    {
+      "realM": 200,
+      "gameM": 25,
+      "turnDeg": 74
+    },
+    {
+      "realM": 600,
+      "gameM": 75,
+      "turnDeg": -71
+    },
+    {
+      "realM": 6100,
+      "gameM": 750,
+      "turnDeg": 72
+    },
+    {
+      "realM": 7000,
+      "gameM": 859,
+      "turnDeg": -83
+    },
+    {
+      "realM": 7500,
+      "gameM": 920,
+      "turnDeg": 90
+    },
+    {
+      "realM": 9000,
+      "gameM": 1102,
+      "turnDeg": 60
+    },
+    {
+      "realM": 11500,
+      "gameM": 1408,
+      "turnDeg": -73
+    },
+    {
+      "realM": 14800,
+      "gameM": 1813,
+      "turnDeg": -71
+    },
+    {
+      "realM": 17800,
+      "gameM": 2182,
+      "turnDeg": -121
+    },
+    {
+      "realM": 21800,
+      "gameM": 2675,
+      "turnDeg": -77
+    },
+    {
+      "realM": 22700,
+      "gameM": 2786,
+      "turnDeg": 101
+    },
+    {
+      "realM": 24000,
+      "gameM": 2946,
+      "turnDeg": 89
+    },
+    {
+      "realM": 24400,
+      "gameM": 2995,
+      "turnDeg": -90
+    },
+    {
+      "realM": 27000,
+      "gameM": 3340,
+      "turnDeg": -86
+    },
+    {
+      "realM": 27200,
+      "gameM": 3375,
+      "turnDeg": 61
+    },
+    {
+      "realM": 28700,
+      "gameM": 3679,
+      "turnDeg": -67
+    },
+    {
+      "realM": 29900,
+      "gameM": 3991,
+      "turnDeg": -72
+    },
+    {
+      "realM": 31900,
+      "gameM": 4509,
+      "turnDeg": -128
+    },
+    {
+      "realM": 32100,
+      "gameM": 4561,
+      "turnDeg": 83
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 34225.539581437675,
+      "gameM": 5100
+    },
+    "feed": {
+      "realM": 3218.198362147407,
+      "gameM": 400
+    },
+    "section:milton-road-approach:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:milton-road-approach:end": {
+      "realM": 3218.198362147407,
+      "gameM": 400
+    },
+    "section:rock-creek-climb:start": {
+      "realM": 3218.198362147407,
+      "gameM": 400
+    },
+    "section:rock-creek-climb:end": {
+      "realM": 10298.234758871702,
+      "gameM": 1260
+    },
+    "section:plateau-east:start": {
+      "realM": 10298.234758871702,
+      "gameM": 1260
+    },
+    "section:plateau-east:end": {
+      "realM": 17780.545950864424,
+      "gameM": 2180
+    },
+    "section:plateau-west:start": {
+      "realM": 17780.545950864424,
+      "gameM": 2180
+    },
+    "section:plateau-west:end": {
+      "realM": 26550.136487716107,
+      "gameM": 3260
+    },
+    "section:short-climb:start": {
+      "realM": 26550.136487716107,
+      "gameM": 3260
+    },
+    "section:short-climb:end": {
+      "realM": 28239.690627843498,
+      "gameM": 3560
+    },
+    "section:descent:start": {
+      "realM": 28239.690627843498,
+      "gameM": 3560
+    },
+    "section:descent:end": {
+      "realM": 33791.082802547775,
+      "gameM": 5000
+    },
+    "section:hunt-road-drag:start": {
+      "realM": 33791.082802547775,
+      "gameM": 5000
+    },
+    "section:hunt-road-drag:end": {
+      "realM": 34225.539581437675,
+      "gameM": 5100
+    },
+    "section:hunt-road-to-milton:start": {
+      "realM": 34225.539581437675,
+      "gameM": 5100
+    },
+    "section:hunt-road-to-milton:end": {
+      "realM": 35368,
+      "gameM": 5400
+    },
+    "climb:rock-creek-climb:foot": {
+      "realM": 3218.198362147407,
+      "gameM": 400
+    },
+    "climb:rock-creek-climb:summit": {
+      "realM": 10298.234758871702,
+      "gameM": 1260
+    },
+    "climb:short-climb:foot": {
+      "realM": 26550.136487716107,
+      "gameM": 3260
+    },
+    "climb:short-climb:summit": {
+      "realM": 28239.690627843498,
+      "gameM": 3560
+    },
+    "landmark:salt-spring-valley-reservoir": {
+      "realM": 10298.234758871702,
+      "gameM": 1260
+    }
+  }
+}
