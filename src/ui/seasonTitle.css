@@ -603,7 +603,7 @@
 }
 
 /* Inline font boxes can extend above a short line box at the notch. */
-.season-screen:not(.menu-visible) .season-heading .title-line {
+.season-screen:not(.menu-visible) .season-heading :is(.title-line, .title-colon) {
   display: inline-block;
 }
 
