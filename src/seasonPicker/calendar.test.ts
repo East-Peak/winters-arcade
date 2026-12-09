@@ -12,6 +12,7 @@ describe('season calendar', () => {
     ]);
     expect(calendar.filter((r) => r.courseId).map((r) => [r.id, r.courseId])).toEqual([
       ['berkeley-hills-road-race', 'berkeley'],
+      ['pescadero-coastal-classic', 'pescadero'],
       ['winters-road-race', 'winters'],
     ]);
     expect(calendar.find((r) => r.id === 'berkeley-hills-road-race')?.ringId).toBe(

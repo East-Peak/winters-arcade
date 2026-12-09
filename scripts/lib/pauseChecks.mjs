@@ -341,7 +341,8 @@ export async function checkPauseTouch({ browser, url, profile, ledger }) {
       title ? `mode ${title.mode}, title card shown` : 'never reached the title',
     );
     await sleep(MENU_SETTLE_MS);
-    const start = await page.locator('button.choice.selected').boundingBox();
+    await page.locator('[data-menu-id="single-race"]').tap();
+    const start = await page.locator('button.race-play').boundingBox();
     await page.touchscreen.tap(start.x + start.width / 2, start.y + start.height / 2);
     const again = await until(page, (w) => w.mode === 'racing' && w.screen === 'racing', 3000);
     ledger.check(

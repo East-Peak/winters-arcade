@@ -104,6 +104,8 @@ async function measure(browser, url, { blockFonts, net = NET }) {
       timeout: 60_000,
       polling: 50,
     });
+    await page.locator('[data-menu-id="single-race"]').click();
+    await page.waitForFunction(() => window.__t?.button !== null);
     const t = await page.evaluate(() => ({
       ...window.__t,
       js: performance

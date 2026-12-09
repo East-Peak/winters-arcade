@@ -1,0 +1,104 @@
+import { createMenu, menuItems, reduceMenu, type MenuAction } from '../seasonPicker/menu';
+import { el } from './dom';
+import { menuCopy } from './menuCopy.placeholder';
+import './mainMenu.css';
+
+/** Shares the title frame and footer, retaining the picker DOM and its session state. */
+export function mountMainMenu(screen: HTMLElement, onOpen: (keyboard: boolean) => void): void {
+  let state = createMenu();
+  const card = screen.querySelector<HTMLElement>('.season-card')!;
+  const pickerParts = [...card.children].filter((child) =>
+    child.matches('.race-stage,.race-navigation,.race-ticks'),
+  ) as HTMLElement[];
+  const status = el('p', 'menu-status');
+  status.setAttribute('aria-live', 'polite');
+  const items = menuItems.map((item, index) => {
+    const b = el(
+      'button',
+      'main-menu-item',
+      el('span', 'menu-label', item.label),
+      el(
+        'span',
+        'menu-copy',
+        item.id === 'single-race' ? 'Pick any race on the calendar' : menuCopy[item.id],
+      ),
+    );
+    b.type = 'button';
+    b.dataset['menuId'] = item.id;
+    if (!item.enabled) {
+      b.setAttribute('aria-disabled', 'true');
+      b.append(el('span', 'menu-soon', 'COMING SOON'));
+    }
+    b.addEventListener('focus', () => act({ type: 'highlight', index }));
+    b.addEventListener('click', () => {
+      act({ type: 'highlight', index });
+      act({ type: 'select' });
+    });
+    return b;
+  });
+  const menu = el('nav', 'main-menu', el('h2', 'main-menu-heading', 'MAIN MENU'), ...items, status);
+  menu.setAttribute('aria-label', 'Main menu');
+  card.insertBefore(menu, card.querySelector('.race-stage'));
+  const back = el('button', 'race-menu', '◀ MENU');
+  back.type = 'button';
+  back.addEventListener('click', () => act({ type: 'back' }));
+  card.querySelector('.race-navigation')!.prepend(back);
+  function paint(): void {
+    const showing = state.view === 'menu';
+    screen.classList.toggle('menu-visible', showing);
+    menu.hidden = !showing;
+    for (const part of pickerParts) part.hidden = showing;
+    items.forEach((item, i) => item.setAttribute('aria-current', String(i === state.selected)));
+    status.textContent = state.status;
+  }
+  function act(action: MenuAction, keyboard = false): void {
+    const before = state.view;
+    state = reduceMenu(state, action);
+    paint();
+    if (state.view !== before) {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      if (state.view === 'picker') onOpen(keyboard);
+      else items[state.selected]?.focus({ preventScroll: true });
+    }
+  }
+  const onKey = (e: KeyboardEvent): void => {
+    if (
+      !screen.isConnected ||
+      screen.querySelector('[role="dialog"]') ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey
+    )
+      return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest('input,select,textarea,[contenteditable="true"]')) return;
+    if (state.view === 'picker') {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        act({ type: 'back' });
+      }
+      return;
+    }
+    if (target?.closest('a,button,summary') && !target.closest('.main-menu')) return;
+    const key = e.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'w', 's'].includes(key)) {
+      e.preventDefault();
+      act({ type: 'move', step: key === 'arrowup' || key === 'w' ? -1 : 1 });
+      items[state.selected]?.focus({ preventScroll: true });
+    } else if ((key === 'enter' || key === ' ') && !e.repeat) {
+      e.preventDefault();
+      act({ type: 'select' }, true);
+    }
+  };
+  window.addEventListener('keydown', onKey);
+  const observer = new MutationObserver(() => {
+    if (screen.isConnected) return;
+    window.removeEventListener('keydown', onKey);
+    observer.disconnect();
+  });
+  queueMicrotask(() => {
+    if (screen.isConnected) observer.observe(screen.parentNode!, { childList: true });
+    else window.removeEventListener('keydown', onKey);
+  });
+  paint();
+}

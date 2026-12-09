@@ -49,7 +49,10 @@ describe('picker navigation and filters', () => {
     expect(id(step(s, { type: 'set-filter', filter: 'road' }))).toBe(FEATURED_RACE_ID);
     expect(id(step(s, { type: 'set-filter', filter: 'criterium' }))).toBe('winters-criterium');
     const playable = step(s, { type: 'set-filter', filter: 'playable' }, context);
-    expect(playable.visible.map((r) => r.id)).toEqual([FEATURED_RACE_ID]);
+    expect(playable.visible.map((r) => r.id)).toEqual([
+      'pescadero-coastal-classic',
+      FEATURED_RACE_ID,
+    ]);
     expect(jump(playable, berkeley)).toEqual(playable);
     expect(
       step(s, { type: 'set-filter', filter: 'circuit' }).visible.every((r) => r.kind === 'circuit'),
@@ -69,7 +72,9 @@ describe('picker navigation and filters', () => {
   it('chooses another playable race deterministically, within the filter', () => {
     const s = createPicker();
     expect(id(step(s, { type: 'choose-for-me' }, { random: () => 0 }))).toBe(berkeley);
-    expect(step(s, { type: 'choose-for-me' }, { ...context, random: () => 0 })).toEqual(s);
+    expect(id(step(s, { type: 'choose-for-me' }, { ...context, random: () => 0 }))).toBe(
+      'pescadero-coastal-classic',
+    );
     const coming = jump(s, 'cal-aggie-criterium');
     expect(id(step(coming, { type: 'choose-for-me' }, { random: () => 0 }))).toBe(berkeley);
     expect(id(step(coming, { type: 'choose-for-me' }, { random: () => 0.999 }))).toBe(

@@ -239,6 +239,10 @@ async function runProfile(browser, url, profile) {
 
     // ---- Title, Start, race HUD ----
     await page.goto(`${url}${forCourse(`?probe&silent&seed=${SEED}`)}`, { waitUntil: 'load' });
+    await page
+      .locator('[data-menu-id="single-race"]')
+      .waitFor({ state: 'visible', timeout: WAIT_MS });
+    await tap(page, '[data-menu-id="single-race"]');
     const start = page.locator('button.race-play');
     await start.waitFor({ state: 'visible', timeout: WAIT_MS });
     ledger.check(

@@ -1,3 +1,4 @@
+import { mountMainMenu } from './mainMenu';
 import type { ScreenHandlers } from './screens';
 import { el } from './dom';
 import { COPY, boostText } from './copy';
@@ -105,17 +106,29 @@ export function seasonTitle(
     if (tick) ticks.scrollLeft = tick.offsetLeft - (ticks.clientWidth - tick.offsetWidth) / 2;
   }
   queueMicrotask(revealTick);
+  function selectedShape() {
+    const race = highlightedRace(state)!;
+    const option = courseOptions(race).find(
+      (o) => o.variant === state.selections[race.id]?.variant,
+    );
+    const ringId = option?.courseId === 'slice' ? 'slice' : race.ringId;
+    return (
+      handlers.courses.find((c) => c.id === option?.courseId)?.shape ??
+      (ringId ? ringFor(ringId)?.shape : undefined)
+    );
+  }
   function start(): void {
     const { start } = reducePicker(state, { type: 'confirm' });
     if (!start) return;
     savePicker(state, storage);
-    handlers.onLaps?.(start.laps);
+    handlers.onLaps?.(selectedShape() === 'point-to-point' ? 1 : start.laps);
     handlers.onStart(start.courseId);
   }
   function act(action: PickerAction): void {
     const focused = plate.contains(document.activeElement) ? document.activeElement : null;
     const variant = focused?.getAttribute('data-variant');
     const label = focused?.getAttribute('aria-label');
+    if (action.type === 'set-laps' && selectedShape() === 'point-to-point') return;
     state = reducePicker(state, action).state;
     savePicker(state, storage);
     render(action.type === 'left' ? -1 : 1, true);
@@ -136,7 +149,7 @@ export function seasonTitle(
     const option = options.find((o) => o.variant === selected?.variant);
     const ringId = option?.courseId === 'slice' ? 'slice' : race.ringId;
     const ring = ringId ? ringFor(ringId) : null;
-    const shape = ring?.shape;
+    const shape = selectedShape();
     const presentation = racePresentation(race, ring);
     const { banner } = presentation;
     canvas.setAttribute(
@@ -226,9 +239,11 @@ export function seasonTitle(
   }
   render(1, false);
   const gate = createPressGate({ mashKey: /^(Space| )$/ });
+  let keyboardEntry = false;
   const onKey = (e: KeyboardEvent): void => {
     if (
       !screen.isConnected ||
+      screen.classList.contains('menu-visible') ||
       screen.querySelector('[role="dialog"]') ||
       e.ctrlKey ||
       e.metaKey ||
@@ -250,7 +265,7 @@ export function seasonTitle(
       (e.key === 'Enter' || e.key === ' ') &&
       !e.repeat &&
       !target?.closest('a,button,summary,[tabindex]') &&
-      gate.open()
+      (keyboardEntry || gate.open())
     ) {
       e.preventDefault();
       start();
@@ -270,6 +285,9 @@ export function seasonTitle(
       window.removeEventListener('keydown', onKey);
       outline.stop();
     }
+  });
+  mountMainMenu(screen, (keyboard) => {
+    keyboardEntry = keyboard;
   });
   return screen;
 }

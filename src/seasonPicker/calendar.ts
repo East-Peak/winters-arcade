@@ -36,7 +36,7 @@ export function validateCalendar(value: unknown): readonly Race[] {
       throw new TypeError('Invalid kind');
     if (!['season', 'bring-it-back', 'tutorial'].includes(r.group as string))
       throw new TypeError('Invalid group');
-    if (![null, 'winters', 'slice', 'berkeley'].includes(r.courseId as string | null))
+    if (![null, 'winters', 'slice', 'berkeley', 'pescadero'].includes(r.courseId as string | null))
       throw new TypeError('Invalid course id');
     if (r.ringId !== null && (typeof r.ringId !== 'string' || !r.ringId))
       throw new TypeError('Invalid ring id');

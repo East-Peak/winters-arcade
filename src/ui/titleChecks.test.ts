@@ -45,3 +45,19 @@ it('measures the season card while allowing only the intentional tick-row horizo
   ).not.toHaveLength(0);
   document.body.replaceChildren();
 });
+it('drives Single Race before PLAY, and cycles the season picker with right arrows', () => {
+  for (const f of [
+    'check-mobile.mjs',
+    'check-phone-smoke.mjs',
+    'check-load.mjs',
+    'play.mjs',
+    'lib/pauseChecks.mjs',
+  ]) {
+    expect(source(f)).toContain('[data-menu-id="single-race"]');
+    expect(source(f)).not.toContain('button.choice');
+  }
+  const mobile = source('check-mobile.mjs');
+  expect(mobile).not.toContain('.title-card .btn.choice');
+  expect(mobile).toContain("page.keyboard.press('ArrowRight')");
+  expect(mobile).toContain('.race-tick.playable');
+});

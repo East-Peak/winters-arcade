@@ -2106,6 +2106,11 @@ async function runProfile(browser, url, profile) {
   try {
     // ---- Title ----
     await page.goto(`${url}${forCourse('?probe')}`, { waitUntil: 'load' });
+    await page.locator('[data-menu-id="single-race"]').waitFor({ state: 'visible' });
+    insets = await insetsOf(page);
+    await checkScreenFit(page, scope, 'main menu', insets, await fontsReady(page, scope));
+    await shot('0-menu');
+    await page.locator('[data-menu-id="single-race"]').click();
     const start = page.locator('button.race-play');
     await start.waitFor({ state: 'visible', timeout: 30_000 });
     const fontNote = await fontsReady(page, scope);
@@ -2147,34 +2152,40 @@ async function runProfile(browser, url, profile) {
     );
     await shot('1-title');
     if (!playthrough) {
-      // Every event can change the options row and footer; check each actual registered event.
-      const eventCount = await page.locator('.title-card .btn.choice').count();
+      // Cycle every calendar entry with the visible arrows; check each playable event.
+      const eventCount = await page.locator('.race-tick').count();
+      const playableCount = await page.locator('.race-tick.playable').count();
+      let checked = 0;
       for (let i = 0; i < eventCount; i++) {
-        const name = await page
-          .locator('.title-card .btn.choice.selected .choice-name')
-          .innerText();
-        await checkScreenFit(page, scope, `title: ${name}`, insets, fontNote);
-        const covered = await page.evaluate(() => {
-          const text = [...document.querySelectorAll('.title-card .wind-line, .title-card .fine')];
-          const options = [...document.querySelectorAll('.title-card .laps .btn')];
-          return text.some((element) => {
-            const a = element.getBoundingClientRect();
-            return options.some((option) => {
-              const b = option.getBoundingClientRect();
-              return (
-                b.width > 0 &&
-                b.height > 0 &&
-                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
-                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
-              );
-            });
+        if (await page.locator('button.race-play').isVisible()) {
+          const name = await page.locator('.race-name').innerText();
+          await checkScreenFit(page, scope, `title: ${name}`, insets, fontNote);
+          const covered = await page.evaluate(() => {
+            const footer = document.querySelector('.season-footer').getBoundingClientRect();
+            return [...document.querySelectorAll('.race-options button, .race-play')].some(
+              (option) => {
+                const b = option.getBoundingClientRect();
+                return (
+                  b.width > 0 &&
+                  b.height > 0 &&
+                  Math.min(footer.right, b.right) - Math.max(footer.left, b.left) > 0.5 &&
+                  Math.min(footer.bottom, b.bottom) - Math.max(footer.top, b.top) > 0.5
+                );
+              },
+            );
           });
-        });
-        ledger.check(!covered, scope, `title: ${name} options clear of footer`);
-        await shot(`1-title-event-${i + 1}`);
-        // Arrows change the pick without starting the race, unlike tapping an event.
-        await page.keyboard.press('ArrowDown');
+          ledger.check(!covered, scope, `title: ${name} options clear of footer`);
+          await shot(`1-title-event-${i + 1}`);
+          checked++;
+        }
+        await page.keyboard.press('ArrowRight');
       }
+      ledger.check(
+        checked === playableCount && checked > 0,
+        scope,
+        'every playable event checked',
+        `${checked}/${playableCount}`,
+      );
       return;
     }
 
