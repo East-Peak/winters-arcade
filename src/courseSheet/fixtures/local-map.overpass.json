@@ -1,0 +1,142 @@
+{
+  "elements": [
+    {
+      "type": "way",
+      "id": 10,
+      "tags": {
+        "natural": "water",
+        "name": "Lake & Pond",
+        "source": "discard"
+      },
+      "geometry": [
+        {
+          "lat": 38,
+          "lon": -122
+        },
+        {
+          "lat": 38,
+          "lon": -121.99
+        },
+        {
+          "lat": 38.001,
+          "lon": -121.99
+        },
+        {
+          "lat": 38.001,
+          "lon": -122
+        },
+        {
+          "lat": 38,
+          "lon": -122
+        }
+      ]
+    },
+    {
+      "type": "way",
+      "id": 12,
+      "tags": {
+        "waterway": "river",
+        "name": "River"
+      },
+      "geometry": [
+        {
+          "lat": 38,
+          "lon": -122
+        },
+        {
+          "lat": 38.002,
+          "lon": -122
+        }
+      ]
+    },
+    {
+      "type": "way",
+      "id": 13,
+      "tags": {
+        "highway": "primary",
+        "name": "Main",
+        "lanes": "2"
+      },
+      "geometry": [
+        {
+          "lat": 38,
+          "lon": -122
+        },
+        {
+          "lat": 38,
+          "lon": -121.99
+        }
+      ]
+    },
+    {
+      "type": "way",
+      "id": 14,
+      "tags": {
+        "highway": "residential"
+      },
+      "geometry": [
+        {
+          "lat": 38.001,
+          "lon": -122
+        },
+        {
+          "lat": 38.001,
+          "lon": -121.99
+        }
+      ]
+    },
+    {
+      "type": "way",
+      "id": 15,
+      "tags": {
+        "highway": "cycleway"
+      },
+      "geometry": [
+        {
+          "lat": 38.002,
+          "lon": -122
+        },
+        {
+          "lat": 38.002,
+          "lon": -121.99
+        }
+      ]
+    },
+    {
+      "type": "relation",
+      "id": 20,
+      "tags": {
+        "natural": "water",
+        "type": "multipolygon",
+        "name": "Reservoir"
+      },
+      "members": [
+        {
+          "role": "outer",
+          "geometry": [
+            {
+              "lat": 38.001,
+              "lon": -122
+            },
+            {
+              "lat": 38.001,
+              "lon": -121.99
+            },
+            {
+              "lat": 38.002,
+              "lon": -121.99
+            },
+            {
+              "lat": 38.002,
+              "lon": -122
+            },
+            {
+              "lat": 38.001,
+              "lon": -122
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

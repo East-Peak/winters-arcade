@@ -205,3 +205,105 @@ filesystem speed, and RAM pressure can change the result. The relation-member
 pass still loads distant members needed to assemble selected relations. Full-state
 runtime, peak memory, and live-server parity still need measurement; use the
 progress counters and deadline on that run.
+
+## Osmium-tool only: local water, coastline, and roads
+
+For a second Mac with `osmium` but no repository dependencies, generate boxes on
+this Mac and copy only the text list to it:
+
+```sh
+npm run --silent courses:bboxes > /tmp/bboxes.txt
+```
+
+This prints one line for each compiled course (both `out/game.json` and
+`out/road.json` exist), sorted by ID. It writes no files itself. The existing
+Overpass queries use `around` corridors, **not bounding boxes**: water 1,000 m,
+coastline 5,000 m, roads 30 m. Boxes use the same rounded, sampled query lines and
+shared layer radii, and the conservative spherical arc envelope already used by
+`osm-extract-layers.py`. They union all three layers, in osmium's
+`minLon,minLat,maxLon,maxLat` order. No race date or hours are needed for boxes.
+
+On the second Mac, in the directory holding `california-latest.osm.pbf` and the
+copied `bboxes.txt`, run these commands. Use new output directories for a new run;
+osmium intentionally refuses to overwrite existing files by default.
+
+```sh
+mkdir -p map-work local-maps
+osmium tags-filter california-latest.osm.pbf \
+  w/highway w/natural=water,coastline r/natural=water w/waterway=river,canal \
+  -o map-work/california-maps.osm.pbf
+
+while read -r id bbox; do
+  osmium extract -s smart -S types=any -b "$bbox" \
+    map-work/california-maps.osm.pbf -o "map-work/$id.osm.pbf" || exit 1
+  osmium tags-filter "map-work/$id.osm.pbf" \
+    w/highway w/natural=water,coastline r/natural=water w/waterway=river,canal \
+    -o "local-maps/$id.osm" || exit 1
+done < bboxes.txt
+wc -c local-maps/*.osm
+```
+
+The first tag filter saves repeated statewide scans of unrelated data. Both
+filters retain referenced objects (do not add `--omit-referenced`). Smart
+extraction completes relations of any type, as well as ways; a simple extraction
+can truncate water polygons. The second filter removes unrelated objects pulled
+in while completing references. The `.osm` extension selects plain OSM XML.
+There is no Node, Python, npm install, or GeoJSON conversion on the second Mac.
+Copy only `local-maps/*.osm` back to this Mac.
+
+Budget roughly 1–30 MB of uncompressed XML per course; dense urban boxes and large
+relations can exceed that. This is an unmeasured planning estimate, not a measured
+California result. `wc -c` above supplies the actual transfer sizes. The test XML
+is under 2 KB. No extract or osmium executable was available in the implementation
+session, so these commands still need their first real extraction run.
+
+On this Mac:
+
+```sh
+npm run course:sheet pescadero -- --local-map /path/to/local-maps --maps-only
+# Attempt every compiled course; record metadata blockers and continue:
+while read -r id bbox; do
+  npm run --silent course:sheet -- "$id" --local-map /path/to/local-maps --maps-only \
+    || printf 'BLOCKED: %s\n' "$id" >&2
+done < /tmp/bboxes.txt
+```
+
+`--local-map` implies offline for **every** service, even without `--offline`.
+Local water/sea/roads responses take precedence over cached map responses. Other
+layers use cache only. Existing `--maps-only` / `--only-missing` behavior retains
+complete prior layers, point data, and handwritten notes; it repairs missing
+layers. A missing, blank, malformed, or incomplete XML file fails before outputs
+are written. A valid OSM file with no matching features represents empty layers.
+Local answers are not written into the network cache. OSM credits remain in the
+sheet. Keep the extract filename/date externally if snapshot provenance is needed.
+
+The adapter preserves way IDs, relation roles and full selected geometries, then
+uses the existing tag reduction, five-decimal rounding and sheet builders. It
+selects using source precision and spherical corridor distances, including segment
+crossings. The existing builders perform the same road matching and water/sea
+range filtering; no new clipping or simplification is introduced.
+
+Limitations: equivalent geometry/tags from the same snapshot give the same reduced
+and sheet data (covered by fixtures); a current server and an older California
+snapshot need not agree. `osmium extract` selects by nodes in the box: an unusually
+long segment crossing the whole box with **no node inside** can be omitted. Smart
+completion cannot recover an object that was never selected. Regional boundary
+incompleteness can also prevent complete relations; the adapter fails on missing
+references rather than silently drawing a partial polygon. Exact Overpass radius
+boundary parity and statewide file sizes remain unmeasured.
+
+As of this checkout, all 16 compiled courses without sheets need authoritative
+race metadata before a sheet can be produced. No neutral race date/hours exist:
+
+- Missing hours: `berkeley-streets-criterium`, `cats-hill-classic`, `dash-for-cash`,
+  `golden-state-criterium`, `helen-pool-fourth-of-july-criterium`,
+  `oakland-grand-prix`, `sand-city-criterium`, `santa-cruz-classic-criterium`,
+  `shea-center-criterium`, `winters-criterium`.
+- Missing date **and** hours: `burlingame`, `cherry-pie`, `early-birds`,
+  `nevada-city`, `tour-de-nez`, `watsonville`.
+
+`--date` can supply an authoritative date, but hours must come from `race.hours`.
+The existing defaults apply only to afternoon hours `[13,18]` and time zone
+`America/Los_Angeles`; neither substitutes for missing race hours. Weather, tree,
+and landmark cache misses can be represented as unavailable once race metadata is
+valid. Route GPX and course JSON files were not changed for this feature.

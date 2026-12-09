@@ -1,4 +1,4 @@
-// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--maps-only] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]`.
+// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--maps-only] [--through YYYY] [--strict] [--only-missing] [--seed <dir>] [--local-map <dir>]`.
 // Reads courses-src/<id>/route.gpx and the race block of course.json, gathers conditions and
 // landmarks from free public data, and writes courses-src/<id>/out/sheet.json and sheet.html.
 // All the logic is in src/courseSheet (pure, tested). This file only does file and network IO.
@@ -18,11 +18,13 @@ const option = (name) => {
   return i < 0 ? undefined : args[i + 1];
 };
 const id = args.find(
-  (a, i) => !a.startsWith('--') && !['--date', '--through', '--seed'].includes(args[i - 1] ?? ''),
+  (a, i) =>
+    !a.startsWith('--') &&
+    !['--date', '--through', '--seed', '--local-map'].includes(args[i - 1] ?? ''),
 );
 if (!id || !/^[a-z0-9-]+$/.test(id)) {
   console.error(
-    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--maps-only] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]',
+    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--maps-only] [--through YYYY] [--strict] [--only-missing] [--seed <dir>] [--local-map <dir>]',
   );
   process.exit(2);
 }
@@ -32,7 +34,10 @@ if (!id || !/^[a-z0-9-]+$/.test(id)) {
 // layers and point data stay; missing layers reuse successful cached responses before fetching.
 // Combine with --offline to retry from cache alone. Live fetching stops after two failures from any one service,
 // rotating through existing map hosts with a five-second backoff. Cached responses remain usable.
-const offline = flag('--offline');
+const localDir = option('--local-map');
+if (flag('--local-map') && (!localDir || localDir.startsWith('--')))
+  throw new Error('--local-map requires a directory');
+const offline = flag('--offline') || localDir !== undefined;
 // Recovery mode: cached non-map layers only; no output replacement after a map failure.
 const mapsOnly = flag('--maps-only');
 // Largest response read from each service, in bytes (the Overpass answers are the big ones).
@@ -73,9 +78,20 @@ try {
   const { readCapped } = await server.ssrLoadModule('/src/courseSheet/readCapped.ts');
   const { renderSheetHtml } = await server.ssrLoadModule('/src/courseSheet/sheetHtml.ts');
 
-  const { OVERPASS_MIRRORS, parseReduced } = await server.ssrLoadModule(
+  const { OVERPASS_MIRRORS, parseReduced, overpassBody } = await server.ssrLoadModule(
     '/src/courseSheet/overpass.ts',
   );
+
+  let localResponses;
+  if (localDir !== undefined) {
+    const path = resolve(localDir, `${id}.osm`);
+    if (!existsSync(path)) throw new Error(`local map: missing file ${path}`);
+    const xml = readFileSync(path, 'utf8');
+    if (!xml.trim()) throw new Error(`local map: empty file ${path}`);
+    const { createExtractCourse } = await server.ssrLoadModule('/src/courseSheet/extract.ts');
+    const { localMapResponses } = await server.ssrLoadModule('/src/courseSheet/localMap.ts');
+    localResponses = localMapResponses(xml, createExtractCourse(id, gpx, course.route.track));
+  }
 
   const pendingCache = new Map();
   const cache = {
@@ -127,6 +143,7 @@ try {
   const fetcher = createFetcher({
     // A POST when there is a body (Overpass), otherwise a GET. Only the request itself is sent.
     fetchImpl: async (url, init) => {
+      if (localDir !== undefined) throw new Error('local map: network disabled');
       if (mapsOnly && (init.service !== 'overpass' || !OVERPASS_MIRRORS.includes(url)))
         throw new Error('map-only recovery refuses this service or host');
       const res = await globalThis.fetch(url, {
@@ -172,6 +189,11 @@ try {
   let mapFailed = false;
   const recoveryFetcher = {
     async request(spec) {
+      if (localResponses) {
+        const local = spec.service === 'overpass' ? localResponses.get(spec.identity) : undefined;
+        if (local !== undefined) return local;
+        return fetcher.request(spec);
+      }
       if (spec.service !== 'overpass') {
         const hit = cache.read(cacheKey(spec.service, spec.identity ?? spec.url, spec.body ?? ''));
         if (hit !== undefined) return hit;
@@ -199,6 +221,11 @@ try {
         ? previousYear
         : new Date().getFullYear() - 1),
   );
+  const localKeys = new Set(
+    [...(localResponses?.keys() ?? [])].map((query) =>
+      cacheKey('overpass', query, overpassBody(query)),
+    ),
+  );
   const sheet = await buildSheet({
     courseId: id,
     displayName: course.event?.name,
@@ -206,10 +233,12 @@ try {
     track: course.route.track,
     race,
     throughYear,
-    fetcher: mapsOnly ? recoveryFetcher : fetcher,
+    fetcher: mapsOnly || localResponses ? recoveryFetcher : fetcher,
     previous,
     onlyMissing,
-    extractSources,
+    extractSources: localResponses
+      ? extractSources.filter((source) => !localKeys.has(source.key))
+      : extractSources,
   });
 
   const mapUnavailable = ['water', 'sea', 'roads'].some(

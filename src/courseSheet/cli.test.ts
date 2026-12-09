@@ -28,6 +28,8 @@ vi.mock('vite', () => ({
   createServer: async () => ({
     close: io.close,
     ssrLoadModule: async (path: string) => {
+      if (path.endsWith('localMap.ts'))
+        return { localMapResponses: () => new Map([['local-water', '[]']]) };
       if (path.endsWith('overpass.ts')) return import('./overpass');
       if (path.endsWith('extractFiles.ts'))
         return {
@@ -301,5 +303,88 @@ it('writes recovered map data from cache while reporting unavailable non-map dat
   expect(fetch).not.toHaveBeenCalled();
   expect(log.mock.calls.flat()).toContain(
     'MISSING landmarks: wikidata: map-only recovery; not cached',
+  );
+});
+
+it('local maps imply offline, take precedence over cached maps, and leave non-map misses nonfatal', async () => {
+  vi.resetModules();
+  io.writes.clear();
+  io.cached.set('test-course.osm', '<osm version="0.6"/>');
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    '--local-map',
+    '/maps',
+    'test-course',
+    '--maps-only',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  io.build = async ({ fetcher }) => {
+    expect((io.fetchDeps as FetcherDeps).offline).toBe(true);
+    expect(
+      await fetcher.request({
+        service: 'overpass',
+        identity: 'local-water',
+        url: 'unused',
+        reduce: () => '',
+      }),
+    ).toBe('[]');
+    await expect(
+      fetcher.request({
+        service: 'overpass',
+        identity: 'landmarks',
+        url: 'unused',
+        reduce: () => '',
+      }),
+    ).rejects.toThrow(/offline/);
+    return { water: [], sea: null, roads: [], landmarks: { unavailable: 'not cached' } };
+  };
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  expect(io.writes.size).toBe(2);
+  expect(process.exitCode).toBe(0);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it.each([undefined, ''])(
+  'rejects missing or empty local files before writing outputs: %s',
+  async (content) => {
+    vi.resetModules();
+    io.writes.clear();
+    if (content !== undefined) io.cached.set('test-course.osm', content);
+    vi.spyOn(process, 'argv', 'get').mockReturnValue([
+      'node',
+      'course-sheet.mjs',
+      'test-course',
+      '--local-map',
+      '/maps',
+    ]);
+    // @ts-expect-error The CLI is a JavaScript entry point.
+    await expect(import('../../scripts/course-sheet.mjs')).rejects.toThrow(/local map/i);
+    expect(io.writes.size).toBe(0);
+  },
+);
+
+it('does not attribute local map responses to an older seeded extract', async () => {
+  vi.resetModules();
+  io.cached.set('test-course.osm', '<osm/>');
+  const key = cacheKey('overpass', 'local-water', 'data=local-water');
+  const sources = [{ key, layer: 'water', file: 'older.pbf', timestamp: '2020-01-01T00:00:00Z' }];
+  io.cached.set('extract-sources.json', JSON.stringify(sources));
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    'test-course',
+    '--local-map',
+    '/maps',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  expect(io.input).toMatchObject({ extractSources: [] });
+  // The provenance still describes the untouched network cache.
+  expect([...io.writes].find(([p]) => p.endsWith('extract-sources.json'))?.[1]).toBe(
+    JSON.stringify(sources),
   );
 });

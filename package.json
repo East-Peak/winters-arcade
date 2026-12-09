@@ -31,6 +31,7 @@
     "course:route": "node scripts/course-route.mjs",
     "course:extract-job": "node scripts/course-extract-job.mjs",
     "course:sheet": "node scripts/course-sheet.mjs",
+    "courses:bboxes": "node scripts/courses-bboxes.mjs",
     "styles": "node scripts/styles.mjs",
     "league": "node scripts/league.mjs",
     "b4:measure": "node scripts/b4-measure.mjs",
