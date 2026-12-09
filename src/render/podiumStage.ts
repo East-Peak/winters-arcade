@@ -262,7 +262,7 @@ function handDirection(mood: Mood, side: -1 | 1, waving: -1 | 1, t: number, phas
   }
   if (mood === 'wave' && side === waving) {
     // The near arm up and swinging side to side.
-    return norm([side * 0.4 + 0.3 * Math.sin(w * 1.3), 0.9, -0.12]);
+    return norm([side * 0.5 + 0.3 * Math.sin(w * 1.3), 0.9, -0.12]);
   }
   // Hanging, with a small sway.
   return norm([side * (0.2 + 0.04 * Math.sin(t * 1.7 + phase)), -1, 0.04]);
@@ -308,7 +308,7 @@ export function poseOnPodium(
   torso.updateMatrix();
   sides.forEach((side, i) => {
     const shoulderAt = new Vector3(
-      side * SHOULDER.x * rig.chunkX,
+      side * (SHOULDER.x * rig.chunkX + 0.02),
       SHOULDER.y * rig.torsoLen,
       SHOULDER.z * rig.torsoLen,
     ).applyMatrix4(torso.matrix);

@@ -1,6 +1,15 @@
-import { Matrix4 } from 'three';
+import { Color, Matrix4 } from 'three';
 import { blobRings, Lump, type Ring, type Stop, tubeRings, type V3 } from './lump';
-import { shade } from './riderRound';
+import {
+  shade,
+  rigFor,
+  RACER_STYLE,
+  thighLump as racerThigh,
+  shinLump as racerShin,
+  upperArmLump as racerUpperArm,
+  shoeLump as racerShoe,
+  type Detail,
+} from './riderRound';
 
 /*
  * The roadside person's own parts: a standing body, not the rider's folded one. Each part is built in its
@@ -105,7 +114,16 @@ export interface Clothes {
   readonly skin: number;
   readonly shirt: number;
   readonly trousers: number;
+  readonly cycling?: boolean;
 }
+
+const cyclingDetail = (d: PartDetail): Detail => ({
+  sides: d.limb,
+  step: d.features ? 1 : 2,
+  hems: true,
+  coarse: !d.features,
+});
+const cyclingKit = (c: Clothes) => ({ jersey: c.shirt, shorts: c.trousers, helmet: 0xeeeeee });
 
 /**
  * The torso in its own frame: hips (in the trousers' color) to a crew neck, the shirt's hem a hard line
@@ -122,7 +140,12 @@ export function torsoLump(c: Clothes, d: PartDetail, shoulders = 1): Lump {
     boxy([0, -0.112, 0.004], 0, 0, trousers),
     ...(near ? [boxy([0, -0.1, 0.004], 0.075, 0.06, trousers)] : []),
     ...(near ? [boxy([0, -0.065, 0.002], 0.128, 0.09, trousers)] : []),
-    boxy([0, 0, 0], 0.15, 0.165, trousers),
+    boxy(
+      [0, 0, 0],
+      c.cycling ? 0.15 * RACER_STYLE.glute : 0.15,
+      c.cycling ? 0.12 * RACER_STYLE.glute : 0.165,
+      trousers,
+    ),
     boxy([0, H, 0], 0.146, 0.13, trousers),
     // The hem: the shirt hangs over the waistband, a lip of 5 mm all round with its edge a shade darker.
     ...(near
@@ -157,6 +180,21 @@ export function torsoLump(c: Clothes, d: PartDetail, shoulders = 1): Lump {
     const k = 1 + (shoulders - 1) * clamp((y - 0.2) / 0.22) * (1 - clamp((y - 0.44) / 0.05));
     return k === 1 ? r : { ...r, u: [r.u[0] * k, r.u[1], r.u[2]] as V3 };
   });
+  if (c.cycling) {
+    // A single contrasting side panel and a full front zip on the standing kit.
+    for (const r of widened)
+      if (r.color === shirt && r.c[1] > H && r.c[1] < 0.44)
+        r.color = (a) =>
+          Math.cos(a) > 0.93 ? new Color(shirt).lerp(new Color(0xc6d2d9), 0.3).getHex() : shirt;
+    const front = widened
+      .filter((r) => r.c[1] >= H && r.c[1] <= 0.42)
+      .filter((r, i, rows) => i === rows.length - 1 || r.c[1] !== rows[i + 1]!.c[1]);
+    lump.patch(
+      front.map((r) => [-0.0025, 0.0025].map((x) => [x, r.c[1], r.c[2] - r.v[2] - 0.001] as V3)),
+      () => shade(shirt, 0.35),
+      [0, 0, -1],
+    );
+  }
   lump.loft(widened, d.torso);
   // The neck: from inside the chest up into the head, through the collar.
   lump.loft(
@@ -364,6 +402,8 @@ export type HandShape = 'open' | 'clap' | 'fist';
  * sleeve to its hem, then the bare arm to a rounded elbow.
  */
 export function upperArmLump(c: Clothes, d: PartDetail): Lump {
+  if (c.cycling)
+    return racerUpperArm(cyclingKit(c), { ...rigFor(0.5), skin: c.skin }, cyclingDetail(d));
   const B = BODY;
   return new Lump().loft(
     tubeRings(
@@ -480,6 +520,13 @@ export function forearmLump(
  * shorts with a hem on the thigh and bare skin below; a rounded knee either way.
  */
 export function thighLump(c: Clothes, long: boolean, length: number, d: PartDetail): Lump {
+  if (c.cycling)
+    return racerThigh(
+      cyclingKit(c),
+      { ...rigFor(0.5), skin: c.skin, thigh: length },
+      cyclingDetail(d),
+      long,
+    );
   const B = BODY;
   const stops: Stop[] = long
     ? [
@@ -511,6 +558,12 @@ export function shinLump(
   length: number,
   d: PartDetail,
 ): Lump {
+  if (c.cycling)
+    return racerShin(
+      { ...rigFor(0.5), skin: c.skin, shin: length },
+      cyclingDetail(d),
+      long ? c.trousers : undefined,
+    );
   const B = BODY;
   const stops: Stop[] = long
     ? [
@@ -548,7 +601,9 @@ export const SHOE = { length: 0.29, heel: 0.075, ankle: 0.085, width: 0.105 } as
  * A sneaker in its frame (the ankle at the origin, the toe toward -z): a rounded toe, a heel, a pale sole
  * with a hard line where the upper meets it, the opening at the ankle.
  */
-export function shoeLump(upper: number, sole: number, d: PartDetail): Lump {
+export function shoeLump(upper: number, sole: number, d: PartDetail, cycling = false): Lump {
+  if (cycling)
+    return racerShoe({ ...rigFor(0.5), shoe: SHOE.ankle / 0.065 }, cyclingDetail(d), upper);
   const S = SHOE;
   const lump = new Lump();
   const y0 = -S.ankle;

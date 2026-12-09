@@ -16,6 +16,7 @@ import {
   forearmLump,
   headLump,
   helmetLump,
+  glassesLump,
   shared,
   shinLump,
   shoeLump,
@@ -42,7 +43,7 @@ import type { Lump } from './lump';
  */
 
 /** The most triangles a far rider may be: a few hundred. */
-export const FAR_TRIANGLE_LIMIT = 1070;
+export const FAR_TRIANGLE_LIMIT = 1058;
 
 /** One rigid piece of a far rider: its shape in the space of the near model's joint it rides on. */
 export interface FarPart {
@@ -55,7 +56,7 @@ const FAR: Readonly<Record<'torso' | 'head' | 'arm' | 'leg' | 'shoe', Detail>> =
   // Every ring of the torso: every other one loses the shoulders' width and the hem.
   torso: { sides: 6 },
   head: { sides: 6, step: 2, plain: true },
-  arm: { sides: 4, step: 2, hems: true },
+  arm: { sides: 4, step: 2, hems: true, coarse: true },
   leg: { sides: 6, step: 2, coarse: true, hems: true },
   shoe: { sides: 4, step: 2, coarse: true },
 };
@@ -84,7 +85,9 @@ export function farParts(actor: RiderActor): readonly FarPart[] {
   const head = one(`head|${worn}`, () => {
     // One lump for the head and its helmet: they never move against each other.
     const lump = headLump(kit, rig, FAR.head);
-    return lump.add(helmetLump(kit, FAR_HELMET.sides, FAR_HELMET.step, true));
+    return lump
+      .add(helmetLump(kit, FAR_HELMET.sides, FAR_HELMET.step, true))
+      .add(glassesLump(kit, true));
   });
   const upperArm = one(`upper arm|${worn}`, () => upperArmLump(kit, rig, FAR.arm));
   const forearm = one(`forearm|${style}`, () => forearmLump(rig, FAR.arm));

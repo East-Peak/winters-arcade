@@ -25,6 +25,7 @@ import {
   bolder,
   headLump as riderHeadLump,
   helmetLump,
+  glassesLump,
   quatFromDown,
   ROUND_SCALE,
   rigFor,
@@ -377,6 +378,7 @@ export function buildFigure(
   spec: FigureSpec,
   look: Look,
   options: {
+    cycling?: boolean;
     barrierTop?: number;
     /** Cushion top above the footplate; solves the existing pelvis surface onto it. */
     seatHeight?: number;
@@ -399,12 +401,13 @@ export function buildFigure(
   const trunk = P.legs ** -0.6;
   const D: PartDetail = options.far ? FAR_PARTS : NEAR_PARTS;
   const clothes: Clothes = {
+    cycling: options.cycling ?? false,
     skin: look.skin,
     shirt: bolder(look.jersey, RIG.style),
     trousers: bolder(look.trousers, RIG.style),
   };
   const key = (name: string, extra = ''): string =>
-    `${options.far ? 'far' : 'near'}|${P.name}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${extra}`;
+    `${options.far ? 'far' : 'near'}|${options.cycling ?? false}|${P.name}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${extra}`;
   const m = new Merge();
 
   // The legs: the weight on the straight one, its ankle on its spot and the hip over it; the other
@@ -475,7 +478,7 @@ export function buildFigure(
       down(knee, ankleAt).multiply(girth),
     );
     m.add(
-      part(key('shoe'), () => shoeLump(look.shoe, sole, D)),
+      part(key('shoe'), () => shoeLump(look.shoe, sole, D, options.cycling)),
       at(ankleAt).multiply(new Matrix4().makeRotationY(spec.feet[i]!.turn)),
     );
   });
@@ -530,7 +533,9 @@ export function buildFigure(
       scaled,
     );
     m.add(
-      part(key('helmet', `${helmet}`), () => helmetLump(kit, 8, 3)),
+      part(key('helmet', `${helmet}`), () =>
+        helmetLump(kit, 6, 4, true).add(glassesLump(kit, true)),
+      ),
       scaled,
     );
   } else {

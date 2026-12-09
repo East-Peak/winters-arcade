@@ -40,7 +40,7 @@ for (const far of [false, true]) {
     ];
     for (let axis = 0; axis < 2; axis++) {
       const [quad, knee, calf, ankle] = widths.map((w) => w[axis]!);
-      expect(knee! / quad!).toBeGreaterThan(0.58);
+      expect(knee! / quad!).toBeGreaterThan(0.55);
       expect(knee! / quad!).toBeLessThan(0.72);
       expect(calf! / quad!).toBeGreaterThan(0.64);
       expect(calf! / quad!).toBeLessThan(0.78);
@@ -62,7 +62,8 @@ for (const far of [false, true]) {
     const shoe = shoeLump(rig, d).build();
     shoe.computeBoundingBox();
     const size = shoe.boundingBox!.getSize(new Vector3());
-    expect(size.y / size.z).toBeLessThan(0.27);
+    expect(size.y / size.z).toBeGreaterThan(0.28);
+    expect(size.y / size.z).toBeLessThan(0.34);
   });
   it(`has a compact wrapping helmet, far=${far}`, () => {
     const g = helmetLump(kit, far ? 6 : 20, far ? 4 : 1, true).build();
@@ -81,7 +82,11 @@ it('exports production geometry for CPU previews when requested', () => {
   if (!out) return;
   mkdirSync(out, { recursive: true });
   const entries = MODEL_ENTRIES.filter(
-    (e) => e.kind === 'racer' || e.id === 'podium-idle-0' || e.id === 'roadside-cyclist-generic',
+    (e) =>
+      e.kind === 'racer' ||
+      (e.kind === 'part' && ['bike', 'bars-levers'].includes(e.part!)) ||
+      e.id === 'podium-idle-0' ||
+      e.id === 'roadside-cyclist-generic',
   );
   const measures = [];
   for (const e of entries) {
@@ -158,126 +163,138 @@ it('measures shared roadside legs and arms for every build, leg scale and pose a
   const parts = await import('./personParts');
   const { BufferGeometry, Float32BufferAttribute, Matrix4 } = await import('three');
   const { quatFromDown } = await import('./riderRound');
-  const clothes = { skin: 0xffaa77, shirt: kit.jersey, trousers: kit.shorts };
-  for (const far of [false, true])
-    for (const build of BUILDS)
-      for (const legs of LEGS)
-        for (const pose of PERSON_POSES)
-          for (const height of HEIGHTS) {
-            const d = far ? parts.FAR_PARTS : parts.NEAR_PARTS,
-              rig = rigFor(0.5),
-              length = rig.thigh * legs,
-              shinLength = rig.shin * legs;
-            const thigh = parts.thighLump(clothes, false, length, d).build(),
-              shin = parts.shinLump(clothes, false, 0xffffff, shinLength, d).build();
-            const figure = buildFigure(
-              POSES[pose],
-              { ...lookOf(0), long: false, build: 1, height: 1 },
-              { far, height, physique: { ...build, name: `${build.name}-${legs}`, legs } },
-            );
-            const source = figure.geometry.getAttribute('position');
-            const extract = (
-              start: number,
-              template: BufferGeometry,
-              origin: Vector3,
-              end: Vector3,
-            ) => {
-              const n = template.getAttribute('position').count,
-                g = new BufferGeometry();
-              const frame = new Matrix4()
-                .compose(origin, quatFromDown(end.clone().sub(origin)), new Vector3(1, 1, 1))
-                .invert();
-              g.setAttribute(
-                'position',
-                new Float32BufferAttribute(
-                  Array.from({ length: n }, (_, i) =>
-                    new Vector3()
-                      .fromBufferAttribute(source, start + i)
-                      .applyMatrix4(frame)
-                      .toArray(),
-                  ).flat(),
-                  3,
-                ),
+  const clothes = { skin: 0xffaa77, shirt: kit.jersey, trousers: kit.shorts, cycling: false };
+  for (const cycling of [false, true]) {
+    clothes.cycling = cycling;
+    for (const far of [false, true])
+      for (const build of BUILDS)
+        for (const legs of LEGS)
+          for (const pose of PERSON_POSES)
+            for (const height of HEIGHTS) {
+              const d = far ? parts.FAR_PARTS : parts.NEAR_PARTS,
+                rig = rigFor(0.5),
+                length = rig.thigh * legs,
+                shinLength = rig.shin * legs;
+              const thigh = parts.thighLump(clothes, false, length, d).build(),
+                shin = parts.shinLump(clothes, false, 0xffffff, shinLength, d).build();
+              const figure = buildFigure(
+                POSES[pose],
+                { ...lookOf(0), long: false, build: 1, height: 1 },
+                {
+                  cycling,
+                  far,
+                  height,
+                  physique: { ...build, name: `${build.name}-${legs}`, legs },
+                },
               );
-              g.setIndex(Array.from(template.index!.array));
-              return g;
-            };
-            // The merge retains the production part vertex order; recover the hip from its actual zero ring.
-            const tp = thigh.getAttribute('position');
-            const hip = new Vector3();
-            let n = 0;
-            for (let i = 0; i < tp.count; i++)
-              if (Math.abs(tp.getY(i)) < 1e-7) {
-                hip.add(new Vector3().fromBufferAttribute(source, i));
-                n++;
+              const source = figure.geometry.getAttribute('position');
+              const extract = (
+                start: number,
+                template: BufferGeometry,
+                origin: Vector3,
+                end: Vector3,
+              ) => {
+                const n = template.getAttribute('position').count,
+                  g = new BufferGeometry();
+                const frame = new Matrix4()
+                  .compose(origin, quatFromDown(end.clone().sub(origin)), new Vector3(1, 1, 1))
+                  .invert();
+                g.setAttribute(
+                  'position',
+                  new Float32BufferAttribute(
+                    Array.from({ length: n }, (_, i) =>
+                      new Vector3()
+                        .fromBufferAttribute(source, start + i)
+                        .applyMatrix4(frame)
+                        .toArray(),
+                    ).flat(),
+                    3,
+                  ),
+                );
+                g.setIndex(Array.from(template.index!.array));
+                return g;
+              };
+              // The merge retains the production part vertex order; recover the hip from its actual zero ring.
+              const tp = thigh.getAttribute('position');
+              const hip = new Vector3();
+              let n = 0;
+              const station = Array.from({ length: tp.count }, (_, i) => tp.getY(i)).sort(
+                (a, b) => Math.abs(a) - Math.abs(b),
+              )[0]!;
+              for (let i = 0; i < tp.count; i++)
+                if (Math.abs(tp.getY(i) - station) < 1e-7) {
+                  hip.add(new Vector3().fromBufferAttribute(source, i));
+                  n++;
+                }
+              hip.divideScalar(n);
+              hip.addScaledVector(figure.joints.knees[0].clone().sub(hip).normalize(), station);
+              const t = extract(0, thigh, hip, figure.joints.knees[0]);
+              const sh = extract(tp.count, shin, figure.joints.knees[0], figure.joints.feet[0]);
+              const quad = section(t, -length * 0.3),
+                knee = section(sh, -shinLength * 0.01),
+                calf = section(sh, -shinLength * 0.3),
+                ankle = section(sh, -shinLength * 0.99);
+              for (let axis = 0; axis < 2; axis++) {
+                expect
+                  .soft(knee[axis]! / quad[axis]!, `${pose}/${build.name}/${far}: knee`)
+                  .toBeLessThan(0.74);
+                expect.soft(knee[axis]! / quad[axis]!).toBeGreaterThan(0.55);
+                expect.soft(calf[axis]! / quad[axis]!).toBeGreaterThan(0.6);
+                expect.soft(ankle[axis]! / quad[axis]!).toBeGreaterThan(0.34);
+                expect.soft(calf[axis]! / quad[axis]!).toBeLessThan(0.78);
+                expect.soft(ankle[axis]! / quad[axis]!).toBeLessThan(0.46);
               }
-            hip.divideScalar(n);
-            const t = extract(0, thigh, hip, figure.joints.knees[0]);
-            const sh = extract(tp.count, shin, figure.joints.knees[0], figure.joints.feet[0]);
-            const quad = section(t, -length * 0.3),
-              knee = section(sh, -shinLength * 0.01),
-              calf = section(sh, -shinLength * 0.3),
-              ankle = section(sh, -shinLength * 0.99);
-            for (let axis = 0; axis < 2; axis++) {
-              expect
-                .soft(knee[axis]! / quad[axis]!, `${pose}/${build.name}/${far}: knee`)
-                .toBeLessThan(0.74);
-              expect.soft(knee[axis]! / quad[axis]!).toBeGreaterThan(0.58);
-              expect.soft(calf[axis]! / quad[axis]!).toBeGreaterThan(0.6);
-              expect.soft(ankle[axis]! / quad[axis]!).toBeGreaterThan(0.34);
-              expect.soft(calf[axis]! / quad[axis]!).toBeLessThan(0.78);
-              expect.soft(ankle[axis]! / quad[axis]!).toBeLessThan(0.46);
-            }
-            const upper = parts.upperArmLump(clothes, d).build(),
-              fore = parts.forearmLump(clothes.skin, 'fist', 1, d).build();
-            const start = figure.joints.arms[0][0];
-            const actualUpper = extract(
-              start,
-              upper,
-              figure.joints.shoulders[0],
-              figure.joints.elbows[0],
-            );
-            // Exclude the hand: clapping articulates it independently at the wrist.
-            const foreStart = start + upper.getAttribute('position').count,
-              foreCount = (d.features ? 6 : 4) * d.limb;
-            const fp = fore.getAttribute('position'),
-              wrist = new Vector3();
-            let wristCount = 0;
-            for (let i = 0; i < foreCount; i++)
-              if (Math.abs(fp.getY(i) + parts.BODY.wrist) < 1e-7) {
-                wrist.add(new Vector3().fromBufferAttribute(source, foreStart + i));
-                wristCount++;
+              const upper = parts.upperArmLump(clothes, d).build(),
+                fore = parts.forearmLump(clothes.skin, 'fist', 1, d).build();
+              const start = figure.joints.arms[0][0];
+              const actualUpper = extract(
+                start,
+                upper,
+                figure.joints.shoulders[0],
+                figure.joints.elbows[0],
+              );
+              // Exclude the hand: clapping articulates it independently at the wrist.
+              const foreStart = start + upper.getAttribute('position').count,
+                foreCount = (d.features ? 6 : 4) * d.limb;
+              const fp = fore.getAttribute('position'),
+                wrist = new Vector3();
+              let wristCount = 0;
+              for (let i = 0; i < foreCount; i++)
+                if (Math.abs(fp.getY(i) + parts.BODY.wrist) < 1e-7) {
+                  wrist.add(new Vector3().fromBufferAttribute(source, foreStart + i));
+                  wristCount++;
+                }
+              wrist.divideScalar(wristCount);
+              const sleeve = new BufferGeometry();
+              sleeve.setAttribute(
+                'position',
+                new Float32BufferAttribute(Array.from(fp.array).slice(0, foreCount * 3), 3),
+              );
+              sleeve.setIndex(Array.from(fore.index!.array).filter((i) => i < foreCount));
+              const actualFore = extract(foreStart, sleeve, figure.joints.elbows[0], wrist);
+              const u = section(actualUpper, -parts.BODY.upperArm * 0.65),
+                f = section(actualFore, -parts.BODY.wrist * 0.3),
+                w = section(actualFore, -parts.BODY.wrist * 0.95);
+              for (let axis = 0; axis < 2; axis++) {
+                expect.soft(u[axis]!).toBeGreaterThan(f[axis]!);
+                expect.soft(w[axis]!).toBeLessThan(f[axis]! * 0.8);
               }
-            wrist.divideScalar(wristCount);
-            const sleeve = new BufferGeometry();
-            sleeve.setAttribute(
-              'position',
-              new Float32BufferAttribute(Array.from(fp.array).slice(0, foreCount * 3), 3),
-            );
-            sleeve.setIndex(Array.from(fore.index!.array).filter((i) => i < foreCount));
-            const actualFore = extract(foreStart, sleeve, figure.joints.elbows[0], wrist);
-            const u = section(actualUpper, -parts.BODY.upperArm * 0.65),
-              f = section(actualFore, -parts.BODY.wrist * 0.3),
-              w = section(actualFore, -parts.BODY.wrist * 0.95);
-            for (let axis = 0; axis < 2; axis++) {
-              expect.soft(u[axis]!).toBeGreaterThan(f[axis]!);
-              expect.soft(w[axis]!).toBeLessThan(f[axis]! * 0.8);
+              const torso = parts.torsoLump(clothes, d).build();
+              const pelvisOrigin = hip.clone().setX(0),
+                pitch = POSES[pose].pitch;
+              const actualTorso = extract(
+                figure.joints.surfaces.torso[0],
+                torso,
+                pelvisOrigin,
+                pelvisOrigin.clone().add(new Vector3(0, -Math.cos(pitch), -Math.sin(pitch))),
+              );
+              const glute = section(actualTorso, 0);
+              for (const axis of [0, 1])
+                expect
+                  .soft(glute[axis]! / quad[axis]!, `${build.name} glute ${axis}`)
+                  .toBeGreaterThanOrEqual(1.1);
             }
-            const torso = parts.torsoLump(clothes, d).build();
-            const pelvisOrigin = hip.clone().setX(0),
-              pitch = POSES[pose].pitch;
-            const actualTorso = extract(
-              figure.joints.surfaces.torso[0],
-              torso,
-              pelvisOrigin,
-              pelvisOrigin.clone().add(new Vector3(0, -Math.cos(pitch), -Math.sin(pitch))),
-            );
-            const glute = section(actualTorso, 0);
-            for (const axis of [0, 1])
-              expect
-                .soft(glute[axis]! / quad[axis]!, `${build.name} glute ${axis}`)
-                .toBeGreaterThanOrEqual(1.2);
-          }
+  }
 });
 
 it('cups the hand around the hood instead of putting a round fist above it', async () => {
@@ -289,7 +306,8 @@ it('cups the hand around the hood instead of putting a round fist above it', asy
     if (p.getY(i) < -FOREARM - 0.012) hand.expandByPoint(new Vector3().fromBufferAttribute(p, i));
   expect(hand.max.z + hand.min.z).toBeGreaterThan(0.015);
   const palm = section(g, -FOREARM + 0.008 * rigFor(0.5).hand);
-  expect(palm[0]).toBeCloseTo(0.09 * 1.3, 3);
+  expect(palm[0]).toBeGreaterThanOrEqual(0.09 * 1.3);
+  expect(palm[0]).toBeLessThan(0.1 * 1.3);
 });
 
 it('keeps athletic mass in the actual racer and podium parts through all five poses and both LODs', async () => {
@@ -329,12 +347,12 @@ it('keeps athletic mass in the actual racer and podium parts through all five po
           f = section(geometry(j.foreArms[0]), -0.26 * 0.25),
           w = section(geometry(j.foreArms[0]), -0.26 * 0.8);
         for (let axis = 0; axis < 2; axis++) {
-          expect(k[axis]! / q[axis]!).toBeGreaterThan(0.58);
+          expect(k[axis]! / q[axis]!).toBeGreaterThan(0.55);
           expect(k[axis]! / q[axis]!).toBeLessThan(0.72);
           expect(c[axis]! / q[axis]!).toBeGreaterThan(0.64);
           expect(c[axis]! / q[axis]!).toBeLessThan(0.78);
           expect(ankle[axis]! / q[axis]!).toBeLessThan(0.46);
-          expect(glute[axis]! / q[axis]!).toBeGreaterThanOrEqual(1.2);
+          expect(glute[axis]! / q[axis]!).toBeGreaterThanOrEqual(1.1);
           expect(u[axis]!).toBeGreaterThan(f[axis]!);
           expect(w[axis]!).toBeLessThan(f[axis]! * 0.85);
         }

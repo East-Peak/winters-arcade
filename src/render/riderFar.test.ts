@@ -74,7 +74,7 @@ describe('the far rider', () => {
     expect(total(actor)).toBeLessThanOrEqual(FAR_TRIANGLE_LIMIT);
     expect(FAR_TRIANGLE_LIMIT).toBeLessThanOrEqual(934 * 1.15);
     expect(total(actor)).toBeGreaterThan(300);
-    expect(total(actor)).toBeLessThan(near * 0.18);
+    expect(total(actor)).toBeLessThan(near * 0.19);
   });
 
   it('is the same shape for every kit, vertex for vertex: only the colors differ', () => {

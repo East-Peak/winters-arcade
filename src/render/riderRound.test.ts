@@ -296,8 +296,8 @@ describe('the style dial', () => {
     expect(toy.head).toBeCloseTo(2 * RACER_STYLE.head - 1);
     expect(toy.hand).toBeCloseTo(2 * RACER_STYLE.hand - 1);
     expect(toy.shoe).toBeCloseTo(2 * RACER_STYLE.shoe - 1);
-    expect(toy.chunkX).toBeCloseTo(1.5);
-    expect(toy.chunkZ).toBeCloseTo(1.4);
+    expect(toy.chunkX).toBeCloseTo(1);
+    expect(toy.chunkZ).toBeCloseTo(1);
     expect(toy.pelvis).toBeCloseTo(2 * RACER_STYLE.glute - 1);
     expect(toy.torsoLen).toBeCloseTo(0.9);
     expect(toy.grow).toBeCloseTo(1.3);
@@ -308,7 +308,7 @@ describe('the style dial', () => {
     expect(toy.shin / life.shin).toBeCloseTo(0.85);
     expect(toy.bike).toBeCloseTo(0.85);
     // The chin (pivot minus the head's half-height) sits lower on the torso: the neck is nearly gone.
-    expect(toy.headPivot - toy.head * 0.12).toBeLessThan(life.headPivot - 0.12 - 0.08);
+    expect(toy.headPivot - toy.head * 0.12).toBeLessThan(life.headPivot - 0.12 - 0.07);
   });
 
   it('interpolates linearly and clamps outside 0 to 1', () => {

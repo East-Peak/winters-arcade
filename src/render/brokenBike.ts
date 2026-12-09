@@ -528,6 +528,7 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
     ? BODY.collarTop + COLLAR + NECK_SHOWS + 0.046 - end.y * photo.scale - BODY.headY
     : 0;
   const { geometry, joints } = buildFigure(spec, look, {
+    cycling: true,
     // A compact, sturdy body under the big head: shorter legs, a little broader.
     physique: RIDER_BUILD,
     extras: {
