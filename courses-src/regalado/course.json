@@ -5,7 +5,9 @@
   "race": { "date": "05-29", "hours": [8, 14] },
   "sources": {
     "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
-    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_68d1ba91885c4992af3bdf1ca36c60d3.pdf, read 2026-12-08"
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_68d1ba91885c4992af3bdf1ca36c60d3.pdf, read 2026-12-08",
+    "lore": "the organizer's flyers (2024, 2026) and rider reports (2023, 2025), summarized 2026-12-08",
+    "gpx-heights": "heights and turns read from route.gpx, checked 2026-12-09"
   },
   "route": {
     "file": "route.gpx",
@@ -15,11 +17,150 @@
     "closed": true,
     "source": "gpx"
   },
+  "start": {
+    "name": "Warnerville Road at Emery Road",
+    "at": 0,
+    "source": "flyer",
+    "note": "The race rolls out from the nursery driveway; the lap line is the Emery corner."
+  },
+  "finish": {
+    "name": "Warnerville Road at the Emery corner",
+    "at": 16.77,
+    "source": "lore",
+    "note": "A rider's 2023 report puts the line a couple of tenths of a mile before the start line; the exact spot is unconfirmed. It is placed at the lap line so the neutral feed zone, 100 m west of Emery, does not overlap it."
+  },
+  "feedZone": {
+    "name": "Warnerville Road, 100 m west of Emery Road",
+    "at": 16.71,
+    "source": "flyer",
+    "note": "The flyer puts the neutral feed 100 m west of Emery on Warnerville, so it sits just before the lap line."
+  },
+  "sections": [
+    {
+      "id": "warnerville-east",
+      "name": "Warnerville Road east",
+      "from": 0,
+      "to": 4.02,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "The flyer says several small hills including the feed hill; two railroad crossings are on the lap, positions not given."
+    },
+    {
+      "id": "tim-bell-road",
+      "name": "Tim Bell Road south",
+      "from": 4.02,
+      "to": 6.53,
+      "kind": "false-flat",
+      "source": "gpx-heights",
+      "note": "The file falls about 50 ft over 2.5 mi. The flyer says a mile of former gravel here has been paved but is poorly solidified."
+    },
+    {
+      "id": "claribel-road-west",
+      "name": "Claribel Road west",
+      "from": 6.53,
+      "to": 8.0,
+      "kind": "false-flat",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "claribel-road-rollers",
+      "name": "Claribel Road rollers",
+      "from": 8.0,
+      "to": 11.27,
+      "kind": "rolling",
+      "source": "lore",
+      "note": "Riders call the back stretch rollers that are a bit punchy; the file gains about 80 ft from 8.0 to 9.0 mi, then rolls."
+    },
+    {
+      "id": "ellenwood-road",
+      "name": "Ellenwood Road north",
+      "from": 11.27,
+      "to": 12.28,
+      "kind": "rolling",
+      "source": "flyer"
+    },
+    {
+      "id": "alvarado-road",
+      "name": "Alvarado Road west",
+      "from": 12.28,
+      "to": 13.52,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "stoddard-road",
+      "name": "Stoddard Road north",
+      "from": 13.52,
+      "to": 14.52,
+      "kind": "rolling",
+      "source": "flyer"
+    },
+    {
+      "id": "warnerville-finish",
+      "name": "Warnerville Road east to the line",
+      "from": 14.52,
+      "to": 16.77,
+      "kind": "false-flat",
+      "source": "lore",
+      "note": "A rider's report calls the last two miles flat with a very slight upgrade."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [
+    {
+      "id": "emery-corner",
+      "name": "Emery Road corner",
+      "at": 0,
+      "source": "flyer"
+    }
+  ],
+  "junctions": [
+    {
+      "id": "tim-bell-road",
+      "name": "Right onto Tim Bell Road",
+      "at": 4.02,
+      "source": "flyer",
+      "note": "Turn handedness measured from the file; the flyer lists the roads clockwise."
+    },
+    {
+      "id": "claribel-road",
+      "name": "Right onto Claribel Road",
+      "at": 6.53,
+      "source": "flyer"
+    },
+    {
+      "id": "ellenwood-road",
+      "name": "Right onto Ellenwood Road",
+      "at": 11.27,
+      "source": "flyer"
+    },
+    {
+      "id": "alvarado-road",
+      "name": "Left onto Alvarado Road",
+      "at": 12.28,
+      "source": "flyer"
+    },
+    {
+      "id": "stoddard-road",
+      "name": "Right onto Stoddard Road",
+      "at": 13.52,
+      "source": "flyer"
+    },
+    {
+      "id": "warnerville-road",
+      "name": "Right onto Warnerville Road, three kilometers to go",
+      "at": 14.52,
+      "source": "lore"
+    }
+  ],
   "event": {
     "name": "Regalado Road Race",
     "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
     "place": "Oakdale, CA",
     "link": "https://www.velopromo.com/_files/ugd/eb74ca_68d1ba91885c4992af3bdf1ca36c60d3.pdf",
+    "since": "",
     "source": "flyer"
-  }
+  },
+  "overrides": []
 }

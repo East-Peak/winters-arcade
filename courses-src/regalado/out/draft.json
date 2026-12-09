@@ -1,0 +1,403 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "f04c5657cf8efba2e0be97c4be956906c480c89148e2e2d30266127d69fc6a0c",
+    "courseSha256": "15dc39586e2109c0f2c28cd62d460c44db3b7ac18765c72bf0583c36e345e204"
+  },
+  "id": "regalado",
+  "event": {
+    "name": "Regalado Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Oakdale, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_68d1ba91885c4992af3bdf1ca36c60d3.pdf"
+  },
+  "direction": "clockwise",
+  "lapRealM": 26991,
+  "lapGameM": 3340,
+  "sectors": [
+    {
+      "name": "warnerville-east",
+      "gameStart": 0,
+      "gameEnd": 800,
+      "realStartM": 0,
+      "realEndM": 6470,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "tim-bell-road",
+      "gameStart": 800,
+      "gameEnd": 1300,
+      "realStartM": 6470,
+      "realEndM": 10510,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "claribel-road-west",
+      "gameStart": 1300,
+      "gameEnd": 1590,
+      "realStartM": 10510,
+      "realEndM": 12876,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "claribel-road-rollers",
+      "gameStart": 1590,
+      "gameEnd": 2240,
+      "realStartM": 12876,
+      "realEndM": 18139,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "ellenwood-road",
+      "gameStart": 2240,
+      "gameEnd": 2440,
+      "realStartM": 18139,
+      "realEndM": 19764,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "alvarado-road",
+      "gameStart": 2440,
+      "gameEnd": 2690,
+      "realStartM": 19764,
+      "realEndM": 21760,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stoddard-road",
+      "gameStart": 2690,
+      "gameEnd": 2890,
+      "realStartM": 21760,
+      "realEndM": 23370,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "warnerville-finish",
+      "gameStart": 2890,
+      "gameEnd": 3340,
+      "realStartM": 23370,
+      "realEndM": 26991,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "lengthened": [],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1460,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 1670
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2060,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2480,
+      "to": 2580
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 2740,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 2940
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3028,
+      "handUp": 3178,
+      "end": 3328
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 3340
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "warnerville-east",
+      "name": "Warnerville Road east",
+      "kind": "rolling"
+    },
+    {
+      "id": "tim-bell-road",
+      "name": "Tim Bell Road south",
+      "kind": "false-flat"
+    },
+    {
+      "id": "claribel-road-west",
+      "name": "Claribel Road west",
+      "kind": "false-flat"
+    },
+    {
+      "id": "claribel-road-rollers",
+      "name": "Claribel Road rollers",
+      "kind": "rolling"
+    },
+    {
+      "id": "ellenwood-road",
+      "name": "Ellenwood Road north",
+      "kind": "rolling"
+    },
+    {
+      "id": "alvarado-road",
+      "name": "Alvarado Road west",
+      "kind": "false-flat"
+    },
+    {
+      "id": "stoddard-road",
+      "name": "Stoddard Road north",
+      "kind": "rolling"
+    },
+    {
+      "id": "warnerville-finish",
+      "name": "Warnerville Road east to the line",
+      "kind": "false-flat"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [
+    {
+      "id": "emery-corner",
+      "name": "Emery Road corner",
+      "realM": 0
+    }
+  ],
+  "metresPerMile": 1609.4812164579607,
+  "skipped": [
+    "prime: room for 1 of 2 in the rolling stretches"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 26991,
+    "gameM": 3340,
+    "lapLineGameM": 3340
+  },
+  "corners": [
+    {
+      "realM": 6500,
+      "gameM": 804,
+      "turnDeg": 89
+    },
+    {
+      "realM": 9000,
+      "gameM": 1113,
+      "turnDeg": 91
+    },
+    {
+      "realM": 9900,
+      "gameM": 1225,
+      "turnDeg": -88
+    },
+    {
+      "realM": 10500,
+      "gameM": 1299,
+      "turnDeg": 90
+    },
+    {
+      "realM": 15500,
+      "gameM": 1914,
+      "turnDeg": -91
+    },
+    {
+      "realM": 15700,
+      "gameM": 1939,
+      "turnDeg": 91
+    },
+    {
+      "realM": 18200,
+      "gameM": 2248,
+      "turnDeg": 90
+    },
+    {
+      "realM": 19800,
+      "gameM": 2445,
+      "turnDeg": -90
+    },
+    {
+      "realM": 21800,
+      "gameM": 2695,
+      "turnDeg": 90
+    },
+    {
+      "realM": 23400,
+      "gameM": 2894,
+      "turnDeg": 91
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 26991,
+      "gameM": 3340
+    },
+    "feed": {
+      "realM": 26894.431127012525,
+      "gameM": 3328
+    },
+    "section:warnerville-east:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:warnerville-east:end": {
+      "realM": 6470.114490161001,
+      "gameM": 800
+    },
+    "section:tim-bell-road:start": {
+      "realM": 6470.114490161001,
+      "gameM": 800
+    },
+    "section:tim-bell-road:end": {
+      "realM": 10509.912343470483,
+      "gameM": 1300
+    },
+    "section:claribel-road-west:start": {
+      "realM": 10509.912343470483,
+      "gameM": 1300
+    },
+    "section:claribel-road-west:end": {
+      "realM": 12875.849731663686,
+      "gameM": 1590
+    },
+    "section:claribel-road-rollers:start": {
+      "realM": 12875.849731663686,
+      "gameM": 1590
+    },
+    "section:claribel-road-rollers:end": {
+      "realM": 18138.853309481216,
+      "gameM": 2240
+    },
+    "section:ellenwood-road:start": {
+      "realM": 18138.853309481216,
+      "gameM": 2240
+    },
+    "section:ellenwood-road:end": {
+      "realM": 19764.429338103757,
+      "gameM": 2440
+    },
+    "section:alvarado-road:start": {
+      "realM": 19764.429338103757,
+      "gameM": 2440
+    },
+    "section:alvarado-road:end": {
+      "realM": 21760.18604651163,
+      "gameM": 2690
+    },
+    "section:stoddard-road:start": {
+      "realM": 21760.18604651163,
+      "gameM": 2690
+    },
+    "section:stoddard-road:end": {
+      "realM": 23369.66726296959,
+      "gameM": 2890
+    },
+    "section:warnerville-finish:start": {
+      "realM": 23369.66726296959,
+      "gameM": 2890
+    },
+    "section:warnerville-finish:end": {
+      "realM": 26991,
+      "gameM": 3340
+    },
+    "landmark:emery-corner": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "junction:tim-bell-road": {
+      "realM": 6470.114490161001,
+      "gameM": 800
+    },
+    "junction:claribel-road": {
+      "realM": 10509.912343470483,
+      "gameM": 1300
+    },
+    "junction:ellenwood-road": {
+      "realM": 18138.853309481216,
+      "gameM": 2240
+    },
+    "junction:alvarado-road": {
+      "realM": 19764.429338103757,
+      "gameM": 2440
+    },
+    "junction:stoddard-road": {
+      "realM": 21760.18604651163,
+      "gameM": 2690
+    },
+    "junction:warnerville-road": {
+      "realM": 23369.66726296959,
+      "gameM": 2890
+    }
+  }
+}
