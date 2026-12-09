@@ -642,8 +642,8 @@ describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
     const pos = helmet.geometry.getAttribute('position');
     const dark: { x: number; y: number; z: number }[] = [];
     for (let i = 0; i < pos.count; i++)
-      // Above the neck roll, which is dark too.
-      if (value(helmet, i) < 0.15 && pos.getY(i) > 0.06)
+      // Above the neck roll and chin vent, which are dark too.
+      if (value(helmet, i) < 0.15 && pos.getY(i) > 0.13)
         dark.push({ x: pos.getX(i), y: pos.getY(i), z: pos.getZ(i) });
     const lo = Math.min(...dark.map((p) => p.y));
     const hi = Math.max(...dark.map((p) => p.y));

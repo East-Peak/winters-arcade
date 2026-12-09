@@ -9,7 +9,7 @@ export function motoHelmet(style: number, far = false): Lump {
   const sc = 1.1 * (1 + 0.2 * style);
   const sides = far ? 8 : 12;
   const white = 0xf2f2f4;
-  const dark = 0x0c0c10;
+  const dark = 0x0a101b;
   const lump = new Lump();
   // y, half-width, front depth, rear depth. The projecting low chin and tucked-in
   // visor break the ball silhouette; the back narrows toward its lower rim.
@@ -21,6 +21,9 @@ export function motoHelmet(style: number, far = false): Lump {
     [0.255, 0.075, 0.09, 0.085],
     [0.27, 0, 0, 0],
   ] as const;
+  // Interpolate the existing chin-to-eye facet: no change to the shell envelope.
+  const lowerVisor = sections[1].map((v, i) => v + (sections[2][i]! - v) * (0.07 / 0.085));
+  const visorSections: (readonly number[])[] = [lowerVisor, sections[2], sections[3]];
   const point = (s: readonly number[], a: number, proud = 0): V3 => {
     const sin = Math.sin(a);
     return [
@@ -29,11 +32,18 @@ export function motoHelmet(style: number, far = false): Lump {
       sin * ((sin < 0 ? s[2]! : s[3]!) + proud) * sc,
     ];
   };
-  const ring = (s: readonly number[], color: number): Ring => ({
+  const ring = (s: readonly number[], color: number, recess = false): Ring => ({
     c: [0, s[0]! * sc, 0],
     u: [sc, 0, 0],
     v: [0, 0, sc],
-    shape: (a) => [Math.cos(a) * s[1]!, Math.sin(a) * (Math.sin(a) < 0 ? s[2]! : s[3]!)],
+    shape: (a) => {
+      // Recess the white backing under the visor rather than enlarging the helmet.
+      const inset = recess && (a === 0 || a >= Math.PI) ? 0.007 : 0;
+      return [
+        Math.cos(a) * (s[1]! - inset),
+        Math.sin(a) * ((Math.sin(a) < 0 ? s[2]! : s[3]!) - inset),
+      ];
+    },
     color,
   });
   // Flat neck roll meets the jacket collar exactly, and joins the shell at its rim.
@@ -46,16 +56,29 @@ export function motoHelmet(style: number, far = false): Lump {
     sides,
   );
   lump.loft(
-    sections.map((s) => ring(s, shade(white, 0.9 + s[0] * 0.37))),
+    [sections[0], sections[1], ...visorSections, sections[4], sections[5]].map((s) =>
+      ring(s, shade(white, 0.9 + s[0]! * 0.37), visorSections.includes(s)),
+    ),
     sides,
   );
-  // The panel follows exactly the shell's facet edges, offset 1 mm to avoid z fighting.
+  // Keep the original outer extent; the recessed backing gives the smoked lens a clear lip.
   const cols = sides / 2;
   lump.patch(
-    [sections[2], sections[3]].map((s) =>
+    visorSections.map((s) =>
       Array.from({ length: cols + 1 }, (_, i) => point(s, Math.PI + (i * Math.PI) / cols, 0.001)),
     ),
     () => dark,
+    [0, 0, -1],
+  );
+  // A narrow vent sits proud of the unchanged white chin bar, below the lens.
+  lump.patch(
+    [0.085, 0.1].map((y) => {
+      const s = sections[1].map((v, i) => v + (sections[2][i]! - v) * ((y - 0.065) / 0.085));
+      return [(4 * Math.PI) / 3, (3 * Math.PI) / 2, (5 * Math.PI) / 3].map((a) =>
+        point(s, a, 0.005),
+      );
+    }),
+    () => 0x151820,
     [0, 0, -1],
   );
   return lump;
