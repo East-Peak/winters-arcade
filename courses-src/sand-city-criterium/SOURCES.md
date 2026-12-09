@@ -1,4 +1,5 @@
 # Sand City Criterium, route sources
+
 - Streets in order (from the organizer's street-name map): Ortiz Ave (west from Holly St), Contra Costa St (south), Elder Ave (west), Catalina St (north), Ortiz Ave (east), Contra Costa St (north), California Ave (east), Hickory St (south), Redwood Ave (east), Holly St (south), back to Ortiz Ave. Start/finish on Ortiz Ave (625 Ortiz Ave).
 - Direction: the map shows the course but no arrows; this order is chosen by us.
 - Lap length: 0.70 mi (1.13 km) routed; published "just over 1 km", 10 turns (the map has 10 corners); total climb 35 ft.

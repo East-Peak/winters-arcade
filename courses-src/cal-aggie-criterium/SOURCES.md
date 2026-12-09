@@ -1,4 +1,5 @@
 # Cal Aggie Criterium route sources
+
 - The race is held on the William Land Park circuit (registration at the south end near Sutterville Rd and Freeport Blvd); the recipe is the same as the Land Park Criterium.
 - Streets: east leg beside Freeport Blvd (start/finish), the 14th Ave link across the top, the west leg (18th St on the map), and the bottom return near Sutterville Rd.
 - Direction: clockwise, as the flyer shows and as raced in the recording.
