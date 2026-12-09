@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "winchester-circuit-race",
+  "units": "miles",
+  "race": {
+    "date": "05-08",
+    "hours": [8, 14]
+  },
+  "sources": {
+    "gpx": "route.gpx: one lap routed from OpenStreetMap roads through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "the organizer's 2026 flyer: a counter-clockwise loop of about 4.5 mi on Winchester Club Dr, finish on a rise just above Winchester Club Dr and Pinnacle View Dr, as recorded in the folder's SOURCES.md",
+    "event-page": "ncnca.org/event/winchester-circuit-race-8/ (the NCNCA event page: Sat May 8, 2027), read 2026-12-08",
+    "gpx-profile": "climbs, descents and heights read from route.gpx, 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 4.45,
+    "direction": "counter-clockwise",
+    "closed": true,
+    "source": "gpx",
+    "note": "Routed lap 4.45 mi against about 4.5 mi published plus a short rollout."
+  },
+  "start": {
+    "name": "Winchester Club Dr at Pinnacle View Dr",
+    "at": 0,
+    "source": "flyer",
+    "note": "The file begins at the finish end of the ring, as the flyer places the finish; the rollout from the parking at the church is not in the file."
+  },
+  "finish": {
+    "name": "Rise above Winchester Club Dr and Pinnacle View Dr",
+    "at": 4.45,
+    "source": "flyer",
+    "note": "The flyer puts the finish on a rise just above this intersection; the file starts there and climbs into it, so the finish stands at the lap line."
+  },
+  "feedZone": {
+    "name": "No feed zone (circuit race)",
+    "at": 0,
+    "source": "flyer",
+    "note": "A circuit race has no feed zone; the compiler places none and this entry is never used."
+  },
+  "sections": [
+    {
+      "id": "winchester-club-drive",
+      "name": "Winchester Club Dr, rolling",
+      "from": 0,
+      "to": 2.0,
+      "kind": "rolling",
+      "source": "gpx-profile",
+      "note": "Heights stay between about 1,920 and 2,015 ft."
+    },
+    {
+      "id": "long-descent",
+      "name": "Long descent",
+      "from": 2.0,
+      "to": 2.8,
+      "kind": "descent",
+      "source": "gpx-profile",
+      "note": "The file falls about 300 ft, from 2,003 to 1,695 ft."
+    },
+    {
+      "id": "valley-rollers",
+      "name": "Rollers in the low part",
+      "from": 2.8,
+      "to": 3.6,
+      "kind": "rolling",
+      "source": "gpx-profile"
+    },
+    {
+      "id": "rise-to-the-finish",
+      "name": "Rise to the finish",
+      "from": 3.6,
+      "to": 4.45,
+      "kind": "climb",
+      "source": "flyer",
+      "note": "The file climbs from about 1,760 to 2,030 ft over the last 0.85 mi, about 6 percent."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Winchester Circuit Race",
+    "promoter": "Body Concepts",
+    "promoterArticle": "",
+    "place": "Meadow Vista, CA",
+    "link": "https://ncnca.org/event/winchester-circuit-race-8/",
+    "source": "event-page",
+    "since": ""
+  },
+  "overrides": []
+}
