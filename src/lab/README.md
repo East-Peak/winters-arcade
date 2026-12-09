@@ -336,3 +336,69 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
   `B3_REPORT=/tmp/b3.md npx vitest run src/lab/b3Report.test.ts` (a markdown file, and the numbers as JSON beside it).
   It also tabulates the wild-card draw over 1,000 seeds (the musette near 600, 300 and 100; where the surprise prime lands).
   The pad margin comes from `PAD_REPORT=/tmp/pads.json npx vitest run src/lab/padProofs.test.ts`.
+
+## Leader pickup rule study
+
+`node scripts/leader-rule-study.mjs --shard 1/32 --seeds 200 --out leader-01.json`
+
+Run once per shard, using indices **1 through 32**. `--seeds` is the total seed
+count, not a per-shard count: shard i/n owns seeds i, i+n, i+2n, etc. Every owned
+seed runs both modes across all four release courses, all 11 personas and five
+styles, and the four existing `studyWinds()` settings (calm, prevailing, strong,
+northerly). These are controlled wind experiments, including on normally calm
+courses; they are equally weighted, not sampled from course weather frequencies.
+At 200 seeds this is **102,400 races**. No course, AI, field, lap or persona
+settings change; only `GAME.pickups.leaderTakes` changes temporarily through the
+existing balance override API and is restored in `finally`.
+
+Each process uses one CPU core. On a four-core Linux machine use four concurrent
+shard processes; 32 shards divide the work over eight such machines (or eight
+waves on one). Use Node 24 and `npm ci` with dev dependencies. No browser, GPU,
+Vite build, global TypeScript loader, or macOS program is needed. The script uses
+Vite's in-process SSR loader, just like the existing balance scripts.
+
+Merge **all** shard outputs using the identical source tree:
+
+```sh
+node scripts/leader-rule-study.mjs --merge leader-*.json > leader-comparison.txt
+```
+
+Merge rejects missing/duplicate races and shards, different seed counts or shard
+counts, and different source fingerprints. Output creation refuses to overwrite
+an existing file. Each JSON includes the full lab `RaceRecord`, the matrix key,
+winner identity/persona, winner matches burnt, actual winning time and 1st–2nd
+margin, plus observations. A timed-out or projected finish remains visible in
+`record.timedOut` / `record.projected`; a projected top-two margin is null.
+
+Measurement definitions:
+
+- Clear-leader time and pickups: post-movement lead over second place, divided by
+  the leader's speed (minimum 5 m/s), at least the rule's 0.3 s threshold. Only
+  road-cup events count; primes and feed-zone bottles do not. Largest leader gap
+  uses the same definition. These measures stop at the first legal finish. The final fractional step uses
+  its opening state; post-crossing cup events are excluded.
+- Moves: the existing `stepMove` detector, sampled every whole second, running
+  read-only even on the short course where tactics ship disabled. A move forms
+  above 1.5 s from the field's biggest group, contains fewer than half the field,
+  and is caught below 1 s. `initialSize` distinguishes solo from small moves;
+  each episode records its members, largest field gap, formation/end times and
+  outcome. A live move survives if one of its current members crosses first.
+  Unfinished episodes are censored, never counted as surviving. Break survival
+  is surviving **episodes / resolved episodes**, pooled over personas and winds;
+  censored episodes are counted separately.
+- Chase seconds: elapsed race time with at least one assigned `chase` role, not
+  rider-seconds and not bridges; stops at the first legal finish. Winner matches
+  use attack events through settlement, stopping each rider's count at its finish.
+- Tables pool winds equally. Cup-hunter dominance means player win rate. Novice
+  means `first-timer`. Requested metrics without matching targets show INFO.
+  Existing target rows use `targets.ts` unchanged; its cup-hunter threshold is
+  informational even when labeled PASS/MISS. Its margin target is the **median
+  1st–3rd gap in competent races**, not the mean 1st–2nd winning margin. Berkeley
+  and Pescadero comparisons are labeled uncalibrated reference comparisons.
+
+`node scripts/leader-rule-study.mjs --benchmark` runs exactly three races: a
+short-course default race, its observed mode-2 counterpart (asserting identical
+serialized `RaceRecord`s), and an observed Pescadero mode-1 race. It prints timing
+and diagnostics, not a sweep. These three timings are not a matrix-weighted
+estimate. Identical seeds are deterministic within a runtime/platform; this does
+not promise Apple/Linux bit-exact floating-point races (the goldens do not).
