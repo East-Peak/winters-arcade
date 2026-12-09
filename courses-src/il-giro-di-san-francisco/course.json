@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "il-giro-di-san-francisco",
+  "units": "meters",
+  "race": {
+    "date": "09-06",
+    "hours": [8, 15]
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads (Map data © OpenStreetMap contributors, Open Database License 1.0) with heights from the USGS 3D Elevation Program (public domain); built 2026-12-08. Streets in order from the 2024 listing, 'same as since 2004': Battery, Green, Front, Vallejo, Sansome, Greenwich, Battery. See SOURCES.md.",
+    "listing": "sf.funcheap.com/il-giro-de-san-francisco-bike-race/ (the 2024 listing: 0.75 mi lap, six corners, five right and one left, a small hill, mostly flat; start at Battery and Union Streets, Levi's Plaza; races from 8 am to a 3 pm final)",
+    "calendar-notes": "2027 date (Labor Day Monday, inferred from the calendar), promoter and event page from the NCNCA event list, in the winters-arcade-calendar research notes (calendar-2027.json, criteriums.md), 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1230.1,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Battery Street at Levi's Plaza",
+    "at": 0,
+    "source": "listing",
+    "note": "The listing gives Battery and Union Streets at Levi's Plaza; the street number differs between sources (1255 and 1105 Battery St), so none is given here."
+  },
+  "finish": {
+    "name": "Start and finish line at Levi's Plaza",
+    "at": 1230.1,
+    "source": "listing",
+    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed."
+  },
+  "feedZone": {
+    "name": "None on a criterium",
+    "at": 0,
+    "source": "gpx",
+    "note": "Required by the course file format; a criterium has no feed zone and the compiler places none."
+  },
+  "sections": [
+    {
+      "id": "finish-straight",
+      "name": "Finish straight to Turn 2",
+      "from": 0,
+      "to": 361,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "early-turns",
+      "name": "Turns 2 and 3",
+      "from": 361,
+      "to": 458,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "the-rise",
+      "name": "The small hill",
+      "from": 458,
+      "to": 720,
+      "kind": "climb",
+      "source": "gpx",
+      "note": "The file climbs from 4 m to 12 m between about 450 m and 700 m, 3 % on average. The listing calls it a small hill on a mostly flat course; no grade is published."
+    },
+    {
+      "id": "run-down",
+      "name": "Run down from the hill",
+      "from": 720,
+      "to": 1077,
+      "kind": "descent",
+      "source": "gpx"
+    },
+    {
+      "id": "last-turns",
+      "name": "Last turns to the line",
+      "from": 1077,
+      "to": 1230.1,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Il Giro di San Francisco",
+    "promoter": "Super Sprinkles and Velo Promo",
+    "promoterArticle": "",
+    "place": "San Francisco, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/il-giro-di-san-francisco/",
+    "source": "calendar-notes"
+  },
+  "overrides": []
+}
