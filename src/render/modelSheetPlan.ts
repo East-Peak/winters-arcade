@@ -36,7 +36,7 @@ export interface ModelEntry {
   official?: OfficialRole;
   grip?: 'hoods' | 'drops';
   crank?: number;
-  ridingPose?: 'standing' | 'sprint' | 'tuck';
+  ridingPose?: 'standing' | 'sprint' | 'tuck' | 'push';
   part?: string;
   pose?: (typeof PERSON_POSES)[number];
   shirt?: number;
@@ -69,6 +69,8 @@ for (const far of [false, true])
       ridingPose,
       crank: 120,
     });
+for (const crank of [0, 120, 240])
+  entries.push({ id: `racer-near-push-${crank}`, kind: 'racer', ridingPose: 'push', crank });
 // Frame subcomponents share a single production mesh: preserve their assembly and inspect in context.
 export const BIKE_PARTS = [
   'bike',

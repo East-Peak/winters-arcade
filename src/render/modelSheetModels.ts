@@ -187,11 +187,16 @@ export function buildSheetModel(entry: ModelEntry): Group {
     const actor = createRider(KIT, false, 'round', DEFAULT_STYLE);
     const windUp = entry.ridingPose === 'standing' || entry.ridingPose === 'sprint';
     const effort =
-      entry.ridingPose === 'standing' ? 'working' : entry.ridingPose ? 'rivet' : 'cruising';
+      entry.ridingPose === 'standing'
+        ? 'working'
+        : entry.ridingPose && entry.ridingPose !== 'push'
+          ? 'rivet'
+          : 'cruising';
     const motion = bodyLanguage(effort, windUp, 0, 0);
     actor.torso.rotation.x = SCENE_TORSO_PITCH - motion.rise * 2.2 + motion.nod;
     actor.pedal!(((entry.crank ?? 0) * Math.PI) / 180, {
       effort,
+      push: entry.ridingPose === 'push' ? 1 : 0,
       grip:
         entry.grip ??
         (entry.ridingPose === 'sprint' || entry.ridingPose === 'tuck' ? 'drops' : 'hoods'),

@@ -45,6 +45,8 @@ const poses: Record<string, Posture> = {
   sprint: { effort: 'rivet', windUp: true, grip: 'drops', lean: 0 },
   tuck: { effort: 'rivet', windUp: false, grip: 'drops', lean: 0 },
 };
+for (const push of [0.25, 0.5, 0.75, 1])
+  poses[`push-${push}`] = { effort: 'cruising', windUp: false, grip: 'hoods', lean: 0, push };
 it('places each sole on the pedal under its ball throughout a full crank revolution in every pose', () => {
   const actor = createRider(0, false, 'round', 0.5);
   const gaps: number[] = [],

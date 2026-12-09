@@ -134,6 +134,8 @@ export interface RiderActor {
   joints?: RoundJoints;
   /** How hard the rider shows now (0 to 1) and the clock it was set at, for easing the lean (riderPose). */
   exertion?: { value: number; time: number };
+  /** Smoothed push/climb and continuous extra crank phase; never fed back to the race. */
+  digging?: { push: number; climb: number; crank: number; pedal: number };
   /** The round model's dimensions at its style (the lab and the tests read them). */
   rig?: RoundRig;
   /** The round model's kit as it is worn (bolder with the style): the far model is dressed from it. */

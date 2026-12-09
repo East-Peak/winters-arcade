@@ -72,7 +72,7 @@ describe('setCinematic', () => {
 });
 
 describe('the lean eases with the push', () => {
-  it('leans toward the asked effort over about 0.45 s and back over about 0.8 s, not in a snap', () => {
+  it('leans toward the asked effort over about 0.25 s and back over about 0.4 s, not in a snap', () => {
     const actor = createRider(1, false, 'round', 0);
     const back = (): number => (180 / Math.PI) * (Math.PI / 2 + actor.torso.rotation.x);
     poseRider(actor, view({ exertion: 0 }), 10, 0);
@@ -90,7 +90,7 @@ describe('the lean eases with the push', () => {
     expect(at.early!).toBeLessThan(rest - 0.5);
     expect(at.early!).toBeGreaterThan(rest - 8);
     expect(at.soon!).toBeLessThan(rest - 9);
-    expect(back()).toBeLessThan(rest - 19);
+    expect(back()).toBeCloseTo(rest - 11, 2);
     const deep = back();
     for (let i = 1; i <= 48; i++) {
       t += 1 / 60;
@@ -106,6 +106,6 @@ describe('the lean eases with the push', () => {
     poseRider(a, view({ exertion: 1 }), 5, 0);
     poseRider(b, view({ exertion: 1 }), 5, 0.7);
     expect(a.torso.rotation.x).toBeCloseTo(b.torso.rotation.x, 6);
-    expect((180 / Math.PI) * (Math.PI / 2 + a.torso.rotation.x)).toBeLessThan(16);
+    expect((180 / Math.PI) * (Math.PI / 2 + a.torso.rotation.x)).toBeCloseTo(24, 6);
   });
 });

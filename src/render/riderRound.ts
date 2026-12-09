@@ -2255,7 +2255,12 @@ export function seat(posture?: Posture): { pitch: number; slide: number; rise: n
   // come down and forward with it and the arms bend, the hands staying on the bar.
   const amount = posture?.exertion ?? exertionOfEffort(posture?.effort ?? 'cruising');
   let { pitch, slide } = leanOf(amount);
-  let rise = 0;
+  const push = posture?.push ?? 0;
+  const standing = push * (posture?.climb ?? 0) * 0.65;
+  pitch -= ((11 * Math.PI) / 180) * push;
+  pitch += (0.36 - pitch) * standing;
+  slide += (0.14 - slide) * standing;
+  let rise = 0.12 * standing;
   if (posture?.grip === 'drops') {
     pitch = Math.min(pitch, -0.015);
     slide = Math.max(slide, 0.03);
@@ -2471,16 +2476,17 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
   const support = Array.from({ length: bodyPositions.count }, (_, i) =>
     new Vector3().fromBufferAttribute(bodyPositions, i),
   ).filter((v) => v.y <= 0.04);
+  const supportPoint = new Vector3();
   const sit = (rise: number, slide: number): void => {
-    const c = Math.cos(torso.rotation.x),
-      s = Math.sin(torso.rotation.x);
+    torso.updateMatrix();
     let bottom = Infinity;
-    for (const v of support) bottom = Math.min(bottom, v.y * c - v.z * s);
+    for (const v of support)
+      bottom = Math.min(bottom, supportPoint.copy(v).applyQuaternion(torso.quaternion).y);
     torso.position.set(0, SADDLE_TOP[0] * rig.bike - bottom + rise, rig.torso.z - slide);
     torso.updateMatrix();
   };
 
-  const placeArms = (grip: 'hoods' | 'drops'): void => {
+  const placeArms = (grip: 'hoods' | 'drops', push: number): void => {
     const shoulderOf = (side: number): Vector3 => shoulderLocal(side).applyMatrix4(torso.matrix);
     torso.updateMatrix();
     sides.forEach((side, i) => {
@@ -2488,7 +2494,7 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
       const target = gripFor(side, grip);
       // A perpendicular hint in the sagittal plane keeps elbows between shoulder and grip widths.
       const arm = solveArm([shoulder.x, shoulder.y, shoulder.z], target, UPPER_ARM, FOREARM, [
-        0,
+        -side * push * 0.1,
         target[2] - shoulder.z,
         shoulder.y - target[1],
       ]);
@@ -2510,6 +2516,8 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
     // (a test, a viewer), this must not add the posture twice.
     const base = torso.rotation.x === lastOut ? lastBase : torso.rotation.x;
     torso.rotation.x = base + pitch;
+    const push = posture?.windUp ? 0 : (posture?.push ?? 0);
+    torso.rotation.z = Math.sin(angle) * 0.035 * push;
     lastBase = base;
     // The pelvis and the hips move together: forward on the saddle nose, up out of the saddle,
     // and the legs are solved again from the new hip.
@@ -2535,7 +2543,7 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
       torso.rotation.x = low;
       sit(rise, slide);
     }
-    if (posture?.windUp) {
+    if (rise > 0 && posture) {
       let ceiling = Infinity;
       for (const index of [0, 1]) {
         const a = angle + index * Math.PI;
@@ -2566,9 +2574,9 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
       torso.updateMatrix();
     }
     lastOut = torso.rotation.x;
-    placeArms(drops ? 'drops' : 'hoods');
+    placeArms(drops ? 'drops' : 'hoods', push);
     // The head stays level, a few degrees below it, looking up the road however flat the back is.
-    head.rotation.x = -torso.rotation.x + 0.035;
+    head.rotation.x = -torso.rotation.x + 0.035 - push * 0.06;
     placeLegs(angle, posture, torso.position.y - rig.torso.y, rig.torso.z - torso.position.z);
     crank.rotation.x = -angle;
     wheels[0].rotation.x = -angle * WHEEL_PER_CRANK;
