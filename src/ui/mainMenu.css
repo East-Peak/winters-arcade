@@ -1,69 +1,219 @@
-/* The same gold, paper and ink frame as the season picker. */
+/* The landing screen: a title lockup and a plain list over the live flyby. No cards: the racing
+   behind stays visible, and only the one playable mode is loud. */
 #stage .season-card [hidden] {
   display: none !important;
 }
+#stage .season-screen.menu-visible {
+  background:
+    linear-gradient(90deg, #1d1b22e6 0, #1d1b22a6 30%, #1d1b2200 62%),
+    linear-gradient(#1d1b2200 72%, #1d1b22b3);
+  align-items: stretch;
+}
+#stage .menu-visible .season-card {
+  width: 100%;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+}
+.menu-visible .season-heading {
+  padding: 12px 0 0 6px;
+}
+.menu-visible .season-heading h1 {
+  width: max-content;
+  max-width: 100%;
+  font-size: clamp(40px, 6.2vw, 92px);
+  line-height: 0.94;
+  transform: rotate(-3deg);
+  transform-origin: 0 100%;
+  text-shadow:
+    0 4px 0 var(--ink),
+    4px 0 0 var(--ink),
+    -4px 0 0 var(--ink),
+    0 -4px 0 var(--ink),
+    3px 3px 0 var(--ink),
+    -3px 3px 0 var(--ink),
+    3px -3px 0 var(--ink),
+    -3px -3px 0 var(--ink),
+    0 10px 0 var(--hot);
+  animation: title-settle 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.menu-visible .title-line {
+  display: block;
+}
+.menu-visible .title-colon {
+  display: none;
+}
+.menu-visible .title-game {
+  margin-top: 0.18em;
+  font-size: 0.5em;
+  color: var(--paper);
+  text-shadow:
+    0 3px 0 var(--ink),
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 -3px 0 var(--ink),
+    2px 2px 0 var(--ink),
+    -2px 2px 0 var(--ink),
+    2px -2px 0 var(--ink),
+    -2px -2px 0 var(--ink);
+}
+.menu-visible .season-heading p {
+  max-width: 560px;
+  margin: 26px 0 0;
+  font-size: 20px;
+  text-wrap: balance;
+  line-height: 1.2;
+  text-shadow: 0 2px 0 var(--ink);
+}
 .main-menu {
-  width: min(100%, 760px);
-  justify-self: center;
+  justify-self: start;
+  align-self: end;
   display: grid;
-  gap: 8px;
+  gap: 0;
+  animation: menu-in 180ms ease-out 120ms both;
 }
 .main-menu-heading {
-  margin: 0;
-  font: 18px/1.2 var(--display);
-  color: var(--paper);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .main-menu-item {
   position: relative;
   box-sizing: border-box;
-  min-height: 64px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 3px 12px;
-  padding: 10px 16px 10px 40px;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
+  min-height: 48px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 12px 6px 46px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--paper);
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 4px 0 #0c0b0f;
+  transition: transform 120ms ease-out;
 }
-.main-menu-item[aria-disabled='true'] {
-  background: #c2bba9;
-  color: #514a55;
-}
+.main-menu-item:hover,
 .main-menu-item[aria-current='true'] {
-  background: var(--gold);
-  color: var(--ink);
-  border-color: var(--paper);
+  transform: translateX(6px);
 }
-.main-menu-item[aria-current='true']::before {
-  content: '▶';
-  position: absolute;
-  left: 12px;
+#stage .season-card .main-menu-item:focus-visible {
+  outline: 3px solid var(--prime);
+  outline-offset: 0;
 }
 .main-menu-item .menu-label {
   font: 25px/1.1 var(--display);
+  text-shadow:
+    0 3px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink);
+}
+.main-menu-item[aria-disabled='true'] .menu-label {
+  opacity: 0.62;
+}
+.main-menu-item[aria-disabled='true'][aria-current='true'] .menu-label {
+  opacity: 1;
+}
+/* The one mode that plays is always the loudest line. */
+.main-menu-item[data-menu-id='single-race'] {
+  min-height: 76px;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.main-menu-item[data-menu-id='single-race'] .menu-label {
+  font-size: 40px;
+  color: var(--gold);
+  text-shadow:
+    0 3px 0 var(--ink),
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 -3px 0 var(--ink),
+    0 7px 0 var(--hot);
 }
 .menu-copy {
-  grid-column: 1;
-  font: 14px/1.2 var(--text);
+  font: 600 17px/1.2 var(--text);
+  text-shadow: 0 2px 0 var(--ink);
+}
+.main-menu-item[aria-disabled='true'] .menu-copy {
+  font: 700 13px/1 var(--text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ff7d9c;
+  text-shadow:
+    0 2px 0 var(--ink),
+    1px 0 0 var(--ink),
+    -1px 0 0 var(--ink);
 }
 .menu-soon {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  padding: 4px 6px;
+  display: none;
+}
+/* The cursor: a pink wedge that marks the selected line and nudges forward. */
+.main-menu-item[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
   background: var(--hot);
-  color: var(--ink);
-  border-radius: 4px;
-  font: 10px/1.2 var(--display);
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 22% 50%);
+  filter: drop-shadow(0 3px 0 var(--ink));
+  animation: cursor-nudge 900ms ease-in-out infinite;
+}
+.main-menu-item[data-menu-id='single-race'][aria-current='true']::before {
+  top: 30px;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  left: 2px;
 }
 .menu-status {
-  min-height: 16px;
-  margin: 0;
-  font-size: 13px;
+  min-height: 18px;
+  margin: 4px 0 0 46px;
+  font: 700 14px/1.2 var(--text);
+  color: var(--hot);
+  text-shadow: 0 2px 0 var(--ink);
+}
+.main-menu::after {
+  content: '\2191 \2193  CHOOSE \00a0\00a0\00a0 ENTER  SELECT';
+  margin: 6px 0 0 46px;
+  font: 700 13px/1 var(--text);
+  letter-spacing: 0.14em;
+  color: var(--paper);
+  opacity: 0.7;
+  white-space: pre;
+}
+@keyframes title-settle {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-3deg) scale(0.98);
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cursor-nudge {
+  50% {
+    transform: translateX(5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-visible .season-heading h1,
+  .main-menu,
+  .main-menu-item[aria-current='true']::before {
+    animation: none;
+  }
+  .main-menu-item {
+    transition: none;
+  }
 }
 .race-menu {
   min-height: 44px;
@@ -81,94 +231,185 @@
     right: 0;
     top: 36px;
   }
+  #stage .season-screen.menu-visible {
+    padding: max(36px, env(safe-area-inset-top)) max(48px, env(safe-area-inset-right))
+      max(40px, env(safe-area-inset-bottom)) max(48px, env(safe-area-inset-left));
+  }
+  .menu-visible .season-heading {
+    padding-right: 0;
+  }
+}
+/* Phones: the same list, and a burst that says where the game is at its best. */
+@media (max-width: 600px), (max-height: 480px) {
+  .main-menu::after {
+    display: none;
+  }
+  .menu-visible .desktop-burst {
+    position: absolute;
+    z-index: 3;
+    top: 46px;
+    right: 0;
+    width: 88px;
+    height: 88px;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    background: var(--hot);
+    color: var(--ink);
+    font: 11px/1.05 var(--display);
+    transform: rotate(10deg);
+    clip-path: polygon(
+      50% 0,
+      61% 12%,
+      75% 7%,
+      79% 21%,
+      93% 25%,
+      88% 39%,
+      100% 50%,
+      88% 61%,
+      93% 75%,
+      79% 79%,
+      75% 93%,
+      61% 88%,
+      50% 100%,
+      39% 88%,
+      25% 93%,
+      21% 79%,
+      7% 75%,
+      12% 61%,
+      0 50%,
+      12% 39%,
+      7% 25%,
+      21% 21%,
+      25% 7%,
+      39% 12%
+    );
+  }
+  .menu-visible .desktop-burst span {
+    display: block;
+  }
+  #stage .menu-visible .season-card {
+    min-height: calc(
+      100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom))
+    );
+    gap: 8px;
+  }
 }
 @media (max-width: 600px) {
-  .main-menu {
-    gap: 6px;
+  #stage .season-screen.menu-visible {
+    background: linear-gradient(#1d1b22d9 0, #1d1b2240 34%, #1d1b2240 46%, #1d1b22e6 78%);
+  }
+  .menu-visible .season-heading {
+    padding: 14px 96px 0 4px;
+  }
+  .menu-visible .season-heading h1 {
+    font-size: clamp(30px, 9.8vw, 40px);
+  }
+  .menu-visible .season-heading p {
+    display: block;
+    margin-top: 18px;
+    font-size: 14px;
   }
   .main-menu-item {
-    min-height: 64px;
-    padding: 7px 8px 7px 28px;
-    column-gap: 4px;
-  }
-  .main-menu-item::before {
-    left: 7px !important;
+    min-height: 44px;
+    padding-left: 38px;
   }
   .main-menu-item .menu-label {
-    font-size: 17px;
+    font-size: clamp(17px, 5.2vw, 20px);
+  }
+  .main-menu-item[data-menu-id='single-race'] {
+    min-height: 62px;
+    margin-bottom: 2px;
+  }
+  .main-menu-item[data-menu-id='single-race'] .menu-label {
+    font-size: clamp(24px, 7.2vw, 28px);
+  }
+  .main-menu-item[data-menu-id='single-race'][aria-current='true']::before {
+    top: 24px;
+    width: 26px;
+    height: 26px;
+    margin-top: -13px;
   }
   .menu-copy {
-    font-size: 11px;
+    font-size: 14px;
   }
-  .menu-soon {
-    font-size: 8px;
-    max-width: 56px;
+  .main-menu-item[aria-disabled='true'] .menu-copy {
+    font-size: 10px;
+  }
+  .menu-status {
+    margin-left: 38px;
+    min-height: 14px;
+    font-size: 12px;
   }
   .season-screen .race-navigation {
     gap: 12px;
   }
 }
-/* Five 44px rows fit even at 300px high: heading/footer share the left column. */
+/* A phone on its side: title upper left, list upper right, actions across the bottom. */
 @media (max-height: 480px) and (min-width: 601px) {
   #stage .menu-visible .season-card {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    grid-template-rows: auto 1fr;
-    gap: 8px 16px;
-    height: calc(
-      100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom))
-    );
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 4px 16px;
   }
   .menu-visible .season-heading {
     grid-column: 1;
     grid-row: 1;
-    padding-right: 0;
+    padding: 10px 0 0 4px;
+  }
+  .menu-visible .season-heading h1 {
+    font-size: clamp(26px, 9vh, 36px);
   }
   .menu-visible .season-heading p {
     display: block;
+    margin-top: 14px;
+    font-size: 13px;
+    max-width: 300px;
   }
   .menu-visible .main-menu {
     grid-column: 2;
-    grid-row: 1 / 3;
+    grid-row: 1;
     align-self: center;
-    gap: 3px;
     padding-right: 84px;
-    box-sizing: border-box;
-  }
-  .main-menu-heading {
-    font-size: 12px;
   }
   .main-menu-item {
     min-height: 44px;
-    padding: 3px 5px 3px 24px;
-    gap: 0 4px;
-  }
-  .main-menu-item::before {
-    left: 6px !important;
+    padding: 2px 8px 2px 34px;
   }
   .main-menu-item .menu-label {
-    font-size: 15px;
+    font-size: 18px;
+  }
+  .main-menu-item[data-menu-id='single-race'] {
+    min-height: 50px;
+    margin-bottom: 0;
+    gap: 0;
+  }
+  .main-menu-item[data-menu-id='single-race'] .menu-label {
+    font-size: 26px;
+  }
+  .main-menu-item[data-menu-id='single-race'][aria-current='true']::before {
+    top: 22px;
+    width: 24px;
+    height: 24px;
+    margin-top: -12px;
   }
   .menu-copy {
+    font-size: 12px;
+  }
+  .main-menu-item[aria-disabled='true'] .menu-copy {
     font-size: 10px;
   }
-  .menu-soon {
-    font-size: 8px;
-    max-width: 52px;
-    padding: 2px;
-  }
   .menu-status {
-    min-height: 13px;
-    font-size: 11px;
+    display: none;
   }
   .menu-visible .season-footer {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 2;
-    align-self: end;
-    grid-template-columns: 1fr 1fr;
   }
   .menu-visible .desktop-burst {
-    position: absolute;
-    left: 0;
-    top: 42%;
+    top: 44px;
+    width: 72px;
+    height: 72px;
+    font-size: 9px;
   }
 }

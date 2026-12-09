@@ -63,7 +63,15 @@ export function seasonTitle(
   const heading = el(
     'header',
     'season-heading',
-    el('h1', '', 'NORCAL ROAD RACING: THE GAME'),
+    el(
+      'h1',
+      '',
+      el('span', 'title-line', 'NORCAL'),
+      ' ',
+      el('span', 'title-line', 'ROAD RACING'),
+      el('span', 'title-colon', ': '),
+      el('span', 'title-line title-game', 'THE GAME'),
+    ),
     el('p', '', 'Presented by Dolce Vita Cycling, promoters of the Winters Road Race'),
   );
   const previous = button('◀', 'race-arrow', () => act({ type: 'left' }));
@@ -82,7 +90,7 @@ export function seasonTitle(
     'div',
     'title-card season-card',
     heading,
-    el('div', 'desktop-burst', 'TRY ON DESKTOP'),
+    el('div', 'desktop-burst', el('span', '', 'TRY ON'), ' ', el('span', '', 'DESKTOP')),
     el('div', 'race-stage', canvas, plate),
     navigation,
     ticks,
