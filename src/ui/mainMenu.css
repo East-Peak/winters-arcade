@@ -132,11 +132,8 @@
   animation: menu-in 180ms ease-out 120ms both;
 }
 .main-menu-heading {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  /* The list is labeled for assistive tech by the nav itself. */
+  display: none;
 }
 .main-menu-item {
   position: relative;
@@ -304,11 +301,16 @@
   .main-menu::after {
     display: none;
   }
+  /* No sideways nudge on a narrow screen: it would spill past the edge. */
+  .main-menu-item:hover,
+  .main-menu-item[aria-current='true'] {
+    transform: none;
+  }
   .menu-visible .desktop-burst {
     position: absolute;
     z-index: 3;
-    top: 46px;
-    right: 0;
+    top: 50px;
+    right: 8px;
     width: 88px;
     height: 88px;
     display: grid;
@@ -360,7 +362,7 @@
     background: linear-gradient(#1d1b22d9 0, #1d1b2240 34%, #1d1b2240 46%, #1d1b22e6 78%);
   }
   .menu-visible .season-heading {
-    padding: 14px 96px 0 4px;
+    padding: 14px 104px 0 8px;
   }
   .menu-visible .season-heading h1 {
     font-size: clamp(30px, 9.8vw, 40px);
@@ -430,7 +432,7 @@
   .menu-visible .season-heading {
     grid-column: 1;
     grid-row: 1;
-    padding: 10px 0 0 4px;
+    padding: 10px 0 0 8px;
   }
   .menu-visible .season-heading h1 {
     font-size: clamp(26px, 9vh, 36px);
@@ -460,7 +462,11 @@
     grid-column: 2;
     grid-row: 1;
     align-self: center;
-    padding-right: 84px;
+    justify-self: stretch;
+    padding: 6px 92px 6px 0;
+    border-radius: 10px;
+    /* The riders pass behind the list here: a soft dark band keeps the words readable. */
+    background: linear-gradient(90deg, #1d1b2200, #1d1b22c7 10%, #1d1b22c7 78%, #1d1b2200);
   }
   .main-menu-item {
     min-height: 44px;
