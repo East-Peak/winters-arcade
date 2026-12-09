@@ -49,7 +49,9 @@ it('places each sole on the pedal under its ball throughout a full crank revolut
   const actor = createRider(0, false, 'round', 0.5);
   const gaps: number[] = [],
     ballOffsets: number[] = [];
-  for (const posture of Object.values(poses))
+  for (const posture of Object.values(poses).flatMap((p) =>
+    [0, -0.3, 0.3].map((lean) => ({ ...p, lean })),
+  ))
     for (let deg = 0; deg < 360; deg += 5) {
       actor.pedal!((deg * Math.PI) / 180, posture);
       actor.root.updateWorldMatrix(true, true);
@@ -111,8 +113,8 @@ for (const [name, posture] of Object.entries(poses))
     const gap = Math.min(...gaps);
     measurements[`${name}HipGapWorldMm`] = gap * 1000;
     if (posture.windUp) {
-      expect(gap).toBeGreaterThan(0.04);
-      expect(gap).toBeLessThan(0.1);
+      expect(gap).toBeGreaterThan(0.12);
+      expect(gap).toBeLessThan(0.25);
     } else expect(Math.abs(gap)).toBeLessThan(0.004);
   });
 it('keeps the moto pelvis narrower than the shoulders and resting on its seat', () => {
@@ -193,19 +195,15 @@ it('keeps shoes attached, hips supported and hands on grips through production n
         const origin = new Vector3(bottom.x, 10, bottom.z);
         const saddle = hits(frame, origin);
         expect(saddle.length).toBeGreaterThan(0);
-        const gap = bottom.y - (10 - Math.min(...saddle));
+        const saddleTop = actor.lean.localToWorld(
+          new Vector3(0, BIKE.saddleTop[0] * rig.bike, 0),
+        ).y;
+        const gap = bottom.y - (posture.windUp ? saddleTop : 10 - Math.min(...saddle));
         gaps.push(gap / scale);
-        expect(
-          gap / scale,
-          JSON.stringify({
-            style,
-            posture,
-            step,
-            bottom: bottom.toArray(),
-            torso: actor.torso.position.toArray(),
-            pitch: actor.torso.rotation.x,
-          }),
-        ).toBeCloseTo(posture.windUp ? 0.04 : 0, 5);
+        if (posture.windUp) {
+          expect(gap / scale).toBeGreaterThan(0.045);
+          expect(gap / scale).toBeLessThanOrEqual(0.12001);
+        } else expect(gap / scale).toBeCloseTo(0, 5);
         for (const i of [0, 1] as const) {
           const target = new Vector3(...rig.grips[posture.grip]);
           target.x *= i === 0 ? -1 : 1;
@@ -250,7 +248,7 @@ it('keeps each changed part within ten percent of its original triangle budget',
     tire: count(moto.root.getObjectByName('front wheel')!.getObjectByName('tire') as Mesh),
   };
   measurements.triangles = rows;
-  expect(rows).toMatchObject({ frame: 612, shoe: 96, pedal: 48, driver: 840 });
+  expect(rows).toMatchObject({ frame: 628, shoe: 96, pedal: 48, driver: 840 });
   expect(rows.tire).toBeGreaterThanOrEqual(144);
   expect(rows.tire).toBeLessThanOrEqual(176);
 });

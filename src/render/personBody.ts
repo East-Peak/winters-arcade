@@ -156,15 +156,15 @@ export const POSES: Record<PersonPose, FigureSpec> = {
   },
   // Tipped forward over the barrier, the forearms resting on its top, palms down (set from its height at build).
   leaning: {
-    pitch: -0.18,
-    drop: 0.06,
+    pitch: -0.72,
+    drop: 0.005,
     feet: [
       { x: -0.12, z: 0.05, turn: 0.15 },
-      { x: 0.13, z: -0.12, turn: -0.15, bend: 0.2 },
+      { x: 0.13, z: -0.08, turn: -0.15 },
     ],
     arms: [
-      { abs: [-0.15, 0, -0.42], hint: [-0.6, -0.8, 0.2], slack: 1, palm: [0, -1, 0] },
-      { abs: [0.18, 0, -0.42], hint: [0.6, -0.8, 0.2], slack: 1, palm: [0, -1, 0] },
+      { abs: [-0.15, 0, -0.42], hint: [-1, 0, 0], slack: 1, palm: [0, -1, 0] },
+      { abs: [0.18, 0, -0.42], hint: [1, 0, 0], slack: 1, palm: [0, -1, 0] },
     ],
   },
   // The road-side (right) arm out ahead and a little down, a bottle in the fist; the left at the side.
@@ -576,9 +576,9 @@ export function buildFigure(
     if (d.length() > reach) to.copy(from).addScaledVector(d.normalize(), reach);
     const grip = options.extras?.grip;
     const palm = new Vector3(...(grip?.palm ?? arm.palm ?? [-side, 0, 0]));
-    const shape: HandShape = grip?.hand ?? arm.hand ?? 'open';
+    const shape: HandShape = grip?.hand ?? arm.hand ?? (spec === POSES.clapping ? 'clap' : 'open');
     const thumb = side as 1 | -1;
-    const forePart = part(key('fore', `${shape}|${thumb}`), () =>
+    let forePart = part(key('fore', `${shape}|${thumb}`), () =>
       forearmLump(look.skin, shape, thumb, D),
     );
     const solve = () => {
@@ -591,14 +591,39 @@ export function buildFigure(
       );
       const elbow = new Vector3(...sol.elbow);
       const hand = new Vector3(...sol.hand);
-      return { elbow, hand, frame: limbFrame(elbow, hand, palm) };
+      if (spec === POSES.leaning) {
+        // Rest the entire forearm along the rail. Solve the upper arm to that support
+        // plane; the wrist cannot pull the elbow below it as unconstrained IK did.
+        const z = arm.abs![2] / tall;
+        const dx = Math.sqrt(
+          Math.max(0.001, BODY.upperArm ** 2 - (from.y - to.y) ** 2 - (from.z - z) ** 2),
+        );
+        elbow.set(from.x + side * dx, to.y, z);
+        hand.set(elbow.x - side * BODY.forearm, to.y, z);
+      }
+      const frame = limbFrame(elbow, hand, palm);
+      if (spec === POSES.clapping) {
+        // Articulate at the wrist: broad palms oppose for claps, face the rail for leaning.
+        const fingers = spec === POSES.clapping ? new Vector3(0, 1, 0) : new Vector3(0, 0, -1);
+        const y = fingers.negate();
+        const x = palm.clone().normalize();
+        const desired = new Matrix4().makeBasis(x, y, x.clone().cross(y));
+        const turn = new Matrix4().extractRotation(frame).invert().multiply(desired);
+        forePart = forearmLump(look.skin, shape, thumb, D, turn).build();
+        hand
+          .set(0, BODY.wrist - BODY.forearm, 0)
+          .applyMatrix4(turn)
+          .add(new Vector3(0, -BODY.wrist, 0))
+          .applyMatrix4(frame);
+      }
+      return { elbow, hand, frame };
     };
     let solved = solve();
     // Fit the existing hand surface, not its center, to its support. This runs once per cached
     // figure; the topology, limb lengths and chunky hand proportions stay unchanged.
     if (spec === POSES.clapping || spec === POSES.leaning) {
-      const p = forePart.getAttribute('position');
       for (let iteration = 0; iteration < 20; iteration++) {
+        const p = forePart.getAttribute('position');
         const frame = solved.frame.clone().multiply(girth);
         const vertices = Array.from({ length: p.count }, (_, k) =>
           new Vector3().fromBufferAttribute(p, k).applyMatrix4(frame),
@@ -624,7 +649,7 @@ export function buildFigure(
               const bottom = surfaceBottom(
                 forePart,
                 frame,
-                to.x + dx / tall,
+                solved.hand.x + dx / tall,
                 (arm.abs![2] + dz) / tall,
                 vertices,
               );

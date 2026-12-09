@@ -8,6 +8,10 @@ import {
   type Object3D,
   type Camera,
 } from 'three';
+import { plantSmooth, SMOOTH_PROPS, SCALED_FLAT } from './props/smoothProps';
+import { PROP_LIBRARY } from './props/index';
+import { vehicleGeometry, type VehicleKind } from './vehicles';
+import { crowdBarrierLump } from './props/streetKit';
 import { officialFigure } from './props/officials';
 import { createRider } from './actors';
 import { bodyLanguage } from './body';
@@ -16,7 +20,7 @@ import { brokenBikeRider } from './brokenBike';
 import { DEFAULT_STYLE } from './look';
 import { createRoundMoto, MOTO } from './motoRound';
 import { AVERAGE, BUILDS, PERSON_SCALE, personFigure } from './personBody';
-import { standUp, poseOnPodium } from './podiumStage';
+import { standUp, poseOnPodium, buildPodiumSet } from './podiumStage';
 import { tractorDriver } from './props/farmKit';
 import { cheering, reaching, posedAt } from './props/motionKit';
 import { CROWD_BARRIER_TOP } from './props/person';
@@ -64,7 +68,28 @@ export function measureModel(root: Object3D) {
 /** Production builders only. The generic roadside head is an explicit protected-asset exclusion. */
 export function buildSheetModel(entry: ModelEntry): Group {
   const root = new Group();
-  if (entry.kind === 'official') {
+  if (entry.kind === 'platform') {
+    root.add(buildPodiumSet('sans-serif', null, 1.4, null, typeof document !== 'undefined').group);
+  } else if (entry.kind === 'vehicle') {
+    root.add(smooth(vehicleGeometry(entry.part as VehicleKind)));
+    root.rotation.y = Math.PI / 2;
+  } else if (entry.kind === 'scenery') {
+    const b = new PropBuilder();
+    const prop = entry.part!;
+    if (prop in SMOOTH_PROPS)
+      plantSmooth(b, { prop, x: 0, y: 0, z: 0, yaw: 0, s: 0, lateral: 0 }, []);
+    else {
+      const spec = PROP_LIBRARY.find((p) => p.id === prop);
+      if (!spec) throw new Error(`Unknown sheet prop: ${prop}`);
+      spec.build(b);
+    }
+    const flat = new Mesh(b.buildBase(), new MeshBasicMaterial({ vertexColors: true }));
+    if (SCALED_FLAT.has(prop)) flat.scale.setScalar(PERSON_SCALE);
+    root.add(flat);
+    const figures = b.bakeFigures(entry.far);
+    if (figures) root.add(smooth(figures));
+    root.rotation.y = Math.PI;
+  } else if (entry.kind === 'official') {
     const source = officialFigure(entry.official!, entry.far).geometry;
     const geometry = source.clone();
     geometry.setAttribute(
@@ -111,6 +136,13 @@ export function buildSheetModel(entry: ModelEntry): Group {
     mesh.scale.setScalar(PERSON_SCALE * height);
     if (entry.bounce && entry.pose !== 'leaning') mesh.position.y = 0.06; // Peak world-space bounce in motionMaterial.ts.
     root.add(mesh);
+    if (entry.barrier) {
+      const rail = smooth(crowdBarrierLump(!entry.far).build());
+      rail.scale.setScalar(PERSON_SCALE);
+      rail.rotation.y = Math.PI / 2;
+      rail.position.set(-2.5 * PERSON_SCALE, 0, -0.42 * PERSON_SCALE);
+      root.add(rail);
+    }
   } else if (entry.kind === 'tractor') {
     const mesh = smooth(tractorDriver(entry.far));
     mesh.scale.setScalar(PERSON_SCALE);

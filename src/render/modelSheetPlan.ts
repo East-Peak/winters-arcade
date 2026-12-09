@@ -18,8 +18,20 @@ export const MODEL_CAMERAS: readonly { id: string; direction: Direction }[] = [
 export interface ModelEntry {
   id: string;
   kind:
-    'racer' | 'part' | 'person' | 'moto' | 'podium' | 'broken' | 'tractor' | 'parked' | 'official';
+    | 'racer'
+    | 'part'
+    | 'person'
+    | 'moto'
+    | 'podium'
+    | 'broken'
+    | 'tractor'
+    | 'parked'
+    | 'official'
+    | 'scenery'
+    | 'vehicle'
+    | 'platform';
   far?: boolean;
+  barrier?: boolean;
   official?: OfficialRole;
   grip?: 'hoods' | 'drops';
   crank?: number;
@@ -152,6 +164,59 @@ for (const far of [false, true]) {
       });
   }
 }
+// Principal scenery families use the same builders and scales as roadside placement.
+export const SHEET_SCENERY = [
+  'tractorWagon',
+  'haulingTruck',
+  'ruralHouse',
+  'farmhouse',
+  'barn:red',
+  'shed',
+  'produceStand',
+  'brickStorefront',
+  'roundedCornerBlock',
+  'schoolBuilding',
+  'crowdBarrier',
+  'lampPost',
+  'startGantry',
+  'mailboxCluster',
+  'standpipe',
+  'yardTree',
+  'laundryLine',
+  'windmill',
+  'fenceWire',
+  'fenceRail',
+  'pipeGate',
+  'guardrail',
+  'hayBarn',
+  'fruitStand',
+  'trussBridge:1',
+  'concreteBridge',
+  'rockOutcrop:0',
+] as const;
+for (const part of SHEET_SCENERY)
+  for (const far of [false, true])
+    entries.push({
+      id: `scenery-${part
+        .replace(/([a-z])([A-Z])/g, '$1-$2')
+        .replaceAll(':', '-')
+        .toLowerCase()}-${far ? 'far' : 'near'}`,
+      kind: 'scenery',
+      part,
+      far,
+    });
+for (const part of ['sedan', 'pickup', 'van', 'truck'])
+  entries.push({ id: `vehicle-${part}`, kind: 'vehicle', part });
+entries.push({ id: 'podium-platform', kind: 'platform' });
+for (const far of [false, true])
+  entries.push({
+    id: `leaning-with-barrier-${far ? 'far' : 'near'}`,
+    kind: 'person',
+    pose: 'leaning',
+    barrier: true,
+    far,
+  });
+
 export const MODEL_ENTRIES: readonly ModelEntry[] = entries;
 
 /** Orthographic fit of all eight corners; top uses -z as up, avoiding a singular lookAt. */

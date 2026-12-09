@@ -98,8 +98,8 @@ function measurements() {
   );
 }
 it('records every roadside catalog entry and preserves its triangle budget', () => {
-  const rows = MODEL_ENTRIES.filter((e) =>
-    ['person', 'podium', 'broken', 'tractor', 'parked'].includes(e.kind),
+  const rows = MODEL_ENTRIES.filter(
+    (e) => !e.barrier && ['person', 'podium', 'broken', 'tractor', 'parked'].includes(e.kind),
   ).map((e) => {
     const row = { id: e.id, ...measureModel(buildSheetModel(e)) };
     const shirts = e.far ? [336, 328, 336, 328, 336, 328] : [1490, 1624, 1530, 1560, 1554, 1600];
@@ -115,8 +115,8 @@ it('records every roadside catalog entry and preserves its triangle budget', () 
                 ? 336
                 : 1554
               : e.part === 'wall'
-                ? 130
-                : 362;
+                ? 446
+                : 446;
     expect(row.triangles, e.id).toBeGreaterThanOrEqual(baseline * 0.9);
     expect(row.triangles, e.id).toBeLessThanOrEqual(baseline * 1.1);
     return row;

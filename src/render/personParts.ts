@@ -1,3 +1,4 @@
+import { Matrix4 } from 'three';
 import { blobRings, Lump, type Ring, type Stop, tubeRings, type V3 } from './lump';
 import { shade } from './riderRound';
 
@@ -356,7 +357,7 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
 }
 
 /** A hand's shape: open and relaxed, a fist, or a fist round a bottle. */
-export type HandShape = 'open' | 'fist';
+export type HandShape = 'open' | 'clap' | 'fist';
 
 /**
  * The upper arm in its frame (the shoulder joint at the origin, the elbow at -y): the deltoid, a short
@@ -385,7 +386,13 @@ export function upperArmLump(c: Clothes, d: PartDetail): Lump {
  * The forearm and hand in the forearm's frame (the elbow at the origin, the hand's centre at -y): the
  * hand's palm faces +x and its thumb is toward `thumb` z (+1 or -1).
  */
-export function forearmLump(skin: number, shape: HandShape, thumb: 1 | -1, d: PartDetail): Lump {
+export function forearmLump(
+  skin: number,
+  shape: HandShape,
+  thumb: 1 | -1,
+  d: PartDetail,
+  wristTurn?: Matrix4,
+): Lump {
   const B = BODY;
   const lump = new Lump();
   lump.loft(
@@ -402,15 +409,25 @@ export function forearmLump(skin: number, shape: HandShape, thumb: 1 | -1, d: Pa
     d.limb,
   );
   const h = -B.forearm;
+  const wrist = wristTurn
+    ? new Matrix4()
+        .makeTranslation(0, -B.wrist, 0)
+        .multiply(wristTurn)
+        .multiply(new Matrix4().makeTranslation(0, B.wrist, 0))
+    : undefined;
   const ring = (y: number, rx: number, rz: number, cx = 0, cz = 0): Ring => ({
-    c: [cx, h + y, cz],
+    c: [shape === 'clap' && rx > 0 && y < 0.03 ? 0.027 - rx : cx, h + y, cz],
+    shape:
+      shape === 'clap'
+        ? (a) => [Math.sign(Math.cos(a)) * Math.min(1, Math.abs(Math.cos(a)) * 2), Math.sin(a)]
+        : (a) => [Math.cos(a), Math.sin(a)],
     u: [rx, 0, 0],
     v: [0, 0, rz],
     color: skin,
   });
   // Palm (+x) and back; the width runs along z.
   const rings =
-    shape === 'open'
+    shape !== 'fist'
       ? [
           ring(0.075, 0, 0),
           ring(0.07, 0.022, 0.03),
@@ -427,15 +444,15 @@ export function forearmLump(skin: number, shape: HandShape, thumb: 1 | -1, d: Pa
           ring(-0.045, 0.031, 0.044, 0.006),
           ring(-0.058, 0, 0, 0.006),
         ];
-  lump.loft(d.features ? rings : [rings[0]!, rings[2]!, rings[rings.length - 1]!], d.hand);
+  lump.loft(d.features ? rings : [rings[0]!, rings[2]!, rings[rings.length - 1]!], d.hand, wrist);
   if (d.features) {
     // The thumb: along the palm's edge for an open hand, across the fingers for a fist.
     const z = thumb;
     const [a, b]: [V3, V3] =
-      shape === 'open'
+      shape !== 'fist'
         ? [
-            [0.012, h + 0.04, z * 0.036],
-            [0.03, h - 0.02, z * 0.05],
+            [shape === 'clap' ? -0.01 : 0.012, h + 0.04, z * 0.036],
+            [shape === 'clap' ? -0.01 : 0.03, h - 0.02, z * 0.05],
           ]
         : [
             [0.02, h + 0.03, z * 0.042],
@@ -452,6 +469,7 @@ export function forearmLump(skin: number, shape: HandShape, thumb: 1 | -1, d: Pa
         { start: true, end: 'dome' },
       ),
       4,
+      wrist,
     );
   }
   return lump;

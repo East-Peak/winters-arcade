@@ -1,6 +1,4 @@
-import { Color } from 'three';
-import { bikeHalves } from '../brokenBike';
-import type { Vec3 } from '../meshBuilder';
+import { parkedBike } from './parkedBike';
 import {
   capUp,
   gable,
@@ -243,49 +241,7 @@ function planterShrub(b: PropBuilder, x: number, z: number): void {
 
 /** The riders' own bike, whole: the two halves of the broken bike joined where they break (drawn at the rider's scale). */
 export function wholeBike(b: PropBuilder, x: number, z: number, yaw: number): void {
-  const scratch = new PropBuilder();
-  const halves = bikeHalves(scratch, true);
-  const g = scratch.build();
-  const pos = g.getAttribute('position');
-  const col = g.getAttribute('color');
-  // The front half is the one on the -x side (it leans into the road: forward is -x in the halves' space).
-  const frontBreak = halves.front.tube.reduce((m, p) => (p[0] > m[0] ? p : m));
-  const rearBreak = halves.rear.tube.reduce((m, p) => (p[0] < m[0] ? p : m));
-  const gap: Vec3 = [
-    rearBreak[0] - frontBreak[0],
-    rearBreak[1] - frontBreak[1],
-    rearBreak[2] - frontBreak[2],
-  ];
-  const mid = (halves.front.hand[0] + halves.rear.hand[0]) / 2;
-  const colour = new Color();
-  // Joining the cut tubes leaves one axle slightly high. Level the joined bike as a rigid
-  // assembly, then seat its actual tire vertices; do not lower just one disconnected half.
-  const dx = halves.front.wheel[0] + gap[0] - halves.rear.wheel[0];
-  const dy = halves.front.wheel[1] + gap[1] - halves.rear.wheel[1];
-  const angle = -Math.atan(dy / dx);
-  const cos = Math.cos(angle),
-    sin = Math.sin(angle);
-  const point = (i: number, front: boolean): Vec3 => {
-    const px = pos.getX(i) + (front ? gap[0] : 0);
-    const py = pos.getY(i) + (front ? gap[1] : 0);
-    return [px * cos - py * sin, px * sin + py * cos, pos.getZ(i) + (front ? gap[2] : 0)];
-  };
-  let lowest = Infinity;
-  for (let i = 0; i < pos.count; i += 3) {
-    const front = pos.getX(i) < mid;
-    for (let k = 0; k < 3; k++) lowest = Math.min(lowest, point(i + k, front)[1]);
-  }
-  b.at([x, 0, z], yaw, () => {
-    for (let i = 0; i + 2 < pos.count; i += 3) {
-      const front = pos.getX(i) < mid;
-      const p = (k: number): Vec3 => {
-        const v = point(i + k, front);
-        return [v[0], v[1] - lowest, v[2]];
-      };
-      colour.setRGB(col.getX(i), col.getY(i), col.getZ(i));
-      b.tri(p(0), p(1), p(2), colour.getHex(), 1);
-    }
-  });
+  b.at([x, 0, z], yaw, () => parkedBike(b, PROP.steelDark));
 }
 
 /** An inverted-U bike rack of three hoops with two parked bikes, along x, 2.4 m wide. */

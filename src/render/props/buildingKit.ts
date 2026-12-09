@@ -1,3 +1,4 @@
+import { parkedBike } from './parkedBike';
 import { Color, Vector3 } from 'three';
 import { hash2 } from '../noise';
 import { gable, panel, PropBuilder, ribbon, slab, tint, tube, type Wall } from './propKit';
@@ -169,28 +170,7 @@ function chair(b: PropBuilder, x: number, z: number, yaw: number): void {
 /** A bicycle leaning on a wall: two thin wheels, a frame, a seat and bars, tipped against it. */
 export function bicycle(b: PropBuilder, x: number, z: number, yaw: number, wallGap = 0.35): void {
   const scratch = new PropBuilder();
-  {
-    for (const dx of [-0.495, 0.495]) {
-      // A wheel as a thin ring of eight bars.
-      for (let k = 0; k < 8; k++) {
-        const a0 = (k / 8) * Math.PI * 2;
-        const a1 = ((k + 1) / 8) * Math.PI * 2;
-        tube(
-          scratch,
-          [dx + Math.cos(a0) * 0.34, 0.36 + Math.sin(a0) * 0.34, 0.05],
-          [dx + Math.cos(a1) * 0.34, 0.36 + Math.sin(a1) * 0.34, 0.05],
-          0.018,
-          PROP.wire,
-        );
-      }
-    }
-    tube(scratch, [-0.495, 0.36, 0.05], [0, 0.7, 0.05], 0.02, PROP.rust);
-    tube(scratch, [0, 0.7, 0.05], [0.46, 0.74, 0.05], 0.02, PROP.rust);
-    tube(scratch, [0, 0.7, 0.05], [0.495, 0.36, 0.05], 0.02, PROP.rust);
-    slab(scratch, [-0.1, 0.78, 0.0], [0.1, 0.82, 0.1], PROP.door, true);
-    tube(scratch, [0.46, 0.74, -0.15], [0.46, 0.74, 0.25], 0.02, PROP.steelDark);
-    tube(scratch, [0, 0.7, 0.05], [0, 0.8, 0.05], 0.018, PROP.steelDark);
-  }
+  parkedBike(scratch);
   const g = scratch.build();
   g.rotateX(-0.28);
   g.computeBoundingBox();

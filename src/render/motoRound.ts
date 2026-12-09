@@ -228,6 +228,46 @@ function box(
     ...ring(dz, f, t),
     color: rear ?? (f === 0 ? flat : color),
   });
+  if (rear !== null) {
+    // Hard luggage: disconnected panel vertices keep face normals flat. No color fan
+    // from a dark perimeter to a pale center (which made the old caps look hollow).
+    const rows = [
+      ring(-half[2], 0),
+      ring(-half[2], 0.88),
+      ring(-half[2] + bevel, 1),
+      ring(half[2] - bevel, 1, taper),
+      ring(half[2], 0.88, taper),
+      ring(half[2], 0),
+    ];
+    const point = (r: Ring, a: number): V3 => {
+      const [u, v] = squircle(a);
+      return [r.c[0] + r.u[0] * u, r.c[1] + r.v[1] * v, r.c[2]];
+    };
+    for (let row = 0; row < rows.length - 1; row++)
+      for (let i = 0; i < sides; i++) {
+        const a = (i * Math.PI * 2) / sides,
+          b = ((i + 1) * Math.PI * 2) / sides;
+        const end = row === 0 || row === 4;
+        const paint = end
+          ? flat
+          : row === 3
+            ? rear
+            : typeof color === 'function'
+              ? color((a + b) / 2)
+              : color;
+        const first = row === 0 ? rows[1]! : rows[row]!,
+          second = row === 0 ? rows[0]! : rows[row + 1]!;
+        lump.patch(
+          [
+            [point(first, a), point(first, b)],
+            [point(second, a), point(second, b)],
+          ],
+          () => paint,
+          end ? [0, 0, row === 0 ? -1 : 1] : [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0],
+        );
+      }
+    return;
+  }
   lump.loft(
     [
       ring(-half[2], 0),

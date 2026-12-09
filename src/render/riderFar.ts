@@ -55,7 +55,7 @@ const FAR: Readonly<Record<'torso' | 'head' | 'arm' | 'leg' | 'shoe', Detail>> =
   // Every ring of the torso: every other one loses the shoulders' width and the hem.
   torso: { sides: 6 },
   head: { sides: 6, step: 2, plain: true },
-  arm: { sides: 5, step: 2, hems: true },
+  arm: { sides: 4, step: 2, hems: true },
   leg: { sides: 6, step: 2, coarse: true, hems: true },
   shoe: { sides: 4, step: 2 },
 };

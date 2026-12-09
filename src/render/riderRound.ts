@@ -876,17 +876,52 @@ function frameMesh(k = 1, bikeScale = 1): Lump {
       6,
     );
   }
-  // A flat padded top supports the pelvis. Keep the original width and 32 triangles;
-  // compensate for the missing equator and bike scale so the finished length is 260 mm.
-  const saddle = blobRings(
-    at(0, SADDLE_CENTER[0] - 0.025, SADDLE_CENTER[1]),
-    [0.07 * k, 0.025 * k, SADDLE_LENGTH / (2 * Math.sin(Math.PI / 3) * bikeScale)],
-    3,
-    shade(PALETTE.bike, 1.1),
-  );
-  saddle[0]!.c[1] = SADDLE_TOP[0];
-  saddle[1]!.c[1] = SADDLE_TOP[0];
-  lump.loft(saddle, 8);
+  // Road saddle: broad sitting platform at the rear, a long narrow nose toward -z.
+  const outline = [
+    [-0.0606217783, 0.11],
+    [-0.0606217783, 0.035],
+    [-0.022, -0.055],
+    [-0.018, -0.15],
+    [0.018, -0.15],
+    [0.022, -0.055],
+    [0.0606217783, 0.035],
+    [0.0606217783, 0.11],
+  ];
+  const point = (i: number, y: number): V3 => [
+    outline[i]![0]! * k,
+    y,
+    SADDLE_CENTER[1] + outline[i]![1]! / bikeScale,
+  ];
+  const color = shade(PALETTE.bike, 1.1);
+  for (let i = 0; i < outline.length; i++) {
+    const j = (i + 1) % outline.length;
+    const top = SADDLE_TOP[0],
+      bottom = top - 0.028;
+    lump.patch(
+      [
+        [point(i, top), point(j, top)],
+        [at(0, top, SADDLE_CENTER[1]), at(0, top, SADDLE_CENTER[1])],
+      ],
+      () => color,
+      [0, 1, 0],
+    );
+    lump.patch(
+      [
+        [point(i, bottom), point(j, bottom)],
+        [point(i, top), point(j, top)],
+      ],
+      () => color,
+      [outline[i]![0]!, 0, outline[i]![1]!],
+    );
+    lump.patch(
+      [
+        [point(i, bottom), point(j, bottom)],
+        [at(0, bottom, SADDLE_CENTER[1]), at(0, bottom, SADDLE_CENTER[1])],
+      ],
+      () => color,
+      [0, -1, 0],
+    );
+  }
   return lump;
 }
 
@@ -1931,18 +1966,11 @@ export function upperArmLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
 }
 
 /** An elbow ball, a forearm tapering to the wrist, and a smooth ball of a hand over the hood. */
-export function forearmLump(rig: RoundRig, d: Detail = {}): Lump {
+export function forearmLump(rig: RoundRig, d: Detail = {}, openHand: -1 | 0 | 1 = 0): Lump {
   const lump = new Lump();
   const L = rig.limb;
   const R = LIMB_RADIUS;
-  ball(
-    lump,
-    at(0, 0, 0),
-    (R.upperArm - 0.004) * L,
-    rig.skin,
-    d.sides ?? 8,
-    (d.step ?? 1) > 1 ? 1 : 2,
-  );
+  ball(lump, at(0, 0, 0), (R.upperArm - 0.004) * L, rig.skin, d.sides ?? 8, 3);
   lump.loft(
     thin(
       tubeRings(at(0, 0, 0), at(0, -FOREARM, 0), [
@@ -1954,12 +1982,45 @@ export function forearmLump(rig: RoundRig, d: Detail = {}): Lump {
     ),
     d.sides ?? 8,
   );
-  // The hand: a sphere about 9 cm across, the bar passing through its centre.
-  const h = LIFE.hand * rig.hand;
-  lump.loft(
-    blobRings(at(0, -FOREARM, 0), [h, h, h], d.coarse ? 1 : (d.step ?? 1) > 1 ? 3 : 6, rig.skin),
-    d.sides ?? 8,
-  );
+  if (openHand) {
+    const h = rig.hand;
+    const ring = (y: number, width: number, depth: number): Ring => ({
+      c: [0, -FOREARM + y * h, 0],
+      u: [width * h, 0, 0],
+      v: [0, 0, depth * h],
+      color: rig.skin,
+    });
+    // Open mitten, broad knuckles, tapered fingers, thumb visibly separated from the palm.
+    lump.loft(
+      [
+        ring(0.045, 0, 0),
+        ring(0.035, 0.025, 0.02),
+        ring(-0.005, 0.045, 0.018),
+        ring(-0.075, 0.038, 0.015),
+        ring(-0.09, 0, 0),
+      ],
+      8,
+    );
+    lump.loft(
+      tubeRings(
+        [openHand * 0.03 * h, -FOREARM, 0],
+        [openHand * 0.075 * h, -FOREARM - 0.035 * h, 0.01 * h],
+        [
+          { t: 0, r: 0.018 * h, color: rig.skin },
+          { t: 1, r: 0.013 * h, color: rig.skin },
+        ],
+        { end: 'dome' },
+      ),
+      5,
+    );
+  } else {
+    // The hand: a sphere about 9 cm across, the bar passing through its centre.
+    const h = LIFE.hand * rig.hand;
+    lump.loft(
+      blobRings(at(0, -FOREARM, 0), [h, h, h], d.coarse ? 1 : (d.step ?? 1) > 1 ? 3 : 6, rig.skin),
+      d.sides ?? 8,
+    );
+  }
   return lump;
 }
 
@@ -2075,8 +2136,8 @@ export function seat(posture?: Posture): { pitch: number; slide: number; rise: n
   }
   if (posture?.windUp) {
     pitch = 0.36;
-    slide = 0.05;
-    rise = 0.04;
+    slide = posture.grip === 'drops' ? 0.2 : 0.14;
+    rise = 0.12;
   }
   return { pitch, slide, rise };
 }
@@ -2342,6 +2403,36 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       }
       torso.rotation.x = low;
       sit(rise, slide);
+    }
+    if (posture?.windUp) {
+      let ceiling = Infinity;
+      for (const index of [0, 1]) {
+        const a = angle + index * Math.PI;
+        const [py, pz] = pedalPoint(a, rig.bracket, rig.crank);
+        const footPitch = 0.1 * Math.cos(a);
+        const ty =
+          py +
+          ANKLE_UP * rig.shoe * Math.cos(footPitch) -
+          ANKLE_BACK * rig.shoe * Math.sin(footPitch);
+        const tz =
+          pz +
+          ANKLE_UP * rig.shoe * Math.sin(footPitch) +
+          ANKLE_BACK * rig.shoe * Math.cos(footPitch);
+        const spread = rig.pedalX - rig.hipX;
+        const side = sides[index]!;
+        const out = Math.abs(posture.lean) > 0.12 && side === Math.sign(posture.lean) ? 0.05 : 0;
+        const reach =
+          Math.sqrt(rig.thigh ** 2 - (spread * 0.6 + out) ** 2) +
+          Math.sqrt(rig.shin ** 2 - (spread * 0.4 - out) ** 2) -
+          0.002;
+        const hipZ = rig.hip[1] - slide;
+        ceiling = Math.min(
+          ceiling,
+          ty + Math.sqrt(Math.max(0, reach ** 2 - (hipZ - tz) ** 2)) - rig.hip[0] + rig.torso.y,
+        );
+      }
+      torso.position.y = Math.min(torso.position.y, ceiling);
+      torso.updateMatrix();
     }
     lastOut = torso.rotation.x;
     placeArms(drops ? 'drops' : 'hoods');
