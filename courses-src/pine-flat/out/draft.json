@@ -1,0 +1,1080 @@
+{
+  "generator": "course-draft/1",
+  "kind": "road",
+  "shape": "point-to-point",
+  "outlineClosed": false,
+  "inputs": {
+    "routeSha256": "61a6f3f2858e23838668e03ad5aae8139a3843ea5555f632ccc62b6330386fbe",
+    "courseSha256": "714598ab09473c7f02555f1ed583649fa5d5cb17b10a08fd1e5f167808d2b052"
+  },
+  "id": "pine-flat",
+  "event": {
+    "name": "Pine Flat Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Sanger, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_67611d83625246a1a11ad280540fe4c7.pdf"
+  },
+  "direction": "point-to-point, out and back along Trimmer Springs Road first",
+  "lapRealM": 104546,
+  "lapGameM": 15040,
+  "sectors": [
+    {
+      "name": "trimmer-springs-out",
+      "gameStart": 0,
+      "gameEnd": 2380,
+      "realStartM": 0,
+      "realEndM": 19313,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "trimmer-springs-back",
+      "gameStart": 2380,
+      "gameEnd": 4950,
+      "realStartM": 19313,
+      "realEndM": 40219,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "first-climb",
+      "gameStart": 4950,
+      "gameEnd": 5190,
+      "realStartM": 40219,
+      "realEndM": 42182,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "first-descent",
+      "gameStart": 5190,
+      "gameEnd": 6150,
+      "realStartM": 42182,
+      "realEndM": 45868,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "valley",
+      "gameStart": 6150,
+      "gameEnd": 9380,
+      "realStartM": 45868,
+      "realEndM": 72165,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "watts-valley-rise",
+      "gameStart": 9380,
+      "gameEnd": 11000,
+      "realStartM": 72165,
+      "realEndM": 85298,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "watts-valley-climb",
+      "gameStart": 11000,
+      "gameEnd": 11620,
+      "realStartM": 85298,
+      "realEndM": 90448,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "maxon-descent",
+      "gameStart": 11620,
+      "gameEnd": 14130,
+      "realStartM": 90448,
+      "realEndM": 100104,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "maxon-climb",
+      "gameStart": 14130,
+      "gameEnd": 14430,
+      "realStartM": 100104,
+      "realEndM": 102196,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "beyond-the-line",
+      "gameStart": 14430,
+      "gameEnd": 15040,
+      "realStartM": 102196,
+      "realEndM": 104546,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "maxon-climb",
+      "name": "Maxon Road climb to the line",
+      "densityM": 250,
+      "gameM": 300,
+      "floor": "named climb"
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 920,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2140,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 2480
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2540,
+      "to": 2640
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2750,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3260,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 5090,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 6260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-3",
+      "from": 6450,
+      "to": 6550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 6860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-9",
+      "at": 7460,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-10",
+      "at": 8060,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 8580
+    },
+    {
+      "kind": "pad",
+      "id": "pad-4",
+      "from": 8640,
+      "to": 8740
+    },
+    {
+      "kind": "cup",
+      "id": "cup-11",
+      "at": 9290,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-12",
+      "at": 9860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-13",
+      "at": 10460,
+      "d": 2.8
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 10700,
+      "handUp": 10850,
+      "end": 11000
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 11040,
+      "to": 11140
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 11620,
+      "label": "KOM · WATTS VALLEY ROAD CLIMB"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-14",
+      "at": 11690,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-15",
+      "at": 12260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-6",
+      "from": 12450,
+      "to": 12550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-16",
+      "at": 12860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-17",
+      "at": 13500,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 14030
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 14430
+    },
+    {
+      "kind": "cup",
+      "id": "cup-18",
+      "at": 14680,
+      "d": 0.3
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "trimmer-springs-out",
+      "name": "Island Park Drive and East Trimmer Springs Road, out",
+      "kind": "rolling"
+    },
+    {
+      "id": "trimmer-springs-back",
+      "name": "East Trimmer Springs Road, back past the start",
+      "kind": "rolling"
+    },
+    {
+      "id": "first-climb",
+      "name": "Short climb into the first descent",
+      "kind": "climb"
+    },
+    {
+      "id": "first-descent",
+      "name": "First descent, down to the valley",
+      "kind": "descent"
+    },
+    {
+      "id": "valley",
+      "name": "Valley: Trimmer Springs, Belmont, Riverbend and Ashlan",
+      "kind": "false-flat"
+    },
+    {
+      "id": "watts-valley-rise",
+      "name": "Watts Valley Road, the gradual rise",
+      "kind": "rolling"
+    },
+    {
+      "id": "watts-valley-climb",
+      "name": "Watts Valley Road climb",
+      "kind": "climb"
+    },
+    {
+      "id": "maxon-descent",
+      "name": "Descent to Maxon Road",
+      "kind": "descent"
+    },
+    {
+      "id": "maxon-climb",
+      "name": "Maxon Road climb to the line",
+      "kind": "climb"
+    },
+    {
+      "id": "beyond-the-line",
+      "name": "Past the line, Maxon Road down to Trimmer Springs Road",
+      "kind": "descent"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "first-climb",
+      "name": "Climb to the first descent",
+      "footM": 40218.66594827586,
+      "summitM": 42182.12222906404
+    },
+    {
+      "id": "watts-valley-climb",
+      "name": "Watts Valley Road climb",
+      "footM": 85297.6908866995,
+      "summitM": 90447.74014778326
+    },
+    {
+      "id": "maxon-climb",
+      "name": "Maxon Road climb",
+      "footM": 100104.08251231528,
+      "summitM": 102196.29002463055
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "island-park-campground",
+      "name": "Island Park Campground",
+      "realM": 0
+    },
+    {
+      "id": "trimmer-turnaround",
+      "name": "Turnaround on East Trimmer Springs Road",
+      "realM": 19312.68472906404
+    },
+    {
+      "id": "pittman-hill-road",
+      "name": "Pittman Hill Road",
+      "realM": 84702.21644088671
+    },
+    {
+      "id": "ranger-station",
+      "name": "Ranger station on Maxon Road",
+      "realM": 101665.19119458129
+    }
+  ],
+  "metresPerMile": 1609.39039408867,
+  "skipped": [
+    "Early pad: no clear 100 m within 300 m of 450",
+    "Pad 2: no clear 100 m within 300 m of 4450"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 102196.29002463055,
+    "gameM": 14430,
+    "lapLineGameM": 15040
+  },
+  "corners": [
+    {
+      "realM": 500,
+      "gameM": 62,
+      "turnDeg": -61
+    },
+    {
+      "realM": 700,
+      "gameM": 86,
+      "turnDeg": 116
+    },
+    {
+      "realM": 1000,
+      "gameM": 123,
+      "turnDeg": 110
+    },
+    {
+      "realM": 1600,
+      "gameM": 197,
+      "turnDeg": -82
+    },
+    {
+      "realM": 1900,
+      "gameM": 234,
+      "turnDeg": 78
+    },
+    {
+      "realM": 2500,
+      "gameM": 308,
+      "turnDeg": -80
+    },
+    {
+      "realM": 3100,
+      "gameM": 382,
+      "turnDeg": -78
+    },
+    {
+      "realM": 3300,
+      "gameM": 407,
+      "turnDeg": 121
+    },
+    {
+      "realM": 3700,
+      "gameM": 456,
+      "turnDeg": -136
+    },
+    {
+      "realM": 3900,
+      "gameM": 481,
+      "turnDeg": 108
+    },
+    {
+      "realM": 4200,
+      "gameM": 518,
+      "turnDeg": -77
+    },
+    {
+      "realM": 4900,
+      "gameM": 604,
+      "turnDeg": -105
+    },
+    {
+      "realM": 5600,
+      "gameM": 690,
+      "turnDeg": 72
+    },
+    {
+      "realM": 6400,
+      "gameM": 789,
+      "turnDeg": -100
+    },
+    {
+      "realM": 6600,
+      "gameM": 813,
+      "turnDeg": 110
+    },
+    {
+      "realM": 6900,
+      "gameM": 850,
+      "turnDeg": -88
+    },
+    {
+      "realM": 7100,
+      "gameM": 875,
+      "turnDeg": 72
+    },
+    {
+      "realM": 7900,
+      "gameM": 974,
+      "turnDeg": -67
+    },
+    {
+      "realM": 8100,
+      "gameM": 998,
+      "turnDeg": 142
+    },
+    {
+      "realM": 8600,
+      "gameM": 1060,
+      "turnDeg": -145
+    },
+    {
+      "realM": 8900,
+      "gameM": 1097,
+      "turnDeg": -61
+    },
+    {
+      "realM": 9300,
+      "gameM": 1146,
+      "turnDeg": 141
+    },
+    {
+      "realM": 9600,
+      "gameM": 1183,
+      "turnDeg": -63
+    },
+    {
+      "realM": 10000,
+      "gameM": 1232,
+      "turnDeg": -78
+    },
+    {
+      "realM": 10500,
+      "gameM": 1294,
+      "turnDeg": 103
+    },
+    {
+      "realM": 10900,
+      "gameM": 1343,
+      "turnDeg": -82
+    },
+    {
+      "realM": 11400,
+      "gameM": 1405,
+      "turnDeg": 80
+    },
+    {
+      "realM": 13900,
+      "gameM": 1713,
+      "turnDeg": -100
+    },
+    {
+      "realM": 14100,
+      "gameM": 1738,
+      "turnDeg": 106
+    },
+    {
+      "realM": 14300,
+      "gameM": 1762,
+      "turnDeg": -136
+    },
+    {
+      "realM": 14600,
+      "gameM": 1799,
+      "turnDeg": 87
+    },
+    {
+      "realM": 14800,
+      "gameM": 1824,
+      "turnDeg": -78
+    },
+    {
+      "realM": 15000,
+      "gameM": 1848,
+      "turnDeg": 61
+    },
+    {
+      "realM": 15200,
+      "gameM": 1873,
+      "turnDeg": -86
+    },
+    {
+      "realM": 16000,
+      "gameM": 1972,
+      "turnDeg": 106
+    },
+    {
+      "realM": 17000,
+      "gameM": 2095,
+      "turnDeg": 73
+    },
+    {
+      "realM": 18300,
+      "gameM": 2255,
+      "turnDeg": 71
+    },
+    {
+      "realM": 19000,
+      "gameM": 2341,
+      "turnDeg": 108
+    },
+    {
+      "realM": 19500,
+      "gameM": 2403,
+      "turnDeg": -170
+    },
+    {
+      "realM": 19900,
+      "gameM": 2452,
+      "turnDeg": -147
+    },
+    {
+      "realM": 22000,
+      "gameM": 2710,
+      "turnDeg": -74
+    },
+    {
+      "realM": 23000,
+      "gameM": 2833,
+      "turnDeg": -102
+    },
+    {
+      "realM": 23400,
+      "gameM": 2882,
+      "turnDeg": 63
+    },
+    {
+      "realM": 23800,
+      "gameM": 2932,
+      "turnDeg": 78
+    },
+    {
+      "realM": 24100,
+      "gameM": 2968,
+      "turnDeg": 65
+    },
+    {
+      "realM": 24300,
+      "gameM": 2993,
+      "turnDeg": -87
+    },
+    {
+      "realM": 24700,
+      "gameM": 3042,
+      "turnDeg": 108
+    },
+    {
+      "realM": 25100,
+      "gameM": 3091,
+      "turnDeg": 106
+    },
+    {
+      "realM": 27600,
+      "gameM": 3399,
+      "turnDeg": -84
+    },
+    {
+      "realM": 28000,
+      "gameM": 3448,
+      "turnDeg": 68
+    },
+    {
+      "realM": 28500,
+      "gameM": 3509,
+      "turnDeg": -93
+    },
+    {
+      "realM": 28900,
+      "gameM": 3559,
+      "turnDeg": 71
+    },
+    {
+      "realM": 29600,
+      "gameM": 3645,
+      "turnDeg": -130
+    },
+    {
+      "realM": 30400,
+      "gameM": 3743,
+      "turnDeg": 137
+    },
+    {
+      "realM": 30800,
+      "gameM": 3792,
+      "turnDeg": -141
+    },
+    {
+      "realM": 31500,
+      "gameM": 3878,
+      "turnDeg": -62
+    },
+    {
+      "realM": 32100,
+      "gameM": 3952,
+      "turnDeg": 80
+    },
+    {
+      "realM": 32400,
+      "gameM": 3989,
+      "turnDeg": -93
+    },
+    {
+      "realM": 32600,
+      "gameM": 4013,
+      "turnDeg": 104
+    },
+    {
+      "realM": 33300,
+      "gameM": 4099,
+      "turnDeg": -68
+    },
+    {
+      "realM": 33500,
+      "gameM": 4124,
+      "turnDeg": 68
+    },
+    {
+      "realM": 34000,
+      "gameM": 4185,
+      "turnDeg": 95
+    },
+    {
+      "realM": 34700,
+      "gameM": 4272,
+      "turnDeg": 98
+    },
+    {
+      "realM": 35200,
+      "gameM": 4333,
+      "turnDeg": 105
+    },
+    {
+      "realM": 35600,
+      "gameM": 4382,
+      "turnDeg": -120
+    },
+    {
+      "realM": 35900,
+      "gameM": 4419,
+      "turnDeg": 93
+    },
+    {
+      "realM": 36300,
+      "gameM": 4468,
+      "turnDeg": -76
+    },
+    {
+      "realM": 36500,
+      "gameM": 4493,
+      "turnDeg": 84
+    },
+    {
+      "realM": 36700,
+      "gameM": 4517,
+      "turnDeg": -65
+    },
+    {
+      "realM": 37100,
+      "gameM": 4567,
+      "turnDeg": -77
+    },
+    {
+      "realM": 37300,
+      "gameM": 4591,
+      "turnDeg": 92
+    },
+    {
+      "realM": 38600,
+      "gameM": 4751,
+      "turnDeg": -62
+    },
+    {
+      "realM": 41000,
+      "gameM": 5045,
+      "turnDeg": -81
+    },
+    {
+      "realM": 42700,
+      "gameM": 5325,
+      "turnDeg": 95
+    },
+    {
+      "realM": 42900,
+      "gameM": 5377,
+      "turnDeg": -70
+    },
+    {
+      "realM": 44000,
+      "gameM": 5663,
+      "turnDeg": -88
+    },
+    {
+      "realM": 44300,
+      "gameM": 5742,
+      "turnDeg": 101
+    },
+    {
+      "realM": 50800,
+      "gameM": 6756,
+      "turnDeg": -69
+    },
+    {
+      "realM": 53200,
+      "gameM": 7051,
+      "turnDeg": -61
+    },
+    {
+      "realM": 65500,
+      "gameM": 8561,
+      "turnDeg": 90
+    },
+    {
+      "realM": 68700,
+      "gameM": 8954,
+      "turnDeg": -90
+    },
+    {
+      "realM": 69500,
+      "gameM": 9053,
+      "turnDeg": 90
+    },
+    {
+      "realM": 71100,
+      "gameM": 9249,
+      "turnDeg": 90
+    },
+    {
+      "realM": 72200,
+      "gameM": 9384,
+      "turnDeg": -56
+    },
+    {
+      "realM": 84800,
+      "gameM": 10939,
+      "turnDeg": 84
+    },
+    {
+      "realM": 86300,
+      "gameM": 11121,
+      "turnDeg": -64
+    },
+    {
+      "realM": 86500,
+      "gameM": 11145,
+      "turnDeg": 102
+    },
+    {
+      "realM": 89100,
+      "gameM": 11458,
+      "turnDeg": -77
+    },
+    {
+      "realM": 97500,
+      "gameM": 13453,
+      "turnDeg": 99
+    },
+    {
+      "realM": 98600,
+      "gameM": 13739,
+      "turnDeg": 65
+    },
+    {
+      "realM": 99200,
+      "gameM": 13895,
+      "turnDeg": 89
+    },
+    {
+      "realM": 99800,
+      "gameM": 14051,
+      "turnDeg": -105
+    },
+    {
+      "realM": 100100,
+      "gameM": 14129,
+      "turnDeg": 116
+    },
+    {
+      "realM": 100500,
+      "gameM": 14187,
+      "turnDeg": -86
+    },
+    {
+      "realM": 101700,
+      "gameM": 14359,
+      "turnDeg": 76
+    },
+    {
+      "realM": 101900,
+      "gameM": 14388,
+      "turnDeg": -91
+    },
+    {
+      "realM": 102600,
+      "gameM": 14535,
+      "turnDeg": 66
+    },
+    {
+      "realM": 103000,
+      "gameM": 14639,
+      "turnDeg": -110
+    },
+    {
+      "realM": 103700,
+      "gameM": 14820,
+      "turnDeg": 68
+    },
+    {
+      "realM": 103900,
+      "gameM": 14872,
+      "turnDeg": -133
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 102196.29002463055,
+      "gameM": 14430
+    },
+    "feed": {
+      "realM": 85297.6908866995,
+      "gameM": 11000
+    },
+    "section:trimmer-springs-out:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:trimmer-springs-out:end": {
+      "realM": 19312.68472906404,
+      "gameM": 2380
+    },
+    "section:trimmer-springs-back:start": {
+      "realM": 19312.68472906404,
+      "gameM": 2380
+    },
+    "section:trimmer-springs-back:end": {
+      "realM": 40218.66594827586,
+      "gameM": 4950
+    },
+    "section:first-climb:start": {
+      "realM": 40218.66594827586,
+      "gameM": 4950
+    },
+    "section:first-climb:end": {
+      "realM": 42182.12222906404,
+      "gameM": 5190
+    },
+    "section:first-descent:start": {
+      "realM": 42182.12222906404,
+      "gameM": 5190
+    },
+    "section:first-descent:end": {
+      "realM": 45867.626231527094,
+      "gameM": 6150
+    },
+    "section:valley:start": {
+      "realM": 45867.626231527094,
+      "gameM": 6150
+    },
+    "section:valley:end": {
+      "realM": 72165.06527093597,
+      "gameM": 9380
+    },
+    "section:watts-valley-rise:start": {
+      "realM": 72165.06527093597,
+      "gameM": 9380
+    },
+    "section:watts-valley-rise:end": {
+      "realM": 85297.6908866995,
+      "gameM": 11000
+    },
+    "section:watts-valley-climb:start": {
+      "realM": 85297.6908866995,
+      "gameM": 11000
+    },
+    "section:watts-valley-climb:end": {
+      "realM": 90447.74014778326,
+      "gameM": 11620
+    },
+    "section:maxon-descent:start": {
+      "realM": 90447.74014778326,
+      "gameM": 11620
+    },
+    "section:maxon-descent:end": {
+      "realM": 100104.08251231528,
+      "gameM": 14130
+    },
+    "section:maxon-climb:start": {
+      "realM": 100104.08251231528,
+      "gameM": 14130
+    },
+    "section:maxon-climb:end": {
+      "realM": 102196.29002463055,
+      "gameM": 14430
+    },
+    "section:beyond-the-line:start": {
+      "realM": 102196.29002463055,
+      "gameM": 14430
+    },
+    "section:beyond-the-line:end": {
+      "realM": 104546,
+      "gameM": 15040
+    },
+    "climb:first-climb:foot": {
+      "realM": 40218.66594827586,
+      "gameM": 4950
+    },
+    "climb:first-climb:summit": {
+      "realM": 42182.12222906404,
+      "gameM": 5190
+    },
+    "climb:watts-valley-climb:foot": {
+      "realM": 85297.6908866995,
+      "gameM": 11000
+    },
+    "climb:watts-valley-climb:summit": {
+      "realM": 90447.74014778326,
+      "gameM": 11620
+    },
+    "climb:maxon-climb:foot": {
+      "realM": 100104.08251231528,
+      "gameM": 14130
+    },
+    "climb:maxon-climb:summit": {
+      "realM": 102196.29002463055,
+      "gameM": 14430
+    },
+    "landmark:island-park-campground": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "landmark:trimmer-turnaround": {
+      "realM": 19312.68472906404,
+      "gameM": 2380
+    },
+    "landmark:pittman-hill-road": {
+      "realM": 84702.21644088671,
+      "gameM": 10927
+    },
+    "landmark:ranger-station": {
+      "realM": 101665.19119458129,
+      "gameM": 14354
+    },
+    "junction:trimmer-springs-road": {
+      "realM": 901.2586206896553,
+      "gameM": 111
+    },
+    "junction:riverbend-avenue": {
+      "realM": 65437.81342364532,
+      "gameM": 8554
+    },
+    "junction:watts-valley-road": {
+      "realM": 72165.06527093597,
+      "gameM": 9380
+    }
+  }
+}
