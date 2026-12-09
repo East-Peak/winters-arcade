@@ -13,6 +13,8 @@ export type SoundName =
   | 'disqualified'
   | 'sittingIn'
   | 'uiTap'
+  | 'uiConfirm'
+  | 'uiNope'
   /** The press at empty: a duck's quack. */
   | 'quack'
   /** The press at empty: an engine that will not turn over. */

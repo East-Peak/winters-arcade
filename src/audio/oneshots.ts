@@ -16,6 +16,8 @@ export type AudioEventName =
   | 'disqualified'
   | 'sittingIn'
   | 'uiTap'
+  | 'uiConfirm'
+  | 'uiNope'
   | 'quack'
   | 'engine';
 
@@ -63,6 +65,8 @@ export const ONE_SHOT_NAMES: readonly AudioEventName[] = [
   'disqualified',
   'sittingIn',
   'uiTap',
+  'uiConfirm',
+  'uiNope',
   'quack',
   'engine',
 ];
@@ -101,6 +105,8 @@ const BUILDERS: Record<AudioEventName, Build> = {
   ],
   sittingIn: (key) => [keyed('pad', 0, 2, 0.16, key), keyed('pad', 0.14, 4, 0.22, key)],
   uiTap: () => [fx('click', 0, 1800, 0.02)],
+  uiConfirm: () => [fx('chirp', 0, 660, 0.07), fx('chirp', 0.07, 990, 0.1)],
+  uiNope: () => [fx('thump', 0, 110, 0.12, 65)],
   // The press at empty, version one: a nasal "qua-ack", two quick downward glides.
   quack: () => [fx('quack', 0, 560, 0.07, 400), fx('quack', 0.08, 470, 0.15, 230)],
   // Version two: an engine sputtering out of gas. Uneven pops (two and three together, then a

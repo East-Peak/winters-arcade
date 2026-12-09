@@ -91,12 +91,12 @@ export function paint(ctx: CanvasRenderingContext2D, p: Projected, style: PaintS
     ctx.translate(0, 5);
     ctx.fill();
     ctx.translate(0, -5);
-    ctx.fillStyle = '#ff3d6e';
+    ctx.fillStyle = style.banner === 'BRING IT BACK' ? '#1fc6b4' : '#ff3d6e';
     ctx.fill();
     ctx.strokeStyle = '#1d1b22';
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = '#fff6dd';
+    ctx.fillStyle = style.banner === 'BRING IT BACK' ? '#1d1b22' : '#fff6dd';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `${p.height > 250 ? 30 : 19}px 'Bungee', sans-serif`;

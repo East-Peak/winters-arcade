@@ -165,9 +165,11 @@ export function reducePicker(
     case 'set-filter':
       return result(filtered(state, action.filter, context));
     case 'choose-for-me': {
-      const candidates = state.visible.filter(
-        (r) => r.id !== race?.id && raceState(r, context.progress, context.rules) === 'playable',
+      const playable = state.visible.filter(
+        (r) => raceState(r, context.progress, context.rules) === 'playable',
       );
+      if (playable.length <= 1) return result(state);
+      const candidates = playable.filter((r) => r.id !== race?.id);
       if (!candidates.length) return result(state);
       if (!context.random)
         throw new TypeError('choose-for-me requires an injected random function');

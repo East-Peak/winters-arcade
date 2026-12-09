@@ -108,6 +108,7 @@
 }
 .race-options button,
 .race-play,
+.race-random,
 .race-arrow {
   min-width: 44px;
   min-height: 44px;
@@ -123,6 +124,7 @@
   background: var(--gold);
 }
 .race-play,
+.race-random,
 .race-arrow {
   background: var(--gold);
   box-shadow: 0 4px 0 #0c0b0f;
@@ -164,13 +166,17 @@
 /* Scroll the row instead of shrinking 37 tap targets below 44 pixels. */
 .race-tick {
   flex: 1 0 44px;
-  height: 44px;
+  position: relative;
+  height: 68px;
   border: 0;
   padding: 4px;
   background: transparent;
   display: flex;
   align-items: end;
   cursor: pointer;
+}
+.race-tick:first-child {
+  flex-basis: 76px;
 }
 .race-tick i {
   display: block;
@@ -184,7 +190,7 @@
   height: 22px;
 }
 .race-tick.bring-back i {
-  background: #5d5868;
+  background: var(--prime);
   height: 10px;
 }
 .race-tick[aria-current='true'] i {
@@ -317,6 +323,18 @@
   display: inline-flex;
   align-items: center;
 }
+/* With a mouse the whole season fits in one row: no scrolling to find September. */
+@media (min-width: 901px) and (min-height: 481px) and (hover: hover) and (pointer: fine) {
+  .race-ticks {
+    overflow: visible;
+  }
+  .race-tick,
+  .race-tick:first-child {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 2px;
+  }
+}
 @media (min-width: 901px) and (min-height: 481px) {
   .season-heading {
     padding-right: 100px;
@@ -331,10 +349,10 @@
     position: absolute;
     top: 230px;
   }
-  .race-navigation .race-arrow:first-child {
+  .race-navigation .race-previous {
     left: 0;
   }
-  .race-navigation .race-arrow:last-child {
+  .race-navigation .race-next {
     right: 0;
   }
   .race-count {
@@ -518,5 +536,60 @@
   }
   .race-name {
     font-size: 18px;
+  }
+}
+
+/* Month labels stay anchored to their first tick while the season scrolls. */
+.race-month {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  font: 700 11px/1 var(--text);
+  letter-spacing: 0.08em;
+  color: var(--paper);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.race-tick.bring-back .race-month {
+  color: var(--prime);
+}
+.race-plate.bring-back .race-badge {
+  background: var(--prime);
+  color: var(--ink);
+}
+.race-tick.bring-back[aria-current='true'] i {
+  background: var(--prime);
+}
+.race-key-hint {
+  margin: 0;
+  text-align: center;
+  font: 700 13px/1 var(--text);
+  letter-spacing: 0.14em;
+  color: var(--paper);
+  opacity: 0.7;
+  white-space: pre-wrap;
+}
+.race-random {
+  padding: 12px 16px;
+  justify-self: center;
+}
+.race-random[aria-busy='true'] {
+  box-shadow: 0 2px 0 #0c0b0f;
+}
+.race-random:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 3px;
+}
+@media (max-width: 600px), (max-height: 480px) {
+  .race-key-hint {
+    display: none;
+  }
+  .race-navigation {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .race-random {
+    padding: 8px;
+    font-size: 12px;
   }
 }

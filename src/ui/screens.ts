@@ -1,3 +1,4 @@
+import type { UiSound } from '../seasonPicker/navigation';
 import type { CourseRules } from '../game/courseRules';
 import { seasonTitle } from './seasonTitle';
 import { boardRows } from './board';
@@ -33,6 +34,7 @@ export interface CourseChoice extends CourseRules {
 }
 
 export interface ScreenHandlers {
+  onUiSound?(sound: UiSound): void;
   /** The courses to pick from, in the order shown. */
   courses: readonly CourseChoice[];
   /** The course picked now (the one remembered, until the player picks another). */

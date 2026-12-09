@@ -116,3 +116,17 @@ it('accepts a finish fraction and entrance scale', () => {
     5.5,
   ]);
 });
+
+it.each([
+  ['BRING IT BACK', '#1fc6b4', '#1d1b22'],
+  ['COURSE COMING', '#ff3d6e', '#fff6dd'],
+])('paints %s with its own readable ribbon palette', (banner, background, text) => {
+  const r = recorder();
+  paint(r.ctx, project(null, view), { playable: false, banner });
+  expect(
+    r
+      .named('fillStyle')
+      .slice(-2)
+      .map((c) => c.args[0]),
+  ).toEqual([background, text]);
+});

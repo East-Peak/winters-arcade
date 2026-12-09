@@ -21,6 +21,8 @@ describe('oneShot', () => {
         'released',
         'sittingIn',
         'uiTap',
+        'uiConfirm',
+        'uiNope',
       ].sort(),
     );
     for (const name of ONE_SHOT_NAMES) {

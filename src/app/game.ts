@@ -1,3 +1,4 @@
+import { createTitleSound } from '../audio/titleSound';
 /**
  * The game's flow: which screen it is on, what each arrival sets going, and what one step
  * of the race does. No DOM and no browser clock in here. The things it reaches (the view,
@@ -191,6 +192,7 @@ export function createGame(deps: GameDeps): Game {
   };
 
   const handlers: ScreenHandlers = {
+    onUiSound: createTitleSound(audio),
     courses: deps.courses,
     selected: () => course,
     laps: () =>
