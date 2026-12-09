@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "golden-state-circuit-race",
+  "biome": "city-streets",
+  "season": "transition",
+  "lengthM": 3433,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 500,
+      "biome": "city-streets",
+      "density": 0.12,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "city-streets",
+      "density": 0.11,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1500,
+      "biome": "city-streets",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1500,
+      "toM": 2000,
+      "biome": "city-streets",
+      "density": 0.24,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2000,
+      "toM": 2500,
+      "biome": "city-streets",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2500,
+      "toM": 3000,
+      "biome": "city-streets",
+      "density": 0.17,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 3000,
+      "toM": 3433,
+      "biome": "city-streets",
+      "density": 0.19,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.1516,
+    "sun": 0.93178,
+    "elevationDeg": 20.8,
+    "azimuthDeg": 86,
+    "windMph": 6.2
+  }
+}

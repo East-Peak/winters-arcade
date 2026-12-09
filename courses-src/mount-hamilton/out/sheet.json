@@ -1,0 +1,6999 @@
+{
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "mount-hamilton",
+ "name": "Mount Hamilton Classic Road Race",
+ "race": {
+  "date": "05-30",
+  "hours": [
+   8,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 98374,
+  "spacingM": 500,
+  "points": 198,
+  "centroid": {
+   "lat": 37.41576,
+   "lon": -121.60847
+  }
+ },
+ "weather": {
+  "source": "Open-Meteo historical archive (archive-api.open-meteo.com): reanalysis, grid cells of roughly 10 km, so ridge and valley winds are smoothed",
+  "location": {
+   "lat": 37.416,
+   "lon": -121.608
+  },
+  "years": [
+   2016,
+   2017,
+   2018,
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "window": "05-30 plus or minus 3 days",
+  "rainDayThresholdMm": 0.25,
+  "days": 70,
+  "windows": {
+   "race": {
+    "hours": [
+     8,
+     14
+    ],
+    "samples": 490,
+    "windMph": {
+     "mean": 4.5,
+     "p10": 1.4,
+     "p90": 8.3
+    },
+    "gustMph": {
+     "mean": 15.2,
+     "p10": 8.7,
+     "p90": 22.8
+    },
+    "roseFrom": {
+     "N": 0.112,
+     "NNE": 0.022,
+     "NE": 0.012,
+     "ENE": 0.006,
+     "E": 0.01,
+     "ESE": 0.006,
+     "SE": 0.014,
+     "SSE": 0.016,
+     "S": 0.035,
+     "SSW": 0.059,
+     "SW": 0.076,
+     "WSW": 0.173,
+     "W": 0.178,
+     "WNW": 0.084,
+     "NW": 0.088,
+     "NNW": 0.108
+    },
+    "prevailing": {
+     "from": "W",
+     "deg": 270,
+     "share": 0.178
+    }
+   },
+   "afternoon": {
+    "hours": [
+     13,
+     18
+    ],
+    "samples": 420,
+    "windMph": {
+     "mean": 6.1,
+     "p10": 3.5,
+     "p90": 8.7
+    },
+    "gustMph": {
+     "mean": 19.1,
+     "p10": 14.3,
+     "p90": 24.2
+    },
+    "roseFrom": {
+     "N": 0.017,
+     "NNE": 0,
+     "NE": 0,
+     "ENE": 0,
+     "E": 0,
+     "ESE": 0,
+     "SE": 0.002,
+     "SSE": 0.002,
+     "S": 0.01,
+     "SSW": 0.071,
+     "SW": 0.102,
+     "WSW": 0.248,
+     "W": 0.205,
+     "WNW": 0.11,
+     "NW": 0.131,
+     "NNW": 0.102
+    },
+    "prevailing": {
+     "from": "WSW",
+     "deg": 247.5,
+     "share": 0.248
+    }
+   }
+  },
+  "meanHighF": 75.9,
+  "meanLowF": 52.7,
+  "rainyDayShare": 0.1,
+  "rainClassifiedDays": 70
+ },
+ "sun": {
+  "sunrise": "05:48",
+  "atStart": {
+   "hour": 8,
+   "elevationDeg": 23.8,
+   "azimuthDeg": 80
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "source": "USGS / MRLC NLCD 2021 tree canopy (v2021-4) and land cover, through the MRLC map service",
+  "method": "Canopy percent read at 40 m and 80 m off each side of the road, at five places within 200 m of each point (10 readings per side); the road pixel itself is not used."
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 37.37071,
+   "lon": -121.81499,
+   "headingDeg": 21,
+   "wind": {
+    "race": {
+     "relativeDeg": -111,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.1
+    },
+    "afternoon": {
+     "relativeDeg": -133,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -1.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Developed, medium intensity"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Developed, medium intensity"
+    }
+   }
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 37.37348,
+   "lon": -121.81581,
+   "headingDeg": 313,
+   "wind": {
+    "race": {
+     "relativeDeg": -43,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -66,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Developed, medium intensity"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Developed, medium intensity"
+    }
+   }
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 37.37549,
+   "lon": -121.82087,
+   "headingDeg": 332,
+   "wind": {
+    "race": {
+     "relativeDeg": -62,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.1
+    },
+    "afternoon": {
+     "relativeDeg": -85,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Developed, medium intensity"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Developed, low intensity"
+    }
+   }
+  },
+  {
+   "i": 3,
+   "atM": 1500,
+   "lat": 37.37938,
+   "lon": -121.81895,
+   "headingDeg": 26,
+   "wind": {
+    "race": {
+     "relativeDeg": -116,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.1
+    },
+    "afternoon": {
+     "relativeDeg": -139,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Developed, low intensity"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Developed, medium intensity"
+    }
+   }
+  },
+  {
+   "i": 4,
+   "atM": 2000,
+   "lat": 37.38341,
+   "lon": -121.81645,
+   "headingDeg": 56,
+   "wind": {
+    "race": {
+     "relativeDeg": -146,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.4
+    },
+    "afternoon": {
+     "relativeDeg": -168,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 20,
+     "density": "scattered",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Developed, medium intensity"
+    }
+   }
+  },
+  {
+   "i": 5,
+   "atM": 2500,
+   "lat": 37.38166,
+   "lon": -121.81256,
+   "headingDeg": 143,
+   "wind": {
+    "race": {
+     "relativeDeg": 127,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 104,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Developed, low intensity"
+    },
+    "right": {
+     "canopyPct": 23,
+     "density": "scattered",
+     "landCover": "Developed, low intensity"
+    }
+   }
+  },
+  {
+   "i": 6,
+   "atM": 3000,
+   "lat": 37.3786,
+   "lon": -121.80891,
+   "headingDeg": 115,
+   "wind": {
+    "race": {
+     "relativeDeg": 155,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 132,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 24,
+     "density": "scattered",
+     "landCover": "Developed, low intensity"
+    }
+   }
+  },
+  {
+   "i": 7,
+   "atM": 3500,
+   "lat": 37.37701,
+   "lon": -121.80368,
+   "headingDeg": 108,
+   "wind": {
+    "race": {
+     "relativeDeg": 162,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 140,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Developed, low intensity"
+    },
+    "right": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Developed, low intensity"
+    }
+   }
+  },
+  {
+   "i": 8,
+   "atM": 4000,
+   "lat": 37.37503,
+   "lon": -121.79926,
+   "headingDeg": 125,
+   "wind": {
+    "race": {
+     "relativeDeg": 145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 123,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 9,
+   "atM": 4500,
+   "lat": 37.37632,
+   "lon": -121.79707,
+   "headingDeg": 81,
+   "wind": {
+    "race": {
+     "relativeDeg": -171,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.3
+    },
+    "afternoon": {
+     "relativeDeg": 166,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Developed, low intensity"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Developed, low intensity"
+    }
+   }
+  },
+  {
+   "i": 10,
+   "atM": 5000,
+   "lat": 37.37634,
+   "lon": -121.7919,
+   "headingDeg": 77,
+   "wind": {
+    "race": {
+     "relativeDeg": -167,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.1
+    },
+    "afternoon": {
+     "relativeDeg": 171,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 11,
+   "atM": 5500,
+   "lat": 37.37645,
+   "lon": -121.78766,
+   "headingDeg": 78,
+   "wind": {
+    "race": {
+     "relativeDeg": -168,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.2
+    },
+    "afternoon": {
+     "relativeDeg": 169,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 12,
+   "atM": 6000,
+   "lat": 37.37781,
+   "lon": -121.78267,
+   "headingDeg": 76,
+   "wind": {
+    "race": {
+     "relativeDeg": -166,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.1
+    },
+    "afternoon": {
+     "relativeDeg": 171,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 13,
+   "atM": 6500,
+   "lat": 37.37814,
+   "lon": -121.77738,
+   "headingDeg": 106,
+   "wind": {
+    "race": {
+     "relativeDeg": 164,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 142,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 14,
+   "atM": 7000,
+   "lat": 37.37602,
+   "lon": -121.7733,
+   "headingDeg": 136,
+   "wind": {
+    "race": {
+     "relativeDeg": 134,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.5
+    },
+    "afternoon": {
+     "relativeDeg": 112,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 15,
+   "atM": 7500,
+   "lat": 37.37258,
+   "lon": -121.77171,
+   "headingDeg": 149,
+   "wind": {
+    "race": {
+     "relativeDeg": 121,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.2
+    },
+    "afternoon": {
+     "relativeDeg": 98,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 16,
+   "atM": 8000,
+   "lat": 37.36995,
+   "lon": -121.76844,
+   "headingDeg": 153,
+   "wind": {
+    "race": {
+     "relativeDeg": 117,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.1
+    },
+    "afternoon": {
+     "relativeDeg": 95,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 17,
+   "atM": 8500,
+   "lat": 37.36669,
+   "lon": -121.76535,
+   "headingDeg": 134,
+   "wind": {
+    "race": {
+     "relativeDeg": 136,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.5
+    },
+    "afternoon": {
+     "relativeDeg": 113,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 18,
+   "atM": 9000,
+   "lat": 37.36399,
+   "lon": -121.76168,
+   "headingDeg": 121,
+   "wind": {
+    "race": {
+     "relativeDeg": 149,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 127,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 19,
+   "atM": 9500,
+   "lat": 37.36321,
+   "lon": -121.75655,
+   "headingDeg": 108,
+   "wind": {
+    "race": {
+     "relativeDeg": 162,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 139,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 25,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 20,
+   "atM": 10000,
+   "lat": 37.36052,
+   "lon": -121.7543,
+   "headingDeg": 148,
+   "wind": {
+    "race": {
+     "relativeDeg": 122,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.2
+    },
+    "afternoon": {
+     "relativeDeg": 100,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 45,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 21,
+   "atM": 10500,
+   "lat": 37.35877,
+   "lon": -121.74992,
+   "headingDeg": 110,
+   "wind": {
+    "race": {
+     "relativeDeg": 160,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 138,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 55,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 34,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 22,
+   "atM": 11000,
+   "lat": 37.3572,
+   "lon": -121.74559,
+   "headingDeg": 128,
+   "wind": {
+    "race": {
+     "relativeDeg": 142,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 119,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 45,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 39,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 23,
+   "atM": 11500,
+   "lat": 37.35523,
+   "lon": -121.74182,
+   "headingDeg": 125,
+   "wind": {
+    "race": {
+     "relativeDeg": 145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 122,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 46,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 28,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 24,
+   "atM": 12000,
+   "lat": 37.35332,
+   "lon": -121.73802,
+   "headingDeg": 104,
+   "wind": {
+    "race": {
+     "relativeDeg": 166,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 144,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 58,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 34,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 25,
+   "atM": 12500,
+   "lat": 37.35164,
+   "lon": -121.73386,
+   "headingDeg": 131,
+   "wind": {
+    "race": {
+     "relativeDeg": 139,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 116,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 29,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 21,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 26,
+   "atM": 13000,
+   "lat": 37.34891,
+   "lon": -121.72951,
+   "headingDeg": 125,
+   "wind": {
+    "race": {
+     "relativeDeg": 145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 122,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 33,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 27,
+   "atM": 13500,
+   "lat": 37.34576,
+   "lon": -121.72568,
+   "headingDeg": 143,
+   "wind": {
+    "race": {
+     "relativeDeg": 127,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 105,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 28,
+   "atM": 14000,
+   "lat": 37.34236,
+   "lon": -121.72208,
+   "headingDeg": 125,
+   "wind": {
+    "race": {
+     "relativeDeg": 145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 122,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 29,
+   "atM": 14500,
+   "lat": 37.34212,
+   "lon": -121.7171,
+   "headingDeg": 88,
+   "wind": {
+    "race": {
+     "relativeDeg": -178,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 160,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 30,
+   "atM": 15000,
+   "lat": 37.34056,
+   "lon": -121.7122,
+   "headingDeg": 120,
+   "wind": {
+    "race": {
+     "relativeDeg": 150,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 128,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 31,
+   "atM": 15500,
+   "lat": 37.33794,
+   "lon": -121.70792,
+   "headingDeg": 138,
+   "wind": {
+    "race": {
+     "relativeDeg": 132,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.5
+    },
+    "afternoon": {
+     "relativeDeg": 109,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 32,
+   "atM": 16000,
+   "lat": 37.3355,
+   "lon": -121.70389,
+   "headingDeg": 117,
+   "wind": {
+    "race": {
+     "relativeDeg": 153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 131,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 33,
+   "atM": 16500,
+   "lat": 37.33534,
+   "lon": -121.69955,
+   "headingDeg": 94,
+   "wind": {
+    "race": {
+     "relativeDeg": 176,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.5
+    },
+    "afternoon": {
+     "relativeDeg": 153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 34,
+   "atM": 17000,
+   "lat": 37.33334,
+   "lon": -121.69702,
+   "headingDeg": 160,
+   "wind": {
+    "race": {
+     "relativeDeg": 110,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -1.9
+    },
+    "afternoon": {
+     "relativeDeg": 88,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 22,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 35,
+   "atM": 17500,
+   "lat": 37.33078,
+   "lon": -121.69515,
+   "headingDeg": 117,
+   "wind": {
+    "race": {
+     "relativeDeg": 153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 130,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 24,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 36,
+   "atM": 18000,
+   "lat": 37.3288,
+   "lon": -121.69277,
+   "headingDeg": 110,
+   "wind": {
+    "race": {
+     "relativeDeg": 160,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 138,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 23,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 37,
+   "atM": 18500,
+   "lat": 37.33067,
+   "lon": -121.68954,
+   "headingDeg": 46,
+   "wind": {
+    "race": {
+     "relativeDeg": -136,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1
+    },
+    "afternoon": {
+     "relativeDeg": -159,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 38,
+   "atM": 19000,
+   "lat": 37.33128,
+   "lon": -121.68515,
+   "headingDeg": 124,
+   "wind": {
+    "race": {
+     "relativeDeg": 146,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 124,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 40,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 39,
+   "atM": 19500,
+   "lat": 37.329,
+   "lon": -121.68309,
+   "headingDeg": 113,
+   "wind": {
+    "race": {
+     "relativeDeg": 157,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 134,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 40,
+   "atM": 20000,
+   "lat": 37.32942,
+   "lon": -121.67778,
+   "headingDeg": 95,
+   "wind": {
+    "race": {
+     "relativeDeg": 175,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.5
+    },
+    "afternoon": {
+     "relativeDeg": 153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 42,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 37,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 41,
+   "atM": 20500,
+   "lat": 37.32683,
+   "lon": -121.67384,
+   "headingDeg": 142,
+   "wind": {
+    "race": {
+     "relativeDeg": 128,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 106,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 42,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 28,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 42,
+   "atM": 21000,
+   "lat": 37.32388,
+   "lon": -121.66996,
+   "headingDeg": 101,
+   "wind": {
+    "race": {
+     "relativeDeg": 169,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 146,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 39,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 30,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    }
+   }
+  },
+  {
+   "i": 43,
+   "atM": 21500,
+   "lat": 37.32663,
+   "lon": -121.67044,
+   "headingDeg": 345,
+   "wind": {
+    "race": {
+     "relativeDeg": -75,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.7
+    },
+    "afternoon": {
+     "relativeDeg": -98,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 21,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 44,
+   "atM": 22000,
+   "lat": 37.32636,
+   "lon": -121.66786,
+   "headingDeg": 87,
+   "wind": {
+    "race": {
+     "relativeDeg": -177,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 161,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 18,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 45,
+   "atM": 22500,
+   "lat": 37.32903,
+   "lon": -121.66555,
+   "headingDeg": 7,
+   "wind": {
+    "race": {
+     "relativeDeg": -97,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.8
+    },
+    "afternoon": {
+     "relativeDeg": -120,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 28,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 46,
+   "atM": 23000,
+   "lat": 37.33171,
+   "lon": -121.66698,
+   "headingDeg": 319,
+   "wind": {
+    "race": {
+     "relativeDeg": -49,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -72,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 47,
+   "atM": 23500,
+   "lat": 37.33499,
+   "lon": -121.66695,
+   "headingDeg": 11,
+   "wind": {
+    "race": {
+     "relativeDeg": -101,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.6
+    },
+    "afternoon": {
+     "relativeDeg": -124,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 48,
+   "atM": 24000,
+   "lat": 37.33806,
+   "lon": -121.666,
+   "headingDeg": 354,
+   "wind": {
+    "race": {
+     "relativeDeg": -84,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.3
+    },
+    "afternoon": {
+     "relativeDeg": -107,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 49,
+   "atM": 24500,
+   "lat": 37.34094,
+   "lon": -121.66646,
+   "headingDeg": 63,
+   "wind": {
+    "race": {
+     "relativeDeg": -153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.7
+    },
+    "afternoon": {
+     "relativeDeg": -175,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 20,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 50,
+   "atM": 25000,
+   "lat": 37.34132,
+   "lon": -121.66251,
+   "headingDeg": 177,
+   "wind": {
+    "race": {
+     "relativeDeg": 93,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -1.2
+    },
+    "afternoon": {
+     "relativeDeg": 70,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -0.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 51,
+   "atM": 25500,
+   "lat": 37.33922,
+   "lon": -121.66373,
+   "headingDeg": 69,
+   "wind": {
+    "race": {
+     "relativeDeg": -159,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.9
+    },
+    "afternoon": {
+     "relativeDeg": 179,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 52,
+   "atM": 26000,
+   "lat": 37.34029,
+   "lon": -121.6589,
+   "headingDeg": 88,
+   "wind": {
+    "race": {
+     "relativeDeg": -178,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 160,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 53,
+   "atM": 26500,
+   "lat": 37.33868,
+   "lon": -121.65714,
+   "headingDeg": 195,
+   "wind": {
+    "race": {
+     "relativeDeg": 75,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -0.4
+    },
+    "afternoon": {
+     "relativeDeg": 53,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": 0.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 27,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 20,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 54,
+   "atM": 27000,
+   "lat": 37.33723,
+   "lon": -121.65661,
+   "headingDeg": 83,
+   "wind": {
+    "race": {
+     "relativeDeg": -173,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.3
+    },
+    "afternoon": {
+     "relativeDeg": 164,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 55,
+   "atM": 27500,
+   "lat": 37.33702,
+   "lon": -121.65328,
+   "headingDeg": 3,
+   "wind": {
+    "race": {
+     "relativeDeg": -93,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1
+    },
+    "afternoon": {
+     "relativeDeg": -115,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 20,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 18,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 56,
+   "atM": 28000,
+   "lat": 37.33987,
+   "lon": -121.65466,
+   "headingDeg": 53,
+   "wind": {
+    "race": {
+     "relativeDeg": -143,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.3
+    },
+    "afternoon": {
+     "relativeDeg": -166,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 18,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 57,
+   "atM": 28500,
+   "lat": 37.3406,
+   "lon": -121.65184,
+   "headingDeg": 42,
+   "wind": {
+    "race": {
+     "relativeDeg": -132,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.8
+    },
+    "afternoon": {
+     "relativeDeg": -155,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 58,
+   "atM": 29000,
+   "lat": 37.34161,
+   "lon": -121.64878,
+   "headingDeg": 113,
+   "wind": {
+    "race": {
+     "relativeDeg": 157,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 134,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 59,
+   "atM": 29500,
+   "lat": 37.34244,
+   "lon": -121.6474,
+   "headingDeg": 51,
+   "wind": {
+    "race": {
+     "relativeDeg": -141,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.2
+    },
+    "afternoon": {
+     "relativeDeg": -163,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 23,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 60,
+   "atM": 30000,
+   "lat": 37.34017,
+   "lon": -121.64504,
+   "headingDeg": 176,
+   "wind": {
+    "race": {
+     "relativeDeg": 94,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -1.3
+    },
+    "afternoon": {
+     "relativeDeg": 72,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 25,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 61,
+   "atM": 30500,
+   "lat": 37.33828,
+   "lon": -121.64366,
+   "headingDeg": 17,
+   "wind": {
+    "race": {
+     "relativeDeg": -107,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.3
+    },
+    "afternoon": {
+     "relativeDeg": -129,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 62,
+   "atM": 31000,
+   "lat": 37.34228,
+   "lon": -121.64309,
+   "headingDeg": 61,
+   "wind": {
+    "race": {
+     "relativeDeg": -151,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.6
+    },
+    "afternoon": {
+     "relativeDeg": -174,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 43,
+     "density": "wooded",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 63,
+   "atM": 31500,
+   "lat": 37.3424,
+   "lon": -121.63774,
+   "headingDeg": 71,
+   "wind": {
+    "race": {
+     "relativeDeg": -161,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.9
+    },
+    "afternoon": {
+     "relativeDeg": 177,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 28,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 64,
+   "atM": 32000,
+   "lat": 37.34484,
+   "lon": -121.63311,
+   "headingDeg": 58,
+   "wind": {
+    "race": {
+     "relativeDeg": -148,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.5
+    },
+    "afternoon": {
+     "relativeDeg": -171,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 63,
+     "density": "wooded",
+     "landCover": "Evergreen forest"
+    },
+    "right": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 65,
+   "atM": 32500,
+   "lat": 37.34592,
+   "lon": -121.6283,
+   "headingDeg": 85,
+   "wind": {
+    "race": {
+     "relativeDeg": -175,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.3
+    },
+    "afternoon": {
+     "relativeDeg": 163,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 28,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 66,
+   "atM": 33000,
+   "lat": 37.34661,
+   "lon": -121.62374,
+   "headingDeg": 45,
+   "wind": {
+    "race": {
+     "relativeDeg": -135,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -1
+    },
+    "afternoon": {
+     "relativeDeg": -157,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 29,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 67,
+   "atM": 33500,
+   "lat": 37.3495,
+   "lon": -121.62102,
+   "headingDeg": 45,
+   "wind": {
+    "race": {
+     "relativeDeg": -135,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1
+    },
+    "afternoon": {
+     "relativeDeg": -158,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 68,
+   "atM": 34000,
+   "lat": 37.34928,
+   "lon": -121.6187,
+   "headingDeg": 102,
+   "wind": {
+    "race": {
+     "relativeDeg": 168,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 146,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 69,
+   "atM": 34500,
+   "lat": 37.34903,
+   "lon": -121.61487,
+   "headingDeg": 52,
+   "wind": {
+    "race": {
+     "relativeDeg": -142,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.3
+    },
+    "afternoon": {
+     "relativeDeg": -164,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 70,
+   "atM": 35000,
+   "lat": 37.35146,
+   "lon": -121.61346,
+   "headingDeg": 125,
+   "wind": {
+    "race": {
+     "relativeDeg": 145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 123,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 71,
+   "atM": 35500,
+   "lat": 37.35022,
+   "lon": -121.61083,
+   "headingDeg": 89,
+   "wind": {
+    "race": {
+     "relativeDeg": -179,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 159,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 39,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 72,
+   "atM": 36000,
+   "lat": 37.35086,
+   "lon": -121.60812,
+   "headingDeg": 62,
+   "wind": {
+    "race": {
+     "relativeDeg": -152,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.7
+    },
+    "afternoon": {
+     "relativeDeg": -175,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 62,
+     "density": "wooded",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 39,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 73,
+   "atM": 36500,
+   "lat": 37.35111,
+   "lon": -121.60388,
+   "headingDeg": 108,
+   "wind": {
+    "race": {
+     "relativeDeg": 162,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 140,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 26,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 29,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 74,
+   "atM": 37000,
+   "lat": 37.34994,
+   "lon": -121.59896,
+   "headingDeg": 143,
+   "wind": {
+    "race": {
+     "relativeDeg": 127,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 105,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 75,
+   "atM": 37500,
+   "lat": 37.34939,
+   "lon": -121.59699,
+   "headingDeg": 51,
+   "wind": {
+    "race": {
+     "relativeDeg": -141,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.2
+    },
+    "afternoon": {
+     "relativeDeg": -163,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 76,
+   "atM": 38000,
+   "lat": 37.34953,
+   "lon": -121.59536,
+   "headingDeg": 146,
+   "wind": {
+    "race": {
+     "relativeDeg": 124,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.3
+    },
+    "afternoon": {
+     "relativeDeg": 101,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Developed, low intensity"
+    },
+    "right": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 77,
+   "atM": 38500,
+   "lat": 37.35076,
+   "lon": -121.59225,
+   "headingDeg": 56,
+   "wind": {
+    "race": {
+     "relativeDeg": -146,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.4
+    },
+    "afternoon": {
+     "relativeDeg": -168,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 78,
+   "atM": 39000,
+   "lat": 37.35297,
+   "lon": -121.58968,
+   "headingDeg": 356,
+   "wind": {
+    "race": {
+     "relativeDeg": -86,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.3
+    },
+    "afternoon": {
+     "relativeDeg": -109,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 79,
+   "atM": 39500,
+   "lat": 37.35659,
+   "lon": -121.58898,
+   "headingDeg": 51,
+   "wind": {
+    "race": {
+     "relativeDeg": -141,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.2
+    },
+    "afternoon": {
+     "relativeDeg": -164,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 80,
+   "atM": 40000,
+   "lat": 37.35659,
+   "lon": -121.58394,
+   "headingDeg": 52,
+   "wind": {
+    "race": {
+     "relativeDeg": -142,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.3
+    },
+    "afternoon": {
+     "relativeDeg": -165,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 81,
+   "atM": 40500,
+   "lat": 37.35894,
+   "lon": -121.58264,
+   "headingDeg": 107,
+   "wind": {
+    "race": {
+     "relativeDeg": 163,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 141,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 82,
+   "atM": 41000,
+   "lat": 37.35704,
+   "lon": -121.57822,
+   "headingDeg": 103,
+   "wind": {
+    "race": {
+     "relativeDeg": 167,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 83,
+   "atM": 41500,
+   "lat": 37.35865,
+   "lon": -121.57467,
+   "headingDeg": 25,
+   "wind": {
+    "race": {
+     "relativeDeg": -115,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0
+    },
+    "afternoon": {
+     "relativeDeg": -137,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 84,
+   "atM": 42000,
+   "lat": 37.35804,
+   "lon": -121.57234,
+   "headingDeg": 116,
+   "wind": {
+    "race": {
+     "relativeDeg": 154,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 132,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Woody wetlands"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 85,
+   "atM": 42500,
+   "lat": 37.35616,
+   "lon": -121.56742,
+   "headingDeg": 102,
+   "wind": {
+    "race": {
+     "relativeDeg": 168,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 146,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 86,
+   "atM": 43000,
+   "lat": 37.35527,
+   "lon": -121.56254,
+   "headingDeg": 118,
+   "wind": {
+    "race": {
+     "relativeDeg": 152,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 129,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 87,
+   "atM": 43500,
+   "lat": 37.35394,
+   "lon": -121.55738,
+   "headingDeg": 98,
+   "wind": {
+    "race": {
+     "relativeDeg": 172,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 149,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 88,
+   "atM": 44000,
+   "lat": 37.35406,
+   "lon": -121.55186,
+   "headingDeg": 99,
+   "wind": {
+    "race": {
+     "relativeDeg": 171,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 148,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 89,
+   "atM": 44500,
+   "lat": 37.3517,
+   "lon": -121.54725,
+   "headingDeg": 129,
+   "wind": {
+    "race": {
+     "relativeDeg": 141,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 118,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 90,
+   "atM": 45000,
+   "lat": 37.35155,
+   "lon": -121.54386,
+   "headingDeg": 46,
+   "wind": {
+    "race": {
+     "relativeDeg": -136,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1
+    },
+    "afternoon": {
+     "relativeDeg": -159,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 91,
+   "atM": 45500,
+   "lat": 37.35177,
+   "lon": -121.5399,
+   "headingDeg": 115,
+   "wind": {
+    "race": {
+     "relativeDeg": 155,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 133,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 92,
+   "atM": 46000,
+   "lat": 37.35035,
+   "lon": -121.53494,
+   "headingDeg": 125,
+   "wind": {
+    "race": {
+     "relativeDeg": 145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 122,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 93,
+   "atM": 46500,
+   "lat": 37.34668,
+   "lon": -121.53189,
+   "headingDeg": 140,
+   "wind": {
+    "race": {
+     "relativeDeg": 130,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -2.4
+    },
+    "afternoon": {
+     "relativeDeg": 108,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 94,
+   "atM": 47000,
+   "lat": 37.3436,
+   "lon": -121.52795,
+   "headingDeg": 132,
+   "wind": {
+    "race": {
+     "relativeDeg": 138,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 116,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -3.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 95,
+   "atM": 47500,
+   "lat": 37.34172,
+   "lon": -121.52363,
+   "headingDeg": 95,
+   "wind": {
+    "race": {
+     "relativeDeg": 175,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.5
+    },
+    "afternoon": {
+     "relativeDeg": 153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 96,
+   "atM": 48000,
+   "lat": 37.3413,
+   "lon": -121.51837,
+   "headingDeg": 115,
+   "wind": {
+    "race": {
+     "relativeDeg": 155,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 133,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 97,
+   "atM": 48500,
+   "lat": 37.33871,
+   "lon": -121.5139,
+   "headingDeg": 127,
+   "wind": {
+    "race": {
+     "relativeDeg": 143,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 120,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 98,
+   "atM": 49000,
+   "lat": 37.33665,
+   "lon": -121.50894,
+   "headingDeg": 112,
+   "wind": {
+    "race": {
+     "relativeDeg": 158,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 135,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 99,
+   "atM": 49500,
+   "lat": 37.33532,
+   "lon": -121.50362,
+   "headingDeg": 117,
+   "wind": {
+    "race": {
+     "relativeDeg": 153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 131,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 100,
+   "atM": 50000,
+   "lat": 37.33321,
+   "lon": -121.49886,
+   "headingDeg": 104,
+   "wind": {
+    "race": {
+     "relativeDeg": 166,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    },
+    "afternoon": {
+     "relativeDeg": 144,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 101,
+   "atM": 50500,
+   "lat": 37.33215,
+   "lon": -121.49348,
+   "headingDeg": 119,
+   "wind": {
+    "race": {
+     "relativeDeg": 151,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 128,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 102,
+   "atM": 51000,
+   "lat": 37.32956,
+   "lon": -121.48932,
+   "headingDeg": 119,
+   "wind": {
+    "race": {
+     "relativeDeg": 151,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 129,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 103,
+   "atM": 51500,
+   "lat": 37.32892,
+   "lon": -121.48455,
+   "headingDeg": 91,
+   "wind": {
+    "race": {
+     "relativeDeg": 179,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.5
+    },
+    "afternoon": {
+     "relativeDeg": 157,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 104,
+   "atM": 52000,
+   "lat": 37.32778,
+   "lon": -121.47929,
+   "headingDeg": 116,
+   "wind": {
+    "race": {
+     "relativeDeg": 154,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.7
+    },
+    "afternoon": {
+     "relativeDeg": 131,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": -4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 105,
+   "atM": 52500,
+   "lat": 37.32787,
+   "lon": -121.47474,
+   "headingDeg": 23,
+   "wind": {
+    "race": {
+     "relativeDeg": -113,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.1
+    },
+    "afternoon": {
+     "relativeDeg": -135,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 106,
+   "atM": 53000,
+   "lat": 37.33218,
+   "lon": -121.47604,
+   "headingDeg": 347,
+   "wind": {
+    "race": {
+     "relativeDeg": -77,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    },
+    "afternoon": {
+     "relativeDeg": -99,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 107,
+   "atM": 53500,
+   "lat": 37.33661,
+   "lon": -121.47615,
+   "headingDeg": 357,
+   "wind": {
+    "race": {
+     "relativeDeg": -87,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    },
+    "afternoon": {
+     "relativeDeg": -109,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 108,
+   "atM": 54000,
+   "lat": 37.34088,
+   "lon": -121.47772,
+   "headingDeg": 347,
+   "wind": {
+    "race": {
+     "relativeDeg": -77,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    },
+    "afternoon": {
+     "relativeDeg": -100,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 109,
+   "atM": 54500,
+   "lat": 37.34536,
+   "lon": -121.47807,
+   "headingDeg": 360,
+   "wind": {
+    "race": {
+     "relativeDeg": -90,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.1
+    },
+    "afternoon": {
+     "relativeDeg": -112,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 110,
+   "atM": 55000,
+   "lat": 37.34973,
+   "lon": -121.47824,
+   "headingDeg": 356,
+   "wind": {
+    "race": {
+     "relativeDeg": -86,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.3
+    },
+    "afternoon": {
+     "relativeDeg": -109,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 111,
+   "atM": 55500,
+   "lat": 37.35412,
+   "lon": -121.47893,
+   "headingDeg": 340,
+   "wind": {
+    "race": {
+     "relativeDeg": -70,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    },
+    "afternoon": {
+     "relativeDeg": -93,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 112,
+   "atM": 56000,
+   "lat": 37.35818,
+   "lon": -121.48136,
+   "headingDeg": 335,
+   "wind": {
+    "race": {
+     "relativeDeg": -65,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -87,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 113,
+   "atM": 56500,
+   "lat": 37.36224,
+   "lon": -121.48378,
+   "headingDeg": 331,
+   "wind": {
+    "race": {
+     "relativeDeg": -61,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    },
+    "afternoon": {
+     "relativeDeg": -83,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 114,
+   "atM": 57000,
+   "lat": 37.36578,
+   "lon": -121.48719,
+   "headingDeg": 336,
+   "wind": {
+    "race": {
+     "relativeDeg": -66,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -88,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 115,
+   "atM": 57500,
+   "lat": 37.36885,
+   "lon": -121.48493,
+   "headingDeg": 38,
+   "wind": {
+    "race": {
+     "relativeDeg": -128,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.7
+    },
+    "afternoon": {
+     "relativeDeg": -151,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 116,
+   "atM": 58000,
+   "lat": 37.37312,
+   "lon": -121.4843,
+   "headingDeg": 359,
+   "wind": {
+    "race": {
+     "relativeDeg": -89,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    },
+    "afternoon": {
+     "relativeDeg": -111,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 117,
+   "atM": 58500,
+   "lat": 37.37749,
+   "lon": -121.48515,
+   "headingDeg": 337,
+   "wind": {
+    "race": {
+     "relativeDeg": -67,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -90,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 118,
+   "atM": 59000,
+   "lat": 37.38143,
+   "lon": -121.48789,
+   "headingDeg": 328,
+   "wind": {
+    "race": {
+     "relativeDeg": -58,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    },
+    "afternoon": {
+     "relativeDeg": -81,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 119,
+   "atM": 59500,
+   "lat": 37.38509,
+   "lon": -121.49116,
+   "headingDeg": 339,
+   "wind": {
+    "race": {
+     "relativeDeg": -69,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    },
+    "afternoon": {
+     "relativeDeg": -91,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 120,
+   "atM": 60000,
+   "lat": 37.3895,
+   "lon": -121.49092,
+   "headingDeg": 10,
+   "wind": {
+    "race": {
+     "relativeDeg": -100,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.6
+    },
+    "afternoon": {
+     "relativeDeg": -123,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 121,
+   "atM": 60500,
+   "lat": 37.39395,
+   "lon": -121.49028,
+   "headingDeg": 356,
+   "wind": {
+    "race": {
+     "relativeDeg": -86,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    },
+    "afternoon": {
+     "relativeDeg": -109,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 122,
+   "atM": 61000,
+   "lat": 37.39838,
+   "lon": -121.49124,
+   "headingDeg": 348,
+   "wind": {
+    "race": {
+     "relativeDeg": -78,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    },
+    "afternoon": {
+     "relativeDeg": -101,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 123,
+   "atM": 61500,
+   "lat": 37.40139,
+   "lon": -121.4895,
+   "headingDeg": 57,
+   "wind": {
+    "race": {
+     "relativeDeg": -147,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -1.5
+    },
+    "afternoon": {
+     "relativeDeg": -170,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -3.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 124,
+   "atM": 62000,
+   "lat": 37.40452,
+   "lon": -121.48773,
+   "headingDeg": 337,
+   "wind": {
+    "race": {
+     "relativeDeg": -67,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -89,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 125,
+   "atM": 62500,
+   "lat": 37.40802,
+   "lon": -121.49114,
+   "headingDeg": 323,
+   "wind": {
+    "race": {
+     "relativeDeg": -53,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -75,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 126,
+   "atM": 63000,
+   "lat": 37.41206,
+   "lon": -121.49312,
+   "headingDeg": 333,
+   "wind": {
+    "race": {
+     "relativeDeg": -63,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.1
+    },
+    "afternoon": {
+     "relativeDeg": -86,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 127,
+   "atM": 63500,
+   "lat": 37.41443,
+   "lon": -121.49739,
+   "headingDeg": 307,
+   "wind": {
+    "race": {
+     "relativeDeg": -37,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -59,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 128,
+   "atM": 64000,
+   "lat": 37.41744,
+   "lon": -121.5013,
+   "headingDeg": 314,
+   "wind": {
+    "race": {
+     "relativeDeg": -44,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -66,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 129,
+   "atM": 64500,
+   "lat": 37.42075,
+   "lon": -121.50479,
+   "headingDeg": 330,
+   "wind": {
+    "race": {
+     "relativeDeg": -60,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    },
+    "afternoon": {
+     "relativeDeg": -83,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 130,
+   "atM": 65000,
+   "lat": 37.42405,
+   "lon": -121.50495,
+   "headingDeg": 9,
+   "wind": {
+    "race": {
+     "relativeDeg": -99,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    },
+    "afternoon": {
+     "relativeDeg": -122,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 131,
+   "atM": 65500,
+   "lat": 37.42684,
+   "lon": -121.50675,
+   "headingDeg": 320,
+   "wind": {
+    "race": {
+     "relativeDeg": -50,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -72,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 132,
+   "atM": 66000,
+   "lat": 37.4302,
+   "lon": -121.50978,
+   "headingDeg": 333,
+   "wind": {
+    "race": {
+     "relativeDeg": -63,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.1
+    },
+    "afternoon": {
+     "relativeDeg": -86,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 133,
+   "atM": 66500,
+   "lat": 37.43419,
+   "lon": -121.51125,
+   "headingDeg": 342,
+   "wind": {
+    "race": {
+     "relativeDeg": -72,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.8
+    },
+    "afternoon": {
+     "relativeDeg": -95,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 134,
+   "atM": 67000,
+   "lat": 37.43802,
+   "lon": -121.51257,
+   "headingDeg": 356,
+   "wind": {
+    "race": {
+     "relativeDeg": -86,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.3
+    },
+    "afternoon": {
+     "relativeDeg": -109,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 20,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 26,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 135,
+   "atM": 67500,
+   "lat": 37.44079,
+   "lon": -121.51441,
+   "headingDeg": 294,
+   "wind": {
+    "race": {
+     "relativeDeg": -24,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -47,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 136,
+   "atM": 68000,
+   "lat": 37.44319,
+   "lon": -121.51665,
+   "headingDeg": 337,
+   "wind": {
+    "race": {
+     "relativeDeg": -67,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -89,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 33,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 137,
+   "atM": 68500,
+   "lat": 37.44734,
+   "lon": -121.51824,
+   "headingDeg": 40,
+   "wind": {
+    "race": {
+     "relativeDeg": -130,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.7
+    },
+    "afternoon": {
+     "relativeDeg": -153,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -2.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 28,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 25,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 138,
+   "atM": 69000,
+   "lat": 37.44928,
+   "lon": -121.51445,
+   "headingDeg": 9,
+   "wind": {
+    "race": {
+     "relativeDeg": -99,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    },
+    "afternoon": {
+     "relativeDeg": -121,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 139,
+   "atM": 69500,
+   "lat": 37.45341,
+   "lon": -121.51615,
+   "headingDeg": 345,
+   "wind": {
+    "race": {
+     "relativeDeg": -75,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.7
+    },
+    "afternoon": {
+     "relativeDeg": -98,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 140,
+   "atM": 70000,
+   "lat": 37.45779,
+   "lon": -121.51624,
+   "headingDeg": 349,
+   "wind": {
+    "race": {
+     "relativeDeg": -79,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    },
+    "afternoon": {
+     "relativeDeg": -101,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 18,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 141,
+   "atM": 70500,
+   "lat": 37.46196,
+   "lon": -121.51824,
+   "headingDeg": 340,
+   "wind": {
+    "race": {
+     "relativeDeg": -70,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    },
+    "afternoon": {
+     "relativeDeg": -92,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 22,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 142,
+   "atM": 71000,
+   "lat": 37.46625,
+   "lon": -121.51947,
+   "headingDeg": 345,
+   "wind": {
+    "race": {
+     "relativeDeg": -75,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.7
+    },
+    "afternoon": {
+     "relativeDeg": -97,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 143,
+   "atM": 71500,
+   "lat": 37.46987,
+   "lon": -121.52232,
+   "headingDeg": 320,
+   "wind": {
+    "race": {
+     "relativeDeg": -50,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -73,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 23,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 144,
+   "atM": 72000,
+   "lat": 37.47358,
+   "lon": -121.52508,
+   "headingDeg": 339,
+   "wind": {
+    "race": {
+     "relativeDeg": -69,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    },
+    "afternoon": {
+     "relativeDeg": -91,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 22,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 22,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 145,
+   "atM": 72500,
+   "lat": 37.47743,
+   "lon": -121.52717,
+   "headingDeg": 328,
+   "wind": {
+    "race": {
+     "relativeDeg": -58,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    },
+    "afternoon": {
+     "relativeDeg": -81,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 26,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 146,
+   "atM": 73000,
+   "lat": 37.48077,
+   "lon": -121.53051,
+   "headingDeg": 319,
+   "wind": {
+    "race": {
+     "relativeDeg": -49,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -72,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 29,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 23,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 147,
+   "atM": 73500,
+   "lat": 37.48459,
+   "lon": -121.53285,
+   "headingDeg": 336,
+   "wind": {
+    "race": {
+     "relativeDeg": -66,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -89,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 29,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 18,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 148,
+   "atM": 74000,
+   "lat": 37.48826,
+   "lon": -121.5356,
+   "headingDeg": 358,
+   "wind": {
+    "race": {
+     "relativeDeg": -88,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    },
+    "afternoon": {
+     "relativeDeg": -111,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 25,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 26,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 149,
+   "atM": 74500,
+   "lat": 37.49193,
+   "lon": -121.53445,
+   "headingDeg": 357,
+   "wind": {
+    "race": {
+     "relativeDeg": -87,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    },
+    "afternoon": {
+     "relativeDeg": -110,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 20,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 20,
+     "density": "scattered",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 150,
+   "atM": 75000,
+   "lat": 37.49615,
+   "lon": -121.53576,
+   "headingDeg": 341,
+   "wind": {
+    "race": {
+     "relativeDeg": -71,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.8
+    },
+    "afternoon": {
+     "relativeDeg": -94,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 151,
+   "atM": 75500,
+   "lat": 37.50026,
+   "lon": -121.53771,
+   "headingDeg": 336,
+   "wind": {
+    "race": {
+     "relativeDeg": -66,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -88,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 152,
+   "atM": 76000,
+   "lat": 37.50419,
+   "lon": -121.53942,
+   "headingDeg": 350,
+   "wind": {
+    "race": {
+     "relativeDeg": -80,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.5
+    },
+    "afternoon": {
+     "relativeDeg": -102,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 153,
+   "atM": 76500,
+   "lat": 37.50846,
+   "lon": -121.53967,
+   "headingDeg": 350,
+   "wind": {
+    "race": {
+     "relativeDeg": -80,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.5
+    },
+    "afternoon": {
+     "relativeDeg": -103,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Emergent herbaceous wetlands"
+    },
+    "right": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 154,
+   "atM": 77000,
+   "lat": 37.51266,
+   "lon": -121.54047,
+   "headingDeg": 347,
+   "wind": {
+    "race": {
+     "relativeDeg": -77,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.6
+    },
+    "afternoon": {
+     "relativeDeg": -100,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Emergent herbaceous wetlands"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 155,
+   "atM": 77500,
+   "lat": 37.5162,
+   "lon": -121.54379,
+   "headingDeg": 323,
+   "wind": {
+    "race": {
+     "relativeDeg": -53,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.3
+    },
+    "afternoon": {
+     "relativeDeg": -76,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 156,
+   "atM": 78000,
+   "lat": 37.51989,
+   "lon": -121.54596,
+   "headingDeg": 335,
+   "wind": {
+    "race": {
+     "relativeDeg": -65,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2
+    },
+    "afternoon": {
+     "relativeDeg": -87,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Emergent herbaceous wetlands"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 157,
+   "atM": 78500,
+   "lat": 37.52303,
+   "lon": -121.54928,
+   "headingDeg": 317,
+   "wind": {
+    "race": {
+     "relativeDeg": -47,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -69,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 158,
+   "atM": 79000,
+   "lat": 37.52596,
+   "lon": -121.55328,
+   "headingDeg": 304,
+   "wind": {
+    "race": {
+     "relativeDeg": -34,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -56,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 21,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 159,
+   "atM": 79500,
+   "lat": 37.52876,
+   "lon": -121.55736,
+   "headingDeg": 319,
+   "wind": {
+    "race": {
+     "relativeDeg": -49,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -71,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 28,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 160,
+   "atM": 80000,
+   "lat": 37.53237,
+   "lon": -121.5601,
+   "headingDeg": 331,
+   "wind": {
+    "race": {
+     "relativeDeg": -61,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    },
+    "afternoon": {
+     "relativeDeg": -83,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 25,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 161,
+   "atM": 80500,
+   "lat": 37.53597,
+   "lon": -121.56339,
+   "headingDeg": 323,
+   "wind": {
+    "race": {
+     "relativeDeg": -53,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -75,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 162,
+   "atM": 81000,
+   "lat": 37.53983,
+   "lon": -121.56611,
+   "headingDeg": 341,
+   "wind": {
+    "race": {
+     "relativeDeg": -71,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.8
+    },
+    "afternoon": {
+     "relativeDeg": -94,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 22,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 163,
+   "atM": 81500,
+   "lat": 37.54412,
+   "lon": -121.56764,
+   "headingDeg": 334,
+   "wind": {
+    "race": {
+     "relativeDeg": -64,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.1
+    },
+    "afternoon": {
+     "relativeDeg": -86,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 23,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 164,
+   "atM": 82000,
+   "lat": 37.54782,
+   "lon": -121.56991,
+   "headingDeg": 331,
+   "wind": {
+    "race": {
+     "relativeDeg": -61,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.2
+    },
+    "afternoon": {
+     "relativeDeg": -83,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 165,
+   "atM": 82500,
+   "lat": 37.55124,
+   "lon": -121.572,
+   "headingDeg": 346,
+   "wind": {
+    "race": {
+     "relativeDeg": -76,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.7
+    },
+    "afternoon": {
+     "relativeDeg": -98,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 166,
+   "atM": 83000,
+   "lat": 37.55471,
+   "lon": -121.57501,
+   "headingDeg": 315,
+   "wind": {
+    "race": {
+     "relativeDeg": -45,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -68,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 22,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 167,
+   "atM": 83500,
+   "lat": 37.5572,
+   "lon": -121.57914,
+   "headingDeg": 312,
+   "wind": {
+    "race": {
+     "relativeDeg": -42,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -65,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 30,
+     "density": "scattered",
+     "landCover": "Mixed forest"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 168,
+   "atM": 84000,
+   "lat": 37.56081,
+   "lon": -121.58135,
+   "headingDeg": 341,
+   "wind": {
+    "race": {
+     "relativeDeg": -71,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.8
+    },
+    "afternoon": {
+     "relativeDeg": -93,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 169,
+   "atM": 84500,
+   "lat": 37.56508,
+   "lon": -121.58209,
+   "headingDeg": 9,
+   "wind": {
+    "race": {
+     "relativeDeg": -99,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    },
+    "afternoon": {
+     "relativeDeg": -122,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 25,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 25,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 170,
+   "atM": 85000,
+   "lat": 37.56912,
+   "lon": -121.58144,
+   "headingDeg": 319,
+   "wind": {
+    "race": {
+     "relativeDeg": -49,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -72,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 171,
+   "atM": 85500,
+   "lat": 37.57124,
+   "lon": -121.58463,
+   "headingDeg": 314,
+   "wind": {
+    "race": {
+     "relativeDeg": -44,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -66,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 172,
+   "atM": 86000,
+   "lat": 37.57383,
+   "lon": -121.5877,
+   "headingDeg": 357,
+   "wind": {
+    "race": {
+     "relativeDeg": -87,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.2
+    },
+    "afternoon": {
+     "relativeDeg": -109,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 29,
+     "density": "scattered",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 173,
+   "atM": 86500,
+   "lat": 37.5781,
+   "lon": -121.58755,
+   "headingDeg": 341,
+   "wind": {
+    "race": {
+     "relativeDeg": -71,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.8
+    },
+    "afternoon": {
+     "relativeDeg": -94,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 1.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 19,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 16,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 174,
+   "atM": 87000,
+   "lat": 37.58089,
+   "lon": -121.59134,
+   "headingDeg": 303,
+   "wind": {
+    "race": {
+     "relativeDeg": -33,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -55,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.2
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 175,
+   "atM": 87500,
+   "lat": 37.58319,
+   "lon": -121.59561,
+   "headingDeg": 308,
+   "wind": {
+    "race": {
+     "relativeDeg": -38,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -60,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 17,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 176,
+   "atM": 88000,
+   "lat": 37.58548,
+   "lon": -121.60016,
+   "headingDeg": 300,
+   "wind": {
+    "race": {
+     "relativeDeg": -30,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -52,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 177,
+   "atM": 88500,
+   "lat": 37.58786,
+   "lon": -121.60459,
+   "headingDeg": 288,
+   "wind": {
+    "race": {
+     "relativeDeg": -18,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -40,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 178,
+   "atM": 89000,
+   "lat": 37.58829,
+   "lon": -121.60985,
+   "headingDeg": 275,
+   "wind": {
+    "race": {
+     "relativeDeg": -5,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -27,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 179,
+   "atM": 89500,
+   "lat": 37.58705,
+   "lon": -121.61451,
+   "headingDeg": 240,
+   "wind": {
+    "race": {
+     "relativeDeg": 30,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 1.6
+    },
+    "afternoon": {
+     "relativeDeg": 7,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 3.9
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 180,
+   "atM": 90000,
+   "lat": 37.58764,
+   "lon": -121.61913,
+   "headingDeg": 311,
+   "wind": {
+    "race": {
+     "relativeDeg": -41,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -63,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 181,
+   "atM": 90500,
+   "lat": 37.58971,
+   "lon": -121.62338,
+   "headingDeg": 293,
+   "wind": {
+    "race": {
+     "relativeDeg": -23,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -45,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 182,
+   "atM": 91000,
+   "lat": 37.59221,
+   "lon": -121.62783,
+   "headingDeg": 311,
+   "wind": {
+    "race": {
+     "relativeDeg": -41,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -64,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 183,
+   "atM": 91500,
+   "lat": 37.59499,
+   "lon": -121.63167,
+   "headingDeg": 319,
+   "wind": {
+    "race": {
+     "relativeDeg": -49,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.4
+    },
+    "afternoon": {
+     "relativeDeg": -71,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 3.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 184,
+   "atM": 92000,
+   "lat": 37.59604,
+   "lon": -121.63564,
+   "headingDeg": 273,
+   "wind": {
+    "race": {
+     "relativeDeg": -3,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -25,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 185,
+   "atM": 92500,
+   "lat": 37.59732,
+   "lon": -121.6409,
+   "headingDeg": 295,
+   "wind": {
+    "race": {
+     "relativeDeg": -25,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -48,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 186,
+   "atM": 93000,
+   "lat": 37.59954,
+   "lon": -121.64515,
+   "headingDeg": 307,
+   "wind": {
+    "race": {
+     "relativeDeg": -37,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -59,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 12,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 187,
+   "atM": 93500,
+   "lat": 37.60052,
+   "lon": -121.64972,
+   "headingDeg": 288,
+   "wind": {
+    "race": {
+     "relativeDeg": -18,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -40,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 188,
+   "atM": 94000,
+   "lat": 37.60313,
+   "lon": -121.65328,
+   "headingDeg": 290,
+   "wind": {
+    "race": {
+     "relativeDeg": -20,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -42,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 15,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 189,
+   "atM": 94500,
+   "lat": 37.60323,
+   "lon": -121.65825,
+   "headingDeg": 277,
+   "wind": {
+    "race": {
+     "relativeDeg": -7,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -29,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 190,
+   "atM": 95000,
+   "lat": 37.60455,
+   "lon": -121.66349,
+   "headingDeg": 293,
+   "wind": {
+    "race": {
+     "relativeDeg": -23,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -45,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 191,
+   "atM": 95500,
+   "lat": 37.60549,
+   "lon": -121.6688,
+   "headingDeg": 273,
+   "wind": {
+    "race": {
+     "relativeDeg": -3,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.5
+    },
+    "afternoon": {
+     "relativeDeg": -26,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 192,
+   "atM": 96000,
+   "lat": 37.60733,
+   "lon": -121.67217,
+   "headingDeg": 333,
+   "wind": {
+    "race": {
+     "relativeDeg": -63,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.1
+    },
+    "afternoon": {
+     "relativeDeg": -85,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 2.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    }
+   }
+  },
+  {
+   "i": 193,
+   "atM": 96500,
+   "lat": 37.6089,
+   "lon": -121.67621,
+   "headingDeg": 280,
+   "wind": {
+    "race": {
+     "relativeDeg": -10,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -33,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 194,
+   "atM": 97000,
+   "lat": 37.61098,
+   "lon": -121.68076,
+   "headingDeg": 300,
+   "wind": {
+    "race": {
+     "relativeDeg": -30,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -52,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.3
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 14,
+     "density": "sparse",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 195,
+   "atM": 97500,
+   "lat": 37.61201,
+   "lon": -121.68614,
+   "headingDeg": 283,
+   "wind": {
+    "race": {
+     "relativeDeg": -13,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -35,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 4.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 4,
+     "density": "bare",
+     "landCover": "Shrub/scrub"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 196,
+   "atM": 98000,
+   "lat": 37.61404,
+   "lon": -121.69092,
+   "headingDeg": 308,
+   "wind": {
+    "race": {
+     "relativeDeg": -38,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.6
+    },
+    "afternoon": {
+     "relativeDeg": -60,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  },
+  {
+   "i": 197,
+   "atM": 98374,
+   "lat": 37.61597,
+   "lon": -121.69438,
+   "headingDeg": 304,
+   "wind": {
+    "race": {
+     "relativeDeg": -34,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 2.7
+    },
+    "afternoon": {
+     "relativeDeg": -56,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": 4.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    },
+    "right": {
+     "canopyPct": 5,
+     "density": "sparse",
+     "landCover": "Grassland/herbaceous"
+    }
+   }
+  }
+ ],
+ "water": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "sea": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "roads": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "landmarks": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 2000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.82315,37.36910,-121.81185,37.38477&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 2000,
+   "toM": 4000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.81815,37.37368,-121.79757,37.38532&bboxSR=4326&imageSR=4326&size=1000,708&format=jpg&f=image"
+  },
+  {
+   "fromM": 4000,
+   "toM": 6000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.80096,37.37155,-121.78097,37.38059&bboxSR=4326&imageSR=4326&size=1000,566&format=jpg&f=image"
+  },
+  {
+   "fromM": 6000,
+   "toM": 8000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.78436,37.36859,-121.76675,37.37982&bboxSR=4326&imageSR=4326&size=1000,797&format=jpg&f=image"
+  },
+  {
+   "fromM": 8000,
+   "toM": 10000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.77014,37.35916,-121.75260,37.37131&bboxSR=4326&imageSR=4326&size=1000,866&format=jpg&f=image"
+  },
+  {
+   "fromM": 10000,
+   "toM": 12000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.75599,37.35196,-121.73632,37.36188&bboxSR=4326&imageSR=4326&size=1000,630&format=jpg&f=image"
+  },
+  {
+   "fromM": 12000,
+   "toM": 14000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.73971,37.34100,-121.72038,37.35468&bboxSR=4326&imageSR=4326&size=1000,884&format=jpg&f=image"
+  },
+  {
+   "fromM": 14000,
+   "toM": 16000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.72377,37.33415,-121.70220,37.34372&bboxSR=4326&imageSR=4326&size=1000,554&format=jpg&f=image"
+  },
+  {
+   "fromM": 16000,
+   "toM": 18000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.70559,37.32745,-121.69050,37.33686&bboxSR=4326&imageSR=4326&size=1000,779&format=jpg&f=image"
+  },
+  {
+   "fromM": 18000,
+   "toM": 20000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.69446,37.32582,-121.67608,37.33486&bboxSR=4326&imageSR=4326&size=1000,615&format=jpg&f=image"
+  },
+  {
+   "fromM": 20000,
+   "toM": 22000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.67947,37.32194,-121.66617,37.33099&bboxSR=4326&imageSR=4326&size=1000,849&format=jpg&f=image"
+  },
+  {
+   "fromM": 22000,
+   "toM": 24000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.67206,37.32500,-121.66077,37.33942&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 24000,
+   "toM": 26000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.66949,37.33538,-121.65721,37.34443&bboxSR=4326&imageSR=4326&size=1000,920&format=jpg&f=image"
+  },
+  {
+   "fromM": 26000,
+   "toM": 28000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.66165,37.33410,-121.65035,37.34315&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  },
+  {
+   "fromM": 28000,
+   "toM": 30000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.65636,37.33618,-121.64334,37.34522&bboxSR=4326&imageSR=4326&size=1000,868&format=jpg&f=image"
+  },
+  {
+   "fromM": 30000,
+   "toM": 32000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.64711,37.33605,-121.63142,37.34620&bboxSR=4326&imageSR=4326&size=1000,808&format=jpg&f=image"
+  },
+  {
+   "fromM": 32000,
+   "toM": 34000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.63481,37.34285,-121.61701,37.35189&bboxSR=4326&imageSR=4326&size=1000,635&format=jpg&f=image"
+  },
+  {
+   "fromM": 34000,
+   "toM": 36000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.62040,37.34603,-121.60643,37.35508&bboxSR=4326&imageSR=4326&size=1000,809&format=jpg&f=image"
+  },
+  {
+   "fromM": 36000,
+   "toM": 38000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.60982,37.34574,-121.59318,37.35479&bboxSR=4326&imageSR=4326&size=1000,679&format=jpg&f=image"
+  },
+  {
+   "fromM": 38000,
+   "toM": 40000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.59716,37.34740,-121.58224,37.35858&bboxSR=4326&imageSR=4326&size=1000,937&format=jpg&f=image"
+  },
+  {
+   "fromM": 40000,
+   "toM": 42000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.58612,37.35354,-121.57065,37.36259&bboxSR=4326&imageSR=4326&size=1000,730&format=jpg&f=image"
+  },
+  {
+   "fromM": 42000,
+   "toM": 44000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.57404,37.35134,-121.55017,37.36038&bboxSR=4326&imageSR=4326&size=1000,473&format=jpg&f=image"
+  },
+  {
+   "fromM": 44000,
+   "toM": 46000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.55356,37.34769,-121.53325,37.35673&bboxSR=4326&imageSR=4326&size=1000,556&format=jpg&f=image"
+  },
+  {
+   "fromM": 46000,
+   "toM": 48000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.53664,37.33994,-121.51667,37.35171&bboxSR=4326&imageSR=4326&size=1000,736&format=jpg&f=image"
+  },
+  {
+   "fromM": 48000,
+   "toM": 50000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.52006,37.33186,-121.49716,37.34266&bboxSR=4326&imageSR=4326&size=1000,589&format=jpg&f=image"
+  },
+  {
+   "fromM": 50000,
+   "toM": 52000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.50055,37.32597,-121.47760,37.33502&bboxSR=4326&imageSR=4326&size=1000,492&format=jpg&f=image"
+  },
+  {
+   "fromM": 52000,
+   "toM": 54000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.48266,37.32538,-121.47137,37.34224&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 54000,
+   "toM": 56000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.48517,37.33952,-121.47387,37.35954&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 56000,
+   "toM": 58000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.49025,37.35682,-121.47895,37.37448&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 58000,
+   "toM": 60000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.49355,37.37177,-121.48224,37.39086&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 60000,
+   "toM": 62000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.49506,37.38815,-121.48375,37.40588&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 62000,
+   "toM": 64000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.50299,37.40316,-121.48604,37.41879&bboxSR=4326&imageSR=4326&size=1000,1153&format=jpg&f=image"
+  },
+  {
+   "fromM": 64000,
+   "toM": 66000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.51148,37.41608,-121.49960,37.43155&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 66000,
+   "toM": 68000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.51887,37.42884,-121.50756,37.44455&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 68000,
+   "toM": 70000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.52199,37.44184,-121.51068,37.45914&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 70000,
+   "toM": 72000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.52678,37.45643,-121.51454,37.47493&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 72000,
+   "toM": 74000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.53730,37.47222,-121.52338,37.48962&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 74000,
+   "toM": 76000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.54243,37.48690,-121.53111,37.50555&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 76000,
+   "toM": 78000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.54842,37.50283,-121.53710,37.52125&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 78000,
+   "toM": 80000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.56180,37.51854,-121.54426,37.53373&bboxSR=4326&imageSR=4326&size=1000,1085&format=jpg&f=image"
+  },
+  {
+   "fromM": 80000,
+   "toM": 82000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.57161,37.53101,-121.55840,37.54917&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 82000,
+   "toM": 84000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.58309,37.54646,-121.56821,37.56217&bboxSR=4326&imageSR=4326&size=1000,1323&format=jpg&f=image"
+  },
+  {
+   "fromM": 84000,
+   "toM": 86000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.59018,37.55946,-121.57885,37.57519&bboxSR=4326&imageSR=4326&size=1000,1400&format=jpg&f=image"
+  },
+  {
+   "fromM": 86000,
+   "toM": 88000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.60186,37.57248,-121.58556,37.58683&bboxSR=4326&imageSR=4326&size=1000,1104&format=jpg&f=image"
+  },
+  {
+   "fromM": 88000,
+   "toM": 90000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.62083,37.58251,-121.59846,37.59156&bboxSR=4326&imageSR=4326&size=1000,507&format=jpg&f=image"
+  },
+  {
+   "fromM": 90000,
+   "toM": 92000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.63734,37.58628,-121.61743,37.59787&bboxSR=4326&imageSR=4326&size=1000,729&format=jpg&f=image"
+  },
+  {
+   "fromM": 92000,
+   "toM": 94000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.65498,37.59469,-121.63394,37.60449&bboxSR=4326&imageSR=4326&size=1000,584&format=jpg&f=image"
+  },
+  {
+   "fromM": 94000,
+   "toM": 96000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.67388,37.60062,-121.65158,37.60966&bboxSR=4326&imageSR=4326&size=1000,509&format=jpg&f=image"
+  },
+  {
+   "fromM": 96000,
+   "toM": 98000,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.69262,37.60597,-121.67047,37.61539&bboxSR=4326&imageSR=4326&size=1000,533&format=jpg&f=image"
+  },
+  {
+   "fromM": 98000,
+   "toM": 98374,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.69832,37.61048,-121.68698,37.61953&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

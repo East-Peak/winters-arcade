@@ -1,0 +1,1505 @@
+{
+  "schema": 1,
+  "id": "mount-hamilton",
+  "biome": "dry-foothill-oak",
+  "season": "transition",
+  "lengthM": 98374,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 500,
+      "biome": "business-park",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "business-park",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1500,
+      "biome": "business-park",
+      "density": 0.09,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1500,
+      "toM": 2000,
+      "biome": "business-park",
+      "density": 0.25,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2000,
+      "toM": 2500,
+      "biome": "business-park",
+      "density": 0.23,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2500,
+      "toM": 3000,
+      "biome": "dry-foothill-oak",
+      "density": 0.31,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 3000,
+      "toM": 3500,
+      "biome": "dry-foothill-oak",
+      "density": 0.36,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 3500,
+      "toM": 4000,
+      "biome": "dry-foothill-oak",
+      "density": 0.2,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 4000,
+      "toM": 4500,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 4500,
+      "toM": 5000,
+      "biome": "dry-foothill-oak",
+      "density": 0.11,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 5000,
+      "toM": 5500,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 5500,
+      "toM": 6000,
+      "biome": "dry-foothill-oak",
+      "density": 0.12,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 6000,
+      "toM": 6500,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 6500,
+      "toM": 7000,
+      "biome": "dry-foothill-oak",
+      "density": 0.18,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 7000,
+      "toM": 7500,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 7500,
+      "toM": 8000,
+      "biome": "dry-foothill-oak",
+      "density": 0.13,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 8000,
+      "toM": 8500,
+      "biome": "dry-foothill-oak",
+      "density": 0.22,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 8500,
+      "toM": 9000,
+      "biome": "dry-foothill-oak",
+      "density": 0.11,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 9000,
+      "toM": 9500,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 9500,
+      "toM": 10000,
+      "biome": "dry-foothill-oak",
+      "density": 0.35,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 10000,
+      "toM": 10500,
+      "biome": "dry-foothill-oak",
+      "density": 0.58,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 10500,
+      "toM": 11000,
+      "biome": "dry-foothill-oak",
+      "density": 0.81,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 11000,
+      "toM": 11500,
+      "biome": "dry-foothill-oak",
+      "density": 0.76,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 11500,
+      "toM": 12000,
+      "biome": "dry-foothill-oak",
+      "density": 0.67,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 12000,
+      "toM": 12500,
+      "biome": "dry-foothill-oak",
+      "density": 0.84,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 12500,
+      "toM": 13000,
+      "biome": "dry-foothill-oak",
+      "density": 0.45,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 13000,
+      "toM": 13500,
+      "biome": "dry-foothill-oak",
+      "density": 0.33,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 13500,
+      "toM": 14000,
+      "biome": "dry-foothill-oak",
+      "density": 0.17,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 14000,
+      "toM": 14500,
+      "biome": "dry-foothill-oak",
+      "density": 0.13,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 14500,
+      "toM": 15000,
+      "biome": "dry-foothill-oak",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 15000,
+      "toM": 16000,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 16000,
+      "toM": 16500,
+      "biome": "dry-foothill-oak",
+      "density": 0.18,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 16500,
+      "toM": 17000,
+      "biome": "dry-foothill-oak",
+      "density": 0.2,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 17000,
+      "toM": 17500,
+      "biome": "dry-foothill-oak",
+      "density": 0.33,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 17500,
+      "toM": 18000,
+      "biome": "dry-foothill-oak",
+      "density": 0.34,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 18000,
+      "toM": 18500,
+      "biome": "dry-foothill-oak",
+      "density": 0.33,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 18500,
+      "toM": 19000,
+      "biome": "dry-foothill-oak",
+      "density": 0.2,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 19000,
+      "toM": 19500,
+      "biome": "dry-foothill-oak",
+      "density": 0.49,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 19500,
+      "toM": 20000,
+      "biome": "dry-foothill-oak",
+      "density": 0.23,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 20000,
+      "toM": 20500,
+      "biome": "dry-foothill-oak",
+      "density": 0.72,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 20500,
+      "toM": 21000,
+      "biome": "dry-foothill-oak",
+      "density": 0.64,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 21000,
+      "toM": 21500,
+      "biome": "dry-foothill-oak",
+      "density": 0.63,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 21500,
+      "toM": 22000,
+      "biome": "dry-foothill-oak",
+      "density": 0.34,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 22000,
+      "toM": 22500,
+      "biome": "dry-foothill-oak",
+      "density": 0.28,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 22500,
+      "toM": 23000,
+      "biome": "dry-foothill-oak",
+      "density": 0.43,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 23000,
+      "toM": 23500,
+      "biome": "dry-foothill-oak",
+      "density": 0.3,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 23500,
+      "toM": 24000,
+      "biome": "dry-foothill-oak",
+      "density": 0.29,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 24000,
+      "toM": 24500,
+      "biome": "dry-foothill-oak",
+      "density": 0.23,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 24500,
+      "toM": 25000,
+      "biome": "dry-foothill-oak",
+      "density": 0.31,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 25000,
+      "toM": 25500,
+      "biome": "dry-foothill-oak",
+      "density": 0.24,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 25500,
+      "toM": 26000,
+      "biome": "dry-foothill-oak",
+      "density": 0.25,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 26000,
+      "toM": 26500,
+      "biome": "dry-foothill-oak",
+      "density": 0.24,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 26500,
+      "toM": 27000,
+      "biome": "dry-foothill-oak",
+      "density": 0.43,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 27000,
+      "toM": 27500,
+      "biome": "dry-foothill-oak",
+      "density": 0.22,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 27500,
+      "toM": 28000,
+      "biome": "dry-foothill-oak",
+      "density": 0.35,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 28000,
+      "toM": 28500,
+      "biome": "dry-foothill-oak",
+      "density": 0.29,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 28500,
+      "toM": 29000,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 29000,
+      "toM": 29500,
+      "biome": "dry-foothill-oak",
+      "density": 0.25,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 29500,
+      "toM": 30000,
+      "biome": "dry-foothill-oak",
+      "density": 0.26,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 30000,
+      "toM": 30500,
+      "biome": "dry-foothill-oak",
+      "density": 0.37,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 30500,
+      "toM": 31000,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 31000,
+      "toM": 31500,
+      "biome": "dry-foothill-oak",
+      "density": 0.45,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 31500,
+      "toM": 32000,
+      "biome": "dry-foothill-oak",
+      "density": 0.36,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 32000,
+      "toM": 32500,
+      "biome": "wooded-foothill-pine",
+      "density": 0.75,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 32500,
+      "toM": 33000,
+      "biome": "dry-foothill-oak",
+      "density": 0.33,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 33000,
+      "toM": 33500,
+      "biome": "dry-foothill-oak",
+      "density": 0.29,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 33500,
+      "toM": 34000,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 34000,
+      "toM": 35000,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 35000,
+      "toM": 35500,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 35500,
+      "toM": 36000,
+      "biome": "dry-foothill-oak",
+      "density": 0.49,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 36000,
+      "toM": 36500,
+      "biome": "dry-foothill-oak",
+      "density": 0.92,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 36500,
+      "toM": 37000,
+      "biome": "dry-foothill-oak",
+      "density": 0.5,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 37000,
+      "toM": 37500,
+      "biome": "dry-foothill-oak",
+      "density": 0.12,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 37500,
+      "toM": 38000,
+      "biome": "dry-foothill-oak",
+      "density": 0.14,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 38000,
+      "toM": 38500,
+      "biome": "dry-foothill-oak",
+      "density": 0.2,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 38500,
+      "toM": 39000,
+      "biome": "dry-foothill-oak",
+      "density": 0.19,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 39000,
+      "toM": 39500,
+      "biome": "dry-foothill-oak",
+      "density": 0.17,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 39500,
+      "toM": 40000,
+      "biome": "dry-foothill-oak",
+      "density": 0.1,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 40000,
+      "toM": 40500,
+      "biome": "dry-foothill-oak",
+      "density": 0.26,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 40500,
+      "toM": 41500,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 41500,
+      "toM": 42000,
+      "biome": "dry-foothill-oak",
+      "density": 0.1,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 42000,
+      "toM": 42500,
+      "biome": "dry-foothill-oak",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 42500,
+      "toM": 43000,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 43000,
+      "toM": 43500,
+      "biome": "dry-foothill-oak",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 43500,
+      "toM": 44000,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 44000,
+      "toM": 44500,
+      "biome": "dry-foothill-oak",
+      "density": 0.17,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 44500,
+      "toM": 45000,
+      "biome": "dry-foothill-oak",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 45000,
+      "toM": 45500,
+      "biome": "dry-foothill-oak",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 45500,
+      "toM": 46000,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 46000,
+      "toM": 46500,
+      "biome": "dry-foothill-oak",
+      "density": 0.09,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 46500,
+      "toM": 47000,
+      "biome": "dry-foothill-oak",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 47000,
+      "toM": 47500,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 47500,
+      "toM": 48000,
+      "biome": "dry-foothill-oak",
+      "density": 0.07,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 48000,
+      "toM": 49000,
+      "biome": "dry-foothill-oak",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 49000,
+      "toM": 49500,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 49500,
+      "toM": 50000,
+      "biome": "dry-foothill-oak",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 50000,
+      "toM": 51000,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 51000,
+      "toM": 51500,
+      "biome": "dry-foothill-oak",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 51500,
+      "toM": 52000,
+      "biome": "dry-foothill-oak",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 52000,
+      "toM": 52500,
+      "biome": "dry-foothill-oak",
+      "density": 0.19,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 52500,
+      "toM": 53000,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 53000,
+      "toM": 53500,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 53500,
+      "toM": 54000,
+      "biome": "dry-foothill-oak",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 54000,
+      "toM": 54500,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 54500,
+      "toM": 55000,
+      "biome": "dry-foothill-oak",
+      "density": 0.17,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 55000,
+      "toM": 55500,
+      "biome": "dry-foothill-oak",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 55500,
+      "toM": 56000,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 56000,
+      "toM": 56500,
+      "biome": "dry-foothill-oak",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 56500,
+      "toM": 57000,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 57000,
+      "toM": 57500,
+      "biome": "dry-foothill-oak",
+      "density": 0.19,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 57500,
+      "toM": 58500,
+      "biome": "dry-foothill-oak",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 58500,
+      "toM": 59000,
+      "biome": "dry-foothill-oak",
+      "density": 0.01,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 59000,
+      "toM": 59500,
+      "biome": "dry-foothill-oak",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 59500,
+      "toM": 60000,
+      "biome": "dry-foothill-oak",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 60000,
+      "toM": 60500,
+      "biome": "dry-foothill-oak",
+      "density": 0.11,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 60500,
+      "toM": 62000,
+      "biome": "dry-foothill-oak",
+      "density": 0.07,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 62000,
+      "toM": 62500,
+      "biome": "dry-foothill-oak",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 62500,
+      "toM": 63000,
+      "biome": "dry-foothill-oak",
+      "density": 0.07,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 63000,
+      "toM": 63500,
+      "biome": "dry-foothill-oak",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 63500,
+      "toM": 64000,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 64000,
+      "toM": 64500,
+      "biome": "dry-foothill-oak",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 64500,
+      "toM": 65000,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 65000,
+      "toM": 65500,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 65500,
+      "toM": 66000,
+      "biome": "dry-foothill-oak",
+      "density": 0.19,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 66000,
+      "toM": 66500,
+      "biome": "dry-foothill-oak",
+      "density": 0.09,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 66500,
+      "toM": 67000,
+      "biome": "dry-foothill-oak",
+      "density": 0.18,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 67000,
+      "toM": 67500,
+      "biome": "dry-foothill-oak",
+      "density": 0.42,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 67500,
+      "toM": 68000,
+      "biome": "dry-foothill-oak",
+      "density": 0.33,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 68000,
+      "toM": 68500,
+      "biome": "dry-foothill-oak",
+      "density": 0.44,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 68500,
+      "toM": 69000,
+      "biome": "dry-foothill-oak",
+      "density": 0.48,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 69000,
+      "toM": 69500,
+      "biome": "dry-foothill-oak",
+      "density": 0.23,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 69500,
+      "toM": 70000,
+      "biome": "dry-foothill-oak",
+      "density": 0.31,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 70000,
+      "toM": 70500,
+      "biome": "dry-foothill-oak",
+      "density": 0.34,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 70500,
+      "toM": 71000,
+      "biome": "dry-foothill-oak",
+      "density": 0.28,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 71000,
+      "toM": 71500,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 71500,
+      "toM": 72000,
+      "biome": "dry-foothill-oak",
+      "density": 0.32,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 72000,
+      "toM": 72500,
+      "biome": "dry-foothill-oak",
+      "density": 0.4,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 72500,
+      "toM": 73000,
+      "biome": "dry-foothill-oak",
+      "density": 0.39,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 73000,
+      "toM": 73500,
+      "biome": "dry-foothill-oak",
+      "density": 0.47,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 73500,
+      "toM": 74000,
+      "biome": "dry-foothill-oak",
+      "density": 0.43,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 74000,
+      "toM": 74500,
+      "biome": "dry-foothill-oak",
+      "density": 0.46,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 74500,
+      "toM": 75000,
+      "biome": "dry-foothill-oak",
+      "density": 0.36,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 75000,
+      "toM": 75500,
+      "biome": "dry-foothill-oak",
+      "density": 0.28,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 75500,
+      "toM": 76000,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 76000,
+      "toM": 76500,
+      "biome": "dry-foothill-oak",
+      "density": 0.3,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 76500,
+      "toM": 77000,
+      "biome": "dry-foothill-oak",
+      "density": 0.22,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 77000,
+      "toM": 77500,
+      "biome": "dry-foothill-oak",
+      "density": 0.11,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 77500,
+      "toM": 78000,
+      "biome": "dry-foothill-oak",
+      "density": 0.13,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 78000,
+      "toM": 78500,
+      "biome": "dry-foothill-oak",
+      "density": 0.18,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 78500,
+      "toM": 79000,
+      "biome": "dry-foothill-oak",
+      "density": 0.26,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 79000,
+      "toM": 79500,
+      "biome": "dry-foothill-oak",
+      "density": 0.31,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 79500,
+      "toM": 80000,
+      "biome": "dry-foothill-oak",
+      "density": 0.37,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 80000,
+      "toM": 80500,
+      "biome": "dry-foothill-oak",
+      "density": 0.4,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 80500,
+      "toM": 81500,
+      "biome": "dry-foothill-oak",
+      "density": 0.24,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 81500,
+      "toM": 82000,
+      "biome": "dry-foothill-oak",
+      "density": 0.31,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 82000,
+      "toM": 82500,
+      "biome": "dry-foothill-oak",
+      "density": 0.29,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 82500,
+      "toM": 83500,
+      "biome": "dry-foothill-oak",
+      "density": 0.27,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 83500,
+      "toM": 84000,
+      "biome": "dry-foothill-oak",
+      "density": 0.38,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 84000,
+      "toM": 84500,
+      "biome": "dry-foothill-oak",
+      "density": 0.28,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 84500,
+      "toM": 85000,
+      "biome": "dry-foothill-oak",
+      "density": 0.45,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 85000,
+      "toM": 85500,
+      "biome": "dry-foothill-oak",
+      "density": 0.24,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 85500,
+      "toM": 86000,
+      "biome": "dry-foothill-oak",
+      "density": 0.23,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 86000,
+      "toM": 86500,
+      "biome": "dry-foothill-oak",
+      "density": 0.4,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 86500,
+      "toM": 87000,
+      "biome": "dry-foothill-oak",
+      "density": 0.32,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 87000,
+      "toM": 87500,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 87500,
+      "toM": 88000,
+      "biome": "dry-foothill-oak",
+      "density": 0.21,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 88000,
+      "toM": 88500,
+      "biome": "dry-foothill-oak",
+      "density": 0.14,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 88500,
+      "toM": 89000,
+      "biome": "dry-foothill-oak",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 89000,
+      "toM": 89500,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 89500,
+      "toM": 90000,
+      "biome": "dry-foothill-oak",
+      "density": 0.18,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 90000,
+      "toM": 90500,
+      "biome": "dry-foothill-oak",
+      "density": 0.09,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 90500,
+      "toM": 91000,
+      "biome": "dry-foothill-oak",
+      "density": 0.13,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 91000,
+      "toM": 91500,
+      "biome": "dry-foothill-oak",
+      "density": 0.11,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 91500,
+      "toM": 92000,
+      "biome": "dry-foothill-oak",
+      "density": 0.19,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 92000,
+      "toM": 92500,
+      "biome": "dry-foothill-oak",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 92500,
+      "toM": 93000,
+      "biome": "dry-foothill-oak",
+      "density": 0.1,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 93000,
+      "toM": 93500,
+      "biome": "dry-foothill-oak",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 93500,
+      "toM": 94000,
+      "biome": "dry-foothill-oak",
+      "density": 0.09,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 94000,
+      "toM": 94500,
+      "biome": "dry-foothill-oak",
+      "density": 0.2,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 94500,
+      "toM": 95500,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 95500,
+      "toM": 96000,
+      "biome": "dry-foothill-oak",
+      "density": 0.07,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 96000,
+      "toM": 96500,
+      "biome": "dry-foothill-oak",
+      "density": 0.22,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 96500,
+      "toM": 97000,
+      "biome": "dry-foothill-oak",
+      "density": 0.1,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 97000,
+      "toM": 97500,
+      "biome": "dry-foothill-oak",
+      "density": 0.17,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 97500,
+      "toM": 98000,
+      "biome": "dry-foothill-oak",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 98000,
+      "toM": 98374,
+      "biome": "dry-foothill-oak",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.14,
+    "sun": 0.9369999999999999,
+    "elevationDeg": 23.8,
+    "azimuthDeg": 80,
+    "windMph": 4.5
+  }
+}

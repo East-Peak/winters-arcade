@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "id": "uc-davis-flatlands-circuit",
+  "biome": "city-streets",
+  "season": "green",
+  "lengthM": 6628,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 1000,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1500,
+      "biome": "city-streets",
+      "density": 0.03,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 1500,
+      "toM": 2000,
+      "biome": "city-streets",
+      "density": 0.05,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 2000,
+      "toM": 2500,
+      "biome": "city-streets",
+      "density": 0.13,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 2500,
+      "toM": 3000,
+      "biome": "city-streets",
+      "density": 0.15,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 3000,
+      "toM": 3500,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 3500,
+      "toM": 4000,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 4000,
+      "toM": 6000,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 6000,
+      "toM": 6500,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 6500,
+      "toM": 6628,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.23160000000000003,
+    "sun": 0.89578,
+    "elevationDeg": 6.4,
+    "azimuthDeg": 121,
+    "windMph": 6.6
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "schema": 1,
+  "id": "san-ardo",
+  "biome": "valley-farmland",
+  "season": "gold",
+  "lengthM": 36634,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 500,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "valley-farmland",
+      "density": 0.12,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1500,
+      "biome": "valley-farmland",
+      "density": 0.04,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 1500,
+      "toM": 2500,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 2500,
+      "toM": 3000,
+      "biome": "valley-farmland",
+      "density": 0.01,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 3000,
+      "toM": 3500,
+      "biome": "valley-farmland",
+      "density": 0.04,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 3500,
+      "toM": 4000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 4000,
+      "toM": 4500,
+      "biome": "valley-farmland",
+      "density": 0.03,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 4500,
+      "toM": 5500,
+      "biome": "dry-foothill-oak",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 5500,
+      "toM": 6000,
+      "biome": "dry-foothill-oak",
+      "density": 0.01,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 6000,
+      "toM": 6500,
+      "biome": "dry-foothill-oak",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 6500,
+      "toM": 7500,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 7500,
+      "toM": 8000,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 8000,
+      "toM": 8500,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 8500,
+      "toM": 9000,
+      "biome": "valley-farmland",
+      "density": 0.01,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 9000,
+      "toM": 13500,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 13500,
+      "toM": 14000,
+      "biome": "valley-farmland",
+      "density": 0.01,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 14000,
+      "toM": 14500,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 14500,
+      "toM": 15500,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 15500,
+      "toM": 16000,
+      "biome": "valley-farmland",
+      "density": 0.01,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 16000,
+      "toM": 18500,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 18500,
+      "toM": 19000,
+      "biome": "valley-farmland",
+      "density": 0.25,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 19000,
+      "toM": 19500,
+      "biome": "valley-farmland",
+      "density": 0.05,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 19500,
+      "toM": 22000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 22000,
+      "toM": 23000,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 23000,
+      "toM": 24000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 24000,
+      "toM": 24500,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 24500,
+      "toM": 31000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 31000,
+      "toM": 31500,
+      "biome": "valley-farmland",
+      "density": 0.05,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 31500,
+      "toM": 32000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 32000,
+      "toM": 32500,
+      "biome": "valley-farmland",
+      "density": 0.04,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 32500,
+      "toM": 36000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 36000,
+      "toM": 36634,
+      "biome": "business-park",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.1056,
+    "sun": 0.95248,
+    "elevationDeg": 17.7,
+    "azimuthDeg": 88,
+    "windMph": 4.1
+  }
+}

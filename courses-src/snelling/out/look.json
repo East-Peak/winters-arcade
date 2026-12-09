@@ -1,0 +1,317 @@
+{
+  "schema": 1,
+  "id": "snelling",
+  "biome": "valley-farmland",
+  "season": "green",
+  "lengthM": 19270,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 500,
+      "biome": "dry-foothill-oak",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "dry-foothill-oak",
+      "density": 0.01,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1500,
+      "biome": "valley-farmland",
+      "density": 0.14,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 1500,
+      "toM": 2000,
+      "biome": "valley-farmland",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2000,
+      "toM": 2500,
+      "biome": "valley-farmland",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2500,
+      "toM": 3000,
+      "biome": "valley-farmland",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 3000,
+      "toM": 4000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 4000,
+      "toM": 4500,
+      "biome": "valley-farmland",
+      "density": 0.08,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 4500,
+      "toM": 5000,
+      "biome": "valley-farmland",
+      "density": 0.09,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 5000,
+      "toM": 5500,
+      "biome": "valley-farmland",
+      "density": 0.05,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 5500,
+      "toM": 6500,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 6500,
+      "toM": 7000,
+      "biome": "valley-farmland",
+      "density": 0.02,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 7000,
+      "toM": 7500,
+      "biome": "valley-farmland",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 7500,
+      "toM": 8000,
+      "biome": "dry-foothill-oak",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 8000,
+      "toM": 8500,
+      "biome": "valley-farmland",
+      "density": 0.21,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 8500,
+      "toM": 9000,
+      "biome": "valley-farmland",
+      "density": 0.11,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 9000,
+      "toM": 9500,
+      "biome": "valley-farmland",
+      "density": 0.14,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 9500,
+      "toM": 10000,
+      "biome": "valley-farmland",
+      "density": 0.34,
+      "crops": true,
+      "orchard": 0.3
+    },
+    {
+      "fromM": 10000,
+      "toM": 10500,
+      "biome": "valley-farmland",
+      "density": 0.24,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 10500,
+      "toM": 11000,
+      "biome": "valley-farmland",
+      "density": 0.1,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 11000,
+      "toM": 11500,
+      "biome": "valley-farmland",
+      "density": 0.16,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 11500,
+      "toM": 12000,
+      "biome": "valley-farmland",
+      "density": 0.25,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 12000,
+      "toM": 12500,
+      "biome": "valley-farmland",
+      "density": 0.35,
+      "crops": true,
+      "orchard": 0.3
+    },
+    {
+      "fromM": 12500,
+      "toM": 13000,
+      "biome": "valley-farmland",
+      "density": 0.31,
+      "crops": true,
+      "orchard": 0.3
+    },
+    {
+      "fromM": 13000,
+      "toM": 13500,
+      "biome": "valley-farmland",
+      "density": 0.18,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 13500,
+      "toM": 14000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 14000,
+      "toM": 14500,
+      "biome": "valley-farmland",
+      "density": 0.05,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 14500,
+      "toM": 15000,
+      "biome": "valley-farmland",
+      "density": 0.09,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 15000,
+      "toM": 15500,
+      "biome": "valley-farmland",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 15500,
+      "toM": 16000,
+      "biome": "valley-farmland",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 16000,
+      "toM": 16500,
+      "biome": "valley-farmland",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 16500,
+      "toM": 17000,
+      "biome": "valley-farmland",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 17000,
+      "toM": 17500,
+      "biome": "valley-farmland",
+      "density": 0.02,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 17500,
+      "toM": 18000,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 18000,
+      "toM": 18500,
+      "biome": "valley-farmland",
+      "density": 0.15,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 18500,
+      "toM": 19000,
+      "biome": "valley-farmland",
+      "density": 0.03,
+      "crops": true,
+      "orchard": 0
+    },
+    {
+      "fromM": 19000,
+      "toM": 19270,
+      "biome": "valley-farmland",
+      "density": 0,
+      "crops": true,
+      "orchard": 0
+    }
+  ],
+  "water": [
+    { "fromM": 0, "toM": 1300, "side": "left", "kind": "lake" },
+    { "fromM": 19200, "toM": 19270, "side": "left", "kind": "lake" },
+    { "fromM": 7000, "toM": 8900, "side": "left", "kind": "lake" }
+  ],
+  "sky": {
+    "haze": 0.2144,
+    "sun": 0.90352,
+    "elevationDeg": 15.2,
+    "azimuthDeg": 113,
+    "windMph": 5.6
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "burlingame",
+  "biome": "city-streets",
+  "season": "unknown",
+  "lengthM": 1382,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 1382,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.1,
+    "sun": 0.955,
+    "elevationDeg": null,
+    "azimuthDeg": null,
+    "windMph": null
+  }
+}

@@ -1,0 +1,385 @@
+{
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "cal-aggie-criterium",
+ "name": "Cal Aggie Criterium",
+ "race": {
+  "date": "01-23",
+  "hours": [
+   8,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1813,
+  "spacingM": 500,
+  "points": 5,
+  "centroid": {
+   "lat": 38.53996,
+   "lon": -121.49537
+  }
+ },
+ "weather": {
+  "source": "Open-Meteo historical archive (archive-api.open-meteo.com): reanalysis, grid cells of roughly 10 km, so ridge and valley winds are smoothed",
+  "location": {
+   "lat": 38.54,
+   "lon": -121.495
+  },
+  "years": [
+   2016,
+   2017,
+   2018,
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "window": "01-23 plus or minus 3 days",
+  "rainDayThresholdMm": 0.25,
+  "days": 70,
+  "windows": {
+   "race": {
+    "hours": [
+     8,
+     14
+    ],
+    "samples": 490,
+    "windMph": {
+     "mean": 6.2,
+     "p10": 1.4,
+     "p90": 11.7
+    },
+    "gustMph": {
+     "mean": 14.5,
+     "p10": 7.4,
+     "p90": 24.4
+    },
+    "roseFrom": {
+     "N": 0.098,
+     "NNE": 0.049,
+     "NE": 0.022,
+     "ENE": 0.022,
+     "E": 0.02,
+     "ESE": 0.01,
+     "SE": 0.049,
+     "SSE": 0.186,
+     "S": 0.09,
+     "SSW": 0.065,
+     "SW": 0.043,
+     "WSW": 0.014,
+     "W": 0.027,
+     "WNW": 0.02,
+     "NW": 0.061,
+     "NNW": 0.222
+    },
+    "prevailing": {
+     "from": "NNW",
+     "deg": 337.5,
+     "share": 0.222
+    }
+   },
+   "afternoon": {
+    "hours": [
+     13,
+     18
+    ],
+    "samples": 420,
+    "windMph": {
+     "mean": 6,
+     "p10": 1.6,
+     "p90": 12.1
+    },
+    "gustMph": {
+     "mean": 13.8,
+     "p10": 6,
+     "p90": 25.1
+    },
+    "roseFrom": {
+     "N": 0.093,
+     "NNE": 0.048,
+     "NE": 0.026,
+     "ENE": 0.021,
+     "E": 0.017,
+     "ESE": 0.036,
+     "SE": 0.048,
+     "SSE": 0.148,
+     "S": 0.11,
+     "SSW": 0.088,
+     "SW": 0.06,
+     "WSW": 0.026,
+     "W": 0.024,
+     "WNW": 0.024,
+     "NW": 0.069,
+     "NNW": 0.164
+    },
+    "prevailing": {
+     "from": "NNW",
+     "deg": 337.5,
+     "share": 0.164
+    }
+   }
+  },
+  "meanHighF": 57.5,
+  "meanLowF": 40,
+  "rainyDayShare": 0.357,
+  "rainClassifiedDays": 70
+ },
+ "sun": {
+  "sunrise": "07:19",
+  "atStart": {
+   "hour": 8,
+   "elevationDeg": 6.4,
+   "azimuthDeg": 121
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "source": "USGS / MRLC NLCD 2021 tree canopy (v2021-4) and land cover, through the MRLC map service",
+  "method": "Canopy percent read at 40 m and 80 m off each side of the road, at five places within 200 m of each point (10 readings per side); the road pixel itself is not used."
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 38.54219,
+   "lon": -121.49557,
+   "headingDeg": 122,
+   "wind": {
+    "race": {
+     "relativeDeg": -145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": 0
+    },
+    "afternoon": {
+     "relativeDeg": -145,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -0.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 11,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 21,
+     "density": "scattered",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 38.53899,
+   "lon": -121.49362,
+   "headingDeg": 193,
+   "wind": {
+    "race": {
+     "relativeDeg": 144,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": 0.4
+    },
+    "afternoon": {
+     "relativeDeg": 144,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": 0.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 7,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 38.53748,
+   "lon": -121.49623,
+   "headingDeg": 324,
+   "wind": {
+    "race": {
+     "relativeDeg": 14,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": -0.1
+    },
+    "afternoon": {
+     "relativeDeg": 14,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": -0.1
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 9,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 3,
+   "atM": 1500,
+   "lat": 38.5418,
+   "lon": -121.49698,
+   "headingDeg": 15,
+   "wind": {
+    "race": {
+     "relativeDeg": -38,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": -0.4
+    },
+    "afternoon": {
+     "relativeDeg": -38,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": -0.7
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 8,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 10,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    }
+   }
+  },
+  {
+   "i": 4,
+   "atM": 1813,
+   "lat": 38.54219,
+   "lon": -121.49557,
+   "headingDeg": 80,
+   "wind": {
+    "race": {
+     "relativeDeg": -103,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.3
+    },
+    "afternoon": {
+     "relativeDeg": -103,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -0.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Developed, open space"
+    },
+    "right": {
+     "canopyPct": 35,
+     "density": "scattered",
+     "landCover": "Developed, open space"
+    }
+   }
+  }
+ ],
+ "water": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "sea": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "roads": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "landmarks": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1813,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.50076,38.53520,-121.48928,38.54425&bboxSR=4326&imageSR=4326&size=1000,1001&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

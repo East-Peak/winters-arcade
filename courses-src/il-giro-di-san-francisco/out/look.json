@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "il-giro-di-san-francisco",
+  "biome": "city-streets",
+  "season": "gold",
+  "lengthM": 1230,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 500,
+      "biome": "city-streets",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1230,
+      "biome": "city-streets",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.1228,
+    "sun": 0.94474,
+    "elevationDeg": 14.1,
+    "azimuthDeg": 93,
+    "windMph": 10.6
+  }
+}

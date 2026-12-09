@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "sgw-land-park-criterium",
+  "biome": "city-streets",
+  "season": "green",
+  "lengthM": 1813,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 500,
+      "biome": "city-streets",
+      "density": 0.29,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "city-streets",
+      "density": 0.18,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1500,
+      "biome": "city-streets",
+      "density": 0.11,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1500,
+      "toM": 1813,
+      "biome": "city-streets",
+      "density": 0.16,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.28280000000000005,
+    "sun": 0.87274,
+    "elevationDeg": 7,
+    "azimuthDeg": 99,
+    "windMph": 7.4
+  }
+}

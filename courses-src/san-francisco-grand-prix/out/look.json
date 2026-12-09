@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "id": "san-francisco-grand-prix",
+  "biome": "business-park",
+  "season": "gold",
+  "lengthM": 15552,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 500,
+      "biome": "business-park",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 500,
+      "toM": 1000,
+      "biome": "business-park",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1000,
+      "toM": 1500,
+      "biome": "business-park",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 1500,
+      "toM": 2000,
+      "biome": "business-park",
+      "density": 0.09,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2000,
+      "toM": 2500,
+      "biome": "business-park",
+      "density": 0.01,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 2500,
+      "toM": 3000,
+      "biome": "business-park",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 3000,
+      "toM": 3500,
+      "biome": "business-park",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 3500,
+      "toM": 4500,
+      "biome": "business-park",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 4500,
+      "toM": 5000,
+      "biome": "business-park",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 5000,
+      "toM": 6000,
+      "biome": "business-park",
+      "density": 0.03,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 6000,
+      "toM": 6500,
+      "biome": "business-park",
+      "density": 0.07,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 6500,
+      "toM": 7000,
+      "biome": "business-park",
+      "density": 0.01,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 7000,
+      "toM": 8000,
+      "biome": "business-park",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 8000,
+      "toM": 8500,
+      "biome": "business-park",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 8500,
+      "toM": 9000,
+      "biome": "business-park",
+      "density": 0.14,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 9000,
+      "toM": 9500,
+      "biome": "business-park",
+      "density": 0.06,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 9500,
+      "toM": 10000,
+      "biome": "business-park",
+      "density": 0.15,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 10000,
+      "toM": 10500,
+      "biome": "business-park",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 10500,
+      "toM": 11000,
+      "biome": "business-park",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 11000,
+      "toM": 11500,
+      "biome": "business-park",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 11500,
+      "toM": 12000,
+      "biome": "business-park",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 12000,
+      "toM": 12500,
+      "biome": "business-park",
+      "density": 0.04,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 12500,
+      "toM": 13000,
+      "biome": "business-park",
+      "density": 0.14,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 13000,
+      "toM": 13500,
+      "biome": "business-park",
+      "density": 0.02,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 13500,
+      "toM": 14000,
+      "biome": "business-park",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 14000,
+      "toM": 15000,
+      "biome": "business-park",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 15000,
+      "toM": 15500,
+      "biome": "business-park",
+      "density": 0.01,
+      "crops": false,
+      "orchard": 0
+    },
+    {
+      "fromM": 15500,
+      "toM": 15552,
+      "biome": "business-park",
+      "density": 0.05,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.1228,
+    "sun": 0.94474,
+    "elevationDeg": 26,
+    "azimuthDeg": 102,
+    "windMph": 10.9
+  }
+}

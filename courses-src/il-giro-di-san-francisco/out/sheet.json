@@ -1,0 +1,352 @@
+{
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "il-giro-di-san-francisco",
+ "name": "Il Giro di San Francisco",
+ "race": {
+  "date": "09-06",
+  "hours": [
+   8,
+   15
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1230,
+  "spacingM": 500,
+  "points": 4,
+  "centroid": {
+   "lat": 37.80118,
+   "lon": -122.40188
+  }
+ },
+ "weather": {
+  "source": "Open-Meteo historical archive (archive-api.open-meteo.com): reanalysis, grid cells of roughly 10 km, so ridge and valley winds are smoothed",
+  "location": {
+   "lat": 37.801,
+   "lon": -122.402
+  },
+  "years": [
+   2016,
+   2017,
+   2018,
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "window": "09-06 plus or minus 3 days",
+  "rainDayThresholdMm": 0.25,
+  "days": 70,
+  "windows": {
+   "race": {
+    "hours": [
+     8,
+     15
+    ],
+    "samples": 560,
+    "windMph": {
+     "mean": 10.6,
+     "p10": 4.9,
+     "p90": 16.3
+    },
+    "gustMph": {
+     "mean": 20.6,
+     "p10": 11.9,
+     "p90": 28.9
+    },
+    "roseFrom": {
+     "N": 0.007,
+     "NNE": 0.002,
+     "NE": 0.007,
+     "ENE": 0,
+     "E": 0,
+     "ESE": 0.002,
+     "SE": 0,
+     "SSE": 0.009,
+     "S": 0.011,
+     "SSW": 0.048,
+     "SW": 0.168,
+     "WSW": 0.584,
+     "W": 0.145,
+     "WNW": 0.013,
+     "NW": 0.002,
+     "NNW": 0.004
+    },
+    "prevailing": {
+     "from": "WSW",
+     "deg": 247.5,
+     "share": 0.584
+    }
+   },
+   "afternoon": {
+    "hours": [
+     13,
+     18
+    ],
+    "samples": 420,
+    "windMph": {
+     "mean": 14.2,
+     "p10": 9.5,
+     "p90": 18.7
+    },
+    "gustMph": {
+     "mean": 26.9,
+     "p10": 21.9,
+     "p90": 33.4
+    },
+    "roseFrom": {
+     "N": 0,
+     "NNE": 0,
+     "NE": 0,
+     "ENE": 0,
+     "E": 0,
+     "ESE": 0,
+     "SE": 0,
+     "SSE": 0,
+     "S": 0,
+     "SSW": 0,
+     "SW": 0.007,
+     "WSW": 0.75,
+     "W": 0.231,
+     "WNW": 0.007,
+     "NW": 0.002,
+     "NNW": 0.002
+    },
+    "prevailing": {
+     "from": "WSW",
+     "deg": 247.5,
+     "share": 0.75
+    }
+   }
+  },
+  "meanHighF": 70,
+  "meanLowF": 58.4,
+  "rainyDayShare": 0.057,
+  "rainClassifiedDays": 70
+ },
+ "sun": {
+  "sunrise": "06:45",
+  "atStart": {
+   "hour": 8,
+   "elevationDeg": 14.1,
+   "azimuthDeg": 93
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "source": "USGS / MRLC NLCD 2021 tree canopy (v2021-4) and land cover, through the MRLC map service",
+  "method": "Canopy percent read at 40 m and 80 m off each side of the road, at five places within 200 m of each point (10 readings per side); the road pixel itself is not used."
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 37.80279,
+   "lon": -122.40191,
+   "headingDeg": 171,
+   "wind": {
+    "race": {
+     "relativeDeg": 76,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": 2.3
+    },
+    "afternoon": {
+     "relativeDeg": 76,
+     "type": "crosswind",
+     "fromSide": "right",
+     "headwindMph": 1.8
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 2,
+     "density": "bare",
+     "landCover": "Developed, high intensity"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Developed, high intensity"
+    }
+   }
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 37.79962,
+   "lon": -122.4006,
+   "headingDeg": 248,
+   "wind": {
+    "race": {
+     "relativeDeg": 0,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 10.2
+    },
+    "afternoon": {
+     "relativeDeg": 0,
+     "type": "headwind",
+     "fromSide": null,
+     "headwindMph": 14
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Developed, high intensity"
+    },
+    "right": {
+     "canopyPct": 0,
+     "density": "bare",
+     "landCover": "Developed, high intensity"
+    }
+   }
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 37.80242,
+   "lon": -122.40304,
+   "headingDeg": 12,
+   "wind": {
+    "race": {
+     "relativeDeg": -124,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -5.7
+    },
+    "afternoon": {
+     "relativeDeg": -124,
+     "type": "crosswind",
+     "fromSide": "left",
+     "headwindMph": -6.6
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 13,
+     "density": "sparse",
+     "landCover": "Developed, medium intensity"
+    },
+    "right": {
+     "canopyPct": 3,
+     "density": "bare",
+     "landCover": "Developed, high intensity"
+    }
+   }
+  },
+  {
+   "i": 3,
+   "atM": 1230,
+   "lat": 37.80279,
+   "lon": -122.40191,
+   "headingDeg": 58,
+   "wind": {
+    "race": {
+     "relativeDeg": -170,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -10
+    },
+    "afternoon": {
+     "relativeDeg": -170,
+     "type": "tailwind",
+     "fromSide": null,
+     "headwindMph": -13.5
+    }
+   },
+   "trees": {
+    "left": {
+     "canopyPct": 6,
+     "density": "sparse",
+     "landCover": "Developed, high intensity"
+    },
+    "right": {
+     "canopyPct": 1,
+     "density": "bare",
+     "landCover": "Developed, high intensity"
+    }
+   }
+  }
+ ],
+ "water": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "sea": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "roads": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "landmarks": {
+  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1230,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-122.40729,37.79679,-122.39593,37.80583&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}
