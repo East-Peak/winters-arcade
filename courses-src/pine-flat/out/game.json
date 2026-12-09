@@ -1,0 +1,325 @@
+{
+  "generator": "course-draft/1",
+  "kind": "road",
+  "shape": "point-to-point",
+  "outlineClosed": false,
+  "inputs": {
+    "routeSha256": "61a6f3f2858e23838668e03ad5aae8139a3843ea5555f632ccc62b6330386fbe",
+    "courseSha256": "714598ab09473c7f02555f1ed583649fa5d5cb17b10a08fd1e5f167808d2b052"
+  },
+  "id": "pine-flat",
+  "about": {
+    "event": "Pine Flat Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Sanger, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_67611d83625246a1a11ad280540fe4c7.pdf",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Pine Flat Road Race · Sanger, CA",
+  "blurb": "Maxon Road climb to the line. Put on by Velo Promo with Golden Chain Cyclists, Sanger, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "MAXON ROAD CLIMB",
+    "facts": "1.3 MI · FINISH"
+  },
+  "sectors": [
+    {
+      "name": "trimmer-springs-out",
+      "gameStart": 0,
+      "gameEnd": 2380,
+      "realStartM": 0,
+      "realEndM": 19313,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "trimmer-springs-back",
+      "gameStart": 2380,
+      "gameEnd": 4950,
+      "realStartM": 19313,
+      "realEndM": 40219,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "first-climb",
+      "gameStart": 4950,
+      "gameEnd": 5190,
+      "realStartM": 40219,
+      "realEndM": 42182,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "first-descent",
+      "gameStart": 5190,
+      "gameEnd": 6150,
+      "realStartM": 42182,
+      "realEndM": 45868,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "valley",
+      "gameStart": 6150,
+      "gameEnd": 9380,
+      "realStartM": 45868,
+      "realEndM": 72165,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "watts-valley-rise",
+      "gameStart": 9380,
+      "gameEnd": 11000,
+      "realStartM": 72165,
+      "realEndM": 85298,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "watts-valley-climb",
+      "gameStart": 11000,
+      "gameEnd": 11620,
+      "realStartM": 85298,
+      "realEndM": 90448,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "maxon-descent",
+      "gameStart": 11620,
+      "gameEnd": 14130,
+      "realStartM": 90448,
+      "realEndM": 100104,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "maxon-climb",
+      "gameStart": 14130,
+      "gameEnd": 14430,
+      "realStartM": 100104,
+      "realEndM": 102196,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "beyond-the-line",
+      "gameStart": 14430,
+      "gameEnd": 15040,
+      "realStartM": 102196,
+      "realEndM": 104546,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 920,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2140,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 2480
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2540,
+      "to": 2640
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2750,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3260,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 5090,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 6260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-3",
+      "from": 6450,
+      "to": 6550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 6860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-9",
+      "at": 7460,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-10",
+      "at": 8060,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 8580
+    },
+    {
+      "kind": "pad",
+      "id": "pad-4",
+      "from": 8640,
+      "to": 8740
+    },
+    {
+      "kind": "cup",
+      "id": "cup-11",
+      "at": 9290,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-12",
+      "at": 9860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-13",
+      "at": 10460,
+      "d": 2.8
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 10700,
+      "handUp": 10850,
+      "end": 11000
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 11040,
+      "to": 11140
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 11620,
+      "label": "KOM · WATTS VALLEY ROAD CLIMB"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-14",
+      "at": 11690,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-15",
+      "at": 12260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-6",
+      "from": 12450,
+      "to": 12550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-16",
+      "at": 12860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-17",
+      "at": 13500,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 14030
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 14430
+    },
+    {
+      "kind": "cup",
+      "id": "cup-18",
+      "at": 14680,
+      "d": 0.3
+    }
+  ],
+  "water": [],
+  "decisive": {
+    "piece": "finish"
+  }
+}

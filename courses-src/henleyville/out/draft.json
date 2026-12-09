@@ -1,0 +1,359 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "395984bde66c29e8ca391b03b9458fcf5f9bc4704d205f9ceb31acc87ef3f0a0",
+    "courseSha256": "44f9b1de0c4bc444d436910c776c71a3eb56e5ef7887b443e94c3e45c7a66057"
+  },
+  "id": "henleyville",
+  "event": {
+    "name": "Henleyville Road Race",
+    "promoter": "Velo Promo and Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Corning, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_46b57c3f226b41ad80635894e5fcf4c3.pdf"
+  },
+  "direction": "clockwise",
+  "lapRealM": 28841,
+  "lapGameM": 3560,
+  "sectors": [
+    {
+      "name": "simpson-west",
+      "gameStart": 0,
+      "gameEnd": 1340,
+      "realStartM": 0,
+      "realEndM": 10912,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "feed-hill",
+      "gameStart": 1340,
+      "gameEnd": 1640,
+      "realStartM": 10912,
+      "realEndM": 13213,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 3.2,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "paskenta-north",
+      "gameStart": 1640,
+      "gameEnd": 2050,
+      "realStartM": 13213,
+      "realEndM": 16577,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "gyle-east",
+      "gameStart": 2050,
+      "gameEnd": 2820,
+      "realStartM": 16577,
+      "realEndM": 22822,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "rawson-south",
+      "gameStart": 2820,
+      "gameEnd": 3560,
+      "realStartM": 22822,
+      "realEndM": 28841,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "lengthened": [
+    {
+      "id": "feed-hill",
+      "name": "Paskenta Road, the feed hill",
+      "densityM": 280,
+      "gameM": 300,
+      "floor": "named climb"
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 280,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 450
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 456
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 856
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 960,
+      "d": 0.3
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 1040,
+      "handUp": 1190,
+      "end": 1340
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1460,
+      "d": 2.8
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 1640,
+      "label": "KOM · THE FEED HILL"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2100,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 2600
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 2760,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 3270,
+      "d": 0.3
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "simpson-west",
+      "name": "Simpson Road, west",
+      "kind": "false-flat"
+    },
+    {
+      "id": "feed-hill",
+      "name": "Paskenta Road, the feed hill",
+      "kind": "climb"
+    },
+    {
+      "id": "paskenta-north",
+      "name": "Paskenta Road, north",
+      "kind": "false-flat"
+    },
+    {
+      "id": "gyle-east",
+      "name": "Gyle Road, east",
+      "kind": "false-flat"
+    },
+    {
+      "id": "rawson-south",
+      "name": "Rawson Road, south, and back to Simpson Road",
+      "kind": "false-flat"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "feed-hill",
+      "name": "The feed hill",
+      "footM": 10911.940848214284,
+      "summitM": 13213.42689732143
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "freeman-schoolhouse-road",
+      "name": "Freeman Schoolhouse Road",
+      "realM": 6968.835379464285
+    }
+  ],
+  "metresPerMile": 1609.4308035714284,
+  "skipped": [
+    "Early pad: no clear 100 m within 300 m of 450",
+    "Climb pad: no clear 100 m within 300 m of 1380"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 6968.835379464285,
+    "gameM": 856,
+    "lapLineGameM": 3560
+  },
+  "corners": [
+    {
+      "realM": 1500,
+      "gameM": 184,
+      "turnDeg": 89
+    },
+    {
+      "realM": 1900,
+      "gameM": 233,
+      "turnDeg": -89
+    },
+    {
+      "realM": 6600,
+      "gameM": 810,
+      "turnDeg": -92
+    },
+    {
+      "realM": 7000,
+      "gameM": 860,
+      "turnDeg": 92
+    },
+    {
+      "realM": 10900,
+      "gameM": 1339,
+      "turnDeg": 70
+    },
+    {
+      "realM": 11300,
+      "gameM": 1391,
+      "turnDeg": -83
+    },
+    {
+      "realM": 16600,
+      "gameM": 2053,
+      "turnDeg": 52
+    },
+    {
+      "realM": 22900,
+      "gameM": 2830,
+      "turnDeg": 85
+    },
+    {
+      "realM": 26100,
+      "gameM": 3223,
+      "turnDeg": -63
+    },
+    {
+      "realM": 27500,
+      "gameM": 3395,
+      "turnDeg": -80
+    },
+    {
+      "realM": 27900,
+      "gameM": 3444,
+      "turnDeg": 88
+    },
+    {
+      "realM": 28700,
+      "gameM": 3543,
+      "turnDeg": 93
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 6968.835379464285,
+      "gameM": 856
+    },
+    "feed": {
+      "realM": 10911.940848214284,
+      "gameM": 1340
+    },
+    "section:simpson-west:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:simpson-west:end": {
+      "realM": 10911.940848214284,
+      "gameM": 1340
+    },
+    "section:feed-hill:start": {
+      "realM": 10911.940848214284,
+      "gameM": 1340
+    },
+    "section:feed-hill:end": {
+      "realM": 13213.42689732143,
+      "gameM": 1640
+    },
+    "section:paskenta-north:start": {
+      "realM": 13213.42689732143,
+      "gameM": 1640
+    },
+    "section:paskenta-north:end": {
+      "realM": 16577.137276785714,
+      "gameM": 2050
+    },
+    "section:gyle-east:start": {
+      "realM": 16577.137276785714,
+      "gameM": 2050
+    },
+    "section:gyle-east:end": {
+      "realM": 22821.728794642855,
+      "gameM": 2820
+    },
+    "section:rawson-south:start": {
+      "realM": 22821.728794642855,
+      "gameM": 2820
+    },
+    "section:rawson-south:end": {
+      "realM": 28841,
+      "gameM": 3560
+    },
+    "climb:feed-hill:foot": {
+      "realM": 10911.940848214284,
+      "gameM": 1340
+    },
+    "climb:feed-hill:summit": {
+      "realM": 13213.42689732143,
+      "gameM": 1640
+    },
+    "landmark:freeman-schoolhouse-road": {
+      "realM": 6968.835379464285,
+      "gameM": 856
+    },
+    "junction:paskenta-road": {
+      "realM": 10911.940848214284,
+      "gameM": 1340
+    },
+    "junction:gyle-road": {
+      "realM": 16577.137276785714,
+      "gameM": 2050
+    },
+    "junction:rawson-road": {
+      "realM": 22821.728794642855,
+      "gameM": 2820
+    },
+    "junction:simpson-road": {
+      "realM": 28647.868303571428,
+      "gameM": 3536
+    }
+  }
+}

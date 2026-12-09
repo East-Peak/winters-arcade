@@ -1,25 +1,227 @@
 {
   "schema": 1,
+  "kind": "road",
+  "shape": "point-to-point",
   "id": "pine-flat",
   "units": "miles",
-  "race": { "date": "02-14", "hours": [8, 14] },
+  "race": {
+    "date": "02-14",
+    "hours": [8, 14],
+    "note": "Unconfirmed. Mid-February Sunday (Feb 15 2026 was the last); no 2027 date is published."
+  },
   "sources": {
     "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
-    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_67611d83625246a1a11ad280540fe4c7.pdf, read 2026-12-08"
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_67611d83625246a1a11ad280540fe4c7.pdf (the organizer's 2026 flyer, with its road list and hand-drawn map), read 2026-12-08",
+    "reports": "rider reports on the Alto Velo team blog (2023, 2024 and 2025), as summarized in the research notes of 2026-12-08",
+    "gpx-heights": "heights read from route.gpx and its local highs and lows, checked 2026-12-09"
   },
   "route": {
     "file": "route.gpx",
     "track": "lap",
     "lapLength": 64.96,
-    "direction": "out-and-back",
+    "direction": "point-to-point, out and back along Trimmer Springs Road first",
     "closed": false,
-    "source": "gpx"
+    "source": "gpx",
+    "note": "The flyer calls it a near-loop: an out-and-back first leg, then one open loop that ends about 7 road miles from the start. The file does not close. It measures 64.96 mi; the organizer gives 62."
   },
+  "start": {
+    "name": "Island Park Marina, East Trimmer Springs Road",
+    "at": 0,
+    "source": "flyer",
+    "note": "The file starts at the Island Park Campground node by the marina; the marina itself is not mapped."
+  },
+  "finish": {
+    "name": "Top of Maxon Road",
+    "at": 63.5,
+    "source": "flyer",
+    "note": "The flyer ends the race with a one-lane climb on Maxon Road, about 400 ft in 1 to 1.2 mi. Placed at the file's high point on that climb (63.49 mi, 1,625 ft). The file runs on 1.46 mi, down to Trimmer Springs Road; the exact line was not found."
+  },
+  "feedZone": {
+    "name": "Neutral feed, foot of the Watts Valley Road climb",
+    "at": 53,
+    "source": "gpx-heights",
+    "note": "Unconfirmed: no source gives a feed zone for this race (one rider brought their own food). Placed by the compile rule at the foot of the main climb."
+  },
+  "sections": [
+    {
+      "id": "trimmer-springs-out",
+      "name": "Island Park Drive and East Trimmer Springs Road, out",
+      "from": 0,
+      "to": 12,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "The out-and-back leg: rollers, small kickers and frequent cattle guards."
+    },
+    {
+      "id": "trimmer-springs-back",
+      "name": "East Trimmer Springs Road, back past the start",
+      "from": 12,
+      "to": 24.99,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "The file passes the Island Park Drive turn again at 23.56 mi."
+    },
+    {
+      "id": "first-climb",
+      "name": "Short climb into the first descent",
+      "from": 24.99,
+      "to": 26.21,
+      "kind": "climb",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "first-descent",
+      "name": "First descent, down to the valley",
+      "from": 26.21,
+      "to": 28.5,
+      "kind": "descent",
+      "source": "reports",
+      "note": "About 2 mi, fast and mostly not technical."
+    },
+    {
+      "id": "valley",
+      "name": "Valley: Trimmer Springs, Belmont, Riverbend and Ashlan",
+      "from": 28.5,
+      "to": 44.84,
+      "kind": "false-flat",
+      "source": "flyer",
+      "note": "The file falls 250 ft over 16 mi; the reports say 16 to 20 mi of flat valley."
+    },
+    {
+      "id": "watts-valley-rise",
+      "name": "Watts Valley Road, the gradual rise",
+      "from": 44.84,
+      "to": 53,
+      "kind": "rolling",
+      "source": "gpx-heights",
+      "note": "About 580 ft in 8 mi (1.3 %) with a steep roller near 50.75 mi."
+    },
+    {
+      "id": "watts-valley-climb",
+      "name": "Watts Valley Road climb",
+      "from": 53,
+      "to": 56.2,
+      "kind": "climb",
+      "source": "reports",
+      "note": "The file climbs about 930 ft in 3.2 mi (5.4 %), 9 to 10 % in the last mile; the reports give a 3 mi section at 6 % with the last mile near 10 %."
+    },
+    {
+      "id": "maxon-descent",
+      "name": "Descent to Maxon Road",
+      "from": 56.2,
+      "to": 62.2,
+      "kind": "descent",
+      "source": "flyer",
+      "note": "Six miles in the file, as the reports say; fast and not technical, with cattle guards. The turn onto Maxon Road falls at 60.0 mi."
+    },
+    {
+      "id": "maxon-climb",
+      "name": "Maxon Road climb to the line",
+      "from": 62.2,
+      "to": 63.5,
+      "kind": "climb",
+      "source": "flyer"
+    },
+    {
+      "id": "beyond-the-line",
+      "name": "Past the line, Maxon Road down to Trimmer Springs Road",
+      "from": 63.5,
+      "to": 64.96,
+      "kind": "descent",
+      "source": "gpx-heights",
+      "note": "Beyond the finish: the race ends before this stretch."
+    }
+  ],
+  "climbs": [
+    {
+      "id": "first-climb",
+      "name": "Climb to the first descent",
+      "rank": "kicker",
+      "foot": 24.99,
+      "summit": 26.21,
+      "source": "gpx-heights",
+      "note": "The file's high point is 26.21 mi (1,339 ft). The reports call it a short climb into the first descent."
+    },
+    {
+      "id": "watts-valley-climb",
+      "name": "Watts Valley Road climb",
+      "rank": "decisive",
+      "foot": 53,
+      "summit": 56.2,
+      "main": true,
+      "source": "reports",
+      "note": "Decisive climb: the reports split the field here. The high point is 56.2 mi (1,974 ft). The long climb is also called Wildcat in one report, which is unconfirmed, so the name is not used."
+    },
+    {
+      "id": "maxon-climb",
+      "name": "Maxon Road climb",
+      "rank": "named",
+      "foot": 62.2,
+      "summit": 63.5,
+      "source": "flyer",
+      "note": "The finish stands on its top: 1.28 mi and 406 ft in the file, 10.7 % at the steepest 0.25 mi."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "island-park-campground",
+      "name": "Island Park Campground",
+      "at": 0,
+      "source": "flyer",
+      "note": "A label on the flyer map and an OpenStreetMap node at the start."
+    },
+    {
+      "id": "trimmer-turnaround",
+      "name": "Turnaround on East Trimmer Springs Road",
+      "at": 12,
+      "source": "flyer",
+      "note": "Unconfirmed spot: the flyer map puts it east of the Maxon Road junction near Sycamore and Big Creek; the file turns around at 12.0 mi."
+    },
+    {
+      "id": "pittman-hill-road",
+      "name": "Pittman Hill Road",
+      "at": 52.63,
+      "source": "flyer",
+      "note": "Joins Watts Valley Road without a turn (flyer map)."
+    },
+    {
+      "id": "ranger-station",
+      "name": "Ranger station on Maxon Road",
+      "at": 63.17,
+      "source": "flyer",
+      "note": "The flyer places parking across from the ranger station, about 1/3 mi from the finish; the spot is that far before the finish line."
+    }
+  ],
+  "junctions": [
+    {
+      "id": "trimmer-springs-road",
+      "name": "Onto East Trimmer Springs Road from Island Park Drive",
+      "at": 0.56,
+      "source": "flyer",
+      "note": "Measured 61 degrees to the right in the file; the research notes call it a left."
+    },
+    {
+      "id": "riverbend-avenue",
+      "name": "Right onto North Riverbend Avenue",
+      "at": 40.66,
+      "source": "flyer"
+    },
+    {
+      "id": "watts-valley-road",
+      "name": "Left onto Watts Valley Road",
+      "at": 44.84,
+      "source": "flyer"
+    }
+  ],
   "event": {
     "name": "Pine Flat Road Race",
     "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
     "place": "Sanger, CA",
     "link": "https://www.velopromo.com/_files/ugd/eb74ca_67611d83625246a1a11ad280540fe4c7.pdf",
-    "source": "flyer"
-  }
+    "source": "flyer",
+    "since": "",
+    "note": "Not on the 2027 NCNCA list; the 2026 flyer hoped for a repeat. The link is the organizer's flyer, not a registration page."
+  },
+  "overrides": []
 }

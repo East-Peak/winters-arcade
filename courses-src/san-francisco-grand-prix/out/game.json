@@ -1,0 +1,251 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "e712b10a6f00d56cfba393576a03c5ed596b084f402d22216b25c4a70fea37ab",
+    "courseSha256": "8a800c6f124db6d439a0f7f93a59d75354a4a9625e4ae0b66c9d5d57b6db0fd5"
+  },
+  "id": "san-francisco-grand-prix",
+  "about": {
+    "event": "San Francisco Grand Prix",
+    "promoter": "the race organizers",
+    "promoterArticle": "",
+    "place": "San Francisco, CA",
+    "since": "",
+    "link": "",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "San Francisco Grand Prix · San Francisco, CA",
+  "blurb": "Put on by the race organizers, San Francisco, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "FILLMORE STREET",
+    "facts": "0.4 MI · KOM"
+  },
+  "sectors": [
+    {
+      "name": "embarcadero-start",
+      "gameStart": 0,
+      "gameEnd": 240,
+      "realStartM": 0,
+      "realEndM": 1964,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "broadway-stockton",
+      "gameStart": 240,
+      "gameEnd": 380,
+      "realStartM": 1964,
+      "realEndM": 3107,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "union-beach",
+      "gameStart": 380,
+      "gameEnd": 580,
+      "realStartM": 3107,
+      "realEndM": 4749,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "polk-rise",
+      "gameStart": 580,
+      "gameEnd": 680,
+      "realStartM": 4749,
+      "realEndM": 5232,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "bay-street",
+      "gameStart": 680,
+      "gameEnd": 830,
+      "realStartM": 5232,
+      "realEndM": 6424,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "marina",
+      "gameStart": 830,
+      "gameEnd": 1000,
+      "realStartM": 6424,
+      "realEndM": 7792,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "greenwich-return",
+      "gameStart": 1000,
+      "gameEnd": 1300,
+      "realStartM": 7792,
+      "realEndM": 9305,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.2,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "fillmore-climb",
+      "gameStart": 1300,
+      "gameEnd": 1800,
+      "realStartM": 9305,
+      "realEndM": 9901,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "broadway-east",
+      "gameStart": 1800,
+      "gameEnd": 2060,
+      "realStartM": 9901,
+      "realEndM": 12026,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "bay-descent",
+      "gameStart": 2060,
+      "gameEnd": 2220,
+      "realStartM": 12026,
+      "realEndM": 12638,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "taylor-climb",
+      "gameStart": 2220,
+      "gameEnd": 2520,
+      "realStartM": 12638,
+      "realEndM": 13282,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "union-descent",
+      "gameStart": 2520,
+      "gameEnd": 2650,
+      "realStartM": 13282,
+      "realEndM": 13781,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "columbus-embarcadero",
+      "gameStart": 2650,
+      "gameEnd": 2870,
+      "realStartM": 13781,
+      "realEndM": 15552,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 290
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 580,
+      "to": 680
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 930,
+      "d": 2.8
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 1000,
+      "handUp": 1150,
+      "end": 1300
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 1340,
+      "to": 1440
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1510,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 1800,
+      "label": "KOM · FILLMORE STREET"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2120,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 2470
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2660,
+      "d": 0.3
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 2870
+    }
+  ],
+  "water": [],
+  "decisive": {
+    "piece": "summit"
+  }
+}

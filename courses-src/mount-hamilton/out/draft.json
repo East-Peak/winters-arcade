@@ -1,0 +1,1243 @@
+{
+  "generator": "course-draft/1",
+  "kind": "road",
+  "shape": "point-to-point",
+  "outlineClosed": false,
+  "inputs": {
+    "routeSha256": "ec826be1198f61c15e665d0a7d807ff39b1f71038c3f71bc6341a0cd1b716dbc",
+    "courseSha256": "8678dcb0ff7f7f0954e08fa03c7b237c9839689c497a960828a635307fdfe5dd"
+  },
+  "id": "mount-hamilton",
+  "event": {
+    "name": "Mount Hamilton Classic Road Race",
+    "promoter": "San Jose Bicycle Club",
+    "promoterArticle": "",
+    "place": "San Jose, CA",
+    "since": "",
+    "link": "https://www.teamsanjose.org/public_html/file/2019_MtHamilton_Classic%20Flyer.pdf"
+  },
+  "direction": "point-to-point, San Jose to Livermore",
+  "lapRealM": 98374,
+  "lapGameM": 14770,
+  "sectors": [
+    {
+      "name": "start-fleming",
+      "gameStart": 0,
+      "gameEnd": 130,
+      "realStartM": 0,
+      "realEndM": 1030,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "first-pitch",
+      "gameStart": 130,
+      "gameEnd": 1410,
+      "realStartM": 1030,
+      "realEndM": 11603,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "first-dip",
+      "gameStart": 1410,
+      "gameEnd": 2160,
+      "realStartM": 11603,
+      "realEndM": 14483,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "second-pitch",
+      "gameStart": 2160,
+      "gameEnd": 2780,
+      "realStartM": 14483,
+      "realEndM": 19569,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "second-dip",
+      "gameStart": 2780,
+      "gameEnd": 3190,
+      "realStartM": 19569,
+      "realEndM": 21130,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "third-pitch",
+      "gameStart": 3190,
+      "gameEnd": 4540,
+      "realStartM": 21130,
+      "realEndM": 32282,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "summit-descent",
+      "gameStart": 4540,
+      "gameEnd": 6400,
+      "realStartM": 32282,
+      "realEndM": 39427,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "isabel-creek",
+      "gameStart": 6400,
+      "gameEnd": 6730,
+      "realStartM": 39427,
+      "realEndM": 42082,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "san-antonio-valley",
+      "gameStart": 6730,
+      "gameEnd": 7810,
+      "realStartM": 42082,
+      "realEndM": 50901,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-south",
+      "gameStart": 7810,
+      "gameEnd": 8590,
+      "realStartM": 50901,
+      "realEndM": 57225,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-rollers",
+      "gameStart": 8590,
+      "gameEnd": 9270,
+      "realStartM": 57225,
+      "realEndM": 62761,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-hill",
+      "gameStart": 9270,
+      "gameEnd": 9970,
+      "realStartM": 62761,
+      "realEndM": 68538,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-run-in",
+      "gameStart": 9970,
+      "gameEnd": 12620,
+      "realStartM": 68538,
+      "realEndM": 90119,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-drop",
+      "gameStart": 12620,
+      "gameEnd": 14770,
+      "realStartM": 90119,
+      "realEndM": 98374,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    }
+  ],
+  "lengthened": [],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 320,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 960,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1560,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2130,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 2780,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 3230,
+      "to": 3330
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 4460,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 4540,
+      "label": "KOM · MOUNT HAMILTON"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5160,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 5660,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-3",
+      "from": 6740,
+      "to": 6840
+    },
+    {
+      "kind": "cup",
+      "id": "cup-9",
+      "at": 6910,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-10",
+      "at": 7460,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 7840
+    },
+    {
+      "kind": "cup",
+      "id": "cup-11",
+      "at": 8060,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-4",
+      "from": 8450,
+      "to": 8550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-12",
+      "at": 8680,
+      "d": 0.3
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 8970,
+      "handUp": 9120,
+      "end": 9270
+    },
+    {
+      "kind": "cup",
+      "id": "cup-13",
+      "at": 9320,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-14",
+      "at": 9910,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-5",
+      "from": 10450,
+      "to": 10550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-15",
+      "at": 11060,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 11300
+    },
+    {
+      "kind": "cup",
+      "id": "cup-16",
+      "at": 11690,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-17",
+      "at": 12260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-6",
+      "from": 12620,
+      "to": 12720
+    },
+    {
+      "kind": "cup",
+      "id": "cup-18",
+      "at": 12860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-19",
+      "at": 13570,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-20",
+      "at": 14060,
+      "d": 0.3
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 14370
+    },
+    {
+      "kind": "cup",
+      "id": "cup-21",
+      "at": 14660,
+      "d": 2.8
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 14770
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "start-fleming",
+      "name": "Start and Fleming Avenue",
+      "kind": "rolling"
+    },
+    {
+      "id": "first-pitch",
+      "name": "Alum Rock Avenue and Mount Hamilton Road, first pitch",
+      "kind": "climb"
+    },
+    {
+      "id": "first-dip",
+      "name": "Dip between the first and second pitch",
+      "kind": "descent"
+    },
+    {
+      "id": "second-pitch",
+      "name": "Mount Hamilton Road, second pitch",
+      "kind": "climb"
+    },
+    {
+      "id": "second-dip",
+      "name": "Dip between the second and third pitch",
+      "kind": "descent"
+    },
+    {
+      "id": "third-pitch",
+      "name": "Mount Hamilton Road, third pitch to the summit",
+      "kind": "climb"
+    },
+    {
+      "id": "summit-descent",
+      "name": "Descent from the summit to Isabel Creek",
+      "kind": "descent"
+    },
+    {
+      "id": "isabel-creek",
+      "name": "Isabel Creek and the drop beyond",
+      "kind": "rolling"
+    },
+    {
+      "id": "san-antonio-valley",
+      "name": "San Antonio Valley Road, ranch land",
+      "kind": "rolling"
+    },
+    {
+      "id": "mines-road-south",
+      "name": "Mines Road, south end",
+      "kind": "false-flat"
+    },
+    {
+      "id": "mines-road-rollers",
+      "name": "Mines Road, rolling",
+      "kind": "rolling"
+    },
+    {
+      "id": "mines-road-hill",
+      "name": "Mines Road, last hill",
+      "kind": "climb"
+    },
+    {
+      "id": "mines-road-run-in",
+      "name": "Mines Road, the long run-in",
+      "kind": "false-flat"
+    },
+    {
+      "id": "mines-road-drop",
+      "name": "Mines Road, the last drop",
+      "kind": "descent"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "first-pitch",
+      "name": "Mount Hamilton, first pitch",
+      "footM": 1029.9257320464583,
+      "summitM": 11602.757075085881
+    },
+    {
+      "id": "second-pitch",
+      "name": "Mount Hamilton, second pitch",
+      "footM": 14483.33060690332,
+      "summitM": 19568.588908882706
+    },
+    {
+      "id": "third-pitch",
+      "name": "Mount Hamilton",
+      "footM": 21129.57009651562,
+      "summitM": 32281.734663831176
+    },
+    {
+      "id": "mines-road-hill",
+      "name": "Mines Road, last hill",
+      "footM": 62761.09929658105,
+      "summitM": 68538.33894977916
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "alum-rock-turn",
+      "name": "Alum Rock Avenue",
+      "realM": 1029.9257320464583
+    },
+    {
+      "id": "lick-observatory",
+      "name": "Lick Observatory",
+      "realM": 31042.60526746278
+    },
+    {
+      "id": "isabel-creek-water",
+      "name": "Isabel Creek, neutral water",
+      "realM": 39426.84442990348
+    }
+  ],
+  "metresPerMile": 1609.258956322591,
+  "skipped": [
+    "Pad 2: no clear 100 m within 300 m of 4450"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 98374,
+    "gameM": 14770,
+    "lapLineGameM": 14770
+  },
+  "corners": [
+    {
+      "realM": 200,
+      "gameM": 25,
+      "turnDeg": -131
+    },
+    {
+      "realM": 1100,
+      "gameM": 138,
+      "turnDeg": 90
+    },
+    {
+      "realM": 2200,
+      "gameM": 272,
+      "turnDeg": 102
+    },
+    {
+      "realM": 3700,
+      "gameM": 453,
+      "turnDeg": 65
+    },
+    {
+      "realM": 4200,
+      "gameM": 514,
+      "turnDeg": -166
+    },
+    {
+      "realM": 4400,
+      "gameM": 538,
+      "turnDeg": 101
+    },
+    {
+      "realM": 5500,
+      "gameM": 671,
+      "turnDeg": -83
+    },
+    {
+      "realM": 7000,
+      "gameM": 853,
+      "turnDeg": 67
+    },
+    {
+      "realM": 7300,
+      "gameM": 889,
+      "turnDeg": 96
+    },
+    {
+      "realM": 7500,
+      "gameM": 913,
+      "turnDeg": -80
+    },
+    {
+      "realM": 9800,
+      "gameM": 1192,
+      "turnDeg": 80
+    },
+    {
+      "realM": 10200,
+      "gameM": 1240,
+      "turnDeg": -66
+    },
+    {
+      "realM": 11100,
+      "gameM": 1349,
+      "turnDeg": 64
+    },
+    {
+      "realM": 11300,
+      "gameM": 1373,
+      "turnDeg": -65
+    },
+    {
+      "realM": 11600,
+      "gameM": 1410,
+      "turnDeg": 73
+    },
+    {
+      "realM": 11800,
+      "gameM": 1461,
+      "turnDeg": -100
+    },
+    {
+      "realM": 12000,
+      "gameM": 1513,
+      "turnDeg": 67
+    },
+    {
+      "realM": 14200,
+      "gameM": 2086,
+      "turnDeg": -69
+    },
+    {
+      "realM": 16300,
+      "gameM": 2381,
+      "turnDeg": -87
+    },
+    {
+      "realM": 16500,
+      "gameM": 2406,
+      "turnDeg": 115
+    },
+    {
+      "realM": 16900,
+      "gameM": 2455,
+      "turnDeg": 98
+    },
+    {
+      "realM": 17300,
+      "gameM": 2503,
+      "turnDeg": -62
+    },
+    {
+      "realM": 17600,
+      "gameM": 2540,
+      "turnDeg": -77
+    },
+    {
+      "realM": 17800,
+      "gameM": 2564,
+      "turnDeg": 124
+    },
+    {
+      "realM": 18000,
+      "gameM": 2589,
+      "turnDeg": -142
+    },
+    {
+      "realM": 18400,
+      "gameM": 2637,
+      "turnDeg": -92
+    },
+    {
+      "realM": 18800,
+      "gameM": 2686,
+      "turnDeg": 74
+    },
+    {
+      "realM": 19000,
+      "gameM": 2711,
+      "turnDeg": 134
+    },
+    {
+      "realM": 19200,
+      "gameM": 2735,
+      "turnDeg": -134
+    },
+    {
+      "realM": 21200,
+      "gameM": 3198,
+      "turnDeg": -147
+    },
+    {
+      "realM": 21700,
+      "gameM": 3259,
+      "turnDeg": 159
+    },
+    {
+      "realM": 22000,
+      "gameM": 3295,
+      "turnDeg": -143
+    },
+    {
+      "realM": 22300,
+      "gameM": 3332,
+      "turnDeg": -107
+    },
+    {
+      "realM": 22700,
+      "gameM": 3380,
+      "turnDeg": -116
+    },
+    {
+      "realM": 23000,
+      "gameM": 3416,
+      "turnDeg": 85
+    },
+    {
+      "realM": 23300,
+      "gameM": 3453,
+      "turnDeg": 104
+    },
+    {
+      "realM": 23500,
+      "gameM": 3477,
+      "turnDeg": -81
+    },
+    {
+      "realM": 24000,
+      "gameM": 3537,
+      "turnDeg": -95
+    },
+    {
+      "realM": 24400,
+      "gameM": 3586,
+      "turnDeg": 105
+    },
+    {
+      "realM": 25000,
+      "gameM": 3658,
+      "turnDeg": 204
+    },
+    {
+      "realM": 25400,
+      "gameM": 3707,
+      "turnDeg": -167
+    },
+    {
+      "realM": 26300,
+      "gameM": 3816,
+      "turnDeg": 136
+    },
+    {
+      "realM": 26500,
+      "gameM": 3840,
+      "turnDeg": 73
+    },
+    {
+      "realM": 26700,
+      "gameM": 3864,
+      "turnDeg": -106
+    },
+    {
+      "realM": 26900,
+      "gameM": 3888,
+      "turnDeg": -126
+    },
+    {
+      "realM": 27100,
+      "gameM": 3913,
+      "turnDeg": 97
+    },
+    {
+      "realM": 27600,
+      "gameM": 3973,
+      "turnDeg": -188
+    },
+    {
+      "realM": 28000,
+      "gameM": 4022,
+      "turnDeg": 146
+    },
+    {
+      "realM": 28300,
+      "gameM": 4058,
+      "turnDeg": -82
+    },
+    {
+      "realM": 28700,
+      "gameM": 4106,
+      "turnDeg": -91
+    },
+    {
+      "realM": 28900,
+      "gameM": 4131,
+      "turnDeg": 128
+    },
+    {
+      "realM": 29300,
+      "gameM": 4179,
+      "turnDeg": -167
+    },
+    {
+      "realM": 29500,
+      "gameM": 4203,
+      "turnDeg": 109
+    },
+    {
+      "realM": 29800,
+      "gameM": 4240,
+      "turnDeg": 125
+    },
+    {
+      "realM": 30500,
+      "gameM": 4324,
+      "turnDeg": -130
+    },
+    {
+      "realM": 31000,
+      "gameM": 4385,
+      "turnDeg": 88
+    },
+    {
+      "realM": 32700,
+      "gameM": 4649,
+      "turnDeg": -88
+    },
+    {
+      "realM": 33100,
+      "gameM": 4753,
+      "turnDeg": -91
+    },
+    {
+      "realM": 33500,
+      "gameM": 4857,
+      "turnDeg": 106
+    },
+    {
+      "realM": 34300,
+      "gameM": 5065,
+      "turnDeg": 81
+    },
+    {
+      "realM": 34500,
+      "gameM": 5117,
+      "turnDeg": -147
+    },
+    {
+      "realM": 35000,
+      "gameM": 5248,
+      "turnDeg": 196
+    },
+    {
+      "realM": 35200,
+      "gameM": 5300,
+      "turnDeg": -67
+    },
+    {
+      "realM": 35700,
+      "gameM": 5430,
+      "turnDeg": 126
+    },
+    {
+      "realM": 35900,
+      "gameM": 5482,
+      "turnDeg": -114
+    },
+    {
+      "realM": 36100,
+      "gameM": 5534,
+      "turnDeg": 70
+    },
+    {
+      "realM": 36400,
+      "gameM": 5612,
+      "turnDeg": 91
+    },
+    {
+      "realM": 37100,
+      "gameM": 5794,
+      "turnDeg": 130
+    },
+    {
+      "realM": 37300,
+      "gameM": 5846,
+      "turnDeg": -155
+    },
+    {
+      "realM": 37900,
+      "gameM": 6002,
+      "turnDeg": 199
+    },
+    {
+      "realM": 38100,
+      "gameM": 6055,
+      "turnDeg": -172
+    },
+    {
+      "realM": 38900,
+      "gameM": 6263,
+      "turnDeg": -136
+    },
+    {
+      "realM": 39200,
+      "gameM": 6341,
+      "turnDeg": 63
+    },
+    {
+      "realM": 39500,
+      "gameM": 6409,
+      "turnDeg": 61
+    },
+    {
+      "realM": 40000,
+      "gameM": 6471,
+      "turnDeg": -127
+    },
+    {
+      "realM": 40400,
+      "gameM": 6521,
+      "turnDeg": 116
+    },
+    {
+      "realM": 41400,
+      "gameM": 6645,
+      "turnDeg": -95
+    },
+    {
+      "realM": 41700,
+      "gameM": 6683,
+      "turnDeg": 160
+    },
+    {
+      "realM": 41900,
+      "gameM": 6707,
+      "turnDeg": -84
+    },
+    {
+      "realM": 44800,
+      "gameM": 7063,
+      "turnDeg": -138
+    },
+    {
+      "realM": 45200,
+      "gameM": 7112,
+      "turnDeg": 104
+    },
+    {
+      "realM": 47200,
+      "gameM": 7357,
+      "turnDeg": -88
+    },
+    {
+      "realM": 52400,
+      "gameM": 7995,
+      "turnDeg": -74
+    },
+    {
+      "realM": 57200,
+      "gameM": 8587,
+      "turnDeg": 75
+    },
+    {
+      "realM": 57600,
+      "gameM": 8636,
+      "turnDeg": -64
+    },
+    {
+      "realM": 61300,
+      "gameM": 9091,
+      "turnDeg": 95
+    },
+    {
+      "realM": 61900,
+      "gameM": 9164,
+      "turnDeg": -83
+    },
+    {
+      "realM": 65100,
+      "gameM": 9553,
+      "turnDeg": -128
+    },
+    {
+      "realM": 66500,
+      "gameM": 9723,
+      "turnDeg": -61
+    },
+    {
+      "realM": 66700,
+      "gameM": 9747,
+      "turnDeg": 72
+    },
+    {
+      "realM": 67700,
+      "gameM": 9868,
+      "turnDeg": 133
+    },
+    {
+      "realM": 68600,
+      "gameM": 9978,
+      "turnDeg": 106
+    },
+    {
+      "realM": 68800,
+      "gameM": 10002,
+      "turnDeg": -81
+    },
+    {
+      "realM": 77900,
+      "gameM": 11120,
+      "turnDeg": 66
+    },
+    {
+      "realM": 82200,
+      "gameM": 11648,
+      "turnDeg": 69
+    },
+    {
+      "realM": 83600,
+      "gameM": 11820,
+      "turnDeg": 66
+    },
+    {
+      "realM": 85100,
+      "gameM": 12004,
+      "turnDeg": -78
+    },
+    {
+      "realM": 85400,
+      "gameM": 12041,
+      "turnDeg": 102
+    },
+    {
+      "realM": 85900,
+      "gameM": 12102,
+      "turnDeg": 76
+    },
+    {
+      "realM": 89300,
+      "gameM": 12519,
+      "turnDeg": -63
+    },
+    {
+      "realM": 89800,
+      "gameM": 12581,
+      "turnDeg": 70
+    },
+    {
+      "realM": 91500,
+      "gameM": 12980,
+      "turnDeg": 69
+    },
+    {
+      "realM": 91700,
+      "gameM": 13032,
+      "turnDeg": -102
+    },
+    {
+      "realM": 93400,
+      "gameM": 13475,
+      "turnDeg": -63
+    },
+    {
+      "realM": 93600,
+      "gameM": 13527,
+      "turnDeg": 104
+    },
+    {
+      "realM": 94200,
+      "gameM": 13683,
+      "turnDeg": -66
+    },
+    {
+      "realM": 95800,
+      "gameM": 14100,
+      "turnDeg": 100
+    },
+    {
+      "realM": 96000,
+      "gameM": 14152,
+      "turnDeg": -85
+    },
+    {
+      "realM": 96300,
+      "gameM": 14230,
+      "turnDeg": -72
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 98374,
+      "gameM": 14770
+    },
+    "feed": {
+      "realM": 62761.09929658105,
+      "gameM": 9270
+    },
+    "section:start-fleming:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:start-fleming:end": {
+      "realM": 1029.9257320464583,
+      "gameM": 130
+    },
+    "section:first-pitch:start": {
+      "realM": 1029.9257320464583,
+      "gameM": 130
+    },
+    "section:first-pitch:end": {
+      "realM": 11602.757075085881,
+      "gameM": 1410
+    },
+    "section:first-dip:start": {
+      "realM": 11602.757075085881,
+      "gameM": 1410
+    },
+    "section:first-dip:end": {
+      "realM": 14483.33060690332,
+      "gameM": 2160
+    },
+    "section:second-pitch:start": {
+      "realM": 14483.33060690332,
+      "gameM": 2160
+    },
+    "section:second-pitch:end": {
+      "realM": 19568.588908882706,
+      "gameM": 2780
+    },
+    "section:second-dip:start": {
+      "realM": 19568.588908882706,
+      "gameM": 2780
+    },
+    "section:second-dip:end": {
+      "realM": 21129.57009651562,
+      "gameM": 3190
+    },
+    "section:third-pitch:start": {
+      "realM": 21129.57009651562,
+      "gameM": 3190
+    },
+    "section:third-pitch:end": {
+      "realM": 32281.734663831176,
+      "gameM": 4540
+    },
+    "section:summit-descent:start": {
+      "realM": 32281.734663831176,
+      "gameM": 4540
+    },
+    "section:summit-descent:end": {
+      "realM": 39426.84442990348,
+      "gameM": 6400
+    },
+    "section:isabel-creek:start": {
+      "realM": 39426.84442990348,
+      "gameM": 6400
+    },
+    "section:isabel-creek:end": {
+      "realM": 42082.12170783575,
+      "gameM": 6730
+    },
+    "section:san-antonio-valley:start": {
+      "realM": 42082.12170783575,
+      "gameM": 6730
+    },
+    "section:san-antonio-valley:end": {
+      "realM": 50900.86078848355,
+      "gameM": 7810
+    },
+    "section:mines-road-south:start": {
+      "realM": 50900.86078848355,
+      "gameM": 7810
+    },
+    "section:mines-road-south:end": {
+      "realM": 57225.24848683134,
+      "gameM": 8590
+    },
+    "section:mines-road-rollers:start": {
+      "realM": 57225.24848683134,
+      "gameM": 8590
+    },
+    "section:mines-road-rollers:end": {
+      "realM": 62761.09929658105,
+      "gameM": 9270
+    },
+    "section:mines-road-hill:start": {
+      "realM": 62761.09929658105,
+      "gameM": 9270
+    },
+    "section:mines-road-hill:end": {
+      "realM": 68538.33894977916,
+      "gameM": 9970
+    },
+    "section:mines-road-run-in:start": {
+      "realM": 68538.33894977916,
+      "gameM": 9970
+    },
+    "section:mines-road-run-in:end": {
+      "realM": 90118.5015540651,
+      "gameM": 12620
+    },
+    "section:mines-road-drop:start": {
+      "realM": 90118.5015540651,
+      "gameM": 12620
+    },
+    "section:mines-road-drop:end": {
+      "realM": 98374,
+      "gameM": 14770
+    },
+    "climb:first-pitch:foot": {
+      "realM": 1029.9257320464583,
+      "gameM": 130
+    },
+    "climb:first-pitch:summit": {
+      "realM": 11602.757075085881,
+      "gameM": 1410
+    },
+    "climb:second-pitch:foot": {
+      "realM": 14483.33060690332,
+      "gameM": 2160
+    },
+    "climb:second-pitch:summit": {
+      "realM": 19568.588908882706,
+      "gameM": 2780
+    },
+    "climb:third-pitch:foot": {
+      "realM": 21129.57009651562,
+      "gameM": 3190
+    },
+    "climb:third-pitch:summit": {
+      "realM": 32281.734663831176,
+      "gameM": 4540
+    },
+    "climb:mines-road-hill:foot": {
+      "realM": 62761.09929658105,
+      "gameM": 9270
+    },
+    "climb:mines-road-hill:summit": {
+      "realM": 68538.33894977916,
+      "gameM": 9970
+    },
+    "landmark:alum-rock-turn": {
+      "realM": 1029.9257320464583,
+      "gameM": 130
+    },
+    "landmark:lick-observatory": {
+      "realM": 31042.60526746278,
+      "gameM": 4390
+    },
+    "landmark:isabel-creek-water": {
+      "realM": 39426.84442990348,
+      "gameM": 6400
+    },
+    "junction:alum-rock-avenue": {
+      "realM": 1029.9257320464583,
+      "gameM": 130
+    }
+  }
+}

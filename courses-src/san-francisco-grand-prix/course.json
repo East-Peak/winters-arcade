@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "id": "san-francisco-grand-prix",
+  "units": "miles",
+  "race": {
+    "date": "09-05",
+    "hours": [9, 15],
+    "note": "Unconfirmed. The race ran in early September (2001 to 2005); no date or start time is in the notes, 09-05 is the first Sunday of September 2027 and the hours are a placeholder."
+  },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "guide": "the 2005 race technical guide (course description pages), supplied by the owner and summarized in courses-src/san-francisco-grand-prix/SOURCES.md",
+    "reports": "a 2001 race report and Wikipedia, as summarized in the research notes of 2026-12-08 (the Fillmore and Taylor Street climbs)",
+    "gpx-heights": "heights read from route.gpx and its local highs and lows, checked 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 9.66,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx",
+    "note": "The 2005 large lap is published as 8.8 mi; the routed file measures 9.66 mi, about 10 % over (see SOURCES.md). The short 5-mile lap is not built."
+  },
+  "start": {
+    "name": "The Embarcadero at Washington Street",
+    "at": 0,
+    "source": "guide"
+  },
+  "finish": {
+    "name": "Finish straight on The Embarcadero",
+    "at": 9.66,
+    "source": "guide",
+    "note": "The guide has start and finish on The Embarcadero at Washington Street, so the line is the lap line, a flat finish."
+  },
+  "feedZone": {
+    "name": "Feed zone, foot of the Fillmore Street climb",
+    "at": 5.78,
+    "source": "gpx-heights",
+    "note": "Unconfirmed: the notes give no feed zone. Placed by the compile rule at the foot of the main climb."
+  },
+  "sections": [
+    {
+      "id": "embarcadero-start",
+      "name": "Start on The Embarcadero",
+      "from": 0,
+      "to": 1.22,
+      "kind": "rolling",
+      "source": "guide",
+      "note": "Mission, Steuart and Howard Streets, then The Embarcadero north; flat."
+    },
+    {
+      "id": "broadway-stockton",
+      "name": "Broadway, Columbus Avenue and Stockton Street",
+      "from": 1.22,
+      "to": 1.93,
+      "kind": "rolling",
+      "source": "guide",
+      "note": "A rise of about 80 ft in the file."
+    },
+    {
+      "id": "union-beach",
+      "name": "Union Street, Columbus Avenue and Beach Street",
+      "from": 1.93,
+      "to": 2.95,
+      "kind": "rolling",
+      "source": "guide"
+    },
+    {
+      "id": "polk-rise",
+      "name": "Polk Street rise",
+      "from": 2.95,
+      "to": 3.25,
+      "kind": "kicker",
+      "source": "gpx-heights",
+      "note": "Boundaries are worked from the route's own corners; about 65 ft in 0.3 mi."
+    },
+    {
+      "id": "bay-street",
+      "name": "Bay Street, west to Fillmore Street",
+      "from": 3.25,
+      "to": 3.99,
+      "kind": "false-flat",
+      "source": "guide"
+    },
+    {
+      "id": "marina",
+      "name": "Fillmore Street, Chestnut Street and Lyon Street, the Marina leg",
+      "from": 3.99,
+      "to": 4.84,
+      "kind": "false-flat",
+      "source": "guide",
+      "note": "The guide's text is garbled here; the Marina out-and-back is a reading of it (SOURCES.md)."
+    },
+    {
+      "id": "greenwich-return",
+      "name": "Greenwich Street, back toward Fillmore Street",
+      "from": 4.84,
+      "to": 5.78,
+      "kind": "rolling",
+      "source": "guide",
+      "note": "The router takes one block of this on Filbert Street, which adds a short steep pitch near 5.3 mi that is not in the race."
+    },
+    {
+      "id": "fillmore-climb",
+      "name": "Fillmore Street climb",
+      "from": 5.78,
+      "to": 6.15,
+      "kind": "climb",
+      "source": "reports",
+      "note": "The file climbs about 210 ft in 0.37 mi (about 11 %); reports give about 18 % at the steepest."
+    },
+    {
+      "id": "broadway-east",
+      "name": "Broadway east to Polk Street, and north",
+      "from": 6.15,
+      "to": 7.47,
+      "kind": "rolling",
+      "source": "guide"
+    },
+    {
+      "id": "bay-descent",
+      "name": "Bay Street and Columbus Avenue, down",
+      "from": 7.47,
+      "to": 7.85,
+      "kind": "descent",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "taylor-climb",
+      "name": "Taylor Street climb",
+      "from": 7.85,
+      "to": 8.25,
+      "kind": "climb",
+      "source": "reports",
+      "note": "The file climbs about 140 ft in 0.4 mi (6.5 %); reports give about 18 % at the steepest."
+    },
+    {
+      "id": "union-descent",
+      "name": "Union Street, down to Columbus Avenue",
+      "from": 8.25,
+      "to": 8.56,
+      "kind": "descent",
+      "source": "guide"
+    },
+    {
+      "id": "columbus-embarcadero",
+      "name": "Columbus Avenue, Broadway and The Embarcadero to the line",
+      "from": 8.56,
+      "to": 9.66,
+      "kind": "rolling",
+      "source": "guide",
+      "note": "The router returns via Pacific Avenue and Grant Avenue because the left turn from Columbus Avenue to Broadway is not allowed (SOURCES.md)."
+    }
+  ],
+  "climbs": [
+    {
+      "id": "fillmore-climb",
+      "name": "Fillmore Street",
+      "rank": "decisive",
+      "foot": 5.78,
+      "summit": 6.15,
+      "main": true,
+      "source": "reports",
+      "note": "Decisive climb: the Fillmore and Taylor Street climbs were the main difficulties. The file's high point is 6.15 mi (258 ft); the published high point is 242 ft at about mile 5.5."
+    },
+    {
+      "id": "taylor-climb",
+      "name": "Taylor Street",
+      "rank": "named",
+      "foot": 7.85,
+      "summit": 8.25,
+      "source": "reports",
+      "note": "The file's high point is 8.25 mi (166 ft)."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "marina-turnaround",
+      "name": "Turnaround at Lyon Street",
+      "at": 4.84,
+      "source": "guide",
+      "note": "A judgment call: the guide marks an island at Lyon Street; the exact turning point is a reading of its garbled text."
+    }
+  ],
+  "junctions": [],
+  "event": {
+    "name": "San Francisco Grand Prix",
+    "promoter": "the race organizers",
+    "promoterArticle": "",
+    "place": "San Francisco, CA",
+    "link": "",
+    "source": "reports",
+    "since": "",
+    "note": "The promoter was not found, so a plain label stands in. The race ran 2001 to 2005 and is not on any 2027 calendar."
+  },
+  "overrides": []
+}

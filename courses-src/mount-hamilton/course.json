@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "kind": "road",
+  "shape": "point-to-point",
+  "id": "mount-hamilton",
+  "units": "miles",
+  "race": {
+    "date": "05-30",
+    "hours": [8, 14],
+    "note": "Unconfirmed. The race was held on a Memorial Day weekend Sunday through 2019 and no 2027 date is published; 05-30 is the Sunday of Memorial Day weekend 2027."
+  },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain), first point near the school but not at its surveyed spot (the school's coordinates were not found)",
+    "flyer-2019": "https://www.teamsanjose.org/public_html/file/2019_MtHamilton_Classic%20Flyer.pdf (the organizer's 2019 flyer, 60th edition), as summarized in the research notes of 2026-12-08",
+    "post-2016": "https://glencycling.blogspot.com/2016/05/mount-hamilton-classic-road-race-sunday.html (a rider's course post), as summarized in the research notes of 2026-12-08",
+    "report-2014": "https://glencycling.blogspot.com/2014/05/race-report-mt-hamilton-classic-road.html (a rider report), as summarized in the research notes of 2026-12-08",
+    "gpx-heights": "heights read from route.gpx and its local highs and lows, checked 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 61.13,
+    "direction": "point-to-point, San Jose to Livermore",
+    "closed": false,
+    "source": "gpx",
+    "note": "The file measures 61.13 mi; the organizer gives 63.5 mi (2019 flyer), a rider post 62. The miles here are the file's own."
+  },
+  "start": {
+    "name": "Joseph George Intermediate School, San Jose",
+    "at": 0,
+    "source": "flyer-2019",
+    "note": "The school is the organizer's registration and start. The file begins at the route builder's first point near it, not at a surveyed spot."
+  },
+  "finish": {
+    "name": "Mines Road, near Del Valle Regional Park",
+    "at": 61.13,
+    "source": "flyer-2019",
+    "note": "The flyer puts the line on Mines Road 0.5 mi south of Del Valle. The file ends at its last waypoint; its distance from Del Valle was not confirmed."
+  },
+  "feedZone": {
+    "name": "Fire station feed zone on San Antonio Valley Road, as the flyer places it",
+    "at": 39,
+    "source": "flyer-2019",
+    "note": "The flyer puts the feed at mile 40 at the fire station at San Antonio Valley Road and Del Puerto Canyon Road; the fire station is not on the route file and its coordinates were not found. Placed at the foot of the Mines Road hill, where a 2016 post says a tough 2 mi climb begins near the junction. Unconfirmed."
+  },
+  "sections": [
+    {
+      "id": "start-fleming",
+      "name": "Start and Fleming Avenue",
+      "from": 0,
+      "to": 0.64,
+      "kind": "rolling",
+      "source": "flyer-2019"
+    },
+    {
+      "id": "first-pitch",
+      "name": "Alum Rock Avenue and Mount Hamilton Road, first pitch",
+      "from": 0.64,
+      "to": 7.21,
+      "kind": "climb",
+      "source": "gpx-heights",
+      "note": "The file rises 1,715 ft from the start to 7.21 mi (about 4.5 %), the first of the climb's three pitches."
+    },
+    {
+      "id": "first-dip",
+      "name": "Dip between the first and second pitch",
+      "from": 7.21,
+      "to": 9,
+      "kind": "descent",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "second-pitch",
+      "name": "Mount Hamilton Road, second pitch",
+      "from": 9,
+      "to": 12.16,
+      "kind": "climb",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "second-dip",
+      "name": "Dip between the second and third pitch",
+      "from": 12.16,
+      "to": 13.13,
+      "kind": "descent",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "third-pitch",
+      "name": "Mount Hamilton Road, third pitch to the summit",
+      "from": 13.13,
+      "to": 20.06,
+      "kind": "climb",
+      "source": "gpx-heights",
+      "note": "The file climbs 2,074 ft in 6.9 mi (5.7 %) to its high point of 4,199 ft."
+    },
+    {
+      "id": "summit-descent",
+      "name": "Descent from the summit to Isabel Creek",
+      "from": 20.06,
+      "to": 24.5,
+      "kind": "descent",
+      "source": "gpx-heights",
+      "note": "The file drops 2,015 ft in 4.4 mi. The reports call the descent technical, with many hairpins."
+    },
+    {
+      "id": "isabel-creek",
+      "name": "Isabel Creek and the drop beyond",
+      "from": 24.5,
+      "to": 26.15,
+      "kind": "rolling",
+      "source": "flyer-2019"
+    },
+    {
+      "id": "san-antonio-valley",
+      "name": "San Antonio Valley Road, ranch land",
+      "from": 26.15,
+      "to": 31.63,
+      "kind": "rolling",
+      "source": "flyer-2019"
+    },
+    {
+      "id": "mines-road-south",
+      "name": "Mines Road, south end",
+      "from": 31.63,
+      "to": 35.56,
+      "kind": "false-flat",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "mines-road-rollers",
+      "name": "Mines Road, rolling",
+      "from": 35.56,
+      "to": 39,
+      "kind": "rolling",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "mines-road-hill",
+      "name": "Mines Road, last hill",
+      "from": 39,
+      "to": 42.59,
+      "kind": "climb",
+      "source": "post-2016",
+      "note": "The file climbs about 550 ft in 3.6 mi; a rider report gives about 4 mi and 607 ft with a false summit."
+    },
+    {
+      "id": "mines-road-run-in",
+      "name": "Mines Road, the long run-in",
+      "from": 42.59,
+      "to": 56,
+      "kind": "false-flat",
+      "source": "post-2016",
+      "note": "About -1.4 % over 13.4 mi in the file; the rider post and report both describe a headwind blowing up the canyon."
+    },
+    {
+      "id": "mines-road-drop",
+      "name": "Mines Road, the last drop",
+      "from": 56,
+      "to": 61.13,
+      "kind": "descent",
+      "source": "gpx-heights"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "first-pitch",
+      "name": "Mount Hamilton, first pitch",
+      "rank": "named",
+      "foot": 0.64,
+      "summit": 7.21,
+      "source": "gpx-heights",
+      "note": "The file's high point of the first pitch is 7.21 mi (1,899 ft)."
+    },
+    {
+      "id": "second-pitch",
+      "name": "Mount Hamilton, second pitch",
+      "rank": "named",
+      "foot": 9,
+      "summit": 12.16,
+      "source": "gpx-heights",
+      "note": "The file's high point of the second pitch is 12.16 mi (2,349 ft)."
+    },
+    {
+      "id": "third-pitch",
+      "name": "Mount Hamilton",
+      "rank": "decisive",
+      "foot": 13.13,
+      "summit": 20.06,
+      "main": true,
+      "source": "post-2016",
+      "note": "Decisive climb: the final 6 to 7 miles to the summit, where the 2016 post places the attacks. The summit is the file's high point, 20.06 mi (4,199 ft); the flyer says about 20 mi to the top."
+    },
+    {
+      "id": "mines-road-hill",
+      "name": "Mines Road, last hill",
+      "rank": "named",
+      "foot": 39,
+      "summit": 42.59,
+      "source": "post-2016",
+      "note": "The file's high point of the last hill is 42.59 mi (2,897 ft)."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "alum-rock-turn",
+      "name": "Alum Rock Avenue",
+      "at": 0.64,
+      "source": "flyer-2019",
+      "note": "The flyer's route text: left on Fleming Avenue, right on Alum Rock Avenue. The file passes Fleming Avenue at Alum Rock Avenue at 0.64 mi."
+    },
+    {
+      "id": "lick-observatory",
+      "name": "Lick Observatory",
+      "at": 19.29,
+      "source": "post-2016",
+      "note": "The summit area. The visitor center's map coordinates fall 74 m from the file at 19.29 mi, short of the file's high point at 20.06 mi."
+    },
+    {
+      "id": "isabel-creek-water",
+      "name": "Isabel Creek, neutral water",
+      "at": 24.5,
+      "source": "flyer-2019",
+      "note": "The flyer puts neutral water at Isabel Creek, mile 25, the only water on the course; the creek falls at 24.5 mi in the file."
+    }
+  ],
+  "junctions": [
+    {
+      "id": "alum-rock-avenue",
+      "name": "Right onto Alum Rock Avenue",
+      "at": 0.64,
+      "source": "flyer-2019",
+      "note": "Measured 89 degrees in the file."
+    }
+  ],
+  "event": {
+    "name": "Mount Hamilton Classic Road Race",
+    "promoter": "San Jose Bicycle Club",
+    "promoterArticle": "",
+    "place": "San Jose, CA",
+    "link": "https://www.teamsanjose.org/public_html/file/2019_MtHamilton_Classic%20Flyer.pdf",
+    "source": "flyer-2019",
+    "since": "",
+    "note": "Last run in 2019 (the 60th); no later edition was found. The link is the 2019 flyer, not a live registration page."
+  },
+  "overrides": []
+}

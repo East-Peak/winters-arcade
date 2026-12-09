@@ -1,0 +1,403 @@
+{
+  "generator": "course-draft/1",
+  "kind": "road",
+  "shape": "point-to-point",
+  "outlineClosed": false,
+  "inputs": {
+    "routeSha256": "ec826be1198f61c15e665d0a7d807ff39b1f71038c3f71bc6341a0cd1b716dbc",
+    "courseSha256": "8678dcb0ff7f7f0954e08fa03c7b237c9839689c497a960828a635307fdfe5dd"
+  },
+  "id": "mount-hamilton",
+  "about": {
+    "event": "Mount Hamilton Classic Road Race",
+    "promoter": "San Jose Bicycle Club",
+    "promoterArticle": "",
+    "place": "San Jose, CA",
+    "since": "",
+    "link": "https://www.teamsanjose.org/public_html/file/2019_MtHamilton_Classic%20Flyer.pdf",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Mount Hamilton Classic Road Race · San Jose, CA",
+  "blurb": "Put on by San Jose Bicycle Club, San Jose, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "MOUNT HAMILTON",
+    "facts": "6.9 MI · KOM"
+  },
+  "sectors": [
+    {
+      "name": "start-fleming",
+      "gameStart": 0,
+      "gameEnd": 130,
+      "realStartM": 0,
+      "realEndM": 1030,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "first-pitch",
+      "gameStart": 130,
+      "gameEnd": 1410,
+      "realStartM": 1030,
+      "realEndM": 11603,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "first-dip",
+      "gameStart": 1410,
+      "gameEnd": 2160,
+      "realStartM": 11603,
+      "realEndM": 14483,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "second-pitch",
+      "gameStart": 2160,
+      "gameEnd": 2780,
+      "realStartM": 14483,
+      "realEndM": 19569,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "second-dip",
+      "gameStart": 2780,
+      "gameEnd": 3190,
+      "realStartM": 19569,
+      "realEndM": 21130,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "third-pitch",
+      "gameStart": 3190,
+      "gameEnd": 4540,
+      "realStartM": 21130,
+      "realEndM": 32282,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "summit-descent",
+      "gameStart": 4540,
+      "gameEnd": 6400,
+      "realStartM": 32282,
+      "realEndM": 39427,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "isabel-creek",
+      "gameStart": 6400,
+      "gameEnd": 6730,
+      "realStartM": 39427,
+      "realEndM": 42082,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "san-antonio-valley",
+      "gameStart": 6730,
+      "gameEnd": 7810,
+      "realStartM": 42082,
+      "realEndM": 50901,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-south",
+      "gameStart": 7810,
+      "gameEnd": 8590,
+      "realStartM": 50901,
+      "realEndM": 57225,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-rollers",
+      "gameStart": 8590,
+      "gameEnd": 9270,
+      "realStartM": 57225,
+      "realEndM": 62761,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-hill",
+      "gameStart": 9270,
+      "gameEnd": 9970,
+      "realStartM": 62761,
+      "realEndM": 68538,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.1,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-run-in",
+      "gameStart": 9970,
+      "gameEnd": 12620,
+      "realStartM": 68538,
+      "realEndM": 90119,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "mines-road-drop",
+      "gameStart": 12620,
+      "gameEnd": 14770,
+      "realStartM": 90119,
+      "realEndM": 98374,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 320,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 960,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1560,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2130,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 2780,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 3230,
+      "to": 3330
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 4460,
+      "d": 0.3
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 4540,
+      "label": "KOM · MOUNT HAMILTON"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5160,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 5660,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-3",
+      "from": 6740,
+      "to": 6840
+    },
+    {
+      "kind": "cup",
+      "id": "cup-9",
+      "at": 6910,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-10",
+      "at": 7460,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 7840
+    },
+    {
+      "kind": "cup",
+      "id": "cup-11",
+      "at": 8060,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-4",
+      "from": 8450,
+      "to": 8550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-12",
+      "at": 8680,
+      "d": 0.3
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 8970,
+      "handUp": 9120,
+      "end": 9270
+    },
+    {
+      "kind": "cup",
+      "id": "cup-13",
+      "at": 9320,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-14",
+      "at": 9910,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-5",
+      "from": 10450,
+      "to": 10550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-15",
+      "at": 11060,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 11300
+    },
+    {
+      "kind": "cup",
+      "id": "cup-16",
+      "at": 11690,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-17",
+      "at": 12260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-6",
+      "from": 12620,
+      "to": 12720
+    },
+    {
+      "kind": "cup",
+      "id": "cup-18",
+      "at": 12860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-19",
+      "at": 13570,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-20",
+      "at": 14060,
+      "d": 0.3
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 14370
+    },
+    {
+      "kind": "cup",
+      "id": "cup-21",
+      "at": 14660,
+      "d": 2.8
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 14770
+    }
+  ],
+  "water": [],
+  "decisive": {
+    "piece": "summit"
+  }
+}

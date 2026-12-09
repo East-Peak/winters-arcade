@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "id": "san-ardo",
+  "units": "miles",
+  "race": {
+    "date": "08-21",
+    "hours": [8, 14],
+    "note": "Unconfirmed. Third Saturday of August (Aug 17 2024, Aug 16 2025, Aug 15 2026); no 2027 date is published, 08-21 follows the pattern."
+  },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_94069e1bb77a4112a531e116de8ae86b.pdf (the organizer's 2026 flyer), read 2026-12-08",
+    "reports": "rider reports on the Alto Velo team blog (2022 to 2024) and a 2009 rider blog, as summarized in the research notes of 2026-12-08",
+    "gpx-heights": "heights read from route.gpx and its local highs and lows, checked 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 22.76,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx",
+    "note": "The flyer says a 22-mile lap; the file measures 22.76 mi. The compass direction of past years was not found; clockwise is the flyer's road order (Cattlemans, Paris Valley, Lockwood-San Lucas, Cattlemans) and the file follows it."
+  },
+  "start": {
+    "name": "San Ardo School, College Street",
+    "at": 0,
+    "source": "flyer",
+    "note": "The file's lap line sits near the school (the file closes within 100 m of it, at 22.67 mi); the schoolyard node was not found."
+  },
+  "finish": {
+    "name": "Bernardo Road, just off Paris Valley Road",
+    "at": 0.95,
+    "source": "flyer",
+    "note": "The flyer puts the line on Bernardo Road off Paris Valley Road, 1.5 mi from the school by road. Placed where Bernardo Road meets Paris Valley Road in the file (0.95 mi); the real line is up the spur, about 300 m past the sharp turn, and is not on the file."
+  },
+  "feedZone": {
+    "name": "Bottle hand-ups, San Ardo",
+    "at": 22.46,
+    "source": "flyer",
+    "note": "The flyer puts the neutral feed east of the freeway in San Ardo and a 2009 blog puts it in town near the finish climb. Placed at Cattlemans Road and Main Street; the exact spot is unconfirmed."
+  },
+  "sections": [
+    {
+      "id": "start-cattlemans",
+      "name": "Start and Cattlemans Road to the river",
+      "from": 0,
+      "to": 0.36,
+      "kind": "rolling",
+      "source": "flyer"
+    },
+    {
+      "id": "paris-valley-climb",
+      "name": "Paris Valley Road, the finish drag and the rise beyond",
+      "from": 0.36,
+      "to": 1.9,
+      "kind": "climb",
+      "source": "reports",
+      "note": "The finish stands partway up at 0.95 mi (about 3 % from the river in the file; reports give a 3.5 % half-mile drag)."
+    },
+    {
+      "id": "paris-valley-rollers",
+      "name": "Paris Valley Road, rollers",
+      "from": 1.9,
+      "to": 5.2,
+      "kind": "rolling",
+      "source": "reports",
+      "note": "Small rollers and a few short climbs (a 4 % drag then a kicker in one report)."
+    },
+    {
+      "id": "paris-valley-north",
+      "name": "Paris Valley Road, north",
+      "from": 5.2,
+      "to": 9.6,
+      "kind": "false-flat",
+      "source": "gpx-heights",
+      "note": "The file falls 250 ft over 4.4 mi."
+    },
+    {
+      "id": "lockwood-san-lucas",
+      "name": "Lockwood-San Lucas Road and Highway 198, the north end",
+      "from": 9.6,
+      "to": 12.45,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "The narrow, bumpy bridge is at the north end, about halfway round."
+    },
+    {
+      "id": "cattlemans-return",
+      "name": "Cattlemans Road south, the long return",
+      "from": 12.45,
+      "to": 22.46,
+      "kind": "false-flat",
+      "source": "reports",
+      "note": "Nearly flat and wide open; the reports describe a headwind for about 10 mi on the way back."
+    },
+    {
+      "id": "into-town",
+      "name": "Into San Ardo",
+      "from": 22.46,
+      "to": 22.76,
+      "kind": "rolling",
+      "source": "flyer"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "paris-valley-climb",
+      "name": "Paris Valley Road climb",
+      "rank": "decisive",
+      "foot": 0.36,
+      "summit": 1.9,
+      "main": true,
+      "source": "reports",
+      "note": "Decisive climb: the reports end the race on a climb. The file climbs 240 ft from the river bridge to 1.9 mi (about 2.8 %); the finish stands on it at 0.95 mi, short of the top at 1.9 mi."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "salinas-river",
+      "name": "Salinas River crossing",
+      "at": 0.36,
+      "source": "flyer",
+      "note": "The flyer reaches the school from Highway 101 over the river; the file crosses the river at the start of Paris Valley Road, 0.36 mi."
+    },
+    {
+      "id": "highway-198-bridge",
+      "name": "Bridge at the north end, Highway 198",
+      "at": 12.2,
+      "source": "flyer",
+      "note": "The flyer: bumpy and narrow bridge at the north end of the course. It lies between the Highway 198 junctions at 11.95 and 12.45 mi; the exact spot was not read."
+    }
+  ],
+  "junctions": [
+    {
+      "id": "cattlemans-road",
+      "name": "Right onto Cattlemans Road at Highway 198",
+      "at": 12.45,
+      "source": "flyer",
+      "note": "Measured 69 degrees in the file."
+    }
+  ],
+  "event": {
+    "name": "San Ardo Road Race",
+    "promoter": "Velo Promo and Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "San Ardo, CA",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_94069e1bb77a4112a531e116de8ae86b.pdf",
+    "source": "flyer",
+    "since": "",
+    "note": "Not on the 2027 NCNCA list. The link is the organizer's 2026 flyer, not a registration page."
+  },
+  "overrides": []
+}
