@@ -21,6 +21,7 @@ const options: Readonly<Record<CourseId, readonly CourseOption[]>> = {
   ],
   berkeley: [{ variant: null, courseId: 'berkeley', laps: [1, 2, 3], defaultLaps: 2 }],
   slice: [{ variant: null, courseId: 'slice', laps: [1], defaultLaps: 1 }],
+  pescadero: [{ variant: null, courseId: 'pescadero', laps: [2], defaultLaps: 2 }],
 };
 export interface PickerState {
   readonly ordered: readonly Race[];
