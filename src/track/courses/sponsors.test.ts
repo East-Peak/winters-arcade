@@ -7,7 +7,7 @@ describe('the sponsor rosters', () => {
   it('names the Winters presenter, sponsors and partners, spelled exactly', () => {
     const roster = rosterFor('winters');
     expect(roster).not.toBeNull();
-    expect(roster!.presenter).toBe('Dolce Vita Cycling');
+    expect(roster!.presenter).toBe('Dolce Vita Racing');
     expect(roster!.sponsors).toEqual(['RacelineIQ', 'One Wealth Advisors', 'AchievePTC']);
     expect(roster!.partners).toEqual([
       'Pink Puffin Bicycles',
@@ -76,14 +76,14 @@ describe('the sponsor rosters', () => {
     for (const name of allNames(rosterFor('berkeley')!)) expect(winters.has(name)).toBe(false);
   });
 
-  it("names Dolce Vita Cycling's own sponsors apart from any course, as the Winters roster", () => {
+  it("names Dolce Vita Racing's own sponsors apart from any course, as the Winters roster", () => {
     expect(clubSponsors()).toBe(rosterFor('winters'));
-    expect(clubSponsors().presenter).toBe('Dolce Vita Cycling');
+    expect(clubSponsors().presenter).toBe('Dolce Vita Racing');
   });
 
   it('lists every name once, the presenter first, and no name outside the three tiers', () => {
     const names = allNames(rosterFor('winters')!);
-    expect(names[0]).toBe('Dolce Vita Cycling');
+    expect(names[0]).toBe('Dolce Vita Racing');
     expect(names).toHaveLength(12);
     expect(new Set(names).size).toBe(names.length);
     expect(names.join('|')).not.toMatch(/Velo Promo/);

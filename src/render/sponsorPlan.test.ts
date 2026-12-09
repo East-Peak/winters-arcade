@@ -197,7 +197,7 @@ describe('where the sponsor boards stand on the Winters lap', () => {
     }
     const finish = lines.find((l) => l.kind === 'finish')!;
     const text = atlas.rows.find((r) => r.key === finish.row)!.text;
-    expect(text).toBe('PRESENTED BY DOLCE VITA CYCLING');
+    expect(text).toBe('PRESENTED BY DOLCE VITA RACING');
   });
 
   it('hangs a partner strip under each of the feed zone boards, a different partner to each', () => {

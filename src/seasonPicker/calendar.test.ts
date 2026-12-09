@@ -350,7 +350,7 @@ it('matches all 26 season facts from the owner ROWS table', () => {
       8,
       22,
       'Winters',
-      'Dolce Vita Cycling and Velo Promo',
+      'Dolce Vita Racing and Velo Promo',
       'https://ncnca.org/event/winters-road-race-4/',
       null,
       'Orchards, heat and the Cantelow climb.',

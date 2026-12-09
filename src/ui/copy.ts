@@ -46,6 +46,8 @@ export const LINKS = {
   register: 'https://dolcevitacycling.org/winters',
   /** The real course: map, profile and race-day information. Not this game. */
   course: 'https://dolcevitacycling.org/winters',
+  /** The club that makes this game: its own site. */
+  club: 'https://dolcevitacycling.org/',
   /** Where this game lives, for "Copy link" when it runs inside a host frame. */
   play: 'https://claude.ai/artifact/Kygy26pKv72MUtUdznr6Js',
 } as const;

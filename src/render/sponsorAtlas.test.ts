@@ -81,12 +81,12 @@ describe('the sponsor atlas of a course with no club look', () => {
   });
 
   it('reads the names as the roster spells them, the presenter in capitals', () => {
-    expect(row('presenter').text).toBe('DOLCE VITA CYCLING');
-    expect(row('gantry').text).toBe('DOLCE VITA CYCLING');
+    expect(row('presenter').text).toBe('DOLCE VITA RACING');
+    expect(row('gantry').text).toBe('DOLCE VITA RACING');
     expect(row('sponsor0').text).toBe('RacelineIQ');
     expect(row('sponsor1').text).toBe('One Wealth Advisors');
     expect(row('sponsor2').text).toBe('AchievePTC');
-    expect(row('byPresenter').text).toBe('PRESENTED BY DOLCE VITA CYCLING');
+    expect(row('byPresenter').text).toBe('PRESENTED BY DOLCE VITA RACING');
     expect(row('by0').text).toBe('RacelineIQ');
     expect(row('by1').text).toBe('One Wealth Advisors');
     expect(row('partner0').text).toBe('Pink Puffin Bicycles');
@@ -149,7 +149,7 @@ describe('the sponsor atlas in the club look', () => {
     expect(row('presenter').style).toBe('presenter');
     expect(row('gantry').style).toBe('presenter');
     expect(row('byPresenter').lead).toBe('PRESENTED BY');
-    expect(row('byPresenter').text).toBe('DOLCE VITA CYCLING');
+    expect(row('byPresenter').text).toBe('DOLCE VITA RACING');
     expect(row('presenter').bg).toBe(layout.palette!.deep);
     expect(layout.width / row('byPresenter').height).toBe(BANNER_ASPECT);
     for (const [i, name] of club.sponsors.entries()) {

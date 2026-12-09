@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clubSponsors } from '../track/courses/sponsors';
-import { mountClubSponsors } from './clubSponsors';
+import { mountClubSponsors, sponsorRail } from './clubSponsors';
 
 const roster = clubSponsors();
 const mounts: HTMLElement[] = [];
@@ -25,12 +25,12 @@ describe("the club's sponsors panel", () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('opens under the heading "Dolce Vita Cycling sponsors", and says nothing else in sentences', () => {
+  it('opens under the heading "Dolce Vita Racing sponsors", and says nothing else in sentences', () => {
     const { host, button } = mount();
     button.click();
     const panel = host.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(panel.getAttribute('aria-modal')).toBe('true');
-    expect(panel.querySelector('h2')?.textContent).toBe('Dolce Vita Cycling sponsors');
+    expect(panel.querySelector('h2')?.textContent).toBe('Dolce Vita Racing sponsors');
     expect(panel.getAttribute('aria-labelledby')).toBe(panel.querySelector('h2')?.id);
     expect(button.getAttribute('aria-expanded')).toBe('true');
   });
@@ -133,5 +133,20 @@ describe("the club's sponsors panel", () => {
     host.querySelector<HTMLButtonElement>('button.club-sponsors-close')!.click();
     button.click();
     expect(host.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+  });
+});
+
+describe("the landing screen's sponsor plate", () => {
+  it('holds every sponsor then every partner once, each with its turn and a zoom of at least one', () => {
+    const rail = sponsorRail();
+    const tiles = [...rail.querySelectorAll<HTMLElement>('[data-name]')];
+    expect(tiles.map((t) => t.dataset['name'])).toEqual([...roster.sponsors, ...roster.partners]);
+    expect(tiles.map((t) => t.style.getPropertyValue('--i'))).toEqual(tiles.map((_, i) => `${i}`));
+    for (const t of tiles)
+      expect(Number(t.style.getPropertyValue('--zoom'))).toBeGreaterThanOrEqual(1);
+    expect(rail.querySelector('.sponsor-rail-stage')!.getAttribute('style')).toContain(
+      `--n: ${tiles.length}`,
+    );
+    expect(rail.querySelector('h2')!.textContent).toBe('Dolce Vita Racing sponsors');
   });
 });

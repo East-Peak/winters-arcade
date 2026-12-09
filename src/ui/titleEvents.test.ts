@@ -49,7 +49,7 @@ it('opens on Winters, with the exact frame, 37 jump targets and accessible outli
   expect(name(s)).toBe('Winters Road Race');
   expect(s.querySelector('h1')?.textContent).toBe('NORCAL ROAD RACING: THE GAME');
   expect(s.textContent).toContain(
-    'Presented by Dolce Vita Cycling, promoters of the Winters Road Race',
+    'Presented by Dolce Vita Racing, promoters of the Winters Road Race',
   );
   expect(s.querySelectorAll('[data-race]')).toHaveLength(37);
   expect(s.querySelector('canvas')?.getAttribute('aria-label')).toContain('Winters Road Race');
@@ -301,4 +301,123 @@ it('never restores multiple laps for a point-to-point course', () => {
   const s = titleScreen(h);
   click(s, '.race-play');
   expect(h.onLaps).toHaveBeenCalledWith(1);
+});
+
+it('labels month starts and dates and supports group and endpoint keys', () => {
+  const s = titleScreen(game());
+  document.body.append(s);
+  expect([...s.querySelectorAll('.race-month')].map((n) => n.textContent)).toContain(
+    'BRING IT BACK',
+  );
+  expect(s.querySelector('[data-race="winters-road-race"]')?.getAttribute('aria-label')).toContain(
+    'AUG 22',
+  );
+  expect(s.querySelector('.race-key-hint')?.textContent).toBe(
+    '← → RACE   ↑ ↓ MONTH   R RANDOM   ENTER PLAY   ESC MENU',
+  );
+  const key = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  key('Home');
+  expect(name(s)).toBe('Early Birds');
+  key('PageDown');
+  expect(s.querySelector('[aria-current="true"][data-race]')?.getAttribute('data-race')).toBe(
+    'cal-aggie-criterium',
+  );
+  key('End');
+  expect(s.querySelector('[aria-current="true"][data-race]')?.getAttribute('data-race')).toBe(
+    'watsonville-criterium',
+  );
+  key('ArrowUp');
+  expect(s.querySelector('.race-month')).not.toBeNull();
+});
+it('plays menu and picker feedback only for interactions, not paint or duplicate focus', () => {
+  const sound = vi.fn();
+  const s = mainTitleScreen({ ...game(), onUiSound: sound });
+  document.body.append(s);
+  expect(sound).not.toHaveBeenCalled();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+  expect(sound.mock.calls).toEqual([['uiTap']]);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  expect(sound).toHaveBeenLastCalledWith('uiNope');
+  click(s, '[data-menu-id="single-race"]');
+  expect(sound).toHaveBeenLastCalledWith('uiConfirm');
+  click(s, '[aria-label="Next race"]');
+  expect(sound).toHaveBeenLastCalledWith('uiTap');
+  jump(s, 'winters-road-race');
+  click(s, '.race-play');
+  expect(sound).toHaveBeenLastCalledWith('uiConfirm');
+});
+it('riffles with ticks for 900ms, lands with confirmation and cancels on manual navigation or menu', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const sound = vi.fn();
+  const s = titleScreen({ ...game(), onUiSound: sound });
+  document.body.append(s);
+  await Promise.resolve();
+  sound.mockClear();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
+  expect(name(s)).toBe('Winters Road Race');
+  vi.advanceTimersByTime(900);
+  expect(name(s)).toBe('Berkeley Hills');
+  expect(sound.mock.calls.filter((c) => c[0] === 'uiTap')).toHaveLength(6);
+  expect(sound).toHaveBeenLastCalledWith('uiConfirm');
+  click(s, '.race-random');
+  click(s, '[aria-label="Next race"]');
+  const manual = name(s);
+  vi.advanceTimersByTime(1000);
+  expect(name(s)).toBe(manual);
+  click(s, '.race-random');
+  click(s, '.race-menu');
+  const back = name(s);
+  vi.advanceTimersByTime(1000);
+  expect(name(s)).toBe(back);
+  click(s, '[data-menu-id="single-race"]');
+  click(s, '.race-random');
+  s.remove();
+  await Promise.resolve();
+  const removed = name(s);
+  vi.advanceTimersByTime(1000);
+  expect(name(s)).toBe(removed);
+  vi.restoreAllMocks();
+});
+it('jumps immediately with reduced motion', () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const s = titleScreen(game());
+  document.body.append(s);
+  click(s, '.race-random');
+  expect(name(s)).toBe('Berkeley Hills');
+  vi.advanceTimersByTime(1000);
+  expect(name(s)).toBe('Berkeley Hills');
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+it('swipes the card and outline without taking vertical scrolling or button taps', () => {
+  const s = titleScreen(game());
+  document.body.append(s);
+  const swipe = (selector: string, dx: number, dy: number) => {
+    const target = s.querySelector(selector)!;
+    const send = (type: string, x: number, y: number) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(e, type === 'touchend' ? 'changedTouches' : 'touches', {
+        value: [{ identifier: 1, clientX: x, clientY: y }],
+      });
+      target.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(false);
+    };
+    send('touchstart', 100, 100);
+    send('touchend', 100 + dx, 100 + dy);
+  };
+  swipe('.race-plate', -39, 0);
+  expect(name(s)).toBe('Winters Road Race');
+  swipe('.race-plate', -50, 80);
+  expect(name(s)).toBe('Winters Road Race');
+  swipe('.race-play', -80, 0);
+  expect(name(s)).toBe('Winters Road Race');
+  swipe('.race-outline', -40, 0);
+  expect(name(s)).toBe('Sand City Criterium');
+  swipe('.race-plate', 40, 0);
+  expect(name(s)).toBe('Winters Road Race');
 });

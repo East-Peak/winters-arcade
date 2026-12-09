@@ -94,3 +94,80 @@
   outline: 3px solid var(--club-lemon, #fbdf12);
   outline-offset: 2px;
 }
+/* The landing screen's sponsor plate: one logo at a time, turning over every few seconds, so every
+   sponsor is seen without a click and without covering the racing. Wide screens only for now. */
+.sponsor-rail {
+  display: none;
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  .menu-visible .sponsor-rail {
+    --club-deep: #00210f;
+    --club-cream: #f5f0e6;
+    position: absolute;
+    right: 0;
+    top: 12px;
+    box-sizing: border-box;
+    width: 300px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border: 3px solid #f5f0e6;
+    border-radius: 10px;
+    background: #034424;
+    box-shadow: 0 5px 0 var(--ink);
+  }
+  .sponsor-rail-heading {
+    margin: 0;
+    font: 700 14px/1.1 var(--text);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-align: center;
+    color: #fbdf12;
+  }
+  .sponsor-rail-stage {
+    position: relative;
+    aspect-ratio: 360 / 200;
+    border-radius: 4px;
+    background: var(--club-cream);
+    overflow: hidden;
+  }
+  .sponsor-rail-stage .club-sponsors-tile {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transform: scale(var(--zoom, 1));
+    animation: sponsor-turn calc(var(--n) * 2.6s) linear infinite;
+    animation-delay: calc(var(--i) * 2.6s);
+  }
+  .sponsor-rail-stage .club-sponsors-tile.lettered {
+    font-size: 32px;
+  }
+  /* The plate says it already: the button would repeat it. */
+  .menu-visible .club-sponsors-btn {
+    display: none;
+  }
+}
+/* Each logo holds for its share of the turn (one eleventh is about 9%). */
+@keyframes sponsor-turn {
+  0% {
+    opacity: 0;
+  }
+  1.2%,
+  8% {
+    opacity: 1;
+  }
+  9.1%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-rail-stage .club-sponsors-tile {
+    animation-duration: calc(var(--n) * 6s);
+    animation-delay: calc(var(--i) * 6s);
+    animation-timing-function: step-end;
+  }
+}

@@ -1,7 +1,16 @@
+import {
+  calendarGroups,
+  jumpTarget,
+  randomRiffle,
+  swipeDirection,
+  uiSound,
+  type CalendarJump,
+} from '../seasonPicker/navigation';
 import { mountMainMenu } from './mainMenu';
 import type { ScreenHandlers } from './screens';
 import { el } from './dom';
-import { COPY, boostText } from './copy';
+import { ATLAS_RECTS, ATLAS_SIZE } from '../render/podiumAtlas.generated';
+import { COPY, boostText, LINKS } from './copy';
 import { createPressGate } from './pressGate';
 import {
   courseOptions,
@@ -36,6 +45,33 @@ const link = (text: string, cls: string, href: string) => {
 };
 
 /** DOM adapter: the pure picker chooses; the game's existing handlers still start every race. */
+const ATLAS_URL = `${import.meta.env.BASE_URL}brand/podium-atlas.webp`;
+
+/** The club's credit: one sentence in the picker, a plate in the club's colors on the landing screen. */
+function presenterLine(): HTMLElement {
+  const mark = el('i', 'presenter-mark');
+  mark.setAttribute('aria-hidden', 'true');
+  const [x, y, w, h] = ATLAS_RECTS['mark'] ?? [0, 0, 1, 1];
+  mark.style.aspectRatio = `${w} / ${h}`;
+  mark.style.backgroundImage = `url("${ATLAS_URL}")`;
+  mark.style.backgroundSize = `${(ATLAS_SIZE.width / w) * 100}% ${(ATLAS_SIZE.height / h) * 100}%`;
+  mark.style.backgroundPosition = `${(x / (ATLAS_SIZE.width - w)) * 100}% ${(y / (ATLAS_SIZE.height - h)) * 100}%`;
+  const link = el(
+    'a',
+    'presenter-link',
+    mark,
+    el('span', 'presenter-credit', 'Presented by '),
+    el('strong', 'presenter-club', 'Dolce Vita Racing'),
+    el('span', 'presenter-comma', ', '),
+    el('span', 'presenter-role', 'promoters of the Winters Road Race'),
+  );
+  link.href = LINKS.club;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.title = 'Dolce Vita Racing: the club site';
+  return el('p', 'presenter', link);
+}
+
 export function seasonTitle(
   handlers: ScreenHandlers,
   footer: HTMLElement,
@@ -72,13 +108,18 @@ export function seasonTitle(
       el('span', 'title-colon', ': '),
       el('span', 'title-line title-game', 'THE GAME'),
     ),
-    el('p', '', 'Presented by Dolce Vita Cycling, promoters of the Winters Road Race'),
+    presenterLine(),
   );
   const previous = button('◀', 'race-arrow', () => act({ type: 'left' }));
   previous.setAttribute('aria-label', 'Previous race');
   const next = button('▶', 'race-arrow', () => act({ type: 'right' }));
   next.setAttribute('aria-label', 'Next race');
-  const navigation = el('div', 'race-navigation', previous, count, next);
+  previous.classList.add('race-previous');
+  next.classList.add('race-next');
+  const random = button('⚄ RANDOM', 'race-random', chooseRandom);
+  random.setAttribute('aria-label', 'Random playable race');
+  const navigation = el('div', 'race-navigation', previous, count, random, next);
+  const hint = el('p', 'race-key-hint', '← → RACE   ↑ ↓ MONTH   R RANDOM   ENTER PLAY   ESC MENU');
   const howto = el('ul', 'howto');
   const help = el(
     'details',
@@ -94,15 +135,27 @@ export function seasonTitle(
     el('div', 'race-stage', canvas, plate),
     navigation,
     ticks,
+    hint,
     el('div', 'season-footer', help, footer),
   );
   const screen = el('section', 'screen season-screen', card);
   const outline = mountOutline(screen, canvas);
-  const tickButtons = state.visible.map((race) => {
+  const groups = calendarGroups(state.visible);
+  const tickButtons = state.visible.map((race, index) => {
     const b = button('', 'race-tick', () => act({ type: 'jump', id: race.id }));
     b.dataset['race'] = race.id;
-    b.setAttribute('aria-label', race.name);
-    b.title = race.name;
+    const date =
+      race.month && race.day
+        ? `${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2027, race.month - 1, race.day))).toUpperCase()} · 2027`
+        : 'Date not scheduled';
+    b.setAttribute('aria-label', `${race.name} · ${date}`);
+    b.title = `${race.name} · ${date}`;
+    const group = groups.find((g) => g.index === index);
+    if (group) {
+      const label = el('span', 'race-month', group.label);
+      label.setAttribute('aria-hidden', 'true');
+      b.append(label);
+    }
     b.append(el('i', ''));
     b.classList.toggle('playable', raceState(race) === 'playable');
     b.classList.toggle('bring-back', race.group === 'bring-it-back');
@@ -125,19 +178,56 @@ export function seasonTitle(
       (ringId ? ringFor(ringId)?.shape : undefined)
     );
   }
+  let riffleTimers: ReturnType<typeof setTimeout>[] = [];
+  function cancelRiffle(): void {
+    riffleTimers.forEach(clearTimeout);
+    riffleTimers = [];
+    random.setAttribute('aria-busy', 'false');
+  }
+  function chooseRandom(): void {
+    cancelRiffle();
+    const steps = randomRiffle(state, { random: Math.random });
+    if (!steps.length) return;
+    const land = () => {
+      cancelRiffle();
+      handlers.onUiSound?.(uiSound('land', true)!);
+    };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      act({ type: 'jump', id: steps.at(-1)!.id }, true);
+      land();
+      return;
+    }
+    random.setAttribute('aria-busy', 'true');
+    riffleTimers = steps.map((step, i) =>
+      setTimeout(() => {
+        if (!screen.isConnected || screen.classList.contains('menu-visible')) {
+          cancelRiffle();
+          return;
+        }
+        act({ type: 'jump', id: step.id }, true);
+        if (i === steps.length - 1) land();
+      }, step.at),
+    );
+  }
   function start(): void {
+    cancelRiffle();
     const { start } = reducePicker(state, { type: 'confirm' });
+    handlers.onUiSound?.(uiSound('confirm', start !== null)!);
     if (!start) return;
     savePicker(state, storage);
     handlers.onLaps?.(selectedShape() === 'point-to-point' ? 1 : start.laps);
     handlers.onStart(start.courseId);
   }
-  function act(action: PickerAction): void {
+  function act(action: PickerAction, riffle = false): void {
+    if (!riffle) cancelRiffle();
     const focused = plate.contains(document.activeElement) ? document.activeElement : null;
     const variant = focused?.getAttribute('data-variant');
     const label = focused?.getAttribute('aria-label');
     if (action.type === 'set-laps' && selectedShape() === 'point-to-point') return;
+    const before = state.anchorId;
     state = reducePicker(state, action).state;
+    const sound = uiSound('move', before !== state.anchorId);
+    if (sound) handlers.onUiSound?.(sound);
     savePicker(state, storage);
     render(action.type === 'left' ? -1 : 1, true);
     if (action.type === 'set-variant' || action.type === 'set-laps') {
@@ -166,6 +256,7 @@ export function seasonTitle(
     );
     outline.show(ring, playable, banner, direction, changed);
     plate.classList.toggle('coming', !playable);
+    plate.classList.toggle('bring-back', race.group === 'bring-it-back');
     const date =
       race.month && race.day
         ? new Intl.DateTimeFormat('en-US', {
@@ -260,6 +351,26 @@ export function seasonTitle(
       return;
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest('input,select,textarea,[contenteditable="true"]')) return;
+    if (e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      if (!e.repeat) chooseRandom();
+      return;
+    }
+    const jumps: Record<string, CalendarJump> = {
+      ArrowUp: 'previous',
+      PageUp: 'previous',
+      ArrowDown: 'next',
+      PageDown: 'next',
+      Home: 'first',
+      End: 'last',
+    };
+    const jump = jumps[e.key];
+    if (jump) {
+      e.preventDefault();
+      const race = state.visible[jumpTarget(state.visible, state.highlightedIndex, jump)];
+      if (race) act({ type: 'jump', id: race.id });
+      return;
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       act({ type: e.key === 'ArrowLeft' ? 'left' : 'right' });
@@ -284,6 +395,7 @@ export function seasonTitle(
   const observer = new MutationObserver(() => {
     if (screen.isConnected) return;
     window.removeEventListener('keydown', onKey);
+    cancelRiffle();
     outline.stop();
     observer.disconnect();
   });
@@ -291,11 +403,53 @@ export function seasonTitle(
     if (screen.isConnected) observer.observe(screen.parentNode!, { childList: true });
     else {
       window.removeEventListener('keydown', onKey);
+      cancelRiffle();
       outline.stop();
     }
   });
-  mountMainMenu(screen, (keyboard) => {
-    keyboardEntry = keyboard;
-  });
+  for (const surface of [canvas, plate]) {
+    let touch: { id: number; x: number; y: number } | null = null;
+    surface.addEventListener(
+      'touchstart',
+      (e) => {
+        const point = e.touches[0];
+        const interactive =
+          e.target instanceof Element && e.target.closest('button,a,input,select,summary');
+        touch =
+          e.touches.length === 1 && point && !interactive
+            ? { id: point.identifier, x: point.clientX, y: point.clientY }
+            : null;
+      },
+      { passive: true },
+    );
+    surface.addEventListener(
+      'touchcancel',
+      () => {
+        touch = null;
+      },
+      { passive: true },
+    );
+    surface.addEventListener(
+      'touchend',
+      (e) => {
+        const origin = touch;
+        touch = null;
+        if (!origin) return;
+        const point = Array.from(e.changedTouches).find((p) => p.identifier === origin.id);
+        if (!point) return;
+        const direction = swipeDirection(point.clientX - origin.x, point.clientY - origin.y);
+        if (direction) act({ type: direction });
+      },
+      { passive: true },
+    );
+  }
+  mountMainMenu(
+    screen,
+    (keyboard) => {
+      keyboardEntry = keyboard;
+    },
+    handlers.onUiSound,
+    cancelRiffle,
+  );
   return screen;
 }

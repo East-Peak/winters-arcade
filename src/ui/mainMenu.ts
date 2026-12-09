@@ -1,14 +1,21 @@
+import { uiSound, type UiSound } from '../seasonPicker/navigation';
 import { createMenu, menuItems, reduceMenu, type MenuAction } from '../seasonPicker/menu';
+import { sponsorRail } from './clubSponsors';
 import { el } from './dom';
 import { menuCopy } from './menuCopy.placeholder';
 import './mainMenu.css';
 
 /** Shares the title frame and footer, retaining the picker DOM and its session state. */
-export function mountMainMenu(screen: HTMLElement, onOpen: (keyboard: boolean) => void): void {
+export function mountMainMenu(
+  screen: HTMLElement,
+  onOpen: (keyboard: boolean) => void,
+  onSound?: (sound: UiSound) => void,
+  onBack?: () => void,
+): void {
   let state = createMenu();
   const card = screen.querySelector<HTMLElement>('.season-card')!;
   const pickerParts = [...card.children].filter((child) =>
-    child.matches('.race-stage,.race-navigation,.race-ticks'),
+    child.matches('.race-stage,.race-navigation,.race-ticks,.race-key-hint'),
   ) as HTMLElement[];
   const status = el('p', 'menu-status');
   status.setAttribute('aria-live', 'polite');
@@ -39,6 +46,7 @@ export function mountMainMenu(screen: HTMLElement, onOpen: (keyboard: boolean) =
   const menu = el('nav', 'main-menu', el('h2', 'main-menu-heading', 'MAIN MENU'), ...items, status);
   menu.setAttribute('aria-label', 'Main menu');
   card.insertBefore(menu, card.querySelector('.race-stage'));
+  card.append(sponsorRail());
   const back = el('button', 'race-menu', '◀ MENU');
   back.type = 'button';
   back.addEventListener('click', () => act({ type: 'back' }));
@@ -53,7 +61,16 @@ export function mountMainMenu(screen: HTMLElement, onOpen: (keyboard: boolean) =
   }
   function act(action: MenuAction, keyboard = false): void {
     const before = state.view;
+    const selected = state.selected;
     state = reduceMenu(state, action);
+    const sound =
+      action.type === 'select'
+        ? uiSound('confirm', state.view === 'picker')
+        : action.type === 'move'
+          ? uiSound('move', selected !== state.selected)
+          : null;
+    if (sound) onSound?.(sound);
+    if (action.type === 'back') onBack?.();
     paint();
     if (state.view !== before) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();

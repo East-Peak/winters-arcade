@@ -58,7 +58,7 @@ const freezeRoster = (r: Roster): Roster =>
   });
 
 const WINTERS_ROSTER = freezeRoster({
-  presenter: 'Dolce Vita Cycling',
+  presenter: 'Dolce Vita Racing',
   sponsors: ['RacelineIQ', 'One Wealth Advisors', 'AchievePTC'],
   partners: [
     'Pink Puffin Bicycles',
@@ -129,7 +129,7 @@ export function rosterFor(id: CourseId): Roster | null {
 }
 
 /**
- * Dolce Vita Cycling's own sponsors, the club that makes this game and puts on the Winters Road Race. They
+ * Dolce Vita Racing's own sponsors, the club that makes this game and puts on the Winters Road Race. They
  * are the club's, not any course's: a screen that lists them asks for them by this name, whatever race is chosen.
  */
 export function clubSponsors(): Roster {

@@ -634,14 +634,14 @@ describe("the title's Sponsors button", () => {
       document.body.append(screen);
       sponsorsButton(screen)!.click();
       const heading = screen.querySelector('.club-sponsors-heading')!.textContent;
-      const tiles = [...screen.querySelectorAll<HTMLElement>('[data-name]')].map(
+      const tiles = [...screen.querySelectorAll<HTMLElement>('.club-sponsors [data-name]')].map(
         (t) => t.dataset['name'],
       );
       screen.remove();
       return { heading, tiles };
     };
     const winters = names('winters');
-    expect(winters.heading).toBe('Dolce Vita Cycling sponsors');
+    expect(winters.heading).toBe('Dolce Vita Racing sponsors');
     expect(winters.tiles).toHaveLength(11);
     expect(names('slice')).toEqual(winters);
     expect(names('berkeley')).toEqual(winters);

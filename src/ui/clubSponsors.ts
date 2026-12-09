@@ -5,7 +5,7 @@ import { el } from './dom';
 import './clubSponsors.css';
 
 /*
- * Dolce Vita Cycling's sponsors, as the club's own supporters: a quiet Sponsors button and the panel it
+ * Dolce Vita Racing's sponsors, as the club's own supporters: a quiet Sponsors button and the panel it
  * opens over its mount point. The names are the club's (`clubSponsors()`), never "whatever race is picked", so
  * the panel reads the same on every screen and a race put on by another club never seems to carry them.
  * The logos are the podium's artwork, cut from its one atlas; a name with no logo is lettered.
@@ -107,4 +107,46 @@ export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
 
   button.addEventListener('click', open);
   return { button, open, close };
+}
+
+/**
+ * How far each logo can grow inside its tile before its artwork meets the edge (measured from the
+ * atlas: the tiles carry a margin the podium wants and the landing plate does not).
+ */
+const RAIL_ZOOM: Readonly<Record<string, number>> = {
+  letrigo: 1.07,
+  'pink-puffin-bicycles': 1.08,
+  'one-wealth-advisors': 1.07,
+  'achieve-training-coaching': 1.17,
+  reserve: 1.16,
+  'hummingbird-fuels': 1.08,
+  'cassette-fit-studio': 1.16,
+  'clubhouse-velo': 1.09,
+  'stromm-cycles': 1.08,
+  'redwood-cycle-house': 1.07,
+};
+
+/** The same sponsors, shown without a click: one logo at a time, turning over, for the landing screen. */
+export function sponsorRail(): HTMLElement {
+  const roster = clubSponsors();
+  const tiles = [
+    ...roster.sponsors.map((name) => tile(roster, name, 'sponsor')),
+    ...roster.partners.map((name) => tile(roster, name, 'partner')),
+  ];
+  tiles.forEach((node, i) => {
+    const logo = roster.logos?.[node.dataset['name'] ?? ''];
+    node.style.aspectRatio = '';
+    node.style.setProperty('--i', String(i));
+    node.style.setProperty('--zoom', String((logo && RAIL_ZOOM[logo]) || 1));
+  });
+  const stage = el('div', 'sponsor-rail-stage', ...tiles);
+  stage.style.setProperty('--n', String(tiles.length));
+  const rail = el(
+    'aside',
+    'sponsor-rail',
+    el('h2', 'sponsor-rail-heading', COPY.clubSponsors(roster.presenter)),
+    stage,
+  );
+  rail.setAttribute('aria-label', COPY.clubSponsors(roster.presenter));
+  return rail;
 }

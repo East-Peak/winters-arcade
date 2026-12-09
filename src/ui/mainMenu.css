@@ -56,13 +56,73 @@
     2px -2px 0 var(--ink),
     -2px -2px 0 var(--ink);
 }
-.menu-visible .season-heading p {
-  max-width: 560px;
-  margin: 26px 0 0;
-  font-size: 20px;
-  text-wrap: balance;
-  line-height: 1.2;
-  text-shadow: 0 2px 0 var(--ink);
+/* The club's plate, in the club's own green, cream, lemon and pink. */
+.presenter-mark {
+  display: none;
+}
+.presenter-club {
+  color: var(--gold);
+}
+.presenter-link {
+  color: inherit;
+  text-decoration: none;
+}
+.menu-visible .season-heading .presenter {
+  margin: 30px 0 0;
+}
+.menu-visible .presenter-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--ink);
+}
+.menu-visible .presenter-link {
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  padding: 12px 20px 12px 16px;
+  border: 3px solid #f5f0e6;
+  border-radius: 10px;
+  background: #034424;
+  box-shadow: 0 5px 0 var(--ink);
+  color: #f5f0e6;
+  line-height: 1.1;
+}
+.menu-visible .presenter-mark {
+  display: block;
+  grid-row: 1 / 4;
+  width: 92px;
+  background-repeat: no-repeat;
+}
+.menu-visible .presenter-credit {
+  grid-column: 2;
+  font: 700 13px/1 var(--text);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fbdf12;
+}
+.menu-visible .presenter-club {
+  grid-column: 2;
+  margin: 3px 0;
+  font: 26px/1 var(--display);
+  text-transform: uppercase;
+  color: #f5f0e6;
+}
+.menu-visible .presenter-comma {
+  display: none;
+}
+.menu-visible .presenter-role {
+  grid-column: 2;
+  font: 700 15px/1.1 var(--text);
+  color: #ff96d3;
+}
+.menu-visible .presenter-role::first-letter {
+  text-transform: uppercase;
 }
 .main-menu {
   justify-self: start;
@@ -305,10 +365,25 @@
   .menu-visible .season-heading h1 {
     font-size: clamp(30px, 9.8vw, 40px);
   }
-  .menu-visible .season-heading p {
+  .menu-visible .season-heading .presenter {
     display: block;
-    margin-top: 18px;
-    font-size: 14px;
+    margin-top: 20px;
+  }
+  .menu-visible .presenter-link {
+    padding: 8px 12px 8px 10px;
+    column-gap: 10px;
+  }
+  .menu-visible .presenter-mark {
+    width: 56px;
+  }
+  .menu-visible .presenter-credit {
+    font-size: 10px;
+  }
+  .menu-visible .presenter-club {
+    font-size: 17px;
+  }
+  .menu-visible .presenter-role {
+    font-size: 12px;
   }
   .main-menu-item {
     min-height: 44px;
@@ -360,11 +435,26 @@
   .menu-visible .season-heading h1 {
     font-size: clamp(26px, 9vh, 36px);
   }
-  .menu-visible .season-heading p {
+  .menu-visible .season-heading .presenter {
     display: block;
     margin-top: 14px;
-    font-size: 13px;
-    max-width: 300px;
+  }
+  .menu-visible .presenter-link {
+    padding: 6px 10px 6px 8px;
+    column-gap: 8px;
+    border-width: 2px;
+  }
+  .menu-visible .presenter-mark {
+    width: 44px;
+  }
+  .menu-visible .presenter-credit {
+    font-size: 9px;
+  }
+  .menu-visible .presenter-club {
+    font-size: 14px;
+  }
+  .menu-visible .presenter-role {
+    font-size: 11px;
   }
   .menu-visible .main-menu {
     grid-column: 2;
