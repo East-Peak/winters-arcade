@@ -98,7 +98,7 @@ export type PieceKind = SetPiece['kind'];
 export type PieceOf<K extends PieceKind> = Extract<SetPiece, { readonly kind: K }>;
 
 /** The courses the game ships. Add one here, and in `courses/index.ts`. */
-export type CourseId = 'slice' | 'winters' | 'berkeley';
+export type CourseId = 'slice' | 'winters' | 'berkeley' | 'pescadero';
 
 /** How a race on the course begins: a rolling start, the riders already moving. */
 export interface StartConfig {
@@ -131,6 +131,8 @@ export interface CourseAbout {
   readonly event: string;
   /** The club that puts the race on. */
   readonly promoter: string;
+  /** Defaults to "the"; an empty string omits the article. */
+  readonly promoterArticle?: string;
   readonly place: string;
   readonly since: string;
   /** The event's own page: where "the real race" leads. */

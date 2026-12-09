@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Mesh } from 'three';
+import { Color, Mesh } from 'three';
+import { courseDefinition } from '../track/courses';
+import { atmosphereAt } from './pescaderoLook';
 import { FOG_FAR } from './cull';
 import { ELEVATOR_HEIGHT, HORIZON, HORIZON_RADIUS } from './horizonLandmarks';
 import {
@@ -201,4 +203,40 @@ describe('the horizon landmarks', () => {
     expect(HORIZON.filter((h) => h.kind === 'farm')).toHaveLength(4);
     expect(HORIZON.filter((h) => h.kind === 'oak').length).toBeGreaterThanOrEqual(12);
   });
+});
+
+describe('the coastal horizon', () => {
+  it('lowers only the ocean-facing ridge, blending without hiding the clouds or inland country', () => {
+    const sea = -Math.PI / 2;
+    const normal = ridgeHeight(0, sea, 0);
+    expect(ridgeHeight(0, sea, 0, { amount: 1, bearing: sea })).toBe(-8);
+    expect(ridgeHeight(0, sea, 0, { amount: 0.5, bearing: sea })).toBeCloseTo((normal - 8) / 2);
+    expect(ridgeHeight(0, sea + Math.PI, 0, { amount: 1, bearing: sea })).toBe(
+      ridgeHeight(0, sea + Math.PI, 0),
+    );
+    const clouds = (g: ReturnType<typeof backdropGeometry>) => {
+      const p = g.getAttribute('position');
+      return Array.from(p.array).slice(-cloudPlan().length * 16 * 3 * 3);
+    };
+    expect(clouds(backdropGeometry(0, { amount: 1, bearing: sea }))).toEqual(
+      clouds(backdropGeometry(0, { amount: 0, bearing: sea })),
+    );
+  });
+});
+
+it('matches the ocean horizon to the water fog so the far water edge cannot show', () => {
+  const geometry = backdropGeometry(0, { amount: 1, bearing: -Math.PI / 2 });
+  const p = geometry.getAttribute('position');
+  const c = geometry.getAttribute('color');
+  const fog = new Color(atmosphereAt(courseDefinition('pescadero'), 2500).color);
+  let seen = 0;
+  for (let i = 0; i < p.count; i++) {
+    if (p.getX(i) < -650 && Math.abs(p.getZ(i)) < 100 && p.getY(i) < 0) {
+      expect(c.getX(i)).toBeCloseTo(fog.r, 5);
+      expect(c.getY(i)).toBeCloseTo(fog.g, 5);
+      expect(c.getZ(i)).toBeCloseTo(fog.b, 5);
+      seen++;
+    }
+  }
+  expect(seen).toBeGreaterThanOrEqual(9);
 });

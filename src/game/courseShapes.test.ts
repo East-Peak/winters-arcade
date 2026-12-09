@@ -92,10 +92,25 @@ it('applies taper only on the final criterium lap, including lap 40', () => {
   expect(helpTaper(tapered, 40 * track.length)).toBe(0);
 });
 
-// TODO: Decide point-to-point race semantics. Recommend one traversal (laps = 1),
-// hide the lap control, and reject multiple laps rather than teleporting back to the start.
-it.skip('offers one traversal and no lap selector for a point-to-point event', () => {
+it('offers one traversal and no lap selector for a point-to-point event', () => {
   const { course, output } = compileShape('point-to-point');
   expect(course.laps).toBe(1);
   expect(output['report.md']).not.toMatch(/\| [23] laps \|/);
+});
+
+it('rejects repeated point-to-point passes at the production adapter', () => {
+  expect(() => compileShape('point-to-point', 2)).toThrow(/one pass/);
+});
+
+it.each([1, 2, 40])('rings once when the leader starts the final lap of %i', (laps) => {
+  const { track } = compileShape('criterium', laps);
+  let race = createRace(track, sixRiders(track));
+  const line = (laps - 1) * track.length;
+  race = { ...race, riders: race.riders.map((r, i) => ({ ...r, s: line - 0.01 - i * 10 })) };
+  race = stepRace(race, { steer: 0, action: false }, track);
+  expect(race.events.filter((e) => e.type === 'finalLapBell')).toHaveLength(1);
+  for (let i = 0; i < 120; i++) {
+    race = stepRace(race, { steer: 0, action: false }, track);
+    expect(race.events.filter((e) => e.type === 'finalLapBell')).toHaveLength(0);
+  }
 });

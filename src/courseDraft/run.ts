@@ -97,7 +97,11 @@ export function runDraft(input: RunInput): Record<string, string> {
             'Game distance is 1:1 with real distance. Corners use local circular arcs with target speeds; opposing directions use separated lanes. No circuit-closure bend is applied.',
           ]
         : lengthRuleLines(draft.lengthened),
-      races: { finishGameM: draft.finish.gameM, climbName: finishClimb?.name },
+      races: {
+        onePass: draft.shape === 'point-to-point',
+        finishGameM: draft.finish.gameM,
+        climbName: finishClimb?.name,
+      },
       ...(baseline && input.baseline && { baseline, baselineName: input.baseline.name }),
     }),
     'review.html': renderReview({

@@ -1,3 +1,4 @@
+import type { CourseRules } from '../game/courseRules';
 import { seasonTitle } from './seasonTitle';
 import { boardRows } from './board';
 import type { Result } from '../game/race';
@@ -13,7 +14,7 @@ import { createPressGate, PRESS_SETTLE_MS } from './pressGate';
 export const REPLAY_GRACE_MS = PRESS_SETTLE_MS;
 
 /** A course on the title screen: what it is called and says of itself. */
-export interface CourseChoice {
+export interface CourseChoice extends CourseRules {
   readonly id: CourseId;
   /** The event it is offered under: courses naming the same event are one row, told apart by their variant. Absent: a row of its own. */
   readonly event?:

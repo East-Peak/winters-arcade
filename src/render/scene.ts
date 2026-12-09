@@ -43,6 +43,7 @@ import { backdropGeometry, buildBackdrop } from './backdrop';
 import { PALETTE } from './palette';
 import { buildBanner, buildProps, type BaleLook } from './props';
 import { HEMISPHERE, SUN } from './lighting';
+import { atmosphereAt } from './pescaderoLook';
 import type { Traffic } from './traffic';
 import { buildPrimeBand, buildRoad } from './roadMesh';
 import { createTerrainField } from './terrainField';
@@ -204,8 +205,9 @@ export class GameScene {
   private readonly sky = skyDome();
   /** The far ridges and clouds: beyond the fog, carried with the camera like the sky. */
   private readonly backdrop = buildBackdrop();
+  private readonly sun = new DirectionalLight(SUN.color, SUN.intensity);
   /** The blend of valley and hills the backdrop is drawn at, in sixteenths. */
-  private backdropStep = 0;
+  private backdropStep = '';
   private zones: SceneryTable;
   private readonly riders: RiderActor[] = [];
   /** Which riders are drawn in full (`riderLod.ts`); the rest are in the far pack. */
@@ -288,9 +290,8 @@ export class GameScene {
     this.scene.add(this.sky, this.backdrop);
 
     this.scene.add(new HemisphereLight(HEMISPHERE.sky, HEMISPHERE.ground, HEMISPHERE.intensity));
-    const sun = new DirectionalLight(SUN.color, SUN.intensity);
-    sun.position.set(...SUN.direction);
-    this.scene.add(sun);
+    this.sun.position.set(...SUN.direction);
+    this.scene.add(this.sun);
 
     this.loadCourse(track);
 
@@ -969,7 +970,7 @@ export class GameScene {
         this.camera.updateProjectionMatrix();
       }
       this.sky.position.copy(this.camera.position);
-      this.setBackdrop(hillsShare(this.zones, locate(track, this.fly.x, this.fly.z).s));
+      this.setAtmosphere(track, locate(track, this.fly.x, this.fly.z).s);
       this.backdrop.position.set(this.fly.x, this.fly.y * 0.7, this.fly.z);
     } else if (player) {
       const cam = this.options.look?.cam;
@@ -1002,7 +1003,7 @@ export class GameScene {
         this.camera.updateProjectionMatrix();
       }
       this.sky.position.copy(this.camera.position);
-      this.setBackdrop(hillsShare(this.zones, player.s));
+      this.setAtmosphere(track, player.s);
       // The ridges keep their distance but not all the camera's height: climbing still shows the world fall away.
       this.backdrop.position.set(
         this.camera.position.x,
@@ -1133,14 +1134,34 @@ export class GameScene {
     );
   }
 
-  /** Swaps the far country's shape when the road has moved a sixteenth of the way from valley to hills. */
-  private setBackdrop(share: number): void {
+  /** The same atmosphere follows either the rider or the inspection camera. */
+  private setAtmosphere(track: Track, s: number): void {
+    const air = atmosphereAt(track.course, s);
+    const fog = this.scene.fog as Fog;
+    fog.color.setHex(air.color);
+    fog.near = air.near;
+    fog.far = air.far;
+    this.sun.intensity = SUN.intensity * air.sun;
+    this.setBackdrop(
+      hillsShare(this.zones, s),
+      air.coast,
+      track.course.id === 'pescadero' ? toWorld(track, 2500, 0).heading - Math.PI / 2 : undefined,
+    );
+  }
+
+  /** Cache the horizon in small steps; only the seaward half lowers into a flat blue horizon. */
+  private setBackdrop(share: number, sea = 0, bearing?: number): void {
     const step = Math.round(share * 16);
-    if (step === this.backdropStep) return;
-    this.backdropStep = step;
+    const coast = Math.round(sea * 32);
+    const key = `${step}|${coast}|${bearing ?? ''}`;
+    if (key === this.backdropStep) return;
+    this.backdropStep = key;
     const mesh = this.backdrop.children[0] as Mesh;
     mesh.geometry.dispose();
-    mesh.geometry = backdropGeometry(step / 16);
+    mesh.geometry = backdropGeometry(
+      step / 16,
+      bearing === undefined ? undefined : { amount: coast / 32, bearing },
+    );
   }
 
   dispose(): void {

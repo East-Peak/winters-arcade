@@ -238,6 +238,8 @@ export function createRaceReactions(track: Track): RaceReactions {
           effects: [sound('kom')],
           popups: [say('kom', 'race', 0, komPopup(event.boost), 'good')],
         };
+      case 'finalLapBell':
+        return { effects: [sound('bell')], popups: [] };
       case 'primeAhead':
         // The bell is the course strip's to say ("PRIME IN 300 m"): no pop-up over the road. The
         // surprise prime, which nothing else announces, also rings an audible bell.

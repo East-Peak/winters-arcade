@@ -34,8 +34,18 @@ proofs for arbitrary intersecting routes.
 
 Criteriums receive only the automatic finish piece; explicit supported overrides
 can add primes or cups. They receive no automatic road-race kite, feed, or pads.
-Lap bell/countdown behavior and point-to-point lap selection remain outside this
-compiler change. Their existing game/UI integration is still owed.
+The adapter carries `kind` and `shape` onto the runtime course without changing
+legacy definitions. Point-to-point races require one pass; the adapter and race
+creation reject other lap settings. Title choices carry the same optional shape
+metadata to hide lap controls and ignore remembered or direct lap settings.
+
+Criteriums use the existing lap readout slot for laps to go, including the current
+lap (zero at the finish). One `finalLapBell` race event fires when the physical
+leader, including the player when leading, crosses into the final lap. It is
+latched for the race, so trailing crossings and lead changes do not ring again.
+A one-lap criterium rings on the first racing step of its rolling start. The app
+routes this event to the existing bell cue, with no new sound file or popup.
+Courses without this metadata retain their existing road-race behavior.
 
 `fresh.test.ts` recompiles both shipped GPX road courses in memory and compares
 `game.json` and `road.json` against the checked-in bytes. Never regenerate those

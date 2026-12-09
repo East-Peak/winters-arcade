@@ -2,12 +2,13 @@
   "generator": "course-draft/1",
   "inputs": {
     "routeSha256": "15d376b96b4401223a5aa7fd229e8a7fc00ba88949217790a581b7ed367733ee",
-    "courseSha256": "cba10301d0b4f84288fb5113c8a961e1ca98284efb20bc3a0945fb8f1620dd1d"
+    "courseSha256": "4a99f9561b16bc59182637c3d9de1d9c029749519acb39b541d0d218e09d5cf7"
   },
   "id": "pescadero",
   "event": {
     "name": "Pescadero Coastal Classic",
     "promoter": "Alto Velo",
+    "promoterArticle": "",
     "place": "Pescadero, CA",
     "since": "",
     "link": "https://www.altovelo.org/pescadero-rr"

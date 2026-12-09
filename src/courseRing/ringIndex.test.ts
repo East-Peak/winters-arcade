@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import saved from '../../courses-src/pescadero/out/ring.json';
+import saved from '../../courses-src/cherry-pie/out/ring.json';
 import { COURSE_IDS } from '../track/courses';
 import { ringIndex } from './ringIndex';
 import { runRings } from './run';
@@ -61,7 +61,8 @@ it('returns generated route rings for uncompiled ids while preserving shipped ro
     source: 'route',
   });
   expect(ringFor('winters', { winters: ring }).lapM).not.toBe(1200);
-  expect(ringFor('pescadero')).toEqual(saved);
+  expect(ringFor('cherry-pie')).toEqual(saved);
+  expect(ringFor('pescadero').source).toBe('compiled');
   expect(() => ringFor('missing', {})).toThrow(/unknown course/);
   expect(() => ringFor('constructor', {})).toThrow(/unknown course/);
 });

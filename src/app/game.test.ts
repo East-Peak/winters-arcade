@@ -26,6 +26,7 @@ const tracks = {
   slice: loadTrack('slice'),
   winters: loadTrack('winters'),
   berkeley: loadTrack('berkeley'),
+  pescadero: loadTrack('pescadero'),
 };
 const track = tracks.slice;
 const steady: Control = { steer: 0, action: false };
@@ -37,6 +38,7 @@ function rig(
     empty?: boolean;
     holdAudio?: boolean;
     laps?: number;
+    pointToPoint?: CourseId;
     onFeedback?: () => void;
   } = {},
 ) {
@@ -107,10 +109,11 @@ function rig(
   const bodyLog: string[] = [];
   const deps: GameDeps = {
     touch: false,
-    courses: (['winters', 'slice', 'berkeley'] as const).map((id) => ({
+    courses: (['winters', 'slice', 'berkeley', 'pescadero'] as const).map((id) => ({
       id,
+      ...(opts.pointToPoint === id && { shape: 'point-to-point' as const }),
       labels: tracks[id].course.labels,
-      laps: lapChoices(id),
+      laps: opts.pointToPoint === id ? [1, 2, 3] : lapChoices(id),
       defaultLaps: tracks[id].course.laps,
     })),
     initialCourse: 'slice',
@@ -839,7 +842,12 @@ describe('the course picked', () => {
     game.showTitle();
     expect(game.course).toBe('slice');
     expect(handlers.screen?.selected()).toBe('slice');
-    expect(handlers.screen?.courses.map((c) => c.id)).toEqual(['winters', 'slice', 'berkeley']);
+    expect(handlers.screen?.courses.map((c) => c.id)).toEqual([
+      'winters',
+      'slice',
+      'berkeley',
+      'pescadero',
+    ]);
   });
 
   it('makes the world the picked course before the race is made on it', () => {
@@ -970,14 +978,19 @@ describe('the number of laps', () => {
     game.showTitle();
     expect(game.laps).toBe(1);
     expect(handlers.screen?.laps?.()).toBe(1);
-    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([[1, 2, 3], [1], [1, 2, 3]]);
+    expect(handlers.screen?.courses.map((c) => c.laps)).toEqual([
+      [1, 2, 3],
+      [1],
+      [1, 2, 3],
+      [1, 2, 3],
+    ]);
   });
 
-  it('gives a course its own default until the player picks: Berkeley over two laps, the rest one', () => {
+  it('gives a course its own default until the player picks: Berkeley and Pescadero over two laps, the rest one', () => {
     const { game, log, handlers } = rig();
     game.showTitle();
     expect(handlers.screen?.lapsChosen?.()).toBe(false);
-    expect(handlers.screen?.courses.map((c) => c.defaultLaps)).toEqual([1, 1, 2]);
+    expect(handlers.screen?.courses.map((c) => c.defaultLaps)).toEqual([1, 1, 2, 2]);
     handlers.screen?.onStart('berkeley');
     expect(game.laps).toBe(2);
     expect(log).toContain('activate:berkeley:2');
@@ -1088,4 +1101,25 @@ describe('the feedback button and the race seed', () => {
     r.handlers.pause?.onQuit();
     expect(r.game.seed).toBe(first + 1);
   });
+});
+
+it('ignores remembered laps and direct lap settings for a point-to-point course', () => {
+  const { game, handlers, log } = rig({ pointToPoint: 'slice', laps: 3 });
+  game.showTitle();
+  expect(handlers.screen?.laps?.()).toBe(1);
+  handlers.screen?.onLaps?.(2);
+  expect(log).not.toContain('laps:2');
+  handlers.screen?.onStart('slice');
+  expect(game.laps).toBe(1);
+});
+
+it('checks lap settings against the highlighted course before the preview timer fires', () => {
+  const { game, handlers, log } = rig({ pointToPoint: 'slice' });
+  game.showTitle();
+  handlers.screen?.onHighlight?.('winters');
+  handlers.screen?.onLaps?.(3);
+  expect(log).toContain('laps:3');
+  handlers.screen?.onHighlight?.('slice');
+  handlers.screen?.onLaps?.(2);
+  expect(log).not.toContain('laps:2');
 });

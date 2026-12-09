@@ -71,6 +71,7 @@ export interface Moto {
 }
 
 export type RaceEvent =
+  | { readonly type: 'finalLapBell' }
   /**
    * A bottle was handed up; `boost` is false when the rider was already at the carry limit. `bag`
    * is what the race's musette held, said only on a course with wild cards.
@@ -145,6 +146,7 @@ export interface Pickup {
 export type ContextAction = 'attack' | 'none';
 
 export interface Race {
+  readonly finalLapBellRung?: boolean;
   /** The wind this race is ridden in: one wind for the whole race. */
   readonly wind: Wind;
   /** The wild cards drawn for this race (the same for every rider); none on a course with none. */

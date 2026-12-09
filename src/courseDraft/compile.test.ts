@@ -204,3 +204,10 @@ describe('hand overrides', () => {
     ).toThrow(/climb:nowhere:foot/);
   });
 });
+
+it('carries an explicit empty promoter article into the draft', () => {
+  const event = { ...source.event, promoterArticle: '' as const };
+  expect(compileDraft({ source: { ...source, event }, road, hashes }).event).toMatchObject({
+    promoterArticle: '',
+  });
+});

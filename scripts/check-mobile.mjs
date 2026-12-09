@@ -2146,7 +2146,37 @@ async function runProfile(browser, url, profile) {
       `${before.length} created before tap: [${before.join(', ')}] (a closed one is the synth library's import-time probe)`,
     );
     await shot('1-title');
-    if (!playthrough) return;
+    if (!playthrough) {
+      // Every event can change the options row and footer; check each actual registered event.
+      const eventCount = await page.locator('.title-card .btn.choice').count();
+      for (let i = 0; i < eventCount; i++) {
+        const name = await page
+          .locator('.title-card .btn.choice.selected .choice-name')
+          .innerText();
+        await checkScreenFit(page, scope, `title: ${name}`, insets, fontNote);
+        const covered = await page.evaluate(() => {
+          const text = [...document.querySelectorAll('.title-card .wind-line, .title-card .fine')];
+          const options = [...document.querySelectorAll('.title-card .laps .btn')];
+          return text.some((element) => {
+            const a = element.getBoundingClientRect();
+            return options.some((option) => {
+              const b = option.getBoundingClientRect();
+              return (
+                b.width > 0 &&
+                b.height > 0 &&
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+              );
+            });
+          });
+        });
+        ledger.check(!covered, scope, `title: ${name} options clear of footer`);
+        await shot(`1-title-event-${i + 1}`);
+        // Arrows change the pick without starting the race, unlike tapping an event.
+        await page.keyboard.press('ArrowDown');
+      }
+      return;
+    }
 
     // ---- Play ----
     const box = await start.boundingBox();
@@ -2657,7 +2687,11 @@ async function runProfile(browser, url, profile) {
 
 await withBrowserAndServer(
   async ({ browser, url }) => {
-    const profiles = PROFILES.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
+    // Safari's bars can leave only 300 px of height. Check its title as well as its race HUD.
+    const titleProfiles = playthrough
+      ? PROFILES
+      : [...PROFILES, { ...LAYOUTS[0], name: 'iPhone 13 short landscape' }];
+    const profiles = titleProfiles.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
     for (const profile of profiles) {
       console.log(`\n== ${profile.name} ==`);
       if (bubbleOnly) {

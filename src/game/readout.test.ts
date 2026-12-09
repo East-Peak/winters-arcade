@@ -182,3 +182,35 @@ describe('place agrees everywhere', () => {
     expect(me.place).toBe(2);
   });
 });
+
+describe('Pescadero KOM countdown', () => {
+  const pescadero = loadTrack('pescadero');
+  const race = createRace(pescadero, sixRiders(pescadero));
+  const at = (s: number) =>
+    raceReadout(
+      {
+        ...race,
+        riders: race.riders.map((r, i) => (i === 0 ? { ...r, s } : r)),
+      },
+      pescadero,
+    ).toKom;
+
+  it('places the KOM at the second Stage Road climb end', () => {
+    expect(pescadero.course.pieces.find((p) => p.kind === 'kom')).toMatchObject({ at: 1470 });
+    expect(
+      pescadero.course.sectors.find((s) => s.name === 'stage-road-second-climb')?.gameEnd,
+    ).toBe(1470);
+  });
+
+  it.each([
+    [700, 770],
+    [1170, 300],
+    [1469, 1],
+    [1470, 0],
+    [1471, 7579],
+    [9050, 0],
+    [9051, null],
+  ])('at %s m shows %s m to the next KOM', (s, expected) => {
+    expect(at(s!)).toBe(expected);
+  });
+});

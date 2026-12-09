@@ -12,6 +12,17 @@ export function buildCompiledTrack(
   game: GameCourseData,
   config: TrackConfig,
 ): Track {
+  if (game.shape === 'point-to-point' && config.course.laps !== 1)
+    throw new RangeError('point-to-point races require one pass');
+  if (game.shape || game.kind)
+    config = {
+      ...config,
+      course: {
+        ...config.course,
+        ...(game.shape && { shape: game.shape }),
+        ...(game.kind && { kind: game.kind }),
+      },
+    };
   if (!game.geometry) return buildTrack(road.points, config);
   validateCourse(config.course);
   const sectors = config.course.sectors;

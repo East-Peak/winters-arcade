@@ -41,6 +41,44 @@ const EAST_BAY_OAKS: ZoneRecipe = recipe({
   backdrop: 'hills',
 });
 
+/** Cool, shaded redwood groves on the climbs and inland descents. */
+const PESCADERO_FOREST: ZoneRecipe = recipe({
+  id: 'pescadero-forest',
+  ground: 'redwoodFloor',
+  trees: { density: 1.6, mix: { redwood: 12, riparian: 1 } },
+  rows: {},
+  scrub: 0.5,
+  shoulder: { color: 0xb8a88f, out: 6.5 },
+  roadside: [],
+  backdrop: 'hills',
+});
+
+/** Green coastal farms; the ocean is drawn by the water pass. */
+const PESCADERO_FARMLAND: ZoneRecipe = recipe({
+  id: 'pescadero-farmland',
+  ground: 'coastalFields',
+  trees: { density: 0.15, mix: { riparian: 2, valleyOak: 1 }, spring: true },
+  rows: {},
+  relief: { mult: 0.35, reach: 250 },
+  shoulder: { color: 0xb9aa98, out: 8.5 },
+  roadside: [
+    { id: 'wire-fence', every: 18, side: 0, lateral: 11 },
+    { id: 'home', every: 0, side: -1, lateral: 25, at: [18, 70, 130] },
+    { id: 'home', every: 0, side: 1, lateral: 27, at: [42, 105, 175] },
+    { id: 'barn', every: 0, side: 1, lateral: 44, at: [250] },
+  ],
+  backdrop: 'valley',
+});
+
+const PESCADERO_WOODED = new Set([
+  'stage-road-first-climb',
+  'stage-road-descent',
+  'stage-road-second-climb',
+  'pescadero-road',
+  'haskins-hill',
+  'loma-mar-descent',
+]);
+
 /*
  * The full lap, from the open-map study of the real roads (OpenStreetMap and the USDA cropland
  * layer, late August). Zones are cut at game meters, read from the study's row-per-100-m data; a
@@ -490,6 +528,17 @@ const WINTERS: readonly { readonly to: number; readonly recipe: ZoneRecipe }[] =
 
 /** The scenery table of a course; a course with no table here is one zone of today's look. */
 export function sceneryFor(course: CourseDefinition): SceneryTable {
+  if (course.id === 'pescadero') {
+    return makeTable(
+      course.sectors.map((sector) => ({
+        from: sector.gameStart,
+        to: sector.gameEnd,
+        recipe: PESCADERO_WOODED.has(sector.name) ? PESCADERO_FOREST : PESCADERO_FARMLAND,
+      })),
+      undefined,
+      course.loop !== undefined,
+    );
+  }
   if (course.id === 'berkeley') {
     return makeTable(
       [{ from: 0, to: lapLength(course), recipe: EAST_BAY_OAKS }],

@@ -2,7 +2,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PICKER_ORDER, courseDefinition, lapChoices, pickerEvent } from '../track';
 import type { CourseId } from '../track/course';
-import { titleScreen, type ScreenHandlers } from './screens';
+import { titleScreen as mainTitleScreen, type ScreenHandlers } from './screens';
+const titleScreen = (handlers: ScreenHandlers): HTMLElement => {
+  const screen = mainTitleScreen(handlers);
+  screen.querySelector<HTMLButtonElement>('[data-menu-id="single-race"]')?.click();
+  return screen;
+};
 import { trackKeys, PRESS_SETTLE_MS } from './pressGate';
 
 const game = (picked: CourseId = 'winters'): ScreenHandlers => ({
@@ -208,4 +213,90 @@ it('renders revival banners and non-loop tags from the presentation model', () =
     jump(s, id);
     expect(s.querySelectorAll('.race-tag')).toHaveLength(2);
   }
+});
+
+it('shows Pescadero as playable and starts its two-lap race', () => {
+  const h = game();
+  const s = titleScreen(h);
+  jump(s, 'pescadero-coastal-classic');
+  expect(s.querySelector('.race-badge')?.textContent).toBe('PLAYABLE');
+  click(s, '.race-play');
+  expect(h.onStart).toHaveBeenCalledWith('pescadero');
+  expect(h.onLaps).toHaveBeenCalledWith(2);
+});
+it('uses course rules to hide lap choices and ignore digits for point-to-point races', () => {
+  const h = game();
+  h.courses = h.courses.map((c) => ({ ...c, shape: 'point-to-point' }));
+  const s = titleScreen(h);
+  document.body.append(s);
+  expect(s.querySelectorAll('.lap-choice')).toHaveLength(0);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));
+  click(s, '.race-play');
+  expect(h.onLaps).toHaveBeenCalledWith(1);
+});
+
+it('opens on the menu, supports keyboard selection and preserves the picker on back', () => {
+  const h = game();
+  const s = mainTitleScreen(h);
+  document.body.append(s);
+  expect(s.classList.contains('menu-visible')).toBe(true);
+  const key = (key: string) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+  key('ArrowUp');
+  expect(s.querySelector('[data-menu-id="bike-shop"]')?.getAttribute('aria-current')).toBe('true');
+  key(' ');
+  expect(s.querySelector('.menu-status')?.textContent).toBe('Coming soon');
+  expect(h.onStart).not.toHaveBeenCalled();
+  key('s');
+  key('Enter');
+  expect(s.classList.contains('menu-visible')).toBe(false);
+  jump(s, 'pescadero-coastal-classic');
+  key('Escape');
+  expect(s.classList.contains('menu-visible')).toBe(true);
+  key('Enter');
+  expect(name(s)).toBe('Pescadero');
+  key('Enter');
+  expect(h.onStart).toHaveBeenCalledWith('pescadero');
+  click(s, '.race-menu');
+  expect(s.classList.contains('menu-visible')).toBe(true);
+});
+it('does not consume footer, dialog, modified or repeated keys on the menu', () => {
+  const h = game();
+  const s = mainTitleScreen(h);
+  document.body.append(s);
+  s.querySelector('a')!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+  );
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }));
+  expect(s.classList.contains('menu-visible')).toBe(true);
+  expect(h.onStart).not.toHaveBeenCalled();
+});
+it('restores menu focus, keeps coming-soon clicks harmless and remembers the picker without storage', () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('Unavailable');
+  });
+  const h = game();
+  const s = mainTitleScreen(h);
+  document.body.append(s);
+  click(s, '[data-menu-id="campaign"]');
+  expect(s.querySelector('.menu-status')?.textContent).toBe('Coming soon');
+  expect(s.classList.contains('menu-visible')).toBe(true);
+  click(s, '[data-menu-id="single-race"]');
+  jump(s, 'berkeley-hills-road-race');
+  click(s, '.race-menu');
+  expect(document.activeElement?.getAttribute('data-menu-id')).toBe('single-race');
+  click(s, '[data-menu-id="single-race"]');
+  expect(name(s)).toBe('Berkeley Hills');
+  expect(h.onStart).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
+});
+it('never restores multiple laps for a point-to-point course', () => {
+  const h = game();
+  h.courses = h.courses.map((c) => ({ ...c, shape: 'point-to-point' }));
+  h.laps = () => 3;
+  h.lapsChosen = () => true;
+  const s = titleScreen(h);
+  click(s, '.race-play');
+  expect(h.onLaps).toHaveBeenCalledWith(1);
 });

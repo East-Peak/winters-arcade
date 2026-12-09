@@ -266,6 +266,7 @@ export const NEAR_TREE_REACH: Readonly<Partial<Record<TreeKind, number>>> = {
   valleyOak: 35,
   foothillOak: 35,
   grayPine: 35,
+  redwood: 35,
   riparian: 35,
   windbreak: 35,
   silverSnag: 35,

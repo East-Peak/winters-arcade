@@ -166,6 +166,19 @@ export function treeLump(
   const look = (spring && SPRING_LOOKS[kind]) || LOOKS[kind];
   const c: Ctx = { lump, tint: look.tints[variant], trunk: look.trunk, seed, near };
   switch (kind) {
+    case 'redwood':
+      limb(
+        c,
+        [
+          [0, 0, 0],
+          [0, 12, 0],
+          [0, 26, 0],
+        ],
+        [0.85, 0.55, 0.18],
+      );
+      clump(c, [0, 19, 0], 3.5, 6, 0, 0.12);
+      clump(c, [0, 26, 0], 2.5, 6, 1, 0.1);
+      break;
     case 'valleyOak':
       // Broad and round-topped on a thick short trunk that forks; a wide spreading crown of seven clumps.
       trunkAndLimbs(
@@ -361,6 +374,19 @@ export function treeDistantLump(
       [r, r * 0.6],
     );
   switch (kind) {
+    case 'redwood':
+      limb(
+        c,
+        [
+          [0, 0, 0],
+          [0, 12, 0],
+          [0, 26, 0],
+        ],
+        [0.85, 0.55, 0.18],
+      );
+      clump(c, [0, 19, 0], 3.5, 6, 0, 0.12);
+      clump(c, [0, 26, 0], 2.5, 6, 1, 0.1);
+      break;
     case 'valleyOak':
       trunk(5, 0.8);
       clump(c, [0, 6.3, 0], 5.6, 3.2, 0);
