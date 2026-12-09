@@ -1,28 +1,33 @@
 import { el } from './dom';
 
-/** One row of boost pips (alight, in hand, empty) and the stack count. */
+/** One row of matches (burning, ready, spent) and the stack count. */
 export function createPips() {
   const pips = el('div', 'hud-pips');
   const stack = el('b', 'hud-stack');
   // The time-left bar sits under the pips and is as wide as the row; it always takes its height.
   const left = el('i', 'hud-boostleft');
   const cell = el('div', 'hud-pipcell', pips, left);
+  cell.setAttribute('role', 'img');
+  cell.title = 'Matches';
   return {
     cell,
     stack,
     /** Shows the bar at `percent` (a whole number; 0 hides it), blinking when `ending`. */
     setLeft(percent: number, ending: boolean): void {
+      cell.style.setProperty('--match-left', String(percent / 100));
       left.style.transform = `scaleX(${percent / 100})`;
       left.classList.toggle('burning', percent > 0);
       left.classList.toggle('ending', percent > 0 && ending);
     },
     set(boosts: number, slots: number, burning: number): void {
-      // Burning boosts sit at the head of the row, alight; then what is in hand; then empty slots.
-      pips.replaceChildren(
-        ...Array.from({ length: slots }, (_, i) =>
-          el('u', i < burning ? 'lit' : i < burning + boosts ? '' : 'spent'),
-        ),
-      );
+      // Keep nodes stable: stacking lights only the new match, without replaying old strikes.
+      while (pips.children.length < slots) pips.append(el('u'));
+      while (pips.children.length > slots) pips.lastElementChild?.remove();
+      [...pips.children].forEach((match, i) => {
+        const state = i < burning ? 'lit' : i < burning + boosts ? '' : 'spent';
+        if (match.className !== state) match.className = state;
+      });
+      cell.setAttribute('aria-label', `Matches: ${boosts} ready, ${burning} burning`);
       stack.textContent = burning > 1 ? `×${burning}` : '';
     },
   };

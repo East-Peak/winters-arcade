@@ -115,7 +115,7 @@ describe('headline: the strip word for what is coming', () => {
   it('a pad is announced to a rider who carries a boost, and only to that rider', () => {
     expect(headline({ call: null, padIn: 84, boosts: 1 })).toEqual({
       kind: 'pad',
-      label: 'BOOST ZONE IN',
+      label: 'MATCH ZONE IN',
       value: '80 m',
     });
     expect(headline({ call: null, padIn: 84, boosts: 0 })).toEqual({ kind: 'dist' });
@@ -124,7 +124,7 @@ describe('headline: the strip word for what is coming', () => {
   it('on the pad, the rider with a boost is told to light it and what it is worth', () => {
     expect(headline({ call: null, padIn: null, onPad: true, boosts: 1 })).toEqual({
       kind: 'pad',
-      label: 'BOOST NOW',
+      label: 'BURN A MATCH',
       value: 'LASTS 1.5x',
     });
     expect(headline({ call: null, padIn: null, onPad: true, boosts: 0 })).toEqual({ kind: 'dist' });

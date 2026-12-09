@@ -3,7 +3,7 @@ import { TUNING } from '../sim/tuning';
 import { COPY } from './copy';
 import { el } from './dom';
 import { createLegs, createPips } from './hudPresentation';
-import { bottleIcon, komIcon } from './readouts/icons';
+import { bottleIcon, komIcon, matchbookIcon } from './readouts/icons';
 
 const words = COPY.howToCard;
 const dot = () => el('i', 'howto-rider');
@@ -40,7 +40,7 @@ export function raceCraft(course?: CourseId): HTMLElement {
   const inventory = createPips();
   inventory.set(0, TUNING.effort.maxMatches, TUNING.effort.maxStack);
   const boost = el('div', '', el('div', 'howto-inventory', inventory.cell, inventory.stack));
-  const has = (kind: 'pad' | 'feed' | 'prime' | 'kom') =>
+  const has = (kind: 'pad' | 'feed' | 'prime' | 'kom' | 'cup') =>
     course !== undefined && pieces(courseDefinition(course), kind).length > 0;
   if (has('pad'))
     boost.append(
@@ -66,6 +66,10 @@ export function raceCraft(course?: CourseId): HTMLElement {
   if (has('kom')) {
     rewards.append(komIcon());
     rewardLabels.push(words.kom);
+  }
+  if (has('cup')) {
+    rewards.append(matchbookIcon());
+    rewardLabels.push('Matchbooks');
   }
   rewards.append(el('span', 'howto-feed-arrow', '→'), el('div', 'hud-pips', el('u')));
   const lessons = [

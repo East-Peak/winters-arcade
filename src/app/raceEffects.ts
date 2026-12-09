@@ -185,7 +185,7 @@ export function createRaceReactions(track: Track): RaceReactions {
                 'pickup',
                 'race',
                 event.rider,
-                `${nameOf(race, event.rider, 'Someone')} took the espresso!`,
+                `${nameOf(race, event.rider, 'Someone')} took the matchbook`,
                 'cool',
               ),
             ],

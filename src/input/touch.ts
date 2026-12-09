@@ -401,10 +401,12 @@ export function createTouchControls(root: HTMLElement, options: TouchOptions = {
       return s;
     },
     setAction(next) {
-      actionRing.textContent = next ?? '—';
+      const word = next === 'BOOST' || next === 'ATTACK' ? 'BURN A MATCH' : next;
+      actionRing.textContent = word ?? '—';
+      actionEl.classList.toggle('wa-match', word === 'BURN A MATCH');
       actionEl.classList.toggle('wa-disabled', next === null);
       actionEl.setAttribute('aria-disabled', String(next === null));
-      actionEl.setAttribute('aria-label', next ?? 'Nothing to do');
+      actionEl.setAttribute('aria-label', word ?? 'Nothing to do');
       model.setActionEnabled(next !== null);
     },
     setVisible(visible) {

@@ -140,7 +140,7 @@ function rig(
       log.push(`race:new:${races}:${course}`);
       const fresh = createRace(tracks[course]);
       if (!opts.empty) return { ...fresh, time: 0 };
-      // A rider with no boosts in hand, for the "No boosts left" reminder.
+      // A rider with no boosts in hand, for the "No matches left" reminder.
       const [me, ...rest] = fresh.riders;
       if (!me) return fresh;
       return { ...fresh, riders: [{ ...me, effort: { ...me.effort, matches: 0 } }, ...rest] };
@@ -621,13 +621,13 @@ describe('pause', () => {
 });
 
 describe('how the controller drives the effects and the words', () => {
-  it('reminds "No boosts left" on a press with nothing to burn (the check runs before the step)', () => {
+  it('reminds "No matches left" on a press with nothing to burn (the check runs before the step)', () => {
     const r = rig({ empty: true });
     r.game.showTitle();
     r.game.start();
     r.clear();
     r.game.step({ steer: 0, action: true });
-    expect(r.log).toEqual(['popup:No boosts left@777']);
+    expect(r.log).toEqual(['popup:No matches left@777']);
   });
 
   it('does the events of a step before the coaching checks: the pop-ups come in that order', () => {

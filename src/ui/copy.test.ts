@@ -94,7 +94,7 @@ describe('the reward pop-ups say what the rider really got', () => {
     expect(bottlePopup(false)).toBe(POPUPS.grabFull);
     expect(komPopup(true)).toBe(POPUPS.kom);
     expect(komPopup(false)).toBe(POPUPS.komFull);
-    expect(bottlePopup(false)).not.toContain('boost');
-    expect(komPopup(false)).not.toContain('boost');
+    expect(bottlePopup(false)).not.toContain('match');
+    expect(komPopup(false)).not.toContain('match');
   });
 });

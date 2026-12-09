@@ -103,3 +103,17 @@ export function motoIcon(): SVGSVGElement {
     }),
   );
 }
+
+/** Open matchbook: paper cover, striker, three red-headed matches. */
+export function matchbookIcon(): SVGSVGElement {
+  return svg(
+    'svg',
+    { viewBox: '0 0 16 16', class: 'wr-glyph wr-matchbook' },
+    svg('rect', { x: 1, y: 1, width: 14, height: 14, rx: 1, fill: '#fff6dd', stroke: '#1d1b22' }),
+    ...[4, 8, 12].flatMap((x) => [
+      svg('path', { d: `M${x - 1} 12l2-8`, stroke: '#ac804e', 'stroke-width': 1.5 }),
+      svg('circle', { cx: x + 1, cy: 4, r: 1.6, fill: '#d8432e' }),
+    ]),
+    svg('rect', { x: 1, y: 12, width: 14, height: 3, fill: '#3a3742' }),
+  );
+}

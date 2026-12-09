@@ -70,7 +70,7 @@ describe('HUD', () => {
     expect(effort.parentElement).toBe(hud.root);
     for (const part of ['.hud-legs', '.hud-boosts', '.hud-hint'])
       expect(effort.querySelector(part), part).not.toBeNull();
-    expect(effort.querySelector('.hud-boosts')!.textContent).toBe('SPACEBOOST');
+    expect(effort.querySelector('.hud-boosts')!.textContent).toBe('SPACEBURN A MATCH');
     expect(effort.querySelector<HTMLElement>('.hud-bar i')!.style.width).toBe('60%');
   });
 
@@ -154,7 +154,7 @@ describe('HUD', () => {
     const hud = createHud();
     const hint = (): string => hud.root.querySelector('.hud-hint')!.textContent ?? '';
     hud.update(base);
-    expect(hint()).toBe('SPACEBOOST');
+    expect(hint()).toBe('SPACEBURN A MATCH');
     hud.update({ ...base, action: 'argue' });
     expect(hint()).toBe('SPACEARGUE');
     hud.update({ ...base, action: 'none' });
@@ -289,7 +289,7 @@ describe('HUD', () => {
       tone: 'cool',
       accent: '#1fa6a0',
     });
-    hud.show({ id: 2, text: 'Boost!', size: 'big' });
+    hud.show({ id: 2, text: 'Match burning', size: 'big' });
     const [toast, big] = [...hud.root.querySelectorAll<HTMLElement>('.popup')];
     expect(toast?.classList.contains('toast')).toBe(true);
     expect(toast?.style.getPropertyValue('--kit')).toBe('#1fa6a0');

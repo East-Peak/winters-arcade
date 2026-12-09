@@ -74,10 +74,10 @@ describe('a scripted race through the callout director', () => {
     );
     race.play(15_000);
     expect(race.shown.length).toBeGreaterThanOrEqual(1);
-    expect(race.shown[0]?.text).toBe('KOM! +1 boost');
+    expect(race.shown[0]?.text).toBe('KOM! +1 match');
     expect(race.mostBigs()).toBe(1);
     // The bottle was held for the spacing and has gone stale: later or expired, not on top.
-    expect(race.shown.map((s) => s.text)).toEqual(['KOM! +1 boost']);
+    expect(race.shown.map((s) => s.text)).toEqual(['KOM! +1 match']);
   });
 
   it('a warning that lands with a reward goes first, and the reward follows it', () => {
@@ -86,7 +86,7 @@ describe('a scripted race through the callout director', () => {
     race.play(5000);
     expect(race.shown.map((s) => s.text)).toEqual([
       'Over the yellow line · close call',
-      'Bottle! Legs up · +1 boost',
+      'Bottle! Legs up · +1 match',
     ]);
     expect(race.mostBigs()).toBe(1);
     expect(race.shown[1]!.at - race.shown[0]!.at).toBeGreaterThanOrEqual(BANNER_MS);
@@ -123,7 +123,11 @@ describe('a scripted race through the callout director', () => {
     race.play(300);
     boost(3);
     race.play(2000);
-    expect(race.shown.map((s) => s.text)).toEqual(['Boost!', 'Double boost!', 'Triple boost!']);
+    expect(race.shown.map((s) => s.text)).toEqual([
+      'Match burning',
+      'Two matches burning',
+      'Three matches burning',
+    ]);
     expect(race.mostBigs()).toBe(1);
   });
 
@@ -164,7 +168,7 @@ describe('the words are the words they always were', () => {
     sittingIn: 'Sitting in · legs coming back',
     closeCall: 'Over the yellow line · close call',
     released: '+1 second · back in the race',
-    pickup: 'Espresso! +1 boost',
+    pickup: 'Matchbook · +1 match',
   } as const;
 
   it.each(Object.entries(TODAY) as [keyof typeof TODAY, string][])('%s says %j', (key, text) => {

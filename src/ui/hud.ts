@@ -59,7 +59,7 @@ export interface Hud {
 }
 
 const ACTION_LABEL: Record<HudState['action'], string> = {
-  attack: 'BOOST',
+  attack: 'BURN A MATCH',
   argue: 'ARGUE',
   none: '—',
 };

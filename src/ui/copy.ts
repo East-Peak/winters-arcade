@@ -78,10 +78,10 @@ export function realRace(about?: CourseAbout): {
 
 /** Where boosts come from, by course: the title's BOOST line says it, so it is true of that course. */
 const BOOST_WHERE: Readonly<Record<CourseId, string>> = {
-  winters: 'the feed, primes, KOM and a few risky cups',
-  slice: 'the feed, KOM and the cups',
-  berkeley: 'the feed, primes, KOM and a few risky cups',
-  pescadero: 'the feed, primes, KOM and a few risky cups',
+  winters: 'the feed, primes, KOM and a few risky matchbooks',
+  slice: 'the feed, KOM and the matchbooks',
+  berkeley: 'the feed, primes, KOM and a few risky matchbooks',
+  pescadero: 'the feed, primes, KOM and a few risky matchbooks',
 };
 
 /** How much longer a boost lit on a launch pad lasts, as the game says it: "1.5x". */
@@ -92,15 +92,15 @@ export const PAD_GAIN = `${GAME.pad.boostScale}x`;
  * phone's card has no room for it, and the strip and the boost pop-up say it in the race.
  */
 const BOOST_ZONES: Readonly<Record<CourseId, string>> = {
-  winters: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
+  winters: ` Lit on orange chevrons, a match lasts ${PAD_GAIN}.`,
   slice: '',
-  berkeley: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
-  pescadero: ` Lit on orange chevrons, a boost lasts ${PAD_GAIN}.`,
+  berkeley: ` Lit on orange chevrons, a match lasts ${PAD_GAIN}.`,
+  pescadero: ` Lit on orange chevrons, a match lasts ${PAD_GAIN}.`,
 };
 
 /** The title's BOOST line for a course, for the keys or for the thumb button. */
 export const boostText = (course: CourseId, touch: boolean): string =>
-  `${touch ? 'The big button.' : 'Space burns a boost.'} Stack up to three. Win them at ${BOOST_WHERE[course]}.${touch ? '' : BOOST_ZONES[course]}`;
+  `${touch ? 'Tap: burn a match.' : 'Space: burn a match.'} Stack up to three. Win them at ${BOOST_WHERE[course]}.${touch ? '' : BOOST_ZONES[course]}`;
 
 export const COPY = {
   music: 'Music',
@@ -129,7 +129,7 @@ export const COPY = {
     push: 'Push',
     steer: 'Steer',
     ease: 'Ease off',
-    boost: 'Boost',
+    boost: 'Burn a match',
     lookBack: 'Look back',
     sound: 'Sound',
     pause: 'Pause',
@@ -147,14 +147,14 @@ export const COPY = {
     holdSteer: 'Hold Steer',
     holdPush: 'Hold Push',
     holdEase: 'Hold Ease',
-    tapBoost: 'Tap Boost',
+    tapBoost: 'Tap: burn a match',
     padGain: PAD_GAIN,
     diagrams: {
       legs: 'Push: depleted Legs; Recover: full Legs',
       draft: 'Leader; sheltered follower',
-      boost: 'Three lit; two empty',
-      pad: 'Orange pad; longer boost',
-      rewards: 'Rewards → boost',
+      boost: 'Three matches burning; two spent',
+      pad: 'Orange pad; longer burn',
+      rewards: 'Rewards → matches',
       yellow: 'Legal side; amber beacon',
       touch: 'Screen control regions',
     },
@@ -264,22 +264,22 @@ export const DQ = {
 
 export const POPUPS = {
   feedAhead: 'Feed zone · keep right for a bottle',
-  grab: 'Bottle! Legs up · +1 boost',
+  grab: 'Bottle! Legs up · +1 match',
   /** Already carrying as many boosts as you can. */
   grabFull: 'Bottle! Legs up',
   missedBottle: 'Missed the bottle',
   /** By how many boosts are alight. */
-  boost: ['Boost!', 'Double boost!', 'Triple boost!'],
-  pickup: 'Espresso! +1 boost',
+  boost: ['Match burning', 'Two matches burning', 'Three matches burning'],
+  pickup: 'Matchbook · +1 match',
   /** The cups ahead have turned to ghosts: the rule keeps them from the rider who leads clear of the field. */
-  cupLeft: 'Clear · cups are for the chasers',
+  cupLeft: 'Clear · matchbooks for the chasers',
   sittingIn: 'Sitting in · legs coming back',
   closeCall: 'Over the yellow line · close call',
   released: `${PENALTY.plus} · back in the race`,
-  kom: 'KOM! +1 boost',
+  kom: 'KOM! +1 match',
   /** Already carrying as many boosts as you can. */
   komFull: 'KOM!',
-  prime: 'PRIME! +1 boost',
+  prime: 'PRIME! +1 match',
   /** Already carrying as many boosts as you can. */
   primeFull: 'PRIME!',
   cleanLine: 'Clean line',
@@ -293,7 +293,7 @@ export const POPUPS = {
   crosswind: 'CROSSWIND · find the shelter',
   empty: 'Legs empty — ease off',
   /** Space with nothing left to burn. */
-  noBoosts: 'No boosts left',
+  noBoosts: 'No matches left',
 } as const;
 
 /** The status line under THE RACE while a move is live (B4): what the field is doing about it. */
@@ -313,9 +313,9 @@ export const allyBlockPopup = (name: string): string => `${name} is blocking for
 
 /** The musette's banners: what was in the bag. A full rack still gets the Legs. */
 export const MUSETTE_POPUPS = {
-  one: 'MUSETTE: ONE BOOST',
+  one: 'MUSETTE: ONE MATCH',
   legs: 'MUSETTE: FULL LEGS',
-  two: 'MUSETTE: TWO BOOSTS',
+  two: 'MUSETTE: TWO MATCHES',
   legsUp: 'MUSETTE: LEGS UP',
 } as const;
 
@@ -341,16 +341,16 @@ export const primePopup = (boost: boolean): string => (boost ? POPUPS.prime : PO
  */
 export const STRIP = {
   primeIn: 'PRIME IN',
-  padAhead: 'BOOST ZONE IN',
+  padAhead: 'MATCH ZONE IN',
   /** On the pad: light it here, and what that is worth. */
-  padOn: 'BOOST NOW',
+  padOn: 'BURN A MATCH',
   padGain: `LASTS ${PAD_GAIN}`,
   /** The pad's tag on the strip's chart. */
-  padTag: 'BOOST ZONE',
+  padTag: 'MATCH ZONE',
 } as const;
 
 /** The boost pop-up, by how many are alight; lit on a launch pad it says what the pad gave. */
 export const boostPopup = (alight: number, onPad: boolean): string => {
-  const base = POPUPS.boost[alight - 1] ?? 'Boost!';
-  return onPad ? `${base} Zone bonus: lasts ${PAD_GAIN}` : base;
+  const base = POPUPS.boost[alight - 1] ?? 'Match burning';
+  return onPad ? `${base} · lasts ${PAD_GAIN}` : base;
 };
