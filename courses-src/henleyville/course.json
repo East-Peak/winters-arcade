@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "id": "henleyville",
+  "units": "miles",
+  "race": {
+    "date": "09-25",
+    "hours": [8, 14],
+    "note": "Unconfirmed. Third or fourth Saturday of September (Sep 21 2024, Sep 20 2025, Sep 26 2026); no 2027 date is published, 09-25 is the fourth Saturday."
+  },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_46b57c3f226b41ad80635894e5fcf4c3.pdf (the organizer's 2026 flyer), read 2026-12-08",
+    "report": "a 2012 rider report (teambicycletrip.blogspot.com), as summarized in the research notes of 2026-12-08",
+    "gpx-heights": "heights read from route.gpx and its local highs and lows, checked 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 17.92,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx",
+    "note": "The flyer says a flat 18-mile loop; the file measures 17.92 mi. Clockwise follows the flyer's road order (Simpson west, Paskenta north, Gyle east, Rawson south), which the file also follows."
+  },
+  "start": {
+    "name": "Simpson Road",
+    "at": 0,
+    "source": "flyer",
+    "note": "Registration is at about 20351 Simpson Road; the exact start line was not found. The file's lap starts on Simpson Road near Rawson Road."
+  },
+  "finish": {
+    "name": "Freeman Schoolhouse Road, just south of Simpson Road",
+    "at": 4.33,
+    "source": "flyer",
+    "note": "A short uphill finish off the loop. Placed where the file passes Simpson Road's jog onto Freeman Schoolhouse Road (4.33 mi); the spur itself is not on the file, and the finish line's exact spot was not found."
+  },
+  "feedZone": {
+    "name": "Neutral feed, the feed hill on Paskenta Road",
+    "at": 6.78,
+    "source": "flyer",
+    "note": "The flyer puts the feed on Paskenta Road at the feed hill; the exact spot is unconfirmed, so it is placed at the foot where Paskenta Road leaves Simpson Road."
+  },
+  "sections": [
+    {
+      "id": "simpson-west",
+      "name": "Simpson Road, west",
+      "from": 0,
+      "to": 6.78,
+      "kind": "false-flat",
+      "source": "flyer",
+      "note": "A long straight leg, mostly good pavement with some potholes. The file rises about 130 ft in 6.8 mi."
+    },
+    {
+      "id": "feed-hill",
+      "name": "Paskenta Road, the feed hill",
+      "from": 6.78,
+      "to": 8.21,
+      "kind": "climb",
+      "source": "gpx-heights",
+      "note": "The file's high point of the loop is 8.21 mi (503 ft), about 90 ft above the turn onto Paskenta Road."
+    },
+    {
+      "id": "paskenta-north",
+      "name": "Paskenta Road, north",
+      "from": 8.21,
+      "to": 10.3,
+      "kind": "false-flat",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "gyle-east",
+      "name": "Gyle Road, east",
+      "from": 10.3,
+      "to": 14.18,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "rawson-south",
+      "name": "Rawson Road, south, and back to Simpson Road",
+      "from": 14.18,
+      "to": 17.92,
+      "kind": "false-flat",
+      "source": "flyer"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "feed-hill",
+      "name": "The feed hill",
+      "rank": "named",
+      "foot": 6.78,
+      "summit": 8.21,
+      "main": true,
+      "source": "flyer",
+      "note": "The flyer names the feed hill and the finish hill as the two hills of the loop. Length and grade of the feed hill are not published; the file climbs about 90 ft over 1.4 mi. The finish hill lies on the spur off the loop and is not in the file."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "freeman-schoolhouse-road",
+      "name": "Freeman Schoolhouse Road",
+      "at": 4.33,
+      "source": "flyer",
+      "note": "Where the finish spur leaves Simpson Road."
+    }
+  ],
+  "junctions": [
+    {
+      "id": "paskenta-road",
+      "name": "Right onto Paskenta Road",
+      "at": 6.78,
+      "source": "flyer"
+    },
+    {
+      "id": "gyle-road",
+      "name": "Right onto Gyle Road",
+      "at": 10.3,
+      "source": "flyer"
+    },
+    {
+      "id": "rawson-road",
+      "name": "Right onto Rawson Road",
+      "at": 14.18,
+      "source": "flyer"
+    },
+    {
+      "id": "simpson-road",
+      "name": "Right onto Simpson Road",
+      "at": 17.8,
+      "source": "flyer"
+    }
+  ],
+  "event": {
+    "name": "Henleyville Road Race",
+    "promoter": "Velo Promo and Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Corning, CA",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_46b57c3f226b41ad80635894e5fcf4c3.pdf",
+    "source": "flyer",
+    "since": "",
+    "note": "Not on the 2027 NCNCA list. The link is the organizer's 2026 flyer, not a registration page."
+  },
+  "overrides": []
+}
