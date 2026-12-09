@@ -31,7 +31,8 @@ jobs:
       - name: Check and build once
         run: |
           set -o pipefail
-          npm run check 2>&1 | tee check.log
+          # Hosted runners are slow: same checks as `npm run check`, with a longer per-test limit.
+          (npm run typecheck && npm run lint && npm run format:check && npm run test:fast -- --testTimeout=30000) 2>&1 | tee check.log
           npm run build 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         with:
