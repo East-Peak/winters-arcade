@@ -8,7 +8,6 @@ const titleScreen = (handlers: ScreenHandlers): HTMLElement => {
   screen.querySelector<HTMLButtonElement>('[data-menu-id="single-race"]')?.click();
   return screen;
 };
-import { COPY } from './copy';
 import { nextScreen } from '../app/screenFlow';
 import { trackKeys, PRESS_SETTLE_MS } from './pressGate';
 
@@ -152,10 +151,10 @@ it('keeps the selected tick inside its scrollable strip', () => {
   expect(ticks.scrollLeft).toBe(862);
 });
 
-it('keeps PLAY immediately after the race description and secondary help in a disclosure', () => {
+it('keeps PLAY immediately after the race description and secondary help in a dialog', () => {
   const s = titleScreen(game());
   expect(s.querySelector('.race-blurb')?.nextElementSibling?.className).toBe('race-links');
-  expect(s.querySelector('.season-help .fine')).not.toBeNull();
+  expect(s.querySelector('.season-help-panel .fine')).not.toBeNull();
   expect(s.querySelector('.title-extras a.btn.link')?.textContent).toBe(
     'Register: Winters Road Race',
   );
@@ -471,8 +470,8 @@ it('keeps focus on PLAY across playable races and falls back to an announced hea
 it('shows keyboard help only without touch and opens sponsors from the plate', () => {
   const s = mainTitleScreen(game());
   document.body.append(s);
-  expect(s.querySelector('.keys')?.textContent).toBe(COPY.keys);
-  expect(mainTitleScreen({ ...game(), touch: true }).querySelector('.keys')).toBeNull();
+  expect(s.querySelectorAll('.howto-keyboard kbd')).toHaveLength(14);
+  expect(mainTitleScreen({ ...game(), touch: true }).querySelector('.howto-keyboard')).toBeNull();
   const rail = s.querySelector<HTMLButtonElement>('button.sponsor-rail')!;
   expect(rail.getAttribute('aria-haspopup')).toBe('dialog');
   rail.click();

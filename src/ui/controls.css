@@ -11,7 +11,7 @@
 }
 #stage
   .season-screen
-  :is(.season-card, .club-sponsors-dim)
+  :is(.season-card, .club-sponsors-dim, .season-help-panel)
   :is(button, a):is(
     .btn,
     .race-play,
@@ -22,6 +22,8 @@
     .race-info,
     .race-register,
     .club-sponsors-btn,
+    .season-help,
+    .howto-close,
     .club-sponsors-close
   ) {
   box-sizing: border-box;
@@ -42,7 +44,7 @@
 }
 #stage
   .season-screen
-  :is(.season-card, .club-sponsors-dim)
+  :is(.season-card, .club-sponsors-dim, .season-help-panel)
   :is(button, a):is(
     .btn,
     .race-play,
@@ -53,35 +55,40 @@
     .race-info,
     .race-register,
     .club-sponsors-btn,
+    .season-help,
+    .howto-close,
     .club-sponsors-close,
     .race-arrow
   ):active {
   transform: translateY(2px);
   box-shadow: 0 2px 0 var(--ink);
 }
-#stage .season-screen :is(.season-card, .club-sponsors-dim) button.race-play {
+#stage .season-screen :is(.season-card, .club-sponsors-dim, .season-help-panel) button.race-play {
   font: 24px/1.1 var(--display);
   background: var(--gold);
 }
 #stage
   .season-screen
-  :is(.season-card, .club-sponsors-dim)
+  :is(.season-card, .club-sponsors-dim, .season-help-panel)
   :is(.variant, .lap-choice)[aria-pressed='true'] {
   background: var(--gold);
 }
-#stage .season-screen :is(.season-card, .club-sponsors-dim) a:is(.btn.link, .race-register) {
+#stage
+  .season-screen
+  :is(.season-card, .club-sponsors-dim, .season-help-panel)
+  a:is(.btn.link, .race-register) {
   background: var(--hot);
   color: var(--ink);
 }
 #stage
   .season-screen
-  :is(.season-card, .club-sponsors-dim)
+  :is(.season-card, .club-sponsors-dim, .season-help-panel)
   button:is(.feedback-btn, .club-sponsors-btn) {
   background: var(--ink);
   color: var(--paper);
   border-color: var(--paper);
 }
-#stage .season-screen :is(.season-card, .club-sponsors-dim) .race-arrow {
+#stage .season-screen :is(.season-card, .club-sponsors-dim, .season-help-panel) .race-arrow {
   box-sizing: border-box;
   border: var(--control-border) solid var(--ink);
   border-radius: 50%;
@@ -91,13 +98,16 @@
 }
 #stage
   .season-screen
-  :is(.season-card, .club-sponsors-dim)
+  :is(.season-card, .club-sponsors-dim, .season-help-panel)
   :is(button, a, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--paper);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--ink);
 }
-#stage .season-screen :is(.season-card, .club-sponsors-dim) :is(.race-plate, .sponsor-rail),
+#stage
+  .season-screen
+  :is(.season-card, .club-sponsors-dim, .season-help-panel)
+  :is(.race-plate, .sponsor-rail),
 #stage .season-screen.menu-visible .season-card .presenter-link {
   border: 3px solid var(--ink);
   border-radius: var(--plate-radius);
@@ -129,7 +139,7 @@
     --control-shadow: 0 3px 0 var(--ink);
     --plate-shadow: 0 3px 0 var(--ink);
   }
-  #stage .season-screen :is(.season-card, .club-sponsors-dim) button.race-play {
+  #stage .season-screen :is(.season-card, .club-sponsors-dim, .season-help-panel) button.race-play {
     font-size: 20px;
   }
   /* Content-sized variants must not squeeze the common padding into a 54px box. */

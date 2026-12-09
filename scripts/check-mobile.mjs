@@ -359,6 +359,73 @@ async function checkDisqualifiedResults(page, scope, fontNote) {
   }, swapped);
 }
 
+/** The help owns one scrolling body; its header and native card always fit the safe viewport. */
+async function checkHowTo(page, scope, insets, shot) {
+  await page.locator('button.season-help').click();
+  const dialog = page.locator('dialog.season-help-panel');
+  await dialog.waitFor({ state: 'visible' });
+  const fit = await dialog.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const header = node.querySelector('.howto-header').getBoundingClientRect();
+    const body = node.querySelector('.howto-body');
+    return {
+      left: box.left,
+      top: box.top,
+      right: box.right,
+      bottom: box.bottom,
+      width: innerWidth,
+      height: innerHeight,
+      headerBottom: header.bottom,
+      headingFocused: document.activeElement === node.querySelector('h2'),
+      bodyFits: body.scrollWidth <= body.clientWidth + 1,
+      cardFits: node.scrollHeight <= node.clientHeight + 1,
+    };
+  });
+  ledger.check(
+    fit.left >= insets.left &&
+      fit.right <= fit.width - insets.right &&
+      fit.top >= insets.top &&
+      fit.bottom <= fit.height - insets.bottom &&
+      fit.headerBottom <= fit.bottom &&
+      fit.bodyFits &&
+      fit.cardFits,
+    scope,
+    'How to play fits with only its body scrolling',
+    JSON.stringify(fit),
+  );
+  ledger.check(fit.headingFocused, scope, 'How to play heading receives focus');
+  await shot('howto');
+  const headerStays = await dialog.evaluate((node) => {
+    const header = node.querySelector('.howto-header');
+    const top = header.getBoundingClientRect().top;
+    const body = node.querySelector('.howto-body');
+    body.scrollTop = body.scrollHeight;
+    return header.getBoundingClientRect().top === top;
+  });
+  ledger.check(headerStays, scope, 'How to play header stays visible while body scrolls');
+  await page.locator('.howto-close').click();
+  await dialog.waitFor({ state: 'hidden' });
+  ledger.check(
+    await page.locator('.season-help').evaluate((node) => document.activeElement === node),
+    scope,
+    'How to play restores trigger focus',
+  );
+  for (const path of ['Escape', 'backdrop']) {
+    await page.locator('button.season-help').click();
+    if (path === 'Escape') await page.keyboard.press('Escape');
+    else {
+      const box = await dialog.boundingBox();
+      await page.mouse.click(box.x - 6, box.y + 20);
+    }
+    await dialog.waitFor({ state: 'hidden' });
+    ledger.check(
+      await page.locator('.season-help').evaluate((node) => document.activeElement === node),
+      scope,
+      `How to play closes via ${path} and restores focus`,
+    );
+  }
+}
+
 /** A full-screen menu (title or results): card contents fit the viewport and the safe area, nothing spills, nothing scrolls. */
 async function checkScreenFit(page, scope, screenName, insets, fontNote) {
   const sel = ['.screen .card', '.screen .season-card', '.mute'];
@@ -2117,6 +2184,7 @@ async function runProfile(browser, url, profile) {
       'no running AudioContext before tap',
       `${before.length} created before tap: [${before.join(', ')}] (a closed one is the synth library's import-time probe)`,
     );
+    await checkHowTo(page, scope, insets, shot);
     await page.locator('[data-menu-id="single-race"]').click();
     await page.waitForTimeout(2000);
     const unlocked = await audioStates(page);
@@ -2168,6 +2236,7 @@ async function runProfile(browser, url, profile) {
       'screen',
     );
     await shot('1-title');
+    await checkHowTo(page, scope, insets, shot);
     if (!playthrough) {
       // Cycle every calendar entry with the visible arrows; check each playable event.
       const eventCount = await page.locator('.race-tick').count();

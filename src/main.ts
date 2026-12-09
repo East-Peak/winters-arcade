@@ -1,3 +1,4 @@
+import { listenForGlobalShortcuts } from './ui/globalShortcuts';
 import './ui/style.css';
 import { createAudioEngine } from './audio';
 import { askedTune, parseTune } from './audio/tune';
@@ -14,7 +15,7 @@ import { BANNER_FONT, waitForBannerFont } from './app/fonts';
 import { createFrameLoop } from './app/frameLoop';
 import { installFlybyTitle } from './app/flybyTitle';
 import { createGame } from './app/game';
-import { listenForPause, watchPageLeave } from './app/pageEvents';
+import { watchPageLeave } from './app/pageEvents';
 import { createPresenter, kitAccent } from './app/presenter';
 import { type Popup } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
@@ -447,21 +448,13 @@ async function boot(): Promise<void> {
   stage.addEventListener('pointerup', game.wakeAudio);
   // Capture, and the pause key goes no further: a page the game is embedded in can take the
   // keyboard when it sees Esc, and then the key that opened the menu could not close it.
-  listenForPause(
+  listenForGlobalShortcuts(
     window,
     () => game.screen,
     () => game.togglePause(),
+    () => mute.root.click(),
+    () => game.wakeAudio(),
     feedbackOpen,
-  );
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      // While the feedback form is open its keys are its own: P, Escape and M are letters there.
-      if (feedbackOpen()) return;
-      if (event.key.toLowerCase() === 'm') mute.root.click();
-      else game.wakeAudio();
-    },
-    true,
   );
   // Enter answers the ref too, for as long as Space does. It never boosts: that is Space alone.
   listenForArgueKey(window, () => {

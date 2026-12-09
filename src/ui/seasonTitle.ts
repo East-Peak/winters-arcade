@@ -6,11 +6,12 @@ import {
   uiSound,
   type CalendarJump,
 } from '../seasonPicker/navigation';
+import { createHowToCard, howToOpen } from './howToCard';
 import { mountMainMenu } from './mainMenu';
 import type { ScreenHandlers } from './screens';
 import { el } from './dom';
 import { ATLAS_RECTS, ATLAS_SIZE } from '../render/podiumAtlas.generated';
-import { COPY, boostText, LINKS } from './copy';
+import { LINKS } from './copy';
 import { createPressGate } from './pressGate';
 import {
   courseOptions,
@@ -124,19 +125,7 @@ export function seasonTitle(
   random.setAttribute('aria-label', 'Random playable race');
   const navigation = el('div', 'race-navigation', previous, count, random, next);
   const hint = el('p', 'race-key-hint', '← → RACE   ↑ ↓ MONTH   R RANDOM   ENTER PLAY   ESC MENU');
-  const howto = el('ul', 'howto');
-  const help = el(
-    'details',
-    'season-help',
-    el('summary', '', COPY.howToPlay),
-    el(
-      'div',
-      'season-help-panel',
-      howto,
-      ...(handlers.touch ? [] : [el('p', 'keys', COPY.keys)]),
-      ...helpExtras,
-    ),
-  );
+  const help = createHowToCard(handlers.touch === true, helpExtras);
   const card = el(
     'div',
     'title-card season-card',
@@ -147,9 +136,9 @@ export function seasonTitle(
     ticks,
     announcement,
     hint,
-    el('div', 'season-footer', help, footer),
+    el('div', 'season-footer', help.trigger, footer),
   );
-  const screen = el('section', 'screen season-screen', card);
+  const screen = el('section', 'screen season-screen', card, help.dialog);
   const outline = mountOutline(screen, canvas);
   const groups = calendarGroups(state.visible);
   const tickButtons = state.visible.map((race, index) => {
@@ -352,16 +341,7 @@ export function seasonTitle(
       if (wind) plate.append(el('p', 'wind-line', wind));
       if (changed || course !== handlers.selected()) handlers.onHighlight?.(course);
     }
-    howto.replaceChildren(
-      ...(handlers.touch ? COPY.howToTouch : COPY.howTo).map(([label, text]) =>
-        el(
-          'li',
-          '',
-          el('b', '', label),
-          label === 'Boost' && course ? boostText(course, handlers.touch === true) : text,
-        ),
-      ),
-    );
+    help.update(course);
     count.textContent = `${state.highlightedIndex + 1} / ${state.visible.length}`;
     tickButtons.forEach((b, i) => {
       b.setAttribute('aria-current', String(i === state.highlightedIndex));
@@ -374,6 +354,7 @@ export function seasonTitle(
   const onKey = (e: KeyboardEvent): void => {
     if (
       !screen.isConnected ||
+      howToOpen() ||
       screen.classList.contains('menu-visible') ||
       screen.querySelector('[role="dialog"]') ||
       e.ctrlKey ||
@@ -429,6 +410,7 @@ export function seasonTitle(
     window.removeEventListener('keydown', onKey);
     cancelRiffle();
     outline.stop();
+    help.dispose();
     observer.disconnect();
   });
   queueMicrotask(() => {
@@ -437,6 +419,7 @@ export function seasonTitle(
       window.removeEventListener('keydown', onKey);
       cancelRiffle();
       outline.stop();
+      help.dispose();
     }
   });
   for (const surface of [canvas, plate]) {

@@ -26,19 +26,13 @@ function penaltyLines(
   copy: typeof import('./copy'),
   w: ReturnType<typeof penaltyWords>,
 ): [string, string][] {
-  const { ARGUMENTS, COPY, POPUPS, REF_YELLS } = copy;
+  const { ARGUMENTS, POPUPS, REF_YELLS } = copy;
   return [
     [REF_YELLS[0] as string, w.amount],
     [REF_YELLS[1] as string, `${capital(w.number)} more`],
     [ARGUMENTS[0]?.ref as string, capital(w.count)],
     [ARGUMENTS[1]?.ref as string, w.amount],
     [POPUPS.released, w.plus],
-    ...COPY.howTo
-      .filter((h) => h[0] === 'The yellow line')
-      .map((h): [string, string] => [h[1], w.amount]),
-    ...COPY.howToTouch
-      .filter((h) => h[0] === 'The yellow line')
-      .map((h): [string, string] => [h[1], w.amount]),
   ];
 }
 
@@ -51,7 +45,7 @@ describe('the ref speaks the shipped penalty', () => {
 
   it('every line that states the penalty carries the worded number from TUNING', () => {
     const lines = penaltyLines(copy, w);
-    expect(lines.length).toBeGreaterThanOrEqual(7);
+    expect(lines.length).toBeGreaterThanOrEqual(5);
     for (const [line, wording] of lines) expect(line, line).toContain(wording);
   });
 
@@ -61,8 +55,6 @@ describe('the ref speaks the shipped penalty', () => {
       ...copy.REF_YELLS,
       ...copy.ARGUMENTS.map((a) => a.ref),
       copy.POPUPS.released,
-      ...copy.COPY.howTo.map((h) => h[1]),
-      ...copy.COPY.howToTouch.map((h) => h[1]),
     ].join('\n');
     const found = (everything.match(SECONDS) ?? []).map((x) => x.toLowerCase());
     expect(found.length).toBeGreaterThan(0);

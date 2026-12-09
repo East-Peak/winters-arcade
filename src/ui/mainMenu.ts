@@ -1,6 +1,7 @@
 import { uiSound, type UiSound } from '../seasonPicker/navigation';
 import { createMenu, menuItems, reduceMenu, type MenuAction } from '../seasonPicker/menu';
 import { sponsorRail } from './clubSponsors';
+import { howToOpen } from './howToCard';
 import { el } from './dom';
 import { menuCopy } from './menuCopy.placeholder';
 import './mainMenu.css';
@@ -85,6 +86,7 @@ export function mountMainMenu(
   const onKey = (e: KeyboardEvent): void => {
     if (
       !screen.isConnected ||
+      howToOpen() ||
       screen.querySelector('[role="dialog"]') ||
       e.ctrlKey ||
       e.metaKey ||
