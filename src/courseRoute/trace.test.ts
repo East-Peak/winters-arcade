@@ -39,7 +39,7 @@ it('finds 12 noisy laps after a lead-in and chooses a representative middle lap'
         lon: p.lon + Math.cos(i * 3 + lap) / 111195,
       })),
   );
-  const result = traceRecording(gpx([...lead, ...laps.flat(), point(0, 0)]));
+  const result = traceRecording(gpx([...lead, ...laps.flat(), point(0, 0)]), { single: true });
   expect(result.laps).toHaveLength(12);
   expect(result.chosenLap).toBeGreaterThan(1);
   expect(result.chosenLap).toBeLessThan(12);
@@ -199,3 +199,123 @@ it('accepts a dense 120 km recording below the byte cap when its output fits', (
   expect(result.lengthM).toBeLessThan(120100);
   expect(() => parseRouteGpx(result.gpx)).not.toThrow();
 }, 20000);
+
+it('uses a median for five laps, with explicit single-lap overrides', () => {
+  const raw = gpx([
+    ...Array.from({ length: 5 }, () => rectangle().slice(0, -1)).flat(),
+    point(0, 0),
+  ]);
+  const result = traceRecording(raw);
+  expect(result.report).toContain('Method: median of 5 clean laps');
+  expect(result.chosenLap).toBeUndefined();
+  expect(result.sources).toContain('median of 5 clean laps');
+  expect(parseRecording(result.gpx).every((p) => p.ele === 12)).toBe(true);
+  expect(traceRecording(raw, { single: true }).report).toContain('Method: single middle lap');
+  expect(traceRecording(raw, { lap: 2 }).report).toContain('Chosen lap: 2');
+  expect(traceRecording(raw, { lap: 2 }).report).toContain('Method: explicit single lap');
+});
+
+it('warns on suspect source heights, preserves them, and documents explicit offsets and names', () => {
+  const raw = gpx([point(0, 0, -20), point(20, 0, -10)]);
+  const unchanged = traceRecording(raw);
+  expect(unchanged.report).toContain('WARNING: Recorded heights below -5 m');
+  expect(unchanged.sources).toContain('WARNING: Recorded heights below -5 m');
+  expect(parseRouteGpx(unchanged.gpx)[0]!.ele).toBe(-20);
+  const adjusted = traceRecording(raw, { heightOffset: 30, name: 'Copper & <Circuit>' });
+  expect(parseRecording(adjusted.gpx)[0]!.ele).toBe(10);
+  expect(adjusted.sources).toMatch(/^# Copper & <Circuit>/);
+  expect(adjusted.gpx).toContain('<desc>Copper &amp; &lt;Circuit&gt;.');
+  expect(adjusted.gpx).toContain('Height offset: 30 m');
+  expect(adjusted.sources).toContain('Height offset: 30 m');
+  expect(adjusted.report).toContain('WARNING: Recorded heights below -5 m');
+  for (const heightOffset of [NaN, Infinity, 1e21])
+    expect(() => traceRecording(raw, { heightOffset })).toThrow('offset');
+});
+
+it('reduces independent scatter over 20 laps and retains square corners within 2 m', () => {
+  let seed = 812;
+  const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 2 ** 32 - 0.5) * 6;
+  const laps = Array.from({ length: 20 }, () => {
+    return rectangle()
+      .slice(0, -1)
+      .map((p) => ({
+        ...p,
+        lon: p.lon + random() / 111195,
+        lat: p.lat + random() / 111195,
+        ele: p.ele + random(),
+      }));
+  });
+  const raw = gpx([...laps.flat(), laps[0]![0]!]);
+  const result = traceRecording(raw);
+  expect(result.laps).toHaveLength(20);
+  const points = parseRouteGpx(result.gpx);
+  const error = (pts: ReturnType<typeof parseRouteGpx>) => {
+    return (
+      rectangle().reduce(
+        (sum, p) =>
+          sum +
+          Math.min(
+            ...pts.slice(1).map((b, i) => {
+              const a = pts[i]!;
+              const dx = b.lon - a.lon,
+                dy = b.lat - a.lat;
+              const t = Math.max(
+                0,
+                Math.min(
+                  1,
+                  ((p.lon - a.lon) * dx + (p.lat - a.lat) * dy) / (dx * dx + dy * dy || 1),
+                ),
+              );
+              return haversineM(p, { lon: a.lon + t * dx, lat: a.lat + t * dy });
+            }),
+          ) **
+            2,
+        0,
+      ) / rectangle().length
+    );
+  };
+  const singles = result.laps.map((_, i) =>
+    error(parseRouteGpx(traceRecording(raw, { lap: i + 1 }).gpx)),
+  );
+  expect(error(points)).toBeLessThan(Math.min(...singles));
+  for (const corner of [point(0, 0), point(300, 0), point(300, 200), point(0, 200)])
+    expect(Math.min(...points.map((p) => haversineM(p, corner)))).toBeLessThan(2);
+});
+
+it('reports missing source heights in median mode and describes offset fallback accurately', () => {
+  const raw = gpx([
+    ...Array.from({ length: 5 }, () => rectangle().slice(0, -1)).flat(),
+    point(0, 0),
+  ]).replace(/<ele>.*?<\/ele>/g, '');
+  const result = traceRecording(raw, { heightOffset: 8 });
+  expect(result.report).toContain('WARNING: No elevations');
+  expect(result.sources).toContain('before the height offset');
+  expect(parseRecording(result.gpx).every((p) => p.ele === 8)).toBe(true);
+  const partial = traceRecording(raw.replace('</trkpt>', '<ele>12</ele></trkpt>'));
+  expect(partial.report).toContain('WARNING: Missing elevations');
+});
+
+it('excludes laps outside two percent and takes the median height instead of the mean', () => {
+  const raw = gpx([
+    ...Array.from({ length: 5 }, (_, lap) =>
+      rectangle()
+        .slice(0, -1)
+        .map((p) => ({
+          ...p,
+          lon: p.lon * (lap === 4 ? 1.1 : 1),
+          ele: [10, 20, 30, 100, 500][lap]!,
+        })),
+    ).flat(),
+    point(0, 0, 500),
+  ]);
+  const result = traceRecording(raw);
+  expect(result.laps).toHaveLength(5);
+  expect(result.report).toContain('median of 4 clean laps');
+  const points = parseRecording(result.gpx);
+  expect(points[Math.floor(points.length / 2)]!.ele).toBe(25);
+});
+
+it('preserves replacement-pattern characters in the explicit race name', () => {
+  const result = traceRecording(gpx(rectangle()), { name: 'Copper $& Circuit' });
+  expect(result.gpx).toContain('<desc>Copper $&amp; Circuit.');
+});

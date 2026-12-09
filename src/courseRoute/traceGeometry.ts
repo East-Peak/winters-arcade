@@ -202,3 +202,66 @@ export function detectionSamples(points: readonly RecordedPoint[]): RecordedPoin
   }
   return out;
 }
+
+/** Coordinate-wise median; even-sized sets average the central pair. */
+export function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return (
+    (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.floor(sorted.length / 2)]!) / 2
+  );
+}
+
+/** Align nearby seams against a shared lap, then sample equal distance fractions. */
+export function medianLap(points: readonly RecordedPoint[], laps: readonly Lap[]): RecordedPoint[] {
+  const routes = laps.map((lap) => makeRoute(points.slice(lap.start, lap.end + 1)));
+  const sample = (route: ReturnType<typeof makeRoute>, distance: number): RecordedPoint => {
+    distance = ((distance % route.length) + route.length) % route.length;
+    let lo = 0,
+      hi = route.cum.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (route.cum[mid]! <= distance) lo = mid;
+      else hi = mid;
+    }
+    const a = route.pts[lo]! as RecordedPoint,
+      b = route.pts[hi]! as RecordedPoint;
+    const t = (distance - route.cum[lo]!) / (route.cum[hi]! - route.cum[lo]! || 1);
+    return {
+      lat: a.lat + (b.lat - a.lat) * t,
+      lon: a.lon + (b.lon - a.lon) * t,
+      ele: (a.ele ?? 0) + ((b.ele ?? 0) - (a.ele ?? 0)) * t,
+    };
+  };
+  // Detection anchors can differ by several meters under GPS scatter. A bounded
+  // phase search matches the whole lap, not one noisy point near the start.
+  const reference = routes[Math.floor(routes.length / 2)]!;
+  const anchors = Array.from({ length: 64 }, (_, i) =>
+    sample(reference, (reference.length * i) / 64),
+  );
+  const shifts = routes.map((route) => {
+    let best = 0,
+      error = Infinity;
+    for (let shift = -15; shift <= 15; shift += 0.5) {
+      const score = anchors.reduce(
+        (sum, p, i) => sum + haversineM(p, sample(route, (route.length * i) / 64 + shift)) ** 2,
+        0,
+      );
+      if (score < error) {
+        error = score;
+        best = shift;
+      }
+    }
+    return best;
+  });
+  const count = Math.max(2, Math.ceil(median(laps.map((lap) => lap.lengthM))));
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const samples = routes.map((route, j) =>
+      sample(route, (route.length * (i % count)) / count + shifts[j]!),
+    );
+    return {
+      lat: median(samples.map((p) => p.lat)),
+      lon: median(samples.map((p) => p.lon)),
+      ele: median(samples.map((p) => p.ele!)),
+    };
+  });
+}

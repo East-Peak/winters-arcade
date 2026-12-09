@@ -97,3 +97,13 @@ it.each(['recipe.json', 'SOURCES.md'])('protects existing %s even without a rout
   expect(readFileSync(resolve(folder, name), 'utf8')).toBe('Existing content');
   expect(existsSync(resolve(folder, 'route.gpx'))).toBe(false);
 });
+
+it('accepts single mode and signed height offsets and rejects invalid offsets', () => {
+  const file = fixture();
+  expect(
+    runTrace(['safe', '--from', file, '--single', '--height-offset', '-12.5'], root),
+  ).toContain('Height range: -12.5');
+  for (const value of ['NaN', 'Infinity', '12m', '', '1e21'])
+    expect(() => runTrace(['bad', '--from', file, '--height-offset', value], root)).toThrow();
+  expect(() => runTrace(['bad', '--from', file, '--single', '--single'], root)).toThrow();
+});

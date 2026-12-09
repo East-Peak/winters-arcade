@@ -13,7 +13,7 @@ import { traceRecording, type TraceOptions } from './trace';
 import type { Shape } from './route';
 
 const usage =
-  'usage: npm run course:trace <id> -- --from <file.gpx> [--name "Race name"] [--lap N] [--shape loop|out-and-back|point-to-point] [--note "Source"] [--force]';
+  'usage: npm run course:trace <id> -- --from <file.gpx> [--name "Race name"] [--lap N] [--single] [--height-offset meters] [--shape loop|out-and-back|point-to-point] [--note "Source"] [--force]';
 function noSymlink(path: string): void {
   try {
     if (lstatSync(path).isSymbolicLink()) throw new Error('output must not use symbolic links');
@@ -48,15 +48,20 @@ export function runTrace(argv: readonly string[], root: string): string {
   if (!id || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error(usage);
   const values = new Map<string, string>();
   let force = false;
+  let single = false;
   while (args.length) {
     const arg = args.shift()!;
     if (arg === '--') continue;
+    if (arg === '--single' && !single) {
+      single = true;
+      continue;
+    }
     if (arg === '--force' && !force) {
       force = true;
       continue;
     }
     if (
-      !['--from', '--name', '--lap', '--shape', '--note'].includes(arg) ||
+      !['--from', '--name', '--lap', '--shape', '--note', '--height-offset'].includes(arg) ||
       values.has(arg) ||
       !args[0] ||
       args[0].startsWith('--')
@@ -66,7 +71,13 @@ export function runTrace(argv: readonly string[], root: string): string {
   }
   const from = values.get('--from');
   if (!from) throw new Error(usage);
-  const options: TraceOptions = {};
+  const options: TraceOptions = { single };
+  if (values.has('--height-offset')) {
+    const value = values.get('--height-offset')!;
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value))
+      throw new Error('invalid height offset');
+    options.heightOffset = Number(value);
+  }
   if (values.has('--name')) options.name = values.get('--name')!;
   if (values.has('--note')) options.note = values.get('--note')!;
   if (values.has('--shape')) {
