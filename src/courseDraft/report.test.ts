@@ -234,3 +234,15 @@ describe('the race lengths table', () => {
     expect(renderReport({ title: 'T', card, rows: [], flags: [] })).not.toContain('Race lengths');
   });
 });
+
+it('describes whole laps when a fractional finish is exactly on the lap line', () => {
+  const text = renderReport({
+    title: 'Early Birds',
+    card: { ...makeCard(road, sectors, pieces), lapGameM: 971.9 },
+    rows: [],
+    flags: [],
+    races: { finishGameM: 971.9 },
+  });
+  expect(text).toContain('The finish is on the lap line');
+  expect(text).not.toContain('short of the lap line');
+});

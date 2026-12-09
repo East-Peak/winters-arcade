@@ -96,6 +96,8 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     precise
       ? {
           ...s,
+          realStartM: facts.sections.find((section) => section.id === s.name)!.fromM,
+          realEndM: facts.sections.find((section) => section.id === s.name)!.toM,
           gameStart: facts.sections.find((section) => section.id === s.name)!.fromM,
           gameEnd: facts.sections.find((section) => section.id === s.name)!.toM,
           turnScale: 1,
@@ -104,7 +106,9 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
         }
       : s,
   );
-  const toGame = (realM: number): number => Math.round(realToGame(sectors, realM));
+  // Precise courses retain fractional metres, including the lap-line finish.
+  const toGame = (realM: number): number =>
+    precise ? realToGame(sectors, realM) : Math.round(realToGame(sectors, realM));
   const lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
 
   const main = facts.climbs.find((c) => c.main);
@@ -174,6 +178,17 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const pieces = applyOverrides(stock, source.overrides, gameAt).sort(
     (a, b) => positionOf(a) - positionOf(b) || a.id.localeCompare(b.id),
   );
+
+  for (const piece of pieces) {
+    if (
+      piece.kind === 'finish' &&
+      (!Number.isFinite(piece.at) || piece.at < 0 || piece.at > lapGameM)
+    ) {
+      throw new RangeError(
+        `course: piece "${piece.id}" must lie within one lap (0 to ${lapGameM})`,
+      );
+    }
+  }
 
   const { name, promoter, promoterArticle, dedication, place, since, link } = source.event;
   return {

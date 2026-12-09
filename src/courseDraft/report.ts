@@ -257,7 +257,9 @@ export function renderReport({
           '',
           races.onePass
             ? 'One pass from the start to the far finish.'
-            : `The finish is short of the lap line, so N times up ${races.climbName ?? 'the lap'} is N minus 1 laps plus the distance to the finish (${races.finishGameM} game m). Time is distance over a fixed ${REFERENCE_SPEED_MS} m/s, not a ridden time.`,
+            : races.finishGameM === card.lapGameM
+              ? `The finish is on the lap line, so each race covers whole laps. Time is distance over a fixed ${REFERENCE_SPEED_MS} m/s, not a ridden time.`
+              : `The finish is short of the lap line, so N times up ${races.climbName ?? 'the lap'} is N minus 1 laps plus the distance to the finish (${races.finishGameM} game m). Time is distance over a fixed ${REFERENCE_SPEED_MS} m/s, not a ridden time.`,
           '',
           '| Race | Game metres | Estimated time |',
           '|---|---|---|',

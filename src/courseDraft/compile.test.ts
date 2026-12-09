@@ -219,3 +219,32 @@ it('carries the optional dedication into the draft event', () => {
       .event,
   ).toMatchObject({ dedication });
 });
+
+describe('fractional precise laps', () => {
+  const early = parseSource(
+    JSON.parse(readFileSync('courses-src/early-birds/course.json', 'utf8')),
+  );
+  const earlyRoad = JSON.parse(readFileSync('courses-src/early-birds/out/road.json', 'utf8'));
+
+  it('preserves the lap line and fractional section anchors without rounding past the lap', () => {
+    const d = compileDraft({ source: early, road: earlyRoad, hashes });
+    expect(d.pieces).toContainEqual({ kind: 'finish', id: 'finish', at: 971.9 });
+    expect(d.finish.gameM).toBe(d.lapGameM);
+    for (const section of early.sections) {
+      expect(d.anchors[`section:${section.id}:end`]!.gameM).toBe(section.to);
+    }
+  });
+
+  it('rejects an override that moves the finish past the lap', () => {
+    expect(() =>
+      compileDraft({
+        source: {
+          ...early,
+          overrides: [{ op: 'move', id: 'finish', anchor: 'finish', offset: 1, note: 'test' }],
+        },
+        road: earlyRoad,
+        hashes,
+      }),
+    ).toThrow(/finish.*within one lap/);
+  });
+});

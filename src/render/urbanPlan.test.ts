@@ -14,7 +14,14 @@ const ids = readdirSync('courses-src').filter(
 );
 
 describe('compiled urban street plans', () => {
-  it('covers the complete disk inventory', () => expect(ids.length).toBe(20));
+  it('covers every criterium source with compiled output', () => {
+    const sources = readdirSync('courses-src').filter(
+      (id) =>
+        existsSync(`courses-src/${id}/course.json`) && read(id, 'course').kind === 'criterium',
+    );
+    expect(sources.length).toBeGreaterThan(0);
+    expect(ids.sort()).toEqual(sources.sort());
+  });
   it.each(ids)(
     '%s is deterministic, populated on both sides and clear of the entire road',
     (id) => {

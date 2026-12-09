@@ -225,7 +225,7 @@
       "gameStart": 0,
       "gameEnd": 199.4,
       "realStartM": 0,
-      "realEndM": 199,
+      "realEndM": 199.4,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -236,8 +236,8 @@
       "name": "long-straight",
       "gameStart": 199.4,
       "gameEnd": 470.4,
-      "realStartM": 199,
-      "realEndM": 470,
+      "realStartM": 199.4,
+      "realEndM": 470.4,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -248,8 +248,8 @@
       "name": "back-turns",
       "gameStart": 470.4,
       "gameEnd": 709.4,
-      "realStartM": 470,
-      "realEndM": 709,
+      "realStartM": 470.4,
+      "realEndM": 709.4,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -260,8 +260,8 @@
       "name": "last-leg",
       "gameStart": 709.4,
       "gameEnd": 971.9,
-      "realStartM": 709,
-      "realEndM": 972,
+      "realStartM": 709.4,
+      "realEndM": 971.9,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -274,7 +274,7 @@
     {
       "kind": "finish",
       "id": "finish",
-      "at": 972
+      "at": 971.9
     }
   ],
   "water": [],
@@ -307,7 +307,7 @@
   "notes": [],
   "finish": {
     "realM": 971.9,
-    "gameM": 972,
+    "gameM": 971.9,
     "lapLineGameM": 971.9
   },
   "corners": [
@@ -355,7 +355,7 @@
     },
     "finish": {
       "realM": 971.9,
-      "gameM": 972
+      "gameM": 971.9
     },
     "feed": {
       "realM": 0,
@@ -367,31 +367,31 @@
     },
     "section:start-and-first-turns:end": {
       "realM": 199.4,
-      "gameM": 200
+      "gameM": 199.4
     },
     "section:long-straight:start": {
       "realM": 199.4,
-      "gameM": 200
+      "gameM": 199.4
     },
     "section:long-straight:end": {
       "realM": 470.4,
-      "gameM": 471
+      "gameM": 470.4
     },
     "section:back-turns:start": {
       "realM": 470.4,
-      "gameM": 471
+      "gameM": 470.4
     },
     "section:back-turns:end": {
       "realM": 709.4,
-      "gameM": 710
+      "gameM": 709.4
     },
     "section:last-leg:start": {
       "realM": 709.4,
-      "gameM": 710
+      "gameM": 709.4
     },
     "section:last-leg:end": {
       "realM": 971.9,
-      "gameM": 972
+      "gameM": 971.9
     }
   }
 }

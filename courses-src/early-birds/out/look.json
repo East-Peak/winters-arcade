@@ -3,11 +3,11 @@
   "id": "early-birds",
   "biome": "city-streets",
   "season": "unknown",
-  "lengthM": 1134,
+  "lengthM": 971.9,
   "stretches": [
     {
       "fromM": 0,
-      "toM": 1134,
+      "toM": 971.9,
       "biome": "city-streets",
       "density": 0,
       "crops": false,
