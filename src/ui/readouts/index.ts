@@ -11,6 +11,7 @@ import type { Readout } from '../../game/readout';
 import type { Situation } from '../../game/situation';
 import { Track } from '../../track/types';
 import { el } from '../dom';
+import { createRefStatus, type RefStatus } from './refStatus';
 import { createCard } from './card';
 import type { LoopPoint } from './course';
 import { createMinimap } from './minimap';
@@ -34,6 +35,7 @@ export interface ReadoutsOptions {
 
 /** Everything the graphics read in one animation frame. */
 export interface Frame {
+  readonly refStatus?: RefStatus;
   /** The race clock, seconds: the course strip carries it. */
   readonly time: number;
   readonly readout: Readout;
@@ -70,17 +72,19 @@ export interface Readouts {
 
 export function createReadouts(options: ReadoutsOptions): Readouts {
   const { track, loop, kits, trims } = options;
+  const ref = createRefStatus();
   const radar = createRadar(kits, trims, track.course.tactics === true);
   const road = createRoad(track);
   const map = createMinimap(track, loop, options.outlineShape);
   const card = createCard(track.course.labels.card);
 
-  const root = el('div', 'wr-root', radar.root, road.root, map.root, card.root);
+  const root = el('div', 'wr-root', radar.root, road.root, map.root, card.root, ref.root);
   root.setAttribute('aria-hidden', 'true');
 
   return {
     root,
-    update({ readout, situation, time, marks, primeCall, boosts, tactic }) {
+    update({ readout, situation, time, marks, primeCall, boosts, tactic, refStatus }) {
+      ref.update(refStatus);
       radar.update(situation, readout.riders, time, tactic);
       road.update(readout, time, { marks, primeCall, boosts });
       map.update(readout, marks);
@@ -93,6 +97,7 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
     },
     dispose: radar.dispose,
     reset() {
+      ref.update(undefined);
       card.hide();
       radar.reset();
       road.reset();

@@ -336,3 +336,53 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
   `B3_REPORT=/tmp/b3.md npx vitest run src/lab/b3Report.test.ts` (a markdown file, and the numbers as JSON beside it).
   It also tabulates the wild-card draw over 1,000 seeds (the musette near 600, 300 and 100; where the surprise prime lands).
   The pad margin comes from `PAD_REPORT=/tmp/pads.json npx vitest run src/lab/padProofs.test.ts`.
+
+### Opt-in yellow-line gamble study
+
+`node scripts/ref-gamble-study.mjs --benchmark` times exactly three slice races,
+seed 1, gamble mode (careless, cue-following, legal). It does not run the sweep.
+Node 24 and the existing dependencies suffice on Linux; Vite SSR loads TypeScript,
+with no build, browser, rendering, or golden hashes. Linux execution is not yet verified.
+
+Run paired seed shards using the same source checkout:
+
+```sh
+node scripts/ref-gamble-study.mjs --seeds 200 --shard 1/4 --course slice --out /tmp/ref-1.json
+# Repeat with 2/4, 3/4, 4/4 on other workers.
+node scripts/ref-gamble-study.mjs --merge /tmp/ref-1.json /tmp/ref-2.json /tmp/ref-3.json /tmp/ref-4.json --out /tmp/ref-merged.json
+```
+
+Each seed has six arms: classic/gamble × careless/cue/legal. Course defaults to
+`slice`; any course ID is accepted. Existing files are never overwritten. Merge
+requires all seed arms, all shards, matching settings and matching source fingerprints.
+One process per shard; no worker pool. At 200 seeds this is 1,200 races per course.
+
+The three matched study riders use the same lane controller and no boosts. Every
+10 seconds they have a 2.5-second passing opportunity. Careless ignores the moto;
+cue follows the displayed gamble rule (CLEAR and RECEDING); legal stays at 1.8 m.
+Classic/cue is a synthetic geometry-only comparison (40 m reach plus half a second
+of maximum closing speed), not a claim that the shipped classic UI exposes these
+words. Its unseen warnings and suspicion remain active. These study personas do
+not replace the existing lab personas or retune any shipped target.
+
+An eligible excursion accumulates more than 0.5 seconds past −0.3 m using the rule's
+decaying clock. The first lesson and held starts are excluded. Dithering is one
+excursion until the clock drains; repeated busts within it count once in catch
+rate but all count in busts/race. Open eligible excursions at DQ/finish are included.
+The table reports eligible/caught denominators, busts/race, DQ and win rates, and
+paired legal-minus-crosser finish seconds including penalties. Time gain includes
+only pairs with two actual finishes; the pairs and excluded counts expose censoring
+(DQ/timeout/projected finishes have no invented time). Interpret gain alongside DQ.
+The 5% absolute win-rate cap is the existing `degen.linecrosser` threshold, shown
+for each crosser; the worse crosser must pass. This comparison is descriptive for
+these new personas, not a recalibration or a substitute for the balance suite.
+
+Play-test with `?ref=gamble` (preserved when starting/restarting or changing course).
+Omit the parameter for the shipped rule. Config `REF_RULE.mode` remains `classic`.
+The cue warns of sight within 0.5 seconds at the current measured relative speed;
+it is not a promise that a longer pass stays clear. The immediate paint cue starts
+at the tire crossing zero; enforcement still starts beyond −0.3 m for over 0.5 s.
+All new UI copy is placeholder: CLEAR, APPROACHING, WATCHING, AHEAD, BEHIND,
+CLOSING, RECEDING, STEADY, OVER THE LINE, BUST · YELLOW LINE, FREE LESSON,
+YELLOW LINE. Phone layout still needs visual inspection at 320 px portrait and
+844×300 landscape; browser checks were prohibited for this slice.

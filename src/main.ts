@@ -30,6 +30,7 @@ import { raceFacts } from './app/raceFacts';
 import { createErrorLog } from './feedback/errorLog';
 import { feedbackOpen, openFeedback } from './feedback/open';
 import type { SnapshotSource } from './feedback/snapshot';
+import { parseRefRule } from './game/refGamble';
 import { createRace, results, stepRace } from './game/race';
 import { rosterFor } from './game/roster';
 import {
@@ -308,7 +309,7 @@ const game = createGame({
   bests,
   newRace: (wind, wild) => {
     const { track } = world.current;
-    return createRace(track, rosterFor(track.course, field), wind, wild);
+    return createRace(track, rosterFor(track.course, field), wind, wild, parseRefRule(params));
   },
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>

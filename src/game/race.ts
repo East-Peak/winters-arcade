@@ -36,7 +36,8 @@ import { sampleAt } from '../track/query';
 import type { Track } from '../track/types';
 import { NO_WILD, type Wild } from '../track/wild';
 import { INTENTS, newBrain, think, type Decision, type IntentTable } from './brain';
-import { GAME } from './config';
+import { gambleOffset, refSees } from './refGamble';
+import { GAME, REF_RULE, type RefRule } from './config';
 import { cupBars, cupLap } from './cups';
 import { abilityAt, enduranceScale } from './abilities';
 import { AI } from './ai';
@@ -120,6 +121,7 @@ export function createRace(
   roster: readonly RiderProfile[] = shippedRoster(track.course),
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
+  refRule: RefRule = REF_RULE.mode,
 ): Race {
   if (courseRules(track.course).shape === 'point-to-point' && track.course.laps !== 1)
     throw new RangeError('point-to-point races require one pass');
@@ -128,11 +130,20 @@ export function createRace(
   );
   const player = riders[0];
   return {
+    ...(refRule === 'gamble' && { refRule }),
     wind,
     wild,
     time: 0,
     riders,
-    moto: newMoto(player ? player.s : 0),
+    moto:
+      refRule === 'gamble'
+        ? {
+            ...newMoto(player?.s ?? 0),
+            offset: gambleOffset(player?.s ?? 0),
+            s: (player?.s ?? 0) + gambleOffset(player?.s ?? 0),
+            watching: refSees(gambleOffset(player?.s ?? 0)),
+          }
+        : newMoto(player ? player.s : 0),
     phase: 'racing',
     action: 'none',
     komsTaken: [],
@@ -600,6 +611,7 @@ function advance(
 
   // The moto moves first, so the gap the ref judges is the gap the beacon shows.
   let moto = stepMoto(race.moto, {
+    refRule: race.refRule ?? 'classic',
     playerS: player.s,
     playerD: player.d,
     busting: isHeld(player.penalty),
@@ -616,6 +628,7 @@ function advance(
     const lesson = player.s < lessonEnd;
     const leftLesson = (before[0] as Rider).s < lessonEnd && !lesson;
     const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
+      refRule: lesson ? 'classic' : (race.refRule ?? 'classic'),
       d: player.d,
       motoDistance: lesson ? Infinity : moto.s - player.s,
       dt,
@@ -645,11 +658,12 @@ function advance(
       caught();
     }
     // The radio: time over the line with the ref out of range builds suspicion, clean riding lets it go.
-    moto = stepSuspicion(moto, {
-      playerOver: player.d < TUNING.centerline.overLineD,
-      inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
-      dt,
-    });
+    if (race.refRule !== 'gamble')
+      moto = stepSuspicion(moto, {
+        playerOver: player.d < TUNING.centerline.overLineD,
+        inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
+        dt,
+      });
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
     const was = (before[0] as Rider).s;
     for (const kite of marks.kite) {
@@ -803,6 +817,7 @@ function advance(
   });
   const nextTime = race.time + dt;
   return {
+    ...(race.refRule === 'gamble' && { refRule: race.refRule }),
     wind: race.wind,
     wild: race.wild,
     time: nextTime,

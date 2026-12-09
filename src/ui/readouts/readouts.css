@@ -951,3 +951,67 @@
     animation: none;
   }
 }
+
+/* Opt-in ref cue: independent of the rail's compact/hidden label layout. */
+.wr-ref-status {
+  position: absolute;
+  top: calc(var(--wr-edge-t) + 80px);
+  right: calc(var(--wr-safe-r) + 11px);
+  width: 238px;
+  padding: 5px 7px;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--paper);
+}
+.wr-ref-status svg {
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.wr-ref-status[data-state='WATCHING'],
+.wr-ref-status[data-state='APPROACHING'] {
+  color: var(--gold);
+}
+.wr-ref-status[data-over='true'] .wr-ref-line,
+.wr-ref-status.wr-ref-bust .wr-ref-line {
+  background: #ffe06b;
+  color: #19151e;
+}
+.touch .wr-ref-status {
+  top: var(--hud-below);
+  right: calc(var(--hud-r) + var(--hud-lad-w) + 6px);
+  width: 144px;
+  font-size: 10px;
+  line-height: 14px;
+}
+@media (orientation: landscape) {
+  .touch .wr-ref-status {
+    right: auto;
+    left: calc(var(--ctl-ease-r) - var(--hud-lad-w) - 150px);
+  }
+  .touch[data-hand='left'] .wr-ref-status {
+    left: calc(var(--ctl-ease-l) + var(--hud-lad-w) + 6px);
+  }
+}
+
+.wr-root:has(.wr-ref-status:not([hidden])) .wr-radar {
+  padding-top: 80px;
+}
+.touch .wr-root:has(.wr-ref-status:not([hidden])) .wr-radar {
+  padding-top: 6px;
+}
+.touch .wr-root:has(.wr-ref-status:not([hidden])) .wr-tactic {
+  top: 66px;
+}
+.touch:has(.wr-ref-status:not([hidden])) .wr-card {
+  top: calc(var(--hud-below) + var(--hud-chip, 0px) + 66px);
+}
+@media (orientation: portrait) {
+  .touch:has(.wr-ref-status:not([hidden])) .popups {
+    top: calc(var(--hud-below) + var(--hud-chip, 0px) + 66px);
+  }
+  .touch:has(.wr-ref-status:not([hidden])) .wr-card {
+    top: calc(var(--hud-below) + var(--hud-chip, 0px) + 132px);
+  }
+}
