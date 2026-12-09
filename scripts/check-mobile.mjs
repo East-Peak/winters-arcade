@@ -2,9 +2,12 @@
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
 //        node scripts/check-mobile.mjs [--only <profile substring>] [--no-playthrough] [--allow-fallback-fonts] [--pause-only] [--bubble-only] [--touch-only] (--only desktop runs just the keyboard run)
+// Exact selection: --profile <name> | --shard i/n; --list-profiles lists runnable units.
+// CHECK_PORT overrides the free preview port; CHECK_OUTPUT_DIR isolates screenshots.
 // Exits non-zero if any check FAILs. Screenshots land in check-output/ (gitignored).
 // The page is loaded with ?probe: window.__winters = { mode, time, s, d, busts, phase, action, course, moto, pickups, riders } is refreshed every frame.
 import { devices } from 'playwright';
+import { mobileUnitNames, parseSelection, selectProfiles } from './lib/fastGate.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { CHECK_COURSE, forCourse } from './lib/checkCourse.mjs';
 import { climbCardSeekAt, climbSampleFrom, courseFromProbe, firstKomAt } from './lib/course.mjs';
@@ -13,7 +16,7 @@ import { checkBanners, reportBannerLog, watchBanners } from './lib/bannerChecks.
 import { checkPauseDesktop, checkPauseTouch } from './lib/pauseChecks.mjs';
 import { reportReadouts, reportWords, sampleReadouts, sampleWords } from './lib/readouts.mjs';
 
-const OUT = 'check-output';
+const OUT = process.env.CHECK_OUTPUT_DIR || 'check-output';
 const RUN_TIMEOUT_MS = 8 * 60_000;
 const FPS_SAMPLE_MS = 5000;
 // Where the game calls a rider over the yellow line (TUNING.centerline.overLineD).
@@ -112,7 +115,8 @@ const LAYOUTS = [
 ];
 
 const args = process.argv.slice(2);
-const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : '';
+const selection = parseSelection(args);
+const only = selection.only ?? '';
 const playthrough = !args.includes('--no-playthrough');
 const allowFallbackFonts = args.includes('--allow-fallback-fonts');
 /** Only the pause checks (fast): the played race on each profile is skipped. */
@@ -121,6 +125,22 @@ const pauseOnly = args.includes('--pause-only');
 const bubbleOnly = args.includes('--bubble-only');
 /** Only the thumb checks of their own (fast): the regions by coordinates and the touch lifecycle. */
 const touchOnly = args.includes('--touch-only');
+// Keep legacy substring selection and default execution order intact. Exact selection/sharding
+// owns each full profile, supplementary layout, and desktop run exactly once.
+const titleProfiles = playthrough
+  ? PROFILES
+  : [...PROFILES, { ...LAYOUTS[0], name: 'iPhone 13 short landscape' }];
+const names = mobileUnitNames(
+  titleProfiles.map((p) => p.name),
+  LAYOUTS.filter((p) => !p.laps || CHECK_COURSE === 'winters').map((p) => p.name),
+  { playthrough, pauseOnly, bubbleOnly, touchOnly },
+);
+if (selection.list) {
+  console.log(names.join('\n'));
+  process.exit(0);
+}
+const selected = new Set(selectProfiles(names, selection));
+const selectedExactly = selection.profile !== undefined || selection.shard !== undefined;
 mkdirSync(OUT, { recursive: true });
 const ledger = createLedger();
 
@@ -2847,10 +2867,7 @@ async function runProfile(browser, url, profile) {
 await withBrowserAndServer(
   async ({ browser, url }) => {
     // Safari's bars can leave only 300 px of height. Check its title as well as its race HUD.
-    const titleProfiles = playthrough
-      ? PROFILES
-      : [...PROFILES, { ...LAYOUTS[0], name: 'iPhone 13 short landscape' }];
-    const profiles = titleProfiles.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
+    const profiles = titleProfiles.filter((p) => selected.has(p.name));
     for (const profile of profiles) {
       console.log(`\n== ${profile.name} ==`);
       if (bubbleOnly) {
@@ -2871,7 +2888,7 @@ await withBrowserAndServer(
       }
       if (playthrough || pauseOnly) await checkBanners({ browser, url, profile, ledger });
     }
-    for (const layout of LAYOUTS.filter((l) => l.name.toLowerCase().includes(only.toLowerCase()))) {
+    for (const layout of LAYOUTS.filter((l) => selected.has(l.name))) {
       if (!playthrough || pauseOnly || bubbleOnly || touchOnly) break;
       // Only the full lap is a circuit: the slice is ridden once, whatever is asked.
       if (layout.laps && CHECK_COURSE !== 'winters') continue;
@@ -2881,7 +2898,7 @@ await withBrowserAndServer(
     if (
       !bubbleOnly &&
       !touchOnly &&
-      (!only || only.toLowerCase() === 'desktop') &&
+      (selectedExactly ? selected.has('desktop') : !only || only.toLowerCase() === 'desktop') &&
       (playthrough || pauseOnly)
     ) {
       console.log('\n== desktop ==');

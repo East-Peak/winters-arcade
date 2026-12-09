@@ -1,0 +1,116 @@
+# Branch feedback only: no deploy, secrets, or Linux golden races.
+name: browser checks
+
+on:
+  push:
+    branches-ignore: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'courses-src/**/cache/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Check and build once
+        run: |
+          set -o pipefail
+          # Hosted runners are slow: same checks as `npm run check`, with a longer per-test limit.
+          (npm run typecheck && npm run lint && npm run format:check && npm run test:fast -- --testTimeout=30000) 2>&1 | tee check.log
+          npm run build 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-dist
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Keep check logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-check-logs
+          path: '*.log'
+          retention-days: 3
+
+  browser:
+    needs: check
+    # Draw/timing checks stay on Macs, following the existing checks.yml guidance.
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: screen-body, kind: screen, part: body }
+          - { id: screen-desktop, kind: screen, part: desktop }
+          - { id: screen-phone, kind: screen, part: phone }
+          - { id: mobile-1, kind: mobile, part: '1/6' }
+          - { id: mobile-2, kind: mobile, part: '2/6' }
+          - { id: mobile-3, kind: mobile, part: '3/6' }
+          - { id: mobile-4, kind: mobile, part: '4/6' }
+          - { id: mobile-5, kind: mobile, part: '5/6' }
+          - { id: mobile-6, kind: mobile, part: '6/6' }
+          - { id: load, kind: load, part: '' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-dist
+          path: dist/
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      # Run on cache hits too: the cache does not contain OS dependencies.
+      - run: npx playwright install --with-deps chromium
+      - name: Run shard
+        env:
+          KIND: ${{ matrix.kind }}
+          PART: ${{ matrix.part }}
+          CHECK_PORT: '4173'
+          CHECK_OUTPUT_DIR: check-output
+        run: |
+          set -o pipefail
+          case "$KIND" in
+            screen) node scripts/check-screen.mjs --skip-build --profile "$PART" 2>&1 | tee check.log ;;
+            mobile) node scripts/check-mobile.mjs --shard "$PART" 2>&1 | tee check.log ;;
+            load)
+              status=0
+              node scripts/check-load.mjs 2>&1 | tee check.log || status=1
+              node scripts/check-body-load.mjs 2>&1 | tee -a check.log || status=1
+              exit "$status"
+              ;;
+          esac
+      - name: Keep log and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}
+          path: |
+            check.log
+            check-output/
+          retention-days: 3
+          if-no-files-found: ignore
