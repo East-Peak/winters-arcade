@@ -93,6 +93,7 @@ describe('season calendar', () => {
       'shea-center-criterium': 'shea-center-criterium',
       'sand-city-criterium': 'sand-city-criterium',
       'il-giro-di-san-francisco': 'il-giro-di-san-francisco',
+      'tour-de-nez': 'tour-de-nez',
     };
     expect(
       Object.fromEntries(calendar.filter((r) => r.ringId !== null).map((r) => [r.id, r.ringId])),
@@ -104,9 +105,8 @@ describe('season calendar', () => {
       if (race.ringId !== null) expect(courseIds, race.id).toContain(race.ringId);
     }
   });
-  it('lists the 1 race still missing course outlines', () => {
-    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(1);
-    expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual(['tour-de-nez']);
+  it('has a course outline for every race', () => {
+    expect(calendar.filter((r) => r.ringId === null)).toEqual([]);
   });
   it('uses the Early Birds criterium as the tutorial', () => {
     expect(calendar.find((r) => r.id === 'early-birds')).toMatchObject({

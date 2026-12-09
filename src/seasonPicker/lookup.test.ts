@@ -18,7 +18,7 @@ it('joins ringId rather than courseId and shares the global height maximum', () 
   };
   expect(drawingEntry(i, {}, rules)?.status).toBe('locked');
   expect(drawingEntry(i, { qualifier: 'win' }, rules)?.status).toBe('playable');
-  expect(drawingEntry(calendar.findIndex((r) => r.ringId === null))?.status).toBe('coming');
+  expect(drawingEntry(calendar.findIndex((r) => r.courseId === null))?.status).toBe('coming');
 });
 it.each([-1, 999, 0.5, NaN])('has no entry for index %s', (i) =>
   expect(drawingEntry(i)).toBeUndefined(),

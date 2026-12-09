@@ -298,6 +298,15 @@
       "maxHeightM": 35
     },
     {
+      "id": "tour-de-nez",
+      "name": "Tour de Nez",
+      "shape": "loop",
+      "lapM": 1124.442489520687,
+      "climbM": 25.99999999999955,
+      "source": "route",
+      "maxHeightM": 13
+    },
+    {
       "id": "uc-davis-flatlands-circuit",
       "name": "UC Davis Flatlands Circuit Race",
       "shape": "loop",
