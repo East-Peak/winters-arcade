@@ -24,13 +24,13 @@ describe('spectators', () => {
     ]);
   });
 
-  it("stand about 3 m (the riders' figure at the riders' world scale), 0.90 to 1.08 of it by where they stand", () => {
+  it("stand about 3.12 m (the riders' figure at the riders' world scale), 0.90 to 1.08 of it by where they stand", () => {
     for (let i = 0; i < 40; i++) {
       const b = new PropBuilder();
       b.at([i * 3.1, 0, i * 1.7], 0, () => spectator(b, 'standing', 0));
       const box = boundsOf(b);
-      expect(box.max.y).toBeGreaterThan(3.0 * 0.88);
-      expect(box.max.y).toBeLessThan(3.0 * 1.12);
+      expect(box.max.y).toBeGreaterThan(3.12 * 0.88);
+      expect(box.max.y).toBeLessThan(3.12 * 1.12);
       expect(Math.abs(box.min.y)).toBeLessThan(0.01);
     }
   });

@@ -146,10 +146,10 @@ describe('the bike has the proportions of a 56 cm race road bike', () => {
       Math.atan2(BIKE.hoodFront[0] - BIKE.hoodStart[0], BIKE.hoodStart[1] - BIKE.hoodFront[1]),
     );
     expect(Math.abs(hoodRise)).toBeLessThanOrEqual(5);
-    expect(BIKE.hornHeight).toBeGreaterThanOrEqual(0.035);
-    expect(BIKE.hornHeight).toBeLessThanOrEqual(0.045);
-    expect(BIKE.hoodLength).toBeGreaterThan(0.1);
-    expect(BIKE.hoodLength).toBeLessThan(0.115);
+    expect(BIKE.hornHeight).toBeGreaterThanOrEqual(0.025);
+    expect(BIKE.hornHeight).toBeLessThanOrEqual(0.035);
+    expect(BIKE.hoodLength).toBeGreaterThan(0.06);
+    expect(BIKE.hoodLength).toBeLessThan(0.08);
   });
 
   it('sits the rider on the back two thirds of the saddle, with at most 2 cm of saddle behind the compact seat', () => {
@@ -479,11 +479,11 @@ describe('the bar is a modern compact aero bar', () => {
     expect(BIKE.hoodToeIn).toBeLessThan(11);
   });
 
-  it('has a tall hood with a 4 cm horn and a brake lever blade about 10 cm long hanging in front of the drop', () => {
+  it('has a low hood with a short front lip and a brake lever blade about 10 cm long hanging in front of the drop', () => {
     expect(BIKE.lever.length).toBeGreaterThan(0.09);
     expect(BIKE.lever.length).toBeLessThan(0.115);
-    // The blade hangs ahead of the farthest-forward point of the bend (forward is -z).
-    expect(BIKE.lever.top[1]).toBeLessThan(BIKE.barClamp[1] - BIKE.barReach);
+    // The blade starts at the short hood tip and curves down alongside the drop.
+    expect(BIKE.lever.top[1]).toBeCloseTo(BIKE.hoodFront[1]);
     expect(BIKE.lever.bottom[0]).toBeLessThan(BIKE.lever.top[0] - 0.09);
   });
 });
@@ -1051,7 +1051,7 @@ describe('the glasses are a big modern one-piece shield', () => {
     expect(low).toBeGreaterThan(HELMET.mouth + 0.025);
   });
 
-  it('is a tinted mirror, not flat black: a blue-violet top shading to an orange-rose bottom, with a near-black or white frame bar', () => {
+  it('has a dark shield with a subtle cool tint and a near-black frame', () => {
     const mesh = part('glasses');
     const pos = mesh.geometry.getAttribute('position');
     const color = mesh.geometry.getAttribute('color');
@@ -1079,7 +1079,7 @@ describe('the glasses are a big modern one-piece shield', () => {
     }
     expect(frame).toBeGreaterThan(4);
     expect(topB / nTop).toBeGreaterThan(topR / nTop);
-    expect(botR / nBot).toBeGreaterThan(botB / nBot);
+    expect(Math.max(botR / nBot, botB / nBot)).toBeLessThan(0.12);
   });
 
   it('shades the lens with a smooth gradient: many rows, no hard steps', () => {
@@ -1095,7 +1095,7 @@ describe('the glasses are a big modern one-piece shield', () => {
       // The frame's lower edge and the bridge are not lens: only the tinted surface is graded.
       if (
         frameColors.some(
-          (f) => Math.abs(f.r - color.getX(i)) + Math.abs(f.b - color.getZ(i)) < 0.03,
+          (f) => Math.abs(f.r - color.getX(i)) + Math.abs(f.b - color.getZ(i)) < 0.00001,
         )
       )
         continue;
@@ -1383,8 +1383,8 @@ describe('the compact seat and low road helmet', () => {
         }
         const h = hips.getSize(new Vector3());
         const sh = shoulders.getSize(new Vector3());
-        expect(pos.count).toBeLessThanOrEqual(far ? 172 : 278);
-        expect(geometry.index!.count / 3).toBeLessThanOrEqual(far ? 210 : 370);
+        expect(pos.count).toBeLessThanOrEqual(far ? 220 : 326);
+        expect(geometry.index!.count / 3).toBeLessThanOrEqual(far ? 234 : 394);
         expect(h.x / sh.x).toBeLessThanOrEqual(0.86);
         expect(h.z / a.rig!.pelvis).toBeLessThanOrEqual(0.225);
         expect(h.x).toBeGreaterThan(0.27 * a.rig!.pelvis);

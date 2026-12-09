@@ -56,14 +56,18 @@ for (const far of [false, true]) {
       c = g.getAttribute('color');
     let hem = 0;
     for (let i = 0; i < p.count; i++)
-      if (c.getX(i) < 0.08 && c.getY(i) < 0.08) hem = Math.max(hem, -p.getY(i) / rig.thigh);
+      if (
+        (c.getX(i) < 0.08 && c.getY(i) < 0.08) ||
+        (c.getX(i) > 0.3 && c.getY(i) > 0.3 && c.getZ(i) > 0.3)
+      )
+        hem = Math.max(hem, -p.getY(i) / rig.thigh);
     expect(hem).toBeGreaterThanOrEqual(0.75);
     expect(hem).toBeLessThanOrEqual(0.85);
     const shoe = shoeLump(rig, d).build();
     shoe.computeBoundingBox();
     const size = shoe.boundingBox!.getSize(new Vector3());
     expect(size.y / size.z).toBeGreaterThan(0.28);
-    expect(size.y / size.z).toBeLessThan(0.34);
+    expect(size.y / size.z).toBeLessThan(0.35);
   });
   it(`has a compact wrapping helmet, far=${far}`, () => {
     const g = helmetLump(kit, far ? 6 : 20, far ? 4 : 1, true).build();

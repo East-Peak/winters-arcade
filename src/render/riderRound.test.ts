@@ -304,9 +304,9 @@ describe('the style dial', () => {
     expect(toy.tube).toBeCloseTo(1.6);
     expect(toy.tire).toBeCloseTo(1.8);
     expect(toy.limb).toBeCloseTo(2 * RACER_STYLE.quad - 1);
-    expect(toy.thigh / life.thigh).toBeCloseTo(0.85);
-    expect(toy.shin / life.shin).toBeCloseTo(0.85);
-    expect(toy.bike).toBeCloseTo(0.85);
+    expect(toy.thigh / life.thigh).toBeCloseTo(1);
+    expect(toy.shin / life.shin).toBeCloseTo(1);
+    expect(toy.bike).toBeCloseTo(1);
     // The chin (pivot minus the head's half-height) sits lower on the torso: the neck is nearly gone.
     expect(toy.headPivot - toy.head * 0.12).toBeLessThan(life.headPivot - 0.12 - 0.07);
   });

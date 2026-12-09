@@ -148,11 +148,11 @@ const LIFE_ARM_X = crankArmX(HIP_X + 0.0385, 1);
  * A modern compact aero bar in the side plane (y, z) and its width (x). Flattened level tops
  * across the clamp, then each side runs forward 2 cm and curves through a tight bend (reach 8 cm to
  * its farthest-forward point, drop 12 cm) into a short 4 cm tail angled 12 degrees down toward the
- * rear. The hood is its own part: 10.5 cm long on the ramp, level along its top, with a 4 cm horn.
- * The hoods are toed in 10 degrees (hands 0.338 apart); the drops reach 0.36 at the tail ends.
+ * rear. The hood is its own part: 7.2 cm long and 4.5 cm deep, with a low front lip.
+ * The hoods are toed in 10 degrees (hands 0.344 apart); the drops reach 0.36 at the tail ends.
  */
-const HOOD_LENGTH = 0.105;
-const HORN_HEIGHT = 0.04; // the horn's tip above the bar top
+const HOOD_LENGTH = 0.072;
+const HORN_HEIGHT = 0.032; // low front lip above the bar centerline
 const HOOD_TOE_IN = HOOD_LENGTH * Math.tan((10 * Math.PI) / 180);
 const BAR_REACH = 0.08;
 const BAR_DROP = 0.12;
@@ -209,7 +209,7 @@ function barPath(): {
   points.push([end[0], end[1], DROP_HALF_WIDTH]);
   const drop: [number, number] = [(tailStart[0] + end[0]) / 2, (tailStart[1] + end[1]) / 2];
   // The hand sits on the hood's body behind the horn, its wrist level with the bar top.
-  const hand: [number, number] = [BAR_CLAMP[0] + 0.02, BAR_CLAMP[1] - 0.062];
+  const hand: [number, number] = [BAR_CLAMP[0] + 0.018, BAR_CLAMP[1] - 0.045];
   return { points, hoodStart, hoodFront, hand, drop, tailEnd: end, radius };
 }
 const BAR = barPath();
@@ -303,12 +303,15 @@ export const BIKE = {
   tail: { length: TAIL_LENGTH, angle: TAIL_ANGLE, end: BAR.tailEnd },
   topsSection: TOPS_SECTION,
   dropWidth: DROP_HALF_WIDTH * 2,
-  handSpacing: 2 * (BAR_HALF_WIDTH - HOOD_TOE_IN * (0.062 / HOOD_LENGTH)),
+  handSpacing: 2 * (BAR_HALF_WIDTH - HOOD_TOE_IN * (0.045 / HOOD_LENGTH)),
   hoodToeIn: (Math.atan(HOOD_TOE_IN / HOOD_LENGTH) * 180) / Math.PI,
   lever: {
     length: LEVER_LENGTH,
-    top: [BAR_CLAMP[0] - 0.015, BAR_CLAMP[1] - 0.1] as [number, number],
-    bottom: [BAR_CLAMP[0] - 0.015 - LEVER_LENGTH, BAR_CLAMP[1] - 0.097] as [number, number],
+    top: [BAR_CLAMP[0] - 0.015, BAR_CLAMP[1] - HOOD_LENGTH] as [number, number],
+    bottom: [BAR_CLAMP[0] - 0.015 - LEVER_LENGTH, BAR_CLAMP[1] - HOOD_LENGTH + 0.018] as [
+      number,
+      number,
+    ],
   },
   cassette: { radii: CASSETTE_RADII },
   drivetrain: {
@@ -384,7 +387,8 @@ export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
 export function rigFor(style: number): RoundRig {
   const s = Math.min(1, Math.max(0, Number.isFinite(style) ? style : 0));
-  const B = lerp(1, 0.85, s);
+  // Keep the 700c bike and leg lengths at adult scale throughout the style dial.
+  const B = 1;
   const T = lerp(1, 0.9, s);
   const head = lerp(1, 1 + 2 * (RACER_STYLE.head - 1), s);
   const hipX = HIP_X * lerp(1, 1.3, s);
@@ -847,47 +851,39 @@ function frameMesh(k = 1, bikeScale = 1): Lump {
       };
     });
     lump.loft(rings, 6);
-    // The brake hood: its own part, 10.5 cm long on the ramp and level along its top, with a horn
-    // that stands 4 cm over the bar top and a lever blade hanging in front of the drop.
+    // One low hood body: dimensions do not grow with the frame's tube thickness.
     const x0 = side * BAR_HALF_WIDTH;
     const x1 = side * (BAR_HALF_WIDTH - HOOD_TOE_IN);
-    const y = BAR_CLAMP[0] + 0.006;
     const zf = (f: number): number => BAR_CLAMP[1] - f;
     lump.loft(
-      tubeRings(
-        at(x0, y, zf(-0.005)),
-        at(x1, y, zf(HOOD_LENGTH)),
-        [
-          { t: 0, r: [0.016 * k, 0.02 * k], color: PALETTE.bike },
-          { t: 0.15, r: [0.021 * k, 0.026 * k], color: PALETTE.bike },
-          { t: 0.8, r: [0.021 * k, 0.026 * k], color: PALETTE.bike },
-          { t: 1, r: [0.018 * k, 0.022 * k], color: PALETTE.bike },
-        ],
-        { end: 'dome' },
-      ),
+      [
+        [0, 0.003, 0, 0],
+        [0, 0.003, 0.014, 0.016],
+        [0.18, 0.006, 0.019, 0.019],
+        [0.8, 0.0095, 0.02, 0.0225],
+        [1, 0.0095, 0.017, 0.0225],
+        [1, 0.0095, 0, 0],
+      ].map(([t, y, w, h]) => ({
+        c: at(lerp(x0, x1, t!), BAR_CLAMP[0] + y!, zf(t! * HOOD_LENGTH)),
+        u: at(w!, 0, 0),
+        v: at(0, h!, 0),
+        color: PALETTE.bike,
+      })),
       8,
     );
-    const hornBase = y + 0.026;
+    // Slim blade bows ahead of the drop then hooks back at its lower tip.
     lump.loft(
-      blobRings(
-        at(x1, hornBase + (HORN_HEIGHT - 0.026 + 0.008) / 2 - 0.004, zf(HOOD_LENGTH - 0.012)),
-        [0.018 * k, (HORN_HEIGHT - 0.026 + 0.008) / 2 + 0.012, 0.016 * k],
-        3,
-        PALETTE.bike,
-      ),
-      8,
-    );
-    // The brake lever blade: flat, dark, hanging 10 cm from the hood's front, curving back at its tip.
-    lump.loft(
-      tubeRings(
-        at(x1, BAR_CLAMP[0] - 0.015, zf(0.098)),
-        at(x1, BAR_CLAMP[0] - 0.015 - LEVER_LENGTH, zf(0.095)),
-        [
-          { t: 0, r: [0.008 * k, 0.012 * k], color: 0x16151a },
-          { t: 1, r: [0.006 * k, 0.01 * k], color: 0x16151a },
-        ],
-        { end: true },
-      ),
+      [
+        [0, HOOD_LENGTH, 0.004, 0.007],
+        [0.5, BAR_REACH + 0.01, 0.0035, 0.006],
+        [1, HOOD_LENGTH - 0.018, 0.003, 0.005],
+        [1.03, HOOD_LENGTH - 0.021, 0, 0],
+      ].map(([t, reach, w, depth]) => ({
+        c: at(x1, BAR_CLAMP[0] - 0.015 - t! * LEVER_LENGTH, zf(reach!)),
+        u: at(w!, 0, 0),
+        v: at(0, 0, depth!),
+        color: 0x16151a,
+      })),
       6,
     );
   }
@@ -1364,18 +1360,22 @@ const thin = (rings: Ring[], d: Detail): Ring[] => {
 };
 
 /** The body (torso, three-pocket band, neck): one mesh in torso space, no limbs or head. */
+/** Helmet is the existing secondary kit color; keep its hue in a pale cloth accent. */
+export function kitAccent(kit: Kit): number {
+  return new Color()
+    .setHex(kit.helmet, SRGBColorSpace)
+    .lerp(new Color().setHex(kit.jersey, SRGBColorSpace), 0.35)
+    .lerp(new Color().setHex(0xffffff, SRGBColorSpace), 0.6)
+    .getHex(SRGBColorSpace);
+}
+
 export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
   const lump = new Lump();
   const skin = rig.skin;
   const jersey = kit.jersey;
-  const side = new Color(jersey).lerp(new Color(kit.helmet), 0.3).getHex();
+  const side = kitAccent(kit);
   const back = (a: number): number =>
     Math.sin(a) > 0.3 ? shade(jersey, fall(0.96, rig.style)) : jersey;
-  const panel =
-    (body: (a: number) => number) =>
-    (a: number): number =>
-      Math.cos(a) > 0.93 ? side : body(a);
-  const flat = (): number => jersey;
   const ring = (
     y: number,
     rx: number,
@@ -1420,9 +1420,9 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
         ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], kit.shorts, T[2]![4], 0.3),
         ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], jersey, T[2]![4], 0.3),
         ring(0.07, 0.143, 0.103, -0.01, jersey, 1.5),
-        ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat), T[3]![4]),
-        ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(flat), T[4]![4]),
-        ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], panel(back), T[5]![4]),
+        ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], () => jersey, T[3]![4]),
+        ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], () => jersey, T[4]![4]),
+        ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], (a) => back(a), T[5]![4]),
         ring(T[6]![0], T[6]![1], T[6]![2], T[6]![3], back, T[6]![4]),
         // The trapezius slopes from the shoulder in to the neck: no shelf.
         ring(0.495, 0.15, 0.075, -0.106, back, 28),
@@ -1433,6 +1433,26 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
     ),
     d.sides ?? 12,
   );
+
+  // A narrow cloth insert on each flank, following the rolled torso surface.
+  // Separate colored faces keep the seam crisp instead of bleeding over the whole jersey.
+  for (const sign of [-1, 1]) {
+    lump.patch(
+      T.slice(3, 7).map(([y, rx, rz, cz, roll]) => {
+        const f = chunkAt(y, rig),
+          t = (roll * Math.PI) / 180;
+        return [-0.32, 0, 0.32].map((a) =>
+          at(
+            sign * (rx * f.x * Math.cos(a) + 0.003),
+            y * rig.torsoLen + rz * f.z * Math.sin(a) * Math.sin(t),
+            cz * rig.torsoLen + rz * f.z * Math.sin(a) * Math.cos(t),
+          ),
+        );
+      }),
+      () => side,
+      [sign, 0, 0],
+    );
+  }
 
   // Full front zip follows the same rolled cross sections as the jersey.
   lump.patch(
@@ -1610,7 +1630,7 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
       lump.patch([row(-0.0025), row(0.0025)], () => 0x8c3a30, [0, 0, -1]);
     } else {
       // The mouth: a dark line across the face, wide enough to read at a distance.
-      lump.loft(blobRings(at(0, -0.072, -0.082), [0.03, 0.0075, 0.009], 2, 0x4a1f1a), 4);
+      lump.loft(blobRings(at(0, -0.072, -0.082), [0.024, 0.003, 0.004], 2, 0x4a1f1a), 4);
     }
     if (bare) {
       // No glasses on a bare head: a brow facet over each eye, and the eyes a little larger.
@@ -1793,12 +1813,12 @@ export function helmetLump(
   return lump;
 }
 
-/** Lens and frame colors: a mirror tint shading from a cool top to a warm bottom, and a frame color. */
+/** Lens and frame colors: a dark shield shading subtly from a cool top to a neutral bottom, and a frame color. */
 export const GLASSES_PALETTES = [
-  { top: 0x4a3fb0, bottom: 0xe88a5e, frame: 0x14141a },
-  { top: 0x1c3f9a, bottom: 0xe8708a, frame: 0xf0f0f0 },
-  { top: 0x7a2fb0, bottom: 0xf0b84a, frame: 0x14141a },
-  { top: 0x1f6fa0, bottom: 0xf07a6a, frame: 0xf0f0f0 },
+  { top: 0x263444, bottom: 0x29262a, frame: 0x14141a },
+  { top: 0x223b48, bottom: 0x30292b, frame: 0x14141a },
+  { top: 0x303746, bottom: 0x30282c, frame: 0x14141a },
+  { top: 0x253d43, bottom: 0x302b2a, frame: 0x14141a },
 ] as const;
 
 /** The skull's half-width and half-depth at height y (the egg's profile), for hugging it. */
@@ -1988,12 +2008,12 @@ export function upperArmLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
           {
             t: RACER_STYLE.sleeveFraction - 0.1,
             r: (SLEEVE_RADIUS - 0.003) * L,
-            color: shade(kit.jersey, 0.65),
+            color: kitAccent(kit),
           },
           {
             t: RACER_STYLE.sleeveFraction,
             r: (R.upperArm - 0.002) * L,
-            color: shade(kit.jersey, 0.65),
+            color: kitAccent(kit),
           },
           { t: RACER_STYLE.sleeveFraction, r: (R.upperArm - 0.002) * L, color: rig.skin },
           { t: 1, r: (R.upperArm - 0.005) * L, color: rig.skin },
@@ -2116,9 +2136,10 @@ export function thighLump(kit: Kit, rig: RoundRig, d: Detail = {}, trousers = fa
         [
           { t: 0, r: [R.thigh * 0.88 * L, R.thigh * 0.88 * L], color: kit.shorts },
           { t: 0.3, r: R.thigh * L, color: kit.shorts },
-          { t: 0.7, r: R.thigh * 0.8 * L, color: kit.shorts },
-          { t: 0.7, r: R.thigh * 0.8 * L, color: shade(kit.shorts, 0.65) },
-          { t: 0.8, r: R.thigh * 0.74 * L, color: shade(kit.shorts, 0.65) },
+          { t: 0.5, r: R.thigh * 0.97 * L, color: kit.shorts },
+          { t: 0.7, r: R.thigh * 0.81 * L, color: kit.shorts },
+          { t: 0.7, r: R.thigh * 0.81 * L, color: kitAccent(kit) },
+          { t: 0.8, r: R.thigh * 0.74 * L, color: kitAccent(kit) },
           { t: 0.8, r: R.thigh * 0.74 * L, color: below },
           { t: 1, r: R.thighKnee * RACER_STYLE.joint, color: below },
         ],
@@ -2173,20 +2194,20 @@ export function shoeLump(rig: RoundRig, d: Detail = {}, upper: number = SHOE): L
   lump.loft(
     [
       ring(0.08, -0.025, 0),
-      ring(0.06, 0.019, 0.035),
-      ring(0.025, 0.019, 0.046),
-      ring(-0.04, 0.006, 0.0504),
-      ring(-0.08, -0.006, 0.049),
-      ring(-0.15, -0.015, 0.039),
-      ring(-0.19, -0.025, 0.022),
+      ring(0.06, 0.0274, 0.035),
+      ring(0.025, 0.0274, 0.046),
+      ring(-0.04, 0.0274, 0.0504),
+      ring(-0.08, 0.022, 0.049),
+      ring(-0.15, 0.005, 0.039),
+      ring(-0.19, -0.012, 0.022),
       ring(-0.2, -0.045, 0),
     ].filter((_, i) => !d.coarse || [0, 1, 3, 5, 7].includes(i)),
     d.sides ?? 8,
   );
   // Two compact closure dials, visible as dark disks on the white instep.
   for (const [z, y] of [
-    [-0.015, 0.016],
-    [-0.065, 0.003],
+    [-0.015, 0.014],
+    [-0.065, 0.013],
   ]) {
     lump.loft(
       tubeRings(

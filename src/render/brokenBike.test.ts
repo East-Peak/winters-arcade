@@ -148,7 +148,9 @@ describe("his bike halves are the rider's bike", () => {
       const c = new Vector3(...held.wheel);
       // The tire's crown, in the wheel's own plane: the furthest of the wheel's own vertices.
       let reach = 0;
-      for (const p of verts((i) => Math.abs(pos.getZ(i) - c.z) < 0.03)) {
+      for (const p of verts(
+        (i) => Math.abs(pos.getZ(i) - c.z) < 0.04 && col.getX(i) < 0.01 && col.getY(i) < 0.01,
+      )) {
         const d = Math.hypot(p.x - c.x, p.y - c.y);
         if (d < want * 1.1) reach = Math.max(reach, d);
       }
@@ -169,7 +171,7 @@ describe("his bike halves are the rider's bike", () => {
         const t = rel.dot(axis);
         if (Math.abs(t - len) > 0.004) continue;
         const d = rel.addScaledVector(axis, -t).length();
-        if (d < 0.04) widest = Math.max(widest, d);
+        if (d < halfTube(TUBE_RADIUS.top) * 1.1) widest = Math.max(widest, d);
       }
       const want = halfTube(TUBE_RADIUS.top);
       expect(Math.abs(widest - want) / want).toBeLessThan(0.1);

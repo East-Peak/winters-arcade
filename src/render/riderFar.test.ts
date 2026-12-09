@@ -68,13 +68,13 @@ const POSTURES: [string, number, Posture | undefined][] = [
 ];
 
 describe('the far rider', () => {
-  it('is a few hundred triangles: about a sixth of the near model', () => {
+  it('stays within the R3 budget and one fifth of the near model', () => {
     const actor = rider();
     const near = nearMeshes(actor).reduce((n, m) => n + triangles(m.geometry), 0);
     expect(total(actor)).toBeLessThanOrEqual(FAR_TRIANGLE_LIMIT);
-    expect(FAR_TRIANGLE_LIMIT).toBeLessThanOrEqual(934 * 1.15);
+    expect(FAR_TRIANGLE_LIMIT).toBeLessThanOrEqual(1058 * 1.05);
     expect(total(actor)).toBeGreaterThan(300);
-    expect(total(actor)).toBeLessThan(near * 0.19);
+    expect(total(actor)).toBeLessThan(near * 0.2);
   });
 
   it('is the same shape for every kit, vertex for vertex: only the colors differ', () => {

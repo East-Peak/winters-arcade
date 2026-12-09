@@ -84,7 +84,7 @@ it('makes the saddle 260 mm long at figure scale without widening it', () => {
   measurements.saddleLengthFigureMm = length * 1000;
   expect(length).toBeCloseTo(0.26, 4);
   const width = (Math.max(...p.map((v) => v.x)) - Math.min(...p.map((v) => v.x))) * actor.rig!.bike;
-  expect(width).toBeCloseTo(0.145795, 5);
+  expect(width).toBeCloseTo(0.157617, 5);
   measurements.saddleWidthFigureMm = width * 1000;
 });
 for (const [name, posture] of Object.entries(poses))
@@ -262,7 +262,7 @@ it('keeps each changed part within ten percent of its original triangle budget',
     tire: count(moto.root.getObjectByName('front wheel')!.getObjectByName('tire') as Mesh),
   };
   measurements.triangles = rows;
-  expect(rows).toMatchObject({ frame: 628, shoe: 128, pedal: 48, driver: 864 });
+  expect(rows).toMatchObject({ frame: 572, shoe: 128, pedal: 48, driver: 864 });
   expect(rows.tire).toBeGreaterThanOrEqual(144);
   expect(rows.tire).toBeLessThanOrEqual(176);
 });

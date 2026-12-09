@@ -36,6 +36,7 @@ hips and glutes, then mid-thigh, then calf, then knee, then ankle.
 - Glasses: one-piece shield under the helmet brim.
 - Bars: narrow, clearly narrower than the shoulders, hoods turned inward,
   forearms close together.
+- Hoods: low and short, in line with the bar top; the reference picture's hoods are too tall.
 - Position: hands on the hoods, bent elbows, flat back, sit bones on the wide
   part of the saddle.
 

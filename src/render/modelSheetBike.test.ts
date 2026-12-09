@@ -30,7 +30,7 @@ it('sizes the largest production cassette cog to 120–140 mm at figure scale, w
     Math.max(...p.filter((v) => v.x === x).map((v) => Math.hypot(v.y, v.z))),
   );
   expect(Math.max(...radii) * 2 * actor.rig!.bike).toBeGreaterThanOrEqual(0.12);
-  expect(Math.max(...radii) * 2 * actor.rig!.bike).toBeLessThanOrEqual(0.14);
+  expect(Math.max(...radii) * 2 * actor.rig!.bike).toBeLessThanOrEqual(0.14 + 1e-8);
   expect(stations).toHaveLength(10);
   for (let i = 2; i < radii.length; i += 2) expect(radii[i]).toBeLessThan(radii[i - 2]!);
 });

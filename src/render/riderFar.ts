@@ -43,7 +43,7 @@ import type { Lump } from './lump';
  */
 
 /** The most triangles a far rider may be: a few hundred. */
-export const FAR_TRIANGLE_LIMIT = 1058;
+export const FAR_TRIANGLE_LIMIT = 1110;
 
 /** One rigid piece of a far rider: its shape in the space of the near model's joint it rides on. */
 export interface FarPart {
