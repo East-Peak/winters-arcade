@@ -5,6 +5,7 @@
   "id": "golden-state-criterium",
   "units": "miles",
   "race": {
+    "hours": "unknown",
     "date": "05-01"
   },
   "sources": {

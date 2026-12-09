@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "race": { "hours": "unknown" },
   "kind": "criterium",
   "shape": "loop",
   "id": "nevada-city",

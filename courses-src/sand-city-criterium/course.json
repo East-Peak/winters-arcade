@@ -5,6 +5,7 @@
   "id": "sand-city-criterium",
   "units": "meters",
   "race": {
+    "hours": "unknown",
     "date": "09-05"
   },
   "sources": {

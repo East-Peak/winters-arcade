@@ -5,6 +5,7 @@
   "id": "shea-center-criterium",
   "units": "miles",
   "race": {
+    "hours": "unknown",
     "date": "08-08"
   },
   "sources": {

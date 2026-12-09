@@ -306,3 +306,14 @@ describe('the review page', () => {
     });
   });
 });
+
+it('formats fractional twilight hours as local clock minutes', () => {
+  const out = renderSheetHtml({
+    ...sheet,
+    race: { ...sheet.race, hours: [18.25, 19.75] },
+    sun: { ...sheet.sun, atStart: { ...sheet.sun.atStart, hour: 18.25 } },
+  } as Sheet);
+  expect(out).toContain('18:15 to 19:45');
+  expect(out).toContain('at 18:15');
+  expect(out).not.toContain('18.25:00');
+});

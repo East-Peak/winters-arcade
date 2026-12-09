@@ -44,7 +44,7 @@ import {
   reduceImageInfo,
 } from './commons';
 import { buildRoads, roadsQuery, type Stretch } from './roads';
-import { sunFacts, type SunFacts } from './sun';
+import { sunFacts, twilightHours, type SunFacts } from './sun';
 import {
   LANDCOVER_LAYER,
   mrlcUrl,
@@ -78,42 +78,8 @@ import { buildWater, waterQuery, type WaterRow } from './water';
 export const POINT_SPACING_M = 500;
 export const AERIAL_STRETCH_M = 2000;
 
-export interface Race {
-  readonly date: string;
-  readonly hours: readonly [number, number];
-  readonly afternoon: readonly [number, number];
-  readonly zone: string;
-}
-
-/** The race block of course.json, with the command line's date taking precedence. */
-export function raceFromCourse(course: unknown, dateOverride: string | undefined): Race {
-  const r = ((course as { race?: Record<string, unknown> } | null)?.race ?? {}) as Record<
-    string,
-    unknown
-  >;
-  const date = dateOverride ?? r['date'];
-  if (typeof date !== 'string' || !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) {
-    throw new Error('race date must be MM-DD (course.json race.date or --date)');
-  }
-  const hours = r['hours'];
-  const ok = (h: unknown): h is [number, number] =>
-    Array.isArray(h) &&
-    h.length === 2 &&
-    h.every((v) => Number.isInteger(v) && v >= 0 && v <= 23) &&
-    (h[0] as number) <= (h[1] as number);
-  if (!ok(hours))
-    throw new Error(
-      'race hours must be [first, last] local hours, first <= last (course.json race.hours)',
-    );
-  const afternoon = r['afternoon'] === undefined ? ([13, 18] as [number, number]) : r['afternoon'];
-  if (!ok(afternoon)) throw new Error('race afternoon must be [first, last] local hours');
-  return {
-    date,
-    hours,
-    afternoon,
-    zone: typeof r['zone'] === 'string' ? r['zone'] : 'America/Los_Angeles',
-  };
-}
+import type { Race } from './raceMetadata';
+export { raceFromCourse, type Race } from './raceMetadata';
 
 export interface ByHand {
   start: unknown;
@@ -301,6 +267,8 @@ export interface SheetPoint {
 }
 
 export interface Sheet {
+  readonly hoursAssumed?: boolean;
+  readonly seasonAssumed?: boolean;
   readonly extractSources?: readonly ExtractSource[];
   readonly schema: 1;
   /** Retained even when weather fails, so recovery uses the same cache keys. */
@@ -355,7 +323,8 @@ export interface BuildInput {
 }
 
 export async function buildSheet(input: BuildInput): Promise<Sheet> {
-  const { fetcher, race } = input;
+  const { fetcher } = input;
+  let race = input.race;
   const previous = input.onlyMissing ? (input.previous as Sheet | undefined) : undefined;
   if (
     input.onlyMissing &&
@@ -375,6 +344,18 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length,
     lon: pts.reduce((a, p) => a + p.lon, 0) / pts.length,
   };
+  if (race.lighting === 'twilight' && race.hoursAssumed) {
+    race = {
+      ...race,
+      hours: twilightHours(
+        centroid.lat,
+        centroid.lon,
+        race.year ?? input.throughYear + 1,
+        race.date,
+        race.zone,
+      ),
+    };
+  }
   const plane = makePlane(centroid.lat, centroid.lon);
   const samples = samplePoints(route, POINT_SPACING_M);
   const points: SheetPoint[] = samples.map((p, i) => ({
@@ -385,9 +366,20 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     headingDeg: Math.round(p.heading),
   }));
 
+  // Provenance additions do not invalidate cached weather; actual windows and assumptions do.
+  const raceSettings = (r: Race) =>
+    JSON.stringify([
+      r.date,
+      r.hours,
+      r.afternoon,
+      r.zone,
+      r.hoursAssumed ?? false,
+      r.seasonAssumed ?? false,
+      r.lighting ?? null,
+    ]);
   if (
     previous &&
-    (JSON.stringify(previous.race) !== JSON.stringify(race) ||
+    (raceSettings(previous.race) !== raceSettings(race) ||
       previous.points.length !== points.length ||
       points.some((p, i) => {
         const old = previous.points[i]!;
@@ -416,6 +408,8 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
     });
   }
   const weatherData = await layer('weather', async () => {
+    if (!race.date)
+      return { unavailable: 'No scheduled date; neutral season, no seasonal weather claim' };
     const gathered = await part(() => gatherWeather(fetcher, race, centroid, input.throughYear));
     if (ok(gathered)) {
       const { raceHours, afternoonHours, ...summary } = gathered;
@@ -494,10 +488,19 @@ export async function buildSheet(input: BuildInput): Promise<Sheet> {
 
   const meanLat = centroid.lat;
   const start = race.hours[0];
-  const sun = sunFacts(meanLat, centroid.lon, input.throughYear + 1, race.date, start, race.zone);
+  const sun = sunFacts(
+    meanLat,
+    centroid.lon,
+    race.year ?? input.throughYear + 1,
+    race.date || '03-20',
+    start,
+    race.zone,
+  );
 
   return {
     ...(usedSources.size ? { extractSources: [...usedSources.values()] } : {}),
+    ...(race.hoursAssumed !== undefined ? { hoursAssumed: race.hoursAssumed } : {}),
+    ...(race.seasonAssumed !== undefined ? { seasonAssumed: race.seasonAssumed } : {}),
     schema: 1,
     throughYear: input.throughYear,
     course: input.courseId,

@@ -25,6 +25,9 @@ export interface LookWater {
   kind: 'lake' | 'sea';
 }
 export interface CourseLook {
+  /** Visual assumptions only; never use assumed conditions for player-facing claims. */
+  hoursAssumed?: boolean;
+  seasonAssumed?: boolean;
   schema: 1;
   id: string;
   biome: Biome;
@@ -52,7 +55,8 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
   const s = obj(sheet),
     c = obj(courseJson);
   const lengthM = Math.max(1, num(obj(s.route).lengthM, 1));
-  const date = Object.keys(s).length ? str(obj(c.race).date) || str(obj(s.race).date) : '';
+  const date =
+    !s.seasonAssumed && Object.keys(s).length ? str(obj(c.race).date) || str(obj(s.race).date) : '';
   // Without a sheet, keep the season neutral even when course metadata has a date.
   const month = Number(date.match(/^(?:\d{4}-)?(\d{2})-\d{2}$/)?.[1]);
   const season =
@@ -139,6 +143,8 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
     sun = obj(obj(s.sun).atStart);
   const haze = clamp((coastal ? 0.5 : 0.1) + num(weather.rainyDayShare) * 0.4, 0, 0.8);
   return {
+    ...(s.hoursAssumed === true ? { hoursAssumed: true } : {}),
+    ...(s.seasonAssumed === true ? { seasonAssumed: true } : {}),
     schema: 1,
     id,
     biome,
@@ -152,7 +158,7 @@ export function lookForCourse(id: string, sheet: unknown, courseJson: unknown): 
       elevationDeg: typeof sun.elevationDeg === 'number' ? num(sun.elevationDeg) : null,
       azimuthDeg: typeof sun.azimuthDeg === 'number' ? num(sun.azimuthDeg) : null,
       windMph:
-        typeof obj(obj(obj(weather.windows).race).windMph).mean === 'number'
+        !s.hoursAssumed && typeof obj(obj(obj(weather.windows).race).windMph).mean === 'number'
           ? num(obj(obj(obj(weather.windows).race).windMph).mean)
           : null,
     },

@@ -435,3 +435,59 @@ it('recovers a partially cached map layer without fetching its successful querie
   expect(calls.some((query) => cachedQueries.includes(query))).toBe(false);
   expect(store.size).toBe(6);
 });
+
+it('uses assumed windows for both sun and wind and serializes their provenance', async () => {
+  for (const lighting of [undefined, 'twilight']) {
+    const { fetcher } = stub();
+    const race = raceFromCourse(
+      { id: 'cats-hill-classic', race: { hours: 'unknown' }, lighting },
+      undefined,
+    );
+    const sheet = await buildSheet({
+      courseId: 'cats-hill-classic',
+      gpx: GPX.replaceAll('lat="10"', 'lat="38"').replaceAll('lon="20', 'lon="-122'),
+      race,
+      throughYear: 2026,
+      fetcher,
+      previous: undefined,
+    });
+    expect(sheet.weather).not.toHaveProperty('unavailable');
+    if ('unavailable' in sheet.weather) throw new Error(sheet.weather.unavailable);
+    expect(sheet.weather.windows.race.hours).toEqual(sheet.race.hours);
+    expect(sheet.sun.atStart.hour).toBe(sheet.race.hours[0]);
+    expect(JSON.parse(JSON.stringify(sheet))).toMatchObject({
+      hoursAssumed: true,
+      race: { hoursAssumed: true, dateSource: 'calendar' },
+    });
+  }
+});
+
+it('can recover legacy sheets when only calendar provenance was added', async () => {
+  const { fetcher } = stub();
+  const race = {
+    date: '03-20',
+    hours: [8, 14] as [number, number],
+    afternoon: [13, 18] as [number, number],
+    zone: 'America/Los_Angeles',
+  };
+  const input = {
+    courseId: 'cats-hill-classic',
+    gpx: GPX,
+    race,
+    throughYear: 2026,
+    fetcher,
+    previous: undefined,
+  };
+  const previous = await buildSheet(input);
+  await expect(
+    buildSheet({
+      ...input,
+      previous,
+      onlyMissing: true,
+      race: raceFromCourse(
+        { id: 'cats-hill-classic', race: { date: '03-20', hours: [8, 14] } },
+        undefined,
+      ),
+    }),
+  ).resolves.toMatchObject({ race: { dateSource: 'calendar' } });
+});

@@ -5,6 +5,7 @@
   "id": "santa-cruz-classic-criterium",
   "units": "miles",
   "race": {
+    "hours": "unknown",
     "date": "03-21"
   },
   "sources": {

@@ -5,6 +5,7 @@
   "id": "winters-criterium",
   "units": "miles",
   "race": {
+    "hours": "unknown",
     "date": "08-21"
   },
   "sources": {

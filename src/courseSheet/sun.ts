@@ -122,7 +122,11 @@ export function sunFacts(
     if (prev !== null && prev < -0.833 && el >= -0.833) sunrise = hhmm(t, zone);
     prev = el;
   }
-  const start = sunPosition(lat, lon, zonedInstant(year, mo, d, startHour, 0, zone));
+  const start = sunPosition(
+    lat,
+    lon,
+    zonedInstant(year, mo, d, Math.floor(startHour), Math.round((startHour % 1) * 60), zone),
+  );
   return {
     sunrise,
     atStart: {
@@ -133,4 +137,28 @@ export function sunFacts(
     method:
       'NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees',
   };
+}
+
+/** Sunset at the standard -0.833 degree horizon, resolved to a local minute. */
+export function twilightHours(
+  lat: number,
+  lon: number,
+  year: number,
+  mmdd: string,
+  zone: string,
+): readonly [number, number] {
+  const [mo, d] = mmdd.split('-').map(Number) as [number, number];
+  const noon = zonedInstant(year, mo, d, 12, 0, zone).getTime();
+  let previous = sunPosition(lat, lon, new Date(noon)).elevationDeg;
+  for (let minute = 1; minute < 720; minute++) {
+    const at = new Date(noon + minute * 60000);
+    const elevation = sunPosition(lat, lon, at).elevationDeg;
+    if (previous > -0.833 && elevation <= -0.833) {
+      const [h, m] = hhmm(at, zone).split(':').map(Number) as [number, number];
+      const end = h + m / 60;
+      return [end - 1.5, end];
+    }
+    previous = elevation;
+  }
+  throw new Error('No sunset found for twilight lighting');
 }

@@ -5,6 +5,7 @@
   "id": "oakland-grand-prix",
   "units": "meters",
   "race": {
+    "hours": "unknown",
     "date": "09-19"
   },
   "sources": {

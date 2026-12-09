@@ -5,6 +5,7 @@
   "id": "dash-for-cash",
   "units": "miles",
   "race": {
+    "hours": "unknown",
     "date": "06-12"
   },
   "sources": {

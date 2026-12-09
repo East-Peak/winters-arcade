@@ -292,18 +292,32 @@ incompleteness can also prevent complete relations; the adapter fails on missing
 references rather than silently drawing a partial polygon. Exact Overpass radius
 boundary parity and statewide file sizes remain unmeasured.
 
-As of this checkout, all 16 compiled courses without sheets need authoritative
-race metadata before a sheet can be produced. No neutral race date/hours exist:
+The 16 compiled courses without sheets now explicitly declare `race.hours: "unknown"`.
+The sheet resolves dates directly from `src/seasonPicker/calendar.data.json` (2027),
+matched by ring/course id. A conflicting `course.json` date fails both sheet generation
+and `courses:status`; neither source is rewritten.
 
-- Missing hours: `berkeley-streets-criterium`, `cats-hill-classic`, `dash-for-cash`,
-  `golden-state-criterium`, `helen-pool-fourth-of-july-criterium`,
-  `oakland-grand-prix`, `sand-city-criterium`, `santa-cruz-classic-criterium`,
-  `shea-center-criterium`, `winters-criterium`.
-- Missing date **and** hours: `burlingame`, `cherry-pie`, `early-birds`,
-  `nevada-city`, `tour-de-nez`, `watsonville`.
+Ten have calendar dates: `berkeley-streets-criterium`, `cats-hill-classic`, `dash-for-cash`,
+`golden-state-criterium`, `helen-pool-fourth-of-july-criterium`, `oakland-grand-prix`,
+`sand-city-criterium`, `santa-cruz-classic-criterium`, `shea-center-criterium`,
+`winters-criterium`. Six remain undated: `burlingame`, `cherry-pie`, `early-birds`,
+`nevada-city`, `tour-de-nez`, `watsonville` (Early Birds is a tutorial).
 
-`--date` can supply an authoritative date, but hours must come from `race.hours`.
-The existing defaults apply only to afternoon hours `[13,18]` and time zone
-`America/Los_Angeles`; neither substitutes for missing race hours. Weather, tree,
-and landmark cache misses can be represented as unavailable once race metadata is
-valid. Route GPX and course JSON files were not changed for this feature.
+Unknown hours use 10:00–14:00 local for visual sun and wind, with `hoursAssumed: true`
+in the sheet and inventory. No published start time is inferred. Undated sheets carry
+`seasonAssumed: true`, keep an empty date, use the existing neutral look season, and
+leave seasonal weather unavailable. Their visual sun uses March 20 as a flagged
+reference, not an event date. Compact looks retain assumption flags and omit assumed
+numeric wind; sun geometry is for rendering only, never player-facing claims.
+
+Optional top-level `lighting: "twilight"` with unknown hours and a date selects the
+last 90 minutes before local sunset (NOAA -0.833° horizon, minute resolution).
+Wind uses the archived hourly observations whose timestamps fall within that window;
+no subhourly weather is invented. CLI dates cannot replace calendar dates or schedule
+an undated calendar race. No course currently has this hint: no official event name in the repository contains
+“Twilight.” Known hours keep their actual window. Afternoon defaults remain `[13,18]`
+and the default zone remains `America/Los_Angeles`.
+
+All 16 can produce sheets once local map files are available. Missing weather, tree,
+and landmark cache layers remain marked unavailable; `--strict` still fails on missing
+layers. No map download or generated sheet is part of this metadata change.

@@ -5,6 +5,7 @@
   "id": "berkeley-streets-criterium",
   "units": "miles",
   "race": {
+    "hours": "unknown",
     "date": "04-18"
   },
   "sources": {

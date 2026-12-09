@@ -5,6 +5,7 @@
   "id": "cats-hill-classic",
   "units": "miles",
   "race": {
+    "hours": "unknown",
     "date": "03-20"
   },
   "sources": {

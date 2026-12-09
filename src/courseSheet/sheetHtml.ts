@@ -110,9 +110,14 @@ function roseSvg(w: WindowStats): string {
   return `<svg class="rose" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Wind rose: share of hours the wind comes from each direction">${petals}${labels}</svg>`;
 }
 
+const clockHour = (hour: number): string => {
+  const minutes = Math.round(hour * 60);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+};
+
 function windowBlock(title: string, w: WindowStats & { hours: readonly [number, number] }): string {
   const p = w.prevailing;
-  return `<div class="rosebox"><h3>${e(title)} (${w.hours[0]}:00 to ${w.hours[1]}:00)</h3>${roseSvg(w)}
+  return `<div class="rosebox"><h3>${e(title)} (${clockHour(w.hours[0])} to ${clockHour(w.hours[1])})</h3>${roseSvg(w)}
 <p>Wind ${num(w.windMph.mean, ' mph')} mean (10th to 90th percentile ${num(w.windMph.p10)} to ${num(w.windMph.p90)}), gusts ${num(w.gustMph.mean, ' mph')} mean (up to ${num(w.gustMph.p90)}). ${
     p
       ? `Prevailing from ${e(p.from)}, ${(p.share * 100).toFixed(0)}% of hours.`
@@ -241,12 +246,12 @@ function headline(sheet: Sheet): string {
     return `${Math.round(mean.reduce((a, b) => a + b, 0) / mean.length)}% canopy, ${woody} of ${dens.length} points wooded or dense`;
   };
   return `<ul class="facts">
-<li><b>Race</b>: ${e(sheet.race.date)}, ${sheet.race.hours[0]}:00 to ${sheet.race.hours[1]}:00 local (${e(sheet.race.zone)})</li>
+<li><b>Race</b>: ${e(sheet.race.date)}, ${clockHour(sheet.race.hours[0])} to ${clockHour(sheet.race.hours[1])} local (${e(sheet.race.zone)})</li>
 <li><b>Wind, race hours</b>: ${num(r.windMph.mean, ' mph')} mean (${num(r.windMph.p10)} to ${num(r.windMph.p90)}), gusts ${num(r.gustMph.mean, ' mph')}, prevailing ${r.prevailing ? `from ${e(r.prevailing.from)}` : 'unknown'}</li>
 <li><b>Against the road, race hours</b>: ${windCounts(sheet, 'race')}</li>
 <li><b>Against the road, afternoon</b>: ${windCounts(sheet, 'afternoon')}</li>
 <li><b>Temperature</b>: mean high ${num(w.meanHighF, ' F')}, mean low ${num(w.meanLowF, ' F')}; measurable rain on ${w.rainyDayShare == null ? 'unknown' : `${Math.round(w.rainyDayShare * 100)}%`} of days (${w.years[0]} to ${w.years[w.years.length - 1]}, ${e(w.window)})</li>
-<li><b>Sun</b>: sunrise ${sheet.sun.sunrise ?? 'unknown'}; at ${sheet.sun.atStart.hour}:00 it stands ${sheet.sun.atStart.elevationDeg} degrees up, bearing ${sheet.sun.atStart.azimuthDeg} degrees</li>
+<li><b>Sun</b>: sunrise ${sheet.sun.sunrise ?? 'unknown'}; at ${clockHour(sheet.sun.atStart.hour)} it stands ${sheet.sun.atStart.elevationDeg} degrees up, bearing ${sheet.sun.atStart.azimuthDeg} degrees</li>
 <li><b>Trees, left</b>: ${treeWords('left')}</li>
 <li><b>Trees, right</b>: ${treeWords('right')}</li>
 ${seaLine(sheet)}<li><b>Route</b>: ${miles(sheet.route.lengthM)} (${sheet.route.lengthM} m)</li>
@@ -337,6 +342,8 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3p
 </style></head><body>
 <h1>Course sheet: ${e(sheet.name ?? sheet.course)}</h1>
 <h2>Conditions</h2>
+${sheet.hoursAssumed ? '<p class="note">Hours assumed: visual sun and wind window only, not published race start times.</p>' : ''}
+${sheet.seasonAssumed ? '<p class="note">Neutral season: no scheduled date; sun uses a March equinox reference only.</p>' : ''}
 ${headline(sheet)}
 ${roses}
 <h2>Along the route</h2>
