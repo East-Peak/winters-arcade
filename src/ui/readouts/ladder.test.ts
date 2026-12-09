@@ -14,7 +14,7 @@ import {
 
 const NAMES = ['You', 'The Diesel', 'Featherweight', 'Metronome', 'The Limpet', 'Rookie'];
 const rider = (kit: number, gap: number, v = 15, s = 1000 + gap * 15): RiderReadout => ({
-  id: `r${kit}`,
+  id: kit === 4 ? 'limpet' : `r${kit}`,
   name: NAMES[kit] as string,
   kit,
   isPlayer: kit === 0,
@@ -108,7 +108,7 @@ describe('ladderEntries', () => {
   it('gives a lone rider their name, signed gap and a trend word', () => {
     const limpet = entries.find((e) => e.kind === 'lone');
     expect(limpet).toMatchObject({
-      title: 'The Limpet',
+      title: 'Wheelsucker',
       gap: '−0.9s',
       trend: '▲ closing',
       lines: 2,
@@ -173,7 +173,7 @@ describe('ladderEntries', () => {
       did,
     );
     expect(e.filter((x) => x.kind === 'lone').map((x) => [x.title, x.gap, x.trend])).toEqual([
-      ['The Limpet', '−0.9s', '▲ closing'],
+      ['Wheelsucker', '−0.9s', '▲ closing'],
     ]);
     expect(e[0]).toMatchObject({ title: 'You', sub: 'with 2' });
   });

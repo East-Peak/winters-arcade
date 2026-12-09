@@ -19,7 +19,14 @@ const group = (kits: number[], gap: number): RaceGroup => ({
 
 interface Field {
   readonly groups: RaceGroup[];
-  readonly riders: { kit: number; gap: number; s: number; name: string; isPlayer: boolean }[];
+  readonly riders: {
+    id: string;
+    kit: number;
+    gap: number;
+    s: number;
+    name: string;
+    isPlayer: boolean;
+  }[];
 }
 
 /**
@@ -38,6 +45,7 @@ function field(n: number, sizes: number[], gaps: number[], place = 0): Field {
   });
   const riders = groups.flatMap((g) =>
     g.riders.map((r, i) => ({
+      id: `r${r.kit}`,
       kit: r.kit,
       gap: g.gap + (g.hasPlayer ? (g.riders.findIndex((x) => x.isPlayer) - i) * 0.2 : -i * 0.2),
       s: 500 - r.kit,

@@ -1,3 +1,4 @@
+import { riderName } from '../ui/riderName';
 /**
  * What the race's news does the moment it happens, kept apart from how it is shown.
  *
@@ -103,8 +104,10 @@ export function createRaceReactions(track: Track): RaceReactions {
   /** The launch pads, per showing: a boost lit on one says what the pad gave. */
   const onAPad = padTest(track);
 
-  const nameOf = (race: Race, rider: number, fallback: string): string =>
-    race.riders[rider]?.profile.name ?? fallback;
+  const nameOf = (race: Race, rider: number, fallback: string): string => {
+    const profile = race.riders[rider]?.profile;
+    return profile ? riderName(profile) : fallback;
+  };
 
   function react(event: RaceEvent, race: Race): Reaction {
     switch (event.type) {
