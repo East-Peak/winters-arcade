@@ -1,12 +1,12 @@
 import { Lump, type Ring, type V3 } from './lump';
-import { shade } from './riderRound';
+import { shade, rigFor } from './riderRound';
 
 /** Full-face shell, -z forward. Shared by any seated rider; bottom is the collar plane.
  * Retains the moto's established chunky scale. Side profile checked against the Shoei NXR2.
  * Near/far use identical contact rings and silhouette extrema; only facets change.
  */
 export function motoHelmet(style: number, far = false): Lump {
-  const sc = 1.1 * (1 + 0.2 * style);
+  const sc = rigFor(style).head;
   const sides = far ? 8 : 12;
   const white = 0xf2f2f4;
   const dark = 0x0a101b;

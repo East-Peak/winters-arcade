@@ -268,6 +268,23 @@ export function well(
   lump.surface(grid, () => color, [0, 0, side]);
 }
 
+/** Keep pane rows on every body station: a chord across a roof bend cuts through the paint. */
+function paneStations(
+  stations: readonly Station[],
+  from: number,
+  to: number,
+  steps: number,
+): number[] {
+  from = Math.max(from, stations[0]!.x);
+  to = Math.min(to, stations[stations.length - 1]!.x);
+  return [
+    ...new Set([
+      ...Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps),
+      ...stations.filter((s) => s.x > from && s.x < to).map((s) => s.x),
+    ]),
+  ].sort((a, b) => a - b);
+}
+
 /**
  * A pane of glass lying on a hull: a smooth sheet over `xs` x `angles`, a hair off the skin, so
  * the hull's own paint shows round it as a frame and pillars. Lighter toward the top.
@@ -285,8 +302,8 @@ export function pane(
   lift = 0.012,
 ): void {
   const grid: V3[][] = [];
-  for (let i = 0; i <= steps[0]; i++) {
-    const st = stationAt(stations, from + ((to - from) * i) / steps[0]);
+  for (const x of paneStations(stations, from, to, steps[0])) {
+    const st = stationAt(stations, x);
     const row: V3[] = [];
     for (let j = 0; j <= steps[1]; j++) {
       row.push(hullPoint(st, angles[0] + ((angles[1] - angles[0]) * j) / steps[1], e, lift));
@@ -322,8 +339,8 @@ export function sidePane(
   margin = 0.07,
 ): void {
   const grid: V3[][] = [];
-  for (let i = 0; i <= steps[0]; i++) {
-    const st = stationAt(stations, x0 + ((x1 - x0) * i) / steps[0]);
+  for (const x of paneStations(stations, x0, x1, steps[0])) {
+    const st = stationAt(stations, x);
     const top = Math.min(y1, st.top - margin);
     const row: V3[] = [];
     for (let j = 0; j <= steps[1]; j++) {

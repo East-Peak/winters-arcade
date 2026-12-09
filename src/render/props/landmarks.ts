@@ -1,7 +1,7 @@
 import type { PropSpec } from './propHarness';
 import { produceStand } from './farmBuildings';
 import { PROP } from './propPalette';
-import { type PropBuilder, ribbon, slab, tint, tube } from './propKit';
+import { type PropBuilder, beam, ribbon, slab, tint, tube } from './propKit';
 import { pixelText } from './rangeSigns';
 
 /*
@@ -78,17 +78,25 @@ export function hayBarn(b: PropBuilder): void {
       slab(b, [x - 0.12, 0, z - 0.12], [x + 0.12, 4.2, z + 0.12], PROP.woodDark, true);
   // The back wall, boards half way up; the hay in the bays, and a loose heap.
   slab(b, [-hx, 0, -hz], [hx, 3.2, -hz + 0.1], tint(PROP.postWeathered, 0.85), true);
-  for (const x of [-4, -1.5, 1.2, 3.8])
-    slab(b, [x - 1.1, 0, -hz + 0.1], [x + 1.1, 2.4, hz - 1.6], PROP.hay, true);
-  slab(b, [-3, 2.4, -hz + 0.3], [2.5, 3.3, hz - 2.8], PROP.hayDark, true);
-  for (let i = 0; i < 3; i++)
-    slab(
-      b,
-      [4.2 + (i % 2) * 0.1, i * 0.5, hz - 1.2],
-      [5.4 + (i % 2) * 0.1, i * 0.5 + 0.5, hz - 0.3],
-      PROP.hay,
-      true,
-    );
+  for (let row = 0; row < 3; row++)
+    for (let col = 0; col < 5; col++) {
+      const x = -4.9 + col * 1.65 + (row % 2) * 0.4;
+      slab(
+        b,
+        [x, row * 0.84, -3],
+        [x + 1.6, row * 0.84 + 0.84, 1.5 - row * 0.3],
+        row % 2 ? PROP.hayDark : PROP.hay,
+        true,
+      );
+    }
+  // Continuous eave beams and three tied rafters carry the roof onto the posts.
+  for (const z of [-3, 3])
+    slab(b, [-5.4, 4.0, z - 0.13], [5.4, 4.25, z + 0.13], PROP.woodDark, true);
+  for (const x of [-5.3, 0, 5.3]) {
+    beam(b, [x, 4.15, -3.2], [x, 6.0, 0], 0.18, 0.22, PROP.woodDark);
+    beam(b, [x, 6.0, 0], [x, 4.15, 3.2], 0.18, 0.22, PROP.woodDark);
+    beam(b, [x, 4.15, -3], [x, 4.15, 3], 0.18, 0.22, PROP.woodDark);
+  }
   // The roof: two slopes of rusted sheet, ridge along x, patched with darker and paler panels and rib lines.
   const [ride, eave, over] = [6.1, 4.2, 0.7];
   for (const sgn of [-1, 1]) {
@@ -117,8 +125,6 @@ export function hayBarn(b: PropBuilder): void {
       );
     }
   }
-  // Gable ends open, a collar tie across each.
-  for (const z of [-hz, hz]) ribbon(b, [-hx, 4.5, z], [hx, 4.5, z], 0.12, PROP.woodDark);
 }
 
 /** The produce stand with a hand-lettered board on two posts in front of it: FRUIT over EGGS. */
@@ -126,17 +132,17 @@ export function fruitStand(b: PropBuilder): void {
   produceStand(b);
   const z = 2.6;
   for (const x of [-1.05, 1.05])
-    slab(b, [x - 0.06, 0, z - 0.06], [x + 0.06, 1.5, z], PROP.woodDark, true);
-  slab(b, [-1.25, 0.85, z], [1.25, 1.85, z + 0.05], 0xf1ead6, true);
-  slab(b, [-1.25, 0.85, z], [1.25, 0.9, z + 0.055], PROP.woodDark, true);
-  slab(b, [-1.25, 1.8, z], [1.25, 1.85, z + 0.055], PROP.woodDark, true);
-  pixelText(b, 'FRUIT', 0, 1.27, 0.07, PROP.signRed, z + 0.06);
-  pixelText(b, 'EGGS', 0, 0.98, 0.04, PROP.signGreen, z + 0.06);
+    slab(b, [x - 0.06, 0, z - 0.06], [x + 0.06, 2.7, z], PROP.woodDark, true);
+  slab(b, [-1.25, 1.9, z], [1.25, 2.7, z + 0.05], 0xf1ead6, true);
+  slab(b, [-1.25, 1.9, z], [1.25, 1.95, z + 0.055], PROP.woodDark, true);
+  slab(b, [-1.25, 2.65, z], [1.25, 2.7, z + 0.055], PROP.woodDark, true);
+  pixelText(b, 'FRUIT', 0, 2.25, 0.06, PROP.signRed, z + 0.06);
+  pixelText(b, 'EGGS', 0, 2.0, 0.04, PROP.signGreen, z + 0.06);
 }
 
 const family = 'landmark';
 export const landmarkProps: PropSpec[] = [
   { id: 'radioMast', family, budget: 900, size: [12.14, 58.4, 10.14], build: radioMast },
-  { id: 'hayBarn', family, budget: 320, size: [12, 6.1, 7.8], build: hayBarn },
-  { id: 'fruitStand', family, budget: 420, size: [4.2, 2.7, 4.16], build: fruitStand },
+  { id: 'hayBarn', family, budget: 480, size: [12, 6.1, 7.8], build: hayBarn },
+  { id: 'fruitStand', family, budget: 500, size: [4.2, 2.7, 4.16], build: fruitStand },
 ];

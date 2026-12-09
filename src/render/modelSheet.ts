@@ -147,7 +147,7 @@ export function startModelSheet(): void {
     camera.near = 0.01;
     camera.far = fit.far;
     camera.updateProjectionMatrix();
-    label.textContent = `${entry.id} / ${view} — world meters`;
+    label.textContent = `${entry.id} / ${view} — world meters${entry.part === 'concreteBridge' ? ' (parapets; contextual slab)' : ''}`;
     // Orthographic: a camera-parallel 1 m segment has this exact projected length at every depth.
     const unit = fit.halfHeight < 0.5 ? 0.1 : 1;
     ruler.textContent = `${unit.toFixed(1)} m (camera-plane scale)`;

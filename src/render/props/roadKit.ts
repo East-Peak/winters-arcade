@@ -125,29 +125,52 @@ export function mailboxClusterLump(near = true): Lump {
     const x = -0.51 + i * 0.34;
     const [z0, z1] = [-0.17, 0.23];
     // The domed box: a flat floor and a round top, lofted along its length.
-    const shape = (a: number): readonly [number, number] => [
-      Math.cos(a),
-      Math.sin(a) >= 0 ? Math.sin(a) : Math.sin(a) * 0.25,
-    ];
-    const ring = (z: number, k: number) => ({
+    // Extruded D section: flat floor, vertical walls and a semicircular roof.
+    const section = near
+      ? ([
+          [1, -0.09],
+          [1, 0],
+          [0.707, 0.071],
+          [0, 0.1],
+          [-0.707, 0.071],
+          [-1, 0],
+          [-1, -0.09],
+          [0, -0.09],
+        ] as const)
+      : ([
+          [1, -0.09],
+          [1, 0],
+          [0.5, 0.0866],
+          [-0.5, 0.0866],
+          [-1, 0],
+          [-1, -0.09],
+        ] as const);
+    const ring = (z: number, k: number, paint: number = color) => ({
       c: [x, 1.17, z] as V3,
       u: [0.1 * k, 0, 0] as V3,
-      v: [0, 0.13 * k, 0] as V3,
-      color,
-      shape,
+      v: [0, k, 0] as V3,
+      color: paint,
+      shape: (a: number): readonly [number, number] =>
+        section[Math.round((a * section.length) / (2 * Math.PI)) % section.length]!,
     });
-    lump.loft(
-      near
-        ? [ring(z0, 0), ring(z0 + 0.012, 1), ring(z1 - 0.012, 1), ring(z1, 0)]
-        : [ring(z0, 0), ring(z0 + 0.02, 1), ring(z1 - 0.02, 1), ring(z1, 0)],
-      near ? 8 : 4,
-    );
-    // The flag on the side, big and red so it reads from the race camera: a stout arm straight up and a
+    lump.loft([ring(z0, 0), ring(z0, 1), ring(z1, 1), ring(z1, 0)], section.length);
+    // Recessed door face and latch, bounded by the lip of the same D-shaped shell.
+    if (near) {
+      lump.loft(
+        [ring(z1 + 0.003, 0), ring(z1 + 0.003, 0.9, shade(color, 0.8)), ring(z1 + 0.006, 0)],
+        8,
+      );
+      rbox(lump, [x, 1.225, z1 + 0.012], [0.025, 0.008, 0.008], PROP.galvanized, {
+        sides: 4,
+        lite: true,
+      });
+    }
+    // The flag on the side, a short raised arm and a
     // red tab on it, on both faces (the first and third box stand it up; the others hold it half down).
     const up = i % 2 === 0;
     const base: V3 = [x + 0.105, 1.2, 0.02];
-    const tip: V3 = up ? [x + 0.105, 1.5, 0.02] : [x + 0.105, 1.33, 0.14];
-    if (near) tube(lump, base, tip, 0.016, 0x3a3d42, 5);
+    const tip: V3 = up ? [x + 0.105, 1.37, 0.02] : [x + 0.105, 1.23, 0.14];
+    if (near) tube(lump, base, tip, 0.008, 0x3a3d42, 5);
     const tab = (dz: number, dy: number): V3[][] => [
       [
         [tip[0], tip[1] - dy, tip[2]],
@@ -158,7 +181,7 @@ export function mailboxClusterLump(near = true): Lump {
         [tip[0], tip[1], tip[2] + dz],
       ],
     ];
-    const grid = tab(0.26, 0.17);
+    const grid = tab(0.085, 0.055);
     lump.patch(grid, () => 0xd8201a, [1, 0, 0]);
     lump.patch(grid, () => 0xd8201a, [-1, 0, 0]);
   });

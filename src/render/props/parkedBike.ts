@@ -20,11 +20,11 @@ export function parkedBike(b: PropBuilder, color: number = PROP.rust): void {
       const a = (i * Math.PI) / 8,
         next = ((i + 1) * Math.PI) / 8;
       const rim = (angle: number): Vec3 => [
-        axle[0] + Math.cos(angle) * (BIKE.wheelRadius - 0.006 * Math.cos(Math.PI / 16)),
-        axle[1] + Math.sin(angle) * (BIKE.wheelRadius - 0.006 * Math.cos(Math.PI / 16)),
+        axle[0] + Math.cos(angle) * (BIKE.wheelRadius - 0.012 * Math.cos(Math.PI / 16)),
+        axle[1] + Math.sin(angle) * (BIKE.wheelRadius - 0.012 * Math.cos(Math.PI / 16)),
         0,
       ];
-      tube(b, rim(a), rim(next), 0.012, PALETTE.tire);
+      tube(b, rim(a), rim(next), 0.024, PALETTE.tire);
       if (i % 4 === 0) tube(b, axle, rim(a), 0.004, PROP.galvanized);
     }
     tube(b, [axle[0], axle[1], -0.055], [axle[0], axle[1], 0.055], 0.022, steel);
@@ -51,10 +51,8 @@ export function parkedBike(b: PropBuilder, color: number = PROP.rust): void {
   const outline = [
     [rearX, -0.065],
     [rearX + 0.09, -0.065],
-    [noseX - 0.04, -0.02],
     [noseX, -0.02],
     [noseX, 0.02],
-    [noseX - 0.04, 0.02],
     [rearX + 0.09, 0.065],
     [rearX, 0.065],
   ];
@@ -73,23 +71,39 @@ export function parkedBike(b: PropBuilder, color: number = PROP.rust): void {
   const bar = point(BIKE.barClamp);
   tube(b, head, bar, 0.015, steel);
   tube(b, [bar[0], bar[1], -0.2], [bar[0], bar[1], 0.2], 0.018, steel);
-  for (const z of [-0.2, 0.2])
-    tube(b, [bar[0], bar[1], z], [bar[0] - 0.035, bar[1] - 0.09, z], 0.018, steel);
+  for (const z of [-0.2, 0.2]) {
+    const hook = [
+      [0, 0],
+      [0.105, -0.035],
+      [0.09, -0.13],
+      [-0.035, -0.145],
+    ];
+    for (let i = 1; i < hook.length; i++)
+      tube(
+        b,
+        [bar[0] + hook[i - 1]![0]!, bar[1] + hook[i - 1]![1]!, z],
+        [bar[0] + hook[i]![0]!, bar[1] + hook[i]![1]!, z],
+        0.018,
+        steel,
+      );
+  }
   // Solid chainring face, opposed cranks, pedal blocks and two chain runs to a rear cog.
   const drive = 0.075;
   for (const [center, r] of [
     [bb, 0.095],
     [rear, 0.035],
-  ] as const)
-    for (let i = 0; i < 8; i++) {
+  ] as const) {
+    const segments = r > 0.05 ? 5 : 4;
+    for (let i = 0; i < segments; i++) {
       const p = (k: number): Vec3 => [
-        center[0] + r * Math.cos((k * Math.PI) / 4),
-        center[1] + r * Math.sin((k * Math.PI) / 4),
+        center[0] + r * Math.cos((k * Math.PI * 2) / segments),
+        center[1] + r * Math.sin((k * Math.PI * 2) / segments),
         drive,
       ];
       b.tri([center[0], center[1], drive], p(i), p(i + 1), PROP.galvanized);
       b.tri([center[0], center[1], drive], p(i + 1), p(i), PROP.galvanized);
     }
+  }
   for (const s of [-1, 1]) {
     tube(b, [bb[0], bb[1] + s * 0.09, drive], [rear[0], rear[1] + s * 0.033, drive], 0.005, steel);
     const end: Vec3 = [bb[0] + s * 0.12, bb[1] - s * 0.12, s * drive];

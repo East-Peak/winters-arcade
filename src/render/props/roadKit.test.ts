@@ -27,7 +27,7 @@ const lowest = (l: { build(): { computeBoundingBox(): void; boundingBox: unknown
 };
 
 describe('the mailbox flags', () => {
-  it('are red tabs at least 0.2 m long and 0.15 m tall on each of four boxes, near and far', () => {
+  it('are small red tabs, 8.5 cm long and 5.5 cm tall, near and far', () => {
     for (const near of [true, false]) {
       const g = mailboxClusterLump(near).build();
       const [p, c] = [g.getAttribute('position'), g.getAttribute('color')];
@@ -39,8 +39,8 @@ describe('the mailbox flags', () => {
       expect(reds.length, `${near}`).toBeGreaterThanOrEqual(4 * 4);
       const ys = reds.map((i) => p.getY(i));
       const zs = reds.map((i) => p.getZ(i));
-      expect(Math.max(...ys) - Math.min(...ys), `${near}`).toBeGreaterThanOrEqual(0.15);
-      expect(Math.max(...zs) - Math.min(...zs), `${near}`).toBeGreaterThanOrEqual(0.2);
+      expect(Math.max(...ys) - Math.min(...ys), `${near}`).toBeCloseTo(0.055, 5);
+      expect(Math.max(...zs) - Math.min(...zs), `${near}`).toBeCloseTo(0.085, 5);
     }
   });
 });

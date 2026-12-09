@@ -21,17 +21,22 @@ function rock(
 ): void {
   const jit = (i: number): number => 1 + (hash2(i, seed, 11) - 0.5) * 0.3;
   const [hx, hz] = [w / 2, d / 2];
-  const top = 0.58;
+  h *= Math.max(...[4, 6, 12, 14].map((i) => 0.82 + 0.18 * hash2(i, seed, 5)));
+  const top = 0.48 + hash2(seed, 7, 8) * 0.48;
   const verts: Vec3[] = [
     [cx - hx * jit(0), 0, cz - hz * jit(1)],
     [cx + hx * jit(2), 0, cz - hz * jit(3)],
-    [cx + hx * top * jit(4), h * (0.82 + 0.18 * hash2(4, seed, 5)), cz - hz * top * jit(5)],
-    [cx - hx * top * jit(6), h * (0.82 + 0.18 * hash2(6, seed, 5)), cz - hz * top * jit(7)],
+    [cx + hx * top * jit(4), h * 0.66, cz - hz * top * jit(5)],
+    [cx - hx * top * jit(6), h, cz - hz * top * jit(7)],
     [cx - hx * jit(8), 0, cz + hz * jit(9)],
     [cx + hx * jit(10), 0, cz + hz * jit(11)],
-    [cx + hx * top * jit(12), h * (0.82 + 0.18 * hash2(12, seed, 5)), cz + hz * top * jit(13)],
-    [cx - hx * top * jit(14), h * (0.82 + 0.18 * hash2(14, seed, 5)), cz + hz * top * jit(15)],
+    [cx + hx * top * jit(12), h * (0.48 + 0.2 * hash2(12, seed, 5)), cz + hz * top * jit(13)],
+    [cx - hx * top * jit(14), h * 0.85, cz + hz * top * jit(15)],
   ];
+  for (const i of [2, 3, 6, 7]) {
+    const v = verts[i]!;
+    verts[i] = [v[0] + w * 0.08 * Math.sin(seed * 2), v[1], v[2] + d * 0.09 * Math.cos(seed * 3)];
+  }
   solid(b, verts, BOX_FACES, PROP.rockMid, { hideBottom: true, colorOf: rockTone });
 }
 

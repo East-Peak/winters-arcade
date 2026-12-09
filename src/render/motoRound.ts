@@ -3,7 +3,17 @@ import { ACTOR_SCALE, blobShadow, type MotoActor } from './actors';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
 import { motoHelmet } from './motoHelmet';
 import { PALETTE } from './palette';
-import { at, ball, mesh, rod, rigFor, ROUND_SCALE, shade, type RoundRig } from './riderRound';
+import {
+  at,
+  ball,
+  mesh,
+  rod,
+  rigFor,
+  ROUND_SCALE,
+  RACER_STYLE,
+  shade,
+  type RoundRig,
+} from './riderRound';
 
 /**
  * The referee's moto in the same ring-and-ball pipeline as the round riders: smooth shading,
@@ -100,8 +110,8 @@ export const MOTO = {
     knee: joint(HIP_JOINT, ANKLE_JOINT, 0.36, 0.28, at(0.04, 0, -1)),
     ankle: ANKLE_JOINT,
   },
-  /** The helmet turns at most this far (about 80 degrees) to glare. */
-  glareTurn: 1.4,
+  /** The helmet turns at most this far (25 degrees) to glare. */
+  glareTurn: (25 * Math.PI) / 180,
   colors: COLORS,
 };
 
@@ -867,15 +877,16 @@ function legLump(
     tubeRings(hip, knee, [
       { t: 0, r: (R.thigh + 0.01) * L, color: PANTS },
       { t: 0.5, r: (R.thigh + 0.005) * L, color: PANTS },
-      { t: 1, r: (R.thigh - 0.02) * L, color: PANTS },
+      { t: 1, r: 0.065 * RACER_STYLE.joint, color: PANTS },
     ]),
     8,
   );
-  ball(lump, knee, 0.085 * L, PANTS, 6, 2);
+  ball(lump, knee, 0.065 * RACER_STYLE.joint, PANTS, 6, 2);
   lump.loft(
     tubeRings(knee, ankle, [
-      { t: 0, r: (R.shin + 0.006) * L, color: PANTS },
-      { t: 1, r: (R.shin - 0.01) * L, color: BOOT },
+      { t: 0, r: 0.065 * RACER_STYLE.joint, color: PANTS },
+      { t: 0.3, r: R.shin * (1 + 2 * (RACER_STYLE.calf - 1) * rig.style), color: PANTS },
+      { t: 1, r: 0.045 * RACER_STYLE.joint, color: BOOT },
     ]),
     6,
   );
@@ -894,7 +905,7 @@ function legLump(
 /** The pilot's static body: a bulky hi-vis jacket, arms to chunky gloves on the grips, thick thighs and boots on the pegs. */
 function driverLump(rig: RoundRig): Lump {
   const lump = new Lump();
-  const L = rig.limb;
+  const L = 1 + 2 * (RACER_STYLE.arm - 1) * rig.style;
   const C = rig.chunkX;
   // Toy: a hotter jacket so the rider reads from the chase camera.
   const jacket = mix(HIVIS, 0xfff200, rig.style);
@@ -914,7 +925,7 @@ function driverLump(rig: RoundRig): Lump {
     8,
   );
   torsoLump(lump, at(hx, hy, hz), at(0, sy, sz), jacket, BANDS, YOKE, C);
-  const neckRadius = 0.078 * 1.1 * (1 + 0.2 * rig.style);
+  const neckRadius = 0.078 * rig.head;
   lump.loft(
     [1.43, 1.49].map((y): Ring => ({
       c: at(0, y, 0.24),
@@ -957,7 +968,7 @@ function driverLump(rig: RoundRig): Lump {
       mirror(MOTO.leg.knee),
       mirror(MOTO.leg.ankle),
       at(x * MOTO.peg[0], MOTO.peg[1], MOTO.peg[2]),
-      L,
+      rig.limb,
       rig,
     );
   }

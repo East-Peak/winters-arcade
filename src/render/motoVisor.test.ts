@@ -1,3 +1,4 @@
+import { rigFor } from './riderRound';
 import { writeFileSync } from 'node:fs';
 import { Box3, Color, FrontSide, Mesh, MeshLambertMaterial, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +19,7 @@ function faces(style: number, far: boolean) {
       triangle: new Triangle(vertices[0]!, vertices[1]!, vertices[2]!),
       colors: ids.map((i) => new Color().setRGB(c.getX(i), c.getY(i), c.getZ(i))),
       visor:
-        vertices.every((v) => v.y > 0.12 * 1.1 * (1 + 0.2 * style)) &&
+        vertices.every((v) => v.y > 0.12 * rigFor(style).head) &&
         ids.every((i) => c.getX(i) < 0.01 && c.getY(i) < 0.01),
       vent: ids.every((i) => Math.abs(c.getX(i) - ventColor.r) < 1e-7),
       trim: ids.every((i) => Math.abs(c.getX(i) - trimColor.r) < 1e-7),
@@ -172,7 +173,7 @@ for (const style of [0, 0.5, 1])
         const size = new Box3()
           .setFromPoints(fs.flatMap((f) => [f.triangle.a, f.triangle.b, f.triangle.c]))
           .getSize(new Vector3())
-          .divideScalar(1.1 * (1 + 0.2 * style));
+          .divideScalar(rigFor(style).head);
         expect(size.x).toBeCloseTo(0.237, 6);
         expect(size.y).toBeCloseTo(0.27, 6);
         expect(size.z).toBeCloseTo(0.305, 6);

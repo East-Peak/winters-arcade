@@ -154,13 +154,13 @@ describe('a friendly face', () => {
     return { eye };
   })();
 
-  it('has oval eyes, taller than wide and about 2 cm tall, not four-point diamonds', () => {
+  it('has narrow inset eyes, wider than tall, in the racer face treatment', () => {
     const ys = parts.eye.map((p) => p.y);
     const xs = parts.eye.map((p) => p.x);
     const tall = Math.max(...ys) - Math.min(...ys);
     const wide = Math.max(...xs) - Math.min(...xs);
-    expect(tall).toBeGreaterThan(0.018);
-    expect(tall).toBeGreaterThan(wide);
+    expect(tall).toBeGreaterThan(0.008);
+    expect(wide).toBeGreaterThan(tall);
     // Six points round, not four.
     expect(
       new Set(parts.eye.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)}`)).size,
@@ -187,7 +187,7 @@ describe("the person stands in the riders' cast", () => {
   });
 
   it('has a hand bigger than life but smaller than a rider’s mitt', () => {
-    expect(BODY.wristR).toBeGreaterThan(0.025);
+    expect(BODY.wristR).toBeLessThanOrEqual(0.025);
     expect(LIFE.hand * rig.hand).toBeGreaterThan(0.05);
   });
 

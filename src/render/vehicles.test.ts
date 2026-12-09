@@ -1,5 +1,6 @@
-import { Box3, BufferGeometry, Color, Vector3 } from 'three';
+import { Box3, BufferGeometry, Color, Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { shade } from './riderRound';
 import { KINDS, SIZES, vehicleGeometry, vehicleShape, type VehicleKind } from './vehicles';
 
 const RANGE: Record<VehicleKind, [number, number]> = {
@@ -115,5 +116,92 @@ describe('the freeway vehicles', () => {
     expect(b.index!.count).toBeGreaterThan(a.index!.count);
     // The dog's ears and the stacked bale stand a little over the cab.
     expect(boxOf(b).max.y).toBeLessThan(SIZES.pickup.height + 0.35);
+  });
+});
+
+// Vertical cross-sections catch glass cutting back through a station break and closed bed lids.
+function topSurface(g: BufferGeometry, x: number, z: number): number {
+  const p = g.getAttribute('position'),
+    idx = g.index!;
+  const ray = new Ray(new Vector3(x, 10, z), new Vector3(0, -1, 0));
+  let top = -Infinity;
+  for (let k = 0; k < idx.count; k += 3) {
+    const hit = ray.intersectTriangle(
+      ...([0, 1, 2].map((j) => new Vector3().fromBufferAttribute(p, idx.getX(k + j))) as [
+        Vector3,
+        Vector3,
+        Vector3,
+      ]),
+      false,
+      new Vector3(),
+    );
+    if (hit) top = Math.max(top, hit.y);
+  }
+  return top;
+}
+
+describe('continuous glazing and an open cargo tub', () => {
+  for (const kind of KINDS) {
+    it(`${kind}: contains every driver vertex below the cab skin`, () => {
+      const shape = vehicleShape(kind),
+        body = shape.body.build(),
+        detail = shape.detail.build();
+      const p = detail.getAttribute('position'),
+        c = detail.getAttribute('color');
+      const brown = new Color(0x4d3b30);
+      let count = 0;
+      for (let i = 0; i < p.count; i++)
+        if (
+          new Color().fromBufferAttribute(c, i).equals(brown) ||
+          (Math.abs(c.getX(i) - brown.r) < 1e-7 &&
+            Math.abs(c.getY(i) - brown.g) < 1e-7 &&
+            Math.abs(c.getZ(i) - brown.b) < 1e-7)
+        ) {
+          count++;
+          expect(p.getY(i)).toBeLessThan(topSurface(body, p.getX(i), p.getZ(i)) - 0.015);
+        }
+      expect(count).toBeGreaterThan(0);
+    });
+    it(`${kind}: windshield triangle centers stay outside the body`, () => {
+      const shape = vehicleShape(kind),
+        body = shape.body.build(),
+        detail = shape.detail.build();
+      const p = detail.getAttribute('position'),
+        c = detail.getAttribute('color'),
+        idx = detail.index!;
+      const glass = [2, 3, 4].flatMap((n) =>
+        Array.from({ length: n + 1 }, (_, i) => new Color(shade(0x2a323b, 0.85 + (0.3 * i) / n))),
+      );
+      const from = { sedan: 0.66, pickup: 0.58, van: 1.4, truck: 3.7 }[kind];
+      let count = 0;
+      for (let k = 0; k < idx.count; k += 3) {
+        const ids = [0, 1, 2].map((j) => idx.getX(k + j));
+        if (
+          !ids.every((i) =>
+            glass.some(
+              (g) =>
+                Math.abs(c.getX(i) - g.r) < 1e-7 &&
+                Math.abs(c.getY(i) - g.g) < 1e-7 &&
+                Math.abs(c.getZ(i) - g.b) < 1e-7,
+            ),
+          )
+        )
+          continue;
+        const center = ids
+          .reduce((v, i) => v.add(new Vector3().fromBufferAttribute(p, i)), new Vector3())
+          .divideScalar(3);
+        if (center.x < from || Math.abs(center.z) > 0.5) continue;
+        count++;
+        expect(center.y).toBeGreaterThan(topSurface(body, center.x, center.z) + 0.001);
+      }
+      expect(count).toBeGreaterThan(3);
+    });
+  }
+  it('pickup: keeps a recessed floor below low bed walls, with no body lid', () => {
+    const shape = vehicleShape('pickup');
+    for (const x of [-2, -1.5, -1]) {
+      expect(topSurface(shape.body.build(), x, 0)).toBeLessThan(0.9);
+      expect(topSurface(shape.detail.build(), x, 0)).toBeLessThan(0.9);
+    }
   });
 });

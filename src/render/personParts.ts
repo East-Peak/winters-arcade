@@ -4,6 +4,7 @@ import {
   shade,
   rigFor,
   RACER_STYLE,
+  LIMB_RADIUS,
   thighLump as racerThigh,
   shinLump as racerShin,
   upperArmLump as racerUpperArm,
@@ -47,8 +48,8 @@ export const BODY = {
   /** The head's pivot (the skull's centre) up from the hips, and forward. */
   headY: 0.7,
   headZ: -0.012,
-  /** The head's own scale on its life-size shape (the riders' is 1.5 at the dial). */
-  head: 1.3,
+  /** The shared arcade head scale on the life-size skull. */
+  head: RACER_STYLE.head,
   /** The top of the collar, up from the hips. */
   collarTop: 0.507,
   /** The shirt's hem, up from the hips. */
@@ -58,15 +59,15 @@ export const BODY = {
   /** Where the wrist is along the forearm (the hand's centre is at its end). */
   wrist: 0.19,
   /** Limb radii: the deltoid (and sleeve top), the bare upper arm at the elbow, the wrist. */
-  deltoid: 0.056,
-  sleeve: 0.054,
-  arm: 0.048,
-  elbow: 0.041,
-  wristR: 0.031,
-  thigh: 0.1,
-  knee: 0.066,
-  calf: 0.068,
-  ankle: 0.04,
+  deltoid: 0.056 * RACER_STYLE.arm,
+  sleeve: 0.054 * RACER_STYLE.arm,
+  arm: 0.048 * RACER_STYLE.arm,
+  elbow: 0.041 * RACER_STYLE.joint,
+  wristR: LIMB_RADIUS.forearmWrist * RACER_STYLE.joint,
+  thigh: LIMB_RADIUS.thigh * RACER_STYLE.quad,
+  knee: LIMB_RADIUS.thighKnee * RACER_STYLE.joint,
+  calf: LIMB_RADIUS.calf * RACER_STYLE.calf,
+  ankle: LIMB_RADIUS.ankle * RACER_STYLE.joint,
   neck: 0.056,
 } as const;
 
@@ -115,6 +116,9 @@ export interface Clothes {
   readonly shirt: number;
   readonly trousers: number;
   readonly cycling?: boolean;
+  readonly hoodie?: boolean;
+  readonly vest?: boolean;
+  readonly polo?: boolean;
 }
 
 const cyclingDetail = (d: PartDetail): Detail => ({
@@ -140,12 +144,7 @@ export function torsoLump(c: Clothes, d: PartDetail, shoulders = 1): Lump {
     boxy([0, -0.112, 0.004], 0, 0, trousers),
     ...(near ? [boxy([0, -0.1, 0.004], 0.075, 0.06, trousers)] : []),
     ...(near ? [boxy([0, -0.065, 0.002], 0.128, 0.09, trousers)] : []),
-    boxy(
-      [0, 0, 0],
-      c.cycling ? 0.15 * RACER_STYLE.glute : 0.15,
-      c.cycling ? 0.12 * RACER_STYLE.glute : 0.165,
-      trousers,
-    ),
+    boxy([0, 0, 0], 0.15 * RACER_STYLE.glute, 0.12 * RACER_STYLE.glute, trousers),
     boxy([0, H, 0], 0.146, 0.13, trousers),
     // The hem: the shirt hangs over the waistband, a lip of 5 mm all round with its edge a shade darker.
     ...(near
@@ -180,10 +179,10 @@ export function torsoLump(c: Clothes, d: PartDetail, shoulders = 1): Lump {
     const k = 1 + (shoulders - 1) * clamp((y - 0.2) / 0.22) * (1 - clamp((y - 0.44) / 0.05));
     return k === 1 ? r : { ...r, u: [r.u[0] * k, r.u[1], r.u[2]] as V3 };
   });
-  if (c.cycling) {
+  if (c.cycling || c.hoodie) {
     // A single contrasting side panel and a full front zip on the standing kit.
     for (const r of widened)
-      if (r.color === shirt && r.c[1] > H && r.c[1] < 0.44)
+      if (c.cycling && r.color === shirt && r.c[1] > H && r.c[1] < 0.44)
         r.color = (a) =>
           Math.cos(a) > 0.93 ? new Color(shirt).lerp(new Color(0xc6d2d9), 0.3).getHex() : shirt;
     const front = widened
@@ -196,6 +195,83 @@ export function torsoLump(c: Clothes, d: PartDetail, shoulders = 1): Lump {
     );
   }
   lump.loft(widened, d.torso);
+  if (c.vest) {
+    // Separate cloth panels follow the shirt facets. Their own vertices keep hems,
+    // reflective bands, armholes and the open neckline crisp at both LODs.
+    const rows = widened.filter(
+      (r, i) =>
+        r.c[1] >= H &&
+        r.c[1] <= 0.497 &&
+        (i === widened.length - 1 || r.c[1] !== widened[i + 1]!.c[1]),
+    );
+    const point = (y: number, angle: number): V3 => {
+      const k = Math.max(
+        1,
+        rows.findIndex((r) => r.c[1] >= y),
+      );
+      const lo = rows[k - 1]!,
+        hi = rows[k]!;
+      const t = (y - lo.c[1]) / (hi.c[1] - lo.c[1]);
+      const sample = (r: Ring): V3 => {
+        const [x, z] = r.shape!(angle);
+        return [x * r.u[0] * 1.04, y + 0.008, r.c[2] + z * r.v[2] * 1.04];
+      };
+      const l = sample(lo),
+        h = sample(hi);
+      return l.map((v, i) => v + (h[i]! - v) * t) as V3;
+    };
+    for (let j = 0; j < d.torso; j++) {
+      const a = (j * Math.PI * 2) / d.torso,
+        b = ((j + 1) * Math.PI * 2) / d.torso;
+      const heights = [H + 0.01, 0.19, 0.24, 0.32];
+      const grid = heights.map((y) => [point(y, a), point(y, b)]);
+      const frontBack = Math.abs(Math.sin((a + b) / 2)) > 0.45;
+      if (frontBack) {
+        grid.push([point(0.42, a), point(0.42, b)]);
+        grid.push(
+          [a, b].map((t) => point(0.432 + 0.034 * Math.min(1, Math.abs(Math.cos(t)) * 1.7), t)),
+        );
+      }
+      lump.patch(grid, (row) => (row === 1 ? 0xe3e5df : 0xddea24), [Math.cos(a), 0, Math.sin(a)]);
+    }
+  }
+  if (c.hoodie) {
+    lump.loft(
+      blobRings([0, 0.465, 0.075], [0.105, 0.085, 0.075], d.features ? 2 : 1, rib),
+      d.features ? 8 : 4,
+    );
+  }
+  if (c.polo) {
+    for (const side of [-1, 1])
+      lump.patch(
+        [
+          [
+            [side * 0.075, 0.496, -0.054],
+            [side * 0.03, 0.496, -0.062],
+          ],
+          [
+            [side * 0.11, 0.445, -0.087],
+            [side * 0.052, 0.43, -0.101],
+          ],
+        ],
+        () => shade(shirt, 1.25),
+        [0, 0, -1],
+      );
+    lump.patch(
+      [
+        [
+          [-0.012, 0.43, -0.102],
+          [0.012, 0.43, -0.102],
+        ],
+        [
+          [-0.012, 0.34, -0.119],
+          [0.012, 0.34, -0.119],
+        ],
+      ],
+      () => rib,
+      [0, 0, -1],
+    );
+  }
   // The neck: from inside the chest up into the head, through the collar.
   lump.loft(
     tubeRings(
@@ -251,6 +327,8 @@ export interface Hair {
   readonly cap?: number;
   /** Short (above the ears) or long (to the jaw at the back and sides). */
   readonly long?: boolean;
+  readonly face?: number;
+  readonly sunglasses?: boolean;
 }
 
 export type Expression = 'calm' | 'smile';
@@ -271,6 +349,24 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
       return { c: [0, y, cz], u: [rx, 0, 0], v: [0, 0, rz], color };
     };
     const top = capped ? hair.cap! : hair.color;
+    if (capped) {
+      const brim: V3[][] = [
+        [
+          [-0.06, 0.044, -0.07],
+          [0.06, 0.044, -0.07],
+        ],
+        [
+          [-0.05, 0.038, -0.15],
+          [0.05, 0.038, -0.15],
+        ],
+      ];
+      lump.patch(brim, () => hair.cap!, [0, 1, 0]);
+      lump.patch(
+        brim.map((row) => row.map(([x, y, z]) => [x, y - 0.004, z] as V3)),
+        () => shade(hair.cap!, 0.7),
+        [0, -1, 0],
+      );
+    }
     return lump.loft(
       [
         at(0.108, top),
@@ -364,7 +460,12 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
     lump.loft(
       [
         { c: [ex, ey, ez + 0.004], u: [0, 0, 0], v: [0, 0, 0], color: dark },
-        { c: [ex, ey, ez], u: [0.0085, 0, 0], v: [0, 0.0118, 0], color: dark },
+        {
+          c: [ex, ey, ez],
+          u: [hair.sunglasses ? 0.023 : 0.009, 0, 0],
+          v: [0, hair.sunglasses ? 0.014 : 0.0045, 0],
+          color: dark,
+        },
         { c: [ex, ey, ez - 0.0035], u: [0, 0, 0], v: [0, 0, 0], color: dark },
       ],
       8,
@@ -373,18 +474,60 @@ export function headLump(skin: number, hair: Hair, expression: Expression, d: Pa
     const brow = shade(hair.color, 0.7);
     const stroke = (dy: number): V3[] =>
       [0.015, 0.029, 0.044].map((bx, k) =>
-        onFace(x * bx, 0.034 + dy + (k === 1 ? 0.002 : 0), 0.0012),
+        onFace(
+          x * bx,
+          0.034 + dy + (k === 1 ? 0.002 : 0) + (hair.face ?? 0) * (k - 1) * 0.002,
+          0.0012,
+        ),
       );
     lump.patch([stroke(0.0026), stroke(-0.0026)], () => brow, [0, 0, -1]);
     // The ears: their top at the brows, their middle at the eyes.
     lump.loft(blobRings([x * 0.077, 0.008, 0.008], [0.011, 0.024, 0.017], 2, shade(skin, 0.94)), 4);
   }
+  if (hair.sunglasses) {
+    for (const side of [-1, 1]) {
+      const xs = [side * 0.009, side * 0.052];
+      lump.patch(
+        [0.027, -0.003].map((y) => xs.map((x) => onFace(x, y, 0.006))),
+        () => dark,
+        [0, 0, -1],
+      );
+      lump.patch(
+        [
+          [
+            [side * 0.052, 0.023, -0.075],
+            [side * 0.052, 0.014, -0.075],
+          ],
+          [
+            [side * 0.079, 0.023, 0.005],
+            [side * 0.079, 0.014, 0.005],
+          ],
+        ],
+        () => dark,
+        [side, 0, 0],
+      );
+    }
+    lump.patch(
+      [0.018, 0.012].map((y) => [-0.01, 0.01].map((x) => onFace(x, y, 0.008))),
+      () => dark,
+      [0, 0, -1],
+    );
+  }
   // The nose: a small round bump between the eyes and the mouth.
-  lump.loft(blobRings(onFace(0, -0.012, -0.006), [0.011, 0.014, 0.012], 2, shade(skin, 0.95)), 5);
+  lump.loft(
+    blobRings(
+      onFace(0, -0.012, -0.006),
+      [0.011 + (hair.face ?? 0) * 0.002, 0.018, 0.018],
+      2,
+      shade(skin, 0.95),
+    ),
+    5,
+  );
   // The mouth: a smile, the corners up; open (a dark D) when he cheers.
   const mouth = 0x6e2720;
   const xs = [-0.026, -0.013, 0, 0.013, 0.026];
-  const lift = (x: number): number => 0.007 * (x / 0.026) ** 2;
+  const lift = (x: number): number =>
+    (expression === 'smile' ? 0.007 : [0.003, -0.002, 0][hair.face ?? 0]!) * (x / 0.026) ** 2;
   const row = (dy: (x: number) => number): V3[] => xs.map((x) => onFace(x, -0.046 + dy(x), 0.0012));
   const lower =
     expression === 'smile'
@@ -412,8 +555,8 @@ export function upperArmLump(c: Clothes, d: PartDetail): Lump {
       [
         { t: 0, r: B.deltoid, color: c.shirt },
         ...(d.features ? [{ t: 0.18, r: B.sleeve + 0.002, color: c.shirt }] : []),
-        ...hem(0.42, B.sleeve, B.arm, c.shirt, c.skin, d),
-        { t: 1, r: B.elbow, color: c.skin },
+        ...hem(c.hoodie ? 1 : 0.48, B.sleeve, B.arm, c.shirt, c.hoodie ? c.shirt : c.skin, d),
+        { t: 1, r: B.elbow, color: c.hoodie ? c.shirt : c.skin },
       ],
       // The elbow's sphere is the forearm's: this end tucks inside it.
       { start: d.features ? 'dome' : true, end: true },
@@ -432,6 +575,7 @@ export function forearmLump(
   thumb: 1 | -1,
   d: PartDetail,
   wristTurn?: Matrix4,
+  sleeve?: number,
 ): Lump {
   const B = BODY;
   const lump = new Lump();
@@ -440,8 +584,11 @@ export function forearmLump(
       [0, 0, 0],
       [0, -B.wrist, 0],
       [
-        { t: 0, r: B.elbow, color: skin },
-        { t: 0.3, r: B.elbow + 0.002, color: skin },
+        { t: 0, r: B.elbow, color: sleeve ?? skin },
+        ...(sleeve !== undefined && !d.features
+          ? []
+          : [{ t: 0.3, r: B.elbow + 0.002, color: sleeve ?? skin }]),
+        ...(sleeve === undefined ? [] : hem(0.94, B.wristR + 0.006, B.wristR, sleeve, skin, d)),
         { t: 1, r: B.wristR, color: skin },
       ],
       { start: d.features ? 'dome' : false, end: true },
@@ -455,14 +602,19 @@ export function forearmLump(
         .multiply(wristTurn)
         .multiply(new Matrix4().makeTranslation(0, B.wrist, 0))
     : undefined;
+  const handScale = RACER_STYLE.hand;
   const ring = (y: number, rx: number, rz: number, cx = 0, cz = 0): Ring => ({
-    c: [shape === 'clap' && rx > 0 && y < 0.03 ? 0.027 - rx : cx, h + y, cz],
+    c: [
+      shape === 'clap' && rx > 0 ? 0.027 - rx * handScale : cx * handScale,
+      h + (y * handScale) / 1.3,
+      cz * handScale,
+    ],
     shape:
       shape === 'clap'
         ? (a) => [Math.sign(Math.cos(a)) * Math.min(1, Math.abs(Math.cos(a)) * 2), Math.sin(a)]
         : (a) => [Math.cos(a), Math.sin(a)],
-    u: [rx, 0, 0],
-    v: [0, 0, rz],
+    u: [rx * handScale, 0, 0],
+    v: [0, 0, rz * handScale],
     color: skin,
   });
   // Palm (+x) and back; the width runs along z.
@@ -500,11 +652,11 @@ export function forearmLump(
           ];
     lump.loft(
       tubeRings(
-        a,
-        b,
+        [a[0] * handScale, h + ((a[1] - h) * handScale) / 1.3, a[2] * handScale],
+        [b[0] * handScale, h + ((b[1] - h) * handScale) / 1.3, b[2] * handScale],
         [
-          { t: 0, r: 0.014, color: skin },
-          { t: 1, r: 0.012, color: skin },
+          { t: 0, r: 0.014 * handScale, color: skin },
+          { t: 1, r: 0.012 * handScale, color: skin },
         ],
         { start: true, end: 'dome' },
       ),
@@ -595,7 +747,12 @@ export function shinLump(
 }
 
 /** A sneaker's length (heel to toe), and how far the ankle is from the heel and over the sole. */
-export const SHOE = { length: 0.29, heel: 0.075, ankle: 0.085, width: 0.105 } as const;
+export const SHOE = {
+  length: 0.25 * RACER_STYLE.shoe,
+  heel: 0.058 * RACER_STYLE.shoe,
+  ankle: 0.085,
+  width: 0.085 * RACER_STYLE.shoe,
+} as const;
 
 /**
  * A sneaker in its frame (the ankle at the origin, the toe toward -z): a rounded toe, a heel, a pale sole

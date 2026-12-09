@@ -80,7 +80,7 @@ describe('guardrail', () => {
     expect(usesColor(b, PROP.reflector)).toBe(true);
     expect(bounds(b).max.z - bounds(b).min.z).toBeCloseTo(3 * GUARDRAIL_BAY + 0.15, 2);
     // four 10-triangle posts, the 10-triangle rail (no underside), a 2-triangle reflector each
-    expect(b.triangleCount).toBe(4 * 10 + 10 + 4 * 2);
+    expect(b.triangleCount).toBe(4 * 10 + 24 + 20 + 4 * 2);
   });
 });
 

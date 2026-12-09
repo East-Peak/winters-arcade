@@ -1,3 +1,4 @@
+import { rigFor } from './riderRound';
 import { Box3, BufferAttribute, Mesh, Vector3 } from 'three';
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
@@ -50,7 +51,7 @@ it('keeps the chin projection and rear taper at both detail levels within the he
     for (const far of [false, true]) {
       const g = motoHelmet(style, far).build();
       const p = g.getAttribute('position');
-      const sc = 1.1 * (1 + 0.2 * style);
+      const sc = rigFor(style).head;
       const chin = new Box3(),
         visor = new Box3(),
         rearLow = new Box3(),

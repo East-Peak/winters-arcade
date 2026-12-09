@@ -1,4 +1,4 @@
-import { Color, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildFigure, lookOf, PERSON_SCALE, POSES, type FigureSpec } from '../personBody';
 import { Lump, type Ring, type V3 } from '../lump';
@@ -46,26 +46,17 @@ function buildOfficial(role: OfficialRole, far: boolean) {
           : { rel: [0.02, 0.01, -0.54], hint: [1, -0.2, 0], hand: 'open' },
     ],
   };
-  const look = { ...lookOf(0), jersey: 0x293b53, trousers: 0x31343b, long: true, cap: 0xe5e2d6 };
+  const look = {
+    ...lookOf(0),
+    jersey: 0x293b53,
+    trousers: 0x31343b,
+    long: role !== 'referee',
+    vest: role === 'marshal',
+    polo: true,
+    cap: 0xe5e2d6,
+  };
   const f = buildFigure(spec, look, { far });
   const body = f.geometry.clone();
-  if (role === 'marshal') {
-    // The vest uses the existing torso surface; sleeves remain navy, with no intersecting overlay.
-    const p = body.getAttribute('position');
-    const colors = body.getAttribute('color');
-    const shirt = new Color().fromBufferAttribute(colors, f.joints.surfaces.torso[0]);
-    const yellow = new Color(0xddea24),
-      silver = new Color(0xe3e5df);
-    const shoulder = f.joints.shoulders[1].y;
-    for (let i = f.joints.surfaces.torso[0]; i < f.joints.surfaces.torso[1]; i++) {
-      const y = p.getY(i);
-      // Above the hem, below the collar: leave the skin neck and trousers alone.
-      if (y > shoulder - 0.3 && y < shoulder + 0.07) {
-        shirt.copy(Math.abs(y - (shoulder - 0.15)) < 0.035 ? silver : yellow);
-        colors.setXYZ(i, shirt.r, shirt.g, shirt.b);
-      }
-    }
-  }
   const h = f.joints.hands[1];
   const prop = new Lump();
   const sides = far ? 4 : 6;

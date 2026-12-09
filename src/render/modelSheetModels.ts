@@ -26,7 +26,9 @@ import { cheering, reaching, posedAt } from './props/motionKit';
 import { CROWD_BARRIER_TOP } from './props/person';
 import { bicycle } from './props/buildingKit';
 import { wholeBike } from './props/townKit';
-import { PropBuilder } from './props/propKit';
+import { PropBuilder, slab } from './props/propKit';
+import { windmillWheelLump, WINDMILL_HUB } from './props/momentKit';
+import { PROP } from './props/propPalette';
 import { farParts } from './riderFar';
 import { material } from './riderRound';
 import type { ModelEntry } from './modelSheetPlan';
@@ -82,6 +84,19 @@ export function buildSheetModel(entry: ModelEntry): Group {
       const spec = PROP_LIBRARY.find((p) => p.id === prop);
       if (!spec) throw new Error(`Unknown sheet prop: ${prop}`);
       spec.build(b);
+    }
+    if (prop === 'windmill') {
+      const wheel = smooth(windmillWheelLump(!entry.far).build());
+      wheel.name = 'windmill-wheel';
+      wheel.position.set(...WINDMILL_HUB);
+      root.add(wheel);
+    }
+    if (prop === 'concreteBridge') {
+      // Runtime supplies the road separately; show its slab context in the isolated sheet.
+      root.name = 'concrete bridge parapets with contextual road slab';
+      slab(b, [-4.1, -0.45, -6], [4.1, -0.02, 6], PROP.concreteDark);
+      for (const z of [-5.6, 5.6])
+        slab(b, [-4.1, -1.2, z - 0.4], [4.1, -0.45, z + 0.4], PROP.concrete);
     }
     const flat = new Mesh(b.buildBase(), new MeshBasicMaterial({ vertexColors: true }));
     if (SCALED_FLAT.has(prop)) flat.scale.setScalar(PERSON_SCALE);

@@ -41,14 +41,14 @@ export const BARRIER = { panel: 2.5, panels: 2, height: 1.1 } as const;
 /**
  * A steel crowd barrier, two panels long (+z from 0 to 5): round tube frame on flat feet, slim round
  * slats, and a red and white banner with thickness across each panel, both faces. Its first post
- * is its own; the last belongs to the next one along (the chain meets end to end).
+ * and last post are both supported, so isolated and chained panels read as complete frames.
  */
 export function crowdBarrierLump(near = true): Lump {
   const lump = new Lump();
   const { panel, panels, height } = BARRIER;
   const length = panel * panels;
-  // Posts, with a flat foot each (the last panel's end post is the next barrier's first).
-  for (let i = 0; i < panels; i++) {
+  // Complete end frames, each on a projecting foot.
+  for (let i = 0; i <= panels; i++) {
     const z = i * panel;
     tube(lump, [0, 0.04, z], [0, height, z], near ? 0.028 : 0.04, STEEL, near ? 6 : 4);
     lump.loft(blobRings([0, 0.02, z], [0.3, 0.025, 0.07], 2, STEEL_DARK), near ? 6 : 4);
@@ -173,7 +173,7 @@ export type Anchor = V3;
 export const GANTRY = { half: 4.5, truss: 5.55, top: 6.4 } as const;
 
 /**
- * The start gantry: two box piers on feet, a double lattice truss on round chords, a sagging banner board
+ * The start gantry: two hollow truss uprights on broad feet, a double lattice truss on round chords, a sagging banner board
  * with thickness above it, a clock box (a round blank dial and two hands, no figures) and bunting strings
  * of pennants from the truss ends down to the lamp posts `anchors`.
  */
@@ -181,12 +181,26 @@ export function gantryLump(anchors: readonly Anchor[], near = true): Lump {
   const lump = new Lump();
   const { half, truss, top } = GANTRY;
   for (const s of [-1, 1]) {
-    rbox(lump, [s * half, 3.3, 0], [0.26, 3.3, 0.32], STEEL, {
-      bevel: 0.05,
-      sides: 8,
-      lite: !near,
-    });
-    rbox(lump, [s * half, 0.08, 0], [0.45, 0.08, 0.5], STEEL_DARK, {
+    // Four chords make each upright a hollow truss section, matching the crossbeam.
+    for (const dx of [-0.22, 0.22])
+      for (const z of [-0.3, 0.3])
+        tube(
+          lump,
+          [s * half + dx, 0.16, z],
+          [s * half + dx, top, z],
+          0.065,
+          STEEL_DARK,
+          near ? 5 : 3,
+        );
+    const levels = near ? 5 : 2;
+    for (const z of [-0.3, 0.3])
+      for (let i = 0; i < levels; i++) {
+        const y0 = 0.16 + ((top - 0.16) * i) / levels;
+        const y1 = 0.16 + ((top - 0.16) * (i + 1)) / levels;
+        const dx = i % 2 ? 0.22 : -0.22;
+        tube(lump, [s * half + dx, y0, z], [s * half - dx, y1, z], 0.035, STEEL, near ? 4 : 3);
+      }
+    rbox(lump, [s * half, 0.08, 0], [0.6, 0.08, 0.95], STEEL_DARK, {
       bevel: 0.03,
       sides: 6,
       lite: true,
@@ -197,13 +211,12 @@ export function gantryLump(anchors: readonly Anchor[], near = true): Lump {
   for (const z of [-0.3, 0.3]) {
     tube(lump, [-half, top, z], [half, top, z], 0.1, STEEL_DARK, near ? 8 : 5);
     tube(lump, [-half, truss, z], [half, truss, z], 0.1, STEEL_DARK, near ? 8 : 5);
-    if (!near) continue;
     for (let i = 0; i < bays; i++) {
       const x0 = -half + (i * 2 * half) / bays;
       const x1 = x0 + (2 * half) / bays;
       const up = i % 2 === 0;
-      tube(lump, [x0, up ? truss : top, z], [x1, up ? top : truss, z], 0.045, STEEL, 4);
-      if (i > 0) tube(lump, [x0, truss, z], [x0, top, z], 0.04, STEEL, 4);
+      tube(lump, [x0, up ? truss : top, z], [x1, up ? top : truss, z], 0.045, STEEL, near ? 4 : 3);
+      if (near && i > 0) tube(lump, [x0, truss, z], [x0, top, z], 0.04, STEEL, 4);
     }
   }
   // Cross ties between the two planes at each end and the middle.

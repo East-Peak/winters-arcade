@@ -1,3 +1,4 @@
+import { produceCrates } from './farmBuildings';
 import { parkedBike } from './parkedBike';
 import { Color, Vector3 } from 'three';
 import { hash2 } from '../noise';
@@ -251,7 +252,12 @@ export function farmhouseNear(b: PropBuilder, seed: number): void {
   for (const z of [-2.4, 0.2, 2.8]) {
     window(b, 'right', 3.6, z, 1.0, 2.3, 0.85);
     window(b, 'left', -3.6, z, 1.0, 2.3, 0.85);
+    window(b, 'right', 3.6, z, 3.9, 5.0, 0.85);
+    window(b, 'left', -3.6, z, 3.9, 5.0, 0.85);
   }
+  for (const x of [-2.2, 2.2])
+    for (const y of [1, 3.9]) window(b, 'back', -4.5, x, y, y + 1.1, 0.9);
+  doorAt(b, 'back', -4.5, 0, 0.2, 2.1);
   chair(b, seed % 2 === 0 ? -2.2 : 2.2, 6.2, Math.PI);
   if (seed % 3 === 2) rainBarrel(b, 3.95, 3.2, 4.2);
 }
@@ -376,20 +382,7 @@ export function produceStandNear(b: PropBuilder, seed: number): void {
     panel(b, 'front', -1.95 + i * 0.5, -1.83 + i * 0.5, 0, 2.2, -1.085, tint(PROP.postWood, 0.8));
   slab(b, [-1.9, 0, 0.5], [1.9, 0.95, 0.95], PROP.postWeathered, true);
   slab(b, [-2.0, 0.95, 0.4], [2.0, 1.02, 1.05], PROP.trim, true);
-  [PROP.awningRed, PROP.signGreen, PROP.signYellow].forEach((color, i) => {
-    const x = -1.3 + i * 1.1;
-    slab(b, [x - 0.4, 1.02, 0.5], [x + 0.4, 1.4, 0.95], color, true);
-    // Fruit heaped in the crate.
-    for (let k = 0; k < 5; k++)
-      b.cone(
-        [x - 0.25 + k * 0.12, 1.4, 0.62 + (k % 2) * 0.15],
-        0.07,
-        0.07,
-        0.1,
-        6,
-        tint(color, 1.25),
-      );
-  });
+  produceCrates(b, 1.02, true);
   for (const x of [-1.9, 1.9]) {
     for (const z of [-1.0, 1.4]) tube(b, [x, 0, z], [x, z > 0 ? 2.3 : 2.6, z], 0.08, PROP.woodDark);
   }

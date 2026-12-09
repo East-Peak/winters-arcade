@@ -12,7 +12,6 @@ import { PROP } from './propPalette';
  */
 
 const GREEN = PROP.tractorGreen;
-const ORANGE = PROP.tractorOrange;
 const RED = PROP.wagonRed;
 const DARK = PROP.steelDark;
 
@@ -81,16 +80,16 @@ function mudguard(
       [at(k, R, -half), at(k, R, half)],
       [at(k + 1, R, -half), at(k + 1, R, half)],
     ];
-    lump.patch(top, () => ORANGE, radial);
-    lump.patch(top, () => tintDown(ORANGE), [-radial[0], -radial[1], 0]);
+    lump.patch(top, () => GREEN, radial);
+    lump.patch(top, () => tintDown(GREEN), [-radial[0], -radial[1], 0]);
     if (!near) continue;
     for (const side of [-1, 1] as const) {
       const lip = [
         [at(k, R, side * half), at(k, R - 0.13, side * half)],
         [at(k + 1, R, side * half), at(k + 1, R - 0.13, side * half)],
       ];
-      lump.patch(lip, () => ORANGE, [0, 0, side]);
-      lump.patch(lip, () => tintDown(ORANGE), [0, 0, -side]);
+      lump.patch(lip, () => GREEN, [0, 0, side]);
+      lump.patch(lip, () => tintDown(GREEN), [0, 0, -side]);
     }
   }
 }
@@ -288,12 +287,37 @@ export function haulingTruckLump(near = true): { build(): BufferGeometry } {
   rbox(lump, [0, 0.62, 0], [2.6, 0.12, 0.45], DARK, { sides, lite: !near });
   rbox(lump, [-0.2, 1.5, 0], [0.7, 0.8, 0.52], BLUE, { sides, bevel: 0.1 });
   rbox(lump, [1.15, 1.1, 0], [0.7, 0.45, 0.46], BLUE, { sides, bevel: 0.1 });
-  if (near) {
-    rbox(lump, [0.52, 1.75, 0], [0.02, 0.28, 0.42], PROP.glass, { sides: 4, lite: true });
-    for (const s of [-1, 1] as const)
-      rbox(lump, [-0.2, 1.75, s * 0.525], [0.35, 0.26, 0.02], PROP.glass, { sides: 4, lite: true });
-    for (const s of [-1, 1] as const)
-      stick(lump, [-0.45, 1.0, s * 0.62], [-0.45, 2.3, s * 0.62], 0.05, CHROME, 5);
+  // Flat panes on the cab faces, present at both LODs; bounded by blue pillars.
+  lump.patch(
+    [
+      [
+        [0.505, 1.58, -0.35],
+        [0.505, 1.58, 0.35],
+      ],
+      [
+        [0.505, 2.08, -0.35],
+        [0.505, 2.08, 0.35],
+      ],
+    ],
+    () => PROP.glass,
+    [1, 0, 0],
+  );
+  for (const side of [-1, 1]) {
+    lump.patch(
+      [
+        [
+          [-0.5, 1.58, side * 0.525],
+          [0.25, 1.58, side * 0.525],
+        ],
+        [
+          [-0.5, 2.04, side * 0.525],
+          [0.25, 2.04, side * 0.525],
+        ],
+      ],
+      () => PROP.glass,
+      [0, 0, side],
+    );
+    if (near) stick(lump, [-0.45, 1.0, side * 0.62], [-0.45, 2.3, side * 0.62], 0.05, CHROME, 5);
   }
   // Wheels: a steering axle and a drive tandem on the tractor; a bogie under each trailer.
   const axles: [number, number][] = [
@@ -311,8 +335,56 @@ export function haulingTruckLump(near = true): { build(): BufferGeometry } {
   for (const front of [-2.6, -8.0]) {
     const mid = front - 2.4;
     rbox(lump, [mid, 0.8, 0], [2.6, 0.1, 0.4], DARK, { sides: 4, lite: true });
-    rbox(lump, [mid, 1.55, 0], [2.4, 0.62, 0.78], CHROME, { sides, lite: !near, bevel: 0.1 });
-    blob(lump, [mid, 2.15, 0], [2.2, 0.38, 0.72], PROP.wagonRed, near ? 10 : 8, near ? 3 : 2);
+    // Separate low floor and four upright walls leave a real opening above the load.
+    const box = (center: V3, half: V3): void => {
+      for (let axis = 0; axis < 3; axis++)
+        for (const side of [-1, 1]) {
+          const a = (axis + 1) % 3,
+            b = (axis + 2) % 3;
+          const normal: V3 = [0, 0, 0];
+          normal[axis] = side;
+          const face = [-1, 1].map((u) =>
+            [-1, 1].map((v) => {
+              const p: V3 = [...center];
+              p[axis] = center[axis]! + side * half[axis]!;
+              p[a] = center[a]! + u * half[a]!;
+              p[b] = center[b]! + v * half[b]!;
+              return p;
+            }),
+          );
+          lump.patch(face, () => CHROME, normal);
+        }
+    };
+    box([mid, 1.1, 0], [2.4, 0.17, 0.78]);
+    for (const side of [-1, 1]) {
+      box([mid, 1.58, side * 0.75], [2.4, 0.38, 0.03]);
+      box([mid + side * 2.37, 1.58, 0], [0.03, 0.38, 0.72]);
+    }
+    // Valleys sit inside the tub; irregular crowns rise above its rim to read from the road.
+    const rows = near ? 7 : 5,
+      cols = near ? 5 : 3;
+    const pile = Array.from({ length: rows }, (_, i) =>
+      Array.from({ length: cols }, (_, j): V3 => [
+        mid - 2.3 + (4.6 * i) / (rows - 1),
+        1.85 + 0.25 * Math.sin(i * 2.7 + j * 1.9) ** 2,
+        -0.7 + (1.4 * j) / (cols - 1),
+      ]),
+    );
+    lump.patch(
+      pile,
+      (i, j) => ((i + j) % 3 === 0 ? tintDown(PROP.wagonRed) : PROP.wagonRed),
+      [0, 1, 0],
+    );
+    if (near)
+      for (let i = 0; i < 6; i++)
+        blob(
+          lump,
+          [mid - 1.85 + i * 0.72, 2.03, Math.sin(i * 2.4) * 0.4],
+          [0.23, 0.1, 0.2],
+          PROP.wagonRed,
+          5,
+          2,
+        );
   }
   // Hitch between the trailers.
   stick(lump, [-2.6, 0.9, 0], [-5.2, 0.9, 0], 0.07, DARK, 4);

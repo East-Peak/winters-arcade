@@ -65,6 +65,11 @@ export interface Look {
   longHair?: boolean;
   cap?: number;
   shoe: number;
+  face?: number;
+  sunglasses?: boolean;
+  hoodie?: boolean;
+  vest?: boolean;
+  polo?: boolean;
   /** Across and up, around the rider's figure. */
   build: number;
   height: number;
@@ -403,11 +408,14 @@ export function buildFigure(
   const clothes: Clothes = {
     cycling: options.cycling ?? false,
     skin: look.skin,
+    hoodie: look.hoodie ?? false,
+    vest: look.vest ?? false,
+    polo: look.polo ?? false,
     shirt: bolder(look.jersey, RIG.style),
     trousers: bolder(look.trousers, RIG.style),
   };
   const key = (name: string, extra = ''): string =>
-    `${options.far ? 'far' : 'near'}|${options.cycling ?? false}|${P.name}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${extra}`;
+    `${options.far ? 'far' : 'near'}|${options.cycling ?? false}|${P.name}|${name}|${look.skin}|${look.jersey}|${look.trousers}|${look.long}|${look.hair}|${look.longHair ?? false}|${look.cap ?? 0}|${look.shoe}|${look.face}|${look.sunglasses}|${look.hoodie}|${look.vest}|${look.polo}|${extra}`;
   const m = new Merge();
 
   // The legs: the weight on the straight one, its ankle on its spot and the hip over it; the other
@@ -541,6 +549,8 @@ export function buildFigure(
   } else {
     const hair = {
       color: look.hair,
+      face: look.face ?? 0,
+      sunglasses: look.sunglasses ?? false,
       ...(look.cap === undefined ? {} : { cap: look.cap }),
       ...(look.longHair ? { long: true } : {}),
     };
@@ -548,7 +558,15 @@ export function buildFigure(
       part(key('head', spec.smile ? 'smile' : 'calm'), () =>
         headLump(look.skin, hair, spec.smile ? 'smile' : 'calm', D),
       ),
-      headMatrix.clone().multiply(new Matrix4().makeScale(BODY.head, BODY.head, BODY.head)),
+      headMatrix
+        .clone()
+        .multiply(
+          new Matrix4().makeScale(
+            BODY.head * [1, 0.92, 1.08][look.face ?? 0]!,
+            BODY.head * [1, 1.04, 0.96][look.face ?? 0]!,
+            BODY.head,
+          ),
+        ),
     );
   }
 
@@ -584,7 +602,7 @@ export function buildFigure(
     const shape: HandShape = grip?.hand ?? arm.hand ?? (spec === POSES.clapping ? 'clap' : 'open');
     const thumb = side as 1 | -1;
     let forePart = part(key('fore', `${shape}|${thumb}`), () =>
-      forearmLump(look.skin, shape, thumb, D),
+      forearmLump(look.skin, shape, thumb, D, undefined, look.hoodie ? clothes.shirt : undefined),
     );
     const solve = () => {
       const sol = solveArm(
@@ -614,7 +632,14 @@ export function buildFigure(
         const x = palm.clone().normalize();
         const desired = new Matrix4().makeBasis(x, y, x.clone().cross(y));
         const turn = new Matrix4().extractRotation(frame).invert().multiply(desired);
-        forePart = forearmLump(look.skin, shape, thumb, D, turn).build();
+        forePart = forearmLump(
+          look.skin,
+          shape,
+          thumb,
+          D,
+          turn,
+          look.hoodie ? clothes.shirt : undefined,
+        ).build();
         hand
           .set(0, BODY.wrist - BODY.forearm, 0)
           .applyMatrix4(turn)
@@ -738,7 +763,10 @@ export function lookOf(shirt: number): Look {
     long: k % 2 === 0,
     hair: HAIRS[k % HAIRS.length] as number,
     ...(k % 3 === 2 ? { longHair: true } : {}),
-    shoe: k % 2 === 0 ? 0x3a3d42 : PROP_WHITE_SHOE,
+    shoe: [0x3a3d42, PROP_WHITE_SHOE, 0x855737, 0xb34738][k % 4]!,
+    face: k % 3,
+    sunglasses: k % 3 === 1,
+    hoodie: k === 2,
     // The body's build and height come from where he stands (`physiqueOf`), not from the shirt.
     build: 1,
     height: 1,
