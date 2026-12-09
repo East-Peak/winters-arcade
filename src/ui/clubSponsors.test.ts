@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clubSponsors } from '../track/courses/sponsors';
+import { clubSponsors, rosterFor } from '../track/courses/sponsors';
 import { mountClubSponsors, sponsorRail } from './clubSponsors';
+import { LINKS } from './copy';
+import { SPONSOR_LINKS } from './sponsorLinks';
 
 const roster = clubSponsors();
 const mounts: HTMLElement[] = [];
@@ -53,7 +55,7 @@ describe("the club's sponsors panel", () => {
     button.click();
     for (const item of host.querySelectorAll<HTMLElement>('[data-name]')) {
       const name = item.dataset['name']!;
-      expect(item.getAttribute('role')).toBe('img');
+      expect(item.getAttribute('role')).toBe(item.tagName === 'A' ? null : 'img');
       expect(item.getAttribute('aria-label')).toBe(name);
       if (roster.logos?.[name]) {
         expect(item.style.backgroundImage).toContain('brand/podium-atlas.webp');
@@ -66,11 +68,10 @@ describe("the club's sponsors panel", () => {
     }
   });
 
-  it('carries no link out, no club mark, and the club palette', () => {
+  it('carries no club mark and keeps the club palette', () => {
     const { host, button } = mount();
     button.click();
     const panel = host.querySelector<HTMLElement>('[role="dialog"]')!;
-    expect(panel.querySelector('a, [href]')).toBeNull();
     expect(panel.querySelector('[data-name="mark"], .mark')).toBeNull();
     expect(panel.style.getPropertyValue('--club-deep')).toBe(roster.brand!.palette.deep);
     expect(panel.style.getPropertyValue('--club-cream')).toBe(roster.brand!.palette.cream);
@@ -117,12 +118,56 @@ describe("the club's sponsors panel", () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
-  it('keeps Tab on the close button while open', () => {
+  it('lets Tab reach links and wraps focus within the dialog in both directions', () => {
     const { host, button } = mount();
     button.click();
-    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    host.querySelector('[role="dialog"]')!.dispatchEvent(tab);
-    expect(tab.defaultPrevented).toBe(true);
+    const targets = [
+      ...host.querySelectorAll<HTMLElement>('.club-sponsors a, .club-sponsors-close'),
+    ];
+    expect(targets).toHaveLength(12);
+    const first = targets[0]!;
+    const last = targets.at(-1)!;
+    const tab = (node: HTMLElement, shiftKey = false) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      node.dispatchEvent(event);
+      return event;
+    };
+    expect(tab(last).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    expect(tab(first, true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+    first.focus();
+    expect(tab(first).defaultPrevented).toBe(false);
+    targets[1]!.focus();
+    expect(tab(targets[1]!, true).defaultPrevented).toBe(false);
+  });
+
+  it('links the heading and confirmed sponsors with safe new-tab destinations and names', () => {
+    const { host, button } = mount();
+    button.click();
+    const heading = host.querySelector<HTMLAnchorElement>('h2 a')!;
+    expect(heading?.href).toBe(LINKS.club);
+    for (const tile of host.querySelectorAll<HTMLElement>('[data-name]')) {
+      const name = tile.dataset['name']!;
+      if (name === 'Hummingbird Fuels') {
+        expect(tile.tagName).toBe('DIV');
+        expect(tile.getAttribute('role')).toBe('img');
+        expect(tile.hasAttribute('href')).toBe(false);
+      } else {
+        expect(tile.tagName).toBe('A');
+        expect(tile.getAttribute('href')).toBe(SPONSOR_LINKS[name]);
+        expect(tile.getAttribute('aria-label')).toBe(name);
+      }
+    }
+    for (const link of host.querySelectorAll('a')) {
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toBe('noopener noreferrer');
+    }
   });
 
   it('opens again after it is closed, and never twice at once', () => {
@@ -139,6 +184,8 @@ describe("the club's sponsors panel", () => {
 describe("the landing screen's sponsor plate", () => {
   it('holds every sponsor then every partner once, each with its turn and a zoom of at least one', () => {
     const rail = sponsorRail();
+    expect(rail.tagName).toBe('BUTTON');
+    expect(rail.querySelector('a, [href]')).toBeNull();
     const tiles = [...rail.querySelectorAll<HTMLElement>('[data-name]')];
     expect(tiles.map((t) => t.dataset['name'])).toEqual([...roster.sponsors, ...roster.partners]);
     expect(tiles.map((t) => t.style.getPropertyValue('--i'))).toEqual(tiles.map((_, i) => `${i}`));
@@ -150,5 +197,25 @@ describe("the landing screen's sponsor plate", () => {
     expect(rail.querySelector('.sponsor-rail-heading')!.textContent).toBe(
       'Dolce Vita Racing sponsors',
     );
+  });
+});
+
+describe('sponsor destinations', () => {
+  it('lists every name without a confirmed link', () => {
+    expect([...roster.sponsors, ...roster.partners].filter((name) => !SPONSOR_LINKS[name])).toEqual(
+      ['Hummingbird Fuels'],
+    );
+  });
+  it('has an HTTPS destination for every other Winters sponsor', () => {
+    for (const name of [...roster.sponsors, ...roster.partners]) {
+      if (name !== 'Hummingbird Fuels') expect(SPONSOR_LINKS[name], name).toMatch(/^https:\/\//);
+    }
+  });
+  it('does not assign links to other races’ rosters', () => {
+    for (const id of ['berkeley', 'pescadero'] as const) {
+      const other = rosterFor(id)!;
+      for (const name of [other.presenter, ...other.sponsors, ...other.partners])
+        expect(SPONSOR_LINKS[name]).toBeUndefined();
+    }
   });
 });

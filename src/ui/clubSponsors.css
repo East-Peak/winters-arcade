@@ -11,7 +11,7 @@
   text-transform: uppercase;
   color: var(--paper);
   padding: 6px 10px;
-  min-height: 32px;
+  min-height: 44px;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -30,8 +30,9 @@
   --club-cream: #f5f0e6;
   --club-lemon: #fbdf12;
   box-sizing: border-box;
-  width: min(100%, 520px);
-  max-height: 100%;
+  width: min(1100px, 92vw);
+  max-width: 100%;
+  max-height: 92vh;
   overflow-y: auto;
   display: grid;
   gap: 12px;
@@ -50,7 +51,17 @@
   color: var(--club-lemon);
   text-align: center;
 }
+.club-sponsors-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
 .club-sponsors-tier {
+  /* Three rows of 360:200 tiles share the height left by the heading and Close. */
+  width: min(100%, calc((92vh - 160px) * 2.16));
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -59,14 +70,15 @@
 .club-sponsors-tile {
   box-sizing: border-box;
   aspect-ratio: 360 / 200;
+  text-decoration: none;
   background-repeat: no-repeat;
   background-color: var(--club-cream);
 }
 .club-sponsors-tier[data-tier='sponsor'] .club-sponsors-tile {
-  width: clamp(96px, 28vmin, 150px);
+  width: calc((100% - 16px) / 3);
 }
 .club-sponsors-tier[data-tier='partner'] .club-sponsors-tile {
-  width: clamp(64px, 18vmin, 100px);
+  width: calc((100% - 24px) / 4);
 }
 .club-sponsors-tile.lettered {
   display: grid;
@@ -74,7 +86,7 @@
   padding: 4px;
   color: var(--club-deep);
   font-family: var(--display);
-  font-size: clamp(11px, 2.6vmin, 17px);
+  font-size: clamp(11px, 2.6vmin, 28px);
   text-align: center;
 }
 .club-sponsors-close {
@@ -86,13 +98,44 @@
   background: var(--club-cream);
   border: 0;
   padding: 6px 18px;
-  min-height: 32px;
+  min-height: 44px;
   cursor: pointer;
 }
+.club-sponsors a:focus-visible,
 .club-sponsors-close:focus-visible,
 .club-sponsors-btn:focus-visible {
   outline: 3px solid var(--club-lemon, #fbdf12);
   outline-offset: 2px;
+}
+/* Narrow portrait keeps every linked tile at least 44 px tall. */
+@media (max-width: 600px) and (min-height: 481px) {
+  .club-sponsors-tier {
+    width: 100%;
+  }
+  .club-sponsors-tier[data-tier='partner'] .club-sponsors-tile {
+    width: calc((100% - 8px) / 2);
+  }
+}
+/* Short landscape puts Close beside the heading, leaving three rows for the logos. */
+@media (max-height: 480px) {
+  .club-sponsors {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px;
+    gap: 8px;
+  }
+  .club-sponsors-heading {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .club-sponsors-close {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .club-sponsors-tier {
+    grid-column: 1 / -1;
+    width: min(100%, calc((92vh - 104px) * 2.16));
+  }
 }
 /* The landing screen's sponsor plate: one logo at a time, turning over every few seconds, so every
    sponsor is seen without a click and without covering the racing. Wide screens only for now. */

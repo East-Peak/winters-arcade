@@ -1,7 +1,8 @@
 import { ATLAS_RECTS, ATLAS_SIZE } from '../render/podiumAtlas.generated';
 import { clubSponsors, type Roster } from '../track/courses/sponsors';
-import { COPY } from './copy';
+import { COPY, LINKS } from './copy';
 import { el } from './dom';
+import { SPONSOR_LINKS } from './sponsorLinks';
 import './clubSponsors.css';
 
 /*
@@ -22,12 +23,25 @@ export interface ClubSponsors {
 
 const ATLAS_URL = `${import.meta.env.BASE_URL}brand/podium-atlas.webp`;
 
+function externalLink(href: string, className: string): HTMLAnchorElement {
+  const link = el('a', className);
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
 /** A name's tile: its logo cut from the atlas, or, with no logo, the name lettered on the same cream. */
-function tile(roster: Roster, name: string, tier: 'sponsor' | 'partner'): HTMLElement {
-  const node = el('div', 'club-sponsors-tile');
+function tile(
+  roster: Roster,
+  name: string,
+  tier: 'sponsor' | 'partner',
+  href?: string,
+): HTMLElement {
+  const node = href ? externalLink(href, 'club-sponsors-tile') : el('div', 'club-sponsors-tile');
   node.dataset['name'] = name;
   node.dataset['tier'] = tier;
-  node.setAttribute('role', 'img');
+  if (!href) node.setAttribute('role', 'img');
   node.setAttribute('aria-label', name);
   const logo = roster.logos?.[name];
   const rect = logo ? ATLAS_RECTS[logo] : undefined;
@@ -75,7 +89,9 @@ export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
         : button;
     screen.classList.add('sponsors-open');
     screen.querySelector('.sponsor-rail')?.setAttribute('aria-expanded', 'true');
-    const heading = el('h2', 'club-sponsors-heading', COPY.clubSponsors(roster.presenter));
+    const clubLink = externalLink(LINKS.club, 'club-sponsors-link');
+    clubLink.textContent = COPY.clubSponsors(roster.presenter);
+    const heading = el('h2', 'club-sponsors-heading', clubLink);
     heading.id = 'club-sponsors-heading';
     const closeButton = el('button', 'club-sponsors-close', COPY.close);
     closeButton.type = 'button';
@@ -85,7 +101,7 @@ export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
       const node = el(
         'div',
         'club-sponsors-tier',
-        ...names.map((name) => tile(roster, name, tier)),
+        ...names.map((name) => tile(roster, name, tier, SPONSOR_LINKS[name])),
       );
       node.dataset['tier'] = tier;
       return node;
@@ -108,7 +124,17 @@ export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
       if (event.key === 'Escape') {
         event.preventDefault();
         close();
-      } else if (event.key === 'Tab') event.preventDefault();
+      } else if (event.key === 'Tab') {
+        const first = clubLink;
+        const last = closeButton;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     });
     dim = layer;
     mount.append(layer);
