@@ -1,4 +1,5 @@
 # Santa Cruz Classic Criterium route sources
+
 - Streets in order (organizer's 2020 flyer): Third (start/finish at Main, on Beach Hill), Front, Spruce, Laurel Extension, back to Third.
 - Direction: derived from OpenStreetMap one-way tags (Front northbound, Laurel Extension eastbound, Third back southwest to Main); the flyer does not state it.
 - Geometry: Third southwest to a hairpin at Front, Front north to Spruce, Laurel Extension east along the river, Third back up to Main.

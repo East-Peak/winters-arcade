@@ -1,4 +1,5 @@
 # Il Giro di San Francisco, route sources
+
 - Streets in order: Battery St (south from Levi's Plaza), Green St, Front St, Vallejo St, Sansome St (north), Greenwich St, back to Battery St.
 - Direction: as listed by the source (Battery to Green first); the source gives no compass direction, so this is the listed order.
 - Lap length: 0.76 mi routed (published 0.75 mi); total climb 36 ft.

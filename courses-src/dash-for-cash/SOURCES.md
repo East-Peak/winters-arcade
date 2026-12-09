@@ -1,4 +1,5 @@
 # Dash for Cash, route sources
+
 - Streets in order: Franklin Dr (north from the Stoneridge Dr end), Franklin Dr east leg, Johnson Dr (south, curving), Johnson Dr west back to Franklin Dr.
 - Direction: clockwise, four right turns (2026 listing and 2007 announcement).
 - Lap length: 0.84 mi routed (published about 0.9 mi, 2007 edition); total climb 8 ft.

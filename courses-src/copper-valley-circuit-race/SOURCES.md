@@ -1,4 +1,5 @@
 # Copper Valley Circuit Race route sources
+
 - Course (organizer's 2026 flyer): from Copper Town Square (Tower St) west, then left onto Little John Road, a closed, divided, rolling road, 2 3/4 miles out and 2 3/4 miles back with hairpin turnarounds at each end. The race does not go around the Town Square.
 - Direction: out and back, so shape is out-and-back (not a loop). Southbound on Little John Road, then back the same way.
 - Lap: 5.61 mi routed against 5.5 mi published (2.75 mi each way).

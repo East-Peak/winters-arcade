@@ -1,4 +1,5 @@
 # Shea Center Criterium, route sources
+
 - Streets in order: Collier Canyon Rd (north), Gateway Ave (east), Shea Center Dr (south), Constitution Dr (west), back to Collier Canyon Rd.
 - Direction: clockwise, four right-hand corners (flyer: "nearly flat clockwise loop"); start/finish on Constitution Dr / Collier Canyon Rd corner area, Livermore.
 - Lap length: 0.62 mi routed (published 0.65 mi); total climb 16 ft.
