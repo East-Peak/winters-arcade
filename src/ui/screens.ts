@@ -293,11 +293,11 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   const real = realRaceNodes(handlers);
   const footer = el('div', 'title-extras', el('div', 'row', real.register));
-  const screen = seasonTitle(handlers, footer, real.paint, [
-    real.fine,
-    ...optional(feedbackLink(handlers)),
-  ]);
-  mountClubSponsors(screen);
+  const screen = seasonTitle(handlers, footer, real.paint, [real.fine]);
+  const sponsors = mountClubSponsors(screen);
+  screen
+    .querySelector('.season-footer')!
+    .append(...optional(feedbackLink(handlers)), sponsors.button);
   return screen;
 }
 

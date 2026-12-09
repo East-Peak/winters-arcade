@@ -239,7 +239,7 @@
   },
   {
     "id": "helen-pool-fourth-of-july-criterium",
-    "name": "Fourth of July Criterium",
+    "name": "Helen Pool 4th of July Criterium",
     "kind": "criterium",
     "month": 7,
     "day": 4,
@@ -374,7 +374,7 @@
     "ringId": "nevada-city",
     "group": "bring-it-back",
     "place": "Nevada City",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -388,7 +388,7 @@
     "ringId": "cherry-pie",
     "group": "bring-it-back",
     "place": "Napa",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -402,7 +402,7 @@
     "ringId": "mount-hamilton",
     "group": "bring-it-back",
     "place": "San Jose to Livermore",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -416,7 +416,7 @@
     "ringId": null,
     "group": "bring-it-back",
     "place": "Truckee",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -430,7 +430,7 @@
     "ringId": "san-francisco-grand-prix",
     "group": "bring-it-back",
     "place": "San Francisco",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -444,7 +444,7 @@
     "ringId": "pine-flat",
     "group": "bring-it-back",
     "place": "Sanger",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -458,7 +458,7 @@
     "ringId": "san-ardo",
     "group": "bring-it-back",
     "place": "San Ardo",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -472,7 +472,7 @@
     "ringId": "henleyville",
     "group": "bring-it-back",
     "place": "Corning",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -486,7 +486,7 @@
     "ringId": "burlingame",
     "group": "bring-it-back",
     "place": "Burlingame",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {
@@ -500,7 +500,7 @@
     "ringId": "watsonville",
     "group": "bring-it-back",
     "place": "Watsonville",
-    "promoter": "Bring it back",
+    "promoter": null,
     "infoLink": null
   },
   {

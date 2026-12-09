@@ -89,7 +89,7 @@ it('uses silhouette colors, suppresses finish, and paints caller banner last', (
   expect(r.named('strokeStyle').map((c) => c.args[0])).toContain('#0c0b0f');
   expect(r.named('strokeStyle').map((c) => c.args[0])).toContain('#2b2733');
   expect(r.named('fillStyle').map((c) => c.args[0])).toContain('rgb(26,23,32)');
-  expect(r.named('fillText')).toEqual([{ name: 'fillText', args: ['TEST BANNER', 0, 2] }]);
+  expect(r.named('fillText')).toEqual([{ name: 'fillText', args: ['TEST BANNER', 0, 2, 307.2] }]);
   expect(r.calls.slice(-3).map((c) => c.name)).toEqual(['fillText', 'restore', 'restore']);
   expect(r.named('rotate')[0]!.args).toEqual([-0.055]);
 });

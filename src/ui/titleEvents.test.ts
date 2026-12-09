@@ -188,3 +188,24 @@ it('honors an explicit lap URL over a saved lap choice', () => {
   expect(h.onLaps).toHaveBeenLastCalledWith(3);
   history.replaceState(null, '', '/');
 });
+
+it('keeps Sponsors and Feedback in the footer flow with Register', () => {
+  const s = titleScreen({ ...game(), onFeedback: vi.fn() });
+  expect(s.querySelector('.season-footer .club-sponsors-btn')).not.toBeNull();
+  expect(s.querySelector('.season-footer .feedback-btn')).not.toBeNull();
+});
+it('renders revival banners and non-loop tags from the presentation model', () => {
+  const s = titleScreen(game());
+  jump(s, 'san-francisco-grand-prix');
+  expect(s.querySelector('canvas')?.getAttribute('aria-label')).toContain('BRING IT BACK');
+  expect(s.querySelector('.race-place')?.textContent).toBe('San Francisco');
+  for (const id of [
+    'cantua-creek-road-race',
+    'copper-valley-circuit-race',
+    'mount-hamilton-classic',
+    'pine-flat-road-race',
+  ]) {
+    jump(s, id);
+    expect(s.querySelectorAll('.race-tag')).toHaveLength(2);
+  }
+});

@@ -14,6 +14,7 @@ import { raceState } from '../seasonPicker/state';
 import { ringFor } from '../courseRing/ringFor';
 import { mountOutline } from './seasonOutline';
 import './seasonTitle.css';
+import { racePresentation } from '../seasonPicker/presentation';
 
 const storage: PickerStorage = {
   getItem: (key) => window.localStorage.getItem(key),
@@ -136,7 +137,8 @@ export function seasonTitle(
     const ringId = option?.courseId === 'slice' ? 'slice' : race.ringId;
     const ring = ringId ? ringFor(ringId) : null;
     const shape = ring?.shape;
-    const banner = playable ? null : 'COURSE COMING';
+    const presentation = racePresentation(race, ring);
+    const { banner } = presentation;
     canvas.setAttribute(
       'aria-label',
       `${race.name}: ${ring ? 'course outline' : 'outline unavailable'}${banner ? `, ${banner}` : ''}`,
@@ -159,20 +161,8 @@ export function seasonTitle(
       'div',
       'race-meta',
       el('span', 'race-date', date),
-      el(
-        'span',
-        'race-tag',
-        race.kind === 'criterium' ? 'CRIT' : (race.kind?.toUpperCase() ?? 'RACE'),
-      ),
-    );
-    if (shape && shape !== 'loop')
-      tags.append(el('span', 'race-tag', shape.replaceAll('-', ' ').toUpperCase()));
-    tags.append(
-      el(
-        'span',
-        'race-badge',
-        race.group === 'bring-it-back' ? 'BRING IT BACK' : playable ? 'PLAYABLE' : 'COURSE COMING',
-      ),
+      ...presentation.tags.map((tag) => el('span', 'race-tag', tag)),
+      el('span', 'race-badge', presentation.badge),
     );
     const controls = el('div', 'race-options');
     if (playable && option) {
@@ -206,7 +196,7 @@ export function seasonTitle(
     plate.replaceChildren(
       tags,
       el('h2', 'race-name', race.name),
-      el('p', 'race-place', [race.place, race.promoter].filter(Boolean).join(' · ')),
+      el('p', 'race-place', presentation.place),
       el('p', 'race-blurb', race.blurb),
       links,
       controls,

@@ -19,14 +19,14 @@ describe('season calendar', () => {
     );
     expect(validateCalendar(calendar)).toEqual(calendar);
   });
-  it('keeps the renamed Fourth of July criterium in its original position', () => {
+  it('keeps the official Helen Pool criterium in its original position', () => {
     const index = calendar.findIndex((r) => r.id === 'helen-pool-fourth-of-july-criterium');
     expect(index).toBeGreaterThan(0);
     expect(calendar[index - 1]?.id).toBe('dash-for-cash');
     expect(calendar[index + 1]?.id).toBe('pescadero-coastal-classic');
     expect(calendar[index]).toMatchObject({
       id: 'helen-pool-fourth-of-july-criterium',
-      name: 'Fourth of July Criterium',
+      name: 'Helen Pool 4th of July Criterium',
       kind: 'criterium',
       month: 7,
       day: 4,

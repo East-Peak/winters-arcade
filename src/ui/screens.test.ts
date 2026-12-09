@@ -613,12 +613,12 @@ describe("the title's Sponsors button", () => {
   const sponsorsButton = (screen: HTMLElement): HTMLButtonElement | undefined =>
     [...screen.querySelectorAll('button')].find((b) => b.textContent === COPY.sponsors);
 
-  it('is a corner button of the screen itself, in no row of the card, so it takes no height', () => {
+  it('shares the title footer flow so it cannot overlap Register', () => {
     const screen = titleScreen(handlers());
     const button = sponsorsButton(screen)!;
     expect(COPY.sponsors).toBe('Sponsors');
-    expect(button.parentElement).toBe(screen);
-    expect(screen.querySelector('.title-card')!.contains(button)).toBe(false);
+    expect(button.parentElement).toBe(screen.querySelector('.season-footer'));
+    expect(screen.querySelector('.title-card')!.contains(button)).toBe(true);
   });
 
   it("lists the club's sponsors, the same whichever race is picked", () => {

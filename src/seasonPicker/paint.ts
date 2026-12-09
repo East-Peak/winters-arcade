@@ -1,3 +1,4 @@
+import { bannerLayout } from './presentation';
 import { gradeColor, type Projected, type ScreenPoint } from './project';
 
 export interface PaintStyle {
@@ -70,12 +71,13 @@ export function paint(ctx: CanvasRenderingContext2D, p: Projected, style: PaintS
     }
   }
   if (style.banner !== undefined) {
-    const bw = p.width * 0.86,
-      bh = p.height > 250 ? 58 : 38,
+    const b = bannerLayout(p.width, p.height);
+    const bw = b.width,
+      bh = b.height,
       notch = bh * 0.4;
     ctx.save();
-    ctx.translate(p.center.x, p.center.y - p.height * 0.1);
-    ctx.rotate(-0.055);
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle);
     path([
       { x: -bw / 2, y: -bh / 2 },
       { x: bw / 2, y: -bh / 2 },
@@ -98,7 +100,7 @@ export function paint(ctx: CanvasRenderingContext2D, p: Projected, style: PaintS
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `${p.height > 250 ? 30 : 19}px 'Bungee', sans-serif`;
-    ctx.fillText(style.banner, 0, 2);
+    ctx.fillText(style.banner, 0, 2, bw - notch * 2);
     ctx.restore();
   }
   ctx.restore();

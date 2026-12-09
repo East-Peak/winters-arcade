@@ -60,6 +60,8 @@ export function validateCalendar(value: unknown): readonly Race[] {
       if (r[key] !== null && (typeof r[key] !== 'string' || !r[key].trim()))
         throw new TypeError(`Invalid ${key}`);
     }
+    if (typeof r.promoter === 'string' && r.promoter.trim().toLowerCase() === 'bring it back')
+      throw new TypeError('A group is not a promoter');
     if (typeof r.blurb !== 'string') throw new TypeError('Invalid blurb');
     for (const key of ['registrationLink', 'infoLink'] as const) {
       const link = r[key];
