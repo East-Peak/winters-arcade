@@ -1,3 +1,4 @@
+import { appearanceHelmet, LENS_TINTS, type RiderAppearance } from './riderAppearance';
 import {
   type BufferGeometry,
   CircleGeometry,
@@ -349,6 +350,7 @@ export const GRIPS = {
  */
 export interface RoundRig {
   style: number;
+  appearance?: RiderAppearance;
   /** Uniform scale of the bike and the legs (the feet must still reach the pedals). */
   bike: number;
   hip: Point;
@@ -1544,9 +1546,14 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     [-0.105, 0.034, 0.041, -0.025],
     [-0.115, 0, 0, -0.028],
   ];
-  const hairColor = hair?.cap ?? hair?.color ?? HAIR;
+  const look = hair ? undefined : rig.appearance;
+  const hairColor = hair?.cap ?? hair?.color ?? look?.hair ?? HAIR;
   const hairOrSkin = (y: number) => (a: number) =>
-    y > -0.04 && Math.sin(a) > 0.45 ? hairColor : skin;
+    look?.beard && y < -0.055 && Math.sin(a) < 0.35
+      ? hairColor
+      : look?.hairShape !== 'none' && y > -0.04 && Math.sin(a) > 0.45
+        ? hairColor
+        : skin;
   lump.loft(
     thin(
       profile.map(([y, rx, rz, cz], i) => ({
@@ -1559,6 +1566,12 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     ),
     d.sides ?? 8,
   );
+  if (look?.hairShape === 'bun' || d.plain) {
+    // Fixed far topology for FarPack: tuck unused bun vertices completely inside the skull.
+    // Keep the same nondegenerate rings so Lump retains identical indices for every look.
+    const z = look?.hairShape === 'bun' ? 0.12 : 0;
+    lump.loft(blobRings(at(0, -0.015, z), [0.034, 0.035, 0.045], 2, hairColor), 6);
+  }
   if (hair && !d.plain) {
     // The hair (or the cap) is the head's own rings stood off the skull: a shell over the crown and
     // the back, drawn into the skin at the face so it ends in a hairline, not a wig.
@@ -1848,10 +1861,12 @@ const skullAt = (y: number): { rx: number; rz: number } => {
  * the nose and the outer corners). A 6 mm frame bar along the top, a mirror tint shading from a cool
  * top to a warm bottom, thin arms back to the ears. Generic: no logos, no brand shapes.
  */
-export function glassesLump(kit: Kit, coarse = false): Lump {
+export function glassesLump(kit: Kit, coarse = false, lens?: number): Lump {
   const lump = new Lump();
   const palette =
-    GLASSES_PALETTES[Math.abs((kit.helmet >> 3) ^ kit.jersey) % GLASSES_PALETTES.length]!;
+    lens === undefined
+      ? GLASSES_PALETTES[Math.abs((kit.helmet >> 3) ^ kit.jersey) % GLASSES_PALETTES.length]!
+      : LENS_TINTS[lens]!;
   if (coarse)
     return lump.patch(
       [
@@ -2157,7 +2172,7 @@ export function shinLump(rig: RoundRig, d: Detail = {}, trouser?: number): Lump 
   const L = rig.limb;
   const R = LIMB_RADIUS;
   const skin = trouser ?? rig.skin;
-  const sock = trouser ?? SOCK;
+  const sock = trouser ?? rig.appearance?.sock ?? SOCK;
   ball(lump, at(0, 0, 0), R.thighKnee * RACER_STYLE.joint, skin, d.sides ?? 8, d.coarse ? 1 : 2);
   lump.loft(
     thin(
@@ -2181,7 +2196,11 @@ export function shinLump(rig: RoundRig, d: Detail = {}, trouser?: number): Lump 
  * 10.5 cm across at the ball, with a rounded heel cup, a collar the sock goes into, a rounded toe
  * box and a thin dark sole.
  */
-export function shoeLump(rig: RoundRig, d: Detail = {}, upper: number = SHOE): Lump {
+export function shoeLump(
+  rig: RoundRig,
+  d: Detail = {},
+  upper: number = rig.appearance?.shoe ?? SHOE,
+): Lump {
   const lump = new Lump();
   const k = rig.shoe;
   const ring = (z: number, top: number, width: number): Ring => ({
@@ -2249,12 +2268,16 @@ export function seat(posture?: Posture): { pitch: number; slide: number; rise: n
   return { pitch, slide, rise };
 }
 
-export function buildRoundBody(life: Kit, style = 0): RoundBody {
+export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearance): RoundBody {
   const rig = rigFor(style);
+  if (appearance) {
+    rig.appearance = appearance;
+    rig.skin = appearance.skin;
+  }
   const kit: Kit = {
     jersey: bolder(life.jersey, rig.style),
     shorts: bolder(life.shorts, rig.style),
-    helmet: bolder(life.helmet, rig.style),
+    helmet: appearance ? appearanceHelmet(appearance, life.helmet) : bolder(life.helmet, rig.style),
   };
   const lean = new Group();
 
@@ -2327,7 +2350,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   mesh(headLump(kit, rig), head, 'head', rig.style);
   mesh(helmetLump(kit), head, 'helmet', rig.style);
   part('straps', `${rig.skin}`, () => strapsLump(rig.skin), head);
-  mesh(glassesLump(kit), head, 'glasses', rig.style, true);
+  mesh(glassesLump(kit, false, appearance?.lens), head, 'glasses', rig.style, true);
   part('cradle', '', cradleLump, head);
   torso.add(head);
   lean.add(torso);
@@ -2335,7 +2358,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   const sides = [-1, 1] as const;
   const armGeometry = {
     upper: upperArmLump(kit, rig).build(),
-    fore: shared(`forearm|${rig.style}`, () => forearmLump(rig)),
+    fore: shared(`forearm|${rig.style}|${rig.skin}`, () => forearmLump(rig)),
   };
   const upperArms: Mesh[] = [];
   const foreArms: Mesh[] = [];
@@ -2355,8 +2378,8 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
 
   const legGeometry = {
     thigh: thighLump(kit, rig).build(),
-    shin: shared(`shin|${rig.style}`, () => shinLump(rig)),
-    shoe: shared(`shoe|${rig.style}`, () => shoeLump(rig)),
+    shin: shared(`shin|${rig.style}|${rig.skin}|${appearance?.sock}`, () => shinLump(rig)),
+    shoe: shared(`shoe|${rig.style}|${appearance?.shoe}`, () => shoeLump(rig)),
   };
   const legMaterial = material(rig.style);
   const legMeshes: Mesh[] = [];

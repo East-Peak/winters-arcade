@@ -18,6 +18,7 @@ export const MODEL_CAMERAS: readonly { id: string; direction: Direction }[] = [
 export interface ModelEntry {
   id: string;
   kind:
+    | 'variety'
     | 'racer'
     | 'part'
     | 'person'
@@ -216,6 +217,8 @@ for (const far of [false, true])
     barrier: true,
     far,
   });
+
+entries.push({ id: 'variety', kind: 'variety' });
 
 export const MODEL_ENTRIES: readonly ModelEntry[] = entries;
 

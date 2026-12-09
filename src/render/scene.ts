@@ -1,3 +1,4 @@
+import type { RiderAppearance } from './riderAppearance';
 import {
   Color,
   DirectionalLight,
@@ -101,6 +102,7 @@ import type { FrameView } from './view';
 
 export interface SceneOptions {
   riderCount: number;
+  riderAppearances?: readonly RiderAppearance[];
   /** What each rider wears, in roster order; without it, the six kits of the palette by place. */
   kits?: readonly Kit[];
   /** Build the bunch and the ref right after the first frame is presented, not before it. */
@@ -298,7 +300,13 @@ export class GameScene {
     const model = options.look?.riders ?? DEFAULT_RIDER_MODEL;
     const style = options.look?.style ?? DEFAULT_STYLE;
     const addRider = (i: number): void => {
-      const rider = createRider(options.kits?.[i] ?? i, i === 0, model, style);
+      const rider = createRider(
+        options.kits?.[i] ?? i,
+        i === 0,
+        model,
+        style,
+        options.riderAppearances?.[i],
+      );
       mergeStatic(rider.root);
       if (this.shownCinematic) setCinematic(rider, true);
       this.riders.push(rider);

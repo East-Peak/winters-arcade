@@ -79,7 +79,8 @@ export function farParts(actor: RiderActor): readonly FarPart[] {
   const { rig, joints, dressed: kit } = actor;
   if (!rig || !joints || !kit) throw new Error('the far rider is drawn from the round model only');
   const style = rig.style;
-  const worn = `${kit.jersey}|${kit.shorts}|${kit.helmet}|${style}`;
+  const lookKey = `${rig.skin}|${JSON.stringify(rig.appearance)}`;
+  const worn = `${kit.jersey}|${kit.shorts}|${kit.helmet}|${style}|${lookKey}`;
   const one = (key: string, make: () => Lump): BufferGeometry => shared(`far|${key}`, make);
   const bike = joints.bikeParts[0] as Object3D;
   const head = one(`head|${worn}`, () => {
@@ -87,13 +88,15 @@ export function farParts(actor: RiderActor): readonly FarPart[] {
     const lump = headLump(kit, rig, FAR.head);
     return lump
       .add(helmetLump(kit, FAR_HELMET.sides, FAR_HELMET.step, true))
-      .add(glassesLump(kit, true));
+      .add(glassesLump(kit, true, rig.appearance?.lens));
   });
   const upperArm = one(`upper arm|${worn}`, () => upperArmLump(kit, rig, FAR.arm));
-  const forearm = one(`forearm|${style}`, () => forearmLump(rig, FAR.arm));
+  const forearm = one(`forearm|${style}|${rig.skin}`, () => forearmLump(rig, FAR.arm));
   const thigh = one(`thigh|${worn}`, () => thighLump(kit, rig, FAR.leg));
-  const shin = one(`shin|${style}`, () => shinLump(rig, FAR.leg));
-  const shoe = one(`shoe|${style}`, () => shoeLump(rig, FAR.shoe));
+  const shin = one(`shin|${style}|${rig.skin}|${rig.appearance?.sock}`, () =>
+    shinLump(rig, FAR.leg),
+  );
+  const shoe = one(`shoe|${style}|${rig.appearance?.shoe}`, () => shoeLump(rig, FAR.shoe));
   const out: FarPart[] = [
     { geometry: one(`bike|${style}`, () => farBikeLump(rig)), node: bike },
     { geometry: one(`crank|${style}`, () => farCrankLump(rig)), node: joints.crank },

@@ -1,3 +1,4 @@
+import { appearanceForField } from './riderAppearance';
 import {
   Box3,
   BufferAttribute,
@@ -70,7 +71,16 @@ export function measureModel(root: Object3D) {
 /** Production builders only. The generic roadside head is an explicit protected-asset exclusion. */
 export function buildSheetModel(entry: ModelEntry): Group {
   const root = new Group();
-  if (entry.kind === 'platform') {
+  if (entry.kind === 'variety') {
+    const looks = appearanceForField(Array.from({ length: 12 }, (_, i) => `rider-${i}`));
+    const actors = [...looks.values()].map((look, i) => {
+      const actor = createRider(i, false, 'round', DEFAULT_STYLE, look);
+      actor.lean.position.x = (i - 5.5) * 1.25;
+      root.add(actor.lean);
+      return actor;
+    });
+    cameraHooks.set(root, (camera) => actors.forEach((actor) => actor.faceCamera?.(camera)));
+  } else if (entry.kind === 'platform') {
     root.add(buildPodiumSet('sans-serif', null, 1.4, null, typeof document !== 'undefined').group);
   } else if (entry.kind === 'vehicle') {
     root.add(smooth(vehicleGeometry(entry.part as VehicleKind)));

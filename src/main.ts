@@ -1,3 +1,4 @@
+import { appearanceForField } from './render/riderAppearance';
 import './ui/style.css';
 import { createAudioEngine } from './audio';
 import { askedTune, parseTune } from './audio/tune';
@@ -102,6 +103,7 @@ const stage = must<HTMLElement>('#stage');
  * The field: twelve riders, or `?field=6` or `?field=20` (any build). The riders, their kits, the
  * race panel and the results all follow it; balance has not been run on any size but the six.
  */
+const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
 const field = fieldPlan(parseField(params));
 const kits = kitsFor(field);
 /**
@@ -473,6 +475,7 @@ async function boot(): Promise<void> {
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: game.race.riders.length,
+    riderAppearances: game.race.riders.map((r) => riderLooks.get(r.profile.id)!),
     kits,
     deferActors: true,
     bales: GAME.bales,

@@ -1,3 +1,4 @@
+import { SKIN_TONES, HAIR_COLORS } from './riderAppearance';
 import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Ray, Vector3 } from 'three';
 import { ACTOR_SCALE } from './actors';
 import { DEFAULT_STYLE } from './look';
@@ -750,18 +751,16 @@ export const PERSON_SCALE = ACTOR_SCALE * ROUND_SCALE * RIG.grow;
 
 const SOCK = 0xf4f2ea;
 const PROP_WHITE_SHOE = 0xfbfbf8;
-const HAIRS = [0x3c2c20, 0x6b4a2c, 0xa8864f, 0xa8532a] as const;
-const SKINS = [RIG.skin, 0xb98260, 0x8f5f45] as const;
 
-/** A person's look from the shirt index: six shirts, three skins, four hair colors, a cap on one in three. */
+/** A person's look from the shirt index: six shirts, eight skins, six hair colors, a cap on one in three. */
 export function lookOf(shirt: number): Look {
   const k = ((shirt % SHIRTS.length) + SHIRTS.length) % SHIRTS.length;
   const look: Look = {
-    skin: SKINS[k % 3 === 2 ? 1 : k % 5 === 4 ? 2 : 0] as number,
+    skin: SKIN_TONES[(((shirt * 3) % SKIN_TONES.length) + SKIN_TONES.length) % SKIN_TONES.length]!,
     jersey: SHIRTS[k] as number,
     trousers: k % 2 === 0 ? PROP.jeans : PROP.shorts,
     long: k % 2 === 0,
-    hair: HAIRS[k % HAIRS.length] as number,
+    hair: HAIR_COLORS[k % HAIR_COLORS.length]!,
     ...(k % 3 === 2 ? { longHair: true } : {}),
     shoe: [0x3a3d42, PROP_WHITE_SHOE, 0x855737, 0xb34738][k % 4]!,
     face: k % 3,

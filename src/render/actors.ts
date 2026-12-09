@@ -1,3 +1,4 @@
+import type { RiderAppearance } from './riderAppearance';
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -154,9 +155,10 @@ export function createRider(
   isPlayer: boolean,
   model: RiderModel = 'default',
   style = 0,
+  appearance?: RiderAppearance,
 ): RiderActor {
   if (model === 'fine') return createFineRider(wears, isPlayer);
-  if (model === 'round') return createRoundRider(wears, isPlayer, style);
+  if (model === 'round') return createRoundRider(wears, isPlayer, style, appearance);
   const kit = kitOf(wears);
   const root = new Group();
   const lean = new Group();
@@ -222,9 +224,14 @@ export function createRider(
 }
 
 /** The smooth-shaded rider and bike (see riderRound.ts), dressed with the same marker, shadow and wake. */
-function createRoundRider(wears: number | Kit, isPlayer: boolean, style: number): RiderActor {
+function createRoundRider(
+  wears: number | Kit,
+  isPlayer: boolean,
+  style: number,
+  appearance?: RiderAppearance,
+): RiderActor {
   const kit = kitOf(wears);
-  const body = buildRoundBody(kit, style);
+  const body = buildRoundBody(kit, style, appearance);
   const root = new Group();
   body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE * body.rig.grow);
   root.add(body.lean);
