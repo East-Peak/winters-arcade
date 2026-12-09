@@ -1,3 +1,4 @@
+import type { OfficialRole } from './props/officials';
 import { Box3, Vector3 } from 'three';
 import { PERSON_POSES, BUILDS, LEGS, HEIGHTS } from './personBody';
 
@@ -16,8 +17,10 @@ export const MODEL_CAMERAS: readonly { id: string; direction: Direction }[] = [
 ];
 export interface ModelEntry {
   id: string;
-  kind: 'racer' | 'part' | 'person' | 'moto' | 'podium' | 'broken' | 'tractor' | 'parked';
+  kind:
+    'racer' | 'part' | 'person' | 'moto' | 'podium' | 'broken' | 'tractor' | 'parked' | 'official';
   far?: boolean;
+  official?: OfficialRole;
   grip?: 'hoods' | 'drops';
   crank?: number;
   ridingPose?: 'standing' | 'sprint' | 'tuck';
@@ -137,6 +140,18 @@ for (const reaction of [0, 0.3])
     reaction,
     waving: -1,
   });
+for (const far of [false, true]) {
+  for (const official of ['judge', 'marshal', 'referee'] as const) {
+    for (const reaction of official === 'marshal' ? [0, 0.5, 1] : [0])
+      entries.push({
+        id: `official-${official}-${far ? 'far' : 'near'}-${reaction * 100}`,
+        kind: 'official',
+        official,
+        far,
+        reaction,
+      });
+  }
+}
 export const MODEL_ENTRIES: readonly ModelEntry[] = entries;
 
 /** Orthographic fit of all eight corners; top uses -z as up, avoiding a singular lookAt. */

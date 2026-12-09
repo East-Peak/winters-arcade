@@ -1,6 +1,7 @@
 import { Color, Group, Mesh, MeshBasicMaterial, type Object3D, SRGBColorSpace } from 'three';
 import { ACTOR_SCALE, blobShadow, type MotoActor } from './actors';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
+import { motoHelmet } from './motoHelmet';
 import { PALETTE } from './palette';
 import { at, ball, mesh, rod, rigFor, ROUND_SCALE, shade, type RoundRig } from './riderRound';
 
@@ -761,7 +762,10 @@ function torsoLump(
   const rings = tubeRings(hip, shoulder, stops, { start: true, end: 'dome' });
   // A jacket hem closes at the waist, not in a 19 cm cone through the seat.
   rings[0]!.c = [...hip];
-  lump.loft(rings, 8);
+  lump.loft(
+    rings.map((r) => ({ ...r, c: at(r.c[0], Math.min(r.c[1], 1.44), r.c[2]) })),
+    8,
+  );
 }
 
 /** An arm in a jacket sleeve with a silver band on the upper arm and one on the forearm, a black glove and a chunky fist. */
@@ -870,6 +874,16 @@ function driverLump(rig: RoundRig): Lump {
     8,
   );
   torsoLump(lump, at(hx, hy, hz), at(0, sy, sz), jacket, BANDS, YOKE, C);
+  const neckRadius = 0.078 * 1.1 * (1 + 0.2 * rig.style);
+  lump.loft(
+    [1.43, 1.49].map((y): Ring => ({
+      c: at(0, y, 0.24),
+      u: at(neckRadius, 0, 0),
+      v: at(0, 0, neckRadius),
+      color: COLORS.collar,
+    })),
+    12,
+  );
   // A plain dark rectangular back panel between the bands (no mark).
   const t0 = 0.46;
   const t1 = 0.6;
@@ -910,106 +924,6 @@ function driverLump(rig: RoundRig): Lump {
   return lump;
 }
 
-/**
- * The visor: its own dark panel a hair proud of the shell, so its edges are crisp lines and not a
- * smear of vertex colors. It follows the shell's sections from the temples to the nose, between a
- * level lower edge and a level brow, wrapping back along each side.
- */
-function visorPanel(
-  lump: Lump,
-  stations: readonly (readonly [number, number, number, number])[],
-  H: number,
-  sc: number,
-): void {
-  const [y0, y1, proud, cols] = [0.42 * H, 0.74 * H, 1.06, 8];
-  /** The shell's section at `s`: top, bottom and half-width, between the stations either side. */
-  const section = (s: number): [number, number, number] => {
-    const i = Math.max(
-      1,
-      stations.findIndex(([at]) => at >= s),
-    );
-    const [a, b] = [stations[i - 1]!, stations[i]!];
-    const t = (s - a[0]) / (b[0] - a[0]);
-    return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
-  };
-  // Rows on the shell's own stations, so no shell edge pokes through between them.
-  // The last closes the panel to a point over the nose, so the chin bar's top does not notch it.
-  const grid = [0.195, 0.21, 0.255, 0.29, 0.318, 0.325].map((s) => {
-    const [top, bottom, hw] = section(s);
-    const mid = ((top + bottom) / 2) * H;
-    const ry = ((top - bottom) / 2) * H;
-    // From the lower edge on the right, over the front, to the lower edge on the left.
-    const from = Math.asin(Math.max(-1, Math.min(1, (y0 - mid) / ry)));
-    return Array.from({ length: cols + 1 }, (_, c): V3 => {
-      const a = from + ((Math.PI - 2 * from) * c) / cols;
-      // Above the brow the panel runs level, inside the shell, which hides it.
-      const y = Math.max(y0, Math.min(y1, mid + Math.sin(a) * ry * proud));
-      // A touch forward as well: the sloping face under it is proud of its own sections.
-      return at(Math.cos(a) * hw * sc * proud, y, (0.15 - s) * sc * 0.9 - 0.012 * sc);
-    });
-  });
-  const half = cols / 2;
-  lump.patch(
-    grid.map((row) => row.slice(0, half + 1)),
-    () => COLORS.visor,
-    [1, 0.4, -0.6],
-  );
-  lump.patch(
-    grid.map((row) => row.slice(half)),
-    () => COLORS.visor,
-    [-1, 0.4, -0.6],
-  );
-}
-
-/**
- * A full-face helmet (the reference shell 0.30 long, 0.235 wide, 0.27 high, stylized 1.3 times): a
- * rounded egg widest in its rear third, a dark visor band wrapping across the front, a chin bar,
- * white, with a dark neck roll under it. Lofted back to front so nothing pinches at the crown.
- */
-function helmetLump(rig: RoundRig): Lump {
-  const lump = new Lump();
-  // 1.1 times real; the style dial adds at most another 20% (1.21 times at 0.5, 1.32 at 1).
-  const sc = 1.1 * (1 + 0.2 * rig.style);
-  const H = 0.27 * sc;
-  // From the rear: distance s, top and bottom as fractions of H, half-width.
-  const stations: [number, number, number, number][] = [
-    [0.03, 0.75, 0.2, 0.085],
-    [0.1, 0.95, 0.06, 0.1125],
-    [0.15, 1.0, 0.02, 0.1175],
-    [0.21, 0.94, 0.01, 0.112],
-    [0.255, 0.85, 0.03, 0.1],
-    [0.29, 0.7, 0.14, 0.078],
-    [0.325, 0.4, 0.18, 0.04],
-  ];
-  const ring = (s: number, top: number, bottom: number, hw: number, pole = false): Ring => {
-    const mid = ((top + bottom) / 2) * H;
-    const ry = ((top - bottom) / 2) * H;
-    return {
-      c: at(0, mid, (0.15 - s) * sc * 0.9),
-      u: at(pole ? 0 : hw * sc, 0, 0),
-      v: at(0, pole ? 0 : ry, 0),
-      color: (a: number) => shade(COLORS.helmet, 0.88 + 0.12 * ((Math.sin(a) + 1) / 2)),
-    };
-  };
-  const first = stations[0]!;
-  const last = stations[stations.length - 1]!;
-  lump.loft(
-    [
-      ring(first[0] - 0.012, first[1], first[2], first[3], true),
-      ...stations.map(([s, t, b, w]) => ring(s, t, b, w)),
-      ring(last[0] + 0.012, last[1], last[2], last[3], true),
-    ],
-    14,
-  );
-  visorPanel(lump, stations, H, sc);
-  // The dark neck roll under the shell.
-  lump.loft(
-    blobRings(at(0, 0.012 * sc, 0.0), [0.1 * sc, 0.012 * sc, 0.1 * sc], 2, COLORS.collar),
-    8,
-  );
-  return lump;
-}
-
 export function createRoundMoto(style = 0): MotoActor {
   const rig = rigFor(style);
   const root = new Group();
@@ -1040,7 +954,7 @@ export function createRoundMoto(style = 0): MotoActor {
   // The pilot's helmet turns about the neck to glare.
   const ref = new Group();
   ref.position.set(0, 1.49, 0.24);
-  mesh(helmetLump(rig), ref, 'ref', rig.style);
+  mesh(motoHelmet(rig.style), ref, 'ref', rig.style);
   lean.add(ref);
 
   const beacon = new MeshBasicMaterial({ color: PALETTE.beacon });

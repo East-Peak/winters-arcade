@@ -1,6 +1,13 @@
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
 import { AVERAGE, personFigure, type PersonPose, type Physique } from '../personBody';
-import { MOTION_CHEER, MOTION_CLAP, MOTION_NONE, MOTION_REACH, TURNS } from '../reaction';
+import {
+  MOTION_CHEER,
+  MOTION_CLAP,
+  MOTION_WAVE,
+  MOTION_NONE,
+  MOTION_REACH,
+  TURNS,
+} from '../reaction';
 
 /*
  * The `motion` attribute of a model (see motionMaterial.ts): per vertex, the kind of motion that drives it
@@ -78,7 +85,7 @@ export function posedAt(g: BufferGeometry, w: number, open = 1): Float32Array {
     const kind = Math.floor(m.getW(i) / 10);
     if (TURNS(kind) && t) {
       axis.set(t.getX(i), t.getY(i), t.getZ(i));
-      const angle = axis.length() * w * (kind === MOTION_CLAP ? open : 1);
+      const angle = axis.length() * w * (kind === MOTION_CLAP || kind === MOTION_WAVE ? open : 1);
       if (angle > 0) {
         pivot.set(m.getX(i), m.getY(i), m.getZ(i));
         q.setFromAxisAngle(axis.normalize(), angle);

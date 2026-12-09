@@ -8,6 +8,7 @@ import {
   type Object3D,
   type Camera,
 } from 'three';
+import { officialFigure } from './props/officials';
 import { createRider } from './actors';
 import { bodyLanguage } from './body';
 import { SCENE_TORSO_PITCH } from './exertion';
@@ -63,7 +64,18 @@ export function measureModel(root: Object3D) {
 /** Production builders only. The generic roadside head is an explicit protected-asset exclusion. */
 export function buildSheetModel(entry: ModelEntry): Group {
   const root = new Group();
-  if (entry.kind === 'parked') {
+  if (entry.kind === 'official') {
+    const source = officialFigure(entry.official!, entry.far).geometry;
+    const geometry = source.clone();
+    geometry.setAttribute(
+      'position',
+      new BufferAttribute(posedAt(source, 1, entry.reaction ?? 0), 3),
+    );
+    geometry.computeVertexNormals();
+    const mesh = smooth(geometry);
+    mesh.scale.setScalar(PERSON_SCALE);
+    root.add(mesh);
+  } else if (entry.kind === 'parked') {
     const b = new PropBuilder();
     if (entry.part === 'town') wholeBike(b, 0, 0, 0);
     else bicycle(b, 0, 0, 0);

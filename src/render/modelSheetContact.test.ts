@@ -250,7 +250,7 @@ it('keeps each changed part within ten percent of its original triangle budget',
     tire: count(moto.root.getObjectByName('front wheel')!.getObjectByName('tire') as Mesh),
   };
   measurements.triangles = rows;
-  expect(rows).toMatchObject({ frame: 612, shoe: 96, pedal: 48, driver: 816 });
+  expect(rows).toMatchObject({ frame: 612, shoe: 96, pedal: 48, driver: 840 });
   expect(rows.tire).toBeGreaterThanOrEqual(144);
   expect(rows.tire).toBeLessThanOrEqual(176);
 });
