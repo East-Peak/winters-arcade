@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "uc-davis-flatlands-circuit",
+  "units": "miles",
+  "race": {
+    "date": "01-24",
+    "hours": [8, 14]
+  },
+  "sources": {
+    "gpx": "route.gpx: one lap routed from OpenStreetMap roads through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "the organizer's 2026 flyer with numbered course map (streets in order, raced clockwise), as recorded in the folder's SOURCES.md",
+    "event-page": "ncnca.org/event/uc-davis-flatlands-circuit-3/ (the NCNCA event page: Sun Jan 24, 2027), read 2026-12-08",
+    "race-report": "Alto Velo race reports of the 2024 Flatlands Circuit Race (3.8 mi lap, clockwise, flat, wind the key feature), as summarized in the 2026-12-08 research notes",
+    "gpx-profile": "turn positions and heights read from route.gpx, 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 4.12,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx",
+    "note": "Routed lap 4.12 mi against 3.8 mi published, about 8 percent long; the flyer's small jog at the Hutchison and Campbell end was not matched exactly."
+  },
+  "start": {
+    "name": "Campbell Rd at Garrod Dr (UC Davis Airport Circuit)",
+    "at": 0,
+    "source": "event-page"
+  },
+  "finish": {
+    "name": "Finish line at the lap line",
+    "at": 4.12,
+    "source": "race-report",
+    "note": "The 2024 report has the sprint on a straight after a final left turn; the file's last sharp left is at about 3.95 mi. The finish stands at the lap line."
+  },
+  "feedZone": {
+    "name": "No feed zone (circuit race)",
+    "at": 0,
+    "source": "event-page",
+    "note": "A circuit race has no feed zone; the compiler places none and this entry is never used."
+  },
+  "sections": [
+    {
+      "id": "campbell-garrod-brooks",
+      "name": "Campbell Rd, Garrod Dr and Brooks Rd",
+      "from": 0,
+      "to": 1.03,
+      "kind": "false-flat",
+      "source": "flyer",
+      "note": "The flyer lists these three streets first, before Levee Rd; where one ends and the next begins is not marked on the file."
+    },
+    {
+      "id": "levee-road-west",
+      "name": "Levee Rd west",
+      "from": 1.03,
+      "to": 1.51,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "hopkins-road-north",
+      "name": "Hopkins Rd north",
+      "from": 1.51,
+      "to": 2.47,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "hutchison-drive-east",
+      "name": "Hutchison Dr east",
+      "from": 2.47,
+      "to": 3.39,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "back-to-campbell",
+      "name": "Back to the Campbell Rd roundabout",
+      "from": 3.39,
+      "to": 4.12,
+      "kind": "false-flat",
+      "source": "flyer",
+      "note": "Holds the file's jogs near the Hutchison and Campbell end and its last left turn before the line."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "UC Davis Flatlands Circuit Race",
+    "promoter": "UC Davis",
+    "promoterArticle": "",
+    "place": "Davis, CA",
+    "link": "https://ncnca.org/event/uc-davis-flatlands-circuit-3/",
+    "source": "event-page",
+    "since": ""
+  },
+  "overrides": []
+}
