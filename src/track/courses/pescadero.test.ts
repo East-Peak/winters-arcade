@@ -49,7 +49,7 @@ describe('Pescadero', () => {
   it('credits the source event and club, reserving title prose for the owner', () => {
     const { labels } = courseDefinition('pescadero');
     expect(labels.about).toEqual(game.about);
-    expect(labels.blurb).toBe('[PLACEHOLDER: owner to write Pescadero title-screen copy.]');
+    expect(labels.blurb).toBe('Come for the eye bleeding climb, stay for the garlic bread.');
     expect(rosterFor('pescadero')).toMatchObject({
       presenter: game.about.promoter,
       event: game.about.event,

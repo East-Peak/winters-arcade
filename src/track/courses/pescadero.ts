@@ -16,7 +16,7 @@ export const PESCADERO_COURSE: CourseDefinition = freezeCourse({
   id: 'pescadero',
   labels: {
     stage: game.stage,
-    blurb: '[PLACEHOLDER: owner to write Pescadero title-screen copy.]',
+    blurb: 'Come for the eye bleeding climb, stay for the garlic bread.',
     choice: {
       name: 'PESCADERO',
       length: 'about 3 minutes',
