@@ -1,3 +1,5 @@
+import { shapeInput } from '../test/courseShapes';
+import { toGpx } from '../courseRoute/route';
 import { courseRing } from '../courseRing/courseRing';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -185,4 +187,15 @@ describe('runDraft on the shipped Winters course', () => {
     const bare = { ...baseline, courseJson: { ...wintersJson, shipped: undefined } };
     expect(() => runDraft({ ...berkeley, baseline: bare })).toThrow(/no shipped course/);
   });
+});
+
+it('measures an implicit criterium closing edge just like an explicit closing point', () => {
+  const { source, route } = shapeInput('criterium', { length: 1000, corners: 4 });
+  const compile = (points: typeof route) =>
+    runDraft({
+      courseJson: source,
+      route: { kind: 'gpx', text: toGpx(points) },
+      hashes: { route: 'same-for-comparison', course: 'c' },
+    });
+  expect(compile(route.slice(0, -1))).toEqual(compile(route));
 });

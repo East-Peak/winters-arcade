@@ -174,8 +174,32 @@ export function turnGroups(
     const first = group.indices[0]!,
       last = group.indices.at(-1)!;
     const span = group.indices.slice(0, -1).reduce((sum, i) => sum + lengths[i]!, 0);
-    const incoming = lengths[(first + n - 1) % n]!,
+    let incoming = lengths[(first + n - 1) % n]!,
       outgoing = lengths[last]!;
+    if (!sameDirection) {
+      // A gentle opposing approach or exit still supplies road to this junction.
+      // Borrow only across the adjacent gentle group, never across another sharp turn.
+      const adjacentRoom = (index: number, gap: number, entrance: boolean) => {
+        const adjacent = groups.find((g) => g.indices.includes(index))!;
+        if (
+          adjacent === group ||
+          gap > 25 ||
+          Math.sign(adjacent.turn) === Math.sign(group.turn) ||
+          Math.abs(adjacent.turn) < 1e-6 ||
+          Math.abs(adjacent.turn) > Math.PI / 6 ||
+          adjacent.indices.some((i) => Math.abs(turns[i]!) > Math.PI / 6)
+        )
+          return 0;
+        const extent = adjacent.indices.slice(0, -1).reduce((sum, i) => sum + lengths[i]!, 0);
+        if (extent > 30) return 0;
+        const edge = entrance
+          ? lengths[(adjacent.indices[0]! + n - 1) % n]!
+          : lengths[adjacent.indices.at(-1)!]!;
+        return extent + edge;
+      };
+      incoming += adjacentRoom((first + n - 1) % n, incoming, true);
+      outgoing += adjacentRoom((last + 1) % n, outgoing, false);
+    }
     group.available = Math.min(incoming, outgoing) + span;
     let along = 0;
     group.room = group.indices.map((i) => {

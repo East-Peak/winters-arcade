@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parseGpx } from './gpx';
 import { conditionRoad, turnGroups } from './conditioning';
 import { compileDraft } from './compile';
 import { compileGeometry, vertexCorners } from './geometry';
@@ -135,6 +136,21 @@ describe('criterium conditioning', () => {
       .split('\n')
       .map((line) => line.split(' ').map(Number));
     expect(draft(roadOf(xy, true)).corners).toHaveLength(count);
+  });
+  it('shares room through a gentle opposing approach to a sharp junction', () => {
+    const points = parseGpx(
+      readFileSync(new URL('../../courses-src/watsonville/route.gpx', import.meta.url), 'utf8'),
+    )[0]!.points;
+    const road = roadOf(
+      points.map((p) => [p.lon, p.lat]),
+      true,
+    );
+    const pieces = draft(road).geometry!.pieces;
+    for (let i = 0; i < pieces.length; i++) {
+      const a = pieces[i]!,
+        b = pieces[(i + 1) % pieces.length]!;
+      expect(Math.cos(a.heading + a.curvature * a.length - b.heading)).toBeGreaterThan(0.999);
+    }
   });
   it('preserves the lap start and original distance anchors', () => {
     const road = roadOf([
@@ -273,4 +289,18 @@ describe('criterium conditioning', () => {
       }
     });
   }
+});
+
+it('uses the far exit edge when the adjacent gentle group has one vertex', () => {
+  const points = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 110, y: 0 },
+    { x: 210, y: 0 },
+    { x: 210, y: 200 },
+    { x: 0, y: 200 },
+  ];
+  const turns = [90, 90, -10, 90, 90, 90].map((d) => (d * Math.PI) / 180);
+  const group = turnGroups(points, turns, false).find((g) => g.indices.includes(1))!;
+  expect(group.available).toBe(100);
 });
