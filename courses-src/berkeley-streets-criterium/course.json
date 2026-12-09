@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "berkeley-streets-criterium",
+  "units": "miles",
+  "race": {
+    "date": "04-18"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads and USGS 3D Elevation Program heights (Map data © OpenStreetMap contributors, Open Database License 1.0; USGS data public domain), checked 2026-12-09",
+    "course-page": "berkeleyomnium.com/berkeley-streets-criterium/course (the organizer's course page), per SOURCES.md",
+    "calendar": "NCNCA event page and the Berkeley Omnium site, per the calendar research notes of 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.605,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "course-page"
+  },
+  "start": {
+    "name": "Hearst Avenue between McGee Avenue and Grant Street",
+    "at": 0,
+    "source": "course-page"
+  },
+  "finish": {
+    "name": "Hearst Avenue, the line",
+    "at": 0.605,
+    "source": "course-page"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "hearst-and-grant",
+      "name": "Hearst Avenue and Grant Street",
+      "from": 0,
+      "to": 0.119,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "berkeley-way",
+      "name": "Berkeley Way",
+      "from": 0.119,
+      "to": 0.367,
+      "kind": "descent",
+      "source": "course-page"
+    },
+    {
+      "id": "california-street",
+      "name": "California Street",
+      "from": 0.367,
+      "to": 0.427,
+      "kind": "rolling",
+      "source": "course-page"
+    },
+    {
+      "id": "hearst-to-the-line",
+      "name": "Hearst Avenue up to the line",
+      "from": 0.427,
+      "to": 0.605,
+      "kind": "climb",
+      "source": "course-page"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Berkeley Streets Criterium",
+    "promoter": "Berkeley Bicycle Club",
+    "place": "Berkeley, CA",
+    "since": "",
+    "link": "https://www.bikereg.com/berkeley",
+    "source": "calendar"
+  },
+  "overrides": []
+}

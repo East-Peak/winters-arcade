@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "shea-center-criterium",
+  "units": "miles",
+  "race": {
+    "date": "08-08"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads and USGS 3D Elevation Program heights (Map data © OpenStreetMap contributors, Open Database License 1.0; USGS data public domain), checked 2026-12-09",
+    "flyer": "the organizer's 2024 flyer (velopromo.com), street order and four right-hand corners, per SOURCES.md",
+    "calendar": "NCNCA event page for 2027, per the calendar research notes of 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.623,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "flyer"
+  },
+  "start": {
+    "name": "Constitution Drive at Collier Canyon Road",
+    "at": 0,
+    "source": "flyer"
+  },
+  "finish": {
+    "name": "Constitution Drive, the line",
+    "at": 0.623,
+    "source": "flyer"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "collier-canyon-road",
+      "name": "Collier Canyon Road",
+      "from": 0,
+      "to": 0.153,
+      "kind": "rolling",
+      "source": "flyer"
+    },
+    {
+      "id": "gateway-avenue",
+      "name": "Gateway Avenue",
+      "from": 0.153,
+      "to": 0.323,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "shea-center-drive",
+      "name": "Shea Center Drive",
+      "from": 0.323,
+      "to": 0.444,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "constitution-drive",
+      "name": "Constitution Drive to the line",
+      "from": 0.444,
+      "to": 0.623,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "The flyer calls the finish slightly uphill; the file rises about 1.6 m over this stretch."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Shea Center Criterium",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Livermore, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/shea-center-criterium-3/",
+    "source": "calendar"
+  },
+  "overrides": []
+}

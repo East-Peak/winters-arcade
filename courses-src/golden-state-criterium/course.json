@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "golden-state-criterium",
+  "units": "miles",
+  "race": {
+    "date": "05-01"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap traced from a shared route file the owner supplied, densified to about 10 m; heights are the ones in that file (see SOURCES.md)",
+    "calendar": "NCNCA event page and the Rio Strada Racing series page, per the calendar research notes of 2026-12-08; the Saturday date is inferred from 2026"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.832,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Near Cobblerock Drive, Rancho Cordova",
+    "at": 0,
+    "source": "calendar"
+  },
+  "finish": {
+    "name": "Near Cobblerock Drive, the line",
+    "at": 0.832,
+    "source": "calendar"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "the-lap",
+      "name": "The lap",
+      "from": 0,
+      "to": 0.832,
+      "kind": "rolling",
+      "source": "gpx",
+      "note": "No street order is published; the traced lap is flat (about 3 m of range)."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Golden State Criterium",
+    "promoter": "Rio Strada Racing",
+    "promoterArticle": "",
+    "place": "Rancho Cordova, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/golden-state-race-series-criterium-4/",
+    "source": "calendar"
+  },
+  "overrides": []
+}
