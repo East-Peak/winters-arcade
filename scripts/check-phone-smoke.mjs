@@ -239,7 +239,7 @@ async function runProfile(browser, url, profile) {
 
     // ---- Title, Start, race HUD ----
     await page.goto(`${url}${forCourse(`?probe&silent&seed=${SEED}`)}`, { waitUntil: 'load' });
-    const start = page.locator('button.choice.selected');
+    const start = page.locator('button.race-play');
     await start.waitFor({ state: 'visible', timeout: WAIT_MS });
     ledger.check(
       (await page.locator('#view').isVisible()) && (await start.isVisible()),
@@ -249,7 +249,7 @@ async function runProfile(browser, url, profile) {
     );
     await checkNoOverflow(page, scope, 'title');
     const insets = await insetsOf(page);
-    await tap(page, 'button.choice.selected');
+    await tap(page, 'button.race-play');
     const hud = await page
       .locator('.hud-you')
       .waitFor({ state: 'visible', timeout: WAIT_MS })

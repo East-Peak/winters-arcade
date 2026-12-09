@@ -252,6 +252,8 @@ function insideInPage({ selectors, insets, descend }) {
     }
   }
   const rendered = [...new Set(nodes)].filter((e) => {
+    // Only the tick strip intentionally clips horizontal content. Check its viewport, not offscreen ticks.
+    if (e.closest('.race-ticks') && !e.matches('.race-ticks')) return false;
     const r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
   });
@@ -272,7 +274,12 @@ function insideInPage({ selectors, insets, descend }) {
         over: Math.round(over * 10) / 10,
         box: [b.left, b.top, b.right, b.bottom].map(Math.round),
       });
-    if (descend && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) {
+    if (
+      descend &&
+      !e.matches('.race-ticks') &&
+      e.clientWidth > 0 &&
+      e.scrollWidth > e.clientWidth + 1
+    ) {
       spill.push({ el: describe(e), scrollWidth: e.scrollWidth, clientWidth: e.clientWidth });
     }
   }
@@ -354,7 +361,7 @@ async function checkDisqualifiedResults(page, scope, fontNote) {
 
 /** A full-screen menu (title or results): card contents fit the viewport and the safe area, nothing spills, nothing scrolls. */
 async function checkScreenFit(page, scope, screenName, insets, fontNote) {
-  const sel = ['.screen .card', '.mute'];
+  const sel = ['.screen .card', '.screen .season-card', '.mute'];
   const plain = await measureInside(page, sel, NO_INSETS, true);
   ledger.check(
     plain.n > 0 && plain.bad.length === 0,
@@ -394,9 +401,7 @@ async function checkScreenFit(page, scope, screenName, insets, fontNote) {
 
 async function checkRegister(page, scope, screenName) {
   const link = await page.evaluate(() => {
-    const a = [...document.querySelectorAll('a')].find(
-      (x) => /^https?:\/\//.test(x.getAttribute('href') ?? '') && x.target === '_blank',
-    );
+    const a = document.querySelector('a.btn.link');
     if (!a) return null;
     const r = a.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -2101,7 +2106,7 @@ async function runProfile(browser, url, profile) {
   try {
     // ---- Title ----
     await page.goto(`${url}${forCourse('?probe')}`, { waitUntil: 'load' });
-    const start = page.locator('button.choice.selected');
+    const start = page.locator('button.race-play');
     await start.waitFor({ state: 'visible', timeout: 30_000 });
     const fontNote = await fontsReady(page, scope);
     await page.waitForTimeout(500);

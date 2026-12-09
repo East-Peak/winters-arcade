@@ -83,7 +83,7 @@ function installFrameProbe() {
     });
   setInterval(() => {
     if (window.__t.button !== null) return;
-    const b = document.querySelector('button.choice');
+    const b = document.querySelector('button.race-play');
     const r = b?.getBoundingClientRect();
     if (r && r.width > 0 && r.height > 0) window.__t.button = performance.now();
   }, 10);

@@ -1,7 +1,8 @@
+import { seasonTitle } from './seasonTitle';
 import { boardRows } from './board';
 import type { Result } from '../game/race';
 import type { CourseId, CourseLabels } from '../track/course';
-import { boostText, COPY, DQ, LINKS, realRace } from './copy';
+import { COPY, DQ, LINKS, realRace } from './copy';
 import type { BestTime } from './courseMemory';
 import { mountClubSponsors } from './clubSponsors';
 import { el } from './dom';
@@ -140,9 +141,6 @@ function feedbackLink(handlers: ScreenHandlers): HTMLButtonElement | null {
   node.addEventListener('click', () => onFeedback());
   return node;
 }
-
-/** Anything a key press means something to when it has focus. */
-const INTERACTIVE = 'a, button, input, select, textarea, [tabindex]';
 
 function button(label: string, onClick: () => void): HTMLButtonElement {
   const node = el('button', 'btn', label);
@@ -291,263 +289,15 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   return screen;
 }
 
-/** An event on the title: the courses that share it, and the one on offer in it. */
-interface EventGroup {
-  readonly id: string;
-  readonly name: string;
-  readonly courses: CourseChoice[];
-  /** The event is the one the game puts first: its row says so. */
-  readonly featured: boolean;
-  active: CourseId;
-}
-
-/** What a course is called among its event's: its variant, or its choice's name. */
-const variantName = (course: CourseChoice): string =>
-  course.event?.variant ?? course.labels.choice.name;
-
-/** Before play: what this is, which course to ride, how to play, and the link to the real race. */
+/** Season picker; the existing real-race CTA, feedback, and sponsors stay on the title. */
 export function titleScreen(handlers: ScreenHandlers): HTMLElement {
-  const { courses } = handlers;
-  let picked = handlers.selected();
-  const stage = el('p', 'stage-name');
-  const blurb = el('p', 'blurb');
-  const wind = el('p', 'wind-line');
-  // How many laps: a pick of its own, for a course that can be raced over more than one.
   const real = realRaceNodes(handlers);
-  let laps = handlers.laps?.() ?? 1;
-  let chosen = handlers.lapsChosen?.() ?? true;
-  const offered = (course: CourseChoice): readonly number[] =>
-    handlers.onLaps && course.laps && course.laps.length > 1 ? course.laps : [];
-  const lapsOf = (course: CourseChoice): number => {
-    const want = chosen ? laps : (course.defaultLaps ?? 1);
-    return offered(course).includes(want) ? want : 1;
-  };
-  // The picker offers events: courses that name the same event are one row, told apart on the line below.
-  const groups: EventGroup[] = [];
-  for (const course of courses) {
-    const id = course.event?.id ?? course.id;
-    const group = groups.find((g) => g.id === id);
-    if (group) group.courses.push(course);
-    else {
-      groups.push({
-        id,
-        name: course.event?.name ?? course.labels.choice.name,
-        courses: [course],
-        featured: course.event?.featured === true,
-        active: course.id,
-      });
-    }
-  }
-  const groupOf = (id: CourseId): EventGroup =>
-    groups.find((g) => g.courses.some((c) => c.id === id)) as EventGroup;
-  const courseOn = (group: EventGroup): CourseChoice =>
-    group.courses.find((c) => c.id === group.active) as CourseChoice;
-  const lengths = groups.map(() => el('span', 'choice-length'));
-  const lapCounts = [...new Set(courses.flatMap(offered))].sort((a, b) => a - b);
-  const lapButtons = lapCounts.map((count) => {
-    const button = el('button', 'btn lap', String(count));
-    button.type = 'button';
-    button.setAttribute('aria-label', `${count} ${count === 1 ? 'lap' : 'laps'}`);
-    button.addEventListener('click', () => pickLaps(count));
-    return button;
-  });
-  // The variants of an event with more than one, a button each; only the picked event's are shown.
-  const variantButtons = groups.flatMap((group) =>
-    group.courses.length < 2
-      ? []
-      : group.courses.map((course) => {
-          const button = el('button', 'btn lap variant', variantName(course));
-          button.type = 'button';
-          button.addEventListener('click', () => pick(course.id));
-          return { group, course, button };
-        }),
-  );
-  const lapsRow =
-    lapCounts.length > 0 || variantButtons.length > 0
-      ? el(
-          'div',
-          variantButtons.length > 0 ? 'laps with-variants' : 'laps',
-          ...variantButtons.map((v) => v.button),
-          ...(lapCounts.length > 0 ? [el('span', 'laps-label', COPY.laps)] : []),
-          ...lapButtons,
-        )
-      : null;
-  const buttons = groups.map((group, i) => {
-    const button = el(
-      'button',
-      'btn choice',
-      el('span', 'choice-name', group.name),
-      el('span', 'choice-sep', ' · '),
-      lengths[i] as HTMLElement,
-      ...(group.featured ? [el('span', 'choice-tag', COPY.featured)] : []),
-    );
-    button.type = 'button';
-    button.addEventListener('click', () => {
-      pick(group.active);
-      handlers.onStart(group.active);
-    });
-    return button;
-  });
-  const choices = el('div', 'choices', ...buttons);
-  // The BOOST row says where boosts come from on the course on offer, so it follows the pick.
-  let boostRow: Text | null = null;
-  // The first showing is the course already on offer: only a later move is a highlight to follow.
-  let titleReady = false;
-  const howto = el(
-    'ul',
-    'howto',
-    ...(handlers.touch ? COPY.howToTouch : COPY.howTo).map(([name, text]) => {
-      const words = document.createTextNode(text);
-      if (name === 'Boost') boostRow = words;
-      return el('li', '', el('b', '', name), words);
-    }),
-  );
-  /** Each event's length and the lap buttons, as the pick of laps stands. The line is always in view. */
-  function showLaps(): void {
-    groups.forEach((group, i) => {
-      const course = courseOn(group);
-      const count = lapsOf(course);
-      const { length, longer } = course.labels.choice;
-      // The whole race's time: the course's own words for that many laps (the laps themselves are the line below's).
-      (lengths[i] as HTMLElement).textContent =
-        count > 1 ? (longer?.[count] ?? `${count} × ${length}`) : length;
-    });
-    const on = courses.find((course) => course.id === picked);
-    lapCounts.forEach((count, i) => {
-      const button = lapButtons[i] as HTMLButtonElement;
-      // The buttons say the laps of the course on offer; one it cannot be ridden over is dimmed
-      // (a tap on it moves to a course that can).
-      const shown = on ? lapsOf(on) : laps;
-      button.classList.toggle('selected', count === shown);
-      button.classList.toggle('off', !!on && count > 1 && !offered(on).includes(count));
-      button.setAttribute('aria-pressed', String(count === shown));
-    });
-  }
-  /** Laps belong to a circuit: a pick made while another course is on offer moves the offer to it, in its own event first. */
-  function pickLaps(count: number): void {
-    const on = courses.find((course) => course.id === picked);
-    const circuit =
-      on && offered(on).includes(count)
-        ? on
-        : (on && groupOf(on.id).courses.find((course) => offered(course).includes(count))) ||
-          courses.find((course) => offered(course).includes(count));
-    if (!circuit) return;
-    laps = count;
-    chosen = true;
-    handlers.onLaps?.(count);
-    if (circuit.id === picked) showLaps();
-    else pick(circuit.id);
-  }
-  /** The course on offer: the highlight, the line and the blurb all follow it. */
-  function pick(id: CourseId): void {
-    picked = id;
-    if (titleReady) handlers.onHighlight?.(id);
-    const group = groupOf(id);
-    group.active = id;
-    real.paint(id);
-    showLaps();
-    groups.forEach((g, i) => {
-      const on = g === group;
-      const button = buttons[i] as HTMLButtonElement;
-      button.classList.toggle('selected', on);
-      button.setAttribute('aria-pressed', String(on));
-    });
-    // The options line stands under the highlighted event's own row, so it reads as that event's.
-    if (lapsRow)
-      choices.insertBefore(lapsRow, (buttons[groups.indexOf(group)] as Element).nextSibling);
-    for (const v of variantButtons) {
-      v.button.hidden = v.group !== group;
-      v.button.classList.toggle('selected', v.course.id === id);
-      v.button.setAttribute('aria-pressed', String(v.course.id === id));
-    }
-    const course = courseOn(group);
-    stage.textContent = course.labels.stage;
-    blurb.textContent = course.labels.blurb;
-    wind.textContent = handlers.windLine?.(id) ?? '';
-    wind.hidden = wind.textContent === '';
-    if (boostRow) boostRow.data = boostText(id, handlers.touch === true);
-  }
-  pick(picked);
-  titleReady = true;
-  const screen = el(
-    'section',
-    'screen',
-    el(
-      'div',
-      'card title-card',
-      el('h1', 'logo', COPY.logo.race, el('span', '', COPY.logo.tag)),
-      stage,
-      blurb,
-      wind,
-      howto,
-      el('p', 'menu-label', handlers.touch ? COPY.pickRaceTouch : COPY.pickRace),
-      choices,
-      el('p', 'keys', COPY.keys),
-      el('div', 'row', real.register, ...optional(feedbackLink(handlers))),
-      real.fine,
-    ),
-  );
-  // The club's sponsors: a button in the screen's own corner, off the card, so the title is no taller.
+  const footer = el('div', 'title-extras', el('div', 'row', real.register));
+  const screen = seasonTitle(handlers, footer, real.paint, [
+    real.fine,
+    ...optional(feedbackLink(handlers)),
+  ]);
   mountClubSponsors(screen);
-  // Arrows move the pick; Space and Enter start it, but never from a key that was already down
-  // on the way in, and never while the player is still mashing.
-  // The arrows move the pick, so arrow-then-Enter is a choice; mashing Space is not.
-  const gate = createPressGate({ mashKey: /^(Space| )$/ });
-  let wasShown = false;
-  /** Up and down: to the next event, on the variant it was last left on. */
-  const move = (step: number): void => {
-    const at = groups.indexOf(groupOf(picked));
-    const next = groups[(at + step + groups.length) % groups.length];
-    if (!next) return;
-    pick(next.active);
-    const row = buttons[groups.indexOf(next)] as HTMLButtonElement;
-    const focused = buttons.findIndex((b) => b === document.activeElement);
-    if (focused >= 0) row.focus({ preventScroll: true });
-    // A list longer than its box scrolls inside it: the picked row stays in view.
-    if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
-  };
-  /** Left and right: to the next variant of the event; an event with only one has none, so they move as up and down. */
-  const moveAcross = (step: number): void => {
-    const { courses: variants } = groupOf(picked);
-    if (variants.length < 2) return move(step);
-    const at = variants.findIndex((c) => c.id === picked);
-    pick((variants[(at + step + variants.length) % variants.length] as CourseChoice).id);
-  };
-  const onKey = (event: KeyboardEvent): void => {
-    if (!screen.isConnected) {
-      if (wasShown) window.removeEventListener('keydown', onKey);
-      return;
-    }
-    wasShown = true;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const across = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    const arrow = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (arrow !== 0 || across !== 0) {
-      event.preventDefault();
-      if (arrow !== 0) move(arrow);
-      else moveAcross(across);
-      return;
-    }
-    // A digit picks that many laps of the circuit.
-    if (/^[1-9]$/.test(event.key)) {
-      pickLaps(Number(event.key));
-      return;
-    }
-    if (event.key !== ' ' && event.key !== 'Enter') return;
-    if (event.repeat) return;
-    // A link, button or field that has focus keeps its own key: only a course's button (and
-    // the page itself) start a race from the keyboard.
-    const focused = event.target instanceof Element ? event.target.closest(INTERACTIVE) : null;
-    const focusedChoice = buttons.findIndex((b) => b === focused);
-    if (focused && focusedChoice < 0) return;
-    if (!gate.open()) return;
-    // Also stops a focused button turning the same key into a second start.
-    event.preventDefault();
-    window.removeEventListener('keydown', onKey);
-    const group = focusedChoice >= 0 ? groups[focusedChoice] : undefined;
-    handlers.onStart(group ? group.active : picked);
-  };
-  window.addEventListener('keydown', onKey);
   return screen;
 }
 

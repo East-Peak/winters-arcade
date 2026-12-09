@@ -1,3 +1,4 @@
+import { placeholderBlurbs } from './blurbs.placeholder';
 import data from './calendar.data.json';
 import type { CourseId } from '../track/course';
 
@@ -9,13 +10,17 @@ export interface Race {
   readonly kind: RaceKind | null;
   readonly month: number | null;
   readonly day: number | null;
+  readonly place: string | null;
+  readonly promoter: string | null;
+  readonly infoLink: string | null;
+  readonly blurb: string;
   readonly registrationLink: string | null;
   readonly courseId: CourseId | null;
   readonly ringId: string | null;
   readonly group: 'season' | 'bring-it-back' | 'tutorial';
 }
 
-/** Validate external JSON before exposing typed calendar data. No year means February may have 29 days. */
+/** Validate external JSON before exposing typed calendar data. Dates belong to the 2027 season. */
 export function validateCalendar(value: unknown): readonly Race[] {
   if (!Array.isArray(value)) throw new TypeError('Expected a calendar array');
   const ids = new Set<string>();
@@ -41,7 +46,7 @@ export function validateCalendar(value: unknown): readonly Race[] {
       (typeof month !== 'number' || !Number.isInteger(month) || month < 1 || month > 12)
     )
       throw new TypeError('Invalid month');
-    const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     if (
       day !== null &&
       (month === null ||
@@ -51,17 +56,31 @@ export function validateCalendar(value: unknown): readonly Race[] {
         day > days[(month as number) - 1]!)
     )
       throw new TypeError('Invalid day');
-    if (r.registrationLink !== null) {
-      if (
-        typeof r.registrationLink !== 'string' ||
-        !/^https:\/\//i.test(r.registrationLink) ||
-        new URL(r.registrationLink).protocol !== 'https:'
-      )
-        throw new TypeError('Registration link must use https');
+    for (const key of ['place', 'promoter'] as const) {
+      if (r[key] !== null && (typeof r[key] !== 'string' || !r[key].trim()))
+        throw new TypeError(`Invalid ${key}`);
     }
+    if (typeof r.blurb !== 'string') throw new TypeError('Invalid blurb');
+    for (const key of ['registrationLink', 'infoLink'] as const) {
+      const link = r[key];
+      if (
+        link !== null &&
+        (typeof link !== 'string' ||
+          !/^https:\/\//i.test(link) ||
+          new URL(link).protocol !== 'https:')
+      )
+        throw new TypeError(`${key} must use https`);
+    }
+    if (
+      r.group !== 'season' &&
+      [r.month, r.day, r.registrationLink, r.infoLink].some((v) => v !== null)
+    )
+      throw new TypeError('Only season races have dates and links');
   }
   return value as Race[];
 }
 
-export const calendar = validateCalendar(data);
+export const calendar = validateCalendar(
+  data.map((r) => ({ ...r, blurb: placeholderBlurbs[r.id] ?? '' })),
+);
 export const FEATURED_RACE_ID = 'winters-road-race';

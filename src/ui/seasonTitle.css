@@ -1,0 +1,639 @@
+/* The owner's cream race plate and gold controls, over the game's live course backdrop. */
+#stage .season-screen {
+  padding: max(24px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right))
+    max(54px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+  background: linear-gradient(#1d1b22eb, #1d1b2273 45%, #1d1b22cc);
+  align-items: center;
+}
+#stage .season-card {
+  position: relative;
+  width: min(100%, 1180px);
+  max-width: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  box-shadow: none;
+}
+.season-heading h1 {
+  margin: 0;
+  font: 30px/1.15 var(--display);
+  color: var(--gold);
+}
+.season-heading p {
+  margin: 6px 0 0;
+  font-size: 20px;
+}
+.race-stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: center;
+  min-width: 0;
+}
+.race-outline {
+  display: block;
+  width: 100%;
+  height: 340px;
+  min-width: 0;
+}
+.race-plate {
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 0 6px 0 #0c0b0f;
+  border-radius: 14px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.race-plate.coming {
+  background: #e4dcc6;
+}
+.race-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.race-date {
+  font: 16px/1.2 var(--display);
+}
+.race-tag,
+.race-badge {
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.race-badge {
+  background: var(--leaf);
+}
+.coming .race-badge {
+  background: #625b6c;
+}
+.race-name {
+  margin: 0;
+  font: 34px/1.05 var(--display);
+  overflow-wrap: anywhere;
+}
+.race-place {
+  font-size: 22px;
+  font-weight: 700;
+}
+.race-blurb {
+  font-size: 20px;
+}
+.race-plate p {
+  margin: 0;
+  line-height: 1.15;
+}
+.race-options,
+.race-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.race-options:empty {
+  display: none;
+}
+.race-options button,
+.race-play,
+.race-arrow {
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  font: 15px/1 var(--display);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px;
+}
+.race-options button[aria-pressed='true'] {
+  background: var(--gold);
+}
+.race-play,
+.race-arrow {
+  background: var(--gold);
+  box-shadow: 0 4px 0 #0c0b0f;
+}
+.race-play {
+  font-size: 24px;
+  padding: 10px 28px;
+}
+.race-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+}
+.race-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.race-arrow {
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  font-size: 24px;
+}
+.race-count {
+  font: 18px var(--display);
+}
+.race-ticks {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+/* Scroll the row instead of shrinking 37 tap targets below 44 pixels. */
+.race-tick {
+  flex: 1 0 44px;
+  height: 44px;
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  display: flex;
+  align-items: end;
+  cursor: pointer;
+}
+.race-tick i {
+  display: block;
+  width: 100%;
+  height: 14px;
+  background: #8a8494;
+  border-radius: 3px;
+}
+.race-tick.playable i {
+  background: var(--gold);
+  height: 22px;
+}
+.race-tick.bring-back i {
+  background: #5d5868;
+  height: 10px;
+}
+.race-tick[aria-current='true'] i {
+  height: 32px;
+  outline: 2px solid var(--paper);
+}
+.season-footer {
+  display: flex;
+  gap: 16px;
+  align-items: start;
+  justify-content: space-between;
+}
+.season-help summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+#stage .season-card .howto {
+  position: static;
+  display: block;
+  background: var(--ink);
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+#stage .season-card .fine {
+  display: block;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+#stage .season-card .row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+#stage .season-card .row .btn {
+  min-height: 44px;
+  font-size: 12px;
+  padding: 8px;
+}
+#stage .season-card .wind-line {
+  display: block;
+  font-size: 14px;
+  color: #494252;
+}
+/* The picker owns its help disclosure; the legacy flyby decorator may still add this. */
+#stage .season-card > .howto-toggle {
+  display: none;
+}
+.desktop-burst {
+  display: none;
+}
+.season-card button:focus-visible,
+.season-card a:focus-visible,
+.season-card summary:focus-visible {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  #stage .season-screen {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 58px
+      max(12px, env(safe-area-inset-left));
+    align-items: start;
+  }
+  #stage .season-card {
+    width: min(100%, 320px);
+    gap: 8px;
+  }
+  .season-heading {
+    padding-right: 76px;
+  }
+  .season-heading h1 {
+    font-size: 19px;
+  }
+  .season-heading p {
+    font-size: 14px;
+  }
+  .desktop-burst {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 74px;
+    height: 74px;
+    box-sizing: border-box;
+    padding: 15px;
+    background: var(--hot);
+    color: var(--paper);
+    text-align: center;
+    font: 10px/1.1 var(--display);
+    transform: rotate(12deg);
+    clip-path: polygon(
+      50% 0,
+      60% 12%,
+      75% 7%,
+      79% 23%,
+      95% 25%,
+      90% 42%,
+      100% 50%,
+      88% 60%,
+      93% 75%,
+      77% 79%,
+      75% 95%,
+      58% 90%,
+      50% 100%,
+      40% 88%,
+      25% 93%,
+      21% 77%,
+      5% 75%,
+      10% 58%,
+      0 50%,
+      12% 40%,
+      7% 25%,
+      23% 21%,
+      25% 5%,
+      42% 10%
+    );
+  }
+  .race-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .race-outline {
+    height: 150px;
+  }
+  .race-plate {
+    padding: 12px;
+    gap: 8px;
+  }
+  .race-name {
+    font-size: 26px;
+  }
+  .race-place {
+    font-size: 18px;
+  }
+  .race-blurb {
+    font-size: 17px;
+  }
+  .race-date {
+    font-size: 13px;
+  }
+  .race-options {
+    gap: 4px;
+  }
+  .race-options button {
+    font-size: 12px;
+  }
+  .race-play {
+    font-size: 20px;
+    padding: 8px 20px;
+  }
+  .race-links a {
+    font-size: 17px;
+  }
+  .race-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  .season-footer {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+}
+/* Short phones use two bounded columns; PLAY stays in the initial viewport. */
+@media (max-height: 480px) and (min-width: 601px) {
+  #stage .season-screen {
+    padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px
+      max(16px, env(safe-area-inset-left));
+    align-items: start;
+  }
+  #stage .season-card {
+    max-width: 656px;
+    grid-template-columns: minmax(0, 320px) minmax(0, 320px);
+    gap: 4px 16px;
+  }
+  .season-heading {
+    grid-column: 1;
+    padding-right: 62px;
+  }
+  .season-heading h1 {
+    font-size: 17px;
+  }
+  .season-heading p {
+    font-size: 12px;
+  }
+  .race-stage {
+    display: contents;
+  }
+  .race-outline {
+    grid-column: 1;
+    grid-row: 2;
+    height: 105px;
+  }
+  .race-plate {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    padding: 8px;
+    gap: 5px;
+  }
+  .race-name {
+    font-size: 23px;
+  }
+  .race-place,
+  .race-blurb {
+    font-size: 15px;
+  }
+  .race-date {
+    font-size: 12px;
+  }
+  .race-tag,
+  .race-badge {
+    font-size: 10px;
+  }
+  .race-options {
+    gap: 3px;
+  }
+  .race-options button {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .race-play {
+    font-size: 19px;
+    padding: 8px 12px;
+  }
+  .race-links {
+    gap: 6px;
+  }
+  .race-links a {
+    font-size: 15px;
+  }
+  .race-navigation {
+    grid-column: 1;
+    gap: 14px;
+  }
+  .race-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  .race-ticks {
+    grid-column: 1;
+  }
+  .season-footer {
+    grid-column: 1 / -1;
+  }
+  .desktop-burst {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    position: absolute;
+    top: 0;
+    left: 260px;
+    background: var(--hot);
+    border-radius: 50%;
+    font: 9px/1.1 var(--display);
+    text-align: center;
+    transform: rotate(12deg);
+  }
+}
+/* Keep all title tap controls, including the retained corner controls, at least 44px. */
+#stage:has(.season-screen) .mute,
+.season-screen .club-sponsors-btn,
+.season-screen .club-sponsors-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+.race-ticks {
+  position: relative;
+}
+@media (min-width: 901px) and (min-height: 481px) {
+  .season-heading {
+    padding-right: 100px;
+  }
+  .race-stage {
+    margin-inline: 72px;
+  }
+  .race-navigation {
+    display: contents;
+  }
+  .race-navigation .race-arrow {
+    position: absolute;
+    top: 230px;
+  }
+  .race-navigation .race-arrow:first-child {
+    left: 0;
+  }
+  .race-navigation .race-arrow:last-child {
+    right: 0;
+  }
+  .race-count {
+    position: absolute;
+    right: 0;
+    top: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .race-options button {
+    font-family: var(--text);
+    font-weight: 700;
+    padding-inline: 6px;
+  }
+  .race-options .laps-label {
+    font-size: 12px;
+  }
+  .season-screen .club-sponsors {
+    max-width: 320px;
+  }
+}
+@media (max-height: 480px) and (min-width: 601px) {
+  .season-footer {
+    grid-column: 1;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .race-outline {
+    height: 60px;
+  }
+  .race-options button {
+    font-family: var(--text);
+    font-weight: 700;
+  }
+  #stage .season-card .fine {
+    font-size: 10px;
+  }
+  .season-help summary {
+    font-size: 12px;
+  }
+  .season-screen .club-sponsors {
+    max-width: 320px;
+  }
+}
+.season-footer {
+  align-items: center;
+}
+.season-help {
+  position: relative;
+}
+.season-help-panel {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 7;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 32px));
+  max-height: 65dvh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 2px solid var(--paper);
+  border-radius: 10px;
+  background: var(--ink);
+}
+#stage .season-card .fine a {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+#stage .season-card .title-extras .btn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .season-heading h1 {
+    font-size: 17px;
+  }
+  .season-heading p {
+    font-size: 13px;
+  }
+  .race-outline {
+    height: clamp(60px, 14vh, 120px);
+  }
+  .race-plate {
+    padding: 10px;
+    gap: 6px;
+  }
+  .race-name {
+    font-size: 23px;
+  }
+  .race-place,
+  .race-blurb {
+    font-size: 16px;
+  }
+  .season-footer {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .season-help summary {
+    font-size: 12px;
+  }
+  #stage .season-card .title-extras .btn {
+    font-size: 10px;
+    padding: 6px;
+  }
+}
+@media (max-height: 480px) and (min-width: 601px) {
+  .season-footer {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #stage .season-card .title-extras .btn {
+    font-size: 10px;
+    padding: 6px;
+  }
+  .race-outline {
+    height: 45px;
+  }
+  .race-options .laps-label {
+    font-size: 12px;
+  }
+  .season-help summary {
+    font-size: 11px;
+  }
+  .race-links {
+    flex-wrap: nowrap;
+  }
+  .race-play {
+    font-size: 16px;
+    padding: 6px 10px;
+  }
+  .race-links a {
+    font-size: 14px;
+  }
+}
+@media (max-height: 340px) and (min-width: 601px) {
+  .race-outline {
+    height: 20px;
+  }
+  .season-heading h1 {
+    font-size: 14px;
+  }
+  .season-heading p {
+    font-size: 11px;
+  }
+  .race-name {
+    font-size: 19px;
+  }
+  .race-place,
+  .race-blurb {
+    font-size: 13px;
+  }
+  .race-plate {
+    gap: 3px;
+  }
+  #stage .season-card .wind-line {
+    font-size: 11px;
+  }
+}

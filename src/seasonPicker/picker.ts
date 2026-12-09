@@ -7,7 +7,7 @@ export interface Selection {
   readonly variant: string | null;
   readonly laps: number;
 }
-interface CourseOption {
+export interface CourseOption {
   readonly variant: string | null;
   readonly courseId: CourseId;
   readonly laps: readonly number[];
@@ -206,4 +206,9 @@ export function reducePicker(
       });
     }
   }
+}
+
+/** The same options used by the reducer, exposed for the title controls. */
+export function courseOptions(race: Race): readonly CourseOption[] {
+  return race.courseId === null ? [] : options[race.courseId];
 }

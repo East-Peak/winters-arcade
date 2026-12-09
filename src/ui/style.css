@@ -1578,7 +1578,7 @@ body {
  * the logo up in the corner, then a menu down the left edge, on a scrim that fades out to the
  * picture. The how-to is a panel, closed until asked for.
  */
-#stage.flyby-title .screen:has(.title-card) {
+#stage.flyby-title .screen:has(.title-card:not(.season-card)) {
   background:
     linear-gradient(90deg, rgba(20, 18, 26, 0.62), rgba(20, 18, 26, 0) min(60%, 560px)),
     linear-gradient(0deg, rgba(20, 18, 26, 0.5), rgba(20, 18, 26, 0) 38%);
@@ -1586,7 +1586,7 @@ body {
   justify-items: stretch;
   overflow: hidden;
 }
-#stage.flyby-title .title-card {
+#stage.flyby-title .title-card:not(.season-card) {
   width: auto;
   height: 100%;
   display: grid;
@@ -1598,21 +1598,21 @@ body {
   gap: 10px;
   position: relative;
 }
-#stage.flyby-title .title-card > * {
+#stage.flyby-title .title-card:not(.season-card) > * {
   grid-column: 1;
 }
-#stage.flyby-title .title-card .stage-name,
-#stage.flyby-title .title-card .blurb,
-#stage.flyby-title .title-card .keys {
+#stage.flyby-title .title-card:not(.season-card) .stage-name,
+#stage.flyby-title .title-card:not(.season-card) .blurb,
+#stage.flyby-title .title-card:not(.season-card) .keys {
   display: none;
 }
-#stage.flyby-title .title-card .logo {
+#stage.flyby-title .title-card:not(.season-card) .logo {
   grid-row: 1;
   align-self: start;
   justify-self: start;
   font-size: clamp(28px, 7.4vmin, 60px);
 }
-#stage.flyby-title .title-card .menu-label {
+#stage.flyby-title .title-card:not(.season-card) .menu-label {
   grid-row: 3;
   margin: 0;
   font-family: var(--display);
@@ -1621,39 +1621,39 @@ body {
   color: var(--gold);
   text-shadow: 0 2px 0 var(--ink);
 }
-#stage.flyby-title .title-card .choices {
+#stage.flyby-title .title-card:not(.season-card) .choices {
   grid-row: 4;
   width: auto;
   gap: 8px;
 }
-#stage.flyby-title .title-card .laps {
+#stage.flyby-title .title-card:not(.season-card) .laps {
   grid-row: 5;
   width: auto;
   justify-content: flex-start;
 }
 /* Inside the list the line follows its own row in the document's order, not a fixed row of the card. */
-#stage.flyby-title .title-card .choices .laps {
+#stage.flyby-title .title-card:not(.season-card) .choices .laps {
   grid-row: auto;
 }
-#stage.flyby-title .title-card .laps-label {
+#stage.flyby-title .title-card:not(.season-card) .laps-label {
   color: var(--gold);
   text-shadow: 0 2px 0 var(--ink);
   font-size: clamp(12px, 2.4vmin, 17px);
 }
-#stage.flyby-title .title-card .howto-toggle {
+#stage.flyby-title .title-card:not(.season-card) .howto-toggle {
   grid-row: 6;
   justify-self: stretch;
   background: var(--paper);
 }
-#stage.flyby-title .title-card .row {
+#stage.flyby-title .title-card:not(.season-card) .row {
   grid-row: 7;
   justify-content: flex-start;
 }
-#stage.flyby-title .title-card .wind-line {
+#stage.flyby-title .title-card:not(.season-card) .wind-line {
   grid-row: 8;
   font-size: clamp(13px, 2.3vmin, 16px);
 }
-#stage.flyby-title .title-card .fine {
+#stage.flyby-title .title-card:not(.season-card) .fine {
   grid-row: 9;
   font-size: clamp(11px, 1.9vmin, 13px);
   text-wrap: pretty;
@@ -1662,12 +1662,12 @@ body {
     0 0 8px rgba(0, 0, 0, 0.6);
 }
 /* Console menu: the race on offer has a pointer, and the big yellow button is the one to press. */
-#stage.flyby-title .title-card .btn.choice {
+#stage.flyby-title .title-card:not(.season-card) .btn.choice {
   position: relative;
   justify-content: flex-start;
   padding: 8px 14px 8px 38px;
 }
-#stage.flyby-title .title-card .btn.choice::before {
+#stage.flyby-title .title-card:not(.season-card) .btn.choice::before {
   content: '';
   position: absolute;
   left: 12px;
@@ -1678,7 +1678,7 @@ body {
   border-right: 0;
   visibility: hidden;
 }
-#stage.flyby-title .title-card .btn.choice.selected::before {
+#stage.flyby-title .title-card:not(.season-card) .btn.choice.selected::before {
   visibility: visible;
   animation: title-point 0.9s steps(2) infinite;
 }
@@ -1688,27 +1688,27 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #stage.flyby-title .title-card .btn.choice.selected::before {
+  #stage.flyby-title .title-card:not(.season-card) .btn.choice.selected::before {
     animation: none;
   }
 }
 /* Rows are one line at every size: BERKELEY HILLS with its longest time is 13 times the name's size
    plus a 10 px gap (24 px name, 15 px time: 322 px, and 378 px inside the menu's 430 px column after
    the pointer), so the name stops growing at 24 px and the time at 15 px. */
-#stage.flyby-title .title-card .choice-name {
+#stage.flyby-title .title-card:not(.season-card) .choice-name {
   font-size: clamp(20px, 4.4vmin, 24px);
 }
-#stage.flyby-title .title-card .choice-length {
+#stage.flyby-title .title-card:not(.season-card) .choice-length {
   font-size: clamp(13px, 2.4vmin, 15px);
 }
-#stage.flyby-title .title-card .btn.ghost,
-#stage.flyby-title .title-card .btn.link {
+#stage.flyby-title .title-card:not(.season-card) .btn.ghost,
+#stage.flyby-title .title-card:not(.season-card) .btn.link {
   font-size: clamp(13px, 2.6vmin, 17px);
   padding: 6px 12px;
   justify-content: center;
 }
 /* The how-to is a panel beside the menu, closed until asked for. */
-#stage.flyby-title .title-card .howto {
+#stage.flyby-title .title-card:not(.season-card) .howto {
   display: none;
   position: absolute;
   left: min(430px, 44%);
@@ -1717,60 +1717,60 @@ body {
   font-size: clamp(13px, 2.5vmin, 17px);
   background: rgba(20, 18, 26, 0.9);
 }
-#stage.flyby-title .title-card.howto-open .howto {
+#stage.flyby-title .title-card:not(.season-card).howto-open .howto {
   display: grid;
 }
 /* A tall screen: the logo at the top, the menu at the bottom, the middle left to the camera. */
 @media (max-aspect-ratio: 1 / 1) {
-  #stage.flyby-title .screen:has(.title-card) {
+  #stage.flyby-title .screen:has(.title-card:not(.season-card)) {
     background:
       linear-gradient(180deg, rgba(20, 18, 26, 0.35), rgba(20, 18, 26, 0) 24%),
       linear-gradient(0deg, rgba(20, 18, 26, 0.78), rgba(20, 18, 26, 0) 52%);
   }
-  #stage.flyby-title .title-card {
+  #stage.flyby-title .title-card:not(.season-card) {
     grid-template-columns: 1fr;
     text-align: center;
   }
-  #stage.flyby-title .title-card .logo {
+  #stage.flyby-title .title-card:not(.season-card) .logo {
     justify-self: center;
     text-align: center;
     font-size: clamp(30px, 11.5vw, 64px);
   }
-  #stage.flyby-title .title-card .menu-label {
+  #stage.flyby-title .title-card:not(.season-card) .menu-label {
     text-align: center;
   }
-  #stage.flyby-title .title-card .laps,
-  #stage.flyby-title .title-card .row {
+  #stage.flyby-title .title-card:not(.season-card) .laps,
+  #stage.flyby-title .title-card:not(.season-card) .row {
     justify-content: center;
   }
   /* REGISTER: WINTERS ROAD RACE (205 px at 12 px) and Feedback share a line on a 390 px phone: 349 of 358. */
-  #stage.flyby-title .title-card .row .btn.link {
+  #stage.flyby-title .title-card:not(.season-card) .row .btn.link {
     font-size: 12px;
     padding-inline: 10px;
   }
-  #stage.flyby-title .title-card .howto {
+  #stage.flyby-title .title-card:not(.season-card) .howto {
     left: 0;
     right: 0;
     width: auto;
     bottom: auto;
     top: 22%;
   }
-  #stage.flyby-title .title-card .wind-line,
-  #stage.flyby-title .title-card .fine {
+  #stage.flyby-title .title-card:not(.season-card) .wind-line,
+  #stage.flyby-title .title-card:not(.season-card) .fine {
     text-align: center;
   }
 }
 /* The smallest tall phones: Register and Feedback take two lines here, so the logo and the gaps
    give that height back and the title still needs no scrolling. */
 @media (max-aspect-ratio: 1 / 1) and (max-height: 620px) {
-  #stage.flyby-title .title-card {
+  #stage.flyby-title .title-card:not(.season-card) {
     gap: 4px;
   }
-  #stage.flyby-title .title-card .logo {
+  #stage.flyby-title .title-card:not(.season-card) .logo {
     font-size: 30px;
   }
   /* The card's gap is 4 px here, and the line used to follow the list at that gap: it takes no more between rows. */
-  #stage.flyby-title .title-card .choices .laps {
+  #stage.flyby-title .title-card:not(.season-card) .choices .laps {
     margin-block: -4px;
   }
 }
@@ -1778,17 +1778,17 @@ body {
    BERKELEY HILLS with its time, is 232 px at these sizes (Bungee 16 px name, Barlow 12 px time), so
    no row takes a second line and the list is no taller than two lines of buttons. */
 @media (max-width: 360px) {
-  #stage.flyby-title .title-card .btn.choice {
+  #stage.flyby-title .title-card:not(.season-card) .btn.choice {
     padding-left: 30px;
   }
-  #stage.flyby-title .title-card .choice-name {
+  #stage.flyby-title .title-card:not(.season-card) .choice-name {
     font-size: 16px;
   }
-  #stage.flyby-title .title-card .choice-length {
+  #stage.flyby-title .title-card:not(.season-card) .choice-length {
     font-size: 12px;
   }
   /* The options line is 279 px at its widest: set in 10 px, with lap buttons 30 wide, it is 277 of the 288. */
-  #stage.flyby-title .title-card .choices .laps {
+  #stage.flyby-title .title-card:not(.season-card) .choices .laps {
     margin-left: 10px;
   }
   .laps.with-variants .btn.lap:not(.variant) {
@@ -1801,47 +1801,47 @@ body {
 }
 /* A short wide screen (a phone on its side): tighter, smaller type, the how-to over the right side. */
 @media (max-height: 480px) {
-  #stage.flyby-title .title-card {
+  #stage.flyby-title .title-card:not(.season-card) {
     gap: 3px;
     grid-template-columns: minmax(0, min(360px, 46vw)) 1fr;
   }
-  #stage.flyby-title .title-card .logo {
+  #stage.flyby-title .title-card:not(.season-card) .logo {
     font-size: clamp(22px, 8vmin, 34px);
     /* The tilt swings the box's corners out: keep them inside the notch's safe area. */
     margin: 12px 0 0 6px;
   }
-  #stage.flyby-title .title-card .btn.ghost,
-  #stage.flyby-title .title-card .btn.link {
+  #stage.flyby-title .title-card:not(.season-card) .btn.ghost,
+  #stage.flyby-title .title-card:not(.season-card) .btn.link {
     padding-block: 2px;
   }
   /* No height for a second line of buttons: Register and Feedback share one, a little smaller. */
-  #stage.flyby-title .title-card .row {
+  #stage.flyby-title .title-card:not(.season-card) .row {
     flex-wrap: nowrap;
     gap: 6px;
   }
-  #stage.flyby-title .title-card .row .btn {
+  #stage.flyby-title .title-card:not(.season-card) .row .btn {
     font-size: 12px;
     padding-inline: 8px;
     white-space: nowrap;
   }
-  #stage.flyby-title .title-card .menu-label {
+  #stage.flyby-title .title-card:not(.season-card) .menu-label {
     display: none;
   }
-  #stage.flyby-title .title-card .choices {
+  #stage.flyby-title .title-card:not(.season-card) .choices {
     grid-template-columns: 1fr;
   }
-  #stage.flyby-title .title-card .btn.choice {
+  #stage.flyby-title .title-card:not(.season-card) .btn.choice {
     padding-block: 3px;
   }
-  #stage.flyby-title .title-card .wind-line,
-  #stage.flyby-title .title-card .fine {
+  #stage.flyby-title .title-card:not(.season-card) .wind-line,
+  #stage.flyby-title .title-card:not(.season-card) .fine {
     font-size: 11px;
     line-height: 1.15;
   }
-  #stage.flyby-title .title-card .fine a {
+  #stage.flyby-title .title-card:not(.season-card) .fine a {
     padding-block: 0;
   }
-  #stage.flyby-title .title-card .howto {
+  #stage.flyby-title .title-card:not(.season-card) .howto {
     top: 8px;
     bottom: 8px;
     align-content: center;
@@ -1850,17 +1850,17 @@ body {
      and the options line stands in the second beside its row. It has no height of its own (its
      buttons hang below the row's top), so the rows are no taller than without it; the padding
      below the list, taken back by the margin, keeps the last row's line out of the scroll. */
-  #stage.flyby-title .title-card .choices {
+  #stage.flyby-title .title-card:not(.season-card) .choices {
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, min(360px, 46vw)) 1fr;
     column-gap: 3px;
     padding-bottom: 19px;
     margin-bottom: -19px;
   }
-  #stage.flyby-title .title-card .choices .btn.choice {
+  #stage.flyby-title .title-card:not(.season-card) .choices .btn.choice {
     grid-column: 1;
   }
-  #stage.flyby-title .title-card .choices .laps {
+  #stage.flyby-title .title-card:not(.season-card) .choices .laps {
     grid-column: 2;
     align-self: start;
     align-items: flex-start;
@@ -1868,7 +1868,7 @@ body {
     height: 0;
     margin: 0 0 0 10px;
   }
-  #stage.flyby-title .title-card.howto-open .laps {
+  #stage.flyby-title .title-card:not(.season-card).howto-open .laps {
     visibility: hidden;
   }
 }
