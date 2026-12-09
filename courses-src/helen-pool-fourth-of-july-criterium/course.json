@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "helen-pool-fourth-of-july-criterium",
+  "units": "miles",
+  "race": {
+    "date": "07-04"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap traced from a shared route file the owner supplied, densified to about 10 m; heights are the ones in that file (see SOURCES.md)",
+    "description": "the published course description (start and finish on 3rd St between E and F), per SOURCES.md",
+    "calendar": "NCNCA event page for 2027, per the calendar research notes of 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.731,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "description"
+  },
+  "start": {
+    "name": "Third Street between E Street and F Street",
+    "at": 0,
+    "source": "description"
+  },
+  "finish": {
+    "name": "Third Street between E Street and F Street",
+    "at": 0.731,
+    "source": "description"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "start-straight",
+      "name": "Start straight",
+      "from": 0,
+      "to": 0.126,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "downtown-first",
+      "name": "Downtown streets, first part",
+      "from": 0.126,
+      "to": 0.365,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "middle-turns",
+      "name": "Turns through the middle",
+      "from": 0.365,
+      "to": 0.433,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "downtown-second",
+      "name": "Downtown streets, second part",
+      "from": 0.433,
+      "to": 0.641,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "finish-straight",
+      "name": "Finish straight",
+      "from": 0.641,
+      "to": 0.731,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Helen Pool 4th of July Criterium",
+    "promoter": "Davis Bike Club",
+    "place": "Davis, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/helen-pool-fourth-of-july-criterium-3/",
+    "source": "calendar"
+  },
+  "overrides": []
+}

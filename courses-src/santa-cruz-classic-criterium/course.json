@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "santa-cruz-classic-criterium",
+  "units": "miles",
+  "race": {
+    "date": "03-21"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads and USGS 3D Elevation Program heights (Map data © OpenStreetMap contributors, Open Database License 1.0; USGS data public domain), checked 2026-12-09",
+    "flyer": "the organizer's 2020 flyer (velopromo.com), street order only; the 2027 flyer is not out",
+    "lore": "Patch photo story of the race and the flyer, summarized in the calendar research notes of 2026-12-08",
+    "calendar": "NCNCA event page for 2027, per the calendar research notes of 2026-12-08",
+    "osm": "direction derived from OpenStreetMap one-way tags, per SOURCES.md; the flyer does not state it"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.811,
+    "direction": "Derived from one-way tags (not stated by the organizer)",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Third Street at Main, on Beach Hill",
+    "at": 0,
+    "source": "flyer"
+  },
+  "finish": {
+    "name": "Third Street at Main, on Beach Hill",
+    "at": 0.811,
+    "source": "flyer"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "third-street-down",
+      "name": "Third Street down Beach Hill to the hairpin",
+      "from": 0,
+      "to": 0.146,
+      "kind": "descent",
+      "source": "flyer"
+    },
+    {
+      "id": "front-street",
+      "name": "Front Street",
+      "from": 0.146,
+      "to": 0.42,
+      "kind": "descent",
+      "source": "flyer"
+    },
+    {
+      "id": "spruce-laurel",
+      "name": "Spruce Street and Laurel Extension along the river",
+      "from": 0.42,
+      "to": 0.616,
+      "kind": "rolling",
+      "source": "flyer"
+    },
+    {
+      "id": "back-up-beach-hill",
+      "name": "Back up Beach Hill to Third Street and Main",
+      "from": 0.616,
+      "to": 0.811,
+      "kind": "climb",
+      "source": "lore"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "beach-hill",
+      "name": "Beach Hill",
+      "rank": "decisive",
+      "foot": 0.616,
+      "summit": 0.811,
+      "main": true,
+      "source": "lore",
+      "note": "Grade and length of the climb are not published; foot and summit are read from the file (about 12 m of rise over the last 0.2 mi, ending at the line)."
+    }
+  ],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Santa Cruz Classic Criterium",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Santa Cruz, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/santa-cruz-classic-criterium-4/",
+    "source": "calendar"
+  },
+  "overrides": []
+}
