@@ -166,7 +166,7 @@ function chair(b: PropBuilder, x: number, z: number, yaw: number): void {
 }
 
 /** A bicycle leaning on a wall: two thin wheels, a frame, a seat and bars, tipped against it. */
-function bicycle(b: PropBuilder, x: number, z: number, yaw: number): void {
+export function bicycle(b: PropBuilder, x: number, z: number, yaw: number): void {
   b.at([x, 0, z], yaw, () => {
     for (const dx of [-0.55, 0.55]) {
       // A wheel as a thin ring of eight bars.

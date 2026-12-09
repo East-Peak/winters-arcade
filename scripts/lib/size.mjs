@@ -1,4 +1,4 @@
-// Shared by check-size.mjs and check-load.mjs: how big is dist/, and what does a first visit fetch.
+// Shared by check-size.mjs and check-load.mjs: how big is dist/, and which files does HTML reference.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -25,7 +25,8 @@ export function measureDist(root = 'dist') {
 
 /**
  * index.html plus every local file it references directly (scripts, stylesheets, preloads, icons).
- * Lazy chunks are only reachable from JS, so they are not here. External URLs are not dist/ files.
+ * JS imports (including boot.ts loading the game immediately) are not counted here.
+ * External URLs are not dist/ files.
  */
 export function initialLoadFiles(root = 'dist') {
   const html = readFileSync(join(root, 'index.html'), 'utf8');

@@ -1,0 +1,182 @@
+import {
+  Box3,
+  BufferAttribute,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Vector3,
+  type Object3D,
+  type Camera,
+} from 'three';
+import { createRider } from './actors';
+import { brokenBikeRider } from './brokenBike';
+import { DEFAULT_STYLE } from './look';
+import { createRoundMoto, MOTO } from './motoRound';
+import { AVERAGE, BUILDS, PERSON_SCALE, personFigure } from './personBody';
+import { standUp, poseOnPodium } from './podiumStage';
+import { tractorDriver } from './props/farmKit';
+import { cheering, reaching, posedAt } from './props/motionKit';
+import { CROWD_BARRIER_TOP } from './props/person';
+import { bicycle } from './props/buildingKit';
+import { wholeBike } from './props/townKit';
+import { PropBuilder } from './props/propKit';
+import { farParts } from './riderFar';
+import { material } from './riderRound';
+import type { ModelEntry } from './modelSheetPlan';
+
+const cameraHooks = new WeakMap<Object3D, (camera: Camera) => void>();
+
+/** Preserve the production near-wheel edge-on visibility rule in the orthographic sheet. */
+export function faceSheetCamera(root: Object3D, camera: Camera): void {
+  root.updateWorldMatrix(true, true);
+  cameraHooks.get(root)?.(camera);
+}
+
+const KIT = { jersey: 0x4488bb, shorts: 0x222733, helmet: 0xe8e4d6 };
+const smooth = (geometry: Mesh['geometry']): Mesh => new Mesh(geometry, material(DEFAULT_STYLE));
+
+/** Only visible triangles count; hidden bike parts on the podium do not enlarge the fit. */
+export function measureModel(root: Object3D) {
+  root.updateWorldMatrix(true, true);
+  const bounds = new Box3();
+  const vertex = new Vector3();
+  let triangles = 0;
+  root.traverseVisible((node) => {
+    if (!(node instanceof Mesh)) return;
+    const g = node.geometry;
+    const positions = g.getAttribute('position');
+    for (let i = 0; i < positions.count; i++)
+      bounds.expandByPoint(vertex.fromBufferAttribute(positions, i).applyMatrix4(node.matrixWorld));
+    triangles += (g.index?.count ?? g.getAttribute('position').count) / 3;
+  });
+  return {
+    bounds,
+    triangles,
+    size: bounds.getSize(new Vector3()).toArray(),
+    min: bounds.min.toArray(),
+    max: bounds.max.toArray(),
+  };
+}
+
+/** Production builders only. The generic roadside head is an explicit protected-asset exclusion. */
+export function buildSheetModel(entry: ModelEntry): Group {
+  const root = new Group();
+  if (entry.kind === 'parked') {
+    const b = new PropBuilder();
+    if (entry.part === 'town') wholeBike(b, 0, 0, 0);
+    else bicycle(b, 0, 0, 0);
+    root.add(new Mesh(b.build(), new MeshBasicMaterial({ vertexColors: true })));
+    root.rotation.y = -Math.PI / 2;
+  } else if (entry.kind === 'person') {
+    const pose = entry.pose ?? 'standing';
+    const base = BUILDS[entry.build ?? 1] ?? AVERAGE;
+    const legs = entry.legs ?? 1;
+    const physique = { ...base, name: `${base.name}-${legs}`, legs };
+    const height = entry.height ?? 1;
+    const top = CROWD_BARRIER_TOP / PERSON_SCALE;
+    let geometry = personFigure(
+      pose,
+      entry.shirt ?? 0,
+      0,
+      top,
+      entry.far,
+      physique,
+      height,
+    ).geometry;
+    if (entry.reaction !== undefined) {
+      geometry =
+        pose === 'offering'
+          ? reaching(0, 0, top, physique)
+          : cheering(pose, 0, 0, top, physique, height);
+      const positions = posedAt(geometry, entry.reaction, entry.reaction);
+      geometry = geometry.clone();
+      geometry.setAttribute('position', new BufferAttribute(positions, 3));
+      geometry.computeVertexNormals();
+    }
+    const mesh = smooth(geometry);
+    mesh.scale.setScalar(PERSON_SCALE * height);
+    if (entry.bounce) mesh.position.y = 0.06; // Peak world-space bounce in motionMaterial.ts.
+    root.add(mesh);
+  } else if (entry.kind === 'tractor') {
+    const mesh = smooth(tractorDriver(entry.far));
+    mesh.scale.setScalar(PERSON_SCALE);
+    root.add(mesh);
+  } else if (entry.kind === 'broken') {
+    const b = new PropBuilder();
+    brokenBikeRider(b, 'generic');
+    root.add(new Mesh(b.build(), new MeshBasicMaterial({ vertexColors: true })));
+    const figures = b.bakeFigures();
+    if (figures) root.add(smooth(figures));
+    root.rotation.y = Math.PI; // PropBuilder faces +z; sheet fronts consistently face -z.
+  } else if (entry.kind === 'moto') {
+    const actor = createRoundMoto(DEFAULT_STYLE);
+    actor.ref.rotation.y = (entry.reaction ?? 0) * MOTO.glareTurn;
+    root.add(actor.lean);
+  } else {
+    const actor = createRider(KIT, false, 'round', DEFAULT_STYLE);
+    actor.pedal!(((entry.crank ?? 0) * Math.PI) / 180, {
+      effort: 'cruising',
+      grip: entry.grip ?? 'hoods',
+      windUp: false,
+      lean: 0,
+    });
+    if (entry.kind === 'podium') {
+      standUp(actor);
+      poseOnPodium(actor, entry.mood ?? 'idle', entry.reaction ?? 0, 0, entry.waving ?? 1);
+      root.add(actor.lean);
+    } else if (entry.far) {
+      actor.root.updateWorldMatrix(true, true);
+      for (const part of farParts(actor)) {
+        const mesh = smooth(part.geometry);
+        mesh.applyMatrix4(part.node.matrixWorld);
+        root.add(mesh);
+      }
+    } else if (entry.kind === 'part') {
+      const names: Record<string, string[]> = {
+        frame: ['frame'],
+        'head-tube': ['frame'],
+        'bars-levers': ['frame'],
+        'saddle-post': ['frame'],
+        'fork-crown': ['frame', 'fork crown'],
+        crank: ['crank'],
+        chainring: ['chainring'],
+        chain: ['chain'],
+        cassette: ['cassette'],
+        'derailleur-hanger': ['derailleur'],
+        tires: ['tire'],
+        wheels: ['tire', 'hub', 'spokes', 'rotor', 'cassette'],
+        brakes: ['caliper front', 'caliper rear', 'rotor'],
+        pedals: ['pedal', 'spindle'],
+      };
+      const wanted = names[entry.part ?? 'bike'];
+      const copies: { source: Mesh; shown: Mesh }[] = [];
+      actor.root.updateWorldMatrix(true, true);
+      for (const part of actor.joints!.bikeParts)
+        part.traverseVisible((node) => {
+          if (!(node instanceof Mesh) || (wanted && !wanted.includes(node.name))) return;
+          const mesh = new Mesh(node.geometry, node.material);
+          mesh.name = node.name;
+          mesh.applyMatrix4(node.matrixWorld);
+          root.add(mesh);
+          copies.push({ source: node, shown: mesh });
+        });
+      cameraHooks.set(root, (camera) => {
+        actor.faceCamera?.(camera);
+        for (const { source, shown } of copies) shown.visible = source.visible;
+      });
+    } else {
+      root.add(actor.lean);
+      cameraHooks.set(root, (camera) => actor.faceCamera?.(camera));
+    }
+  }
+  // The viewer owns these copies; production builders retain their cached originals.
+  const copies = new Map<Mesh['geometry'], Mesh['geometry']>();
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    const source = node.geometry;
+    if (!copies.has(source)) copies.set(source, source.clone());
+    node.geometry = copies.get(source)!;
+  });
+  root.updateWorldMatrix(true, true);
+  return root;
+}

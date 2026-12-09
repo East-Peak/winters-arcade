@@ -32,7 +32,7 @@ function importClosure(entry: string): Set<string> {
 }
 
 describe('the game bundle', () => {
-  const reached = [...importClosure(join(SRC, 'main.ts'))].map((f) => f.slice(SRC.length + 1));
+  const reached = [...importClosure(join(SRC, 'boot.ts'))].map((f) => f.slice(SRC.length + 1));
 
   it('is walked properly: it reaches the game, the sim and the track', () => {
     expect(reached).toEqual(

@@ -242,7 +242,7 @@ function planterShrub(b: PropBuilder, x: number, z: number): void {
 }
 
 /** The riders' own bike, whole: the two halves of the broken bike joined where they break (drawn at the rider's scale). */
-function wholeBike(b: PropBuilder, x: number, z: number, yaw: number): void {
+export function wholeBike(b: PropBuilder, x: number, z: number, yaw: number): void {
   const scratch = new PropBuilder();
   const halves = bikeHalves(scratch, true);
   const g = scratch.build();

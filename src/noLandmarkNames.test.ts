@@ -31,7 +31,7 @@ const SCANNED = [
   'src/golden',
   'scripts',
 ];
-const SCANNED_FILES = ['src/main.ts', 'src/audioPort.ts'];
+const SCANNED_FILES = ['src/boot.ts', 'src/main.ts', 'src/audioPort.ts'];
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const alt = (words: readonly string[]): string => words.map(escape).join('|');
