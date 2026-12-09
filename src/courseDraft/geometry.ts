@@ -1,6 +1,7 @@
 import type { CoursePoint, TrackSample } from '../track/types';
 import type { Corner } from './corners';
 import type { RoadFile } from './types';
+import { turnGroups } from './conditioning';
 
 interface XY {
   x: number;
@@ -52,8 +53,20 @@ function vertices(road: RoadFile, closed: boolean): Vertex[] {
 }
 
 /** Read original vertices, including the loop seam, before any distance sampling. */
-export function vertexCorners(road: RoadFile, closed: boolean): Corner[] {
+export function vertexCorners(road: RoadFile, closed: boolean, conditioned = false): Corner[] {
   const p = vertices(road, closed);
+  if (conditioned && closed) {
+    const turns = p.map((v, i) =>
+      angle(unit(sub(v, p[(i + p.length - 1) % p.length]!)), unit(sub(p[(i + 1) % p.length]!, v))),
+    );
+    return turnGroups(p, turns, true)
+      .filter((g) => Math.abs(g.turn) >= Math.PI / 3)
+      .map((g) => ({
+        atM: p[g.indices.reduce((a, b) => (Math.abs(turns[a]!) >= Math.abs(turns[b]!) ? a : b))]!.m,
+        turnDeg: (-g.turn * 180) / Math.PI,
+      }))
+      .sort((a, b) => a.atM - b.atM);
+  }
   return p.flatMap((v, i) => {
     if (!closed && (i === 0 || i === p.length - 1)) return [];
     const before = p[(i + p.length - 1) % p.length]!;
@@ -69,7 +82,12 @@ export function vertexCorners(road: RoadFile, closed: boolean): Corner[] {
  * shortened when adjacent vertices leave less room. No circuit closure solver is used.
  * The resulting arc-length coordinate and geometry are scaled together to the real lap length.
  */
-export function compileGeometry(road: RoadFile, closed: boolean, length: number): CompiledGeometry {
+export function compileGeometry(
+  road: RoadFile,
+  closed: boolean,
+  length: number,
+  conditioned = false,
+): CompiledGeometry {
   const p = vertices(road, closed);
   if (
     !closed &&
@@ -89,7 +107,20 @@ export function compileGeometry(road: RoadFile, closed: boolean, length: number)
       unit(sub(p[(i + 1) % p.length]!, v)),
     );
   });
-  const hairpin = turns.find((turn) => Math.abs(turn) >= (170 * Math.PI) / 180);
+  const groups = conditioned && closed ? turnGroups(p, turns, false) : [];
+  const corners = conditioned && closed ? turnGroups(p, turns, true) : [];
+  for (const group of corners) {
+    const room = groups.find((g) => g.indices.includes(group.indices[0]!))!.available;
+    if (
+      Math.abs(group.turn) < (170 * Math.PI) / 180 &&
+      4.5 * Math.abs(Math.tan(group.turn / 2)) > room / 3
+    ) {
+      throw new RangeError('not enough room for separated lanes at this corner');
+    }
+  }
+  const hairpin =
+    turns.find((turn) => Math.abs(turn) >= (170 * Math.PI) / 180) ??
+    corners.find((g) => Math.abs(g.turn) >= (170 * Math.PI) / 180)?.turn;
   const offset = (hairpin === undefined ? 1 : Math.sign(hairpin)) * 4.5;
   const joints = p.map((v, i) => {
     const before = p[(i + p.length - 1) % p.length]!;
@@ -118,7 +149,10 @@ export function compileGeometry(road: RoadFile, closed: boolean, length: number)
       v,
       mul(add(right(incoming), right(outgoing)), offset / (1 + dot(incoming, outgoing))),
     );
-    const available = Math.min(norm(sub(v, before)), norm(sub(after, v)));
+    const group = groups.find((g) => g.indices.includes(i));
+    const available =
+      (group && group.room[group.indices.indexOf(i)]) ??
+      Math.min(norm(sub(v, before)), norm(sub(after, v)));
     if (Math.abs(dot(sub(intersection, v), incoming)) > available / 3) {
       throw new RangeError('not enough room for separated lanes at this corner');
     }
