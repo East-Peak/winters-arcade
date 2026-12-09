@@ -63,10 +63,15 @@ export function randomRiffle(
   });
 }
 
-export type UiSound = 'uiTap' | 'uiConfirm' | 'uiNope';
-export function uiSound(action: 'move' | 'confirm' | 'land', succeeded: boolean): UiSound | null {
+export type UiSound = 'uiTap' | 'uiConfirm' | 'uiNope' | 'uiOption' | 'uiBack' | 'uiRandom';
+export function uiSound(
+  action: 'move' | 'confirm' | 'land' | 'option' | 'back',
+  succeeded: boolean,
+): UiSound | null {
   if (action === 'move') return succeeded ? 'uiTap' : null;
-  return succeeded ? 'uiConfirm' : 'uiNope';
+  if (action === 'option') return succeeded ? 'uiOption' : null;
+  if (action === 'back') return succeeded ? 'uiBack' : null;
+  return succeeded ? (action === 'land' ? 'uiRandom' : 'uiConfirm') : 'uiNope';
 }
 
 export function swipeDirection(dx: number, dy: number): 'left' | 'right' | null {

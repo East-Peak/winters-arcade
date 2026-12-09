@@ -1,3 +1,5 @@
+@import './controls.css';
+
 /* The owner's cream race plate and gold controls, over the game's live course backdrop. */
 #stage .season-screen {
   padding: max(24px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right))
@@ -232,11 +234,6 @@
   flex-wrap: wrap;
   margin: 0;
 }
-#stage .season-card .row .btn {
-  min-height: 44px;
-  font-size: 12px;
-  padding: 8px;
-}
 #stage .season-card .wind-line {
   display: block;
   font-size: 14px;
@@ -463,8 +460,6 @@
   #stage .season-card .feedback-btn,
   .season-screen .club-sponsors-btn {
     min-height: 44px;
-    padding: 4px;
-    font: 700 10px/1.2 var(--text);
     letter-spacing: 0;
   }
   /* Secondary description and wind yield space to the outline and race controls on phones. */
@@ -592,4 +587,17 @@
     padding: 8px;
     font-size: 12px;
   }
+}
+
+/* Screen-reader announcement stays in the picker without adding a layout row. */
+.race-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#stage .season-card .season-help-panel .keys {
+  display: block;
 }

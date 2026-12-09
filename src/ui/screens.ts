@@ -34,6 +34,8 @@ export interface CourseChoice extends CourseRules {
 }
 
 export interface ScreenHandlers {
+  titleEntry?: 'menu' | 'picker';
+  onChangeRace?(): void;
   onUiSound?(sound: UiSound): void;
   /** The courses to pick from, in the order shown. */
   courses: readonly CourseChoice[];
@@ -67,7 +69,7 @@ function shareUrl(): string {
   } catch {
     // A cross-origin parent: definitely framed.
   }
-  return framed ? LINKS.play : location.href;
+  return framed ? LINKS.play : new URL(location.pathname, location.origin).href;
 }
 
 /**
@@ -167,6 +169,7 @@ export interface PauseToggle {
 }
 
 export interface PauseHandlers {
+  onChangeRace?(): void;
   onResume(): void;
   onRestart(): void;
   onQuit(): void;
@@ -244,7 +247,10 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   const { onFeedback } = handlers;
   const feedback = onFeedback ? button(COPY.feedback, gated(onFeedback)) : null;
   feedback?.classList.add('feedback-btn');
-  const buttons = [resume, restart, sound, music, ...optional(feedback), quit];
+  const change = handlers.onChangeRace
+    ? button(COPY.changeRace, gated(handlers.onChangeRace))
+    : null;
+  const buttons = [resume, restart, ...optional(change), sound, music, ...optional(feedback), quit];
   const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
 
   const moveCursor = (step: number): void => {
@@ -371,12 +377,36 @@ export function resultsScreen(
         ? [el('p', 'best', `${best.isNew ? COPY.newBest : COPY.best} ${formatTime(best.seconds)}`)]
         : []),
       board(results),
-      replay,
+      el(
+        'div',
+        'row',
+        replay,
+        ...optional(
+          handlers.onChangeRace
+            ? button(COPY.changeRace, () => {
+                if (gate.open()) handlers.onChangeRace?.();
+              })
+            : null,
+        ),
+      ),
       el('div', 'row', real.register, copyLinkButton(), ...optional(feedbackLink(handlers))),
       real.about,
       real.fine,
     ),
   );
+  listenWhileShown(screen, [
+    [
+      window,
+      'keydown',
+      (event) => {
+        const key = event as KeyboardEvent;
+        if (key.key === 'Escape' && !key.repeat && !key.ctrlKey && !key.metaKey && !key.altKey) {
+          event.preventDefault();
+          handlers.onChangeRace?.();
+        }
+      },
+    ],
+  ]);
   queueMicrotask(() => replay.focus({ preventScroll: true }));
   return screen;
 }

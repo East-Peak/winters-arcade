@@ -8,6 +8,8 @@ const titleScreen = (handlers: ScreenHandlers): HTMLElement => {
   screen.querySelector<HTMLButtonElement>('[data-menu-id="single-race"]')?.click();
   return screen;
 };
+import { COPY } from './copy';
+import { nextScreen } from '../app/screenFlow';
 import { trackKeys, PRESS_SETTLE_MS } from './pressGate';
 
 const game = (picked: CourseId = 'winters'): ScreenHandlers => ({
@@ -358,7 +360,7 @@ it('riffles with ticks for 900ms, lands with confirmation and cancels on manual 
   vi.advanceTimersByTime(900);
   expect(name(s)).toBe('Berkeley Hills');
   expect(sound.mock.calls.filter((c) => c[0] === 'uiTap')).toHaveLength(6);
-  expect(sound).toHaveBeenLastCalledWith('uiConfirm');
+  expect(sound).toHaveBeenLastCalledWith('uiRandom');
   click(s, '.race-random');
   click(s, '[aria-label="Next race"]');
   const manual = name(s);
@@ -420,4 +422,103 @@ it('swipes the card and outline without taking vertical scrolling or button taps
   expect(name(s)).toBe('Sand City Criterium');
   swipe('.race-plate', 40, 0);
   expect(name(s)).toBe('Winters Road Race');
+});
+
+it('lets Escape reach picker and sponsors through the real pause capture listener', async () => {
+  const { listenForPause } = await import('../app/pageEvents');
+  let state: import('../app/screenFlow').ScreenState = 'title';
+  const pause = vi.fn(() => {
+    state = nextScreen(state, state === 'racing' ? 'pause' : 'resume');
+  });
+  const stop = listenForPause(window, () => state, pause);
+  const s = mainTitleScreen(game());
+  document.body.append(s);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  expect(document.activeElement).toBe(s.querySelector('.race-play'));
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  expect(s.classList.contains('menu-visible')).toBe(true);
+  click(s, '.club-sponsors-btn');
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
+  expect(s.querySelector('[role="dialog"]')).toBeNull();
+  expect(pause).not.toHaveBeenCalled();
+  state = 'racing';
+  for (const key of ['p', 'Escape']) {
+    state = 'racing';
+    const event = new KeyboardEvent('keydown', { key, cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(state).toBe('paused');
+  }
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  expect(state).toBe('racing');
+  expect(pause).toHaveBeenCalledTimes(3);
+  stop();
+});
+it('keeps focus on PLAY across playable races and falls back to an announced heading', async () => {
+  const s = mainTitleScreen({ ...game(), titleEntry: 'picker' });
+  document.body.append(s);
+  await Promise.resolve();
+  expect(document.activeElement).toBe(s.querySelector('.race-play'));
+  jump(s, 'berkeley-hills-road-race');
+  expect(document.activeElement).toBe(s.querySelector('.race-play'));
+  jump(s, 'copperopolis-road-race');
+  expect(document.activeElement).toBe(s.querySelector('.race-name'));
+  expect(s.querySelector('.race-announcement')?.textContent).toContain(name(s));
+  expect(s.querySelector('.race-announcement')?.textContent).toContain('COURSE COMING');
+});
+it('shows keyboard help only without touch and opens sponsors from the plate', () => {
+  const s = mainTitleScreen(game());
+  document.body.append(s);
+  expect(s.querySelector('.keys')?.textContent).toBe(COPY.keys);
+  expect(mainTitleScreen({ ...game(), touch: true }).querySelector('.keys')).toBeNull();
+  const rail = s.querySelector<HTMLButtonElement>('button.sponsor-rail')!;
+  expect(rail.getAttribute('aria-haspopup')).toBe('dialog');
+  rail.click();
+  expect(s.classList.contains('sponsors-open')).toBe(true);
+  click(s, '.club-sponsors-close');
+  expect(document.activeElement).toBe(rail);
+  expect(s.classList.contains('sponsors-open')).toBe(false);
+});
+
+it('preserves the equivalent race link when keyboard navigation replaces its plate', () => {
+  const s = titleScreen(game());
+  document.body.append(s);
+  jump(s, 'berkeley-hills-road-race');
+  s.querySelector<HTMLElement>('.race-info')!.focus();
+  jump(s, 'copperopolis-road-race');
+  expect(document.activeElement).toBe(s.querySelector('.race-info'));
+});
+it('returns to the ridden variant and laps even with a different remembered race or URL', async () => {
+  const old = titleScreen(game());
+  jump(old, 'tour-de-nez');
+  history.replaceState(null, '', '?probe&course=berkeley&laps=1');
+  const s = mainTitleScreen({
+    ...game(),
+    titleEntry: 'picker',
+    laps: () => 3,
+    lapsChosen: () => true,
+  });
+  document.body.append(s);
+  await Promise.resolve();
+  expect(name(s)).toBe('Winters Road Race');
+  expect(s.querySelector('[aria-label="3 laps"]')?.getAttribute('aria-pressed')).toBe('true');
+  expect(document.activeElement).toBe(s.querySelector('.race-play'));
+  const variant = mainTitleScreen({ ...game('slice'), titleEntry: 'picker' });
+  expect(variant.querySelector('[data-variant="cantelow"]')?.getAttribute('aria-pressed')).toBe(
+    'true',
+  );
+});
+it('uses option blips for variant/lap changes and a back blip for MENU', () => {
+  const onUiSound = vi.fn();
+  const s = titleScreen({ ...game(), onUiSound });
+  document.body.append(s);
+  onUiSound.mockClear();
+  click(s, '[aria-label="3 laps"]');
+  expect(onUiSound).toHaveBeenLastCalledWith('uiOption');
+  click(s, '[data-variant="cantelow"]');
+  expect(onUiSound).toHaveBeenLastCalledWith('uiOption');
+  click(s, '.race-menu');
+  expect(onUiSound).toHaveBeenLastCalledWith('uiBack');
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isPauseKey, watchPageLeave } from './pageEvents';
+import { consumesPause, isPauseKey, watchPageLeave } from './pageEvents';
 
 const key = (k: string, init: KeyboardEventInit = {}) =>
   new KeyboardEvent('keydown', { key: k, ...init });
@@ -58,4 +58,16 @@ describe('leaving the page', () => {
     window.dispatchEvent(new Event('blur'));
     expect(onLeave).not.toHaveBeenCalled();
   });
+});
+
+it('consumes pause keys only where togglePause acts', () => {
+  for (const state of ['title', 'finishing', 'disqualified', 'podium', 'results'] as const) {
+    expect(consumesPause(state, key('Escape'))).toBe(false);
+    expect(consumesPause(state, key('p'))).toBe(false);
+  }
+  for (const state of ['racing', 'paused'] as const) {
+    expect(consumesPause(state, key('Escape'))).toBe(true);
+    expect(consumesPause(state, key('p'))).toBe(true);
+    expect(consumesPause(state, key('p', { repeat: true }))).toBe(false);
+  }
 });

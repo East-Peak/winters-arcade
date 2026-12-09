@@ -83,15 +83,19 @@ export function seasonTitle(
     storage,
     handlers.selected(),
     handlers.lapsChosen?.() === false ? undefined : handlers.laps?.(),
-    (import.meta.env.DEV || params.has('probe') || params.has('fly')) &&
-      handlers.courses.some((course) => course.id === params.get('course')),
+    handlers.titleEntry === 'picker' ||
+      ((import.meta.env.DEV || params.has('probe') || params.has('fly')) &&
+        handlers.courses.some((course) => course.id === params.get('course'))),
   );
   // Like the game's URL lap choice, the reducer accepts only a lap count this course offers.
-  if (params.has('laps'))
+  if (handlers.titleEntry !== 'picker' && params.has('laps'))
     state = reducePicker(state, { type: 'set-laps', laps: Number(params.get('laps')) }).state;
   const canvas = el('canvas', 'race-outline');
   canvas.setAttribute('role', 'img');
   const plate = el('article', 'race-plate');
+  const announcement = el('span', 'race-announcement');
+  announcement.setAttribute('aria-live', 'polite');
+  announcement.setAttribute('aria-atomic', 'true');
   const count = el('span', 'race-count');
   count.setAttribute('aria-live', 'polite');
   const ticks = el('nav', 'race-ticks');
@@ -125,7 +129,13 @@ export function seasonTitle(
     'details',
     'season-help',
     el('summary', '', COPY.howToPlay),
-    el('div', 'season-help-panel', howto, ...helpExtras),
+    el(
+      'div',
+      'season-help-panel',
+      howto,
+      ...(handlers.touch ? [] : [el('p', 'keys', COPY.keys)]),
+      ...helpExtras,
+    ),
   );
   const card = el(
     'div',
@@ -135,6 +145,7 @@ export function seasonTitle(
     el('div', 'race-stage', canvas, plate),
     navigation,
     ticks,
+    announcement,
     hint,
     el('div', 'season-footer', help, footer),
   );
@@ -223,20 +234,39 @@ export function seasonTitle(
     const focused = plate.contains(document.activeElement) ? document.activeElement : null;
     const variant = focused?.getAttribute('data-variant');
     const label = focused?.getAttribute('aria-label');
+    const wasPlay = focused?.classList.contains('race-play');
+    const linkClass = ['race-info', 'race-register'].find((name) =>
+      focused?.classList.contains(name),
+    );
     if (action.type === 'set-laps' && selectedShape() === 'point-to-point') return;
     const before = state.anchorId;
+    const selection = state.selections[before ?? ''];
     state = reducePicker(state, action).state;
-    const sound = uiSound('move', before !== state.anchorId);
+    const nextSelection = state.selections[state.anchorId ?? ''];
+    const sound =
+      action.type === 'set-variant' || action.type === 'set-laps'
+        ? uiSound(
+            'option',
+            selection?.variant !== nextSelection?.variant ||
+              selection?.laps !== nextSelection?.laps,
+          )
+        : uiSound('move', before !== state.anchorId);
     if (sound) handlers.onUiSound?.(sound);
     savePicker(state, storage);
     render(action.type === 'left' ? -1 : 1, true);
-    if (action.type === 'set-variant' || action.type === 'set-laps') {
-      const replacement = [...plate.querySelectorAll('button')].find((b) =>
-        variant
-          ? b.dataset['variant'] === variant
-          : label && b.getAttribute('aria-label') === label,
+    if (focused) {
+      const replacement = [...plate.querySelectorAll<HTMLElement>('button, a')].find((b) =>
+        wasPlay
+          ? b.classList.contains('race-play')
+          : linkClass
+            ? b.classList.contains(linkClass)
+            : variant
+              ? b.dataset['variant'] === variant
+              : label && b.getAttribute('aria-label') === label,
       );
-      replacement?.focus({ preventScroll: true });
+      (replacement ?? plate.querySelector<HTMLElement>('.race-name'))?.focus({
+        preventScroll: true,
+      });
     }
   }
   function render(direction: -1 | 1, changed: boolean): void {
@@ -313,6 +343,8 @@ export function seasonTitle(
       links,
       controls,
     );
+    plate.querySelector<HTMLElement>('.race-name')!.tabIndex = -1;
+    announcement.textContent = `${race.name}: ${presentation.badge}`;
     const course = option?.courseId;
     if (course) {
       paintCredit(course);
@@ -447,9 +479,15 @@ export function seasonTitle(
     screen,
     (keyboard) => {
       keyboardEntry = keyboard;
+      if (keyboard)
+        (
+          plate.querySelector<HTMLElement>('.race-play') ??
+          plate.querySelector<HTMLElement>('.race-name')
+        )?.focus({ preventScroll: true });
     },
     handlers.onUiSound,
     cancelRiffle,
+    handlers.titleEntry,
   );
   return screen;
 }

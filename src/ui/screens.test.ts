@@ -659,3 +659,48 @@ describe("the title's Sponsors button", () => {
     screen.remove();
   });
 });
+
+it('offers Change race on results by button and Escape', () => {
+  const onChangeRace = vi.fn();
+  const s = resultsScreen(table, { ...handlers(), onChangeRace });
+  document.body.append(s);
+  const change = [...s.querySelectorAll('button')].find((b) => b.textContent === 'Change race')!;
+  expect(change).toBeDefined();
+  vi.advanceTimersByTime(REPLAY_GRACE_MS + 1);
+  change.click();
+  tap('Escape');
+  expect(onChangeRace).toHaveBeenCalledTimes(2);
+  s.remove();
+});
+it('shares the plain game URL without inspection parameters', async () => {
+  history.replaceState(null, '', '/?fly=winters&probe&course=slice&laps=3&inspect=1#debug');
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  const s = resultsScreen(table, handlers());
+  [...s.querySelectorAll('button')].find((b) => b.textContent === COPY.copyLink)!.click();
+  expect(writeText).toHaveBeenCalledWith(location.origin + '/');
+  history.replaceState(null, '', '/');
+});
+
+it('offers Change race beside Resume and Restart in pause', () => {
+  const onChangeRace = vi.fn();
+  const toggle = {
+    label: () => COPY.soundOn,
+    off: () => false,
+    toggle: vi.fn(),
+    subscribe: () => () => {},
+  };
+  const s = pauseScreen({
+    onResume: vi.fn(),
+    onRestart: vi.fn(),
+    onQuit: vi.fn(),
+    onChangeRace,
+    sound: toggle,
+    music: toggle,
+  });
+  vi.advanceTimersByTime(PAUSE_GRACE_MS + 1);
+  const change = [...s.querySelectorAll('button')].find((b) => b.textContent === COPY.changeRace)!;
+  expect(change).toBeDefined();
+  change.click();
+  expect(onChangeRace).toHaveBeenCalledOnce();
+});

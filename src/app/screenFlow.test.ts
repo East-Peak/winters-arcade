@@ -20,6 +20,8 @@ const LEGAL: readonly [ScreenState, ScreenEvent, ScreenState][] = [
   ['paused', 'resume', 'racing'],
   ['paused', 'restart', 'racing'],
   ['paused', 'quit', 'title'],
+  ['paused', 'changeRace', 'title'],
+  ['results', 'changeRace', 'title'],
   ['finishing', 'delayElapsed', 'podium'],
   ['disqualified', 'delayElapsed', 'podium'],
   ['podium', 'podiumDone', 'results'],

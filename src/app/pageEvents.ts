@@ -1,3 +1,25 @@
+import { isRaceScreen, type ScreenState } from './screenFlow';
+
+export function consumesPause(state: ScreenState, event: KeyboardEvent): boolean {
+  return isRaceScreen(state) && isPauseKey(event);
+}
+
+export function listenForPause(
+  win: Window,
+  state: () => ScreenState,
+  toggle: () => void,
+  blocked: () => boolean = () => false,
+): () => void {
+  const onKey = (event: KeyboardEvent): void => {
+    if (blocked() || !consumesPause(state(), event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    toggle();
+  };
+  win.addEventListener('keydown', onKey, true);
+  return () => win.removeEventListener('keydown', onKey, true);
+}
+
 /** Esc or P. A held key repeating, or a chord (Cmd-P prints), is not a pause. */
 export function isPauseKey(event: KeyboardEvent): boolean {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return false;

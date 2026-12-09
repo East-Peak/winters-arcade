@@ -49,7 +49,7 @@ export const LINKS = {
   /** The club that makes this game: its own site. */
   club: 'https://dolcevitacycling.org/',
   /** Where this game lives, for "Copy link" when it runs inside a host frame. */
-  play: 'https://claude.ai/artifact/Kygy26pKv72MUtUdznr6Js',
+  play: 'https://norcalracing.bike/',
 } as const;
 
 /**
@@ -139,6 +139,7 @@ export const COPY = {
   /** The label of the title's lap picker (a circuit can be raced over one, two or three). */
   laps: 'Laps',
   keys: 'A / D steer · W push · S ease off · Space boost · M mute',
+  changeRace: 'Change race',
   replay: 'Race again',
   copyLink: 'Copy link',
   copied: 'Link copied',

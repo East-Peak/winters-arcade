@@ -2110,7 +2110,31 @@ async function runProfile(browser, url, profile) {
     insets = await insetsOf(page);
     await checkScreenFit(page, scope, 'main menu', insets, await fontsReady(page, scope));
     await shot('0-menu');
+    const before = await audioStates(page);
+    ledger.check(
+      !before.includes('running'),
+      scope,
+      'no running AudioContext before tap',
+      `${before.length} created before tap: [${before.join(', ')}] (a closed one is the synth library's import-time probe)`,
+    );
     await page.locator('[data-menu-id="single-race"]').click();
+    await page.waitForTimeout(2000);
+    const unlocked = await audioStates(page);
+    ledger.check(
+      unlocked.includes('running'),
+      scope,
+      'title gesture unlocks audio',
+      unlocked.join(', '),
+    );
+    await page.keyboard.press('Escape');
+    ledger.check(
+      await page.locator('.menu-visible').isVisible(),
+      scope,
+      'picker Escape returns to menu',
+      'capture listener lets title navigation through',
+    );
+    await page.locator('[data-menu-id="single-race"]').click();
+
     const start = page.locator('button.race-play');
     await start.waitFor({ state: 'visible', timeout: 30_000 });
     const fontNote = await fontsReady(page, scope);
@@ -2142,13 +2166,6 @@ async function runProfile(browser, url, profile) {
       [vp.w / 2, vp.h * 0.25],
       [vp.w / 2, vp.h * 0.75],
       'screen',
-    );
-    const before = await audioStates(page);
-    ledger.check(
-      !before.includes('running'),
-      scope,
-      'no running AudioContext before tap',
-      `${before.length} created before tap: [${before.join(', ')}] (a closed one is the synth library's import-time probe)`,
     );
     await shot('1-title');
     if (!playthrough) {
@@ -2252,7 +2269,7 @@ async function runProfile(browser, url, profile) {
     ledger.check(
       after.includes('running'),
       scope,
-      'audio running 2 s after first tap',
+      'race audio running 2 s after PLAY',
       after.length
         ? `${after.length} context(s): [${after.join(', ')}] (autoplay policy: user-gesture-required)`
         : 'NO AudioContext was created',
@@ -2594,9 +2611,38 @@ async function runProfile(browser, url, profile) {
       copyBtn ? `${round(copyBtn.width)}x${round(copyBtn.height)}px` : 'missing',
     );
 
-    // ---- Restart ----
-    const rb = await results.boundingBox();
-    await page.touchscreen.tap(rb.x + rb.width / 2, rb.y + rb.height / 2);
+    // ---- Return to a race ----
+    if (profile.playOutPodium) {
+      const ridden = courseFromProbe(await winters(page));
+      await page.getByRole('button', { name: 'Change race', exact: true }).click();
+      await page.locator('button.race-play').waitFor({ state: 'visible' });
+      ledger.check(
+        !(await page
+          .locator('.season-screen')
+          .evaluate((node) => node.classList.contains('menu-visible'))),
+        scope,
+        'results Change race opens picker',
+        'picker shown without landing menu',
+      );
+      ledger.check(
+        await page.locator('button.race-play').evaluate((node) => node === document.activeElement),
+        scope,
+        'Change race focuses PLAY',
+        'keyboard entry is ready',
+      );
+      await page.locator('button.race-play').click();
+      await page.waitForFunction(() => window.__winters?.mode === 'racing');
+      const returned = courseFromProbe(await winters(page));
+      ledger.check(
+        JSON.stringify(returned) === JSON.stringify(ridden),
+        scope,
+        'Change race preserves the course',
+        `laps ${ridden.laps} -> ${returned.laps}, lap length ${ridden.lapLength} -> ${returned.lapLength}`,
+      );
+    } else {
+      const rb = await results.boundingBox();
+      await page.touchscreen.tap(rb.x + rb.width / 2, rb.y + rb.height / 2);
+    }
     await page.waitForTimeout(300);
     const w1 = await winters(page);
     await sleep(500);
@@ -2634,7 +2680,7 @@ async function runProfile(browser, url, profile) {
     ledger.check(
       again.includes('running'),
       scope,
-      'audio running 2 s after Race again',
+      'audio running 2 s after returning to racing',
       `${again.length} context(s): [${again.join(', ')}]`,
     );
     await shot('5-restarted');

@@ -147,6 +147,8 @@ describe("the landing screen's sponsor plate", () => {
     expect(rail.querySelector('.sponsor-rail-stage')!.getAttribute('style')).toContain(
       `--n: ${tiles.length}`,
     );
-    expect(rail.querySelector('h2')!.textContent).toBe('Dolce Vita Racing sponsors');
+    expect(rail.querySelector('.sponsor-rail-heading')!.textContent).toBe(
+      'Dolce Vita Racing sponsors',
+    );
   });
 });

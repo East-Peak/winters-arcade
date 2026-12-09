@@ -187,12 +187,15 @@ export function createGame(deps: GameDeps): Game {
   /** Take `event` if this screen has a use for it. */
   const move = (event: ScreenEvent): boolean => {
     if (!isLegal(screen, event)) return false;
+    if (screen === 'title') titleSound.cancel();
     screen = nextScreen(screen, event);
     return true;
   };
 
+  const titleSound = createTitleSound(audio);
   const handlers: ScreenHandlers = {
-    onUiSound: createTitleSound(audio),
+    onUiSound: titleSound,
+    onChangeRace: () => quit(true),
     courses: deps.courses,
     selected: () => course,
     laps: () =>
@@ -219,7 +222,8 @@ export function createGame(deps: GameDeps): Game {
   const pauseHandlers: PauseHandlers = {
     onResume: () => game.resume(),
     onRestart: restart,
-    onQuit: quit,
+    onQuit: () => quit(),
+    onChangeRace: () => quit(true),
     ...(deps.onFeedback && { onFeedback: deps.onFeedback }),
     sound: {
       label: () => (audio.muted ? COPY.soundOff : COPY.soundOn),
@@ -303,8 +307,8 @@ export function createGame(deps: GameDeps): Game {
     begin('restart');
   }
 
-  function quit(): void {
-    if (!move('quit')) return;
+  function quit(picker = false): void {
+    if (!move(picker ? 'changeRace' : 'quit')) return;
     cancelPending();
     deps.presenter.cancel('quit');
     release();
@@ -313,7 +317,7 @@ export function createGame(deps: GameDeps): Game {
     race = deps.newRace(windOf(course), wildOf(course));
     shown = race;
     highlightedCourse = course;
-    view.title(handlers);
+    view.title({ ...handlers, titleEntry: picker ? 'picker' : 'menu' });
   }
 
   /** The player's time on this course goes in the book; null if they did not finish. */

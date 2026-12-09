@@ -7,14 +7,23 @@
 import { claimPlayback } from './session';
 import type * as ToneModule from 'tone';
 import type { Backend } from './engine';
-import type { OneShot, OneShotNote, VoiceName } from './oneshots';
+import { ducksMusic, type OneShot, type OneShotNote, type VoiceName } from './oneshots';
 import { heartPair } from './heartbeat';
 import { claimVoice, startTracker } from './voicePool';
 import { noteToMidi, midiToFreq, type Layers, type ScoreEvent } from './score';
 import { TUNES, type Tune, type TuneId } from './tune';
 
 type Tone = typeof ToneModule;
-type Voice = ToneModule.FMSynth | ToneModule.MembraneSynth;
+type Voice = ToneModule.FMSynth | ToneModule.MembraneSynth | ToneModule.Synth;
+type UiVoice = Extract<VoiceName, `ui${string}`>;
+const UI_VOICES: Record<UiVoice, { wave: 'sine' | 'triangle'; db: number }> = {
+  uiMoveVoice: { wave: 'sine', db: -20 },
+  uiOptionVoice: { wave: 'triangle', db: -18 },
+  uiConfirmVoice: { wave: 'triangle', db: -16 },
+  uiBackVoice: { wave: 'triangle', db: -20 },
+  uiNopeVoice: { wave: 'sine', db: -22 },
+  uiRandomVoice: { wave: 'triangle', db: -18 },
+};
 
 const MASTER_DB = -10;
 const LIMITER_DB = -1;
@@ -288,7 +297,7 @@ const KITS: Record<TuneId, Kit> = {
 
 /** One-shot voice -> FM patch (peep is a whistle without the vibrato) and polyphony. */
 const VOICES: Record<
-  Exclude<VoiceName, 'thump'>,
+  Exclude<VoiceName, 'thump' | UiVoice>,
   { patch: keyof typeof FM_PATCHES; count: number; vibrato?: boolean }
 > = {
   whistle: { patch: 'whistle', count: 1, vibrato: true },
@@ -561,7 +570,7 @@ class ToneBackend implements Backend {
     if (shot.notes.some((n) => CUE_VOICES.has(n.voice))) this.ramp(this.cueBus.gain, 1);
     const t0 = this.t.immediate() + SHOT_DELAY;
     for (const note of shot.notes) this.voice(note, t0 + note.at);
-    if (shot.duration > 0) {
+    if (shot.duration > 0 && ducksMusic(shot.name)) {
       const end = t0 + shot.duration;
       const g = this.duck.gain;
       g.cancelAndHoldAtTime(t0);
@@ -675,7 +684,25 @@ class ToneBackend implements Backend {
       thump.connect(this.shots);
       return [thump];
     }
-    const spec = VOICES[name];
+    if (name in UI_VOICES) {
+      const spec = UI_VOICES[name as UiVoice];
+      return Array.from({ length: 3 }, () => {
+        const envelope = { attack: 0.003, decay: 0.02, sustain: 0.5, release: 0.008 };
+        const voice =
+          name === 'uiMoveVoice'
+            ? new this.t.FMSynth({
+                oscillator: { type: 'sine' },
+                harmonicity: 3,
+                modulationIndex: 2,
+                envelope,
+                modulationEnvelope: envelope,
+                volume: spec.db,
+              })
+            : new this.t.Synth({ oscillator: { type: spec.wave }, envelope, volume: spec.db });
+        return this.own(voice).connect(this.shots);
+      });
+    }
+    const spec = VOICES[name as Exclude<VoiceName, 'thump' | UiVoice>];
     let dest: ToneModule.ToneAudioNode = CUE_VOICES.has(name) ? this.cueBus : this.shots;
     if (spec.vibrato) {
       // A quick wobble on the pitch is what makes it a whistle and not a sine beep.

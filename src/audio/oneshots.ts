@@ -18,6 +18,9 @@ export type AudioEventName =
   | 'uiTap'
   | 'uiConfirm'
   | 'uiNope'
+  | 'uiOption'
+  | 'uiBack'
+  | 'uiRandom'
   | 'quack'
   | 'engine';
 
@@ -32,7 +35,13 @@ export type VoiceName =
   | 'thump'
   | 'bell'
   | 'quack'
-  | 'churn';
+  | 'churn'
+  | 'uiMoveVoice'
+  | 'uiOptionVoice'
+  | 'uiConfirmVoice'
+  | 'uiBackVoice'
+  | 'uiNopeVoice'
+  | 'uiRandomVoice';
 
 export interface OneShotNote {
   voice: VoiceName;
@@ -67,6 +76,9 @@ export const ONE_SHOT_NAMES: readonly AudioEventName[] = [
   'uiTap',
   'uiConfirm',
   'uiNope',
+  'uiOption',
+  'uiBack',
+  'uiRandom',
   'quack',
   'engine',
 ];
@@ -104,9 +116,16 @@ const BUILDERS: Record<AudioEventName, Build> = {
     fx('brass', 0.64, 330, 0.7, 180),
   ],
   sittingIn: (key) => [keyed('pad', 0, 2, 0.16, key), keyed('pad', 0.14, 4, 0.22, key)],
-  uiTap: () => [fx('click', 0, 1800, 0.02)],
-  uiConfirm: () => [fx('chirp', 0, 660, 0.07), fx('chirp', 0.07, 990, 0.1)],
-  uiNope: () => [fx('thump', 0, 110, 0.12, 65)],
+  uiTap: () => [fx('uiMoveVoice', 0, 1800, 0.02)],
+  uiConfirm: () => [fx('uiConfirmVoice', 0, 660, 0.07), fx('uiConfirmVoice', 0.07, 990, 0.1)],
+  uiNope: () => [fx('uiNopeVoice', 0, 110, 0.09, 65)],
+  uiOption: () => [fx('uiOptionVoice', 0, 660, 0.035)],
+  uiBack: () => [fx('uiBackVoice', 0, 660, 0.08, 440)],
+  uiRandom: () => [
+    fx('uiRandomVoice', 0, 660, 0.045),
+    fx('uiRandomVoice', 0.045, 880, 0.045),
+    fx('uiRandomVoice', 0.09, 1320, 0.09),
+  ],
   // The press at empty, version one: a nasal "qua-ack", two quick downward glides.
   quack: () => [fx('quack', 0, 560, 0.07, 400), fx('quack', 0.08, 470, 0.15, 230)],
   // Version two: an engine sputtering out of gas. Uneven pops (two and three together, then a
@@ -122,6 +141,10 @@ const BUILDERS: Record<AudioEventName, Build> = {
     fx('churn', 0.96, 128, 0.3, 44),
   ],
 };
+
+export function ducksMusic(name: AudioEventName): boolean {
+  return !name.startsWith('ui');
+}
 
 export function oneShot(name: AudioEventName, key: number): OneShot {
   const notes = BUILDERS[name](key);

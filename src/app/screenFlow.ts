@@ -26,6 +26,7 @@ export const SCREEN_EVENTS = [
   'restart',
   /** From the pause menu: back to the title. */
   'quit',
+  'changeRace',
   'finished',
   'disqualified',
   'delayElapsed',
@@ -38,11 +39,11 @@ export const TRANSITIONS: Readonly<
 > = {
   title: { start: 'racing' },
   racing: { pause: 'paused', finished: 'finishing', disqualified: 'disqualified' },
-  paused: { resume: 'racing', restart: 'racing', quit: 'title' },
+  paused: { resume: 'racing', restart: 'racing', quit: 'title', changeRace: 'title' },
   finishing: { delayElapsed: 'podium' },
   disqualified: { delayElapsed: 'podium' },
   podium: { podiumDone: 'results' },
-  results: { start: 'racing' },
+  results: { start: 'racing', changeRace: 'title' },
 };
 
 /** Does `event` mean anything on this screen? */

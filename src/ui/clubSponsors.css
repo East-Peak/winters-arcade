@@ -171,3 +171,10 @@
     animation-timing-function: step-end;
   }
 }
+
+.sponsors-open .sponsor-rail-stage .club-sponsors-tile {
+  animation-play-state: paused;
+}
+.sponsor-rail {
+  cursor: pointer;
+}

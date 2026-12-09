@@ -1,0 +1,146 @@
+/* Landing and picker controls share one construction. Racing screens do not use it. */
+.season-screen {
+  --control-height: 44px;
+  --control-border: 3px;
+  --control-radius: 6px;
+  --control-shadow: 0 4px 0 var(--ink);
+  --control-padding: 8px 12px;
+  --control-font: 14px/1.1 var(--display);
+  --plate-radius: 10px;
+  --plate-shadow: 0 5px 0 var(--ink);
+}
+#stage
+  .season-screen
+  :is(.season-card, .club-sponsors-dim)
+  :is(button, a):is(
+    .btn,
+    .race-play,
+    .variant,
+    .lap-choice,
+    .race-random,
+    .race-menu,
+    .race-info,
+    .race-register,
+    .club-sponsors-btn,
+    .club-sponsors-close
+  ) {
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  border: var(--control-border) solid var(--ink);
+  border-radius: var(--control-radius);
+  box-shadow: var(--control-shadow);
+  padding: var(--control-padding);
+  font: var(--control-font);
+  letter-spacing: 0;
+  text-decoration: none;
+  background: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+#stage
+  .season-screen
+  :is(.season-card, .club-sponsors-dim)
+  :is(button, a):is(
+    .btn,
+    .race-play,
+    .variant,
+    .lap-choice,
+    .race-random,
+    .race-menu,
+    .race-info,
+    .race-register,
+    .club-sponsors-btn,
+    .club-sponsors-close,
+    .race-arrow
+  ):active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+#stage .season-screen :is(.season-card, .club-sponsors-dim) button.race-play {
+  font: 24px/1.1 var(--display);
+  background: var(--gold);
+}
+#stage
+  .season-screen
+  :is(.season-card, .club-sponsors-dim)
+  :is(.variant, .lap-choice)[aria-pressed='true'] {
+  background: var(--gold);
+}
+#stage .season-screen :is(.season-card, .club-sponsors-dim) a:is(.btn.link, .race-register) {
+  background: var(--hot);
+  color: var(--ink);
+}
+#stage
+  .season-screen
+  :is(.season-card, .club-sponsors-dim)
+  button:is(.feedback-btn, .club-sponsors-btn) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--paper);
+}
+#stage .season-screen :is(.season-card, .club-sponsors-dim) .race-arrow {
+  box-sizing: border-box;
+  border: var(--control-border) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--control-shadow);
+  background: var(--paper);
+  color: var(--ink);
+}
+#stage
+  .season-screen
+  :is(.season-card, .club-sponsors-dim)
+  :is(button, a, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+#stage .season-screen :is(.season-card, .club-sponsors-dim) :is(.race-plate, .sponsor-rail),
+#stage .season-screen.menu-visible .season-card .presenter-link {
+  border: 3px solid var(--ink);
+  border-radius: var(--plate-radius);
+  box-shadow: var(--plate-shadow);
+}
+#stage .season-screen .race-badge {
+  background: var(--ink);
+  color: var(--paper);
+}
+#stage .season-screen .coming .race-badge {
+  background: var(--hot);
+  color: var(--ink);
+}
+#stage .season-screen .bring-back .race-badge {
+  background: var(--prime);
+  color: var(--ink);
+}
+/* Keep the hidden footer action hidden whenever its desktop plate is showing. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  #stage .season-screen.menu-visible .season-card button.club-sponsors-btn {
+    display: none;
+  }
+}
+@media (max-width: 600px), (max-height: 480px) {
+  .season-screen {
+    --control-font: 700 12px/1.1 var(--text);
+  }
+  #stage .season-screen :is(.season-card, .club-sponsors-dim) button.race-play {
+    font-size: 20px;
+  }
+  /* Content-sized variants must not squeeze the common padding into a 54px box. */
+  #stage .season-screen .race-options button {
+    flex: 0 0 auto;
+    min-width: 44px;
+  }
+}
+/* The first label has its own width; JAN starts after it even on the fitted desktop row. */
+@media (min-width: 901px) and (min-height: 481px) and (hover: hover) and (pointer: fine) {
+  #stage .season-screen .race-tick:first-child {
+    flex: 0 0 64px;
+  }
+}
+/* The old title's help toggle has no place here: the footer's How to play replaces it. */
+#stage .season-screen .season-card > .howto-toggle {
+  display: none !important;
+}

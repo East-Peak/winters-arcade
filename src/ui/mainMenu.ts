@@ -11,8 +11,10 @@ export function mountMainMenu(
   onOpen: (keyboard: boolean) => void,
   onSound?: (sound: UiSound) => void,
   onBack?: () => void,
+  entry: 'menu' | 'picker' = 'menu',
 ): void {
   let state = createMenu();
+  if (entry === 'picker') state = reduceMenu(state, { type: 'select' });
   const card = screen.querySelector<HTMLElement>('.season-card')!;
   const pickerParts = [...card.children].filter((child) =>
     child.matches('.race-stage,.race-navigation,.race-ticks,.race-key-hint'),
@@ -68,7 +70,9 @@ export function mountMainMenu(
         ? uiSound('confirm', state.view === 'picker')
         : action.type === 'move'
           ? uiSound('move', selected !== state.selected)
-          : null;
+          : action.type === 'back' && before === 'picker'
+            ? uiSound('back', true)
+            : null;
     if (sound) onSound?.(sound);
     if (action.type === 'back') onBack?.();
     paint();
@@ -118,4 +122,8 @@ export function mountMainMenu(
     else window.removeEventListener('keydown', onKey);
   });
   paint();
+  if (entry === 'picker')
+    queueMicrotask(() => {
+      if (screen.isConnected) onOpen(true);
+    });
 }

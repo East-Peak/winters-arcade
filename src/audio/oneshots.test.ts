@@ -22,6 +22,9 @@ describe('oneShot', () => {
         'sittingIn',
         'uiTap',
         'uiConfirm',
+        'uiOption',
+        'uiBack',
+        'uiRandom',
         'uiNope',
       ].sort(),
     );

@@ -15,6 +15,9 @@ export type SoundName =
   | 'uiTap'
   | 'uiConfirm'
   | 'uiNope'
+  | 'uiOption'
+  | 'uiBack'
+  | 'uiRandom'
   /** The press at empty: a duck's quack. */
   | 'quack'
   /** The press at empty: an engine that will not turn over. */

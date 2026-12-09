@@ -55,7 +55,7 @@ export function createStageView(parts: StageViewParts): GameView {
   /** The thumb controls and the pause button are for a race that is running. */
   const thumbs = (on: boolean): void => {
     touch.setVisible(on && touchDevice);
-    pauseButton.setVisible(on && touchDevice);
+    pauseButton.setVisible(on);
   };
 
   return {

@@ -80,7 +80,7 @@ it('maps actions to tick, confirm, nope or silence', () => {
   expect(uiSound('move', false)).toBeNull();
   expect(uiSound('confirm', true)).toBe('uiConfirm');
   expect(uiSound('confirm', false)).toBe('uiNope');
-  expect(uiSound('land', true)).toBe('uiConfirm');
+  expect(uiSound('land', true)).toBe('uiRandom');
 });
 it('accepts only horizontal swipes at least 40 px long', () => {
   expect(swipeDirection(-40, 5)).toBe('right');
@@ -97,4 +97,11 @@ it('handles a two-race calendar without repeats or a stalled sequence', () => {
   expect(steps.length).toBeLessThanOrEqual(10);
   expect(steps.at(-1)!.id).not.toBe(state.anchorId);
   expect(steps.every((step, i) => step.id !== (i ? steps[i - 1]!.id : state.anchorId))).toBe(true);
+});
+
+it('maps option, back and random landing to distinct sounds', () => {
+  expect(uiSound('option', true)).toBe('uiOption');
+  expect(uiSound('option', false)).toBeNull();
+  expect(uiSound('back', true)).toBe('uiBack');
+  expect(uiSound('land', true)).toBe('uiRandom');
 });

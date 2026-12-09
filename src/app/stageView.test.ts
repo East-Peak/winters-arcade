@@ -104,11 +104,11 @@ describe('the stage as the game changes screen', () => {
     expect(calls.hudReset).toHaveBeenCalledTimes(2);
   });
 
-  it('on a desktop there are no thumbs and no pause button', () => {
+  it('on a desktop there are no thumbs but the pause button is visible', () => {
     const { view, calls } = rig(false);
     view.race();
     expect(calls.touch).toHaveBeenLastCalledWith(false);
-    expect(calls.pause).toHaveBeenLastCalledWith(false);
+    expect(calls.pause).toHaveBeenLastCalledWith(true);
   });
 
   it('the pause menu goes over the race (the HUD stays), and the thumbs let go', () => {

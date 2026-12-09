@@ -53,17 +53,28 @@ export function mountClubSponsors(mount: HTMLElement): ClubSponsors {
   button.setAttribute('aria-expanded', 'false');
   mount.append(button);
   let dim: HTMLElement | null = null;
+  const screen = mount.closest<HTMLElement>('.season-screen') ?? mount;
+  let opener: HTMLElement = button;
 
   const close = (): void => {
     if (!dim) return;
     dim.remove();
     dim = null;
     button.setAttribute('aria-expanded', 'false');
-    button.focus({ preventScroll: true });
+    screen.classList.remove('sponsors-open');
+    screen.querySelector('.sponsor-rail')?.setAttribute('aria-expanded', 'false');
+    opener.focus({ preventScroll: true });
   };
 
   const open = (): void => {
     if (dim) return;
+    opener =
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.matches('.sponsor-rail')
+        ? document.activeElement
+        : button;
+    screen.classList.add('sponsors-open');
+    screen.querySelector('.sponsor-rail')?.setAttribute('aria-expanded', 'true');
     const heading = el('h2', 'club-sponsors-heading', COPY.clubSponsors(roster.presenter));
     heading.id = 'club-sponsors-heading';
     const closeButton = el('button', 'club-sponsors-close', COPY.close);
@@ -142,11 +153,18 @@ export function sponsorRail(): HTMLElement {
   const stage = el('div', 'sponsor-rail-stage', ...tiles);
   stage.style.setProperty('--n', String(tiles.length));
   const rail = el(
-    'aside',
+    'button',
     'sponsor-rail',
-    el('h2', 'sponsor-rail-heading', COPY.clubSponsors(roster.presenter)),
+    el('span', 'sponsor-rail-heading', COPY.clubSponsors(roster.presenter)),
     stage,
   );
+  rail.type = 'button';
+  rail.setAttribute('aria-haspopup', 'dialog');
+  rail.setAttribute('aria-expanded', 'false');
+  rail.addEventListener('click', () => {
+    rail.focus({ preventScroll: true });
+    rail.closest('.season-screen')?.querySelector<HTMLButtonElement>('.club-sponsors-btn')?.click();
+  });
   rail.setAttribute('aria-label', COPY.clubSponsors(roster.presenter));
   return rail;
 }

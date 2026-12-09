@@ -1123,3 +1123,35 @@ it('checks lap settings against the highlighted course before the preview timer 
   handlers.screen?.onLaps?.(2);
   expect(log).not.toContain('laps:2');
 });
+
+it('returns from pause to the picker with the ridden course and laps', () => {
+  const r = rig();
+  r.game.showTitle();
+  r.game.start();
+  const course = r.game.course,
+    laps = r.game.laps;
+  r.game.pause();
+  r.handlers.pause?.onChangeRace?.();
+  expect(r.game.screen).toBe('title');
+  expect(r.handlers.screen?.titleEntry).toBe('picker');
+  expect(r.handlers.screen?.selected()).toBe(course);
+  expect(r.handlers.screen?.laps?.()).toBe(laps);
+});
+
+it('returns from results to the picker, while Quit returns to the landing menu', () => {
+  const r = rig();
+  r.game.showTitle();
+  r.game.start();
+  r.script({ phase: 'finished' });
+  r.game.step(steady);
+  r.fire(RESULTS_DELAY_MS);
+  r.handlers.podiumDone?.();
+  r.handlers.screen?.onChangeRace?.();
+  expect(r.game.screen).toBe('title');
+  expect(r.handlers.screen?.titleEntry).toBe('picker');
+  r.script({});
+  r.game.start();
+  r.game.pause();
+  r.handlers.pause?.onQuit();
+  expect(r.handlers.screen?.titleEntry).toBe('menu');
+});
