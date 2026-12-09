@@ -4,7 +4,6 @@ import {
   type GlassesStyle,
   type FacialHair,
 } from './riderAppearance';
-import { SKIN_TONES, HAIR_COLORS } from './riderAppearance';
 import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Ray, Vector3 } from 'three';
 import { ACTOR_SCALE } from './actors';
 import { DEFAULT_STYLE } from './look';
@@ -779,11 +778,11 @@ export function lookOf(shirt: number, variant = 0): Look {
     facialHair: appearance.facialHair,
     frame: appearanceFrame(appearance, SHIRTS[k]!),
     lens: appearance.lens,
-    skin: SKIN_TONES[(((shirt * 3) % SKIN_TONES.length) + SKIN_TONES.length) % SKIN_TONES.length]!,
+    skin: appearance.skin,
     jersey: SHIRTS[k] as number,
     trousers: k % 2 === 0 ? PROP.jeans : PROP.shorts,
     long: k % 2 === 0,
-    hair: HAIR_COLORS[k % HAIR_COLORS.length]!,
+    hair: appearance.hair,
     ...(k % 3 === 2 ? { longHair: true } : {}),
     shoe: [0x3a3d42, PROP_WHITE_SHOE, 0x855737, 0xb34738][k % 4]!,
     face: k % 3,

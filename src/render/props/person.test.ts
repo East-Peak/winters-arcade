@@ -117,10 +117,10 @@ describe("the roadside person stands in the riders' cast", () => {
     }
   });
 
-  it("comes in six looks: six skins, six hair colors, a cap on one in three (the build is the place's)", () => {
+  it('comes in six clothing looks with weighted skin/hair and a cap on one in three', () => {
     const looks = Array.from({ length: 6 }, (_, k) => lookOf(k));
-    expect(new Set(looks.map((l) => l.skin)).size).toBe(6);
-    expect(new Set(looks.map((l) => l.hair)).size).toBe(6);
+    expect(new Set(looks.map((l) => l.skin)).size).toBeGreaterThanOrEqual(2);
+    expect(new Set(looks.map((l) => l.hair)).size).toBeGreaterThanOrEqual(2);
     expect(looks.filter((l) => l.cap !== undefined)).toHaveLength(2);
     expect(looks.map((l) => l.jersey)).toEqual([...SHIRTS]);
   });

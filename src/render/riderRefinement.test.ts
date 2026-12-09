@@ -138,3 +138,36 @@ it('keeps palms above the hoods and both lever blades visible from either front 
       expect(hits[0]!.point.distanceTo(target)).toBeLessThan(0.03);
     }
 });
+
+it('rounds the rear bib-to-thigh profile without an inward notch at the hip', () => {
+  const a = createRider(kit, false, 'round', 0.5);
+  a.root.updateMatrixWorld(true);
+  const meshes = [
+    a.joints!.body,
+    ...a.joints!.hips.map((h) => h.children[0] as import('three').Mesh),
+  ];
+  const triangles = meshes.flatMap((mesh) => {
+    const g = mesh.geometry,
+      p = g.getAttribute('position'),
+      ix = g.index!;
+    const vertices = Array.from({ length: p.count }, (_, i) =>
+      a.lean.worldToLocal(mesh.localToWorld(new Vector3().fromBufferAttribute(p, i))),
+    );
+    return Array.from({ length: ix.count / 3 }, (_, i) =>
+      [0, 1, 2].map((k) => vertices[ix.getX(i * 3 + k)]!),
+    );
+  });
+  const rearAt = (y: number) =>
+    Math.max(
+      ...triangles.flatMap((vs) =>
+        vs.flatMap((v, i) => {
+          const w = vs[(i + 1) % 3]!;
+          if ((v.y - y) * (w.y - y) > 0 || Math.abs(w.y - v.y) < 1e-8) return [];
+          return [v.z + ((w.z - v.z) * (y - v.y)) / (w.y - v.y)];
+        }),
+      ),
+    );
+  const hip = a.lean.worldToLocal(a.joints!.hips[0].getWorldPosition(new Vector3())).y;
+  for (let y = hip - 0.04; y <= hip + 0.08; y += 0.005)
+    expect((rearAt(y - 0.025) + rearAt(y + 0.025)) / 2 - rearAt(y)).toBeLessThanOrEqual(0.004);
+});

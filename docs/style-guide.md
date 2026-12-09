@@ -35,6 +35,15 @@ hips and glutes, then mid-thigh, then calf, then knee, then ankle.
 - Helmet: rounded, a few large vents, front edge just above the brows, sides
   to the top of the ears, straps. No pointed tail.
 - Glasses: seeded wrap shield, half-frame sport pair, rimless shield or square retro frame; coordinated black, white, accent or gray frames, smoke/blue/rose/light-gray lenses, about 10% bare eyes. Facial hair about 30%: about 15% chevron or handlebar mustaches, with separate stubble and beard options in hair color.
+- Seeded variety: all eight skin tones remain available. Fair, light and light-tan
+  total 75%, medium/olive 15%, darker tones 10%; flat color includes natural tan
+  variation without freckles. Hair: brown and dark brown 30% each, black 20%,
+  blond 10%, red and gray 5% each. `CAST_WEIGHTS` is the shared, tunable
+  art-direction table for riders and roadside people, not a demographic estimate.
+  Canonical roster allocation and 10,000 hashed identities stay within three
+  percentage points of those targets. A twelve-rider field has at least two skin
+  tones; no four-tone or evenly spread palette requirement. Canonical identity
+  colors persist when field size or grid order changes.
 - Bars: narrow, clearly narrower than the shoulders, hoods turned inward,
   forearms close together.
 - Hoods: low and short, in line with the bar top; the reference picture's hoods are too tall.

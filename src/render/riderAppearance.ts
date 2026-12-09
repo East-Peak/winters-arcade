@@ -3,6 +3,36 @@ export const SKIN_TONES = [
   0xf3d6c4, 0xe7b99a, 0xd5a17b, 0xba8059, 0x96613f, 0x75492f, 0x543323, 0x362219,
 ] as const;
 export const HAIR_COLORS = [0x191719, 0x35251e, 0x68452e, 0xc7a15c, 0x984825, 0xaaa7a0] as const;
+/** Tunable art-direction choice for the race and roadside cast, not demographic data.
+ * Skin: fair/light/light-tan 75%, medium/olive 15%, darker tones 10%.
+ * Hair: black, dark brown, brown, blond, red, gray (palette order).
+ */
+export const CAST_WEIGHTS = {
+  skin: [25, 25, 25, 10, 5, 5, 3, 2],
+  hair: [20, 30, 30, 10, 5, 5],
+} as const;
+
+function weightedSlot(hash: number, weights: readonly number[]): number {
+  let roll = hash % weights.reduce((sum, weight) => sum + weight, 0);
+  for (let i = 0; i < weights.length; i++) {
+    roll -= weights[i]!;
+    if (roll < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+/** Largest-remainder allocation keeps a small canonical pool near the same weights. */
+function paletteSlots(size: number, weights: readonly number[]): number[] {
+  const exact = weights.map((weight) => (size * weight) / 100);
+  const slots = exact.map(Math.floor);
+  const order = weights
+    .map((_, i) => i)
+    .sort((a, b) => exact[b]! - slots[b]! - (exact[a]! - slots[a]!) || a - b);
+  const remaining = size - slots.reduce((sum, count) => sum + count, 0);
+  for (let i = 0; i < remaining; i++) slots[order[i]!]!++;
+  return slots;
+}
+
 export const LENS_TINTS = [
   { top: 0x263444, bottom: 0x29262a, frame: 0x14141a },
   { top: 0x2868a0, bottom: 0x5089af, frame: 0x14141a },
@@ -53,8 +83,8 @@ export function appearanceFor(id: string): RiderAppearance {
     glasses: pick('bare-eyes', 10) === 0 ? 'none' : GLASSES_STYLES[pick('glasses', 4)]!,
     frame: (['black', 'white', 'accent', 'gray'] as const)[pick('frame', 4)]!,
     facialHair,
-    skin: SKIN_TONES[pick('skin', SKIN_TONES.length)]!,
-    hair: HAIR_COLORS[hair % HAIR_COLORS.length]!,
+    skin: SKIN_TONES[weightedSlot(appearanceHash(`${id}/skin`), CAST_WEIGHTS.skin)]!,
+    hair: HAIR_COLORS[weightedSlot(appearanceHash(`${id}/hair`), CAST_WEIGHTS.hair)]!,
     hairShape: hair === 6 ? 'none' : pick('shape', 3) === 0 ? 'bun' : 'short',
     beard: facialHair === 'beard',
     lens: pick('lens', LENS_TINTS.length),
@@ -64,12 +94,9 @@ export function appearanceFor(id: string): RiderAppearance {
   };
 }
 
-/**
- * Balance once for a canonical identity pool, then reuse its map in every race/field size.
- * Stable hash order (with code-unit tie break), never race/grid order. Overfull colors spill
- * cyclically to the next free palette slot; all other appearance choices remain identity hashes.
- * For the game's 20 identities, at most three of each skin/hair slot means ANY twelve have
- * at least four skin tones and three visible hair colors, even counting the hidden-hair slot.
+/** Allocate weighted colors once for the canonical identity pool, then reuse its map.
+ * Stable hash order and largest-remainder quotas avoid grid-order changes and uniform
+ * palette rebalancing. Twelve riders have at least two tones; accessories repair separately.
  */
 export function appearanceForField(
   ids: readonly string[],
@@ -78,34 +105,24 @@ export function appearanceForField(
   const unique = [...new Set(ids)].sort(
     (a, b) => appearanceHash(a) - appearanceHash(b) || (a < b ? -1 : a > b ? 1 : 0),
   );
-  const skinCounts = SKIN_TONES.map(() => 0);
-  const hairCounts = Array.from({ length: 7 }, () => 0);
-  const slot = (initial: number, counts: number[]): number => {
-    let index = initial;
-    const cap = Math.ceil(unique.length / counts.length);
-    while (counts[index]! >= cap) index = (index + 1) % counts.length;
-    counts[index]!++;
+  const missing = unique.filter((id) => !base?.has(id));
+  const skinSlots = paletteSlots(missing.length, CAST_WEIGHTS.skin);
+  const hairSlots = paletteSlots(missing.length, CAST_WEIGHTS.hair);
+  const take = (id: string, part: string, slots: number[]): number => {
+    const index = weightedSlot(appearanceHash(`${id}/${part}`), slots);
+    slots[index]!--;
     return index;
   };
   const result = new Map<string, RiderAppearance>(
     unique.map((id) => {
       const existing = base?.get(id);
-      if (existing) return [id, existing] as const;
-      const look = base?.get(id) ?? appearanceFor(id);
-      const skin = slot(SKIN_TONES.indexOf(look.skin as (typeof SKIN_TONES)[number]), skinCounts);
-      const hair = slot(
-        look.hairShape === 'none'
-          ? 6
-          : HAIR_COLORS.indexOf(look.hair as (typeof HAIR_COLORS)[number]),
-        hairCounts,
-      );
+      if (existing) return [id, existing];
       return [
         id,
         {
-          ...look,
-          skin: base?.get(id)?.skin ?? SKIN_TONES[skin]!,
-          hair: base?.get(id)?.hair ?? HAIR_COLORS[hair % 6]!,
-          hairShape: hair === 6 ? 'none' : look.hairShape === 'none' ? 'short' : look.hairShape,
+          ...appearanceFor(id),
+          skin: SKIN_TONES[take(id, 'skin', skinSlots)]!,
+          hair: HAIR_COLORS[take(id, 'hair', hairSlots)]!,
         },
       ];
     }),

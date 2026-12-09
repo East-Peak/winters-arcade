@@ -1403,17 +1403,19 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
     };
   };
   const T = TORSO;
+  // The stylized thighs need a longer rounded glute transition and a hem that follows it.
+  const seat = 0.04 * rig.style;
   lump.loft(
     thin(
       [
-        ring(-0.08, 0, 0, -0.006, kit.shorts),
-        ring(-0.074, 0.105, 0.04, -0.006, kit.shorts),
-        ring(-0.065, 0.13, 0.065, -0.012, kit.shorts, -8),
-        ring(-0.049, 0.145, 0.09, -0.006, kit.shorts, -8),
+        ring(-0.08 - seat, 0, 0, -0.006, kit.shorts),
+        ring(-0.074 - seat * 0.89, 0.105, 0.04, -0.006, kit.shorts),
+        ring(-0.065 - seat * 0.57, 0.13, 0.065, -0.012, kit.shorts, -8),
+        ring(-0.049 - seat * 0.7, 0.145, 0.09, -0.006, kit.shorts, -8),
         // One tilted seam drops over the lower back, higher at the front of the bibs.
         // Duplicated rings give a crisp color boundary without a stepped silhouette.
-        ring(-0.035, 0.15, 0.108, -0.006, kit.shorts, -8),
-        ring(-0.035, 0.15, 0.108, -0.006, jersey, -8),
+        ring(-0.035 - seat * 0.8, 0.15, 0.108, -0.006, kit.shorts, -8),
+        ring(-0.035 - seat * 0.8, 0.15, 0.108, -0.006, jersey, -8),
         ...(!d.sides ? [ring(-0.006, 0.149, 0.117, -0.004, jersey, -4)] : []),
         ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], jersey, T[2]![4]),
         ...(d.sides ? [ring(0.07, 0.143, 0.109, 0, jersey, 1.5)] : []),
