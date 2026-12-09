@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "santa-cruz-classic-criterium",
+  "biome": "city-streets",
+  "season": "unknown",
+  "lengthM": 1305,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 1305,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.1,
+    "sun": 0.955,
+    "elevationDeg": null,
+    "azimuthDeg": null,
+    "windMph": null
+  }
+}

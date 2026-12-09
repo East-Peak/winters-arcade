@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "winters-criterium",
+  "biome": "city-streets",
+  "season": "unknown",
+  "lengthM": 915,
+  "stretches": [
+    {
+      "fromM": 0,
+      "toM": 915,
+      "biome": "city-streets",
+      "density": 0,
+      "crops": false,
+      "orchard": 0
+    }
+  ],
+  "water": [],
+  "sky": {
+    "haze": 0.1,
+    "sun": 0.955,
+    "elevationDeg": null,
+    "azimuthDeg": null,
+    "windMph": null
+  }
+}
