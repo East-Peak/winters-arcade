@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "nevada-city",
+  "units": "meters",
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads (Map data © OpenStreetMap contributors, Open Database License 1.0) with heights from the USGS 3D Elevation Program (public domain). The street order (Broad, Union, Commercial, York, North Pine, Cottage, Main, East Broad) is from the race's course page; positions along the lap were not fixed.",
+    "recon": "research notes recon-nevada-city.md and legendary-races.md (winters-arcade-calendar), 2026-12-08; official site nevadacityclassic.com; last held 2019, the 2020 edition was canceled"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1728.7,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "North Pine Street at Church Street",
+    "at": 0,
+    "source": "recon",
+    "note": "The 2018 layout's start and finish; whether the file starts there is unconfirmed."
+  },
+  "finish": {
+    "name": "Start and finish line",
+    "at": 1728.7,
+    "source": "recon",
+    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed. The notes give the lap as 0.9 to 1.1 mi; the file measures 1.07 mi. The notes say the lap runs counter-clockwise; the file runs clockwise."
+  },
+  "feedZone": {
+    "name": "None on a criterium",
+    "at": 0,
+    "source": "gpx",
+    "note": "Required by the course file format; a criterium has no feed zone and the compiler places none."
+  },
+  "sections": [
+    {
+      "id": "start-climb",
+      "name": "Climb from the start",
+      "from": 0,
+      "to": 400,
+      "kind": "climb",
+      "source": "gpx",
+      "note": "The file climbs from 760 m to 783 m over the first 400 m."
+    },
+    {
+      "id": "early-turns",
+      "name": "Turns along the top",
+      "from": 400,
+      "to": 720,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "stair-step",
+      "name": "Stair-step",
+      "from": 720,
+      "to": 1400,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "steep-drop",
+      "name": "Steep drop",
+      "from": 1400,
+      "to": 1620,
+      "kind": "descent",
+      "source": "gpx",
+      "note": "The file drops from 782 m to 758 m in about 200 m."
+    },
+    {
+      "id": "last-turns",
+      "name": "Last turns to the line",
+      "from": 1620,
+      "to": 1728.7,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Nevada City Classic",
+    "promoter": "Nevada City Chamber of Commerce",
+    "promoterArticle": "the",
+    "place": "Nevada City, CA",
+    "since": "since 1961",
+    "link": "http://www.nevadacityclassic.com/race-info/",
+    "source": "recon"
+  },
+  "overrides": []
+}

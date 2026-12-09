@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "cherry-pie",
+  "units": "meters",
+  "sources": {
+    "gpx": "route.gpx, one lap from a public route file supplied by the owner, densified to about 10 m; heights are the file's (see SOURCES.md)",
+    "recon": "research notes recon-cherry-pie.md (winters-arcade-calendar), 2026-12-08: Napa Valley College campus, 2024 flyer says about 1.1 mi, clockwise; the 2025 edition was canceled; not on the 2027 list"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1916.1,
+    "direction": "counterclockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Napa Valley College, Napa",
+    "at": 0,
+    "source": "recon"
+  },
+  "finish": {
+    "name": "Start and finish line",
+    "at": 1916.1,
+    "source": "recon",
+    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed. The 2024 flyer says clockwise; the file runs counter-clockwise."
+  },
+  "feedZone": {
+    "name": "None on a criterium",
+    "at": 0,
+    "source": "gpx",
+    "note": "Required by the course file format; a criterium has no feed zone and the compiler places none."
+  },
+  "sections": [
+    {
+      "id": "start-straight",
+      "name": "Start straight",
+      "from": 0,
+      "to": 360,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "technical-section",
+      "name": "Technical section",
+      "from": 360,
+      "to": 840,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "back-straight",
+      "name": "Back straight",
+      "from": 840,
+      "to": 1120,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "last-turns",
+      "name": "Last turns to the line",
+      "from": 1120,
+      "to": 1916.1,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Cherry Pie Criterium",
+    "promoter": "Eagle Cycling Club and Sky Express Events",
+    "promoterArticle": "",
+    "place": "Napa, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/cherry-pie-criterium-5/",
+    "source": "recon"
+  },
+  "overrides": []
+}

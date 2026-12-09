@@ -1,0 +1,271 @@
+{
+  "generator": "course-draft/1",
+  "kind": "criterium",
+  "shape": "loop",
+  "geometry": {
+    "length": 1177,
+    "closed": true,
+    "pieces": [
+      {
+        "realM": 0,
+        "x": 8.102875748499903,
+        "z": 14.357305402683826,
+        "heading": -0.228145792068549,
+        "curvature": -0.04843196084151719,
+        "length": 32.19437060238604
+      },
+      {
+        "x": -16.446699045720713,
+        "z": -1.1379386279811767,
+        "heading": -1.7873822884006016,
+        "curvature": 0,
+        "length": 166.1222740096115
+      },
+      {
+        "realM": 191.4557444759725,
+        "x": -178.68782594676375,
+        "z": 34.56117430223162,
+        "heading": -1.7873822884006016,
+        "curvature": -0.04843196084151719,
+        "length": 32.052123880294594
+      },
+      {
+        "x": -194.49429772533097,
+        "z": 58.79062431887608,
+        "heading": 2.9434558101210992,
+        "curvature": 0,
+        "length": 111.92674048480652
+      },
+      {
+        "realM": 341.685754594531,
+        "x": -172.46230575284864,
+        "z": 168.5275213283947,
+        "heading": 2.9434558101210992,
+        "curvature": 0.04843196084151719,
+        "length": 32.3249181161687
+      },
+      {
+        "x": -188.53557792528565,
+        "z": 192.81383224965785,
+        "heading": -1.7741703286509554,
+        "curvature": 0,
+        "length": 58.141195944253795
+      },
+      {
+        "realM": 438.28847741110474,
+        "x": -245.47852393524792,
+        "z": 204.5568968213374,
+        "heading": -1.7741703286509551,
+        "curvature": -0.04843196084151719,
+        "length": 32.63778245606082
+      },
+      {
+        "x": -261.4878893797454,
+        "z": 229.1494725829704,
+        "heading": 2.9283031766627374,
+        "curvature": 0,
+        "length": 120.5257235346773
+      },
+      {
+        "realM": 586.7078836165135,
+        "x": -235.97548917690264,
+        "z": 346.944071225894,
+        "heading": 2.928303176662737,
+        "curvature": -0.04843196084151719,
+        "length": 32.43937946431496
+      },
+      {
+        "x": -211.41907371026625,
+        "z": 362.7517940860481,
+        "heading": 1.3572004207239174,
+        "curvature": 0,
+        "length": 70.61357623708678
+      },
+      {
+        "realM": 686.9904801354421,
+        "x": -142.41019163625597,
+        "z": 347.7834493583834,
+        "heading": 1.357200420723918,
+        "curvature": -0.04843196084151719,
+        "length": 32.78132862746071
+      },
+      {
+        "x": -126.68534518987049,
+        "z": 322.88865128907844,
+        "heading": -0.23046360369416513,
+        "curvature": 0,
+        "length": 111.41021753763034
+      },
+      {
+        "realM": 835.5268913155539,
+        "x": -152.13465800208738,
+        "z": 214.42405315140013,
+        "heading": -0.23046360369416508,
+        "curvature": 0.04843196084151719,
+        "length": 32.683774049530776
+      },
+      {
+        "x": -136.5050999982759,
+        "z": 189.5501594042042,
+        "heading": 1.352475661225705,
+        "curvature": 0,
+        "length": 159.6418091328769
+      },
+      {
+        "realM": 1030.945289816112,
+        "x": 19.34722024440345,
+        "z": 154.9732668574293,
+        "heading": 1.352475661225705,
+        "curvature": -0.04843196084151719,
+        "length": 32.63591698189727
+      },
+      {
+        "x": 34.98765618004141,
+        "z": 130.14597749303502,
+        "heading": -0.22814579206854893,
+        "curvature": 0,
+        "length": 118.86886894094295
+      }
+    ]
+  },
+  "corners": [
+    {
+      "realM": 0,
+      "gameM": 16.09718530119302,
+      "turnDeg": -89,
+      "targetSpeed": 7
+    },
+    {
+      "realM": 191.4557444759725,
+      "gameM": 214.34270655214482,
+      "turnDeg": -89,
+      "targetSpeed": 7
+    },
+    {
+      "realM": 341.685754594531,
+      "gameM": 358.45796803518294,
+      "turnDeg": 90,
+      "targetSpeed": 7
+    },
+    {
+      "realM": 438.28847741110474,
+      "gameM": 449.0805142655515,
+      "turnDeg": -91,
+      "targetSpeed": 7
+    },
+    {
+      "realM": 586.7078836165135,
+      "gameM": 602.1448187604168,
+      "turnDeg": -90,
+      "targetSpeed": 7
+    },
+    {
+      "realM": 686.9904801354421,
+      "gameM": 705.3687490433914,
+      "turnDeg": -91,
+      "targetSpeed": 7
+    },
+    {
+      "realM": 835.5268913155539,
+      "gameM": 849.5115179195175,
+      "turnDeg": 91,
+      "targetSpeed": 7
+    },
+    {
+      "realM": 1030.945289816112,
+      "gameM": 1041.8131725681085,
+      "turnDeg": -91,
+      "targetSpeed": 7
+    }
+  ],
+  "inputs": {
+    "routeSha256": "0a3a7f5a5344f14e54159606adb7eaeb603dd320f4bea9229708babfcef921e8",
+    "courseSha256": "d45f2349b94f90af785a99eae86aee9ba149327c95510f86802b381d66b5f144"
+  },
+  "id": "helen-pool-fourth-of-july-criterium",
+  "about": {
+    "event": "Helen Pool 4th of July Criterium",
+    "promoter": "Davis Bike Club",
+    "place": "Davis, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/helen-pool-fourth-of-july-criterium-3/",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Helen Pool 4th of July Criterium · Davis, CA",
+  "blurb": "Put on by the Davis Bike Club, Davis, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "HELEN POOL 4TH OF JULY CRITERIUM",
+    "facts": "FINISH"
+  },
+  "sectors": [
+    {
+      "name": "start-straight",
+      "gameStart": 0,
+      "gameEnd": 202.87551299589603,
+      "realStartM": 0,
+      "realEndM": 203,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "downtown-first",
+      "gameStart": 202.87551299589603,
+      "gameEnd": 587.6949384404925,
+      "realStartM": 203,
+      "realEndM": 588,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "middle-turns",
+      "gameStart": 587.6949384404925,
+      "gameEnd": 697.1833105335157,
+      "realStartM": 588,
+      "realEndM": 697,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "downtown-second",
+      "gameStart": 697.1833105335157,
+      "gameEnd": 1032.0889192886457,
+      "realStartM": 697,
+      "realEndM": 1032,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "finish-straight",
+      "gameStart": 1032.0889192886457,
+      "gameEnd": 1177,
+      "realStartM": 1032,
+      "realEndM": 1177,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 1177
+    }
+  ],
+  "water": [],
+  "decisive": null
+}

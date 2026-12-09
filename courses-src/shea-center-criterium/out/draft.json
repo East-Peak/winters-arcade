@@ -1,0 +1,418 @@
+{
+  "generator": "course-draft/1",
+  "kind": "criterium",
+  "shape": "loop",
+  "geometry": {
+    "length": 1002,
+    "closed": true,
+    "pieces": [
+      {
+        "realM": 0,
+        "x": -4.553527014277161,
+        "z": 0,
+        "heading": 3.141592653589793,
+        "curvature": -0.21960998515317745,
+        "length": 14.292860697268782
+      },
+      {
+        "x": 4.5535099495925175,
+        "z": 0.012466303134189971,
+        "heading": 0.002737728066162544,
+        "curvature": 0,
+        "length": 218.39122251991415
+      },
+      {
+        "realM": 224.94873146324417,
+        "x": 5.151404982002195,
+        "z": -218.37793777926333,
+        "heading": 0.002737728066162539,
+        "curvature": 0.15002126704467322,
+        "length": 9.17984093300081
+      },
+      {
+        "x": 10.552413676040976,
+        "z": -224.9043362150753,
+        "heading": 1.3799090961035025,
+        "curvature": 0,
+        "length": 10.496777517352582
+      },
+      {
+        "realM": 246.63273978640328,
+        "x": 20.85853074150635,
+        "z": -226.8958907038408,
+        "heading": 1.3799090961034994,
+        "curvature": 0.04941224665946493,
+        "length": 3.603083508753318
+      },
+      {
+        "x": 24.438203208565884,
+        "z": -227.2618150214981,
+        "heading": 1.5579455471726686,
+        "curvature": 0,
+        "length": 224.17801371008593
+      },
+      {
+        "realM": 471.605366545797,
+        "x": 248.59770651044138,
+        "z": -230.1425979803399,
+        "heading": 1.5579455471726686,
+        "curvature": 0.04941224665946493,
+        "length": 2.061960644328794
+      },
+      {
+        "x": 250.65728025888748,
+        "z": -230.06410616394714,
+        "heading": 1.65983165513235,
+        "curvature": 0,
+        "length": 12.556487761367961
+      },
+      {
+        "realM": 495.3649425921047,
+        "x": 263.1640314316446,
+        "z": -228.94761164800838,
+        "heading": 1.6598316551323522,
+        "curvature": 0.1538772721672113,
+        "length": 9.701363339110944
+      },
+      {
+        "x": 269.08447117124894,
+        "z": -222.4028044664154,
+        "heading": -3.1305343251218534,
+        "curvature": 0,
+        "length": 165.6931667238653
+      },
+      {
+        "realM": 670.397141747449,
+        "x": 267.2522190525785,
+        "z": -56.7197686686722,
+        "heading": -3.1305343251218534,
+        "curvature": 0.04941224665946493,
+        "length": 1.9547984969240626
+      },
+      {
+        "x": 267.13630747556624,
+        "z": -54.76917090398725,
+        "heading": -3.0339433396222897,
+        "curvature": 0,
+        "length": 13.102136172987647
+      },
+      {
+        "realM": 693.3248510124026,
+        "x": 265.7285940371794,
+        "z": -41.74287767947797,
+        "heading": -3.0339433396222906,
+        "curvature": 0.13801079890321702,
+        "length": 9.365024442545412
+      },
+      {
+        "x": 259.75539274960283,
+        "z": -35.38084475445507,
+        "heading": -1.7414688345584428,
+        "curvature": 0,
+        "length": 11.318342043336283
+      },
+      {
+        "realM": 714.9293840473122,
+        "x": 248.60149752818145,
+        "z": -33.45847954474406,
+        "heading": -1.741468834558444,
+        "curvature": -0.15358307922751266,
+        "length": 9.093497618141823
+      },
+      {
+        "x": 243.1962881959347,
+        "z": -27.064843436532318,
+        "heading": -3.138076199700717,
+        "curvature": 0,
+        "length": 16.845291787418542
+      },
+      {
+        "realM": 739.9484317850097,
+        "x": 243.13705262619544,
+        "z": -10.219655798795886,
+        "heading": -3.1380761997007176,
+        "curvature": 0.10215312354846373,
+        "length": 8.69911655981317
+      },
+      {
+        "x": 239.49291076643527,
+        "z": -2.6338671823413358,
+        "heading": -2.249434271003638,
+        "curvature": 0,
+        "length": 5.709132398577915
+      },
+      {
+        "realM": 758.3707293113748,
+        "x": 235.04875969175032,
+        "z": 0.9499455875824272,
+        "heading": -2.249434271003636,
+        "curvature": 0.06803538518062864,
+        "length": 9.025952254570079
+      },
+      {
+        "x": 226.77035630541044,
+        "z": 4.17604150160038,
+        "heading": -1.6353501327419975,
+        "curvature": 0,
+        "length": 36.27056112164148
+      },
+      {
+        "realM": 808.3586518940261,
+        "x": 190.57534217323254,
+        "z": 6.515818424764633,
+        "heading": -1.6353501327419975,
+        "curvature": 0.04941224665946493,
+        "length": 12.940499356167532
+      },
+      {
+        "x": 178.26603017193827,
+        "z": 3.3050435718422806,
+        "heading": -0.9959309866584003,
+        "curvature": 0,
+        "length": 33.41154892787542
+      },
+      {
+        "realM": 854.2408540455704,
+        "x": 150.2248689353751,
+        "z": -14.861543291541835,
+        "heading": -0.9959309866584002,
+        "curvature": -0.04941224665946493,
+        "length": 11.86806076031077
+      },
+      {
+        "x": 138.98709357236416,
+        "z": -18.11311839241105,
+        "heading": -1.582358532316393,
+        "curvature": 0,
+        "length": 118.33257352890307
+      },
+      {
+        "realM": 979.2667585296957,
+        "x": 20.662429576519038,
+        "z": -16.74496334140041,
+        "heading": -1.582358532316393,
+        "curvature": -0.04941224665946493,
+        "length": 8.750192602935746
+      },
+      {
+        "x": 12.204427558228994,
+        "z": -14.784681311343755,
+        "heading": -2.0147252075304793,
+        "curvature": 0,
+        "length": 17.572095503926377
+      },
+      {
+        "realM": 998.166427409817,
+        "x": -3.664426153369013,
+        "z": -7.237627430589247,
+        "heading": -2.0147252075304793,
+        "curvature": -0.6416697983340681,
+        "length": 1.7561484878748188
+      },
+      {
+        "x": -4.5535270142771616,
+        "z": -5.830250581001339,
+        "heading": 3.141592653589793,
+        "curvature": 0,
+        "length": 5.830250581001339
+      }
+    ]
+  },
+  "inputs": {
+    "routeSha256": "d262190e40f29e26b553006b287d09ded412b854d7ed7729f0a652569d56b839",
+    "courseSha256": "4423afdb6eeb714f544b139fead408392c6ca588753ba9d819cbaeb1f4cdc168"
+  },
+  "id": "shea-center-criterium",
+  "event": {
+    "name": "Shea Center Criterium",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Livermore, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/shea-center-criterium-3/"
+  },
+  "direction": "clockwise",
+  "lapRealM": 1002,
+  "lapGameM": 1002,
+  "sectors": [
+    {
+      "name": "collier-canyon-road",
+      "gameStart": 0,
+      "gameEnd": 246.07704654895667,
+      "realStartM": 0,
+      "realEndM": 246,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "gateway-avenue",
+      "gameStart": 246.07704654895667,
+      "gameEnd": 519.4959871589085,
+      "realStartM": 246,
+      "realEndM": 519,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "shea-center-drive",
+      "gameStart": 519.4959871589085,
+      "gameEnd": 714.1059390048155,
+      "realStartM": 519,
+      "realEndM": 714,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "constitution-drive",
+      "gameStart": 714.1059390048155,
+      "gameEnd": 1002,
+      "realStartM": 714,
+      "realEndM": 1002,
+      "turnScale": 1,
+      "maxCurvature": 0.25,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "lengthened": [],
+  "pieces": [
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 1002
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "collier-canyon-road",
+      "name": "Collier Canyon Road",
+      "kind": "rolling"
+    },
+    {
+      "id": "gateway-avenue",
+      "name": "Gateway Avenue",
+      "kind": "false-flat"
+    },
+    {
+      "id": "shea-center-drive",
+      "name": "Shea Center Drive",
+      "kind": "false-flat"
+    },
+    {
+      "id": "constitution-drive",
+      "name": "Constitution Drive to the line",
+      "kind": "rolling"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "metresPerMile": 1608.346709470305,
+  "skipped": [],
+  "notes": [],
+  "finish": {
+    "realM": 1002,
+    "gameM": 1002,
+    "lapLineGameM": 1002
+  },
+  "corners": [
+    {
+      "realM": 0,
+      "gameM": 7.146430348634391,
+      "turnDeg": -180,
+      "targetSpeed": 3.5
+    },
+    {
+      "realM": 224.94873146324417,
+      "gameM": 237.27400368368336,
+      "turnDeg": 89,
+      "targetSpeed": 4.471818958323294
+    },
+    {
+      "realM": 495.3649425921047,
+      "gameM": 499.6109289616278,
+      "turnDeg": 91,
+      "targetSpeed": 4.415433902850761
+    },
+    {
+      "realM": 693.3248510124026,
+      "gameM": 689.8942242462331,
+      "turnDeg": 80,
+      "targetSpeed": 4.662341623842779
+    },
+    {
+      "realM": 714.9293840473122,
+      "gameM": 710.4418273199129,
+      "turnDeg": -80,
+      "targetSpeed": 4.419660826865836
+    },
+    {
+      "realM": 739.9484317850097,
+      "gameM": 736.1834261963089,
+      "turnDeg": 86,
+      "targetSpeed": 5.419195292437706
+    },
+    {
+      "realM": 998.166427409817,
+      "gameM": 995.2916751750611,
+      "turnDeg": -89,
+      "targetSpeed": 2.1622446340360124
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 1002,
+      "gameM": 1002
+    },
+    "feed": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:collier-canyon-road:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:collier-canyon-road:end": {
+      "realM": 246.07704654895667,
+      "gameM": 246
+    },
+    "section:gateway-avenue:start": {
+      "realM": 246.07704654895667,
+      "gameM": 246
+    },
+    "section:gateway-avenue:end": {
+      "realM": 519.4959871589085,
+      "gameM": 520
+    },
+    "section:shea-center-drive:start": {
+      "realM": 519.4959871589085,
+      "gameM": 520
+    },
+    "section:shea-center-drive:end": {
+      "realM": 714.1059390048155,
+      "gameM": 714
+    },
+    "section:constitution-drive:start": {
+      "realM": 714.1059390048155,
+      "gameM": 714
+    },
+    "section:constitution-drive:end": {
+      "realM": 1002,
+      "gameM": 1002
+    }
+  }
+}

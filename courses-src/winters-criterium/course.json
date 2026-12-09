@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "winters-criterium",
+  "units": "miles",
+  "race": {
+    "date": "08-21"
+  },
+  "sources": {
+    "gpx": "route.gpx, one lap traced from a shared route file the owner supplied, the 2025 course, densified to about 10 m; heights are the ones in that file (see SOURCES.md)",
+    "event-page": "the district's event page (start and finish on Railroad Ave), per SOURCES.md",
+    "calendar": "NCNCA event page for 2027, per the calendar research notes of 2026-12-08"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 0.569,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Railroad Avenue, downtown Winters",
+    "at": 0,
+    "source": "event-page"
+  },
+  "finish": {
+    "name": "Railroad Avenue, downtown Winters",
+    "at": 0.569,
+    "source": "event-page"
+  },
+  "feedZone": {
+    "name": "No feed zone (criterium)",
+    "at": 0,
+    "source": "gpx"
+  },
+  "sections": [
+    {
+      "id": "start-straight",
+      "name": "Start straight",
+      "from": 0,
+      "to": 0.068,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "downtown-first",
+      "name": "Downtown streets, first part",
+      "from": 0.068,
+      "to": 0.296,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "downtown-second",
+      "name": "Downtown streets, second part",
+      "from": 0.296,
+      "to": 0.519,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "finish-straight",
+      "name": "Finish straight",
+      "from": 0.519,
+      "to": 0.569,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Winters Criterium",
+    "promoter": "Davis Bike Club",
+    "place": "Winters, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/winters-criterium-2/",
+    "source": "calendar"
+  },
+  "overrides": []
+}

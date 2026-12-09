@@ -35,15 +35,20 @@ describe('the checked-in course files', () => {
 
 // Recompile in memory: never replace a checked-in artifact to make this proof pass.
 describe.each(['berkeley-hills', 'pescadero'])('%s road compatibility', (id) => {
-  it('regenerates byte-identical game.json and road.json', () => {
+  it('regenerates byte-identical draft, game, road, report, and review files', () => {
     const course = file(`courses-src/${id}/course.json`);
     const route = file(`courses-src/${id}/route.gpx`);
     const output = runDraft({
       courseJson: JSON.parse(course.toString('utf8')) as unknown,
       route: { kind: 'gpx', text: route.toString('utf8') },
       hashes: { route: sha256(route), course: sha256(course) },
+      baseline: {
+        name: 'Winters (as shipped)',
+        courseJson: JSON.parse(file('courses-src/winters/course.json').toString('utf8')) as unknown,
+        road: JSON.parse(file('src/data/course-profile.json').toString('utf8')) as RoadFile,
+      },
     });
-    for (const name of ['game.json', 'road.json']) {
+    for (const name of ['draft.json', 'game.json', 'road.json', 'report.md', 'review.html']) {
       expect(Buffer.from(output[name]!)).toEqual(file(`courses-src/${id}/out/${name}`));
     }
   });

@@ -10,7 +10,7 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 | Share of the lap climbing (3 % over 300 m) | 0.0 % | 9.5 % |
 | Climbing, real metres | 2.3 | 427.2 |
 | Longest stretch with no decision, game metres | 1344 | 1300 |
-| Steepest game grade | 1.3 % | 16.0 % |
+| Steepest game grade | 0.1 % | 16.0 % |
 | Longest gap lies between | Lap start and Finish | KOM and Prime valley |
 
 ## Flags
@@ -35,6 +35,6 @@ The finish is short of the lap line, so N times up the lap is N minus 1 laps plu
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Franklin Drive | 399 | 399.17604790419165 | -0.1 % | 0.7 % | 0.7 % |
-| Franklin Drive east leg | 272 | 272.01916167664666 | 0.1 % | 0.7 % | 0.7 % |
-| Johnson Drive | 673 | 672.8047904191617 | 0.0 % | 1.3 % | 1.3 % |
+| Franklin Drive | 399 | 399.17604790419165 | -0.1 % | 0.0 % | 0.0 % |
+| Franklin Drive east leg | 272 | 272.01916167664666 | 0.1 % | 0.0 % | 0.0 % |
+| Johnson Drive | 673 | 672.8047904191617 | 0.0 % | 0.1 % | 0.1 % |

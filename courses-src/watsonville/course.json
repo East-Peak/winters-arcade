@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "watsonville",
+  "units": "meters",
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads (Map data © OpenStreetMap contributors, Open Database License 1.0) with heights from the USGS 3D Elevation Program (public domain). Streets in order from the 2026 flyer: Brewington, Cerritos, Rogers, Oregon, Hill, California, Brewington.",
+    "recon": "research notes recon-watsonville.md (winters-arcade-calendar), 2026-12-08: Brewington Avenue neighborhood, 0.75 mi per the 2026 flyer; the notes' map reading gives clockwise; 2027 not on the NCNCA list"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1107.5,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Brewington Avenue at California Street",
+    "at": 0,
+    "source": "recon",
+    "note": "The flyer's start; the finish is 'at top of hill on Brewington', so the line's exact position is unconfirmed."
+  },
+  "finish": {
+    "name": "Start and finish line",
+    "at": 1107.5,
+    "source": "recon",
+    "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed."
+  },
+  "feedZone": {
+    "name": "None on a criterium",
+    "at": 0,
+    "source": "gpx",
+    "note": "Required by the course file format; a criterium has no feed zone and the compiler places none."
+  },
+  "sections": [
+    {
+      "id": "brewington-and-the-rise",
+      "name": "Brewington and the rise",
+      "from": 0,
+      "to": 273,
+      "kind": "climb",
+      "source": "gpx",
+      "note": "The file rises about 5 m by 200 m; the notes mention a brief climb of at most 5 percent to the banner."
+    },
+    {
+      "id": "cerritos-and-rogers",
+      "name": "Cerritos Terrace and Rogers",
+      "from": 273,
+      "to": 600,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "hairpin-and-oregon",
+      "name": "Hairpin onto Oregon",
+      "from": 600,
+      "to": 825,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "hill-and-california",
+      "name": "Hill Avenue and California",
+      "from": 825,
+      "to": 1107.5,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Watsonville Criterium",
+    "promoter": "Velo Promo and Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Watsonville, CA",
+    "since": "",
+    "link": "",
+    "source": "recon"
+  },
+  "overrides": []
+}

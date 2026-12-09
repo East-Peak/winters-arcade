@@ -8,6 +8,7 @@ import { applyOverrides } from './overrides';
 import { placeStock, positionOf } from './pieces';
 import { resolveFacts, type CourseSource, type EventCard, type SectionKind } from './source';
 import type { RoadFile } from './types';
+import { conditionRoad } from './conditioning';
 
 /** Bump when a rule changes, so a draft says which compiler wrote it. */
 const METRES_PER_MILE = 1609.344;
@@ -87,6 +88,8 @@ function climbRanges(
 
 /** The draft course: sectors from the table, stock pieces by rule, then the hand touches. Deterministic. */
 export function compileDraft({ source, road, hashes }: CompileInput): Draft {
+  const conditioned = source.kind === 'criterium';
+  if (conditioned) road = conditionRoad(road);
   const facts = resolveFacts(source, road.length_m);
   const precise = source.kind === 'criterium' || source.shape === 'out-and-back';
   const sectors = buildSectors(facts, road).map((s) =>
@@ -117,9 +120,11 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     else stretches.push([s.gameStart, s.gameEnd]);
   }
   const marked = facts.junctions.map((j) => j.atM);
-  const geometry = precise ? compileGeometry(road, source.shape === 'loop', lapGameM) : undefined;
+  const geometry = precise
+    ? compileGeometry(road, source.shape === 'loop', lapGameM, conditioned)
+    : undefined;
   const corners = (
-    precise ? vertexCorners(road, source.shape === 'loop') : findCorners(road, marked)
+    precise ? vertexCorners(road, source.shape === 'loop', conditioned) : findCorners(road, marked)
   )
     .filter((c) => c.atM < facts.lapM)
     .map((c) => {
