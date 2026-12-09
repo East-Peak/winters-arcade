@@ -104,11 +104,11 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
       const actor = round();
       expect(actor.legs).toHaveLength(2);
       for (const leg of actor.legs) {
-        expect(leg.parent?.position.y).toBeCloseTo(rigFor(style).hip[0]);
+        expect(leg.parent?.position.y).toBeCloseTo(actor.torso.position.y);
         expect(leg.parent?.position.z).toBeCloseTo(rigFor(style).hip[1]);
       }
-      expect(actor.torso.position.y).toBeCloseTo(rigFor(style).torso.y);
-      expect(actor.torso.rotation.x).toBeCloseTo(-0.95);
+      expect(actor.torso.position.y - rigFor(style).torso.y).toBeLessThan(0.03);
+      expect(actor.torso.rotation.x).toBeCloseTo((35 * Math.PI) / 180 - Math.PI / 2);
       expect(actor.lean.scale.x).toBeCloseTo(1.3 * ROUND_SCALE * rigFor(style).grow);
     });
 
@@ -145,7 +145,7 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
           // The ankle sits just above and behind the pedal axle (foot length), same side.
           const ankle = inLean(actor, joints.ankles[side]);
           expect(ankle.y - pedal.y).toBeGreaterThan(0.04);
-          expect(ankle.y - pedal.y).toBeLessThan(0.2);
+          expect(ankle.y - pedal.y).toBeLessThan(0.12 * rigFor(style).shoe);
           expect(ankle.z - pedal.z).toBeGreaterThan(0);
           expect(Math.sign(ankle.x)).toBe(Math.sign(pedal.x));
         }

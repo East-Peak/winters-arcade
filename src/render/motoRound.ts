@@ -148,7 +148,7 @@ function doubleMesh(lump: Lump, parent: Object3D, name: string, style: number): 
   return mesh(lump, parent, name, style, true);
 }
 
-/** A fat dark tire on a lighter hub disc, turned about its axle (16 sides, no spokes). */
+/** A rounded dark tire on a lighter hub disc (14 tire facets, 16 hub facets, no spokes). */
 function wheel(spec: { r: number; w: number; z: number }, name: string, rig: RoundRig): Group {
   const { r: R } = spec;
   const w = spec.w * rig.tire;
@@ -162,16 +162,14 @@ function wheel(spec: { r: number; w: number; z: number }, name: string, rig: Rou
     color,
   });
   const tire = new Lump();
+  // Seven stations around an elliptical section: a crown, rounded shoulders and beads.
+  // Trade two circumferential facets for the crown station: 168 vs 160 triangles.
   tire.loft(
-    [
-      section(-0.45 * w, R - 0.1, TIRE),
-      section(-0.5 * w, R - 0.05, TIRE),
-      section(-0.38 * w, R - 0.006, TIRE),
-      section(0.38 * w, R - 0.006, TIRE),
-      section(0.5 * w, R - 0.05, TIRE),
-      section(0.45 * w, R - 0.1, TIRE),
-    ],
-    16,
+    [-120, -90, -45, 0, 45, 90, 120].map((degrees) => {
+      const angle = (degrees * Math.PI) / 180;
+      return section((Math.sin(angle) * w) / 2, R - 0.065 + Math.cos(angle) * 0.065, TIRE);
+    }),
+    14,
   );
   mesh(tire, group, 'tire', rig.style);
   // The cast wheel inside the tire: a solid dished rim that closes the tire on both sides (a flat disc
@@ -760,7 +758,10 @@ function torsoLump(
   const stops = [...ts]
     .sort((p, q) => p - q)
     .map((t) => ({ t, r: torsoRadii(t, C), color: colorAt(t) }));
-  lump.loft(tubeRings(hip, shoulder, stops, { start: true, end: 'dome' }), 8);
+  const rings = tubeRings(hip, shoulder, stops, { start: true, end: 'dome' });
+  // A jacket hem closes at the waist, not in a 19 cm cone through the seat.
+  rings[0]!.c = [...hip];
+  lump.loft(rings, 8);
 }
 
 /** An arm in a jacket sleeve with a silver band on the upper arm and one on the forearm, a black glove and a chunky fist. */
@@ -855,8 +856,19 @@ function driverLump(rig: RoundRig): Lump {
   const jacket = mix(HIVIS, 0xfff200, rig.style);
   const [hx, hy, hz] = MOTO.hip;
   const [, sy, sz] = MOTO.shoulder;
-  // The seat: pants round the hips, under the jacket's hem.
-  lump.loft(blobRings(at(0, hy - 0.04, hz + 0.01), [0.2 * C, 0.1, 0.16], 2, PANTS), 8);
+  // A shallow pants volume under the hem. Its bottom meets the seat's 0.42→0.31 station span.
+  const seatZ = hz + 0.01;
+  const seatY = 0.81 + ((seatZ - zOf(0.42)) / (zOf(0.31) - zOf(0.42))) * (0.815 - 0.81);
+  const pantsTop = hy + 0.04;
+  lump.loft(
+    blobRings(
+      at(0, (pantsTop + seatY) / 2, seatZ),
+      [0.17 * C, (pantsTop - seatY) / 2, 0.11],
+      2,
+      PANTS,
+    ),
+    8,
+  );
   torsoLump(lump, at(hx, hy, hz), at(0, sy, sz), jacket, BANDS, YOKE, C);
   // A plain dark rectangular back panel between the bands (no mark).
   const t0 = 0.46;

@@ -61,3 +61,9 @@ it('only offers assembly closeups where the component is present', async () => {
   expect(viewsFor(MODEL_ENTRIES[0]!)).toContain('saddle-hips-low');
   expect(viewsFor(MODEL_ENTRIES.find((m) => m.id === 'head-tube')!)).toContain('fork-head-tube');
 });
+
+it('includes standing, sprint and tuck riders in both LODs for the saddle-contact review', () => {
+  for (const lod of ['near', 'far'])
+    for (const pose of ['standing', 'sprint', 'tuck'])
+      expect(MODEL_ENTRIES.some((m) => m.id === `racer-${lod}-${pose}-120`)).toBe(true);
+});

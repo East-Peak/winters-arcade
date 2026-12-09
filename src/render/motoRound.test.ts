@@ -122,7 +122,7 @@ function values(mesh: Mesh): number[] {
 describe('the moto machine is built to the reference anchors', () => {
   const moto = createRoundMoto(0);
 
-  it('has a 1.50 m wheelbase, a 0.30 m front and 0.315 m rear tire radius, wheels of 16 or more sides', () => {
+  it('has a 1.50 m wheelbase, a 0.30 m front and 0.315 m rear tire radius, wheels of 14 or more sides', () => {
     expect(MOTO.wheelbase).toBeCloseTo(1.5, 2);
     const front = moto.root.getObjectByName('front wheel')!;
     const rear = moto.root.getObjectByName('rear wheel')!;
@@ -141,7 +141,7 @@ describe('the moto machine is built to the reference anchors', () => {
       const angles = new Set<number>();
       for (let i = 0; i < pos.count; i++)
         angles.add(Math.round((Math.atan2(pos.getZ(i), pos.getY(i)) * 180) / Math.PI));
-      expect(angles.size).toBeGreaterThanOrEqual(16);
+      expect(angles.size).toBeGreaterThanOrEqual(14);
     }
   });
 

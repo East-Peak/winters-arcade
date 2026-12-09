@@ -9,6 +9,8 @@ import {
   type Camera,
 } from 'three';
 import { createRider } from './actors';
+import { bodyLanguage } from './body';
+import { SCENE_TORSO_PITCH } from './exertion';
 import { brokenBikeRider } from './brokenBike';
 import { DEFAULT_STYLE } from './look';
 import { createRoundMoto, MOTO } from './motoRound';
@@ -114,10 +116,17 @@ export function buildSheetModel(entry: ModelEntry): Group {
     root.add(actor.lean);
   } else {
     const actor = createRider(KIT, false, 'round', DEFAULT_STYLE);
+    const windUp = entry.ridingPose === 'standing' || entry.ridingPose === 'sprint';
+    const effort =
+      entry.ridingPose === 'standing' ? 'working' : entry.ridingPose ? 'rivet' : 'cruising';
+    const motion = bodyLanguage(effort, windUp, 0, 0);
+    actor.torso.rotation.x = SCENE_TORSO_PITCH - motion.rise * 2.2 + motion.nod;
     actor.pedal!(((entry.crank ?? 0) * Math.PI) / 180, {
-      effort: 'cruising',
-      grip: entry.grip ?? 'hoods',
-      windUp: false,
+      effort,
+      grip:
+        entry.grip ??
+        (entry.ridingPose === 'sprint' || entry.ridingPose === 'tuck' ? 'drops' : 'hoods'),
+      windUp,
       lean: 0,
     });
     if (entry.kind === 'podium') {

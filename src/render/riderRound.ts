@@ -104,9 +104,9 @@ export const HIP: Point = [SADDLE_TOP[0] + 0.09, SADDLE_TOP[1] + 0.02];
  * uniformly (nothing is fattened): so the bunch reads from the high chase camera.
  */
 export const ROUND_SCALE = 1.15;
-/** The ankle sits this far above and behind the pedal axle (the ball of the foot is on the axle). */
-const ANKLE_UP = 0.105;
-const ANKLE_BACK = 0.125;
+/** Ankle offset in the shoe frame: sole at the ball station plus the pedal half-height. */
+const ANKLE_UP = 0.068 * 0.85 + 0.009 + 0.04 * 0.9 + 0.0075;
+const ANKLE_BACK = 0.09 * 0.889;
 /** The wheels turn this many times as fast as the crank: cosmetic, kept low so spokes do not alias. */
 const WHEEL_PER_CRANK = 1.5;
 
@@ -750,7 +750,7 @@ function wheelGroup(z: number, fat = 1, style = 0, rear = false): Group {
   return group;
 }
 
-function frameMesh(k = 1): Lump {
+function frameMesh(k = 1, bikeScale = 1): Lump {
   const f = PALETTE.bike;
   const lump = new Lump();
   const v = (p: readonly number[], x = 0): V3 => at(x, p[0]!, p[1]!);
@@ -876,16 +876,17 @@ function frameMesh(k = 1): Lump {
       6,
     );
   }
-  // Saddle: a long flattened oval, nose forward.
-  lump.loft(
-    blobRings(
-      at(0, SADDLE_CENTER[0] - 0.025, SADDLE_CENTER[1]),
-      [0.07 * k, 0.025 * k, SADDLE_LENGTH / 2],
-      3,
-      shade(PALETTE.bike, 1.1),
-    ),
-    8,
+  // A flat padded top supports the pelvis. Keep the original width and 32 triangles;
+  // compensate for the missing equator and bike scale so the finished length is 260 mm.
+  const saddle = blobRings(
+    at(0, SADDLE_CENTER[0] - 0.025, SADDLE_CENTER[1]),
+    [0.07 * k, 0.025 * k, SADDLE_LENGTH / (2 * Math.sin(Math.PI / 3) * bikeScale)],
+    3,
+    shade(PALETTE.bike, 1.1),
   );
+  saddle[0]!.c[1] = SADDLE_TOP[0];
+  saddle[1]!.c[1] = SADDLE_TOP[0];
+  lump.loft(saddle, 8);
   return lump;
 }
 
@@ -2102,7 +2103,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
   ): void => {
     meshOf(shared(`${name}|${key}|${rig.style}`, make), parent, name, rig.style, double);
   };
-  part('frame', `${rig.tube}`, () => frameMesh(rig.tube), bike);
+  part('frame', `${rig.tube}`, () => frameMesh(rig.tube, rig.bike), bike);
   const wheels: [Group, Group] = [
     wheelGroup(REAR_AXLE[1], rig.tire, rig.style, true),
     wheelGroup(FRONT_AXLE[1], rig.tire, rig.style),
@@ -2237,9 +2238,17 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       const kneeX = side * (rig.hipX + 0.6 * (rig.pedalX - rig.hipX)) + out;
       const ankleX = side * rig.pedalX;
       const inPlane = (length: number, dx: number): number => Math.sqrt(length * length - dx * dx);
+      const footPitch = 0.1 * Math.cos(a);
+      const up = ANKLE_UP * rig.shoe,
+        back = ANKLE_BACK * rig.shoe;
+      const target: Point = [
+        py + up * Math.cos(footPitch) - back * Math.sin(footPitch),
+        pz + up * Math.sin(footPitch) + back * Math.cos(footPitch),
+      ];
+      pedals[index]!.rotation.x = footPitch;
       const leg = solveLeg(
         hipPoint,
-        [py + ANKLE_UP * rig.ankle, pz + ANKLE_BACK * rig.ankle],
+        target,
         inPlane(rig.thigh, kneeX - side * rig.hipX),
         inPlane(rig.shin, ankleX - kneeX),
       );
@@ -2250,7 +2259,7 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
       knee.quaternion.copy(quatFromDown(anklePos.clone().sub(kneePos)));
       ankle.position.copy(anklePos);
       // Toe a little down at the bottom of the stroke (heel up), up at the top.
-      ankle.rotation.set(0.1 * Math.cos(a), 0, 0);
+      ankle.rotation.set(footPitch, 0, 0);
     }
   };
 
@@ -2267,24 +2276,22 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
     return [side * g[0], g[1], g[2]];
   };
 
+  const bodyPositions = bodyMesh.geometry.getAttribute('position');
+  const support = Array.from({ length: bodyPositions.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(bodyPositions, i),
+  ).filter((v) => v.y <= 0.04);
+  const sit = (rise: number, slide: number): void => {
+    const c = Math.cos(torso.rotation.x),
+      s = Math.sin(torso.rotation.x);
+    let bottom = Infinity;
+    for (const v of support) bottom = Math.min(bottom, v.y * c - v.z * s);
+    torso.position.set(0, SADDLE_TOP[0] * rig.bike - bottom + rise, rig.torso.z - slide);
+    torso.updateMatrix();
+  };
+
   const placeArms = (grip: 'hoods' | 'drops'): void => {
-    const reach = UPPER_ARM + FOREARM - 0.004;
     const shoulderOf = (side: number): Vector3 => shoulderLocal(side).applyMatrix4(torso.matrix);
     torso.updateMatrix();
-    // The hands stay on the bar. If a shoulder is too far from its grip, the torso comes forward.
-    let excess = 0;
-    const mid = new Vector3();
-    const gripMid = new Vector3();
-    for (const side of sides) {
-      const g = new Vector3(...gripFor(side, grip));
-      excess = Math.max(excess, shoulderOf(side).distanceTo(g) - reach);
-      mid.add(shoulderOf(side));
-      gripMid.add(g);
-    }
-    if (excess > 0) {
-      torso.position.addScaledVector(gripMid.sub(mid).normalize(), excess);
-      torso.updateMatrix();
-    }
     sides.forEach((side, i) => {
       const shoulder = shoulderOf(side);
       const target = gripFor(side, grip);
@@ -2312,22 +2319,40 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
     const base = torso.rotation.x === lastOut ? lastBase : torso.rotation.x;
     torso.rotation.x = base + pitch;
     lastBase = base;
-    lastOut = torso.rotation.x;
     // The pelvis and the hips move together: forward on the saddle nose, up out of the saddle,
     // and the legs are solved again from the new hip.
-    torso.position.set(0, rig.torso.y + rise, rig.torso.z - slide);
+    sit(rise, slide);
+    // Reach by leaning from the supported hips, never by dragging the seat through the saddle.
+    const reachable = (): boolean =>
+      sides.every((side) => {
+        const shoulder = shoulderLocal(side).applyMatrix4(torso.matrix);
+        return (
+          shoulder.distanceTo(new Vector3(...gripFor(side, drops ? 'drops' : 'hoods'))) <=
+          UPPER_ARM + FOREARM - 0.004
+        );
+      });
+    if (!reachable()) {
+      let high = torso.rotation.x,
+        low = -1.4;
+      for (let i = 0; i < 16; i++) {
+        torso.rotation.x = (low + high) / 2;
+        sit(rise, slide);
+        if (reachable()) low = torso.rotation.x;
+        else high = torso.rotation.x;
+      }
+      torso.rotation.x = low;
+      sit(rise, slide);
+    }
+    lastOut = torso.rotation.x;
     placeArms(drops ? 'drops' : 'hoods');
     // The head stays level, a few degrees below it, looking up the road however flat the back is.
     head.rotation.x = -torso.rotation.x + 0.035;
-    placeLegs(angle, posture, rise, slide);
+    placeLegs(angle, posture, torso.position.y - rig.torso.y, rig.torso.z - torso.position.z);
     crank.rotation.x = -angle;
     wheels[0].rotation.x = -angle * WHEEL_PER_CRANK;
     wheels[1].rotation.x = -angle * WHEEL_PER_CRANK;
   };
   pedal(0);
-  torso.rotation.x = TORSO_PITCH;
-  torso.position.copy(rig.torso);
-  lastOut = Number.NaN;
 
   const links = (): JointLink[] => {
     lean.updateWorldMatrix(true, true);

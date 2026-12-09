@@ -763,11 +763,11 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
         expect(size.x).toBeCloseTo(0.06, 2);
         expect(size.y).toBeCloseTo(0.015, 2);
         expect(size.z).toBeCloseTo(0.09, 2);
-        // The ankle sits where the ball of the foot is on the pedal, so the pedal is under the ball.
-        const ankle = inLean(a, a.joints!.ankles[i].getWorldPosition(new Vector3()));
+        // Contact is tied to the actual shoe's ball, in the rotating ankle frame.
         const p = inLean(a, pedal.getWorldPosition(new Vector3()));
-        expect(Math.abs(ankle.y - p.y - 0.105)).toBeLessThan(0.01);
-        expect(Math.abs(ankle.z - p.z - 0.125)).toBeLessThan(0.01);
+        const local = a.joints!.ankles[i].worldToLocal(pedal.getWorldPosition(new Vector3()));
+        expect(local.z).toBeCloseTo(-0.09 * 0.889, 5);
+        expect(local.y).toBeCloseTo(-(0.068 * 0.85 + 0.009 + 0.04 * 0.9 + 0.0075), 5);
         // The sole sits on the block: nothing of the shoe below it, no gap above it.
         const shoe = a.joints!.ankles[i].children[0] as Mesh;
         const sp = shoe.geometry.getAttribute('position');
