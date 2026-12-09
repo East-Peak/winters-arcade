@@ -2,10 +2,6 @@
 <gpx version="1.1" creator="course-route" xmlns="http://www.topografix.com/GPX/1/1">
  <metadata><desc>Road line: OpenStreetMap contributors (ODbL) via OSRM. Heights: USGS 3D Elevation Program (public domain).</desc></metadata>
  <trk><name>lap</name><trkseg>
-  <trkpt lat="37.701280" lon="-121.805798"><ele>127.7</ele></trkpt>
-  <trkpt lat="37.701297" lon="-121.806080"><ele>127.9</ele></trkpt>
-  <trkpt lat="37.701510" lon="-121.806096"><ele>128.1</ele></trkpt>
-  <trkpt lat="37.701735" lon="-121.806096"><ele>128.3</ele></trkpt>
   <trkpt lat="37.701960" lon="-121.806095"><ele>128.7</ele></trkpt>
   <trkpt lat="37.702185" lon="-121.806094"><ele>129.0</ele></trkpt>
   <trkpt lat="37.702410" lon="-121.806093"><ele>129.3</ele></trkpt>
@@ -46,9 +42,5 @@
   <trkpt lat="37.701812" lon="-121.805378"><ele>127.2</ele></trkpt>
   <trkpt lat="37.701810" lon="-121.805662"><ele>127.3</ele></trkpt>
   <trkpt lat="37.701807" lon="-121.805946"><ele>128.6</ele></trkpt>
-  <trkpt lat="37.701700" lon="-121.806096"><ele>128.3</ele></trkpt>
-  <trkpt lat="37.701475" lon="-121.806097"><ele>128.0</ele></trkpt>
-  <trkpt lat="37.701291" lon="-121.806036"><ele>127.9</ele></trkpt>
-  <trkpt lat="37.701280" lon="-121.805798"><ele>127.7</ele></trkpt>
  </trkseg></trk>
 </gpx>

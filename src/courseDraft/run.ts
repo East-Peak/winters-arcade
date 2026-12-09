@@ -36,17 +36,25 @@ export function runDraft(input: RunInput): Record<string, string> {
   const source = parseSource(input.courseJson);
   const gpx = input.route.kind === 'gpx';
   const precise = source.kind === 'criterium' || source.shape === 'out-and-back';
+  let route =
+    input.route.kind === 'gpx'
+      ? lapTrack(parseGpx(input.route.text), source.route.track ?? '').points
+      : undefined;
+  // Closing a loop must contribute distance and elevation samples, not just geometry.
+  if (
+    route &&
+    source.kind === 'criterium' &&
+    source.route.closed &&
+    distanceM(route[0]!, route.at(-1)!) > 0
+  ) {
+    route = [...route, route[0]!];
+  }
   let road =
     input.route.kind === 'gpx'
-      ? resample(
-          lapTrack(parseGpx(input.route.text), source.route.track ?? '').points,
-          precise ? 5 : STEP_M,
-          precise || !source.route.closed,
-        )
+      ? resample(route!, precise ? 5 : STEP_M, precise || !source.route.closed)
       : input.route.road;
 
-  if (precise && input.route.kind === 'gpx') {
-    const route = lapTrack(parseGpx(input.route.text), source.route.track ?? '').points;
+  if (precise && route) {
     let m = 0;
     const vertices = route
       .map((p, i) => {

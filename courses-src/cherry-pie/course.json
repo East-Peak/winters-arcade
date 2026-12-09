@@ -11,7 +11,7 @@
   "route": {
     "file": "route.gpx",
     "track": "lap",
-    "lapLength": 1916.1,
+    "lapLength": 1913.1,
     "direction": "counterclockwise",
     "closed": true,
     "source": "gpx"
@@ -23,7 +23,7 @@
   },
   "finish": {
     "name": "Start and finish line",
-    "at": 1916.1,
+    "at": 1913.1,
     "source": "recon",
     "note": "The finish line is placed at the start of the file's lap; where the real line stands along the street is unconfirmed. The 2024 flyer says clockwise; the file runs counter-clockwise."
   },
@@ -62,7 +62,7 @@
       "id": "last-turns",
       "name": "Last turns to the line",
       "from": 1120,
-      "to": 1916.1,
+      "to": 1913.1,
       "kind": "rolling",
       "source": "gpx"
     }
