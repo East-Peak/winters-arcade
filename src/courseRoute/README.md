@@ -65,8 +65,18 @@ geometry fails explicitly. Output must also fit the downstream 8 MB GPX limit.
 For repeated loops, nearby returns in the same direction after at least 300 m
 vote for a lap distance. Sparse edges are interpolated to 5 m first so returns
 can match even when the original samples fall at different positions. The tool lists complete laps and their lengths, then
-chooses an interior lap closest to the median length (ties favor the middle).
-Use `--lap N` to select a listed lap, numbered from 1. Lead-ins and incomplete
+uses a point-by-point median when at least five complete laps are detected.
+Only laps within 2 percent of the median lap length contribute. A bounded
+whole-lap phase alignment (within 15 m of the detected seam) establishes a common
+start; each lap is sampled at equal fractions of its traveled distance with the
+same point count (about one point per meter). Latitude, longitude, and height
+are each the median at that index, averaging the central pair for even counts.
+The median samples are retained without additional corner smoothing.
+The report and sources identify the method and number of contributing laps.
+With fewer than five laps, the tool chooses an interior lap closest to the median
+length (ties favor the middle). Use `--single` to retain that behavior for longer
+recordings.
+Use `--lap N` to select a listed lap, numbered from 1; it takes precedence over `--single`. Lead-ins and incomplete
 trailing laps are excluded when repetition is detected. Without repetition,
 the whole recording is used: endpoints within 30 m imply a loop, otherwise a
 point-to-point. Lap detection is a geometric heuristic; check the reported count
@@ -79,15 +89,26 @@ An out-and-back recording must include both directions, return within 30 m, and
 retrace the outbound line within 20 m at matching distances. Its outbound half
 is cleaned and mirrored exactly to satisfy the course ring format.
 
-Stationary samples within 0.5 m are removed. Light smoothing moves each interior
+Stationary samples within 0.5 m are removed. For single-lap output, light smoothing moves each interior
 sample by at most 0.75 m; simplification allows another 0.6 m of lateral error
 and 0.25 m of elevation error. Corners are retained and edges subdivided to at
 most 10 m spacing. Elevations come from the supplied file and are interpolated;
-missing values become zero with a warning in the report and sources. Direction
+missing values become zero before interpolation and median aggregation, with a
+warning in the report and sources. Recorded heights below -5 m trigger a separate
+warning about possible device calibration; this heuristic does not consult local
+terrain and can flag legitimate below-sea-level locations. No automatic height
+correction is applied. `--height-offset <meters>` adds a finite signed constant
+to every output height, including zero-filled missing heights. The offset is
+recorded in `SOURCES.md` and the GPX description; the warning still refers to the
+original recorded heights. Direction
 uses signed area for loops; open routes and out-and-backs report “not applicable.”
 Reported length and height range use the serialized GPX precision.
 
-`--name` sets the recipe name; `--note` supplies the provenance text in
+`--name` sets the recipe name and starts both the sources heading and GPX description; `--note` supplies the provenance text in
 `SOURCES.md`. Neither value is taken from input metadata, and the input filename
 is not copied into generated files. With no name or note, neutral defaults are
 used. Keep private information out of these explicit options.
+
+Race names are XML-escaped in GPX. The downstream course-ring reader currently
+rejects descriptions containing XML entities (for example, an ampersand in a
+name); tracing itself preserves those names correctly.

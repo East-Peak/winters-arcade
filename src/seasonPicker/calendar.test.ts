@@ -58,6 +58,7 @@ describe('season calendar', () => {
   it('uses the available course outlines for the corresponding races', () => {
     const expectedRings = {
       'winters-criterium': 'winters-criterium',
+      'san-francisco-grand-prix': 'san-francisco-grand-prix',
       'bariani-road-race': 'bariani',
       'copperopolis-road-race': 'copperopolis',
       'patterson-pass-road-race': 'patterson-pass',
@@ -103,12 +104,9 @@ describe('season calendar', () => {
       if (race.ringId !== null) expect(courseIds, race.id).toContain(race.ringId);
     }
   });
-  it('lists the 2 races still missing course outlines', () => {
-    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(2);
-    expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual([
-      'tour-de-nez',
-      'san-francisco-grand-prix',
-    ]);
+  it('lists the 1 race still missing course outlines', () => {
+    expect(calendar.filter((r) => r.ringId === null)).toHaveLength(1);
+    expect(calendar.filter((r) => r.ringId === null).map((r) => r.id)).toEqual(['tour-de-nez']);
   });
   it('uses the Early Birds criterium as the tutorial', () => {
     expect(calendar.find((r) => r.id === 'early-birds')).toMatchObject({
