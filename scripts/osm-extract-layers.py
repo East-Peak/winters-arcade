@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Extract sheet layers with native OSM filtering. Python 3.10+, osmium 4.x.
 
-No network or root access. Output files are staged and atomically replaced only
-after extraction succeeds. Distances use minor great-circle segments on a sphere.
+No network or root access. Each successful course publishes staged files with atomic per-file replacements. Distances use minor great-circle segments on a sphere.
 """
 import argparse
 from contextlib import ExitStack, closing
@@ -16,6 +15,7 @@ import time
 from pathlib import Path
 import re
 import sqlite3
+import struct
 import tempfile
 
 import osmium
@@ -171,6 +171,41 @@ def geometry(points):
     return [dict(lat=lat, lon=lon) for lat, lon in points]
 
 
+def closed_members(members):
+    """Match courseSheet/geo.joinRings; do not invent a closing segment."""
+    kept, skipped = [], 0
+    for role in ('outer', 'inner'):
+        pending = [(m['geometry'], [m]) for m in members
+                   if (m['role'] or 'outer') == role and m['geometry']]
+        while pending:
+            chain, originals = pending.pop()
+            while chain[0] != chain[-1]:
+                for i, (points, pieces) in enumerate(pending):
+                    if chain[-1] == points[0]:
+                        chain = chain + points[1:]
+                    elif chain[-1] == points[-1]:
+                        chain = chain + points[-2::-1]
+                    elif chain[0] == points[-1]:
+                        chain = points[:-1] + chain
+                    elif chain[0] == points[0]:
+                        chain = points[:0:-1] + chain
+                    else:
+                        continue
+                    originals += pieces
+                    pending.pop(i)
+                    break
+                else:
+                    break
+            if len(chain) > 3 and chain[0] == chain[-1]:
+                kept.extend(originals)
+            else:
+                skipped += 1
+    if not any(m['role'] in ('', 'outer') for m in kept):
+        skipped += len(kept)
+        kept = []
+    return [m for m in members if m in kept], skipped
+
+
 def extract(source, job, out, *, progress=None, staging=None):
     """Library entry point; CLI adds an independent watchdog around this work."""
     out = Path(out)
@@ -182,21 +217,37 @@ def extract(source, job, out, *, progress=None, staging=None):
 
 def _extract(source, job, out, tmp, progress):
     source, out = Path(source), Path(out)
-    courses = job['courses']
-    names = set()
-    for course in courses:
-        if not re.fullmatch(r'[a-z0-9-]+', course['id']) or course['id'] in names:
-            raise ValueError('Invalid or duplicate course id')
-        names.add(course['id'])
-        if len(course['route']) < 2:
-            raise ValueError('Route needs two points')
-        layer_names = set()
-        for layer in course['layers']:
-            if not re.fullmatch(r'[a-z0-9-]+', layer['name']) or layer['name'] in layer_names:
-                raise ValueError('Invalid or duplicate layer name')
-            layer_names.add(layer['name'])
-            if layer['output'] not in ('geom', 'center', 'geom-nodes-body') or layer['radiusM'] < 0:
-                raise ValueError('Invalid output or radius')
+    courses, states, names = [], {}, set()
+    for course in job['courses']:
+        state = states.setdefault(course['id'], dict(status='ok', warnings=[]))
+        try:
+            if not re.fullmatch(r'[a-z0-9-]+', course['id']) or course['id'] in names:
+                raise ValueError('Invalid or duplicate course id')
+            names.add(course['id'])
+            if len(course['route']) < 2:
+                raise ValueError('Route needs two points')
+            layer_names = set()
+            for layer in course['layers']:
+                if not re.fullmatch(r'[a-z0-9-]+', layer['name']) or layer['name'] in layer_names:
+                    raise ValueError('Invalid or duplicate layer name')
+                layer_names.add(layer['name'])
+                if layer['output'] not in ('geom', 'center', 'geom-nodes-body') or layer['radiusM'] < 0:
+                    raise ValueError('Invalid output or radius')
+                for selector in layer['selectors']:
+                    if not selector['filters']:
+                        raise ValueError('Selectors must include a tag filter')
+                    for predicate in selector['filters']:
+                        if predicate['op'] == '~':
+                            re.compile(predicate['value'])
+                line = course.get('lines', {}).get(str(layer.get('spacingM')), course['route'])
+                Corridor(line, layer['radiusM'])
+            courses.append(course)
+        except Exception as error:
+            state.update(status='failed', error=str(error))
+
+    def fail(course_id, error):
+        states[course_id].update(status='failed', error=str(error))
+
     # Courses share specs: evaluate tag predicates once per distinct layer.
     all_layers = list({json.dumps(layer, sort_keys=True): layer
                        for course in courses for layer in course['layers']}.values())
@@ -204,17 +255,14 @@ def _extract(source, job, out, tmp, progress):
                      for course in courses for layer in course['layers']}
     keys = sorted({f['key'] for layer in all_layers for selector in layer['selectors']
                    for f in selector['filters']})
-    # An empty conjunction matches untagged objects, incompatible with this
-    # extractor's tagged-feature contract. Reject instead of silently omitting.
-    if any(not selector['filters'] for layer in all_layers for selector in layer['selectors']):
-        raise ValueError('Selectors must include a tag filter')
     count, match_count, last_report = 0, 0, 0.0
+    prefilter_count, feature_count = 0, 0
 
     def report(phase, force=False):
         nonlocal last_report
         now = time.monotonic()
         if force or now-last_report >= 1:
-            progress(phase=phase, objects=count, matches=match_count)
+            progress(phase=phase, objects=count, matches=match_count, prefilterObjects=prefilter_count)
             last_report = now
 
     with ExitStack() as stack:
@@ -258,72 +306,139 @@ def _extract(source, job, out, tmp, progress):
             require(ref)
         outputs = []
         for course in courses:
-            folder = Path(tmp)/course['id']
-            folder.mkdir(parents=True, exist_ok=True)
-            for layer in course['layers']:
-                stream = stack.enter_context((folder/(layer['name']+'.json')).open('w'))
-                stream.write('{"elements":[')
-                line = course.get('lines', {}).get(str(layer.get('spacingM')), course['route'])
-                outputs.append([layer, Corridor(line, layer['radiusM']), stream, True])
+            try:
+                folder = Path(tmp)/course['id']
+                folder.mkdir(parents=True, exist_ok=True)
+                for layer in course['layers']:
+                    stream = stack.enter_context((folder/(layer['name']+'.json')).open('w'))
+                    stream.write('{"elements":[')
+                    line = course.get('lines', {}).get(str(layer.get('spacingM')), course['route'])
+                    outputs.append([layer, Corridor(line, layer['radiusM']), stream, True, course['id']])
+            except Exception as error:
+                fail(course['id'], error)
 
         combined = combined_bounds([output[1].box for output in outputs])
 
-        def emit(kind, ref, tags, shapes, members=None, incomplete=False):
+        def emit(kind, ref, tags, shapes, members=None, warning=None, error=None):
             nonlocal match_count
             box = bounds(shapes)
             if not overlaps(box, combined):
                 return
             tag_matches = {}
             for output in outputs:
-                layer, corridor, stream, first = output
-                if not overlaps(box, corridor.box):
+                layer, corridor, stream, first, course_id = output
+                if states[course_id]["status"] == "failed":
                     continue
-                key = selector_keys[id(layer)]
-                if key not in tag_matches:
-                    tag_matches[key] = matches(kind, tags, layer['selectors'])
-                if not tag_matches[key] or not corridor.contains(shapes):
-                    continue
-                if incomplete:
-                    raise ValueError(f'Incomplete relation {ref} intersects a course; use a complete OSM extract')
-                row = dict(type=kind, id=ref, tags=tags)
-                if kind == 'node':
-                    row.update(geometry(shapes[0])[0])
-                elif layer['output'] == 'center':
-                    points = [p for shape in shapes for p in shape]
-                    row['center'] = dict(lat=(min(p[0] for p in points)+max(p[0] for p in points))/2,
-                                         lon=(min(p[1] for p in points)+max(p[1] for p in points))/2)
-                elif kind == 'way':
-                    row['geometry'] = geometry(shapes[0])
-                else:
-                    row['members'] = members
-                stream.write(('' if first else ',') + json.dumps(row, separators=(',', ':')))
-                output[3] = False
-                match_count += 1
+                try:
+                    if not overlaps(box, corridor.box):
+                        continue
+                    key = selector_keys[id(layer)]
+                    if key not in tag_matches:
+                        tag_matches[key] = matches(kind, tags, layer['selectors'])
+                    if not tag_matches[key] or not corridor.contains(shapes):
+                        continue
+                    if error:
+                        fail(course_id, error)
+                        continue
+                    if warning and warning not in states[course_id]['warnings']:
+                        states[course_id]['warnings'].append(warning)
+                    if kind == 'relation' and layer['output'] != 'center' and not members:
+                        continue
+                    row = dict(type=kind, id=ref, tags=tags)
+                    if kind == 'node':
+                        row.update(geometry(shapes[0])[0])
+                    elif layer['output'] == 'center':
+                        points = [p for shape in shapes for p in shape]
+                        row['center'] = dict(lat=(min(p[0] for p in points)+max(p[0] for p in points))/2,
+                                             lon=(min(p[1] for p in points)+max(p[1] for p in points))/2)
+                    elif kind == 'way':
+                        row['geometry'] = geometry(shapes[0])
+                    else:
+                        row['members'] = members
+                    stream.write(('' if first else ',') + json.dumps(row, separators=(',', ':')))
+                    output[3] = False
+                    match_count += 1
+                except Exception as failure:
+                    fail(course_id, failure)
 
         def store(kind, ref, points):
             db.execute('INSERT INTO geometry VALUES (?,?,?)', (kind, ref, json.dumps(points)))
 
-        report('features', True)
-        # Native location handling happens BEFORE KeyFilter. Untagged nodes
-        # populate this sparse index without a Python callback. 150M locations
-        # need roughly 2.4 GB (16 bytes each), independent of maximum OSM ID.
+        report('prefilter', True)
+        # Pyosmium 4.3 has no spatial filter. This cheap shared pass collects
+        # IDs before the expensive feature pass. WKB extracts way coordinates
+        # in C++, avoiding Python NodeRef/location callbacks for every vertex.
         processor = (osmium.FileProcessor(str(source), osmium.osm.NODE | osmium.osm.WAY)
                      .with_locations('sparse_mem_array')
-                     .with_filter(osmium.filter.KeyFilter(*keys)))
+                     .with_filter(osmium.filter.KeyFilter(*keys) if keys else osmium.filter.IdFilter([])))
+        candidates = {'n': set(), 'w': set()}
+        factory = osmium.geom.WKBFactory()
+        boxes = [output[1].box for output in outputs]
+        for obj in processor:
+            prefilter_count += 1
+            report('prefilter')
+            if obj.is_node():
+                lat, lon = obj.location.lat, obj.location.lon
+                box = (lat, lon, lat, lon)
+            else:
+                try:
+                    data = bytes.fromhex(factory.create_linestring(obj))
+                    endian = '<' if data[0] else '>'
+                    points = list(struct.iter_unpack(endian+'dd', data[9:]))
+                    # Match bounds()'s conservative spherical-arc bulge. Merely
+                    # selecting nodes in boxes would lose crossing segments.
+                    west = min(p[0] for p in points)
+                    east = max(p[0] for p in points)
+                    south = min(p[1] for p in points)
+                    north = max(p[1] for p in points)
+                    bulge = max((min(180, abs(a[0]-b[0])+abs(a[1]-b[1]))/2
+                                 for a, b in zip(points, points[1:])), default=0)
+                    south, north = max(-90, south-bulge), min(90, north+bulge)
+                    if east-west >= 180 or south <= -90 or north >= 90:
+                        west, east = -180, 180
+                    box = (south, west, north, east)
+                except (RuntimeError, ValueError, osmium.InvalidLocationError):
+                    # Degenerate or missing-node ways need the normal path.
+                    candidates['n' if obj.is_node() else 'w'].add(obj.id)
+                    continue
+            if overlaps(box, combined) and any(overlaps(box, b) for b in boxes):
+                candidates['n' if obj.is_node() else 'w'].add(obj.id)
+
+        locations = processor.node_location_storage
+        report('features', True)
+        features = (osmium.FileProcessor(str(source), osmium.osm.NODE | osmium.osm.WAY)
+                    .with_filter(osmium.filter.IdFilter(candidates['n']).enable_for(osmium.osm.NODE))
+                    .with_filter(osmium.filter.IdFilter(candidates['w']).enable_for(osmium.osm.WAY))
+                    .with_filter(osmium.filter.KeyFilter(*keys) if keys else osmium.filter.IdFilter([])))
         stored_ways = set()
 
         def way_points(way):
-            points = []
+            shapes, segment, missing = [], [], False
             for node in way.nodes:
-                if not node.location.valid():
-                    if way.id not in needed['w'] and not any(
-                            matches('way', dict(way.tags), layer['selectors']) for layer in all_layers):
-                        return []
-                    raise ValueError(f'Missing nodes for way {way.id}; use a complete OSM extract')
-                points.append((node.lat, node.lon))
-            return points
+                try:
+                    location = locations.get(node.ref)
+                except KeyError:
+                    location = osmium.osm.Location()
+                if not location.valid():
+                    missing = True
+                    if segment:
+                        shapes.append(segment)
+                        segment = []
+                else:
+                    segment.append((location.lat, location.lon))
+            if segment:
+                shapes.append(segment)
+            if missing:
+                # Do not draw a fictitious segment across a missing node. A
+                # tagged way can fail a course, but a relation member is simply
+                # unavailable and counted in that relation's warning.
+                emit('way', way.id, dict(way.tags), shapes,
+                     error=f'Missing nodes for way {way.id}')
+                return None
+            return segment
 
-        for obj in processor:
+        for obj in features:
+            feature_count += 1
             count += 1
             report('features')
             if obj.is_node():
@@ -337,7 +452,6 @@ def _extract(source, job, out, tmp, progress):
                 if points:
                     emit('way', obj.id, dict(obj.tags), [points])
 
-        locations = processor.node_location_storage
         for ref in needed['n']:
             try:
                 loc = locations.get(ref)
@@ -368,59 +482,83 @@ def _extract(source, job, out, tmp, progress):
 
         def relation_shapes(ref, visiting):
             if ref in visiting:
-                return [], False  # Cyclic membership adds no geometry.
+                return [], 0  # Cyclic membership adds no geometry.
             data = relation_data(ref)
             if data is None:
-                return [], True
-            shapes, incomplete = [], False
+                return [], 1
+            shapes, incomplete = [], 0
             for kind, member, _ in data[1]:
                 if kind == 'r':
                     child_shapes, missing = relation_shapes(member, visiting | {ref})
                     shapes.extend(child_shapes)
-                    incomplete |= missing
+                    incomplete += missing
                 else:
                     points = read_geometry(kind, member)
                     if points is None:
-                        incomplete = True
+                        incomplete += 1
                     else:
                         shapes.append(points)
             return shapes, incomplete
 
         report('assemble-relations', True)
+        warnings = []
         incomplete_relations = 0
         for ref in selected:
             report('assemble-relations')
             tags, members = relation_data(ref)
-            shapes, incomplete = relation_shapes(ref, set())
-            incomplete_relations += int(incomplete)
-            emit('relation', ref, tags, shapes,
-                 [dict(role=role, geometry=geometry(read_geometry(kind, member) or []))
-                  for kind, member, role in members if kind == 'w'], incomplete)
-        for _, _, stream, _ in outputs:
-            stream.write(']}\n')
-        out.mkdir(parents=True, exist_ok=True)
-        (Path(tmp)/'meta.json').write_text(json.dumps(dict(file=source.name,
-            incompleteRelations=incomplete_relations,
-            timestamp=datetime.fromtimestamp(source.stat().st_mtime, timezone.utc).isoformat(),
-            extractedAt=datetime.now(timezone.utc).isoformat()), indent=2)+'\n')
+            shapes, missing = relation_shapes(ref, set())
+            incomplete_relations += bool(missing)
+            member_rows = [dict(role=role, geometry=geometry(read_geometry(kind, member) or []))
+                           for kind, member, role in members if kind == 'w']
+            warning = None
+            if missing:
+                member_rows, open_chains = closed_members(member_rows)
+                warning = dict(relationId=ref, missingMembers=missing,
+                               message='Incomplete relation; available closed rings retained' +
+                               (f'; {open_chains} open chains or orphan inner members skipped (consumer requires polygons)' if open_chains else ''))
+                warnings.append(warning)
+            emit('relation', ref, tags, shapes, member_rows, warning)
 
-        # Every stream is complete before any destination is replaced. Staging
-        # is on the output filesystem, so each rename is atomic, including meta.
-        for _, _, stream, _ in outputs:
-            stream.close()
+        # Finalize/publish each course independently. Each individual replacement
+        # is atomic; a failed course may retain old files or a partially replaced set.
         report('publishing', True)
         for course in courses:
-            (out/course['id']).mkdir(parents=True, exist_ok=True)
-            for layer in course['layers']:
-                relative = Path(course['id'])/(layer['name']+'.json')
-                (Path(tmp)/relative).replace(out/relative)
+            course_id = course['id']
+            if states[course_id]['status'] == 'failed':
+                continue
+            try:
+                for _, _, stream, _, owner in outputs:
+                    if owner == course_id:
+                        course_warnings = states[course_id]['warnings']
+                        stream.write(']' + (',"warnings":'+json.dumps(course_warnings) if course_warnings else '') + '}\n')
+                        stream.close()
+                (out/course_id).mkdir(parents=True, exist_ok=True)
+                for layer in course['layers']:
+                    relative = Path(course_id)/(layer['name']+'.json')
+                    (Path(tmp)/relative).replace(out/relative)
+            except Exception as error:
+                fail(course_id, error)
+        summary = dict(file=source.name, incompleteRelations=incomplete_relations,
+                       warnings=warnings, courses=states,
+                       failedCourses=[name for name, state in states.items() if state['status'] == 'failed'],
+                       prefilterObjects=prefilter_count, featureObjects=feature_count,
+                       timestamp=datetime.fromtimestamp(source.stat().st_mtime, timezone.utc).isoformat(),
+                       extractedAt=datetime.now(timezone.utc).isoformat())
+        (Path(tmp)/'meta.json').write_text(json.dumps(summary, indent=2)+'\n')
         (Path(tmp)/'meta.json').replace(out/'meta.json')
         report('complete', True)
+        return summary
 
 
 def worker(source, job, out, staging, updates):
     try:
-        extract(source, job, out, staging=staging, progress=lambda **v: updates.put(v))
+        summary = extract(source, job, out, staging=staging, progress=lambda **v: updates.put(v))
+        for warning in summary['warnings']:
+            print(f"Warning: relation {warning['relationId']}: {warning['missingMembers']} missing members; {warning['message']}", file=sys.stderr, flush=True)
+        for name, state in summary['courses'].items():
+            print(f"Course {name}: {state['status']}" + (f": {state['error']}" if 'error' in state else ''), file=sys.stderr, flush=True)
+        if summary['failedCourses']:
+            raise SystemExit(1)
     except Exception as error:
         print(f'Extraction failed: {error}', file=sys.stderr, flush=True)
         raise SystemExit(1)
@@ -465,7 +603,7 @@ def main():
                     pass
                 if now >= next_report or not process.is_alive():
                     print(f"[{state['phase']}] objects read (after native filters)={state['objects']:,} "
-                          f"matches={state['matches']:,} elapsed={now-started:.1f}s", file=sys.stderr, flush=True)
+                          f"prefilter objects={state.get('prefilterObjects', 0):,} matches={state['matches']:,} elapsed={now-started:.1f}s", file=sys.stderr, flush=True)
                     next_report = now+interval
                 if not process.is_alive():
                     process.join()

@@ -77,20 +77,133 @@ class IncompleteTests(unittest.TestCase):
             meta = json.loads((Path(tmp)/'out/meta.json').read_text())
             self.assertEqual(meta['incompleteRelations'], 1)
 
-    def test_near_incomplete_relation_fails_instead_of_writing_partial_geometry(self):
+    def test_near_incomplete_relation_warns_and_preserves_closed_members(self):
         fixture = (Path(__file__).parent/'fixtures/layers.osm').read_text()
         extra = '<relation id="99"><member type="way" ref="11" role="outer"/><member type="way" ref="999" role="outer"/><tag k="natural" v="water"/></relation>'
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp)/'incomplete.osm'
             source.write_text(fixture.replace('</osm>', extra+'</osm>'))
             job = {'courses': [dict(id='test', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])]}
-            output = Path(tmp)/'out/test/water.json'
-            output.parent.mkdir(parents=True)
-            output.write_text('previous result')
-            with self.assertRaisesRegex(ValueError, 'Incomplete relation'):
-                extractor.extract(source, job, Path(tmp)/'out')
-            self.assertEqual(output.read_text(), 'previous result')
-            self.assertFalse((Path(tmp)/'out/meta.json').exists())
+            summary = extractor.extract(source, job, Path(tmp)/'out')
+            result = json.loads((Path(tmp)/'out/test/water.json').read_text())
+            self.assertEqual([e['id'] for e in result['elements']], [11,20,99])
+            self.assertEqual(result['warnings'][0]['relationId'], 99)
+            self.assertEqual(result['warnings'][0]['missingMembers'], 1)
+            self.assertEqual(summary['courses']['test']['warnings'], result['warnings'])
+            self.assertEqual(summary['warnings'][0]['missingMembers'], 1)
+
+    def test_missing_node_in_member_way_is_a_missing_member(self):
+        fixture = (Path(__file__).parent/'fixtures/layers.osm').read_text()
+        fixture = fixture.replace('<relation id="20">', '<way id="18"><nd ref="3"/><nd ref="999"/></way><relation id="20">')
+        fixture = fixture.replace('<member type="way" ref="15"', '<member type="way" ref="18" role="outer"/><member type="way" ref="15"')
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'incomplete.osm'
+            source.write_text(fixture)
+            summary = extractor.extract(source, {'courses': [dict(id='test', route=[[-.01,0],[.01,0]],
+                layers=[layer('water','nwr','natural','water')])]}, Path(tmp)/'out')
+            self.assertEqual(summary['failedCourses'], [])
+            self.assertEqual(summary['warnings'][0]['missingMembers'], 1)
+
+    def test_incomplete_relation_does_not_emit_an_orphan_hole(self):
+        fixture = (Path(__file__).parent/'fixtures/layers.osm').read_text()
+        extra = '<relation id="99"><member type="way" ref="11" role="inner"/><member type="way" ref="999" role="outer"/><tag k="natural" v="water"/></relation>'
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'hole.osm'
+            source.write_text(fixture.replace('</osm>', extra+'</osm>'))
+            extractor.extract(source, {'courses': [dict(id='test', route=[[-.01,0],[.01,0]],
+                layers=[layer('water','nwr','natural','water')])]}, Path(tmp)/'out')
+            result = json.loads((Path(tmp)/'out/test/water.json').read_text())
+            self.assertNotIn(99, [e['id'] for e in result['elements']])
+            self.assertEqual(result['warnings'][0]['relationId'], 99)
+
+    def test_empty_and_outer_roles_join_as_in_consumer(self):
+        members = [dict(role='', geometry=extractor.geometry([(0,0),(0,1),(1,1)])),
+                   dict(role='outer', geometry=extractor.geometry([(1,1),(1,0),(0,0)]))]
+        self.assertEqual(extractor.closed_members(members), (members, 0))
+
+    def test_open_relation_chain_is_skipped_with_warning(self):
+        xml = '<osm version="0.6"><node id="1" lat="0" lon="-.1"/><node id="2" lat="0" lon=".1"/>'
+        xml += '<way id="3"><nd ref="1"/><nd ref="2"/></way>'
+        xml += '<relation id="4"><member type="way" ref="3" role="outer"/><member type="way" ref="999" role="outer"/>'
+        xml += '<tag k="type" v="multipolygon"/><tag k="natural" v="water"/></relation></osm>'
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'open.osm'
+            source.write_text(xml)
+            job = {'courses': [dict(id='test', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])]}
+            extractor.extract(source, job, Path(tmp)/'out')
+            result = json.loads((Path(tmp)/'out/test/water.json').read_text())
+            self.assertEqual(result['elements'], [])
+            self.assertEqual(result['warnings'][0]['missingMembers'], 1)
+            self.assertIn('open', result['warnings'][0]['message'])
+
+class PartialResultsTests(unittest.TestCase):
+    def test_invalid_course_beside_good_course_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)/'job.json'
+            good = dict(id='good', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])
+            job.write_text(json.dumps({'courses': [dict(good, id='bad', route=[]), good]}))
+            result = subprocess.run([sys.executable, '-B', str(SCRIPT), str(Path(__file__).parent/'fixtures/layers.osm'),
+                                     str(job), '--out', str(Path(tmp)/'out')], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn('bad', result.stderr)
+            self.assertTrue((Path(tmp)/'out/good/water.json').exists())
+            summary = json.loads((Path(tmp)/'out/meta.json').read_text())
+            self.assertEqual(summary['failedCourses'], ['bad'])
+            self.assertEqual(summary['courses']['good']['status'], 'ok')
+
+    def test_invalid_course_id_does_not_block_good_course(self):
+        good = dict(id='good', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = extractor.extract(Path(__file__).parent/'fixtures/layers.osm',
+                {'courses': [dict(good, id='../bad'), good]}, Path(tmp))
+            self.assertEqual(summary['failedCourses'], ['../bad'])
+            self.assertTrue((Path(tmp)/'good/water.json').exists())
+
+    def test_publication_failure_does_not_block_good_course(self):
+        good = dict(id='good', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])
+        with tempfile.TemporaryDirectory() as tmp:
+            # A file at the destination directory is a real per-course I/O failure.
+            (Path(tmp)/'bad').write_text('keep me')
+            summary = extractor.extract(Path(__file__).parent/'fixtures/layers.osm',
+                {'courses': [dict(good, id='bad'), good]}, Path(tmp))
+            self.assertEqual(summary['failedCourses'], ['bad'])
+            self.assertTrue((Path(tmp)/'good/water.json').exists())
+            self.assertEqual((Path(tmp)/'bad').read_text(), 'keep me')
+
+    def test_all_courses_invalid_still_returns_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = extractor.extract(Path(__file__).parent/'fixtures/layers.osm',
+                {'courses': [dict(id='bad', route=[], layers=[])]}, Path(tmp))
+            self.assertEqual(summary['failedCourses'], ['bad'])
+            self.assertTrue((Path(tmp)/'meta.json').exists())
+
+    def test_missing_way_node_fails_only_intersecting_course(self):
+        xml = '<osm version="0.6"><node id="1" lat="0" lon="0"/><node id="2" lat="2" lon="2"/>'
+        xml += '<way id="3"><nd ref="1"/><nd ref="999"/><tag k="highway" v="primary"/></way></osm>'
+        layers = [layer('roads','way','highway')]
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'missing.osm'
+            source.write_text(xml)
+            summary = extractor.extract(source, {'courses': [
+                dict(id='bad', route=[[0,0],[0,.01]], layers=layers),
+                dict(id='good', route=[[2,2],[2,2.01]], layers=layers)]}, Path(tmp)/'out')
+            self.assertEqual(summary['failedCourses'], ['bad'])
+            self.assertTrue((Path(tmp)/'out/good/roads.json').exists())
+
+    def test_emission_failure_is_isolated(self):
+        good = dict(id='good', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])
+        bad = dict(good, id='bad', layers=[layer('water','nwr','natural','water', radius=301)])
+        original = extractor.Corridor.contains
+        def fail_one(corridor, shapes):
+            if corridor.radius == 301:
+                raise RuntimeError('synthetic course failure')
+            return original(corridor, shapes)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(extractor.Corridor, 'contains', fail_one):
+            summary = extractor.extract(Path(__file__).parent/'fixtures/layers.osm', {'courses': [bad, good]}, Path(tmp))
+            self.assertEqual(summary['failedCourses'], ['bad'])
+            self.assertTrue((Path(tmp)/'good/water.json').exists())
+            self.assertFalse((Path(tmp)/'bad/water.json').exists())
+
 
 class PbfTests(unittest.TestCase):
     def test_pbf_for_multiple_courses(self):
@@ -120,9 +233,20 @@ class NativeFilteringTests(unittest.TestCase):
             progress = []
             with patch.object(extractor, 'matches', wraps=extractor.matches) as calls:
                 extractor.extract(source, job, Path(tmp)/'out', progress=lambda **v: progress.append(v))
-            self.assertEqual(progress[-1]['objects'], 1200)  # 200 tagged nodes + 1,000 tagged ways
+            self.assertEqual(progress[-1]['objects'], 0)  # Far tagged noise stays out of the feature pass
             # All features are outside the combined box. No per-course selectors.
             self.assertEqual(calls.call_count, 0)
+
+    def test_native_candidate_ids_are_separate_for_nodes_and_ways(self):
+        xml = '<osm version="0.6"><node id="1" lat="2" lon="2"><tag k="historic" v="memorial"/></node>'
+        xml += '<node id="2" lat="0" lon="-.1"/><node id="3" lat="0" lon=".1"/>'
+        xml += '<way id="1"><nd ref="2"/><nd ref="3"/><tag k="highway" v="primary"/></way></osm>'
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'ids.osm'
+            source.write_text(xml)
+            summary = extractor.extract(source, {'courses': [dict(id='test', route=[[-.01,0],[.01,0]],
+                layers=[layer('roads','way','highway'), layer('near','node','historic')])]}, Path(tmp)/'out')
+            self.assertEqual(summary['featureObjects'], 1)
 
     def test_untagged_relation_nodes_and_ways_survive_native_filters(self):
         xml = '<osm version="0.6"><node id="1" lat="0" lon="0"/>'
@@ -208,6 +332,24 @@ def benchmark_job(mixed=False):
 
 
 class ThroughputTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('OSM_BENCHMARK'), 'opt-in dense tagged benchmark')
+    def test_dense_tagged_noise(self):
+        from benchmark_osm_extract import generate
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'dense.osm.pbf'
+            generate(source, nodes=200_000, ways=100_000, dense=True)
+            events = []
+            started = time.monotonic()
+            summary = extractor.extract(source, benchmark_job(mixed=True), Path(tmp)/'out',
+                progress=lambda **v: events.append((time.monotonic(), v)))
+            elapsed = time.monotonic()-started
+            feature_start = next(t for t,v in events if v['phase'] == 'features')
+            feature_end = next(t for t,v in events if v['phase'] == 'assemble-relations')
+            print(f'DENSE BENCHMARK: total={elapsed:.3f}s, features={feature_end-feature_start:.3f}s, '
+                  f'prefilter={summary["prefilterObjects"]:,}, feature objects={summary["featureObjects"]:,}', flush=True)
+            self.assertEqual(summary['prefilterObjects'], 300_000)
+            self.assertEqual(summary['featureObjects'], 0)
+
     @unittest.skipUnless(os.environ.get('OSM_BENCHMARK'), 'opt-in 2.2 million object benchmark')
     def test_statewide_noise_throughput(self):
         from benchmark_osm_extract import generate
