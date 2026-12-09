@@ -2141,6 +2141,24 @@ async function runProfile(browser, url, profile) {
       `${before.length} created before tap: [${before.join(', ')}] (a closed one is the synth library's import-time probe)`,
     );
     await shot('1-title');
+    // The third event must fit before a newly integrated course makes it into the release menu.
+    // Use a layout fixture only: the clone is removed before any interaction checks run.
+    const addedEvent = await page.evaluate(() => {
+      const choices = document.querySelector('.title-card .choices');
+      const rows = choices.querySelectorAll('.btn.choice');
+      if (rows.length !== 2) return false;
+      const extra = rows[1].cloneNode(true);
+      extra.classList.remove('selected');
+      extra.setAttribute('aria-pressed', 'false');
+      extra.dataset.layoutFixture = 'true';
+      extra.querySelector('.choice-name').textContent = 'COASTAL RACE';
+      choices.append(extra);
+      return true;
+    });
+    await checkScreenFit(page, scope, 'title with three events', insets, fontNote);
+    await shot('1-title-three-events');
+    if (addedEvent)
+      await page.locator('[data-layout-fixture]').evaluate((element) => element.remove());
     if (!playthrough) return;
 
     // ---- Play ----
@@ -2652,7 +2670,11 @@ async function runProfile(browser, url, profile) {
 
 await withBrowserAndServer(
   async ({ browser, url }) => {
-    const profiles = PROFILES.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
+    // Safari's bars can leave only 300 px of height. Exercise its title as well as its race HUD.
+    const titleProfiles = playthrough
+      ? PROFILES
+      : [...PROFILES, { ...LAYOUTS[0], name: 'iPhone 13 short landscape' }];
+    const profiles = titleProfiles.filter((p) => p.name.toLowerCase().includes(only.toLowerCase()));
     for (const profile of profiles) {
       console.log(`\n== ${profile.name} ==`);
       if (bubbleOnly) {

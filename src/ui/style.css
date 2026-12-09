@@ -1875,6 +1875,21 @@ body {
   }
 }
 
+/* Browser bars leave less height: put the small print beside the actions, clear of Sponsors. */
+@media (max-height: 320px) and (orientation: landscape) {
+  #stage.flyby-title .title-card .wind-line {
+    grid-column: 2;
+    grid-row: 6;
+    align-self: start;
+  }
+  #stage.flyby-title .title-card .fine {
+    grid-column: 2;
+    grid-row: 7;
+    align-self: start;
+    padding-right: 100px;
+  }
+}
+
 /* The results over the podium: on a wide, tall-enough screen the card stands to the right of it. */
 @media (min-aspect-ratio: 23/20) and (min-height: 560px) {
   .screen.over-podium {
