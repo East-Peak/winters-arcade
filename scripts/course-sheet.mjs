@@ -1,4 +1,4 @@
-// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]`.
+// Course sheet, command line: `npm run course:sheet <course id> [--date MM-DD] [--offline] [--maps-only] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]`.
 // Reads courses-src/<id>/route.gpx and the race block of course.json, gathers conditions and
 // landmarks from free public data, and writes courses-src/<id>/out/sheet.json and sheet.html.
 // All the logic is in src/courseSheet (pure, tested). This file only does file and network IO.
@@ -22,7 +22,7 @@ const id = args.find(
 );
 if (!id || !/^[a-z0-9-]+$/.test(id)) {
   console.error(
-    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]',
+    'usage: npm run course:sheet <course id> [--date MM-DD] [--offline] [--maps-only] [--through YYYY] [--strict] [--only-missing] [--seed <dir>]',
   );
   process.exit(2);
 }
@@ -32,8 +32,9 @@ if (!id || !/^[a-z0-9-]+$/.test(id)) {
 // layers and point data stay; missing layers reuse successful cached responses before fetching.
 // Combine with --offline to retry from cache alone. Live fetching stops after two failures from any one service,
 // rotating through existing map hosts with a five-second backoff. Cached responses remain usable.
-const onlyMissing = flag('--only-missing');
 const offline = flag('--offline');
+// Recovery mode: cached non-map layers only; no output replacement after a map failure.
+const mapsOnly = flag('--maps-only');
 // Largest response read from each service, in bytes (the Overpass answers are the big ones).
 const MAX_BYTES = {
   weather: 2_000_000,
@@ -54,6 +55,7 @@ const cacheDir = resolve(folder, 'cache', 'sheet');
 const outDir = resolve(folder, 'out');
 const sheetPath = resolve(outDir, 'sheet.json');
 const previous = existsSync(sheetPath) ? JSON.parse(readFileSync(sheetPath, 'utf8')) : undefined;
+const onlyMissing = flag('--only-missing') || (mapsOnly && previous !== undefined);
 
 const server = await createServer({
   configFile: false,
@@ -64,19 +66,29 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 try {
-  const { createFetcher } = await server.ssrLoadModule('/src/courseSheet/fetchCache.ts');
+  const { createFetcher, cacheKey } = await server.ssrLoadModule('/src/courseSheet/fetchCache.ts');
   const { buildSheet, raceFromCourse, sheetResult } = await server.ssrLoadModule(
     '/src/courseSheet/sheet.ts',
   );
   const { readCapped } = await server.ssrLoadModule('/src/courseSheet/readCapped.ts');
   const { renderSheetHtml } = await server.ssrLoadModule('/src/courseSheet/sheetHtml.ts');
 
+  const { OVERPASS_MIRRORS, parseReduced } = await server.ssrLoadModule(
+    '/src/courseSheet/overpass.ts',
+  );
+
+  const pendingCache = new Map();
   const cache = {
     read: (key) => {
+      if (pendingCache.has(key)) return pendingCache.get(key);
       const p = resolve(cacheDir, key);
       return existsSync(p) ? readFileSync(p, 'utf8') : undefined;
     },
     write: (key, text) => {
+      if (mapsOnly) {
+        pendingCache.set(key, text);
+        return;
+      }
       mkdirSync(cacheDir, { recursive: true });
       writeFileSync(resolve(cacheDir, key), text);
     },
@@ -115,7 +127,10 @@ try {
   const fetcher = createFetcher({
     // A POST when there is a body (Overpass), otherwise a GET. Only the request itself is sent.
     fetchImpl: async (url, init) => {
+      if (mapsOnly && (init.service !== 'overpass' || !OVERPASS_MIRRORS.includes(url)))
+        throw new Error('map-only recovery refuses this service or host');
       const res = await globalThis.fetch(url, {
+        ...(mapsOnly ? { redirect: 'error' } : {}),
         method: init.body === undefined ? 'GET' : 'POST',
         headers:
           init.body === undefined
@@ -142,11 +157,37 @@ try {
     now: () => Date.now(),
     offline,
     userAgent: 'course-sheet/1.0 (offline course build script)',
-    pauseMs: { weather: 1000, mrlc: 1000, overpass: 3000, wikidata: 2000, commons: 8000 },
-    retries: 2,
-    maxFailuresPerService: 2,
-    backoffMs: 5000,
+    pauseMs: {
+      weather: 1000,
+      mrlc: 1000,
+      overpass: mapsOnly ? 20_000 : 3000,
+      wikidata: 2000,
+      commons: 8000,
+    },
+    retries: mapsOnly ? 3 : 2,
+    maxFailuresPerService: mapsOnly ? 3 : 2,
+    backoffMs: mapsOnly ? 20_000 : 5000,
   });
+
+  let mapFailed = false;
+  const recoveryFetcher = {
+    async request(spec) {
+      if (spec.service !== 'overpass') {
+        const hit = cache.read(cacheKey(spec.service, spec.identity ?? spec.url, spec.body ?? ''));
+        if (hit !== undefined) return hit;
+        throw new Error(`${spec.service}: map-only recovery; not cached`);
+      }
+      try {
+        const text = await fetcher.request(spec);
+        // Cached responses also have to parse before this layer may replace the sheet.
+        parseReduced(text);
+        return text;
+      } catch (error) {
+        mapFailed = true;
+        throw error;
+      }
+    },
+  };
 
   const race = raceFromCourse(course, option('--date'));
   // Ten years ending last year; a rebuild from the cache keeps the years the sheet was made with.
@@ -165,21 +206,34 @@ try {
     track: course.route.track,
     race,
     throughYear,
-    fetcher,
+    fetcher: mapsOnly ? recoveryFetcher : fetcher,
     previous,
     onlyMissing,
     extractSources,
   });
 
-  if (existsSync(provenancePath)) writeFileSync(provenancePath, JSON.stringify(extractSources));
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(sheetPath, `${JSON.stringify(sheet, null, 1)}\n`);
-  writeFileSync(resolve(outDir, 'sheet.html'), renderSheetHtml(sheet));
-  const size = existsSync(cacheDir) ? readdirSync(cacheDir).length : 0;
-  console.log(`wrote ${relative(root, sheetPath)} and sheet.html (${size} cached responses)`);
-  const result = sheetResult(sheet, flag('--strict'));
-  for (const line of result.lines) console.log(line);
-  process.exitCode = result.exitCode;
+  const mapUnavailable = ['water', 'sea', 'roads'].some(
+    (name) => sheet[name] && 'unavailable' in sheet[name],
+  );
+  if (mapsOnly && (mapFailed || mapUnavailable)) {
+    for (const line of sheetResult(sheet, true).lines) console.log(line);
+    console.log('Map recovery failed; existing sheet outputs left unchanged.');
+    process.exitCode = 3;
+  } else {
+    for (const [key, text] of pendingCache) {
+      mkdirSync(cacheDir, { recursive: true });
+      writeFileSync(resolve(cacheDir, key), text);
+    }
+    if (existsSync(provenancePath)) writeFileSync(provenancePath, JSON.stringify(extractSources));
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(sheetPath, `${JSON.stringify(sheet, null, 1)}\n`);
+    writeFileSync(resolve(outDir, 'sheet.html'), renderSheetHtml(sheet));
+    const size = existsSync(cacheDir) ? readdirSync(cacheDir).length : 0;
+    console.log(`wrote ${relative(root, sheetPath)} and sheet.html (${size} cached responses)`);
+    const result = sheetResult(sheet, flag('--strict'));
+    for (const line of result.lines) console.log(line);
+    process.exitCode = result.exitCode;
+  }
 } finally {
   await server.close();
 }

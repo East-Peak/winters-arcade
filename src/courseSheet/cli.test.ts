@@ -1,20 +1,23 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { sheetResult } from './sheet';
+import { cacheKey, createFetcher, type Fetcher, type FetcherDeps } from './fetchCache';
 
 const io = vi.hoisted(() => ({
   writes: new Map<string, string>(),
   input: undefined as unknown,
+  build: undefined as undefined | ((input: { fetcher: Fetcher }) => Promise<unknown>),
   fetchDeps: undefined as unknown,
   close: vi.fn(),
+  cached: new Map<string, string>(),
 }));
 vi.mock('node:fs', () => ({
-  existsSync: (p: string) => p.endsWith('sheet.json'),
+  existsSync: (p: string) => p.endsWith('sheet.json') || io.cached.has(p.split('/').at(-1)!),
   readFileSync: (p: string) =>
     p.endsWith('course.json')
       ? JSON.stringify({ route: { file: 'route.gpx' }, race: {} })
       : p.endsWith('sheet.json')
         ? JSON.stringify({ throughYear: 2024, weather: { unavailable: 'server down' } })
-        : '<gpx/>',
+        : (io.cached.get(p.split('/').at(-1)!) ?? '<gpx/>'),
   mkdirSync: vi.fn(),
   readdirSync: () => {
     throw new Error('cache directory does not exist');
@@ -25,6 +28,7 @@ vi.mock('vite', () => ({
   createServer: async () => ({
     close: io.close,
     ssrLoadModule: async (path: string) => {
+      if (path.endsWith('overpass.ts')) return import('./overpass');
       if (path.endsWith('extractFiles.ts'))
         return {
           readSeedFile: () =>
@@ -44,9 +48,10 @@ vi.mock('vite', () => ({
         };
       if (path.endsWith('fetchCache.ts'))
         return {
+          cacheKey,
           createFetcher: (deps: unknown) => {
             io.fetchDeps = deps;
-            return {};
+            return createFetcher(deps as FetcherDeps);
           },
         };
       if (path.endsWith('sheet.ts'))
@@ -55,6 +60,7 @@ vi.mock('vite', () => ({
           raceFromCourse: () => ({}),
           buildSheet: async (input: unknown) => {
             io.input = input;
+            if (io.build) return io.build(input as { fetcher: Fetcher });
             return {
               water: { unavailable: 'server\ndown' },
               sea: null,
@@ -70,6 +76,8 @@ vi.mock('vite', () => ({
 }));
 afterEach(() => {
   vi.restoreAllMocks();
+  io.build = undefined;
+  io.cached.clear();
   process.exitCode = 0;
 });
 it.each([false, true])(
@@ -167,4 +175,131 @@ it('invalidates the same provenance array passed to the sheet when cache content
   const deps = io.fetchDeps as import('./fetchCache').FetcherDeps;
   deps.cache.write('overpass-test.json', '[]');
   expect(input.extractSources).toEqual([]);
+});
+
+it('map-only recovery restricts network requests and preserves outputs on map failure', async () => {
+  vi.resetModules();
+  io.writes.clear();
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    'test-course',
+    '--maps-only',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  expect(io.input).toMatchObject({ onlyMissing: true, throughYear: 2024 });
+  expect(io.writes.size).toBe(0);
+  expect(process.exitCode).toBe(3);
+  const deps = io.fetchDeps as import('./fetchCache').FetcherDeps;
+  expect(deps.pauseMs.overpass).toBe(20_000);
+  expect(deps.retries).toBe(3);
+  expect(deps.backoffMs).toBe(20_000);
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  for (const [service, url] of [
+    ['weather', 'https://archive-api.open-meteo.com/'],
+    ['overpass', 'https://example.com/'],
+  ]) {
+    await expect(
+      deps.fetchImpl(url!, {
+        service: service!,
+        headers: {},
+        timeoutMs: 1000,
+        body: 'data=query',
+      }),
+    ).rejects.toThrow(/map-only/);
+  }
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('map-only recovery reads cached non-map data without sending a request', async () => {
+  vi.resetModules();
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    'test-course',
+    '--maps-only',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  const { fetcher } = io.input as { fetcher: import('./fetchCache').Fetcher };
+  const spec = { service: 'weather', url: 'https://archive-api.open-meteo.com/', reduce: () => '' };
+  await expect(fetcher.request(spec)).rejects.toThrow('map-only recovery; not cached');
+  io.cached.set(cacheKey(spec.service, spec.url, ''), '{"cached":true}');
+  await expect(fetcher.request(spec)).resolves.toBe('{"cached":true}');
+  expect(fetch).not.toHaveBeenCalled();
+  io.cached.clear();
+});
+
+it('does not replace a sheet when a cached landmark map response is malformed', async () => {
+  vi.resetModules();
+  io.writes.clear();
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    'test-course',
+    '--maps-only',
+  ]);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const spec = {
+    service: 'overpass',
+    url: 'https://overpass-api.de/api/interpreter',
+    reduce: () => '',
+  };
+  io.cached.set(cacheKey(spec.service, spec.url, ''), '<html>busy</html>');
+  io.build = async ({ fetcher }) => {
+    const deps = io.fetchDeps as FetcherDeps;
+    deps.cache.write('overpass-new.json', '[]');
+    try {
+      JSON.parse(await fetcher.request(spec));
+    } catch {
+      return {
+        water: [],
+        sea: null,
+        roads: [],
+        landmarks: { unavailable: 'invalid map response' },
+      };
+    }
+    throw new Error('expected malformed map response');
+  };
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  expect(io.writes.size).toBe(0);
+  expect(process.exitCode).toBe(3);
+});
+
+it('writes recovered map data from cache while reporting unavailable non-map data', async () => {
+  vi.resetModules();
+  io.writes.clear();
+  vi.spyOn(process, 'argv', 'get').mockReturnValue([
+    'node',
+    'course-sheet.mjs',
+    'test-course',
+    '--maps-only',
+  ]);
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  const spec = {
+    service: 'overpass',
+    url: 'https://overpass-api.de/api/interpreter',
+    reduce: () => '',
+  };
+  io.cached.set(cacheKey(spec.service, spec.url, ''), '[]');
+  io.build = async ({ fetcher }) => ({
+    water: JSON.parse(await fetcher.request(spec)),
+    sea: null,
+    roads: [],
+    landmarks: { unavailable: 'wikidata: map-only recovery; not cached' },
+  });
+  // @ts-expect-error The CLI is a JavaScript entry point.
+  await import('../../scripts/course-sheet.mjs');
+  expect(io.writes.size).toBe(2);
+  expect(process.exitCode).toBe(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(log.mock.calls.flat()).toContain(
+    'MISSING landmarks: wikidata: map-only recovery; not cached',
+  );
 });
