@@ -2,13 +2,14 @@
   "generator": "course-draft/1",
   "inputs": {
     "routeSha256": "f04c5657cf8efba2e0be97c4be956906c480c89148e2e2d30266127d69fc6a0c",
-    "courseSha256": "15dc39586e2109c0f2c28cd62d460c44db3b7ac18765c72bf0583c36e345e204"
+    "courseSha256": "f0b2d0b048cf4e6b86a285f88513bf902d6376d1e57952608be0469304a78140"
   },
   "id": "regalado",
   "event": {
     "name": "Regalado Road Race",
     "promoter": "Velo Promo with Golden Chain Cyclists",
     "promoterArticle": "",
+    "dedication": "Honoring Jeremy Regalado, 1990-2010",
     "place": "Oakdale, CA",
     "since": "",
     "link": "https://www.velopromo.com/_files/ugd/eb74ca_68d1ba91885c4992af3bdf1ca36c60d3.pdf"

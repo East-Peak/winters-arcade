@@ -10,7 +10,7 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 | Share of the lap climbing (3 % over 300 m) | 0.0 % | 9.5 % |
 | Climbing, real metres | 3.5 | 427.2 |
 | Longest stretch with no decision, game metres | 1382 | 1300 |
-| Steepest game grade | 1.3 % | 16.0 % |
+| Steepest game grade | 0.0 % | 16.0 % |
 | Longest gap lies between | Lap start and Finish | KOM and Prime valley |
 
 ## Flags
@@ -35,8 +35,8 @@ The finish is short of the lap line, so N times up the lap is N minus 1 laps plu
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Start straight | 194 | 194 | 0.4 % | 1.3 % | 1.3 % |
-| First turns | 257 | 257 | 0.0 % | 1.3 % | 1.3 % |
-| Middle leg | 311 | 311 | 0.0 % | 0.7 % | 0.7 % |
-| Gentle fall | 338 | 338 | -0.7 % | 0.7 % | 0.7 % |
-| Last turns to the line | 282 | 282.0999999999999 | 0.5 % | 1.3 % | 1.3 % |
+| Start straight | 194 | 194 | 0.4 % | 0.0 % | 0.0 % |
+| First turns | 257 | 257 | 0.0 % | 0.0 % | 0.0 % |
+| Middle leg | 311 | 311 | 0.0 % | 0.0 % | 0.0 % |
+| Gentle fall | 338 | 338 | -0.7 % | 0.0 % | 0.0 % |
+| Last turns to the line | 282 | 282.0999999999999 | 0.5 % | 0.0 % | 0.0 % |

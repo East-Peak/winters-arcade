@@ -7,10 +7,10 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 | Lap length, game metres | 974 | 6000 |
 | Lap length, real metres | 974 | 40100 |
 | Estimated lap time (distance over a fixed 25 m/s) | 0:39 | 4:00 |
-| Share of the lap climbing (3 % over 300 m) | 12.4 % | 9.5 % |
+| Share of the lap climbing (3 % over 300 m) | 0.0 % | 9.5 % |
 | Climbing, real metres | 11.4 | 427.2 |
 | Longest stretch with no decision, game metres | 974 | 1300 |
-| Steepest game grade | 3.3 % | 16.0 % |
+| Steepest game grade | 0.0 % | 16.0 % |
 | Longest gap lies between | Lap start and Finish | KOM and Prime valley |
 
 ## Flags
@@ -35,7 +35,7 @@ The finish is short of the lap line, so N times up the lap is N minus 1 laps plu
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Hearst Avenue and Grant Street | 192 | 191.5801652892562 | 1.0 % | 3.3 % | 3.3 % |
+| Hearst Avenue and Grant Street | 192 | 191.5801652892562 | 1.0 % | 0.0 % | 0.0 % |
 | Berkeley Way | 399 | 399.2595041322313 | -2.5 % | 0.0 % | 0.0 % |
-| California Street | 96 | 96.59504132231405 | 0.0 % | 2.7 % | 2.7 % |
-| Hearst Avenue up to the line | 287 | 286.5652892561984 | 2.8 % | 3.3 % | 3.3 % |
+| California Street | 96 | 96.59504132231405 | 0.0 % | 0.0 % | 0.0 % |
+| Hearst Avenue up to the line | 287 | 286.5652892561984 | 2.8 % | 0.0 % | 0.0 % |
