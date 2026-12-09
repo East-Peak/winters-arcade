@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "kind": "criterium",
+  "shape": "loop",
+  "id": "burlingame",
+  "units": "meters",
+  "sources": {
+    "gpx": "route.gpx, one lap built from OpenStreetMap roads (Map data © OpenStreetMap contributors, Open Database License 1.0) with heights from the USGS 3D Elevation Program (public domain); built from the original downtown course's corner list (recipe.json). The street order is unverified: it comes from a search summary of a newspaper article that could not be read, and it does not close cleanly.",
+    "recon": "research notes recon-burlingame.md (winters-arcade-calendar), 2026-12-08: original downtown course about 0.7 mi, start and finish at Burlingame Ave and Lorton Ave; last held 2017, on hiatus since 2018; pages penvelo.org/burlingame-criterium/"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 1382.1,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Burlingame Avenue at Lorton Avenue",
+    "at": 0,
+    "source": "recon"
+  },
+  "finish": {
+    "name": "Start and finish line",
+    "at": 1382.1,
+    "source": "recon",
+    "note": "At Burlingame Ave and Lorton Ave per the notes; the file's lap starts at that junction."
+  },
+  "feedZone": {
+    "name": "None on a criterium",
+    "at": 0,
+    "source": "gpx",
+    "note": "Required by the course file format; a criterium has no feed zone and the compiler places none."
+  },
+  "sections": [
+    {
+      "id": "start-straight",
+      "name": "Start straight",
+      "from": 0,
+      "to": 194,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "first-turns",
+      "name": "First turns",
+      "from": 194,
+      "to": 451,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "middle-leg",
+      "name": "Middle leg",
+      "from": 451,
+      "to": 762,
+      "kind": "rolling",
+      "source": "gpx"
+    },
+    {
+      "id": "gentle-fall",
+      "name": "Gentle fall",
+      "from": 762,
+      "to": 1100,
+      "kind": "false-flat",
+      "source": "gpx",
+      "note": "The file falls about 2 m over this stretch."
+    },
+    {
+      "id": "last-turns",
+      "name": "Last turns to the line",
+      "from": 1100,
+      "to": 1382.1,
+      "kind": "rolling",
+      "source": "gpx"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [],
+  "junctions": [],
+  "event": {
+    "name": "Burlingame Criterium",
+    "promoter": "Pen Velo Racing",
+    "promoterArticle": "",
+    "place": "Burlingame, CA",
+    "since": "",
+    "link": "https://penvelo.org/burlingame-criterium/",
+    "source": "recon"
+  },
+  "overrides": []
+}
