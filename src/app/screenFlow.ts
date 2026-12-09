@@ -39,7 +39,7 @@ export const TRANSITIONS: Readonly<
 > = {
   title: { start: 'racing' },
   racing: { pause: 'paused', finished: 'finishing', disqualified: 'disqualified' },
-  paused: { resume: 'racing', restart: 'racing', quit: 'title', changeRace: 'title' },
+  paused: { resume: 'racing', restart: 'racing', quit: 'title' },
   finishing: { delayElapsed: 'podium' },
   disqualified: { delayElapsed: 'podium' },
   podium: { podiumDone: 'results' },

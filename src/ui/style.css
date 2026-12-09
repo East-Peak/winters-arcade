@@ -1950,13 +1950,17 @@ body {
   }
   .screen.over-podium .card {
     width: min(100%, 37vw);
+    row-gap: 3px;
   }
   .screen.over-podium .row {
     flex-wrap: wrap;
   }
-  /* Two rows of buttons under the board: each as low as the one above them. */
+  /* Every results action remains a full touch target, including landscape. */
   .screen.over-podium .row .btn {
-    min-height: 36px;
+    min-height: 44px;
+    padding-inline: 4px;
+    font-size: 12px;
+    line-height: 1.2;
   }
   /* The small print is on the title; here there is no height for it. */
   .screen.over-podium .fine {
@@ -1976,4 +1980,26 @@ body {
 /* Whatever stands behind it, the board of the results stays readable. */
 .screen.over-podium .board {
   background: rgba(29, 27, 34, 0.94);
+}
+
+/* Replay and the picker share a row even on the narrow card beside the podium. */
+@media (max-width: 600px), (max-height: 559px) {
+  .screen .results-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .screen .results-actions .btn {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 4px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .screen .results-actions .btn:only-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }

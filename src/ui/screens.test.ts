@@ -682,8 +682,7 @@ it('shares the plain game URL without inspection parameters', async () => {
   history.replaceState(null, '', '/');
 });
 
-it('offers Change race beside Resume and Restart in pause', () => {
-  const onChangeRace = vi.fn();
+it('keeps exactly six pause actions with Feedback available', () => {
   const toggle = {
     label: () => COPY.soundOn,
     off: () => false,
@@ -694,13 +693,16 @@ it('offers Change race beside Resume and Restart in pause', () => {
     onResume: vi.fn(),
     onRestart: vi.fn(),
     onQuit: vi.fn(),
-    onChangeRace,
+    onFeedback: vi.fn(),
     sound: toggle,
-    music: toggle,
+    music: { ...toggle, label: () => 'Music: course' },
   });
-  vi.advanceTimersByTime(PAUSE_GRACE_MS + 1);
-  const change = [...s.querySelectorAll('button')].find((b) => b.textContent === COPY.changeRace)!;
-  expect(change).toBeDefined();
-  change.click();
-  expect(onChangeRace).toHaveBeenCalledOnce();
+  expect([...s.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+    'Resume',
+    'Restart',
+    'Sound on',
+    'Music: course',
+    'Feedback',
+    'Quit to title',
+  ]);
 });

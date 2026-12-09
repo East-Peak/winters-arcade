@@ -169,7 +169,6 @@ export interface PauseToggle {
 }
 
 export interface PauseHandlers {
-  onChangeRace?(): void;
   onResume(): void;
   onRestart(): void;
   onQuit(): void;
@@ -247,10 +246,7 @@ export function pauseScreen(handlers: PauseHandlers): HTMLElement {
   const { onFeedback } = handlers;
   const feedback = onFeedback ? button(COPY.feedback, gated(onFeedback)) : null;
   feedback?.classList.add('feedback-btn');
-  const change = handlers.onChangeRace
-    ? button(COPY.changeRace, gated(handlers.onChangeRace))
-    : null;
-  const buttons = [resume, restart, ...optional(change), sound, music, ...optional(feedback), quit];
+  const buttons = [resume, restart, sound, music, ...optional(feedback), quit];
   const screen = el('section', 'screen pause', el('div', 'card pause-card', ...buttons));
 
   const moveCursor = (step: number): void => {
@@ -379,7 +375,7 @@ export function resultsScreen(
       board(results),
       el(
         'div',
-        'row',
+        'row results-actions',
         replay,
         ...optional(
           handlers.onChangeRace

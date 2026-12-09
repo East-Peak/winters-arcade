@@ -2611,7 +2611,18 @@ async function runProfile(browser, url, profile) {
       copyBtn ? `${round(copyBtn.width)}x${round(copyBtn.height)}px` : 'missing',
     );
 
-    // ---- Return to a race ----
+    // Both results actions must remain reachable, even where Replay and Change race share a row.
+    for (const name of ['Race again', 'Change race']) {
+      const target = await page.getByRole('button', { name, exact: true }).boundingBox();
+      ledger.check(
+        !!target && target.height >= 44 && target.width >= 44,
+        scope,
+        `results ${name} is a 44 px target`,
+        target ? `${round(target.width)}x${round(target.height)}px` : 'missing',
+      );
+    }
+
+    // ---- Return to a race (Change race belongs to results, never the six-item pause menu) ----
     if (profile.playOutPodium) {
       const ridden = courseFromProbe(await winters(page));
       await page.getByRole('button', { name: 'Change race', exact: true }).click();

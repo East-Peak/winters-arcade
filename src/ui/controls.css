@@ -123,7 +123,11 @@
 }
 @media (max-width: 600px), (max-height: 480px) {
   .season-screen {
-    --control-font: 700 12px/1.1 var(--text);
+    --control-font: 700 10px/1.2 var(--text);
+    --control-padding: 4px;
+    --control-border: 2px;
+    --control-shadow: 0 3px 0 var(--ink);
+    --plate-shadow: 0 3px 0 var(--ink);
   }
   #stage .season-screen :is(.season-card, .club-sponsors-dim) button.race-play {
     font-size: 20px;

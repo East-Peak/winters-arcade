@@ -223,7 +223,6 @@ export function createGame(deps: GameDeps): Game {
     onResume: () => game.resume(),
     onRestart: restart,
     onQuit: () => quit(),
-    onChangeRace: () => quit(true),
     ...(deps.onFeedback && { onFeedback: deps.onFeedback }),
     sound: {
       label: () => (audio.muted ? COPY.soundOff : COPY.soundOn),

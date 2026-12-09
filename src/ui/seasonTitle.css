@@ -589,15 +589,36 @@
   }
 }
 
-/* Screen-reader announcement stays in the picker without adding a layout row. */
+/* A clipped, zero-area live region stays in the accessibility tree without a painted box. */
 .race-announcement {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: 0;
+  height: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 #stage .season-card .season-help-panel .keys {
   display: block;
+}
+
+/* Inline font boxes can extend above a short line box at the notch. */
+.season-screen:not(.menu-visible) .season-heading .title-line {
+  display: inline-block;
+}
+
+/* The SE needs the outline and footer to share 568px with full-size tap targets. */
+@media (max-width: 360px) and (max-height: 600px) {
+  .race-outline {
+    height: 130px;
+  }
+  #stage .season-screen.menu-visible .season-card {
+    gap: 4px;
+  }
+  .menu-visible .season-heading {
+    padding-top: 6px;
+  }
+  .menu-visible .season-heading .presenter {
+    margin-top: 8px;
+  }
 }
