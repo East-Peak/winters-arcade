@@ -1,3 +1,4 @@
+import { registeredLook } from './defaultLook';
 import {
   Color,
   DirectionalLight,
@@ -78,7 +79,7 @@ const BAKE_SLICE_MS = 8;
 /** A tile this near the camera counts as near: its near model must be ready before a frame is measured, metres. */
 export const BAKE_NEAR_RANGE = 130;
 import { mergeStatic } from './mergeStatic';
-import { skyDome } from './skyDome';
+import { colorSky, skyDome } from './skyDome';
 import { withRunOut } from './runout';
 import {
   DEFAULT_RIDER_MODEL,
@@ -333,6 +334,24 @@ export class GameScene {
       this.track = track;
       return;
     }
+    const look = registeredLook(track.course.id);
+    const haze = look?.sky.haze ?? 0;
+    const skyPalette = {
+      skyTop: new Color(PALETTE.skyTop).lerp(new Color(0x9baeb8), haze).getHex(),
+      skyWash: new Color(PALETTE.skyWash).lerp(new Color(0xb5c9cb), haze).getHex(),
+      skyHorizon: new Color(PALETTE.skyHorizon).lerp(new Color(0xb5c9cb), haze).getHex(),
+    };
+    colorSky(this.sky, look ? skyPalette : PALETTE);
+    (this.scene.background as Color).setHex(look ? skyPalette.skyHorizon : PALETTE.skyHorizon);
+    if (look?.sky.elevationDeg != null && look.sky.azimuthDeg != null) {
+      const elevation = (Math.max(10, look.sky.elevationDeg) * Math.PI) / 180;
+      const azimuth = (look.sky.azimuthDeg * Math.PI) / 180;
+      this.sun.position.set(
+        Math.sin(azimuth) * Math.cos(elevation),
+        Math.sin(elevation),
+        -Math.cos(azimuth) * Math.cos(elevation),
+      );
+    } else this.sun.position.set(...SUN.direction);
     const started = performance.now();
     const root = new Group();
     root.name = 'course';

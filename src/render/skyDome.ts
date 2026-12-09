@@ -15,9 +15,24 @@ import { PALETTE } from './palette';
  */
 export function skyDome(): Mesh {
   const geometry = new SphereGeometry(900, 16, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-  const top = new Color(PALETTE.skyTop);
-  const horizon = new Color(PALETTE.skyHorizon);
-  const wash = new Color(PALETTE.skyWash);
+  const mesh = new Mesh(
+    geometry,
+    new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }),
+  );
+  colorSky(mesh);
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+/** Reuse the dome geometry when changing courses; no extra mesh or draw call. */
+export function colorSky(
+  mesh: Mesh,
+  palette: { skyTop: number; skyWash: number; skyHorizon: number } = PALETTE,
+): void {
+  const geometry = mesh.geometry;
+  const top = new Color(palette.skyTop);
+  const horizon = new Color(palette.skyHorizon);
+  const wash = new Color(palette.skyWash);
   const position = geometry.getAttribute('position');
   const colors: number[] = [];
   const c = new Color();
@@ -29,10 +44,4 @@ export function skyDome(): Mesh {
     colors.push(c.r, c.g, c.b);
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  const mesh = new Mesh(
-    geometry,
-    new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }),
-  );
-  mesh.renderOrder = -1;
-  return mesh;
 }

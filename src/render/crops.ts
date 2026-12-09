@@ -60,7 +60,7 @@ export function planCrops(
       const probe = field.probe(gx, gz);
       if (probe.distance < NEAREST || probe.distance > CROP_REACH) continue;
       const patchwork = zoneWeights(table, probe.s)
-        .filter((w) => w.zone.recipe.ground === 'fieldPatchwork')
+        .filter((w) => w.zone.recipe.ground === 'fieldPatchwork' || w.zone.recipe.crops === true)
         .reduce((t, w) => t + w.weight, 0);
       if (patchwork < 0.95) continue;
       if (keepClear(gx, gz)) continue;

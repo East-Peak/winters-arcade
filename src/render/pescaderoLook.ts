@@ -1,3 +1,4 @@
+import { registeredLook } from './defaultLook';
 import { lapLength, type CourseDefinition, type Lake } from '../track/course';
 import { PALETTE } from './palette';
 import { FOG_FAR } from './cull';
@@ -37,6 +38,15 @@ const blendColor = (a: number, b: number, k: number): number => {
 
 /** One distance-fog treatment and one light level, smoothly blended at each zone edge. */
 export function atmosphereAt(course: CourseDefinition, distance: number) {
+  const look = registeredLook(course.id);
+  if (look)
+    return {
+      color: blendColor(CLEAR.color, PACIFIC_HAZE, look.sky.haze),
+      near: 90 - 40 * look.sky.haze,
+      far: FOG_FAR - 200 * look.sky.haze,
+      sun: look.sky.sun,
+      coast: 0,
+    };
   if (course.id !== 'pescadero') return CLEAR;
   const s = ((distance % lapLength(course)) + lapLength(course)) % lapLength(course);
   const coast = smoothstep(1850, 2050, s) * (1 - smoothstep(3150, 3400, s));

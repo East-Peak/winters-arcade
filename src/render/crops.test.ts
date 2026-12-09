@@ -194,3 +194,13 @@ describe('the total', () => {
     expect(b.triangleCount).toBeLessThan(8000);
   });
 });
+
+it('plants the existing field kit under seasonally tinted default farmland', () => {
+  const spring = makeTable(
+    patchwork.zones.map((z) => ({
+      ...z,
+      recipe: { ...z.recipe, ground: 'springGrass' as const, crops: true },
+    })),
+  );
+  expect(planCrops(field, spring, track)).toEqual(crops);
+});
