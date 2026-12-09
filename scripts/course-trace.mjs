@@ -14,7 +14,7 @@ const server = await createServer({
 });
 try {
   const { runTrace } = await server.ssrLoadModule('/src/courseRoute/traceCommand.ts');
-  console.log(runTrace(process.argv.slice(2), root));
+  console.log(await runTrace(process.argv.slice(2), root));
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'course trace failed');
   process.exitCode = 1;

@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
+import { format, resolveConfig } from 'prettier';
 import { MAX_RECORDING_BYTES } from './recording';
 import { traceRecording, type TraceOptions } from './trace';
 import type { Shape } from './route';
@@ -42,7 +43,7 @@ function readRecording(path: string): string {
   }
 }
 
-export function runTrace(argv: readonly string[], root: string): string {
+export async function runTrace(argv: readonly string[], root: string): Promise<string> {
   const args = [...argv];
   const id = args.shift();
   if (!id || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error(usage);
@@ -103,10 +104,16 @@ export function runTrace(argv: readonly string[], root: string): string {
     }
   }
   const result = traceRecording(readRecording(resolve(from)), options);
+  const [recipe, sources] = await Promise.all(
+    [result.recipe, result.sources].map(async (text, i) => {
+      const filepath = paths[i + 1]!;
+      return format(text, { ...(await resolveConfig(filepath)), filepath });
+    }),
+  );
   mkdirSync(folder, { recursive: true });
   // Exclusive creation protects a route that appears after the preflight check.
   writeFileSync(paths[0]!, result.gpx, { flag: force ? 'w' : 'wx' });
-  writeFileSync(paths[1]!, result.recipe, { flag: force ? 'w' : 'wx' });
-  writeFileSync(paths[2]!, result.sources, { flag: force ? 'w' : 'wx' });
+  writeFileSync(paths[1]!, recipe!, { flag: force ? 'w' : 'wx' });
+  writeFileSync(paths[2]!, sources!, { flag: force ? 'w' : 'wx' });
   return result.report;
 }

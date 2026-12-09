@@ -17,7 +17,7 @@ const server = await createServer({
 try {
   const { runRings } = await server.ssrLoadModule('/src/courseRing/run.ts');
   const { MAX_ROUTE_BYTES } = await server.ssrLoadModule('/src/courseRing/ringFromRoute.ts');
-  const lines = runRings(process.argv.slice(2), {
+  const lines = await runRings(process.argv.slice(2), {
     ids: () =>
       readdirSync(folder, { withFileTypes: true })
         .filter((d) => d.isDirectory())

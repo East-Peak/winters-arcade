@@ -1,3 +1,6 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { format, resolveConfig } from 'prettier';
 import { COURSE_IDS } from '../track/courses';
 import { ringFor } from './ringFor';
 import type { CourseRing, RingShape } from './courseRing';
@@ -13,7 +16,11 @@ const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`;
 const usage = 'usage: npm run course:ring <id>... | --all [--force] [--index]';
 
 /** File paths are relative to courses-src. Unmarked legacy rings are compiled rings. */
-export function runRings(args: readonly string[], files: RingFiles): string[] {
+export async function runRings(
+  args: readonly string[],
+  files: RingFiles,
+  folder = fileURLToPath(new URL('../../courses-src/', import.meta.url)),
+): Promise<string[]> {
   const all = args.includes('--all');
   const force = args.includes('--force');
   const index = args.includes('--index');
@@ -65,7 +72,12 @@ export function runRings(args: readonly string[], files: RingFiles): string[] {
         entries.push({ id, ...metadata(id), ring: ringFor(id, saved ? { [id]: saved } : {}) });
       }
     }
-    files.write('rings.index.json', json(ringIndex(entries)));
+    const filepath = resolve(folder, 'rings.index.json');
+    const text = await format(json(ringIndex(entries)), {
+      ...(await resolveConfig(filepath)),
+      filepath,
+    });
+    files.write('rings.index.json', text);
   }
   return lines;
 }

@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
+import * as prettier from 'prettier';
 import { runTrace } from './traceCommand';
 import { parseRouteGpx } from '../courseRing/ringFromRoute';
 
@@ -25,7 +26,7 @@ function fixture() {
   writeFileSync(file, input);
   return file;
 }
-it('writes all three files, reports results, refuses overwrite, and accepts --force', () => {
+it('writes all three files, reports results, refuses overwrite, and accepts --force', async () => {
   const file = fixture();
   const args = [
     'copper-circuit',
@@ -37,7 +38,7 @@ it('writes all three files, reports results, refuses overwrite, and accepts --fo
     '--note',
     'Synthetic shared route',
   ];
-  const report = runTrace(args, root);
+  const report = await runTrace(args, root);
   const folder = resolve(root, 'courses-src/copper-circuit');
   const original = readFileSync(resolve(folder, 'route.gpx'), 'utf8');
   expect(parseRouteGpx(original).length).toBeGreaterThan(50);
@@ -54,11 +55,11 @@ it('writes all three files, reports results, refuses overwrite, and accepts --fo
     'WARNING:',
   ])
     expect(report).toContain(text);
-  expect(() => runTrace(args, root)).toThrow('--force');
+  await expect(runTrace(args, root)).rejects.toThrow('--force');
   expect(readFileSync(resolve(folder, 'route.gpx'), 'utf8')).toBe(original);
-  expect(() => runTrace([...args, '--force'], root)).not.toThrow();
+  await expect(runTrace([...args, '--force'], root)).resolves.toBeTypeOf('string');
 });
-it('rejects bad arguments without creating output', () => {
+it('rejects bad arguments without creating output', async () => {
   const file = fixture();
   for (const args of [
     [],
@@ -69,41 +70,63 @@ it('rejects bad arguments without creating output', () => {
     ['safe', '--from', file, '--what'],
     ['safe', '--from', file, '--from', file],
   ])
-    expect(() => runTrace(args, root)).toThrow();
+    await expect(runTrace(args, root)).rejects.toThrow();
   expect(existsSync(resolve(root, 'courses-src'))).toBe(false);
 });
-it('rejects oversized and malformed files before writing', () => {
+it('rejects oversized and malformed files before writing', async () => {
   const file = fixture();
   for (const raw of ['<gpx>', ' '.repeat(20_000_001)]) {
     writeFileSync(file, raw);
-    expect(() => runTrace(['safe', '--from', file], root)).toThrow();
+    await expect(runTrace(['safe', '--from', file], root)).rejects.toThrow();
     expect(existsSync(resolve(root, 'courses-src'))).toBe(false);
   }
 });
-it('does not follow output symlinks, including with --force', () => {
+it('does not follow output symlinks, including with --force', async () => {
   const file = fixture();
   mkdirSync(resolve(root, 'courses-src/safe'), { recursive: true });
   symlinkSync(file, resolve(root, 'courses-src/safe/route.gpx'));
-  expect(() => runTrace(['safe', '--from', file, '--force'], root)).toThrow('symbolic');
+  await expect(runTrace(['safe', '--from', file, '--force'], root)).rejects.toThrow('symbolic');
   expect(readFileSync(file, 'utf8')).toBe(input);
 });
 
-it.each(['recipe.json', 'SOURCES.md'])('protects existing %s even without a route', (name) => {
-  const file = fixture();
-  const folder = resolve(root, 'courses-src/safe');
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(resolve(folder, name), 'Existing content');
-  expect(() => runTrace(['safe', '--from', file], root)).toThrow('--force');
-  expect(readFileSync(resolve(folder, name), 'utf8')).toBe('Existing content');
-  expect(existsSync(resolve(folder, 'route.gpx'))).toBe(false);
-});
+it.each(['recipe.json', 'SOURCES.md'])(
+  'protects existing %s even without a route',
+  async (name) => {
+    const file = fixture();
+    const folder = resolve(root, 'courses-src/safe');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(resolve(folder, name), 'Existing content');
+    await expect(runTrace(['safe', '--from', file], root)).rejects.toThrow('--force');
+    expect(readFileSync(resolve(folder, name), 'utf8')).toBe('Existing content');
+    expect(existsSync(resolve(folder, 'route.gpx'))).toBe(false);
+  },
+);
 
-it('accepts single mode and signed height offsets and rejects invalid offsets', () => {
+it('accepts single mode and signed height offsets and rejects invalid offsets', async () => {
   const file = fixture();
   expect(
-    runTrace(['safe', '--from', file, '--single', '--height-offset', '-12.5'], root),
+    await runTrace(['safe', '--from', file, '--single', '--height-offset', '-12.5'], root),
   ).toContain('Height range: -12.5');
   for (const value of ['NaN', 'Infinity', '12m', '', '1e21'])
-    expect(() => runTrace(['bad', '--from', file, '--height-offset', value], root)).toThrow();
-  expect(() => runTrace(['bad', '--from', file, '--single', '--single'], root)).toThrow();
+    await expect(
+      runTrace(['bad', '--from', file, '--height-offset', value], root),
+    ).rejects.toThrow();
+  await expect(runTrace(['bad', '--from', file, '--single', '--single'], root)).rejects.toThrow();
+});
+
+it.each(['recipe.json', 'SOURCES.md'])('writes Prettier-formatted %s', async (name) => {
+  await runTrace(
+    [
+      'synthetic-loop',
+      '--from',
+      fixture(),
+      '--note',
+      'Synthetic source\n\n* First source\n* Second source',
+    ],
+    root,
+  );
+  const filepath = resolve(root, 'courses-src/synthetic-loop', name);
+  const options = await prettier.resolveConfig(filepath);
+  expect(options).not.toBeNull();
+  expect(await prettier.check(readFileSync(filepath, 'utf8'), { ...options, filepath })).toBe(true);
 });

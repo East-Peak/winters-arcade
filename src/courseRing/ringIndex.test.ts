@@ -65,7 +65,7 @@ it('returns generated route rings for uncompiled ids while preserving shipped ro
   expect(() => ringFor('missing', {})).toThrow(/unknown course/);
   expect(() => ringFor('constructor', {})).toThrow(/unknown course/);
 });
-it('writes routed rings and a complete index; protects legacy/compiled rings, supports force and refresh', () => {
+it('writes routed rings and a complete index; protects legacy/compiled rings, supports force and refresh', async () => {
   const files: Record<string, string> = {
     'ridge/route.gpx': gpx,
     'ridge/recipe.json': JSON.stringify({ name: 'Ridge', shape: 'point-to-point' }),
@@ -81,31 +81,31 @@ it('writes routed rings and a complete index; protects legacy/compiled rings, su
     },
   };
   const before = files['bay/out/ring.json'];
-  const lines = runRings(['--all', '--index'], io);
+  const lines = await runRings(['--all', '--index'], io);
   expect(lines).toHaveLength(3);
   expect(lines).toContain('empty skipped: no route.gpx or ring.json');
   expect(lines.join('\n')).toContain('ridge point-to-point 1.11 km 20 m route');
   expect(files['bay/out/ring.json']).toBe(before);
   expect(JSON.parse(files['rings.index.json']!).courses).toHaveLength(2 + COURSE_IDS.length);
   files['ridge/route.gpx'] = gpx.replace('20.0', '40.0');
-  runRings(['ridge'], io);
+  await runRings(['ridge'], io);
   expect(JSON.parse(files['ridge/out/ring.json']!).climbM).toBeCloseTo(40);
   files['bay/route.gpx'] = gpx;
-  runRings(['bay', '--force'], io);
+  await runRings(['bay', '--force'], io);
   expect(JSON.parse(files['bay/out/ring.json']!).source).toBe('route');
   for (const args of [[], ['../outside'], ['--wat'], ['--all', 'ridge']])
-    expect(() => runRings(args, io)).toThrow(/usage/);
-  expect(() => runRings(['absent'], io)).toThrow(/route.gpx/);
+    await expect(runRings(args, io)).rejects.toThrow(/usage/);
+  await expect(runRings(['absent'], io)).rejects.toThrow(/route.gpx/);
 });
 
-it('indexes every compiled course without saved files and prefers compiled roads over saved rings', () => {
+it('indexes every compiled course without saved files and prefers compiled roads over saved rings', async () => {
   const files: Record<string, string> = {
     'winters/course.json': JSON.stringify({ event: { name: 'Winters Road Race' } }),
     'berkeley/out/ring.json': JSON.stringify(ring),
     'ridge/out/ring.json': JSON.stringify({ ...ring, source: 'route' }),
   };
   const writes: string[] = [];
-  runRings(['--index'], {
+  await runRings(['--index'], {
     ids: () => ['winters', 'berkeley', 'ridge'],
     read: (path) => files[path],
     write: (path, text) => {
