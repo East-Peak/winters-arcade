@@ -154,7 +154,7 @@ export function detailChunks(length: number): { from: number; to: number }[] {
 const groundOf = (table: SceneryTable, s: number): string =>
   zoneWeights(table, s)[0]?.zone.recipe.ground ?? 'dryGold';
 /** Grounds that carry no detail: the shaded orchard floor and the town's lots. */
-const BARE = new Set(['orchardFloor', 'townLot']);
+const BARE = new Set(['orchardFloor', 'townLot', 'cityPaving', 'parkingPaving']);
 
 /** What lies on the ground in (s, side, lateral span): a drive or a track laid down. */
 function onStrip(

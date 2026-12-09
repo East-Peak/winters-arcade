@@ -1,3 +1,7 @@
+import { planRoadside } from './roadside';
+import { createTerrainField } from './terrainField';
+import { buildRoad } from './roadMesh';
+import { Mesh } from 'three';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { courseDefinition, loadTrack } from '../track/courses';
@@ -17,13 +21,24 @@ describe('render-only default adapter', () => {
     'preserves the shipped %s look even if registered',
     (id) => {
       const course = courseDefinition(id);
+      const track = loadTrack(id);
+      const field = createTerrainField(track);
+      const plan = () => JSON.stringify(planRoadside(track, field, sceneryFor(course), 1.5));
+      const road = () =>
+        buildRoad(track, []).children.map((child) =>
+          Array.from((child as Mesh).geometry.getAttribute('position').array),
+        );
       const before = {
+        plan: plan(),
+        road: road(),
         zones: sceneryFor(course),
         air: atmosphereAt(course, 2500),
         water: planLakes(loadTrack(id)),
       };
       registerCourseLook(id, sheet, { kind: 'criterium' });
       expect({
+        plan: plan(),
+        road: road(),
         zones: sceneryFor(course),
         air: atmosphereAt(course, 2500),
         water: planLakes(loadTrack(id)),
@@ -37,9 +52,9 @@ describe('render-only default adapter', () => {
     registerCourseLook('preview', sheet, { kind: 'criterium' });
     const table = sceneryFor(course);
     expect(table).toEqual(defaultScenery(course));
-    expect(table.zones.every((z) => z.recipe.ground === 'townLot')).toBe(true);
-    expect(table.zones[0]!.recipe.roadside.map((p) => p.id)).toContain('barrier-run');
-    expect(table.zones[0]!.recipe.roadside.map((p) => p.id)).toContain('apron');
+    expect(table.zones.every((z) => z.recipe.ground === 'cityPaving')).toBe(true);
+    expect(table.zones[0]!.recipe.roadside).toEqual([]);
+    expect(table.zones[0]!.recipe.trees.density).toBe(0);
     expect(atmosphereAt(course, 0).sun).toBeLessThan(1);
     expect(JSON.stringify(course)).toBe(before);
   });

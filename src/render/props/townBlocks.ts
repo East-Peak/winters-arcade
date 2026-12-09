@@ -199,6 +199,8 @@ export function startGantry(b: PropBuilder): void {
 
 const family = 'town';
 export const townProps: PropSpec[] = [
+  // The existing low, wide building kit, kept at its economical detail for office campuses.
+  { id: 'officeBlock', family, budget: 170, size: [34, 8.6, 19.4], build: schoolBuilding },
   { id: 'brickStorefront', family, budget: 130, size: [15.2, 9.0, 11.4], build: brickStorefront },
   {
     id: 'roundedCornerBlock',

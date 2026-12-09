@@ -1,6 +1,11 @@
 import type { CompiledCourse } from '../track/courses/compiled';
 import { summarizeCourseLook, type CourseLook } from '../render/courseLook';
-import { registerCourseLook } from '../render/defaultLook';
+import { registerCourseLook, registerUrbanCorners } from '../render/defaultLook';
+
+import type { StreetCorner } from '../render/urbanPlan';
+const games = import.meta.glob<{ corners?: StreetCorner[] }>('../../courses-src/*/out/game.json', {
+  import: 'default',
+});
 
 // Only compact summaries enter the browser, on request. Never import full sheets here.
 const looks = import.meta.glob<CourseLook>('../../courses-src/*/out/look.json', {
@@ -16,6 +21,8 @@ export async function registerInspectionLook(
   note: (message: string, error?: unknown) => void = console.info,
 ): Promise<void> {
   const { course } = compiled;
+  const game = await games[`../../courses-src/${course.id}/out/game.json`]?.();
+  registerUrbanCorners(course.id, game?.corners ?? []);
   let look: CourseLook | undefined;
   try {
     look = await load(course.id);

@@ -60,6 +60,8 @@ export type GroundId =
   | 'dryGold'
   | 'dryPasture'
   | 'townLot'
+  | 'cityPaving'
+  | 'parkingPaving'
   | 'hayGrain'
   | 'orchardFloor'
   | 'fieldPatchwork'

@@ -1,3 +1,6 @@
+import { sidewalkOuter } from './urbanPlan';
+import { urbanStyle } from './defaultLook';
+import { PROP } from './props/propPalette';
 import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
@@ -104,6 +107,17 @@ export function buildRoad(
   };
   const { step, length } = track;
   const zones = sceneryFor(track.course);
+  const urban = urbanStyle(track.course) !== undefined;
+  const widths = new Map<string, number>();
+  const sidewalk = (s: number, side: number): number => {
+    const key = `${s}|${side}`;
+    let width = widths.get(key);
+    if (width === undefined) {
+      width = sidewalkOuter(track, s, side);
+      widths.set(key, width);
+    }
+    return width;
+  };
 
   for (let s0 = 0; s0 < length; s0 += step) {
     const s1 = Math.min(length, s0 + step);
@@ -121,10 +135,30 @@ export function buildRoad(
     for (const side of [-1, 1] as const) {
       const in0 = side < 0 ? l0 : r0;
       const in1 = side < 0 ? l1 : r1;
-      const out0 = point(track, s0, side * shoulder.out, -SHOULDER_DROP);
-      const out1 = point(track, s1, side * shoulder.out, -SHOULDER_DROP);
-      if (side < 0) asphalt.quad(out0, in0, in1, out1, shoulder.color);
-      else asphalt.quad(in0, out0, out1, in1, shoulder.color);
+      if (urban) {
+        const curb0 = point(track, s0, side * HALF_WIDTH, 0.15);
+        const curb1 = point(track, s1, side * HALF_WIDTH, 0.15);
+        const w0 = sidewalk(s0, side),
+          w1 = sidewalk(s1, side);
+        const out0 = point(track, s0, side * w0, 0.15);
+        const out1 = point(track, s1, side * w1, 0.15);
+        const foot0 = point(track, s0, side * w0, -0.6);
+        const foot1 = point(track, s1, side * w1, -0.6);
+        if (side < 0) {
+          asphalt.quad(in1, curb1, curb0, in0, PROP.concreteDark);
+          asphalt.quad(out0, curb0, curb1, out1, PROP.concrete);
+          asphalt.quad(foot0, out0, out1, foot1, PROP.concreteDark);
+        } else {
+          asphalt.quad(in0, curb0, curb1, in1, PROP.concreteDark);
+          asphalt.quad(curb0, out0, out1, curb1, PROP.concrete);
+          asphalt.quad(foot1, out1, out0, foot0, PROP.concreteDark);
+        }
+      } else {
+        const out0 = point(track, s0, side * shoulder.out, -SHOULDER_DROP);
+        const out1 = point(track, s1, side * shoulder.out, -SHOULDER_DROP);
+        if (side < 0) asphalt.quad(out0, in0, in1, out1, shoulder.color);
+        else asphalt.quad(in0, out0, out1, in1, shoulder.color);
+      }
     }
 
     strip(paint, track, s0, s1, -0.22, -0.08, PALETTE.yellowLine);

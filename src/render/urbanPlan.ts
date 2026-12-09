@@ -1,0 +1,217 @@
+import { pieces } from '../track/course';
+import { toWorld } from '../track/query';
+import type { Track } from '../track/types';
+import type { Placement } from './roadside';
+import type { UrbanStyle } from './defaultLook';
+import { hash2 } from './noise';
+
+export interface StreetBox extends Placement {
+  readonly hx: number;
+  readonly hz: number;
+}
+export interface StreetCorner {
+  readonly gameM: number;
+  readonly turnDeg: number;
+}
+const local = (p: StreetBox, x: number, z: number): [number, number] => {
+  const dx = x - p.x,
+    dz = z - p.z;
+  return [dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw), dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)];
+};
+
+/** Slab intersection against an expanded box. Conservative for the road ribbon's swept width:
+ * checks whole segments (not only samples), including the closing segment at the lap seam. */
+export function roadClear(track: Track, p: StreetBox, margin = 0): boolean {
+  const points = track.samples;
+  const pad = track.roadWidth / 2 + margin;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!,
+      b = points[(i + 1) % points.length]!;
+    if (i === points.length - 1 && !track.course.loop) break;
+    const u = local(p, a.x, a.z),
+      v = local(p, b.x, b.z);
+    let lo = 0,
+      hi = 1;
+    for (const axis of [0, 1] as const) {
+      const extent = (axis === 0 ? p.hx : p.hz) + pad;
+      const delta = v[axis] - u[axis];
+      if (Math.abs(delta) < 1e-9) {
+        if (Math.abs(u[axis]) > extent) {
+          hi = -1;
+          break;
+        }
+      } else {
+        const t0 = (-extent - u[axis]) / delta,
+          t1 = (extent - u[axis]) / delta;
+        lo = Math.max(lo, Math.min(t0, t1));
+        hi = Math.min(hi, Math.max(t0, t1));
+      }
+    }
+    if (lo <= hi) return false;
+  }
+  return true;
+}
+
+/** Separating axes for two oriented building envelopes, including their furniture. */
+export function boxesOverlap(a: StreetBox, b: StreetBox): boolean {
+  for (const yaw of [a.yaw, b.yaw]) {
+    for (const axis of [yaw, yaw + Math.PI / 2]) {
+      const x = Math.cos(axis),
+        z = -Math.sin(axis);
+      const radius = (p: StreetBox) =>
+        p.hx * Math.abs(x * Math.cos(p.yaw) - z * Math.sin(p.yaw)) +
+        p.hz * Math.abs(x * Math.sin(p.yaw) + z * Math.cos(p.yaw));
+      if (Math.abs((a.x - b.x) * x + (a.z - b.z) * z) >= radius(a) + radius(b)) return false;
+    }
+  }
+  return true;
+}
+
+/** Render-only street dressing. No random state, terrain queries, or renderer dependencies.
+ * The envelopes include near-model awnings, benches and bikes, not just the far-model wall. */
+export function planUrban(
+  track: Track,
+  style: UrbanStyle | undefined,
+  corners: readonly StreetCorner[] = [],
+  actorScale = 1,
+): { buildings: StreetBox[]; placements: Placement[] } {
+  const buildings: StreetBox[] = [],
+    placements: Placement[] = [];
+  if (!style) return { buildings, placements };
+  const city = style === 'city-streets';
+  const wrap = (s: number) => ((s % track.length) + track.length) % track.length;
+  const distance = (a: number, b: number) => {
+    const d = Math.abs(wrap(a) - wrap(b));
+    return Math.min(d, track.length - d);
+  };
+  const bends = track.samples.filter((p) => Math.abs(p.curvature) > 0.008);
+  const clearCorner = (s: number, half: number) =>
+    corners.every((c) => distance(s, c.gameM) >= 24 + half) &&
+    bends.every((c) => distance(s, c.s) >= 12 + half);
+  const seed = [...track.course.id].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 0);
+  const place = (prop: string, s: number, side: number, lateral: number): Placement => {
+    const p = toWorld(track, wrap(s), side * lateral);
+    return {
+      prop,
+      x: p.x,
+      y: p.y + 0.15,
+      z: p.z,
+      s: wrap(s),
+      lateral: side * lateral,
+      yaw: Math.atan2(-side * Math.cos(p.heading), -side * Math.sin(p.heading)),
+    };
+  };
+  const step = city ? 17.5 : 70;
+  for (let s = step / 2; s < track.length; s += step) {
+    for (const side of [-1, 1]) {
+      const hx = city ? 8.5 : 17.5,
+        hz = city ? 10.5 : 15;
+      if (!clearCorner(s, hx)) continue;
+      const p: StreetBox = {
+        ...place(
+          city
+            ? hash2(Math.round(s), side, seed) < 0.5
+              ? 'brickStorefront'
+              : 'roundedCornerBlock'
+            : 'officeBlock',
+          s,
+          side,
+          city ? 18.5 : 40,
+        ),
+        hx,
+        hz,
+      };
+      if (roadClear(track, p, 1) && buildings.every((b) => !boxesOverlap(p, b))) buildings.push(p);
+    }
+  }
+  placements.push(...buildings);
+  // Small street furniture remains outside the road even beside a nearby returning leg.
+  const furniture = (
+    prop: string,
+    s: number,
+    side: number,
+    lateral: number,
+    hx: number,
+    hz: number,
+  ) => {
+    const p = place(prop, s, side, lateral);
+    if (prop === 'crowdBarrier') {
+      // The kit runs along local +z, from 0 to 5 actor meters.
+      const h = toWorld(track, p.s, 0).heading;
+      const yaw = Math.atan2(Math.sin(h), -Math.cos(h));
+      const length = 5 * actorScale;
+      Object.assign(p, { yaw });
+      const box = {
+        ...p,
+        x: p.x + (Math.sin(yaw) * length) / 2,
+        z: p.z + (Math.cos(yaw) * length) / 2,
+        hx: 0.35 * actorScale,
+        hz: length / 2,
+      };
+      if (roadClear(track, box, 0.1)) placements.push(p);
+      return;
+    }
+    const box = { ...p, hx, hz };
+    if (roadClear(track, box, 0.3) && buildings.every((b) => !boxesOverlap(box, b)))
+      placements.push(p);
+  };
+  for (let s = 20; s < track.length; s += city ? 48 : 100) {
+    if (!clearCorner(s, 1)) continue;
+    for (const side of [-1, 1]) furniture('lampPost', s, side, 6.5, 0.5, 0.5);
+    if (clearCorner(s + 12, 3)) furniture('yardTree', s + 12, 1, city ? 6.8 : 22, 0.8, 0.8);
+  }
+  const finish = wrap(pieces(track.course, 'finish')[0]!.at);
+  for (let s = 0; s < track.length; s += 5 * actorScale) {
+    const corner = corners.find((c) => distance(s, c.gameM) < 20);
+    const bend = bends.find((c) => distance(s, c.s) < 10);
+    for (const side of [-1, 1]) {
+      const outside = corner ? -Math.sign(corner.turnDeg) : bend ? -Math.sign(bend.curvature) : 0;
+      if (distance(s, finish) < 65 || side === outside)
+        furniture('crowdBarrier', s, side, 4.5, 2.5, 0.45);
+    }
+  }
+  // buildProps already draws the finish arch at the course's finish piece.
+  return { buildings, placements };
+}
+
+/** An inside apron stops before the turn center. Nearby returning legs also bound its reach. */
+export function sidewalkOuter(track: Track, s: number, side: number): number {
+  const p = toWorld(track, s, 0);
+  const sample = track.samples[Math.min(track.samples.length - 1, Math.round(s / track.step))]!;
+  const cap =
+    side * sample.curvature > 0 ? Math.min(8, Math.max(3.5, 0.75 / Math.abs(sample.curvature))) : 8;
+  // Broad phase once per station, not once per 25 cm of apron. Most road segments
+  // cannot approach an 8 m apron; only these nearby returning segments need projections.
+  const reach = 8 + track.roadWidth / 2 + 0.1;
+  const nearby = track.samples.flatMap((a, i) => {
+    const b = track.samples[i + 1];
+    if (!b) return [];
+    const d = Math.abs(a.s - s);
+    if (
+      Math.min(d, track.length - d) < 20 ||
+      Math.min(a.x, b.x) > p.x + reach ||
+      Math.max(a.x, b.x) < p.x - reach ||
+      Math.min(a.z, b.z) > p.z + reach ||
+      Math.max(a.z, b.z) < p.z - reach
+    )
+      return [];
+    return [{ a, b }];
+  });
+  let out = 3.5;
+  for (let lateral = 3.75; lateral <= cap; lateral += 0.25) {
+    const x = p.x + side * lateral * Math.cos(p.heading),
+      z = p.z + side * lateral * Math.sin(p.heading);
+    const blocked = nearby.some(({ a, b }) => {
+      const dx = b.x - a.x,
+        dz = b.z - a.z;
+      const t = Math.max(
+        0,
+        Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)),
+      );
+      return Math.hypot(x - a.x - t * dx, z - a.z - t * dz) < track.roadWidth / 2 + 0.1;
+    });
+    if (blocked) break;
+    out = lateral;
+  }
+  return out;
+}

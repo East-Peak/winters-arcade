@@ -1,3 +1,4 @@
+import { urbanStyle } from './defaultLook';
 import {
   Vector3,
   BufferGeometry,
@@ -662,11 +663,18 @@ export function buildProps(track: Track, field: TerrainField, options: PropOptio
         rest.filter((f) => f.tag.startsWith('trees')),
         TILE_MARGIN,
       );
-      addCrowd(
-        rest.filter((f) => !f.tag.startsWith('trees')),
-        TILE_MARGIN,
-        THINGS_NEAR_AT,
-      );
+      const things = rest.filter((f) => !f.tag.startsWith('trees'));
+      if (urbanStyle(course)) {
+        // Dense streets get smaller batches: a distant block cannot pull a whole 96 m tile near.
+        const streets = new Map<string, Figure[]>();
+        for (const f of things) {
+          const key = `${Math.floor(f.matrix.elements[12]! / 48)}|${Math.floor(f.matrix.elements[14]! / 48)}`;
+          const row = streets.get(key) ?? [];
+          row.push(f);
+          streets.set(key, row);
+        }
+        for (const row of streets.values()) addCrowd(row, TILE_MARGIN, 55);
+      } else addCrowd(things, TILE_MARGIN, THINGS_NEAR_AT);
       for (const cell of cells.values()) {
         const b = crowdBounds(cell, PERSON_MARGIN);
         addCrowd(cell, PERSON_MARGIN, peopleNearAt(b, everyone, PEOPLE_NEAR_AT));

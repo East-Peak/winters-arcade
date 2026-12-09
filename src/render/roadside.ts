@@ -1,3 +1,5 @@
+import { planUrban } from './urbanPlan';
+import { urbanStyle, urbanCorners } from './defaultLook';
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
@@ -1044,6 +1046,22 @@ export function planRoadside(
         }),
     );
     c.out.splice(0, c.out.length, ...kept);
+  }
+  if (urbanStyle(track.course)) {
+    const town = planUrban(
+      track,
+      urbanStyle(track.course),
+      urbanCorners(track.course.id),
+      PERSON_SCALE,
+    );
+    for (const p of town.placements) {
+      // Buildings and trees stand on the actual terrain; curb furniture stands on the apron.
+      const onLot =
+        town.buildings.includes(p as (typeof town.buildings)[number]) ||
+        (p.prop === 'yardTree' && Math.abs(p.lateral) > 8);
+      c.out.push(onLot ? { ...p, y: surfaceAt(field, p.x, p.z) } : p);
+    }
+    c.feet.push(...town.buildings.map((p) => ({ x: p.x, z: p.z, r: Math.hypot(p.hx, p.hz) })));
   }
   return {
     placements: c.out,
