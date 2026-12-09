@@ -60,8 +60,8 @@ const CROWN_HEIGHT = 0.035;
 const FORK_CROWN_Y = FRONT_AXLE[0] + WHEEL_R + 0.01 + CROWN_HEIGHT / 2;
 /** The crown's center on the head tube's axis at that height (the tube leans back going up). */
 const FORK_CROWN_Z = HEAD_TUBE_BOTTOM[1] + (FORK_CROWN_Y - HEAD_TUBE_BOTTOM[0]) * 0.306;
-/** The saddle top's centre sits on the seatpost line, 2 cm under the nominal 0.71 so the leg is not locked. */
-const SADDLE_TOP = side(-0.2046, 0.69);
+/** Lowered seatpost contact keeps bent knees with the low shoes and athletic pelvis. */
+const SADDLE_TOP = side(-0.2046, 0.64);
 const SADDLE_LENGTH = 0.26;
 const STEERER_TOP: [number, number] = [
   HEAD_TUBE_TOP[0] + 0.025 * Math.sin(HEAD_ANGLE),
@@ -87,14 +87,24 @@ const TOP_TUBE_REAR: [number, number] = [
 /** Chunky modern tubes: an aero down tube, a thick seat tube, stays and fork blades that are not wires. */
 export const TUBE_RADIUS = { down: 0.027, top: 0.0185, seat: 0.0215, stay: 0.0105, fork: 0.0145 };
 /** Limb radii in meters at life size (the thigh and upper arm at their top, the calf at its fullest). */
+export const RACER_STYLE = {
+  head: 1.2,
+  hand: 1.3,
+  shoe: 1.3,
+  quad: 1.3,
+  calf: 1.15,
+  glute: 1.3,
+  arm: 1.3,
+} as const;
+
 export const LIMB_RADIUS = {
   thigh: 0.085,
-  thighKnee: 0.055,
-  calf: 0.055,
-  ankle: 0.035,
-  upperArm: 0.04,
-  forearm: 0.035,
-  forearmWrist: 0.0275,
+  thighKnee: 0.05525,
+  calf: 0.06725,
+  ankle: 0.034,
+  upperArm: 0.05,
+  forearm: 0.04,
+  forearmWrist: 0.025,
 };
 
 /** The hip joint, about 9 cm above the saddle top and 6 cm behind its middle (the back two thirds). */
@@ -105,8 +115,8 @@ export const HIP: Point = [SADDLE_TOP[0] + 0.09, SADDLE_TOP[1] + 0.02];
  */
 export const ROUND_SCALE = 1.15;
 /** Ankle offset in the shoe frame: sole at the ball station plus the pedal half-height. */
-const ANKLE_UP = 0.068 * 0.85 + 0.009 + 0.04 * 0.9 + 0.0075;
-const ANKLE_BACK = 0.09 * 0.889;
+const ANKLE_UP = 0.065 + 0.0075;
+const ANKLE_BACK = 0.08;
 /** The wheels turn this many times as fast as the crank: cosmetic, kept low so spokes do not alias. */
 const WHEEL_PER_CRANK = 1.5;
 
@@ -371,7 +381,7 @@ export function rigFor(style: number): RoundRig {
   const s = Math.min(1, Math.max(0, Number.isFinite(style) ? style : 0));
   const B = lerp(1, 0.85, s);
   const T = lerp(1, 0.9, s);
-  const head = lerp(1, 2, s);
+  const head = lerp(1, 1 + 2 * (RACER_STYLE.head - 1), s);
   const hipX = HIP_X * lerp(1, 1.6, s);
   const scaled = (g: Vec3): Vec3 => [g[0] * B, g[1] * B, g[2] * B];
   return {
@@ -387,10 +397,10 @@ export function rigFor(style: number): RoundRig {
     shin: SHIN * B,
     grips: { hoods: scaled(GRIPS.hoods), drops: scaled(GRIPS.drops) },
     torso: TORSO_POSITION.clone().multiplyScalar(B),
-    limb: lerp(1, 1.7, s),
+    limb: lerp(1, 1 + 2 * (RACER_STYLE.quad - 1), s),
     chunkX: lerp(1, 1.5, s),
     chunkZ: lerp(1, 1.4, s),
-    pelvis: lerp(1, 1.3, s),
+    pelvis: lerp(1, 1 + 2 * (RACER_STYLE.glute - 1), s),
     torsoLen: T,
     grow: lerp(1, 1.3, s),
     tube: lerp(1, 1.6, s),
@@ -398,8 +408,8 @@ export function rigFor(style: number): RoundRig {
     ankle: B * (1 + (lerp(1, 1.8, s) - 1) * 0.4),
     skin: warmer(PALETTE.skin, s),
     head,
-    hand: lerp(1, 2, s),
-    shoe: lerp(1, 1.8, s),
+    hand: lerp(1, 1 + 2 * (RACER_STYLE.hand - 1), s),
+    shoe: lerp(1, 1 + 2 * (RACER_STYLE.shoe - 1), s),
     // The neck is nearly gone at toy: the chin sinks to the shoulders, the head sits on the torso.
     headPivot: lerp(0.545, 0.5, s) * T + 0.115 * head,
   };
@@ -1256,9 +1266,9 @@ function spindleLump(side: number, length: number): Lump {
 
 // ---------------------------------------------------------------- the rider
 
-const SOCK_R = 0.037;
+const SOCK_R = 0.034;
 /** The sleeve's radius: no more than 8.5 cm across. */
-export const SLEEVE_RADIUS = 0.042;
+export const SLEEVE_RADIUS = 0.055;
 
 /**
  * The rider's own parts at life size, in meters, before the Arcade dial's `rigFor` factors: the
@@ -1284,13 +1294,13 @@ const fall = (f: number, style: number): number => 1 - (1 - f) * (1 - 0.5 * styl
  * and broader shoulders. Rounded ovals throughout.
  */
 const TORSO: readonly [number, number, number, number, number][] = [
-  [-0.03, 0.132, 0.072, 0.004, 0],
-  [0.0, 0.15, 0.077, 0.004, 0],
-  [0.04, 0.146, 0.079, -0.002, 1],
+  [-0.03, 0.132, 0.108, 0.004, 0],
+  [0.0, 0.15, 0.12, 0.004, 0],
+  [0.04, 0.146, 0.108, -0.002, 1],
   [0.12, 0.14, 0.089, -0.008, 2],
   [0.2, 0.135, 0.092, -0.012, 3],
   [0.36, 0.16, 0.113, -0.048, 13],
-  [0.48, 0.2, 0.095, -0.095, 20],
+  [0.48, 0.212, 0.095, -0.095, 20],
 ];
 
 function torsoAxes(y: number, rig: RoundRig): { rx: number; rz: number; cz: number } {
@@ -1404,7 +1414,7 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
         // part jersey, part shorts blended across its neighbors' triangles into a ragged sawtooth.)
         ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], kit.shorts, T[2]![4], 0.3),
         ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], jersey, T[2]![4], 0.3),
-        ring(0.07, 0.143, 0.083, -0.01, jersey, 1.5),
+        ring(0.07, 0.143, 0.103, -0.01, jersey, 1.5),
         ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], panel(flat), T[3]![4]),
         ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], panel(flat), T[4]![4]),
         ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], panel(back), T[5]![4]),
@@ -1611,7 +1621,7 @@ const RIM: readonly (readonly [number, number])[] = [
   [-0.095, 0.0605],
   [-0.07, 0.0585],
   [-0.035, 0.05],
-  [0.012, 0.041],
+  [0.012, 0.038],
   [0.05, 0.034],
   [0.09, 0.028],
   [0.125, 0.022],
@@ -1629,28 +1639,16 @@ const rimAt = (z: number): number => {
   return RIM[RIM.length - 1]![1];
 };
 
-/**
- * The helmet shell's stations front to back: z, the crown's height and half the width. The plan
- * outline is a true egg: an ellipse arc at the front (the nose), a longer one at the back, widest
- * (0.20) about a third of the way from the front. The low crown sits over the skull; the
- * longer rear arc descends toward the nape.
- */
+/** Compact, rounded road shell: equal front/rear arcs and a crown enclosing the skull. */
 const SHELL: readonly (readonly [number, number, number])[] = (() => {
-  const widest = 0.014; // z of the widest point
-  const front = 0.1088; // the front arc's length
-  const rear = 0.2025; // the rear arc's length
-  const half = 0.1;
-  const peakZ = 0.04;
-  const zf = widest - front * 0.995;
-  const zr = widest + rear * 0.995;
-  const crown = (z: number): number =>
-    z < peakZ
-      ? Math.min(
-          0.072 + (0.122 - 0.072) * Math.sin(((z - zf) / (peakZ - zf)) * (Math.PI / 2)) ** 0.7,
-          // Follow the forehead's slope into the brow; leave room for the raised vent strips.
-          0.06 + ((z + 0.097) / 0.024) * 0.035,
-        )
-      : 0.036 + (0.122 - 0.036) * Math.cos(((z - peakZ) / (zr - peakZ)) * (Math.PI / 2));
+  const widest = 0.005; // z of the widest point
+  const front = 0.12; // the front arc's length
+  const rear = 0.12; // the rear arc's length
+  const half = 0.098;
+  const crown = (z: number): number => {
+    const arc = Math.sqrt(Math.max(0, 1 - ((z - widest) / 0.12) ** 2));
+    return Math.max(rimAt(z) + 0.008, z < widest ? 0.145 * arc : 0.02 + 0.125 * arc);
+  };
   const along = [0.995, 0.97, 0.92, 0.85, 0.75, 0.6, 0.4, 0.2, 0];
   const out: [number, number, number][] = [];
   for (const u of along) {
@@ -1678,14 +1676,8 @@ const shellAt = (z: number): { top: number; rx: number } => {
   return { top: last[1], rx: last[2] };
 };
 
-/** Three tapered slots on top following the egg (the center one longest) and two short ones on the brow. */
-const VENTS = [
-  { angle: 90, z0: -0.07, z1: 0.125, w0: 0.019, w1: 0.008 },
-  { angle: 60, z0: -0.05, z1: 0.1, w0: 0.018, w1: 0.008 },
-  { angle: 120, z0: -0.05, z1: 0.1, w0: 0.018, w1: 0.008 },
-  { angle: 72, z0: -0.09, z1: -0.062, w0: 0.012, w1: 0.009 },
-  { angle: 108, z0: -0.09, z1: -0.062, w0: 0.012, w1: 0.009 },
-] as const;
+/** Five longitudinal recessed channels, shared by the near and far shell builders. */
+const VENTS = [18, 54, 90, 126, 162].map((angle) => ({ angle, z0: -0.09, z1: 0.105 }));
 
 export const HELMET = {
   ear: { top: 0.038, mid: 0.012, z: 0.012 },
@@ -1693,22 +1685,16 @@ export const HELMET = {
   mouth: -0.072,
   glassesTop: 0.056,
   skullTop: 0.115,
-  front: { y: 0.0605, z: -0.095 },
-  rear: { y: 0.02, z: 0.216 },
+  front: { y: 0.0605, z: -0.115 },
+  rear: { y: 0.02, z: 0.125 },
   rimAt,
-  strapWidth: 0.004,
+  strapWidth: 0.007,
   vents: VENTS,
 };
 
 const HELMET_DARK = 0x14141a;
 
-/**
- * A low road helmet that wraps the skull, an egg: widest (0.20) a third of the way back from
- * the front, tapering to a rounded 0.15 brow and a rounded 0.13 tail. From behind it is a smooth dome
- * widest a third of the way up, the rim tucked in about 1 cm. Lofted front to back so nothing pinches
- * at the crown. A thin (about 1.2 cm) near-black rim band runs round the edge; three tapered vent
- * slots follow the egg on top and two short slots mark the brow.
- */
+/** Rounded road helmet with a dark lower rim and five recessed longitudinal vents. */
 export function helmetLump(
   kit: Pick<Kit, 'helmet'>,
   sides = 20,
@@ -1716,6 +1702,22 @@ export function helmetLump(
   vents = step <= 1,
 ): Lump {
   const lump = new Lump();
+  // Paired lip and floor vertices give five real recessed channels, not floating ink strips.
+  const channels = VENTS.map((v) => v.angle);
+  const angles =
+    step > 1
+      ? [0, 18, 36, 54, 72, 90, 108, 126, 144, 162, 180, 240, 270, 300]
+      : [0, ...channels.flatMap((a) => [a - 6, a - 3, a + 3, a + 6]), 180, 210, 240, 270, 300, 330];
+  const grooved = vents;
+  if (grooved) sides = angles.length;
+  const angleAt = (a: number): number =>
+    grooved ? (angles[Math.round((a * sides) / (2 * Math.PI)) % sides]! * Math.PI) / 180 : a;
+  const groove = (a: number, z: number): boolean =>
+    grooved &&
+    z > -0.09 &&
+    z < 0.105 &&
+    channels.some((c) => Math.abs((angleAt(a) * 180) / Math.PI - c) < 3.1);
+
   const lip = 0.004; // the dark underside below the rim: a thin line
   const section = (z: number, top: number, rx: number, scale = 1): Ring => {
     const rim = rimAt(z);
@@ -1724,10 +1726,10 @@ export function helmetLump(
     const up = (height * 2) / 3;
     const below = height / 3 + lip;
     const shape = (a: number): readonly [number, number] => {
-      const c = Math.cos(a);
-      const sn = Math.sin(a);
-      if (sn >= 0) return [c, sn];
-      // The lower flank drops almost straight down from the widest point, then the thin dark lip.
+      const angle = angleAt(a);
+      const c = Math.cos(angle),
+        sn = Math.sin(angle);
+      if (sn >= 0) return [c, sn - (groove(a, z) ? (step > 1 ? 0.014 : 0.008) / up : 0)];
       return [Math.sign(c) * Math.abs(c) ** 0.15, (sn * below) / up];
     };
     return {
@@ -1736,7 +1738,8 @@ export function helmetLump(
       v: at(0, up * scale, 0),
       // The rim band is a fixed 1 cm of height above the rim all the way round, even where the
       // section is a thin slit at the nose and the tail.
-      color: (a) => (height / 3 + shape(a)[1] * up * scale < 0.009 ? HELMET_DARK : kit.helmet),
+      color: (a) =>
+        groove(a, z) || height / 3 + shape(a)[1] * up * scale < 0.009 ? HELMET_DARK : kit.helmet,
       shape,
     };
   };
@@ -1745,32 +1748,18 @@ export function helmetLump(
   const first = SHELL[0]!;
   const last = SHELL[SHELL.length - 1]!;
   rings.push(section(first[0] - 0.0005, first[1], first[2], 0));
-  // `step` thins the stations for a coarse copy (the widest, 9th, always stays).
-  SHELL.forEach(([z, top, rx], i) => {
-    if (i % step === 0 || i === 8) rings.push(section(z, top, rx));
-  });
+  if (grooved && step > 1) {
+    // Coarse shell keeps the same five channels; fewer longitudinal bands pay for the ribs.
+    for (const z of [-0.07, 0.005, 0.075]) {
+      const { top, rx } = shellAt(z);
+      rings.push(section(z, top, rx));
+    }
+  } else
+    SHELL.forEach(([z, top, rx], i) => {
+      if (i % step === 0 || i === 8) rings.push(section(z, top, rx));
+    });
   rings.push(section(last[0] + 0.0005, last[1], last[2], 0));
   lump.loft(rings, sides);
-  // Vent slots: dark strips laid on the shell's surface, wide at the front, tapering toward the tail.
-  for (const v of vents ? VENTS : []) {
-    const grid: V3[][] = [];
-    for (let i = 0; i <= 6; i++) {
-      const z = v.z0 + ((v.z1 - v.z0) * i) / 6;
-      const w = v.w0 + (v.w1 - v.w0) * (i / 6);
-      const { top, rx } = shellAt(z);
-      const rim = rimAt(z);
-      const height = top - rim;
-      const cy = rim + height / 3;
-      const up = (height * 2) / 3;
-      const xc = Math.cos((v.angle * Math.PI) / 180) * rx;
-      const row = [-1, 1].map((side) => {
-        const x = Math.max(-rx * 0.98, Math.min(rx * 0.98, xc + (side * w) / 2));
-        return at(x, cy + up * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)) + 0.003, z);
-      });
-      grid.push(row);
-    }
-    lump.patch(grid, () => HELMET_DARK, [0, 1, 0]);
-  }
   return lump;
 }
 
@@ -1920,7 +1909,7 @@ function strapsLump(skin: number): Lump {
   const lump = new Lump();
   const r = HELMET.strapWidth / 2;
   // A dark skin tone, not gray: the straps sit on the face instead of reading as lines drawn on it.
-  const STRAP_GRAY = shade(skin, 0.62);
+  const STRAP_GRAY = shade(skin, 0.12);
   for (const x of [-1, 1]) {
     const meet = at(x * 0.074, -0.024, HELMET.ear.z);
     rod(lump, at(x * 0.097, rimAt(-0.01) - 0.003, -0.012), meet, r, STRAP_GRAY, 4);
@@ -1935,14 +1924,14 @@ function strapsLump(skin: number): Lump {
 function cradleLump(): Lump {
   const lump = new Lump();
   // A small dark rounded tab under the rim's center: 4 cm wide, 2.5 cm tall.
-  lump.loft(blobRings(at(0, 0.013, 0.14), [0.02, 0.0125, 0.012], 4, HELMET_DARK), 12);
+  lump.loft(blobRings(at(0, 0.013, 0.108), [0.02, 0.0125, 0.012], 4, HELMET_DARK), 12);
   return lump;
 }
 
 /** A short sleeve to above the elbow, then skin; a small joint ball at the shoulder, inside the jersey. */
 export function upperArmLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
   const lump = new Lump();
-  const L = rig.limb;
+  const L = lerp(1, 1 + 2 * (RACER_STYLE.arm - 1), rig.style);
   const R = LIMB_RADIUS;
   lump.loft(
     thin(
@@ -1968,7 +1957,7 @@ export function upperArmLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
 /** An elbow ball, a forearm tapering to the wrist, and a smooth ball of a hand over the hood. */
 export function forearmLump(rig: RoundRig, d: Detail = {}, openHand: -1 | 0 | 1 = 0): Lump {
   const lump = new Lump();
-  const L = rig.limb;
+  const L = lerp(1, 1 + 2 * (RACER_STYLE.arm - 1), rig.style);
   const R = LIMB_RADIUS;
   ball(lump, at(0, 0, 0), (R.upperArm - 0.004) * L, rig.skin, d.sides ?? 8, 3);
   lump.loft(
@@ -2014,10 +2003,28 @@ export function forearmLump(rig: RoundRig, d: Detail = {}, openHand: -1 | 0 | 1 
       5,
     );
   } else {
-    // The hand: a sphere about 9 cm across, the bar passing through its centre.
-    const h = LIFE.hand * rig.hand;
+    const h = rig.hand;
+    // Palm over the hood, curled finger pad around its front. +z in the forearm frame
+    // turns down toward the lever on the hoods, leaving the hood horn visible above the web.
     lump.loft(
-      blobRings(at(0, -FOREARM, 0), [h, h, h], d.coarse ? 1 : (d.step ?? 1) > 1 ? 3 : 6, rig.skin),
+      blobRings(
+        at(0, -FOREARM + 0.008 * h, -0.005 * h),
+        [0.045 * h, 0.042 * h, 0.026 * h],
+        d.coarse ? 2 : 4,
+        rig.skin,
+      ),
+      d.sides ?? 8,
+    );
+    lump.loft(
+      tubeRings(
+        at(0, -FOREARM - 0.02 * h, 0.012 * h),
+        at(0, -FOREARM - 0.023 * h, 0.048 * h),
+        [
+          { t: 0, r: [0.024 * h, 0.033 * h], color: rig.skin },
+          { t: 1, r: [0.018 * h, 0.028 * h], color: rig.skin },
+        ],
+        { start: 'shallow', end: true },
+      ),
       d.sides ?? 8,
     );
   }
@@ -2030,22 +2037,20 @@ export function thighLump(kit: Kit, rig: RoundRig, d: Detail = {}, trousers = fa
   const R = LIMB_RADIUS;
   // Long trousers keep the cloth to the knee; shorts end in the cuff.
   const below = trousers ? kit.shorts : rig.skin;
-  // The shorts follow the pelvis scaling, not the exaggerated lower limbs. A shallow hip
-  // section tapers sideways toward the cuff; only the quad grows forward below the hip.
-  // Full-radius hip rings used to form wide rear lobes when rotated into the seated pose.
-  // Radii are [front-back, side to side]; the knee still matches the shin joint.
-  const P = rig.pelvis;
+  // Athletic quad mass peaks below the hip, then tapers through the long bib cuff to the knee.
+  // Both section axes use the same mass ordering; the proximal ring nests into the glutes.
   lump.loft(
     thin(
       tubeRings(
         at(0, 0, 0),
         at(0, -rig.thigh, 0),
         [
-          { t: 0, r: [0.05 * P, 0.062 * P], color: kit.shorts },
-          { t: 0.3, r: [0.06 * P, 0.059 * P], color: kit.shorts },
-          { t: 0.62, r: [0.058 * P, 0.055 * P], color: kit.shorts },
-          { t: 0.645, r: [0.054 * P, 0.052 * P], color: below },
-          { t: 1, r: [R.thighKnee * L, R.thighKnee * L], color: below },
+          { t: 0, r: [R.thigh * 0.88 * L, R.thigh * 0.88 * L], color: kit.shorts },
+          { t: 0.3, r: R.thigh * L, color: kit.shorts },
+          { t: 0.74, r: R.thigh * 0.78 * L, color: kit.shorts },
+          { t: 0.78, r: R.thigh * 0.75 * L, color: shade(kit.shorts, 0.65) },
+          { t: 0.8, r: R.thigh * 0.74 * L, color: below },
+          { t: 1, r: R.thighKnee * L, color: below },
         ],
         { start: 'shallow' },
       ),
@@ -2062,18 +2067,18 @@ export function shinLump(rig: RoundRig, d: Detail = {}, trouser?: number): Lump 
   const R = LIMB_RADIUS;
   const skin = trouser ?? rig.skin;
   const sock = trouser ?? SOCK;
-  ball(lump, at(0, 0, 0), (R.thighKnee + 0.003) * L, skin, d.sides ?? 8, d.coarse ? 1 : 2);
+  ball(lump, at(0, 0, 0), R.thighKnee * L, skin, d.sides ?? 8, d.coarse ? 1 : 2);
   lump.loft(
     thin(
       tubeRings(at(0, 0, 0), at(0, -rig.shin, 0), [
         { t: 0, r: R.thighKnee * L, color: skin },
-        { t: 0.28, r: [R.calf * L, R.calf * L], color: skin },
-        // White socks to mid-calf: 15 cm of sock.
-        { t: 0.64, r: 0.042 * L, color: skin },
-        { t: 0.66, r: (0.042 + 0.002) * L, color: sock },
-        { t: 1, r: SOCK_R * L * (R.ankle / 0.035), color: sock },
+        { t: 0.28, r: R.calf * lerp(1, 1 + 2 * (RACER_STYLE.calf - 1), rig.style), color: skin },
+        // Short socks cover the bottom 22% of the shank without widening the ankle.
+        { t: 0.76, r: 0.038 * L, color: skin },
+        { t: 0.78, r: 0.038 * L, color: sock },
+        { t: 1, r: SOCK_R * L, color: sock },
       ]),
-      d,
+      { ...d, step: 1 },
     ),
     d.sides ?? 8,
   );
@@ -2088,33 +2093,43 @@ export function shinLump(rig: RoundRig, d: Detail = {}, trouser?: number): Lump 
 export function shoeLump(rig: RoundRig, d: Detail = {}, upper: number = SHOE): Lump {
   const lump = new Lump();
   const k = rig.shoe;
-  const color = (a: number): number => (Math.sin(a) < -0.8 ? SOLE : upper);
-  const ring = (z: number, y: number, rx: number, ry: number): Ring => ({
-    // The shoe is 28 cm long with the sole 8 cm under the ankle: the rings below are drawn a little
-    // long and tall, scaled to fit.
-    // 9 mm lower than the ankle's frame suggests: the sole rests on the pedal block.
-    c: at(0, y * k * 0.85 - 0.009 * k, z * k * 0.889),
-    u: at(rx * k * 0.9, 0, 0),
-    v: at(0, ry * k * 0.9, 0),
-    // A pole is one point: it takes the upper color, not the sole's.
-    color: rx === 0 ? upper : color,
+  const ring = (z: number, top: number, width: number): Ring => ({
+    c: at(0, -0.065 * k, z * k),
+    u: at(width * k, 0, 0),
+    v: at(0, (top + 0.065) * k, 0),
+    shape: (a) => [Math.cos(a), Math.max(0, Math.sin(a))],
+    color: (a) => (Math.sin(a) <= 0 ? SOLE : upper),
   });
   lump.loft(
-    thin(
-      [
-        ring(0.09, -0.05, 0, 0),
-        ring(0.078, -0.05, 0.036, 0.048),
-        ring(0.04, -0.035, 0.054, 0.07),
-        ring(-0.02, -0.05, 0.056, 0.06),
-        ring(-0.09, -0.068, 0.054, 0.04),
-        ring(-0.16, -0.075, 0.046, 0.032),
-        ring(-0.21, -0.078, 0.028, 0.024),
-        ring(-0.225, -0.078, 0, 0),
-      ],
-      d,
-    ),
+    [
+      ring(0.08, -0.025, 0),
+      ring(0.06, 0.008, 0.035),
+      ring(0.025, 0.009, 0.046),
+      ring(-0.04, -0.012, 0.0504),
+      ring(-0.08, -0.024, 0.049),
+      ring(-0.15, -0.032, 0.039),
+      ring(-0.19, -0.04, 0.022),
+      ring(-0.2, -0.045, 0),
+    ].filter((_, i) => !d.coarse || [0, 1, 3, 5, 7].includes(i)),
     d.sides ?? 8,
   );
+  if (!d.coarse) {
+    // Two raised closure straps across the instep, following the faceted upper.
+    for (const [z, y, w] of [
+      [-0.015, -0.002, 0.048],
+      [-0.065, -0.019, 0.049],
+    ]) {
+      lump.patch(
+        [-0.009, 0.009].map((dz) =>
+          [-1, -0.7, 0, 0.7, 1].map((x) =>
+            at(x * w! * k, (y! - 0.025 * x * x + 0.002) * k, (z! + dz) * k),
+          ),
+        ),
+        () => 0x9b9da3,
+        [0, 1, 0],
+      );
+    }
+  }
   return lump;
 }
 
@@ -2422,9 +2437,9 @@ export function buildRoundBody(life: Kit, style = 0): RoundBody {
         const side = sides[index]!;
         const out = Math.abs(posture.lean) > 0.12 && side === Math.sign(posture.lean) ? 0.05 : 0;
         const reach =
-          Math.sqrt(rig.thigh ** 2 - (spread * 0.6 + out) ** 2) +
-          Math.sqrt(rig.shin ** 2 - (spread * 0.4 - out) ** 2) -
-          0.002;
+          (Math.sqrt(rig.thigh ** 2 - (spread * 0.6 + out) ** 2) +
+            Math.sqrt(rig.shin ** 2 - (spread * 0.4 - out) ** 2)) *
+          Math.cos((12.5 * Math.PI) / 180);
         const hipZ = rig.hip[1] - slide;
         ceiling = Math.min(
           ceiling,

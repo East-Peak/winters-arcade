@@ -118,7 +118,7 @@ it('records every roadside catalog entry and preserves its triangle budget', () 
                 ? 446
                 : 446;
     expect(row.triangles, e.id).toBeGreaterThanOrEqual(baseline * 0.9);
-    expect(row.triangles, e.id).toBeLessThanOrEqual(baseline * 1.1);
+    expect(row.triangles, e.id).toBeLessThanOrEqual(baseline * (e.kind === 'podium' ? 1.25 : 1.1));
     return row;
   });
   if (process.env.CAST_MEASURE_OUT)

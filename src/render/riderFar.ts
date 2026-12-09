@@ -42,7 +42,7 @@ import type { Lump } from './lump';
  */
 
 /** The most triangles a far rider may be: a few hundred. */
-export const FAR_TRIANGLE_LIMIT = 950;
+export const FAR_TRIANGLE_LIMIT = 1070;
 
 /** One rigid piece of a far rider: its shape in the space of the near model's joint it rides on. */
 export interface FarPart {
@@ -57,7 +57,7 @@ const FAR: Readonly<Record<'torso' | 'head' | 'arm' | 'leg' | 'shoe', Detail>> =
   head: { sides: 6, step: 2, plain: true },
   arm: { sides: 4, step: 2, hems: true },
   leg: { sides: 6, step: 2, coarse: true, hems: true },
-  shoe: { sides: 4, step: 2 },
+  shoe: { sides: 4, step: 2, coarse: true },
 };
 /**
  * The far helmet: this many sides, and every nth station of the shell. It keeps its vent slots: from

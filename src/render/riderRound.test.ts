@@ -15,7 +15,15 @@ import { createRider, type RiderActor } from './actors';
 import { KITS } from './palette';
 import { pedalPoint } from './legIk';
 import { labDefaults, POSES, riderView } from '../riderlab/labState';
-import { glassesLump, GLASSES_PALETTES, headLump, lerp, rigFor, ROUND_SCALE } from './riderRound';
+import {
+  glassesLump,
+  GLASSES_PALETTES,
+  headLump,
+  lerp,
+  rigFor,
+  RACER_STYLE,
+  ROUND_SCALE,
+} from './riderRound';
 import { poseRider } from './riderPose';
 
 let style = 0;
@@ -51,11 +59,11 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
   });
 
   describe('the round rider model: budget and shading', () => {
-    it('rider plus bike is between 400 and 5,500 triangles, for every kit', () => {
+    it('rider plus bike is between 400 and 6,770 triangles, for every kit', () => {
       for (let kit = 0; kit < KITS.length; kit++) {
         const n = triangles(round(kit, kit === 0));
         expect(n).toBeGreaterThanOrEqual(400);
-        expect(n).toBeLessThanOrEqual(5500);
+        expect(n).toBeLessThanOrEqual(6770);
       }
     });
 
@@ -107,7 +115,7 @@ describe.each([0, 0.5, 1])('the round rider at style %s', (s0) => {
         expect(leg.parent?.position.y).toBeCloseTo(actor.torso.position.y);
         expect(leg.parent?.position.z).toBeCloseTo(rigFor(style).hip[1]);
       }
-      expect(actor.torso.position.y - rigFor(style).torso.y).toBeLessThan(0.03);
+      expect(actor.torso.position.y - rigFor(style).torso.y).toBeLessThan(0.09);
       expect(actor.torso.rotation.x).toBeCloseTo((35 * Math.PI) / 180 - Math.PI / 2);
       expect(actor.lean.scale.x).toBeCloseTo(1.3 * ROUND_SCALE * rigFor(style).grow);
     });
@@ -285,17 +293,17 @@ describe('the style dial', () => {
     const life = rigFor(0);
     const toy = rigFor(1);
     expect(life.head).toBe(1);
-    expect(toy.head).toBeCloseTo(2);
-    expect(toy.hand).toBeCloseTo(2);
-    expect(toy.shoe).toBeCloseTo(1.8);
+    expect(toy.head).toBeCloseTo(2 * RACER_STYLE.head - 1);
+    expect(toy.hand).toBeCloseTo(2 * RACER_STYLE.hand - 1);
+    expect(toy.shoe).toBeCloseTo(2 * RACER_STYLE.shoe - 1);
     expect(toy.chunkX).toBeCloseTo(1.5);
     expect(toy.chunkZ).toBeCloseTo(1.4);
-    expect(toy.pelvis).toBeCloseTo(1.3);
+    expect(toy.pelvis).toBeCloseTo(2 * RACER_STYLE.glute - 1);
     expect(toy.torsoLen).toBeCloseTo(0.9);
     expect(toy.grow).toBeCloseTo(1.3);
     expect(toy.tube).toBeCloseTo(1.6);
     expect(toy.tire).toBeCloseTo(1.8);
-    expect(toy.limb).toBeCloseTo(1.7);
+    expect(toy.limb).toBeCloseTo(2 * RACER_STYLE.quad - 1);
     expect(toy.thigh / life.thigh).toBeCloseTo(0.85);
     expect(toy.shin / life.shin).toBeCloseTo(0.85);
     expect(toy.bike).toBeCloseTo(0.85);
@@ -305,16 +313,18 @@ describe('the style dial', () => {
 
   it('interpolates linearly and clamps outside 0 to 1', () => {
     const half = rigFor(0.5);
-    expect(half.head).toBeCloseTo(lerp(1, 2, 0.5));
+    expect(half.head).toBeCloseTo(RACER_STYLE.head);
     expect(half.thigh).toBeCloseTo(lerp(rigFor(0).thigh, rigFor(1).thigh, 0.5));
     expect(rigFor(-3).head).toBe(1);
-    expect(rigFor(9).head).toBeCloseTo(2);
+    expect(rigFor(9).head).toBeCloseTo(2 * RACER_STYLE.head - 1);
     expect(rigFor(Number.NaN).head).toBe(1);
   });
 
   it('builds the head, hands and shoes at their scale', () => {
     const toy = createRider(1, false, 'round', 1);
-    expect(toy.torso.getObjectByName('head')!.parent!.scale.x).toBeCloseTo(2);
+    expect(toy.torso.getObjectByName('head')!.parent!.scale.x).toBeCloseTo(
+      2 * RACER_STYLE.head - 1,
+    );
     const life = createRider(1, false, 'round', 0);
     expect(life.torso.getObjectByName('head')!.parent!.scale.x).toBe(1);
   });

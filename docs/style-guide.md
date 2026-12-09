@@ -1,0 +1,57 @@
+# Character and model style guide
+
+Reference picture: `docs/style/racer-reference.jpg`, chosen by the owner on
+2026-12-09 ("G1 for now"). It is generated concept art, recorded as generated:
+a target for proportion and read, never copied pixel for pixel.
+
+## The look in one line
+
+An arcade action-figure toy of a current pro road racer: slightly exaggerated,
+toy-like joints, bold flat-shaded shapes. Not a bobblehead, not realistic.
+
+## Where the exaggeration goes
+
+| Part                   | Scale against a real rider | Note                                      |
+| ---------------------- | -------------------------- | ----------------------------------------- |
+| Head                   | about 1.3x                 | Down from the old 1.5x                    |
+| Thighs                 | about 1.15x girth          | Fit racer, mild toy exaggeration          |
+| Glutes                 | about 1.1x                 | Hips about shoulder width                 |
+| Calves                 | about 1.05x girth          | Always clearly thinner than the thigh     |
+| Knees, ankles, wrists  | 1.0x or less               | Narrow joints make the masses read        |
+| Hands and shoes        | about 1.3x to 1.4x         | Shoes long and low, never tall            |
+| Shoulders, chest, arms | 1.0x                       | A racer's slim upper body, no bodybuilder |
+
+Mass order, top to bottom of the leg, in every pose and body type:
+hips and glutes, then mid-thigh, then calf, then knee, then ankle.
+
+## Kit lines (current pro road kit)
+
+- Jersey: close fit, sleeves to just above the elbow, low collar, full zip,
+  one simple side panel and sleeve band.
+- Bib shorts: to just above the knee, wide flat gripper band.
+- Socks: tall, to mid-calf.
+- Shoes: low profile, white by default, two dials.
+- Helmet: rounded, a few large vents, front edge just above the brows, sides
+  to the top of the ears, straps. No pointed tail.
+- Glasses: one-piece shield under the helmet brim.
+- Bars: narrow, clearly narrower than the shoulders, hoods turned inward,
+  forearms close together.
+- Position: hands on the hoods, bent elbows, flat back, sit bones on the wide
+  part of the saddle.
+
+## Rules for every model, not only riders
+
+1. Ask what a person who knows the real object would find wrong at a glance.
+   Defining parts come first: a windmill has blades, a pickup has an open bed,
+   a helmet has a visor or vents.
+2. Exaggerate mass and simplify detail; never drop the part that makes the
+   object recognizable.
+3. Contact is necessary and not sufficient: hands hold, feet stand, riders
+   sit, and the pose must also read from the side at game distance.
+4. Every model change is rendered and compared against its reference picture
+   before the owner sees it. An art-director pass (Astra) reviews the render.
+
+## Tuning
+
+Scales above live in one style table in code. Change the table, not the
+geometry builders.

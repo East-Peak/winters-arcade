@@ -47,7 +47,7 @@ it('road saddle has a narrow nose and broad rear', () => {
   const p = mesh.geometry.getAttribute('position');
   const pts = Array.from({ length: p.count }, (_, i) =>
     new Vector3().fromBufferAttribute(p, i),
-  ).filter((v) => v.y >= BIKE.saddleTop[0] - 0.001);
+  ).filter((v) => v.y >= BIKE.saddleTop[0] - 0.001 && v.z > 0.05);
   const mid = (Math.min(...pts.map((v) => v.z)) + Math.max(...pts.map((v) => v.z))) / 2;
   const width = (front: boolean) =>
     Math.max(...pts.filter((v) => (front ? v.z < mid : v.z > mid)).map((v) => Math.abs(v.x))) * 2;

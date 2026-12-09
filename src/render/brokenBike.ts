@@ -517,8 +517,10 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
       { abs: fig(halves.front.hand), hint: [0.9, -0.55, 0.35] },
     ],
   };
-  const friend = head === 'friend' ? friendHead(RIG) : null;
-  const photo = head === 'photo' ? photoHeadHang(RIG) : null;
+  // Protected likenesses retain their established scale independently of the racing style.
+  const likenessRig = { ...RIG, head: 1.5 };
+  const friend = head === 'friend' ? friendHead(likenessRig) : null;
+  const photo = head === 'photo' ? photoHeadHang(likenessRig) : null;
   // The photo head sits on a neck over a jersey collar: its pivot rises until the head's base (under its cut
   // neck) is a hand's breadth of neck above the collar.
   const end = photoNeckEnd();

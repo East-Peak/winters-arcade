@@ -51,13 +51,13 @@ export const BODY = {
   /** Limb radii: the deltoid (and sleeve top), the bare upper arm at the elbow, the wrist. */
   deltoid: 0.056,
   sleeve: 0.054,
-  arm: 0.043,
+  arm: 0.048,
   elbow: 0.041,
   wristR: 0.031,
   thigh: 0.1,
   knee: 0.066,
   calf: 0.068,
-  ankle: 0.042,
+  ankle: 0.04,
   neck: 0.056,
 } as const;
 
@@ -122,16 +122,16 @@ export function torsoLump(c: Clothes, d: PartDetail, shoulders = 1): Lump {
     boxy([0, -0.112, 0.004], 0, 0, trousers),
     ...(near ? [boxy([0, -0.1, 0.004], 0.075, 0.06, trousers)] : []),
     ...(near ? [boxy([0, -0.065, 0.002], 0.128, 0.09, trousers)] : []),
-    boxy([0, 0, 0], 0.15, 0.1, trousers),
-    boxy([0, H, 0], 0.146, 0.094, trousers),
+    boxy([0, 0, 0], 0.15, 0.165, trousers),
+    boxy([0, H, 0], 0.146, 0.13, trousers),
     // The hem: the shirt hangs over the waistband, a lip of 5 mm all round with its edge a shade darker.
     ...(near
       ? [
-          boxy([0, H, 0], 0.146, 0.094, shade(shirt, 0.7)),
-          boxy([0, H, 0], 0.152, 0.099, shade(shirt, 0.7)),
-          boxy([0, H, 0], 0.152, 0.099, shirt),
+          boxy([0, H, 0], 0.146, 0.13, shade(shirt, 0.7)),
+          boxy([0, H, 0], 0.152, 0.135, shade(shirt, 0.7)),
+          boxy([0, H, 0], 0.152, 0.135, shirt),
         ]
-      : [boxy([0, H, 0], 0.146, 0.094, shirt)]),
+      : [boxy([0, H, 0], 0.146, 0.13, shirt)]),
     ...(near ? [boxy([0, 0.14, -0.002], 0.144, 0.094, shirt)] : []),
     ...(near ? [boxy([0, 0.23, -0.006], 0.157, 0.102, shirt)] : []),
     boxy([0, 0.32, -0.01], 0.174, 0.11, shirt),
@@ -490,7 +490,7 @@ export function thighLump(c: Clothes, long: boolean, length: number, d: PartDeta
     : [
         { t: 0, r: B.thigh + 0.008, color: c.trousers },
         ...(d.features ? [{ t: 0.3, r: B.thigh + 0.004, color: c.trousers }] : []),
-        ...hem(0.48, B.thigh + 0.002, B.thigh * 0.86, c.trousers, c.skin, d),
+        ...hem(0.8, B.thigh * 0.78, B.thigh * 0.76, c.trousers, c.skin, d),
         { t: 1, r: B.knee, color: c.skin },
       ];
   return new Lump().loft(
@@ -525,12 +525,12 @@ export function shinLump(
         // Far, the sock is too small to see: the shin runs into the shoe.
         ...(d.features
           ? [
-              { t: 0.7, r: B.ankle + 0.01, color: c.skin },
-              { t: 0.7, r: B.ankle + 0.01, color: sock },
-              { t: 0.72, r: B.ankle + 0.014, color: sock },
-              { t: 1, r: B.ankle + 0.006, color: sock },
+              { t: 0.7, r: B.ankle + 0.003, color: c.skin },
+              { t: 0.7, r: B.ankle + 0.003, color: sock },
+              { t: 0.72, r: B.ankle + 0.003, color: sock },
+              { t: 1, r: B.ankle + 0.002, color: sock },
             ]
-          : [{ t: 1, r: B.ankle + 0.006, color: c.skin }]),
+          : [{ t: 1, r: B.ankle + 0.002, color: c.skin }]),
       ];
   return new Lump().loft(
     tubeRings([0, 0, 0], [0, -length, 0], stops, {

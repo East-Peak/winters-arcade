@@ -170,12 +170,12 @@ describe('a friendly face', () => {
 
 describe("the person stands in the riders' cast", () => {
   const rig = rigFor(DEFAULT_STYLE);
-  it('has a head no bigger than a rider’s and six heads to his height', () => {
+  it('retains the crowd head scale and six heads to his height', () => {
     const { geometry } = personFigure('standing', 0, 0, top);
     geometry.computeBoundingBox();
     const height = geometry.boundingBox!.max.y / lookOf(0).height;
     const headHeight = 0.216 * BODY.head;
-    expect(BODY.head).toBeLessThan(rig.head);
+    expect(BODY.head).toBe(1.3);
     expect(height / headHeight).toBeGreaterThan(5.6);
     expect(height / headHeight).toBeLessThan(6.6);
   });
