@@ -1,3 +1,5 @@
+import { refDisplay } from './app/refDisplay';
+import { gambleVelocity } from './game/refGamble';
 import { createTitleMusic } from './audio/titleMusic';
 import { listenForGlobalShortcuts } from './ui/globalShortcuts';
 import './ui/style.css';
@@ -565,6 +567,15 @@ async function boot(): Promise<void> {
     drawn.lookBack = lookBackAmount;
     stage.classList.toggle('cinematic', drawn.cinematic);
     const view = frameView(game.shown, game.race, alpha, clock.now() / 1000, track);
+    const player = game.race.riders[0];
+    if (player)
+      view.ref = refDisplay(
+        game.race.refRule,
+        game.race.moto.offset,
+        gambleVelocity(game.race),
+        player.d,
+        player.s,
+      );
     drawn.render(motoChase === null ? view : placeMotoAhead(view, motoChase));
     fly?.afterRender(must<HTMLCanvasElement>('#view'));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows

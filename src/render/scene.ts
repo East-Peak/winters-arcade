@@ -1,3 +1,4 @@
+import { createRefPaint, refBeacon } from './refPaint';
 import {
   Color,
   DirectionalLight,
@@ -217,6 +218,7 @@ export class GameScene {
   private readonly riderSight = new Sphere();
   /** The ref's moto; absent for the first frames when `deferActors` is on. */
   private moto: MotoActor | null = null;
+  private readonly refPaint = createRefPaint();
   /** Built right after the first frame is presented, when `deferActors` is on. */
   private afterFirstFrame: (() => void) | null = null;
   /** How far the moto rider's helmet turns to glare: a real neck's 80 degrees on the round model. */
@@ -287,7 +289,7 @@ export class GameScene {
     });
     this.scene.background = new Color(PALETTE.skyHorizon);
     this.scene.fog = new Fog(PALETTE.fog, 90, FOG_FAR);
-    this.scene.add(this.sky, this.backdrop);
+    this.scene.add(this.sky, this.backdrop, this.refPaint.mesh);
 
     this.scene.add(new HemisphereLight(HEMISPHERE.sky, HEMISPHERE.ground, HEMISPHERE.intensity));
     this.sun.position.set(...SUN.direction);
@@ -954,11 +956,22 @@ export class GameScene {
       this.moto.ref.rotation.y = view.moto.glare * this.motoTurn;
       const flash = view.moto.watching && Math.floor(view.time * 6) % 2 === 0;
       this.moto.beacon.color.setHex(
-        flash ? 0xffffff : view.moto.watching ? PALETTE.beacon : 0x6b5a2a,
+        view.ref
+          ? refBeacon(view.ref.state)
+          : flash
+            ? 0xffffff
+            : view.moto.watching
+              ? PALETTE.beacon
+              : 0x6b5a2a,
       );
     }
 
     const player = view.riders[0];
+    this.refPaint.update(
+      track,
+      player?.s ?? 0,
+      !!player && !this.podium && view.ref?.danger === true,
+    );
     if (this.podium) this.renderPodium(view.time);
     else if (this.fly) {
       // The fly camera goes where it is put: the sky and the ridges still ride along with it.
@@ -1165,6 +1178,7 @@ export class GameScene {
   }
 
   dispose(): void {
+    this.refPaint.dispose();
     this.renderer.dispose();
   }
 }

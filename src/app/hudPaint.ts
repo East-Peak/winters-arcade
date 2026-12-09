@@ -1,4 +1,5 @@
-import { refCue, gambleVelocity } from '../game/refGamble';
+import { refDisplay } from './refDisplay';
+import { gambleVelocity } from '../game/refGamble';
 import type { AudioPort } from '../audioPort';
 import { raceReadout } from '../game/readout';
 import { livePlace } from '../game/race';
@@ -114,10 +115,15 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
       deps.readouts.update({
         ...(race.refRule === 'gamble' && {
           refStatus: {
-            ...refCue(race.moto.offset, gambleVelocity(race)),
+            ...refDisplay(
+              race.refRule,
+              race.moto.offset,
+              gambleVelocity(race),
+              player.d,
+              player.s,
+            )!,
             over: player.d < 0,
             busted: player.penalty.holdTimeLeft > 0 || player.penalty.disqualified,
-            lesson: player.s < track.course.lesson.freeUntil,
           },
         }),
         readout: raceReadout(race, track),

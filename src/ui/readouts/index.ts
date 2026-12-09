@@ -95,7 +95,10 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
     setVisible(visible) {
       root.hidden = !visible;
     },
-    dispose: radar.dispose,
+    dispose() {
+      radar.dispose();
+      ref.dispose();
+    },
     reset() {
       ref.update(undefined);
       card.hide();

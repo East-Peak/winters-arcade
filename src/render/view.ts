@@ -57,6 +57,9 @@ export type CupView =
   | { readonly kind: 'respawning'; readonly progress: number };
 
 export interface FrameView {
+  /** Opt-in display cues only. Absent in classic mode. */
+  ref?:
+    { readonly state: 'CLEAR' | 'APPROACHING' | 'WATCHING'; readonly danger: boolean } | undefined;
   /** Index 0 is the player. */
   riders: readonly RiderView[];
   moto: MotoView;
