@@ -292,11 +292,11 @@ body {
   right: var(--strip-inset);
   max-width: 600px;
   margin-inline: auto;
-  height: 32px;
+  height: 56px;
   padding: 0 16px;
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 12px;
   font-family: var(--text);
   font-weight: 700;
   pointer-events: none;
@@ -318,15 +318,10 @@ body {
 }
 .hud-effort .hud-boosts {
   flex: none;
-  gap: 10px;
+  gap: 6px;
 }
 .hud-effort .hud-pipcell {
   flex: none;
-}
-.hud-effort .hud-pips u {
-  flex: none;
-  width: 20px;
-  height: 14px;
 }
 .hud-effort .hud-hint {
   display: flex;
@@ -464,9 +459,10 @@ body {
   gap: 3px;
 }
 .hud-pips {
+  --wood: 24px;
   flex: none;
   display: flex;
-  gap: 4px;
+  gap: 2px;
 }
 /* Time left on the burning boost: full at light-up, draining to the left edge. Its height is
    always reserved so the plate does not jump. */
@@ -489,73 +485,73 @@ body {
     opacity: 0.2;
   }
 }
+/* Each slot reserves the flame envelope. Only the wood/head lean, around the foot. */
 .hud-pips u {
   position: relative;
-  flex: 1;
-  height: 18px;
-  background: none;
-  border: 2px solid transparent;
+  flex: none;
+  width: 16px;
+  height: 44px;
   text-decoration: none;
-  transform: rotate(14deg);
-  --shaft: 76%;
+  transform: rotate(15deg);
+  transform-origin: 50% 100%;
+  --shaft: var(--wood);
 }
-/* Diagonal wood shaft and red head stay inside each existing pip's footprint. */
 .hud-pips u::before,
-.hud-pips u::after {
+.hud-pips u::after,
+.hud-pips .match-flame {
   content: '';
   position: absolute;
-  left: 48%;
-  transform-origin: center bottom;
+  left: 50%;
 }
 .hud-pips u::before {
-  bottom: 5%;
-  width: 2px;
+  bottom: 0;
+  margin-left: -2px;
+  width: 4px;
   height: var(--shaft);
-  background: #c79a61;
+  border-radius: 1px;
+  background: #edc58b;
 }
 .hud-pips u::after {
-  bottom: var(--shaft);
-  width: 4px;
-  height: 4px;
-  margin-left: -1px;
-  border-radius: 50%;
-  background: #d8432e;
+  bottom: calc(var(--shaft) - 2px);
+  margin-left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50% 50% 40% 40%;
+  background: #f35341;
 }
 .hud-pips u.spent {
-  --shaft: 25%;
+  --shaft: 6px;
 }
-.hud-pips u.spent::before,
-.hud-pips u.spent::after {
-  background: #625b62;
+.hud-pips u.spent::before {
+  background: #82787b;
 }
 .hud-pips u.spent::after {
-  height: 2px;
-  border-radius: 0;
+  width: 4px;
+  height: 3px;
+  margin-left: -2px;
+  background: #51474b;
 }
 .hud-pips u.lit {
-  --shaft: calc(25% + 51% * var(--match-left, 1));
+  --shaft: calc(6px + (var(--wood) - 6px) * var(--match-left, 1));
 }
-.hud-pips u.lit::after {
-  height: 6px;
-  border-radius: 65% 35% 55% 45%;
-  background: var(--paper);
-  box-shadow: 0 0 3px 2px var(--hot);
-  animation:
-    match-strike 0.3s ease-out,
-    match-flame 0.4s 0.3s alternate infinite;
+.hud-pips .match-flame {
+  display: none;
+  bottom: calc(var(--shaft) + 4px);
+  margin-left: -5px;
+  width: 10px;
+  height: 12px;
+  border-radius: 70% 20% 55% 45%;
+  background: radial-gradient(ellipse at 50% 85%, #fff6dd 0 25%, #ffd34e 30% 55%, #ff6a1f 65%);
+  box-shadow: 0 0 4px #ff6a1f;
+  transform-origin: center bottom;
 }
-@keyframes match-strike {
-  0% {
-    transform: translate(-3px, 2px) rotate(35deg) scale(0.5);
-  }
-  45% {
-    transform: rotate(14deg) scale(1.8);
-    box-shadow: 0 0 5px 3px var(--hot);
-  }
+.hud-pips u.lit .match-flame {
+  display: block;
+  animation: match-flame 0.35s alternate infinite;
 }
 @keyframes match-flame {
   to {
-    transform: rotate(24deg) scaleY(0.8);
+    transform: rotate(-12deg) scale(0.9, 0.85);
   }
 }
 .hud-stack {
@@ -747,14 +743,14 @@ body {
  * paints over the controls and lets every touch through, so a tap on the pips is a tap on BOOST.
  */
 .touch .hud-pad {
-  --pad-w: calc(var(--ctl-ring-action, 64px) * 0.72);
+  --pad-w: 88px;
   position: absolute;
   left: calc((var(--ctl-action-l) + var(--ctl-action-r)) / 2 - var(--pad-w) / 2);
-  top: calc((var(--ctl-action-t) + var(--ctl-action-b)) / 2 + var(--ctl-ring-action, 64px) * 0.1);
+  top: calc((var(--ctl-action-t) + var(--ctl-action-b)) / 2 - 4px);
   width: var(--pad-w);
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 2px;
@@ -767,12 +763,13 @@ body {
   visibility: hidden;
 }
 .touch .hud-pad .hud-pips {
+  --wood: 14px;
   gap: 2px;
 }
 .touch .hud-pad .hud-pips u {
   box-sizing: border-box;
-  width: 7px;
-  height: 7px;
+  width: 12px;
+  height: 30px;
   border: 0;
   flex: none;
 }
@@ -1515,7 +1512,7 @@ body {
   }
   .popup,
   .hud-boostleft.ending,
-  .hud-pips u.lit::after {
+  .hud-pips u.lit .match-flame {
     animation: none;
   }
 }
@@ -1524,7 +1521,7 @@ body {
 /* Placed by src/input/touch.ts from the shared layout. The action's label rides high in its
    ring, so its pips (.hud-pad) have the lower part. */
 #touch .wa-action .wa-ring {
-  padding-bottom: calc(var(--ctl-ring-action, 64px) * 0.22);
+  padding-bottom: 30px;
 }
 
 /* ---------- Sound toggle ---------- */
@@ -2070,12 +2067,4 @@ body {
   line-height: 1.05;
   padding-left: 10px;
   padding-right: 10px;
-}
-.touch .hud-pad .hud-pips u::after {
-  width: 3px;
-  height: 3px;
-  margin-left: 0;
-}
-.touch .hud-pad .hud-pips u.lit::after {
-  height: 4px;
 }

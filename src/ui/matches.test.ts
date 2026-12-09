@@ -36,6 +36,18 @@ describe('match presentation', () => {
     row.set(1, 5, 0);
     expect(row.cell.querySelector('u')?.className).toBe('');
   });
+  it('maps stacks to separate flames and clamps timer presentation', () => {
+    const row = createPips();
+    for (const n of [1, 2, 3]) {
+      row.set(3 - n, 5, n);
+      expect(row.cell.querySelectorAll('.lit .match-flame')).toHaveLength(n);
+      expect(row.cell.querySelectorAll('.spent')).toHaveLength(2);
+    }
+    row.setLeft(-20, true);
+    expect(row.cell.style.getPropertyValue('--match-left')).toBe('0');
+    row.setLeft(120, false);
+    expect(row.cell.style.getPropertyValue('--match-left')).toBe('1');
+  });
   it('shows a matchbook reward on courses with road pickups', () => {
     expect(raceCraft('winters').querySelectorAll('.wr-matchbook')).toHaveLength(1);
   });

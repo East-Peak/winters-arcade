@@ -447,8 +447,8 @@ export interface PickupActor {
   /** The matchbook itself, which bobs. */
   readonly cup: Group;
   /** Its body: all that is drawn, as an outline, while the cup is away. */
-  readonly body: Mesh<BoxGeometry, MeshLambertMaterial>;
-  /** The striker and the three matches. */
+  readonly body: Mesh<BufferGeometry, MeshLambertMaterial>;
+  /** The striker and the five matches. */
   readonly rest: readonly Mesh<BufferGeometry, MeshLambertMaterial>[];
   readonly ring: Mesh<CircleGeometry, MeshBasicMaterial>;
 }
@@ -457,7 +457,7 @@ const CUP_HEIGHT = 1.15;
 const CUP_BOB = 0.12;
 
 /**
- * A match waiting on the road: an open matchbook the size of a helmet, floating at chest
+ * A match waiting on the road: an oversized open matchbook, floating at chest
  * height over a gold ring on the tarmac. Ride through it. Its materials are its own and can fade,
  * so it can be shown as a ghost or coming back with the same few meshes.
  */
@@ -469,21 +469,28 @@ export function createPickup(): PickupActor {
     material.transparent = true;
     return material;
   };
-  const body = new Mesh(new BoxGeometry(0.82, 0.78, 0.12), fades(PALETTE.tentWhite));
-  const striker = new Mesh(new BoxGeometry(0.84, 0.18, 0.18), fades(PALETTE.trunk));
-  striker.position.set(0, -0.3, 0.03);
-  // Batch each material: the matchbook keeps the cup's four meshes plus its road ring.
+  // One batched cover: tall back, folded front lip, and the bottom crease.
+  const covers = [
+    new BoxGeometry(1.8, 1.5, 0.16).translate(0, 0, -0.2),
+    new BoxGeometry(1.8, 0.58, 0.16).rotateX(-0.12).translate(0, -0.46, 0.25),
+    new BoxGeometry(1.8, 0.16, 0.6).translate(0, -0.71, 0),
+  ];
+  const body = new Mesh(mergeGeometries(covers), fades(0xff3d6e));
+  for (const geometry of covers) geometry.dispose();
+  const striker = new Mesh(new BoxGeometry(1.64, 0.2, 0.04), fades(PALETTE.trunk));
+  striker.position.set(0, -0.48, 0.37);
+  // Batch each material: four meshes plus the existing road ring, independent of head count.
   const shafts: BoxGeometry[] = [];
   const heads: BoxGeometry[] = [];
-  for (const x of [-0.25, 0, 0.25]) {
-    shafts.push(new BoxGeometry(0.045, 0.48, 0.045).rotateZ(-0.18).translate(x, 0.01, 0.1));
+  for (const x of [-0.64, -0.32, 0, 0.32, 0.64]) {
+    shafts.push(new BoxGeometry(0.09, 0.85, 0.12).rotateZ(-0.18).translate(x, 0.12, 0.02));
     heads.push(
-      new BoxGeometry(0.085, 0.11, 0.075)
+      new BoxGeometry(0.19, 0.23, 0.2)
         .rotateZ(-0.18)
-        .translate(x + Math.sin(0.18) * 0.24, 0.01 + Math.cos(0.18) * 0.24, 0.1),
+        .translate(x + Math.sin(0.18) * 0.425, 0.12 + Math.cos(0.18) * 0.425, 0.02),
     );
   }
-  const shaft = new Mesh(mergeGeometries(shafts), fades(0xac804e));
+  const shaft = new Mesh(mergeGeometries(shafts), fades(0xedc58b));
   const head = new Mesh(mergeGeometries(heads), fades(0xd8432e));
   shaft.name = 'match-shafts';
   head.name = 'match-heads';

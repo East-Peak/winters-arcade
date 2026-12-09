@@ -14,6 +14,7 @@ export function createPips() {
     stack,
     /** Shows the bar at `percent` (a whole number; 0 hides it), blinking when `ending`. */
     setLeft(percent: number, ending: boolean): void {
+      percent = Math.min(100, Math.max(0, percent));
       cell.style.setProperty('--match-left', String(percent / 100));
       left.style.transform = `scaleX(${percent / 100})`;
       left.classList.toggle('burning', percent > 0);
@@ -21,7 +22,7 @@ export function createPips() {
     },
     set(boosts: number, slots: number, burning: number): void {
       // Keep nodes stable: stacking lights only the new match, without replaying old strikes.
-      while (pips.children.length < slots) pips.append(el('u'));
+      while (pips.children.length < slots) pips.append(el('u', '', el('i', 'match-flame')));
       while (pips.children.length > slots) pips.lastElementChild?.remove();
       [...pips.children].forEach((match, i) => {
         const state = i < burning ? 'lit' : i < burning + boosts ? '' : 'spent';
