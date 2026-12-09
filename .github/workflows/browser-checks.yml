@@ -1,12 +1,11 @@
 # Branch feedback only: no deploy, secrets, or Linux golden races.
 name: browser checks
 
+# Run by hand only. Measured 2026-12-09: hosted Macs draw the game too slowly, so the
+# playthrough, touch, phone-layout and load checks fail there (riders never move,
+# first frame at 6 to 11 s). Those checks run on our own Mac with `npm run gate:fast`.
 on:
-  push:
-    branches-ignore: [main]
-    paths-ignore:
-      - 'docs/**'
-      - 'courses-src/**/cache/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
