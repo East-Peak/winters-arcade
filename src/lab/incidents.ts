@@ -2,7 +2,7 @@ import { GAME } from '../game/config';
 import { clamp, holdLaneSteer } from '../game/dynamics';
 import type { Control, Race, Rider } from '../game/types';
 import { bust, TUNING } from '../sim';
-import { finishLine, firstOccurrence } from '../track/course';
+import { finishLine, occurrences } from '../track/course';
 import { sampleAt } from '../track/query';
 import { type Track } from '../track/types';
 import type { BotView } from './bots';
@@ -40,15 +40,17 @@ const OVER_THE_LINE = -1;
  * Either way it happens exactly once.
  */
 export function createIncident(kind: IncidentKind, track: Track): Incident {
-  const summit = firstOccurrence(track.course, 'kom').at;
+  const summit = occurrences(track.course, 'kom')[0]?.at;
   const giveUpAt = finishLine(track.course).at - GIVE_UP_BEFORE_FINISH;
-  const row = firstOccurrence(track.course, 'bales');
+  const row = occurrences(track.course, 'bales')[0];
+  // A landmark-dependent experiment is inapplicable where that landmark does not exist.
+  const available = kind === 'bust' ? summit !== undefined : row !== undefined;
   let phase: 'waiting' | 'crossing' | 'done' = 'waiting';
   let how: IncidentHow = 'none';
 
   const steer = ({ now }: BotView): number | null => {
     const me = now.riders[0] as Rider;
-    if (phase === 'done') return null;
+    if (!available || phase === 'done') return null;
     if (kind === 'bust') {
       if (me.penalty.busts > 0) {
         phase = 'done';
@@ -57,6 +59,7 @@ export function createIncident(kind: IncidentKind, track: Track): Incident {
       }
       if (phase === 'waiting') {
         const ready =
+          summit !== undefined &&
           me.s >= summit + START_AFTER_SUMMIT &&
           now.moto.watching &&
           Math.abs(now.moto.offset) <= SAFE_MOTO_RANGE;
@@ -66,6 +69,7 @@ export function createIncident(kind: IncidentKind, track: Track): Incident {
       const { curvature } = sampleAt(track, me.s);
       return clamp((OVER_THE_LINE - me.d) * 3 + holdLaneSteer(me.v, curvature), -1, 1);
     }
+    if (!row) return null;
     if (now.events.some((e) => e.type === 'crash' && e.rider === 0)) {
       phase = 'done';
       how = 'ref';
@@ -80,7 +84,13 @@ export function createIncident(kind: IncidentKind, track: Track): Incident {
 
   const patch = (race: Race): Race => {
     const me = race.riders[0] as Rider;
-    if (kind !== 'bust' || phase === 'done' || me.s < giveUpAt || me.penalty.busts > 0) {
+    if (
+      !available ||
+      kind !== 'bust' ||
+      phase === 'done' ||
+      me.s < giveUpAt ||
+      me.penalty.busts > 0
+    ) {
       return race;
     }
     const penalty = bust(me.penalty);

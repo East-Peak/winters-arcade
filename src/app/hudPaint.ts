@@ -7,7 +7,7 @@ import { raceSituation } from '../game/situation';
 import type { Race } from '../game/types';
 import type { TouchControls } from '../input';
 import { canPush, TUNING, windWord } from '../sim';
-import { firstOccurrence, sampleAt, sectorAt } from '../track';
+import { occurrences, sampleAt, sectorAt } from '../track';
 import type { Track } from '../track/types';
 import { NO_BOOST, readBoost } from '../ui/readouts/boostLeft';
 import { buttonAction } from '../ui/buttonAction';
@@ -45,8 +45,10 @@ export interface HudPainter {
 /** Puts the race's state on the HUD, the thumb button, the radar and the sound. */
 export function createHudPainter(deps: HudPaintDeps): HudPainter {
   const { track } = deps;
-  /** The climb card follows the end of the first feed zone. */
-  const firstFeedEnd = firstOccurrence(track.course, 'feed').end;
+  /** The climb card follows the first feed zone; no feed or KOM means no card. */
+  const firstFeedEnd = occurrences(track.course, 'kom').length
+    ? occurrences(track.course, 'feed')[0]?.end
+    : undefined;
   let climbCardShown = false;
   let boostClock = NO_BOOST;
   // The pads and primes the strip and the minimap draw. The surprise prime joins this list at its
@@ -123,7 +125,12 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
         boosts: effort.matches,
         tactic: tacticOf(race),
       });
-      if (!climbCardShown && mode === 'racing' && player.s >= firstFeedEnd) {
+      if (
+        firstFeedEnd !== undefined &&
+        !climbCardShown &&
+        mode === 'racing' &&
+        player.s >= firstFeedEnd
+      ) {
         climbCardShown = true;
         deps.readouts.showClimbCard();
       }

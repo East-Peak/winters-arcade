@@ -335,7 +335,9 @@ export function settleRoadside(
   }
   out.push(...cows);
   // The tractor: on the nearest farm drive, else in the field.
-  const target = (pieces(track.course, 'feed')[0]?.end ?? 0) + 130;
+  const feed = pieces(track.course, 'feed')[0];
+  if (!feed) return { ...plan, placements: out, footprints: feet };
+  const target = feed.end + 130;
   const park = (s: number, side: Side, lateral: number, outward: boolean): Placement | null => {
     const at = toWorld(track, s, side * lateral);
     if (!openFor(g, cows, at.x, at.z, outward)) return null;

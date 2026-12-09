@@ -19,7 +19,7 @@ import { SURPRISE_PRIME_ID } from '../game/racePrimes';
 import type { Race, RaceEvent } from '../game/types';
 import type { SoundName } from '../audioPort';
 import { isHeld, TUNING } from '../sim';
-import { firstOccurrence } from '../track';
+import { occurrences } from '../track';
 import { padTest } from './bodyController';
 import type { Track } from '../track/types';
 import { wallAt } from '../render/baleSpans';
@@ -87,8 +87,8 @@ export interface RaceReactions {
 
 export function createRaceReactions(track: Track): RaceReactions {
   /** The sweep judge and the climb follow the first KOM. */
-  const komAt = firstOccurrence(track.course, 'kom').at;
-  let sweep: SweepJudge = createSweepJudge(komAt);
+  const kom = occurrences(track.course, 'kom')[0];
+  let sweep: SweepJudge | null = kom ? createSweepJudge(kom.at) : null;
   let lineWarnedAt = -Infinity;
   let wasOverLine = false;
   /** Each kind of contact says its piece once, until the player has been clear a while. */
@@ -198,13 +198,13 @@ export function createRaceReactions(track: Track): RaceReactions {
           popups: [say('sittingIn', 'race', 0, POPUPS.sittingIn, 'cool')],
         };
       case 'closeCall':
-        sweep.spoil(race.riders[0]?.s ?? 0);
+        sweep?.spoil(race.riders[0]?.s ?? 0);
         return {
           effects: [sound('closeCall')],
           popups: [say('closeCall', 'race', 0, POPUPS.closeCall, 'warn')],
         };
       case 'bust':
-        sweep.spoil(race.riders[0]?.s ?? 0);
+        sweep?.spoil(race.riders[0]?.s ?? 0);
         return {
           effects: [
             { kind: 'track', name: 'bust' },
@@ -282,7 +282,7 @@ export function createRaceReactions(track: Track): RaceReactions {
     if (offRoadContact.step(player.offRoad, race.time))
       popups.push(say('offRoad', 'coach', 0, POPUPS.offRoad, 'warn'));
     // "Clean line" only for a player who rode the whole sweep on the legal side of the line.
-    if (sweep.step(player.s, { overLine, offRoad: player.offRoad }) === true)
+    if (sweep?.step(player.s, { overLine, offRoad: player.offRoad }) === true)
       popups.push(say('cleanLine', 'coach', 0, POPUPS.cleanLine));
     // The first time the player's ally holds the front for the player's own move: said once a race.
     const ally = allyBlockSaid ? null : allyBlocksFor(race);
@@ -294,7 +294,7 @@ export function createRaceReactions(track: Track): RaceReactions {
     }
     // The cups turn to ghosts the moment the rule in force keeps them from the player (leading
     // the race and clear of the field, as shipped): the first time in a race, say why.
-    if (!cupLeftSaid && cupsKeptFrom(race, track, 0)) {
+    if (!cupLeftSaid && race.pickups.length > 0 && cupsKeptFrom(race, track, 0)) {
       cupLeftSaid = true;
       popups.push(say('cupLeft', 'coach', 0, POPUPS.cupLeft, 'cool'));
     }
@@ -324,7 +324,7 @@ export function createRaceReactions(track: Track): RaceReactions {
     coach,
     coachPress,
     reset() {
-      sweep = createSweepJudge(komAt);
+      sweep = kom ? createSweepJudge(kom.at) : null;
       wasOverLine = false;
       // `lineWarnedAt` is deliberately left alone, as in the code this was lifted from: it is
       // a race clock that restarts at zero, so a replay stays quiet about the line until it

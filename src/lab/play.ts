@@ -14,7 +14,7 @@ import { createLeadTracker } from './leadChanges';
 import type { Race, Rider } from '../game/types';
 import { TUNING, type Wind } from '../sim';
 import { DEFAULT_COURSE_ID, loadTrack } from '../track/courses';
-import { firstOccurrence, type CourseId } from '../track/course';
+import { occurrences, type CourseId } from '../track/course';
 import { type Track } from '../track/types';
 import { drawWild, type Wild } from '../track/wild';
 import type { AblationFlags, BotView } from './bots';
@@ -232,11 +232,12 @@ export function courseTrack(id: CourseId = DEFAULT_COURSE_ID): Track {
   return track;
 }
 
-/** Where a drop place is on this course: the (first) KOM, the kite, or a plain distance. */
-export function dropDistance(at: DropPlace, track: Track): number {
+/** Where a drop place is on this course: the (first) KOM, the kite, or a plain distance; null when the landmark is absent. */
+export function dropDistance(at: DropPlace, track: Track): number | null {
   if (typeof at === 'number') return at;
   const { from, by } = typeof at === 'string' ? { from: at, by: 0 } : at;
-  return firstOccurrence(track.course, from === 'summit' ? 'kom' : 'kite').at + by;
+  const piece = occurrences(track.course, from === 'summit' ? 'kom' : 'kite')[0];
+  return piece ? piece.at + by : null;
 }
 
 /**
@@ -424,11 +425,11 @@ function ride(options: PlayOptions): RaceRecord {
     if (me.draft === 0) windSteps++;
     if (me.effort.attackTimeLeft > 0) boostSteps++;
     const wasS = (history[history.length - 2] ?? race).riders[0]?.s ?? 0;
-    if (placeSummit === 0 && me.s >= summitS && wasS < summitS) {
+    if (summitS !== null && placeSummit === 0 && me.s >= summitS && wasS < summitS) {
       placeSummit = rank(race);
       legsSummit = me.effort.legs;
     }
-    if (placeKite === 0 && me.s >= kiteS && wasS < kiteS) placeKite = rank(race);
+    if (kiteS !== null && placeKite === 0 && me.s >= kiteS && wasS < kiteS) placeKite = rank(race);
 
     if (race.riders.some((r) => r.finishTime !== null)) lead.close();
     lead.update(

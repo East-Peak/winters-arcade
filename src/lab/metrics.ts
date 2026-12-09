@@ -1,4 +1,4 @@
-import { firstOccurrence } from '../track/course';
+import { occurrences } from '../track/course';
 import { courseDefinition, DEFAULT_COURSE_ID } from '../track/courses';
 import type { RaceRecord } from './play';
 
@@ -81,18 +81,18 @@ export interface LeadZones {
   readonly last400: number;
 }
 
-/** Lead changes per race in the feed zone, on the climb, on the descent, in the last 400 m. */
+/** Lead changes per race in landmark-defined zones; absent zones are not counted. */
 function leadZones(records: readonly RaceRecord[]): LeadZones {
   const course = courseDefinition(records[0]?.course ?? DEFAULT_COURSE_ID);
-  const feedEnd = firstOccurrence(course, 'feed').end;
-  const summit = firstOccurrence(course, 'kom').at;
-  const kite = firstOccurrence(course, 'kite').at;
+  const feedEnd = occurrences(course, 'feed')[0]?.end;
+  const summit = occurrences(course, 'kom')[0]?.at;
+  const kite = occurrences(course, 'kite')[0]?.at;
   const zones = { feed: 0, climb: 0, descent: 0, last400: 0 };
   for (const at of records.flatMap((r) => r.leadChangeS)) {
-    if (at < feedEnd) zones.feed++;
-    else if (at < summit) zones.climb++;
-    else if (at < kite) zones.descent++;
-    else zones.last400++;
+    if (feedEnd !== undefined && at < feedEnd) zones.feed++;
+    else if (summit !== undefined && at < summit) zones.climb++;
+    else if (summit !== undefined && kite !== undefined && at < kite) zones.descent++;
+    else if (kite !== undefined && at >= kite) zones.last400++;
   }
   const n = Math.max(1, records.length);
   return {
