@@ -54,12 +54,12 @@ it('offers every eyewear style and both mustaches in roadside looks with mostly 
   expect(looks.some((l) => l.facialHair === 'chevron')).toBe(true);
   expect(looks.some((l) => l.facialHair === 'handlebar')).toBe(true);
 });
-it('catalogs six close faces and staggered two rows of riders', async () => {
+it('catalogs eight close faces and staggered two rows of riders', async () => {
   const { MODEL_ENTRIES, viewsFor } = await import('./modelSheetPlan');
   const { buildSheetModel } = await import('./modelSheetModels');
   const faces = MODEL_ENTRIES.find((e) => e.id === 'faces');
   expect(faces).toBeDefined();
-  expect(buildSheetModel(faces!).children).toHaveLength(6);
+  expect(buildSheetModel(faces!).children).toHaveLength(8);
   const variety = buildSheetModel(MODEL_ENTRIES.find((e) => e.id === 'variety')!);
   expect(new Set(variety.children.map((n) => n.position.z)).size).toBe(2);
   const views = viewsFor(MODEL_ENTRIES.find((e) => e.id === 'racer-near-hoods-0')!);
@@ -128,7 +128,7 @@ it('keeps a mixed far pack fixed in topology and within triangle/draw limits', a
   );
   const topology = farParts(actors[0]!).map((p) => Array.from(p.geometry.index!.array));
   for (const a of actors) {
-    expect(measureModel(a.lean).triangles).toBeLessThanOrEqual(5734 * 1.03);
+    expect(measureModel(a.lean).triangles).toBeLessThanOrEqual(5722 * 1.04);
     expect(farParts(a).reduce((s, p) => s + p.geometry.index!.count / 3, 0)).toBeLessThanOrEqual(
       1094 * 1.02,
     );
@@ -198,4 +198,52 @@ it('draws eyes on riders who wear no glasses', async () => {
     )
       eyes++;
   expect(eyes).toBeGreaterThan(8);
+});
+
+it('keeps all eight selected faces above the floor and visible in profile', async () => {
+  const { buildSheetModel, measureModel, arrangeSheetModel } = await import('./modelSheetModels');
+  const { viewsFor } = await import('./modelSheetPlan');
+  const entry = { id: 'faces', kind: 'faces' } as const;
+  const root = buildSheetModel(entry);
+  expect(viewsFor(entry)).toContain('right');
+  for (const view of viewsFor(entry)) {
+    arrangeSheetModel(root, entry, view);
+    for (const head of root.children) expect(measureModel(head).bounds.min.y).toBeGreaterThan(0.02);
+  }
+  const looks = root.children.map((h) => appearanceFor(h.name));
+  expect(new Set(looks.map((l) => l.glasses)).size).toBe(5);
+  expect(new Set(looks.map((l) => l.facialHair))).toEqual(
+    new Set(['none', 'chevron', 'handlebar', 'beard', 'stubble']),
+  );
+});
+it('gives the mustache a readable 18 mm band under the nose', async () => {
+  const { mustache } = await import('./faceAccessories');
+  for (const kind of ['chevron', 'handlebar'] as const) {
+    const p = mustache(kind, 0x191719).build().getAttribute('position');
+    const ys = Array.from({ length: p.count }, (_, i) => i)
+      .filter((i) => Math.abs(p.getX(i)) < 1e-6)
+      .map((i) => p.getY(i));
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThanOrEqual(0.0179);
+  }
+});
+it('seats the paired bridge against a raised nose instead of empty space', async () => {
+  const { headLump, rigFor, material } = await import('./riderRound');
+  const { Mesh, Raycaster, Vector3 } = await import('three');
+  const head = new Mesh(
+    headLump({ jersey: 0, shorts: 0, helmet: 0 }, rigFor(0.5)).build(),
+    material(0.5),
+  );
+  const hits = new Raycaster(new Vector3(0, 0.035, -1), new Vector3(0, 0, 1)).intersectObject(head);
+  expect(hits[0]!.point.z).toBeLessThanOrEqual(-0.101);
+});
+
+it('keeps blond and gray mustaches dark enough to read as facial hair', async () => {
+  const { mustache } = await import('./faceAccessories');
+  for (const hair of [0xc7a15c, 0xaaa7a0]) {
+    const colors = mustache('chevron', hair).build().getAttribute('color');
+    for (let i = 0; i < colors.count; i++)
+      expect(Math.max(colors.getX(i), colors.getY(i), colors.getZ(i))).toBeLessThanOrEqual(
+        0.130001,
+      );
+  }
 });

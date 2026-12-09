@@ -271,7 +271,7 @@ export function viewsFor(entry: ModelEntry): string[] {
     'bars-levers': ['cockpit'],
     'saddle-post': ['saddle-hips-low'],
   };
-  if (entry.kind === 'faces') return ['front', 'front-three-quarter'];
+  if (entry.kind === 'faces') return ['front', 'front-three-quarter', 'right'];
   return [
     ...MODEL_CAMERAS.map((c) => c.id),
     ...(entry.kind === 'racer'

@@ -83,11 +83,11 @@ export function eyewear(
       [
         [
           [side * 0.077, 0.044, -0.055],
-          [side * 0.081, 0.034, 0.005],
+          [side * 0.082, 0.034, 0.018],
         ],
         [
           [side * 0.077, 0.038, -0.055],
-          [side * 0.081, 0.028, 0.005],
+          [side * 0.082, 0.028, 0.018],
         ],
       ],
       () => frame,
@@ -101,16 +101,21 @@ export function mustache(kind: FacialHair, color: number, coarse = false): Lump 
   const m = new Lump();
   const visible = kind === 'chevron' || kind === 'handlebar';
   if (!visible && !coarse) return m;
+  // Keep hair hue, but deepen blond/gray upper-lip hair so it reads at race scale.
+  const pigment = new Color(color);
+  const peak = Math.max(pigment.r, pigment.g, pigment.b);
+  if (peak > 0.13) pigment.multiplyScalar(0.128 / peak);
+  const ink = pigment.getHex();
   const xs = coarse ? [-0.043, 0, 0.043] : [-0.046, -0.034, -0.016, 0, 0.016, 0.034, 0.046];
   const point = (x: number, lower: boolean): V3 => {
     const u = Math.abs(x) / 0.046;
     const curl = kind === 'handlebar' && u > 0.72 ? (u - 0.72) * 0.055 : 0;
     const top = -0.031 - 0.016 * u + curl;
-    return [x, top - (lower ? 0.012 : 0), (visible ? -0.104 : -0.055) + 0.023 * u * u];
+    return [x, top - (lower ? 0.018 : 0), (visible ? -0.11 : -0.055) + 0.023 * u * u];
   };
   return m.patch(
     [xs.map((x) => point(x, false)), xs.map((x) => point(x, true))],
-    () => color,
+    () => ink,
     [0, 0, -1],
   );
 }

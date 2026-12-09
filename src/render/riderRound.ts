@@ -1407,15 +1407,16 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
     thin(
       [
         ring(-0.08, 0, 0, -0.006, kit.shorts),
-        ring(-0.074, 0.105, 0.025, -0.006, kit.shorts),
-        ring(-0.065, 0.12, 0.045, -0.008, kit.shorts, -15),
-        ring(-0.045, 0.14, 0.08, -0.002, kit.shorts, -15),
+        ring(-0.074, 0.105, 0.04, -0.006, kit.shorts),
+        ring(-0.065, 0.13, 0.065, -0.012, kit.shorts, -8),
+        ring(-0.049, 0.145, 0.09, -0.006, kit.shorts, -8),
         // One tilted seam drops over the lower back, higher at the front of the bibs.
         // Duplicated rings give a crisp color boundary without a stepped silhouette.
-        ring(-0.016, 0.148, 0.115, -0.006, kit.shorts, -15),
-        ring(-0.016, 0.148, 0.115, -0.006, jersey, -15),
+        ring(-0.035, 0.15, 0.108, -0.006, kit.shorts, -8),
+        ring(-0.035, 0.15, 0.108, -0.006, jersey, -8),
+        ...(!d.sides ? [ring(-0.006, 0.149, 0.117, -0.004, jersey, -4)] : []),
         ring(T[2]![0], T[2]![1], T[2]![2], T[2]![3], jersey, T[2]![4]),
-        ring(0.07, 0.143, 0.109, 0, jersey, 1.5),
+        ...(d.sides ? [ring(0.07, 0.143, 0.109, 0, jersey, 1.5)] : []),
         ring(T[3]![0], T[3]![1], T[3]![2], T[3]![3], () => jersey, T[3]![4]),
         ring(T[4]![0], T[4]![1], T[4]![2], T[4]![3], () => jersey, T[4]![4]),
         ring(T[5]![0], T[5]![1], T[5]![2], T[5]![3], (a) => back(a), T[5]![4]),
@@ -1536,32 +1537,38 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     [0.02, 0.0775, 0.095, 0],
     [-0.02, 0.075, 0.092, -0.002],
     [-0.055, 0.064, 0.08, -0.01],
-    [-0.085, 0.05, 0.064, -0.018],
-    [-0.105, 0.034, 0.041, -0.025],
-    [-0.115, 0, 0, -0.028],
+    [-0.085, 0.057, 0.067, -0.016],
+    [-0.105, 0.039, 0.047, -0.02],
+    [-0.115, 0.022, 0.027, -0.024],
+    [-0.119, 0, 0, -0.024],
   ];
   const look = hair ? undefined : rig.appearance;
   lump.add(mustache(look?.facialHair ?? 'none', look?.hair ?? HAIR, d.plain));
   const hairColor = hair?.cap ?? hair?.color ?? look?.hair ?? HAIR;
+  const stubble = new Color(skin).lerp(new Color(hairColor), 0.72).getHex();
   const hairOrSkin = (y: number) => (a: number) =>
     (look?.facialHair === 'beard' || look?.facialHair === 'stubble') &&
-    y < (look.facialHair === 'stubble' ? -0.085 : -0.055) &&
+    y <= (look.facialHair === 'stubble' ? -0.055 : -0.035) &&
     Math.sin(a) < 0.35
-      ? hairColor
+      ? look.facialHair === 'stubble'
+        ? stubble
+        : hairColor
       : look?.hairShape !== 'none' && y > -0.04 && Math.sin(a) > 0.45
         ? hairColor
         : skin;
   lump.loft(
     thin(
-      profile.map(([y, rx, rz, cz], i) => ({
-        c: at(0, d.plain && i === 6 ? -0.105 : y, d.plain && i === 6 ? -0.025 : cz),
-        u: at(d.plain && i === 6 ? 0.034 : rx, 0, 0),
-        v: at(0, 0, d.plain && i === 6 ? 0.041 : rz),
-        color: hairOrSkin(y),
-      })),
+      profile
+        .filter((_, i) => !d.plain || i !== 8)
+        .map(([y, rx, rz, cz], i) => ({
+          c: at(0, d.plain && i === 6 ? -0.105 : y, d.plain && i === 6 ? -0.025 : cz),
+          u: at(d.plain && i === 6 ? 0.034 : rx, 0, 0),
+          v: at(0, 0, d.plain && i === 6 ? 0.041 : rz),
+          color: hairOrSkin(y),
+        })),
       d,
     ),
-    d.sides ?? 8,
+    d.sides ?? 12,
   );
   if (look?.hairShape === 'bun' || d.plain) {
     // Fixed far topology for FarPack: tuck unused bun vertices completely inside the skull.
@@ -1615,20 +1622,22 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
     }
   }
   if (!d.plain) {
-    // A wedge of a nose (a clearer one on a bare head, where no glasses cover it), and the mouth.
+    // A raised bridge supports the glasses; the shaded tip and mouth read below them.
     const bare = hair !== undefined;
     lump.loft(
-      tubeRings(
-        at(0, bare ? 0.012 : -0.008, bare ? -0.093 : -0.088),
-        at(0, bare ? -0.04 : -0.045, bare ? -0.116 : -0.106),
-        [
-          { t: 0, r: bare ? 0.009 : 0.011, color: skin },
-          // The tip is a shade darker: from the front it is the nose, not a smooth cheek.
-          { t: 1, r: bare ? 0.015 : 0.0105, color: shade(skin, 0.74) },
-        ],
-        { end: true },
-      ),
-      bare ? 5 : 4,
+      [
+        [0.046, 0, 0, -0.094],
+        [0.038, 0.008, 0.011, -0.094],
+        [-0.018, 0.011, 0.022, -0.094],
+        [-0.034, 0.013, 0.018, -0.092],
+        [-0.041, 0, 0, -0.092],
+      ].map(([y, rx, rz, z], i): Ring => ({
+        c: at(0, y!, z!),
+        u: at(rx!, 0, 0),
+        v: at(0, 0, rz!),
+        color: i < 3 ? skin : shade(skin, 0.82),
+      })),
+      6,
     );
     if (bare && hair.smile) {
       // A smile: a thin dark curve, the corners lifted.
@@ -1640,15 +1649,15 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
       lump.patch([row(-0.0025), row(0.0025)], () => 0x8c3a30, [0, 0, -1]);
     } else {
       // The mouth: a dark line across the face, wide enough to read at a distance.
-      lump.loft(blobRings(at(0, -0.072, -0.082), [0.024, 0.003, 0.004], 2, 0x4a1f1a), 4);
+      lump.loft(blobRings(at(0, -0.075, -0.087), [0.026, 0.003, 0.004], 2, 0x4a1f1a), 4);
     }
     if (bare || look?.glasses === 'none') {
-      // No glasses on a bare head: a brow facet over each eye, and the eyes a little larger.
+      // Low brows and small horizontal ovals keep bare eyes relaxed at game size.
       for (const x of [-1, 1]) {
         lump.loft(
           tubeRings(
-            at(x * 0.012, 0.052, -0.095),
-            at(x * 0.05, 0.05, -0.088),
+            at(x * 0.014, 0.046, -0.096),
+            at(x * 0.05, 0.043, -0.08),
             [
               { t: 0, r: 0.005, color: 0x2a2018 },
               { t: 1, r: 0.005, color: 0x2a2018 },
@@ -1657,13 +1666,13 @@ export function headLump(kit: Kit, rig: RoundRig, d: Detail = {}, hair?: HeadHai
           ),
           4,
         );
-        lump.loft(blobRings(at(x * 0.03, 0.028, -0.092), [0.014, 0.01, 0.006], 2, 0x2a2018), 5);
+        lump.loft(blobRings(at(x * 0.031, 0.025, -0.089), [0.01, 0.005, 0.004], 3, 0x2a2018), 6);
       }
     }
     // Ears: their top at the brow's height, as on a real head (ear top about 4 cm, middle 1 cm).
     for (const x of [-1, 1]) {
       lump.loft(
-        blobRings(at(x * 0.0775, HELMET.ear.mid, HELMET.ear.z), [0.01, 0.026, 0.02], 2, skin),
+        blobRings(at(x * 0.0785, HELMET.ear.mid, HELMET.ear.z), [0.01, 0.026, 0.02], 2, skin),
         5,
       );
     }
@@ -1970,27 +1979,30 @@ export function forearmLump(
     );
     // A mitten bends once at the knuckles, with a rounded pad resting over the blade.
     const fingers: Ring[] = [
-      [-0.02, 0.006, 0.03, 0.01],
-      [-0.038, 0.024, 0.03, 0.011],
-      [-0.033, 0.039, 0.026, 0.008],
-      [-0.03, 0.045, 0, 0],
+      [-0.016, -0.004, 0.03, 0.012],
+      [-0.034, 0.009, 0.031, 0.013],
+      [-0.044, 0.025, 0.029, 0.012],
+      [-0.038, 0.042, 0.026, 0.01],
+      [-0.021, 0.05, 0.022, 0.008],
+      [-0.012, 0.047, 0, 0],
     ].map(([y, z, w, r]) => ({
       c: [0, -FOREARM + y! * h, z! * h],
       u: [w! * h, 0, 0],
       v: [0, r! * h, 0],
       color: rig.skin,
     }));
-    lump.loft(fingers, d.sides ?? 8);
+    lump.loft(d.coarse ? fingers.filter((_, i) => i !== 1 && i !== 4) : fingers, d.sides ?? 6);
   }
   if (!openHand) {
     const h = rig.hand;
     lump.loft(
       tubeRings(
         at(thumbSide * 0.035 * h, -FOREARM + 0.012 * h, 0),
-        at(thumbSide * 0.047 * h, -FOREARM - 0.006 * h, 0.02 * h),
+        at(thumbSide * 0.043 * h, -FOREARM - 0.014 * h, 0.027 * h),
         [
           { t: 0, r: 0.011 * h, color: rig.skin },
-          { t: 1, r: 0.009 * h, color: rig.skin },
+          ...(!d.coarse ? [{ t: 0.65, r: 0.012 * h, color: rig.skin }] : []),
+          { t: 1, r: 0.008 * h, color: rig.skin },
         ],
         { end: true },
       ),
@@ -2015,8 +2027,10 @@ export function thighLump(kit: Kit, rig: RoundRig, d: Detail = {}, trousers = fa
         at(0, 0, 0),
         at(0, -rig.thigh, 0),
         [
-          { t: 0, r: [R.thigh * 0.5 * L, R.thigh * 0.5 * L], color: kit.shorts },
-          { t: 0.15, r: R.thigh * L, color: kit.shorts },
+          { t: 0, r: R.thigh * 0.5 * L, color: kit.shorts },
+          ...(!d.coarse ? [{ t: 0.09, r: R.thigh * 0.82 * L, color: kit.shorts }] : []),
+          { t: d.coarse ? 0.25 : 0.15, r: R.thigh * (d.coarse ? 1 : 0.94) * L, color: kit.shorts },
+          ...(!d.coarse ? [{ t: 0.25, r: R.thigh * L, color: kit.shorts }] : []),
           { t: 0.5, r: R.thigh * 0.97 * L, color: kit.shorts },
           { t: 0.7, r: R.thigh * 0.81 * L, color: kit.shorts },
           { t: 0.7, r: R.thigh * 0.81 * L, color: kitAccent(kit) },

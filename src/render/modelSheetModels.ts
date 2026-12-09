@@ -72,18 +72,22 @@ export function measureModel(root: Object3D) {
 export function buildSheetModel(entry: ModelEntry): Group {
   const root = new Group();
   if (entry.kind === 'faces') {
-    const candidates = Array.from({ length: 1000 }, (_, i) => appearanceFor(`face-${i}`));
-    const looks = ['shield', 'sport', 'rimless', 'retro', 'none', 'shield'].map((glasses, i) =>
-      candidates.find(
-        (l) =>
-          l.glasses === glasses &&
-          (i === 0 ? l.facialHair === 'chevron' : i === 1 ? l.facialHair === 'handlebar' : true),
-      )!,
-    );
-    for (const [i, look] of looks.entries()) {
-      const actor = createRider(i, false, 'round', DEFAULT_STYLE, look);
+    // Stable identities, selected for visible dark facial hair and all five eyewear choices.
+    const ids = [
+      'face-26',
+      'face-241',
+      'face-16',
+      'face-106',
+      'face-14',
+      'face-9',
+      'face-4',
+      'face-708',
+    ];
+    for (const [i, id] of ids.entries()) {
+      const actor = createRider(i, false, 'round', DEFAULT_STYLE, appearanceFor(id));
       const head = actor.joints!.head.clone(true);
-      head.position.set(((i % 3) - 1) * 0.38, Math.floor(i / 3) * 0.4, 0);
+      head.name = id;
+      head.position.set(((i % 4) - 1.5) * 0.38, 0.22 + Math.floor(i / 4) * 0.4, 0);
       head.rotation.set(0, 0, 0);
       root.add(head);
     }
@@ -286,6 +290,18 @@ export function buildSheetModel(entry: ModelEntry): Group {
 
 /** Arrange the side sheet as an echelon before measuring its camera fit. */
 export function arrangeSheetModel(root: Group, entry: ModelEntry, view: string): void {
+  if (entry.kind === 'faces') {
+    root.children.forEach((head, i) => {
+      const x = ((i % 4) - 1.5) * 0.38;
+      head.position.set(
+        view === 'right' ? 0 : x,
+        0.22 + Math.floor(i / 4) * 0.4,
+        view === 'right' ? x : 0,
+      );
+    });
+    root.updateMatrixWorld(true);
+    return;
+  }
   if (entry.kind !== 'variety') return;
   const side = view === 'left' || view === 'right';
   root.children.forEach((r, i) =>
