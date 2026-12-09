@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "uc-davis-flatlands-circuit",
  "name": "UC Davis Flatlands Circuit Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "01-24",
   "hours": [
    8,
@@ -136,7 +142,7 @@
   "sunrise": "07:19",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 6.4,
+   "elevationDeg": 6.3,
    "azimuthDeg": 121
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
@@ -642,17 +648,207 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": "Putah Creek",
+   "kind": "river",
+   "nearestM": 53,
+   "atM": 2400,
+   "side": "left",
+   "fromM": 600,
+   "toM": 3500,
+   "spans": [
+    [
+     600,
+     3500
+    ]
+   ],
+   "ids": [
+    "w446484851",
+    "w446484852"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 225,
+   "name": "Campbell Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    390553665
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 225,
+   "toM": 625,
+   "name": "Garrod Drive",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    25229338
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 625,
+   "toM": 725,
+   "name": "Road C-2A",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10747607
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 725,
+   "toM": 1675,
+   "name": "Brooks Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    390550943
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1675,
+   "toM": 2425,
+   "name": "Levee Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    390550942
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 2425,
+   "toM": 3975,
+   "name": "Hopkins Road",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10747726
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 3975,
+   "toM": 5475,
+   "name": "Hutchison Drive",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    10745682
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 5475,
+   "toM": 5675,
+   "name": "Celadon Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    42531595,
+    390505541
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 5675,
+   "toM": 5825,
+   "name": "Jade Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1361882766
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 5825,
+   "toM": 5975,
+   "name": "Sage Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    390553703,
+    390553701
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 5975,
+   "toM": 6275,
+   "name": "Hutchison Drive",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 1,
+   "width": null,
+   "wayIds": [
+    1542829065,
+    306945661,
+    1542829067,
+    306945668
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 6275,
+   "toM": 6628,
+   "name": "Campbell Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    390553666,
+    51965300,
+    390553665
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

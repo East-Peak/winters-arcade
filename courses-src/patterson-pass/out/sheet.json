@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "patterson-pass",
  "name": "Patterson Pass Road Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "08-01",
   "hours": [
    8,
@@ -2787,17 +2793,609 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": "South Bay Aqueduct",
+   "kind": "canal",
+   "nearestM": 10,
+   "atM": 12900,
+   "side": "right",
+   "fromM": 11700,
+   "toM": 26400,
+   "spans": [
+    [
+     11700,
+     17000
+    ],
+    [
+     17600,
+     19600
+    ],
+    [
+     24600,
+     26400
+    ]
+   ],
+   "ids": [
+    "w109821111",
+    "w109821461",
+    "w109823520",
+    "w61357139"
+   ]
+  },
+  {
+   "name": "Patterson Reservoir",
+   "kind": "reservoir",
+   "nearestM": 289,
+   "atM": 13200,
+   "side": "right",
+   "fromM": 12300,
+   "toM": 14300,
+   "spans": [
+    [
+     12300,
+     14300
+    ]
+   ],
+   "ids": [
+    "w43986004"
+   ]
+  },
+  {
+   "name": "Lake Haussmann",
+   "kind": "water",
+   "nearestM": 955,
+   "atM": 14500,
+   "side": "left",
+   "fromM": 14300,
+   "toM": 14500,
+   "spans": [
+    [
+     14300,
+     14500
+    ]
+   ],
+   "ids": [
+    "w24279752"
+   ]
+  },
+  {
+   "name": "Delta–Mendota Canal",
+   "kind": "canal",
+   "nearestM": 788,
+   "atM": 34600,
+   "side": "left",
+   "fromM": 34300,
+   "toM": 35300,
+   "spans": [
+    [
+     34300,
+     35300
+    ]
+   ],
+   "ids": [
+    "w83159653"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "river",
+   "nearestM": 773,
+   "atM": 34600,
+   "side": "left",
+   "fromM": 34300,
+   "toM": 35300,
+   "spans": [
+    [
+     34300,
+     35300
+    ]
+   ],
+   "ids": [
+    "w43985968"
+   ]
+  },
+  {
+   "name": "California Aqueduct",
+   "kind": "canal",
+   "nearestM": 45,
+   "atM": 34700,
+   "side": "left",
+   "fromM": 33600,
+   "toM": 36500,
+   "spans": [
+    [
+     33600,
+     36500
+    ]
+   ],
+   "ids": [
+    "w508507009",
+    "w965981386"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "river",
+   "nearestM": 22,
+   "atM": 34700,
+   "side": "left",
+   "fromM": 33600,
+   "toM": 36400,
+   "spans": [
+    [
+     33600,
+     36400
+    ]
+   ],
+   "ids": [
+    "w43986001"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 225,
+   "name": "Patterson Pass Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1428199545,
+    886059066
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 225,
+   "toM": 1025,
+   "name": "Patterson Pass Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 1,
+   "width": null,
+   "wayIds": [
+    6378523
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1025,
+   "toM": 10825,
+   "name": "Patterson Pass Road",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 1,
+   "width": null,
+   "wayIds": [
+    286841635
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 10825,
+   "toM": 14475,
+   "name": "Patterson Pass Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    886059067
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 14475,
+   "toM": 14725,
+   "name": "Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 4,
+   "width": null,
+   "wayIds": [
+    1103049621,
+    1436625423,
+    1436625424
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 14725,
+   "toM": 14825,
+   "name": "Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    393896066
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 14825,
+   "toM": 15425,
+   "name": "Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    93926433,
+    393896065,
+    93926467,
+    393893725
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 15425,
+   "toM": 15575,
+   "name": "North Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 4,
+   "width": null,
+   "wayIds": [
+    393896072
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 15575,
+   "toM": 15725,
+   "name": "North Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    393893728
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 15725,
+   "toM": 16325,
+   "name": "North Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    393893737,
+    93926210
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 16325,
+   "toM": 16525,
+   "name": "North Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 3,
+   "width": null,
+   "wayIds": [
+    393893716,
+    445369403
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 16525,
+   "toM": 16725,
+   "name": "North Greenville Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 4,
+   "width": null,
+   "wayIds": [
+    393893712,
+    769978486
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 16725,
+   "toM": 16925,
+   "name": "Southfront Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 3,
+   "width": null,
+   "wayIds": [
+    393893764,
+    393893788,
+    393893761,
+    393893782
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 16925,
+   "toM": 17025,
+   "name": "Southfront Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    393893740
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 17025,
+   "toM": 17125,
+   "name": "Southfront Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 3,
+   "width": null,
+   "wayIds": [
+    393893758
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 17125,
+   "toM": 17275,
+   "name": "Southfront Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    393893796,
+    183248305
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 17275,
+   "toM": 17525,
+   "name": null,
+   "highway": "motorway_link",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    6324559,
+    1357142921
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 17525,
+   "toM": 18225,
+   "name": "Arthur H. Breed Junior Freeway",
+   "highway": "motorway",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 5,
+   "width": null,
+   "wayIds": [
+    394139078,
+    24305393,
+    24307463,
+    94008292
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 18225,
+   "toM": 21325,
+   "name": "Arthur H. Breed Junior Freeway",
+   "highway": "motorway",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 4,
+   "width": null,
+   "wayIds": [
+    94008284
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 21325,
+   "toM": 21725,
+   "name": null,
+   "highway": "motorway_link",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 1,
+   "width": null,
+   "wayIds": [
+    6322779
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 21725,
+   "toM": 21975,
+   "name": "Carroll Road",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    94011458,
+    94011459
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 21975,
+   "toM": 23625,
+   "name": "Carroll Road",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    6389873
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 23625,
+   "toM": 27025,
+   "name": "Altamont Pass Road",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    823984427,
+    823984426,
+    1534106014,
+    1534106016
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 27025,
+   "toM": 27225,
+   "name": "Altamont Pass Road",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 3,
+   "width": null,
+   "wayIds": [
+    1534106017,
+    1534106018
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 27225,
+   "toM": 31925,
+   "name": "Altamont Pass Road",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    272501243
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 31925,
+   "toM": 32075,
+   "name": "Altamont Pass Road",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 3,
+   "width": null,
+   "wayIds": [
+    823592324,
+    823592325
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 32075,
+   "toM": 33675,
+   "name": "Altamont Pass Road",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    823592326
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 33675,
+   "toM": 33775,
+   "name": "West Grant Line Road",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    24308049
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 33775,
+   "toM": 34575,
+   "name": "West Grant Line Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    272501246
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 34575,
+   "toM": 39125,
+   "name": "North Midway Road",
+   "highway": "unclassified",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    6343759,
+    1428199544
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 39125,
+   "toM": 39243,
+   "name": "Patterson Pass Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1428199545
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

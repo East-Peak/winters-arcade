@@ -1,0 +1,166 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": true,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "tour-de-nez",
+ "name": "Tour de Nez",
+ "race": {
+  "dateSource": "none",
+  "hoursAssumed": true,
+  "seasonAssumed": true,
+  "date": "",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1124,
+  "spacingM": 500,
+  "points": 3,
+  "centroid": {
+   "lat": 39.5238,
+   "lon": -119.81515
+  }
+ },
+ "weather": {
+  "unavailable": "No scheduled date; neutral season, no seasonal weather claim"
+ },
+ "sun": {
+  "sunrise": "07:03",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 32,
+   "azimuthDeg": 121
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-119.81774,39.52103,-119.81270,39.52642&width=44&height=60&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 39.5241,
+   "lon": -119.81652,
+   "headingDeg": 43
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 39.52419,
+   "lon": -119.81416,
+   "headingDeg": 170
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 39.52302,
+   "lon": -119.81622,
+   "headingDeg": 319
+  }
+ ],
+ "water": [
+  {
+   "name": null,
+   "kind": "river",
+   "nearestM": 0,
+   "atM": 400,
+   "side": "on",
+   "fromM": 0,
+   "toM": 1100,
+   "spans": [
+    [
+     0,
+     1100
+    ]
+   ],
+   "ids": [
+    "r5882288"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 1125,
+   "name": null,
+   "highway": null,
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [],
+   "matched": false
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1124,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-119.82106,39.51919,-119.80941,39.52823&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

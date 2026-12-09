@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "bariani",
  "name": "Bariani Road Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "03-14",
   "hours": [
    8,
@@ -136,7 +142,7 @@
   "sunrise": "07:21",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 6.9,
+   "elevationDeg": 6.8,
    "azimuthDeg": 99
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
@@ -2325,17 +2331,230 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 325,
+   "name": "County Road 16",
+   "highway": "unclassified",
+   "surface": "paved",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10746058
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 325,
+   "toM": 3975,
+   "name": "County Road 90A",
+   "highway": "unclassified",
+   "surface": "paved",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    25612891,
+    25612890,
+    10747237
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 3975,
+   "toM": 6675,
+   "name": "County Road 19",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    25612856,
+    25612857,
+    10746087
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 6675,
+   "toM": 7675,
+   "name": "County Road 88A",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10747811
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 7675,
+   "toM": 7825,
+   "name": "County Road 17",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10746075
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 7825,
+   "toM": 9325,
+   "name": "County Road 88",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10745765,
+    705165421
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 9325,
+   "toM": 10925,
+   "name": "County Road 16",
+   "highway": "unclassified",
+   "surface": "paved",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    25612977
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 10925,
+   "toM": 14125,
+   "name": "County Road 87",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10745748
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 14125,
+   "toM": 19775,
+   "name": "County Road 14",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    41946850,
+    10746042,
+    10746066
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 19775,
+   "toM": 23475,
+   "name": "Road 14",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    889425623,
+    25613041
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 23475,
+   "toM": 24725,
+   "name": "Road 13",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    889425624
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 24725,
+   "toM": 29825,
+   "name": "Road 92B",
+   "highway": "unclassified",
+   "surface": "paved",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10747881
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 29825,
+   "toM": 31375,
+   "name": "Road 15B",
+   "highway": "unclassified",
+   "surface": "paved",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    32686477
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 31375,
+   "toM": 32175,
+   "name": "Road 90B",
+   "highway": "unclassified",
+   "surface": "paved",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10745911
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 32175,
+   "toM": 32529,
+   "name": "County Road 16",
+   "highway": "unclassified",
+   "surface": "paved",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10746058
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

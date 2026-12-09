@@ -1,0 +1,206 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": true,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "watsonville",
+ "name": "Watsonville Criterium",
+ "race": {
+  "dateSource": "none",
+  "hoursAssumed": true,
+  "seasonAssumed": true,
+  "date": "",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1108,
+  "spacingM": 500,
+  "points": 3,
+  "centroid": {
+   "lat": 36.92174,
+   "lon": -121.7533
+  }
+ },
+ "weather": {
+  "unavailable": "No scheduled date; neutral season, no seasonal weather claim"
+ },
+ "sun": {
+  "sunrise": "07:11",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 31.9,
+   "azimuthDeg": 118
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-121.75590,36.91964,-121.75024,36.92384&width=51&height=47&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 36.9205,
+   "lon": -121.7533,
+   "headingDeg": 327
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 36.92228,
+   "lon": -121.75359,
+   "headingDeg": 104
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 36.92106,
+   "lon": -121.7523,
+   "headingDeg": 206
+  }
+ ],
+ "water": [],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 275,
+   "name": "Brewington Avenue",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10551584
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 275,
+   "toM": 375,
+   "name": "Cerrito Terrace",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10554954
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 375,
+   "toM": 625,
+   "name": "Rogers Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10549728
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 625,
+   "toM": 825,
+   "name": "Oregon Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10551567
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 825,
+   "toM": 1108,
+   "name": "California Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10552840,
+    10552375
+   ],
+   "matched": true
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1108,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.75867,36.91729,-121.74743,36.92633&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

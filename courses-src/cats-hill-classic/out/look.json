@@ -1,8 +1,9 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "cats-hill-classic",
   "biome": "city-streets",
-  "season": "unknown",
+  "season": "green",
   "lengthM": 1469,
   "stretches": [
     {
@@ -18,8 +19,8 @@
   "sky": {
     "haze": 0.1,
     "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "elevationDeg": 31.6,
+    "azimuthDeg": 118,
     "windMph": null
   }
 }

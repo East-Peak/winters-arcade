@@ -1,0 +1,268 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": false,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "oakland-grand-prix",
+ "name": "Oakland Grand Prix",
+ "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": true,
+  "seasonAssumed": false,
+  "date": "09-19",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1029,
+  "spacingM": 500,
+  "points": 3,
+  "centroid": {
+   "lat": 37.80888,
+   "lon": -122.26658
+  }
+ },
+ "weather": {
+  "unavailable": "weather: offline and not cached (https://archive-api.open-meteo.com/v1/archive?latitude=37.809&longitude=-122.267&start_date=2016-09-15&end_date=2016-09-23&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m%2Cwind_direction_10m%2Cwind_gusts_10m&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=GMT)"
+ },
+ "sun": {
+  "sunrise": "06:55",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 34.5,
+   "azimuthDeg": 120
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-122.26887,37.80614,-122.26456,37.81183&width=38&height=63&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 37.81075,
+   "lon": -122.26585,
+   "headingDeg": 184,
+   "seaM": 2047
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 37.80705,
+   "lon": -122.26728,
+   "headingDeg": 292,
+   "seaM": 1624
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 37.81085,
+   "lon": -122.26616,
+   "headingDeg": 26,
+   "seaM": 2044
+  }
+ ],
+ "water": [
+  {
+   "name": "The Merry Miller Pond",
+   "kind": "pond",
+   "nearestM": 520,
+   "atM": 200,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1029,
+   "spans": [
+    [
+     0,
+     1029
+    ]
+   ],
+   "ids": [
+    "w446617511"
+   ]
+  },
+  {
+   "name": "Lake Merritt",
+   "kind": "lagoon",
+   "nearestM": 262,
+   "atM": 300,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1029,
+   "spans": [
+    [
+     0,
+     1029
+    ]
+   ],
+   "ids": [
+    "r34513"
+   ]
+  },
+  {
+   "name": "There!",
+   "kind": "water",
+   "nearestM": 587,
+   "atM": 500,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1029,
+   "spans": [
+    [
+     0,
+     1029
+    ]
+   ],
+   "ids": [
+    "w1389944495"
+   ]
+  }
+ ],
+ "sea": {
+  "nearestM": 1624,
+  "atM": 500,
+  "side": "left",
+  "spans": [
+   [
+    0,
+    1029
+   ]
+  ]
+ },
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 275,
+   "name": "Webster Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    25966228
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 275,
+   "toM": 475,
+   "name": "Webster Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    1058047516,
+    476015196
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 475,
+   "toM": 575,
+   "name": "19th Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    1255227278,
+    1043679343
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 575,
+   "toM": 1029,
+   "name": "Franklin Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    1043679344,
+    1043679345,
+    417728751,
+    417728765,
+    1043758101,
+    393518658,
+    225197157
+   ],
+   "matched": true
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1029,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-122.27242,37.80443,-122.26105,37.81347&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

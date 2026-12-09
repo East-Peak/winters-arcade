@@ -1,8 +1,9 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "dash-for-cash",
   "biome": "city-streets",
-  "season": "unknown",
+  "season": "gold",
   "lengthM": 1344,
   "stretches": [
     {
@@ -14,12 +15,12 @@
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [{ "fromM": 0, "toM": 1344, "side": "left", "kind": "lake" }],
   "sky": {
     "haze": 0.1,
     "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "elevationDeg": 47.5,
+    "azimuthDeg": 96,
     "windMph": null
   }
 }

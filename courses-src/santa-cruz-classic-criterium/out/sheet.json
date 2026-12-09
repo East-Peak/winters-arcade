@@ -1,0 +1,346 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": false,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "santa-cruz-classic-criterium",
+ "name": "Santa Cruz Classic Criterium",
+ "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": true,
+  "seasonAssumed": false,
+  "date": "03-21",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1305,
+  "spacingM": 500,
+  "points": 4,
+  "centroid": {
+   "lat": 36.96707,
+   "lon": -122.02317
+  }
+ },
+ "weather": {
+  "unavailable": "weather: offline and not cached (https://archive-api.open-meteo.com/v1/archive?latitude=36.967&longitude=-122.023&start_date=2016-03-17&end_date=2016-03-25&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m%2Cwind_direction_10m%2Cwind_gusts_10m&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=GMT)"
+ },
+ "sun": {
+  "sunrise": "07:11",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 32,
+   "azimuthDeg": 117
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-122.02595,36.96425,-122.01938,36.96955&width=59&height=59&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 36.96641,
+   "lon": -122.02359,
+   "headingDeg": 233,
+   "seaM": 469
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 36.9674,
+   "lon": -122.02357,
+   "headingDeg": 32,
+   "seaM": 572
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 36.96751,
+   "lon": -122.02045,
+   "headingDeg": 188,
+   "seaM": 514
+  },
+  {
+   "i": 3,
+   "atM": 1305,
+   "lat": 36.96641,
+   "lon": -122.02359,
+   "headingDeg": 246,
+   "seaM": 469
+  }
+ ],
+ "water": [
+  {
+   "name": "Neary Lagoon",
+   "kind": "lagoon",
+   "nearestM": 302,
+   "atM": 200,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1300,
+   "spans": [
+    [
+     0,
+     1300
+    ]
+   ],
+   "ids": [
+    "r12544741"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "coastline",
+   "nearestM": 403,
+   "atM": 200,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1300,
+   "spans": [
+    [
+     0,
+     1300
+    ]
+   ],
+   "ids": [
+    "w41380505",
+    "w479835031",
+    "w479835044",
+    "w479835045",
+    "w56393562",
+    "w56393793"
+   ]
+  },
+  {
+   "name": "Branciforte Creek",
+   "kind": "canal",
+   "nearestM": 594,
+   "atM": 700,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1300,
+   "spans": [
+    [
+     0,
+     1300
+    ]
+   ],
+   "ids": [
+    "w42997846",
+    "w42997847",
+    "w42997920"
+   ]
+  },
+  {
+   "name": "Duck Island Pond",
+   "kind": "pond",
+   "nearestM": 796,
+   "atM": 700,
+   "side": "left",
+   "fromM": 500,
+   "toM": 1200,
+   "spans": [
+    [
+     500,
+     1200
+    ]
+   ],
+   "ids": [
+    "w37127542"
+   ]
+  },
+  {
+   "name": "San Lorenzo River",
+   "kind": "river",
+   "nearestM": 26,
+   "atM": 900,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1300,
+   "spans": [
+    [
+     0,
+     1300
+    ]
+   ],
+   "ids": [
+    "w606600557"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "river",
+   "nearestM": 9,
+   "atM": 900,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1300,
+   "spans": [
+    [
+     0,
+     1300
+    ]
+   ],
+   "ids": [
+    "r7063037"
+   ]
+  }
+ ],
+ "sea": {
+  "nearestM": 403,
+  "atM": 200,
+  "side": "left",
+  "spans": [
+   [
+    0,
+    1300
+   ]
+  ]
+ },
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 225,
+   "name": "3rd Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    1547093267
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 225,
+   "toM": 375,
+   "name": "Front Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 1,
+   "width": null,
+   "wayIds": [
+    31068380
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 375,
+   "toM": 775,
+   "name": "Front Street",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    30108137,
+    889030455,
+    684962728,
+    145889979
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 775,
+   "toM": 975,
+   "name": "Laurel Street Extension",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 1,
+   "width": null,
+   "wayIds": [
+    31068325
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 975,
+   "toM": 1305,
+   "name": "3rd Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    1547093267
+   ],
+   "matched": true
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1305,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-122.02842,36.96241,-122.01718,36.97145&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

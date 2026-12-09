@@ -354,7 +354,7 @@
   "sky": {
     "haze": 0.2028,
     "sun": 0.90874,
-    "elevationDeg": 12.1,
+    "elevationDeg": 12,
     "azimuthDeg": 117,
     "windMph": 5.5
   }

@@ -478,7 +478,10 @@
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [
+    { "fromM": 12300, "toM": 14300, "side": "right", "kind": "lake" },
+    { "fromM": 14300, "toM": 14500, "side": "left", "kind": "lake" }
+  ],
   "sky": {
     "haze": 0.1116,
     "sun": 0.94978,

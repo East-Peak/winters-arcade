@@ -1,8 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
+ "throughYear": 2025,
  "course": "cantua-creek",
  "name": "Cantua Creek Road Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "02-13",
   "hours": [
    8,
@@ -135,7 +142,7 @@
   "sunrise": "06:52",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 12.1,
+   "elevationDeg": 12,
    "azimuthDeg": 117
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"

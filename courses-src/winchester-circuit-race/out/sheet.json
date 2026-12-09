@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "winchester-circuit-race",
  "name": "Winchester Circuit Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "05-08",
   "hours": [
    8,
@@ -675,17 +681,167 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": null,
+   "kind": "water",
+   "nearestM": 272,
+   "atM": 1300,
+   "side": "left",
+   "fromM": 0,
+   "toM": 7162,
+   "spans": [
+    [
+     0,
+     2000
+    ],
+    [
+     3800,
+     7162
+    ]
+   ],
+   "ids": [
+    "w575147125"
+   ]
+  },
+  {
+   "name": "Bowman Canal",
+   "kind": "canal",
+   "nearestM": 789,
+   "atM": 5300,
+   "side": "right",
+   "fromM": 5000,
+   "toM": 5700,
+   "spans": [
+    [
+     5000,
+     5700
+    ]
+   ],
+   "ids": [
+    "w103146451"
+   ]
+  },
+  {
+   "name": "Halsey Forebay",
+   "kind": "reservoir",
+   "nearestM": 738,
+   "atM": 5700,
+   "side": "right",
+   "fromM": 5200,
+   "toM": 6900,
+   "spans": [
+    [
+     5200,
+     6900
+    ]
+   ],
+   "ids": [
+    "w103139042"
+   ]
+  },
+  {
+   "name": "Bear River Canal",
+   "kind": "canal",
+   "nearestM": 211,
+   "atM": 6900,
+   "side": "right",
+   "fromM": 0,
+   "toM": 7162,
+   "spans": [
+    [
+     0,
+     600
+    ],
+    [
+     5300,
+     7162
+    ]
+   ],
+   "ids": [
+    "w103146449",
+    "w1092996354",
+    "w112560743"
+   ]
+  },
+  {
+   "name": "Bowman Feeder Canal",
+   "kind": "canal",
+   "nearestM": 508,
+   "atM": 7000,
+   "side": "right",
+   "fromM": 0,
+   "toM": 7162,
+   "spans": [
+    [
+     0,
+     500
+    ],
+    [
+     6400,
+     7162
+    ]
+   ],
+   "ids": [
+    "w1545501588",
+    "w1545501589",
+    "w1545501592"
+   ]
+  },
+  {
+   "name": "Upper Bowman Canal",
+   "kind": "canal",
+   "nearestM": 505,
+   "atM": 7000,
+   "side": "right",
+   "fromM": 0,
+   "toM": 7162,
+   "spans": [
+    [
+     0,
+     500
+    ],
+    [
+     5300,
+     7162
+    ]
+   ],
+   "ids": [
+    "w103146456",
+    "w1544938407",
+    "w1544938408",
+    "w1544938409",
+    "w1544938410",
+    "w1544938415",
+    "w1544979492",
+    "w1544979493",
+    "w1544980776",
+    "w1544980777",
+    "w1544980778",
+    "w1544980779"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 7162,
+   "name": "Winchester Club Drive",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10487150,
+    575147105
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

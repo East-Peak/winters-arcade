@@ -38,12 +38,15 @@
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [
+    { "fromM": 0, "toM": 1800, "side": "left", "kind": "lake" },
+    { "fromM": 0, "toM": 1800, "side": "left", "kind": "lake" }
+  ],
   "sky": {
     "haze": 0.28280000000000005,
     "sun": 0.87274,
-    "elevationDeg": 7,
-    "azimuthDeg": 99,
+    "elevationDeg": 18.3,
+    "azimuthDeg": 109,
     "windMph": 7.4
   }
 }

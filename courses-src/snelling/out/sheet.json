@@ -1,8 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
+ "throughYear": 2025,
  "course": "snelling",
  "name": "Snelling Road Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "02-27",
   "hours": [
    8,
@@ -132,10 +139,10 @@
   "rainClassifiedDays": 70
  },
  "sun": {
-  "sunrise": "06:36",
+  "sunrise": "06:37",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 15.2,
+   "elevationDeg": 15.1,
    "azimuthDeg": 113
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"

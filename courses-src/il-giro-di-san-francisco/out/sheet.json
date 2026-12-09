@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "il-giro-di-san-francisco",
  "name": "Il Giro di San Francisco",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "09-06",
   "hours": [
    8,
@@ -133,10 +139,10 @@
   "rainClassifiedDays": 70
  },
  "sun": {
-  "sunrise": "06:45",
+  "sunrise": "06:44",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 14.1,
+   "elevationDeg": 14.2,
    "azimuthDeg": 93
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
@@ -177,7 +183,8 @@
      "density": "bare",
      "landCover": "Developed, high intensity"
     }
-   }
+   },
+   "seaM": 116
   },
   {
    "i": 1,
@@ -210,7 +217,8 @@
      "density": "bare",
      "landCover": "Developed, high intensity"
     }
-   }
+   },
+   "seaM": 225
   },
   {
    "i": 2,
@@ -243,7 +251,8 @@
      "density": "bare",
      "landCover": "Developed, high intensity"
     }
-   }
+   },
+   "seaM": 221
   },
   {
    "i": 3,
@@ -276,20 +285,149 @@
      "density": "bare",
      "landCover": "Developed, high intensity"
     }
-   }
+   },
+   "seaM": 116
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": null,
+   "kind": "coastline",
+   "nearestM": 103,
+   "atM": 1200,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1230,
+   "spans": [
+    [
+     0,
+     1230
+    ]
+   ],
+   "ids": [
+    "w32648495",
+    "w43008440"
+   ]
+  }
+ ],
  "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "nearestM": 103,
+  "atM": 1200,
+  "side": "left",
+  "spans": [
+   [
+    0,
+    1230
+   ]
+  ]
  },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 275,
+   "name": "Battery Street",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    88142690,
+    255330035,
+    706545922
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 275,
+   "toM": 375,
+   "name": "Green Street",
+   "highway": "residential",
+   "surface": "concrete",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    706545921
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 375,
+   "toM": 475,
+   "name": "Front Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    399156532
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 475,
+   "toM": 675,
+   "name": "Vallejo Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    1050287138,
+    1172249576,
+    1172249577
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 675,
+   "toM": 975,
+   "name": "Sansome Street",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    254971070
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 975,
+   "toM": 1075,
+   "name": "Sansome Street",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    37126390
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1075,
+   "toM": 1230,
+   "name": "Greenwich Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    8919118,
+    88142690
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

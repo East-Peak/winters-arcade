@@ -1,4 +1,6 @@
 {
+  "hoursAssumed": true,
+  "seasonAssumed": true,
   "schema": 1,
   "id": "burlingame",
   "biome": "city-streets",
@@ -14,12 +16,12 @@
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [{ "fromM": 0, "toM": 1382, "side": "left", "kind": "sea" }],
   "sky": {
-    "haze": 0.1,
-    "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "haze": 0.5,
+    "sun": 0.775,
+    "elevationDeg": 31.2,
+    "azimuthDeg": 118,
     "windMph": null
   }
 }

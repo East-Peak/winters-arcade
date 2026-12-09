@@ -1,0 +1,310 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": true,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "cherry-pie",
+ "name": "Cherry Pie Criterium",
+ "race": {
+  "dateSource": "none",
+  "hoursAssumed": true,
+  "seasonAssumed": true,
+  "date": "",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1913,
+  "spacingM": 500,
+  "points": 5,
+  "centroid": {
+   "lat": 38.27383,
+   "lon": -122.27406
+  }
+ },
+ "weather": {
+  "unavailable": "No scheduled date; neutral season, no seasonal weather claim"
+ },
+ "sun": {
+  "sunrise": "07:13",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 30.9,
+   "azimuthDeg": 118
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-122.27562,38.27001,-122.27181,38.27744&width=34&height=83&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 38.27306,
+   "lon": -122.27307,
+   "headingDeg": 352
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 38.27646,
+   "lon": -122.27496,
+   "headingDeg": 286
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 38.27413,
+   "lon": -122.27416,
+   "headingDeg": 156
+  },
+  {
+   "i": 3,
+   "atM": 1500,
+   "lat": 38.27121,
+   "lon": -122.27439,
+   "headingDeg": 191
+  },
+  {
+   "i": 4,
+   "atM": 1913,
+   "lat": 38.27306,
+   "lon": -122.27307,
+   "headingDeg": 19
+  }
+ ],
+ "water": [
+  {
+   "name": "Napa River",
+   "kind": "river",
+   "nearestM": 634,
+   "atM": 600,
+   "side": "right",
+   "fromM": 0,
+   "toM": 1900,
+   "spans": [
+    [
+     0,
+     1900
+    ]
+   ],
+   "ids": [
+    "w172364989"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "river",
+   "nearestM": 553,
+   "atM": 600,
+   "side": "right",
+   "fromM": 0,
+   "toM": 1900,
+   "spans": [
+    [
+     0,
+     1900
+    ]
+   ],
+   "ids": [
+    "w127587348"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "river",
+   "nearestM": 620,
+   "atM": 600,
+   "side": "right",
+   "fromM": 0,
+   "toM": 1900,
+   "spans": [
+    [
+     0,
+     1900
+    ]
+   ],
+   "ids": [
+    "r14213695"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 375,
+   "name": "James Diemer Drive",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    493591113,
+    191294920
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 375,
+   "toM": 475,
+   "name": null,
+   "highway": "service",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    203308160
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 475,
+   "toM": 1125,
+   "name": null,
+   "highway": "service",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    203308162,
+    203308161,
+    761074842,
+    761074844,
+    203308160
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1125,
+   "toM": 1325,
+   "name": null,
+   "highway": "service",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    501920393,
+    203308160,
+    203308158
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1325,
+   "toM": 1525,
+   "name": "James Diemer Drive",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    191294920,
+    191294926,
+    191296650
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1525,
+   "toM": 1625,
+   "name": null,
+   "highway": null,
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [],
+   "matched": false
+  },
+  {
+   "fromM": 1625,
+   "toM": 1925,
+   "name": "James Diemer Drive",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    191294926,
+    191294920
+   ],
+   "matched": true
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1913,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-122.27985,38.26913,-122.26840,38.27818&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

@@ -1,8 +1,9 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "winters-criterium",
   "biome": "city-streets",
-  "season": "unknown",
+  "season": "gold",
   "lengthM": 915,
   "stretches": [
     {
@@ -18,8 +19,8 @@
   "sky": {
     "haze": 0.1,
     "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "elevationDeg": 40.1,
+    "azimuthDeg": 109,
     "windMph": null
   }
 }

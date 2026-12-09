@@ -1,4 +1,6 @@
 {
+  "hoursAssumed": true,
+  "seasonAssumed": true,
   "schema": 1,
   "id": "watsonville",
   "biome": "city-streets",
@@ -18,8 +20,8 @@
   "sky": {
     "haze": 0.1,
     "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "elevationDeg": 31.9,
+    "azimuthDeg": 118,
     "windMph": null
   }
 }

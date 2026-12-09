@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "golden-state-circuit-race",
  "name": "Golden State Race Series Circuit Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "05-02",
   "hours": [
    8,
@@ -136,7 +142,7 @@
   "sunrise": "06:07",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 20.8,
+   "elevationDeg": 20.7,
    "azimuthDeg": 86
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
@@ -411,17 +417,207 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": "Folsom South Canal",
+   "kind": "canal",
+   "nearestM": 349,
+   "atM": 600,
+   "side": "right",
+   "fromM": 0,
+   "toM": 3433,
+   "spans": [
+    [
+     0,
+     1800
+    ],
+    [
+     3200,
+     3433
+    ]
+   ],
+   "ids": [
+    "w48794651"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 225,
+   "name": "Cobblerock Drive",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10519282
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 225,
+   "toM": 425,
+   "name": "Gold Camp Drive",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10505142
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 425,
+   "toM": 575,
+   "name": "Sun Center Drive",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10526384
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 575,
+   "toM": 1225,
+   "name": "Kilgore Road",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10504955,
+    1216631030
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1225,
+   "toM": 1325,
+   "name": null,
+   "highway": "footway",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1192546419
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1325,
+   "toM": 1725,
+   "name": "Trade Center Drive",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1216631030,
+    1192546419
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1725,
+   "toM": 1875,
+   "name": "Sun Center Drive",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    617563642
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1875,
+   "toM": 2225,
+   "name": null,
+   "highway": "footway",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1110149589,
+    10528067
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 2225,
+   "toM": 2625,
+   "name": "Prospect Park Drive",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10528067
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 2625,
+   "toM": 2825,
+   "name": null,
+   "highway": "footway",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1282359152
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 2825,
+   "toM": 3325,
+   "name": "Gold Center Drive",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10529960,
+    1110149589
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 3325,
+   "toM": 3433,
+   "name": "Cobblerock Drive",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10519282
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

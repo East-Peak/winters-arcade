@@ -1,0 +1,240 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": false,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "winters-criterium",
+ "name": "Winters Criterium",
+ "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": true,
+  "seasonAssumed": false,
+  "date": "08-21",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 915,
+  "spacingM": 500,
+  "points": 3,
+  "centroid": {
+   "lat": 38.52319,
+   "lon": -121.96821
+  }
+ },
+ "weather": {
+  "unavailable": "weather: offline and not cached (https://archive-api.open-meteo.com/v1/archive?latitude=38.523&longitude=-121.968&start_date=2016-08-17&end_date=2016-08-25&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m%2Cwind_direction_10m%2Cwind_gusts_10m&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=GMT)"
+ },
+ "sun": {
+  "sunrise": "06:28",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 40.1,
+   "azimuthDeg": 109
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-121.97076,38.52090,-121.96556,38.52519&width=46&height=48&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 38.52266,
+   "lon": -121.96937,
+   "headingDeg": 93
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 38.52394,
+   "lon": -121.96674,
+   "headingDeg": 322
+  },
+  {
+   "i": 2,
+   "atM": 915,
+   "lat": 38.52266,
+   "lon": -121.96937,
+   "headingDeg": 215
+  }
+ ],
+ "water": [
+  {
+   "name": "Putah Creek",
+   "kind": "river",
+   "nearestM": 170,
+   "atM": 200,
+   "side": "right",
+   "fromM": 0,
+   "toM": 900,
+   "spans": [
+    [
+     0,
+     900
+    ]
+   ],
+   "ids": [
+    "w24445106"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 225,
+   "name": "East Main Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1545018034,
+    617922209
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 225,
+   "toM": 325,
+   "name": "Elliott Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1545018035
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 325,
+   "toM": 475,
+   "name": "East Abbey Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10745942
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 475,
+   "toM": 575,
+   "name": "East Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    695770187
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 575,
+   "toM": 825,
+   "name": "East Edwards Street",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10747876
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 825,
+   "toM": 925,
+   "name": "Railroad Avenue",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    617922209
+   ],
+   "matched": true
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 915,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.97388,38.51854,-121.96240,38.52758&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

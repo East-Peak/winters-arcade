@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "copperopolis",
  "name": "Copperopolis Road Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "03-27",
   "hours": [
    8,
@@ -136,7 +142,7 @@
   "sunrise": "06:56",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 11.9,
+   "elevationDeg": 11.8,
    "azimuthDeg": 96
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
@@ -2523,17 +2529,157 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": "Salt Spring Valley Reservoir",
+   "kind": "reservoir",
+   "nearestM": 22,
+   "atM": 10600,
+   "side": "left",
+   "fromM": 9100,
+   "toM": 24000,
+   "spans": [
+    [
+     9100,
+     15100
+    ],
+    [
+     23700,
+     24000
+    ]
+   ],
+   "ids": [
+    "r1250875"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "water",
+   "nearestM": 525,
+   "atM": 22900,
+   "side": "left",
+   "fromM": 22100,
+   "toM": 23900,
+   "spans": [
+    [
+     22100,
+     23900
+    ]
+   ],
+   "ids": [
+    "w83584786"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "water",
+   "nearestM": 714,
+   "atM": 25200,
+   "side": "right",
+   "fromM": 24500,
+   "toM": 26000,
+   "spans": [
+    [
+     24500,
+     26000
+    ]
+   ],
+   "ids": [
+    "w83585622"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 575,
+   "name": "Milton Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10303115
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 575,
+   "toM": 14175,
+   "name": "Rock Creek Road",
+   "highway": "tertiary",
+   "surface": "paved",
+   "smoothness": "bad",
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    480080531,
+    10306929,
+    480080530
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 14175,
+   "toM": 14625,
+   "name": "Felix Drive",
+   "highway": "unclassified",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10306831
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 14625,
+   "toM": 17775,
+   "name": "Salt Spring Valley Road",
+   "highway": "unclassified",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10304192
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 17775,
+   "toM": 35275,
+   "name": "Hunt Road",
+   "highway": "unclassified",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10306660
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 35275,
+   "toM": 35375,
+   "name": "Milton Road",
+   "highway": "secondary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10303115
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

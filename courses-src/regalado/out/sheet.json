@@ -1,8 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
+ "throughYear": 2025,
  "course": "regalado",
  "name": "Regalado Road Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "05-29",
   "hours": [
    8,
@@ -2041,14 +2048,132 @@
    ]
   }
  ],
- "sea": {
-  "unavailable": "overpass: all attempts failed for https://overpass-api.de/api/interpreter (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "overpass: all attempts failed for https://overpass-api.de/api/interpreter (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 7325,
+   "name": "Warnerville Road",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    10606351,
+    935667323,
+    935667703,
+    935668105,
+    935667322
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 7325,
+   "toM": 8325,
+   "name": "Tim Bell Road",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    10607953
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 8325,
+   "toM": 10525,
+   "name": "Tim Bell Road",
+   "highway": "residential",
+   "surface": "gravel",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1427225979,
+    10607958
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 10525,
+   "toM": 18125,
+   "name": "Claribel Road",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    935659938,
+    935661727,
+    935661728,
+    10603272,
+    935659939
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 18125,
+   "toM": 19775,
+   "name": "Ellenwood Road",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10604431
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 19775,
+   "toM": 21775,
+   "name": "Alvarado Road",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10610137
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 21775,
+   "toM": 23375,
+   "name": "Stoddard Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10606111
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 23375,
+   "toM": 26991,
+   "name": "Warnerville Road",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    10606351
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "overpass: all attempts failed for https://overpass-api.de/api/interpreter (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

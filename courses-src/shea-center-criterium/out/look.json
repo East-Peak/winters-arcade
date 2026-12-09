@@ -1,8 +1,9 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "shea-center-criterium",
   "biome": "city-streets",
-  "season": "unknown",
+  "season": "gold",
   "lengthM": 1002,
   "stretches": [
     {
@@ -18,8 +19,8 @@
   "sky": {
     "haze": 0.1,
     "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "elevationDeg": 42.5,
+    "azimuthDeg": 104,
     "windMph": null
   }
 }

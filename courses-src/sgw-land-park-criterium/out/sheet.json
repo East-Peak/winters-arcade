@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "sgw-land-park-criterium",
  "name": "SGW Land Park Criterium",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "03-13",
   "hours": [
    8,
@@ -133,11 +139,11 @@
   "rainClassifiedDays": 70
  },
  "sun": {
-  "sunrise": "07:20",
+  "sunrise": "06:21",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 7,
-   "azimuthDeg": 99
+   "elevationDeg": 18.3,
+   "azimuthDeg": 109
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
  },
@@ -312,17 +318,137 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": "Lake Maracabo",
+   "kind": "water",
+   "nearestM": 525,
+   "atM": 1300,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1800,
+   "spans": [
+    [
+     0,
+     1800
+    ]
+   ],
+   "ids": [
+    "w721017270"
+   ]
+  },
+  {
+   "name": "Lake Victoria",
+   "kind": "water",
+   "nearestM": 541,
+   "atM": 1300,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1800,
+   "spans": [
+    [
+     0,
+     1800
+    ]
+   ],
+   "ids": [
+    "w721017271"
+   ]
+  },
+  {
+   "name": "Lily Pond",
+   "kind": "pond",
+   "nearestM": 489,
+   "atM": 1400,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1800,
+   "spans": [
+    [
+     0,
+     1800
+    ]
+   ],
+   "ids": [
+    "w342485937"
+   ]
+  },
+  {
+   "name": "Mayor Anne Rudin Peace Pond",
+   "kind": "pond",
+   "nearestM": 39,
+   "atM": 1500,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1800,
+   "spans": [
+    [
+     0,
+     1800
+    ]
+   ],
+   "ids": [
+    "r6703763"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 275,
+   "name": "Park Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    540158162,
+    10532607
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 275,
+   "toM": 725,
+   "name": "East Park Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10500937,
+    807870851
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 725,
+   "toM": 1825,
+   "name": "Park Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10532646,
+    560041374,
+    1275026825,
+    543080543,
+    560041373,
+    10532648,
+    10532596,
+    10508885,
+    10532610
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {

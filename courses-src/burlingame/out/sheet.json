@@ -1,0 +1,286 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": true,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "burlingame",
+ "name": "Burlingame Criterium",
+ "race": {
+  "dateSource": "none",
+  "hoursAssumed": true,
+  "seasonAssumed": true,
+  "date": "",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1382,
+  "spacingM": 500,
+  "points": 4,
+  "centroid": {
+   "lat": 37.57869,
+   "lon": -122.34694
+  }
+ },
+ "weather": {
+  "unavailable": "No scheduled date; neutral season, no seasonal weather claim"
+ },
+ "sun": {
+  "sunrise": "07:13",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 31.2,
+   "azimuthDeg": 118
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-122.35042,37.57677,-122.34376,37.58137&width=59&height=51&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 37.57923,
+   "lon": -122.34616,
+   "headingDeg": 152,
+   "seaM": 892
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 37.57759,
+   "lon": -122.34606,
+   "headingDeg": 270,
+   "seaM": 1072
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 37.57952,
+   "lon": -122.3495,
+   "headingDeg": 19,
+   "seaM": 908
+  },
+  {
+   "i": 3,
+   "atM": 1382,
+   "lat": 37.57923,
+   "lon": -122.34616,
+   "headingDeg": 120,
+   "seaM": 892
+  }
+ ],
+ "water": [
+  {
+   "name": null,
+   "kind": "coastline",
+   "nearestM": 785,
+   "atM": 1200,
+   "side": "left",
+   "fromM": 0,
+   "toM": 1382,
+   "spans": [
+    [
+     0,
+     100
+    ],
+    [
+     900,
+     1382
+    ]
+   ],
+   "ids": [
+    "w4897486"
+   ]
+  }
+ ],
+ "sea": {
+  "nearestM": 785,
+  "atM": 1200,
+  "side": "left",
+  "spans": [
+   [
+    0,
+    1382
+   ]
+  ]
+ },
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 275,
+   "name": "Lorton Avenue",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    573409486,
+    8927518,
+    928090399,
+    566673031
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 275,
+   "toM": 475,
+   "name": null,
+   "highway": null,
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    928090399
+   ],
+   "matched": false
+  },
+  {
+   "fromM": 475,
+   "toM": 625,
+   "name": "Park Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    573421391,
+    573409904
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 625,
+   "toM": 725,
+   "name": "Burlingame Avenue",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    709817350
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 725,
+   "toM": 975,
+   "name": "Primrose Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    927656081,
+    927656078,
+    927656079,
+    1099480123
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 975,
+   "toM": 1225,
+   "name": "Bellevue Avenue",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    24447871,
+    703446084
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1225,
+   "toM": 1382,
+   "name": "Lorton Avenue",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    573409485,
+    573409486
+   ],
+   "matched": true
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1382,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-122.35286,37.57446,-122.34152,37.58350&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

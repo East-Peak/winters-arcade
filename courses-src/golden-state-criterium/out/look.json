@@ -1,8 +1,9 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "golden-state-criterium",
   "biome": "city-streets",
-  "season": "unknown",
+  "season": "transition",
   "lengthM": 1338,
   "stretches": [
     {
@@ -18,8 +19,8 @@
   "sky": {
     "haze": 0.1,
     "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "elevationDeg": 43.7,
+    "azimuthDeg": 107,
     "windMph": null
   }
 }

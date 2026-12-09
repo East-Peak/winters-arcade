@@ -1,0 +1,291 @@
+{
+ "hoursAssumed": true,
+ "seasonAssumed": true,
+ "schema": 1,
+ "throughYear": 2025,
+ "course": "nevada-city",
+ "name": "Nevada City Classic",
+ "race": {
+  "dateSource": "none",
+  "hoursAssumed": true,
+  "seasonAssumed": true,
+  "date": "",
+  "hours": [
+   10,
+   14
+  ],
+  "afternoon": [
+   13,
+   18
+  ],
+  "zone": "America/Los_Angeles"
+ },
+ "route": {
+  "lengthM": 1729,
+  "spacingM": 500,
+  "points": 5,
+  "centroid": {
+   "lat": 39.26361,
+   "lon": -121.01928
+  }
+ },
+ "weather": {
+  "unavailable": "No scheduled date; neutral season, no seasonal weather claim"
+ },
+ "sun": {
+  "sunrise": "07:08",
+  "atStart": {
+   "hour": 10,
+   "elevationDeg": 31.3,
+   "azimuthDeg": 120
+  },
+  "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
+ },
+ "trees": {
+  "unavailable": "mrlc: offline and not cached (https://www.mrlc.gov/geoserver/mrlc_display/wms?service=WMS&version=1.1.1&request=GetMap&layers=nlcd_tcc_conus_2021_v2021-4&styles=&srs=EPSG%3A4326&bbox=-121.02257,39.26133,-121.01605,39.26576&width=57&height=49&format=image%2Fgeotiff)"
+ },
+ "points": [
+  {
+   "i": 0,
+   "atM": 0,
+   "lat": 39.2623,
+   "lon": -121.01738,
+   "headingDeg": 287
+  },
+  {
+   "i": 1,
+   "atM": 500,
+   "lat": 39.26441,
+   "lon": -121.02035,
+   "headingDeg": 51
+  },
+  {
+   "i": 2,
+   "atM": 1000,
+   "lat": 39.26292,
+   "lon": -121.02001,
+   "headingDeg": 359
+  },
+  {
+   "i": 3,
+   "atM": 1500,
+   "lat": 39.2641,
+   "lon": -121.01798,
+   "headingDeg": 144
+  },
+  {
+   "i": 4,
+   "atM": 1729,
+   "lat": 39.2623,
+   "lon": -121.01738,
+   "headingDeg": 164
+  }
+ ],
+ "water": [],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 425,
+   "name": "Broad Street",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    11567623
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 425,
+   "toM": 575,
+   "name": "Cottage Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10471378
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 575,
+   "toM": 775,
+   "name": "North Pine Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10471633,
+    10472365
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 775,
+   "toM": 875,
+   "name": "Commercial Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    48625162
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 875,
+   "toM": 1025,
+   "name": "Broad Street",
+   "highway": "secondary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    11567623
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1025,
+   "toM": 1175,
+   "name": "York Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    1181937068,
+    10472365
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1175,
+   "toM": 1275,
+   "name": "North Pine Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10471633
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1275,
+   "toM": 1375,
+   "name": "Cottage Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    10471378
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1375,
+   "toM": 1625,
+   "name": "Main Street",
+   "highway": "residential",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    48625160
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 1625,
+   "toM": 1729,
+   "name": "Union Street",
+   "highway": "tertiary",
+   "surface": "asphalt",
+   "smoothness": null,
+   "lanes": 2,
+   "width": null,
+   "wayIds": [
+    10474279
+   ],
+   "matched": true
+  }
+ ],
+ "landmarks": {
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
+ },
+ "aerial": [
+  {
+   "fromM": 0,
+   "toM": 1729,
+   "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-121.02509,39.25908,-121.01349,39.26813&bboxSR=4326&imageSR=4326&size=1000,1000&format=jpg&f=image"
+  }
+ ],
+ "credits": [
+  {
+   "source": "Open-Meteo",
+   "license": "CC BY 4.0; the free API is for non-commercial use",
+   "credit": "Weather data by Open-Meteo.com",
+   "url": "https://open-meteo.com/",
+   "usedFor": "ten years of hourly wind, temperature and rain"
+  },
+  {
+   "source": "NLCD",
+   "license": "Public domain",
+   "credit": "USGS / MRLC NLCD 2021",
+   "url": "https://www.mrlc.gov/",
+   "usedFor": "tree canopy and land cover beside the road"
+  },
+  {
+   "source": "NAIP",
+   "license": "Public domain",
+   "credit": "USGS, USDA, The National Map: Orthoimagery",
+   "url": "https://www.usgs.gov/the-national-map-data-delivery",
+   "usedFor": "aerial photo links (not stored)"
+  },
+  {
+   "source": "OpenStreetMap",
+   "license": "Open Database License 1.0",
+   "credit": "Map data © OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "usedFor": "water, roads, landmarks"
+  },
+  {
+   "source": "Wikidata",
+   "license": "CC0",
+   "credit": "Wikidata",
+   "url": "https://www.wikidata.org/",
+   "usedFor": "landmark names and links"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "license": "Each photo's own license",
+   "credit": "Links only; the author and the license are on the linked page",
+   "url": "https://commons.wikimedia.org/",
+   "usedFor": "photo references (links only; photos are not stored or shipped)"
+  }
+ ],
+ "byHand": {
+  "start": null,
+  "finish": null,
+  "climbs": [],
+  "notes": [],
+  "easterEggs": []
+ }
+}

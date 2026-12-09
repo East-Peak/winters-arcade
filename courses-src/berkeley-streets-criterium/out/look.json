@@ -1,8 +1,9 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "berkeley-streets-criterium",
   "biome": "city-streets",
-  "season": "unknown",
+  "season": "green",
   "lengthM": 974,
   "stretches": [
     {
@@ -14,12 +15,12 @@
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [{ "fromM": 0, "toM": 974, "side": "left", "kind": "sea" }],
   "sky": {
-    "haze": 0.1,
-    "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "haze": 0.5,
+    "sun": 0.775,
+    "elevationDeg": 40.1,
+    "azimuthDeg": 110,
     "windMph": null
   }
 }

@@ -30,11 +30,11 @@
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [{ "fromM": 0, "toM": 1230, "side": "left", "kind": "sea" }],
   "sky": {
-    "haze": 0.1228,
-    "sun": 0.94474,
-    "elevationDeg": 14.1,
+    "haze": 0.5228,
+    "sun": 0.76474,
+    "elevationDeg": 14.2,
     "azimuthDeg": 93,
     "windMph": 10.6
   }

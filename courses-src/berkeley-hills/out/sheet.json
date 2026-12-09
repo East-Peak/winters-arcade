@@ -1,8 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
+ "throughYear": 2025,
  "course": "berkeley-hills",
  "name": "Berkeley Hills Road Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "04-17",
   "hours": [
    8,

@@ -1,8 +1,9 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "oakland-grand-prix",
   "biome": "city-streets",
-  "season": "unknown",
+  "season": "gold",
   "lengthM": 1029,
   "stretches": [
     {
@@ -14,12 +15,15 @@
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [
+    { "fromM": 0, "toM": 1029, "side": "left", "kind": "lake" },
+    { "fromM": 0, "toM": 1029, "side": "left", "kind": "sea" }
+  ],
   "sky": {
-    "haze": 0.1,
-    "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "haze": 0.5,
+    "sun": 0.775,
+    "elevationDeg": 34.5,
+    "azimuthDeg": 120,
     "windMph": null
   }
 }

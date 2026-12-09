@@ -1,13 +1,15 @@
 {
+  "hoursAssumed": true,
+  "seasonAssumed": true,
   "schema": 1,
   "id": "early-birds",
   "biome": "city-streets",
   "season": "unknown",
-  "lengthM": 971.9,
+  "lengthM": 950,
   "stretches": [
     {
       "fromM": 0,
-      "toM": 971.9,
+      "toM": 950,
       "biome": "city-streets",
       "density": 0,
       "crops": false,
@@ -18,8 +20,8 @@
   "sky": {
     "haze": 0.1,
     "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "elevationDeg": 31.5,
+    "azimuthDeg": 118,
     "windMph": null
   }
 }

@@ -1,8 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
+ "throughYear": 2025,
  "course": "pescadero",
  "name": "Pescadero Coastal Classic",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "07-17",
   "hours": [
    8,

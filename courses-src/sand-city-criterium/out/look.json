@@ -1,25 +1,30 @@
 {
+  "hoursAssumed": true,
   "schema": 1,
   "id": "sand-city-criterium",
   "biome": "city-streets",
-  "season": "unknown",
-  "lengthM": 1123,
+  "season": "gold",
+  "lengthM": 1122,
   "stretches": [
     {
       "fromM": 0,
-      "toM": 1123,
+      "toM": 1122,
       "biome": "city-streets",
       "density": 0,
       "crops": false,
       "orchard": 0
     }
   ],
-  "water": [],
+  "water": [
+    { "fromM": 0, "toM": 1100, "side": "left", "kind": "lake" },
+    { "fromM": 0, "toM": 1100, "side": "left", "kind": "lake" },
+    { "fromM": 0, "toM": 1100, "side": "left", "kind": "sea" }
+  ],
   "sky": {
-    "haze": 0.1,
-    "sun": 0.955,
-    "elevationDeg": null,
-    "azimuthDeg": null,
+    "haze": 0.5,
+    "sun": 0.775,
+    "elevationDeg": 38.2,
+    "azimuthDeg": 114,
     "windMph": null
   }
 }

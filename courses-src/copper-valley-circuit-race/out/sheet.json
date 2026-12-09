@@ -1,9 +1,15 @@
 {
+ "hoursAssumed": false,
+ "seasonAssumed": false,
  "schema": 1,
  "throughYear": 2025,
  "course": "copper-valley-circuit-race",
  "name": "Copper Valley Circuit Race",
  "race": {
+  "dateSource": "calendar",
+  "year": 2027,
+  "hoursAssumed": false,
+  "seasonAssumed": false,
   "date": "02-21",
   "hours": [
    8,
@@ -133,10 +139,10 @@
   "rainClassifiedDays": 70
  },
  "sun": {
-  "sunrise": "06:45",
+  "sunrise": "06:46",
   "atStart": {
    "hour": 8,
-   "elevationDeg": 13.2,
+   "elevationDeg": 13.1,
    "azimuthDeg": 115
   },
   "method": "NOAA solar position formulas, computed locally, no refraction; sunrise at -0.833 degrees"
@@ -774,17 +780,102 @@
    }
   }
  ],
- "water": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "sea": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
- "roads": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
- },
+ "water": [
+  {
+   "name": null,
+   "kind": "pond",
+   "nearestM": 431,
+   "atM": 1400,
+   "side": "left",
+   "fromM": 0,
+   "toM": 8691,
+   "spans": [
+    [
+     0,
+     2200
+    ],
+    [
+     6500,
+     8691
+    ]
+   ],
+   "ids": [
+    "w692654922"
+   ]
+  },
+  {
+   "name": null,
+   "kind": "pond",
+   "nearestM": 333,
+   "atM": 8500,
+   "side": "left",
+   "fromM": 0,
+   "toM": 8691,
+   "spans": [
+    [
+     0,
+     1000
+    ],
+    [
+     7700,
+     8691
+    ]
+   ],
+   "ids": [
+    "w480080537"
+   ]
+  }
+ ],
+ "sea": null,
+ "roads": [
+  {
+   "fromM": 0,
+   "toM": 175,
+   "name": "Sawmill Creek Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    313300348,
+    313300350
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 175,
+   "toM": 8525,
+   "name": "Little John Road",
+   "highway": "tertiary",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    313300342,
+    10309565
+   ],
+   "matched": true
+  },
+  {
+   "fromM": 8525,
+   "toM": 8691,
+   "name": "Sawmill Creek Road",
+   "highway": "residential",
+   "surface": null,
+   "smoothness": null,
+   "lanes": null,
+   "width": null,
+   "wayIds": [
+    313300348,
+    313300350
+   ],
+   "matched": true
+  }
+ ],
  "landmarks": {
-  "unavailable": "Course fetching stopped: overpass failed 2 times (last: overpass answered with something other than JSON: <?xml version=\"1.0\" encoding=\"UTF-8\"?> <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"> <html xmlns)"
+  "unavailable": "overpass: offline and not cached (https://overpass-api.de/api/interpreter)"
  },
  "aerial": [
   {
