@@ -413,9 +413,9 @@
     "day": null,
     "registrationLink": null,
     "courseId": null,
-    "ringId": null,
+    "ringId": "tour-de-nez",
     "group": "bring-it-back",
-    "place": "Truckee",
+    "place": "Reno",
     "promoter": null,
     "infoLink": null
   },

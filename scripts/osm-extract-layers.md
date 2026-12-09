@@ -13,7 +13,7 @@ and `--seed` before the script sees them. The job uses the same GPX track select
 route sampling, coordinate rounding, and six layer specs as the sheet. It includes
 both the original route and the sampled lines used in the live queries.
 
-Copy `job.json` and `scripts/osm-extract-layers.py` to a Linux box with a complete
+Copy `job.json` and `scripts/osm-extract-layers.py` to a Linux box with a regional
 California OSM file. No root access, Node, Overpass server, or repository checkout
 is needed on that box. Python 3.10 or newer is required:
 
@@ -22,16 +22,69 @@ python3 -m venv "$HOME/.venvs/osm-sheet"
 "$HOME/.venvs/osm-sheet/bin/python" -m pip install osmium
 mkdir -p "$HOME/osm-tmp"
 TMPDIR="$HOME/osm-tmp" "$HOME/.venvs/osm-sheet/bin/python" osm-extract-layers.py \
-  california-latest.osm.pbf job.json --out layers
+  california-latest.osm.pbf job.json --out layers --limit-seconds 900
 ```
 
-The Python program depends only on `osmium` beyond the standard library. It also
-accepts `.osm` XML. It makes two passes over the input for all courses together.
-The first indexes relations; the second resolves nodes and ways. Node locations
-and required relation-member geometry live in temporary disk storage. Allow
-several GB of free temporary space for a statewide input; actual space and run
-time have not been measured on a full California file. Output streams directly to
-`layers/<course>/<layer>.json`.
+The Python program depends only on `osmium` beyond the standard library. The
+native filtering API was verified with Python 3.12 and osmium 4.3.2. It also
+accepts `.osm` XML. All courses share the following scans:
+
+1. A relations-only scan records members and selects tagged relations. Nodes and
+   ways are skipped by the native reader.
+2. A cheap nodes-and-ways prefilter builds a native `sparse_mem_array` location
+   index before a native `KeyFilter`. Only relevant tag keys reach Python. Native
+   WKB construction reads way coordinates without Python callbacks per vertex;
+   conservative boxes then select candidate IDs against the union of course
+   corridor boxes. This pass does not convert tag dictionaries or run selectors
+   and exact distance checks for distant features.
+3. The feature scan uses separate native node/way `IdFilter`s followed by the tag
+   filter. Only spatial candidates reach Python. Way locations are read from the
+   existing index without inserting duplicate nodes. Exact spherical distance
+   tests and selectors run here, once per distinct selector set per feature.
+4. A ways-only member scan uses native `IdFilter` for selected relations' ways
+   not already stored, including untagged and distant members. Relation node
+   members come directly from the location index.
+
+Pyosmium 4.3.2 has no native spatial filter. The cheap prefilter still receives
+statewide tagged objects in Python; it moves expensive geometry/selector work
+behind native ID filtering. Boxes conservatively include spherical arc bulges,
+dateline crossings, and segments crossing a course with both vertices outside.
+Selecting only nodes inside course boxes would incorrectly lose those segments.
+
+The sparse index uses about 16 bytes per node (about 2.4 GB for 150 million
+nodes), plus allocation overhead, reader buffers, relation storage, and output
+staging. It scales with node count, not the largest OSM ID. This avoids the old
+disk-backed location index; 16 GB RAM is the target, not a measured statewide
+peak. Relation geometry is stored in SQLite. Temporary files live in a hidden
+staging directory under `--out`, so final file replacements stay on one
+filesystem. Allow space there for relation storage and a second copy of outputs.
+
+A separate supervisor prints flushed progress to stderr at least every 30 seconds,
+even while native code is scanning without yielding. It shows the phase, objects
+read **after native filters**, output matches (including one match per destination),
+and elapsed time. Pyosmium does not expose a native total-object counter in this
+API; the count deliberately excludes rejected objects rather than adding Python
+callbacks for all 150 million nodes. Counts can stay unchanged during a native
+scan. `prefilter objects` is a separate counter for objects inspected by the cheap
+bounding-box pass; it is not hidden in the feature-pass count. The summary also
+records `prefilterObjects` and `featureObjects`. `--progress-seconds 5` shortens the interval; values above 30 are capped.
+
+`--limit-seconds 900` terminates the worker and exits with code 124 after 15 minutes.
+The limit is optional; without it the run has no deadline. The supervisor also
+cleans up staging after a worker failure or timeout. Validation, geometry
+emission, finalization, and publication failures are isolated by course. Successful
+courses publish even if another course fails. The CLI prints each course's status
+and returns 1 if any failed; warnings alone return 0. Shared input/reader/storage
+failures can still stop the run, and a deadline returns 124.
+
+`meta.json` is the run summary: `courses` maps each course ID to `status`,
+`warnings`, and (on failure) `error`; `failedCourses` lists the failures. Only use
+courses marked `ok` in a completed run's summary. Failed course files can be old
+or partially replaced; successful course files are usable even when exit code is
+
+1. Each file replacement is atomic, but publication is not a directory transaction.
+   An interrupted run can leave old metadata: do not use a timed-out or interrupted
+   run as a completed extraction. `meta.json` is replaced last.
 
 Copy the resulting `layers` directory back, including its `meta.json`, then run:
 
@@ -65,17 +118,90 @@ There may be small differences from a particular Overpass version at exact radiu
 boundaries. Full California performance and live-server result parity remain
 unmeasured.
 
-An incomplete relation whose known geometry intersects a requested corridor
-fails extraction instead of publishing a partial shape. Incomplete relations
-outside the known corridors are counted in `meta.json.incompleteRelations`;
-missing geometry cannot be located, so prefer complete extracts. Do not seed the
-output of a failed run. Output is not a transactional directory replacement.
+Incomplete relations never abort extraction. `meta.json.warnings` records each
+selected incomplete relation's `relationId`, `missingMembers`, and `message`, and
+the CLI prints those warnings. Missing descendant member references are counted
+recursively; a way with missing node locations counts as one unavailable member.
+`incompleteRelations` counts selected incomplete relations, including distant ones.
+Missing geometry cannot be located, so a regional extract is not a completeness
+guarantee for the course.
+
+Each affected course has its own `warnings` list in the summary; its layer JSON
+files also carry that list alongside `elements` when nonempty. The existing
+Overpass reducer ignores this extra field. Known geometry still determines
+proximity and centers. For incomplete relations' geometry output, available
+member ways are joined using the sheet consumer's closure rules: closed rings
+are retained, open chains are skipped with a warning, and inner rings without
+any closed outer ring are skipped. This matches `src/courseSheet/geo.ts`'s
+`joinRings`: the water and landmark consumers require polygons for relations.
+No artificial closing segment is added. Center layers can still use known
+geometry when no polygon can be assembled. A standalone tagged way with missing
+nodes fails only courses intersecting its known segments; unknown segments cannot
+be assigned to a course.
 
 Run the fixtures without downloading regional data:
 
 ```sh
-python3 -m venv /tmp/osm-sheet-tests
-/tmp/osm-sheet-tests/bin/python -m pip install osmium
-/tmp/osm-sheet-tests/bin/python -B -m unittest discover -s scripts/tests -p 'test_osm_extract_layers.py'
-npx vitest run src/courseSheet --maxWorkers=1
+python3 -m venv scripts/tests/.venv
+scripts/tests/.venv/bin/python -m pip install osmium
+scripts/tests/.venv/bin/python -B -m unittest discover -s scripts/tests -p 'test_osm_extract_layers.py'
+npx vitest run src/courseSheet --maxWorkers=1 --no-cache
 ```
+
+## Performance regression check
+
+The reported 2,040-second pass used native tag-key filtering, but every statewide
+highway/building/natural match still entered Python. It read each way's node
+locations through Python wrappers, built geometry and tag dictionaries, and then
+rejected distant features. The new cheap pass uses native WKB coordinate
+construction and bounding boxes before collecting IDs; the feature pass receives
+only those candidates. The dense fixture measures total runtime as well as the
+feature pass so moving work between phases cannot hide a regression.
+
+Run the generated performance fixture explicitly:
+
+```sh
+OSM_BENCHMARK=1 scripts/tests/.venv/bin/python -B -m unittest discover \
+  -s scripts/tests -p 'test_osm_extract_layers.py'
+```
+
+`scripts/tests/benchmark_osm_extract.py` generates a disposable PBF with 2 million
+nodes, 200,000 ways, sparse IDs above 10 billion, and 10 relations. Most geometry
+is distant; a small nearby subset and untagged relation ways exercise exact
+matching and the extra ID pass. The job has 40 courses, 1,000 route points each,
+and six representative layers. Generation is excluded from timing; extraction,
+all scans, corridor preparation, and output publication are included. No large
+fixture is saved in the repository. The floor is 250,000 input objects/second
+(8.8 seconds for this fixture), opt-in to avoid timing failures on loaded machines.
+The ordinary suite also asserts that the 22,000-object far-noise fixture sends
+zero objects into the feature pass. Fixtures cover incomplete relations, missing
+member nodes, open chains, orphan holes, per-course failures, ID namespaces,
+crossing segments, golden output compatibility, and the supervisor deadline.
+
+The opt-in suite also generates a dense tagged fixture: 200,000 tagged nodes and
+100,000 tagged ten-node ways, all distant, with 40 courses and six layers. This
+exercises the reported statewide tag-key bottleneck rather than mostly untagged
+noise. Its output reports both total and feature-pass elapsed time.
+
+Measured locally on Apple Silicon, Python 3.12, osmium 4.3.2 (generation excluded):
+
+| Fixture                                                     |      Before total | After total | Before feature pass | After feature pass |
+| ----------------------------------------------------------- | ----------------: | ----------: | ------------------: | -----------------: |
+| Dense tagged noise, 300,000 objects, 40 courses, six layers |          11.758 s |     2.788 s |            10.781 s |            0.005 s |
+| Existing mixed fixture, 2.2 million objects                 | previously 6.24 s |     2.835 s |                   — |                  — |
+
+The dense comparison ran the original `HEAD` extractor and the changed extractor
+on the same generated PBF and job. The feature pass received 300,000 objects
+before and zero after; the cheap prefilter inspected all 300,000. Total extraction
+was 4.2 times faster, including the additional scan. The mixed measurement was
+776,011 input objects/second; its earlier baseline was measured in a prior session.
+Final verification measured 2.767 seconds for dense noise (0.005 seconds in the
+feature pass) and 2.940 seconds for the mixed fixture (748,309 objects/second).
+
+These are synthetic regression measurements, not a California benchmark or a
+Linux runtime guarantee. The few-minute statewide feature-pass target remains
+unverified. Real tag density, way length, relation fan-out, route overlap,
+filesystem speed, and RAM pressure can change the result. The relation-member
+pass still loads distant members needed to assemble selected relations. Full-state
+runtime, peak memory, and live-server parity still need measurement; use the
+progress counters and deadline on that run.

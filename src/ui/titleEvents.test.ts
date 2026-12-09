@@ -106,7 +106,9 @@ it('renders only supplied race links and no dates for bring-it-back, with a myst
   expect(s.textContent).toContain('BRING IT BACK');
   expect(s.querySelector('.race-date')?.textContent).toBe('');
   jump(s, 'tour-de-nez');
-  expect(s.querySelector('canvas')?.getAttribute('aria-label')).toContain('outline unavailable');
+  expect(s.querySelector('canvas')?.getAttribute('aria-label')).toContain(
+    'Tour de Nez: course outline',
+  );
 });
 it('guards keyboard starts and never plays coming races or hijacks links', () => {
   const h = game(),
