@@ -1,5 +1,11 @@
 import importlib.util
 import json
+import math
+import os
+import subprocess
+import sys
+import time
+from unittest.mock import patch
 from pathlib import Path
 import tempfile
 import unittest
@@ -16,7 +22,7 @@ def layer(name, element, key, value=None, output='geom', radius=300):
 
 
 class ExtractTests(unittest.TestCase):
-    def test_all_courses_and_shapes_in_two_passes(self):
+    def test_all_courses_and_shapes(self):
         layers = [layer('water', 'nwr', 'natural', 'water'),
                   layer('river', 'way', 'waterway', 'river', radius=10),
                   layer('sea', 'way', 'natural', 'coastline'),
@@ -29,6 +35,9 @@ class ExtractTests(unittest.TestCase):
             extractor.extract(Path(__file__).parent / 'fixtures/layers.osm', {'courses': [course, dict(course, id='second-course')]}, out)
             def rows(name, course='test-course'):
                 return json.loads((out / course / (name+'.json')).read_text())['elements']
+            golden = json.loads((Path(__file__).parent/'fixtures/layers-golden.json').read_text())
+            for name, expected in golden.items():
+                self.assertEqual((out/'test-course'/name).read_text(), expected)
             self.assertEqual([e['id'] for e in rows('water')], [11, 20])
             self.assertEqual([e['id'] for e in rows('river')], [10])  # crossing between distant nodes
             self.assertEqual(rows('river'), rows('river', 'second-course'))
@@ -75,11 +84,16 @@ class IncompleteTests(unittest.TestCase):
             source = Path(tmp)/'incomplete.osm'
             source.write_text(fixture.replace('</osm>', extra+'</osm>'))
             job = {'courses': [dict(id='test', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])]}
+            output = Path(tmp)/'out/test/water.json'
+            output.parent.mkdir(parents=True)
+            output.write_text('previous result')
             with self.assertRaisesRegex(ValueError, 'Incomplete relation'):
                 extractor.extract(source, job, Path(tmp)/'out')
+            self.assertEqual(output.read_text(), 'previous result')
+            self.assertFalse((Path(tmp)/'out/meta.json').exists())
 
 class PbfTests(unittest.TestCase):
-    def test_pbf_uses_two_passes_for_multiple_courses(self):
+    def test_pbf_for_multiple_courses(self):
         from unittest.mock import patch
         fixture = Path(__file__).parent/'fixtures/layers.osm'
         with tempfile.TemporaryDirectory() as tmp:
@@ -91,17 +105,128 @@ class PbfTests(unittest.TestCase):
                 def relation(self, obj): writer.add_relation(obj)
             Copy().apply_file(str(fixture))
             writer.close()
-            passes = []
-            class Counted(extractor.osmium.SimpleHandler):
-                def apply_file(self, *args, **kwargs):
-                    passes.append(args[0])
-                    return super().apply_file(*args, **kwargs)
             course = dict(id='one', route=[[-.01,0],[.01,0]], layers=[layer('water','nwr','natural','water')])
-            with patch.object(extractor.osmium, 'SimpleHandler', Counted):
-                extractor.extract(pbf, {'courses': [course, dict(course, id='two')]}, Path(tmp)/'out')
-            self.assertEqual(len(passes), 2)
+            extractor.extract(pbf, {'courses': [course, dict(course, id='two')]}, Path(tmp)/'out')
             rows = json.loads((Path(tmp)/'out/one/water.json').read_text())['elements']
             self.assertEqual([e['id'] for e in rows], [11,20])
+
+class NativeFilteringTests(unittest.TestCase):
+    def test_no_python_nodes_without_relevant_tags_or_per_course_far_work(self):
+        from benchmark_osm_extract import generate
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'noise.osm.pbf'
+            generate(source, nodes=20_000, ways=2_000)
+            job = benchmark_job()
+            progress = []
+            with patch.object(extractor, 'matches', wraps=extractor.matches) as calls:
+                extractor.extract(source, job, Path(tmp)/'out', progress=lambda **v: progress.append(v))
+            self.assertEqual(progress[-1]['objects'], 1200)  # 200 tagged nodes + 1,000 tagged ways
+            # All features are outside the combined box. No per-course selectors.
+            self.assertEqual(calls.call_count, 0)
+
+    def test_untagged_relation_nodes_and_ways_survive_native_filters(self):
+        xml = '<osm version="0.6"><node id="1" lat="0" lon="0"/>'
+        xml += '<node id="2" lat="0.001" lon="0"/>'
+        xml += '<way id="3"><nd ref="1"/><nd ref="2"/></way>'
+        xml += '<relation id="4"><member type="way" ref="3" role="outer"/>'
+        xml += '<member type="node" ref="1" role="label"/><tag k="natural" v="water"/></relation></osm>'
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'relation.osm'
+            source.write_text(xml)
+            job = {'courses': [dict(id='test', route=[[-.01,0],[.01,0]],
+                                   layers=[layer('water','nwr','natural','water')])]}
+            extractor.extract(source, job, Path(tmp)/'out')
+            result = json.loads((Path(tmp)/'out/test/water.json').read_text())
+            self.assertEqual(result['elements'][0]['id'], 4)
+            self.assertEqual(len(result['elements'][0]['members'][0]['geometry']), 2)
+            self.assertEqual(json.loads((Path(tmp)/'out/meta.json').read_text())['incompleteRelations'], 0)
+
+    def test_irrelevant_missing_way_does_not_fail_key_prefilter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'missing.osm'
+            source.write_text('<osm version="0.6"><way id="1"><nd ref="999"/>'
+                              '<tag k="natural" v="scrub"/></way></osm>')
+            job = {'courses': [dict(id='test', route=[[-.01,0],[.01,0]],
+                                   layers=[layer('water','nwr','natural','water')])]}
+            extractor.extract(source, job, Path(tmp)/'out')
+            self.assertEqual(json.loads((Path(tmp)/'out/test/water.json').read_text()), {'elements': []})
+
+    def test_bounds_preserve_spherical_bulge_and_dateline(self):
+        # A great-circle segment at 60N bulges north of its endpoint box.
+        a, b = (60,-45), (60,45)
+        mid = extractor.unit(tuple(x+y for x,y in zip(extractor.vector(a), extractor.vector(b))))
+        latitude = math.degrees(math.asin(mid[2]))
+        self.assertTrue(extractor.overlaps(extractor.bounds([[a,b]]),
+                                          extractor.bounds([[(latitude,0)]], 1)))
+        self.assertTrue(extractor.overlaps(extractor.bounds([[(0,179),(0,-179)]]),
+                                          extractor.bounds([[(0,180)]], 1)))
+
+    def test_cli_success_publishes_complete_files_and_final_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)/'job.json'
+            job.write_text(json.dumps({'courses': [dict(id='test', route=[[-.01,0],[.01,0]],
+                layers=[layer('water','nwr','natural','water')])]}))
+            result = subprocess.run([sys.executable, str(SCRIPT),
+                str(Path(__file__).parent/'fixtures/layers.osm'), str(job),
+                '--out', str(Path(tmp)/'out'), '--limit-seconds', '5'],
+                capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('[complete]', result.stderr)
+            self.assertIn('matches=2', result.stderr)
+            self.assertEqual([e['id'] for e in json.loads(
+                (Path(tmp)/'out/test/water.json').read_text())['elements']], [11,20])
+            self.assertFalse(list((Path(tmp)/'out').glob('.osm-sheet-*')))
+
+    def test_limit_and_progress_during_native_scan(self):
+        # A FIFO with no input stalls the native reader before any object arrives.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'blocked.osm'
+            os.mkfifo(source)
+            job = Path(tmp)/'job.json'
+            job.write_text(json.dumps(benchmark_job()))
+            started = time.monotonic()
+            result = subprocess.run([sys.executable, str(SCRIPT), str(source), str(job),
+                                     '--out', str(Path(tmp)/'out'), '--limit-seconds', '0.5',
+                                     '--progress-seconds', '0.1'], capture_output=True, text=True, timeout=5)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Time limit exceeded', result.stderr)
+            self.assertGreaterEqual(result.stderr.count('objects read'), 2)
+            self.assertIn('matches=', result.stderr)
+            self.assertLess(time.monotonic()-started, 4)
+            self.assertFalse(list((Path(tmp)/'out').rglob('*.json')))
+
+
+def benchmark_job(mixed=False):
+    layers = [layer('roads','way','highway'), layer('near','nwr','historic')]
+    if mixed:
+        layers += [layer('water','nwr','natural','water', radius=1000),
+                   layer('sea','way','natural','coastline', radius=5000),
+                   layer('far','nwr','historic', output='center', radius=2000),
+                   layer('rail','way','railway','rail')]
+    return {'courses': [dict(id=f'course-{i}', route=[[37+j*.0001,-122+i*.001]
+            for j in range(1000)], layers=layers) for i in range(40)]}
+
+
+class ThroughputTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('OSM_BENCHMARK'), 'opt-in 2.2 million object benchmark')
+    def test_statewide_noise_throughput(self):
+        from benchmark_osm_extract import generate
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'synthetic.osm.pbf'
+            generate(source, mixed=True)
+            started = time.monotonic()
+            progress = []
+            extractor.extract(source, benchmark_job(mixed=True), Path(tmp)/'out',
+                              progress=lambda **v: progress.append(v))
+            elapsed = time.monotonic()-started
+            rate = 2_200_000/elapsed
+            print(f'BENCHMARK: {elapsed:.3f}s, {rate:,.0f} objects/s, California projection {165_000_000/rate/60:.2f} minutes', flush=True)
+            self.assertGreater(rate, 250_000)
+            self.assertGreater(progress[-1]['matches'], 0)
+            self.assertIn('relation-members', [v['phase'] for v in progress])
+            water = json.loads((Path(tmp)/'out/course-0/water.json').read_text())
+            self.assertTrue(any(e['type'] == 'relation' for e in water['elements']))
+
 
 if __name__ == '__main__':
     unittest.main()
