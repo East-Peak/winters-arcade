@@ -175,7 +175,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
     (a, b) => positionOf(a) - positionOf(b) || a.id.localeCompare(b.id),
   );
 
-  const { name, promoter, promoterArticle, place, since, link } = source.event;
+  const { name, promoter, promoterArticle, dedication, place, since, link } = source.event;
   return {
     generator: GENERATOR,
     ...(source.kind && { kind: source.kind }),
@@ -188,6 +188,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
       name,
       promoter,
       ...(promoterArticle !== undefined && { promoterArticle }),
+      ...(dedication !== undefined && { dedication }),
       place,
       since,
       link,

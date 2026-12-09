@@ -33,7 +33,7 @@ export interface GameCourseData {
   readonly stage: string;
   /** One sentence under the stage; `{riders}` is the size of the field. */
   readonly blurb: string;
-  readonly card: { readonly name: string; readonly facts: string };
+  readonly card: { readonly name: string; readonly facts: string; readonly dedication?: string };
   readonly sectors: readonly SectorConfig[];
   readonly pieces: readonly SetPiece[];
   /** Reservoirs and lakes beside the road, game metres. */
@@ -96,9 +96,12 @@ export function adaptDraft(draft: Draft): GameCourseData {
     },
     stage: `${event.name} · ${event.place}`,
     blurb: `${onFinish ? `${onFinish.name} to the line. ` : ''}Put on by ${[event.promoterArticle ?? 'the', event.promoter].filter(Boolean).join(' ')}, ${[event.place, event.since].filter(Boolean).join(', ')}. {riders} riders. One referee.`,
-    card: climb
-      ? { name: climb.name.toUpperCase(), facts: `${miles} MI · ${tail}` }
-      : { name: event.name.toUpperCase(), facts: tail },
+    card: {
+      ...(climb
+        ? { name: climb.name.toUpperCase(), facts: `${miles} MI · ${tail}` }
+        : { name: event.name.toUpperCase(), facts: tail }),
+      ...(event.dedication !== undefined && { dedication: event.dedication }),
+    },
     sectors: draft.sectors,
     pieces: draft.pieces,
     water: draft.water,

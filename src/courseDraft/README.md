@@ -56,3 +56,8 @@ artifacts to accommodate a shape regression.
 Only criteriums are conditioned, before geometry and corner counting; road races and out-and-backs keep their existing compiler path. Redundant samples and small zigs are simplified with a 1.5 m centerline envelope and a 0.5% geometric lap-length budget. Sub-3 m pairs may merge at their midpoint when both bounds hold. The lap start stays fixed, retained distance anchors stay in original route meters, and merged anchors interpolate; the elevation profile and game lap length stay unchanged.
 
 Turns within 25 m form a junction. Consecutive gentle turns (each at most 30 degrees, gaps at most 30 m) can form a broader bend. Same-direction groups supply corner counts and the combined lane-room check; tiny opposing zigs share room but do not cancel corner counts. Each vertex still checks its own entrance and exit reach against the original one-third rule. Groups wrap across the lap seam. The traced centerline is retained through broad bends instead of replacing them with distant line intersections.
+
+### Event dedication
+
+`event.dedication` is optional non-empty text, at most 80 characters. It is carried
+to `game.json` as `card.dedication` and displayed on the review sheet.

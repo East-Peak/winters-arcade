@@ -64,6 +64,7 @@ export interface EventCard extends Sourced {
   readonly promoter: string;
   /** Defaults to "the"; an empty string omits the article. */
   readonly promoterArticle?: string;
+  readonly dedication?: string;
   readonly place: string;
   readonly since: string;
   readonly link: string;
@@ -258,6 +259,12 @@ export function parseSource(raw: unknown): CourseSource {
     within(num(j, 'at', `junction "${id}"`), `junction "${id}"`);
   }
   const event = obj(src['event'], 'event');
+  const dedication = event['dedication'];
+  if (
+    dedication !== undefined &&
+    (typeof dedication !== 'string' || dedication.trim() === '' || [...dedication].length > 80)
+  )
+    fail('event dedication must be non-empty text of at most 80 characters');
   for (const key of ['name', 'promoter', 'place']) str(event, key, 'event');
   if (
     event['promoterArticle'] !== undefined &&

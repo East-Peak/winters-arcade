@@ -213,3 +213,19 @@ it('accepts an optional promoter article and rejects other values', () => {
     expect(() => parseSource(src)).toThrow(/promoterArticle/);
   }
 });
+
+it('accepts optional dedication text through 80 characters', () => {
+  for (const dedication of ['In honor of our community', 'x'.repeat(80), '🚲'.repeat(80)]) {
+    const src = clone();
+    src.event.dedication = dedication;
+    expect(parseSource(src).event).toMatchObject({ dedication });
+  }
+});
+it.each(['', '   ', 'x'.repeat(81), '🚲'.repeat(81), null, 42])(
+  'rejects invalid dedication %j',
+  (dedication) => {
+    const src = clone();
+    src.event.dedication = dedication;
+    expect(() => parseSource(src)).toThrow(/dedication/);
+  },
+);
