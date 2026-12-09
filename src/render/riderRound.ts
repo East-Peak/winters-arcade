@@ -199,40 +199,57 @@ function barPath(): {
 }
 const BAR = barPath();
 
-/**
- * The drive side, in the bike's side plane (y, z): a stepped cassette of five cogs, the chain on
- * the middle cog and an S through the derailleur cage. The upper jockey pulley sits 5 cm under the
- * axle and 1 cm behind it; the lower is 11.5 cm under it and 3 cm ahead of the upper.
- */
-const CASSETTE_RADII = [0.055, 0.047, 0.04, 0.0325, 0.0225] as const;
+/** Five representative cassette steps; the chain uses the middle gear. */
+const CASSETTE_RADII = [0.07, 0.058, 0.047, 0.035, 0.0225] as const;
 const CASSETTE_X0 = 0.028;
 const CASSETTE_STEP = 0.007;
-const COG = 2; // the chain's cog: the middle one
+const COG = 2;
 const COG_X = CASSETTE_X0 + COG * CASSETTE_STEP + 0.0035;
-const CHAINRING_X = 0.044; // 4.4 cm from the center line, just inside the right crank arm
+const CHAINRING_X = 0.044;
 const PULLEY_R = 0.02;
-const UPPER_PULLEY: [number, number] = [REAR_AXLE[0] - 0.05, REAR_AXLE[1] + 0.01];
-const LOWER_PULLEY: [number, number] = [REAR_AXLE[0] - 0.115, REAR_AXLE[1] - 0.02];
-/** The chain, [y, z, x] along its way: chainring top, cog top and back, upper pulley's front, lower pulley's rear and bottom, chainring bottom. */
+const UPPER_PULLEY: [number, number] = [REAR_AXLE[0] - 0.095, REAR_AXLE[1] + 0.025];
+const LOWER_PULLEY: [number, number] = [REAR_AXLE[0] - 0.16, REAR_AXLE[1] + 0.05];
+const DERAILLEUR_BODY: V3 = [0.083, REAR_AXLE[0] - 0.036, REAR_AXLE[1] + 0.025];
+
+/**
+ * A closed polygon tangent to the chainring, cog and both jockey wheels. Opposite winding at
+ * the upper pulley makes the S. Intersections of tangent lines keep the low-poly chords outside
+ * the wheels; sampling points ON circles instead would cut through them. Points are [y, z, x].
+ */
 const CHAIN_PATH: [number, number, number][] = (() => {
-  const [ay, az] = REAR_AXLE;
-  const [uy, uz] = UPPER_PULLEY;
-  const [ly, lz] = LOWER_PULLEY;
-  const cog = CASSETTE_RADII[COG];
-  return [
-    [BRACKET[0] + 0.1, BRACKET[1], CHAINRING_X],
-    [ay + cog, az, COG_X],
-    [ay, az + cog, COG_X],
-    [ay - 0.028, az + 0.028, COG_X],
-    [uy + 0.012, uz - 0.016, COG_X],
-    [uy, uz - PULLEY_R, COG_X],
-    [uy - 0.014, uz - 0.014, COG_X],
-    [ly + 0.012, lz + 0.016, COG_X],
-    [ly, lz + PULLEY_R, COG_X],
-    [ly - 0.014, lz + 0.014, COG_X],
-    [ly - PULLEY_R, lz, COG_X],
-    [BRACKET[0] - 0.1, BRACKET[1], CHAINRING_X],
+  const wheels = [
+    { c: BRACKET, r: 0.1, x: CHAINRING_X, turn: 1, corners: 6 },
+    { c: REAR_AXLE, r: CASSETTE_RADII[COG], x: COG_X, turn: 1, corners: 4 },
+    { c: UPPER_PULLEY, r: PULLEY_R, x: COG_X, turn: -1, corners: 3 },
+    { c: LOWER_PULLEY, r: PULLEY_R, x: COG_X, turn: 1, corners: 3 },
   ];
+  const exits = wheels.map((a, i) => {
+    const b = wheels[(i + 1) % wheels.length]!;
+    const dy = b.c[0] - a.c[0],
+      dz = b.c[1] - a.c[1];
+    const length = Math.hypot(dy, dz);
+    const along = (a.r - a.turn * b.turn * b.r) / length;
+    const across = Math.sqrt(1 - along * along) * a.turn;
+    return Math.atan2(along * dz - across * dy, along * dy + across * dz);
+  });
+  const path: [number, number, number][] = [];
+  wheels.forEach((wheel, i) => {
+    const previous = (i + wheels.length - 1) % wheels.length;
+    const entry = exits[previous]! + (wheels[previous]!.turn === wheel.turn ? 0 : Math.PI);
+    const tau = Math.PI * 2;
+    const sweep = ((((exits[i]! - entry) * wheel.turn) % tau) + tau) % tau;
+    const step = (sweep * wheel.turn) / wheel.corners;
+    const radius = wheel.r / Math.cos(step / 2);
+    for (let j = 0; j < wheel.corners; j++) {
+      const angle = entry + (j + 0.5) * step;
+      path.push([
+        wheel.c[0] + radius * Math.cos(angle),
+        wheel.c[1] + radius * Math.sin(angle),
+        wheel.x,
+      ]);
+    }
+  });
+  return [...path, [...path[0]!]];
 })();
 
 /** The bike's key dimensions, for the tests and the annotated drawings. */
@@ -712,7 +729,7 @@ function wheelGroup(z: number, fat = 1, style = 0, rear = false): Group {
   );
   if (rear) {
     part('cassette', () => {
-      // A stepped cassette cone on the drive side: five cogs, 0.11 m inboard down to 0.045 outboard.
+      // Five representative cogs, 140 mm inboard down to 45 mm outboard (before bike scale).
       const ring = (x: number, r: number): Ring => ({
         c: at(x, 0, 0),
         u: at(0, r, 0),
@@ -1023,17 +1040,25 @@ function crankLump(k = 1, armX = 0.07): Lump {
 /** The fork crown: a solid dark piece across the top of the blades, under the head tube. */
 function forkCrownLump(k = 1): Lump {
   const lump = new Lump();
+  // Seven oval sections: a raised center, falling shoulders, and rounded blade sockets.
+  // Eight sides and two poles retain the original 80-triangle budget.
+  const section = (x: number, drop: number, depth: number, height: number): Ring => ({
+    c: at(x, FORK_CROWN_Y - drop * k, FORK_CROWN_Z),
+    u: at(0, 0, depth * k),
+    v: at(0, height * k, 0),
+    color: BB_COLOR,
+  });
   lump.loft(
-    tubeRings(
-      at(-0.036, FORK_CROWN_Y, FORK_CROWN_Z),
-      at(0.036, FORK_CROWN_Y, FORK_CROWN_Z),
-      [
-        { t: 0, r: [0.02 * k, (CROWN_HEIGHT / 2) * k], color: BB_COLOR },
-        { t: 1, r: [0.02 * k, (CROWN_HEIGHT / 2) * k], color: BB_COLOR },
-      ],
-      { start: 'dome', end: 'dome' },
-    ),
-    10,
+    [
+      section(-0.05 - 0.006 * k, 0.006, 0, 0),
+      section(-0.05, 0.006, 0.012, 0.009),
+      section(-0.035, 0.002, 0.018, 0.015),
+      section(0, 0, 0.02, CROWN_HEIGHT / 2),
+      section(0.035, 0.002, 0.018, 0.015),
+      section(0.05, 0.006, 0.012, 0.009),
+      section(0.05 + 0.006 * k, 0.006, 0, 0),
+    ],
+    8,
   );
   return lump;
 }
@@ -1123,12 +1148,22 @@ function chainringLump(): Lump {
 /** The chain: thin dark runs along its S-path from the chainring, over the cog, through the cage and back. */
 function chainLump(): Lump {
   const lump = new Lump();
-  const path = CHAIN_PATH;
-  for (let i = 0; i + 1 < path.length; i++) {
-    const a = path[i]!;
-    const b = path[i + 1]!;
-    rod(lump, at(a[2], a[0], a[1]), at(b[2], b[0], b[1]), 0.0035, CHAIN_COLOR, 4);
-  }
+  const path = CHAIN_PATH.slice(0, -1);
+  const rings: Ring[] = path.map((p, i) => {
+    const before = path[(i + path.length - 1) % path.length]!;
+    const after = path[(i + 1) % path.length]!;
+    const dy = after[0] - before[0],
+      dz = after[1] - before[1];
+    const length = Math.hypot(dy, dz);
+    return {
+      c: at(p[2], p[0], p[1]),
+      u: at(0.0035, 0, 0),
+      v: at(0, (-dz / length) * 0.0035, (dy / length) * 0.0035),
+      color: CHAIN_COLOR,
+    };
+  });
+  // Shared closed joints, triangular section: 16 spans × 6 = 96 triangles (formerly 88).
+  lump.loft(rings, 3, undefined, true);
   return lump;
 }
 
@@ -1141,12 +1176,13 @@ function derailleurLump(): Lump {
   const [ay, az] = REAR_AXLE;
   const [uy, uz] = UPPER_PULLEY;
   const [ly, lz] = LOWER_PULLEY;
-  const x = COG_X + 0.006;
-  // The body and its hanger, just below and behind the axle.
-  lump.loft(blobRings(at(x, ay - 0.018, az + 0.022), [0.011, 0.018, 0.016], 2, CALIPER_COLOR), 8);
+  const x = COG_X + 0.011;
+  // Outboard of the entire stack, with a hanger from the dropout to the body.
+  lump.loft(blobRings(DERAILLEUR_BODY, [0.011, 0.018, 0.016], 2, CALIPER_COLOR), 8);
+  rod(lump, at(0.069, ay - 0.003, az), DERAILLEUR_BODY, 0.005, CAGE_COLOR, 4);
   // The cage plate joining the pulleys.
   rod(lump, at(x, uy, uz), at(x, ly, lz), 0.005, CAGE_COLOR, 4);
-  rod(lump, at(x, ay - 0.02, az + 0.022), at(x, uy, uz), 0.005, CAGE_COLOR, 4);
+  rod(lump, DERAILLEUR_BODY, at(x, uy, uz), 0.005, CAGE_COLOR, 4);
   for (const [y, z] of [UPPER_PULLEY, LOWER_PULLEY]) {
     const disc = (dx: number, r: number): Ring => ({
       c: at(COG_X + dx, y, z),

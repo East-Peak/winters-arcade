@@ -576,16 +576,16 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
     expect(c.x).toBeGreaterThan(0); // the drive (right) side
   });
 
-  it('has a stepped cassette cone of five discs, 0.11 m inboard down to 0.045 m outboard, about 3.5 cm wide', () => {
+  it('has a stepped cassette cone of five discs, 0.14 m inboard down to 0.045 m outboard, about 3.5 cm wide', () => {
     const a = bike();
     const cassette = a.joints!.wheels[0].getObjectByName('cassette') as Mesh;
     cassette.geometry.computeBoundingBox();
     const size = cassette.geometry.boundingBox!.getSize(new Vector3());
-    expect(size.y).toBeCloseTo(0.11, 2);
+    expect(size.y).toBeCloseTo(0.14, 2);
     expect(size.x).toBeGreaterThan(0.03);
     expect(size.x).toBeLessThan(0.04);
     expect(BIKE.cassette.radii.length).toBe(5);
-    expect(BIKE.cassette.radii[0]! * 2).toBeCloseTo(0.11, 2);
+    expect(BIKE.cassette.radii[0]! * 2).toBeCloseTo(0.14, 2);
     expect(BIKE.cassette.radii[4]! * 2).toBeCloseTo(0.045, 2);
     // Steps shrink outward: the radius at each station falls.
     const pos = cassette.geometry.getAttribute('position');
@@ -608,30 +608,26 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
   it('routes the chain through the derailleur: cog top, wrap, upper jockey pulley front, lower pulley rear and bottom, then the lower run forward', () => {
     const d = BIKE.drivetrain;
     const axle = BIKE.rearAxle;
-    // The jockey pulleys: about 5 and 11.5 cm under the axle, the upper 1 cm behind it, the lower 3 cm ahead of the upper.
-    expect(axle[0] - d.upperPulley[0]).toBeGreaterThan(0.04);
-    expect(axle[0] - d.upperPulley[0]).toBeLessThan(0.06);
-    expect(axle[0] - d.lowerPulley[0]).toBeGreaterThan(0.105);
-    expect(axle[0] - d.lowerPulley[0]).toBeLessThan(0.125);
-    expect(d.upperPulley[1] - axle[1]).toBeGreaterThan(0.005);
-    expect(d.upperPulley[1] - axle[1]).toBeLessThan(0.015);
-    expect(d.upperPulley[1] - d.lowerPulley[1]).toBeGreaterThan(0.024);
-    expect(d.upperPulley[1] - d.lowerPulley[1]).toBeLessThan(0.036);
+    // Mid-gear cage hangs behind the axle, angled 21 degrees from vertical.
+    expect(axle[0] - d.upperPulley[0]).toBeCloseTo(0.095);
+    expect(axle[0] - d.lowerPulley[0]).toBeCloseTo(0.16);
+    expect(d.upperPulley[1] - axle[1]).toBeCloseTo(0.025);
+    expect(d.lowerPulley[1] - axle[1]).toBeCloseTo(0.05);
     expect(d.pulleyRadius * 2).toBeCloseTo(0.04, 2);
-    // The lower run's rear end is at the lower pulley, not at the cassette.
-    const rear = d.path[d.path.length - 2]!;
-    expect(dist(rear, d.lowerPulley)).toBeLessThan(d.pulleyRadius + 0.006);
-    expect(dist(rear, axle)).toBeGreaterThan(0.08);
     // The chain touches both pulleys, and the cog.
     const touches = (c: readonly number[], r: number): boolean =>
       d.path.some((p) => Math.abs(dist(p, c) - r) < 0.006);
     expect(touches(d.upperPulley, d.pulleyRadius)).toBe(true);
     expect(touches(d.lowerPulley, d.pulleyRadius)).toBe(true);
     expect(touches(axle, d.cogRadius)).toBe(true);
-    // The path ends at the bottom of the chainring, the lower run heading forward.
-    const end = d.path[d.path.length - 1]!;
-    expect(dist(end, BIKE.bottomBracket)).toBeCloseTo(0.1, 2);
-    expect(end[1]).toBeLessThan(rear[1]);
+    // The front wrap closes the loop; the return run reaches the ring's underside.
+    expect(d.path.at(-1)).toEqual(d.path[0]);
+    expect(
+      d.path.some(
+        (p) =>
+          p[0] < BIKE.bottomBracket[0] - 0.095 && Math.abs(p[1] - BIKE.bottomBracket[1]) < 0.04,
+      ),
+    ).toBe(true);
     const a = bike();
     expect(a.root.getObjectByName('chain')).toBeDefined();
     const cage = a.root.getObjectByName('derailleur') as Mesh;
