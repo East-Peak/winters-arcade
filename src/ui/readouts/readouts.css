@@ -1087,3 +1087,19 @@
 .touch:has(.wr-ref-status:not([hidden])):has(.bubble:not([hidden])) .wr-card {
   visibility: hidden;
 }
+
+.wr-ref-boxed {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 700 12px/16px var(--text);
+  color: var(--paper);
+  border-left: 1px solid currentColor;
+  padding-left: 10px;
+}
+.wr-is-boxed .wr-ref-heading,
+.wr-is-boxed .wr-ref-motion,
+.wr-is-boxed .wr-ref-lesson {
+  margin-right: 94px;
+}

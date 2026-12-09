@@ -1,3 +1,4 @@
+import { stepFormation, formationControl, boxedState } from './gambleBlock';
 import { courseRules, startsFinalLap } from './courseRules';
 import {
   attack,
@@ -162,6 +163,7 @@ export function createRace(
 }
 
 interface Moved {
+  blocked: boolean;
   rider: Rider;
   action: 'attack' | 'windUp' | null;
   /** Was handed a bottle this step; `boost` is whether it brought a boost (not at the carry limit). */
@@ -360,7 +362,9 @@ function moveRider(
   if (!r.isPlayer && control.cap !== undefined)
     v = Math.min(v, slowTo(r, control.cap, AI.brakeDecel));
   const road = ceilingBehind(r, race.riders, AI.contactDecel, ROAD_LOOK);
+  const unblockedSpeed = v;
   v = Math.min(v, slowTo(r, road, AI.contactDecel));
+  const blocked = v < unblockedSpeed - 1e-8;
 
   const steer = held ? clamp((ESCORT_LANE - r.d) * 2, -1, 1) : clamp(control.steer, -1, 1);
   const { speed, shoulder, roadEdge, shoulderDrag, shoulderMinSpeed } = GAME.steering;
@@ -387,6 +391,7 @@ function moveRider(
   const s = r.s + ds;
 
   return {
+    blocked,
     action,
     bottle,
     crashed,
@@ -445,7 +450,12 @@ function holdBehind(me: Rider, was: Rider, ahead: Rider): Rider {
  * (a chain unwinds from the front: the third rider is held behind the second's resolved
  * position, not its free one). See `holdBehind`.
  */
-function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: boolean): void {
+function resolveBumps(
+  riders: Rider[],
+  before: readonly Rider[],
+  playerRacing: boolean,
+  formation: readonly number[] = [],
+): void {
   const { length, width } = GAME.bump;
   // Side by side: two riders who were clear of each other across the road cannot merge
   // into the same piece of it. Both keep the line they had. Putting one rider back can
@@ -470,8 +480,9 @@ function resolveBumps(riders: Rider[], before: readonly Rider[], playerRacing: b
           // one moving across onto a player holding their line.
           // ("Steers into" = moving toward them at a real rate, not a lane-holding twitch.)
           const toward = (a.d - wasA) * Math.sign(wasB - wasA);
-          const forPlayer = playerRacing && i === 0 && toward > GAME.bump.barge * GAME.dt;
-          const yielder = forPlayer ? j : a.s < b.s ? i : j;
+          const forPlayer =
+            playerRacing && i === 0 && !formation.includes(j) && toward > GAME.bump.barge * GAME.dt;
+          const yielder = i === 0 && formation.includes(j) ? i : forPlayer ? j : a.s < b.s ? i : j;
           if (!eased.has(yielder)) {
             eased.add(yielder);
             const easing = riders[yielder] as Rider;
@@ -517,9 +528,11 @@ function fieldDecisions(
   track: Track,
   intents: IntentTable,
 ): Decision[] {
-  return race.riders.map((r, i) =>
-    i === 0 ? { control: player, brain: r.brain } : think(i, race, track, intents),
-  );
+  return race.riders.map((r, i) => {
+    if (i === 0) return { control: player, brain: r.brain };
+    const control = formationControl(race, i, track);
+    return control ? { control, brain: r.brain } : think(i, race, track, intents);
+  });
 }
 
 /**
@@ -581,10 +594,13 @@ function advance(
   const feeds = marks.feed;
   const primes = racePrimes(marks, race.wild);
 
+  if (race.refRule === 'gamble') race = { ...race, formation: stepFormation(race)! };
   const decisions = fieldDecisions(race, control, track, intents);
+  let impeded = false;
   const riders = before.map((_, i) => {
     const decision = decisions[i] as Decision;
     const moved = moveRider(race, i, decision.control, track, marks);
+    if (i === 0) impeded = moved.blocked;
     if (moved.bottle) {
       events.push({
         type: 'grab',
@@ -602,7 +618,14 @@ function advance(
       : { ...moved.rider, brain: decision.brain };
   });
   // Once the player's race is over they are just another rider on the road.
-  resolveBumps(riders, before, judged);
+  const freePlayer = riders[0]!;
+  resolveBumps(
+    riders,
+    before,
+    judged,
+    race.formation?.slots.map((s) => s.index),
+  );
+  impeded ||= riders[0]!.s < freePlayer.s - 1e-8;
 
   let { komsTaken, primesWon } = race;
   let phase: Race['phase'] = race.phase;
@@ -817,7 +840,11 @@ function advance(
   });
   const nextTime = race.time + dt;
   return {
-    ...(race.refRule === 'gamble' && { refRule: race.refRule }),
+    ...(race.refRule === 'gamble' && {
+      refRule: race.refRule,
+      formation: race.formation!,
+      ...boxedState(race, riders, impeded),
+    }),
     wind: race.wind,
     wild: race.wild,
     time: nextTime,

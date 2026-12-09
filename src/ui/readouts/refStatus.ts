@@ -4,6 +4,7 @@ import { refLayout } from './refLayout';
 import { svg } from './svg';
 
 export interface RefStatus extends RefCue {
+  readonly boxedIn?: boolean;
   readonly over: boolean;
   readonly busted: boolean;
   readonly lesson: boolean;
@@ -21,7 +22,9 @@ export function createRefStatus() {
   const motion = el('div', 'wr-ref-motion');
   const lesson = el('small', 'wr-ref-lesson', 'FREE LESSON');
   const line = el('div', 'wr-ref-line');
-  const root = el('div', 'plate wr-ref-status', heading, motion, lesson, line);
+  const boxed = el('b', 'wr-ref-boxed', 'BOXED IN');
+  boxed.hidden = true;
+  const root = el('div', 'plate wr-ref-status', heading, motion, lesson, line, boxed);
   root.hidden = true;
   let last = '';
   let observer: ResizeObserver | undefined;
@@ -32,7 +35,12 @@ export function createRefStatus() {
     const compact = stage.classList.contains('touch');
     const bar = stage.querySelector(compact ? '.wr-road' : '.hud-effort');
     if (!bar) return;
-    const box = refLayout(bounds.width, compact, bar.getBoundingClientRect().bottom - bounds.top);
+    const box = refLayout(
+      bounds.width,
+      compact,
+      bar.getBoundingClientRect().bottom - bounds.top,
+      !boxed.hidden,
+    );
     stage.style.setProperty('--ref-cue-bottom', `${box.top + box.height}px`);
     for (const [key, value] of Object.entries(box)) root.style.setProperty(key, `${value}px`);
   };
@@ -56,7 +64,10 @@ export function createRefStatus() {
       last = key;
       root.hidden = !cue;
       if (!cue) return;
+      boxed.hidden = !cue.boxedIn;
+      root.classList.toggle('wr-is-boxed', !!cue.boxedIn);
       watchLayout();
+      layout();
       const changed = root.dataset.state !== cue.state;
       if (changed) {
         root.dataset.pulse = root.dataset.pulse === 'a' ? 'b' : 'a';

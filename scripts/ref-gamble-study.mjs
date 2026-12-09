@@ -14,7 +14,7 @@ const { values, positionals } = parseArgs({
     merge: { type: 'boolean' },
     seeds: { type: 'string', default: '200' },
     shard: { type: 'string', default: '1/1' },
-    course: { type: 'string', default: 'slice' },
+    course: { type: 'string', default: 'winters' },
     out: { type: 'string' },
   },
   allowPositionals: true,
@@ -31,7 +31,7 @@ function fingerprint() {
           : [];
     });
   const paths = [
-    ...['game', 'sim', 'track', 'lab', 'data'].flatMap((d) => walk(resolve(root, 'src', d))),
+    ...['game', 'sim', 'track', 'lab', 'data', 'app'].flatMap((d) => walk(resolve(root, 'src', d))),
     resolve(root, 'package-lock.json'),
     fileURLToPath(import.meta.url),
   ].sort();
@@ -66,10 +66,16 @@ try {
       );
   } else if (values.benchmark) {
     if (positionals.length) throw Error('Unexpected arguments');
-    for (const persona of ['careless', 'cue', 'legal']) {
+    for (const persona of ['boxed', 'legal-attacker', 'camper']) {
       const start = performance.now();
       const row = study.runGambleRace({ seed: 1, course: values.course, mode: 'gamble', persona });
-      console.log(JSON.stringify({ ...row, wallSeconds: (performance.now() - start) / 1000 }));
+      console.log(
+        JSON.stringify({
+          ...row,
+          escape: { ...row.escape, samples: undefined },
+          wallSeconds: (performance.now() - start) / 1000,
+        }),
+      );
     }
     console.log('Exactly three races; timing only, no sweep or balance verdict.');
   } else {

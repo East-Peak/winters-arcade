@@ -339,25 +339,26 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
 
 ### Opt-in yellow-line gamble study
 
-`node scripts/ref-gamble-study.mjs --benchmark` times exactly three slice races,
-seed 1, gamble mode (careless, cue-following, legal). It does not run the sweep.
+`node scripts/ref-gamble-study.mjs --benchmark` times exactly three races,
+seed 1, gamble mode (boxed-in attacker, legal attacker, cue-aware camper). It does not run the sweep.
 Node 24 and the existing dependencies suffice on Linux; Vite SSR loads TypeScript,
 with no build, browser, rendering, or golden hashes. Linux execution is not yet verified.
 
 Run paired seed shards using the same source checkout:
 
 ```sh
-node scripts/ref-gamble-study.mjs --seeds 200 --shard 1/4 --course slice --out /tmp/ref-1.json
+node scripts/ref-gamble-study.mjs --seeds 200 --shard 1/4 --course winters --out /tmp/ref-1.json
 # Repeat with 2/4, 3/4, 4/4 on other workers.
 node scripts/ref-gamble-study.mjs --merge /tmp/ref-1.json /tmp/ref-2.json /tmp/ref-3.json /tmp/ref-4.json --out /tmp/ref-merged.json
 ```
 
-Each seed has six arms: classic/gamble × careless/cue/legal. Course defaults to
-`slice`; any course ID is accepted. Existing files are never overwritten. Merge
+Each seed has twelve arms: classic/gamble × careless/cue/legal/boxed/legal-attacker/camper.
+Course defaults to `winters`; any course ID is accepted. The slice has no active
+blocks (tactics are off), so use a course with tactics to measure formations. Existing files are never overwritten. Merge
 requires all seed arms, all shards, matching settings and matching source fingerprints.
-One process per shard; no worker pool. At 200 seeds this is 1,200 races per course.
+One process per shard; no worker pool. At 200 seeds this is 2,400 races per course.
 
-The three matched study riders use the same lane controller and no boosts. Every
+The three original study riders (careless/cue/legal) use the same lane controller and no boosts. Every
 10 seconds they have a 2.5-second passing opportunity. Careless ignores the moto;
 cue follows the displayed gamble rule (CLEAR and RECEDING); legal stays at 1.8 m.
 Classic/cue is a synthetic geometry-only comparison (40 m reach plus half a second
@@ -386,3 +387,43 @@ All new UI copy is placeholder: CLEAR, APPROACHING, WATCHING, AHEAD, BEHIND,
 CLOSING, RECEDING, STEADY, OVER THE LINE, BUST · YELLOW LINE, FREE LESSON,
 YELLOW LINE. Phone layout still needs visual inspection at 320 px portrait and
 844×300 landscape; browser checks were prohibited for this slice.
+
+The new `boxed`, `legal-attacker`, and `camper` riders share lane seeking, resources,
+push and normal attacks. `boxed` crosses only after BOXED IN and the displayed
+(two-second warning) CLEAR cue, launches only once laterally clear, and returns
+into an open gap after passing its original blockers. `legal-attacker` takes a real
+legal corridor or waits. `camper` initiates the same escape but stays outside until
+the cue ceases to be CLEAR. No persona gets power or contact exemptions.
+
+The second table reports occupied opportunities per race, boxed seconds per race,
+escape-and-return speed, and opportunities without a completed return (including
+waiting, held, superseded and unfinished attempts). A later distinct box starts a
+new attempt; it does not retroactively count a return for the earlier one. An opportunity is a rising BOXED IN state after at
+least 0.3 seconds unboxed; sustained boxing counts once. A successful escape has
+crossed, passed every body initially ahead within 12 m, and returned to legal tarmac
+without being held. At ten seconds after return, paired same-seed/same-mode samples
+compare progress and place against `legal-attacker`, subtracting the difference at
+the opportunity's start. Seconds are the distance advantage divided by the legal
+rider's speed at that follow-up (floor 1 m/s). Missing start/follow-up samples are
+excluded explicitly; no finish or timeout projection fills them in.
+
+Finish gain is legal minus subject time, including penalties, conditional on the
+subject having an opportunity and both actually finishing. These are paired race
+outcomes, not forced identical formations: behavior can change later traffic.
+Camper-minus-escaper uses the same seed/mode and opportunity-bearing escaper races;
+positive means timely return won. All denominators and exclusions are shown.
+Targets are 1–2 opportunities/race, 1–2 seconds OR 2–3 places per return, 1–3 seconds
+finish benefit, no camper advantage, and the existing absolute 5% crosser win cap.
+No result from a three-race timing run establishes these targets.
+
+Only gamble mode recruits five nearby field bodies during an existing block.
+Separate `GAMBLE_BLOCK` tuning uses fixed lanes, a maximum four-second assembly,
+then a 3.5-second hold counted after actual selected bodies close the lane, a
+65-second cooldown and at most two attempts per race. Failed assembly releases
+without pretending there was an opportunity. The row uses steering, push and easing,
+normal braking/contact, and suppresses player-barging yield for its members.
+BOXED IN requires actual simultaneous corridor closure and impeded progress for
+0.3 seconds. The shoulder remains available with its normal cost. Tuning is
+provisional until the sweep; opportunity frequency and payoff are not established.
+The only additional UI placeholder in this slice is **BOXED IN**. Layout geometry
+is tested at 320×568 and 844×300, but no browser inspection was run.

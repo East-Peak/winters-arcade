@@ -57,3 +57,20 @@ it('uses distinct eye shapes, arrows, and a separate lesson sub-label', () => {
   expect(view.root.textContent).toContain('↓ BEHIND · RECEDING');
   expect(view.root.querySelector<HTMLElement>('.wr-ref-lesson')?.hidden).toBe(true);
 });
+it('shows a separate BOXED IN label only while boxed, leaving the ref text intact', () => {
+  const view = createRefStatus();
+  const cue = {
+    state: 'CLEAR',
+    direction: 'AHEAD',
+    motion: 'RECEDING',
+    over: false,
+    busted: false,
+    lesson: false,
+  } as const;
+  view.update({ ...cue, boxedIn: true });
+  expect(view.root.querySelector<HTMLElement>('.wr-ref-boxed')?.hidden).toBe(false);
+  expect(view.root.querySelector('.wr-ref-boxed')?.textContent).toBe('BOXED IN');
+  expect(view.root.textContent).toContain('CLEAR');
+  view.update(cue);
+  expect(view.root.querySelector<HTMLElement>('.wr-ref-boxed')?.hidden).toBe(true);
+});

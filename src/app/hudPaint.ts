@@ -122,6 +122,7 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
               player.d,
               player.s,
             )!,
+            boxedIn: race.boxedIn === true,
             over: player.d < 0,
             busted: player.penalty.holdTimeLeft > 0 || player.penalty.disqualified,
           },

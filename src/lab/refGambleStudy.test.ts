@@ -20,7 +20,7 @@ it('partitions seeds with all paired arms together, and rejects missing/duplicat
   const all = studyJobs(4, 1, 1, 'slice');
   const a = studyJobs(4, 1, 2, 'slice');
   const b = studyJobs(4, 2, 2, 'slice');
-  expect(all).toHaveLength(24);
+  expect(all).toHaveLength(48);
   expect([...a, ...b].map((j) => JSON.stringify(j)).sort()).toEqual(
     [...all].map((j) => JSON.stringify(j)).sort(),
   );
@@ -91,8 +91,60 @@ it('merges complete paired shards and rejects a duplicated row', () => {
       time: 100,
     })),
   }));
-  expect(mergeGamble(files)).toHaveLength(12);
+  expect(mergeGamble(files)).toHaveLength(24);
   expect(() => mergeGamble([files[0]!, files[0]!])).toThrow();
   files[1]!.rows[1] = files[1]!.rows[0]!;
   expect(() => mergeGamble(files)).toThrow();
+});
+it('reports opportunity-conditioned benefits and camper comparisons without hiding excluded pairs', () => {
+  const base = {
+    seed: 1,
+    mode: 'gamble' as const,
+    eligible: 1,
+    caught: 0,
+    busts: 0,
+    dq: false,
+    win: false,
+  };
+  const metrics = {
+    opportunities: 1,
+    blockedSeconds: 2,
+    escapes: [{ at: 1, escapedAt: 4, speed: 20 }],
+    samples: [
+      { t: 1, s: 100, v: 10, place: 8 },
+      { t: 14, s: 250, v: 10, place: 3 },
+    ],
+  };
+  const rows = summarizeGamble([
+    { ...base, persona: 'boxed', time: 98, escape: metrics },
+    { ...base, persona: 'camper', time: 99, escape: metrics },
+    {
+      ...base,
+      persona: 'legal-attacker',
+      time: 100,
+      escape: {
+        ...metrics,
+        escapes: [],
+        samples: [
+          { t: 1, s: 90, v: 10, place: 9 },
+          { t: 14, s: 220, v: 10, place: 6 },
+        ],
+      },
+    },
+    { ...base, seed: 2, persona: 'boxed', time: null, dq: true, escape: metrics },
+  ]);
+  expect(rows[0]).toMatchObject({
+    opportunitiesPerRace: 1,
+    nonReturns: 0,
+    blockedSeconds: 2,
+    escapeSeconds: 2,
+    escapePlaces: 2,
+    escapePairs: 1,
+    excludedEscapes: 1,
+    opportunityGain: 2,
+    opportunityPairs: 1,
+    excludedOpportunityPairs: 1,
+    camperMinusEscaper: 1,
+    camperGate: 'PASS',
+  });
 });

@@ -23,3 +23,22 @@ it.each([
       }
   },
 );
+it.each([
+  [320, 568, 116],
+  [844, 300, 62],
+])('fits the boxed cue at %s × %s', (w, h, bar) => {
+  const box = refLayout(w!, true, bar!, true);
+  expect(box.width).toBe(286);
+  expect(box.left).toBeGreaterThanOrEqual(0);
+  expect(box.left + box.width).toBeLessThanOrEqual(w!);
+  for (const hand of ['left', 'right'] as const) {
+    const c = touchLayout(w!, h!, { top: 0, left: 0, right: 0, bottom: 0 }, hand);
+    for (const r of [c.steer, c.push, c.ease, c.action])
+      expect(
+        box.left + box.width <= r.l ||
+          box.left >= r.r ||
+          box.top + box.height <= r.t ||
+          box.top >= r.b,
+      ).toBe(true);
+  }
+});
