@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "id": "bariani",
+  "units": "miles",
+  "race": { "date": "03-14", "hours": [8, 14] },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "the 2023 and 2024 organizer flyers (USA Cycling hosted PDFs, identical turn list), read 2026-12-08",
+    "calendar": "https://ncnca.org/event/sgw-bariani-road-race-4/ (date, 2027 listing) and https://www.bikereg.com/bariani-road-race (registration link, as linked on the NCNCA page), read 2026-12-08",
+    "lore": "rider reports (2014, 2024, 2025) on the team blog, summarized 2026-12-08",
+    "gpx-heights": "heights and turns read from route.gpx, checked 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 20.21,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Bariani Olive Oil facility on County Road 16",
+    "at": 0,
+    "source": "flyer",
+    "note": "The exact start and finish line position is not found; the file's first point is a placeholder on County Road 16 between County Road 90A and Road 90B."
+  },
+  "finish": {
+    "name": "Bariani Olive Oil facility on County Road 16",
+    "at": 20.21,
+    "source": "flyer",
+    "note": "The lap returns to the facility; the finish is the lap line. Riders describe a long straight finish into a headwind; the exact line position is unconfirmed."
+  },
+  "feedZone": {
+    "name": "Neutral feed (position unconfirmed)",
+    "at": 17.6,
+    "source": "gpx-heights",
+    "note": "No feed zone is mentioned by the flyers or the reports. The course file needs one, so this stands at the foot of the kicker as a placeholder. Not confirmed."
+  },
+  "sections": [
+    {
+      "id": "county-road-16-and-90a",
+      "name": "County Road 16 west and County Road 90A south",
+      "from": 0,
+      "to": 2.47,
+      "kind": "false-flat",
+      "source": "flyer",
+      "note": "The first left turn is where riders say the echelons form. The file falls about 55 ft over these 2.5 mi."
+    },
+    {
+      "id": "county-roads-19-to-88",
+      "name": "County Roads 19, 88A, 17 and 88",
+      "from": 2.47,
+      "to": 5.78,
+      "kind": "rolling",
+      "source": "flyer"
+    },
+    {
+      "id": "county-road-87",
+      "name": "County Road 16 west and County Road 87 north",
+      "from": 5.78,
+      "to": 8.79,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "county-road-14",
+      "name": "County Road 14 east, the exposed north stretch",
+      "from": 8.79,
+      "to": 12.28,
+      "kind": "rolling",
+      "source": "lore",
+      "note": "Riders describe a long exposed stretch with a crosswind and no shelter."
+    },
+    {
+      "id": "road-14-and-13",
+      "name": "Road 14 and Road 13 east",
+      "from": 12.28,
+      "to": 15.36,
+      "kind": "descent",
+      "source": "gpx-heights",
+      "note": "The file falls about 125 ft over 3 mi, to the lowest point of the lap."
+    },
+    {
+      "id": "road-92b",
+      "name": "Road 92B south",
+      "from": 15.36,
+      "to": 17.75,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "kicker",
+      "name": "The kicker",
+      "from": 17.75,
+      "to": 18.52,
+      "kind": "kicker",
+      "source": "lore",
+      "note": "Reports place a short hill about 1 mi, or about 3 km, before the finish. The file rises about 110 ft from 17.75 to 18.52 mi, about 1.7 mi from the line."
+    },
+    {
+      "id": "road-15b-to-the-line",
+      "name": "Road 15B, Road 90B and County Road 16 to the line",
+      "from": 18.52,
+      "to": 20.21,
+      "kind": "rolling",
+      "source": "flyer"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "kicker",
+      "name": "The kicker",
+      "rank": "kicker",
+      "foot": 17.75,
+      "summit": 18.52,
+      "main": true,
+      "source": "lore",
+      "note": "There is no named climb. Reports give one short kicker before the finish; its place is taken from the file's rise."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "olive-oil-facility",
+      "name": "Bariani Olive Oil facility",
+      "at": 0,
+      "source": "flyer"
+    }
+  ],
+  "junctions": [
+    {
+      "id": "county-road-90a",
+      "name": "Left onto County Road 90A",
+      "at": 0.22,
+      "source": "flyer",
+      "note": "The flyer calls it County Road 90; the map names it County Road 90A. Turn handedness measured from the file."
+    },
+    { "id": "county-road-19", "name": "Right onto County Road 19", "at": 2.47, "source": "flyer" },
+    {
+      "id": "county-road-88a",
+      "name": "Right onto County Road 88A",
+      "at": 4.13,
+      "source": "flyer"
+    },
+    { "id": "county-road-17", "name": "Left onto County Road 17", "at": 4.75, "source": "flyer" },
+    { "id": "county-road-88", "name": "Right onto County Road 88", "at": 4.88, "source": "flyer" },
+    { "id": "county-road-16", "name": "Left onto County Road 16", "at": 5.78, "source": "flyer" },
+    { "id": "county-road-87", "name": "Right onto County Road 87", "at": 6.79, "source": "flyer" },
+    { "id": "county-road-14", "name": "Right onto County Road 14", "at": 8.79, "source": "flyer" },
+    {
+      "id": "road-92b",
+      "name": "Right onto Road 92B",
+      "at": 15.36,
+      "source": "flyer",
+      "note": "The flyer calls it County Road 92B."
+    },
+    {
+      "id": "road-15b",
+      "name": "Right onto Road 15B",
+      "at": 18.52,
+      "source": "flyer",
+      "note": "The flyer calls it County Road 16; the map names it Road 15B."
+    },
+    { "id": "road-90b", "name": "Left onto Road 90B", "at": 19.5, "source": "flyer" },
+    {
+      "id": "county-road-16-home",
+      "name": "Right onto County Road 16, back to the facility",
+      "at": 19.98,
+      "source": "flyer"
+    }
+  ],
+  "event": {
+    "name": "Bariani Road Race",
+    "promoter": "Sacramento Golden Wheelmen",
+    "place": "Zamora, CA",
+    "since": "",
+    "link": "https://www.bikereg.com/bariani-road-race",
+    "source": "calendar"
+  },
+  "overrides": []
+}

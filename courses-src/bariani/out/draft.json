@@ -1,0 +1,474 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "a30bb6893fee381a95a77867f02fde392498d5ea3a178c076786696a5dd77443",
+    "courseSha256": "6882bac6990303256662cd160e8662c49c318b442869f60a4f0f458758f381b6"
+  },
+  "id": "bariani",
+  "event": {
+    "name": "Bariani Road Race",
+    "promoter": "Sacramento Golden Wheelmen",
+    "place": "Zamora, CA",
+    "since": "",
+    "link": "https://www.bikereg.com/bariani-road-race"
+  },
+  "direction": "clockwise",
+  "lapRealM": 32529,
+  "lapGameM": 4680,
+  "sectors": [
+    {
+      "name": "county-road-16-and-90a",
+      "gameStart": 0,
+      "gameEnd": 490,
+      "realStartM": 0,
+      "realEndM": 3976,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "county-roads-19-to-88",
+      "gameStart": 490,
+      "gameEnd": 1150,
+      "realStartM": 3976,
+      "realEndM": 9303,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "county-road-87",
+      "gameStart": 1150,
+      "gameEnd": 1750,
+      "realStartM": 9303,
+      "realEndM": 14148,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "county-road-14",
+      "gameStart": 1750,
+      "gameEnd": 2440,
+      "realStartM": 14148,
+      "realEndM": 19765,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "road-14-and-13",
+      "gameStart": 2440,
+      "gameEnd": 3730,
+      "realStartM": 19765,
+      "realEndM": 24723,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "road-92b",
+      "gameStart": 3730,
+      "gameEnd": 4200,
+      "realStartM": 24723,
+      "realEndM": 28570,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "kicker",
+      "gameStart": 4200,
+      "gameEnd": 4350,
+      "realStartM": 28570,
+      "realEndM": 29809,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 2.8,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "road-15b-to-the-line",
+      "gameStart": 4350,
+      "gameEnd": 4680,
+      "realStartM": 29809,
+      "realEndM": 32529,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "lengthened": [],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 530,
+      "to": 630
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 870,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 1220
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1460,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2060,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 2660,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 3260,
+      "d": 0.3
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3870,
+      "handUp": 4020,
+      "end": 4170
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 4280
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 4350,
+      "label": "KOM · THE KICKER"
+    },
+    {
+      "kind": "pad",
+      "id": "pad-climb",
+      "from": 4410,
+      "to": 4510
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 4680
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "county-road-16-and-90a",
+      "name": "County Road 16 west and County Road 90A south",
+      "kind": "false-flat"
+    },
+    {
+      "id": "county-roads-19-to-88",
+      "name": "County Roads 19, 88A, 17 and 88",
+      "kind": "rolling"
+    },
+    {
+      "id": "county-road-87",
+      "name": "County Road 16 west and County Road 87 north",
+      "kind": "false-flat"
+    },
+    {
+      "id": "county-road-14",
+      "name": "County Road 14 east, the exposed north stretch",
+      "kind": "rolling"
+    },
+    {
+      "id": "road-14-and-13",
+      "name": "Road 14 and Road 13 east",
+      "kind": "descent"
+    },
+    {
+      "id": "road-92b",
+      "name": "Road 92B south",
+      "kind": "false-flat"
+    },
+    {
+      "id": "kicker",
+      "name": "The kicker",
+      "kind": "kicker"
+    },
+    {
+      "id": "road-15b-to-the-line",
+      "name": "Road 15B, Road 90B and County Road 16 to the line",
+      "kind": "rolling"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "kicker",
+      "name": "The kicker",
+      "footM": 28569.507669470557,
+      "summitM": 29808.86095992083
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "olive-oil-facility",
+      "name": "Bariani Olive Oil facility",
+      "realM": 0
+    }
+  ],
+  "metresPerMile": 1609.5497278574962,
+  "skipped": [
+    "prime: room for 1 of 2 in the rolling stretches"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 32529,
+    "gameM": 4680,
+    "lapLineGameM": 4680
+  },
+  "corners": [
+    {
+      "realM": 400,
+      "gameM": 49,
+      "turnDeg": -58
+    },
+    {
+      "realM": 4000,
+      "gameM": 493,
+      "turnDeg": 126
+    },
+    {
+      "realM": 6700,
+      "gameM": 827,
+      "turnDeg": 71
+    },
+    {
+      "realM": 7700,
+      "gameM": 951,
+      "turnDeg": -92
+    },
+    {
+      "realM": 7900,
+      "gameM": 976,
+      "turnDeg": 91
+    },
+    {
+      "realM": 9400,
+      "gameM": 1162,
+      "turnDeg": -91
+    },
+    {
+      "realM": 11000,
+      "gameM": 1360,
+      "turnDeg": 90
+    },
+    {
+      "realM": 14200,
+      "gameM": 1756,
+      "turnDeg": 91
+    },
+    {
+      "realM": 17300,
+      "gameM": 2137,
+      "turnDeg": 74
+    },
+    {
+      "realM": 24800,
+      "gameM": 3739,
+      "turnDeg": 89
+    },
+    {
+      "realM": 29900,
+      "gameM": 4361,
+      "turnDeg": 83
+    },
+    {
+      "realM": 31400,
+      "gameM": 4543,
+      "turnDeg": -90
+    },
+    {
+      "realM": 32200,
+      "gameM": 4640,
+      "turnDeg": 91
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 32529,
+      "gameM": 4680
+    },
+    "feed": {
+      "realM": 28328.075210291936,
+      "gameM": 4170
+    },
+    "section:county-road-16-and-90a:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:county-road-16-and-90a:end": {
+      "realM": 3975.587827808016,
+      "gameM": 490
+    },
+    "section:county-roads-19-to-88:start": {
+      "realM": 3975.587827808016,
+      "gameM": 490
+    },
+    "section:county-roads-19-to-88:end": {
+      "realM": 9303.197427016328,
+      "gameM": 1150
+    },
+    "section:county-road-87:start": {
+      "realM": 9303.197427016328,
+      "gameM": 1150
+    },
+    "section:county-road-87:end": {
+      "realM": 14147.942107867391,
+      "gameM": 1750
+    },
+    "section:county-road-14:start": {
+      "realM": 14147.942107867391,
+      "gameM": 1750
+    },
+    "section:county-road-14:end": {
+      "realM": 19765.270658090052,
+      "gameM": 2440
+    },
+    "section:road-14-and-13:start": {
+      "realM": 19765.270658090052,
+      "gameM": 2440
+    },
+    "section:road-14-and-13:end": {
+      "realM": 24722.683819891143,
+      "gameM": 3730
+    },
+    "section:road-92b:start": {
+      "realM": 24722.683819891143,
+      "gameM": 3730
+    },
+    "section:road-92b:end": {
+      "realM": 28569.507669470557,
+      "gameM": 4200
+    },
+    "section:kicker:start": {
+      "realM": 28569.507669470557,
+      "gameM": 4200
+    },
+    "section:kicker:end": {
+      "realM": 29808.86095992083,
+      "gameM": 4350
+    },
+    "section:road-15b-to-the-line:start": {
+      "realM": 29808.86095992083,
+      "gameM": 4350
+    },
+    "section:road-15b-to-the-line:end": {
+      "realM": 32529,
+      "gameM": 4680
+    },
+    "climb:kicker:foot": {
+      "realM": 28569.507669470557,
+      "gameM": 4200
+    },
+    "climb:kicker:summit": {
+      "realM": 29808.86095992083,
+      "gameM": 4350
+    },
+    "landmark:olive-oil-facility": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "junction:county-road-90a": {
+      "realM": 354.1009401286492,
+      "gameM": 44
+    },
+    "junction:county-road-19": {
+      "realM": 3975.587827808016,
+      "gameM": 490
+    },
+    "junction:county-road-88a": {
+      "realM": 6647.44037605146,
+      "gameM": 821
+    },
+    "junction:county-road-17": {
+      "realM": 7645.361207323107,
+      "gameM": 945
+    },
+    "junction:county-road-88": {
+      "realM": 7854.602671944582,
+      "gameM": 971
+    },
+    "junction:county-road-16": {
+      "realM": 9303.197427016328,
+      "gameM": 1150
+    },
+    "junction:county-road-87": {
+      "realM": 10928.8426521524,
+      "gameM": 1351
+    },
+    "junction:county-road-14": {
+      "realM": 14147.942107867391,
+      "gameM": 1750
+    },
+    "junction:road-92b": {
+      "realM": 24722.683819891143,
+      "gameM": 3730
+    },
+    "junction:road-15b": {
+      "realM": 29808.86095992083,
+      "gameM": 4350
+    },
+    "junction:road-90b": {
+      "realM": 31386.219693221177,
+      "gameM": 4541
+    },
+    "junction:county-road-16-home": {
+      "realM": 32158.803562592777,
+      "gameM": 4635
+    }
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "df537c48a63b4df168d17aca4af62a668daa5d8b22c2ffdb99c926905900a7e8",
+    "courseSha256": "49469c9a9df04b5fb4ec3031401a0e64296a1ae60e34743d08e0d1004376794d"
+  },
+  "id": "snelling",
+  "event": {
+    "name": "Snelling Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Snelling, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_7f829624fd8d4a6583d39d0c398b3a85.pdf"
+  },
+  "direction": "clockwise",
+  "lapRealM": 19270,
+  "lapGameM": 3040,
+  "sectors": [
+    {
+      "name": "keyes-road-west",
+      "gameStart": 0,
+      "gameEnd": 450,
+      "realStartM": 0,
+      "realEndM": 3670,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cox-ferry-descent",
+      "gameStart": 450,
+      "gameEnd": 960,
+      "realStartM": 3670,
+      "realEndM": 5635,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "keyes-road-northwest",
+      "gameStart": 960,
+      "gameEnd": 1290,
+      "realStartM": 5635,
+      "realEndM": 8339,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "olsen-road",
+      "gameStart": 1290,
+      "gameEnd": 1680,
+      "realStartM": 8339,
+      "realEndM": 11510,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "los-cerritos-descent",
+      "gameStart": 1680,
+      "gameEnd": 2350,
+      "realStartM": 11510,
+      "realEndM": 14086,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "los-cerritos-rollers",
+      "gameStart": 2350,
+      "gameEnd": 2540,
+      "realStartM": 14086,
+      "realEndM": 15600,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "figmond-avenue",
+      "gameStart": 2540,
+      "gameEnd": 2940,
+      "realStartM": 15600,
+      "realEndM": 18884,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "fields-road-finish",
+      "gameStart": 2940,
+      "gameEnd": 3040,
+      "realStartM": 18884,
+      "realEndM": 19270,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "lengthened": [],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 635,
+      "handUp": 785,
+      "end": 935
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 980,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 1340
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1500,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2060,
+      "d": 0.3
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 2640
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 2640
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 3040
+    }
+  ],
+  "water": [],
+  "sections": [
+    {
+      "id": "keyes-road-west",
+      "name": "Fields Road and Keyes Road west",
+      "kind": "rolling"
+    },
+    {
+      "id": "cox-ferry-descent",
+      "name": "Keyes Road past Cox Ferry Road",
+      "kind": "descent"
+    },
+    {
+      "id": "keyes-road-northwest",
+      "name": "Keyes Road to the Olsen Road corner",
+      "kind": "rolling"
+    },
+    {
+      "id": "olsen-road",
+      "name": "Olsen Road northeast",
+      "kind": "false-flat"
+    },
+    {
+      "id": "los-cerritos-descent",
+      "name": "Los Cerritos Road southeast",
+      "kind": "descent"
+    },
+    {
+      "id": "los-cerritos-rollers",
+      "name": "Los Cerritos Road rollers",
+      "kind": "rolling"
+    },
+    {
+      "id": "figmond-avenue",
+      "name": "Figmond Avenue east",
+      "kind": "rolling"
+    },
+    {
+      "id": "fields-road-finish",
+      "name": "Fields Road to the line",
+      "kind": "false-flat"
+    }
+  ],
+  "climbs": [],
+  "landmarks": [
+    {
+      "id": "cox-ferry-road",
+      "name": "Cox Ferry Road crossing",
+      "realM": 3928.0534670008356
+    }
+  ],
+  "metresPerMile": 1609.857978279031,
+  "skipped": [
+    "Pad 1: no clear 100 m within 300 m of 2450"
+  ],
+  "notes": [],
+  "finish": {
+    "realM": 19270,
+    "gameM": 3040,
+    "lapLineGameM": 3040
+  },
+  "corners": [
+    {
+      "realM": 500,
+      "gameM": 61,
+      "turnDeg": 89
+    },
+    {
+      "realM": 5300,
+      "gameM": 873,
+      "turnDeg": 90
+    },
+    {
+      "realM": 6800,
+      "gameM": 1102,
+      "turnDeg": 61
+    },
+    {
+      "realM": 7400,
+      "gameM": 1175,
+      "turnDeg": -70
+    },
+    {
+      "realM": 7600,
+      "gameM": 1200,
+      "turnDeg": 84
+    },
+    {
+      "realM": 8500,
+      "gameM": 1310,
+      "turnDeg": 50
+    },
+    {
+      "realM": 11500,
+      "gameM": 1679,
+      "turnDeg": 97
+    },
+    {
+      "realM": 14800,
+      "gameM": 2440,
+      "turnDeg": 63
+    },
+    {
+      "realM": 15600,
+      "gameM": 2540,
+      "turnDeg": -92
+    },
+    {
+      "realM": 18900,
+      "gameM": 2944,
+      "turnDeg": 91
+    }
+  ],
+  "anchors": {
+    "start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "finish": {
+      "realM": 19270,
+      "gameM": 3040
+    },
+    "feed": {
+      "realM": 5537.911445279867,
+      "gameM": 935
+    },
+    "section:keyes-road-west:start": {
+      "realM": 0,
+      "gameM": 0
+    },
+    "section:keyes-road-west:end": {
+      "realM": 3670.4761904761904,
+      "gameM": 450
+    },
+    "section:cox-ferry-descent:start": {
+      "realM": 3670.4761904761904,
+      "gameM": 450
+    },
+    "section:cox-ferry-descent:end": {
+      "realM": 5634.502923976608,
+      "gameM": 960
+    },
+    "section:keyes-road-northwest:start": {
+      "realM": 5634.502923976608,
+      "gameM": 960
+    },
+    "section:keyes-road-northwest:end": {
+      "realM": 8339.06432748538,
+      "gameM": 1290
+    },
+    "section:olsen-road:start": {
+      "realM": 8339.06432748538,
+      "gameM": 1290
+    },
+    "section:olsen-road:end": {
+      "realM": 11510.484544695071,
+      "gameM": 1680
+    },
+    "section:los-cerritos-descent:start": {
+      "realM": 11510.484544695071,
+      "gameM": 1680
+    },
+    "section:los-cerritos-descent:end": {
+      "realM": 14086.25730994152,
+      "gameM": 2350
+    },
+    "section:los-cerritos-rollers:start": {
+      "realM": 14086.25730994152,
+      "gameM": 2350
+    },
+    "section:los-cerritos-rollers:end": {
+      "realM": 15599.52380952381,
+      "gameM": 2540
+    },
+    "section:figmond-avenue:start": {
+      "realM": 15599.52380952381,
+      "gameM": 2540
+    },
+    "section:figmond-avenue:end": {
+      "realM": 18883.634085213034,
+      "gameM": 2940
+    },
+    "section:fields-road-finish:start": {
+      "realM": 18883.634085213034,
+      "gameM": 2940
+    },
+    "section:fields-road-finish:end": {
+      "realM": 19270,
+      "gameM": 3040
+    },
+    "landmark:cox-ferry-road": {
+      "realM": 3928.0534670008356,
+      "gameM": 517
+    },
+    "junction:keyes-road": {
+      "realM": 402.46449456975773,
+      "gameM": 49
+    },
+    "junction:olsen-road": {
+      "realM": 8339.06432748538,
+      "gameM": 1290
+    },
+    "junction:los-cerritos-road": {
+      "realM": 11510.484544695071,
+      "gameM": 1680
+    },
+    "junction:figmond-avenue": {
+      "realM": 15599.52380952381,
+      "gameM": 2540
+    },
+    "junction:fields-road": {
+      "realM": 18883.634085213034,
+      "gameM": 2940
+    }
+  }
+}

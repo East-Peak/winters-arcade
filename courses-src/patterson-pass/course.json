@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "id": "patterson-pass",
+  "units": "miles",
+  "race": { "date": "08-01", "hours": [8, 14] },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "the organizer's 2026 flyer as quoted in the research notes, read 2026-12-08",
+    "lore": "rider reports (2014, 2016, 2022, 2023) and ride pages, summarized 2026-12-08",
+    "calendar": "https://ncnca.org/event/patterson-pass-road-race-6/ (2027 listing; no registration page published), read 2026-12-08",
+    "gpx-heights": "heights and turns read from route.gpx, checked 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 24.39,
+    "direction": "clockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Patterson Pass Road at Midway Road",
+    "at": 0,
+    "source": "flyer",
+    "note": "The start and registration stand in front of an electrical substation (2014 report)."
+  },
+  "finish": {
+    "name": "Top of the Midway Road hill",
+    "at": 23.1,
+    "source": "flyer",
+    "note": "The flyer puts the line on Midway at the top of the hill, a half mile north of registration. The file crests at 23.1 mi, 1.3 mi from the lap line, so the half mile does not match the file; the crest is used. Unconfirmed."
+  },
+  "feedZone": {
+    "name": "Patterson Pass Road, two miles west of registration",
+    "at": 2.0,
+    "source": "flyer",
+    "note": "Neutral water; riders place it where the climb starts to pitch up."
+  },
+  "sections": [
+    {
+      "id": "midway-start",
+      "name": "Start and Patterson Pass Road",
+      "from": 0,
+      "to": 0.5,
+      "kind": "rolling",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "patterson-pass-climb",
+      "name": "Patterson Pass climb",
+      "from": 0.5,
+      "to": 4.99,
+      "kind": "climb",
+      "source": "lore",
+      "note": "The file climbs from 384 ft to 1,602 ft, about 5 percent. Reports give 4 to 4.8 mi and 1,100 to 1,800 ft."
+    },
+    {
+      "id": "west-descent",
+      "name": "Fast descent west from the pass",
+      "from": 4.99,
+      "to": 9.0,
+      "kind": "descent",
+      "source": "lore",
+      "note": "Reports call it a fast, non-technical descent. The file falls about 985 ft over 4 mi."
+    },
+    {
+      "id": "flynn-approach",
+      "name": "Right turn north and the run to Flynn Road",
+      "from": 9.0,
+      "to": 10.73,
+      "kind": "rolling",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "flynn-climb",
+      "name": "Flynn Road climb",
+      "from": 10.73,
+      "to": 13.5,
+      "kind": "climb",
+      "source": "lore",
+      "note": "The file climbs about 420 ft over 2.75 mi, steepest in the first half. Reports give 2 to 3.7 mi and about 500 ft."
+    },
+    {
+      "id": "carroll-descent",
+      "name": "Top of Flynn and the descent toward Carroll Road",
+      "from": 13.5,
+      "to": 14.67,
+      "kind": "descent",
+      "source": "lore",
+      "note": "The file falls about 290 ft in 1.2 mi, with grades near 10 percent on the steepest stretch."
+    },
+    {
+      "id": "altamont-pass-road",
+      "name": "Carroll Road and Altamont Pass Road",
+      "from": 14.67,
+      "to": 16.5,
+      "kind": "rolling",
+      "source": "lore",
+      "note": "A lumpy stretch around the Interstate 580 crossing."
+    },
+    {
+      "id": "grant-line-road",
+      "name": "Grant Line Road east, the tailwind run",
+      "from": 16.5,
+      "to": 21.48,
+      "kind": "false-flat",
+      "source": "lore",
+      "note": "Reports give a fast tailwind section of about 6 mi at about 37 mph. The file falls about 480 ft over 5 mi."
+    },
+    {
+      "id": "midway-flat",
+      "name": "Midway Road south",
+      "from": 21.48,
+      "to": 22.0,
+      "kind": "rolling",
+      "source": "flyer"
+    },
+    {
+      "id": "midway-climb",
+      "name": "Midway Road climb to the line",
+      "from": 22.0,
+      "to": 23.1,
+      "kind": "climb",
+      "source": "lore",
+      "note": "Reports give a mile-long kicker of about 200 ft, or 0.8 mi; the file rises 187 ft in 1 mi from 22.0 to 23.0 mi and crests at 23.1."
+    },
+    {
+      "id": "midway-home",
+      "name": "Past the line down Midway Road",
+      "from": 23.1,
+      "to": 24.39,
+      "kind": "descent",
+      "source": "gpx-heights",
+      "note": "The file falls about 100 ft to the lap line."
+    }
+  ],
+  "climbs": [
+    {
+      "id": "patterson-pass-climb",
+      "name": "Patterson Pass",
+      "rank": "decisive",
+      "foot": 0.5,
+      "summit": 4.99,
+      "main": true,
+      "source": "lore",
+      "note": "Riders say the race splits here, in heat and wind; windmills and a power-line yard stand at the top (2014 report)."
+    },
+    {
+      "id": "flynn-climb",
+      "name": "Flynn Road",
+      "rank": "named",
+      "foot": 10.73,
+      "summit": 13.5,
+      "source": "lore",
+      "note": "Reports say attacks come on Flynn. Foot and top read from the file."
+    },
+    {
+      "id": "midway-climb",
+      "name": "The finish climb",
+      "rank": "named",
+      "foot": 22.0,
+      "summit": 23.1,
+      "source": "lore",
+      "note": "No name is given; a generic label. The finish stands at its top."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "substation",
+      "name": "Electrical substation at the start",
+      "at": 0,
+      "source": "lore"
+    },
+    {
+      "id": "wind-farm-summit",
+      "name": "Wind turbines at the top of Patterson Pass",
+      "at": 4.99,
+      "source": "lore"
+    }
+  ],
+  "junctions": [
+    {
+      "id": "flynn-road",
+      "name": "Right turn north toward Flynn Road",
+      "at": 9.0,
+      "source": "lore",
+      "note": "Placed at the file's right turn at 9.0 mi; the research notes put the Flynn junction near 7.8 mi (37.694, -121.676), where the file does not turn."
+    },
+    {
+      "id": "flynn-top",
+      "name": "Tight turn at the top of Flynn",
+      "at": 13.48,
+      "source": "lore",
+      "note": "Reports describe a tight left needing hard braking, with gravel at the edge. The file measures a reversal of about 180 degrees to the right at its recipe waypoint, which may be a routing artifact."
+    },
+    {
+      "id": "altamont-pass-road",
+      "name": "Right onto Altamont Pass Road",
+      "at": 14.67,
+      "source": "lore"
+    },
+    {
+      "id": "midway-road",
+      "name": "Right onto Midway Road, south",
+      "at": 21.48,
+      "source": "flyer"
+    }
+  ],
+  "event": {
+    "name": "Patterson Pass Road Race",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Tracy, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/patterson-pass-road-race-6/",
+    "source": "calendar"
+  },
+  "overrides": []
+}

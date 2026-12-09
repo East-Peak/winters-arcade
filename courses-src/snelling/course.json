@@ -5,7 +5,9 @@
   "race": { "date": "02-27", "hours": [8, 14] },
   "sources": {
     "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
-    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_7f829624fd8d4a6583d39d0c398b3a85.pdf, read 2026-12-08"
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_7f829624fd8d4a6583d39d0c398b3a85.pdf, read 2026-12-08",
+    "lore": "the organizer's flyer and rider reports (2008, 2025), summarized 2026-12-08",
+    "gpx-heights": "heights and turns read from route.gpx, checked 2026-12-09"
   },
   "route": {
     "file": "route.gpx",
@@ -15,11 +17,145 @@
     "closed": true,
     "source": "gpx"
   },
+  "start": {
+    "name": "Finish line on Fields Road",
+    "at": 0,
+    "source": "flyer",
+    "note": "The file starts on the finish line, a quarter mile north of Keyes Road. Where the real start line stands is not given; the lap line is used."
+  },
+  "finish": {
+    "name": "Fields Road, a quarter mile north of Keyes Road",
+    "at": 11.97,
+    "source": "flyer",
+    "note": "The flyer puts the finish on Fields Road a quarter mile north of Keyes Road. The file starts and ends there, so the finish is the lap line."
+  },
+  "feedZone": {
+    "name": "Keyes Road, one mile west of Cox Ferry Road",
+    "at": 3.44,
+    "source": "flyer",
+    "note": "The flyer says neutral feeding on Keyes one mile west of Cox Ferry; at the time of the notes the organizer was still working on it."
+  },
+  "sections": [
+    {
+      "id": "keyes-road-west",
+      "name": "Fields Road and Keyes Road west",
+      "from": 0,
+      "to": 2.28,
+      "kind": "rolling",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "cox-ferry-descent",
+      "name": "Keyes Road past Cox Ferry Road",
+      "from": 2.28,
+      "to": 3.5,
+      "kind": "descent",
+      "source": "gpx-heights",
+      "note": "The file falls about 75 ft here, from 276 ft to 200 ft."
+    },
+    {
+      "id": "keyes-road-northwest",
+      "name": "Keyes Road to the Olsen Road corner",
+      "from": 3.5,
+      "to": 5.18,
+      "kind": "rolling",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "olsen-road",
+      "name": "Olsen Road northeast",
+      "from": 5.18,
+      "to": 7.15,
+      "kind": "false-flat",
+      "source": "gpx-heights",
+      "note": "A steady gain of about 60 ft in two miles, under one percent."
+    },
+    {
+      "id": "los-cerritos-descent",
+      "name": "Los Cerritos Road southeast",
+      "from": 7.15,
+      "to": 8.75,
+      "kind": "descent",
+      "source": "gpx-heights",
+      "note": "The file falls about 85 ft from 301 ft to 216 ft."
+    },
+    {
+      "id": "los-cerritos-rollers",
+      "name": "Los Cerritos Road rollers",
+      "from": 8.75,
+      "to": 9.69,
+      "kind": "rolling",
+      "source": "gpx-heights",
+      "note": "The organizer says several small hills; the file shows one short rise of about 55 ft at 8.9 miles, then flat."
+    },
+    {
+      "id": "figmond-avenue",
+      "name": "Figmond Avenue east",
+      "from": 9.69,
+      "to": 11.73,
+      "kind": "rolling",
+      "source": "gpx-heights"
+    },
+    {
+      "id": "fields-road-finish",
+      "name": "Fields Road to the line",
+      "from": 11.73,
+      "to": 11.97,
+      "kind": "false-flat",
+      "source": "gpx-heights",
+      "note": "A rider's 2008 report has about 400 m of slight climb after the sharp right; the file gains about 16 ft in 0.24 mi."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [
+    {
+      "id": "cox-ferry-road",
+      "name": "Cox Ferry Road crossing",
+      "at": 2.44,
+      "source": "flyer"
+    }
+  ],
+  "junctions": [
+    {
+      "id": "keyes-road",
+      "name": "Right onto Keyes Road",
+      "at": 0.25,
+      "source": "flyer",
+      "note": "Turn handedness measured from the file; the flyer's map arrows run clockwise."
+    },
+    {
+      "id": "olsen-road",
+      "name": "Right onto Olsen Road",
+      "at": 5.18,
+      "source": "flyer"
+    },
+    {
+      "id": "los-cerritos-road",
+      "name": "Right onto Los Cerritos Road",
+      "at": 7.15,
+      "source": "flyer"
+    },
+    {
+      "id": "figmond-avenue",
+      "name": "Left onto Figmond Avenue",
+      "at": 9.69,
+      "source": "flyer"
+    },
+    {
+      "id": "fields-road",
+      "name": "Right onto Fields Road, the final corner",
+      "at": 11.73,
+      "source": "flyer"
+    }
+  ],
   "event": {
     "name": "Snelling Road Race",
     "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
     "place": "Snelling, CA",
     "link": "https://www.velopromo.com/_files/ugd/eb74ca_7f829624fd8d4a6583d39d0c398b3a85.pdf",
+    "since": "",
     "source": "flyer"
-  }
+  },
+  "overrides": []
 }

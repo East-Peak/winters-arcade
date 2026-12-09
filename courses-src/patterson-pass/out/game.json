@@ -1,0 +1,262 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "03ac4bfecc81769ef730f9734e5f340fa5423c7fa52c27aae0f2d64e1ebd8b5d",
+    "courseSha256": "0c90e1e0a2ffec0e555b63023502e7518926a30cbbc0bd370ce3fc81000268fd"
+  },
+  "id": "patterson-pass",
+  "about": {
+    "event": "Patterson Pass Road Race",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Tracy, CA",
+    "since": "",
+    "link": "https://ncnca.org/event/patterson-pass-road-race-6/",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Patterson Pass Road Race · Tracy, CA",
+  "blurb": "The finish climb to the line. Put on by Velo Promo, Tracy, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "THE FINISH CLIMB",
+    "facts": "1.1 MI · FINISH"
+  },
+  "sectors": [
+    {
+      "name": "midway-start",
+      "gameStart": 0,
+      "gameEnd": 100,
+      "realStartM": 0,
+      "realEndM": 804,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "patterson-pass-climb",
+      "gameStart": 100,
+      "gameEnd": 970,
+      "realStartM": 804,
+      "realEndM": 8029,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.3,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "west-descent",
+      "gameStart": 970,
+      "gameEnd": 2650,
+      "realStartM": 8029,
+      "realEndM": 14481,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "flynn-approach",
+      "gameStart": 2650,
+      "gameEnd": 2990,
+      "realStartM": 14481,
+      "realEndM": 17264,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "flynn-climb",
+      "gameStart": 2990,
+      "gameEnd": 3530,
+      "realStartM": 17264,
+      "realEndM": 21721,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.3,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "carroll-descent",
+      "gameStart": 3530,
+      "gameEnd": 4020,
+      "realStartM": 21721,
+      "realEndM": 23604,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "altamont-pass-road",
+      "gameStart": 4020,
+      "gameEnd": 4380,
+      "realStartM": 23604,
+      "realEndM": 26548,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "grant-line-road",
+      "gameStart": 4380,
+      "gameEnd": 5370,
+      "realStartM": 26548,
+      "realEndM": 34561,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "midway-flat",
+      "gameStart": 5370,
+      "gameEnd": 5470,
+      "realStartM": 34561,
+      "realEndM": 35398,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "midway-climb",
+      "gameStart": 5470,
+      "gameEnd": 5770,
+      "realStartM": 35398,
+      "realEndM": 37167,
+      "turnScale": 0.5,
+      "maxCurvature": 0.02857142857142857,
+      "gradeScale": 1.3,
+      "maxGrade": 0.16,
+      "musicLift": 0
+    },
+    {
+      "name": "midway-home",
+      "gameStart": 5770,
+      "gameEnd": 6310,
+      "realStartM": 37167,
+      "realEndM": 39243,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 91,
+      "handUp": 241,
+      "end": 391
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 860,
+      "d": 2.8
+    },
+    {
+      "kind": "kom",
+      "id": "summit",
+      "at": 970,
+      "label": "KOM · PATTERSON PASS"
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 1460,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 2060,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2450,
+      "to": 2550
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 2820
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 3260,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 3860,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-2",
+      "from": 4450,
+      "to": 4550
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 4750
+    },
+    {
+      "kind": "cup",
+      "id": "cup-6",
+      "at": 5060,
+      "d": 0.3
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 5370
+    },
+    {
+      "kind": "cup",
+      "id": "cup-7",
+      "at": 5660,
+      "d": 2.8
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 5770
+    },
+    {
+      "kind": "cup",
+      "id": "cup-8",
+      "at": 6260,
+      "d": 0.3
+    }
+  ],
+  "water": [],
+  "decisive": {
+    "piece": "finish"
+  }
+}

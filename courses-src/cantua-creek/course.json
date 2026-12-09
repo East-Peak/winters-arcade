@@ -1,25 +1,122 @@
 {
   "schema": 1,
   "id": "cantua-creek",
+  "kind": "road",
+  "shape": "out-and-back",
   "units": "miles",
   "race": { "date": "02-13", "hours": [8, 14] },
   "sources": {
     "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
-    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_29b6e86502064757946b4a6ca7accd65.pdf, read 2026-12-08"
+    "flyer": "https://www.velopromo.com/_files/ugd/eb74ca_29b6e86502064757946b4a6ca7accd65.pdf, read 2026-12-08",
+    "lore": "the organizer's flyers (2024 to 2026) and rider reports (2008, 2017, 2024, 2025), summarized 2026-12-08",
+    "gpx-heights": "heights and turns read from route.gpx, checked 2026-12-09"
   },
   "route": {
     "file": "route.gpx",
     "track": "lap",
     "lapLength": 25.99,
     "direction": "out-and-back",
-    "closed": false,
+    "closed": true,
     "source": "gpx"
   },
+  "start": {
+    "name": "Highway 33 junction on the old highway",
+    "at": 0,
+    "source": "flyer",
+    "note": "The flyer starts just north of the parking at the Highway 33 junction. The file begins at the junction, which is also the south turnaround and the lap line."
+  },
+  "finish": {
+    "name": "Two miles north of the Highway 33 junction",
+    "at": 23.97,
+    "source": "flyer",
+    "note": "The flyer puts the line two miles north of the junction. The road passes it twice a lap; it is placed on the return pass (23.97 mi of the file), where the file climbs about 3 percent, matching the reports of an uphill finish and a headwind. On the outbound pass (2.02 mi) the file descends. Which pass ends the real race is not stated."
+  },
+  "feedZone": {
+    "name": "Just north of the finish line",
+    "at": 23.8,
+    "source": "flyer",
+    "note": "The flyer says a single feed zone just north of the finish line. The exact spot is unconfirmed; this puts the end of the zone about a quarter mile north of the line."
+  },
+  "sections": [
+    {
+      "id": "junction-rollers",
+      "name": "Highway 33 junction and the rolling start",
+      "from": 0,
+      "to": 1.0,
+      "kind": "rolling",
+      "source": "flyer",
+      "note": "The flyer calls it rolling oil-land hills near the start."
+    },
+    {
+      "id": "oil-land-descent",
+      "name": "Descent through the oil-land hills",
+      "from": 1.0,
+      "to": 4.5,
+      "kind": "descent",
+      "source": "gpx-heights",
+      "note": "The file falls about 270 ft in 3.5 mi, with pitches near 3 percent."
+    },
+    {
+      "id": "farmland-out",
+      "name": "Flat farmland north to the far turnaround",
+      "from": 4.5,
+      "to": 12.99,
+      "kind": "false-flat",
+      "source": "flyer",
+      "note": "Mostly flat and straight, with farmland beyond the hills; the file stays within about 50 ft of 500 ft."
+    },
+    {
+      "id": "farmland-back",
+      "name": "Flat farmland south into the wind",
+      "from": 12.99,
+      "to": 21.9,
+      "kind": "false-flat",
+      "source": "flyer"
+    },
+    {
+      "id": "finish-climb",
+      "name": "Climb to the finish line",
+      "from": 21.9,
+      "to": 23.97,
+      "kind": "climb",
+      "source": "gpx-heights",
+      "note": "Reports give a finish climb of about 0.8 mi at 3 percent; the file rises about 170 ft over these 2 mi. Not listed as a climb entry: a KOM would stand on the finish line."
+    },
+    {
+      "id": "south-turnaround",
+      "name": "Past the line to the south turnaround",
+      "from": 23.97,
+      "to": 25.99,
+      "kind": "false-flat",
+      "source": "flyer",
+      "note": "The flyer says the south turnaround is uphill; the file gains about 130 ft."
+    }
+  ],
+  "climbs": [],
+  "landmarks": [
+    {
+      "id": "highway-33-junction",
+      "name": "Highway 33 junction and parking",
+      "at": 0,
+      "source": "flyer"
+    },
+    {
+      "id": "far-turnaround",
+      "name": "Far turnaround",
+      "at": 12.99,
+      "source": "flyer",
+      "note": "The flyer says a wide turnaround at the north end; the spot is placed where the file reverses."
+    }
+  ],
+  "junctions": [],
   "event": {
     "name": "Cantua Creek Road Race",
     "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
     "place": "Coalinga, CA",
     "link": "https://www.velopromo.com/_files/ugd/eb74ca_29b6e86502064757946b4a6ca7accd65.pdf",
+    "since": "",
     "source": "flyer"
-  }
+  },
+  "overrides": []
 }

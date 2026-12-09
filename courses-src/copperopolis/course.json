@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "id": "copperopolis",
+  "units": "miles",
+  "race": { "date": "03-27", "hours": [8, 13] },
+  "sources": {
+    "gpx": "route.gpx, built 2026-12-08 by course:route from recipe.json: road line from OpenStreetMap through the OSRM demo router (Map data © OpenStreetMap contributors, Open Database License 1.0), heights from the USGS 3D Elevation Program (public domain)",
+    "flyer": "the organizer's flyers (2020, 2025) as quoted in the research notes, read 2026-12-08",
+    "lore": "rider reports (2009, 2023, 2024, 2026), local press (2018) and the organizer's page, summarized 2026-12-08",
+    "calendar": "https://ncnca.org/event/copperopolis-road-race-6/ (2027 listing; no registration page published), read 2026-12-08",
+    "gpx-heights": "heights and turns read from route.gpx, checked 2026-12-09"
+  },
+  "route": {
+    "file": "route.gpx",
+    "track": "lap",
+    "lapLength": 21.98,
+    "direction": "counterclockwise",
+    "closed": true,
+    "source": "gpx"
+  },
+  "start": {
+    "name": "Milton",
+    "at": 0,
+    "source": "lore",
+    "note": "Registration and start are in Milton; the file's first point is the recipe's Milton waypoint."
+  },
+  "finish": {
+    "name": "Hunt Road, the crest of the drag toward Milton",
+    "at": 21.27,
+    "source": "lore",
+    "note": "Reports put the line on Hunt Road at the top of a 0.2 to 0.6 mi drag at about 3 percent, and one news story says a quarter mile east of Milton, which would be 21.73 mi of this file. The file rises about 35 ft from 21.1 to 21.27 mi and then falls into Milton, so the line is placed at the crest, 21.27 mi. Unconfirmed."
+  },
+  "feedZone": {
+    "name": "A couple of miles past the parking lot, before the climb",
+    "at": 2.0,
+    "source": "lore",
+    "note": "A 2026 rider report puts the neutral feed a couple of miles past the parking lot; a 2009 report puts it at the start of the lap; the flyer lets feeders drive to a zone and backtrack, without saying where. Placed at the foot of the climb. Unconfirmed."
+  },
+  "sections": [
+    {
+      "id": "milton-road-approach",
+      "name": "Milton Road and the approach",
+      "from": 0,
+      "to": 2.0,
+      "kind": "rolling",
+      "source": "lore",
+      "note": "Riders describe a short smooth rollout and opening rollers on rough pavement; the file falls about 135 ft over these 2 mi."
+    },
+    {
+      "id": "rock-creek-climb",
+      "name": "Rock Creek Road climb",
+      "from": 2.0,
+      "to": 6.4,
+      "kind": "climb",
+      "source": "gpx-heights",
+      "note": "The file climbs from 267 ft to 1,084 ft. The steepest 2 mi, about 5 percent, are from 4.0 to 6.0 mi, matching riders' 2 mi at about 5 percent steepest near the top."
+    },
+    {
+      "id": "plateau-east",
+      "name": "Salt Spring Valley plateau east",
+      "from": 6.4,
+      "to": 11.05,
+      "kind": "rolling",
+      "source": "lore",
+      "note": "Riders describe an exposed, windy plateau of rollers past the reservoir."
+    },
+    {
+      "id": "plateau-west",
+      "name": "Plateau rollers back west",
+      "from": 11.05,
+      "to": 16.5,
+      "kind": "rolling",
+      "source": "lore",
+      "note": "The route turns back at 11.05 mi, a bend of about 120 degrees."
+    },
+    {
+      "id": "short-climb",
+      "name": "The short climb",
+      "from": 16.5,
+      "to": 17.55,
+      "kind": "climb",
+      "source": "lore",
+      "note": "Reports give about 1 mi at about 4 percent just before the descent; the file rises 226 ft in 1.05 mi, about 4.1 percent."
+    },
+    {
+      "id": "descent",
+      "name": "The fast, twisty descent",
+      "from": 17.55,
+      "to": 21.0,
+      "kind": "descent",
+      "source": "lore",
+      "note": "Reports give about 5 mi, up to 45 mph, rough then smoother; the file falls 870 ft over 3.5 mi."
+    },
+    {
+      "id": "hunt-road-drag",
+      "name": "Hunt Road drag to the line",
+      "from": 21.0,
+      "to": 21.27,
+      "kind": "kicker",
+      "source": "lore",
+      "note": "A short drag at about 3 percent to the line (three 2023 and 2024 reports)."
+    },
+    {
+      "id": "hunt-road-to-milton",
+      "name": "Past the line into Milton",
+      "from": 21.27,
+      "to": 21.98,
+      "kind": "descent",
+      "source": "gpx-heights"
+    }
+  ],
+  "climbs": [
+    {
+      "id": "rock-creek-climb",
+      "name": "Rock Creek climb",
+      "rank": "decisive",
+      "foot": 2.0,
+      "summit": 6.4,
+      "main": true,
+      "source": "lore",
+      "note": "Riders call it the Rock Creek climb or just the climb; it is the lap's main climb and tops out near the reservoir dam."
+    },
+    {
+      "id": "short-climb",
+      "name": "The short climb",
+      "rank": "named",
+      "foot": 16.5,
+      "summit": 17.55,
+      "source": "lore",
+      "note": "No name is given; a generic label."
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "salt-spring-valley-reservoir",
+      "name": "Salt Spring Valley Reservoir",
+      "at": 6.4,
+      "source": "flyer",
+      "note": "The flyer puts the top of the climb at the dam; the reservoir itself lies about 1.4 km off the route line, so this is the top of the climb, not a surveyed spot."
+    }
+  ],
+  "junctions": [],
+  "event": {
+    "name": "Copperopolis Road Race",
+    "promoter": "Velo Promo",
+    "promoterArticle": "",
+    "place": "Milton, CA",
+    "since": "",
+    "link": "",
+    "source": "calendar"
+  },
+  "overrides": []
+}

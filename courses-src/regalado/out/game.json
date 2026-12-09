@@ -1,0 +1,189 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "f04c5657cf8efba2e0be97c4be956906c480c89148e2e2d30266127d69fc6a0c",
+    "courseSha256": "15dc39586e2109c0f2c28cd62d460c44db3b7ac18765c72bf0583c36e345e204"
+  },
+  "id": "regalado",
+  "about": {
+    "event": "Regalado Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Oakdale, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_68d1ba91885c4992af3bdf1ca36c60d3.pdf",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Regalado Road Race · Oakdale, CA",
+  "blurb": "Put on by Velo Promo with Golden Chain Cyclists, Oakdale, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "REGALADO ROAD RACE",
+    "facts": "FINISH"
+  },
+  "sectors": [
+    {
+      "name": "warnerville-east",
+      "gameStart": 0,
+      "gameEnd": 800,
+      "realStartM": 0,
+      "realEndM": 6470,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "tim-bell-road",
+      "gameStart": 800,
+      "gameEnd": 1300,
+      "realStartM": 6470,
+      "realEndM": 10510,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "claribel-road-west",
+      "gameStart": 1300,
+      "gameEnd": 1590,
+      "realStartM": 10510,
+      "realEndM": 12876,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "claribel-road-rollers",
+      "gameStart": 1590,
+      "gameEnd": 2240,
+      "realStartM": 12876,
+      "realEndM": 18139,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "ellenwood-road",
+      "gameStart": 2240,
+      "gameEnd": 2440,
+      "realStartM": 18139,
+      "realEndM": 19764,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "alvarado-road",
+      "gameStart": 2440,
+      "gameEnd": 2690,
+      "realStartM": 19764,
+      "realEndM": 21760,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "stoddard-road",
+      "gameStart": 2690,
+      "gameEnd": 2890,
+      "realStartM": 21760,
+      "realEndM": 23370,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "warnerville-finish",
+      "gameStart": 2890,
+      "gameEnd": 3340,
+      "realStartM": 23370,
+      "realEndM": 26991,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 860,
+      "d": 0.3
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1460,
+      "d": 2.8
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 1670
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2060,
+      "d": 0.3
+    },
+    {
+      "kind": "pad",
+      "id": "pad-1",
+      "from": 2480,
+      "to": 2580
+    },
+    {
+      "kind": "cup",
+      "id": "cup-5",
+      "at": 2740,
+      "d": 2.8
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 2940
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 3028,
+      "handUp": 3178,
+      "end": 3328
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 3340
+    }
+  ],
+  "water": [],
+  "decisive": null
+}
