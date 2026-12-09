@@ -1,0 +1,182 @@
+{
+  "generator": "course-draft/1",
+  "inputs": {
+    "routeSha256": "df537c48a63b4df168d17aca4af62a668daa5d8b22c2ffdb99c926905900a7e8",
+    "courseSha256": "49469c9a9df04b5fb4ec3031401a0e64296a1ae60e34743d08e0d1004376794d"
+  },
+  "id": "snelling",
+  "about": {
+    "event": "Snelling Road Race",
+    "promoter": "Velo Promo with Golden Chain Cyclists",
+    "promoterArticle": "",
+    "place": "Snelling, CA",
+    "since": "",
+    "link": "https://www.velopromo.com/_files/ugd/eb74ca_7f829624fd8d4a6583d39d0c398b3a85.pdf",
+    "credit": "Map data © OpenStreetMap contributors"
+  },
+  "stage": "Snelling Road Race · Snelling, CA",
+  "blurb": "Put on by Velo Promo with Golden Chain Cyclists, Snelling, CA. {riders} riders. One referee.",
+  "card": {
+    "name": "SNELLING ROAD RACE",
+    "facts": "FINISH"
+  },
+  "sectors": [
+    {
+      "name": "keyes-road-west",
+      "gameStart": 0,
+      "gameEnd": 450,
+      "realStartM": 0,
+      "realEndM": 3670,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "cox-ferry-descent",
+      "gameStart": 450,
+      "gameEnd": 960,
+      "realStartM": 3670,
+      "realEndM": 5635,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "keyes-road-northwest",
+      "gameStart": 960,
+      "gameEnd": 1290,
+      "realStartM": 5635,
+      "realEndM": 8339,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "olsen-road",
+      "gameStart": 1290,
+      "gameEnd": 1680,
+      "realStartM": 8339,
+      "realEndM": 11510,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "los-cerritos-descent",
+      "gameStart": 1680,
+      "gameEnd": 2350,
+      "realStartM": 11510,
+      "realEndM": 14086,
+      "turnScale": 1,
+      "maxCurvature": 0.014285714285714285,
+      "gradeScale": 1.5,
+      "maxGrade": 0.16,
+      "musicLift": 2
+    },
+    {
+      "name": "los-cerritos-rollers",
+      "gameStart": 2350,
+      "gameEnd": 2540,
+      "realStartM": 14086,
+      "realEndM": 15600,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "figmond-avenue",
+      "gameStart": 2540,
+      "gameEnd": 2940,
+      "realStartM": 15600,
+      "realEndM": 18884,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    },
+    {
+      "name": "fields-road-finish",
+      "gameStart": 2940,
+      "gameEnd": 3040,
+      "realStartM": 18884,
+      "realEndM": 19270,
+      "turnScale": 1,
+      "maxCurvature": 0.016666666666666666,
+      "gradeScale": 1.5,
+      "maxGrade": 0.06,
+      "musicLift": 0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "cup",
+      "id": "cup-1",
+      "at": 260,
+      "d": 2.8
+    },
+    {
+      "kind": "pad",
+      "id": "pad-early",
+      "from": 450,
+      "to": 550
+    },
+    {
+      "kind": "feed",
+      "id": "feed",
+      "start": 635,
+      "handUp": 785,
+      "end": 935
+    },
+    {
+      "kind": "cup",
+      "id": "cup-2",
+      "at": 980,
+      "d": 0.3
+    },
+    {
+      "kind": "prime",
+      "id": "prime-1",
+      "at": 1340
+    },
+    {
+      "kind": "cup",
+      "id": "cup-3",
+      "at": 1500,
+      "d": 2.8
+    },
+    {
+      "kind": "cup",
+      "id": "cup-4",
+      "at": 2060,
+      "d": 0.3
+    },
+    {
+      "kind": "kite",
+      "id": "kite",
+      "at": 2640
+    },
+    {
+      "kind": "prime",
+      "id": "prime-2",
+      "at": 2640
+    },
+    {
+      "kind": "finish",
+      "id": "finish",
+      "at": 3040
+    }
+  ],
+  "water": [],
+  "decisive": null
+}
