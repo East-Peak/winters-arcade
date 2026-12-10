@@ -6,6 +6,7 @@ import { courseOutlineShape } from '../track/courses';
  * pause menu and the game hold, which always reach the live world. `main.ts` and the tests wire
  * the same thing.
  */
+import { leaderFreeTrack } from '../game/leaderFree';
 import { probeCourse } from '../game/probe';
 import type { GameScene } from '../render/scene';
 import { courseRoad, loadTrack, type CourseId, type Track } from '../track';
@@ -28,6 +29,7 @@ export interface World extends CourseBound {
 }
 
 export interface WorldDeps {
+  leaderFree?: boolean;
   /** CSS colours by kit, for the readouts. */
   kits: readonly string[];
   /** CSS trim colours by kit, drawn under the jersey color on the readouts' dots. */
@@ -48,7 +50,7 @@ export interface Worlds {
 
 export function createWorlds(deps: WorldDeps, initial: CourseId, initialLaps = 1): Worlds {
   const build = (courseId: CourseId, laps: number): World => {
-    const track = loadTrack(courseId, laps);
+    const track = leaderFreeTrack(loadTrack(courseId, laps), deps.leaderFree);
     const readouts = createReadouts({
       track,
       loop: courseRoad(courseId),

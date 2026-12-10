@@ -71,6 +71,10 @@ const passWheel: LaneLayer = ({ index, me, race, track, wheel }, lane) => {
  * looped over a table of layers: it is the hottest code in the sim, and a call through an array
  * of functions cannot be inlined.
  */
+export function resourceLane(view: BrainView, lane: number): number {
+  return takeCup(view, takeBottle(view, lane));
+}
+
 export function rideLane(view: BrainView): number {
   if (closedPack(view.track.course, view.race.riders.length)) {
     // Eight files spread over the tarmac; look into a turn before funneling into it.

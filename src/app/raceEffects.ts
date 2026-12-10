@@ -14,7 +14,7 @@ import { riderName } from '../ui/riderName';
  * comes back. The state kept is the rules' own: how often each kind of contact is worth
  * saying (the latches) and the sweep judge's verdict on the "clean line".
  */
-import { allyBlocksFor } from '../game/tacticsLine';
+import { allyBlocksFor, tacticsLine } from '../game/tacticsLine';
 import { createSweepJudge, isNewsFromRider, isNewsKom, type SweepJudge } from '../game/news';
 import { SURPRISE_PRIME_ID } from '../game/racePrimes';
 import type { Race, RaceEvent } from '../game/types';
@@ -98,6 +98,8 @@ export function createRaceReactions(track: Track): RaceReactions {
   const emptyNag = createEmptyBoostNag();
   /** The player's ally has been said to block for them, this race. */
   let allyBlockSaid = false;
+  const cooperationSaid = new Set<number>();
+  let cooperationAt = -Infinity;
 
   /** The launch pads, per showing: a boost lit on one says what the pad gave. */
   const onAPad = padTest(track);
@@ -273,6 +275,28 @@ export function createRaceReactions(track: Track): RaceReactions {
     const player = race.riders[0];
     if (!player) return NOTHING;
     const popups: Popup[] = [];
+    const coop = race.cooperation;
+    if (coop && race.phase === 'racing' && race.time - cooperationAt >= 12) {
+      const line = tacticsLine(race);
+      const cue =
+        (coop.opportunities[0] ?? 0) - (coop.recent[0] ?? 0) >= 6
+          ? 2
+          : line?.working === 4
+            ? 1
+            : line?.kind === 'hesitating' && coop.groups.some((g) => g.stalled >= 6)
+              ? 0
+              : -1;
+      if (cue >= 0 && !cooperationSaid.has(cue)) {
+        cooperationSaid.add(cue);
+        cooperationAt = race.time;
+        const words = [
+          "They're looking at each other",
+          'Four taking turns behind',
+          "You've missed your turn",
+        ];
+        popups.push(say('cooperation', 'coach', undefined, words[cue]!, 'cool'));
+      }
+    }
     const overLine = hasCenterlineRule(track.course) && player.d < TUNING.centerline.overLineD;
     if (overLine && !wasOverLine && race.time - lineWarnedAt > 3 && !isHeld(player.penalty)) {
       lineWarnedAt = race.time;
@@ -329,6 +353,8 @@ export function createRaceReactions(track: Track): RaceReactions {
       offRoadContact.reset();
       emptyNag.reset();
       allyBlockSaid = false;
+      cooperationSaid.clear();
+      cooperationAt = -Infinity;
     },
   };
 }

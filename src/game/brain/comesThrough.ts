@@ -15,6 +15,8 @@ import type { Race } from '../types';
 export function comesThrough(index: number, race: Race, wheelHeld: boolean): boolean {
   const me = race.riders[index];
   if (!me) return false;
+  if (race.cooperation)
+    return me.effort.attackTimeLeft > 0 || race.cooperation.groups.some((g) => g.puller === index);
   if (wheelHeld || me.effort.attackTimeLeft > 0) return true;
   const { intent } = me.brain;
   if (intent === 'chase' || intent === 'bridge') return true;

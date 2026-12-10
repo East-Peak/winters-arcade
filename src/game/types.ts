@@ -1,3 +1,4 @@
+import type { Cooperation } from './cooperation';
 import type { CenterlineState, CutState, Effort, Penalty, Wind } from '../sim';
 import type { Musette, Wild } from '../track/wild';
 import type { Allocation } from './allocation';
@@ -152,6 +153,7 @@ export interface Race {
   readonly boxedIn?: boolean;
   readonly blockedFor?: number;
   readonly refRule?: import('./config').RefRule;
+  readonly cooperation?: Cooperation;
   readonly finalLapBellRung?: boolean;
   /** The wind this race is ridden in: one wind for the whole race. */
   readonly wind: Wind;

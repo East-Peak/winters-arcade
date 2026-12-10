@@ -1,6 +1,7 @@
 import { TUNING } from '../sim';
 import { anchor, nearestLap, occurrences, type CourseDefinition } from '../track/course';
 import type { Track } from '../track/types';
+import { courseRules } from './courseRules';
 import { GAME } from './config';
 import type { CupView } from '../render/view';
 import type { Pickup, Race, Rider } from './types';
@@ -18,7 +19,7 @@ export function cupBars(
   riders: readonly Rider[],
   course: CourseDefinition,
 ): (r: Rider, i: number) => CupBar | null {
-  const cupRule: number = GAME.pickups.leaderTakes;
+  const cupRule: number = courseRules(course).leaderTakes ?? GAME.pickups.leaderTakes;
   if (cupRule === 1) return () => null;
   let leading = -1;
   riders.forEach((r, i) => {
@@ -77,6 +78,7 @@ export function cupLap(
  * finished, a race that is over and a boost alight (mode 4) are other reasons, not this one.
  */
 export function cupsKeptFrom(race: Race, track: Track, i: number): boolean {
+  if (race.cooperation) return false;
   const rider = race.riders[i];
   if (!rider || race.phase !== 'racing' || rider.finishTime !== null) return false;
   if (rider.effort.matches >= TUNING.effort.maxMatches) return false;

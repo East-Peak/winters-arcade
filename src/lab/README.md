@@ -472,3 +472,150 @@ return timing differ. A departure and its later tactical confirmation are one
 response. The same-seed comparisons remain observational: an earlier escape can
 change later traffic. Report completed-return denominators and missed targets,
 not only opportunity averages.
+
+## Leader pickup rule study
+
+`node scripts/leader-rule-study.mjs --shard 1/32 --seeds 200 --out leader-01.json`
+
+Run once per shard, using indices **1 through 32**. `--seeds` is the total seed
+count, not a per-shard count: shard i/n owns seeds i, i+n, i+2n, etc. Every owned
+seed runs three arms (shipped mode 2, free pickups mode 1, and free pickups plus
+existing chase tactics) across all four release courses, all 11 personas and five
+styles, and the four existing `studyWinds()` settings (calm, prevailing, strong,
+northerly). These are controlled wind experiments, including on normally calm
+courses; they are equally weighted, not sampled from course weather frequencies.
+At 200 seeds this is **153,600 races**. Shipped/off arms change only
+`GAME.pickups.leaderTakes` temporarily through the existing override API, restored
+in `finally`. The third arm uses the same race-local `leaderFreeTrack` option as
+the browser: mode 1 pickups and `tactics: true`, retaining existing alliances,
+move detection, allocation, and come-through logic. No AI numbers are retuned.
+
+For the bounded local comparison:
+
+```sh
+node scripts/leader-rule-study.mjs --mini true --seeds 30 --out /tmp/leader-mini30.json
+node scripts/leader-rule-study.mjs --merge /tmp/leader-mini30.json
+```
+
+This is 2,160 races: slice and Winters × four winds × attacker, competent, and
+first-timer × three arms × 30 matched seeds per cell. Mini/full results cannot be
+merged together. Other personas and courses are not sampled.
+
+To play-test, add `?leader=free` to the local game URL (or `&leader=free` when
+other parameters are present). It works without `probe`; choose the course on
+the title screen. Remove the parameter to restore shipped behavior. The option
+follows course/lap changes, keeps clear-leader cups solid, suppresses the existing
+denial explanation, and stores best times separately. It adds no display strings.
+
+Each process uses one CPU core. On a four-core Linux machine use four concurrent
+shard processes; 32 shards divide the work over eight such machines (or eight
+waves on one). Use Node 24 and `npm ci` with dev dependencies. No browser, GPU,
+Vite build, global TypeScript loader, or macOS program is needed. The script uses
+Vite's in-process SSR loader, just like the existing balance scripts.
+
+Merge **all** shard outputs using the identical source tree:
+
+```sh
+node scripts/leader-rule-study.mjs --merge leader-*.json > leader-comparison.txt
+```
+
+Merge rejects missing/duplicate races and shards, different seed counts or shard
+counts, and different source fingerprints. Output creation refuses to overwrite
+an existing file. Each JSON includes the full lab `RaceRecord`, the matrix key,
+winner identity/persona, winner matches burnt, actual winning time and 1st–2nd
+margin, plus observations. A timed-out or projected finish remains visible in
+`record.timedOut` / `record.projected`; a projected top-two margin is null.
+
+Measurement definitions:
+
+- Clear-leader time and pickups: post-movement lead over second place, divided by
+  the leader's speed (minimum 5 m/s), at least the rule's 0.3 s threshold. Only
+  road-cup events count; primes and feed-zone bottles do not. Largest leader gap
+  uses the same definition. These measures stop at the first legal finish. The final fractional step uses
+  its opening state; post-crossing cup events are excluded.
+- Moves: the existing `stepMove` detector, sampled every whole second, running
+  read-only even on the short course where tactics ship disabled. A move forms
+  above 1.5 s from the field's biggest group, contains fewer than half the field,
+  and is caught below 1 s. `initialSize` distinguishes solo from small moves;
+  each episode records its members, largest field gap, formation/end times and
+  outcome. A live move survives if one of its current members crosses first.
+  Unfinished episodes are censored, never counted as surviving. Break survival
+  is surviving **episodes / resolved episodes**, pooled over personas and winds;
+  censored episodes are counted separately.
+- Chase seconds: elapsed race time with at least one assigned `chase` role, not
+  rider-seconds and not bridges; stops at the first legal finish. Winner matches
+  use attack events through settlement, stopping each rider's count at its finish.
+- Tables pool winds equally. Cup-hunter dominance means player win rate. Novice
+  means `first-timer`. Requested metrics without matching targets show INFO.
+  Existing target rows use `targets.ts` unchanged; its cup-hunter threshold is
+  informational even when labeled PASS/MISS. Its margin target is the **median
+  1st–3rd gap in competent races**, not the mean 1st–2nd winning margin. Berkeley
+  and Pescadero comparisons are labeled uncalibrated reference comparisons.
+
+`node scripts/leader-rule-study.mjs --benchmark` runs exactly three races: a
+short-course default race, its observed mode-2 counterpart (asserting identical
+serialized `RaceRecord`s), and an observed Pescadero mode-1 race. It prints timing
+and diagnostics, not a sweep. These three timings are not a matrix-weighted
+estimate. Identical seeds are deterministic within a runtime/platform; this does
+not promise Apple/Linux bit-exact floating-point races (the goldens do not).
+
+## Cooperation play-test
+
+Add `?cooperation=1` (or `&cooperation=1`) to the local game URL. The option survives
+course/lap changes and replay, uses the game's race seed, implies free leader pickups,
+and has its own best-time storage. Removing it restores the shipped path. No strengths,
+abilities, attack scripts, goldens or balance targets are changed.
+
+Both break and bunch use the same seeded work/sit decision every three seconds. A local
+queue rotates after four actual exposed pushing seconds (or twelve seconds unable to
+complete a turn); a sitter follows, and a group with no worker eases. A separate seeded
+trial can restart a stall. Actual exposed pushing, including manual player work, earns
+reciprocity; fair-share work owed while a group rotates counts against persistent sitters.
+The player keeps manual control. Late break defections spend ordinary matches. The
+existing tactic line counts riders who physically pulled in the last twelve seconds;
+three one-time radio placeholders are spaced at least twelve seconds apart.
+
+Run the bounded paired experiment without a browser or build:
+
+```sh
+node scripts/cooperation-study.mjs 30 /tmp/cooperation-study.json
+```
+
+The output file must not already exist. This runs **1,020 races**: 840 arranged scenarios
+(two courses × four break sizes × committed/mixed/refusing × 30 seeds, plus solo organized
+and refusing-bunch controls), and 180 whole attacker races (two courses × shipped/free/
+cooperation × 30 seeds). Every cell uses seeds 1–30. Scenario wind is calm, with no wild
+cards; whole races use the lab's normal wind/wild defaults. Results are exploratory point
+estimates, not a retune or a release gate.
+
+Arranged scenarios use twelve varied stock riders, an opening front-to-front gap of 50 m,
+3 m spacing and 1,000 m remaining. Scripts already behind the starting position are marked
+spent; remaining scripts, strengths, feeds and pickups stay active. `committed` forces the
+front group's willingness to one, `refusing` to zero, and `mixed` uses natural incentives;
+the following groups use natural incentives in all three. The organized control forces
+both sides to one; the refusing-bunch control forces only the following groups to zero.
+Legs still limit work and trial pulls remain possible. These are interventions on local
+group decisions, not permanent identities after a catch or split.
+
+- Survival follows the **first detected move episode**, using the existing move observer:
+  riders can join or be dropped; a member of the still-live move must cross first. A former
+  break member winning after a catch is recorded separately and is not move survival.
+- Catch time is first physical contact (at most one second at the chaser's speed) between
+  an original break member and an original chaser. This includes a bridge, so contact can
+  coexist with move survival. Mean catch time includes only contacted runs.
+- Pull shares sum actual exposed pushing seconds in roster order during the first move's
+  live window. Queued willingness is separate (`maxWorkers`), never an actual-pull count.
+- Stall share includes entire zero-worker episodes lasting at least six seconds, divided
+  by live-move time. The arranged scenario observes the largest group containing original
+  chasers; whole-race observations use the largest group outside the detected move and
+  stop at the first finish. An assigned worker who fails to reach the front is not counted
+  as a zero-worker stall.
+- The three fast physical proofs use equal-strength fixtures, no scripted attacks, no road
+  cups and initially empty matches, isolating cooperation from roster advantages. The
+  sweep does **not** use those fixtures. `src/lab/cooperation.test.ts` also checks default
+  record byte identity before/after an opt-in run. Goldens remain the historical guard.
+
+Provisional comparisons: organized solo contact ≥80%; cooperating-three survival 30–70%
+and ≥30 percentage points above refusal; natural bunch stall share 5–25%; whole attacker
+wins 10–35% on each course. The existing-ally protection uplift of ≥20 points requires a
+separate paired ally ablation and is not estimated by this matrix. No team feature is added.

@@ -7,6 +7,7 @@ import {
 } from './app/inspectionCourse';
 import { refDisplay } from './app/refDisplay';
 import { gambleVelocity } from './game/refGamble';
+import { parseCooperation } from './game/cooperation';
 import { createTitleMusic } from './audio/titleMusic';
 import { listenForGlobalShortcuts } from './ui/globalShortcuts';
 import { appearanceForField } from './render/riderAppearance';
@@ -31,6 +32,7 @@ import { createPresenter, kitAccent } from './app/presenter';
 import { type Popup } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
+import { parseLeaderFree } from './game/leaderFree';
 import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
 import { bestsKey, fieldPlan } from './game/field';
@@ -127,6 +129,8 @@ const planFor = (course: string) => {
 };
 const field = fieldPlan(capacity, capacity > 20 ? { megaPack: true } : undefined);
 const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
+const cooperation = parseCooperation(params);
+const leaderFree = cooperation || parseLeaderFree(params);
 const kits = kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
@@ -179,9 +183,10 @@ let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
+const bestsSuffix = cooperation ? '.cooperation' : leaderFree ? '.leader-free' : '';
 let racedFieldSize = field.length;
-const normalBests = createBests(browserStore(bestsKey(fieldSize('winters'))));
-const packBests = createBests(browserStore(bestsKey(field.length)));
+const normalBests = createBests(browserStore(bestsKey(fieldSize('winters')) + bestsSuffix));
+const packBests = createBests(browserStore(bestsKey(field.length) + bestsSuffix));
 const bests = {
   best: (course: string, laps?: number) =>
     (fieldSize(course) > 20 ? packBests : normalBests).best(course, laps),
@@ -247,6 +252,7 @@ const lapsOn = (id: CourseId): number => {
 
 const { world, readoutsPort, reactions } = createWorlds(
   {
+    leaderFree,
     kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
     trims: kits.map((kit) => cssColor(kit.helmet)),
@@ -350,11 +356,15 @@ const game = createGame({
     if (COURSE_IDS.includes(id)) coursePick.set(id);
   },
   bests,
-  newRace: (wind, wild) => {
+  newRace: (wind, wild, seed) => {
     const { track } = world.current;
     const plan = planFor(track.course.id);
     racedFieldSize = plan.length;
-    return createRace(track, rosterFor(track.course, plan), wind, wild, parseRefRule(params));
+    return createRace(track, rosterFor(track.course, plan), wind, wild, {
+      refRule: parseRefRule(params),
+      cooperation,
+      seed,
+    });
   },
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>

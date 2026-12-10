@@ -47,6 +47,7 @@ function rig(
   const timers: { fn: () => void; ms: number; live: boolean }[] = [];
   let races = 0;
   /** The wind of every race made, and how many seeds were drawn. */
+  const seeds: number[] = [];
   const winds: Wind[] = [];
   const wilds: Wild[] = [];
   let draws = 0;
@@ -139,7 +140,8 @@ function rig(
     windFor: (id, seed) =>
       id === 'winters' ? { from: seed * 10, speed: seed } : { from: 0, speed: 0 },
     wildFor: (_id, seed) => ({ surprise: 1000 + seed, musette: 'legs' }),
-    newRace: (wind, wild) => {
+    newRace: (wind, wild, seed) => {
+      seeds.push(seed);
       winds.push(wind);
       if (wild) wilds.push(wild);
       races += 1;
@@ -230,6 +232,7 @@ function rig(
     bodyLog,
     clear: () => void ((log.length = 0), (bodyLog.length = 0)),
     course: () => course,
+    seeds: () => seeds,
     winds: () => winds,
     wilds: () => wilds,
     draws: () => draws,
@@ -947,6 +950,7 @@ describe('the wind of a race', () => {
     const r = rig();
     r.game.showTitle();
     r.game.start('winters');
+    expect(r.seeds().at(-1)).toBe(1);
     const first = r.winds().at(-1);
     expect(first).toEqual({ from: 10, speed: 1 });
     r.game.pause();

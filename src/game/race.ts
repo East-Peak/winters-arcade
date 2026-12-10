@@ -2,6 +2,13 @@ import { stepFormation, formationControl, boxedState } from './gambleBlock';
 import { closedPack } from './megaPack';
 import { courseRules, startsFinalLap, hasCenterlineRule } from './courseRules';
 import {
+  COOPERATION_EFFORT,
+  tickCooperationEffort,
+  cooperationPower,
+} from '../sim/cooperationEffort';
+import { newCooperation, stepCooperation } from './cooperation';
+import { leaderFreeTrack } from './leaderFree';
+import {
   attack,
   canPush,
   gainMatch,
@@ -121,22 +128,27 @@ function startRider(
  */
 export function createRace(
   track: Track,
-  roster: readonly RiderProfile[] = shippedRoster(track.course),
+  roster?: readonly RiderProfile[],
   wind: Wind = CALM,
   wild: Wild = NO_WILD,
-  refRule: RefRule = REF_RULE.mode,
+  refOrOptions:
+    RefRule | { refRule?: RefRule | undefined; cooperation?: boolean; seed?: number } = {},
 ): Race {
+  const options = typeof refOrOptions === 'string' ? { refRule: refOrOptions } : refOrOptions;
+  let refRule = options.refRule ?? REF_RULE.mode;
+  if (options.cooperation) track = leaderFreeTrack(track, true);
   // A closed criterium has no center line to gamble across or referee cues to show.
   if (!hasCenterlineRule(track.course)) refRule = 'classic';
   if (courseRules(track.course).shape === 'point-to-point' && track.course.laps !== 1)
     throw new RangeError('point-to-point races require one pass');
-  const riders = roster.map((profile, i) =>
+  const field = roster ?? shippedRoster(track.course);
+  const riders = field.map((profile, i) =>
     startRider(
       profile,
       i === 0,
       track.course.start,
-      roster.length,
-      closedPack(track.course, roster.length),
+      field.length,
+      closedPack(track.course, field.length),
     ),
   );
   const player = riders[0];
@@ -144,6 +156,7 @@ export function createRace(
     ...(refRule === 'gamble' && { refRule }),
     wind,
     wild,
+    ...(options.cooperation && { cooperation: newCooperation(options.seed ?? 0, riders.length) }),
     time: 0,
     riders,
     moto:
@@ -248,6 +261,7 @@ function moveRider(
   const leaderIndex = onDirt ? null : wake.leaderIndex;
   const held = isHeld(r.penalty);
 
+  const effortTuning = race.cooperation ? COOPERATION_EFFORT : TUNING.effort;
   let effort = r.effort;
   let bottlesTaken = r.bottlesTaken;
   let attacksUsed = r.attacksUsed;
@@ -269,14 +283,14 @@ function moveRider(
     // What the bag holds is the race's (one draw for every rider); a course without wild cards has
     // the plain hand-up.
     const before = effort.matches;
-    effort = openMusette(effort, race.wild.musette);
+    effort = race.cooperation ? gainMatch(effort) : openMusette(effort, race.wild.musette);
     bottlesTaken = [...bottlesTaken, feed.occurrence];
     bottle = { boost: effort.matches > before, occurrence: feed.occurrence };
   }
   if (control.action) {
     const available = contextAction({ effort, held });
     if (available === 'attack' && r.isPlayer) {
-      effort = attack(effort, TUNING.effort, ignitionScale(marks, r.s));
+      effort = attack(effort, effortTuning, ignitionScale(marks, r.s));
       action = 'attack';
     } else if (available === 'attack' && windUp === 0) {
       // An AI rider shows their hand first: out of the saddle for a second, then they go.
@@ -293,7 +307,7 @@ function moveRider(
   if (windUp > 0 && action !== 'windUp') {
     windUp = windUp - dt < 1e-9 ? 0 : windUp - dt;
     if (windUp === 0 && !held) {
-      const launched = attack(effort, TUNING.effort, ignitionScale(marks, r.s));
+      const launched = attack(effort, effortTuning, ignitionScale(marks, r.s));
       if (launched !== effort) action = 'attack';
       effort = launched;
     }
@@ -302,7 +316,7 @@ function moveRider(
   const easing = control.ease === true && !held;
   // Pushing on is a choice too, and only for as long as there is something to push with.
   const pushing = control.push === true && !easing && !held && canPush(effort);
-  effort = tickEffort(effort, dt, {
+  const load = {
     grade,
     draftReduction: reduction,
     easing,
@@ -313,10 +327,24 @@ function moveRider(
       GAME.abilities.spread,
       GAME.abilities.shift,
     ),
-  });
+  };
+  const airLoad =
+    ((GAME.dynamics.drag * Math.max(0, r.v + headwind) ** 2 + GAME.dynamics.rolling) * r.v) /
+    GAME.dynamics.power;
+  effort = race.cooperation
+    ? tickCooperationEffort(
+        effort,
+        dt,
+        load,
+        airLoad,
+        cooperationPower(effort, pushing ? GAME.push.bonus : 0),
+      )
+    : tickEffort(effort, dt, load);
   const penalty = tickPenalty(r.penalty, dt);
 
-  let power = powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
+  let power = race.cooperation
+    ? cooperationPower(effort, pushing ? GAME.push.bonus : 0)
+    : powerMultiplier(effort) * (pushing ? 1 + GAME.push.bonus : 1);
   if (!r.isPlayer && effort.attackTimeLeft > 0 && komAhead(marks, r.s)) {
     // On the climb the bunch's attacks can be a notch softer than the player's (aiAttackShare
     // below 1): an answered attack should tow a rival, not hand them the race. The sprint for
@@ -344,7 +372,7 @@ function moveRider(
     race.move.move !== null &&
     members[index] !== true &&
     (members[wheelIndex] === true || r.s >= bunchS);
-  if (!behindMove) {
+  if (!race.cooperation && !behindMove) {
     power *= chaseBoost(
       Number.isFinite(wheelAhead) ? wheelAhead / Math.max(r.v, 5) : null,
       GAME.chase,
@@ -832,7 +860,7 @@ function advance(
   const now = race.time + dt;
   const lapLength = track.length;
   // Who may take a cup: the cup rule (GAME.pickups.leaderTakes, see `cupBars`).
-  const barred = cupBars(riders, course);
+  const barred = race.cooperation ? () => null : cupBars(riders, course);
   const pickups = race.pickups.map((pickup, index) => {
     if (pickup.taken) return now >= pickup.readyAt ? { ...pickup, taken: false } : pickup;
     let taker = -1;
@@ -852,7 +880,7 @@ function advance(
     const rider = riders[taker] as Rider;
     const effort = gainMatch(rider.effort);
     const idle = rider.windUp === 0 && effort.attackTimeLeft <= 0;
-    const windsUp = !rider.isPlayer && idle && !isHeld(rider.penalty);
+    const windsUp = !race.cooperation && !rider.isPlayer && idle && !isHeld(rider.penalty);
     riders[taker] = { ...rider, effort, windUp: windsUp ? GAME.windUpSeconds : rider.windUp };
     events.push({ type: 'pickup', index, rider: taker, occurrence: `${pickup.id}#${lap}` });
     if (windsUp) events.push({ type: 'windUp', rider: taker });
@@ -882,9 +910,22 @@ function advance(
     komsTaken,
     primesWon,
     pickups,
-    ...(course.tactics
-      ? tickTactics(race, riders, nextTime, finishLine(course).at - BLOCK_LAST)
-      : { move: race.move, allocation: race.allocation }),
+    ...(race.cooperation
+      ? {
+          cooperation: stepCooperation(race.cooperation, riders, nextTime, finishLine(course).at),
+          move:
+            Math.floor(nextTime + 1e-6) > race.move.tick
+              ? stepMove(
+                  race.move,
+                  readRace({ ...race, riders, time: nextTime }),
+                  Math.floor(nextTime + 1e-6),
+                )
+              : race.move,
+          allocation: NO_ALLOCATION,
+        }
+      : course.tactics
+        ? tickTactics(race, riders, nextTime, finishLine(course).at - BLOCK_LAST)
+        : { move: race.move, allocation: race.allocation }),
     events,
   };
 }
