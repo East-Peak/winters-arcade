@@ -120,7 +120,7 @@ it('places a spotlight on the projected road point as well as the attack-zone in
     () => ({ left: 60, top: 240, width: 120, height: 120 }),
   );
   panel.paint({ ...state, id: 'boost', card: 1 });
-  expect(panel.root.querySelector('mask')?.innerHTML).toContain('x="54"');
+  expect(panel.root.querySelector('mask')?.innerHTML).toContain('cx="120"');
   panel.dispose();
 });
 it('spotlights the steering control on the first card, then the wheel indicator', () => {
@@ -219,5 +219,21 @@ it('omits the redundant acknowledgement hint and briefing meter', () => {
   panel.paint(state);
   expect(panel.root.textContent).not.toContain('ENTER / SPACE');
   expect(panel.root.querySelector('progress')?.parentElement?.hidden).toBe(true);
+  panel.dispose();
+});
+
+it('uses a road-shaped spotlight on the center-line cones without highlighting the attack zone', () => {
+  const road = vi.fn(() => ({ left: 140, top: 160, width: 120, height: 120 }));
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+    () => undefined,
+    road,
+  );
+  panel.paint({ ...state, id: 'center-line' });
+  expect(road).toHaveBeenCalledWith('center-line');
+  expect(panel.root.querySelector('mask ellipse')?.getAttribute('rx')).toBe('40');
+  expect(panel.root.querySelector('mask ellipse')?.getAttribute('ry')).toBe('32');
   panel.dispose();
 });

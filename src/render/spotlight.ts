@@ -20,3 +20,14 @@ export function projectSpotlight(
     height: 120,
   };
 }
+
+/** The center-line briefing teaches the cone row, not the attack paint before it. */
+export function teachingRoadPoint(
+  lesson: string,
+  playerS: number,
+  line: { from: number; to: number } | null,
+): number {
+  return lesson === 'center-line' && line
+    ? Math.min(line.to, Math.max(line.from + 4, playerS + 8))
+    : playerS + 8;
+}

@@ -1,6 +1,8 @@
 import { touchLayout } from '../input/touchLayout';
 import { expect, it } from 'vitest';
-import { panelBox, overlaps } from './layout';
+import { LESSONS } from './director';
+import { TUTORIAL_COPY as COPY } from '../ui/copy';
+import { briefingBox, panelBox, overlaps } from './layout';
 
 it.each([
   [1280, 720],
@@ -99,3 +101,50 @@ it.each([
       expect(overlaps({ ...box, height: box.maxHeight }, obstacle)).toBe(false);
   },
 );
+
+it.each([
+  [320, 568],
+  [390, 844],
+  [430, 932],
+  [568, 320],
+  [844, 390],
+  [932, 430],
+])('fits every lesson briefing at %s×%s without shrinking its content', (width, height) => {
+  const landscape = width > height;
+  const hudBottom = landscape ? 62 : 120;
+  const controls = touchLayout(width, height, { top: 0, left: 0, right: 0, bottom: 0 });
+  for (const lesson of LESSONS)
+    for (const [index, target] of lesson.cards.entries()) {
+      const words = COPY.lessons[lesson.goal].cards[index]!;
+      const steer = controls.steer;
+      const obstacles =
+        target === 'steer'
+          ? [{ left: steer.l, top: steer.t, width: steer.r - steer.l, height: steer.b - steer.t }]
+          : target === 'matches'
+            ? [
+                {
+                  left: (controls.action.l + controls.action.r) / 2 - 44,
+                  top: (controls.action.t + controls.action.b) / 2 - 4,
+                  width: 88,
+                  height: 20,
+                },
+              ]
+            : [];
+      if (target === 'road' && lesson.id === 'center-line')
+        obstacles.push({ left: width / 2 - 40, top: height * 0.36 - 32, width: 80, height: 64 });
+      // Conservative compact-font line budget; production measures the actual DOM at each width.
+      const measure = (w: number) =>
+        112 +
+        Math.ceil(words.text.length / Math.floor((w - 30) / 9)) * 20 +
+        Math.ceil((words.glyph.length * 9) / (w - 30)) * 34;
+      const box = briefingBox(width, height, hudBottom, obstacles, measure);
+      expect(box.maxHeight, `${lesson.id}/${index}`).toBeGreaterThanOrEqual(measure(box.width));
+      expect(box.top).toBeGreaterThanOrEqual(hudBottom + 12);
+      expect(box.top + box.maxHeight).toBeLessThanOrEqual(height - 12);
+      for (const obstacle of obstacles)
+        expect(overlaps({ ...box, height: box.maxHeight }, obstacle)).toBe(false);
+    }
+});
+it('docks the desktop objective immediately below the HUD', () => {
+  expect(panelBox(1280, 720, [], 720, 180, false, true).top).toBe(192);
+});

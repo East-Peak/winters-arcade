@@ -83,7 +83,7 @@ try {
         context = await browser.newContext({
           viewport: result.viewport,
           deviceScaleFactor: 1,
-          hasTouch: shot.viewport === 'phone',
+          hasTouch: shot.viewport.startsWith('phone'),
           reducedMotion: 'reduce',
         });
         const page = await context.newPage();

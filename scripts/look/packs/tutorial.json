@@ -59,6 +59,216 @@
       "name": "center-line-card-1-phone",
       "query": "tutorial=center-line&lesson&step=1&freeze=1",
       "viewport": "phone"
+    },
+    {
+      "name": "draft-card-0-phone",
+      "query": "tutorial=draft&lesson&step=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "draft-card-1-phone",
+      "query": "tutorial=draft&lesson&step=1&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "matches-card-0-phone",
+      "query": "tutorial=matches&lesson&step=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "matches-card-1-phone",
+      "query": "tutorial=matches&lesson&step=1&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "boost-card-0-phone",
+      "query": "tutorial=boost&lesson&step=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "boost-card-1-phone",
+      "query": "tutorial=boost&lesson&step=1&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "move-up-card-0-phone",
+      "query": "tutorial=move-up&lesson&step=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "corners-card-0-phone",
+      "query": "tutorial=corners&lesson&step=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "sprint-card-0-phone",
+      "query": "tutorial=sprint&lesson&step=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "graduation-card-0-phone",
+      "query": "tutorial=graduation&lesson&step=0&freeze=1",
+      "viewport": "phone"
+    },
+    {
+      "name": "line-card-0-phone-small",
+      "query": "tutorial=line&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "line-card-1-phone-small",
+      "query": "tutorial=line&lesson&step=1&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "wind-card-0-phone-small",
+      "query": "tutorial=wind&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "wind-card-1-phone-small",
+      "query": "tutorial=wind&lesson&step=1&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "center-line-card-0-phone-small",
+      "query": "tutorial=center-line&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "center-line-card-1-phone-small",
+      "query": "tutorial=center-line&lesson&step=1&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "draft-card-0-phone-small",
+      "query": "tutorial=draft&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "draft-card-1-phone-small",
+      "query": "tutorial=draft&lesson&step=1&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "matches-card-0-phone-small",
+      "query": "tutorial=matches&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "matches-card-1-phone-small",
+      "query": "tutorial=matches&lesson&step=1&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "boost-card-0-phone-small",
+      "query": "tutorial=boost&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "boost-card-1-phone-small",
+      "query": "tutorial=boost&lesson&step=1&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "move-up-card-0-phone-small",
+      "query": "tutorial=move-up&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "corners-card-0-phone-small",
+      "query": "tutorial=corners&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "sprint-card-0-phone-small",
+      "query": "tutorial=sprint&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "graduation-card-0-phone-small",
+      "query": "tutorial=graduation&lesson&step=0&freeze=1",
+      "viewport": "phone-small"
+    },
+    {
+      "name": "line-card-0-phone-landscape",
+      "query": "tutorial=line&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "line-card-1-phone-landscape",
+      "query": "tutorial=line&lesson&step=1&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "wind-card-0-phone-landscape",
+      "query": "tutorial=wind&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "wind-card-1-phone-landscape",
+      "query": "tutorial=wind&lesson&step=1&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "center-line-card-0-phone-landscape",
+      "query": "tutorial=center-line&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "center-line-card-1-phone-landscape",
+      "query": "tutorial=center-line&lesson&step=1&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "draft-card-0-phone-landscape",
+      "query": "tutorial=draft&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "draft-card-1-phone-landscape",
+      "query": "tutorial=draft&lesson&step=1&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "matches-card-0-phone-landscape",
+      "query": "tutorial=matches&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "matches-card-1-phone-landscape",
+      "query": "tutorial=matches&lesson&step=1&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "boost-card-0-phone-landscape",
+      "query": "tutorial=boost&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "boost-card-1-phone-landscape",
+      "query": "tutorial=boost&lesson&step=1&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "move-up-card-0-phone-landscape",
+      "query": "tutorial=move-up&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "corners-card-0-phone-landscape",
+      "query": "tutorial=corners&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "sprint-card-0-phone-landscape",
+      "query": "tutorial=sprint&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
+    },
+    {
+      "name": "graduation-card-0-phone-landscape",
+      "query": "tutorial=graduation&lesson&step=0&freeze=1",
+      "viewport": "phone-landscape"
     }
   ]
 }

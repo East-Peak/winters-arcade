@@ -125,7 +125,7 @@ it('selects all affected races for rider rendering and rejects a fallback course
 it('makes tutorial and pinch shots available and pins the pinch mouth to the active road', async () => {
   for (const pack of Object.values(packs))
     for (const shot of pack.shots) expect(shot.unavailable, shot.name).toBeUndefined();
-  expect(packs.tutorial.shots).toHaveLength(12);
+  expect(packs.tutorial.shots.length).toBeGreaterThanOrEqual(12);
   const shot = packs.shipped.shots.find((s: { name: string }) => s.name === 'pinch-mouth');
   const query = new URLSearchParams(shot.query);
   const { compiledRegistry } = await import('./track/courses/catalog');
@@ -141,4 +141,33 @@ it('makes tutorial and pinch shots available and pins the pinch mouth to the act
   expect(real).toBeCloseTo(550, 2);
   expect(roadWidthAt(track, at).width).toBeCloseTo(6.5, 8);
   expect(roadWidthAt(track, at - 25).width).toBeGreaterThan(6.5);
+});
+
+it('shows the pack ahead in 40-rider and pinch captures, including a high view', () => {
+  for (const shot of [...packs['cats-hill'].shots, ...packs.shipped.shots]) {
+    const q = new URLSearchParams(shot.query);
+    if (q.get('field') === '40' || shot.name === 'pinch-mouth') expect(q.get('pos')).toBe('30');
+  }
+  expect(
+    packs['cats-hill'].shots.some((shot: { query: string }) => {
+      const q = new URLSearchParams(shot.query);
+      return (
+        q.get('field') === '40' && q.get('cam') === 'high' && q.get('at') === '549.4942733774684'
+      );
+    }),
+  ).toBe(true);
+});
+
+it('captures the smallest portrait and landscape tutorial layouts with touch viewports', async () => {
+  const { VIEWPORTS } = await import('../scripts/look/lib.mjs');
+  expect(VIEWPORTS['phone-small']).toEqual({ width: 320, height: 568 });
+  expect(VIEWPORTS['phone-landscape']).toEqual({ width: 568, height: 320 });
+  for (const viewport of ['phone-small', 'phone-landscape']) {
+    expect(
+      packs.tutorial.shots.some(
+        (s: { viewport: string; name: string }) =>
+          s.viewport === viewport && s.name.startsWith('center-line-card-1'),
+      ),
+    ).toBe(true);
+  }
 });

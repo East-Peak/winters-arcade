@@ -1,3 +1,5 @@
+import { teachingRoadPoint } from './render/spotlight';
+import { centerLine } from './tutorial/centerLine';
 import { openRacerScreen } from './ui/racerScreen';
 import { parseLook, setupLookRace, lookReady, lookCost, lookFrame } from './app/look';
 import { tutorialLaunch, graduationTransition } from './tutorial/launch';
@@ -519,7 +521,10 @@ const trainingPanel = training
         input.flush?.();
         audio.setMusicLevel?.(held ? -12 : 0, 0.15);
       },
-      () => scene?.projectRoad(game.race.riders[0]!.s + 8) ?? null,
+      (lesson) =>
+        scene?.projectRoad(
+          teachingRoadPoint(lesson, game.race.riders[0]!.s, centerLine(world.current.track)),
+        ) ?? null,
     )
   : null;
 if (trainingPanel) {

@@ -30,7 +30,9 @@ export function panelBox(
   const desiredHeight = Math.min(objective ? 120 : phone ? 340 : 380, bottom - top);
   const preferredTop = phone
     ? bottom - desiredHeight
-    : Math.max(top, Math.min(height * 0.56, bottom - desiredHeight));
+    : objective
+      ? top
+      : Math.max(top, Math.min(height * 0.56, bottom - desiredHeight));
   const padded = obstacles
     .filter((b) => b.width > 0 && b.height > 0)
     .map((b) => ({
@@ -96,4 +98,57 @@ export function panelBox(
             best = { left, top: y, width: box.width, maxHeight: box.height };
         }
   return best;
+}
+
+/** Fit the complete measured briefing, never a guessed height that clips keycaps. */
+export function briefingBox(
+  width: number,
+  height: number,
+  hudBottom: number,
+  obstacles: readonly SpotlightBox[],
+  measure: (width: number) => number,
+) {
+  const top = hudBottom + 12;
+  const bottom = height - 12;
+  const padded = obstacles
+    .filter((b) => b.width > 0 && b.height > 0)
+    .map((b) => ({
+      left: b.left - 10,
+      top: b.top - 10,
+      width: b.width + 20,
+      height: b.height + 20,
+    }));
+  const widths = [
+    ...new Set([
+      Math.min(560, width - 24),
+      400,
+      320,
+      280,
+      ...padded.flatMap((b) => [b.left - 12, width - 12 - b.left - b.width]),
+    ]),
+  ]
+    .filter((w) => w >= 180 && w <= width - 24)
+    .sort((a, b) => b - a);
+  for (const w of widths) {
+    const h = Math.ceil(measure(w));
+    for (const y of [top, bottom - h, ...padded.flatMap((b) => [b.top - h, b.top + b.height])])
+      for (const x of [
+        (width - w) / 2,
+        12,
+        width - w - 12,
+        ...padded.flatMap((b) => [b.left - w, b.left + b.width]),
+      ]) {
+        const box = { left: x, top: y, width: w, height: h };
+        if (
+          x >= 12 &&
+          x + w <= width - 12 &&
+          y >= top &&
+          y + h <= bottom &&
+          !padded.some((b) => overlaps(box, b))
+        )
+          return { left: x, top: y, width: w, maxHeight: h };
+      }
+  }
+  // Accessibility fallback for enlarged text: retain the HUD and a scrollable body.
+  return panelBox(width, height, obstacles, height, hudBottom, true);
 }

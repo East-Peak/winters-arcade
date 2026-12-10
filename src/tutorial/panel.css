@@ -191,3 +191,82 @@
 #stage[data-training] .wr-label-trend {
   display: none;
 }
+
+/* The lesson supplies its own instruction. Frozen cards need no race rail or map. */
+#stage[data-tutorial] .wa-hint,
+#stage[data-briefing] .wr-radar,
+#stage[data-briefing] .wr-map {
+  display: none;
+}
+@media (max-width: 599px), (max-height: 500px) {
+  .tutorial-content {
+    padding: 8px 12px;
+  }
+  .tutorial-panel header {
+    margin: -8px -12px 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .tutorial-panel small {
+    font-size: 12px;
+  }
+  .tutorial-goal {
+    margin: 6px 0;
+    font-size: 16px;
+  }
+  .tutorial-glyph {
+    margin: 6px 0;
+    gap: 4px;
+  }
+  .tutorial-glyph kbd {
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+  }
+  .tutorial-panel footer {
+    padding: 4px 12px 8px;
+  }
+  .tutorial-panel footer {
+    padding-inline: 8px;
+    gap: 8px;
+  }
+  .tutorial-panel button {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .tutorial-objective .tutorial-content {
+    padding: 4px 8px;
+  }
+  .tutorial-objective .tutorial-goal {
+    margin-bottom: 2px;
+    font-size: 14px;
+  }
+  .tutorial-objective .tutorial-progress {
+    font-size: 12px;
+  }
+  .tutorial-objective progress {
+    height: 10px;
+  }
+  .tutorial-panel {
+    font-size: 14px;
+  }
+  .tutorial-content {
+    padding: 6px 12px;
+  }
+  .tutorial-panel header {
+    margin-top: -6px;
+    padding-block: 4px;
+  }
+  .tutorial-goal {
+    margin-block: 4px;
+    font-size: 14px;
+  }
+  .tutorial-glyph {
+    margin-block: 4px;
+  }
+  .tutorial-panel footer {
+    padding-bottom: 6px;
+  }
+}

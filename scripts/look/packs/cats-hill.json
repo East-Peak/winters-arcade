@@ -22,28 +22,33 @@
     },
     {
       "name": "start-40",
-      "query": "course=cats-hill-classic&at=20&field=40&pos=7",
+      "query": "course=cats-hill-classic&at=20&field=40&pos=30",
       "viewport": "desktop"
     },
     {
       "name": "hill-40",
-      "query": "course=cats-hill-classic&at=650&field=40&pos=7",
+      "query": "course=cats-hill-classic&at=650&field=40&pos=30",
       "viewport": "desktop"
     },
     {
       "name": "upper-street-40",
-      "query": "course=cats-hill-classic&at=900&field=40&pos=7",
+      "query": "course=cats-hill-classic&at=900&field=40&pos=30",
       "viewport": "desktop"
     },
     {
       "name": "finish-40",
-      "query": "course=cats-hill-classic&at=1420&field=40&pos=7",
+      "query": "course=cats-hill-classic&at=1420&field=40&pos=30",
       "viewport": "desktop"
     },
     {
       "name": "hill-phone",
       "query": "course=cats-hill-classic&at=650&field=12&pos=7",
       "viewport": "phone"
+    },
+    {
+      "name": "pinch-40-high",
+      "query": "course=cats-hill-classic&at=549.4942733774684&field=40&pos=30&cam=high",
+      "viewport": "desktop"
     }
   ]
 }

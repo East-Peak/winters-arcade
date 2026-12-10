@@ -1,7 +1,7 @@
 export interface Shot {
   name: string;
   query: string;
-  viewport: 'desktop' | 'phone';
+  viewport: 'desktop' | 'phone' | 'phone-small' | 'phone-landscape';
   unavailable?: string;
 }
 export interface Pack {
