@@ -3,7 +3,7 @@ import type { CourseRing } from '../courseRing/courseRing';
 import { raceState } from './state';
 
 /** Shared copy for the plate, canvas label and painted banner. */
-export function racePresentation(race: Race, ring: CourseRing | null) {
+export function racePresentation(race: Race, ring: Pick<CourseRing, 'shape'> | null) {
   const playable = raceState(race) === 'playable';
   const badge =
     race.group === 'tutorial'

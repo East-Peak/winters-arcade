@@ -26,7 +26,8 @@ import {
 } from '../seasonPicker/picker';
 import { restorePicker, savePicker } from '../seasonPicker/session';
 import { raceState } from '../seasonPicker/state';
-import { ringFor } from '../courseRing/ringFor';
+import { pickerRings } from '../courseRing/lazyRings';
+import ringIndex from '../../courses-src/rings.index.json';
 import { mountOutline } from './seasonOutline';
 import './seasonTitle.css';
 import { racePresentation } from '../seasonPicker/presentation';
@@ -207,7 +208,9 @@ export function seasonTitle(
     const ringId = option?.courseId === 'slice' ? 'slice' : race.ringId;
     return (
       handlers.courses.find((c) => c.id === option?.courseId)?.shape ??
-      (ringId ? ringFor(ringId)?.shape : undefined)
+      (ringId
+        ? (pickerRings.peek(ringId)?.shape ?? ringIndex.courses.find((c) => c.id === ringId)?.shape)
+        : undefined)
     );
   }
   let riffleTimers: ReturnType<typeof setTimeout>[] = [];
@@ -297,6 +300,7 @@ export function seasonTitle(
       });
     }
   }
+  let outlineRequest = 0;
   function render(direction: -1 | 1, changed: boolean): void {
     const race = highlightedRace(state)!;
     const playable = raceState(race) === 'playable';
@@ -304,15 +308,37 @@ export function seasonTitle(
     const options = courseOptions(race);
     const option = options.find((o) => o.variant === selected?.variant);
     const ringId = option?.courseId === 'slice' ? 'slice' : race.ringId;
-    const ring = ringId ? ringFor(ringId) : null;
+    const ring = ringId ? pickerRings.peek(ringId) : null;
+    const request = ++outlineRequest;
+    if (ringId && !ring && titleView === 'picker') {
+      void pickerRings
+        .load(ringId)
+        .then((loaded) => {
+          if (screen.isConnected && request === outlineRequest && titleView === 'picker') {
+            canvas.setAttribute(
+              'aria-label',
+              `${race.name}: course outline${banner ? `, ${banner}` : ''}`,
+            );
+            outline.show(loaded, playable, banner, direction, false);
+            canvas.dataset['ready'] = 'true';
+          }
+        })
+        .catch((error: unknown) =>
+          console.error(`Course outline "${ringId}" could not load`, error),
+        );
+    }
     const shape = selectedShape();
-    const presentation = racePresentation(race, ring);
+    const presentation = racePresentation(
+      race,
+      ring ?? (shape ? { shape: shape as import('../courseRing/courseRing').RingShape } : null),
+    );
     const { banner } = presentation;
     canvas.setAttribute(
       'aria-label',
       `${race.name}: ${ring ? 'course outline' : 'outline unavailable'}${banner ? `, ${banner}` : ''}`,
     );
     outline.show(ring, playable, banner, direction, changed);
+    canvas.dataset['ready'] = String(ring !== null);
     plate.classList.toggle('race-training', race.group === 'tutorial');
     plate.classList.toggle('coming', !playable);
     plate.classList.toggle('bring-back', race.group === 'bring-it-back');
@@ -516,6 +542,7 @@ export function seasonTitle(
   mountMainMenu(
     screen,
     (keyboard) => {
+      render(1, false);
       keyboardEntry = keyboard;
       if (keyboard)
         (

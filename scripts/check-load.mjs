@@ -1,11 +1,18 @@
 /* global document, window, performance, setInterval, URL, requestAnimationFrame */
-// Load-budget checks: gzipped size of dist/ and time to first frame on throttled "Fast 4G".
+// Load budgets: actual cold menu + first-picker downloads and first frame on throttled "Fast 4G".
+// Total dist includes deferred courses and is reported separately, not mistaken for a cold download.
 // usage: npm run check:load   (builds first; serves dist/ with `vite preview`)
 import { devices } from 'playwright';
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createLedger, withBrowserAndServer } from './lib/harness.mjs';
-import { initialLoadFiles, LIMIT, measureDist } from './lib/size.mjs';
+import {
+  initialLoadFiles,
+  LIMIT,
+  measureDist,
+  requestedDistSize,
+  serverResponseSize,
+} from './lib/size.mjs';
 
 // The commonly cited "Fast 4G" preset (Lighthouse/DevTools-style), plus a 4x CPU slowdown.
 const NET = {
@@ -36,7 +43,7 @@ const ledger = createLedger();
 const { rows, total } = measureDist('dist');
 const initial = new Set(initialLoadFiles('dist'));
 const initialGz = rows.filter((r) => initial.has(r.file)).reduce((n, r) => n + r.gz, 0);
-ledger.check(total < LIMIT, 'size', 'dist gzipped total', `${total} B (must be < ${LIMIT})`);
+ledger.info('size', 'dist gzipped total (including deferred courses)', `${total} B`);
 ledger.info(
   'size',
   'HTML-linked files gzipped',
@@ -93,6 +100,14 @@ async function measure(browser, url, { blockFonts, net = NET }) {
   const context = await browser.newContext(DEVICE); // fresh context: cold cache
   try {
     const page = await context.newPage();
+    const requested = new Set();
+    const serverResponses = [];
+    page.on('response', (response) => {
+      const pending = serverResponseSize(response, url);
+      void pending.catch(() => undefined); // observed below after the page settles
+      serverResponses.push(pending);
+    });
+    page.on('request', (request) => requested.add(request.url()));
     if (blockFonts) await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await page.addInitScript(installFrameProbe);
     const cdp = await context.newCDPSession(page);
@@ -122,6 +137,20 @@ async function measure(browser, url, { blockFonts, net = NET }) {
         .filter((e) => /fonts\.(googleapis|gstatic)\.com/.test(e.name))
         .map((e) => ({ host: new URL(e.name).host, end: Math.round(e.responseEnd) })),
     }));
+    await page
+      .locator('.race-outline[data-ready="true"]')
+      .waitFor({ state: 'visible', timeout: 15_000 });
+    // Include late initialization and the first picker, not just the HTML-linked boot stub.
+    await page.waitForLoadState('networkidle', { timeout: 15_000 });
+    const served = (await Promise.all(serverResponses)).filter(Boolean);
+    const download = requestedDistSize([...rows, ...served], [...requested], url);
+    ledger.check(
+      download.total < LIMIT,
+      'size',
+      'cold menu + picker downloads gzipped',
+      `${download.total} B (must be < ${LIMIT}); ${download.files.length} files`,
+    );
+    ledger.info('size', 'requested dist files', download.files.join(', '));
     return t;
   } finally {
     await context.close();

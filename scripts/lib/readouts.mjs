@@ -1,3 +1,4 @@
+import { roadHeadlineValid } from './matchChecks.mjs';
 /* global document, innerWidth, innerHeight, getComputedStyle */
 // Page-side measurements and reporting for the race readouts (.wr-*) and the podium (.wp-*).
 import { CHECK_FIELD_SIZE } from './checkCourse.mjs';
@@ -328,15 +329,7 @@ export function reportReadouts(
     `course published for the checks ${at}`,
     courseProblem ?? 'the probe carries a whole course, every mark finite',
   );
-  const distOk =
-    courseProblem === null &&
-    !!d.dist &&
-    /^(((KOM|FINISH) IN|BOOST ZONE IN|PRIME IN) \d+ m|BOOST NOW )/.test(d.dist) &&
-    // The strip gives way to a pad or a prime (Goal B3) while one is announced: the KOM/FINISH flip is
-    // only judged when it is showing its own distance.
-    (flipped === null ||
-      d.dist.startsWith(flipped) ||
-      /^((BOOST ZONE IN|PRIME IN) \d+ m|BOOST NOW )/.test(d.dist));
+  const distOk = courseProblem === null && !!d.dist && roadHeadlineValid(d.dist, flipped);
   ledger.check(
     d.rdots === CHECK_FIELD_SIZE &&
       d.youDots === 1 &&

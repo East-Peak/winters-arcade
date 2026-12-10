@@ -1,7 +1,14 @@
 export interface Shot {
   name: string;
   query: string;
-  viewport: 'desktop' | 'phone' | 'phone-small' | 'phone-landscape';
+  viewport:
+    | 'desktop'
+    | 'phone'
+    | 'phone-small'
+    | 'phone-landscape'
+    | 'phone-bars'
+    | 'phone-bars-landscape'
+    | 'phone-short-landscape';
   unavailable?: string;
   click?: string[];
   waitFor?: string;

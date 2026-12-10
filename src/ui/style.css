@@ -2078,7 +2078,7 @@ body {
 }
 #touch .wa-action.wa-match .wa-ring {
   /* The shared ring layout sets an inline font size for its short labels. */
-  font-size: 10px !important;
+  font-size: 11px !important;
   white-space: normal;
   letter-spacing: 0;
   line-height: 1.05;

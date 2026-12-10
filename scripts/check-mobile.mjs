@@ -1,3 +1,4 @@
+import { MATCH_ACTION, MATCH_POPUP, DOUBLE_MATCH_POPUP } from './lib/matchChecks.mjs';
 /* global Event, document, window, performance, MutationObserver, innerWidth, innerHeight, getComputedStyle, devicePixelRatio, matchMedia, setTimeout, URL, requestAnimationFrame */
 // Mobile-emulation acceptance checks for Winters Arcade (Slice 1 spec, "4. Acceptance").
 // usage: npm run check:mobile            (builds first; serves dist/ with `vite preview`)
@@ -774,7 +775,7 @@ async function checkControls(page, scope, insets, hand = 'right') {
       rings.map(([n, ring]) => `${n} ${round(ring?.w ?? 0)}x${round(ring?.h ?? 0)}`).join(', '),
   );
   ledger.check(
-    /^(BOOST|ARGUE|—)$/i.test(r.text ?? ''),
+    /^(BURN A MATCH|ARGUE|—)$/i.test(r.text ?? ''),
     scope,
     'action label',
     JSON.stringify(r.text),
@@ -1587,7 +1588,7 @@ async function boostSequence(page, scope, press, nap = sleep) {
   await press();
   const popup = await page
     // Lit on a launch pad, the pop-up adds what the pad gave (copy.ts boostPopup).
-    .locator('.popup', { hasText: /^(Double |Triple )?boost!( Zone bonus: lasts \S+)?$/i })
+    .locator('.popup', { hasText: MATCH_POPUP })
     .first()
     .waitFor({ state: 'visible', timeout: 1000 })
     .then(
@@ -1600,7 +1601,7 @@ async function boostSequence(page, scope, press, nap = sleep) {
     popup,
     scope,
     'boost popup within 1 s (pressed with no BIG up)',
-    popup ? 'popup "Boost!" shown' : 'no popup',
+    popup ? 'popup "Burning a match" shown' : 'no popup',
   );
   ledger.check(
     one.lit === before.lit + 1 && one.hand === before.hand - 1,
@@ -1611,7 +1612,7 @@ async function boostSequence(page, scope, press, nap = sleep) {
   await nap(250);
   await press();
   const dbl = await page
-    .locator('.popup', { hasText: /double boost/i })
+    .locator('.popup', { hasText: DOUBLE_MATCH_POPUP })
     .first()
     .waitFor({ state: 'visible', timeout: 1000 })
     .then(
@@ -1626,7 +1627,7 @@ async function boostSequence(page, scope, press, nap = sleep) {
     dbl && stack === '×2',
     scope,
     'second press stacks a double boost',
-    `popup "Double boost!" shown=${dbl}, .hud-stack=${JSON.stringify(stack)}`,
+    `popup "Burning two matches" shown=${dbl}, .hud-stack=${JSON.stringify(stack)}`,
   );
   return t0;
 }
@@ -1670,6 +1671,12 @@ async function runDesktop(browser, url) {
     await page.waitForFunction(() => window.__winters?.mode === 'racing', null, {
       timeout: 30_000,
     });
+    ledger.check(
+      (await winters(page))?.courseId === CHECK_COURSE,
+      scope,
+      'ordinary race selected deliberately',
+      `requested ${CHECK_COURSE} through ?probe&play&course, independent of menu order`,
+    );
     await sleep(2500);
     const start = countPips(await readPips(page));
     ledger.check(
@@ -1690,9 +1697,9 @@ async function runDesktop(browser, url) {
     });
     // The button has been the boost since the first metre; wait for the label to say so.
     await page.waitForFunction(
-      () => /BOOST/.test(document.querySelector('.hud-hint')?.textContent ?? ''),
-      null,
-      { timeout: 180_000, polling: 200 },
+      (label) => document.querySelector('.hud-hint > span')?.textContent?.toUpperCase() === label,
+      MATCH_ACTION,
+      { timeout: 10_000, polling: 200 },
     );
     const pipsBefore = JSON.stringify(await readPips(page));
     for (const key of ['w', 'ArrowUp', 'Enter']) {
@@ -1701,7 +1708,7 @@ async function runDesktop(browser, url) {
       await page.keyboard.up(key);
     }
     await sleep(500);
-    const boostPopup = await page.locator('.popup', { hasText: /boost/i }).count();
+    const boostPopup = await page.locator('.popup', { hasText: MATCH_POPUP }).count();
     const pipsAfter = JSON.stringify(await readPips(page));
     ledger.check(
       boostPopup === 0 && pipsBefore === pipsAfter,
@@ -1848,7 +1855,7 @@ async function checkRegionsByTouch(browser, url, profile) {
             const label = await page.evaluate(
               () => document.querySelector('.wa-action')?.textContent,
             );
-            if (label !== 'BOOST') {
+            if (label !== MATCH_ACTION) {
               await go();
               ctl = await controlBoxes(page);
             }
@@ -2593,7 +2600,13 @@ async function runProfile(browser, url, profile) {
         document.querySelector('.wa-action')?.textContent.trim(),
       );
       // Press BOOST only once settled mid-lane, so the seconds that follow start from a safe place.
-      if (!attackTapped && label === 'BOOST' && w?.mode === 'racing' && w.d > 1.3 && w.d < 2.3) {
+      if (
+        !attackTapped &&
+        label === MATCH_ACTION &&
+        w?.mode === 'racing' &&
+        w.d > 1.3 &&
+        w.d < 2.3
+      ) {
         attackTapped = true;
         const ab = await page.locator('.wa-action').boundingBox();
         const tapButton = () => hold(cdp, ab.x + ab.width / 2, ab.y + ab.height / 2, 60);
@@ -2634,7 +2647,7 @@ async function runProfile(browser, url, profile) {
       ledger.fail(
         scope,
         'boost popup within 1 s (pressed with no BIG up)',
-        'button never offered BOOST before the run ended',
+        'button never offered BURN A MATCH before the run ended',
       );
     }
     if (fills.climb !== undefined && fills.descent !== undefined) {

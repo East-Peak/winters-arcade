@@ -1,6 +1,21 @@
 {
   "shots": [
     {
+      "name": "main-menu-safe-portrait",
+      "query": "",
+      "viewport": "phone-bars"
+    },
+    {
+      "name": "main-menu-safe-landscape",
+      "query": "",
+      "viewport": "phone-bars-landscape"
+    },
+    {
+      "name": "main-menu-short-landscape",
+      "query": "",
+      "viewport": "phone-short-landscape"
+    },
+    {
       "name": "main-menu",
       "query": "course=winters",
       "viewport": "desktop"
@@ -38,14 +53,14 @@
       "query": "",
       "viewport": "phone-small",
       "click": ["[data-menu-id=\"single-race\"]"],
-      "waitFor": ".race-training .training-badge"
+      "waitFor": ".season-card:has(.race-training .training-badge) .race-outline[data-ready=\"true\"]"
     },
     {
       "name": "training-discovery-picker",
       "query": "",
       "viewport": "desktop",
       "click": ["[data-menu-id=\"single-race\"]"],
-      "waitFor": ".race-training .training-badge"
+      "waitFor": ".season-card:has(.race-training .training-badge) .race-outline[data-ready=\"true\"]"
     },
     {
       "name": "intro-winters-0s-front",

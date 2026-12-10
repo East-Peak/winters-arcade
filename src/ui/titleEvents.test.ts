@@ -91,7 +91,7 @@ it('starts through existing handlers with Berkeley defaults and Cantelow, and ke
     'true',
   );
 });
-it('renders only supplied race links and no dates for bring-it-back, with a mystery silhouette', () => {
+it('renders only supplied race links and no dates for bring-it-back, with a mystery silhouette', async () => {
   const s = titleScreen(game());
   expect(s.querySelector('.race-register')).toBeNull();
   jump(s, 'berkeley-hills-road-race');
@@ -106,9 +106,12 @@ it('renders only supplied race links and no dates for bring-it-back, with a myst
   expect(s.textContent).toContain('POINT TO POINT');
   expect(s.textContent).toContain('BRING IT BACK');
   expect(s.querySelector('.race-date')?.textContent).toBe('');
+  document.body.append(s);
   jump(s, 'tour-de-nez');
-  expect(s.querySelector('canvas')?.getAttribute('aria-label')).toContain(
-    'Tour de Nez: course outline',
+  await vi.waitFor(() =>
+    expect(s.querySelector('canvas')?.getAttribute('aria-label')).toContain(
+      'Tour de Nez: course outline',
+    ),
   );
 });
 it('guards keyboard starts and never plays coming races or hijacks links', () => {
@@ -662,4 +665,26 @@ it('opens training with keyboard focus through Single Race and retains navigatio
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
   click(s, '[data-menu-id="single-race"]');
   expect(name(s)).toBe('Winters Road Race');
+});
+
+it('defers a non-menu course outline until the picker opens', async () => {
+  vi.resetModules();
+  const { titleScreen: freshTitle } = await import('./screens');
+  const { pickerRings } = await import('../courseRing/lazyRings');
+  const load = vi.spyOn(pickerRings, 'load');
+  const s = freshTitle({ ...game(), trainingNew: true });
+  document.body.append(s);
+  expect(load).not.toHaveBeenCalled();
+  click(s, '[data-menu-id="single-race"]');
+  expect(load).toHaveBeenCalledWith('early-birds');
+  expect(s.querySelector('canvas')?.dataset['ready']).toBe('false');
+  const play = s.querySelector<HTMLButtonElement>('.race-play')!;
+  play.focus();
+  await vi.waitFor(() =>
+    expect(s.querySelector('canvas')?.getAttribute('aria-label')).toContain('course outline'),
+  );
+  expect(s.querySelector('canvas')?.dataset['ready']).toBe('true');
+  expect(s.querySelector('.race-play')).toBe(play);
+  expect(document.activeElement).toBe(play);
+  load.mockRestore();
 });

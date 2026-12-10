@@ -3,6 +3,9 @@ export const PACKS = ['menu', 'tutorial', 'cats-hill', 'crits-smoke', 'shipped']
 export const VIEWPORTS = {
   desktop: { width: 1280, height: 720 },
   phone: { width: 390, height: 844 },
+  'phone-bars': { width: 390, height: 664 },
+  'phone-bars-landscape': { width: 750, height: 342 },
+  'phone-short-landscape': { width: 844, height: 300 },
   'phone-small': { width: 320, height: 568 },
   'phone-landscape': { width: 568, height: 320 },
 };

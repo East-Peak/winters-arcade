@@ -515,7 +515,7 @@
     padding-block: 0;
   }
   .main-menu-item[aria-disabled='true'] {
-    min-height: 36px;
+    min-height: 44px;
   }
   .main-menu-item .menu-label {
     white-space: nowrap;
@@ -529,7 +529,7 @@
     margin-top: 14px;
   }
   .main-menu-item[aria-disabled='true'] {
-    min-height: 36px;
+    min-height: 44px;
   }
 }
 
@@ -556,4 +556,125 @@
   margin-left: 0;
   white-space: nowrap;
   font-size: 12px;
+}
+
+/* Keep the whole landing menu within the safe viewport. Compact the title and arrange
+   landscape choices in columns; every menu button retains a 44 px target. */
+@media (max-width: 600px), (max-height: 480px) {
+  #stage .menu-visible .season-card {
+    min-height: 0;
+    height: calc(
+      100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom))
+    );
+  }
+  .menu-visible .menu-status:empty {
+    display: none;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .menu-visible .season-heading {
+    padding-top: 6px;
+  }
+  .menu-visible .season-heading h1 {
+    font-size: clamp(26px, 8vw, 32px);
+  }
+  .menu-visible .season-heading .presenter {
+    margin-top: 12px;
+    margin-right: -96px;
+  }
+  .menu-visible .presenter-link {
+    padding: 6px 8px;
+  }
+  .menu-visible .presenter-mark {
+    width: 40px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #stage .menu-visible .season-card {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .menu-visible .season-heading {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 6px 0 0 6px;
+  }
+  .menu-visible .season-heading h1 {
+    font-size: clamp(24px, 4vw, 32px);
+  }
+  .menu-visible .season-heading .presenter {
+    margin-top: 12px;
+  }
+  .menu-visible .desktop-burst {
+    display: none;
+  }
+  .menu-visible .main-menu {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-self: center;
+    justify-self: stretch;
+    padding: 0;
+  }
+  .menu-visible .main-menu-item {
+    min-height: 44px;
+    padding: 4px 6px 4px 26px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .menu-visible .main-menu-item .menu-label {
+    font-size: 15px;
+    white-space: normal;
+  }
+  .menu-visible .main-menu-item[data-menu-id='single-race'] {
+    grid-column: 1 / -1;
+    min-height: 50px;
+  }
+  .menu-visible .main-menu-item[data-menu-id='single-race'] .menu-label {
+    font-size: 24px;
+  }
+  .menu-visible .main-menu-item[aria-current='true']::before {
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+  }
+  .menu-visible .menu-status {
+    display: none;
+  }
+  .menu-visible .season-footer {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* On 320 px phones the training badge wraps. Put the four future modes in two
+   columns so that extra line does not take space from the footer. */
+@media (max-width: 360px) and (orientation: portrait) {
+  .menu-visible .main-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-self: stretch;
+  }
+  .menu-visible .main-menu-item[data-menu-id='single-race'],
+  .menu-visible .main-menu-item[data-menu-id='racer'],
+  .menu-visible .menu-status {
+    grid-column: 1 / -1;
+  }
+  .menu-visible .main-menu-item[aria-disabled='true'] {
+    padding: 4px 6px 4px 26px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .menu-visible .main-menu-item[aria-disabled='true'] .menu-label {
+    font-size: 14px;
+  }
+  .menu-visible .main-menu-item[aria-disabled='true'][aria-current='true']::before {
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+  }
 }

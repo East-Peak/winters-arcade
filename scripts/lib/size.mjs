@@ -2,8 +2,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { URL } from 'node:url';
 
-/** The size budget from the Slice 1 spec: whole of dist/, gzipped. */
+/** Browser cold menu + first-picker download budget, gzipped.
+ * The legacy single-file/prototype check-size command still applies this cap to whole dist. */
 export const LIMIT = 1_500_000;
 
 function* walk(dir) {
@@ -47,4 +49,32 @@ export function printTable(rows, total, label = 'total gzip') {
     console.log(r.file.padEnd(40), String(r.raw).padStart(10), String(r.gz).padStart(10));
   }
   console.log(label.padEnd(51), String(total).padStart(10), `/ ${LIMIT}`);
+}
+
+/** Count actual cold-page requests, including dynamic imports and JS-loaded assets.
+ * External services are reported separately; an unknown local file fails closed. */
+export function requestedDistSize(rows, urls, base) {
+  const origin = new URL(base).origin;
+  const sizes = new Map(rows.map((row) => [row.file, row.gz]));
+  const files = new Set();
+  for (const address of urls) {
+    const url = new URL(address, base);
+    // Generated audio worklets have a same-origin blob URL but download no new bytes.
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== origin) continue;
+    const file = decodeURIComponent(url.pathname).replace(/^\//, '') || 'index.html';
+    if (!sizes.has(file)) throw new Error(`Unaccounted local download: ${file}`);
+    files.add(file);
+  }
+  return { total: [...files].reduce((n, file) => n + sizes.get(file), 0), files: [...files] };
+}
+
+/** Vite serves analytics through middleware, outside dist (see localCounterStandIn).
+ * Count its actual response; every other same-origin request must resolve to a dist file. */
+export async function serverResponseSize(response, base) {
+  const url = new URL(response.url());
+  if (url.origin !== new URL(base).origin || url.pathname !== '/_vercel/insights/script.js')
+    return null;
+  if (response.status() !== 200)
+    throw new Error(`Analytics stand-in returned ${response.status()}`);
+  return { file: url.pathname.slice(1), gz: gzipSync(await response.body()).length };
 }
