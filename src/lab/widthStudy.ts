@@ -108,6 +108,36 @@ function attackGain(race: Race, track: Track) {
   return { gain: relative(attack) - relative(controlRace), launched };
 }
 
+/** Fixed protocols: Cats preserves its original game-meter attack triggers. */
+export function widthStudyProtocol(id: string) {
+  switch (id) {
+    case 'cats-hill-classic':
+      return {
+        pinches: [
+          [196.47, 236.47],
+          [513.45, 553.45],
+          [975.31, 1015.31],
+        ],
+        attacks: [480, 850],
+        attacksAreReal: false,
+      };
+    case 'oakland-grand-prix':
+      return { pinches: [[450, 525]], attacks: [420, 650], attacksAreReal: true };
+    case 'nevada-city':
+      return {
+        pinches: [
+          [400, 475],
+          [1025, 1100],
+          [1200, 1275],
+        ],
+        attacks: [370, 900],
+        attacksAreReal: true,
+      };
+    default:
+      throw new Error(`width study: no protocol for ${id}`);
+  }
+}
+
 /** Paired roster/slot variation; the same seed never changes between width conditions. */
 export function runWidthStudy(track: Track, size: number, seed: number, clock: () => number) {
   const plan = fieldPlan(size, size > 20 ? { megaPack: true } : undefined);
@@ -129,11 +159,8 @@ export function runWidthStudy(track: Track, size: number, seed: number, clock: (
         (sector.realEndM - sector.realStartM)
     );
   };
-  const pinches = [
-    [196.47, 236.47],
-    [513.45, 553.45],
-    [975.31, 1015.31],
-  ].map((pair) => pair.map(toGame));
+  const protocol = widthStudyProtocol(track.course.id);
+  const pinches = protocol.pinches.map((pair) => pair.map(toGame));
   const crossings = pinches.map(() => [
     Array<number | null>(size).fill(null),
     Array<number | null>(size).fill(null),
@@ -151,7 +178,7 @@ export function runWidthStudy(track: Track, size: number, seed: number, clock: (
   const slow = Array<number>(size).fill(0),
     stalled = Array<boolean>(size).fill(false);
   const launched = [false, false];
-  const attackAt = [480, 850],
+  const attackAt = protocol.attacksAreReal ? protocol.attacks.map(toGame) : protocol.attacks,
     gains: (number | null)[] = [null, null];
   for (let step = 0; step < 240 / GAME.dt; step++) {
     const before = race,

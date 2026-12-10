@@ -48,7 +48,7 @@ it('activates all 22 compiled criteriums, retaining road races without a profile
       count++;
       const t = course.build(1);
       expect(t.widthProfile).toBeDefined();
-      if (id !== 'cats-hill-classic') expect(roadWidthAt(t, 100).width).toBe(10);
+      expect(t.widthProfile!.knots.length).toBeGreaterThan(2);
     } else expect(course.build(1).widthProfile).toBeUndefined();
   }
   expect(count).toBe(22);

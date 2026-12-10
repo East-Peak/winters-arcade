@@ -16,7 +16,7 @@ it('grants nonfolding edges on every activated criterium and records inside-only
         b = toWorld(track, end, 0);
       const w0 = roadWidthAt(track, s),
         w1 = roadWidthAt(track, end);
-      expect(w0.width, `${id} at ${s}`).toBeGreaterThanOrEqual(6);
+      expect(w0.width, `${id} at ${s}`).toBeGreaterThanOrEqual(5 - 1e-9);
       for (const edge of ['left', 'right'] as const) {
         const p = toWorld(track, s, w0[edge]),
           q = toWorld(track, end, w1[edge]);
@@ -24,7 +24,10 @@ it('grants nonfolding edges on every activated criterium and records inside-only
           (q.x - p.x) * (b.x - a.x) + (q.z - p.z) * (b.z - a.z),
           `${id} ${s} ${edge}`,
         ).toBeGreaterThanOrEqual(-1e-9);
-        expect(Math.abs(w1[edge] - w0[edge]) / (end - s)).toBeLessThanOrEqual(0.201);
+        expect(
+          Math.abs(w1[edge] - w0[edge]) / (end - s),
+          `${id} slope ${s} ${edge}`,
+        ).toBeLessThanOrEqual(0.201);
       }
     }
     for (const e of track.widthProfile!.exceptions ?? [])

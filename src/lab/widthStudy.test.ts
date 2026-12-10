@@ -48,3 +48,19 @@ it('interpolates the whole pack at a pinch crossing, not the nearest whole secon
   );
   expect(snapshot).toEqual({ fraction: 0.5, length: 4.3, width: 1.5, row: 2 });
 });
+
+it('uses course-specific real-meter pinch and attack stations, keeping the Cats protocol', async () => {
+  const { widthStudyProtocol } = await import('./widthStudy');
+  expect(widthStudyProtocol('cats-hill-classic').pinches).toEqual([
+    [196.47, 236.47],
+    [513.45, 553.45],
+    [975.31, 1015.31],
+  ]);
+  expect(widthStudyProtocol('oakland-grand-prix').pinches).toEqual([[450, 525]]);
+  expect(widthStudyProtocol('nevada-city').pinches).toEqual([
+    [400, 475],
+    [1025, 1100],
+    [1200, 1275],
+  ]);
+  expect(() => widthStudyProtocol('unsupported')).toThrow(/protocol/);
+});

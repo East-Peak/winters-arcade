@@ -1,3 +1,7 @@
+import { parseGpx } from './gpx';
+import { makeRoute } from '../courseSheet/geo';
+import { safeAerialWidthSource as aerialWidthSource } from './aerialWidthProfile';
+import type { AerialWidthEvidence } from './aerialWidthEvidence';
 import { grantRoadWidth } from '../track/widthExceptions';
 import type { CompiledCourse, CompiledGame } from '../track/courses/compiled';
 import { withRoadWidth, type WidthSource } from './roadWidth';
@@ -16,6 +20,7 @@ export async function activateWidth(
   courseText: string,
   routeText: string,
   evidence?: WidthSource,
+  aerial?: AerialWidthEvidence,
 ): Promise<CompiledCourse> {
   if (compiled.course.kind !== 'criterium') return compiled;
   const [routeHash, courseHash] = await Promise.all([sha(routeText), sha(courseText)]);
@@ -24,24 +29,34 @@ export async function activateWidth(
   const frame = JSON.parse(courseText);
   const frameHash = await sha(JSON.stringify([frame.route, frame.start, frame.units]));
   const lengthM = compiled.course.sectors.at(-1)!.realEndM;
-  const source: WidthSource = evidence ?? {
-    schema: 1,
-    route: {
-      id: `${compiled.course.id}/route-v1`,
-      sha256: routeHash,
-      frameSha256: frameHash,
-      direction: 'forward',
-      startAnchor: frame.start.name,
-      lengthM,
-    },
-    knots: [0, lengthM].map((atM) => ({
-      atM,
-      widthM: 10,
-      basis: 'default',
-      confidence: 'low',
-      source: 'owner-neutral-2026-12-10',
-    })),
-  };
+  const source: WidthSource = aerial
+    ? aerialWidthSource(compiled.build(1), aerial, {
+        id: compiled.course.id,
+        sha256: routeHash,
+        frameSha256: frameHash,
+        direction: 'forward',
+        startAnchor: frame.start.name,
+        lengthM: makeRoute(parseGpx(routeText).find((t) => t.name === frame.route.track)!.points)
+          .length,
+      })
+    : (evidence ?? {
+        schema: 1,
+        route: {
+          id: `${compiled.course.id}/route-v1`,
+          sha256: routeHash,
+          frameSha256: frameHash,
+          direction: 'forward',
+          startAnchor: frame.start.name,
+          lengthM,
+        },
+        knots: [0, lengthM].map((atM) => ({
+          atM,
+          widthM: 10,
+          basis: 'default',
+          confidence: 'low',
+          source: 'owner-neutral-2026-12-10',
+        })),
+      });
   const route = { ...source.route, sha256: routeHash, frameSha256: frameHash, lengthM };
   // Validate now, before registration; later builds (lap choices) reuse the verified immutable data.
   const profile = grantRoadWidth(withRoadWidth(compiled.build(1), source, route)).widthProfile!;

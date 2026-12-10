@@ -1,3 +1,4 @@
+import type { AerialWidthEvidence } from '../../courseDraft/aerialWidthEvidence';
 import { activateWidth } from '../../courseDraft/widthActivation';
 import type { WidthSource } from '../../courseDraft/roadWidth';
 import type { RoadFile } from '../../courseDraft/types';
@@ -20,6 +21,10 @@ const routes = import.meta.glob<string>('../../../courses-src/*/route.gpx', {
 const widths = import.meta.glob<WidthSource>('../../../courses-src/*/width.json', {
   import: 'default',
 });
+const aerials = import.meta.glob<AerialWidthEvidence>(
+  '../../../courses-src/*/out/aerial-read-width.json',
+  { import: 'default' },
+);
 const games = import.meta.glob<CompiledGame>('../../../courses-src/*/out/game.json', {
   import: 'default',
 });
@@ -32,13 +37,14 @@ export const compiledRegistry = {
       result = base.load(id).then(async (compiled) => {
         if (!compiled || compiled.course.kind !== 'criterium') return compiled;
         const path = `../../../courses-src/${id}/`;
-        const [source, route, evidence, game] = await Promise.all([
+        const [source, route, evidence, game, aerial] = await Promise.all([
           sources[path + 'course.json']!(),
           routes[path + 'route.gpx']!(),
           widths[path + 'width.json']?.(),
           games[path + 'out/game.json']!(),
+          aerials[path + 'out/aerial-read-width.json']?.(),
         ]);
-        return activateWidth(compiled, game.inputs, source, route, evidence);
+        return activateWidth(compiled, game.inputs, source, route, evidence, aerial);
       });
       pending.set(id, result);
       void result.catch(() => pending.delete(id));
