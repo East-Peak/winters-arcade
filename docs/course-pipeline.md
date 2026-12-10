@@ -61,7 +61,25 @@ directories before starting, to keep the water source in its dependency contract
 Rebuild stages in dependency order, then run the stale check. A receipt is not visual
 acceptance, licensing clearance, or a racing promotion gate.
 
-Next tranche: occupancy rejection accounting/critical anchors, the source register
-and allowlisted lap-sheet interface, and raw matched-way road-property intervals.
+`npm run test:courses -- --maxWorkers=2` checks the dressing compiler, sanitized
+lap sheet, critical-anchor survival and frontage budgets. These tests also remain
+in the fast suite. `planFrontage().ledger` exposes every attempted reservation and
+its `retained`, `road`, `occupied`, or `frontage` result; `counts()` groups totals by
+stretch, side and prop. Critical fixtures reserve after fixed race infrastructure,
+after mapped facilities/buildings and before procedural filler. `assertCriticalAnchors` fails acceptance on
+any lost critical fixture; the compiler also rejects a critical anchor with no asset.
+
+Reference readers emit only the factual vocabulary in `dressing/evidence.ts`.
+`catsHillFacts.ts` is the sanitized lap interface; original narrative and frames stay
+outside the asset inputs. The source derives sided tree/surface observations from it; coverage must include each stretch and side exactly once. The generator checks it before writing dressing. Structural
+lint rejects extra fields at every dressing layer, including cells and frontage
+intervals; property values use the compiler's fixed asset/material enums. No names,
+brands, teams, kit descriptions, people descriptions, image paths, or prose payloads
+are allowed. Identifiers link records only and are not displayed or asset prompts.
+This is an interface gate, not a claim that code lint can detect visual resemblance.
+Source terms, remaining provenance gaps and distribution obligations are in
+[course-sources.md](course-sources.md).
+
+Next tranche: raw matched-way road-property intervals.
 The current width audit uses the local extract ways named by the existing smoothed
 road sheet; it cannot recover short intervals that smoothing discarded.

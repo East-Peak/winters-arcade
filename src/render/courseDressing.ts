@@ -15,7 +15,14 @@ export interface DressingStretch {
   fromM: number;
   toM: number;
   confidence: 'high' | 'medium' | 'low';
-  houses: readonly ('dressingVictorian' | 'dressingSageVictorian' | 'dressingBungalow')[];
+  houses: readonly (
+    | 'dressingVictorian'
+    | 'dressingSageVictorian'
+    | 'dressingBungalow'
+    | 'dressingBayHouse'
+    | 'dressingCottage'
+    | 'dressingTurret'
+  )[];
   fence: 'dressingPicket' | 'dressingWoodFence' | null;
   tree: 'dressingTree' | 'dressingBareTree' | null;
   treeEveryM: number;
@@ -35,6 +42,7 @@ export interface CourseDressing {
   stretches: readonly DressingStretch[];
   fixtures: readonly {
     id: string;
+    critical?: boolean;
     stretch: string;
     prop: string;
     atM: number;

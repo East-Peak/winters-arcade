@@ -1,4 +1,5 @@
-import { dressingAt, dressingFor } from './courseDressing';
+import { PlacementLedger } from './placementLedger';
+import { dressingAt, dressingFor, type CourseDressing } from './courseDressing';
 import { dressFixtures, dressingBox } from './dressingPlan';
 import { hasCenterlineRule } from '../game/courseRules';
 import { sceneryFor } from './sceneryRecipes';
@@ -7,7 +8,7 @@ import type { Track } from '../track/types';
 import { toWorld } from '../track/query';
 import { gameAt, type UrbanStyle } from './defaultLook';
 import { frontageAt, type FrontageLook } from './frontageLook';
-import { planUrban, roadClear, type StreetBox, type StreetCorner } from './urbanPlan';
+import { planUrban, type StreetBox, type StreetCorner } from './urbanPlan';
 import { reserveStreet } from './streetOccupancy';
 import { hash2 } from './noise';
 import type { Placement } from './roadside';
@@ -30,11 +31,14 @@ export function planFrontage(
   corners: readonly StreetCorner[] = [],
   actorScale = 1,
   existing: readonly StreetBox[] = [],
+  dressing: CourseDressing | undefined = dressingFor(track.course.id),
 ) {
   const placements: Placement[] = [],
     buildings: StreetBox[] = [],
     occupied: StreetBox[] = [...existing];
-  const dressing = dressingFor(track.course.id);
+  const ledger = new PlacementLedger(track, occupied);
+  const stretch = (p: StreetBox) =>
+    dressingAt(dressing, p.s, Math.sign(p.lateral))?.id ?? 'unassigned';
   const shoulder = sceneryFor(track.course);
   const shoulderMargin =
     Math.max(...track.samples.map((p) => shoulderAt(shoulder, p.s).out)) -
@@ -68,11 +72,7 @@ export function planFrontage(
     };
   };
   const add = (p: StreetBox, building = false) => {
-    if (
-      !roadClear(track, p, p.prop === 'curbCar' ? shoulderMargin : 0.15) ||
-      !reserveStreet(p, occupied)
-    )
-      return false;
+    if (!ledger.reserve(p, stretch(p), p.prop === 'curbCar' ? shoulderMargin : 0.15)) return false;
     placements.push(p);
     if (building) buildings.push(p);
     return true;
@@ -98,11 +98,6 @@ export function planFrontage(
   for (const b of data.buildings) {
     const s = gameAt(track.course, b.atM),
       side = Math.sign(b.lateral) || 1;
-    if (
-      at(s, side) === 'unknown' ||
-      (dressingAt(dressing, s, side)?.frontageOverride && at(s, side) !== b.class)
-    )
-      continue;
     const home = b.class === 'residential';
     const p = place(
       b.facility ?? (home ? 'residentialHouse' : 'mappedBuilding'),
@@ -125,9 +120,20 @@ export function planFrontage(
         ...(b.facility && { facility: b.facility }),
       },
     };
+    if (
+      at(s, side) === 'unknown' ||
+      (dressingAt(dressing, s, side)?.frontageOverride && at(s, side) !== b.class)
+    ) {
+      ledger.record(box, stretch(box), 'frontage');
+      continue;
+    }
+
     add(box, true);
   }
-  if (dressing) dressFixtures(track, dressing, add);
+  if (dressing) {
+    dressFixtures(track, dressing, add, true);
+    dressFixtures(track, dressing, add);
+  }
   for (let s = 11; s < track.length; s += 22) {
     for (const side of [-1, 1]) {
       const cls = at(s, side);
@@ -145,7 +151,14 @@ export function planFrontage(
           Math.floor(s / 22) % Math.max(1, Math.round(dress.utilityEveryM / 22)) === 0
         )
           add(dressingBox(track, 'dressingUtility', s + 9, side, 6.8));
-        if (run?.footprintsUnmapped) {
+        if (
+          run?.footprintsUnmapped ||
+          (dress?.frontageOverride &&
+            !data.buildings.some(
+              (b) =>
+                Math.sign(b.lateral) === side && Math.abs(gameAt(track.course, b.atM) - s) < 11,
+            ))
+        ) {
           const variant = Math.floor(hash2(Math.round(s), side, 91) * 24);
           const setback = 6 + 3 * hash2(Math.round(s), side, 27);
           const width = variant % 4 === 0 ? 10 : 12;
@@ -243,7 +256,7 @@ export function planFrontage(
               z: p.z + Math.cos(p.yaw) * 2.5 * actorScale,
             }
           : box;
-      if (roadClear(track, checked, 0.15) && reserveStreet(checked, occupied)) {
+      if (ledger.reserve(checked, stretch(checked))) {
         const placed =
           b && cls === 'industrial/warehouse'
             ? {
@@ -266,5 +279,5 @@ export function planFrontage(
       }
     }
   }
-  return { placements, buildings, occupied };
+  return { placements, buildings, occupied, ledger };
 }

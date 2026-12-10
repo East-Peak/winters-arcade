@@ -20,6 +20,12 @@ try {
     '/src/render/dressing/catsHill.ts',
   );
   const { compileDressing } = await server.ssrLoadModule('/src/render/dressing/compile.ts');
+  const { lintLapSheet } = await server.ssrLoadModule('/src/render/dressing/evidence.ts');
+  const { catsHillFacts } = await server.ssrLoadModule('/src/render/dressing/catsHillFacts.ts');
+  lintLapSheet(
+    catsHillFacts,
+    catsHillSource.stretches.map((s) => s.id),
+  );
   const dir = resolve(root, 'courses-src/cats-hill-classic');
   const game = JSON.parse(readFileSync(`${dir}/out/game.json`, 'utf8'));
   const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');

@@ -6,18 +6,18 @@
       "verified": true,
       "inputs": {
         "@code/src/courseDraft": "4938ef39c0b59ddd88dcc4cd8b348e14fffa5e886bbb0296b3cda90c514ef131",
-        "@code/src/render": "632fe698c499549ab796e161764c21d8348a4337fbd4ca370d598072180e7ae0",
+        "@code/src/render": "2f33526628265b116ba2db978d42716df6d3bbc275ce0024fa91daedfae30f63",
         "@lap/cats-hill-lap-reference-2026-12-10.md": "1a5a99cb102d06882cb93125eaca43503d10e85f32ee74fe20192f35f2f447c2",
         "courses-src/cats-hill-classic/out/frontage.json": "006e2ae2e9009e2e9e523dcfa70e0c27fb7df268dc0651ed70647c592858c721",
         "courses-src/cats-hill-classic/out/game.json": "da9b7c717bf6485dede017226ae577a811e559ea95effbc0d44faef6f2dbf7a9",
         "courses-src/cats-hill-classic/route.gpx": "e5096dfb7b2590a695932df4ba98651bdc06e34d82312cd0696d3a615fe0a472",
         "package-lock.json": "0308f4f76604b865c6e15e6963e63bf92ee5a56ffb6fbe740d779a46642b34c6",
         "scripts/course-manifest.mjs": "a52f5d9100c90284fb8b516616f3fa3bc01e7275542e83e0a98a0ac873e9aaa0",
-        "scripts/courses-dressing.mjs": "6a1e1a51a7ab764abd79df75588bb09c09319364605c51b7f6622f33b40e417a",
+        "scripts/courses-dressing.mjs": "b06d1d08bc24d8e5325699bbc51bbc04376cc9a4b16a7f69aa8e545db3f6a5dd",
         "src/coursePipeline/manifest.ts": "c7fa0e5ef7b77d291f978d50b2b8e0ff7e54eda52716c3a81929b02012be8c27"
       },
       "outputs": {
-        "courses-src/cats-hill-classic/out/dressing.json": "ba7c18e787a01fc0cc77c20ea04f41191d585de6a994a3ff61836c46f074d330"
+        "courses-src/cats-hill-classic/out/dressing.json": "8d2d939f3b6b1ffcb3ad6f6b20cf0421e6329362d0b16e4b1fd6ceaa619dd9d1"
       },
       "versions": {
         "compiler": "dressing/1",

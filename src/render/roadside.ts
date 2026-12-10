@@ -1,3 +1,4 @@
+import type { PlacementLedger } from './placementLedger';
 import { dressingFor } from './courseDressing';
 import { planFrontage } from './frontagePlan';
 import { planDedication } from './dedication';
@@ -50,6 +51,7 @@ export interface Placement {
   /** Lap distance and signed lateral offset (positive right) of the prop's origin. */
   readonly s: number;
   readonly lateral: number;
+  readonly lowDetail?: boolean;
   /** A spectator's shirt, or a fence run's length: a number the builder reads. */
   readonly variant?: number;
   readonly building?: {
@@ -106,6 +108,7 @@ export interface Drive {
 }
 
 export interface RoadsidePlan {
+  readonly ledger?: PlacementLedger;
   readonly placements: readonly Placement[];
   readonly footprints: readonly Footprint[];
   /** The ranches' gear and the farm drives: what the last pass (`settleRoadside`) places herds and the tractor by. */
@@ -1067,6 +1070,7 @@ export function planRoadside(
     const kept = c.out.filter((p) => !p.prop.startsWith('spectator:'));
     c.out.splice(0, c.out.length, ...kept);
   }
+  let ledger: PlacementLedger | undefined;
   const frontage = registeredLook(track.course.id)?.frontage;
   if (urbanStyle(track.course) || frontage) {
     const args = [urbanStyle(track.course), urbanCorners(track.course.id), PERSON_SCALE] as const;
@@ -1078,6 +1082,7 @@ export function planRoadside(
     const memorialBox = planDedication(track);
     if (memorialBox) existing.push({ ...memorialBox, hx: 2.2, hz: 2.2 });
     const measured = frontage ? planFrontage(track, frontage, ...args, existing) : undefined;
+    ledger = measured?.ledger;
     const town = measured ?? planUrban(track, ...args);
     for (const p of town.placements) {
       // Buildings and trees stand on the actual terrain; curb furniture stands on the apron.
@@ -1106,6 +1111,7 @@ export function planRoadside(
     c.feet.push({ x: memorial.x, z: memorial.z, r: 2.2 });
   }
   return {
+    ...(ledger ? { ledger } : {}),
     placements: c.out,
     footprints: c.feet,
     ranches,

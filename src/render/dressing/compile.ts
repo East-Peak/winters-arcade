@@ -1,3 +1,4 @@
+import { lintDressingContent } from './evidence';
 import { FRONTAGE_CLASSES } from '../../courseSheet/character';
 import type { FrontageInterval } from '../courseDressing';
 import { realToGame } from '../../courseDraft/mapping';
@@ -31,10 +32,23 @@ export interface DressingSource {
   route: RouteIdentity;
   stretches: { id: string; fromM: number; toM: number; wrap?: boolean }[];
   /** Explicit real-route positions keep spacing across nonuniform sector compression. */
-  anchors: { id: string; stretch: string; positionsM: number[]; order: number }[];
+  anchors: {
+    id: string;
+    stretch: string;
+    positionsM: number[];
+    order: number;
+    critical?: boolean;
+  }[];
   layers: Record<'generated' | 'reference' | 'owner', Observation[]>;
 }
-const houseIds = ['dressingVictorian', 'dressingSageVictorian', 'dressingBungalow'];
+const houseIds = [
+  'dressingVictorian',
+  'dressingSageVictorian',
+  'dressingBungalow',
+  'dressingBayHouse',
+  'dressingCottage',
+  'dressingTurret',
+];
 const assetIds = [
   ...houseIds,
   'dressingPicket',
@@ -91,6 +105,7 @@ export function compileDressing(
   const fail = (why: string): never => {
     throw new Error(`dressing ${source.id}: ${why}`);
   };
+  lintDressingContent(source);
   if (source.schema !== 1) fail('schema');
   for (const key of ['id', 'sha256', 'frameSha256', 'direction', 'startAnchor', 'lengthM'] as const)
     if (source.route[key] !== route[key])
@@ -284,6 +299,7 @@ export function compileDressing(
         if (!positive(lateral)) fail('anchor needs lateral');
         fixtures.push({
           id: a.id,
+          ...(a.critical ? { critical: true } : {}),
           stretch: a.stretch,
           prop: String(asset),
           atM: game(m),
@@ -291,5 +307,8 @@ export function compileDressing(
           lateral: lateral as number,
         });
       }
+  for (const a of source.anchors)
+    if (a.critical && !fixtures.some((f) => f.id === a.id))
+      fail(`critical anchor ${a.id} has no enabled asset`);
   return { id: source.id, stretches, fixtures, resolved };
 }

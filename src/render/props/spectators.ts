@@ -16,8 +16,13 @@ export type SpectatorPose = (typeof SPECTATOR_POSES)[number];
  * A spectator: the roadside person (person.ts), the riders' own body standing up in one of five poses
  * and one of six shirts; the feed-zone handlers are the same person.
  */
-export function spectator(b: PropBuilder, pose: SpectatorPose, shirt: number): void {
-  person(b, pose, shirt, { reacts: 'cheer' });
+export function spectator(
+  b: PropBuilder,
+  pose: SpectatorPose,
+  shirt: number,
+  lowDetail = false,
+): void {
+  person(b, pose, shirt, { reacts: 'cheer', lowDetail });
 }
 
 const family = 'spectator';

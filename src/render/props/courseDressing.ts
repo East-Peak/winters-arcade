@@ -1,8 +1,8 @@
 import type { PropSpec } from './propHarness';
-import { gable, panel, slab, tube, type PropBuilder } from './propKit';
+import { lazyPair } from './lazyPair';
+import { gable, panel, slab, tube, PropBuilder } from './propKit';
 
 const white = 0xf2eee2,
-  roof = 0x52515a,
   wood = 0x80664d;
 function pennants(b: PropBuilder, y: number, z: number) {
   tube(b, [-4, y, z], [4, y, z], 0.015, wood);
@@ -13,38 +13,74 @@ function pennants(b: PropBuilder, y: number, z: number) {
     b.tri([x + 0.7, y, z], [x + 0.35, y - 0.42, z], [x, y, z], color);
   }
 }
-/** Deliberately invented composite silhouette, not a reconstruction of any person's home. */
-function house(b: PropBuilder, tall: boolean, wall: number) {
-  const h = tall ? 5.8 : 3;
+/** Original composite paint schemes: body, trim, door and roof are varied together. */
+export const HOUSE_PAINT = [
+  [0xf0e4c9, 0x587568, 0x78474b, 0x54535b],
+  [0x9eaf99, 0xfff3db, 0x634958, 0x535b62],
+  [0x8eaabd, 0xf4e8d1, 0x874b40, 0x4c5361],
+  [0xe7ce87, 0xf9f3e4, 0x42675e, 0x665e59],
+  [0xc89897, 0xf7ebd7, 0x4d6371, 0x555664],
+  [0x7e8d9e, 0xffedc8, 0x865147, 0x484b52],
+  [0xf4f0e5, 0x708c94, 0x895153, 0x5d6065],
+] as const;
+type HouseShape = 'gable' | 'bay' | 'cottage' | 'turret';
+function house(b: PropBuilder, shape: HouseShape, seed: number, near: boolean) {
+  const [wall, trim, door, top] = HOUSE_PAINT[seed % HOUSE_PAINT.length]!;
+  const tall = shape !== 'cottage',
+    h = tall ? 5.8 : 3;
   slab(b, [-5, 0, -4], [5, h, 2.3], wall, true);
-  gable(b, [-5, h, -4], [5, h, 2.3], h + 2, roof, wall, 0);
-  slab(b, [-5, 0, 2.3], [5, 0.25, 4], white, true);
-  slab(b, [-5, 2.65, 2.2], [5, 2.85, 4], roof, true);
-  for (const x of [-4.6, -1.6, 1.6, 4.6]) {
-    slab(b, [x - 0.07, 0.25, 3.75], [x + 0.07, 2.65, 3.89], white, true);
-    slab(b, [x - 0.17, 2.35, 3.65], [x + 0.17, 2.6, 3.99], white, true);
-  }
+  gable(b, [-5, h, -4], [5, h, 2.3], h + 2, top, wall, 0);
+  slab(b, [-5, 0, 2.3], [5, 0.25, 4], trim, true);
+  slab(b, [-5, 2.65, 2.2], [5, 2.85, 4], top, true);
+  // Four-sided posts, without unseen end caps or separate decorative capitals.
+  for (const x of [-4.6, -1.6, 1.6, 4.6]) tube(b, [x, 0.25, 3.8], [x, 2.65, 3.8], 0.09, trim);
   for (const x of [-3.3, 3.3]) {
-    panel(b, 'front', x - 0.72, x + 0.72, 0.9, 2.2, 2.31, white);
-    panel(b, 'front', x - 0.58, x + 0.58, 1.02, 2.06, 2.32, 0x496578);
+    panel(b, 'front', x - 0.72, x + 0.72, 0.9, 2.2, 2.31, trim);
+    if (near) panel(b, 'front', x - 0.58, x + 0.58, 1.02, 2.06, 2.32, 0x496578);
     if (tall) {
-      panel(b, 'front', x - 0.72, x + 0.72, 3.6, 5.25, 2.31, white);
-      panel(b, 'front', x - 0.58, x + 0.58, 3.75, 5.1, 2.32, 0x496578);
+      panel(b, 'front', x - 0.72, x + 0.72, 3.6, 5.25, 2.31, trim);
+      if (near) panel(b, 'front', x - 0.58, x + 0.58, 3.75, 5.1, 2.32, 0x496578);
     }
   }
-  panel(b, 'front', -0.55, 0.55, 0.25, 2.35, 2.32, 0x69584a);
-  // White cornice, siding bands, and a forward-facing cross gable distinguish the tall homes.
-  for (let y = 0.55; y < h; y += 0.55) panel(b, 'front', -5, 5, y, y + 0.025, 2.34, wall);
-  if (tall) {
-    gable(b, [-2, h, 0.5], [2, h, 3.4], h + 2.2, roof, white, 0);
-    panel(b, 'front', -0.45, 0.45, 6, 6.9, 3.41, 0x496578);
+  panel(b, 'front', -0.55, 0.55, 0.25, 2.35, 2.32, door);
+  if (tall) gable(b, [-2, h, 0.5], [2, h, 3.4], h + 2.2, top, trim, 0);
+  if (shape === 'bay') {
+    slab(b, [1.7, 0.25, 2.3], [4.5, 5.5, 3.5], wall, true);
+    for (const y of [1, 3.8]) {
+      panel(b, 'front', 1.9, 4.3, y, y + 1.3, 3.51, trim);
+      if (near) panel(b, 'front', 2.1, 4.1, y + 0.15, y + 1.15, 3.52, 0x496578);
+    }
+    gable(b, [1.6, 5.5, 2.2], [4.6, 5.5, 3.6], 6.3, top, trim, 0);
   }
-  pennants(b, 2.55, 4);
+  if (shape === 'turret') {
+    b.cone([-3.3, 0, 1.7], 1.45, 1.45, 6, 6, wall);
+    b.cone([-3.3, 6, 1.7], 1.65, 0, 2, 6, top);
+    if (near) panel(b, 'front', -3.8, -2.8, 4, 5.3, 3.16, trim);
+  }
+  if (near) pennants(b, 2.55, 4);
+}
+function houseModel(shape: HouseShape) {
+  return (b: PropBuilder, seed = 0) => {
+    const palette = ((seed % 7) + 7) % 7;
+    const pair = lazyPair(`painted-house:${shape}:${palette}`, (near) => {
+      const model = new PropBuilder();
+      house(model, shape, palette, near);
+      return {
+        build: () => {
+          const g = model.build();
+          g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i));
+          return g;
+        },
+      };
+    });
+    b.tag = 'houses';
+    b.placeObject(pair.near, 1, pair.far);
+  };
 }
 function fence(b: PropBuilder, picket: boolean) {
   const color = picket ? white : wood;
   for (const y of [0.35, 0.85]) slab(b, [-4, y, -0.08], [4, y + 0.08, 0.08], color, true);
-  for (let x = -3.9; x < 4; x += 0.3) {
+  for (let x = -3.9; x < 4; x += 0.55) {
     for (const z of [-0.1, 0.1]) {
       const a = [x - 0.07, 0, z] as const,
         c = [x + 0.07, 1.05, z] as const;
@@ -137,22 +173,29 @@ export const dressingProps: PropSpec[] = [
     family: 'town',
     budget: 650,
     size: [10, 8, 8.02],
-    build: (b) => house(b, true, 0xb4bbc4),
+    build: houseModel('gable'),
   },
   {
     id: 'dressingSageVictorian',
     family: 'town',
     budget: 650,
     size: [10, 8, 8.02],
-    build: (b) => house(b, true, 0x9da98c),
+    build: houseModel('bay'),
   },
   {
     id: 'dressingBungalow',
     family: 'town',
     budget: 500,
     size: [10, 5, 8.02],
-    build: (b) => house(b, false, 0xe5d8b6),
+    build: houseModel('cottage'),
   },
+  ...(['bay', 'cottage', 'turret'] as const).map((shape) => ({
+    id: { bay: 'dressingBayHouse', cottage: 'dressingCottage', turret: 'dressingTurret' }[shape],
+    family: 'town',
+    budget: 350,
+    size: [10, shape === 'cottage' ? 5 : 8, 8.02] as const,
+    build: houseModel(shape),
+  })),
   {
     id: 'dressingPicket',
     family: 'town',

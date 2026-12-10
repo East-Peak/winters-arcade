@@ -1,3 +1,4 @@
+import { dressingFor } from './courseDressing';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { makePlane, makeRoute } from '../courseSheet/geo';
@@ -70,8 +71,10 @@ it.each(ids)(
     const plan = planFrontage(track, data, 'city-streets', game.corners);
     expect(plan).toEqual(planFrontage(track, data, 'city-streets', game.corners));
     expect(
-      plan.placements.some(
-        (p) => p.prop === (id === 'cats-hill-classic' ? 'dressingVictorian' : 'residentialHouse'),
+      plan.placements.some((p) =>
+        id === 'cats-hill-classic'
+          ? dressingFor(id)!.stretches.some((s) => s.houses.some((h) => h === p.prop))
+          : p.prop === 'residentialHouse',
       ),
     ).toBe(true);
     expect(plan.placements.some((p) => p.prop === 'parkLawn')).toBe(true);
@@ -197,10 +200,12 @@ it('carries measured lawn and unknown fallback into terrain and the complete wor
     expect(field.groundAt?.(p.x, p.z)).toBe('springGrass');
     const world = planWorld(track, field, 4.5);
     expect(
-      world.roadside.placements.filter(
-        (p) => p.prop === (id === 'cats-hill-classic' ? 'dressingVictorian' : 'residentialHouse'),
+      world.roadside.placements.filter((p) =>
+        id === 'cats-hill-classic'
+          ? dressingFor(id)!.stretches.some((s) => s.houses.some((h) => h === p.prop))
+          : p.prop === 'residentialHouse',
       ).length,
-    ).toBeGreaterThan(20);
+    ).toBeGreaterThan(id === 'cats-hill-classic' ? 100 : 20);
     console.log('world', id, world.roadside.placements.length, world.treeLists.flat().length);
   }
 });

@@ -10,6 +10,9 @@ import type { UrbanStyle } from './defaultLook';
 import { hash2 } from './noise';
 
 export interface StreetBox extends Placement {
+  readonly anchorId?: string;
+  readonly critical?: boolean;
+  readonly stretch?: string;
   readonly hx: number;
   readonly hz: number;
 }
@@ -28,10 +31,23 @@ const local = (p: StreetBox, x: number, z: number): [number, number] => {
 export function roadClear(track: Track, p: StreetBox, margin = 0): boolean {
   const points = track.samples;
   const pad = track.roadWidth / 2 + margin;
+  // A conservative world AABB of the expanded rotated slab avoids transforms for
+  // remote segments. Include the padding on both local axes, just like the exact test.
+  const c = Math.abs(Math.cos(p.yaw)),
+    sn = Math.abs(Math.sin(p.yaw));
+  const rx = c * (p.hx + pad) + sn * (p.hz + pad);
+  const rz = sn * (p.hx + pad) + c * (p.hz + pad);
   for (let i = 0; i < points.length; i++) {
     const a = points[i]!,
       b = points[(i + 1) % points.length]!;
     if (i === points.length - 1 && !track.course.loop) break;
+    if (
+      Math.min(a.x, b.x) > p.x + rx ||
+      Math.max(a.x, b.x) < p.x - rx ||
+      Math.min(a.z, b.z) > p.z + rz ||
+      Math.max(a.z, b.z) < p.z - rz
+    )
+      continue;
     const u = local(p, a.x, a.z),
       v = local(p, b.x, b.z);
     let lo = 0,

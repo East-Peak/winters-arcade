@@ -17,6 +17,7 @@ export function dressingBox(
   const p = toWorld(track, s, side * lateral);
   return {
     prop,
+    ...(prop.startsWith('spectator:') ? { lowDetail: true } : {}),
     s,
     lateral: side * lateral,
     x: p.x,
@@ -28,6 +29,17 @@ export function dressingBox(
     variant: Math.floor(hash2(Math.round(s), side, 91) * 12),
   };
 }
-export function dressFixtures(track: Track, data: CourseDressing, add: (p: StreetBox) => boolean) {
-  for (const p of data.fixtures) add(dressingBox(track, p.prop, p.atM, p.side, p.lateral));
+export function dressFixtures(
+  track: Track,
+  data: CourseDressing,
+  add: (p: StreetBox) => boolean,
+  critical = false,
+) {
+  for (const p of data.fixtures.filter((p) => (p.critical === true) === critical))
+    add({
+      ...dressingBox(track, p.prop, p.atM, p.side, p.lateral),
+      anchorId: p.id,
+      stretch: p.stretch,
+      critical: p.critical === true,
+    });
 }

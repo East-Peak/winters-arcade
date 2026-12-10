@@ -65,7 +65,7 @@ it('new pieces stay inside their occupied envelopes and a 55k triangle / 35 flat
   for (const p of a.placements.filter((p) => p.prop.startsWith('dressing'))) {
     const spec = PROP_LIBRARY.find((s) => s.id === p.prop)!;
     const b = new PropBuilder();
-    spec.build(b);
+    spec.build(b, p.variant);
     const g = b.build();
     g.computeBoundingBox();
     const box = a.occupied.find((q) => q === p)!;
@@ -105,12 +105,63 @@ it('grounds yard flags on terrain and keeps curb flags on the raised apron in th
   }
 });
 
-it('preserves the Cats Hill placement baseline through source-coordinate migration', async () => {
+it('pins the revised Cats Hill placement including upper residential coverage', async () => {
   const { plan } = await setup();
   const bytes = JSON.stringify(plan().placements, (_key, value) =>
     typeof value === 'number' ? Math.round(value * 1e8) / 1e8 : value,
   );
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(
-    '6718193bcad9cb7e819706f62a402e8ff97ac987968791d54362a4ff8614c1ab',
+    '9748dd61c2580fa09920ae1f8c97fc1a2a4375eb258f3b18bdd494ae058b6d6a',
   );
+});
+
+it('gives houses seeded paint, distinct silhouettes and cheaper distant models', () => {
+  const ids = ['dressingVictorian', 'dressingBayHouse', 'dressingCottage', 'dressingTurret'];
+  const shapes = new Set<string>();
+  for (const id of ids) {
+    const spec = dressingProps.find((p) => p.id === id)!;
+    expect(spec, id).toBeDefined();
+    const colors = new Set<string>();
+    for (let seed = 0; seed < 7; seed++) {
+      const b = new PropBuilder();
+      spec.build(b, seed);
+      const near = b.build(),
+        far = b.bakeFigures(true)!;
+      expect(far).not.toBeNull();
+      expect((far.index?.count ?? far.getAttribute('position').count) / 3).toBeLessThan(
+        b.triangleCount,
+      );
+      colors.add(
+        createHash('sha256')
+          .update(Buffer.from(near.getAttribute('color').array.buffer))
+          .digest('hex'),
+      );
+      if (seed === 0)
+        shapes.add(
+          createHash('sha256')
+            .update(Buffer.from(near.getAttribute('position').array.buffer))
+            .digest('hex'),
+        );
+      near.dispose();
+      far.dispose();
+    }
+    expect(colors.size).toBe(7);
+  }
+  expect(shapes.size).toBe(4);
+});
+
+it('retains houses on both upper residential sides, with park frontage still open', async () => {
+  const { plan } = await setup();
+  const houses = plan().buildings.filter((p) => p.prop.startsWith('dressing'));
+  for (const [from, to] of [
+    [660, 735],
+    [735, 789],
+    [996, 1120],
+  ])
+    for (const side of [-1, 1])
+      expect(
+        houses.filter((p) => p.s >= from! && p.s < to! && Math.sign(p.lateral) === side).length,
+        `${from}:${side}`,
+      ).toBeGreaterThanOrEqual(2);
+  expect(houses.some((p) => p.s > 825 && p.s < 995 && p.lateral > 0)).toBe(false);
 });

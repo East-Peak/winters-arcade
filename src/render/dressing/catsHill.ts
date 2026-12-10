@@ -1,3 +1,5 @@
+import { catsHillFacts } from './catsHillFacts';
+import { lintLapSheet } from './evidence';
 import mapped from '../../../courses-src/cats-hill-classic/out/frontage.json';
 import { type DressingSource, type Observation } from './compile';
 
@@ -94,6 +96,10 @@ const cell = (
   confidence: 'high' | 'medium' | 'low' = 'high',
   basis: 'observation' | 'art-direction' = 'observation',
 ) => ({ state: 'value' as const, value, confidence, basis });
+lintLapSheet(
+  catsHillFacts,
+  rows.map((r) => r[0]),
+);
 const reference: Observation[] = [],
   owner: Observation[] = [];
 for (const [
@@ -101,27 +107,32 @@ for (const [
   ,
   ,
   confidence,
-  tree,
+  ,
   treeEveryM,
-  surface,
+  ,
   fence,
   flagsEveryM,
   wallSide,
   utilityEveryM,
 ] of rows) {
   for (const side of [-1, 1] as const) {
+    const fact = catsHillFacts.find(
+      (f) => f.stretch === id && f.side === (side === -1 ? 'left' : 'right'),
+    )!;
     reference.push({
       target: id,
       side,
       properties: {
-        houses: cell(
-          ['dressingVictorian', 'dressingSageVictorian', 'dressingBungalow'],
-          confidence,
-        ),
         fence: cell(fence, confidence),
-        tree: cell(tree, confidence),
+        tree: cell(
+          fact.vegetation.includes('bare-tree') ? 'dressingBareTree' : 'dressingTree',
+          fact.confidence,
+        ),
         treeEveryM: cell(treeEveryM, confidence),
-        surface: cell(surface, confidence),
+        surface: cell(
+          fact.materials.find((m) => m === 'asphalt' || m === 'concrete'),
+          fact.confidence,
+        ),
         utilityEveryM: cell(utilityEveryM, confidence),
         wall: cell(wallSide === side, confidence),
       },
@@ -129,7 +140,25 @@ for (const [
     owner.push({
       target: id,
       side,
-      properties: { flagsEveryM: cell(flagsEveryM, 'high', 'art-direction') },
+      properties: {
+        houses: cell(
+          [
+            'dressingVictorian',
+            'dressingBayHouse',
+            'dressingBungalow',
+            'dressingCottage',
+            'dressingTurret',
+          ],
+          'high',
+          'art-direction',
+        ),
+        flagsEveryM: cell(flagsEveryM, 'high', 'art-direction'),
+        // Explicit owner art direction replaces uncertain green classifications in these
+        // residential links. The upper avenue's park and actual mapped facilities stay.
+        ...(['crest', 'wooded-link', 'upper-descent'].includes(id)
+          ? { frontage: cell('residential', confidence, 'art-direction') }
+          : {}),
+      },
     });
   }
 }
@@ -150,7 +179,13 @@ export const catsHillSource: DressingSource = {
   id: 'cats-hill-classic',
   route,
   stretches: rows.map(([id, fromM, toM]) => ({ id, fromM, toM })),
-  anchors: anchors.map(([id, stretch, atM], order) => ({ id, stretch, positionsM: [atM], order })),
+  anchors: anchors.map(([id, stretch, atM], order) => ({
+    id,
+    stretch,
+    positionsM: [atM],
+    order,
+    ...(['anchor-0', 'anchor-54'].includes(id) ? { critical: true } : {}),
+  })),
   layers: {
     generated: rows.flatMap(([target, fromM, toM]) =>
       ([-1, 1] as const).map((side) => ({

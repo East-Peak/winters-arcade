@@ -151,7 +151,7 @@ function plantProps(
     const tile = tileOf(p.x, p.z);
     if (p.prop.startsWith('spectator:')) {
       const pose = p.prop.slice('spectator:'.length) as SpectatorPose;
-      tile.at([p.x, p.y, p.z], p.yaw, () => spectator(tile, pose, p.variant ?? 0));
+      tile.at([p.x, p.y, p.z], p.yaw, () => spectator(tile, pose, p.variant ?? 0, p.lowDetail));
       continue;
     }
     if (p.prop === 'roadClosedBarrier') {
@@ -190,7 +190,7 @@ function plantProps(
     tile.at(
       [p.x, p.y, p.z],
       p.yaw,
-      () => spec.build(tile),
+      () => spec.build(tile, p.variant),
       SCALED_FLAT.has(p.prop) ? PERSON_SCALE : 1,
     );
   }

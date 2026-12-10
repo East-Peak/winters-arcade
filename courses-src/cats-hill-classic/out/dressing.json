@@ -11,8 +11,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -31,8 +33,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -51,8 +55,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingTree",
@@ -71,8 +77,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingTree",
@@ -91,8 +99,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -111,8 +121,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -131,8 +143,10 @@
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -151,8 +165,10 @@
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -164,7 +180,7 @@
     },
     {
       "frontage": [{ "fromM": 660, "toM": 735, "class": "residential" }],
-      "frontageOverride": false,
+      "frontageOverride": true,
       "id": "crest",
       "side": -1,
       "fromM": 660,
@@ -172,8 +188,10 @@
       "confidence": "low",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingTree",
@@ -183,11 +201,8 @@
       "utilityEveryM": 88
     },
     {
-      "frontage": [
-        { "fromM": 660, "toM": 674.978709358, "class": "residential" },
-        { "fromM": 674.978709358, "toM": 735, "class": "school/park/green" }
-      ],
-      "frontageOverride": false,
+      "frontage": [{ "fromM": 660, "toM": 735, "class": "residential" }],
+      "frontageOverride": true,
       "id": "crest",
       "side": 1,
       "fromM": 660,
@@ -195,8 +210,10 @@
       "confidence": "low",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingTree",
@@ -207,7 +224,7 @@
     },
     {
       "frontage": [{ "fromM": 735, "toM": 789, "class": "residential" }],
-      "frontageOverride": false,
+      "frontageOverride": true,
       "id": "wooded-link",
       "side": -1,
       "fromM": 735,
@@ -215,8 +232,10 @@
       "confidence": "low",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingWoodFence",
       "tree": "dressingTree",
@@ -226,11 +245,8 @@
       "utilityEveryM": 88
     },
     {
-      "frontage": [
-        { "fromM": 735, "toM": 750.193078666, "class": "school/park/green" },
-        { "fromM": 750.193078666, "toM": 789, "class": "residential" }
-      ],
-      "frontageOverride": false,
+      "frontage": [{ "fromM": 735, "toM": 789, "class": "residential" }],
+      "frontageOverride": true,
       "id": "wooded-link",
       "side": 1,
       "fromM": 735,
@@ -238,8 +254,10 @@
       "confidence": "low",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingWoodFence",
       "tree": "dressingTree",
@@ -258,8 +276,10 @@
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -282,28 +302,10 @@
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
-      ],
-      "fence": "dressingPicket",
-      "tree": "dressingBareTree",
-      "surface": "asphalt",
-      "treeEveryM": 44,
-      "flagsEveryM": 44,
-      "utilityEveryM": 88
-    },
-    {
-      "frontage": [{ "fromM": 996, "toM": 1120, "class": "residential" }],
-      "frontageOverride": false,
-      "id": "upper-descent",
-      "side": -1,
-      "fromM": 996,
-      "toM": 1120,
-      "confidence": "medium",
-      "houses": [
-        "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingTree",
@@ -313,11 +315,30 @@
       "utilityEveryM": 88
     },
     {
-      "frontage": [
-        { "fromM": 996, "toM": 1075.0966046, "class": "school/park/green" },
-        { "fromM": 1075.0966046, "toM": 1120, "class": "residential" }
+      "frontage": [{ "fromM": 996, "toM": 1120, "class": "residential" }],
+      "frontageOverride": true,
+      "id": "upper-descent",
+      "side": -1,
+      "fromM": 996,
+      "toM": 1120,
+      "confidence": "medium",
+      "houses": [
+        "dressingVictorian",
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
-      "frontageOverride": false,
+      "fence": "dressingPicket",
+      "tree": "dressingTree",
+      "surface": "asphalt",
+      "treeEveryM": 44,
+      "flagsEveryM": 44,
+      "utilityEveryM": 88
+    },
+    {
+      "frontage": [{ "fromM": 996, "toM": 1120, "class": "residential" }],
+      "frontageOverride": true,
       "id": "upper-descent",
       "side": 1,
       "fromM": 996,
@@ -325,8 +346,10 @@
       "confidence": "medium",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingTree",
@@ -345,8 +368,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -365,8 +390,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -385,8 +412,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -405,8 +434,10 @@
       "confidence": "high",
       "houses": [
         "dressingVictorian",
-        "dressingSageVictorian",
-        "dressingBungalow"
+        "dressingBayHouse",
+        "dressingBungalow",
+        "dressingCottage",
+        "dressingTurret"
       ],
       "fence": "dressingPicket",
       "tree": "dressingBareTree",
@@ -419,6 +450,7 @@
   "fixtures": [
     {
       "id": "anchor-0",
+      "critical": true,
       "stretch": "finish",
       "prop": "dressingOfficialTent",
       "atM": 1450,
@@ -1163,6 +1195,7 @@
     },
     {
       "id": "anchor-54",
+      "critical": true,
       "stretch": "hill-wall",
       "prop": "dressingFlag",
       "atM": 542,
@@ -2844,31 +2877,14 @@
     "crest:-1": {
       "frontage": {
         "state": "value",
-        "value": [
-          {
-            "fromM": 660.0639816276304,
-            "toM": 734.8502232961048,
-            "class": "residential"
-          }
-        ],
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "generated"
+        "value": "residential",
+        "confidence": "low",
+        "basis": "art-direction",
+        "layer": "owner"
       },
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "low",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "low",
         "basis": "observation",
         "layer": "reference"
@@ -2914,37 +2930,32 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
-      }
-    },
-    "crest:1": {
-      "frontage": {
-        "state": "value",
-        "value": [
-          { "fromM": 660.0639816276304, "toM": 675, "class": "residential" },
-          {
-            "fromM": 675,
-            "toM": 734.8502232961048,
-            "class": "school/park/green"
-          }
-        ],
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "generated"
-      },
-      "fence": {
-        "state": "value",
-        "value": "dressingPicket",
-        "confidence": "low",
-        "basis": "observation",
-        "layer": "reference"
       },
       "houses": {
         "state": "value",
         "value": [
           "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
         ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "crest:1": {
+      "frontage": {
+        "state": "value",
+        "value": "residential",
+        "confidence": "low",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
         "confidence": "low",
         "basis": "observation",
         "layer": "reference"
@@ -2987,6 +2998,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -3009,13 +3033,75 @@
         "basis": "observation",
         "layer": "reference"
       },
+      "surface": {
+        "state": "value",
+        "value": "concrete",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "tree": {
+        "state": "value",
+        "value": "dressingBareTree",
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "treeEveryM": {
+        "state": "value",
+        "value": 44.016353531686946,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "utilityEveryM": {
+        "state": "value",
+        "value": 88.05486369409095,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "wall": {
+        "state": "value",
+        "value": false,
+        "confidence": "high",
+        "basis": "observation",
+        "layer": "reference"
+      },
+      "flagsEveryM": {
+        "state": "value",
+        "value": 21.999036186804688,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
       "houses": {
         "state": "value",
         "value": [
           "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
         ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "finish:1": {
+      "frontage": {
+        "state": "value",
+        "value": [
+          { "fromM": 1320.8926224480856, "toM": 1469, "class": "residential" }
+        ],
+        "confidence": "medium",
+        "basis": "observation",
+        "layer": "generated"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
         "confidence": "high",
         "basis": "observation",
         "layer": "reference"
@@ -3061,74 +3147,16 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
-      }
-    },
-    "finish:1": {
-      "frontage": {
-        "state": "value",
-        "value": [
-          { "fromM": 1320.8926224480856, "toM": 1469, "class": "residential" }
-        ],
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "generated"
-      },
-      "fence": {
-        "state": "value",
-        "value": "dressingPicket",
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
       },
       "houses": {
         "state": "value",
         "value": [
           "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
         ],
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "surface": {
-        "state": "value",
-        "value": "concrete",
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "tree": {
-        "state": "value",
-        "value": "dressingBareTree",
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "treeEveryM": {
-        "state": "value",
-        "value": 44.016353531686946,
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "utilityEveryM": {
-        "state": "value",
-        "value": 88.05486369409095,
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "wall": {
-        "state": "value",
-        "value": false,
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "flagsEveryM": {
-        "state": "value",
-        "value": 21.999036186804688,
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -3155,17 +3183,6 @@
         "basis": "observation",
         "layer": "reference"
       },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
       "surface": {
         "state": "value",
         "value": "concrete",
@@ -3204,6 +3221,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 44.08560036676349,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -3230,17 +3260,6 @@
         "basis": "observation",
         "layer": "reference"
       },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
       "surface": {
         "state": "value",
         "value": "concrete",
@@ -3282,6 +3301,19 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
       }
     },
     "hill-approach:-1": {
@@ -3301,17 +3333,6 @@
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "high",
         "basis": "observation",
         "layer": "reference"
@@ -3354,6 +3375,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 44.08924577319016,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -3380,17 +3414,6 @@
         "basis": "observation",
         "layer": "reference"
       },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
       "surface": {
         "state": "value",
         "value": "concrete",
@@ -3432,6 +3455,19 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
       }
     },
     "hill-wall:-1": {
@@ -3451,17 +3487,6 @@
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "medium",
         "basis": "observation",
         "layer": "reference"
@@ -3507,6 +3532,19 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
       }
     },
     "hill-wall:1": {
@@ -3526,17 +3564,6 @@
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "medium",
         "basis": "observation",
         "layer": "reference"
@@ -3582,6 +3609,19 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
       }
     },
     "lower-descent:-1": {
@@ -3601,17 +3641,6 @@
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "high",
         "basis": "observation",
         "layer": "reference"
@@ -3654,6 +3683,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 43.99807237360892,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -3680,17 +3722,6 @@
         "basis": "observation",
         "layer": "reference"
       },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
       "surface": {
         "state": "value",
         "value": "concrete",
@@ -3732,6 +3763,19 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
       }
     },
     "lower-straight:-1": {
@@ -3747,17 +3791,6 @@
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "high",
         "basis": "observation",
         "layer": "reference"
@@ -3800,6 +3833,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 43.95695736580692,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -3822,17 +3868,6 @@
         "basis": "observation",
         "layer": "reference"
       },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
-        "confidence": "high",
-        "basis": "observation",
-        "layer": "reference"
-      },
       "surface": {
         "state": "value",
         "value": "concrete",
@@ -3874,6 +3909,19 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
       }
     },
     "upper-avenue:-1": {
@@ -3893,17 +3941,6 @@
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "medium",
         "basis": "observation",
         "layer": "reference"
@@ -3946,6 +3983,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 43.90845122449798,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -3973,17 +4023,6 @@
         "basis": "observation",
         "layer": "reference"
       },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "reference"
-      },
       "surface": {
         "state": "value",
         "value": "asphalt",
@@ -3993,7 +4032,7 @@
       },
       "tree": {
         "state": "value",
-        "value": "dressingBareTree",
+        "value": "dressingTree",
         "confidence": "medium",
         "basis": "observation",
         "layer": "reference"
@@ -4025,36 +4064,32 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
-      }
-    },
-    "upper-descent:-1": {
-      "frontage": {
-        "state": "value",
-        "value": [
-          {
-            "fromM": 995.8670372266511,
-            "toM": 1119.901428195917,
-            "class": "residential"
-          }
-        ],
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "generated"
-      },
-      "fence": {
-        "state": "value",
-        "value": "dressingPicket",
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "reference"
       },
       "houses": {
         "state": "value",
         "value": [
           "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
         ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "upper-descent:-1": {
+      "frontage": {
+        "state": "value",
+        "value": "residential",
+        "confidence": "medium",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingPicket",
         "confidence": "medium",
         "basis": "observation",
         "layer": "reference"
@@ -4097,6 +4132,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 44.0378957445223,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
@@ -4105,32 +4153,14 @@
     "upper-descent:1": {
       "frontage": {
         "state": "value",
-        "value": [
-          {
-            "fromM": 995.8670372266511,
-            "toM": 1075,
-            "class": "school/park/green"
-          },
-          { "fromM": 1075, "toM": 1119.901428195917, "class": "residential" }
-        ],
+        "value": "residential",
         "confidence": "medium",
-        "basis": "observation",
-        "layer": "generated"
+        "basis": "art-direction",
+        "layer": "owner"
       },
       "fence": {
         "state": "value",
         "value": "dressingPicket",
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "reference"
-      },
-      "houses": {
-        "state": "value",
-        "value": [
-          "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
-        ],
         "confidence": "medium",
         "basis": "observation",
         "layer": "reference"
@@ -4176,36 +4206,32 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
-      }
-    },
-    "wooded-link:-1": {
-      "frontage": {
-        "state": "value",
-        "value": [
-          {
-            "fromM": 734.8502232961048,
-            "toM": 788.6963172974065,
-            "class": "residential"
-          }
-        ],
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "generated"
-      },
-      "fence": {
-        "state": "value",
-        "value": "dressingWoodFence",
-        "confidence": "low",
-        "basis": "observation",
-        "layer": "reference"
       },
       "houses": {
         "state": "value",
         "value": [
           "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
         ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "wooded-link:-1": {
+      "frontage": {
+        "state": "value",
+        "value": "residential",
+        "confidence": "low",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingWoodFence",
         "confidence": "low",
         "basis": "observation",
         "layer": "reference"
@@ -4251,37 +4277,32 @@
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"
-      }
-    },
-    "wooded-link:1": {
-      "frontage": {
-        "state": "value",
-        "value": [
-          {
-            "fromM": 734.8502232961048,
-            "toM": 750,
-            "class": "school/park/green"
-          },
-          { "fromM": 750, "toM": 788.6963172974065, "class": "residential" }
-        ],
-        "confidence": "medium",
-        "basis": "observation",
-        "layer": "generated"
-      },
-      "fence": {
-        "state": "value",
-        "value": "dressingWoodFence",
-        "confidence": "low",
-        "basis": "observation",
-        "layer": "reference"
       },
       "houses": {
         "state": "value",
         "value": [
           "dressingVictorian",
-          "dressingSageVictorian",
-          "dressingBungalow"
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
         ],
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      }
+    },
+    "wooded-link:1": {
+      "frontage": {
+        "state": "value",
+        "value": "residential",
+        "confidence": "low",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "fence": {
+        "state": "value",
+        "value": "dressingWoodFence",
         "confidence": "low",
         "basis": "observation",
         "layer": "reference"
@@ -4324,6 +4345,19 @@
       "flagsEveryM": {
         "state": "value",
         "value": 43.87459511217173,
+        "confidence": "high",
+        "basis": "art-direction",
+        "layer": "owner"
+      },
+      "houses": {
+        "state": "value",
+        "value": [
+          "dressingVictorian",
+          "dressingBayHouse",
+          "dressingBungalow",
+          "dressingCottage",
+          "dressingTurret"
+        ],
         "confidence": "high",
         "basis": "art-direction",
         "layer": "owner"

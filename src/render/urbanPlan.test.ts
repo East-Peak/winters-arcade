@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildCompiledCourse } from '../track/courses/compiled';
 import { toWorld } from '../track/query';
 import { loadTrack } from '../track/courses';
@@ -136,4 +136,24 @@ it('keeps downtown street trees on their existing side', () => {
   );
   expect(trees.length).toBeGreaterThan(0);
   expect(trees.every((p) => p.lateral > 0)).toBe(true);
+});
+
+it('rejects distant road segments before rotated slab work', () => {
+  const base = loadTrack('slice');
+  const track = {
+    ...base,
+    samples: Array.from({ length: 4000 }, (_, i) => ({
+      ...base.samples[0]!,
+      x: i * 5,
+      z: 1000,
+    })),
+  };
+  const box = { prop: 'house', x: 0, y: 0, z: 0, yaw: 0.7, s: 0, lateral: 20, hx: 5, hz: 4 };
+  const cos = vi.spyOn(Math, 'cos');
+  try {
+    expect(roadClear(track, box, 0.15)).toBe(true);
+    expect(cos.mock.calls.length).toBeLessThan(20);
+  } finally {
+    cos.mockRestore();
+  }
 });
