@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { draftShape } from '../test/courseShapes';
 import { buildCompiledTrack } from './build';
 import { geometryQuality } from './quality';
+import { sampleGeometry } from './geometry';
 
 const track = () => {
   const { road, game, course } = draftShape('criterium', 1, { length: 1100, corners: 4 });
-  return buildCompiledTrack(road, game, { course, step: 5, roadWidth: 7 });
+  const built = buildCompiledTrack(road, game, { course, step: 5, roadWidth: 7 });
+  const step = game.geometry!.length / Math.ceil(game.geometry!.length / 5);
+  return { ...built, step, samples: sampleGeometry(game.geometry!, road.points, step) };
 };
 
 describe('course geometry quality gate', () => {

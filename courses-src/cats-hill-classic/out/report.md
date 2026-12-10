@@ -4,40 +4,40 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 | Figure | Los Gatos Roofing Cat's Hill Classic (draft) | Winters (as shipped) |
 |---|---|---|
-| Lap length, game metres | 1469 | 6000 |
+| Lap length, game metres | 1467.6492501663656 | 6000 |
 | Lap length, real metres | 1469 | 40100 |
 | Estimated lap time (distance over a fixed 25 m/s) | 0:59 | 4:00 |
 | Share of the lap climbing (3 % over 300 m) | 23.5 % | 9.5 % |
 | Climbing, real metres | 25.1 | 427.2 |
-| Longest stretch with no decision, game metres | 1469 | 1300 |
+| Longest stretch with no decision, game metres | 1467.6492501663656 | 1300 |
 | Steepest game grade | 0.0 % | 16.0 % |
 | Longest gap lies between | Lap start and Finish | KOM and Prime valley |
 
 ## Flags
 
-- The lap length is 0.24 times the baseline's (1469 against 6000 game metres).
+- The lap length is 0.24 times the baseline's (1467.6492501663656 against 6000 game metres).
 
 ## Race lengths
 
-The finish is short of the lap line, so N times up the lap is N minus 1 laps plus the distance to the finish (1469 game m). Time is distance over a fixed 25 m/s, not a ridden time.
+The finish is on the lap line, so each race covers whole laps. Time is distance over a fixed 25 m/s, not a ridden time.
 
 | Race | Game metres | Estimated time |
 |---|---|---|
-| 1 lap | 1469 | 0:59 |
-| 2 laps | 2938 | 1:58 |
-| 3 laps | 4407 | 2:56 |
+| 1 lap | 1467.6492501663656 | 0:59 |
+| 2 laps | 2935.2985003327312 | 1:57 |
+| 3 laps | 4402.947750499097 | 2:56 |
 
 ## How sector lengths are set
 
-- Game distance is 1:1 with real distance. Corners use local circular arcs with target speeds; opposing directions use separated lanes. No circuit-closure bend is applied.
+- The mapped streets retain their established scale. Lap distance records the fitted corner arcs; section and finish distances follow the fitted lap. Corners have target speeds; opposing directions use separated lanes. No circuit-closure bend is applied.
 
 ## Sectors
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Finish straight | 217 | 217.21248630887186 | 1.9 % | 0.0 % | 0.0 % |
-| Bean Avenue and Massol Avenue | 316 | 315.3603504928806 | -0.4 % | 0.0 % | 0.0 % |
-| Nicholson Avenue | 292 | 292.83461117196055 | 5.3 % | 0.0 % | 0.0 % |
-| Over the top | 195 | 194.68674698795178 | -2.8 % | 0.0 % | 0.0 % |
-| Descent back toward Tait Avenue | 325 | 325.01423877327477 | -3.8 % | 0.0 % | 0.0 % |
-| Tait Avenue to the line | 124 | 123.89156626506042 | -0.6 % | 0.0 % | 0.0 % |
+| Finish straight | 217.21248630887186 | 217.01275878692152 | 1.9 % | 0.0 % | 0.0 % |
+| Bean Avenue and Massol Avenue | 315.3603504928806 | 315.0703757202713 | -0.4 % | 0.0 % | 0.0 % |
+| Nicholson Avenue | 292.83461117196055 | 292.565348883109 | 5.3 % | 0.0 % | 0.0 % |
+| Over the top | 194.68674698795178 | 194.50773194975932 | -2.8 % | 0.0 % | 0.0 % |
+| Descent back toward Tait Avenue | 325.01423877327477 | 324.715387221912 | -3.8 % | 0.0 % | 0.0 % |
+| Tait Avenue to the line | 123.89156626506042 | 123.77764760439254 | -0.6 % | 0.0 % | 0.0 % |

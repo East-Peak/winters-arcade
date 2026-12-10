@@ -8,7 +8,8 @@ describe('new course shapes through GPX, road.json, game.json and buildTrack', (
   it('compiles a flat criterium without inventing a climb or a KOM', () => {
     expect(() => parseSource(shapeInput('criterium').source)).not.toThrow();
     const { course, game, draft } = draftShape('criterium', 10);
-    expect(draft.lapGameM).toBe(1100);
+    expect(draft.lapRealM).toBe(1100);
+    expect(draft.lapGameM).toBe(draft.geometry!.length);
     expect(game.pieces.some((p) => p.kind === 'kom')).toBe(false);
     expect(game.decisive).toBeNull();
     expect(game.card.facts).not.toContain('KOM');
@@ -138,6 +139,6 @@ it('exports finite corner speeds and an explicit slow, separated turnaround', ()
 
 it('describes the precise shape rules instead of road compression in its report', () => {
   const { output } = draftShape('criterium');
-  expect(output['report.md']).toContain('1:1');
+  expect(output['report.md']).toContain('mapped streets retain their established scale');
   expect(output['report.md']).not.toContain('0.123');
 });

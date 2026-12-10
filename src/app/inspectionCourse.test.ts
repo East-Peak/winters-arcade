@@ -25,7 +25,7 @@ it.each([
   if (allowed) {
     expect(courseDefinition(selected)).toEqual(data.course);
     expect(courseRoad(selected)).toEqual(road.points);
-    expect(loadTrack(selected).length).toBe(1100);
+    expect(loadTrack(selected).length).toBe(game.geometry!.length);
     expect(lapChoices(selected)).toContain(10);
   }
   expect(COURSE_IDS).not.toContain('unreleased');

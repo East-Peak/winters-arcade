@@ -102,7 +102,9 @@ export function runDraft(input: RunInput): Record<string, string> {
       notes: draft.notes,
       lengthRule: precise
         ? [
-            'Game distance is 1:1 with real distance. Corners use local circular arcs with target speeds; opposing directions use separated lanes. No circuit-closure bend is applied.',
+            source.kind === 'criterium'
+              ? 'The mapped streets retain their established scale. Lap distance records the fitted corner arcs; section and finish distances follow the fitted lap. Corners have target speeds; opposing directions use separated lanes. No circuit-closure bend is applied.'
+              : 'Game distance is 1:1 with real distance. Corners use local circular arcs with target speeds; opposing directions use separated lanes. No circuit-closure bend is applied.',
           ]
         : lengthRuleLines(draft.lengthened),
       races: {
