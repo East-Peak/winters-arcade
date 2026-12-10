@@ -1,3 +1,4 @@
+import { SIT_IN_COPY } from '../ui/copy';
 import type { InputSource } from './core';
 import { createTouchModel, dragSteer, FULL_PX, type SteerMode } from './touchModel';
 import {
@@ -12,6 +13,7 @@ import {
 export type ActionLabel = 'BOOST' | 'ATTACK' | 'ARGUE';
 
 export interface TouchOptions {
+  effortMode?: 'sit-in' | undefined;
   /** 'drag' (the default): steer by dragging from where the thumb came down. 'buttons': two arrows. */
   steer?: SteerMode;
   /** 'left' puts steering on the right and the effort controls on the left. */
@@ -184,11 +186,14 @@ export function createTouchControls(root: HTMLElement, options: TouchOptions = {
   pushEl.append(pushRing);
   pushEl.setAttribute('role', 'button');
   pushEl.setAttribute('aria-label', 'Push: hold to go harder');
-  const easePill = make('span', 'wa-pill', 'EASE');
+  const easePill = make('span', 'wa-pill', options.effortMode ? SIT_IN_COPY.brake : 'EASE');
   const easeEl = make('div', 'wa-region wa-ease');
   easeEl.append(easePill);
   easeEl.setAttribute('role', 'button');
-  easeEl.setAttribute('aria-label', 'Ease: hold to recover');
+  easeEl.setAttribute(
+    'aria-label',
+    options.effortMode ? SIT_IN_COPY.brakeLabel : 'Ease: hold to recover',
+  );
   const actionRing = make('span', 'wa-ring', '—');
   const actionEl = make('button', 'wa-region wa-action wa-disabled');
   actionEl.type = 'button';
@@ -198,7 +203,7 @@ export function createTouchControls(root: HTMLElement, options: TouchOptions = {
   const hint = make(
     'div',
     'wa-hint',
-    `Drag ${hand === 'left' ? 'right' : 'left'} thumb to steer. Hold PUSH; release to cruise. Hold EASE to recover.`,
+    `Drag ${hand === 'left' ? 'right' : 'left'} thumb to steer. ${options.effortMode ? SIT_IN_COPY.touchHint : 'Hold PUSH; release to cruise. Hold EASE to recover.'}`,
   );
   hint.hidden = true;
   hint.setAttribute('role', 'status');

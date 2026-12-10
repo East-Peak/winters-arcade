@@ -501,3 +501,13 @@ export const TUTORIAL_COPY = {
     },
   },
 } as const;
+
+/** DRAFT: sit-in experiment placeholders, awaiting Stuart's wording review. */
+export const SIT_IN_COPY = {
+  brake: 'BRAKE',
+  brakeLabel: 'Brake: hold to slow down',
+  touchHint: 'Hold PUSH; release to ride tempo. Hold BRAKE to slow down.',
+  draft: 'IN THE DRAFT',
+  coasting: 'COASTING',
+  wind: 'IN THE WIND',
+} as const;

@@ -99,6 +99,9 @@ export function createHudPainter(deps: HudPaintDeps): HudPainter {
           riders: race.riders.length,
           penaltySeconds: player.penalty.penaltySeconds,
           legs: effort.legs,
+          ...(race.effortMode === 'sit-in' &&
+            mode === 'racing' &&
+            player.effortFlow && { effortFlow: player.effortFlow }),
           legsState: mode === 'racing' ? legsState : 'cruising',
           windWord: windWord(windAt(race, track, player.s)),
           boosts: effort.matches,

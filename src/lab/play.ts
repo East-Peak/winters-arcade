@@ -34,6 +34,7 @@ export type DropPlace =
   'summit' | 'kite' | number | { readonly from: 'summit' | 'kite'; readonly by: number };
 
 export interface PlayOptions {
+  readonly effortMode?: import('../game/sitIn').EffortMode | undefined;
   readonly refRule?: import('../game/config').RefRule;
   readonly bot?: BotInstance;
   /** The race seed: roster, bot sloppiness and everything else derive from it. */
@@ -299,6 +300,7 @@ function ride(options: PlayOptions): RaceRecord {
   const wild = options.wild ?? drawWild(track.course.wild, seed);
   let race = createRace(track, roster, options.wind, wild, {
     refRule: options.refRule,
+    effortMode: options.effortMode,
     cooperation: options.cooperation === true,
     seed,
   });

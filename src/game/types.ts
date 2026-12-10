@@ -49,6 +49,7 @@ export interface Rider {
   readonly pushing: boolean;
   /** Easing off right now (held ease, and not held by the ref). */
   readonly easing: boolean;
+  readonly effortFlow?: import('../sim/sitInEffort').EffortFlow;
   /** The rider's intent and its memory (AI riders; the player's stays at its start). */
   readonly brain: Brain;
   /** For drawing: crank angle and roll. */
@@ -149,6 +150,7 @@ export interface Pickup {
 export type ContextAction = 'attack' | 'none';
 
 export interface Race {
+  readonly effortMode?: import('./sitIn').EffortMode;
   readonly formation?: import('./gambleBlock').Formation;
   readonly boxedIn?: boolean;
   readonly blockedFor?: number;

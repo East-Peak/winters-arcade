@@ -128,3 +128,17 @@ describe('the line about a live move (B4)', () => {
     expect(readouts.update.mock.calls[0]?.[0].tactic).toBeNull();
   });
 });
+
+it('forwards actual effort flow only for a racing sit-in experiment', () => {
+  const { painter, hud, view } = rig();
+  const flow = { rate: 0.02, reason: 'draft' as const };
+  const race: Race = {
+    ...view.race,
+    effortMode: 'sit-in',
+    riders: view.race.riders.map((r) => ({ ...r, effortFlow: flow })),
+  };
+  painter.paint({ ...view, race });
+  expect(hud.update.mock.lastCall![0].effortFlow).toEqual(flow);
+  painter.paint({ ...view, race, screen: 'finishing' });
+  expect(hud.update.mock.lastCall![0].effortFlow).toBeUndefined();
+});

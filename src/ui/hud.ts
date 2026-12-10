@@ -1,3 +1,5 @@
+import type { EffortFlow } from '../sim/sitInEffort';
+import { SIT_IN_COPY } from './copy';
 import type { Situation } from '../game/situation';
 import type { ContextAction } from '../game/types';
 import { el } from './dom';
@@ -9,6 +11,7 @@ import { chaseText, stateKey, stateView, type StateKey } from './readouts/tag';
 export type HudSituation = Pick<Situation, 'groups' | 'ahead' | 'away' | 'offTheBack' | 'chase'>;
 
 export interface HudState {
+  effortFlow?: EffortFlow;
   place: number;
   riders: number;
   penaltySeconds: number;
@@ -72,6 +75,10 @@ const LEGS_WORD: Record<HudState['legsState'], string> = {
 };
 /** The word for what the Legs are doing; in the wind, out of shelter, it says which wind. */
 function legsWord(state: HudState): string {
+  if (state.effortFlow) {
+    const { rate, reason } = state.effortFlow;
+    return `${rate > 0.0001 ? '↑' : rate < -0.0001 ? '↓' : '−'} ${SIT_IN_COPY[reason]}`;
+  }
   if (state.legsState === 'cruising' && state.windWord) return state.windWord;
   return LEGS_WORD[state.legsState];
 }
@@ -148,11 +155,21 @@ export function createHud(): Hud {
         legs.forEach((l) => (l.fill.style.width = v)),
       );
       set('bar', state.legsState, (v) => legs.forEach((l) => (l.bar.className = `hud-bar ${v}`)));
-      set('legs', `${state.legsState}/${state.windWord ?? ''}`, () =>
-        legs.forEach((l) => {
-          l.state.textContent = legsWord(state);
-          l.state.className = `hud-legs-state ${state.legsState}`;
-        }),
+      set(
+        'legs',
+        `${state.legsState}/${state.windWord ?? ''}/${state.effortFlow ? legsWord(state) : ''}`,
+        () =>
+          legs.forEach((l) => {
+            l.state.textContent = legsWord(state);
+            if (state.effortFlow) {
+              const rate = state.effortFlow.rate;
+              l.state.setAttribute(
+                'aria-label',
+                `${rate > 0.0001 ? 'Recovering' : rate < -0.0001 ? 'Draining' : 'Steady'}: ${SIT_IN_COPY[state.effortFlow.reason]}`,
+              );
+            } else l.state.removeAttribute('aria-label');
+            l.state.className = `hud-legs-state ${state.legsState}`;
+          }),
       );
       held = holdKey(held, stateKey(state.situation), nowMs);
       const shown = held.shown ?? 'solo';

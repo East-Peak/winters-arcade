@@ -49,6 +49,16 @@
       "name": "pinch-40-high",
       "query": "course=cats-hill-classic&at=549.4942733774684&field=40&pos=30&cam=high",
       "viewport": "desktop"
+    },
+    {
+      "name": "sit-in-legs-desktop",
+      "query": "course=cats-hill-classic&at=650&pos=7&t=2&effort=sit-in&hud=1",
+      "viewport": "desktop"
+    },
+    {
+      "name": "sit-in-legs-phone",
+      "query": "course=cats-hill-classic&at=650&pos=7&t=2&effort=sit-in&hud=1",
+      "viewport": "phone"
     }
   ]
 }

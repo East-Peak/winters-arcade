@@ -359,3 +359,22 @@ it.each([30, 40])('shows the actual %i-rider denominator', (riders) => {
   hud.update({ ...base, riders, place: riders });
   expect(hud.root.querySelector('.hud-place span')?.textContent).toBe(`/${riders}`);
 });
+
+it('shows measured sit-in recovery/drain with a reason in both legs displays', () => {
+  const hud = createHud();
+  for (const [rate, reason, text] of [
+    [0.02, 'draft', '↑ IN THE DRAFT'],
+    [-0.03, 'wind', '↓ IN THE WIND'],
+    [0.035, 'coasting', '↑ COASTING'],
+    [0, 'wind', '− IN THE WIND'],
+  ] as const) {
+    hud.update({ ...base, effortFlow: { rate, reason } });
+    const labels = [...hud.root.querySelectorAll('.hud-legs-state')];
+    expect(labels.map((l) => l.textContent)).toEqual([text, text]);
+    expect(labels[0]!.getAttribute('aria-label')).toContain(
+      rate > 0 ? 'Recovering' : rate < 0 ? 'Draining' : 'Steady',
+    );
+  }
+  hud.update(base);
+  expect(hud.root.querySelector('.hud-legs-state')!.textContent).toBe('IN THE WIND');
+});

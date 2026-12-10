@@ -611,3 +611,12 @@ describe('isTouchDevice', () => {
   });
   it('is false for a plain desktop', () => expect(isTouchDevice(win(false, 0))).toBe(false));
 });
+
+it('labels the sit-in experiment control as Brake without promising recovery', () => {
+  tc = createTouchControls(root, { effortMode: 'sit-in' });
+  expect(root.querySelector('.wa-ease')!.textContent).toBe('BRAKE');
+  expect(root.querySelector('.wa-ease')!.getAttribute('aria-label')).toBe(
+    'Brake: hold to slow down',
+  );
+  expect(root.textContent).not.toContain('Hold EASE to recover');
+});
