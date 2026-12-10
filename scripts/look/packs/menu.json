@@ -19,6 +19,14 @@
       "name": "racer-phone",
       "query": "look=racer&course=winters",
       "viewport": "phone"
+    },
+    {
+      "name": "early-birds-source-credits-phone",
+      "query": "course=early-birds",
+      "viewport": "phone",
+      "click": [".season-help"],
+      "waitFor": ".season-help-panel[open] .course-credits",
+      "scrollTo": ".course-credits"
     }
   ]
 }

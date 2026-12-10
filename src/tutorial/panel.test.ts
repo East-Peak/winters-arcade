@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
 import { createPanel, panelBox } from './panel';
-import { beginLesson, LESSONS } from './director';
+import { beginLesson, LESSONS, tickLesson } from './director';
 const state = beginLesson(LESSONS, 'line', {
   time: 0,
   d: 1,
@@ -235,5 +235,30 @@ it('uses a road-shaped spotlight on the center-line cones without highlighting t
   expect(road).toHaveBeenCalledWith('center-line');
   expect(panel.root.querySelector('mask ellipse')?.getAttribute('rx')).toBe('40');
   expect(panel.root.querySelector('mask ellipse')?.getAttribute('ry')).toBe('32');
+  panel.dispose();
+});
+
+it('reveals a stuck live lesson hint only after the director timer', () => {
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  const live = { ...state, phase: 'live' as const };
+  const hint = panel.root.querySelector<HTMLElement>('.tutorial-hint')!;
+  const delay = LESSONS[0]!.hintAfter;
+  const waiting = tickLesson(LESSONS, live, { ...state.initial, time: delay - 0.01 });
+  panel.paint(waiting);
+  expect(hint.hidden).toBe(true);
+  const stuck = tickLesson(LESSONS, waiting, { ...state.initial, time: delay });
+  expect(stuck.phase).toBe('live');
+  expect(stuck.hint).toBe(true);
+  panel.paint(stuck);
+  expect(hint.hidden).toBe(false);
+  expect(hint.textContent).not.toBe('');
+  panel.paint({ ...live, phase: 'demo' });
+  expect(hint.hidden).toBe(true);
+  panel.paint(state);
+  expect(hint.hidden).toBe(true);
   panel.dispose();
 });

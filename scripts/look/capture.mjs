@@ -15,6 +15,7 @@ import {
   sheetLayout,
   summarizeFrames,
   verifyCourse,
+  prepareShot,
 } from './lib.mjs';
 const { values } = parseArgs({
   options: {
@@ -104,6 +105,7 @@ try {
         verifyCourse(shot.query, state.course);
         Object.assign(result, { state });
         if (errors.length) throw new Error(errors.join('\n'));
+        await prepareShot(page, shot);
         const png = await page.screenshot({ path: join(dir, `${shot.name}.png`) });
         // Sample fresh rendered frames, not repeated reads of the last counter. Deadline catches stalled rendering.
         const samples = await page.evaluate(

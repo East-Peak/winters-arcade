@@ -1,3 +1,4 @@
+import { bestsSuffix as raceBestsSuffix } from './ui/courseMemory';
 import { teachingRoadPoint } from './render/spotlight';
 import { centerLine } from './tutorial/centerLine';
 import { openRacerScreen } from './ui/racerScreen';
@@ -209,7 +210,7 @@ let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(store('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
-const bestsSuffix = cooperation ? '.cooperation' : leaderFree ? '.leader-free' : '';
+const bestsSuffix = raceBestsSuffix(cooperation, leaderFree, parseRefRule(params));
 let racedFieldSize = field.length;
 const normalBests = createBests(store(bestsKey(fieldSize('winters')) + bestsSuffix));
 const packBests = createBests(store(bestsKey(field.length) + bestsSuffix));

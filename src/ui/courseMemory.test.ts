@@ -1,5 +1,6 @@
+import { bestsKey } from '../game/field';
 import { describe, expect, it } from 'vitest';
-import { createBests, createCoursePick, createLapsPick } from './courseMemory';
+import { bestsSuffix, createBests, createCoursePick, createLapsPick } from './courseMemory';
 import type { TallyStore } from './tally';
 
 const memory = (initial: string | null = null): TallyStore & { value: string | null } => ({
@@ -115,4 +116,36 @@ describe('the remembered number of laps', () => {
     laps.set(2);
     expect(laps.get()).toBe(2);
   });
+});
+
+describe('experimental best-time stores', () => {
+  it.each([6, 12, 20, 40])(
+    'preserves saved times and isolates gamble for a field of %s',
+    (size) => {
+      const stores = new Map<string, ReturnType<typeof memory>>();
+      const open = (suffix: string) => {
+        const key = bestsKey(size) + suffix;
+        if (!stores.has(key)) stores.set(key, memory());
+        return createBests(stores.get(key)!);
+      };
+      for (const [cooperation, leaderFree, oldSuffix] of [
+        [false, false, ''],
+        [false, true, '.leader-free'],
+        [true, true, '.cooperation'],
+      ] as const) {
+        const saved = JSON.stringify({ winters: 300, 'winters@2': 601, slice: 90 });
+        stores.set(bestsKey(size) + oldSuffix, memory(saved));
+        const normal = bestsSuffix(cooperation, leaderFree);
+        expect(normal).toBe(oldSuffix);
+        expect(open(normal).best('winters')).toBe(300);
+        expect(open(normal).best('winters', 2)).toBe(601);
+        const gamble = bestsSuffix(cooperation, leaderFree, 'gamble');
+        expect(gamble).toBe(oldSuffix + '.ref-gamble');
+        expect(open(gamble).best('winters')).toBeNull();
+        open(gamble).record('winters', 200);
+        expect(open(gamble).best('winters')).toBe(200);
+        expect(stores.get(bestsKey(size) + oldSuffix)!.value).toBe(saved);
+      }
+    },
+  );
 });

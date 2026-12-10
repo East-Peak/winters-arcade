@@ -171,3 +171,27 @@ it('captures the smallest portrait and landscape tutorial layouts with touch vie
     ).toBe(true);
   }
 });
+
+it('prepares credit dialogs and timed hints before capturing a shot', async () => {
+  const { prepareShot } = await import('../scripts/look/lib.mjs');
+  const calls: string[] = [];
+  const page = {
+    locator: (selector: string) => ({
+      click: async () => {
+        calls.push(`click ${selector}`);
+      },
+      waitFor: async () => {
+        calls.push(`wait ${selector}`);
+      },
+      scrollIntoViewIfNeeded: async () => {
+        calls.push(`scroll ${selector}`);
+      },
+    }),
+  };
+  await prepareShot(page, {
+    click: ['.season-help'],
+    waitFor: '.course-credits',
+    scrollTo: '.course-credits',
+  });
+  expect(calls).toEqual(['click .season-help', 'wait .course-credits', 'scroll .course-credits']);
+});

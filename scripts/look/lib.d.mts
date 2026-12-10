@@ -3,6 +3,9 @@ export interface Shot {
   query: string;
   viewport: 'desktop' | 'phone' | 'phone-small' | 'phone-landscape';
   unavailable?: string;
+  click?: string[];
+  waitFor?: string;
+  scrollTo?: string;
 }
 export interface Pack {
   shots: Shot[];
@@ -39,3 +42,14 @@ export function summarizeFrames(frames: Sample[]): {
 };
 
 export function verifyCourse(query: string, actual: string): void;
+
+export function prepareShot(
+  page: {
+    locator(selector: string): {
+      click(): Promise<void>;
+      waitFor(options: { state: 'visible'; timeout: number }): Promise<void>;
+      scrollIntoViewIfNeeded(): Promise<void>;
+    };
+  },
+  shot: Pick<Shot, 'click' | 'waitFor' | 'scrollTo'>,
+): Promise<void>;

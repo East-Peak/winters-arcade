@@ -117,3 +117,10 @@ export function verifyCourse(query, actual) {
   const canonical = asked === 'berkeley-hills' ? 'berkeley' : asked;
   if (asked && canonical !== actual) throw new Error(`Requested ${asked}, rendered ${actual}`);
 }
+
+/** Optional UI steps happen after readiness and before the screenshot. */
+export async function prepareShot(page, shot) {
+  for (const selector of shot.click ?? []) await page.locator(selector).click();
+  if (shot.waitFor) await page.locator(shot.waitFor).waitFor({ state: 'visible', timeout: 60000 });
+  if (shot.scrollTo) await page.locator(shot.scrollTo).scrollIntoViewIfNeeded();
+}

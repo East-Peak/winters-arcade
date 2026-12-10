@@ -214,7 +214,7 @@ export function createPanel(
         goal.textContent = COPY.result(state.memory.finishPlace, state.memory.finishTime!);
       hint.textContent =
         state.phase === 'retry' ? ('retry' in words ? words.retry : COPY.retryHint) : words.hint;
-      hint.hidden = objective || briefing || (state.phase === 'live' && !state.hint);
+      hint.hidden = briefing || (objective && !state.hint);
       if (state.phase === 'live' && state.memory.earned === 1 && lesson.id === 'matches')
         hint.textContent = `${COPY.earned} · ${words.hint}`;
       if (state.id === 'center-line' && (state.memory.warning ?? 0) > state.last) {

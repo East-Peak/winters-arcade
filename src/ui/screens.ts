@@ -1,3 +1,5 @@
+import { courseDefinition } from '../track/courses';
+import { courseCredits } from './courseCredits';
 import { riderName } from './riderName';
 import type { TitleMusic } from '../audio/titleMusic';
 import { overlayOpen } from './overlay';
@@ -103,10 +105,18 @@ function realRaceNodes(handlers: ScreenHandlers): {
   link.target = '_blank';
   link.rel = 'noopener';
   const text = document.createTextNode('');
-  const credit = document.createTextNode('');
-  const fine = el('p', 'fine', text, ' ', link, '.', credit);
+  const credits = el('div');
+  const fine = el('div', 'fine', el('p', '', text, ' ', link, '.'), credits);
   const paint = (id: CourseId): void => {
-    const event = handlers.courses.find((c) => c.id === id)?.labels.about;
+    let event = handlers.courses.find((c) => c.id === id)?.labels.about;
+    if (!event) {
+      try {
+        event = courseDefinition(id).labels.about;
+      } catch (error) {
+        // An unavailable calendar course has not been registered for inspection.
+        if (!(error instanceof RangeError)) throw error;
+      }
+    }
     const real = realRace(event);
     // Register stays the Winters Road Race's; the race on offer has its own small link.
     about.hidden = !event;
@@ -116,7 +126,7 @@ function realRaceNodes(handlers: ScreenHandlers): {
     }
     link.href = real.course;
     text.data = real.fine;
-    credit.data = real.credit === null ? '' : ` ${real.credit}`;
+    credits.replaceChildren(courseCredits(id));
   };
   paint(handlers.selected());
   return { register, about, fine, paint };
@@ -316,6 +326,10 @@ export function titleScreen(handlers: ScreenHandlers): HTMLElement {
   const real = realRaceNodes(handlers);
   const footer = el('div', 'title-extras', el('div', 'row', real.register));
   const screen = seasonTitle(handlers, footer, real.paint, [real.fine]);
+  // The public picker cannot highlight an inspection-only course. Its initial
+  // fallback must not replace the active course's source credits.
+  if (!handlers.courses.some((course) => course.id === handlers.selected()))
+    real.paint(handlers.selected());
   const sponsors = mountClubSponsors(screen);
   screen
     .querySelector('.season-footer')!

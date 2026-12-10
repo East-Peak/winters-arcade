@@ -30,10 +30,12 @@ references in `course.json`/`SOURCES.md` and reconstruction code in `scripts/` a
 `src/courseSheet/`. Those OSM-derived portions are ODbL 1.0, not the repository's MIT
 code license. Do not include restricted reference captures in a distribution bundle.
 
-Before public distribution of the new course bundle, provide a publicly accessible,
-versioned download of the relevant derivative data or sufficient reconstruction
-material, link it alongside the attribution, and verify it from a signed-out session.
-That public offer is **not established by this local change**. Missing source dates,
+The in-game Course sources surface in help and results now makes the underlying-data
+offer through the [public course source folder](https://github.com/East-Peak/winters-arcade/tree/main/courses-src),
+alongside the OSM attribution and ODbL 1.0 notice. Git history provides versioned
+source records. The orchestrator must verify this link and the relevant derived
+files from a signed-out session before accepting the distribution gate; that
+access check has not been performed by this offline change. Missing source dates,
 upstream regeneration attestations and the footage license remain unresolved; do not
 label the course pipeline fully provenance-cleared merely because lint passes.
 

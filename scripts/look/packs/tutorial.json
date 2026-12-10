@@ -269,6 +269,13 @@
       "name": "graduation-card-0-phone-landscape",
       "query": "tutorial=graduation&lesson&step=0&freeze=1",
       "viewport": "phone-landscape"
+    },
+    {
+      "name": "line-live-hint-phone",
+      "query": "tutorial=line&lesson&step=1&freeze=0",
+      "viewport": "phone",
+      "click": [".tutorial-panel [data-command]"],
+      "waitFor": ".tutorial-panel[data-phase=\"live\"] .tutorial-hint:not([hidden])"
     }
   ]
 }

@@ -118,3 +118,9 @@ export function createBests(store: TallyStore): Bests {
     },
   };
 }
+
+/** Keep existing stores intact; combined experiments receive combined suffixes. */
+export function bestsSuffix(cooperation: boolean, leaderFree: boolean, refRule?: 'gamble'): string {
+  const pickup = cooperation ? '.cooperation' : leaderFree ? '.leader-free' : '';
+  return pickup + (refRule === 'gamble' ? '.ref-gamble' : '');
+}

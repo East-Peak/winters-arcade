@@ -1,3 +1,5 @@
+import { compiledRegistry } from '../track/courses/catalog';
+import { registerCompiledCourse } from '../track/courses';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Result } from '../game/race';
@@ -729,4 +731,49 @@ it('shows the display name in results without changing the recorded result', () 
   expect(screen.querySelector('table')!.textContent).toContain('Wheelsucker');
   expect(screen.textContent).not.toContain('The Limpet');
   expect(rival.name).toBe('The Limpet');
+});
+
+describe('course source credits beyond the public picker', () => {
+  const sourceIds = Object.keys(import.meta.glob('../../courses-src/*/course.json')).map(
+    (path) => path.split('/')[3]!,
+  );
+  it.each([...sourceIds, 'slice', 'berkeley'])(
+    'offers credits in help and results for %s',
+    (id) => {
+      const h = { ...handlers(), selected: () => id };
+      for (const screen of [titleScreen(h), resultsScreen(table, h)]) {
+        const credits = screen.querySelector('.course-credits');
+        expect(credits, id).not.toBeNull();
+        expect(
+          credits!.querySelector(
+            'a[href="https://github.com/East-Peak/winters-arcade/tree/main/courses-src"]',
+          ),
+        ).not.toBeNull();
+        if (id !== 'slice' && id !== 'winters') {
+          expect(credits!.textContent).toContain('Map data © OpenStreetMap contributors');
+          expect(credits!.textContent).toContain('ODbL 1.0');
+          expect(credits!.textContent).toContain('USGS 3D Elevation Program');
+          expect(credits!.textContent).toContain('USGS / MRLC NLCD 2021');
+          expect(credits!.textContent).toContain('Weather data by Open-Meteo.com');
+          expect(
+            credits!.querySelector('a[href="https://www.openstreetmap.org/copyright"]'),
+          ).not.toBeNull();
+        }
+        if (id !== 'winters' && id !== 'slice')
+          expect(credits!.textContent).toContain('USGS, USDA, The National Map: Orthoimagery');
+      }
+    },
+  );
+});
+
+it('uses registered inspection event details outside the picker', async () => {
+  const compiled = (await compiledRegistry.load('early-birds'))!;
+  registerCompiledCourse(compiled);
+  const h = { ...handlers(), selected: () => 'early-birds' };
+  for (const screen of [titleScreen(h), resultsScreen(table, h)]) {
+    expect(screen.querySelector('.fine')!.textContent).toContain('Early Bird Training Criterium');
+    expect(screen.querySelector('.fine a')!.getAttribute('href')).toBe(
+      compiled.course.labels.about!.link,
+    );
+  }
 });
