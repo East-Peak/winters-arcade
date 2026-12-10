@@ -25,12 +25,14 @@ describe('experimental pack workloads', () => {
       expect(result.spread).toBeGreaterThan(0);
       expect(result.spread).toBeLessThan(120);
       expect(result.playerGained).toBeGreaterThan(0);
-      // The typical row is 6–8; the mean also includes corner approaches and finish stragglers.
+      // The typical row is 5–8; the mean also includes corner approaches and finish stragglers.
+      // The floor was 6 while criterium riders could spread onto the shoulder; held to the
+      // tarmac (maxAiShoulder is now zero) the 30-rider median is 5. Owner ruling 2026-12-10.
       const straightWidths = result.widths
         .filter((w) => w.straight > 0)
         .map((w) => w.straight)
         .sort((a, b) => a - b);
-      expect(straightWidths[Math.floor(straightWidths.length / 2)]).toBeGreaterThanOrEqual(6);
+      expect(straightWidths[Math.floor(straightWidths.length / 2)]).toBeGreaterThanOrEqual(5);
       expect(straightWidths[Math.floor(straightWidths.length / 2)]).toBeLessThanOrEqual(8);
       expect(result.straightMean).toBeGreaterThan(5);
       const corners = result.widths.filter((w) => w.corner > 0);
