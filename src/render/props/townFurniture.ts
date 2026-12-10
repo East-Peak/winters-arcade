@@ -21,10 +21,10 @@ const rect = (kind: Rect['kind'], cx: number, cz: number, hx: number, hz: number
   z1: cz + hz,
 });
 
-/** A bench is 1.6 m by 0.45, a planter 0.9 square, a rack with its two bikes 2.4 m by 1.9. */
+/** A bench is 1.6 m by 0.45, a planter 0.9 square, a rack with its two bikes 2.0 m by 1.8. */
 const BENCH: readonly [number, number] = [0.8, 0.25];
 const PLANTER: readonly [number, number] = [0.45, 0.45];
-const RACK: readonly [number, number] = [1.2, 0.95];
+const RACK: readonly [number, number] = [1, 0.9];
 
 /** The brick storefront's furniture: the pair of sides swap with the seed. */
 export function storefrontSpots(seed: number): {

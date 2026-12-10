@@ -9,6 +9,7 @@ import { BUILDING_NEAR } from './props/buildingKit';
 import { crowdBarrierLump, lampPostLump } from './props/streetKit';
 import { treeLump } from './props/treeKit';
 import { PERSON_SCALE } from './personBody';
+import { plantSmooth } from './props/smoothProps';
 
 it('bounds the existing kits inside the planner envelopes, including all near furniture', () => {
   for (const id of ['brickStorefront', 'roundedCornerBlock', 'officeBlock']) {
@@ -49,7 +50,13 @@ it('keeps urban dressing within a bounded share of the 200k triangle / 345 call 
         return n;
       }
       const b = new PropBuilder();
-      if (near && BUILDING_NEAR[id]) BUILDING_NEAR[id]!(b, 0);
+      if (['streetBench', 'streetPlanter', 'parkedBikes'].includes(id)) {
+        plantSmooth(b, { prop: id, x: 0, y: 0, z: 0, s: 0, lateral: 0, yaw: 0 }, []);
+        const f = b.figures[0]!;
+        const g = near ? f.geometry : f.far!;
+        return (g.index?.count ?? g.getAttribute('position').count) / 3;
+      }
+      if (near && BUILDING_NEAR[id]) BUILDING_NEAR[id]!(b, 0, false);
       else PROP_LIBRARY.find((p) => p.id === id)!.build(b);
       return b.triangleCount;
     }) as [number, number];

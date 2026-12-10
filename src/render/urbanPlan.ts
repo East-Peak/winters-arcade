@@ -1,3 +1,7 @@
+import { ARCH_POST, archPosts } from './archPosts';
+import { reserveStreet, sidewalkContains } from './streetOccupancy';
+import { furnitureOf } from './props/townFurniture';
+import { buildingSeed } from './props/buildingKit';
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
@@ -121,11 +125,30 @@ export function planUrban(
         ),
         hx,
         hz,
+        ...(city ? { separateFurniture: true } : {}),
       };
       if (roadClear(track, p, 1) && buildings.every((b) => !boxesOverlap(p, b))) buildings.push(p);
     }
   }
   placements.push(...buildings);
+  const occupied = [...buildings];
+  if (city)
+    for (const kind of ['finish', 'prime', 'kom', 'kite'] as const) {
+      for (const { at } of pieces(track.course, kind))
+        for (const p of archPosts(track, at)) {
+          occupied.push({
+            prop: 'archPost',
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            s: at,
+            lateral: p.side * ARCH_POST.lateral,
+            yaw: 0,
+            hx: ARCH_POST.width / 2,
+            hz: ARCH_POST.width / 2,
+          });
+        }
+    }
   // Small street furniture remains outside the road even beside a nearby returning leg.
   const furniture = (
     prop: string,
@@ -147,24 +170,31 @@ export function planUrban(
         x: p.x + (Math.sin(yaw) * length) / 2,
         z: p.z + (Math.cos(yaw) * length) / 2,
         hx: 0.35 * actorScale,
-        hz: length / 2,
+        hz: length / 2 + 0.07 * actorScale,
       };
-      if (roadClear(track, box, 0.1)) placements.push(p);
+      if (roadClear(track, box, 0.1) && (!city || reserveStreet(box, occupied))) placements.push(p);
       return;
     }
     const box = { ...p, hx, hz };
-    if (roadClear(track, box, 0.3) && buildings.every((b) => !boxesOverlap(box, b)))
+    if (
+      roadClear(track, box, 0.3) &&
+      (city
+        ? sidewalkContains(track, box) && reserveStreet(box, occupied)
+        : buildings.every((b) => !boxesOverlap(box, b)))
+    )
       placements.push(p);
   };
   for (let s = 20; s < track.length; s += city ? 48 : airport ? 150 : 42) {
     if (!clearCorner(s, 1)) continue;
-    if (city) for (const side of [-1, 1]) furniture('lampPost', s, side, 6.5, 0.5, 0.5);
+    if (city)
+      for (const side of [-1, 1])
+        furniture('lampPost', s, side, 6.5, 0.35 * actorScale, 0.35 * actorScale);
     if (clearCorner(s + 12, 3))
       for (const side of city || airport ? [1] : [-1, 1])
         furniture('yardTree', s + 12, side, city ? 6.8 : 11, city ? 0.8 : 3, city ? 0.8 : 3);
   }
   const finish = wrap(pieces(track.course, 'finish')[0]!.at);
-  for (let s = 0; s < track.length; s += 5 * actorScale) {
+  for (let s = 0; s < track.length; s += 5 * actorScale + (city ? 0.4 : 0)) {
     const corner = corners.find((c) => distance(s, c.gameM) < 20);
     const bend = city ? bends.find((c) => distance(s, c.s) < 10) : undefined;
     for (const side of [-1, 1]) {
@@ -173,6 +203,31 @@ export function planUrban(
         furniture('crowdBarrier', s, side, 4.5, 2.5, 0.45);
     }
   }
+  // The building kit supplies preferred along-facade stations and honest full-size footprints.
+  // Place on the actual apron, then reserve against every earlier prop. No room means no prop.
+  if (city)
+    for (const building of buildings) {
+      for (const r of furnitureOf(building.prop, buildingSeed(building.s))) {
+        const x = (r.x0 + r.x1) / 2;
+        const side = Math.sign(building.lateral);
+        const s = wrap(building.s - side * x);
+        const prop =
+          r.kind === 'bench'
+            ? 'streetBench'
+            : r.kind === 'planter'
+              ? 'streetPlanter'
+              : 'parkedBikes';
+        const hx = (r.x1 - r.x0) / 2,
+          hz = (r.z1 - r.z0) / 2;
+        for (const lateral of [6.1, 5.5, 6.7]) {
+          const p = place(prop, s, side, lateral);
+          const box = { ...p, hx, hz };
+          if (!sidewalkContains(track, box) || !reserveStreet(box, occupied)) continue;
+          placements.push(p);
+          break;
+        }
+      }
+    }
   // buildProps already draws the finish arch at the course's finish piece.
   return { buildings, placements };
 }

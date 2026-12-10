@@ -1,3 +1,4 @@
+import { ARCH_POST, archPosts } from './archPosts';
 import { urbanStyle } from './defaultLook';
 import {
   Vector3,
@@ -283,9 +284,12 @@ function arch(
   bg: number,
   font: string,
 ): void {
-  for (const side of [-1, 1] as const) {
-    const p = toWorld(track, s, side * 4.6);
-    b.box([p.x, p.y + 2.6, p.z], [0.3, 5.2, 0.3], PALETTE.post);
+  for (const p of archPosts(track, s)) {
+    b.box(
+      [p.x, p.y + ARCH_POST.height / 2, p.z],
+      [ARCH_POST.width, ARCH_POST.height, ARCH_POST.width],
+      PALETTE.post,
+    );
   }
   // One board a side, back to back, so the lettering reads the right way from both directions.
   const front = placeBoard(

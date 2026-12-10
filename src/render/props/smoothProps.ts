@@ -1,3 +1,5 @@
+import { bench, planterShrub } from './townKit';
+import { bikeRack } from './parkedBike';
 import { PERSON_SCALE } from '../personBody';
 import type { Placement } from '../roadside';
 import type { BufferGeometry } from 'three';
@@ -37,6 +39,9 @@ const COW_SCALE = 2.6 / 2.4;
 
 /** The props drawn smooth, and the scale each is drawn at. */
 export const SMOOTH_PROPS: Readonly<Record<string, number>> = {
+  streetBench: 1,
+  streetPlanter: 1,
+  parkedBikes: 1,
   crowdBarrier: S,
   lampPost: S,
   startGantry: 1,
@@ -170,13 +175,30 @@ export function plantSmooth(b: PropBuilder, p: Placement, all: readonly Placemen
     );
     return;
   }
+  if (p.prop === 'streetBench' || p.prop === 'streetPlanter' || p.prop === 'parkedBikes') {
+    const { near, far } = lazyPair(p.prop, (isNear) => ({
+      build: () =>
+        flatGeometry((fb) => {
+          // These pieces used to be baked into the near building only.
+          if (!isNear) return;
+          if (p.prop === 'streetBench') bench(fb, 0, 0);
+          else if (p.prop === 'streetPlanter') planterShrub(fb, 0, 0);
+          else bikeRack(fb);
+        }),
+    }));
+    b.tag = 'buildings';
+    b.placeObject(near, scale, far);
+    return;
+  }
   if (p.prop in BUILDING_NEAR) {
     // A building: the near model has the parts a real one has; the far one is the library's cheap model.
     const seed = buildingSeed(p.s);
     const spec = PROP_LIBRARY.find((q) => q.id === p.prop)!;
-    const { near, far } = lazyPair(`${p.prop}|${seed}`, (isNear) => ({
+    const { near, far } = lazyPair(`${p.prop}|${seed}|${!!p.separateFurniture}`, (isNear) => ({
       build: () =>
-        flatGeometry((fb) => (isNear ? BUILDING_NEAR[p.prop]!(fb, seed) : spec.build(fb))),
+        flatGeometry((fb) =>
+          isNear ? BUILDING_NEAR[p.prop]!(fb, seed, !p.separateFurniture) : spec.build(fb),
+        ),
     }));
     b.tag = 'buildings';
     b.placeObject(near, scale, far);

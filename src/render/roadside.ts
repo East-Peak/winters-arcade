@@ -50,6 +50,8 @@ export interface Placement {
   readonly lateral: number;
   /** A spectator's shirt, or a fence run's length: a number the builder reads. */
   readonly variant?: number;
+  /** Urban furniture is planned separately, so the near building must not bake a second set. */
+  readonly separateFurniture?: boolean;
 }
 
 /** A disc of ground the trees keep out of. */

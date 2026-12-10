@@ -417,7 +417,9 @@ export function produceStandNear(b: PropBuilder, seed: number): void {
 }
 
 /** The near builder of each building, by prop id (the seed varies the one touch). */
-export const BUILDING_NEAR: Readonly<Record<string, (b: PropBuilder, seed: number) => void>> = {
+export const BUILDING_NEAR: Readonly<
+  Record<string, (b: PropBuilder, seed: number, furniture?: boolean) => void>
+> = {
   ruralHouse: ruralHouseNear,
   farmhouse: farmhouseNear,
   'barn:red': (b, seed) => barnNear(b, 'red', seed),

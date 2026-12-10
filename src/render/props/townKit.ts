@@ -1,6 +1,4 @@
-import { Color } from 'three';
-import { bikeHalves } from '../brokenBike';
-import type { Vec3 } from '../meshBuilder';
+import { bikeRack } from './parkedBike';
 import {
   capUp,
   gable,
@@ -217,7 +215,7 @@ function hangingSign(b: PropBuilder, x: number, y: number, z: number, color: num
 }
 
 /** A slatted park bench, 1.6 m long (along x), facing +z. */
-function bench(b: PropBuilder, x: number, z: number): void {
+export function bench(b: PropBuilder, x: number, z: number): void {
   b.at([x, 0, z], 0, () => {
     for (const s of [-1, 1] as const) {
       slab(b, [s * 0.7 - 0.04, 0, -0.18], [s * 0.7 + 0.04, 0.45, -0.14], PROP.lampBlack, true);
@@ -232,7 +230,7 @@ function bench(b: PropBuilder, x: number, z: number): void {
 }
 
 /** A planter box with a round shrub in it, about 1.3 m tall. */
-function planterShrub(b: PropBuilder, x: number, z: number): void {
+export function planterShrub(b: PropBuilder, x: number, z: number): void {
   b.at([x, 0, z], 0, () => {
     slab(b, [-0.4, 0, -0.4], [0.4, 0.55, 0.4], PROP.brickDark, true);
     slab(b, [-0.45, 0.55, -0.45], [0.45, 0.62, 0.45], PROP.concrete, true);
@@ -241,59 +239,10 @@ function planterShrub(b: PropBuilder, x: number, z: number): void {
   });
 }
 
-/** The riders' own bike, whole: the two halves of the broken bike joined where they break (drawn at the rider's scale). */
-function wholeBike(b: PropBuilder, x: number, z: number, yaw: number): void {
-  const scratch = new PropBuilder();
-  const halves = bikeHalves(scratch, true);
-  const g = scratch.build();
-  const pos = g.getAttribute('position');
-  const col = g.getAttribute('color');
-  // The front half is the one on the -x side (it leans into the road: forward is -x in the halves' space).
-  const frontBreak = halves.front.tube.reduce((m, p) => (p[0] > m[0] ? p : m));
-  const rearBreak = halves.rear.tube.reduce((m, p) => (p[0] < m[0] ? p : m));
-  const gap: Vec3 = [
-    rearBreak[0] - frontBreak[0],
-    rearBreak[1] - frontBreak[1],
-    rearBreak[2] - frontBreak[2],
-  ];
-  const mid = (halves.front.hand[0] + halves.rear.hand[0]) / 2;
-  const colour = new Color();
-  // The bike's length is about 1.8 m at the rider's scale: centre it on its own middle, wheels on the ground.
-  let lowest = Infinity;
-  for (let i = 0; i < pos.count; i++) lowest = Math.min(lowest, pos.getY(i));
-  b.at([x, 0, z], yaw, () => {
-    for (let i = 0; i + 2 < pos.count; i += 3) {
-      const front = pos.getX(i) < mid;
-      const p = (k: number): Vec3 => [
-        pos.getX(i + k) + (front ? gap[0] : 0),
-        pos.getY(i + k) + (front ? gap[1] : 0) - lowest,
-        pos.getZ(i + k) + (front ? gap[2] : 0),
-      ];
-      colour.setRGB(col.getX(i), col.getY(i), col.getZ(i));
-      b.tri(p(0), p(1), p(2), colour.getHex(), 1);
-    }
-  });
-}
-
-/** An inverted-U bike rack of three hoops with two parked bikes, along x, 2.4 m wide. */
-function bikeRack(b: PropBuilder, x: number, z: number): void {
-  b.at([x, 0, z], 0, () => {
-    for (const hx of [-0.8, 0, 0.8]) {
-      tube(b, [hx, 0, 0], [hx, 0.8, 0], 0.03, PROP.galvanized);
-      tube(b, [hx - 0.35, 0.85, 0], [hx + 0.35, 0.85, 0], 0.03, PROP.galvanized);
-      tube(b, [hx - 0.35, 0, 0], [hx - 0.35, 0.85, 0], 0.03, PROP.galvanized);
-      tube(b, [hx + 0.35, 0, 0], [hx + 0.35, 0.85, 0], 0.03, PROP.galvanized);
-    }
-  });
-  // Two bikes leaning at the hoops, nose out, a little apart.
-  wholeBike(b, x - 0.4, z + 0.2, Math.PI / 2);
-  wholeBike(b, x + 0.55, z + 0.2, Math.PI / 2);
-}
-
 const SIGNS = [0x2f5f96, 0xb53d31, 0x2f6a49, 0xd9a21b] as const;
 
 /** A two-story brick block, 15 m wide and 10 m deep, near: cornice, courses, arched windows, two awned shops, a recessed door. */
-export function brickStorefrontNear(b: PropBuilder, seed: number): void {
+export function brickStorefrontNear(b: PropBuilder, seed: number, furniture = true): void {
   const z = 5;
   slab(b, [-7.5, 0, -5], [7.5, 8.4, 5], PROP.brick, true);
   courses(b, -7.5, 7.5, 0.9, 8.3, z);
@@ -343,9 +292,11 @@ export function brickStorefrontNear(b: PropBuilder, seed: number): void {
   hangingSign(b, 2.7, 3.2, z, SIGNS[(seed + 2) % 4]!);
   // On the pavement: a bench and a planter by one shop, the bike rack by the other.
   const spots = storefrontSpots(seed);
-  bench(b, ...spots.bench);
-  planterShrub(b, ...spots.planter);
-  bikeRack(b, ...spots.rack);
+  if (furniture) {
+    bench(b, ...spots.bench);
+    planterShrub(b, ...spots.planter);
+    bikeRack(b, ...spots.rack);
+  }
 }
 
 const CORNER_R = 3.5;
@@ -366,7 +317,7 @@ function outset(pts: readonly Pt[], d: number): Pt[] {
 }
 
 /** A tan two-story block with a rounded corner, near: cornice, arched windows in frames, green awnings, a recessed door. */
-export function roundedCornerBlockNear(b: PropBuilder, seed: number): void {
+export function roundedCornerBlockNear(b: PropBuilder, seed: number, furniture = true): void {
   const foot = roundedFootprint();
   const centroid: Pt = [0, 0];
   prismOf(b, foot, 0, 8, PROP.tan, { hideBottom: true });
@@ -406,9 +357,11 @@ export function roundedCornerBlockNear(b: PropBuilder, seed: number): void {
     });
   }
   // On the pavement at the front: a bench, a planter, the bike rack.
-  bench(b, ...CORNER_SPOTS.bench);
-  planterShrub(b, ...CORNER_SPOTS.planter);
-  bikeRack(b, ...CORNER_SPOTS.rack);
+  if (furniture) {
+    bench(b, ...CORNER_SPOTS.bench);
+    planterShrub(b, ...CORNER_SPOTS.planter);
+    bikeRack(b, ...CORNER_SPOTS.rack);
+  }
 }
 
 /** The school, near: siding lines, framed windows with sills, a portico with posts and steps, a recessed double door, a cupola. */
