@@ -1,6 +1,7 @@
+import { dressingFor } from './courseDressing';
 import { planFrontage } from './frontagePlan';
 import { planDedication } from './dedication';
-import { planUrban } from './urbanPlan';
+import { sidewalkOuter, planUrban } from './urbanPlan';
 import { urbanStyle, urbanCorners, registeredLook } from './defaultLook';
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
@@ -1060,6 +1061,12 @@ export function planRoadside(
     );
     c.out.splice(0, c.out.length, ...kept);
   }
+  const dressing = dressingFor(track.course.id);
+  if (dressing) {
+    // The evidence planner owns crowd placement on opted-in courses. Keep race mechanics/fixtures.
+    const kept = c.out.filter((p) => !p.prop.startsWith('spectator:'));
+    c.out.splice(0, c.out.length, ...kept);
+  }
   const frontage = registeredLook(track.course.id)?.frontage;
   if (urbanStyle(track.course) || frontage) {
     const args = [urbanStyle(track.course), urbanCorners(track.course.id), PERSON_SCALE] as const;
@@ -1078,7 +1085,16 @@ export function planRoadside(
         town.buildings.includes(p as (typeof town.buildings)[number]) ||
         (p.prop === 'yardTree' && Math.abs(p.lateral) > 8) ||
         p.prop === 'residentialYard' ||
-        p.prop === 'parkLawn';
+        p.prop === 'parkLawn' ||
+        (p.prop.startsWith('dressing') &&
+          Math.abs(p.lateral) > sidewalkOuter(track, p.s, Math.sign(p.lateral))) ||
+        [
+          'dressingTree',
+          'dressingBareTree',
+          'dressingPicket',
+          'dressingWoodFence',
+          'dressingWall',
+        ].includes(p.prop);
       c.out.push(onLot ? { ...p, y: surfaceAt(field, p.x, p.z) } : p);
     }
     const reserved = measured?.occupied ?? town.buildings;

@@ -1,3 +1,5 @@
+import { dressingAt, dressingFor } from './courseDressing';
+import { dressFixtures, dressingBox } from './dressingPlan';
 import { hasCenterlineRule } from '../game/courseRules';
 import { sceneryFor } from './sceneryRecipes';
 import { shoulderAt } from './sceneryZones';
@@ -32,6 +34,7 @@ export function planFrontage(
   const placements: Placement[] = [],
     buildings: StreetBox[] = [],
     occupied: StreetBox[] = [...existing];
+  const dressing = dressingFor(track.course.id);
   const shoulder = sceneryFor(track.course);
   const shoulderMargin =
     Math.max(...track.samples.map((p) => shoulderAt(shoulder, p.s).out)) -
@@ -115,9 +118,11 @@ export function planFrontage(
     };
     add(box, true);
   }
+  if (dressing) dressFixtures(track, dressing, add);
   for (let s = 11; s < track.length; s += 22) {
     for (const side of [-1, 1]) {
       const cls = at(s, side);
+      const dress = dressingAt(dressing, s);
       const run = data.runs.find(
         (r) =>
           r.side === (side < 0 ? 'left' : 'right') &&
@@ -125,6 +130,8 @@ export function planFrontage(
           realAt(track, s) < r.toM,
       );
       if (cls === 'residential') {
+        if (dress && Math.floor(s / 22) % Math.max(1, Math.round(dress.utilityEveryM / 22)) === 0)
+          add(dressingBox(track, 'dressingUtility', s + 9, side, 6.8));
         if (run?.footprintsUnmapped) {
           const variant = Math.floor(hash2(Math.round(s), side, 91) * 24);
           const setback = 6 + 3 * hash2(Math.round(s), side, 27);
@@ -139,12 +146,30 @@ export function planFrontage(
             width / 2 + 0.02,
             depth / 2 + 0.02,
           );
-          add({ ...p, variant, building: { width, depth, height, home: true } }, true);
+          if (dress) {
+            const prop = dress.houses[variant % dress.houses.length]!;
+            add(dressingBox(track, prop, s, side, track.roadWidth / 2 + setback + 4.02), true);
+          } else add({ ...p, variant, building: { width, depth, height, home: true } }, true);
         }
         // Each yard, tree and parked car uses the same whole-footprint ledger as buildings.
-        if (add(place('residentialYard', s, side, 8.8, 8, 0.5)))
+        if (dress) {
           add(place('residentialDrive', s - side * 5.5, side, 6, 1.5, 2.1));
-        add(place('streetTree', s - 8, side, 6.6, 1, 1));
+          add(
+            dressingBox(
+              track,
+              dress.wallSide === side ? 'dressingWall' : dress.fence,
+              s,
+              side,
+              8.8,
+            ),
+          );
+          if (Math.floor(s / 22) % Math.max(1, Math.round(dress.treeEveryM / 22)) === 0)
+            add(dressingBox(track, dress.tree, s - 9, side, 8));
+          if (Math.floor(s / 22) % Math.max(1, Math.round(dress.flagsEveryM / 22)) === 0)
+            add(dressingBox(track, 'dressingFlag', s + 6, side, 8.8));
+        } else if (add(place('residentialYard', s, side, 8.8, 8, 0.5)))
+          add(place('residentialDrive', s - side * 5.5, side, 6, 1.5, 2.1));
+        if (!dress) add(place('streetTree', s - 8, side, 6.6, 1, 1));
         if (hasCenterlineRule(track.course) && Math.round(s / 22) % 3 === 0) {
           const p = place(
             'curbCar',
@@ -170,6 +195,7 @@ export function planFrontage(
     if (!recipe) continue;
     const legacy = planUrban(track, recipe, corners, actorScale);
     for (const p of legacy.placements) {
+      if (dressing && p.prop === 'crowdBarrier') continue;
       const cls = at(p.s, p.lateral),
         want =
           cls === 'unknown'

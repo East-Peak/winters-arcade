@@ -1,3 +1,4 @@
+import { surfaceColor, dressRoad } from './dressingRoad';
 import { hasCenterlineRule } from '../game/courseRules';
 import { frontageAt } from './frontageLook';
 import { realAt } from './frontagePlan';
@@ -132,7 +133,8 @@ export function buildRoad(
     const r0 = point(track, s0, HALF_WIDTH);
     const l1 = point(track, s1, -HALF_WIDTH);
     const r1 = point(track, s1, HALF_WIDTH);
-    asphalt.quad(l0, r0, r1, l1, band);
+    asphalt.quad(l0, r0, r1, l1, surfaceColor(track.course.id, s0) ?? band);
+    dressRoad(paint, track, s0, s1);
 
     // The shoulder's color and reach come from the zone; the tarmac beside it never changes.
     const shoulder = shoulderAt(zones, s0);
