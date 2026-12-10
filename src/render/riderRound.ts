@@ -94,6 +94,8 @@ const TOP_TUBE_REAR: [number, number] = [
 /** Chunky modern tubes: an aero down tube, a thick seat tube, stays and fork blades that are not wires. */
 export const TUBE_RADIUS = { down: 0.027, top: 0.0185, seat: 0.0215, stay: 0.0105, fork: 0.0145 };
 /** Limb radii in meters at life size (the thigh and upper arm at their top, the calf at its fullest). */
+export type RacerStyle = number | 'toy' | 'pro';
+
 export const RACER_STYLE = {
   head: 1.3,
   hand: 1.3,
@@ -107,7 +109,34 @@ export const RACER_STYLE = {
   joint: 1,
   sockFraction: 0.48,
   sleeveFraction: 0.88,
+  stance: 1.3,
+  upright: 0,
+  boxiness: 0,
+  torsoLength: 0.9,
+  neckDrop: 0,
 } as const;
+
+/** Presets share topology, contacts and kit detail; numeric dials retain the pro design. */
+export const RACER_STYLES = {
+  pro: RACER_STYLE,
+  toy: {
+    ...RACER_STYLE,
+    head: 1.5,
+    shoe: 1.4,
+    quad: 1.35,
+    calf: 1.18,
+    glute: 1.2,
+    arm: 1.3,
+    shoulder: 1.5,
+    chest: 1.4,
+    stance: 1.6,
+    upright: 0.16,
+    boxiness: 0.65,
+    torsoLength: 0.8,
+    neckDrop: 0.025,
+  },
+} as const;
+export const styleAmount = (style: RacerStyle): number => (typeof style === 'number' ? style : 0.5);
 
 export const LIMB_RADIUS = {
   thigh: 0.085,
@@ -356,6 +385,8 @@ export const GRIPS = {
  */
 export interface RoundRig {
   style: number;
+  preset: 'toy' | 'pro';
+  proportions: (typeof RACER_STYLES)['toy'] | (typeof RACER_STYLES)['pro'];
   appearance?: RiderAppearance;
   /** Uniform scale of the bike and the legs (the feet must still reach the pedals). */
   bike: number;
@@ -393,16 +424,21 @@ export interface RoundRig {
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-export function rigFor(style: number): RoundRig {
-  const s = Math.min(1, Math.max(0, Number.isFinite(style) ? style : 0));
+export function rigFor(style: RacerStyle): RoundRig {
+  const preset = style === 'toy' ? 'toy' : 'pro';
+  const proportions = RACER_STYLES[preset];
+  const amount = styleAmount(style);
+  const s = Math.min(1, Math.max(0, Number.isFinite(amount) ? amount : 0));
   // Keep the 700c bike and leg lengths at adult scale throughout the style dial.
   const B = 1;
-  const T = lerp(1, 0.9, s);
-  const head = lerp(1, 1 + 2 * (RACER_STYLE.head - 1), s);
-  const hipX = HIP_X * lerp(1, 1.3, s);
+  const T = lerp(1, proportions.torsoLength, s);
+  const head = lerp(1, 1 + 2 * (proportions.head - 1), s);
+  const hipX = HIP_X * lerp(1, proportions.stance, s);
   const scaled = (g: Vec3): Vec3 => [g[0] * B, g[1] * B, g[2] * B];
   return {
     style: s,
+    preset,
+    proportions,
     bike: B,
     hip: [HIP[0] * B, HIP[1] * B],
     hipX,
@@ -414,10 +450,10 @@ export function rigFor(style: number): RoundRig {
     shin: SHIN * B,
     grips: { hoods: scaled(GRIPS.hoods), drops: scaled(GRIPS.drops) },
     torso: TORSO_POSITION.clone().multiplyScalar(B),
-    limb: lerp(1, 1 + 2 * (RACER_STYLE.quad - 1), s),
-    chunkX: lerp(1, RACER_STYLE.shoulder, s),
-    chunkZ: lerp(1, RACER_STYLE.chest, s),
-    pelvis: lerp(1, 1 + 2 * (RACER_STYLE.glute - 1), s),
+    limb: lerp(1, 1 + 2 * (proportions.quad - 1), s),
+    chunkX: lerp(1, proportions.shoulder, s),
+    chunkZ: lerp(1, proportions.chest, s),
+    pelvis: lerp(1, 1 + 2 * (proportions.glute - 1), s),
     torsoLen: T,
     grow: lerp(1, 1.3, s),
     tube: lerp(1, 1.6, s),
@@ -425,10 +461,10 @@ export function rigFor(style: number): RoundRig {
     ankle: B * (1 + (lerp(1, 1.8, s) - 1) * 0.4),
     skin: warmer(PALETTE.skin, s),
     head,
-    hand: lerp(1, 1 + 2 * (RACER_STYLE.hand - 1), s),
-    shoe: lerp(1, 1 + 2 * (RACER_STYLE.shoe - 1), s),
+    hand: lerp(1, 1 + 2 * (proportions.hand - 1), s),
+    shoe: lerp(1, 1 + 2 * (proportions.shoe - 1), s),
     // The neck is nearly gone at toy: the chin sinks to the shoulders, the head sits on the torso.
-    headPivot: lerp(0.545, 0.5, s) * T + 0.115 * head + 0.02 * s,
+    headPivot: lerp(0.545, 0.5, s) * T + 0.115 * head + 0.02 * s - proportions.neckDrop,
   };
 }
 
@@ -1332,6 +1368,7 @@ function torsoAxes(y: number, rig: RoundRig): { rx: number; rz: number; cz: numb
 
 /** Chest and shoulders grow with the style by `chunk`; the pelvis only a little. */
 function chunkAt(y: number, rig: RoundRig): { x: number; z: number } {
+  if (rig.preset === 'toy' && y >= 0) return { x: rig.chunkX, z: rig.chunkZ };
   return y < 0.15 ? { x: rig.pelvis, z: rig.pelvis } : { x: rig.chunkX, z: rig.chunkZ };
 }
 
@@ -1400,6 +1437,16 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
       u: at(rx * chunkAt(y, rig).x, 0, 0),
       v: at(0, depth * Math.sin(t), depth * Math.cos(t)),
       color,
+      shape:
+        y >= 0 && rig.preset === 'toy'
+          ? (a) => {
+              const power = 1 - rig.proportions.boxiness;
+              return [
+                Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** power,
+                Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** power,
+              ];
+            }
+          : (a) => [Math.cos(a), Math.sin(a)],
     };
   };
   const T = TORSO;
@@ -1440,13 +1487,16 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
       T.slice(3, 7).map(([y, rx, rz, cz, roll]) => {
         const f = chunkAt(y, rig),
           t = (roll * Math.PI) / 180;
-        return [-0.32, 0, 0.32].map((a) =>
-          at(
-            sign * (rx * f.x * Math.cos(a) + 0.003),
-            y * rig.torsoLen + rz * f.z * Math.sin(a) * Math.sin(t),
-            cz * rig.torsoLen + rz * f.z * Math.sin(a) * Math.cos(t),
-          ),
-        );
+        return [-0.32, 0, 0.32].map((a) => {
+          const power = 1 - rig.proportions.boxiness;
+          const x = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** power;
+          const z = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** power;
+          return at(
+            sign * (rx * f.x * x + 0.003),
+            y * rig.torsoLen + rz * f.z * z * Math.sin(t),
+            cz * rig.torsoLen + rz * f.z * z * Math.cos(t),
+          );
+        });
       }),
       () => side,
       [sign, 0, 0],
@@ -1490,14 +1540,61 @@ export function bodyLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
   const grid: V3[][] = rows.map((y) => {
     const { rx, rz, cz } = torsoAxes(y, rig);
     return cols.map((u) => {
-      // Along the back's curve: an ellipse, a hair inside the 10-sided rings, the band raised.
+      if (rig.preset === 'toy') {
+        // Follow the actual polygonal, rolled jersey rings, not an ellipse through the box.
+        // Same sides as the torso at either LOD. Interpolate between neighboring vertices
+        // and stations so the pocket cloth remains just outside the back surface.
+        const point = (row: readonly number[]): Vector3 => {
+          const [station, halfWidth, halfDepth, center, degrees] = row as readonly [
+            number,
+            number,
+            number,
+            number,
+            number,
+          ];
+          const power = 1 - rig.proportions.boxiness;
+          const sides = d.sides ?? 12;
+          const x = u * 0.9;
+          const arc = Array.from({ length: sides / 2 + 1 }, (_, i) => {
+            const angle = (i / sides) * Math.PI * 2;
+            return [
+              Math.sign(Math.cos(angle)) * Math.abs(Math.cos(angle)) ** power,
+              Math.abs(Math.sin(angle)) ** power,
+            ] as const;
+          });
+          let depth = 0;
+          for (let i = 1; i < arc.length; i++) {
+            const a = arc[i - 1]!,
+              b = arc[i]!;
+            if (x <= a[0] && x >= b[0]) {
+              depth = lerp(a[1], b[1], (a[0] - x) / (a[0] - b[0]));
+              break;
+            }
+          }
+          const f = chunkAt(station, rig);
+          const roll = (degrees * Math.PI) / 180;
+          return new Vector3(
+            x * halfWidth * f.x,
+            station * rig.torsoLen + depth * halfDepth * f.z * Math.sin(roll),
+            center * rig.torsoLen + depth * halfDepth * f.z * Math.cos(roll) + 0.008,
+          );
+        };
+        for (let i = 1; i < TORSO.length; i++) {
+          const a = TORSO[i - 1]!,
+            b = TORSO[i]!;
+          if (y <= b[0])
+            return point(a)
+              .lerp(point(b), (y - a[0]) / (b[0] - a[0]))
+              .toArray();
+        }
+      }
       const x = u * 0.9 * rx;
       const z = cz * rig.torsoLen + rz * 0.985 * Math.sqrt(1 - (x / rx) ** 2);
       return at(x, y * rig.torsoLen, z + 0.007);
     });
   });
   const pocket = shade(jersey, fall(0.62, rig.style));
-  const seam = shade(jersey, fall(0.14, rig.style));
+  const seam = shade(jersey, rig.preset === 'toy' ? 0.18 : fall(0.14, rig.style));
   if (d.band !== false) lump.patch(grid, (r, c) => (r === 1 || c === 1 || c === 3 ? seam : pocket));
 
   // Neck: from inside the torso up to the head's pivot (shorter as the head grows).
@@ -1876,7 +1973,7 @@ function cradleLump(): Lump {
 /** A short sleeve to above the elbow, then skin; a small joint ball at the shoulder, inside the jersey. */
 export function upperArmLump(kit: Kit, rig: RoundRig, d: Detail = {}): Lump {
   const lump = new Lump();
-  const L = lerp(1, 1 + 2 * (RACER_STYLE.arm - 1), rig.style);
+  const L = lerp(1, 1 + 2 * (rig.proportions.arm - 1), rig.style);
   const R = LIMB_RADIUS;
   lump.loft(
     thin(
@@ -1921,7 +2018,7 @@ export function forearmLump(
   thumbSide = 1,
 ): Lump {
   const lump = new Lump();
-  const L = lerp(1, 1 + 2 * (RACER_STYLE.arm - 1), rig.style);
+  const L = lerp(1, 1 + 2 * (rig.proportions.arm - 1), rig.style);
   const R = LIMB_RADIUS;
   ball(lump, at(0, 0, 0), (R.upperArm - 0.004) * L, rig.skin, d.sides ?? 8, d.coarse ? 2 : 3);
   lump.loft(
@@ -2060,7 +2157,11 @@ export function shinLump(rig: RoundRig, d: Detail = {}, trouser?: number): Lump 
     thin(
       tubeRings(at(0, 0, 0), at(0, -rig.shin, 0), [
         { t: 0, r: R.thighKnee * RACER_STYLE.joint, color: skin },
-        { t: 0.28, r: R.calf * lerp(1, 1 + 2 * (RACER_STYLE.calf - 1), rig.style), color: skin },
+        {
+          t: 0.28,
+          r: R.calf * lerp(1, 1 + 2 * (rig.proportions.calf - 1), rig.style),
+          color: skin,
+        },
         // Mid-calf socks keep a hard hem and a narrow ankle at both LODs.
         { t: 1 - RACER_STYLE.sockFraction, r: 0.052 * L, color: skin },
         { t: 1 - RACER_STYLE.sockFraction, r: 0.052 * L, color: sock },
@@ -2155,7 +2256,11 @@ export function seat(posture?: Posture): { pitch: number; slide: number; rise: n
   return { pitch, slide, rise };
 }
 
-export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearance): RoundBody {
+export function buildRoundBody(
+  life: Kit,
+  style: RacerStyle = 0,
+  appearance?: RiderAppearance,
+): RoundBody {
   const rig = rigFor(style);
   if (appearance) {
     rig.appearance = appearance;
@@ -2179,7 +2284,13 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
     parent: Object3D,
     double = false,
   ): void => {
-    meshOf(shared(`${name}|${key}|${rig.style}`, make), parent, name, rig.style, double);
+    meshOf(
+      shared(`${name}|${key}|${rig.preset}|${rig.style}`, make),
+      parent,
+      name,
+      rig.style,
+      double,
+    );
   };
   part('frame', `${rig.tube}`, () => frameMesh(rig.tube, rig.bike), bike);
   const wheels: [Group, Group] = [
@@ -2253,7 +2364,7 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
   for (let i = 0; i < sides.length; i++) {
     const upper = new Mesh(armGeometry.upper, armMaterial);
     const fore = new Mesh(
-      shared(`forearm|${rig.style}|${rig.skin}|${sides[i]}`, () =>
+      shared(`forearm|${rig.preset}|${rig.style}|${rig.skin}|${sides[i]}`, () =>
         forearmLump(rig, {}, 0, -sides[i]!),
       ),
       armMaterial,
@@ -2269,8 +2380,10 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
 
   const legGeometry = {
     thigh: thighLump(kit, rig).build(),
-    shin: shared(`shin|${rig.style}|${rig.skin}|${appearance?.sock}`, () => shinLump(rig)),
-    shoe: shared(`shoe|${rig.style}|${appearance?.shoe}`, () => shoeLump(rig)),
+    shin: shared(`shin|${rig.preset}|${rig.style}|${rig.skin}|${appearance?.sock}`, () =>
+      shinLump(rig),
+    ),
+    shoe: shared(`shoe|${rig.preset}|${rig.style}|${appearance?.shoe}`, () => shoeLump(rig)),
   };
   const legMaterial = material(rig.style);
   const legMeshes: Mesh[] = [];
@@ -2401,7 +2514,7 @@ export function buildRoundBody(life: Kit, style = 0, appearance?: RiderAppearanc
     // The scene sets the torso's pitch afresh each frame; called again with nothing in between
     // (a test, a viewer), this must not add the posture twice.
     const base = torso.rotation.x === lastOut ? lastBase : torso.rotation.x;
-    torso.rotation.x = base + pitch;
+    torso.rotation.x = base + pitch + rig.proportions.upright * (1 - (posture?.push ?? 0));
     const push = posture?.windUp ? 0 : (posture?.push ?? 0);
     torso.rotation.z = Math.sin(angle) * 0.035 * push;
     lastBase = base;

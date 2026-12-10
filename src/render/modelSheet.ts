@@ -17,12 +17,14 @@ import {
 } from 'three';
 import {
   arrangeSheetModel,
+  buildRaceSheet,
   buildSheetModel,
   faceSheetCamera,
   measureModel,
 } from './modelSheetModels';
 import {
   frameModel,
+  raceSheetCamera,
   MODEL_CAMERAS,
   MODEL_ENTRIES,
   viewsFor,
@@ -88,6 +90,7 @@ export function startModelSheet(): void {
   document.body.append(referenceLabel);
   let model: Group | undefined;
   let current: ModelEntry | undefined;
+  let currentRace = false;
   let bounds = new Box3();
   const rig = rigFor(DEFAULT_STYLE);
   const bikeScale = ACTOR_SCALE * ROUND_SCALE * rig.grow * rig.bike;
@@ -130,23 +133,29 @@ export function startModelSheet(): void {
     const entry = MODEL_ENTRIES.find((m) => m.id === id);
     if (!entry) throw new Error(`Unknown model ${id}`);
     if (!viewsFor(entry).includes(view)) throw new Error(`Unknown view ${view}`);
-    if (current !== entry) {
+    const race = view === 'race-camera';
+    if (current !== entry || currentRace !== race) {
       if (model) {
         scene.remove(model);
         model.traverse((node) => {
           if (node instanceof Mesh) node.geometry.dispose();
         });
       }
-      model = buildSheetModel(entry);
+      model = race ? buildRaceSheet(entry) : buildSheetModel(entry);
       scene.add(model);
       bounds = measureModel(model).bounds;
       current = entry;
+      currentRace = race;
     }
-    arrangeSheetModel(model!, entry, view);
+    if (!race) arrangeSheetModel(model!, entry, view);
     bounds = measureModel(model!).bounds;
     const detail = close(view);
     const base = MODEL_CAMERAS.find((c) => c.id === view);
-    const fit = frameModel(detail?.box ?? bounds, detail?.direction ?? base!.direction, 1100 / 850);
+    const fit = frameModel(
+      detail?.box ?? bounds,
+      detail?.direction ?? base?.direction ?? [0, 1, 1],
+      1100 / 850,
+    );
     camera.position.copy(fit.position);
     camera.up.copy(fit.up);
     camera.lookAt(fit.target);
@@ -169,8 +178,14 @@ export function startModelSheet(): void {
     renderer.setViewport(0, 100, 1100, 850);
     renderer.setScissor(0, 100, 1100, 850);
     renderer.setScissorTest(true);
-    faceSheetCamera(model!, camera);
-    renderer.render(scene, camera);
+    const shownCamera = race ? raceSheetCamera(1100 / 850) : camera;
+    if (race) {
+      label.textContent = `${entry.id} / race-camera — 5, 15, 30 m ahead of player; 50° FOV`;
+      ruler.textContent = 'Perspective • production world scale';
+      ruler.style.width = 'auto';
+    }
+    faceSheetCamera(model!, shownCamera);
+    renderer.render(scene, shownCamera);
     renderer.setScissor(1100, 48, 280, 200);
     renderer.setViewport(1100, 48, 280, 200);
     renderer.setScissorTest(true);
@@ -181,5 +196,5 @@ export function startModelSheet(): void {
   Object.assign(window, {
     __modelSheet: { entries: MODEL_ENTRIES.map((m) => ({ id: m.id, views: viewsFor(m) })), show },
   });
-  show(MODEL_ENTRIES[0]!.id, 'front-three-quarter');
+  show(MODEL_ENTRIES[0]!.id, viewsFor(MODEL_ENTRIES[0]!)[0]!);
 }

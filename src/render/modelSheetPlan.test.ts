@@ -22,11 +22,13 @@ describe('model sheet plan', () => {
       'top',
     ]);
     for (const lod of ['near', 'far'])
-      for (const grip of ['hoods', 'drops']) {
-        expect(MODEL_ENTRIES.filter((m) => m.id.startsWith(`racer-${lod}-${grip}-`))).toHaveLength(
-          3,
-        );
-      }
+      for (const grip of ['hoods', 'drops'])
+        for (const style of ['toy', 'pro']) {
+          const poses = MODEL_ENTRIES.filter(
+            (m) => m.id.startsWith(`racer-${lod}-${grip}-`) && (m.style ?? 'toy') === style,
+          );
+          expect(poses.map((m) => m.crank)).toEqual([0, 120, 240]);
+        }
     expect(MODEL_ENTRIES.some((m) => m.id === 'roadside-cyclist-generic')).toBe(true);
   });
   it('fits every box corner at every aspect and camera, including top', () => {

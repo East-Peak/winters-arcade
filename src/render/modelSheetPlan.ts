@@ -1,5 +1,7 @@
 import type { OfficialRole } from './props/officials';
-import { Box3, Vector3 } from 'three';
+import { LANDSCAPE_RIG } from './camera';
+import type { RacerStyle } from './riderRound';
+import { Box3, Vector3, PerspectiveCamera } from 'three';
 import { PERSON_POSES, BUILDS, LEGS, HEIGHTS } from './personBody';
 
 export const modelsEnabled = (params: URLSearchParams, dev: boolean): boolean =>
@@ -21,6 +23,7 @@ export interface ModelEntry {
     | 'variety'
     | 'faces'
     | 'racer'
+    | 'pack'
     | 'part'
     | 'person'
     | 'moto'
@@ -32,6 +35,7 @@ export interface ModelEntry {
     | 'scenery'
     | 'vehicle'
     | 'platform';
+  style?: RacerStyle;
   far?: boolean;
   barrier?: boolean;
   official?: OfficialRole;
@@ -72,6 +76,8 @@ for (const far of [false, true])
     });
 for (const crank of [0, 120, 240])
   entries.push({ id: `racer-near-push-${crank}`, kind: 'racer', ridingPose: 'push', crank });
+entries.push({ id: 'racer-pack-12', kind: 'pack' });
+for (const entry of [...entries]) entries.push({ ...entry, id: `${entry.id}-pro`, style: 'pro' });
 // Frame subcomponents share a single production mesh: preserve their assembly and inspect in context.
 export const BIKE_PARTS = [
   'bike',
@@ -273,6 +279,7 @@ export function viewsFor(entry: ModelEntry): string[] {
   };
   if (entry.kind === 'faces') return ['front', 'front-three-quarter', 'right'];
   return [
+    ...(entry.kind === 'racer' || entry.kind === 'pack' ? ['race-camera'] : []),
     ...MODEL_CAMERAS.map((c) => c.id),
     ...(entry.kind === 'racer'
       ? [...detail.bike!, 'hip-profile', 'hands-left', 'hands-right']
@@ -280,4 +287,15 @@ export function viewsFor(entry: ModelEntry): string[] {
         ? (detail[entry.part ?? ''] ?? [])
         : []),
   ];
+}
+
+/** Distances ahead of the chased player, in road meters (not camera-to-model distance). */
+export const RACE_SHEET_DISTANCES = [5, 15, 30] as const;
+export function raceSheetCamera(aspect: number): PerspectiveCamera {
+  const rig = LANDSCAPE_RIG;
+  const camera = new PerspectiveCamera(rig.fov, aspect, 0.1, 200);
+  camera.position.set(0, rig.height, rig.back);
+  camera.lookAt(0, 1, -rig.lookAhead);
+  camera.updateMatrixWorld(true);
+  return camera;
 }

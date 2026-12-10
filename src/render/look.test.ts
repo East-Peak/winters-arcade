@@ -77,18 +77,18 @@ describe('parseFlyby', () => {
 });
 
 describe('parseStyle', () => {
-  it('is 0.5 (Arcade) unless ?style= gives a number, clamped to 0..1', () => {
-    expect(parseStyle(q(''), true)).toBe(0.5);
+  it('is toy unless ?style= gives a number, clamped to 0..1', () => {
+    expect(parseStyle(q(''), true)).toBe('toy');
     expect(parseStyle(q('style=0'), true)).toBe(0);
     expect(parseStyle(q('style=1'), true)).toBe(1);
     expect(parseStyle(q('style=0.6'), true)).toBeCloseTo(0.6);
     expect(parseStyle(q('style=3'), true)).toBe(1);
     expect(parseStyle(q('style=-1'), true)).toBe(0);
-    expect(parseStyle(q('style=toy'), true)).toBe(0.5);
-    expect(parseStyle(q('style='), true)).toBe(0.5);
+    expect(parseStyle(q('style=toy'), true)).toBe('toy');
+    expect(parseStyle(q('style='), true)).toBe('toy');
   });
-  it('is a dev aid (or the flyby): Arcade ships when not allowed', () => {
-    expect(parseStyle(q('style=1'), false)).toBe(0.5);
+  it('is a dev aid (or the flyby): Toy ships when not allowed', () => {
+    expect(parseStyle(q('style=1'), false)).toBe('toy');
   });
 });
 

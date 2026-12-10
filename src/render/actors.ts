@@ -23,7 +23,13 @@ import type { Kit } from './kits';
 import type { RiderModel } from './look';
 import type { Posture } from './view';
 import { KITS, PALETTE } from './palette';
-import { buildRoundBody, ROUND_SCALE, type RoundJoints, type RoundRig } from './riderRound';
+import {
+  buildRoundBody,
+  ROUND_SCALE,
+  type RoundJoints,
+  type RoundRig,
+  type RacerStyle,
+} from './riderRound';
 import { wakeGlow, wakeVertices } from './wakePlan';
 
 /** Riders are drawn a little larger than life so silhouettes survive the high camera. */
@@ -156,7 +162,7 @@ export function createRider(
   wears: number | Kit,
   isPlayer: boolean,
   model: RiderModel = 'default',
-  style = 0,
+  style: RacerStyle = 0,
   appearance?: RiderAppearance,
 ): RiderActor {
   if (model === 'fine') return createFineRider(wears, isPlayer);
@@ -229,7 +235,7 @@ export function createRider(
 function createRoundRider(
   wears: number | Kit,
   isPlayer: boolean,
-  style: number,
+  style: RacerStyle,
   appearance?: RiderAppearance,
 ): RiderActor {
   const kit = kitOf(wears);

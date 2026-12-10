@@ -78,7 +78,7 @@ export function farParts(actor: RiderActor): readonly FarPart[] {
   if (made) return made;
   const { rig, joints, dressed: kit } = actor;
   if (!rig || !joints || !kit) throw new Error('the far rider is drawn from the round model only');
-  const style = rig.style;
+  const style = `${rig.preset}|${rig.style}`;
   const lookKey = `${rig.skin}|${JSON.stringify(rig.appearance)}`;
   const worn = `${kit.jersey}|${kit.shorts}|${kit.helmet}|${style}|${lookKey}`;
   const one = (key: string, make: () => Lump): BufferGeometry => shared(`far|${key}`, make);

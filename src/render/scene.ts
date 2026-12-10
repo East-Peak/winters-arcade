@@ -1,3 +1,4 @@
+import { styleAmount, type RacerStyle } from './riderRound';
 import type { RiderAppearance } from './riderAppearance';
 import {
   Color,
@@ -118,7 +119,7 @@ export interface SceneOptions {
     lod?: RiderLodMode;
     cam?: TestCamera | null;
     /** The round riders' caricature, 0 (life) to 1 (toy). */
-    style?: number;
+    style?: RacerStyle;
     /** The picture experiment (`?picture=`): resolution, scaling and edge smoothing. Picture a when absent (the labs); the game passes d. */
     picture?: Picture;
     /** A phone's pixel ceiling (`?pixels=`); the default ceiling when absent. */
@@ -298,7 +299,7 @@ export class GameScene {
     this.loadCourse(track);
 
     const model = options.look?.riders ?? DEFAULT_RIDER_MODEL;
-    const style = options.look?.style ?? DEFAULT_STYLE;
+    const style = options.look?.style ?? 'toy';
     const addRider = (i: number): void => {
       const rider = createRider(
         options.kits?.[i] ?? i,
@@ -314,7 +315,7 @@ export class GameScene {
     };
     const addMoto = (): void => {
       const round = model === 'round';
-      this.moto = round ? createRoundMoto(style) : createMoto();
+      this.moto = round ? createRoundMoto(styleAmount(style)) : createMoto();
       mergeStatic(this.moto.root);
       this.motoTurn = round ? MOTO.glareTurn : 1.9;
       this.scene.add(this.moto.root);
@@ -1127,7 +1128,7 @@ export class GameScene {
     if (!this.farPack) {
       this.farPack = new FarPack(
         riders.length,
-        riderMaterial(this.options.look?.style ?? DEFAULT_STYLE),
+        riderMaterial(styleAmount(this.options.look?.style ?? DEFAULT_STYLE)),
       );
       this.scene.add(this.farPack.mesh, this.farPack.shadows);
     }

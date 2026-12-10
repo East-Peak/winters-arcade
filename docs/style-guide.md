@@ -4,6 +4,8 @@ Reference picture: `docs/style/racer-reference.jpg`, chosen by the owner on
 2026-12-09 ("G1 for now"). It is generated concept art, recorded as generated:
 a target for proportion and read, never copied pixel for pixel.
 
+Judge riders from the race camera first; side views are for checking joints. Fun and toy-like beats realistic.
+
 ## The look in one line
 
 An arcade action-figure toy of a current pro road racer: slightly exaggerated,
@@ -63,6 +65,8 @@ hips and glutes, then mid-thigh, then calf, then knee, then ankle.
    before the owner sees it. An art-director pass (Astra) reviews the render.
 
 ## Tuning
+
+The `toy` preset is the race default: broad boxy back, raised shoulders, large helmet, chunky limbs and shoes. `pro` preserves the slimmer proportions above. Select with `?style=toy` or `?style=pro` in dev mode.
 
 Scales above live in one style table in code. Change the table, not the
 geometry builders.

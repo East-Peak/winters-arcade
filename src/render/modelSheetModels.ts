@@ -32,7 +32,7 @@ import { windmillWheelLump, WINDMILL_HUB } from './props/momentKit';
 import { PROP } from './props/propPalette';
 import { farParts } from './riderFar';
 import { material } from './riderRound';
-import type { ModelEntry } from './modelSheetPlan';
+import { RACE_SHEET_DISTANCES, type ModelEntry } from './modelSheetPlan';
 
 const cameraHooks = new WeakMap<Object3D, (camera: Camera) => void>();
 
@@ -91,10 +91,10 @@ export function buildSheetModel(entry: ModelEntry): Group {
       head.rotation.set(0, 0, 0);
       root.add(head);
     }
-  } else if (entry.kind === 'variety') {
+  } else if (entry.kind === 'variety' || entry.kind === 'pack') {
     const looks = appearanceForField(Array.from({ length: 12 }, (_, i) => `rider-${i}`));
     const actors = [...looks.values()].map((look, i) => {
-      const actor = createRider(i, false, 'round', DEFAULT_STYLE, look);
+      const actor = createRider(i, false, 'round', entry.style ?? 'toy', look);
       actor.lean.position.set(
         ((i % 6) - 2.5) * 1.1 + Math.floor(i / 6) * 0.55,
         0,
@@ -208,7 +208,7 @@ export function buildSheetModel(entry: ModelEntry): Group {
     actor.ref.rotation.y = (entry.reaction ?? 0) * MOTO.glareTurn;
     root.add(actor.lean);
   } else {
-    const actor = createRider(KIT, false, 'round', DEFAULT_STYLE);
+    const actor = createRider(KIT, false, 'round', entry.style ?? 'toy');
     const windUp = entry.ridingPose === 'standing' || entry.ridingPose === 'sprint';
     const effort =
       entry.ridingPose === 'standing'
@@ -302,6 +302,13 @@ export function arrangeSheetModel(root: Group, entry: ModelEntry, view: string):
     root.updateMatrixWorld(true);
     return;
   }
+  if (entry.kind === 'pack') {
+    root.children.forEach((r, i) =>
+      r.position.set(((i % 4) - 1.5) * 1.2, 0, -RACE_SHEET_DISTANCES[Math.floor(i / 4)]!),
+    );
+    root.updateMatrixWorld(true);
+    return;
+  }
   if (entry.kind !== 'variety') return;
   const side = view === 'left' || view === 'right';
   root.children.forEach((r, i) =>
@@ -312,4 +319,21 @@ export function arrangeSheetModel(root: Group, entry: ModelEntry, view: string):
     ),
   );
   root.updateMatrixWorld(true);
+}
+
+/** Three independent builds retain live camera hooks and exact production world scale. */
+export function buildRaceSheet(entry: ModelEntry): Group {
+  if (entry.kind === 'pack') {
+    const root = buildSheetModel(entry);
+    arrangeSheetModel(root, entry, 'race-camera');
+    return root;
+  }
+  const root = new Group();
+  RACE_SHEET_DISTANCES.forEach((distance, i) => {
+    const rider = buildSheetModel(entry);
+    rider.position.set((i - 1) * 2.4, 0, -distance);
+    root.add(rider);
+  });
+  cameraHooks.set(root, (camera) => root.children.forEach((r) => faceSheetCamera(r, camera)));
+  return root;
 }
