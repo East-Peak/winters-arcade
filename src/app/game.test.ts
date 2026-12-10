@@ -35,6 +35,7 @@ const steady: Control = { steer: 0, action: false };
 function rig(
   opts: {
     inspection?: boolean;
+    onQuit?: () => void;
     canArgue?: boolean;
     empty?: boolean;
     holdAudio?: boolean;
@@ -111,6 +112,7 @@ function rig(
   const bodyLog: string[] = [];
   const deps: GameDeps = {
     touch: false,
+    ...(opts.onQuit && { onQuit: opts.onQuit }),
     courses: (['winters', 'slice', 'berkeley', 'pescadero'] as const)
       .filter((id) => !opts.inspection || id !== 'slice')
       .map((id) => ({
@@ -1159,4 +1161,15 @@ it('rides inspection laps without offering the course on the title', () => {
   expect(handlers.screen!.courses.some((c) => c.id === 'slice')).toBe(false);
   game.start('slice');
   expect(game.laps).toBe(10);
+});
+
+it('quits a training race through the normal pause cleanup before making the title demo', () => {
+  const onQuit = vi.fn();
+  const r = rig({ onQuit });
+  r.game.start();
+  r.game.quit();
+  expect(r.game.screen).toBe('title');
+  expect(onQuit).toHaveBeenCalledTimes(1);
+  r.game.quit();
+  expect(onQuit).toHaveBeenCalledTimes(1);
 });

@@ -1,3 +1,7 @@
+import { createProgress, tutorialEntry } from './tutorial/progress';
+import { createSession } from './tutorial/session';
+import { createPanel } from './tutorial/panel';
+import { MENTOR_KIT } from './tutorial/race';
 import { megaFieldSize, fieldBlurb } from './game/megaPack';
 import {
   inspectableCourseIds,
@@ -106,6 +110,10 @@ function must<T extends Element>(selector: string): T {
 const errorLog = createErrorLog();
 errorLog.attach(window);
 const params = new URLSearchParams(location.search);
+const trainingProgress = createProgress(browserStore('winters-arcade.tutorial.v1'));
+const trainingEntry = tutorialEntry(params, trainingProgress.get());
+const training = trainingEntry === null ? null : createSession(trainingEntry, trainingProgress);
+let trainingActive = training !== null;
 /**
  * Check and screenshot aids (?play, ?s=, ?freeze, ?silent, ?course=) work in development and, in
  * a built page, only alongside ?probe — so a shared link can never skip the title
@@ -132,6 +140,7 @@ const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
 const cooperation = parseCooperation(params);
 const leaderFree = cooperation || parseLeaderFree(params);
 const kits = kitsFor(field);
+if (training) kits[1] = MENTOR_KIT;
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
  * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
@@ -231,7 +240,12 @@ const forcedWild = (id: CourseId, drawn: Wild): Wild => {
   };
 };
 
-const initialCourse = await resolveInspectionCourse(params, DEV_AIDS, coursePick.get());
+const initialCourse = await resolveInspectionCourse(
+  training ? new URLSearchParams('course=early-birds') : params,
+  training !== null || DEV_AIDS,
+  coursePick.get(),
+);
+if (training && initialCourse !== 'early-birds') throw new Error('Early Birds could not load');
 // Only released picks persist; inspection never leaks into the next ordinary visit.
 if (COURSE_IDS.includes(initialCourse)) coursePick.set(initialCourse);
 
@@ -245,6 +259,7 @@ if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedL
   lapsPick.set(askedLaps);
 }
 const lapsOn = (id: CourseId): number => {
+  if (training && id === 'early-birds') return 1;
   if (!COURSE_IDS.includes(id)) return inspectionLaps(id, params.has('laps') ? askedLaps : null);
   const want = lapsPick.chosen() ? lapsPick.get() : courseDefinition(id).laps;
   return lapChoices(id).includes(want) ? want : 1;
@@ -304,12 +319,17 @@ const loop = createFrameLoop({
   step: (polled) => {
     easing = polled.ease;
     if (!frozen && !fly?.held()) {
+      const beforeLesson = training?.state?.phase;
       game.step({
         steer: polled.steer,
         action: polled.actionPressed,
         ease: polled.ease,
         push: polled.push,
       });
+      if (trainingActive && training && trainingPanel) {
+        trainingPanel.paint(training.state);
+        if (beforeLesson !== 'nice' && training.state.phase === 'nice') audio.event('uiConfirm');
+      }
     }
   },
   contextLost: () => scene?.contextLost ?? false,
@@ -358,6 +378,7 @@ const game = createGame({
   bests,
   newRace: (wind, wild, seed) => {
     const { track } = world.current;
+    if (trainingActive && training) return training.reset(track, seed);
     const plan = planFor(track.course.id);
     racedFieldSize = plan.length;
     return createRace(track, rosterFor(track.course, plan), wind, wild, {
@@ -374,6 +395,7 @@ const game = createGame({
   windFor: (id, seed) => forcedWind ?? pickWind(courseDefinition(id).winds, seed),
   wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
   advance: (race, control) => {
+    if (trainingActive && training) return training.step(race, control);
     let racing = race;
     if (attackAt !== undefined) {
       if (race.time === 0) moveMade = false;
@@ -397,7 +419,21 @@ const game = createGame({
     if (mine) moved.splice(want - 1, 0, mine);
     return moved.map((r, i) => ({ ...r, place: i + 1 }));
   },
-  reactions,
+  reactions: {
+    reset: () => reactions.reset(),
+    react: (event, race) =>
+      trainingActive ? { effects: [], popups: [] } : reactions.react(event, race),
+    coach: (race) => (trainingActive ? { effects: [], popups: [] } : reactions.coach(race)),
+    coachPress: (race, pressed) =>
+      trainingActive ? { effects: [], popups: [] } : reactions.coachPress(race, pressed),
+  },
+  onQuit: () => {
+    if (!trainingActive) return;
+    trainingActive = false;
+    trainingPanel?.dispose();
+    // A fresh title restores the ordinary field, kits and URL settings together.
+    location.assign(location.pathname);
+  },
   audio,
   tracker,
   bubble,
@@ -438,6 +474,17 @@ const game = createGame({
   music,
   tuneOf: courseTune,
 });
+const trainingPanel = training
+  ? createPanel(
+      () => training.command(),
+      () => game.quit(),
+      () => game.screen === 'racing',
+    )
+  : null;
+if (trainingPanel) {
+  trainingPanel.root.hidden = true;
+  stage.append(trainingPanel.root);
+}
 pauseGame = () => game.pause();
 
 /** Frame times (ms) of the last two seconds of racing: a report says how the game was running. */
@@ -568,11 +615,12 @@ async function boot(): Promise<void> {
   window.visualViewport?.addEventListener('resize', () => drawn.resize());
 
   // Dev aids: ?s=1300 fast-forwards the demo bunch; ?freeze holds it there; ?play skips the title.
-  if (DEV_AIDS && params.has('play')) game.start();
-  if (DEV_AIDS) game.seek(Number(params.get('s') ?? 0));
+  if (training || (DEV_AIDS && params.has('play'))) game.start();
+  if (DEV_AIDS && !training) game.seek(Number(params.get('s') ?? 0));
 
   let drawnFrames = 0;
   const frame = (now: number): void => {
+    if (trainingPanel) trainingPanel.root.hidden = !trainingActive || game.screen !== 'racing';
     const alpha = loop.frame(now);
     const held = game.screen === 'paused';
     const { track, painter, probed } = world.current;

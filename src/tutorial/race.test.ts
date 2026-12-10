@@ -1,0 +1,92 @@
+import { expect, it } from 'vitest';
+import game from '../../courses-src/early-birds/out/game.json';
+import road from '../../courses-src/early-birds/out/road.json';
+import { buildCompiledCourse, type CompiledGame } from '../track/courses/compiled';
+import type { RoadFile } from '../courseDraft/types';
+import { GAME } from '../game/config';
+import { autopilot } from '../app/autopilot';
+import { LESSONS } from './director';
+import { createSession } from './session';
+import { createProgress } from './progress';
+import { setupLesson, observe, stepTraining, trainingTrack, MENTOR_KIT } from './race';
+const original = buildCompiledCourse('early-birds', game as CompiledGame, road as RoadFile).build(
+  1,
+);
+const track = trainingTrack(original);
+it('uses a local track overlay and six real riders, without altering the source', () => {
+  const before = JSON.stringify(original);
+  for (const lesson of LESSONS) {
+    const race = setupLesson(track, lesson, 42);
+    expect(race.riders).toHaveLength(6);
+    expect(race.riders[1]!.profile.name).toBe('Mentor');
+    expect(race.riders[0]!.effort.legs).toBe(lesson.setup.legs);
+    expect(race.riders[0]!.s).toBeGreaterThan(20);
+    expect(observe(race, track).place).toBe(
+      lesson.id === 'wind' ? 1 : lesson.id === 'move-up' ? 6 : 2,
+    );
+  }
+  expect(JSON.stringify(original)).toBe(before);
+  expect(track.course.tactics).toBe(false);
+  expect(MENTOR_KIT.jersey).not.toBe(MENTOR_KIT.shorts);
+});
+it('is deterministic; paced mentor keeps the wheel lesson possible with real draft physics', () => {
+  const ride = () => {
+    let r = setupLesson(track, LESSONS[0]!, 42);
+    let sheltered = 0;
+    let maxSpeed = 0;
+    for (let i = 0; i < 12 / GAME.dt; i++) {
+      r = stepTraining(r, autopilot(track, r, r.riders[1]!.d), track);
+      if (observe(r, track).onWheel) sheltered += GAME.dt;
+      maxSpeed = Math.max(maxSpeed, ...r.riders.slice(1).map((r) => r.v));
+    }
+    return { r, sheltered, maxSpeed };
+  };
+  const a = ride();
+  expect(a).toEqual(ride());
+  expect(a.sheltered).toBeGreaterThan(10);
+  expect(a.maxSpeed).toBeLessThanOrEqual(12.01);
+  expect(Math.abs(a.r.riders[1]!.s - a.r.riders[0]!.s)).toBeLessThan(10);
+});
+it('observes real shelter, rather than rewarding proximity off-road or alongside', () => {
+  const r = setupLesson(track, LESSONS[0]!, 1);
+  const player = r.riders[0]!;
+  const change = (d: number, offRoad = false) => ({
+    ...r,
+    riders: [{ ...player, d, offRoad }, ...r.riders.slice(1)],
+  });
+  expect(observe(change(r.riders[1]!.d), track).onWheel).toBe(true);
+  expect(observe(change(3.4), track).onWheel).toBe(false);
+  expect(observe(change(r.riders[1]!.d, true), track).onWheel).toBe(false);
+});
+
+it.each(['line', 'draft', 'wind', 'move-up'])('a real controlled ride can complete %s', (id) => {
+  const session = createSession(id, createProgress({ read: () => null, write: () => undefined }));
+  let r = session.reset(original, 42);
+  session.command();
+  r = session.step(r, { steer: 0, action: false });
+  let dropping = false;
+  for (let i = 0; i < 90 / GAME.dt && session.state.phase === 'live'; i++) {
+    const p = r.riders[0]!;
+    const mentor = r.riders[1]!;
+    const pulled = session.state.memory.pulled === 1;
+    if (pulled && mentor.s > p.s + 2) dropping = true;
+    const control = autopilot(
+      track,
+      r,
+      id === 'move-up' || (id === 'wind' && pulled && !dropping) ? -1.4 : mentor.d,
+    );
+    r = session.step(r, {
+      ...control,
+      push: (id === 'wind' && !pulled) || id === 'move-up',
+      ease: id === 'wind' && pulled && !dropping,
+    });
+  }
+  expect(
+    session.state.phase,
+    JSON.stringify({
+      state: session.state,
+      positions: r.riders.map((p) => [p.s, p.d, p.v, p.effort.legs]),
+      dropping,
+    }),
+  ).toBe('nice');
+});

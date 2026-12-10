@@ -354,3 +354,38 @@ export const boostPopup = (alight: number, onPad: boolean): string => {
   const base = POPUPS.boost[alight - 1] ?? 'Burning a match';
   return onPad ? `${base} · lasts ${PAD_GAIN}` : base;
 };
+
+/** DRAFT — Early Birds training wording; owner approval pending. */
+export const TUTORIAL_COPY = {
+  title: 'EARLY BIRDS · TRAINING',
+  draft: 'DRAFT',
+  mentor: 'Mentor',
+  nice: 'NICE',
+  start: 'RIDE · ENTER',
+  skip: 'SKIP · ENTER',
+  retry: 'TRY AGAIN · ENTER',
+  quit: 'MENU',
+  retryHint: 'Reset the group. Try again.',
+  complete: 'FIRST SESSION DONE',
+  more: 'Corners, attacks, and racing are next.',
+  progress: (value: number): string => `${Math.round(value * 100)}%`,
+  lessons: {
+    line: {
+      goal: 'Hold a wheel for 10 seconds.',
+      hint: 'Steer behind Mentor in white. Stay close.',
+    },
+    draft: {
+      goal: 'Stay in the draft. Fill your Legs.',
+      hint: 'Sitting in, legs coming back. Release Push.',
+      retry: 'Refill in the wheel without Push or Ease. Try again.',
+    },
+    wind: {
+      goal: 'Push in front for 8 seconds. Drop back.',
+      hint: 'Hold Push. Then steer aside and Ease back.',
+    },
+    'move-up': {
+      goal: 'Reach the front three before the corner.',
+      hint: 'Steer around the group. Hold Push to move up.',
+    },
+  },
+} as const;
