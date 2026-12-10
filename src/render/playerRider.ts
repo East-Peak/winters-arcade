@@ -20,7 +20,10 @@ export class PlayerRider {
       next.actor.root.visible = this.owned.actor.root.visible;
       next.actor.lean.visible = this.owned.actor.lean.visible;
       next.actor.root.position.copy(this.owned.actor.root.position);
-      next.actor.root.quaternion.copy(this.owned.actor.root.quaternion);
+      // Road seating updates yaw/pitch in YXZ order. Preserve that order too:
+      // copying only the quaternion decomposes it as XYZ on the new root and
+      // leaves a spurious roll when the next frame switches back to YXZ.
+      next.actor.root.rotation.copy(this.owned.actor.root.rotation);
       this.owned.dispose();
     }
     this.owned = next;
