@@ -21,7 +21,13 @@ for (const mode of ['ride', 'fly']) {
     const track = loadTrack(id);
     expect(track.course).toEqual(course);
     const look = registeredLook(id)!;
-    expect(look).toEqual(JSON.parse(readFileSync(`courses-src/${id}/out/look.json`, 'utf8')));
+    const frontagePath = `courses-src/${id}/out/frontage.json`;
+    expect(look).toEqual({
+      ...JSON.parse(readFileSync(`courses-src/${id}/out/look.json`, 'utf8')),
+      ...(existsSync(frontagePath)
+        ? { frontage: JSON.parse(readFileSync(frontagePath, 'utf8')) }
+        : {}),
+    });
     const scenery = defaultScenery(course)!;
     expect(scenery.zones[0]!.from).toBe(0);
     expect(scenery.zones.at(-1)!.to).toBe(track.length);

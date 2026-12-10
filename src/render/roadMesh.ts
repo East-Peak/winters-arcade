@@ -1,5 +1,7 @@
+import { frontageAt } from './frontageLook';
+import { realAt } from './frontagePlan';
 import { sidewalkOuter } from './urbanPlan';
-import { urbanStyle } from './defaultLook';
+import { urbanStyle, registeredLook } from './defaultLook';
 import { PROP } from './props/propPalette';
 import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
 import { pieces } from '../track/course';
@@ -108,6 +110,7 @@ export function buildRoad(
   const { step, length } = track;
   const zones = sceneryFor(track.course);
   const urban = urbanStyle(track.course) !== undefined;
+  const frontage = registeredLook(track.course.id)?.frontage;
   const widths = new Map<string, number>();
   const sidewalk = (s: number, side: number): number => {
     const key = `${s}|${side}`;
@@ -142,6 +145,15 @@ export function buildRoad(
           w1 = sidewalk(s1, side);
         const out0 = point(track, s0, side * w0, 0.15);
         const out1 = point(track, s1, side * w1, 0.15);
+        const cls = frontage && frontageAt(frontage, realAt(track, s0), side);
+        if ((cls === 'residential' || cls === 'school/park/green') && Math.min(w0, w1) > 7.6) {
+          const a = point(track, s0, side * 5.3, 0.152),
+            b = point(track, s0, side * 7.6, 0.152);
+          const c = point(track, s1, side * 5.3, 0.152),
+            d = point(track, s1, side * 7.6, 0.152);
+          if (side < 0) asphalt.quad(b, a, c, d, 0x789650);
+          else asphalt.quad(a, b, d, c, 0x789650);
+        }
         const foot0 = point(track, s0, side * w0, -0.6);
         const foot1 = point(track, s1, side * w1, -0.6);
         if (side < 0) {

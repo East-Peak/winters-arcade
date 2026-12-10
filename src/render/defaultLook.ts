@@ -46,7 +46,7 @@ export function registeredLook(id: string): CourseLook | undefined {
 }
 
 /** The compiler compresses sectors independently. Clamp outside its sampled route. */
-function gameAt(course: CourseDefinition, real: number): number {
+export function gameAt(course: CourseDefinition, real: number): number {
   const sectors = course.sectors;
   const z = sectors.find((s) => real < s.realEndM) ?? sectors[sectors.length - 1]!;
   const k = Math.min(

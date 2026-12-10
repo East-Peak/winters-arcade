@@ -1,7 +1,7 @@
 import { pieces } from '../track/course';
 import type { Track } from '../track/types';
 import { treeKeepOutLakes } from './lakes';
-import { obstaclesOf, treeKeepOut } from './keepOut';
+import { obstacleOf, obstaclesOf, treeKeepOut } from './keepOut';
 import { planRoadside, type RoadsidePlan } from './roadside';
 import { settleRoadside } from './settle';
 import { sceneryFor } from './sceneryRecipes';
@@ -38,7 +38,7 @@ export function planWorld(track: Track, field: TerrainField, balesLateral: numbe
     track,
     field,
     zones,
-    planRoadside(track, field, zones, balesLateral),
+    planRoadside(track, field, zones, balesLateral, obstacleOf),
   );
   const discs: Clear = (x, z) =>
     roadside.footprints.some((f) => (x - f.x) ** 2 + (z - f.z) ** 2 < f.r * f.r);

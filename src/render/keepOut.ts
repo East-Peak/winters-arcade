@@ -61,10 +61,12 @@ export function distanceTo(o: Obstacle, x: number, z: number): number {
 
 /** The box of a placed prop, if it has a body worth keeping clear of. */
 export function obstacleOf(p: Placement): Obstacle | null {
-  const size = sizeOf(p.prop);
+  const size = p.building
+    ? [p.building.width + 0.04, p.building.height, p.building.depth + 0.04]
+    : sizeOf(p.prop);
   if (!size || (SMALL.test(p.prop) && !isTractor(p.prop))) return null;
   const kind = ROCK.test(p.prop) ? 'rock' : OPEN.test(p.prop) ? 'open' : 'solid';
-  return { kind, id: p.prop, x: p.x, z: p.z, hx: size[0] / 2, hz: size[2] / 2, yaw: p.yaw };
+  return { kind, id: p.prop, x: p.x, z: p.z, hx: size[0]! / 2, hz: size[2]! / 2, yaw: p.yaw };
 }
 
 /** The ground of a strip as a box: its length along the road, its width across it. */

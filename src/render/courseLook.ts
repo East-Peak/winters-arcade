@@ -25,6 +25,7 @@ export interface LookWater {
   kind: 'lake' | 'sea';
 }
 export interface CourseLook {
+  frontage?: import('./frontageLook').FrontageLook;
   /** Visual assumptions only; never use assumed conditions for player-facing claims. */
   hoursAssumed?: boolean;
   seasonAssumed?: boolean;

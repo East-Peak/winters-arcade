@@ -1,0 +1,178 @@
+import type { Track } from '../track/types';
+import { toWorld } from '../track/query';
+import { gameAt, type UrbanStyle } from './defaultLook';
+import { frontageAt, type FrontageLook } from './frontageLook';
+import { planUrban, roadClear, type StreetBox, type StreetCorner } from './urbanPlan';
+import { reserveStreet } from './streetOccupancy';
+import { hash2 } from './noise';
+import type { Placement } from './roadside';
+import { ARCH_POST, archPosts } from './archPosts';
+import { pieces } from '../track/course';
+
+/** Convert the game's sector distance back to the evidence's real meters. */
+export function realAt(track: Track, s: number): number {
+  const sector = track.course.sectors.find((z) => s < z.gameEnd) ?? track.course.sectors.at(-1)!;
+  return (
+    sector.realStartM +
+    ((s - sector.gameStart) / (sector.gameEnd - sector.gameStart)) *
+      (sector.realEndM - sector.realStartM)
+  );
+}
+export function planFrontage(
+  track: Track,
+  data: FrontageLook,
+  style: UrbanStyle | undefined,
+  corners: readonly StreetCorner[] = [],
+  actorScale = 1,
+  existing: readonly StreetBox[] = [],
+) {
+  const placements: Placement[] = [],
+    buildings: StreetBox[] = [],
+    occupied: StreetBox[] = [...existing];
+  const at = (s: number, side: number) => frontageAt(data, realAt(track, s), side);
+  const place = (
+    prop: string,
+    s: number,
+    side: number,
+    lateral: number,
+    hx: number,
+    hz: number,
+  ): StreetBox => {
+    const p = toWorld(track, s, side * lateral);
+    return {
+      prop,
+      s,
+      lateral: side * lateral,
+      x: p.x,
+      y: p.y + 0.15,
+      z: p.z,
+      yaw: Math.atan2(-side * Math.cos(p.heading), -side * Math.sin(p.heading)),
+      hx,
+      hz,
+    };
+  };
+  const add = (p: StreetBox, building = false) => {
+    if (!roadClear(track, p, 0.15) || !reserveStreet(p, occupied)) return false;
+    placements.push(p);
+    if (building) buildings.push(p);
+    return true;
+  };
+  for (const kind of ['finish', 'prime', 'kom', 'kite'] as const)
+    for (const { at: s } of pieces(track.course, kind))
+      for (const p of archPosts(track, s))
+        reserveStreet(
+          {
+            prop: 'archPost',
+            s,
+            lateral: p.side * ARCH_POST.lateral,
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            yaw: 0,
+            hx: ARCH_POST.width / 2,
+            hz: ARCH_POST.width / 2,
+          },
+          occupied,
+        );
+  // Mapped boxes have priority. Neither collisions nor sparse mapping license a fake replacement.
+  for (const b of data.buildings) {
+    const s = gameAt(track.course, b.atM),
+      side = Math.sign(b.lateral) || 1;
+    if (at(s, side) === 'unknown') continue;
+    const home = b.class === 'residential';
+    const p = place(
+      home ? 'residentialHouse' : 'mappedBuilding',
+      s,
+      side,
+      Math.abs(b.lateral),
+      b.width / 2 + 0.02,
+      b.depth / 2 + 0.02,
+    );
+    const box = {
+      ...p,
+      yaw: b.yaw - toWorld(track, s, 0).heading + (b.lateral * Math.sin(b.yaw) > 0 ? Math.PI : 0),
+      building: { width: b.width, depth: b.depth, height: b.height, home, frontage: b.class },
+    };
+    add(box, true);
+  }
+  for (let s = 11; s < track.length; s += 22) {
+    for (const side of [-1, 1]) {
+      const cls = at(s, side);
+      const run = data.runs.find(
+        (r) =>
+          r.side === (side < 0 ? 'left' : 'right') &&
+          realAt(track, s) >= r.fromM &&
+          realAt(track, s) < r.toM,
+      );
+      if (cls === 'residential') {
+        if (run?.footprintsUnmapped) {
+          const setback = 6 + 3 * hash2(Math.round(s), side, 27);
+          const p = place(
+            Math.round(s / 22) % 4 === 0 ? 'residentialPorch' : 'residentialHouse',
+            s,
+            side,
+            track.roadWidth / 2 + setback + 4,
+            6.02,
+            4.02,
+          );
+          add(p, true);
+        }
+        // Each yard, tree and parked car uses the same whole-footprint ledger as buildings.
+        if (add(place('residentialYard', s, side, 8.8, 8, 0.5)))
+          add(place('residentialDrive', s - side * 5.5, side, 6, 1.5, 2.1));
+        add(place('streetTree', s - 8, side, 6.6, 1, 1));
+        if (Math.round(s / 22) % 3 === 0) {
+          const p = place('curbCar', s + 5, side, track.roadWidth / 2 + 1.25, 1.02, 2.2);
+          add({ ...p, yaw: Math.PI - toWorld(track, s + 5, 0).heading });
+        }
+      } else if (cls === 'school/park/green') {
+        if (
+          at(Math.max(0, s - 10), side) === cls &&
+          at(Math.min(track.length - 0.001, s + 10), side) === cls
+        )
+          add(place('parkLawn', s, side, 21, 10, 9));
+      }
+    }
+  }
+  // Keep unknown's existing recipe. Retail and offices continue using their established kits.
+  for (const recipe of [...new Set([style, 'city-streets', 'business-park'] as const)]) {
+    if (!recipe) continue;
+    const legacy = planUrban(track, recipe, corners, actorScale);
+    for (const p of legacy.placements) {
+      const cls = at(p.s, p.lateral),
+        want =
+          cls === 'unknown'
+            ? style
+            : cls === 'main-street/retail'
+              ? 'city-streets'
+              : cls === 'commercial/office-park' || cls === 'industrial/warehouse'
+                ? 'business-park'
+                : undefined;
+      if (p.prop === 'crowdBarrier' ? recipe !== style : want !== recipe) continue;
+      const b = legacy.buildings.find((b) => b === p);
+      const [hx, hz] =
+        p.prop === 'yardTree'
+          ? [4.5, 4.5]
+          : p.prop === 'crowdBarrier'
+            ? [0.35 * actorScale, 2.57 * actorScale]
+            : p.prop === 'lampPost'
+              ? [0.6 * actorScale, 0.6 * actorScale]
+              : [2.8, 1.2];
+      const box = b ?? { ...p, hx, hz };
+      // Barrier origin is its end, not its center.
+      const checked =
+        p.prop === 'crowdBarrier'
+          ? {
+              ...box,
+              x: p.x + Math.sin(p.yaw) * 2.5 * actorScale,
+              z: p.z + Math.cos(p.yaw) * 2.5 * actorScale,
+            }
+          : box;
+      if (roadClear(track, checked, 0.15) && reserveStreet(checked, occupied)) {
+        placements.push(p);
+        if (b) buildings.push(b);
+      }
+    }
+  }
+  return { placements, buildings, occupied };
+}

@@ -1,0 +1,48 @@
+{
+  "source": "Map data © OpenStreetMap contributors, ODbL 1.0; local California extract; cats-hill-classic.osm; SHA-256 d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b; input SHA-256 d89fb65c5b09dfe55e0356cf88786b57a3444da2241296d1837557f8988b8d8b",
+  "runs": [
+    {
+      "side": "left",
+      "fromM": 0,
+      "toM": 1469.3808274656071,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 0,
+      "toM": 675,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 675,
+      "toM": 750,
+      "class": "school/park/green",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 750,
+      "toM": 825,
+      "class": "residential",
+      "footprintsUnmapped": true
+    },
+    {
+      "side": "right",
+      "fromM": 825,
+      "toM": 1075,
+      "class": "school/park/green",
+      "footprintsUnmapped": false
+    },
+    {
+      "side": "right",
+      "fromM": 1075,
+      "toM": 1469.3808274656071,
+      "class": "residential",
+      "footprintsUnmapped": true
+    }
+  ],
+  "buildings": []
+}

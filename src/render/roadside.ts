@@ -1,6 +1,7 @@
+import { planFrontage } from './frontagePlan';
 import { planDedication } from './dedication';
 import { planUrban } from './urbanPlan';
-import { urbanStyle, urbanCorners } from './defaultLook';
+import { urbanStyle, urbanCorners, registeredLook } from './defaultLook';
 import { pieces } from '../track/course';
 import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
@@ -50,6 +51,13 @@ export interface Placement {
   readonly lateral: number;
   /** A spectator's shirt, or a fence run's length: a number the builder reads. */
   readonly variant?: number;
+  readonly building?: {
+    width: number;
+    depth: number;
+    height: number;
+    home: boolean;
+    frontage?: import('../courseSheet/character').FrontageClass;
+  };
   /** Urban furniture is planned separately, so the near building must not bake a second set. */
   readonly separateFurniture?: boolean;
 }
@@ -408,6 +416,7 @@ export function planRoadside(
   field: TerrainField,
   table: SceneryTable,
   balesLateral: number,
+  boundsOf: (p: Placement) => { hx: number; hz: number } | null = () => null,
 ): RoadsidePlan {
   const c: Ctx = {
     track,
@@ -1051,20 +1060,28 @@ export function planRoadside(
     c.out.splice(0, c.out.length, ...kept);
   }
   if (urbanStyle(track.course)) {
-    const town = planUrban(
-      track,
-      urbanStyle(track.course),
-      urbanCorners(track.course.id),
-      PERSON_SCALE,
-    );
+    const frontage = registeredLook(track.course.id)?.frontage;
+    const args = [urbanStyle(track.course), urbanCorners(track.course.id), PERSON_SCALE] as const;
+    const existing = c.out.map((p) => ({
+      ...p,
+      hx: boundsOf(p)?.hx ?? 0.6,
+      hz: boundsOf(p)?.hz ?? 0.6,
+    }));
+    const memorialBox = planDedication(track);
+    if (memorialBox) existing.push({ ...memorialBox, hx: 2.2, hz: 2.2 });
+    const measured = frontage ? planFrontage(track, frontage, ...args, existing) : undefined;
+    const town = measured ?? planUrban(track, ...args);
     for (const p of town.placements) {
       // Buildings and trees stand on the actual terrain; curb furniture stands on the apron.
       const onLot =
         town.buildings.includes(p as (typeof town.buildings)[number]) ||
-        (p.prop === 'yardTree' && Math.abs(p.lateral) > 8);
+        (p.prop === 'yardTree' && Math.abs(p.lateral) > 8) ||
+        p.prop === 'residentialYard' ||
+        p.prop === 'parkLawn';
       c.out.push(onLot ? { ...p, y: surfaceAt(field, p.x, p.z) } : p);
     }
-    c.feet.push(...town.buildings.map((p) => ({ x: p.x, z: p.z, r: Math.hypot(p.hx, p.hz) })));
+    const reserved = measured?.occupied ?? town.buildings;
+    c.feet.push(...reserved.map((p) => ({ x: p.x, z: p.z, r: Math.hypot(p.hx, p.hz) })));
   }
   const memorial = planDedication(track);
   if (memorial) {

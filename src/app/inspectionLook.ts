@@ -2,6 +2,11 @@ import type { CompiledCourse } from '../track/courses/compiled';
 import { summarizeCourseLook, type CourseLook } from '../render/courseLook';
 import { registerCourseLook, registerUrbanCorners } from '../render/defaultLook';
 
+import type { FrontageLook } from '../render/frontageLook';
+const frontages = import.meta.glob<FrontageLook>('../../courses-src/*/out/frontage.json', {
+  import: 'default',
+});
+
 import type { StreetCorner } from '../render/urbanPlan';
 const games = import.meta.glob<{ corners?: StreetCorner[] }>('../../courses-src/*/out/game.json', {
   import: 'default',
@@ -26,6 +31,8 @@ export async function registerInspectionLook(
   let look: CourseLook | undefined;
   try {
     look = await load(course.id);
+    const frontage = await frontages[`../../courses-src/${course.id}/out/frontage.json`]?.();
+    if (look && frontage) look = { ...look, frontage };
   } catch (error) {
     note(`Course "${course.id}" look could not load; using neutral scenery.`, error);
   }

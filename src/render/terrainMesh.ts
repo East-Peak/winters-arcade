@@ -174,7 +174,14 @@ export function buildTerrainMesh(
     let w = blocks[k];
     if (!w) {
       const probe = field.probe(minX + ((i >> 1) * 2 + 1) * CELL, minZ + ((j >> 1) * 2 + 1) * CELL);
-      w = { weights: zoneWeights(zones, probe.s), spread: facetSpread(probe.distance) };
+      const ground = field.groundAt?.(
+        minX + ((i >> 1) * 2 + 1) * CELL,
+        minZ + ((j >> 1) * 2 + 1) * CELL,
+      );
+      const weights = zoneWeights(zones, probe.s).map((w) =>
+        ground ? { ...w, zone: { ...w.zone, recipe: { ...w.zone.recipe, ground } } } : w,
+      );
+      w = { weights, spread: facetSpread(probe.distance) };
       blocks[k] = w;
     }
     return w;

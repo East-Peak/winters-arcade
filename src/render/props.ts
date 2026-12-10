@@ -1,3 +1,4 @@
+import { frontageBuilding } from './props/residential';
 import { ARCH_POST, archPosts } from './archPosts';
 import { urbanStyle } from './defaultLook';
 import {
@@ -157,6 +158,13 @@ function plantProps(
       // As wide as the road it closes (the placement carries the width), at the riders' height.
       tile.at([p.x, p.y, p.z], p.yaw, () =>
         roadClosedBarrier(tile, p.variant ?? 6.4, PERSON_SCALE),
+      );
+      continue;
+    }
+    if (p.building) {
+      const b = p.building;
+      tile.at([p.x, p.y, p.z], p.yaw, () =>
+        frontageBuilding(tile, b.width, b.depth, b.height, b.home, false, b.frontage),
       );
       continue;
     }

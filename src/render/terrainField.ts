@@ -1,3 +1,8 @@
+import { toWorld } from '../track/query';
+import { registeredLook } from './defaultLook';
+import { frontageAt } from './frontageLook';
+import { realAt } from './frontagePlan';
+import type { GroundId } from './sceneryZones';
 import type { Track, TrackSample } from '../track/types';
 import { hillNoise, smoothstep } from './noise';
 import { lakeGroundAt, lakeFrames } from './lakes';
@@ -22,6 +27,7 @@ export interface RoadProbe {
 }
 
 export interface TerrainField {
+  groundAt?(x: number, z: number): GroundId | undefined;
   /** The nearest centerline sample to a point. */
   probe(x: number, z: number): RoadProbe;
   /** Is any centerline sample within `radius` metres of the point? (Cheaper than a full probe.) */
@@ -145,7 +151,24 @@ export function createTerrainField(
     return height;
   };
 
+  const frontage = registeredLook(track.course.id)?.frontage;
   return {
+    ...(frontage
+      ? {
+          groundAt: (x: number, z: number): GroundId | undefined => {
+            const nearest = probe(x, z);
+            if (nearest.distance > 40) return undefined;
+            const p = toWorld(track, nearest.s, 0);
+            const side = (x - p.x) * Math.cos(p.heading) + (z - p.z) * Math.sin(p.heading);
+            const cls = frontageAt(frontage, realAt(track, nearest.s), side);
+            return cls === 'residential' ||
+              cls === 'school/park/green' ||
+              cls === 'commercial/office-park'
+              ? 'springGrass'
+              : undefined;
+          },
+        }
+      : {}),
     probe,
     within: index.within,
     heightAt,
