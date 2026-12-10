@@ -98,3 +98,32 @@ describe('the reward pop-ups say what the rider really got', () => {
     expect(komPopup(false)).not.toContain('match');
   });
 });
+
+describe('owner-approved match copy', () => {
+  it('names the attack zone in the strip and accessible lesson', () => {
+    expect(copy.STRIP.padAhead).toBe('ATTACK ZONE');
+    expect(copy.STRIP.padTag).toBe('ATTACK ZONE');
+    expect(copy.COPY.howToCard.diagrams.pad).toBe('Attack zone; longer burn');
+    for (const course of ['winters', 'berkeley', 'pescadero'] as const) {
+      expect(copy.boostText(course, false)).toContain('orange attack zone');
+    }
+  });
+  it('names each burn and preserves its pad suffix and action hint', () => {
+    ['Burning a match', 'Burning two matches', 'Burning three matches'].forEach((text, i) => {
+      expect(copy.boostPopup(i + 1, false)).toBe(text);
+      expect(copy.boostPopup(i + 1, true)).toBe(`${text} · lasts 1.5x`);
+    });
+    expect(copy.COPY.howToCard.boost).toBe('Burn a match');
+  });
+  it('retains rewards and omits chaser restrictions from help', () => {
+    for (const text of [POPUPS.grab, POPUPS.kom, POPUPS.prime, POPUPS.pickup]) {
+      expect(text).toContain('+1 match');
+    }
+    expect(JSON.stringify(copy.COPY.howToCard)).not.toMatch(/chasers|reserved/i);
+    for (const course of ['slice', 'winters', 'berkeley', 'pescadero'] as const) {
+      for (const touch of [false, true]) {
+        expect(copy.boostText(course, touch)).not.toMatch(/chasers|reserved/i);
+      }
+    }
+  });
+});

@@ -115,7 +115,7 @@ describe('headline: the strip word for what is coming', () => {
   it('a pad is announced to a rider who carries a boost, and only to that rider', () => {
     expect(headline({ call: null, padIn: 84, boosts: 1 })).toEqual({
       kind: 'pad',
-      label: 'MATCH ZONE IN',
+      label: 'ATTACK ZONE',
       value: '80 m',
     });
     expect(headline({ call: null, padIn: 84, boosts: 0 })).toEqual({ kind: 'dist' });

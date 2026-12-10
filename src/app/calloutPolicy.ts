@@ -59,9 +59,7 @@ export const POLICY = {
   // Cues about nobody, and other riders' news.
   feedAhead: { size: 'toast', priority: 50, expiryMs: 2500, paced: false },
   windUp: { size: 'toast', priority: 30, expiryMs: 1500, paced: false },
-  // Why the cups ahead of a player clear of the field turned to ghosts: a toast, never over a warning. It is
-  // said once a race, so it may wait out a run of banners (on a short phone a toast waits for
-  // every BIG): it is still true, and dropped it would never be said.
+  // Retained internal key; denied pickups no longer raise a coaching popup.
   cupLeft: { size: 'toast', priority: 32, expiryMs: 5000, paced: false },
   // The player's ally holds the front for the player's move: news about another rider, a toast.
   allyBlock: { size: 'toast', priority: 35, expiryMs: 3000, paced: false },

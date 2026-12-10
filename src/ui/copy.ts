@@ -92,10 +92,10 @@ export const PAD_GAIN = `${GAME.pad.boostScale}x`;
  * phone's card has no room for it, and the strip and the boost pop-up say it in the race.
  */
 const BOOST_ZONES: Readonly<Record<CourseId, string>> = {
-  winters: ` Lit on orange chevrons, a match lasts ${PAD_GAIN}.`,
+  winters: ` Lit in the orange attack zone, a match lasts ${PAD_GAIN}.`,
   slice: '',
-  berkeley: ` Lit on orange chevrons, a match lasts ${PAD_GAIN}.`,
-  pescadero: ` Lit on orange chevrons, a match lasts ${PAD_GAIN}.`,
+  berkeley: ` Lit in the orange attack zone, a match lasts ${PAD_GAIN}.`,
+  pescadero: ` Lit in the orange attack zone, a match lasts ${PAD_GAIN}.`,
 };
 
 /** The title's BOOST line for a course, for the keys or for the thumb button. */
@@ -153,7 +153,7 @@ export const COPY = {
       legs: 'Push: depleted Legs; Recover: full Legs',
       draft: 'Leader; sheltered follower',
       boost: 'Three matches burning; two spent',
-      pad: 'Orange pad; longer burn',
+      pad: 'Attack zone; longer burn',
       rewards: 'Rewards → matches',
       yellow: 'Legal side; amber beacon',
       touch: 'Screen control regions',
@@ -269,10 +269,10 @@ export const POPUPS = {
   grabFull: 'Bottle! Legs up',
   missedBottle: 'Missed the bottle',
   /** By how many boosts are alight. */
-  boost: ['Match burning', 'Two matches burning', 'Three matches burning'],
+  boost: ['Burning a match', 'Burning two matches', 'Burning three matches'],
   pickup: 'Matchbook · +1 match',
-  /** The cups ahead have turned to ghosts: the rule keeps them from the rider who leads clear of the field. */
-  cupLeft: 'Clear · matchbooks for the chasers',
+  /** Retained copy key; denied pickups have no player-facing explanation. */
+  cupLeft: '',
   sittingIn: 'Sitting in · legs coming back',
   closeCall: 'Over the yellow line · close call',
   released: `${PENALTY.plus} · back in the race`,
@@ -341,16 +341,16 @@ export const primePopup = (boost: boolean): string => (boost ? POPUPS.prime : PO
  */
 export const STRIP = {
   primeIn: 'PRIME IN',
-  padAhead: 'MATCH ZONE IN',
+  padAhead: 'ATTACK ZONE',
   /** On the pad: light it here, and what that is worth. */
   padOn: 'BURN A MATCH',
   padGain: `LASTS ${PAD_GAIN}`,
   /** The pad's tag on the strip's chart. */
-  padTag: 'MATCH ZONE',
+  padTag: 'ATTACK ZONE',
 } as const;
 
 /** The boost pop-up, by how many are alight; lit on a launch pad it says what the pad gave. */
 export const boostPopup = (alight: number, onPad: boolean): string => {
-  const base = POPUPS.boost[alight - 1] ?? 'Match burning';
+  const base = POPUPS.boost[alight - 1] ?? 'Burning a match';
   return onPad ? `${base} · lasts ${PAD_GAIN}` : base;
 };

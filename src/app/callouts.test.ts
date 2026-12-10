@@ -124,9 +124,9 @@ describe('a scripted race through the callout director', () => {
     boost(3);
     race.play(2000);
     expect(race.shown.map((s) => s.text)).toEqual([
-      'Match burning',
-      'Two matches burning',
-      'Three matches burning',
+      'Burning a match',
+      'Burning two matches',
+      'Burning three matches',
     ]);
     expect(race.mostBigs()).toBe(1);
   });

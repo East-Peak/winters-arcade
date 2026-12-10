@@ -3,10 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { BANNER_MS, PACING_MS, POLICY } from './calloutPolicy';
 
 describe('the callout policy', () => {
-  it('has a row for every pop-up the game can raise, and none for one it cannot', () => {
+  it('has a row for every raised pop-up and retains the silent cupLeft identifier', () => {
     const source = readFileSync(new URL('./raceEffects.ts', import.meta.url), 'utf8');
     const raised = new Set([...source.matchAll(/\bsay\(\s*'(\w+)'/g)].map((m) => m[1]));
-    expect([...raised].sort()).toEqual(Object.keys(POLICY).sort());
+    expect(raised.has('cupLeft')).toBe(false);
+    expect([...raised].sort()).toEqual(
+      Object.keys(POLICY)
+        .filter((key) => key !== 'cupLeft')
+        .sort(),
+    );
   });
 
   it('keeps every banner under 1.2 s, and the spacing longer than a banner', () => {
@@ -21,9 +26,8 @@ describe('the callout policy', () => {
     }
   });
 
-  it("gives the ghost cups' one explanation of a race time to wait out a run of banners", () => {
-    // It is said once a race; on a short phone a toast waits for every BIG, and one toast shows
-    // at a time. Dropped, it is never said again, and it stays true while the player leads.
+  it('retains the inactive cupLeft policy without changing its internal identifier', () => {
+    // Owner-approved silence: this legacy row is no longer raised by raceEffects.
     expect(POLICY.cupLeft.expiryMs).toBeGreaterThanOrEqual(4 * BANNER_MS);
   });
 
