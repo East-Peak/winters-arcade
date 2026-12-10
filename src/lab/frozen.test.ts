@@ -53,7 +53,10 @@ describe('the frozen balance targets', () => {
   });
 
   const BASELINE =
-    '~/.openclaw/workspace/projects/winters-road-race/game/goal-a/baselines/balance-metrics.json';
+    '~/.openclaw/workspace/projects/winters-road-race/game/goal-a/baselines/balance-metrics-2026-12-10.json';
+  // Successor baseline (owner approved 2026-12-10): the output of the live main line f1cef5d,
+  // byte-identical on playtest. The original balance-metrics.json is kept beside it; it went
+  // stale at 1db77aa (approved braking change, 2026-11-26).
   // targets.ts holds the thresholds. metrics.ts and analysis.ts compute what they read, so a
   // change to either can move a metric without touching a threshold. A track may have to edit
   // them (metrics.ts reads the course's landmarks by name), so the rule for them is not "never":

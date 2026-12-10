@@ -274,7 +274,7 @@
   },
   "sourceSha256": {
     "targets.ts": "51b098564fd6b8d37961cabf6c7aa14f0554cd4fcf578c91dfa4c23aea2b5f0b",
-    "metrics.ts": "63bffc80288f60397870e8b164889e72bd823b1be2331f338653b0e1ae07bc13",
+    "metrics.ts": "31af2ffe42ddd594e59b10e46019d7aec7fd722aae5546b4ea78d3cf80b024ec",
     "analysis.ts": "92ac70c1bc4bc18dd0f6df7d2fda0e1799ae464a0155eb68c2daa4e2d096d077"
   }
 }
