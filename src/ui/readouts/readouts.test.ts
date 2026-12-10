@@ -1085,3 +1085,24 @@ describe('the lap counter on the strip', () => {
     expect(lap.classList.contains('wr-lap-last')).toBe(true);
   });
 });
+
+it.each([30, 40])('keeps every radar dot and a finite minimap at %i riders', (n) => {
+  const out = createReadouts({
+    track,
+    loop: profile.points,
+    kits: Array.from({ length: n }, (_, i) => KITS[i % KITS.length]!),
+  });
+  const order = Array.from({ length: n }, (_, i) => i);
+  const reading = readout(order);
+  const riders = reading.riders.map((a, i) => ({ ...a, name: `Rider ${i + 1}` }));
+  out.update(
+    frame({ readout: { ...reading, riders }, situation: sit({ groups: [grp(order, 0)] }) }),
+  );
+  const dots = [...out.root.querySelectorAll<HTMLElement>('.wr-rdot')];
+  expect(dots).toHaveLength(n);
+  expect(dots.every((d) => !d.hidden && !d.style.transform.includes('NaN'))).toBe(true);
+  const you = out.root.querySelector('.wr-map-you')!;
+  expect(Number.isFinite(Number(you.getAttribute('cx')))).toBe(true);
+  expect(Number.isFinite(Number(you.getAttribute('cy')))).toBe(true);
+  out.dispose();
+});

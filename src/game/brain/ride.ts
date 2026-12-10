@@ -1,3 +1,5 @@
+import { sampleAt } from '../../track/query';
+import { closedPack, packLanes } from '../megaPack';
 import { TUNING } from '../../sim';
 import { nextShowingAhead, occurrenceIndex, occurrences } from '../../track/course';
 import { racePrimes } from '../racePrimes';
@@ -49,7 +51,7 @@ const takeCup: LaneLayer = ({ me, race, track }, lane) => {
 };
 
 /** Go round the player early, before running up their wheel: nobody waits behind them. */
-const passWheel: LaneLayer = ({ index, me, race, wheel }, lane) => {
+const passWheel: LaneLayer = ({ index, me, race, track, wheel }, lane) => {
   const range = wheel?.isPlayer ? AI.playerPassRange : AI.passRange;
   if (!wheel || wheel.gap >= range || !comesThrough(index, race, wheel.held || wheel.isPlayer)) {
     return lane;
@@ -57,7 +59,8 @@ const passWheel: LaneLayer = ({ index, me, race, wheel }, lane) => {
   // Commit to the side already taken; pick one only when sitting dead behind the wheel.
   const offset = me.d - wheel.d;
   let side = Math.abs(offset) > 0.15 ? Math.sign(offset) : wheel.d > 1.8 ? -1 : 1;
-  if (wheel.d + side * AI.passRoom > AI.laneMax || wheel.d + side * AI.passRoom < AI.laneMin)
+  const bounds = packLanes(track.course, race.riders.length);
+  if (wheel.d + side * AI.passRoom > bounds.max || wheel.d + side * AI.passRoom < bounds.min)
     side = -side;
   return wheel.d + side * AI.passRoom;
 };
@@ -69,6 +72,22 @@ const passWheel: LaneLayer = ({ index, me, race, wheel }, lane) => {
  * of functions cannot be inlined.
  */
 export function rideLane(view: BrainView): number {
+  if (closedPack(view.track.course, view.race.riders.length)) {
+    // Eight files spread over the tarmac; look into a turn before funneling into it.
+    let bend = 0;
+    for (const ahead of [0, 10, 20, 30])
+      bend = Math.max(bend, Math.abs(sampleAt(view.track, view.me.s + ahead).curvature));
+    const spread = Math.max(0.2, 1 - bend * 60);
+    let lane = (-2.8 + (view.me.profile.slot % 8) * 0.8) * spread;
+    // Take nearby shelter without pulling the whole field into one file.
+    if (view.wheel?.lane != null && Math.abs(view.wheel.lane - lane) < 0.4)
+      lane = followWheel(view, lane);
+    lane = takeBottle(view, lane);
+    lane = takeCup(view, lane);
+    return view.wheel && Math.abs(view.wheel.d - view.me.d) < AI.passRoom
+      ? passWheel(view, lane)
+      : lane;
+  }
   let lane = view.me.profile.lane;
   lane = followWheel(view, lane);
   lane = takeBottle(view, lane);

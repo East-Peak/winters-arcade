@@ -1,3 +1,4 @@
+import { megaRace } from './megaPack';
 /**
  * What `stepRace` costs per step, as a workload a script can time (`npm run bench:step`). The
  * clock lives in the script (the lab never reads it); this only builds the same race every time:
@@ -178,5 +179,31 @@ export function paceBench(name: Exclude<WorkloadName, 'idle'>): (calls: number) 
     let sum = 0;
     for (let i = 0; i < calls; i++) sum += fieldPace(view) ?? 0;
     return sum;
+  };
+}
+
+/** Fixed input per call: dense contact cannot disperse and make the corner benchmark cheap. */
+export function fieldStepBench(size: 12 | 20 | 30 | 40, kind: 'straight' | 'dense-corner') {
+  const { track, race: start } = megaRace(size);
+  const at =
+    kind === 'straight'
+      ? track.samples.find((s) => Math.abs(s.curvature) < 1e-10)!
+      : track.samples.reduce((a, b) => (Math.abs(b.curvature) > Math.abs(a.curvature) ? b : a));
+  const race: Race = {
+    ...start,
+    riders: start.riders.map((r, i) => ({
+      ...r,
+      s: at.s + Math.floor(i / (size > 20 ? 8 : 6)) * (kind === 'dense-corner' ? 2.31 : 4),
+      d: size > 20 ? -2.8 + (i % 8) * 0.8 : 0.7 + (i % 6) * 0.52,
+      v: kind === 'dense-corner' ? 22 : 18,
+    })),
+  };
+  return {
+    race,
+    curvature: at.curvature,
+    step: (): number => {
+      const after = stepRace(race, { steer: 0, action: false }, track);
+      return after.riders.reduce((sum, r) => sum + r.s + r.v + r.d, 0);
+    },
   };
 }

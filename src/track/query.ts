@@ -1,4 +1,5 @@
 import { findSector } from './sectors';
+import { wrapAngle } from './geometry';
 import type { SectorConfig, Track, TrackSample } from './types';
 
 /**
@@ -97,11 +98,22 @@ export function toWorld(
   lateral: number,
 ): { x: number; y: number; z: number; heading: number } {
   const c = sampleAt(track, s);
+  // Placement must also accept compiled arcs whose atan2 headings wrap at +/- pi.
+  // Correct only the interpolated orientation, not the simulation's samples, curvature,
+  // grade or distance. Otherwise the lateral normal rotates a full turn too, sweeping
+  // inside riders backward even on a wide, perfectly continuous corner.
+  const f = c.s / track.step;
+  const i = Math.min(Math.floor(f), track.samples.length - 1);
+  const a = track.samples[i]!;
+  const b = track.samples[i + 1];
+  const delta = b ? b.heading - a.heading : 0;
+  const heading =
+    Math.abs(delta) > Math.PI ? c.heading + (wrapAngle(delta) - delta) * (f - i) : c.heading;
   return {
-    x: c.x + Math.cos(c.heading) * lateral,
+    x: c.x + Math.cos(heading) * lateral,
     y: c.y,
-    z: c.z + Math.sin(c.heading) * lateral,
-    heading: c.heading,
+    z: c.z + Math.sin(heading) * lateral,
+    heading,
   };
 }
 

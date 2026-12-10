@@ -1,3 +1,4 @@
+import { closedPack } from './megaPack';
 import { courseRules, startsFinalLap, hasCenterlineRule } from './courseRules';
 import {
   attack,
@@ -84,11 +85,12 @@ function startRider(
   isPlayer: boolean,
   start: StartConfig,
   count: number,
+  mega: boolean,
 ): Rider {
   return {
     profile,
     isPlayer,
-    ...gridSpot(profile.slot, count, start),
+    ...gridSpot(profile.slot, count, start, mega),
     v: start.speed,
     effort: { ...newEffort(), legs: start.legs },
     penalty: newPenalty(),
@@ -124,7 +126,13 @@ export function createRace(
   if (courseRules(track.course).shape === 'point-to-point' && track.course.laps !== 1)
     throw new RangeError('point-to-point races require one pass');
   const riders = roster.map((profile, i) =>
-    startRider(profile, i === 0, track.course.start, roster.length),
+    startRider(
+      profile,
+      i === 0,
+      track.course.start,
+      roster.length,
+      closedPack(track.course, roster.length),
+    ),
   );
   const player = riders[0];
   return {
@@ -327,6 +335,15 @@ function moveRider(
       GAME.chase,
       chaseShare(track, r.s),
     );
+  }
+  if (!r.isPlayer && closedPack(track.course, race.riders.length) && Math.abs(curvature) < 0.001) {
+    // On open straights the bunch regroups: exposed front riders ease while the tail closes.
+    const positions = race.riders
+      .filter((other) => other.finishTime === null)
+      .map((other) => other.s)
+      .sort((a, b) => a - b);
+    const middle = positions[Math.floor(positions.length / 2)] ?? r.s;
+    power *= clamp(1 + (middle - r.s) * 0.04, 0.8, 1.25);
   }
   const push = acceleration(
     r.v,
@@ -599,12 +616,16 @@ function advance(
   const wasHeld = isHeld((before[0] as Rider).penalty);
 
   // The moto moves first, so the gap the ref judges is the gap the beacon shows.
-  let moto = stepMoto(race.moto, {
-    playerS: player.s,
-    playerD: player.d,
-    busting: isHeld(player.penalty),
-    dt,
-  });
+  const closed = closedPack(course, riders.length);
+  const leadS = Math.max(...riders.map((r) => r.s)) + 25;
+  let moto = closed
+    ? { ...race.moto, s: leadS, offset: leadS - player.s, d: 0, watching: false }
+    : stepMoto(race.moto, {
+        playerS: player.s,
+        playerD: player.d,
+        busting: isHeld(player.penalty),
+        dt,
+      });
 
   if (judged) {
     // The yellow line. Only the player ever tests the ref.
@@ -613,43 +634,45 @@ function advance(
     // a rider already over the line is not busted the instant they leave it. A later feed zone
     // does not repeat the lesson: it is for the race's first minutes.
     const { freeUntil: lessonEnd, quietUntil } = course.lesson;
-    const lesson = player.s < lessonEnd;
-    const leftLesson = (before[0] as Rider).s < lessonEnd && !lesson;
-    const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
-      d: hasCenterlineRule(course) ? player.d : 0,
-      motoDistance: lesson ? Infinity : moto.s - player.s,
-      dt,
-    });
-    player = { ...player, centerline: line.state };
-    /** The ref has you: half the speed you were caught at (never so slow you are parked), and a penalty. */
-    const caught = (cause?: 'repeat'): void => {
-      const penalty = bust(player.penalty);
-      const holdCap = Math.max(GAME.minHoldSpeed, player.v * TUNING.penalty.heldSpeedFactor);
-      player = { ...player, penalty, holdCap, v: Math.min(player.v, holdCap) };
-      events.push({ type: 'bust', busts: penalty.busts, ...(cause && { cause }) });
-      if (penalty.disqualified) {
-        phase = 'disqualified';
-        events.push({ type: 'disqualified' });
+    if (!closed) {
+      const lesson = player.s < lessonEnd;
+      const leftLesson = (before[0] as Rider).s < lessonEnd && !lesson;
+      const line = stepCenterline(leftLesson ? newCenterline() : player.centerline, {
+        d: hasCenterlineRule(course) ? player.d : 0,
+        motoDistance: lesson ? Infinity : moto.s - player.s,
+        dt,
+      });
+      player = { ...player, centerline: line.state };
+      /** The ref has you: half the speed you were caught at (never so slow you are parked), and a penalty. */
+      const caught = (cause?: 'repeat'): void => {
+        const penalty = bust(player.penalty);
+        const holdCap = Math.max(GAME.minHoldSpeed, player.v * TUNING.penalty.heldSpeedFactor);
+        player = { ...player, penalty, holdCap, v: Math.min(player.v, holdCap) };
+        events.push({ type: 'bust', busts: penalty.busts, ...(cause && { cause }) });
+        if (penalty.disqualified) {
+          phase = 'disqualified';
+          events.push({ type: 'disqualified' });
+        }
+      };
+      if (line.event === 'closeCall') {
+        // A lesson is free: the glare and the pop-up, but no tighter patrol for the rest of the race.
+        moto = lesson ? glare(moto) : noteCloseCall(moto, race.time);
+        events.push({ type: 'closeCall' });
+        // A third close call inside the window is a bust wherever the ref is.
+        if (!lesson && tooManyCloseCalls(moto) && !isHeld(player.penalty)) {
+          caught('repeat');
+          moto = { ...moto, closeCalls: [] };
+        }
+      } else if (line.event === 'offense' && !isHeld(player.penalty)) {
+        caught();
       }
-    };
-    if (line.event === 'closeCall') {
-      // A lesson is free: the glare and the pop-up, but no tighter patrol for the rest of the race.
-      moto = lesson ? glare(moto) : noteCloseCall(moto, race.time);
-      events.push({ type: 'closeCall' });
-      // A third close call inside the window is a bust wherever the ref is.
-      if (!lesson && tooManyCloseCalls(moto) && !isHeld(player.penalty)) {
-        caught('repeat');
-        moto = { ...moto, closeCalls: [] };
-      }
-    } else if (line.event === 'offense' && !isHeld(player.penalty)) {
-      caught();
+      // The radio: time over the line with the ref out of range builds suspicion, clean riding lets it go.
+      moto = stepSuspicion(moto, {
+        playerOver: hasCenterlineRule(course) && player.d < TUNING.centerline.overLineD,
+        inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
+        dt,
+      });
     }
-    // The radio: time over the line with the ref out of range builds suspicion, clean riding lets it go.
-    moto = stepSuspicion(moto, {
-      playerOver: hasCenterlineRule(course) && player.d < TUNING.centerline.overLineD,
-      inRange: lesson || Math.abs(moto.s - player.s) <= TUNING.centerline.motoRange,
-      dt,
-    });
     if (wasHeld && !isHeld(player.penalty)) events.push({ type: 'released' });
     const was = (before[0] as Rider).s;
     for (const kite of marks.kite) {

@@ -1,4 +1,4 @@
-import { sampleAt, toWorld } from '../track/query';
+import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { CameraPose } from './camera';
 
@@ -118,8 +118,8 @@ export function flybyPose(
 ): CameraPose {
   // A point `along` metres up the road from s, `side` metres to its right, `up` above it.
   const place = (s: number, d: number, along: number, side: number, up: number) => {
-    const { heading } = sampleAt(track, s);
     const p = toWorld(track, s, d);
+    const { heading } = p;
     return {
       x: p.x + Math.sin(heading) * along + Math.cos(heading) * side,
       y: p.y + up,

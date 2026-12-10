@@ -28,9 +28,14 @@ export function gridAcross(count: number, start: Start): 1 | 2 | 3 {
  * right of the yellow line. Nobody starts behind the line: if rows of three still do not fit, the
  * rows close up.
  */
-export function gridSpot(slot: number, count: number, start: Start): { s: number; d: number } {
-  const across = gridAcross(count, start);
-  const lanes = ACROSS[across];
+export function gridSpot(
+  slot: number,
+  count: number,
+  start: Start,
+  mega = false,
+): { s: number; d: number } {
+  const across = mega ? 8 : gridAcross(count, start);
+  const lanes = across === 8 ? [-2.8, -2, -1.2, -0.4, 0.4, 1.2, 2, 2.8] : ACROSS[across];
   const rows = rowsOf(count, across);
   const gap = rows > 1 ? Math.min(start.rowGap, start.leaderS / (rows - 1)) : start.rowGap;
   return {

@@ -58,8 +58,8 @@ const PICTURES: [string, (n: number) => Field][] = [
   ['the field in three pieces around you', (n) => field(n, [6, 1, n - 8], [12, 0, -8], 0)],
 ];
 
-describe('the race tracker with a field of twelve and of twenty', () => {
-  for (const n of [12, 20]) {
+describe('the race tracker with shipped and experimental fields', () => {
+  for (const n of [12, 20, 30, 40]) {
     for (const [name, make] of PICTURES) {
       const { groups, riders } = make(n);
       const gaps = groups.flatMap((g) =>

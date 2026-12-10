@@ -1,4 +1,4 @@
-import { sampleAt, toWorld } from '../track/query';
+import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import type { CameraPose } from './camera';
 
@@ -18,12 +18,12 @@ export function testCameraPose(
   s: number,
   lateral: number,
 ): CameraPose {
-  const { heading } = sampleAt(track, s);
+  const p = toWorld(track, s, lateral);
+  const { heading } = p;
   const fx = Math.sin(heading);
   const fz = -Math.cos(heading);
   const rx = Math.cos(heading);
   const rz = Math.sin(heading);
-  const p = toWorld(track, s, lateral);
   const at = (back: number, side: number, up: number) => ({
     x: p.x - fx * back + rx * side,
     y: p.y + up,

@@ -1,5 +1,5 @@
 import type { ScreenState } from '../app/screenFlow';
-import { sampleAt, toWorld } from '../track/query';
+import { toWorld } from '../track/query';
 import type { Track } from '../track/types';
 import { cameraPose, type CameraPose, type CameraRig } from './camera';
 
@@ -48,7 +48,7 @@ function behind(track: Track, s: number, back: number, lateral: number) {
   const p = toWorld(track, Math.max(0, s - back), lateral);
   const short = back - Math.max(0, s);
   if (!(short > 0)) return p;
-  const { heading } = sampleAt(track, 0);
+  const { heading } = toWorld(track, 0, 0);
   return {
     ...p,
     x: p.x - Math.sin(heading) * short,
@@ -72,7 +72,7 @@ export function lookBackPose(
   if (!(blend > 0)) return cameraPose(track, s, lateral, rig);
   const t = Math.min(1, blend);
   const k = t * t * (3 - 2 * t);
-  const yaw = sampleAt(track, s + rig.yawLead).heading;
+  const yaw = toWorld(track, s + rig.yawLead, 0).heading;
   const rider = toWorld(track, s, lateral * rig.lateralFollow);
   const back = lerp(rig.back, LOOK_BACK.behind, k);
   const look = lerp(rig.lookAhead, -LOOK_BACK.lookBehind, k);

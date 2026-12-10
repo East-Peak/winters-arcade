@@ -917,6 +917,10 @@ export class GameScene {
       this.shownCinematic = cinematic;
       for (const actor of this.riders) setCinematic(actor, cinematic);
     }
+    if (!this.podium)
+      this.riders.forEach((actor, i) => {
+        actor.root.visible = i < view.riders.length;
+      });
     view.riders.forEach((r, i) => {
       const actor = this.riders[i];
       if (!actor || this.podium) return;
@@ -1117,7 +1121,7 @@ export class GameScene {
               this.riderSight.set(a.root.position, sightRadius(this.riderNear[i] === true));
               this.riderSight.center.y += 1.2;
               return lodScore(
-                distance[i] as number,
+                a.root.visible ? (distance[i] as number) : Infinity,
                 this.frustum.intersectsSphere(this.riderSight),
                 i === 0,
               );
