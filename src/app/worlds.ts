@@ -29,6 +29,7 @@ export interface World extends CourseBound {
 }
 
 export interface WorldDeps {
+  transformTrack?: (track: Track) => Track;
   leaderFree?: boolean;
   /** CSS colours by kit, for the readouts. */
   kits: readonly string[];
@@ -50,7 +51,8 @@ export interface Worlds {
 
 export function createWorlds(deps: WorldDeps, initial: CourseId, initialLaps = 1): Worlds {
   const build = (courseId: CourseId, laps: number): World => {
-    const track = leaderFreeTrack(loadTrack(courseId, laps), deps.leaderFree);
+    const source = leaderFreeTrack(loadTrack(courseId, laps), deps.leaderFree);
+    const track = deps.transformTrack?.(source) ?? source;
     const readouts = createReadouts({
       track,
       loop: courseRoad(courseId),

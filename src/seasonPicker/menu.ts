@@ -1,4 +1,5 @@
 export const menuItems = [
+  { id: 'tutorial', label: 'TUTORIAL', enabled: true },
   { id: 'single-race', label: 'SINGLE RACE', enabled: true },
   { id: 'racer', label: 'RACER', enabled: true },
   { id: 'campaign', label: 'CAMPAIGN', enabled: false },
@@ -7,7 +8,7 @@ export const menuItems = [
   { id: 'bike-shop', label: 'BIKE SHOP', enabled: false },
 ] as const;
 export interface MenuState {
-  readonly view: 'menu' | 'picker' | 'racer';
+  readonly view: 'menu' | 'picker' | 'racer' | 'tutorial';
   readonly selected: number;
   readonly status: string;
 }
@@ -17,8 +18,7 @@ export type MenuAction =
   | { type: 'select' | 'back' };
 export const createMenu = (): MenuState => ({ view: 'menu', selected: 0, status: '' });
 export function reduceMenu(state: MenuState, action: MenuAction): MenuState {
-  if (action.type === 'back')
-    return state.view === 'racer' ? { ...state, view: 'menu', status: '' } : createMenu();
+  if (action.type === 'back') return { ...state, view: 'menu', status: '' };
   if (state.view !== 'menu') return state;
   switch (action.type) {
     case 'move':
@@ -35,7 +35,12 @@ export function reduceMenu(state: MenuState, action: MenuAction): MenuState {
       return menuItems[state.selected]?.enabled
         ? {
             ...state,
-            view: menuItems[state.selected]?.id === 'racer' ? 'racer' : 'picker',
+            view:
+              menuItems[state.selected]?.id === 'tutorial'
+                ? 'tutorial'
+                : menuItems[state.selected]?.id === 'racer'
+                  ? 'racer'
+                  : 'picker',
             status: '',
           }
         : { ...state, status: 'Coming soon' };

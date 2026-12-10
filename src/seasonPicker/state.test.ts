@@ -15,8 +15,8 @@ describe('race availability', () => {
     expect(raceState(winters)).toBe('playable');
     expect(raceState(berkeley)).toBe('playable');
     expect(placeholderRules.alwaysOpen).toContain(tutorial.id);
-    expect(raceState(tutorial)).toBe('coming');
-    expect(raceBanner(tutorial)).toEqual({ key: 'COURSE COMING', hint: null });
+    expect(raceState(tutorial)).toBe('playable');
+    expect(raceBanner(tutorial)).toEqual({ key: null, hint: null });
     expect(raceBanner(winters)).toEqual({ key: null, hint: null });
   });
   it('requires a win, not merely a finish, and returns structured hints', () => {

@@ -242,8 +242,14 @@ export function seasonTitle(
   }
   function start(): void {
     cancelRiffle();
-    const { start } = reducePicker(state, { type: 'confirm' });
-    handlers.onUiSound?.(uiSound('confirm', start !== null)!);
+    const { start, tutorial } = reducePicker(state, { type: 'confirm' });
+    handlers.onUiSound?.(uiSound('confirm', start !== null || tutorial === true)!);
+    if (tutorial) {
+      savePicker(state, storage);
+      music?.leave();
+      handlers.onTutorial?.();
+      return;
+    }
     if (!start) return;
     savePicker(state, visitStorage);
     handlers.onLaps?.(selectedShape() === 'point-to-point' ? 1 : start.laps);
@@ -349,7 +355,8 @@ export function seasonTitle(
       }
     }
     const links = el('div', 'race-links');
-    if (playable) links.append(button('PLAY', 'race-play', start));
+    if (playable)
+      links.append(button(race.group === 'tutorial' ? 'TUTORIAL' : 'PLAY', 'race-play', start));
     if (race.infoLink) links.append(link('Race info ↗', 'race-info', race.infoLink));
     if (race.registrationLink) {
       const a = link('Register ↗', 'race-register', race.registrationLink);
@@ -519,6 +526,11 @@ export function seasonTitle(
       titleView = view;
       previewMusic();
     },
+    () => {
+      music?.leave();
+      handlers.onTutorial?.();
+    },
+    handlers.tutorialNew,
   );
   return screen;
 }

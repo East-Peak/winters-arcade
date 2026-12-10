@@ -3,74 +3,62 @@
     {
       "name": "line-card-0",
       "query": "tutorial=line&lesson&step=0&freeze=1",
-      "viewport": "desktop",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "desktop"
     },
     {
       "name": "line-card-0-phone",
       "query": "tutorial=line&lesson&step=0&freeze=1",
-      "viewport": "phone",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "phone"
     },
     {
       "name": "line-card-1",
       "query": "tutorial=line&lesson&step=1&freeze=1",
-      "viewport": "desktop",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "desktop"
     },
     {
       "name": "line-card-1-phone",
       "query": "tutorial=line&lesson&step=1&freeze=1",
-      "viewport": "phone",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "phone"
     },
     {
       "name": "wind-card-0",
       "query": "tutorial=wind&lesson&step=0&freeze=1",
-      "viewport": "desktop",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "desktop"
     },
     {
       "name": "wind-card-0-phone",
       "query": "tutorial=wind&lesson&step=0&freeze=1",
-      "viewport": "phone",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "phone"
     },
     {
       "name": "wind-card-1",
       "query": "tutorial=wind&lesson&step=1&freeze=1",
-      "viewport": "desktop",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "desktop"
     },
     {
       "name": "wind-card-1-phone",
       "query": "tutorial=wind&lesson&step=1&freeze=1",
-      "viewport": "phone",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "phone"
     },
     {
       "name": "center-line-card-0",
       "query": "tutorial=center-line&lesson&step=0&freeze=1",
-      "viewport": "desktop",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "desktop"
     },
     {
       "name": "center-line-card-0-phone",
       "query": "tutorial=center-line&lesson&step=0&freeze=1",
-      "viewport": "phone",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "phone"
     },
     {
       "name": "center-line-card-1",
       "query": "tutorial=center-line&lesson&step=1&freeze=1",
-      "viewport": "desktop",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "desktop"
     },
     {
       "name": "center-line-card-1-phone",
       "query": "tutorial=center-line&lesson&step=1&freeze=1",
-      "viewport": "phone",
-      "unavailable": "Tutorial runtime is not integrated at this HEAD."
+      "viewport": "phone"
     }
   ]
 }

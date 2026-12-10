@@ -251,6 +251,7 @@ it('opens on the menu, supports keyboard selection and preserves the picker on b
   expect(s.querySelector('.menu-status')?.textContent).toBe('Coming soon');
   expect(h.onStart).not.toHaveBeenCalled();
   key('s');
+  key('s');
   key('Enter');
   expect(s.classList.contains('menu-visible')).toBe(false);
   jump(s, 'pescadero-coastal-classic');
@@ -337,6 +338,7 @@ it('plays menu and picker feedback only for interactions, not paint or duplicate
   expect(sound).not.toHaveBeenCalled();
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   expect(sound.mock.calls).toEqual([['uiTap']]);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   expect(sound).toHaveBeenLastCalledWith('uiNope');
@@ -433,6 +435,7 @@ it('lets Escape reach picker and sponsors through the real pause capture listene
   const stop = listenForPause(window, () => state, pause);
   const s = mainTitleScreen(game());
   document.body.append(s);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   expect(document.activeElement).toBe(s.querySelector('.race-play'));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -623,4 +626,35 @@ it('shows the approved dedication below the calendar blurb and clears it on navi
   expect(s.querySelector('.race-blurb')?.nextElementSibling?.className).toBe('race-dedication');
   jump(s, 'winters-road-race');
   expect(s.querySelector('.race-dedication')).toBeNull();
+});
+
+it('puts Tutorial first with NEW for a new player and resumes through both discovery paths', () => {
+  const h = { ...game(), onTutorial: vi.fn(), tutorialNew: true };
+  const s = mainTitleScreen(h);
+  document.body.append(s);
+  expect(s.querySelector('.main-menu-item')?.getAttribute('data-menu-id')).toBe('tutorial');
+  expect(s.querySelector('[data-menu-id="tutorial"] .menu-new')?.textContent).toBe('NEW');
+  click(s, '[data-menu-id="tutorial"]');
+  expect(h.onTutorial).toHaveBeenCalledOnce();
+  expect(h.onStart).not.toHaveBeenCalled();
+  click(s, '[data-menu-id="single-race"]');
+  jump(s, 'early-birds');
+  expect(s.querySelector('.race-badge')?.textContent ?? s.textContent).toContain('TUTORIAL');
+  click(s, '.race-play');
+  expect(h.onTutorial).toHaveBeenCalledTimes(2);
+  expect(h.onStart).not.toHaveBeenCalled();
+  expect(h.onLaps).not.toHaveBeenCalled();
+});
+it('does not show NEW to returning tutorial players', () => {
+  const s = mainTitleScreen({ ...game(), tutorialNew: false, onTutorial: vi.fn() });
+  expect(s.querySelector('[data-menu-id="tutorial"] .menu-new')).toBeNull();
+});
+
+it('starts Tutorial from the first menu item with Enter', () => {
+  const h = { ...game(), onTutorial: vi.fn() };
+  const s = mainTitleScreen(h);
+  document.body.append(s);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+  expect(h.onTutorial).toHaveBeenCalledOnce();
+  expect(h.onStart).not.toHaveBeenCalled();
 });

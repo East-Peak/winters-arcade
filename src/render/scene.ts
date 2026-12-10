@@ -1,3 +1,7 @@
+import { buildTutorialCones, createTutorialSight } from './tutorialCones';
+import { centerLine } from '../tutorial/centerLine';
+import type { Footprint } from './roadside';
+import { projectSpotlight } from './spotlight';
 import { PlayerRider } from './playerRider';
 import { currentRacer } from './playerAppearance';
 import { registeredLook } from './defaultLook';
@@ -272,6 +276,7 @@ export class GameScene {
   /** The windmill's wheel and the dog: they move with the frame clock and the player's place. */
   private moments: Moments | null = null;
   private traffic: Traffic | null = null;
+  private tutorialSight: ReturnType<typeof createTutorialSight> | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -407,6 +412,12 @@ export class GameScene {
       ),
       props,
     );
+    this.tutorialSight = centerLine(track) ? createTutorialSight(track) : null;
+    if (this.tutorialSight)
+      root.add(
+        buildTutorialCones(track, props.userData.footprints as readonly Footprint[]),
+        this.tutorialSight.mesh,
+      );
     const pickups: PickupActor[] = [];
     for (const cup of pieces(track.course, 'cup')) {
       const pickup = createPickup();
@@ -842,6 +853,17 @@ export class GameScene {
     return best;
   }
 
+  /** Project a teaching point on the road through the current camera. */
+  projectRoad(s: number, d = 0) {
+    const p = toWorld(this.track, s, d);
+    this.camera.updateMatrixWorld();
+    return projectSpotlight(
+      this.camera,
+      new Vector3(p.x, p.y + 0.05, p.z),
+      this.canvas.getBoundingClientRect(),
+    );
+  }
+
   /**
    * A check aid: how big the podium stands on the screen now, in CSS pixels. A rider is measured
    * as a 1.8 m person on the box; `tile` is the shortest partner tile's height, when the wall has any.
@@ -998,6 +1020,7 @@ export class GameScene {
       showPickup(pickup, look, turn, Math.sin(view.time * 3 + i));
     });
 
+    this.tutorialSight?.update(view.moto);
     if (this.moto && !this.podium) {
       seat(this.moto.root, track, view.moto.s, view.moto.d);
       this.moto.ref.rotation.y = view.moto.glare * this.motoTurn;

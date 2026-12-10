@@ -26,6 +26,7 @@ export interface ModelEntry {
     | 'pack'
     | 'part'
     | 'person'
+    | 'cone'
     | 'moto'
     | 'podium'
     | 'broken'
@@ -217,7 +218,7 @@ for (const part of SHEET_SCENERY)
     });
 for (const part of ['sedan', 'pickup', 'van', 'truck'])
   entries.push({ id: `vehicle-${part}`, kind: 'vehicle', part });
-entries.push({ id: 'podium-platform', kind: 'platform' });
+entries.push({ id: 'podium-platform', kind: 'platform' }, { id: 'traffic-cone', kind: 'cone' });
 for (const far of [false, true])
   entries.push({
     id: `leaning-with-barrier-${far ? 'far' : 'near'}`,

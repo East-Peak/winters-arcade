@@ -6,7 +6,13 @@ import { raceState } from './state';
 export function racePresentation(race: Race, ring: CourseRing | null) {
   const playable = raceState(race) === 'playable';
   const badge =
-    race.group === 'bring-it-back' ? 'BRING IT BACK' : playable ? 'PLAYABLE' : 'COURSE COMING';
+    race.group === 'tutorial'
+      ? 'TUTORIAL'
+      : race.group === 'bring-it-back'
+        ? 'BRING IT BACK'
+        : playable
+          ? 'PLAYABLE'
+          : 'COURSE COMING';
   return {
     banner: playable ? null : badge,
     badge,

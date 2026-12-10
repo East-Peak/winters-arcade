@@ -106,6 +106,8 @@ export interface GameDeps extends Omit<EffectPorts, 'bubble' | 'audio' | 'presen
   };
   /** Open the feedback form; the title, the pause menu and the results show a button for it when given. */
   onFeedback?(): void;
+  /** Release an optional training session before creating the title demo. */
+  onQuit?(): void;
   /** The frame loop, the HUD, the clocks. */
   pausables: readonly Pausable[];
   view: GameView;
@@ -143,6 +145,7 @@ export interface Game {
   /** The seed this race's wind and wild cards were drawn from. */
   readonly seed: number;
   showTitle(): void;
+  quit(): void;
   /** Start (or restart from the results) a race, on `course` or the one already picked. */
   start(course?: CourseId): void;
   /** One fixed simulation step. */
@@ -316,6 +319,7 @@ export function createGame(deps: GameDeps): Game {
     if (!move(picker ? 'changeRace' : 'quit')) return;
     cancelPending();
     deps.presenter.cancel('quit');
+    deps.onQuit?.();
     release();
     // Back at the title: a new day, a new wind.
     seed = deps.drawSeed?.() ?? seed;
@@ -375,6 +379,11 @@ export function createGame(deps: GameDeps): Game {
     },
     get seed() {
       return seed;
+    },
+
+    quit() {
+      if (screen === 'racing') game.pause();
+      quit();
     },
 
     showTitle() {

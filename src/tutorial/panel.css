@@ -1,0 +1,193 @@
+.tutorial-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.tutorial-layer[hidden],
+.tutorial-spotlight[hidden],
+.tutorial-glyph[hidden] {
+  display: none;
+}
+.tutorial-spotlight {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tutorial-panel {
+  position: absolute;
+  z-index: 30;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 18px/1.25 var(--text);
+  pointer-events: auto;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+.tutorial-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.tutorial-content {
+  padding: 14px 18px;
+}
+.tutorial-panel footer {
+  flex-shrink: 0;
+  padding: 6px 12px 10px;
+  background: var(--paper);
+}
+.tutorial-panel header,
+.tutorial-panel footer,
+.tutorial-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.tutorial-panel header {
+  margin: -14px -18px 8px;
+  padding: 10px 18px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--gold);
+  font: 16px/1.2 var(--display);
+}
+.tutorial-panel small {
+  font: 14px/1.2 var(--text);
+  font-weight: 700;
+}
+.tutorial-goal {
+  margin: 8px 0 12px;
+  font: 22px/1.25 var(--display);
+}
+.tutorial-hint {
+  margin: 8px 0;
+}
+.tutorial-glyph {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+.tutorial-glyph kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 var(--ink);
+  background: var(--gold);
+  font: 16px/1 var(--display);
+}
+.tutorial-progress {
+  margin: 10px 0;
+  font: 18px/1 var(--display);
+}
+.tutorial-progress progress {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--ink);
+  accent-color: var(--gold);
+}
+.tutorial-progress progress::-webkit-progress-bar {
+  background: var(--ink);
+}
+.tutorial-progress progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.tutorial-progress progress::-moz-progress-bar {
+  background: var(--gold);
+}
+.tutorial-panel button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.1 var(--display);
+  cursor: pointer;
+}
+.tutorial-panel button[data-command] {
+  background: var(--gold);
+}
+.tutorial-panel button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.tutorial-panel button:focus-visible {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
+}
+.tutorial-panel button:disabled {
+  opacity: 0.45;
+}
+.tutorial-panel[data-phase='nice'] header {
+  font-size: 42px;
+  color: var(--paper);
+  background: var(--leaf);
+}
+.tutorial-highlight {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+@media (max-width: 599px) {
+  .tutorial-panel {
+    border-radius: 12px 12px 0 0;
+    font-size: 16px;
+  }
+  .tutorial-content {
+    padding: 10px 12px;
+  }
+  .tutorial-panel header {
+    margin: -10px -12px 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .tutorial-goal {
+    font-size: 18px;
+  }
+  #stage.touch[data-tutorial] .wr-radar {
+    bottom: max(
+      calc(100% - var(--ctl-action-t) + 12px),
+      calc(100% - var(--tutorial-sheet-top) + 12px)
+    );
+    min-height: 0;
+  }
+}
+
+.tutorial-panel [hidden] {
+  display: none;
+}
+.tutorial-objective .tutorial-content {
+  padding: 8px 12px;
+}
+.tutorial-objective .tutorial-goal {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.tutorial-objective .tutorial-progress {
+  margin: 0;
+}
+#stage[data-training] .hud-tag,
+#stage[data-training] .hud-chase,
+#stage[data-training] .wr-label-trend {
+  display: none;
+}

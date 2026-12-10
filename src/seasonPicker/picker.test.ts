@@ -50,6 +50,7 @@ describe('picker navigation and filters', () => {
     expect(id(step(s, { type: 'set-filter', filter: 'criterium' }))).toBe('winters-criterium');
     const playable = step(s, { type: 'set-filter', filter: 'playable' }, context);
     expect(playable.visible.map((r) => r.id)).toEqual([
+      'early-birds',
       'pescadero-coastal-classic',
       FEATURED_RACE_ID,
     ]);
@@ -126,7 +127,8 @@ describe('course options and confirmation', () => {
     });
     expect(reducePicker(jump(s, 'early-birds'), { type: 'confirm' })).toMatchObject({
       start: null,
-      reason: 'coming',
+      reason: null,
+      tutorial: true,
     });
     step(s, { type: 'set-laps', laps: 3 });
     expect(JSON.stringify(s)).toBe(before);

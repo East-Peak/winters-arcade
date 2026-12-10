@@ -36,6 +36,7 @@ export function raceState(
   progress: PlayerProgress = {},
   rules: UnlockRules = placeholderRules,
 ): RaceState {
+  if (race.id === 'early-birds' && race.group === 'tutorial') return 'playable';
   if (race.courseId === null) return 'coming';
   return unmet(race, progress, rules) ? 'locked' : 'playable';
 }

@@ -1,6 +1,12 @@
 import { openRacerScreen } from './ui/racerScreen';
 import { parseLook, setupLookRace, lookReady, lookCost, lookFrame } from './app/look';
-import { inspectRacer } from './render/playerAppearance';
+import { tutorialLaunch, graduationTransition } from './tutorial/launch';
+import { createProgress, tutorialEntry } from './tutorial/progress';
+import { createSession } from './tutorial/session';
+import { createPanel } from './tutorial/panel';
+import { trainingTrack } from './tutorial/race';
+import { trainingKits } from './tutorial/kits';
+import { currentRacer, dressRacer, inspectRacer } from './render/playerAppearance';
 import { megaFieldSize, fieldBlurb } from './game/megaPack';
 import {
   inspectableCourseIds,
@@ -127,13 +133,18 @@ if (look) {
 }
 const store = (key: string) =>
   look ? { read: () => null, write: () => undefined } : browserStore(key);
+const trainingProgress = createProgress(store('winters-arcade.tutorial.v1'));
+const trainingEntry = tutorialEntry(params, trainingProgress.get());
+const trainingMode = tutorialLaunch(trainingEntry);
+const training = trainingEntry === null ? null : createSession(trainingEntry, trainingProgress);
+let trainingActive = training !== null;
 const stage = must<HTMLElement>('#stage');
 /**
  * The field: twelve riders, or `?field=6` or `?field=20` (any build). The riders, their kits, the
  * race panel and the results all follow it; balance has not been run on any size but the six.
  */
 const fieldDevice = () => ({ touch: isTouchDevice(window), width: window.innerWidth });
-const capacity = megaFieldSize(params, 'cats-hill-classic', fieldDevice());
+const capacity = trainingMode?.field ?? megaFieldSize(params, 'cats-hill-classic', fieldDevice());
 // Recheck before a new race; never remove riders from a race already underway.
 // A page loaded on a phone reserves only twelve actors. Reload to opt into desktop capacity.
 const fieldSize = (course: string): number =>
@@ -146,7 +157,9 @@ const field = fieldPlan(capacity, capacity > 20 ? { megaPack: true } : undefined
 const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
 const cooperation = parseCooperation(params);
 const leaderFree = cooperation || parseLeaderFree(params);
-const kits = kitsFor(field);
+const kits = trainingMode?.paced
+  ? trainingKits(kitsFor(field), dressRacer(currentRacer(), 'early-birds').kit)
+  : kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
  * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
@@ -213,7 +226,7 @@ const motoChase = parseMotoChase(params, DEV_AIDS);
 if (flyby && !fly) installFlybyTitle(stage);
 let scene: GameScene | null = null;
 let easing = false;
-const frozen = look ? look.freeze : DEV_AIDS && params.has('freeze');
+let frozen = look ? look.freeze : DEV_AIDS && params.has('freeze');
 /** Check aid (?probe&attack=2300): the demo rider makes the lone move from that distance. */
 const attackAt = DEV_AIDS && params.has('attack') ? Number(params.get('attack')) : undefined;
 let moveMade = false;
@@ -242,7 +255,12 @@ const forcedWild = (id: CourseId, drawn: Wild): Wild => {
   };
 };
 
-const initialCourse = await resolveInspectionCourse(params, DEV_AIDS, coursePick.get());
+const initialCourse = await resolveInspectionCourse(
+  training ? new URLSearchParams('course=early-birds') : params,
+  training !== null || DEV_AIDS,
+  coursePick.get(),
+);
+if (training && initialCourse !== 'early-birds') throw new Error('Early Birds could not load');
 // Only released picks persist; inspection never leaks into the next ordinary visit.
 if (COURSE_IDS.includes(initialCourse)) coursePick.set(initialCourse);
 
@@ -256,6 +274,7 @@ if (params.has('laps') && COURSE_IDS.some((id) => lapChoices(id).includes(askedL
   lapsPick.set(askedLaps);
 }
 const lapsOn = (id: CourseId): number => {
+  if (trainingMode && id === 'early-birds') return trainingMode.laps;
   if (!COURSE_IDS.includes(id)) return inspectionLaps(id, params.has('laps') ? askedLaps : null);
   const want = lapsPick.chosen() ? lapsPick.get() : courseDefinition(id).laps;
   return lapChoices(id).includes(want) ? want : 1;
@@ -264,6 +283,7 @@ const lapsOn = (id: CourseId): number => {
 const { world, readoutsPort, reactions } = createWorlds(
   {
     leaderFree,
+    ...(trainingMode?.paced && { transformTrack: trainingTrack }),
     kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
     trims: kits.map((kit) => cssColor(kit.helmet)),
@@ -315,12 +335,16 @@ const loop = createFrameLoop({
   step: (polled) => {
     easing = polled.ease;
     if (!frozen && (!look || lookWindow.__look) && !fly?.held()) {
+      const beforeLesson = training?.state?.phase;
       game.step({
         steer: polled.steer,
         action: polled.actionPressed,
         ease: polled.ease,
         push: polled.push,
       });
+      if (!frozen && trainingActive && training && trainingPanel) {
+        if (beforeLesson !== 'nice' && training.state.phase === 'nice') audio.event('uiConfirm');
+      }
     }
   },
   contextLost: () => scene?.contextLost ?? false,
@@ -369,6 +393,7 @@ const game = createGame({
   bests,
   newRace: (wind, wild, seed) => {
     const { track } = world.current;
+    if (trainingActive && training) return training.reset(track, seed, wind, wild);
     const plan = planFor(track.course.id);
     racedFieldSize = plan.length;
     return createRace(track, rosterFor(track.course, plan), wind, wild, {
@@ -385,6 +410,17 @@ const game = createGame({
   windFor: (id, seed) => forcedWind ?? pickWind(courseDefinition(id).winds, seed),
   wildFor: (id, seed) => forcedWild(id, drawWild(courseDefinition(id).wild, seed)),
   advance: (race, control) => {
+    if (trainingActive && training) {
+      const before = training.state.id;
+      const next = training.step(race, control);
+      const destination = graduationTransition(before, training.state.id);
+      if (destination) {
+        frozen = true;
+        location.assign(`${location.pathname}${destination}`);
+        return race;
+      }
+      return next;
+    }
     let racing = race;
     if (attackAt !== undefined) {
       if (race.time === 0) moveMade = false;
@@ -408,7 +444,26 @@ const game = createGame({
     if (mine) moved.splice(want - 1, 0, mine);
     return moved.map((r, i) => ({ ...r, place: i + 1 }));
   },
-  reactions,
+  reactions: {
+    reset: () => reactions.reset(),
+    react: (event, race) =>
+      trainingActive && trainingMode?.paced
+        ? { effects: [], popups: [] }
+        : reactions.react(event, race),
+    coach: (race) =>
+      trainingActive && trainingMode?.paced ? { effects: [], popups: [] } : reactions.coach(race),
+    coachPress: (race, pressed) =>
+      trainingActive && trainingMode?.paced
+        ? { effects: [], popups: [] }
+        : reactions.coachPress(race, pressed),
+  },
+  onQuit: () => {
+    if (!trainingActive) return;
+    trainingActive = false;
+    trainingPanel?.dispose();
+    // A fresh title restores the ordinary field, kits and URL settings together.
+    location.assign(location.pathname);
+  },
   audio,
   tracker,
   bubble,
@@ -421,6 +476,12 @@ const game = createGame({
     ? [loop, clock, presenter, readoutsPort]
     : [loop, clock, presenter, readoutsPort, body],
   view: createStageView({
+    onTutorial: () => location.assign(`${location.pathname}?tutorial`),
+    tutorialNew:
+      trainingProgress.get().current === 'line' &&
+      trainingProgress.get().completed.length === 0 &&
+      trainingProgress.get().skipped.length === 0,
+    ...(training && { skipLesson: () => training.command('skip') }),
     titleMusic,
     screens,
     hud,
@@ -449,6 +510,22 @@ const game = createGame({
   music,
   tuneOf: courseTune,
 });
+const trainingPanel = training
+  ? createPanel(
+      () => training.command(),
+      () => game.quit(),
+      () => game.screen === 'racing',
+      (held) => {
+        input.flush?.();
+        audio.setMusicLevel?.(held ? -12 : 0, 0.15);
+      },
+      () => scene?.projectRoad(game.race.riders[0]!.s + 8) ?? null,
+    )
+  : null;
+if (trainingPanel) {
+  trainingPanel.root.hidden = true;
+  stage.append(trainingPanel.root);
+}
 pauseGame = () => game.pause();
 
 /** Frame times (ms) of the last two seconds of racing: a report says how the game was running. */
@@ -579,18 +656,22 @@ async function boot(): Promise<void> {
   window.visualViewport?.addEventListener('resize', () => drawn.resize());
 
   // Dev aids: ?s=1300 fast-forwards the demo bunch; ?freeze holds it there; ?play skips the title.
-  if (DEV_AIDS && (params.has('play') || (look?.at !== null && look?.at !== undefined)))
-    game.start();
-  if (DEV_AIDS) game.seek(Number(params.get('s') ?? 0));
+  if (training || (DEV_AIDS && (params.has('play') || look?.at != null))) game.start();
+  if (DEV_AIDS && !training) game.seek(Number(params.get('s') ?? 0));
   if (look) {
-    game.inspectRace((race) => setupLookRace(race, world.current.track, look));
-    if (look.lesson) lookWindow.__lookError = 'Tutorial runtime is not integrated in this build';
+    if (training && look.lesson) {
+      training.inspectCard(look.step);
+    } else {
+      game.inspectRace((race) => setupLookRace(race, world.current.track, look));
+    }
     if (look.racer) openRacerScreen(screens, () => undefined, true);
   }
   let lookLastFrame = 0;
 
+  let trainingLayout = '';
   let drawnFrames = 0;
   const frame = (now: number): void => {
+    if (trainingPanel) trainingPanel.root.hidden = !trainingActive || game.screen !== 'racing';
     const alpha = loop.frame(now);
     const held = game.screen === 'paused';
     const { track, painter, probed } = world.current;
@@ -664,6 +745,17 @@ async function boot(): Promise<void> {
     const bakedBeforeDraw = drawn.bakeState.pending === 0;
     const inspectedView = look ? lookFrame(view, track) : view;
     drawn.render(motoChase === null ? inspectedView : placeMotoAhead(inspectedView, motoChase));
+    // Paint after the camera and HUD are current, including frozen inspection frames.
+    const layout = `${window.innerWidth}:${window.innerHeight}`;
+    if (
+      trainingActive &&
+      training &&
+      trainingPanel &&
+      (!frozen || !lookWindow.__look || trainingLayout !== layout)
+    ) {
+      trainingPanel.paint(training.state);
+      trainingLayout = layout;
+    }
     fly?.afterRender(must<HTMLCanvasElement>('#view'));
     // Counted only after a frame was drawn without throwing: a check that sees it stop knows
     // rendering has stopped, whatever else the page still publishes.

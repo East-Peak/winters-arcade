@@ -68,9 +68,8 @@ These are Chromium SwiftShader measurements on the worker, not phone GPU perform
 frozen shots measure repeated rendering of that state. Phone shots use 390×844 with touch;
 desktop uses 1280×720. Cats Hill's 40-rider shots are desktop-only under the existing field cap.
 
-Pending integration at this build: tutorial runtime and width profiles are absent. Tutorial
-shots reserve `?tutorial=line|wind|center-line&lesson&step=0|1&freeze=1`; the lesson jump cannot
-run yet. The pinch-mouth shot also requires measured width-profile placement. Both are
-explicitly `unavailable` in the packs: capture writes labeled evidence and exits nonzero,
-never substituting a menu or an arbitrary road shot. Complete these shots and the lesson
-startup hook when those runtimes are integrated.
+Tutorial shots use `?tutorial=line|wind|center-line&lesson&step=0|1&freeze=1` to show
+the selected briefing card without advancing the race or changing saved progress.
+The pinch-mouth shot remains explicitly `unavailable` until the width-profile runtime
+is integrated and its measured placement is verified. Capture writes labeled evidence
+and exits nonzero for unavailable shots, never substituting an arbitrary road shot.
