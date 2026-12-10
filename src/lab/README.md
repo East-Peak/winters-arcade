@@ -343,13 +343,33 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
 
 Run once per shard, using indices **1 through 32**. `--seeds` is the total seed
 count, not a per-shard count: shard i/n owns seeds i, i+n, i+2n, etc. Every owned
-seed runs both modes across all four release courses, all 11 personas and five
+seed runs three arms (shipped mode 2, free pickups mode 1, and free pickups plus
+existing chase tactics) across all four release courses, all 11 personas and five
 styles, and the four existing `studyWinds()` settings (calm, prevailing, strong,
 northerly). These are controlled wind experiments, including on normally calm
 courses; they are equally weighted, not sampled from course weather frequencies.
-At 200 seeds this is **102,400 races**. No course, AI, field, lap or persona
-settings change; only `GAME.pickups.leaderTakes` changes temporarily through the
-existing balance override API and is restored in `finally`.
+At 200 seeds this is **153,600 races**. Shipped/off arms change only
+`GAME.pickups.leaderTakes` temporarily through the existing override API, restored
+in `finally`. The third arm uses the same race-local `leaderFreeTrack` option as
+the browser: mode 1 pickups and `tactics: true`, retaining existing alliances,
+move detection, allocation, and come-through logic. No AI numbers are retuned.
+
+For the bounded local comparison:
+
+```sh
+node scripts/leader-rule-study.mjs --mini true --seeds 30 --out /tmp/leader-mini30.json
+node scripts/leader-rule-study.mjs --merge /tmp/leader-mini30.json
+```
+
+This is 2,160 races: slice and Winters × four winds × attacker, competent, and
+first-timer × three arms × 30 matched seeds per cell. Mini/full results cannot be
+merged together. Other personas and courses are not sampled.
+
+To play-test, add `?leader=free` to the local game URL (or `&leader=free` when
+other parameters are present). It works without `probe`; choose the course on
+the title screen. Remove the parameter to restore shipped behavior. The option
+follows course/lap changes, keeps clear-leader cups solid, suppresses the existing
+denial explanation, and stores best times separately. It adds no display strings.
 
 Each process uses one CPU core. On a four-core Linux machine use four concurrent
 shard processes; 32 shards divide the work over eight such machines (or eight

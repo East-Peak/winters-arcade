@@ -1,4 +1,5 @@
 import type { IntentTable } from '../game/brain';
+import { leaderFreeTrack } from '../game/leaderFree';
 import { GAME } from '../game/config';
 import {
   createRace,
@@ -78,6 +79,8 @@ export interface PlayOptions {
    * catch-up help and nothing else.
    */
   readonly tactics?: boolean;
+  /** The URL play-test: free leader pickups plus existing chase tactics. */
+  readonly leaderFree?: boolean;
   /** The intents the computer riders ride with (the lab's own table, to take one part of a behavior away); the shipped table when absent. */
   readonly intents?: IntentTable;
   readonly incident?: IncidentKind;
@@ -271,13 +274,16 @@ export function playRace(options: PlayOptions): RaceRecord {
 function ride(options: PlayOptions): RaceRecord {
   // The lab's what-if (the slice with tactics) is off as shipped; an explicit `tactics: false` wins.
   const whatIf = options.tactics !== false && labTactics(options.course ?? DEFAULT_COURSE_ID);
-  const track = lapsOf(
-    options.tactics === false
-      ? tacticsTrack(options.course, false)
-      : whatIf
-        ? tacticsTrack(options.course, true)
-        : courseTrack(options.course),
-    options.laps,
+  const track = leaderFreeTrack(
+    lapsOf(
+      options.tactics === false
+        ? tacticsTrack(options.course, false)
+        : whatIf
+          ? tacticsTrack(options.course, true)
+          : courseTrack(options.course),
+      options.laps,
+    ),
+    options.leaderFree,
   );
   const { seed, persona } = options;
   const varied = variedRoster(seed, track.course);

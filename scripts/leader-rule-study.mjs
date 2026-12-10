@@ -89,7 +89,7 @@ try {
       `Exactly 3 races; mean ${(times.reduce((a, b) => a + b, 0) / 3).toFixed(3)} wall seconds. Not a matrix-weighted estimate. Full matrix at N=200: ${study.studyJobs(200, 1, 1).length} races.`,
     );
   } else {
-    const jobs = study.studyJobs(args.seeds, args.shard, args.shards);
+    const jobs = study.studyJobs(args.seeds, args.shard, args.shards, args.mini);
     const rows = [];
     const source = fingerprint();
     console.error(`Shard ${args.shard}/${args.shards}: ${jobs.length} races (single process).`);
@@ -103,6 +103,7 @@ try {
       args.out,
       JSON.stringify({
         version: 1,
+        ...(args.mini && { mini: true }),
         fingerprint: source,
         seeds: args.seeds,
         shard: args.shard,

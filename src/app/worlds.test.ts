@@ -34,7 +34,7 @@ const goldPoints = (id: CourseId): number => {
 };
 
 /** The real wiring of main.ts (worlds, scene, game), with the page's outside faked. */
-function wire() {
+function wire(leaderFree = false) {
   const hud = createHud();
   const painted: unknown[] = [];
   hud.update = ((view: unknown) => painted.push(view)) as typeof hud.update;
@@ -43,6 +43,7 @@ function wire() {
   let scene: GameScene | null = null;
   const { world, readoutsPort, reactions } = createWorlds(
     {
+      leaderFree,
       kits: ['#f00', '#0f0', '#00f', '#ff0', '#0ff', '#f0f'],
       hud,
       touch: { setAction: () => undefined },
@@ -155,7 +156,7 @@ function wire() {
     hud: goldPoints(id),
     page: 1,
   });
-  return { game, handlers, identities, expected, scene: () => scene };
+  return { world, game, handlers, identities, expected, scene: () => scene };
 }
 
 describe('one course in the scene, the HUD, the race and the probe, through the real wiring', () => {
@@ -226,4 +227,14 @@ describe('one course in the scene, the HUD, the race and the probe, through the 
     expect(identities().scene).toBe('slice');
     expect(identities()).not.toEqual(expected('winters'));
   });
+});
+
+it('keeps the leader play-test on across course and lap changes', () => {
+  const { world } = wire(true);
+  expect(world.current.track.course.tactics).toBe(true);
+  world.activate('slice', 1);
+  expect(world.current.track.course.tactics).toBe(true);
+  expect(world.current.track.course).toMatchObject({ leaderTakes: 1 });
+  world.activate('winters', 2);
+  expect(world.current.track.course).toMatchObject({ leaderTakes: 1, tactics: true, laps: 2 });
 });

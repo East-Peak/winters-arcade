@@ -51,10 +51,23 @@ describe('leader rule study', () => {
     expect(split.map((j) => JSON.stringify(j)).sort()).toEqual(
       all.map((j) => JSON.stringify(j)).sort(),
     );
-    expect(studyJobs(200, 1, 1)).toHaveLength(102400);
+    expect(studyJobs(200, 1, 1)).toHaveLength(153600);
     expect(new Set(all.map((j) => j.course))).toEqual(
       new Set(['slice', 'winters', 'berkeley', 'pescadero']),
     );
+  });
+  it('adds a matched free + chase arm and a bounded local matrix', () => {
+    const jobs = studyJobs(30, 1, 1, true);
+    expect(jobs).toHaveLength(2160);
+    expect(new Set(jobs.map((j) => j.course))).toEqual(new Set(['slice', 'winters']));
+    expect(new Set(jobs.map((j) => j.mode))).toEqual(new Set([2, 1, 'free-chase']));
+    vi.mocked(playRace).mockImplementation((o) =>
+      fakeRecord(2, { seed: o.seed, course: o.course ?? 'slice', persona: o.persona }),
+    );
+    runStudyRace({ ...job, mode: 'free-chase' });
+    expect(playRace).toHaveBeenLastCalledWith(expect.objectContaining({ leaderFree: true }));
+    expect(renderStudy([])).toContain('Free + chase');
+    expect(parseStudyArgs(['--mini', 'true', '--out', 'x'])).toMatchObject({ mini: true });
   });
   it('uses the existing override and restores it even on failure', () => {
     const saved = JSON.stringify(GAME);
@@ -109,7 +122,7 @@ describe('leader rule study', () => {
     );
     const rows = studyJobs(1, 1, 1).map((j) => ({ ...runStudyRace(j), ...j }));
     const file = { version: 1 as const, fingerprint: 'test', seeds: 1, shard: 1, shards: 1, rows };
-    expect(mergeStudy([file])).toHaveLength(512);
+    expect(mergeStudy([file])).toHaveLength(768);
     expect(() => mergeStudy([file, file])).toThrow();
     expect(() => mergeStudy([{ ...file, rows: rows.slice(1) }])).toThrow();
     expect(() => mergeStudy([file, { ...file, fingerprint: 'other' }])).toThrow();

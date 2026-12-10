@@ -1,6 +1,7 @@
 import { TUNING } from '../sim';
 import { anchor, nearestLap, occurrences, type CourseDefinition } from '../track/course';
 import type { Track } from '../track/types';
+import { courseRules } from './courseRules';
 import { GAME } from './config';
 import type { CupView } from '../render/view';
 import type { Pickup, Race, Rider } from './types';
@@ -18,7 +19,7 @@ export function cupBars(
   riders: readonly Rider[],
   course: CourseDefinition,
 ): (r: Rider, i: number) => CupBar | null {
-  const cupRule: number = GAME.pickups.leaderTakes;
+  const cupRule: number = courseRules(course).leaderTakes ?? GAME.pickups.leaderTakes;
   if (cupRule === 1) return () => null;
   let leading = -1;
   riders.forEach((r, i) => {

@@ -21,6 +21,7 @@ import { createPresenter, kitAccent } from './app/presenter';
 import { type Popup } from './app/raceEffects';
 import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
+import { parseLeaderFree } from './game/leaderFree';
 import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
 import { bestsKey, fieldPlan, parseField, riderCount } from './game/field';
@@ -105,6 +106,7 @@ const stage = must<HTMLElement>('#stage');
  * race panel and the results all follow it; balance has not been run on any size but the six.
  */
 const field = fieldPlan(parseField(params));
+const leaderFree = parseLeaderFree(params);
 const kits = kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
@@ -154,7 +156,9 @@ let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
-const bests = createBests(browserStore(bestsKey(field.length)));
+const bests = createBests(
+  browserStore(bestsKey(field.length) + (leaderFree ? '.leader-free' : '')),
+);
 const coursePick = createCoursePick(browserStore('winters-arcade.course'), featuredCourse());
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
 const flyby = parseFlyby(params);
@@ -213,6 +217,7 @@ const lapsOn = (id: CourseId): number => {
 
 const { world, readoutsPort, reactions } = createWorlds(
   {
+    leaderFree,
     kits: kits.map((kit) => cssColor(kit.jersey)),
     // The helmet is the trim that tells two allies apart on the race panel.
     trims: kits.map((kit) => cssColor(kit.helmet)),

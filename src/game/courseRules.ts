@@ -2,6 +2,8 @@ import { finishLine, lapLength, lapNumber, type CourseDefinition } from '../trac
 
 /** Optional compiler metadata. Legacy definitions retain their existing road-race behavior. */
 export interface CourseRules {
+  /** Race-local pickup override for the leader play-test. */
+  readonly leaderTakes?: 1;
   readonly shape?: 'loop' | 'out-and-back' | 'point-to-point';
   readonly kind?: 'road' | 'criterium';
 }

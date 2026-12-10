@@ -17,12 +17,12 @@ export const STUDY_WINDS = studyWinds();
 export interface StudyJob {
   course: RaceRecord['course'];
   wind: string;
-  mode: 1 | 2;
+  mode: 1 | 2 | 'free-chase';
   persona: RaceRecord['persona'];
   seed: number;
 }
 export type StudyArgs =
-  | { kind: 'run'; seeds: number; shard: number; shards: number; out: string }
+  | { kind: 'run'; seeds: number; shard: number; shards: number; out: string; mini?: boolean }
   | { kind: 'merge'; files: string[] }
   | { kind: 'benchmark' };
 const positive = (s: string | undefined): number => {
@@ -42,6 +42,7 @@ export function parseStudyArgs(args: string[]): StudyArgs {
     shard = 1,
     shards = 1,
     out = '';
+  let mini = false;
   const seen = new Set<string>();
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i]!,
@@ -49,7 +50,8 @@ export function parseStudyArgs(args: string[]): StudyArgs {
     if (seen.has(flag) || !value || value.startsWith('--'))
       throw Error(`Missing or repeated option: ${flag}`);
     seen.add(flag);
-    if (flag === '--out') out = value;
+    if (flag === '--mini' && value === 'true') mini = true;
+    else if (flag === '--out') out = value;
     else if (flag === '--seeds') seeds = positive(value);
     else if (flag === '--shard') {
       const parts = value.split('/');
@@ -60,15 +62,17 @@ export function parseStudyArgs(args: string[]): StudyArgs {
     } else throw Error(`Unknown option: ${flag}`);
   }
   if (!out) throw Error('--out is required');
-  return { kind: 'run', seeds, shard, shards, out };
+  return { kind: 'run', seeds, shard, shards, out, ...(mini && { mini }) };
 }
-export function studyJobs(seeds: number, shard: number, shards: number): StudyJob[] {
+export function studyJobs(seeds: number, shard: number, shards: number, mini = false): StudyJob[] {
   const jobs: StudyJob[] = [];
   for (let seed = shard; seed <= seeds; seed += shards)
-    for (const course of COURSE_IDS)
+    for (const course of mini ? (['slice', 'winters'] as const) : COURSE_IDS)
       for (const wind of STUDY_WINDS)
-        for (const mode of [2, 1] as const)
-          for (const persona of STUDY_PERSONAS)
+        for (const mode of [2, 1, 'free-chase'] as const)
+          for (const persona of mini
+            ? (['attacker', 'competent', 'first-timer'] as const)
+            : STUDY_PERSONAS)
             jobs.push({ seed, course, wind: wind.name, mode, persona });
   return jobs;
 }
@@ -214,8 +218,13 @@ export function runStudyRace(job: StudyJob): StudyRow {
   const wind = STUDY_WINDS.find((w) => w.name === job.wind);
   if (!wind) throw Error(`Unknown wind ${job.wind}`);
   const observer = createLeaderObserver();
-  const record = withLeaderRule(job.mode, () =>
-    playRace({ ...job, wind: wind.wind, onStep: observer.observe }),
+  const record = withLeaderRule(job.mode === 'free-chase' ? 1 : job.mode, () =>
+    playRace({
+      ...job,
+      ...(job.mode === 'free-chase' && { leaderFree: true }),
+      wind: wind.wind,
+      onStep: observer.observe,
+    }),
   );
   const observation = observer.result();
   const first = record.places[0],
@@ -241,6 +250,7 @@ export function runStudyRace(job: StudyJob): StudyRow {
 }
 export interface StudyFile {
   version: 1;
+  mini?: boolean;
   fingerprint: string;
   seeds: number;
   shard: number;
@@ -338,13 +348,14 @@ export function mergeStudy(files: StudyFile[]): StudyRow[] {
       f.version !== 1 ||
       f.fingerprint !== first.fingerprint ||
       f.seeds !== first.seeds ||
+      !!f.mini !== !!first.mini ||
       f.shards !== first.shards
     )
       throw Error('Incompatible study metadata');
     for (const n of [f.seeds, f.shard, f.shards]) positive(String(n));
     if (f.shard > f.shards || seen.has(f.shard)) throw Error('Invalid or duplicate shard');
     seen.add(f.shard);
-    const expected = new Set(studyJobs(f.seeds, f.shard, f.shards).map(key));
+    const expected = new Set(studyJobs(f.seeds, f.shard, f.shards, f.mini).map(key));
     for (const row of f.rows) {
       if (!expected.delete(key(row))) throw Error('Unexpected or duplicate race');
       validateRow(row);
@@ -362,11 +373,13 @@ const percent = (xs: StudyRow[], test: (r: StudyRow) => boolean) =>
     : 'not run';
 export function renderStudy(rows: StudyRow[]): string {
   return COURSE_IDS.map((course) => {
-    const arms = [2, 1].map((mode) => rows.filter((r) => r.course === course && r.mode === mode));
+    const arms = [2, 1, 'free-chase'].map((mode) =>
+      rows.filter((r) => r.course === course && r.mode === mode),
+    );
     const text = [
       `\n${course}${COURSES_WITH_TARGETS.includes(course) ? '' : ' — targets not calibrated for this course; reference comparisons only'}`,
-      '| Metric | Mode 2 shipped | Mode 1 off | Target / status |',
-      '| --- | --- | --- | --- |',
+      '| Metric | Mode 2 shipped | Mode 1 off | Free + chase | Target / status |',
+      '| --- | --- | --- | --- | --- |',
     ];
     const add = (name: string, values: string[], target = 'No matching target — INFO') =>
       text.push(`| ${name} | ${values.join(' | ')} | ${target} |`);
