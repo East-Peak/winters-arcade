@@ -952,35 +952,46 @@
   }
 }
 
-/* Opt-in cue sits on the road sightline, just below the complete top HUD. */
+/* Gamble: one wordless eye; only lesson and line feedback occupy the road view. */
 .wr-ref-status {
   position: absolute;
-  top: calc(var(--wr-road-top) + var(--wr-road-h) + 35px);
-  left: calc(50% - 124px);
-  width: 248px;
-  height: 72px;
-  padding: 5px 12px;
-  border: 3px solid currentColor;
-  border-radius: 36px;
+  inset: 0;
+  pointer-events: none;
+}
+.wr-ref-eye {
+  position: absolute;
+  color: #918a98;
   background: #19151e;
-  color: #54eea2;
+  border-radius: 50%;
+}
+/* Widen by the eye's gutter so rider names keep their existing label space. */
+#stage:not(.touch) .wr-root:has(.wr-ref-status:not([hidden])) .wr-radar {
+  width: 288px;
+}
+/* The eye ends at lane + 28px; labels begin 10px beyond it. */
+#stage:not(.touch) .wr-root:has(.wr-ref-status:not([hidden])) .wr-labels {
+  left: calc(var(--wr-lane-w) + 38px);
+}
+.wr-ref-eye[data-state='APPROACHING'] {
+  color: #ffbf36;
+}
+.wr-ref-eye[data-state='WATCHING'] {
+  color: #ff3344;
+}
+.wr-ref-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wr-ref-feedback {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   text-align: center;
-  white-space: nowrap;
-  box-shadow: 0 3px 0 #19151e;
-}
-.wr-ref-heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 28px;
-  font: 700 20px/24px var(--text);
-}
-.wr-ref-status svg {
-  flex: 0 0 auto;
-}
-.wr-ref-motion {
-  font: 700 12px/14px var(--text);
+  width: max-content;
+  max-width: calc(100% - 32px);
 }
 .wr-ref-lesson {
   display: block;
@@ -988,121 +999,41 @@
   color: var(--paper);
 }
 .wr-ref-line {
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  white-space: normal;
-  position: absolute;
-  top: calc(100% + 5px);
-  left: 50%;
-  transform: translateX(-50%);
   padding: 2px 8px;
   border-radius: 10px;
   background: #19151e;
+  color: #ff3344;
   font: 700 11px/14px var(--text);
 }
-.wr-ref-status[data-state='APPROACHING'] {
-  color: #ffbf36;
-  border-style: dashed;
+/* Reserve the top bar's right edge for the compact eye, including landscape. */
+.touch .wr-root:has(.wr-ref-status:not([hidden])) .wr-road {
+  padding-right: 44px;
 }
-.wr-ref-status[data-state='WATCHING'] {
-  color: #ff3344;
-  border-width: 4px;
-}
-.wr-ref-status[data-pulse='a'] {
-  animation: ref-cue-a 280ms ease-out;
-}
-.wr-ref-status[data-pulse='b'] {
-  animation: ref-cue-b 280ms ease-out;
-}
-@keyframes ref-cue-a {
-  from {
-    transform: scale(1.06);
+/* Portrait's narrow rail starts below lesson/warning text only while that text is up. */
+@media (orientation: portrait) {
+  .touch .wr-root:has(.wr-ref-status:not([hidden]) .wr-ref-feedback > :not([hidden])) .wr-radar {
+    top: calc(var(--hud-below) + 36px);
   }
-  to {
-    transform: scale(1);
-  }
-}
-@keyframes ref-cue-b {
-  from {
-    transform: scale(1.06);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-.touch .wr-ref-status {
-  top: var(--hud-below);
-  left: calc(50% - 96px);
-  width: 192px;
-  height: 56px;
-  padding: 2px 8px;
-}
-.touch .wr-ref-heading {
-  height: 22px;
-  gap: 5px;
-  font-size: 18px;
-  line-height: 22px;
-}
-.touch .wr-ref-status svg {
-  width: 30px;
-  height: 22px;
-}
-.touch .wr-ref-motion {
-  font-size: 10px;
-  line-height: 12px;
-}
-.touch .wr-ref-lesson {
-  font-size: 9px;
-  line-height: 10px;
 }
 .touch:has(.wr-ref-status:not([hidden])) .wr-card {
-  top: calc(var(--hud-below) + var(--hud-chip, 0px) + 132px);
+  top: calc(var(--hud-below) + var(--hud-chip, 0px) + 76px);
 }
-@media (orientation: portrait) {
-  .touch .wr-root:has(.wr-ref-status:not([hidden])) .wr-radar {
-    top: calc(var(--hud-below) + 62px);
-  }
-  .touch:has(.wr-ref-status:not([hidden])) .popups {
-    top: calc(var(--hud-below) + var(--hud-chip, 0px) + 82px);
-  }
+.touch:has(.wr-ref-status:not([hidden])) .popups {
+  top: calc(var(--hud-below) + var(--hud-chip, 0px) + 42px);
 }
-@media (prefers-reduced-motion: reduce) {
-  .wr-ref-status[data-pulse] {
-    animation: none;
-  }
-}
-
-/* Keep transient desktop calls below the persistent road cue and its line feedback. */
 #stage:not(.touch):has(.wr-ref-status:not([hidden])) .wr-card {
-  top: calc(var(--ref-cue-bottom, 233px) + 28px);
+  top: calc(var(--ref-cue-bottom, 203px) + 12px);
 }
 #stage:not(.touch):has(.wr-ref-status:not([hidden])) .popups {
-  top: calc(var(--ref-cue-bottom, 233px) + 76px);
+  top: calc(var(--ref-cue-bottom, 203px) + 60px);
 }
 #stage:not(.touch):has(.wr-ref-status:not([hidden])) .bubble {
-  top: max(30%, calc(var(--ref-cue-bottom, 233px) + 150px));
+  top: max(30%, calc(var(--ref-cue-bottom, 203px) + 134px));
 }
 .touch:has(.wr-ref-status:not([hidden])) .bubble {
-  top: calc(var(--ref-cue-bottom, 178px) + 28px);
+  top: calc(var(--ref-cue-bottom, 162px) + 12px);
 }
-/* On a phone the ref's speech owns the message area while it is up. */
 .touch:has(.wr-ref-status:not([hidden])):has(.bubble:not([hidden])) .popups,
 .touch:has(.wr-ref-status:not([hidden])):has(.bubble:not([hidden])) .wr-card {
   visibility: hidden;
-}
-
-.wr-ref-boxed {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  font: 700 12px/16px var(--text);
-  color: var(--paper);
-  border-left: 1px solid currentColor;
-  padding-left: 10px;
-}
-.wr-is-boxed .wr-ref-heading,
-.wr-is-boxed .wr-ref-motion,
-.wr-is-boxed .wr-ref-lesson {
-  margin-right: 94px;
 }

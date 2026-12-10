@@ -4,54 +4,49 @@ import { refLayout } from './refLayout';
 import { svg } from './svg';
 
 export interface RefStatus extends RefCue {
-  readonly boxedIn?: boolean;
   readonly over: boolean;
   readonly busted: boolean;
   readonly lesson: boolean;
 }
 
-/** Separate from radar labels: remains visible when the compact rail hides its chips. */
+/** One wordless eye follows the moto; compact phones keep it at the top bar's edge. */
 export function createRefStatus() {
-  const eye = svg('svg', { viewBox: '0 0 24 16', width: 40, height: 28, 'aria-hidden': 'true' });
+  const eye = svg('svg', {
+    viewBox: '0 0 24 16',
+    width: 24,
+    height: 24,
+    'aria-hidden': 'true',
+    class: 'wr-ref-eye',
+  });
   const lid = svg('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': 2 });
-  const pupil = svg('circle', { cx: 12, cy: 8, r: 3, fill: 'currentColor' });
+  const pupil = svg('circle', { cx: 12, cy: 8, r: 0, fill: 'currentColor' });
   eye.append(lid, pupil);
-  const state = el('b');
-  const heading = el('div', 'wr-ref-heading', state);
-  heading.prepend(eye);
-  const motion = el('div', 'wr-ref-motion');
+  // The radar is decorative. Keep its accessible equivalent outside that hidden subtree.
+  const accessible = el('span', 'wr-ref-accessible');
+  accessible.setAttribute('role', 'img');
   const lesson = el('small', 'wr-ref-lesson', 'FREE LESSON');
   const line = el('div', 'wr-ref-line');
-  const boxed = el('b', 'wr-ref-boxed', 'BOXED IN');
-  boxed.hidden = true;
-  const root = el('div', 'plate wr-ref-status', heading, motion, lesson, line, boxed);
+  const feedback = el('div', 'wr-ref-feedback', lesson, line);
+  const root = el('div', 'wr-ref-status', eye, accessible, feedback);
   root.hidden = true;
+  eye.style.display = 'none';
   let last = '';
   let observer: ResizeObserver | undefined;
   const layout = () => {
     const stage = root.closest<HTMLElement>('#stage');
     if (!stage) return;
-    const bounds = stage.getBoundingClientRect();
     const compact = stage.classList.contains('touch');
-    const bar = stage.querySelector(compact ? '.wr-road' : '.hud-effort');
-    if (!bar) return;
-    const box = refLayout(
-      bounds.width,
-      compact,
-      bar.getBoundingClientRect().bottom - bounds.top,
-      !boxed.hidden,
-    );
-    stage.style.setProperty('--ref-cue-bottom', `${box.top + box.height}px`);
-    for (const [key, value] of Object.entries(box)) root.style.setProperty(key, `${value}px`);
-  };
-  const watchLayout = () => {
-    if (observer || typeof ResizeObserver === 'undefined') return;
-    const stage = root.closest<HTMLElement>('#stage');
-    if (!stage) return;
-    observer = new ResizeObserver(layout);
-    observer.observe(stage);
-    stage.querySelectorAll('.wr-road, .hud-effort').forEach((bar) => observer!.observe(bar));
-    layout();
+    const parent = compact ? root : stage.querySelector('.wr-moto');
+    if (parent && eye.parentElement !== parent) parent.append(eye);
+    const bounds = stage.getBoundingClientRect();
+    const bar = stage.querySelector(compact ? '.wr-road' : '.hud-effort')?.getBoundingClientRect();
+    const bottom = bar ? bar.bottom - bounds.top : 0;
+    const box = refLayout(bar ? bar.right - bounds.left : bounds.width, compact, bottom);
+    for (const [key, value] of Object.entries(box)) eye.style.setProperty(key, `${value}px`);
+    eye.setAttribute('width', String(box.width));
+    eye.setAttribute('height', String(box.height));
+    feedback.style.top = `${bottom + 6}px`;
+    stage.style.setProperty('--ref-cue-bottom', `${bottom + 46}px`);
   };
   return {
     root,
@@ -59,33 +54,44 @@ export function createRefStatus() {
       observer?.disconnect();
     },
     update(cue?: RefStatus) {
-      const key = cue ? JSON.stringify(cue) : '';
+      const key = cue
+        ? JSON.stringify([cue, root.closest('#stage')?.classList.contains('touch')])
+        : '';
       if (key === last) return;
       last = key;
       root.hidden = !cue;
+      eye.style.display = cue ? '' : 'none';
       if (!cue) return;
-      boxed.hidden = !cue.boxedIn;
-      root.classList.toggle('wr-is-boxed', !!cue.boxedIn);
-      watchLayout();
-      layout();
-      const changed = root.dataset.state !== cue.state;
-      if (changed) {
-        root.dataset.pulse = root.dataset.pulse === 'a' ? 'b' : 'a';
-        lid.setAttribute(
-          'd',
-          cue.state === 'WATCHING'
-            ? 'M1 8Q12 -5 23 8Q12 21 1 8Z'
-            : cue.state === 'APPROACHING'
-              ? 'M1 8Q12 1 23 8Q12 15 1 8Z'
-              : 'M1 6Q12 18 23 6M3 15L21 1',
-        );
-        pupil.style.display = cue.state === 'CLEAR' ? 'none' : '';
-        pupil.setAttribute('r', cue.state === 'WATCHING' ? '4' : '2');
+      if (!observer && typeof ResizeObserver !== 'undefined') {
+        const stage = root.closest<HTMLElement>('#stage');
+        if (stage) {
+          observer = new ResizeObserver(layout);
+          observer.observe(stage);
+          stage.querySelectorAll('.wr-road, .hud-effort').forEach((bar) => observer!.observe(bar));
+        }
       }
-      root.dataset.state = cue.state;
-      root.dataset.over = String(cue.over);
-      state.textContent = cue.state;
-      motion.textContent = `${cue.direction === 'AHEAD' ? '↑' : '↓'} ${cue.direction} · ${cue.motion}`;
+      layout();
+      eye.dataset.state = cue.state;
+      accessible.setAttribute(
+        'aria-label',
+        cue.state === 'WATCHING'
+          ? 'Referee watching'
+          : cue.state === 'APPROACHING'
+            ? 'Referee approaching'
+            : 'Referee not watching',
+      );
+      lid.setAttribute(
+        'd',
+        cue.state === 'WATCHING'
+          ? 'M1 8Q12 -5 23 8Q12 21 1 8Z'
+          : cue.state === 'APPROACHING'
+            ? 'M1 8Q12 1 23 8Q12 15 1 8Z'
+            : 'M1 6Q12 18 23 6',
+      );
+      pupil.setAttribute(
+        'r',
+        cue.state === 'WATCHING' ? '4' : cue.state === 'APPROACHING' ? '2' : '0',
+      );
       line.textContent = cue.busted
         ? 'BUST · CENTER LINE'
         : cue.over

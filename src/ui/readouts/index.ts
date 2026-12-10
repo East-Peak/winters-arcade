@@ -79,13 +79,14 @@ export function createReadouts(options: ReadoutsOptions): Readouts {
   const card = createCard(track.course.labels.card);
 
   const root = el('div', 'wr-root', radar.root, road.root, map.root, card.root, ref.root);
-  root.setAttribute('aria-hidden', 'true');
+  for (const part of [radar.root, road.root, map.root, card.root])
+    part.setAttribute('aria-hidden', 'true');
 
   return {
     root,
     update({ readout, situation, time, marks, primeCall, boosts, tactic, refStatus }) {
       ref.update(refStatus);
-      radar.update(situation, readout.riders, time, tactic);
+      radar.update(situation, readout.riders, time, tactic, !!refStatus);
       road.update(readout, time, { marks, primeCall, boosts });
       map.update(readout, marks);
     },

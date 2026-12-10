@@ -35,6 +35,7 @@ export interface Radar {
     riders: readonly RiderReadout[],
     time: number,
     tactic?: Tactic | null,
+    wordlessRef?: boolean,
   ): void;
   reset(): void;
   /** Stops watching the lane's size. The layer is otherwise meant to live as long as the page. */
@@ -258,7 +259,7 @@ export function createRadar(
 
   return {
     root,
-    update(situation, riders, time, tactic) {
+    update(situation, riders, time, tactic, wordlessRef = false) {
       for (const r of riders) history.record(r.kit, time, r.gap);
       if (tactics) tacticLine.set(tactic);
       const known = new Map(riders.map((r) => [r.kit, r]));
@@ -328,7 +329,9 @@ export function createRadar(
         const g = layout.groups[e.groupIndex];
         return g ? (g.y / 100) * laneH + g.k * pitchPx : (YOU_Y / 100) * laneH;
       };
-      const full = ladderEntries(situation.groups, riders, history.trend);
+      const full = ladderEntries(situation.groups, riders, history.trend).filter(
+        (entry) => !wordlessRef || entry.kind !== 'ref',
+      );
       const entries = compact ? phoneEntries(full) : full;
       const inputs: LabelInput[] = entries.map((e) => ({
         key: e.key,

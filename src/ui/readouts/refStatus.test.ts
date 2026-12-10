@@ -1,76 +1,66 @@
 // @vitest-environment jsdom
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
+import { refDisplay } from '../../app/refDisplay';
 import { createRefStatus } from './refStatus';
-it('keeps all cue words outside the compact radar labels, with instant paint and cause feedback', () => {
-  const view = createRefStatus();
-  expect(view.root.hidden).toBe(true);
-  view.update({
-    state: 'APPROACHING',
-    direction: 'AHEAD',
-    motion: 'CLOSING',
-    over: true,
-    busted: false,
-    lesson: false,
-  });
-  expect(view.root.textContent).toContain('APPROACHING');
-  expect(view.root.textContent).toContain('AHEAD · CLOSING');
-  expect(view.root.textContent).toContain("DON'T CROSS THE CENTER LINE");
-  expect(view.root.querySelector('svg')).not.toBeNull();
-  view.update({
-    state: 'WATCHING',
-    direction: 'BEHIND',
-    motion: 'RECEDING',
-    over: false,
-    busted: true,
-    lesson: false,
-  });
-  expect(view.root.textContent).toContain('BUST · CENTER LINE');
-  view.update(undefined);
-  expect(view.root.hidden).toBe(true);
-});
 
-it('uses distinct eye shapes, arrows, and a separate lesson sub-label', () => {
+afterEach(() => {
+  document.body.replaceChildren();
+});
+const cue = {
+  direction: 'AHEAD',
+  motion: 'CLOSING',
+  over: false,
+  busted: false,
+  lesson: false,
+} as const;
+it.each([
+  [15, 0, 'WATCHING', 'Referee watching', '4'],
+  [16, -0.5, 'APPROACHING', 'Referee approaching', '2'],
+  [16.01, -0.5, 'CLEAR', 'Referee not watching', '0'],
+] as const)(
+  'maps sight at %s to a wordless eye and accessible label',
+  (offset, velocity, state, label, radius) => {
+    const view = createRefStatus();
+    view.update({ ...cue, ...refDisplay('gamble', offset, velocity, 1, 400)! });
+    expect(view.root.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(label);
+    expect(view.root.querySelector('svg')?.getAttribute('data-state')).toBe(state);
+    expect(view.root.querySelector('circle')?.getAttribute('r')).toBe(radius);
+    expect(view.root.textContent).not.toMatch(
+      /CLEAR|APPROACHING|WATCHING|AHEAD|BEHIND|CLOSING|RECEDING|BOXED IN/,
+    );
+  },
+);
+it('uses three shapes and retains only warning, bust and lesson text', () => {
   const view = createRefStatus();
-  const shapes = new Set<string | null>();
+  const shapes = new Set();
   for (const state of ['CLEAR', 'APPROACHING', 'WATCHING'] as const) {
-    view.update({
-      state,
-      direction: 'AHEAD',
-      motion: 'CLOSING',
-      over: false,
-      busted: false,
-      lesson: true,
-    });
-    shapes.add(view.root.querySelector('path')!.getAttribute('d'));
-    expect(view.root.textContent).toContain('↑ AHEAD · CLOSING');
-    expect(view.root.querySelector('.wr-ref-lesson')?.textContent).toBe('FREE LESSON');
+    view.update({ ...cue, state, over: true, lesson: true });
+    shapes.add(view.root.querySelector('path')?.getAttribute('d'));
+    expect(view.root.textContent).toBe("FREE LESSONDON'T CROSS THE CENTER LINE");
   }
   expect(shapes.size).toBe(3);
-  view.update({
-    state: 'CLEAR',
-    direction: 'BEHIND',
-    motion: 'RECEDING',
-    over: false,
-    busted: false,
-    lesson: false,
-  });
-  expect(view.root.textContent).toContain('↓ BEHIND · RECEDING');
+  view.update({ ...cue, state: 'WATCHING', busted: true });
+  expect(view.root.querySelector('.wr-ref-line')?.textContent).toBe('BUST · CENTER LINE');
   expect(view.root.querySelector<HTMLElement>('.wr-ref-lesson')?.hidden).toBe(true);
+  view.update();
+  expect(view.root.hidden).toBe(true);
 });
-it('shows a separate BOXED IN label only while boxed, leaving the ref text intact', () => {
-  const view = createRefStatus();
-  const cue = {
-    state: 'CLEAR',
-    direction: 'AHEAD',
-    motion: 'RECEDING',
-    over: false,
-    busted: false,
-    lesson: false,
-  } as const;
-  view.update({ ...cue, boxedIn: true });
-  expect(view.root.querySelector<HTMLElement>('.wr-ref-boxed')?.hidden).toBe(false);
-  expect(view.root.querySelector('.wr-ref-boxed')?.textContent).toBe('BOXED IN');
-  expect(view.root.textContent).toContain('CLEAR');
-  view.update(cue);
-  expect(view.root.querySelector<HTMLElement>('.wr-ref-boxed')?.hidden).toBe(true);
-});
+it.each([false, true])(
+  'places one eye beside the moto or in the phone top bar (compact=%s)',
+  (compact) => {
+    const stage = document.createElement('div');
+    stage.id = 'stage';
+    stage.classList.toggle('touch', compact);
+    stage.innerHTML =
+      '<div class="wr-moto"></div><div class="wr-road"></div><div class="hud-effort"></div>';
+    const view = createRefStatus();
+    stage.append(view.root);
+    document.body.append(stage);
+    view.update({ ...cue, state: 'WATCHING' });
+    const eye = stage.querySelector('svg')!;
+    expect(eye.parentElement).toBe(compact ? view.root : stage.querySelector('.wr-moto'));
+    expect(eye.getAttribute('width')).toBe(compact ? '28' : '24');
+    view.update();
+    expect(eye.style.display).toBe('none');
+  },
+);
