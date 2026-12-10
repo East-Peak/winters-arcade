@@ -1060,6 +1060,29 @@ export function planRoadside(
     );
     c.out.splice(0, c.out.length, ...kept);
   }
+  // A small race crew, derived only in render code. Keep the entire arm/flag sweep
+  // beyond the asphalt, and use the outside of the three strongest real corners.
+  const crew = (role: string, s: number, side: Side, along = false): void => {
+    const keepOut = c.avoid.filter(
+      (a) => s >= a.from && s <= a.to && (a.side === 0 || a.side === side),
+    );
+    put(
+      c,
+      `official:${role}`,
+      s,
+      side,
+      Math.max(6.5, shoulderAt(table, s).out + 3, ...keepOut.map((a) => a.within + 3)),
+      along ? yawAlong : yawToRoad,
+      { free: true, reach: 1.5 },
+    );
+  };
+  for (const finish of pieces(track.course, 'finish')) {
+    crew('judge', finish.at, -1);
+    crew('referee', finish.at - 12, -1, true);
+  }
+  for (const feed of pieces(track.course, 'feed')) crew('marshal', feed.start, -1);
+  for (const bend of findBends(track, 0, track.length, 3, 250))
+    crew('marshal', bend.peak, bend.turn === 1 ? -1 : 1);
   const frontage = registeredLook(track.course.id)?.frontage;
   if (urbanStyle(track.course) || frontage) {
     const args = [urbanStyle(track.course), urbanCorners(track.course.id), PERSON_SCALE] as const;

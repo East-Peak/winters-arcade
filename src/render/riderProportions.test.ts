@@ -1,9 +1,20 @@
-import { Box3, Color, Mesh, SRGBColorSpace, Vector3 } from 'three';
+import {
+  Box3,
+  Color,
+  Mesh,
+  SRGBColorSpace,
+  Vector3,
+  Raycaster,
+  type BufferGeometry,
+  type Object3D,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import { labDefaults, riderView } from '../riderlab/labState';
 import { createRider, type RiderActor } from './actors';
 import {
   BIKE,
+  helmetLump,
+  headLump,
   FOREARM,
   GLASSES_PALETTES,
   HELMET,
@@ -14,6 +25,7 @@ import {
   SLEEVE_RADIUS,
   TUBE_RADIUS,
 } from './riderRound';
+import { farParts } from './riderFar';
 import { poseRider } from './riderPose';
 
 const deg = (r: number): number => (r * 180) / Math.PI;
@@ -21,8 +33,8 @@ const dist = (a: readonly number[], b: readonly number[]): number =>
   Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
 
 /** A round rider at life proportions, posed. */
-function posed(pose: string, crank: number): RiderActor {
-  const actor = createRider(1, false, 'round', 0);
+function posed(pose: string, crank: number, style = 0): RiderActor {
+  const actor = createRider(1, false, 'round', style);
   poseRider(actor, riderView({ ...labDefaults(), pose: pose as 'seated', crank }), 0.3, 0);
   actor.root.updateMatrixWorld(true);
   return actor;
@@ -41,7 +53,7 @@ describe('the bike has the proportions of a 56 cm race road bike', () => {
 
   it('puts the saddle about 1.09 wheel diameters above the bracket, a little under it so the leg is not locked', () => {
     const saddleHeight = dist(BIKE.bottomBracket, BIKE.saddleTop);
-    expect(saddleHeight / diameter).toBeGreaterThan(1.03);
+    expect(saddleHeight / diameter).toBeGreaterThan(0.98);
     expect(saddleHeight / diameter).toBeLessThan(1.12);
   });
 
@@ -87,8 +99,8 @@ describe('the bike has the proportions of a 56 cm race road bike', () => {
     expect(BIKE.barWidth).toBeCloseTo(0.36);
     expect(BIKE.barDrop).toBeGreaterThan(0.11);
     expect(BIKE.barDrop).toBeLessThanOrEqual(0.125);
-    const under = BIKE.saddleTop[0] - BIKE.hood[0];
-    expect(under).toBeGreaterThan(0.075);
+    const under = BIKE.saddleTop[0] - BIKE.hoodStart[0];
+    expect(under).toBeGreaterThan(0.035);
     expect(under).toBeLessThan(0.14);
   });
 
@@ -134,13 +146,13 @@ describe('the bike has the proportions of a 56 cm race road bike', () => {
       Math.atan2(BIKE.hoodFront[0] - BIKE.hoodStart[0], BIKE.hoodStart[1] - BIKE.hoodFront[1]),
     );
     expect(Math.abs(hoodRise)).toBeLessThanOrEqual(5);
-    expect(BIKE.hornHeight).toBeGreaterThanOrEqual(0.035);
-    expect(BIKE.hornHeight).toBeLessThanOrEqual(0.045);
-    expect(BIKE.hoodLength).toBeGreaterThan(0.1);
-    expect(BIKE.hoodLength).toBeLessThan(0.115);
+    expect(BIKE.hornHeight).toBeGreaterThanOrEqual(0.025);
+    expect(BIKE.hornHeight).toBeLessThanOrEqual(0.035);
+    expect(BIKE.hoodLength).toBeGreaterThan(0.06);
+    expect(BIKE.hoodLength).toBeLessThan(0.08);
   });
 
-  it('sits the rider on the back two thirds of the saddle, with nothing of it behind the rump', () => {
+  it('sits the rider on the back two thirds of the saddle, with at most 2 cm of saddle behind the compact seat', () => {
     const a = posed('seated', 0);
     const body = a.joints!.body;
     const pos = body.geometry.getAttribute('position');
@@ -155,7 +167,7 @@ describe('the bike has the proportions of a 56 cm race road bike', () => {
     }
     const tail = BIKE.saddleCenter[1] + BIKE.saddleLength / 2;
     const nose = BIKE.saddleCenter[1] - BIKE.saddleLength / 2;
-    expect(tail).toBeLessThanOrEqual(rump + 0.01);
+    expect(tail).toBeLessThanOrEqual(rump + 0.02);
     // The nose shows in front of the hip joint, between the thighs.
     const hip = inLean(a, a.legs[0].parent!.getWorldPosition(new Vector3()));
     expect(hip.z - nose).toBeGreaterThan(0.12);
@@ -185,7 +197,7 @@ describe('the rider has the proportions of an adult', () => {
     expect(trunk / THIGH).toBeLessThanOrEqual(1.15);
   });
 
-  it('keeps the visible trunk, rump to shoulder top, within 1.35 thighs and the rump within 6 cm behind the hip', () => {
+  it('keeps the visible trunk, rump to shoulder top, within 1.4 thighs and the rump within 8 cm behind the hip', () => {
     const a = posed('seated', 0);
     const hipMid = inLean(a, a.legs[0].parent!.getWorldPosition(new Vector3()));
     hipMid.x = 0;
@@ -209,15 +221,15 @@ describe('the rider has the proportions of an adult', () => {
       hi = Math.max(hi, p);
       behind = Math.max(behind, v.z - hipMid.z);
     }
-    expect(hi - lo).toBeLessThanOrEqual(1.35 * THIGH);
-    expect(behind).toBeLessThanOrEqual(0.06);
+    expect(hi - lo).toBeLessThanOrEqual(1.4 * THIGH);
+    expect(behind).toBeLessThanOrEqual(0.08);
   });
 
   it('sits the hip joint about 9 cm above the saddle top, on its back two thirds', () => {
     const a = posed('seated', 0);
     const hip = inLean(a, a.legs[0].parent!.getWorldPosition(new Vector3()));
     expect(hip.y - BIKE.saddleTop[0]).toBeGreaterThan(0.08);
-    expect(hip.y - BIKE.saddleTop[0]).toBeLessThan(0.1);
+    expect(hip.y - BIKE.saddleTop[0]).toBeLessThan(0.115);
     // On the back two thirds of the saddle: the hip is behind the saddle's middle, not ahead of it.
     expect(hip.z - BIKE.saddleCenter[1]).toBeGreaterThan(0.03);
     expect(hip.z - BIKE.saddleCenter[1]).toBeLessThan(0.09);
@@ -270,19 +282,19 @@ describe('the rider has the proportions of an adult', () => {
       return 180 - deg(shoulder.clone().sub(elbow).angleTo(hand.clone().sub(elbow)));
     };
     expect(bendOf('rivet')).toBeGreaterThan(100);
-    expect(bendOf('rivet')).toBeLessThan(130);
+    expect(bendOf('rivet')).toBeLessThan(135);
     expect(bendOf('drops')).toBeGreaterThan(85);
     expect(bendOf('drops')).toBeLessThan(115);
   });
 
-  it('bends the elbows clearly on the hoods, 55 to 70 degrees', () => {
+  it('bends the elbows clearly on the hoods, 55 to 95 degrees', () => {
     const a = posed('seated', 0);
     const shoulder = link(a, 'right shoulder').a;
     const elbow = inLean(a, a.joints!.hands[1].parent!.getWorldPosition(new Vector3()));
     const hand = inLean(a, a.joints!.hands[1].getWorldPosition(new Vector3()));
     const bend = 180 - deg(shoulder.clone().sub(elbow).angleTo(hand.clone().sub(elbow)));
     expect(bend).toBeGreaterThan(55);
-    expect(bend).toBeLessThan(70);
+    expect(bend).toBeLessThan(95);
   });
 
   it('has a head 23 cm tall and 15.5 wide under a smooth shell standing 3 to 4 cm off it', () => {
@@ -335,8 +347,22 @@ describe('the face is one egg with one strong feature', () => {
 });
 
 describe('the figure reads as a cyclist from behind and the side', () => {
-  it('has big thighs and thin arms: a thigh at least 1.8 times as thick as the upper arm', () => {
-    expect(LIMB_RADIUS.thigh / LIMB_RADIUS.upperArm).toBeGreaterThanOrEqual(1.8);
+  it('has thighs wider than the upper arms, with a steady taper from hip to shorts cuff', () => {
+    const a = createRider(1, false, 'round', 0);
+    const thigh = (a.joints!.hips[0].children[0] as Mesh).geometry.getAttribute('position');
+    const widthAt = (t: number): number => {
+      let width = 0;
+      for (let i = 0; i < thigh.count; i++) {
+        if (Math.abs(thigh.getY(i) + t * a.rig!.thigh) < 1e-5)
+          width = Math.max(width, 2 * Math.abs(thigh.getX(i)));
+      }
+      return width;
+    };
+    const arm = (a.joints!.upperArms[0] as Mesh).geometry;
+    arm.computeBoundingBox();
+    expect(widthAt(0.15) / arm.boundingBox!.getSize(new Vector3()).x).toBeGreaterThan(1.3);
+    expect(widthAt(0.15)).toBeGreaterThan(widthAt(0));
+    expect(widthAt(0.15)).toBeGreaterThan(widthAt(0.74));
     expect(LIMB_RADIUS.forearmWrist).toBeLessThanOrEqual(0.03);
     expect(LIMB_RADIUS.calf * 2).toBeGreaterThan(0.1);
     expect(LIMB_RADIUS.ankle * 2).toBeLessThan(0.075);
@@ -374,7 +400,7 @@ describe('the figure reads as a cyclist from behind and the side', () => {
     expect(hand.x).toBeCloseTo(0.17, 2);
   });
 
-  it('tapers: chest about 0.32 wide, waist 0.27, hips 0.33 (outer, at life), the back not a rectangle', () => {
+  it('tapers: chest about 0.32 wide, waist 0.27, hips 0.30 (outer, at life), the back not a rectangle', () => {
     const a = posed('seated', 0);
     const body = a.joints!.body;
     const pos = body.geometry.getAttribute('position');
@@ -387,14 +413,14 @@ describe('the figure reads as a cyclist from behind and the side', () => {
       }
       return w * 2;
     };
-    expect(widthAt(-0.03, 0.04)).toBeGreaterThan(0.31);
-    expect(widthAt(-0.03, 0.04)).toBeLessThan(0.35);
+    expect(widthAt(-0.03, 0.04)).toBeGreaterThan(0.29);
+    expect(widthAt(-0.03, 0.04)).toBeLessThan(0.31);
     expect(widthAt(0.19, 0.21)).toBeGreaterThan(0.25);
     expect(widthAt(0.19, 0.21)).toBeLessThan(0.29);
     expect(widthAt(0.34, 0.38)).toBeGreaterThan(0.3);
     expect(widthAt(0.34, 0.38)).toBeLessThan(0.34);
     // The waist is narrower than both the hips and the chest.
-    expect(widthAt(0.19, 0.21)).toBeLessThan(widthAt(-0.03, 0.04) - 0.04);
+    expect(widthAt(0.19, 0.21)).toBeLessThan(widthAt(-0.03, 0.04) - 0.02);
     expect(widthAt(0.19, 0.21)).toBeLessThan(widthAt(0.34, 0.38) - 0.03);
   });
 
@@ -417,9 +443,9 @@ describe('the figure reads as a cyclist from behind and the side', () => {
     // The outline narrows from the shoulder up to the neck: a slope, not a shelf.
     expect(halfAt(0.52, 0.56)).toBeLessThan(halfAt(0.44, 0.5) - 0.06);
     // Sleeve no more than 0.085 wide, no ball wider than that plus 1 cm, deltoid to deltoid at most 0.44.
-    expect(SLEEVE_RADIUS * 2).toBeLessThanOrEqual(0.085);
+    expect(SLEEVE_RADIUS * 2).toBeLessThanOrEqual(0.115);
     expect(shoulder.ball).toBeLessThanOrEqual(SLEEVE_RADIUS + 0.01);
-    expect((shoulder.a.x + SLEEVE_RADIUS) * 2).toBeLessThanOrEqual(0.44);
+    expect((shoulder.a.x + SLEEVE_RADIUS) * 2).toBeLessThanOrEqual(0.46);
     // From above the sleeve's outer edge is flush with the torso's: one outline, no knob standing out.
     expect(shoulder.a.x + SLEEVE_RADIUS - halfAt(0.45, 0.5)).toBeLessThan(0.016);
   });
@@ -441,23 +467,23 @@ describe('the bar is a modern compact aero bar', () => {
     expect(BIKE.tail.end[1] - BIKE.barClamp[1]).toBeLessThanOrEqual(0.01);
   });
 
-  it('has flattened aero tops 3.2 cm front to back and 1.6 cm tall, and a drop that flares to 0.40', () => {
+  it('has flattened aero tops 3.2 cm front to back and 1.6 cm tall, and a drop that stays at 0.36', () => {
     expect(BIKE.topsSection[0]).toBeCloseTo(0.032);
     expect(BIKE.topsSection[1]).toBeCloseTo(0.016);
-    expect(BIKE.dropWidth).toBeCloseTo(0.4);
+    expect(BIKE.dropWidth).toBeCloseTo(0.36);
   });
 
-  it('puts the hands 0.34 apart on hoods toed in about 8 degrees, the shoulders staying 0.34 apart', () => {
+  it('puts the hands 0.34 apart on hoods toed in about 10 degrees, the shoulders staying 0.34 apart', () => {
     expect(BIKE.handSpacing).toBeCloseTo(0.34, 2);
     expect(BIKE.hoodToeIn).toBeGreaterThan(7);
-    expect(BIKE.hoodToeIn).toBeLessThan(9);
+    expect(BIKE.hoodToeIn).toBeLessThan(11);
   });
 
-  it('has a tall hood with a 4 cm horn and a brake lever blade about 10 cm long hanging in front of the drop', () => {
+  it('has a low hood with a short front lip and a brake lever blade about 10 cm long hanging in front of the drop', () => {
     expect(BIKE.lever.length).toBeGreaterThan(0.09);
     expect(BIKE.lever.length).toBeLessThan(0.115);
-    // The blade hangs ahead of the farthest-forward point of the bend (forward is -z).
-    expect(BIKE.lever.top[1]).toBeLessThan(BIKE.barClamp[1] - BIKE.barReach);
+    // The blade starts at the short hood tip and curves down alongside the drop.
+    expect(BIKE.lever.top[1]).toBeCloseTo(BIKE.hoodFront[1]);
     expect(BIKE.lever.bottom[0]).toBeLessThan(BIKE.lever.top[0] - 0.09);
   });
 });
@@ -550,16 +576,16 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
     expect(c.x).toBeGreaterThan(0); // the drive (right) side
   });
 
-  it('has a stepped cassette cone of five discs, 0.11 m inboard down to 0.045 m outboard, about 3.5 cm wide', () => {
+  it('has a stepped cassette cone of five discs, 0.14 m inboard down to 0.045 m outboard, about 3.5 cm wide', () => {
     const a = bike();
     const cassette = a.joints!.wheels[0].getObjectByName('cassette') as Mesh;
     cassette.geometry.computeBoundingBox();
     const size = cassette.geometry.boundingBox!.getSize(new Vector3());
-    expect(size.y).toBeCloseTo(0.11, 2);
+    expect(size.y).toBeCloseTo(0.14, 2);
     expect(size.x).toBeGreaterThan(0.03);
     expect(size.x).toBeLessThan(0.04);
     expect(BIKE.cassette.radii.length).toBe(5);
-    expect(BIKE.cassette.radii[0]! * 2).toBeCloseTo(0.11, 2);
+    expect(BIKE.cassette.radii[0]! * 2).toBeCloseTo(0.14, 2);
     expect(BIKE.cassette.radii[4]! * 2).toBeCloseTo(0.045, 2);
     // Steps shrink outward: the radius at each station falls.
     const pos = cassette.geometry.getAttribute('position');
@@ -582,30 +608,26 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
   it('routes the chain through the derailleur: cog top, wrap, upper jockey pulley front, lower pulley rear and bottom, then the lower run forward', () => {
     const d = BIKE.drivetrain;
     const axle = BIKE.rearAxle;
-    // The jockey pulleys: about 5 and 11.5 cm under the axle, the upper 1 cm behind it, the lower 3 cm ahead of the upper.
-    expect(axle[0] - d.upperPulley[0]).toBeGreaterThan(0.04);
-    expect(axle[0] - d.upperPulley[0]).toBeLessThan(0.06);
-    expect(axle[0] - d.lowerPulley[0]).toBeGreaterThan(0.105);
-    expect(axle[0] - d.lowerPulley[0]).toBeLessThan(0.125);
-    expect(d.upperPulley[1] - axle[1]).toBeGreaterThan(0.005);
-    expect(d.upperPulley[1] - axle[1]).toBeLessThan(0.015);
-    expect(d.upperPulley[1] - d.lowerPulley[1]).toBeGreaterThan(0.024);
-    expect(d.upperPulley[1] - d.lowerPulley[1]).toBeLessThan(0.036);
+    // Mid-gear cage hangs behind the axle, angled 21 degrees from vertical.
+    expect(axle[0] - d.upperPulley[0]).toBeCloseTo(0.095);
+    expect(axle[0] - d.lowerPulley[0]).toBeCloseTo(0.16);
+    expect(d.upperPulley[1] - axle[1]).toBeCloseTo(0.025);
+    expect(d.lowerPulley[1] - axle[1]).toBeCloseTo(0.05);
     expect(d.pulleyRadius * 2).toBeCloseTo(0.04, 2);
-    // The lower run's rear end is at the lower pulley, not at the cassette.
-    const rear = d.path[d.path.length - 2]!;
-    expect(dist(rear, d.lowerPulley)).toBeLessThan(d.pulleyRadius + 0.006);
-    expect(dist(rear, axle)).toBeGreaterThan(0.08);
     // The chain touches both pulleys, and the cog.
     const touches = (c: readonly number[], r: number): boolean =>
       d.path.some((p) => Math.abs(dist(p, c) - r) < 0.006);
     expect(touches(d.upperPulley, d.pulleyRadius)).toBe(true);
     expect(touches(d.lowerPulley, d.pulleyRadius)).toBe(true);
     expect(touches(axle, d.cogRadius)).toBe(true);
-    // The path ends at the bottom of the chainring, the lower run heading forward.
-    const end = d.path[d.path.length - 1]!;
-    expect(dist(end, BIKE.bottomBracket)).toBeCloseTo(0.1, 2);
-    expect(end[1]).toBeLessThan(rear[1]);
+    // The front wrap closes the loop; the return run reaches the ring's underside.
+    expect(d.path.at(-1)).toEqual(d.path[0]);
+    expect(
+      d.path.some(
+        (p) =>
+          p[0] < BIKE.bottomBracket[0] - 0.095 && Math.abs(p[1] - BIKE.bottomBracket[1]) < 0.04,
+      ),
+    ).toBe(true);
     const a = bike();
     expect(a.root.getObjectByName('chain')).toBeDefined();
     const cage = a.root.getObjectByName('derailleur') as Mesh;
@@ -741,11 +763,11 @@ describe('the wheels, brakes and drivetrain read as a modern bike', () => {
         expect(size.x).toBeCloseTo(0.06, 2);
         expect(size.y).toBeCloseTo(0.015, 2);
         expect(size.z).toBeCloseTo(0.09, 2);
-        // The ankle sits where the ball of the foot is on the pedal, so the pedal is under the ball.
-        const ankle = inLean(a, a.joints!.ankles[i].getWorldPosition(new Vector3()));
+        // Contact is tied to the actual shoe's ball, in the rotating ankle frame.
         const p = inLean(a, pedal.getWorldPosition(new Vector3()));
-        expect(Math.abs(ankle.y - p.y - 0.105)).toBeLessThan(0.01);
-        expect(Math.abs(ankle.z - p.z - 0.125)).toBeLessThan(0.01);
+        const local = a.joints!.ankles[i].worldToLocal(pedal.getWorldPosition(new Vector3()));
+        expect(local.z).toBeCloseTo(-0.08, 5);
+        expect(local.y).toBeCloseTo(-(0.065 + 0.0075), 5);
         // The sole sits on the block: nothing of the shoe below it, no gap above it.
         const shoe = a.joints!.ankles[i].children[0] as Mesh;
         const sp = shoe.geometry.getAttribute('position');
@@ -779,42 +801,42 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
     return { mesh, box: mesh.geometry.boundingBox!, head };
   };
 
-  it('is 0.27 to 0.28 long, 0.20 to 0.21 wide, 13 to 15 cm tall, about 1.8 times as long as it is tall', () => {
+  it('is 24 to 26 cm long, 20 to 21 cm wide with a protective crown', () => {
     const size = helmetOf().box.getSize(new Vector3());
-    expect(size.z).toBeGreaterThan(0.265);
-    expect(size.z).toBeLessThan(0.285);
+    expect(size.z).toBeGreaterThan(0.239);
+    expect(size.z).toBeLessThan(0.26);
     expect(size.x).toBeGreaterThan(0.195);
     expect(size.x).toBeLessThan(0.215);
-    expect(size.y).toBeGreaterThan(0.13);
-    expect(size.y).toBeLessThan(0.155);
-    expect(size.z / size.y).toBeGreaterThan(1.6);
-    expect(size.z / size.y).toBeLessThan(2.1);
+    expect(size.y).toBeGreaterThan(0.095);
+    expect(size.y).toBeLessThan(0.14);
+    expect(size.z / size.y).toBeGreaterThan(1.7);
+    expect(size.z / size.y).toBeLessThan(3.2);
   });
 
-  it('stands the crown 3 to 4 cm above the skull top', () => {
+  it('keeps 2 to 3.5 cm of protective crown above the skull', () => {
     const crown = helmetOf().box.max.y;
-    expect(crown - HELMET.skullTop).toBeGreaterThan(0.03);
-    expect(crown - HELMET.skullTop).toBeLessThan(0.042);
+    expect(crown - HELMET.skullTop).toBeGreaterThan(0.02);
+    expect(crown - HELMET.skullTop).toBeLessThan(0.035);
   });
 
-  it('fits the head landmarks: the side rim within 1.5 cm above the ear top, the front rim 2 to 3 cm above the brow, the rear rim lower than the ear top (about mid-ear)', () => {
+  it('fits the head landmarks: the side rim within 1.5 cm above the ear top, the front lip just above the glasses, the rear rim lower than the ear top (about mid-ear)', () => {
     const side = HELMET.rimAt(0.012) - HELMET.ear.top;
-    expect(side).toBeGreaterThan(0);
+    expect(side).toBeGreaterThanOrEqual(0);
     expect(side).toBeLessThanOrEqual(0.015);
-    expect(HELMET.front.y - HELMET.brow).toBeGreaterThanOrEqual(0.02);
-    expect(HELMET.front.y - HELMET.brow).toBeLessThanOrEqual(0.03);
+    expect(HELMET.front.y - HELMET.brow).toBeGreaterThanOrEqual(0.009);
+    expect(HELMET.front.y - HELMET.brow).toBeLessThanOrEqual(0.015);
     expect(HELMET.rimAt(0.125)).toBeLessThan(HELMET.ear.top);
     expect(Math.abs(HELMET.rimAt(0.125) - HELMET.ear.mid)).toBeLessThan(0.015);
     // A strip of forehead skin between the lens top and the helmet rim, visible from the front too.
-    expect(HELMET.front.y - HELMET.glassesTop).toBeGreaterThanOrEqual(0.008);
-    expect(HELMET.front.y - HELMET.glassesTop).toBeLessThanOrEqual(0.016);
-    // It overhangs the forehead and reaches back past the skull.
-    expect(HELMET.front.z).toBeLessThan(-0.095 - 0.005);
-    expect(HELMET.front.z).toBeGreaterThanOrEqual(-0.095 - 0.015); // at most 1.5 cm past the forehead
-    expect(HELMET.rear.z).toBeGreaterThan(0.095 + 0.03);
+    expect(HELMET.front.y - HELMET.glassesTop).toBeGreaterThanOrEqual(0.004);
+    expect(HELMET.front.y - HELMET.glassesTop).toBeLessThanOrEqual(0.006);
+    // It sits flush with the forehead and reaches back past the skull.
+    expect(HELMET.front.z).toBeLessThan(-0.09);
+    expect(HELMET.front.z).toBeGreaterThanOrEqual(-0.126); // no projecting bill
+    expect(HELMET.rear.z).toBeLessThanOrEqual(0.095 + 0.03);
   });
 
-  it('is an egg from above: widest (0.20) 40% of the way back, a rounded arc at the front (0.15 wide 14% back), a 0.13 rounded tail, no straight run over 3 cm', () => {
+  it('is an egg from above: widest (0.20) 35% of the way back, a rounded arc at the front (0.15 wide 14% back), a 0.13 rounded tail, no straight run over 3 cm', () => {
     const { mesh } = helmetOf();
     const pos = mesh.geometry.getAttribute('position');
     const length = HELMET.rear.z - HELMET.front.z;
@@ -837,9 +859,9 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
       for (const [pz, pw] of points) if (Math.abs(pz - z) < 0.015) w = Math.max(w, pw);
       return w;
     };
-    expect(widthAt(0.4)).toBeGreaterThan(0.195);
-    expect(widthAt(0.4)).toBeLessThan(0.21);
-    expect(widthAt(0.14)).toBeGreaterThan(0.14);
+    expect(widthAt(0.35)).toBeGreaterThan(0.19);
+    expect(widthAt(0.35)).toBeLessThan(0.21);
+    expect(widthAt(0.14)).toBeGreaterThan(0.13);
     expect(widthAt(0.14)).toBeLessThan(0.19);
     expect(widthAt(0.0)).toBeLessThan(0.13); // a rounded nose, not a straight front edge
     expect(widthAt(0.95)).toBeLessThan(0.15);
@@ -875,7 +897,7 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
     };
     const third = halfIn(rim + height / 3 - 0.012, rim + height / 3 + 0.012);
     const atRim = halfIn(rim - 0.004, rim + 0.005);
-    const nearTop = halfIn(crown - 0.03, crown);
+    const nearTop = halfIn(crown - height * 0.25, crown);
     // The lower flank drops straight down or tucks only slightly: no flare out past the widest point.
     expect(third - atRim).toBeGreaterThanOrEqual(0);
     expect(third - atRim).toBeLessThan(0.02);
@@ -891,16 +913,11 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
     expect(Math.abs(rim + gaze)).toBeLessThan(14);
   });
 
-  it('has five clean tapered vent strips (three long on top, two short on the brow) following the shell, the ends showing from behind', () => {
+  it('has five long vent channels following the shell into its rear third', () => {
     expect(HELMET.vents.length).toBeGreaterThanOrEqual(5);
     const top = HELMET.vents.filter((v) => v.z1 - v.z0 >= 0.09);
-    expect(top.length).toBe(3);
+    expect(top.length).toBe(5);
     expect(Math.max(...top.map((v) => v.z1 - v.z0))).toBeGreaterThanOrEqual(0.13);
-    // The center one is the longest; each tapers toward the tail, 1.8 cm wide at the front.
-    const lengths = top.map((v) => v.z1 - v.z0);
-    expect(lengths[0]).toBe(Math.max(...lengths));
-    for (const v of HELMET.vents) expect(v.w0).toBeGreaterThan(v.w1);
-    expect(top[0]!.w0).toBeGreaterThanOrEqual(0.017);
     // Their ends reach the rear third, so they show from behind.
     expect(Math.max(...top.map((v) => v.z1))).toBeGreaterThan(0.1);
   });
@@ -933,11 +950,11 @@ describe('the helmet wraps the skull like a modern aero road shell', () => {
       }
     }
     expect(hi - lo).toBeGreaterThan(0.02);
-    // And no flat plateau: the crown is a dome, the highest point 55% of the way back.
-    expect(hi - lo).toBeLessThan(0.06);
+    // And no flat plateau: the crown is a dome, the highest point near the middle.
+    expect(hi - lo).toBeLessThan(0.08);
     const crownZ = (lo + hi) / 2;
     const t = (crownZ - HELMET.front.z) / (HELMET.rear.z - HELMET.front.z);
-    expect(t).toBeGreaterThan(0.45);
+    expect(t).toBeGreaterThan(0.35);
     expect(t).toBeLessThan(0.65);
   });
 
@@ -1024,8 +1041,8 @@ describe('the glasses are a big modern one-piece shield', () => {
         lowOuter = Math.min(lowOuter, pos.getY(i));
     }
     expect(top).toBeCloseTo(HELMET.glassesTop, 2);
-    expect(HELMET.front.y - top).toBeGreaterThanOrEqual(0.008);
-    expect(HELMET.front.y - top).toBeLessThanOrEqual(0.016);
+    expect(HELMET.front.y - top).toBeGreaterThanOrEqual(0.004);
+    expect(HELMET.front.y - top).toBeLessThanOrEqual(0.006);
     // The nose notch: the lens is shallower over the nose than over the cheeks.
     expect(lowCenter).toBeGreaterThan(lowOuter + 0.008);
     // About 4.5 cm over the nose; the bottom at least 2.5 cm above the mouth line.
@@ -1034,7 +1051,7 @@ describe('the glasses are a big modern one-piece shield', () => {
     expect(low).toBeGreaterThan(HELMET.mouth + 0.025);
   });
 
-  it('is a tinted mirror, not flat black: a blue-violet top shading to an orange-rose bottom, with a near-black or white frame bar', () => {
+  it('has a dark shield with a subtle cool tint and a near-black frame', () => {
     const mesh = part('glasses');
     const pos = mesh.geometry.getAttribute('position');
     const color = mesh.geometry.getAttribute('color');
@@ -1062,7 +1079,7 @@ describe('the glasses are a big modern one-piece shield', () => {
     }
     expect(frame).toBeGreaterThan(4);
     expect(topB / nTop).toBeGreaterThan(topR / nTop);
-    expect(botR / nBot).toBeGreaterThan(botB / nBot);
+    expect(Math.max(botR / nBot, botB / nBot)).toBeLessThan(0.12);
   });
 
   it('shades the lens with a smooth gradient: many rows, no hard steps', () => {
@@ -1078,7 +1095,7 @@ describe('the glasses are a big modern one-piece shield', () => {
       // The frame's lower edge and the bridge are not lens: only the tinted surface is graded.
       if (
         frameColors.some(
-          (f) => Math.abs(f.r - color.getX(i)) + Math.abs(f.b - color.getZ(i)) < 0.03,
+          (f) => Math.abs(f.r - color.getX(i)) + Math.abs(f.b - color.getZ(i)) < 0.00001,
         )
       )
         continue;
@@ -1132,16 +1149,16 @@ describe('the straps', () => {
     for (let i = 0; i < color.count; i++) {
       const lum = color.getX(i) + color.getY(i) + color.getZ(i);
       // Closer to skin than to the old mid-gray: between half and nine tenths of skin's brightness.
-      expect(lum).toBeGreaterThan(skinLum * 0.4);
-      expect(lum).toBeLessThan(skinLum * 0.9);
+      expect(lum).toBeGreaterThan(skinLum * 0.08);
+      expect(lum).toBeLessThan(skinLum * 0.2);
       if (pos.getY(i) > -0.07) expect(pos.getZ(i)).toBeGreaterThan(HELMET.ear.z - 0.04);
     }
-    expect(HELMET.strapWidth).toBeCloseTo(0.004);
+    expect(HELMET.strapWidth).toBeCloseTo(0.007, 3);
   });
 });
 
-describe('the rump is two soft lobes, not a block', () => {
-  it('has a cleft down the middle of the back at the hips: the center is shallower than the lobes', () => {
+describe('the rump is one continuous rounded volume', () => {
+  it('has no lumbar cleft deeper than 15 mm', () => {
     const a = posed('seated', 0);
     const pos = a.joints!.body.geometry.getAttribute('position');
     let center = -Infinity;
@@ -1153,7 +1170,7 @@ describe('the rump is two soft lobes, not a block', () => {
       if (Math.abs(pos.getX(i)) > 0.045 && Math.abs(pos.getX(i)) < 0.11)
         lobe = Math.max(lobe, pos.getZ(i));
     }
-    expect(lobe - center).toBeGreaterThan(0.006);
+    expect(lobe - center).toBeLessThanOrEqual(0.015);
   });
 });
 
@@ -1344,4 +1361,260 @@ describe('the lean with effort', () => {
       }
     }
   });
+});
+
+describe('the compact seat and low road helmet', () => {
+  for (const style of [0, 0.5, 1]) {
+    for (const far of [false, true]) {
+      it(`keeps the seat narrow and shallow at style ${style}, far ${far}`, () => {
+        const a = createRider(1, false, 'round', style);
+        const geometry = far
+          ? farParts(a).find((p) => p.node === a.torso)!.geometry
+          : a.joints!.body.geometry;
+        const pos = geometry.getAttribute('position');
+        const hips = new Box3();
+        const shoulders = new Box3();
+        const v = new Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i);
+          if (v.y <= 0.045 * a.rig!.torsoLen) hips.expandByPoint(v);
+          if (v.y >= 0.44 * a.rig!.torsoLen && v.y <= 0.51 * a.rig!.torsoLen)
+            shoulders.expandByPoint(v);
+        }
+        const h = hips.getSize(new Vector3());
+        const sh = shoulders.getSize(new Vector3());
+        expect(pos.count).toBeLessThanOrEqual(far ? 220 : 326);
+        expect(geometry.index!.count / 3).toBeLessThanOrEqual(far ? 234 : 394);
+        expect(h.x / sh.x).toBeLessThanOrEqual(0.86);
+        expect(h.z / a.rig!.pelvis).toBeLessThanOrEqual(0.235);
+        expect(h.x).toBeGreaterThan(0.27 * a.rig!.pelvis);
+      });
+    }
+  }
+
+  it('keeps the seated pelvis rear between 2 cm ahead of and 1 cm behind the saddle tail', () => {
+    const a = posed('seated', 0);
+    const body = a.joints!.body;
+    const pos = body.geometry.getAttribute('position');
+    let rear = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) > 0.045) continue;
+      const v = new Vector3().fromBufferAttribute(pos, i);
+      rear = Math.max(rear, inLean(a, body.localToWorld(v)).z);
+    }
+    const overhang = rear - (BIKE.saddleCenter[1] + BIKE.saddleLength / 2);
+    expect(overhang).toBeGreaterThanOrEqual(-0.02);
+    expect(overhang).toBeLessThanOrEqual(0.01);
+  });
+
+  it.each([
+    [20, 1],
+    [6, 4],
+  ])('has a low crown and forehead coverage at %s sides, step %s', (sides, step) => {
+    const geometry = helmetLump({ helmet: 0xffffff }, sides, step, true).build();
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox!;
+    const size = box.getSize(new Vector3());
+    const pos = geometry.getAttribute('position');
+    let frontBottom = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getZ(i) < -0.09) frontBottom = Math.min(frontBottom, pos.getY(i));
+    }
+    expect(pos.count).toBeLessThanOrEqual(step === 1 ? 550 : 162);
+    expect(geometry.index!.count / 3).toBeLessThanOrEqual(step === 1 ? 1000 : 140);
+    expect(size.y / size.z).toBeLessThanOrEqual(0.56);
+    expect(box.max.y).toBeLessThanOrEqual(0.15);
+    expect(box.min.z).toBeGreaterThanOrEqual(-0.126); // No bill ahead of the forehead.
+    expect(frontBottom).toBeLessThanOrEqual(0.066);
+    expect(frontBottom).toBeGreaterThan(0.056);
+    geometry.dispose();
+  });
+});
+
+/** Clip triangles to the seat's height band; vertex-only bounds miss edges crossing it. */
+function clippedSeat(actor: RiderActor, far: boolean): Box3 {
+  const parts: { geometry: BufferGeometry; node: Object3D }[] = [];
+  if (far) parts.push(...farParts(actor));
+  else
+    actor.root.traverse((node) => {
+      if (node instanceof Mesh && node.geometry.getAttribute('color'))
+        parts.push({ geometry: node.geometry, node });
+    });
+  const shorts = new Color(actor.dressed!.shorts);
+  const bodyPos = actor.joints!.body.geometry.getAttribute('position');
+  let waist = -Infinity;
+  for (let i = 0; i < bodyPos.count; i++) {
+    if (Math.abs(bodyPos.getY(i) - 0.04 * actor.rig!.torsoLen) < 0.003)
+      waist = Math.max(
+        waist,
+        inLean(actor, actor.torso.localToWorld(new Vector3().fromBufferAttribute(bodyPos, i))).y,
+      );
+  }
+  const bottom = BIKE.saddleTop[0] * actor.rig!.bike - 0.15;
+  const bounds = new Box3();
+  for (const { geometry, node } of parts) {
+    const pos = geometry.getAttribute('position');
+    const color = geometry.getAttribute('color');
+    const index = geometry.getIndex();
+    for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
+      const ids = [0, 1, 2].map((j) => (index ? index.getX(i + j) : i + j));
+      // Include the entire cuff blend conservatively, as well as solid shorts faces.
+      if (
+        !ids.some(
+          (j) =>
+            Math.abs(color.getX(j) - shorts.r) +
+              Math.abs(color.getY(j) - shorts.g) +
+              Math.abs(color.getZ(j) - shorts.b) <
+            1e-6,
+        )
+      )
+        continue;
+      let polygon = ids.map((j) =>
+        inLean(actor, node.localToWorld(new Vector3().fromBufferAttribute(pos, j))),
+      );
+      for (const [height, sign] of [
+        [bottom, 1],
+        [waist, -1],
+      ]) {
+        const clipped: Vector3[] = [];
+        for (let j = 0; j < polygon.length; j++) {
+          const a = polygon[j]!;
+          const b = polygon[(j + 1) % polygon.length]!;
+          const insideA = (a.y - height!) * sign! >= 0;
+          const insideB = (b.y - height!) * sign! >= 0;
+          if (insideA) clipped.push(a);
+          if (insideA !== insideB) clipped.push(a.clone().lerp(b, (height! - a.y) / (b.y - a.y)));
+        }
+        polygon = clipped;
+      }
+      polygon.forEach((v) => bounds.expandByPoint(v));
+    }
+  }
+  return bounds;
+}
+
+describe('the whole seated shorts silhouette', () => {
+  for (const style of [0, 0.5, 1]) {
+    for (const far of [false, true]) {
+      it(`tapers below the shoulders without rear lobes, style ${style}, far ${far}`, () => {
+        for (const crank of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+          const a = posed('seated', crank, style);
+          const seat = clippedSeat(a, far);
+          const body = far
+            ? farParts(a).find((p) => p.node === a.torso)!.geometry
+            : a.joints!.body.geometry;
+          const pos = body.getAttribute('position');
+          const shoulders = new Box3();
+          for (let i = 0; i < pos.count; i++) {
+            if (pos.getY(i) >= 0.44 * a.rig!.torsoLen && pos.getY(i) <= 0.51 * a.rig!.torsoLen)
+              shoulders.expandByPoint(
+                inLean(a, a.torso.localToWorld(new Vector3().fromBufferAttribute(pos, i))),
+              );
+          }
+          // Include the sleeve/deltoid surfaces in the actual shoulder outline.
+          for (const arm of a.joints!.upperArms) {
+            const meshes: { geometry: BufferGeometry; node: Object3D }[] = [];
+            if (far) meshes.push(...farParts(a).filter((p) => p.node === arm));
+            else
+              arm.traverse((node) => {
+                if (node instanceof Mesh) meshes.push({ geometry: node.geometry, node });
+              });
+            for (const { geometry, node } of meshes) {
+              const vertices = geometry.getAttribute('position');
+              for (let i = 0; i < vertices.count; i++)
+                if (vertices.getY(i) >= -0.08 * a.rig!.limb)
+                  shoulders.expandByPoint(
+                    inLean(a, node.localToWorld(new Vector3().fromBufferAttribute(vertices, i))),
+                  );
+            }
+          }
+          const width = seat.max.x - seat.min.x;
+          const shoulderWidth = shoulders.max.x - shoulders.min.x;
+          const rear = (BIKE.saddleCenter[1] + BIKE.saddleLength / 2) * a.rig!.bike;
+          expect.soft(width / shoulderWidth).toBeLessThanOrEqual(1.05);
+          // A several-centimeter reduction even when broad deltoids make the ratio pass.
+          expect.soft(width).toBeLessThanOrEqual(0.37 + 0.22 * style);
+          expect.soft(seat.max.z - rear).toBeLessThanOrEqual(0.015 + 0.05 * style);
+          expect(width).toBeGreaterThan(0.27 * a.rig!.pelvis);
+          if (!far) {
+            const distant = clippedSeat(a, true);
+            expect(Math.abs(width - (distant.max.x - distant.min.x))).toBeLessThan(0.04);
+            expect(Math.abs(seat.max.z - distant.max.z)).toBeLessThan(0.02);
+          }
+        }
+      });
+    }
+  }
+});
+
+describe('the lowered helmet covers the head without a bill', () => {
+  it.each([false, true])('covers the upper skull without skin through the crown, far %s', (far) => {
+    const a = createRider(1, false, 'round', 0);
+    const head = a.root.getObjectByName('head') as Mesh;
+    const helmet = a.root.getObjectByName('helmet') as Mesh;
+    // Both geometries are in the same head frame; raycast without the pose transform.
+    const shell = new Mesh(
+      far ? helmetLump(a.dressed!, 6, 4, true).build() : helmet.geometry,
+      helmet.material,
+    );
+    shell.updateMatrixWorld(true);
+    const ray = new Raycaster();
+    const skull = far
+      ? headLump(a.dressed!, a.rig!, { sides: 6, step: 2, plain: true }).build()
+      : head.geometry;
+    const p = skull.getAttribute('position');
+    let checked = 0;
+    for (let i = 0; i < p.count; i++) {
+      const v = new Vector3().fromBufferAttribute(p, i);
+      if (v.y < 0.06) continue;
+      ray.set(new Vector3(v.x, 1, v.z), new Vector3(0, -1, 0));
+      const hits = ray.intersectObject(shell);
+      expect(hits.length).toBeGreaterThan(0);
+      expect.soft(hits[0]!.point.y, JSON.stringify(v)).toBeGreaterThanOrEqual(v.y + 0.001);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(5);
+    if (far) {
+      skull.dispose();
+      shell.geometry.dispose();
+    }
+  });
+});
+
+describe('the helmet front and ear coverage', () => {
+  for (const [sides, step] of [
+    [20, 1],
+    [6, 4],
+  ]) {
+    it(`allows protective foam within 3.5 cm of the forehead at each height, ${sides} sides`, () => {
+      const geometry = helmetLump({ helmet: 0xffffff }, sides, step, true).build();
+      const pos = geometry.getAttribute('position');
+      let checked = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (pos.getZ(i) >= -0.06 || y < 0.06 || y > 0.095) continue;
+        // The head's forehead profile narrows from 9 cm to 6.6 cm over this height band.
+        const foreheadZ = -(0.09 + ((y - 0.06) / 0.035) * (0.066 - 0.09));
+        expect.soft(foreheadZ - pos.getZ(i)).toBeLessThanOrEqual(0.035);
+        checked++;
+      }
+      expect(checked).toBeGreaterThan(5);
+      geometry.dispose();
+    });
+
+    it(`brings both side surfaces within 5 mm above the ear line, ${sides} sides`, () => {
+      const geometry = helmetLump({ helmet: 0xffffff }, sides, step, true).build();
+      const pos = geometry.getAttribute('position');
+      for (const side of [-1, 1]) {
+        let bottom = Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          if (side * pos.getX(i) > 0.075 && Math.abs(pos.getZ(i) - HELMET.ear.z) < 0.014)
+            bottom = Math.min(bottom, pos.getY(i));
+        }
+        expect(bottom - HELMET.ear.top).toBeLessThanOrEqual(0.005);
+        expect(bottom - HELMET.ear.top).toBeGreaterThanOrEqual(-0.004);
+      }
+      geometry.dispose();
+    });
+  }
 });

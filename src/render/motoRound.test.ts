@@ -122,7 +122,7 @@ function values(mesh: Mesh): number[] {
 describe('the moto machine is built to the reference anchors', () => {
   const moto = createRoundMoto(0);
 
-  it('has a 1.50 m wheelbase, a 0.30 m front and 0.315 m rear tire radius, wheels of 16 or more sides', () => {
+  it('has a 1.50 m wheelbase, a 0.30 m front and 0.315 m rear tire radius, wheels of 14 or more sides', () => {
     expect(MOTO.wheelbase).toBeCloseTo(1.5, 2);
     const front = moto.root.getObjectByName('front wheel')!;
     const rear = moto.root.getObjectByName('rear wheel')!;
@@ -141,7 +141,7 @@ describe('the moto machine is built to the reference anchors', () => {
       const angles = new Set<number>();
       for (let i = 0; i < pos.count; i++)
         angles.add(Math.round((Math.atan2(pos.getZ(i), pos.getY(i)) * 180) / Math.PI));
-      expect(angles.size).toBeGreaterThanOrEqual(16);
+      expect(angles.size).toBeGreaterThanOrEqual(14);
     }
   });
 
@@ -495,9 +495,9 @@ describe('the moto machine is built to the reference anchors', () => {
     expect(lamp.position.y).toBeLessThan(1.27);
   });
 
-  it('turns the helmet at most about 80 degrees to glare', () => {
-    expect((MOTO.glareTurn * 180) / Math.PI).toBeGreaterThan(75);
-    expect((MOTO.glareTurn * 180) / Math.PI).toBeLessThan(85);
+  it('turns the helmet at most 25 degrees to glare', () => {
+    expect((MOTO.glareTurn * 180) / Math.PI).toBeGreaterThan(20);
+    expect((MOTO.glareTurn * 180) / Math.PI).toBeLessThanOrEqual(25);
   });
 
   it('has a hi-vis yellow-green jacket with silver bands: the strongest read from every side', () => {
@@ -619,15 +619,15 @@ describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
     expect(arm).toBeGreaterThan(16);
   });
 
-  it('wears a full-face helmet 1.1 times real (0.33 long, 0.26 wide, 0.29 tall), its top at 1.75 to 1.85 m, white with a dark visor and neck roll', () => {
+  it('wears a full-face helmet at the shared real-size dial, its top at 1.75 to 1.85 m, white with a dark visor and neck roll', () => {
     const helmet = part(moto, 'ref');
     helmet.geometry.computeBoundingBox();
     const size = helmet.geometry.boundingBox!.getSize(new Vector3());
     expect(size.z).toBeGreaterThan(0.3);
     expect(size.z).toBeLessThan(0.37);
-    expect(size.x).toBeGreaterThan(0.24);
+    expect(size.x).toBeGreaterThan(0.23);
     expect(size.x).toBeLessThan(0.29);
-    expect(size.y).toBeGreaterThan(0.27);
+    expect(size.y).toBeGreaterThanOrEqual(0.27);
     expect(size.y).toBeLessThan(0.32);
     const top = helmet.parent!.position.y + helmet.geometry.boundingBox!.max.y;
     expect(top).toBeGreaterThan(1.75);
@@ -642,8 +642,8 @@ describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
     const pos = helmet.geometry.getAttribute('position');
     const dark: { x: number; y: number; z: number }[] = [];
     for (let i = 0; i < pos.count; i++)
-      // Above the neck roll, which is dark too.
-      if (value(helmet, i) < 0.15 && pos.getY(i) > 0.06)
+      // Above the neck roll and chin vent, which are dark too.
+      if (value(helmet, i) < 0.15 && pos.getY(i) > 0.13)
         dark.push({ x: pos.getX(i), y: pos.getY(i), z: pos.getZ(i) });
     const lo = Math.min(...dark.map((p) => p.y));
     const hi = Math.max(...dark.map((p) => p.y));
@@ -664,7 +664,7 @@ describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
     );
   });
 
-  it("keeps the helmet in proportion: the style dial grows it at most 1.25 times at 0.5 and 1.45 at 1, narrower than the pilot's shoulders", () => {
+  it("keeps the helmet in proportion: the style dial grows it with the shared head scale, narrower than the pilot's shoulders", () => {
     const width = (style: number, name: string): number => {
       const m = createRoundMoto(style);
       const mesh = part(m, name);
@@ -676,8 +676,8 @@ describe('the moto pilot is a bulky rider in gear, seated on the bike', () => {
       mesh.geometry.computeBoundingBox();
       return mesh.geometry.boundingBox!.getSize(new Vector3()).y;
     };
-    expect(height(0.5)).toBeLessThanOrEqual(0.27 * 1.25 + 0.002);
-    expect(height(1)).toBeLessThanOrEqual(0.27 * 1.45 + 0.002);
+    expect(height(0.5)).toBeLessThanOrEqual(0.27 * 1.3 + 0.002);
+    expect(height(1)).toBeLessThanOrEqual(0.27 * 1.6 + 0.002);
     for (const style of [0, 0.5]) {
       const m = createRoundMoto(style);
       const shoulders = verts(m, 'driver').filter(

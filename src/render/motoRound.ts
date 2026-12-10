@@ -1,8 +1,19 @@
 import { Color, Group, Mesh, MeshBasicMaterial, type Object3D, SRGBColorSpace } from 'three';
 import { ACTOR_SCALE, blobShadow, type MotoActor } from './actors';
 import { blobRings, Lump, tubeRings, type Ring, type V3 } from './lump';
+import { motoHelmet } from './motoHelmet';
 import { PALETTE } from './palette';
-import { at, ball, mesh, rod, rigFor, ROUND_SCALE, shade, type RoundRig } from './riderRound';
+import {
+  at,
+  ball,
+  mesh,
+  rod,
+  rigFor,
+  ROUND_SCALE,
+  RACER_STYLE,
+  shade,
+  type RoundRig,
+} from './riderRound';
 
 /**
  * The referee's moto in the same ring-and-ball pipeline as the round riders: smooth shading,
@@ -99,8 +110,8 @@ export const MOTO = {
     knee: joint(HIP_JOINT, ANKLE_JOINT, 0.36, 0.28, at(0.04, 0, -1)),
     ankle: ANKLE_JOINT,
   },
-  /** The helmet turns at most this far (about 80 degrees) to glare. */
-  glareTurn: 1.4,
+  /** The helmet turns at most this far (25 degrees) to glare. */
+  glareTurn: (25 * Math.PI) / 180,
   colors: COLORS,
 };
 
@@ -148,7 +159,7 @@ function doubleMesh(lump: Lump, parent: Object3D, name: string, style: number): 
   return mesh(lump, parent, name, style, true);
 }
 
-/** A fat dark tire on a lighter hub disc, turned about its axle (16 sides, no spokes). */
+/** A rounded dark tire on a lighter hub disc (14 tire facets, 16 hub facets, no spokes). */
 function wheel(spec: { r: number; w: number; z: number }, name: string, rig: RoundRig): Group {
   const { r: R } = spec;
   const w = spec.w * rig.tire;
@@ -162,16 +173,14 @@ function wheel(spec: { r: number; w: number; z: number }, name: string, rig: Rou
     color,
   });
   const tire = new Lump();
+  // Seven stations around an elliptical section: a crown, rounded shoulders and beads.
+  // Trade two circumferential facets for the crown station: 168 vs 160 triangles.
   tire.loft(
-    [
-      section(-0.45 * w, R - 0.1, TIRE),
-      section(-0.5 * w, R - 0.05, TIRE),
-      section(-0.38 * w, R - 0.006, TIRE),
-      section(0.38 * w, R - 0.006, TIRE),
-      section(0.5 * w, R - 0.05, TIRE),
-      section(0.45 * w, R - 0.1, TIRE),
-    ],
-    16,
+    [-120, -90, -45, 0, 45, 90, 120].map((degrees) => {
+      const angle = (degrees * Math.PI) / 180;
+      return section((Math.sin(angle) * w) / 2, R - 0.065 + Math.cos(angle) * 0.065, TIRE);
+    }),
+    14,
   );
   mesh(tire, group, 'tire', rig.style);
   // The cast wheel inside the tire: a solid dished rim that closes the tire on both sides (a flat disc
@@ -229,6 +238,46 @@ function box(
     ...ring(dz, f, t),
     color: rear ?? (f === 0 ? flat : color),
   });
+  if (rear !== null) {
+    // Hard luggage: disconnected panel vertices keep face normals flat. No color fan
+    // from a dark perimeter to a pale center (which made the old caps look hollow).
+    const rows = [
+      ring(-half[2], 0),
+      ring(-half[2], 0.88),
+      ring(-half[2] + bevel, 1),
+      ring(half[2] - bevel, 1, taper),
+      ring(half[2], 0.88, taper),
+      ring(half[2], 0),
+    ];
+    const point = (r: Ring, a: number): V3 => {
+      const [u, v] = squircle(a);
+      return [r.c[0] + r.u[0] * u, r.c[1] + r.v[1] * v, r.c[2]];
+    };
+    for (let row = 0; row < rows.length - 1; row++)
+      for (let i = 0; i < sides; i++) {
+        const a = (i * Math.PI * 2) / sides,
+          b = ((i + 1) * Math.PI * 2) / sides;
+        const end = row === 0 || row === 4;
+        const paint = end
+          ? flat
+          : row === 3
+            ? rear
+            : typeof color === 'function'
+              ? color((a + b) / 2)
+              : color;
+        const first = row === 0 ? rows[1]! : rows[row]!,
+          second = row === 0 ? rows[0]! : rows[row + 1]!;
+        lump.patch(
+          [
+            [point(first, a), point(first, b)],
+            [point(second, a), point(second, b)],
+          ],
+          () => paint,
+          end ? [0, 0, row === 0 ? -1 : 1] : [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0],
+        );
+      }
+    return;
+  }
   lump.loft(
     [
       ring(-half[2], 0),
@@ -760,7 +809,13 @@ function torsoLump(
   const stops = [...ts]
     .sort((p, q) => p - q)
     .map((t) => ({ t, r: torsoRadii(t, C), color: colorAt(t) }));
-  lump.loft(tubeRings(hip, shoulder, stops, { start: true, end: 'dome' }), 8);
+  const rings = tubeRings(hip, shoulder, stops, { start: true, end: 'dome' });
+  // A jacket hem closes at the waist, not in a 19 cm cone through the seat.
+  rings[0]!.c = [...hip];
+  lump.loft(
+    rings.map((r) => ({ ...r, c: at(r.c[0], Math.min(r.c[1], 1.44), r.c[2]) })),
+    8,
+  );
 }
 
 /** An arm in a jacket sleeve with a silver band on the upper arm and one on the forearm, a black glove and a chunky fist. */
@@ -822,15 +877,16 @@ function legLump(
     tubeRings(hip, knee, [
       { t: 0, r: (R.thigh + 0.01) * L, color: PANTS },
       { t: 0.5, r: (R.thigh + 0.005) * L, color: PANTS },
-      { t: 1, r: (R.thigh - 0.02) * L, color: PANTS },
+      { t: 1, r: 0.065 * RACER_STYLE.joint, color: PANTS },
     ]),
     8,
   );
-  ball(lump, knee, 0.085 * L, PANTS, 6, 2);
+  ball(lump, knee, 0.065 * RACER_STYLE.joint, PANTS, 6, 2);
   lump.loft(
     tubeRings(knee, ankle, [
-      { t: 0, r: (R.shin + 0.006) * L, color: PANTS },
-      { t: 1, r: (R.shin - 0.01) * L, color: BOOT },
+      { t: 0, r: 0.065 * RACER_STYLE.joint, color: PANTS },
+      { t: 0.3, r: R.shin * (1 + 2 * (RACER_STYLE.calf - 1) * rig.style), color: PANTS },
+      { t: 1, r: 0.045 * RACER_STYLE.joint, color: BOOT },
     ]),
     6,
   );
@@ -849,15 +905,36 @@ function legLump(
 /** The pilot's static body: a bulky hi-vis jacket, arms to chunky gloves on the grips, thick thighs and boots on the pegs. */
 function driverLump(rig: RoundRig): Lump {
   const lump = new Lump();
-  const L = rig.limb;
+  const L = 1 + 2 * (RACER_STYLE.arm - 1) * rig.style;
   const C = rig.chunkX;
   // Toy: a hotter jacket so the rider reads from the chase camera.
   const jacket = mix(HIVIS, 0xfff200, rig.style);
   const [hx, hy, hz] = MOTO.hip;
   const [, sy, sz] = MOTO.shoulder;
-  // The seat: pants round the hips, under the jacket's hem.
-  lump.loft(blobRings(at(0, hy - 0.04, hz + 0.01), [0.2 * C, 0.1, 0.16], 2, PANTS), 8);
+  // A shallow pants volume under the hem. Its bottom meets the seat's 0.42→0.31 station span.
+  const seatZ = hz + 0.01;
+  const seatY = 0.81 + ((seatZ - zOf(0.42)) / (zOf(0.31) - zOf(0.42))) * (0.815 - 0.81);
+  const pantsTop = hy + 0.04;
+  lump.loft(
+    blobRings(
+      at(0, (pantsTop + seatY) / 2, seatZ),
+      [0.17 * C, (pantsTop - seatY) / 2, 0.11],
+      2,
+      PANTS,
+    ),
+    8,
+  );
   torsoLump(lump, at(hx, hy, hz), at(0, sy, sz), jacket, BANDS, YOKE, C);
+  const neckRadius = 0.078 * rig.head;
+  lump.loft(
+    [1.43, 1.49].map((y): Ring => ({
+      c: at(0, y, 0.24),
+      u: at(neckRadius, 0, 0),
+      v: at(0, 0, neckRadius),
+      color: COLORS.collar,
+    })),
+    12,
+  );
   // A plain dark rectangular back panel between the bands (no mark).
   const t0 = 0.46;
   const t1 = 0.6;
@@ -891,110 +968,10 @@ function driverLump(rig: RoundRig): Lump {
       mirror(MOTO.leg.knee),
       mirror(MOTO.leg.ankle),
       at(x * MOTO.peg[0], MOTO.peg[1], MOTO.peg[2]),
-      L,
+      rig.limb,
       rig,
     );
   }
-  return lump;
-}
-
-/**
- * The visor: its own dark panel a hair proud of the shell, so its edges are crisp lines and not a
- * smear of vertex colors. It follows the shell's sections from the temples to the nose, between a
- * level lower edge and a level brow, wrapping back along each side.
- */
-function visorPanel(
-  lump: Lump,
-  stations: readonly (readonly [number, number, number, number])[],
-  H: number,
-  sc: number,
-): void {
-  const [y0, y1, proud, cols] = [0.42 * H, 0.74 * H, 1.06, 8];
-  /** The shell's section at `s`: top, bottom and half-width, between the stations either side. */
-  const section = (s: number): [number, number, number] => {
-    const i = Math.max(
-      1,
-      stations.findIndex(([at]) => at >= s),
-    );
-    const [a, b] = [stations[i - 1]!, stations[i]!];
-    const t = (s - a[0]) / (b[0] - a[0]);
-    return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
-  };
-  // Rows on the shell's own stations, so no shell edge pokes through between them.
-  // The last closes the panel to a point over the nose, so the chin bar's top does not notch it.
-  const grid = [0.195, 0.21, 0.255, 0.29, 0.318, 0.325].map((s) => {
-    const [top, bottom, hw] = section(s);
-    const mid = ((top + bottom) / 2) * H;
-    const ry = ((top - bottom) / 2) * H;
-    // From the lower edge on the right, over the front, to the lower edge on the left.
-    const from = Math.asin(Math.max(-1, Math.min(1, (y0 - mid) / ry)));
-    return Array.from({ length: cols + 1 }, (_, c): V3 => {
-      const a = from + ((Math.PI - 2 * from) * c) / cols;
-      // Above the brow the panel runs level, inside the shell, which hides it.
-      const y = Math.max(y0, Math.min(y1, mid + Math.sin(a) * ry * proud));
-      // A touch forward as well: the sloping face under it is proud of its own sections.
-      return at(Math.cos(a) * hw * sc * proud, y, (0.15 - s) * sc * 0.9 - 0.012 * sc);
-    });
-  });
-  const half = cols / 2;
-  lump.patch(
-    grid.map((row) => row.slice(0, half + 1)),
-    () => COLORS.visor,
-    [1, 0.4, -0.6],
-  );
-  lump.patch(
-    grid.map((row) => row.slice(half)),
-    () => COLORS.visor,
-    [-1, 0.4, -0.6],
-  );
-}
-
-/**
- * A full-face helmet (the reference shell 0.30 long, 0.235 wide, 0.27 high, stylized 1.3 times): a
- * rounded egg widest in its rear third, a dark visor band wrapping across the front, a chin bar,
- * white, with a dark neck roll under it. Lofted back to front so nothing pinches at the crown.
- */
-function helmetLump(rig: RoundRig): Lump {
-  const lump = new Lump();
-  // 1.1 times real; the style dial adds at most another 20% (1.21 times at 0.5, 1.32 at 1).
-  const sc = 1.1 * (1 + 0.2 * rig.style);
-  const H = 0.27 * sc;
-  // From the rear: distance s, top and bottom as fractions of H, half-width.
-  const stations: [number, number, number, number][] = [
-    [0.03, 0.75, 0.2, 0.085],
-    [0.1, 0.95, 0.06, 0.1125],
-    [0.15, 1.0, 0.02, 0.1175],
-    [0.21, 0.94, 0.01, 0.112],
-    [0.255, 0.85, 0.03, 0.1],
-    [0.29, 0.7, 0.14, 0.078],
-    [0.325, 0.4, 0.18, 0.04],
-  ];
-  const ring = (s: number, top: number, bottom: number, hw: number, pole = false): Ring => {
-    const mid = ((top + bottom) / 2) * H;
-    const ry = ((top - bottom) / 2) * H;
-    return {
-      c: at(0, mid, (0.15 - s) * sc * 0.9),
-      u: at(pole ? 0 : hw * sc, 0, 0),
-      v: at(0, pole ? 0 : ry, 0),
-      color: (a: number) => shade(COLORS.helmet, 0.88 + 0.12 * ((Math.sin(a) + 1) / 2)),
-    };
-  };
-  const first = stations[0]!;
-  const last = stations[stations.length - 1]!;
-  lump.loft(
-    [
-      ring(first[0] - 0.012, first[1], first[2], first[3], true),
-      ...stations.map(([s, t, b, w]) => ring(s, t, b, w)),
-      ring(last[0] + 0.012, last[1], last[2], last[3], true),
-    ],
-    14,
-  );
-  visorPanel(lump, stations, H, sc);
-  // The dark neck roll under the shell.
-  lump.loft(
-    blobRings(at(0, 0.012 * sc, 0.0), [0.1 * sc, 0.012 * sc, 0.1 * sc], 2, COLORS.collar),
-    8,
-  );
   return lump;
 }
 
@@ -1028,7 +1005,7 @@ export function createRoundMoto(style = 0): MotoActor {
   // The pilot's helmet turns about the neck to glare.
   const ref = new Group();
   ref.position.set(0, 1.49, 0.24);
-  mesh(helmetLump(rig), ref, 'ref', rig.style);
+  mesh(motoHelmet(rig.style), ref, 'ref', rig.style);
   lean.add(ref);
 
   const beacon = new MeshBasicMaterial({ color: PALETTE.beacon });

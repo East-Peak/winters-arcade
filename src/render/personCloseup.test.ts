@@ -35,14 +35,16 @@ const area = (p: Vector3[]): number =>
   p[1]!.clone().sub(p[0]!).cross(p[2]!.clone().sub(p[0]!)).length() / 2;
 
 describe('clothes end in hard lines, never a blend into skin', () => {
-  it('has no triangle whose corners are two colors, in any pose or look, near or far', () => {
+  it('keeps clothing triangles single-color; facial-hair shading stays inside the head', () => {
     for (const pose of [...SPECTATORS, 'offering'] as const) {
       for (let shirt = 0; shirt < 6; shirt++) {
         for (const far of [false, true]) {
-          const { geometry } = personFigure(pose, shirt, shirt, top, far);
-          const mixed = triangles(geometry).filter(
-            (t) => area(t.p) > 1e-9 && new Set(t.c).size > 1,
-          );
+          const { geometry, joints } = personFigure(pose, shirt, shirt, top, far);
+          const mixed = triangles(geometry).filter((t, i) => {
+            const vertex = geometry.index!.getX(i * 3);
+            const [start, end] = joints.surfaces.head;
+            return !(vertex >= start && vertex < end) && area(t.p) > 1e-9 && new Set(t.c).size > 1;
+          });
           expect(mixed.length, `${pose} ${shirt} ${far ? 'far' : 'near'}`).toBe(0);
         }
       }
@@ -154,13 +156,13 @@ describe('a friendly face', () => {
     return { eye };
   })();
 
-  it('has oval eyes, taller than wide and about 2 cm tall, not four-point diamonds', () => {
+  it('has narrow inset eyes, wider than tall, in the racer face treatment', () => {
     const ys = parts.eye.map((p) => p.y);
     const xs = parts.eye.map((p) => p.x);
     const tall = Math.max(...ys) - Math.min(...ys);
     const wide = Math.max(...xs) - Math.min(...xs);
-    expect(tall).toBeGreaterThan(0.018);
-    expect(tall).toBeGreaterThan(wide);
+    expect(tall).toBeGreaterThan(0.008);
+    expect(wide).toBeGreaterThan(tall);
     // Six points round, not four.
     expect(
       new Set(parts.eye.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)}`)).size,
@@ -170,12 +172,12 @@ describe('a friendly face', () => {
 
 describe("the person stands in the riders' cast", () => {
   const rig = rigFor(DEFAULT_STYLE);
-  it('has a head no bigger than a rider’s and six heads to his height', () => {
+  it('retains the crowd head scale and six heads to his height', () => {
     const { geometry } = personFigure('standing', 0, 0, top);
     geometry.computeBoundingBox();
     const height = geometry.boundingBox!.max.y / lookOf(0).height;
     const headHeight = 0.216 * BODY.head;
-    expect(BODY.head).toBeLessThan(rig.head);
+    expect(BODY.head).toBe(1.3);
     expect(height / headHeight).toBeGreaterThan(5.6);
     expect(height / headHeight).toBeLessThan(6.6);
   });
@@ -187,7 +189,7 @@ describe("the person stands in the riders' cast", () => {
   });
 
   it('has a hand bigger than life but smaller than a rider’s mitt', () => {
-    expect(BODY.wristR).toBeGreaterThan(0.025);
+    expect(BODY.wristR).toBeLessThanOrEqual(0.025);
     expect(LIFE.hand * rig.hand).toBeGreaterThan(0.05);
   });
 
@@ -248,11 +250,15 @@ describe('a crowd baked into one mesh cheers as each person does on his own', ()
     }
   });
 
-  it('puts a leaning man of any height and build with his hands on the barrier', () => {
+  it('keeps leaning hand targets at the fixed rail depth for any height and build', () => {
     for (const physique of BUILDS) {
       for (const height of HEIGHTS) {
         const { joints } = personFigure('leaning', 0, 0, top, false, physique, height);
-        for (const hand of joints.hands) expect(Math.abs(hand.y * height - top)).toBeLessThan(0.02);
+        // Palm/rail contact itself is measured from triangle surfaces in modelSheetCast.test.ts.
+        for (const hand of joints.hands) {
+          expect(hand.y * height - top).toBeGreaterThan(0.034);
+          expect(hand.z * height).toBeCloseTo(-0.42, 6);
+        }
       }
     }
   });

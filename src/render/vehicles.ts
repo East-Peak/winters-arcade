@@ -148,10 +148,10 @@ function twoTone(
   }
 }
 
-/** A driver's head and shoulders, dark on the windshield's left side (the car faces +x, its left is -z). */
+/** Head and shoulders inside the left seat, below the opaque glazing (never stuck onto its outside). */
 function driver(b: Build, st: readonly Station[], e: number, x: number, z: number): void {
-  const head = topAt(st, e, x - 0.05, z, 0.01);
-  const body = topAt(st, e, x + 0.08, z, 0.0);
+  const head = topAt(st, e, x - 0.05, z, -0.26);
+  const body = topAt(st, e, x + 0.08, z, -0.32);
   blob(b.detail, head, [0.085, 0.06, 0.075], DRIVER, 8, 3);
   blob(b.detail, body, [0.1, 0.045, 0.2], DRIVER, 8, 3);
 }
@@ -242,10 +242,10 @@ function pickup(load: boolean): VehicleShape {
   ];
   hull(b.body, front, { paint: bodyPaint, e: 0.3, cap: [0.02, 0.05] });
   const bedTub: Station[] = [
-    { x: -2.38, bottom: 0.36, top: 0.96, hw: 0.84 },
-    { x: -2.3, bottom: 0.32, top: 1.0, hw: 0.9 },
-    { x: -1.2, bottom: 0.32, top: 1.0, hw: 0.92 },
-    { x: -0.5, bottom: 0.32, top: 1.0, hw: 0.92 },
+    { x: -2.38, bottom: 0.36, top: 0.76, hw: 0.84 },
+    { x: -2.3, bottom: 0.32, top: 0.76, hw: 0.9 },
+    { x: -1.2, bottom: 0.32, top: 0.76, hw: 0.92 },
+    { x: -0.5, bottom: 0.32, top: 0.76, hw: 0.92 },
   ];
   hull(b.body, bedTub, { paint: bodyPaint, e: 0.3, cap: [0.04, 0] });
   const cab: Station[] = [
@@ -264,28 +264,28 @@ function pickup(load: boolean): VehicleShape {
   pane(b.detail, cab, 0.5, -0.56, -0.44, [0.95, 2.19], GLASS, [-1, 0.3, 0], [1, 3], 0.012);
   driver(b, cab, 0.5, 0.78, -0.3);
   // The bed: a floor, walls with rounded caps, a headboard and a tailgate.
-  rbox(b.detail, [-1.45, 0.98, 0], [0.98, 0.03, 0.82], CHASSIS, { lite: true });
+  rbox(b.detail, [-1.45, 0.79, 0], [0.98, 0.03, 0.82], CHASSIS, { lite: true });
   b.pair((s) =>
-    rbox(b.body, [-1.5, 1.2, s * 0.88], [0.95, 0.24, 0.06], 0xffffff, { bevel: 0.05, e: 0.5 }),
+    rbox(b.body, [-1.5, 0.98, s * 0.88], [0.95, 0.24, 0.06], 0xffffff, { bevel: 0.05, e: 0.5 }),
   );
-  rbox(b.body, [-0.62, 1.22, 0], [0.06, 0.26, 0.86], 0xffffff, { bevel: 0.05, e: 0.5 });
-  rbox(b.body, [-2.4, 1.2, 0], [0.06, 0.24, 0.9], 0xffffff, { bevel: 0.05, e: 0.5 });
+  rbox(b.body, [-0.62, 1.0, 0], [0.06, 0.22, 0.86], 0xffffff, { bevel: 0.05, e: 0.5 });
+  rbox(b.body, [-2.4, 0.98, 0], [0.06, 0.24, 0.9], 0xffffff, { bevel: 0.05, e: 0.5 });
   if (load) {
     // Hay bales, a rope round each, and one stacked on top.
     const bale = (x: number, y: number, z: number): void => {
-      rbox(b.detail, [x, y, z], [0.48, 0.2, 0.36], HAY, { bevel: 0.09, e: 0.6 });
-      stick(b.detail, [x, y + 0.18, z - 0.37], [x, y + 0.18, z + 0.37], 0.014, ROPE, 3);
+      rbox(b.detail, [x, y - 0.18, z], [0.48, 0.2, 0.36], HAY, { bevel: 0.09, e: 0.6 });
+      stick(b.detail, [x, y, z - 0.37], [x, y, z + 0.37], 0.014, ROPE, 3);
     };
     bale(-1.15, 1.2, 0.4);
     bale(-1.95, 1.2, 0.4);
     bale(-1.95, 1.2, -0.4);
     bale(-1.55, 1.6, 0);
     // A dog riding on the bales: head, snout and ears up over the headboard.
-    blob(b.detail, [-0.95, 1.58, 0.32], [0.14, 0.17, 0.12], FUR, 8, 2);
-    blob(b.detail, [-0.9, 1.8, 0.32], [0.14, 0.12, 0.115], FUR, 8, 2);
-    blob(b.detail, [-0.74, 1.76, 0.32], [0.1, 0.065, 0.065], EAR, 8, 2);
+    blob(b.detail, [-0.95, 1.4, 0.32], [0.14, 0.17, 0.12], FUR, 8, 2);
+    blob(b.detail, [-0.9, 1.62, 0.32], [0.14, 0.12, 0.115], FUR, 8, 2);
+    blob(b.detail, [-0.74, 1.58, 0.32], [0.1, 0.065, 0.065], EAR, 8, 2);
     for (const dz of [-0.1, 0.1])
-      blob(b.detail, [-0.97, 1.96, 0.32 + dz], [0.045, 0.11, 0.05], EAR, 6, 2);
+      blob(b.detail, [-0.97, 1.78, 0.32 + dz], [0.045, 0.11, 0.05], EAR, 6, 2);
   }
   // Chrome bumpers, a grille, round lamps, tail lamps.
   rbox(b.detail, [2.4, 0.5, 0], [0.09, 0.12, 0.9], CHROME, { bevel: 0.05 });

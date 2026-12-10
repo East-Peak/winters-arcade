@@ -41,29 +41,18 @@ export function addBottle(lump: Lump, base: V3, color: number, near = true): voi
     v: [0, 0, r] as V3,
     color: c,
   });
-  const rings = near
-    ? [
-        ring(0, 0, color),
-        ring(0.004, 0.028, color),
-        ring(0.12, 0.034, color),
-        ring(0.146, 0.022, color),
-        // The cap screws on with a hard line, not a blend from the bottle's color.
-        ring(0.15, 0.019, color),
-        ring(0.15, 0.019, BOTTLE_CAP),
-        ring(0.168, 0.015, BOTTLE_CAP),
-        ring(0.186, 0.016, BOTTLE_CAP),
-        ring(0.187, 0, BOTTLE_CAP),
-      ]
-    : [
-        ring(0, 0, color),
-        ring(0.01, 0.033, color),
-        ring(0.14, 0.033, color),
-        ring(0.15, 0.02, color),
-        ring(0.15, 0.02, BOTTLE_CAP),
-        ring(0.187, 0.015, BOTTLE_CAP),
-        ring(0.188, 0, BOTTLE_CAP),
-      ];
-  lump.loft(rings, near ? 6 : 4);
+  const rings = [
+    ring(0, 0, color),
+    ring(0.004, 0.037, color),
+    ring(0.135, 0.037, color),
+    ring(0.15, 0.034, color),
+    ring(0.15, 0.034, BOTTLE_CAP),
+    ring(0.174, 0.034, BOTTLE_CAP),
+    ring(0.174, 0.011, BOTTLE_CAP),
+    ring(0.187, 0.011, BOTTLE_CAP),
+    ring(0.187, 0, BOTTLE_CAP),
+  ];
+  lump.loft(near ? rings : [rings[0]!, rings[1]!, ...rings.slice(3, 7), rings[8]!], near ? 6 : 4);
 }
 
 /** A cycling bottle standing on y = 0 (the one a handler holds). */

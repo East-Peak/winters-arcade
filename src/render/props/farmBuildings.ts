@@ -143,17 +143,52 @@ export function farmhouse(b: PropBuilder): void {
   for (const z of [-2.4, 0.2, 2.8]) {
     panel(b, 'right', z - 0.4, z + 0.4, 1.0, 2.3, 3.62, PROP.glass);
     panel(b, 'left', z - 0.4, z + 0.4, 1.0, 2.3, -3.62, PROP.glass);
+    panel(b, 'right', z - 0.4, z + 0.4, 3.9, 5.0, 3.62, PROP.glass);
+    panel(b, 'left', z - 0.4, z + 0.4, 3.9, 5.0, -3.62, PROP.glass);
   }
+  for (const x of [-2.2, 2.2])
+    for (const y of [1, 3.9]) panel(b, 'back', x - 0.45, x + 0.45, y, y + 1.1, -4.52, PROP.glass);
+  panel(b, 'back', -0.5, 0.5, 0.2, 2.3, -4.52, PROP.door);
+}
+
+/** Shallow wooden bins with separate irregular fruit piles; retained at both LODs. */
+export function produceCrates(b: PropBuilder, y = 0.95, near = false): void {
+  [PROP.awningRed, PROP.signGreen, PROP.signYellow].forEach((color, i) => {
+    const x = -1.3 + i * 1.1;
+    if (near) {
+      for (const z of [0.5, 0.91])
+        slab(b, [x - 0.4, y, z], [x + 0.4, y + 0.17, z + 0.04], PROP.postWood, true);
+      for (const dx of [-0.4, 0.36])
+        slab(b, [x + dx, y, 0.54], [x + dx + 0.04, y + 0.17, 0.91], PROP.postWood, true);
+    } else {
+      panel(b, 'front', x - 0.4, x + 0.4, y, y + 0.17, 0.95, PROP.postWood);
+      panel(b, 'back', x - 0.4, x + 0.4, y, y + 0.17, 0.5, PROP.postWood);
+      panel(b, 'left', 0.5, 0.95, y, y + 0.17, x - 0.4, PROP.postWood);
+      panel(b, 'right', 0.5, 0.95, y, y + 0.17, x + 0.4, PROP.postWood);
+    }
+    for (let k = 0; k < (near ? 8 : 3); k++) {
+      const cx = x - 0.24 + (near ? k % 4 : k) * (near ? 0.16 : 0.24);
+      const z = 0.63 + (near ? Math.floor(k / 4) : k % 2) * 0.19;
+      const y0 = y + 0.2 + ((k + i) % 3) * 0.025;
+      const ring = [
+        [cx - 0.12, y0, z],
+        [cx, y0, z + 0.1],
+        [cx + 0.12, y0, z],
+        [cx, y0, z - 0.1],
+      ] as const;
+      for (let j = 0; j < 4; j++) {
+        b.tri(ring[j]!, ring[(j + 1) % 4]!, [cx, y0 + 0.1, z], tint(color, 1.08));
+        b.tri(ring[(j + 1) % 4]!, ring[j]!, [cx, y0 - 0.1, z], tint(color, 0.9));
+      }
+    }
+  });
 }
 
 /** An open-fronted produce stand under a striped awning: 4.2 m wide, 2.7 m at the back of the roof. No sign. */
 export function produceStand(b: PropBuilder): void {
   slab(b, [-2, 0, -1.2], [2, 2.2, -1.1], PROP.postWood, true);
   slab(b, [-1.9, 0, 0.5], [1.9, 0.95, 0.95], PROP.postWeathered, true);
-  [PROP.awningRed, PROP.signGreen, PROP.signYellow].forEach((color, i) => {
-    const x = -1.3 + i * 1.1;
-    slab(b, [x - 0.4, 0.95, 0.5], [x + 0.4, 1.3, 0.95], color, true);
-  });
+  produceCrates(b);
   for (const x of [-1.9, 1.9]) {
     for (const z of [-1.0, 1.4]) tube(b, [x, 0, z], [x, z > 0 ? 2.3 : 2.6, z], 0.07, PROP.woodDark);
   }
@@ -201,6 +236,6 @@ export const farmBuildingProps: PropSpec[] = [
   { id: 'pumpHouse', family, budget: 90, size: [4.2, 3.3, 4.1], build: pumpHouse },
   { id: 'tankHouse', family, budget: 90, size: [5, 11.2, 5], build: tankHouse },
   { id: 'farmhouse', family, budget: 150, size: [7.9, 9.4, 12.25], build: farmhouse },
-  { id: 'produceStand', family, budget: 100, size: [4.2, 2.7, 3.1], build: produceStand },
+  { id: 'produceStand', family, budget: 170, size: [4.2, 2.7, 3.1], build: produceStand },
   { id: 'hayStack', family, budget: 70, size: [3.6, 2.2, 2.4], build: hayStack },
 ];

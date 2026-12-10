@@ -10,6 +10,7 @@ import {
   SRGBColorSpace,
   Box3,
   Vector3,
+  Matrix4,
   type Object3D,
   type PerspectiveCamera,
 } from 'three';
@@ -19,7 +20,7 @@ import { MeshBuilder } from './meshBuilder';
 import { buildWall, podiumStyle, WALL, type Wall, type WallView } from './podiumWall';
 import { PAINT_OFFSET } from './roadMesh';
 import type { Roster } from '../track/courses/sponsors';
-import { FOREARM, quatFromDown, SHOULDER, UPPER_ARM } from './riderRound';
+import { FOREARM, forearmLump, shared, quatFromDown, SHOULDER, UPPER_ARM } from './riderRound';
 
 /*
  * The finish-line podium, in the scene: three boxes on a strip of red carpet, the riders of the
@@ -202,6 +203,7 @@ interface Stance {
   hipY: number;
   /** The shoe's height from sole to ankle. */
   ankleY: number;
+  grips: readonly Mesh['geometry'][];
 }
 const stances = new WeakMap<RiderActor, Stance>();
 
@@ -223,7 +225,8 @@ export function standUp(actor: RiderActor): () => void {
   });
   const ankleY = Number.isFinite(sole.min.y) ? -sole.min.y : 0.08;
   const hipY = ankleY + rig.shin + rig.thigh;
-  stances.set(actor, { hipY, ankleY });
+  const grips = joints.foreArms.map((n) => (n as Mesh).geometry);
+  stances.set(actor, { hipY, ankleY, grips });
   for (const part of joints.bikeParts) part.visible = false;
   const was = actor.lean.position.y;
   const marker = actor.lean.getObjectByName('marker');
@@ -238,6 +241,9 @@ export function standUp(actor: RiderActor): () => void {
       marker.visible = markerWas.visible;
       marker.position.y = markerWas.y;
     }
+    joints.foreArms.forEach((n, i) => {
+      (n as Mesh).geometry = grips[i]!;
+    });
     stances.delete(actor);
   };
 }
@@ -256,7 +262,7 @@ function handDirection(mood: Mood, side: -1 | 1, waving: -1 | 1, t: number, phas
   }
   if (mood === 'wave' && side === waving) {
     // The near arm up and swinging side to side.
-    return norm([side * 0.4 + 0.3 * Math.sin(w * 1.3), 0.9, -0.12]);
+    return norm([side * 0.5 + 0.3 * Math.sin(w * 1.3), 0.9, -0.12]);
   }
   // Hanging, with a small sway.
   return norm([side * (0.2 + 0.04 * Math.sin(t * 1.7 + phase)), -1, 0.04]);
@@ -302,7 +308,7 @@ export function poseOnPodium(
   torso.updateMatrix();
   sides.forEach((side, i) => {
     const shoulderAt = new Vector3(
-      side * SHOULDER.x * rig.chunkX,
+      side * (SHOULDER.x * rig.chunkX + 0.02),
       SHOULDER.y * rig.torsoLen,
       SHOULDER.z * rig.torsoLen,
     ).applyMatrix4(torso.matrix);
@@ -324,11 +330,24 @@ export function poseOnPodium(
     );
     const elbow = new Vector3(...arm.elbow);
     const upper = joints.upperArms[i] as Object3D;
-    const fore = joints.foreArms[i] as Object3D;
+    const fore = joints.foreArms[i] as Mesh;
+    const wave = mood === 'wave' && side === waving;
+    fore.geometry = wave
+      ? shared(`wave|${rig.style}|${side}`, () => forearmLump(rig, {}, side))
+      : stance.grips[i]!;
     upper.position.copy(shoulderAt);
     upper.quaternion.copy(quatFromDown(elbow.clone().sub(shoulderAt)));
     fore.position.copy(elbow);
     fore.quaternion.copy(quatFromDown(new Vector3(...arm.hand).sub(elbow)));
+    if (wave) {
+      const y = elbow
+        .clone()
+        .sub(new Vector3(...arm.hand))
+        .normalize();
+      const z = new Vector3(0, 0, -1).addScaledVector(y, y.z).normalize();
+      fore.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(y.clone().cross(z), y, z));
+      fore.rotateZ(side * 0.12);
+    }
   });
   // The player's marker stays hidden: it would cover the race title, and the name tag says who is who.
   const marker = actor.lean.getObjectByName('marker');
@@ -394,6 +413,7 @@ export function buildPodiumSet(
   roster: Roster | null = null,
   aspect = 16 / 9,
   art: CanvasImageSource | null = null,
+  numbersVisible = true,
 ): PodiumSet {
   const group = new Group();
   const style = podiumStyle(roster);
@@ -435,6 +455,7 @@ export function buildPodiumSet(
       style.lip[plan.place],
     );
     stand.set(plan.place, new Vector3(slot.x, top, 0));
+    if (!numbersVisible) continue;
     const digit = numeral(plan.place, font, style.numeral);
     const size = Math.min(slot.top * 0.62, 0.9);
     digit.scale.set(size, size, 1);

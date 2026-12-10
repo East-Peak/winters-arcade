@@ -19,14 +19,33 @@ export function poseRider(actor: RiderActor, r: RiderView, time: number, phase: 
   actor.torso.position.y = TORSO_Y + pose.rise;
   actor.torso.rotation.x = TORSO_PITCH - pose.rise * 2.2 + pose.nod;
   // The lean follows the push: eased toward the asked amount (snapped the first time a rider is posed).
-  const asked = r.exertion ?? exertionOfEffort(r.effort);
+  const baseline = exertionOfEffort(r.effort);
+  // The frame has no separate recovering or match flag. Rivet/wind-up retain their
+  // existing poses; only extra exertion above the effort state identifies a push.
+  const pushing = !r.windUp && r.effort !== 'rivet' && (r.exertion ?? baseline) > baseline;
+  const asked = baseline;
   const was = actor.exertion;
   const amount = was
     ? smoothExertion(was.value, asked, Math.min(0.1, Math.max(0, time - was.time)))
     : asked;
+  const dt = was ? Math.min(0.1, Math.max(0, time - was.time)) : 0;
+  const previous = actor.digging;
+  const ease = (current: number, target: number): number =>
+    current + (target - current) * (1 - Math.exp(-dt / ((target > current ? 0.25 : 0.4) / 3)));
+  const push = previous ? ease(previous.push, pushing ? 1 : 0) : pushing ? 1 : 0;
+  // Road seating has already pitched the actor root uphill before this call.
+  const uphill = Math.min(1, Math.max(0, (Math.tan(actor.root.rotation.x) - 0.02) / 0.06));
+  const climb = previous ? ease(previous.climb, uphill) : uphill;
+  const delta = previous && dt > 0 ? r.pedal - previous.pedal : 0;
+  // Integrate the extra phase, rather than multiplying the absolute crank angle:
+  // releasing the control must never kick the feet backward. Ignore timeline resets.
+  const crank = (previous?.crank ?? 0) + (delta >= 0 && delta < Math.PI ? delta * push * 0.12 : 0);
+  actor.digging = { push, climb, crank, pedal: r.pedal };
   actor.exertion = { value: amount, time: was && time < was.time ? was.time : time };
   if (actor.pedal) {
-    actor.pedal(r.pedal, {
+    actor.pedal(r.pedal + crank, {
+      push: r.windUp || r.effort === 'rivet' ? 0 : push,
+      climb,
       effort: r.effort,
       exertion: amount,
       windUp: r.windUp,

@@ -67,12 +67,15 @@ export const MOTION_CHEER = 0;
 export const MOTION_REACH = 1;
 /** A clapper: the arms part and meet on the clock, as much as the cheer's weight lets them. */
 export const MOTION_CLAP = 4;
+/** A planted marshal waves the flag on a slower clock, without bouncing. */
+export const MOTION_WAVE = 5;
+export const WAVE_RATE = 3;
 /** How fast a clapper claps: the clock's rate (radians a second) of the part-and-meet. */
 export const CLAP_RATE = 11;
 
 /** Whether a motion kind turns a part about a pivot (the reactions) rather than displacing it. */
 export const TURNS = (kind: number): boolean =>
-  kind === MOTION_CHEER || kind === MOTION_REACH || kind === MOTION_CLAP;
+  kind === MOTION_CHEER || kind === MOTION_REACH || kind === MOTION_CLAP || kind === MOTION_WAVE;
 
 /** The radio mast's red beacon: lit for the first 0.7 s of every 2 s, at time `t` (s). */
 export function beaconLit(t: number): boolean {

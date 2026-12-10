@@ -1,6 +1,13 @@
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
 import { AVERAGE, personFigure, type PersonPose, type Physique } from '../personBody';
-import { MOTION_CHEER, MOTION_CLAP, MOTION_NONE, MOTION_REACH, TURNS } from '../reaction';
+import {
+  MOTION_CHEER,
+  MOTION_CLAP,
+  MOTION_WAVE,
+  MOTION_NONE,
+  MOTION_REACH,
+  TURNS,
+} from '../reaction';
 
 /*
  * The `motion` attribute of a model (see motionMaterial.ts): per vertex, the kind of motion that drives it
@@ -78,7 +85,7 @@ export function posedAt(g: BufferGeometry, w: number, open = 1): Float32Array {
     const kind = Math.floor(m.getW(i) / 10);
     if (TURNS(kind) && t) {
       axis.set(t.getX(i), t.getY(i), t.getZ(i));
-      const angle = axis.length() * w * (kind === MOTION_CLAP ? open : 1);
+      const angle = axis.length() * w * (kind === MOTION_CLAP || kind === MOTION_WAVE ? open : 1);
       if (angle > 0) {
         pivot.set(m.getX(i), m.getY(i), m.getZ(i));
         q.setFromAxisAngle(axis.normalize(), angle);
@@ -108,7 +115,7 @@ const CLAP_GAP = 0.175;
 /**
  * A person who cheers as a rider comes: each arm swings whole about its shoulder until the hand is up
  * over his head (up and a little out). A clapper claps at his chest instead, and a leaning man keeps his
- * hands on the barrier and only bounces.
+ * hands on the barrier without lifting off its support.
  */
 export function cheering(
   pose: PersonPose,
@@ -138,18 +145,35 @@ export function cheering(
     cache.set(key, g);
     return g;
   }
-  const turns: Turn[] =
-    pose === 'leaning'
-      ? []
-      : ([0, 1] as const).map((i) => {
-          const side = i === 0 ? -1 : 1;
-          const now = joints.hands[i].clone().sub(joints.shoulders[i]);
-          const to = new Vector3(side * 0.35, 1, -0.2);
-          return { range: joints.arms[i], pivot: joints.shoulders[i], turn: swing(now, to, side) };
-        });
-  g = withTurns(geometry, MOTION_CHEER, turns);
+  if (pose === 'leaning') {
+    // A small nod on the existing clap clock: the planted body and supported arms stay fixed.
+    g = withTurns(geometry, MOTION_CLAP, [
+      {
+        range: joints.surfaces.head,
+        pivot: joints.head,
+        turn: new Vector3(0.04, 0, 0),
+      },
+    ]);
+  } else {
+    const turns: Turn[] = ([0, 1] as const).map((i) => {
+      const side = i === 0 ? -1 : 1;
+      const now = joints.hands[i].clone().sub(joints.shoulders[i]);
+      const to = new Vector3(side * 0.35, 1, -0.2);
+      return { range: joints.arms[i], pivot: joints.shoulders[i], turn: swing(now, to, side) };
+    });
+    g = withTurns(geometry, MOTION_CHEER, turns);
+  }
   cache.set(key, g);
   return g;
+}
+
+const REACH_DIRECTION = new Vector3(0.12, -0.15, -1).normalize();
+
+/** Full hand-up endpoint in figure space, shared by placement and the animated arm. */
+export function reachingHand(shirt: number, physique: Physique = AVERAGE): Vector3 {
+  const { joints } = personFigure('offering', shirt, 0, 1.1, false, physique);
+  const shoulder = joints.shoulders[1];
+  return shoulder.clone().addScaledVector(REACH_DIRECTION, joints.hands[1].distanceTo(shoulder));
 }
 
 /** A feed handler who reaches as a rider comes: the offering arm swings out and up toward the lane, bottle and all. */
@@ -168,7 +192,7 @@ export function reaching(
     {
       range: joints.arms[1],
       pivot: joints.shoulders[1],
-      turn: swing(now, new Vector3(0.12, 0.3, -1), 1),
+      turn: swing(now, REACH_DIRECTION, 1),
     },
   ]);
   cache.set(key, g);

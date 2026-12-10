@@ -102,6 +102,8 @@ export function bottle(b: PropBuilder, base: Vec3, color: number): void {
 }
 
 export interface PersonOptions {
+  /** Preserve the original cast when contact fitting adjusts a placement. */
+  readonly seed?: number;
   /** A bottle in the near hand, as an index of BOTTLE_COLORS (the `offering` pose; one is given if absent). */
   readonly bottle?: number;
   /** What the person does as a rider comes up: cheer (arms up and bounce) or reach (the offering arm out). */
@@ -126,7 +128,7 @@ export function person(
   const top = CROWD_BARRIER_TOP / PERSON_SCALE;
   const bottle = options.bottle ?? shirt;
   const { x, z } = b.place;
-  const { physique, height } = physiqueOf(placeSeed(x, z));
+  const { physique, height } = physiqueOf(options.seed ?? placeSeed(x, z));
   // Only a man whose hands go to a fixed spot (the barrier) needs a figure of his own height; the rest
   // share one and are simply placed taller or shorter.
   const own = pose === 'leaning' ? height : 1;

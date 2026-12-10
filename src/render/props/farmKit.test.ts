@@ -1,3 +1,6 @@
+import { Color } from 'three';
+import { PROP } from './propPalette';
+import { crowdBarrierLump } from './streetKit';
 import { describe, expect, it } from 'vitest';
 import { PERSON_SCALE } from '../personBody';
 import { SMOOTH_PROPS } from './smoothProps';
@@ -80,3 +83,52 @@ describe('the tractor, to the vehicle standard', () => {
     expect(g.boundingBox!.max.y).toBeLessThan(2.4);
   });
 });
+
+for (const near of [true, false]) {
+  it(`closes the barrier with a supported end at LOD ${near}`, () => {
+    const p = crowdBarrierLump(near).build().getAttribute('position');
+    const end = Array.from({ length: p.count }, (_, i) => i).filter(
+      (i) => Math.abs(p.getZ(i) - 5) < 0.08,
+    );
+    expect(end.some((i) => p.getY(i) < 0.08 && Math.abs(p.getX(i)) > 0.2)).toBe(true);
+    expect(end.some((i) => p.getY(i) < 0.1 && Math.abs(p.getX(i)) < 0.05)).toBe(true);
+  });
+  it(`keeps tractor body green at LOD ${near}`, () => {
+    const c = tractorWagonLump(near).build().getAttribute('color');
+    const orange = new Color(PROP.tractorOrange);
+    for (let i = 0; i < c.count; i++)
+      expect(
+        Math.abs(c.getX(i) - orange.r) +
+          Math.abs(c.getY(i) - orange.g) +
+          Math.abs(c.getZ(i) - orange.b),
+      ).toBeGreaterThan(0.001);
+  });
+  it(`has cab glazing and a recessed irregular load at LOD ${near}`, () => {
+    const g = haulingTruckLump(near).build(),
+      p = g.getAttribute('position'),
+      c = g.getAttribute('color');
+    const glass = new Color(PROP.glass),
+      tomato = new Color(PROP.wagonRed);
+    const ids = (color: Color) =>
+      Array.from({ length: c.count }, (_, i) => i).filter(
+        (i) =>
+          Math.abs(c.getX(i) - color.r) +
+            Math.abs(c.getY(i) - color.g) +
+            Math.abs(c.getZ(i) - color.b) <
+          0.001,
+      );
+    expect(ids(glass).length).toBeGreaterThanOrEqual(12);
+    const load = ids(tomato);
+    expect(load.length).toBeGreaterThan(20);
+    const rim = Math.max(
+      ...ids(new Color(PROP.galvanized))
+        .filter((i) => p.getZ(i) < -3)
+        .map((i) => p.getY(i)),
+    );
+    // Recessed valleys and visible crowns: it must read as loose produce from the road, too.
+    expect(Math.min(...load.map((i) => p.getY(i)))).toBeLessThan(rim - 0.06);
+    expect(load.filter((i) => p.getY(i) > rim + 0.07).length).toBeGreaterThan(5);
+    expect(Math.max(...load.map((i) => p.getY(i)))).toBeLessThan(2.17);
+    expect(new Set(load.map((i) => p.getY(i).toFixed(2))).size).toBeGreaterThan(5);
+  });
+}

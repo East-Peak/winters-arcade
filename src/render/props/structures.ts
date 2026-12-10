@@ -55,8 +55,8 @@ function trussSpan(b: PropBuilder, z0: number): void {
   const z = (i: number): number => z0 + i * p;
   for (const s of [-1, 1]) {
     const x = s * TRUSS_X;
-    beam(b, [x, CHORD_LOW, z(0)], [x, CHORD_LOW, z(PANELS)], 0.35, 0.4, PROP.steelDark);
-    beam(b, [x, CHORD_HIGH, z(0)], [x, CHORD_HIGH, z(PANELS)], 0.35, 0.4, PROP.steelGray);
+    beam(b, [x, CHORD_LOW, z(0)], [x, CHORD_LOW, z(PANELS)], 0.5, 0.55, PROP.steelDark);
+    beam(b, [x, CHORD_HIGH, z(0)], [x, CHORD_HIGH, z(PANELS)], 0.5, 0.55, PROP.steelGray);
     const web = (za: number, ya: number, zb: number, yb: number, color: number): void =>
       ribbon(b, [x, ya, za], [x, yb, zb], 0.3, color);
     // inclined end posts, then verticals, then diagonals that fall toward the middle
@@ -69,9 +69,42 @@ function trussSpan(b: PropBuilder, z0: number): void {
     }
   }
   // the deck between the trusses, and a lateral strut across the top at each end
-  slab(b, [-2.9, DECK_Y, z(0)], [2.9, CHORD_LOW - 0.1, z(PANELS)], PROP.steelDark);
-  for (const i of [0, PANELS]) {
-    tube(b, [-TRUSS_X, CHORD_HIGH, z(i)], [TRUSS_X, CHORD_HIGH, z(i)], 0.12, PROP.steelDark);
+  slab(b, [-2.9, DECK_Y - 0.35, z(0)], [2.9, CHORD_LOW - 0.1, z(PANELS)], PROP.steelDark);
+  for (let i = 0; i <= PANELS; i += 2) {
+    if (i > 0 && i < PANELS)
+      beam(
+        b,
+        [-TRUSS_X, DECK_Y - 0.25, z(i)],
+        [TRUSS_X, DECK_Y - 0.25, z(i)],
+        0.25,
+        0.45,
+        PROP.steelDark,
+      );
+    beam(
+      b,
+      [-TRUSS_X, CHORD_HIGH, z(i)],
+      [TRUSS_X, CHORD_HIGH, z(i)],
+      0.22,
+      0.25,
+      PROP.steelDark,
+      true,
+    );
+    if (i < PANELS) {
+      ribbon(
+        b,
+        [-TRUSS_X, CHORD_HIGH, z(i)],
+        [TRUSS_X, CHORD_HIGH, z(i + 2)],
+        0.16,
+        PROP.steelGray,
+      );
+      ribbon(
+        b,
+        [TRUSS_X, CHORD_HIGH, z(i)],
+        [-TRUSS_X, CHORD_HIGH, z(i + 2)],
+        0.16,
+        PROP.steelGray,
+      );
+    }
   }
 }
 
@@ -86,7 +119,7 @@ export function trussBridge(b: PropBuilder, spans: 1 | 2 | 3): void {
 }
 
 /**
- * A narrow concrete road bridge kit for a 7 m road, 12 m long: curbs, solid parapets, and a
+ * Parapets for a separately supplied concrete road deck: 7 m road, 12 m long, curbs and a
  * capped post at each corner. The road itself runs between x = -3.5 and 3.5 and is left clear.
  */
 export function concreteBridge(b: PropBuilder): void {

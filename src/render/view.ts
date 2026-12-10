@@ -28,6 +28,9 @@ export interface RiderView {
 
 /** How a rider sits, for models that pose their own body (the round one). */
 export interface Posture {
+  /** Render-only digging-in and climb blends, each 0 to 1. */
+  push?: number;
+  climb?: number;
   effort: EffortState;
   /** How hard, 0 to 1, as the body shows it now (smoothed): the lean. Absent, the effort state's level. */
   exertion?: number;

@@ -1,4 +1,4 @@
-import { beam, nth, panel, PropBuilder, ribbon, slab } from './propKit';
+import { nth, panel, PropBuilder, ribbon, slab } from './propKit';
 import type { PropSpec } from './propHarness';
 import { PROP } from './propPalette';
 
@@ -71,7 +71,23 @@ export function guardrail(b: PropBuilder, bays: number): void {
     const z = i * GUARDRAIL_BAY;
     slab(b, [-0.075, 0, z - 0.075], [0.075, 0.85, z + 0.075], PROP.steelDark, true);
   }
-  beam(b, [0.11, 0.7, 0], [0.11, 0.7, length], 0.08, 0.3, PROP.galvanized, true);
+  const section = [
+    [0.11, 0.55],
+    [0.17, 0.59],
+    [0.17, 0.64],
+    [0.1, 0.7],
+    [0.17, 0.76],
+    [0.17, 0.81],
+    [0.11, 0.85],
+  ];
+  for (let i = 1; i < section.length; i++) {
+    const [x0, y0] = section[i - 1]!,
+      [x1, y1] = section[i]!;
+    b.quad([x0!, y0!, 0], [x1!, y1!, 0], [x1!, y1!, length], [x0!, y0!, length], PROP.galvanized);
+    b.quad([x0!, y0!, length], [x1!, y1!, length], [x1!, y1!, 0], [x0!, y0!, 0], PROP.galvanized);
+  }
+  for (const z of [0, length])
+    slab(b, [0.08, 0.54, z - 0.035], [0.18, 0.86, z + 0.035], PROP.galvanized, true);
   for (let i = 0; i <= bays; i++) {
     const z = i * GUARDRAIL_BAY;
     b.quad(
@@ -142,7 +158,13 @@ export const fenceProps: PropSpec[] = [
   { id: 'fenceWire', family, budget: 100, size: [0.1, 1.2, 9.1], build: (b) => fenceWire(b, 9) },
   { id: 'fenceRail', family, budget: 80, size: [0.12, 1.3, 7.32], build: (b) => fenceRail(b, 7.2) },
   { id: 'pipeGate', family, budget: 50, size: [3.75, 1.6, 0.16], build: (b) => pipeGate(b, 3.6) },
-  { id: 'guardrail', family, budget: 64, size: [0.23, 0.85, 11.58], build: (b) => guardrail(b, 3) },
+  {
+    id: 'guardrail',
+    family,
+    budget: 92,
+    size: [0.255, 0.86, 11.58],
+    build: (b) => guardrail(b, 3),
+  },
   {
     id: 'roadClosedBarrier',
     family,

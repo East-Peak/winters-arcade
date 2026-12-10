@@ -12,6 +12,7 @@
     "build": "tsc --noEmit && vite build",
     "build:artifact": "tsc --noEmit && vite build --config vite.artifact.config.ts && node scripts/make-artifact-page.mjs",
     "preview": "vite preview",
+    "model:sheet": "node scripts/model-sheet.mjs",
     "test": "vitest run",
     "test:fast": "vitest run --exclude 'src/lab/**' --exclude 'src/golden/**' --exclude '**/node_modules/**'",
     "test:race": "vitest run src/lab src/golden src/game src/sim src/track",

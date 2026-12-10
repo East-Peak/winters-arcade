@@ -4,9 +4,10 @@ import { shoulderSurface } from './baleRows';
 import type { Track } from '../track/types';
 import { hash2 } from './noise';
 import { PALETTE } from './palette';
-import { BOTTLE_COLORS, limb, offeringReach, person } from './props/person';
+import { BOTTLE_COLORS, limb, offeringReach, person, placeSeed } from './props/person';
 import { barrelLump, coolerLump, crateLump, tableLump, tentLump, TENT } from './props/feedKit';
-import { PERSON_SCALE } from './personBody';
+import { reachingHand } from './props/motionKit';
+import { PERSON_SCALE, physiqueOf } from './personBody';
 import type { Lump } from './lump';
 import type { PropBuilder } from './props/propKit';
 import { shoulderAt, type SceneryTable } from './sceneryZones';
@@ -58,6 +59,7 @@ export interface Tent {
 }
 
 export interface Handler {
+  readonly seed: number;
   readonly s: number;
   readonly lateral: number;
   readonly shirt: number;
@@ -150,8 +152,12 @@ export function planFeedZone(
   }
   const handlers = HANDLER_ALONG.map((along, i): Handler => {
     const shirt = [0, 2, 4, 1][i]!;
-    const lateral = handlerAt(shirt);
-    return { s: handUp + along, lateral, shirt, bottle: i, y: where(handUp + along, lateral) };
+    const s = handUp + along;
+    const original = toWorld(track, s, handlerAt(shirt));
+    const seed = placeSeed(original.x, original.z);
+    const { physique, height } = physiqueOf(seed);
+    const lateral = ASPHALT_EDGE + HANDLER_GAP - reachingHand(shirt, physique).z * S * height;
+    return { s, lateral, shirt, bottle: i, seed, y: where(s, lateral) };
   });
   const litter = Array.from({ length: 7 }, (_, i) => {
     const s = handUp + 50 + i * 14 + hash2(i, 1, 91) * 8;
@@ -259,7 +265,7 @@ export function addHandlers(
     const tile = tileOf(p.x, p.z);
     // Facing the road (the frame's +z toward the lane): the bottle arm reaches out to it.
     tile.at([p.x, h.y, p.z], -p.heading - Math.PI / 2, () =>
-      person(tile, 'offering', h.shirt, { bottle: h.bottle, reacts: 'reach' }),
+      person(tile, 'offering', h.shirt, { bottle: h.bottle, reacts: 'reach', seed: h.seed }),
     );
   }
 }

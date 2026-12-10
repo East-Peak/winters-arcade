@@ -1,4 +1,4 @@
-import { bikeRack } from './parkedBike';
+import { bikeRack, parkedBike } from './parkedBike';
 import {
   capUp,
   gable,
@@ -237,6 +237,11 @@ export function planterShrub(b: PropBuilder, x: number, z: number): void {
     b.cone([0, 0.62, 0], 0.42, 0.3, 0.45, 8, PROP.leaf);
     b.cone([0, 0.95, 0], 0.33, 0.1, 0.4, 8, tint(PROP.leaf, 1.15));
   });
+}
+
+/** Complete life-size bicycle, also used by the model sheet. */
+export function wholeBike(b: PropBuilder, x: number, z: number, yaw: number): void {
+  b.at([x, 0, z], yaw, () => parkedBike(b, PROP.steelDark));
 }
 
 const SIGNS = [0x2f5f96, 0xb53d31, 0x2f6a49, 0xd9a21b] as const;

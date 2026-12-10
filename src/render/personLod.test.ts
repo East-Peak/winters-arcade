@@ -55,8 +55,8 @@ describe('the crowd at a distance', () => {
   it('has a far person of at most 380 triangles (the riders proportions kept: a round head, a chunky torso, limbs of the same weight), the same pose and look, in every pose', () => {
     for (const pose of PERSON_POSES) {
       for (const shirt of [0, 1, 2, 3, 4, 5]) {
-        const far = personFigure(pose, shirt, 0, 0.7, true).geometry;
-        const near = personFigure(pose, shirt, 0, 0.7, false).geometry;
+        const far = personFigure(pose, shirt, 0, 1.1, true).geometry;
+        const near = personFigure(pose, shirt, 0, 1.1, false).geometry;
         expect((far.getIndex()?.count ?? 0) / 3, `${pose} ${shirt}`).toBeLessThanOrEqual(380);
         // The same silhouette: the heights agree to a few centimeters, the widths within a hand.
         far.computeBoundingBox();

@@ -488,7 +488,7 @@ const photoNeckEnd = (): { y: number; x: number; z: number; cz: number } => {
   return { y, x, z: (hi - lo) / 2, cz: (hi + lo) / 2 };
 };
 
-export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BIKE_HEAD): void {
+export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BIKE_HEAD) {
   const halves = bikeHalves(b);
   const S = PERSON_SCALE;
   // The figure faces -z and is turned to face +z when placed: its x and z are his reversed.
@@ -517,8 +517,10 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
       { abs: fig(halves.front.hand), hint: [0.9, -0.55, 0.35] },
     ],
   };
-  const friend = head === 'friend' ? friendHead(RIG) : null;
-  const photo = head === 'photo' ? photoHeadHang(RIG) : null;
+  // Protected likenesses retain their established scale independently of the racing style.
+  const likenessRig = { ...RIG, head: 1.5 };
+  const friend = head === 'friend' ? friendHead(likenessRig) : null;
+  const photo = head === 'photo' ? photoHeadHang(likenessRig) : null;
   // The photo head sits on a neck over a jersey collar: its pivot rises until the head's base (under its cut
   // neck) is a hand's breadth of neck above the collar.
   const end = photoNeckEnd();
@@ -526,6 +528,7 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
     ? BODY.collarTop + COLLAR + NECK_SHOWS + 0.046 - end.y * photo.scale - BODY.headY
     : 0;
   const { geometry, joints } = buildFigure(spec, look, {
+    cycling: true,
     // A compact, sturdy body under the big head: shorter legs, a little broader.
     physique: RIDER_BUILD,
     extras: {
@@ -598,6 +601,7 @@ export function brokenBikeRider(b: PropBuilder, head: BrokenBikeHead = BROKEN_BI
     SCUFF,
     5,
   );
+  return joints;
 }
 
 /**

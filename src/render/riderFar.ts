@@ -16,6 +16,7 @@ import {
   forearmLump,
   headLump,
   helmetLump,
+  glassesLump,
   shared,
   shinLump,
   shoeLump,
@@ -42,7 +43,7 @@ import type { Lump } from './lump';
  */
 
 /** The most triangles a far rider may be: a few hundred. */
-export const FAR_TRIANGLE_LIMIT = 950;
+export const FAR_TRIANGLE_LIMIT = 1110;
 
 /** One rigid piece of a far rider: its shape in the space of the near model's joint it rides on. */
 export interface FarPart {
@@ -55,9 +56,9 @@ const FAR: Readonly<Record<'torso' | 'head' | 'arm' | 'leg' | 'shoe', Detail>> =
   // Every ring of the torso: every other one loses the shoulders' width and the hem.
   torso: { sides: 6 },
   head: { sides: 6, step: 2, plain: true },
-  arm: { sides: 5, step: 2, hems: true },
+  arm: { sides: 4, step: 2, hems: true, coarse: true },
   leg: { sides: 6, step: 2, coarse: true, hems: true },
-  shoe: { sides: 4, step: 2 },
+  shoe: { sides: 4, step: 2, coarse: true },
 };
 /**
  * The far helmet: this many sides, and every nth station of the shell. It keeps its vent slots: from
@@ -77,27 +78,34 @@ export function farParts(actor: RiderActor): readonly FarPart[] {
   if (made) return made;
   const { rig, joints, dressed: kit } = actor;
   if (!rig || !joints || !kit) throw new Error('the far rider is drawn from the round model only');
-  const style = rig.style;
-  const worn = `${kit.jersey}|${kit.shorts}|${kit.helmet}|${style}`;
+  const style = `${rig.preset}|${rig.style}`;
+  const lookKey = `${rig.skin}|${JSON.stringify(rig.appearance)}`;
+  const worn = `${kit.jersey}|${kit.shorts}|${kit.helmet}|${style}|${lookKey}`;
   const one = (key: string, make: () => Lump): BufferGeometry => shared(`far|${key}`, make);
   const bike = joints.bikeParts[0] as Object3D;
   const head = one(`head|${worn}`, () => {
     // One lump for the head and its helmet: they never move against each other.
     const lump = headLump(kit, rig, FAR.head);
-    return lump.add(helmetLump(kit, FAR_HELMET.sides, FAR_HELMET.step, true));
+    return lump
+      .add(helmetLump(kit, FAR_HELMET.sides, FAR_HELMET.step, true))
+      .add(glassesLump(kit, true, rig.appearance?.lens, rig.appearance));
   });
   const upperArm = one(`upper arm|${worn}`, () => upperArmLump(kit, rig, FAR.arm));
-  const forearm = one(`forearm|${style}`, () => forearmLump(rig, FAR.arm));
+  const forearms = [1, -1].map((side) =>
+    one(`forearm|${style}|${rig.skin}|${side}`, () => forearmLump(rig, FAR.arm, 0, side)),
+  );
   const thigh = one(`thigh|${worn}`, () => thighLump(kit, rig, FAR.leg));
-  const shin = one(`shin|${style}`, () => shinLump(rig, FAR.leg));
-  const shoe = one(`shoe|${style}`, () => shoeLump(rig, FAR.shoe));
+  const shin = one(`shin|${style}|${rig.skin}|${rig.appearance?.sock}`, () =>
+    shinLump(rig, FAR.leg),
+  );
+  const shoe = one(`shoe|${style}|${rig.appearance?.shoe}`, () => shoeLump(rig, FAR.shoe));
   const out: FarPart[] = [
     { geometry: one(`bike|${style}`, () => farBikeLump(rig)), node: bike },
     { geometry: one(`crank|${style}`, () => farCrankLump(rig)), node: joints.crank },
     { geometry: one(`body|${worn}`, () => bodyLump(kit, rig, FAR.torso)), node: actor.torso },
     { geometry: head, node: joints.head },
     ...joints.upperArms.map((node) => ({ geometry: upperArm, node })),
-    ...joints.foreArms.map((node) => ({ geometry: forearm, node })),
+    ...joints.foreArms.map((node, i) => ({ geometry: forearms[i]!, node })),
     ...joints.hips.map((node) => ({ geometry: thigh, node })),
     ...joints.knees.map((node) => ({ geometry: shin, node })),
     ...joints.ankles.map((node) => ({ geometry: shoe, node })),

@@ -1,3 +1,4 @@
+import type { RiderAppearance } from './riderAppearance';
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -23,7 +24,13 @@ import type { Kit } from './kits';
 import type { RiderModel } from './look';
 import type { Posture } from './view';
 import { KITS, PALETTE } from './palette';
-import { buildRoundBody, ROUND_SCALE, type RoundJoints, type RoundRig } from './riderRound';
+import {
+  buildRoundBody,
+  ROUND_SCALE,
+  type RoundJoints,
+  type RoundRig,
+  type RacerStyle,
+} from './riderRound';
 import { wakeGlow, wakeVertices } from './wakePlan';
 
 /** Riders are drawn a little larger than life so silhouettes survive the high camera. */
@@ -134,6 +141,8 @@ export interface RiderActor {
   joints?: RoundJoints;
   /** How hard the rider shows now (0 to 1) and the clock it was set at, for easing the lean (riderPose). */
   exertion?: { value: number; time: number };
+  /** Smoothed push/climb and continuous extra crank phase; never fed back to the race. */
+  digging?: { push: number; climb: number; crank: number; pedal: number };
   /** The round model's dimensions at its style (the lab and the tests read them). */
   rig?: RoundRig;
   /** The round model's kit as it is worn (bolder with the style): the far model is dressed from it. */
@@ -154,10 +163,11 @@ export function createRider(
   wears: number | Kit,
   isPlayer: boolean,
   model: RiderModel = 'default',
-  style = 0,
+  style: RacerStyle = 0,
+  appearance?: RiderAppearance,
 ): RiderActor {
   if (model === 'fine') return createFineRider(wears, isPlayer);
-  if (model === 'round') return createRoundRider(wears, isPlayer, style);
+  if (model === 'round') return createRoundRider(wears, isPlayer, style, appearance);
   const kit = kitOf(wears);
   const root = new Group();
   const lean = new Group();
@@ -223,9 +233,14 @@ export function createRider(
 }
 
 /** The smooth-shaded rider and bike (see riderRound.ts), dressed with the same marker, shadow and wake. */
-function createRoundRider(wears: number | Kit, isPlayer: boolean, style: number): RiderActor {
+function createRoundRider(
+  wears: number | Kit,
+  isPlayer: boolean,
+  style: RacerStyle,
+  appearance?: RiderAppearance,
+): RiderActor {
   const kit = kitOf(wears);
-  const body = buildRoundBody(kit, style);
+  const body = buildRoundBody(kit, style, appearance);
   const root = new Group();
   body.lean.scale.setScalar(ACTOR_SCALE * ROUND_SCALE * body.rig.grow);
   root.add(body.lean);

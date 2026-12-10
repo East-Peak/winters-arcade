@@ -7,6 +7,7 @@ import {
 } from './app/inspectionCourse';
 import { createTitleMusic } from './audio/titleMusic';
 import { listenForGlobalShortcuts } from './ui/globalShortcuts';
+import { appearanceForField } from './render/riderAppearance';
 import './ui/style.css';
 import { createAudioEngine } from './audio';
 import { askedTune, parseTune } from './audio/tune';
@@ -122,6 +123,7 @@ const planFor = (course: string) => {
   return fieldPlan(size, size > 20 ? { megaPack: true } : undefined);
 };
 const field = fieldPlan(capacity, capacity > 20 ? { megaPack: true } : undefined);
+const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
 const kits = kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
@@ -516,11 +518,16 @@ async function boot(): Promise<void> {
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
     riderCount: field.length,
+    riderAppearances: (() => {
+      const ids = field.map((r) => r.id);
+      const looks = appearanceForField(ids, riderLooks);
+      return ids.map((id) => looks.get(id)!);
+    })(),
     kits,
     deferActors: true,
     bales: GAME.bales,
     font: BANNER_FONT,
-    // The shipped look is round riders at style 0.5 and 540 lines. Dev overrides: ?res=, ?style=,
+    // The shipped look is round riders with the toy preset and 540 lines. Dev overrides: ?res=, ?style=,
     // ?riders=default|fine|round and ?cam=side|front|heli|low.
     look: {
       res: parseResolution(params, DEV_AIDS),

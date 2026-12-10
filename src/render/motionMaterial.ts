@@ -1,6 +1,6 @@
 import { type MeshToonMaterial, Vector2, Vector4 } from 'three';
 import { DEFAULT_STYLE } from './look';
-import { CHEER, CLAP_RATE, REACH, type ReactionWindow } from './reaction';
+import { CHEER, CLAP_RATE, WAVE_RATE, REACH, type ReactionWindow } from './reaction';
 import { material } from './riderRound';
 
 /*
@@ -75,13 +75,13 @@ float mPhase = motion.w - mKind * 10.0;
 float mW = 0.0;
 float mAngle = 0.0;
 vec3 mAxis = vec3( 0.0, 1.0, 0.0 );
-bool mTurns = mKind < 1.5 || abs( mKind - 4.0 ) < 0.5;
+bool mTurns = mKind < 1.5 || ( mKind > 3.5 && mKind < 5.5 );
 if ( mTurns ) {
   mW = mWeight( motion.xyz, mKind < 1.5 ? mKind : 0.0 );
   float turn = length( motionTurn );
   if ( turn > 1e-5 ) {
     mAxis = motionTurn / turn;
-    float clap = mKind > 3.5 ? 0.5 - 0.5 * cos( uPlayer.w * ${CLAP_RATE.toFixed(1)} + mPhase ) : 1.0;
+    float clap = mKind > 3.5 ? 0.5 - 0.5 * cos( uPlayer.w * ( mKind > 4.5 ? ${WAVE_RATE.toFixed(1)} : ${CLAP_RATE.toFixed(1)} ) + mPhase ) : 1.0;
     mAngle = turn * mW * clap;
     objectNormal = turnAbout( objectNormal, mAxis, mAngle );
   }

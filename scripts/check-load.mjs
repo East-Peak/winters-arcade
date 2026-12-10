@@ -39,10 +39,10 @@ const initialGz = rows.filter((r) => initial.has(r.file)).reduce((n, r) => n + r
 ledger.check(total < LIMIT, 'size', 'dist gzipped total', `${total} B (must be < ${LIMIT})`);
 ledger.info(
   'size',
-  'initial load gzipped',
+  'HTML-linked files gzipped',
   `${initialGz} B in ${initial.size} files: ${[...initial].join(', ')}`,
 );
-ledger.info('size', 'lazy chunks gzipped', `${total - initialGz} B`);
+ledger.info('size', 'files not linked in HTML gzipped', `${total - initialGz} B`);
 if (existsSync('dist-artifact/page.html')) {
   const artifact = gzipSync(readFileSync('dist-artifact/page.html')).length;
   ledger.info(
