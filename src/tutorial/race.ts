@@ -54,7 +54,7 @@ export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
   const base = createRace(track, rosterFor(track.course, fieldPlan(6)));
   const s =
     lesson.id === 'center-line'
-      ? centerLine(track)!.from - 8
+      ? centerLine(track)!.from - 20
       : lesson.id === 'sprint'
         ? base.riders[0]!.s
         : lesson.id === 'corners'
@@ -65,7 +65,13 @@ export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
     ...base,
     riders: base.riders.map((r, i) => {
       const ahead =
-        lesson.setup.position === 'front' ? -5 : lesson.setup.position === 'back' ? 20 : 4;
+        lesson.id === 'center-line' && i === 1
+          ? 12
+          : lesson.setup.position === 'front'
+            ? -5
+            : lesson.setup.position === 'back'
+              ? 20
+              : 4;
       const d = i <= 1 ? lane : lane + (i % 2) * 1.2;
       return {
         ...r,
@@ -91,40 +97,49 @@ export function setupLesson(track: Track, lesson: Lesson, seed: number): Race {
     }),
   };
 }
-const trainingIntents: IntentTable = {
+const pacingIntents = (demo: boolean): IntentTable => ({
   ride: {
     think(view) {
       const { me, race, index } = view;
       const player = race.riders[0]!;
       // Mentor waits ahead of a dropped player; no teleporting or player speed assistance.
-      const target = index === 1 ? player.s + 4 : race.riders[1]!.s - (index - 1) * 3.5;
-      const cap = clamp(10 + (target - me.s) * 0.6, 4, 12);
+      const target =
+        index === 1 ? player.s + (demo ? 12 : 4) : race.riders[1]!.s - (index - 1) * 3.5;
+      const cap = clamp(Math.min(10, player.v) + (target - me.s) * 0.6, 0, 12);
       return { control: { steer: steerToward(view, me.profile.lane), action: false, cap } };
     },
   },
-};
-const demonstrationIntents: IntentTable = {
-  ride: {
-    think(view) {
-      return {
-        control: {
-          steer: steerToward(view, view.me.profile.lane),
-          action: false,
-          cap: view.index === 1 ? 10 : 0,
-        },
-      };
-    },
-  },
-};
+});
+const trainingIntents = pacingIntents(false);
+const demonstrationIntents = pacingIntents(true);
 export function stepTraining(race: Race, control: Control, track: Track, demo = false): Race {
   const next = stepRace(
     race,
-    demo ? { steer: 0, action: false, cap: 0 } : control,
+    demo
+      ? {
+          steer: clamp((race.riders[0]!.profile.lane - race.riders[0]!.d) * 2, -1, 1),
+          action: false,
+        }
+      : control,
     track,
     demo ? demonstrationIntents : trainingIntents,
   );
-  const moved = demo ? { ...next, riders: [race.riders[0]!, ...next.riders.slice(1)] } : next;
-  return constrainCenterLine(race, moved, track);
+  // Guided demonstration: roll the camera rider with Mentor, ignoring player input.
+  // Integrate the same displacement so the teaching gap cannot drift with draft acceleration.
+  const guided = demo
+    ? {
+        ...next,
+        riders: [
+          {
+            ...next.riders[0]!,
+            s: race.riders[0]!.s + next.riders[1]!.s - race.riders[1]!.s,
+            v: next.riders[1]!.v,
+          },
+          ...next.riders.slice(1),
+        ],
+      }
+    : next;
+  return constrainCenterLine(race, guided, track);
 }
 
 const cornerRanges = new WeakMap<Track, readonly { from: number; to: number }[]>();

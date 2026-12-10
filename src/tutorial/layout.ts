@@ -19,6 +19,7 @@ export function panelBox(
   controlsTop = height - (width < 600 ? 100 : 0),
   hudBottom = width < 600 ? 116 : 180,
   frozenRoad = false,
+  objective = false,
 ) {
   const phone = width < 600;
   // The road briefing is frozen: its bottom sheet may cover untaught controls,
@@ -26,7 +27,7 @@ export function panelBox(
   const bottom = Math.min(height - 12, (phone && frozenRoad ? height : controlsTop) - 12);
   const top = Math.min(hudBottom + 12, bottom - 72);
   const desiredWidth = Math.min(phone ? width - 24 : 560, width - 24);
-  const desiredHeight = Math.min(phone ? 280 : 300, bottom - top);
+  const desiredHeight = Math.min(objective ? 120 : phone ? 340 : 380, bottom - top);
   const preferredTop = phone
     ? bottom - desiredHeight
     : Math.max(top, Math.min(height * 0.56, bottom - desiredHeight));

@@ -69,3 +69,33 @@ it('uses the remaining free rectangle when a road spotlight fills the usual smal
   expect(box.width).toBeGreaterThanOrEqual(280);
   expect(box.maxHeight).toBeGreaterThanOrEqual(120);
 });
+
+it.each([
+  [1280, 720],
+  [1383, 868],
+  [390, 844],
+  [320, 568],
+])(
+  'fits a three-line objective and chunky meter clear of the HUD and side panels at %s×%s',
+  (width, height) => {
+    const phone = width < 600;
+    const controls = touchLayout(width, height, { top: 0, left: 0, right: 0, bottom: 0 });
+    const controlsTop = phone ? Math.min(controls.action.t, controls.steer.t) : height;
+    const hudBottom = phone ? 116 : 180;
+    const initial = panelBox(width, height, [], controlsTop, hudBottom, false, true);
+    const obstacles = phone
+      ? [{ left: width - 98, top: 122, width: 88, height: Math.max(0, initial.top - 134) }]
+      : [
+          { left: width - 274, top: 24, width: 256, height: height - 244 },
+          { left: 24, top: height - 284, width: 256, height: 264 },
+        ];
+    const box = panelBox(width, height, obstacles, controlsTop, hudBottom, false, true);
+    // Three 18px/1.25 lines, 8px gap, 22px meter, 16px padding, 6px border.
+    const required = 3 * 18 * 1.25 + 8 + 22 + 16 + 6;
+    expect(box.maxHeight).toBeGreaterThanOrEqual(required);
+    expect(box.top).toBeGreaterThan(hudBottom);
+    expect(box.top + box.maxHeight).toBeLessThan(controlsTop);
+    for (const obstacle of obstacles)
+      expect(overlaps({ ...box, height: box.maxHeight }, obstacle)).toBe(false);
+  },
+);

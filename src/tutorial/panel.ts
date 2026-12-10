@@ -23,7 +23,6 @@ export function createPanel(
   const heading = el('strong', '', COPY.title);
   const ordinal = el('small');
   const glyph = el('div', 'tutorial-glyph');
-  const acknowledge = el('small', '', COPY.acknowledge);
   const spotlight = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   spotlight.classList.add('tutorial-spotlight');
   spotlight.setAttribute('aria-hidden', 'true');
@@ -42,12 +41,12 @@ export function createPanel(
     ordinal,
     goal,
     glyph,
-    acknowledge,
     el('div', 'tutorial-progress', meter, count),
     hint,
   );
   const body = el('div', 'tutorial-body', content);
-  const card = el('section', 'tutorial-panel', body, el('footer', '', button, menu));
+  const footer = el('footer', '', button, menu);
+  const card = el('section', 'tutorial-panel', body, footer);
   const root = el('div', 'tutorial-layer', card);
   root.prepend(spotlight);
   card.setAttribute('aria-label', COPY.title);
@@ -82,6 +81,7 @@ export function createPanel(
   };
   let targets: SpotlightBox[] = [];
   let frozenRoad = false;
+  let objective = false;
   const visibleBoxes = (selector: string): SpotlightBox[] =>
     [...document.querySelectorAll(selector)]
       .map((node) => node.getBoundingClientRect())
@@ -107,6 +107,7 @@ export function createPanel(
       controlsTop,
       hudBottom,
       frozenRoad,
+      objective,
     );
     document.querySelector('#stage')?.setAttribute('data-tutorial', '');
     (document.querySelector('#stage') as HTMLElement | null)?.style.setProperty(
@@ -120,6 +121,7 @@ export function createPanel(
       controlsTop,
       hudBottom,
       frozenRoad,
+      objective,
     );
     card.style.left = `${b.left}px`;
     card.style.width = `${b.width}px`;
@@ -137,6 +139,12 @@ export function createPanel(
       const words = COPY.lessons[lesson.goal];
       if (briefing && state.phase !== 'card' && document.activeElement === button) button.blur();
       briefing = state.phase === 'card';
+      objective = state.phase === 'live' || state.phase === 'demo';
+      card.classList.toggle('tutorial-objective', objective);
+      footer.hidden = objective;
+      heading.parentElement!.hidden = objective;
+      ordinal.hidden = objective;
+      meter.parentElement!.hidden = briefing;
       setHeld(briefing || state.phase === 'retry' || state.phase === 'done');
       const intro = words.cards[state.card];
       ordinal.textContent = COPY.lesson(LESSONS.indexOf(lesson) + 1, LESSONS.length);
@@ -154,7 +162,6 @@ export function createPanel(
       );
 
       glyph.hidden = !briefing;
-      acknowledge.hidden = !briefing;
       spotlight.toggleAttribute('hidden', !briefing);
       heading.textContent =
         state.phase === 'nice' ? COPY.nice : state.phase === 'done' ? COPY.complete : COPY.title;
@@ -168,19 +175,23 @@ export function createPanel(
         goal.textContent = COPY.result(state.memory.finishPlace, state.memory.finishTime!);
       hint.textContent =
         state.phase === 'retry' ? ('retry' in words ? words.retry : COPY.retryHint) : words.hint;
-      hint.hidden = briefing || (state.phase === 'live' && !state.hint);
+      hint.hidden = objective || briefing || (state.phase === 'live' && !state.hint);
       if (state.phase === 'live' && state.memory.earned === 1 && lesson.id === 'matches')
         hint.textContent = `${COPY.earned} · ${words.hint}`;
       if (state.id === 'center-line' && (state.memory.warning ?? 0) > state.last) {
-        hint.hidden = false;
-        hint.textContent = COPY.lessons['center-line'].warning;
+        if (objective) goal.textContent = COPY.lessons['center-line'].warning;
+        else {
+          hint.hidden = false;
+          hint.textContent = COPY.lessons['center-line'].warning;
+        }
       }
       meter.value = state.progress;
       meter.setAttribute('aria-label', words.goal);
       count.textContent = COPY.progress(state.progress);
       button.textContent =
         state.phase === 'live' ? COPY.skip : state.phase === 'retry' ? COPY.retry : COPY.start;
-      button.disabled = state.phase === 'demo' || state.phase === 'nice' || state.phase === 'done';
+      button.disabled =
+        objective || state.phase === 'demo' || state.phase === 'nice' || state.phase === 'done';
       const next =
         state.phase === 'done' ? '' : briefing ? lesson.cards[state.card]! : lesson.highlight;
       const selector =
@@ -198,7 +209,9 @@ export function createPanel(
       targets = visibleBoxes(selector);
       const projected = next === 'road' ? road() : null;
       if (projected) targets.push(projected);
+      if (objective) targets = [];
       frozenRoad = briefing && next === 'road';
+      document.querySelector('#stage')?.toggleAttribute('data-training', state.id !== 'graduation');
       fit();
       if (briefing) {
         const holes: SpotlightBox[] = [...document.querySelectorAll(selector)]
@@ -221,6 +234,7 @@ export function createPanel(
       clear();
       root.hidden = true;
       document.querySelector('#stage')?.removeAttribute('data-tutorial');
+      document.querySelector('#stage')?.removeAttribute('data-training');
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('resize', fit);
     },

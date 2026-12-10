@@ -172,3 +172,22 @@
     min-height: 0;
   }
 }
+
+.tutorial-panel [hidden] {
+  display: none;
+}
+.tutorial-objective .tutorial-content {
+  padding: 8px 12px;
+}
+.tutorial-objective .tutorial-goal {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.tutorial-objective .tutorial-progress {
+  margin: 0;
+}
+#stage[data-training] .hud-tag,
+#stage[data-training] .hud-chase,
+#stage[data-training] .wr-label-trend {
+  display: none;
+}

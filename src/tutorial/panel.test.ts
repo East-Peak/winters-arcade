@@ -190,3 +190,34 @@ it('keeps both actions outside the scrolling lesson content', () => {
   expect(panel.root.querySelectorAll('.tutorial-panel > footer button')).toHaveLength(2);
   panel.dispose();
 });
+
+it.each(['live', 'demo'] as const)('uses an action-free compact objective during %s', (phase) => {
+  const command = vi.fn();
+  const panel = createPanel(
+    command,
+    () => undefined,
+    () => true,
+  );
+  document.body.append(panel.root);
+  panel.paint({ ...state, phase });
+  expect(panel.root.querySelector('footer')?.hidden).toBe(true);
+  expect(panel.root.querySelector('header')?.hidden).toBe(true);
+  expect(panel.root.querySelector('progress')?.parentElement?.hidden).toBe(false);
+  expect(
+    parseFloat((panel.root.querySelector('section') as HTMLElement).style.maxHeight),
+  ).toBeLessThanOrEqual(120);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  expect(command).not.toHaveBeenCalled();
+  panel.dispose();
+});
+it('omits the redundant acknowledgement hint and briefing meter', () => {
+  const panel = createPanel(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  panel.paint(state);
+  expect(panel.root.textContent).not.toContain('ENTER / SPACE');
+  expect(panel.root.querySelector('progress')?.parentElement?.hidden).toBe(true);
+  panel.dispose();
+});

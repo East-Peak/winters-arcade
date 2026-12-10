@@ -64,7 +64,14 @@ it('freezes, demonstrates with locked player controls, freezes explanation, then
   const start = race.riders[0]!;
   for (let i = 0; i < 20 / GAME.dt && session.state.phase === 'demo'; i++) {
     race = session.step(race, { steer: -1, action: true, push: true });
-    if (session.state.phase === 'demo') expect(race.riders[0]).toEqual(start);
+    if (session.state.phase === 'demo') {
+      const player = race.riders[0]!;
+      expect(player.s).toBeGreaterThan(start.s);
+      expect(player.effort.matches).toBe(start.effort.matches);
+      expect(player.pushing).toBe(false);
+      expect(race.riders[1]!.s - player.s).toBeGreaterThanOrEqual(8);
+      expect(race.riders[1]!.s - player.s).toBeLessThanOrEqual(15);
+    }
   }
   expect(session.state).toMatchObject({ phase: 'card', card: 1 });
   expect(session.step(race, control)).toBe(race);

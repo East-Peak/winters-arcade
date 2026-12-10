@@ -109,3 +109,46 @@ it('adds the same deterministic teaching cup and pad only to the local overlay',
   expect(overlay.course.pieces.some((p) => p.id === 'tutorial-pad')).toBe(true);
   expect(original.course.pieces.some((p) => p.id.startsWith('tutorial-'))).toBe(false);
 });
+
+it.each(LESSONS.filter((l) => l.id !== 'graduation'))(
+  'pack waits for a stopped player in $id',
+  (lesson) => {
+    let race = setupLesson(track, lesson, 42);
+    const start = race.riders[0]!.s;
+    const initialLead = Math.max(...race.riders.map((r) => r.s - start));
+    for (let i = 0; i < 20 / GAME.dt; i++) {
+      race = { ...race, riders: [{ ...race.riders[0]!, s: start, v: 0 }, ...race.riders.slice(1)] };
+      race = stepTraining(race, { steer: 0, action: false }, track);
+    }
+    expect(race.riders[0]!.s - start).toBeLessThan(0.01);
+    expect(Math.max(...race.riders.map((r) => r.s - start))).toBeLessThanOrEqual(
+      Math.max(15, initialLead + 7),
+    );
+  },
+);
+
+it('gives the training pack distinct jerseys, preserving player and unique white Mentor', async () => {
+  const { trainingKits } = await import('./kits');
+  const { KITS } = await import('../render/palette');
+  const kits = trainingKits(KITS);
+  expect(kits[0]).toEqual(KITS[0]);
+  expect(kits[1]).toEqual(MENTOR_KIT);
+  expect(new Set(kits.map((k) => k.jersey)).size).toBe(kits.length);
+  expect(KITS[1]).not.toEqual(MENTOR_KIT);
+});
+
+it('keeps pack jerseys distinct from every selectable player jersey', async () => {
+  const { trainingKits } = await import('./kits');
+  const { KITS } = await import('../render/palette');
+  const { RACER_ROWS } = await import('../render/playerAppearance');
+  const { colorDistance } = await import('../render/kits');
+  for (const choice of RACER_ROWS.find((row) => row.key === 'jersey')!.options) {
+    const player = { ...KITS[0]!, jersey: choice.value as number };
+    const kits = trainingKits(KITS, player);
+    expect(kits[0]).toEqual(player);
+    for (const kit of kits.slice(2)) {
+      expect(Number.isFinite(kit.jersey)).toBe(true);
+      expect(colorDistance(kit.jersey, player.jersey)).toBeGreaterThan(25);
+    }
+  }
+});

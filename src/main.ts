@@ -2,7 +2,9 @@ import { tutorialLaunch, graduationTransition } from './tutorial/launch';
 import { createProgress, tutorialEntry } from './tutorial/progress';
 import { createSession } from './tutorial/session';
 import { createPanel } from './tutorial/panel';
-import { MENTOR_KIT, trainingTrack } from './tutorial/race';
+import { trainingTrack } from './tutorial/race';
+import { trainingKits } from './tutorial/kits';
+import { currentRacer, dressRacer } from './render/playerAppearance';
 import { megaFieldSize, fieldBlurb } from './game/megaPack';
 import {
   inspectableCourseIds,
@@ -141,8 +143,9 @@ const field = fieldPlan(capacity, capacity > 20 ? { megaPack: true } : undefined
 const riderLooks = appearanceForField(fieldPlan(20).map((r) => r.id));
 const cooperation = parseCooperation(params);
 const leaderFree = cooperation || parseLeaderFree(params);
-const kits = kitsFor(field);
-if (trainingMode?.paced) kits[1] = MENTOR_KIT;
+const kits = trainingMode?.paced
+  ? trainingKits(kitsFor(field), dressRacer(currentRacer(), 'early-birds').kit)
+  : kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
  * Made before the game's own key and pointer listeners, so it hears them first and keeps them.
