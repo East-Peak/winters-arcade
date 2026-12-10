@@ -49,7 +49,7 @@ const still = (m: Mesh): boolean =>
  * parent's origin, unturned) that share a material. Meshes not flagged are left as they are, so a
  * part something finds by name or moves by itself stays a mesh of its own.
  */
-export function mergeStatic(root: Object3D): void {
+export function mergeStatic(root: Object3D, cacheMerged = true): void {
   const parents: Object3D[] = [];
   root.traverse((n) => parents.push(n));
   for (const parent of parents) {
@@ -63,10 +63,10 @@ export function mergeStatic(root: Object3D): void {
     for (const [material, list] of groups) {
       if (list.length < 2) continue;
       const key = `${material.uuid}|${list.map((m) => m.geometry.uuid).join(',')}`;
-      let geometry = cache.get(key);
+      let geometry = cacheMerged ? cache.get(key) : undefined;
       if (!geometry) {
         geometry = join(list.map((m) => m.geometry));
-        cache.set(key, geometry);
+        if (cacheMerged) cache.set(key, geometry);
       }
       const merged = new Mesh(geometry, material);
       merged.userData.merge = true;

@@ -1,0 +1,23 @@
+import { expect, it, vi } from 'vitest';
+import { PlayerRider } from './playerRider';
+import { DEFAULT_RACER, cycleRacer } from './playerAppearance';
+it('rebuilds only for changed cosmetics or course, releasing replaced models and retaining pose', () => {
+  const player = new PlayerRider('round', 'toy');
+  const first = player.update(DEFAULT_RACER, 'winters');
+  first.root.position.set(1, 2, 3);
+  first.root.visible = false;
+  expect(player.update(DEFAULT_RACER, 'winters')).toBe(first);
+  const disposed = vi.fn();
+  first.wake.geometry.addEventListener('dispose', disposed);
+  const choice = cycleRacer(DEFAULT_RACER, 'jersey', 1);
+  const second = player.update(choice, 'berkeley');
+  expect(second).not.toBe(first);
+  expect(second.root.visible).toBe(false);
+  expect(second.root.position.toArray()).toEqual([1, 2, 3]);
+  expect(second.dressed!.jersey).not.toBe(first.dressed!.jersey);
+  expect(disposed).toHaveBeenCalledTimes(1);
+  const home = player.update(choice, 'winters');
+  expect(home.dressed!.jersey).toBe(first.dressed!.jersey);
+  player.dispose();
+  player.dispose();
+});

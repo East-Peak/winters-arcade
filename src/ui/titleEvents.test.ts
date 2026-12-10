@@ -338,6 +338,7 @@ it('plays menu and picker feedback only for interactions, not paint or duplicate
   expect(sound).not.toHaveBeenCalled();
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   expect(sound.mock.calls).toEqual([['uiTap']]);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   expect(sound).toHaveBeenLastCalledWith('uiNope');
   click(s, '[data-menu-id="single-race"]');
