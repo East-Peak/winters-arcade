@@ -626,3 +626,11 @@ describe('a steady tapper (about 1.7 Hz) through every beat', () => {
     },
   );
 });
+
+it('uses the display name on the podium without changing the recorded result', () => {
+  const results = field(2, { 1: { id: 'limpet', name: 'The Limpet' } });
+  const { podium } = rig(results);
+  expect(podium.root.textContent).toContain('Wheelsucker');
+  expect(podium.root.textContent).not.toContain('The Limpet');
+  expect(results[0]!.name).toBe('The Limpet');
+});

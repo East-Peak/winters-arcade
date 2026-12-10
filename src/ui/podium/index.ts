@@ -1,3 +1,4 @@
+import { riderName } from '../riderName';
 import type { Result } from '../../game/race';
 import { PODIUM_COPY as WORDS } from '../copy';
 import { el } from '../dom';
@@ -65,7 +66,7 @@ function slot({ place, rider }: PodiumSlot): HTMLElement {
     marker.setAttribute('aria-label', 'You');
     node.append(marker);
   }
-  node.append(el('p', 'wp-name', rider ? rider.name : '—'));
+  node.append(el('p', 'wp-name', rider ? riderName(rider) : '—'));
   if (!rider) node.hidden = true;
   return node;
 }

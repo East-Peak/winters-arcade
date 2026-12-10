@@ -609,3 +609,9 @@ it('routes the final-lap event to the existing bell cue without a popup', () => 
     popups: [],
   });
 });
+
+it('uses the display name in radio lines', () => {
+  const reaction = createRaceReactions(track).react({ type: 'windUp', rider: 4 }, race(1));
+  expect(JSON.stringify(reaction)).toContain('Wheelsucker');
+  expect(JSON.stringify(reaction)).not.toContain('The Limpet');
+});

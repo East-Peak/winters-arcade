@@ -722,3 +722,11 @@ it('results ignores window Escape while another modal is open', () => {
   modal.remove();
   s.remove();
 });
+
+it('shows the display name in results without changing the recorded result', () => {
+  const rival = row(1, false, { id: 'limpet', name: 'The Limpet' });
+  const screen = resultsScreen([rival, row(2, true)], handlers());
+  expect(screen.querySelector('table')!.textContent).toContain('Wheelsucker');
+  expect(screen.textContent).not.toContain('The Limpet');
+  expect(rival.name).toBe('The Limpet');
+});

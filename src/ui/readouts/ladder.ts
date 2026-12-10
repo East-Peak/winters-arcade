@@ -1,3 +1,4 @@
+import { riderName } from '../riderName';
 /**
  * The race ladder's labels: who they are about, what they say, and where they stand. Pure.
  * Dots sit at the truthful gap height; labels may slide along the lane to stay readable, but
@@ -45,7 +46,7 @@ export interface LadderEntry {
   readonly lines: 1 | 2;
 }
 
-type LadderRider = Pick<RiderReadout, 'kit' | 'name' | 's' | 'gap' | 'isPlayer'>;
+type LadderRider = Pick<RiderReadout, 'id' | 'kit' | 'name' | 's' | 'gap' | 'isPlayer'>;
 
 const nearness = (gap: number): number => (Number.isFinite(gap) ? Math.abs(gap) : Infinity);
 
@@ -97,7 +98,7 @@ export function ladderEntries(
       kind: 'lone',
       groupIndex,
       kit: r.kit,
-      title: r.name,
+      title: riderName(r),
       sub: '',
       gap: formatGap(r.gap),
       seconds: Number.isFinite(r.gap) ? r.gap : Number.NaN,

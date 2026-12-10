@@ -342,6 +342,7 @@ describe('ladder: labels', () => {
     };
     const riders = [0, 4, 1, 2, 3, 5].map((kit, i) =>
       rider(kit, i + 1, {
+        id: kit === 4 ? 'limpet' : `r${kit}`,
         name: kit === 4 ? 'The Limpet' : (NAMES[kit] as string),
         gap: gaps[kit]!,
         v: speeds[kit]!,
@@ -371,14 +372,14 @@ describe('ladder: labels', () => {
     parseFloat(
       qa('.wr-radar .wr-rdot')[[1, 2, 3, 4, 5, 0].indexOf(kit)]!.style.transform.split(', ')[1]!,
     );
-  const limpet = (): HTMLElement => shown().find((l) => words(l).startsWith('The Limpet'))!;
+  const limpet = (): HTMLElement => shown().find((l) => words(l).startsWith('Wheelsucker'))!;
 
-  it("renders the mockup's labels: You, The Limpet −0.9s ▲ and BUNCH ×4 −2.2s", () => {
+  it("renders the mockup's labels: You, Wheelsucker −0.9s ▲ and BUNCH ×4 −2.2s", () => {
     ride(4, { closing: 0.3 });
     // You, the nearest behind, the ref, then the rest.
     expect(shown().map(words)).toEqual([
       'You leading · alone',
-      'The Limpet −0.9s ▲ closing',
+      'Wheelsucker −0.9s ▲ closing',
       'REF MOTO',
       'BUNCH ×4 −2.2s ▼ dropping',
     ]);
@@ -386,7 +387,7 @@ describe('ladder: labels', () => {
 
   it('says nothing about a trend before three race seconds of the gap have been seen', () => {
     ride(2.5, { closing: 0.3 });
-    expect(words(limpet())).toBe('The Limpet −1.4s');
+    expect(words(limpet())).toBe('Wheelsucker −1.4s');
   });
 
   it('keeps YOU, the chaser, the ref and the bunch readable: none of their labels touch', () => {
@@ -419,7 +420,7 @@ describe('ladder: labels', () => {
 
   it('says nothing about a steady rider: no arrow, no word, a one-line label', () => {
     ride(4);
-    expect(words(limpet())).toBe('The Limpet −0.9s');
+    expect(words(limpet())).toBe('Wheelsucker −0.9s');
     // An empty trend row is hidden, not left as an empty grid row that makes the label two lines.
     expect(limpet().querySelector<HTMLElement>('.wr-label-trend')!.hidden).toBe(true);
     expect(
@@ -431,17 +432,17 @@ describe('ladder: labels', () => {
 
   it('does not say closing because a rider is faster: only the gap counts', () => {
     ride(4, { chaserV: 19 });
-    expect(words(limpet())).toBe('The Limpet −0.9s');
+    expect(words(limpet())).toBe('Wheelsucker −0.9s');
     r.reset();
     ride(4, { closing: 0.3, chaserV: 11 });
-    expect(words(limpet())).toBe('The Limpet −0.9s ▲ closing');
+    expect(words(limpet())).toBe('Wheelsucker −0.9s ▲ closing');
   });
 
   it('starts the trend over on a new race', () => {
     ride(4, { closing: 0.3 });
     r.reset();
     r.update(mock(4, { closing: 0.3 }));
-    expect(words(limpet())).toBe('The Limpet −0.9s');
+    expect(words(limpet())).toBe('Wheelsucker −0.9s');
   });
 
   it('keeps crowded labels apart, the one nearer you where its dot is and the other eased away', () => {
@@ -466,6 +467,7 @@ describe('ladder: labels', () => {
   it('labels a rider of your own group who is not on your wheel, at their real gap', () => {
     const riders = [0, 4, 1, 2, 3, 5].map((kit, i) =>
       rider(kit, i + 1, {
+        id: kit === 4 ? 'limpet' : `r${kit}`,
         name: kit === 4 ? 'The Limpet' : (NAMES[kit] as string),
         gap: kit === 0 ? 0 : kit === 4 ? -0.9 : -0.05,
         s: kit === 0 ? 1000 : kit === 4 ? 986.5 : 999.5,
@@ -478,7 +480,7 @@ describe('ladder: labels', () => {
         situation: sit({ groups: [grp([0, 4, 1, 2, 3, 5], 0)] }),
       }),
     );
-    expect(shown().map(words)).toEqual(['You with 5', 'The Limpet −0.9s', 'REF MOTO']);
+    expect(shown().map(words)).toEqual(['You with 5', 'Wheelsucker −0.9s', 'REF MOTO']);
   });
 
   it('never prints NaN, and hides every label that has no home', () => {

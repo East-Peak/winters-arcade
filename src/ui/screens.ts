@@ -1,3 +1,4 @@
+import { riderName } from './riderName';
 import type { TitleMusic } from '../audio/titleMusic';
 import { overlayOpen } from './overlay';
 import type { UiSound } from '../seasonPicker/navigation';
@@ -326,7 +327,7 @@ function board(results: readonly Result[]): HTMLTableElement {
           : r.place === 1 || winner === null
             ? formatTime(r.totalTime)
             : formatGap(r.totalTime - winner);
-    const name = el('td', '', r.name);
+    const name = el('td', '', riderName(r));
     if (r.penaltySeconds > 0) name.append(el('span', 'pen', `+${r.penaltySeconds}s`));
     const row = el(
       'tr',
