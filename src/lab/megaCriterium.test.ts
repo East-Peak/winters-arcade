@@ -72,24 +72,37 @@ it('suppresses the coach crossing warning on every criterium but preserves road 
     for (const kind of ['criterium', 'road'] as const) {
       const courseTrack = { ...track, course: { ...track.course, kind } };
       const popups = createRaceReactions(courseTrack).coach(crossed).popups;
-      expect(popups.some((p) => p.text.includes('Yellow'))).toBe(kind === 'road');
+      expect(popups.some((p) => p.text === "Don't cross the center line")).toBe(kind === 'road');
     }
   }
 });
 
 it('keeps drafting and contact symmetric on either half of the road', () => {
   const { track, race } = megaRace(40);
+  const start = 290;
+  const end = 300;
+  // Both riders stay inside this straight, including the interpolation endpoints.
+  const straight = track.samples.slice(
+    Math.floor(start / track.step),
+    Math.ceil(end / track.step) + 1,
+  );
+  expect(straight.length).toBeGreaterThan(2);
+  for (const sample of straight) expect(sample.curvature).toBe(0);
   const outcomes = [-1, 1].map((side) => {
     const placed = {
       ...race,
       riders: race.riders.map((r, i) => ({
         ...r,
-        s: i === 0 ? 100 : i === 1 ? 103 : 500 + i * 10,
+        s: i === 0 ? start : i === 1 ? start + 3 : 500 + i * 10,
         d: side * 2,
         v: i === 0 ? 25 : 15,
       })),
     };
     const next = stepRace(placed, { steer: 0, action: false }, track);
+    for (const rider of next.riders.slice(0, 2)) {
+      expect(rider.s).toBeGreaterThanOrEqual(start);
+      expect(rider.s).toBeLessThanOrEqual(end);
+    }
     expect(next.riders[0]!.draft).toBeGreaterThan(0);
     expect(next.riders[1]!.s - next.riders[0]!.s).toBeGreaterThanOrEqual(GAME.bump.length);
     return next.riders[0]!;

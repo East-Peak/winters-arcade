@@ -96,7 +96,7 @@ repo is public, so the worker keeps its own clone and no claim is needed for a l
 threads while other builders share the machine (the script never takes more than four):
 
 ```
-H=tammypais@Matthews-Mac-mini-2.local; D=~/jobs/winters-arcade-league
+H='<worker-host>'; D=~/jobs/winters-arcade-league
 git push origin league                                     # the worker rides a pushed commit
 ssh $H "[ -d $D ] || git clone -b league https://github.com/East-Peak/winters-arcade $D"
 ssh $H "cd $D && git fetch && git checkout <sha> && mkdir -p tmp && PATH=~/tools/node/bin:\$PATH npm ci"

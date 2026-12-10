@@ -53,7 +53,7 @@ describe('the frozen balance targets', () => {
   });
 
   const BASELINE =
-    '/Users/tammypais/.openclaw/workspace/projects/winters-road-race/game/goal-a/baselines/balance-metrics.json';
+    '~/.openclaw/workspace/projects/winters-road-race/game/goal-a/baselines/balance-metrics.json';
   // targets.ts holds the thresholds. metrics.ts and analysis.ts compute what they read, so a
   // change to either can move a metric without touching a threshold. A track may have to edit
   // them (metrics.ts reads the course's landmarks by name), so the rule for them is not "never":
