@@ -235,3 +235,21 @@ describe('the ground has no cliffs', () => {
     }
   });
 });
+
+it('keeps the smooth terrain level independent of road sampling density', () => {
+  const make = (step: number): Track => {
+    const samples = Array.from({ length: 2100 / step + 1 }, (_, i) => {
+      const s = i * step;
+      const x = s <= 1000 ? s : s <= 1100 ? 1000 : 2100 - s;
+      const z = s <= 1000 ? 0 : s <= 1100 ? s - 1000 : 100;
+      const y = s <= 1000 ? x / 20 : s <= 1100 ? 50 + (s - 1000) / 2 : 100 + x / 50;
+      return { s, x, z, y, heading: 0, curvature: 0, grade: 0 };
+    });
+    return { ...track, length: 2100, step, samples, realHeadings: samples.map(() => 0) };
+  };
+  const coarse = createTerrainField(make(5));
+  const dense = createTerrainField(make(1));
+  for (const x of [100, 500, 900])
+    for (const z of [25, 50, 75])
+      expect(dense.heightAt(x, z)).toBeCloseTo(coarse.heightAt(x, z), 10);
+});

@@ -40,7 +40,9 @@ export function buildCompiledTrack(
   if (!(config.step > 0) || !Number.isFinite(config.step))
     throw new RangeError('step must be positive and finite');
   // Keep 1:1 length even when it is not divisible by the requested maximum sample spacing.
-  const step = game.geometry.length / Math.ceil(game.geometry.length / config.step);
+  const curvature = Math.max(...game.geometry.pieces.map((piece) => Math.abs(piece.curvature)));
+  const spacing = Math.min(config.step, 0.2 / curvature);
+  const step = game.geometry.length / Math.ceil(game.geometry.length / spacing);
   const samples = sampleGeometry(game.geometry, road.points, step);
   const track: Track = {
     length: game.geometry.length,

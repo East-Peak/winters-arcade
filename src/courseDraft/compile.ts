@@ -92,7 +92,7 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   if (conditioned) road = conditionRoad(road);
   const facts = resolveFacts(source, road.length_m);
   const precise = source.kind === 'criterium' || source.shape === 'out-and-back';
-  const sectors = buildSectors(facts, road).map((s) =>
+  let sectors = buildSectors(facts, road).map((s) =>
     precise
       ? {
           ...s,
@@ -108,8 +108,12 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   );
   // Precise courses retain fractional metres, including the lap-line finish.
   const toGame = (realM: number): number =>
-    precise ? realToGame(sectors, realM) : Math.round(realToGame(sectors, realM));
-  const lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
+    precise
+      ? realM === facts.lapM
+        ? sectors.at(-1)!.gameEnd
+        : realToGame(sectors, realM)
+      : Math.round(realToGame(sectors, realM));
+  let lapGameM = (sectors[sectors.length - 1] as SectorConfig).gameEnd;
 
   const main = facts.climbs.find((c) => c.main);
   if (facts.climbs.length > 0 && !main) throw new RangeError('course: no main climb');
@@ -127,6 +131,15 @@ export function compileDraft({ source, road, hashes }: CompileInput): Draft {
   const geometry = precise
     ? compileGeometry(road, source.shape === 'loop', lapGameM, conditioned)
     : undefined;
+  if (geometry && conditioned) {
+    const scale = geometry.length / lapGameM;
+    sectors = sectors.map((sector) => ({
+      ...sector,
+      gameStart: sector.gameStart * scale,
+      gameEnd: sector.gameEnd === lapGameM ? geometry.length : sector.gameEnd * scale,
+    }));
+    lapGameM = geometry.length;
+  }
   const corners = (
     precise ? vertexCorners(road, source.shape === 'loop', conditioned) : findCorners(road, marked)
   )

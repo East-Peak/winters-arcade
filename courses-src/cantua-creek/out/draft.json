@@ -21964,7 +21964,7 @@
       "gameStart": 0,
       "gameEnd": 1609.118891881493,
       "realStartM": 0,
-      "realEndM": 1609,
+      "realEndM": 1609.118891881493,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -21975,8 +21975,8 @@
       "name": "oil-land-descent",
       "gameStart": 1609.118891881493,
       "gameEnd": 7241.035013466719,
-      "realStartM": 1609,
-      "realEndM": 7241,
+      "realStartM": 1609.118891881493,
+      "realEndM": 7241.035013466719,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -21987,8 +21987,8 @@
       "name": "farmland-out",
       "gameStart": 7241.035013466719,
       "gameEnd": 20902.454405540593,
-      "realStartM": 7241,
-      "realEndM": 20902,
+      "realStartM": 7241.035013466719,
+      "realEndM": 20902.454405540593,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -21999,8 +21999,8 @@
       "name": "farmland-back",
       "gameStart": 20902.454405540593,
       "gameEnd": 35239.703732204696,
-      "realStartM": 20902,
-      "realEndM": 35240,
+      "realStartM": 20902.454405540593,
+      "realEndM": 35239.703732204696,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -22011,8 +22011,8 @@
       "name": "finish-climb",
       "gameStart": 35239.703732204696,
       "gameEnd": 38570.57983839938,
-      "realStartM": 35240,
-      "realEndM": 38571,
+      "realStartM": 35239.703732204696,
+      "realEndM": 38570.57983839938,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -22023,7 +22023,7 @@
       "name": "south-turnaround",
       "gameStart": 38570.57983839938,
       "gameEnd": 41821,
-      "realStartM": 38571,
+      "realStartM": 38570.57983839938,
       "realEndM": 41821,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -22499,12 +22499,12 @@
     {
       "kind": "kite",
       "id": "kite",
-      "at": 38170
+      "at": 38171
     },
     {
       "kind": "finish",
       "id": "finish",
-      "at": 38570
+      "at": 38571
     },
     {
       "kind": "cup",
@@ -22599,7 +22599,7 @@
   "notes": [],
   "finish": {
     "realM": 38570.57983839938,
-    "gameM": 38570,
+    "gameM": 38570.57983839938,
     "lapLineGameM": 41821
   },
   "corners": [
@@ -22617,11 +22617,11 @@
     },
     "finish": {
       "realM": 38570.57983839938,
-      "gameM": 38570
+      "gameM": 38570.57983839938
     },
     "feed": {
       "realM": 38297.029626779535,
-      "gameM": 38297
+      "gameM": 38297.029626779535
     },
     "section:junction-rollers:start": {
       "realM": 0,
@@ -22629,43 +22629,43 @@
     },
     "section:junction-rollers:end": {
       "realM": 1609.118891881493,
-      "gameM": 1609
+      "gameM": 1609.118891881493
     },
     "section:oil-land-descent:start": {
       "realM": 1609.118891881493,
-      "gameM": 1609
+      "gameM": 1609.118891881493
     },
     "section:oil-land-descent:end": {
       "realM": 7241.035013466719,
-      "gameM": 7241
+      "gameM": 7241.035013466719
     },
     "section:farmland-out:start": {
       "realM": 7241.035013466719,
-      "gameM": 7241
+      "gameM": 7241.035013466719
     },
     "section:farmland-out:end": {
       "realM": 20902.454405540593,
-      "gameM": 20903
+      "gameM": 20902.454405540593
     },
     "section:farmland-back:start": {
       "realM": 20902.454405540593,
-      "gameM": 20903
+      "gameM": 20902.454405540593
     },
     "section:farmland-back:end": {
       "realM": 35239.703732204696,
-      "gameM": 35239
+      "gameM": 35239.703732204696
     },
     "section:finish-climb:start": {
       "realM": 35239.703732204696,
-      "gameM": 35239
+      "gameM": 35239.703732204696
     },
     "section:finish-climb:end": {
       "realM": 38570.57983839938,
-      "gameM": 38570
+      "gameM": 38570.57983839938
     },
     "section:south-turnaround:start": {
       "realM": 38570.57983839938,
-      "gameM": 38570
+      "gameM": 38570.57983839938
     },
     "section:south-turnaround:end": {
       "realM": 41821,
@@ -22677,7 +22677,7 @@
     },
     "landmark:far-turnaround": {
       "realM": 20902.454405540593,
-      "gameM": 20903
+      "gameM": 20902.454405540593
     }
   }
 }

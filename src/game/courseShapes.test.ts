@@ -89,7 +89,7 @@ it('applies taper only on the final criterium lap, including lap 40', () => {
   };
   expect(helpTaper(tapered, 38 * track.length + track.length * 0.9)).toBe(1);
   expect(helpTaper(tapered, 39 * track.length + track.length * 0.9)).toBeLessThan(1);
-  expect(helpTaper(tapered, 40 * track.length)).toBe(0);
+  expect(helpTaper(tapered, 40 * track.length)).toBeCloseTo(0, 12);
 });
 
 it('offers one traversal and no lap selector for a point-to-point event', () => {

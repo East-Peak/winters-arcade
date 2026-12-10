@@ -7,7 +7,11 @@ import { parseSource } from './source';
 describe.each(['criterium', 'out-and-back'] as const)('%s geometry', (shape) => {
   it('moves continuously at unit speed with no corner teleports', () => {
     const { game, road } = draftShape(shape);
-    const samples = sampleGeometry(game.geometry!, road.points, 1);
+    const samples = sampleGeometry(
+      game.geometry!,
+      road.points,
+      game.geometry!.length / Math.ceil(game.geometry!.length),
+    );
     for (const [i, p] of samples.entries()) {
       if (!i) continue;
       const a = samples[i - 1]!;
@@ -30,7 +34,11 @@ it('keeps the crowded and seam corners continuous', () => {
       length: corners === 4 ? 900 : 1800,
       corners,
     });
-    const samples = sampleGeometry(game.geometry!, road.points, 1);
+    const samples = sampleGeometry(
+      game.geometry!,
+      road.points,
+      game.geometry!.length / Math.ceil(game.geometry!.length),
+    );
     for (let i = 1; i < samples.length; i++) {
       expect(
         Math.hypot(samples[i]!.x - samples[i - 1]!.x, samples[i]!.z - samples[i - 1]!.z),
@@ -52,7 +60,7 @@ it('rejects contradictory shape and closed metadata', () => {
 
 it('needs no scale override and exposes slow hairpin targets', () => {
   const { track, game } = compileShape('criterium', 40);
-  expect(track.length).toBe(1100);
+  expect(track.length).toBe(game.geometry!.length);
   expect(
     game.corners!.filter((c) => Math.abs(c.turnDeg) >= 170).every((c) => c.targetSpeed! <= 5),
   ).toBe(true);
@@ -91,11 +99,11 @@ it('keeps a 179-degree hairpin local in either direction', () => {
   }
 });
 
-it('builds a 1,101 m criterium at 1:1 scale', () => {
+it('keeps the mapped scale and fractional fitted lap of a 1,101 m criterium', () => {
   const { game, road, course } = draftShape('criterium', 1, { length: 1101, corners: 4 });
   const track = buildCompiledTrack(road, game, { course, step: 5, roadWidth: 7 });
-  expect(track.length).toBe(1101);
-  expect(track.samples.at(-1)!.s).toBe(1101);
+  expect(track.length).toBe(game.geometry!.length);
+  expect(track.samples.at(-1)!.s).toBeCloseTo(game.geometry!.length, 8);
   expect(track.step).toBeLessThanOrEqual(5);
 });
 
@@ -174,4 +182,34 @@ it('allows dense straight route vertices without mistaking lane width for a long
   expect(() =>
     compileGeometry({ points, vertices: points, length_m: 40, step_m: 5 }, false, 40),
   ).not.toThrow();
+});
+
+it('does not stretch the mapped streets to conceal the distance lost while rounding corners', () => {
+  const degree = (Math.PI * 6371008.8) / 180;
+  const points = [
+    [0, 0],
+    [100, 0],
+    [100, 100],
+    [0, 100],
+    [0, 0],
+  ].map(([x, y], i) => ({
+    lon: x! / degree,
+    lat: y! / degree,
+    ele: 0,
+    m: i * 100,
+  }));
+  const road = { points, vertices: points, length_m: 400, step_m: 100 };
+  const geometry = compileGeometry(road, true, 400, true);
+  const eastStraight = geometry.pieces.find(
+    (p) => p.curvature === 0 && Math.abs(p.heading) < 1e-6,
+  )!;
+  const reference = compileGeometry(road, true, 400);
+  const oldStraight = reference.pieces.find(
+    (p) => p.curvature === 0 && Math.abs(p.heading) < 1e-6,
+  )!;
+  expect(eastStraight.x).toBeCloseTo(oldStraight.x, 6);
+  expect(geometry.length).toBeCloseTo(
+    geometry.pieces.reduce((sum, p) => sum + p.length, 0),
+    8,
+  );
 });

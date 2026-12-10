@@ -5176,7 +5176,7 @@
       "gameStart": 0,
       "gameEnd": 4184.555555555556,
       "realStartM": 0,
-      "realEndM": 4185,
+      "realEndM": 4184.555555555556,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -5187,8 +5187,8 @@
       "name": "hairpin-turnaround",
       "gameStart": 4184.555555555556,
       "gameEnd": 4506.444444444443,
-      "realStartM": 4185,
-      "realEndM": 4506,
+      "realStartM": 4184.555555555556,
+      "realEndM": 4506.444444444443,
       "turnScale": 1,
       "maxCurvature": 0.25,
       "gradeScale": 1,
@@ -5199,7 +5199,7 @@
       "name": "little-john-road-back",
       "gameStart": 4506.444444444443,
       "gameEnd": 8691,
-      "realStartM": 4506,
+      "realStartM": 4506.444444444443,
       "realEndM": 8691,
       "turnScale": 1,
       "maxCurvature": 0.25,
@@ -5397,19 +5397,19 @@
     },
     "section:little-john-road-out:end": {
       "realM": 4184.555555555556,
-      "gameM": 4184
+      "gameM": 4184.555555555556
     },
     "section:hairpin-turnaround:start": {
       "realM": 4184.555555555556,
-      "gameM": 4184
+      "gameM": 4184.555555555556
     },
     "section:hairpin-turnaround:end": {
       "realM": 4506.444444444443,
-      "gameM": 4507
+      "gameM": 4506.444444444443
     },
     "section:little-john-road-back:start": {
       "realM": 4506.444444444443,
-      "gameM": 4507
+      "gameM": 4506.444444444443
     },
     "section:little-john-road-back:end": {
       "realM": 8691,

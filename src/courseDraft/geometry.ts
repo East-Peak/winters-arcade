@@ -2,6 +2,7 @@ import type { CoursePoint, TrackSample } from '../track/types';
 import type { Corner } from './corners';
 import type { RoadFile } from './types';
 import { turnGroups } from './conditioning';
+import { wrapAngle } from '../track/geometry';
 
 interface XY {
   x: number;
@@ -52,9 +53,113 @@ function vertices(road: RoadFile, closed: boolean): Vertex[] {
   return out;
 }
 
+/** Merge a small bevel into its street-line intersection, bounded by the road corridor. */
+function fitStreetVertices(input: Vertex[], offset: number): Vertex[] {
+  const p = input.map((v) => ({ ...v }));
+  const segmentDistance = (v: XY, a: XY, b: XY) => {
+    const edge = sub(b, a);
+    const t = Math.max(0, Math.min(1, dot(sub(v, a), edge) / dot(edge, edge)));
+    return norm(sub(v, add(a, mul(edge, t))));
+  };
+  for (let pass = 0; pass < input.length; pass++) {
+    let merged = false;
+    for (let i = 1; i < p.length - 1; i++) {
+      const a = p[i - 1]!,
+        b = p[i]!,
+        c = p[i + 1]!,
+        d = p[(i + 2) % p.length]!;
+      const incoming = unit(sub(b, a)),
+        middle = unit(sub(c, b)),
+        outgoing = unit(sub(d, c));
+      const turnA = angle(incoming, middle),
+        turnB = angle(middle, outgoing);
+      if (turnA * turnB <= 0 || Math.abs(turnA + turnB) >= (170 * Math.PI) / 180) continue;
+      const cross = incoming.x * outgoing.y - incoming.y * outgoing.x;
+      if (Math.abs(cross) < 1e-8) continue;
+      const delta = sub(c, b);
+      const intersection = add(
+        b,
+        mul(incoming, (delta.x * outgoing.y - delta.y * outgoing.x) / cross),
+      );
+      if (
+        segmentDistance(intersection, b, c) > 1.5 ||
+        segmentDistance(b, a, intersection) > 1.5 ||
+        segmentDistance(c, intersection, d) > 1.5
+      )
+        continue;
+      // Repeated bevel merges must stay within the road half-width, not accumulate 1.5m per merge.
+      const first = input.findIndex((v) => v.m === a.m);
+      const last = input.findIndex((v) => v.m === d.m);
+      const chain = [input[first]!];
+      for (let k = (first + 1) % input.length; ; k = (k + 1) % input.length) {
+        chain.push(input[k]!);
+        if (k === last) break;
+      }
+      const candidate = [a, intersection, d];
+      const within = (from: XY[], to: XY[]) =>
+        from.slice(1).every((end, index) => {
+          const start = from[index]!;
+          const steps = Math.max(1, Math.ceil(norm(sub(end, start)) / 0.1));
+          for (let k = 0; k <= steps; k++) {
+            const point = add(start, mul(sub(end, start), k / steps));
+            if (Math.min(...to.slice(1).map((v, j) => segmentDistance(point, to[j]!, v))) > 3.45)
+              return false;
+          }
+          return true;
+        });
+      if (!within(chain, candidate) || !within(candidate, chain)) continue;
+      p.splice(i, 2, { ...(Math.abs(turnA) >= Math.abs(turnB) ? b : c), ...intersection });
+      merged = true;
+      break;
+    }
+    if (!merged) break;
+  }
+  // Opposing turns on a short connector need room for both tangent setbacks.
+  // Move its endpoints along that connector, at most 1.5 m each; never reroute a street.
+  const original = p.map((v) => ({ ...v }));
+  for (let pass = 0; pass < 20; pass++) {
+    let changed = false;
+    for (let i = 0; i < p.length; i++) {
+      const j = (i + 1) % p.length;
+      const a = p[(i + p.length - 1) % p.length]!,
+        b = p[i]!,
+        c = p[j]!,
+        d = p[(j + 1) % p.length]!;
+      const edge = unit(sub(c, b));
+      const ta = angle(unit(sub(b, a)), edge),
+        tb = angle(edge, unit(sub(d, c)));
+      if (ta * tb >= 0 || Math.max(Math.abs(ta), Math.abs(tb)) >= (170 * Math.PI) / 180) continue;
+      const need = 4.5 * (Math.abs(Math.tan(ta / 2)) + Math.abs(Math.tan(tb / 2)));
+      const room = norm(sub(c, b)) + offset * (Math.tan(ta / 2) + Math.tan(tb / 2));
+      const shift = Math.max(0, (need - room + 0.01) / 2);
+      if (shift < 0.001) continue;
+      const left = sub(b, mul(edge, shift)),
+        rightPoint = add(c, mul(edge, shift));
+      if (norm(sub(left, original[i]!)) > 1.5 || norm(sub(rightPoint, original[j]!)) > 1.5)
+        continue;
+      Object.assign(b, left);
+      Object.assign(c, rightPoint);
+      changed = true;
+    }
+    if (!changed) break;
+  }
+  return p;
+}
+
+function laneOffset(p: Vertex[]): number {
+  const turns = p.map((v, i) =>
+    angle(unit(sub(v, p[(i + p.length - 1) % p.length]!)), unit(sub(p[(i + 1) % p.length]!, v))),
+  );
+  const hairpin =
+    turns.find((t) => Math.abs(t) >= (170 * Math.PI) / 180) ??
+    turnGroups(p, turns, true).find((g) => Math.abs(g.turn) >= (170 * Math.PI) / 180)?.turn;
+  return (hairpin === undefined ? 1 : Math.sign(hairpin)) * 4.5;
+}
+
 /** Read original vertices, including the loop seam, before any distance sampling. */
 export function vertexCorners(road: RoadFile, closed: boolean, conditioned = false): Corner[] {
-  const p = vertices(road, closed);
+  const raw = vertices(road, closed);
+  const p = conditioned && closed ? fitStreetVertices(raw, laneOffset(raw)) : raw;
   if (conditioned && closed) {
     const turns = p.map((v, i) =>
       angle(unit(sub(v, p[(i + p.length - 1) % p.length]!)), unit(sub(p[(i + 1) % p.length]!, v))),
@@ -82,13 +187,16 @@ export function vertexCorners(road: RoadFile, closed: boolean, conditioned = fal
  * shortened when adjacent vertices leave less room. No circuit closure solver is used.
  * The resulting arc-length coordinate and geometry are scaled together to the real lap length.
  */
-export function compileGeometry(
+function compileGeometryInternal(
   road: RoadFile,
   closed: boolean,
   length: number,
   conditioned = false,
+  repair = false,
+  mapScale = 1,
 ): CompiledGeometry {
-  const p = vertices(road, closed);
+  const raw = vertices(road, closed);
+  const p = repair && closed ? fitStreetVertices(raw, laneOffset(raw)) : raw;
   if (
     !closed &&
     (p.length % 2 !== 1 ||
@@ -121,7 +229,10 @@ export function compileGeometry(
   const hairpin =
     turns.find((turn) => Math.abs(turn) >= (170 * Math.PI) / 180) ??
     corners.find((g) => Math.abs(g.turn) >= (170 * Math.PI) / 180)?.turn;
-  const offset = (hairpin === undefined ? 1 : Math.sign(hairpin)) * 4.5;
+  const offset =
+    conditioned && closed
+      ? laneOffset(raw)
+      : (hairpin === undefined ? 1 : Math.sign(hairpin)) * 4.5;
   const joints = p.map((v, i) => {
     const before = p[(i + p.length - 1) % p.length]!;
     const after = p[(i + 1) % p.length]!;
@@ -168,6 +279,65 @@ export function compileGeometry(
       radius,
     };
   });
+  if (repair && closed) {
+    const minimumRadius = 4.5 / mapScale;
+    const corridor = 3.5 / mapScale;
+    const tangents = joints.map((j) =>
+      Math.abs(j.turn) < (170 * Math.PI) / 180 ? Math.tan(Math.abs(j.turn) / 2) : 0,
+    );
+    const centers = joints.map((j, i) => add(j.start, mul(j.direction, j.radius * tangents[i]!)));
+    const radii = joints.map((j, i) =>
+      tangents[i]! > 1e-8 ? corridor / (1 - Math.cos(j.turn / 2)) : j.radius,
+    );
+    if (radii.some((r, i) => tangents[i]! > 1e-8 && r < minimumRadius))
+      throw new RangeError('corner cannot fit a rideable radius within the road width');
+    const limits = [...radii];
+    const room = joints.map((j, i) => {
+      const next = (i + 1) % joints.length;
+      const end = tangents[i] ? centers[i]! : j.end;
+      return dot(sub(centers[next]!, end), unit(sub(p[next]!, p[i]!)));
+    });
+    // Reserve a rideable minimum at both ends, then share remaining tangent room.
+    for (let pass = 0; pass < 100; pass++) {
+      let changed = false;
+      for (let i = 0; i < joints.length; i++) {
+        const j = (i + 1) % joints.length;
+        const a = tangents[i]!,
+          b = tangents[j]!;
+        const used = radii[i]! * a + radii[j]! * b;
+        if (used <= room[i]! + 1e-9) continue;
+        const minimum = minimumRadius * (a + b);
+        if (minimum > room[i]! + 1e-8)
+          throw new RangeError(`corner fit lacks room at vertex ${i}: ${room[i]} < ${minimum}`);
+        const factor = (room[i]! - minimum) / (used - minimum);
+        if (a) radii[i] = minimumRadius + (radii[i]! - minimumRadius) * factor;
+        if (b) radii[j] = minimumRadius + (radii[j]! - minimumRadius) * factor;
+        changed = true;
+      }
+      if (!changed) break;
+    }
+    // A later neighbor reduction can release room. Fill that slack so each corner is
+    // maximal with its neighbors fixed, rather than leaving an arbitrary quarter-edge arc.
+    for (let i = 0; i < joints.length; i++) {
+      if (!tangents[i]) continue;
+      const previous = (i + joints.length - 1) % joints.length;
+      const next = (i + 1) % joints.length;
+      radii[i] = Math.min(
+        limits[i]!,
+        (room[previous]! - radii[previous]! * tangents[previous]!) / tangents[i]!,
+        (room[i]! - radii[next]! * tangents[next]!) / tangents[i]!,
+      );
+    }
+    joints.forEach((j, i) => {
+      if (!tangents[i]) return;
+      j.radius = radii[i]!;
+      j.start = sub(centers[i]!, mul(j.direction, j.radius * tangents[i]!));
+      j.end = add(
+        centers[i]!,
+        mul(unit(sub(p[(i + 1) % p.length]!, p[i]!)), j.radius * tangents[i]!),
+      );
+    });
+  }
   const pieces: GeometryPiece[] = [];
   const line = (from: XY, to: XY) => {
     const d = sub(to, from);
@@ -195,11 +365,35 @@ export function compileGeometry(
   if (closed) line(joints.at(-1)!.end, joints[0]!.start);
   const total = pieces.reduce((sum, piece) => sum + piece.length, 0);
   if (!(total > 0)) throw new RangeError('course geometry needs a positive length');
-  const scale = length / total;
+  const scale = conditioned ? 1 : length / total;
   return {
-    length,
+    length: conditioned ? total : length,
     closed,
     pieces: pieces.map((piece) => ({
+      ...piece,
+      x: piece.x * scale,
+      z: piece.z * scale,
+      length: piece.length * scale,
+      curvature: piece.curvature / scale,
+    })),
+  };
+}
+
+/** Preserve the established map scale; let the lap length record the local repair. */
+export function compileGeometry(
+  road: RoadFile,
+  closed: boolean,
+  length: number,
+  conditioned = false,
+): CompiledGeometry {
+  if (!conditioned) return compileGeometryInternal(road, closed, length);
+  const reference = compileGeometryInternal(road, closed, length, true, false);
+  const scale = length / reference.length;
+  const fitted = compileGeometryInternal(road, closed, length, true, true, scale);
+  return {
+    ...fitted,
+    length: fitted.length * scale,
+    pieces: fitted.pieces.map((piece) => ({
       ...piece,
       x: piece.x * scale,
       z: piece.z * scale,
@@ -230,7 +424,9 @@ export function sampleGeometry(
     const d = Math.min(piece.length, s - start);
     const h = piece.heading;
     const k = piece.curvature;
-    const heading = h + k * d;
+    const rawHeading = h + k * d;
+    const previous = samples.at(-1)?.heading ?? rawHeading;
+    const heading = previous + wrapAngle(rawHeading - previous);
     const x = piece.x + (k ? (Math.cos(h) - Math.cos(heading)) / k : Math.sin(h) * d);
     const z = piece.z - (k ? (Math.sin(heading) - Math.sin(h)) / k : Math.cos(h) * d);
     const realM = (s / geometry.length) * road.at(-1)!.m;
@@ -240,6 +436,13 @@ export function sampleGeometry(
     const grade = (b.ele - a.ele) / (b.m - a.m);
     samples.push({ s, x, z, y: a.ele + grade * (realM - a.m), heading, curvature: k, grade });
   }
-  if (geometry.closed) samples[samples.length - 1] = { ...samples[0]!, s: geometry.length };
+  if (geometry.closed) {
+    const last = samples.at(-1)!;
+    samples[samples.length - 1] = {
+      ...samples[0]!,
+      s: geometry.length,
+      heading: last.heading + wrapAngle(samples[0]!.heading - last.heading),
+    };
+  }
   return samples;
 }

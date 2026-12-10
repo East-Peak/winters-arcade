@@ -210,8 +210,11 @@ function createRoadLevel(
   const relief = new Float32Array(cols * rows);
   // How much a point is between two stretches of road (0 alone, 1 with another stretch close by).
   const fork = new Float32Array(cols * rows);
-  // Every fourth sample (20 m apart) is plenty for a surface this smooth.
-  const sparse = samples.filter((_, i) => i % 4 === 0);
+  // About 20m apart is plenty here; corner densification must not multiply
+  // the terrain work along an entire long course. Five-meter tracks retain stride 4.
+  const spacing = samples.length > 1 ? samples[1]!.s - samples[0]!.s : 20;
+  const stride = Math.max(1, Math.round(20 / spacing));
+  const sparse = samples.filter((_, i) => i % stride === 0);
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const [x, z] = [box.minX + i * LEVEL_CELL, box.minZ + j * LEVEL_CELL];

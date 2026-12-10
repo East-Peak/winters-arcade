@@ -20,7 +20,7 @@ This flags; it tunes nothing. The lap time is distance over a fixed reference sp
 
 ## Race lengths
 
-The finish is short of the lap line, so N times up the lap is N minus 1 laps plus the distance to the finish (8691 game m). Time is distance over a fixed 25 m/s, not a ridden time.
+The finish is on the lap line, so each race covers whole laps. Time is distance over a fixed 25 m/s, not a ridden time.
 
 | Race | Game metres | Estimated time |
 |---|---|---|
@@ -36,6 +36,6 @@ The finish is short of the lap line, so N times up the lap is N minus 1 laps plu
 
 | Sector | Real m | Game m | Real mean grade | Real max grade (300 m) | Game max grade |
 |---|---|---|---|---|---|
-| Out on Little John Road | 4185 | 4184.555555555556 | 0.0 % | 3.1 % | 3.1 % |
-| Hairpin turnaround | 321 | 321.8888888888878 | 0.0 % | 0.1 % | 0.1 % |
-| Back on Little John Road | 4185 | 4184.555555555557 | -0.0 % | 2.5 % | 2.5 % |
+| Out on Little John Road | 4184.555555555556 | 4184.555555555556 | 0.0 % | 3.1 % | 3.1 % |
+| Hairpin turnaround | 321.8888888888878 | 321.8888888888878 | 0.0 % | 0.1 % | 0.1 % |
+| Back on Little John Road | 4184.555555555557 | 4184.555555555557 | -0.0 % | 2.5 % | 2.5 % |

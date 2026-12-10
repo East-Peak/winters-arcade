@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:fast": "vitest run --exclude 'src/lab/**' --exclude 'src/golden/**' --exclude '**/node_modules/**'",
     "test:race": "vitest run src/lab src/golden src/game src/sim src/track",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:fast",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:fast && npm run check:geometry",
     "check:geometry": "node scripts/check-course-geometry.mjs",
     "check:screen": "node scripts/check-screen.mjs",
     "golden:update": "GOLDEN_UPDATE=1 vitest run src/golden/update.test.ts",
@@ -44,10 +44,11 @@
     "check:budget": "npm run build && node scripts/check-budget.mjs",
     "check:popout": "npm run build && node scripts/check-popout.mjs",
     "check:load": "npm run build && node scripts/check-load.mjs && node scripts/check-body-load.mjs",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run build:artifact && npm run size",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run check:geometry && npm run build && npm run build:artifact && npm run size",
     "courses:status": "node scripts/courses-status.mjs",
     "courses:character": "node scripts/courses-character.mjs",
-    "courses:looks": "node scripts/courses-looks.mjs"
+    "courses:looks": "node scripts/courses-looks.mjs",
+    "test:courses": "vitest run src/courseDraft src/courseRoute src/courseRing src/track --maxWorkers=2 && npm run check:geometry"
   },
   "dependencies": {
     "three": "^0.187.0",
