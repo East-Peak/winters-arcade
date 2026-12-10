@@ -44,6 +44,8 @@ export interface Abilities {
 export interface RiderProfile {
   readonly id: string;
   readonly name: string;
+  /** Experimental name awaiting the owner’s replacement. */
+  readonly placeholder?: true;
   readonly strength: number;
   /** What it is good at (computer riders; the player has none, so it is exactly 1 everywhere). */
   readonly abilities?: Abilities;

@@ -1,3 +1,4 @@
+import { drawAt } from './chance';
 import type { CourseDefinition } from '../track/course';
 import {
   ROSTER,
@@ -265,7 +266,50 @@ const SIX_REACH = 0.75;
  * grid (the six keep their own order among themselves, the reserves theirs). Sizes are even, from
  * six to twenty, twelve by default; six is `ROSTER` itself, not a copy.
  */
-export function fieldPlan(size: number = DEFAULT_FIELD): readonly RiderPlan[] {
+export function fieldPlan(
+  size: number = DEFAULT_FIELD,
+  experiment?: { readonly megaPack: true },
+): readonly RiderPlan[] {
+  if (experiment?.megaPack && (size === 30 || size === 40)) {
+    const base = fieldPlan(MAX_FIELD);
+    const extra = Array.from({ length: size - MAX_FIELD }, (_, i): RiderPlan => {
+      const source = base[1 + (i % (base.length - 1))]!;
+      const jitter = (channel: number, amount: number): number =>
+        (drawAt(0x4d454741, channel, i) * 2 - 1) * amount;
+      const bound = (value: number, lo: number, hi: number): number =>
+        Math.min(hi, Math.max(lo, value));
+      return {
+        ...source,
+        id: `mega-${i + 21}`,
+        name: `Rider ${i + 21}`,
+        placeholder: true,
+        strength: bound(source.strength + jitter(1, 0.008), 1.019, 1.097),
+        ...(source.tactics && {
+          tactics: {
+            ...source.tactics,
+            willing: bound(source.tactics.willing + jitter(2, 0.05), 0.15, 0.7),
+          },
+        }),
+        ...(source.abilities && {
+          abilities: {
+            ...source.abilities,
+            flat: bound(source.abilities.flat + jitter(3, 0.01), 0.95, 1.09),
+            sprint: bound(source.abilities.sprint + jitter(4, 0.01), 0.95, 1.09),
+          },
+        }),
+      };
+    });
+    // Preserve identities/kit order; spread the original six through the larger grid.
+    const all = [...base, ...extra];
+    const keys = new Map(
+      all.map((r, i) => [
+        r,
+        i < MAX_FIELD ? (r.slot + 0.5) / MAX_FIELD : (i - MAX_FIELD + 0.5) / extra.length,
+      ]),
+    );
+    const grid = [...all].sort((a, b) => keys.get(a)! - keys.get(b)!);
+    return all.map((r, i) => ({ ...r, slot: grid.indexOf(r), lane: 0.3 + (i % 6) * 0.58 }));
+  }
   if (!Number.isInteger(size) || size % 2 !== 0 || size < MIN_FIELD || size > MAX_FIELD) {
     throw new RangeError(
       `field: ${size} riders is not a field (even, ${MIN_FIELD} to ${MAX_FIELD})`,

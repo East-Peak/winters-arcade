@@ -1,3 +1,4 @@
+import { megaFieldSize, fieldBlurb } from './game/megaPack';
 import {
   inspectableCourseIds,
   loadReleasedCourses,
@@ -29,7 +30,7 @@ import { raceMode } from './app/screenFlow';
 import { createStageView } from './app/stageView';
 import { createWorlds } from './app/worlds';
 import { GAME } from './game/config';
-import { bestsKey, fieldPlan, parseField, riderCount } from './game/field';
+import { bestsKey, fieldPlan } from './game/field';
 import { frameView } from './game/frame';
 import { probeState } from './game/probe';
 import { raceFacts } from './app/raceFacts';
@@ -110,7 +111,17 @@ const stage = must<HTMLElement>('#stage');
  * The field: twelve riders, or `?field=6` or `?field=20` (any build). The riders, their kits, the
  * race panel and the results all follow it; balance has not been run on any size but the six.
  */
-const field = fieldPlan(parseField(params));
+const fieldDevice = () => ({ touch: isTouchDevice(window), width: window.innerWidth });
+const capacity = megaFieldSize(params, 'cats-hill-classic', fieldDevice());
+// Recheck before a new race; never remove riders from a race already underway.
+// A page loaded on a phone reserves only twelve actors. Reload to opt into desktop capacity.
+const fieldSize = (course: string): number =>
+  Math.min(capacity, megaFieldSize(params, course, fieldDevice()));
+const planFor = (course: string) => {
+  const size = fieldSize(course);
+  return fieldPlan(size, size > 20 ? { megaPack: true } : undefined);
+};
+const field = fieldPlan(capacity, capacity > 20 ? { megaPack: true } : undefined);
 const kits = kitsFor(field);
 /**
  * `?fly` (or `?fly=2340` to start at that lap distance): a free camera for looking the world over.
@@ -163,7 +174,15 @@ let pauseGame = (): void => undefined;
 const pauseButton = createPauseButton(() => pauseGame());
 const tracker = createTracker(browserStore('winters-arcade.tally'));
 // A best time is kept apart for each size of field: they are different races.
-const bests = createBests(browserStore(bestsKey(field.length)));
+let racedFieldSize = field.length;
+const normalBests = createBests(browserStore(bestsKey(fieldSize('winters'))));
+const packBests = createBests(browserStore(bestsKey(field.length)));
+const bests = {
+  best: (course: string, laps?: number) =>
+    (fieldSize(course) > 20 ? packBests : normalBests).best(course, laps),
+  record: (course: string, seconds: number, laps?: number) =>
+    (racedFieldSize > 20 ? packBests : normalBests).record(course, seconds, laps),
+};
 const coursePick = createCoursePick(browserStore('winters-arcade.course'), featuredCourse());
 /** ?flyby: a cutting camera behind the title. ?cam=: a survey camera. Both are cinematic: no HUD, marker or wake. */
 const flyby = parseFlyby(params);
@@ -295,15 +314,15 @@ const presenter = createPresenter({
   toastsBesideBig: () => window.matchMedia('(min-height: 701px)').matches,
 });
 /** What the title says of a course: its labels, with the blurb counting the riders of this field. */
-const titleLabels = (labels: CourseLabels): CourseLabels => ({
+const titleLabels = (labels: CourseLabels, id: string): CourseLabels => ({
   ...labels,
-  blurb: riderCount(labels.blurb, field.length),
+  blurb: fieldBlurb(labels.blurb, id, fieldSize(id), capacity),
 });
 const game = createGame({
   touch: touchDevice,
   courses: PICKER_ORDER.map((id) => ({
     id,
-    labels: titleLabels(courseDefinition(id).labels),
+    labels: titleLabels(courseDefinition(id).labels, id),
     ...(pickerEvent(id) && { event: pickerEvent(id) }),
     laps: lapChoices(id),
     defaultLaps: courseDefinition(id).laps,
@@ -311,7 +330,7 @@ const game = createGame({
   ...(!COURSE_IDS.includes(initialCourse) && {
     inspection: {
       id: initialCourse,
-      labels: courseDefinition(initialCourse).labels,
+      labels: titleLabels(courseDefinition(initialCourse).labels, initialCourse),
       laps: lapChoices(initialCourse),
       defaultLaps: courseDefinition(initialCourse).laps,
     },
@@ -328,7 +347,9 @@ const game = createGame({
   bests,
   newRace: (wind, wild) => {
     const { track } = world.current;
-    return createRace(track, rosterFor(track.course, field), wind, wild);
+    const plan = planFor(track.course.id);
+    racedFieldSize = plan.length;
+    return createRace(track, rosterFor(track.course, plan), wind, wild);
   },
   // Dev aid: ?seed=1 draws the same wind every time, so two page loads ride the same race.
   drawSeed: () =>
@@ -494,7 +515,7 @@ async function boot(): Promise<void> {
   });
   await waitForBannerFont();
   scene = new GameScene(must<HTMLCanvasElement>('#view'), world.current.track, {
-    riderCount: game.race.riders.length,
+    riderCount: field.length,
     kits,
     deferActors: true,
     bales: GAME.bales,

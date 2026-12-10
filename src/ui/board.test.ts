@@ -30,7 +30,7 @@ describe('the results board for a big field', () => {
     expect(shown(20, 7)).toEqual([1, 2, 3, '…', 6, 7]);
   });
 
-  it.each([12, 20])(
+  it.each([12, 20, 30, 40])(
     'never takes more rows than fit, wherever you finish of %i, and always shows you',
     (n) => {
       for (let you = 1; you <= n; you++) {

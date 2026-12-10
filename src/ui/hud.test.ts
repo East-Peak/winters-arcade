@@ -353,3 +353,9 @@ describe('the boost time-left bar', () => {
     expect(bar(hud).classList.contains('burning')).toBe(false);
   });
 });
+
+it.each([30, 40])('shows the actual %i-rider denominator', (riders) => {
+  const hud = createHud();
+  hud.update({ ...base, riders, place: riders });
+  expect(hud.root.querySelector('.hud-place span')?.textContent).toBe(`/${riders}`);
+});

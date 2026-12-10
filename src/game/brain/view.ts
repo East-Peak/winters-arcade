@@ -1,3 +1,4 @@
+import { packLanes } from '../megaPack';
 import { isHeld, NO_SHELTER, shelterLane, TUNING } from '../../sim';
 import { sampleAt } from '../../track/query';
 import type { Track } from '../../track/types';
@@ -81,7 +82,13 @@ export function viewOf(index: number, race: Race, track: Track): BrainView | nul
         ? null
         : TUNING.wind.followShelter !== 1
           ? other.d
-          : shelterLane(other.d, gap, shelters[i] ?? NO_SHELTER, AI.laneMin, AI.laneMax);
+          : shelterLane(
+              other.d,
+              gap,
+              shelters[i] ?? NO_SHELTER,
+              packLanes(track.course.id, race.riders.length).min,
+              packLanes(track.course.id, race.riders.length).max,
+            );
     const reachable = spot !== null;
     const candidate: Wheel = {
       index: i,
@@ -105,7 +112,8 @@ export function viewOf(index: number, race: Race, track: Track): BrainView | nul
  */
 export function steerToward(view: BrainView, lane: number): number {
   const { me, track } = view;
-  const target = clamp(lane, AI.laneMin, AI.laneMax);
+  const bounds = packLanes(track.course.id, view.race.riders.length);
+  const target = clamp(lane, bounds.min, bounds.max);
   const { curvature } = sampleAt(track, me.s);
   const hold = holdLaneSteer(me.v, curvature);
   return clamp((target - me.d) * AI.steerGain + hold, -1, 1);

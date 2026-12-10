@@ -54,3 +54,21 @@ describe('deferActors', () => {
     vi.unstubAllGlobals();
   });
 });
+
+it('hides unused actors when switching from an experimental field back to twelve', () => {
+  const scene = new GameScene(document.createElement('canvas'), track, {
+    ...options,
+    riderCount: 40,
+  });
+  const small = frameView(race, race, 1, 0, track);
+  const large = {
+    ...small,
+    riders: Array.from({ length: 40 }, (_, i) => small.riders[i % small.riders.length]!),
+  };
+  scene.render(large);
+  expect(scene.riderModels.filter((m) => m !== 'hidden')).toHaveLength(40);
+  scene.render(small);
+  expect(scene.riderModels.filter((m) => m !== 'hidden')).toHaveLength(12);
+  scene.render(large);
+  expect(scene.riderModels.filter((m) => m !== 'hidden')).toHaveLength(40);
+});

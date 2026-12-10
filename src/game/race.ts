@@ -1,3 +1,4 @@
+import { megaPack } from './megaPack';
 import { courseRules, startsFinalLap } from './courseRules';
 import {
   attack,
@@ -84,11 +85,12 @@ function startRider(
   isPlayer: boolean,
   start: StartConfig,
   count: number,
+  mega: boolean,
 ): Rider {
   return {
     profile,
     isPlayer,
-    ...gridSpot(profile.slot, count, start),
+    ...gridSpot(profile.slot, count, start, mega),
     v: start.speed,
     effort: { ...newEffort(), legs: start.legs },
     penalty: newPenalty(),
@@ -124,7 +126,13 @@ export function createRace(
   if (courseRules(track.course).shape === 'point-to-point' && track.course.laps !== 1)
     throw new RangeError('point-to-point races require one pass');
   const riders = roster.map((profile, i) =>
-    startRider(profile, i === 0, track.course.start, roster.length),
+    startRider(
+      profile,
+      i === 0,
+      track.course.start,
+      roster.length,
+      megaPack(track.course.id, roster.length),
+    ),
   );
   const player = riders[0];
   return {

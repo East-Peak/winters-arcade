@@ -336,3 +336,36 @@ persona and scenario: about 80 s on 8 threads (79 s after the poke-fixes merge),
   `B3_REPORT=/tmp/b3.md npx vitest run src/lab/b3Report.test.ts` (a markdown file, and the numbers as JSON beside it).
   It also tabulates the wild-card draw over 1,000 seeds (the musette near 600, 300 and 100; where the surprise prime lands).
   The pad margin comes from `PAD_REPORT=/tmp/pads.json npx vitest run src/lab/padProofs.test.ts`.
+
+## Cats Hill mega-pack experiment
+
+On a running local game, open
+`http://localhost:5173/?probe&course=cats-hill-classic&field=30&laps=3&seed=1`
+(or `field=40`). `probe` permits loading the inspection course in a built page; the
+normal title remains. Use a non-touch desktop viewport at least 768 pixels wide.
+Touch/narrow page loads reserve twelve riders; reload after moving to a desktop.
+The viewport is checked again when a new race starts. Resizing never removes riders
+from a race in progress. Other courses use twelve when the requested field is 30/40.
+Without those exact field values, existing field selection is unchanged.
+
+The added names `Rider 21` through `Rider 40` are placeholders for the owner to name
+(`placeholder: true` in the profile). The fixed roster uses a separate deterministic
+hash stream for small archetype jitter, existing alliance kits and their seeded looks.
+Restart/replay retain that roster. This is unbalanced experimental opposition.
+
+`node scripts/mega-pack.mjs --smoke` reports JSON lines: three short 1,000-step
+measurements after warmup for 12/20/30/40 riders, straight and dense-corner inputs;
+then twenty expert-bot seeds per size on the actual three-lap Cats Hill course;
+then CPU rider geometry bounds. Omit `--smoke` for timing and geometry alone.
+The loader is Vite SSR, with no build, browser or network listener. It does not run
+balance targets, record goldens or change tuning. Timing repeats a fixed input so
+contact cannot disperse and make the dense workload cheaper. It excludes bot/render
+cost, is not an FPS measurement, and does not represent every tactical state.
+
+The smoke observes every step, including settlement, and requires actual finish
+stamps for every rider (not projected results). A stall is contiguous progress below
+1 m/s; shoulder duration is the longest contiguous AI excursion. Seeds change the
+expert player's controls; the opponent roster, grid and calm course weather stay
+fixed. Winner shares are information, not acceptance targets. Geometry bounds count
+six near actors, all remaining far bodies, all wakes and batched shadows; scenery
+and actual GPU timing still need a browser play-test.

@@ -1,3 +1,4 @@
+import { packLanes } from '../megaPack';
 import { TUNING } from '../../sim';
 import { nextShowingAhead, occurrenceIndex, occurrences } from '../../track/course';
 import { racePrimes } from '../racePrimes';
@@ -49,7 +50,7 @@ const takeCup: LaneLayer = ({ me, race, track }, lane) => {
 };
 
 /** Go round the player early, before running up their wheel: nobody waits behind them. */
-const passWheel: LaneLayer = ({ index, me, race, wheel }, lane) => {
+const passWheel: LaneLayer = ({ index, me, race, track, wheel }, lane) => {
   const range = wheel?.isPlayer ? AI.playerPassRange : AI.passRange;
   if (!wheel || wheel.gap >= range || !comesThrough(index, race, wheel.held || wheel.isPlayer)) {
     return lane;
@@ -57,7 +58,8 @@ const passWheel: LaneLayer = ({ index, me, race, wheel }, lane) => {
   // Commit to the side already taken; pick one only when sitting dead behind the wheel.
   const offset = me.d - wheel.d;
   let side = Math.abs(offset) > 0.15 ? Math.sign(offset) : wheel.d > 1.8 ? -1 : 1;
-  if (wheel.d + side * AI.passRoom > AI.laneMax || wheel.d + side * AI.passRoom < AI.laneMin)
+  const bounds = packLanes(track.course.id, race.riders.length);
+  if (wheel.d + side * AI.passRoom > bounds.max || wheel.d + side * AI.passRoom < bounds.min)
     side = -side;
   return wheel.d + side * AI.passRoom;
 };
