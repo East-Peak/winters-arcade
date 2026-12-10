@@ -60,6 +60,7 @@
   text-decoration: none;
 }
 .club-sponsors-tier {
+  container-type: inline-size;
   /* Three rows of 360:200 tiles share the height left by the heading and Close. */
   width: min(100%, calc((92vh - 160px) * 2.16));
   display: flex;
@@ -86,7 +87,8 @@
   padding: 4px;
   color: var(--club-deep);
   font-family: var(--display);
-  font-size: clamp(11px, 2.6vmin, 28px);
+  /* Match the atlas logos’ roughly 86% width, independent of viewport height. */
+  font-size: 4cqw;
   text-align: center;
 }
 .club-sponsors-close {
@@ -169,6 +171,7 @@
     color: #fbdf12;
   }
   .sponsor-rail-stage {
+    container-type: inline-size;
     position: relative;
     aspect-ratio: 360 / 200;
     border-radius: 4px;
@@ -186,7 +189,7 @@
     animation-delay: calc(var(--i) * 2.6s);
   }
   .sponsor-rail-stage .club-sponsors-tile.lettered {
-    font-size: 32px;
+    font-size: 12.6cqw;
   }
   /* The plate says it already: the button would repeat it. */
   .menu-visible .club-sponsors-btn {

@@ -10,4 +10,5 @@ export const SPONSOR_LINKS: Readonly<Record<string, string>> = {
   'Stromm Cycles': 'https://strommcycles.com/',
   Letrigo: 'https://letrigo.com/',
   'Redwood Cycle House': 'https://www.redwoodcyclehouse.com/',
+  'Hummingbird Fuels': 'https://www.hummingbirdfuels.com/',
 };

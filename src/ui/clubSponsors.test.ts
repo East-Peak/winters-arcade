@@ -129,7 +129,7 @@ describe("the club's sponsors panel", () => {
     const targets = [
       ...host.querySelectorAll<HTMLElement>('.club-sponsors a, .club-sponsors-close'),
     ];
-    expect(targets).toHaveLength(12);
+    expect(targets).toHaveLength(13);
     const first = targets[0]!;
     const last = targets.at(-1)!;
     const tab = (node: HTMLElement, shiftKey = false) => {
@@ -159,15 +159,9 @@ describe("the club's sponsors panel", () => {
     expect(heading?.href).toBe(LINKS.club);
     for (const tile of host.querySelectorAll<HTMLElement>('[data-name]')) {
       const name = tile.dataset['name']!;
-      if (name === 'Hummingbird Fuels') {
-        expect(tile.tagName).toBe('DIV');
-        expect(tile.getAttribute('role')).toBe('img');
-        expect(tile.hasAttribute('href')).toBe(false);
-      } else {
-        expect(tile.tagName).toBe('A');
-        expect(tile.getAttribute('href')).toBe(SPONSOR_LINKS[name]);
-        expect(tile.getAttribute('aria-label')).toBe(name);
-      }
+      expect(tile.tagName).toBe('A');
+      expect(tile.getAttribute('href')).toBe(SPONSOR_LINKS[name]);
+      expect(tile.getAttribute('aria-label')).toBe(name);
     }
     for (const link of host.querySelectorAll('a')) {
       expect(link.target).toBe('_blank');
@@ -208,12 +202,12 @@ describe("the landing screen's sponsor plate", () => {
 describe('sponsor destinations', () => {
   it('lists every name without a confirmed link', () => {
     expect([...roster.sponsors, ...roster.partners].filter((name) => !SPONSOR_LINKS[name])).toEqual(
-      ['Hummingbird Fuels'],
+      [],
     );
   });
   it('has an HTTPS destination for every other Winters sponsor', () => {
     for (const name of [...roster.sponsors, ...roster.partners]) {
-      if (name !== 'Hummingbird Fuels') expect(SPONSOR_LINKS[name], name).toMatch(/^https:\/\//);
+      expect(SPONSOR_LINKS[name], name).toMatch(/^https:\/\//);
     }
   });
   it('does not assign links to other races’ rosters', () => {

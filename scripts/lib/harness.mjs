@@ -19,7 +19,14 @@ function freePort() {
 
 /** `vite preview` over the existing dist/ on a free port. Caller must `await server.close()`. */
 export async function startPreview() {
-  const port = await freePort();
+  const configuredPort = process.env.CHECK_PORT;
+  if (
+    configuredPort &&
+    (!/^\d+$/.test(configuredPort) || Number(configuredPort) < 1 || Number(configuredPort) > 65535)
+  ) {
+    throw new Error('CHECK_PORT must be an integer from 1 to 65535');
+  }
+  const port = configuredPort ? Number(configuredPort) : await freePort();
   const server = await preview({
     logLevel: 'warn',
     preview: { host: '127.0.0.1', port, strictPort: true },

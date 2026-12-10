@@ -209,7 +209,9 @@
 .howto-legs-pair {
   font-size: 12px;
 }
-.howto-legs-pair .hud-bar {
+/* Sample meters have one cell; the touch HUD places its live bar in row/column 2. */
+.howto-legs-pair .hud-legs .hud-bar {
+  grid-area: 1 / 1;
   height: 8px;
 }
 .howto-legs-pair .hud-bar.easing i {

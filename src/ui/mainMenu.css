@@ -521,3 +521,14 @@
     white-space: nowrap;
   }
 }
+/* The narrowest phones: the club plate runs under the burst so its lines stop wrapping, and the
+   coming-soon rows (not tap targets) close up, leaving room for a two-row footer. */
+@media (max-width: 360px) and (orientation: portrait) {
+  .menu-visible .season-heading .presenter {
+    margin-right: -96px;
+    margin-top: 14px;
+  }
+  .main-menu-item[aria-disabled='true'] {
+    min-height: 36px;
+  }
+}
